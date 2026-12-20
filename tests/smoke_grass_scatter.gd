@@ -31,7 +31,8 @@ static func run(t) -> void:
 				jumps += 1
 			pairs += 1
 	# Near-bare share lowered from 0.05 when Kyle made grass denser (question 460).
-	t.check(float(thin) / n > 0.03 and float(thick) / n > 0.08 and float(mid) / n > 0.5,
+	# Between share lowered from 0.5 when Block asked for more sparse areas (2026-12-20): clearings take ground from the middle.
+	t.check(float(thin) / n > 0.03 and float(thick) / n > 0.08 and float(mid) / n > 0.35,
 		"tall grass ranges from near-bare ground with lone tufts to thick stands (thin %.3f, thick %.2f, between %.2f)" % [float(thin) / n, float(thick) / n, float(mid) / n])
 	t.check(float(jumps) / pairs > 0.15, "grass thickness changes within a few metres, not only across wide swaths (%.2f)" % [float(jumps) / pairs])
 	# Lone stands: on thin ground, stands with no neighbour carrying one.

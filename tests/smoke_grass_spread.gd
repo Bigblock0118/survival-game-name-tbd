@@ -57,8 +57,35 @@ static func run(t) -> void:
 			if absf(TallGrass.height_at(ws, x + 1, z) - hgt) > 0.05:
 				differ += 1
 			pairs += 1
-	t.check(hi - lo > 0.4 and lo > 0.4 and hi < 1.6, "tall grass stands grow to different heights (%.2f to %.2f of full)" % [lo, hi])
+	t.check(hi - lo > 0.4 and lo > 0.3 and hi < 1.6, "tall grass stands grow to different heights (%.2f to %.2f of full)" % [lo, hi])
 	t.check(float(differ) / pairs > 0.5, "stands side by side are seldom the same height (%.2f differ)" % [float(differ) / pairs])
+	# More open ground (Block, 2026-12-20: "we need some more sparse areas"),
+	# with the average share kept near 70% (Kyle, question 460), and grass
+	# stepping down in height toward thin ground instead of stopping full.
+	var bare := 0
+	var dn2 := 0
+	var sum := 0.0
+	var h_thin := 0.0
+	var n_thin := 0
+	var h_thick := 0.0
+	var n_thick := 0
+	for z in range(0, 1200, 3):
+		for x in range(0, 1200, 3):
+			var ld := TallGrass.local_density(ws, x, z)
+			sum += ld
+			dn2 += 1
+			if ld < 0.2:
+				bare += 1
+			if ld < 0.25:
+				h_thin += TallGrass.height_at(ws, x, z)
+				n_thin += 1
+			elif ld > 0.85:
+				h_thick += TallGrass.height_at(ws, x, z)
+				n_thick += 1
+	t.check(float(bare) / dn2 > 0.08 and absf(sum / dn2 - 0.7) < 0.04,
+		"some ground opens into sparse clearings (%.2f of it under a fifth covered), the average still about 70%% (%.2f)" % [float(bare) / dn2, sum / dn2])
+	t.check(n_thin > 50 and n_thick > 50 and h_thin / n_thin < 0.8 * h_thick / n_thick,
+		"grass grows shorter where it thins out, so a patch steps down to bare ground (%.2f thin, %.2f thick)" % [h_thin / maxf(1, n_thin), h_thick / maxf(1, n_thick)])
 	# Shapes and seed heads mix block by block, not in whole patches of one.
 	var mixed := 0
 	var thick := 0

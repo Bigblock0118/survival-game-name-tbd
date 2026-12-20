@@ -326,7 +326,11 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
     After the first previews Block said: "That's better but the placement is too uniform it looks too unnatural, with the next preview try to keep its effects on graphics minimal."
     **Built** on `claude/project-thread-vdv4n4`: each clump shape is rebuilt from its own cells as 3 to 5 uneven tufts over the block, each its own height (`GrassClumps.spread`, `clump_spread` in `data/plants.json`); each stand's clump drawn off its block's middle so stands bunch into loose groups with gaps (`TallGrass.drift_at`, never into a wall or over a drop); each stand turned any way, stretched, leaning a little and its own height in patches (`TallGrass.height_at`); shapes and seed heads mixed block by block (`model_mix`, `seeding_mix`).
     No more to draw: the same number of clumps, meshes and draw calls, and fewer triangles than before.
-    Waiting on: Block's look at the second previews (`grass-spread/*_v2` in the project files), and Kyle on question 1193 (clumps off centre, against question 461).
+    Block on the second previews (2026-12-20): "We need some more sparse areas, as well as another transition from one block to the next".
+    **Built, not yet previewed** (last commit on the branch): clearings over about a fifth of the land (`open_m`, `open_share`, `open_soft`, `open_keep` in `TallGrass.local_density`), with `density` raised from 0.75 to 0.89 so the average stays about 70% (Kyle, question 460); and stands shorter where the grass thins (`edge_share`, `edge_height` in `TallGrass.height_at`), with short turf mixing in between shares 0.35 and 0.62 instead of switching at 0.5 (`turf_share` in `TallGrass.model_at`).
+    "Another transition from one block to the next" was read as grass stepping down toward bare ground; it may instead mean something else (ask Block).
+    Handed over 2026-12-20 to a new thread on Fable 5.2 at Block's request.
+    Next step: render the previews (`_shot_grass.gd` in `grass-spread/` in the project files) and show them to Block; then Kyle on question 1193 (clumps off centre, against question 461).
     Previews: `docs/previews/grass/spread_before_after.jpg`.
     Open: questions 1190 to 1193.
   - **By light and water (answered by Block, 2026-12-17, question 24):** grass grows thinner under tree crowns (the share x0.3 within 3.5 m of a generated tree, fading out) and thicker on open damp ground (up to +0.2 near water).

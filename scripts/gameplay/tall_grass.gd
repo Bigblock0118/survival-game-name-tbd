@@ -53,6 +53,17 @@ static func local_density(world_seed: int, x: int, z: int) -> float:
 	if fine_m > 0.0:
 		var g := PlantPlacement.field(x + 0.5, z + 0.5, fine_m, SALT + 4, world_seed)
 		d += (g - 0.5) * 2.0 * float(c.get("fine_swing", 0.0))
+	# Open ground (Block, 2026-12-20: "we need some more sparse areas"):
+	# clearings "open_m" across over about "open_share" of the land, where
+	# the share falls toward bare, thinning out over "open_soft" at their
+	# edges; "density" is raised to match, so the average stays where Kyle
+	# put it (question 460).
+	var open_m := float(c.get("open_m", 0.0))
+	if open_m > 0.0:
+		var o := PlantPlacement.field(x + 0.5, z + 0.5, open_m, SALT + 16, world_seed)
+		var cut := PlantPlacement.cut_for(1.0 - float(c.get("open_share", 0.0)))
+		var soft := float(c.get("open_soft", 0.08))
+		d *= lerpf(float(c.get("open_keep", 0.1)), 1.0, smoothstep(cut - soft, cut + soft, o))
 	return clampf(d, 0.03, 0.98)
 
 
@@ -106,7 +117,17 @@ static func height_at(world_seed: int, x: int, z: int) -> float:
 	var c := cfg()
 	var f := PlantPlacement.field(x + 0.5, z + 0.5, float(c.get("height_patch_m", 9.0)), SALT + 8, world_seed)
 	var r := WorldGenerator.hash3(x, SALT + 9, z, world_seed)
-	return 1.0 + (f - 0.5) * 2.0 * float(c.get("height_swing", 0.0)) + (r - 0.5) * 2.0 * float(c.get("height_jitter", 0.15))
+	var tall := 1.0 + (f - 0.5) * 2.0 * float(c.get("height_swing", 0.0)) + (r - 0.5) * 2.0 * float(c.get("height_jitter", 0.15))
+	# Shorter where the grass thins out (Block, 2026-12-20: a transition from
+	# one block to the next), so thick stands step down through shorter,
+	# sparser ones to bare ground instead of stopping at full height:
+	# "edge_height" of full at a share of "edge_from" and below, full from
+	# "edge_to".
+	var edge: Array = c.get("edge_share", [])
+	if edge.size() == 2:
+		var k := smoothstep(float(edge[0]), float(edge[1]), local_density(world_seed, x, z))
+		tall *= lerpf(float(c.get("edge_height", 1.0)), 1.0, k)
+	return tall
 
 
 ## Which clump model grows at (x, z): an index into "models". Each model
@@ -117,8 +138,12 @@ static func model_at(world_seed: int, x: int, z: int) -> int:
 	var models: Array = cfg().get("models", [])
 	if models.size() <= 1:
 		return 0
-	if local_density(world_seed, x, z) < 0.5:
-		return models.size() - 1   # the last model is short turf
+	# The last model is short turf: all of thin ground, none of thick, and
+	# a mix of both between ("turf_share", so the change isn't a line).
+	var turf: Array = cfg().get("turf_share", [0.5, 0.5])
+	var ld := local_density(world_seed, x, z)
+	if ld < float(turf[0]) or (ld < float(turf[1]) and WorldGenerator.hash3(x, SALT + 17, z, world_seed) > smoothstep(float(turf[0]), float(turf[1]), ld)):
+		return models.size() - 1
 	var f := PlantPlacement.field(x + 0.5, z + 0.5, float(cfg().get("model_patch_m", 26.0)), SALT + 2, world_seed)
 	var mix := float(cfg().get("model_mix", 0.35))
 	var j := fposmod(f * 2.6 + WorldGenerator.hash3(x, SALT + 10, z, world_seed) * mix, 1.0)

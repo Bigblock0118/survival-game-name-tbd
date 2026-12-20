@@ -13,6 +13,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   This moves clumps off the centre that question 461 chose (Kyle's choice, agreed by Block): open as question 1193 for Kyle.
   Each stand is turned any way (no longer by quarter turns only), a little wider one way than the other (`stretch`), leaning a little (`lean`), and its own height: taller and shorter patches about 9 m across and each stand swung again (`TallGrass.height_at`, `height_patch_m`, `height_swing`, `height_jitter`; 0.7 to 1.3 of the shape's height).
   The clump shapes and seed heads still grow in patches but mix block by block (`model_mix`, `seeding_mix`).
+  More sparse ground (Block, 2026-12-20): clearings about 18 m across over about a fifth of the land, where the share of stands drops near bare and thins out at their edges (`open_*`), `density` raised to 0.89 to keep the average about 70%.
+  Grass steps down toward thin ground: stands are shorter where the share is low (`edge_share`, `edge_height`), and short turf mixes in gradually (`turf_share`).
   Checked in `tests/smoke_grass_spread.gd`.
   Open: questions 1190 to 1193.
   E on the grass block pulls it by hand into fresh cut grass (a held flake or knife cuts it for more, `cut`; Block, Q22); a pulled stand grows back over game time, slower each time it is pulled early, and dies back to dirt after too many (`overuse`, the grass state's `strain`; Block, Q21).
