@@ -10,6 +10,7 @@ Raised by quicker crafting choices (asked for by Block, 2026-12-19). See "Open q
      **Answered by Block (2026-12-20): (a), keep greyed recipes choosable, so you can lay the piece and fetch the parts.**
 832. **Quality and time in the hands.** Built: assembly in the hands takes the same swings as on a workpiece and counts as the recipe's lowest work surface (usually the ground, x0.95 for hafting).
      Open: keep that, make work in the hands slower or a little worse, or the same as a stump.
+     **Answered by Block (2026-12-20): (a), keep it: work in the hands takes the same swings as on a workpiece and counts as the recipe's lowest work surface.**
 833. **Tools for work in the hands.** Built: a stage that needs a tool (carving the haft's socket) uses the best one carried anywhere (belt, hotbar or back), since both hands hold the parts.
      Open: allow any carried tool, or only one on the belt or hotbar.
 834. **What can be joined in the hands.** Built: any steps recipe whose stock is in one hand and a part it uses in the other: hafting axe and adze heads, the stone-tipped spear, the stone knife, torches, the drop spindle and others.
