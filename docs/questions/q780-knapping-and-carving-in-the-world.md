@@ -12,3 +12,4 @@ Raised by moving knapping and carving into the world (Block's playtest, 2026-12-
 782. **Should the crafting window go entirely?** Open.
      It is now reached only for weaving and coil pots; its knapping grid, outline buttons and quality breakdown are no longer used for knapping or carving.
      Options: (a) keep it as it is for weaving and coiling (recommended until question 781 is answered); (b) remove its knapping parts now.
+     **Answered by Block (2026-12-20): remove the crafting window entirely as part of moving weaving and coil pots into the world (question 781); the F6 debug path moves to the in-world list.** Not built yet.
