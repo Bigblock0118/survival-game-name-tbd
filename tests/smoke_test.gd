@@ -392,6 +392,7 @@ func _steps() -> Array:
 		["test_answered_world", func() -> void: _test_answered_world()],
 		["test_review_fixes", func() -> void: _test_review_fixes()],
 		["test_trails", func() -> void: _test_trails(_find_flat_site(360, 360))],
+		["smoke_trail_look", func() -> void: load("res://tests/smoke_trail_look.gd").run(self)],
 		["test_answered_grass", func() -> void: _test_answered_grass()],
 		["smoke_grass_scatter", func() -> void: load("res://tests/smoke_grass_scatter.gd").run(self)],
 		["smoke_plant_fade", func() -> void: load("res://tests/smoke_plant_fade.gd").run(self)],
@@ -7997,11 +7998,11 @@ func _test_trails(gs: Vector3i) -> void:
 	check(Trails.holds(authority, kb), "a trodden column holds against grass creeping back")
 	if TallGrass.stand_y(world, kb.x, kb.y) >= 0:
 		check(TallGrass.growth(authority.grass, kb.x, kb.y, clock.hours) < 0.1, "trodden tall grass is flattened")
-	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.GRASS, "trodden ground is still grass")
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == Trails.trodden(), "trodden ground is grass pressed flat (its own look, Block 2026-12-20)")
 	while Trails.wear_at(authority, kb) < float(stg["bare"]):
 		authority.update_player_position(pid, b_pos)
 		authority.update_player_position(pid, a_pos)
-	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.DIRT, "a well-walked path wears down to bare dirt")
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == Trails.trail_earth(), "a well-walked path wears down to bare trail earth, not plain dirt")
 	while Trails.wear_at(authority, kb) < float(stg["packed"]):
 		authority.update_player_position(pid, b_pos)
 		authority.update_player_position(pid, a_pos)
@@ -8033,15 +8034,16 @@ func _test_trails(gs: Vector3i) -> void:
 	var to_unpack := (Trails.wear_at(authority, kb) - float(stg["bare"])) / float(c["fade_per_day"]) * 24.0 + 1.0
 	clock.hours += to_unpack
 	Trails.fade(authority)
-	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.DIRT and Trails.holds(authority, kb),
-		"a trail used less loosens from packed earth to dirt, still kept bare")
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == Trails.trail_earth() and Trails.holds(authority, kb),
+		"a trail used less loosens from packed earth to trail earth, still kept bare")
 	clock.hours += float(c["max_wear"]) / float(c["fade_per_day"]) * 24.0 + 1.0
 	check(not Trails.holds(authority, kb), "an unused trail stops holding")
 	Trails.fade(authority)
-	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.DIRT and not authority.trails["wear"].has(kb), "a faded trail is dirt again and forgotten")
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == Trails.trail_earth() and not authority.trails["wear"].has(kb), "a faded trail stays bare earth until grass takes it, its wear forgotten")
 	PlantSpread.note_edits(authority)
 	PlantSpread.creep_grass(authority, 24.0 * 365.0)
 	check(world.get_block(gs.x + 2, gs.y, gs.z) == VoxelDefs.GRASS, "grass creeps back over an abandoned trail")
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.GRASS, "grass takes back an abandoned trail's earth too")
 	check(Trails.fade(authority) == 0, "fading runs at most once a game hour")
 	# Wear on a column that isn't filled (dropped by unload_far after a long
 	# walk) fades without filling it on the main thread (2026-12-19 bug test:

@@ -36,6 +36,10 @@ const CORNERS := [
 const WATER_DROP := 0.12
 const WATER_DEEP := 6         # depth (blocks) past which water counts as deep
 const CS := 0.5   # cell size
+## Neighbours of a block's top for path edges, in the bit order the block
+## shader reads (`_edge_code`): +x, -x, +z, -z, then the corners +x+z, -x+z,
+## +x-z, -x-z.
+const EDGE_NB := [1, -1, 18, -18, 19, 17, -17, -19]
 const AIR := 0
 const BEDROCK := 1
 const WATER := 10
@@ -74,6 +78,60 @@ static func _layer(tex: PackedInt32Array, m: int, d: int, h: int) -> float:
 	if n <= 0:
 		return 0.0
 	return float(tex[i] + h % n)
+
+
+## Path edges (trails; Block, 2026-12-20): the wear (`worn` in blocks.json:
+## 1 grass, 2 trodden grass, 3 trail earth, 4 packed earth) of the top of
+## ground block p (material m) and of its 8 neighbours' tops at the same
+## height, packed for the block shader into UV.y (free on top faces) as base-5
+## digits: 1 + own + 5 * (+x, -x, +z, -z, +x+z, -x+z, +x-z, -x-z), a digit 0
+## where a neighbour isn't ground with a wear. 0 when every neighbour with a
+## wear has this top's own (nothing to blend), so plain ground draws as before.
+## The shader picks, at each point, the wear nearest to it with a ragged
+## noise, so a path frays into the grass, and its stages into each other,
+## instead of stopping at a block's side. `half`: p is a half-height block,
+## whose neighbours at its height are half blocks too.
+static func _edge_code(pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array, halfp: PackedByteArray,
+		op: PackedByteArray, worn: PackedByteArray, p: int, m: int, half: bool) -> float:
+	if m >= worn.size() or worn[m] == 0:
+		return 0.0
+	var wm: int = worn[m]
+	var code := wm
+	var mul := 5
+	var differs := false
+	for i in 8:
+		var q: int = p + EDGE_NB[i]
+		var n: int
+		if half:
+			if halfp[q] != 1:
+				mul *= 5
+				continue
+			n = cells[coff[q]]
+		else:
+			n = pad[q]
+			if n == SUBDIV or n >= worn.size() or pad[q + P2] == SUBDIV or op[pad[q + P2]] != 0:
+				mul *= 5
+				continue
+		var wn: int = mini(worn[n], 4) if n < worn.size() else 0
+		code += wn * mul
+		mul *= 5
+		differs = differs or (wn != 0 and wn != wm)
+	return 1.0 + float(code) if differs else 0.0
+
+
+## The block shader's `worn_layers`: the top texture layer of each wear
+## (x grass, y trodden grass, z trail earth, w packed earth), the first
+## state with that wear in `worn` giving it.
+static func worn_layers(tex: PackedInt32Array, worn: PackedByteArray) -> Vector4:
+	var out := Vector4.ZERO
+	var found := [false, false, false, false]
+	for s in mini(worn.size(), tex.size() / BlockTextures.STRIDE):
+		var l: int = worn[s]
+		if l < 1 or l > 4 or found[l - 1] or tex[s * BlockTextures.STRIDE + 1] <= 0:
+			continue
+		found[l - 1] = true
+		out[l - 1] = float(tex[s * BlockTextures.STRIDE])
+	return out
 
 
 ## Append one quad to the given vertex, normal, colour and index arrays.
@@ -498,13 +556,13 @@ static func _half_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pack
 		coff: PackedInt32Array, cells: PackedInt32Array, op: PackedByteArray, off: PackedInt32Array,
 		tdx: PackedInt32Array, tdy: PackedInt32Array, tdz: PackedInt32Array, p: int, bpos: Vector3,
 		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array,
-		tint: float, h: int) -> void:
+		tint: float, h: int, halfp: PackedByteArray, worn: PackedByteArray) -> void:
 	var full: int = cells[coff[p]]
 	if op[full] == 0:
 		return
 	# Top: always open (the block's own upper half is air).
 	_quad(vv, nn, cc, uu, ii, corners, normals, bpos - Vector3(0.0, 0.5, 0.0), 1.0, 2, _col(colors, side_as, shade, tex, full, 2, tint),
-		_layer(tex, full, 2, h))
+		_layer(tex, full, 2, h), _edge_code(pad, coff, cells, halfp, op, worn, p, full, true))
 	for d in 6:
 		if d == 2:
 			continue
@@ -684,6 +742,7 @@ static func build(snap: Dictionary) -> Dictionary:
 	# keeps its flat colour.
 	var piece: PackedInt32Array = snap.get("piece", PackedInt32Array())
 	var roof_kind: PackedByteArray = snap.get("roof_kind", PackedByteArray())
+	var worn: PackedByteArray = snap.get("worn", PackedByteArray())
 	var pieces := PackedInt32Array()   # x, y, z, state of each piece drawn from a model
 	var tex: PackedInt32Array = snap.get("tex", PackedInt32Array())
 	if tex.size() < op.size() * BlockTextures.STRIDE:
@@ -739,7 +798,7 @@ static func build(snap: Dictionary) -> Dictionary:
 					continue
 				if halfp[p] == 1:
 					_half_faces(ov, on, oc, ou, oi, corners, normals, pad, coff, cells, op, off, tdx, tdy, tdz, p, bpos,
-						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
+						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z), halfp, worn)
 					if cells[coff[p] + 4] == WATER:
 						_water_cells(wv, wn, wc, wu, wi, corners, normals, pad, coff, cells, tdx, tdy, tdz, p, bpos, x, y, z, water_col)
 					continue
@@ -897,7 +956,7 @@ static func build(snap: Dictionary) -> Dictionary:
 									_quad(ov, on, oc, ou, oi, corners, normals, bpos + Vector3(fx, fy, fz) * CS, CS, d, col, lay)
 					elif op[nmat] == 0:
 						_quad(ov, on, oc, ou, oi, corners, normals, bpos, 1.0, d, _col(colors, side_as, shade, tex, m, d, btint),
-							_layer(tex, m, d, bh))
+							_layer(tex, m, d, bh), _edge_code(pad, coff, cells, halfp, op, worn, p, m, false) if d == 2 else 0.0)
 	# A fall over a slanting lip: one smooth sheet (Block, question 921).
 	FallSheet.apply(wv, wn, snap.get("fall_sheet", {}), wx0, wz0)
 	# Daylight underground (caves, question 661): in the colour's alpha.

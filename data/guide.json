@@ -397,7 +397,8 @@
 					"title": "Trails",
 					"text": [
 						"Walking wears the ground. Each time you or an animal steps onto another block of soil, that column wears a little; wear fades again over game time.",
-						"The stages come quickly at first, then each takes far more walking: [b]trodden[/b] (the tall grass lies flat and doesn't grow back), [b]bare[/b] (the grass is gone, dirt shows) and [b]packed[/b] (hard packed earth that's slower to dig and grows nothing).",
+						"The stages come quickly at first, then each takes far more walking: [b]trodden[/b] (the grass is pressed flat and the tall grass doesn't grow back), [b]bare[/b] (the grass is worn off to dusty trail earth, with tracks in it) and [b]packed[/b] (pale, hard packed earth that's slower to dig and grows nothing). A path's edge frays into the grass beside it.",
+						"{img:trail_stages}",
 						"Trails are quicker to walk than open ground, and tall grass slows you. The world starts with game trails between water and cover, which animals keep to: follow one to find game, or set a snare on it.",
 						"Sand takes tracks, clay packs hard, and walkers trample plant patches. The better {entry:maps|maps} draw the trails you've worn."
 					]
