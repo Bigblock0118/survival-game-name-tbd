@@ -172,6 +172,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       The held ground axe, ground adze and panning dish were smooth built models: they are voxel cells made from their ground models, checked against the chop motion in first person (asked for by Kyle, 2026-12-19: "make sure the animations work").
       The items lying on the ground as plain shapes (the cloth and spinning items, the loom, travois and sledge) are left to Block's ground items work (question 950 and on), which covers them.
       Previews: `voxel-items/` in the project files.
+      **Decided (Block, 2026-12-20, Q960):** the 32 smooth tool pack `.glb` files, the mussel shell `.glb` and `HeldModels.pack_model`'s `.glb` fallback stay for now, unused.
       Still smooth, not items: some placed pieces are built from round parts in code (traps, sap spouts, racks' poles, the placed loom, rope on the haulers, fire stones; question 961).
     - **Young animals have their own look (asked for by Block, 2026-12-18; first draft, same branch):** young were the adult model shrunk, so a duckling had the drake's green head, a piglet tusks and a lamb horns.
       Now ducklings and goslings are down-covered chicks (dark brown and yellow, olive-yellow) with big heads and dark bills, piglets are striped with no crest or tusks and a short snout, kids show horn buds and lambs no horns, both with big heads on long legs, and wolf pups are darker with a big head, short muzzle, big paws and a short tail (`AnimalModels`, `ctx["young"]` from `Husbandry.is_young`).
