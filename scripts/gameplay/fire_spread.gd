@@ -164,7 +164,6 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		"dry_cache": {}, "cols": {}})
 	if budget_us(a) <= 0:
 		finish(a)   # no budget (tests): roll it all now; otherwise the next frames' work() rolls it
-	hurt_players(a, dt)
 
 
 const JOB_META := "fire_spread_job"
@@ -525,24 +524,10 @@ static func burn_block(a: GameAuthority, b: Vector3i) -> void:
 		Shapes._remove(a, b)
 
 
-## Players standing in a wild fire get burned.
+## Players standing in a fire get burned: FireBurns does it for every fire,
+## wild or not (Kyle, 2026-12-20), from Fires.step_all.
 static func hurt_players(a: GameAuthority, dt: float) -> void:
-	var c := cfg()
-	for pid in a.players:
-		var p: Dictionary = a.players[pid]
-		if not p.has("vitals"):
-			continue
-		var pp: Vector3 = p["pos"]
-		for f in a.entities.within_xz(pp, float(c["hurt_m"]), ["fire"]):
-			if is_wild(f) and SOURCES.has(str(f["stage"])) and absf((f["pos"] as Vector3).y - pp.y) < 1.5:
-				Survival.hurt(p["vitals"], float(c["hurt_per_hour"]) * dt)
-				if not bool(p.get("in_fire", false)):
-					a.feedback.emit(pid, "You're standing in the fire: it burns you. Get out of it!")
-				p["in_fire"] = true
-				break
-		if p.get("in_fire", false) and a.entities.within_xz(pp, float(c["hurt_m"]) + 0.5, ["fire"]).filter(
-				func(f): return is_wild(f) and SOURCES.has(str(f["stage"]))).is_empty():
-			p.erase("in_fire")
+	FireBurns.hurt_players(a, dt)
 
 
 # --- setting it alight ------------------------------------------------------------

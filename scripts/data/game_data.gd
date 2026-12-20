@@ -720,6 +720,14 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	# bucket around them, so a larger radius would silently lose the heat.
 	if float(fr.get("radius_m", 0.0)) > EntityManager.BUCKET:
 		errors.append("fire.json: radius_m can be at most %s (EntityManager.BUCKET, the reach of the nearby-fire lookup)" % EntityManager.BUCKET)
+	# Standing in a fire burns you (FireBurns, Kyle).
+	var bu: Dictionary = fr.get("burns", {})
+	for k in ["radius_m", "below_m", "above_m"]:
+		if float(bu.get(k, 0.0)) <= 0.0:
+			errors.append("fire.json burns: '%s' is missing or not above 0" % k)
+	for st in ["tinder", "kindling", "fuel", "embers"]:
+		if float((bu.get("per_hour", {}) as Dictionary).get(st, -1.0)) < 0.0:
+			errors.append("fire.json burns per_hour: missing '%s'" % st)
 	for st in FIRE_STAGES:
 		if not (fr.get("stage_heat", {}) as Dictionary).has(st):
 			errors.append("fire.json stage_heat: missing '%s'" % st)
