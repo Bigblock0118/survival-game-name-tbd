@@ -859,7 +859,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		if idle(e):
 			continue
 		var before: String = e["stage"]
-		var cooked := cooked_count(e) + Boiling.boiled_count(e)
+		var cooked := cook_looks(e) + Boiling.boiled_count(e)
 		var lay_n := (e["lay"] as Array).size()
 		var had_pot := Boiling.has_pot(e)
 		var stones := [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]
@@ -880,7 +880,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		texts.append_array(Smelting.step(a, e, dt))   # a crucible in the fire heats, smelts and melts (M9)   # fire-setting cracks the rock beside it (Q602)
 		if FireSpread.is_wild(e):
 			texts.clear()   # a patch of burning grass doesn't report like a campfire
-		if before != e["stage"] or cooked != cooked_count(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
+		if before != e["stage"] or cooked != cook_looks(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
 				or had_pot != Boiling.has_pot(e) or fired_n != _fired_count(e) or stones != [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]:
 			a.entities.changed(int(e["id"]))
 		for t in texts:
@@ -898,6 +898,27 @@ static func _fired_count(e: Dictionary) -> int:
 	for p in Pottery.pieces(e):
 		if str(p.get("fired", "")) != "":
 			n += 1
+	return n
+
+
+## How far along a portion on a fire looks (CookViews draws it so): 0 raw,
+## 1 browning (from SEAR_AT of its cooking time), 2 cooked.
+const SEAR_AT := 0.5
+
+
+static func cook_look(ck: Dictionary) -> int:
+	if bool(ck.get("cooked", false)):
+		return 2
+	return 1 if float(ck.get("done_h", 0.0)) * 60.0 >= float(cfg()["cook_minutes"]) * SEAR_AT else 0
+
+
+## The looks of every portion on a fire added up: it changes whenever one
+## starts browning or is cooked, so the fire is redrawn (and sent to co-op
+## clients) only then.
+static func cook_looks(e: Dictionary) -> int:
+	var n := 0
+	for x in e["cook"]:
+		n += cook_look(x)
 	return n
 
 
