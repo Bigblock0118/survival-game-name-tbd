@@ -1180,7 +1180,10 @@ func _target_info() -> Array:
 					acts.append(["Hold LMB", "Splitting into firewood needs an axe", false])
 				elif Firewood.kindles(st["item"]):
 					acts.append(["Hold LMB", "Kindling needs an axe or a sharp flake", false])
-				acts.append(["E", "Pick up (%s)" % Units.mass(Inventory.stack_weight(st)), true])
+				if int(st["count"]) > 1:   # one at a time; hold E takes the pile (Block, 2026-12-20)
+					acts.append(["E", "Pick up one (%s)" % Units.mass(Inventory.unit_weight(str(st["item"]))), true])
+				else:
+					acts.append(["E", "Pick up (%s)" % Units.mass(Inventory.stack_weight(st)), true])
 			"woodpile":
 				var wl := Woodpiles.describe(e)
 				title = wl[0].trim_suffix(".")

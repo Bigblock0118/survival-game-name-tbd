@@ -43,7 +43,7 @@ A new game starts with nothing. To skip ahead, press **F6** for the debug menu: 
 | Z | Sleep / get up (time runs x10 while asleep) |
 | Tab | Inventory |
 | G | Field guide: recipes, materials and tools, how each mechanic works, survival topics |
-| Q / Ctrl+Q | Drop one / drop the stack |
+| Q / Ctrl+Q | Set one down / set down all of it you carry (at a pile: all you carry like it) |
 | F5 / F9 | Save / load the last save (of the world you are playing) |
 | Esc | Menu: resume, options, co-op, save, load, back to the main menu or quit (both save first) |
 | F6 | Debug menu: spawn items, test kit, time skips, fly, back to spawn, saves, graphics, benchmark |

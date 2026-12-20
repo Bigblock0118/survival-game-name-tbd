@@ -1035,15 +1035,16 @@ static func place_sound_at(res: Dictionary, target: Dictionary, fallback: Vector
 	return fallback
 
 
-## Q: set one of the selected item down where you aim; Ctrl+Q: the whole
-## stack (GroundSpots; Block, 2026-12-20).
+## Q: set one of the selected item down where you aim; Ctrl+Q: all of it
+## you carry, from every slot, or all you carry like an aimed pile
+## (GroundSpots; Block, 2026-12-20).
 func _drop(whole: bool) -> void:
 	var inv := authority.inventory(player_id)
 	var addr := Inventory.selected_addr(inv)
-	if Inventory.get_slot(inv, addr) == null:
+	if Inventory.get_slot(inv, addr) == null and not (whole and target.get("ground_item", false)):
 		authority.feedback.emit(player_id, "Nothing selected to drop.")
 		return
-	authority.request_drop(player_id, addr, -1 if whole else 1, set_down_at(target, position, look_dir()))
+	authority.request_drop(player_id, addr, GroundSpots.ALL_CARRIED if whole else 1, set_down_at(target, position, look_dir()))
 	_tool_changed()
 
 

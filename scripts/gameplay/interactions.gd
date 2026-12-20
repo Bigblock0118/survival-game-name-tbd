@@ -16,7 +16,7 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 				return a._fail(pid, "Too far away.")
 			match e["type"]:
 				"item":
-					return a._pickup(pid, int(target["id"]), e)
+					return a._pickup(pid, int(target["id"]), e, 1)   # one; hold E takes the pile (TakeUp)
 				"plant":
 					return Gathering.gather_plant(a, pid, int(target["id"]), e)
 				"workpiece":
