@@ -197,7 +197,7 @@ static func aabb_of(e: Dictionary) -> AABB:
 		"workpiece":
 			if HandWorkModels.handles(e):
 				return HandWorkModels.aabb(e)   # a woven mat or a coil pot growing (questions 781, 782)
-			return AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 0.12, 0.5))
+			return WorkpieceModels.aabb(e)   # the shaped piece, or its stock as it lies
 		"plant":
 			return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.7, 0.8))
 		"fire":
