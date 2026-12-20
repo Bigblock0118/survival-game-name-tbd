@@ -794,21 +794,28 @@ func _test_inventory() -> void:
 		"a basket goes on the back and opens 6 basket slots")
 	check(Inventory.stack_limit("dirt") == 64 and Inventory.stack_limit("sand") == 64 and Inventory.stack_limit("dirt_block") == 16
 		and Inventory.stack_limit("sod_block") == 16 and Inventory.stack_limit("wooden_spade") == 1, "stacks: partial blocks 64, full blocks 16, tools 1")
-	check(Inventory.add(inv, Quality.make_stack("dirt", 100)) == 100 and int(inv["back"][0]["contents"][0]["count"]) == 64
-		and int(inv["back"][0]["contents"][1]["count"]) == 36, "100 loose dirt: 64 + 36 in the basket")
-	check(Inventory.add(inv, Quality.make_stack("dirt_block", 20)) == 20 and int(Inventory.get_slot(inv, "pack:2")["count"]) == 16
-		and int(Inventory.get_slot(inv, "pack:3")["count"]) == 4, "20 full blocks: 16 + 4")
-	check(Inventory.add(inv, Quality.make_stack("wooden_spade")) == 1 and Inventory.held(inv)["item"] == "wooden_spade", "a tool goes to the hotbar and is held")
+	# New things fill the hotbar first until it is full, then the basket (asked for by Kyle, 2026-12-20).
+	check(Inventory.add(inv, Quality.make_stack("dirt", 100)) == 100 and int(inv["hotbar"][0]["count"]) == 64
+		and int(inv["hotbar"][1]["count"]) == 36 and Inventory.get_slot(inv, "pack:0") == null, "100 loose dirt: 64 + 36 in the hotbar first, not the basket")
+	check(Inventory.add(inv, Quality.make_stack("dirt_block", 20)) == 20 and int(inv["hotbar"][2]["count"]) == 16
+		and int(inv["hotbar"][3]["count"]) == 4, "20 full blocks: 16 + 4 in the next hotbar slots")
+	check(Inventory.add(inv, Quality.make_stack("wooden_spade")) == 1 and inv["hotbar"][4]["item"] == "wooden_spade", "a tool goes to the next hotbar slot")
+	check(Inventory.add(inv, Quality.make_stack("sand", 10)) == 10 and inv["hotbar"][5]["item"] == "sand", "sand fills the last hotbar slot")
+	check(Inventory.add(inv, Quality.make_stack("gravel", 10)) == 10 and Inventory.get_slot(inv, "pack:0")["item"] == "gravel",
+		"with the hotbar full, the basket takes the next new thing")
+	check(Inventory.add(inv, Quality.make_stack("sand", 5)) == 5 and int(inv["hotbar"][5]["count"]) == 15 and Inventory.get_slot(inv, "pack:1") == null,
+		"a stack already carried is topped up before a new slot is used")
 	check(Inventory.refuse(inv, "pack:5", Quality.make_stack("bark_basket")) != "", "a basket doesn't go in a basket")
 	check(Inventory.refuse(inv, "back:0", Quality.make_stack("dirt")) != "", "only a basket can be worn")
-	check(Inventory.move(inv, "hotbar:0", "pack:4") == "" and Inventory.get_slot(inv, "pack:4")["item"] == "wooden_spade",
+	check(Inventory.move(inv, "hotbar:4", "pack:4") == "" and Inventory.get_slot(inv, "pack:4")["item"] == "wooden_spade",
 		"the spade goes in the basket like anything else (no two-handed carrying)")
-	check(Inventory.quick_move(inv, "pack:0") == "" and int(inv["hotbar"][0]["count"]) == 64, "shift-click sends a basket stack to the hotbar")
-	check(Inventory.quick_move(inv, "hotbar:0") == "" and inv["hotbar"][0] == null and Inventory.count_item(inv, "dirt") == 100,
-		"and back again (topping up the 36 first)")
-	var p1 = Inventory.get_slot(inv, "pack:1")
-	check(Inventory.move(inv, "pack:0", "pack:5", 10) == "" and int(Inventory.get_slot(inv, "pack:5")["count"]) == 10, "split 10 off a stack")
-	check(Inventory.move(inv, "pack:5", "pack:0") == "" and Inventory.get_slot(inv, "pack:5") == null and Inventory.count_item(inv, "dirt") == 100,
+	check(Inventory.quick_move(inv, "hotbar:0") == "" and inv["hotbar"][0] == null and int(Inventory.get_slot(inv, "pack:1")["count"]) == 64,
+		"shift-click sends a hotbar stack to the basket")
+	check(Inventory.quick_move(inv, "pack:1") == "" and Inventory.get_slot(inv, "pack:1") == null and int(inv["hotbar"][1]["count"]) == 64
+		and int(inv["hotbar"][0]["count"]) == 36 and Inventory.count_item(inv, "dirt") == 100, "and back again (topping up the 36 first)")
+	var p1 = Inventory.get_slot(inv, "pack:0")
+	check(Inventory.move(inv, "hotbar:1", "pack:5", 10) == "" and int(Inventory.get_slot(inv, "pack:5")["count"]) == 10, "split 10 off a stack")
+	check(Inventory.move(inv, "pack:5", "hotbar:1") == "" and Inventory.get_slot(inv, "pack:5") == null and Inventory.count_item(inv, "dirt") == 100,
 		"merge them back")
 	check(p1 != null and Inventory.move(inv, "back:0", "pack:2") != "", "the basket can't go inside itself")
 	# Capacity comes from slots and stack sizes, not weight.
