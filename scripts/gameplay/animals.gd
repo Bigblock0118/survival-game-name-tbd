@@ -342,7 +342,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 			continue   # bled out earlier this frame (a herd member's alarm can't revive it)
 		var kept := Husbandry.is_kept(e)
 		var step_s := FAR_STEP_S if kept else FAR_WILD_STEP_S
-		if step_s > dt and far_from_players(a, e["pos"], FAR_KEPT_M if kept else FAR_WILD_M):
+		if step_s > dt and (far_from_players(a, e["pos"], FAR_KEPT_M if kept else FAR_WILD_M) or (not kept and calm_unseen(a, e))):
 			var acc: float = float(far.get(id, fposmod(float(id) * 0.618, 1.0) * step_s)) + dt
 			if acc < step_s:
 				far[id] = acc
@@ -357,6 +357,35 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 			if a.entities.get_entity(int(id)).is_empty():
 				far.erase(id)
 	a.set_meta(FAR_META, far)
+
+
+## States in which a wild animal is only going about its day (CALM_STATES):
+## nothing it does then needs a step every frame.
+const CALM_STATES := ["idle", "walk", "bed"]
+## A calm wild animal further than this from every player steps every
+## FAR_WILD_STEP_S, like a far one (the trim pass, asked for by Block,
+## 2026-12-20: the 10 to 15 animals within FAR_WILD_M of a player cost 1 to
+## 1.5 ms a frame, most of them grazing). It still notices a player within a
+## tenth of a second, and EntityViews' easing keeps its walk smooth; closer
+## than this it steps every frame, so an animal right in front of the player
+## moves as finely as before.
+const CALM_NEAR_M := 15.0
+
+
+## Is this wild animal calm (CALM_STATES, not bleeding) and further than
+## CALM_NEAR_M from every player? Predators always step every frame (they
+## stalk and rush), and a charger (the boar) also within 1.5 x its charge_m.
+static func calm_unseen(a: GameAuthority, e: Dictionary) -> bool:
+	if not (str(e.get("state", "")) in CALM_STATES) or Wounds.bleeding(e):
+		return false
+	var sp := str(e["species"])
+	if sp == "wolf" or Predators.is_predator(sp):
+		return false
+	var s := spec(sp)
+	var near_m := CALM_NEAR_M
+	if bool(s.get("charge", false)):
+		near_m = maxf(near_m, float(s.get("charge_m", 0.0)) * 1.5)
+	return far_from_players(a, e["pos"], near_m)
 
 
 ## Is pos further than `m` metres (FAR_KEPT_M) from every player?
