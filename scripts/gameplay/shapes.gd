@@ -50,7 +50,7 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 		return a._fail(pid, "Aim at the ground or a block face." if target.get("kind", "") != "water" \
 			else "%s can't stand in water." % ItemDefs.item_name(item))
 	else:
-		b = GameAuthority.block_of(target["micro"] + target["normal"])
+		b = HalfSteps.piece_block(world, target)   # on a half-height step: above it, standing on it
 	if not world.in_bounds_block(b.x, b.y, b.z):
 		return a._fail(pid, "Out of bounds.")
 	var cur := world.get_block(b.x, b.y, b.z)
@@ -73,9 +73,9 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	if long:
 		if not world.in_bounds_block(hb.x, hb.y, hb.z) or world.get_block(hb.x, hb.y, hb.z) != VoxelDefs.AIR:
 			return a._fail(pid, "%s needs %s of clear ground in front of you." % [ItemDefs.item_name(item), Units.length(2.0, 0)])
-		if not supported(world, hb):
+		if not supported(world, hb, partner_state(s)) or HalfSteps.on_step(world, hb, partner_state(s)) != HalfSteps.on_step(world, b, s):
 			return a._fail(pid, "%s needs level ground under its whole length." % ItemDefs.item_name(item))
-	if not supported(world, b):
+	if not supported(world, b, s):
 		return a._fail(pid, "%s needs solid ground or a post under it." % ItemDefs.item_name(item))
 	var drive := str(GameData.item(item).get("drive_in", ""))
 	if drive != "" and a.count_item(pid, drive) <= 0:
@@ -88,7 +88,8 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	if long:
 		parts.append([hb, partner_state(s)])
 	for pt in parts:
-		for sb in VoxelDefs.shape_boxes(pt[1]):
+		var pb: Vector3i = pt[0]
+		for sb in world.piece_boxes(pb.x, pb.y, pb.z, int(pt[1])):
 			var why := Digging.blocked_by_bodies(a, AABB(Vector3(pt[0]) + sb.position, sb.size))
 			if why != "":
 				return a._fail(pid, why)
@@ -285,11 +286,15 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	return res
 
 
-## Does the block at b have something under it that holds a shape up?
-static func supported(world: VoxelWorld, b: Vector3i) -> bool:
+## Does the block at b have something under it that holds a shape up? `s`
+## is the piece's state (default: what is at b now): a piece that stands on
+## a half-height step is held up by the step (HalfSteps).
+static func supported(world: VoxelWorld, b: Vector3i, s := -1) -> bool:
 	if b.y <= 0:
 		return true
-	if VoxelDefs.hangs(world.get_block(b.x, b.y, b.z)):
+	if s < 0:
+		s = world.get_block(b.x, b.y, b.z)
+	if VoxelDefs.hangs(s):
 		return VoxelDefs.solid(world.get_block(b.x, b.y + 1, b.z))   # a stalactite (caves)
 	var below := world.get_block(b.x, b.y - 1, b.z)
 	if below == VoxelDefs.SUBDIV:
@@ -297,7 +302,7 @@ static func supported(world: VoxelWorld, b: Vector3i) -> bool:
 		for ci in range(4, 8):
 			if VoxelDefs.solid(cells[ci]):
 				return true
-		return false
+		return world.step_drop(b.x, b.y, b.z, s) > 0.0
 	return VoxelDefs.solid(below) or VoxelDefs.carries(below)
 
 
@@ -326,7 +331,7 @@ static func settle(a: GameAuthority, c: Vector3i) -> bool:
 static func bedding_c(a: GameAuthority, pos: Vector3) -> float:
 	if not on_bedding(a, pos):
 		return 0.0
-	var b := Vector3i(floori(pos.x), floori(pos.y + 0.05), floori(pos.z))
+	var b := HalfSteps.piece_at_feet(a.world, pos)
 	return float(GameData.item(VoxelDefs.drops(a.world.get_block(b.x, b.y, b.z))).get("bedding_c", 0.0))
 
 
@@ -335,13 +340,13 @@ static func bedding_c(a: GameAuthority, pos: Vector3) -> float:
 static func bed_rest(a: GameAuthority, pos: Vector3) -> float:
 	if not on_bedding(a, pos):
 		return 1.0
-	var b := Vector3i(floori(pos.x), floori(pos.y + 0.05), floori(pos.z))
+	var b := HalfSteps.piece_at_feet(a.world, pos)
 	return float(GameData.item(VoxelDefs.drops(a.world.get_block(b.x, b.y, b.z))).get("bed_rest", 1.0))
 
 
 ## Is player pid lying on bedding? (Sleeping on it needs no extra warmth.)
 static func on_bedding(a: GameAuthority, pos: Vector3) -> bool:
-	var b := Vector3i(floori(pos.x), floori(pos.y + 0.05), floori(pos.z))
+	var b := HalfSteps.piece_at_feet(a.world, pos)   # a bed lying on a half-height step
 	return is_bedding(a.world.get_block(b.x, b.y, b.z))
 
 
@@ -357,8 +362,9 @@ static func lie_point(world: VoxelWorld, b: Vector3i) -> Vector3:
 	var s := world.get_block(b.x, b.y, b.z)
 	var o := partner_block(world, b, s)
 	var f := base_block(world, b, s)
-	var top := 0.0
-	for sb in VoxelDefs.shape_boxes(world.get_block(f.x, f.y, f.z)):
+	var boxes := world.piece_boxes(f.x, f.y, f.z, world.get_block(f.x, f.y, f.z))   # lower when it lies on a half-height step
+	var top := -1.0 if not boxes.is_empty() else 0.0
+	for sb in boxes:
 		top = maxf(top, sb.end.y)
 	return (Vector3(b) + Vector3(o)) * 0.5 + Vector3(0.5, top, 0.5)
 

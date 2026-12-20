@@ -44,6 +44,9 @@ const AIR := 0
 const BEDROCK := 1
 const WATER := 10
 const SUBDIV := 255
+const STEP_REACH := 1   # BlockRegistry.STEP_REACH (a literal: this runs on worker threads)
+const STEP_LIE := 2     # BlockRegistry.STEP_LIE
+const STEP_SILL := 3    # BlockRegistry.STEP_SILL
 
 
 static func _tint(x: int, y: int, z: int, salt: int) -> float:
@@ -280,11 +283,19 @@ static func _shape_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 		ii: PackedInt32Array, corners: PackedVector3Array, normals: PackedVector3Array, pad: PackedInt32Array,
 		op: PackedByteArray, off: PackedInt32Array, p: int, m: int, bpos: Vector3, boxes: PackedFloat32Array, first: int,
 		count: int, colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array,
-		tint: float, h: int) -> void:
+		tint: float, h: int, step := 0) -> void:
 	for k in count:
 		var i := (first + k) * 6
 		var lo := Vector3(boxes[i], boxes[i + 1], boxes[i + 2])
 		var hi := Vector3(boxes[i + 3], boxes[i + 4], boxes[i + 5])
+		var down := false
+		if step == STEP_LIE:
+			lo.y -= 0.5   # lying on the half-height step under it (HalfSteps)
+			hi.y -= 0.5
+			down = true
+		elif step == STEP_REACH and lo.y <= 0.0:
+			lo.y -= 0.5   # its foot reaches down to the step
+			down = true
 		var size := hi - lo
 		for d in 6:
 			var edge: bool
@@ -295,6 +306,8 @@ static func _shape_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 				3: edge = lo.y <= 0.0
 				4: edge = hi.z >= 1.0
 				_: edge = lo.z <= 0.0
+			if d == 3 and down:
+				continue   # resting on the step's ground, which hides it
 			if edge and op[pad[p + off[d]]] == 1:
 				continue
 			var base := vv.size()
@@ -312,6 +325,28 @@ static func _shape_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 			ii.append(base)
 			ii.append(base + 2)
 			ii.append(base + 3)
+
+
+## How the piece m at pad index p stands (BlockRegistry step table): 0 on
+## its own block's floor, STEP_REACH / STEP_LIE when the block under it is a
+## step (its upper half open over solid ground: a half-height block or one
+## dug to half height), so it reaches down to it or lies on it (HalfSteps).
+## Worker thread: packed arrays only.
+static func _step_mode(step_t: PackedByteArray, pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array,
+		op: PackedByteArray, p: int, m: int) -> int:
+	if m >= step_t.size() or step_t[m] == 0:
+		return 0
+	var q := p - P2
+	if q < 0 or pad[q] != SUBDIV or coff[q] < 0:
+		return 0
+	var co: int = coff[q]
+	for ci in range(4, 8):
+		if op[cells[co + ci]] == 1:
+			return 0
+	for ci in 4:
+		if op[cells[co + ci]] == 1:
+			return step_t[m]
+	return 0
 
 
 ## Faces of a shape block's sloped slabs (rafters, roofs): boxes sheared
@@ -742,6 +777,8 @@ static func build(snap: Dictionary) -> Dictionary:
 	# keeps its flat colour.
 	var piece: PackedInt32Array = snap.get("piece", PackedInt32Array())
 	var roof_kind: PackedByteArray = snap.get("roof_kind", PackedByteArray())
+	var step_t: PackedByteArray = snap.get("step", PackedByteArray())   # how a piece stands over a half-height step
+	var sill_t: PackedFloat32Array = snap.get("sill", PackedFloat32Array())   # a door's threshold over a step
 	var worn: PackedByteArray = snap.get("worn", PackedByteArray())
 	var pieces := PackedInt32Array()   # x, y, z, state of each piece drawn from a model
 	var tex: PackedInt32Array = snap.get("tex", PackedInt32Array())
@@ -794,7 +831,12 @@ static func build(snap: Dictionary) -> Dictionary:
 							top += P2   # over a door's upper half
 						pieces.append_array([x - 1, y - 1, z - 1, m, pad[p + 1], pad[p - 1], pad[p + P], pad[p - P],
 							pad[top] if top < pad.size() else AIR,
-							pad[p + 1 - P2], pad[p - 1 - P2], pad[p + P - P2], pad[p - P - P2]])
+							pad[p + 1 - P2], pad[p - 1 - P2], pad[p + P - P2], pad[p - P - P2],
+							_step_mode(step_t, pad, coff, cells, op, p, m)])
+						if _step_mode(step_t, pad, coff, cells, op, p, m) == STEP_SILL:
+							# A door over a half-height step: its threshold under the leaf.
+							_shape_faces(ov, on, oc, ou, oi, corners, normals, pad, op, off, p, m, bpos, sill_t, m, 1,
+								colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
 					continue
 				if halfp[p] == 1:
 					_half_faces(ov, on, oc, ou, oi, corners, normals, pad, coff, cells, op, off, tdx, tdy, tdz, p, bpos,
@@ -863,7 +905,8 @@ static func build(snap: Dictionary) -> Dictionary:
 									colors, side_as, shade, tex, rt, rh)
 				if shp[m] > 0:
 					_shape_faces(ov, on, oc, ou, oi, corners, normals, pad, op, off, p, m, bpos, boxes, box_first[m], box_count[m],
-						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
+						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z),
+						_step_mode(step_t, pad, coff, cells, op, p, m))
 					continue
 				if m == WATER:
 					var top_open := pad[p + P2] == AIR

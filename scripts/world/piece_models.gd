@@ -6,7 +6,9 @@ extends RefCounted
 ## data/blocks.json (a data/textures.json model key, `item.<id>`); the mesher
 ## leaves those states out and lists them (`pieces` in its result, STRIDE
 ## ints each: x, y, z, state, the states at +x, -x, +z and -z, the state
-## over its top, and the states under the +x, -x, +z and -z neighbours), and ChunkRenderer draws them as MultiMeshes from here.
+## over its top, the states under the +x, -x, +z and -z neighbours, and how it
+## stands over a half-height step: 0, BlockRegistry.STEP_REACH or STEP_LIE),
+## and ChunkRenderer draws them as MultiMeshes from here.
 ## Collision, raycasts, sealing and support still use the block's shape boxes.
 ## Main thread only.
 ##
@@ -17,7 +19,7 @@ extends RefCounted
 ## filled up under a roof). Pieces use `piece_clip.gdshader`, which keeps the
 ## part of an instance its custom data allows.
 
-const STRIDE := 13
+const STRIDE := 14
 const NO_CUT := Color(-9.0, 9.0, 99.0, 0.0)
 const MAT_META := "survival_piece_materials"
 const CLIP_SHADER := preload("res://scripts/world/piece_clip.gdshader")
@@ -48,6 +50,23 @@ static func fit(state: int, aabb: AABB) -> Transform3D:
 	var sy := h / aabb.size.y if aabb.size.y > 0.01 and aabb.size.y < h else 1.0
 	var cx := aabb.position.x + aabb.size.x * 0.5
 	return Transform3D(Basis.from_scale(Vector3(sx, sy, 1.0)), Vector3(-cx * sx, -aabb.position.y * sy, 0.0))
+
+
+## How a piece in state `state` is drawn over a half-height step under it
+## (`mode`, the mesher's step entry; HalfSteps): a reaching piece is
+## stretched down 0.5 m from its top (its foot meets the step, its top stays
+## on the grid), a lying piece lowered 0.5 m. A door (STEP_SILL) keeps its
+## 2 m over its threshold (identity), but the 1 m wall strips drawn beside it
+## (`own` false: BuildingJoins parts from another model) reach down.
+static func on_step(state: int, mode: int, own := true) -> Transform3D:
+	if mode == BlockRegistry.STEP_LIE:
+		return Transform3D(Basis.IDENTITY, Vector3(0.0, -0.5, 0.0))
+	if mode == BlockRegistry.STEP_SILL and not own:
+		return Transform3D(Basis.from_scale(Vector3(1.0, 1.5, 1.0)), Vector3(0.0, -0.5, 0.0))
+	if mode != BlockRegistry.STEP_REACH:
+		return Transform3D.IDENTITY
+	var h := 2.0 if BlockRegistry.state_name(state).contains("half=") else 1.0
+	return Transform3D(Basis.from_scale(Vector3(1.0, (h + 0.5) / h, 1.0)), Vector3(0.0, -0.5, 0.0))
 
 
 ## Where a fitted model (bounds `naabb`) sits in its block (block-local, the
@@ -113,11 +132,18 @@ static func build(pieces: PackedInt32Array) -> Node3D:
 	for i in range(0, pieces.size() - STRIDE + 1, STRIDE):
 		var at := Vector3(pieces[i], pieces[i + 1], pieces[i + 2])
 		var parts := BuildingJoins.parts(pieces, i)
+		var step := on_step(pieces[i + 3], pieces[i + 13])
+		var beside := on_step(pieces[i + 3], pieces[i + 13], false)
+		var own := path_of(pieces[i + 3])
 		for part in parts:
 			var path: String = part[0]
 			if not by_path.has(path):
 				by_path[path] = [[], []]
 			var xf: Transform3D = part[1]
+			if xf.origin.y < 0.5:
+				# Reaching down to (or lying on) a half-height step; a door
+				# keeps its height and the wall strips beside it reach down.
+				xf = (step if path == own else beside) * xf
 			xf.origin += at
 			(by_path[path][0] as Array).append(xf)
 			(by_path[path][1] as Array).append(part[2])
