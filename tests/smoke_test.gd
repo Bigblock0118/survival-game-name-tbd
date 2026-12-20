@@ -398,6 +398,7 @@ func _steps() -> Array:
 		["smoke_trail_look", func() -> void: load("res://tests/smoke_trail_look.gd").run(self)],
 		["test_answered_grass", func() -> void: _test_answered_grass()],
 		["smoke_grass_scatter", func() -> void: load("res://tests/smoke_grass_scatter.gd").run(self)],
+		["smoke_grass_tufts", func() -> void: load("res://tests/smoke_grass_tufts.gd").run(self)],
 		["smoke_plant_fade", func() -> void: load("res://tests/smoke_plant_fade.gd").run(self)],
 		["smoke_plant_looks", func() -> void: load("res://tests/smoke_plant_looks.gd").run(self)],
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
@@ -5554,7 +5555,11 @@ func _test_plant_growth() -> void:
 	check(dmax - dmin > 0.3, "tall grass is thick in places and thin in others (%.2f-%.2f)" % [dmin, dmax])
 	var nm := (TallGrass.cfg()["models"] as Array).size()
 	check(models.size() == nm and seeds > 20, "all %d grass clump shapes grow (%d), and some stands carry seed heads (%d)" % [nm, models.size(), seeds])
-	check(TallGrassView.make_meshes().size() == nm + 1, "one clump mesh per grass shape, plus the seeded stand")
+	# Tussock and short turf are one clump at two heights, so they share a
+	# shape and are drawn together (the tufts rework, Block, 2026-12-20).
+	var shapes := TallGrassView.shape_names().size()
+	check(TallGrassView.make_meshes().size() == shapes and shapes <= nm + 1 and TallGrassView.model_shapes().size() == nm + 1,
+		"one tuft mesh per clump shape the %d grass shapes and the seeded stand use (%d)" % [nm, shapes])
 	var pack_ok := TallGrassView.pack_mesh(String(TallGrass.cfg().get("seeded_mesh", ""))) != null
 	for gm in TallGrass.cfg()["models"]:
 		pack_ok = pack_ok and TallGrassView.pack_mesh(String((gm as Dictionary).get("mesh", ""))) != null

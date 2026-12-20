@@ -1,13 +1,20 @@
 class_name TallGrassView
 extends Node3D
-## Draws tall grass (TallGrass) near the player: one MultiMeshInstance3D per
-## 16x16 chunk column within DRAW_M and clump model (meadow, fine,
-## tussock, turf from data/plants.json "models", plus the seeded stand drawn
-## instead on full seeding stands), each instance one clump scaled by how far
-## the stand has grown back. The clumps are Block's tall grass pack
-## (assets/models/tall_grass, named by each model's "mesh"), sized and set
-## on the block by TallGrass.fill_at and turned by quarter turns only so they
-## stay inside it. Visual only:
+## Draws tall grass (TallGrass) near the player. A stand is drawn as a few
+## small tufts scattered over its block (GrassTufts; Block, 2026-12-20: grass
+## should spread over its block, placement looked too uniform, and sparse
+## areas and a transition from one block to the next were missing). Each
+## clump shape of data/plants.json "models" (meadow, fine, tussock, turf from
+## Block's tall grass pack, plus the seeded stand) is cut into tufts; thick
+## ground shows many tall ones a block, thin ground one short one
+## (TallGrass.thick_at), on spots that ignore the block grid
+## (GrassTufts.scatter), each turned its own way, its own height and width
+## and leaning a little. A tuft's foot stays on its own block; its blades may
+## lean over the next block where that is open ground, never into a wall.
+## There is one MultiMeshInstance3D per 16x16 chunk column within DRAW_M,
+## clump shape and detail level, as before: the tufts of a shape are
+## instances of one tuft mesh, picked per column from the tufts its clump was
+## cut into, so there is nothing more to draw. Visual only:
 ## reads the world and GameAuthority.grass, never changes them.
 ##
 ## Stand positions per chunk column are cached and found again only when a
@@ -15,7 +22,8 @@ extends Node3D
 ## EDIT_CHECK_SECONDS rather than every frame). Columns with pulled
 ## stands redraw when the grass state changes, and every REGROW_SECONDS while
 ## they grow back. Columns are scanned a few rows a frame (SCAN_BUDGET_US),
-## nearest first.
+## nearest first; the scan lays every tuft out once, and a redraw (a stand
+## pulled, growing back or pressed flat) only changes those stands' tufts.
 ##
 ## Where something lies on a stand (an item entity on that block), the stand
 ## is drawn pressed flat (GroundLook.GRASS_FLAT), so whatever was dropped in
@@ -68,10 +76,10 @@ var world: VoxelWorld
 var authority: GameAuthority
 var target: Node3D            # the player: grass is drawn around it
 const MESH_DIR := "res://assets/models/tall_grass/"
-var _meshes: Array[ArrayMesh] = []   # one per model, then the seeded stand
-var _lod_meshes: Array = []          # per detail level: its mesh for each of _meshes, null where the full one serves
-var _mesh_h: Array[float] = []       # each mesh's own height in metres
-var _cols := {}               # Vector2i chunk column -> {"nodes" (all), "lods" (per mesh, per level), "counts", "shown", "y0", "y1", "sig", "stands", "growing"}
+var _pool: Array = []         # per clump shape (one per model, then the seeded stand): its tuft meshes, each at every detail level (make_tuft_meshes)
+var _clump_h: Array[float] = []      # each clump shape's own height in metres, before it was cut into tufts
+var _whole: Array[bool] = []         # clump shapes drawn whole, one to a stand (not voxel scenes)
+var _cols := {}               # Vector2i chunk column -> {"nodes" (all), "lods" (per shape, per level), "counts", "shown", "y0", "y1", "sig", "stands", "tufts", "bases", "base", "bufs", "growing"}
 var _seen_grass := -1
 var _regrow_timer := 0.0
 var _edit_timer := 0.0
@@ -83,10 +91,11 @@ func setup(w: VoxelWorld, a: GameAuthority, follow: Node3D) -> void:
 	world = w
 	authority = a
 	target = follow
-	_lod_meshes = make_lod_meshes()
-	_meshes.assign(_lod_meshes[0])
-	for m in _meshes:
-		_mesh_h.append(maxf(m.get_aabb().size.y, 0.05))
+	_pool = make_tuft_meshes()
+	_clump_h = clump_heights()
+	_whole.clear()
+	for i in _pool.size():
+		_whole.append(not is_voxel_shape(i))
 
 
 func _process(delta: float) -> void:
@@ -149,7 +158,7 @@ func _process_step(delta: float) -> void:
 			# Columns are scanned a few rows a frame, nearest first, one at a
 			# time (a whole column at once held a frame for about 15 ms).
 			if _job.is_empty():
-				_job = {"cc": cc, "z": 0, "stands": [], "sig": _signature(cc)}
+				_job = _new_job(cc)
 			elif _job["cc"] != cc:
 				continue
 			if not _scan_rows(t0):
@@ -243,13 +252,43 @@ func _has_cut(cc: Vector2i) -> bool:
 	return false
 
 
-## Find the stands in the chunk column being scanned (`_job`), a row of
-## blocks at a time until SCAN_BUDGET_US has passed since `t0`: [x, top y,
-## z, look hash, model, seeds, fill ([size, dx, dz] from TallGrass.fill_at)]
-## each. Returns true once the column is done (its stands kept for _draw).
+## A scan of chunk column cc, not begun: "z" the next row of blocks,
+## "stands" [x, base y, z] each, "tufts" Vector2i(x, z) -> PackedInt32Array
+## (three numbers for each tuft of the stand: its clump shape, its place
+## among that shape's tufts, and its place among those drawn far off, or
+## -1), "bases" Vector2i(x, z) -> the stand's base y, "base" the tufts of
+## each clump shape as one MultiMesh buffer (12 transform floats and 4 of
+## colour each), "far" the same for the furthest detail level, which draws
+## only the first "far_most" tufts of a stand. The settings every stand of the column reads are kept with
+## it.
+func _new_job(cc: Vector2i) -> Dictionary:
+	var c := TallGrass.cfg()
+	var tc := GrassTufts.cfg()
+	var sc := GrassTufts.scatter()
+	var base: Array = []
+	var far: Array = []
+	for i in _pool.size():
+		base.append(PackedFloat32Array())
+		far.append(PackedFloat32Array())
+	var mh: Array[float] = []
+	for m in c.get("models", [{"height": 1.0}]):
+		mh.append(float((m as Dictionary).get("height", 1.0)))
+	var width: Array = tc.get("width", [1.0, 1.0])
+	return {"cc": cc, "z": 0, "stands": [], "tufts": {}, "bases": {}, "base": base, "far": far, "sig": _signature(cc),
+		"shape_of": model_shapes(), "far_most": maxi(1, int(tc.get("far_most", 99))),
+		"h": float(c["height_m"]), "mh": mh, "tile": int(sc["tile"]), "per": int(sc["per"]), "pts": sc["pts"], "rnd": sc["rnd"],
+		"edge": clampf(float(tc.get("edge_m", 0.14)), 0.0, 0.45), "wall": clampf(float(tc.get("wall_m", 0.3)), 0.0, 0.5),
+		"jitter": float(tc.get("height_jitter", 0.0)), "curve": float(tc.get("count_curve", 1.0)), "thin": float(tc.get("thin_height", 1.0)), "thin_w": float(tc.get("thin_width", 1.0)),
+		"w0": float(width[0]), "w1": float(width[1]), "lean": float(tc.get("lean", 0.0)),
+		"seeded_h": float(tc.get("seeded_height", 1.2)), "seeded_every": maxi(1, int(tc.get("seeded_every", 2)))}
+
+
+## Find the stands in the chunk column being scanned (`_job`) and lay out
+## their tufts (`_add_stand`), a row of blocks at a time until
+## SCAN_BUDGET_US has passed since `t0`. Returns true once the column is
+## done (its stands and tufts kept for _draw).
 func _scan_rows(t0: int) -> bool:
 	var cc: Vector2i = _job["cc"]
-	var stands: Array = _job["stands"]
 	var x0 := cc.x * VoxelDefs.CHUNK
 	var z0 := cc.y * VoxelDefs.CHUNK
 	var ws := world.world_seed
@@ -258,18 +297,27 @@ func _scan_rows(t0: int) -> bool:
 			return false
 		var z := z0 + int(_job["z"])
 		for x in range(x0, x0 + VoxelDefs.CHUNK):
-			var y := TallGrass.stand_y(world, x, z)
+			if not world.in_bounds_block(x, 0, z):
+				continue
+			var ld := TallGrass.local_density(ws, x, z)
+			var d := TallGrass.site_density_from(world, x, z, ld)
+			var y := TallGrass.stand_y_for(world, x, z, d)
 			if y >= 0:
-				stands.append([x, TallGrass.stand_base(world, x, y, z), z, TallGrass.column_hash(ws, x, z), TallGrass.model_at(ws, x, z), TallGrass.seeds_at(ws, x, z), TallGrass.fill_at(ws, x, z)])
+				_add_stand(_job, x, y, z, ld, d)
 		_job["z"] = int(_job["z"]) + 1
+	var stands: Array = _job["stands"]
 	var col: Dictionary = _cols.get(cc, {})
 	if col.is_empty():
 		var nodes: Array = []
-		var lods: Array = []   # per mesh: its node at each detail level (null where it has none)
-		for i in _meshes.size():
+		var lods: Array = []   # per clump shape: its node at each detail level (null where it has none)
+		for i in _pool.size():
+			# Each column draws a shape's tufts as one of the tufts its clump
+			# was cut into, so columns side by side don't share one tuft.
+			var variants: Array = _pool[i]
+			var levels: Array = variants[int(WorldGenerator.hash3(cc.x, 400 + i, cc.y, world.world_seed) * float(variants.size())) % variants.size()]
 			var per_level: Array = []
-			for lv in _lod_meshes.size():
-				var m: ArrayMesh = _lod_meshes[lv][i]
+			for lv in levels.size():
+				var m: ArrayMesh = levels[lv]
 				if m == null:
 					per_level.append(null)
 					continue
@@ -291,6 +339,10 @@ func _scan_rows(t0: int) -> bool:
 		_appearing[cc] = 0.0
 	col["sig"] = _job["sig"]
 	col["stands"] = stands
+	col["tufts"] = _job["tufts"]
+	col["bases"] = _job["bases"]
+	col["base"] = _job["base"]
+	col["far"] = _job["far"]
 	# How high its stands stand, for the detail levels' distances.
 	var y0 := INF
 	var y1 := -INF
@@ -303,76 +355,275 @@ func _scan_rows(t0: int) -> bool:
 	return true
 
 
+## Lay out the tufts of the stand on grass block (x, y, z) into scan `job`:
+## how many by how thick the grass is there (TallGrass.thick_at,
+## GrassTufts.count_for), each on its block's next spot of the scatter
+## (GrassTufts.scatter), turned, sized and leaning its own way from the
+## numbers baked with the spot and the stand's own hash. Thin grass is
+## shorter and narrower ("thin_height", "thin_width"), heights swing in patches (TallGrass.height_at)
+## and per tuft ("height_jitter"). On a full seeding stand every
+## "seeded_every"th tuft is the seeded one. Spots keep "edge_m" from the
+## block's sides, and "wall_m" from a side where the next block isn't open
+## (`_closed`), so blades lean over open ground only.
+## ld, d: TallGrass.local_density and site_density there.
+func _add_stand(job: Dictionary, x: int, y: int, z: int, ld: float, d: float) -> void:
+	var ws := world.world_seed
+	var base_y := TallGrass.stand_base(world, x, y, z)
+	var r := TallGrass.column_hash(ws, x, z)
+	var shape_of: Array[int] = job["shape_of"]
+	var m := mini(TallGrass.model_at(ws, x, z, ld), shape_of.size() - 2)
+	var seeds := TallGrass.seeds_at(ws, x, z, m)
+	var shape := shape_of[m]
+	var seeded_shape := shape_of[shape_of.size() - 1]
+	var far_most: int = job["far_most"]
+	var fars: Array = job["far"]
+	var thick := TallGrass.thick_at(ws, x, z, d)
+	var fill: Array = TallGrass.fill_at(ws, x, z, ld)
+	var size := float(fill[0])
+	var mhs: Array[float] = job["mh"]
+	var mh := mhs[m] if m < mhs.size() else 1.0
+	var tall := float(job["h"]) * TallGrass.height_at(ws, x, z) * lerpf(float(job["thin"]), 1.0, thick)
+	var thin_w := lerpf(float(job["thin_w"]), 1.0, thick)
+	var per: int = job["per"]
+	var n := GrassTufts.count_for(thick, fposmod(r * 91.7, 1.0), per, float(job["curve"]))
+	if _whole[shape]:
+		n = 1
+	var edge: float = job["edge"]
+	var lo := Vector2(edge, edge)
+	var hi := Vector2(1.0 - edge, 1.0 - edge)
+	var closed := _closed(x, y, z, world.is_half_block(x, y, z), Vector2i(x >> 4, z >> 4))
+	if closed != 0:
+		var wall: float = job["wall"]
+		if closed & 1:
+			lo.x = maxf(lo.x, wall)
+		if closed & 2:
+			hi.x = minf(hi.x, 1.0 - wall)
+		if closed & 4:
+			lo.y = maxf(lo.y, wall)
+		if closed & 8:
+			hi.y = minf(hi.y, 1.0 - wall)
+	var span := maxf(1.0 - 2.0 * edge, 0.01)
+	var tile: int = job["tile"]
+	var ti := (posmod(x, tile) + posmod(z, tile) * tile) * per
+	var pts: PackedVector2Array = job["pts"]
+	var rnd: PackedFloat32Array = job["rnd"]
+	var jitter: float = job["jitter"]
+	var w0: float = job["w0"]
+	var w1: float = job["w1"]
+	var lean_most: float = job["lean"]
+	var seeded_every: int = job["seeded_every"]
+	var seed_first := int(fposmod(r * 53.9, 1.0) * float(seeded_every))   # which of a seeding stand's tufts seed: its own pick
+	var bufs: Array = job["base"]
+	var refs := PackedInt32Array()
+	for i in n:
+		var q := (ti + i) * GrassTufts.RANDOMS
+		var yaw := fposmod(rnd[q] + r, 1.0) * TAU
+		var hj := fposmod(rnd[q + 1] + r * 7.31, 1.0)
+		var wj := fposmod(rnd[q + 2] + r * 13.7, 1.0)
+		var lj := fposmod(rnd[q + 3] + r * 29.3, 1.0)
+		var slot := shape
+		var slot_h := mh
+		var seed_tuft := seeds and (i + seed_first) % seeded_every == seeded_every - 1
+		if seed_tuft:
+			slot = seeded_shape   # the seeded tuft, shown once the stand is full (_draw)
+			slot_h = float(job["seeded_h"])
+		var hh := tall * slot_h * (1.0 + (hj - 0.5) * 2.0 * jitter) / _clump_h[slot]
+		var wide := lerpf(w0, w1, wj) * size * thin_w
+		var px := 0.5
+		var pz := 0.5
+		if not _whole[slot]:
+			var sp := pts[ti + i]
+			px = lo.x + (sp.x - edge) / span * (hi.x - lo.x)
+			pz = lo.y + (sp.y - edge) / span * (hi.y - lo.y)
+		px = 0.5 + (px - 0.5) * size + float(fill[1])
+		pz = 0.5 + (pz - 0.5) * size + float(fill[2])
+		var ca := cos(yaw) * wide
+		var sa := sin(yaw) * wide
+		var la := lj * TAU
+		var lean := lean_most * fposmod(lj * 5.3, 1.0) * hh
+		var tint := 0.9 + wj * 0.18
+		var buf: PackedFloat32Array = bufs[slot]
+		# The seeded tuft is marked by a clump shape below 0 (-1 - shape).
+		refs.append(-1 - slot if seed_tuft else slot)
+		refs.append(buf.size() / 16)
+		var at0 := buf.size()
+		# Basis columns x = (ca, 0, -sa), y = (lean, hh, lean), z = (sa, 0, ca),
+		# then the origin, row by row as a MultiMesh keeps them; then colour.
+		buf.append(ca)
+		buf.append(cos(la) * lean)
+		buf.append(sa)
+		buf.append(float(x) + px)
+		buf.append(0.0)
+		buf.append(hh)
+		buf.append(0.0)
+		buf.append(base_y)
+		buf.append(-sa)
+		buf.append(sin(la) * lean)
+		buf.append(ca)
+		buf.append(float(z) + pz)
+		buf.append(tint)
+		buf.append(tint * (0.97 + hj * 0.06))
+		buf.append(tint)
+		buf.append(1.0)
+		if i < far_most:
+			var fbuf: PackedFloat32Array = fars[slot]
+			refs.append(fbuf.size() / 16)
+			fbuf.append_array(buf.slice(at0))
+		else:
+			refs.append(-1)
+	(job["stands"] as Array).append([x, base_y, z])
+	var at := Vector2i(x, z)
+	(job["tufts"] as Dictionary)[at] = refs
+	(job["bases"] as Dictionary)[at] = base_y
+
+
+## The sides of grass block (x, y, z) a tuft's blades may not lean over, as
+## bits: 1 toward -x, 2 toward +x, 4 toward -z, 8 toward +z. A side is
+## closed when the block beside it, at the height the blades stand in, isn't
+## open (`open_beside`). The four corner blocks aren't asked: only blade tips
+## reach them, by a hand's width. `cc`: the chunk column being scanned.
+func _closed(x: int, y: int, z: int, half: bool, cc: Vector2i) -> int:
+	var mask := 0
+	if not open_beside(world, x - 1, y, z, half, cc):
+		mask |= 1
+	if not open_beside(world, x + 1, y, z, half, cc):
+		mask |= 2
+	if not open_beside(world, x, y, z - 1, half, cc):
+		mask |= 4
+	if not open_beside(world, x, y, z + 1, half, cc):
+		mask |= 8
+	return mask
+
+
+## Whether the blades of a stand on grass block y may lean over column
+## (x, z) beside it: the column is filled (never filled from here: reading
+## an unfilled column would fill it on this thread; `cc` is the column being
+## scanned, known to be filled) and the block above y there is open air, so
+## the ground there is level with the stand or lower. For a stand on a
+## half-height block (`half`) the block at y must be a half block too, or air.
+static func open_beside(w: VoxelWorld, x: int, y: int, z: int, half: bool, cc := Vector2i(1 << 30, 0)) -> bool:
+	var nc := Vector2i(x >> 4, z >> 4)
+	if (nc != cc and not w.filled.has(nc)) or not w.in_bounds_block(x, y + 1, z):
+		return false
+	if w.get_block(x, y + 1, z) != VoxelDefs.AIR:
+		return false
+	return not half or w.get_block(x, y, z) == VoxelDefs.AIR or w.is_half_block(x, y, z)
+
+
+## Set column cc's tufts on its MultiMeshes: as the scan laid them out,
+## changed only for the stands that aren't standing full. A stand growing
+## back is drawn that share of its height (none under 5%) and without its
+## seeded tufts until it is full; a stand with something lying on its block
+## is pressed flat; a stand whose block a plant or placed thing stands on
+## isn't drawn (a tuft is left out by drawing it with no size).
 func _draw(cc: Vector2i) -> void:
 	var col: Dictionary = _cols[cc]
-	var stands: Array = col["stands"]
+	var tufts: Dictionary = col["tufts"]
+	var bases: Dictionary = col["bases"]
 	var hours := authority.clock.hours
-	var h := float(TallGrass.cfg()["height_m"])
-	var models: Array = TallGrass.cfg().get("models", [{"height": 1.0}])
-	var per: Array = []   # per mesh: [[Transform3D, Color], ...]
-	for i in _meshes.size():
-		per.append([])
+	# Each buffer is the scan's own until a stand in it changes.
+	var bufs: Array = (col["base"] as Array).duplicate()
+	var fars: Array = (col["far"] as Array).duplicate()
+	var own := {}   # clump shapes whose buffers are this draw's own copies
 	var growing := false
 	var ids := _items_in(cc)
 	var plants := _clearing_in(cc)
 	col["isig"] = hash([ids, plants])
-	var pressed := _pressed(ids)
-	var cleared := _pressed(plants)   # blocks a plant or placed thing stands on grow no grass
-	for s in stands:
-		var at := Vector2i(int(s[0]), int(s[2]))
-		if cleared.has(at) and absf(float(cleared[at]) - float(s[1])) < 0.6:
+	var changed := {}   # Vector2i(x, z) -> [height share, width share]
+	for k: Vector2i in authority.grass["cut"]:
+		if not tufts.has(k):
 			continue
-		var g := TallGrass.growth(authority.grass, int(s[0]), int(s[2]), hours)
+		var g := TallGrass.growth(authority.grass, k.x, k.y, hours)
 		if g < 1.0:
 			growing = true
-		if g < 0.05:
-			continue
-		var inst := _stand_instance(s, g, pressed, h, models)
-		(per[int(inst[0])] as Array).append([inst[1], inst[2]])
-	# Every detail level of a shape holds the same clumps: the shader draws
-	# each clump at one of them.
+			changed[k] = [g if g >= 0.05 else 0.0, 1.0, true]
+	var pressed := _pressed(ids)
+	for at: Vector2i in pressed:
+		if tufts.has(at) and absf(float(pressed[at]) - float(bases[at])) < 0.6:
+			# Something lies here: the stand is pressed flat.
+			var was: Array = changed.get(at, [1.0, 1.0, false])
+			changed[at] = [float(was[0]) * GroundLook.GRASS_FLAT, GroundLook.GRASS_WIDE, was[2]]
+	var cleared := _pressed(plants)   # blocks a plant or placed thing stands on grow no grass
+	for at: Vector2i in cleared:
+		if tufts.has(at) and absf(float(cleared[at]) - float(bases[at])) < 0.6:
+			changed[at] = [0.0, 1.0, false]
+	for at: Vector2i in changed:
+		var ch: Array = changed[at]
+		var refs: PackedInt32Array = tufts[at]
+		for i in range(0, refs.size(), 3):
+			var slot := refs[i]
+			var high: float = ch[0]
+			var wide: float = ch[1]
+			if slot < 0:
+				slot = -1 - slot
+				if bool(ch[2]):
+					high = 0.0   # seed heads come once the stand is full
+			if not own.has(slot):
+				# Packed arrays are shared, not copied, when handed on.
+				bufs[slot] = (bufs[slot] as PackedFloat32Array).duplicate()
+				fars[slot] = (fars[slot] as PackedFloat32Array).duplicate()
+				own[slot] = true
+			if high <= 0.0:
+				wide = 0.0
+			for set in 2:
+				var buf: PackedFloat32Array = bufs[slot] if set == 0 else fars[slot]
+				var o := refs[i + 1 + set] * 16
+				if o < 0:
+					continue
+				for row in 3:
+					buf[o + row * 4] *= wide
+					buf[o + row * 4 + 1] *= high
+					buf[o + row * 4 + 2] *= wide
+	# The detail levels of a shape hold the same tufts, and the shader draws
+	# each tuft at one of them; the furthest level holds only the first
+	# "far_most" tufts of each stand, drawn there with its larger cubes.
 	var lods: Array = col["lods"]
 	var counts: Array = []
 	for i in lods.size():
-		var list: Array = per[i]
-		var n := list.size()
-		counts.append(n)
-		# The clumps as one MultiMesh buffer (12 transform floats and 4 of
-		# colour each), set whole on each level's MultiMesh.
-		var buf := PackedFloat32Array()
-		buf.resize(n * 16)
-		for k in n:
-			var xf: Transform3D = list[k][0]
-			var b := xf.basis
-			var o := xf.origin
-			var c: Color = list[k][1]
-			var at := k * 16
-			buf[at] = b.x.x
-			buf[at + 1] = b.y.x
-			buf[at + 2] = b.z.x
-			buf[at + 3] = o.x
-			buf[at + 4] = b.x.y
-			buf[at + 5] = b.y.y
-			buf[at + 6] = b.z.y
-			buf[at + 7] = o.y
-			buf[at + 8] = b.x.z
-			buf[at + 9] = b.y.z
-			buf[at + 10] = b.z.z
-			buf[at + 11] = o.z
-			buf[at + 12] = c.r
-			buf[at + 13] = c.g
-			buf[at + 14] = c.b
-			buf[at + 15] = c.a
-		for node in lods[i]:
+		var per_level: Array = lods[i]
+		counts.append((bufs[i] as PackedFloat32Array).size() / 16)
+		for lv in per_level.size():
+			var node = per_level[lv]
 			if node == null:
 				continue
+			var buf: PackedFloat32Array = fars[i] if lv > 0 and lv == per_level.size() - 1 else bufs[i]
+			var n := buf.size() / 16
 			var mm: MultiMesh = (node as MultiMeshInstance3D).multimesh
 			mm.instance_count = n
 			if n > 0:
 				mm.buffer = buf
+	col["bufs"] = bufs
 	col["counts"] = counts
 	col["shown"] = -1   # _show_levels sets what is visible
 	col["growing"] = growing
+
+
+## How tall the stand on column (x, z) of drawn chunk column cc is drawn, as
+## the tallest of its tufts' height scales (0 when it isn't drawn, -1 when
+## there is no stand there). For checks.
+func stand_height(cc: Vector2i, at: Vector2i) -> float:
+	var col: Dictionary = _cols.get(cc, {})
+	if not col.has("bufs") or not (col["tufts"] as Dictionary).has(at):
+		return -1.0
+	var refs: PackedInt32Array = col["tufts"][at]
+	var high := 0.0
+	for i in range(0, refs.size(), 3):
+		var buf: PackedFloat32Array = col["bufs"][refs[i] if refs[i] >= 0 else -1 - refs[i]]
+		high = maxf(high, buf[refs[i + 1] * 16 + 5])
+	return high
+
+
+## How many stands of drawn chunk column cc are drawn (at least one tuft
+## with a size). For checks.
+func stands_drawn(cc: Vector2i) -> int:
+	var col: Dictionary = _cols.get(cc, {})
+	if not col.has("bufs"):
+		return 0
+	var n := 0
+	for at: Vector2i in col["tufts"]:
+		if stand_height(cc, at) > 0.0:
+			n += 1
+	return n
 
 
 ## The detail levels (bit lv set) that a clump between `dmin` and `dmax`
@@ -434,77 +685,163 @@ func _show_levels() -> void:
 				(node as Node3D).visible = n > 0 and (only or (mask & (1 << lv)) != 0)
 
 
-## How stand s (as _scan_rows finds it) grown back to g is drawn: [mesh
-## index, Transform3D, Color]; pressed flat where `pressed` (_pressed) has
-## something lying on its block. h and models: TallGrass.cfg()'s height_m
-## and models.
-func _stand_instance(s: Array, g: float, pressed: Dictionary, h: float, models: Array) -> Array:
-	var r: float = s[3]
-	var r2 := fposmod(r * 7.31, 1.0)
-	var r3 := fposmod(r * 13.7, 1.0)
-	var m: int = mini(int(s[4]), _meshes.size() - 2)
-	var mh := float((models[m] as Dictionary).get("height", 1.0)) if m < models.size() else 1.0
-	if bool(s[5]) and g >= 1.0:   # a full seeding stand shows its seed stalks
-		m = _meshes.size() - 1
-		mh = 1.2
-	var fill: Array = s[6]
-	var size := float(fill[0])
-	# Smaller tufts on thin ground are a little shorter too.
-	var hh := h * mh * g * (0.85 + r2 * 0.3) * lerpf(0.8, 1.0, size) / _mesh_h[m]
-	var wide := (0.92 + r3 * 0.08) * size   # the pack stays within its block: never wider
-	var at := Vector2i(int(s[0]), int(s[2]))
-	if pressed.has(at) and absf(float(pressed[at]) - float(s[1])) < 0.6:
-		hh *= GroundLook.GRASS_FLAT   # something lies here: the stand is pressed flat
-		wide = minf(wide * GroundLook.GRASS_WIDE, 1.0)
-	var basis := Basis(Vector3.UP, float(int(r2 * 4.0)) * PI * 0.5).scaled(Vector3(wide, hh, wide))
-	var pos := Vector3(float(s[0]) + 0.5 + float(fill[1]), float(s[1]), float(s[2]) + 0.5 + float(fill[2]))
-	var tint := 0.9 + r3 * 0.18
-	var c := Color(tint, tint * (0.97 + r2 * 0.06), tint, 1.0)
-	return [m, Transform3D(basis, pos), c]
-
-
-## The clump meshes: one per model in data/plants.json (its "mesh" from
-## Block's pack), then the seeded stand ("seeded_mesh"). A model without a
-## mesh, or whose file is missing, falls back to drawn blades (meadow, fine,
-## tussock, turf, and seed heads), 1 m tall before scaling.
-static func make_meshes() -> Array[ArrayMesh]:
-	var out: Array[ArrayMesh] = []
+## The names of the clump shapes: each different "mesh" of the models in
+## data/plants.json, then the seeded stand's ("seeded_mesh"). Models that
+## name the same mesh (tussock and short turf: one clump at two heights)
+## share a shape, so they are drawn together. A model without a mesh is a
+## shape of its own ("#<model index>", drawn blades).
+static func shape_names() -> Array[String]:
+	var out: Array[String] = []
 	var models: Array = TallGrass.cfg().get("models", [])
-	var fallback := [[8, 0.035, 0.0], [12, 0.02, 0.0], [6, 0.06, 0.55], [9, 0.03, 0.25]]
 	for i in models.size():
-		var pm := pack_mesh(String((models[i] as Dictionary).get("mesh", "")))
-		if pm == null:
-			var f: Array = fallback[mini(i, fallback.size() - 1)]
-			pm = _clump(int(f[0]), float(f[1]), float(f[2]), i + 1)
-		out.append(pm)
-	var seeded := pack_mesh(String(TallGrass.cfg().get("seeded_mesh", "")))
-	out.append(seeded if seeded != null else _seed_heads())
+		var name := String((models[i] as Dictionary).get("mesh", ""))
+		if name == "":
+			name = "#%d" % i
+		if not out.has(name):
+			out.append(name)
+	var seeded := String(TallGrass.cfg().get("seeded_mesh", ""))
+	if not out.has(seeded):
+		out.append(seeded)
 	return out
 
 
-## The clump meshes at each detail level: [level 0, level 1, ...], each a
-## list like make_meshes()'s. A voxel clump has a lighter copy at each
-## further level (LOD_CUBES); any other clump is null there and its level 0
-## mesh is drawn at every distance.
+## The clump shape (an index into shape_names) of each model, then of the
+## seeded stand.
+static func model_shapes() -> Array[int]:
+	var names := shape_names()
+	var out: Array[int] = []
+	var models: Array = TallGrass.cfg().get("models", [])
+	for i in models.size():
+		var name := String((models[i] as Dictionary).get("mesh", ""))
+		out.append(names.find(name if name != "" else "#%d" % i))
+	out.append(names.find(String(TallGrass.cfg().get("seeded_mesh", ""))))
+	return out
+
+
+## Whether clump shape i (shape_names) is a voxel scene, which is cut into
+## tufts; any other shape is drawn whole, one to a stand.
+static func is_voxel_shape(i: int) -> bool:
+	var name := shape_names()[i]
+	return name.begins_with(VoxelItems.PATH) and VoxelItems.has_scene(name.trim_prefix(VoxelItems.PATH))
+
+
+## How many tufts clump shape i is cut into: the "tufts" of the first model
+## with that shape, or "seeded_tufts" for the seeded stand's (1: drawn
+## whole).
+static func shape_tufts(i: int) -> int:
+	var models: Array = TallGrass.cfg().get("models", [])
+	var of := model_shapes()
+	for m in models.size():
+		if of[m] == i:
+			return maxi(1, int((models[m] as Dictionary).get("tufts", 1)))
+	return maxi(1, int(TallGrass.cfg().get("seeded_tufts", 1)))
+
+
+## The tufts voxel clump shape i is cut into (GrassTufts.pieces, each shape
+## from its own starting direction, so two shapes of one clump differ):
+## {"v": cell size in metres, "h": the whole clump's height in metres,
+## "pieces": [Vector3i -> Color (sRGB), ...]}, or {} when the shape isn't a
+## voxel scene.
+static func tuft_cells(i: int) -> Dictionary:
+	if not is_voxel_shape(i):
+		return {}
+	var sc := VoxelItems.scene_cells(shape_names()[i].trim_prefix(VoxelItems.PATH))
+	var cells: Dictionary = sc["cells"]
+	if cells.is_empty():
+		return {}
+	var top := 0
+	for k: Vector3i in cells:
+		top = maxi(top, k.y + 1)
+	var v := float(sc["v"])
+	return {"v": v, "h": float(top) * v, "pieces": GrassTufts.pieces(cells, shape_tufts(i), 31 + i * 7, GrassTufts.cfg())}
+
+
+## Each clump shape's own height in metres (the whole clump's, so the tufts
+## cut from it keep their heights beside each other).
+static func clump_heights() -> Array[float]:
+	var out: Array[float] = []
+	var plain: Array[ArrayMesh] = []
+	for i in shape_names().size():
+		var tc := tuft_cells(i)
+		if not tc.is_empty():
+			out.append(maxf(float(tc["h"]), 0.05))
+			continue
+		if plain.is_empty():
+			plain = _plain_meshes()
+		out.append(maxf(plain[i].get_aabb().size.y, 0.05))
+	return out
+
+
+## The tuft meshes: per clump shape (shape_names), per tuft its clump is cut
+## into, the tuft at each detail level (LOD_CUBES): the full cells, then
+## lighter copies with larger cubes. A shape that isn't a voxel scene has one
+## entry, its whole mesh at level 0 and null after (drawn at every distance).
+static func make_tuft_meshes() -> Array:
+	var out: Array = []
+	var plain: Array[ArrayMesh] = []
+	for i in shape_names().size():
+		var tc := tuft_cells(i)
+		if tc.is_empty():
+			if plain.is_empty():
+				plain = _plain_meshes()
+			var whole: Array = [plain[i]]
+			for lv in range(1, LOD_CUBES.size()):
+				whole.append(null)
+			out.append([whole])
+			continue
+		var variants: Array = []
+		for piece: Dictionary in tc["pieces"]:
+			var levels: Array = []
+			for lv in LOD_CUBES.size():
+				levels.append(cells_mesh(piece, float(tc["v"]), 0) if lv == 0 else cells_mesh_coarse(piece, float(tc["v"]), LOD_CUBES[lv], lv))
+			variants.append(levels)
+		out.append(variants)
+	return out
+
+
+## One mesh per clump shape, at full detail: the first tuft of each (the
+## whole clump for a shape that isn't cut into tufts).
+static func make_meshes() -> Array[ArrayMesh]:
+	var out: Array[ArrayMesh] = []
+	for variants: Array in make_tuft_meshes():
+		out.append(variants[0][0])
+	return out
+
+
+## The first tuft of each clump shape at each detail level: [level 0,
+## level 1, ...], each a list like make_meshes()'s; null where a shape has
+## no lighter copy and its level 0 mesh is drawn at every distance.
 static func make_lod_meshes() -> Array:
-	var names: Array = []
-	for m in TallGrass.cfg().get("models", []):
-		names.append(String((m as Dictionary).get("mesh", "")))
-	names.append(String(TallGrass.cfg().get("seeded_mesh", "")))
-	var plain := make_meshes()
+	var pool := make_tuft_meshes()
 	var out: Array = []
 	for lv in LOD_CUBES.size():
 		var level: Array = []
-		for i in plain.size():
-			var key := String(names[i]).trim_prefix(VoxelItems.PATH)
-			var voxel := String(names[i]).begins_with(VoxelItems.PATH) and VoxelItems.has_scene(key)
-			if not voxel:
-				level.append(plain[i] if lv == 0 else null)
-			elif lv == 0:
-				level.append(voxel_mesh(key, 0))
-			else:
-				level.append(voxel_mesh_coarse(key, LOD_CUBES[lv], lv))
+		for variants: Array in pool:
+			level.append(variants[0][lv])
 		out.append(level)
+	return out
+
+
+## The whole clump mesh of every shape (shape_names), for shapes that
+## aren't voxel scenes: its mesh from Block's pack. A shape
+## without a mesh, or whose file is missing, falls back to drawn blades
+## (meadow, fine, tussock, turf, and seed heads), 1 m tall before scaling.
+static func _plain_meshes() -> Array[ArrayMesh]:
+	var out: Array[ArrayMesh] = []
+	var models: Array = TallGrass.cfg().get("models", [])
+	var of := model_shapes()
+	var names := shape_names()
+	var fallback := [[8, 0.035, 0.0], [12, 0.02, 0.0], [6, 0.06, 0.55], [9, 0.03, 0.25]]
+	for i in names.size():
+		var pm := pack_mesh(names[i])
+		if pm == null:
+			var m := of.find(i)
+			if m >= models.size():
+				pm = _seed_heads()
+			else:
+				var f: Array = fallback[mini(m, fallback.size() - 1)]
+				pm = _clump(int(f[0]), float(f[1]), float(f[2]), m + 1)
+		out.append(pm)
 	return out
 
 
@@ -514,7 +851,7 @@ static func make_lod_meshes() -> Array:
 ## a little toward the style guide's subdued olive. Normals lean up so a clump
 ## lights evenly, like the flat-lit block tops. Null when there is no such file.
 static func pack_mesh(name: String) -> ArrayMesh:
-	if name == "":
+	if name == "" or name.begins_with("#"):
 		return null
 	if name.begins_with(VoxelItems.PATH):
 		return voxel_mesh(name.trim_prefix(VoxelItems.PATH))
@@ -562,15 +899,23 @@ static func pack_mesh(name: String) -> ArrayMesh:
 
 
 ## A voxel clump (question 702: VoxelItems scene "grass.<name>", built by
-## the art generator's scenes_voxel.py in the pack clump's frame), rebuilt
-## with this view's material: its cell colours are already the style guide's
-## olive and drawn as given, and its normals lean up like
-## the pack clumps'. The cubes are closed, so back faces are culled as they
-## are. Null when there is no such scene.
+## the art generator's scenes_voxel.py in the pack clump's frame), whole,
+## with this view's material (`cells_mesh`). Null when there is no such
+## scene.
 static func voxel_mesh(key: String, level := -1) -> ArrayMesh:
-	if not VoxelItems.has_scene(key):
+	var sc := VoxelItems.scene_cells(key)
+	if sc.is_empty() or (sc["cells"] as Dictionary).is_empty():
 		return null
-	var src := VoxelItems.mesh(key)
+	return cells_mesh(sc["cells"], float(sc["v"]), level)
+
+
+## The mesh of grass cells (Vector3i -> Color in sRGB, `v` metres to a
+## side: a tuft, or a whole clump) with this view's material: the cell
+## colours are already the style guide's olive and drawn as given, and the
+## normals lean up so it lights evenly, like the flat-lit block tops. The
+## cubes are closed, so back faces are culled as they are.
+static func cells_mesh(cells: Dictionary, v: float, level := -1) -> ArrayMesh:
+	var src := VoxelItems.grid_mesh(cells, v, Vector3.ZERO)
 	if src == null:
 		return null
 	var out := ArrayMesh.new()
@@ -592,19 +937,25 @@ static func voxel_mesh(key: String, level := -1) -> ArrayMesh:
 	return out
 
 
-## A lighter copy of voxel clump `key` for further off (detail level
-## `level`): its cells gathered `by` to a side into larger cubes, each the
-## mean colour of the cells in it, and the flat runs of faces between them
-## drawn as one quad each (the corners carry the colours of the cubes there).
-## Same frame, normals and material as voxel_mesh's. Null when there is no
-## such scene.
+## A lighter copy of voxel clump `key` for further off (`cells_mesh_coarse`
+## of its cells). Null when there is no such scene.
 static func voxel_mesh_coarse(key: String, by: int, level: int) -> ArrayMesh:
 	var sc := VoxelItems.scene_cells(key)
 	if sc.is_empty() or (sc["cells"] as Dictionary).is_empty():
 		return null
-	var v := float(sc["v"]) * float(by)
+	return cells_mesh_coarse(sc["cells"], float(sc["v"]), by, level)
+
+
+## A lighter copy of grass cells (as `cells_mesh` takes them) for further
+## off (detail level `level`): the cells gathered `by` to a side into larger
+## cubes, each the mean colour of the cells in it, and the flat runs of
+## faces between them drawn as one quad each (the corners carry the colours
+## of the cubes there). Same frame, normals and material as cells_mesh's.
+static func cells_mesh_coarse(fine: Dictionary, fine_v: float, by: int, level: int) -> ArrayMesh:
+	if fine.is_empty():
+		return null
+	var v := fine_v * float(by)
 	var sums := {}   # coarse cell -> [colour sum, cells]
-	var fine: Dictionary = sc["cells"]
 	for k: Vector3i in fine:
 		var ck := Vector3i(floori(float(k.x) / by), floori(float(k.y) / by), floori(float(k.z) / by))
 		var e: Array = sums.get(ck, [Color(0, 0, 0, 0), 0])
