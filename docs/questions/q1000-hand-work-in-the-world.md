@@ -12,3 +12,7 @@ Raised by moving weaving and coil pots into the world and removing the crafting 
 1002. **How a coil's width is chosen.** Open.
       Built (first draft): aim beside the pot at the next coil's height; how far out from the pot's middle the crosshair is sets the width, on an upright plane through the pot that turns to face you, with the wall's outline dashed on it and a ring showing the coil you would lay.
       Options: (a) keep it (recommended); (b) aim only at the pot's rim and set the width with the mouse wheel or R before clicking.
+1003. **The typed filter on long recipe lists.** Open.
+      Block's answer to question 836 keeps "a filter box from 12 recipes", but that box was in the crafting window, which question 782 removed; the pick list by the crosshair keeps the mouse captured and uses the letter keys, so it has no typed filter.
+      Built: no filter box anywhere now; long lists still have group headings, the held tool's narrowing and "Show N more".
+      Options: (a) leave it out (recommended: the held tool and headings keep lists short, and typing would need the mouse released); (b) add a typed filter to the pick list, opened with a key such as F or Tab, that frees the letter keys while it is open.

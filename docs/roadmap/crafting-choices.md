@@ -32,6 +32,7 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
 - **Decided (Block, 2026-12-20, Q834):** any steps recipe whose stock is in one hand and a part it uses in the other can be joined in the hands, not only hafting (as built).
 - **Decided (Block, 2026-12-20, Q835):** with a tool in hand, crafts other tools start stay behind the "Show N more (other tools)" row (as built).
 - **Decided (Block, 2026-12-20, Q836):** keep the group headings and their thresholds, headings from 8 rows and a filter box from 12 recipes (as built).
+  The filter box was in the crafting window, which Block's answer to question 782 removed the same day; whether the pick list gets one instead is question 1003.
 
 ## Open questions
 

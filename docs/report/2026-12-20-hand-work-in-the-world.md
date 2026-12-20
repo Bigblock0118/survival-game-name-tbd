@@ -1,7 +1,7 @@
 # Weaving and coil pots in the world; the crafting window removed (2026-12-20)
 
 Built from Block's answers of 2026-12-20 to questions 781 and 782 (`docs/questions/q780-knapping-and-carving-in-the-world.md`).
-Branch `claude/project-thread-wkelge`; open choices are questions 1000 to 1002 in `docs/questions/q1000-hand-work-in-the-world.md`.
+Branch `claude/project-thread-wkelge`; open choices are questions 1000 to 1003 in `docs/questions/q1000-hand-work-in-the-world.md`.
 
 ## What the player sees
 
@@ -36,4 +36,4 @@ Branch `claude/project-thread-wkelge`; open choices are questions 1000 to 1002 i
 
 - New step `smoke_hand_work` (`tests/smoke_hand_work.gd`): the window is gone; the pick list and preview for a mat; aiming picks the crossing under the crosshair; the row's pattern marks; weaving a row grows the mat; the crosshair box keys; a started weave is taken apart with every reed back; the pot's preview; aiming beside the pot picks the coil width from any side and nothing above it; the outline stays beside the pot; the pot rises and the lump shrinks; the box offers smoothing; the bowl is finished coil by coil.
 - `smoke_craft_look` lost its check of the window's flying chips (the window is gone); `smoke_motions` now checks that the player plays the hands' motion for a crossing or coil instead of the window's `worked` signal; `smoke_craft_world` lost its `in_world` check; the boot test checks the pick list opens, that `main` has no crafting window, and that a left click weaves the aimed crossing over and a right click under through the player's own click path.
-- Local runs: full smoke 4365 passed, 0 failed (before the field guide and F1 help text changes; the steps that read them were run again and pass); boot test 0 failed.
+- Local runs after merging main (through PR 294): full smoke 4422 passed, 0 failed; boot test 0 failed.
