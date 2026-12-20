@@ -17,12 +17,29 @@ static func run(t) -> void:
 	var post := BlockRegistry.state_of("post")
 	var door := BlockRegistry.state_of("plank_door", {"facing": "north", "half": "lower"})
 	var mesh := ModelMeshes.mesh(PieceModels.path_of(wn))
-	var box := PieceModels.xform(wn, mesh.get_aabb()) * mesh.get_aabb()
+	# Fitted by its body (the boards, not just the corner posts; Block, 2026-12-20).
+	var box := PieceModels.xform(wn, mesh.get_aabb()) * PieceModels.body(wn, mesh.get_aabb())
 	t.check(absf(box.position.x) < 0.002 and absf(box.end.x - 1.0) < 0.002 and absf(box.position.y) < 0.002 and absf(box.end.y - 1.0) < 0.002,
 		"a wall panel's model fills its block edge to edge and floor to top (%s)" % str(box))
 	var dm := ModelMeshes.mesh(PieceModels.path_of(door))
-	var db := PieceModels.xform(door, dm.get_aabb()) * dm.get_aabb()
+	var db := PieceModels.xform(door, dm.get_aabb()) * PieceModels.body(door, dm.get_aabb())
 	t.check(absf(db.end.y - 2.0) < 0.002 and absf(db.size.x - 1.0) < 0.002, "a door's model fills both its blocks (%s)" % str(db))
+	# Every panel, door and shutter is fitted by its boards, which Block's
+	# models stop a few centimetres short of their posts, so stacked and
+	# side-by-side pieces close up; the post tips are trimmed at the edge.
+	var whole := true
+	for tn in ["wattle_wall", "bark_wall", "plank_door", "hurdle_door", "plank_shutter"]:
+		var ps := BlockRegistry.state_of(tn, {"facing": "north", "half": "lower"})
+		var pm := ModelMeshes.mesh(PieceModels.path_of(ps))
+		var pa := pm.get_aabb()
+		var bb := PieceModels.xform(ps, pa) * PieceModels.body(ps, pa)
+		var top := 2.0 if tn.ends_with("door") else 1.0
+		var bc := PieceModels.body_cut(ps, pa)
+		var trimmed := bc.b < pa.end.y or bc.g < pa.end.x
+		if not (absf(bb.position.x) < 0.002 and absf(bb.end.x - 1.0) < 0.002 and absf(bb.end.y - top) < 0.002 and trimmed):
+			print("  not whole: ", tn, " ", bb, " ", bc, " ", pa)
+		whole = whole and absf(bb.position.x) < 0.002 and absf(bb.end.x - 1.0) < 0.002 and absf(bb.end.y - top) < 0.002 and trimmed
+	t.check(whole, "wall panels, doors and shutters fill their blocks with their boards, post tips trimmed (Block, 2026-12-20)")
 	var fence := BlockRegistry.state_of("drive_fence")
 	var fm := ModelMeshes.mesh(PieceModels.path_of(fence))
 	var fb := PieceModels.xform(fence, fm.get_aabb()) * fm.get_aabb()
@@ -50,10 +67,12 @@ static func run(t) -> void:
 	var reach := false
 	var filled := false
 	if i1 >= 0:
-		for p in BuildingJoins.parts(pieces, i1):
+		var ps := BuildingJoins.parts(pieces, i1)
+		for k in ps.size():
+			var p: Array = ps[k]
 			var cut: Color = p[2]
 			var xf: Transform3D = p[1]
-			if cut.b < 50.0:
+			if k > 0 and cut.b < 50.0:   # the first part is the piece itself, trimmed to its body
 				# Over the post too, to its middle, so the post's top is closed.
 				var fill_box := xf * mesh.get_aabb()
 				filled = xf.origin.y > 0.9 and absf(fill_box.position.x + 0.5) < 0.02
@@ -140,8 +159,8 @@ static func run(t) -> void:
 	var halves := 0
 	var left_end := false
 	var right_end := false
-	for p in hparts:
-		var cut: Color = p[2]
+	for k in range(1, hparts.size()):
+		var cut: Color = hparts[k][2]
 		if cut.b < 50.0:
 			halves += 1
 			left_end = left_end or cut.r < -8.0
@@ -205,7 +224,7 @@ static func _under_eave(w: VoxelWorld, cc: Vector3i, spots: Array, we: int, mesh
 			continue
 		for p in BuildingJoins.parts(gp, i):
 			var cut: Color = p[2]
-			var gb := (p[1] as Transform3D) * mesh.get_aabb()
+			var gb := (p[1] as Transform3D) * PieceModels.body(we, mesh.get_aabb())   # its boards, not its post tips
 			if cut.b < 50.0 and gb.position.z < -0.6 and gb.position.z > -0.65 and gb.end.z < 0.01:
 				n += 1
 	for s in spots:
