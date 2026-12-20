@@ -10,6 +10,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-20): (b), keep the smooth tool pack files and the .glb fallback for now.**
 961. **Placed pieces built from round parts?** Some placed things are still drawn in code with cylinders, spheres and rings rather than boxes: traps (`PieceMeshes`), sap spouts and buckets on birches (`SapViews`), the poles of the clothes and tool racks and the placed loom (`RackModels`), rope and grips on the haulers (`HaulerMeshes`), parts of fires (`FireMeshes`) and stores (`StorageMeshes`).
      Options: (a) rebuild them in the same voxel style, a group at a time with previews first (recommended); (b) leave them, since they are pieces rather than items.
+     **Answered by Block (2026-12-20): (a), rebuild them in the same voxel style, a group at a time with previews first.** Not built yet (needs art).
 962. **Chert colour on the voxel tools?** The voxel pack tools' chert (flake, scraper, hand axe, knife blade, axe head) is a cool grey, while the old icons and chert elsewhere (`HeldModels.CHERT_RED`) are slightly red; the new icons show the grey the game draws.
      Options: (a) warm the voxel tools' chert to match the rest (recommended); (b) keep the grey.
      **Answered by Block (2026-12-20): (a), warm the voxel tools' chert to match the slight red used elsewhere.** Not built yet (needs art).
