@@ -47,6 +47,7 @@ var _last_hl_key := ""
 var _beam_start := {}   # first click of a beam or rafter run: {block, level, item}
 var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
 var _inset := "middle"  # wall panels, doors, shutters: "middle" or "flush" (C toggles)
+var _fitted := false   # rubble: tipped loose, or fitted by hand as dry stone (C toggles; Block, 2026-12-20)
 var _roof_corner := false   # roof coverings: laid straight, or as a hip or valley corner where rows meet (C toggles; Block, question 210)
 var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint.MARKS)
 var _beam_why := ""
@@ -61,6 +62,8 @@ var outline_preview := {}
 var _queued_work := {}
 var _e_hold_id := -1     # the placed thing E is being held on (TakeUp), or -1
 var _e_hold_t := 0.0
+var _e_hold_bed := false  # E is held on bedding: make camp there (HomeCamp)
+var _e_bed := Vector3i.ZERO
 var sneaking := false   # Ctrl held on land (Block, question 216): slow, low, nearly still to animals
 var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
 var _wind_t := 0.0
@@ -146,6 +149,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			if target.get("kind", "") == "entity" and TakeUp.holds(entities.get_entity(int(target["id"]))):
 				# Hold E picks it up whole (TakeUp): a tap acts when E comes up.
 				_e_hold_id = int(target["id"])
+				_e_hold_t = 0.0
+			elif _bed_target() != null:
+				# Tap E lies down on it, hold E makes camp there (HomeCamp;
+				# Block, 2026-12-20): the tap acts when E comes up.
+				_e_hold_bed = true
+				_e_bed = _bed_target()
 				_e_hold_t = 0.0
 			elif not _is_loose_target() and target.get("kind", "") != "water":
 				_tap_e()   # loose: scooped in _process
@@ -293,6 +302,9 @@ func lie_at(p: Vector3) -> void:
 ## Hold E on a placed thing (TakeUp): E let go early is a tap, looking away
 ## cancels, held for TakeUp.HOLD_S it picks the thing up whole.
 func _step_e_hold(delta: float) -> void:
+	if _e_hold_bed:
+		_step_bed_hold(delta)
+		return
 	if _e_hold_id < 0:
 		return
 	var on_it: bool = target.get("kind", "") == "entity" and int(target.get("id", -1)) == _e_hold_id
@@ -317,9 +329,37 @@ func _step_e_hold(delta: float) -> void:
 			_tool_changed()
 
 
+## The bedding block aimed at, or null.
+func _bed_target():
+	if target.get("kind", "") != "voxel" or not target.has("micro"):
+		return null
+	var b := GameAuthority.block_of(target["micro"])
+	return b if Shapes.is_bedding(world.get_block(b.x, b.y, b.z)) else null
+
+
+## Hold E on bedding: E let go early lies down, held for TakeUp.HOLD_S it
+## makes camp there (HomeCamp).
+func _step_bed_hold(delta: float) -> void:
+	var on_it: bool = _bed_target() == _e_bed
+	if not input_enabled or authority.vitals(player_id).get("asleep", false):
+		_e_hold_bed = false
+	elif not Input.is_key_pressed(KEY_E):
+		_e_hold_bed = false
+		if on_it:
+			_tap_e()
+	elif not on_it:
+		_e_hold_bed = false
+	else:
+		_e_hold_t += delta
+		if _e_hold_t >= TakeUp.HOLD_S:
+			_e_hold_bed = false
+			var r := authority.request_make_camp(player_id, _e_bed)
+			acted.emit("request_make_camp", r, target.duplicate())
+
+
 ## How far a hold of E has got (0 when not holding), for the HUD bar.
 func take_up_progress() -> float:
-	return clampf(_e_hold_t / TakeUp.HOLD_S, 0.0, 1.0) if _e_hold_id >= 0 else 0.0
+	return clampf(_e_hold_t / TakeUp.HOLD_S, 0.0, 1.0) if _e_hold_id >= 0 or _e_hold_bed else 0.0
 
 
 func _apply_look() -> void:
@@ -373,6 +413,11 @@ func _cycle_pitch() -> void:
 		_last_hl_key = ""
 		authority.feedback.emit(player_id, "Roofing: a hip or valley corner where two roof rows meet." if _roof_corner else "Roofing: straight pieces (a gable's overhang stays straight).")
 		return
+	if st != null and DryStone.fits(str(st["item"])):
+		_fitted = not _fitted
+		_last_hl_key = ""
+		authority.feedback.emit(player_id, "Stones: fitted by hand as dry stone (stays where it's set)." if _fitted else "Stones: tipped loose (slumps like any rubble).")
+		return
 	if st != null and Paint.is_paint(str(st["item"])):
 		_mark = Paint.next_mark(_mark)
 		_last_hl_key = ""
@@ -387,6 +432,11 @@ func _cycle_pitch() -> void:
 
 
 ## A torch or lamp in the hand or off-hand: C snuffs it (Lights).
+## C with rubble: fitted as dry stone, or tipped loose (DryStone).
+func fitted() -> bool:
+	return _fitted
+
+
 func _holds_light() -> bool:
 	var inv := authority.inventory(player_id)
 	for st in [Inventory.held(inv), Inventory.get_slot(inv, "offhand:0")]:
@@ -997,6 +1047,8 @@ func _place() -> void:
 		pt["mark"] = _mark
 	if Roofs.is_cover_item(str(st["item"])):
 		pt["roof_corner"] = _roof_corner
+	if _fitted and DryStone.fits(str(st["item"])) and not Input.is_key_pressed(KEY_SHIFT):
+		pt["fitted"] = true
 	if Input.is_key_pressed(KEY_SHIFT):
 		pt["lay"] = true   # clay or rubble: lay it down to craft with (Workpieces.wants)
 	var res := authority.request_place(player_id, "", pt)

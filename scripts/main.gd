@@ -420,6 +420,12 @@ func _on_respawned(pid: int, pos: Vector3) -> void:
 	player.position = pos
 	player.velocity = Vector3.ZERO
 	hurt_fx.reset()
+	if hud.death.visible:
+		# Where you wake: your camp's bed or the start (HomeCamp). On a co-op
+		# client this comes after the death itself, so the screen is told now.
+		_death_info["spawn"] = pos
+		_death_info["camp"] = HomeCamp.woke_at(authority.players.get(pid, {}).get("camp"), pos)
+		hud.death.refresh(_death_info)
 	if not hud.death.visible:   # the death screen closed the panels and holds the mouse
 		_close_panels()
 
@@ -427,6 +433,9 @@ func _on_respawned(pid: int, pos: Vector3) -> void:
 ## The local player died: the death screen (Kyle, 2026-12-20) covers the
 ## move back to the spawn point until they press Get up. Playing alone the
 ## world waits meanwhile, like the Esc menu.
+var _death_info := {}   # what the death screen shows (DeathScreen.open)
+
+
 func _on_died(pid: int, cause: String, at: Vector3) -> void:
 	if pid != local_pid:
 		return
@@ -435,9 +444,13 @@ func _on_died(pid: int, cause: String, at: Vector3) -> void:
 		hud.set_paused(false)
 	var p: Dictionary = authority.players.get(pid, {})
 	var online := net != null and net.online()
-	hud.death.open({"cause": cause, "at": at, "spawn": p.get("spawn", _spawn_point),
+	var wake: Vector3 = p.get("spawn", _spawn_point)
+	if bool(p.get("woke_at_camp", false)):
+		wake = p["pos"]
+	_death_info = {"cause": cause, "at": at, "spawn": wake, "camp": HomeCamp.woke_at(p.get("camp"), wake),
 		"lived_h": float(p.get("last_life_h", -1.0)), "deaths": int(p.get("deaths", 0)),
-		"can_load": not online and SaveSlots.newest_save(world_id) != ""})
+		"can_load": not online and SaveSlots.newest_save(world_id) != ""}
+	hud.death.open(_death_info)
 	_menu_open = true
 	player.input_enabled = false
 	_apply_pause()
@@ -1037,6 +1050,8 @@ func _target_info() -> Array:
 					acts.append(["E", "Take a honeycomb (%d)" % bc if bc > 0 else "No comb to spare yet", bc > 0])
 				elif Embers.fungus_left(e) > 0:
 					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
+				elif WildFoods.grubs_left(e) == 0 and Boughs.can_lop(tool):
+					acts.append(Boughs.action(authority, e, tool))   # early building (Block, 2026-12-20)
 				else:
 					acts.append(["E", "Inspect", true])
 			"log":
@@ -1051,6 +1066,8 @@ func _target_info() -> Array:
 					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
 				elif WildFoods.grubs_left(e) > 0:
 					acts.append(["E", "Break it open for beetle grubs", true])
+				else:
+					acts.append(Boughs.action(authority, e, tool))
 				info = "A work surface: right-click craft stock onto it"
 			"stump":
 				title = "%s stump" % TreeLogic.SPECIES[e["species"]]["name"]
@@ -1308,6 +1325,10 @@ func _target_info() -> Array:
 		var rest := float(GameData.item(VoxelDefs.drops(bm)).get("bed_rest", 1.0))
 		var faster := "" if rest <= 1.0 else " (clears exhaustion %d%% faster)" % roundi((rest - 1.0) * 100.0)
 		acts.append(["E", "Lie down and sleep" + faster if tired else "Sleep: you're not exhausted enough yet", tired])
+		# Hold E makes camp here (HomeCamp; Block, 2026-12-20).
+		var camp_hint := HomeCamp.hint(world, entities, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1),
+			authority.players.get(local_pid, {}).get("camp"))
+		acts.append(["Hold E", camp_hint[0], camp_hint[1]])
 	if Farming.is_tilled(bm):
 		info = Farming.reading(authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
 	var grass_g := TallGrass.at_block(authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
@@ -1325,6 +1346,9 @@ func _target_info() -> Array:
 		acts.append(["Hold LMB", "Cut out an intact block: %d swings (~%.0f s)" % [n, secs], true])
 	elif VoxelDefs.harvest_class(m) == VoxelDefs.CLASS_UNBREAKABLE:
 		info = "Unbreakable"
+	elif not Tamping.tamper(authority, local_pid).is_empty() and Tamping.tamps(m):
+		acts.append(Tamping.hint(authority, local_pid, m))
+		acts.append(["Hold E", "Scoop it up by hand: %s" % _step_text(ToolDefs.HAND, m), true])
 	else:
 		var action := ToolDefs.action_for(m)
 		if action == "scoop":
@@ -1408,6 +1432,10 @@ func _rmb_action(t: Dictionary) -> Array:
 		return _light_hint(t, st)
 	if Farming.wants(authority, item, t):
 		return Farming.hint(authority, item, t)
+	if WallFinishes.wants(authority, item, t):
+		return WallFinishes.hint(authority, item, t)
+	if DryStone.fits(item) and t.get("kind", "") == "voxel" and not Input.is_key_pressed(KEY_SHIFT):
+		return ["RMB", ("Fit the %s as dry stone (C: tip it loose instead)" if player.fitted() else "Tip the %s loose (C: fit it as dry stone)") % name, true]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "fire":
 		var fe := entities.get_entity(t["id"])
 		if FireHardening.hardenable(item):

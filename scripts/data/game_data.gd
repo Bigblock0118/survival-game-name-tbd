@@ -1113,6 +1113,8 @@ static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["stroke_s", "move_cancel_m", "live_step_m", "hill_y", "forest_trees", "forest_radius_m", "trail_cols"]:
 		if float(mp.get("settings", {}).get(k, 0.0)) <= 0.0:
 			errors.append("maps.json settings: '%s' must be above 0" % k)
+	if not str(mp.get("settings", {}).get("look", "carved")) in ["carved", "pixel"]:
+		errors.append("maps.json settings: look must be carved or pixel")
 	if (mp.get("player_colors", []) as Array).is_empty():
 		errors.append("maps.json: player_colors is empty")
 	for iid in mp.get("tiers", {}):
@@ -1147,6 +1149,19 @@ static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 					errors.append("%s: touch needs '%s' is not a crafting action" % [w, n])
 		if float(d.get("death_q_loss", 0.0)) < 0.0:
 			errors.append("%s: death_q_loss can't be below 0" % w)
+		if int(d.get("signs", 0)) <= 0:
+			errors.append("%s: 'signs' (hand signs a page holds) must be above 0" % w)
+	for sid in mp.get("signs", {}):
+		var rows: Array = mp["signs"][sid].get("px", [])
+		if rows.is_empty() or rows.size() > 11 or str(mp["signs"][sid].get("name", "")) == "":
+			errors.append("maps.json signs %s: needs a name and 1 to 11 rows of pixels" % sid)
+		for row in rows:
+			if str(row).length() != 11:
+				errors.append("maps.json signs %s: every row is 11 characters (# ink, o accent, . bare)" % sid)
+				break
+	for kind in mp.get("marks", {}):
+		if not (mp.get("signs", {}) as Dictionary).has(str(mp["marks"][kind])):
+			errors.append("maps.json marks %s: '%s' is not a sign" % [kind, mp["marks"][kind]])
 
 
 ## Ambient sound (data/sound.json): every named sound file exists and the
@@ -1270,7 +1285,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		"fatigue": ["start_awake", "exertion_extra_per_hour", "full_rest_hours", "full_rest_floor_h", "min_to_sleep", "sleep_min_core_c",
 			"wake_below_core_c", "collapse_hours", "sleep_time_scale", "stages"],
 		"activity": ["work", "work_minutes", "walk", "sprint", "walk_above_mps", "sprint_above_mps"],
-		"respawn": ["hydration", "kcal", "groups", "awake"],
+		"respawn": ["hydration", "kcal", "groups", "awake", "camp_radius_m", "camp_fire_up_m", "camp_roof_m"],
 		"water": ["river_mps", "stream_mps", "swim_mps", "swim_up_mps", "float_mps", "chest_m", "wading_push", "climb_out_m", "climb_from_m", "fill_minutes", "max_fills_per_step", "breath_minutes", "breath_recover_minutes", "drown_minutes", "float_categories", "float_step_minutes", "water_c", "skin_c", "cool_per_c_hour", "unsafe", "power", "dams"],
 		"health": ["start", "recover_per_hour", "stages", "normal_name"],
 		"shelter": ["ceiling_max_m", "room_max_m", "heat_easy_m", "openings_max", "blocks_per_opening", "thick_share", "solid_min", "covered_c",
@@ -1645,6 +1660,14 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 		for d in dc["camps"]["loot"][part]:
 			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
 				errors.append("discovery.json: camp loot '%s' names an unknown item" % part)
+	var pieces: Dictionary = dc.get("camps", {}).get("lean_to_pieces", {})
+	for kind in ["post", "beam", "wall", "roof", "bed"] if dc.has("camps") else []:
+		var d = pieces.get(kind)
+		if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+			errors.append("discovery.json: camps lean_to_pieces '%s' needs a known item" % kind)
+	var rd = pieces.get("roof")
+	if typeof(rd) == TYPE_DICTIONARY and not (items.get(str(rd.get("item", "")), {}) as Dictionary).has("roof_cover"):
+		errors.append("discovery.json: camps lean_to_pieces 'roof' must be a roof covering")
 	var ids := {}
 	for th in dc.get("thoughts", []):
 		if typeof(th) != TYPE_DICTIONARY or not th.has("id") or str(th.get("text", "")) == "" or not th.has("on"):

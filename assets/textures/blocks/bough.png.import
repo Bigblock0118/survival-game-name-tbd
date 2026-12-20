@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dg7gfak5uo1t"
+path="res://.godot/imported/bough.png-b852e1bf703995eb2f9a74636ff34579.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/bough.png"
+dest_files=["res://.godot/imported/bough.png-b852e1bf703995eb2f9a74636ff34579.image"]
+
+[params]
+

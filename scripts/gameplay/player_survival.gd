@@ -176,7 +176,7 @@ static func update_time_scale(a: GameAuthority) -> void:
 
 
 ## Death: everything carried stays where the player fell; they start again
-## at their spawn point with fresh meters.
+## on their camp's bed (HomeCamp) or at their spawn point, with fresh meters.
 static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	var p: Dictionary = a.players[pid]
 	var at: Vector3 = p["pos"]
@@ -211,7 +211,11 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 		fresh["worn"] = kept
 	p["inv"] = fresh
 	p["vitals"] = Survival.respawn_vitals()
-	p["pos"] = p.get("spawn", at)
+	# Wake on your camp's bed while it is still a camp (HomeCamp; Block,
+	# 2026-12-20), else at the spawn point.
+	var wake := HomeCamp.respawn_at(a, pid)
+	p["pos"] = wake["pos"]
+	p["woke_at_camp"] = bool(wake["camp"])
 	p["move_m"] = 0.0
 	p["active_until"] = -1.0
 	# How long this life lasted, for the death screen (DeathScreen; Kyle,
@@ -222,6 +226,8 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 		p["life_start_h"] = a.clock.hours
 	p["deaths"] = int(p.get("deaths", 0)) + 1
 	a.feedback.emit(pid, "You died of %s. Your clothes stay on you; everything you carried lies where you fell (%d, %d)." % [cause_text(cause), roundi(at.x), roundi(at.z)])
+	if str(wake["lost"]) != "":
+		a.feedback.emit(pid, str(wake["lost"]) + " You wake where you first started.")
 	a.inventory_changed.emit(pid)
 	a.player_died.emit(pid, cause, at)
 	a.player_respawned.emit(pid, p["pos"])

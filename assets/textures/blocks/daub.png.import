@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dyg3afgwltki2"
+path="res://.godot/imported/daub.png-c5527cd3d0be21601d5caac406cba93d.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/daub.png"
+dest_files=["res://.godot/imported/daub.png-c5527cd3d0be21601d5caac406cba93d.image"]
+
+[params]
+

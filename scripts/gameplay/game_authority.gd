@@ -372,6 +372,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 		return 0.0
 	if target.get("kind", "") == "voxel":
 		var mc: Vector3i = target["micro"]
+		if not hand and Tamping.wants(self, pid, mc):
+			return Tamping.seconds(self, pid)
 		var b := block_of(mc)
 		var bm := world.get_block(b.x, b.y, b.z)
 		var cutting := ToolDefs.can_cut(tool_id, bm)
@@ -386,6 +388,8 @@ func work_progress(pid: int, target: Dictionary) -> float:
 	match target.get("kind", ""):
 		"voxel":
 			var mc: Vector3i = target["micro"]
+			if Tamping.wants(self, pid, mc):
+				return Tamping.progress(self, mc)
 			var b := block_of(mc)
 			if ToolDefs.can_cut(tool_id, world.get_block(b.x, b.y, b.z)):
 				return float(work.get(work_key("cut", b), 0)) / ToolDefs.cut_swings(tool_id, world.get_block(b.x, b.y, b.z))
@@ -437,6 +441,8 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 			var mc: Vector3i = target["micro"]
 			if world.is_shape_state(world.get_micro(mc.x, mc.y, mc.z)):
 				return Shapes.take_down(self, pid, mc)
+			if Tamping.wants(self, pid, mc):
+				return Tamping.tamp(self, pid, mc)   # loose earth rammed into packed earth (Block, 2026-12-20)
 			return Digging.swing_voxel(self, pid, ht[0], ht[1], mc)
 	return _fail(pid, "")
 
@@ -784,6 +790,21 @@ func request_map_name(pid: int, addr: String, text: String) -> Dictionary:
 	return Maps.name_page(self, pid, addr, text)
 
 
+## Mark a named sign on the map in slot `addr` at world (x, z); idx >= 0
+## changes that sign (Maps.add_sign; asked for by Block, 2026-12-20).
+func request_map_sign(pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Maps.add_sign(self, pid, addr, idx, x, z, icon, label)
+
+
+## Scrape sign idx off the map in slot `addr` (Maps.remove_sign).
+func request_map_unsign(pid: int, addr: String, idx: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Maps.remove_sign(self, pid, addr, idx)
+
+
 ## Shift-click: send a stack between the hotbar and the basket.
 func request_quick_move(pid: int, addr: String) -> Dictionary:
 	var v := Storage.view(self, pid)
@@ -999,6 +1020,12 @@ func request_sleep(pid: int) -> Dictionary:
 
 func request_wake(pid: int) -> Dictionary:
 	return PlayerSurvival.wake(self, pid)
+
+
+## Hold E on bedding at block b: make camp there, where you wake after dying
+## (HomeCamp; asked for by Block, 2026-12-20).
+func request_make_camp(pid: int, b: Vector3i) -> Dictionary:
+	return HomeCamp.make(self, pid, b)
 
 
 ## Process modifiers the player's state adds to what they craft now

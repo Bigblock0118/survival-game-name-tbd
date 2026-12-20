@@ -1,0 +1,57 @@
+# Early building materials
+
+Asked for by Block (2026-12-20: "There needs to be some early game building materials that you can build simple structures with").
+Block chose all six proposed materials on a card ("All six now, log walls included"), then asked for building uses for sand, gravel and obsidian ("Yes add those").
+Everything here is gathered and put up in the first hours with a sharp flake, sticks, poles and hands: no felled tree and no spade.
+Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
+
+## Boughs (`Boughs`)
+
+- E on a standing tree or a felled log, with an item whose tool data has `carve` or `chop` in hand, lops one bough (item `boughs`, of the tree's species, green).
+- A tree has `per_tree` (6) within reach and grows one back every `regrow_days` (12) game days, counted from the last lop (`e["boughs"]`, `e["boughs_h"]`); a log has `per_log` (4) and none grow back.
+  Numbers in `data/items.json` "boughs" "lop".
+- E on a tree with grubs, fungus, a hive or a sap tap still does those first; with no blade in hand E describes the tree or log as before.
+- Boughs are a roof covering (`roof_cover` "bough", 3 a block, reach 1): block types `bough_roof` and `bough_cap`, insulation 0.3 (thatch is higher).
+- A brush wall (recipe `brush_wall`: 2 stakes, 4 sticks, 5 more boughs on the first) is a thick panel (`brush_wall`, facing and inset like other panels), seals its block, insulation 0.25.
+
+## Pole uprights
+
+- Recipe `pole_upright`: a pole trimmed and pointed with a blade.
+  Placed, it is block `pole_post`, a thin post that carries what rests on it like a wooden post.
+
+## Tamping (`Tamping`)
+
+- Hold LMB with an item that has a `tamp` entry (pole 0.25, raw timber, wooden post and wall log 0.35 per swing) on a cell of loose dirt or loose clay: each swing adds its power to the cell's work (work key `tamp`), and at the cell's toughness it becomes packed earth, the same block worn trails make, which doesn't slump.
+- Loose or natural gravel tamps into a gravel path (`packed_gravel`), which doesn't slump and walks like a packed trail (`Trails.ground_speed` checks the cell underfoot).
+  Sand doesn't tamp.
+
+## Dry stone (`DryStone`)
+
+- C with rubble in hand switches between tipping it and fitting it (`player._fitted`, sent as `fitted` in the place target).
+  A rubble item with a `dry_stone` key (granite, limestone, sandstone, shale, basalt, obsidian) fits as that rock's dry stone cell (`dry_stone_<rock>`): it drops to solid ground below like a tipped cell but doesn't slump, and stacks into walls.
+- Fitting takes `FIT_S` (0.6 s) a cell.
+  Dry stone is collected like loose material (hold E, or a spade) and gives the rubble back.
+
+## Daub and chinking (`WallFinishes`)
+
+- An item's `finish` list names a block type it goes onto, what that becomes and how many one block takes.
+  Daub (recipe `daub`: 2 clay and 4 chopped grass make 2) right-clicked onto a wattle panel, 2 a panel, makes daubed wattle (`daubed_wall`, insulation 0.55 against wattle's 0.2).
+- A wall log (recipe `wall_log`, hewn from raw timber) stands as `log_wall` (insulation 0.45); 2 sphagnum or 1 daub chinks it (`chinked_log_wall`, 0.7).
+- The piece keeps its facing, inset and placed item, so taking it down gives back the wattle panel or wall log; the daub or moss is lost.
+
+## Cob
+
+- Recipe `cob`: 2 clay, 2 sand and 2 chopped grass trodden together make 4 cob (a bulk item).
+  Right-clicked down like loose earth, a cob cell (`cob`, insulation 0.6) stands where it is set, so thick walls go up cell by cell.
+  It digs like soil and breaks to loose clay.
+
+## Art
+
+- Block faces: `assets/textures/blocks/` bough, bough_end, brush_wall, pole_side, daub, log_wall, log_wall_chinked, log_wall_top, dry_stone_<rock>, packed_gravel, cob; made by `early_building_tex.py` in the art generator folder.
+- Icons and ground models: boughs, brush wall, pole upright, daub, cob, wall log, from `early_building_voxel.py` (exported into `assets/models/voxel_items.json` by `export_voxel_items.py`).
+- Previews shown to Block: `previews/early-building/early_building_v1.png` and `early_building_v2_sand_gravel_obsidian.png` in the project files.
+
+## Not built yet
+
+- Daubed walls and log walls are drawn from their block shapes; `BuildingJoins` doesn't stretch them to posts or fill under roofs as it does wattle and bark panels.
+- No drying time for daub or cob, no weathering of bough roofs.

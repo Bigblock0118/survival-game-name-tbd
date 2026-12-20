@@ -67,8 +67,8 @@ static func run(t) -> void:
 	var pts := WorkpieceModels.outline_lines(wp)
 	var on_piece := pts.size() > 0 and pts.size() % 2 == 0
 	for p in pts:
-		on_piece = on_piece and p.y > 5.0 and p.y < 5.0 + 0.12 and absf(p.x - 10.0) <= WorkpieceModels.SPAN_M * 0.5 + 0.001 \
-			and absf(p.z - 10.0) <= WorkpieceModels.SPAN_M * 0.5 + 0.001
+		on_piece = on_piece and p.y > 5.0 and p.y < 5.0 + WorkpieceModels.top_t(wp) + 0.02 and absf(p.x - 10.0) <= WorkpieceModels.span(wp).x * 0.5 + 0.001 \
+			and absf(p.z - 10.0) <= WorkpieceModels.span(wp).y * 0.5 + 0.001
 	t.check(on_piece, "the outline is drawn as dashes lying on the piece (%d dashes)" % (pts.size() / 2))
 	var flipped := wp.duplicate(true)
 	Crafting.orient(flipped, "flip_fit")

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b4ynwufnkf5uc"
+path="res://.godot/imported/log_wall.png-2b8caa83d2c915b0d6faa56b518ffb6d.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/log_wall.png"
+dest_files=["res://.godot/imported/log_wall.png-2b8caa83d2c915b0d6faa56b518ffb6d.image"]
+
+[params]
+

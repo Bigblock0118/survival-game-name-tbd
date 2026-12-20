@@ -1733,9 +1733,11 @@ func marks_material(on_bark := false) -> StandardMaterial3D:
 	return _marks_mat
 
 
-## A workpiece: its stock as a slab, and for pattern work the stock shaped as
-## it stands now (thick in the middle, thin at the edges) with the struck-off
-## flakes or shavings lying round it, so the shape you are making shows.
+## A workpiece: the stock as it lies on the ground (its ground model, size
+## and lie: Block, 2026-12-20, hides and scraped hides showed a placeholder
+## while being worked), and for knapping and carving the stock shaped as it
+## stands now, built of cubes in its own colours, with the struck-off flakes
+## or shavings lying round it (WorkpieceModels).
 func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	var col := item_color(e["src"])
 	mat.albedo_color = col
@@ -1744,6 +1746,8 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 		_hand_work_mesh(e, root, col)
 		return
 	if r.is_empty() or r["kind"] != "pattern":
+		if _stock_model(e["src"], root, int(e.get("id", 0))):
+			return
 		var mi := MeshInstance3D.new()
 		mi.mesh = _shape_mesh(shape_of(e["src"]["item"]))
 		mi.material_override = _surf("detail." + ground_detail(e["src"]["item"]), col, col * 1.25, 4.0)
@@ -1755,33 +1759,48 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 			mi.position.y = 0.04
 		root.add_child(mi)
 		return
-	# Pattern work: the stock as one shaped piece, and what was struck off
-	# lying round it (WorkpieceModels).
-	var kind := CraftLook.kind_of(e)
-	var surf := _surf("detail." + ground_detail(e["src"]["item"]), col, WorkpieceModels.tint_of(e), 4.0)
+	# Knapping and carving: the stock as one shaped piece of cubes, and what
+	# was struck off lying round it (WorkpieceModels).
 	var mi := MeshInstance3D.new()
 	mi.mesh = WorkpieceModels.mesh(e)
-	mi.material_override = surf
 	root.add_child(mi)
-	var bits := WorkpieceModels.debitage(e)
-	if bits.is_empty():
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = WorkpieceModels.chip_mesh(kind == "stone")
-	mm.instance_count = bits.size()
-	for i in bits.size():
-		var s := float(bits[i][2])
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float(bits[i][1])).scaled(Vector3(s, s, s)), bits[i][0]))
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = surf
-	root.add_child(mmi)
+
+
+## Draws stack `st` under root as one of it lies on the ground: the same
+## model, ground size (GroundLook) and lie as a ground item, turned by `id`,
+## scaled by `scale` and moved by `offset`. False when it has no model (it
+## is drawn as its shape then).
+func _stock_model(st: Dictionary, root: Node3D, id: int, scale := 1.0, offset := Vector3.ZERO) -> bool:
+	var ge := st.duplicate()
+	ge["type"] = "item"
+	ge["id"] = id
+	ge["pos"] = Vector3.ZERO
+	ge.erase("yaw")
+	var pair := _model_pair(ge)
+	if pair.is_empty():
+		return false
+	var mp := pair[0]
+	var mesh: Mesh = null
+	if mp.begins_with(VesselModels.PATH):
+		mesh = VesselModels.mesh(mp.trim_prefix(VesselModels.PATH))
+	elif mp.begins_with(VoxelItems.PATH):
+		mesh = VoxelItems.mesh(mp.trim_prefix(VoxelItems.PATH))
+	else:
+		_model_mmi(mp)   # built and known, so its ground size can be read
+		mesh = ModelMeshes.mesh(mp)
+	if mesh == null:
+		return false
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	var xf := _scatter_model_xf(ge, pair)
+	mi.transform = Transform3D(xf.basis.scaled(Vector3(scale, scale, scale)), xf.origin * scale + offset)
+	root.add_child(mi)
+	return true
 
 
 ## Weaving and coil pots worked where they lie (HandWorkModels; Block,
 ## questions 781 and 782): the mat as woven so far, or the pot as built so
-## far with the clay still to use lying beside it.
+## far with the clay still to use lying beside it (as it lies on the ground).
 func _hand_work_mesh(e: Dictionary, root: Node3D, col: Color) -> void:
 	var surf := _surf("detail." + ground_detail(e["src"]["item"]), col, WorkpieceModels.tint_of(e), 4.0)
 	var mi := MeshInstance3D.new()
@@ -1793,10 +1812,12 @@ func _hand_work_mesh(e: Dictionary, root: Node3D, col: Color) -> void:
 	var share := HandWorkModels.lump_share(e)
 	if share <= 0.0:
 		return
+	var s := 0.45 + 0.55 * share
+	if _stock_model(e["src"], root, int(e.get("id", 0)), s, Vector3(HandWorkModels.LUMP_X, 0.0, 0.0)):
+		return
 	var lump := MeshInstance3D.new()
 	lump.mesh = _shape_mesh(shape_of(e["src"]["item"]))
 	lump.material_override = _surf("detail." + ground_detail(e["src"]["item"]), col, col * 1.25, 4.0)
-	var s := 0.45 + 0.55 * share
 	lump.scale = Vector3(s, s, s)
 	lump.position = Vector3(HandWorkModels.LUMP_X, 0.04 * s, 0.0)
 	root.add_child(lump)

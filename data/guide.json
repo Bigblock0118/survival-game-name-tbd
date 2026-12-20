@@ -51,7 +51,7 @@
 					"id": "hands_belt",
 					"title": "Hands, belt and pouch",
 					"text": [
-						"[b]Off-hand.[/b] F swaps what you hold with your off-hand. It holds anything that isn't two-handed: a torch to see by, a {item:map_slab|wooden slab map} that marks itself as you walk, a spare tool. While the off-hand is full, two-handed work is refused: swinging a two-handed tool, knapping, hewing, splitting and felling, weaving, shooting a bow, marking a map. One-handed work, such as carving with a flake, still works.",
+						"[b]Off-hand.[/b] F swaps what you hold with your off-hand. It holds anything that isn't two-handed: a torch to see by, a {item:map_bark|birch bark} or {item:map_slab|wooden slab map} that marks itself as you walk, a spare tool. While the off-hand is full, two-handed work is refused: swinging a two-handed tool, knapping, hewing, splitting and felling, weaving, shooting a bow, marking a map. One-handed work, such as carving with a flake, still works.",
 						"[b]Belt.[/b] Wear a {item:cord_belt} or a {item:leather_belt} (Tab, drag it to the belt slot). Each loop holds one tool: drag tools onto the loops. X swaps what you hold with the next tool on the belt. Hung tools show at your hips, wear out with use as usual, and spill if the belt wears through.",
 						"[b]Pouch.[/b] A {item:bark_pouch}, {item:grass_pouch} or {item:leather_pouch} hangs on a belt loop and holds small things (flakes, tinder, seeds, a fungus), so they don't fill your basket. X skips it.",
 						"[b]Your back.[/b] The worn back slot holds a container: a {item:bark_basket}, a {item:grass_basket}, a {item:withy_pack_basket} or a {item:pack_frame}. Its size is your main carrying limit. Worn containers wear by the hour, and a worn-out one spills what it holds.",
@@ -67,7 +67,7 @@
 						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert stones} lie on the ground there (some also wash down onto the banks and gravel bars), and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
 						"[b]In the forest:[/b] {item:stick|sticks} under the trees, dead fallen logs (dry wood from day one, and beetle grubs), {item:horse_hoof_fungus|horse-hoof fungus} on birches, resin on spruces, hollow oaks with wild bees, acorns under oaks, hazel coppice, and yew in the understorey.",
 						"[b]On open ground:[/b] tall grass, dandelions, snails in the damp grass, and nests by the water. Animals keep to their own ground: see {entry:animals|animals}.",
-						"[b]Old camps:[/b] people camped here before you. A cold fire pit marks each one, often with a drill and wood left beside it, and some have a half-built lean-to, a knapping spot with flakes, or a snare still set. What lies there is yours to take, and what was built shows what can be made.",
+						"[b]Old camps:[/b] people camped here before you. A cold fire pit marks each one, often with a drill and wood left beside it, and some have a lean-to still standing: posts and a beam across the front, rafters thatched with grass leaning down to the ground behind, wattle walls at the sides and a bed of leaves under it. Sleep in it, mend it, or take it down piece by piece for its posts, timbers, panels and thatch. A knapping spot with flakes or a snare may still be there too. What lies there is yours to take, and what was built shows what can be made.",
 						"A {entry:maps|map} helps you find your way back to what you've found.",
 						"[b]Rock drawings:[/b] bare limestone faces on the outcrops sometimes carry drawings, painted in red ochre or pecked into the stone. Stand in front of one and you copy it into your journal (at the top of this guide): each shows something people did, and the journal links the page about it. [b]Small signs:[/b] chert lying by the water glints when wet, a stump still shows the notch it was felled by, a log shows where it would split, and holding part of what a building piece takes shows its outline on the ground with what is still missing."
 					]
@@ -569,7 +569,7 @@
 					"text": [
 						"The Exhaustion meter counts hours awake. It builds faster while you work, and when you're thirsty, hungry, low on starch or shivering.",
 						"{auto:rest}",
-						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs {dc:3} more warmth (see {entry:climate|climate}); sleep on bedding to avoid that: {item:leaf_litter|leaf litter} from under oaks and birches, or a {item:woven_mat|woven mat}, which is warmer still (see {entry:building|building}). Press [b]E[/b] on bedding to lie down on it and sleep.",
+						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs {dc:3} more warmth (see {entry:climate|climate}); sleep on bedding to avoid that: {item:leaf_litter|leaf litter} from under oaks and birches, or a {item:woven_mat|woven mat}, which is warmer still (see {entry:building|building}). Press [b]E[/b] on bedding to lie down on it and sleep, or hold [b]E[/b] to make camp there (see {entry:death|death and respawn}).",
 						"Exhaustion lowers the quality of what you craft. The box under the crosshair, at a piece you are working, says how much your state costs."
 					]
 				},
@@ -579,7 +579,8 @@
 					"text": [
 						"You die if your body temperature falls too far (see {entry:temperature|body temperature}), if you go too long without {entry:water|water}, if you starve (see {entry:food|food}), if your health reaches 0 (standing in a fire burns it away fast), or if you drown.",
 						"When you die, a dark screen says what killed you, how long you lasted and which way your things lie from where you wake, with a tip for next time. Press [b]Get up[/b] to play on; playing alone, the world waits until you do.",
-						"You wake up back at the start. {auto:respawn}",
+						"You wake up back at the start, unless you have made camp. {auto:respawn}",
+						"[b]Making camp:[/b] a camp is a bed with a fire pit close by and a roof over it. Lay bedding ({item:leaf_litter|leaf litter}, a {item:woven_mat|woven mat} or better), lay a fire pit within a few steps (it need not be burning), and put something over the bed: a roof, a lean-to, rafters or overhanging rock. Then hold [b]E[/b] on the bed to make camp there. From then on you wake on that bed when you die. You have one camp at a time: making camp somewhere else moves it. The Surroundings panel (Tab) says where your camp is and whether it still stands. If its bed, fire pit or roof is gone when you die, the camp is lost and you wake at the start. An abandoned camp you find counts too, if it has all three.",
 						"Everything you carried stays where you died, and a basket keeps what was in it. The clothes you wear stay on you. A wooden slab or bound map you carried loses some quality for good. Go back for your things, but deal with what killed you before you set off."
 					]
 				},
@@ -899,8 +900,22 @@
 						"[b]Placing.[/b] Hold a piece and right-click the top of a block. The box under the crosshair says why a spot won't take it.",
 						"[b]Posts[/b] are hewn from raw timber with an axe: lay the timber down, choose {recipe:wooden_post}, and hold the left mouse button with the axe. Stand them on the ground to carry beams and walls above. Posts, beams and planks hewn or dressed with an {item:hafted_stone_adze|adze} come out better finished than with an axe.",
 						"[b]Materials:[/b] cut {item:pole|poles} and {item:withies} from hazel coppice and willow shoots with a sharp edge; split {item:plank|planks} from raw timber with {item:wooden_wedge|wedges} and a {item:wooden_mallet}.",
-						"[b]Bedding.[/b] Press E on the ground under oaks and birches to gather {item:leaf_litter}, and right-click it down to sleep on: you don't need the extra warmth of sleeping on bare ground. A {item:woven_mat} is warmer still, and big enough to lie on: it is laid {m:2} long, away from you, so it needs that much clear ground. Press E on bedding to lie down on it and sleep. A real bed clears exhaustion faster than the floor or leaf litter (see {entry:fatigue|sleep and exhaustion}): the mat a quarter faster, a {item:down_bedroll} half again as fast.",
-						"Build in this order: posts, beams and rafters ({entry:beams|beams}), a roof ({entry:roofs|roofs}), then walls and a door ({entry:walls|walls and doors}). A closed room keeps you warm: see {entry:shelter|rooms and shelter}."
+						"[b]Bedding.[/b] Press E on the ground under oaks and birches to gather {item:leaf_litter}, and right-click it down to sleep on: you don't need the extra warmth of sleeping on bare ground. A {item:woven_mat} is warmer still. Every bed is big enough to lie on: leaf litter, a mat, a {item:cloth_blanket} or a {item:down_bedroll} is laid {m:2} long, away from you, with its head at the far end, so it needs that much clear, level ground. Taking up either end takes up the whole bed. Press E on bedding to lie down on it and sleep. A real bed clears exhaustion faster than the floor or leaf litter (see {entry:fatigue|sleep and exhaustion}): the mat a quarter faster, a {item:down_bedroll} half again as fast.",
+						"Build in this order: posts, beams and rafters ({entry:beams|beams}), a roof ({entry:roofs|roofs}), then walls and a door ({entry:walls|walls and doors}). A closed room keeps you warm: see {entry:shelter|rooms and shelter}. For a quick shelter on the first day, see {entry:first_shelters|first shelters}."
+					]
+				},
+				{
+					"id": "first_shelters",
+					"title": "First shelters",
+					"text": [
+						"The first night needs no felled tree and no spade. Everything here is gathered and put up with a sharp flake and your hands.",
+						"[b]Boughs.[/b] Press E on a standing tree, or on a felled log, with a flake, a knife or an axe in hand to lop a {item:boughs|bough}. A tree has a few within reach and grows them back over a couple of weeks. Right-click boughs onto a rafter like any other covering: a bough roof keeps rain off and goes up fast, but keeps less heat in than thatch. Boughs piled between stakes make a {recipe:brush_wall}, a windbreak that closes a gap but holds little heat.",
+						"[b]Pole uprights.[/b] A {recipe:pole_upright} is a pole trimmed and pointed. It stands like a post and carries a light roof, so a lean-to needs no raw timber.",
+						"[b]Tamping.[/b] Loose dirt and loose clay slump. Hold a pole, raw timber, a post or a wall log and hold the left mouse button on a loose cell to ram it down into packed earth, which stands where it is. Raw timber packs faster than a pole. Tamp {item:gravel} the same way into a gravel path: it stands, and it is as quick to walk on as a well-worn trail.",
+						"[b]Dry stone.[/b] With rubble in hand, press C to switch between tipping it and fitting it. Fitted rubble is set stone by stone into a dry stone cell that doesn't slump, so a low wall goes up without clay or mortar. Granite, limestone, sandstone, shale, basalt and obsidian all fit. Hold E on a dry stone cell to take the rubble back.",
+						"[b]Cob.[/b] Tread {item:clay}, {item:sand} and chopped grass together into {recipe:cob} and right-click it down like loose earth. Cob stands where you set it, so a thick earth wall goes up cell by cell and keeps heat in well. Broken down, it is loose clay again.",
+						"[b]Daub.[/b] Knead {item:clay} with chopped grass into {recipe:daub}, then right-click two onto a {item:wattle_panel}: daubed wattle keeps in far more heat than bare wattle. Taking it down gives the panel back.",
+						"[b]Log walls.[/b] Hew raw timber flat on two sides into a {recipe:wall_log} and stand it like a panel. Right-click two handfuls of {item:sphagnum} moss or one daub into its seams to chink it, which keeps more heat in."
 					]
 				},
 				{
@@ -989,7 +1004,8 @@
 						"A map is an item that remembers the land. Hold R with a map in hand to mark what's around you onto it: water, rock, hills and, on better maps, forest, your marks and worn trails. It needs a marking tool carried and your off-hand empty. M reads the map in hand.",
 						"{auto:map_tiers}",
 						"Each page is anchored where you first mark it, and better quality covers more ground. Your fires, storage and traps show as marks, and every player's last position shows as an arrow in their colour.",
-						"A stone or bark map wears with age: hold Shift+R to touch it up. The {item:map_slab|wooden slab} held in the off-hand marks itself as you walk and shows as a minimap. The {item:map_bound|bound map}'s four pages turn by hand."
+						"A stone or bark map wears with age: hold Shift+R to touch it up. A {item:map_bark|birch bark map} or {item:map_slab|wooden slab} held in the off-hand marks itself as you walk and shows as a minimap; the bark one still fades and cracks. The {item:map_bound|bound map}'s four pages turn by hand.",
+						"[b]Signs.[/b] On the map screen (M), click a spot and pick a sign (a camp, fire, water, fishing, game, food, wood, stone, a cave, danger, a cache, a trap or a meeting place), give it a name if you like and mark it. Click a sign to change it, or right-click it to scrape it off. Marking one takes the same tool as marking the map, or a daub of paint. A crude stone holds only a few signs a page, a bound map many; signs scratched on bark fade with its other marks."
 					]
 				}
 			]
@@ -1079,7 +1095,7 @@
 		"rough_fibre_tunic": "You start in it. Coarse plant fibre that can't be made: anything you make to wear is better. Tab shows what you wear.",
 		"rough_fibre_leggings": "You start in them. Coarse plant fibre that can't be made: anything you make to wear is better. Tab shows what you wear.",
 		"rough_fibre_wraps": "You start in them. Coarse plant fibre that can't be made: anything you make to wear is better. Tab shows what you wear.",
-		"leaf_litter": "Dry leaves on the ground under oaks and birches (within {m:4} of the trunk). Press E on the ground to gather an armful; that spot builds up again over about 3 game days. Right-click to lay it as bedding: sleeping on it needs no extra warmth.",
+		"leaf_litter": "Dry leaves on the ground under oaks and birches (within {m:4} of the trunk). Press E on the ground to gather an armful; that spot builds up again over about 3 game days. Right-click to lay it as a bed {m:2} long, away from you: sleeping on it needs no extra warmth.",
 		"horse_hoof_fungus": "Hoof-shaped brackets on birches, mostly on dead fallen birch logs. Press E on the birch to knock one off by hand. They take years to grow, so they don't come back.",
 		"smouldering_amadou": "Right-click amadou onto a burning or glowing fire: it catches an ember that keeps for a few game hours. Right-click it onto laid tinder to light the fire without a drill.",
 		"stick": "Fallen under trees: look around the trunks. Felling a tree drops more from its crown. Deadwood is sound; punky (half-rotten) sticks score lower.",
@@ -1168,6 +1184,7 @@
 		"dandelion_greens": "Dandelions grow scattered in the open meadows further from the stream. E gathers 3 greens; a picked patch grows back in about two game days. A young patch gives 1 tender green.",
 		"fish_raw": "Brown trout swim in the river, streams and ponds; pike and perch keep to the ponds and the river, and eels come out at night. Spear one in the water (a {item:wooden_spear}, left click), then gut the carcass with a sharp edge ({item:chert_flake}, {item:stone_knife}, {item:scraper} or {item:stone_hand_axe}, hold the left mouse button).",
 		"meat_raw": "Butcher a hunted animal: hold the left mouse button on the carcass with a sharp edge to skin, gut and joint it. Hares keep to open ground and run from you, so knock one over with a thrown {item:throwing_stick} (right click); grouse sit tight in the forest until you are close. Ducks, geese and beavers keep to the water's edge; deer run from far off, so try a pit trap; a wild boar turns on you when hurt or crowded, so keep your distance.",
+		"boughs": "Lopped from a standing tree or a felled log: press E on it with a sharp flake, a knife or an axe in hand. A tree has a few within reach and grows them back over a couple of weeks.",
 		"pole": "Cut from a hazel coppice in the forest (2 poles) or willow shoots on a stream bank (1): hold the left mouse button with an axe or a sharp flake. The stools grow new shoots in a few weeks. Poles make spears.",
 		"withies": "Cut with the poles from a hazel coppice or willow shoots (hold the left mouse button with an axe or a sharp flake). Green, bendy shoots for binding, traps and weaving.",
 		"hare_pelt": "Skin a hare carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",

@@ -11,6 +11,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Beams`
 - `Belt`
 - `Boiling`
+- `Boughs` (E on a tree or felled log with a blade: lop a bough for roofs and brush walls)
 - `Bowls`
 - `BrickHearths`
 - `Butchery`
@@ -25,6 +26,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Digging`
 - `Doors`
 - `DryingRacks`
+- `DryStone` (rubble fitted by hand as dry stone cells that don't slump)
 - `Emotes`
 - `Felling`
 - `FireBurns`
@@ -41,6 +43,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Hands` (the off-hand)
 - `HeatTreating`
 - `Hollowing`
+- `HomeCamp` (camps as respawn points)
 - `HotStones`
 - `Hunting`
 - `Interactions`
@@ -82,11 +85,13 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Storage` (which took over `FoodStores`)
 - `Surroundings`
 - `TakeUp` (hold E: pick a placed thing up whole)
+- `Tamping` (swing a pole or timber at loose earth or gravel: packed earth or a gravel path)
 - `Thrust` (left click with a spear, leister or harpoon: a jab along the look line)
 - `Trails`
 - `Traps`
 - `Uprooting` (hold LMB on a wild plant: pull it up, roots and all, for good)
 - `WalkIns`
+- `WallFinishes` (daub on wattle, moss or daub chinking a log wall)
 - `WaterContainers`
 - `Weather`
 - `Weaving`

@@ -6,6 +6,11 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 - **Maps** (moved from the status table in `ROADMAP.md`, 2026-12-18): Four tiers (crude stone, birch bark, wooden slab, bound wooden map), marking with R, live slab minimap in the off-hand, hand-turned pages: first draft on main (PR 74). Block's answers to questions 50, 70, 71, 73 and 74 (sight scaling, wear and touch-ups, death damage, carving one-handed, bow two-handed) on main (PR 81); question 72 (worn trails on the better maps) answered and built (PR 97)
 
+- **Map look, bark in the off hand, named signs** (asked for by Block, 2026-12-20): partly built on branch `claude/project-thread-vmqmav`.
+  Built: the new page drawing in both looks (carved and chunky pixel), the bark map as a live off-hand minimap, and named signs marked from the map screen (13 signs, co-op forwarded, saved on the map item, fading on bark).
+  Block picked the carved look (question 1240, 2026-12-20); ready for review.
+  Open questions 1241 to 1244 (`docs/questions/q1240-map-look-and-signs.md`).
+
 ## Plan
 
 From Block's features document. Maps are physical items the player makes and improves. They are never automatic or free.
@@ -51,6 +56,11 @@ From Block's features document. Maps are physical items the player makes and imp
   Higher tiers don't fade from age alone; they lose quality only if the player dies carrying them.
   Optional later: wetness and fire can damage any map.
 - **Off-hand use (decided by Block, 2026-12-16, Q74):** set by tier, size and weight: crude stone and birch bark are too heavy or brittle (two-handed, not in the off-hand); the thin slab is light and durable enough (off-hand); larger bound maps are too big and heavy (two-handed).
+  **Changed by Block, 2026-12-20:** "birch bark should be usable in the off hand"; built as a live minimap from the off-hand, still fading and cracking (question 1241 asks whether it should only be held there to read).
+- **Better-looking early maps (asked for by Block, 2026-12-20):** "Early game maps need to be better visual quality."
+  The page is drawn on its material, after the concept art, with marks cut in as smooth carved lines (decided by Block, 2026-12-20, question 1240; a chunky pixel look was offered).
+- **Named map signs (asked for by Block, 2026-12-20):** "players should be able to mark specific locations with name and small icons that match the styling."
+  Built as pixel signs in the maps' own ink, marked from the map screen with a name; how many a page holds, what marking one takes and the sign set are questions 1242 to 1244.
 - **Built (first draft, 2026-12-16; branch `claude/project-thread-1apdpu`):** numbers in `data/maps.json`, rules in `Maps`, the off-hand in `Hands`.
   The sizes, sight scaling, wear rules and off-hand tiers were decided by Block (questions 50, 70, 71, 73, 74); the exact numbers are first-draft tuning.
   - **The off-hand slot:** `offhand:0` in every inventory, kept out of crafting's areas but weighed and dropped on death.
