@@ -249,7 +249,7 @@ static func _deadfall(k: String) -> Mesh:
 
 ## A felled log weighting a deadfall (question 801): its far end on the
 ## ground, the near end propped over the trigger, or fallen flat. Built for
-## its own size, in cells of a quarter of its radius.
+## its own size, in cells of a quarter of its radius (3 to 6 cm).
 static func _log_mesh(e: Dictionary) -> Mesh:
 	var lg: Dictionary = e["log"]
 	var lr := clampf(float(lg.get("radius", 0.15)), 0.06, 0.35)
@@ -266,7 +266,7 @@ static func _log_mesh(e: Dictionary) -> Mesh:
 	var k := "trap.log.%s.%.2f.%.1f.%.2f.%.2f.%s" % [sp, lr, length, ld.x, ld.z, "f" if fallen else ("c" if caught else "s")]
 	var bark: Array = LOG_BARK.get(sp, LOG_BARK["pine"])
 	var build := func() -> Mesh:
-		var g := VoxelShapes.new(clampf(lr * 0.4, 0.03, 0.08))
+		var g := VoxelShapes.new(clampf(lr * 0.25, 0.03, 0.06))
 		g.rod(near, far, lr, bark)
 		return g.mesh()
 	return VoxelShapes.cached(k, build)
