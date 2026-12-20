@@ -7,6 +7,7 @@ Raised by quicker crafting choices (asked for by Block, 2026-12-19). See "Open q
      **Answered by Block (2026-12-20): (a), keep it: the next stick laid is set straight away to last time's pick, and E changes it before the first strike.**
 831. **Greyed recipes.** Built: recipes missing parts, a tool, dry wood or the right surface are greyed at the bottom with what's missing, but can still be chosen, so you can lay the piece and fetch the parts.
      Open: keep them choosable, or refuse them until everything is carried.
+     **Answered by Block (2026-12-20): (a), keep greyed recipes choosable, so you can lay the piece and fetch the parts.**
 832. **Quality and time in the hands.** Built: assembly in the hands takes the same swings as on a workpiece and counts as the recipe's lowest work surface (usually the ground, x0.95 for hafting).
      Open: keep that, make work in the hands slower or a little worse, or the same as a stump.
 833. **Tools for work in the hands.** Built: a stage that needs a tool (carving the haft's socket) uses the best one carried anywhere (belt, hotbar or back), since both hands hold the parts.

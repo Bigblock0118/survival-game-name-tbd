@@ -26,6 +26,7 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
 ## Decisions
 
 - **Decided (Block, 2026-12-20, Q830):** laying the same stock again keeps last time's pick set straight away; E changes it before the first strike (as built).
+- **Decided (Block, 2026-12-20, Q831):** greyed recipes missing parts, a tool, dry wood or a surface stay choosable (as built).
 
 ## Open questions
 
