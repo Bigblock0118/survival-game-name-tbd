@@ -27,7 +27,7 @@ static func run(t) -> void:
 				var q: Vector3 = at + Vector3(dx, 0, dz)
 				if not cols.has(Vector2i(floori(q.x / VoxelDefs.CHUNK), floori(q.z / VoxelDefs.CHUNK))):
 					holes += 1
-	t.check(holes == 0 and most <= 41, "every spot within the grass's fade distance lies in a drawn column (%d holes, at most %d columns)" % [holes, most])
+	t.check(holes == 0 and most <= 140, "every spot within the grass's fade distance lies in a drawn column (%d holes, at most %d columns)" % [holes, most])
 	t.check(TallGrassView.FADE_FROM_M < TallGrassView.FADE_TO_M and TallGrassView.FADE_TO_M <= TallGrassView.DRAW_M and TallGrassView.DRAW_M < TallGrassView.KEEP_M,
 		"grass fades out inside the distance it is drawn to, and a drawn column is kept a little longer")
 	t.check(is_equal_approx(TallGrassView.column_distance(Vector2i(2, 0), Vector3(8, 0, 8)), 24.0) and TallGrassView.column_distance(Vector2i(0, 0), Vector3(8, 0, 8)) == 0.0,
@@ -68,7 +68,7 @@ static func run(t) -> void:
 	var m2 := (lods[2][0] as ArrayMesh).surface_get_material(0) as ShaderMaterial
 	t.check(m0.get_shader_parameter("fade_out") == TallGrassView.LOD_NEAR_M and m1.get_shader_parameter("fade_in") == TallGrassView.LOD_NEAR_M
 		and m1.get_shader_parameter("fade_out") == TallGrassView.LOD_FAR_M and m2.get_shader_parameter("fade_in") == TallGrassView.LOD_FAR_M
-		and m0.get_shader_parameter("fade_in") == null and m2.get_shader_parameter("fade_out") == null
+		and m0.get_shader_parameter("fade_in") == null and m2.get_shader_parameter("fade_out") == TallGrassView.LOD_DISTANT_M
 		and float(m0.get_shader_parameter("fade_jitter")) == TallGrassView.LOD_JITTER_M and float(m2.get_shader_parameter("fade_jitter")) == TallGrassView.LOD_JITTER_M
 		and gm.get_shader_parameter("fade_out") == null and sway.contains("fade_levels(") and sway.contains("fade_hidden(grass_lod"),
 		"one level hands a clump over to the next over the same distances, each clump at its own; a clump with no copies is drawn at any distance")
@@ -84,11 +84,13 @@ static func run(t) -> void:
 				gaps += 1
 			if dj > TallGrassView.LOD_NEAR_M.x and dj < TallGrassView.LOD_FAR_M.y and (mask & 2) == 0:
 				gaps += 1
-			if dj > TallGrassView.LOD_FAR_M.x and (mask & 4) == 0:
+			if dj > TallGrassView.LOD_FAR_M.x and dj < TallGrassView.LOD_DISTANT_M.y and (mask & 4) == 0:
+				gaps += 1
+			if dj > TallGrassView.LOD_DISTANT_M.x and (mask & TallGrassView.DISTANT_BIT) == 0:
 				gaps += 1
 		gd += 0.25
-	t.check(gaps == 0 and TallGrassView.levels_between(0.0, 3.0) == 1 and TallGrassView.levels_between(40.0, 60.0) == 4
-		and TallGrassView.levels_between(5.0, 30.0) == 7 and TallGrassView.LOD_NEAR_M.y + TallGrassView.LOD_JITTER_M < TallGrassView.LOD_FAR_M.x - TallGrassView.LOD_JITTER_M,
+	t.check(gaps == 0 and TallGrassView.levels_between(0.0, 3.0) == 1 and TallGrassView.levels_between(40.0, 60.0) == TallGrassView.DISTANT_BIT
+		and TallGrassView.levels_between(5.0, 26.0) == 7 and TallGrassView.levels_between(5.0, 30.0) == 7 | TallGrassView.DISTANT_BIT and TallGrassView.LOD_NEAR_M.y + TallGrassView.LOD_JITTER_M < TallGrassView.LOD_FAR_M.x - TallGrassView.LOD_JITTER_M,
 		"a column shows only the levels its clumps can be drawn at, and never misses one (%d gaps)" % gaps)
 	var reach := TallGrassView.column_reach(Vector2i(0, 0), 10.0, 12.0, Vector3(8, 31, 8))
 	var reach2 := TallGrassView.column_reach(Vector2i(2, 0), 10.0, 10.0, Vector3(8, 10, 8))

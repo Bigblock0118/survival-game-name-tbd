@@ -84,7 +84,7 @@ static func _grass_under_plants(t) -> void:
 	t.get_root().add_child(view)
 	view.setup(w, a, follow)
 	var cc := Vector2i(floori(float(spot.x) / VoxelDefs.CHUNK), floori(float(spot.z) / VoxelDefs.CHUNK))
-	view._job = {"cc": cc, "z": 0, "stands": [], "sig": view._signature(cc)}
+	view._job = view._new_job(cc)
 	while not view._scan_rows(Time.get_ticks_usec()):
 		pass
 	view._draw(cc)
@@ -106,15 +106,9 @@ static func _grass_under_plants(t) -> void:
 
 
 static func _drawn(view: TallGrassView, cc: Vector2i) -> int:
-	# Each clump once: every detail level of a shape holds the same clumps
-	# (the performance patch), so count each shape's first level.
-	var n := 0
-	for per_level in view._cols[cc]["lods"]:
-		for node in per_level:
-			if node != null:
-				n += (node as MultiMeshInstance3D).multimesh.instance_count
-				break
-	return n
+	# Stands, not tufts: a stand is drawn as a few tufts, and one left out
+	# keeps its place in the buffers with no size.
+	return view.stands_drawn(cc)
 
 
 ## Seeding in play: not on a tree's or stump's block, not under a log.

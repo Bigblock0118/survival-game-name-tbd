@@ -1396,6 +1396,65 @@ func surface_block_y(bx: int, bz: int) -> int:
 	return 0
 
 
+## The top of each of the 16 blocks in row lz (0 to 15) of chunk column cc,
+## three numbers a block: its `surface_block_y`, the ground it is there
+## (`ground_block`), and flags: 1 when the block above it reads as air
+## (`get_block`), 2 when it is a half-height block (`is_half_block`).
+## The same answers as those four give block by block, with the column's
+## chunks looked up once (tall grass scans whole columns: asked block by
+## block, the look-ups were a third of its time).
+func surface_row(cc: Vector2i, lz: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(48)
+	var col: Array = []
+	for cy in size_chunks.y:
+		col.append(chunk_at(Vector3i(cc.x, cy, cc.y)))
+	var x0 := cc.x * VoxelDefs.CHUNK
+	var z := cc.y * VoxelDefs.CHUNK + lz
+	for lx in VoxelDefs.CHUNK:
+		var o := lx * 3
+		if not in_map_xz(x0 + lx, z):
+			out[o + 1] = VoxelDefs.AIR   # as ground_block reads outside the map
+			out[o + 2] = 1
+			continue
+		var base := lx + lz * 16
+		var y := 0
+		var found := false
+		for cy in range(size_chunks.y - 1, -1, -1):
+			var c: ChunkData = col[cy]
+			if c == null or c.is_all_air():
+				continue
+			for ly in range(VoxelDefs.CHUNK - 1, -1, -1):
+				var b: int = c.blocks[base + ly * 256]
+				var st: int = b if b < c.identity else c.state(b)
+				if _half[st] != 0 or st == VoxelDefs.SUBDIV or _solid[st] == 1:
+					y = cy * VoxelDefs.CHUNK + ly
+					found = true
+					break
+			if found:
+				break
+		var at: ChunkData = col[y >> 4]
+		var raw: int = VoxelDefs.AIR
+		if at != null:
+			var b0: int = at.blocks[base + (y & 15) * 256]
+			raw = b0 if b0 < at.identity else at.state(b0)
+		var half := raw != VoxelDefs.SUBDIV and _half[raw] != 0
+		var flags := 2 if half else 0
+		var above := VoxelDefs.AIR
+		if y + 1 < size_blocks.y:
+			var up: ChunkData = col[(y + 1) >> 4]
+			if up != null:
+				var b1: int = up.blocks[base + ((y + 1) & 15) * 256]
+				var s1: int = b1 if b1 < up.identity else up.state(b1)
+				above = VoxelDefs.SUBDIV if _half[s1] != 0 else s1
+		if above == VoxelDefs.AIR:
+			flags |= 1
+		out[o] = y
+		out[o + 1] = _half[raw] if half else raw
+		out[o + 2] = flags
+	return out
+
+
 ## Snapshot used by the mesher thread. Block arrays are shared, not copied
 ## (GDScript packed arrays are references): an edit during meshing bumps the
 ## chunk version and the stale result is dropped. Palettes are copied, since

@@ -61,11 +61,14 @@ static func local_density(world_seed: int, x: int, z: int) -> float:
 ## ground, smaller on thin ground ("fill_min" at a share of 0), swung at
 ## random per block by "fill_jitter". A smaller clump is set off-centre at
 ## random by up to the room it leaves, so it stays inside its block.
-static func fill_at(world_seed: int, x: int, z: int) -> Array:
+## `ld`: local_density there, when the caller has it already.
+static func fill_at(world_seed: int, x: int, z: int, ld := -1.0) -> Array:
 	var c := cfg()
 	var lo := float(c.get("fill_min", 1.0))
 	var r := WorldGenerator.hash3(x, SALT + 5, z, world_seed)
-	var size := lerpf(lo, 1.0, local_density(world_seed, x, z)) + (r - 0.5) * float(c.get("fill_jitter", 0.0))
+	if ld < 0.0:
+		ld = local_density(world_seed, x, z)
+	var size := lerpf(lo, 1.0, ld) + (r - 0.5) * float(c.get("fill_jitter", 0.0))
 	size = clampf(size, 0.35, 1.0)
 	var room := maxf(0.0, (1.0 - size) * 0.445)
 	var a := WorldGenerator.hash3(x, SALT + 6, z, world_seed) * TAU
@@ -73,13 +76,50 @@ static func fill_at(world_seed: int, x: int, z: int) -> Array:
 	return [size, cos(a) * k, sin(a) * k]
 
 
+## How thick the grass of a stand is, 0 to 1 (Block, 2026-12-20: "we need
+## some more sparse areas, as well as another transition from one block to
+## the next"). TallGrassView draws a stand as one short tuft at 0 and as
+## many tall ones at 1 (GrassTufts.count_for), so grass thins and shortens
+## toward bare ground instead of stopping at full height.
+## It follows `d`, the share of blocks carrying a stand there (site_density:
+## thin from "thick_share"[0] down, thick from [1] up), and falls to
+## "sparse_keep" of that in sparse stretches "sparse_m" across over about
+## "sparse_share" of the land, easing in over "sparse_soft" at their edges.
+## Which blocks carry a stand doesn't change: only how full each is drawn.
+static func thick_at(world_seed: int, x: int, z: int, d: float) -> float:
+	var c: Dictionary = cfg().get("tufts", {})
+	var share: Array = c.get("thick_share", [0.3, 0.9])
+	var t := clampf((d - float(share[0])) / maxf(float(share[1]) - float(share[0]), 0.01), 0.0, 1.0)
+	var sparse_m := float(c.get("sparse_m", 0.0))
+	if sparse_m > 0.0:
+		var o := PlantPlacement.field(x + 0.5, z + 0.5, sparse_m, SALT + 16, world_seed)
+		var cut := PlantPlacement.cut_for(1.0 - float(c.get("sparse_share", 0.0)))
+		var soft := float(c.get("sparse_soft", 0.06))
+		t *= lerpf(float(c.get("sparse_keep", 0.2)), 1.0, smoothstep(cut - soft, cut + soft, o))
+	return t
+
+
+## How tall the grass grows around (x, z), as a share of its shape's height
+## (Block, 2026-12-20: heights should vary so grass doesn't look copied):
+## taller and shorter patches "height_patch_m" wide, swung by
+## "height_swing" either way. Each tuft of a stand is swung again by
+## TallGrassView ("height_jitter").
+static func height_at(world_seed: int, x: int, z: int) -> float:
+	var c: Dictionary = cfg().get("tufts", {})
+	var f := PlantPlacement.field(x + 0.5, z + 0.5, float(c.get("height_patch_m", 9.0)), SALT + 8, world_seed)
+	return 1.0 + (f - 0.5) * 2.0 * float(c.get("height_swing", 0.0))
+
+
 ## Which clump model grows at (x, z): an index into "models". Each model
 ## grows in its own patches; thin ground grows short turf.
-static func model_at(world_seed: int, x: int, z: int) -> int:
+## `ld`: local_density there, when the caller has it already.
+static func model_at(world_seed: int, x: int, z: int, ld := -1.0) -> int:
 	var models: Array = cfg().get("models", [])
 	if models.size() <= 1:
 		return 0
-	if local_density(world_seed, x, z) < 0.5:
+	if ld < 0.0:
+		ld = local_density(world_seed, x, z)
+	if ld < 0.5:
 		return models.size() - 1   # the last model is short turf
 	var f := PlantPlacement.field(x + 0.5, z + 0.5, float(cfg().get("model_patch_m", 26.0)), SALT + 2, world_seed)
 	var j := fposmod(f * 2.6 + column_hash(world_seed, x, z) * 0.35, 1.0)
@@ -88,9 +128,11 @@ static func model_at(world_seed: int, x: int, z: int) -> int:
 
 ## Whether a fully grown stand at (x, z) carries seed heads: in patches
 ## ("seeding_share" of stands), and never on short turf.
-static func seeds_at(world_seed: int, x: int, z: int) -> bool:
+## `m`: model_at there, when the caller has it already.
+static func seeds_at(world_seed: int, x: int, z: int, m := -1) -> bool:
 	var models: Array = cfg().get("models", [])
-	var m := model_at(world_seed, x, z)
+	if m < 0:
+		m = model_at(world_seed, x, z)
 	if m < models.size() and not bool((models[m] as Dictionary).get("seeds", true)):
 		return false
 	var f := PlantPlacement.field(x + 0.5, z + 0.5, 14.0, SALT + 3, world_seed)
@@ -102,7 +144,11 @@ static func seeds_at(world_seed: int, x: int, z: int) -> bool:
 ## ("damp"). Shade comes from the trees the world was generated with, so the
 ## same seed always grows the same stands.
 static func site_density(world: VoxelWorld, x: int, z: int) -> float:
-	var d := local_density(world.world_seed, x, z)
+	return site_density_from(world, x, z, local_density(world.world_seed, x, z))
+
+
+## site_density for a caller that has local_density there (`d`) already.
+static func site_density_from(world: VoxelWorld, x: int, z: int, d: float) -> float:
 	var c := cfg()
 	var sh: Dictionary = c.get("shade", {})
 	var dp: Dictionary = c.get("damp", {})
@@ -211,12 +257,72 @@ static func _trees_by_column(world: VoxelWorld) -> Dictionary:
 ## the column's top block must be a whole or half-height grass block with
 ## air above it.
 static func stand_y(world: VoxelWorld, x: int, z: int) -> int:
-	if not world.in_bounds_block(x, 0, z) or column_hash(world.world_seed, x, z) >= site_density(world, x, z):
+	if not world.in_bounds_block(x, 0, z):
+		return -1
+	return stand_y_for(world, x, z, site_density(world, x, z))
+
+
+## stand_y for a caller that has site_density there (`d`) already
+## (TallGrassView, which also draws by it).
+static func stand_y_for(world: VoxelWorld, x: int, z: int, d: float) -> int:
+	if not world.in_bounds_block(x, 0, z) or column_hash(world.world_seed, x, z) >= d:
 		return -1
 	var y := world.surface_block_y(x, z)
 	if world.ground_block(x, y, z) != VoxelDefs.GRASS or world.get_block(x, y + 1, z) != VoxelDefs.AIR:
 		return -1
 	return y
+
+
+## The stands of row lz (0 to 15) of chunk column cc, for a caller that
+## reads whole columns (TallGrassView): four numbers for each of its 16
+## blocks, [the stand's grass block y or -1 (`stand_y`), local_density,
+## site_density, 1 when that block is half-height]. The same answers as
+## those functions give block by block (a smoke check holds it to that),
+## with the column's shade, water distances and chunks looked up once.
+static func row_stands(world: VoxelWorld, cc: Vector2i, lz: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(64)
+	var ws := world.world_seed
+	var c := cfg()
+	var sh: Dictionary = c.get("shade", {})
+	var dp: Dictionary = c.get("damp", {})
+	var shade_mult := float(sh.get("mult", 1.0))
+	var near := float(dp.get("within", 0.0))
+	var bonus := float(dp.get("bonus", 0.0))
+	var canopy := canopy_column(world, cc)
+	var wcol = world.columns.get(cc)
+	var wd := PackedFloat32Array()
+	if wcol != null:
+		wd = wcol[1]
+	var tops := world.surface_row(cc, lz)
+	var x0 := cc.x * VoxelDefs.CHUNK
+	var z := cc.y * VoxelDefs.CHUNK + lz
+	for lx in VoxelDefs.CHUNK:
+		var x := x0 + lx
+		var o := lx * 4
+		out[o] = -1.0
+		if not world.in_map_xz(x, z):
+			continue
+		var i := lx + lz * 16
+		var ld := local_density(ws, x, z)
+		var d := ld
+		var shade := canopy[i]
+		if shade > 0:
+			d *= lerpf(1.0, shade_mult, float(shade) / 255.0)
+		elif not dp.is_empty() and not wd.is_empty() and wd[i] < INF:
+			if near > 0.0 and wd[i] < near:
+				d += bonus * (1.0 - clampf((wd[i] - WorldGenerator.STREAM_HALF_WIDTH) / maxf(near - WorldGenerator.STREAM_HALF_WIDTH, 0.1), 0.0, 1.0))
+		d = clampf(d, 0.02, 0.98)
+		out[o + 1] = ld
+		out[o + 2] = d
+		if column_hash(ws, x, z) >= d:
+			continue
+		var t := lx * 3
+		if tops[t + 1] != VoxelDefs.GRASS or (tops[t + 2] & 1) == 0:
+			continue
+		out[o] = float(tops[t])
+		out[o + 3] = 1.0 if (tops[t + 2] & 2) != 0 else 0.0
+	return out
 
 
 ## Entity types that take the block they stand on, so no tall grass grows

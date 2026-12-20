@@ -105,14 +105,11 @@ static func _pressed_grass(t) -> void:
 	t.get_root().add_child(view)
 	view.setup(w, a, follow)
 	var cc := Vector2i(floori(float(spot.x) / VoxelDefs.CHUNK), floori(float(spot.z) / VoxelDefs.CHUNK))
-	view._job = {"cc": cc, "z": 0, "stands": [], "sig": view._signature(cc)}
+	view._job = view._new_job(cc)
 	while not view._scan_rows(Time.get_ticks_usec()):
 		pass
 	view._draw(cc)
-	var stand: Array = []
-	for s in view._cols[cc]["stands"]:
-		if int(s[0]) == spot.x and int(s[2]) == spot.z:
-			stand = s
+	var stand := Vector2i(spot.x, spot.z)
 	var before := _stand_height(view, cc, stand)
 	var base := TallGrass.stand_base(w, spot.x, spot.y, spot.z)
 	var id := a._spawn_item(Quality.make_stack("bone"), Vector3(spot.x + 0.5, base, spot.z + 0.5))
@@ -129,10 +126,7 @@ static func _pressed_grass(t) -> void:
 	follow.queue_free()
 
 
-## The height scale stand is drawn at with what lies in its column now.
-static func _stand_height(view: TallGrassView, cc: Vector2i, stand: Array) -> float:
-	if stand.is_empty():
-		return -1.0
-	var inst := view._stand_instance(stand, 1.0, view._pressed(view._items_in(cc)), float(TallGrass.cfg()["height_m"]),
-		TallGrass.cfg().get("models", [{"height": 1.0}]))
-	return (inst[1] as Transform3D).basis.get_scale().y
+## The height scale the stand on column `stand` is drawn at (its tallest
+## tuft's), as the view last drew chunk column cc.
+static func _stand_height(view: TallGrassView, cc: Vector2i, stand: Vector2i) -> float:
+	return view.stand_height(cc, stand)
