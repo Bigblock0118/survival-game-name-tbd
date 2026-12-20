@@ -1,23 +1,19 @@
 class_name CraftInWorld
 extends RefCounted
-## Knapping and carving where the piece lies, without the crafting window
-## (Block's playtest, 2026-12-19: "knapping and carving systems are supposed
-## to be in world"; Block chose the short list by the crosshair, question
-## 780). Read-only helpers for the UI: what the pick list offers, the line
-## under the crosshair (what is being made, the quality if finished now, what
-## striking the aimed cell risks) and its key rows. Every change still goes
-## through GameAuthority (request_craft_choose, _orient, _strike, _take_back).
+## Crafting where the piece lies, without a crafting window (Block's
+## playtest, 2026-12-19: "knapping and carving systems are supposed to be in
+## world"; Block chose the short list by the crosshair, question 780; weaving
+## and coil pots followed and the window went, questions 781 and 782,
+## 2026-12-20). Read-only helpers for the UI: what the pick list offers, the
+## lines under the crosshair (what is being made, the quality if finished
+## now, what the aimed cell or crossing or coil would do) and its key rows.
+## Every change still goes through GameAuthority (request_craft_choose,
+## _orient, _strike, _weave, _take_back).
 
 const TAKE := "_take"   # the pick list's last row: pick the stock back up, or abandon the work
 const MORE := "_more"   # "Show N more": the recipes the held tool doesn't start (CraftChoices)
-
-
-## True when the work on this piece happens in the world (pattern, steps,
-## repair, or nothing chosen yet); weaving and coil pots still open the
-## crafting window (question 781).
-static func in_world(e: Dictionary) -> bool:
-	var r := Crafting.recipe_of(e)
-	return not (Weaving.is_weave(r) or Coiling.is_coil(r))
+const RISK_AMBER := 0.05   # chance a strike costs part of the outline: the aimed cell shows amber
+const RISK_RED := 0.20     # ... and red
 
 
 ## The pick list for a workpiece: one row per recipe that takes its stock,
@@ -54,7 +50,7 @@ static func rows(e: Dictionary, a: GameAuthority = null, pid := 1, show_all := f
 		else:
 			no_rows.append(row)
 	var out := ok_rows + no_rows
-	out.append({"id": TAKE, "label": "Abandon it (the work is lost)" if started and not Crafting.is_steps(Crafting.recipe_of(e)) else (
+	out.append({"id": TAKE, "label": "Abandon it (the work is lost)" if started and _lost_if_left(e) else (
 		"Take it apart" if started else "Pick it back up"), "tag": "", "ok": true, "why": "", "current": false})
 	return out
 
@@ -83,9 +79,16 @@ static func _choice_rows(e: Dictionary, a: GameAuthority, pid: int, show_all: bo
 		out.append({"id": MORE, "label": "Show %d more (other tools)" % int(vis["hidden"]) if not show_all else "Show only what the %s starts" % tool,
 			"tag": "", "ok": true, "why": "", "current": false})
 	var started := Crafting.started(e)
-	out.append({"id": TAKE, "label": "Abandon it (the work is lost)" if started and not Crafting.is_steps(Crafting.recipe_of(e)) else (
+	out.append({"id": TAKE, "label": "Abandon it (the work is lost)" if started and _lost_if_left(e) else (
 		"Take it apart" if started else "Pick it back up"), "tag": "", "ok": true, "why": "", "current": false})
 	return out
+
+
+## Knapped or carved work can't be put back (Workpieces._abandon): taking
+## it apart once started loses it. Assembly, repair, weaving and coil pots
+## give back what went in.
+static func _lost_if_left(e: Dictionary) -> bool:
+	return str(Crafting.recipe_of(e).get("kind", "")) == "pattern"
 
 
 ## The row to start on: the recipe already chosen, else the first that can be
@@ -122,10 +125,10 @@ static func tag_of(r: Dictionary) -> String:
 static func row_detail(e: Dictionary, row: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	if str(row["id"]) == TAKE:
-		if Crafting.started(e) and not Crafting.is_steps(Crafting.recipe_of(e)):
+		if Crafting.started(e) and _lost_if_left(e):
 			out.append("Knapped or carved work can't be undone: what is left goes to waste.")
 		else:
-			out.append("The %s and every part put in come back to you." % ItemDefs.item_name(str(e["src"]["item"])).to_lower())
+			out.append("The %s and every part put in come back to you." % ItemDefs.stack_name(e["src"]).to_lower())
 		return out
 	if bool(row.get("heading", false)):
 		return out
@@ -139,8 +142,10 @@ static func row_detail(e: Dictionary, row: Dictionary) -> PackedStringArray:
 	match str(r["kind"]):
 		"pattern":
 			out.append("Strike off %d cells around the outline with %s." % [Crafting.total_to_remove(r), Crafting.tool_word(r)])
-		"weave", "coil":
-			out.append("Worked in the crafting window, with %s." % Crafting.tool_word(r))
+		"weave":
+			out.append("Woven where it lies, row by row: left click passes the weft over a crossing, right click under it (%d crossings)." % Weaving.total(r))
+		"coil":
+			out.append("Built where it stands, from the base up: left click lays each coil out to its width, right click smooths it into the one below (%d coils)." % Coiling.total(r))
 		_:
 			out.append("First: %s, with %s." % [str(first["verb"]).to_lower(), Crafting.tool_word(first)])
 	if bool(row["current"]) and Crafting.is_steps(r):
@@ -154,12 +159,13 @@ static func row_detail(e: Dictionary, row: Dictionary) -> PackedStringArray:
 
 
 ## The workpiece as it would be with `rid` chosen, for the outline preview on
-## the stone while the list is open; {} when there is nothing to preview.
+## the piece while the list is open (the outline on the stone, the mat's
+## edge, the pot's wall); {} when there is nothing to preview.
 static func preview(e: Dictionary, rid: String) -> Dictionary:
 	if rid == "" or rid == TAKE or Crafting.started(e):
 		return {}
 	var r := GameData.recipe(rid)
-	if r.is_empty() or r["kind"] != "pattern":
+	if r.is_empty() or not r["kind"] in ["pattern", "weave", "coil"]:
 		return {}
 	var c := e.duplicate(true)
 	if Crafting.choose(c, rid) != "":
@@ -254,3 +260,52 @@ static func pattern_target(a: GameAuthority, pid: int, e: Dictionary, cell: int)
 		acts.append(["E", "What to make  ·  abandon it", true])
 	acts.append(["G", "Field guide for this", true])
 	return [title, "\n".join(info), acts]
+
+
+## The crosshair box for a weave: [title, info, actions] (HUD.set_target).
+## `cell` is the aimed crossing, or -1.
+static func weave_target(a: GameAuthority, pid: int, e: Dictionary, cell: int) -> Array:
+	var r := Crafting.recipe_of(e)
+	var info := PackedStringArray()
+	info.append(Weaving.describe_line(e))
+	var ql := quality_line(a, pid, e)
+	if ql != "":
+		info.append(ql)
+	var acts: Array = []
+	var why := Weaving.refuse(e, cell) if cell >= 0 else "Aim at a crossing in the row marked out."
+	if why == "":
+		var over := Weaving.target(r, e, cell) == "X"
+		info.append("The pattern takes the weft %s here: %s click." % ["over" if over else "under", "left" if over else "right"])
+	else:
+		info.append(why)
+	var ht := a.held_tool(pid)
+	var secs := "%.1f s" % Crafting.strike_seconds(r, ht[0], ht[1])
+	acts.append(["LMB", "Weft over this crossing (%s)" % secs, why == ""])
+	acts.append(["RMB", "Weft under it", why == ""])
+	acts.append(["E", "What to make  ·  take it apart", true])
+	acts.append(["G", "Field guide for this", true])
+	return ["%s: weaving" % str(r["name"]), "\n".join(info), acts]
+
+
+## The crosshair box for a coil pot: [title, info, actions]. `cell` is the
+## aimed cell of the upright plane through the pot, or -1.
+static func coil_target(a: GameAuthority, pid: int, e: Dictionary, cell: int) -> Array:
+	var r := Crafting.recipe_of(e)
+	var info := PackedStringArray()
+	info.append(Coiling.describe_line(e))
+	var ql := quality_line(a, pid, e)
+	if ql != "":
+		info.append(ql)
+	var lay := Coiling.refuse(e, cell, true) if cell >= 0 else "Aim beside the pot at the height of the next coil: how far out you aim is how wide it is laid."
+	var smooth := Coiling.refuse(e, maxi(cell, 0), false)
+	info.append(Coiling.hover_text(e, cell) if cell >= 0 else lay)
+	var n := Coiling.laid_count(e)
+	var acts: Array = []
+	if lay == "":
+		acts.append(["LMB", "Lay coil %d out to here (%d cells across)" % [n + 1, Coiling.half_at(e, cell) * 2], true])
+	else:
+		acts.append(["LMB", "Lay the next coil", false])
+	acts.append(["RMB", "Smooth coil %d down into the one below" % n if smooth == "" else "Smooth the last coil in", smooth == ""])
+	acts.append(["E", "What to make  ·  take it apart", true])
+	acts.append(["G", "Field guide for this", true])
+	return ["%s: coiling" % str(r["name"]), "\n".join(info), acts]

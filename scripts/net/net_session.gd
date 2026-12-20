@@ -57,6 +57,16 @@ var _fast := 0.0
 var _pending := []              # client: [method, args] waiting for an answer, in order
 var _joined := false            # client: the host's world has arrived
 var _address := ""
+## Why a link dropped (playtest reports, 2026-12-20): when each side last heard
+## from the other, the longest frames here, and ENet's round trip and loss,
+## printed with the drop. Real time on purpose: this is about the connection,
+## not the game.
+const LONG_FRAME_MS := 1000     # a frame this long is logged while online
+const WORST_KEEP_MS := 30000    # how far back the drop report looks for long frames
+var _heard_ms := {}             # host: ENet peer id -> msec; client: 1 -> msec
+var _link := {}                 # ENet peer id -> {"rtt": ms, "loss": %} (sampled)
+var _link_t := 0.0
+var _frames := []               # [msec when, frame ms] of frames over 100 ms, last WORST_KEEP_MS
 
 
 func setup(w: VoxelWorld, e: EntityManager, a: GameAuthority, c: GameClock) -> void:
@@ -148,6 +158,7 @@ func _on_connection_failed() -> void:
 
 
 func _on_server_disconnected() -> void:
+	print("[co-op] Link to the host dropped: " + link_report(1))
 	_drop("The host closed the game or the connection was lost.")
 
 
@@ -179,6 +190,8 @@ func stop() -> void:
 			NetSync.leave_player(authority, pid)
 		sync.stop()
 	_peer_pid.clear()
+	_heard_ms.clear()
+	_link.clear()
 	_joined = false
 	_pending.clear()
 	if multiplayer.multiplayer_peer != null:
@@ -212,6 +225,7 @@ func _process(delta: float) -> void:
 func poll(delta: float) -> void:
 	if not online():
 		return
+	_watch_link(delta)
 	_tick += delta
 	_fast += delta
 	if mode == "host":
@@ -256,6 +270,9 @@ func _on_peer_disconnected(peer: int) -> void:
 	var pid: int = _peer_pid[peer]
 	_peer_pid.erase(peer)
 	var who := str(authority.players.get(pid, {}).get("name", "A player"))
+	print("[co-op] Link to %s dropped: %s" % [who, link_report(peer)])
+	_heard_ms.erase(peer)
+	_link.erase(peer)
 	NetSync.leave_player(authority, pid)
 	_announce("%s left the game." % who)
 	flush(false)
@@ -347,6 +364,7 @@ func _c_move(pos: Vector3, yaw: float) -> void:
 	if not _peer_pid.has(peer):
 		return
 	var pid: int = _peer_pid[peer]
+	_heard_ms[peer] = Time.get_ticks_msec()
 	if not authority.players.has(pid) or Time.get_ticks_msec() < int(_ignore_moves_until.get(pid, 0)):
 		return
 	if not pos.is_finite() or world_paused:
@@ -428,6 +446,7 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _h_delta(size: int, data: PackedByteArray) -> void:
+	_heard_ms[1] = Time.get_ticks_msec()
 	var d = NetSync.unpack(size, data)
 	if typeof(d) == TYPE_DICTIONARY:
 		NetSync.apply(d, world, entities, authority, local_pid)
@@ -435,6 +454,7 @@ func _h_delta(size: int, data: PackedByteArray) -> void:
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _h_fast(d: Dictionary) -> void:
+	_heard_ms[1] = Time.get_ticks_msec()
 	NetSync.apply_fast(d, entities, authority, clock, local_pid)
 
 
@@ -474,6 +494,55 @@ func _h_respawned(pos: Vector3) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _h_died(cause: String, at: Vector3) -> void:
 	authority.player_died.emit(local_pid, cause, at)
+
+
+# --------------------------------------------------------------------------
+# Why a link dropped (log only)
+# --------------------------------------------------------------------------
+
+## Each frame online: log a long frame, keep the recent slow ones, and sample
+## ENet's round trip and packet loss once a second (the peer is gone by the
+## time a drop is reported).
+func _watch_link(delta: float) -> void:
+	var now := Time.get_ticks_msec()
+	var ms := int(delta * 1000.0)
+	if ms >= 100:
+		_frames.append([now, ms])
+		if ms >= LONG_FRAME_MS:
+			print("[co-op] Long frame: %.1f s (a link drops if no packet gets through for about 5 to 30 s)." % (ms / 1000.0))
+	while not _frames.is_empty() and now - int(_frames[0][0]) > WORST_KEEP_MS:
+		_frames.pop_front()
+	_link_t += delta
+	if _link_t < 1.0:
+		return
+	_link_t = 0.0
+	var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if mp == null:
+		return
+	var ids: Array = [1] if mode == "client" else _peer_pid.keys()
+	for id in ids:
+		var pp := mp.get_peer(int(id))
+		if pp != null:
+			_link[id] = {"rtt": int(pp.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)),
+				"loss": pp.get_statistic(ENetPacketPeer.PEER_PACKET_LOSS) / float(ENetPacketPeer.PACKET_LOSS_SCALE) * 100.0}
+
+
+## One line on the state of the link to `peer` (1 is the host), for the log.
+func link_report(peer: int) -> String:
+	var now := Time.get_ticks_msec()
+	var parts: Array[String] = []
+	if _heard_ms.has(peer):
+		parts.append("last heard %.1f s ago" % ((now - int(_heard_ms[peer])) / 1000.0))
+	else:
+		parts.append("nothing heard yet")
+	var worst := 0
+	for f in _frames:
+		worst = maxi(worst, int(f[1]))
+	parts.append("longest frame here in the last %d s: %d ms" % [WORST_KEEP_MS / 1000, worst])
+	if _link.has(peer):
+		var l: Dictionary = _link[peer]
+		parts.append("round trip %d ms, packet loss %.1f%%" % [int(l["rtt"]), float(l["loss"])])
+	return ", ".join(parts) + "."
 
 
 # --------------------------------------------------------------------------

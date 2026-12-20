@@ -25,7 +25,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   Pots also make boiling direct, bigger and more durable (see "Boiling" under M4 Fire).
   - **Started now (asked for by Block, 2026-12-17),** ahead of the rest of M8, as Stone Age work.
   - **Shaping (decided by Block, 2026-12-17): hands-on coiling rows,** not ordered steps or a carving outline.
-    A coil recipe is the pot's wall seen from the side; the pot is built from the base up in the crafting panel, laying each row's coil out to a cell (left click) and smoothing it into the one below (right click).
+    A coil recipe is the pot's wall seen from the side; the pot is built from the base up, laying each row's coil out to a cell (left click) and smoothing it into the one below (right click); since 2026-12-20 it is built where the clay lies, not in the crafting panel (Block, question 781).
     Coils off the outline, or set too far out over the coil below, are mistakes; too many and the wall slumps back into clay.
     A coil never smoothed in is a weak seam.
   - **Built (first draft, branch `claude/project-thread-5ti2dd`):**

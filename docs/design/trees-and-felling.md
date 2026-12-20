@@ -15,5 +15,6 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Trunks are 0.2–0.45 m in radius (Block, question 91), so big trees take more chops and each length bucked off a thick log gives more raw timber (`Gathering.buck_pieces`).
 
 - Felling leaves a log (aimed at and reached as its own cylinder, `TreeLogic.log_ray_hit`, not its bounding box).
+  Logs and stumps are drawn with one bark material per species and colour (`EntityViews._wood_material`, `log_textured.gdshader`), each node's radii set as instance uniforms, and their marks, chips and stubs share one material (`EntityViews.marks_material`): a material each for the thousands of generated logs used up the graphics card's descriptor heap on a long run, so new trees and water stopped being drawn (Kyle, 2026-12-20).
   Cutting the log gives **raw timber**, which replaced the billet (the item ID is still `billet`, so recipes and saves keep working).
   Raw timber is worked into tools and crafting items, or split into firewood (M4: drop it and swing an axe at it; split firewood seasons faster than whole timber).

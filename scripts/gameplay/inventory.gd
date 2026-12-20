@@ -314,22 +314,17 @@ static func _area_addrs(inv: Dictionary, area: String) -> Array[String]:
 	return out
 
 
-## Empty-slot order used when something is picked up or gathered: tools go to
-## the hotbar first, materials to the basket first, a basket to the back.
+## Empty-slot order used when something is picked up or gathered: everything
+## fills the hotbar first until it is full, then the back container, then belt
+## pouches (asked for by Kyle, 2026-12-20; materials used to go to the basket
+## first). A basket or other back container goes on the back first.
 static func _auto_order(inv: Dictionary, item_id: String) -> Array[String]:
 	var order: Array[String] = []
-	match GameData.item(item_id).get("category", ""):
-		"tool":
-			order.append_array(_area_addrs(inv, "hotbar"))
-			order.append_array(_area_addrs(inv, "pack"))
-			order.append_array(_area_addrs(inv, "pouch"))
-		"container":
-			order.append("back:0")
-			order.append_array(_area_addrs(inv, "hotbar"))
-		_:
-			order.append_array(_area_addrs(inv, "pack"))
-			order.append_array(_area_addrs(inv, "pouch"))
-			order.append_array(_area_addrs(inv, "hotbar"))
+	if GameData.item(item_id).get("category", "") == "container":
+		order.append("back:0")
+	order.append_array(_area_addrs(inv, "hotbar"))
+	order.append_array(_area_addrs(inv, "pack"))
+	order.append_array(_area_addrs(inv, "pouch"))
 	return order
 
 

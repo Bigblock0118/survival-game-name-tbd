@@ -7,8 +7,10 @@ shader_type spatial;
 uniform sampler2DArray textures : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float bark_layer = -1.0;
 uniform float end_layer = -1.0;
-uniform float top_radius = 0.2;
-uniform float bottom_radius = 0.2;
+// Per log or stump (EntityViews._wood_material): instance uniforms, so
+// every log of a species shares one material.
+instance uniform float top_radius = 0.2;
+instance uniform float bottom_radius = 0.2;
 uniform vec3 flat_colour : source_color = vec3(0.4, 0.3, 0.2);
 
 varying vec3 obj;

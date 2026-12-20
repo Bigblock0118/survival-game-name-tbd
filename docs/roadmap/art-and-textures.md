@@ -49,7 +49,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Eating and drinking are now sent to other players too.
   Preview shown to Block before wiring: `previews/animations/motions_preview_v1.gif` in the project files.
   Every pose and timing is a first draft, open to tuning in the data file.
-  **Crafting behind the panel (decided by Block, question 177):** each strike, cut, assembly step or crossing in the crafting panel plays the held tool's motion in your own view behind the panel (`CraftPanel.worked`).
+  **Crafting behind the panel (decided by Block, question 177):** each strike, cut, assembly step or crossing plays the held tool's motion in your own view; since the crafting window went (Block, question 782) all of it happens in the world, and a crossing or coil plays the hands' gather motion (`player._do_work_cell`).
   **Other players' stances (decided by Block, question 176: walk, run, swim and idle, plus crouch and sit):** `PlayerRig` gives co-op bodies a walk-to-run cycle from their speed, a slow breath standing still, a face-down swim stroke in water deeper than the chest, sitting down after standing still 3 s within 3 m of a burning or glowing fire, and a crouch for 2.5 s after each strike at a workpiece; action motions play over the stance (the arms knap while the legs stay crouched).
   The game has no crouch key, so crouching is shown only while working.
   Numbers in `data/motions.json` "stances".

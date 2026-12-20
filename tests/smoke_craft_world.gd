@@ -113,7 +113,6 @@ static func run(t) -> void:
 			others_off = others_off and not bool(r["ok"])
 	t.check(Crafting.started(cut) and others_off and str(crow[-1]["label"]).begins_with("Abandon"),
 		"once carving starts, only abandoning it is offered besides the work in hand")
-	t.check(CraftInWorld.in_world(carved) and CraftInWorld.in_world(stick), "knapping, carving and choosing happen in the world")
 
 	# The crosshair box: quality if finished now, the aimed cell's risk, keys.
 	var site: Vector3i = t._find_flat_site(150, 60)

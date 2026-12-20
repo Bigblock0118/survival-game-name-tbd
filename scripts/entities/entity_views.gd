@@ -57,6 +57,13 @@ var _log_shader: Shader
 var _surface_shader: Shader
 var _flame_shader: Shader
 var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by built pieces
+## Logs, stumps and their marks share their materials (Kyle, 2026-12-20): a
+## material each for the thousands of generated logs used up the graphics
+## card's descriptor heap on a long run, and then new trees, water and
+## tiles stopped being drawn. Each log's own radii are instance uniforms.
+var _woods := {}               # "species|flat colour" -> ShaderMaterial (log_textured.gdshader)
+var _marks_mat: StandardMaterial3D
+var _cut_marks_mat: StandardMaterial3D
 var shadows := true
 var light_shadows := false   # Graphics "Firelight shadows"
 const FIRELIGHT_GROUP := "firelight"
@@ -1518,7 +1525,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			if bool(e.get("burned", false)):   # left by a fire (FireSpread): charred black
 				mat.albedo_color = Color(0.12, 0.1, 0.09)
 			else:
-				wood = _wood_material(e["species"], m, mat.albedo_color)
+				wood = _wood_material(e["species"], mi, m, mat.albedo_color)
 			_add_marks(root, WorldClues.stump_marks(e))   # the notch and back cut it was felled by
 			_add_marks(root, FellingViews.stump_extras(e))   # hinge splinters, root buttresses
 			if not bool(e.get("burned", false)):   # no axe chips round a stump fire left
@@ -1533,7 +1540,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			mi.mesh = m
 			mi.position.y = e["length"] * 0.5
 			mat.albedo_color = TreeLogic.SPECIES[e["species"]]["bark"]
-			wood = _wood_material(e["species"], m, mat.albedo_color)
+			wood = _wood_material(e["species"], mi, m, mat.albedo_color)
 			_add_marks(root, WorldClues.log_marks(e))   # the lines it splits along
 			_add_marks(root, FellingViews.log_stubs(e))   # broken-off limbs
 			var dir: Vector3 = e["dir"]
@@ -1666,19 +1673,25 @@ func _add_marks(root: Node3D, m: ArrayMesh) -> void:
 		return
 	var mk := MeshInstance3D.new()
 	mk.mesh = m
-	mk.material_override = WorldClues.marks_material()
+	mk.material_override = marks_material()
 	mk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mk.name = "Marks"
 	root.add_child(mk)
 
 
 ## Bark round the sides and end grain on the cut faces of a log or stump
-## (log_textured.gdshader); null when the species has no bark art, so the
-## flat colour stays.
-func _wood_material(species: String, m: CylinderMesh, flat: Color) -> Material:
+## (log_textured.gdshader) on `mi`; null when the species has no bark art,
+## so the flat colour stays. One material per species and colour, shared by
+## every log and stump; the cylinder's radii go on `mi` as instance uniforms.
+func _wood_material(species: String, mi: MeshInstance3D, m: CylinderMesh, flat: Color) -> Material:
 	var bark := BlockTextures.entity_layer("bark." + species)
 	if bark < 0:
 		return null
+	mi.set_instance_shader_parameter("top_radius", m.top_radius)
+	mi.set_instance_shader_parameter("bottom_radius", m.bottom_radius)
+	var key := "%s|%s" % [species, flat.to_html()]
+	if _woods.has(key):
+		return _woods[key]
 	if _log_shader == null:
 		_log_shader = load(LOG_SHADER)
 	var w := ShaderMaterial.new()
@@ -1686,10 +1699,23 @@ func _wood_material(species: String, m: CylinderMesh, flat: Color) -> Material:
 	w.set_shader_parameter("textures", _material.get_shader_parameter("textures"))
 	w.set_shader_parameter("bark_layer", float(bark))
 	w.set_shader_parameter("end_layer", float(BlockTextures.entity_layer("endgrain." + species)))
-	w.set_shader_parameter("top_radius", m.top_radius)
-	w.set_shader_parameter("bottom_radius", m.bottom_radius)
 	w.set_shader_parameter("flat_colour", flat)
+	_woods[key] = w
 	return w
+
+
+## The shared material of cut marks, chips and stubs (WorldClues.marks_material);
+## `on_bark` for the cuts drawn a hair outside a standing trunk, which
+## don't take shadows (the trunk's own would streak them).
+func marks_material(on_bark := false) -> StandardMaterial3D:
+	if on_bark:
+		if _cut_marks_mat == null:
+			_cut_marks_mat = WorldClues.marks_material()
+			_cut_marks_mat.disable_receive_shadows = true
+		return _cut_marks_mat
+	if _marks_mat == null:
+		_marks_mat = WorldClues.marks_material()
+	return _marks_mat
 
 
 ## A workpiece: its stock as a slab, and for pattern work the stock shaped as
@@ -1699,6 +1725,9 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	var col := item_color(e["src"])
 	mat.albedo_color = col
 	var r := Crafting.recipe_of(e)
+	if HandWorkModels.handles(e):
+		_hand_work_mesh(e, root, col)
+		return
 	if r.is_empty() or r["kind"] != "pattern":
 		var mi := MeshInstance3D.new()
 		mi.mesh = _shape_mesh(shape_of(e["src"]["item"]))
@@ -1733,6 +1762,29 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	mmi.multimesh = mm
 	mmi.material_override = surf
 	root.add_child(mmi)
+
+
+## Weaving and coil pots worked where they lie (HandWorkModels; Block,
+## questions 781 and 782): the mat as woven so far, or the pot as built so
+## far with the clay still to use lying beside it.
+func _hand_work_mesh(e: Dictionary, root: Node3D, col: Color) -> void:
+	var surf := _surf("detail." + ground_detail(e["src"]["item"]), col, WorkpieceModels.tint_of(e), 4.0)
+	var mi := MeshInstance3D.new()
+	mi.mesh = HandWorkModels.weave_mesh(e) if HandWorkModels.is_weave(e) else HandWorkModels.coil_mesh(e)
+	mi.material_override = surf
+	root.add_child(mi)
+	if not HandWorkModels.is_coil(e):
+		return
+	var share := HandWorkModels.lump_share(e)
+	if share <= 0.0:
+		return
+	var lump := MeshInstance3D.new()
+	lump.mesh = _shape_mesh(shape_of(e["src"]["item"]))
+	lump.material_override = _surf("detail." + ground_detail(e["src"]["item"]), col, col * 1.25, 4.0)
+	var s := 0.45 + 0.55 * share
+	lump.scale = Vector3(s, s, s)
+	lump.position = Vector3(HandWorkModels.LUMP_X, 0.04 * s, 0.0)
+	root.add_child(lump)
 
 
 ## A woodpile: rows of split wood lying crosswise, as high as the wood in it.
@@ -1961,9 +2013,7 @@ func _update_cuts(id: int, e: Dictionary) -> void:
 	var marks := MeshInstance3D.new()
 	marks.mesh = cut
 	marks.basis = _lean_basis(e)
-	var mm := WorldClues.marks_material()
-	mm.disable_receive_shadows = true   # a hair outside the bark: the trunk's own shadow would streak it
-	marks.material_override = mm
+	marks.material_override = marks_material(true)   # a hair outside the bark: no shadows on it
 	marks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(marks)
 	_add_marks(root, FellingViews.chips_mesh(mini(int(e["chops"]) * 3, 90), float(e["radius"]), e["cuts"], _foot_seed(e["pos"])))
