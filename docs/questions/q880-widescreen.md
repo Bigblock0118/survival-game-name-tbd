@@ -9,6 +9,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-20): (a), keep 1080 as the height the interface grows from.**
 881. **The HUD width default:** built as full width, with 21:9 and 16:9 as choices in Accessibility.
      Options: (a) **keep full width as the default** (recommended: it is what every player has now, and ultrawide players can pick 21:9 or 16:9); (b) default to 16:9, so the corner panels on any wider screen start near the middle.
+     **Answered by Block (2026-12-20): (a), keep full width as the default.**
 882. **The window on first start:** built as windowed, with the 1600×900 starting window grown on big screens (to at most 85% of the screen, still 16:9).
      Options: (a) **keep windowed** (recommended for now: easy to move to another screen and to the debugger); (b) start in borderless fullscreen, which Godot's own guide suggests for games on high-DPI screens.
      **Answered by Block (2026-12-20): (a), keep the first start windowed.**

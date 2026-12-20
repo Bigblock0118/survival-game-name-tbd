@@ -58,6 +58,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     **First draft built** on `claude/project-thread-qtobof` (report `docs/report/2026-12-19-widescreen.md`).
     Open choices: questions 880 to 883.
     **Decided (Block, 2026-12-20, Q880):** the interface grows from a screen height of 1080 pixels (as built).
+    **Decided (Block, 2026-12-20, Q881):** the HUD width defaults to full width, with 21:9 and 16:9 as choices (as built).
     **Decided (Block, 2026-12-20, Q882):** the first start stays windowed, grown on big screens (as built).
     **Decided (Block, 2026-12-20, Q883):** the field of view slider stays the vertical angle with the width shown beside it (as built).
   - Structure status and Surroundings (Block's shelter decisions, "Player feedback", recorded with question 51): the HUD shows the structure class where you stand under the air temperature, and the Tab screen has a Surroundings panel with weather, temperature, day and time, season, region and biome, the structure class and what the next tier (and a cellar or smokehouse) needs.
