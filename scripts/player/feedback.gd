@@ -38,6 +38,8 @@ func setup(camera: Camera3D) -> void:
 		"crash": _synth(1.6, 0.05, 2.2, 48.0, 0.6, true),
 		"place": _synth(0.15, 0.06, 30.0, 120.0, 0.4, false),
 		"whiff": _synth(0.12, 0.3, 30.0, 0.0, 0.0, false),
+		"hurt": _synth(0.28, 0.12, 13.0, 68.0, 0.75, false),   # taking a hit (HurtEffects)
+		"heartbeat": _synth_heart(),                            # low health (HurtEffects)
 	}
 	for i in 8:
 		var p := AudioStreamPlayer3D.new()
@@ -103,6 +105,27 @@ static func _synth(length: float, lp: float, decay: float, tone_hz: float, tone_
 			s += sin(TAU * tone_hz * t) * tone_amp
 		var v := clampf(s * env, -1.0, 1.0)
 		data.encode_s16(i * 2, int(v * 30000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.stereo = false
+	w.data = data
+	return w
+
+
+## A low "lub-dub" heartbeat (HurtEffects at low health).
+static func _synth_heart() -> AudioStreamWAV:
+	var n := int(0.5 * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in n:
+		var t := float(i) / RATE
+		var v := 0.0
+		for beat in [[0.0, 1.0], [0.17, 0.7]]:
+			var dt: float = t - float(beat[0])
+			if dt >= 0.0:
+				v += sin(TAU * 48.0 * dt) * exp(-dt * 22.0) * minf(1.0, dt * 300.0) * float(beat[1])
+		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 30000.0))
 	var w := AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS
 	w.mix_rate = RATE

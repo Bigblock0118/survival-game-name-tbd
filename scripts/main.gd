@@ -38,6 +38,7 @@ var _spawn_point := Vector3.ZERO
 var net: NetSession
 var remote_players: RemotePlayers
 var emote_wheel: EmoteWheel
+var hurt_fx: HurtEffects   # getting hurt: red flash, flinch, low-health heartbeat (Kyle)
 var coop_panel: CoopPanel
 var local_pid := 1
 var _menu_open := false
@@ -65,6 +66,8 @@ func _ready() -> void:
 	_build_environment()
 	hud = HUD.new()
 	add_child(hud)
+	hurt_fx = HurtEffects.new()   # over the HUD, under its panels and menus
+	hud.add_child(hurt_fx)
 	hud.options.changed.connect(_option_changed)
 	hud.resume_pressed.connect(func(): _set_paused(false))
 	hud.save_pressed.connect(_quicksave)
@@ -204,6 +207,9 @@ func _start_world() -> void:
 	hud.add_child(emote_wheel)
 	emote_wheel.can_open = _can_emote
 	emote_wheel.picked.connect(func(id): player.emote(id))
+	authority.player_pushed.connect(func(pid, push): if pid == player.player_id: player.knockback(push))
+	hurt_fx.hurt.connect(func(lost): player.flinch(HurtEffects.kick_deg(lost), float(HurtEffects.cfg()["kick_s"])))
+	hurt_fx.heartbeat.connect(func(share): player.feedback.play("heartbeat", player.eye_position(), lerpf(-14.0, -3.0, share)))
 	player.workpiece_opened.connect(_open_workpiece)
 	player.inspected.connect(_on_inspected)
 	player.storage_opened.connect(_open_storage)
@@ -306,6 +312,7 @@ func _start_net(launch: Dictionary) -> void:
 	authority.feedback.connect(net.host_feedback)
 	authority.player_respawned.connect(net.host_respawned)
 	authority.player_died.connect(net.host_died)
+	authority.player_pushed.connect(net.host_pushed)
 	net.joined.connect(_on_net_joined)
 	net.left.connect(_back_to_menu)
 	net.result_arrived.connect(_on_net_result)
@@ -406,6 +413,7 @@ func _on_respawned(pid: int, pos: Vector3) -> void:
 		return
 	player.position = pos
 	player.velocity = Vector3.ZERO
+	hurt_fx.reset()
 	_close_panels()
 
 
@@ -782,6 +790,7 @@ func _load_save(path: String) -> String:
 	player.flying = pv["flying"]
 	player.velocity = Vector3.ZERO
 	player._apply_look()
+	hurt_fx.reset()   # a save with less health is not a hit
 	var sp = authority.players.get(local_pid, {}).get("spawn")
 	if sp is Vector3:
 		_spawn_point = sp
@@ -846,6 +855,9 @@ func _process(delta: float) -> void:
 	fall_mist.set_light(lighting.last)
 	t = FrameTimes.lap("weather, snow and ice", t)
 	_hud_slow_t -= delta
+	if not get_tree().paused:
+		var hv := authority.vitals(local_pid)
+		hurt_fx.step(Survival.health(hv), bool(hv.get("asleep", false)), delta)
 	_update_hud(_hud_slow_t <= 0.0)
 	t = FrameTimes.lap("HUD text (main._update_hud)", t)
 	ambience.pid = local_pid

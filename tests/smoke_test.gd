@@ -193,6 +193,7 @@ func _steps() -> Array:
 		["test_guide", func() -> void: _test_guide()],
 		["test_units", func() -> void: _test_units()],
 		["test_hud", func() -> void: _test_hud()],
+		["test_hurt_effects", func() -> void: _test_hurt_effects()],
 		["test_player_model", func() -> void: _test_player_model()],
 		["test_wear_slots", func() -> void: _test_wear_slots()],
 		["test_quality", func() -> void: _test_quality()],
@@ -3369,6 +3370,77 @@ func _test_units() -> void:
 			all_c.append(p)
 	check(all_c.is_empty(), "no guide page shows °C or kg in US units %s" % str(all_c))
 	Units.set_imperial(was, false)
+
+
+## Getting hurt (asked for by Kyle, 2026-12-20): a hit flashes and flinches,
+## slow harm and healing don't, low health beats.
+func _test_hurt_effects() -> void:
+	print("-- hurt effects: hit flash, flinch, low-health heartbeat")
+	var c := HurtEffects.cfg()
+	var fx := HurtEffects.new()
+	var hits: Array = []
+	var beats: Array = []
+	fx.hurt.connect(func(lost): hits.append(lost))
+	fx.heartbeat.connect(func(share): beats.append(share))
+	fx.step(100.0, false, 0.016)
+	check(hits.is_empty() and not fx.visible, "the first health seen is no hit")
+	var h := 100.0
+	for i in 600:   # ten seconds of slow harm, 0.3 health a second (hunger, bad water)
+		h -= 0.3 * 0.016
+		fx.step(h, false, 0.016)
+	check(hits.is_empty() and fx.flash == 0.0, "slow harm under leak_per_s never flashes (%d hits)" % hits.size())
+	fx.step(h - 12.0, false, 0.016)
+	check(hits.size() == 1 and absf(float(hits[0]) - 12.0) < 0.1, "a 12 health bite is one hit of 12 (%s)" % str(hits))
+	check(fx.visible and fx.flash >= HurtEffects.flash_for(12.0) - 0.05, "a hit flashes the screen rim (%.2f)" % fx.flash)
+	check(HurtEffects.flash_for(40.0) > HurtEffects.flash_for(5.0) and HurtEffects.flash_for(1000.0) == 1.0, "a bigger hit flashes harder, up to full")
+	check(HurtEffects.kick_deg(12.0) > 0.0 and HurtEffects.kick_deg(1000.0) == float(c["kick_max_deg"]), "the flinch grows with the hit, up to kick_max_deg")
+	for i in int(float(c["fade_s"]) / 0.016) + 2:
+		fx.step(h - 12.0, false, 0.016)
+	check(fx.flash == 0.0 and not fx.visible, "the flash fades within fade_s")
+	fx.step(100.0, false, 0.016)
+	check(hits.size() == 1, "healing is no hit")
+	fx.step(60.0, true, 0.016)
+	check(hits.size() == 1 and fx.flash == 0.0, "harm while asleep shows no hit")
+	fx.step(80.0, false, 0.016)
+	fx.reset()
+	fx.step(50.0, false, 0.016)
+	check(hits.size() == 1, "after reset (load, respawn) a lower health is no hit")
+	# Burns come as steps each game minute: each one is a hit.
+	fx.step(40.0, false, 0.016)
+	check(hits.size() == 2, "a burn step of 10 is a hit")
+	check(HurtEffects.low_share(float(c["low_health"]) + 1.0) == 0.0 and HurtEffects.low_share(0.0) == 1.0, "low health share runs 0..1 below low_health")
+	check(HurtEffects.beat_s(1.0) < HurtEffects.beat_s(float(c["low_health"]) - 1.0), "the heartbeat quickens as health falls")
+	var lowh := float(c["low_health"]) * 0.4
+	fx.reset()
+	fx.step(lowh, false, 0.016)
+	var t := 0.0
+	while t < HurtEffects.beat_s(lowh) + 0.1:
+		fx.step(lowh, false, 0.016)
+		t += 0.016
+	check(beats.size() >= 1 and fx.low > 0.0 and fx.visible, "low health beats and keeps a red rim (%d beats, %.2f)" % [beats.size(), fx.low])
+	fx.step(100.0, false, 0.016)
+	check(fx.low == 0.0, "healthy again: no low-health rim")
+	fx.free()
+	# Knockback (Kyle): thrown away from what hurt you, harder for a bigger hit.
+	var away := Knockback.push_for(Vector3(10, 5, 0), Vector3(8, 5, 0), 12.0)
+	check(away.x > 0.0 and absf(away.z) < 0.001 and is_equal_approx(away.y, float(c["push_up"])), "a bite from the west throws you east, with a hop (%s)" % str(away))
+	var big := Knockback.push_for(Vector3(10, 5, 0), Vector3(8, 5, 0), 1000.0)
+	check(Vector2(big.x, big.z).length() == float(c["push_max"]) and Vector2(away.x, away.z).length() < float(c["push_max"]), "a bigger hit throws harder, up to push_max")
+	check(Knockback.push_for(Vector3(10, 5, 0), Vector3(10, 8, 0), 30.0) == Vector3.ZERO, "harm from straight above (a cave-in) doesn't throw you")
+	var pv := authority.vitals(1)
+	var keep_h := Survival.health(pv)
+	pv["health"] = 100.0
+	var ppos: Vector3 = authority.players[1]["pos"]
+	var wolf := {"species": "wolf", "pos": ppos + Vector3(0, 0, 1.5)}
+	var pushes: Array = []
+	var on_push := func(pid: int, push: Vector3) -> void:
+		if pid == 1:
+			pushes.append(push)
+	authority.player_pushed.connect(on_push)
+	Animals.bite(authority, 1, wolf)
+	authority.player_pushed.disconnect(on_push)
+	check(pushes.size() == 1 and (pushes[0] as Vector3).z < -0.5, "a wolf biting from the south throws you north, away from it (%s)" % str(pushes))
+	pv["health"] = keep_h
 
 
 func _test_hud() -> void:

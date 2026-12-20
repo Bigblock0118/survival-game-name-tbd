@@ -45,6 +45,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Hunting`
 - `Interactions`
 - `JarLids`
+- `Knockback`
 - `LeafLitter`
 - `Lightning`
 - `Lights`

@@ -33,6 +33,10 @@ var on_floor := false
 var flying := false
 var yaw := 0.0
 var pitch := 0.0
+## Getting hurt (HurtEffects): the view jolts down and tilts, then settles.
+var _flinch := Vector2.ZERO    # (pitch, roll) in radians at full strength
+var _flinch_t := 0.0           # 1 at the hit, down to 0
+var _flinch_s := 0.35
 var target := {}
 var input_enabled := true
 var _cooldown := 0.0
@@ -312,9 +316,33 @@ func take_up_progress() -> float:
 
 func _apply_look() -> void:
 	rotation = Vector3(0, yaw, 0)
-	camera.rotation = Vector3(pitch, 0, 0)
+	_aim_camera()
 	if authority != null:
 		authority.update_player_facing(player_id, yaw)
+
+
+func _aim_camera() -> void:
+	var k := _flinch_t * _flinch_t
+	camera.rotation = Vector3(pitch - _flinch.x * k, 0, _flinch.y * k)
+
+
+## Thrown a little by a hit (Knockback): the push joins the body's velocity, and
+## its hop lifts you off the ground so it carries.
+func knockback(push: Vector3) -> void:
+	if flying or not push.is_finite():
+		return
+	velocity += push
+	if push.y > 0.0:
+		on_floor = false
+
+
+## Flinch the view by `deg` over `seconds` (a hit; HurtEffects), with a thud.
+func flinch(deg: float, seconds: float) -> void:
+	var side := -1.0 if randf() < 0.5 else 1.0
+	_flinch = Vector2(deg_to_rad(deg) * 0.6, deg_to_rad(deg) * side)
+	_flinch_t = 1.0
+	_flinch_s = maxf(0.05, seconds)
+	feedback.play("hurt", eye_position(), clampf(-8.0 + deg * 2.0, -8.0, 0.0))
 
 
 func _tool_changed() -> void:
@@ -507,6 +535,9 @@ func _process(delta: float) -> void:
 
 
 func _process_step(delta: float) -> void:
+	if _flinch_t > 0.0:
+		_flinch_t = maxf(0.0, _flinch_t - delta / _flinch_s)
+		_aim_camera()
 	var inv := authority.inventory(player_id)
 	var held = Inventory.held(inv)
 	var tid := tool_id()

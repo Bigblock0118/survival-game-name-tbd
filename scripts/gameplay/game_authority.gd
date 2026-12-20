@@ -17,6 +17,8 @@ signal feedback(player_id: int, text: String)
 signal inventory_changed(player_id: int)
 signal player_died(player_id: int, cause: String, at: Vector3)
 signal player_respawned(player_id: int, pos: Vector3)
+## Getting hurt throws the player a little away from what hurt them (Knockback; Kyle).
+signal player_pushed(player_id: int, push: Vector3)
 
 const EYE_HEIGHT := 1.62
 

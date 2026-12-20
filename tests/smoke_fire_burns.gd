@@ -68,6 +68,20 @@ static func run(t, site: Vector3i) -> void:
 	t.check(died[0] == "burns", "staying in the fire kills you, of burns (%s, after %d game minutes)" % [died[0], minutes])
 	t.check(minutes >= 5 and minutes <= 20, "it takes a few game minutes, not one (%d)" % minutes)
 	a.feedback.disconnect(on_msg)
+
+	# Knockback (Kyle, 2026-12-20): a burn throws you out of the fire.
+	var pushes: Array = []
+	var on_push := func(pid: int, push: Vector3) -> void:
+		if pid == 1:
+			pushes.append(push)
+	a.player_pushed.connect(on_push)
+	v["health"] = 100.0
+	e["burn_h"] = 5.0
+	p["pos"] = base + Vector3(0.3, 0, 0)
+	Fires.step_all(a, MINUTE)
+	a.player_pushed.disconnect(on_push)
+	t.check(pushes.size() == 1 and (pushes[0] as Vector3).x > 0.5 and absf((pushes[0] as Vector3).z) < 0.01 and (pushes[0] as Vector3).y > 0.0,
+		"a burn throws you away from the fire, with a little hop (%s)" % str(pushes))
 	a.entities.remove(id)
 
 	# A wild fire (burning grass) burns too, less than a campfire on fuel.
