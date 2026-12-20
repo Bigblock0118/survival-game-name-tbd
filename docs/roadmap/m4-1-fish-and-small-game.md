@@ -20,6 +20,9 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   Left click strikes with a club, throwing stick or wooden spear; right click throws the throwing stick or spear, which lands on the ground (sure close in, chancier at range and at a running animal).
   **Spear thrust (asked for by Block, 2026-12-19: "Spears need a melee attack"; first draft built on branch `claude/project-thread-f5jpv0`):** left click with a spear, leister or harpoon jabs along the look line, about a metre further than a club reaches, and a thrust just beside a moving animal still lands; a thrust at the air is still a swing.
   Its numbers and what could follow are questions 910 to 912.
+  **Decided (Block, 2026-12-20, Q910):** a thrust reaches 4.5 m from the eye for spears and 4.3 m for the leister and harpoon, and catches an animal within 0.3 m of its line (as built).
+  **Decided (Block, 2026-12-20, Q911):** a thrust made while sprinting hits harder (about 1.3 times) but takes longer to recover from; not built yet (next step: a sprint multiplier and longer recovery on `Thrust`, with smoke checks).
+  **Decided (Block, 2026-12-20, Q912):** every strike (club, throwing stick, bare hands) gets the same small aim slack as the thrust and swings at the air when nothing is in reach; not built yet.
   Tool quality scales damage.
   A kill leaves a carcass, skinned, gutted and jointed with a butcher tool (sharp flake, stone knife, scraper, hand axe) into pelts, feathers, raw meat or fish, bone, sinew and fat; it spoils like raw meat.
   The spear can be fire-hardened like the digging sticks.
