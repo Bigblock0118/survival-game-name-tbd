@@ -193,6 +193,8 @@ static func run(t) -> void:
 	t.check(gosling != null and gosling.find_child("Leg", true, false) != null and pup_head != null and pup_head.scale.x > 1.2,
 		"goslings and wolf pups have their young look (big head)")
 	var dead_young := AnimalModels.build({"type": "carcass", "species": "boar", "young": true})
-	t.check(_count_mats(dead_young, AnimalModels.TUSK) == 2, "a carcass keeps the adult look")
-	for n in [adult_boar, piglet, ram, lamb, kid, drake, duckling, gosling, pup, dead_young]:
+	var dead_adult := AnimalModels.build({"type": "carcass", "species": "boar"})
+	t.check(_count_mats(dead_young, AnimalModels.TUSK) == 0 and _count_mats(dead_adult, AnimalModels.TUSK) == 2,
+		"a young one's carcass keeps the young look (Kyle, 2026-12-20); an adult's keeps its tusks")
+	for n in [adult_boar, piglet, ram, lamb, kid, drake, duckling, gosling, pup, dead_young, dead_adult]:
 		(n as Node).free()
