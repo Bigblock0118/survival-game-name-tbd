@@ -575,7 +575,8 @@
 					"id": "death",
 					"title": "Death and respawn",
 					"text": [
-						"You die if your body temperature falls too far (see {entry:temperature|body temperature}), if you go too long without {entry:water|water}, if you starve (see {entry:food|food}), if your health reaches 0, or if you drown.",
+						"You die if your body temperature falls too far (see {entry:temperature|body temperature}), if you go too long without {entry:water|water}, if you starve (see {entry:food|food}), if your health reaches 0 (standing in a fire burns it away fast), or if you drown.",
+						"When you die, a dark screen says what killed you, how long you lasted and which way your things lie from where you wake, with a tip for next time. Press [b]Get up[/b] to play on; playing alone, the world waits until you do.",
 						"You wake up back at the start. {auto:respawn}",
 						"Everything you carried stays where you died, and a basket keeps what was in it. The clothes you wear stay on you. A wooden slab or bound map you carried loses some quality for good. Go back for your things, but deal with what killed you before you set off."
 					]

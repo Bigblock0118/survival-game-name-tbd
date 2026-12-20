@@ -199,6 +199,7 @@ func _steps() -> Array:
 		["test_inventory", func() -> void: _test_inventory()],
 		["test_durability_rules", func() -> void: _test_durability_rules()],
 		["test_wear_death", func() -> void: _test_wear_death()],
+		["test_death_screen", func() -> void: _test_death_screen()],
 		["report_tool_times", func() -> void: _report_tool_times()],
 		["test_raycast", func() -> void: _test_raycast(main_site)],
 		["test_digging", func() -> void: _test_digging(main_site)],
@@ -3567,6 +3568,47 @@ func _test_wear_slots() -> void:
 	check(Clothing.warmth(thin, 0.0) < Clothing.warmth(cloak, 0.0), "worn-thin clothing keeps less warmth")
 	var lines := Clothing.describe(cloak, 0.0)
 	check(lines.size() >= 2 and " ".join(lines).contains("Mobility"), "clothing details show its warmth and mobility")
+
+
+## The death screen (Kyle, 2026-12-20): how long that life lasted, what
+## killed you, where your things lie, advice for next time.
+func _test_death_screen() -> void:
+	print("-- death screen: cause, time lived, where your things lie")
+	var saved_p: Dictionary = authority.players[1].duplicate(true)
+	var saved_h := clock.hours
+	authority.players[1]["inv"] = Inventory.create()
+	authority.players[1].erase("life_start_h")
+	authority.players[1]["deaths"] = 0
+	clock.hours = GameClock.START_HOUR + 24.0 * 2.0 + 5.5
+	PlayerSurvival.die(authority, 1, "hypothermia")
+	var p: Dictionary = authority.players[1]
+	check(absf(float(p["last_life_h"]) - 53.5) < 0.01 and float(p["life_start_h"]) == clock.hours,
+		"a death records how long that life lasted, from the start of the game (%s h)" % str(p.get("last_life_h")))
+	clock.hours += 3.0
+	PlayerSurvival.die(authority, 1, "thirst")
+	check(absf(float(p["last_life_h"]) - 3.0) < 0.01, "the next life counts from the last respawn (%s h)" % str(p.get("last_life_h")))
+	check(DeathScreen.lived_text(53.5) == "You lasted 2 days and 5 hours." and DeathScreen.lived_text(0.4) == "You lasted less than an hour."
+		and DeathScreen.lived_text(24.2) == "You lasted 1 day.", "the time lived reads in days and hours (%s)" % DeathScreen.lived_text(53.5))
+	var was := Units.imperial()
+	Units.set_imperial(false, false)
+	var where := DeathScreen.where_text(Vector3(100, 5, -100), Vector3(0, 5, 0))
+	check(where == "about 140 m to the north-east of where you wake", "where your things lie is a distance and a direction from where you wake (%s)" % where)
+	check(DeathScreen.where_text(Vector3(3, 5, 2), Vector3.ZERO) == "right by where you wake", "a death beside the spawn says so")
+	var t := DeathScreen.texts({"cause": "burns", "at": Vector3(0, 5, 300), "spawn": Vector3.ZERO, "lived_h": 30.0, "deaths": 3})
+	check(t["title"] == "You died" and t["cause"] == "Of burns (you stood in a fire)." and str(t["body"]).contains("to the south")
+		and str(t["body"]).contains("1 day and 6 hours") and str(t["body"]).contains("Deaths in this world: 3") and str(t["tip"]).contains("fire"),
+		"the death screen names the cause, time lived, where your things are, the death count and a tip (%s)" % str(t))
+	var unknown := DeathScreen.texts({"cause": "test", "at": Vector3.ZERO, "lived_h": -1.0, "deaths": 1})
+	check(not str(unknown["body"]).contains("lasted") and unknown["tip"] == "", "an unknown time lived or cause leaves those lines out")
+	Units.set_imperial(was, false)
+	for cause in ["hypothermia", "thirst", "starvation", "illness", "drowning", "burns"]:
+		check(DeathScreen.TIPS.has(cause) and not PlayerSurvival.cause_text(cause).is_empty(), "every cause of death has its words and a tip: %s" % cause)
+	var ds := DeathScreen.new()
+	ds.open({"cause": "drowning", "at": Vector3.ZERO, "spawn": Vector3.ZERO, "lived_h": 2.0, "deaths": 1, "can_load": false})
+	check(ds.visible and ds._cause.text == "Of drowning." and not ds._load_btn.visible, "the screen opens with its words, and no Load button without a save")
+	ds.free()
+	clock.hours = saved_h
+	authority.players[1] = saved_p
 
 
 func _test_wear_death() -> void:

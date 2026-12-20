@@ -219,6 +219,7 @@ var _sleep_label: Label
 var _paused := false
 var _captions: Label   # sound captions (GameSettings accessibility)
 var options: OptionsPanel
+var death: DeathScreen   # shown when the local player dies (main._on_died)
 
 
 func _ready() -> void:
@@ -266,6 +267,8 @@ func _init() -> void:
 	_world_pause_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_world_pause_note.visible = false
 	_build_pause()
+	death = DeathScreen.new()
+	_root.add_child(death)
 
 
 # --- building ---------------------------------------------------------------

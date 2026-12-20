@@ -49,6 +49,7 @@ Only what would break the game or is certain to cause conflicts stays fixed (see
     Nine food items, F6 only until foraging arrives in M4.
   - Fatigue: hours awake lower crafting quality and speed; sleep with Z anywhere; time x10 while every player sleeps; the cold wakes you; collapse at 48 h, kept as a last resort (decided by Block).
   - Death and respawn (decided by Kyle in M3): everything carried is dropped where you died; you respawn at the spawn point.
+    A death screen (asked for by Kyle, 2026-12-20; first draft built) says what killed you, how long you lasted and where your things lie, with Get up, Load last save and Main menu; open questions 1060 to 1062.
   - Warmth hook (`GameAuthority.warmth_sources`) for fire and shelter; an F6 stand-in uses it until then.
 - **M3.1, crafting depth.** Numbers in `data/recipes.json`.
   - Flaws: nodules have visible flaws (0-1 sound, 1-2 weathered, 2-4 flawed), fixed per workpiece.
