@@ -15,22 +15,40 @@
 	"_colors_about": "Each player's arrow colour, by player id (1 = the first). Co-op players beyond the list take a colour from it again.",
 	"player_colors": [[0.78, 0.22, 0.14], [0.16, 0.38, 0.72], [0.2, 0.55, 0.25], [0.62, 0.32, 0.66], [0.82, 0.62, 0.12]],
 
-	"_tiers_about": "By map item. tier: 1-4 (Stone Age). side_m [quality 0, quality 100]: the side of one page in metres, by the map's quality. cells: grid cells per side of a page. pages: pages the map has, turned by hand. sight_m: how far around you an update marks. strokes: strokes of the update action. records: what it can show: water, rock (bare rock), hills, forest, marks (your fires, storage and traps), trails (worn paths: ground walked bare or packed, Trails; decided by Block, Q72). live: works from the off-hand as a minimap. fade_days: game days until scratched marks fade away (0 = they don't fade); faded cells drop out a few at a time, oldest first. needs: crafting actions (any one) a carried tool must have to mark it: knap (a hammerstone pecks) or carve (a sharp edge scratches or cuts). Sight and strokes scale with tier (decided by Block, Q71): low tiers see less and take more strokes. wear (lower tiers only, decided by Block, Q73): the map loses q_per_day quality per game day from age (blurring, cracking), never below floor; touch: a short touch-up (hold Shift+R, strokes, a carried tool with one of needs) brings it back to the quality it was made at and refreshes faded marks. death_q_loss: maps that don't age lose this much quality for good when you die carrying them. Sizes (side_m) decided by Block (Q70).",
+	"_tiers_about": "By map item. tier: 1-4 (Stone Age). side_m [quality 0, quality 100]: the side of one page in metres, by the map's quality. cells: grid cells per side of a page. pages: pages the map has, turned by hand. sight_m: how far around you an update marks. strokes: strokes of the update action. records: what it can show: water, rock (bare rock), hills, forest, marks (your fires, storage and traps), trails (worn paths: ground walked bare or packed, Trails; decided by Block, Q72). live: works from the off-hand as a minimap (the bark sheet too since 2026-12-20: Block asked for birch bark in the off hand, changing his Q74 answer; it still fades and cracks). fade_days: game days until scratched marks fade away (0 = they don't fade); faded cells drop out a few at a time, oldest first. needs: crafting actions (any one) a carried tool must have to mark it: knap (a hammerstone pecks) or carve (a sharp edge scratches or cuts). Sight and strokes scale with tier (decided by Block, Q71): low tiers see less and take more strokes. wear (lower tiers only, decided by Block, Q73): the map loses q_per_day quality per game day from age (blurring, cracking), never below floor; touch: a short touch-up (hold Shift+R, strokes, a carried tool with one of needs) brings it back to the quality it was made at and refreshes faded marks. death_q_loss: maps that don't age lose this much quality for good when you die carrying them. Sizes (side_m) decided by Block (Q70). signs: hand signs a page holds (see signs below).",
 	"tiers": {
 		"map_stone": {"tier": 1, "side_m": [96, 160], "cells": 12, "pages": 1, "sight_m": 24, "strokes": 8,
 			"records": ["water", "rock", "hills"], "live": false, "fade_days": 0, "needs": ["knap", "carve"],
-			"wear": {"q_per_day": 0.5, "floor": 10}, "touch": {"strokes": 4, "needs": ["knap", "carve"]}, "death_q_loss": 0},
+			"wear": {"q_per_day": 0.5, "floor": 10}, "touch": {"strokes": 4, "needs": ["knap", "carve"]}, "signs": 4, "death_q_loss": 0},
 		"map_bark": {"tier": 2, "side_m": [128, 224], "cells": 16, "pages": 1, "sight_m": 32, "strokes": 6,
-			"records": ["water", "rock", "hills", "forest"], "live": false, "fade_days": 20, "needs": ["carve"],
-			"wear": {"q_per_day": 1.5, "floor": 10}, "touch": {"strokes": 3, "needs": ["carve"]}, "death_q_loss": 0},
+			"records": ["water", "rock", "hills", "forest"], "live": true, "fade_days": 20, "needs": ["carve"],
+			"wear": {"q_per_day": 1.5, "floor": 10}, "touch": {"strokes": 3, "needs": ["carve"]}, "signs": 8, "death_q_loss": 0},
 		"map_slab": {"tier": 3, "side_m": [192, 320], "cells": 24, "pages": 1, "sight_m": 48, "strokes": 5,
 			"records": ["water", "rock", "hills", "forest", "marks", "trails"], "live": true, "fade_days": 0, "needs": ["carve"],
-			"death_q_loss": 15},
+			"signs": 16, "death_q_loss": 15},
 		"map_bound": {"tier": 4, "side_m": [256, 512], "cells": 32, "pages": 4, "sight_m": 64, "strokes": 4,
 			"records": ["water", "rock", "hills", "forest", "marks", "trails"], "live": false, "fade_days": 0, "needs": ["carve"],
-			"death_q_loss": 15}
+			"signs": 24, "death_q_loss": 15}
 	},
 
 	"_marks_about": "Entity types an update marks on maps that record marks, with the symbol they draw as.",
-	"marks": {"fire": "fire", "storage": "store", "trap": "trap", "woodpile": "store"}
+	"marks": {"fire": "fire", "storage": "store", "trap": "trap", "woodpile": "wood"},
+
+	"_signs_about": "Signs a player marks on a map by hand (asked for by Block, 2026-12-20): click a spot on the map screen (M), pick a sign and give it a name. Each is a small pixel picture, rows of 11 characters: # is the map's ink, o its accent (ochre on maps that have it), . is bare. The marks above draw with the same signs. A tier's signs value caps how many hand signs a page holds.",
+	"signs": {
+		"camp": {"name": "Camp", "px": ["....#......", "...#.#.....", "...#.#.....", "..#...#....", "..#.#.#....", ".#.###.#...", ".#.###.#...", "#..###..#..", "#########.."]},
+		"fire": {"name": "Fire", "px": [".....#.....", "....##.....", "....###.#..", "...##o####.", "..##ooo###.", "..#ooooo##.", "..#oooooo#.", "...#oooo#..", "....####...", ".#.......#.", "..#######.."]},
+		"water": {"name": "Water", "px": [".##...##...", "#..#.#..#.#", "....#....#.", "...........", ".##...##...", "#..#.#..#.#", "....#....#.", "...........", ".##...##...", "#..#.#..#.#", "....#....#."]},
+		"fish": {"name": "Fishing", "px": ["....####...", "..##oooo#.#", ".#o#ooooo##", "#ooooooooo#", ".#ooooooo##", "..##oooo#.#", "....####..."]},
+		"hunt": {"name": "Game", "px": ["#.#.#......", ".###.......", "..#........", ".##........", "###########", "..#########", "..##.....##", "..#.#...#.#", "..#.#...#.#"]},
+		"food": {"name": "Food", "px": ["....#......", "...#.......", "..##.##....", ".#..#..#...", ".#oo#oo#...", "..##.##.##.", "...##..#..#", "..#..#.#oo#", "..#oo#..##.", "...##......"]},
+		"wood": {"name": "Wood", "px": [".....#.....", "....###....", "...#####...", "..#######..", "....###....", "...#####...", "..#######..", ".#########.", ".....#.....", ".....#....."]},
+		"stone": {"name": "Stone", "px": ["....###....", "...#o.o#...", "..#.o.o.#..", ".#.......#.", "#.........#", ".#.......#.", "..#.....#..", "...#...#...", "....#.#....", ".....#....."]},
+		"cave": {"name": "Cave", "px": ["...#####...", "..#.....#..", ".#..###..#.", "#..#####..#", "#.#######.#", "#.#######.#", "#.#######.#", "###########"]},
+		"danger": {"name": "Danger", "px": ["..#######..", ".#.......#.", "#.........#", "#..##.##..#", "#..##.##..#", "#.........#", ".#...#...#.", "..#.....#..", "..#.#.#.#..", "...#####..."]},
+		"store": {"name": "Cache", "px": ["...........", "#.#.#.#.#.#", "###########", "#.........#", "#.oooooo..#", "#.oooooo..#", "#.........#", "###########"]},
+		"trap": {"name": "Trap", "px": ["........#..", ".......#...", "......#....", ".....#.....", "...###.....", "..#...#....", "..#...#....", "...#.#.....", "....#......", "...#.#.....", "..#...#...."]},
+		"cairn": {"name": "Meeting place", "px": ["....###....", "...#...#...", "....###....", "..##...##..", ".#.......#.", "..#######..", ".#..#.#..#.", "#...#.#...#", ".#########."]}
+
+	}
 }

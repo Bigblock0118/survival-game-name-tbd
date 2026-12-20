@@ -1147,6 +1147,19 @@ static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 					errors.append("%s: touch needs '%s' is not a crafting action" % [w, n])
 		if float(d.get("death_q_loss", 0.0)) < 0.0:
 			errors.append("%s: death_q_loss can't be below 0" % w)
+		if int(d.get("signs", 0)) <= 0:
+			errors.append("%s: 'signs' (hand signs a page holds) must be above 0" % w)
+	for sid in mp.get("signs", {}):
+		var rows: Array = mp["signs"][sid].get("px", [])
+		if rows.is_empty() or rows.size() > 11 or str(mp["signs"][sid].get("name", "")) == "":
+			errors.append("maps.json signs %s: needs a name and 1 to 11 rows of pixels" % sid)
+		for row in rows:
+			if str(row).length() != 11:
+				errors.append("maps.json signs %s: every row is 11 characters (# ink, o accent, . bare)" % sid)
+				break
+	for kind in mp.get("marks", {}):
+		if not (mp.get("signs", {}) as Dictionary).has(str(mp["marks"][kind])):
+			errors.append("maps.json marks %s: '%s' is not a sign" % [kind, mp["marks"][kind]])
 
 
 ## Ambient sound (data/sound.json): every named sound file exists and the

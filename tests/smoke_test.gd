@@ -287,6 +287,7 @@ func _steps() -> Array:
 		["smoke_music", func() -> void: load("res://tests/smoke_music.gd").run(self)],
 		["smoke_regions", func() -> void: load("res://tests/smoke_regions.gd").run(self)],
 		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
+		["smoke_map_signs", func() -> void: load("res://tests/smoke_map_signs.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
 		["smoke_lag_pass", func() -> void: load("res://tests/smoke_lag_pass.gd").run(self, _find_flat_site(420, 300))],
@@ -6047,10 +6048,10 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 	check(all_made, "every map tier has a recipe")
 	check(Maps.side_for("map_bark", 90.0) > Maps.side_for("map_bark", 20.0) and Maps.side_for("map_stone", 100.0) < Maps.side_for("map_bound", 0.0) + 1.0,
 		"a better map covers more, and higher tiers cover more (bark q20 %s, q90 %s)" % [Maps.side_for("map_bark", 20.0), Maps.side_for("map_bark", 90.0)])
-	check(Maps.is_live("map_slab") and not Maps.is_live("map_stone") and not Maps.is_live("map_bark") and not Maps.is_live("map_bound"),
-		"only the thin wooden slab works as a live minimap")
-	check(Hands.two_handed("map_stone") and Hands.two_handed("map_bark") and Hands.two_handed("map_bound") and not Hands.two_handed("map_slab"),
-		"stone, bark and bound maps take both hands; the slab doesn't")
+	check(Maps.is_live("map_slab") and Maps.is_live("map_bark") and not Maps.is_live("map_stone") and not Maps.is_live("map_bound"),
+		"the birch bark sheet and the thin wooden slab work as live minimaps (bark since Block's 2026-12-20 ask)")
+	check(Hands.two_handed("map_stone") and Hands.two_handed("map_bound") and not Hands.two_handed("map_bark") and not Hands.two_handed("map_slab"),
+		"stone and bound maps take both hands; bark and the slab go in the off-hand")
 	check(Maps.player_color(1) != Maps.player_color(2), "each player's arrow has its own colour")
 	# --- the off-hand slot
 	check(inv.has("offhand") and Inventory.valid_address(inv, "offhand:0") and not Inventory.addresses(inv).has("offhand:0"),

@@ -807,7 +807,7 @@
 		"map_stone": {"name": "Crude stone map", "category": "part", "stage": "improvised", "weight": 1.5, "stack": 1, "two_handed": true,
 			"parts": [{"role": "percussor", "label": "Stone", "weight": 1.0, "default": "granite", "default_condition": "sound"}],
 			"look": {"shape": "sheet", "color": [0.62, 0.58, 0.5]}},
-		"map_bark": {"name": "Birch bark map", "category": "part", "stage": "basic", "weight": 0.15, "stack": 1, "two_handed": true,
+		"map_bark": {"name": "Birch bark map", "category": "part", "stage": "basic", "weight": 0.15, "stack": 1,
 			"parts": [{"role": "weave", "label": "Bark", "weight": 1.0, "default": "birch_bark", "default_condition": "fresh"}],
 			"look": {"shape": "sheet", "color": [0.86, 0.82, 0.72]}},
 		"map_slab": {"name": "Wooden slab map", "category": "part", "stage": "basic", "weight": 0.6, "stack": 1,

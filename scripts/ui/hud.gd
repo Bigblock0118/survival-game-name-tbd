@@ -37,7 +37,8 @@ Belt        tools hang on a worn belt (drag them onto its loops in
             Tab); X draws the next one into your hand. A bark, grass
             or leather pouch on a loop holds small things
 Maps        hold R with a map in hand to mark what's around you;
-            M reads it; a wooden slab map in the off-hand is a minimap;
+            M reads it (click it to mark a named sign); a bark or
+            wooden slab map in the off-hand is a minimap;
             Shift+R touches up a worn stone or bark map
 Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
