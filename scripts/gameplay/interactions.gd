@@ -2,8 +2,8 @@ class_name Interactions
 ## What E on an entity or a block does (GameAuthority.request_interact
 ## forwards here; Q531, code health review, decided by Block 2026-12-18).
 ## Entities go by type first, then by what they carry (sap taps, bee
-## trees, fungus, grubs); blocks open doors, read tilled soil, pull tall
-## grass or gather leaf litter, else describe the block.
+## trees, fungus, grubs); blocks open doors, sleep on bedding, read tilled
+## soil, pull tall grass or gather leaf litter, else describe the block.
 
 
 static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
@@ -76,6 +76,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 			var b := a.block_of(mc)
 			if Doors.is_openable(a.world.get_block(b.x, b.y, b.z)):
 				return Doors.toggle(a, pid, b)
+			if Shapes.is_bedding(a.world.get_block(b.x, b.y, b.z)):
+				return PlayerSurvival.sleep_in_bed(a, pid, b)   # lie down on it (Kyle, 2026-12-20)
 			if Farming.is_tilled(a.world.get_block(b.x, b.y, b.z)):
 				a.feedback.emit(pid, "Tilled soil. %s" % Farming.reading(a, b))
 				return {"ok": true, "action": "inspect"}

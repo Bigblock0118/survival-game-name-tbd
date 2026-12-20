@@ -358,6 +358,8 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 				_open_storage(int(res["id"]))
 			elif res.get("action", "") == "open_woodpile":
 				_open_woodpile(int(res["id"]))
+			elif res.has("lie_at"):
+				player.lie_at(res["lie_at"])
 
 
 ## Another player swung, scooped, struck, placed, threw, ate or drank: play
@@ -1279,6 +1281,13 @@ func _target_info() -> Array:
 	var mc: Vector3i = t["micro"]
 	var bm := world.get_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)
 	title = VoxelDefs.material_name(m)
+	if Shapes.is_bedding(bm):
+		# E lies down on it and sleeps (Kyle, 2026-12-20).
+		title = VoxelDefs.material_name(bm)
+		var tired := float(authority.vitals(local_pid)["awake"]) >= float(Survival.cfg("fatigue")["min_to_sleep"])
+		var rest := float(GameData.item(VoxelDefs.drops(bm)).get("bed_rest", 1.0))
+		var faster := "" if rest <= 1.0 else " (rest comes back %d%% faster)" % roundi((rest - 1.0) * 100.0)
+		acts.append(["E", "Lie down and sleep" + faster if tired else "Sleep: you're not tired enough yet", tired])
 	if Farming.is_tilled(bm):
 		info = Farming.reading(authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
 	var grass_g := TallGrass.at_block(authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))

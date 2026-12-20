@@ -107,7 +107,7 @@
 	},
 
 	"fatigue": {
-		"_about": "Hours awake. Time awake builds it (faster with work, thirst, hunger and shivering); sleep (Z) takes it away at recover_per_hour. Sleep needs at least min_to_sleep hours awake and a core temperature of at least sleep_min_core_c; you wake when rested, or when you get too cold (wake_below_core_c). At collapse_hours you fall asleep where you stand. While every player sleeps, time runs sleep_time_scale times faster.",
+		"_about": "Hours awake. Time awake builds it (faster with work, thirst, hunger and shivering); sleep (Z) takes it away at recover_per_hour, times the bed's bed_rest (data/items.json: 1 on the bare ground or leaf litter, more on a real bed such as the reed mat; Kyle, 2026-12-20). Sleep needs at least min_to_sleep hours awake and a core temperature of at least sleep_min_core_c; you wake when rested, or when you get too cold (wake_below_core_c). At collapse_hours you fall asleep where you stand. While every player sleeps, time runs sleep_time_scale times faster.",
 		"start_awake": 2.0,
 		"exertion_extra_per_hour": 0.5,
 		"recover_per_hour": 2.0,
