@@ -140,6 +140,22 @@ static func scene(key: String) -> Node3D:
 	return root
 
 
+## The cells of voxel scene `key`, every part together: {"v": the cell size
+## in metres, "cells": Vector3i -> Color (sRGB)}, or {} when there is no such
+## scene. For views that build a lighter copy of a scene themselves
+## (TallGrassView's far clumps).
+static func scene_cells(key: String) -> Dictionary:
+	if not has_scene(key):
+		return {}
+	var d: Dictionary = (_cache()["scenes"] as Dictionary)[key]
+	var cells := {}
+	var parts: Dictionary = d.get("parts", {})
+	for pname in parts:
+		for c in (parts[pname] as Dictionary).get("c", []):
+			cells[Vector3i(int(c[0]), int(c[1]), int(c[2]))] = Color8(int(c[3]), int(c[4]), int(c[5]))
+	return {"v": float(d.get("v", 0.025)), "cells": cells}
+
+
 ## The boxes of item_id's model (see the header), or [] when it has none.
 static func boxes(item_id: String) -> Array:
 	return (_cache()["boxes"] as Dictionary).get(item_id, [])

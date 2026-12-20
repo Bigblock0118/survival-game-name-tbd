@@ -318,11 +318,19 @@ const FAR_KEPT_M := 64.0
 ## can't carry an animal through a pen hurdle a frame step wouldn't.
 const FAR_STEP_S := MAX_DT
 const FAR_META := "animals_far_kept"
+## Wild animals further than this from every player step every
+## FAR_WILD_STEP_S (the performance patch, asked for by Kyle, 2026-12-20: a
+## step is 30 to 150 us, about 3 ms a frame for the 25 to 50 animals around a
+## player, most of them further off than any animal's alarm distance). Ten
+## steps a second keeps their walk smooth under EntityViews' easing.
+const FAR_WILD_M := 40.0
+const FAR_WILD_STEP_S := 0.1
 
 
 ## Step every animal by `dt` real seconds (capped). Called each frame.
-## Kept animals far from every player bank the time and step FAR_STEP_S at a
-## time (5 steps a second), staggered by id so they don't all step at once.
+## Animals far from every player (kept ones past FAR_KEPT_M, wild ones past
+## FAR_WILD_M) bank the time and step FAR_STEP_S or FAR_WILD_STEP_S at a
+## time, staggered by id so they don't all step at once.
 static func step_all(a: GameAuthority, dt: float) -> void:
 	dt = minf(dt, MAX_DT)
 	AnimalSenses.track(a, dt)
@@ -332,13 +340,15 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var id := int(e["id"])
 		if a.entities.get_entity(id).is_empty():
 			continue   # bled out earlier this frame (a herd member's alarm can't revive it)
-		if Husbandry.is_kept(e) and far_from_players(a, e["pos"]):
-			var acc: float = float(far.get(id, fposmod(float(id) * 0.618, 1.0) * FAR_STEP_S)) + dt
-			if acc < FAR_STEP_S:
+		var kept := Husbandry.is_kept(e)
+		var step_s := FAR_STEP_S if kept else FAR_WILD_STEP_S
+		if step_s > dt and far_from_players(a, e["pos"], FAR_KEPT_M if kept else FAR_WILD_M):
+			var acc: float = float(far.get(id, fposmod(float(id) * 0.618, 1.0) * step_s)) + dt
+			if acc < step_s:
 				far[id] = acc
 				continue
-			far[id] = acc - FAR_STEP_S
-			step(a, e, FAR_STEP_S)
+			far[id] = acc - step_s
+			step(a, e, step_s)
 			continue
 		far.erase(id)
 		step(a, e, dt)
@@ -349,10 +359,10 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 	a.set_meta(FAR_META, far)
 
 
-## Is pos further than FAR_KEPT_M from every player?
-static func far_from_players(a: GameAuthority, pos: Vector3) -> bool:
+## Is pos further than `m` metres (FAR_KEPT_M) from every player?
+static func far_from_players(a: GameAuthority, pos: Vector3, m: float = FAR_KEPT_M) -> bool:
 	for pid in a.players:
-		if (a.players[pid]["pos"] as Vector3).distance_squared_to(pos) < FAR_KEPT_M * FAR_KEPT_M:
+		if (a.players[pid]["pos"] as Vector3).distance_squared_to(pos) < m * m:
 			return false
 	return true
 
