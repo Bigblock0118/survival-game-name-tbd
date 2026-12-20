@@ -374,6 +374,7 @@ func _steps() -> Array:
 		["smoke_plant_room", func() -> void: load("res://tests/smoke_plant_room.gd").run(self)],
 		["smoke_ground_spots", func() -> void: load("res://tests/smoke_ground_spots.gd").run(self, _find_flat_site(410, 120))],
 		["smoke_fire_spread", func() -> void: load("res://tests/smoke_fire_spread.gd").run(self, _find_flat_site(360, 160))],
+		["smoke_fire_embers", func() -> void: load("res://tests/smoke_fire_embers.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_fire_burns", func() -> void: load("res://tests/smoke_fire_burns.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_lightning", func() -> void: load("res://tests/smoke_lightning.gd").run(self, _find_flat_site(380, 180))],
 		["smoke_lightning_fires", func() -> void: load("res://tests/smoke_lightning.gd").run_fires(self, _find_flat_site(380, 180))],
@@ -1408,7 +1409,7 @@ func _test_items(site: Vector3i) -> void:
 	for i in ToolDefs.cut_swings("wooden_spade", VoxelDefs.GRASS):
 		_swing("wooden_spade", _top_target(under))
 	check((entities.get_entity(id)["pos"] as Vector3).y < site.y + 0.99, "item falls when the ground under it is removed")
-	r = authority.request_interact(1, {"kind": "entity", "id": id})
+	r = authority.request_take_up(1, {"kind": "entity", "id": id})   # hold E: the whole pile
 	check(r.get("action", "") == "pickup" and authority.count_item(1, "dirt") == before, "picked the item back up")
 	# A dropped basket keeps its contents.
 	_bank_all()
@@ -1443,7 +1444,7 @@ func _test_items(site: Vector3i) -> void:
 	entities.remove(ce)
 	authority.take(1, "sand", 64)     # frees one basket slot
 	authority.give(1, "dirt", 62)     # which now holds 62 of 64 dirt
-	r = authority.request_interact(1, {"kind": "entity", "id": did})
+	r = authority.request_take_up(1, {"kind": "entity", "id": did})
 	check(r.get("ok", false) and authority.count_item(1, "dirt") == 64 and int(entities.get_entity(did).get("count", 0)) == 2,
 		"partial pickup: 2 of 4 top up the stack, 2 left on the ground")
 	entities.remove(did)

@@ -673,32 +673,37 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	return PlaceUses.route(self, pid, addr, st, target)
 
 
-## Set `count` units (-1 = all) from a slot down on the ground at `at`, the
-## spot the player aimed at (GroundSpots). A dropped basket keeps its contents.
+## Set `count` units (-1 = the stack, GroundSpots.ALL_CARRIED = all like it
+## you carry, or like the aimed pile) from a slot down on the ground at `at`,
+## the spot the player aimed at (GroundSpots). A dropped basket keeps its contents.
 func request_drop(pid: int, addr: String, count: int, at: Vector3) -> Dictionary:
 	var st = Inventory.get_slot(inventory(pid), addr)
-	if st == null:
+	if st == null and count != GroundSpots.ALL_CARRIED:
 		return _fail(pid, "Nothing to drop.")
 	if (players[pid]["pos"] as Vector3).distance_to(at) > ToolDefs.REACH + 0.5:
 		return _fail(pid, "Too far away.")
 	return GroundSpots.set_down(self, pid, addr, count, at)   # onto a tidy spot or pile (Block, 2026-12-20)
 
 
-## Pick up a dropped item: as much as fits; the rest stays on the ground.
-func _pickup(pid: int, id: int, e: Dictionary) -> Dictionary:
+## Pick up a dropped item or pile: `most` of it (-1: all that fits; a tap
+## of E takes 1, hold E the whole pile: Block, 2026-12-20). The rest stays.
+func _pickup(pid: int, id: int, e: Dictionary, most := -1) -> Dictionary:
 	var st := entity_stack(e)
-	var n := give_stack(pid, st)
+	var have := int(st["count"])
+	var want := have if most < 0 else mini(most, have)
+	var n := give_stack(pid, Inventory.piece_of(st, want))
 	if n <= 0:
 		var why := _room_for(pid, st["item"])
 		return _fail(pid, why if why != "" else "Can't pick that up.")
 	Journal.found(self, pid, str(st["item"]))
-	if n >= int(st["count"]):
+	if n >= have:
 		entities.remove(id)
-		return {"ok": true, "action": "pickup", "count": n}
-	e["count"] = int(st["count"]) - n
+		return {"ok": true, "action": "pickup", "count": n, "left": 0}
+	Inventory.drop_front(e, n)   # a pile of sticks keeps its tally (Bundles)
 	entities.changed(id)
-	feedback.emit(pid, "Picked up %d; the rest doesn't fit." % n)
-	return {"ok": true, "action": "pickup", "count": n, "partial": true}
+	if n < want:
+		feedback.emit(pid, "Picked up %d; the rest doesn't fit." % n)
+	return {"ok": true, "action": "pickup", "count": n, "left": have - n, "partial": n < want}
 
 
 # --------------------------------------------------------------------------

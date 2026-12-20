@@ -175,18 +175,87 @@ static func _tries(at: Vector3) -> Array[Vector2i]:
 	return out
 
 
-## Set `count` (-1 = all) of the stack at `addr` down at `at` (a point on the
-## ground the player aimed at, or just above it), lying the way the player
-## faces: onto a pile of the same kind with room, else a free spot of that
-## block. What doesn't fit stays in the inventory. The result's "id" is the
-## pile the first of it went to.
+## `count` for set_down: everything like the held thing (or like the aimed
+## pile) that you carry, not just the held stack (Ctrl+Q; Block, 2026-12-20:
+## "bulk placing items should pull from inventory").
+const ALL_CARRIED := -2
+## Inventory areas Ctrl+Q pulls from: what you carry, not what you wear or
+## an open box (Inventory.addresses).
+const PULL_AREAS := ["hotbar", "pack", "pouch"]
+
+
+## Set `count` (-1 = the whole stack, ALL_CARRIED = all like it you carry)
+## of the stack at `addr` down at `at` (a point on the ground the player
+## aimed at, or just above it), lying the way the player faces: onto a pile
+## of the same kind with room, else a free spot of that block. What doesn't
+## fit stays in the inventory. The result's "id" is the pile the first of it
+## went to. With ALL_CARRIED aimed at a pile of something you carry, that
+## pile is topped up whatever you hold.
 static func set_down(a: GameAuthority, pid: int, addr: String, count: int, at: Vector3) -> Dictionary:
+	var inv := a.inventory(pid)
+	var addrs: Array[String] = [addr]
+	if count == ALL_CARRIED:
+		addrs = _carried_like(a, inv, addr, at)
+		count = -1
+	if addrs.is_empty() or Inventory.get_slot(inv, addrs[0]) == null:
+		return a._fail(pid, "Nothing to drop.")
+	var yaw := facing_yaw(a.players[pid]["pos"], at)
+	var placed := 0
+	var first := -1
+	var left := 0
+	for from in addrs:
+		var r := _put(a, pid, from, count, at, yaw)
+		placed += int(r[0])
+		left = int(r[1])
+		if first < 0:
+			first = int(r[2])
+		if left > 0:
+			break   # no room for more on that block
+	if placed <= 0:
+		return a._fail(pid, "No room to set it down there.")
+	a.inventory_changed.emit(pid)
+	if left > 0:
+		a.feedback.emit(pid, "Set down %d; the rest doesn't fit there." % placed)
+	return {"ok": true, "action": "drop", "id": first, "count": placed, "partial": left > 0}
+
+
+## The slots Ctrl+Q empties: every carried stack like the aimed pile, if you
+## carry any, else like the one at `addr` (that one first).
+static func _carried_like(a: GameAuthority, inv: Dictionary, addr: String, at: Vector3) -> Array[String]:
+	var out: Array[String] = []
+	var c := cell_of(at)
+	var y := a.world.ground_height_at((c.x + 0.5) * SPOT, (c.y + 0.5) * SPOT, at.y + 0.3)
+	var on := -1 if is_nan(y) else occupant(a, c, y)
+	if on >= 0:
+		out = like_slots(inv, GameAuthority.entity_stack(a.entities.get_entity(on)))
+	if out.is_empty():
+		var held = Inventory.get_slot(inv, addr)
+		if held != null:
+			out = like_slots(inv, held)
+			out.erase(addr)
+			out.push_front(addr)
+	return out
+
+
+## Every carried slot (PULL_AREAS) holding the same kind of thing as `st`.
+static func like_slots(inv: Dictionary, st: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for addr in Inventory.addresses(inv):
+		if not Inventory.area_of(addr) in PULL_AREAS:
+			continue
+		var o = Inventory.get_slot(inv, addr)
+		if o != null and Inventory.same_kind(o, st):
+			out.append(addr)
+	return out
+
+
+## Set `count` (-1 = all) of the stack at `addr` down: [placed, left, first pile id].
+static func _put(a: GameAuthority, pid: int, addr: String, count: int, at: Vector3, yaw: float) -> Array:
 	var st = Inventory.get_slot(a.inventory(pid), addr)
 	if st == null:
-		return a._fail(pid, "Nothing to drop.")
+		return [0, 0, -1]
 	var item := str(st["item"])
 	var left := int(st["count"]) if count < 0 else mini(count, int(st["count"]))
-	var yaw := facing_yaw(a.players[pid]["pos"], at)
 	var fp := footprint(item)
 	var from_y := at.y + 0.3
 	var placed := 0
@@ -233,9 +302,4 @@ static func set_down(a: GameAuthority, pid: int, addr: String, count: int, at: V
 		placed += k
 		if first < 0:
 			first = id
-	if placed <= 0:
-		return a._fail(pid, "No room to set it down there.")
-	a.inventory_changed.emit(pid)
-	if left > 0:
-		a.feedback.emit(pid, "Set down %d; the rest doesn't fit there." % placed)
-	return {"ok": true, "action": "drop", "id": first, "count": placed, "partial": left > 0}
+	return [placed, left, first]
