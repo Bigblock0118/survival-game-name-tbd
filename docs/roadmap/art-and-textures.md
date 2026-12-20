@@ -116,6 +116,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Open: the distances, trees and ground at the view distance (questions 890 to 892).
       **Decided (Block, 2026-12-20, Q890):** tall grass thins from 34 m and is gone by 46 m (as built).
       **Decided (Block, 2026-12-20, Q891):** trees and the ground keep their tile and chunk edges at the view distance for now; revisit if they pop in play.
+      **Decided (Block, 2026-12-20, Q892):** a plant part way faded in keeps the ordered dither (as built).
     - Tools (Block's primitive tool pack v01): the 32 tools in it (digging sticks, spade, hand axe and hafted axe, knife, flake, mallet, club, throwing stick, spears, bow, arrow, dart, spear-thrower, leister, harpoon, scrapers, grass brush, awl, needle, flakers, hammers, pyrite, mussel shell, tongs, fire drill and bow drill kits) use its icons (at 64 px) and its models as held models (`HeldModels.PACK`, `assets/models/tools`; their textures stay as the pack made them while question 140 is open).
       Chert in both is given the game's slight red.
       The built models stay as the fallback when a pack file is missing.

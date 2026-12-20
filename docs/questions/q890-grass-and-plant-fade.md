@@ -12,3 +12,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-20): (a), leave trees and ground as they are until someone sees them pop in play.**
 892. **How a faded plant looks part way:** built as an ordered dither (the trees' hand-over), which shows a fine dot pattern for the few metres a plant is part way in.
      Options: (a) **keep the dither** (recommended: no sorting cost, and it works with shadows and anti-aliasing as they are); (b) true see-through fading, which is smoother up close but costs more to draw and can sort wrongly where plants overlap.
+     **Answered by Block (2026-12-20): (a), keep the dither.**
