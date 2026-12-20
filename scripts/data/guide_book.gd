@@ -498,8 +498,9 @@ static func auto(name: String) -> String:
 			for st in fa["stages"]:
 				lines.append("  •  [b]%s[/b] after %d h awake: %s" % [st["name"], int(st["above"]), _effects(st, "a warning")])
 			lines.append("  •  At [b]%d h[/b] you collapse and fall asleep where you stand." % int(fa["collapse_hours"]))
-			lines.append("Sleep needs at least %d h awake and a body temperature of at least %s. Each hour asleep takes away %d h of tiredness. You wake when rested, or when you get too cold (below %s). While every player sleeps, time runs [b]x%d[/b]." % [
-				int(fa["min_to_sleep"]), Units.temp(float(fa["sleep_min_core_c"])), int(fa["recover_per_hour"]), Units.temp(float(fa["wake_below_core_c"])), int(fa["sleep_time_scale"])])
+			lines.append("Sleep needs at least %d h awake and a body temperature of at least %s. [b]%d h[/b] asleep on the bare ground clear all your exhaustion, however much you have; a better bed clears it sooner. A shorter sleep clears its share, never less than %d h of exhaustion for each of those hours. You wake when rested, or when you get too cold (below %s). While every player sleeps, time runs [b]x%d[/b]." % [
+				int(fa["min_to_sleep"]), Units.temp(float(fa["sleep_min_core_c"])), int(fa["full_rest_hours"]), int(ceilf(float(fa["full_rest_floor_h"]) / float(fa["full_rest_hours"]))),
+				Units.temp(float(fa["wake_below_core_c"])), int(fa["sleep_time_scale"])])
 		"respawn":
 			var r := Survival.cfg("respawn")
 			lines.append("You come back with %d%% water, %d kcal and every nutrient group at %d." % [int(r["hydration"]), int(r["kcal"]), int(r["groups"])])
@@ -514,7 +515,7 @@ static func auto(name: String) -> String:
 				var ig: Dictionary = GameData.item(iid).get("tool", {}).get("ignite", {})
 				if not ig.is_empty():
 					lines.append("  •  %s: %d strokes with bone-dry tinder (%.1f s each at quality 50)" % [link("item:" + iid), int(ig["strokes"]), float(ig["swing"])])
-			lines.append("Lighting never fails, but damp tinder needs more strokes: twice as many at 50%% dry, and never more than %d times as many. Cold or tired hands need more too." % int(fc["max_drill_factor"]))
+			lines.append("Lighting never fails, but damp tinder needs more strokes: twice as many at 50%% dry, and never more than %d times as many. Cold hands or exhaustion need more too." % int(fc["max_drill_factor"]))
 		"fuel":
 			var fc2 := GameData.fire_cfg()
 			for iid in fc2["pieces"]:
@@ -670,7 +671,7 @@ static func _effects(st: Dictionary, none: String) -> String:
 	if not bool(st.get("sprint", true)):
 		parts.append("no sprinting")
 	if float(st.get("fatigue", 1.0)) > 1.0:
-		parts.append("you tire x%s faster" % String.num(float(st["fatigue"]), 2))
+		parts.append("exhaustion builds x%s faster" % String.num(float(st["fatigue"]), 2))
 	if float(st.get("comfort_c", 0.0)) > 0.0:
 		parts.append("you need %s more warmth" % Units.temp_diff(float(st["comfort_c"])))
 	return none if parts.is_empty() else ", ".join(parts)

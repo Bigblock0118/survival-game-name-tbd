@@ -1003,7 +1003,7 @@ func craft_mods(pid: int) -> Array:
 	return [] if m >= 0.999 else [m]
 
 
-## "Tired, mild hypothermia": the states that hold the player back now.
+## "Exhausted, mild hypothermia": the states that hold the player back now.
 func body_summary(pid: int) -> String:
 	return PlayerSurvival.body_summary(self, pid)
 

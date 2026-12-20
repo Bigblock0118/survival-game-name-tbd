@@ -1258,7 +1258,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		"nutrition": ["start_kcal", "max_kcal", "burn_per_hour", "exertion_burn_per_hour", "shiver_burn_per_hour",
 			"stomach_size", "digest_per_hour", "fatal_hours_starving", "group_start", "group_fade_per_hour", "group_low",
 			"groups", "stages"],
-		"fatigue": ["start_awake", "exertion_extra_per_hour", "recover_per_hour", "min_to_sleep", "sleep_min_core_c",
+		"fatigue": ["start_awake", "exertion_extra_per_hour", "full_rest_hours", "full_rest_floor_h", "min_to_sleep", "sleep_min_core_c",
 			"wake_below_core_c", "collapse_hours", "sleep_time_scale", "stages"],
 		"activity": ["work", "work_minutes", "walk", "sprint", "walk_above_mps", "sprint_above_mps"],
 		"respawn": ["hydration", "kcal", "groups", "awake"],
