@@ -42,11 +42,21 @@ static func rate_at(f: Dictionary, feet: Vector3) -> float:
 
 ## Health a game hour the hottest fire under the feet at `feet` costs.
 static func rate_for(em: EntityManager, feet: Vector3) -> float:
+	var f := hottest_at(em, feet)
+	return rate_at(f, feet) if not f.is_empty() else 0.0
+
+
+## The fire under the feet at `feet` that burns hottest ({} when none does).
+static func hottest_at(em: EntityManager, feet: Vector3) -> Dictionary:
 	var reach := maxf(float(cfg()["radius_m"]), float(FireSpread.cfg()["hurt_m"]))
 	var best := 0.0
+	var out := {}
 	for f in em.within_xz(feet, reach, ["fire"]):
-		best = maxf(best, rate_at(f, feet))
-	return best
+		var r := rate_at(f, feet)
+		if r > best:
+			best = r
+			out = f
+	return out
 
 
 ## Burn every player standing in a fire for `dt` game hours (at most a game
@@ -60,11 +70,13 @@ static func hurt_players(a: GameAuthority, dt: float) -> void:
 		if not p.has("vitals"):
 			continue
 		var v: Dictionary = p["vitals"]
-		var rate := rate_for(a.entities, p["pos"])
+		var hot := hottest_at(a.entities, p["pos"])
+		var rate := rate_at(hot, p["pos"]) if not hot.is_empty() else 0.0
 		if rate <= 0.0:
 			p.erase("in_fire")
 			continue
 		Survival.hurt(v, rate * dt)
+		Knockback.push_from(a, pid, hot["pos"], rate * dt)   # thrown out of the fire (Kyle)
 		v[MARK] = true
 		if bool(v.get("asleep", false)):
 			v["asleep"] = false   # nobody sleeps through that

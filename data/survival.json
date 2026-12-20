@@ -227,6 +227,27 @@
 		"normal_name": "Healthy"
 	},
 
+	"hurt_look": {
+		"_about": "Getting hurt (asked for by Kyle, 2026-12-20; HurtEffects, first-draft tuning). Health lost faster than leak_per_s builds up; once it reaches min_drop the screen rim flashes red (flash_min plus flash_per_health per health lost, up to 1, fading over fade_s), the view flinches (kick_deg_per_health degrees, at most kick_max_deg, settling over kick_s) and a thud plays. Below low_health the rim stays dark red and beats with a heartbeat, beat_slow_s apart at low_health down to beat_fast_s near 0, up to low_max strong. Slow harm (hunger, cold, bad water) is under leak_per_s and never flashes; nothing flashes while asleep.",
+		"min_drop": 2.0,
+		"leak_per_s": 0.5,
+		"flash_min": 0.3,
+		"flash_per_health": 0.035,
+		"fade_s": 0.8,
+		"kick_deg_per_health": 0.18,
+		"kick_max_deg": 3.5,
+		"kick_s": 0.35,
+		"low_health": 25.0,
+		"low_max": 0.6,
+		"beat_slow_s": 1.1,
+		"beat_fast_s": 0.55,
+		"_about_push": "Knockback (asked for by Kyle, 2026-12-20): a bite, goring or burn throws you away from the animal or fire at push_min plus push_per_health m/s per health lost, at most push_max, with a push_up hop.",
+		"push_min": 2.0,
+		"push_per_health": 0.15,
+		"push_max": 5.0,
+		"push_up": 2.2
+	},
+
 	"remedies": {
 		"_about": "Early healing items (asked for by Block, 'remedies only': no new injuries). An item's remedy block in items.json gives heal health over minutes game minutes (Block: quick remedies give less over 1-2 real seconds, slow ones more over 30 s to 1 min; a game minute is 2 real seconds) (scaled by the item's quality from quality_low at 0 to quality_high at 100), eases_h hours in which the stages named in eases stop slowing you and spoiling your work, or settles_h: an upset stomach ends within that many hours. At most max_mend health can be waiting to come back at once; several remedies flow at the fastest rate among them. First-draft numbers (Remedies).",
 		"max_mend": 50.0,

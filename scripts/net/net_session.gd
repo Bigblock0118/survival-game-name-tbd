@@ -403,6 +403,12 @@ func host_respawned(pid: int, pos: Vector3) -> void:
 		_h_respawned.rpc_id(peer, pos)
 
 
+func host_pushed(pid: int, push: Vector3) -> void:
+	var peer := _peer_of(pid)
+	if peer > 0:
+		_h_pushed.rpc_id(peer, push)
+
+
 func host_died(pid: int, cause: String, at: Vector3) -> void:
 	var peer := _peer_of(pid)
 	if peer > 0:
@@ -505,6 +511,12 @@ func _h_respawned(pos: Vector3) -> void:
 		authority.players[local_pid]["pos"] = pos
 	(authority as ReplicaAuthority).local_pos = pos
 	authority.player_respawned.emit(local_pid, pos)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _h_pushed(push: Vector3) -> void:
+	if push.is_finite():
+		authority.player_pushed.emit(local_pid, push)
 
 
 @rpc("authority", "call_remote", "reliable")
