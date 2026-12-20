@@ -11,3 +11,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-20): (b), a sprinting thrust hits harder (about 1.3x) but takes longer to recover from.** Not built yet.
 912. **Clubs and other strikes at the air:** only a thrusting tool swings at nothing; a club, throwing stick or bare hands still do nothing when no target is in reach, and need the crosshair on the animal.
      Options: (a) **give every strike the same small aim slack and a swing at the air** (recommended: the same "nothing happens" feel is what made the spear seem to have no attack); (b) leave clubs as they are.
+     **Answered by Block (2026-12-20): (a), give every strike the same small aim slack and a swing at the air.** Not built yet.
