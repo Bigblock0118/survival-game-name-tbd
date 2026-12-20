@@ -341,6 +341,7 @@ func _steps() -> Array:
 		["smoke_voxel_pieces", func() -> void: load("res://tests/smoke_voxel_pieces.gd").run(self)],
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_spear_thrust", func() -> void: load("res://tests/smoke_spear_thrust.gd").run(self, _find_flat_site(360, 300))],
+		["smoke_strikes", func() -> void: load("res://tests/smoke_strikes.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_weather", func() -> void: load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_latitude_food", func() -> void: load("res://tests/smoke_latitude_food.gd").run(self)],
 		["smoke_wind", func() -> void: load("res://tests/smoke_wind.gd").run(self, _find_flat_site(460, 320))],
@@ -361,6 +362,7 @@ func _steps() -> Array:
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
 		["smoke_ground_items", func() -> void: load("res://tests/smoke_ground_items.gd").run(self)],
+		["smoke_ground_spots", func() -> void: load("res://tests/smoke_ground_spots.gd").run(self, _find_flat_site(410, 120))],
 		["smoke_fire_spread", func() -> void: load("res://tests/smoke_fire_spread.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_lightning", func() -> void: load("res://tests/smoke_lightning.gd").run(self, _find_flat_site(380, 180))],
 		["smoke_lightning_fires", func() -> void: load("res://tests/smoke_lightning.gd").run_fires(self, _find_flat_site(380, 180))],
@@ -1921,9 +1923,51 @@ func _test_save_load(site: Vector3i) -> void:
 	check((gsv["list"] as Array).size() < world.generated_entities.size() / 10,
 		"the save keeps only changed generated entities (%d of %d)" % [(gsv["list"] as Array).size(), world.generated_entities.size()])
 	check((gsv["removed"] as PackedInt64Array).size() >= 1, "a removed generated tree is saved as removed")
+	# A load into the same world changes only the entities that differ from
+	# the save, each with its own signal, and resets nothing (the 2026-12-19
+	# bug test: making all of them and their views again took seconds).
+	var load_sig := {"reset": 0, "reloaded": 0, "touched": 0}
+	var on_reset := func() -> void: load_sig["reset"] += 1
+	var on_reloaded := func() -> void: load_sig["reloaded"] += 1
+	var on_touch := func(_id: int) -> void: load_sig["touched"] += 1
+	var on_add := func(_id: int, _animate: bool) -> void: load_sig["touched"] += 1
+	var on_gen := func(ids: Array) -> void: load_sig["touched"] += ids.size()
+	entities.entities_reset.connect(on_reset)
+	entities.entities_reloaded.connect(on_reloaded)
+	entities.entity_changed.connect(on_touch)
+	entities.entity_removed.connect(on_touch)
+	entities.entity_added.connect(on_add)
+	entities.generated_added.connect(on_gen)
 	var l := SaveSystem.load_game(path, world, entities, authority, clock)
+	entities.entities_reset.disconnect(on_reset)
+	entities.entities_reloaded.disconnect(on_reloaded)
+	entities.entity_changed.disconnect(on_touch)
+	entities.entity_removed.disconnect(on_touch)
+	entities.entity_added.disconnect(on_add)
+	entities.generated_added.disconnect(on_gen)
 	check(l["ok"], "loaded")
 	report["load_ms"] = l.get("ms", -1)
+	check(load_sig["reset"] == 0 and load_sig["reloaded"] == 1 and load_sig["touched"] >= 1
+		and load_sig["touched"] < entities.entities.size() / 10,
+		"the load touched only the entities that differed (%d of %d), with no reset" % [load_sig["touched"], entities.entities.size()])
+	# Making every entity again from the same save (as after another seed) leaves the same.
+	var next_before := entities.next_id
+	var same_save := GeneratedEntities.to_save(world, entities).duplicate(true)
+	check(GeneratedEntities.from_save(world, entities, same_save, true) and var_to_str(entities.to_save()) == ents_before
+		and entities.next_id == next_before, "and making every entity again from the save gives the same entities")
+	# The entities the generator didn't make are indexed by type (PlantSpread
+	# counts the stands born of spread there, not among every plant).
+	var made_next := entities.next_id
+	var made_before := entities.made_ids("plant").size()
+	var made_id := entities.add(Gathering.make_plant("nettle", Vector3(site) + Vector3(0.5, 1.0, 6.5)))
+	var made_ok := entities.made_ids("plant").has(made_id) and entities.made_ids("plant").size() == made_before + 1
+	for id in entities.made_ids("tree"):
+		if GeneratedEntities.is_generated_id(int(id)):
+			made_ok = false
+	entities.remove(made_id)
+	entities.next_id = made_next
+	check(made_ok and entities.made_ids("plant").size() == made_before and made_before < entities.ids_of_type("plant").size() / 10,
+		"made_ids lists a type's entities that aren't generated, and forgets a removed one")
 	check(world.checksum() == sum_before, "edited chunks restored exactly")
 	check(world.get_block(10, 40, 10) == VoxelDefs.AIR, "chunk edited after the save was reverted to generator output")
 	check(var_to_str(entities.to_save()) == ents_before, "entities restored exactly (incl. tree cut state)")
@@ -5482,6 +5526,20 @@ func _test_m3_survival() -> void:
 	authority.survive_now()   # one 5 h jump
 	check(chunked == var_to_str(authority.vitals(1)), "ten half-hour updates give exactly one five-hour update")
 	check(float(authority.vitals(1)["water"]) < float(v0["water"]), "hydration drained over 5 game hours")
+	# The tick catches a long jump up a little each frame (the 2026-12-19 bug
+	# test: a time skip's 48 hours of meter steps held one frame over a
+	# second); it ends where the jump at once does.
+	var at_once := var_to_str(authority.vitals(1))
+	authority.players[1]["vitals"] = v0.duplicate(true)
+	authority.survived_until = t0
+	authority.survive_now(0)
+	var first_call := authority.survived_until - t0
+	var calls := 1
+	while authority.survive_k > 0 and calls < 1000:
+		authority.survive_now(0)
+		calls += 1
+	check(first_call > 0.0 and first_call < 1.0 and calls > 5, "a budgeted catch-up does a part each call (%d calls for 5 h)" % calls)
+	check(at_once == var_to_str(authority.vitals(1)), "and ends with exactly the meters of the jump at once")
 
 	# Work counts as exertion.
 	authority.debug_refill(1)
