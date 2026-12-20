@@ -279,7 +279,15 @@ func _tap_e() -> void:
 		storage_opened.emit(int(r["id"]))
 	elif r.get("action", "") == "open_woodpile":
 		woodpile_opened.emit(int(r["id"]))
+	elif r.has("lie_at"):
+		lie_at(r["lie_at"])
 	_tool_changed()
+
+
+## Lie down on a bed the authority put you on (E on bedding).
+func lie_at(p: Vector3) -> void:
+	position = p
+	velocity = Vector3.ZERO
 
 
 ## Hold E on a placed thing (TakeUp): E let go early is a tap, looking away

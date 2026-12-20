@@ -103,6 +103,9 @@ func _run() -> void:
 	_setup_authority()
 	main_site = _find_flat_site()
 	check(main_site != Vector3i(-1, -1, -1), "found a flat grass test site")
+	# Most checks set things up on grass sites; placing on tall grass being
+	# refused (Kyle, 2026-12-20) is checked on its own in smoke_plant_room.
+	TallGrass.cfg()["clear_to_place"] = false
 	print("  [setup: %.1f s]" % ((Time.get_ticks_msec() - setup_t0) / 1000.0))
 	_check_script_errors("setup")
 	var steps := _steps()
@@ -200,6 +203,7 @@ func _steps() -> Array:
 		["test_inventory", func() -> void: _test_inventory()],
 		["test_durability_rules", func() -> void: _test_durability_rules()],
 		["test_wear_death", func() -> void: _test_wear_death()],
+		["test_death_screen", func() -> void: _test_death_screen()],
 		["report_tool_times", func() -> void: _report_tool_times()],
 		["test_raycast", func() -> void: _test_raycast(main_site)],
 		["test_digging", func() -> void: _test_digging(main_site)],
@@ -321,6 +325,7 @@ func _steps() -> Array:
 		["smoke_m5_haulers", func() -> void: load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))],
 		["smoke_m5_ground_stone", func() -> void: load("res://tests/smoke_m5_ground_stone.gd").run(self, _find_flat_site(380, 250))],
 		["smoke_m5_mullein", func() -> void: load("res://tests/smoke_m5_mullein.gd").run(self)],
+		["smoke_uproot", func() -> void: load("res://tests/smoke_uproot.gd").run(self, _find_flat_site(150, 200))],
 		["smoke_remedies", func() -> void: load("res://tests/smoke_remedies.gd").run(self)],
 		["smoke_m5_roof_corners", func() -> void: load("res://tests/smoke_m5_roof_corners.gd").run(self, _find_flat_site(200, 420))],
 		["smoke_roof_layers", func() -> void: load("res://tests/smoke_roof_layers.gd").run(self, _find_flat_site(200, 420))],
@@ -366,6 +371,7 @@ func _steps() -> Array:
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
 		["smoke_ground_items", func() -> void: load("res://tests/smoke_ground_items.gd").run(self)],
+		["smoke_plant_room", func() -> void: load("res://tests/smoke_plant_room.gd").run(self)],
 		["smoke_ground_spots", func() -> void: load("res://tests/smoke_ground_spots.gd").run(self, _find_flat_site(410, 120))],
 		["smoke_fire_spread", func() -> void: load("res://tests/smoke_fire_spread.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_fire_burns", func() -> void: load("res://tests/smoke_fire_burns.gd").run(self, _find_flat_site(370, 150))],
@@ -3641,6 +3647,47 @@ func _test_wear_slots() -> void:
 	check(lines.size() >= 2 and " ".join(lines).contains("Mobility"), "clothing details show its warmth and mobility")
 
 
+## The death screen (Kyle, 2026-12-20): how long that life lasted, what
+## killed you, where your things lie, advice for next time.
+func _test_death_screen() -> void:
+	print("-- death screen: cause, time lived, where your things lie")
+	var saved_p: Dictionary = authority.players[1].duplicate(true)
+	var saved_h := clock.hours
+	authority.players[1]["inv"] = Inventory.create()
+	authority.players[1].erase("life_start_h")
+	authority.players[1]["deaths"] = 0
+	clock.hours = GameClock.START_HOUR + 24.0 * 2.0 + 5.5
+	PlayerSurvival.die(authority, 1, "hypothermia")
+	var p: Dictionary = authority.players[1]
+	check(absf(float(p["last_life_h"]) - 53.5) < 0.01 and float(p["life_start_h"]) == clock.hours,
+		"a death records how long that life lasted, from the start of the game (%s h)" % str(p.get("last_life_h")))
+	clock.hours += 3.0
+	PlayerSurvival.die(authority, 1, "thirst")
+	check(absf(float(p["last_life_h"]) - 3.0) < 0.01, "the next life counts from the last respawn (%s h)" % str(p.get("last_life_h")))
+	check(DeathScreen.lived_text(53.5) == "You lasted 2 days and 5 hours." and DeathScreen.lived_text(0.4) == "You lasted less than an hour."
+		and DeathScreen.lived_text(24.2) == "You lasted 1 day.", "the time lived reads in days and hours (%s)" % DeathScreen.lived_text(53.5))
+	var was := Units.imperial()
+	Units.set_imperial(false, false)
+	var where := DeathScreen.where_text(Vector3(100, 5, -100), Vector3(0, 5, 0))
+	check(where == "about 140 m to the north-east of where you wake", "where your things lie is a distance and a direction from where you wake (%s)" % where)
+	check(DeathScreen.where_text(Vector3(3, 5, 2), Vector3.ZERO) == "right by where you wake", "a death beside the spawn says so")
+	var t := DeathScreen.texts({"cause": "burns", "at": Vector3(0, 5, 300), "spawn": Vector3.ZERO, "lived_h": 30.0, "deaths": 3})
+	check(t["title"] == "You died" and t["cause"] == "Of burns (you stood in a fire)." and str(t["body"]).contains("to the south")
+		and str(t["body"]).contains("1 day and 6 hours") and str(t["body"]).contains("Deaths in this world: 3") and str(t["tip"]).contains("fire"),
+		"the death screen names the cause, time lived, where your things are, the death count and a tip (%s)" % str(t))
+	var unknown := DeathScreen.texts({"cause": "test", "at": Vector3.ZERO, "lived_h": -1.0, "deaths": 1})
+	check(not str(unknown["body"]).contains("lasted") and unknown["tip"] == "", "an unknown time lived or cause leaves those lines out")
+	Units.set_imperial(was, false)
+	for cause in ["hypothermia", "thirst", "starvation", "illness", "drowning", "burns"]:
+		check(DeathScreen.TIPS.has(cause) and not PlayerSurvival.cause_text(cause).is_empty(), "every cause of death has its words and a tip: %s" % cause)
+	var ds := DeathScreen.new()
+	ds.open({"cause": "drowning", "at": Vector3.ZERO, "spawn": Vector3.ZERO, "lived_h": 2.0, "deaths": 1, "can_load": false})
+	check(ds.visible and ds._cause.text == "Of drowning." and not ds._load_btn.visible, "the screen opens with its words, and no Load button without a save")
+	ds.free()
+	clock.hours = saved_h
+	authority.players[1] = saved_p
+
+
 func _test_wear_death() -> void:
 	print("-- wear slots: death, wear and spilling, body choice")
 	# Death (Block, Q60): worn clothes never drop; you respawn wearing them.
@@ -5339,9 +5386,9 @@ func _test_m4_cattail() -> void:
 	check(r.get("completed", false) and authority.count_item(1, "cattail_root") == 2 and Gathering.plant_picked(ct),
 		"%d swings with an improvised digging stick dig out 2 cattail roots" % need)
 	check(Gathering.dig_plant_swings(ct, "digging_stick_refined") <= need, "a better digging stick needs no more swings")
-	tick(5000)
-	r = authority.request_swing(1, tgt)
+	r = authority.request_interact(1, tgt)
 	check(not r.get("ok", true) and str(r.get("reason", "")).contains("grows back"), "a dug stand needs time to grow back")
+	check(Uprooting.wants(ct, "digging_stick_improvised"), "the digging stick can now grub the dug stand out for good (Uprooting)")
 	_clear_inv()
 	authority.survival_frozen = false
 
@@ -5538,6 +5585,7 @@ func _test_review_fixes() -> void:
 	check(gd_methods.has("reload_data") and not gd_methods.has("reload"),
 		"GameData loads its files with reload_data(), not reload() (a built-in Script method)")
 	check(GameData.reload_data() and GameData.errors().is_empty(), "reload_data() reads the data files again without errors")
+	TallGrass.cfg()["clear_to_place"] = false   # as the setup left it (the reload read it back in)
 
 	check(float(GameData.fire_cfg()["radius_m"]) <= EntityManager.BUCKET, "the fire's heat radius fits the nearby-entity lookup")
 	var db: Dictionary = GameData._db().duplicate(true)
@@ -8441,6 +8489,13 @@ func _coop_entity_mismatches(a: EntityManager, b: EntityManager) -> int:
 	return bad
 
 
+## Fill the columns whose host edits a co-op client is still keeping, so its
+## world can be compared with the host's.
+func _coop_fill_late(w: VoxelWorld) -> void:
+	for cd in w.net_late.keys():
+		w.chunk_at(cd)
+
+
 func _test_coop(site: Vector3i) -> void:
 	# main.gd draws the HUD for the local player, never a literal player 1 (a client would see the host's shelter).
 	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
@@ -8516,6 +8571,7 @@ func _test_coop(site: Vector3i) -> void:
 		"co-op: the host gives the client a player id of its own (%d) under its name" % pid)
 	check(cauth.players.has(1) and cauth.players.has(pid), "co-op: the client mirrors both players")
 	check(_coop_entity_mismatches(entities, cents) == 0, "co-op: the joining client has every entity the host has, by id")
+	_coop_fill_late(cworld)   # edits in land the client hasn't filled are kept until it does (2026-12-20)
 	check(cworld.checksum() == world.checksum(), "co-op: the joining client's world matches the host's")
 	check(absf(cclock.hours - clock.hours) < 0.01, "co-op: the client's clock matches the host's")
 	# Moving: the client's position reaches the host.
@@ -8526,6 +8582,27 @@ func _test_coop(site: Vector3i) -> void:
 		"co-op: the client's position and facing reach the host")
 	cauth.update_player_position(pid, stand)
 	_coop_pump(nets, apis, func(): return (authority.players[pid]["pos"] as Vector3).distance_to(stand) < 0.01)
+	# A change the host makes far from the client is kept until the client fills that land (Kyle's playtest,
+	# 2026-12-20: writing it at once built the whole far region, seconds at a time, and the link dropped).
+	var far_cd := Vector3i(-999, 0, 0)
+	for fx in range(cworld.min_chunks.x, cworld.size_chunks.x):
+		var fcol := Vector2i(fx, cworld.size_chunks.z - 1)
+		if cworld.in_map_column(fcol.x, fcol.y) and not cworld.filled.has(fcol):
+			far_cd = Vector3i(fcol.x, 2, fcol.y)
+			break
+	check(far_cd.x != -999, "co-op: the client has land it hasn't filled yet (for the next checks)")
+	if far_cd.x != -999:
+		var far_saved: Dictionary = world.chunk_at(far_cd).to_save()
+		NetSync.apply({"chunks": {far_cd: far_saved}}, cworld, cents, cauth, pid)
+		check(not cworld.filled.has(Vector2i(far_cd.x, far_cd.z)) and cworld.net_late.has(far_cd),
+			"co-op: a chunk the host changed in land the client hasn't filled is kept, not built at once")
+		var far_c := cworld.chunk_at(far_cd)
+		check(not cworld.net_late.has(far_cd) and far_c.modified and far_c.blocks == far_saved["blocks"],
+			"co-op: the kept chunk is written when the client fills that land")
+	# ENet has no getter for a peer's timeouts, so this checks that both sides set them.
+	var net_src := FileAccess.get_file_as_string("res://scripts/net/net_session.gd")
+	check(NetSession.LINK_WAIT_MS >= 30000 and net_src.count("_patient(") >= 3 and net_src.contains("set_timeout(0, LINK_WAIT_MS, LINK_WAIT_MS)"),
+		"co-op: host and client wait %d s for a silent link (a join loads for seconds; ENet's own 5 s dropped it)" % (NetSession.LINK_WAIT_MS / 1000))
 	# Drop reports (playtest, 2026-12-20): each side knows when it last heard from the other.
 	var hrep := hnet.link_report(hnet._peer_of(pid))
 	var crep := cnet.link_report(1)
@@ -8655,6 +8732,7 @@ func _test_coop(site: Vector3i) -> void:
 	var back = Inventory.get_slot(authority.inventory(int(got["pid"])), "hotbar:2") if authority.players.has(int(got["pid"])) else null
 	check(int(got["pid"]) == pid and back != null and str(back["item"]) == "map_bark",
 		"co-op: rejoining under the same name gives the same player back, with what they carried")
+	_coop_fill_late(cworld)
 	check(_coop_entity_mismatches(entities, cents) == 0 and cworld.checksum() == world.checksum(),
 		"co-op: after rejoining, the client's world and entities match the host's again")
 	_coop_pump(nets, apis, func(): return cnet.world_paused, 2000)
@@ -9291,6 +9369,73 @@ func _test_m41_last_bits() -> void:
 	clock.hours = saved_h
 
 
+## The reed mat is bed-sized, two blocks long (Kyle, 2026-12-20), and E on
+## it lies you down on it to sleep. `mb`: the mat's foot, laid from the
+## south, so its head is one block north. Takes the mat up at the end.
+func _test_mat_bed(mb: Vector3i) -> void:
+	var hb := mb + Vector3i(0, 0, -1)
+	var fs := world.get_block(mb.x, mb.y, mb.z)
+	var hs := world.get_block(hb.x, hb.y, hb.z)
+	check(BlockRegistry.property(fs, "end") == "foot" and BlockRegistry.property(fs, "facing") == "north"
+		and BlockRegistry.type_name(hs) == "woven_mat" and BlockRegistry.property(hs, "end") == "head",
+		"a reed mat is two blocks long, its head on the far side (%s, %s)" % [BlockRegistry.state_name(fs), BlockRegistry.state_name(hs)])
+	check(Shapes.partner_block(world, hb, hs) == mb and Shapes.base_block(world, hb, hs) == mb
+		and world.get_block_data(hb, Shapes.DATA_KEY).is_empty() and not world.get_block_data(mb, Shapes.DATA_KEY).is_empty(),
+		"the mat's head finds its foot, which keeps the item")
+	check(Shapes.on_bedding(authority, Vector3(hb.x + 0.5, hb.y + 0.125, hb.z + 0.5)), "the mat's head is bedding too")
+	check(BlockRegistry.id_of_saved("woven_mat") == BlockRegistry.state_of("woven_mat"), "a one-block mat from an older save loads as a mat")
+	# E on the mat: lie down on it and sleep.
+	var vit := authority.vitals(1)
+	var keep := vit.duplicate(true)
+	vit["awake"] = 1.0
+	var r := authority.request_interact(1, {"kind": "voxel", "micro": Vector3i(hb.x * 2, hb.y * 2, hb.z * 2), "normal": Vector3i(0, 1, 0)})
+	check(not r.get("ok", false) and not bool(vit.get("asleep", false)), "E on a mat while not tired doesn't sleep (%s)" % r.get("reason", ""))
+	vit["awake"] = 12.0
+	vit["core"] = 37.0
+	r = authority.request_interact(1, {"kind": "voxel", "micro": Vector3i(hb.x * 2, hb.y * 2, hb.z * 2), "normal": Vector3i(0, 1, 0)})
+	var mid := Vector3(mb.x + 0.5, mb.y + 0.125, mb.z)
+	check(r.get("ok", false) and r.get("action", "") == "sleep" and bool(vit.get("asleep", false)) and bool(vit.get("bedding", false))
+		and float(vit.get("bedding_c", 0.0)) > 0.0, "E on the mat lies you down asleep on it (%s)" % r.get("reason", ""))
+	check(r.has("lie_at") and (r["lie_at"] as Vector3).distance_to(mid) < 0.01 and (authority.players[1]["pos"] as Vector3).distance_to(mid) < 0.01,
+		"you lie in the middle of the mat (%s)" % str(r.get("lie_at", "")))
+	# A better bed brings rest back faster (Kyle, 2026-12-20).
+	check(is_equal_approx(float(vit.get("bed_rest", 0.0)), float(GameData.item("woven_mat")["bed_rest"])) and float(vit["bed_rest"]) > 1.0,
+		"sleeping on the mat brings rest back faster than the floor")
+	var on_mat := vit.duplicate(true)
+	var on_floor := vit.duplicate(true)
+	on_floor["bed_rest"] = 1.0
+	var ctx := {"air_c": 15.0, "activity": 0.0}
+	Survival.step(on_mat, 1.0, ctx)
+	Survival.step(on_floor, 1.0, ctx)
+	check(float(on_mat["awake"]) < float(on_floor["awake"]), "an hour on the mat takes away more tiredness than an hour on the floor (%.2f vs %.2f)" % [float(on_mat["awake"]), float(on_floor["awake"])])
+	check(float(GameData.item("down_bedroll").get("bed_rest", 1.0)) > float(GameData.item("woven_mat")["bed_rest"])
+		and float(GameData.item("leaf_litter").get("bed_rest", 1.0)) == 1.0, "the bedroll rests you best; leaf litter no better than the floor")
+	authority.request_wake(1)
+	for k in keep:
+		vit[k] = keep[k]
+	vit.erase("bedding")
+	vit.erase("bedding_c")
+	vit.erase("bed_rest")
+	# A mat needs 2 m of clear ground.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("woven_mat", 1))
+	_select("woven_mat")
+	var wall := mb + Vector3i(2, 0, -1)
+	world.set_block(wall.x, wall.y, wall.z, VoxelDefs.LOOSE_DIRT)
+	_stand(Vector3(mb.x + 2.5, mb.y, mb.z + 2.5))
+	r = authority.request_place(1, "", _top_target(mb + Vector3i(2, -1, 0)))
+	check(not r.get("ok", false) and world.get_block(mb.x + 2, mb.y, mb.z) == VoxelDefs.AIR, "a mat isn't laid without room for its length (%s)" % r.get("reason", ""))
+	world.set_block(wall.x, wall.y, wall.z, VoxelDefs.AIR)
+	_clear_inv()
+	# Taking it up by its head takes up the whole mat, as one mat.
+	authority.players[1]["last_swing"] = -100000
+	_stand(Vector3(mb.x + 0.5, mb.y, mb.z + 1.5))
+	r = Shapes.take_down(authority, 1, Vector3i(hb.x * 2, hb.y * 2, hb.z * 2))
+	check(r.get("ok", false) and world.get_block(mb.x, mb.y, mb.z) == VoxelDefs.AIR and world.get_block(hb.x, hb.y, hb.z) == VoxelDefs.AIR
+		and authority.count_item(1, "woven_mat") == 1, "taking up the mat's head takes up the whole mat (%s)" % r.get("reason", ""))
+	_clear_inv()
+
+
 func _test_m41_camp_and_drive(site: Vector3i) -> void:
 	print("-- M4.1 leftovers: woven mat, withy basket, wet fur, hide-lined pit, drive fences")
 	check(site != Vector3i(-1, -1, -1), "found a flat site for the camp tests")
@@ -9316,7 +9461,7 @@ func _test_m41_camp_and_drive(site: Vector3i) -> void:
 	var v2 := v.duplicate()
 	v2["bedding_c"] = 0.0
 	check(Survival.comfort_c(v) < Survival.comfort_c(v2), "sleeping on a mat lowers the comfort temperature")
-	world.set_block(mb.x, mb.y, mb.z, VoxelDefs.AIR)
+	_test_mat_bed(mb)
 	# The withy pack basket: a worn back container with a bigger grid.
 	var wb := GameData.item("withy_pack_basket")
 	check(wb.get("wear", "") == "back" and int((wb["container"]["grid"] as Array)[0]) * int((wb["container"]["grid"] as Array)[1]) >= 8,

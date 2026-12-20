@@ -102,6 +102,7 @@ It is modelled on Vintage Story–style building and includes shelter, because s
     A wolf pup fed meat, fish or bones grows tame and becomes a **dog**: it follows its owner, never bites, and keeps raiders off placed storage within 12 m.
     E picks a kept hare, grouse or young one back up (it keeps its needs).
     A young animal's carcass gives less (its `yield`).
+    It also stays as small as the young one was and keeps its young look (striped piglet, pup, kid, lamb, duckling, gosling), not a grown animal's body (asked for by Kyle, 2026-12-20, after a killed piglet left a full-size boar carcass).
     Kept animals stay when every player is far off.
     Manure (question 138) and carrying needs (question 139) are built as a first draft, on main (PR 184): a live animal carried or left in placed storage keeps its needs (hunger, no water so it weakens, death drops its carcass) and struggles free after 3 to 6 game hours carried; one dropped on the ground wriggles free at once (`Husbandry.step_carried`, `step_stored`, `step_dropped`).
     Wild goats and sheep are kept the same way (question 333).

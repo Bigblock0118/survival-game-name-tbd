@@ -374,7 +374,7 @@
 					"id": "wild_plants",
 					"title": "Wild plants",
 					"text": [
-						"Plants grow in patches and clumps. Press E on a grown patch to gather it by hand; some must be dug or cut (the box under the crosshair says which tool). Hazel coppice and willow shoots are cut into {item:pole|poles} and {item:withies}.",
+						"Plants grow in patches and clumps. Press E on a grown patch to gather it by hand; some must be dug or cut (the box under the crosshair says which tool). Hazel coppice and willow shoots are cut into {item:pole|poles} and {item:withies}. To clear a plant away for good, hold the left mouse button on it and pull it up, roots and all; cattail roots and cut hazel or willow stools need a digging stick.",
 						"{img:wild_grains}",
 						"[b]Growth.[/b] Every patch grows through stages over game days, from when it was last picked: young, grown, flowering and seeding. Young greens give a little food early. Picked patches grow back, and grown patches seed young ones nearby, up to a crowding limit. Bees near a flowering patch help it come back sooner.", "[b]Autumn and winter.[/b] Birches turn yellow first, oaks orange-brown later, and they stand bare from late autumn until the leaves come back in early spring, a fresh bright yellow-green at first that darkens into summer; pines, spruces and yews stay green, with pale lime new shoots at their tips in spring. Grass dries to straw, and greens again in early spring, fresh and bright at first like the new leaves. Nettles, cattails, reeds, rushes, hazel and willow die back for the winter: a dead nettle gives only its stalks, already retted by the weather and ready for cordage, with nothing to eat until spring.",
 						"{auto:wild_plants}",
@@ -388,7 +388,8 @@
 						"Tall grass grows on open grass in swaths, clumps and lone tufts, thicker by the water and thinner under trees. Press E on it to pull it by hand into {item:cut_grass}; with a sharp flake or knife in hand you cut it and get more.",
 						"A pulled stand grows back over game time. Pull it again too early and it comes back slower; pulled too often, it dies back to bare dirt.",
 						"Cut grass makes {recipe:grass_twine}, {recipe:tinder_from_grass|tinder}, {recipe:thatch_bundle_grass|thatch}, baskets and stuffing for clothes. Green grass on a fire makes a smoky smudge.",
-						"Bare dirt next to grass turns back into grass over time, and so does laid cut sod."
+						"Bare dirt next to grass turns back into grass over time, and so does laid cut sod.",
+						"[b]Clearing ground:[/b] pull or cut the tall grass before you lay a fire, set a trap, put down a box, basket, rack or woodpile, or build there: nothing is set up in standing grass. Grass doesn't grow under what you set up, or where a wild plant stands. Things you drop just lie in the grass, pressed flat."
 					]
 				},
 				{
@@ -567,7 +568,7 @@
 					"text": [
 						"The Rest meter counts hours awake. It builds faster while you work, and when you're thirsty, hungry, low on starch or shivering.",
 						"{auto:rest}",
-						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs {dc:3} more warmth (see {entry:climate|climate}); sleep on bedding to avoid that: {item:leaf_litter|leaf litter} from under oaks and birches, or a {item:woven_mat|woven mat}, which is warmer still (see {entry:building|building}).",
+						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs {dc:3} more warmth (see {entry:climate|climate}); sleep on bedding to avoid that: {item:leaf_litter|leaf litter} from under oaks and birches, or a {item:woven_mat|woven mat}, which is warmer still (see {entry:building|building}). Press [b]E[/b] on bedding to lie down on it and sleep.",
 						"Tiredness lowers the quality of what you craft. The box under the crosshair, at a piece you are working, says how much your state costs."
 					]
 				},
@@ -575,7 +576,8 @@
 					"id": "death",
 					"title": "Death and respawn",
 					"text": [
-						"You die if your body temperature falls too far (see {entry:temperature|body temperature}), if you go too long without {entry:water|water}, if you starve (see {entry:food|food}), if your health reaches 0, or if you drown.",
+						"You die if your body temperature falls too far (see {entry:temperature|body temperature}), if you go too long without {entry:water|water}, if you starve (see {entry:food|food}), if your health reaches 0 (standing in a fire burns it away fast), or if you drown.",
+						"When you die, a dark screen says what killed you, how long you lasted and which way your things lie from where you wake, with a tip for next time. Press [b]Get up[/b] to play on; playing alone, the world waits until you do.",
 						"You wake up back at the start. {auto:respawn}",
 						"Everything you carried stays where you died, and a basket keeps what was in it. The clothes you wear stay on you. A wooden slab or bound map you carried loses some quality for good. Go back for your things, but deal with what killed you before you set off."
 					]
@@ -896,7 +898,7 @@
 						"[b]Placing.[/b] Hold a piece and right-click the top of a block. The box under the crosshair says why a spot won't take it.",
 						"[b]Posts[/b] are hewn from raw timber with an axe: lay the timber down, choose {recipe:wooden_post}, and hold the left mouse button with the axe. Stand them on the ground to carry beams and walls above. Posts, beams and planks hewn or dressed with an {item:hafted_stone_adze|adze} come out better finished than with an axe.",
 						"[b]Materials:[/b] cut {item:pole|poles} and {item:withies} from hazel coppice and willow shoots with a sharp edge; split {item:plank|planks} from raw timber with {item:wooden_wedge|wedges} and a {item:wooden_mallet}.",
-						"[b]Bedding.[/b] Press E on the ground under oaks and birches to gather {item:leaf_litter}, and right-click it down to sleep on: you don't need the extra warmth of sleeping on bare ground. A {item:woven_mat} is warmer still.",
+						"[b]Bedding.[/b] Press E on the ground under oaks and birches to gather {item:leaf_litter}, and right-click it down to sleep on: you don't need the extra warmth of sleeping on bare ground. A {item:woven_mat} is warmer still, and big enough to lie on: it is laid {m:2} long, away from you, so it needs that much clear ground. Press E on bedding to lie down on it and sleep. A real bed rests you faster: the mat brings rest back a quarter faster than the floor or leaf litter, a {item:down_bedroll} half again as fast.",
 						"Build in this order: posts, beams and rafters ({entry:beams|beams}), a roof ({entry:roofs|roofs}), then walls and a door ({entry:walls|walls and doors}). A closed room keeps you warm: see {entry:shelter|rooms and shelter}."
 					]
 				},

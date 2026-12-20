@@ -226,6 +226,7 @@
 		"plant.wild_barley_young": {"near": ["voxel:plant.wild_barley_young_1", "voxel:plant.wild_barley_young_2"]},
 		"plant.wild_barley_mature": {"near": ["voxel:plant.wild_barley_mature_1", "voxel:plant.wild_barley_mature_2"]},
 		"plant.wild_barley_ripe": {"near": ["voxel:plant.wild_barley_ripe_1", "voxel:plant.wild_barley_ripe_2"]},
+		"plant.sphagnum_mature": {"near": ["voxel:plant.sphagnum_mature_1", "voxel:plant.sphagnum_mature_2"]},
 		"item.mussel_shell": "foraged/mussel_shell.glb",
 		"held.wooden_hoe": "voxel:wooden_hoe",
 		"held.hafted_ground_axe": "voxel:held.hafted_ground_axe",

@@ -20,6 +20,10 @@ extends RefCounted
 ## view). A type with 'half' is two blocks tall (doors): both halves are
 ## placed, taken down and fall together, and the item is kept on the lower
 ## half. Opening and closing is in Doors.
+## A type with 'end' is two blocks long, lying on the ground (the bed-sized
+## reed mat, asked for by Kyle, 2026-12-20): the foot is the block placed,
+## the head one block on along its facing (away from the player), and both
+## are placed, taken down and fall together, the item kept on the foot.
 ##
 ## Beams and rafters (M5 PR 3) are placed, taken down and fall as whole runs:
 ## place, take_down and settle forward them to Beams.
@@ -62,6 +66,13 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	if tall:
 		if not world.in_bounds_block(b.x, b.y + 1, b.z) or world.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
 			return a._fail(pid, "%s needs %s of clear height." % [ItemDefs.item_name(item), Units.length(2.0, 0)])
+	var long := BlockRegistry.property(s, "end") == "foot"
+	var hb := b + facing_step(s)
+	if long:
+		if not world.in_bounds_block(hb.x, hb.y, hb.z) or world.get_block(hb.x, hb.y, hb.z) != VoxelDefs.AIR:
+			return a._fail(pid, "%s needs %s of clear ground in front of you." % [ItemDefs.item_name(item), Units.length(2.0, 0)])
+		if not supported(world, hb):
+			return a._fail(pid, "%s needs level ground under its whole length." % ItemDefs.item_name(item))
 	if not supported(world, b):
 		return a._fail(pid, "%s needs solid ground or a post under it." % ItemDefs.item_name(item))
 	var drive := str(GameData.item(item).get("drive_in", ""))
@@ -72,6 +83,8 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	var parts := [[b, s]]
 	if tall:
 		parts.append([b + Vector3i.UP, partner_state(s)])
+	if long:
+		parts.append([hb, partner_state(s)])
 	for pt in parts:
 		for sb in VoxelDefs.shape_boxes(pt[1]):
 			var why := Digging.blocked_by_bodies(a, AABB(Vector3(pt[0]) + sb.position, sb.size))
@@ -85,6 +98,8 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	world.set_block(b.x, b.y, b.z, s)
 	if tall:
 		world.set_block(b.x, b.y + 1, b.z, partner_state(s))
+	if long:
+		world.set_block(hb.x, hb.y, hb.z, partner_state(s))
 	world.set_block_data(b, DATA_KEY, one, a.clock.hours)
 	if driven and target.get("kind", "") == "water":
 		Weirs.on_set(a, b)   # it wears in running water from now (Block, question 125)
@@ -117,18 +132,26 @@ static func state_for(first: int, look: Vector3, inset := "") -> int:
 	var vals := {"facing": facing}
 	if BlockRegistry.property(first, "half") != "":
 		vals["half"] = "lower"
+	if BlockRegistry.property(first, "end") != "":
+		vals["end"] = "foot"
 	if inset != "" and BlockRegistry.property(first, "inset") != "":
 		vals["inset"] = inset
 	var st := BlockRegistry.state_of(tn, vals)
 	return st if st >= 0 else first
 
 
-## Other half of a two-block piece in state s (same facing and open state).
+## Other half of a two-block piece in state s (same facing and open state):
+## a door's other half, or a long piece's other end.
 static func partner_state(s: int) -> int:
 	var h := BlockRegistry.property(s, "half")
-	if h == "":
-		return -1
-	var vals := {"half": "upper" if h == "lower" else "lower"}
+	var vals := {}
+	if h != "":
+		vals["half"] = "upper" if h == "lower" else "lower"
+	else:
+		var en := BlockRegistry.property(s, "end")
+		if en == "":
+			return -1
+		vals["end"] = "head" if en == "foot" else "foot"
 	for p in ["facing", "open", "inset"]:
 		var v := BlockRegistry.property(s, p)
 		if v != "":
@@ -140,17 +163,40 @@ static func partner_state(s: int) -> int:
 ## when s is a one-block piece or the other half is missing.
 static func partner_block(world: VoxelWorld, b: Vector3i, s: int) -> Vector3i:
 	var h := BlockRegistry.property(s, "half")
-	if h == "":
+	var en := BlockRegistry.property(s, "end")
+	var o := b
+	if h != "":
+		o = b + (Vector3i.UP if h == "lower" else Vector3i.DOWN)
+	elif en != "":
+		o = b + (facing_step(s) if en == "foot" else -facing_step(s))
+	else:
 		return b
-	var o := b + (Vector3i.UP if h == "lower" else Vector3i.DOWN)
 	if world.in_bounds_block(o.x, o.y, o.z) and BlockRegistry.type_name(world.get_block(o.x, o.y, o.z)) == BlockRegistry.type_name(s):
 		return o
 	return b
 
 
-## Lower (item-keeping) block of the piece at b.
+## Lower (item-keeping) block of the piece at b: a door's lower half, a
+## long piece's foot.
 static func base_block(world: VoxelWorld, b: Vector3i, s: int) -> Vector3i:
-	return partner_block(world, b, s) if BlockRegistry.property(s, "half") == "upper" else b
+	if BlockRegistry.property(s, "half") == "upper" or BlockRegistry.property(s, "end") == "head":
+		return partner_block(world, b, s)
+	return b
+
+
+## One block along the facing of state s (north is -z, east +x), or zero
+## for a state with no facing.
+static func facing_step(s: int) -> Vector3i:
+	match BlockRegistry.property(s, "facing"):
+		"north":
+			return Vector3i(0, 0, -1)
+		"south":
+			return Vector3i(0, 0, 1)
+		"east":
+			return Vector3i(1, 0, 0)
+		"west":
+			return Vector3i(-1, 0, 0)
+	return Vector3i.ZERO
 
 
 ## A swing at a shape takes it down whole, by hand or with any tool, and
@@ -225,11 +271,35 @@ static func bedding_c(a: GameAuthority, pos: Vector3) -> float:
 	return float(GameData.item(VoxelDefs.drops(a.world.get_block(b.x, b.y, b.z))).get("bedding_c", 0.0))
 
 
+## How much faster rest comes back asleep on the bedding at pos (item
+## "bed_rest", Kyle, 2026-12-20): 1 on the bare ground or leaf litter.
+static func bed_rest(a: GameAuthority, pos: Vector3) -> float:
+	if not on_bedding(a, pos):
+		return 1.0
+	var b := Vector3i(floori(pos.x), floori(pos.y + 0.05), floori(pos.z))
+	return float(GameData.item(VoxelDefs.drops(a.world.get_block(b.x, b.y, b.z))).get("bed_rest", 1.0))
+
+
 ## Is player pid lying on bedding? (Sleeping on it needs no extra warmth.)
 static func on_bedding(a: GameAuthority, pos: Vector3) -> bool:
 	var b := Vector3i(floori(pos.x), floori(pos.y + 0.05), floori(pos.z))
-	var s := a.world.get_block(b.x, b.y, b.z)
-	return VoxelDefs.is_shape(s) and GameData.item(VoxelDefs.drops(s)).get("bedding", false)
+	return is_bedding(a.world.get_block(b.x, b.y, b.z))
+
+
+## Is state s a bedding piece (leaf litter, a reed mat, a bedroll)?
+static func is_bedding(s: int) -> bool:
+	return VoxelDefs.is_shape(s) and bool(GameData.item(VoxelDefs.drops(s)).get("bedding", false))
+
+
+## Where a sleeper lies on the bedding piece at block b: the middle of the
+## whole piece (both ends of a bed-sized mat), on its top.
+static func lie_point(world: VoxelWorld, b: Vector3i) -> Vector3:
+	var s := world.get_block(b.x, b.y, b.z)
+	var o := partner_block(world, b, s)
+	var top := 0.0
+	for sb in VoxelDefs.shape_boxes(s):
+		top = maxf(top, sb.end.y)
+	return (Vector3(b) + Vector3(o)) * 0.5 + Vector3(0.5, top, 0.5)
 
 
 static func _stack_of(world: VoxelWorld, b: Vector3i, s: int) -> Dictionary:

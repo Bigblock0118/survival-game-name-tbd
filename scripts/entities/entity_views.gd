@@ -668,9 +668,15 @@ func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 	if e.has("yaw"):   # set down on its spots: its long side the way it was set (GroundSpots)
 		yaw = float(e["yaw"]) + (PI * 0.5 if _long_on_x(str(e.get("item", "")), pair) else 0.0)
 	var ms := 1.0
+	var hs := 1.0
 	if e["type"] == "plant":
 		ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
-	var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms))
+		# A species with one look at every stage (sphagnum's moss cushion) is
+		# drawn at its height now, low while picked, like its sprite.
+		if not GameData.plant(str(e.get("species", ""))).has("stages"):
+			var hours := clock.hours if clock != null else GameClock.START_HOUR
+			hs = clampf(PlantGrowth.height(e, hours) / maxf(PlantGrowth.full_height(e), 0.01), 0.3, 1.0)
+	var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms * hs, ms))
 	var at := p
 	if e["type"] == "item":
 		var md := BlockTextures.model("item." + str(e.get("item", "")))
@@ -1525,7 +1531,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			if bool(e.get("burned", false)):   # left by a fire (FireSpread): charred black
 				mat.albedo_color = Color(0.12, 0.1, 0.09)
 			else:
-				wood = _wood_material(e["species"], mi, m, mat.albedo_color)
+				wood = _wood_material(e["species"], mat.albedo_color)
 			_add_marks(root, WorldClues.stump_marks(e))   # the notch and back cut it was felled by
 			_add_marks(root, FellingViews.stump_extras(e))   # hinge splinters, root buttresses
 			if not bool(e.get("burned", false)):   # no axe chips round a stump fire left
@@ -1540,7 +1546,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			mi.mesh = m
 			mi.position.y = e["length"] * 0.5
 			mat.albedo_color = TreeLogic.SPECIES[e["species"]]["bark"]
-			wood = _wood_material(e["species"], mi, m, mat.albedo_color)
+			wood = _wood_material(e["species"], mat.albedo_color)
 			_add_marks(root, WorldClues.log_marks(e))   # the lines it splits along
 			_add_marks(root, FellingViews.log_stubs(e))   # broken-off limbs
 			var dir: Vector3 = e["dir"]
@@ -1682,13 +1688,13 @@ func _add_marks(root: Node3D, m: ArrayMesh) -> void:
 ## Bark round the sides and end grain on the cut faces of a log or stump
 ## (log_textured.gdshader) on `mi`; null when the species has no bark art,
 ## so the flat colour stays. One material per species and colour, shared by
-## every log and stump; the cylinder's radii go on `mi` as instance uniforms.
-func _wood_material(species: String, mi: MeshInstance3D, m: CylinderMesh, flat: Color) -> Material:
+## every log and stump; the shader reads each one's radii from its own
+## CylinderMesh (no instance uniforms: the global buffer holds only about
+## 4,096 instances, fewer than a world's logs).
+func _wood_material(species: String, flat: Color) -> Material:
 	var bark := BlockTextures.entity_layer("bark." + species)
 	if bark < 0:
 		return null
-	mi.set_instance_shader_parameter("top_radius", m.top_radius)
-	mi.set_instance_shader_parameter("bottom_radius", m.bottom_radius)
 	var key := "%s|%s" % [species, flat.to_html()]
 	if _woods.has(key):
 		return _woods[key]
@@ -1909,7 +1915,7 @@ func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		root.add_child(model)
 		return
 	var sp := Animals.spec(e["species"])
-	var size := Animals.size_of({"species": e["species"]})
+	var size := Animals.size_of(e)
 	var c: Array = sp.get("color", [0.5, 0.45, 0.4])
 	mat.albedo_color = Color(float(c[0]), float(c[1]), float(c[2]))
 	var body := CapsuleMesh.new()

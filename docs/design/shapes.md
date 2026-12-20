@@ -7,3 +7,14 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Placed building parts need support (gravity, decided by Block): a solid block top or a post (`carries`) below; when that goes, the part falls as its item in Settling's waves.
   Natural terrain doesn't fall this way.
   First shapes: the wooden post (hewn from raw timber with an axe) and leaf-litter bedding (gathered with E under oaks and birches, `LeafLitter`; sleeping on it spares the bare-ground penalty).
+- Long pieces (asked for by Kyle, 2026-12-20; first draft): a type with the `end` property (foot, head) is two blocks long, lying on the ground, like a door is two blocks tall.
+  The block you place is the foot; the head is one block on along its facing, away from you (`Shapes.facing_step`: north is -z, east +x).
+  Placing needs both blocks clear and supported; both ends are taken down and fall together (`partner_block`, `base_block`), and the item is kept on the foot.
+  The woven reed mat is the first: bed-sized, 1 m by 2 m.
+  A mat saved before it had properties (`woven_mat`) loads as a lone foot (`BlockRegistry.id_of_saved`), so old saves still load.
+- Sleeping on bedding (asked for by Kyle, 2026-12-20; first draft): E on any bedding piece (leaf litter, reed mat, down bedroll) lies you down on it and sleeps, under the same rules as Z (`Interactions` → `PlayerSurvival.sleep_in_bed`).
+  You are moved to the middle of the whole piece, on its top (`Shapes.lie_point`), so the bedding counts wherever you stood beside it; the crosshair box shows "[E] Lie down and sleep", or that you're not tired enough yet.
+  The host's answer carries `lie_at`, and the player (or a co-op client, through `main._on_net_result`) is put there.
+- Better beds rest you faster (decided by Kyle, 2026-12-20; numbers a first draft): a bedding item's `bed_rest` multiplies how fast sleep takes tiredness away (`Survival.step`, vitals `bed_rest`, set by `Shapes.bed_rest` when you lie down).
+  The bare ground and leaf litter are 1 (Kyle: the reed mat is the first real bed other than the floor), the reed mat 1.25, the down bedroll 1.5; collapsing from exhaustion is always 1.
+  The crosshair box says how much faster a bed rests you.

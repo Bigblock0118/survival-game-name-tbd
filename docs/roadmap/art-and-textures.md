@@ -173,7 +173,21 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       The items lying on the ground as plain shapes (the cloth and spinning items, the loom, travois and sledge) are left to Block's ground items work (question 950 and on), which covers them.
       Previews: `voxel-items/` in the project files.
       **Decided (Block, 2026-12-20, Q960):** the 32 smooth tool pack `.glb` files, the mussel shell `.glb` and `HeldModels.pack_model`'s `.glb` fallback stay for now, unused.
+    - **A better club model and texture (asked for by Kyle, 2026-12-20: "add notes for better club texture" ... "or model"; notes only, not built yet):** the club (`club` in `data/items.json`, a seasoned oak `improvised` tool) looks like a plank, not a club.
+      Now: its voxel cells (`club` in `assets/models/voxelized.json`, from the art generator's `tools_voxel.py`) are a straight square rod 7 × 6 cells (about 14 × 12 cm) across and 34 cells long, with a head that is the same width as the grip.
+      It has three flat tan tones laid in evenly spaced bands, so it reads as a striped post, with no bark, no grain, no knots and no end grain.
+      The icon (`assets/textures/items/club.png`) shows the same flat bar lying sideways.
+      The old smooth held model it replaced (`HeldModels` "club") had the right idea: a hardwood branch thickening into a root knob, bark left on the grip, peeled wood on the shaft.
+      Suggested target (a suggestion, not yet agreed; questions 1080 to 1083): a thin grip about 4 cells across that swells along its length into a lumpy head about twice as wide, made from a branch with its root knob, in the sheet 12 style (flat clean tones, one cell for thin parts).
+      Bark tones on the grip, paler peeled or scraped wood toward the head, a few darker knot cells and a lighter end-grain face on the head instead of even stripes.
+      The icon, the held model and the model lying on the ground all change together, and the held model is checked against the strike motion in first person, like the voxel items pass.
+      New art is shown to Kyle and Block as previews before it goes in.
       **Decided (Block, 2026-12-20, Q962):** the voxel tools' chert is warmed to the game's slight red (`HeldModels.CHERT_RED`), so it matches chert elsewhere; not built yet (needs art, with icons re-rendered).
+    - **Sphagnum moss as a moss cushion (asked for by Kyle, 2026-12-20: "sphagnum moss looks like long grass it should have its own model"; first draft, branch `claude/project-thread-4vn1u5`):** sphagnum was a crossed sprite, the same shape as the grasses and rushes beside it.
+      Near the camera it is now a low voxel cushion in the plant-model way (`plant.sphagnum_mature` in `data/textures.json` models): a lumpy hummock about half a metre across and up to its 0.15 m height, topped with little two-by-two groups of moss heads.
+      It follows real bog moss: one look is green and yellow-green (like S. palustre), the other mixes wine red and rose heads with green (like S. capillifolium), over brownish stems and peat at the foot.
+      A picked patch is drawn low and grows back to full height, as its sprite did; beyond 40 m the sprite still shows.
+      Previews: `sphagnum/` in the project files.
       Still smooth, not items: some placed pieces are built from round parts in code (traps, sap spouts, racks' poles, the placed loom, rope on the haulers, fire stones; question 961).
       **Decided (Block, 2026-12-20, Q961):** placed pieces built from round parts are rebuilt in the voxel style, a group at a time, with previews shown to Block first.
       Built (both questions) on branch `claude/project-thread-0gwfsh`, each group shown to Block on its preview first (`voxel-pieces/` in the project files): traps, sap taps, rack and loom frames, the haulers' traces, loads and lashed logs, the fire's lay, tinder, sticks, stones, coals and pot packing, and stores and work pieces (placed baskets and sacks, pit bundles, the drying rack, mortar, compost bin and pit liner).
@@ -181,7 +195,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Open: sap scars beside the pack birch's trunk and the unused built fallbacks (questions 1030 and 1031).
     - **Young animals have their own look (asked for by Block, 2026-12-18; first draft, same branch):** young were the adult model shrunk, so a duckling had the drake's green head, a piglet tusks and a lamb horns.
       Now ducklings and goslings are down-covered chicks (dark brown and yellow, olive-yellow) with big heads and dark bills, piglets are striped with no crest or tusks and a short snout, kids show horn buds and lambs no horns, both with big heads on long legs, and wolf pups are darker with a big head, short muzzle, big paws and a short tail (`AnimalModels`, `ctx["young"]` from `Husbandry.is_young`).
-      Carcasses keep the adult look.
+      Carcasses first kept the adult look; since Kyle's ask (2026-12-20) a young one's carcass keeps its young look and size, so a killed piglet isn't a full-grown boar's body.
     - Terrain: Block's terrain albedo pack (bedrock, limestone top and side, chert rock and rubble, both sands, gravel, clay, and the loose sand, gravel, clay and limestone rubble) replaces those 13 block textures at 64 px.
       The pack's large soft blotches are toned down so a repeat per block doesn't read as a grid.
       Block's later colours are kept: chert slightly red, clay grey.

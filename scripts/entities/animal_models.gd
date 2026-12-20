@@ -97,7 +97,8 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 		"mul": Color.WHITE,
 		# A young animal (Husbandry) has its own look, not a shrunk adult's:
 		# down on chicks, stripes on piglets, no horns or tusks, a big head.
-		"young": not dead and Husbandry.is_young(e),
+		# A young one's carcass keeps that look and its small size.
+		"young": Husbandry.is_young(e),
 	}
 	if dead:
 		# Going off: duller and greyer-green, darker still once rotten.
@@ -151,6 +152,7 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_caprine(body, ctx, rig, sp)
 	if dead:
 		_lay_down(body, sp, ctx)
+		root.scale = Vector3.ONE * Husbandry.scale_of(e)   # as the live one was drawn
 	return root
 
 
@@ -162,6 +164,9 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"duck": Vector3(0.25, 0.35, 0.5), "goose": Vector3(0.35, 0.65, 0.8), "beaver": Vector3(0.35, 0.35, 0.9),
 		"red_deer": Vector3(0.5, 1.3, 1.9), "roe_deer": Vector3(0.3, 0.8, 1.1), "boar": Vector3(0.5, 0.9, 1.4),
 		"fox": Vector3(0.2, 0.4, 0.7), "goat": Vector3(0.3, 0.8, 1.0), "sheep": Vector3(0.36, 0.8, 1.0)}[sp]
+	if bool(ctx["young"]) and sp in ["duck", "goose"]:
+		var k := 1.4 if sp == "goose" else 1.0   # the duckling or gosling (_chick)
+		size = Vector3(0.16, 0.3, 0.2) * k
 	var sc := Vector3(0.85, 0.85, 1.0) if bool(ctx["gutted"]) else Vector3.ONE
 	var centre_y := 0.0 if sp in ["trout", "pike", "perch", "eel"] else size.y * 0.5
 	var b := Basis(Vector3.BACK, PI * 0.5) * Basis.from_scale(sc)
@@ -834,7 +839,7 @@ static func _boar(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 	var mid := leg_l + H * 0.5
 	box(b, Vector3(0, mid + 0.03, L * 0.15), Vector3(W, H + 0.08, L * 0.6), fur)
 	box(b, Vector3(0, mid - 0.01, -L * 0.27), Vector3(W * 0.94, H * 0.9, L * 0.42), fur)
-	if piglet:
+	if piglet and not bool(ctx["skinned"]):
 		var stripe := _part(ctx, Color(0.78, 0.64, 0.44))
 		for s: float in [-1.0, 1.0]:
 			for k in 3:
