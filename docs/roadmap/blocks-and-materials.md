@@ -24,6 +24,8 @@ The notes in brackets say what is already built, or where a matching decision al
   - Mud (wet clay and dirt).
   - Peat or leaf-mould soil, in limited areas.
   - More rock for variety and later prospecting: sandstone, basalt or another volcanic rock, and a second knappable stone (flint or obsidian).
+    [Built (branch `claude/project-thread-o48p7s`): Block chose (2026-12-20) flint, quartzite and vein quartz plus volcanic fields with basalt and obsidian, all knappable, and knapping stones made larger (about 20 cm); sandstone came with world generation phase 2.
+    Open questions 1040 to 1044.]
   - Ore-bearing rock later (copper-stained limestone or granite, native copper pockets), starting as visual variants of the existing rock (M8 prospecting).
   - Loose forms: loose dirt, sand, gravel and clay are built; topsoil piles are new.
 - **Wood products** (trees and raw logs stay entities; these are crafted and placed):

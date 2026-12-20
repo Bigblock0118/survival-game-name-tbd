@@ -104,8 +104,37 @@ static func run(t) -> void:
 			b_mi = c
 	t.check(a_mi != null and b_mi != null and a_mi.material_override != null and a_mi.material_override == b_mi.material_override,
 		"two logs of a species share one bark material")
-	t.check(b_mi != null and is_equal_approx(float(b_mi.get_instance_shader_parameter("bottom_radius")), 0.12) and a_mi != null and not is_equal_approx(float(a_mi.get_instance_shader_parameter("bottom_radius")), 0.12),
-		"each log keeps its own radius for its end grain")
+	t.check(b_mi != null and is_equal_approx((b_mi.mesh as CylinderMesh).bottom_radius, 0.12) and a_mi != null and not is_equal_approx((a_mi.mesh as CylinderMesh).bottom_radius, 0.12),
+		"each log keeps its own radius for its end grain, in its own mesh")
+	# The bark shader reads each log's size from its mesh, never from instance
+	# uniforms: their global buffer holds about 4,096 instances, a world has
+	# more logs than that, and the ones past it drew their bark at a new scale
+	# every time a hit rebuilt them (Kyle, 2026-12-20).
+	var log_shader: Shader = load(EntityViews.LOG_SHADER)
+	t.check(not log_shader.code.contains("\ninstance uniform") and a_mi.get_instance_shader_parameter("bottom_radius") == null,
+		"log bark uses no instance uniforms, so it can't run out of instance slots")
+	t.check(_mid_radius(a_mi.mesh as CylinderMesh) and _mid_radius(b_mi.mesh as CylinderMesh),
+		"every side vertex of a log gives the shader the same mid-height radius")
 	t.check(not a_marks.is_empty() and not b_marks.is_empty() and a_marks[0] == b_marks[0], "their marks share one material too")
 	views.queue_free()
 	ents.queue_free()
+
+
+## The bark shader's mid-height radius (log_textured.gdshader, vertex()),
+## worked out from every side vertex of `m`: all must give the cylinder's own.
+static func _mid_radius(m: CylinderMesh) -> bool:
+	var want := (m.top_radius + m.bottom_radius) * 0.5
+	var arr := m.get_mesh_arrays()
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var sides := 0
+	for i in verts.size():
+		var n := norms[i]
+		if absf(n.y) > 0.7:
+			continue
+		sides += 1
+		var slope := n.y / maxf(Vector2(n.x, n.z).length(), 1e-4)
+		var r := Vector2(verts[i].x, verts[i].z).length() + slope * verts[i].y
+		if absf(r - want) > 0.001:
+			return false
+	return sides > 0

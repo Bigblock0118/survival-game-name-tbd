@@ -860,6 +860,7 @@ static func bite(a: GameAuthority, pid: int, e: Dictionary) -> void:
 	if a._asleep(pid):
 		PlayerSurvival.wake(a, pid)
 	Survival.hurt(v, float(s["bite_damage"]))
+	Knockback.push_from(a, pid, e["pos"], float(s["bite_damage"]))   # thrown back from the animal (Kyle)
 	if Survival.health(v) <= 0.0:
 		PlayerSurvival.die(a, pid, str(e["species"]))
 		e["state"] = "leave" if e["species"] == "wolf" else "flee"

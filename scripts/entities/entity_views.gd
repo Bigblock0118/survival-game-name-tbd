@@ -668,17 +668,24 @@ func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 	if e.has("yaw"):   # set down on its spots: its long side the way it was set (GroundSpots)
 		yaw = float(e["yaw"]) + (PI * 0.5 if _long_on_x(str(e.get("item", "")), pair) else 0.0)
 	var ms := 1.0
+	var hs := 1.0
 	if e["type"] == "plant":
 		ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
-	var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms))
+		# A species with one look at every stage (sphagnum's moss cushion) is
+		# drawn at its height now, low while picked, like its sprite.
+		if not GameData.plant(str(e.get("species", ""))).has("stages"):
+			var hours := clock.hours if clock != null else GameClock.START_HOUR
+			hs = clampf(PlantGrowth.height(e, hours) / maxf(PlantGrowth.full_height(e), 0.01), 0.3, 1.0)
+	var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms * hs, ms))
 	var at := p
 	if e["type"] == "item":
 		var md := BlockTextures.model("item." + str(e.get("item", "")))
-		var vlie := VoxelItems.lie(str(e.get("item", ""))) if pair[0].begins_with(VoxelItems.PATH) else -1.0
+		var look := ItemDefs.look_id(e)   # a flint nodule, an obsidian hand axe (StoneLooks)
+		var vlie := VoxelItems.lie(look) if pair[0].begins_with(VoxelItems.PATH) else -1.0
 		# Small things are drawn larger on the ground (GroundLook).
 		var gs := _ground_scale(pair[0])
 		b = b.scaled(Vector3(gs, gs, gs))
-		if VoxelItems.has_model(str(e.get("item", ""))) and not VoxelItems.is_voxelized(str(e.get("item", ""))):
+		if VoxelItems.has_model(look) and not VoxelItems.is_voxelized(look):
 			pass   # a voxel box model is built lying down already
 		elif md.has("lie"):   # made standing: laid flat on the ground
 			b = b * Basis(Vector3.RIGHT, PI * 0.5)
@@ -804,7 +811,7 @@ func _model_pair(e: Dictionary) -> Array[String]:
 			return none
 		v = PlantGrowth.variant(e, (m["near"] as Array).size())
 	else:
-		var item := str(e.get("item", ""))
+		var item := ItemDefs.look_id(e)   # its stone's own look (by_material, StoneLooks)
 		if _item_pairs.has(item):
 			return _item_pairs[item]
 		var one := ""
@@ -818,7 +825,7 @@ func _model_pair(e: Dictionary) -> Array[String]:
 		if one != "":
 			found = [one, one]
 		else:
-			m = BlockTextures.model("item." + item)
+			m = BlockTextures.model("item." + StoneLooks.split(item)[0])
 			if not m.is_empty():
 				found = [str((m["near"] as Array)[0]), str((m["far"] as Array)[0])]
 		_item_pairs[item] = found
@@ -1135,7 +1142,7 @@ static func ground_detail(item_id: String) -> String:
 	if String(d.get("category", "")) == "food":
 		return "soft"
 	var mat := String(d.get("material", ""))
-	if mat in ["chert", "granite", "limestone", "stone", "flint"]:
+	if mat in ["chert", "granite", "limestone", "stone", "flint", "quartzite", "quartz", "basalt", "obsidian"]:
 		return "stone"
 	var shape := shape_of(item_id)
 	if shape in ["rock", "flake"]:
@@ -1179,6 +1186,10 @@ func _surf(key: String, flat: Color, tint := Color.WHITE, tiles := 3.0) -> Mater
 ## Colour of a stack on the ground: its look colour, else its material.
 static func item_color(st: Dictionary) -> Color:
 	var d := GameData.item(st.get("item", ""))
+	var bm := ItemDefs.by_material(st)
+	if bm.has("color"):   # a knapping stone of flint, quartz, obsidian...
+		var bc: Array = bm["color"]
+		return Color(float(bc[0]), float(bc[1]), float(bc[2]))
 	if d.has("look") and d["look"].has("color"):
 		var c: Array = d["look"]["color"]
 		var col := Color(float(c[0]), float(c[1]), float(c[2]))
@@ -1520,7 +1531,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			if bool(e.get("burned", false)):   # left by a fire (FireSpread): charred black
 				mat.albedo_color = Color(0.12, 0.1, 0.09)
 			else:
-				wood = _wood_material(e["species"], mi, m, mat.albedo_color)
+				wood = _wood_material(e["species"], mat.albedo_color)
 			_add_marks(root, WorldClues.stump_marks(e))   # the notch and back cut it was felled by
 			_add_marks(root, FellingViews.stump_extras(e))   # hinge splinters, root buttresses
 			if not bool(e.get("burned", false)):   # no axe chips round a stump fire left
@@ -1535,7 +1546,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			mi.mesh = m
 			mi.position.y = e["length"] * 0.5
 			mat.albedo_color = TreeLogic.SPECIES[e["species"]]["bark"]
-			wood = _wood_material(e["species"], mi, m, mat.albedo_color)
+			wood = _wood_material(e["species"], mat.albedo_color)
 			_add_marks(root, WorldClues.log_marks(e))   # the lines it splits along
 			_add_marks(root, FellingViews.log_stubs(e))   # broken-off limbs
 			var dir: Vector3 = e["dir"]
@@ -1677,13 +1688,13 @@ func _add_marks(root: Node3D, m: ArrayMesh) -> void:
 ## Bark round the sides and end grain on the cut faces of a log or stump
 ## (log_textured.gdshader) on `mi`; null when the species has no bark art,
 ## so the flat colour stays. One material per species and colour, shared by
-## every log and stump; the cylinder's radii go on `mi` as instance uniforms.
-func _wood_material(species: String, mi: MeshInstance3D, m: CylinderMesh, flat: Color) -> Material:
+## every log and stump; the shader reads each one's radii from its own
+## CylinderMesh (no instance uniforms: the global buffer holds only about
+## 4,096 instances, fewer than a world's logs).
+func _wood_material(species: String, flat: Color) -> Material:
 	var bark := BlockTextures.entity_layer("bark." + species)
 	if bark < 0:
 		return null
-	mi.set_instance_shader_parameter("top_radius", m.top_radius)
-	mi.set_instance_shader_parameter("bottom_radius", m.bottom_radius)
 	var key := "%s|%s" % [species, flat.to_html()]
 	if _woods.has(key):
 		return _woods[key]
@@ -1904,7 +1915,7 @@ func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		root.add_child(model)
 		return
 	var sp := Animals.spec(e["species"])
-	var size := Animals.size_of({"species": e["species"]})
+	var size := Animals.size_of(e)
 	var c: Array = sp.get("color", [0.5, 0.45, 0.4])
 	mat.albedo_color = Color(float(c[0]), float(c[1]), float(c[2]))
 	var body := CapsuleMesh.new()

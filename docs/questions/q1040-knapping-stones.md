@@ -1,0 +1,16 @@
+# Questions 1040 to 1049
+
+Raised by more knappable stones and volcanic fields (asked for by Block, 2026-12-20: "more stones should be nappable beyond chert" and "nappable stones should be larger"; Block chose flint, quartzite, vein quartz and volcanic rock with basalt and obsidian).
+Answered questions stay, marked answered, so their numbers are never reused.
+See "Open questions" in `ROADMAP.md` for the rules.
+
+1040. **What obsidian is best for:** built from its traits alone: the sharpest break (fracture 100) but brittle and quick to dull (toughness 10, edge retention 30), so an obsidian flake or knife reaches the same quality as chert and wears out in about half the uses.
+      Options: (a) **as built** (recommended: realistic, and flint stays the all-round best); (b) obsidian edges also cut faster (butchery, hide scraping, cutting cord); (c) obsidian only for small points and blades, not hand axes or axe heads.
+1041. **Which stones strike sparks from pyrite:** built as now: any carried flake, knapping stone or hand axe strikes sparks, whatever its stone.
+      Options: (a) **only flint, chert, quartzite and quartz** (recommended: basalt and obsidian don't strike useful sparks); (b) every stone, as built.
+1042. **Hammerstones from the new rock:** built as now: hammerstones are still limestone or granite cobbles from the banks.
+      Options: (a) **basalt and quartzite cobbles also serve as hammerstones** (recommended: they are the classic hard hammers); (b) leave hammerstones as they are.
+1043. **How often volcanic fields come:** built as one in the first map (in one of the three regions away from the start, never the start's own) and in about three regions out of ten past it, each 70 to 120 m across.
+      Options: (a) **as built** (recommended); (b) rarer past the first map (one in ten), so obsidian stays a trading-distance find; (c) more often.
+1044. **Large stones drawn larger on the ground:** the knapping stones are 20 cm now, so `GroundLook` still draws them about half again larger than life on the ground (as large as a 30 cm stone).
+      Options: (a) **leave it** (recommended: they read well from a few metres); (b) draw stones of 20 cm and more life size.

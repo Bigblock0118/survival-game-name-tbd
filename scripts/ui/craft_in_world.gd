@@ -128,7 +128,7 @@ static func row_detail(e: Dictionary, row: Dictionary) -> PackedStringArray:
 		if Crafting.started(e) and _lost_if_left(e):
 			out.append("Knapped or carved work can't be undone: what is left goes to waste.")
 		else:
-			out.append("The %s and every part put in come back to you." % ItemDefs.item_name(str(e["src"]["item"])).to_lower())
+			out.append("The %s and every part put in come back to you." % ItemDefs.stack_name(e["src"]).to_lower())
 		return out
 	if bool(row.get("heading", false)):
 		return out

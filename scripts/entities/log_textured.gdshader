@@ -7,18 +7,30 @@ shader_type spatial;
 uniform sampler2DArray textures : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float bark_layer = -1.0;
 uniform float end_layer = -1.0;
-// Per log or stump (EntityViews._wood_material): instance uniforms, so
-// every log of a species shares one material.
-instance uniform float top_radius = 0.2;
-instance uniform float bottom_radius = 0.2;
+// Every log and stump of a species shares one material (EntityViews._wood_material),
+// so the sizes of each one come from its own CylinderMesh, not from uniforms:
+// instance uniforms ran out (the global buffer holds about 4,096 instances,
+// and a world has thousands of logs), and the logs past that drew their bark
+// at a different scale each time they were rebuilt (Kyle, 2026-12-20).
 uniform vec3 flat_colour : source_color = vec3(0.4, 0.3, 0.2);
 
 varying vec3 obj;
 varying float cap;
+varying vec2 cap_uv;   // across a cut face, 0..1 from rim to rim
+varying float mid_radius;   // the side's radius halfway up
 
 void vertex() {
 	obj = VERTEX;
 	cap = abs(NORMAL.y) > 0.7 ? 1.0 : 0.0;
+	// CylinderMesh maps the top cap's disc into the UV square centred on
+	// (0.25, 0.75) and the bottom cap's into the one on (0.75, 0.75), mirrored
+	// in v; scaled up here to the whole disc.
+	cap_uv = NORMAL.y > 0.0 ? (UV - vec2(0.25, 0.75)) * 2.0 + 0.5
+		: vec2(UV.x - 0.75, 0.75 - UV.y) * 2.0 + 0.5;
+	// On the sides the normal's slope is (bottom - top radius) / height, so
+	// every side vertex gives the same radius at mid-height.
+	float slope = NORMAL.y / max(length(NORMAL.xz), 1e-4);
+	mid_radius = length(VERTEX.xz) + slope * VERTEX.y;
 }
 
 void fragment() {
@@ -26,11 +38,9 @@ void fragment() {
 	if (layer < 0.0) {
 		ALBEDO = flat_colour;
 	} else if (cap > 0.5) {
-		float r = obj.y > 0.0 ? top_radius : bottom_radius;
-		vec2 uv = obj.xz / (2.0 * r) + 0.5;
-		ALBEDO = texture(textures, vec3(uv, layer)).rgb;
+		ALBEDO = texture(textures, vec3(cap_uv, layer)).rgb;
 	} else {
-		float r = mix(bottom_radius, top_radius, 0.5);
+		float r = mid_radius;
 		float tiles = max(1.0, round(6.2832 * r));
 		float a = atan(obj.z, obj.x) / 6.2832;
 		// Mip level from the seam-free half of the circle, so the wrap seam

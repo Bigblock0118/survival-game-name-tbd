@@ -10,11 +10,14 @@
 	},
 
 	"body": {
-		"_about": "Core temperature. Below comfort_c (the coldest air you are comfortable in with nothing on; the rough fibre starting clothes take about 1 degree off, Block Q61) you lose cool_per_c_hour for every degree below it. Work and walking make heat; shivering starts below shiver_below and makes heat but burns food and tires you. Above comfort you warm back toward normal_c. warmth (fire in M4, shelter in M5) adds degrees to the air you feel.",
+		"_about": "Core temperature. Below comfort_c (the coldest air you are comfortable in with nothing on; the rough fibre starting clothes take about 1 degree off, Block Q61) you lose cool_per_c_hour for every degree below it. Work and walking make heat; shivering starts below shiver_below and makes heat but burns food and tires you. Above comfort you warm back toward normal_c, faster the warmer it is (warm_per_c_hour, up to warm_max_per_hour). warmth (fire in M4, shelter in M5) adds degrees to the air you feel.",
 		"normal_c": 37.0,
 		"comfort_c": 11.0,
 		"cool_per_c_hour": 0.13,
 		"warm_per_hour": 1.5,
+		"_warm_more_about": "Warming back up (asked for by Block, 2026-12-20, question 1101; first draft): when the air you feel is above what you need, you warm by warm_per_hour plus warm_per_c_hour for each degree above it, up to warm_max_per_hour, so a big fire close by brings you back faster than a mild afternoon.",
+		"warm_per_c_hour": 0.08,
+		"warm_max_per_hour": 4.0,
 		"exertion_heat_per_hour": 1.0,
 		"shiver_below": 36.0,
 		"shiver_heat_per_hour": 0.35,
@@ -104,7 +107,7 @@
 	},
 
 	"fatigue": {
-		"_about": "Hours awake. Time awake builds it (faster with work, thirst, hunger and shivering); sleep (Z) takes it away at recover_per_hour. Sleep needs at least min_to_sleep hours awake and a core temperature of at least sleep_min_core_c; you wake when rested, or when you get too cold (wake_below_core_c). At collapse_hours you fall asleep where you stand. While every player sleeps, time runs sleep_time_scale times faster.",
+		"_about": "Hours awake. Time awake builds it (faster with work, thirst, hunger and shivering); sleep (Z) takes it away at recover_per_hour, times the bed's bed_rest (data/items.json: 1 on the bare ground or leaf litter, more on a real bed such as the reed mat; Kyle, 2026-12-20). Sleep needs at least min_to_sleep hours awake and a core temperature of at least sleep_min_core_c; you wake when rested, or when you get too cold (wake_below_core_c). At collapse_hours you fall asleep where you stand. While every player sleeps, time runs sleep_time_scale times faster.",
 		"start_awake": 2.0,
 		"exertion_extra_per_hour": 0.5,
 		"recover_per_hour": 2.0,
@@ -222,6 +225,27 @@
 			{"below": 15.0, "name": "Gravely ill", "speed": 0.75, "craft": 0.8, "sprint": false}
 		],
 		"normal_name": "Healthy"
+	},
+
+	"hurt_look": {
+		"_about": "Getting hurt (asked for by Kyle, 2026-12-20; HurtEffects, first-draft tuning). Health lost faster than leak_per_s builds up; once it reaches min_drop the screen rim flashes red (flash_min plus flash_per_health per health lost, up to 1, fading over fade_s), the view flinches (kick_deg_per_health degrees, at most kick_max_deg, settling over kick_s) and a thud plays. Below low_health the rim stays dark red and beats with a heartbeat, beat_slow_s apart at low_health down to beat_fast_s near 0, up to low_max strong. Slow harm (hunger, cold, bad water) is under leak_per_s and never flashes; nothing flashes while asleep.",
+		"min_drop": 2.0,
+		"leak_per_s": 0.5,
+		"flash_min": 0.3,
+		"flash_per_health": 0.035,
+		"fade_s": 0.8,
+		"kick_deg_per_health": 0.18,
+		"kick_max_deg": 3.5,
+		"kick_s": 0.35,
+		"low_health": 25.0,
+		"low_max": 0.6,
+		"beat_slow_s": 1.1,
+		"beat_fast_s": 0.55,
+		"_about_push": "Knockback (asked for by Kyle, 2026-12-20): a bite, goring or burn throws you away from the animal or fire at push_min plus push_per_health m/s per health lost, at most push_max, with a push_up hop.",
+		"push_min": 2.0,
+		"push_per_health": 0.15,
+		"push_max": 5.0,
+		"push_up": 2.2
 	},
 
 	"remedies": {

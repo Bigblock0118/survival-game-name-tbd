@@ -38,6 +38,8 @@ func setup(camera: Camera3D) -> void:
 		"crash": _synth(1.6, 0.05, 2.2, 48.0, 0.6, true),
 		"place": _synth(0.15, 0.06, 30.0, 120.0, 0.4, false),
 		"whiff": _synth(0.12, 0.3, 30.0, 0.0, 0.0, false),
+		"hurt": _synth(0.28, 0.12, 13.0, 68.0, 0.75, false),   # taking a hit (HurtEffects)
+		"heartbeat": _synth_heart(),                            # low health (HurtEffects)
 	}
 	for i in 8:
 		var p := AudioStreamPlayer3D.new()
@@ -111,6 +113,27 @@ static func _synth(length: float, lp: float, decay: float, tone_hz: float, tone_
 	return w
 
 
+## A low "lub-dub" heartbeat (HurtEffects at low health).
+static func _synth_heart() -> AudioStreamWAV:
+	var n := int(0.5 * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in n:
+		var t := float(i) / RATE
+		var v := 0.0
+		for beat in [[0.0, 1.0], [0.17, 0.7]]:
+			var dt: float = t - float(beat[0])
+			if dt >= 0.0:
+				v += sin(TAU * 48.0 * dt) * exp(-dt * 22.0) * minf(1.0, dt * 300.0) * float(beat[1])
+		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 30000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.stereo = false
+	w.data = data
+	return w
+
+
 func play(sound: String, at: Vector3, volume_db := 0.0) -> void:
 	if not _sounds.has(sound):
 		return
@@ -171,7 +194,7 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN) -> void:
 		c.queue_free()
 	_build_tool(tool_id)
 	if show_hands:
-		FpHands.build(_tool_pivot, tool_id, hands_look, _material)
+		FpHands.build(_tool_pivot, StoneLooks.split(tool_id)[0], hands_look, _material)
 	LightViews.mark_holder(_tool_pivot, LightViews.HOLDER_LAYERS[0])
 	_tool_pivot.remove_meta(WetLook.META)   # new meshes: WetLook puts its film back on
 
@@ -197,7 +220,7 @@ func _build_tool(tool_id: String) -> void:
 	if model != null:
 		_tool_pivot.add_child(model)
 		return
-	match tool_id:
+	match StoneLooks.split(tool_id)[0]:
 		"hands":
 			if not show_hands:   # FpHands draws the bare hand
 				_part(BoxMesh.new(), Vector3(0.09, 0.09, 0.16), Vector3(0, 0, 0), Vector3.ZERO, skin)

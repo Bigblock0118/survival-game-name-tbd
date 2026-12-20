@@ -38,6 +38,7 @@ var _spawn_point := Vector3.ZERO
 var net: NetSession
 var remote_players: RemotePlayers
 var emote_wheel: EmoteWheel
+var hurt_fx: HurtEffects   # getting hurt: red flash, flinch, low-health heartbeat (Kyle)
 var coop_panel: CoopPanel
 var local_pid := 1
 var _menu_open := false
@@ -65,6 +66,8 @@ func _ready() -> void:
 	_build_environment()
 	hud = HUD.new()
 	add_child(hud)
+	hurt_fx = HurtEffects.new()   # over the HUD, under its panels and menus
+	hud.add_child(hurt_fx)
 	hud.options.changed.connect(_option_changed)
 	hud.resume_pressed.connect(func(): _set_paused(false))
 	hud.save_pressed.connect(_quicksave)
@@ -73,6 +76,9 @@ func _ready() -> void:
 	hud.menu_pressed.connect(func(): _leave_game(false))
 	hud.coop_pressed.connect(_open_coop)
 	hud.world_pause_pressed.connect(func(): net.set_world_paused(not net.world_paused))
+	hud.death.wake_pressed.connect(_close_death)
+	hud.death.load_pressed.connect(func(): if _quickload(): _close_death())
+	hud.death.menu_pressed.connect(func(): _leave_game(false))
 	hud.show_loading("Generating world...")
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -123,6 +129,7 @@ func _start_world() -> void:
 	authority.setup(world, entities, clock)
 	authority.feedback.connect(func(pid, text): if pid == local_pid: hud.message(text, 6.0))
 	authority.player_respawned.connect(_on_respawned)
+	authority.player_died.connect(_on_died)
 	var spawn := _find_spawn()
 	_spawn_point = spawn
 	authority.add_player(1, spawn)
@@ -204,6 +211,9 @@ func _start_world() -> void:
 	hud.add_child(emote_wheel)
 	emote_wheel.can_open = _can_emote
 	emote_wheel.picked.connect(func(id): player.emote(id))
+	authority.player_pushed.connect(func(pid, push): if pid == player.player_id: player.knockback(push))
+	hurt_fx.hurt.connect(func(lost): player.flinch(HurtEffects.kick_deg(lost), float(HurtEffects.cfg()["kick_s"])))
+	hurt_fx.heartbeat.connect(func(share): player.feedback.play("heartbeat", player.eye_position(), lerpf(-14.0, -3.0, share)))
 	player.workpiece_opened.connect(_open_workpiece)
 	player.inspected.connect(_on_inspected)
 	player.storage_opened.connect(_open_storage)
@@ -277,7 +287,7 @@ func _can_emote() -> bool:
 ## The first-day tips (Options → Gameplay → Tips at the start).
 func _start_tips() -> void:
 	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on limestone hills. G → \"Your first day\" walks you through the first tools.", 14.0)
-	hud.tip("Right-click a stick or chert stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
+	hud.tip("Right-click a stick or knapping stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
 	hud.tip("Nights are near freezing: have a fire going by dusk and sleep beside it (Z). The first day stays dry. Watch your body heat, water, food and rest (top left); drink at the stream with E.", 18.0)
 
 
@@ -306,6 +316,7 @@ func _start_net(launch: Dictionary) -> void:
 	authority.feedback.connect(net.host_feedback)
 	authority.player_respawned.connect(net.host_respawned)
 	authority.player_died.connect(net.host_died)
+	authority.player_pushed.connect(net.host_pushed)
 	net.joined.connect(_on_net_joined)
 	net.left.connect(_back_to_menu)
 	net.result_arrived.connect(_on_net_result)
@@ -354,6 +365,8 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 				_open_storage(int(res["id"]))
 			elif res.get("action", "") == "open_woodpile":
 				_open_woodpile(int(res["id"]))
+			elif res.has("lie_at"):
+				player.lie_at(res["lie_at"])
 
 
 ## Another player swung, scooped, struck, placed, threw, ate or drank: play
@@ -406,7 +419,37 @@ func _on_respawned(pid: int, pos: Vector3) -> void:
 		return
 	player.position = pos
 	player.velocity = Vector3.ZERO
+	hurt_fx.reset()
+	if not hud.death.visible:   # the death screen closed the panels and holds the mouse
+		_close_panels()
+
+
+## The local player died: the death screen (Kyle, 2026-12-20) covers the
+## move back to the spawn point until they press Get up. Playing alone the
+## world waits meanwhile, like the Esc menu.
+func _on_died(pid: int, cause: String, at: Vector3) -> void:
+	if pid != local_pid:
+		return
 	_close_panels()
+	if _menu_open:
+		hud.set_paused(false)
+	var p: Dictionary = authority.players.get(pid, {})
+	var online := net != null and net.online()
+	hud.death.open({"cause": cause, "at": at, "spawn": p.get("spawn", _spawn_point),
+		"lived_h": float(p.get("last_life_h", -1.0)), "deaths": int(p.get("deaths", 0)),
+		"can_load": not online and SaveSlots.newest_save(world_id) != ""})
+	_menu_open = true
+	player.input_enabled = false
+	_apply_pause()
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+## Get up after dying: back to playing at the spawn point.
+func _close_death() -> void:
+	if not hud.death.visible:
+		return
+	hud.death.close()
+	_set_paused(false)
 
 
 ## Where the spawn search starts (also where the first regions are made).
@@ -515,6 +558,8 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
+	if hud.death.visible:   # only the death screen's buttons while it is up
+		return
 	if event.keycode == KEY_TAB and not _menu_open:
 		if get_viewport().gui_get_focus_owner() is LineEdit:
 			return
@@ -524,6 +569,8 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if hud.death.visible:
 		return
 	match event.keycode:
 		KEY_ESCAPE:
@@ -752,20 +799,22 @@ func _quicksave() -> void:
 
 
 ## F9 / Esc → Load last save: the newer of the world's save and autosave.
-func _quickload() -> void:
+## Says whether it loaded.
+func _quickload() -> bool:
 	if net.is_client():
 		hud.message("Only the host loads a save.")
-		return
+		return false
 	if net.client_count() > 0:
 		hud.message("Can't load while others are connected: stop hosting first (Esc → Co-op).")
-		return
+		return false
 	var path := SaveSlots.newest_save(world_id)
 	var err := _load_save(path) if path != "" else "No save yet: Esc → Save (F5) makes one."
 	if err != "":
 		hud.message(err)
-		return
+		return false
 	if _menu_open:
 		_set_paused(false)
+	return true
 
 
 ## Load the save at `path` into the running world and put the player where it
@@ -782,6 +831,7 @@ func _load_save(path: String) -> String:
 	player.flying = pv["flying"]
 	player.velocity = Vector3.ZERO
 	player._apply_look()
+	hurt_fx.reset()   # a save with less health is not a hit
 	var sp = authority.players.get(local_pid, {}).get("spawn")
 	if sp is Vector3:
 		_spawn_point = sp
@@ -846,6 +896,9 @@ func _process(delta: float) -> void:
 	fall_mist.set_light(lighting.last)
 	t = FrameTimes.lap("weather, snow and ice", t)
 	_hud_slow_t -= delta
+	if not get_tree().paused:
+		var hv := authority.vitals(local_pid)
+		hurt_fx.step(Survival.health(hv), bool(hv.get("asleep", false)), delta)
 	_update_hud(_hud_slow_t <= 0.0)
 	t = FrameTimes.lap("HUD text (main._update_hud)", t)
 	ambience.pid = local_pid
@@ -1026,6 +1079,11 @@ func _target_info() -> Array:
 						acts.append(["Hold LMB", Gathering.dig_hint(e).trim_suffix("."), false])
 				else:
 					acts.append(["E", "Gather %s by hand" % ", ".join(pg), true])
+				if Uprooting.can_uproot(e) and not (Gathering.plant_dug(e) and not Gathering.plant_picked(e)):
+					if Uprooting.wants(e, tool):
+						acts.append(["Hold LMB", "Pull it up, roots and all (%d/%d)" % [int(e.get("uproot_work", 0)), Uprooting.pulls_needed(e)], true])
+					else:
+						acts.append(["Hold LMB", Uprooting.hint(e).trim_suffix("."), false])
 			"workpiece":
 				var wl := Crafting.describe(e)
 				var r := Crafting.recipe_of(e)
@@ -1240,6 +1298,13 @@ func _target_info() -> Array:
 	var mc: Vector3i = t["micro"]
 	var bm := world.get_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)
 	title = VoxelDefs.material_name(m)
+	if Shapes.is_bedding(bm):
+		# E lies down on it and sleeps (Kyle, 2026-12-20).
+		title = VoxelDefs.material_name(bm)
+		var tired := float(authority.vitals(local_pid)["awake"]) >= float(Survival.cfg("fatigue")["min_to_sleep"])
+		var rest := float(GameData.item(VoxelDefs.drops(bm)).get("bed_rest", 1.0))
+		var faster := "" if rest <= 1.0 else " (rest comes back %d%% faster)" % roundi((rest - 1.0) * 100.0)
+		acts.append(["E", "Lie down and sleep" + faster if tired else "Sleep: you're not tired enough yet", tired])
 	if Farming.is_tilled(bm):
 		info = Farming.reading(authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
 	var grass_g := TallGrass.at_block(authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))

@@ -60,12 +60,14 @@ static func _cache() -> Dictionary:
 
 
 static func has_model(item_id: String) -> bool:
+	item_id = StoneLooks.split(item_id)[0]   # "<item>~<stone>": the item's model, recoloured
 	return item_id != "" and not item_id.begins_with("_") and ((_cache()["boxes"] as Dictionary).has(item_id) or is_voxelized(item_id))
 
 
 ## True when item_id's model is a voxel stand-in of a smooth pack model. Its
 ## cells keep the pack model's frame (so its lie and grip still fit).
 static func is_voxelized(item_id: String) -> bool:
+	item_id = StoneLooks.split(item_id)[0]
 	return item_id != "" and not item_id.begins_with("_") and (_cache()["cells"] as Dictionary).has(item_id)
 
 
@@ -158,7 +160,32 @@ static func scene_cells(key: String) -> Dictionary:
 
 ## The boxes of item_id's model (see the header), or [] when it has none.
 static func boxes(item_id: String) -> Array:
-	return (_cache()["boxes"] as Dictionary).get(item_id, [])
+	var sp := StoneLooks.split(item_id)
+	var bx: Array = (_cache()["boxes"] as Dictionary).get(sp[0], [])
+	if sp[1] == "" or bx.is_empty():
+		return bx
+	# A tool knapped from another stone: its chert boxes in that stone.
+	var out := []
+	for b in bx:
+		var c := StoneLooks.recolour(Color8(int(b[6]), int(b[7]), int(b[8])), sp[1])
+		out.append([b[0], b[1], b[2], b[3], b[4], b[5], c.r8, c.g8, c.b8])
+	return out
+
+
+## The cell model of a voxelized item (see VOXELIZED), its chert recoloured
+## for a "<item>~<stone>" key; {} when it has none.
+static func cells(item_id: String) -> Dictionary:
+	var sp := StoneLooks.split(item_id)
+	var d: Dictionary = (_cache()["cells"] as Dictionary).get(sp[0], {})
+	if sp[1] == "" or d.is_empty():
+		return d
+	var out := d.duplicate()
+	var cs := []
+	for c in d.get("c", []):
+		var col := StoneLooks.recolour(Color8(int(c[3]), int(c[4]), int(c[5])), sp[1])
+		cs.append([c[0], c[1], c[2], col.r8, col.g8, col.b8])
+	out["c"] = cs
+	return out
 
 
 ## How far to lift a voxelized standing model (a pack tool, head up +Y) once
@@ -166,6 +193,7 @@ static func boxes(item_id: String) -> Array:
 static func lie(item_id: String) -> float:
 	if not is_voxelized(item_id):
 		return -1.0
+	item_id = StoneLooks.split(item_id)[0]
 	return float(((_cache()["cells"] as Dictionary)[item_id] as Dictionary).get("lie", -1.0))
 
 
@@ -173,6 +201,7 @@ static func lie(item_id: String) -> float:
 static func source(item_id: String) -> String:
 	if not is_voxelized(item_id):
 		return ""
+	item_id = StoneLooks.split(item_id)[0]
 	return str(((_cache()["cells"] as Dictionary)[item_id] as Dictionary).get("src", ""))
 
 
@@ -197,7 +226,7 @@ static func mesh(item_id: String) -> Mesh:
 	if has_scene(item_id):
 		return ModelMeshes.merged(PATH + item_id)   # a scene, its parts in one mesh
 	if is_voxelized(item_id):
-		var vm := _cells_mesh((_cache()["cells"] as Dictionary)[item_id])
+		var vm := _cells_mesh(cells(item_id))
 		meshes[item_id] = vm
 		return vm
 	var bx := boxes(item_id)

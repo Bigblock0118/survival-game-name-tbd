@@ -264,6 +264,15 @@ func _run() -> void:
 	await _frames(5)
 	print("died and respawned: deaths=", main.authority.players[1].get("deaths", 0), " at spawn=",
 		player.position.distance_to(main.authority.players[1]["spawn"]) < 0.5, " core=", main.authority.vitals(1)["core"])
+	# The death screen (Kyle, 2026-12-20): up on death, the world waits
+	# behind it, Get up puts you back in play.
+	main.authority._die(1, "hypothermia")
+	await _frames(3)
+	_expect(main.hud.death.visible and main.get_tree().paused and not player.input_enabled
+		and main.hud.death._cause.text == "Of the cold (hypothermia).", "dying opens the death screen and the world waits behind it")
+	main.hud.death.wake_pressed.emit()
+	await _frames(2)
+	_expect(not main.hud.death.visible and not main.get_tree().paused and player.input_enabled, "Get up closes the death screen and play goes on")
 	player.position = before_death
 	main.authority.give_test_kit(1, player.position)
 	main.authority.debug_refill(1)
@@ -294,6 +303,8 @@ func _run() -> void:
 	_expect(is_equal_approx(main._hud_slow_t, main.HUD_SLOW_S), "a full HUD update refreshes the meters at once")
 	Benchmark.SWEEP_SECONDS  # const access check
 	var bench := {}
+	var bench_set := {"shadows": GameSettings.get_value("graphics", "shadows"), "view_m": GameSettings.get_value("graphics", "view_m"),
+		"preset": GameSettings.get_value("graphics", "preset")}
 	main.benchmark.finished.connect(func(path, summary):
 		bench["path"] = path
 		print("benchmark: ", summary, " -> ", path))
@@ -306,9 +317,12 @@ func _run() -> void:
 	var report := FileAccess.get_file_as_string(String(bench.get("path", "")))
 	print(report.substr(report.find("Where each frame")))
 	_expect(report.contains("Where each frame's time goes") and report.contains("game tick (GameAuthority.tick)")
-		and report.contains("animals") and report.contains("chunk meshes (ChunkRenderer)") and report.contains("Settings: view_m"),
+		and report.contains("animals") and report.contains("chunk meshes (ChunkRenderer)") and report.contains("Settings: view_m")
+		and report.contains("One setting changed at a time") and report.contains("shadows off"),
 		"the benchmark report breaks each frame's time down by part")
 	_expect(not FrameTimes.recording(), "the frame time marks stop recording after the benchmark")
+	_expect(GameSettings.get_value("graphics", "shadows") == bench_set["shadows"] and GameSettings.get_value("graphics", "view_m") == bench_set["view_m"]
+		and GameSettings.get_value("graphics", "preset") == bench_set["preset"], "the benchmark puts every graphics option back after trying each")
 	var errs: Array = script_errors.take()
 	_expect(errs.is_empty(), "no script errors while playing (%d: %s)" % [errs.size(), errs.slice(0, 5)])
 	print("BOOT CHECKS: %d failed" % failures)

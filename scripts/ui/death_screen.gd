@@ -1,0 +1,160 @@
+class_name DeathScreen
+extends Control
+## The screen shown when the local player dies (asked for by Kyle,
+## 2026-12-20): what killed you, how long that life lasted, where your things
+## lie, and a button to get up again.
+## The authority has already moved you back to your spawn point with fresh
+## meters (`PlayerSurvival.die`); this screen covers the move and lets you
+## take in what happened. Playing alone the world waits while it is up
+## (main's `_apply_pause`); online it doesn't.
+
+signal wake_pressed
+signal load_pressed
+signal menu_pressed
+
+const FADE_S := 1.0   # the dark comes down over this long (looks only: the buttons work at once)
+const SHADE := Color(0.08, 0.02, 0.01, 0.88)
+
+## One line of advice for the next life, by cause of death.
+const TIPS := {
+	"hypothermia": "Cold creeps up on you. Stay dry, wear what warm clothes you have, and be by a fire or under a roof before night falls.",
+	"thirst": "Drink often: aim at water and press E. Springs and running streams are safer than standing ponds.",
+	"starvation": "Eat before you're very hungry. Hard work and shivering burn through food fast; cattail roots by the water are an easy early meal.",
+	"illness": "Bad water and spoiled food make you ill. Boil pond water, and don't eat food that has gone off.",
+	"drowning": "Watch your breath under water, and come up before it runs out.",
+	"burns": "Lit fires burn. Step out of the flames at once.",
+}
+
+var _shade: ColorRect
+var _panel: PanelContainer
+var _title: Label
+var _cause: Label
+var _body: Label
+var _tip: Label
+var _wake_btn: Button
+var _load_btn: Button
+var _fade := 0.0
+
+
+func _init() -> void:
+	name = "DeathScreen"
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	visible = false
+	_shade = ColorRect.new()
+	_shade.color = SHADE
+	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	_panel = PanelContainer.new()
+	_panel.add_theme_stylebox_override("panel", HUD.panel_style(Color(0.05, 0.04, 0.03, 0.94)))
+	_panel.custom_minimum_size = Vector2(460, 0)
+	center.add_child(_panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	_panel.add_child(box)
+	_title = _line(box, 34)
+	_title.add_theme_font_override("font", UiStyle.heading_font())
+	_title.add_theme_color_override("font_color", Color(0.86, 0.36, 0.26))
+	_cause = _line(box, 20)
+	_body = _line(box, 16)
+	_body.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	_tip = _line(box, 15)
+	_tip.add_theme_color_override("font_color", UiStyle.ACCENT)
+	_wake_btn = _button(box, "Get up", wake_pressed)
+	_load_btn = _button(box, "Load last save", load_pressed)
+	_button(box, "Main menu", menu_pressed)
+
+
+func _line(box: VBoxContainer, size: int) -> Label:
+	var l := Label.new()
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(420, 0)
+	l.add_theme_font_size_override("font_size", size)
+	box.add_child(l)
+	return l
+
+
+func _button(box: VBoxContainer, text: String, sig: Signal) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.pressed.connect(sig.emit)
+	box.add_child(b)
+	return b
+
+
+## Show the screen. `info` holds "cause", "at" (where you fell), "spawn"
+## (where you woke), "lived_h" (game hours that life lasted, < 0 unknown),
+## "deaths" and "can_load".
+func open(info: Dictionary) -> void:
+	var t := texts(info)
+	_title.text = t["title"]
+	_cause.text = t["cause"]
+	_body.text = t["body"]
+	_tip.text = t["tip"]
+	_tip.visible = t["tip"] != ""
+	_load_btn.visible = bool(info.get("can_load", false))
+	_fade = 0.0
+	modulate.a = 0.0
+	visible = true
+	if is_inside_tree():
+		_wake_btn.grab_focus()
+
+
+func close() -> void:
+	visible = false
+
+
+func _process(delta: float) -> void:
+	if visible and _fade < FADE_S:
+		_fade = minf(_fade + delta, FADE_S)
+		modulate.a = _fade / FADE_S
+
+
+## The screen's words for `info` (see `open`), apart from the buttons.
+static func texts(info: Dictionary) -> Dictionary:
+	var cause := str(info.get("cause", ""))
+	var lines: Array[String] = []
+	var lived := float(info.get("lived_h", -1.0))
+	if lived >= 0.0:
+		lines.append(lived_text(lived))
+	var at: Vector3 = info.get("at", Vector3.ZERO)
+	var spawn: Vector3 = info.get("spawn", at)
+	lines.append("Everything you carried lies where you fell, %s." % where_text(at, spawn))
+	lines.append("Your clothes stay on you. You wake back where you started, with fresh strength.")
+	var deaths := int(info.get("deaths", 0))
+	if deaths > 1:
+		lines.append("Deaths in this world: %d." % deaths)
+	return {"title": "You died", "cause": "Of %s." % PlayerSurvival.cause_text(cause),
+		"body": "\n".join(lines), "tip": str(TIPS.get(cause, ""))}
+
+
+## "You lasted 2 days and 5 hours."
+static func lived_text(hours: float) -> String:
+	if hours < 1.0:
+		return "You lasted less than an hour."
+	var days := int(hours / 24.0)
+	var h := int(hours) - days * 24
+	var parts: Array[String] = []
+	if days > 0:
+		parts.append("%d day%s" % [days, "" if days == 1 else "s"])
+	if h > 0:
+		parts.append("%d hour%s" % [h, "" if h == 1 else "s"])
+	return "You lasted %s." % " and ".join(parts)
+
+
+## "about 140 m to the north-east of where you wake", or "right by where you
+## wake" when it is close.
+static func where_text(at: Vector3, spawn: Vector3) -> String:
+	var d := Vector2(at.x - spawn.x, at.z - spawn.z).length()
+	if d < 10.0:
+		return "right by where you wake"
+	var step := 10.0 if d < 200.0 else 50.0
+	return "about %s to the %s of where you wake" % [Units.length(roundf(d / step) * step, 0),
+		ProgressHints.direction_word(spawn, Vector2(at.x, at.z))]

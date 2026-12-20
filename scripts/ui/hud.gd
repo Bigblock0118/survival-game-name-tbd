@@ -56,7 +56,7 @@ Debug       F6 debug menu (items, test kit, time, saves)
 Digging is two steps: loosen or break the ground, then scoop it up.
 Tools wear out with use; better quality lasts longer.
 ## Crafting
-Craft       right mouse with stock (stick, chert stone, raw timber, stalks,
+Craft       right mouse with stock (stick, knapping stone, raw timber, stalks,
             bark, axe head) lays it on a rock, stump, log or the ground;
             E on it: pick what to make from the list by the crosshair;
             knap/carve it where it lies: R turns the outline, right
@@ -147,7 +147,7 @@ Coil pot    built where the clay lies: aim beside it at the next coil's
 ## Staying alive
 Sleep       Z to lie down (and Z to get up); time runs x10 asleep.
             Leaf litter (E under oaks and birches) or a woven mat
-            laid down makes a bed
+            laid down makes a bed; E on it lies you down to sleep
 Swim        Space rises, Ctrl sinks; hold your breath under water
 
 Survival: keep warm, dry, watered, fed and rested (top left). Nights are
@@ -219,6 +219,7 @@ var _sleep_label: Label
 var _paused := false
 var _captions: Label   # sound captions (GameSettings accessibility)
 var options: OptionsPanel
+var death: DeathScreen   # shown when the local player dies (main._on_died)
 
 
 func _ready() -> void:
@@ -266,6 +267,8 @@ func _init() -> void:
 	_world_pause_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_world_pause_note.visible = false
 	_build_pause()
+	death = DeathScreen.new()
+	_root.add_child(death)
 
 
 # --- building ---------------------------------------------------------------

@@ -17,6 +17,8 @@ signal feedback(player_id: int, text: String)
 signal inventory_changed(player_id: int)
 signal player_died(player_id: int, cause: String, at: Vector3)
 signal player_respawned(player_id: int, pos: Vector3)
+## Getting hurt throws the player a little away from what hurt them (Knockback; Kyle).
+signal player_pushed(player_id: int, push: Vector3)
 
 const EYE_HEIGHT := 1.62
 
@@ -355,6 +357,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 			"vessel":
 				return HotStones.tong_seconds(tool_id, ht[1]) if HotStones.can_tong(tool_id) else 0.0
 			"plant":
+				if Uprooting.wants(e, tool_id):
+					return Uprooting.pull_seconds(e, tool_id, ht[1])
 				return Gathering.dig_plant_seconds(tool_id, ht[1], e) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id, e) else 0.0
 			"mortar":
 				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
@@ -401,6 +405,8 @@ func work_progress(pid: int, target: Dictionary) -> float:
 					var need := Fires.strokes_needed(e, ht[0], ht[1], Survival.craft_mult(vitals(pid)))
 					return float(e.get("drill", 0)) / need if need > 0 else 0.0
 				"plant":
+					if Uprooting.wants(e, tool_id):
+						return Uprooting.progress(e)
 					return float(e.get("dig_work", 0)) / Gathering.dig_plant_swings(e, tool_id) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id, e) else 0.0
 				"item":
 					var act := Firewood.action_for(tool_id, e.get("item", ""))
@@ -614,6 +620,10 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return Hunting.strike(self, pid, id, e, tool_id, q)
 	if e["type"] == "carcass":
 		return Butchery.swing(self, pid, id, e, tool_id, q)
+	if e["type"] == "plant" and Uprooting.wants(e, tool_id):
+		return Uprooting.pull(self, pid, id, e, tool_id, q)
+	if e["type"] == "plant" and Gathering.plant_dug(e) and Gathering.plant_picked(e) and not e.has("left") and Uprooting.can_uproot(e):
+		return _fail(pid, Uprooting.hint(e))
 	if e["type"] == "plant" and Gathering.plant_dug(e):
 		if Gathering.can_dig_plant(tool_id, e):
 			return Gathering.dig_plant(self, pid, id, e, tool_id, q)

@@ -219,6 +219,50 @@ static func stand_y(world: VoxelWorld, x: int, z: int) -> int:
 	return y
 
 
+## Entity types that take the block they stand on, so no tall grass grows
+## there (asked for by Kyle, 2026-12-20: plants came up inside the grass, and
+## things shouldn't stand in it): wild plants and the things a player sets up
+## on the ground. Items lying in the grass press it flat instead
+## (TallGrassView), and a wild fire burns it (FireSpread).
+const CLEARS := ["plant", "fire", "storage", "rack", "trap", "woodpile", "mortar", "compost", "beehive", "vessel", "workpiece"]
+
+
+## Whether entity e takes the block it stands on (CLEARS).
+static func clears(e: Dictionary) -> bool:
+	return CLEARS.has(str(e.get("type", ""))) and not (e["type"] == "fire" and e.has("wild"))
+
+
+## Whether a plant or a thing set up on the ground stands on grass block b,
+## which then grows no tall grass: the two never stand one inside the other.
+## TallGrassView leaves such stands out the same way.
+static func cleared_at(a: GameAuthority, b: Vector3i) -> bool:
+	var base := stand_base(a.world, b.x, b.y, b.z)
+	for e in a.entities.within_xz(Vector3(b.x + 0.5, base, b.z + 0.5), 0.75, CLEARS):
+		var p: Vector3 = e["pos"]
+		if clears(e) and floori(p.x) == b.x and floori(p.z) == b.z and absf(p.y - base) < 0.6:
+			return true
+	return false
+
+
+## Whether placing `item` at `target` (a right-click, PlaceUses) is refused
+## because tall grass stands where it would go (decided by Kyle, 2026-12-20):
+## a fire, a trap, a store, a rack, a woodpile, a mortar, a bin, a hive, a
+## hot-stone pit or a building piece needs the grass pulled or cut first.
+## Set down there, it keeps the grass from growing back (cleared_at).
+static func placing_blocked(a: GameAuthority, item: String, target: Dictionary) -> bool:
+	if not bool(cfg().get("clear_to_place", true)) or target.get("kind", "") != "voxel" or not target.has("micro"):
+		return false
+	if not (Traps.is_trap_item(item) or Mortars.is_mortar_item(item) or Compost.is_bin_item(item) or Bees.is_hive_item(item)
+			or DryingRacks.is_rack_item(item) or Storage.is_placeable(item) or HotStones.is_pit_liner(item)
+			or Woodpiles.starts_pile(item) or Fires.is_tinder(item) or Shapes.is_shape_item(item)):
+		return false
+	var n: Vector3i = target.get("normal", Vector3i(0, 1, 0))
+	var g := GameAuthority.block_of(target["micro"])
+	if n != Vector3i(0, 1, 0):
+		g = g + n + Vector3i(0, -1, 0)   # set against a side: the ground under where it goes
+	return at_block(a, g) >= float(cfg()["min_growth"])
+
+
 ## Height the stand at column (x, z) grows from, on its grass block y: half a
 ## block lower on a half-height grass block (quarter-block terrain).
 static func stand_base(world: VoxelWorld, x: int, y: int, z: int) -> float:
@@ -259,9 +303,10 @@ static func cuts_with(tool_id: String) -> bool:
 	return false
 
 
-## Growth of the stand on block b, or -1 if that block carries none.
+## Growth of the stand on block b, or -1 if that block carries none (or a
+## plant or a placed thing stands there instead: cleared_at).
 static func at_block(a: GameAuthority, b: Vector3i) -> float:
-	if stand_y(a.world, b.x, b.z) != b.y:
+	if stand_y(a.world, b.x, b.z) != b.y or cleared_at(a, b):
 		return -1.0
 	return growth(a.grass, b.x, b.z, a.clock.hours)
 

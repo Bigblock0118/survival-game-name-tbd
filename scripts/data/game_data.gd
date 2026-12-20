@@ -643,6 +643,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 			errors.append("%s: dig 'with' must be loosen (digging tools) or cut (axes, sharp edges)" % w)
 		if float(d.get("density", 0.0)) <= 0.0 or float(d.get("density", 0.0)) > 1.0 or float(d.get("regrow_days", 0.0)) <= 0.0:
 			errors.append("%s: density must be in (0, 1] and regrow_days above 0" % w)
+		if d.has("uproot") and (int(d["uproot"].get("work", 0)) < 1 or not ["hand", "loosen"].has(str(d["uproot"].get("with", "hand")))):
+			errors.append("%s: uproot needs work of 1 or more, and 'with' hand or loosen" % w)
 		if d.has("dig") and float(d["dig"].get("work", 0.0)) <= 0.0:
 			errors.append("%s: dig needs work above 0" % w)
 		if typeof(d.get("color")) != TYPE_ARRAY or (d["color"] as Array).size() != 3:
@@ -710,7 +712,7 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	var items: Dictionary = db["items"]
 	var materials: Dictionary = db["materials"]
 	for k in ["tinder_minutes", "catch_minutes", "embers_hours", "max_pieces", "max_moisture", "max_drill_factor",
-			"hours_per_kg", "ref_burn_rate", "peak_c", "full_radius_m", "radius_m", "ref_heat_value", "heat_min", "heat_max",
+			"hours_per_kg", "ref_burn_rate", "peak_c", "felt_mult", "full_radius_m", "radius_m", "ref_heat_value", "heat_min", "heat_max",
 			"cook_minutes", "max_cooking"]:
 		if not fr.has(k) or float(fr[k]) <= 0.0:
 			errors.append("fire.json: '%s' is missing or not above 0" % k)
@@ -1248,7 +1250,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 			return
 	var need := {
 		"climate": ["night_min_c", "day_max_c", "coldest_hour", "warmest_hour"],
-		"body": ["normal_c", "comfort_c", "cool_per_c_hour", "warm_per_hour", "exertion_heat_per_hour", "shiver_below",
+		"body": ["normal_c", "comfort_c", "cool_per_c_hour", "warm_per_hour", "warm_per_c_hour", "warm_max_per_hour", "exertion_heat_per_hour", "shiver_below",
 			"shiver_heat_per_hour", "sleep_comfort_penalty_c", "fatal_below", "stages"],
 		"wetness": ["soaked_depth_m", "soak_per_hour", "dry_base_per_hour", "dry_per_c_hour", "comfort_penalty_c", "stages"],
 		"hydration": ["start", "drain_per_hour", "exertion_drain_per_hour", "sleep_mult", "sip_amount", "sip_seconds",
@@ -1535,9 +1537,18 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		if not d.has("wear") or float(cl.get("comfort_c", -1.0)) < 0.0 or not (float(cl.get("wet_keep", -1.0)) >= 0.0 and float(cl.get("wet_keep", -1.0)) <= 1.0):
 			_err.call(w, "clothing needs a wear slot and clothing {comfort_c >= 0, wet_keep 0-1}")
 	if d.has("quarried"):
-		var qd: Dictionary = d["quarried"]
-		if str(qd.get("from", "")) == "" or float(qd.get("chance", 0.0)) <= 0.0 or float(qd.get("chance", 0.0)) > 1.0:
-			_err.call(w, "quarried needs a block type 'from' and a chance in (0, 1]")
+		for qd: Dictionary in Salvage.quarry_entries(d):
+			if str(qd.get("from", "")) == "" or float(qd.get("chance", 0.0)) <= 0.0 or float(qd.get("chance", 0.0)) > 1.0:
+				_err.call(w, "quarried needs a block type 'from' and a chance in (0, 1]")
+			if qd.has("material") and not (db["materials"] as Dictionary).has(str(qd["material"])):
+				_err.call(w, "quarried material '%s' is not a material" % qd["material"])
+	if d.has("by_material"):
+		for mat in d["by_material"]:
+			var bm: Dictionary = d["by_material"][mat]
+			if not (db["materials"] as Dictionary).has(mat):
+				_err.call(w, "by_material '%s' is not a material" % mat)
+			if str(bm.get("name", "")) == "":
+				_err.call(w, "by_material '%s' needs a name" % mat)
 	if d.has("breaks_leave"):
 		var leave_sum := 0.0
 		for opt in d["breaks_leave"]:

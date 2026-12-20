@@ -18,6 +18,7 @@ window/size/viewport_height=900
 anti_aliasing/quality/msaa_3d=1
 rendering_device/driver.windows="d3d12"
 rendering_device/d3d12/max_resource_descriptors=524288
+limits/global_shader_variables/buffer_size=262144
 
 [shader_globals]
 

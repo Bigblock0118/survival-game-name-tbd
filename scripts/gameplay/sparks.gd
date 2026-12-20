@@ -35,7 +35,7 @@ static func has_amadou(a: GameAuthority, pid: int) -> bool:
 ## Why sparks can't light this fire now, or "" when they can.
 static func refusal(a: GameAuthority, pid: int, e: Dictionary, tool_id: String) -> String:
 	if not has_striker(a, pid, tool_id):
-		return "Strike the pyrite with a flint or chert edge: carry a sharp flake, a chert stone or a hand axe."
+		return "Strike the pyrite with a flint or chert edge: carry a sharp flake, a knapping stone or a hand axe."
 	if has_amadou(a, pid):
 		return ""
 	var t: Dictionary = e.get("tinder", {})

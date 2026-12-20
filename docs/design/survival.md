@@ -5,9 +5,11 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 - Survival (M3): meters live per player in the authority and step in fixed game-minute steps; numbers live in `data/survival.json`.
   The tick catches a long jump up for `GameAuthority.SURVIVE_BUDGET_US` a frame (`PlayerSurvival.step_all(a, budget_us)`: a time skip's 48 hours is 2,880 steps, over a second in one frame; asked for by Kyle, 2026-12-20); `survive_now()` with no budget does it all at once (tests), and both end with the same meters.
   Fire and shelter warm players through `GameAuthority.warmth_sources`.
+  Below the temperature you need you cool by `cool_per_c_hour` for each degree short; above it you warm back by `warm_per_hour` plus `warm_per_c_hour` for each degree over, up to `warm_max_per_hour` (Block, 2026-12-20: a fire's warmth felt too small), so a big fire close by brings you back faster.
   Water wets you in proportion to its depth where you stand (soaked at chest height).
   Standing in a lit fire burns you (`FireBurns`, see `docs/design/fire.md`): no healing while you burn, and a death at 0 health is "burns" (Kyle, 2026-12-20).
   Death drops everything carried where you died and respawns you at the spawn point.
+  A death screen (`DeathScreen`, asked for by Kyle, 2026-12-20) covers the respawn: what killed you, how long that life lasted (`last_life_h`, counted from `life_start_h`), which way and how far your things lie from where you wake, a tip for that cause, and Get up / Load last save / Main menu; playing alone the world waits while it is up.
   Energy burn was lowered after the M6 playtest (50 kcal an hour resting, 45 more working), and again by Block on 2026-12-19 (35 resting, 30 more working, 30 more shivering).
   Easing the early game (Block, 2026-12-19, "the realistic digestion set"): a new game starts with a full belly (3,000 kcal), the stomach empties at 30 bulk an hour (a full meal in about 3 game hours, like a real stomach), so raw cattail roots alone can cover a working hour, nutrient groups fade at 0.4 an hour, and "Hungry" starts below 1,200 kcal.
   A food stage with `heals` (Hungry) doesn't stop health recovering; Very hungry and Starving do (`Survival.step`).

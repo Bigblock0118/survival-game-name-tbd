@@ -815,7 +815,15 @@ static func describe(e: Dictionary) -> PackedStringArray:
 
 ## The warmest fire near a player: degrees C it adds to the air they feel.
 static func warmth_for(a: GameAuthority, pid: int) -> float:
-	return warmth_near(a.entities, a.players[pid]["pos"])
+	return felt_warmth(warmth_near(a.entities, a.players[pid]["pos"]))
+
+
+## Degrees C a person feels from a fire whose air warmth is `air_warmth`:
+## radiant heat on the side facing it warms a body far more than the air
+## (fire.json felt_mult; Block, 2026-12-20). Players only: food, racks and
+## rooms use the air warmth.
+static func felt_warmth(air_warmth: float) -> float:
+	return air_warmth * float(cfg()["felt_mult"])
 
 
 ## Keys a fire pit can hold and still have nothing to step (Fires.make_fire

@@ -1,6 +1,7 @@
 class_name HeatTreating
 extends RefCounted
-## Heat-treating chert (M4, placed by Block): bury nodules under a fire pit,
+## Heat-treating chert, flint and quartzite (M4, placed by Block; the stones
+## in heat_treat.materials, 2026-12-20): bury nodules under a fire pit,
 ## burn a fire over them, and dig them out once the pit has cooled, the next
 ## day. Treated stone ("heat_treated" condition) fractures more cleanly: fewer
 ## accidental breaks while knapping and a better cutting edge.
@@ -42,16 +43,19 @@ static func bury(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	var st = Inventory.get_slot(inv, addr)
 	if st == null:
 		return a._fail(pid, "")
+	var stone := ItemDefs.stone_of(st)
+	if stone != "" and not (cfg().get("materials", ["chert"]) as Array).has(stone):
+		return a._fail(pid, "Heat does nothing for %s: only fine-grained flint, chert and quartzite flake better for it. Put it on a burning fire instead to heat it as a boiling stone." % GameData.material(stone).get("name", stone).to_lower())
 	var list := buried(e)
 	if list.size() >= int(cfg()["max_buried"]):
 		return a._fail(pid, "There's no room to bury more stones under this pit (%d)." % int(cfg()["max_buried"]))
-	var stone := Inventory.remove(inv, addr, 1)
-	list.append({"stack": stone, "heat_h": 0.0, "cool_h": 0.0})
+	var taken := Inventory.remove(inv, addr, 1)
+	list.append({"stack": taken, "heat_h": 0.0, "cool_h": 0.0})
 	e["buried"] = list
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You bury the %s under the fire pit. Lay a fire over it and keep it burning about %s, then let the pit cool before digging it out." % [
-		ItemDefs.item_name(stone["item"]).to_lower(), Fires.game_time(float(cfg()["treat_hours"]))])
+		ItemDefs.stack_name(taken).to_lower(), Fires.game_time(float(cfg()["treat_hours"]))])
 	return {"ok": true, "action": "bury", "id": id, "position": e["pos"]}
 
 
@@ -116,11 +120,11 @@ static func dig_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dicti
 	list.remove_at(list.size() - 1)
 	a.entities.changed(id)
 	var cond := _cond(st)
-	var text := "You dig out the %s: glossy and reddened, it will flake cleanly." % ItemDefs.item_name(st["item"]).to_lower()
+	var text := "You dig out the %s: glossy and reddened, it will flake cleanly." % ItemDefs.stack_name(st).to_lower()
 	if cond == "flawed" and float(s["heat_h"]) > 0.0 and treated(s):
-		text = "You dig out the %s: it crazed in the heat and is cracked through." % ItemDefs.item_name(st["item"]).to_lower()
+		text = "You dig out the %s: it crazed in the heat and is cracked through." % ItemDefs.stack_name(st).to_lower()
 	elif not treated(s):
-		text = "You dig out the %s. It wasn't heated long enough to change." % ItemDefs.item_name(st["item"]).to_lower()
+		text = "You dig out the %s. It wasn't heated long enough to change." % ItemDefs.stack_name(st).to_lower()
 	a.feedback.emit(pid, text)
 	return {"ok": true, "action": "dig_out", "item": st["item"], "condition": cond}
 

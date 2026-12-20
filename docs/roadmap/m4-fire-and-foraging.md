@@ -168,6 +168,13 @@ Rain comes with weather.)
   - Death from it is "burns"; burns heal like other harm once you are out.
   - Laid, unlit or dead fires don't burn; stepping over a fire pit (feet a metre above it) doesn't either.
   - Open: questions 1050 to 1052 (the numbers, whether wet or worn clothes protect, and lasting burn wounds).
+- **A fire's warmth is stronger (asked for by Block, 2026-12-20: "warming buff from fire is too small").**
+  **First draft built on `claude/project-thread-g1jgcg`:**
+  - A player feels a fire's heat at `felt_mult` (2) times the air warmth (`data/fire.json`, `Fires.felt_warmth`): up to about 28 degrees beside a well-burning fire of good wood, up from 14, since its heat reaches a body mostly as radiant heat.
+    Only players feel the extra; food spoiling, drying racks and room warmth still use the air warmth, so they don't change.
+  - Warming back up is faster the warmer you feel: above the temperature you need, `warm_per_hour` (1.5 degrees a game hour) plus `warm_per_c_hour` (0.08) for each degree above it, up to `warm_max_per_hour` (4) (`data/survival.json` body, `Survival.step`).
+    Beside a good fire on a cold night that is about 3 to 4 degrees a game hour, instead of 1.5 whatever the fire.
+  - Open: questions 1100 to 1102 (how strong, how fast you warm back up, and whether the reach or the embers should give more too).
 - **Flint and pyrite sparks (decided by Block, 2026-12-16):** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou.
   Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops).
   It pairs with the amadou ember-catcher (tall grass, PR 19).
@@ -365,6 +372,11 @@ First draft built (rules in `PlantGrowth` and `PlantPlacement`, numbers in `data
   At most 1,500 spread-born stands exist, so saves stay small.
   Bare dirt the player opened up next to grass turns back into grass (a quarter chance per game day), and laid cut sod roots into grass after 3 game days; tall grass then grows in from nothing.
   Only ground the player has edited is watched, so the generated world doesn't change by itself.
+- **Pulling plants up by the roots (decided by Kyle, 2026-12-20):** a wild plant can be pulled up and gone for good, so picked plants don't leave roots that can never be cleared.
+  Kyle found picked mullein roots couldn't be broken, and asked for the other plants to work the same way.
+  **First draft built** (`Uprooting`, `uproot` per species in `data/plants.json`): hold the left mouse button on a wild plant; soft plants come up by hand in 1 to 3 pulls, cattail rhizomes and cut hazel or willow stools need a digging stick (they are still dug or cut first as before).
+  What is still on the plant comes up with it (into the pack, the rest dropped where it grew); shellfish, nests, acorns and seams aren't plants and stay as they were; crops on a plot are harvested, not pulled.
+  The pull counts are first-draft choices, open to change.
   The numbers are first-draft tuning in `data/plants.json`.
 - **Status for whoever picks this up:** done and tested (smoke checks under "plant growth stages"): stages (merged in PR 63), cattail heights, look variants, clumped placement, grass swaths and clump shapes.
   Spreading during play is built too, in the follow-up pull request after PR 63 (smoke checks "grown plants near the player seed new stands" and "bare dirt beside grass turns to grass").

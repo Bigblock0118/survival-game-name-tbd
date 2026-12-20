@@ -236,7 +236,8 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	if felt < comfort:
 		d = heat - float(b["cool_per_c_hour"]) * (comfort - felt)
 	else:
-		d = float(b["warm_per_hour"]) + heat
+		# Warmer air brings you back faster (a big fire close by), up to a cap.
+		d = minf(float(b["warm_max_per_hour"]), float(b["warm_per_hour"]) + float(b["warm_per_c_hour"]) * (felt - comfort)) + heat
 	d -= water_chill_per_hour(depth)
 	v["core"] = minf(normal, float(v["core"]) + d * dt)
 
@@ -259,7 +260,8 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 
 	# Fatigue.
 	if asleep:
-		v["awake"] = maxf(0.0, float(v["awake"]) - float(fa["recover_per_hour"]) * dt)
+		# A better bed brings rest back faster (Kyle, 2026-12-20: item "bed_rest").
+		v["awake"] = maxf(0.0, float(v["awake"]) - float(fa["recover_per_hour"]) * float(v.get("bed_rest", 1.0)) * dt)
 		if float(v["core"]) < float(fa["wake_below_core_c"]):
 			v["asleep"] = false
 			events.append({"kind": "wake", "text": "You wake up shivering: too cold to sleep here. Find warmth (fire and shelter come later; F6 has a stand-in)."})
@@ -270,6 +272,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 		v["awake"] = float(v["awake"]) + (1.0 + act * float(fa["exertion_extra_per_hour"])) * fatigue_mult(v) * dt
 		if float(v["awake"]) >= float(fa["collapse_hours"]):
 			v["asleep"] = true
+			v.erase("bed_rest")   # collapsed where you stood, not in a bed
 			events.append({"kind": "collapse", "text": "Exhausted, you collapse and fall asleep where you stand."})
 
 	# Breath (asked for by Block with swimming): it runs down while your head

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://iiqytgxg2yu2"
+path="res://.godot/imported/obsidian_side.png-74da5fbc6d13b609e620eca6bec7f62b.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/obsidian_side.png"
+dest_files=["res://.godot/imported/obsidian_side.png-74da5fbc6d13b609e620eca6bec7f62b.image"]
+
+[params]
+

@@ -70,6 +70,10 @@ static func has_model(tool_id: String) -> bool:
 
 ## The model for tool_id, or null when it has none.
 static func build(tool_id: String, mat: Callable) -> Node3D:
+	# "<tool>~<stone>": a tool knapped from flint, obsidian...: its voxel
+	# model with the chert recoloured (StoneLooks); the built ones stay chert.
+	var key := tool_id
+	tool_id = StoneLooks.split(key)[0]
 	if not has_model(tool_id):
 		return null
 	if MapModels.has_model(tool_id):
@@ -90,11 +94,12 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 	if not pack.is_empty():
 		var near := str((pack["near"] as Array)[0])
 		# Its blocky voxel stand-in when there is one (question 580, Block).
-		var inst: Node3D = VoxelItems.node("held." + tool_id)
+		var stone_sfx := key.trim_prefix(tool_id)   # "" or "~<stone>"
+		var inst: Node3D = VoxelItems.node("held." + tool_id + stone_sfx)
 		if inst == null and near.begins_with(VoxelItems.PATH):
-			inst = VoxelItems.node(near.trim_prefix(VoxelItems.PATH))   # "voxel:<id>": its voxel model
+			inst = VoxelItems.node(near.trim_prefix(VoxelItems.PATH) + stone_sfx)   # "voxel:<id>": its voxel model
 		if inst == null and VoxelItems.is_voxelized(tool_id) and near.ends_with(VoxelItems.source(tool_id)):
-			inst = VoxelItems.node(tool_id)
+			inst = VoxelItems.node(key)
 		if inst == null:
 			inst = ModelMeshes.instance(near)
 		if inst != null:
@@ -114,7 +119,7 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 	if CopperModels.has_held(tool_id):
 		t.add_child(CopperModels.build(tool_id))   # the voxel copper tools and bellows
 		return t
-	var packed := pack_model(tool_id)
+	var packed := pack_model(key)
 	if packed != null:
 		t.add_child(packed)
 		return t
@@ -723,11 +728,13 @@ static func paddle(width: float, length: float) -> PackedVector2Array:
 ## Block's primitive tool pack model for tool_id (its scene, chert reddened),
 ## or null when the tool isn't in the pack or the file is missing.
 static func pack_model(tool_id: String) -> Node3D:
+	var key := tool_id   # "<tool>~<stone>" draws its chert in that stone
+	tool_id = StoneLooks.split(key)[0]
 	if not PACK.has(tool_id):
 		return null
 	# The blocky voxel stand-in of the pack model (question 580, Block): same
 	# frame, chert already reddened by the voxelizer.
-	var vox := VoxelItems.node(tool_id)
+	var vox := VoxelItems.node(key)
 	if vox != null and VoxelItems.source(tool_id).begins_with("tools/"):
 		return vox
 	if vox != null:

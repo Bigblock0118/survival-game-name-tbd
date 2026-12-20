@@ -37,6 +37,80 @@ static func entities_for_column(gen: WorldGenerator, cc: Vector2i, n: Dictionary
 	out.append_array(GroundStone.place_slabs(gen, fz_list, frx, n["river"], r))
 	out.append_array(GroundStone.place_basin_slabs(gen, gen._bfords_of(Vector2i(floori(float(r.position.x) / WorldGenerator.REGION), floori(float(r.position.y) / WorldGenerator.REGION))), r))
 	out.append_array(_cave_finds(gen, cc))
+	out.append_array(_volcanic_stones(gen, r))
+	return out
+
+
+## Knapping stones (Block, 2026-12-20): which stone a river-worn stone on a
+## bank or bar is, from its own roll (BANK_STONES: chert most, then flint,
+## quartzite and vein quartz); basalt inside a volcanic field.
+const BANK_STONES := [["chert", 0.55], ["flint", 0.75], ["quartzite", 0.9], ["quartz", 1.0]]
+## Share of the outcrops' surface stones and the caves' finds that are flint
+## (flint forms in limestone like chert).
+const OUTCROP_FLINT := 0.3
+const CAVE_FLINT := 0.3
+## Volcanic field stones: one chance per FIELD_CELL m cell; basalt cobbles
+## from FIELD_BASALT_FROM field strength, obsidian lumps from FIELD_OBSIDIAN_FROM.
+const FIELD_CELL := 4
+const FIELD_BASALT_FROM := 0.15
+const FIELD_BASALT_CHANCE := 0.1
+const FIELD_OBSIDIAN_FROM := 0.6
+const FIELD_OBSIDIAN_CHANCE := 0.15
+
+
+static func bank_stone(gen: WorldGenerator, a: int, b: int, c: int, x: int, z: int) -> String:
+	var roll := WorldGenerator.hash3(a, b, c, gen.seed + 977)
+	if field_at(gen, x, z) > 0.0 and roll < 0.5:
+		return "basalt"
+	for e in BANK_STONES:
+		if roll < float(e[1]):
+			return str(e[0])
+	return "chert"
+
+
+static func field_at(gen: WorldGenerator, x: int, z: int) -> float:
+	if Geology.vent_of(floori(x / float(Geology.REGION)), floori(z / float(Geology.REGION)), gen.seed).is_empty():
+		return 0.0
+	if gen._geo_main.is_empty():
+		gen._geo_main = Geology.noises(gen.seed)
+	return Geology.volcanic(x, z, gen.seed, gen._geo_main[0])
+
+
+## Basalt cobbles and obsidian lumps lying on a volcanic field in the block
+## rectangle r (Block chose volcanic rock, 2026-12-20). Last in a column's
+## list, so the ids of everything else stay as they were.
+static func _volcanic_stones(gen: WorldGenerator, r: Rect2i) -> Array:
+	var out: Array = []
+	var v := Geology.vent_of(floori(r.position.x / float(Geology.REGION)), floori(r.position.y / float(Geology.REGION)), gen.seed)
+	if v.is_empty():
+		return out
+	var reach := v[2] * (1.0 + Geology.VENT_WARP) + 4.0
+	if Vector2(r.get_center()).distance_to(Vector2(v[0], v[1])) > reach + 12.0:
+		return out
+	var cell := FIELD_CELL
+	for gz in range(floori(r.position.y / float(cell)), floori((r.end.y - 1) / float(cell)) + 1):
+		for gx in range(floori(r.position.x / float(cell)), floori((r.end.x - 1) / float(cell)) + 1):
+			var x := gx * cell + int(WorldGenerator.hash3(gx, 60, gz, gen.seed) * cell)
+			var z := gz * cell + int(WorldGenerator.hash3(gx, 61, gz, gen.seed) * cell)
+			if not r.has_point(Vector2i(x, z)):
+				continue
+			var t := field_at(gen, x, z)
+			if t < FIELD_BASALT_FROM:
+				continue
+			var roll := WorldGenerator.hash3(gx, 62, gz, gen.seed)
+			var stone := ""
+			if t >= FIELD_OBSIDIAN_FROM and roll < 0.05 + FIELD_OBSIDIAN_CHANCE * (t - FIELD_OBSIDIAN_FROM) / (1.0 - FIELD_OBSIDIAN_FROM):
+				stone = "obsidian"
+			elif roll < FIELD_BASALT_CHANCE + 0.05 * t:
+				stone = "basalt"
+			if stone == "":
+				continue
+			var g := gen._ground(x, z, 0.2 + WorldGenerator.hash3(gx, 63, gz, gen.seed) * 0.6, 0.2 + WorldGenerator.hash3(gx, 64, gz, gen.seed) * 0.6)
+			if g == Vector3.INF:
+				continue
+			var hc := WorldGenerator.hash3(gx, 65, gz, gen.seed)
+			var cond := "flawed" if hc < 0.15 else ("weathered" if hc < 0.35 else "sound")
+			out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", stone, cond), g))
 	return out
 
 
@@ -75,7 +149,8 @@ static func _cave_finds(gen: WorldGenerator, cc: Vector2i) -> Array:
 			elif roll < bone + ochre:
 				out.append(Gathering.make_plant("ochre_seam", pos))
 			elif roll < bone + ochre + chert:
-				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", "chert", "sound"), pos))
+				var cave_stone := "flint" if WorldGenerator.hash3(x, y0, z, gen.seed + Caves.SALT + 8) < CAVE_FLINT else "chert"
+				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", cave_stone, "sound"), pos))
 	return out
 
 
@@ -230,7 +305,7 @@ static func _basin_cobbles(gen: WorldGenerator, r: Rect2i, reg: Vector2i) -> Arr
 						continue
 					if WorldGenerator.hash3(key + salt, 49, side, gen.seed) < WorldGenerator.BANK_CHERT:
 						var hc := WorldGenerator.hash3(key + salt, 54, side, gen.seed)
-						out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", "chert", "flawed" if hc < 0.25 else ("weathered" if hc < 0.6 else "sound")), g))
+						out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", bank_stone(gen, key + salt, 55, side, x, z), "flawed" if hc < 0.25 else ("weathered" if hc < 0.6 else "sound")), g))
 						continue
 					var mat := "limestone" if WorldGenerator.hash3(key + salt, 43, side, gen.seed) < 0.3 else "granite"
 					var cond := "weathered" if WorldGenerator.hash3(key + salt, 44, side, gen.seed) < 0.3 else "sound"
@@ -255,7 +330,7 @@ static func _basin_cobbles(gen: WorldGenerator, r: Rect2i, reg: Vector2i) -> Arr
 			if g == Vector3.INF:
 				continue
 			if WorldGenerator.hash3(fi, 49, j, gen.seed) < WorldGenerator.BANK_CHERT:
-				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", "chert", "weathered"), g))
+				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", bank_stone(gen, fi, 55, j, x, z), "weathered"), g))
 				continue
 			out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", "limestone" if WorldGenerator.hash3(fi, 48, j, gen.seed) < 0.3 else "granite", "sound"), g))
 	return out
@@ -321,7 +396,7 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				# Chert washed out of the limestone hills: river-worn, so
 				# more often weathered or flawed than hill nodules.
 				var hc := WorldGenerator.hash3(key + salt, 54, side, gen.seed)
-				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", "chert", "flawed" if hc < 0.25 else ("weathered" if hc < 0.6 else "sound")), g))
+				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", bank_stone(gen, key + salt, 55, side, x, z), "flawed" if hc < 0.25 else ("weathered" if hc < 0.6 else "sound")), g))
 				continue
 			out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", mat, cond), g))
 	# Cobbles pile up on the gravel bars at the fords.
@@ -343,7 +418,7 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				continue
 			var mat := "limestone" if WorldGenerator.hash3(fi, 48, j, gen.seed) < 0.3 else "granite"
 			if WorldGenerator.hash3(fi, 49, j, gen.seed) < WorldGenerator.BANK_CHERT:
-				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", "chert", "weathered"), g))
+				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", bank_stone(gen, fi, 55, j, x, z), "weathered"), g))
 				continue
 			out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", mat, "sound"), g))
 	out.append_array(_basin_cobbles(gen, r, reg))
@@ -370,13 +445,17 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 					continue
 				var hc := WorldGenerator.hash3(gx, 53, gz, gen.seed)
 				var cond := "flawed" if hc < 0.15 else ("weathered" if hc < 0.4 else "sound")
-				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", "chert", cond), g))
+				var oc_stone := "flint" if WorldGenerator.hash3(gx, 56, gz, gen.seed) < OUTCROP_FLINT else "chert"
+				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", oc_stone, cond), g))
 	cell = 7
 	var spi := 0
 	var species: Array = GameData.plants_cfg("species").keys()
 	species.sort()
 	# Plants grow in patches and clumps (PlantPlacement); one stand per block.
 	var taken := {}
+	# The fallen logs that can lie in r (from trees up to TREE_MARGIN away),
+	# so no stand comes up inside a log or a trunk (_free_site).
+	var logs := _place_deadfall(gen, trees, r.grow(WorldGenerator.TREE_MARGIN))
 	# The ponds around, listed once for every pond and marsh species.
 	var near_ponds := gen._ponds_near(reg)
 	for sp in species:
@@ -391,7 +470,7 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 		if where == "stream_edge":
 			out.append_array(_place_pond_shallows(gen, sp, dens, salt, taken, r, near_ponds))
 		if where == "marsh":
-			out.append_array(_place_marsh(gen, sp, dens, salt, taken, r, near_ponds))
+			out.append_array(_place_marsh(gen, sp, dens, salt, taken, r, near_ponds, logs))
 			continue
 		# Parents whose clumps can reach r (CLUMP_REACH); stands are kept
 		# only inside r, after every earlier claim on the same block.
@@ -413,10 +492,34 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				for e in stands:
 					var ep: Vector3 = e["pos"]
 					var b := Vector2i(floori(ep.x), floori(ep.z))
-					if r.has_point(b) and not taken.has(b):
+					if r.has_point(b) and not taken.has(b) and _free_site(gen, ep, logs):
 						taken[b] = true
 						out.append(e)
 	return out
+
+
+## Whether a plant stand can come up at g: not on a tree's block (trees
+## stand at block centres, like plants) and not under a fallen log of `logs`
+## (asked for by Kyle, 2026-12-20: plants came up inside each other).
+static func _free_site(gen: WorldGenerator, g: Vector3, logs: Array) -> bool:
+	if _trees_around(gen, g, 0.5, false) > 0:
+		return false
+	return not log_over(logs, g)
+
+
+## Whether one of the fallen logs `logs` lies over ground point p (within its
+## radius and LOG_CLEAR of its line, seen from above).
+const LOG_CLEAR := 0.3
+static func log_over(logs: Array, p: Vector3) -> bool:
+	var q := Vector2(p.x, p.z)
+	for lg in logs:
+		var a: Vector3 = lg["pos"]
+		var d: Vector3 = lg["dir"]
+		var b := a + d * float(lg["length"])
+		var c := Geometry2D.get_closest_point_to_segment(q, Vector2(a.x, a.z), Vector2(b.x, b.z))
+		if c.distance_to(q) < float(lg["radius"]) + LOG_CLEAR:
+			return true
+	return false
 
 
 ## Every stand the clump of parent cell (gx, gz) can have, before claims:
@@ -497,7 +600,7 @@ static func _plant_clump(gen: WorldGenerator, sp: String, pd: Dictionary, where:
 ## Marsh edges (asked for by Block): wet ground in a ring up to MARSH_M
 ## beyond the water's edge of every pond and spring pool, on grass or clay,
 ## thicker close to the water and in patches along the shore.
-static func _place_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i, near_ponds: Array[Vector4]) -> Array:
+static func _place_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i, near_ponds: Array[Vector4], logs: Array) -> Array:
 	var out: Array = []
 	var pd := GameData.plant(sp)
 	for pi in near_ponds.size():
@@ -531,6 +634,8 @@ static func _place_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int
 					continue
 				var top := gen.gen_ground(x, gen._surface(x, z), z)
 				if top != VoxelDefs.GRASS and top != VoxelDefs.CLAY:
+					continue
+				if not _free_site(gen, g, logs):
 					continue
 				taken[Vector2i(x, z)] = true
 				out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, g), x, z, salt, gen.seed))

@@ -19,8 +19,11 @@ extends Node3D
 ##
 ## Where something lies on a stand (an item entity on that block), the stand
 ## is drawn pressed flat (GroundLook.GRASS_FLAT), so whatever was dropped in
-## the grass can be seen (Block, 2026-12-19). Each drawn column keeps the
-## ids of the items on it, compared every EDIT_CHECK_SECONDS.
+## the grass can be seen (Block, 2026-12-19). The block of a wild plant or a
+## thing set up on the ground grows no tall grass: it stands in the grass's
+## place, so the two are never drawn one inside the other (asked for by Kyle,
+## 2026-12-20; TallGrass.cleared_at). Each drawn column keeps the ids of the
+## items, plants and placed things on it, compared every EDIT_CHECK_SECONDS.
 ##
 ## Grass comes in smoothly (Block, 2026-12-19: it popped in a 16 m square at
 ## a time). Every column with a point within DRAW_M of the player is drawn, so
@@ -206,12 +209,25 @@ func _items_in(cc: Vector2i) -> Array:
 	return authority.entities.item_ids_in_square(Vector2(cc.x * VoxelDefs.CHUNK, cc.y * VoxelDefs.CHUNK), float(VoxelDefs.CHUNK))
 
 
+## The ids of the plants and placed things standing in chunk column cc
+## (TallGrass.clears), sorted.
+func _clearing_in(cc: Vector2i) -> Array:
+	if authority == null or authority.entities == null:
+		return []
+	var out: Array = []
+	for id in authority.entities.ids_in_square(Vector2(cc.x * VoxelDefs.CHUNK, cc.y * VoxelDefs.CHUNK), float(VoxelDefs.CHUNK)):
+		if TallGrass.clears(authority.entities.get_entity(int(id))):
+			out.append(id)
+	return out
+
+
 func _item_sig(cc: Vector2i) -> int:
-	return hash(_items_in(cc))
+	return hash([_items_in(cc), _clearing_in(cc)])
 
 
-## Blocks (x, z) where the items `ids` lie, with the height each lies at:
-## the stands there are drawn pressed flat.
+## Blocks (x, z) where the entities `ids` lie, with the height each lies
+## at: the stands under items are drawn pressed flat, those under plants not
+## at all.
 func _pressed(ids: Array) -> Dictionary:
 	var out := {}
 	for id in ids:
@@ -298,9 +314,14 @@ func _draw(cc: Vector2i) -> void:
 		per.append([])
 	var growing := false
 	var ids := _items_in(cc)
-	col["isig"] = hash(ids)
+	var plants := _clearing_in(cc)
+	col["isig"] = hash([ids, plants])
 	var pressed := _pressed(ids)
+	var cleared := _pressed(plants)   # blocks a plant or placed thing stands on grow no grass
 	for s in stands:
+		var at := Vector2i(int(s[0]), int(s[2]))
+		if cleared.has(at) and absf(float(cleared[at]) - float(s[1])) < 0.6:
+			continue
 		var g := TallGrass.growth(authority.grass, int(s[0]), int(s[2]), hours)
 		if g < 1.0:
 			growing = true

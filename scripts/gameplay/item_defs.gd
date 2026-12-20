@@ -10,6 +10,54 @@ static func item_name(id: String) -> String:
 	return GameData.item(id).get("name", id)
 
 
+## The material of a stack's first part ("" when it has none): the stone of
+## a knapping stone, the wood of a stick.
+static func stone_of(st: Dictionary) -> String:
+	var parts: Array = (st.get("state", {}) as Dictionary).get("parts", [])
+	return "" if parts.is_empty() else str((parts[0] as Dictionary).get("material", ""))
+
+
+## The item's by_material entry for this stack's material, or {} (the
+## knapping stone is one item for every stone: 2026-12-20).
+static func by_material(st: Dictionary) -> Dictionary:
+	var bm: Dictionary = GameData.item(str(st.get("item", ""))).get("by_material", {})
+	if bm.is_empty():
+		return {}
+	return bm.get(stone_of(st), {})
+
+
+## A stack's own name: "Flint nodule" for a knapping stone of flint, the
+## item's name otherwise.
+static func stack_name(st: Dictionary) -> String:
+	var bm := by_material(st)
+	if bm.has("name"):
+		return str(bm["name"])
+	return item_name(str(st.get("item", "")))
+
+
+## Every by_material look ("flint_nodule", ...) -> its item id: icons and
+## voxel models are named by these as well as by item ids.
+static func material_looks() -> Dictionary:
+	var out := {}
+	for iid in GameData.items():
+		var bm: Dictionary = GameData.item(iid).get("by_material", {})
+		for mat in bm:
+			if (bm[mat] as Dictionary).has("look"):
+				out[str(bm[mat]["look"])] = iid
+	return out
+
+
+## The key a stack is drawn by (its icon and voxel model): the item's
+## by_material look ("flint_nodule"), a knapped stone tool's
+## "<item>~<stone>" (StoneLooks recolours its stone), or the item id.
+static func look_id(st: Dictionary) -> String:
+	var id := str(st.get("item", ""))
+	var bm := by_material(st)
+	if bm.has("look"):
+		return str(bm["look"])
+	return StoneLooks.key_for(id, stone_of(st))
+
+
 static func places_block(id: String) -> int:
 	var d := GameData.item(id)
 	return GameData.voxel_id(d["places_block"]) if d.has("places_block") else -1
