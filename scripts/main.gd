@@ -902,7 +902,7 @@ func _update_hud(slow := true) -> void:
 	hud.set_load(authority.carry_kg(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), authority.heavy_kg())
 	var info := _target_info()
 	var awp := _aimed_workpiece()
-	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) == "pattern"
+	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) in ["pattern", "weave", "coil"]
 	if craft_picker.visible:
 		info = ["", "", []]   # the pick list stands in for the crosshair box
 	hud.set_target(info[0], info[1], info[2])

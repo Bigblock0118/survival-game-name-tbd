@@ -43,7 +43,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     It is chosen from the pick list like everything else and woven where it lies (Block, 2026-12-20, question 781; `HandWorkModels`): the stock becomes a mat on the ground, the warp stakes running front to back and a strip of weft for each crossing woven, over or under its stake (red where it is wrong).
     The row being worked is framed in gold, with the pattern on each crossing still to weave: a gold bar across the stake for over, a pale blue mark along it for under; the aimed crossing is boxed in the colour it wants, dim when it can't be woven now.
     One click weaves one crossing (`request_craft_weave`); a click made while the last crossing is still being worked is kept and done next (`player._queued_work`), and holding the button does not sweep.
-    The crosshair box (`CraftInWorld.weave_target`) shows crossings and mistakes, "If finished now", what the aimed crossing wants and the keys.
+    The crosshair box (`CraftInWorld.weave_target`) shows crossings and mistakes, "If finished now", what the aimed crossing wants and the keys, and sits lower like knapping's (`HUD.target_low`).
     The basket fish trap is woven.
   - Spinning thread and weaving cloth on a loom: see [spinning and weaving](spinning-and-weaving.md).
   - Tool forms (M4.1 batch 4, Block's framework): each tool or head names a `form` in `data/tool_forms.json`.
