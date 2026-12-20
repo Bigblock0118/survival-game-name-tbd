@@ -4,7 +4,7 @@
     "nothing": "Nothing comes to mind about this yet."
   },
   "camps": {
-    "_doc": "Abandoned camps (Block's aid 2): world generation places `count` old campsites per 512 m region (Camps). The first lies `first_m` from `first_near` (the spawn search centre) so a new player can find it; the rest keep `spacing_m` apart. Each has a cold fire pit with `fire` lying beside it, and the first has every part; the others get `extra_parts` of lean_to, knapping and snare. Loot: item, count, material and condition of its first part, dur (fraction of full durability) and q_mult (quality).",
+    "_doc": "Abandoned camps (Block's aid 2): world generation places `count` old campsites per 512 m region (Camps). The first lies `first_m` from `first_near` (the spawn search centre) so a new player can find it; the rest keep `spacing_m` apart. Each has a cold fire pit with `fire` lying beside it, and the first has every part; the others get `extra_parts` of lean_to, knapping and snare. A lean_to camp has a lean-to standing (Camps.lean_to_blocks: posts, a beam, thatched rafters, wattle side walls, a leaf bed; Block, 2026-12-20), each piece keeping the stack in `lean_to_pieces`, and `lean_to` loot lying beside it. Loot: item, count, material and condition of its first part, dur (fraction of full durability) and q_mult (quality).",
     "count": 5,
     "first_near": [108, 128],
     "first_m": [30, 70],
@@ -14,6 +14,13 @@
     "snare_m": [6.0, 12.0],
     "tries": 60,
     "extra_parts": 2,
+    "lean_to_pieces": {
+      "post": {"item": "wooden_post", "material": "oak", "condition": "seasoned"},
+      "beam": {"item": "hewn_beam", "material": "oak", "condition": "seasoned"},
+      "wall": {"item": "wattle_panel"},
+      "roof": {"item": "thatch_bundle", "count": 2, "material": "grass", "condition": "fresh"},
+      "bed": {"item": "leaf_litter"}
+    },
     "loot": {
       "fire": [
         {"item": "fire_drill", "dur": 0.45},

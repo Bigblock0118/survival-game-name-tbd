@@ -403,7 +403,7 @@ static func settle(a: GameAuthority, b: Vector3i) -> bool:
 	var id := id_at(a.world, b)
 	if id >= 0 and a.beams.has(id) and bears(a.world, a.beams[id]):
 		return false
-	if id < 0 and Shapes.supported(a.world, b):
+	if id < 0 and (Shapes.supported(a.world, b) or _lone_held(a.world, b)):
 		return false
 	var low := b
 	if a.beams.has(id):
@@ -431,9 +431,9 @@ static func describe(a: GameAuthority, b: Vector3i) -> String:
 static func _remove_run(a: GameAuthority, b: Vector3i, id: int) -> Array:
 	var world := a.world
 	if not a.beams.has(id):
-		var s := world.get_block(b.x, b.y, b.z)
+		var lone := lone_stacks(world, b)
 		Shapes._remove_one(a, b)
-		return [Quality.make_stack(VoxelDefs.drops(s), 1)]
+		return lone
 	var rec: Dictionary = a.beams[id]
 	a.beams.erase(id)
 	var out: Array = (rec["stacks"] as Array).duplicate(true)
@@ -444,6 +444,42 @@ static func _remove_run(a: GameAuthority, b: Vector3i, id: int) -> Array:
 			Shapes._remove_one(a, v)
 	Mining.after_frame_gone(a, rec)   # the roof it held is checked again (Q604)
 	return out
+
+
+## What a run block with no run record gives back when it comes down (a
+## camp's generated lean-to, Camps): its covering, if it has one, and its
+## timber (the stack it keeps, or a fresh one of its frame's item).
+static func lone_stacks(world: VoxelWorld, b: Vector3i) -> Array:
+	var s := world.get_block(b.x, b.y, b.z)
+	var tn := BlockRegistry.type_name(s)
+	var frame := "beam" if tn == "beam" or tn.ends_with("_cap") else "rafter"
+	var frame_item := VoxelDefs.drops(BlockRegistry.state_of(frame))
+	if Roofs.is_roof_state(s):
+		var out := Roofs.coverings_at(world, b)
+		out.append(Quality.make_stack(frame_item, 1))
+		return out
+	var kept := world.get_block_data(b, Shapes.DATA_KEY)
+	if not kept.is_empty() and typeof(kept[0]) == TYPE_DICTIONARY and str((kept[0] as Dictionary).get("item", "")) == frame_item:
+		var st: Dictionary = (kept[0] as Dictionary).duplicate(true)
+		st["count"] = 1
+		return [st]
+	return [Quality.make_stack(frame_item, 1)]
+
+
+## A level beam block with no run record (a camp's lean-to) also holds while
+## a beam block beside it along its axis rests on something: a short
+## overhang past a post.
+static func _lone_held(world: VoxelWorld, b: Vector3i) -> bool:
+	var s := world.get_block(b.x, b.y, b.z)
+	var tn := BlockRegistry.type_name(s)
+	if tn != "beam" and not tn.ends_with("_cap"):
+		return false
+	var d := Vector3i(1, 0, 0) if BlockRegistry.property(s, "axis") == "x" else Vector3i(0, 0, 1)
+	for n in [b + d, b - d]:
+		var ntn := BlockRegistry.type_name(world.get_block(n.x, n.y, n.z))
+		if (ntn == "beam" or ntn.ends_with("_cap")) and id_at(world, n) < 0 and Shapes.supported(world, n):
+			return true
+	return false
 
 
 ## Solid or carrying block at b (any solid cell of a subdivided block).
