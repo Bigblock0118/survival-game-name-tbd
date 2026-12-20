@@ -258,21 +258,23 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 		v["groups"][g] = maxf(0.0, float(v["groups"][g]) - float(nu["group_fade_per_hour"]) * dt)
 	v["stomach"] = maxf(0.0, float(v["stomach"]) - float(nu["digest_per_hour"]) * dt)
 
-	# Fatigue.
+	# Fatigue (shown to the player as exhaustion).
 	if asleep:
-		# A better bed brings rest back faster (Kyle, 2026-12-20: item "bed_rest").
-		v["awake"] = maxf(0.0, float(v["awake"]) - float(fa["recover_per_hour"]) * float(v.get("bed_rest", 1.0)) * dt)
+		v["awake"] = maxf(0.0, float(v["awake"]) - rest_per_hour(v) * dt)
 		if float(v["core"]) < float(fa["wake_below_core_c"]):
 			v["asleep"] = false
+			v.erase("sleep_from")
 			events.append({"kind": "wake", "text": "You wake up shivering: too cold to sleep here. Find warmth (fire and shelter come later; F6 has a stand-in)."})
 		elif float(v["awake"]) <= 0.0:
 			v["asleep"] = false
+			v.erase("sleep_from")
 			events.append({"kind": "wake", "text": "You wake up rested."})
 	else:
 		v["awake"] = float(v["awake"]) + (1.0 + act * float(fa["exertion_extra_per_hour"])) * fatigue_mult(v) * dt
 		if float(v["awake"]) >= float(fa["collapse_hours"]):
 			v["asleep"] = true
 			v.erase("bed_rest")   # collapsed where you stood, not in a bed
+			v["sleep_from"] = float(v["awake"])
 			events.append({"kind": "collapse", "text": "Exhausted, you collapse and fall asleep where you stand."})
 
 	# Breath (asked for by Block with swimming): it runs down while your head
@@ -386,6 +388,20 @@ static func water_name(v: Dictionary) -> String:
 static func food_name(v: Dictionary) -> String:
 	var st := food_stage(v)
 	return cfg("nutrition")["normal_name"] if st.is_empty() else st["name"]
+
+
+## Hours of exhaustion one hour asleep takes away. Sleep clears it all in
+## full_rest_hours on the bare ground, however much there is (Block,
+## 2026-12-20): the pace comes from the hours awake you lay down with
+## (vitals "sleep_from", set here the first time it is asked), never slower
+## than a full_rest_floor_h day, times a better bed's bed_rest (Kyle,
+## 2026-12-20).
+static func rest_per_hour(v: Dictionary) -> float:
+	var fa := cfg("fatigue")
+	if not v.has("sleep_from"):
+		v["sleep_from"] = float(v["awake"])
+	var from := maxf(float(v["sleep_from"]), float(fa["full_rest_floor_h"]))
+	return from / float(fa["full_rest_hours"]) * float(v.get("bed_rest", 1.0))
 
 
 static func rest_name(v: Dictionary) -> String:

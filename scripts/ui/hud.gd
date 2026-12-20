@@ -327,7 +327,7 @@ func _build_vitals() -> void:
 	_vitals_box = VBoxContainer.new()
 	_vitals_box.add_theme_constant_override("separation", 2)
 	p.add_child(_vitals_box)
-	for key in ["Health", "Body", "Water", "Food", "Rest", "Clothes", "Breath"]:
+	for key in ["Health", "Body", "Water", "Food", "Exhaustion", "Clothes", "Breath"]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -896,7 +896,9 @@ func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary, 
 		"  (full)" if float(v["stomach"]) > float(nu["stomach_size"]) - 10.0 else ""], _stage_color(Survival.food_stage(v)),
 		Survival.food_stage(v).is_empty())
 	var fa := Survival.cfg("fatigue")
-	_vital("Rest", 1.0 - float(v["awake"]) / float(fa["collapse_hours"]), "%.0f h awake  %s" % [float(v["awake"]), Survival.rest_name(v)],
+	# Exhaustion (Block, 2026-12-20: named so, not rest or tiredness): the bar
+	# fills as it builds toward collapse.
+	_vital("Exhaustion", float(v["awake"]) / float(fa["collapse_hours"]), "%.0f h awake  %s" % [float(v["awake"]), Survival.rest_name(v)],
 		_stage_color(Survival.rest_stage(v)), Survival.rest_stage(v).is_empty() and not v.get("asleep", false))
 	var ws := Survival.wet_stage(v)
 	_vital("Clothes", 1.0 - float(v["wet"]) / 100.0, "%d%% wet  %s" % [roundi(float(v["wet"])), Survival.wet_name(v)], GOOD if ws.is_empty() else (Color(0.35, 0.6, 0.95)), ws.is_empty())

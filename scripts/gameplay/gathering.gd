@@ -277,7 +277,7 @@ static func strip(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 ## item's "dig" entry, e.g. spruce root near spruce) turns up one, up to
 ## per_tree from each tree. Returns the item given, or "".
 static func dig_root(a: GameAuthority, pid: int, mc: Vector3i, m: int) -> String:
-	if m != VoxelDefs.DIRT and m != VoxelDefs.GRASS:
+	if m != VoxelDefs.DIRT and m != VoxelDefs.GRASS and m != Trails.trodden() and m != Trails.trail_earth():
 		return ""
 	var at := GameAuthority.micro_center(mc)
 	for iid in GameData.items():

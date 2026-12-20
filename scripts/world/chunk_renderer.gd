@@ -69,6 +69,9 @@ func _init(w: VoxelWorld) -> void:
 	opaque_material = ShaderMaterial.new()
 	opaque_material.shader = load(BLOCK_SHADER)
 	opaque_material.set_shader_parameter("blocks", BlockTextures.texture_array())
+	# Path edges (trails): the top texture of each wear, for the blend.
+	opaque_material.set_shader_parameter("worn_layers",
+		ChunkMesher.worn_layers(BlockTextures.mesh_table(), BlockRegistry.tables()["worn"]))
 	# Water ripples drift with the generator's current (moving water).
 	water_material = ShaderMaterial.new()
 	water_material.shader = load(WATER_SHADER)
