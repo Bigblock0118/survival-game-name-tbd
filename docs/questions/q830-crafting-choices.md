@@ -13,6 +13,7 @@ Raised by quicker crafting choices (asked for by Block, 2026-12-19). See "Open q
      **Answered by Block (2026-12-20): (a), keep it: work in the hands takes the same swings as on a workpiece and counts as the recipe's lowest work surface.**
 833. **Tools for work in the hands.** Built: a stage that needs a tool (carving the haft's socket) uses the best one carried anywhere (belt, hotbar or back), since both hands hold the parts.
      Open: allow any carried tool, or only one on the belt or hotbar.
+     **Answered by Block (2026-12-20): (a), allow any carried tool (belt, hotbar or back).**
 834. **What can be joined in the hands.** Built: any steps recipe whose stock is in one hand and a part it uses in the other: hafting axe and adze heads, the stone-tipped spear, the stone knife, torches, the drop spindle and others.
      Knapping, hewing, driving wedges, cold-hammering copper and sealing still need a workpiece.
      Open: keep it this wide, or only hafting.
