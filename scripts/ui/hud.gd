@@ -27,7 +27,8 @@ Pick up     E on an item on the ground; E on nettles or tall grass
 Inspect     I at anything, or at nothing for what you hold: your own
             thoughts on it, given what you carry. Hover an item in
             Tab for the same
-Drop        Q drops one, Ctrl+Q the whole stack
+Set down    Q sets one down where you aim, Ctrl+Q the whole stack;
+            like things pile up on a spot, 4 spots to a block top
 Off-hand    F swaps what you hold with your off-hand; two-handed work
             (knapping, felling, bows, long tools) needs it empty
 Belt        tools hang on a worn belt (drag them onto its loops in

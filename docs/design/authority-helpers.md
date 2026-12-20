@@ -35,6 +35,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Firewood`
 - `Gathering`
 - `GearWear`
+- `GroundSpots` (setting things down on the ground: spots, piles)
 - `HandAssembly`
 - `Hands` (the off-hand)
 - `HeatTreating`

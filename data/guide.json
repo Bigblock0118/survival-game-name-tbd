@@ -341,6 +341,7 @@
 						"You have a 6-slot hotbar, a container on your back (a basket or pack frame), an off-hand slot, and with a belt, tool loops and a pouch (see {entry:hands_belt|hands, belt and pouch}). Full blocks stack to 16, loose cells and small items to 64 or less, and tools don't stack.",
 						"{item:stick|Sticks}, {item:firewood}, {item:kindling} and {item:wood_scraps|wood scraps} of any tree bundle together, one stack each for green, dry and rotten wood. The bundle remembers each stick: inspect it to see them. Laying one down to carve takes the best stick for the job, and a fire or a woodpile takes the worst one first, so the good wood is kept for tools.",
 						"{auto:carry}",
+						"[b]Setting things down.[/b] Q sets one of what you hold down where you look, Ctrl+Q the whole stack: on the ground, up on a block, or onto a pile. Each block top has four spots. Like things set on the same spot make one pile, which grows as you add to it; something different takes another spot. Long things such as spears and planks take two spots, and big hides the whole block. E takes a pile back.",
 						"Containers that you set down (boxes, storage baskets, caches) hold much more: see {entry:storage|storage}."
 					]
 				},

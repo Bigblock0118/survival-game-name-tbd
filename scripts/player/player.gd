@@ -598,6 +598,8 @@ func _update_target() -> void:
 		t = {"kind": "entity", "id": et["id"], "distance": et["distance"], "position": et["position"],
 			"normal": Vector3i(roundi(-dir.x), 0, roundi(-dir.z))}
 		var we := entities.get_entity(et["id"])
+		if we.get("type", "") == "item":
+			t["ground_item"] = true   # Q sets a thing down on this pile (set_down_at)
 		if we.get("type", "") == "workpiece":
 			# Knapping and carving where it lies (Block): the aimed cell.
 			var wc := WorkpieceModels.cell_at(we, origin, dir)
@@ -827,15 +829,32 @@ static func place_sound_at(res: Dictionary, target: Dictionary, fallback: Vector
 	return fallback
 
 
-## Q: drop one of the selected item; Ctrl+Q: the whole stack.
+## Q: set one of the selected item down where you aim; Ctrl+Q: the whole
+## stack (GroundSpots; Block, 2026-12-20).
 func _drop(whole: bool) -> void:
 	var inv := authority.inventory(player_id)
 	var addr := Inventory.selected_addr(inv)
 	if Inventory.get_slot(inv, addr) == null:
 		authority.feedback.emit(player_id, "Nothing selected to drop.")
 		return
-	var fwd := look_dir()
-	fwd.y = 0.0
-	var at := position + fwd.normalized() * 1.0
-	authority.request_drop(player_id, addr, -1 if whole else 1, at)
+	authority.request_drop(player_id, addr, -1 if whole else 1, set_down_at(target, position, look_dir()))
 	_tool_changed()
+
+
+## Where Q sets a thing down: the aimed block top, the ground in front of an
+## aimed block side, an aimed pile on the ground, else 1 m ahead of `feet`.
+static func set_down_at(t: Dictionary, feet: Vector3, dir: Vector3) -> Vector3:
+	var kind := str(t.get("kind", ""))
+	var p = t.get("position")
+	if kind == "voxel" and p is Vector3:
+		var n := Vector3(t.get("normal", Vector3i.UP))
+		if n.y > 0.5:
+			return p
+		if n.y > -0.5:
+			return p + n * 0.25   # a wall or step face: the ground before it
+	if kind == "entity" and p is Vector3 and t.get("ground_item", false):
+		return p
+	var fwd := Vector3(dir.x, 0.0, dir.z)
+	if fwd.length() < 0.01:
+		fwd = Vector3.FORWARD
+	return feet + fwd.normalized() * 1.0 + Vector3(0, 0.7, 0)

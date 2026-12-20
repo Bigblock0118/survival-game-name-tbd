@@ -63,7 +63,7 @@ static func advance(st: Dictionary, hours: float, place: String) -> bool:
 	var tally := Bundles.kinds(st) if Bundles.is_bundle(st) else {}
 	var fresh := Quality.make_stack(st["item"], int(st["count"]), [{"material": p["material"], "condition": r["to"]}])
 	for k in st.keys():
-		if not k in ["type", "pos", "id"]:
+		if not k in GroundSpots.ENTITY_KEYS:
 			st.erase(k)
 	for k in fresh:
 		st[k] = fresh[k]
