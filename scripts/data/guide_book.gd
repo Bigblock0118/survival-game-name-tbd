@@ -566,8 +566,8 @@ static func auto(name: String) -> String:
 			lines.append("A pile holds up to %s." % Units.mass(Woodpiles.max_kg(), 0))
 		"fire_heat":
 			var fc3 := GameData.fire_cfg()
-			lines.append("A fire burning well adds up to %s to the air you feel within %s, fading to nothing at %s. Kindling gives half that, embers about a third. Oak and birch burn hotter than pine and spruce." % [
-				Units.temp_diff(float(fc3["peak_c"]), 0), Units.length(float(fc3["full_radius_m"]), 1), Units.length(float(fc3["radius_m"]), 0)])
+			lines.append("A fire burning well adds up to %s to the air you feel within %s, fading to nothing at %s. Kindling gives half that, embers about a third. Oak and birch burn hotter than pine and spruce. The warmer you feel, the faster you warm back up after a cold spell." % [
+				Units.temp_diff(Fires.felt_warmth(float(fc3["peak_c"])), 0), Units.length(float(fc3["full_radius_m"]), 1), Units.length(float(fc3["radius_m"]), 0)])
 		"carry":
 			var cc := GameData.carry_cfg()
 			lines.append("Weight only slows you down: full speed up to %s, then slower, down to x%.1f speed at %s. No sprinting above %s." % [

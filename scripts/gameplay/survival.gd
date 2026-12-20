@@ -236,7 +236,8 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	if felt < comfort:
 		d = heat - float(b["cool_per_c_hour"]) * (comfort - felt)
 	else:
-		d = float(b["warm_per_hour"]) + heat
+		# Warmer air brings you back faster (a big fire close by), up to a cap.
+		d = minf(float(b["warm_max_per_hour"]), float(b["warm_per_hour"]) + float(b["warm_per_c_hour"]) * (felt - comfort)) + heat
 	d -= water_chill_per_hour(depth)
 	v["core"] = minf(normal, float(v["core"]) + d * dt)
 

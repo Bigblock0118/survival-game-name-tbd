@@ -4149,7 +4149,20 @@ func _test_m4_fire(site: Vector3i) -> void:
 		"burning well: +%.1f °C at 1 m" % hot)
 	check(Fires.warmth_at(f, f["pos"] + Vector3(3.5, 0, 0)) < hot and Fires.warmth_at(f, f["pos"] + Vector3(6.0, 0, 0)) == 0.0, "the heat fades with distance and is gone past 5 m")
 	_stand(at_fire)
-	check(_approx(authority.warmth_breakdown(1).get("fire", 0.0), hot, 0.01), "the fire plugs into the M3 warmth hook (felt %.1f °C)" % authority.felt_c(1))
+	var felt_fire := float(authority.warmth_breakdown(1).get("fire", 0.0))
+	check(_approx(felt_fire, hot * float(fc["felt_mult"]), 0.01) and felt_fire > hot,
+		"the fire plugs into the M3 warmth hook, a player feeling its heat %.1fx the air's (felt %.1f °C)" % [float(fc["felt_mult"]), authority.felt_c(1)])
+	# Warming back up is faster the warmer you feel, up to a cap (Block, 2026-12-20).
+	var bc := Survival.cfg("body")
+	var rewarm := func(warmth: float) -> float:
+		var v := Survival.new_vitals()
+		v["core"] = 34.0
+		Survival.step(v, 0.1, {"air_c": Survival.comfort_c(v) + 0.5, "warmth_c": warmth})
+		return (float(v["core"]) - 34.0) / 0.1
+	var mild: float = rewarm.call(0.0)
+	var by_fire: float = rewarm.call(felt_fire)
+	check(by_fire > mild * 1.5 and by_fire <= float(bc["warm_max_per_hour"]) + float(bc["shiver_heat_per_hour"]) + 0.01,
+		"a fire close by warms you back up faster than air just warm enough (%.1f vs %.1f °C an hour, capped)" % [by_fire, mild])
 	var green := Fires.make_fire(Vector3.ZERO)
 	green["stage"] = "fuel"
 	green["heat_v"] = Fires.piece_heat({"item": "billet", "material": "oak", "condition": "green"})
