@@ -178,7 +178,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       It has three flat tan tones laid in evenly spaced bands, so it reads as a striped post, with no bark, no grain, no knots and no end grain.
       The icon (`assets/textures/items/club.png`) shows the same flat bar lying sideways.
       The old smooth held model it replaced (`HeldModels` "club") had the right idea: a hardwood branch thickening into a root knob, bark left on the grip, peeled wood on the shaft.
-      Suggested target (a suggestion, not yet agreed; questions 1070 to 1073): a thin grip about 4 cells across that swells along its length into a lumpy head about twice as wide, made from a branch with its root knob, in the sheet 12 style (flat clean tones, one cell for thin parts).
+      Suggested target (a suggestion, not yet agreed; questions 1080 to 1083): a thin grip about 4 cells across that swells along its length into a lumpy head about twice as wide, made from a branch with its root knob, in the sheet 12 style (flat clean tones, one cell for thin parts).
       Bark tones on the grip, paler peeled or scraped wood toward the head, a few darker knot cells and a lighter end-grain face on the head instead of even stripes.
       The icon, the held model and the model lying on the ground all change together, and the held model is checked against the strike motion in first person, like the voxel items pass.
       New art is shown to Kyle and Block as previews before it goes in.
