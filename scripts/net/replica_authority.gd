@@ -93,7 +93,7 @@ func cure_now() -> void:
 	pass
 
 
-func survive_now() -> void:
+func survive_now(_budget_us := -1) -> void:
 	pass
 
 
