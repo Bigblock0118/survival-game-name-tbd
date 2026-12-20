@@ -20,6 +20,10 @@ const VOXELIZED := "res://assets/models/voxelized.json"
 ## by tools/items/items_voxel_extra.py; kept apart so the art generator can
 ## rewrite voxelized.json without losing them.
 const VOXELIZED_EXTRA := "res://assets/models/voxel_items_extra.json"
+## The wild plants' voxel models, one per growth stage and look (Block,
+## 2026-12-20: plants must be easy to tell apart), in the same format and
+## merged the same way. Made by tools/plants/plants_voxel.py.
+const VOXEL_PLANTS := "res://assets/models/voxel_plants.json"
 ## Voxel scenes (questions 701-702): the last smooth art packs (wild barley
 ## and einkorn stages, campfire stages, travois and sledge, tall grass
 ## clumps, the pack birch and oak) rebuilt by the art generator's
@@ -45,12 +49,13 @@ static func _cache() -> Dictionary:
 		var f2 := FileAccess.get_file_as_string(VOXELIZED) if FileAccess.file_exists(VOXELIZED) else ""
 		var vx = JSON.parse_string(f2) if f2 != "" else null
 		d["cells"] = vx if vx is Dictionary else {}
-		var f4 := FileAccess.get_file_as_string(VOXELIZED_EXTRA) if FileAccess.file_exists(VOXELIZED_EXTRA) else ""
-		var ex = JSON.parse_string(f4) if f4 != "" else null
-		if ex is Dictionary:
-			for k in ex:
-				if not String(k).begins_with("_"):
-					(d["cells"] as Dictionary)[k] = ex[k]
+		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS]:
+			var f4 := FileAccess.get_file_as_string(extra) if FileAccess.file_exists(extra) else ""
+			var ex = JSON.parse_string(f4) if f4 != "" else null
+			if ex is Dictionary:
+				for k in ex:
+					if not String(k).begins_with("_"):
+						(d["cells"] as Dictionary)[k] = ex[k]
 		var f3 := FileAccess.get_file_as_string(SCENES) if FileAccess.file_exists(SCENES) else ""
 		var sc = JSON.parse_string(f3) if f3 != "" else null
 		d["scenes"] = sc if sc is Dictionary else {}

@@ -109,11 +109,11 @@ static func run(t) -> void:
 	t.get_root().add_child(ents)
 	t.get_root().add_child(views)
 	var barley := ents.add(Gathering.make_plant("wild_barley", Vector3(2, 0, 2)), false)
-	var nettle := ents.add(Gathering.make_plant("nettle", Vector3(4, 0, 2)), false)
+	var acorns := ents.add(Gathering.make_plant("oak_acorns", Vector3(4, 0, 2)), false)
 	var lamp := ents.add({"type": "item", "item": "clay_lamp", "count": 1, "pos": Vector3(6, 0, 2), "q": 50.0}, false)
 	var pair := views._model_pair(ents.get_entity(barley))
-	t.check(pair.size() == 2 and views._model_pair(ents.get_entity(nettle)).is_empty() and views._model_pair(ents.get_entity(lamp)).size() == 2,
-		"wild barley and a clay lamp have a near model, a nettle patch is its sprite at any distance")
+	t.check(pair.size() == 2 and views._model_pair(ents.get_entity(acorns)).is_empty() and views._model_pair(ents.get_entity(lamp)).size() == 2,
+		"wild barley and a clay lamp have a near model, fallen acorns are their sprite at any distance")
 	views.build_near_now()
 	var tile: Dictionary = views._tiles.get(EntityViews.tile_of(Vector3(2, 0, 2)), {})
 	var mmis: Dictionary = tile.get("mmi", {})
