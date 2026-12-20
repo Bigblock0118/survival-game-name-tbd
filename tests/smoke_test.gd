@@ -367,6 +367,7 @@ func _steps() -> Array:
 		["smoke_grog", func() -> void: load("res://tests/smoke_crucible.gd").run_grog(self, _find_flat_site(290, 220))],
 		["smoke_fireclay_pieces", func() -> void: load("res://tests/smoke_fireclay_pieces.gd").run(self, _find_flat_site(290, 220))],
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
+		["smoke_long_beds", func() -> void: load("res://tests/smoke_long_beds.gd").run(self, _find_flat_site(250, 280))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_mining", func() -> void: load("res://tests/smoke_mining.gd").run(self, _find_flat_site(320, 140))],
 		["smoke_cold_work", func() -> void: load("res://tests/smoke_cold_work.gd").run(self, _find_flat_site(330, 150))],
@@ -2519,7 +2520,8 @@ func _test_shapes(site: Vector3i) -> void:
 	var bb := site + Vector3i(1, 0, 1)
 	_stand(Vector3(bb.x + 0.5, bb.y + 1, bb.z + 2.5))
 	r = authority.request_place(1, _addr_of("leaf_litter"), _top_target(bb))
-	check(r.get("ok", false) and world.get_block(bb.x, bb.y + 1, bb.z) == bed, "leaf-litter bedding is laid on the ground")
+	check(r.get("ok", false) and BlockRegistry.type_name(world.get_block(bb.x, bb.y + 1, bb.z)) == "leaf_bed"
+		and BlockRegistry.type_name(world.get_block(bb.x, bb.y + 1, bb.z - 1)) == "leaf_bed", "leaf-litter bedding is laid on the ground, two blocks long")
 	# Sleeping on it spares the bare-ground warmth penalty.
 	var v := authority.vitals(1)
 	v["asleep"] = true
@@ -2554,7 +2556,7 @@ func _test_shapes(site: Vector3i) -> void:
 	tick(5000)
 	r = authority.request_swing(1, {"kind": "voxel", "micro": (bb + Vector3i(0, 1, 0)) * 2, "normal": Vector3i(0, 1, 0)})
 	check(r.get("ok", false) and r.get("action", "") == "take_down" and world.get_block(bb.x, bb.y + 1, bb.z) == VoxelDefs.AIR
-		and _have("leaf_litter") == 1, "a swing takes bedding down whole and gives it back")
+		and world.get_block(bb.x, bb.y + 1, bb.z - 1) == VoxelDefs.AIR and _have("leaf_litter") == 1, "a swing takes bedding down whole and gives it back")
 	world.set_block(site.x, site.y, site.z, VoxelDefs.DIRT)
 	for id in near:
 		if entities.get_entity(id).get("item", "") == "wooden_post":

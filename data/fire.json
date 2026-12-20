@@ -192,7 +192,7 @@
 			"item": {"reach_m": 1.2, "mult": 0.5}, "tree": {"reach_m": 4.5, "mult": 0.7}},
 		"grass": {"catch": 0.9, "hours": 0.1, "heat": 0.5, "flame_m": 0.8},
 		"blocks": {
-			"leaf_bedding": {"catch": 0.9, "hours": 0.15}, "woven_mat": {"catch": 0.7, "hours": 0.3},
+			"leaf_bedding": {"catch": 0.9, "hours": 0.15}, "leaf_bed": {"catch": 0.9, "hours": 0.15}, "woven_mat": {"catch": 0.7, "hours": 0.3},
 			"thatch_roof": {"catch": 1.0, "hours": 0.5}, "thatch_cap": {"catch": 1.0, "hours": 0.5},
 			"bark_roof": {"catch": 0.6, "hours": 0.6}, "bark_cap": {"catch": 0.6, "hours": 0.6},
 			"wattle_wall": {"catch": 0.5, "hours": 0.8}, "bark_wall": {"catch": 0.6, "hours": 0.7},

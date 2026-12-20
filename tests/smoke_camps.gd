@@ -57,14 +57,25 @@ static func run(t) -> void:
 		if st != int(piece[2]) or kept.is_empty() or str(kept[0]["item"]) != want:
 			blocks_ok = false
 			print("  lean-to block ", b, " ", BlockRegistry.type_name(st))
-	t.check(blocks_ok and kinds == {"post": 4, "wall": 2, "beam": 3, "roof": 6, "bed": 1},
-		"the lean-to stands: four posts, a beam, six thatched pieces, two wattle walls and a leaf bed, each keeping its item (%s)" % [kinds])
+	t.check(blocks_ok and kinds == {"post": 4, "wall": 2, "beam": 3, "roof": 6},
+		"the lean-to stands: four posts, a beam, six thatched pieces and two wattle walls, each keeping its item (%s)" % [kinds])
+	# Its leaf bed is two blocks long (Block, 2026-12-20): the foot in the
+	# open front, the head under the roof, the item kept on the foot.
+	var bf := Camps.bed_block(first)
+	var bh := bf + (first["fwd"] as Vector3i)
+	var bfs := w.get_block(bf.x, bf.y, bf.z)
+	var bhs := w.get_block(bh.x, bh.y, bh.z)
+	var bkept: Array = w.get_block_data(bf, Shapes.DATA_KEY)
+	t.check(BlockRegistry.type_name(bfs) == "leaf_bed" and BlockRegistry.property(bfs, "end") == "foot"
+		and BlockRegistry.type_name(bhs) == "leaf_bed" and BlockRegistry.property(bhs, "end") == "head"
+		and Shapes.partner_block(w, bh, bhs) == bf and not bkept.is_empty() and str(bkept[0]["item"]) == "leaf_litter",
+		"a two-block leaf bed lies in the lean-to, its head under the roof (%s, %s)" % [BlockRegistry.state_name(bfs), BlockRegistry.state_name(bhs)])
 	# Its shape: open at the front, the roof climbing from the ground at the
 	# back to the beam over the front, the bed under it.
 	var f: Vector3i = first["fwd"]
 	var base := Vector3i(floori(g.x), floori(g.y + 0.5), floori(g.z))
 	var front := base + f * Camps.LEAN_FRONT
-	var shape_ok := w.get_block(front.x, front.y, front.z) == VoxelDefs.AIR and w.get_block(front.x, front.y + 1, front.z) == VoxelDefs.AIR
+	var shape_ok := Shapes.is_bedding(w.get_block(front.x, front.y, front.z)) and w.get_block(front.x, front.y + 1, front.z) == VoxelDefs.AIR
 	var back := front + f * 2
 	shape_ok = shape_ok and BlockRegistry.type_name(w.get_block(back.x, back.y, back.z)).ends_with("_roof") \
 		and BlockRegistry.property(w.get_block(back.x, back.y, back.z), "facing") == Beams._facing_of(-f) \
