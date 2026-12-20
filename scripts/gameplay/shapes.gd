@@ -21,9 +21,11 @@ extends RefCounted
 ## placed, taken down and fall together, and the item is kept on the lower
 ## half. Opening and closing is in Doors.
 ## A type with 'end' is two blocks long, lying on the ground (the bed-sized
-## reed mat, asked for by Kyle, 2026-12-20): the foot is the block placed,
-## the head one block on along its facing (away from the player), and both
-## are placed, taken down and fall together, the item kept on the foot.
+## reed mat, asked for by Kyle, 2026-12-20; every bed since Block's
+## 2026-12-20 ask: leaf-litter bed, down bedroll, cloth blanket): the foot is
+## the block placed, the head one block on along its facing (away from the
+## player), and both are placed, taken down and fall together, the item kept
+## on the foot. Breaking or burning either end takes the whole bed.
 ##
 ## Beams and rafters (M5 PR 3) are placed, taken down and fall as whole runs:
 ## place, take_down and settle forward them to Beams.
@@ -177,6 +179,63 @@ static func partner_block(world: VoxelWorld, b: Vector3i, s: int) -> Vector3i:
 	return b
 
 
+## Blocks a piece in state s takes when its base (lower half, foot) is at
+## b: [[block, state], ...], the base first, then a door's upper half or a
+## long piece's head.
+static func piece_parts(s: int, b: Vector3i) -> Array:
+	var out := [[b, s]]
+	if BlockRegistry.property(s, "half") == "lower":
+		out.append([b + Vector3i.UP, partner_state(s)])
+	elif BlockRegistry.property(s, "end") == "foot":
+		out.append([b + facing_step(s), partner_state(s)])
+	return out
+
+
+## World generation lays a placed piece of `item` with its base at b, turned
+## to face along `look` (camps' lean-tos and beds; not a player edit): every
+## block it takes (a bed's head too) is written, the item kept on the base,
+## and the chunks are left unmodified. Blocks are written only where the
+## world is air, in chunk columns in `cols` (Vector2i, empty = all) or already
+## filled, never in a column not filled yet: reading one would fill it on this
+## thread while the fill workers may be filling it too. A piece across two
+## columns is finished by whichever column's stamp comes second. The other
+## half is written only when the base is there (just written, or kept from
+## before), so no lone head is left. Returns the blocks written.
+static func stamp_generated(w: VoxelWorld, b: Vector3i, item: String, look: Vector3, cols: Array = []) -> Array:
+	var out: Array = []
+	var parts := piece_parts(state_for(ItemDefs.places_shape(item), look), b)
+	for k in parts.size():
+		var pb: Vector3i = parts[k][0]
+		var col := Vector2i(pb.x >> 4, pb.z >> 4)
+		if not cols.is_empty() and not cols.has(col) and not w.filled.has(col):
+			continue
+		if k > 0 and not cols.is_empty() and not cols.has(Vector2i(b.x >> 4, b.z >> 4)) and not w.filled.has(Vector2i(b.x >> 4, b.z >> 4)):
+			continue
+		if not w.in_bounds_block(pb.x, pb.y, pb.z) or w.get_block(pb.x, pb.y, pb.z) != VoxelDefs.AIR:
+			continue
+		if k > 0 and w.get_block(b.x, b.y, b.z) != int(parts[0][1]):
+			continue
+		# Generator output, not a player edit: each chunk keeps the modified
+		# flag it had (a filled column outside `cols` may hold a player's edits).
+		var ch := w.chunk_at(Vector3i(pb.x >> 4, pb.y >> 4, pb.z >> 4))
+		var was := ch.modified
+		# The campers levelled the ground: a half-height block under a piece
+		# (quarter-block terrain) is filled up to its whole block.
+		if w.is_half_block(pb.x, pb.y - 1, pb.z):
+			var below := w.chunk_at(Vector3i(pb.x >> 4, (pb.y - 1) >> 4, pb.z >> 4))
+			var below_was := below.modified
+			w.set_block(pb.x, pb.y - 1, pb.z, w.ground_block(pb.x, pb.y - 1, pb.z))
+			below.modified = below_was
+		w.set_block(pb.x, pb.y, pb.z, int(parts[k][1]))
+		if k == 0:
+			var one := Quality.make_stack(item)
+			one["n"] = 1
+			w.set_block_data(pb, DATA_KEY, one, 0.0)
+		ch.modified = was
+		out.append(pb)
+	return out
+
+
 ## Lower (item-keeping) block of the piece at b: a door's lower half, a
 ## long piece's foot.
 static func base_block(world: VoxelWorld, b: Vector3i, s: int) -> Vector3i:
@@ -293,12 +352,14 @@ static func is_bedding(s: int) -> bool:
 
 
 ## Where a sleeper lies on the bedding piece at block b: the middle of the
-## whole piece (both ends of a bed-sized mat), on its top.
+## whole piece (both ends of a bed), on its top. The height is the foot's,
+## so a pillow at the head doesn't lift you, whichever end you used.
 static func lie_point(world: VoxelWorld, b: Vector3i) -> Vector3:
 	var s := world.get_block(b.x, b.y, b.z)
 	var o := partner_block(world, b, s)
+	var f := base_block(world, b, s)
 	var top := 0.0
-	for sb in VoxelDefs.shape_boxes(s):
+	for sb in VoxelDefs.shape_boxes(world.get_block(f.x, f.y, f.z)):
 		top = maxf(top, sb.end.y)
 	return (Vector3(b) + Vector3(o)) * 0.5 + Vector3(0.5, top, 0.5)
 
