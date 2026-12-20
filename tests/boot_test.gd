@@ -140,7 +140,7 @@ func _run() -> void:
 	print("deaths during the skips: ", main.authority.players[1].get("deaths", 0))
 	inv = main.authority.inventory(1)
 	print("hud target text: ", main._target_text())
-	# M2: lay a stick down in front of the player and open the craft panel.
+	# M2: lay a stick down in front of the player and open the pick list.
 	main.authority.give_stack(1, Gathering.stack_of("stick", "oak", "deadwood", 2))
 	var stick_addr := ""
 	for a2 in Inventory.addresses(inv):
@@ -172,8 +172,8 @@ func _run() -> void:
 	# Knapping and carving happen in the world (Block, question 780): E opens
 	# the short list by the crosshair, not the crafting window.
 	var pk: CraftPicker = main.craft_picker
-	_expect(pk.visible and not main.craft_panel.visible and not player.input_enabled,
-		"E on the workpiece opens the pick list by the crosshair, not the crafting window")
+	_expect(pk.visible and not player.input_enabled and not ("craft_panel" in main),
+		"E on the workpiece opens the pick list by the crosshair (there is no crafting window)")
 	if pk.visible:
 		var win_was: Vector2i = main.get_window().size
 		main.get_window().size = Vector2i(1280, 720)
@@ -226,6 +226,7 @@ func _run() -> void:
 	await _test_guide_and_prompts(main, player)
 	await _test_firewood_prompts(main, player)
 	await _test_store_by_right_click(main, player)
+	await _test_weave_in_world(main, player)
 	# M3: survival meters through the real HUD and keys.
 	await _frames(2)
 	print("hud air: ", main.hud._air.text)
@@ -316,7 +317,7 @@ func _run() -> void:
 
 
 ## HUD action rows, the held-item line, and the field guide (G, links, Back,
-## the craft panel's guide button and the way back to the workpiece).
+## and G at the piece being worked).
 func _test_guide_and_prompts(main: Node, player: Node) -> void:
 	await _frames(2)
 	print("target prompts: ", main._target_text())
@@ -438,6 +439,45 @@ func _test_firewood_prompts(main: Node, player: Node) -> void:
 ## Right-click an item into a basket through the player's own path. Storing
 ## gives a result with no position; the place sound used to read one and
 ## stopped _place with a script error (Block's playtest, 2026-12-19).
+## Weaving where it lies (Block, questions 781 and 782; there is no
+## crafting window): a left click on the aimed crossing passes the weft
+## over it and a right click under it, through the player's own click path,
+## and the crosshair box offers both.
+func _test_weave_in_world(main: Node, player: Node) -> void:
+	var a: GameAuthority = main.authority
+	var inv: Dictionary = a.inventory(1)
+	await _frames(1)
+	script_errors.take()
+	a.debug_give_stack(1, Quality.make_stack("reeds", 15))
+	var wp := Crafting.make_workpiece(Quality.make_stack("reeds", 1), a.players[1]["pos"] + Vector3(0.0, 0.0, 0.8), "ground")
+	Crafting.choose(wp, "woven_mat")
+	var wid: int = main.entities.add(wp, true)
+	var r := GameData.recipe("woven_mat")
+	var aim := func(cell: int) -> void:
+		var e: Dictionary = main.entities.get_entity(wid)
+		player.target = {"kind": "entity", "id": wid, "cell": cell, "distance": 1.0,
+			"position": HandWorkModels.cell_center(e, cell, Vector3.FORWARD), "normal": Vector3i(0, 1, 0)}
+		player._cooldown = 0.0
+	aim.call(0)
+	var box: String = main._target_text()
+	print("weave target: ", box.replace("\n", " | "))
+	_expect(box.contains("Weft over") and box.contains("Weft under"), "the crosshair box at a weave offers weft over and under")
+	player._work_cell(Weaving.target(r, wp, 0) == "X")   # a left click on the crossing
+	await create_timer(0.5).timeout   # the crossing takes a moment
+	var under := (r["weave"][0] as String).find("O")
+	aim.call(under)
+	player._place()   # a right click on a crossing the pattern takes under
+	var e2: Dictionary = main.entities.get_entity(wid)
+	var errs: Array = script_errors.take()
+	print("woven: '%s' mistakes %d errors %s" % [str(e2.get("woven", "")).substr(0, 8), int(e2.get("mistakes", -1)), errs])
+	_expect(Weaving.woven_count(e2) == 2 and int(e2["mistakes"]) == 0 and errs.is_empty(),
+		"left click weaves the aimed crossing over and right click under, where the mat lies")
+	a.request_craft_take_back(1, wid)
+	Inventory.take_item(inv, "reeds", 16)
+	a.inventory_changed.emit(1)
+	await _frames(1)
+
+
 func _test_store_by_right_click(main: Node, player: Node) -> void:
 	var a: GameAuthority = main.authority
 	var inv: Dictionary = a.inventory(1)

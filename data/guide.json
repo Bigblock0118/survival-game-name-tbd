@@ -112,16 +112,16 @@
 						"Hold the right tool on the hotbar while you work: a {item:hammerstone|hammerstone} knaps stone; a {item:chert_flake|sharp flake} or {item:stone_hand_axe|stone hand axe} carves wood. 1-6 switches tools.",
 						"[b]Mistakes.[/b] Striking a cell inside the outline is a mistake. {auto:mistakes}",
 						"The box under the crosshair shows \"If finished now\": the quality you'd get if the last cell came off now, and what pushes it up or down (surface, mistakes, flaws, tool, skill, your state).",
-						"[b]Weaving[/b] (a {item:fish_trap|fish trap} from {item:withies|withies}) still opens its own grid in the crafting window: each cell is a crossing of weft and warp, and the pattern shows which way each one goes. Work row by row: left click passes the weft over a crossing, right click under it. A crossing that doesn't match is a mistake; too many and you unpick the weave and get the withies back. Weaving is its own skill."
+						"[b]Weaving[/b] (a {item:fish_trap|fish trap} from {item:withies|withies}) is done where the stock lies too: it becomes a mat of stakes on the ground, and the row you are on is marked with the pattern, a gold bar where the weft goes over a stake and a blue mark where it goes under. Work row by row: left click passes the weft over the crossing you aim at, right click under it. A crossing that doesn't match is a mistake; too many and you unpick the weave and get the withies back. Weaving is its own skill."
 					]
 				},
 				{
 					"id": "weaving",
 					"title": "Weaving",
 					"text": [
-						"Baskets, mats, fish traps and nets are woven. Choose a weaving recipe on a workpiece of the stock (withies, reeds, rushes or grass), then press E on it to open the weave.",
+						"Baskets, mats, fish traps and nets are woven. Lay the stock down (withies, reeds, rushes or grass), press E on it and choose a weaving recipe: it is woven right there on the ground, as a mat of stakes with the weft laid across them.",
 						"{img:weaving}",
-						"The grid shows the pattern row by row: [b]X[/b] means the weft passes [b]over[/b] that crossing, [b]O[/b] means [b]under[/b]. Work the current row from left to right: left click for over, right click for under. Each crossing takes a moment.",
+						"The row you are working is framed in gold, and each crossing still to weave in it shows the pattern: a gold bar across the stake means the weft passes [b]over[/b] it (left click), a blue mark along the stake means [b]under[/b] (right click). The crossing you aim at is boxed in the colour it wants. One click weaves one crossing, and each takes a moment.",
 						"A wrong crossing is a mistake and lowers the quality. Too many and the weave falls apart: you unpick it and get your stock back. Abandoning a weave also gives back everything it used.",
 						"Woven things: {recipe:fish_trap}, {recipe:fishing_net}, {recipe:woven_mat}, {recipe:withy_pack_basket}, {recipe:grass_basket}, {recipe:storage_basket}."
 					]
@@ -133,7 +133,7 @@
 						"Cloth starts as fibre twisted into thread. Shape clay into {recipe:unfired_whorl} and {recipe:unfired_loom_weight}, pit-fire them (see {entry:pottery|pottery}), and push a fired {item:spindle_whorl} onto a carved stick: {recipe:drop_spindle}.",
 						"[b]Spinning.[/b] Hold the {item:drop_spindle} in your hand with fibre carried and hold right click: each turn of the spindle draws the fibre out and twists it, and after a few turns you have a {item:thread}. You can walk while you spin, but it takes both hands, so keep the off-hand free. Better spindles spin faster; the Spinning skill makes better thread.",
 						"[b]Fibres.[/b] {item:nettle_stalks} spin once retted: leave them lying on the ground for a day first. {item:withies} give their inner bark (willow bast), coarse but strong. {item:raw_wool} from a kept sheep spins straight away and makes the warmest thread, which also keeps its warmth when wet.",
-						"[b]The loom.[/b] Lash {recipe:warp_loom} from poles and cordage with eight fired {item:loom_weight|loom weights} and set it down: it stands facing you. Right-click thread onto it to hang the warp, then press E on it and weave the cloth like any other weave (see {entry:weaving|weaving}), with eight thread for a length of {item:cloth}. Thread can only be woven on a loom. Spare thread can be kept on the loom.",
+						"[b]The loom.[/b] Lash {recipe:warp_loom} from poles and cordage with eight fired {item:loom_weight|loom weights} and set it down: it stands facing you. Right-click thread onto it to hang the warp, then weave the cloth like any other weave on the warp laid in front of it (see {entry:weaving|weaving}), with eight thread for a length of {item:cloth}. Thread can only be woven on a loom. Spare thread can be kept on the loom.",
 						"[b]Sewing.[/b] Cut and sew cloth with thread and a {item:bone_needle} or {item:bone_awl}: {recipe:cloth_tunic}, {recipe:cloth_leggings}, {recipe:cloth_cloak} and {recipe:cloth_blanket}, and bags: a {recipe:cloth_pouch} for a belt loop and a {recipe:cloth_sack} worn on the back. Clothes are as warm as their fibre: wool is warmest and sheds a little rain, willow bast is the coolest. Cloth can't be treated with fat like fur."
 					]
 				},
@@ -141,7 +141,7 @@
 					"id": "pottery",
 					"title": "Pottery and pit firing",
 					"text": [
-						"[b]1. Build the pot.[/b] Dig {item:clay} from a pond or river bed, lay one with Shift+right-click on a surface and choose a pot: {recipe:unfired_pot}, {recipe:unfired_bowl} or {recipe:unfired_jar}. Press E on it and build the wall from the base up, one coil per row: left click a cell in the lit row to lay the coil out to it, matching the dashed outline, then right click to smooth it down into the coil below.",
+						"[b]1. Build the pot.[/b] Dig {item:clay} from a pond or river bed, lay one with Shift+right-click on a surface and choose a pot: {recipe:unfired_pot}, {recipe:unfired_bowl} or {recipe:unfired_jar}. The pot is built right where the clay lies, from the base up, one coil at a time: the wall's outline stands beside it as a dashed gold line, and a ring shows the coil you would lay. Aim at the next coil's height, as far out from the middle as the outline, and left click to lay it (white ring: on the outline; amber: uneven; red: it sags out), then right click to smooth it down into the coil below.",
 						"{img:pottery}",
 						"An uneven coil, or one set further out than the coil under it can hold, is a mistake; too many and the wall slumps back into a lump of clay. A coil you never smooth in leaves a weak seam that may crack in the fire.",
 						"[b]Temper.[/b] Clay on its own shrinks and cracks in the heat. The best temper you carry is kneaded in with the first coil: {item:grog} first, then a crushed {item:mussel_shell}, {item:sand} or {item:cut_grass}. Carry a {item:hammerstone} and the finished pot is burnished smooth, so it seeps less water once fired.",
