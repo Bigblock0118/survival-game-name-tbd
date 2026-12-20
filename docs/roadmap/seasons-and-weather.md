@@ -78,6 +78,7 @@ Numbers in `data/climate.json`; rules in `Calendar` (`scripts/core/calendar.gd`)
   The evergreens show it as real ones do: pale lime new shoots in patches at the tips of pine, spruce and yew sprays, and lime flecks on their solid crowns.
   It is `season_look.w` (`SeasonLook._fresh`), with numbers in `data/climate.json` "season_look" "spring"; built crowns carry `SeasonLook.crown_code` (evergreens 4 to 6).
   Open question 910 (`docs/questions/q910-spring-growth.md`): should the spring grass green up brighter too?
+  **Decided (Block, 2026-12-20, Q910 spring growth):** grass blocks and tall grass green up brighter through the early spring too, like the leaves; not built yet.
 - **Not built yet (next steps):** seasonal animals (spring eggs, fewer animals in winter), bees overwintering and swarming, mud on trails (question 77), thatch leaks (question 106), rain counted as watering crops.
 - **Suggested: heat in summer (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330).** The body only handles cold.
   Heavy clothing and work in warm air could raise thirst and fatigue, with no new meter (TerraFirmaCraft raises thirst in hot climates).
