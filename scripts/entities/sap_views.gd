@@ -9,9 +9,11 @@ extends Node3D
 
 const RANGE_M := 40.0
 const SCAN_EVERY_S := 0.5
-const SAP_COLOUR := Color(0.86, 0.84, 0.72, 0.85)
-const WOOD := Color(0.69, 0.55, 0.38)
 const SCAR := Color(0.2, 0.17, 0.15)
+## Size of the voxel cubes taps are drawn in.
+const CELL := 0.015
+const WOOD_TONES := [Color8(176, 136, 92), Color8(204, 172, 128), Color8(160, 122, 82)]
+const CORD_TONES := [Color8(196, 164, 112), Color8(164, 132, 86)]
 
 var authority: GameAuthority
 var entities: EntityManager
@@ -87,59 +89,71 @@ static func build(e: Dictionary, now: float) -> Node3D:
 	var at := SapTaps._spout_pos(e)
 	root.position = at
 	root.rotation.y = float(e["tap"].get("ang", 0.0))
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = WOOD
-	# The spout: a split stick driven in, sloping down and out from the bark.
-	var spout := MeshInstance3D.new()
-	var sm := BoxMesh.new()
-	sm.size = Vector3(0.025, 0.012, 0.13)
-	spout.mesh = sm
-	spout.material_override = wood
-	spout.rotation = Vector3(deg_to_rad(12.0), 0.0, 0.0)
-	spout.position = Vector3(0.0, -0.005, 0.045)
-	root.add_child(spout)
+	# The spout: a split stick driven in, sloping down and out from the bark,
+	# in voxel cubes like every placed piece (Block, question 961).
+	root.add_child(VoxelShapes.cached_node("sap.spout", _spout_mesh))
 	var v = SapTaps.vessel(e)
 	if v == null:
 		return top
-	# The container hung on a cord just below the spout's lip, as a bark
-	# cylinder sized by what it holds, its look colour from the data.
-	var cap := WaterContainers.capacity(v["item"])
+	# The container hung on a cord just below the spout's lip, a bark cup
+	# sized by what it holds in its look colour from the data, the sap in it
+	# filled up to its level a cell at a time.
+	var item := str(v["item"])
+	var cap := WaterContainers.capacity(item)
 	var r := clampf(0.05 * pow(cap, 0.33), 0.05, 0.14)
 	var hgt := clampf(0.09 * pow(cap, 0.33), 0.08, 0.3)
-	var look: Array = GameData.item(v["item"]).get("look", {}).get("color", [0.84, 0.8, 0.7])
-	var bark := StandardMaterial3D.new()
-	bark.albedo_color = Color(float(look[0]), float(look[1]), float(look[2]))
-	var cup := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = r
-	cm.bottom_radius = r * 0.85
-	cm.height = hgt
-	cup.mesh = cm
-	cup.material_override = bark
 	var centre := Vector3(0.0, -0.06 - hgt * 0.5, 0.1 + r * 0.6)
+	var cup := VoxelShapes.cached_node("sap.cup." + item, _cup_mesh.bind(item, r, hgt))
 	cup.position = centre
 	root.add_child(cup)
-	var cord := MeshInstance3D.new()
-	var cdm := BoxMesh.new()
-	cdm.size = Vector3(0.006, 0.07, 0.006)
-	cord.mesh = cdm
-	cord.material_override = wood
-	cord.position = Vector3(0.0, -0.035, 0.06)
-	root.add_child(cord)
+	root.add_child(VoxelShapes.cached_node("sap.cord", _cord_mesh))
 	var fill := (WaterContainers.water_l(v) + SapTaps.gain_l(e, now)) / maxf(0.001, cap)
+	var rows := floori(minf(fill, 0.97) * hgt / CELL)
 	if fill > 0.01:
-		var sap := MeshInstance3D.new()
-		var sp := CylinderMesh.new()
-		sp.top_radius = r * 0.92
-		sp.bottom_radius = r * 0.92
-		sp.height = 0.004
-		sap.mesh = sp
-		var sm2 := StandardMaterial3D.new()
-		sm2.albedo_color = SAP_COLOUR
-		sap.material_override = sm2
-		sap.position = centre + Vector3(0.0, -hgt * 0.5 + hgt * minf(fill, 0.97), 0.0)
+		rows = maxi(rows, 1)
+		var sap := VoxelShapes.cached_node("sap.level.%s.%d" % [item, rows], _sap_mesh.bind(r, hgt, rows))
+		sap.position = centre
 		root.add_child(sap)
 	return top
+
+
+static func _spout_mesh() -> Mesh:
+	var g := VoxelShapes.new(0.01)
+	g.rod(Vector3(0.0, 0.004, -0.015), Vector3(0.0, -0.024, 0.11), 0.008, WOOD_TONES)
+	return g.mesh()
+
+
+## The cord a container hangs from, off the spout.
+static func _cord_mesh() -> Mesh:
+	var g := VoxelShapes.new(0.01)
+	g.rod(Vector3(0.0, -0.006, 0.06), Vector3(0.0, -0.07, 0.06), 0.003, CORD_TONES)
+	return g.mesh()
+
+
+## A bark cup standing round the origin, hgt tall, radius r at its rim.
+static func _cup_mesh(item: String, r: float, hgt: float) -> Mesh:
+	var look: Array = GameData.item(item).get("look", {}).get("color", [0.84, 0.8, 0.7])
+	var c := Color(float(look[0]), float(look[1]), float(look[2]))
+	var tones := [c, c.darkened(0.08), c.lightened(0.06), c]
+	var rim := c.darkened(0.35)
+	var g := VoxelShapes.new(CELL)
+	var lo := Vector3(0.0, -hgt * 0.5, 0.0)
+	var hi := Vector3(0.0, hgt * 0.5, 0.0)
+	g.tube(lo, hi, r * 0.85, r, tones, CELL, false, true)
+	# A laced rim band round the top.
+	g.ring(hi - Vector3(0.0, CELL, 0.0), Vector3.UP, r - CELL * 0.5, CELL * 0.5, rim)
+	return g.mesh()
+
+
+## The sap in a cup of radius r and height hgt, rows cells deep.
+static func _sap_mesh(r: float, hgt: float, rows: int) -> Mesh:
+	var g := VoxelShapes.new(CELL)
+	var lo := Vector3(0.0, -hgt * 0.5 + CELL, 0.0)
+	var top := minf(-hgt * 0.5 + CELL * (rows + 1), hgt * 0.5 - CELL)
+	if top <= lo.y:
+		top = lo.y + CELL
+	g.tube(lo, Vector3(0.0, top, 0.0), r * 0.85 - CELL, r * 0.92 - CELL, [Color8(219, 214, 184), Color8(208, 202, 170)])
+	return g.mesh()
 
 
 ## Healed bores: a flat dark oval pressed onto the bark at each scar's angle.
@@ -147,19 +161,14 @@ static func _add_scars(top: Node3D, e: Dictionary) -> void:
 	var list := SapTaps.scars(e)
 	if list.is_empty():
 		return
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = SCAR
-	mat.roughness = 1.0
 	for ang in list:
-		var m := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.035
-		sm.height = 0.1
-		sm.radial_segments = 8
-		sm.rings = 4
-		m.mesh = sm
-		m.material_override = mat
-		m.scale = Vector3(1.0, 1.0, 0.3)
+		var m := VoxelShapes.cached_node("sap.scar", _scar_mesh)
 		m.position = SapTaps.bore_pos(e, float(ang))
 		m.rotation.y = float(ang)
 		top.add_child(m)
+
+
+static func _scar_mesh() -> Mesh:
+	var g := VoxelShapes.new(0.01)
+	g.ball(Vector3.ZERO, 0.035, [SCAR, SCAR.lightened(0.1)], Vector3(1.0, 1.43, 0.3))
+	return g.mesh()
