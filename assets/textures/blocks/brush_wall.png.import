@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c4kwhox7jvvfj"
+path="res://.godot/imported/brush_wall.png-9acc887fbec87cc48d6cf9de57e0dd9b.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/brush_wall.png"
+dest_files=["res://.godot/imported/brush_wall.png-9acc887fbec87cc48d6cf9de57e0dd9b.image"]
+
+[params]
+

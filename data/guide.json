@@ -900,7 +900,21 @@
 						"[b]Posts[/b] are hewn from raw timber with an axe: lay the timber down, choose {recipe:wooden_post}, and hold the left mouse button with the axe. Stand them on the ground to carry beams and walls above. Posts, beams and planks hewn or dressed with an {item:hafted_stone_adze|adze} come out better finished than with an axe.",
 						"[b]Materials:[/b] cut {item:pole|poles} and {item:withies} from hazel coppice and willow shoots with a sharp edge; split {item:plank|planks} from raw timber with {item:wooden_wedge|wedges} and a {item:wooden_mallet}.",
 						"[b]Bedding.[/b] Press E on the ground under oaks and birches to gather {item:leaf_litter}, and right-click it down to sleep on: you don't need the extra warmth of sleeping on bare ground. A {item:woven_mat} is warmer still, and big enough to lie on: it is laid {m:2} long, away from you, so it needs that much clear ground. Press E on bedding to lie down on it and sleep. A real bed clears exhaustion faster than the floor or leaf litter (see {entry:fatigue|sleep and exhaustion}): the mat a quarter faster, a {item:down_bedroll} half again as fast.",
-						"Build in this order: posts, beams and rafters ({entry:beams|beams}), a roof ({entry:roofs|roofs}), then walls and a door ({entry:walls|walls and doors}). A closed room keeps you warm: see {entry:shelter|rooms and shelter}."
+						"Build in this order: posts, beams and rafters ({entry:beams|beams}), a roof ({entry:roofs|roofs}), then walls and a door ({entry:walls|walls and doors}). A closed room keeps you warm: see {entry:shelter|rooms and shelter}. For a quick shelter on the first day, see {entry:first_shelters|first shelters}."
+					]
+				},
+				{
+					"id": "first_shelters",
+					"title": "First shelters",
+					"text": [
+						"The first night needs no felled tree and no spade. Everything here is gathered and put up with a sharp flake and your hands.",
+						"[b]Boughs.[/b] Press E on a standing tree, or on a felled log, with a flake, a knife or an axe in hand to lop a {item:boughs|bough}. A tree has a few within reach and grows them back over a couple of weeks. Right-click boughs onto a rafter like any other covering: a bough roof keeps rain off and goes up fast, but keeps less heat in than thatch. Boughs piled between stakes make a {recipe:brush_wall}, a windbreak that closes a gap but holds little heat.",
+						"[b]Pole uprights.[/b] A {recipe:pole_upright} is a pole trimmed and pointed. It stands like a post and carries a light roof, so a lean-to needs no raw timber.",
+						"[b]Tamping.[/b] Loose dirt and loose clay slump. Hold a pole, raw timber, a post or a wall log and hold the left mouse button on a loose cell to ram it down into packed earth, which stands where it is. Raw timber packs faster than a pole. Tamp {item:gravel} the same way into a gravel path: it stands, and it is as quick to walk on as a well-worn trail.",
+						"[b]Dry stone.[/b] With rubble in hand, press C to switch between tipping it and fitting it. Fitted rubble is set stone by stone into a dry stone cell that doesn't slump, so a low wall goes up without clay or mortar. Granite, limestone, sandstone, shale, basalt and obsidian all fit. Hold E on a dry stone cell to take the rubble back.",
+						"[b]Cob.[/b] Tread {item:clay}, {item:sand} and chopped grass together into {recipe:cob} and right-click it down like loose earth. Cob stands where you set it, so a thick earth wall goes up cell by cell and keeps heat in well. Broken down, it is loose clay again.",
+						"[b]Daub.[/b] Knead {item:clay} with chopped grass into {recipe:daub}, then right-click two onto a {item:wattle_panel}: daubed wattle keeps in far more heat than bare wattle. Taking it down gives the panel back.",
+						"[b]Log walls.[/b] Hew raw timber flat on two sides into a {recipe:wall_log} and stand it like a panel. Right-click two handfuls of {item:sphagnum} moss or one daub into its seams to chink it, which keeps more heat in."
 					]
 				},
 				{
@@ -1168,6 +1182,7 @@
 		"dandelion_greens": "Dandelions grow scattered in the open meadows further from the stream. E gathers 3 greens; a picked patch grows back in about two game days. A young patch gives 1 tender green.",
 		"fish_raw": "Brown trout swim in the river, streams and ponds; pike and perch keep to the ponds and the river, and eels come out at night. Spear one in the water (a {item:wooden_spear}, left click), then gut the carcass with a sharp edge ({item:chert_flake}, {item:stone_knife}, {item:scraper} or {item:stone_hand_axe}, hold the left mouse button).",
 		"meat_raw": "Butcher a hunted animal: hold the left mouse button on the carcass with a sharp edge to skin, gut and joint it. Hares keep to open ground and run from you, so knock one over with a thrown {item:throwing_stick} (right click); grouse sit tight in the forest until you are close. Ducks, geese and beavers keep to the water's edge; deer run from far off, so try a pit trap; a wild boar turns on you when hurt or crowded, so keep your distance.",
+		"boughs": "Lopped from a standing tree or a felled log: press E on it with a sharp flake, a knife or an axe in hand. A tree has a few within reach and grows them back over a couple of weeks.",
 		"pole": "Cut from a hazel coppice in the forest (2 poles) or willow shoots on a stream bank (1): hold the left mouse button with an axe or a sharp flake. The stools grow new shoots in a few weeks. Poles make spears.",
 		"withies": "Cut with the poles from a hazel coppice or willow shoots (hold the left mouse button with an axe or a sharp flake). Green, bendy shoots for binding, traps and weaving.",
 		"hare_pelt": "Skin a hare carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",

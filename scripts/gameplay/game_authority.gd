@@ -372,6 +372,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 		return 0.0
 	if target.get("kind", "") == "voxel":
 		var mc: Vector3i = target["micro"]
+		if not hand and Tamping.wants(self, pid, mc):
+			return Tamping.seconds(self, pid)
 		var b := block_of(mc)
 		var bm := world.get_block(b.x, b.y, b.z)
 		var cutting := ToolDefs.can_cut(tool_id, bm)
@@ -386,6 +388,8 @@ func work_progress(pid: int, target: Dictionary) -> float:
 	match target.get("kind", ""):
 		"voxel":
 			var mc: Vector3i = target["micro"]
+			if Tamping.wants(self, pid, mc):
+				return Tamping.progress(self, mc)
 			var b := block_of(mc)
 			if ToolDefs.can_cut(tool_id, world.get_block(b.x, b.y, b.z)):
 				return float(work.get(work_key("cut", b), 0)) / ToolDefs.cut_swings(tool_id, world.get_block(b.x, b.y, b.z))
@@ -437,6 +441,8 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 			var mc: Vector3i = target["micro"]
 			if world.is_shape_state(world.get_micro(mc.x, mc.y, mc.z)):
 				return Shapes.take_down(self, pid, mc)
+			if Tamping.wants(self, pid, mc):
+				return Tamping.tamp(self, pid, mc)   # loose earth rammed into packed earth (Block, 2026-12-20)
 			return Digging.swing_voxel(self, pid, ht[0], ht[1], mc)
 	return _fail(pid, "")
 

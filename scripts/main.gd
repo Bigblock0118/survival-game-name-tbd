@@ -1037,6 +1037,8 @@ func _target_info() -> Array:
 					acts.append(["E", "Take a honeycomb (%d)" % bc if bc > 0 else "No comb to spare yet", bc > 0])
 				elif Embers.fungus_left(e) > 0:
 					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
+				elif WildFoods.grubs_left(e) == 0 and Boughs.can_lop(tool):
+					acts.append(Boughs.action(authority, e, tool))   # early building (Block, 2026-12-20)
 				else:
 					acts.append(["E", "Inspect", true])
 			"log":
@@ -1051,6 +1053,8 @@ func _target_info() -> Array:
 					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
 				elif WildFoods.grubs_left(e) > 0:
 					acts.append(["E", "Break it open for beetle grubs", true])
+				else:
+					acts.append(Boughs.action(authority, e, tool))
 				info = "A work surface: right-click craft stock onto it"
 			"stump":
 				title = "%s stump" % TreeLogic.SPECIES[e["species"]]["name"]
@@ -1325,6 +1329,9 @@ func _target_info() -> Array:
 		acts.append(["Hold LMB", "Cut out an intact block: %d swings (~%.0f s)" % [n, secs], true])
 	elif VoxelDefs.harvest_class(m) == VoxelDefs.CLASS_UNBREAKABLE:
 		info = "Unbreakable"
+	elif not Tamping.tamper(authority, local_pid).is_empty() and Tamping.tamps(m):
+		acts.append(Tamping.hint(authority, local_pid, m))
+		acts.append(["Hold E", "Scoop it up by hand: %s" % _step_text(ToolDefs.HAND, m), true])
 	else:
 		var action := ToolDefs.action_for(m)
 		if action == "scoop":
@@ -1408,6 +1415,10 @@ func _rmb_action(t: Dictionary) -> Array:
 		return _light_hint(t, st)
 	if Farming.wants(authority, item, t):
 		return Farming.hint(authority, item, t)
+	if WallFinishes.wants(authority, item, t):
+		return WallFinishes.hint(authority, item, t)
+	if DryStone.fits(item) and t.get("kind", "") == "voxel" and not Input.is_key_pressed(KEY_SHIFT):
+		return ["RMB", ("Fit the %s as dry stone (C: tip it loose instead)" if player.fitted() else "Tip the %s loose (C: fit it as dry stone)") % name, true]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "fire":
 		var fe := entities.get_entity(t["id"])
 		if FireHardening.hardenable(item):

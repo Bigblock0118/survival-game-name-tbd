@@ -192,6 +192,9 @@ static func ground_speed(a: GameAuthority, feet: Vector3) -> float:
 	if sp.is_empty():
 		return 1.0
 	var b := Vector3i(floori(feet.x), floori(feet.y - 0.05), floori(feet.z))
+	var mc := Vector3i(floori(feet.x * 2.0), floori((feet.y - 0.05) * 2.0), floori(feet.z * 2.0))
+	if BlockRegistry.type_name(a.world.get_micro(mc.x, mc.y, mc.z)) == "packed_gravel":
+		return float(sp.get("packed", 1.0))   # a tamped gravel path walks like a packed trail (Block, 2026-12-20)
 	var wr := wear_at(a, Vector2i(b.x, b.z))
 	for st in ["packed", "bare", "trodden"]:
 		if wr >= stage_at(st):

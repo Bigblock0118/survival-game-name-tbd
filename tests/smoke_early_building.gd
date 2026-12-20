@@ -1,0 +1,329 @@
+extends RefCounted
+## Smoke checks for the early building materials (asked for by Block,
+## 2026-12-20, "All six now, log walls included"): boughs lopped from a tree
+## and laid on a rafter or piled into a brush wall, pole uprights, tamping
+## loose earth into packed earth, dry stone fitted from rubble, daub on wattle
+## and log walls chinked with moss or daub. Own file; run from smoke_test.gd
+## with `t` = the smoke test and `site` a flat grass site.
+
+
+static func run(t, site: Vector3i) -> void:
+	print("-- early building materials (boughs, brush walls, pole uprights, tamping, dry stone, daub, log walls)")
+	var a: GameAuthority = t.authority
+	var w: VoxelWorld = t.world
+	t.check(site != Vector3i(-1, -1, -1), "found a flat site for the early building tests")
+	if site == Vector3i(-1, -1, -1):
+		return
+	var saved_pos: Vector3 = a.players[1]["pos"]
+	a.survival_frozen = true
+	t._clear_inv()
+	_data(t)
+	_boughs(t, a, w, site)
+	_pieces(t, a, w, site)
+	_finishes(t, a, w, site)
+	_tamping(t, a, w, site)
+	_dry_stone(t, a, w, site)
+	_gravel_and_cob(t, a, w, site)
+	t._clear_inv()
+	a.update_player_position(1, saved_pos)
+	a.survival_frozen = false
+
+
+static func _data(t) -> void:
+	var recipes := GameData.recipes()
+	for rid in ["brush_wall", "pole_upright", "daub", "wall_log", "cob"]:
+		t.check(recipes.has(rid), "recipe %s exists" % rid)
+	for item in ["boughs", "brush_wall", "pole_upright", "daub", "wall_log", "cob"]:
+		t.check(ResourceLoader.exists("res://assets/textures/items/%s.png" % item), "%s has an inventory icon" % item)
+	for ty in ["bough_roof", "bough_cap", "brush_wall", "pole_post", "daubed_wall", "log_wall", "chinked_log_wall",
+			"dry_stone_granite", "dry_stone_limestone", "dry_stone_sandstone", "dry_stone_shale", "dry_stone_basalt",
+			"dry_stone_obsidian", "packed_gravel", "cob"]:
+		t.check(not BlockRegistry.states_of_type(ty).is_empty(), "block type %s is registered" % ty)
+	t.check(Roofs.cover_of("boughs").get("roof", "") == "bough", "boughs cover a roof as a bough roof")
+	t.check(DryStone.fits("granite_rubble") and DryStone.fits("limestone_rubble") and DryStone.fits("obsidian_rubble") and not DryStone.fits("dirt"),
+		"rock rubble (obsidian too) fits as dry stone; dirt doesn't")
+	var cob_r: Dictionary = recipes["cob"]
+	var uses := {}
+	for stg in cob_r["stages"]:
+		uses.merge(stg.get("uses", {}))
+	t.check(uses.has("sand") and uses.has("cut_grass") and str(cob_r["input"]) == "clay", "cob is clay, sand and chopped grass")
+
+
+static func _boughs(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
+	var trees: Array = a.entities.within_xz(Vector3(site), 200.0, ["tree"])
+	t.check(not trees.is_empty(), "a tree to lop boughs from")
+	if trees.is_empty():
+		return
+	var tid := int((trees[0] as Dictionary)["id"])
+	var tr := a.entities.get_entity(tid)
+	tr.erase("boughs")
+	var per := int(Boughs.cfg().get("per_tree", 6))
+	t.check(Boughs.left(a, tr) == per, "an untouched tree has %d boughs within reach" % per)
+	t.check(Boughs.left(a, {"type": "log"}) == int(Boughs.cfg().get("per_log", 4)), "a felled log has its own count")
+	t._stand((tr["pos"] as Vector3) + Vector3(1.2, 0, 0))
+	t._hold(ToolDefs.HAND)
+	t.tick(5000)
+	var r: Dictionary = a.request_interact(1, {"kind": "entity", "id": tid})
+	t.check(t._have("boughs") == 0, "bare hands don't lop boughs")
+	t._hold("chert_flake")
+	t.tick(5000)
+	r = a.request_interact(1, {"kind": "entity", "id": tid})
+	t.check(r.get("ok", false) and r.get("action", "") == "lop" and t._have("boughs") == 1 and Boughs.left(a, tr) == per - 1,
+		"E on a tree with a flake lops a bough (%s)" % str(r.get("reason", "")))
+	for i in per:
+		t.tick(5000)
+		r = a.request_interact(1, {"kind": "entity", "id": tid})
+	t.check(not r.get("ok", true) and t._have("boughs") == per, "the boughs within reach run out (%d)" % t._have("boughs"))
+	tr["boughs_h"] = float(tr["boughs_h"]) - float(Boughs.cfg().get("regrow_days", 12)) * 24.0 * 2.0
+	t.check(Boughs.left(a, tr) == 2, "boughs grow back over time")
+	tr.erase("boughs")
+	tr.erase("boughs_h")
+	var inv := a.inventory(1)
+	var st = Inventory.get_slot(inv, t._addr_of("boughs"))
+	t.check(st != null and str(st["state"]["parts"][0]["material"]) in [str(tr.get("species", "")), "spruce"], "a bough is of the tree's species")
+
+	# A bough roof on a rafter.
+	var b := site + Vector3i(0, 1, 2)
+	for y in range(b.y, b.y + 3):
+		w.set_block(b.x, y, b.z, VoxelDefs.AIR)
+	var raf := BlockRegistry.state_of("rafter", {"facing": "north", "pitch": "1_1", "part": "low"})
+	w.set_block(b.x, b.y, b.z, raf)
+	t._clear_inv()
+	t._stand(Vector3(b.x + 0.5, b.y, b.z + 2.5))
+	a.give(1, "boughs", 2)
+	var on := {"kind": "voxel", "micro": b * 2, "normal": Vector3i(0, 1, 0)}
+	r = a.request_place(1, t._addr_of("boughs"), on)
+	t.check(not r.get("ok", false), "two boughs aren't enough for a block of bough roof")
+	a.give(1, "boughs", 4)
+	r = a.request_place(1, t._addr_of("boughs"), on)
+	var s := w.get_block(b.x, b.y, b.z)
+	t.check(r.get("ok", false) and BlockRegistry.type_name(s) == "bough_roof" and VoxelDefs.seals(s) and VoxelDefs.covers(s),
+		"boughs laid on a rafter make a bough roof that keeps rain off (%s)" % str(r.get("reason", "")))
+	var thatch := BlockRegistry.state_of("thatch_roof", {"facing": "north", "pitch": "1_1", "part": "low", "frame": "rafter"})
+	t.check(VoxelDefs.insulation(s) < VoxelDefs.insulation(thatch), "a bough roof keeps less heat in than thatch")
+	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+
+
+static func _pieces(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
+	t._clear_inv()
+	var cases := [["brush_wall", "brush_wall"], ["pole_upright", "pole_post"], ["wall_log", "log_wall"]]
+	var x := 0
+	for c in cases:
+		var b := site + Vector3i(x, 1, 0)
+		x += 2
+		for y in range(b.y, b.y + 3):
+			w.set_block(b.x, y, b.z, VoxelDefs.AIR)
+		t._stand(Vector3(b.x + 0.5, b.y, b.z + 2.5))
+		t.tick(5000)
+		a.give(1, str(c[0]), 1)
+		var r := a.request_place(1, t._addr_of(str(c[0])), t._top_target(b - Vector3i(0, 1, 0)))
+		var s := w.get_block(b.x, b.y, b.z)
+		t.check(r.get("ok", false) and BlockRegistry.type_name(s) == str(c[1]),
+			"a %s stands as a %s (%s)" % [c[0], c[1], str(r.get("reason", ""))])
+		if str(c[1]) != "pole_post":
+			t.check(VoxelDefs.seals(s), "a %s closes its block" % c[1])
+		t.tick(5000)
+		r = Shapes.take_down(a, 1, b * 2)
+		t.check(r.get("ok", false) and t._have(str(c[0])) == 1 and w.get_block(b.x, b.y, b.z) == VoxelDefs.AIR,
+			"a %s comes down whole" % c[1])
+		t._clear_inv()
+	t.check(VoxelDefs.insulation(BlockRegistry.state_of("brush_wall", {"facing": "north"}))
+		< VoxelDefs.insulation(BlockRegistry.state_of("log_wall", {"facing": "north"})), "a brush wall keeps less heat in than logs")
+
+
+static func _finishes(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
+	t._clear_inv()
+	# Daub on a wattle panel.
+	var b := site + Vector3i(1, 1, 1)
+	for y in range(b.y, b.y + 3):
+		w.set_block(b.x, y, b.z, VoxelDefs.AIR)
+	t._stand(Vector3(b.x + 0.5, b.y, b.z + 2.5))
+	a.give(1, "wattle_panel", 1)
+	var r := a.request_place(1, t._addr_of("wattle_panel"), t._top_target(b - Vector3i(0, 1, 0)))
+	t.check(r.get("ok", false), "a wattle panel to daub (%s)" % str(r.get("reason", "")))
+	var wattle := w.get_block(b.x, b.y, b.z)
+	var face: Dictionary = t._side_target(b, Vector3i(0, 0, 1))
+	a.give(1, "daub", 1)
+	t.check(WallFinishes.wants(a, "daub", face), "daub aimed at a wattle panel wants to finish it")
+	r = a.request_place(1, t._addr_of("daub"), face)
+	t.check(not r.get("ok", false) and w.get_block(b.x, b.y, b.z) == wattle, "one daub isn't enough for a panel")
+	a.give(1, "daub", 1)
+	r = a.request_place(1, t._addr_of("daub"), face)
+	var s := w.get_block(b.x, b.y, b.z)
+	t.check(r.get("ok", false) and BlockRegistry.type_name(s) == "daubed_wall" and t._have("daub") == 0
+		and BlockRegistry.property(s, "facing") == BlockRegistry.property(wattle, "facing"),
+		"two daub turn a wattle panel into daubed wattle, facing the same way (%s)" % str(r.get("reason", "")))
+	t.check(VoxelDefs.insulation(s) > VoxelDefs.insulation(wattle) + 0.2,
+		"daubed wattle keeps much more heat in (%.2f -> %.2f)" % [VoxelDefs.insulation(wattle), VoxelDefs.insulation(s)])
+	t.tick(5000)
+	r = Shapes.take_down(a, 1, b * 2)
+	t.check(r.get("ok", false) and t._have("wattle_panel") == 1, "taking daubed wattle down gives the panel back")
+	t._clear_inv()
+
+	# Chinking a log wall with moss or daub.
+	for item in ["sphagnum", "daub"]:
+		var lb := site + Vector3i(3, 1, 1)
+		for y in range(lb.y, lb.y + 3):
+			w.set_block(lb.x, y, lb.z, VoxelDefs.AIR)
+		t._stand(Vector3(lb.x + 0.5, lb.y, lb.z + 2.5))
+		t.tick(5000)
+		a.give(1, "wall_log", 1)
+		r = a.request_place(1, t._addr_of("wall_log"), t._top_target(lb - Vector3i(0, 1, 0)))
+		var logs := w.get_block(lb.x, lb.y, lb.z)
+		var per := 2 if item == "sphagnum" else 1
+		a.give(1, item, per)
+		r = a.request_place(1, t._addr_of(item), t._side_target(lb, Vector3i(0, 0, 1)))
+		s = w.get_block(lb.x, lb.y, lb.z)
+		t.check(r.get("ok", false) and BlockRegistry.type_name(s) == "chinked_log_wall" and t._have(item) == 0
+			and VoxelDefs.insulation(s) > VoxelDefs.insulation(logs),
+			"%d × %s chinks a log wall, which keeps more heat in (%s)" % [per, item, str(r.get("reason", ""))])
+		t.tick(5000)
+		r = Shapes.take_down(a, 1, lb * 2)
+		t.check(r.get("ok", false) and t._have("wall_log") == 1, "a chinked log wall gives its wall log back")
+		t._clear_inv()
+
+
+static func _tamping(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
+	t._clear_inv()
+	var b := site + Vector3i(0, 1, -1)
+	for y in range(b.y, b.y + 3):
+		w.set_block(b.x, y, b.z, VoxelDefs.AIR)
+	w.set_block(b.x, b.y - 1, b.z, VoxelDefs.DIRT)
+	var loose := BlockRegistry.state_of("loose_dirt")
+	var packed := BlockRegistry.state_of("packed_earth")
+	var mc := Vector3i(b.x * 2, b.y * 2, b.z * 2)
+	w.set_micro(mc.x, mc.y, mc.z, loose)
+	t._stand(Vector3(b.x + 0.5, b.y, b.z + 2.5))
+	var target := {"kind": "voxel", "micro": mc, "normal": Vector3i(0, 1, 0)}
+	t._hold("chert_flake")
+	t.check(not Tamping.wants(a, 1, mc), "a flake doesn't tamp")
+	t._hold("pole")
+	t.check(Tamping.wants(a, 1, mc), "a pole tamps loose dirt")
+	var swings := 0
+	var r := {}
+	while swings < 12 and w.get_micro(mc.x, mc.y, mc.z) == loose:
+		t.tick(5000)
+		r = a.request_swing(1, target)
+		swings += 1
+	var want := ceili(VoxelDefs.toughness(loose) / float(GameData.item("pole")["tamp"]["power"]) - 0.001)
+	t.check(w.get_micro(mc.x, mc.y, mc.z) == packed and swings == want,
+		"tamping loose dirt with a pole packs it into packed earth (%d swings, %d expected; %s)" % [swings, want, str(r.get("reason", ""))])
+	t.check(not VoxelDefs.falls(packed), "packed earth doesn't slump")
+	t.check(Tamping.wants(a, 1, mc) == false, "packed earth needs no more tamping")
+	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	w.set_block(b.x, b.y - 1, b.z, VoxelDefs.GRASS)
+	t._clear_inv()
+
+
+static func _dry_stone(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
+	t._clear_inv()
+	var b := site + Vector3i(4, 1, -1)
+	for y in range(b.y, b.y + 3):
+		w.set_block(b.x, y, b.z, VoxelDefs.AIR)
+	t._stand(Vector3(b.x + 0.5, b.y, b.z + 2.5))
+	a.give(1, "granite_rubble", 4)
+	var ground := {"kind": "voxel", "micro": Vector3i(b.x * 2, b.y * 2 - 1, b.z * 2), "normal": Vector3i(0, 1, 0)}
+	var fitted := ground.duplicate()
+	fitted["fitted"] = true
+	t.tick(5000)
+	var r := a.request_place(1, t._addr_of("granite_rubble"), fitted)
+	var c := Vector3i(b.x * 2, b.y * 2, b.z * 2)
+	var ds := BlockRegistry.state_of("dry_stone_granite")
+	t.check(r.get("ok", false) and w.get_micro(c.x, c.y, c.z) == ds and t._have("granite_rubble") == 3,
+		"rubble fitted by hand sets a dry stone cell (%s)" % str(r.get("reason", "")))
+	# A second fitted on top, then a third over the edge: dry stone stands.
+	t.tick(5000)
+	var top := {"kind": "voxel", "micro": c, "normal": Vector3i(0, 1, 0), "fitted": true}
+	r = a.request_place(1, t._addr_of("granite_rubble"), top)
+	t.check(r.get("ok", false) and w.get_micro(c.x, c.y + 1, c.z) == ds, "fitted stones stack")
+	a.settle_all()
+	t.check(w.get_micro(c.x, c.y, c.z) == ds and w.get_micro(c.x, c.y + 1, c.z) == ds and not VoxelDefs.falls(ds),
+		"a stack of dry stone stands without slumping")
+	# Tipped (not fitted) rubble is loose rubble, as before.
+	t.tick(5000)
+	var side := {"kind": "voxel", "micro": c + Vector3i(1, 0, 0) - Vector3i(0, 1, 0), "normal": Vector3i(0, 1, 0)}
+	r = a.request_place(1, t._addr_of("granite_rubble"), side)
+	t.check(BlockRegistry.type_name(w.get_micro(c.x + 1, c.y, c.z)) == "granite_rubble", "tipped rubble is still loose rubble")
+	# Hold E collects a dry stone cell back as rubble.
+	t.tick(5000)
+	var before: int = t._have("granite_rubble")
+	r = a.request_scoop(1, {"kind": "voxel", "micro": c + Vector3i(0, 1, 0), "normal": Vector3i(0, 1, 0)})
+	var n := 0
+	while n < 20 and w.get_micro(c.x, c.y + 1, c.z) == ds:
+		t.tick(5000)
+		r = a.request_scoop(1, {"kind": "voxel", "micro": c + Vector3i(0, 1, 0), "normal": Vector3i(0, 1, 0)})
+		n += 1
+	t.check(w.get_micro(c.x, c.y + 1, c.z) == VoxelDefs.AIR and t._have("granite_rubble") == before + 1,
+		"hold E takes a dry stone cell back as rubble (%s)" % str(r.get("reason", "")))
+	for y in range(b.y, b.y + 3):
+		w.set_block(b.x, y, b.z, VoxelDefs.AIR)
+		w.set_block(b.x + 1, y, b.z, VoxelDefs.AIR)
+	t._clear_inv()
+
+
+## Gravel tamped into a gravel path (stands, quick underfoot); cob placed as a
+## cell that stands where it is set and breaks back to loose clay (Block,
+## 2026-12-20: give sand and gravel a building use).
+static func _gravel_and_cob(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
+	t._clear_inv()
+	var b := site + Vector3i(2, 1, -1)
+	for y in range(b.y, b.y + 3):
+		w.set_block(b.x, y, b.z, VoxelDefs.AIR)
+	w.set_block(b.x, b.y - 1, b.z, VoxelDefs.DIRT)
+	var loose := BlockRegistry.state_of("loose_gravel")
+	var path := BlockRegistry.state_of("packed_gravel")
+	var mc := Vector3i(b.x * 2, b.y * 2 - 1, b.z * 2)
+	w.set_micro(mc.x, mc.y, mc.z, loose)
+	t._stand(Vector3(b.x + 0.5, b.y, b.z + 2.5))
+	t._hold("billet")
+	var target := {"kind": "voxel", "micro": mc, "normal": Vector3i(0, 1, 0)}
+	var n := 0
+	while n < 12 and w.get_micro(mc.x, mc.y, mc.z) == loose:
+		t.tick(5000)
+		a.request_swing(1, target)
+		n += 1
+	t.check(w.get_micro(mc.x, mc.y, mc.z) == path and not VoxelDefs.falls(path),
+		"tamping loose gravel with raw timber makes a gravel path cell that stands (%d swings)" % n)
+	var plain := Trails.ground_speed(a, Vector3(site.x + 5.5, site.y + 1.0, site.z + 1.5))
+	var on_path := Trails.ground_speed(a, Vector3(b.x + 0.25, (mc.y + 1) * 0.5, b.z + 0.25))
+	t.check(on_path > plain, "a gravel path is quicker underfoot than grass (%.2f > %.2f)" % [on_path, plain])
+	w.set_block(b.x, b.y - 1, b.z, VoxelDefs.GRASS)
+	t._clear_inv()
+
+	# Cob: a cell that stands, stacks, and digs back to loose clay.
+	var cb := site + Vector3i(5, 1, 1)
+	for y in range(cb.y, cb.y + 3):
+		w.set_block(cb.x, y, cb.z, VoxelDefs.AIR)
+	t._stand(Vector3(cb.x + 0.5, cb.y, cb.z + 2.5))
+	a.give(1, "cob", 3)
+	var cob := BlockRegistry.state_of("cob")
+	var c := Vector3i(cb.x * 2, cb.y * 2, cb.z * 2)
+	t.tick(5000)
+	var r := a.request_place(1, t._addr_of("cob"), {"kind": "voxel", "micro": c - Vector3i(0, 1, 0), "normal": Vector3i(0, 1, 0)})
+	t.tick(5000)
+	a.request_place(1, t._addr_of("cob"), {"kind": "voxel", "micro": c, "normal": Vector3i(0, 1, 0)})
+	t.tick(5000)
+	a.request_place(1, t._addr_of("cob"), {"kind": "voxel", "micro": c + Vector3i(0, 1, 0), "normal": Vector3i(0, 1, 0)})
+	a.settle_all()
+	t.check(r.get("ok", false) and w.get_micro(c.x, c.y, c.z) == cob and w.get_micro(c.x, c.y + 1, c.z) == cob
+		and w.get_micro(c.x, c.y + 2, c.z) == cob and not VoxelDefs.falls(cob),
+		"cob cells stack into a column that stands without slumping (%s)" % str(r.get("reason", "")))
+	t.check(VoxelDefs.insulation(cob) > VoxelDefs.insulation(BlockRegistry.state_of("loose_clay")) - 0.01,
+		"cob keeps heat in at least as well as loose clay")
+	t.check(BlockRegistry.type_name(VoxelDefs.breaks_to(cob)) == "loose_clay", "broken cob is loose clay again")
+	for y in range(cb.y, cb.y + 3):
+		w.set_block(cb.x, y, cb.z, VoxelDefs.AIR)
+
+	# Obsidian rubble fits as dry stone too.
+	var ob := site + Vector3i(0, 1, 1)
+	for y in range(ob.y, ob.y + 3):
+		w.set_block(ob.x, y, ob.z, VoxelDefs.AIR)
+	t._stand(Vector3(ob.x + 0.5, ob.y, ob.z + 2.5))
+	a.give(1, "obsidian_rubble", 1)
+	t.tick(5000)
+	r = a.request_place(1, t._addr_of("obsidian_rubble"), {"kind": "voxel", "micro": Vector3i(ob.x * 2, ob.y * 2 - 1, ob.z * 2), "normal": Vector3i(0, 1, 0), "fitted": true})
+	t.check(r.get("ok", false) and BlockRegistry.type_name(w.get_micro(ob.x * 2, ob.y * 2, ob.z * 2)) == "dry_stone_obsidian",
+		"obsidian fragments fit as dry stone (%s)" % str(r.get("reason", "")))
+	for y in range(ob.y, ob.y + 3):
+		w.set_block(ob.x, y, ob.z, VoxelDefs.AIR)
+	t._clear_inv()

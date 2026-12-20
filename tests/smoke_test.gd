@@ -330,6 +330,7 @@ func _steps() -> Array:
 		["smoke_m5_roof_corners", func() -> void: load("res://tests/smoke_m5_roof_corners.gd").run(self, _find_flat_site(200, 420))],
 		["smoke_roof_layers", func() -> void: load("res://tests/smoke_roof_layers.gd").run(self, _find_flat_site(200, 420))],
 		["smoke_woodwork_answers", func() -> void: load("res://tests/smoke_woodwork_answers.gd").run(self, _find_flat_site(300, 420))],
+		["smoke_early_building", func() -> void: load("res://tests/smoke_early_building.gd").run(self, _find_flat_site(400, 420))],
 		["smoke_farming_art", func() -> void: load("res://tests/smoke_farming_art.gd").run(self)],
 		["smoke_fire_art", func() -> void: load("res://tests/smoke_fire_art.gd").run(self)],
 		["smoke_tree_pack", func() -> void: load("res://tests/smoke_tree_pack.gd").run(self)],
@@ -1005,6 +1006,15 @@ func _body_speed() -> float:
 	return authority.speed_factor(1) / Trails.ground_speed(authority, authority.players[1]["pos"])
 
 
+## Drop the boughs a test lopped by the way, so later counts aren't thrown off.
+func _clear_boughs() -> void:
+	var inv := authority.inventory(1)
+	for addr in Inventory.addresses(inv):
+		var st = Inventory.get_slot(inv, addr)
+		if st != null and st["item"] == "boughs":
+			Inventory._put(inv, addr, null)
+
+
 func _stand(p: Vector3) -> void:
 	authority.update_player_position(1, p)
 
@@ -1368,8 +1378,18 @@ func _test_trees() -> void:
 	var lg := entities.get_entity(r.get("log", -1))
 	check(not lg.is_empty() and lg["species"] == t0["species"] and lg["condition"] == "green", "log keeps species and is green")
 	check(not entities.get_entity(r.get("stump", -1)).is_empty(), "stump left behind")
+	# E with the axe still in hand lops a bough off the crown (early building,
+	# Block 2026-12-20); with empty hands it describes the log.
+	tick(5000)
+	r = authority.request_interact(1, {"kind": "entity", "id": lg["id"]})
+	check(r.get("action", "") == "lop", "E on a fresh log with an axe lops a bough (%s)" % r.get("reason", ""))
+	var held_axe = authority.inventory(1)["hotbar"][0]
+	_hold(ToolDefs.HAND)
+	tick(5000)
 	r = authority.request_interact(1, {"kind": "entity", "id": lg["id"]})
 	check(r.get("action", "") == "inspect", "log can be inspected")
+	authority.inventory(1)["hotbar"][0] = held_axe
+	_clear_boughs()
 	# One-sided: every chop from the south -> falls roughly south, toward you.
 	var t1: Dictionary = trees[1]
 	r = _chop_until_felled(t1, [2])

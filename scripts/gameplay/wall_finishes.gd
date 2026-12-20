@@ -1,0 +1,72 @@
+class_name WallFinishes
+extends RefCounted
+## Finishing a standing wall (early building, asked for by Block, 2026-12-20):
+## daub (clay and chopped grass; Block, question 330: daub first) smeared on a
+## wattle panel turns it into daubed wattle, which keeps heat in far better
+## (question 90 lets daub lift wattle); daub or sphagnum moss pressed into the
+## seams of a log wall chinks it. An item's "finish" list in data/items.json
+## names what it goes onto ("onto", a block type), what that becomes
+## ("makes") and how many items one block takes ("per_block").
+## The piece keeps its facing, inset and placed item (taking it down gives the
+## wattle panel or the wall log back; the daub or moss is lost). Called
+## through the authority (PlaceUses).
+
+
+## The finish entry of `item` for the block type at the aimed block, or {}.
+static func entry(a: GameAuthority, item: String, target: Dictionary) -> Dictionary:
+	if target.get("kind", "") != "voxel":
+		return {}
+	var list: Array = GameData.item(item).get("finish", [])
+	if list.is_empty():
+		return {}
+	var b := GameAuthority.block_of(target["micro"])
+	var s := a.world.get_block(b.x, b.y, b.z)
+	var at := Shapes.base_block(a.world, b, s)
+	var tn := BlockRegistry.type_name(a.world.get_block(at.x, at.y, at.z))
+	for f in list:
+		if str((f as Dictionary).get("onto", "")) == tn:
+			return f
+	return {}
+
+
+static func wants(a: GameAuthority, item: String, target: Dictionary) -> bool:
+	return not entry(a, item, target).is_empty()
+
+
+## Right-click `item` from slot addr onto the aimed wall: finish it.
+static func apply(a: GameAuthority, pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
+	var f := entry(a, item, target)
+	if f.is_empty():
+		return a._fail(pid, "")
+	var b := GameAuthority.block_of(target["micro"])
+	var at := Shapes.base_block(a.world, b, a.world.get_block(b.x, b.y, b.z))
+	var s := a.world.get_block(at.x, at.y, at.z)
+	var per := int(f.get("per_block", 1))
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or int(st["count"]) < per:
+		return a._fail(pid, "One %s takes %d × %s." % [VoxelDefs.material_name(s).to_lower(), per, ItemDefs.item_name(item).to_lower()])
+	if not a._in_reach(pid, Vector3(at) + Vector3(0.5, 0.5, 0.5)):
+		return a._fail(pid, "Too far away.")
+	var vals := {}
+	for p in ["facing", "inset"]:
+		var v := BlockRegistry.property(s, p)
+		if v != "":
+			vals[p] = v
+	var ns := BlockRegistry.state_of(str(f["makes"]), vals)
+	if ns < 0:
+		return a._fail(pid, "")
+	Inventory.remove(a.inventory(pid), addr, per)
+	a.inventory_changed.emit(pid)
+	Roofs._swap(a, at, ns)   # keeps the placed piece's item
+	var name := VoxelDefs.material_name(ns).to_lower()
+	a.feedback.emit(pid, "%s: %s now." % ["Daubed" if str(f["makes"]) == "daubed_wall" else "Chinked", name])
+	return {"ok": true, "action": "finish", "block": at, "position": Vector3(at) + Vector3(0.5, 0.5, 0.5), "made": str(f["makes"])}
+
+
+## The crosshair line for right-clicking `item` at the aimed wall ([] if none).
+static func hint(a: GameAuthority, item: String, target: Dictionary) -> Array:
+	var f := entry(a, item, target)
+	if f.is_empty():
+		return []
+	var verb := "Daub the wattle" if str(f["makes"]) == "daubed_wall" else "Chink the log wall"
+	return ["RMB", "%s (%d × %s)" % [verb, int(f.get("per_block", 1)), ItemDefs.item_name(item).to_lower()], true]

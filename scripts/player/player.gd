@@ -47,6 +47,7 @@ var _last_hl_key := ""
 var _beam_start := {}   # first click of a beam or rafter run: {block, level, item}
 var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
 var _inset := "middle"  # wall panels, doors, shutters: "middle" or "flush" (C toggles)
+var _fitted := false   # rubble: tipped loose, or fitted by hand as dry stone (C toggles; Block, 2026-12-20)
 var _roof_corner := false   # roof coverings: laid straight, or as a hip or valley corner where rows meet (C toggles; Block, question 210)
 var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint.MARKS)
 var _beam_why := ""
@@ -373,6 +374,11 @@ func _cycle_pitch() -> void:
 		_last_hl_key = ""
 		authority.feedback.emit(player_id, "Roofing: a hip or valley corner where two roof rows meet." if _roof_corner else "Roofing: straight pieces (a gable's overhang stays straight).")
 		return
+	if st != null and DryStone.fits(str(st["item"])):
+		_fitted = not _fitted
+		_last_hl_key = ""
+		authority.feedback.emit(player_id, "Stones: fitted by hand as dry stone (stays where it's set)." if _fitted else "Stones: tipped loose (slumps like any rubble).")
+		return
 	if st != null and Paint.is_paint(str(st["item"])):
 		_mark = Paint.next_mark(_mark)
 		_last_hl_key = ""
@@ -387,6 +393,11 @@ func _cycle_pitch() -> void:
 
 
 ## A torch or lamp in the hand or off-hand: C snuffs it (Lights).
+## C with rubble: fitted as dry stone, or tipped loose (DryStone).
+func fitted() -> bool:
+	return _fitted
+
+
 func _holds_light() -> bool:
 	var inv := authority.inventory(player_id)
 	for st in [Inventory.held(inv), Inventory.get_slot(inv, "offhand:0")]:
@@ -998,6 +1009,8 @@ func _place() -> void:
 		pt["mark"] = _mark
 	if Roofs.is_cover_item(str(st["item"])):
 		pt["roof_corner"] = _roof_corner
+	if _fitted and DryStone.fits(str(st["item"])) and not Input.is_key_pressed(KEY_SHIFT):
+		pt["fitted"] = true
 	if Input.is_key_pressed(KEY_SHIFT):
 		pt["lay"] = true   # clay or rubble: lay it down to craft with (Workpieces.wants)
 	var res := authority.request_place(player_id, "", pt)
