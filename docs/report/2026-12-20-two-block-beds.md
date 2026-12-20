@@ -14,4 +14,4 @@ Branch `claude/project-thread-9nv8je`; answers question 1071.
 - Field guide: the bedding and leaf litter pages say beds are 2 m long.
 - Preview: `/mnt/project-files/previews/long-beds/long_beds_v1.png` (reed mat, leaf bed, blanket, bedroll, and the old one-block leaf bedding).
 - Tests: new step `smoke_long_beds` (`tests/smoke_long_beds.gd`), and `test_shapes` now expects a two-block leaf bed.
-- Open: questions 1240 (litter per bed) and 1241 (growing old one-block beds).
+- Open: questions 1250 (litter per bed) and 1251 (growing old one-block beds).

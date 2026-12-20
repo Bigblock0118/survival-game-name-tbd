@@ -19,7 +19,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Each end has its own boxes (`shape_by` "end=head"), so the two join into one piece: the leaf bed is a heap a little narrower than the block and mounded at the head, the blanket is flat with its top edge folded back, the bedroll has a rolled hood at the head.
   You lie at the foot's height whichever end you use (`Shapes.lie_point`), so the hood doesn't lift you.
   Breaking, burning (`FireSpread`, through `Shapes._remove`) or undermining either end takes the whole bed, as one item.
-  One armful of leaf litter still makes a whole bed (question 1240).
+  One armful of leaf litter still makes a whole bed (question 1250).
 - World generation lays placed pieces through `Shapes.stamp_generated(world, base, item, look, cols)`: it writes every block of the piece (`Shapes.piece_parts`: a bed's head, a door's upper half), keeps the item on the base, fills a half-height ground block under it, and leaves the chunks unmodified.
   The other half is written only when the base is there, so a generated bed never leaves a lone head.
   Camps' lean-tos use it for their leaf bed.

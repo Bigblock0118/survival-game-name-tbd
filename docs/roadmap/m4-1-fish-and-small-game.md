@@ -74,7 +74,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
       E on it (or on any bedding) lies you down on it and sleeps (asked for by Kyle, 2026-12-20); Z still sleeps anywhere.
       Better beds rest you faster (decided by Kyle, 2026-12-20): the reed mat is the first real bed other than the floor, so rest comes back 1.25 times as fast on it, 1.5 times on the down bedroll, and at the usual rate on the bare ground or leaf litter (`bed_rest`; numbers are question 1072).
       Open: questions 1070 and 1072 (reeds for the bigger mat, how much faster).
-      Every bed is two blocks long (decided by Block, 2026-12-20, answering question 1071): leaf litter, the cloth blanket and the down bedroll are laid like the mat; built on branch `claude/project-thread-9nv8je` (`docs/design/shapes.md`). Open: questions 1240 (litter per bed) and 1241 (growing old one-block beds).
+      Every bed is two blocks long (decided by Block, 2026-12-20, answering question 1071): leaf litter, the cloth blanket and the down bedroll are laid like the mat; built on branch `claude/project-thread-9nv8je` (`docs/design/shapes.md`). Open: questions 1250 (litter per bed) and 1251 (growing old one-block beds).
       **Withy pack basket** (20 withies, 3 cordage, woven): a worn back container with 8 slots.
     - **Wet fur and leather (Block's "Wet fur" rule):** each fur or leather garment keeps its own wetness.
       Worn, it soaks with you and dries at half your rate; carried, it dries slowly; hung on a drying rack it dries fast, three times as fast with a fire beside the rack (`Clothing.step_wet`, `Clothing.rack_dry`, numbers in `data/survival.json` "wetness").
