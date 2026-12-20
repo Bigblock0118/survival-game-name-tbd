@@ -29,6 +29,7 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
 - **Decided (Block, 2026-12-20, Q831):** greyed recipes missing parts, a tool, dry wood or a surface stay choosable (as built).
 - **Decided (Block, 2026-12-20, Q832):** assembly in the hands takes the same swings as a workpiece and counts as the recipe's lowest work surface (as built).
 - **Decided (Block, 2026-12-20, Q833):** a tool stage of work in the hands uses the best tool carried anywhere, belt, hotbar or back (as built).
+- **Decided (Block, 2026-12-20, Q834):** any steps recipe whose stock is in one hand and a part it uses in the other can be joined in the hands, not only hafting (as built).
 - **Decided (Block, 2026-12-20, Q835):** with a tool in hand, crafts other tools start stay behind the "Show N more (other tools)" row (as built).
 - **Decided (Block, 2026-12-20, Q836):** keep the group headings and their thresholds, headings from 8 rows and a filter box from 12 recipes (as built).
 

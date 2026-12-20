@@ -17,6 +17,7 @@ Raised by quicker crafting choices (asked for by Block, 2026-12-19). See "Open q
 834. **What can be joined in the hands.** Built: any steps recipe whose stock is in one hand and a part it uses in the other: hafting axe and adze heads, the stone-tipped spear, the stone knife, torches, the drop spindle and others.
      Knapping, hewing, driving wedges, cold-hammering copper and sealing still need a workpiece.
      Open: keep it this wide, or only hafting.
+     **Answered by Block (2026-12-20): (a), keep it wide: any steps recipe with its stock in one hand and a part in the other.**
 835. **The held tool narrowing the list.** Built: with a tool in hand the list shows what that tool starts, plus work by hand; the rest is behind "Show N more (other tools)".
      An empty hand shows everything, and typing in the filter searches everything.
      Open: keep the rest hidden behind the row, or always show it lower down.
