@@ -36,6 +36,7 @@ var pitch := 0.0
 var target := {}
 var input_enabled := true
 var _cooldown := 0.0
+var _sprinting := false   # moving at a sprint this frame (a sprint thrust's recovery; question 911)
 var _highlight: MeshInstance3D
 var _hl_mesh: ImmediateMesh
 var _last_hl_key := ""
@@ -428,6 +429,7 @@ func _physics_process_step(delta: float) -> void:
 	var wish := basis_yaw * Vector3(input.x, 0, input.y)
 	if wish.length() > 1.0:
 		wish = wish.normalized()
+	_sprinting = false
 	var on_land := false
 	if flying:
 		var vert := float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_CTRL))
@@ -448,6 +450,7 @@ func _physics_process_step(delta: float) -> void:
 		var sneak := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep and Input.is_key_pressed(KEY_CTRL)
 		_set_sneak(sneak)
 		var sprint := Input.is_key_pressed(KEY_SHIFT) and authority.can_sprint(player_id) and not sneak
+		_sprinting = sprint and wish.length() > 0.1
 		var speed := (SPRINT if sprint else WALK) * authority.speed_factor(player_id)
 		if sneak:
 			speed = WALK * AnimalSenses.sneak_speed() * authority.speed_factor(player_id)
@@ -561,7 +564,7 @@ func _process_step(delta: float) -> void:
 		return
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
 			and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not Input.is_key_pressed(KEY_E) \
-			and not target.has("cell") and held != null and _wants_thrust(str(held["item"])) \
+			and not target.has("cell") and _wants_line_strike() \
 			and not authority.vitals(player_id).get("asleep", false):
 		_thrust(held)
 		return
@@ -612,23 +615,32 @@ func _process_step(delta: float) -> void:
 
 ## Left click with a spear, leister or harpoon thrusts (Thrust) when an
 ## animal is on the thrust line, or nothing else is aimed at (the air, water);
-## at a block or another thing in reach it swings as before.
-func _wants_thrust(item: String) -> bool:
-	if not Thrust.can_thrust(item):
+## at a block or another thing in reach it swings as before. Any other tool,
+## or bare hands, strikes along the same line (Block, question 912) at the
+## air, or at an animal within the aim slack that is nearer than what the
+## crosshair is on; with the crosshair on the animal itself it strikes it as
+## before (request_swing).
+func _wants_line_strike() -> bool:
+	var item := tool_id()
+	if not Thrust.can_strike_line(item):
 		return false
+	var thrusts := Thrust.can_thrust(item)
 	var kind := str(target.get("kind", ""))
-	if kind == "" or kind == "water":
+	if kind == "" or (kind == "water" and thrusts):
 		return true
 	if kind == "entity" and entities.get_entity(int(target["id"])).get("type", "") == "animal":
-		return true
+		return thrusts
 	var f := Thrust.find(world, entities, eye_position(), look_dir(), item)
 	return not f.is_empty() and float(f["distance"]) <= float(target.get("distance", INF)) + 0.5
 
 
-func _thrust(held: Dictionary) -> void:
-	var item := str(held["item"])
+func _thrust(held) -> void:
+	var item := tool_id()
+	var q := float(held.get("q", -1.0)) if held != null else -1.0
 	var rt := authority.request_thrust(player_id, look_dir())
-	_cooldown = Hunting.swing_seconds(item, float(held.get("q", -1.0)))
+	# A sprint thrust takes longer to recover from (question 911): the host
+	# says how long; a co-op client guesses from its own sprint until it hears.
+	_cooldown = float(rt.get("recover_s", Thrust.recover_seconds(item, q, rt.get("pending", false) and _sprinting)))
 	if rt.get("reason", "") == "rate":
 		_cooldown = 0.05
 	elif not rt.get("ok", false) and not rt.get("pending", false):
@@ -659,6 +671,8 @@ func _update_target() -> void:
 		t = {"kind": "entity", "id": et["id"], "distance": et["distance"], "position": et["position"],
 			"normal": Vector3i(roundi(-dir.x), 0, roundi(-dir.z))}
 		var we := entities.get_entity(et["id"])
+		if we.get("type", "") == "item":
+			t["ground_item"] = true   # Q sets a thing down on this pile (set_down_at)
 		if we.get("type", "") == "workpiece" and HandWorkModels.handles(we):
 			# Weaving and coil pots where they lie (Block, questions 781 and
 			# 782): the aimed crossing, or the cell beside the pot.
@@ -966,15 +980,32 @@ static func place_sound_at(res: Dictionary, target: Dictionary, fallback: Vector
 	return fallback
 
 
-## Q: drop one of the selected item; Ctrl+Q: the whole stack.
+## Q: set one of the selected item down where you aim; Ctrl+Q: the whole
+## stack (GroundSpots; Block, 2026-12-20).
 func _drop(whole: bool) -> void:
 	var inv := authority.inventory(player_id)
 	var addr := Inventory.selected_addr(inv)
 	if Inventory.get_slot(inv, addr) == null:
 		authority.feedback.emit(player_id, "Nothing selected to drop.")
 		return
-	var fwd := look_dir()
-	fwd.y = 0.0
-	var at := position + fwd.normalized() * 1.0
-	authority.request_drop(player_id, addr, -1 if whole else 1, at)
+	authority.request_drop(player_id, addr, -1 if whole else 1, set_down_at(target, position, look_dir()))
 	_tool_changed()
+
+
+## Where Q sets a thing down: the aimed block top, the ground in front of an
+## aimed block side, an aimed pile on the ground, else 1 m ahead of `feet`.
+static func set_down_at(t: Dictionary, feet: Vector3, dir: Vector3) -> Vector3:
+	var kind := str(t.get("kind", ""))
+	var p = t.get("position")
+	if kind == "voxel" and p is Vector3:
+		var n := Vector3(t.get("normal", Vector3i.UP))
+		if n.y > 0.5:
+			return p
+		if n.y > -0.5:
+			return p + n * 0.25   # a wall or step face: the ground before it
+	if kind == "entity" and p is Vector3 and t.get("ground_item", false):
+		return p
+	var fwd := Vector3(dir.x, 0.0, dir.z)
+	if fwd.length() < 0.01:
+		fwd = Vector3.FORWARD
+	return feet + fwd.normalized() * 1.0 + Vector3(0, 0.7, 0)

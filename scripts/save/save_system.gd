@@ -119,7 +119,8 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 	# Game trails are laid again on every chunk column the generator fills
 	# (Trails.restamp), so the save's trails come first.
 	authority.trails = Trails.from_save((data["authority"] as Dictionary).get("trails"))
-	if int(data["seed"]) != world.world_seed or span_changed:
+	var remade := int(data["seed"]) != world.world_seed or span_changed
+	if remade:
 		world.generate(int(data["seed"]))
 	else:
 		# Rebuild only columns that are edited now or in the save.
@@ -139,7 +140,7 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 		world._mark_edit(c, cc.x * 16, cc.y * 16, cc.z * 16)
 		world._mark_edit(c, cc.x * 16 + 15, cc.y * 16 + 15, cc.z * 16 + 15)
 	clock.hours = float(data["hours"])
-	if not GeneratedEntities.from_save(world, entities, data["entities"]):
+	if not GeneratedEntities.from_save(world, entities, data["entities"], remade):
 		return {"ok": false, "error": "Save was made from a different world."}
 	authority.from_save(data["authority"])
 	if not unknown.is_empty():

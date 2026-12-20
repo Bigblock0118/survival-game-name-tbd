@@ -12,3 +12,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block, 2026-12-19: (a) pressed flat, as built.**
 952. **The size of cloth and spinning items on the ground:** their icons are drawn at icon scale, so the ground models are set to real sizes (a tunic 70 cm folded flat, a cloak 95 cm, leggings 80 cm, a blanket 50 cm folded, a sack 50 cm, a pouch 18 cm, a spindle 34 cm, a cop of thread 12 cm, the warp-weighted loom 1.5 m lying flat).
      Options: (a) **keep these sizes** (recommended); (b) give other sizes.
+     **Answered by Block (2026-12-20): (a), keep these sizes.**

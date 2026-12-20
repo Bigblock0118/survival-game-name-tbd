@@ -23,4 +23,16 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
   - The crosshair box names the likely craft for stock in hand at a spot to lay it and for an unchosen workpiece; the hint box says "Hold R" when the two hands hold parts that join.
   - The pick list by the crosshair (`CraftPicker`, from the in-world knapping work, PR 266) takes its rows from `CraftChoices` too, through `CraftInWorld.rows(e, authority, pid, show_all)`: headings (skipped when moving), greyed rows that can still be chosen, the remembered pick, and a "Show N more (other tools)" row.
     The picker keeps the mouse captured, so it has no typed filter (the crafting window's filter box went with the window, question 782).
+## Decisions
+
+- **Decided (Block, 2026-12-20, Q830):** laying the same stock again keeps last time's pick set straight away; E changes it before the first strike (as built).
+- **Decided (Block, 2026-12-20, Q831):** greyed recipes missing parts, a tool, dry wood or a surface stay choosable (as built).
+- **Decided (Block, 2026-12-20, Q832):** assembly in the hands takes the same swings as a workpiece and counts as the recipe's lowest work surface (as built).
+- **Decided (Block, 2026-12-20, Q833):** a tool stage of work in the hands uses the best tool carried anywhere, belt, hotbar or back (as built).
+- **Decided (Block, 2026-12-20, Q834):** any steps recipe whose stock is in one hand and a part it uses in the other can be joined in the hands, not only hafting (as built).
+- **Decided (Block, 2026-12-20, Q835):** with a tool in hand, crafts other tools start stay behind the "Show N more (other tools)" row (as built).
+- **Decided (Block, 2026-12-20, Q836):** keep the group headings and their thresholds, headings from 8 rows and a filter box from 12 recipes (as built).
+
+## Open questions
+
 - Open questions 830 to 836 are in `docs/questions/q830-crafting-choices.md`.

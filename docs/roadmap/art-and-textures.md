@@ -114,6 +114,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Plants and ground items with a near model used to swap with their sprite or shape at 40 m (and up to 6 m late, when the camera had moved); they now hand over by the trees' dithered fade, each at its own distance, and sprites and shapes thin out before the view distance instead of ending with their 64 m tile.
       Look only: nothing in the save or the rules changes.
       Open: the distances, trees and ground at the view distance (questions 890 to 892).
+      **Decided (Block, 2026-12-20, Q890):** tall grass thins from 34 m and is gone by 46 m (as built).
+      **Decided (Block, 2026-12-20, Q891):** trees and the ground keep their tile and chunk edges at the view distance for now; revisit if they pop in play.
+      **Decided (Block, 2026-12-20, Q892):** a plant part way faded in keeps the ordered dither (as built).
     - Tools (Block's primitive tool pack v01): the 32 tools in it (digging sticks, spade, hand axe and hafted axe, knife, flake, mallet, club, throwing stick, spears, bow, arrow, dart, spear-thrower, leister, harpoon, scrapers, grass brush, awl, needle, flakers, hammers, pyrite, mussel shell, tongs, fire drill and bow drill kits) use its icons (at 64 px) and its models as held models (`HeldModels.PACK`, `assets/models/tools`; their textures stay as the pack made them while question 140 is open).
       Chert in both is given the game's slight red.
       The built models stay as the fallback when a pack file is missing.
@@ -169,7 +172,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       The held ground axe, ground adze and panning dish were smooth built models: they are voxel cells made from their ground models, checked against the chop motion in first person (asked for by Kyle, 2026-12-19: "make sure the animations work").
       The items lying on the ground as plain shapes (the cloth and spinning items, the loom, travois and sledge) are left to Block's ground items work (question 950 and on), which covers them.
       Previews: `voxel-items/` in the project files.
+      **Decided (Block, 2026-12-20, Q960):** the 32 smooth tool pack `.glb` files, the mussel shell `.glb` and `HeldModels.pack_model`'s `.glb` fallback stay for now, unused.
+      **Decided (Block, 2026-12-20, Q962):** the voxel tools' chert is warmed to the game's slight red (`HeldModels.CHERT_RED`), so it matches chert elsewhere; not built yet (needs art, with icons re-rendered).
       Still smooth, not items: some placed pieces are built from round parts in code (traps, sap spouts, racks' poles, the placed loom, rope on the haulers, fire stones; question 961).
+      **Decided (Block, 2026-12-20, Q961):** placed pieces built from round parts are rebuilt in the voxel style, a group at a time, with previews shown to Block first; not built yet.
     - **Young animals have their own look (asked for by Block, 2026-12-18; first draft, same branch):** young were the adult model shrunk, so a duckling had the drake's green head, a piglet tusks and a lamb horns.
       Now ducklings and goslings are down-covered chicks (dark brown and yellow, olive-yellow) with big heads and dark bills, piglets are striped with no crest or tusks and a short snout, kids show horn buds and lambs no horns, both with big heads on long legs, and wolf pups are darker with a big head, short muzzle, big paws and a short tail (`AnimalModels`, `ctx["young"]` from `Husbandry.is_young`).
       Carcasses keep the adult look.
@@ -203,6 +209,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     Small things are drawn larger on the ground only (`GroundLook`: up to 1.6x under 12 cm, easing to life size at 60 cm), tall grass where something lies is drawn pressed flat (`TallGrassView`), and fresh cut grass is paler than the turf with pale cut ends.
     Block chose both the size boost and the pressed grass (decided by Block, 2026-12-19, questions 950 and 951).
     Built on `claude/project-thread-o1hqt3`; open: cloth item sizes on the ground (question 952).
+    **Decided (Block, 2026-12-20, Q952):** cloth and spinning items lie on the ground at their real sizes (as built).
   - Partly done: none in this area.
   - Next: each new species needs an `AnimalModels` entry (a `_<species>` builder, a `LOOK` row and `has_model`; the smoke test fails without one), in the same box style.
     Species already planned by Block: pike, perch, eel, ducks, geese, beaver, red and roe deer, boar, fox.

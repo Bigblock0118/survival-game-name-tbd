@@ -16,6 +16,10 @@ var _nodes := {}                 # id -> Node3D
 var _animals := {}               # ids of animal nodes moved every frame
 var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
+
+## Most layers a pile on the ground is drawn in (_pile_xfs).
+const PILE_LAYERS := 3
+
 ## Tree parts: trunks, branches, cones, clusters (dark cores of leaf and
 ## needle clumps), cards (the clumps' leaf cards) and sprays (spruce branch
 ## cards, one drooping branch each).
@@ -47,6 +51,7 @@ var _scatter_fade_material: ShaderMaterial
 var _plain_fade := {}            # ModelFade's swapped materials, shared between models
 var _item_pairs := {}            # item id -> its models (_model_pair), found once
 var _ground_scales := {}         # near model path -> how much larger it is drawn on the ground (GroundLook)
+var _long_x := {}                # item id -> its ground model is longer across x than z (_long_on_x)
 var _modelled := {}              # plant species -> true when a stage of it has a model
 var _log_shader: Shader
 var _surface_shader: Shader
@@ -599,11 +604,14 @@ func _rebuild_models() -> void:
 			var shown := model_paths_at(pair, p.distance_to(_focus), slack)
 			if shown.is_empty():
 				continue
-			var xf := _scatter_model_xf(e, pair)
+			var xfs: Array[Transform3D] = [_scatter_model_xf(e, pair)]
+			if e["type"] == "item":
+				xfs = _pile_xfs(e, pair)   # a pile is drawn growing
 			for mp in shown:
 				if not models.has(mp):
 					models[mp] = []
-				(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp)])
+				for xf in xfs:
+					(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp)])
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
 		for e in entities.within_xz(_focus, TREE_MODEL_M + MODEL_REFOCUS_M, ["tree"]):
@@ -650,6 +658,8 @@ func _rebuild_models() -> void:
 func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 	var p: Vector3 = e["pos"]
 	var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
+	if e.has("yaw"):   # set down on its spots: its long side the way it was set (GroundSpots)
+		yaw = float(e["yaw"]) + (PI * 0.5 if _long_on_x(str(e.get("item", "")), pair) else 0.0)
 	var ms := 1.0
 	if e["type"] == "plant":
 		ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
@@ -678,19 +688,81 @@ func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 func _ground_scale(mp: String) -> float:
 	if _ground_scales.has(mp):
 		return _ground_scales[mp]
-	var m: Mesh = null
-	if mp.begins_with(VesselModels.PATH):
-		m = VesselModels.mesh(mp.trim_prefix(VesselModels.PATH))
-	elif mp.begins_with(VoxelItems.PATH):
-		m = VoxelItems.mesh(mp.trim_prefix(VoxelItems.PATH))
-	elif _model_mmis.has(mp):
-		if _model_mmis[mp] != null:
-			m = (_model_mmis[mp] as MultiMeshInstance3D).multimesh.mesh
-	else:
+	if not _model_known(mp):
 		_models_dirty = true
 		return 1.0
-	_ground_scales[mp] = GroundLook.scale_for(GroundLook.longest_of(m))
+	_ground_scales[mp] = GroundLook.scale_for(GroundLook.longest_of(_model_mesh(mp)))
 	return _ground_scales[mp]
+
+
+## True once the mesh of near model `mp` can be read (a pack model's after
+## it is first built).
+func _model_known(mp: String) -> bool:
+	return mp.begins_with(VesselModels.PATH) or mp.begins_with(VoxelItems.PATH) or _model_mmis.has(mp)
+
+
+## The mesh of near model `mp` (null when not built yet or none).
+func _model_mesh(mp: String) -> Mesh:
+	if mp.begins_with(VesselModels.PATH):
+		return VesselModels.mesh(mp.trim_prefix(VesselModels.PATH))
+	if mp.begins_with(VoxelItems.PATH):
+		return VoxelItems.mesh(mp.trim_prefix(VoxelItems.PATH))
+	if _model_mmis.has(mp) and _model_mmis[mp] != null:
+		return (_model_mmis[mp] as MultiMeshInstance3D).multimesh.mesh
+	return null
+
+
+## True when `item` (near models `pair`), as laid on the ground at yaw 0,
+## is longer across x than z (so a thing set down is turned to lie along
+## its spots).
+func _long_on_x(item: String, pair: Array[String]) -> bool:
+	if not _long_x.has(item):
+		var m := _model_mesh(pair[0])
+		if m == null:
+			_models_dirty = true
+			return false
+		var b := _scatter_model_xf({"type": "item", "item": item, "id": 0, "pos": Vector3.ZERO}, pair) * m.get_aabb()
+		_long_x[item] = b.size.x > b.size.z + 0.001
+	return _long_x[item]
+
+
+## Where each thing of ground item `e`'s stack is drawn: one model for one,
+## a pile for more (Block, 2026-12-20, "piles grow"). Laid in rows across
+## the spots it takes (GroundSpots.extent), at least 2 a row where the thing
+## is smaller than its spots (so they overlap a little, like a heap), each
+## layer above one smaller; at most PILE_LAYERS layers and
+## GroundSpots.max_shown things.
+func _pile_xfs(e: Dictionary, pair: Array[String]) -> Array[Transform3D]:
+	var one := _scatter_model_xf(e, pair)
+	var out: Array[Transform3D] = [one]
+	var n := mini(int(e.get("count", 1)), GroundSpots.max_shown())
+	var m := _model_mesh(pair[0])
+	if n <= 1 or m == null:
+		return out
+	var b := Transform3D(one.basis, Vector3.ZERO) * m.get_aabb()
+	var size := Vector3(maxf(b.size.x, 0.02), maxf(b.size.y, 0.01), maxf(b.size.z, 0.02))
+	var area := GroundSpots.extent(e)
+	# Models a row holds, a little overlapped (a heap, not a shelf).
+	var cols := maxi(1 if size.x > area.x * 0.9 else 2, roundi(area.x / (size.x * 0.85)))
+	var rows := maxi(1 if size.z > area.y * 0.9 else 2, roundi(area.y / (size.z * 0.85)))
+	var step := Vector2(minf(area.x / cols, size.x * 0.85), minf(area.y / rows, size.z * 0.85))
+	out.clear()
+	var layer := 0
+	var seed := int(e["id"]) * 2654435761
+	while out.size() < n and layer < PILE_LAYERS:
+		var lc := maxi(1, cols - layer)
+		var lr := maxi(1, rows - layer)
+		for r in lr:
+			for c in lc:
+				if out.size() >= n:
+					break
+				var k := out.size()
+				var off := Vector3((c - (lc - 1) * 0.5) * step.x, layer * size.y * 0.8, (r - (lr - 1) * 0.5) * step.y)
+				var turn := (float((seed + k * 7919) % 1000) / 1000.0 - 0.5) * 0.2   # a little untidy
+				var bas := Basis(Vector3.UP, turn) * one.basis
+				out.append(Transform3D(bas, one.origin + off))
+		layer += 1
+	return out
 
 
 ## The art-pack model to draw a plant or ground item with ("" = its sprite
