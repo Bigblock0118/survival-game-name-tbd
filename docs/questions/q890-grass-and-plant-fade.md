@@ -9,5 +9,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-20): (a), keep 34 to 46 m.**
 891. **Trees and ground at the view distance:** plant sprites and ground items now thin out over the last 24 m before the view distance, but trees still end with their 64 m tile and the ground with its 16 m chunk.
      Options: (a) **leave them** until someone sees them pop in play (recommended: the fog covers most of it at the default view distance); (b) fade the trees' far views the same way; (c) fade trees and the ground's chunks, which needs the ground's shader changed.
+     **Answered by Block (2026-12-20): (a), leave trees and ground as they are until someone sees them pop in play.**
 892. **How a faded plant looks part way:** built as an ordered dither (the trees' hand-over), which shows a fine dot pattern for the few metres a plant is part way in.
      Options: (a) **keep the dither** (recommended: no sorting cost, and it works with shadows and anti-aliasing as they are); (b) true see-through fading, which is smoother up close but costs more to draw and can sort wrongly where plants overlap.
