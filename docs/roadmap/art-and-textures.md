@@ -183,6 +183,11 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       The icon, the held model and the model lying on the ground all change together, and the held model is checked against the strike motion in first person, like the voxel items pass.
       New art is shown to Kyle and Block as previews before it goes in.
       **Decided (Block, 2026-12-20, Q962):** the voxel tools' chert is warmed to the game's slight red (`HeldModels.CHERT_RED`), so it matches chert elsewhere; not built yet (needs art, with icons re-rendered).
+    - **Sphagnum moss as a moss cushion (asked for by Kyle, 2026-12-20: "sphagnum moss looks like long grass it should have its own model"; first draft, branch `claude/project-thread-4vn1u5`):** sphagnum was a crossed sprite, the same shape as the grasses and rushes beside it.
+      Near the camera it is now a low voxel cushion in the plant-model way (`plant.sphagnum_mature` in `data/textures.json` models): a lumpy hummock about half a metre across and up to its 0.15 m height, topped with little two-by-two groups of moss heads.
+      It follows real bog moss: one look is green and yellow-green (like S. palustre), the other mixes wine red and rose heads with green (like S. capillifolium), over brownish stems and peat at the foot.
+      A picked patch is drawn low and grows back to full height, as its sprite did; beyond 40 m the sprite still shows.
+      Previews: `sphagnum/` in the project files.
       Still smooth, not items: some placed pieces are built from round parts in code (traps, sap spouts, racks' poles, the placed loom, rope on the haulers, fire stones; question 961).
       **Decided (Block, 2026-12-20, Q961):** placed pieces built from round parts are rebuilt in the voxel style, a group at a time, with previews shown to Block first.
       Built (both questions) on branch `claude/project-thread-0gwfsh`, each group shown to Block on its preview first (`voxel-pieces/` in the project files): traps, sap taps, rack and loom frames, the haulers' traces, loads and lashed logs, the fire's lay, tinder, sticks, stones, coals and pot packing, and stores and work pieces (placed baskets and sacks, pit bundles, the drying rack, mortar, compost bin and pit liner).
