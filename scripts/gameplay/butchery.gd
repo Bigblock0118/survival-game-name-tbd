@@ -9,7 +9,7 @@ extends RefCounted
 ## data/animals.json "carcass" and the tools' butcher entries.
 ##
 ## Entity: {"type": "carcass", "species", "kind" (carcass key), "pos", "yaw",
-## "step", "work", "spoil"}.
+## "step", "work", "spoil"}, plus "young" and "yield" for a young animal's.
 
 
 static func carcass_cfg(kind: String) -> Dictionary:
@@ -22,6 +22,7 @@ static func make(animal: Dictionary) -> Dictionary:
 	var c := {"type": "carcass", "species": animal["species"], "kind": kind, "pos": pos,
 		"yaw": float(animal.get("yaw", 0.0)), "step": 0, "work": 0, "spoil": 0.0}
 	if Husbandry.is_young(animal):
+		c["young"] = true   # drawn and sized as the young one it was
 		c["yield"] = Husbandry.scale_of(animal)   # a young one gives less (Husbandry)
 	return c
 

@@ -176,6 +176,18 @@ static func run(t, site: Vector3i) -> void:
 	yb["young"] = true
 	var yc := Butchery.make(yb)
 	t.check(float(yc.get("yield", 1.0)) < 0.5, "a young animal's carcass gives less meat")
+	# ...and lies there as the small young one, not a grown boar (Kyle, 2026-12-20).
+	var ac := Butchery.make(Animals.make("boar", inside))
+	t.check(Husbandry.is_young(yc) and Animals.size_of(yc).x < Animals.size_of(ac).x * 0.6
+		and EntityManager.aabb_of(yc).size.x < EntityManager.aabb_of(ac).size.x * 0.6,
+		"a young animal's carcass is as small as the young one was")
+	var ym := AnimalModels.build(yc, Butchery.steps(yc).size())
+	var am := AnimalModels.build(ac, Butchery.steps(ac).size())
+	t.check(ym != null and am != null and ym.scale.x < am.scale.x * 0.6, "a young animal's carcass is drawn at the young one's size")
+	if ym != null:
+		ym.free()
+	if am != null:
+		am.free()
 	# Clean up.
 	for e in a.entities.typed("animal"):
 		if Husbandry.is_kept(e):

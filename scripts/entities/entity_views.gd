@@ -1909,7 +1909,7 @@ func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		root.add_child(model)
 		return
 	var sp := Animals.spec(e["species"])
-	var size := Animals.size_of({"species": e["species"]})
+	var size := Animals.size_of(e)
 	var c: Array = sp.get("color", [0.5, 0.45, 0.4])
 	mat.albedo_color = Color(float(c[0]), float(c[1]), float(c[2]))
 	var body := CapsuleMesh.new()
