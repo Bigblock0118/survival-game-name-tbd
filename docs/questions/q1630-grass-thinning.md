@@ -6,7 +6,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 1630. **How strongly should far grass thin out?** Built: every distant tuft is drawn up to 40 m, then fewer with distance, down to a quarter of the stands at 128 m, each kept tuft wider so the meadow looks as full (`THIN_M`, `THIN_KEEP`, `THIN_WIDEN` in `TallGrassView`; previews `grass-distance/` in the project files).
       Options: (a) as built (recommended); (b) gentler, down to a half, which looks closer to the grass before and sends about a tenth more far tufts; (c) stronger, down to an eighth, with wider tufts that start to read as blobs.
-      Open.
+      **Answered by Block (2026-12-21, on a card): (a), as built.**
 1631. **Should the High preset draw grass to 128 m?** Block's answer to question 1274 made 92 m the High default; 128 m is built as a choice the player makes, and no preset uses it.
       Measured headless, 128 m sends 2% fewer grass draw calls and 4% more grass triangles than 92 m did before the thinning.
       Options: (a) High stays at 92 m until F10 runs on Block's and Kyle's cards show 128 m costs nothing (recommended); (b) High uses 128 m now.
