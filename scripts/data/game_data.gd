@@ -1363,6 +1363,9 @@ static func _validate_juicing(db: Dictionary, errors: Array[String]) -> void:
 		if pulp != "" and not items.has(pulp):
 			errors.append("items.json %s: strains_into pulp '%s' is not an item" % [iid, pulp])
 	for lk in liquids:
+		var honeyed := str((liquids[lk] as Dictionary).get("honey_into", "")) if liquids[lk] is Dictionary else ""
+		if honeyed != "" and not liquids.has(honeyed):
+			errors.append("survival.json hydration liquids %s: honey_into '%s' is not a liquid" % [lk, honeyed])
 		var into := str((liquids[lk] as Dictionary).get("ferments_into", "")) if liquids[lk] is Dictionary else ""
 		if into != "" and not liquids.has(into):
 			errors.append("survival.json hydration liquids %s: ferments_into '%s' is not a liquid" % [lk, into])
