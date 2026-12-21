@@ -16,5 +16,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (b), faster, so a wheel in a plain stream clearly beats the mortar.** Not built yet: needs a tuning change (how much faster is not decided; the wheel in a stream now grinds about as fast as a mortar), sent to the coordinator.
 1473. **What should mill power drive after grinding?** Not built: the mills only grind.
       Options: (a) **grinding only for now** (recommended); (b) a water-powered saw for planks; (c) bellows for furnaces (the later ages plan powered blowers); (d) a trip hammer for crushing ore.
+      **Answered by Block (2026-12-21, in the thread): all three: (b) a water-powered saw for planks, (c) bellows for furnaces and (d) a trip hammer for crushing ore.**
+      Block added a rule: a mill has a rotational power output for shafts, gears or ropes, so it can power any other machinery.
+      While it is milling it uses all of its power itself, so a clutch is needed to disconnect the grinding from the output.
+      Not built yet: needs code, sent to the coordinator; it builds on the mechanical power system (`docs/design/mechanical-power.md`), which today carries the mill's power to the stamp mill, thresher and rope walk, and has no clutch.
 1474. **Should overshot wheels come next?** Not built: an overshot wheel needs water led to its top along a dug race, and water let into a race has no current yet (`docs/design/water-power-and-dams.md`).
       Options: (a) **later, with races** (recommended); (b) now, fed only from a dam's spill.
