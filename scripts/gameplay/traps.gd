@@ -749,7 +749,12 @@ static func describe(e: Dictionary) -> String:
 	if float(e.get("iced_h", 0.0)) > 0.0:
 		t += ", worn by ice"
 	if str(e["catch"]) != "":
-		t += ": caught a %s" % Animals.name_of({"species": e["catch"]}).to_lower()
-		if bool(kind_cfg(e["kind"]).get("live", false)) or (bool(kind_cfg(e["kind"]).get("pit", false)) and Herding.pit_live(str(e["catch"]))):
+		var herd_pit := bool(kind_cfg(e["kind"]).get("pit", false)) and Herding.pit_live(str(e["catch"]))
+		var held := Herding.pit_count(int(e.get("id", 0)), e) if herd_pit else 1
+		if held > 1:
+			t += ": caught %d %s" % [held, Herding.plural(Animals.name_of({"species": e["catch"]}).to_lower())]   # a driven pair (Q1324)
+		else:
+			t += ": caught a %s" % Animals.name_of({"species": e["catch"]}).to_lower()
+		if bool(kind_cfg(e["kind"]).get("live", false)) or herd_pit:
 			t += ", alive"
 	return t

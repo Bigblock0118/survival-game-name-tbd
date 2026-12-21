@@ -10,7 +10,9 @@ extends RefCounted
 ##   frightened herd the way the hunter wants.
 ## - A pit trap whose cover has two fence arms meeting at it can catch a goat
 ##   or a sheep ("only_driven": no arms, no catch). E on the pit hauls the
-##   animal out alive (haul_out) as a kept animal beside the pit.
+##   animal out alive (haul_out) as a kept animal beside the pit. A pit takes
+##   one or two herd members, not a whole herd ("pit_take", Block's answer to
+##   question 1324, 2026-12-21).
 ## - A hurdle pen: a wild grown goat or sheep that finds itself inside a
 ##   closed pen (Husbandry.pen_of) made of at least min_barriers fence, hurdle
 ##   or wall pieces becomes a kept animal of the nearest player, and so does
@@ -147,26 +149,48 @@ static func make_kept(a: GameAuthority, e: Dictionary, owner: int) -> void:
 		e.erase(k)
 
 
-## E on a pit that holds a goat or sheep: haul it out alive. It stands beside
-## the pit as a kept animal of the player (loose: pen it in).
+## How many herd members a pit holds: one or two ("pit_take" [min, max]),
+## fixed by the pit's id and the hour it caught (like Traps.catch_count).
+static func pit_count(id: int, t: Dictionary) -> int:
+	var r: Array = cfg().get("pit_take", [1, 1])
+	var lo := int(r[0])
+	var hi := maxi(lo, int(r[1]))
+	return lo + mini(hi - lo, int(WorldGenerator.hash3(id, int(t.get("caught_h", 0)), 17, SALT) * float(hi - lo + 1)))
+
+
+## "goats", "sheep" (the name is already lower case).
+static func plural(name: String) -> String:
+	return name if name.ends_with("sheep") else name + "s"
+
+
+## E on a pit that holds goats or sheep: haul them out alive. They stand
+## beside the pit as kept animals of the player (loose: pen them in).
 static func haul_out(a: GameAuthority, pid: int, id: int, t: Dictionary) -> Dictionary:
 	var sp := str(t["catch"])
 	var from: Vector3 = t["pos"]
 	var to: Vector3 = a.players[pid]["pos"]
 	var dir := Vector3(to.x - from.x, 0.0, to.z - from.z)
 	dir = dir.normalized() if dir.length() > 0.1 else Vector3(1, 0, 0)
-	var spot = Animals.land_spot(a, from.x + dir.x * 1.2, from.z + dir.z * 1.2, from.y)
-	var pos: Vector3 = spot if spot != null else from
-	var e := Animals.make(sp, pos)
-	make_kept(a, e, pid)
-	var aid := a.entities.add(e)
+	var side := Vector3(-dir.z, 0.0, dir.x)
+	var n := pit_count(id, t)
+	var ids: Array = []
+	var nm := ""
+	for i in n:
+		var off := dir * 1.2 + side * (0.9 * (float(i) - float(n - 1) * 0.5))
+		var spot = Animals.land_spot(a, from.x + off.x, from.z + off.z, from.y)
+		var pos: Vector3 = spot if spot != null else from
+		var e := Animals.make(sp, pos)
+		make_kept(a, e, pid)
+		ids.append(a.entities.add(e))
+		nm = Animals.name_of(e).to_lower()
 	t["catch"] = ""
 	t["rolled_h"] = a.clock.hours
 	a.entities.changed(id)
-	var nm := Animals.name_of(e).to_lower()
-	Ownership.tell_owner(a, t, pid, "hauled a live %s out of your pit." % nm)
-	a.feedback.emit(pid, "You haul the %s out of the pit alive. Pen it in with pen hurdles before it runs off." % nm)
-	return {"ok": true, "action": "haul_out", "species": sp, "id": aid}
+	var what := "a live %s" % nm if n == 1 else "%d live %s" % [n, plural(nm)]
+	Ownership.tell_owner(a, t, pid, "hauled %s out of your pit." % what)
+	a.feedback.emit(pid, "You haul %s out of the pit alive. Pen %s in with pen hurdles before %s runs off." % [
+		what, "it" if n == 1 else "them", "it" if n == 1 else "they"])
+	return {"ok": true, "action": "haul_out", "species": sp, "id": ids[0], "ids": ids, "count": n}
 
 
 ## A per-animal start offset so a herd isn't checked on the same frame.

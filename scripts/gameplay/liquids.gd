@@ -122,7 +122,7 @@ static func transfer(from: Dictionary, to: Dictionary, litres: float = -1.0) -> 
 		# (Bees.sip_extra), so keep its strength per litre.
 		var per_l := float(from.get("brew_kcal", 0.0)) / maxf(capacity(from), 0.001)
 		to["brew_h"] = from["brew_h"]
-		to["brew_combs"] = int(from.get("brew_combs", 0))
+		to["brew_combs"] = float(from.get("brew_combs", 0.0))
 		to["brew_kcal"] = per_l * capacity(to)
 	if k != WATER and k != MEAD:
 		to["liquid"] = k
@@ -165,6 +165,8 @@ static func use_on_vessel(a: GameAuthority, pid: int, id: int, v: Dictionary, ad
 	if JarLids.has_lid(st):
 		return a._fail(pid, JarLids.refuse(st))
 	var vs: Dictionary = v["stack"]
+	if not draw and Bees.honey_brewable(st, vs):
+		return Bees.pour_honey(a, pid, id, v, st)   # honey into a full container of water starts mead (Q1332)
 	if not draw and (amount(st) <= 0.0001 or room(vs) <= 0.0001):
 		draw = true
 	var from: Dictionary = vs if draw else st
