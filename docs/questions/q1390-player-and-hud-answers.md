@@ -11,7 +11,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1391. **What happens to an ended one-life world's files?** Built: the world stays in the Load game list, marked "Ended: ... died of ... on Day N. It can't be played again.", with no Load, and Delete still works; its saves stay on disk, and no more saves are made after the death.
       While a one-life world is going, Load last save (F9, Esc menu) is refused and its Older saves list is hidden, so a death can't be taken back by loading.
       Options: (a) **keep it as built** (recommended: you can still see how it ended, and nothing is deleted without you); (b) delete the saves at once when the world ends; (c) keep it loadable for looking around but not for playing.
-      Open.
+      **Answered by Block (2026-12-21, on a card): (c), keep it loadable for looking around but not for playing.** Not built yet: needs code, sent to the coordinator (today an ended world has no Load button at all); how looking around works (fly camera, read-only, what is shown) is not decided.
 1392. **Should the HUD remind you the world is one life?** Built: only the New game switch and the Load game list say so.
       Options: (a) **no badge** (recommended: it is your own choice and the death screen says it); (b) a small "one life" badge beside the day bar.
       Open.
