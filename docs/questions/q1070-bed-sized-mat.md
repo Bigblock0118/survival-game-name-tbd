@@ -6,6 +6,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 1070. **How many reeds should the bed-sized mat take?** It still takes 16 reeds, as when it covered one square metre; it now covers two.
      Options: (a) keep 16 (recommended until playtest says reeds are too easy); (b) 32, twice the reeds for twice the mat, and a longer weave.
+     **Answered by Block (2026-12-21): (a), keep 16 reeds for the bed-sized mat until a playtest says it is too easy.**
 1071. **Should the down bedroll be bed-sized too?** It is still one block (a 0.9 m by 0.75 m roll), and leaf-litter bedding is a heap per block.
      Options: (a) make the bedroll two blocks long like the mat, and keep leaf litter per block (recommended: a bedroll is a person's length, a litter heap is built up by hand); (b) leave both as they are.
      **Answered by Block (2026-12-20):** every bed is two blocks long, leaf litter too ("leaf litter beds should be 2 blocks long, same goes for any other bedding"): leaf litter, the cloth blanket and the down bedroll are laid like the mat (branch `claude/project-thread-9nv8je`, `docs/design/shapes.md`).
