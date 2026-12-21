@@ -42,6 +42,7 @@ const PENDING := "gen_pending"   # world meta: saved changes to regions not made
 static func spawn_all(world: VoxelWorld, entities: EntityManager) -> void:
 	world.set_meta(PENDING, {"removed": {}, "changed": {}})
 	world.set_meta(QUEUE, [])   # `_copies` has every region made so far
+	FarEntities.clear(world)
 	entities.replace_all(_copies(world), 1)
 
 
@@ -144,8 +145,10 @@ static func to_save(world: VoxelWorld, entities: EntityManager, a: GameAuthority
 	var list := []
 	var live := entities.entities
 	var gen: Array = world.generated_entities
-	if a != null and not world.generated_cols.is_empty():
-		var idx := _indices_to_compare(world, entities, a)
+	var idx := PackedInt64Array()   # quick: where each compared one is in world.generated_entities
+	var quick := a != null and not world.generated_cols.is_empty()
+	if quick:
+		idx = _indices_to_compare(world, entities, a)
 		var sub: Array = []
 		sub.resize(idx.size())
 		for i in idx.size():
@@ -155,7 +158,8 @@ static func to_save(world: VoxelWorld, entities: EntityManager, a: GameAuthority
 		var id := int(gen[k]["id"])
 		var cur = live.get(id)
 		if cur == null:
-			if not waiting.has(id):
+			# Not in yet (`join_some`) or let go far away (FarEntities): not removed.
+			if not waiting.has(id) and not FarEntities.is_let_go(world, idx[k] if quick else k):
 				removed.append(id)
 		else:
 			list.append(cur)
@@ -231,6 +235,7 @@ static func _touch_saved(entities: EntityManager, data: Dictionary) -> void:
 static func from_save(world: VoxelWorld, entities: EntityManager, data: Dictionary, rebuild := false) -> bool:
 	if rebuild:
 		return _rebuild(world, entities, data)
+	FarEntities.take_all_back(world, entities)   # a far region's let go, compared like the rest
 	join_all(world, entities)
 	var live := entities.entities
 	var gone := {}
@@ -350,6 +355,7 @@ static func _rebuild(world: VoxelWorld, entities: EntityManager, data: Dictionar
 			by_id[id] = e
 	world.set_meta(PENDING, pend)
 	world.set_meta(QUEUE, [])   # every region made so far is in here
+	FarEntities.clear(world)
 	var ids := by_id.keys()
 	ids.sort()
 	var list := []

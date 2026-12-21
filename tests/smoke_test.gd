@@ -304,6 +304,7 @@ func _steps() -> Array:
 		["smoke_music", func() -> void: load("res://tests/smoke_music.gd").run(self)],
 		["smoke_regions", func() -> void: load("res://tests/smoke_regions.gd").run(self)],
 		["smoke_pack_columns", func() -> void: load("res://tests/smoke_pack_columns.gd").run(self)],
+		["smoke_far_entities", func() -> void: load("res://tests/smoke_far_entities.gd").run(self)],
 		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
 		["smoke_map_signs", func() -> void: load("res://tests/smoke_map_signs.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],

@@ -231,6 +231,8 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	a.inventory_changed.emit(pid)
 	OneLife.on_death(a, pid, cause)   # a one-life world ends with the first death (Block, question 1062)
 	a.player_died.emit(pid, cause, at)
+	if a.far_entities:
+		FarEntities.arrive(a.world, a.entities, p["pos"])   # waking far away: the trees there are back at once
 	a.player_respawned.emit(pid, p["pos"])
 	update_time_scale(a)
 

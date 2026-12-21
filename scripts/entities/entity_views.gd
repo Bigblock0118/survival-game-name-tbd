@@ -203,6 +203,7 @@ func _init(e: EntityManager) -> void:
 	e.generated_added.connect(func(ids: Array) -> void:
 		for id in ids:
 			_on_added(int(id), false))
+	e.generated_unloaded.connect(_on_unloaded)
 
 
 func _mmi(mesh: Mesh) -> MultiMeshInstance3D:
@@ -258,6 +259,27 @@ func _unindex(id: int) -> void:
 	_id_tile.erase(id)
 	_tree_cache.erase(id)
 	_dirty_tiles[old] = true
+
+
+## Generated entities of a far region let go (FarEntities): out of the tile
+## index without marking their tiles for a rebuild (they are far out of
+## range, so a tile would only wait), and an empty tile's entry goes too.
+func _on_unloaded(ids: Array) -> void:
+	for id in ids:
+		if _nodes.has(id) or _far.is_parked(id):
+			_on_removed(int(id))
+			continue
+		var old = _id_tile.get(id)
+		if old == null:
+			continue
+		var in_tile: Dictionary = _tile_ids[old]
+		in_tile.erase(id)
+		if in_tile.is_empty():
+			_tile_ids.erase(old)
+		_id_tile.erase(id)
+		_tree_cache.erase(id)
+		if _tiles.has(old):
+			_dirty_tiles[old] = true
 
 
 func _free_tile(k: Vector2i) -> void:

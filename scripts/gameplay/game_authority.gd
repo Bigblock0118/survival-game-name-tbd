@@ -69,6 +69,10 @@ var debug_warmth_c := 0.0   # F6 stand-in for fire and shelter
 var survival_frozen := false   # F6 / tests: meters don't change
 ## Animals (M4.1): spawn and move them each frame (tests turn this off).
 var wildlife := true
+## Untouched generated entities of regions far from every player are let go
+## and taken back on return (FarEntities, question 1602). Main turns it on
+## for a game alone or a host; tests leave it off unless they ask.
+var far_entities := false
 ## Fire spread (FireSpread; tests turn it off except where a test asks).
 var fire_spread := true
 var _animal_accum := 0.0
@@ -582,6 +586,8 @@ func tick(delta: float) -> void:
 		# Faster region building (Block): further out, regions are made a
 		# little each frame in the background, well before that.
 		world.queue_regions_near(pts, world.keep_m + REGION_AHEAD_M)
+		if far_entities:
+			FarEntities.check(world, entities, pts)
 	t = FrameTimes.lap("tick: unloading, region checks", t)
 	# New land shares the frame's background budget (FrameBudget); land a
 	# player is about to reach gets more, so it is done before they get there.
@@ -600,6 +606,11 @@ func tick(delta: float) -> void:
 	world.pack_far(pts_now, FrameBudget.take(VoxelWorld.PACK_BUDGET_US))   # column data far from every player, packed (question 1602)
 	FrameBudget.spend(tb)
 	t = FrameTimes.lap("tick: far column data packed", t)
+	if far_entities:
+		tb = Time.get_ticks_usec()
+		FarEntities.step(world, entities, FrameBudget.take(FarEntities.BUDGET_US))   # a far region's untouched entities let go (question 1602)
+		FrameBudget.spend(tb)
+		t = FrameTimes.lap("tick: far entities let go", t)
 	WaterFlow.step(self)
 	Dams.step(self)
 	Mining.step(self)   # roofs that were warned come down (Block, question 600)
