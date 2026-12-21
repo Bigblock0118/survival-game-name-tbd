@@ -117,6 +117,11 @@ func _start_world() -> void:
 	# players come near (world generation phase 2, regions on demand).
 	world_id = str(SaveSlots.launch().get("world", ""))
 	world.generate(int(SaveSlots.launch().get("seed", WORLD_SEED)), true, [SPAWN_HINT])
+	# How far land is kept follows the view distance: set it before the first
+	# regions are made (`_ready_regions`), or a larger view (High) made the
+	# first region check, a few seconds in, build the rest in one frame
+	# (2 to 3 s; Block's F10 runs, 2026-12-20).
+	world.keep_m = keep_m_for(float(GameSettings.get_value("graphics", "view_m")))
 	entities = _pausable(EntityManager.new())
 	views = _pausable(EntityViews.new(entities))
 	views.clock = clock
@@ -511,6 +516,11 @@ func apply_quality(q: int, persist := true) -> void:
 	apply_graphics()
 
 
+## How far untouched land is kept (VoxelWorld.keep_m) for a view distance.
+static func keep_m_for(view: float) -> float:
+	return maxf(VoxelWorld.KEEP_M, view + 160.0)
+
+
 ## Apply every graphics option (GameSettings) to the scene.
 func apply_graphics() -> void:
 	quality = int(GameSettings.get_value("graphics", "preset"))
@@ -520,7 +530,13 @@ func apply_graphics() -> void:
 	renderer.set_view_distance(view)
 	views.set_view_distance(view)
 	# Untouched far terrain is dropped beyond what the renderer may still draw.
-	world.keep_m = maxf(VoxelWorld.KEEP_M, view + 160.0)
+	var keep := keep_m_for(view)
+	var grew := keep > world.keep_m
+	world.keep_m = keep
+	if grew and _ready_done and authority != null and authority.players.has(local_pid):
+		# A longer view while playing: its regions now, on the settings change,
+		# not a few seconds later in the middle of play.
+		_ready_regions(authority.players[local_pid]["pos"])
 	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
 	vp.scaling_3d_scale = float(GameSettings.get_value("graphics", "render_scale")) / 100.0
 	lighting.apply_graphics(view, shadows, float(GameSettings.get_value("graphics", "shadow_m")),
