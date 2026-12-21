@@ -1,0 +1,58 @@
+# Hardware targets
+
+Part of the plan in `ROADMAP.md`.
+Record decisions, status and partly built work for what the game should run on here.
+
+## Decided
+
+- **The game should reach the people who play Minecraft mods and Vintage Story (Block, 2026-12-21).**
+  "Ideally this game should be available to anyone playing Minecraft mods and Vintage Story."
+- **Three hardware tiers, matching Vintage Story's published system requirements (decided by Block, 2026-12-21).**
+  Block gave Vintage Story's own tiers as the bar to match; they are targets, not specs measured for this game yet.
+
+  | Tier | Frame rate and settings | OS | CPU | RAM | Disk | Graphics |
+  |---|---|---|---|---|---|---|
+  | Minimum | about 25 FPS on Low, no mods | Windows 10+, macOS 13+ or Linux, 64 bit | 2nd generation Core i3 or i5, 2 threads or more | 8 GB | 3 GB HDD | GeForce GT 440, or integrated graphics from 2016 on (HD 620, Radeon R5) |
+  | Recommended | about 30 FPS on Medium | as above | 4th generation Core i5 or i7 (2 cores, 4 threads) or any Ryzen | 16 GB | 6 GB SSD | dedicated graphics from 2017 on, such as GT 1030 or RX 560 |
+  | Optimum | 60 FPS or more on High, fewer than 20 mods | as above | 7th generation Core i5 or i7 (4 cores, 8 threads) or any Ryzen | 16 GB | 10 GB SSD | stronger cards from 2017 on, such as GTX 1070 |
+
+- **These tiers replace the old "Minimum spec: an RTX 2060 with 16 GB RAM" line in `ROADMAP.md` and `CLAUDE.md` (Block, 2026-12-21).**
+  Block's earlier performance target from the same day (an RTX 2060 class card on Medium to High, Kyle's PC as the measure) still stands: a GTX 1070 is close to an RTX 2060, so it now reads as the Optimum tier, and Kyle's runs are the measure for that tier.
+- "Mods" in the tiers is Vintage Story's wording; this game has no mod support, and none is planned yet.
+
+## Status (2026-12-21, main `a939800`)
+
+Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `docs/report/2026-12-21-hardware-targets.md`.
+
+- **Graphics, Minimum tier:** the game uses Godot's Forward+ renderer, which needs Vulkan 1.0, Direct3D 12 (feature level 12_0) or Metal 3.
+  An HD 620, a Radeon R5 (Kaveri), a GT 1030, an RX 560 and a GTX 1070 all have Vulkan; a GT 440 (2010, Fermi) has none of the three.
+  On such a card Godot falls back to its Compatibility renderer (OpenGL 3.3) by itself (`rendering/rendering_device/fallback_to_opengl3`, on by default).
+  The game starts and draws in the Compatibility renderer here (software OpenGL), with one warning (rain splashes use particle sub-emitters, which it lacks); its picture is lighter than Forward+, it has no ambient occlusion, and it made about three times the draws at the same spot.
+  Nobody has played it that way; question 1610.
+- **Processor:** the game's own scripts cost the same on Low as on Medium (they don't follow the preset), about 15 to 20 ms a frame standing and 19 to 25 ms walking, before any drawing.
+  Limiting the game to 2 threads changed little.
+  The biggest part is `EntityViews` (trees and tiles), 5 to 6 ms a frame while walking and still about 13 ms a frame 20 s after stopping.
+  A 2nd generation i3 is roughly as fast per thread as this machine, so the Minimum tier's 40 ms frame (25 FPS) leaves only about 10 to 25 ms for drawing; questions 1612 and 1614.
+- **Memory:** about 2.4 to 2.5 GB used after loading and a 300 m walk, on Low or Medium, plus about 0.7 to 0.8 GB of video memory at Low.
+  It grows about 60 MB for every 512 m region visited and is never freed (questions 1602 and 1615), which an 8 GB machine with integrated graphics (sharing that memory) will feel on long trips.
+- **Disk:** the project is about 200 MB; nothing near the 3 GB limit yet.
+  There are no export presets: no Windows, macOS or Linux build has been made, so the game has only been played from the editor; question 1616.
+- **Not measured:** real frame rates on any tier's graphics card. The cloud machine has none; only Block's and Kyle's F10 runs can measure them (see "Test machines").
+
+## Test machines
+
+The machines Block has, and the tier each one stands for:
+
+- **GMKtec K10 (Intel Iris Xe, i9-13900HK, 32 GB):** the Minimum tier's integrated graphics, but Iris Xe is about twice an HD 620, so run Low at 1280 x 720 or with render scale 50 to stand in for an HD 620.
+- **ASUS VivoBook M570DD (GTX 1050 4 GB, Ryzen 5 3500U, 4 cores 8 threads):** the Recommended tier (a little faster than a GT 1030 or RX 560); run Medium.
+- **GMKtec M8 (Radeon 660M, Ryzen 5 PRO 6650H, 16 GB):** between the Minimum and Recommended tiers; run Low and Medium.
+- **Kyle's PC (RX 5600 XT 6 GB, Ryzen 7 5800X3D, 2560 x 1440):** the Optimum tier; run High.
+- **Block's PC (RTX 4070, i7-12700F):** above every tier; useful for comparing builds, not for judging a tier.
+
+Each F10 run is done after standing still for a minute, so new land has finished loading.
+
+## Plan
+
+- Questions 1610 to 1617 (`docs/questions/q1610-hardware-targets.md`) hold the choices for reaching the Minimum tier: the renderer for old cards, a cheaper Low preset ranked by gain, memory, builds for each platform and a CI check.
+- The voxel speed research (`docs/report/2026-12-21-voxel-speed-research.md`, questions 1620 to 1629) is the other input: question 1629 is the preset below Low, and question 1628 asked how to write the tiers (target, resolution and preset); Block's tiers give the preset and frame rate, and the screen resolution for each tier is still open there.
+  Nothing is built until Block or Kyle answers them.
