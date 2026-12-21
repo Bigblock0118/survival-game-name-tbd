@@ -12,8 +12,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **keep** (recommended: a windbreak, not a wall); (b) raise it toward daubed wattle.
 1143. **What a pole upright carries:** built to carry anything a wooden post carries.
       Options: (a) **only light roofs** (boughs, thatch, bark) and walls, not beams of hewn timber or sod roofs (recommended: realistic for a thin pole); (b) keep it like a post.
-1144. **What tamps:** a pole (4 swings a cell of loose dirt), raw timber, a wooden post or a wall log; loose dirt and loose clay become packed earth, gravel a gravel path; sand doesn't tamp.
-      Options: (a) **keep** (recommended); (b) add a proper rammer (a log with handles) that packs faster; (c) let damp sand tamp too.
+1144. **What tamps (answered by Block, 2026-12-21: keep what tamps now, and add a purpose-built rammer):** a pole (4 swings a cell of loose dirt), raw timber, a wooden post or a wall log; loose dirt and loose clay become packed earth, gravel a gravel path; sand doesn't tamp.
+      The rammer is built (option b): see `docs/questions/q1360-tamping-rammer.md`.
+      Option (c), damp sand tamping, is not chosen.
 1145. **Chinking dry stone:** a dry stone cell keeps insulation 0.4 and can't be chinked.
       Options: (a) **moss or clay pressed into it** raises it like a chinked log wall (recommended); (b) leave dry stone as it is.
 1146. **Daub drying:** daub works at once, with no drying time, and rain doesn't wash it.

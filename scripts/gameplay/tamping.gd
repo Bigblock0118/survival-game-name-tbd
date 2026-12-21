@@ -2,7 +2,7 @@ class_name Tamping
 extends RefCounted
 ## Tamping loose earth (early building, asked for by Block, 2026-12-20; the M5
 ## plan's "tamping makes the same packed earth block as trails"): swing a
-## pole, raw timber, a post or a wall log (an item with a "tamp" entry in
+## pole, raw timber, a post, a wall log or the tamping rammer (an item with a "tamp" entry in
 ## data/items.json) at a cell of loose dirt or loose clay and it is rammed
 ## down into packed earth, which no longer slumps, so a bank or a low wall of
 ## earth stands without a spade. Each swing adds the item's `power` to the
@@ -66,7 +66,7 @@ static func hint(a: GameAuthority, pid: int, m: int) -> Array:
 	if not tamps(m):
 		return []
 	if tamper(a, pid).is_empty():
-		return ["Hold LMB", "Tamp it into %s: hold a pole, raw timber or a post" % _into_name(m), false]
+		return ["Hold LMB", "Tamp it into %s: hold a rammer, a pole, raw timber or a post" % _into_name(m), false]
 	return ["Hold LMB", "Tamp it down into %s" % _into_name(m), true]
 
 
