@@ -809,6 +809,21 @@ func world_pause_note() -> String:
 
 
 ## Clock text, and the hour of day (0-24) for the day bar under it.
+## Where the clock panel (with its day bar) is: the one-life badge sits
+## beside it (OneLifeHud).
+func clock_rect() -> Rect2:
+	return Rect2(_clock_panel.position, _clock_panel.size)
+
+
+## Hide the meters, hotbar and aim box while a player who is out of a
+## one-life world watches (OneLifeHud, Spectator).
+func set_play_parts_visible(on: bool) -> void:
+	_vitals_panel.visible = on
+	_bottom.visible = on
+	if not on:
+		_target_box.visible = false
+
+
 func set_clock(text: String, hour := -1.0) -> void:
 	_clock.text = text
 	_day_bar.visible = hour >= 0.0

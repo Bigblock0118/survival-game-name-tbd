@@ -115,6 +115,8 @@ static func cut(a: GameAuthority, pid: int, tool_id: String, b: Vector3i, bm: in
 ## Is a player or a solid entity inside `box`? Returns "" or why it's blocked.
 static func blocked_by_bodies(a: GameAuthority, box: AABB) -> String:
 	for p in a.players.values():
+		if (p as Dictionary).has("out"):
+			continue   # a player who is out (one life) has no body there
 		var pp: Vector3 = p["pos"]
 		if box.intersects(AABB(pp - Vector3(0.3, 0, 0.3), Vector3(0.6, 1.75, 0.6))):
 			return "You're standing there."

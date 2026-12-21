@@ -73,6 +73,7 @@
 			"birch_sap": {"name": "birch sap", "drink": true, "kcal_per_l": 35.0, "taste": "faintly sweet", "_about": "Tapped from birches (SapTaps); about 1% sugar. kcal_per_l is the energy a sip gives, by its litres. Boiled down it becomes birch syrup. Left in a container that doesn't leak it ferments into birch wine (SapTaps.ferment)."},
 			"birch_wine": {"name": "birch wine", "drink": true, "kcal_per_l": 30.0, "sour_h": 96.0, "sours_into": "vinegar", "taste": "tart, fizzy and a little heady", "_about": "Birch sap that sat in a container that doesn't leak for ferment_hours (sap_spout tap, Block, question 261): a mild wine like kvass. It no longer boils down into syrup."},
 			"broth": {"name": "broth", "drink": true, "taste": "savoury and warming", "_about": "Water that meat, fish or bones were boiled in (FoodLiquids, Block, question 254). Each boiled item's broth_kcal (data/items.json) goes into the stack's broth_kcal, shared out by litres as it is sipped or poured, so boiling it down makes it richer."},
+			"linseed_oil": {"name": "linseed oil", "drink": false, "fuel_l": 0.1, "taste": "bitter and nutty", "_about": "Flax seed pressed in the screw press (JuicePress; Block, question 1501). Poured onto a lamp set down it fuels it like rendered fat (FoodLiquids, fuel_l per lamp fuel_h). Not for drinking."},
 			"rendered_fat": {"name": "rendered fat", "drink": false, "melt_l": 0.1, "melts": ["tallow", "animal_fat"], "fuel_l": 0.1, "_about": "Tallow or animal fat melted at a burning fire into a container (FoodLiquids, Block, question 254): melt_l per piece. Poured onto a fat lamp it fuels it (fuel_l per lamp fuel_h). Too rich to drink."},
 			"vinegar": {"name": "vinegar", "drink": true, "kcal_per_l": 15.0, "taste": "sharp and sour", "_about": "Mead or birch wine that stood open to the air too long (Souring): sour_h on a liquid counts hours in a container with an open mouth (no lid, not stoppered), then it turns into sours_into."},
 			"honey": {"name": "honey", "drink": true, "kcal_per_l": 1870.0, "use_l": 0.15, "taste": "thick and sweet", "_about": "Drained from crushed honeycomb (BeeNests; Kyle's question 1043, answered by Block 2026-12-21): honey_l per comb, so a litre holds about the energy of the combs it came from. Poured into a full container of water it starts mead by measure (Bees.pour_honey, Block, question 1332), and use_l of it (a comb's honey_l) stands in for one honeycomb in a recipe stage's alt uses (LiquidUses, the honeyed food recipes)."},
@@ -356,7 +357,7 @@
 			"tool_hint": "Beat the ears with a stick or club, or toss threshed grain in a grain-tossing basket.",
 			"steps": {
 				"beat": {"key": "threshes_into", "label": "Threshed", "action": "thresh", "swing_s": 0.7, "done": "Threshed",
-					"tools": {"stick": 0.8, "club": 1.0, "throwing_stick": 0.9, "wooden_mallet": 0.7},
+					"tools": {"stick": 0.8, "club": 1.0, "throwing_stick": 0.9, "wooden_mallet": 0.7, "flail": 2.0},
 					"nothing": "There are no ears left to thresh here."},
 				"toss": {"key": "winnows_into", "label": "Tossed", "action": "winnow", "swing_s": 1.2, "done": "Tossed",
 					"tools": {"winnowing_basket": 1.0},
@@ -364,12 +365,24 @@
 					"nothing": "There's no threshed grain here to toss."}}},
 		"crushing_stone": {"name": "Crushing stone", "item": "crushing_stone",
 			"max_load": 12,
+			"wear": {"_about": "Wear per crushing swing on the stone, by the slab's rock (Block, question 1486: granite and basalt wear slower). The stone's uses are its item 'durability' at its quality; at 0 it crumbles into rubble.", "sandstone": 1.0, "granite": 0.4, "basalt": 0.3, "rubble": 2},
+			"set_down": "You set the crushing stone down. Put copper ore, bones, shells or rubble on it, then pound them with a maul or hammerstone (hold the left mouse button).",
 			"refuse": "Copper ore, bones, mussel shells and rubble are crushed on the crushing stone.",
 			"tool_hint": "Crush it with a maul or a hammerstone.",
 			"steps": {
 				"crush": {"key": "crushes_into", "label": "Crushed", "action": "crush", "swing_s": 1.0, "done": "Crushed",
 					"tools": {"stone_maul": 1.0, "hammerstone": 0.5},
-					"nothing": "There's nothing left on the stone to crush."}}}
+					"nothing": "There's nothing left on the stone to crush."}}},
+		"saddle_quern": {"name": "Saddle quern", "item": "saddle_quern",
+			"_about": "A long bedstone with a dished top, set down like the crushing stone (Block, question 1488: a saddle quern for flour). Grain, dried cattail root and acorns laid in the dish are ground by rubbing a rubbing stone back and forth (`rubs_into`): faster than the mortar, and 8 portions fit on it.",
+			"max_load": 8,
+			"set_down": "You set the saddle quern down. Put grain, dried cattail root or acorns in the dish, then rub them with a rubbing stone (hold the left mouse button).",
+			"refuse": "Grain, dried cattail root and acorns are ground on the saddle quern.",
+			"tool_hint": "Grind it by rubbing a rubbing stone (or a hammerstone, slowly) back and forth.",
+			"steps": {
+				"rub": {"key": "rubs_into", "label": "Ground", "action": "crush", "swing_s": 0.9, "done": "Ground",
+					"tools": {"rubbing_stone": 1.0, "hammerstone": 0.5},
+					"nothing": "There's nothing left in the dish to grind."}}}
 	},
 
 	"rope_works": {

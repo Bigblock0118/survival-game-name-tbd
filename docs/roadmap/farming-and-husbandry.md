@@ -55,6 +55,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
   Built on branch `claude/project-thread-hzui8u` (`Pounding`; `docs/design/pounding.md`); open questions 1481 to 1484 and 1487 to 1489 (`docs/questions/q1480-threshing-and-crushing.md`).
   Art (icons, ground models, the voxel floors and crushing stone) looked at and approved by Block (2026-12-21) for the next playtest.
   Next: juicing on its own branch (Block, question 1495: mash, then strain); the mechanical power thread's drum thresher works floors through `Pounding.work_step`.
+  Follow-ups from Block's answers to questions 1483, 1484 and 1486 to 1488: `docs/roadmap/threshing-follow-ups.md`.
 - **Husbandry** starts once animals exist: capturing and penning small animals, after fish and small game.
   It needs animal AI.
   Its long-term reason is a sustainable supply of leather, dairy, eggs, wool and fat, where wild game runs out.

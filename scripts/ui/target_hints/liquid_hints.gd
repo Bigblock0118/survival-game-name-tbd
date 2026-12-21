@@ -17,7 +17,7 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 	if Paint.wants_tint(c.authority, item, t):
 		return ["RMB", "Rub the paint in: tint it", true]
 	if FoodLiquids.wants_lamp(c.authority, st, t):
-		return ["RMB", "Pour rendered fat into the lamp", true]
+		return ["RMB", "Pour the %s into the lamp" % Liquids.name_of(st), true]
 	if t.get("kind", "") == "entity" and FoodLiquids.wants_melt(c.authority, c.pid, item, c.entities.get_entity(t["id"])):
 		return ["RMB", "Melt it into your container as rendered fat", true]
 	return []

@@ -19,6 +19,11 @@ static func run(t, site: Vector3i) -> void:
 	_thresh_hide(t, a, site)
 	_crush(t, a, site)
 	_mill_hook(t, a, site)
+	_indoors(t, a, site)
+	_slab_stones(t, a, site)
+	_flail(t, a, site)
+	_straw(t, a, site)
+	_quern(t, a, site)
 	_old_workpiece(t, a, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
@@ -232,6 +237,193 @@ static func _mill_hook(t, a: GameAuthority, site: Vector3i) -> void:
 
 ## A save with a copper-ore workpiece from the removed crushing recipe loads
 ## with the ore lying there instead.
+## Q1488: a saddle quern grinds grain into flour with a rubbing stone, faster
+## and in bigger batches than the mortar.
+static func _quern(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	t.check(Pounding.kinds().has(Pounding.QUERN) and Pounding.step_of_item(Pounding.QUERN, "einkorn_grain") == "rub"
+		and Pounding.step_of_item(Pounding.QUERN, "acorns") == "rub" and Pounding.step_of_item(Pounding.QUERN, "cattail_root_dried") == "rub"
+		and Pounding.step_of_item(Pounding.QUERN, "einkorn_ears") == "" and Pounding.step_of_tool(Pounding.QUERN, "rubbing_stone") == "rub",
+		"a saddle quern rubs grain, acorns and dried cattail root with a rubbing stone")
+	t.check(Pounding.is_stone_item("saddle_quern") and Pounding.stone_kind_of("saddle_quern") == Pounding.QUERN and Pounding.stone_kind_of("crushing_stone") == Pounding.STONE,
+		"the quern and the crushing stone are both set-down stones")
+	for rid in ["saddle_quern", "saddle_quern_granite", "saddle_quern_basalt", "rubbing_stone"]:
+		t.check(str(GameData.recipe(rid).get("output", "")) == rid.trim_suffix("_granite").trim_suffix("_basalt"), "there is a recipe for %s" % rid)
+	var b := site + Vector3i(2, 0, 3)
+	t._stand(Vector3(b.x + 0.5, b.y + 1, b.z + 2.0))
+	a.give_stack(1, Quality.make_stack("saddle_quern", 1, [{"material": "granite", "condition": "sound"}]))
+	t._select("saddle_quern")
+	var r := a.request_place(1, "", t._top_target(b))
+	var id: int = r.get("id", -1)
+	var e := a.entities.get_entity(id)
+	t.check(str(r.get("action", "")) == "set_down_saddle_quern" and not e.is_empty() and PoundingVoxels.mesh(e) != null and EntityManager.aabb_of(e).size.x > 0.6,
+		"a saddle quern is set down and drawn (%s)" % str(r))
+	t.check(hint(t, id).contains("Saddle quern"), "the target box names the saddle quern (%s)" % hint(t, id))
+	a.give(1, "barley_grain", 8)
+	t._select("barley_grain")
+	t.check(a.request_place(1, "", t._fire_at(id)).get("ok", false) and heap_count(e, "barley_grain") == 8, "8 grain fit in the dish")
+	t._hold_last("rubbing_stone")
+	t.check(hint(t, id).contains("rub with a rubbing stone"), "the box says to rub with the stone held (%s)" % hint(t, id))
+	var swings := 0
+	for i in 40:
+		t.tick(5000)
+		var rr := a.request_swing(1, t._fire_at(id))
+		if rr.get("ok", false):
+			swings += 1
+		if rr.get("completed", false):
+			break
+	t.check(heap_count(e, "grain_flour") == 1 and heap_count(e, "barley_grain") == 7 and swings <= int(ceil(float(Pounding.how("barley_grain", "rubs_into")["work"]))),
+		"4 rubs grind one grain into flour (%d swings)" % swings)
+	t.check(float(Pounding.how("barley_grain", "rubs_into")["work"]) < float(GameData.item("barley_grain")["grind_work"]), "the quern needs less work a grain than the mortar")
+	take_all(t, id)
+	t.check(a.entities.get_entity(id).is_empty() and a.count_item(1, "saddle_quern") == 1 and a.count_item(1, "grain_flour") == 1, "E takes the flour, the grain and the quern")
+	t._clear_inv()
+
+
+## Q1487: straw is bedding, thatch, daub and fodder.
+static func _straw(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	for rid in ["straw_bedding", "thatch_bundle_straw", "daub_straw"]:
+		t.check(JSON.stringify(GameData.recipe(rid)).contains("straw") and not GameData.recipe(rid).is_empty(), "there is a straw recipe: %s" % rid)
+	t.check(str(GameData.recipe("thatch_bundle_straw")["output"]) == "thatch_bundle" and str(GameData.recipe("daub_straw")["output"]) == "daub"
+		and str(GameData.recipe("straw_bedding")["output"]) == "straw_bedding", "straw makes thatch bundles, daub and bedding")
+	# Straw bedding lies as a two-block bed that is bedding.
+	var w: VoxelWorld = t.world
+	var bb := site + Vector3i(1, 0, 3)
+	t._stand(Vector3(bb.x + 0.5, bb.y + 1, bb.z + 4.5))
+	a.give(1, "straw_bedding", 1)
+	var r := a.request_place(1, t._addr_of("straw_bedding"), t._top_target(bb))
+	var s0 := w.get_block(bb.x, bb.y + 1, bb.z)
+	t.check(r.get("ok", false) and BlockRegistry.type_name(s0) == "straw_bed" and BlockRegistry.type_name(w.get_block(bb.x, bb.y + 1, bb.z - 1)) == "straw_bed"
+		and Shapes.is_bedding(s0), "straw bedding is laid two blocks long and is a bed (%s)" % str(r))
+	t.check(float(GameData.item("straw_bedding")["bedding_c"]) > 0.0 and float(GameData.item("straw_bedding")["bedding_c"]) < float(GameData.item("woven_mat")["bedding_c"]),
+		"straw is warmer than bare ground but not as warm as a woven mat")
+	# A kept goat eats straw, but it feeds less than a full portion.
+	t._clear_inv()
+	var goat := Animals.make("goat", t.authority.players[1]["pos"] + Vector3(1.0, 0, 0))
+	goat["kept"] = true
+	goat["owner"] = 1
+	goat["fed"] = 0.2
+	var gid := a.entities.add(goat)
+	a.give(1, "straw", 2)
+	t._select("straw")
+	r = a.request_place(1, "", {"kind": "entity", "id": gid})
+	var f := float(a.entities.get_entity(gid)["fed"])
+	t.check(r.get("action", "") == "feed" and absf(f - 0.4) < 0.001, "a kept goat eats straw, a poor meal (fed 0.20 to %.2f)" % f)
+	a.entities.remove(gid)
+	t.check(not Husbandry.eats("boar").has("straw") and Husbandry.eats("sheep").has("straw"), "goats and sheep eat straw, boar do not")
+	t._clear_inv()
+
+
+## Q1483: a flail (two sticks joined by cordage) threshes about twice as fast.
+static func _flail(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	var rc := GameData.recipe("flail")
+	t.check(str(rc.get("output", "")) == "flail" and JSON.stringify(rc).contains("cordage") and JSON.stringify(rc).contains("stick"),
+		"a flail is made from sticks and cordage")
+	t.check(Pounding.step_of_tool(Pounding.FLOOR, "flail") == "beat" and ToolDefs.is_tool_item("flail") and HeldModels.has_model("flail"),
+		"a flail beats ears and has a held model")
+	var b := site + Vector3i(3, 0, 1)
+	var w: VoxelWorld = t.world
+	var was: int = w.get_block_raw(b.x, b.y, b.z)
+	w.set_block(b.x, b.y, b.z, BlockRegistry.id("packed_earth"))
+	t._stand(Vector3(b.x + 0.5, b.y + 1, b.z + 2.0))
+	var swings := {}
+	for tool in ["stick", "flail"]:
+		a.give(1, "einkorn_ears", 6)
+		t._select("einkorn_ears")
+		var id: int = a.request_place(1, "", t._top_target(b)).get("id", -1)
+		t._hold_last(tool)
+		var n := 0
+		for i in 80:
+			t.tick(5000)
+			if a.request_swing(1, t._fire_at(id)).get("ok", false):
+				n += 1
+			if heap_count(a.entities.get_entity(id), "einkorn_threshed") >= 6:
+				break
+		swings[tool] = n
+		take_all(t, id)
+		t._clear_inv()
+	t.check(float(swings["flail"]) <= float(swings["stick"]) * 0.6,
+		"a flail threshes 6 ears in far fewer swings than a stick (%s)" % str(swings))
+	w.set_block(b.x, b.y, b.z, was)
+
+
+## Q1486: granite and basalt slabs make crushing stones that wear slower
+## than sandstone, and a worn-out stone crumbles into rubble.
+static func _slab_stones(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	for slab in ["granite_slab", "basalt_slab"]:
+		var rock: String = str(slab).trim_suffix("_slab")
+		t.check(GameData.has_item(slab) and str(GameData.item(slab)["places_shape"]) == rock.to_upper() + "_SLAB" and GameData.voxel_id(rock.to_upper() + "_SLAB") >= 0,
+			"%s is an item that sets down as a slab block" % slab)
+		t.check(Salvage.quarry_entries(GameData.item(slab))[0]["from"] == rock, "a %s slab is quarried from %s (Q1486)" % [rock, rock])
+		t.check(str(GameData.recipe("crushing_stone_" + rock).get("input", "")) == slab and str(GameData.recipe("crushing_stone_" + rock).get("output", "")) == "crushing_stone",
+			"a crushing stone is chipped from a %s slab too" % rock)
+	var w: Dictionary = Pounding.kind_cfg(Pounding.STONE)["wear"]
+	t.check(float(w["granite"]) < float(w["sandstone"]) and float(w["basalt"]) <= float(w["granite"]), "granite and basalt wear slower than sandstone")
+	var b := site + Vector3i(2, 0, 1)
+	t._stand(Vector3(b.x + 0.5, b.y + 1, b.z + 2.0))
+	var lost := {}
+	for rock in ["sandstone", "granite", "basalt"]:
+		a.give_stack(1, Quality.make_stack("crushing_stone", 1, [{"material": rock, "condition": "sound"}]))
+		t._select("crushing_stone")
+		var r := a.request_place(1, "", t._top_target(b))
+		var id: int = r.get("id", -1)
+		var e := a.entities.get_entity(id)
+		t.check(not e.is_empty() and Pounding.stone_material(e["stack"]) == rock and PoundingVoxels.mesh(e) != null, "a %s crushing stone is set down and drawn" % rock)
+		var dur0 := int((e["stack"] as Dictionary).get("dur", 0))
+		a.give(1, "granite_rubble", 8)
+		t._select("granite_rubble")
+		a.request_place(1, "", t._fire_at(id))
+		t._hold_last("hammerstone")
+		for i in 60:
+			t.tick(5000)
+			a.request_swing(1, t._fire_at(id))
+		var left := int((a.entities.get_entity(id)["stack"] as Dictionary).get("dur", 0))
+		lost[rock] = dur0 - left
+		t.check(dur0 > 0 and lost[rock] > 0 and Pounding.stone_wear_frac(a.entities.get_entity(id)) > 0.0, "%s stone wore %d of %d uses" % [rock, lost[rock], dur0])
+		take_all(t, id)
+		t._clear_inv()
+	t.check(lost["granite"] < lost["sandstone"] and lost["basalt"] <= lost["granite"], "the harder stones wear slower in the same work (%s)" % str(lost))
+	# Worn through: the stone crumbles into rubble.
+	a.give_stack(1, Quality.make_stack("crushing_stone", 1, [{"material": "granite", "condition": "sound"}]))
+	t._select("crushing_stone")
+	var id2: int = a.request_place(1, "", t._top_target(b)).get("id", -1)
+	(a.entities.get_entity(id2)["stack"] as Dictionary)["dur"] = 1
+	a.give(1, "bone", 3)
+	t._select("bone")
+	a.request_place(1, "", t._fire_at(id2))
+	t._hold_last("hammerstone")
+	for i in 30:
+		t.tick(5000)
+		a.request_swing(1, t._fire_at(id2))
+		if a.entities.get_entity(id2).is_empty():
+			break
+	t.check(a.entities.get_entity(id2).is_empty(), "a worn-out crushing stone is gone")
+	t._clear_inv()
+
+
+## Q1484: a floor inside a closed room winnows in still air.
+static func _indoors(t, a: GameAuthority, site: Vector3i) -> void:
+	var w: VoxelWorld = t.world
+	var changed: Array = []
+	var f := site.y - 6
+	for x in 3:
+		for z in 3:
+			for y in [f, f + 1]:
+				changed.append([Vector3i(site.x + x, y, site.z + z), w.get_block_raw(site.x + x, y, site.z + z)])
+				w.set_block(site.x + x, y, site.z + z, VoxelDefs.AIR)
+	var inside := Vector3(site.x + 1.5, f, site.z + 1.5)
+	t.check(Pounding.indoors(w, inside), "a floor in a closed room counts as indoors (Q1484)")
+	t.check(not Pounding.indoors(w, Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)), "open ground is not indoors")
+	var wd: Dictionary = Pounding.steps_of(Pounding.FLOOR)["toss"]["wind"]
+	t.check(is_equal_approx(Pounding.wind_ms(a, inside), 0.0) and is_equal_approx(Pounding.wind_mult_at(Pounding.wind_ms(a, inside), wd), float(wd["still"])),
+		"indoors the tossing wind is still air")
+	for c in changed:
+		w.set_block((c[0] as Vector3i).x, (c[0] as Vector3i).y, (c[0] as Vector3i).z, int(c[1]))
+
+
 static func _old_workpiece(t, a: GameAuthority, site: Vector3i) -> void:
 	var p := Vector3(site.x + 0.5, site.y + 1, site.z + 1.5)
 	var wid := a.entities.add({"type": "workpiece", "pos": p, "recipe": "crushed_ore", "src": Quality.make_stack("copper_ore", 1)}, false)

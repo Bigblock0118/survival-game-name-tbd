@@ -16,22 +16,22 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), keep it as built.**
 1483. **Should a flail come later?** Built: sticks, clubs, throwing sticks and the wooden mallet beat the ears.
      Options: (a) **a flail (two sticks joined by a thong) after cordage, threshing faster** (recommended); (b) also treading by kept animals on a floor; (c) no flail.
-      **Answered by Block (2026-12-21, on a card): (a), a flail (two sticks joined by a thong) after cordage, threshing faster.** Not built yet: needs code, art and a recipe, sent to the coordinator.
+      **Answered by Block (2026-12-21, on a card): (a), a flail (two sticks joined by a thong) after cordage, threshing faster.** Built (`flail`; `docs/roadmap/threshing-follow-ups.md`).
 1484. **Does a roof or wall stop winnowing wind?** Built: the wind where the floor is (`Wind.at` with its local place), so a sheltered floor gets the place's wind, not the room's.
      Options: (a) **indoors counts as still air** (recommended: room evaluation already knows); (b) keep the outdoor wind everywhere.
-      **Answered by Block (2026-12-21, on a card): (a), indoors counts as still air.** Not built yet: needs code (room evaluation already knows), sent to the coordinator.
+      **Answered by Block (2026-12-21, on a card): (a), indoors counts as still air.** Built (`Pounding.indoors`).
 1485. **How is ore and other bulky stuff crushed?** Answered by Block (2026-12-21): (a) a crushing stone.
      A flat slab set down for pounding with a hammerstone or maul: ore (moved from the recipe; same crush, sort and wash), bones, shells and rubble.
      Built (`Pounding`, crushing stone).
 1486. **Can other stones or bare rock be crushing stones?** Built: only the knapped sandstone slab.
      Options: (a) **also a flat granite or basalt slab, which wears slower** (recommended once those slabs exist); (b) also crushing on a flat rock outcrop, with no item; (c) sandstone only.
-      **Answered by Block (2026-12-21, on a card): (a), also a flat granite or basalt slab as a crushing stone, which wears slower, once those slabs exist.** Not built yet: waits for those slabs, sent to the coordinator.
+      **Answered by Block (2026-12-21, on a card): (a), also a flat granite or basalt slab as a crushing stone, which wears slower, once those slabs exist.** Built (`granite_slab`, `basalt_slab`; a crushing stone now wears, granite and basalt slower).
 1487. **What else is straw for?** Built: pit lining, compost and clay temper.
      Options: (a) **bedding, thatch and daub too** (recommended: it ties threshing to building and beds); (b) animal fodder for kept animals; (c) both.
-      **Answered by Block (2026-12-21, on a card): (c), both: straw is also bedding, thatch and daub, and fodder for kept animals.** Not built yet: needs code, sent to the coordinator.
+      **Answered by Block (2026-12-21, on a card): (c), both: straw is also bedding, thatch and daub, and fodder for kept animals.** Built (straw bedding, thatch, daub, and fodder for goats and sheep).
 1488. **What comes after the crushing stone and floor?** Built: hand work only, plus the mill hook (`Pounding.work_step`).
      Options: (a) **a saddle quern for flour and a trip hammer or stamp mill on water power** (recommended; the mechanical power thread covers the stamp mill and drum thresher); (b) only powered machines later.
-      **Answered by Block (2026-12-21, on a card): (a), a saddle quern for flour, then a trip hammer or stamp mill on water power.** The stamp mill and drum thresher are already built (mechanical power); the saddle quern is not built yet, sent to the coordinator.
+      **Answered by Block (2026-12-21, on a card): (a), a saddle quern for flour, then a trip hammer or stamp mill on water power.** The stamp mill and drum thresher are already built (mechanical power); the saddle quern is built (`saddle_quern`, `rubbing_stone`).
 1489. **Are the numbers right?** Built: 1 ear threshes into 1 husked grain and 1 straw in 3 work (a stick does 0.8 a swing); 1 husked grain winnows into 1 grain and 1 chaff in 2 work; 4 ore crush in 10 work, a bone in 6, a shell into 2 grit in 2, rubble into gravel in 5; a floor holds 16 portions, the stone 12.
      Options: (a) **keep these starting values** (recommended until a playtest); (b) faster threshing (more ears per swing); (c) slower, so the mill and thresher matter more.
       **Answered by Block (2026-12-21, on a card): (a), keep these starting values until a playtest.**

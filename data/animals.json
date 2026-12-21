@@ -183,10 +183,10 @@
 			"goose": ["cut_grass", "dandelion_greens", "nettle_tops", "acorn_meal", "cattail_root", "einkorn_grain", "barley_grain"],
 			"grouse": ["beetle_grubs", "dandelion_greens", "nettle_tops", "acorn_meal", "einkorn_grain", "barley_grain"],
 			"hare": ["cut_grass", "dandelion_greens", "nettle_tops", "ramps"],
-			"goat": ["cut_grass", "dandelion_greens", "nettle_tops", "ramps", "acorns", "leaf_litter", "einkorn_grain", "barley_grain"],
-			"sheep": ["cut_grass", "dandelion_greens", "nettle_tops", "einkorn_grain", "barley_grain"]
+			"goat": ["cut_grass", "straw", "dandelion_greens", "nettle_tops", "ramps", "acorns", "leaf_litter", "einkorn_grain", "barley_grain"],
+			"sheep": ["cut_grass", "straw", "dandelion_greens", "nettle_tops", "einkorn_grain", "barley_grain"]
 		},
-		"portion": 0.35, "hunger_per_h": 0.02, "health_gain_h": 0.5, "health_loss_h": 1.0, "cover_mult": 2.0,
+		"portion": 0.35, "portions": {"_about": "Fodder that feeds less than a full portion (Block, question 1487: straw is fodder for goats and sheep): straw is dry and poor.", "straw": 0.2}, "hunger_per_h": 0.02, "health_gain_h": 0.5, "health_loss_h": 1.0, "cover_mult": 2.0,
 		"water_m": 1.5, "pen_max_cells": 400, "escape_h": 6.0, "space_per": 4,
 		"breed_days": {"boar": 10, "duck": 6, "goose": 8, "grouse": 6, "hare": 5, "goat": 12, "sheep": 12},
 		"lay_fed": 0.3,

@@ -290,7 +290,7 @@ static func row_stands(world: VoxelWorld, cc: Vector2i, lz: int) -> PackedFloat3
 	var near := float(dp.get("within", 0.0))
 	var bonus := float(dp.get("bonus", 0.0))
 	var canopy := canopy_column(world, cc)
-	var wcol = world.columns.get(cc)
+	var wcol = world.column(cc)
 	var wd := PackedFloat32Array()
 	if wcol != null:
 		wd = wcol[1]
