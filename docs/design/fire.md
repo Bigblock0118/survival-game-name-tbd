@@ -16,6 +16,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Burn time and heat come from the wood's species and condition.
   A fire warms players through `warmth_sources` and roasts food.
   A player feels its heat at `felt_mult` (2) times the air warmth `Fires.warmth_at` gives (`Fires.felt_warmth`, used by `Fires.warmth_for`; asked for by Block, 2026-12-20: radiant heat warms a body far more than the air); food, racks and rooms use the air warmth.
+  The air warmth is full within `full_radius_m` (2 m) of a fire and fades to nothing at `radius_m` (6 m; Block, 2026-12-21, question 1102); `radius_m` can be at most `EntityManager.BUCKET` (8 m), the reach of the nearby-fire lookup.
   Firewood and raw timber are fuel; split kindling and dry wood scraps get it going faster than whole sticks, and dry scraps are tinder.
   Splitting and kindling are swings at wood lying on the ground (`Firewood`).
   A digging stick laid on embers fire-hardens (more durability) in about 10 game minutes and chars if left too long (`FireHardening`).

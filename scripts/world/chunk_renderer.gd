@@ -297,7 +297,9 @@ func _process_step(_delta: float) -> void:
 	if _fj_phase < 0 and _flow_stale(fp):
 		_start_flow(fp)
 	if _fj_phase >= 0:
-		_flow_step(FLOW_BUDGET_US)
+		var tf := Time.get_ticks_usec()
+		_flow_step(FrameBudget.take(FLOW_BUDGET_US))   # from the frame's shared background budget
+		FrameBudget.spend(tf)
 	if focus_node != null and is_instance_valid(focus_node):
 		stream_around(focus_node.global_position)
 	_collect_dirty()

@@ -91,10 +91,16 @@ func update(hours: float, cam: Vector3) -> void:
 
 func _build_some() -> void:
 	var t0 := Time.get_ticks_usec()
+	var budget := FrameBudget.take(BUDGET_US)   # from the frame's shared background budget
+	_build_rows(t0, budget)
+	FrameBudget.spend(t0)
+
+
+func _build_rows(t0: int, budget: int) -> void:
 	while _build_row < WIN:
 		var z := _build_origin.y + _build_row
 		while _build_col < WIN:
-			if (_build_col & 15) == 0 and Time.get_ticks_usec() - t0 >= BUDGET_US:
+			if (_build_col & 15) == 0 and Time.get_ticks_usec() - t0 >= budget:
 				return
 			var x := _build_origin.x + _build_col
 			if not _reuse.has_point(Vector2i(x, z)):
