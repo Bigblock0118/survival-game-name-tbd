@@ -13,6 +13,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1472. **How fast should a mill grind?** Built: 200 kJ of work a kilogram (a hand quern's figure), so a 50 W wheel grinds about 30 portions of grain an hour (a mortar pounded by hand is about 25), at most 2.5 kW at the stones.
       A wheel in a plain stream gives about 15 to 70 W, one below a dam's spill a few kilowatts, and the windmill about 0.3 to 1 kW in a fresh breeze.
       Options: (a) **keep these** until a playtest says otherwise (recommended); (b) faster, so a wheel in a stream clearly beats the mortar; (c) slower.
+      **Answered by Block (2026-12-21, on a card): (b), faster, so a wheel in a plain stream clearly beats the mortar.** Not built yet: needs a tuning change (how much faster is not decided; the wheel in a stream now grinds about as fast as a mortar), sent to the coordinator.
 1473. **What should mill power drive after grinding?** Not built: the mills only grind.
       Options: (a) **grinding only for now** (recommended); (b) a water-powered saw for planks; (c) bellows for furnaces (the later ages plan powered blowers); (d) a trip hammer for crushing ore.
 1474. **Should overshot wheels come next?** Not built: an overshot wheel needs water led to its top along a dug race, and water let into a race has no current yet (`docs/design/water-power-and-dams.md`).
