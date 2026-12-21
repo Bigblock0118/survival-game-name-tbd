@@ -65,6 +65,8 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   - **Leftovers (decided by Block, 2026-12-17: build all of them but beaver dams; first draft, branch `claude/m41-leftovers`, one PR to main):**
     - Clothing from the new furs and leather (see "Hides" under "Wild animals").
     - **Antler working:** an antler is sawn into an **antler soft hammer** and two **tines**.
+      Groove and splinter (Block's plan of 2026-12-16, built 2026-12-21, branch `claude/project-thread-lro9ls`): a **burin** (a chert flake with a chisel corner, knapped from a sharp flake) grooves bone and antler (new craft action `groove`, Carving skill); two grooves along an antler free **3 antler blanks** and a tine (`antler_blanks`); a blank, or a bone splinter, is carved into 2 **bone fishhooks**, tied to cordage as a **bone hook and line** (a water trap, 1.25 times a gorge, `Traps` kind `bone_hook_line`); a blank also gives 2 **barbed points**.
+      Questions 1310 to 1315 (hook catch, awls and needles from blanks, the burin's other uses, blank yield, barbed point value, losing hooks) are open (`docs/questions/q1310-antler-working.md`).
       The soft hammer knaps like a hammerstone with 0.6x the fracture chance (`knap.fracture_mult`, `Crafting.striker_mult`); a tine makes a better **pressure flaker** than bone, or is cut into a **barbed point** that a pole and cordage haft into a **barbed harpoon** (two-handed; strikes fish 4x as hard, more than the leister, and can be thrown).
     - **Boar tusks** (2 from jointing a boar) split into a **tusk scraper** that fleshes hides faster than stone.
     - **Castoreum** (from gutting a beaver) right-clicked onto a set snare or deadfall is a **scent lure** for 3 game days: foxes 3x and wolves 2x as likely, and beavers join the catch (`data/animals.json` "lures", `Traps.lure`).
@@ -164,6 +166,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
       **Fur treatment** (question 9, Block): right-click tallow or beeswax into the open air to rub one into the first untreated fur garment you wear or carry; soaked, it keeps 80% of its warmth (`Clothing.treat`).
       Fat lamps still to come (with M5 lighting).
   - **Bone and antler working (placed by Block, 2026-12-16):** a knapped burin cuts grooves to split out blanks (the groove-and-splinter technique), carved into awls, needles, hooks and harpoon points.
+    Built (first draft, 2026-12-21): the burin, antler blanks, fishhooks, the hook and line and blank barbed points; awls and needles stay made from bone splinters (question 1311).
     A carving system for the bone that butchery gives (see "Hunting, trapping, fishing and butchering" under "Tool stages").
   - **Weaving and twining (placed by Block, 2026-12-16):** its own pattern system (over and under on a grid), for mats, baskets and fish traps from withies.
     - **How it plays (decided by Block, 2026-12-16):** click each crossing to match.
@@ -200,7 +203,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     - **Shore (`habitat: shore`, dry land within 4 m of water):** mallard and greylag goose (pluck for 10 or 20 feathers, then meat, bone and fat) and the beaver (out from dusk to dawn; pelt, fat, meat).
       Down and castoreum are built (M4.1 leftovers); eggs from the live birds and beaver dams are not.
     - **Large game (forest):** red deer and roe deer run from far off (35 m and 25 m) and fast.
-      Skinning gives a hide, jointing gives much meat, bone, sinew, fat and brains; a red deer also gives an **antler** item, kept for antler working (not built).
+      Skinning gives a hide, jointing gives much meat, bone, sinew, fat and brains; a red deer also gives an **antler** item, worked into a soft hammer, a pick, tines or, with a burin, blanks (see "Antler working" above).
       Pit traps now take both deer and the boar.
       Drive fences are built (M4.1 leftovers); they also drive goats and sheep (question 421, `Herding`).
     - **Wild boar (`charge`):** it turns on a player who hurts it or comes within 5 m, runs at them and gores (14 health a hit) until 3 hits or heavy wounds drive it off.
