@@ -1,6 +1,7 @@
 # Co-op sending less (question 1604)
 
 Asked for by Block, 2026-12-21 ("Work on each of these", of the efficiency audit's remaining items; `docs/report/2026-12-21-efficiency-audit.md`, item 7).
+Block also answered question 1604 on a card the same day: (a), before full co-op, with trail deltas sooner; this branch builds it early.
 Branch `claude/project-thread-kng773`.
 
 ## How it was measured
