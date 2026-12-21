@@ -1043,6 +1043,17 @@
 					]
 				},
 				{
+					"id": "rope_works",
+					"title": "Rope ladders",
+					"text": [
+						"A {recipe:rope_ladder} is two {item:rope|laid ropes} with stick rungs knotted between them, rolled up to carry. It reaches {m:4}.",
+						"[b]Hanging it.[/b] Stand on top near an edge and right-click the ladder onto the ground in front of you, toward the drop: you peg it there and let it down over the edge, and it hangs against the face until it meets the ground or runs out. The peg needs firm ground; it won't hold in a loose heap.",
+						"[b]Climbing.[/b] Walk into the ladder to take hold (or fall past it and you grab it). W climbs, S climbs down, A and D shift across the rungs, and Space lets go. Climbing up past the top steps you over the edge.",
+						"Both hands are on the rungs, so you can't climb with a heavy load or with a hauler hitched to you: leave some of it behind, or hoist it up.",
+						"E at the top pulls the peg and rolls the ladder up again."
+					]
+				},
+				{
 					"id": "shelter",
 					"title": "Rooms and shelter",
 					"text": [

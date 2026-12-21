@@ -28,4 +28,5 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 1604. **When should co-op stop sending every change to every player?** Today each client gets every entity and chunk change wherever it happens, each changed entity whole, each dig its whole chunk, and the whole trails state every 4 s while anyone walks.
       Options: (a) **before full co-op (dedicated server, 2 to 8 players), with trail deltas as a small branch sooner** (recommended); (b) all of it now, before more systems are added; (c) only when full co-op starts.
-      **Answered by Block (2026-12-21, on a card): (a), interest-based sending before full co-op (dedicated server, 2 to 8 players), with trail deltas as a small branch sooner.** Not built yet: needs code, sent to the coordinator.
+      **Answered by Block (2026-12-21, on a card): (a), interest-based sending before full co-op (dedicated server, 2 to 8 players), with trail deltas as a small branch sooner.**
+      Built already on branch `claude/project-thread-kng773` (pull request 391, from Block's "Work on each of these" the same day): shared state and players sent as changes (`StateDelta`), entity and chunk changes only to players near them (`NetInterest`), and no hashing of every entity when hosting starts; follow-ups are questions 1660 to 1662.
