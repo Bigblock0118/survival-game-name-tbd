@@ -81,6 +81,7 @@ func _run() -> void:
 	print("WALK TEST: %d failed" % failed)
 	main.queue_free()
 	await process_frame
+	load("res://tests/exit_cleanup.gd").free_cached_resources()   # a clean end to the log (tests/exit_cleanup.gd)
 	quit(1 if failed > 0 else 0)
 
 
