@@ -247,7 +247,7 @@
 					"title": "Bone and antler",
 					"text": [
 						"Bones come from butchering game (see {entry:butchery|butchery}). Crack a {item:bone} with a hammerstone into {item:bone_splinter|splinters} and marrow, then grind a splinter on stone into a {recipe:bone_awl|bone awl}, an {recipe:bone_needle|eyed needle} or a {recipe:bone_point|bone point}.",
-						"An antler is tougher than bone: groove and split it into {item:antler_blank|antler blanks} with a burin, then grind a blank into a {recipe:antler_awl|bone awl} or a {recipe:antler_needle|eyed needle}. An awl or needle made from antler is clearly better: it keeps its edge longer and holds up to more work.",
+						"An antler is tougher than bone: groove and split it into {item:antler_blank|antler blanks} with a burin, then grind a blank into an {recipe:antler_awl|antler awl} or an {recipe:antler_needle|eyed antler needle}. An antler awl or needle is clearly better than a bone one: tougher, it lasts longer and stitches about a quarter faster.",
 						"A whole bone makes a {recipe:pressure_flaker|pressure flaker}. Carried while you finish a point or scraper, it pressure-flakes the edge for better quality. A carried {item:bone_needle} stitches fur clothing better.",
 						"A red deer's {item:antler} makes an {recipe:antler_hammer|antler soft hammer}: knapping with it fractures the stone less often. Antler also makes a pressure flaker tip and a {recipe:harpoon|barbed harpoon}. A boar's {item:boar_tusk} makes a {recipe:tusk_scraper}.",
 						"[b]Groove and splinter.[/b] Knap a {recipe:burin} from a sharp flake: a chisel corner that cuts a groove in bone and antler. Cut two grooves along an antler with it and the splinter between them pops out whole: {recipe:antler_blanks|three straight antler blanks} and a tine from one antler.",
@@ -394,7 +394,7 @@
 						"A pulled stand grows back over game time. Pull it again too early and it comes back slower; pulled too often, it dies back to bare dirt.",
 						"Cut grass makes {recipe:grass_twine}, {recipe:tinder_from_grass|tinder}, {recipe:thatch_bundle_grass|thatch}, baskets and stuffing for clothes. Green grass on a fire makes a smoky smudge.",
 						"Bare dirt next to grass turns back into grass over time, and so does laid cut sod.",
-						"[b]Clearing ground:[/b] pull or cut the tall grass before you lay a fire, set a trap, put down a box, basket, rack or woodpile, or build there: nothing is set up in standing grass. Grass doesn't grow under what you set up, or where a wild plant stands. Things you drop just lie in the grass, pressed flat."
+						"[b]Clearing ground:[/b] pull or cut the tall grass before you lay a fire, set a trap, put down a box, basket, rack or woodpile, or build there: nothing is set up in standing grass. Grass doesn't grow under what you set up, or where a wild plant stands, and it stands short and thin round low plants, so look for a dip in the grass. Things you drop just lie in the grass, pressed flat."
 					]
 				},
 				{

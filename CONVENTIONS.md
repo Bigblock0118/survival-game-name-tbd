@@ -145,6 +145,9 @@ when this file and they disagree, they win. Keep this file in step with them
   delete a check to make it pass.
 - New items need an icon in `data/textures.json` and a look in the world
   (`docs/texture_style.md`).
+- Pictures that show colour are rendered with the game's renderer
+  (`--rendering-driver vulkan`) and light (`WorldLighting`), never `opengl3`:
+  it draws the grass block much lighter than the game does.
 - A new or changed system also adds or updates its field guide page in
   `data/guide.json` (with a picture if it helps; Block previews pictures first).
 - Every change keeps the plan and design current: the part's file in

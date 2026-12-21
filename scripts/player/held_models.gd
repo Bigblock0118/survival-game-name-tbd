@@ -63,7 +63,7 @@ static func has_model(tool_id: String) -> bool:
 	return MapModels.has_model(tool_id) or VesselModels.has_model(tool_id) or MiningModels.has_model(tool_id) or CopperModels.has_held(tool_id) or PACK.has(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
-		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
+		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "antler_awl", "antler_needle", "pressure_flaker",
 		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "tusk_scraper", "incisor_chisel",
 		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "clay_lamp", "panning_dish", "drop_spindle"]
 
@@ -369,14 +369,14 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 				var r := 0.024 - 0.0042 * float(i)
 				seg(t, Vector3(0, y0, 0), Vector3(0, y0 + 0.014, 0), r, r, mat.call(YARN), 4)   # the cop of spun thread
 			seg(t, Vector3(0, 0.0, 0), Vector3(0.004, 0.14, 0.0), 0.0012, 0.0012, mat.call(YARN), 4)   # up to the fingers
-		"bone_awl":
+		"bone_awl", "antler_awl":
 			# A bone splinter ground to a fine point, the joint end left as
 			# the grip.
 			t.rotation_degrees = Vector3(-55, 0, 0)
 			seg(t, Vector3(0, -0.05, 0), Vector3(0, -0.025, 0), 0.011, 0.013, mat.call(BONE), 8)
 			seg(t, Vector3(0, -0.025, 0), Vector3(0, 0.03, 0), 0.013, 0.007, mat.call(BONE), 8)
 			seg(t, Vector3(0, 0.03, 0), Vector3(0, 0.11, 0), 0.007, 0.0008, mat.call(BONE), 8)
-		"bone_needle":
+		"bone_needle", "antler_needle":
 			# A thin polished sliver with a drilled eye, threaded with sinew.
 			t.rotation_degrees = Vector3(-55, 0, 0)
 			var shaft := seg(t, Vector3(0, -0.035, 0), Vector3(0, 0.02, 0), 0.0032, 0.0028, mat.call(BONE), 7)

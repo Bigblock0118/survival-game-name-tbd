@@ -41,11 +41,11 @@ static func run(t, site: Vector3i) -> void:
 	t.check(str(barbs.get("item", "")) == "barbed_point" and int(barbs.get("count", 0)) == 2, "an antler blank gives 2 barbed points (%s x%s)" % [barbs.get("item", "-"), barbs.get("count", "-")])
 	# Antler awls and needles (Q1311 answered: clearly better): the same items, made from an antler blank.
 	var aawl := _make(t, a, site, "antler_blank", "antler_awl", [burin])
-	t.check(str(aawl.get("item", "")) == "bone_awl" and _material(aawl) == "antler",
-		"an antler blank is whittled into an awl, still antler (%s, %s)" % [aawl.get("item", "-"), _material(aawl)])
+	t.check(str(aawl.get("item", "")) == "antler_awl" and _material(aawl) == "antler",
+		"an antler blank is whittled into an antler awl (%s, %s)" % [aawl.get("item", "-"), _material(aawl)])
 	var aneedle := _make(t, a, site, "antler_blank", "antler_needle", [burin])
-	t.check(str(aneedle.get("item", "")) == "bone_needle" and _material(aneedle) == "antler",
-		"an antler blank is ground and eyed into a needle, still antler (%s, %s)" % [aneedle.get("item", "-"), _material(aneedle)])
+	t.check(str(aneedle.get("item", "")) == "antler_needle" and _material(aneedle) == "antler",
+		"an antler blank is ground and eyed into an antler needle (%s, %s)" % [aneedle.get("item", "-"), _material(aneedle)])
 	var line := _make(t, a, site, "cordage", "bone_hook_line", [bhooks])
 	t.check(str(line.get("item", "")) == "bone_hook_line", "a hook tied to cordage is a bone hook and line (%s)" % line.get("item", "-"))
 	# Without a burin the grooving stage can't be worked.
@@ -80,6 +80,12 @@ static func _data(t) -> void:
 	# The splinter route stays; the antler route makes the same items from an antler blank.
 	t.check(str(GameData.recipe("antler_awl").get("input", "")) == "antler_blank" and str(GameData.recipe("bone_awl").get("input", "")) == "bone_splinter",
 		"an awl is made from a bone splinter or from an antler blank")
+	var sa := float(ToolDefs.tool_data("antler_awl")["stitch"]["speed"])
+	var sn := float(ToolDefs.tool_data("antler_needle")["stitch"]["speed"])
+	t.check(sa > float(ToolDefs.tool_data("bone_awl")["stitch"]["speed"]) and sn > float(ToolDefs.tool_data("bone_needle")["stitch"]["speed"]),
+		"an antler awl and needle stitch faster than bone ones (awl %.2f against %.2f, needle %.2f against %.2f)" % [sa, float(ToolDefs.tool_data("bone_awl")["stitch"]["speed"]), sn, float(ToolDefs.tool_data("bone_needle")["stitch"]["speed"])])
+	t.check(GameData.item("antler_awl").get("parts", [{}])[0].get("default", "") == "antler" and GameData.item("antler_needle").get("parts", [{}])[0].get("default", "") == "antler",
+		"antler awls and needles are antler by default")
 	var aq := Quality.make_stack("bone_awl", 1, [{"material": "antler", "condition": "sound"}])
 	var bq := Quality.make_stack("bone_awl", 1, [{"material": "bone", "condition": "sound"}])
 	var an := Quality.make_stack("bone_needle", 1, [{"material": "antler", "condition": "sound"}])
