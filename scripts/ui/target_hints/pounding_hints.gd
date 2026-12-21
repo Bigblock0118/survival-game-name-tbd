@@ -23,7 +23,7 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		var names: Array[String] = []
 		for t in tools:
 			names.append(ItemDefs.item_name(str(t)).to_lower())
-		var verb := str({"beat": "Thresh: beat with a", "toss": "Winnow: toss in a", "crush": "Crush with a"}.get(str(s), str(s)))
+		var verb := str({"beat": "Thresh: beat with a", "toss": "Winnow: toss in a", "crush": "Crush with a", "rub": "Grind: rub with a"}.get(str(s), str(s)))
 		if mine == str(s):
 			b.acts.append(["Hold LMB", "%s %s" % [verb, ItemDefs.item_name(held).to_lower()], true])
 		else:
@@ -57,7 +57,8 @@ static func rmb_load(c: HintCtx, t: Dictionary, st: Dictionary, item: String, na
 ## or set the crushing stone down.
 static func rmb_set_down(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if Pounding.is_stone_item(item):
-		return ["RMB", "Set the crushing stone down here", t.get("kind", "") == "voxel"]
+		var sk := Pounding.stone_kind_of(item)
+		return ["RMB", "Set the %s down here" % str(Pounding.kind_cfg(sk).get("name", "stone")).to_lower(), t.get("kind", "") == "voxel"]
 	if Pounding.wants_floor(c.authority, item, t):
 		var on := "the ground"
 		if t.get("kind", "") == "entity":

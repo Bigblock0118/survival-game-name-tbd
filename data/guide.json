@@ -464,6 +464,7 @@
 					"id": "mills",
 					"title": "Waterwheels and windmills",
 					"text": [
+						"[b]Saddle quern.[/b] A {item:saddle_quern} is a long slab dished in the middle ({recipe:saddle_quern}; granite and basalt slabs make harder ones). Set it down, right-click grain, dried cattail root or acorns into the dish (up to 8) and hold the left mouse button with a {item:rubbing_stone} ({recipe:rubbing_stone}) to rub them into flour: quicker than the mortar, and it holds more.",
 						"Grain pounded in a {item:mortar_stone|mortar} only grinds while you pound it. A mill grinds by itself, as long as water runs or the wind blows. Both kinds turn a pair of {item:millstones}, pecked round from two {item:sandstone_slab|sandstone slabs}: see {recipe:millstones}.",
 						"[b]The waterwheel mill.[/b] Build it with {recipe:waterwheel_mill} (its axle wants a copper adze or axe), then right-click it onto a river or stream bank. The little mill house stands on the bank and the wheel hangs in the water beside it, axle across the current. Its paddles dip into running water, so a slow stream turns it slowly and a fast river briskly; still water turns nothing. Streams run faster in spring and after rain, slower in summer, and the wheel with them.",
 						"[b]Below a dam.[/b] Set the wheel just below the spill of a {entry:dams|dam} and the falling water strikes it half way up, as a breastshot wheel. A fall of even a block gives many times the work of a wheel in the current: dam the stream first.",

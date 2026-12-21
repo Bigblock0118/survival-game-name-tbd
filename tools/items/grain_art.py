@@ -95,7 +95,42 @@ def straw_bedding():
     return boxes
 
 
+SAND = [(184, 158, 118), (170, 144, 106), (196, 170, 128), (160, 136, 100)]
+SAND_DISH = [(150, 128, 94), (166, 142, 106)]
+COBBLE = [(120, 114, 112), (106, 100, 100), (134, 128, 124)]
+
+
+def quern():
+    """A long sandstone bedstone with a dish worn into its top."""
+    boxes = []
+    for i in range(-24, 24, 3):
+        for j in range(-12, 12, 3):
+            if abs(i) >= 21 and abs(j) >= 9:
+                continue
+            dish = abs(i) < 15 and abs(j) < 6
+            for y in range(0, 12, 3):
+                if dish and y == 9:
+                    continue
+                c = SAND_DISH[(i + j) % 2] if dish and y == 6 else SAND[(i // 3 + j // 3 + y // 3) % 4]
+                boxes.append([i, y, j, i + 3, y + 3, j + 3, c])
+    return boxes
+
+
+def rubbing_stone():
+    """A hand-sized flat cobble."""
+    boxes = []
+    for i in range(-9, 9, 3):
+        for j in range(-6, 6, 3):
+            if abs(i) >= 6 and abs(j) >= 3:
+                continue
+            for y in range(0, 6, 3):
+                boxes.append([i, y, j, i + 3, y + 3, j + 3, COBBLE[(i // 3 + j // 3 + y // 3) % 3]])
+    return boxes
+
+
 BOXES = {
+    "saddle_quern": quern(),
+    "rubbing_stone": rubbing_stone(),
     "flail": flail(),
     "straw_bedding": straw_bedding(),
     "granite_slab": slab(GRANITE, GRANITE_SPECK, 12),

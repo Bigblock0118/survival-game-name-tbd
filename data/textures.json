@@ -663,7 +663,7 @@
 		"stone_knife": "stone_knife",
 		"stone_axe_head": "stone_axe_head",
 		"stone_adze_head": "stone_adze_head", "ground_axe_head": "ground_axe_head", "ground_adze_head": "ground_adze_head",
-		"hafted_ground_axe": "hafted_ground_axe", "hafted_stone_adze": "hafted_stone_adze", "sandstone_slab": "sandstone_slab", "granite_slab": "granite_slab", "straw_bedding": "straw_bedding", "basalt_slab": "basalt_slab",
+		"hafted_ground_axe": "hafted_ground_axe", "hafted_stone_adze": "hafted_stone_adze", "sandstone_slab": "sandstone_slab", "granite_slab": "granite_slab", "straw_bedding": "straw_bedding", "saddle_quern": "saddle_quern", "rubbing_stone": "rubbing_stone", "basalt_slab": "basalt_slab",
 		"haft": "haft",
 		"cordage": "cordage",
 		"flax_stalks": "flax_stalks", "milkweed_stalks": "milkweed_stalks", "elm_bast": "elm_bast",

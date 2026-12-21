@@ -29,6 +29,7 @@ extends RefCounted
 const TYPE := "pounding"
 const FLOOR := "threshing_floor"
 const STONE := "crushing_stone"
+const QUERN := "saddle_quern"
 
 
 static func cfg() -> Dictionary:
@@ -44,7 +45,7 @@ static func steps_of(kind: String) -> Dictionary:
 
 
 static func kinds() -> Array:
-	return [FLOOR, STONE]
+	return [FLOOR, STONE, QUERN]
 
 
 ## An item's entry for a step key ("threshes_into"...), or {}.
@@ -91,8 +92,22 @@ static func is_floor_base(item_id: String) -> bool:
 	return false
 
 
+## The kind of place a stone item is set down as (the crushing stone, the
+## saddle quern), or "".
+static func stone_kind_of(item_id: String) -> String:
+	for k in [STONE, QUERN]:
+		if item_id == str(kind_cfg(k).get("item", "")):
+			return k
+	return ""
+
+
 static func is_stone_item(item_id: String) -> bool:
-	return item_id == str(kind_cfg(STONE).get("item", ""))
+	return stone_kind_of(item_id) != ""
+
+
+## True for the kinds that are a stone lying on the ground (not a floor).
+static func is_stone_kind(kind: String) -> bool:
+	return kind == STONE or kind == QUERN
 
 
 ## Ground hard enough to thresh on bare: packed earth, a trail, bare rock.
@@ -193,8 +208,13 @@ static func _yaw_to(a: GameAuthority, pid: int, pos: Vector3) -> float:
 
 ## Right-click a crushing stone onto the top of the ground: set it down.
 static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var held = Inventory.get_slot(a.inventory(pid), addr)
+	var kind := stone_kind_of("" if held == null else str(held["item"]))
+	if kind == "":
+		return a._fail(pid, "Nothing to set down.")
+	var kc := kind_cfg(kind)
 	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
-		return a._fail(pid, "Set the crushing stone down on top of the ground.")
+		return a._fail(pid, "Set the %s down on top of the ground." % str(kc.get("name", "stone")).to_lower())
 	var mc: Vector3i = target["micro"]
 	var above := mc + Vector3i(0, 1, 0)
 	if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
@@ -207,10 +227,10 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		return a._fail(pid, "There's something there already.")
 	var st := Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
-	var id := a.entities.add({"type": TYPE, "kind": STONE, "pos": pos, "stack": st, "heap": [], "work": {},
+	var id := a.entities.add({"type": TYPE, "kind": kind, "pos": pos, "stack": st, "heap": [], "work": {},
 		"yaw": _yaw_to(a, pid, pos)}, true)
-	a.feedback.emit(pid, "You set the crushing stone down. Put copper ore, bones, shells or rubble on it, then pound them with a maul or hammerstone (hold the left mouse button).")
-	return {"ok": true, "action": "set_down_crushing_stone", "id": id, "position": pos}
+	a.feedback.emit(pid, str(kc.get("set_down", "You set it down.")))
+	return {"ok": true, "action": "set_down_" + kind, "id": id, "position": pos}
 
 
 ## Right-click onto a place: as much of the held stack as fits goes on it.
@@ -473,6 +493,8 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var title := _name(e)
 	if kind == FLOOR and not base.is_empty():
 		title += " (on %s)" % ItemDefs.item_name(str(base["item"])).to_lower()
+	elif kind == QUERN and not base.is_empty():
+		title += " (%s)" % stone_material(base)
 	elif kind == STONE and not base.is_empty():
 		var wf := stone_wear_frac(e)
 		title += " (%s%s)" % [stone_material(base), ", %s" % ("worn through" if wf >= 0.9 else "worn %d%%" % roundi(wf * 100.0)) if wf >= 0.1 else ""]

@@ -23,6 +23,7 @@ static func run(t, site: Vector3i) -> void:
 	_slab_stones(t, a, site)
 	_flail(t, a, site)
 	_straw(t, a, site)
+	_quern(t, a, site)
 	_old_workpiece(t, a, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
@@ -236,6 +237,49 @@ static func _mill_hook(t, a: GameAuthority, site: Vector3i) -> void:
 
 ## A save with a copper-ore workpiece from the removed crushing recipe loads
 ## with the ore lying there instead.
+## Q1488: a saddle quern grinds grain into flour with a rubbing stone, faster
+## and in bigger batches than the mortar.
+static func _quern(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	t.check(Pounding.kinds().has(Pounding.QUERN) and Pounding.step_of_item(Pounding.QUERN, "einkorn_grain") == "rub"
+		and Pounding.step_of_item(Pounding.QUERN, "acorns") == "rub" and Pounding.step_of_item(Pounding.QUERN, "cattail_root_dried") == "rub"
+		and Pounding.step_of_item(Pounding.QUERN, "einkorn_ears") == "" and Pounding.step_of_tool(Pounding.QUERN, "rubbing_stone") == "rub",
+		"a saddle quern rubs grain, acorns and dried cattail root with a rubbing stone")
+	t.check(Pounding.is_stone_item("saddle_quern") and Pounding.stone_kind_of("saddle_quern") == Pounding.QUERN and Pounding.stone_kind_of("crushing_stone") == Pounding.STONE,
+		"the quern and the crushing stone are both set-down stones")
+	for rid in ["saddle_quern", "saddle_quern_granite", "saddle_quern_basalt", "rubbing_stone"]:
+		t.check(str(GameData.recipe(rid).get("output", "")) == rid.trim_suffix("_granite").trim_suffix("_basalt"), "there is a recipe for %s" % rid)
+	var b := site + Vector3i(2, 0, 3)
+	t._stand(Vector3(b.x + 0.5, b.y + 1, b.z + 2.0))
+	a.give_stack(1, Quality.make_stack("saddle_quern", 1, [{"material": "granite", "condition": "sound"}]))
+	t._select("saddle_quern")
+	var r := a.request_place(1, "", t._top_target(b))
+	var id: int = r.get("id", -1)
+	var e := a.entities.get_entity(id)
+	t.check(str(r.get("action", "")) == "set_down_saddle_quern" and not e.is_empty() and PoundingVoxels.mesh(e) != null and EntityManager.aabb_of(e).size.x > 0.6,
+		"a saddle quern is set down and drawn (%s)" % str(r))
+	t.check(hint(t, id).contains("Saddle quern"), "the target box names the saddle quern (%s)" % hint(t, id))
+	a.give(1, "barley_grain", 8)
+	t._select("barley_grain")
+	t.check(a.request_place(1, "", t._fire_at(id)).get("ok", false) and heap_count(e, "barley_grain") == 8, "8 grain fit in the dish")
+	t._hold_last("rubbing_stone")
+	t.check(hint(t, id).contains("rub with a rubbing stone"), "the box says to rub with the stone held (%s)" % hint(t, id))
+	var swings := 0
+	for i in 40:
+		t.tick(5000)
+		var rr := a.request_swing(1, t._fire_at(id))
+		if rr.get("ok", false):
+			swings += 1
+		if rr.get("completed", false):
+			break
+	t.check(heap_count(e, "grain_flour") == 1 and heap_count(e, "barley_grain") == 7 and swings <= int(ceil(float(Pounding.how("barley_grain", "rubs_into")["work"]))),
+		"4 rubs grind one grain into flour (%d swings)" % swings)
+	t.check(float(Pounding.how("barley_grain", "rubs_into")["work"]) < float(GameData.item("barley_grain")["grind_work"]), "the quern needs less work a grain than the mortar")
+	take_all(t, id)
+	t.check(a.entities.get_entity(id).is_empty() and a.count_item(1, "saddle_quern") == 1 and a.count_item(1, "grain_flour") == 1, "E takes the flour, the grain and the quern")
+	t._clear_inv()
+
+
 ## Q1487: straw is bedding, thatch, daub and fodder.
 static func _straw(t, a: GameAuthority, site: Vector3i) -> void:
 	t._clear_inv()

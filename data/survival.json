@@ -356,11 +356,22 @@
 		"crushing_stone": {"name": "Crushing stone", "item": "crushing_stone",
 			"max_load": 12,
 			"wear": {"_about": "Wear per crushing swing on the stone, by the slab's rock (Block, question 1486: granite and basalt wear slower). The stone's uses are its item 'durability' at its quality; at 0 it crumbles into rubble.", "sandstone": 1.0, "granite": 0.4, "basalt": 0.3, "rubble": 2},
+			"set_down": "You set the crushing stone down. Put copper ore, bones, shells or rubble on it, then pound them with a maul or hammerstone (hold the left mouse button).",
 			"refuse": "Copper ore, bones, mussel shells and rubble are crushed on the crushing stone.",
 			"tool_hint": "Crush it with a maul or a hammerstone.",
 			"steps": {
 				"crush": {"key": "crushes_into", "label": "Crushed", "action": "crush", "swing_s": 1.0, "done": "Crushed",
 					"tools": {"stone_maul": 1.0, "hammerstone": 0.5},
-					"nothing": "There's nothing left on the stone to crush."}}}
+					"nothing": "There's nothing left on the stone to crush."}}},
+		"saddle_quern": {"name": "Saddle quern", "item": "saddle_quern",
+			"_about": "A long bedstone with a dished top, set down like the crushing stone (Block, question 1488: a saddle quern for flour). Grain, dried cattail root and acorns laid in the dish are ground by rubbing a rubbing stone back and forth (`rubs_into`): faster than the mortar, and 8 portions fit on it.",
+			"max_load": 8,
+			"set_down": "You set the saddle quern down. Put grain, dried cattail root or acorns in the dish, then rub them with a rubbing stone (hold the left mouse button).",
+			"refuse": "Grain, dried cattail root and acorns are ground on the saddle quern.",
+			"tool_hint": "Grind it by rubbing a rubbing stone (or a hammerstone, slowly) back and forth.",
+			"steps": {
+				"rub": {"key": "rubs_into", "label": "Ground", "action": "crush", "swing_s": 0.9, "done": "Ground",
+					"tools": {"rubbing_stone": 1.0, "hammerstone": 0.5},
+					"nothing": "There's nothing left in the dish to grind."}}}
 	}
 }

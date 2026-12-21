@@ -13,6 +13,9 @@ const FLOOR_Z := 0.4
 const STONE_X := 0.3
 const STONE_Z := 0.24
 const STONE_H := 0.12
+const QUERN_X := 0.4
+const QUERN_Z := 0.22
+const QUERN_H := 0.15
 const MAX_HEAPS := 4
 
 const HIDE := [Color8(150, 112, 72), Color8(138, 102, 64), Color8(162, 122, 80), Color8(128, 94, 60)]
@@ -28,6 +31,7 @@ const STALK := [Color8(176, 150, 82), Color8(156, 132, 70)]
 
 ## Where each heap sits on a floor or stone (before turning), by slot.
 const SLOTS_FLOOR := [Vector3(-0.18, 0, -0.1), Vector3(0.2, 0, 0.12), Vector3(0.22, 0, -0.18), Vector3(-0.22, 0, 0.18)]
+const SLOTS_QUERN := [Vector3(-0.18, 0, 0.0), Vector3(0.0, 0, 0.0), Vector3(0.18, 0, 0.0), Vector3(0.0, 0, 0.08)]
 const SLOTS_STONE := [Vector3(-0.08, 0, 0.0), Vector3(0.12, 0, 0.06), Vector3(0.12, 0, -0.1), Vector3(-0.12, 0, 0.12)]
 
 
@@ -38,13 +42,14 @@ static func turned(e: Dictionary) -> bool:
 static func aabb(e: Dictionary) -> AABB:
 	var p: Vector3 = e["pos"]
 	var floor := str(e.get("kind", "")) == Pounding.FLOOR
-	var hx := FLOOR_X if floor else STONE_X
-	var hz := FLOOR_Z if floor else STONE_Z
+	var quern := str(e.get("kind", "")) == Pounding.QUERN
+	var hx := FLOOR_X if floor else (QUERN_X if quern else STONE_X)
+	var hz := FLOOR_Z if floor else (QUERN_Z if quern else STONE_Z)
 	if turned(e):
 		var t := hx
 		hx = hz
 		hz = t
-	return AABB(p - Vector3(hx, 0, hz), Vector3(2.0 * hx, 0.22 if floor else STONE_H + 0.12, 2.0 * hz))
+	return AABB(p - Vector3(hx, 0, hz), Vector3(2.0 * hx, 0.22 if floor else (QUERN_H if quern else STONE_H) + 0.12, 2.0 * hz))
 
 
 ## A heap's size step (1 to 4) from how many portions it holds.
@@ -91,6 +96,22 @@ static func _build(kind: String, base: String, turn: bool, heaps: Array, rock :=
 					if base == "woven_mat" or p.length() <= rag:
 						g.put(_turn(Vector3i(x, 0, z), turn), col)
 			top = CELL
+	elif kind == Pounding.QUERN:
+		# A long bedstone with a shallow dish worn into its top.
+		var qx := int(QUERN_X / CELL)
+		var qz := int(QUERN_Z / CELL)
+		var qh := int(QUERN_H / CELL)
+		for x in range(-qx, qx):
+			for z in range(-qz, qz):
+				if absi(x) >= qx - 1 and absi(z) >= qz - 1:
+					continue
+				var dish := absi(x) < qx - 4 and absi(z) < qz - 2
+				for y in (qh - 1 if dish else qh):
+					var col: Variant = {"granite": GRANITE, "basalt": BASALT}.get(rock, SAND)
+					if y == qh - 2 and dish:
+						col = {"granite": GRANITE_PECKED, "basalt": BASALT_PECKED}.get(rock, SAND_PECKED)
+					g.put(_turn(Vector3i(x, y, z), turn), col)
+		top = QUERN_H - CELL
 	else:
 		for x in range(-int(STONE_X / CELL), int(STONE_X / CELL)):
 			for z in range(-int(STONE_Z / CELL), int(STONE_Z / CELL)):
@@ -104,7 +125,7 @@ static func _build(kind: String, base: String, turn: bool, heaps: Array, rock :=
 						col = {"granite": GRANITE_PECKED, "basalt": BASALT_PECKED}.get(rock, SAND_PECKED)
 					g.put(_turn(Vector3i(x, y, z), turn), col)
 		top = STONE_H
-	var slots: Array = SLOTS_FLOOR if floor else SLOTS_STONE
+	var slots: Array = SLOTS_FLOOR if floor else (SLOTS_QUERN if kind == Pounding.QUERN else SLOTS_STONE)
 	for i in heaps.size():
 		var item := str(heaps[i][0])
 		var step := int(heaps[i][1])

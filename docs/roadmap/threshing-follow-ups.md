@@ -2,7 +2,13 @@
 
 Block answered the open questions of `docs/questions/q1480-threshing-and-crushing.md` on cards (2026-12-21).
 Five of the answers need building.
-Each is built on its own commit, with its smoke checks, its field guide text and its design file updated.
+Each is built in its own commit, with its smoke checks, its field guide text and its design file updated.
+
+## Saddle quern (question 1488, answered by Block: (a))
+
+- Built: the `saddle_quern` place (Pounding kind) and the `rubbing_stone` item; grain, dried cattail root and acorns grind on it faster than in the mortar and in batches of 8.
+  The stamp mill and drum thresher on water power were already built (mechanical power).
+- Art (icons, ground models, the placed dished bedstone in `PoundingVoxels`) from `tools/items/grain_art.py`; preview `/mnt/project-files/previews/grain/grain_v4.png`, waiting on Block's look.
 
 ## Straw uses (question 1487, answered by Block: (c) both)
 
