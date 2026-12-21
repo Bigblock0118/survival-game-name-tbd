@@ -35,7 +35,7 @@ static func tree(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.info += "  " + str(bn[0])
 		b.acts.append_array(bn[1])
 	elif Embers.fungus_left(e) > 0:
-		b.acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
+		b.acts.append(["E", "Knock off hoof fungus (%d on it)" % Embers.fungus_left(e), true])
 	elif WildFoods.grubs_left(e) == 0 and Boughs.can_lop(tool):
 		b.acts.append(Boughs.action(c.authority, e, tool))   # early building (Block, 2026-12-20)
 	else:
@@ -57,7 +57,7 @@ static func fallen_log(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.info = str(ln[0])
 		b.acts.append_array(ln[1])
 	elif Embers.fungus_left(e) > 0:
-		b.acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
+		b.acts.append(["E", "Knock off hoof fungus (%d on it)" % Embers.fungus_left(e), true])
 	elif WildFoods.grubs_left(e) > 0:
 		b.acts.append(["E", "Break it open for beetle grubs", true])
 	else:
@@ -74,6 +74,6 @@ static func strip_action(e: Dictionary, tool: String) -> Array:
 		return ["Hold LMB", "No bark left to peel", false]
 	if Gathering.can_strip(tool):
 		if e["species"] == "elm":
-			return ["Hold LMB", "Peel bark for its inner bast, a cord fibre (%d left)" % Gathering.bark_left(e), true]
+			return ["Hold LMB", "Peel bark for its inner bark, a cord fibre (%d left)" % Gathering.bark_left(e), true]
 		return ["Hold LMB", "Peel bark (%d left)" % Gathering.bark_left(e), true]
 	return ["Hold LMB", "Peeling bark needs a sharp flake", false]

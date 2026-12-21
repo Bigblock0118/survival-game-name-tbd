@@ -57,7 +57,7 @@ static func knead_temper(a: GameAuthority, pid: int, e: Dictionary) -> void:
 		var fl0: Array = e.get("flags", [])
 		fl0.append(flag)
 		e["flags"] = fl0
-		a.feedback.emit(pid, "The grog is already kneaded through the fireclay: it needs no other temper.")
+		a.feedback.emit(pid, "The grog is already kneaded through the fireclay: it needs no other filler.")
 		return
 	var inv := a.inventory(pid)
 	for t in cfg().get("tempers", []):
@@ -73,9 +73,9 @@ static func knead_temper(a: GameAuthority, pid: int, e: Dictionary) -> void:
 		fl.append(str(t["flag"]))
 		e["flags"] = fl
 		a.inventory_changed.emit(pid)
-		a.feedback.emit(pid, "You knead %s into the clay as temper, so it stands the heat of the firing better." % temper_name(str(t["flag"])))
+		a.feedback.emit(pid, "You knead %s into the clay as filler, so it stands the heat of the firing better." % temper_name(str(t["flag"])))
 		return
-	a.feedback.emit(pid, "You have no temper (grog, a mussel shell, sand or cut grass): untempered clay often cracks in the firing.")
+	a.feedback.emit(pid, "You have no filler (grog, a mussel shell, sand or cut grass): clay without filler often cracks in the firing.")
 
 
 ## Bodies that carry their own temper: a piece coiled from one gets the flag
@@ -556,7 +556,7 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 				text = "You lift out the %s: it rings clear when tapped, fired hard in a hot fire." % ItemDefs.item_name(got[0]["item"]).to_lower()
 			Journal.made(a, pid, str(got[0]["item"]))
 		"cracked":
-			text = "The %s cracked in the fire: you pick out %d potsherds. Ground in a mortar they make grog, the best temper." % [nm, int(got[0]["count"])]
+			text = "The %s cracked in the fire: you pick out %d potsherds. Ground in a mortar they make grog, the best filler." % [nm, int(got[0]["count"])]
 		_:
 			text = "You take the %s back out, unfired." % nm if float(p["heat_h"]) <= 0.0 else \
 				"You take the %s out half-fired: set it back in and give it a longer fire." % nm
@@ -608,7 +608,7 @@ static func describe_line(st: Dictionary) -> String:
 	else:
 		return ""
 	var t := temper_of(st)
-	bits.append("tempered with %s" % temper_name(str(t["flag"])) if not t.is_empty() else "untempered")
+	bits.append("mixed with %s" % temper_name(str(t["flag"])) if not t.is_empty() else "no filler")
 	if bool(st.get("burnished_fine", false)):
 		bits.append("finely burnished")
 	elif bool(st.get("burnished", false)):

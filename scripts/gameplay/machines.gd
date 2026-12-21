@@ -300,7 +300,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		var walk := _walk_length(a, c, walk_dir(e))
 		var need := float(cfg("rope_walk").get("walk_min_m", 4.0))
 		if walk < need:
-			return a._fail(pid, "A rope walk needs %s of clear, level ground in front of the jack." % Units.length(need, 0))
+			return a._fail(pid, "A rope walk needs %s of clear, level ground in front of the frame." % Units.length(need, 0))
 		e["walk"] = walk
 	e["stack"] = Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
@@ -309,7 +309,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var linked := not net.is_empty() and not (net["sources"] as Array).is_empty()
 	var line := "You set the %s down." % kind_name(kind).to_lower()
 	if kind == "rope_walk":
-		line = "You set the jack at the head of a %s walk: it lays %d at a time." % [Units.length(float(e["walk"]), 0), lays_at_once(float(e["walk"]))]
+		line = "You set the frame at the head of a %s walk: it lays %d at a time." % [Units.length(float(e["walk"]), 0), lays_at_once(float(e["walk"]))]
 	a.feedback.emit(pid, line + (" It's in gear with the mill's drive." if linked else " Join it to a mill with a shaft, gear box or belt."))
 	return {"ok": true, "action": "set_machine", "id": id, "kind": kind, "linked": linked}
 

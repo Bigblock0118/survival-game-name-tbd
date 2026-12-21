@@ -126,7 +126,7 @@ static func run(t) -> void:
 			for r in _round_parts(node):
 				hauler_bad.append(item + " " + r)
 		ents.remove(id)
-	t.check(hauler_bad.is_empty(), "a loaded travois and sledge with a lashed log have no round shapes (%s)" % ", ".join(hauler_bad))
+	t.check(hauler_bad.is_empty(), "a loaded pole drag sled and sledge with a lashed log have no round shapes (%s)" % ", ".join(hauler_bad))
 
 	# Fires: a lay with tinder, a hardening stick, heating stones, embers.
 	var fire_bad: Array[String] = []

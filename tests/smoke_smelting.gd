@@ -274,7 +274,7 @@ static func _mould_recipes(t, a: GameAuthority, site: Vector3i) -> void:
 	for p in out.get("state", {}).get("parts", []):
 		mat = str(p.get("material", ""))
 	t.check(ch.get("ok", false) and str(out.get("item", "")) == "chisel_mould" and mat == "sandstone" and out.has("dur"),
-		"a sandstone slab is pecked and ground into a stone mould (%s %s)" % [ch.get("reason", ""), r.get("reason", "")])
+		"a sandstone slab is chipped and ground into a stone mould (%s %s)" % [ch.get("reason", ""), r.get("reason", "")])
 	if not a.entities.get_entity(wid).is_empty():
 		a.entities.remove(wid)
 	var fired: Array = Pottery.fired_stacks(Quality.make_stack("unfired_hoe_mould"), false)

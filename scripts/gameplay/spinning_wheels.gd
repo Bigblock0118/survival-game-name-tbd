@@ -96,7 +96,7 @@ static func turn(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	if src.has("why"):
 		return a._fail(pid, str(src["why"]))
 	if src.is_empty():
-		return a._fail(pid, "Put fibre on the wheel's distaff (right-click it onto the wheel) or carry some: retted nettle, flax or milkweed stalks, withies or raw wool. Two spun threads ply into twine.")
+		return a._fail(pid, "Put fibre on the wheel's distaff (right-click it onto the wheel) or carry some: retted nettle, flax or milkweed stalks, willow rods or raw wool. Two spun threads ply into twine.")
 	var p: Dictionary = a.players[pid]
 	var now: int = a.now_ms.call()
 	var gap := int(float(c.get("stroke_s", 0.45)) * 1000.0 * float(p.get("rate_slack", 0.9)))

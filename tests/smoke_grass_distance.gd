@@ -23,13 +23,13 @@ static func run(t) -> void:
 
 static func _option(t) -> void:
 	var o := GameSettings.option("graphics", "grass_m")
-	t.check(not o.is_empty() and int(GameSettings.get_value("graphics", "grass_m")) == int(TallGrassView.DRAW_M) and (o[4] as Array) == [46, 70, 92, 128],
-		"Graphics has a Grass distance option: 46, 70, 92 or 128 m, 92 unless changed")
+	t.check(not o.is_empty() and int(GameSettings.get_value("graphics", "grass_m")) == int(TallGrassView.DRAW_M) and (o[4] as Array) == [0, 24, 46, 70, 92, 128],
+		"Graphics has a Grass distance option: Off, 24, 46, 70, 92 or 128 m, 92 unless changed")
 	GameSettings.use_preset(2, false)
 	var high := int(GameSettings.get_value("graphics", "grass_m"))
 	GameSettings.use_preset(0, false)
 	var low := int(GameSettings.get_value("graphics", "grass_m"))
-	t.check(high == 92 and low == 46, "the High preset keeps grass out to 92 m, Low pulls it in to 46 m")
+	t.check(high == 92 and low == 24, "the High preset keeps grass out to 92 m, Low pulls it in to 24 m (question 1611)")
 	GameSettings.use_preset(2, false)
 	GameSettings.set_value("graphics", "grass_m", 70, false)
 	t.check(int(GameSettings.get_value("graphics", "grass_m")) == 70 and GameSettings.preset_name() == "Custom", "changing the grass distance by hand makes the preset Custom")
@@ -39,6 +39,9 @@ static func _option(t) -> void:
 	GameSettings.set_value("graphics", "grass_m", 46, false)
 	t.check(GameSettings.value_text("graphics", "grass_m") == Units.length(46.0, 0) and OptionsPanel._choice_text(o, 70) == Units.length(70.0, 0),
 		"the grass distance reads in the player's units")
+	GameSettings.set_value("graphics", "grass_m", 0, false)
+	t.check(int(GameSettings.get_value("graphics", "grass_m")) == 0 and GameSettings.value_text("graphics", "grass_m") == "Off" and OptionsPanel._choice_text(o, 0) == "Off",
+		"the grass distance has an Off step that reads Off (question 1611)")
 	GameSettings.reset(false)
 
 
@@ -47,9 +50,13 @@ static func _reach(t) -> void:
 	t.check(v.reach_for(300.0, 92.0) == 92.0 and v.reach_for(300.0, 70.0) == 70.0 and v.reach_for(300.0, 46.0) == 46.0 and v.reach_for(300.0, 128.0) == 128.0 and v.reach_for(300.0) == v.DRAW_M,
 		"on a long view the grass reaches the chosen distance")
 	t.check(v.reach_for(96.0, 92.0) == 96.0 - v.VIEW_MARGIN_M and v.reach_for(96.0, 70.0) == 70.0 and v.reach_for(64.0, 70.0) == 64.0 - v.VIEW_MARGIN_M
-		and v.reach_for(40.0, 92.0) == v.MIN_REACH_M and v.reach_for(300.0, 10.0) == v.MIN_REACH_M and v.reach_for(300.0, 500.0) == v.MAX_DRAW_M
+		and v.reach_for(30.0, 92.0) == v.MIN_REACH_M and v.reach_for(300.0, 10.0) == v.MIN_REACH_M and v.reach_for(300.0, 500.0) == v.MAX_DRAW_M
 		and v.reach_for(96.0, 128.0) == 96.0 - v.VIEW_MARGIN_M and v.reach_for(160.0, 128.0) == 128.0,
 		"a short view distance still holds the grass inside it, and it is never under %d m or over %d m" % [int(v.MIN_REACH_M), int(v.MAX_DRAW_M)])
+	t.check(v.reach_for(96.0, 24.0) == 24.0 and v.reach_for(300.0, 0.0) == 0.0 and v.reach_for(96.0, 0.0) == 0.0,
+		"Low's 24 m is a reach of its own, and Off draws none (question 1611)")
+	t.check(v.fade_band(92.0) == v.FADE_BAND_M and v.fade_band(46.0) == v.FADE_BAND_M and v.fade_band(24.0) < v.FADE_BAND_M and v.fade_band(24.0) > 0.0,
+		"the fade band keeps its width from 46 m up and narrows on 24 m, so the near grass isn't thinned")
 	# Only the distant tufts thin out with distance (Kyle, 2026-12-21), from
 	# THIN_M.x on, down to THIN_KEEP of the stands, the kept ones wider.
 	var dist_mat := v._material(true, v.LOD_CUBES.size())
@@ -83,10 +90,18 @@ static func _view(t, site: Vector3i) -> void:
 	var near_far := _furthest(view, follow.position)
 	var fade_ok := true
 	for mat in view._materials:
-		if mat.get_shader_parameter("grass_fade") != Vector2(46.0 - TallGrassView.FADE_BAND_M, 46.0):
+		if mat.get_shader_parameter("grass_fade") != Vector2(46.0 - TallGrassView.fade_band(46.0), 46.0):
 			fade_ok = false
 	t.check(view._reach == 46.0 and near < full and near_far <= 46.0 + TallGrassView.KEEP_MARGIN_M and full_far > 70.0 and fade_ok,
 		"with the grass distance at 46 m the columns past it are let go (%d of %d columns left, furthest %.0f m, was %.0f m)" % [near, full, near_far, full_far])
+	GameSettings.set_value("graphics", "grass_m", 24, false)
+	_settle(view)
+	var low_n := view._cols.size()
+	t.check(view._reach == 24.0 and low_n < near and _furthest(view, follow.position) <= 24.0 + TallGrassView.KEEP_MARGIN_M,
+		"with the grass distance at 24 m (Low) fewer columns are drawn still (%d, was %d at 46 m)" % [low_n, near])
+	GameSettings.set_value("graphics", "grass_m", 0, false)
+	_settle(view)
+	t.check(view._reach == 0.0 and view._cols.is_empty(), "with the grass distance Off no grass column is kept (%d)" % view._cols.size())
 	GameSettings.set_value("graphics", "grass_m", 92, false)
 	_settle(view)
 	t.check(view._reach == TallGrassView.DRAW_M and view._cols.size() == full, "put back to 92 m, the far grass comes again (%d columns)" % view._cols.size())

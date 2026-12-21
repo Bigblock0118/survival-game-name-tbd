@@ -160,7 +160,7 @@ static func mend(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 	Inventory.take_item(a.inventory(pid), mend_item(), need)
 	a.inventory_changed.emit(pid)
 	on_set(a, b)
-	a.feedback.emit(pid, "You weave fresh withies into the worn hurdle (it was at %d%%): it will stand another season." % roundi(cond * 100.0))
+	a.feedback.emit(pid, "You weave fresh willow rods into the worn hurdle (it was at %d%%): it will stand another season." % roundi(cond * 100.0))
 	return {"ok": true, "action": "mend_weir", "block": b, "position": at, "was": cond}
 
 
@@ -171,4 +171,4 @@ static func describe(a: GameAuthority, b: Vector3i) -> String:
 	if wear_per_hour(a.world, b) <= 0.0:
 		return "A weir hurdle in still water: no current wears at it."
 	var cond := condition(a.world, b, a.clock.hours)
-	return "A weir hurdle in the current, %d%% sound.%s" % [roundi(cond * 100.0), "  Mend it with fresh withies before it washes out." if cond < 0.5 else ""]
+	return "A weir hurdle in the current, %d%% sound.%s" % [roundi(cond * 100.0), "  Mend it with fresh willow rods before it washes out." if cond < 0.5 else ""]

@@ -50,7 +50,7 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 
 - An item's `finish` list names a block type it goes onto, what that becomes and how many one block takes.
   Daub (recipe `daub`: 2 clay and 4 chopped grass make 2) right-clicked onto a wattle panel, 2 a panel, makes daubed wattle (`daubed_wall`, insulation 0.55 against wattle's 0.2).
-- A wall log (recipe `wall_log`, hewn from raw timber) stands as `log_wall` (insulation 0.45); 2 sphagnum or 1 daub chinks it (`chinked_log_wall`, 0.7).
+- A wall log (recipe `wall_log`, hewn from raw timber) stands as `log_wall` (insulation 0.45); 2 sphagnum or 1 daub packs it (`chinked_log_wall`, 0.7).
 - The piece keeps its facing, inset and placed item, so taking it down gives back the wattle panel or wall log; the daub or moss is lost.
 
 ## Cob

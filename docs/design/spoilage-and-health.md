@@ -8,7 +8,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Food auto-stacks only with close freshness; by hand it always merges, averaging.
   Eating spoiling food unboiled costs health and kcal; boiling makes it safe at lower quality.
   Health (0–100) recovers while fed, watered, warm and rested; 0 is death.
-  A carried bowl is needed to bake flour or meal into flatbread and to eat gruel (`Bowls`).
+  A carried bowl is needed to bake flour or meal into flatbread and to eat porridge (`Bowls`).
   Food keeps longer in a lidded bark box (more so sealed with pitch) or a bark- or grass-lined storage pit dug in the ground; both are grid storage (`Storage`, with each container's `spoil_mult`).
   Pickling (Block, question 612; `Pickling`, numbers in `data/survival.json` "spoilage" "pickling"): vinegar right-clicked onto a placed storage jar pours in (`vinegar_l` on the jar's stack, up to `brine_l`); with its lid on and `l_per_portion` for every food portion in it, food spoils at `jar_mult` (`Storage.spoil_mult`) and soaks (`pickle_h`), and after `soak_h` is `pickled` (using `soak_l` a portion).
   Pickled food spoils at `pickled_mult` anywhere (`Spoilage.advance`), never stacks with fresh (`Inventory.same_kind`) and says "(pickled)".

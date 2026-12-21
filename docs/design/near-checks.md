@@ -26,7 +26,7 @@ All in `Fires`; each caller passes the stage set it means:
 | --- | --- | --- |
 | `Fires.LIT` | tinder, kindling, fuel, embers | anything glowing: animals and wolves keep away, the progress hints |
 | `Fires.WORKING` | kindling, fuel, embers | a fire to work beside: resin and glue steps (`work_fire_m`), smoking |
-| `Fires.FLAMING` | kindling, fuel | open flames: drying greenware fast |
+| `Fires.FLAMING` | kindling, fuel | open flames: drying unfired clay fast |
 | `Fires.BURNING` | tinder, kindling, fuel | flames under a pot: boiling, melting fat, wild fire spread |
 
 - `Fires.fire_near(em, pos, r, stages)`: the first such fire (lowest id) within `r`, or `{}`.
