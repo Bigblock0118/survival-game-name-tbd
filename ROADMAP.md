@@ -99,6 +99,7 @@ Performance target (decided by Block, 2026-12-21; now the Optimum tier): a card 
 | M9 | Copper smelting (split from M8 by Block, 2026-12-18; question 284) | First draft on main | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
 | Mills | Simple waterwheel mills and post windmills grinding grain (asked for by Block, 2026-12-21; to main only after his playtest of the current fixes) | First draft on a branch | [mills](docs/roadmap/mills.md) |
 | Mechanical power | Shafts, gears and rope belts from the mills to a stamp mill, threshing drum and rope walk (asked for by Block, 2026-12-21) | First draft on a branch | [mechanical-power](docs/roadmap/mechanical-power.md) |
+| Rope works | Rope ladders, rope bridges and hoist pulleys (Block, question 1560, 2026-12-21) | In progress: ladders on a branch | [rope-works](docs/roadmap/rope-works.md) |
 | Later | Bronze, iron, kinetics, industry | Not started | [later-ages](docs/roadmap/later-ages.md) |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Ongoing: every current item textured | [art-and-textures](docs/roadmap/art-and-textures.md) |
 | HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | First draft built | [hud-and-equipment](docs/roadmap/hud-and-equipment.md) |
@@ -145,6 +146,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Wind and better weather effects (asked for by Block, 2026-12-18)](docs/roadmap/wind-and-weather-effects.md)
 - [Waterwheels and windmills (asked for by Block, 2026-12-21)](docs/roadmap/mills.md)
 - [Mechanical power: shafts, gears, belts and machines (asked for by Block, 2026-12-21)](docs/roadmap/mechanical-power.md)
+- [Rope works: ladders, bridges and hoist pulleys (Block, question 1560, 2026-12-21)](docs/roadmap/rope-works.md)
 - [World lighting (asked for by Block, 2026-12-17)](docs/roadmap/world-lighting.md)
 - [HUD and equipment screen (asked for by Block, 2026-12-16)](docs/roadmap/hud-and-equipment.md)
 - [M4.1: Fish and small game (decided by Block)](docs/roadmap/m4-1-fish-and-small-game.md)

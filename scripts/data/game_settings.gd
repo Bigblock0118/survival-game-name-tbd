@@ -27,7 +27,7 @@ const PRESETS := [
 const OPTIONS := [
 	["graphics", "preset", 1, "choice", [0, 1, 2, -1], "Preset"],
 	["graphics", "view_m", 160, "range", [64, 400, 16], "View distance"],
-	["graphics", "grass_m", 92, "choice", [46, 70, 92], "Grass distance"],   # how far tall grass is drawn (Block, question 1274; TallGrassView.reach_for)
+	["graphics", "grass_m", 92, "choice", [46, 70, 92, 128], "Grass distance"],   # how far tall grass is drawn (Block, question 1274; 128 m added by Kyle, 2026-12-21; TallGrassView.reach_for)
 	["graphics", "shadows", true, "bool", [], "Shadows"],
 	["graphics", "shadow_m", 60, "range", [20, 160, 10], "Shadow distance"],
 	["graphics", "msaa", 2, "choice", [0, 2, 4, 8], "Anti-aliasing"],

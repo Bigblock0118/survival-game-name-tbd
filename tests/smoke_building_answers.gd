@@ -22,7 +22,7 @@ static func run(t, site: Vector3i) -> void:
 	a.survival_frozen = true
 	t._clear_inv()
 	_pole_uprights(t, a, w, site)
-	_chinked_dry_stone(t, a, w, site)
+	_packed_dry_stone(t, a, w, site)
 	_double_door_count(t, a, w, site)
 	_edge_steps(t)
 	_stones(t, a)
@@ -77,34 +77,40 @@ static func _pole_uprights(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -
 			w.set_block(site.x + dx, y + dy, site.z, VoxelDefs.AIR)
 
 
-static func _chinked_dry_stone(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
+static func _packed_dry_stone(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
 	t._clear_inv()
 	for rock in ["granite", "limestone", "sandstone", "shale", "basalt", "obsidian"]:
 		var plain := BlockRegistry.state_of("dry_stone_" + rock)
-		var chinked := BlockRegistry.state_of("chinked_dry_stone_" + rock)
-		t.check(chinked >= 0 and VoxelDefs.insulation(chinked) > VoxelDefs.insulation(plain)
-			and VoxelDefs.solid(chinked) and VoxelDefs.cell_yield(chinked) == VoxelDefs.cell_yield(plain)
-			and ResourceLoader.exists("res://assets/textures/blocks/dry_stone_chinked_%s.png" % rock),
-			"chinked %s dry stone keeps more heat in, gives the same rubble and has its texture" % rock)
+		for kind in ["moss", "clay"]:
+			var packed := BlockRegistry.state_of("%s_packed_dry_stone_%s" % [kind, rock])
+			t.check(packed >= 0 and VoxelDefs.insulation(packed) > VoxelDefs.insulation(plain)
+				and VoxelDefs.solid(packed) and VoxelDefs.cell_yield(packed) == VoxelDefs.cell_yield(plain)
+				and ResourceLoader.exists("res://assets/textures/blocks/dry_stone_%s_%s.png" % [kind, rock]),
+				"%s-packed %s dry stone keeps more heat in, gives the same rubble and has its texture" % [kind, rock])
 	var b := site + Vector3i(2, 1, 1)
 	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 	w.set_block(b.x, b.y - 1, b.z, VoxelDefs.GRASS)
 	t._stand(Vector3(b.x + 0.5, b.y, b.z + 2.5))
 	var c := Vector3i(b.x * 2, b.y * 2, b.z * 2)
-	for item in ["sphagnum", "daub"]:
+	for pair in [["sphagnum", "moss_packed_dry_stone_granite"], ["daub", "clay_packed_dry_stone_granite"]]:
+		var item: String = pair[0]
+		var made: String = pair[1]
 		w.set_micro(c.x, c.y, c.z, BlockRegistry.state_of("dry_stone_granite"))
 		a.give(1, item, 3)
 		t.tick(5000)
 		var target := {"kind": "voxel", "micro": c, "normal": Vector3i(0, 0, 1)}
 		var r := a.request_place(1, t._addr_of(item), target)
-		t.check(r.get("ok", false) and BlockRegistry.type_name(w.get_micro(c.x, c.y, c.z)) == "chinked_dry_stone_granite"
-			and t._have(item) == 2, "1 %s chinks a dry stone cell (%s)" % [item, str(r.get("reason", ""))])
+		t.check(r.get("ok", false) and BlockRegistry.type_name(w.get_micro(c.x, c.y, c.z)) == made
+			and t._have(item) == 2, "1 %s packs a dry stone cell's joints, making %s (%s)" % [item, made, str(r.get("reason", ""))])
 		t.tick(5000)
 		r = a.request_place(1, t._addr_of(item), target)
-		t.check(not r.get("ok", false) or BlockRegistry.type_name(w.get_micro(c.x, c.y, c.z)) == "chinked_dry_stone_granite",
-			"a chinked cell can't be chinked again")
+		t.check(not r.get("ok", false) or BlockRegistry.type_name(w.get_micro(c.x, c.y, c.z)) == made,
+			"a packed cell can't be packed again")
 		t._clear_inv()
 	w.set_micro(c.x, c.y, c.z, VoxelDefs.AIR)
+	# a save from before the split (chinked_dry_stone_<rock>) still loads, as moss-packed
+	t.check(BlockRegistry.id_of_saved("chinked_dry_stone_shale") == BlockRegistry.state_of("moss_packed_dry_stone_shale"),
+		"a dry stone cell saved under its old name loads as moss-packed")
 
 
 static func _double_door_count(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:

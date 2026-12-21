@@ -322,7 +322,7 @@ static func _walk(gen: WorldGenerator, geo: Array, rng: RandomNumberGenerator, o
 ## spans per block column (col[6]), and the mouth where a span reaches the
 ## surface (height lowered to the cave floor, bare rock).
 static func _carve_column(w: VoxelWorld, cc: Vector2i, segs: PackedFloat32Array, idx: PackedInt32Array, wob: FastNoiseLite) -> void:
-	var col = w.columns.get(cc)
+	var col = w.column(cc)
 	if col == null:
 		return
 	var c := cfg()
@@ -441,7 +441,7 @@ static func _pools(w: VoxelWorld, ccs: Array) -> void:
 	var max_cells := int(pc.get("max_cells", 60))
 	var floors := {}
 	for cc in ccs:
-		var col = w.columns.get(cc)
+		var col = w.column(cc)
 		if col == null or (col as Array).size() < 7:
 			continue
 		for ci in (col[6] as Dictionary):
@@ -479,7 +479,7 @@ static func _pools(w: VoxelWorld, ccs: Array) -> void:
 		if WorldGenerator.hash3(lo.x, f, lo.y, w.gen.seed + SALT + 5) >= chance:
 			continue
 		for p in comp:
-			var col: Array = w.columns[Vector2i(p.x >> 4, p.y >> 4)]
+			var col: Array = w.column(Vector2i(p.x >> 4, p.y >> 4))
 			if col.size() < 8:
 				col.append({})
 			(col[7] as Dictionary)[(p.x & 15) + (p.y & 15) * 16] = f
@@ -488,7 +488,7 @@ static func _pools(w: VoxelWorld, ccs: Array) -> void:
 ## True when the generator puts rock (not air, water or a cave) at (x, y, z),
 ## from the column data alone; false where the column isn't known.
 static func _rock_at(w: VoxelWorld, x: int, y: int, z: int) -> bool:
-	var col = w.columns.get(Vector2i(x >> 4, z >> 4))
+	var col = w.column(Vector2i(x >> 4, z >> 4))
 	if col == null:
 		return false
 	var ci := (x & 15) + (z & 15) * 16
@@ -506,7 +506,7 @@ static func _rock_at(w: VoxelWorld, x: int, y: int, z: int) -> bool:
 ## The pool top of block column (x, z) (water from the floor of its lowest
 ## span up to it), or -1.
 static func pool_at(w: VoxelWorld, x: int, z: int) -> int:
-	var col = w.columns.get(Vector2i(x >> 4, z >> 4))
+	var col = w.column(Vector2i(x >> 4, z >> 4))
 	if col == null or (col as Array).size() < 8:
 		return -1
 	return int((col[7] as Dictionary).get((x & 15) + (z & 15) * 16, -1))
@@ -666,7 +666,7 @@ static func _spring_path_some(w: VoxelWorld, start: Vector2i, lo: Vector2i, hi: 
 ## One block of a cave spring's stream: bed of gravel one block under water
 ## standing at level, current flow.
 static func _set_runnel(w: VoxelWorld, p: Vector2i, level: int, flow: Vector2) -> void:
-	var col: Array = w.columns[Vector2i(p.x >> 4, p.y >> 4)]
+	var col: Array = w.column(Vector2i(p.x >> 4, p.y >> 4))
 	var ci := (p.x & 15) + (p.y & 15) * 16
 	var hs: PackedInt32Array = col[0]
 	var wd: PackedFloat32Array = col[1]
@@ -691,7 +691,7 @@ static func _set_runnel(w: VoxelWorld, p: Vector2i, level: int, flow: Vector2) -
 
 ## Bring the generator's distance to water at (x, z) down to d.
 static func _near_water(w: VoxelWorld, x: int, z: int, d: float) -> void:
-	var col = w.columns.get(Vector2i(x >> 4, z >> 4))
+	var col = w.column(Vector2i(x >> 4, z >> 4))
 	if col == null:
 		return
 	var wd: PackedFloat32Array = col[1]
@@ -704,7 +704,7 @@ static func _near_water(w: VoxelWorld, x: int, z: int, d: float) -> void:
 ## The cave spans of block column (x, z), or an empty array (no cave there
 ## or no data loaded).
 static func spans_at(w: VoxelWorld, x: int, z: int) -> PackedInt32Array:
-	var col = w.columns.get(Vector2i(x >> 4, z >> 4))
+	var col = w.column(Vector2i(x >> 4, z >> 4))
 	if col == null or (col as Array).size() < 7:
 		return PackedInt32Array()
 	var sp = (col[6] as Dictionary).get((x & 15) + (z & 15) * 16)
@@ -753,7 +753,7 @@ static func cave_block(x: int, y: int, z: int, world_seed: int, spans: PackedInt
 ## here, as generator output (the chunk's modified flag kept, no edit
 ## counted). A chunk a player changed keeps its own blocks.
 static func stamp(w: VoxelWorld, cc: Vector2i) -> void:
-	var col = w.columns.get(cc)
+	var col = w.column(cc)
 	if col == null or (col as Array).size() < 7 or (col[6] as Dictionary).is_empty() or w.gen == null:
 		return
 	var gen := w.gen
@@ -877,7 +877,7 @@ static func sky_input(w: VoxelWorld, cc: Vector3i) -> Array:
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
 			var k := Vector2i(cc.x + dx, cc.z + dz)
-			var col = w.columns.get(k)
+			var col = w.column(k)
 			var hs := PackedInt32Array() if col == null else (col[0] as PackedInt32Array)
 			cols.append(hs)
 			if hs.is_empty():

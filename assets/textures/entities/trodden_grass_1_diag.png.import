@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://raqrvfe8tlw8"
+path="res://.godot/imported/trodden_grass_1_diag.png-5dfb97295891bbf003053cacc647bb7c.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/trodden_grass_1_diag.png"
+dest_files=["res://.godot/imported/trodden_grass_1_diag.png-5dfb97295891bbf003053cacc647bb7c.image"]
+
+[params]
+

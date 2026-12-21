@@ -54,6 +54,21 @@ The machines Block has, and the tier each one stands for:
 
 Each F10 run is done after standing still for a minute, so new land has finished loading.
 
+## Builds and CI checks (built 2026-12-21, branch `claude/project-thread-sepm5i`)
+
+- **Windows build (Block, question 1616: Windows only for now; macOS and Linux wait).**
+  `export_presets.cfg` has one preset, "Windows Desktop" (x86_64, the `.pck` beside the `.exe`, no console window, no signing, no resource editing), and `.github/workflows/export-windows.yml` exports it on every pull request and every push to main and keeps `StoneAndEmbers-windows.zip` as a build artifact for 14 days.
+  The job fails if the export logs an error, if the `.exe` is under 50 MB or the `.pck` under 100 MB (today about 105 MB and 208 MB), if `data/items.json`, `data/blocks.json` or `assets/models/voxel_items.json` is missing, or if `tests/`, `tools/` or `docs/` went into the export.
+  Data the game reads with `FileAccess` is not a resource, so `include_filter` names `*.json` and `*.txt`; tests, tools, docs and scripts for the art tools are in `exclude_filter`.
+  **Not tried on Windows:** the build was made on Linux (here and in CI) and never run on a Windows machine.
+  `project.godot` asks for Direct3D 12 on Windows; the export has no Direct3D 12 helper libraries beside the `.exe`, so what Godot does on a PC without them (it may use Vulkan instead, `fallback_to_vulkan`) is the first thing to look at when Block or Kyle tries it; question 1720.
+- **Walk check on Low with 2 threads (Block, question 1617).**
+  `tests/walk_test.gd` takes `--preset=N` and `--threads=N`; the `walk` job runs it on High as before and on Low with `taskset -c 0,1` and `--threads=2`, with the same limits (no frame over 300 ms, at most 6 over 100 ms).
+  `--threads=2` calls `WorkerThreads.limit_processors(2)`, so the game's own thread counts (`count`, `background_count`) see 2 threads, since `OS.get_processor_count()` ignores `taskset`; Godot's own worker pool sizes itself from the machine too, so CI writes an `override.cfg` with `threading/worker_pool/max_threads=2` for the Low run (not committed).
+  On the 4-core cloud machine Low with 2 threads gave a worst frame of 114 ms and 3 frames over 100 ms, so it passes with room, but it is closer to the limit than High.
+  Headless draws nothing, so this check is about script work and loading, not about what a graphics card does on Low.
+  The full Minimum tier run (option c of question 1617) stays impossible on a CI machine; Block's F10 runs on the K10 are the measure.
+
 ## Plan
 
 - Questions 1610 to 1617 (`docs/questions/q1610-hardware-targets.md`) hold the choices for reaching the Minimum tier: the renderer for old cards, a cheaper Low preset ranked by gain, memory, builds for each platform and a CI check.

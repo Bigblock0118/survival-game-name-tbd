@@ -352,6 +352,11 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
     The tufts stand off the block's middle, which changes how question 461's centred clumps look (Kyle's choice): open as question 1193 until Kyle agrees; `tufts` 1 on every model with `seeded_tufts` 1 and `seeded_every` 1 draws one whole clump in the middle of its block again.
     Block on the previews (2026-12-20): "That looks great, we can push for now and change after a playtest", so it goes in as built and is tuned after he has played with it.
     Open: questions 1270 to 1273.
+  - **Thinner far grass and a 128 m grass distance (asked for by Kyle, 2026-12-21; built as a first draft, branch `claude/project-thread-m7ehf8`):** Kyle asked how grass could be drawn further without costing frames and picked four ways: no shadows on far grass, a dithered edge, small see-through edges, and thinning with distance with the kept clumps wider.
+    The first three were already in the game; thinning is built: past 40 m fewer of the distant tufts are drawn, down to a quarter at 128 m, each kept one wider, and a far tile is sent only the tufts it can show.
+    Grass distance gained a 128 m choice; 92 m stays the default and what High uses (Block's answer to question 1274 stands).
+    Measured headless at six spots: 128 m sends 2% fewer draw calls and 4% more triangles than 92 m did before, and 92 m itself got 8% fewer draw calls.
+    Design in `docs/design/tall-grass.md`; open: questions 1630 to 1632 (how strongly to thin, whether High should use 128 m, and Kyle's F10 run on his card).
   - **By light and water (answered by Block, 2026-12-17, question 24):** grass grows thinner under tree crowns (the share x0.3 within 3.5 m of a generated tree, fading out) and thicker on open damp ground (up to +0.2 near water).
     **First draft built** on `claude/answers-grass` (`TallGrass.site_density`, `canopy`; `shade` and `damp` in `data/plants.json`).
     Shade follows the trees the world was generated with, so felling doesn't change it yet.
