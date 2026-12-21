@@ -25,6 +25,30 @@ static func run(t) -> void:
 			if (sites[i]["pos"] as Vector3).distance_to(sites[j]["pos"]) < float(c["spacing_m"]):
 				spacing_ok = false
 	t.check(spacing_ok, "camps keep their spacing")
+	# Stamping a column looks up only the camps reaching into it (the column
+	# index, Block's F10 run 2026-12-20): every lean-to block's and bed's
+	# column finds its camp there.
+	var found_all := true
+	var checked := 0
+	for s in sites:
+		if not (s["parts"] as Array).has("lean_to"):
+			continue
+		var bb: Array = [Camps.bed_block(s)]
+		for piece in Camps.lean_to_blocks(s):
+			bb.append(piece[0])
+		for b in bb:
+			var v: Vector3i = b
+			for dx in [-1, 0, 1]:   # the bed's other block lies one along
+				var col := Vector2i((v.x + dx) >> 4, (v.z) >> 4)
+				var col2 := Vector2i((v.x) >> 4, (v.z + dx) >> 4)
+				for cc in [col, col2]:
+					checked += 1
+					if not Camps._sites_near(w, [cc]).has(s):
+						found_all = false
+	t.check(found_all and checked > 0, "stamping a column finds every camp whose lean-to or bed reaches into it (%d looked up)" % checked)
+	var far_col := Vector2i(-50, -50)
+	t.check(Camps._sites_near(w, [far_col]).is_empty() and Camps._sites_near(w, []).size() == sites.size(),
+		"a column no camp reaches finds none; no columns means every camp")
 	var g: Vector3 = first["pos"]
 	var pits := 0
 	for e in a.entities.near(g, 1.0, "fire"):
