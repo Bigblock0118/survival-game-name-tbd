@@ -1,4 +1,4 @@
-# Questions 1780 to 1790
+# Questions 1780 to 1791
 
 Raised by the item name check (asked for by Block, 2026-12-21; report `docs/report/2026-12-21-item-name-check.md`, which has the full table for each group: the name now, a plain suggestion, how many places it touches).
 Nothing is renamed until a question is answered.
@@ -65,4 +65,10 @@ Every option keeps item, block and plant IDs as they are, so saves keep loading.
       The maybe ones are leach (wash out the bitterness), pecked (chipped), smudge (smoky fire), burnish (polish), temper (grit), greenware (unfired clay) and riffles (ridges).
       Back-cut, notch, kneaded, fire-harden, heat-treat, hitch up and the graphics option names stay.
       Options: (a) **change thong, dehair, leach, pecked and smudge, and keep burnish, temper and greenware, which the pottery guide teaches** (recommended); (b) change all of the strong and maybe words; (c) change only thong and dehair; (d) keep all of them.
+      Open.
+
+1791. **Replace "chinked":** (raised by Block, 2026-12-21: the word resembles a slur, so it goes.) What word names a log wall or dry stone with its gaps filled, and the action of filling them?
+      "Chinked" is in 29 places in `data/` (block names, the `chinked_log_wall` and `chinked_dry_stone_<rock>` IDs, finishes, the guide, item text), 5 in code and 19 in tests, and the art thread's moss and clay stone blocks (question 1403) will replace the six dry stone blocks.
+      The block IDs hold the word too; they stay for old saves unless the replacement blocks of question 1403 retire them, so only the names the player reads change in the rename pull request.
+      Options: (a) **Filled: "Log wall, gaps filled", "Moss-filled dry stone", "Clay-filled dry stone", the action "Fill the gaps"** (recommended: plainest, and the art thread already plans moss-filled and clay-filled names); (b) Packed (Moss-packed, Clay-packed, "Pack the gaps"); (c) Stuffed (Moss-stuffed, Clay-stuffed, "Stuff the gaps").
       Open.
