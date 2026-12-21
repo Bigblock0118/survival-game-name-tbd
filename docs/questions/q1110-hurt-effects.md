@@ -15,6 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options: (a) a red mark at the screen edge toward the animal or fire for a second (knockback already gives the direction for bites and burns, through `player_pushed`); (b) no mark.
      Recommended: (a), as its own small change. Open.
      **Answered by Block (2026-12-21): (a), add a red mark at the screen edge toward the attacker for about a second, as its own small change. NEEDS CODE (HUD; co-op: attacker direction to clients).**
+     **Built (2026-12-21, `HitMarks`; question 1393 asks about stings and arrows).**
 1113. **More at very low health?** Options: (a) a slight blur and muffled sound below 10 health; (b) the dark rim and heartbeat only, as built.
      Recommended: (b) until it has been played. Open.
      **Answered by Block (2026-12-21): (b), keep the dark rim and heartbeat only; no blur or muffling.**

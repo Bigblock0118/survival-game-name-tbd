@@ -33,6 +33,7 @@ var _body: Label
 var _tip: Label
 var _wake_btn: Button
 var _load_btn: Button
+var _menu_btn: Button
 var _fade := 0.0
 
 
@@ -68,7 +69,7 @@ func _init() -> void:
 	_tip.add_theme_color_override("font_color", UiStyle.ACCENT)
 	_wake_btn = _button(box, "Get up", wake_pressed)
 	_load_btn = _button(box, "Load last save", load_pressed)
-	_button(box, "Main menu", menu_pressed)
+	_menu_btn = _button(box, "Main menu", menu_pressed)
 
 
 func _line(box: VBoxContainer, size: int) -> Label:
@@ -91,7 +92,8 @@ func _button(box: VBoxContainer, text: String, sig: Signal) -> Button:
 
 ## Show the screen. `info` holds "cause", "at" (where you fell), "spawn"
 ## (where you woke), "camp" (true when that is your camp's bed), "lived_h" (game hours that life lasted, < 0 unknown),
-## "deaths" and "can_load".
+## "deaths" and "can_load". A one-life world's end adds "one_life_over" (the
+## record from OneLife.ended and "mine"): the screen then offers only Main menu.
 func open(info: Dictionary) -> void:
 	var t := texts(info)
 	_title.text = t["title"]
@@ -99,12 +101,14 @@ func open(info: Dictionary) -> void:
 	_body.text = t["body"]
 	_tip.text = t["tip"]
 	_tip.visible = t["tip"] != ""
-	_load_btn.visible = bool(info.get("can_load", false))
+	var over := info.has("one_life_over")   # the world has ended: only the main menu is left (OneLife)
+	_wake_btn.visible = not over
+	_load_btn.visible = bool(info.get("can_load", false)) and not over
 	_fade = 0.0
 	modulate.a = 0.0
 	visible = true
 	if is_inside_tree():
-		_wake_btn.grab_focus()
+		(_menu_btn if over else _wake_btn).grab_focus()
 
 
 ## Update the words while the screen is up (where you wake arrives after
@@ -126,6 +130,10 @@ func _process(delta: float) -> void:
 ## The screen's words for `info` (see `open`), apart from the buttons.
 static func texts(info: Dictionary) -> Dictionary:
 	var cause := str(info.get("cause", ""))
+	if info.has("one_life_over"):   # a one-life world that has ended (Block, question 1062)
+		var t := OneLife.end_texts(info["one_life_over"], PlayerSurvival.cause_text(cause))
+		t["tip"] = ""
+		return t
 	var lines: Array[String] = []
 	var lived := float(info.get("lived_h", -1.0))
 	if lived >= 0.0:

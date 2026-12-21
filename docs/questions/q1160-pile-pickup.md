@@ -8,6 +8,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      A tap on a pile now acts when E comes up, as on other things hold E works on; one thing alone still comes up on the press.
      Options: (a) **tap E one, hold E the pile** (recommended: one rule for everything on the ground); (b) E the pile as before, Shift+E one; (c) E the pile, hold E one.
      **Answered by Block (2026-12-21): in words: tap E takes one thing, Shift+E takes a single inventory stack's worth of the pile (a new choice beside the options). Read as: hold E still takes the whole pile as built. NEEDS CODE (Shift+E stack pickup, guide text); Block to confirm the hold E reading.**
+     **Built (2026-12-21): tap E takes one, Shift+E one inventory stack's worth, hold E the whole pile as before (question 1394: Block to confirm hold E).**
 1161. **Should hold E also gather like piles beside the one you aim at?** Built: hold E takes the aimed pile only.
      Ctrl+Q can spread a big load over several spots of a block once a pile is full (4 stacks).
      Options: (a) **the aimed pile only** (recommended: you see what you take); (b) the aimed pile, then like piles on the same block top.

@@ -20,8 +20,9 @@ Hotbar      1-6 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
 Place       right mouse: places the selected block or material
 Scoop       hold E on loose material (by hand, whatever you hold)
-Pick up     E on a pile on the ground takes one; hold E takes the
-            whole pile. E on nettles or tall grass gathers them.
+Pick up     E on a pile on the ground takes one, Shift+E a stack's
+            worth; hold E takes the whole pile. E on nettles or tall
+            grass gathers them.
             Hold E on anything you set down (a basket, rack, tub,
             trap, laid stock, woodpile...) picks it up whole, with
             what's in it, as far as you have room

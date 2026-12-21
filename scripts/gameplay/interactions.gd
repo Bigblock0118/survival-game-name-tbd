@@ -6,6 +6,15 @@ class_name Interactions
 ## soil, pull tall grass or gather leaf litter, else describe the block.
 
 
+## How much a tap of E takes off a pile on the ground: one thing, or with
+## Shift held (the target's "stack" key, set by the player) one inventory
+## stack's worth of it (Block, question 1160, 2026-12-21).
+static func take_count(e: Dictionary, target: Dictionary) -> int:
+	if not bool(target.get("stack", false)):
+		return 1
+	return Inventory.stack_limit(str(GameAuthority.entity_stack(e)["item"]))
+
+
 static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 	match target.get("kind", ""):
 		"entity":
@@ -16,7 +25,7 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 				return a._fail(pid, "Too far away.")
 			match e["type"]:
 				"item":
-					return a._pickup(pid, int(target["id"]), e, 1)   # one; hold E takes the pile (TakeUp)
+					return a._pickup(pid, int(target["id"]), e, take_count(e, target))   # one (Shift+E: a stack's worth); hold E takes the pile (TakeUp)
 				"plant":
 					return Gathering.gather_plant(a, pid, int(target["id"]), e)
 				"workpiece":
