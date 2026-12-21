@@ -387,6 +387,16 @@ func start_region(r: Vector2i) -> bool:
 	return true
 
 
+## Wait for the background region's column workers, if any are running
+## (the world is leaving the tree: freed under them, they call into a freed
+## generator; the walk test's exit on CI, 2026-12-21). The region is left
+## unfinished: only for a world that is going away.
+func wait_workers() -> void:
+	if _job.has("gid"):
+		WorkerThreadPool.wait_for_group_task_completion(int(_job["gid"]))
+		_job.erase("gid")
+
+
 ## The region being made in the background, or null.
 func job_region() -> Variant:
 	return _job.get("r")
