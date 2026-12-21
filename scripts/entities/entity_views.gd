@@ -13,12 +13,12 @@ extends Node3D
 
 var entities: EntityManager
 var _nodes := {}                 # id -> Node3D
+var _far := FarNodes.new()       # logs, stumps, fire pits and traps beyond the view, not made until their tile comes in range (question 1602)
 var _animals := {}               # ids of animal nodes moved every frame
 var _blood := BloodViews.new()   # shared blood drop quads and materials
 var _bloods := {}                # blood drop id -> its MeshInstance3D (BloodViews, aged hourly)
 var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
-var _mill_views := MillViews.new()   # waterwheels and windmills: their turning parts (Mills)
-var _drive_views := DriveViews.new()   # shafts, gears, belts and powered machines (DriveTrain, Machines)
+var _sys_views := {}             # view script -> its helper, one per registered system view (Systems.view_scripts: mills, shafts and machines)
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
 
 ## Most layers a pile on the ground is drawn in (_pile_xfs).
@@ -138,6 +138,8 @@ const UNTEXTURED := Color(-1.0, 0.0, 1.0, 0.0)   # instance custom data: no text
 func _init(e: EntityManager) -> void:
 	name = "EntityViews"
 	entities = e
+	for v in Systems.view_scripts():
+		_sys_views[v] = v.new()   # one view helper per registered system view, in registry order
 	# Bark, needles and plant sprites from BlockTextures' array; anything
 	# without a texture keeps its flat instance colour (see the shader).
 	_material = ShaderMaterial.new()
@@ -276,13 +278,45 @@ func _stream_tiles(p: Vector3) -> void:
 	for t in _tiles.keys():
 		if _tile_dist(t, p) > keep:
 			_free_tile(t)
+	_park_far_nodes(p, keep)
 	var r := ceili(view_distance / TILE) + 1
 	for dz in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var t := k + Vector2i(dx, dz)
+			if _far.parked.has(t) and _tile_dist(t, p) <= view_distance + TILE * 0.5:
+				_far.wake_tile(t)
 			if not _tiles.has(t) and _tile_ids.has(t) and _tile_dist(t, p) <= view_distance + TILE * 0.5:
 				_dirty_tiles[t] = true
 				_waiting_tiles.erase(t)
+
+
+## Free the nodes of logs (and take batched logs out of their block), stumps, fire pits and traps further than `keep`
+## from p and park them until their tile comes back (FarNodes).
+func _park_far_nodes(p: Vector3, keep: float) -> void:
+	for id in _nodes.keys():
+		var e := entities.get_entity(id)
+		if e.is_empty() or not FarNodes.streams(e):
+			continue
+		var t := tile_of(e["pos"])
+		if _tile_dist(t, p) > keep:
+			(_nodes[id] as Node).queue_free()
+			_nodes.erase(id)
+			_far.park(id, t)
+	for id in _log_batches.ids():   # logs drawn by a block's batch go the same way
+		var t := tile_of(_log_batches.pos_of(id))
+		if _tile_dist(t, p) > keep:
+			_log_batches.remove(id)
+			_far.park(id, t)
+
+
+## True when a parked kind of node at `pos` is drawn now: within the view
+## distance, as the tiles are, or always without a focus (tests).
+func _node_in_range(pos: Vector3) -> bool:
+	return not _streaming() or _tile_dist(tile_of(pos), focus_node.global_position) <= view_distance + TILE * 0.5
+
+
+func _spawn_parked(e: Dictionary) -> void:
+	_spawn_node(e, false)
 
 
 ## Rebuild dirty tiles: all of them without a focus, else the nearest few
@@ -342,6 +376,7 @@ func build_near_now() -> void:
 		_focus_tile = Vector2i(-99999, -99999)
 		_stream_tiles(focus_node.global_position)
 	_rebuild_tiles(true)
+	_far.spawn_some(entities, -1, _spawn_parked)
 
 
 ## The scatter thins out toward the view distance, where the ground ends.
@@ -427,6 +462,22 @@ func _process(delta: float) -> void:
 	FrameTimes.add("trees and things (EntityViews)", t0)   # F10 report: where frame time goes
 
 
+## This view's helper for a registered system's view script (MillViews,
+## DriveViews; Systems, question 1603).
+func system_view(script: Script) -> RefCounted:
+	return _sys_views[script]
+
+
+## Turn the registered systems' moving parts near the camera (mills'
+## wheels and sails, shafts and machines).
+func _process_system_views(delta: float) -> void:
+	for v in _sys_views.values():
+		if v.is_empty():
+			continue
+		var vc: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+		v.process(delta, entities, vc.global_position if vc != null else Vector3.ZERO, vc != null)
+
+
 func _process_step(delta: float) -> void:
 	if not _falls.is_empty():
 		_step_falls(delta)
@@ -455,12 +506,11 @@ func _process_step(delta: float) -> void:
 				(ch as AnimalRig).lie_drop = Animals.size_of(e).y * 0.35
 	if _streaming():
 		_stream_tiles(focus_node.global_position)
-	if not _mill_views._mills.is_empty():
-		var vc: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
-		_mill_views.process(delta, vc.global_position if vc != null else Vector3.ZERO, vc != null)
-	if not _drive_views.is_empty():
-		var dc: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
-		_drive_views.process(delta, entities, dc.global_position if dc != null else Vector3.ZERO, dc != null)
+	if not _far.queue.is_empty():
+		var tf := Time.get_ticks_usec()
+		_far.spawn_some(entities, FrameBudget.take(FarNodes.SPAWN_BUDGET_US), _spawn_parked)
+		FrameBudget.spend(tf)
+	_process_system_views(delta)
 	if clock != null and floori(clock.hours) != _plant_hour:
 		_plant_hour = floori(clock.hours)
 		_blood.refresh(_bloods, entities, clock.hours)   # drops dry darker as they age
@@ -1049,8 +1099,8 @@ static func prewarm_models() -> void:
 	for id in VoxelItems.ids():
 		VoxelItems.mesh(id)   # the voxel ground items, built from boxes
 	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
-	MillViews.prewarm()   # waterwheel mills and windmills, built from voxel cubes
-	DriveViews.prewarm()   # shafts, gears, belts and powered machines
+	for v in Systems.view_scripts():
+		v.prewarm()   # registered systems' parts (mills, shafts, machines), built from voxel cubes
 
 
 ## The far views of a tile's pack trees: one MultiMesh of quads per species
@@ -1413,14 +1463,18 @@ func _on_added(id: int, animate: bool) -> void:
 		_index(id, e)
 		if e["type"] == "tree" and int(e.get("chops", 0)) > 0:
 			_update_cuts(id, e)
+	elif FarNodes.streams(e) and not _node_in_range(e["pos"]):
+		_far.park(id, tile_of(e["pos"]))
 	else:
 		_spawn_node(e, animate)
 
 
 func _on_removed(id: int) -> void:
+	if _far.unpark(id):
+		return
 	_animals.erase(id)
-	_mill_views.forget(id)
-	_drive_views.forget(id)
+	for v in _sys_views.values():
+		v.forget(id)
 	_bloods.erase(id)
 	if _cut_nodes.has(id):
 		(_cut_nodes[id] as Node).queue_free()
@@ -1446,6 +1500,9 @@ func _on_changed(id: int) -> void:
 	var e := entities.get_entity(id)
 	if e.is_empty():
 		return
+	if _far.unpark(id):
+		_on_added(id, false)   # parked far away: made now if it came into range
+		return
 	if e["type"] in SCATTER_TYPES or e["type"] == "tree":
 		_index(id, e)
 		if e["type"] == "tree" and int(e.get("chops", 0)) > 0:
@@ -1453,13 +1510,11 @@ func _on_changed(id: int) -> void:
 			_update_cuts(id, e)
 	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == HaulerMeshes._hauler_state(self, e):
 		return   # a dragged hauler only moved: _process eases it along
-	elif _nodes.has(id) and e["type"] == Mills.TYPE and _mill_views.update(e):
-		return   # a mill's power or facing changed: only its speed and swing do
-	elif _nodes.has(id) and e["type"] == Machines.TYPE and _drive_views.update(e):
-		return   # a machine's power changed: only its speed does
+	elif _nodes.has(id) and Systems.restyle(self, e):
+		return   # a registered system's power or facing changed: only its speed and swing do (a mill, a machine)
 	elif e["type"] == "log" and _log_batches.has(id):
 		_spawn_node(e, false)   # joins its block again (or draws on its own if it can't)
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE, "sluice", Mills.TYPE, "pounding", DriveTrain.TYPE, Machines.TYPE, JuicePress.TYPE]:
+	elif _nodes.has(id) and (e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE, "sluice", "pounding"] or Systems.flag(e["type"], "redraw")):
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -1470,6 +1525,7 @@ func _on_reset() -> void:
 		n.queue_free()
 	_nodes.clear()
 	_log_batches.clear()
+	_far.clear()
 	for n in _cut_nodes.values():
 		(n as Node).queue_free()
 	_cut_nodes.clear()
@@ -1482,8 +1538,8 @@ func _on_reset() -> void:
 	_animals.clear()
 	_bloods.clear()
 	_hauler_look.clear()
-	_mill_views.clear()
-	_drive_views.clear()
+	for v in _sys_views.values():
+		v.clear()
 	for k in _tiles.keys():
 		_free_tile(k)
 	_tile_ids.clear()
@@ -1783,12 +1839,6 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = PieceMeshes.pounding_mesh(self, e, root, mi, mat)
 		"sluice":
 			PieceMeshes.sluice_mesh(self, e, root, mat)
-		Mills.TYPE:
-			_mill_views.build(e, root)
-		DriveTrain.TYPE, Machines.TYPE:
-			_drive_views.build(e, root)
-		JuicePress.TYPE:
-			wood = PieceMeshes.press_mesh(self, e, root, mi, mat)
 		Compost.TYPE:
 			wood = PieceMeshes.compost_mesh(self, e, root, mi, mat)
 		"animal":
@@ -1806,6 +1856,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			FireMeshes._light_mesh(self, e, root)
 		"blood":
 			wood = _blood_mesh(e, mi, mat)
+		_:
+			wood = Systems.mesh(self, e, root, mi, mat)   # a registered system's look (mills, shafts, machines, the press)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)

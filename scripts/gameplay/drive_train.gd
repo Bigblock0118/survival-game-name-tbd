@@ -584,3 +584,34 @@ static func describe(a: GameAuthority, e: Dictionary) -> PackedStringArray:
 	if str(e.get("kind", "")) == "pulley":
 		out.append("belted" if belt_other(a.entities, e) > 0 else "no belt: right-click a rope onto it")
 	return out
+
+
+## What the shared dispatchers call for a shaft, gear box or pulley
+## (Systems, question 1603). PowerHints.rmb answers for machines too.
+static func system_hooks() -> Dictionary:
+	return {
+		"types": {TYPE: {
+			"aabb": aabb_of,
+			"interact": interact,
+			"take_up": true,
+			"takes": true,
+			"use_on": _use_on,
+			"hint": PowerHints.fill_drive,
+			"mesh": DriveViews.mesh_for,
+			"redraw": true,
+		}},
+		"place_item": [is_drive_item, set_down],
+		"rmb_hint": PowerHints.rmb,
+		"views": [DriveViews],
+	}
+
+
+## Something right-clicked onto a shaft: a rope belts a pulley, a shaft
+## carries the run on.
+static func _use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String, st: Dictionary, target: Dictionary) -> Dictionary:
+	var item := str(st["item"])
+	if is_belt_item(item):
+		return belt(a, pid, id, e, addr)   # a rope belt between two pulleys (Q1520)
+	if is_drive_item(item):
+		return set_down(a, pid, addr, target)   # carry a shaft run on
+	return a._fail(pid, "Right-click a rope onto a pulley to belt it, or a shaft onto a shaft to carry the run on.")

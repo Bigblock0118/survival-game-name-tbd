@@ -27,7 +27,7 @@ const STRIDE := 20           # floats per instance: 12 transform, 4 colour, 4 cu
 var parent: Node3D           # the batches' nodes go under this
 var material: Material       # the shared bark and end grain material (batched = 1)
 var marks_material: Material
-## Log id -> {"block": Vector2i, "inst": PackedFloat32Array, "lo": Vector3, "hi": Vector3,
+## Log id -> {"block": Vector2i, "pos": Vector3, "inst": PackedFloat32Array, "lo": Vector3, "hi": Vector3,
 ##   "strips": [verts, colours] or [], "stubs": [verts, normals, colours] or []}.
 var _logs := {}
 ## Block -> {"ids": {id: true}, "mmi": MultiMeshInstance3D, "marks": MeshInstance3D}.
@@ -51,6 +51,16 @@ func _init(p: Node3D, mat: Material, marks: Material) -> void:
 ## True when log `id` is drawn here.
 func has(id: int) -> bool:
 	return _logs.has(id)
+
+
+## Ids of the logs drawn here (a copy: safe to remove from while looping).
+func ids() -> Array:
+	return _logs.keys()
+
+
+## Where log `id` lies (its entity's position).
+func pos_of(id: int) -> Vector3:
+	return _logs[id]["pos"]
 
 
 ## Logs drawn here.
@@ -90,7 +100,7 @@ func add(e: Dictionary, flat: Color, bark: int, end: int, marks: ArrayMesh, stub
 		lin.r, lin.g, lin.b, 1.0,
 		r, length, float(bark), float(end)])
 	var reach := length * 0.5 + r
-	var rec := {"inst": inst, "lo": mid - Vector3.ONE * reach, "hi": mid + Vector3.ONE * reach,
+	var rec := {"pos": origin, "inst": inst, "lo": mid - Vector3.ONE * reach, "hi": mid + Vector3.ONE * reach,
 		"strips": _bake(marks, origin, lying), "stubs": _bake(stubs, origin, lying)}
 	var block := Vector2i(floori(origin.x / BLOCK_M), floori(origin.z / BLOCK_M))
 	rec["block"] = block

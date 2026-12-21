@@ -43,14 +43,6 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 					return Fires.interact(a, pid, int(target["id"]), e)
 				Sluices.TYPE:
 					return Sluices.interact(a, pid, int(target["id"]), e)
-				Mills.TYPE:
-					return Mills.interact(a, pid, int(target["id"]), e)
-				DriveTrain.TYPE:
-					return DriveTrain.interact(a, pid, int(target["id"]), e)
-				Machines.TYPE:
-					return Machines.interact(a, pid, int(target["id"]), e)
-				JuicePress.TYPE:
-					return JuicePress.interact(a, pid, int(target["id"]), e)
 				"woodpile":
 					var clamp := Charcoal.interact(a, pid, int(target["id"]), e)
 					if not clamp.is_empty():
@@ -79,6 +71,9 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 					return Bees.interact(a, pid, int(target["id"]), e)
 				Lights.PLACED:
 					return Lights.take(a, pid, int(target["id"]), e)
+				_:
+					if Systems.owns(str(e["type"])):
+						return Systems.interact(a, pid, int(target["id"]), e)   # a registered system (mills, shafts, machines, the press)
 			if not BeeNests.log_nest(e).is_empty():
 				return BeeNests.gather_log(a, pid, int(target["id"]), e)   # a felled bee tree's broken hollow
 			var tapped := SapTaps.interact(a, pid, int(target["id"]), e)
