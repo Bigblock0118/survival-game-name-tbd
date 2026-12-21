@@ -15,3 +15,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1772. **Do the log wall seams get the same two looks:** the log wall (question 1146) still has one look for its filled seams (moss and daub alike).
       Options: (a) leave it (recommended until Block plays with both); (b) a moss and a daub look for the log wall too, as for dry stone.
       Recommended: (a).
+      **Answered by Block (2026-12-21, on a card): (b), a moss and a daub look for the log wall seams too, as for dry stone (previews first); not built yet.**
