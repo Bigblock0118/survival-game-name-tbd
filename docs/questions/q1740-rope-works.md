@@ -16,7 +16,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **as walking for now** (recommended until a playtest); (b) as sprinting, so a long climb costs energy and water.
 1745. **What should other players see while you climb?** Answered (Block, 2026-12-21): (a), a climbing pose, hands on the rungs; built (`PlayerRig` "climb" stance, the body turned to the rungs).
       Options: (a) **a climbing pose, hands on the rungs** (recommended); (b) the walking pose is fine for now.
-1746. **Should a hoist also hang from a pole tripod or a tree?** Not built: a hoist hangs only under something firm (a beam, a rafter, a ledge).
+1746. **Should a hoist also hang from a pole tripod or a tree?** Answered (Block, 2026-12-21): (a), a pole tripod you set up anywhere; built (three poles and a cordage lashing, over open ground or a pit).
       Options: (a) **a pole tripod you set up anywhere, three poles and a lashing** (recommended: hoists on open ground, over a pit or a well); (b) tree branches too, once trees have branches you can reach; (c) beams and ledges are enough.
-1747. **Should hauling on the rope tire you?** Built: it costs nothing extra.
+1747. **Should hauling on the rope tire you?** Answered (Block, 2026-12-21): (a), like sprinting; built (each pull is paced like a swing and counts as work for the meters, which is at least as tiring as sprinting; before this, pulls weren't paced or counted).
       Options: (a) **like sprinting while you haul a load up** (recommended: heavy lifting costs energy and water); (b) nothing, as now.

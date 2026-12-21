@@ -1059,7 +1059,8 @@
 						"The bridge sags a little in the middle, and its hand ropes keep you from stepping off the side. E at either end unties it and gives back the rope and slats.",
 						"[b]Hoists.[/b] Carve a {recipe:pulley_block}, and carrying a {item:rope}, right-click the pulley onto the underside of a beam, a rafter or a ledge: it hangs there and the rope runs down to a hook on the ground, at most {m:12} below.",
 						"Right-click goods onto the hoist to hang them on the hook, or press E at the hook to sling a log lying beside it. Hold the left mouse button on the rope to haul the hook up; sneak while you hold it to let it down. E at the hook takes the goods off or unhooks the log, and with nothing on it takes the hoist down.",
-						"One pulley lifts a load you could just about carry. Right-click a second pulley block onto the hoist for a block and tackle: it lifts twice as much, at half the speed. What would crawl up a ladder goes up faster on the hoist."
+						"One pulley lifts a load you could just about carry. Right-click a second pulley block onto the hoist for a block and tackle: it lifts twice as much, at half the speed. What would crawl up a ladder goes up faster on the hoist. Hauling is hard work: it tires you like running.",
+						"[b]Pole tripods.[/b] With no beam or ledge to hang from, carry three {item:pole}s and a {item:cordage} lashing and right-click the pulley onto the ground: the poles stand up over the spot, lashed at the top, and the pulley hangs from the lashing. Aim at the edge of a pit or a well and the tripod stands over it, its legs on the ground round the hole and the hook going down to the bottom. Taking the hoist down gives the poles and lashing back."
 					]
 				},
 				{

@@ -404,9 +404,11 @@
 			"width_m": 0.8, "rail_m": 1.0, "slat_step_m": 0.25
 		},
 		"hoist": {
-			"_about": "A hoist: a pulley block hung under a beam or ledge with a rope down to a hook (Hoists; Block, question 1740). It takes one rope, reaching at most rope_m down to the ground and at least min_drop_m. One pulley lifts lift_kg on the hook; a second (a block and tackle) lifts tackle_mult times as much at 1/tackle_mult the speed. Holding the left mouse button on it hauls the hook haul_mps up (sneaking lets it down), a pull every pull_s. The hook holds hook_stacks stacks of goods, or one log lying within log_reach_m of it.",
+			"_about": "A hoist: a pulley block hung under a beam or ledge with a rope down to a hook (Hoists; Block, question 1740). It takes one rope, reaching at most rope_m down to the ground and at least min_drop_m. One pulley lifts lift_kg on the hook; a second (a block and tackle) lifts tackle_mult times as much at 1/tackle_mult the speed. Holding the left mouse button on it hauls the hook haul_mps up (sneaking lets it down), a pull every pull_s. The hook holds hook_stacks stacks of goods, or one log lying within log_reach_m of it. Each pull is a swing, so hauling counts as work for the meters (at least as tiring as sprinting; Block, question 1747).",
 			"rope_m": 12.0, "min_drop_m": 1.5, "lift_kg": 50.0, "tackle_mult": 2.0,
-			"haul_mps": 0.5, "pull_s": 0.4, "hook_stacks": 4, "log_reach_m": 2.0
+			"haul_mps": 0.5, "pull_s": 0.4, "hook_stacks": 4, "log_reach_m": 2.0,
+			"tripod": {"_about": "A pole tripod a pulley hangs from anywhere (Block, question 1746): poles poles and a cordage lashing, its legs spread_m out from the middle (each on ground within rise_m of the ground aimed at), lashed apex_m above them.",
+				"poles": 3, "spread_m": 1.1, "apex_m": 2.6, "rise_m": 1.5}
 		}
 	}
 }

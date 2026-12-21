@@ -1,7 +1,8 @@
 class_name HoistVoxels
 extends RefCounted
 ## A hoist as voxel cubes (Hoists; Block's voxel rule): the pulley block on
-## its strop at the top, the rope's fall down to the hook and its free end
+## its strop at the top (under a pole tripod's lashing, its three legs
+## spread to the ground, when it stands on one), the rope's fall down to the hook and its free end
 ## down to the ground, the hook (with the lower pulley of a block and
 ## tackle) and what hangs on it: a sack of goods or a slung log. The pulley,
 ## hook, load and a 1 m length of rope are shared meshes; the rope lengths
@@ -59,6 +60,46 @@ static func _rope() -> Mesh:
 
 ## The hook, its top at the origin, hanging down; with the lower pulley
 ## of a block and tackle above it.
+## A tripod leg: a pole 1 m long, its top at the origin, down along -Y
+## (scaled to the leg's length).
+static func _leg() -> Mesh:
+	var g := VoxelShapes.new(CELL)
+	g.box(Vector3(-0.04, -1.0, -0.04), Vector3(0.04, 0.0, 0.04), BARK)
+	return g.mesh()
+
+
+## The lashing round the tripod's crossed poles, the pulley's strop under it.
+static func _lashing() -> Mesh:
+	var g := VoxelShapes.new(CELL)
+	g.box(Vector3(-0.09, -0.05, -0.09), Vector3(0.09, 0.1, 0.09), ROPE)
+	g.box(Vector3(-0.025, -0.05, -0.025), Vector3(0.025, 0.0, 0.025), ROPE)
+	return g.mesh()
+
+
+## The tripod's legs and lashing under `root` (at the apex): each leg runs
+## from a little above the lashing, where the poles cross, to its foot.
+static func _tripod(root: Node3D, e: Dictionary) -> void:
+	var p: Vector3 = e["pos"]
+	var leg := VoxelShapes.cached("hoist.leg", _leg)
+	var top := Vector3(0.0, 0.18, 0.0)
+	var i := 0
+	for f in ((e.get("tripod", {}) as Dictionary).get("feet", []) as Array):
+		var v: Vector3 = (f as Vector3) - p - top
+		var length := v.length()
+		if length < 0.1:
+			continue
+		var yv := -v / length
+		var xv := yv.cross(Vector3(0, 0, 1))
+		if xv.length() < 0.01:
+			xv = yv.cross(Vector3(1, 0, 0))
+		xv = xv.normalized()
+		var zv := xv.cross(yv).normalized()
+		var n := _mi(root, "leg_%d" % i, leg)
+		n.transform = Transform3D(Basis(xv, yv * length, zv), top)
+		i += 1
+	_mi(root, "lashing", VoxelShapes.cached("hoist.lashing", _lashing))
+
+
 static func _hook(tackle: bool) -> Mesh:
 	var g := VoxelShapes.new(CELL)
 	var y := 0.0
@@ -122,6 +163,8 @@ static func mesh_hook(_ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshIns
 	_mi(root, "fall_a", rope)
 	if tackle:
 		_mi(root, "fall_b", rope)
+	if e.has("tripod"):
+		_tripod(root, e)
 	var hook := Node3D.new()
 	hook.name = "hook"
 	root.add_child(hook)

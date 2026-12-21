@@ -28,7 +28,8 @@ Record decisions, status and partly built work for this part of the plan here.
    **Built (first draft, on main; merged in PR 412, 2026-12-21):** a pulley block hung under a beam or ledge with a rope down to a hook; goods or a log on the hook, hauled up by holding the left mouse button (sneak to let down); a second pulley makes a block and tackle that lifts twice the weight at half the speed.
    Design: `docs/design/rope-works.md`; smoke step `smoke_hoists`; preview `/mnt/project-files/previews/rope-works/hoist_v1.png`.
    Block OK'd the look (hoist preview, 2026-12-21: "That looks good").
-   **Next:** a pole tripod and hanging from a tree (questions 1746 and 1747).
+   **Decided (Block, questions 1746 and 1747, 2026-12-21):** a pole tripod you set up anywhere (three poles and a lashing; over open ground, a pit or a well); hauling tires you like sprinting.
+   Built on branch `claude/project-thread-6oha0z` (preview `/mnt/project-files/previews/rope-works/hoist_tripod_v1.png`).
    **Decided (Block, question 1740, 2026-12-21):** a hoist with a hook: a pulley hung from a beam, branch or pole tripod lifts a hook with a log, a basket or goods; a second pulley (block and tackle) lifts twice the weight, slower; ladders take light loads only.
 
 ## Open questions
