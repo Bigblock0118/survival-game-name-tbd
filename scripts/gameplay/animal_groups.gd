@@ -54,7 +54,7 @@ static func spawn_members(a: GameAuthority, lid: int, leader: Dictionary, size: 
 ## The living members of a herd (kept animals and young never count).
 static func members(a: GameAuthority, herd: int) -> Array:
 	var out := []
-	for o in a.entities.typed("animal"):
+	for o in a.entities.typed_shared("animal"):
 		if int(o.get("herd", -1)) == herd and not Husbandry.is_kept(o) and not Husbandry.is_young(o):
 			out.append(o)
 	return out
@@ -122,7 +122,7 @@ static func alarm(a: GameAuthority, e: Dictionary, threat: Vector3, hours: float
 	var pos: Vector3 = e["pos"]
 	var hid := int(e.get("herd", -1))
 	var n := 0
-	for o in a.entities.typed("animal"):
+	for o in a.entities.typed_shared("animal"):
 		if int(o["id"]) == int(e["id"]) or o["species"] == "wolf" or Husbandry.is_kept(o) or o["state"] in ["flee", "charge"] \
 				or Predators.hunting(o):   # the hunter itself isn't scared off by its own rush
 			continue
