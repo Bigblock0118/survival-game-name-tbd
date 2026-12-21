@@ -264,3 +264,4 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Nothing is renamed until Block answers.
   The renames will be display names only (item, block and plant IDs stay, so saves keep loading), with the guide, recipes, design pages and name checks in the tests updated in the same pull request.
   Earlier renames of this kind: the knapping stone and the charcoal mound.
+  **Decided (Block, 2026-12-21, question 1780):** only "Leister (fish spear)" is renamed, to "Fish spear"; the other handle and tool words stay.

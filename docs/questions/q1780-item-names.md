@@ -10,7 +10,7 @@ Every option keeps item, block and plant IDs as they are, so saves keep loading.
 1780. **Handles, hammers and small tools:** which of these names to make plainer?
       The strong ones are haft/hafted (to handle), Grooved stone maul (to hammer), Burin (to engraving point), Antler tine (to prong) and Leister (to fish spear); the maybe ones are Antler blank, Pressure flaker, Gorge and line and Stone core; adze stays with a short gloss, and Hammerstone stays.
       Options: (a) **rename the strong ones, add a short gloss to adze, leave the rest** (recommended); (b) rename the strong and the maybe ones; (c) keep every name and rely on the guide.
-      Open.
+      **Answered by Block (2026-12-21):** only Leister becomes "Fish spear"; haft, maul, burin, tine, adze and the rest stay, since they are fairly common.
 
 1781. **Wood, walls and building words:** which of these to make plainer?
       The strong ones are Withies (to willow rods) and Pole travois (to pole drag sled); the maybe ones are Wattle, Daub, Cob, Boughs, Hewn beam, Pen hurdle, Chinked, Ridge cap and the Pole upright / Wooden post pair.
