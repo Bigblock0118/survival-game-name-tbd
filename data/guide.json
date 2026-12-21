@@ -1260,6 +1260,7 @@
 		"cattail_gruel": "Boil {item:cattail_flour} in a pot or tub. Filling and wet, but it doesn't keep.",
 		"nettle_seed": "Gather a nettle patch while it is flowering (E) and some seed comes with the stalks. Right-click it onto a tilled plot to sow nettles. Frost kills the young crop, so sow it in spring or summer.",
 		"dandelion_seed": "Gather dandelions while they are seeding (the white clocks) and you get their seed too. Right-click it onto a tilled plot to sow dandelions. Frost kills the young crop, so sow it in spring or summer.",
+		"flax_seed": "Gather wild flax while it is seeding (the round bolls) and you get its seed too. Right-click it onto a tilled plot to sow flax; the grown stand gives stalks to ret, and seed for the next sowing. Frost kills the young crop, so sow it in spring or summer.",
 		"einkorn_ears": "Wild einkorn grows in thin stands on open meadows: press E on a ripe (golden) stand. Thresh the ears on a threshing floor (see {entry:threshing|threshing}) and winnow them into {item:einkorn_grain}.",
 		"barley_ears": "Wild barley grows in thin stands on open meadows, with long whiskers on its ears: press E on a ripe stand. Thresh the ears on a threshing floor (see {entry:threshing|threshing}) and winnow them into {item:barley_grain}.",
 		"einkorn_threshed": "Beat {item:einkorn_ears} on a threshing floor with a stick or club. Winnow it in a {item:winnowing_basket} into clean grain. See {entry:threshing|threshing}.",

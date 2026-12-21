@@ -58,6 +58,7 @@ var _material: ShaderMaterial
 var _scatter_material: ShaderMaterial
 var _scatter_fade_material: ShaderMaterial
 var _plain_fade := {}            # ModelFade's swapped materials, shared between models
+var _tree_meshes := {}           # pack tree model path -> its faded mesh, shared by every trunk step (TreeGirth)
 var _item_pairs := {}            # item id -> its models (_model_pair), found once
 var _ground_scales := {}         # near model path -> how much larger it is drawn on the ground (GroundLook)
 var _long_x := {}                # item id -> its ground model is longer across x than z (_long_on_x)
@@ -1078,7 +1079,7 @@ static func prewarm_models() -> void:
 				if k.begins_with("tree."):
 					ModelMeshes.merged(str(p))
 					for gp in TreeGirth.all_paths(str(p), m.get("girth", [])):
-						ModelMeshes.merged(gp)   # every trunk thickness too
+						TreeGirth.positions(gp)   # every trunk thickness's points, for the cut and the fall
 					if str(p) == str((m["near"] as Array)[0]):
 						TreeBark.profile(str(p))   # the trunk's measure, for sap taps (question 1030)
 				else:
@@ -1264,10 +1265,22 @@ func _rebuild_near_trees() -> void:
 ## swapped for pack_tree.gdshader ones that fade it in and out by distance
 ## (the full model out toward TREE_NEAR_M, the lighter one in there and out
 ## toward TREE_MODEL_M). The merged mesh itself stays as it is for felling.
+## Every trunk step of a model shares this one mesh: the shader pushes the
+## trunk by the drawing's `girth_k` (TreeGirth; the video memory pass).
 func _faded_tree_mesh(path: String) -> Mesh:
+	path = TreeGirth.base_of(path)
+	if _tree_meshes.has(path):
+		return _tree_meshes[path]
 	var src := ModelMeshes.merged(path)
 	if src == null:
+		_tree_meshes[path] = null
 		return null
+	var girth_params := {}
+	for sp in ["birch", "oak", "elm", "pine", "spruce", "yew"]:
+		var gm := BlockTextures.model("tree." + sp)
+		if not gm.is_empty() and (gm.get("girth", []) as Array).size() >= 2 \
+				and ((gm["near"] as Array).has(path) or (gm["far"] as Array).has(path)):
+			girth_params = TreeGirth.shader_params(path, gm["girth"])
 	var fade_in := Vector2(-2.0, -1.0)
 	var fade_out := Vector2(100000.0, 100001.0)
 	var is_near := false
@@ -1276,8 +1289,8 @@ func _faded_tree_mesh(path: String) -> Mesh:
 		var m := BlockTextures.model("tree." + sp)
 		if m.is_empty():
 			continue
-		is_near = is_near or (m["near"] as Array).has(TreeGirth.base_of(path))
-		is_far = is_far or (m["far"] as Array).has(TreeGirth.base_of(path))
+		is_near = is_near or (m["near"] as Array).has(path)
+		is_far = is_far or (m["far"] as Array).has(path)
 	if is_near and not is_far:
 		fade_out = Vector2(TREE_NEAR_M - TREE_NEAR_FADE_M, TREE_NEAR_M)
 	else:
@@ -1291,7 +1304,8 @@ func _faded_tree_mesh(path: String) -> Mesh:
 	var out := ArrayMesh.new()
 	var shader: Shader = load("res://scripts/entities/pack_tree.gdshader")
 	for s in src.get_surface_count():
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(s))
+		# A voxel tree's packed points stay packed (VoxelItems.PACKED).
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(s), [], {}, src.surface_get_format(s) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 		var mat := ShaderMaterial.new()
 		mat.shader = shader
 		var bm := src.surface_get_material(s) as BaseMaterial3D
@@ -1313,7 +1327,10 @@ func _faded_tree_mesh(path: String) -> Mesh:
 				mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
 		mat.set_shader_parameter("fade_in", fade_in)
 		mat.set_shader_parameter("fade_out", fade_out)
+		for k in girth_params:
+			mat.set_shader_parameter(k, girth_params[k])
 		out.surface_set_material(s, mat)
+	_tree_meshes[path] = out
 	return out
 
 
@@ -1348,6 +1365,9 @@ func _model_mmi(path: String) -> MultiMeshInstance3D:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and (is_tree or not path.contains("_lod1")) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var g := TreeGirth.parts_of(path)
+	if is_tree and not g.is_empty():
+		mi.set_instance_shader_parameter("girth_k", g[0])   # this trunk step, on the model's shared mesh
 	add_child(mi)
 	_model_mmis[path] = mi
 	return mi
@@ -2243,7 +2263,7 @@ func _trunk_profile(id: int, e: Dictionary) -> PackedFloat32Array:
 		var xf := _tree_model_xf(e, mp)
 		xf.origin = Vector3.ZERO
 		xf = Transform3D(_lean_basis(e).inverse(), Vector3.ZERO) * xf
-		prof = FellingViews.model_profile(ModelMeshes.merged(mp), xf, FellingViews.CUT_Y, 64, float(e["radius"]) * 2.0)
+		prof = FellingViews.model_profile(TreeGirth.positions(mp), xf, FellingViews.CUT_Y, 64, float(e["radius"]) * 2.0)
 	else:
 		var corners := PackedVector3Array()
 		var verts: PackedVector3Array = (_part_mesh["trunks"] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -2447,12 +2467,14 @@ func _model_above_cut(mp: String, y_min: float) -> Mesh:
 	var key := "%s|%d" % [mp, roundi(y_min * 50.0)]
 	if _clipped.has(key):
 		return _clipped[key]
-	var src := ModelMeshes.merged(mp)
+	var src := ModelMeshes.merged(TreeGirth.base_of(mp))
 	if src == null:
 		return null
+	var pts := TreeGirth.positions(mp)   # the trunk at the tree's own step
 	var out := ArrayMesh.new()
 	for s in src.get_surface_count():
 		var a := src.surface_get_arrays(s)
+		a[Mesh.ARRAY_VERTEX] = pts[s]
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 		var kept := FellingViews.keep_above(a[Mesh.ARRAY_VERTEX], idx, y_min)
 		if kept.is_empty():

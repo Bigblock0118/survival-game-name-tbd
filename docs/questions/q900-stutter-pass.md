@@ -25,3 +25,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-21): (a), keep 15 m.**
 903. **What frame rate should background work fill up to when no frame limit is set?** Block chose one shared budget filled up to the frame target (2026-12-21); built as 60 FPS (`FrameBudget.TARGET_FPS`), or the frame limit when one is set.
      Options: (a) **60 FPS** (recommended: new land comes in steadily, and a faster screen still gets the 3 ms floor); (b) the screen's refresh rate (on a 144 Hz screen that leaves little beyond the floor, so new land comes in slower); (c) a separate option in the graphics menu.
+      **Answered by Block (2026-12-21, on a card): (c), a separate option in the graphics menu for the frame rate background work fills up to.** Not built yet: needs code (the default stays 60 FPS, `FrameBudget.TARGET_FPS`, until the option exists), sent to the coordinator.
