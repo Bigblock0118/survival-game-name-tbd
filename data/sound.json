@@ -288,7 +288,7 @@
 			"ice": {"db": -7.0, "like": "stone", "pitch": 1.25}
 		},
 		"blocks": [
-			["soft", ["leaf_bed", "bedding", "woven_mat", "bedroll", "blanket", "bough", "brush", "thatch"]],
+			["soft", ["leaf_bed", "bedding", "woven_mat", "bedroll", "blanket", "bough", "brush", "thatch", "straw"]],
 			["wood", ["beam", "rafter", "plank", "hurdle", "log_wall", "wattle", "bark", "pole", "post", "door", "shutter", "fence", "beaver_dam", "chimney"]],
 			["gravel", ["gravel", "rubble"]],
 			["stone", ["sandstone", "granite", "limestone", "chert", "shale", "basalt", "obsidian", "bedrock", "copper_ore", "dry_stone", "paving", "slab", "stalag"]],

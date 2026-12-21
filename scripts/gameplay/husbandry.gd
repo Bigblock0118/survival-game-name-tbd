@@ -253,7 +253,8 @@ static func feed(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 		return a._fail(pid, "The %s isn't hungry." % nm)
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
-	e["fed"] = minf(1.0, float(e.get("fed", 0.0)) + float(cfg().get("portion", 0.35)))
+	var portion := float((cfg().get("portions", {}) as Dictionary).get(str(st["item"]), cfg().get("portion", 0.35)))
+	e["fed"] = minf(1.0, float(e.get("fed", 0.0)) + portion)
 	var msg := "The %s eats the %s." % [nm, ItemDefs.item_name(st["item"]).to_lower()]
 	if e["species"] == "wolf" and not is_dog(e) and (cfg().get("dog", {}).get("tames_with", []) as Array).has(st["item"]):
 		e["tame"] = minf(1.0, float(e.get("tame", 0.0)) + float(cfg()["dog"].get("tame_per_feed", 0.25)))
