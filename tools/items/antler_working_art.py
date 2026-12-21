@@ -51,6 +51,16 @@ BOXES = {
         [-7, 0, -0.9, 6.5, 0.8, 0.9, "antler"], [-6.5, 0.8, -0.55, 6, 1.2, 0.55, "antler_l"],
         [-7, 0, -0.9, -6, 0.6, 0.9, "antler_d"], [6.5, 0, -0.55, 8.5, 0.6, 0.55, "antler"],
         [8.5, 0, -0.3, 9.2, 0.4, 0.3, "antler_l"], [-3, 0, -0.9, -2.2, 0.5, 0.9, "antler_d"]],
+    # an awl whittled from a blank: a grip end, a shaft and a tapered point
+    "antler_awl": [
+        [-5, 0, -0.9, 0.5, 1.2, 0.9, "antler"], [-4.5, 1.2, -0.6, 0, 1.7, 0.6, "antler_l"],
+        [0.5, 0, -0.7, 4.5, 0.9, 0.7, "antler"], [4.5, 0, -0.35, 6.5, 0.6, 0.35, "antler_l"],
+        [-5, 0, -0.9, -4, 0.5, 0.9, "antler_d"]],
+    # a thin eyed needle: the shaft, a rounded point and the eye as a dark ring
+    "antler_needle": [
+        [-6.5, 0, -0.5, 4.5, 0.7, 0.5, "antler"], [4.5, 0, -0.45, 6.5, 0.55, 0.45, "antler_l"],
+        [-4, 0.7, -0.5, -2.6, 1.2, 0.5, "antler_d"], [-4, 0, -0.5, -2.6, 0.7, 0.5, "antler_d"],
+        [-6.5, 0, -0.5, -6, 0.6, 0.5, "antler_d"]],
     # shank, bend, point and a barb: a barbless-looking hook made for a line
     "bone_fishhook": [
         [-0.9, 0, -3.2, 0, 0.9, 3, "bone"], [-1.3, 0, -3.6, 0.4, 0.9, -3.2, "bone_d"],

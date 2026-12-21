@@ -67,9 +67,9 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     Optional steps that need a tool (pressure-flaking points and scrapers, stitching fur clothing) run only when that tool is carried, and add a named quality bonus.
   - Antler working (Block, 2026-12-21): a **burin** (form `burin`, tool action `groove`, counted as the Carving skill; `Crafting.tool_word` "a burin") is knapped from a sharp flake.
     Grooving with it is how the groove-and-splinter recipes free blanks: `antler_blanks` (an antler gives 3 `antler_blank` and a tine), then `antler_fishhooks` and `bone_fishhooks` (2 `bone_fishhook` from a blank or a bone splinter; the part keeps its material) and `antler_barbs` (2 `barbed_point` from a blank).
-    Antler awls and needles (question 1311, answered by Block 2026-12-21: clearly better): `antler_awl` and `antler_needle` take an `antler_blank` and make the same `bone_awl` and `bone_needle` items, the part keeping its antler material.
-    Antler scores about 10 quality points higher than bone for a bone tool (toughness 85 against 60) and lasts about 25% longer (edge retention 40 against 35); the stitch speed is the same (the tool form's).
-    The bone-splinter recipes (`bone_awl`, `bone_needle`) stay.
+    Antler awls and needles (question 1311, answered by Block 2026-12-21: clearly better): `antler_awl` ("Antler awl") and `antler_needle` ("Eyed antler needle") take an `antler_blank`, with their own items, icons and ground models.
+    Antler scores about 10 quality points higher than bone for a bone tool (toughness 85 against 60) and lasts about 25% longer (edge retention 40 against 35); their own `tool` block makes them stitch about 25% faster (awl 0.75 against 0.6, needle 1.5 against 1.2; questions 1450 and 1451, answered by Block).
+    The bone-splinter recipes and items (`bone_awl`, `bone_needle`) stay.
     A `bone_fishhook` tied to cordage is a `bone_hook_line`, a water trap kind in `data/animals.json` (1.25 times a gorge line's catch, like `gorge_line` and `copper_hook_line`).
     The older antler recipes (soft hammer, pick, tine routes) need only a flake and stay.
   - Bows (M4.1 batch 4): a recipe can name its own `flaws` range (the knots in a bow stave).
