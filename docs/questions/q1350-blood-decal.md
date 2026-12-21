@@ -10,6 +10,8 @@ Answered questions stay, marked answered, so their numbers are never reused.
 1351. **Blood colour in daylight:** the blocky tones are a deep red (`TONES` in `tools/fx/blood_art.py`), darker than a bright signal red so it looks like blood and not paint under the game's sun.
      Options: (a) leave it; (b) brighter red when fresh; (c) browner.
      Recommended: (a) until Block sees it in a real playtest.
+     **Answered by Block (2026-12-21): (a) leave it: keep the deep red until a real playtest.**
 1352. **Rain and snow on old drops:** drops now dry darker, browner and fainter over their game day and are gone after it (`Wounds` `fade_h`), whatever the weather.
      Options: (a) leave it; (b) rain washes drops away in about half the time; (c) fresh snow covers them.
      Recommended: (a); (b) is a small later change if Block wants trails to be harder to follow in wet weather.
+     **Answered by Block (2026-12-21): (a) leave it: drops dry over a game day whatever the weather.**
