@@ -10,6 +10,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 971. **Food left in piles on the ground:** built as now: raiders only take from placed storage, so food on the ground is safe from them, and it spoils at the open-air rate.
      Options: (a) **raiders and scavengers take from food on the ground first** (recommended: a reason to build storage); (b) leave it safe, as built.
      **Answered by Block (2026-12-21): (a), raiders and scavengers take from food on the ground first. NEEDS CODE (Raiders; co-op host only).**
+     **Built (2026-12-21, branch `claude/project-thread-3k891c`): `Raiders.step_ground`, `ground_food_near` and `WalkIns` "raid_ground".**
 972. **Rain on piles on the ground:** built as now: things on the ground don't get wet.
      Options: (a) **leave it** (recommended for now: wetness is only tracked for the player and wood); (b) rain wets things lying in the open, so firewood and hides on the ground get damp.
      **Answered by Block (2026-12-21): (a), leave it: things on the ground don't get wet.**

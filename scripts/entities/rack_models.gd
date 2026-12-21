@@ -434,7 +434,7 @@ static func loom(root: Node3D, web: Dictionary, spare: int) -> void:
 		root.add_child(mi)
 	# The cloth woven so far, from the beam down (a warp-weighted loom is woven top down).
 	var share := clampf(float(web.get("share", 0.0)), 0.0, 1.0)
-	if not web.is_empty():
+	if not web.is_empty() and not bool(web.get("up", false)):   # an upright web is drawn by its workpiece (question 1001)
 		var full := (wtop - 0.05) - (hy + 0.1)
 		var h := maxf(0.04, full * share)
 		var cy := wtop - 0.05 - h * 0.5

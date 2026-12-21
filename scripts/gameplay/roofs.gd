@@ -97,6 +97,9 @@ static func lay(a: GameAuthority, pid: int, addr: String, item: String, target: 
 	var ns := -1
 	var key := Shapes.DATA_KEY
 	if rc.has("over"):
+		var rid := Beams.id_at(world, b)
+		if a.beams.has(rid) and Beams.on_light_bearing(world, a.beams[rid]):
+			return a._fail(pid, "A pole upright is too slight to carry a sod roof: rest the roof on wooden posts or walls.")
 		ns = _restyle(s, roof)
 		key = SOD_KEY
 	elif tn == "rafter":

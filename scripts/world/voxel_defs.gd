@@ -154,6 +154,12 @@ static func carries(m: int) -> bool:
 	return m >= 0 and m < state_count() and (_t()["carries"] as PackedByteArray)[m] == 1
 
 
+## A carrying shape that holds only light things (a pole upright, Block, question 1143):
+## walls and light roofs, not hewn beams or sod roofs.
+static func light_only(m: int) -> bool:
+	return m >= 0 and m < state_count() and (_t()["light_only"] as PackedByteArray)[m] == 1
+
+
 ## Does state m stop air and heat at its block (room checks)? Full solid
 ## blocks do; shapes do when their type seals and they are not open.
 static func seals(m: int) -> bool:

@@ -33,6 +33,7 @@ const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log
 const TILE := 64.0               # metres per drawing tile
 const TILE_BUDGET_US := 4000     # time a frame spends rebuilding tiles while streaming
 const MODEL_BUDGET_US := 3000    # time a frame spends building the meshes of near models not drawn before
+var _tile_budget_us := TILE_BUDGET_US   # this frame's share for tiles (FrameBudget.take)
 var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
 ## Tile key (Vector2i) -> {"mmi": {part or shape: MultiMeshInstance3D}};
 ## only built tiles are here.
@@ -272,8 +273,9 @@ func _rebuild_tiles(all := false) -> void:
 	# Nearest first, until TILE_BUDGET_US has gone (always one): a fixed
 	# count of tiles held some frames 30-60 ms where tiles are full.
 	var t0 := Time.get_ticks_usec()
+	_tile_budget_us = FrameBudget.take(TILE_BUDGET_US)   # from the frame's shared background budget
 	for i in want.size():
-		if not all and i > 0 and Time.get_ticks_usec() - t0 >= TILE_BUDGET_US:
+		if not all and i > 0 and Time.get_ticks_usec() - t0 >= _tile_budget_us:
 			break
 		# A tile of trees not drawn before builds each tree's shape first
 		# (a full tile held a frame 40-70 ms): against the same budget, the
@@ -282,6 +284,7 @@ func _rebuild_tiles(all := false) -> void:
 			break
 		_build_tile(want[i])
 		_dirty_tiles.erase(want[i])
+	FrameBudget.spend(t0)
 
 
 ## Build every tile in range now (startup), instead of a few per frame.
@@ -652,10 +655,11 @@ func _rebuild_models() -> void:
 	# frame). While streaming, MODEL_BUDGET_US of them a frame (always one);
 	# the rest follow on the next frames (the frame hitches pass, 2026-12-19).
 	var t0 := Time.get_ticks_usec()
+	var model_budget := FrameBudget.take(MODEL_BUDGET_US)   # from the frame's shared background budget
 	var made := 0
 	for mp in models:
 		if not _model_mmis.has(mp):
-			if _streaming() and made > 0 and Time.get_ticks_usec() - t0 >= MODEL_BUDGET_US:
+			if _streaming() and made > 0 and Time.get_ticks_usec() - t0 >= model_budget:
 				_models_dirty = true
 				continue
 			made += 1
@@ -669,6 +673,7 @@ func _rebuild_models() -> void:
 			continue
 		for i in xs.size():
 			mi.multimesh.set_instance_transform(i, xs[i])
+	FrameBudget.spend(t0)
 
 
 ## Where the near model of a plant or ground item `e` (its models `pair`)
@@ -896,10 +901,7 @@ static func model_band(pair: Array[String], mp: String) -> Color:
 ## distance: a pack tree is the same tree at any range (Block: trees
 ## shouldn't change as you get closer).
 func _tree_pack(e: Dictionary) -> Dictionary:
-	var m := BlockTextures.model("tree." + str(e.get("species", "")))
-	if m.is_empty() or not m.has("impostor"):
-		return {}
-	return m
+	return TreeBark.pack(e)
 
 
 ## The model file a pack tree is drawn with at distance d ("" = built by
@@ -944,21 +946,7 @@ static func _tree_paths_at(m: Dictionary, d: float, slack: float) -> Array[Strin
 ## (so the one shape doesn't repeat the same way round) and leaned by its
 ## recorded lean, like the built trees.
 func _tree_model_xf(e: Dictionary, _mp: String = "") -> Transform3D:
-	var top := 10.0
-	var m := _tree_pack(e)
-	if not m.is_empty():
-		var mesh := ModelMeshes.merged(str((m["near"] as Array)[0]))
-		if mesh != null:
-			var ab := mesh.get_aabb()
-			top = maxf(1.0, ab.position.y + ab.size.y)
-	var sc := float(e["height"]) / top
-	var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
-	var lean := deg_to_rad(float(e.get("lean", 0.0)))
-	var ld := float(e.get("lean_dir", 0.0))
-	var tilt := Basis.IDENTITY
-	if lean > 0.0:
-		tilt = Basis(Vector3.UP.cross(Vector3(cos(ld), 0, sin(ld))).normalized(), lean)
-	return Transform3D(tilt * Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), e["pos"])
+	return TreeBark.model_xf(e)
 
 
 ## Load every art-pack model the world draws (trees, plants, ground items)
@@ -980,6 +968,8 @@ static func prewarm_models() -> void:
 					ModelMeshes.merged(str(p))
 					for gp in TreeGirth.all_paths(str(p), m.get("girth", [])):
 						ModelMeshes.merged(gp)   # every trunk thickness too
+					if str(p) == str((m["near"] as Array)[0]):
+						TreeBark.profile(str(p))   # the trunk's measure, for sap taps (question 1030)
 				else:
 					ModelMeshes.mesh(str(p))
 	for id in VoxelItems.ids():
@@ -1366,7 +1356,7 @@ func _warm_tile(k: Vector2i, t0: int) -> bool:
 		if not cached.is_empty() and String(cached[0]) == _tree_sig(e):
 			continue
 		_tree_packed(e)
-		if Time.get_ticks_usec() - t0 >= TILE_BUDGET_US:
+		if Time.get_ticks_usec() - t0 >= _tile_budget_us:
 			return false
 	return true
 
@@ -1715,6 +1705,7 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 		_hand_work_mesh(e, root, col)
 		return
 	if r.is_empty() or r["kind"] != "pattern":
+		_assembly_parts(e, root)
 		if _stock_model(e["src"], root, int(e.get("id", 0))):
 			return
 		var mi := MeshInstance3D.new()
@@ -1733,6 +1724,30 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	var mi := MeshInstance3D.new()
 	mi.mesh = WorkpieceModels.mesh(e)
 	root.add_child(mi)
+
+
+## Assembly work (steps recipes: hafting, lashing, stitching; Block, question
+## 1182) shows each part already taken lying beside the stock, as it lies on
+## the ground: a head beside the haft. Parts alternate sides, nearest first,
+## so a crowded piece stays readable; at most ASSEMBLY_PARTS_MAX are drawn.
+const ASSEMBLY_PARTS_MAX := 6
+const ASSEMBLY_GAP := 0.34   # m between the stock and the first part, and between parts
+
+
+func _assembly_parts(e: Dictionary, root: Node3D) -> void:
+	var taken: Dictionary = e.get("taken", {})
+	if taken.is_empty():
+		return
+	var n := 0
+	var id := int(e.get("id", 0))
+	for k in taken:
+		for st in taken[k]:
+			if n >= ASSEMBLY_PARTS_MAX:
+				return
+			var side := 1.0 if n % 2 == 0 else -1.0
+			var off := Vector3(side * ASSEMBLY_GAP * float(1 + floori(n / 2.0)), 0.0, 0.06 * sin(float(n) * 2.3))
+			if _stock_model(st, root, id * 7 + n + 1, 1.0, off):
+				n += 1
 
 
 ## Draws stack `st` under root as one of it lies on the ground: the same
@@ -1775,6 +1790,8 @@ func _hand_work_mesh(e: Dictionary, root: Node3D, col: Color) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = HandWorkModels.weave_mesh(e) if HandWorkModels.is_weave(e) else HandWorkModels.coil_mesh(e)
 	mi.material_override = surf
+	if HandWorkModels.on_loom(e):
+		mi.transform = HandWorkModels.view_transform(e)   # stood on the loom's warp (question 1001)
 	root.add_child(mi)
 	if not HandWorkModels.is_coil(e):
 		return

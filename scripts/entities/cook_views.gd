@@ -29,6 +29,8 @@ const DRAW_M := 40.0       # food on a fire is drawn up to this far away
 ## Colours food browns toward, and raw dough's pale cream.
 const SEAR := Color8(122, 70, 34)
 const SEAR_AMOUNT := 0.4
+const CHAR := Color8(36, 30, 26)   # cooked food left on the fire (question 1292)
+const CHAR_AMOUNT := 0.75
 const DOUGH := Color8(206, 188, 144)
 const DOUGH_AMOUNT := 0.5
 const META := "survival_cook_views"
@@ -56,11 +58,13 @@ static func on_spit(item_id: String) -> bool:
 
 ## What a portion looks like: {"model": item whose voxel model is drawn,
 ## "tint", "amount"} (raw dough is its flatbread, pale; browning food its
-## raw model moved toward SEAR).
+## raw model moved toward SEAR; charred food its cooked model toward CHAR).
 static func look_of(ck: Dictionary) -> Dictionary:
 	var item := str(ck.get("item", ""))
 	var look := Fires.cook_look(ck)
 	var d := GameData.item(item)
+	if look == 3:
+		return {"model": item, "tint": CHAR, "amount": CHAR_AMOUNT}
 	if look < 2 and bool(d.get("dough", false)) and d.has("cooks_into"):
 		return {"model": str(d["cooks_into"]), "tint": DOUGH, "amount": DOUGH_AMOUNT * (0.55 if look == 1 else 1.0)}
 	if look == 1:

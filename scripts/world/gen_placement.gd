@@ -68,6 +68,19 @@ static func bank_stone(gen: WorldGenerator, a: int, b: int, c: int, x: int, z: i
 	return "chert"
 
 
+## The stone of a river-worn hammerstone cobble: the limestone or granite the
+## roll gave (`base`), but some granite-share cobbles are quartzite and, on a
+## volcanic field, half are basalt: both are classic hard hammers (Block,
+## question 1042, 2026-12-21). Only the stone changes, never how many cobbles lie.
+static func cobble_stone(gen: WorldGenerator, base: String, a: int, b: int, c: int, x: int, z: int) -> String:
+	var roll := WorldGenerator.hash3(a, b, c, gen.seed + 1042)
+	if roll < 0.5 and field_at(gen, x, z) > 0.0:
+		return "basalt"
+	if base == "granite" and roll >= 0.88:
+		return "quartzite"
+	return base
+
+
 static func field_at(gen: WorldGenerator, x: int, z: int) -> float:
 	if Geology.vent_of(floori(x / float(Geology.REGION)), floori(z / float(Geology.REGION)), gen.seed).is_empty():
 		return 0.0
@@ -309,7 +322,7 @@ static func _basin_cobbles(gen: WorldGenerator, r: Rect2i, reg: Vector2i) -> Arr
 						continue
 					var mat := "limestone" if WorldGenerator.hash3(key + salt, 43, side, gen.seed) < 0.3 else "granite"
 					var cond := "weathered" if WorldGenerator.hash3(key + salt, 44, side, gen.seed) < 0.3 else "sound"
-					out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", mat, cond), g))
+					out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", cobble_stone(gen, mat, key + salt, 56, side, x, z), cond), g))
 			along += seg
 	for f in gen._bfords_of(reg):
 		var fp: Vector2 = f["pos"]
@@ -332,7 +345,7 @@ static func _basin_cobbles(gen: WorldGenerator, r: Rect2i, reg: Vector2i) -> Arr
 			if WorldGenerator.hash3(fi, 49, j, gen.seed) < WorldGenerator.BANK_CHERT:
 				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", bank_stone(gen, fi, 55, j, x, z), "weathered"), g))
 				continue
-			out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", "limestone" if WorldGenerator.hash3(fi, 48, j, gen.seed) < 0.3 else "granite", "sound"), g))
+			out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", cobble_stone(gen, "limestone" if WorldGenerator.hash3(fi, 48, j, gen.seed) < 0.3 else "granite", fi, 56, j, x, z), "sound"), g))
 	return out
 
 
@@ -398,7 +411,7 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				var hc := WorldGenerator.hash3(key + salt, 54, side, gen.seed)
 				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", bank_stone(gen, key + salt, 55, side, x, z), "flawed" if hc < 0.25 else ("weathered" if hc < 0.6 else "sound")), g))
 				continue
-			out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", mat, cond), g))
+			out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", cobble_stone(gen, mat, key + salt, 56, side, x, z), cond), g))
 	# Cobbles pile up on the gravel bars at the fords.
 	for fz in gen._fords_col(r):
 		if fz + 5 < r.position.y or fz - 5 >= r.end.y:
@@ -420,7 +433,7 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			if WorldGenerator.hash3(fi, 49, j, gen.seed) < WorldGenerator.BANK_CHERT:
 				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", bank_stone(gen, fi, 55, j, x, z), "weathered"), g))
 				continue
-			out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", mat, "sound"), g))
+			out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", cobble_stone(gen, mat, fi, 56, j, x, z), "sound"), g))
 	out.append_array(_basin_cobbles(gen, r, reg))
 	var outcrop: FastNoiseLite = n["outcrop"]
 	gen._outcrop_noise = outcrop

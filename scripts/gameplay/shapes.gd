@@ -289,8 +289,9 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 
 ## Does the block at b have something under it that holds a shape up? `s`
 ## is the piece's state (default: what is at b now): a piece that stands on
-## a half-height step is held up by the step (HalfSteps).
-static func supported(world: VoxelWorld, b: Vector3i, s := -1) -> bool:
+## a half-height step is held up by the step (HalfSteps). `heavy`: the piece is
+## a hewn beam, which a pole upright is too slight to carry (question 1143).
+static func supported(world: VoxelWorld, b: Vector3i, s := -1, heavy := false) -> bool:
 	if b.y <= 0:
 		return true
 	if s < 0:
@@ -304,6 +305,8 @@ static func supported(world: VoxelWorld, b: Vector3i, s := -1) -> bool:
 			if VoxelDefs.solid(cells[ci]):
 				return true
 		return world.step_drop(b.x, b.y, b.z, s) > 0.0
+	if heavy and VoxelDefs.light_only(below):
+		return false
 	return VoxelDefs.solid(below) or VoxelDefs.carries(below)
 
 

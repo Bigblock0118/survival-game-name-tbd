@@ -8,6 +8,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1080. **What shape should the club be?**
      Options: (a) a branch with its root knob, thin grip swelling to a lumpy head about twice as wide (recommended: what a Stone Age club was, and what the old smooth model showed); (b) a carved club with a smooth even taper and a rounded head; (c) keep the straight rod and only change the texture.
      **Answered by Block (2026-12-21): (b), a carved club with a smooth even taper and a rounded head. NEEDS ART (voxel club in tools_voxel.py, preview to Block first).**
+     **Preview shown to Block (2026-12-21, `club-tools/club_tools_v1.png` in the project files); he said OK ("those are good") and the models and icons are in (`tools/items/club_tools_voxel.py` wrote the `club`, `throwing_stick` and `wooden_mallet` entries of `assets/models/voxelized.json`; icons re-rendered with `tools/items/voxel_icons.py`).**
 1081. **Should the grip keep its bark?**
      Options: (a) bark on the grip, peeled wood on the head (recommended: reads as a branch and shows which end you hold); (b) peeled all over; (c) bark all over.
      **Answered by Block (2026-12-21): (a), bark on the grip and peeled wood on the head (shown with the carved club shape of 1080, so the bark grip is a texture detail on the smooth carved club). NEEDS ART with 1080.**
