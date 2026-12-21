@@ -90,6 +90,8 @@ static func eats(a: GameAuthority, pid: int, item: String, target: Dictionary) -
 		return false
 	if Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target) or Farming.wants(a, item, target):
 		return false
+	if Paint.wants(a, item, target):
+		return false   # berry pulp smeared on a block face paints it
 	if Husbandry.wants_feed(a, item, target) or Traps.wants_bait(a, item, target):
 		return false
 	return not (item == "honeycomb" and Bees.wants_mead(a, pid, target))
