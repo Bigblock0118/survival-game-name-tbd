@@ -208,6 +208,18 @@ func is_empty() -> bool:
 	return _pieces.is_empty()
 
 
+## A shaft's, gear's or machine's look, for EntityViews through the registry
+## (Systems, question 1603): built by the EntityViews' own DriveViews.
+static func mesh_for(ev: EntityViews, e: Dictionary, root: Node3D, _mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	(ev.system_view(DriveViews) as DriveViews).build(e, root)
+	return null
+
+
+## A changed machine: true when only its speed changed (update).
+static func restyle(ev: EntityViews, e: Dictionary) -> bool:
+	return (ev.system_view(DriveViews) as DriveViews).update(e)
+
+
 ## Turn the moving parts near the camera; every RATE_S work out each shaft's
 ## speed from its network's power.
 func process(delta: float, ents: EntityManager, cam_pos: Vector3, has_cam: bool) -> void:

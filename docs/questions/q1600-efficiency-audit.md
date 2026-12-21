@@ -21,6 +21,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1603. **Make adding a placed system touch fewer shared files?** The waterwheel mill changed 13 existing script files (curing `match`, interactions, place uses, right click, take up, boxes, views, hints and more), and those shared lines are where parallel branches conflict.
       A small registry where each system lists its type and hooks in its own file would let a new system touch one or two shared files.
       Options: (a) **build it before the bronze and iron systems, one dispatcher at a time with the smoke test green after each** (recommended); (b) build it now; (c) keep adding lines to the shared dispatchers.
+      **Answered by Block (2026-12-21, "work on each of these" about the audit's remaining items): (b), build it now.** Built as `Systems` (`docs/design/system-registry.md`) with the mills, shafts, machines and juice press moved into it first; what moves next is question 1650.
 
 1604. **When should co-op stop sending every change to every player?** Today each client gets every entity and chunk change wherever it happens, each changed entity whole, each dig its whole chunk, and the whole trails state every 4 s while anyone walks.
       Options: (a) **before full co-op (dedicated server, 2 to 8 players), with trail deltas as a small branch sooner** (recommended); (b) all of it now, before more systems are added; (c) only when full co-op starts.

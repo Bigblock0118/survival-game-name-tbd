@@ -48,6 +48,11 @@ when this file and they disagree, they win. Keep this file in step with them
 - Crosshair box lines (what you look at, what the keys do) go in the system's
   helper in `scripts/ui/target_hints/` (see `docs/design/target-hints.md`),
   never in `main.gd`.
+- A new placed thing (its own entity type) plugs in through the registry:
+  a `system_hooks()` in its own helper and one line in `Systems._list()`
+  (`scripts/gameplay/systems.gd`, `docs/design/system-registry.md`),
+  instead of lines in E, hold E, right-click, curing, the target box and
+  the views.
 - State is keyed by id; entity ids are stable; timing uses game time
   (`a.clock.hours`), never real time; the save file is the truth.
 - Change the save format → bump `SaveSystem.VERSION`.
