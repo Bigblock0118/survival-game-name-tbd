@@ -43,6 +43,7 @@ var authority: GameAuthority
 var clock: GameClock
 var spawn_point := Vector3.ZERO
 var sync: NetSync
+var interest := NetInterest.new()   # host: what each client gets now, and what waits until it comes near
 
 var mode := ""                  # "", "host" or "client"
 var local_pid := 1
@@ -191,6 +192,7 @@ func stop() -> void:
 		for pid in _peer_pid.values():
 			NetSync.leave_player(authority, pid)
 		sync.stop()
+	interest.clear()
 	_peer_pid.clear()
 	_heard_ms.clear()
 	_link.clear()
@@ -248,13 +250,27 @@ func poll(delta: float) -> void:
 			_c_move.rpc_id(1, ra.local_pos, ra.local_yaw)
 
 
-## Host: send every joined client what changed.
+## Host: send every joined client what changed near it, and what was kept
+## for it that it has come near (NetInterest, question 1604). Clients that
+## get the same share one packed message.
 func flush(sweep := true) -> void:
 	var d := sync.collect(Time.get_ticks_msec(), sweep)
-	if d.is_empty() or _peer_pid.is_empty():
+	if _peer_pid.is_empty():
 		return
-	var pk := NetSync.pack(d)
+	var shared := []
 	for peer in _peer_pid:
+		var pid: int = _peer_pid[peer]
+		var at: Vector3 = authority.players[pid]["pos"] if authority.players.has(pid) else Vector3.ZERO
+		var mine := interest.take(pid, at, d, entities)
+		if mine.is_empty():
+			continue
+		var pk: Array
+		if is_same(mine, d):
+			if shared.is_empty():
+				shared = NetSync.pack(d)
+			pk = shared
+		else:
+			pk = NetSync.pack(mine)
 		_h_delta.rpc_id(peer, pk[0], pk[1])
 
 
@@ -284,6 +300,7 @@ func _on_peer_disconnected(peer: int) -> void:
 		return
 	var pid: int = _peer_pid[peer]
 	_peer_pid.erase(peer)
+	interest.forget(pid)
 	var who := str(authority.players.get(pid, {}).get("name", "A player"))
 	print("[co-op] Link to %s dropped: %s" % [who, link_report(peer)])
 	_heard_ms.erase(peer)
@@ -314,7 +331,9 @@ func _c_hello(p_name: String, protocol: int, save_version: int) -> void:
 	# Bring everyone else up to date first, so the snapshot and the deltas
 	# that follow it line up.
 	flush(false)
+	sync.baseline()   # the first player to join: every entity hashed now, matching the snapshot
 	var pid := NetSync.join_player(authority, player_name_clean, spawn_point)
+	interest.forget(pid)   # the snapshot has everything
 	authority.players[pid]["rate_slack"] = CLIENT_RATE_SLACK
 	var snap := SaveSystem.snapshot(world, entities, authority, clock)
 	snap["weather"] = Climate.weather_override()   # F6 debug weather (not saved)
@@ -459,6 +478,8 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 		return
 	if authority.has_meta("net_state"):
 		authority.remove_meta("net_state")   # the host sends shared state whole before any change to it
+	if authority.has_meta("net_players"):
+		authority.remove_meta("net_players")   # and each player
 	var r := SaveSystem.apply_snapshot(snap, world, entities, authority, clock, true)
 	if not r["ok"]:
 		_drop(str(r["error"]))

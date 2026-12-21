@@ -18,7 +18,40 @@ Branch `claude/project-thread-kng773`.
 - Single player is unchanged: none of this runs without a host.
 - Checks: `tests/smoke_coop_sync.gd` (diff and patch, trails and grass sent as changes and matching the host's, whole again after a join, a change before the whole is ignored) and a trails check through the real ENet link in `_test_coop`.
 
+## Step 2: changes go to the players near them
+
+- Before: every client got every entity and chunk change wherever it happened (only animals' positions were held to 256 m).
+- Now: `NetInterest.take` sends a client the entity and chunk changes within 448 m of its player (the longest view distance, 400 m, and the renderer's 32 m margin) and keeps the rest for it in 64 m squares: entities by id (sent as they are when the player comes near), chunks as last changed, animals checked wherever they have walked since.
+  Removals, players, shared state and the clock go to everyone at once, and clients that get the same thing share one packed message, so players near each other see no difference.
+
+## Step 3: players as changes
+
+- A player went whole (about 490 bytes compressed) every time a meter or the inventory changed: 290 B/s per client while walking.
+- Now they go whole once, then as changes (`players_d`, 72 bytes for one meter): 110 B/s.
+
+## Step 4: starting to host
+
+- `NetSync.start` hashed every entity (89 to 106 ms here, at 76,000 entities; it grows with the land walked) so its sweep could find changes made without a signal.
+- Now the first player to join does it (`NetSync.baseline`, while they are being sent the world anyway), and nothing is swept while nobody has joined.
+
+## Totals
+
+Over a 75 s sprint of 512 m into new land (the walking player's land is all that changes):
+
+| Who | Before (all steps) | After |
+|---|---|---|
+| A client beside the walker | about 5.3 KB/s, growing with the land walked | 2.5 KB/s |
+| A client standing where the walk started | the same | 1.8 KB/s |
+| A client 1.5 km away | the same | 0.8 KB/s |
+
+- What a far client still gets is mostly trail wear from the other's new land and the players (question 1661).
+
+## Checks
+
+- `tests/smoke_coop_sync.gd`: shared state and players as changes, near changes sent and far ones kept, kept ones sent as they are when the player arrives, an animal that walked near, removals, a leaver, no hashing at host start.
+- `_test_coop` (real ENet link): trails reach the client whole and then as changes; an entity added 568 m from the client is kept, then arrives when its player walks there.
+  The sweep check now marks the tree nearest the client, since a far tree's change waits for the client to come near (a change on purpose).
+
 ## Still to do
 
-- Entity and chunk changes sent only to players near them, the rest kept until a player comes near (`NetSync` today sends every change to every client; while one player walks alone, chunks are 1.7 KB/s and entities 0.3 KB/s, all of it near the walker).
-- Hosting starts by hashing every entity (89 ms at 76,000 entities here).
+- Questions 1660 to 1662: hold back by each player's own view distance, send only nearby trail wear, send entities and chunks as changes.

@@ -2,7 +2,8 @@ extends RefCounted
 ## Smoke checks for co-op sending less (efficiency audit, question 1604,
 ## asked for by Block 2026-12-21): shared state that grows with the land
 ## walked (trails, tall grass, dams) goes to clients as changes once they
-## have it whole. Own file so parallel branches don't collide in
+## have it whole; entity and chunk changes go only to players near them, the
+## rest kept until they come near (`NetInterest`). Own file so parallel branches don't collide in
 ## smoke_test.gd; run from there with `t` = the smoke test.
 
 
@@ -10,6 +11,7 @@ static func run(t) -> void:
 	print("-- Co-op: shared state sent as changes (Q1604)")
 	_delta_checks(t)
 	_state_checks(t)
+	_interest_checks(t)
 
 
 static func _delta_checks(t) -> void:
@@ -80,7 +82,24 @@ static func _state_checks(t) -> void:
 	last = holder.get_meta("last")
 	t.check((d4.get("state_d", {}) as Dictionary).has("grass") and last.get("grass", {}) == TallGrass.to_save(a.grass),
 		"co-op: the next grass change goes as a change and the client's grass matches the host's")
-	# A newcomer has trails only from its snapshot: everyone gets them whole once more.
+	# Players go whole once, then as changes (their meters, their inventory).
+	var ph := RefCounted.new()
+	var water0 := float(a.vitals(1)["water"])
+	a.vitals(1)["water"] = water0 - 0.25
+	now[0] += 5000
+	var p0: Dictionary = sync.collect(int(now[0]), false)
+	t.check((p0.get("players", {}) as Dictionary).has(1), "co-op: a player goes whole the first time")
+	NetSync.mirror_players(ph, p0.get("players", {}), p0.get("players_d", {}), [])
+	a.vitals(1)["water"] = water0 - 0.5
+	now[0] += 5000
+	var p1: Dictionary = sync.collect(int(now[0]), false)
+	var pd: Dictionary = p1.get("players_d", {})
+	var mp := NetSync.mirror_players(ph, p1.get("players", {}), pd, [])
+	t.check(pd.has(1) and not (p1.get("players", {}) as Dictionary).has(1) and _bytes(pd) * 4 < _bytes(NetSync.player_lite(a.players[1])),
+		"co-op: a player's meter changing sends that change, not the whole player (%d bytes, the whole is %d)" % [_bytes(pd), _bytes(NetSync.player_lite(a.players[1]))])
+	t.check(mp.has(1) and NetSync.player_lite(mp[1]) == NetSync.player_lite(a.players[1]), "co-op: the client's copy of the player matches the host's after the change")
+	a.vitals(1)["water"] = water0
+		# A newcomer has trails only from its snapshot: everyone gets them whole once more.
 	sync.resend_whole()
 	wear[keys[9]] = [33.0, t.clock.hours]
 	var d5: Dictionary = send.call()
@@ -94,3 +113,54 @@ static func _state_checks(t) -> void:
 	for k in keys:
 		wear.erase(k)
 	wear.erase(Vector2i(-91000, -91000))
+
+
+static func _interest_checks(t) -> void:
+	var em := EntityManager.new()
+	var here := Vector3(100, 40, 100)
+	var far := here + Vector3(NetInterest.NEAR_M + 200.0, 0, 0)
+	var near_e := {"id": 9100001, "type": "item", "pos": here + Vector3(5, 0, 5)}
+	var far_e := {"id": 9100002, "type": "item", "pos": far}
+	var wolf := {"id": 9100003, "type": "animal", "species": "wolf", "pos": far + Vector3(0, 0, 700)}
+	for e in [near_e, far_e, wolf]:
+		em.put(e)
+	var near_cc := Vector3i(6, 2, 6)
+	var far_cc := Vector3i(int(far.x) >> 4, 2, int(far.z) >> 4)
+	var ni := NetInterest.new()
+	var d := {"put": [near_e, far_e, wolf], "chunks": {near_cc: {"v": 1}, far_cc: {"v": 1}}, "players": {1: {}}}
+	var got := ni.take(2, here, d, em)
+	t.check((got["put"] as Array).size() == 1 and int(got["put"][0]["id"]) == 9100001 and (got["chunks"] as Dictionary).keys() == [near_cc]
+		and got.has("players") and ni.owes(2) == 3,
+		"co-op: a player gets the entity and chunk changes near them now; the far ones (2 entities, 1 chunk) are kept for later")
+	var got3 := ni.take(3, far + Vector3(0, 0, 350), {"put": [far_e, wolf]}, em)
+	t.check((got3.get("put", []) as Array).size() == 2 and ni.owes(3) == 0, "co-op: a player near the far change gets it at once")
+	t.check(ni.take(2, here, {}, em).is_empty(), "co-op: nothing new and nothing near: nothing sent")
+	# The far chunk changes again while kept: the newest form is what comes.
+	ni.take(2, here, {"chunks": {far_cc: {"v": 2}}}, em)
+	far_e["q"] = 7   # changed since it was kept (sent as it is when the player arrives)
+	got = ni.take(2, far + Vector3(10, 0, 0), {}, em)
+	var ids: Array = (got.get("put", []) as Array).map(func(e): return int(e["id"]))
+	t.check(ids == [9100002] and int(got["put"][0].get("q", 0)) == 7 and (got.get("chunks", {}) as Dictionary).get(far_cc, {}).get("v", 0) == 2,
+		"co-op: walking there brings the kept entity as it is now and the chunk as last changed (%s)" % str(ids))
+	# The wolf walked to the player while it was kept: it comes wherever it went.
+	(em.get_entity(9100003) as Dictionary)["pos"] = far + Vector3(20, 0, 0)
+	got = ni.take(2, far + Vector3(10, 0, 0), {}, em)
+	t.check((got.get("put", []) as Array).size() == 1 and int(got["put"][0]["id"]) == 9100003 and ni.owes(2) == 0,
+		"co-op: an animal kept for a player comes when it walks near them, wherever it was kept")
+	# A removal goes to everyone at once and cancels what was kept.
+	ni.take(2, here, {"put": [far_e]}, em)
+	got = ni.take(2, here, {"del": [9100002]}, em)
+	t.check(got.get("del", []) == [9100002] and ni.owes(2) == 0, "co-op: a removed entity goes everywhere at once and nothing is kept for it")
+	ni.take(2, here, {"put": [far_e]}, em)
+	ni.forget(2)
+	t.check(ni.owes(2) == 0, "co-op: a player who leaves has nothing kept (the snapshot carries it if they come back)")
+	em.free()
+	# Hosting starts without hashing every entity; the first join does it.
+	var sync := NetSync.new(t.world, t.entities, t.authority, t.clock)
+	var t0 := Time.get_ticks_usec()
+	sync.start()
+	var start_ms := (Time.get_ticks_usec() - t0) / 1000.0
+	t.check(sync._hash.is_empty() and not sync._based, "co-op: starting to host hashes no entities (%.1f ms)" % start_ms)
+	sync.baseline()
+	t.check(sync._hash.size() == t.entities.entities.size(), "co-op: the first player joining hashes every entity, for the sweep")
+	sync.stop()

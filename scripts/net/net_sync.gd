@@ -26,12 +26,14 @@ var entities: EntityManager
 var authority: GameAuthority
 var clock: GameClock
 
-var _hash := {}       # entity id -> hash last sent
+var _hash := {}       # entity id -> hash last sent (once `baseline()` has run)
+var _based := false   # every entity hashed: taken when the first player joins, not when hosting starts
 var _dirty := {}      # entity id -> true (send it)
 var _removed := {}    # entity id -> true
 var _sweep: Array = []
 var _sweep_i := 0
 var _player_hash := {}   # pid -> hash last sent
+var _player_sent := {}   # pid -> the player as last sent, without PLAYER_SKIP (a copy), so the next send is a delta
 var _state_hash := {}    # key -> hash last sent
 var _state_sent := {}    # DELTA_KEYS key -> its saved form as last sent (a copy), so the next send is a delta
 var _animal_hash := {}   # animal id -> hash of all but its pos and yaw, last seen by note_animals()
@@ -54,6 +56,7 @@ func start() -> void:
 	if running:
 		return
 	running = true
+	_based = false
 	world.net_track = true
 	entities.entity_added.connect(_on_added)
 	entities.entity_changed.connect(_on_changed)
@@ -84,12 +87,13 @@ func rebase() -> void:
 	_animal_hash.clear()
 	_dirty.clear()
 	_removed.clear()
-	for id in entities.entities:
-		_hash[id] = (entities.entities[id] as Dictionary).hash()
+	if _based:
+		_hash_all()
 	_sweep = []
 	_sweep_i = 0
 	world.net_dirty.clear()
 	_player_hash.clear()
+	_player_sent.clear()
 	for pid in authority.players:
 		_player_hash[pid] = player_hash(authority.players[pid])
 	_state_hash.clear()
@@ -99,11 +103,28 @@ func rebase() -> void:
 		_state_hash[k] = (st[k] as Dictionary).hash()
 
 
-## Send each of DELTA_KEYS whole the next time it changes, to every client
+## Hash every entity, so the sweep can find changes made without a signal.
+## Called before the first joining player's snapshot: until someone joins
+## there is nobody to send a change to, and starting to host hashed all
+## 76,000 entities of a new game at once (89 ms; question 1604).
+func baseline() -> void:
+	if _based:
+		return
+	_based = true
+	_hash_all()
+
+
+func _hash_all() -> void:
+	for id in entities.entities:
+		_hash[id] = (entities.entities[id] as Dictionary).hash()
+
+
+## Send each of DELTA_KEYS, and each player, whole the next time it changes, to every client
 ## (a client that just joined has it only from the snapshot, not as the copy
 ## a delta is applied to).
 func resend_whole() -> void:
 	_state_sent.clear()
+	_player_sent.clear()
 
 
 func _on_added(id: int, _animate: bool) -> void:
@@ -114,6 +135,8 @@ func _on_added(id: int, _animate: bool) -> void:
 ## A region's generated entities: every peer makes the same ones from the
 ## seed, so they are only taken as the baseline, not sent.
 func _on_generated(ids: Array) -> void:
+	if not _based:
+		return
 	for id in ids:
 		_hash[id] = (entities.entities[id] as Dictionary).hash()
 
@@ -130,10 +153,16 @@ func _on_removed(id: int) -> void:
 
 
 static func player_hash(p: Dictionary) -> int:
-	var d := p.duplicate(false)
+	return player_lite(p, false).hash()
+
+
+## A player without the keys that change every frame or matter only on the
+## host (PLAYER_SKIP); `deep` copies what is inside too.
+static func player_lite(p: Dictionary, deep := true) -> Dictionary:
+	var d := p.duplicate(deep)
 	for k in PLAYER_SKIP:
 		d.erase(k)
-	return d.hash()
+	return d
 
 
 ## The authority state every client mirrors, in its save form.
@@ -192,18 +221,32 @@ func collect(now_ms: int, sweep := true) -> Dictionary:
 				chunks[cc] = c.to_save()
 		world.net_dirty.clear()
 		out["chunks"] = chunks
+	# A player goes whole the first time, then as changes (question 1604):
+	# meters and the inventory changed a few keys a send, not the whole player.
 	var pl := {}
+	var pd := {}
 	for pid in authority.players:
-		var h := player_hash(authority.players[pid])
+		var p: Dictionary = authority.players[pid]
+		var h := player_hash(p)
 		if int(_player_hash.get(pid, 0)) != h or not _player_hash.has(pid):
 			_player_hash[pid] = h
-			pl[pid] = authority.players[pid]
+			var lite := player_lite(p)
+			if _player_sent.has(pid):
+				var dd: Dictionary = StateDelta.diff(_player_sent[pid], lite, 3)
+				if not dd.is_empty():
+					pd[pid] = dd
+			else:
+				pl[pid] = p
+			_player_sent[pid] = lite
 	if not pl.is_empty():
 		out["players"] = pl
+	if not pd.is_empty():
+		out["players_d"] = pd
 	var gone := []
 	for pid in _player_hash.keys():
 		if not authority.players.has(pid):
 			_player_hash.erase(pid)
+			_player_sent.erase(pid)
 			gone.append(pid)
 	if not gone.is_empty():
 		out["gone"] = gone
@@ -238,6 +281,8 @@ func collect(now_ms: int, sweep := true) -> Dictionary:
 
 
 func _sweep_slice() -> void:
+	if not _based:
+		return
 	if _sweep_i >= _sweep.size():
 		_sweep = entities.entities.keys()
 		_sweep_i = 0
@@ -317,9 +362,15 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 	for cc in chunks:
 		world.net_take_chunk(cc, chunks[cc])
 	var pl: Dictionary = d.get("players", {})
+	if d.has("players_d") or not pl.is_empty() or d.has("gone"):
+		pl = mirror_players(authority, pl, d.get("players_d", {}), d.get("gone", []))
 	for pid in pl:
 		var p: Dictionary = pl[pid]
 		var old: Dictionary = authority.players.get(pid, {})
+		if not p.has("pos") and not old.is_empty():
+			for k in PLAYER_SKIP:   # a player sent as changes: where they stand comes on the fast channel
+				if old.has(k):
+					p[k] = old[k]
 		if pid == local_pid and not old.is_empty():
 			# This client moves its own player; the host follows it.
 			p["pos"] = old["pos"]
@@ -364,6 +415,27 @@ static func mirror_state(authority: Object, st: Dictionary, sd: Dictionary) -> D
 			continue
 		StateDelta.patch(kept[k], sd[k])
 		out[k] = kept[k]
+	return out
+
+
+## Client: each player in a delta, whole. A player sent whole is kept
+## (authority meta "net_players", without PLAYER_SKIP) as the copy the next
+## change (`players_d`) is applied to; a changed player comes back as a
+## fresh copy, so the client's own edits never reach what is kept.
+static func mirror_players(authority: Object, pl: Dictionary, pd: Dictionary, gone: Array) -> Dictionary:
+	var kept: Dictionary = authority.get_meta("net_players") if authority.has_meta("net_players") else {}
+	authority.set_meta("net_players", kept)
+	var out := pl.duplicate()
+	for pid in pl:
+		kept[pid] = player_lite(pl[pid])
+	for pid in pd:
+		if not kept.has(pid):
+			push_warning("co-op: a change to player %s came before the whole player; left as it was" % str(pid))
+			continue
+		StateDelta.patch(kept[pid], pd[pid])
+		out[pid] = (kept[pid] as Dictionary).duplicate(true)
+	for pid in gone:
+		kept.erase(pid)
 	return out
 
 
