@@ -750,22 +750,22 @@ fire embers pot | withies	1764926218
 fire embers pot | birch_bark	910168853
 fire embers pot | chert_nodule	2745421020
 fire embers pot | bark_bowl	3753598287
-item many | 	295821539
-item many | wooden_spade	295821539
-item many | hammerstone	295821539
-item many | stone_hand_axe	2856822034
-item many | stone_knife	295821539
-item many | chert_flake	295821539
-item many | fire_drill	295821539
-item many | pyrite	295821539
-item many | tinder_bundle	1171651420
-item many | stick	295821539
-item many | billet	295821539
-item many | bark_bucket:water	1911314784
-item many | meat_raw	4194800328
-item many | bark_torch	295821539
-item many | tongs	295821539
-item many | ochre_powder	295821539
+item many | 	711067377
+item many | wooden_spade	711067377
+item many | hammerstone	711067377
+item many | stone_hand_axe	4198415168
+item many | stone_knife	711067377
+item many | chert_flake	711067377
+item many | fire_drill	711067377
+item many | pyrite	711067377
+item many | tinder_bundle	1621855338
+item many | stick	711067377
+item many | billet	711067377
+item many | bark_bucket:water	3240688174
+item many | meat_raw	1747704406
+item many | bark_torch	711067377
+item many | tongs	711067377
+item many | ochre_powder	711067377
 item one | 	1669708883
 item one | wooden_spade	1669708883
 item one | hammerstone	1669708883
