@@ -27,7 +27,7 @@ signal world_pause_changed(paused: bool, by: String)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 3          # 2-4 players with the host
-const PROTOCOL := 1             # bump when the messages change
+const PROTOCOL := 2             # bump when the messages change (2: shared state sent as changes, question 1604)
 const TICK_S := 0.1             # reliable deltas, 10 per second
 const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
@@ -319,6 +319,7 @@ func _c_hello(p_name: String, protocol: int, save_version: int) -> void:
 	var snap := SaveSystem.snapshot(world, entities, authority, clock)
 	snap["weather"] = Climate.weather_override()   # F6 debug weather (not saved)
 	var pk := NetSync.pack(snap)
+	sync.resend_whole()   # the newcomer has trails, grass and dams only from the snapshot
 	_h_welcome.rpc_id(peer, pid, pk[0], pk[1])
 	_peer_pid[peer] = pid
 	if world_paused:
@@ -456,6 +457,8 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 	if hv != SaveSystem.VERSION:
 		_drop("The host runs a different build of the game (save version %d, yours %d): both need the same build to play together." % [hv, SaveSystem.VERSION])
 		return
+	if authority.has_meta("net_state"):
+		authority.remove_meta("net_state")   # the host sends shared state whole before any change to it
 	var r := SaveSystem.apply_snapshot(snap, world, entities, authority, clock, true)
 	if not r["ok"]:
 		_drop(str(r["error"]))

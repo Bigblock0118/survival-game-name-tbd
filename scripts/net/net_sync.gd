@@ -15,6 +15,9 @@ extends RefCounted
 const SWEEP_PER_COLLECT := 700
 ## Shared authority state: key -> milliseconds between checks.
 const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000, "one_life": 1000}
+## Shared state keys sent as changes (`StateDelta`) once every client has
+## them whole: they grow with the land walked (question 1604).
+const DELTA_KEYS := ["trails", "grass", "dams"]
 ## Player keys that change every frame or matter only on the host.
 const PLAYER_SKIP := ["pos", "yaw", "move_m", "last_swing", "last_sip"]
 
@@ -30,6 +33,7 @@ var _sweep: Array = []
 var _sweep_i := 0
 var _player_hash := {}   # pid -> hash last sent
 var _state_hash := {}    # key -> hash last sent
+var _state_sent := {}    # DELTA_KEYS key -> its saved form as last sent (a copy), so the next send is a delta
 var _animal_hash := {}   # animal id -> hash of all but its pos and yaw, last seen by note_animals()
 const FAST_ANIMALS := 40      # animals a fast packet (24 bytes each), under the MTU
 const FAST_ANIMAL_M := 256.0  # animals sent to a player only within this
@@ -89,9 +93,17 @@ func rebase() -> void:
 	for pid in authority.players:
 		_player_hash[pid] = player_hash(authority.players[pid])
 	_state_hash.clear()
+	_state_sent.clear()
 	var st := shared_state()
 	for k in st:
 		_state_hash[k] = (st[k] as Dictionary).hash()
+
+
+## Send each of DELTA_KEYS whole the next time it changes, to every client
+## (a client that just joined has it only from the snapshot, not as the copy
+## a delta is applied to).
+func resend_whole() -> void:
+	_state_sent.clear()
 
 
 func _on_added(id: int, _animate: bool) -> void:
@@ -202,14 +214,26 @@ func collect(now_ms: int, sweep := true) -> Dictionary:
 			due.append(k)
 	if not due.is_empty():
 		var sv := {}
+		var sd := {}
 		for k in due:
 			var part := shared_part(k)
 			var h: int = part.hash()
 			if int(_state_hash.get(k, 0)) != h:
 				_state_hash[k] = h
-				sv[k] = part
+				if not DELTA_KEYS.has(k):
+					sv[k] = part
+					continue
+				if _state_sent.has(k):
+					var dd: Dictionary = StateDelta.diff(_state_sent[k], part)
+					if not dd.is_empty():
+						sd[k] = dd
+				else:
+					sv[k] = part
+				_state_sent[k] = part.duplicate(true)
 		if not sv.is_empty():
 			out["state"] = sv
+		if not sd.is_empty():
+			out["state_d"] = sd
 	return out
 
 
@@ -304,6 +328,8 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 	for pid in d.get("gone", []):
 		authority.players.erase(pid)
 	var st: Dictionary = d.get("state", {})
+	if d.has("state_d") or not st.is_empty():
+		st = mirror_state(authority, st, d.get("state_d", {}))
 	if st.has("work"):
 		authority.work = st["work"]
 	if st.has("grass"):
@@ -320,6 +346,25 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 		Climate.set_weather_override(str((st["climate"] as Dictionary).get("weather", "")))
 	for pid in pl:
 		authority.inventory_changed.emit(pid)
+
+
+## Client: the whole saved form of each shared state key in a delta. A key
+## sent whole is kept (authority meta "net_state") as the copy the next
+## change to it (`state_d`, from `StateDelta.diff`) is applied to.
+static func mirror_state(authority: Object, st: Dictionary, sd: Dictionary) -> Dictionary:
+	var kept: Dictionary = authority.get_meta("net_state") if authority.has_meta("net_state") else {}
+	authority.set_meta("net_state", kept)
+	var out := st.duplicate()
+	for k in st:
+		if DELTA_KEYS.has(k):
+			kept[k] = (st[k] as Dictionary).duplicate(true)
+	for k in sd:
+		if not kept.has(k):
+			push_warning("co-op: a change to %s came before the whole of it; left as it was" % k)
+			continue
+		StateDelta.patch(kept[k], sd[k])
+		out[k] = kept[k]
+	return out
 
 
 ## Write the fast part into the mirror. Animals are updated in place, so
