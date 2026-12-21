@@ -184,7 +184,7 @@ Rain comes with weather.)
     Only players feel the extra; food spoiling, drying racks and room warmth still use the air warmth, so they don't change.
   - Warming back up is faster the warmer you feel: above the temperature you need, `warm_per_hour` (1.5 degrees a game hour) plus `warm_per_c_hour` (0.08) for each degree above it, up to `warm_max_per_hour` (4) (`data/survival.json` body, `Survival.step`).
     Beside a good fire on a cold night that is about 3 to 4 degrees a game hour, instead of 1.5 whatever the fire.
-  - Open: questions 1100 to 1102 (how strong, how fast you warm back up, and whether the reach or the embers should give more too).
+  - **Decided (Block, 2026-12-21):** keep the strength (`felt_mult` 2, Q1100) and the warm-back-up rate (Q1101); widen the reach (Q1102): full warmth to 2 m and fading to nothing at 6 m (`full_radius_m` 2, `radius_m` 6 in `data/fire.json`), embers unchanged; built on branch `claude/project-thread-3k891c`.
 - **Flint and pyrite sparks (decided by Block, 2026-12-16):** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou.
   Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops).
   It pairs with the amadou ember-catcher (tall grass, PR 19).
