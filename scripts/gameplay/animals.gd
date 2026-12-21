@@ -270,7 +270,7 @@ static func spawn_queued(a: GameAuthority) -> void:
 static func _despawn_far(a: GameAuthority) -> void:
 	Wounds.fade(a)
 	var far := float(cfg("spawn")["despawn_m"])
-	for e in a.entities.typed("animal"):
+	for e in a.entities.typed_shared("animal"):
 		if Husbandry.is_kept(e):
 			continue
 		var near_any := false
@@ -291,7 +291,7 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 	if not night_on(a, sp):
 		return
 	var n := 0
-	for e in a.entities.typed("animal"):
+	for e in a.entities.typed_shared("animal"):
 		if e["species"] == sp and not Husbandry.is_kept(e) and not Husbandry.is_young(e) and (e["pos"] as Vector3).distance_to(pp) <= far:
 			n += 1
 	var max_n := max_near_now(a, sp)
@@ -358,7 +358,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 	dt = minf(dt, MAX_DT)
 	AnimalSenses.track(a, dt)
 	var far: Dictionary = a.get_meta(FAR_META) if a.has_meta(FAR_META) else {}
-	var animals := a.entities.typed("animal")
+	var animals := a.entities.typed_shared("animal")
 	for e in animals:
 		var id := int(e["id"])
 		if a.entities.get_entity(id).is_empty():

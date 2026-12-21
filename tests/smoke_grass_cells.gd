@@ -111,7 +111,8 @@ static func _meshes(t) -> void:
 		if tc.is_empty():
 			continue
 		for piece: Dictionary in tc["pieces"]:
-			var plain := VoxelItems.grid_mesh(piece, float(tc["v"]), Vector3.ZERO).surface_get_arrays(0)
+			# Unpacked, six points a face, as TallGrassView asks for them (VoxelItems.PACKED).
+			var plain := VoxelItems.grid_mesh(piece, float(tc["v"]), Vector3.ZERO, false, "", false).surface_get_arrays(0)
 			var mesh := TallGrassView.cells_mesh(piece, float(tc["v"]), 0)
 			var arr := mesh.surface_get_arrays(0)
 			var pv: PackedVector3Array = plain[Mesh.ARRAY_VERTEX]
