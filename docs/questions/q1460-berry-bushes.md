@@ -12,6 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), not yet; do it with the berry-eating animals pass.**
 1462. **Which berries and fruits come next?** Built: raspberry, blackberry and elderberry only, as the roadmap lists.
      Options: (a) **wild strawberry, bilberry and rosehip** (recommended: low plants that vary the berry months; rosehips last into winter); (b) crab apple and sloe, the trees and thorn shrubs from question 330; (c) hold until seasons and the field guide need more.
+      **Answered by Block (2026-12-21, on a card): (c), hold until seasons and the field guide need more fruit.**
 1463. **What else are berries for?** Built: eaten fresh, dried on a rack, and elderberries boiled.
      Options: (a) **jam and berry mead later** (recommended: the honey and mead systems are built; honey keeps a berry preserve); (b) berry juice as a pigment for paint and cloth dye (elderberry and blackberry stain); (c) both.
       **Answered by Block (2026-12-21, on a card): (c), both: jam and berry mead later, and berry juice as a pigment for paint and cloth dye.** Not built yet: later work, sent to the coordinator.
