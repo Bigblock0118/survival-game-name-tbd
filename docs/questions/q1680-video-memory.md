@@ -7,6 +7,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1680. **Lighter anti-aliasing on High at 1440p?** The screen's render buffers are the largest part of video memory left: about 470 MB at 1900 x 1070 on High, of which 4x MSAA is about 280 MB; at Kyle's 2560 x 1440 that is about 860 MB, about 510 MB of it MSAA.
       2x MSAA would save about half of the MSAA part, and none (or the cheap screen-space AA) all of it, but edges of leaves, trunks and blocks would look rougher.
       Options: (a) **keep 4x on High, and let the Anti-aliasing option drop it on a 6 GB card** (recommended until Kyle's next F10 run shows video memory is still over his card's 6 GB); (b) High uses 2x MSAA from 1440p up; (c) High uses 2x MSAA everywhere.
+      **Answered by Block (2026-12-21, on a card): (a), keep 4x MSAA on High and let the Anti-aliasing option drop it on a 6 GB card, until Kyle's next F10 run shows whether video memory is still over.**
 
 1681. **Compress the pack tree models' textures?** The birch and oak models' bark and leaf textures (`assets/models/trees/`, 14 files) are kept uncompressed with mipmaps, about 35 MB; compressed like the far views (question 1601) they take about 9 MB.
       Compression softens fine detail a little, most visible on bark up close.
