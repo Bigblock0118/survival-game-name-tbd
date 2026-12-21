@@ -13,5 +13,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (c), both: apples and other fruit when they come (cider), and oil seeds (flax into linseed oil, beech nuts).** Not built yet: later work, sent to the coordinator.
 1502. **Are the press numbers right?** Built: a mash gives 1.3 times the cloth's juice (0.195 l of berry juice); five crank turns of 0.9 s press one mash; the basket holds six mashes and the trough two litres.
      Options: (a) **keep these starting values** (recommended until a playtest); (b) more juice, so the press is clearly worth its copper; (c) fewer turns, so pressing a full basket is quicker.
+      **Answered by Block (2026-12-21, on a card): (a), keep these starting values until a playtest.**
 1503. **Should cranking tire you more than other work?** Built: a crank turn costs what any held work does.
      Options: (a) **as built** (recommended); (b) a little more exhaustion per turn, like hewing.
