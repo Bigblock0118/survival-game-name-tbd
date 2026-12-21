@@ -43,6 +43,11 @@ var gen_touched := {}
 ## one of them changes (the efficiency audit, Block, question 1600).
 var _type_ver := {}
 var _typed_cache := {}   # type -> [type version, Array in id order] (typed_shared)
+## Bucket -> how often an entity was added to or removed from it (only ever
+## goes up, also across `replace_all`; `moved` leaves it alone), so a cache
+## of what lies in a square is kept until something there changes
+## (`square_version`; the curing pass, Gathering.cure_cell).
+var _bucket_ver := {}
 
 
 func add(data: Dictionary, animate := false) -> int:
@@ -78,12 +83,13 @@ func changed(id: int) -> void:
 
 
 ## An animal moved: re-bucket it without rebuilding its view (views read
-## animal positions every frame).
+## animal positions every frame). Animals only: it doesn't change
+## `square_version`, which would otherwise go up wherever animals walk.
 func moved(id: int) -> void:
 	if entities.has(id):
 		_touch(id)
-		_bucket_remove(id)
-		_bucket_add(id)
+		_bucket_remove(id, false)
+		_bucket_add(id, false)
 
 
 ## Co-op client (NetSync): add or update an entity under the host's id. An
@@ -142,6 +148,8 @@ func of_type(t: String) -> Array:
 
 
 func replace_all(list: Array, p_next_id: int) -> void:
+	for key in _buckets:   # emptied squares change too (square_version)
+		_bucket_ver[key] = int(_bucket_ver.get(key, 0)) + 1
 	entities.clear()
 	_buckets.clear()
 	_keys.clear()
@@ -450,6 +458,17 @@ func item_ids_in_square(corner: Vector2, size: float) -> Array:
 	return out
 
 
+## A number that goes up whenever an entity in the square from `corner`
+## (x, z) `size` metres across (as `ids_in_square` reads it) is added,
+## removed or changed, but not when an animal `moved`.
+func square_version(corner: Vector2, size: float) -> int:
+	var v := 0
+	for bz in range(floori(corner.y / BUCKET), floori((corner.y + size) / BUCKET) + 1):
+		for bx in range(floori(corner.x / BUCKET), floori((corner.x + size) / BUCKET) + 1):
+			v += int(_bucket_ver.get(Vector2i(bx, bz), 0))
+	return v
+
+
 func items_near(pos: Vector3, radius: float) -> Array:
 	var out := []
 	var k := Vector2i(floori(pos.x / BUCKET), floori(pos.z / BUCKET))
@@ -462,7 +481,7 @@ func items_near(pos: Vector3, radius: float) -> Array:
 	return out
 
 
-func _bucket_add(id: int) -> void:
+func _bucket_add(id: int, bump := true) -> void:
 	var box := aabb_of(entities[id])
 	var keys := []
 	for bz in range(floori(box.position.z / BUCKET), floori(box.end.z / BUCKET) + 1):
@@ -472,6 +491,8 @@ func _bucket_add(id: int) -> void:
 				_buckets[key] = []
 			_buckets[key].append(id)
 			keys.append(key)
+			if bump:
+				_bucket_ver[key] = int(_bucket_ver.get(key, 0)) + 1
 	_keys[id] = keys
 	if entities[id]["type"] == "item":
 		for key in keys:
@@ -481,9 +502,11 @@ func _bucket_add(id: int) -> void:
 		_item_keys[id] = keys
 
 
-func _bucket_remove(id: int) -> void:
+func _bucket_remove(id: int, bump := true) -> void:
 	for key in _keys.get(id, []):
 		(_buckets[key] as Array).erase(id)
+		if bump:
+			_bucket_ver[key] = int(_bucket_ver.get(key, 0)) + 1
 	_keys.erase(id)
 	for key in _item_keys.get(id, []):
 		(_item_buckets[key] as Array).erase(id)

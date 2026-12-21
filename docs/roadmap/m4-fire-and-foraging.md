@@ -482,7 +482,9 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
 - **Stained and dyed cloth (decided by Block, 2026-12-21: question 1496, straining stains the cloth red or purple, which counts as a dyed cloth; questions 1463 and 1497 (c), berry juice as a cloth dye and a paint, and jam):**
   Built on branch `claude/stained-cloth-dye` (`Dyes`; `docs/design/dyes.md`): straining mash through a cloth stains it, and cloth and cloth garments dipped in a set-down vessel of berry juice come out dyed; both show in the icon, on the ground and worn.
   Open questions 1750 to 1752 (`docs/questions/q1750-dyes.md`).
-  Not built yet: berry juice as paint and juice boiled down with honey into jam (questions 1463 and 1497); berry mead (1463).
+- **Berry paint, jam and berry mead (decided by Block, 2026-12-21: question 1463 (c), jam and berry mead later and berry juice as a pigment; question 1497 (c), dye and paint, and juice boiled down with honey into a jam that keeps):**
+  Built on branch `claude/berry-paint-jam-mead`, stacked on the dyes branch (`BerryMead`; `docs/design/juicing.md`): berry and elderberry pulp smeared on a block face paints a crimson or purple mark that fades and washes off like water paint; mash worked beside a fire with honey, a comb or birch syrup makes jam that keeps for months; liquid honey stirred into berry juice makes honeyed juice that ferments into berry mead.
+  Open questions 1753 to 1755 (`docs/questions/q1753-berry-preserves.md`).
   Waits on Block's look at the mash and pulp icons before the pull request is marked ready.
 - **M4, fire:** horse-hoof fungus (amadou) from birches, an ember-catching tinder that can also carry an ember to a new fire; milkweed fluff, mullein leaves and shredded cedar or juniper bark as tinder, like birch bark; spruce and pine resin mixed with charcoal and grass into pitch, to waterproof bark containers (resin glue is already in "Tools that need fire").
 - **Cordage, Stages 1–2:** dogbane or milkweed stem fibre, the strongest plant cordage, a step up from nettle; wild flax, retted like nettle, which later leads to linen for the deferred clothing system (see "Cordage").
