@@ -52,7 +52,7 @@ Every option keeps item, block and plant IDs as they are, so saves keep loading.
       The three Digging sticks share one name, the Hollowed log trough and Dugout trough nearly do, Rafter pole and Rafter are two names for one thing, and Spruce resin, Spruce pitch, Ochre pitch and Birch tar are four glue names told apart only by the recipe.
       The condition words (Punky, Deadwood, Dehaired, Brain-tanned unsmoked) are the other part.
       Options: (a) **give every pair or trio its own plain name, and rename the condition words (Punky to Rotting, Dehaired to Hair removed)** (recommended); (b) only fix the names used twice; (c) only rename the condition words; (d) keep all of them.
-      Open.
+      **Answered by Block (2026-12-21):** (a) the three Digging sticks get their own names (rough, fitted, refined), the two troughs get one name each, Rafter pole becomes Rafter and Punky reads Rotting; the glue names and hide stages stay.
 
 1789. **Spelling and bracket style:** two rules, not single names.
       First, the game uses British spellings in what the player reads (mould, smouldering, grey, colour, metre, litre) next to Units' metric and US settings.
