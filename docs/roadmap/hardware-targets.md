@@ -39,6 +39,17 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   There are no export presets: no Windows, macOS or Linux build has been made, so the game has only been played from the editor; question 1616.
 - **Not measured:** real frame rates on any tier's graphics card. The cloud machine has none; only Block's and Kyle's F10 runs can measure them (see "Test machines").
 
+## Built: the Low preset trims (2026-12-21)
+
+Block answered questions 1611 to 1614 and 903 on cards (2026-12-21); built on `claude/project-thread-ll9tns`, report `docs/report/2026-12-21-low-preset-trims.md`.
+
+- **Tall grass on Low (1611):** Low draws grass to 24 m, and the Grass distance option has an Off step.
+- **Trees on Low (1612):** a new Graphics option, Tree detail distance (30, 45 or 60 m); Low hands built trees to their far view at 30 m, Medium and High keep 60 m.
+- **Animals past 30 m (1613):** drawn as one joined mesh on every preset, the same picture.
+- **`EntityViews` standing still (1614):** found and fixed; it was about 10 ms a frame for 20 s after a long walk and is 0.4 ms now.
+- **Frame target (903):** a Graphics option for the frame rate background work fills up to, 60 fps unless changed.
+- Not measured yet: real frame rates on Block's K10 and VivoBook, which is what tells whether Low reaches 25 FPS on the Minimum tier.
+
 ## Test machines
 
 The machines Block has, and the tier each one stands for:
