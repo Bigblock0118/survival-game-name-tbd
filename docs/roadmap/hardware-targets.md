@@ -61,7 +61,7 @@ Each F10 run is done after standing still for a minute, so new land has finished
   `project.godot` asks for Direct3D 12 on Windows; the export has no Direct3D 12 helper libraries beside the `.exe`, so what Godot does on a PC without them (it may use Vulkan instead, `fallback_to_vulkan`) is the first thing to look at when Block or Kyle tries it; question 1720.
 - **Walk check on Low with 2 threads (Block, question 1617).**
   `tests/walk_test.gd` takes `--preset=N` and `--threads=N`; the `walk` job runs it on High as before and on Low with `taskset -c 0,1` and `--threads=2`, with the same limits (no frame over 300 ms, at most 6 over 100 ms).
-  `--threads=2` calls `WorkerThreads.limit_processors(2)`, so the game's own thread counts (`count`, `background_count`) see 2 threads, since `OS.get_processor_count()` ignores `taskset`; Godot's own worker pool is held by the two cores.
+  `--threads=2` calls `WorkerThreads.limit_processors(2)`, so the game's own thread counts (`count`, `background_count`) see 2 threads, since `OS.get_processor_count()` ignores `taskset`; Godot's own worker pool sizes itself from the machine too, so CI writes an `override.cfg` with `threading/worker_pool/max_threads=2` for the Low run (not committed).
   On the 4-core cloud machine Low with 2 threads gave a worst frame of 114 ms and 3 frames over 100 ms, so it passes with room, but it is closer to the limit than High.
   Headless draws nothing, so this check is about script work and loading, not about what a graphics card does on Low.
   The full Minimum tier run (option c of question 1617) stays impossible on a CI machine; Block's F10 runs on the K10 are the measure.

@@ -68,7 +68,7 @@ func _run() -> void:
 	var preset := clampi(int(_arg("preset", 2.0)), 0, 2)
 	var pname: String = ["Low", "Medium", "High"][preset]
 	main.apply_quality(preset, false)
-	print("walk test on %s, %s threads (the machine has %d)" % [pname, str(WorkerThreads.processors()), OS.get_processor_count()])
+	print("walk test on %s, %s threads (the machine has %d; worker pool max_threads %s)" % [pname, str(WorkerThreads.processors()), OS.get_processor_count(), str(ProjectSettings.get_setting("threading/worker_pool/max_threads", -1))])
 	for i in 30:
 		await process_frame
 	var max_ms := _arg("max-ms", MAX_FRAME_MS)

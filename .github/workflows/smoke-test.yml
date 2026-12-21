@@ -84,9 +84,11 @@ jobs:
           - name: High
             prefix: ""
             args: ""
+            pool: ""
           - name: Low, 2 threads
             prefix: "taskset -c 0,1"
             args: "--preset=0 --threads=2"
+            pool: "2"
     env:
       GODOT_VERSION: "4.8-stable"
     steps:
@@ -110,6 +112,16 @@ jobs:
 
       - name: Import project (builds the class_name cache)
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
+
+      # Godot's own worker pool sizes itself from the machine (4 here), not from
+      # taskset, so on Low it is held to 2 as well (override.cfg beside
+      # project.godot is read at start-up and is not committed).
+      - name: Hold Godot's worker pool to ${{ matrix.pool }} threads
+        if: matrix.pool != ''
+        run: |
+          printf '[threading]\n\nworker_pool/max_threads=${{ matrix.pool }}\n' > override.cfg
+          cat override.cfg
+          lscpu -e || true
 
       - name: Walk into new land on ${{ matrix.name }} and time every frame
         run: |
