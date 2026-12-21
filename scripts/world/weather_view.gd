@@ -99,7 +99,9 @@ func _ready() -> void:
 	clouds = MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.0
-	sphere.height = 2.0
+	# A hemisphere's height is its top above the base, not the full sphere's:
+	# 2.0 put the top past the far plane, which cut a round hole overhead.
+	sphere.height = 1.0
 	sphere.radial_segments = 32
 	sphere.rings = 16
 	sphere.is_hemisphere = true
