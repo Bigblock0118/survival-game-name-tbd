@@ -250,3 +250,42 @@ static func describe(e: Dictionary) -> String:
 		return "Empty."
 	var s := ", ".join(parts)
 	return s.substr(0, 1).to_upper() + s.substr(1) + "."
+
+
+## What the shared dispatchers call for a juice press (Systems, question
+## 1603).
+static func system_hooks() -> Dictionary:
+	return {
+		"types": {TYPE: {
+			"aabb": PressVoxels.aabb,
+			"interact": interact,
+			"take_up": true,
+			"takes": true,
+			"use_on": _use_on,
+			"work_seconds": _work_seconds,
+			"work": _work,
+			"hint": PressHints.fill,
+			"mesh": PieceMeshes.press_mesh,
+			"redraw": true,
+		}},
+		"place_item": [is_press_item, set_down],
+		"rmb_hint": PressHints.rmb,
+	}
+
+
+## Something right-clicked onto the press: a container draws the juice off,
+## anything else (mash) goes into the basket.
+static func _use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String, st: Dictionary, _target: Dictionary) -> Dictionary:
+	if WaterContainers.holds_water(str(st["item"])):
+		return draw(a, pid, id, e, addr)   # juice drawn off the trough
+	return add(a, pid, id, e, addr)   # mash into the basket (Block, 2026-12-21)
+
+
+## Holding the left mouse button on the press: the crank turns whatever is
+## in hand, while there is mash in the basket.
+static func _work_seconds(_a: GameAuthority, _pid: int, e: Dictionary) -> float:
+	return turn_seconds() if loaded(e) > 0 else 0.0
+
+
+static func _work(a: GameAuthority, pid: int, id: int, e: Dictionary, _tool_id: String, _q: float) -> Dictionary:
+	return turn(a, pid, id, e)   # the crank turns whatever is in hand

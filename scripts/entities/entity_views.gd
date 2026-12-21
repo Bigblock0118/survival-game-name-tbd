@@ -18,8 +18,7 @@ var _animals := {}               # ids of animal nodes moved every frame
 var _blood := BloodViews.new()   # shared blood drop quads and materials
 var _bloods := {}                # blood drop id -> its MeshInstance3D (BloodViews, aged hourly)
 var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
-var _mill_views := MillViews.new()   # waterwheels and windmills: their turning parts (Mills)
-var _drive_views := DriveViews.new()   # shafts, gears, belts and powered machines (DriveTrain, Machines)
+var _sys_views := {}             # view script -> its helper, one per registered system view (Systems.view_scripts: mills, shafts and machines)
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
 
 ## Most layers a pile on the ground is drawn in (_pile_xfs).
@@ -135,6 +134,8 @@ const UNTEXTURED := Color(-1.0, 0.0, 1.0, 0.0)   # instance custom data: no text
 func _init(e: EntityManager) -> void:
 	name = "EntityViews"
 	entities = e
+	for v in Systems.view_scripts():
+		_sys_views[v] = v.new()   # one view helper per registered system view, in registry order
 	# Bark, needles and plant sprites from BlockTextures' array; anything
 	# without a texture keeps its flat instance colour (see the shader).
 	_material = ShaderMaterial.new()
@@ -451,6 +452,22 @@ func _process(delta: float) -> void:
 	FrameTimes.add("trees and things (EntityViews)", t0)   # F10 report: where frame time goes
 
 
+## This view's helper for a registered system's view script (MillViews,
+## DriveViews; Systems, question 1603).
+func system_view(script: Script) -> RefCounted:
+	return _sys_views[script]
+
+
+## Turn the registered systems' moving parts near the camera (mills'
+## wheels and sails, shafts and machines).
+func _process_system_views(delta: float) -> void:
+	for v in _sys_views.values():
+		if v.is_empty():
+			continue
+		var vc: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+		v.process(delta, entities, vc.global_position if vc != null else Vector3.ZERO, vc != null)
+
+
 func _process_step(delta: float) -> void:
 	if not _falls.is_empty():
 		_step_falls(delta)
@@ -483,12 +500,7 @@ func _process_step(delta: float) -> void:
 		var tf := Time.get_ticks_usec()
 		_far.spawn_some(entities, FrameBudget.take(FarNodes.SPAWN_BUDGET_US), _spawn_parked)
 		FrameBudget.spend(tf)
-	if not _mill_views._mills.is_empty():
-		var vc: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
-		_mill_views.process(delta, vc.global_position if vc != null else Vector3.ZERO, vc != null)
-	if not _drive_views.is_empty():
-		var dc: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
-		_drive_views.process(delta, entities, dc.global_position if dc != null else Vector3.ZERO, dc != null)
+	_process_system_views(delta)
 	if clock != null and floori(clock.hours) != _plant_hour:
 		_plant_hour = floori(clock.hours)
 		_blood.refresh(_bloods, entities, clock.hours)   # drops dry darker as they age
@@ -1074,8 +1086,8 @@ static func prewarm_models() -> void:
 	for id in VoxelItems.ids():
 		VoxelItems.mesh(id)   # the voxel ground items, built from boxes
 	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
-	MillViews.prewarm()   # waterwheel mills and windmills, built from voxel cubes
-	DriveViews.prewarm()   # shafts, gears, belts and powered machines
+	for v in Systems.view_scripts():
+		v.prewarm()   # registered systems' parts (mills, shafts, machines), built from voxel cubes
 
 
 ## The far views of a tile's pack trees: one MultiMesh of quads per species
@@ -1448,8 +1460,8 @@ func _on_removed(id: int) -> void:
 	if _far.unpark(id):
 		return
 	_animals.erase(id)
-	_mill_views.forget(id)
-	_drive_views.forget(id)
+	for v in _sys_views.values():
+		v.forget(id)
 	_bloods.erase(id)
 	if _cut_nodes.has(id):
 		(_cut_nodes[id] as Node).queue_free()
@@ -1483,11 +1495,9 @@ func _on_changed(id: int) -> void:
 			_update_cuts(id, e)
 	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == HaulerMeshes._hauler_state(self, e):
 		return   # a dragged hauler only moved: _process eases it along
-	elif _nodes.has(id) and e["type"] == Mills.TYPE and _mill_views.update(e):
-		return   # a mill's power or facing changed: only its speed and swing do
-	elif _nodes.has(id) and e["type"] == Machines.TYPE and _drive_views.update(e):
-		return   # a machine's power changed: only its speed does
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE, "sluice", Mills.TYPE, "pounding", DriveTrain.TYPE, Machines.TYPE, JuicePress.TYPE]:
+	elif _nodes.has(id) and Systems.restyle(self, e):
+		return   # a registered system's power or facing changed: only its speed and swing do (a mill, a machine)
+	elif _nodes.has(id) and (e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE, "sluice", "pounding"] or Systems.flag(e["type"], "redraw")):
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -1510,8 +1520,8 @@ func _on_reset() -> void:
 	_animals.clear()
 	_bloods.clear()
 	_hauler_look.clear()
-	_mill_views.clear()
-	_drive_views.clear()
+	for v in _sys_views.values():
+		v.clear()
 	for k in _tiles.keys():
 		_free_tile(k)
 	_tile_ids.clear()
@@ -1809,12 +1819,6 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = PieceMeshes.pounding_mesh(self, e, root, mi, mat)
 		"sluice":
 			PieceMeshes.sluice_mesh(self, e, root, mat)
-		Mills.TYPE:
-			_mill_views.build(e, root)
-		DriveTrain.TYPE, Machines.TYPE:
-			_drive_views.build(e, root)
-		JuicePress.TYPE:
-			wood = PieceMeshes.press_mesh(self, e, root, mi, mat)
 		Compost.TYPE:
 			wood = PieceMeshes.compost_mesh(self, e, root, mi, mat)
 		"animal":
@@ -1832,6 +1836,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			FireMeshes._light_mesh(self, e, root)
 		"blood":
 			wood = _blood_mesh(e, mi, mat)
+		_:
+			wood = Systems.mesh(self, e, root, mi, mat)   # a registered system's look (mills, shafts, machines, the press)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
