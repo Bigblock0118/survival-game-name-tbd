@@ -311,7 +311,7 @@ func counts_line() -> String:
 
 ## The graphics options the run used.
 func settings_line() -> String:
-	var keys := ["view_m", "grass_m", "tree_m", "shadows", "shadow_m", "msaa", "render_scale", "ssao", "bloom", "light_shadows", "fov", "window"]
+	var keys := ["view_m", "grass_m", "grass_detail_m", "tree_m", "shadows", "shadow_m", "msaa", "render_scale", "ssao", "bloom", "light_shadows", "fov", "window"]
 	var bits: Array[String] = []
 	for k in keys:
 		bits.append("%s %s" % [k, GameSettings.value_text("graphics", k)])
@@ -335,6 +335,7 @@ const SETTING_STEPS := [
 	["render scale 75%", "render_scale", 75],
 	["bloom off", "bloom", false],
 	["tree detail 30 m", "tree_m", 30],
+	["full grass detail to 6 m", "grass_detail_m", 6],   # Low's value (question 1711)
 	["grass distance 70 m", "grass_m", 70],   # last: grass coming back afterwards would blur the next row
 	["grass distance 46 m", "grass_m", 46],
 	["grass distance 24 m", "grass_m", 24],   # Low's value (question 1611)
