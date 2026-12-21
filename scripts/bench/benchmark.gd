@@ -79,6 +79,14 @@ func run(m: Node) -> void:
 	lines.append("Memory: static %.1f MB   video %.1f MB" % [
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+	# Video memory by kind (the video memory pass, 2026-12-21): textures (picture
+	# files, the screen's render buffers and shadow maps), mesh and MultiMesh
+	# buffers, and the rest the driver holds.
+	var vid := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)
+	var tex := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
+	var buf := Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)
+	lines.append("  video by kind: textures and render targets %.1f MB   meshes %.1f MB   other %.1f MB" % [
+		tex / 1048576.0, buf / 1048576.0, maxf(0.0, vid - tex - buf) / 1048576.0])
 	lines.append("Terrain triangles: %d in %d chunk meshes" % [main.renderer.total_tris, main.renderer.chunk_mesh_count()])
 	var path := "user://benchmark_%s.txt" % Time.get_datetime_string_from_system().replace(":", "-")
 	var f := FileAccess.open(path, FileAccess.WRITE)

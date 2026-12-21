@@ -13,6 +13,7 @@ extends Node3D
 
 var entities: EntityManager
 var _nodes := {}                 # id -> Node3D
+var _far := FarNodes.new()       # logs, stumps, fire pits and traps beyond the view, not made until their tile comes in range (question 1602)
 var _animals := {}               # ids of animal nodes moved every frame
 var _blood := BloodViews.new()   # shared blood drop quads and materials
 var _bloods := {}                # blood drop id -> its MeshInstance3D (BloodViews, aged hourly)
@@ -58,6 +59,7 @@ var _material: ShaderMaterial
 var _scatter_material: ShaderMaterial
 var _scatter_fade_material: ShaderMaterial
 var _plain_fade := {}            # ModelFade's swapped materials, shared between models
+var _tree_meshes := {}           # pack tree model path -> its faded mesh, shared by every trunk step (TreeGirth)
 var _item_pairs := {}            # item id -> its models (_model_pair), found once
 var _ground_scales := {}         # near model path -> how much larger it is drawn on the ground (GroundLook)
 var _long_x := {}                # item id -> its ground model is longer across x than z (_long_on_x)
@@ -274,13 +276,40 @@ func _stream_tiles(p: Vector3) -> void:
 	for t in _tiles.keys():
 		if _tile_dist(t, p) > keep:
 			_free_tile(t)
+	_park_far_nodes(p, keep)
 	var r := ceili(view_distance / TILE) + 1
 	for dz in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var t := k + Vector2i(dx, dz)
+			if _far.parked.has(t) and _tile_dist(t, p) <= view_distance + TILE * 0.5:
+				_far.wake_tile(t)
 			if not _tiles.has(t) and _tile_ids.has(t) and _tile_dist(t, p) <= view_distance + TILE * 0.5:
 				_dirty_tiles[t] = true
 				_waiting_tiles.erase(t)
+
+
+## Free the nodes of logs, stumps, fire pits and traps further than `keep`
+## from p and park them until their tile comes back (FarNodes).
+func _park_far_nodes(p: Vector3, keep: float) -> void:
+	for id in _nodes.keys():
+		var e := entities.get_entity(id)
+		if e.is_empty() or not FarNodes.streams(e):
+			continue
+		var t := tile_of(e["pos"])
+		if _tile_dist(t, p) > keep:
+			(_nodes[id] as Node).queue_free()
+			_nodes.erase(id)
+			_far.park(id, t)
+
+
+## True when a parked kind of node at `pos` is drawn now: within the view
+## distance, as the tiles are, or always without a focus (tests).
+func _node_in_range(pos: Vector3) -> bool:
+	return not _streaming() or _tile_dist(tile_of(pos), focus_node.global_position) <= view_distance + TILE * 0.5
+
+
+func _spawn_parked(e: Dictionary) -> void:
+	_spawn_node(e, false)
 
 
 ## Rebuild dirty tiles: all of them without a focus, else the nearest few
@@ -340,6 +369,7 @@ func build_near_now() -> void:
 		_focus_tile = Vector2i(-99999, -99999)
 		_stream_tiles(focus_node.global_position)
 	_rebuild_tiles(true)
+	_far.spawn_some(entities, -1, _spawn_parked)
 
 
 ## The scatter thins out toward the view distance, where the ground ends.
@@ -496,6 +526,10 @@ func _process_step(delta: float) -> void:
 				(ch as AnimalRig).lie_drop = Animals.size_of(e).y * 0.35
 	if _streaming():
 		_stream_tiles(focus_node.global_position)
+	if not _far.queue.is_empty():
+		var tf := Time.get_ticks_usec()
+		_far.spawn_some(entities, FrameBudget.take(FarNodes.SPAWN_BUDGET_US), _spawn_parked)
+		FrameBudget.spend(tf)
 	_process_system_views(delta)
 	if clock != null and floori(clock.hours) != _plant_hour:
 		_plant_hour = floori(clock.hours)
@@ -1076,7 +1110,7 @@ static func prewarm_models() -> void:
 				if k.begins_with("tree."):
 					ModelMeshes.merged(str(p))
 					for gp in TreeGirth.all_paths(str(p), m.get("girth", [])):
-						ModelMeshes.merged(gp)   # every trunk thickness too
+						TreeGirth.positions(gp)   # every trunk thickness's points, for the cut and the fall
 					if str(p) == str((m["near"] as Array)[0]):
 						TreeBark.profile(str(p))   # the trunk's measure, for sap taps (question 1030)
 				else:
@@ -1286,10 +1320,22 @@ func _step_warm_trees() -> void:
 ## swapped for pack_tree.gdshader ones that fade it in and out by distance
 ## (the full model out toward TREE_NEAR_M, the lighter one in there and out
 ## toward TREE_MODEL_M). The merged mesh itself stays as it is for felling.
+## Every trunk step of a model shares this one mesh: the shader pushes the
+## trunk by the drawing's `girth_k` (TreeGirth; the video memory pass).
 func _faded_tree_mesh(path: String) -> Mesh:
+	path = TreeGirth.base_of(path)
+	if _tree_meshes.has(path):
+		return _tree_meshes[path]
 	var src := ModelMeshes.merged(path)
 	if src == null:
+		_tree_meshes[path] = null
 		return null
+	var girth_params := {}
+	for sp in ["birch", "oak", "elm", "pine", "spruce", "yew"]:
+		var gm := BlockTextures.model("tree." + sp)
+		if not gm.is_empty() and (gm.get("girth", []) as Array).size() >= 2 \
+				and ((gm["near"] as Array).has(path) or (gm["far"] as Array).has(path)):
+			girth_params = TreeGirth.shader_params(path, gm["girth"])
 	var fade_in := Vector2(-2.0, -1.0)
 	var fade_out := Vector2(100000.0, 100001.0)
 	var is_near := false
@@ -1298,8 +1344,8 @@ func _faded_tree_mesh(path: String) -> Mesh:
 		var m := BlockTextures.model("tree." + sp)
 		if m.is_empty():
 			continue
-		is_near = is_near or (m["near"] as Array).has(TreeGirth.base_of(path))
-		is_far = is_far or (m["far"] as Array).has(TreeGirth.base_of(path))
+		is_near = is_near or (m["near"] as Array).has(path)
+		is_far = is_far or (m["far"] as Array).has(path)
 	if is_near and not is_far:
 		fade_out = Vector2(TREE_NEAR_M - TREE_NEAR_FADE_M, TREE_NEAR_M)
 	else:
@@ -1313,7 +1359,8 @@ func _faded_tree_mesh(path: String) -> Mesh:
 	var out := ArrayMesh.new()
 	var shader: Shader = load("res://scripts/entities/pack_tree.gdshader")
 	for s in src.get_surface_count():
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(s))
+		# A voxel tree's packed points stay packed (VoxelItems.PACKED).
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(s), [], {}, src.surface_get_format(s) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 		var mat := ShaderMaterial.new()
 		mat.shader = shader
 		var bm := src.surface_get_material(s) as BaseMaterial3D
@@ -1335,7 +1382,10 @@ func _faded_tree_mesh(path: String) -> Mesh:
 				mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
 		mat.set_shader_parameter("fade_in", fade_in)
 		mat.set_shader_parameter("fade_out", fade_out)
+		for k in girth_params:
+			mat.set_shader_parameter(k, girth_params[k])
 		out.surface_set_material(s, mat)
+	_tree_meshes[path] = out
 	return out
 
 
@@ -1370,6 +1420,9 @@ func _model_mmi(path: String) -> MultiMeshInstance3D:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and (is_tree or not path.contains("_lod1")) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var g := TreeGirth.parts_of(path)
+	if is_tree and not g.is_empty():
+		mi.set_instance_shader_parameter("girth_k", g[0])   # this trunk step, on the model's shared mesh
 	add_child(mi)
 	_model_mmis[path] = mi
 	return mi
@@ -1472,11 +1525,15 @@ func _on_added(id: int, animate: bool) -> void:
 		_index(id, e)
 		if e["type"] == "tree" and int(e.get("chops", 0)) > 0:
 			_update_cuts(id, e)
+	elif FarNodes.streams(e) and not _node_in_range(e["pos"]):
+		_far.park(id, tile_of(e["pos"]))
 	else:
 		_spawn_node(e, animate)
 
 
 func _on_removed(id: int) -> void:
+	if _far.unpark(id):
+		return
 	_animals.erase(id)
 	for v in _sys_views.values():
 		v.forget(id)
@@ -1503,6 +1560,9 @@ func _on_changed(id: int) -> void:
 	var e := entities.get_entity(id)
 	if e.is_empty():
 		return
+	if _far.unpark(id):
+		_on_added(id, false)   # parked far away: made now if it came into range
+		return
 	if e["type"] in SCATTER_TYPES or e["type"] == "tree":
 		_index(id, e)
 		if e["type"] == "tree" and int(e.get("chops", 0)) > 0:
@@ -1522,6 +1582,7 @@ func _on_reset() -> void:
 	for n in _nodes.values():
 		n.queue_free()
 	_nodes.clear()
+	_far.clear()
 	for n in _cut_nodes.values():
 		(n as Node).queue_free()
 	_cut_nodes.clear()
@@ -2295,7 +2356,7 @@ func _trunk_profile(id: int, e: Dictionary) -> PackedFloat32Array:
 		var xf := _tree_model_xf(e, mp)
 		xf.origin = Vector3.ZERO
 		xf = Transform3D(_lean_basis(e).inverse(), Vector3.ZERO) * xf
-		prof = FellingViews.model_profile(ModelMeshes.merged(mp), xf, FellingViews.CUT_Y, 64, float(e["radius"]) * 2.0)
+		prof = FellingViews.model_profile(TreeGirth.positions(mp), xf, FellingViews.CUT_Y, 64, float(e["radius"]) * 2.0)
 	else:
 		var corners := PackedVector3Array()
 		var verts: PackedVector3Array = (_part_mesh["trunks"] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -2499,12 +2560,14 @@ func _model_above_cut(mp: String, y_min: float) -> Mesh:
 	var key := "%s|%d" % [mp, roundi(y_min * 50.0)]
 	if _clipped.has(key):
 		return _clipped[key]
-	var src := ModelMeshes.merged(mp)
+	var src := ModelMeshes.merged(TreeGirth.base_of(mp))
 	if src == null:
 		return null
+	var pts := TreeGirth.positions(mp)   # the trunk at the tree's own step
 	var out := ArrayMesh.new()
 	for s in src.get_surface_count():
 		var a := src.surface_get_arrays(s)
+		a[Mesh.ARRAY_VERTEX] = pts[s]
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 		var kept := FellingViews.keep_above(a[Mesh.ARRAY_VERTEX], idx, y_min)
 		if kept.is_empty():
