@@ -1493,6 +1493,31 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 	for key in ["places_cell", "places_block"]:
 		if d.has(key) and voxel_id(d[key]) < 0:
 			_err.call(w, "%s '%s' is not a voxel material" % [key, d[key]])
+	# Early building (DryStone, WallFinishes, Tamping, Boughs): a block these
+	# name that doesn't exist would only make the use do nothing in play.
+	if d.has("dry_stone") and voxel_id(str(d["dry_stone"])) < 0:
+		_err.call(w, "dry_stone '%s' is not a voxel material" % d["dry_stone"])
+	var finishes = d.get("finish", [])
+	if typeof(finishes) != TYPE_ARRAY:
+		_err.call(w, "finish must be a list of {onto, makes, per_block}")
+		finishes = []
+	for f in finishes:
+		if typeof(f) != TYPE_DICTIONARY:
+			_err.call(w, "finish entries must be {onto, makes, per_block}")
+			continue
+		for key in ["onto", "makes"]:
+			if voxel_id(str((f as Dictionary).get(key, ""))) < 0:
+				_err.call(w, "finish %s '%s' is not a block" % [key, (f as Dictionary).get(key, "")])
+		if int((f as Dictionary).get("per_block", 1)) < 1:
+			_err.call(w, "finish per_block must be at least 1")
+	if d.has("tamp"):
+		var tamp = d["tamp"]
+		if typeof(tamp) != TYPE_DICTIONARY or float((tamp as Dictionary).get("power", 0.0)) <= 0.0 or float((tamp as Dictionary).get("swing", 0.0)) <= 0.0:
+			_err.call(w, "tamp needs power and swing above 0")
+	if d.has("lop"):
+		var lop = d["lop"]
+		if typeof(lop) != TYPE_DICTIONARY or ((lop as Dictionary).get("tools", []) as Array).is_empty() or int((lop as Dictionary).get("per_tree", 0)) < 1:
+			_err.call(w, "lop needs a tools list and per_tree of at least 1")
 	var parts: Array = d.get("parts", [])
 	var total := 0.0
 	for p in parts:

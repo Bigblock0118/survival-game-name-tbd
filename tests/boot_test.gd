@@ -327,6 +327,9 @@ func _run() -> void:
 	_expect(errs.is_empty(), "no script errors while playing (%d: %s)" % [errs.size(), errs.slice(0, 5)])
 	print("BOOT CHECKS: %d failed" % failures)
 	print("BOOT TEST DONE")
+	# Let go of cached meshes and materials while the renderer is still there
+	# (tests/exit_cleanup.gd), so the log doesn't end in thousands of errors.
+	load("res://tests/exit_cleanup.gd").free_cached_resources()
 	quit(1 if failures > 0 else 0)
 
 

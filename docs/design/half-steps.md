@@ -22,4 +22,5 @@ When a branch changes this system, it updates this file in the same pull request
   Things laid cell by cell (loose earth, rubble, and the dry stone and cob of the early building branch) already fill a step's open half like any cell.
 - **Refused:** a two-block-long piece (a bed or mat) with one end over a step and the other on whole ground ("needs level ground under its whole length"); tilling a half block (question 190).
 - **Already fine on steps before this:** things set down as entities (fire pits, storage, racks, hives, compost bins, mortars, traps, woodpiles, workpieces) sit on the step's own top.
+- **Leaf litter** is raked from a step under oaks and birches like from whole ground (`LeafLitter.under_trees` asks `ground_block`; until the 2026-12-21 bug check it read the step as cells and gave none on any slope), but not from the bed of the shallows.
 - Smoke checks in `tests/smoke_half_steps.gd`. Open questions 1260 to 1263.
