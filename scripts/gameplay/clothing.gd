@@ -136,7 +136,10 @@ static func worn_materials(inv: Dictionary) -> Dictionary:
 			continue
 		var parts: Array = (st as Dictionary).get("state", {}).get("parts", [])
 		if not parts.is_empty():
-			out[Inventory.WORN_SLOTS[i]] = str(parts[0].get("material", ""))
+			var mat := str(parts[0].get("material", ""))
+			if st.has("dye") and Dyes.dyeable(str(st.get("item", ""))):
+				mat += "~%s%s:%s" % [Dyes.SPEC, str(st["dye"]), str(st.get("dye_how", "dyed"))]   # dyed cloth (PlayerModel.cloth_look)
+			out[Inventory.WORN_SLOTS[i]] = mat
 	return out
 
 

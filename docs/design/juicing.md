@@ -32,5 +32,6 @@ Threshing and crushing are their own branch and design file (`docs/design/poundi
   `flax_seed` takes 3 for 0.03 l of `linseed_oil` (times the press's 1.3) and a `linseed_cake` (compost); right-clicking seed onto the press tips in a pressing's worth at a time (`JuicePress.capacity` is `max_load` pressings), and the crank turns only once the basket holds one (`JuicePress.ready`).
   Linseed oil is a liquid with `fuel_l` and no drinking, and `FoodLiquids.wants_lamp` pours any liquid with a `fuel_l` into a lamp set down, so the oil burns like rendered fat.
   Fruit (apples, cider) needs no code once fruit grows here: an item with `strains_into` goes in the press the same way. Beech nuts wait for beech trees (question 1756).
+- Straining through a cloth stains that cloth, and cloth can be dipped in juice to dye it (`Dyes`, `docs/design/dyes.md`).
 - Co-op: no new `request_*`; straining is a `request_place` on the vessel entity, and the press uses `request_place`, `request_swing` and `request_interact` on its entity, which syncs.
 - Tests: `tests/smoke_juicing.gd` (step `smoke_juicing`).
