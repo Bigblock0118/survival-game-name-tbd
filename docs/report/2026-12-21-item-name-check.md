@@ -2,7 +2,7 @@
 
 Asked for by Block (2026-12-21): "a check for uncommon names, so item names can be more recognizable and easily understood, similar to the nodule-stone and charcoal mound changes".
 Branch `claude/project-thread-nkodaw`, docs only: nothing is renamed yet.
-The questions are 1780 to 1789 (`docs/questions/q1780-item-names.md`).
+The questions are 1780 to 1793 (`docs/questions/q1780-item-names.md`).
 After Block answers, a small second pull request makes the renames.
 
 ## How the check was done
@@ -225,6 +225,6 @@ Other words I checked and would keep: crucible, embers, tinder, thatch, shaft, c
 
 ## What is left
 
-- Block answers questions 1780 to 1789 (cards, a few at a time).
+- Block answers questions 1780 to 1793 (cards, a few at a time).
 - Then one small pull request: display names only, IDs and `SaveSystem.VERSION` unchanged, the guide, recipes and `docs/design` pages updated, and the checks that compare names updated in the same branch.
 - Recorded in `docs/roadmap/art-and-textures.md` under "Item names".

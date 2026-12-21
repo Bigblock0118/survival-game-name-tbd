@@ -1,4 +1,4 @@
-# Questions 1780 to 1791
+# Questions 1780 to 1793
 
 Raised by the item name check (asked for by Block, 2026-12-21; report `docs/report/2026-12-21-item-name-check.md`, which has the full table for each group: the name now, a plain suggestion, how many places it touches).
 Nothing is renamed until a question is answered.
@@ -31,17 +31,17 @@ Every option keeps item, block and plant IDs as they are, so saves keep loading.
 1784. **Food, bees and animal parts:** which of these to make plainer?
       The strong ones are the three Gruels (to porridge) and Paunch boiling bag (to stomach boiling bag); the maybe ones are Brood comb, Propolis, Castoreum, Down, Fur mitts, Acorn grits and "leached".
       Options: (a) **rename the strong ones, and put the plain word first for the bee and beaver items** (recommended); (b) rename only the strong ones; (c) keep all of them.
-      Open.
+      **Answered by Block (2026-12-21):** Gruels become Porridge, Paunch boiling bag becomes Stomach boiling bag, Brood comb becomes "Comb with bee grubs", Propolis becomes "Bee glue (propolis)", Castoreum becomes "Beaver musk (scent lure)", Down becomes "Soft feathers (down)" and Down bedroll becomes Feather bedroll; Fur mitts and Acorn grits stay.
 
 1785. **Fibre, cloth and spinning:** which of these to make plainer?
       The strong ones are Great wheel (to spinning wheel), Plied twine (to twine), Laid rope (to rope), bast (to inner bark) and retted (to soaked and dried, with "retted" in brackets); the maybe ones are Spindle whorl, Warp-weighted loom and Cordage (to Cord).
       Options: (a) **rename the strong ones, and keep Cordage, whorl and warp-weighted with a short gloss in the guide** (recommended); (b) rename the strong and the maybe ones; (c) keep all of them.
-      Open.
+      **Answered by Block (2026-12-21):** Great wheel becomes Spinning wheel, Plied twine becomes Twine, Laid rope becomes Rope, bast becomes inner bark and retted reads "soaked and dried (retted)"; Cordage, whorl and warp-weighted stay, with a short gloss in the guide.
 
 1786. **Machines, mills and grain work:** which of these to make plainer?
       The strong ones are Line shaft (to drive shaft) and Rope walk jack (to rope-making frame); the maybe ones are Belt pulley, Stamp mill, Plank sluice and Winnowing basket.
       Options: (a) **rename the two strong ones and keep the rest, since the guide already explains the others** (recommended); (b) rename the strong and the maybe ones; (c) keep all of them.
-      Open.
+      **Answered by Block (2026-12-21):** Line shaft becomes Drive shaft and Rope walk jack becomes Rope-making frame; Belt pulley, Stamp mill and Plank sluice stay.
 
 1787. **Stone and ground words:** which of these to make plainer?
       The maybe ones are Chert (a rock most players know as flint), Chert fragments, Pyrite nodule, Malachite, Sod (the US word, turf in the UK) and Stalagmite / Stalactite.
@@ -58,7 +58,7 @@ Every option keeps item, block and plant IDs as they are, so saves keep loading.
       First, the game uses British spellings in what the player reads (mould, smouldering, grey, colour, metre, litre) next to Units' metric and US settings.
       Second, names carry a gloss in brackets in different orders (Leister (fish spear) has the old word first, Ramps (wild leek) too, Grog (crushed fired clay) too).
       Options: (a) **keep British spellings, and write the plain word first with the old word in brackets** (recommended); (b) switch to US spellings and the same bracket rule; (c) keep British spellings and leave the brackets as they are; (d) follow the Units setting (British with Metric, US with US).
-      Open.
+      **Answered by Block (2026-12-21):** (a) keep British spellings, and write the plain word first with the old word in brackets.
 
 1790. **Plain words in the guide and prompts:** (raised by Block's follow-up, 2026-12-21: "are there any other possibly unclear names or words used".) Which of these words to make plainer?
       The strong ones are "thong" (item and material name Rawhide thong, 34 uses in data; also a shoe in the US; to Rawhide strip) and "dehair" (to "remove the hair").
@@ -72,3 +72,11 @@ Every option keeps item, block and plant IDs as they are, so saves keep loading.
       The block IDs hold the word too; they stay for old saves unless the replacement blocks of question 1403 retire them, so only the names the player reads change in the rename pull request.
       Options: (a) **Filled: "Log wall, gaps filled", "Moss-filled dry stone", "Clay-filled dry stone", the action "Fill the gaps"** (recommended: plainest, and the art thread already plans moss-filled and clay-filled names); (b) Packed (Moss-packed, Clay-packed, "Pack the gaps"); (c) Stuffed (Moss-stuffed, Clay-stuffed, "Stuff the gaps").
       **Answered by Block (2026-12-21):** (b) Packed: "Packed log wall", "Moss-packed dry stone", "Clay-packed dry stone", the action "Pack the gaps".
+
+1792. **Replace "winnowing":** (raised by Block, 2026-12-21: "Winnowing should be changed too".) What plain word names tossing grain in the wind to blow the husks off?
+      Options: (a) Tossing (Grain-tossing basket); (b) Fanning; (c) Sifting.
+      **Answered by Block (2026-12-21):** (a) Tossing: Winnowing basket becomes "Grain-tossing basket", winnow becomes toss and Winnowed becomes Tossed.
+
+1793. **Roughed-out adze head:** (found in the second pass, 2026-12-21.) Is "Roughed-out adze head" clear?
+      Options: (a) Rough adze head; (b) keep Roughed-out adze head.
+      **Answered by Block (2026-12-21):** (a) "Rough adze head".

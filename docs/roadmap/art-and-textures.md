@@ -260,7 +260,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Item names
 
-- **Name check (asked for by Block, 2026-12-21; branch `claude/project-thread-nkodaw`, docs only):** uncommon, regional or ambiguous names are listed with plain suggestions in `docs/report/2026-12-21-item-name-check.md`, grouped as questions 1780 to 1789 (`docs/questions/q1780-item-names.md`).
+- **Name check (asked for by Block, 2026-12-21; branch `claude/project-thread-nkodaw`, docs only):** uncommon, regional or ambiguous names are listed with plain suggestions in `docs/report/2026-12-21-item-name-check.md`, grouped as questions 1780 to 1793 (`docs/questions/q1780-item-names.md`).
   Nothing is renamed until Block answers.
   The renames will be display names only (item, block and plant IDs stay, so saves keep loading), with the guide, recipes, design pages and name checks in the tests updated in the same pull request.
   Earlier renames of this kind: the knapping stone and the charcoal mound.
@@ -271,3 +271,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   **Decided (Block, 2026-12-21, question 1787):** the stone and ground names all stay (Chert, Pyrite nodule, Malachite, Sod, Stalagmite and the rest).
   **Decided (Block, 2026-12-21, question 1791):** "chinked" goes, because it resembles a slur; the word is "packed": Packed log wall, Moss-packed and Clay-packed dry stone, "Pack the gaps".
   **Decided (Block, 2026-12-21, question 1790):** Rawhide strip (was thong), chipped (was pecked) and unfired clay (was greenware); dehair, leach, smudge, riffles and burnish stay; temper becomes filler (the clay additive; temper also means hardening metal).
+  **Decided (Block, 2026-12-21, question 1784):** Porridge (was Gruels), Stomach boiling bag, Comb with bee grubs, Bee glue (propolis), Beaver musk (scent lure), Soft feathers (down) and Feather bedroll; Fur mitts and Acorn grits stay.
+  **Decided (Block, 2026-12-21, question 1785):** Spinning wheel (was Great wheel), Twine (was Plied twine), Rope (was Laid rope), inner bark (was bast) and "soaked and dried (retted)"; Cordage, whorl and warp-weighted stay with a guide gloss.
+  **Decided (Block, 2026-12-21, question 1786):** Drive shaft (was Line shaft) and Rope-making frame (was Rope walk jack); the rest stay.
+  **Decided (Block, 2026-12-21, question 1789):** British spellings stay; names put the plain word first with the old word in brackets.
+  **Decided (Block, 2026-12-21, question 1792):** "winnowing" goes: Grain-tossing basket, toss, Tossed.
+  **Decided (Block, 2026-12-21, question 1793):** Roughed-out adze head becomes "Rough adze head".
