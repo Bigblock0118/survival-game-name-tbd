@@ -25,3 +25,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), a longer walk lays more ropes at once** (as built).
 1527. **How fast should the machines work?** Built: the stamp mill 40 kJ a kilogram (about a horsepower stamping a ton and a half a day), 60 to 800 W; the threshing drum 15 kJ a kilogram of ears, 50 to 1500 W; the rope walk 200 kJ a kilogram plus 20 kJ a lay, 20 to 400 W; shafts lose 1% a metre, gear boxes 4%, pulleys 1%, belts 5%.
       Options: (a) **keep these** until a playtest says otherwise (recommended); (b) faster, so the machines clearly beat hand work even on a stream; (c) slower.
+      **Answered by Block (2026-12-21, on a card): (b), faster, so the machines clearly beat hand work even on a stream.** Not built yet: needs a tuning change (how much faster is not decided), sent to the coordinator.
