@@ -1600,7 +1600,7 @@ func gen_block(x: int, y: int, z: int) -> int:
 		return VoxelDefs.BEDROCK
 	if y >= world.size_blocks.y:
 		return VoxelDefs.AIR
-	var col = world.columns.get(Vector2i(x >> 4, z >> 4))
+	var col = world.column(Vector2i(x >> 4, z >> 4))
 	if col == null:
 		return VoxelDefs.AIR
 	var ci := (x & 15) + (z & 15) * 16

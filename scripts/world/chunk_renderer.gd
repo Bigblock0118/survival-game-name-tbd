@@ -187,7 +187,7 @@ func _flow_step(budget_us: int) -> bool:
 func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 	var cx := (ox >> 4) + i
 	var cz := (oz >> 4) + j
-	var col = world.columns.get(Vector2i(cx, cz))
+	var col = world.column(Vector2i(cx, cz))
 	if col == null:
 		return
 	var w := FLOW_WIN

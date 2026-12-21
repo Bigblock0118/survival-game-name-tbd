@@ -133,7 +133,7 @@ static func _volcanic_stones(gen: WorldGenerator, r: Rect2i) -> Array:
 ## everything else stay as they were.
 static func _cave_finds(gen: WorldGenerator, cc: Vector2i) -> Array:
 	var out: Array = []
-	var col = gen.world.columns.get(cc)
+	var col = gen.world.column(cc)
 	if col == null or (col as Array).size() < 7 or (col[6] as Dictionary).is_empty():
 		return out
 	var fd: Dictionary = Caves.cfg().get("finds", {})
