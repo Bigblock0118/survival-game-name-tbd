@@ -242,7 +242,7 @@ static func _end(st: int, pl: Transform3D, ell: int, nb: Dictionary) -> Dictiona
 static func _under_roof(st: int, over: int, nb: Dictionary, pl: Transform3D, lo: float, hi: float) -> Array:
 	var t := BlockRegistry.tables()
 	var rk: PackedByteArray = t["roof_kind"]
-	if over < 0 or over >= rk.size() or rk[over] == 0:
+	if over < 0 or over >= rk.size() or rk[over] == 0 or rk[over] > 3:
 		return []
 	var line := line_of(st)
 	if line.is_empty():

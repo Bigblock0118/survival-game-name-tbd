@@ -1035,7 +1035,7 @@
 					"id": "roofs",
 					"title": "Roofs",
 					"text": [
-						"Right-click a covering onto a rafter, onto the piece beside one across the slope, or onto a beam for a ridge cap. Coverings: a {recipe:thatch_bundle} (reeds tied with rushes) or {recipe:thatch_bundle_grass|grass thatch} (cut grass tied with cordage), {recipe:bark_shingles} (flattened birch bark), and cut sod laid over bark.",
+						"Right-click a covering onto a rafter, onto the piece beside one across the slope, or onto a beam for a ridge cap. The roof runs on by itself to a bare beam beside its top row, and two slopes that meet over the beam close the ridge without a cap. Coverings: a {recipe:thatch_bundle} (reeds tied with rushes) or {recipe:thatch_bundle_grass|grass thatch} (cut grass tied with cordage), {recipe:bark_shingles} (flattened birch bark), and cut sod laid over bark.",
 						"Sod goes over bark. Right-click the same covering onto the top of a covered piece to lay it thicker: each extra layer keeps more heat in, up to three more. A swing takes off the top layer. A covered roof keeps rain off and keeps air and heat in.", "Thatch tied from grass keeps less heat in than reed thatch, and it will rot sooner once roofs weather.",
 						"{img:roof_corners}",
 						"[b]Corners.[/b] A covering is laid as a straight piece unless you press C while holding it, which switches to corners (press again for straight). Where two rows rising different ways meet, a corner piece round the outside becomes a hip, in an inside angle a valley. Either row it joins holds it up. Keep it on straight for a gable's overhang.",
