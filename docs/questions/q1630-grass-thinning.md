@@ -15,4 +15,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1632. **Does 128 m cost frames on Kyle's card?** The counts above are of what is sent, taken without a graphics card.
       Owed: an F10 run on Kyle's PC (RX 5600 XT, 2560 x 1440, High) at 92 m and at 128 m (set Grass distance, wait for the far grass to come in, press F10; the report records the distance).
       The F10 settings sweep has no 128 m row: its 3 second settle is too short for the far grass to be found.
+      Kyle's two High runs of 2026-12-21 (21:35 and 21:46 UTC, `docs/benchmarks/kyle/`) were both at 92 m and most likely already had the thinning, so they don't answer this: a 128 m run, and a 92 m run beside it on the same build, are still owed.
+      They do show the grass costs the main thread little (0.8 to 0.9 ms a frame).
       Open.
