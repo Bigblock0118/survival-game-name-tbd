@@ -109,7 +109,7 @@ static func pen_wild(a: GameAuthority, id: int, e: Dictionary, dt: float) -> boo
 	var owner := int(np[0])
 	var got := 0
 	var name := Animals.name_of(e).to_lower()
-	for o in a.entities.typed("animal"):
+	for o in a.entities.typed_shared("animal"):
 		if not candidate(o):
 			continue
 		var op: Vector3 = o["pos"]
