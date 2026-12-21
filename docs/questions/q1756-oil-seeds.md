@@ -15,3 +15,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (b), more seed back from a flax harvest, so a plot of flax gives enough oil for a lamp; not built yet.**
 1759. **Should seed cake be feed or fuel as well as compost?** Built: compost only.
       Options: (a) **compost only** (recommended until animals are fed); (b) feed for kept goats and sheep (with husbandry); (c) it burns slowly as fuel.
+      **Answered by Block (2026-12-21, on a card): (b), seed cake is also feed for kept goats and sheep (with husbandry), as well as compost; not built yet.**
