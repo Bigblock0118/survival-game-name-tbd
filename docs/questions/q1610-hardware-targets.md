@@ -20,6 +20,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1613. **Draw animals more cheaply on Low?** Animals are over half the draws at Low (309 of 569 for 59 animals), because each one is many box parts with their own materials.
       Question 1625 (pause what can't be seen) is about their animation and ticking; this one is about their draws.
       Options: (a) **join each animal's parts into one mesh past about 30 m (one draw an animal), on every preset** (recommended: the picture stays the same; near animals keep their moving parts); (b) on Low only, draw animals past 60 m as nothing; (c) leave them.
+      **Answered by Block (2026-12-21, on a card): (a), join each animal's parts into one mesh past about 30 m on every preset.** Not built yet: needs code, sent to the coordinator.
 1614. **Look into `EntityViews` still costing about 13 ms a frame 20 s after the player stops?** It was the same on Low and Medium and with 2 or 4 threads, so it is not something a preset can lower, and on a 2nd generation i3 it alone is a third of the Minimum tier's 40 ms frame.
       Options: (a) **find out what it keeps doing after the land has loaded, and fix it if it is waste** (recommended: it helps every tier); (b) cap it with a smaller share of the frame budget on Low; (c) leave it.
 1615. **Make memory part of the Minimum tier work?** About 2.4 to 2.5 GB after loading and a 300 m walk, plus 0.7 to 0.8 GB of video memory at Low, which integrated graphics take from the same 8 GB; it grows about 60 MB per region visited and is never freed.
