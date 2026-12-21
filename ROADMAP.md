@@ -66,8 +66,9 @@ Rules for tools, across every stage (see "Tool stages" below):
 - Wooden tools stay useful in niches after metal arrives.
 - Each stage eases survival enough to try the next scale of project, but never removes the underlying needs.
 
-Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB RAM.
-Performance target (decided by Block, 2026-12-21): a card in the RTX 2060 class should run the game on Medium to High; Kyle's PC (Ryzen 7 5800X3D, Radeon RX 5600 XT 6 GB, 2560 x 1440) is the closest to that target, so his F10 runs are the measure for it.
+Platform: Godot 4.8 stable, pure GDScript.
+Hardware targets (decided by Block, 2026-12-21): the game should reach the people who play Minecraft mods and Vintage Story, so it aims at Vintage Story's three published tiers: Minimum (about 25 FPS on Low: 2nd generation Core i3, 8 GB, GT 440 or 2016 integrated graphics), Recommended (about 30 FPS on Medium: GT 1030 or RX 560, 16 GB) and Optimum (60 FPS on High: GTX 1070, 16 GB); the full table, how far the game is from each, and the test machines are in [hardware-targets](docs/roadmap/hardware-targets.md).
+Performance target (decided by Block, 2026-12-21; now the Optimum tier): a card in the RTX 2060 class should run the game on Medium to High; Kyle's PC (Ryzen 7 5800X3D, Radeon RX 5600 XT 6 GB, 2560 x 1440) is the closest to that target, so his F10 runs are the measure for it.
 
 ## Status
 
@@ -176,6 +177,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Blocks and materials](docs/roadmap/blocks-and-materials.md)
 - [Art and textures](docs/roadmap/art-and-textures.md)
 - [Code structure](docs/roadmap/code-structure.md)
+- [Hardware targets (decided by Block, 2026-12-21)](docs/roadmap/hardware-targets.md)
 
 ## Open questions
 
