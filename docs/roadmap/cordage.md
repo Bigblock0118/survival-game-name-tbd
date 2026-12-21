@@ -45,8 +45,8 @@ Block asked for "spinning wheel, and more advanced cordage and string" and chose
   Wild flax gathered while seeding gives `flax_seed`, which is sown on a tilled plot like nettle seed (`crop` and `seeds` in its species; `docs/design/farming.md`).
   Branch `claude/project-thread-he3ce4`.
 - **Decided (Block, question 1560, 2026-12-21):** rope gets haulers, pulleys (for hauling and building), rope bridges and rope ladders.
-  Not built yet: needs code and art.
+  The ladders, bridges and pulleys are planned in [rope-works](rope-works.md); rope ladders are built there.
 - **Decided (Block, question 1561, 2026-12-21):** lime (linden) trees come later, in a tree pass.
 - **Decided (Block, question 1562, 2026-12-21):** a treadle spinning wheel comes in the iron age (`docs/roadmap/later-ages.md`).
   It waits on iron: there is no iron to make its parts from yet.
-- **Next:** rope's pulleys, bridges and ladders (question 1560).
+- **Next:** rope's bridges and pulleys (question 1560, [rope-works](rope-works.md)).
