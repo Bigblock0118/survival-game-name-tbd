@@ -70,6 +70,9 @@ var shadows := true
 var light_shadows := false   # Graphics "Firelight shadows"
 const FIRELIGHT_GROUP := "firelight"
 const RAISED_CACHE_DECK := 0.8   # how far up Block's raised cache model its platform is
+var _built_far := false          # a camera is known: built trees take the near parts / far view split
+var _tree_near_mat: ShaderMaterial   # the parts of built trees near the camera, fading out toward BUILT_NEAR_M
+var _near_trees := {}            # part key -> MultiMeshInstance3D of the built trees within BUILT_NEAR_M of the camera
 var _impostors := {}             # pack species -> {"mesh", "material"} of its far view
 var _model_mmis := {}            # model path -> MultiMeshInstance3D (art-pack crops and items)
 var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built around
@@ -88,6 +91,14 @@ const TREE_MODEL_M := 25.0       # standing trees with a pack model use it withi
 const TREE_NEAR_M := 12.0        # full-detail tree model within this, its lighter one beyond
 const TREE_FADE_M := 4.0         # the lighter model hands over to the far view over this, ending at TREE_MODEL_M
 const TREE_NEAR_FADE_M := 2.0    # the full model hands over to the lighter one over this, ending at TREE_NEAR_M
+## Built trees (pine, spruce, elm, yew: TreeModels) are drawn from their parts
+## only near the camera and as a baked far view (data/far_art.json "far_trees",
+## tools/trees/bake_built_impostors.gd) beyond: a far tree is 2 triangles
+## against 1,400 to 4,900 (Block, question 1122).
+const BUILT_NEAR_M := 60.0       # built trees are drawn from their parts within this, a far view beyond
+const BUILT_FADE_M := 14.0       # the parts hand over to the far view over this, ending at BUILT_NEAR_M
+const BUILT_WARM_M := 40.0       # shapes are built this much further out, ahead of the camera
+const BUILT_BUDGET_US := 3000    # time a frame spends building the shapes of built trees not drawn before
 const IMPOSTOR_PREFIX := "imp."  # tile MultiMesh key of a pack species' far views ("imp.birch")
 const MODEL_REFOCUS_M := 6.0     # rebuild the near-camera models when the camera moves this far
 # Felling (FellingViews): cut marks and chips on trees being chopped, and
@@ -126,6 +137,8 @@ func _init(e: EntityManager) -> void:
 	_scatter_fade_material = _material.duplicate()
 	_scatter_fade_material.set_shader_parameter("fade_in", Vector2(MODEL_FAR_M - MODEL_FADE_M, MODEL_FAR_M))
 	_scatter_fade_material.set_shader_parameter("fade_jitter", MODEL_JITTER_M)
+	_tree_near_mat = _material.duplicate()
+	_tree_near_mat.set_shader_parameter("fade_out", Vector2(BUILT_NEAR_M - BUILT_FADE_M, BUILT_NEAR_M))
 	_set_edge_fade()
 	var trunk_mesh := CylinderMesh.new()
 	trunk_mesh.top_radius = 0.9   # gentle, so joints on thick trunks don't step in
@@ -312,7 +325,7 @@ func set_view_distance(d: float) -> void:
 
 ## Draw tile k's trees and scatter (an empty tile frees its MultiMeshes).
 func _build_tile(k: Vector2i) -> void:
-	if _focus.x != INF and _tile_dist(k, _focus) <= MODEL_FAR_M + MODEL_REFOCUS_M + MODEL_JITTER_M:
+	if _focus.x != INF and _tile_dist(k, _focus) <= maxf(MODEL_FAR_M, BUILT_NEAR_M) + MODEL_REFOCUS_M + MODEL_JITTER_M:
 		_models_dirty = true
 	var ids: Dictionary = _tile_ids.get(k, {})
 	var trees: Array = []
@@ -324,7 +337,14 @@ func _build_tile(k: Vector2i) -> void:
 			continue
 		if e["type"] == "tree":
 			if _tree_pack(e).is_empty():
-				trees.append(e)
+				var fv := _far_variants(e)
+				if fv.is_empty():
+					trees.append(e)
+				else:   # a built tree: its far view here, its parts near the camera (_rebuild_near_trees)
+					var fkey := "%s#%d" % [e["species"], _far_pick(e, fv.size())]
+					if not imps.has(fkey):
+						imps[fkey] = []
+					(imps[fkey] as Array).append(e)
 			else:   # its baked far view here, the pack model near the camera (_rebuild_models)
 				var sp := String(e["species"])
 				if not imps.has(sp):
@@ -422,6 +442,12 @@ func _process_step(delta: float) -> void:
 	if cam != null and cam.global_position.distance_to(_focus) > MODEL_REFOCUS_M:
 		_focus = cam.global_position
 		_models_dirty = true
+		if not _built_far:
+			# A camera is known: built trees take the near parts / far view
+			# split, so the tiles drawn so far are drawn again.
+			_built_far = true
+			for k in _tiles:
+				_dirty_tiles[k] = true
 	_rebuild_tiles()
 	if _models_dirty:
 		_rebuild_models()
@@ -519,13 +545,23 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 	var key := "plant.%s_%s" % [sp, PlantGrowth.stage(e, hours)]
 	var nv := BlockTextures.entity_variants(key)
 	if nv > 0:
+		var layer0 := BlockTextures.entity_layer(key) + PlantGrowth.variant(e, nv)
+		# A far sprite baked from the plant's voxel model (tools/plants/
+		# far_sprites.py, data/far_art.json) is drawn the model's own size,
+		# the size its near model is drawn (_scatter_model_xf), so the two
+		# match as the camera comes close (Block, question 1152).
+		var frame := BlockTextures.entity_frame(key, PlantGrowth.variant(e, nv))
+		if frame > 0.0:
+			var ms := 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
+			var k := frame * ms / 0.6   # sprite quads are 0.6 m
+			return [Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(k, k, k)), p + Vector3(0, frame * ms * 0.5, 0)),
+				Color(col.r, col.g, col.b), Color(float(layer0), 1.0, 1.0, 0.0)]
 		var hm := PlantGrowth.height(e, hours)   # sprite quads are 0.6 m
 		var w := sqrt(hm / 0.6) * (0.9 + 0.2 * PlantGrowth.stand_hash(e, 9))
 		var pb := Basis(Vector3.UP, yaw).scaled(Vector3(w, hm / 0.6, w))
 		var tint := 0.92 + 0.16 * PlantGrowth.stand_hash(e, 11)
-		var layer := BlockTextures.entity_layer(key) + PlantGrowth.variant(e, nv)
 		return [Transform3D(pb, p + Vector3(0, hm * 0.5, 0)), Color(col.r * tint, col.g * tint, col.b * tint),
-			Color(float(layer), 1.0, 1.0, 0.0)]
+			Color(float(layer0), 1.0, 1.0, 0.0)]
 	var hm0 := PlantGrowth.full_height(e)
 	var pb0 := Basis(Vector3.UP, yaw).scaled(Vector3(sqrt(hm0 / 0.6), hm0 / 0.6, sqrt(hm0 / 0.6)))
 	var picked := Gathering.plant_picked(e)
@@ -669,6 +705,7 @@ func _rebuild_models() -> void:
 			continue
 		for i in xs.size():
 			mi.multimesh.set_instance_transform(i, xs[i])
+	_rebuild_near_trees()
 
 
 ## Where the near model of a plant or ground item `e` (its models `pair`)
@@ -1013,8 +1050,10 @@ func _set_impostors(mmis: Dictionary, imps: Dictionary) -> void:
 			add_child(mi)
 			mmis[key] = mi
 		mi.multimesh.instance_count = list.size()
+		var built: bool = String(sp).contains("#")
+		var baked_h := float(_impostor_look(String(sp)).get("h", 10.0))
 		for i in list.size():
-			mi.multimesh.set_instance_transform(i, _tree_model_xf(list[i]))
+			mi.multimesh.set_instance_transform(i, _far_tree_xf(list[i], baked_h) if built else _tree_model_xf(list[i]))
 
 
 ## A pack species' far view: a unit quad (UV 0..1; the shader turns and sizes
@@ -1022,10 +1061,22 @@ func _set_impostors(mmis: Dictionary, imps: Dictionary) -> void:
 func _impostor_look(sp: String) -> Dictionary:
 	if _impostors.has(sp):
 		return _impostors[sp]
-	var m := BlockTextures.model("tree." + sp)
+	# "pine#1" is the second baked far view of the built pine; a bare species
+	# is a pack tree's (its model's "impostor").
+	var species := sp.get_slice("#", 0)
+	var built := sp.contains("#")
+	var imp := {}
+	if built:
+		var views := BlockTextures.far_trees(species)
+		var vi := int(sp.get_slice("#", 1))
+		if vi < views.size():
+			imp = views[vi]
+	else:
+		var m := BlockTextures.model("tree." + sp)
+		if m.has("impostor"):
+			imp = m["impostor"]
 	var look := {}
-	if m.has("impostor"):
-		var imp: Dictionary = m["impostor"]
+	if not imp.is_empty():
 		var hw := float(imp["half_w"])
 		var a := []
 		a.resize(Mesh.ARRAY_MAX)
@@ -1043,16 +1094,104 @@ func _impostor_look(sp: String) -> Dictionary:
 		for k in ["frames", "cols", "half_w", "y0", "y1"]:
 			mat.set_shader_parameter(k, float(imp[k]))
 		mat.set_shader_parameter("shade", float(imp.get("shade", 1.0)))
-		var leaves := SeasonLook.leaf_params(sp)
+		mat.set_shader_parameter("scissor", float(imp.get("scissor", 0.5)))
+		var leaves := SeasonLook.leaf_params(species)
 		if not leaves.is_empty():
 			mat.set_shader_parameter("deciduous", true)
 			mat.set_shader_parameter("autumn_col", leaves["autumn_col"])
 			mat.set_shader_parameter("leaf_turn", leaves["turn"])
 			mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
-		mat.set_shader_parameter("fade_in", Vector2(TREE_MODEL_M - TREE_FADE_M, TREE_MODEL_M))
-		look = {"mesh": mesh, "material": mat}
+		if built:
+			mat.set_shader_parameter("fade_in", Vector2(BUILT_NEAR_M - BUILT_FADE_M, BUILT_NEAR_M))
+		else:
+			mat.set_shader_parameter("fade_in", Vector2(TREE_MODEL_M - TREE_FADE_M, TREE_MODEL_M))
+		look = {"mesh": mesh, "material": mat, "h": float(imp.get("h", 10.0))}
 	_impostors[sp] = look
 	return look
+
+
+## The baked far views a built tree may take (data/far_art.json), [] while it
+## is drawn from its parts at every distance: no camera yet (tests, loading),
+## a species without far views, or a pack tree.
+func _far_variants(e: Dictionary) -> Array:
+	if not _built_far or not _tree_pack(e).is_empty():
+		return []
+	return BlockTextures.far_trees(str(e.get("species", "")))
+
+
+## Which of a species' baked far views a tree takes (by its id).
+static func _far_pick(e: Dictionary, n: int) -> int:
+	return posmod(int(e["id"]) * 7 + 3, n)
+
+
+## Where a built tree's far view stands: the quad (baked at height baked_h)
+## scaled to the tree's height and leaned by its recorded lean, like its parts.
+func _far_tree_xf(e: Dictionary, baked_h: float) -> Transform3D:
+	var sc := float(e["height"]) / maxf(baked_h, 0.1)
+	var lean := deg_to_rad(float(e.get("lean", 0.0)))
+	var ld := float(e.get("lean_dir", 0.0))
+	var tilt := Basis.IDENTITY
+	if lean > 0.0:
+		tilt = Basis(Vector3.UP.cross(Vector3(cos(ld), 0, sin(ld))).normalized(), lean)
+	return Transform3D(tilt * Basis.IDENTITY.scaled(Vector3(sc, sc, sc)), e["pos"])
+
+
+## The built trees within BUILT_NEAR_M of the camera, drawn from their parts
+## (one MultiMesh per part kind, fading out toward BUILT_NEAR_M where their
+## far view fades in). Shapes not built before are built first, nearest
+## first, BUILT_BUDGET_US a frame while streaming (the nearest always): trees
+## up to BUILT_WARM_M further out are built ahead of the camera, so they are
+## ready when it comes near.
+func _rebuild_near_trees() -> void:
+	if not _built_far or _focus.x == INF:
+		return
+	var seen_r := BUILT_NEAR_M + MODEL_REFOCUS_M + MODEL_JITTER_M
+	var t0 := Time.get_ticks_usec()
+	var streaming := _streaming()
+	var packs: Array = []   # the packed parts of each tree to draw
+	var warm: Array = []   # [distance, tree] not drawn yet, to be built ahead
+	var pending := false
+	var made := 0
+	for e in entities.within_xz(_focus, BUILT_NEAR_M + BUILT_WARM_M, ["tree"]):
+		if not _tree_pack(e).is_empty() or BlockTextures.far_trees(str(e.get("species", ""))).is_empty():
+			continue
+		var d := (e["pos"] as Vector3).distance_to(_focus)
+		var cached: Array = _tree_cache.get(int(e["id"]), [])
+		var ready := not cached.is_empty() and String(cached[0]) == _tree_sig(e)
+		if d > seen_r:
+			if not ready:
+				warm.append([d, e])
+			continue
+		if not ready:
+			if streaming and made > 0 and Time.get_ticks_usec() - t0 >= BUILT_BUDGET_US:
+				pending = true
+				continue
+			made += 1
+		packs.append(_tree_packed(e))
+	warm.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for w in warm:
+		if streaming and Time.get_ticks_usec() - t0 >= BUILT_BUDGET_US:
+			pending = true
+			break
+		_tree_packed(w[1])
+	if pending:
+		_models_dirty = true
+	for key in TREE_PARTS:
+		var buf := PackedFloat32Array()
+		for pk in packs:
+			buf.append_array((pk as Dictionary)[key])
+		var mi: MultiMeshInstance3D = _near_trees.get(key)
+		if buf.is_empty():
+			if mi != null:
+				mi.multimesh.instance_count = 0
+			continue
+		if mi == null:
+			mi = _mmi(_part_mesh[key])
+			mi.material_override = _tree_near_mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_near_trees[key] = mi
+		mi.multimesh.instance_count = buf.size() / 20
+		mi.multimesh.buffer = buf
 
 
 ## A pack tree model as drawn standing: the merged model with its materials
@@ -1232,6 +1371,8 @@ func set_shadows(on: bool) -> void:
 	for t in _tiles.values():
 		for key in t["mmi"]:
 			(t["mmi"][key] as MultiMeshInstance3D).cast_shadow = mode if TREE_PARTS.has(key) or String(key).begins_with(IMPOSTOR_PREFIX) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for mi in _near_trees.values():
+		(mi as MultiMeshInstance3D).cast_shadow = mode
 	for mp in _model_mmis:   # pack trees follow the setting (the other models keep theirs)
 		if _model_mmis[mp] != null and is_tree_path(String(mp)):
 			(_model_mmis[mp] as MultiMeshInstance3D).cast_shadow = mode
@@ -1306,6 +1447,8 @@ func _on_reset() -> void:
 	_tile_ids.clear()
 	_id_tile.clear()
 	_dirty_tiles.clear()
+	for mi in _near_trees.values():
+		(mi as MultiMeshInstance3D).multimesh.instance_count = 0
 	for e in entities.entities.values():
 		if e["type"] != "tree" and not e["type"] in SCATTER_TYPES:
 			_spawn_node(e, false)
@@ -1360,7 +1503,7 @@ func _tree_packed(e: Dictionary) -> Dictionary:
 func _warm_tile(k: Vector2i, t0: int) -> bool:
 	for id in _tile_ids.get(k, {}):
 		var e := entities.get_entity(id)
-		if e.is_empty() or e["type"] != "tree" or not _tree_pack(e).is_empty():
+		if e.is_empty() or e["type"] != "tree" or not _tree_pack(e).is_empty() or not _far_variants(e).is_empty():
 			continue
 		var cached: Array = _tree_cache.get(int(id), [])
 		if not cached.is_empty() and String(cached[0]) == _tree_sig(e):
