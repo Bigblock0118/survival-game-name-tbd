@@ -787,6 +787,8 @@ func queue_regions_near(points: Array, reach: float) -> int:
 func step_regions(budget_ms: float) -> void:
 	if gen == null:
 		return
+	if not gen._cache_check.is_empty():   # placement caches no region still to be made reads (question 1602)
+		GenPlacement.drop_some(gen, mini(GenPlacement.DROP_BUDGET_US, int(budget_ms * 1000.0)))
 	if not _carve_todo.is_empty():
 		_carve_next(false, mini(CARVE_BUDGET_US, int(budget_ms * 1000.0)))
 		return
