@@ -12,3 +12,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-21): in words: the first camp stands whole; most others are fallen in at different states of decay, with whole ones still appearing rarely (a mix of option b and c). NEEDS CODE (decay states for lean-tos: missing rafters, thatch on the ground).**
 1212. **Is a lean-to too generous a find?** Taken down, one gives 4 oak posts, 3 hewn beams, 4 rafter poles, 2 wattle panels, 12 grass thatch bundles and a leaf bed, on top of the poles, withies and cord lying beside it.
      Options: (a) keep it (recommended: the timbers can't be cut without an axe early on, and the lean-to teaches building); (b) make its pieces weathered (low quality, short-lived) so they are worth less than new ones; (c) fewer camps get a lean-to (only the first, or one in three).
+     **Answered by Block (2026-12-21): (a), keep a lean-to's yield as it is.**
