@@ -22,6 +22,10 @@ static func plant(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	if Gathering.plant_picked(e) and not e.has("left"):
 		b.info = "Picked clean: grows back in about %s" % Fires.game_time(Gathering.regrow_left(c.authority, e))
 		b.acts.append(["E", "Nothing to gather yet", false])
+	elif not e.has("left") and pd.has("gives_stage") and not (PlantGrowth.ready(e, c.authority.clock.hours) and PlantGrowth.fruit_ready(e, c.authority.clock.hours)):
+		# a berry bush out of its fruit season, or still young
+		b.info = PlantGrowth.too_young_text(e, c.authority.clock.hours) if not PlantGrowth.ready(e, c.authority.clock.hours) else PlantGrowth.unripe_text(e)
+		b.acts.append(["E", "No ripe fruit now", false])
 	elif Gathering.plant_dug(e) and not e.has("left"):
 		var verb := "Cut" if Gathering.dig_action(e) == "cut" else "Dig out"
 		if Gathering.can_dig_plant(tool, e):

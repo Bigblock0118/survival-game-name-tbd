@@ -70,6 +70,15 @@ static func month(hours: float) -> int:
 	return clampi(int(day_of_year(hours) / month_days()), 0, per * 4 - 1)
 
 
+## "early spring", "mid summer", ... for a month number 0-11 (lower case, mid-sentence).
+static func month_label(m: int) -> String:
+	var c := cfg()
+	var per := int(c["months_per_season"])
+	var parts: Array = c["month_parts"]
+	var seasons: Array = c["seasons"]
+	return ("%s %s" % [str(parts[mini(m % per, parts.size() - 1)]), str(seasons[clampi(m / per, 0, seasons.size() - 1)])]).to_lower()
+
+
 ## "Early spring", "Mid summer", ...
 static func month_name(hours: float) -> String:
 	var c := cfg()

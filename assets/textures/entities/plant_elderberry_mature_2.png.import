@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://insy8ejgfisn"
+path="res://.godot/imported/plant_elderberry_mature_2.png-19c7263f8d9579163a51d266604dc65e.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_elderberry_mature_2.png"
+dest_files=["res://.godot/imported/plant_elderberry_mature_2.png-19c7263f8d9579163a51d266604dc65e.image"]
+
+[params]
+

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://de3eopidmq78n"
+path="res://.godot/imported/plant_raspberry.png-6332253e712b844c0f446afcbae491c0.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_raspberry.png"
+dest_files=["res://.godot/imported/plant_raspberry.png-6332253e712b844c0f446afcbae491c0.image"]
+
+[params]
+

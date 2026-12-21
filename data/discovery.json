@@ -160,6 +160,8 @@
     {"id": "pole_rafter", "on": ["item:pole"], "with": [["action:chop"]], "text": "Trimmed and notched at the foot, a pole like this would lean as a rafter."},
     {"id": "reeds_thatch", "on": ["item:reeds", "plant:reeds"], "with": [], "text": "Reeds shed rain. Bundled and tied, they'd thatch a roof."},
     {"id": "cattail", "on": ["plant:cattail"], "with": [], "text": "The roots are starchy food. The fluffy heads would catch a spark."},
+    {"id": "berry_bush", "on": ["plant:raspberry", "plant:blackberry", "plant:elderberry"], "with": [], "text": "Berries, when the fruit is ripe. They'd spoil in a couple of days, but dried on a rack they'd keep."},
+    {"id": "elder_raw", "on": ["item:elderberries"], "with": [], "text": "Elderberries are sour and bitter raw, and they'd turn the stomach. Boil them first."},
     {"id": "carcass", "on": ["carcass"], "with": [["action:butcher"]], "text": "Skin first, then the guts, then joint it. Nothing should go to waste: hide, sinew, bone, fat."},
     {"id": "carcass_bare", "on": ["carcass"], "with": [], "text": "I'd need a sharp edge to skin and joint this."},
     {"id": "bone", "on": ["item:bone"], "with": [["hammerstone"]], "text": "Cracked with a stone, this would give marrow and splinters to grind into an awl or a needle."},

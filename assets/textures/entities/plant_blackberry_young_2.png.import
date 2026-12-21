@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bg5x4ootdhfmu"
+path="res://.godot/imported/plant_blackberry_young_2.png-c404f012f028eb82ce7f05b995c5d2fd.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_blackberry_young_2.png"
+dest_files=["res://.godot/imported/plant_blackberry_young_2.png-c404f012f028eb82ce7f05b995c5d2fd.image"]
+
+[params]
+
