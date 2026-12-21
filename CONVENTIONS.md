@@ -125,7 +125,10 @@ when this file and they disagree, they win. Keep this file in step with them
   godot --headless --path . --import
   godot --headless --path . -s res://tests/smoke_test.gd   # ends "0 failed"
   godot --headless --path . -s res://tests/boot_test.gd    # "BOOT TEST DONE"
+  godot --headless --path . -s res://tests/walk_test.gd    # "WALK TEST: 0 failed"
   ```
+- CI's walk check (`tests/walk_test.gd`) fails on any frame over 300 ms while
+  sprinting into new land on High: keep big jobs spread over frames.
 - The smoke test is a list of named steps (`_steps()` in
   `tests/smoke_test.gd`); add a new check as a new row there. CI runs it in
   4 shards (`-- --shard=I/4`), so a step must not rely on an earlier step.
