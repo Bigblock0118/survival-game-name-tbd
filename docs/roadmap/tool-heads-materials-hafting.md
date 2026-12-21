@@ -43,6 +43,7 @@ History supports it: Ötzi's copper axe (about 3300 BC) was a copper blade in a 
     Optional steps that need a tool run only if the tool is already carried.
   - Not yet: fewer fractures when pressure flaking.
   - **Built, burin and groove and splinter (Block's plan of 2026-12-16, first draft 2026-12-21):** form `burin` (`groove` tool action, a chert flake with a chisel corner), antler blanks, bone fishhooks, the bone hook and line and blank barbed points; see `docs/design/crafting.md`.
+  - **Built, antler awls and needles (question 1311, Block 2026-12-21: clearly better):** an antler blank makes a bone awl or eyed needle in antler (`antler_awl`, `antler_needle`); the bone-splinter route stays.
 - **Built, third step (M4.1 batch 4, bows and spear-throwers, first draft):**
   - **Elm and yew trees** (question 26, Block: species added when an item needs them): elms along the lowland waters, the odd yew under the forest canopy and in the hills, with their own bark, crown, leaf-card and end-grain art and shapes (a vase-shaped elm, a low dark dome of yew).
     Felled, they give elm and yew raw timber.

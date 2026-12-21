@@ -167,7 +167,8 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
       **Fur treatment** (question 9, Block): right-click tallow or beeswax into the open air to rub one into the first untreated fur garment you wear or carry; soaked, it keeps 80% of its warmth (`Clothing.treat`).
       Fat lamps still to come (with M5 lighting).
   - **Bone and antler working (placed by Block, 2026-12-16):** a knapped burin cuts grooves to split out blanks (the groove-and-splinter technique), carved into awls, needles, hooks and harpoon points.
-    Built (first draft, 2026-12-21): the burin, antler blanks, fishhooks, the hook and line and blank barbed points; awls and needles stay made from bone splinters (question 1311).
+    Built (first draft, 2026-12-21): the burin, antler blanks, fishhooks, the hook and line and blank barbed points; awls and needles also come from antler blanks, clearly better than the bone-splinter ones (question 1311, answered by Block 2026-12-21: option c; built on branch `claude/project-thread-smto5p`, PR open). The bone-splinter route stays.
+    Open: the antler awl and needle's name and stitch speed (questions 1450 and 1451).
     A carving system for the bone that butchery gives (see "Hunting, trapping, fishing and butchering" under "Tool stages").
   - **Weaving and twining (placed by Block, 2026-12-16):** its own pattern system (over and under on a grid), for mats, baskets and fish traps from withies.
     - **How it plays (decided by Block, 2026-12-16):** click each crossing to match.
