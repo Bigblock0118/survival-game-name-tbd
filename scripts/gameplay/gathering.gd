@@ -418,10 +418,12 @@ static func cure_cell(a: GameAuthority, cell: Vector2i) -> void:
 	ActiveArea.mark(a, cell)
 	if h <= 0.0:
 		return
+	Husbandry.pen_pass_begin(a)   # each pen worked out once for the cell's kept animals
 	for id in a.entities.ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL):
 		var e: Dictionary = a.entities.get_entity(id)
 		if not e.is_empty():
 			cure_entity(a, id, e, h)
+	Husbandry.pen_pass_end(a)
 
 
 ## Step up to `n` active-area cells that are owed hours (the spread curing

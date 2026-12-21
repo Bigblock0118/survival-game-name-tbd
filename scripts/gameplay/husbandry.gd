@@ -281,13 +281,39 @@ static func barrier(a: GameAuthority, p: Vector3) -> bool:
 	return VoxelDefs.is_shape(s) and VoxelDefs.seals(s)
 
 
-## The pen around p: {"closed", "cells" (Vector2i list), "water", "cover", "ys"
-## (ground height by cell)}.
-## Flood fill of walkable columns from p, up to pen_max_cells.
+## While a curing cell is stepped (`pen_pass_begin` .. `pen_pass_end`, from
+## `Gathering.cure_cell`), each pen is worked out once and shared by every
+## kept animal in it (the efficiency audit, Block, question 1600: a flood fill
+## cost about 17 ms, and every animal of a pen paid it in the same frame).
+## A block edit during the pass starts the memo again.
+const PEN_PASS_META := "pen_pass"
+
+
+static func pen_pass_begin(a: GameAuthority) -> void:
+	a.set_meta(PEN_PASS_META, {"edits": a.world.edit_count, "by_cell": {}})
+
+
+static func pen_pass_end(a: GameAuthority) -> void:
+	if a.has_meta(PEN_PASS_META):
+		a.remove_meta(PEN_PASS_META)
+
+
+## The pen around p: {"closed", "cells" (Vector2i list), "inside" (the same
+## cells as Dictionary keys), "water", "cover", "ys" (ground height by cell)}.
+## Flood fill of walkable columns from p, up to pen_max_cells. Read only: in a
+## curing pass the same Dictionary goes to every animal of the pen.
 static func pen_of(a: GameAuthority, p: Vector3) -> Dictionary:
 	var c := cfg()
 	var cap := int(c.get("pen_max_cells", 400))
 	var start := Vector2i(floori(p.x), floori(p.z))
+	var memo: Dictionary = a.get_meta(PEN_PASS_META) if a.has_meta(PEN_PASS_META) else {}
+	if not memo.is_empty():
+		if int(memo["edits"]) != a.world.edit_count:
+			memo["edits"] = a.world.edit_count
+			memo["by_cell"] = {}
+		var hit: Dictionary = (memo["by_cell"] as Dictionary).get(start, {})
+		if not hit.is_empty():
+			return hit
 	var ys := {start: p.y}
 	var queue: Array[Vector2i] = [start]
 	var cells: Array[Vector2i] = []
@@ -330,7 +356,17 @@ static func pen_of(a: GameAuthority, p: Vector3) -> Dictionary:
 						break
 				if water:
 					break
-	return {"closed": closed, "cells": cells, "water": water, "cover": cover, "ys": ys}
+	var inside := {}
+	for k in cells:
+		inside[k] = true
+	var out := {"closed": closed, "cells": cells, "inside": inside, "water": water, "cover": cover, "ys": ys}
+	if not memo.is_empty():
+		# Every cell the fill reached is in the same pen (or the same too-big
+		# open stretch, where only "closed" is read), so any animal standing
+		# on one of them gets this answer.
+		for k in cells:
+			memo["by_cell"][k] = out
+	return out
 
 
 # --- needs, growth, breeding (with curing) ---------------------------------------
@@ -395,13 +431,14 @@ static func _breed(a: GameAuthority, id: int, e: Dictionary, pen: Dictionary) ->
 	if every <= 0.0 or a.clock.hours < float(e.get("bred_h", e.get("born_h", 0.0))) + every:
 		return
 	var cells: Array = pen["cells"]
+	var inside: Dictionary = pen["inside"]
 	var mates := 0
 	var crowd := 0
 	for o in a.entities.typed("animal"):
 		if not is_kept(o) or int(o["id"]) == id:
 			continue
 		var k := Vector2i(floori((o["pos"] as Vector3).x), floori((o["pos"] as Vector3).z))
-		if not cells.has(k):
+		if not inside.has(k):
 			continue
 		crowd += 1
 		if o["species"] == e["species"] and not is_young(o) and float(o.get("fed", 0.0)) >= 0.5:
