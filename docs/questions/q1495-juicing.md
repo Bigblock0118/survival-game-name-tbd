@@ -13,6 +13,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (c), straining stains the cloth red or purple, which later counts as a dyed cloth.** Not built yet: needs code and a stained look (art preview first), sent to the coordinator.
 1497. **What is juice for, besides drinking?** Built: drunk, or left to ferment into berry wine.
      Options: (a) **dye and paint later** (recommended: blackberry and elderberry juice stain cloth and wood; ties to pigments and question 1463); (b) boiled down with honey into a syrup or jam that keeps; (c) both.
+      **Answered by Block (2026-12-21, on a card): (c), both: dye and paint, and juice boiled down with honey into a syrup or jam that keeps.** Not built yet: later work, sent to the coordinator.
 1498. **Should berry wine need honey or a closed jar?** Built: any juice in a container that doesn't leak ferments in two days, open or lidded, like birch sap.
      Options: (a) **keep it as built** (recommended for a first draft); (b) only in a lidded jar or stoppered skin, so it doesn't turn to vinegar first; (c) a spoon of honey makes it stronger and longer-keeping.
 1499. **Are the numbers right?** Built: four handfuls make one mash; a mash gives 0.15 l of juice through cloth (0.13 l for elderberries), 70% of that through a grass basket; juice ferments after 48 game hours; berry wine sours after 96 open hours; juice gives 450 kcal per litre (elderberry 400), wine 300.
