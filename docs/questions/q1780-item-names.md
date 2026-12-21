@@ -16,7 +16,7 @@ Every option keeps item, block and plant IDs as they are, so saves keep loading.
       The strong ones are Withies (to willow rods) and Pole travois (to pole drag sled); the maybe ones are Wattle, Daub, Cob, Boughs, Hewn beam, Pen hurdle, Chinked, Ridge cap and the Pole upright / Wooden post pair.
       Wattle, daub, boughs, pole uprights and the tamping rammer came from your own building answers (questions 1140 to 1145), so they stay unless you say otherwise.
       Options: (a) **rename the two strong ones only, and keep your own building words** (recommended); (b) rename the strong ones and the maybe ones except your own building words; (c) rename everything listed, your own words included; (d) keep all of them.
-      Open.
+      **Answered by Block (2026-12-21):** (a) Withies becomes "Willow rods" and Pole travois becomes "Pole drag sled"; wattle, daub, cob, boughs, pole upright and tamping rammer stay.
 
 1782. **Fire, metal and clay words:** which of these to make plainer?
       The strong ones are Amadou (to prepared tinder fungus, with Horse-hoof fungus becoming Hoof fungus), Fireclay tuyere (to blast nozzle), Copper cake (to copper ingot), Potsherd (to pottery shard) and Grog (to Crushed pottery (grog)); the maybe ones are Stone mortar (the word also means building cement) and "quench" in the guide.
