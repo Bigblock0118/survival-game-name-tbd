@@ -1664,6 +1664,16 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 		for d in dc["camps"]["loot"][part]:
 			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
 				errors.append("discovery.json: camp loot '%s' names an unknown item" % part)
+	var decay: Dictionary = dc.get("camps", {}).get("decay", {})
+	if dc.has("camps") and (decay.get("weights", []) as Array).size() != Camps.DECAY_STATES.size():
+		errors.append("discovery.json: camps decay weights need one number per decay state")
+	for lst in decay.get("fallen", []):
+		for d in lst:
+			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+				errors.append("discovery.json: camps decay fallen names an unknown item")
+	for d in dc.get("camps", {}).get("loot_vary", {}).get("pool", []):
+		if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+			errors.append("discovery.json: camps loot_vary pool names an unknown item")
 	var pieces: Dictionary = dc.get("camps", {}).get("lean_to_pieces", {})
 	for kind in ["post", "beam", "wall", "roof", "bed"] if dc.has("camps") else []:
 		var d = pieces.get(kind)
