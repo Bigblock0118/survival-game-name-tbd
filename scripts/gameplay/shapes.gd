@@ -389,6 +389,7 @@ static func _remove(a: GameAuthority, b: Vector3i) -> void:
 
 static func _remove_one(a: GameAuthority, b: Vector3i) -> void:
 	a.world.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	a.world.redraw_above_sides(b)   # a roof piece beside a ridge beam
 	# What stood on it is checked next wave (and items resting on it settle).
 	for ci in VoxelDefs.MICRO_CELLS:
 		a.disturb(b * 2 + VoxelDefs.cell_coords(ci))

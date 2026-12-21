@@ -192,6 +192,61 @@ static func run(t) -> void:
 	var low_tris := _tris(w, cc, [[Vector3i(0, 1, 1), cap_low]]) - base
 	var flush := _tris(w, cc, roof + [[Vector3i(0, 1, 1), cap_low]]) - base
 	t.check(flush == roof_tris + low_tris, "a cap that already meets the roof edges gets none")
+	_bare_ridge(t, w, cc)
+
+
+## The roof runs on up to a bare ridge beam (Kyle, 2026-12-21): its covering
+## stopped at its own block's edge, short of the beam in the next block.
+static func _bare_ridge(t, w: VoxelWorld, cc: Vector3i) -> void:
+	var south := BlockRegistry.state_of("thatch_roof", {"facing": "south", "pitch": "1_1", "part": "low", "frame": "none"})
+	var north := BlockRegistry.state_of("thatch_roof", {"facing": "north", "pitch": "1_1", "part": "low", "frame": "none"})
+	var low := BlockRegistry.state_of("beam", {"axis": "x", "level": "low"})
+	var high := BlockRegistry.state_of("beam", {"axis": "x", "level": "high"})
+	var base := _tris(w, cc, [])
+	var beam_tris := _tris(w, cc, [[Vector3i(0, 1, 1), low]]) - base
+	var one_tris := _tris(w, cc, [[Vector3i(0, 0, 0), south]]) - base
+	# On the lower row's top, a block up: the usual place for a ridge beam.
+	var lone := _tris(w, cc, [[Vector3i(0, 0, 0), south], [Vector3i(0, 1, 1), low]]) - base
+	t.check(lone == one_tris + beam_tris + 12, "a lone roof row runs on over a bare ridge beam a block up (%d vs %d + %d)" % [lone, one_tris, beam_tris])
+	var level := _tris(w, cc, [[Vector3i(0, 0, 0), south], [Vector3i(0, 0, 1), high]]) - base
+	t.check(level == one_tris + beam_tris + 12, "and over one level with its top piece (%d)" % level)
+	var both := [[Vector3i(0, 0, 0), south], [Vector3i(0, 0, 2), north], [Vector3i(0, 1, 1), low]]
+	var met := _tris(w, cc, both) - base
+	t.check(met == one_tris * 2 + beam_tris + 24 + 12, "two rows meet over it, the gable ends closed (%d)" % met)
+	var across := _tris(w, cc, [[Vector3i(0, 0, 0), south], [Vector3i(0, 1, 1), BlockRegistry.state_of("beam", {"axis": "z", "level": "low"})]]) - base
+	t.check(across == one_tris + beam_tris, "a beam running the other way gets none")
+	# A beam under a roof that climbs on over it is left alone.
+	var on_over := [[Vector3i(0, 0, 0), south], [Vector3i(0, 1, 1), south]]
+	var t0 := _tris(w, cc, on_over) - base
+	var t1 := _tris(w, cc, on_over + [[Vector3i(0, 0, 1), high]]) - base
+	t.check(t1 == t0 + beam_tris, "a beam under a roof that climbs on over it gets none (%d vs %d)" % [t1, t0])
+	# Every pitch, level and side: the slab meets the covering's own edge and
+	# comes at least to the beam's side.
+	var tb := BlockRegistry.tables()
+	var fine := true
+	for pitch in [["1_1", "low"], ["1_2", "low"], ["1_2", "high"], ["2_1", "high"]]:
+		for lv in Beams.LEVELS:
+			for ax in ["x", "z"]:
+				var f: Array = ["south", "north"] if ax == "x" else ["east", "west"]
+				var a := BlockRegistry.state_of("bark_roof", {"facing": f[0], "pitch": pitch[0], "part": pitch[1], "frame": "rafter"})
+				var b := BlockRegistry.state_of("bark_roof", {"facing": f[1], "pitch": pitch[0], "part": pitch[1], "frame": "rafter"})
+				var c := ChunkMesher.ridge_carry(BlockRegistry.state_of("beam", {"axis": ax, "level": lv}), PackedInt32Array([a, b, 0, 0]), 0,
+					tb["roof_kind"], tb["boxes"], tb["box_first"], tb["box_count"], tb["slopes"], tb["slope_first"], tb["slope_count"])
+				var ok := c.size() == 14 and c[0] >= 0.375 and is_equal_approx(c[0], c[6]) and is_equal_approx(c[1], c[7]) and c[13] > 0.5
+				if not ok:
+					print("  ", pitch, " ", lv, " ", ax, " ", c)
+				fine = fine and ok
+	t.check(fine, "at every pitch and beam level both rows reach the beam and close the ridge")
+	# Drawn closed, it is closed: it seals and keeps rain off like a cap.
+	for s in both:
+		w.set_block(AT.x + s[0].x, AT.y + s[0].y, AT.z + s[0].z, s[1])
+	var rb := AT + Vector3i(0, 1, 1)
+	t.check(Shelters.roofed(w, rb + Vector3i(0, -2, 0), 4) and Roofs.ridge_closed(w, rb, low)
+		and is_equal_approx(Shelters.block_insulation(w, rb), Shelters.block_insulation(w, AT)), "a bare ridge the roof closes over keeps rain off and heat in like the roof")
+	w.set_block(AT.x, AT.y, AT.z + 2, VoxelDefs.AIR)
+	t.check(not Shelters.roofed(w, rb + Vector3i(0, -2, 0), 4), "with one side open it doesn't")
+	for s in both:
+		w.set_block(AT.x + s[0].x, AT.y + s[0].y, AT.z + s[0].z, VoxelDefs.AIR)
 
 
 ## The parts BuildingJoins draws for the piece at `at` with `spots` set

@@ -19,3 +19,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The mesher (`ChunkMesher._ridge_saddle`, from the `roof_kind` registry table: 1 a cap along x, 2 along z, 3 a covering) now carries each side's covering on over such a cap to an apex over its middle, at that side's pitch and thickness, drawn with the cap's texture; a lone side is mirrored.
   Where the ridge ends (no cap of the same kind beyond it), the saddle is closed with an end face from the cap's top up to its outline, so the gable end shows no open gap.
   A cap one block up and set low already meets the roof edges and gets none.
+- A roof runs on up to a bare ridge beam (asked for by Kyle, 2026-12-21: the roof should go all the way up its frame; before, a covering ended at its own block's edge, a gap short of the beam in the next block).
+  The mesher (`ChunkMesher.ridge_carry`, drawn by `_carry_faces` in the beam's block; `roof_kind` 4 a bare beam along x, 5 along z) carries each side's covering on at its own pitch, over the beam to its middle, or up against the beam's side when it meets it.
+  It works for a beam level with the top roof pieces or one block up, not where something stands on the beam or the roof climbs on over it.
+  A lone side stays a lone side; two sides that meet close the ridge, gable ends too, and then the beam seals, keeps rain off and keeps heat in like the roof beside it (`Roofs.ridge_closed`, `ridge_coverings`; question 1810).
+  An edit to a roof piece redraws the beam's chunk when it is a diagonal neighbour (`VoxelWorld.redraw_above_sides`).

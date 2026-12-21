@@ -470,6 +470,105 @@ static func _slope_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 			ii.append(base + 3)
 
 
+## The upper edge of roof covering n beside a ridge block, on its `sgn` side
+## (-1 or +1 across the ridge): [the edge's top, the slab's thickness, its rise
+## per metre toward the ridge], heights from n's own floor. Empty when n is no
+## straight covering that rises to the face it shares with the ridge.
+static func roof_edge(n: int, along_x: bool, sgn: int, roof_kind: PackedByteArray,
+		slopes: PackedFloat32Array, slope_first: PackedInt32Array, slope_count: PackedInt32Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if n < 0 or n >= roof_kind.size() or roof_kind[n] != 3 or n >= slope_count.size() or slope_count[n] == 0:
+		return out
+	# The covering's slab is its widest slope (a rafter's is narrow).
+	var best := -1
+	var area := 0.0
+	for k in slope_count[n]:
+		var i := (slope_first[n] + k) * 8
+		var a := (slopes[i + 3] - slopes[i]) * (slopes[i + 5] - slopes[i + 2])
+		if a > area:
+			area = a
+			best = i
+	if best < 0:
+		return out
+	# Across the ridge (`ax`: x or z), the slab's extent and its rise, and its
+	# rise along the ridge (which must be none).
+	var ax := 2 if along_x else 0
+	var lo := slopes[best + ax]
+	var hi := slopes[best + 3 + ax]
+	var up := slopes[best + (7 if along_x else 6)]
+	var aside := slopes[best + (6 if along_x else 7)]
+	var face := 1.0 if sgn < 0 else 0.0
+	if hi - lo < 0.01 or (face == 1.0 and hi < 0.99) or (face == 0.0 and lo > 0.01) or absf(aside) > 0.01:
+		return out
+	var r := up / (hi - lo) * (-1.0 if sgn > 0 else 1.0)
+	if r <= 0.01:
+		return out
+	out.append_array([slopes[best + 4] + up * (face - lo) / (hi - lo), slopes[best + 4] - slopes[best + 1], r])
+	return out
+
+
+## The roof carried on to a bare ridge beam (asked for by Kyle, 2026-12-21:
+## the roof should go all the way up its frame). A covering ends at its own
+## block's edge, which left a gap of open air before the beam in the next
+## block. Per side (-1, +1), the covering beside beam m, or the one a block
+## lower whose edge comes out at the beam's floor (`sides`: the states [-1
+## level, +1 level, -1 lower, +1 lower]), runs on at its own pitch: over the
+## beam to its middle, or up against the beam's side when it meets it.
+## Empty when neither side reaches it; else 14 floats, per side [how far in it
+## runs (0: nothing), its bottom at the block's edge, thickness, rise per metre,
+## 1 when taken from the block lower, its top end's height], then the beam's
+## top and 1 when the two sides close the ridge between them (also what Roofs.ridge_closed answers).
+static func ridge_carry(m: int, sides: PackedInt32Array, above: int, roof_kind: PackedByteArray,
+		boxes: PackedFloat32Array, box_first: PackedInt32Array, box_count: PackedInt32Array,
+		slopes: PackedFloat32Array, slope_first: PackedInt32Array, slope_count: PackedInt32Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if box_count[m] == 0:
+		return out
+	var along_x := roof_kind[m] == 4
+	var bi := box_first[m] * 6
+	var near := boxes[bi + (2 if along_x else 0)]   # the beam's side, in from the block's edge
+	var beam_lo := boxes[bi + 1]
+	var beam_top := boxes[bi + 4]
+	out.resize(14)
+	out[12] = beam_top
+	var any := false
+	for si in 2:
+		var lower := 0
+		var edge := roof_edge(sides[si], along_x, -1 if si == 0 else 1, roof_kind, slopes, slope_first, slope_count)
+		if edge.is_empty():
+			edge = roof_edge(sides[si + 2], along_x, -1 if si == 0 else 1, roof_kind, slopes, slope_first, slope_count)
+			if edge.is_empty():
+				continue
+			lower = 1
+		var top := edge[0] - float(lower)
+		var bot := top - edge[1]
+		if top <= 0.0:
+			continue   # it ends below this block: another piece goes between
+		var over := bot + edge[2] * near >= beam_top - 0.02
+		var under := top + edge[2] * near <= beam_lo + 0.02
+		var run := 0.5 if over or under else near
+		# Something stands on the beam (a roof running on over it, a post).
+		if above != AIR and top + edge[2] * run > 1.01:
+			continue
+		var o := si * 6
+		out[o] = run
+		out[o + 1] = bot
+		out[o + 2] = edge[1]
+		out[o + 3] = edge[2]
+		out[o + 4] = lower
+		out[o + 5] = top + edge[2] * run
+		any = true
+	if not any:
+		out.clear()
+		return out
+	if out[0] > 0.0 and is_equal_approx(out[0], out[6]):
+		if out[0] < 0.5:
+			out[13] = 1.0   # both up against the beam, which fills the gap
+		elif absf(out[5] - out[11]) < 0.02 and out[1] + out[3] * near >= beam_top - 0.02:
+			out[13] = 1.0   # they meet over the beam's middle
+	return out
+
+
 ## A ridge saddle for the ridge cap at pad index p (Block asked that building
 ## pieces join seamlessly): where a roof covering beside the cap rises toward
 ## it and ends above the cap's top, two slabs carry each side's roof on to an
@@ -491,50 +590,12 @@ static func _ridge_saddle(pad: PackedInt32Array, p: int, m: int, roof_kind: Pack
 	var rise := PackedFloat32Array([0.0, 0.0])
 	for si in 2:
 		var sgn := -1 if si == 0 else 1
-		var n: int = pad[p + sgn * step]
-		if n >= roof_kind.size() or roof_kind[n] != 3 or n >= slope_count.size() or slope_count[n] == 0:
+		var edge := roof_edge(pad[p + sgn * step], along_x, sgn, roof_kind, slopes, slope_first, slope_count)
+		if edge.is_empty():
 			continue
-		# The covering's slab is its widest slope (a rafter's is narrow).
-		var best := -1
-		var area := 0.0
-		for k in slope_count[n]:
-			var i := (slope_first[n] + k) * 8
-			var a := (slopes[i + 3] - slopes[i]) * (slopes[i + 5] - slopes[i + 2])
-			if a > area:
-				area = a
-				best = i
-		if best < 0:
-			continue
-		var lo := Vector3(slopes[best], slopes[best + 1], slopes[best + 2])
-		var hi := Vector3(slopes[best + 3], slopes[best + 4], slopes[best + 5])
-		var sx := slopes[best + 6]
-		var sz := slopes[best + 7]
-		# The shared face in the neighbour's block, and how its slab rises
-		# toward it (it must rise toward the cap and reach the face).
-		var face := 1.0 if sgn < 0 else 0.0
-		var u := 0.0
-		var r := 0.0
-		if along_x:
-			if absf(hi.z - lo.z) < 0.01 or (face == 1.0 and hi.z < 0.99) or (face == 0.0 and lo.z > 0.01):
-				continue
-			u = (face - lo.z) / (hi.z - lo.z)
-			r = sz / (hi.z - lo.z) * (-1.0 if sgn > 0 else 1.0)
-			if absf(sx) > 0.01:
-				continue
-			tops[si] = lo.y + (hi.y - lo.y) + sz * u
-		else:
-			if absf(hi.x - lo.x) < 0.01 or (face == 1.0 and hi.x < 0.99) or (face == 0.0 and lo.x > 0.01):
-				continue
-			u = (face - lo.x) / (hi.x - lo.x)
-			r = sx / (hi.x - lo.x) * (-1.0 if sgn > 0 else 1.0)
-			if absf(sz) > 0.01:
-				continue
-			tops[si] = lo.y + (hi.y - lo.y) + sx * u
-		if r <= 0.01:
-			tops[si] = -1.0
-			continue
-		thick[si] = hi.y - lo.y
-		rise[si] = r
+		tops[si] = edge[0]
+		thick[si] = edge[1]
+		rise[si] = edge[2]
 	if tops[0] < 0.0 and tops[1] < 0.0:
 		return out
 	if maxf(tops[0], tops[1]) <= cap_top + 0.02:
@@ -596,6 +657,50 @@ static func _ridge_end(vv: PackedVector3Array, nn: PackedVector3Array, cc: Packe
 				ii.append_array([base + t[0], base + t[1], base + t[2]])
 			else:
 				ii.append_array([base + t[0], base + t[2], base + t[1]])
+
+
+## Draws `ridge_carry` for the bare beam m at pad index p (`at`: its padded
+## world block, for the tints), each side in its own covering, and closes the
+## ends where the ridge stops.
+static func _carry_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, corners: PackedVector3Array, normals: PackedVector3Array, pad: PackedInt32Array, p: int, m: int,
+		bpos: Vector3, at: Vector3i, roof_kind: PackedByteArray,
+		boxes: PackedFloat32Array, box_first: PackedInt32Array, box_count: PackedInt32Array,
+		slopes: PackedFloat32Array, slope_first: PackedInt32Array, slope_count: PackedInt32Array,
+		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array) -> void:
+	var along_x := roof_kind[m] == 4
+	var step := P if along_x else 1
+	var sides := PackedInt32Array([pad[p - step], pad[p + step], pad[p - step - P2], pad[p + step - P2]])
+	var c := ridge_carry(m, sides, pad[p + P2], roof_kind, boxes, box_first, box_count, slopes, slope_first, slope_count)
+	if c.is_empty():
+		return
+	for si in 2:
+		var o := si * 6
+		var run := c[o]
+		if run <= 0.0:
+			continue
+		var lower := int(c[o + 4])
+		var n := sides[si + 2 * lower]
+		var q := at + (Vector3i(0, 0, 1) if along_x else Vector3i(1, 0, 0)) * (-1 if si == 0 else 1) - Vector3i(0, lower, 0)
+		var dy := c[o + 3] * run
+		var a0 := 0.0 if si == 0 else 1.0 - run
+		var y0 := c[o + 1] if si == 0 else c[o + 1] + dy
+		var d := dy if si == 0 else -dy
+		var slab := PackedFloat32Array([0.0, y0, a0, 1.0, y0 + c[o + 2], a0 + run, 0.0, d]) if along_x \
+			else PackedFloat32Array([a0, y0, 0.0, a0 + run, y0 + c[o + 2], 1.0, d, 0.0])
+		_slope_faces(vv, nn, cc, uu, ii, corners, normals, n, bpos, slab, 0, 1,
+			colors, side_as, shade, tex, _tint(q.x, q.y, q.z, 0), _hash(q.x, q.y, q.z))
+	if c[13] < 0.5 or c[0] < 0.5:
+		return
+	# The two sides meet over the beam: close the gable end above it.
+	var prof := PackedFloat32Array([c[12], c[1] + c[2], c[5], c[7] + c[8]])
+	var gable := sides[2 * int(c[4])]
+	var along := 1 if along_x else P
+	for e in 2:
+		var n: int = pad[p + (along if e == 1 else -along)]
+		if n >= roof_kind.size() or roof_kind[n] != roof_kind[m]:
+			_ridge_end(vv, nn, cc, uu, ii, gable, bpos, along_x, e, prof,
+				colors, side_as, shade, tex, _tint(at.x, at.y, at.z, 0), _hash(at.x, at.y, at.z))
 
 
 ## Faces of a shape block's quads (roof corners and hips): a slab over a
@@ -986,6 +1091,10 @@ static func build(snap: Dictionary) -> Dictionary:
 							if n >= roof_kind.size() or roof_kind[n] != roof_kind[m]:
 								_ridge_end(ov, on, oc, ou, oi, m, bpos, roof_kind[m] == 1, e, saddle,
 									colors, side_as, shade, tex, rt, rh)
+				elif shp[m] > 0 and m < roof_kind.size() and roof_kind[m] >= 4:
+					# A bare ridge beam: the roof beside it is carried on to it.
+					_carry_faces(ov, on, oc, ou, oi, corners, normals, pad, p, m, bpos, Vector3i(wx0 + x, wy0 + y, wz0 + z), roof_kind,
+						boxes, box_first, box_count, slopes, slope_first, slope_count, colors, side_as, shade, tex)
 				if shp[m] > 0:
 					_shape_faces(ov, on, oc, ou, oi, corners, normals, pad, op, off, p, m, bpos, boxes, box_first[m], box_count[m],
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z),

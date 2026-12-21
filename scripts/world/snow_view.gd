@@ -134,7 +134,7 @@ static func cover_height(w: VoxelWorld, x: int, z: int) -> float:
 						return float(my + 1) * 0.5
 		elif m == VoxelDefs.WATER:
 			return float(y + 1)
-		elif m != VoxelDefs.AIR and VoxelDefs.covers(m):
+		elif m != VoxelDefs.AIR and (VoxelDefs.covers(m) or Roofs.ridge_closed(w, Vector3i(x, y, z), m)):
 			return float(y) if w.is_shape_state(m) else float(y + 1)
 		y -= 1
 	return 0.0
