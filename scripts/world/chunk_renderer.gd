@@ -318,7 +318,9 @@ func _process_step(_delta: float) -> void:
 	_dispatch()
 	_upload(upload_budget)
 	if focus_node != null and is_instance_valid(focus_node):
+		var tg := Time.get_ticks_usec()
 		_step_groups(focus_node.global_position)
+		FrameTimes.add("chunk meshes: ground groups", tg)
 
 
 ## Metres around the focus that get meshed.
@@ -651,6 +653,8 @@ func _step_groups(focus: Vector3) -> void:
 		if made < GroundGroups.SPLIT_MESHES:
 			made += _split(g, false, GroundGroups.SPLIT_MESHES - made)
 	for g in groups.to_build():
+		if groups.room() <= 0:
+			break
 		var parts: Array = []
 		var members := {}
 		var missing := false
@@ -667,7 +671,7 @@ func _step_groups(focus: Vector3) -> void:
 				continue
 			parts.append([Vector3(cc * VoxelDefs.CHUNK), a[0]])
 			members[cc] = true
-		if not missing and groups.room() > 0:
+		if not missing:
 			groups.start(g, parts, members)
 	for r in groups.take_results():
 		_join(r[0], r[1], r[2])

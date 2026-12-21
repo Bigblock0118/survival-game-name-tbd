@@ -34,11 +34,12 @@ const NEAR_M := 48.0              # groups reaching this close to the focus stay
 const JOIN_IN := 40.0             # join when every chunk's middle is this far inside the view distance
 const SPLIT_IN := 16.0            # start making the chunks' own meshes again when one is within this of it
 const SPLIT_NOW := 4.0            # and split at once, ready or not, within this
-const RECHECK_M := 2.0            # camera movement that checks the groups again
+const RECHECK_M := 4.0            # camera movement that checks the groups again (no more than SPLIT_NOW)
 const SPLIT_MESHES := 12          # chunk meshes made again a frame for a split
 const KEEP_M := 16.0              # arrays are kept for groups this much beyond the joining distance
 const MAX_BUILDING := 2           # joins on the workers at once (they share them with the chunk mesher)
 const MAX_SWAPS := 2              # finished joins uploaded in a frame
+const SETTLE_MS := 300            # a group joins again only once its chunks stopped changing this long
 
 ## Group -> {chunk coord -> middle of its mesh's bounds (world)}: chunks that
 ## have an opaque surface.
@@ -49,7 +50,7 @@ var _nodes := {}
 ## show only water).
 var drawn := {}
 var _want := {}                   # group -> true: should be joined
-var _dirty := {}                  # group -> true: join again
+var _dirty := {}                  # group -> msec of its last change: join again once settled
 var _building := {}               # group -> task id
 var _results := []                # [group, arrays, members] from the workers
 var _mutex := Mutex.new()
@@ -76,7 +77,7 @@ func set_chunk(cc: Vector3i, mid: Variant) -> void:
 			_chunks[g] = {}
 		_chunks[g][cc] = mid
 	if _want.has(g):
-		_dirty[g] = true
+		_dirty[g] = Time.get_ticks_msec()
 
 
 func is_drawn(cc: Vector3i) -> bool:
@@ -131,7 +132,7 @@ func check(cam: Vector3, focus: Vector3, view: float) -> Array:
 				soon.append(g)
 		elif not _want.has(g) and far <= view - JOIN_IN:
 			_want[g] = true
-			_dirty[g] = true
+			_dirty[g] = Time.get_ticks_msec() - SETTLE_MS   # may join at once
 	for g in drawn.keys():
 		if not _chunks.has(g):
 			_want.erase(g)
@@ -151,12 +152,15 @@ func recheck() -> void:
 	_cam = Vector3(INF, INF, INF)
 
 
-## Groups to join now (not already being joined).
-## Groups waiting to be joined (not being joined now); `room()` of them can start.
+## Groups to join now: not being joined already, and none of their chunks
+## changed in the last SETTLE_MS (chunks streaming in, or meshed again for
+## their arrays, would each join the whole group again); `room()` of them
+## can start.
 func to_build() -> Array:
 	var out: Array = []
+	var now := Time.get_ticks_msec()
 	for g in _dirty:
-		if not _building.has(g):
+		if not _building.has(g) and now - int(_dirty[g]) >= SETTLE_MS:
 			out.append(g)
 	return out
 

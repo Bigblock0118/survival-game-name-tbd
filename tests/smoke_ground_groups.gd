@@ -147,8 +147,14 @@ static func run(t) -> void:
 		if r.groups._dirty.is_empty() and r._refetch.is_empty():
 			break
 	_settle(r, focus)
-	t.check(dropped and r.merged_chunk_count() == joined and r._refetch.is_empty(),
-		"chunks far from any group let go of their arrays and are meshed again when their group joins (%d of %d)" % [r.merged_chunk_count(), joined])
+	# Every group that wants to join is drawn with all its chunks (the world may
+	# have meshed more chunks since the first join when other steps ran first).
+	var all_back := not r.groups._want.is_empty()
+	for g in r.groups._want:
+		all_back = all_back and r.groups.drawn.has(g) \
+			and (r.groups.drawn[g] as Dictionary).size() == (r.groups._chunks[g] as Dictionary).size()
+	t.check(dropped and all_back and r.merged_chunk_count() >= joined and r._refetch.is_empty(),
+		"chunks far from any group let go of their arrays and are meshed again when their group joins (%d, %d at first)" % [r.merged_chunk_count(), joined])
 	r.view_distance = 20.0
 	_settle(r, focus)
 	r.view_distance = view0
