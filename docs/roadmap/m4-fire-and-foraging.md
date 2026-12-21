@@ -475,6 +475,9 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
   Voxel plant models for every stage (young, mature, flowering, fruiting, bare in winter), icons and ground models for the six new items, a field guide section.
   Design: `docs/design/berry-bushes.md`; report: `docs/report/2026-12-21-berry-bushes.md`; open questions 1460 to 1466 (`docs/questions/q1460-berry-bushes.md`): thorns, animals eating berries, next fruits, jam and dye, elderflower, replanting, numbers.
   Art looked at and approved by Block (2026-12-21), both looks of each stage in use (each stand picks one by where it grows).
+- **Berry juice (decided by Block, question 1495, 2026-12-21: mash, then strain):** berries pounded in the mortar into mash, squeezed through a cloth or grass basket into a set-down container, giving juice and pulp; juice ferments into berry wine, which sours; elderberry juice is unsafe until boiled.
+  Built on its own branch (`Juicing`; `docs/design/juicing.md`; report `docs/report/2026-12-21-juicing.md`); open questions 1496 to 1499 (`docs/questions/q1495-juicing.md`).
+  Waits on Block's look at the mash and pulp icons before the pull request is marked ready.
 - **M4, fire:** horse-hoof fungus (amadou) from birches, an ember-catching tinder that can also carry an ember to a new fire; milkweed fluff, mullein leaves and shredded cedar or juniper bark as tinder, like birch bark; spruce and pine resin mixed with charcoal and grass into pitch, to waterproof bark containers (resin glue is already in "Tools that need fire").
 - **Cordage, Stages 1–2:** dogbane or milkweed stem fibre, the strongest plant cordage, a step up from nettle; wild flax, retted like nettle, which later leads to linen for the deferred clothing system (see "Cordage").
 - **M4.1, hide work:** oak galls and oak bark tannin for tanning leather, beside brain tanning.

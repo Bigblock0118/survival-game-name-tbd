@@ -184,6 +184,7 @@ Systems, one file each:
 - [Animals, animal AI, hunting, butchery and traps](docs/design/animals-hunting-traps.md): species, animal AI, senses, herds, wounds, predators, hunting, butchery, traps.
 - [Beams, rafters and roofs](docs/design/beams-and-roofs.md): beams and rafters placed in runs, roof coverings, corners, layers.
 - [Berry bushes](docs/design/berry-bushes.md): raspberry, blackberry and elder bushes, fruit only in season (`gives_stage`, `picked_keeps`), dried and boiled berries.
+- [Berry juice and berry wine](docs/design/juicing.md): berries mashed in the mortar and strained through cloth or a grass basket into juice, fermenting into berry wine, raw elderberry juice (`Juicing`).
 - [Birch sap and syrup](docs/design/sap-and-syrup.md): tapping birches, sap, syrup, birch wine, tap scars.
 - [Block states, palettes and per-block data](docs/design/block-states.md): 16-bit block states from `data/blocks.json`, chunk palettes, per-block data.
 - [Building on half-height steps](docs/design/half-steps.md): pieces reaching down to or lying on a half step, door thresholds, whole blocks set into a step (`HalfSteps`).

@@ -1,0 +1,165 @@
+extends RefCounted
+## Smoke checks for berry juice (Juicing; asked for by Block, 2026-12-21,
+## question 1495: mash, then strain): berries ground into mash in the mortar,
+## mash squeezed through a cloth or grass basket into a set-down container,
+## juice fermenting into berry wine, raw elderberry juice, and the hints.
+
+
+static func run(t, site: Vector3i) -> void:
+	print("-- Juicing: mash, strain, ferment")
+	var a: GameAuthority = t.authority
+	a.survival_frozen = true
+	t._clear_inv()
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	t._stand(at + Vector3(0, 0, -1.0))
+	_data(t)
+	_mash(t, a, at)
+	_strain(t, a, at)
+	_elder(t, a, at)
+	_ferment(t, a)
+	t._clear_inv()
+
+
+static func _data(t) -> void:
+	for b in ["raspberries", "blackberries"]:
+		t.check(GameData.item(b).get("grinds_into", "") == "berry_mash" and Mortars.takes(b) == 4, "%s grind four to a berry mash" % b)
+	t.check(GameData.item("elderberries").get("grinds_into", "") == "elderberry_mash", "elderberries grind into elderberry mash")
+	for m in ["berry_mash", "elderberry_mash"]:
+		t.check(Juicing.is_mash(m) and Liquids.defs().has(str(Juicing.how(m)["liquid"])), "%s strains into a liquid" % m)
+	t.check(str(Liquids.defs()["berry_juice"].get("ferments_into", "")) == "berry_wine" and str(Liquids.defs()["berry_wine"].get("sours_into", "")) == "vinegar",
+		"berry juice ferments into berry wine, which sours into vinegar")
+	t.check(float(Juicing.strainers()["cloth"]) > float(Juicing.strainers()["grass_basket"]), "a cloth wrings out more juice than a grass basket")
+	t.check(WorldUses.sentence("berry_mash").contains("juice"), "berry mash's Leads-to line names its juice")
+
+
+static func _vessel(a: GameAuthority, at: Vector3, item := "water_jar", sealed := true) -> int:
+	var st := Quality.make_stack(item)
+	if sealed:
+		st["sealed"] = true
+	return a.entities.add({"type": "vessel", "pos": at + Vector3(0.8, 0.0, 0.0), "stack": st, "heat": 0.0, "boil_h": 0.0, "food": [], "stones": []}, true)
+
+
+static func _mash(t, a: GameAuthority, at: Vector3) -> void:
+	t._clear_inv()
+	var mid := a.entities.add({"type": "mortar", "pos": at, "stack": Quality.make_stack("mortar_stone"), "load": {}, "work": 0.0, "done": []}, true)
+	var m := a.entities.get_entity(mid)
+	var tgt := {"kind": "entity", "id": mid}
+	a.give(1, "raspberries", 4)
+	t._select("raspberries")
+	var r: Dictionary = {}
+	for i in 4:
+		r = a.request_place(1, "", tgt)
+	t.check(r.get("action", "") == "fill_mortar" and Mortars.loaded(m) == 4, "four handfuls of raspberries go in the mortar")
+	var hs := Quality.make_stack("hammerstone")
+	hs["q"] = 50.0
+	Durability.init(hs)
+	a.inventory(1)["hotbar"][0] = hs
+	a.inventory(1)["sel"] = 0
+	for i in ceili(Mortars.work_needed("raspberries")):
+		t.tick(5000)
+		r = a.request_swing(1, tgt)
+	t.check(r.get("completed", false) and (m["done"] as Array).size() == 1 and m["done"][0]["item"] == "berry_mash" and Mortars.loaded(m) == 0,
+		"pounding them gives one berry mash")
+	r = a.request_interact(1, tgt)
+	t.check(a.count_item(1, "berry_mash") == 1, "E takes the mash out")
+	a.entities.remove(mid)
+	t._clear_inv()
+
+
+static func _strain(t, a: GameAuthority, at: Vector3) -> void:
+	var vid := _vessel(a, at)
+	var ve := a.entities.get_entity(vid)
+	var tgt := {"kind": "entity", "id": vid}
+	a.give(1, "berry_mash", 3)
+	t._select("berry_mash")
+	t.check(RightClick.sends(a, 1, "berry_mash", tgt) and not RightClick.eats(a, 1, "berry_mash", tgt), "mash right-clicked at a set-down jar goes in, not eaten")
+	var r: Dictionary = a.request_place(1, "", tgt)
+	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("cloth"), "with nothing to strain through, it says to carry a cloth or basket (%s)" % r.get("reason", ""))
+	t.check(_rmb(t, a, vid).contains("cloth"), "the right-click line says the same")
+	a.give_stack(1, Quality.make_stack("grass_basket"))
+	t._select("berry_mash")
+	t.check(_rmb(t, a, vid).contains("Squeeze"), "with a basket carried, the right-click line offers to squeeze it")
+	r = a.request_place(1, "", tgt)
+	var litres := float(Juicing.how("berry_mash")["litres"])
+	var basket := litres * float(Juicing.strainers()["grass_basket"])
+	t.check(r.get("action", "") == "strain" and r.get("strainer", "") == "grass_basket" and absf(Liquids.amount(ve["stack"]) - basket) < 0.001,
+		"through a grass basket the juice runs into the jar (%.3f l)" % Liquids.amount(ve["stack"]))
+	t.check(Liquids.kind(ve["stack"]) == "berry_juice" and Liquids.drinkable(ve["stack"]) and ve["stack"].has(Juicing.AGE_KEY), "it is berry juice, drinkable, dated")
+	t.check(a.count_item(1, "berry_pulp") == 1 and a.count_item(1, "berry_mash") == 2, "the pulp stays in your hands")
+	a.give_stack(1, Quality.make_stack("cloth"))
+	t._select("berry_mash")
+	r = a.request_place(1, "", tgt)
+	t.check(r.get("strainer", "") == "cloth" and absf(Liquids.amount(ve["stack"]) - basket - litres) < 0.001, "a cloth carried wrings out the whole share")
+	a.give(1, "elderberry_mash", 1)
+	t._select("elderberry_mash")
+	r = a.request_place(1, "", tgt)
+	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("empty it"), "elderberry mash won't go into berry juice (%s)" % r.get("reason", ""))
+	# Drawn off into a waterskin, the juice keeps its age.
+	var skin := Quality.make_stack("waterskin")
+	var got := Liquids.transfer(ve["stack"], skin)
+	t.check(got > 0.0 and Liquids.kind(skin) == "berry_juice" and skin.has(Juicing.AGE_KEY), "poured off, the juice keeps when it was pressed")
+	var v := a.vitals(1)
+	v["kcal"] = 0.0
+	var line := Liquids.sip_kcal(a, v, skin, 0.1)
+	t.check(float(v["kcal"]) > 0.0 and line.to_lower().contains("berry juice"), "a sip of juice feeds a little: %s" % line)
+	a.entities.remove(vid)
+	t._clear_inv()
+
+
+static func _elder(t, a: GameAuthority, at: Vector3) -> void:
+	var vid := _vessel(a, at)
+	var ve := a.entities.get_entity(vid)
+	a.give_stack(1, Quality.make_stack("cloth"))
+	a.give(1, "elderberry_mash", 1)
+	t._select("elderberry_mash")
+	var r: Dictionary = a.request_place(1, "", {"kind": "entity", "id": vid})
+	var st: Dictionary = ve["stack"]
+	t.check(r.get("action", "") == "strain" and Liquids.kind(st) == "elderberry_juice" and bool(st.get("unsafe", false)), "elderberry juice is pressed raw (unsafe)")
+	t.check(Liquids.name_of(st).contains("boil it"), "it is named as raw: %s" % Liquids.name_of(st))
+	t.check(a.count_item(1, "elderberry_pulp") == 1, "elderberry pulp comes back")
+	UnsafeWater.on_boil(st)
+	t.check(not st.has("unsafe") and not Liquids.name_of(st).contains("boil"), "boiled, it is safe")
+	a.entities.remove(vid)
+	t._clear_inv()
+
+
+static func _ferment(t, a: GameAuthority) -> void:
+	var now := a.clock.hours
+	var jar := Quality.make_stack("water_jar")
+	jar["sealed"] = true
+	Liquids.add(jar, "berry_juice", 0.5)
+	jar[Juicing.AGE_KEY] = now
+	var leaky := Quality.make_stack("bark_container")
+	Liquids.add(leaky, "berry_juice", 0.5)
+	leaky[Juicing.AGE_KEY] = now
+	var raw := Quality.make_stack("water_jar")
+	raw["sealed"] = true
+	Liquids.add(raw, "elderberry_juice", 0.3)
+	raw["unsafe"] = true
+	raw[Juicing.AGE_KEY] = now
+	var h := float(Liquids.defs()["berry_juice"]["ferment_h"])
+	t.check(not Juicing.ferment(jar, now + h - 1.0), "juice hasn't turned before its time")
+	t.check(Juicing.ferment(jar, now + h + 0.1) and Liquids.kind(jar) == "berry_wine" and not jar.has(Juicing.AGE_KEY), "in a sealed jar it ferments into berry wine")
+	t.check(not Juicing.ferment(leaky, now + h + 0.1) and Liquids.kind(leaky) == "berry_juice", "in a leaky bark container it doesn't")
+	t.check(Juicing.ferment(raw, now + h + 0.1) and Liquids.kind(raw) == "berry_wine" and bool(raw.get("unsafe", false)), "raw elderberry juice stays raw once it ferments")
+	t.check(Souring.step(jar, float(Liquids.defs()["berry_wine"]["sour_h"]) + 1.0, now + 200.0) and Liquids.kind(jar) == "vinegar", "berry wine left open sours into vinegar")
+	# Carried juice ferments in the curing pass.
+	t._clear_inv()
+	var skin := Quality.make_stack("waterskin")
+	skin["sealed"] = true
+	Liquids.add(skin, "berry_juice", 0.4)
+	skin[Juicing.AGE_KEY] = a.clock.hours - h - 1.0
+	a.give_stack(1, skin)
+	Juicing.ferment_all(a)
+	var found := ""
+	for pair in Inventory.stacks(a.inventory(1)):
+		if str(pair[1]["item"]) == "waterskin":
+			found = Liquids.kind(pair[1])
+	t.check(found == "berry_wine", "juice carried in a skin ferments too (%s)" % found)
+
+
+static func _rmb(t, a: GameAuthority, vid: int) -> String:
+	var c := HintCtx.new()
+	c.bind(a, t.entities, t.world, t.clock, 1)
+	c.look({"kind": "entity", "id": vid}, a.players[1]["pos"], false)
+	return JSON.stringify(RmbHints.action(c, {"kind": "entity", "id": vid}))

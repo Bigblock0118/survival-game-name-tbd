@@ -77,7 +77,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return a._fail(pid, "Too far away.")
 	var item: String = st["item"]
 	if not grinds(item):
-		return a._fail(pid, "That doesn't grind in the mortar. Acorns, dried cattail roots, cereal ears and grain, and red ochre do.")
+		return a._fail(pid, "That doesn't grind in the mortar. Acorns, dried cattail roots, cereal ears and grain, berries and red ochre do.")
 	var load: Dictionary = e["load"]
 	if not load.is_empty() and load["item"] != item:
 		return a._fail(pid, "Grind the %s first, or take it out (E)." % ItemDefs.item_name(load["item"]).to_lower())
@@ -105,7 +105,10 @@ static func grind(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		return a._fail(pid, "The mortar is empty. Put acorns, dried cattail roots or red ochre in it.")
 	var n := takes(load["item"])
 	if loaded(e) < n:
-		return a._fail(pid, "%d %s grind together into one %s: put %d more in." % [n, ItemDefs.item_name(load["item"]).to_lower() + "s",
+		var many := ItemDefs.item_name(load["item"]).to_lower()
+		if not many.ends_with("s"):
+			many += "s"   # potsherds; raspberries are already plural
+		return a._fail(pid, "%d %s grind together into one %s: put %d more in." % [n, many,
 			ItemDefs.item_name(GameData.item(load["item"])["grinds_into"]).to_lower().get_slice(" (", 0), n - loaded(e)])
 	if not a._rate_ok(pid, SWING_S):
 		return {"ok": false, "reason": "rate"}

@@ -92,6 +92,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		if fe.get("type", "") == "vessel":
 			if BeeNests.wants_crush(item, fe):
 				return BeeNests.crush(a, pid, int(target["id"]), fe, addr)   # honey drained from the comb (Q1043)
+			if Juicing.wants(item, fe):
+				return Juicing.strain(a, pid, int(target["id"]), fe, addr)   # mash squeezed into juice (Q1495)
 			if WaterContainers.holds_water(item):
 				return Liquids.use_on_vessel(a, pid, int(target["id"]), fe, addr, bool(target.get("lay", false)))
 			return HotStones.add_food(a, pid, int(target["id"]), fe, addr)

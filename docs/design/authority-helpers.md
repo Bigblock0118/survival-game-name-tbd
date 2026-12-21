@@ -54,6 +54,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `LeafLitter`
 - `Lightning`
 - `Lights`
+- `Juicing` (berry juice: straining mash into a set-down vessel, fermenting juice into berry wine)
 - `Liquids`
 - `Looms`
 - `Maps`
