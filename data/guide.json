@@ -248,7 +248,10 @@
 					"text": [
 						"Bones come from butchering game (see {entry:butchery|butchery}). Crack a {item:bone} with a hammerstone into {item:bone_splinter|splinters} and marrow, then grind a splinter on stone into a {recipe:bone_awl|bone awl}, an {recipe:bone_needle|eyed needle} or a {recipe:bone_point|bone point}.",
 						"A whole bone makes a {recipe:pressure_flaker|pressure flaker}. Carried while you finish a point or scraper, it pressure-flakes the edge for better quality. A carried {item:bone_needle} stitches fur clothing better.",
-						"A red deer's {item:antler} makes an {recipe:antler_hammer|antler soft hammer}: knapping with it fractures the stone less often. Antler also makes a pressure flaker tip and a {recipe:harpoon|barbed harpoon}. A boar's {item:boar_tusk} makes a {recipe:tusk_scraper}."
+						"A red deer's {item:antler} makes an {recipe:antler_hammer|antler soft hammer}: knapping with it fractures the stone less often. Antler also makes a pressure flaker tip and a {recipe:harpoon|barbed harpoon}. A boar's {item:boar_tusk} makes a {recipe:tusk_scraper}.",
+						"[b]Groove and splinter.[/b] Knap a {recipe:burin} from a sharp flake: a chisel corner that cuts a groove in bone and antler. Cut two grooves along an antler with it and the splinter between them pops out whole: {recipe:antler_blanks|three straight antler blanks} and a tine from one antler.",
+						"{img:groove_splinter}",
+						"A blank is carved into two {item:bone_fishhook|fishhooks} ({recipe:antler_fishhooks}; a {item:bone_splinter} does the same, {recipe:bone_fishhooks}) or two {item:barbed_point|barbed points} ({recipe:antler_barbs}). Tie a hook to cordage for a {recipe:bone_hook_line|bone hook and line}: it holds the fish that bites, so it catches more than a gorge, though not as well as a copper hook."
 					]
 				},
 				{
@@ -1231,7 +1234,11 @@
 		"roe_deer_rawhide": "Hang a scraped or dehaired roe deer hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
 		"boar_hide": "Skin a boar carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
 		"boar_rawhide": "Hang a scraped or dehaired boar hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
-		"antler": "Joint a red deer carcass. Cut it into a soft hammer for knapping and two tines for a pressure flaker or a barbed harpoon point.",
+		"antler": "Joint a red deer carcass. Cut it into a soft hammer for knapping and two tines for a pressure flaker or a barbed harpoon point, or groove and splinter it with a {item:burin} into antler blanks.",
+		"antler_blank": "Cut two grooves along a red deer antler with a {item:burin} and the splinter between them pops out. Three blanks come from one antler.",
+		"burin": "Knap one from a sharp flake (strike a spall off its end for a chisel corner). It cuts grooves in bone and antler.",
+		"bone_fishhook": "Carve it from an antler blank or a bone splinter with a {item:burin}. Two hooks from one piece.",
+		"bone_hook_line": "Tie a {item:bone_fishhook} to cordage. Set it in water with bait; it catches more than a gorge and line.",
 		"antler_tine": "Cut from a red deer antler along with the antler hammer.",
 		"boar_tusk": "Joint a wild boar carcass: two tusks. Split and ground, one makes a scraper.",
 		"fish_skin": "Gut a trout, perch, pike or eel. Boil it into {item:hide_glue} (see {entry:boiling|boiling}); it rots in a day or two.",

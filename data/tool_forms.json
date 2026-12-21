@@ -15,6 +15,7 @@
 		"adze_head": {"name": "Adze head", "head": true, "edge_role": "cutting_edge", "fits": ["adze"]},
 		"awl": {"name": "Awl", "edge_role": "bone_tool", "tool": {"stitch": {"speed": 0.6}}},
 		"needle": {"name": "Eyed needle", "edge_role": "bone_tool", "tool": {"stitch": {"speed": 1.2}}},
+		"burin": {"name": "Burin", "edge_role": "cutting_edge", "tool": {"groove": {"speed": 1.0}}},
 		"flaker": {"name": "Pressure flaker", "tool": {"flake": {"speed": 1.0}}},
 		"point": {"name": "Point", "head": true, "edge_role": "cutting_edge", "fits": ["spear"]},
 		"arrowhead": {"name": "Arrowhead", "head": true, "edge_role": "cutting_edge", "fits": ["arrow", "dart"]},
