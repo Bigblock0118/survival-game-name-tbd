@@ -4,6 +4,12 @@ Block answered the open questions of `docs/questions/q1480-threshing-and-crushin
 Five of the answers need building.
 Each is built on its own commit, with its smoke checks, its field guide text and its design file updated.
 
+## A flail (question 1483, answered by Block: (a))
+
+- Built: the `flail` item (2 sticks and 1 cordage, carved and lashed), 2.0 work a swing on a threshing floor against the club's 1.0 (`data/survival.json` "pounding"); it is a tool with a held model and a strike (damage 8, slow swing).
+- Not built: treading by kept animals (question 1483 option (b) was not chosen).
+- Art (icon, ground model) from `tools/items/grain_art.py`; preview `/mnt/project-files/previews/grain/grain_v2.png`, waiting on Block's look.
+
 ## Indoors is still air (question 1484, answered by Block: (a))
 
 - Built: a threshing floor inside a closed room winnows in still air (`Pounding.indoors`, `Pounding.wind_ms`).

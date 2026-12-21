@@ -26,6 +26,7 @@ Juicing (mash then strain, question 1495) is its own branch and design file.
 - Right-click ears onto packed earth, trail earth, packed gravel or bare rock to lay a bare threshing floor there, or onto a rawhide or woven mat lying on the ground to spread them on it.
   A rawhide right-clicked on the ground still starts a thong workpiece and a woven mat still makes a bed, so a hide or mat floor starts from one already lying there.
 - Beat: a stick, club, throwing stick or wooden mallet beats one ear into husked grain (`einkorn_threshed`, `barley_threshed`) and straw (`threshes_into`).
+- A flail (`flail`: a handle and a swinging stick joined by cordage, recipe `flail`; Block, question 1483) beats twice as fast as a club (2.0 work a swing, same swing time); it is also a rough weapon (`strike`).
 - Winnow: toss husked grain with a winnowing basket (woven from cut grass and cordage) to get clean grain and chaff (`winnows_into`).
   Wind helps: still air gives 0.4 of the work (tossing and fanning by hand), a 4 m/s breeze 1.5, and stronger wind falls back toward still air as the grain blows off with the chaff (`Pounding.wind_mult_at`, wind from `Wind.at` at the floor).
   A fixed climate (tests) is calm.

@@ -51,7 +51,34 @@ def slab(cols, speck, thick=9):
     return boxes
 
 
+WOOD = [(140, 106, 70), (126, 94, 62), (154, 118, 80)]
+PEEL = [(176, 146, 100), (162, 132, 90), (188, 158, 110)]
+CORD = [(196, 180, 130), (176, 160, 112)]
+
+
+def rod(x0, z0, length, w, cols, axis="x", y=0):
+    """A straight stick of w-cm cells along x (or z), lying at height y."""
+    boxes = []
+    for k in range(0, length, 3):
+        c = cols[(k // 3) % len(cols)]
+        if axis == "x":
+            boxes.append([x0 + k, y, z0, x0 + k + 3, y + w, z0 + w, c])
+        else:
+            boxes.append([x0, y, z0 + k, x0 + w, y + w, z0 + k + 3, c])
+    return boxes
+
+
+def flail():
+    """A long handle, and a shorter stick lying beside it, joined by a cord loop at the ends."""
+    boxes = rod(-24, -3, 36, 3, PEEL)               # the handle
+    boxes += [[12, 0, -3, 15, 3, 0, CORD[0]], [12, 0, 0, 15, 3, 3, CORD[1]]]   # the lashing round its end
+    boxes += [[15, 0, -2, 18, 2, 1, CORD[0]], [18, 0, -1, 21, 2, 2, CORD[1]]]   # the cord loop
+    boxes += rod(21, -3, 21, 4, WOOD, y=0)           # the swinging stick
+    return boxes
+
+
 BOXES = {
+    "flail": flail(),
     "granite_slab": slab(GRANITE, GRANITE_SPECK, 12),
     "basalt_slab": slab(BASALT, BASALT_SPECK, 12),
 }

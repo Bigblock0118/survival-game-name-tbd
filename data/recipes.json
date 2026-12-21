@@ -177,6 +177,13 @@
 				"..##########",
 				"############",
 				"..##########"]},
+		"flail": {"name": "Flail (2 sticks, 1 cordage)", "input": "stick", "output": "flail", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Carve a groove round the end of the handle and the end of the swinging stick", "tool": "carve", "hits": 6, "seconds": 0.7, "uses": {"stick": 1}},
+				{"verb": "Join the two with a loop of cordage so the short stick swings free", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"cordage": 1}}],
+			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
+			"parts": [{"from": "input"}]},
 		"throwing_stick": {"name": "Throwing stick", "input": "stick", "output": "throwing_stick", "count": 1,
 			"kind": "pattern", "blank": "stick", "tool": "carve", "seconds": 0.5, "max_mistakes": 2,
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},

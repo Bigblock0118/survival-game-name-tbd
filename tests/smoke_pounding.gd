@@ -21,6 +21,7 @@ static func run(t, site: Vector3i) -> void:
 	_mill_hook(t, a, site)
 	_indoors(t, a, site)
 	_slab_stones(t, a, site)
+	_flail(t, a, site)
 	_old_workpiece(t, a, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
@@ -234,6 +235,40 @@ static func _mill_hook(t, a: GameAuthority, site: Vector3i) -> void:
 
 ## A save with a copper-ore workpiece from the removed crushing recipe loads
 ## with the ore lying there instead.
+## Q1483: a flail (two sticks joined by cordage) threshes about twice as fast.
+static func _flail(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	var rc := GameData.recipe("flail")
+	t.check(str(rc.get("output", "")) == "flail" and JSON.stringify(rc).contains("cordage") and JSON.stringify(rc).contains("stick"),
+		"a flail is made from sticks and cordage")
+	t.check(Pounding.step_of_tool(Pounding.FLOOR, "flail") == "beat" and ToolDefs.is_tool_item("flail") and HeldModels.has_model("flail"),
+		"a flail beats ears and has a held model")
+	var b := site + Vector3i(3, 0, 1)
+	var w: VoxelWorld = t.world
+	var was: int = w.get_block_raw(b.x, b.y, b.z)
+	w.set_block(b.x, b.y, b.z, BlockRegistry.id("packed_earth"))
+	t._stand(Vector3(b.x + 0.5, b.y + 1, b.z + 2.0))
+	var swings := {}
+	for tool in ["stick", "flail"]:
+		a.give(1, "einkorn_ears", 6)
+		t._select("einkorn_ears")
+		var id: int = a.request_place(1, "", t._top_target(b)).get("id", -1)
+		t._hold_last(tool)
+		var n := 0
+		for i in 80:
+			t.tick(5000)
+			if a.request_swing(1, t._fire_at(id)).get("ok", false):
+				n += 1
+			if heap_count(a.entities.get_entity(id), "einkorn_threshed") >= 6:
+				break
+		swings[tool] = n
+		take_all(t, id)
+		t._clear_inv()
+	t.check(float(swings["flail"]) <= float(swings["stick"]) * 0.6,
+		"a flail threshes 6 ears in far fewer swings than a stick (%s)" % str(swings))
+	w.set_block(b.x, b.y, b.z, was)
+
+
 ## Q1486: granite and basalt slabs make crushing stones that wear slower
 ## than sandstone, and a worn-out stone crumbles into rubble.
 static func _slab_stones(t, a: GameAuthority, site: Vector3i) -> void:

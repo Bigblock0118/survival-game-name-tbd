@@ -347,7 +347,7 @@
 			"tool_hint": "Beat the ears with a stick or club, or toss threshed grain in a winnowing basket.",
 			"steps": {
 				"beat": {"key": "threshes_into", "label": "Threshed", "action": "thresh", "swing_s": 0.7, "done": "Threshed",
-					"tools": {"stick": 0.8, "club": 1.0, "throwing_stick": 0.9, "wooden_mallet": 0.7},
+					"tools": {"stick": 0.8, "club": 1.0, "throwing_stick": 0.9, "wooden_mallet": 0.7, "flail": 2.0},
 					"nothing": "There are no ears left to thresh here."},
 				"toss": {"key": "winnows_into", "label": "Winnowed", "action": "winnow", "swing_s": 1.2, "done": "Winnowed",
 					"tools": {"winnowing_basket": 1.0},

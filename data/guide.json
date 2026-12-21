@@ -824,7 +824,7 @@
 					"text": [
 						"Wild {item:einkorn_ears|einkorn} and {item:barley_ears|barley} come home as ears on their stalks. Before the grain can be sown or ground it is beaten free of the stalks, then the husks are blown away.",
 						"[b]A threshing floor.[/b] Grain is threshed on something hard and clean, so it isn't lost in the grass: right-click the ears onto packed earth, a trail or bare rock, or onto a rawhide or a {item:woven_mat|reed mat} lying on the ground. Up to 16 portions fit on one floor.",
-						"[b]Threshing.[/b] Hold the left mouse button with a {item:stick}, a {item:club} or a {item:throwing_stick} to beat the ears. Each portion comes apart into {item:einkorn_threshed|husked grain} and {item:straw}.",
+						"[b]Threshing.[/b] Hold the left mouse button with a {item:stick}, a {item:club} or a {item:throwing_stick} to beat the ears. A {item:flail} ({recipe:flail}: a handle and a short stick joined by cordage) threshes about twice as fast. Each portion comes apart into {item:einkorn_threshed|husked grain} and {item:straw}.",
 						"[b]Winnowing.[/b] Hold the left mouse button with a {item:winnowing_basket} ({recipe:winnowing_basket}) to toss the husked grain in the air: the light {item:chaff} blows off and the clean grain falls back. A steady breeze does it fastest; in still air it is slow, and in a gale the grain blows away with the chaff, so it goes slowly again.",
 						"Press E to take what lies on the floor, finished things first. A floor on bare ground is gone once it is empty; on a hide or mat, E then takes the hide up.",
 						"[b]Straw and chaff.[/b] Straw lines a storage pit like cut grass; both temper clay for pottery and rot down in a {item:compost_bin}."
