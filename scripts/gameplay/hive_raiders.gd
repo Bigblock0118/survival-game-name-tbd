@@ -113,7 +113,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 
 static func _player_near(a: GameAuthority, pos: Vector3, m: float) -> bool:
 	for pid in a.players:
-		if (a.players[pid]["pos"] as Vector3).distance_to(pos) < m:
+		if not OneLife.is_out(a, pid) and (a.players[pid]["pos"] as Vector3).distance_to(pos) < m:
 			return true
 	return false
 

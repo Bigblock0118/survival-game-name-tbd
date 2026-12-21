@@ -89,6 +89,8 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 	var work_level := float(Survival.cfg("activity")["work"])
 	var live := {}   # pid -> [move activity, water depth, status before]
 	for pid in a.players:
+		if OneLife.is_out(a, pid):
+			continue   # out of a one-life world: nothing steps them (question 1390)
 		var p: Dictionary = a.players[pid]
 		var move_act := move_activity(a, pid, real_s)
 		p["move_m"] = 0.0
@@ -168,16 +170,22 @@ static func announce_status(a: GameAuthority, pid: int, before: String, after: S
 static func update_time_scale(a: GameAuthority) -> void:
 	if a.clock == null:
 		return
-	var all_asleep := not a.players.is_empty()
+	var all_asleep := false
 	for pid in a.players:
+		if OneLife.is_out(a, pid):
+			continue   # an out player (one life) can't sleep, so doesn't hold the night back
 		if not bool(a.players[pid]["vitals"].get("asleep", false)):
 			all_asleep = false
+			break
+		all_asleep = true
 	a.clock.time_scale = float(Survival.cfg("fatigue")["sleep_time_scale"]) if all_asleep else 1.0
 
 
 ## Death: everything carried stays where the player fell; they start again
 ## on their camp's bed (HomeCamp) or at their spawn point, with fresh meters.
 static func die(a: GameAuthority, pid: int, cause: String) -> void:
+	if OneLife.is_out(a, pid):
+		return   # already out of a one-life world: they die only once
 	var p: Dictionary = a.players[pid]
 	var at: Vector3 = p["pos"]
 	var inv := a.inventory(pid)
@@ -229,7 +237,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	if str(wake["lost"]) != "":
 		a.feedback.emit(pid, str(wake["lost"]) + " You wake where you first started.")
 	a.inventory_changed.emit(pid)
-	OneLife.on_death(a, pid, cause)   # a one-life world ends with the first death (Block, question 1062)
+	OneLife.on_death(a, pid, cause, at)   # one life: this player is out, and the world ends with the last (Block, questions 1062 and 1390)
 	a.player_died.emit(pid, cause, at)
 	a.player_respawned.emit(pid, p["pos"])
 	update_time_scale(a)
