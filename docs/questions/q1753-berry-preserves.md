@@ -12,3 +12,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), keep berry pulp as the berry paint.**
 1755. **Are the honey amounts right for berry mead?** Built: 0.1 l of honey a litre of juice; the honeyed juice ferments into berry mead in 120 game hours (5 days), strength 560 kcal a litre.
       Options: (a) **keep these starting values** (recommended until a playtest); (b) more honey for a stronger, longer-keeping mead; (c) a faster ferment like berry wine's two days.
+      **Answered by Block (2026-12-21, on a card): (a), keep these starting values until a playtest.**
