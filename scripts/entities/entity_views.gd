@@ -1715,6 +1715,7 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 		_hand_work_mesh(e, root, col)
 		return
 	if r.is_empty() or r["kind"] != "pattern":
+		_assembly_parts(e, root)
 		if _stock_model(e["src"], root, int(e.get("id", 0))):
 			return
 		var mi := MeshInstance3D.new()
@@ -1733,6 +1734,30 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	var mi := MeshInstance3D.new()
 	mi.mesh = WorkpieceModels.mesh(e)
 	root.add_child(mi)
+
+
+## Assembly work (steps recipes: hafting, lashing, stitching; Block, question
+## 1182) shows each part already taken lying beside the stock, as it lies on
+## the ground: a head beside the haft. Parts alternate sides, nearest first,
+## so a crowded piece stays readable; at most ASSEMBLY_PARTS_MAX are drawn.
+const ASSEMBLY_PARTS_MAX := 6
+const ASSEMBLY_GAP := 0.34   # m between the stock and the first part, and between parts
+
+
+func _assembly_parts(e: Dictionary, root: Node3D) -> void:
+	var taken: Dictionary = e.get("taken", {})
+	if taken.is_empty():
+		return
+	var n := 0
+	var id := int(e.get("id", 0))
+	for k in taken:
+		for st in taken[k]:
+			if n >= ASSEMBLY_PARTS_MAX:
+				return
+			var side := 1.0 if n % 2 == 0 else -1.0
+			var off := Vector3(side * ASSEMBLY_GAP * float(1 + floori(n / 2.0)), 0.0, 0.06 * sin(float(n) * 2.3))
+			if _stock_model(st, root, id * 7 + n + 1, 1.0, off):
+				n += 1
 
 
 ## Draws stack `st` under root as one of it lies on the ground: the same
@@ -1775,6 +1800,8 @@ func _hand_work_mesh(e: Dictionary, root: Node3D, col: Color) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = HandWorkModels.weave_mesh(e) if HandWorkModels.is_weave(e) else HandWorkModels.coil_mesh(e)
 	mi.material_override = surf
+	if HandWorkModels.on_loom(e):
+		mi.transform = HandWorkModels.view_transform(e)   # stood on the loom's warp (question 1001)
 	root.add_child(mi)
 	if not HandWorkModels.is_coil(e):
 		return

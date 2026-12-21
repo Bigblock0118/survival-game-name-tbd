@@ -21,6 +21,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(not ResourceLoader.exists("res://scripts/ui/craft_panel.gd"), "the crafting window is gone (question 782)")
 	_weave(t, a, site)
 	_coil(t, a, site)
+	_loom(t, a, site)
 	t._clear_inv()
 	a.players[1]["pos"] = saved_pos
 	a.survival_frozen = false
@@ -166,3 +167,81 @@ static func _verts(m: ArrayMesh) -> int:
 	if m.get_surface_count() == 0:
 		return 0
 	return (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+
+
+## Cloth on a loom is woven on the loom's own upright web, aimed on its face
+## (question 1001; Block, 2026-12-21).
+static func _loom(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z + 2.4))
+	a.give(1, "warp_loom", 1)
+	a.give(1, "thread", 16)
+	t._select("warp_loom")
+	var r: Dictionary = a.request_place(1, "", t._top_target(site))
+	var lid := int(r.get("id", -1))
+	t.check(lid >= 0 and Looms.is_loom(a.entities.get_entity(lid)), "a loom is set up to weave on (%s)" % r.get("reason", ""))
+	if lid < 0:
+		return
+	t._select("thread")
+	r = a.request_place(1, "", {"kind": "entity", "id": lid})
+	var wp := Looms.web_piece(a, lid)
+	t.check(not wp.is_empty() and wp.has("loom_yaw") and is_equal_approx(float(wp["loom_yaw"]), float(a.entities.get_entity(lid).get("yaw", 0.0))),
+		"spun thread warps the loom: the cloth's workpiece keeps the loom's facing (%s)" % r.get("reason", ""))
+	if wp.is_empty():
+		return
+	var e: Dictionary = a.entities.get_entity(int(wp["id"]))
+	if str(e.get("recipe", "")) == "":
+		Crafting.choose(e, "cloth")
+	var w := int(e["w"])
+	var h := int(e["h"])
+	var cs := HandWorkModels.weave_cell(e)
+	t.check(HandWorkModels.on_loom(e) and w > 0 and h > 0 and cs > 0.02 and cs * w <= HandWorkModels.LOOM_WEB_SPAN + 0.001,
+		"cloth on a loom is a weave on the loom's web (%d x %d crossings of %.1f cm)" % [w, h, cs * 100.0])
+	var wf := HandWorkModels.web_frame(e)
+	var yaw := float(e["loom_yaw"])
+	var front := Vector3(sin(yaw), 0.0, cos(yaw))
+	# The web stands up on the warp plane: facing out of the loom, leaning back.
+	t.check(wf.basis.y.dot(front) > 0.9 and wf.basis.y.y > 0.05 and absf(wf.basis.x.dot(front)) < 0.01 and wf.basis.z.y < -0.9,
+		"the web faces out of the loom, leaning back, its rows running down from the beam")
+	var top := HandWorkModels.cell_center(e, 0, Vector3.FORWARD)
+	var bottom := HandWorkModels.cell_center(e, w * (h - 1), Vector3.FORWARD)
+	t.check(top.y > bottom.y + 0.3 and top.y <= (e["pos"] as Vector3).y + RackModels.LOOM_BEAM_Y,
+		"the first row of the cloth is at the top, by the beam (%.2f m, last row %.2f m)" % [top.y, bottom.y])
+	# A look ray from in front of the loom onto a crossing picks it.
+	var want := (h / 2) * w + w / 2
+	var mid := HandWorkModels.cell_center(e, want, Vector3.FORWARD)
+	var eye := mid + front * 1.2 + Vector3(0.0, 0.1, 0.0)
+	var got := HandWorkModels.cell_at(e, eye, (mid - eye).normalized())
+	var miss := HandWorkModels.cell_at(e, eye, (mid + Vector3(3.0, 0.0, 3.0) - eye).normalized())
+	t.check(got == want and miss == -1, "aiming at the web from the loom's front picks the crossing under the crosshair (%d, wanted %d; off it %d)" % [got, want, miss])
+	t.check(HandWorkModels.crossing_box(e, want).has_point(mid), "the aimed crossing's box sits on the web")
+	var lines := HandWorkModels.weave_lines(e)
+	var on_web := not (lines["row"] as PackedVector3Array).is_empty()
+	for pt in lines["row"]:
+		if absf((pt - wf.origin).dot(wf.basis.y)) > 0.03:
+			on_web = false
+	t.check(on_web, "the row being woven is marked on the web, not on the ground")
+	# The cloth is the thing aimed at, not the loom's frame behind it.
+	var wbox := EntityManager.aabb_of(e)
+	var lbox := EntityManager.aabb_of(a.entities.get_entity(lid))
+	t.check(wbox.has_point(mid) and wbox.size.x > lbox.size.x and wbox.size.y < lbox.size.y,
+		"the web's aiming box stands a little proud of the loom's across the cloth, so the cloth is picked")
+	var ray := a.entities.raycast(mid + front * 1.5, -front, 3.0)
+	t.check(int(ray.get("id", -1)) == int(e["id"]), "a ray at the cloth picks the cloth, not the loom (%s)" % ray.get("id", -1))
+	# Weaving works on the upright web: one crossing woven.
+	a.players[1]["pos"] = mid + front * 0.8 - Vector3(0, 1.6, 0)
+	t.tick(1000)
+	var res: Dictionary = a.request_craft_weave(1, int(e["id"]), Weaving.current_row(e) * w, Weaving.target(Crafting.recipe_of(e), e, Weaving.current_row(e) * w) == "X")
+	t.check(res.get("ok", false) and (a.entities.get_entity(int(e["id"])).get("woven", "") as String).strip_edges() != "",
+		"a crossing can be woven on the web (%s)" % res.get("reason", "woven"))
+	# The loom itself leaves the frame's cloth to the workpiece.
+	var loom: Dictionary = a.entities.get_entity(lid)
+	t.check(bool((loom.get("web", {}) as Dictionary).get("up", false)), "the loom hands drawing the cloth to its workpiece")
+	# Cloth warped before this (no facing kept) stays flat in front of the loom.
+	var old := e.duplicate(true)
+	old.erase("loom_yaw")
+	t.check(not HandWorkModels.on_loom(old) and HandWorkModels.web_frame(old).basis.is_equal_approx(Basis.IDENTITY), "cloth warped before this stays a flat mat")
+	a.entities.remove(int(e["id"]))
+	Looms.on_removed(a, e)
+	a.entities.remove(lid)
+

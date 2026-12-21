@@ -5,8 +5,11 @@ extends RefCounted
 ## "loom": it keeps spare spun thread) standing with its front toward whoever
 ## set it up. Right-click spun thread onto it and the thread is laid as a
 ## weaving workpiece on the "loom" surface in front of it (Workpieces), whose
-## only recipe there is woven cloth: rows of over and under in the crafting
-## panel, like every other weave. Thread can't be woven anywhere else.
+## only recipe there is woven cloth: rows of over and under, like every other
+## weave, but worked on the loom's own upright web, aimed on its face
+## (HandWorkModels.on_loom; Block, 2026-12-21, question 1001). The workpiece
+## keeps the loom's facing ("loom_yaw") for that. Thread can't be woven
+## anywhere else.
 ##
 ## While cloth is on the loom, the loom entity keeps "web": {"share" (0-1, how
 ## much is woven), "mat" (the thread's material)} for its look (RackModels);
@@ -51,7 +54,7 @@ static func web_piece(a: GameAuthority, loom_id: int) -> Dictionary:
 static func spot(a: GameAuthority, loom_id: int, e: Dictionary) -> Dictionary:
 	if not web_piece(a, loom_id).is_empty():
 		return {"error": "There's already cloth on this loom: press E on it to go on weaving."}
-	return {"pos": (e["pos"] as Vector3) + front(e) * FRONT_M, "surface": SURFACE, "where": "on the loom", "loom": loom_id}
+	return {"pos": (e["pos"] as Vector3) + front(e) * FRONT_M, "surface": SURFACE, "where": "on the loom", "loom": loom_id, "loom_yaw": float(e.get("yaw", 0.0))}
 
 
 ## Right click: spun thread onto an empty loom warps it (onto one already
@@ -93,7 +96,8 @@ static func sync(a: GameAuthority, loom_id: int) -> void:
 		return
 	var parts: Array = (wp["src"].get("state", {}) as Dictionary).get("parts", [])
 	var web := {"share": snappedf(Weaving.progress(wp) if not Crafting.recipe_of(wp).is_empty() else 0.0, 0.01),
-		"mat": "nettle" if parts.is_empty() else str(parts[0]["material"])}
+		"mat": "nettle" if parts.is_empty() else str(parts[0]["material"]),
+		"up": wp.has("loom_yaw")}   # the web is drawn by the workpiece itself, stood on the warp
 	if web != e.get("web", {}):
 		e["web"] = web
 		a.entities.changed(loom_id)

@@ -13,3 +13,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1292. **Food left on the fire after it is cooked:** built as now: cooked food waits on the fire as long as you like (it keeps spoiling at the fire's warmth), and looks cooked.
       Options: (a) **leave it** (recommended for now); (b) it chars after a while (like a digging stick left in the embers), drawn darker, and is worth less.
      **Answered by Block (2026-12-21): (b), cooked food left on the fire chars after a while (like a digging stick left in the embers), is drawn darker, and is worth less. NEEDS CODE + ART (charred look).**
+     **Built (2026-12-21): cooked food chars 15 game minutes after it is cooked while the fire burns (`Fires._char_step`, `char_food_minutes` and `char_food_q_mult` in `data/fire.json`): quality drops to 40%, drawn near black (`CookViews.CHAR`); see "Fire" in `docs/design/fire.md`.**
