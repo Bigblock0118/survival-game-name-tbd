@@ -12,7 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), free flying over a still world, as built.**
 1802. **What can a host who is out do?** Built: the host watches the others like anyone out, and the world goes on while they stay; if the host leaves, the world closes for the others too (the death screen warns them), and when the host opens it again they come in watching (flying while nobody else is there) and can host it so the others play on.
       Options: (a) **as built** (recommended: a listen server needs the host's game running, and this lets the others finish); (b) a host who is out can't host that world again, so it ends for everyone when the host leaves; (c) hand the world to another player (not possible with a listen server today).
-      Open.
+      **Answered by Block (2026-12-21, on a card): (a), as built: an out host watches and can keep hosting so the others play on.**
 1803. **Which picture does the one-life badge use?** Built with (a); previews in `/mnt/project-files/previews/one-life/`, drawn by `tools/ui/one_life_badge.py`.
       Options: (a) **a glowing voxel ember** (recommended: reads at its small size, fits the game's name, and isn't the Health meter's heart); (b) the ember lying on a flat stone; (c) a voxel heart.
       **Answered by Block (2026-12-21, in the thread): (a), the ember.** Built that way (`assets/ui/icons/one_life.png`).
