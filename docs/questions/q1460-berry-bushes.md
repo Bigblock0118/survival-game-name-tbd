@@ -9,6 +9,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), no cost, as built.**
 1461. **Do animals eat the berries?** Built: no. Bushes are plant patches only; no animal lists berries as food or bait.
      Options: (a) **not yet** (recommended: do it with the berry-eating animals pass); (b) bears, foxes, grouse and boar are drawn to ripe bushes and eat the fruit, so wild berries run out near them; (c) berries also work as bait on traps.
+      **Answered by Block (2026-12-21, on a card): (a), not yet; do it with the berry-eating animals pass.**
 1462. **Which berries and fruits come next?** Built: raspberry, blackberry and elderberry only, as the roadmap lists.
      Options: (a) **wild strawberry, bilberry and rosehip** (recommended: low plants that vary the berry months; rosehips last into winter); (b) crab apple and sloe, the trees and thorn shrubs from question 330; (c) hold until seasons and the field guide need more.
 1463. **What else are berries for?** Built: eaten fresh, dried on a rack, and elderberries boiled.
