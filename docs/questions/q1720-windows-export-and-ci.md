@@ -14,3 +14,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 1722. **One file or two?** The build is an `.exe` (about 105 MB) and a `.pck` (about 208 MB) that must stay together; the `.pck` can be embedded in the `.exe` to make one file of about 310 MB.
       Options: (a) **two files in one zip, as now** (recommended: the `.exe` starts and updates faster, and an embedded one gains nothing before there are releases); (b) one embedded `.exe`.
+      **Answered by Block (2026-12-21, on a card): (a), two files (.exe and .pck) in one zip, as now.**
