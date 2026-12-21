@@ -212,7 +212,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 			for dz in 2:
 				if a.world.get_micro(bx * 2 + dx, my, bz * 2 + dz) != VoxelDefs.AIR:
 					return a._fail(pid, "No room for the mill house here.")
-	for t in ["fire", "woodpile", "vessel", "rack", "mortar", "storage", "sluice", "beehive", "compost", TYPE]:
+	for t in ["fire", "woodpile", "vessel", "rack", "mortar", "storage", "sluice", "beehive", "compost", TYPE, DriveTrain.TYPE, Machines.TYPE]:
 		if not a.entities.near(pos, 1.0, t).is_empty():
 			return a._fail(pid, "There's something there already.")
 	if not a.entities.near(pos, float(cfg().get("apart_m", 4.0)), TYPE).is_empty():

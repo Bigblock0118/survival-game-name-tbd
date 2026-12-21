@@ -35,7 +35,7 @@ Everything below runs on the host and reaches clients only through `NetSync`:
 - Regions made in the background (`VoxelWorld.queue_regions_near`, `step_regions`) and their entities joining over frames (`GeneratedEntities.join_some`) run from the host's tick only; a client makes each region at once when it needs it and takes its entities in whole.
 - Every game minute (`PlayerSurvival.step_all`): survival meters, weather on players, wet clothes, gear wear, shelters, the journal, fires (`Fires.step_all`, which steps wild fire spread, `FireSpread`), hot stones and everything cooking or boiling on a fire.
 - Wild goats and sheep shut in a closed pen become the nearest player's kept animals from the host's animal step (`Herding.pen_wild`); a pit's live catch is hauled out through the ordinary E on a trap (`Herding.haul_out`), so clients need nothing new.
-- Every cure pass (`GameAuthority._cure_pass`, every `CURE_INTERVAL`): plant growth and spread (`PlantSpread`), curing, souring and fermenting, sap, weirs, embers burning out, carried animals' needs, trail fading, mills grinding (`Mills.step`).
+- Every cure pass (`GameAuthority._cure_pass`, every `CURE_INTERVAL`): plant growth and spread (`PlantSpread`), curing, souring and fermenting, sap, weirs, embers burning out, carried animals' needs, trail fading, mills grinding (`Mills.step`), powered machines working (`Machines.step`, their power shared by `DriveTrain`).
 - The clock, the weather and the climate (`Climate`, `Weather`, `Wind`) are read from the host's state (`NetSync.shared_state()`: `climate`, `weather`), so every player sees the same rain and season.
 
 ## Checklist for a new system (co-op)
