@@ -28,8 +28,20 @@ static func how(item_id: String) -> Dictionary:
 	return GameData.item(item_id).get("strains_into", {})
 
 
+## Mash that a cloth or basket can strain (an item with `strains_into`, not one
+## that is `press_only`, like oil seeds).
 static func is_mash(item_id: String) -> bool:
+	return not how(item_id).is_empty() and not bool(how(item_id).get("press_only", false))
+
+
+## Anything the screw press can squeeze: mash, and oil seeds (Q1501).
+static func pressable(item_id: String) -> bool:
 	return not how(item_id).is_empty()
+
+
+## How many of `item_id` make one pressing (its `takes`, 1 for mash).
+static func takes(item_id: String) -> int:
+	return maxi(1, int(how(item_id).get("takes", 1)))
 
 
 ## The strainers and the share of the juice each lets through.
