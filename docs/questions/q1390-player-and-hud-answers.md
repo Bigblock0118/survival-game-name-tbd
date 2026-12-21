@@ -19,4 +19,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Open.
 1394. **Is hold E still the whole pile?** Block's answer to 1160 gave tap E one and Shift+E one inventory stack's worth, and said nothing about hold E, so hold E stays as built: the whole pile as far as it fits (`TakeUp`).
       Options: (a) **hold E takes the whole pile** (recommended: it is how hold E picks up everything else); (b) hold E does something else, or nothing, on a pile.
-      Open: Block to confirm.
+      **Answered by Block (2026-12-21, on a card): (a), hold E takes the whole pile** (as built, `TakeUp`).
