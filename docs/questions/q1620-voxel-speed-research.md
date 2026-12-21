@@ -21,6 +21,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1623. **Stop drawing chunks nobody can see?** Minecraft's cave culling keeps 15 bits a chunk (which pairs of its faces connect) and searches from the camera; it culls 50% to 99% of cave geometry and costs about 0.1 to 0.2 ms to update a chunk on a phone.
       Our land is mostly open and rolling, so the gain is mainly in karst caves, mines, cellars and when digging down; Godot's built-in occluders are baked from static meshes and don't suit changing voxels.
       Options: (a) **first count the hidden chunks (question 1621); if many, skip drawing chunks that are fully enclosed, then the face-connection bits on the worker threads if caves and mines need more** (recommended); (b) build the face-connection search now; (c) leave it.
+      **Answered by Block (2026-12-21, on a card): (b), build the face-connection search now.** Not built yet: needs code, sent to the coordinator.
 1624. **Free chunk meshes a few at a time?** The Godot voxel module reports main-thread spikes on Vulkan when many mesh buffers are destroyed at once while moving fast.
       The shared frame budget (`FrameBudget`) spreads building new land, but nothing is known about how chunk meshes are freed.
       Options: (a) **look at the walk test's worst frames while turning round and sprinting, and spread the freeing over frames only if it shows** (recommended); (b) spread it now; (c) leave it.
