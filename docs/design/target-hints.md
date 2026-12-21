@@ -33,6 +33,7 @@ Block asked for the split on 2026-12-21 (bug-check ranking): same strings, same 
 | `mortar_hints.gd` | mortars | filling, setting down |
 | `vessel_hints.gd` | tubs | tubs, water containers |
 | `sluice_hints.gd` | sluices | panning, feeding a sluice, setting one |
+| `mill_hints.gd` | waterwheel mills and windmills | pouring grain in, setting a mill down |
 | `bee_hints.gd` | beehives | |
 | `animal_hints.gd` | animals, traps, carcasses | |
 | `light_hints.gd` | torches and lamps on the ground | lighting, filling, setting down |

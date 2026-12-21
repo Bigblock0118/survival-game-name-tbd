@@ -247,6 +247,10 @@
 			1,
 			2
 		],
+		"post_windmill": [
+			2,
+			2
+		],
 		"rafter": [
 			1,
 			2
@@ -336,6 +340,10 @@
 			2
 		],
 		"warp_loom": [
+			2,
+			2
+		],
+		"waterwheel_mill": [
 			2,
 			2
 		],

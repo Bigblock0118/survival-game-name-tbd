@@ -1,0 +1,173 @@
+class_name MillViews
+extends RefCounted
+## How waterwheel mills and windmills (Mills) are drawn: blocky voxel parts
+## from tools/items/mill_art.py (assets/models/mill_models.json), one shared
+## mesh per part, and a wheel or sails that turn as fast as the power at
+## them (Block worried about frame cost, 2026-12-21):
+## - Each part is one mesh with one material, built once and shared by every
+##   mill (VoxelShapes.cached), so a mill is three or four draw calls.
+## - Only the turning part moves: a node rotated a little each frame, no
+##   mesh rebuilt. Turning parts cast no shadows (a moving shadow redraws
+##   the shadow map); the still house, post and body do.
+## - Only mills within SPIN_M of the camera are turned; past it a turning
+##   wheel can't be told from a still one.
+## - A power change from the authority (e["w"], every few seconds at most)
+##   only sets the speed: the node is kept (EntityViews asks `update` first).
+## One per EntityViews; main thread.
+
+const FILE := "res://assets/models/mill_models.json"
+const META := "survival_mill_models"
+## Mills further than this from the camera aren't turned.
+const SPIN_M := 96.0
+## How fast a windmill's body swings round to a new wind, radians a second.
+const SWING_RAD_S := 0.6
+
+var _mills := {}   # id -> {"spin": Node3D, "rate": float, "dir": float, "buck": Node3D or null, "yaw": float, "kind": String}
+
+
+static func _parts() -> Dictionary:
+	if not Engine.has_meta(META):
+		var f := FileAccess.get_file_as_string(FILE) if FileAccess.file_exists(FILE) else ""
+		var d = JSON.parse_string(f) if f != "" else null
+		Engine.set_meta(META, d if d is Dictionary else {})
+	return Engine.get_meta(META)
+
+
+static func has_part(key: String) -> bool:
+	return _parts().has(key)
+
+
+## The shared mesh of part `key` ("water.house", "water.wheel", "wind.trestle",
+## "wind.buck", "wind.sails"), in the tone VoxelShapes gives placed pieces;
+## null when the file lacks it.
+static func part_mesh(key: String) -> Mesh:
+	if not has_part(key):
+		return null
+	return VoxelShapes.cached("mill." + key, func() -> Mesh: return _build(key))
+
+
+static func _build(key: String) -> Mesh:
+	var d: Dictionary = _parts()[key]
+	var v := float(d.get("v", 0.1))
+	var oa: Array = d.get("o", [0, 0, 0])
+	var tone := {}
+	for c in d.get("c", []):
+		var col := Color8(int(c[3]), int(c[4]), int(c[5]))
+		tone[Vector3i(int(c[0]), int(c[1]), int(c[2]))] = Color(col.r * VoxelItems.SEEN, col.g * VoxelItems.SEEN, col.b * VoxelItems.SEEN).linear_to_srgb()
+	return VoxelItems.grid_mesh(tone, v, Vector3(float(oa[0]), float(oa[1]), float(oa[2])))
+
+
+## Build every part ahead, behind the loading screen (EntityViews.prewarm_models).
+static func prewarm() -> void:
+	for key in _parts():
+		if not String(key).begins_with("_"):
+			part_mesh(String(key))
+
+
+static func _part_node(key: String, shadow: bool) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = key
+	mi.mesh = part_mesh(key)
+	if not shadow:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## How fast the wheel or sails turn, radians a second, at the power in e["w"].
+static func rate_of(e: Dictionary) -> float:
+	var u := Mills.usable_w(float(e.get("w", 0.0)))
+	if u <= 0.0:
+		return 0.0
+	var c := Mills.cfg()
+	var lo := float(c.get("min_spin_rad_s", 0.35))
+	var hi := float(c.get("spin_rad_s", 2.2))
+	return lo + (hi - lo) * sqrt(clampf(u / maxf(1.0, float(c.get("max_w", 2500.0))), 0.0, 1.0))
+
+
+## Draw mill `e` under `root` (placed at e["pos"]).
+func build(e: Dictionary, root: Node3D) -> void:
+	var id := int(e["id"])
+	var yaw := float(e.get("yaw", 0.0))
+	var rec := {"rate": rate_of(e), "dir": 1.0, "buck": null, "yaw": yaw, "kind": str(e.get("kind", ""))}
+	if str(e.get("kind", "")) == "wind":
+		root.add_child(_part_node("wind.trestle", true))
+		var buck := Node3D.new()
+		buck.name = "buck"
+		buck.rotation.y = yaw
+		buck.add_child(_part_node("wind.buck", true))
+		var hub: Array = (_parts().get("wind.sails", {}) as Dictionary).get("hub", [0.0, 4.2, 1.05])
+		var sails := Node3D.new()
+		sails.name = "sails"
+		sails.position = Vector3(float(hub[0]), float(hub[1]), float(hub[2]))
+		sails.add_child(_part_node("wind.sails", false))
+		buck.add_child(sails)
+		root.add_child(buck)
+		rec["spin"] = sails
+		rec["buck"] = buck
+	else:
+		var frame := Node3D.new()
+		frame.name = "frame"
+		frame.rotation.y = yaw
+		frame.add_child(_part_node("water.house", true))
+		var wheel := Node3D.new()
+		wheel.name = "wheel"
+		var hub_v: Vector3 = e.get("hub", (e["pos"] as Vector3) + Vector3(0, 0.7, 1.0))
+		var rel: Vector3 = hub_v - (e["pos"] as Vector3)
+		var out := Vector2(rel.x, rel.z).length()
+		wheel.position = Vector3(0.0, rel.y, out)
+		wheel.add_child(_part_node("water.wheel", false))
+		frame.add_child(wheel)
+		if out > 1.05 and has_part("water.shaft"):
+			# A wheel set past a shallow edge: more axle out to it.
+			var shaft := _part_node("water.shaft", true)
+			shaft.position = Vector3(0.0, rel.y, 0.4)
+			shaft.scale = Vector3(1.0, 1.0, maxf(0.1, out - 1.4))
+			frame.add_child(shaft)
+		root.add_child(frame)
+		rec["spin"] = wheel
+		rec["dir"] = float(e.get("spin", 1))
+	_mills[id] = rec
+
+
+## A changed mill whose node is still right: take its new speed and facing
+## and keep the node. False when it needs drawing again.
+func update(e: Dictionary) -> bool:
+	var id := int(e["id"])
+	if not _mills.has(id):
+		return false
+	var rec: Dictionary = _mills[id]
+	if str(rec["kind"]) != str(e.get("kind", "")) or not is_instance_valid(rec["spin"]):
+		return false
+	rec["rate"] = rate_of(e)
+	rec["yaw"] = float(e.get("yaw", 0.0))
+	return true
+
+
+func forget(id: int) -> void:
+	_mills.erase(id)
+
+
+func clear() -> void:
+	_mills.clear()
+
+
+## Turn the wheels and sails near the camera; swing windmills round to the wind.
+func process(delta: float, cam_pos: Vector3, has_cam: bool) -> void:
+	for id in _mills:
+		var rec: Dictionary = _mills[id]
+		var spin = rec["spin"]
+		if not is_instance_valid(spin):
+			continue
+		var n := spin as Node3D
+		if has_cam and n.global_position.distance_squared_to(cam_pos) > SPIN_M * SPIN_M:
+			continue
+		var rate := float(rec["rate"])
+		if rate > 0.0:
+			n.rotate_object_local(Vector3.BACK, rate * float(rec["dir"]) * delta)
+		var buck = rec["buck"]
+		if buck != null and is_instance_valid(buck):
+			var b := buck as Node3D
+			var to := float(rec["yaw"])
+			if not is_equal_approx(b.rotation.y, to):
+				var d := angle_difference(b.rotation.y, to)
+				b.rotation.y += clampf(d, -SWING_RAD_S * delta, SWING_RAD_S * delta)

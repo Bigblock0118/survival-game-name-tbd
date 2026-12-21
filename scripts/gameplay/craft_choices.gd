@@ -99,7 +99,7 @@ static func tools_needed(r: Dictionary) -> Array:
 	for sg in works:
 		if bool(sg.get("optional", false)) or str(sg.get("tool", "")) == "":
 			continue
-		var k := str(sg["tool"]) + "/" + str(sg.get("form", ""))
+		var k := str(sg["tool"]) + "/" + str(sg.get("form", "")) + "/" + str(sg.get("edge", ""))
 		if not seen.has(k):
 			seen[k] = true
 			out.append(sg)
