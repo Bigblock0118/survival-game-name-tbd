@@ -9,6 +9,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       The other options were (a) now, from wood and stone, and (b) the bronze age, as in question 350.
 1471. **Should a post mill turn itself into the wind?** Built: it turns itself once the wind veers 20 degrees away, and its body swings round slowly.
       Options: (a) **it turns itself** (recommended for a first draft); (b) the miller pushes the tail pole round (hold E on it), and a mill facing the wrong way gives little or nothing; (c) by hand now, turning itself later with a fantail.
+      **Answered by Block (2026-12-21, on a card): (a), it turns itself.**
 1472. **How fast should a mill grind?** Built: 200 kJ of work a kilogram (a hand quern's figure), so a 50 W wheel grinds about 30 portions of grain an hour (a mortar pounded by hand is about 25), at most 2.5 kW at the stones.
       A wheel in a plain stream gives about 15 to 70 W, one below a dam's spill a few kilowatts, and the windmill about 0.3 to 1 kW in a fresh breeze.
       Options: (a) **keep these** until a playtest says otherwise (recommended); (b) faster, so a wheel in a stream clearly beats the mortar; (c) slower.
