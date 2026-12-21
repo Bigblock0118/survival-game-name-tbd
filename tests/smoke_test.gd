@@ -401,6 +401,7 @@ func _steps() -> Array:
 		["smoke_sap", func() -> void: load("res://tests/smoke_sap.gd").run(self, _find_flat_site(150, 200))],
 		["smoke_liquids_paint", func() -> void: load("res://tests/smoke_liquids_paint.gd").run(self, _find_flat_site(180, 230))],
 		["smoke_souring", func() -> void: load("res://tests/smoke_souring.gd").run(self)],
+		["smoke_bee_nests", func() -> void: load("res://tests/smoke_bee_nests.gd").run(self)],
 		["smoke_jar_lids", func() -> void: load("res://tests/smoke_pickling.gd").run_lids(self)],
 		["smoke_pickling", func() -> void: load("res://tests/smoke_pickling.gd").run(self, _find_flat_site(300, 200))],
 		["remesh_typical_chunk_ms", func() -> void: report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(main_site) + Vector3(40, 0, 40), 200)],
@@ -7279,6 +7280,9 @@ func _test_wild_foods() -> void:
 		_clear_inv()
 		v["health"] = 100.0
 		_stand((hive["pos"] as Vector3) + Vector3(0.8, 0, 0))
+		# Since Kyle's honeycomb plan (Block's answers, 2026-12-21) the hollow is
+		# cut open first (smoke_bee_nests checks that); open it here.
+		hive["nest_open"] = true
 		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
 		check(r.get("action", "") == "gather_honey" and r.get("stung", false) and Survival.health(v) < 100.0 and authority.count_item(1, "honeycomb") == 1, "taking comb from unsmoked bees stings")
 		var hp := Survival.health(v)
@@ -7295,6 +7299,8 @@ func _test_wild_foods() -> void:
 		authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
 		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
 		check(r.get("absconded", false) and not Bees.bees_in(authority, hive), "taking the last comb drives the colony out")
+		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
+		check(r.get("action", "") == "gather_brood" and authority.count_item(1, "brood_comb") == 1, "the brood comb is left in the abandoned nest (question 1042)")
 		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
 		check(not r.get("ok", true) and Bees.combs(authority, hive) == 0, "an abandoned hive has no comb")
 		clock.hours += float(Bees.cfg()["abscond_hours"]) + 0.1
@@ -7352,6 +7358,8 @@ func _test_beekeeping(wild: Dictionary) -> void:
 	var v := authority.vitals(1)
 	v["health"] = 100.0
 	r = authority.request_interact(1, {"kind": "entity", "id": hid})
+	check(r.get("action", "") == "lift_cap" and int(r.get("combs", -1)) == 2, "E first lifts the kept hive's cap and shows its combs (question 1044)")
+	r = authority.request_interact(1, {"kind": "entity", "id": hid})
 	check(r.get("action", "") == "gather_honey" and r.get("stung", false) and authority.count_item(1, "honeycomb") == 1, "taking comb from a kept hive unsmoked stings")
 	clock.hours += float(Bees.hive_cfg(e)["comb_hours"]) * 4.0
 	check(Bees.combs(authority, e) == int(Bees.hive_cfg(e)["max_combs"]), "a kept hive fills up to its combs")
@@ -7378,8 +7386,11 @@ func _test_beekeeping(wild: Dictionary) -> void:
 	# Empty hives pick up; occupied ones give comb instead.
 	_clear_inv()
 	r = authority.request_interact(1, {"kind": "entity", "id": hid})
+	if r.get("action", "") == "lift_cap":
+		r = authority.request_interact(1, {"kind": "entity", "id": hid})
 	check(r.get("action", "") == "gather_honey", "E on an occupied hive takes comb, not the hive")
 	e["bees"] = false
+	e["brood_h"] = clock.hours   # no brood left to take (question 1042)
 	r = authority.request_interact(1, {"kind": "entity", "id": hid})
 	check(r.get("action", "") == "pick_up_hive" and authority.count_item(1, "log_hive") == 1 and entities.get_entity(hid).is_empty(), "E picks up an empty hive")
 	_clear_inv()
@@ -7733,6 +7744,7 @@ func _test_bee_tie_ins(hive: Dictionary) -> void:
 	hive["combs"] = 2
 	hive["combs_h"] = clock.hours
 	_stand((hive["pos"] as Vector3) + Vector3(0, 0, -1.0))
+	hive["cap_h"] = clock.hours   # the cap is up (question 1044)
 	var r := authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
 	check(r.get("action", "") == "gather_honey" and authority.count_item(1, "propolis") == 1, "each comb comes with a lump of propolis")
 	var v := authority.vitals(1)
