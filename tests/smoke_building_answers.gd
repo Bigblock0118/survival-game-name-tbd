@@ -65,7 +65,7 @@ static func _pole_uprights(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -
 	w.set_block(site.x, y + 1, site.z, pole)
 	var rafter := {"kind": "rafter", "dir": Vector3i(1, 0, 0), "blocks": [Vector3i(site.x, y + 2, site.z)], "pitch": "1_1",
 		"limit_m": 8.0, "length_m": 1.4}
-	t.check(Beams.why_not(w, rafter) == "", "a rafter pole can stand on a pole upright (%s)" % Beams.why_not(w, rafter))
+	t.check(Beams.why_not(w, rafter) == "", "a rafter can stand on a pole upright (%s)" % Beams.why_not(w, rafter))
 	t.check(Beams.on_light_bearing(w, rafter) and not Beams.on_light_bearing(w, {"kind": "beam", "dir": Vector3i(1, 0, 0),
 		"blocks": [Vector3i(site.x + 5, y, site.z)], "limit_m": 8.0}), "a run on a pole upright is known (it can't take sod)")
 	# Walls are light: a wall panel stands on a pole upright's top as on any carrying piece.

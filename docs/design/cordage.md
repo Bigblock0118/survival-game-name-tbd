@@ -1,4 +1,4 @@
-# Cordage, twine, rope and the great wheel
+# Cordage, twine, rope and the spinning wheel
 
 Block's request of 2026-12-21 ("spinning wheel, and more advanced cordage and string") and his answers to questions 1490 to 1493; first draft.
 The spindle, thread and loom are in [spinning and weaving](spinning-and-weaving.md).
@@ -17,9 +17,9 @@ The spindle, thread and loom are in [spinning and weaving](spinning-and-weaving.
 - An item's `cord` block in `data/items.json` gives its `plies` and `holds_kg`, what a binding of tensile 70 (`Cords.REF_TENSILE`) holds at quality 50; `fine` marks twine, `lash_log_mult` rope.
 - `Cords.holds_kg(stack)` = `holds_kg` × fibre tensile / 70 × (0.5 + quality / 100), shown on the item's details (`Cords.describe`, through `Units.mass`).
 - `cordage` (2 plies, 30 kg) stays the general binding every recipe takes.
-- `twine` (plied twine, 2 threads, 40 kg) makes snares, fishing nets, gorge lines and bowstrings (`snare_twine`, `fishing_net_twine`, `gorge_line_twine`, `bowstring_twine`).
+- `twine` (twine, 2 threads, 40 kg) makes snares, fishing nets, gorge lines and bowstrings (`snare_twine`, `fishing_net_twine`, `gorge_line_twine`, `bowstring_twine`).
   A snare, net or line tied from twine keeps `plies: 2` on its stack (the recipe's `state`, merged by `Crafting.output_stack`).
-- `rope` (laid rope, 3 cords or 8 elm bast strips, 120 kg) lashes logs half as long again onto a travois or sledge (`lash_log_mult` 1.5, `Haulers`); the lashing keeps the rope stack (`lg["rope"]`) and gives it back when untied.
+- `rope` (rope, 3 cords or 8 elm inner bark strips, 120 kg) lashes logs half as long again onto a pole drag sled or sledge (`lash_log_mult` 1.5, `Haulers`); the lashing keeps the rope stack (`lg["rope"]`) and gives it back when untied.
 - A snare's cord snaps on a catch at `Traps.break_chance` × `Cords.break_mult` (half as often for each ply past one).
 
 ## Fibres (question 1492)
@@ -29,9 +29,9 @@ The spindle, thread and loom are in [spinning and weaving](spinning-and-weaving.
   They give `flax_stalks` and `milkweed_stalks` fresh; left on the ground they ret, and then they spin (2 a thread) or twist into cord; a dormant stand gives stalks already retted.
 - Stripping an elm (the bark strip, `Gathering`) gives fresh `elm_bast` strips, which ret and twist into cord and rope but don't spin.
 
-## The great wheel (question 1490)
+## The spinning wheel (question 1490)
 
-- `spinning_wheel` ("Great wheel") is a steps recipe from planks: the first step is hewn with a metal edge (`"edge": "metal"`, a copper adze or axe, the same gate as the mills), then carved, framed with poles and given a cordage drive band.
+- `spinning_wheel` ("Spinning wheel") is a steps recipe from planks: the first step is hewn with a metal edge (`"edge": "metal"`, a copper adze or axe, the same gate as the mills), then carved, framed with poles and given a cordage drive band.
 - Set down, it is placed storage with `rack: "wheel"` (4 slots): fibre right-clicked on goes on the distaff, thread stays by it.
 - Hold right click on it with an empty hand to turn it (`request_wheel_spin`, `SpinningWheels.turn`; within `reach_m` + 0.75 of the eye, a turn each `stroke_s`).
   Fibre on the distaff comes first, then carried fibre, then two threads (on the wheel or carried) to ply into twine.

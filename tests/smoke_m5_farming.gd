@@ -46,7 +46,7 @@ static func run(t, site: Vector3i) -> void:
 	var cid := int(res.get("id", -1))
 	var crop := a.entities.get_entity(cid)
 	t.check(res.get("ok", false) and bool(crop.get("crop", false)) and crop.get("species", "") == "wild_einkorn" and a.count_item(1, "einkorn_grain") == 1,
-		"2 einkorn grains sow a crop of einkorn in the plot (%s, %d grain left)" % [str(crop), a.count_item(1, "einkorn_grain")])
+		"2 einkorn wheat grains sow a crop of einkorn wheat in the plot (%s, %d grain left)" % [str(crop), a.count_item(1, "einkorn_grain")])
 	res = a.request_place(1, "", {"kind": "entity", "id": cid})
 	t.check(not res.get("ok", false), "a sown plot can't be sown again")
 	# Watering and ash.
@@ -75,12 +75,12 @@ static func run(t, site: Vector3i) -> void:
 		a.clock.hours += 12.0
 		a.cure_now()
 	crop = a.entities.get_entity(cid)
-	t.check(float(crop.get("g", 0.0)) >= 1.0 and PlantGrowth.stage(crop, a.clock.hours) == "ripe", "over game days the einkorn ripens (grown %.2f)" % float(crop.get("g", 0.0)))
+	t.check(float(crop.get("g", 0.0)) >= 1.0 and PlantGrowth.stage(crop, a.clock.hours) == "ripe", "over game days the einkorn wheat ripens (grown %.2f)" % float(crop.get("g", 0.0)))
 	var nut0 := float(Farming.plot(a, b)["nut"])
 	t._hold(ToolDefs.HAND)
 	res = a.request_interact(1, {"kind": "entity", "id": cid})
 	t.check(res.get("ok", false) and a.count_item(1, "einkorn_ears") >= 2 and a.entities.get_entity(cid).is_empty(),
-		"E harvests the whole stand into %d einkorn ears" % a.count_item(1, "einkorn_ears"))
+		"E harvests the whole stand into %d einkorn wheat ears" % a.count_item(1, "einkorn_ears"))
 	t.check(float(Farming.plot(a, b)["nut"]) < nut0, "each harvest draws down the plot's nutrients")
 	t.check(str(Pounding.how("einkorn_ears", "threshes_into").get("item", "")) == "einkorn_threshed" and GameData.item("einkorn_grain")["grinds_into"] == "grain_flour"
 		and GameData.item("grain_flour")["cooks_into"] == "grain_flatbread", "ears are threshed on a threshing floor (Q1480); the mortar grinds grain into flour for flatbread")
@@ -117,7 +117,7 @@ static func run(t, site: Vector3i) -> void:
 		if e["type"] == "plant" and str(e.get("species", "")) == "dandelion":
 			dand += 1
 	t.check(cereals > 0 and BlockTextures.icon("einkorn_grain") != null and BlockTextures.icon("wooden_hoe") != null,
-		"wild einkorn and barley grow in the world (%d stands, %d dandelions), and the new items have icons" % [cereals, dand])
+		"wild einkorn wheat and barley grow in the world (%d stands, %d dandelions), and the new items have icons" % [cereals, dand])
 	w.set_block(b2.x, b2.y, b2.z, VoxelDefs.GRASS)
 	a.work.erase(GameAuthority.work_key("till", b2))
 	t._clear_inv()

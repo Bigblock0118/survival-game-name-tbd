@@ -119,14 +119,14 @@ static func run(t) -> void:
 	t.check(fell_ok, "stumps keep the direction they were felled in")
 	# --- the place outline before you can afford a piece ---
 	t._clear_inv()
-	t.check(PlaceClues.pieces_for("withies").has("wattle_panel"), "withies go into a wattle panel")
+	t.check(PlaceClues.pieces_for("withies").has("wattle_panel"), "willow rods go into a wattle panel")
 	t.check(PlaceClues.pieces_for("wattle_panel").is_empty(), "a piece itself shows no outline (it is placed as it is)")
 	var inv := a.inventory(1)
 	Inventory.add(inv, Quality.make_stack("withies", 4))
 	var pl := PlaceClues.plan(inv, "withies")
 	var need := PlaceClues.needs(str(pl.get("rid", "wattle_panel")))
 	t.check(not pl.is_empty() and int(pl["missing"].get("withies", 0)) == int(need["withies"]) - 4,
-		"holding some withies, the outline shows the nearest piece and how many more it needs (%s)" % str(pl.get("text", "")))
+		"holding some willow rods, the outline shows the nearest piece and how many more it needs (%s)" % str(pl.get("text", "")))
 	t.check(str(pl.get("text", "")).contains("Still to find"), "the outline says what is still missing")
 	for k in need:
 		Inventory.add(inv, Quality.make_stack(k, int(need[k])))

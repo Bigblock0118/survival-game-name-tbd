@@ -75,7 +75,7 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	(sh["charge"] as Array).append({"item": item, "cu": cu, "q": Smelting.charge_q(st), "h": 0.0})
 	a.entities.changed(id)
 	var n := floori((charge_kg(sh) + 0.0001) / Smelting.lot_kg())
-	a.feedback.emit(pid, "Into the shaft with the charcoal: %s. Enough for %d copper cake%s (%s of copper at most). Work the bellows through the tuyere to bring it to smelting heat." % [
+	a.feedback.emit(pid, "Into the shaft with the charcoal: %s. Enough for %d copper ingot%s (%s of copper at most). Work the bellows through the tuyere to bring it to smelting heat." % [
 		ItemDefs.item_name(item).to_lower(), n, "" if n == 1 else "s", Units.mass(holds_kg(sh))])
 	return {"ok": true, "action": "charge_shaft", "id": id}
 
@@ -153,7 +153,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 		sh["pool"] = maxf(0.0, float(sh["pool"]) - lot)
 		made += 1
 	if made > 0 and charge.is_empty():
-		out.append("The charge in the shaft has all smelted down: %d copper cake%s lie in the bottom. Let it cool, then break it open (E)." % [int(sh["cakes"]), "" if int(sh["cakes"]) == 1 else "s"])
+		out.append("The charge in the shaft has all smelted down: %d copper ingot%s lie in the bottom. Let it cool, then break it open (E)." % [int(sh["cakes"]), "" if int(sh["cakes"]) == 1 else "s"])
 	return out
 
 
@@ -166,7 +166,7 @@ static func wear_firing(a: GameAuthority, e: Dictionary) -> String:
 	e["furnace"].erase("shaft")
 	for i in cakes:
 		a._spawn_item(_cake(float(sh.get("cake_q", 50.0))), e["pos"] + Vector3(0.0, 0.05, 0.3))
-	return "The shaft has cracked apart after many firings.%s" % ("  The copper cakes fall out into the ashes." if cakes > 0 else "")
+	return "The shaft has cracked apart after many firings.%s" % ("  The copper ingots fall out into the ashes." if cakes > 0 else "")
 
 
 static func _cake(q: float) -> Dictionary:
@@ -189,7 +189,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		sh["cakes"] = 0
 		a.inventory_changed.emit(pid)
 		a.entities.changed(id)
-		a.feedback.emit(pid, "You break into the bottom of the shaft and pull out %d copper cake%s." % [cakes, "" if cakes == 1 else "s"])
+		a.feedback.emit(pid, "You break into the bottom of the shaft and pull out %d copper ingot%s." % [cakes, "" if cakes == 1 else "s"])
 		return {"ok": true, "action": "take_cakes", "id": id, "count": cakes}
 	var st: Dictionary = (sh["st"] as Dictionary).duplicate(true)
 	if float(sh.get("pool", 0.0)) > 0.0001:
@@ -212,7 +212,7 @@ static func _contents(sh: Dictionary) -> String:
 	if n > 0:
 		parts.append("%d piece%s of charge" % [n, "" if n == 1 else "s"])
 	if int(sh.get("cakes", 0)) > 0:
-		parts.append("%d copper cake%s" % [int(sh["cakes"]), "" if int(sh["cakes"]) == 1 else "s"])
+		parts.append("%d copper ingot%s" % [int(sh["cakes"]), "" if int(sh["cakes"]) == 1 else "s"])
 	if float(sh.get("pool", 0.0)) > 0.0001:
 		parts.append("smelted ore for %d%% of the next cake" % roundi(100.0 * float(sh["pool"]) / Smelting.lot_kg()))
 	return "" if parts.is_empty() else "  It holds " + " and ".join(parts) + "."

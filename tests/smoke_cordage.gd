@@ -41,7 +41,7 @@ static func _data(t) -> void:
 	for sp in ["wild_flax", "milkweed"]:
 		t.check(not GameData.plant(sp).is_empty(), "%s grows wild" % sp)
 	t.check(Spinning.can_spin("flax_stalks") and Spinning.can_spin("milkweed_stalks") and not Spinning.can_spin("elm_bast"),
-		"flax and milkweed spin; elm bast is twisted, not spun")
+		"flax and milkweed spin; elm inner bark is twisted, not spun")
 	for rid in ["cordage", "flax_cord", "milkweed_cord", "elm_bast_cord", "grass_twine", "bast_cord", "sinew_cord", "twine", "rope", "elm_bast_rope"]:
 		t.check(Twisting.is_twist(GameData.recipe(rid)) and Skills.kind_of(GameData.recipe(rid)) == "spin", "%s is twisted by hand (Spinning skill)" % rid)
 	t.check(not Twisting.is_twist(GameData.recipe("cloth")), "cloth is still woven, not twisted")
@@ -51,7 +51,7 @@ static func _data(t) -> void:
 	# The wheel needs a copper edge to hew its hub (Block, question 1490).
 	var hub: Dictionary = GameData.recipe("spinning_wheel")["stages"][0]
 	t.check(not Crafting.tool_ok(hub, "hafted_stone_adze") and Crafting.tool_ok(hub, "copper_adze"),
-		"the great wheel's hub needs a copper adze or axe, not stone")
+		"the spinning wheel's hub needs a copper adze or axe, not stone")
 
 
 static func _twisting(t, a: GameAuthority, ents: EntityManager, site: Vector3i) -> void:
@@ -145,9 +145,9 @@ static func _elm(t, a: GameAuthority, ents: EntityManager, site: Vector3i) -> vo
 		if r.get("completed", false):
 			got = true
 			break
-	t.check(got and a.count_item(1, "elm_bast") == 1, "peeling an elm log with a flake gives elm bast")
+	t.check(got and a.count_item(1, "elm_bast") == 1, "peeling an elm log with a flake gives elm inner bark")
 	var eb = Inventory.get_slot(a.inventory(1), t._addr_of("elm_bast"))
-	t.check(eb != null and Cords.fibre(eb) == "elm_bast" and str(eb["state"]["parts"][0]["condition"]) == "fresh", "the bast comes fresh, to ret")
+	t.check(eb != null and Cords.fibre(eb) == "elm_bast" and str(eb["state"]["parts"][0]["condition"]) == "fresh", "the inner bark comes fresh, to ret")
 	ents.remove(lid)
 
 
@@ -158,7 +158,7 @@ static func _wheel(t, a: GameAuthority, ents: EntityManager, site: Vector3i) -> 
 	var r: Dictionary = a.request_place(1, "", t._top_target(site + Vector3i(2, 0, 0)))
 	var wid: int = r.get("id", -1)
 	var we := ents.get_entity(wid)
-	t.check(SpinningWheels.is_wheel(we), "the great wheel is set up as placed storage (%s)" % r.get("reason", ""))
+	t.check(SpinningWheels.is_wheel(we), "the spinning wheel is set up as placed storage (%s)" % r.get("reason", ""))
 	if we.is_empty():
 		return
 	var model := RackModels.build(we)

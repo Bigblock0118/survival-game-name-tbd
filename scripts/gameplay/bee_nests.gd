@@ -127,7 +127,7 @@ static func take_brood(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Di
 		return a._fail(pid, why)
 	a.give_stack(pid, Quality.make_stack("brood_comb"))
 	e["brood_h"] = a.clock.hours
-	var msg := "You cut out the brood comb, pale grubs in their cells: rich food, but it spoils within a day or two."
+	var msg := "You cut out the comb with bee grubs, pale grubs in their cells: rich food, but it spoils within a day or two."
 	var stung := 0.0
 	if Bees.bees_in(a, e):
 		if not Stings.calm(a, e, _bees_at(e)):
@@ -160,7 +160,7 @@ static func lift_cap(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	if n > 0:
 		line += "  E again takes one; leave at least one to keep the colony."
 	elif brood_left(a, e):
-		line += "  Only brood comb is left: taking it drives the colony out."
+		line += "  Only comb with bee grubs is left: taking it drives the colony out."
 	a.feedback.emit(pid, line)
 	return {"ok": true, "action": "lift_cap", "combs": n}
 
@@ -222,7 +222,7 @@ static func gather_log(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Di
 		msg = "You pull a comb out of the broken hollow (%s)." % (_comb_count_text(int(n["combs"])) + " left")
 	else:
 		n["brood"] = false
-		msg = "You cut the brood comb out of the broken hollow."
+		msg = "You cut the comb with bee grubs out of the broken hollow."
 	var stung := 0.0
 	if angry(a, e) and not Stings.calm(a, e, log_nest_pos(e)):
 		stung = Stings.sting(a, pid, float(Stings.cfg().get("health", 15.0)) * float(Stings.cfg().get("angry_mult", 1.5)))
@@ -329,7 +329,7 @@ static func actions(a: GameAuthority, e: Dictionary, held: String) -> Array:
 			elif bc > 0:
 				acts.append(["E", "Take a honeycomb (%d)" % bc, true])
 			elif brood_left(a, e):
-				acts.append(["E", "Cut out the brood comb (drives the colony out)", true])
+				acts.append(["E", "Cut out the comb with bee grubs (drives the colony out)", true])
 			else:
 				acts.append(["E", "No comb to spare yet", false])
 			if alive and not calm:
@@ -344,7 +344,7 @@ static func actions(a: GameAuthority, e: Dictionary, held: String) -> Array:
 				elif hc > 0:
 					acts.append(["E", "Take a honeycomb (%d)" % hc, true])
 				elif brood_left(a, e):
-					acts.append(["E", "Cut out the brood comb (drives the colony out)", true])
+					acts.append(["E", "Cut out the comb with bee grubs (drives the colony out)", true])
 				else:
 					acts.append(["E", "No comb to spare yet", false])
 				if bool(e["bees"]) and not calm:
@@ -354,10 +354,10 @@ static func actions(a: GameAuthority, e: Dictionary, held: String) -> Array:
 				acts.append(["RMB", "Rub beeswax inside to draw a swarm", held == "beeswax" and not bool(e["baited"])])
 		"log":
 			var n := log_nest(e)
-			info = "The broken hollow of a felled bee tree: %s%s." % [_comb_count_text(int(n.get("combs", 0))), ", brood comb" if bool(n.get("brood", false)) else ""]
+			info = "The broken hollow of a felled bee tree: %s%s." % [_comb_count_text(int(n.get("combs", 0))), ", comb with bee grubs" if bool(n.get("brood", false)) else ""]
 			if angry(a, e):
 				info += "  Angry bees swarm about it."
 				if not calm:
 					acts.append(smoke_act)
-			acts.append(["E", "Take a honeycomb" if int(n.get("combs", 0)) > 0 else "Cut out the brood comb", true])
+			acts.append(["E", "Take a honeycomb" if int(n.get("combs", 0)) > 0 else "Cut out the comb with bee grubs", true])
 	return [info, acts]

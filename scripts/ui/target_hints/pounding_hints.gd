@@ -23,7 +23,7 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		var names: Array[String] = []
 		for t in tools:
 			names.append(ItemDefs.item_name(str(t)).to_lower())
-		var verb := str({"beat": "Thresh: beat with a", "toss": "Winnow: toss in a", "crush": "Crush with a", "rub": "Grind: rub with a"}.get(str(s), str(s)))
+		var verb := str({"beat": "Thresh: beat with a", "toss": "Toss in a", "crush": "Crush with a", "rub": "Grind: rub with a"}.get(str(s), str(s)))
 		if mine == str(s):
 			b.acts.append(["Hold LMB", "%s %s" % [verb, ItemDefs.item_name(held).to_lower()], true])
 		else:
@@ -33,7 +33,7 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		if not w.is_empty() and c.clock != null:
 			var ms := Pounding.wind_ms(c.authority, e["pos"])
 			var still := "still air indoors: tossing is slow" if Pounding.indoors(c.world, e["pos"]) else "little wind: tossing is slow"
-			b.info += "  ·  " + ("a good breeze for winnowing" if Pounding.wind_mult_at(ms, w) >= 1.0 else still)
+			b.info += "  ·  " + ("a good breeze for tossing the grain" if Pounding.wind_mult_at(ms, w) >= 1.0 else still)
 	var empty: bool = (e["heap"] as Array).is_empty()
 	var what := "Take it up" if empty else "Take what's on it"
 	if empty and (e["stack"] as Dictionary).is_empty():

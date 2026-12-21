@@ -268,7 +268,7 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	if int(e["drill"]) < need:
 		if int(e["drill"]) == 1:
 			if spark:
-				a.feedback.emit(pid, "Striking sparks%s: about %d strikes." % [" onto amadou" if Sparks.has_amadou(a, pid) else " into the tinder", need])
+				a.feedback.emit(pid, "Striking sparks%s: about %d strikes." % [" onto fungus tinder" if Sparks.has_amadou(a, pid) else " into the tinder", need])
 			else:
 				a.feedback.emit(pid, "Drilling: about %d strokes to an ember with this tinder." % need)
 		a.entities.changed(id)
@@ -283,7 +283,7 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	a.entities.changed(id)
 	var how := "An ember! You tip it into the tinder and blow it into flame."
 	if spark:
-		how = "A spark takes in the amadou; you fold it into the tinder and blow it into flame." if Sparks.on_lit(a, pid) else "A spark catches in the dry tinder and you blow it into flame."
+		how = "A spark takes in the fungus tinder; you fold it into the tinder and blow it into flame." if Sparks.on_lit(a, pid) else "A spark catches in the dry tinder and you blow it into flame."
 	a.feedback.emit(pid, "%s%s" % [how,
 		"  The kindling catches." if ev.has("kindling") else "  Put dry kindling (sticks) on it quickly, before the tinder burns out."])
 	return res

@@ -5,7 +5,7 @@ extends RefCounted
 
 
 static func run(t, site: Vector3i) -> void:
-	print("-- haulers: travois and plank sledge (M5 leftovers)")
+	print("-- haulers: pole drag sled and plank sledge (M5 leftovers)")
 	var a: GameAuthority = t.authority
 	var ents: EntityManager = t.entities
 	t.check(site != Vector3i(-1, -1, -1), "found a flat site for the hauler tests")
@@ -22,7 +22,7 @@ static func run(t, site: Vector3i) -> void:
 		t.check(GameData.recipes().has(item), "%s has a recipe" % item)
 		t.check(ResourceLoader.exists("res://assets/textures/items/%s.png" % item), "%s has an icon" % item)
 	t.check(float(Haulers.haul_cfg("plank_sledge")["max_kg"]) > float(Haulers.haul_cfg("travois")["max_kg"]),
-		"the sledge carries more than the travois")
+		"the sledge carries more than the pole drag sled")
 
 	# Set a travois down, open it and hitch up.
 	var top: Dictionary = t._top_target(site)
@@ -33,7 +33,7 @@ static func run(t, site: Vector3i) -> void:
 	var r := a.request_place(1, "", top)
 	var hid: int = r.get("id", -1)
 	var he := ents.get_entity(hid)
-	t.check(Haulers.is_hauler(he), "a travois is set down as a hauler (%s)" % r.get("reason", ""))
+	t.check(Haulers.is_hauler(he), "a pole drag sled is set down as a hauler (%s)" % r.get("reason", ""))
 	if he.is_empty():
 		_done(t, a, saved_pos)
 		return
@@ -41,7 +41,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(not r.get("ok", false), "hitching with nothing open is refused")
 	a.request_interact(1, {"kind": "entity", "id": hid})
 	r = a.request_hitch(1)
-	t.check(r.get("ok", false) and r.get("action", "") == "hitch" and int(he.get("hitched", -1)) == 1, "Hitch up ties the open travois to the player")
+	t.check(r.get("ok", false) and r.get("action", "") == "hitch" and int(he.get("hitched", -1)) == 1, "Hitch up ties the open pole drag sled to the player")
 	t.check(not Haulers.hitched_to(a, 1).is_empty(), "the player is pulling it")
 
 	# Walk off: it trails behind at its rope length, facing the player.
@@ -54,18 +54,18 @@ static func run(t, site: Vector3i) -> void:
 		p = np
 	var hp: Vector3 = he["pos"]
 	var flat := Vector2(p.x - hp.x, p.z - hp.z).length()
-	t.check(absf(flat - rope) < 0.05, "the travois trails at its rope length (%.2f m, rope %.2f m)" % [flat, rope])
-	t.check(hp.x > start.x + 1.0, "the travois was dragged along (moved %.2f m)" % (hp.x - start.x))
+	t.check(absf(flat - rope) < 0.05, "the pole drag sled trails at its rope length (%.2f m, rope %.2f m)" % [flat, rope])
+	t.check(hp.x > start.x + 1.0, "the pole drag sled was dragged along (moved %.2f m)" % (hp.x - start.x))
 	t.check(absf(float(he.get("yaw", 0.0)) - atan2(p.x - hp.x, p.z - hp.z)) < 0.01, "it faces the player")
 
 	# Load slows the puller; the ground under it matters.
 	var empty := Haulers.speed_mult(a, 1)
-	t.check(empty < 1.0 and empty > 0.5, "an empty travois slows the puller a little (x%.2f)" % empty)
+	t.check(empty < 1.0 and empty > 0.5, "an empty pole drag sled slows the puller a little (x%.2f)" % empty)
 	var store_r: Dictionary = {}
 	a.give(1, "billet", 4)
 	t._select("billet")
 	store_r = a.request_place(1, "", {"kind": "entity", "id": hid})
-	t.check(store_r.get("action", "") == "store", "raw timber goes onto the travois (%s)" % store_r.get("reason", ""))
+	t.check(store_r.get("action", "") == "store", "raw timber goes onto the pole drag sled (%s)" % store_r.get("reason", ""))
 	var loaded := Haulers.speed_mult(a, 1)
 	t.check(loaded < empty, "a load slows the puller more (x%.2f vs x%.2f empty)" % [loaded, empty])
 	t.check(Haulers.load_kg(he) > 10.0, "the load counts the hauler and what's on it (%s)" % Units.mass(Haulers.load_kg(he)))
