@@ -13,5 +13,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), on Low, hand the grass over to its lighter copies nearer (for example full detail to 6 m, half to 12 m); not built yet.**
 1712. **Join the flat-coloured parts of a far animal too?** A joined animal is one surface per material: 5 or 6 for most, 10 for a goose, because every flat colour (bill, eyes, nose, legs) is its own material.
       Options: (a) **put the flat colours on vertex colours in one shared material** (recommended: a goose goes from 10 draws to about 6, the picture stays the same, about two hours' work and a pixel check); (b) leave them (c) also cap how many surfaces a joined animal may have.
+      **Answered by Block (2026-12-21, on a card): (a), put the flat colours on vertex colours in one shared material, checked pixel for pixel; not built yet.**
 1713. **Should a bedded animal that is far away show its folded legs?** The joined mesh is the standing rest pose; a bedded animal sinks by the same amount as near, but its legs are not folded under it past 30 m.
       Options: (a) **leave it** (recommended: at 30 m the legs are a few pixels); (b) a second joined mesh for the bedded pose.
