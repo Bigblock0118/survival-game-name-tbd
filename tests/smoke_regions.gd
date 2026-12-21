@@ -78,6 +78,7 @@ static func run(t) -> void:
 	# made can read (question 1602): none once every region is made.
 	t.check(full.gen._tree_cache.is_empty() and full.gen._clump_cache.is_empty() and full.gen._cache_cols.is_empty(),
 		"a world with every region made keeps no cached trees or clumps")
+	GenPlacement.drop_some(w2.gen, -1)   # done a little each frame while playing (step_regions)
 	var only_open := not w2.gen._tree_cache.is_empty()
 	for cc in w2.gen._tree_cache:
 		if GenPlacement._settled(w2.gen, cc):
