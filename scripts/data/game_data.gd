@@ -1001,6 +1001,8 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("animals.json raiders: missing '%s'" % k)
 	if (rd.get("take", []) as Array).size() != 2:
 		errors.append("animals.json raiders: take must be [min, max]")
+	if float(rd.get("ground_mult", 1.0)) < 0.0 or float(rd.get("ground_first_m", 1.0)) <= 0.0:
+		errors.append("animals.json raiders: ground_mult must be at least 0 and ground_first_m above 0")
 	var lures: Dictionary = an.get("lures", {})
 	for lid in lures:
 		if not items.has(lid):

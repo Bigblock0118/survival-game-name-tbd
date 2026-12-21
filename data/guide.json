@@ -796,6 +796,7 @@
 					"title": "Raiders",
 					"text": [
 						"Foxes and wolves raid food stores. Each game hour with no player nearby, an active raider may take a few portions from placed storage.",
+						"Food left lying on the ground is the first thing they take: it is as open as an unsealed basket, and a raider that would have raided a store takes food lying near it instead. Don't leave food out; store it.",
 						"Sealed containers and lined pits lose less, a burning fire nearby keeps raiders off, and the {recipe:raised_cache} loses nothing."
 					]
 				}
@@ -823,7 +824,7 @@
 					"id": "hunting",
 					"title": "Hunting",
 					"text": [
-						"[b]Strike[/b] an animal in reach with a {item:club}, {item:throwing_stick} or {item:wooden_spear} (left click). Anything else you hold, or your bare hands, makes a weaker improvised blow; heavier and sharper things hit harder. Every strike goes where you look: a blow that passes just beside a moving animal still lands, and a swing at nothing is still a swing. [b]Throw[/b] a throwing stick or spear at one further off (right click with nothing in reach); it lands where it falls, so go and pick it up.",
+						"[b]Strike[/b] an animal in reach with a {item:club}, {item:throwing_stick} or {item:wooden_spear} (left click). Anything else you hold, or your bare hands, makes a weaker improvised blow; heavier and sharper things hit harder. Every strike goes where you look: a blow that passes just beside a moving animal still lands (but never beside a kept animal in its pen: aim right at it), and a swing at nothing is still a swing. [b]Throw[/b] a throwing stick or spear at one further off (right click with nothing in reach); it lands where it falls, so go and pick it up.",
 						"[b]Thrust.[/b] A {item:wooden_spear}, {item:stone_tipped_spear}, {item:leister} or {item:harpoon} jabs straight where you look (left click), about {m:1} further than a club reaches, even at nothing in reach. You needn't be dead on: a thrust that passes just beside a running animal still catches it. Ground and rock stop it; grass and water don't, so you can spear a fish below the surface. Thrust at a run (sprinting) and the spear goes in harder, but you need longer to recover before the next blow.",
 						"[b]Shoot[/b] with a {item:bow} and arrows or a {item:spear_thrower} and darts (right click). A running animal is harder to hit, and further is harder too. Damage scales with the tool's quality. See {entry:archery|bows and spear-throwers}.",
 						"Fish are taken with a {item:leister} or {item:harpoon} in the shallows, or in {entry:traps|traps}, nets and on lines.",

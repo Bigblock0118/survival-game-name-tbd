@@ -4,8 +4,9 @@ extends Node3D
 ## spout on the trunk and, when one hangs there, the container under it with
 ## the sap in it at its level. One small node per tapped tree, rebuilt when
 ## its tap changes, and the healed scars of old bores (Block, question 265:
-## a dark, puckered oval on the white bark). Reads only the entities, so it works the same on co-op
-## clients. Visual only.
+## a dark, puckered oval on the white bark). Spout and scars sit on the
+## trunk as drawn (TreeBark; Block, question 1030). Reads only the entities,
+## so it works the same on co-op clients. Visual only.
 
 const RANGE_M := 40.0
 const SCAN_EVERY_S := 0.5
@@ -86,7 +87,7 @@ static func build(e: Dictionary, now: float) -> Node3D:
 		return top
 	var root := Node3D.new()
 	top.add_child(root)
-	var at := SapTaps._spout_pos(e)
+	var at := TreeBark.bore_pos(e, float(e["tap"].get("ang", 0.0)))   # on the drawn trunk (question 1030)
 	root.position = at
 	root.rotation.y = float(e["tap"].get("ang", 0.0))
 	# The spout: a split stick driven in, sloping down and out from the bark,
@@ -163,7 +164,7 @@ static func _add_scars(top: Node3D, e: Dictionary) -> void:
 		return
 	for ang in list:
 		var m := VoxelShapes.cached_node("sap.scar", _scar_mesh)
-		m.position = SapTaps.bore_pos(e, float(ang))
+		m.position = TreeBark.bore_pos(e, float(ang))
 		m.rotation.y = float(ang)
 		top.add_child(m)
 

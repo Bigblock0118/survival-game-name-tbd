@@ -5,9 +5,10 @@ extends RefCounted
 ## (Traps.step, Raiders.step); alongside that, a live animal near a player
 ## can now really walk in. When an idle animal picks where to go next, a set
 ## trap that would catch its kind may draw it in, and a raider species may
-## head for placed storage holding food. Reaching it, it is caught (the trap
+## head for placed storage holding food, or food left lying on the ground
+## (which comes first, "raid_ground"; question 971). Reaching it, it is caught (the trap
 ## holds it as its catch) or it takes a few portions and runs off. The target
-## is kept in the animal's "walk_in" ({"id", "kind": "trap"/"raid", "h"}).
+## is kept in the animal's "walk_in" ({"id", "kind": "trap"/"raid"/"raid_ground", "h"}).
 ## Numbers in data/animals.json "walk_ins".
 
 const SALT := 7751
@@ -39,6 +40,14 @@ static func pick(a: GameAuthority, e: Dictionary) -> Variant:
 			return _go(a, e, t, "trap")
 	var weight := float((Raiders.cfg().get("species", {}) as Dictionary).get(sp, 0.0))
 	if weight > 0.0 and Raiders._about(sp, hour) and not Husbandry.dog_near(a, pos):
+		# Food left on the ground comes first (Block, question 971).
+		for f in a.entities.near(pos, look, "item"):
+			if not Raiders.ground_exposed(a, f):
+				continue
+			k += 1
+			var gbase := Raiders.ground_chance(a, f) / maxf(0.0001, float(Raiders.cfg()["base_chance"]))
+			if gbase > 0.0 and _roll(a, e, k) < float(c.get("raid_chance", 0.05)) * weight * gbase:
+				return _go(a, e, f, "raid_ground")
 		for st in a.entities.near(pos, look, "storage"):
 			k += 1
 			var base := Raiders.hour_chance(a, st) / maxf(0.0001, float(Raiders.cfg()["base_chance"]))
@@ -85,6 +94,11 @@ static func step(a: GameAuthority, e: Dictionary) -> bool:
 	e.erase("walk_in")
 	if str(w["kind"]) == "trap":
 		return caught(a, e, t)
+	if str(w["kind"]) == "raid_ground":
+		if Raiders.ground_exposed(a, t):
+			Raiders.take_ground(a, t, str(e["species"]), int(floor(a.clock.hours)))
+			Animals.scare(a, e, t["pos"], Animals.scare_hours(e))
+		return false
 	raid(a, e, t)
 	return false
 

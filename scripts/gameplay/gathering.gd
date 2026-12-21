@@ -440,6 +440,8 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 				return
 			if Pottery.slumps(a, id, e):
 				return   # greenware in water or soaked by rain is clay again (Q241)
+			if Raiders.step_ground(a, id, e, hours) and a.entities.get_entity(id).is_empty():
+				return   # raiders took the last of the food left on the ground (Q971)
 			if Husbandry.step_dropped(a, id, e):
 				return
 			# Cut grass dries lying out, but not while rain falls on it (Q24).

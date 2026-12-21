@@ -356,6 +356,8 @@ func _steps() -> Array:
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_spear_thrust", func() -> void: load("res://tests/smoke_spear_thrust.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_strikes", func() -> void: load("res://tests/smoke_strikes.gd").run(self, _find_flat_site(360, 300))],
+		["smoke_ground_raids", func() -> void: load("res://tests/smoke_ground_raids.gd").run(self, _find_flat_site(360, 300))],
+		["smoke_tap_bark", func() -> void: load("res://tests/smoke_tap_bark.gd").run(self, Vector3i(-1, -1, -1))],
 		["smoke_weather", func() -> void: load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_latitude_food", func() -> void: load("res://tests/smoke_latitude_food.gd").run(self)],
 		["smoke_wind", func() -> void: load("res://tests/smoke_wind.gd").run(self, _find_flat_site(460, 320))],
@@ -4328,7 +4330,9 @@ func _test_m4_fire(site: Vector3i) -> void:
 	var hot := Fires.warmth_at(f, at_fire)
 	check(_approx(hot, float(fc["peak_c"]) * clampf(float(f["heat_v"]) / float(fc["ref_heat_value"]), float(fc["heat_min"]), float(fc["heat_max"])), 0.01),
 		"burning well: +%.1f °C at 1 m" % hot)
-	check(Fires.warmth_at(f, f["pos"] + Vector3(3.5, 0, 0)) < hot and Fires.warmth_at(f, f["pos"] + Vector3(6.0, 0, 0)) == 0.0, "the heat fades with distance and is gone past 5 m")
+	check(Fires.warmth_at(f, f["pos"] + Vector3(3.5, 0, 0)) < hot and Fires.warmth_at(f, f["pos"] + Vector3(6.0, 0, 0)) == 0.0, "the heat fades with distance and is gone past 6 m")
+	check(_approx(Fires.warmth_at(f, f["pos"] + Vector3(2.0, 0, 0)), hot, 0.001) and Fires.warmth_at(f, f["pos"] + Vector3(5.5, 0, 0)) > 0.0,
+		"full warmth to 2 m and some left at 5.5 m (Block, question 1102)")
 	_stand(at_fire)
 	var felt_fire := float(authority.warmth_breakdown(1).get("fire", 0.0))
 	check(_approx(felt_fire, hot * float(fc["felt_mult"]), 0.01) and felt_fire > hot,
