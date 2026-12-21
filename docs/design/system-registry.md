@@ -38,6 +38,8 @@ Per entity type:
 Per system:
 
 - `place_item` `[is_kit(item) -> bool, set_down(a, pid, addr, target) -> Dictionary]`: setting its kit down (`PlaceUses.route`, `RightClick.sends`).
+- `place_on` `[wants(a, item, target) -> bool, use(a, pid, addr, target) -> Dictionary]`: its own use for an item that isn't its kit, right-clicked at a target (a rope onto a post or tree ties a rope bridge), checked just after the kits (`PlaceUses.route`, `RightClick.sends`; `Systems.wants_place_on`, `place_on`).
+- `colliders` `(entities, pos, out)`: adds its solid boxes near `pos` to `out` for the mover, after trunks and stumps (`EntityManager.colliders_near`, `Systems.add_colliders`; a rope bridge's slats and hand ropes); read only, so every client runs it for its own player.
 - `rmb_hint` `(c, t, st, item, name) -> Variant`: its right-click line, null when not its own (`RmbHints.action`).
 - `views` `[ViewScript]`: view helpers `EntityViews` keeps one of each (`EntityViews.system_view(script)`), with `process(delta, entities, cam_pos, has_cam)`, `is_empty()`, `forget(id)`, `clear()` and a static `prewarm()`.
 
@@ -54,4 +56,6 @@ A type no system registered costs one dictionary lookup in the `_` branches.
 
 - `Mills` (`mill`), `DriveTrain` (`drive`), `Machines` (`machine`), `JuicePress` (`juice_press`): the four newest placed systems, which caused the most conflicts.
 - `RopeLadders` (`rope_ladder`, Block, question 1560): the first system written for the registry from the start; it sets only the hooks it needs (no `takes` or `redraw`), so `smoke_systems` checks those two flags only on the four systems moved in.
+- `RopeBridges` (`rope_bridge`, Block, question 1560): the first to use `place_on` (rope onto a post or tree) and `colliders` (its deck and hand ropes are walked on).
+- `Hoists` (`hoist`, Block, question 1740): hauled by holding the left button (`work_seconds`, `work`), and its hook moves without a redraw (`restyle`).
 - Not yet: the sluice, compost bin, threshing floor and crushing stone, and the core placed things (fire, woodpile, storage, rack, mortar, vessel, trap, beehive, light), whose lines carry more special cases; see question 1650.

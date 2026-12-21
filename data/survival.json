@@ -392,6 +392,17 @@
 			"length_m": 4.0, "min_drop_m": 1.0, "rung_m": 0.4,
 			"climb_mps": 0.75, "side_mps": 0.6, "let_go_push_mps": 1.5,
 			"climb_max_kg": 25.0
+		},
+		"bridge": {
+			"_about": "A rope bridge strung between two pairs of posts or trees, one pair side by side at each end (RopeBridges). The deck runs between the pairs; it must be min_span_m to max_span_m long, one end at most max_rise of its length above the other, and it sags sag_per_m of its length in the middle. It takes ropes_per_m ropes (at least 2) and slats_per_m slats a metre, of the first kind in 'slats' the builder carries enough of. width_m wide, hand ropes rail_m above the deck, a solid slat every slat_step_m.",
+			"min_span_m": 2.0, "max_span_m": 12.0, "max_rise": 0.25, "sag_per_m": 0.05,
+			"ropes_per_m": 1.0, "slats_per_m": 2.0, "slats": ["plank", "pole"],
+			"width_m": 0.8, "rail_m": 1.0, "slat_step_m": 0.25
+		},
+		"hoist": {
+			"_about": "A hoist: a pulley block hung under a beam or ledge with a rope down to a hook (Hoists; Block, question 1740). It takes one rope, reaching at most rope_m down to the ground and at least min_drop_m. One pulley lifts lift_kg on the hook; a second (a block and tackle) lifts tackle_mult times as much at 1/tackle_mult the speed. Holding the left mouse button on it hauls the hook haul_mps up (sneaking lets it down), a pull every pull_s. The hook holds hook_stacks stacks of goods, or one log lying within log_reach_m of it.",
+			"rope_m": 12.0, "min_drop_m": 1.5, "lift_kg": 50.0, "tackle_mult": 2.0,
+			"haul_mps": 0.5, "pull_s": 0.4, "hook_stacks": 4, "log_reach_m": 2.0
 		}
 	}
 }

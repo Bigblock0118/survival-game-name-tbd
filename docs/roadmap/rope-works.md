@@ -13,16 +13,21 @@ Record decisions, status and partly built work for this part of the plan here.
 ## The three parts, in build order
 
 1. **Rope ladders.**
-   **Built (first draft, branch `claude/project-thread-6oha0z`):** a rope ladder (two ropes, ten stick rungs, 4 m) pegged on firm ground at an edge and let down over it; walk into it to climb, W and S up and down, Space lets go, up past the top steps you onto the ledge; E at the top rolls it up.
+   **Built (first draft, on main):** a rope ladder (two ropes, ten stick rungs, 4 m) pegged on firm ground at an edge and let down over it; walk into it to climb, W and S up and down, Space lets go, up past the top steps you onto the ledge; E at the top rolls it up.
    You can't climb carrying more than 25 kg or with a hauler hitched (question 1741).
    Design: `docs/design/rope-works.md`; smoke step `smoke_rope_ladders`; preview `/mnt/project-files/previews/rope-works/rope_ladder_v1.png`.
-   **Next:** Block's OK of the ladder preview.
+   Merged in PR 398 (2026-12-21).
 2. **Rope bridges.**
-   Not started.
-   The plan: a deck of slats on ropes strung between two anchors across a gap, walkable, sagging in the middle; how it is anchored and built is in questions 1742 and 1743.
+   **Built (first draft, branch `claude/project-thread-6oha0z`):** set two posts or trees side by side at each end of a gap and right-click a rope onto one at each end: a bridge of planks or poles on two ropes with hand ropes, up to 12 m, sagging a little, is strung between them from the rope and slats you carry (about a rope and two slats a metre); you walk across it; E at either end takes it down for the parts.
+   **Decided (Block, questions 1742 and 1743, 2026-12-21):** posts or trees at the ends, built in place from carried rope and slats; two side by side at each end with the deck between them, after Block's preview markup showed one post in the way.
+   Design: `docs/design/rope-works.md`; smoke step `smoke_rope_bridges`; preview `/mnt/project-files/previews/rope-works/rope_bridge_v2.png`.
+   Block OK'd the look (v2 preview, 2026-12-21: "That looks much better").
 3. **Hoist pulleys.**
-   Not started.
-   How the pulley works is open: question 1740, on a card to Block (recommended: a pulley on a beam, branch or pole tripod lifts a hook with a log, a basket or goods; a second pulley lifts twice the weight, slower; ladders take light loads only).
+   **Built (first draft, branch `claude/project-thread-6oha0z`):** a pulley block hung under a beam or ledge with a rope down to a hook; goods or a log on the hook, hauled up by holding the left mouse button (sneak to let down); a second pulley makes a block and tackle that lifts twice the weight at half the speed.
+   Design: `docs/design/rope-works.md`; smoke step `smoke_hoists`; preview `/mnt/project-files/previews/rope-works/hoist_v1.png`.
+   Block OK'd the look (hoist preview, 2026-12-21: "That looks good").
+   **Next:** a pole tripod and hanging from a tree (questions 1746 and 1747).
+   **Decided (Block, question 1740, 2026-12-21):** a hoist with a hook: a pulley hung from a beam, branch or pole tripod lifts a hook with a log, a basket or goods; a second pulley (block and tackle) lifts twice the weight, slower; ladders take light loads only.
 
 ## Open questions
 
