@@ -124,7 +124,8 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - **Built (first draft, branch `claude/project-thread-rro2xr`; asked for by Block, 2026-12-18):** the antler pick breaks rock up to a toughness limit (shale, sandstone, copper ore and limestone, or harder rock once fire-cracked); the grooved stone maul (a hammerstone pecked with a groove and 3 withies) breaks any rock faster than a hammerstone and crushes ore.
   - **Fire-setting (Block, question 602: fire, then water helps):** a strong fire against rock cracks the stone near it as it dies down, by how long it burned; water thrown on the hot rock soon after cracks it deeper.
     Cracked rock is softer and spans less unsupported.
-  - **Crushing (Block, question 601: crush, sort, then wash):** copper ore laid on a stone surface is crushed with the maul (a hammerstone works, at half speed), then picked over by hand: 4 ore give 3 crushed ore and 1 picked ore (kept for smelting, question 605).
+  - **Crushing (Block, question 601: crush, sort, then wash):** copper ore is crushed with the maul (a hammerstone works, at half speed), then picked over by hand: 4 ore give 3 crushed ore and 1 picked ore (kept for smelting, question 605).
+    **On a crushing stone (decided by Block, question 1485, 2026-12-21):** the ore goes on a knapped sandstone crushing stone set down on the ground instead of a recipe on a stone surface; the same stone crushes bones into bone meal, shells into shell grit and rubble into gravel (built, branch `claude/project-thread-hzui8u`; `docs/design/pounding.md`; open questions 1486 to 1489).
     Crushed ore washes into malachite grains in the panning dish in any water, or in the plank sluice.
   - Next: caves (world generation phase 3).
 - **Mining and cave-ins (decided by Block):** mining for copper ore brings cave-ins. Beams from M5 building, placed as supports, prevent them.

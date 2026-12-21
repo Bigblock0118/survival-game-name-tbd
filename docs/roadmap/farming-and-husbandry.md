@@ -35,7 +35,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
     Built (first draft): the generator records each column's top soil block, depth and hill share (`VoxelWorld.soil_ground`, regenerated, never saved), and `Soil.traits(world, x, z)` gives hardness, nutrients, moisture, drainage and a 0–1 quality from the base values per ground in `data/soil.json`, made damper by water, poorer and better drained in the hills, poorer on thin soil, richer under tree crowns, with a smooth variation.
     Next step: M5 farming reads it and lets the player improve it.
   - Builds on the world and loose-material systems, the survival food loop and the material and condition data pattern.
-- **Stone Age farming, first draft built on `claude/m5-farming` (M5 leftovers):** crops chosen by Block (2026-12-17): **wild plants plus wild cereals** (wild einkorn and wild barley grow in thin stands on the meadows; their ears are threshed into grain in the stone mortar, and the grain is sown or ground into flour; domestic crops such as emmer, peas and flax come later).
+- **Stone Age farming, first draft built on `claude/m5-farming` (M5 leftovers):** crops chosen by Block (2026-12-17): **wild plants plus wild cereals** (wild einkorn and wild barley grow in thin stands on the meadows; their ears are threshed into grain, and the grain is sown or ground into flour; domestic crops such as emmer, peas and flax come later).
   How it works (`Farming`, numbers in `data/soil.json` "farming", each crop's needs under "crop" in its `data/plants.json` species):
   - **Tilling:** right-click the top of grass or dirt with a digging stick (a few strokes) or the new wooden hoe (carved from raw timber, about twice as fast); hard ground takes more strokes.
     The block becomes **tilled soil**, a plot.
@@ -51,6 +51,10 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
     Fertilizers can now each fade at their own pace (`data/soil.json` "fertilizers": a number, or `add` and `half_h`): wood ash adds 0.15 fading by half in 20 game days, manure 0.25 in 50, compost 0.2 in 40; a plot keeps the mix (`fert_half`).
     Still not built: weeds, rain watering plots.
     Open: questions 127, 422 and 423.
+- **Threshing and winnowing (decided by Block, question 1480, 2026-12-21: beat, then winnow):** ears are beaten on a threshing floor (packed earth, rock, or a hide or mat lying on the ground) with a stick, club or mallet into husked grain and straw, and the husked grain is tossed in a winnowing basket, best in a breeze, into clean grain and chaff; ears no longer grind in the mortar.
+  Built on branch `claude/project-thread-hzui8u` (`Pounding`; `docs/design/pounding.md`); open questions 1481 to 1484 and 1487 to 1489 (`docs/questions/q1480-threshing-and-crushing.md`).
+  Art (icons, ground models, the voxel floors and crushing stone) looked at and approved by Block (2026-12-21) for the next playtest.
+  Next: juicing on its own branch (Block, question 1495: mash, then strain); the mechanical power thread's drum thresher works floors through `Pounding.work_step`.
 - **Husbandry** starts once animals exist: capturing and penning small animals, after fish and small game.
   It needs animal AI.
   Its long-term reason is a sustainable supply of leather, dairy, eggs, wool and fat, where wild game runs out.

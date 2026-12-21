@@ -20,7 +20,7 @@ static func rmb_load(c: HintCtx, t: Dictionary, st: Dictionary, item: String, na
 	if c.entity_type(t) == "mortar":
 		if Mortars.grinds(item):
 			return ["RMB", "Put the %s in the mortar" % name, Mortars.loaded(c.entities.get_entity(t["id"])) < Mortars.MAX_LOAD]
-		return ["RMB", "Only acorns, dried cattail roots, cereal ears and grain, berries and red ochre grind in the mortar", false]
+		return ["RMB", "Only acorns, dried cattail roots, grain, berries and red ochre grind in the mortar", false]
 	return null
 
 

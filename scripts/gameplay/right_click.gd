@@ -17,7 +17,7 @@ extends RefCounted
 ## Placed things that take what is right-clicked onto them (fed to a fire,
 ## stacked on a woodpile, put into storage, hung on a rack, ground in a
 ## mortar, boiled in a tub). Food aimed at one goes in rather than being eaten.
-const TAKES := ["fire", "woodpile", "storage", "rack", "mortar", "vessel", "compost", "sluice", "mill", "juice_press"]
+const TAKES := ["fire", "woodpile", "storage", "rack", "mortar", "vessel", "compost", "sluice", "mill", "pounding", "drive", "machine", "juice_press"]
 
 
 ## The type of the entity aimed at, or "".
@@ -43,9 +43,11 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Mortars.is_mortar_item(item) or Bees.is_hive_item(item) or DryingRacks.is_rack_item(item) or HotStones.is_pit_liner(item):
 		return true
+	if Pounding.is_stone_item(item) or Pounding.wants_floor(a, item, target):
+		return true
 	if Embers.is_ember(item) or Traps.is_trap_item(item):
 		return true
-	if Panning.wants(item, target) or Sluices.is_sluice_item(item) or Mills.is_mill_item(item) or JuicePress.is_press_item(item):
+	if Panning.wants(item, target) or Sluices.is_sluice_item(item) or Mills.is_mill_item(item) or DriveTrain.is_drive_item(item) or Machines.is_machine_item(item) or JuicePress.is_press_item(item):
 		return true
 	if Farming.wants(a, item, target):
 		return true

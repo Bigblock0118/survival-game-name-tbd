@@ -132,7 +132,7 @@ static func lining_count(item_id: String) -> int:
 
 
 ## Placed things that storage can't share a spot with.
-const SPOT_TYPES := ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar", "storage", "trap", "beehive", Lights.PLACED, "juice_press"]
+const SPOT_TYPES := ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar", "storage", "trap", "beehive", Lights.PLACED, "pounding", "juice_press"]
 
 
 ## Nothing else placed on this spot (fires, racks, hives, lights, other storage...).
@@ -204,6 +204,9 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		ent["yaw"] = atan2(pp.x - pos.x, pp.z - pos.z)
 	var id := a.entities.add(ent, true)
 	if cdef(st["item"]).has("rack"):
+		if rack_of(a.entities.get_entity(id)) == "wheel":
+			a.feedback.emit(pid, "You set the great wheel up. Right-click fibre onto it to dress the distaff, then hold right click at it with an empty hand to spin.")
+			return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
 		if rack_of(a.entities.get_entity(id)) == "loom":
 			a.feedback.emit(pid, "You set the loom up. Right-click spun thread onto it to warp it and weave cloth.")
 			return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}

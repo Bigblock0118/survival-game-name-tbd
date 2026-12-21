@@ -32,6 +32,9 @@ const VOXEL_PLANTS := "res://assets/models/voxel_plants.json"
 ## The mill items lying on the ground (millstones, the waterwheel mill and
 ## post windmill kits), same format. Made by tools/items/mill_art.py.
 const VOXEL_MILLS := "res://assets/models/voxel_items_mills.json"
+## Shafts, gear boxes, pulleys and the powered machines lying on the ground,
+## same format. Made by tools/items/power_art.py.
+const VOXEL_POWER := "res://assets/models/voxel_items_power.json"
 ## Voxel scenes (questions 701-702): the last smooth art packs (wild barley
 ## and einkorn stages, campfire stages, travois and sledge, tall grass
 ## clumps, the pack birch and oak) rebuilt by the art generator's
@@ -63,7 +66,7 @@ static func _cache() -> Dictionary:
 		var f2 := FileAccess.get_file_as_string(VOXELIZED) if FileAccess.file_exists(VOXELIZED) else ""
 		var vx = JSON.parse_string(f2) if f2 != "" else null
 		d["cells"] = vx if vx is Dictionary else {}
-		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS]:
+		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS, VOXEL_POWER]:
 			var f4 := FileAccess.get_file_as_string(extra) if FileAccess.file_exists(extra) else ""
 			var ex = JSON.parse_string(f4) if f4 != "" else null
 			if ex is Dictionary:

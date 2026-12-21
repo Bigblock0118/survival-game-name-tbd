@@ -77,7 +77,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return a._fail(pid, "Too far away.")
 	var item: String = st["item"]
 	if not grinds(item):
-		return a._fail(pid, "That doesn't grind in the mortar. Acorns, dried cattail roots, cereal ears and grain, berries and red ochre do.")
+		return a._fail(pid, "That doesn't grind in the mortar. Acorns, dried cattail roots, grain, berries and red ochre do.")
 	var load: Dictionary = e["load"]
 	if not load.is_empty() and load["item"] != item:
 		return a._fail(pid, "Grind the %s first, or take it out (E)." % ItemDefs.item_name(load["item"]).to_lower())

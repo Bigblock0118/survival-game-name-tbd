@@ -106,6 +106,12 @@ static func mortar_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: Mesh
 	mi.mesh = StoreVoxels.mortar(meal)
 	return mi.mesh.surface_get_material(0)
 
+## A threshing floor or crushing stone (Pounding): the hide, mat or stone
+## with what lies on it in heaps (PoundingVoxels).
+static func pounding_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	mi.mesh = PoundingVoxels.mesh(e)
+	return mi.mesh.surface_get_material(0) if mi.mesh != null else null
+
 ## The hand-cranked juice press (JuicePress): voxel cubes, turned to face
 ## whoever set it down, its crank by how far it has turned.
 static func press_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:

@@ -720,7 +720,10 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 		if src == "input" and wp.has("metal_condition") and GameData.material(str(ch.get("material", ""))).get("category", "") == "metal":
 			ch["condition"] = wp["metal_condition"]   # hammered hard, or brittle (ColdWork)
 		choices.append(ch)
-	return Quality.make_stack(r["output"], int(r.get("count", 1)), choices, mods_for(wp, tool_id, tool_q, skill) + body_mods)
+	var out := Quality.make_stack(r["output"], int(r.get("count", 1)), choices, mods_for(wp, tool_id, tool_q, skill) + body_mods)
+	if r.has("state"):
+		(out["state"] as Dictionary).merge(r["state"], true)   # a snare tied from twine keeps its plies (Cords)
+	return out
 
 
 ## A tool with one part swapped for a new one (a stone knife's flake): the

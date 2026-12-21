@@ -330,7 +330,7 @@ static func row_stands(world: VoxelWorld, cc: Vector2i, lz: int) -> PackedFloat3
 ## things shouldn't stand in it): wild plants and the things a player sets up
 ## on the ground. Items lying in the grass press it flat instead
 ## (TallGrassView), and a wild fire burns it (FireSpread).
-const CLEARS := ["plant", "fire", "storage", "rack", "trap", "woodpile", "mortar", "compost", "beehive", "vessel", "workpiece", "juice_press"]
+const CLEARS := ["plant", "fire", "storage", "rack", "trap", "woodpile", "mortar", "compost", "beehive", "vessel", "workpiece", "pounding", "juice_press"]
 
 
 ## Whether entity e takes the block it stands on (CLEARS).
@@ -377,7 +377,7 @@ static func cleared_at(a: GameAuthority, b: Vector3i) -> bool:
 static func placing_blocked(a: GameAuthority, item: String, target: Dictionary) -> bool:
 	if not bool(cfg().get("clear_to_place", true)) or target.get("kind", "") != "voxel" or not target.has("micro"):
 		return false
-	if not (Traps.is_trap_item(item) or Mortars.is_mortar_item(item) or Compost.is_bin_item(item) or Bees.is_hive_item(item)
+	if not (Traps.is_trap_item(item) or Mortars.is_mortar_item(item) or Pounding.is_stone_item(item) or Compost.is_bin_item(item) or Bees.is_hive_item(item)
 			or DryingRacks.is_rack_item(item) or Storage.is_placeable(item) or HotStones.is_pit_liner(item)
 			or Woodpiles.starts_pile(item) or Fires.is_tinder(item) or Shapes.is_shape_item(item)):
 		return false

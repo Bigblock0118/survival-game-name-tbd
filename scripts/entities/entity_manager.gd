@@ -222,10 +222,16 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return AABB(p - Vector3(w * 0.5, 0, w * 0.5), Vector3(w, 0.2 + 0.06 * g.y, w))
 		"mortar":
 			return AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 0.25, 0.5))
+		"pounding":
+			return PoundingVoxels.aabb(e)
 		"sluice":
 			return AABB(p - Vector3(0.5, 0, 0.5), Vector3(1.0, 0.35, 1.0))
 		"mill":
 			return Mills.aabb_of(e)
+		"drive":
+			return DriveTrain.aabb_of(e)
+		"machine":
+			return Machines.aabb_of(e)
 		JuicePress.TYPE:
 			return PressVoxels.aabb(e)
 		Compost.TYPE:

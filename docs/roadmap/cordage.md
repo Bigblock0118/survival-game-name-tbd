@@ -26,3 +26,19 @@ The forms, by tool stage:
 Where they go: grass twine comes in M4 with tall grass (asked for by Block), withies and inner-bark cord in M4.1 (placed by Block, 2026-12-16).
 Spruce-root lashing comes in M4, to stitch birch-bark water containers (decided by Block).
 Sinew and rawhide go with fish and small game and their hide work, in M4.1.
+
+## Twine, rope, new fibres and the great wheel (asked for by Block, 2026-12-21)
+
+Block asked for "spinning wheel, and more advanced cordage and string" and chose how it works in questions 1490 to 1493 ([q1490](../questions/q1490-spinning-wheel-cordage.md)).
+
+- **Decided (Block, question 1493):** cord is twisted by hand turn by turn, like weaving: left click twists, right click wraps over the next strand, and a wrong turn is a mistake that weakens the cord.
+  Every hand cord recipe works this way, with the Spinning skill.
+- **Decided (Block, question 1491):** plied **twine** (two threads) and laid **rope** (three cords) are their own items; cordage stays the general binding.
+  Twine ties snares (they snap half as often), fishing nets, gorge lines and bowstrings; rope lashes logs half as long again onto a travois or sledge.
+  Each cord's strength (what it holds) is shown on its details and follows its fibre and quality.
+- **Decided (Block, question 1492):** wild flax, milkweed and elm bast are new fibres; flax and milkweed are new generated plants (milkweed even though it is American), elm bast comes from stripping an elm.
+- **Decided (Block, question 1490):** the spinning wheel is a hand-turned **great wheel** that needs copper tools (its first step is hewn with a copper adze or axe, the mills' gate from question 1470).
+  It spins thread in fewer turns than the drop spindle, and better, and plies two threads into twine.
+- **Built (first draft, branch `claude/project-thread-pazmdo`, PR 368):** all of the above, with voxel art for the plants, the items and the wheel, and the smoke step `smoke_cordage`.
+  Design: `docs/design/cordage.md`.
+- **Next:** Block's OK of the art previews; then the open questions 1494 and 1560 to 1562 (flax sown in plots, rope's other uses, lime trees, a treadle wheel).

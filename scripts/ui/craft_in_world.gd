@@ -112,7 +112,7 @@ static func tag_of(r: Dictionary) -> String:
 		"pattern":
 			return Skills.kind_name(Skills.kind_of(r)).to_lower()
 		"weave":
-			return "weaving"
+			return str(Twisting.words(r)["work"])
 		"coil":
 			return "coiling"
 		"repair":
@@ -143,7 +143,10 @@ static func row_detail(e: Dictionary, row: Dictionary) -> PackedStringArray:
 		"pattern":
 			out.append("Strike off %d cells around the outline with %s." % [Crafting.total_to_remove(r), Crafting.tool_word(r)])
 		"weave":
-			out.append("Woven where it lies, row by row: left click passes the weft over a crossing, right click under it (%d crossings)." % Weaving.total(r))
+			if Twisting.is_twist(r):
+				out.append("Twisted where it lies, strand by strand: left click twists a turn, right click wraps it over the next strand (%d turns, %d strands)." % [Weaving.total(r), (r["weave"] as Array).size()])
+			else:
+				out.append("Woven where it lies, row by row: left click passes the weft over a crossing, right click under it (%d crossings)." % Weaving.total(r))
 		"coil":
 			out.append("Built where it stands, from the base up: left click lays each coil out to its width, right click smooths it into the one below (%d coils)." % Coiling.total(r))
 		_:
@@ -272,19 +275,19 @@ static func weave_target(a: GameAuthority, pid: int, e: Dictionary, cell: int) -
 	if ql != "":
 		info.append(ql)
 	var acts: Array = []
-	var why := Weaving.refuse(e, cell) if cell >= 0 else "Aim at a crossing in the row marked out."
+	var wd := Twisting.words(r)
+	var why := Weaving.refuse(e, cell) if cell >= 0 else str(wd["aim"])
 	if why == "":
-		var over := Weaving.target(r, e, cell) == "X"
-		info.append("The pattern takes the weft %s here: %s click." % ["over" if over else "under", "left" if over else "right"])
+		info.append(Twisting.want_line(r, Weaving.target(r, e, cell) == "X"))
 	else:
 		info.append(why)
 	var ht := a.held_tool(pid)
 	var secs := "%.1f s" % Crafting.strike_seconds(r, ht[0], ht[1], ht[2])
-	acts.append(["LMB", "Weft over this crossing (%s)" % secs, why == ""])
-	acts.append(["RMB", "Weft under it", why == ""])
+	acts.append(["LMB", "%s (%s)" % [wd["over_act"], secs], why == ""])
+	acts.append(["RMB", str(wd["under_act"]), why == ""])
 	acts.append(["E", "What to make  ·  take it apart", true])
 	acts.append(["G", "Field guide for this", true])
-	return ["%s: weaving" % str(r["name"]), "\n".join(info), acts]
+	return ["%s: %s" % [str(r["name"]), wd["work"]], "\n".join(info), acts]
 
 
 ## The crosshair box for a coil pot: [title, info, actions]. `cell` is the
