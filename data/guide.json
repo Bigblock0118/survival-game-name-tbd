@@ -440,10 +440,22 @@
 					"title": "Dams and beaver ponds",
 					"text": [
 						"Running water can be held back. Build a wall of earth, sod, stone or any solid block right across a stream, from one bank to the other. Once it closes the channel, the water behind it starts to rise, a block at a time over game time, until it stands level with the lowest point of the wall or of the banks. There the pond spills over.",
-						"[b]Where it spills.[/b] The overflow pours down as white water. That fall is what a waterwheel will one day use: the higher the pond stands above the water below, the more work the falling water can do.",
+						"[b]Where it spills.[/b] The overflow pours down as white water. That fall is what a {entry:mills|waterwheel} set below it uses: the higher the pond stands above the water below, the more work the falling water can do.",
 						"[b]Breaking a dam.[/b] Take a block out of the wall and the pond drains back through the gap, a block at a time, until the stream runs at its old level again. A wall that doesn't reach both banks holds nothing back: the water goes round.",
 						"[b]Beaver ponds.[/b] Beavers dam the narrow streams of the lowland forest with sticks and mud, and build their lodge, a mound of the same, on the bank above the pond. Their dams hold ponds just like yours. Pull one apart and it breaks into sticks and mud, which give {item:stick|sticks}. The {entry:animals|beavers} themselves keep to the water near their lodge, coming out at dusk.",
 						"Streams run faster in spring, with the melt and after rain, and slower in summer, though their level stays the same."
+					]
+				},
+				{
+					"id": "mills",
+					"title": "Waterwheels and windmills",
+					"text": [
+						"Grain pounded in a {item:mortar_stone|mortar} only grinds while you pound it. A mill grinds by itself, as long as water runs or the wind blows. Both kinds turn a pair of {item:millstones}, pecked round from two {item:sandstone_slab|sandstone slabs}: see {recipe:millstones}.",
+						"[b]The waterwheel mill.[/b] Build it with {recipe:waterwheel_mill}, then right-click it onto a river or stream bank. The little mill house stands on the bank and the wheel hangs in the water beside it, axle across the current. Its paddles dip into running water, so a slow stream turns it slowly and a fast river briskly; still water turns nothing. Streams run faster in spring and after rain, slower in summer, and the wheel with them.",
+						"[b]Below a dam.[/b] Set the wheel just below the spill of a {entry:dams|dam} and the falling water strikes it half way up, as a breastshot wheel. A fall of even a block gives many times the work of a wheel in the current: dam the stream first.",
+						"[b]The post windmill.[/b] Build it with {recipe:post_windmill} and raise it on open ground, with no trees within reach of its sails. The whole body turns on one stout post, so the sails always face the wind. Open hilltops get the most wind, woods and hollows the least. In still air the sails stand idle, and in a storm they are furled.",
+						"[b]Grinding.[/b] Right-click grain, acorns or dried cattail roots into the hopper. The mill grinds them into the same flour or meal the mortar makes, faster the harder it turns. Look at a mill to see how much power reaches the stones and how many portions an hour it grinds. Press E to take the flour, then any grain left, and E on an empty mill (or hold E) picks it up again.",
+						"A mill nobody is near still works: when you come back it has ground what the water or wind would have given it while you were away."
 					]
 				},
 				{

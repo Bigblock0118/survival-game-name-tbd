@@ -11,7 +11,7 @@ Still stateless from the clock and the world seed: nothing saved, co-op agrees.
   Words for the Surroundings panel ("Fresh breeze from the west", Beaufort names) and the speed through `Units.speed`.
 - **Windmill hook:** `Wind.sample(world, pos, hours)` (the wind at a place, at its height over its ground) and `Wind.sail_power_w(world, pos, area_m2, hours)` / `Wind.power_w(speed, area)` (watts from swept sail area: nothing below 3 m/s, held at 11 m/s, sails furled from 20 m/s).
   The same shape as world generation's `WaterPower` for waterwheels, so mills and later machines all read watts.
-  No windmill is built (question 350).
+  The post windmill reads it (first draft, `docs/roadmap/mills.md`).
 - **Physical:** a cross wind bends thrown spears and sticks and, less, arrows and darts (`Wind.deflect` in `Hunting._fly`); wind fans an open fire so it burns its wood faster, up to 1.5x (`Fires.fan_mult`); things dry faster in the open in wind: woodpiles, racks, cut grass and a wet player (`Wind.dry_mult`, up to 1.6x); walking into a strong wind (above 9 m/s) in the open is slower and with it a little faster (`Wind.walk_mult`).
 - **Storms (`data/climate.json` "storms"):** warm heavy rain is a thunderstorm; lightning strikes are decided per game minute from the clock and seed (`Weather.lightning`: time, distance, bearing, power), so every player sees the same flash.
   These far flashes (250 m and beyond) stay look and sound only; strikes near players are the ground strikes below.
@@ -40,5 +40,5 @@ Still stateless from the clock and the world seed: nothing saved, co-op agrees.
 - **Tests:** `tests/smoke_wind.gd`.
 - **Debug weather and season controls (asked for by Block, 2026-12-18):** the F6 debug menu's Weather page holds the weather at a preset (clear, overcast, rain, heavy rain, thunderstorm, snow, gale; `data/climate.json` "debug_weather", `Climate.set_weather_override`, `GameAuthority.debug_set_weather`, shared with co-op players, never saved; snow and thunderstorm also set the air temperature they need) until Natural is picked, and jumps the clock forward to the first day of the next spring, summer, autumn or winter at the same time of day (`DebugMenu.hours_to_season`).
   A fixed climate (tests) ignores held weather.
-- **Not built yet:** windmills (question 350: a bronze age post mill for grain, decided by Block).
+- **Windmills:** a first draft of a post mill grinding grain is built with the waterwheel mill (asked for by Block, 2026-12-21; see `docs/roadmap/mills.md`); question 350 put it in the bronze age, and question 1470 asks whether it waits for bronze.
   Lightning fires (351) are built on `claude/project-thread-7zfaf7` and wind spreading fires (352) with fire spread (PR 210): see above and under M4.

@@ -83,6 +83,8 @@ static func _entity(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			LightHints.fill(c, e, b)
 		"log":
 			TreeHints.fallen_log(c, e, b)
+		"mill":
+			MillHints.fill(c, e, b)
 		"mortar":
 			MortarHints.fill(c, e, b)
 		"plant":

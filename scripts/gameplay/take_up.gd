@@ -17,7 +17,7 @@ const MAX_STEPS := 400
 ## ground) a tap takes one and the hold the whole pile, as far as it fits
 ## (Block, 2026-12-20). Animals, carcasses, trees and logs have their own E.
 const TYPES := ["item", "workpiece", "fire", "woodpile", "storage", "rack", "vessel", "mortar", "compost",
-	"trap", "beehive", "sluice", "light"]
+	"trap", "beehive", "sluice", "light", "mill"]
 
 
 ## True when hold E would take `e` up (the player waits for the hold on
@@ -92,6 +92,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 			return _repeat(a, pid, id, func() -> Dictionary: return Sluices.interact(a, pid, id, e), [])
 		"light":
 			return Lights.take(a, pid, id, e)
+		"mill":
+			return _repeat(a, pid, id, func() -> Dictionary: return Mills.interact(a, pid, id, e), [])
 	return a._fail(pid, "")
 
 

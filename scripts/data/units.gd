@@ -87,6 +87,16 @@ static func volume(litres: float, decimals := 1) -> String:
 	return "%s l" % _fmt(litres, decimals)
 
 
+## Power, for mills (Mills): "45 W" or "1.2 kW" / "0.06 hp" or "1.6 hp".
+static func power(watts: float) -> String:
+	if imperial():
+		var hp := watts / 745.7
+		return "%s hp" % _fmt(hp, 2 if hp < 0.1 else -1)
+	if watts >= 1000.0:
+		return "%s kW" % _fmt(watts / 1000.0, 1)
+	return "%s W" % _fmt(watts, 0)
+
+
 ## A short length given in centimetres: "24 cm" / "9 in".
 static func small(cm: float, decimals := 0) -> String:
 	if imperial():
