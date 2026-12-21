@@ -1,0 +1,42 @@
+class_name ItemHints
+extends RefCounted
+## Target box lines for things lying on the ground, and the right-click lines for
+## eating, easing with a remedy and placing the held item.
+
+
+static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
+	var tool := c.tool
+	var st := GameAuthority.entity_stack(e)
+	b.title = Inventory.label(st)
+	var wact := Firewood.action_for(tool, st["item"])
+	if wact != "":
+		var outs := Firewood.outputs(tool, c.tool_q, wact, st["item"])
+		var verb := "Split it" if wact == "split" or Firewood.can_split(tool) else "Shave it"
+		b.acts.append(["Hold LMB", "%s into %s (%d/%d)" % [verb, Firewood.outputs_text(outs), int(e.get("split_work", 0)),
+			Firewood.swings_needed(tool, wact)], true])
+	elif st["item"] == "billet":
+		b.acts.append(["Hold LMB", "Splitting into firewood needs an axe", false])
+	elif Firewood.kindles(st["item"]):
+		b.acts.append(["Hold LMB", "Kindling needs an axe or a sharp flake", false])
+	if int(st["count"]) > 1:   # one at a time; hold E takes the pile (Block, 2026-12-20)
+		b.acts.append(["E", "Pick up one (%s)" % Units.mass(Inventory.unit_weight(str(st["item"]))), true])
+	else:
+		b.acts.append(["E", "Pick up (%s)" % Units.mass(Inventory.stack_weight(st)), true])
+
+
+## Eat the held food, or use a remedy. Null when it is neither.
+static func rmb_eat(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	if Remedies.is_remedy(item) and not Survival.is_food(item) and Remedies.wants(c.authority.vitals(c.pid), item):
+		var rwhy := Remedies.refusal(c.authority.vitals(c.pid), item)
+		return ["RMB", "Use the %s" % name if rwhy == "" else rwhy, rwhy == ""]
+	if Survival.is_food(item):
+		var why := Survival.refuse_eat(c.authority.vitals(c.pid), item)
+		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Survival.food_of(item).get("kcal", 0))] if why == "" else why, why == ""]
+	return null
+
+
+## Place the held item on the ground it is aimed at. Null when it can't be placed.
+static func rmb_place(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	if t.get("kind", "") == "voxel" and ItemDefs.placeable(item):
+		return ["RMB", "Place the %s" % name, true]
+	return null

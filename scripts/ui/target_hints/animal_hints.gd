@@ -1,0 +1,45 @@
+class_name AnimalHints
+extends RefCounted
+## Target box lines for animals, traps and carcasses (hunting, husbandry, butchery).
+
+
+static func animal(c: HintCtx, e: Dictionary, b: HintBox) -> void:
+	var tool := c.tool
+	b.title = Animals.describe(c.authority, e)
+	if Husbandry.is_kept(e):
+		b.title = Husbandry.name_of(e)
+		b.info = Husbandry.describe(e)
+		var kh = Inventory.held(c.authority.inventory(c.pid))
+		var khi: String = str(kh["item"]) if kh != null else ""
+		var foods: Array[String] = []
+		for f in Husbandry.eats(e["species"]).slice(0, 3):
+			foods.append(ItemDefs.item_name(str(f)).to_lower())
+		b.acts.append(["RMB", "Feed it (%s...)" % ", ".join(foods), Husbandry.eats(e["species"]).has(khi)])
+		if Husbandry.live_item(e["species"], Husbandry.is_young(e)) != "" and not Husbandry.is_dog(e):
+			b.acts.append(["E", "Pick it up", true])
+	elif Husbandry.is_young(e):
+		b.title = "Young " + b.title.to_lower()
+		b.acts.append(["E", "Grab it (its mother may turn on you)", true])
+	if Thrust.can_thrust(tool):
+		b.acts.append(["LMB", "Thrust the %s" % ItemDefs.item_name(tool).to_lower(), true])
+	elif Hunting.can_strike(tool):
+		b.acts.append(["LMB", "Strike it", true])
+	else:
+		b.acts.append(["LMB", "Strike it (weak: a club, throwing stick or spear hits harder)", true])
+	if Hunting.can_throw(tool):
+		b.acts.append(["RMB", "Throw the %s" % ItemDefs.item_name(tool).to_lower(), true])
+
+
+static func trap(c: HintCtx, e: Dictionary, b: HintBox) -> void:
+	b.title = Traps.describe(e)
+	b.acts.append(["E", "Take the catch" if str(e["catch"]) != "" else "Take up the trap", true])
+
+
+static func carcass(c: HintCtx, e: Dictionary, b: HintBox) -> void:
+	var tool := c.tool
+	b.title = Butchery.describe(e)
+	var cur := Butchery.current(e)
+	if Butchery.can_butcher(tool):
+		b.acts.append(["Hold LMB", "%s it" % str(cur.get("verb", "Butcher")), true])
+	else:
+		b.acts.append(["Hold LMB", "Butcher it with a sharp flake, stone knife, scraper or hand axe", false])
