@@ -361,5 +361,15 @@
 				"crush": {"key": "crushes_into", "label": "Crushed", "action": "crush", "swing_s": 1.0, "done": "Crushed",
 					"tools": {"stone_maul": 1.0, "hammerstone": 0.5},
 					"nothing": "There's nothing left on the stone to crush."}}}
+	},
+
+	"rope_works": {
+		"_about": "Rope ladders, rope bridges and hoist pulleys (Block, question 1560, 2026-12-21: rope gets haulers, pulleys, bridges and ladders). RopeLadders and Climbing read 'ladder'.",
+		"ladder": {
+			"_about": "A rope ladder: two laid ropes with stick rungs. length_m is how far one reaches (the item's own ladder.length_m wins); it hangs until it meets the ground or runs out, and needs at least min_drop_m to be worth hanging. rung_m is the rung spacing drawn. Climbing: climb_mps up or down (times the carried-load slowdown), side_mps across, let_go_push_mps off the face with Space. climb_max_kg: carry more than this and you can't climb (both hands are on the rungs; hoist heavy loads up instead).",
+			"length_m": 4.0, "min_drop_m": 1.0, "rung_m": 0.4,
+			"climb_mps": 0.75, "side_mps": 0.6, "let_go_push_mps": 1.5,
+			"climb_max_kg": 25.0
+		}
 	}
 }

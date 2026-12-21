@@ -42,3 +42,4 @@ Block asked for "spinning wheel, and more advanced cordage and string" and chose
 - **Built (first draft, branch `claude/project-thread-pazmdo`, PR 368):** all of the above, with voxel art for the plants, the items and the wheel, and the smoke step `smoke_cordage`.
   Design: `docs/design/cordage.md`.
 - **Next:** Block's OK of the art previews; then the open questions 1494 and 1560 to 1562 (flax sown in plots, rope's other uses, lime trees, a treadle wheel).
+- **Decided (Block, question 1560, 2026-12-21):** rope gets haulers, pulleys, bridges and ladders; the ladders, bridges and pulleys are planned in [rope-works](rope-works.md).
