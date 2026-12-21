@@ -20,6 +20,9 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.acts.append(["Hold LMB", "Kindling needs an axe or a sharp flake", false])
 	if int(st["count"]) > 1:   # one at a time; hold E takes the pile (Block, 2026-12-20)
 		b.acts.append(["E", "Pick up one (%s)" % Units.mass(Inventory.unit_weight(str(st["item"]))), true])
+		var per_stack := mini(int(st["count"]), Inventory.stack_limit(str(st["item"])))
+		if per_stack > 1:   # Shift+E: one inventory stack's worth (Block, question 1160)
+			b.acts.append(["Shift+E", "Pick up a stack (%d, %s)" % [per_stack, Units.mass(Inventory.unit_weight(str(st["item"])) * per_stack)], true])
 	else:
 		b.acts.append(["E", "Pick up (%s)" % Units.mass(Inventory.stack_weight(st)), true])
 

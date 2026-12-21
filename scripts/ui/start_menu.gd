@@ -28,6 +28,8 @@ var _older := ""           # the world whose older saves are listed
 ## "Host for co-op" on New game and Load game (Block, question 754): the
 ## world started is hosted (NetSession launch mode "host"), as with `--host`.
 var host_on := false
+## "One life only" on New game (OneLife; Block, question 1062).
+var one_life_on := false
 var host_name := "Player"
 var host_port := NetSession.DEFAULT_PORT
 
@@ -287,9 +289,16 @@ func _new_page() -> void:
 	name_edit.max_length = SaveSlots.NAME_MAX
 	var note := _note("Early spring, day 1. You start with nothing, near a stream. Every new world is different, and keeps its own save and autosaves.")
 	note.name = "Note"
+	# One life only (Block, question 1062): the first death ends the world.
+	one_life_on = false
+	var ol := CheckButton.new()
+	ol.name = "OneLife"
+	ol.text = "One life only (the first death ends this world for good)"
+	ol.toggled.connect(func(on: bool): one_life_on = on)
+	_box.add_child(ol)
 	_host_rows()
 	var row := _row()
-	var go := _button("Start", func(): new_game(name_edit.text), row)
+	var go := _button("Start", func(): new_game(name_edit.text, one_life_on), row)
 	go.name = "Start"
 	name_edit.text_submitted.connect(func(_t): go.pressed.emit())
 	_button("Back", func(): show_page("main"), row)
@@ -372,7 +381,7 @@ func _world_row(w: Dictionary) -> Control:
 	load_btn.name = "Load"
 	load_btn.disabled = not bool(w["loadable"])
 	var all := SaveSlots.saves(id)
-	if all.size() > 1:
+	if all.size() > 1 and not bool(w["one_life"]):   # no going back to an older save in a one-life world
 		# The world's save and its last few autosaves (Block, question 753).
 		var toggle := func() -> void:
 			_older = "" if _older == id else id
@@ -442,9 +451,9 @@ func _join_page() -> void:
 # --- starting the game ----------------------------------------------------------
 
 ## New game: a world folder of its own, played from a new world.
-func new_game(world_name: String) -> void:
-	var w := SaveSlots.create(world_name, SaveSlots.random_seed())
-	_start({"world": w["id"], "load": "", "seed": int(w["seed"])})
+func new_game(world_name: String, one_life := false) -> void:
+	var w := SaveSlots.create(world_name, SaveSlots.random_seed(), one_life)
+	_start({"world": w["id"], "load": "", "seed": int(w["seed"]), "one_life": one_life})
 
 
 func join_game(address: String, port: int, player_name: String) -> void:

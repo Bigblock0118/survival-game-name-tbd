@@ -31,7 +31,7 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			var ss := Crafting.stages(r)
 			var si := int(e.get("stage", 0))
 			b.info = "%s  ·  step %d of %d (%d/%d)" % [r["name"], si + 1, ss.size(), int(e["hits"]), int(sg["hits"])]
-			var miss := Workpieces.missing(c.authority, c.pid, sg.get("uses", {}), bool(r.get("dry_wood", false)))
+			var miss := Workpieces.missing(c.authority, c.pid, Workpieces.stage_variant(c.authority, c.pid, sg).get("uses", {}), bool(r.get("dry_wood", false)))   # the alternative carried counts (Q1332)
 			if bool(sg.get("optional", false)) and miss != "" and int(e["hits"]) == 0:
 				b.acts.append(["Hold LMB", "Skip this optional step (no %s)" % Crafting._uses_text(sg["uses"]), true])
 			elif not Crafting.tool_ok(sg, tool):

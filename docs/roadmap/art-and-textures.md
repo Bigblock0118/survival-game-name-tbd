@@ -198,6 +198,12 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       **Decided (Block, 2026-12-20, on the preview card):** every stage of each gets two voxel looks with the real plant's shape and key colour (`tools/plants/plants_voxel.py`), and far plant sprites keep their colour and shape (shader fix).
       Previews: `plant-looks/` in the project files.
       Open: questions 1150 to 1152 (grass around low plants, grass seed heads like ripe grain, far sprites redrawn from the models).
+    - **Far plant sprites, grass seed heads and far trees (asked for by Block, 2026-12-21, questions 1122, 1151, 1152; previews shown and "Build all three" chosen; built, branch `claude/project-thread-3sr0jy`, report `docs/report/2026-12-21-far-plant-tree-art.md`):**
+      Far plant sprites are baked from each voxel model, two per stage, so near and far match (`tools/plants/far_sprites.py`; each sprite is a square frame the size of its model, `sprite_frames` in `data/far_art.json`).
+      Tall grass seed heads are purple-brown and feathery, so ripe grain is the only gold in a meadow.
+      Pine, spruce, elm and yew are drawn from their parts within 60 m and as baked far views beyond (`tools/trees/bake_built_impostors.gd`, `far_trees` in `data/far_art.json`): 330 trees past 55 m went from about 1,070,000 triangles to 660.
+      **Decided (Block, 2026-12-21, on the previews card):** all three go in, the trees with a 60 m hand-over.
+      Open: questions 1421 to 1423 (spring shoots on far evergreens, ripe grain colour, far sprite brightness).
       Still smooth, not items: some placed pieces are built from round parts in code (traps, sap spouts, racks' poles, the placed loom, rope on the haulers, fire stones; question 961).
       **Decided (Block, 2026-12-20, Q961):** placed pieces built from round parts are rebuilt in the voxel style, a group at a time, with previews shown to Block first.
       Built (both questions) on branch `claude/project-thread-0gwfsh`, each group shown to Block on its preview first (`voxel-pieces/` in the project files): traps, sap taps, rack and loom frames, the haulers' traces, loads and lashed logs, the fire's lay, tinder, sticks, stones, coals and pot packing, and stores and work pieces (placed baskets and sacks, pit bundles, the drying rack, mortar, compost bin and pit liner).

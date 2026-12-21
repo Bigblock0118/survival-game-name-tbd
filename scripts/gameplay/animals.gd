@@ -936,7 +936,13 @@ static func _step_charge(a: GameAuthority, e: Dictionary, s: Dictionary, dt: flo
 	if e["state"] != "charge":
 		if float(np[1]) >= float(s["charge_m"]):
 			return false
+		if charge_stopped_by_fire(a, e, s, a.players[np[0]]["pos"]):
+			return false
 		e["state"] = "charge"
+	elif charge_stopped_by_fire(a, e, s, a.players[np[0]]["pos"]):
+		e["state"] = "idle"   # the bear breaks off at the firelight and backs away like other prey
+		e["until_h"] = a.clock.hours
+		return false
 	if float(np[1]) > float(s["flee_m"]) * 2.0:
 		e["state"] = "idle"
 		e["until_h"] = a.clock.hours
@@ -950,6 +956,17 @@ static func _step_charge(a: GameAuthority, e: Dictionary, s: Dictionary, dt: flo
 		e["bite_h"] = a.clock.hours
 		bite(a, np[0], e)
 	return true
+
+
+## A charging species with "fire_fear_m" (the brown bear, Block's answer to
+## question 1331, 2026-12-21) won't charge, or breaks off a charge, when a lit
+## fire burns within that distance of the player or of itself: a camp's fire
+## keeps bears off, as it keeps wolves. Boar have no fire_fear_m and charge on.
+static func charge_stopped_by_fire(a: GameAuthority, e: Dictionary, s: Dictionary, player_pos: Vector3) -> bool:
+	var fear := float(s.get("fire_fear_m", 0.0))
+	if fear <= 0.0:
+		return false
+	return not _burning_fire_near(a, player_pos, fear).is_empty() or not _burning_fire_near(a, e["pos"], fear).is_empty()
 
 
 ## Hurt by player `pid` (-1: unknown): a wound that doesn't kill bleeds

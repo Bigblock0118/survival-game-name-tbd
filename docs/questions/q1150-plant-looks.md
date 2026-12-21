@@ -13,7 +13,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options: (a) grass seed heads purple-brown and feathery, as many real meadow grasses are, so ripe grain is the only gold in a meadow; (b) leave them.
      Recommended: (a). Open.
      **Answered by Block (2026-12-21): (a), tall grass seed heads purple-brown and feathery, so ripe grain is the only gold in a meadow. NEEDS ART with preview.**
+     **Built (branch `claude/project-thread-3sr0jy`, 2026-12-21):** the seed heads of `grass.tall_grass_meadow` and `_seeded` are purple-brown with feathery side sprays.
 1152. **Should the far plant sprites be redrawn from the voxel models?** Past 40 m a plant is still its old painted sprite (now kept from going dark), so a plant changes its look a little as you walk up to it.
      Options: (a) render new sprites from the voxel models, two per stage, so near and far match; (b) leave the painted sprites.
      Recommended: (a). Open.
      **Answered by Block (2026-12-21): (a), render new far sprites from the voxel models, two per stage, so near and far match. NEEDS ART with previews.**
+     **Built (branch `claude/project-thread-3sr0jy`, 2026-12-21):** `tools/plants/far_sprites.py` bakes each model to its far sprite; see questions 1420 to 1423.

@@ -61,6 +61,7 @@ var outline_preview := {}
 ## second click isn't lost.
 var _queued_work := {}
 var _e_hold_id := -1     # the placed thing E is being held on (TakeUp), or -1
+var _e_shift := false     # Shift was down when E went down: a tap takes a stack off a pile (question 1160)
 var _e_hold_t := 0.0
 var _e_hold_bed := false  # E is held on bedding: make camp there (HomeCamp)
 var _e_bed := Vector3i.ZERO
@@ -146,6 +147,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Mark the press as used before anything opens: otherwise the same
 			# event reaches the craft panel that just opened, which closes on E.
 			get_viewport().set_input_as_handled()
+			_e_shift = event.shift_pressed   # Shift+E: a stack's worth off a pile (question 1160)
 			if target.get("kind", "") == "entity" and TakeUp.holds(entities.get_entity(int(target["id"]))):
 				# Hold E picks it up whole (TakeUp): a tap acts when E comes up.
 				_e_hold_id = int(target["id"])
@@ -157,7 +159,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_e_bed = _bed_target()
 				_e_hold_t = 0.0
 			elif not _is_loose_target() and target.get("kind", "") != "water":
-				_tap_e()   # loose: scooped in _process
+				_tap_e(_e_shift)   # loose: scooped in _process
 		elif event.keycode == KEY_I:
 			# Inspect (Block, question 141): the character's thought on the aimed
 			# thing, or on the held item when aiming at nothing (Thoughts).
@@ -280,8 +282,11 @@ func _do_work_cell(id: int, cell: int, first: bool) -> void:
 
 
 ## E pressed (or tapped on something hold E picks up): the thing's own E.
-func _tap_e() -> void:
-	var r := authority.request_interact(player_id, target)
+func _tap_e(stack := false) -> void:
+	var t := target
+	if stack and t.get("kind", "") == "entity":
+		t = t.merged({"stack": true})   # Shift+E on a pile: one inventory stack's worth (Interactions.take_count)
+	var r := authority.request_interact(player_id, t)
 	if r.get("action", "") == "workpiece":
 		workpiece_opened.emit(int(r["id"]))
 	elif r.get("action", "") == "open_storage":
@@ -313,7 +318,7 @@ func _step_e_hold(delta: float) -> void:
 	elif not Input.is_key_pressed(KEY_E):
 		_e_hold_id = -1
 		if on_it:
-			_tap_e()
+			_tap_e(_e_shift)
 	elif not on_it:
 		_e_hold_id = -1
 	else:

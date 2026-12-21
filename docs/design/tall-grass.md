@@ -15,6 +15,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   How full a stand is drawn is `TallGrass.thick_at`: one short, narrow tuft where few blocks carry a stand, three tall ones where most do (`thick_share`, `count_curve`, `thin_height`, `thin_width`), and thin even in thick swaths inside sparse stretches about 12 m across over about 30% of the land (`sparse_m`, `sparse_share`, `sparse_keep`), eased in over a few blocks (`sparse_soft`).
   So grass steps down from tall and thick through short and thin to bare ground, and the look carries across block borders; heights also swing in patches 9 m wide and per tuft (`TallGrass.height_at`, `height_jitter`).
   On a full seeding stand every second tuft is a seeded one (`seeded_every`), hidden while the stand grows back.
+  Seed heads are purple-brown with feathery side sprays, not straw gold (Block, question 1151, 2026-12-21), so ripe wild grain is the only gold in a meadow; the distant tufts' tint follows from the cells.
   Which blocks carry a stand, what a pull gives and how it regrows are unchanged: only the drawing changed.
   Cost, measured at six spots of the test world against the whole clumps before: 15% fewer draw calls and 16% fewer triangles drawn, lower at every spot.
   Tussock and short turf are one clump at two heights and now share one MultiMesh; each chunk column draws a shape as one of the tufts its clump was cut into; the furthest detail level draws only a stand's first `far_most` (2) tufts.
