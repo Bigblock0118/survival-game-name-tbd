@@ -251,10 +251,13 @@ Two people work on this repository, each possibly with their own Claude session.
     A run prints each step's time as `[step NAME: S s]`.
     CI runs it as 4 parallel shards (`-- --shard=I/4`, split at `SHARD_STARTS`), each must pass on its own, and the `smoke` job passes only when all shards do.
     A new top-level check is a new row in `_steps()`; a step must not rely on state left by an earlier step that may be in another shard.
+    Run a new step alone with `--only` before pushing: it must pass that way, setting up what it needs itself (the test player starts every run standing on the main test site; six older steps passed only after their neighbours until the 2026-12-21 bug check).
     When the shards drift out of balance, move the `SHARD_STARTS` names by the printed step times; to change the shard count, change `SHARD_STARTS` and the workflow matrix together.
     Every script error during a run (a test file that doesn't parse, a call on null) is caught by the smoke test's `ScriptErrors` logger and fails the step it happened in, since a script error only stops the function it is in and would otherwise skip checks silently.
     The logger also catches an engine error raised by a call from game code under `scripts/` (a missing `get_meta` key, a bad argument to a built-in, a game `push_error`), which the game survives but shows in the debugger; a check that triggers one on purpose takes it with `script_errors.take()` and checks it.
     The boot test uses the same logger and fails on any of these while playing.
+    Both tests end by dropping what the game caches in `Engine` metadata (`tests/exit_cleanup.gd`), so a run's log ends at its summary instead of thousands of engine errors about freed materials; an error printed after the summary now is a real one.
+    The smoke test also refuses a question number used twice in `docs/questions/` (`tests/smoke_question_numbers.gd`).
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
   godot --headless --path . --import                    # after adding a class_name

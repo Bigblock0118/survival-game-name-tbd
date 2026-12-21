@@ -178,6 +178,7 @@ Open questions are in `docs/questions/`, one file per group, named after the fir
 A question stays open until Block or Kyle answers it; don't pick an answer for one.
 When it is answered, mark it answered in place, with who answered and the date, and record the decision in the plan file it belongs to.
 Never renumber or delete a question, so references to its number stay valid.
+The smoke test refuses a number used twice (`tests/smoke_question_numbers.gd`, asked for by Block, 2026-12-21); seven already were and stay as they are (580, 910 and 1040 to 1044), so cite those with their file.
 
 - **Each feature owns a range of question numbers.** Before adding questions, look at the file names in `docs/questions/` on `main` and on every open pull request, and take the next free block of ten above the highest number in use (for example, if 570 to 573 are taken, start at 580).
   Create `docs/questions/q<first>-<topic>.md` for it, and add later questions from the same feature to that file while the block lasts.
