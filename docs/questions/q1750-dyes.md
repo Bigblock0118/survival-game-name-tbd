@@ -12,3 +12,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), finished cloth and garments only, as built.**
 1752. **Which dye plants come after berries?** Built: red from raspberry and blackberry juice, purple from elderberry.
       Options: (a) **hold until seasons and the field guide need more** (recommended, as for fruit in question 1462); (b) add dye plants (madder, weld, woad, bark and walnut husks) with their own colours.
+      **Answered by Block (2026-12-21, on a card): (a), hold more dye plants until seasons and the field guide need more.**
