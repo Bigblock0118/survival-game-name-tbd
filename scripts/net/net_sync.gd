@@ -14,7 +14,7 @@ extends RefCounted
 
 const SWEEP_PER_COLLECT := 700
 ## Shared authority state: key -> milliseconds between checks.
-const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000}
+const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000, "one_life": 1000}
 ## Player keys that change every frame or matter only on the host.
 const PLAYER_SKIP := ["pos", "yaw", "move_m", "last_swing", "last_sip"]
 
@@ -147,6 +147,8 @@ func shared_part(k: String) -> Dictionary:
 			return {"weather": Climate.weather_override()}
 		"dams":
 			return Dams.to_save(authority.dams)
+		"one_life":
+			return authority.one_life
 	return {}
 
 
@@ -312,6 +314,8 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 		authority.beams = (st["beams"] as Dictionary).duplicate(true)
 	if st.has("dams"):
 		Dams.mirror(authority, st["dams"])   # pools behind dams and their spills
+	if st.has("one_life"):
+		OneLife.mirror(authority, st["one_life"])   # the world ending for everyone (Block, question 1062)
 	if st.has("climate"):
 		Climate.set_weather_override(str((st["climate"] as Dictionary).get("weather", "")))
 	for pid in pl:

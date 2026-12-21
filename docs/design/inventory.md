@@ -18,6 +18,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A pile is an item entity with `spot` and `yaw` (`GroundSpots.ENTITY_KEYS`, never part of its stack); items other systems drop lie loose and take the spot they lie in.
   It is drawn growing: copies in rows across its spots, a little overlapped, each layer above one smaller (`EntityViews._pile_xfs`, at most 3 layers and `max_shown` copies).
   Picking piles up (asked for by Block, 2026-12-20: "all placed item piles should allow single item pickup and bulk item pickup"): a tap of E takes one thing off any pile or loose stack on the ground, and hold E takes the whole pile, as much as fits (`Interactions` passes 1 to `GameAuthority._pickup`; `TakeUp` takes the rest; questions 1160 and 1161).
+  Shift+E on a pile takes one inventory stack's worth of it, `Inventory.stack_limit` (asked for by Block, 2026-12-21, question 1160): `Player` adds `"stack": true` to the target of the tap, `Interactions.take_count` turns that into the count `_pickup` takes, and the target is forwarded like any E, so co-op needs nothing new.
+  Hold E still takes the whole pile (Block to confirm, question 1394), with Shift down or not.
   One thing alone comes up on the press of E, with no wait; on a pile of more, the tap acts when E comes up, as on other things hold E works on.
   A stick, firewood, kindling or scrap pile keeps its tally of trees right when one is taken (`Inventory.piece_of`, `drop_front`).
 - Inventory:

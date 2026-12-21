@@ -229,6 +229,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	if str(wake["lost"]) != "":
 		a.feedback.emit(pid, str(wake["lost"]) + " You wake where you first started.")
 	a.inventory_changed.emit(pid)
+	OneLife.on_death(a, pid, cause)   # a one-life world ends with the first death (Block, question 1062)
 	a.player_died.emit(pid, cause, at)
 	a.player_respawned.emit(pid, p["pos"])
 	update_time_scale(a)

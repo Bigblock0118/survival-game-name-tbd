@@ -55,6 +55,8 @@ var cured_until := -1.0    # game hour that curing has been applied up to
 ## stepped it; `cure_total` is the game hours all curing passes have covered.
 var cell_cured := {}
 var cure_total := 0.0
+## One life only (OneLife; Block, question 1062): {"on", "ended"}, empty for an ordinary world.
+var one_life := {}
 var survived_until := -1.0  # game hour that survival meters have been stepped to
 var survive_base := -1.0    # where a meter catch-up cut short by its budget started (PlayerSurvival.step_all)
 var survive_k := 0          # and how many game-minute steps of it are done
@@ -926,7 +928,7 @@ func to_save() -> Dictionary:
 	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
-		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total}
+		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self)}
 
 
 func from_save(d: Dictionary) -> void:
@@ -944,6 +946,7 @@ func from_save(d: Dictionary) -> void:
 	beams = (d.get("beams", {}) as Dictionary).duplicate(true)
 	cell_cured = (d.get("cell_cured", {}) as Dictionary).duplicate()
 	cure_total = float(d.get("cure_total", 0.0))
+	OneLife.from_save(self, d.get("one_life"))
 	world.take_edits()
 	_settle_next = {}
 	for pid in players:

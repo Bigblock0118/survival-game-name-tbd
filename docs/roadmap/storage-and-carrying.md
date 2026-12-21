@@ -24,7 +24,8 @@ Design: [proposal](https://claude.ai/artifact/YTaR1eESKiYwuouYjUdsjq).
     Open: how much a pile holds, food on the ground and raiders, rain on piles (questions 970 to 972).
   - **Single and bulk pickup, bulk placing from the inventory (asked for by Block, 2026-12-20: "all placed item piles should allow single item pickup and bulk item pickup, bulk placing items should pull from inventory"; built, first draft):** a tap of E takes one thing off a pile, hold E takes the whole pile, and Ctrl+Q sets down all of the held thing you carry from every slot, or tops up an aimed pile with all you carry like it (see `docs/design/inventory.md`).
     The keys follow hold E to pick placed things up whole (question 770) and Q / Ctrl+Q to set down; they are a first draft (question 1160).
-    Open: what tap and hold take, whether hold E also gathers like piles on the same block, and whether Ctrl+Q at a pile should top it up whatever you hold (questions 1160 to 1162).
+    **Decided by Block (2026-12-21):** tap E takes one thing, Shift+E takes one inventory stack's worth of the pile (built, `Interactions.take_count`), hold E takes the aimed pile only (1161), and Ctrl+Q at a pile tops it up as built (1162).
+    Block hasn't said what hold E does now, so it still takes the whole pile (question 1394).
   - **Hotbar first on pick-up (asked for by Kyle, 2026-12-20: "make the new items you pick appear in the hot bar first till it is filled"; built, first draft):** anything picked up, gathered or crafted that needs a new slot goes to the first empty hotbar slot until the hotbar is full, then to the back container, then to belt pouches (`Inventory._auto_order`; see `docs/design/inventory.md`).
     Before this, only tools went to the hotbar first and materials went to the basket first.
     A basket or other back container still goes on the back first, and a stack already carried is still topped up first wherever it is.

@@ -251,7 +251,13 @@
 		"push_min": 2.0,
 		"push_per_health": 0.15,
 		"push_max": 5.0,
-		"push_up": 2.2
+		"push_up": 2.2,
+		"_about_mark": "Where a hit came from (asked for by Block, 2026-12-21, question 1112; HitMarks): a red mark at the screen edge toward the animal or fire that threw you (the knockback's direction, so bee stings and arrows, which don't push, show none) for mark_s seconds, fading out. It is mark_width_deg wide as seen from the middle, up to mark_alpha strong; a new hit within mark_merge_deg of a mark already showing renews that mark instead of adding another, and at most mark_max show at once.",
+		"mark_s": 1.0,
+		"mark_width_deg": 26.0,
+		"mark_alpha": 0.85,
+		"mark_merge_deg": 20.0,
+		"mark_max": 4
 	},
 
 	"remedies": {
