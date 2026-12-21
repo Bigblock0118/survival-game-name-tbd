@@ -1,6 +1,6 @@
 # Compressed far-tree textures (2026-12-21)
 
-From the efficiency audit (questions 1600 and 1601, `docs/report/2026-12-21-efficiency-audit.md`): goes in only once Block approves the before and after pictures.
+From the efficiency audit (questions 1600 and 1601, `docs/report/2026-12-21-efficiency-audit.md`): Block approved the before and after pictures on 2026-12-21.
 Branch `claude/tree-impostor-compress`.
 
 ## What changed

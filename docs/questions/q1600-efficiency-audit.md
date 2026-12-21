@@ -12,6 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Compression changes the look slightly (soft blocks in fine detail), most visible on a tree just past where the full model ends.
       Options: (a) **render before and after pictures at that distance first, then decide** (recommended); (b) mipmaps only, no compression (about 400 MB, sharper far away but more memory than now); (c) leave them.
       **Answered by Block (2026-12-21, with question 1600): (a), render before and after pictures first, then decide.**
+      **Approved by Block (2026-12-21) from the pictures (`/mnt/project-files/previews/tree-textures/`): the far views go in compressed with mipmaps (pull request 383).**
 
 1602. **Give memory back when players leave land behind?** Every 512 m region built adds about 60 MB that is never freed (1.7 GB after boot, 2.9 GB after walking 2 km in a straight line, headless).
       About a third of it is named: far generated entities, a second copy of every generated entity kept for saves, and the generator's data for columns no longer loaded.
