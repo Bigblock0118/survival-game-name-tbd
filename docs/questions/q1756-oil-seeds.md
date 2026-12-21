@@ -12,5 +12,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (c), linseed oil is also a wood and tool finish against rot and wet, as well as lamp fuel; not built yet.**
 1758. **Are the numbers right?** Built: 3 flax seed make a pressing, giving 0.039 l of oil in the press (0.03 l times 1.3) and a seed cake; a 0.1 l pour gives a lamp 90 minutes of light; a flax plot gives about 3 seed a harvest, so oil is scarce.
       Options: (a) **keep these starting values until a playtest** (recommended); (b) more seed back from a harvest, so a plot of flax gives enough for a lamp; (c) fewer seeds to a pressing.
+      **Answered by Block (2026-12-21, on a card): (b), more seed back from a flax harvest, so a plot of flax gives enough oil for a lamp; not built yet.**
 1759. **Should seed cake be feed or fuel as well as compost?** Built: compost only.
       Options: (a) **compost only** (recommended until animals are fed); (b) feed for kept goats and sheep (with husbandry); (c) it burns slowly as fuel.
