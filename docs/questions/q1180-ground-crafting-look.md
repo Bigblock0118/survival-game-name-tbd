@@ -14,3 +14,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1182. **Should assembly work show the parts already added?** Built: steps work (hafting, lashing, stitching) shows only its stock, as it lies on the ground.
       Options: (a) also draw each part already taken lying beside the stock (a head beside the haft), as a later polish pass (recommended); (b) leave it.
      **Answered by Block (2026-12-21): (a), draw each part already taken lying beside the stock during assembly, as a later polish pass. NEEDS CODE (+ art check).**
+     **Built (2026-12-21): `EntityViews._assembly_parts` draws each part taken (as its ground model) beside the stock, up to six, alternating sides; see "Crafting" in `docs/design/crafting.md`.**

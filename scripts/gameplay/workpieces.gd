@@ -48,6 +48,7 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	wp["by"] = pid   # who laid it: an abandoned or unpicked piece goes back to them
 	if spot.has("loom"):
 		wp["loom"] = int(spot["loom"])   # cloth on a loom (Looms)
+		wp["loom_yaw"] = float(spot.get("loom_yaw", 0.0))   # woven on its upright web, facing the way it does
 	var id := a.entities.add(wp, true)
 	var choices: Array = GameData.recipes_for_input(piece["item"])
 	# Only what can be made on this surface (a grinding recipe needs a sandstone slab).
@@ -186,7 +187,7 @@ static func strike(a: GameAuthority, pid: int, id: int, cell: int) -> Dictionary
 		return a._fail(pid, busy)
 	if not Crafting.tool_ok(r, ht[0]):
 		return a._fail(pid, "Hold %s on the hotbar to do this." % Crafting.tool_word(r))
-	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1])):
+	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1], ht[2])):
 		return {"ok": false, "reason": "rate"}
 	var kind := Skills.kind_of(r)
 	var lv := a.skill_level(pid, kind)
@@ -230,7 +231,7 @@ static func weave(a: GameAuthority, pid: int, id: int, cell: int, over: bool) ->
 	var busy := Hands.busy_reason(a, pid, ht[0], "weaving")
 	if busy != "":
 		return a._fail(pid, busy)
-	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1])):
+	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1], ht[2])):
 		return {"ok": false, "reason": "rate"}
 	var miss := missing(a, pid, r.get("extras", {}))
 	if miss != "" and Weaving.woven_count(e) == 0:
@@ -270,7 +271,7 @@ static func coil(a: GameAuthority, pid: int, id: int, e: Dictionary, cell: int, 
 		return a._fail(pid, why)
 	var r := Crafting.recipe_of(e)
 	var ht := a.held_tool(pid)
-	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1])):
+	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1], ht[2])):
 		return {"ok": false, "reason": "rate"}
 	var miss := missing(a, pid, r.get("extras", {}))
 	if miss != "":
@@ -373,7 +374,7 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	var miss := missing(a, pid, uses, dry)
 	if miss != "":
 		return a._fail(pid, "You need %s to %s." % [miss, str(sg["verb"]).to_lower()])
-	if not a._rate_ok(pid, Crafting.strike_seconds(sg, ht[0], ht[1])):
+	if not a._rate_ok(pid, Crafting.strike_seconds(sg, ht[0], ht[1], ht[2])):
 		return {"ok": false, "reason": "rate"}
 	e["hits"] = int(e["hits"]) + 1
 	ColdWork.hit(e, sg)
@@ -472,7 +473,7 @@ static func swing_seconds(a: GameAuthority, pid: int, e: Dictionary) -> float:
 	var ht := a.held_tool(pid)
 	if not Crafting.tool_ok(sg, ht[0]):
 		return 0.0
-	return Crafting.strike_seconds(sg, ht[0], ht[1])
+	return Crafting.strike_seconds(sg, ht[0], ht[1], ht[2])
 
 
 ## Pick an untouched workpiece back up, or abandon a started one.
@@ -570,6 +571,11 @@ static func optional_unmet(a: GameAuthority, pid: int, sg: Dictionary) -> String
 static func missing(a: GameAuthority, pid: int, uses: Dictionary, dry := false) -> String:
 	var miss := PackedStringArray()
 	for k in uses:
+		if LiquidUses.is_use(k):
+			var drawn := LiquidUses.count(a, pid, k)   # liquid honey in a carried container (Q1332)
+			if drawn < int(uses[k]):
+				miss.append("%d more %s (poured from a container)" % [int(uses[k]) - drawn, LiquidUses.name_of(k)])
+			continue
 		var have := _count_dry(a, pid, k) if dry else a.count_item(pid, k)
 		if have < int(uses[k]):
 			miss.append("%d more %s%s" % [int(uses[k]) - have, "dry " if dry and _is_wood(k) else "", ItemDefs.item_name(k).to_lower()])
@@ -593,6 +599,8 @@ static func _count_dry(a: GameAuthority, pid: int, item_id: String) -> int:
 ## Take n of an item from the inventory; with dry, only dry stacks.
 static func _take(a: GameAuthority, pid: int, item_id: String, n: int, dry: bool) -> Array:
 	var inv := a.inventory(pid)
+	if LiquidUses.is_use(item_id):
+		return LiquidUses.take(a, pid, item_id, n)
 	if not dry:
 		return Inventory.take_item(inv, item_id, n)
 	var removed := []

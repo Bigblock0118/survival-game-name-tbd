@@ -13,7 +13,8 @@ extends RefCounted
 ## 912): a club, throwing stick, any other held thing or bare hands strike
 ## the first animal within the same aim slack of the look line, out to the
 ## usual 3.5 m reach, and swing at the air when nothing is there (action
-## "blow"; only thrusting tools make a "thrust").
+## "blow"; only thrusting tools make a "thrust"). Kept animals are the
+## exception (question 1010): they are hit only with the look line on them.
 ##
 ## A thrust made at a sprint hits harder and takes longer to recover from
 ## (Block, 2026-12-20, question 911): hunting.sprint_thrust in
@@ -56,7 +57,9 @@ static func find(world: VoxelWorld, em: EntityManager, eye: Vector3, dir: Vector
 	# Every animal whose box could reach the line: centre within the reach,
 	# plus room for a big animal's half-length and the aim slack.
 	for e: Dictionary in em.near(eye + d * (rng * 0.5), rng * 0.5 + 2.0 + slack, "animal"):
-		var hit = Animals.aabb_of(e).grow(slack).intersects_ray(eye, d)
+		# Kept animals get no aim slack (Block, 2026-12-21, question 1010): a
+		# near miss never hits a penned goat or a dog, only the crosshair on it.
+		var hit = Animals.aabb_of(e).grow(0.0 if Husbandry.is_kept(e) else slack).intersects_ray(eye, d)
 		if hit == null:
 			continue
 		var dist := (hit as Vector3).distance_to(eye)

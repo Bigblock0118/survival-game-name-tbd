@@ -253,14 +253,25 @@ static func mesh(item_id: String) -> Mesh:
 ## item_id's box model with every colour moved `amount` of the way toward
 ## `tint` (food browning on a fire, raw dough: CookViews). Built once per
 ## look and shared; its materials are shared per colour like mesh()'s. A
-## cell model, or none, comes back as mesh() gives it.
+## voxelized (cell) model is tinted the same way, cell by cell (charred food,
+## Q1292); a scene, or none, comes back as mesh() gives it.
 static func tinted_mesh(item_id: String, tint: Color, amount: float) -> Mesh:
-	if amount <= 0.0 or is_voxelized(item_id) or has_scene(item_id):
+	if amount <= 0.0 or has_scene(item_id):
 		return mesh(item_id)
 	var key := "%s|%s|%.2f" % [item_id, tint.to_html(false), amount]
 	var meshes: Dictionary = _cache()["meshes"]
 	if meshes.has(key):
 		return meshes[key]
+	if is_voxelized(item_id):
+		var cd := cells(item_id).duplicate()
+		var tc := []
+		for c in cd.get("c", []):
+			var col := Color8(int(c[3]), int(c[4]), int(c[5])).lerp(tint, amount)
+			tc.append([c[0], c[1], c[2], col.r8, col.g8, col.b8])
+		cd["c"] = tc
+		var vm := _cells_mesh(cd)
+		meshes[key] = vm
+		return vm
 	var bx := []
 	for b in boxes(item_id):
 		var c := Color8(int(b[6]), int(b[7]), int(b[8])).lerp(tint, amount)

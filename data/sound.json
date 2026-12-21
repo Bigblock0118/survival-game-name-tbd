@@ -54,6 +54,9 @@
 		},
 		"_sounds_about": "Each sound: files (recordings it picks from at random, so calls don't repeat; default just its own name), db (loudness at gain 1), unit_m (distance at which it is heard at full loudness: loud calls carry far), far_m (not heard past this) and the sound caption it shows.",
 		"sounds": {
+			"bear_growl": {"files": ["bear_growl", "bear_growl_b"], "db": -4.0, "unit_m": 8.0, "far_m": 70.0, "caption": "Bear growling"},
+			"bear_huff": {"db": -4.0, "unit_m": 6.0, "far_m": 50.0, "caption": "Bear huffing"},
+			"bear_roar": {"db": -2.0, "unit_m": 14.0, "far_m": 100.0, "caption": "Bear roaring"},
 			"beaver_slap": {"db": -2.0, "unit_m": 10.0, "far_m": 90.0, "caption": "Beaver slapping the water"},
 			"boar_grunt_1": {"files": ["boar_grunt_1", "boar_grunt_c"], "db": -6.0, "unit_m": 5.0, "far_m": 45.0, "caption": "Boar grunting"},
 			"boar_grunt_2": {"db": -5.0, "unit_m": 5.0, "far_m": 45.0, "caption": "Boar grunting"},
@@ -89,8 +92,8 @@
 		"species": {
 			"badger": {"gait": "paws", "pitch": 0.85, "alarm": "boar_snort", "hurt": "fox_yelp", "death": "fox_yelp"},
 			"beaver": {"gait": "", "alarm": "beaver_slap"},
-			"bear": {"gait": "paws", "pitch": 0.55, "alert": "boar_snort", "alarm": "boar_snort", "charge": "boar_grunt_2", "hurt": "boar_grunt_2", "death": "boar_grunt_2",
-				"calls": [{"sound": "boar_grunt_1", "per_min": 0.3}]},
+			"bear": {"gait": "paws", "pitch": 0.95, "alert": "bear_huff", "alarm": "bear_huff", "charge": "bear_growl", "hurt": "bear_roar", "death": "bear_roar",
+				"calls": [{"sound": "bear_growl", "per_min": 0.3}]},
 			"boar": {"gait": "hooves", "pitch": 0.85, "alert": "boar_snort", "alarm": "boar_snort", "charge": "boar_grunt_2", "hurt": "boar_squeal", "death": "boar_squeal",
 				"calls": [{"sound": "boar_grunt_1", "per_min": 1.2}, {"sound": "boar_grunt_2", "per_min": 0.4}]},
 			"duck": {"gait": "", "alarm": ["duck_alarm", "wings_flap"], "hurt": "duck_alarm",
@@ -249,7 +252,7 @@
 		"stage_gain": {"tinder": 0.35, "kindling": 0.7, "fuel": 1.0, "embers": 0.18}
 	},
 	"footsteps": {
-		"_about": "Footsteps (asked for by Block, 2026-12-21; first draft). Footsteps (scripts/audio/footsteps.gd, a child of Ambience, on the Effects bus) watches every player the authority knows (a co-op client's replica too, so you hear the others) and makes a step each time they have covered a gait's stride_m on the ground: sneak (the sneak key), walk, or sprint (faster than sprint_mps). Nothing sounds under min_mps. What the step sounds like comes from what is under the feet: wading and swimming water, ice, lying snow (Snow, from show_cm), then the block's type by the first rule in 'blocks' with a token in its name (the table is checked: every block type must have a surface), then 'dirt'. 'surfaces': db (loudness at full level), pitch and 'like' (use another surface's files). Files are <surface>_1 to <surface>_<variants> in assets/sounds/footsteps/, made by tools/audio/make_footsteps.py; a step picks one at random, never the same twice running, with its pitch jittered by pitch_jitter. A landing after a fall of min_fall_m or more (airborne at least air_s) sounds like a heavy step, louder and lower the further it fell (full at full_fall_m). Your own steps sound at your feet; others' within hear_m, falling off from remote_unit_m, and show a 'Footsteps' caption.",
+		"_about": "Footsteps (asked for by Block, 2026-12-21; first draft). Footsteps (scripts/audio/footsteps.gd, a child of Ambience, on its own Footsteps bus with its own volume slider) watches every player the authority knows (a co-op client's replica too, so you hear the others) and makes a step each time they have covered a gait's stride_m on the ground: sneak (the sneak key), walk, or sprint (faster than sprint_mps). Nothing sounds under min_mps. What the step sounds like comes from what is under the feet: wading and swimming water, ice, lying snow (Snow, from show_cm), then the block's type by the first rule in 'blocks' with a token in its name (the table is checked: every block type must have a surface), then 'dirt'. 'surfaces': db (loudness at full level), pitch and 'like' (use another surface's files). Files are <surface>_1 to <surface>_<variants> in assets/sounds/footsteps/, cut from free CC0 recordings by tools/audio/cut_footsteps.py (see assets/sounds/footsteps/SOURCES.md); a step picks one at random, never the same twice running, with its pitch jittered by pitch_jitter. A landing after a fall of min_fall_m or more (airborne at least air_s) sounds like a heavy step, louder and lower the further it fell (full at full_fall_m). Your own steps sound at your feet; others' within hear_m, falling off from remote_unit_m, and show a 'Footsteps' caption.",
 		"min_mps": 0.7,
 		"sprint_mps": 5.6,
 		"smooth_s": 0.12,

@@ -159,11 +159,16 @@ static func info(id: String) -> Dictionary:
 		"play_s": float(cf.get_value("world", "play_s", 0.0)),
 		"hours": float(cf.get_value("world", "hours", -1.0)),
 		"version": int(cf.get_value("world", "version", -1)),
+		"one_life": bool(cf.get_value("world", "one_life", false)),
+		"ended": bool(cf.get_value("world", "ended", false)),
+		"ended_cause": str(cf.get_value("world", "ended_cause", "")),
+		"ended_who": str(cf.get_value("world", "ended_who", "")),
+		"ended_hours": float(cf.get_value("world", "ended_hours", -1.0)),
 	}
 	out["saved"] = newest_save(id) != ""
 	out["autosave"] = FileAccess.file_exists(autosave_path(id))
 	out["saves"] = saves(id).size()
-	out["loadable"] = out["saved"] and int(out["version"]) == SaveSystem.VERSION
+	out["loadable"] = out["saved"] and int(out["version"]) == SaveSystem.VERSION and not out["ended"]   # a one-life world that ended can't be played again (question 1062)
 	return out
 
 
@@ -184,12 +189,30 @@ static func describe(w: Dictionary) -> String:
 	parts.append("played " + played_text(float(w["play_s"])))
 	if int(w["played"]) > 0:
 		parts.append("last played " + time_text(int(w["played"])))
+	if bool(w["one_life"]):
+		parts.insert(0, "one life")
 	var line := " · ".join(parts)
-	if not bool(w["saved"]):
+	if bool(w["ended"]):
+		line += "\n" + ended_text(w)
+	elif not bool(w["saved"]):
 		line += "\nNot saved yet."
 	elif int(w["version"]) != SaveSystem.VERSION:
 		line += "\n" + SaveSystem.version_error(int(w["version"]))
 	return line
+
+
+## "Ended: died of the cold (hypothermia) on Day 12 (early spring, year 1)." for a
+## one-life world whose life is over (OneLife).
+static func ended_text(w: Dictionary) -> String:
+	var line := "Ended: "
+	var who := str(w.get("ended_who", ""))
+	line += "%s died" % who if who != "" else "died"
+	var cause := str(w.get("ended_cause", ""))
+	if cause != "":
+		line += " of " + PlayerSurvival.cause_text(cause)
+	if float(w.get("ended_hours", -1.0)) >= 0.0:
+		line += " on " + date_text(float(w["ended_hours"]))
+	return line + ". It can't be played again."
 
 
 ## "Day 12 (early spring, year 1)": the HUD clock's day and the season.
@@ -211,7 +234,7 @@ static func _utc_offset_s() -> int:
 # --- changes --------------------------------------------------------------------
 
 ## A new world folder with its world.cfg; returns its info.
-static func create(world_name: String, world_seed: int) -> Dictionary:
+static func create(world_name: String, world_seed: int, one_life := false) -> Dictionary:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(root()))
 	var base := _slug(world_name)
 	var id := base
@@ -222,7 +245,7 @@ static func create(world_name: String, world_seed: int) -> Dictionary:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_of(id)))
 	var now := int(Time.get_unix_time_from_system())
 	_write(id, {"name": clean_name(world_name), "seed": world_seed, "created": now, "played": now,
-		"play_s": 0.0, "hours": -1.0, "version": SaveSystem.VERSION})
+		"play_s": 0.0, "hours": -1.0, "version": SaveSystem.VERSION, "one_life": one_life})
 	return info(id)
 
 
@@ -232,9 +255,37 @@ static func note_saved(id: String, hours: float, played_s: float) -> void:
 	if id == "" or not FileAccess.file_exists(info_path(id)):
 		return
 	var w := info(id)
-	_write(id, {"name": w["name"], "seed": w["seed"], "created": w["created"],
-		"played": int(Time.get_unix_time_from_system()), "play_s": float(w["play_s"]) + maxf(played_s, 0.0),
-		"hours": hours, "version": SaveSystem.VERSION})
+	var d := _record(w)
+	d["played"] = int(Time.get_unix_time_from_system())
+	d["play_s"] = float(w["play_s"]) + maxf(played_s, 0.0)
+	d["hours"] = hours
+	d["version"] = SaveSystem.VERSION
+	_write(id, d)
+
+
+## A one-life world's life is over (OneLife): its folder stays, but it can't
+## be loaded again. `rec` is OneLife.ended: "name", "cause", "hours".
+static func mark_ended(id: String, rec: Dictionary) -> void:
+	if id == "" or not FileAccess.file_exists(info_path(id)):
+		return
+	var d := _record(info(id))
+	d["ended"] = true
+	d["ended_cause"] = str(rec.get("cause", ""))
+	d["ended_who"] = str(rec.get("name", ""))
+	d["ended_hours"] = float(rec.get("hours", -1.0))
+	_write(id, d)
+
+
+## What world.cfg keeps of a world's info (every key, so a change to one
+## doesn't lose the others).
+static func _record(w: Dictionary) -> Dictionary:
+	var d := {}
+	for k in ["name", "seed", "created", "played", "play_s", "hours", "version", "one_life"]:
+		d[k] = w[k]
+	if bool(w.get("ended", false)):
+		for k in ["ended", "ended_cause", "ended_who", "ended_hours"]:
+			d[k] = w[k]
+	return d
 
 
 static func rename(id: String, world_name: String) -> void:

@@ -25,7 +25,8 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   Slow harm (hunger, cold, bad water, smoke) never flashes, nor does harm taken while asleep.
   - **Knockback (asked for by Kyle, 2026-12-20, first draft built on the same branch):** getting hurt throws you a little away from what hurt you: a bite or goring pushes you back from the animal and a burn pushes you out of the fire, harder for a bigger hit, with a small hop.
     Harm with no side to it (hunger, a cave-in from above, a bee sting) doesn't push.
-  Still open: whether to add an option to turn off the jolt, a mark showing where a hit came from, and blur or muffled sound at low health (questions 1110 to 1113).
+  - **Where a hit came from (asked for by Block, 2026-12-21, question 1112; built, first draft on `claude/project-thread-27kcd0`):** a red mark at the screen edge toward the animal or fire that threw you, for about a second (`HitMarks`); stings and arrows don't push, so show none (question 1393).
+  Decided by Block (2026-12-21): keep the hit flash and jolt as built (1110), no option to turn off the jolt (1111), keep the dark rim and heartbeat only at low health (1113), and bites and burns push but stings and arrows don't (1114).
 - **Wear slots and equipment screen (first draft built).** Block's nine wear slots (see "Hide work", `GameData.WEAR_SLOTS`) are a `worn` area of the inventory: eight slots in `Inventory.WORN_SLOTS` order (hat, face, shirt, jacket, belt, pants, gloves, shoes), addresses `worn:N`; the back slot stays `back:0` (save VERSION 16).
   Worn items are never counted, taken or auto-picked up for crafting (`worn` is not in `Inventory.AREAS`).
   A slot refuses an item whose `wear` is another slot; shift-click puts clothing on its empty slot and takes it off into the basket or hotbar.

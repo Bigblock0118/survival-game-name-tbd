@@ -412,7 +412,7 @@ func host_pushed(pid: int, push: Vector3) -> void:
 func host_died(pid: int, cause: String, at: Vector3) -> void:
 	var peer := _peer_of(pid)
 	if peer > 0:
-		_h_died.rpc_id(peer, cause, at)
+		_h_died.rpc_id(peer, cause, at, authority.one_life)
 
 
 func _peer_of(pid: int) -> int:
@@ -520,7 +520,8 @@ func _h_pushed(push: Vector3) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _h_died(cause: String, at: Vector3) -> void:
+func _h_died(cause: String, at: Vector3, one_life: Dictionary) -> void:
+	OneLife.mirror(authority, one_life)   # a one-life world that this death ended (Block, question 1062)
 	authority.player_died.emit(local_pid, cause, at)
 
 

@@ -20,6 +20,9 @@ uniform float half_w = 4.0;
 uniform float y0 = 0.0;
 uniform float y1 = 12.0;
 uniform float roughness_v = 0.9;
+// Pixels with less cover than this are cut out (textures.json impostor
+// "scissor"; the built trees' fine sprays want less than the pack trees).
+uniform float scissor = 0.5;
 // Inside the crown the model shades itself; the far view darkens by the
 // baked crown depth (normal alpha: 0 middle, 1 edge) toward inner_shade.
 uniform float inner_shade = 0.6;
@@ -114,7 +117,7 @@ void fragment() {
 	}
 	ALBEDO = col * mix(inner_shade, 1.0, depth) * shade;
 	ALPHA = alpha;
-	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ALPHA_SCISSOR_THRESHOLD = scissor;
 	vec3 n = normalize((na4.rgb * wa + nb4.rgb * wb) / wsum * 2.0 - 1.0 + vec3(0.0001));
 	// The baked leaf normals, part way back toward the quad's own so the
 	// crown takes the light as evenly as the many-layered model does.

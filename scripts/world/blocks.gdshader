@@ -10,7 +10,8 @@
 // On a top face UV.y instead carries a path edge (trails, ChunkMesher's
 // _edge_code; Block, 2026-12-20): the wear of this top and of its 8
 // neighbours' tops (grass, trodden grass, trail earth, packed earth), so
-// their textures meet along a ragged border instead of a block's edge.
+// their textures meet along a ragged border instead of a block's edge, and
+// whether the path runs along z (its textures then turn a quarter).
 shader_type spatial;
 
 uniform sampler2DArray blocks : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -37,6 +38,10 @@ varying flat float voff;
 uniform vec4 worn_layers = vec4(0.0);
 // How far (m) a path edge frays per step of wear between the two tops.
 const float EDGE_FRAY = 0.3;
+// Added to a path top's code on a path that runs along z: its trodden, trail
+// and packed textures turn a quarter (they are drawn with the prints and
+// blades along x; ChunkMesher.TURN_CODE, Block, question 1223).
+const float TURN_CODE = 3906250.0;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -72,8 +77,18 @@ float edge_noise(vec2 p) {
 // here and the other way there, so the border frays. Every face works it out
 // from the same world position and the same neighbouring tops, so the frayed
 // border runs on across blocks. Code: base-5 digits, own wear then the 8
-// neighbours (ChunkMesher._edge_code).
-vec3 path_edge(vec3 own, vec2 uv, vec2 gx, vec2 gy, float code) {
+// neighbours (ChunkMesher._edge_code). `turned`: the path runs along z, so the
+// trodden, trail and packed layers are read a quarter turn round.
+vec3 layer_sample(int k, vec2 uv, vec2 gx, vec2 gy, bool turned) {
+	if (turned && k >= 1) {
+		uv = vec2(uv.y, -uv.x);
+		gx = vec2(gx.y, -gx.x);
+		gy = vec2(gy.y, -gy.x);
+	}
+	return textureGrad(blocks, vec3(uv, worn_layers[k]), gx, gy).rgb;
+}
+
+vec3 path_edge(vec3 own, vec2 uv, vec2 gx, vec2 gy, float code, bool turned) {
 	float c = code - 1.0;
 	float q = floor(c / 5.0 + 0.01);
 	float own_lv = c - q * 5.0;
@@ -103,8 +118,8 @@ vec3 path_edge(vec3 own, vec2 uv, vec2 gx, vec2 gy, float code) {
 		if (k != best && score[k] < score[second]) second = k;
 	}
 	int own_k = int(own_lv + 0.5) - 1;
-	vec3 a = best == own_k ? own : textureGrad(blocks, vec3(uv, worn_layers[best]), gx, gy).rgb;
-	vec3 b = second == own_k ? own : textureGrad(blocks, vec3(uv, worn_layers[second]), gx, gy).rgb;
+	vec3 a = best == own_k ? own : layer_sample(best, uv, gx, gy, turned);
+	vec3 b = second == own_k ? own : layer_sample(second, uv, gx, gy, turned);
 	vec3 col = mix(b, a, 0.5 + 0.5 * smoothstep(0.0, 0.05, score[second] - score[best]));
 	// Grass at a path's edge is a little crushed and paler.
 	float up = 9.0;
@@ -124,12 +139,18 @@ void fragment() {
 	} else {
 		uv = vec2(n.z > 0.0 ? world_pos.x : -world_pos.x, -(world_pos.y + voff));
 	}
-	vec3 tex = texture(blocks, vec3(uv, layer)).rgb;
+	// A path top that runs along z reads its own texture a quarter turn round.
+	bool turned = n.y > 0.5 && voff >= TURN_CODE;
+	float edge_code = turned ? voff - TURN_CODE : voff;
+	vec2 tuv = turned ? vec2(uv.y, -uv.x) : uv;
 	// Gradients taken outside the branch: a 2x2 pixel block can straddle faces.
 	vec2 uv_dx = dFdx(uv);
 	vec2 uv_dy = dFdy(uv);
+	vec2 tuv_dx = turned ? vec2(uv_dx.y, -uv_dx.x) : uv_dx;
+	vec2 tuv_dy = turned ? vec2(uv_dy.y, -uv_dy.x) : uv_dy;
+	vec3 tex = textureGrad(blocks, vec3(tuv, layer), tuv_dx, tuv_dy).rgb;
 	if (n.y > 0.5 && voff >= 1.0) {
-		tex = path_edge(tex, uv, uv_dx, uv_dy, voff);
+		tex = path_edge(tex, uv, uv_dx, uv_dy, edge_code, turned);
 	}
 	tex = season_dry(season_spring_grass(tex));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
 	float wet = rain_wet * (n.y > 0.5 ? 1.0 : 0.35);

@@ -23,6 +23,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   **Decided (Block, 2026-12-20, Q910):** a thrust reaches 4.5 m from the eye for spears and 4.3 m for the leister and harpoon, and catches an animal within 0.3 m of its line (as built).
   **Decided (Block, 2026-12-20, Q911):** a thrust made while sprinting hits harder (about 1.3 times) but takes longer to recover from; built on branch `claude/project-thread-34lrra` (1.3 times the damage, 1.6 times the recovery; numbers open as question 1011).
   **Decided (Block, 2026-12-20, Q912):** every strike (club, throwing stick, bare hands) gets the same small aim slack as the thrust and swings at the air when nothing is in reach; built on branch `claude/project-thread-34lrra` (whether the slack should spare kept animals is question 1010).
+  **Decided (Block, 2026-12-21, Q1010):** kept animals (penned goats, dogs, kept fowl) get no aim slack: a near miss never hits them, only the look line on the animal does; built on branch `claude/project-thread-3k891c` (`Thrust.find`).
   Tool quality scales damage.
   A kill leaves a carcass, skinned, gutted and jointed with a butcher tool (sharp flake, stone knife, scraper, hand axe) into pelts, feathers, raw meat or fish, bone, sinew and fat; it spoils like raw meat.
   The spear can be fire-hardened like the digging sticks.
@@ -187,6 +188,8 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     The **raised food cache** (3 poles, 8 withies, 4 cordage: a pole tripod with a withy platform hung high) is out of reach (`raid_mult` 0), holds a 3 x 3 grid and stays where it is set.
     The numbers, the fire's effect and the tripod form are first drafts (Block decided that raised caches protect food, not their exact form; the hide bag hung from a branch suggested under storage is still open).
     Raiders seen near camp now also walk to the storage as animals (`WalkIns`, the animal AI pass's F; Block, question 220).
+    **Decided (Block, 2026-12-21, Q971):** raiders and scavengers take food left lying on the ground first.
+    Built on branch `claude/project-thread-3k891c`: an item of food on the ground is raided each game hour like an open basket (`Raiders.step_ground`, `ground_mult` 1), a raid on a store takes unguarded food lying within 12 m of it instead, and a walking-in fox or wolf heads for ground food before storage.
 - Husbandry (capturing and penning small animals) moved to M5, after M4.1's animal AI, beside its pens (placed by Block, 2026-12-16).
 - **Tanning with oak (decided by Block):** oak galls and oak bark tannin, beside brain tanning (see "More wild plants" under M4).
 - **Uses of grass (decided by Block):** grass stuffed into clothing and footwear for insulation; a grass broom or brush for cleaning hides; green grass on a fire as a smudge, to smoke hides and fish and keep insects off (see "Tall grass" under M4).
@@ -253,7 +256,9 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     The **brown bear** (new species: forest, about on 30% of days from day 4, asleep all winter; charges a player within 6 m or one who hurts it, like the boar, and hits for 30) reaches any hive, raised or not, takes every comb, and claws wild bee nests open too.
     Unseen raids are rolled each game hour on kept hives with nobody within 12 m (less by a burning fire, none with a kept dog near); live raiders near a hive walk to it (`WalkIns`).
     Both are hunted and skinned: badger and bear pelts scrape, dry and tan like the others; a bear fur makes a whole fur cloak, a badger fur a hat or mitts.
-    Open: questions 1330 to 1336 (`docs/questions/q1330-hive-raiders.md`).
+    **Bears keep off fire (Block, question 1331, 2026-12-21; built on `claude/project-thread-6kltav`):** a lit fire within 8 m of a hive or wild nest keeps the bear off it entirely, and a lit fire within 6 m of you (or of it) stops a charge, so a camp's fire is safe from bears; badgers are unchanged (a fire only makes them raid less).
+    **Liquid honey and mead (Block, question 1332, 2026-12-21; same branch):** liquid honey poured from a container into a set-down container full of water starts mead by measure (up to two combs' worth), and a jar of honey in the off-hand replaces a comb in the honeyed meat, fish and flatbread recipes (hold R; 0.15 L each).
+    Open: questions 1330, 1333 to 1336 (`docs/questions/q1330-hive-raiders.md`); 1440 to 1444 (`docs/questions/q1440-bear-honey-pit.md`) are answered as built.
   - **Sting protection (asked for by Block, 2026-12-16; first draft built on `claude/project-thread-777p0v`, 2026-12-21; `Stings`).** Each worn garment's `sting_guard` takes its share off a sting (fur hat 20%, mitts, fur cloak and leather tunic 15%, leather leggings 10%, cloth less), up to 80%: the face stays bare.
     A **green-grass smudge** fire (the existing `Smudge`) within 4 m of a nest calms the bees like a smouldering ember.
     Bees sting while a hollow is cut open (8 health), while comb or brood is taken (15), and harder (x1.5) about a felled bee tree.
@@ -283,6 +288,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   Right-click an empty container (or one already holding sap) onto the tapped tree to hang it under the spout; sap runs into it at 0.15 l an hour (less from a poorly made spout) until the bore heals over 14 game days after tapping, worked out from the clock when the container is looked at or taken.
   E takes the container down, then pulls the spout out for reuse; felling a tapped birch drops the spout and spills the container.
   The spout and hanging container are drawn on the trunk (`SapViews`, plain colours for now).
+  Bores and scars sit on the drawn trunk's surface (Block, 2026-12-21, Q1030; `TreeBark`).
   **Birch syrup:** a pot of sap on a fire (bark pot on embers or a fired pot) or a tub boiled with hot stones boils its water off; once only syrup is left it becomes `birch_syrup` portions (one per 2.5 l of sap, about the real 1% sugar) taken out with E like boiled food, and the pot is left empty and whole.
   More sap can be poured into a pot on the fire to keep boiling it down (a 1 l bark pot alone holds too little sap for a portion).
   Birch syrup is food (90 kcal a portion) that keeps for months.

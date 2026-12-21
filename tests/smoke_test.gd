@@ -306,6 +306,7 @@ func _steps() -> Array:
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
 		["smoke_lag_pass", func() -> void: load("res://tests/smoke_lag_pass.gd").run(self, _find_flat_site(420, 300))],
+		["smoke_frame_budget", func() -> void: load("res://tests/smoke_frame_budget.gd").run(self)],
 		["smoke_water_power", func() -> void: load("res://tests/smoke_water_power.gd").run(self)],
 		["smoke_dams", func() -> void: load("res://tests/smoke_dams.gd").run(self)],
 		["smoke_beaver_dams", func() -> void: load("res://tests/smoke_beaver_dams.gd").run(self)],
@@ -339,6 +340,7 @@ func _steps() -> Array:
 		["smoke_storage_place", func() -> void: load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))],
 		["smoke_racks", func() -> void: load("res://tests/smoke_racks.gd").run(self, _find_flat_site(460, 120))],
 		["smoke_take_up", func() -> void: load("res://tests/smoke_take_up.gd").run(self, _find_flat_site(470, 140))],
+		["smoke_player_hud_answers", func() -> void: load("res://tests/smoke_player_hud_answers.gd").run(self)],
 		["smoke_bundles", func() -> void: load("res://tests/smoke_bundles.gd").run(self, _find_flat_site(480, 160))],
 		["smoke_m5_haulers", func() -> void: load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))],
 		["smoke_m5_ground_stone", func() -> void: load("res://tests/smoke_m5_ground_stone.gd").run(self, _find_flat_site(380, 250))],
@@ -349,6 +351,7 @@ func _steps() -> Array:
 		["smoke_roof_layers", func() -> void: load("res://tests/smoke_roof_layers.gd").run(self, _find_flat_site(200, 420))],
 		["smoke_woodwork_answers", func() -> void: load("res://tests/smoke_woodwork_answers.gd").run(self, _find_flat_site(300, 420))],
 		["smoke_early_building", func() -> void: load("res://tests/smoke_early_building.gd").run(self, _find_flat_site(400, 420))],
+		["smoke_building_answers", func() -> void: load("res://tests/smoke_building_answers.gd").run(self, _find_flat_site(430, 440))],
 		["smoke_farming_art", func() -> void: load("res://tests/smoke_farming_art.gd").run(self)],
 		["smoke_fire_art", func() -> void: load("res://tests/smoke_fire_art.gd").run(self)],
 		["smoke_cook_views", func() -> void: load("res://tests/smoke_cook_views.gd").run(self, _find_flat_site(370, 170))],
@@ -371,6 +374,8 @@ func _steps() -> Array:
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_spear_thrust", func() -> void: load("res://tests/smoke_spear_thrust.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_strikes", func() -> void: load("res://tests/smoke_strikes.gd").run(self, _find_flat_site(360, 300))],
+		["smoke_ground_raids", func() -> void: load("res://tests/smoke_ground_raids.gd").run(self, _find_flat_site(360, 300))],
+		["smoke_tap_bark", func() -> void: load("res://tests/smoke_tap_bark.gd").run(self, Vector3i(-1, -1, -1))],
 		["smoke_weather", func() -> void: load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_latitude_food", func() -> void: load("res://tests/smoke_latitude_food.gd").run(self)],
 		["smoke_wind", func() -> void: load("res://tests/smoke_wind.gd").run(self, _find_flat_site(460, 320))],
@@ -405,6 +410,7 @@ func _steps() -> Array:
 		["smoke_liquids_paint", func() -> void: load("res://tests/smoke_liquids_paint.gd").run(self, _find_flat_site(180, 230))],
 		["smoke_souring", func() -> void: load("res://tests/smoke_souring.gd").run(self)],
 		["smoke_bee_nests", func() -> void: load("res://tests/smoke_bee_nests.gd").run(self)],
+		["smoke_bear_honey_pit", func() -> void: load("res://tests/smoke_bear_honey_pit.gd").run(self, _find_flat_site(200, 440))],
 		["smoke_jar_lids", func() -> void: load("res://tests/smoke_pickling.gd").run_lids(self)],
 		["smoke_pickling", func() -> void: load("res://tests/smoke_pickling.gd").run(self, _find_flat_site(300, 200))],
 		["remesh_typical_chunk_ms", func() -> void: report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(main_site) + Vector3(40, 0, 40), 200)],
@@ -422,6 +428,7 @@ func _steps() -> Array:
 		["smoke_grass_far", func() -> void: load("res://tests/smoke_grass_far.gd").run(self)],
 		["smoke_plant_fade", func() -> void: load("res://tests/smoke_plant_fade.gd").run(self)],
 		["smoke_plant_looks", func() -> void: load("res://tests/smoke_plant_looks.gd").run(self)],
+		["smoke_far_art", func() -> void: load("res://tests/smoke_far_art.gd").run(self)],
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
 		["smoke_coop_workpieces", func() -> void: load("res://tests/smoke_coop_workpieces.gd").run(self, _find_flat_site(390, 140))],
@@ -4428,7 +4435,9 @@ func _test_m4_fire(site: Vector3i) -> void:
 	var hot := Fires.warmth_at(f, at_fire)
 	check(_approx(hot, float(fc["peak_c"]) * clampf(float(f["heat_v"]) / float(fc["ref_heat_value"]), float(fc["heat_min"]), float(fc["heat_max"])), 0.01),
 		"burning well: +%.1f °C at 1 m" % hot)
-	check(Fires.warmth_at(f, f["pos"] + Vector3(3.5, 0, 0)) < hot and Fires.warmth_at(f, f["pos"] + Vector3(6.0, 0, 0)) == 0.0, "the heat fades with distance and is gone past 5 m")
+	check(Fires.warmth_at(f, f["pos"] + Vector3(3.5, 0, 0)) < hot and Fires.warmth_at(f, f["pos"] + Vector3(6.0, 0, 0)) == 0.0, "the heat fades with distance and is gone past 6 m")
+	check(_approx(Fires.warmth_at(f, f["pos"] + Vector3(2.0, 0, 0)), hot, 0.001) and Fires.warmth_at(f, f["pos"] + Vector3(5.5, 0, 0)) > 0.0,
+		"full warmth to 2 m and some left at 5.5 m (Block, question 1102)")
 	_stand(at_fire)
 	var felt_fire := float(authority.warmth_breakdown(1).get("fire", 0.0))
 	check(_approx(felt_fire, hot * float(fc["felt_mult"]), 0.01) and felt_fire > hot,

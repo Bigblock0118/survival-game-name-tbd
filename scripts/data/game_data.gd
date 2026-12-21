@@ -714,9 +714,11 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	var materials: Dictionary = db["materials"]
 	for k in ["tinder_minutes", "catch_minutes", "embers_hours", "max_pieces", "max_moisture", "max_drill_factor",
 			"hours_per_kg", "ref_burn_rate", "peak_c", "felt_mult", "full_radius_m", "radius_m", "ref_heat_value", "heat_min", "heat_max",
-			"cook_minutes", "max_cooking"]:
+			"cook_minutes", "max_cooking", "char_food_minutes"]:
 		if not fr.has(k) or float(fr[k]) <= 0.0:
 			errors.append("fire.json: '%s' is missing or not above 0" % k)
+	if float(fr.get("char_food_q_mult", 0.0)) <= 0.0 or float(fr.get("char_food_q_mult", 2.0)) >= 1.0:
+		errors.append("fire.json: char_food_q_mult must be above 0 and below 1")
 	for sp in fr.get("cook_on_spit", []):   # foods drawn on the spit (CookViews)
 		if not (items.get(str(sp), {}) as Dictionary).has("cooks_into"):
 			errors.append("fire.json cook_on_spit: '%s' is not an item that cooks" % sp)
@@ -1002,6 +1004,8 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("animals.json raiders: missing '%s'" % k)
 	if (rd.get("take", []) as Array).size() != 2:
 		errors.append("animals.json raiders: take must be [min, max]")
+	if float(rd.get("ground_mult", 1.0)) < 0.0 or float(rd.get("ground_first_m", 1.0)) <= 0.0:
+		errors.append("animals.json raiders: ground_mult must be at least 0 and ground_first_m above 0")
 	var lures: Dictionary = an.get("lures", {})
 	for lid in lures:
 		if not items.has(lid):
@@ -1085,6 +1089,9 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 				errors.append("animals.json drive_fences %s: '%s' isn't in turns" % [lk, sp])
 			elif lk == "only_driven" and not (an["traps"]["pit_cover"].get("catch", {}) as Dictionary).has(sp):
 				errors.append("animals.json drive_fences only_driven: '%s' isn't in the pit_cover catch" % sp)
+	var pit_take: Array = dfc.get("pit_take", [1, 1])
+	if pit_take.size() != 2 or int(pit_take[0]) < 1 or int(pit_take[1]) < int(pit_take[0]):
+		errors.append("animals.json drive_fences pit_take must be [min, max] with 1 <= min <= max")
 	for sp in (dfc.get("herd", {}) as Dictionary).get("species", []):
 		if not (dfc.get("turns", []) as Array).has(sp):
 			errors.append("animals.json drive_fences herd: '%s' isn't in turns" % sp)
@@ -1409,7 +1416,7 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 				errors.append("%s: stage %d glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])
 			for alt in sg.get("alt", []):
 				for x in alt.get("uses", {}):
-					if not items.has(x):
+					if not items.has(x) and not (LiquidUses.litres_per_use(str(x)) > 0.0):
 						errors.append("%s: stage %d alt uses unknown item '%s'" % [w, i + 1, x])
 				if alt.has("glue") and (float(alt["glue"]) <= 1.0 or float(alt["glue"]) > 1.2):
 					errors.append("%s: stage %d alt glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])
@@ -1524,6 +1531,8 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		var tamp = d["tamp"]
 		if typeof(tamp) != TYPE_DICTIONARY or float((tamp as Dictionary).get("power", 0.0)) <= 0.0 or float((tamp as Dictionary).get("swing", 0.0)) <= 0.0:
 			_err.call(w, "tamp needs power and swing above 0")
+		elif int((tamp as Dictionary).get("patch", 1)) not in [1, 2]:
+			_err.call(w, "tamp patch must be 1 or 2")
 	if d.has("lop"):
 		var lop = d["lop"]
 		if typeof(lop) != TYPE_DICTIONARY or ((lop as Dictionary).get("tools", []) as Array).is_empty() or int((lop as Dictionary).get("per_tree", 0)) < 1:

@@ -241,7 +241,10 @@ func _run() -> void:
 	player.select_slot(3)
 	var kcal_before: float = main.authority.vitals(1)["kcal"]
 	await _frames(1)
-	var eat_row: Array = main._rmb_action(player.target)
+	# The right-click line now comes from RmbHints (target hints split, PR 347);
+	# _target_info binds the crosshair context it reads.
+	main._target_info()
+	var eat_row: Array = RmbHints.action(main._hint_ctx, player.target)
 	print("eat prompt: ", eat_row, "  held line: ", main.hud._held_use.text)
 	_expect(eat_row.size() == 3 and str(eat_row[1]).begins_with("Eat") and main.hud._held_use.text.contains("eat"),
 		"with food held, the HUD offers RMB: eat")

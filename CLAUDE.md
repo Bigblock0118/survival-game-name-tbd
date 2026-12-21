@@ -120,6 +120,8 @@ The things to leave alone:
   Never add to or remove from a `Dictionary` or `Array` while workers that read it are running: the storage can move under them and crash the game (not just give a wrong answer). `VoxelWorld` waits for its background fills (`prefill_poll(true)`) before it adds a chunk or column; new code that writes what fill or region workers read does the same.
 - **Keep every frame short; spread work over frames (Block's hitch pass, 2026-12-18).** A hitch is one long frame, not a low average.
   Work that runs while playing either costs well under a millisecond or runs a little each frame against a microsecond budget (`ChunkRenderer.FLOW_BUDGET_US`, `TallGrassView.SCAN_BUDGET_US`, `EntityViews.TILE_BUDGET_US`, `SnowView.BUDGET_US`, `REGION_BUDGET_MS`) and checks the clock inside its loop, not only between big pieces.
+  Background work (new land, tree tiles and models, grass and snow scans, the flow map, new beaver ponds) takes its time from one shared budget a frame: `FrameBudget.take(cap)` before its loop and `FrameBudget.spend(t0)` after it; the pool is what is left of the frame target (60 FPS, or the frame limit) after the rest of the frame, between 3 and 14 ms, and land a player is about to reach gets the region builder more (`take_region`; asked for by Block, 2026-12-21: "Fill up to the frame target").
+  New background work joins it the same way; with no frame measured (tests) `take` gives the cap.
   Reading a chunk column no one has filled yet fills it from the generator on the calling thread (about 5 to 20 ms here): skip columns the generator's data already answers (`VoxelWorld.filled`, `water_surface`, `gen_height`) or fill a known area first on all threads with `VoxelWorld.prefill(columns_near(...))`, or while playing start it without waiting (`prefill_start`, finished by `prefill_poll`; a waiting fill can sit behind a background region's workers for half a second).
   Ground changes that aren't a player's edit go through `Trails.lay_generated` (`VoxelWorld.quiet_edits`), so they don't wake water, dams or regrowth or clear caches keyed on `edit_count`.
   Look things up through an index (`EntityManager.item_ids_in_square`, `typed`, `within_xz`), never every entity near a player.
@@ -199,7 +201,7 @@ Systems, one file each:
 - [Haulers: travois and sledge](docs/design/haulers.md): travois and sledge, hitching, lashed logs.
 - [Healing remedies](docs/design/remedies.md): remedy items, mending and easing.
 - [Hide work and clothing](docs/design/hide-work-and-clothing.md): pelts to rawhide, fur and leather, clothing, rain gear, fur treatment, M4.1 leftovers.
-- [HUD, field guide, player model and equipment](docs/design/hud-and-equipment.md): HUD meters and badges, field guide, item uses, player model, wear slots, belts, pouches.
+- [HUD, field guide, player model and equipment](docs/design/hud-and-equipment.md): HUD meters and badges, hurt flash and hit-direction marks (`HitMarks`), field guide, item uses, player model, wear slots, belts, pouches.
 - [Herding goats and sheep with drive fences](docs/design/herding.md): drive fences turn goats and sheep, pits take them alive, a closed pen keeps a driven herd (`Herding`).
 - [Husbandry: young animals, pens, manure, milk and wool](docs/design/husbandry.md): young animals, live traps, kept animals, pens, manure, carrying, milk, wool.
 - [Inventory, off-hand and carrying](docs/design/inventory.md): hotbar, back container, wear slots, off-hand, stack sizes, stick bundles (`Bundles`), weight, setting things down on the ground and picking piles up, one or all (`GroundSpots`).
@@ -226,7 +228,7 @@ Systems, one file each:
 - [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes.
 - [Start screen, main menu and worlds](docs/design/start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
-- [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, energy burn, exhaustion and sleep.
+- [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, one life only worlds (`OneLife`), energy burn, exhaustion and sleep.
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, stands drawn as scattered tufts (`GrassTufts`), pulling and cutting, regrowth, detail levels, distant tufts out to 92 m.
 - [Target box and right-click hints](docs/design/target-hints.md): the crosshair box and its right-click line, one small helper per system in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), where to add a hint.
 - [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models, ground item models and size (`GroundLook`), voxel placed pieces (`VoxelShapes`).

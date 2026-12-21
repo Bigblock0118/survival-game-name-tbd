@@ -17,6 +17,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     A rebuild after a strike takes about 2 to 4 ms.
   - Every other workpiece (steps and repair work, and a knapping or carving stock before its recipe is chosen) is drawn as its stock lies on the ground: the same model, ground size and lie as the item (`EntityViews._stock_model`), and is as big to aim at (`WorkpieceModels.aabb`); before 2026-12-20 it was a placeholder shape, so a hide being scraped was a 7 cm tile (Block: "many models are missing like hides, scraped hides").
     The clay still to use beside a coil pot is the clay's ground model too.
+    Steps work shows each part already taken beside the stock (a haft's head, cord, glue; asked for by Block, 2026-12-21, question 1182): `EntityViews._assembly_parts` draws every stack in the workpiece's `taken` as its ground model `ASSEMBLY_GAP` (0.34 m) out, alternating sides nearest first, up to `ASSEMBLY_PARTS_MAX` (6); the parts go back in the inventory or into the finished piece as before.
     `CraftLook` now only says whether a stock is drawn as stone or wood; the window's grid it drew went with the window.
     The player aims at a cell (`WorkpieceModels.cell_at`, target `cell`), draws it by risk (white, amber, red, gold on the outline, dim when it can't be struck) and left click sends `request_craft_strike` (Block).
   - The crosshair box at a knapping or carving piece (`CraftInWorld.pattern_target`) shows cells left, mistakes, flaws, "If finished now" with what moves the quality, the aimed cell's risk and the keys; it sits lower while you aim at the piece (`HUD.target_low`).
@@ -42,6 +43,9 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     Tool stages use the best carried tool for the action, which wears; optional glue runs when its items are carried; a fire stage needs a fire beside the player.
     Nothing is taken until the last swing, when the off-hand's part goes first; the piece's quality is worked out as on a workpiece on the recipe's lowest surface.
     Knapping, hewing, driving wedges, cold-hammering and sealing still need a workpiece; swapping what a hand holds drops the job.
+  - Liquids as uses (Block, question 1332, 2026-12-21; `LiquidUses`): a liquid in `data/survival.json` hydration "liquids" with `use_l` can be named in a stage's `uses` or `alt` like an item (`{"honey": 1}`, one unit `use_l` litres, a comb's worth).
+    `Workpieces.missing` counts it across every carried container (the off-hand's too) and `Workpieces._take` draws it out when the stage is done; nothing is given back if the work is abandoned.
+    In the hands a jar holding such a liquid is the part of that name (`HandAssembly.match_recipe`): cooked meat or fish, or a flatbread, in one hand and a jar of honey in the other, hold R, make honey food with no comb (the four honey recipes list `honey` first in `alt`).
   - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts.
     A step can be optional (skipped when you lack what it uses, the last step too; gluing a hafted head with spruce pitch raises quality, and an `alt` lets it use ochre pitch first for more) or need a fire beside the workpiece (warming resin into pitch).
   - Worn stone edges and wooden points can be re-edged: full durability, a bit lower quality each time.

@@ -1,7 +1,7 @@
 {
 	"_about": "Materials, traits, conditions and part roles. Traits are 0-100 unless noted. Edit freely: the game validates this file at startup and lists problems on screen.",
 
-	"_knap_stones_about": "Knappable stones besides chert (asked for by Block, 2026-12-20; card: those three plus volcanic rock). All are the same knapping stone item (chert_nodule) with the stone in its part, so whatever is knapped from one takes its traits: the cutting-edge role weighs fracture and hardness, edge_retention scales how long an edge lasts. Ranked from published knapping and use-wear work: flint knaps a little more cleanly than chert; quartzite is tough and grainy, a duller but lasting edge; vein quartz is hard but shatters unpredictably; fine basalt is tough and dull, better for choppers and axe heads than blades; obsidian breaks the most predictably of all and is the sharpest, but is soft and brittle, so its edge chips away fast. look.color is the stone's middle colour: tools knapped from it are drawn in it (StoneLooks).",
+	"_knap_stones_about": "Knappable stones besides chert (asked for by Block, 2026-12-20; card: those three plus volcanic rock). All are the same knapping stone item (chert_nodule) with the stone in its part, so whatever is knapped from one takes its traits: the cutting-edge role weighs fracture and hardness, edge_retention scales how long an edge lasts. Ranked from published knapping and use-wear work: flint knaps a little more cleanly than chert; quartzite is tough and grainy, a duller but lasting edge; vein quartz is hard but shatters unpredictably; fine basalt is tough and dull, better for choppers and axe heads than blades; obsidian breaks the most predictably of all and is the sharpest, but is soft and brittle, so its edge chips away fast. Its glassy edge also cuts faster (cut_speed 1.25: butchery, hide scraping and carving, cutting cord included; Block, question 1040, 2026-12-21). look.color is the stone's middle colour: tools knapped from it are drawn in it (StoneLooks).",
 
 	"traits": {
 		"hardness": "Resists denting and wear; holds a point or edge.",
@@ -53,6 +53,7 @@
 			"look": {"color": [86, 86, 90]}},
 		"obsidian": {"name": "Obsidian", "category": "stone",
 			"traits": {"hardness": 55, "toughness": 10, "fracture": 100, "workability": 35, "edge_retention": 30, "density": 2400},
+			"cut_speed": 1.25,
 			"look": {"color": [40, 36, 46]}},
 		"limestone": {"name": "Limestone", "category": "stone",
 			"traits": {"hardness": 40, "toughness": 45, "fracture": 25, "workability": 55, "density": 2500}},

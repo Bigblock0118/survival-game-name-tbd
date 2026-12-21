@@ -9,13 +9,14 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-21): (a), keep the bear numbers and tune after a playtest.**
 1331. **Do bears keep away from fire?** Wolves keep out of firelight; the bear doesn't yet, though a burning fire near a hive makes raids less likely.
      Options: (a) bears keep a few metres from a burning fire, like wolves (recommended); (b) fire only lowers the raid chance, as now.
-     **Answered by Block (2026-12-21): (a), bears keep a few metres from a burning fire, like wolves. NEEDS CODE (animal AI).**
+     **Answered by Block (2026-12-21): (a), bears keep a few metres from a burning fire, like wolves; a lit fire near a hive or camp keeps brown bears away, badgers unchanged** (built 2026-12-21, branch `claude/project-thread-6kltav`: `fire_fear_m` on the bear, `fire_mult` 0 for the bear's hive raids).
 1332. **What can liquid honey do?** Drained honey can be sipped and poured like any liquid.
      Options: (a) also pour it into a full container of water to start mead by measure, and use it in place of a comb in the honeyed food recipes (recommended); (b) keep it as a food you sip.
-     **Answered by Block (2026-12-21): (a), liquid honey can also be poured into a full container of water to start mead by measure, and used in place of a comb in the honeyed food recipes. NEEDS CODE.**
+     **Answered by Block (2026-12-21): (a), liquid honey can also be poured into a full container of water to start mead by measure, and used in place of a comb in the honeyed food recipes** (built 2026-12-21, branch `claude/project-thread-6kltav`: `Bees.pour_honey`, `LiquidUses`).
 1333. **Badger and bear sounds?** They borrow the boar's grunts and snorts (pitched lower for the bear) and the fox's yelp.
      Options: (a) make their own: a badger's chitter and growl, a bear's huff, jaw-pop and roar (recommended); (b) keep the borrowed ones.
      **Answered by Block (2026-12-21): (a) make their own: badgers and bears get their own sounds. Needs audio.**
+     Built for bears (2026-12-21, branch `claude/project-thread-8u8s2w`: CC0 growl, roar and huff); badgers wait on question 1431.
 1334. **Raids on wild nests nobody sees?** Kept hives are raided by hourly rolls when nobody is near; a wild nest is raided only by a bear the player is near enough to see walk to it.
      Options: (a) leave wild nests to live bears (recommended, it keeps the hourly pass off every oak); (b) roll hourly raids on wild nests near players too.
      **Answered by Block (2026-12-21): (a) only by live bears: wild nests are raided only by bears that are actually in the world, not when nobody is watching.**

@@ -51,25 +51,44 @@ static func form_of(item_id: String) -> String:
 ## Durability multiplier from the material of the form's edge part:
 ## edge_retention / edge_ref (chert = 1.0). 1.0 without an edge part.
 static func edge_mult(st: Dictionary) -> float:
-	var fm := GameData.form(form_of(st.get("item", "")))
-	var role := str(fm.get("edge_role", ""))
-	if role == "":
-		return 1.0
-	var mat := ""
-	for p in st.get("state", {}).get("parts", []):
-		if p.get("role", "") == role:
-			mat = str(p.get("material", ""))
-			break
+	var mat := edge_material(st)
 	if mat == "":
-		for p in GameData.item(st["item"]).get("parts", []):
-			if p.get("role", "") == role:
-				mat = str(p.get("default", ""))
-				break
+		return 1.0
 	var er := float(GameData.material(mat).get("traits", {}).get("edge_retention", -1.0))
 	if er < 0.0:
 		return 1.0
 	var cfg := GameData.form("")
 	return clampf(er / float(cfg["edge_ref"]), float(cfg.get("edge_mult_min", 0.3)), float(cfg.get("edge_mult_max", 2.0)))
+
+
+## The material of the form's edge part ("" without one): the stone of a
+## flake or knife, the bone of an awl.
+static func edge_material(st: Dictionary) -> String:
+	var fm := GameData.form(form_of(st.get("item", "")))
+	var role := str(fm.get("edge_role", ""))
+	if role == "":
+		return ""
+	for p in st.get("state", {}).get("parts", []):
+		if p.get("role", "") == role:
+			return str(p.get("material", ""))
+	for p in GameData.item(st["item"]).get("parts", []):
+		if p.get("role", "") == role:
+			return str(p.get("default", ""))
+	return ""
+
+
+## How much faster the edge's material cuts (butchery, hide scraping,
+## carving and cutting cord): obsidian's glassy edge (`cut_speed` in
+## data/materials.json; Block, question 1040). 1.0 for every other edge.
+static func cut_speed(st) -> float:
+	if st == null or typeof(st) != TYPE_DICTIONARY:
+		return 1.0
+	var mat := edge_material(st)
+	return float(GameData.material(mat).get("cut_speed", 1.0)) if mat != "" else 1.0
+
+
+## The actions a sharper edge speeds up (see cut_speed).
+const CUT_ACTIONS := ["carve", "scrape"]
 
 
 static func label(tool_id: String) -> String:

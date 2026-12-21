@@ -7,6 +7,9 @@ extends RefCounted
 ## seams of a log wall chinks it. An item's "finish" list in data/items.json
 ## names what it goes onto ("onto", a block type), what that becomes
 ## ("makes") and how many items one block takes ("per_block").
+## An entry marked `cell` goes onto one 0.5 m cell instead of a whole piece:
+## moss or daub pressed into the joints of a dry stone cell makes chinked dry
+## stone, which keeps heat in like a chinked log wall (Block, question 1145).
 ## The piece keeps its facing, inset and placed item (taking it down gives the
 ## wattle panel or the wall log back; the daub or moss is lost). Called
 ## through the authority (PlaceUses).
@@ -19,12 +22,17 @@ static func entry(a: GameAuthority, item: String, target: Dictionary) -> Diction
 	var list: Array = GameData.item(item).get("finish", [])
 	if list.is_empty():
 		return {}
-	var b := GameAuthority.block_of(target["micro"])
+	var mc: Vector3i = target["micro"]
+	var ctn := BlockRegistry.type_name(a.world.get_micro(mc.x, mc.y, mc.z))
+	for f in list:
+		if bool((f as Dictionary).get("cell", false)) and str(f.get("onto", "")) == ctn:
+			return f
+	var b := GameAuthority.block_of(mc)
 	var s := a.world.get_block(b.x, b.y, b.z)
 	var at := Shapes.base_block(a.world, b, s)
 	var tn := BlockRegistry.type_name(a.world.get_block(at.x, at.y, at.z))
 	for f in list:
-		if str((f as Dictionary).get("onto", "")) == tn:
+		if not bool((f as Dictionary).get("cell", false)) and str(f.get("onto", "")) == tn:
 			return f
 	return {}
 
@@ -38,6 +46,8 @@ static func apply(a: GameAuthority, pid: int, addr: String, item: String, target
 	var f := entry(a, item, target)
 	if f.is_empty():
 		return a._fail(pid, "")
+	if bool(f.get("cell", false)):
+		return _chink_cell(a, pid, addr, item, f, target["micro"])
 	var b := GameAuthority.block_of(target["micro"])
 	var at := Shapes.base_block(a.world, b, a.world.get_block(b.x, b.y, b.z))
 	var s := a.world.get_block(at.x, at.y, at.z)
@@ -63,10 +73,35 @@ static func apply(a: GameAuthority, pid: int, addr: String, item: String, target
 	return {"ok": true, "action": "finish", "block": at, "position": Vector3(at) + Vector3(0.5, 0.5, 0.5), "made": str(f["makes"])}
 
 
+## Press moss or daub into the joints of the dry stone cell at mc.
+static func _chink_cell(a: GameAuthority, pid: int, addr: String, item: String, f: Dictionary, mc: Vector3i) -> Dictionary:
+	var world := a.world
+	var per := int(f.get("per_block", 1))
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or int(st["count"]) < per:
+		return a._fail(pid, "One cell of dry stone takes %d × %s." % [per, ItemDefs.item_name(item).to_lower()])
+	var center := GameAuthority.micro_center(mc)
+	if not a._in_reach(pid, center):
+		return a._fail(pid, "Too far away.")
+	var ns := BlockRegistry.state_of(str(f["makes"]))
+	if ns < 0:
+		return a._fail(pid, "")
+	Inventory.remove(a.inventory(pid), addr, per)
+	a.inventory_changed.emit(pid)
+	world.set_micro(mc.x, mc.y, mc.z, ns)
+	a.disturb(mc)
+	a.feedback.emit(pid, "Chinked: %s now." % VoxelDefs.material_name(ns).to_lower())
+	return {"ok": true, "action": "finish", "cell": mc, "position": center, "made": str(f["makes"])}
+
+
 ## The crosshair line for right-clicking `item` at the aimed wall ([] if none).
 static func hint(a: GameAuthority, item: String, target: Dictionary) -> Array:
 	var f := entry(a, item, target)
 	if f.is_empty():
 		return []
-	var verb := "Daub the wattle" if str(f["makes"]) == "daubed_wall" else "Chink the log wall"
+	var verb := "Daub the wattle"
+	if str(f["makes"]).begins_with("chinked_dry_stone"):
+		verb = "Chink the dry stone"
+	elif str(f["makes"]) != "daubed_wall":
+		verb = "Chink the log wall"
 	return ["RMB", "%s (%d × %s)" % [verb, int(f.get("per_block", 1)), ItemDefs.item_name(item).to_lower()], true]

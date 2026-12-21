@@ -61,6 +61,7 @@ var outline_preview := {}
 ## second click isn't lost.
 var _queued_work := {}
 var _e_hold_id := -1     # the placed thing E is being held on (TakeUp), or -1
+var _e_shift := false     # Shift was down when E went down: a tap takes a stack off a pile (question 1160)
 var _e_hold_t := 0.0
 var _e_hold_bed := false  # E is held on bedding: make camp there (HomeCamp)
 var _e_bed := Vector3i.ZERO
@@ -146,6 +147,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Mark the press as used before anything opens: otherwise the same
 			# event reaches the craft panel that just opened, which closes on E.
 			get_viewport().set_input_as_handled()
+			_e_shift = event.shift_pressed   # Shift+E: a stack's worth off a pile (question 1160)
 			if target.get("kind", "") == "entity" and TakeUp.holds(entities.get_entity(int(target["id"]))):
 				# Hold E picks it up whole (TakeUp): a tap acts when E comes up.
 				_e_hold_id = int(target["id"])
@@ -157,7 +159,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_e_bed = _bed_target()
 				_e_hold_t = 0.0
 			elif not _is_loose_target() and target.get("kind", "") != "water":
-				_tap_e()   # loose: scooped in _process
+				_tap_e(_e_shift)   # loose: scooped in _process
 		elif event.keycode == KEY_I:
 			# Inspect (Block, question 141): the character's thought on the aimed
 			# thing, or on the held item when aiming at nothing (Thoughts).
@@ -269,7 +271,7 @@ func _do_work_cell(id: int, cell: int, first: bool) -> void:
 		_cooldown = 0.05
 		_queued_work = {"id": id, "cell": cell, "first": first}
 		return
-	var secs := Crafting.strike_seconds(r, ht[0], ht[1])
+	var secs := Crafting.strike_seconds(r, ht[0], ht[1], ht[2])
 	var went: bool = res.get("ok", false) or res.get("pending", false)
 	_cooldown = secs if went else 0.3
 	if went:
@@ -280,8 +282,11 @@ func _do_work_cell(id: int, cell: int, first: bool) -> void:
 
 
 ## E pressed (or tapped on something hold E picks up): the thing's own E.
-func _tap_e() -> void:
-	var r := authority.request_interact(player_id, target)
+func _tap_e(stack := false) -> void:
+	var t := target
+	if stack and t.get("kind", "") == "entity":
+		t = t.merged({"stack": true})   # Shift+E on a pile: one inventory stack's worth (Interactions.take_count)
+	var r := authority.request_interact(player_id, t)
 	if r.get("action", "") == "workpiece":
 		workpiece_opened.emit(int(r["id"]))
 	elif r.get("action", "") == "open_storage":
@@ -313,7 +318,7 @@ func _step_e_hold(delta: float) -> void:
 	elif not Input.is_key_pressed(KEY_E):
 		_e_hold_id = -1
 		if on_it:
-			_tap_e()
+			_tap_e(_e_shift)
 	elif not on_it:
 		_e_hold_id = -1
 	else:
@@ -784,6 +789,8 @@ func _update_target() -> void:
 	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", "")) + str(t.get("cell", ""))
 	if _coil_in_view(t):
 		key += ":%d" % roundi(atan2(dir.x, dir.z) * 12.0)   # the pot's outline turns to face you
+	if t.get("kind", "") == "voxel" and Tamping.wants(authority, player_id, t["micro"]):
+		key += ":" + str(Tamping.patch(authority, player_id, t))   # the rammer's patch moves with the look line
 	target = t
 	var st = Inventory.held(authority.inventory(player_id))
 	var hk := "" if st == null else str(st["item"]) + ":" + str(Inventory.count_item(authority.inventory(player_id), str(st["item"])))
@@ -841,6 +848,11 @@ func _draw_highlight() -> void:
 			_box(AABB(b, Vector3.ONE).grow(0.012), col)
 		else:
 			_box(AABB(Vector3(mc) * 0.5, Vector3.ONE * 0.5).grow(0.008), col)
+			if Tamping.wants(authority, player_id, mc):
+				# A rammer swing packs a 2 by 2 patch: outline the other cells it will pack.
+				for pc in Tamping.patch(authority, player_id, target):
+					if pc != mc:
+						_box(AABB(Vector3(pc) * 0.5, Vector3.ONE * 0.5).grow(0.008), col)
 	else:
 		var e := entities.get_entity(target["id"])
 		if e.get("type", "") == "workpiece" and HandWorkModels.is_weave(e):

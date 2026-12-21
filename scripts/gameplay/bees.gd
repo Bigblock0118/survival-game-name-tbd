@@ -308,7 +308,7 @@ static func mead_vessel(a: GameAuthority, pid: int) -> Dictionary:
 		var st: Dictionary = pair[1]
 		if WaterContainers.holds_water(st["item"]) and not Sealing.leaks(st) \
 				and WaterContainers.water_l(st) >= WaterContainers.capacity(st["item"]) - 0.001 \
-				and int(st.get("brew_combs", 0)) < int(mead_cfg()["max_combs"]) \
+				and float(st.get("brew_combs", 0.0)) < float(mead_cfg()["max_combs"]) - 0.001 \
 				and Liquids.kind(st) in [Liquids.WATER, Liquids.MEAD]:
 			return st
 	return {}
@@ -328,7 +328,7 @@ static func start_mead(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	var wax := Quality.make_stack("beeswax")
 	if a.give_stack(pid, wax) <= 0:
 		a._spawn_item(wax, a.players[pid]["pos"])
-	st["brew_combs"] = int(st.get("brew_combs", 0)) + 1
+	st["brew_combs"] = float(st.get("brew_combs", 0.0)) + 1.0
 	st["brew_kcal"] = float(st.get("brew_kcal", 0.0)) + float(Survival.food_of("honeycomb").get("kcal", 0.0))
 	st["brew_h"] = a.clock.hours
 	st.erase(Souring.AIR_KEY)   # more honey starts the brew again
@@ -336,6 +336,41 @@ static func start_mead(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	a.feedback.emit(pid, "You squeeze the honey into the %s and keep the wax. Leave it sealed for about %s and it ferments into mead." % [
 		ItemDefs.item_name(st["item"]).to_lower(), Fires.game_time(float(mead_cfg()["ferment_hours"]))])
 	return {"ok": true, "action": "start_mead"}
+
+
+## Liquid honey poured into a full container of water starts mead by measure
+## (Block's answer to question 1332, 2026-12-21; the comb route above is the
+## same brew by whole combs). `from` holds drained honey, `to` is a full
+## watertight container of water or mead that can take more honey.
+static func honey_brewable(from: Dictionary, to: Dictionary) -> bool:
+	return Liquids.kind(from) == BeeNests.HONEY and WaterContainers.holds_water(str(to.get("item", ""))) \
+		and not Sealing.leaks(to) and Liquids.room(to) <= 0.0001 and Liquids.kind(to) in [Liquids.WATER, Liquids.MEAD] \
+		and float(to.get("brew_combs", 0.0)) < float(mead_cfg()["max_combs"]) - 0.001
+
+
+## Pour what honey fits (up to max_combs combs' worth in all, honey_l a comb)
+## from `st` (yours) into the set-down vessel `v`: the water takes it, the
+## brew restarts, and each sip gives the honey's food energy.
+static func pour_honey(a: GameAuthority, pid: int, id: int, v: Dictionary, st: Dictionary) -> Dictionary:
+	var to: Dictionary = v["stack"]
+	var per := float(BeeNests.cfg().get("honey_l", 0.15))
+	var room_l := (float(mead_cfg()["max_combs"]) - float(to.get("brew_combs", 0.0))) * per
+	var moved := minf(Liquids.amount(st), room_l)
+	var what := ItemDefs.item_name(str(to["item"])).to_lower()
+	if moved <= 0.001:
+		return a._fail(pid, "The %s already holds all the honey its water will take." % what)
+	to["brew_combs"] = float(to.get("brew_combs", 0.0)) + moved / per
+	to["brew_kcal"] = float(to.get("brew_kcal", 0.0)) + moved * float((Liquids.defs().get("honey", {}) as Dictionary).get("kcal_per_l", 0.0))
+	to["brew_h"] = a.clock.hours
+	to.erase(Souring.AIR_KEY)   # more honey starts the brew again
+	st["water_l"] = Liquids.amount(st) - moved
+	if Liquids.amount(st) <= 0.0001:
+		Liquids.empty(st)
+	a.inventory_changed.emit(pid)
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You stir %s of honey into the %s. Leave it sealed for about %s and it ferments into mead." % [
+		Units.volume(moved, 2), what, Fires.game_time(float(mead_cfg()["ferment_hours"]))])
+	return {"ok": true, "action": "brew_honey", "id": id, "moved_l": moved}
 
 
 static func is_mead(a: GameAuthority, st: Dictionary) -> bool:

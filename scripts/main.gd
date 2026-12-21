@@ -37,6 +37,7 @@ var _spawn_point := Vector3.ZERO
 var net: NetSession
 var remote_players: RemotePlayers
 var emote_wheel: EmoteWheel
+var hit_marks: HitMarks   # red marks at the screen edge toward what threw you (Block, question 1112)
 var hurt_fx: HurtEffects   # getting hurt: red flash, flinch, low-health heartbeat (Kyle)
 var coop_panel: CoopPanel
 var local_pid := 1
@@ -67,6 +68,8 @@ func _ready() -> void:
 	add_child(hud)
 	hurt_fx = HurtEffects.new()   # over the HUD, under its panels and menus
 	hud.add_child(hurt_fx)
+	hit_marks = HitMarks.new()
+	hud.add_child(hit_marks)
 	hud.options.changed.connect(_option_changed)
 	hud.resume_pressed.connect(func(): _set_paused(false))
 	hud.save_pressed.connect(_quicksave)
@@ -84,6 +87,30 @@ func _ready() -> void:
 	_start_world()
 	hud.show_loading("")
 	_ready_done = true
+	_start_frame_budget()
+
+
+## Background work shares one budget a frame, filled up to the frame target
+## (FrameBudget; Block, 2026-12-21): each frame's pool is worked out as it
+## starts, and its own time stops where the drawing begins.
+func _start_frame_budget() -> void:
+	FrameBudget.install(get_viewport().get_viewport_rid())
+	get_tree().process_frame.connect(_frame_started)
+	RenderingServer.frame_pre_draw.connect(_frame_drawing)
+
+
+func _frame_started() -> void:
+	FrameBudget.begin_frame()
+
+
+func _frame_drawing() -> void:
+	FrameBudget.mark_end()
+
+
+func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_frame_drawing):
+		RenderingServer.frame_pre_draw.disconnect(_frame_drawing)
+	FrameBudget.uninstall()
 
 
 ## Make the regions the authority would otherwise build at once in its first
@@ -218,7 +245,10 @@ func _start_world() -> void:
 	hud.add_child(emote_wheel)
 	emote_wheel.can_open = _can_emote
 	emote_wheel.picked.connect(func(id): player.emote(id))
-	authority.player_pushed.connect(func(pid, push): if pid == player.player_id: player.knockback(push))
+	authority.player_pushed.connect(func(pid, push):
+		if pid == player.player_id:
+			player.knockback(push)
+			hit_marks.add_push(push))
 	hurt_fx.hurt.connect(func(lost): player.flinch(HurtEffects.kick_deg(lost), float(HurtEffects.cfg()["kick_s"])))
 	hurt_fx.heartbeat.connect(func(share): player.feedback.play("heartbeat", player.eye_position(), lerpf(-14.0, -3.0, share)))
 	player.workpiece_opened.connect(_open_workpiece)
@@ -246,6 +276,7 @@ func _open_launched_world(launch: Dictionary) -> bool:
 		return false
 	var path := str(SaveSlots.launch().get("load", ""))
 	if path == "":
+		OneLife.set_on(authority, bool(SaveSlots.launch().get("one_life", false)))   # one life only (Block, question 1062)
 		_save(SaveSlots.save_path(world_id), "New world saved")
 		return false
 	var err := _load_save(path)
@@ -323,6 +354,7 @@ func _start_net(launch: Dictionary) -> void:
 	authority.feedback.connect(net.host_feedback)
 	authority.player_respawned.connect(net.host_respawned)
 	authority.player_died.connect(net.host_died)
+	authority.player_died.connect(_note_one_life_end)
 	authority.player_pushed.connect(net.host_pushed)
 	net.joined.connect(_on_net_joined)
 	net.left.connect(_back_to_menu)
@@ -427,6 +459,7 @@ func _on_respawned(pid: int, pos: Vector3) -> void:
 	player.position = pos
 	player.velocity = Vector3.ZERO
 	hurt_fx.reset()
+	hit_marks.reset()
 	if hud.death.visible:
 		# Where you wake: your camp's bed or the start (HomeCamp). On a co-op
 		# client this comes after the death itself, so the screen is told now.
@@ -456,7 +489,36 @@ func _on_died(pid: int, cause: String, at: Vector3) -> void:
 		wake = p["pos"]
 	_death_info = {"cause": cause, "at": at, "spawn": wake, "camp": HomeCamp.woke_at(p.get("camp"), wake),
 		"lived_h": float(p.get("last_life_h", -1.0)), "deaths": int(p.get("deaths", 0)),
-		"can_load": not online and SaveSlots.newest_save(world_id) != ""}
+		"can_load": not online and SaveSlots.newest_save(world_id) != "" and not OneLife.is_on(authority)}
+	if OneLife.is_over(authority):   # the world is over (Block, question 1062)
+		_death_info["one_life_over"] = OneLife.ended(authority).merged({"mine": true})
+		_one_life_shown = true
+	hud.death.open(_death_info)
+	_menu_open = true
+	player.input_enabled = false
+	_apply_pause()
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+var _one_life_shown := false   # the end of a one-life world is on screen
+
+
+## Host: a death that ends a one-life world marks the world's folder, so the
+## start screen won't load it again (SaveSlots.mark_ended; Block, question 1062).
+func _note_one_life_end(_pid: int, _cause: String, _at: Vector3) -> void:
+	if OneLife.is_over(authority) and not net.is_client() and world_id != "":
+		SaveSlots.mark_ended(world_id, OneLife.ended(authority))
+
+
+## Every frame: another player's death ended the one-life world we are in, so
+## the same end screen opens for us (the dying player's own comes from `_on_died`).
+func _check_one_life_end() -> void:
+	if _one_life_shown or not OneLife.is_over(authority):
+		return
+	_one_life_shown = true
+	_close_panels()
+	var rec := OneLife.ended(authority).merged({"mine": int(OneLife.ended(authority).get("pid", -1)) == local_pid})
+	_death_info = {"one_life_over": rec, "cause": str(rec.get("cause", ""))}
 	hud.death.open(_death_info)
 	_menu_open = true
 	player.input_enabled = false
@@ -813,6 +875,8 @@ func _save(path: String, label: String) -> bool:
 	if net.is_client():
 		hud.message("Only the host saves the game.")
 		return false
+	if OneLife.is_over(authority):   # an ended one-life world keeps the save it had (question 1062)
+		return true
 	var r := SaveSystem.save_game(path, world, entities, authority, clock, _player_view())
 	if r["ok"]:
 		hud.message("%s: %d edited chunks, %.1f KB, %.0f ms" % [label, r["chunks"], r["bytes"] / 1024.0, r["ms"]])
@@ -837,6 +901,10 @@ func _quickload() -> bool:
 		return false
 	if net.client_count() > 0:
 		hud.message("Can't load while others are connected: stop hosting first (Esc → Co-op).")
+		return false
+	var refusal := OneLife.reload_refusal(authority)
+	if refusal != "":
+		hud.message(refusal)
 		return false
 	var path := SaveSlots.newest_save(world_id)
 	var err := _load_save(path) if path != "" else "No save yet: Esc → Save (F5) makes one."
@@ -863,6 +931,7 @@ func _load_save(path: String) -> String:
 	player.velocity = Vector3.ZERO
 	player._apply_look()
 	hurt_fx.reset()   # a save with less health is not a hit
+	hit_marks.reset()
 	var sp = authority.players.get(local_pid, {}).get("spawn")
 	if sp is Vector3:
 		_spawn_point = sp
@@ -929,6 +998,8 @@ func _process(delta: float) -> void:
 	if not get_tree().paused:
 		var hv := authority.vitals(local_pid)
 		hurt_fx.step(Survival.health(hv), bool(hv.get("asleep", false)), delta)
+		hit_marks.step(delta, player.yaw)
+	_check_one_life_end()
 	_update_hud(_hud_slow_t <= 0.0)
 	t = FrameTimes.lap("HUD text (main._update_hud)", t)
 	ambience.pid = local_pid

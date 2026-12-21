@@ -495,7 +495,7 @@ fire laid | hafted_stone_axe	3652779550
 fire laid | stone_knife	528397953
 fire laid | chert_flake	1440416588
 fire laid | fire_drill	2898257980
-fire laid | pyrite	2350124500
+fire laid | pyrite	1525166129
 fire laid | tinder_bundle	3358388429
 fire laid | stick	2640758572
 fire laid | billet	3134147479
@@ -530,242 +530,242 @@ fire laid | withies	2203104552
 fire laid | birch_bark	2374850675
 fire laid | chert_nodule	4092861114
 fire laid | bark_bowl	1930080557
-fire tinder | 	562032744
-fire tinder | digging_stick_basic	851600713
-fire tinder | wooden_spade	3943012278
-fire tinder | hammerstone	2812043449
-fire tinder | stone_hand_axe	621679642
-fire tinder | hafted_stone_axe	1119826731
-fire tinder | stone_knife	2240761710
-fire tinder | chert_flake	3152780345
-fire tinder | fire_drill	4279581909
-fire tinder | pyrite	3023529980
-fire tinder | tinder_bundle	1046340090
-fire tinder | stick	2336653881
-fire tinder | billet	1688627268
-fire tinder | firewood	3195328790
-fire tinder | bark_bucket	2891332679
-fire tinder | bark_bucket:water	2891332679
-fire tinder | clay_pot:water	2891332679
-fire tinder | bark_tub	2891332679
-fire tinder | mortar_stone	3276349942
-fire tinder | drying_rack	822297286
-fire tinder | storage_basket	3608019511
-fire tinder | meat_raw	2085243172
-fire tinder | acorns	423911166
-fire tinder | willow_tea	2027337904
-fire tinder | ochre_powder	1110983290
-fire tinder | red_paint	3171753312
-fire tinder | red_water_paint	3377418851
-fire tinder | bark_torch	1852937828
-fire tinder | fat_lamp	2106209714
-fire tinder | tallow	3417050656
-fire tinder | smouldering_amadou	75837304
-fire tinder | plank_sluice	771430099
-fire tinder | panning_dish	3842414731
-fire tinder | tongs	804517962
-fire tinder | wooden_spear	851600713
-fire tinder | club	1955353758
-fire tinder | dirt_block	2210303670
-fire tinder | limestone_rubble	3567114340
-fire tinder | daub	4015467700
-fire tinder | einkorn_grain	2048101855
-fire tinder | withies	1445453717
-fire tinder | birch_bark	474482624
-fire tinder | chert_nodule	358975175
-fire tinder | bark_bowl	3692095034
-fire kindling | 	2551392073
-fire kindling | digging_stick_basic	1205995754
-fire kindling | wooden_spade	958282903
-fire kindling | hammerstone	1674413370
-fire kindling | stone_hand_axe	3474246107
-fire kindling | hafted_stone_axe	2303352108
-fire kindling | stone_knife	1011283151
-fire kindling | chert_flake	1923301786
-fire kindling | fire_drill	3201120790
-fire kindling | pyrite	4151175581
-fire kindling | tinder_bundle	4244517019
-fire kindling | stick	3580348986
-fire kindling | billet	4075860069
-fire kindling | firewood	1671210231
-fire kindling | bark_bucket	2545589128
-fire kindling | bark_bucket:water	2545589128
-fire kindling | clay_pot:water	2545589128
-fire kindling | bark_tub	2545589128
-fire kindling | mortar_stone	1358263159
-fire kindling | drying_rack	3887786023
-fire kindling | storage_basket	788416920
-fire kindling | meat_raw	3554514277
-fire kindling | acorns	1714807743
-fire kindling | willow_tea	1672750737
-fire kindling | ochre_powder	3487863803
-fire kindling | red_paint	2817166145
-fire kindling | red_water_paint	3652838660
-fire kindling | bark_torch	410536997
-fire kindling | fat_lamp	3397106291
-fire kindling | tallow	3692470465
-fire kindling | smouldering_amadou	444784057
-fire kindling | plank_sluice	3148310612
-fire kindling | panning_dish	1924327948
-fire kindling | tongs	3088398187
-fire kindling | wooden_spear	1205995754
-fire kindling | club	4263752991
-fire kindling | dirt_block	1131842551
-fire kindling | limestone_rubble	455672421
-fire kindling | daub	2028899637
-fire kindling | einkorn_grain	3175747456
-fire kindling | withies	1095367798
-fire kindling | birch_bark	3690988801
-fire kindling | chert_nodule	380044232
-fire kindling | bark_bowl	580653115
-fire fuel | 	1531308175
-fire fuel | digging_stick_basic	2983810736
-fire fuel | wooden_spade	2835452381
-fire fuel | hammerstone	2580994112
-fire fuel | stone_hand_axe	196445281
-fire fuel | hafted_stone_axe	1896075570
-fire fuel | stone_knife	186666261
-fire fuel | chert_flake	1098684896
-fire fuel | fire_drill	3826885020
-fire fuel | pyrite	3791547235
-fire fuel | tinder_bundle	4062281825
-fire fuel | stick	1689645632
-fire fuel | billet	1812191531
-fire fuel | firewood	572711997
-fire fuel | bark_bucket	1560366862
-fire fuel | bark_bucket:water	1560366862
-fire fuel | clay_pot:water	1560366862
-fire fuel | bark_tub	1560366862
-fire fuel | mortar_stone	4210676861
-fire fuel | drying_rack	3063169133
-fire fuel | storage_basket	2635820510
-fire fuel | meat_raw	1867896555
-fire fuel | acorns	2673834053
-fire fuel | willow_tea	879505879
-fire fuel | ochre_powder	2045310209
-fire fuel | red_paint	2023921287
-fire fuel | red_water_paint	561695946
-fire fuel | bark_torch	1427703467
-fire fuel | fat_lamp	61165305
-fire fuel | tallow	601327751
-fire fuel | smouldering_amadou	3597232959
-fire fuel | plank_sluice	1705757018
-fire fuel | panning_dish	481774354
-fire fuel | tongs	3657050673
-fire fuel | wooden_spear	2983810736
-fire fuel | club	1488089125
-fire fuel | dirt_block	1757606781
-fire fuel | limestone_rubble	48395883
-fire fuel | daub	3548203067
-fire fuel | einkorn_grain	2816119110
-fire fuel | withies	2678464956
-fire fuel | birch_bark	21785735
-fire fuel | chert_nodule	126773710
-fire fuel | bark_bowl	173376577
-fire embers | 	750079011
-fire embers | digging_stick_basic	4070036244
-fire embers | wooden_spade	1556971797
-fire embers | hammerstone	3953593428
-fire embers | stone_hand_axe	3024458101
-fire embers | hafted_stone_axe	2110485318
-fire embers | stone_knife	3091288745
-fire embers | chert_flake	4003307380
-fire embers | fire_drill	530990256
-fire embers | pyrite	1534535159
-fire embers | tinder_bundle	368066293
-fire embers | stick	3083070548
-fire embers | billet	550573503
-fire embers | firewood	3348098001
-fire embers | bark_bucket	3510334168
-fire embers | bark_bucket:water	771465613
-fire embers | clay_pot:water	877341440
-fire embers | bark_tub	3167565744
-fire embers | mortar_stone	1278971025
-fire embers | drying_rack	1672824321
-fire embers | storage_basket	2476546930
-fire embers | meat_raw	3184174591
-fire embers | acorns	2869801305
-fire embers | willow_tea	4009615723
-fire embers | ochre_powder	3408571669
-fire embers | red_paint	859063835
-fire embers | red_water_paint	1425988446
-fire embers | bark_torch	4255716287
-fire embers | fat_lamp	257132557
-fire embers | tallow	1465620251
-fire embers | smouldering_amadou	866247251
-fire embers | plank_sluice	3069018478
-fire embers | panning_dish	1845035814
-fire embers | tongs	1651028677
-fire embers | wooden_spear	4070036244
-fire embers | club	395793465
-fire embers | dirt_block	2756679313
-fire embers | limestone_rubble	262805631
-fire embers | daub	2455907407
-fire embers | einkorn_grain	559107034
-fire embers | withies	555449680
-fire embers | birch_bark	1020858267
-fire embers | chert_nodule	1875019746
-fire embers | bark_bowl	387786325
-fire embers pot | 	106157533
-fire embers pot | digging_stick_basic	3171743502
-fire embers pot | wooden_spade	2288994511
-fire embers pot | hammerstone	852026446
-fire embers pot | stone_hand_axe	1209385455
-fire embers pot | hafted_stone_axe	1181329984
-fire embers pot | stone_knife	3733505379
-fire embers pot | chert_flake	350556718
-fire embers pot | fire_drill	420300842
-fire embers pot | pyrite	828780337
-fire embers pot | tinder_bundle	37452335
-fire embers pot | stick	2899799886
-fire embers pot | billet	3092576249
-fire embers pot | firewood	1650587531
-fire embers pot | bark_bucket	3408801231
-fire embers pot | bark_bucket:water	3408801231
-fire embers pot | clay_pot:water	3408801231
-fire embers pot | bark_tub	3408801231
-fire embers pot | mortar_stone	997283467
-fire embers pot | drying_rack	2315040955
-fire embers pot | storage_basket	550945324
-fire embers pot | meat_raw	1674106561
-fire embers pot | acorns	1323348694
-fire embers pot | willow_tea	4241760549
-fire embers pot | ochre_powder	3126884111
-fire embers pot | red_paint	1091208661
-fire embers pot | red_water_paint	1847099032
-fire embers pot | bark_torch	2440643641
-fire embers pot | fat_lamp	2246041223
-fire embers pot | tallow	1886730837
-fire embers pot | smouldering_amadou	2628370381
-fire embers pot | plank_sluice	2787330920
-fire embers pot | panning_dish	1563348256
-fire embers pot | tongs	1718350111
-fire embers pot | wooden_spear	3171743502
-fire embers pot | club	2689057843
-fire embers pot | dirt_block	2645989899
-fire embers pot | limestone_rubble	3628617593
-fire embers pot | daub	454204489
-fire embers pot | einkorn_grain	4148319508
-fire embers pot | withies	1764926218
-fire embers pot | birch_bark	910168853
-fire embers pot | chert_nodule	2745421020
-fire embers pot | bark_bowl	3753598287
-item many | 	295821539
-item many | wooden_spade	295821539
-item many | hammerstone	295821539
-item many | stone_hand_axe	2856822034
-item many | stone_knife	295821539
-item many | chert_flake	295821539
-item many | fire_drill	295821539
-item many | pyrite	295821539
-item many | tinder_bundle	1171651420
-item many | stick	295821539
-item many | billet	295821539
-item many | bark_bucket:water	1911314784
-item many | meat_raw	4194800328
-item many | bark_torch	295821539
-item many | tongs	295821539
-item many | ochre_powder	295821539
+fire tinder | 	3662029353
+fire tinder | digging_stick_basic	495233994
+fire tinder | wooden_spade	4265965431
+fire tinder | hammerstone	2977967130
+fire tinder | stone_hand_axe	2343176379
+fire tinder | hafted_stone_axe	3224032268
+fire tinder | stone_knife	912891823
+fire tinder | chert_flake	1824910458
+fire tinder | fire_drill	2547386614
+fire tinder | pyrite	82234493
+fire tinder | tinder_bundle	2982703995
+fire tinder | stick	1257668890
+fire tinder | billet	441860933
+fire tinder | firewood	3032481751
+fire tinder | bark_bucket	1397041768
+fire tinder | bark_bucket:water	1397041768
+fire tinder | clay_pot:water	1397041768
+fire tinder | bark_tub	1397041768
+fire tinder | mortar_stone	2406316631
+fire tinder | drying_rack	3789394695
+fire tinder | storage_basket	1541059704
+fire tinder | meat_raw	3891627077
+fire tinder | acorns	2422882975
+fire tinder | willow_tea	3002155377
+fire tinder | ochre_powder	240949979
+fire tinder | red_paint	4146570785
+fire tinder | red_water_paint	2815928292
+fire tinder | bark_torch	3574434565
+fire tinder | fat_lamp	4105181523
+fire tinder | tallow	2855560097
+fire tinder | smouldering_amadou	2338098329
+fire tinder | plank_sluice	4196364084
+fire tinder | panning_dish	2972381420
+fire tinder | tongs	405596747
+fire tinder | wooden_spear	495233994
+fire tinder | club	2012404735
+fire tinder | dirt_block	478108375
+fire tinder | limestone_rubble	1376352581
+fire tinder | daub	4072518677
+fire tinder | einkorn_grain	3401773664
+fire tinder | withies	2987013974
+fire tinder | birch_bark	3037254625
+fire tinder | chert_nodule	3104971432
+fire tinder | bark_bowl	1501333275
+fire kindling | 	2245809482
+fire kindling | digging_stick_basic	3066395563
+fire kindling | wooden_spade	1492424856
+fire kindling | hammerstone	1136538843
+fire kindling | stone_hand_axe	966193852
+fire kindling | hafted_stone_axe	2633646669
+fire kindling | stone_knife	2254037328
+fire kindling | chert_flake	3166055963
+fire kindling | fire_drill	2718177911
+fire kindling | pyrite	300808798
+fire kindling | tinder_bundle	4070616668
+fire kindling | stick	2111540571
+fire kindling | billet	2849822630
+fire kindling | firewood	455346168
+fire kindling | bark_bucket	1900027369
+fire kindling | bark_bucket:water	1900027369
+fire kindling | clay_pot:water	1900027369
+fire kindling | bark_tub	1900027369
+fire kindling | mortar_stone	3714445336
+fire kindling | drying_rack	835572904
+fire kindling | storage_basket	959715353
+fire kindling | meat_raw	1749984454
+fire kindling | acorns	3782327200
+fire kindling | willow_tea	511404946
+fire kindling | ochre_powder	1549078684
+fire kindling | red_paint	1655820354
+fire kindling | red_water_paint	219883205
+fire kindling | bark_torch	2197452038
+fire kindling | fat_lamp	1169658452
+fire kindling | tallow	259515010
+fire kindling | smouldering_amadou	3653275418
+fire kindling | plank_sluice	1209525493
+fire kindling | panning_dish	4280510125
+fire kindling | tongs	3546559916
+fire kindling | wooden_spear	3066395563
+fire kindling | club	1930830016
+fire kindling | dirt_block	648899672
+fire kindling | limestone_rubble	785966982
+fire kindling | daub	3990943958
+fire kindling | einkorn_grain	3620347969
+fire kindling | withies	604033143
+fire kindling | birch_bark	3208045922
+fire kindling | chert_nodule	3635977193
+fire kindling | bark_bowl	910947676
+fire fuel | 	1225725584
+fire fuel | digging_stick_basic	549243249
+fire fuel | wooden_spade	3369594334
+fire fuel | hammerstone	2043119585
+fire fuel | stone_hand_axe	1983360322
+fire fuel | hafted_stone_axe	2226370131
+fire fuel | stone_knife	1429420438
+fire fuel | chert_flake	2341439073
+fire fuel | fire_drill	3343942141
+fire fuel | pyrite	4236147748
+fire fuel | tinder_bundle	3888381474
+fire fuel | stick	220837217
+fire fuel | billet	586154092
+fire fuel | firewood	3651815230
+fire fuel | bark_bucket	914805103
+fire fuel | bark_bucket:water	914805103
+fire fuel | clay_pot:water	914805103
+fire fuel | bark_tub	914805103
+fire fuel | mortar_stone	2271891742
+fire fuel | drying_rack	10956014
+fire fuel | storage_basket	2807118943
+fire fuel | meat_raw	63366732
+fire fuel | acorns	446386214
+fire fuel | willow_tea	4013127384
+fire fuel | ochre_powder	106525090
+fire fuel | red_paint	862575496
+fire fuel | red_water_paint	1423707787
+fire fuel | bark_torch	3214618508
+fire fuel | fat_lamp	2128684762
+fire fuel | tallow	1463339592
+fire fuel | smouldering_amadou	2510757024
+fire fuel | plank_sluice	4061939195
+fire fuel | panning_dish	2837956531
+fire fuel | tongs	4115212402
+fire fuel | wooden_spear	549243249
+fire fuel | club	3450133446
+fire fuel | dirt_block	1274663902
+fire fuel | limestone_rubble	378690444
+fire fuel | daub	1215280092
+fire fuel | einkorn_grain	3260719623
+fire fuel | withies	2187130301
+fire fuel | birch_bark	3833810152
+fire fuel | chert_nodule	3382706671
+fire fuel | bark_bowl	503671138
+fire embers | 	3850075620
+fire embers | digging_stick_basic	2361064565
+fire embers | wooden_spade	1074028918
+fire embers | hammerstone	4119517109
+fire embers | stone_hand_axe	450987542
+fire embers | hafted_stone_axe	4214690855
+fire embers | stone_knife	1763418858
+fire embers | chert_flake	2675437493
+fire embers | fire_drill	3093762257
+fire embers | pyrite	2888206968
+fire embers | tinder_bundle	2304430198
+fire embers | stick	2004085557
+fire embers | billet	3598774464
+fire embers | firewood	3185250962
+fire embers | bark_bucket	569038681
+fire embers | bark_bucket:water	4196399598
+fire embers | clay_pot:water	304248577
+fire embers | bark_tub	3224616721
+fire embers | mortar_stone	408937714
+fire embers | drying_rack	344954434
+fire embers | storage_basket	409587123
+fire embers | meat_raw	695591200
+fire embers | acorns	573805818
+fire embers | willow_tea	689465900
+fire embers | ochre_powder	2538538358
+fire embers | red_paint	1833881308
+fire embers | red_water_paint	864497887
+fire embers | bark_torch	1682245728
+fire embers | fat_lamp	2256104366
+fire embers | tallow	904129692
+fire embers | smouldering_amadou	3128508276
+fire embers | plank_sluice	2198985167
+fire embers | panning_dish	975002503
+fire embers | tongs	1252107462
+fire embers | wooden_spear	2361064565
+fire embers | club	452844442
+fire embers | dirt_block	1024484018
+fire embers | limestone_rubble	2367011168
+fire embers | daub	2512958384
+fire embers | einkorn_grain	1912778843
+fire embers | withies	2097009937
+fire embers | birch_bark	3583630268
+fire embers | chert_nodule	326048707
+fire embers | bark_bowl	2491991862
+fire embers pot | 	825463518
+fire embers pot | digging_stick_basic	1232958383
+fire embers pot | wooden_spade	460209264
+fire embers pot | hammerstone	2209907439
+fire embers pot | stone_hand_axe	3276904912
+fire embers pot | hafted_stone_axe	2147155553
+fire embers pot | stone_knife	18596068
+fire embers pot | chert_flake	930614703
+fire embers pot | fire_drill	2910738315
+fire embers pot | pyrite	1151733490
+fire embers pot | tinder_bundle	3212887792
+fire embers pot | stick	2620301679
+fire embers pot | billet	2459070010
+fire embers pot | firewood	1251666316
+fire embers pot | bark_bucket	715274320
+fire embers pot | bark_bucket:water	715274320
+fire embers pot | clay_pot:water	715274320
+fire embers pot | bark_tub	715274320
+fire embers pot | mortar_stone	2959327788
+fire embers pot | drying_rack	2895098940
+fire embers pot | storage_basket	3351945133
+fire embers pot | meat_raw	4164544034
+fire embers pot | acorns	4149507575
+fire embers pot | willow_tea	3750425894
+fire embers pot | ochre_powder	793961136
+fire embers pot | red_paint	599874006
+fire embers pot | red_water_paint	2291699545
+fire embers pot | bark_torch	213195802
+fire embers pot | fat_lamp	647390568
+fire embers pot | tallow	2331331350
+fire embers pot | smouldering_amadou	2145427502
+fire embers pot | plank_sluice	454407945
+fire embers pot | panning_dish	3525392577
+fire embers pot | tongs	3609542240
+fire embers pot | wooden_spear	1232958383
+fire embers pot | club	3996982996
+fire embers pot | dirt_block	841460076
+fire embers pot | limestone_rubble	299475866
+fire embers pot | daub	1762129642
+fire embers pot | einkorn_grain	176305365
+fire embers pot | withies	549062155
+fire embers pot | birch_bark	3400606326
+fire embers pot | chert_nodule	177460221
+fire embers pot | bark_bowl	424456560
+item many | 	711067377
+item many | wooden_spade	711067377
+item many | hammerstone	711067377
+item many | stone_hand_axe	4198415168
+item many | stone_knife	711067377
+item many | chert_flake	711067377
+item many | fire_drill	711067377
+item many | pyrite	711067377
+item many | tinder_bundle	1621855338
+item many | stick	711067377
+item many | billet	711067377
+item many | bark_bucket:water	3240688174
+item many | meat_raw	1747704406
+item many | bark_torch	711067377
+item many | tongs	711067377
+item many | ochre_powder	711067377
 item one | 	1669708883
 item one | wooden_spade	1669708883
 item one | hammerstone	1669708883

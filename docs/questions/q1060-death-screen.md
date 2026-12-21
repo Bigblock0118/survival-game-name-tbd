@@ -13,3 +13,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1062. **Should there be a hardcore choice where death ends the world?** Not built: death always respawns you.
      Options: (a) no, respawn only (recommended until the playtest says otherwise); (b) a "one life" option when making a new world, where death ends that world's save.
      **Answered by Block (2026-12-21): (b), add a one-life option when making a new world: death ends that world's save. NEEDS CODE (new-world option, save flag, death screen wording).**
+     **Built (2026-12-21, `OneLife`; questions 1390 to 1392 cover what the answer left open).**

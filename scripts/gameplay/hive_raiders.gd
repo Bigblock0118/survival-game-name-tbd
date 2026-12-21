@@ -7,7 +7,8 @@ extends RefCounted
 ## Like the food raiders (Raiders, WalkIns), in two ways:
 ## - Unseen: each whole game hour with no player within player_m, a kept
 ##   hive with bees and comb may be raided by a species out in its hours
-##   (fire nearby: fire_mult; a dog nearby keeps them off). Rolls are seeded
+##   (fire nearby: fire_mult, and the bear's own fire_mult of 0 keeps it off
+##   entirely: Block, question 1331; a dog nearby keeps them off). Rolls are seeded
 ##   by the hive id and the hour, so co-op hosts agree.
 ## - Seen: an idle live raider picking where to go next may head for a hive
 ##   it can reach (walk_chance x its weight); a bear also goes for wild bee
@@ -57,6 +58,17 @@ static func can_reach(sp: String, e: Dictionary) -> bool:
 	return not bool(e.get("raised", false)) or bool(c.get("raised", false))
 
 
+## Does a lit fire keep this species away from the hive or nest at `pos`?
+## True for a species whose own "fire_mult" is 0 (the brown bear, Block's
+## answer to question 1331, 2026-12-21) with a lit fire within fire_m.
+## Badgers only raid less often (the general fire_mult in step).
+static func fire_keeps_off(a: GameAuthority, sp: String, pos: Vector3) -> bool:
+	var sc := species_cfg(sp)
+	if not sc.has("fire_mult") or float(sc["fire_mult"]) > 0.0:
+		return false
+	return Fires.light_within(a.entities, pos, float(cfg()["fire_m"]))
+
+
 ## Worth raiding: bees with comb (or brood) in it.
 static func worth(a: GameAuthority, e: Dictionary) -> bool:
 	if not Bees.bees_in(a, e):
@@ -82,13 +94,16 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		if _player_near(a, e["pos"], float(c["player_m"])) or Husbandry.dog_near(a, e["pos"]):
 			continue
 		var p := float(c["base_chance"])
-		if Fires.light_within(a.entities, e["pos"], float(c["fire_m"])):
+		var lit := Fires.light_within(a.entities, e["pos"], float(c["fire_m"]))
+		if lit:
 			p *= float(c["fire_mult"])
 		var k := 0
 		for sp in c["species"]:
 			k += 1
 			if not can_reach(sp, e) or not Raiders._about(sp, fmod(float(hour), 24.0)) or not Animals.night_on_day(a, sp, float(hour)):
 				continue
+			if lit and fire_keeps_off(a, sp, e["pos"]):
+				continue   # a bear keeps clear of a lit fire (Q1331)
 			if WorldGenerator.hash3(id, hour, k, SALT) < p * float(species_cfg(sp).get("weight", 1.0)):
 				raid(a, e, sp, float(hour))
 				raided = true
@@ -171,18 +186,18 @@ static func pick(a: GameAuthority, e: Dictionary, look: float, roll: Callable) -
 	var k := 100
 	for h in a.entities.near(e["pos"], look, "beehive"):
 		k += 1
-		if can_reach(sp, h) and worth(a, h) and not bool(h.get("tipped", false)) and float(roll.call(k)) < p:
+		if can_reach(sp, h) and worth(a, h) and not bool(h.get("tipped", false)) and not fire_keeps_off(a, sp, h["pos"]) and float(roll.call(k)) < p:
 			return h
 	if bool(species_cfg(sp).get("wild", false)):
 		for t in a.entities.within_xz(e["pos"], look, ["tree"]):
 			k += 1
-			if Bees.has_hive(t) and worth(a, t) and float(roll.call(k)) < p:
+			if Bees.has_hive(t) and worth(a, t) and not fire_keeps_off(a, sp, t["pos"]) and float(roll.call(k)) < p:
 				return t
 	return {}
 
 
 ## A live raider reached the hive or nest: it raids it now.
 static func reached(a: GameAuthority, animal: Dictionary, h: Dictionary) -> void:
-	if not worth(a, h):
-		return
+	if not worth(a, h) or fire_keeps_off(a, str(animal["species"]), h["pos"]):
+		return   # a fire lit while it walked turns a bear back (Q1331)
 	raid(a, h, str(animal["species"]), a.clock.hours)

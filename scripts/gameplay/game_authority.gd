@@ -49,12 +49,15 @@ const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid o
 const ENSURE_AHEAD_M := 128.0    # regions within keep_m + this are made at once (VoxelWorld.ensure_regions_near)
 const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
 const SURVIVE_BUDGET_US := 2000   # frame time the tick spends catching the meters up after a time skip (PlayerSurvival.step_all)
-const REGION_BUDGET_MS := 3.0    # frame time each frame spends making them (VoxelWorld.step_regions)
+const REGION_BUDGET_MS := 6.0    # frame time each frame may spend making them (VoxelWorld.step_regions), from the shared FrameBudget
+const URGENT_AHEAD_M := 160.0    # a region still being made within keep_m + ENSURE_AHEAD_M + this makes the frame budget urgent
 var cured_until := -1.0    # game hour that curing has been applied up to
 ## ActiveArea: 64 m cell (Vector2i) -> `cure_total` when the curing pass last
 ## stepped it; `cure_total` is the game hours all curing passes have covered.
 var cell_cured := {}
 var cure_total := 0.0
+## One life only (OneLife; Block, question 1062): {"on", "ended"}, empty for an ordinary world.
+var one_life := {}
 var survived_until := -1.0  # game hour that survival meters have been stepped to
 var survive_base := -1.0    # where a meter catch-up cut short by its budget started (PlayerSurvival.step_all)
 var survive_k := 0          # and how many game-minute steps of it are done
@@ -231,13 +234,14 @@ func _room_for(pid: int, item: String) -> String:
 	return "No room for %s: hotbar and basket are full." % ItemDefs.item_name(item).to_lower()
 
 
-## [tool_id, quality] of what the player works with: the selected hotbar item
-## if it is a tool, otherwise bare hands.
+## [tool_id, quality, cut speed] of what the player works with: the selected
+## hotbar item if it is a tool, otherwise bare hands. The third entry is how
+## much faster its edge's stone cuts (ToolDefs.cut_speed: obsidian).
 func held_tool(pid: int) -> Array:
 	var st = Inventory.held(inventory(pid))
 	if st != null and ToolDefs.is_tool_item(st["item"]):
-		return [st["item"], float(st["q"])]
-	return [ToolDefs.HAND, -1.0]
+		return [st["item"], float(st["q"]), ToolDefs.cut_speed(st)]
+	return [ToolDefs.HAND, -1.0, 1.0]
 
 
 ## Debug (F6): the test kit from data/items.json, added to what the player
@@ -365,7 +369,7 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 			"animal":
 				return Hunting.swing_seconds(tool_id, ht[1])
 			"carcass":
-				return Butchery.swing_seconds(tool_id, ht[1]) if Butchery.can_butcher(tool_id) else 0.0
+				return Butchery.swing_seconds(tool_id, ht[1], float(ht[2]) if ht.size() > 2 else 1.0) if Butchery.can_butcher(tool_id) else 0.0
 			"item":
 				var act := Firewood.action_for(tool_id, e.get("item", ""))
 				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
@@ -416,7 +420,7 @@ func work_progress(pid: int, target: Dictionary) -> float:
 					var act := Firewood.action_for(tool_id, e.get("item", ""))
 					return float(e.get("split_work", 0)) / Firewood.swings_needed(tool_id, act) if act != "" else 0.0
 				"carcass":
-					return float(e["work"]) / Butchery.swings_needed(e, tool_id) if Butchery.can_butcher(tool_id) else 0.0
+					return float(e["work"]) / Butchery.swings_needed(e, tool_id, float(held_tool(pid)[2])) if Butchery.can_butcher(tool_id) else 0.0
 	return 0.0
 
 
@@ -442,7 +446,7 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 			if world.is_shape_state(world.get_micro(mc.x, mc.y, mc.z)):
 				return Shapes.take_down(self, pid, mc)
 			if Tamping.wants(self, pid, mc):
-				return Tamping.tamp(self, pid, mc)   # loose earth rammed into packed earth (Block, 2026-12-20)
+				return Tamping.tamp(self, pid, mc, target)   # loose earth rammed into packed earth (Block, 2026-12-20)
 			return Digging.swing_voxel(self, pid, ht[0], ht[1], mc)
 	return _fail(pid, "")
 
@@ -571,8 +575,18 @@ func tick(delta: float) -> void:
 		# little each frame in the background, well before that.
 		world.queue_regions_near(pts, world.keep_m + REGION_AHEAD_M)
 	t = FrameTimes.lap("tick: unloading, region checks", t)
-	world.step_regions(REGION_BUDGET_MS)
-	GeneratedEntities.join_some(world, entities)   # a background region's entities, a few each frame
+	# New land shares the frame's background budget (FrameBudget); land a
+	# player is about to reach gets more, so it is done before they get there.
+	var pts_now: Array = []
+	for pid in players:
+		pts_now.append(players[pid]["pos"])
+	FrameBudget.set_urgent(world.pending_region_m(pts_now) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M)
+	var tb := Time.get_ticks_usec()
+	world.step_regions(float(FrameBudget.take_region(int(REGION_BUDGET_MS * 1000.0))) / 1000.0)
+	FrameBudget.spend(tb)
+	tb = Time.get_ticks_usec()
+	GeneratedEntities.join_some(world, entities, FrameBudget.take(GeneratedEntities.JOIN_BUDGET_US))   # a background region's entities, a few each frame
+	FrameBudget.spend(tb)
 	t = FrameTimes.lap("tick: new land (regions, entities joining)", t)
 	WaterFlow.step(self)
 	Dams.step(self)
@@ -626,7 +640,7 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 	if e["type"] == "animal":
 		return Hunting.strike(self, pid, id, e, tool_id, q)
 	if e["type"] == "carcass":
-		return Butchery.swing(self, pid, id, e, tool_id, q)
+		return Butchery.swing(self, pid, id, e, tool_id, q, float(held_tool(pid)[2]))
 	if e["type"] == "plant" and Uprooting.wants(e, tool_id):
 		return Uprooting.pull(self, pid, id, e, tool_id, q)
 	if e["type"] == "plant" and Gathering.plant_dug(e) and Gathering.plant_picked(e) and not e.has("left") and Uprooting.can_uproot(e):
@@ -926,7 +940,7 @@ func to_save() -> Dictionary:
 	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
-		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total}
+		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self)}
 
 
 func from_save(d: Dictionary) -> void:
@@ -944,6 +958,7 @@ func from_save(d: Dictionary) -> void:
 	beams = (d.get("beams", {}) as Dictionary).duplicate(true)
 	cell_cured = (d.get("cell_cured", {}) as Dictionary).duplicate()
 	cure_total = float(d.get("cure_total", 0.0))
+	OneLife.from_save(self, d.get("one_life"))
 	world.take_edits()
 	_settle_next = {}
 	for pid in players:

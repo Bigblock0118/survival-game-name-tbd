@@ -79,6 +79,12 @@
 		"DRY_STONE_SHALE": {"all": ["dry_stone_shale"]},
 		"DRY_STONE_BASALT": {"all": ["dry_stone_basalt"]},
 		"DRY_STONE_OBSIDIAN": {"all": ["dry_stone_obsidian"]},
+		"CHINKED_DRY_STONE_GRANITE": {"all": ["dry_stone_chinked_granite"]},
+		"CHINKED_DRY_STONE_LIMESTONE": {"all": ["dry_stone_chinked_limestone"]},
+		"CHINKED_DRY_STONE_SANDSTONE": {"all": ["dry_stone_chinked_sandstone"]},
+		"CHINKED_DRY_STONE_SHALE": {"all": ["dry_stone_chinked_shale"]},
+		"CHINKED_DRY_STONE_BASALT": {"all": ["dry_stone_chinked_basalt"]},
+		"CHINKED_DRY_STONE_OBSIDIAN": {"all": ["dry_stone_chinked_obsidian"]},
 		"PACKED_GRAVEL": {"top": ["packed_gravel"], "side": ["loose_gravel"], "bottom": ["loose_gravel"]},
 		"COB": {"all": ["cob"]}
 	},

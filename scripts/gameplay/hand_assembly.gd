@@ -69,10 +69,13 @@ static func match_recipe(a: GameAuthority, pid: int) -> String:
 		return ""
 	var fits: Array[String] = []
 	var idx := _index()
-	for pair in [[str(main["item"]), str(off["item"])], [str(off["item"]), str(main["item"])]]:
+	# A container of liquid honey is the part "honey" as well as itself (Q1332).
+	var main_part := LiquidUses.part_of(main)
+	var off_part := LiquidUses.part_of(off)
+	for pair in [[str(main["item"]), str(off["item"]), off_part], [str(off["item"]), str(main["item"]), main_part]]:
 		var by: Dictionary = idx.get(pair[0], {})
 		for rid in by:
-			if (by[rid] as Dictionary).has(pair[1]) and not fits.has(rid):
+			if ((by[rid] as Dictionary).has(pair[1]) or (pair[2] != "" and (by[rid] as Dictionary).has(pair[2]))) and not fits.has(rid):
 				fits.append(str(rid))
 	if fits.is_empty():
 		return ""
@@ -106,7 +109,7 @@ static func input_addr(a: GameAuthority, pid: int, r: Dictionary) -> String:
 	return Hands.OFFHAND
 
 
-## The best carried tool for a stage's work: {"addr", "item", "q"} or {}.
+## The best carried tool for a stage's work: {"addr", "item", "q", "edge"} or {}.
 ## The two parts in the hands don't count.
 static func best_tool(a: GameAuthority, pid: int, sg: Dictionary) -> Dictionary:
 	var inv := a.inventory(pid)
@@ -117,7 +120,7 @@ static func best_tool(a: GameAuthority, pid: int, sg: Dictionary) -> Dictionary:
 			continue
 		var st: Dictionary = pair[1]
 		if Crafting.tool_ok(sg, str(st["item"])) and (best.is_empty() or float(st.get("q", 0.0)) > float(best["q"])):
-			best = {"addr": str(pair[0]), "item": str(st["item"]), "q": float(st.get("q", 0.0))}
+			best = {"addr": str(pair[0]), "item": str(st["item"]), "q": float(st.get("q", 0.0)), "edge": ToolDefs.cut_speed(st)}
 	return best
 
 
@@ -219,7 +222,7 @@ static func swing_seconds(a: GameAuthority, pid: int) -> float:
 	var hits := int(j.get("hits", 0)) if str(j.get("rid", "")) == rid else 0
 	var st: Dictionary = p["stages"][_stage_at(p, hits)]
 	var tool: Dictionary = st["tool"]
-	return Crafting.strike_seconds(st["sg"], str(tool.get("item", ToolDefs.HAND)), float(tool.get("q", -1.0)))
+	return Crafting.strike_seconds(st["sg"], str(tool.get("item", ToolDefs.HAND)), float(tool.get("q", -1.0)), float(tool.get("edge", 1.0)))
 
 
 ## 0-1 through the job in the hands (the HUD's work bar), 0 when none.
@@ -260,7 +263,7 @@ static func work(a: GameAuthority, pid: int) -> Dictionary:
 	var cur: Dictionary = ss[_stage_at(p, hits)]
 	var tool: Dictionary = cur["tool"]
 	var tool_id := str(tool.get("item", ToolDefs.HAND))
-	if not a._rate_ok(pid, Crafting.strike_seconds(cur["sg"], tool_id, float(tool.get("q", -1.0)))):
+	if not a._rate_ok(pid, Crafting.strike_seconds(cur["sg"], tool_id, float(tool.get("q", -1.0)), float(tool.get("edge", 1.0)))):
 		return {"ok": false, "reason": "rate"}
 	if hits == 0:
 		a.feedback.emit(pid, "Working in your hands: %s." % str(GameData.recipe(rid)["name"]).get_slice(" (", 0).to_lower())

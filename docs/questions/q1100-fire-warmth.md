@@ -13,3 +13,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1102. **Should the fire's reach or its embers give more too?** Right now only the strength changed: full warmth within 1.5 m, fading to nothing at 5 m, embers about a third of a burning fire.
      Options: (a) leave them (recommended until you've played with 1100); (b) full warmth to 2 m and a reach of 6 m; (c) embers give half a burning fire's warmth.
      **Answered by Block (2026-12-21): (b), wider reach: full warmth to 2 m and a reach of 6 m. NEEDS CODE (data/fire.json numbers and any tests).**
+     **Built (2026-12-21, branch `claude/project-thread-3k891c`): `full_radius_m` 2 and `radius_m` 6 in `data/fire.json`; embers unchanged.**
