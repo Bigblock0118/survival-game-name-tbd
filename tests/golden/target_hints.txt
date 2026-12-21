@@ -495,7 +495,7 @@ fire laid | hafted_stone_axe	3652779550
 fire laid | stone_knife	528397953
 fire laid | chert_flake	1440416588
 fire laid | fire_drill	2898257980
-fire laid | pyrite	2350124500
+fire laid | pyrite	1525166129
 fire laid | tinder_bundle	3358388429
 fire laid | stick	2640758572
 fire laid | billet	3134147479

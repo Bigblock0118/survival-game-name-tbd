@@ -292,10 +292,10 @@ It is modelled on Vintage Story–style building and includes shelter, because s
   - Daub on wattle (question 90; Block, question 330: daub first): 2 daub right-clicked onto a wattle panel make daubed wattle (`WallFinishes`).
   - Log walls: a wall log hewn from raw timber stands like a panel; 2 sphagnum or 1 daub chinks it.
   - Sand, gravel and obsidian (Block, 2026-12-20, "Yes add those" when told they had no building use): gravel tamps into a gravel path that walks like a packed trail; clay, sand and chopped grass make cob, placed as cells that stand; obsidian fragments fit as dry stone.
-  - Tamping rammer (Block, 2026-12-21, answering question 1144): a purpose-built rammer (1 raw timber, 2 sticks, 2 cordage) packs loose dirt in 2 swings, clay and gravel in 3.
-    Built on branch `claude/project-thread-qritnm`; open questions 1360 to 1364.
+  - Tamping rammer (Block, 2026-12-21, answering question 1144): a purpose-built rammer (1 raw timber, 2 sticks, 2 cordage) packs loose dirt in 1 swing, clay and gravel in 2, and packs a 2 by 2 patch of loose cells a swing (decided by Block, 2026-12-21, questions 1360 to 1364: faster, keep 5 kg, no wear, keep the two lashed handles, 2 by 2 patch).
+    Built on branch `claude/project-thread-qritnm` (merged as pull request 348), then tuned on branch `claude/project-thread-7xq8n4`.
   - Block answered on 2026-12-21 and it is built on branch `claude/project-thread-ei7t0d`: a pole upright carries only light roofs and walls, not hewn beams or sod (question 1143), and moss or daub pressed into a dry stone cell chinks it (question 1145, new `chinked_dry_stone_<rock>` blocks and textures; numbers in questions 1402 and 1403).
-  - Next: Block's answers to the other questions 1140 to 1149 and 1360 to 1364, then a field guide picture for the first shelters page.
+  - Next: Block's answers to questions 1140 to 1149, then a field guide picture for the first shelters page.
 
 **Suggested additions (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330):**
 
