@@ -11,6 +11,8 @@ const SITE := Vector3i(10, 40, 10)   # a strip of test blocks, put back after
 static func run(t) -> void:
 	print("-- footsteps: surfaces, gaits, landings, other players")
 	_files(t)
+	_recordings(t)
+	_slider(t)
 	_validate(t)
 	_surfaces(t)
 	_sounds(t)
@@ -32,6 +34,62 @@ static func _files(t) -> void:
 		"all %d footstep sounds load (ice borrows stone's), each under a second" % n)
 	t.check(Footsteps.files_of("ice") == Footsteps.files_of("stone") and Footsteps.files_of("grass") == ["grass_1", "grass_2", "grass_3"],
 		"each surface has its variants, and ice uses stone's files")
+
+
+## The files are credited recordings (question 1300, decided by Block): every
+## surface appears in SOURCES.md with a Freesound link and the CC0 licence, and
+## the file says no longer that it is generated.
+static func _recordings(t) -> void:
+	var f := FileAccess.open(Footsteps.DIR + "SOURCES.md", FileAccess.READ)
+	var txt := f.get_as_text() if f != null else ""
+	var missing: Array[String] = []
+	for s in Footsteps.cfg()["surfaces"]:
+		var like := str(Footsteps.cfg()["surfaces"][s].get("like", s))
+		if like == str(s) and not txt.contains("`%s`" % ("swim_1" if s == "swim" else s)):
+			missing.append(str(s))
+	t.check(f != null and missing.is_empty() and txt.contains("freesound.org/people/") and txt.contains("CC0") and not txt.contains("is **generated**"),
+		"SOURCES.md credits a CC0 Freesound recording for every footstep surface (missing: %s)" % [missing])
+	var lens := true
+	for fn in ["swim_1", "swim_2", "swim_3", "wade_1", "stone_1", "snow_2", "soft_3", "wood_1"]:
+		var st := Footsteps.load_sound(fn) as AudioStreamWAV
+		lens = lens and st != null and st.mix_rate == 22050 and not st.stereo
+	t.check(lens, "the cut recordings are 22 050 Hz mono WAVs like the other sounds")
+
+
+## Footsteps have their own bus and volume slider (question 1301, decided by Block).
+static func _slider(t) -> void:
+	var o := GameSettings.option("sound", "footsteps")
+	t.check(not o.is_empty() and int(o[2]) == 100 and GameSettings.OPTIONS.find(o) == GameSettings.OPTIONS.find(GameSettings.option("sound", "effects")) + 1,
+		"Options, Sound has a Footsteps slider (default 100%) right after Effects")
+	GameSettings.reset(false)
+	GameSettings.apply_audio()
+	var fi := AudioServer.get_bus_index(GameSettings.BUS_FOOTSTEPS)
+	var ei := AudioServer.get_bus_index(GameSettings.BUS_EFFECTS)
+	t.check(fi > 0 and AudioServer.get_bus_send(fi) == &"Master", "the Footsteps bus is made at startup and feeds the master volume")
+	GameSettings.set_value("sound", "footsteps", 25, false)
+	GameSettings.apply_audio()
+	t.check(t._approx(AudioServer.get_bus_volume_db(fi), GameSettings.volume_db(25.0)) and t._approx(AudioServer.get_bus_volume_db(ei), GameSettings.volume_db(100.0))
+		and GameSettings.value_text("sound", "footsteps") == "25%",
+		"the Footsteps slider sets the footsteps' own volume, apart from the Effects one, and shows a percent")
+	GameSettings.set_value("sound", "footsteps", 0, false)
+	GameSettings.apply_audio()
+	t.check(AudioServer.get_bus_volume_db(fi) <= -79.0 and AudioServer.get_bus_volume_db(ei) > -1.0, "at 0 the footsteps are silent and swings and hits still sound")
+	var node := Footsteps.new()
+	t.root.add_child(node)
+	node.setup(t.authority, 1)
+	var all_on_bus := not node._voices.is_empty()
+	for v in node._voices:
+		all_on_bus = all_on_bus and (v as AudioStreamPlayer3D).bus == GameSettings.BUS_FOOTSTEPS
+	t.check(all_on_bus, "the footstep voices play on the Footsteps bus")
+	node.queue_free()
+	Ambience.apply_echo({"wet": 0.4, "room": 0.8, "predelay_ms": 90.0, "damping": 0.3})
+	var rv := false
+	for k in AudioServer.get_bus_effect_count(fi):
+		rv = rv or (AudioServer.get_bus_effect(fi, k) is AudioEffectReverb and AudioServer.is_bus_effect_enabled(fi, k))
+	t.check(rv, "in a cave the echo rings on the Footsteps bus too")
+	Ambience.apply_echo({"wet": 0.0})
+	GameSettings.reset(false)
+	GameSettings.apply_audio()
 
 
 static func _validate(t) -> void:

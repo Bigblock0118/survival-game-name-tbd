@@ -16,7 +16,8 @@ extends RefCounted
 ##   ash       kg of ash in the pit; at ash_max_kg nothing new catches
 ##   kindle_eff, kindle_n  mean efficiency and count of the kindling that
 ##             caught since the tinder (sticks count less than split kindling)
-##   cook      raw food on it: [{"item", "done_h"}], cooked ones have "cooked"
+##   cook      raw food on it: [{"item", "done_h"}], cooked ones have "cooked" and
+##             "over_h" (time cooked), charred ones "charred" (question 1292)
 ## It is stepped in the same fixed game-minute steps as the survival meters
 ## (GameAuthority.survive_now), so it is deterministic and saves exactly.
 
@@ -637,6 +638,7 @@ static func step(e: Dictionary, dt: float, fan := 1.0) -> Array:
 	if e["stage"] in ["kindling", "fuel", "embers"]:
 		for ck in e["cook"]:
 			if bool(ck.get("cooked", false)):
+				out.append_array(_char_step(ck, dt))
 				continue
 			ck["done_h"] = float(ck["done_h"]) + dt
 			if float(ck["done_h"]) * 60.0 >= float(c["cook_minutes"]):
@@ -644,6 +646,25 @@ static func step(e: Dictionary, dt: float, fan := 1.0) -> Array:
 				ck["item"] = GameData.item(ck["item"])["cooks_into"]
 				Spoilage.on_cooked(ck, false)
 				out.append("The %s is cooked: press E on the fire to take it." % ItemDefs.item_name(ck["item"]).to_lower())
+	return out
+
+
+## Cooked food left on a burning fire chars (Block, 2026-12-21, question
+## 1292): after char_food_minutes game minutes cooked it turns black, and its
+## quality is cut to char_food_q_mult of what it was (food value scales with
+## quality), like a digging stick left in the embers. Rotten portions don't
+## char. Returns the message when one chars.
+static func _char_step(ck: Dictionary, dt: float) -> Array[String]:
+	var out: Array[String] = []
+	if bool(ck.get("charred", false)) or bool(ck.get("boiled", false)):
+		return out
+	var c := cfg()
+	ck["over_h"] = float(ck.get("over_h", 0.0)) + dt
+	if float(ck["over_h"]) * 60.0 >= float(c["char_food_minutes"]):
+		ck["charred"] = true
+		ck.erase("over_h")
+		ck["q"] = maxf(1.0, float(ck.get("q", 100.0)) * float(c["char_food_q_mult"]))
+		out.append("The %s has charred on the fire." % ItemDefs.item_name(ck["item"]).to_lower())
 	return out
 
 
@@ -807,7 +828,7 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var ck := PackedStringArray()
 	for x in e["cook"]:
 		var nm := ItemDefs.item_name(x["item"]).to_lower()
-		ck.append(nm + (" (ready)" if bool(x.get("cooked", false)) else " (%d%%)" % roundi(100.0 * float(x["done_h"]) * 60.0 / float(c["cook_minutes"]))))
+		ck.append(nm + (" (charred)" if bool(x.get("charred", false)) else " (ready)" if bool(x.get("cooked", false)) else " (%d%%)" % roundi(100.0 * float(x["done_h"]) * 60.0 / float(c["cook_minutes"]))))
 	if not ck.is_empty():
 		out.append("Cooking: %s." % ", ".join(ck))
 	return out
@@ -902,11 +923,13 @@ static func _fired_count(e: Dictionary) -> int:
 
 
 ## How far along a portion on a fire looks (CookViews draws it so): 0 raw,
-## 1 browning (from SEAR_AT of its cooking time), 2 cooked.
+## 1 browning (from SEAR_AT of its cooking time), 2 cooked, 3 charred.
 const SEAR_AT := 0.5
 
 
 static func cook_look(ck: Dictionary) -> int:
+	if bool(ck.get("charred", false)):
+		return 3
 	if bool(ck.get("cooked", false)):
 		return 2
 	return 1 if float(ck.get("done_h", 0.0)) * 60.0 >= float(cfg()["cook_minutes"]) * SEAR_AT else 0

@@ -249,7 +249,7 @@ static func pattern_target(a: GameAuthority, pid: int, e: Dictionary, cell: int)
 	elif cell >= 0:
 		info.append(cell_line(a, pid, e, cell))
 		var can := Crafting.refuse_strike(e, cell) == "" and Crafting.on_edge(e, cell % w, cell / w)
-		acts.append(["LMB", "Strike off this cell (%s s)" % ("%.1f" % Crafting.strike_seconds(r, ht[0], ht[1])), can])
+		acts.append(["LMB", "Strike off this cell (%s s)" % ("%.1f" % Crafting.strike_seconds(r, ht[0], ht[1], ht[2])), can])
 	else:
 		acts.append(["LMB", "Aim at a cell on the edge, outside the gold outline", false])
 	if not Crafting.started(e):
@@ -279,7 +279,7 @@ static func weave_target(a: GameAuthority, pid: int, e: Dictionary, cell: int) -
 	else:
 		info.append(why)
 	var ht := a.held_tool(pid)
-	var secs := "%.1f s" % Crafting.strike_seconds(r, ht[0], ht[1])
+	var secs := "%.1f s" % Crafting.strike_seconds(r, ht[0], ht[1], ht[2])
 	acts.append(["LMB", "Weft over this crossing (%s)" % secs, why == ""])
 	acts.append(["RMB", "Weft under it", why == ""])
 	acts.append(["E", "What to make  ·  take it apart", true])

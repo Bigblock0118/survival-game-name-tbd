@@ -69,11 +69,17 @@ static func set_budget_us(a: GameAuthority, us: int) -> void:
 
 
 ## `budget_us` below 0 fills every new beaver pond at once (tests); left out,
-## the authority's budget (`set_budget_us`, else SEED_BUDGET_US).
+## the authority's budget (`set_budget_us`, else up to SEED_BUDGET_US of the
+## frame's shared background budget, FrameBudget).
 static func step(a: GameAuthority, budget_us: int = -2) -> void:
+	var t0 := Time.get_ticks_usec()
+	var shared := false
 	if budget_us == -2:
-		budget_us = int(a.get_meta(BUDGET_META)) if a.has_meta(BUDGET_META) else SEED_BUDGET_US
+		shared = not a.has_meta(BUDGET_META)
+		budget_us = int(a.get_meta(BUDGET_META)) if a.has_meta(BUDGET_META) else FrameBudget.take(SEED_BUDGET_US)
 	settle_some(a, budget_us)
+	if shared:
+		FrameBudget.spend(t0)
 	var now := a.clock.hours
 	for c in a.dam_checks.keys():
 		if float(a.dam_checks[c]) > now:

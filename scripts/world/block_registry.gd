@@ -20,7 +20,7 @@ const SUBDIV := 255
 const IDENTITY_MAX := 64
 const HARVEST := {"none": 0, "soil": 1, "stone": 2, "unbreakable": 3, "loose": 4}
 const TYPE_KEYS := ["name", "label", "solid", "harvest", "breaks_to", "toughness", "yields", "falls", "repose", "side_as",
-	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "hangs", "seals", "covers", "insulation", "half_of", "half_top", "model", "worn", "on_step"]
+	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "light_only", "hangs", "seals", "covers", "insulation", "half_of", "half_top", "model", "worn", "on_step"]
 const SHAPE_KEYS := ["boxes", "slopes", "quads"]
 const UNKNOWN := "unknown"
 ## How a piece stands over a half-height step (the `step` table; HalfSteps).
@@ -217,6 +217,8 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	shape.resize(size)
 	var carries := PackedByteArray()  # a shape that holds up a shape placed on it
 	carries.resize(size)
+	var light_only := PackedByteArray()  # a carrying shape that holds only light things (a pole upright)
+	light_only.resize(size)
 	var hangs := PackedByteArray()  # a shape held up by the solid block above it (a stalactite)
 	hangs.resize(size)
 	var drops := PackedStringArray()  # item a shape comes back as when taken down or when it falls
@@ -382,6 +384,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		elif tn.ends_with("_roof"):
 			roof_kind[s] = 3
 		carries[s] = 1 if bool(bd.get("carries", false)) else 0
+		light_only[s] = 1 if bool(bd.get("light_only", false)) else 0
 		worn[s] = clampi(int(bd.get("worn", 0)), 0, 15)
 		if shape[s] > 0:
 			step[s] = _step_mode(bd, tn, state_boxes[s], state_slopes[s], roof_kind[s], errors)
@@ -412,7 +415,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		"harvest": harvest, "breaks_to": breaks_to, "toughness": tough, "yields": yields, "falls": falls,
 		"repose": repose, "side_as": side_as, "colors": colors, "cells": cells, "identity": identity,
 		"type_of": type_of, "type_names": type_names, "type_first": type_first, "type_props": type_props,
-		"shape": shape, "carries": carries, "hangs": hangs, "drops": drops, "shape_names": shape_names,
+		"shape": shape, "carries": carries, "light_only": light_only, "hangs": hangs, "drops": drops, "shape_names": shape_names,
 		"seals": seals, "covers": covers, "insulation": insul, "half_base": half, "half_variant": half_variant,
 		"half_top": half_top, "bed_half_variant": bed_half_variant, "piece": piece, "piece_models": piece_models,
 		"roof_kind": roof_kind, "worn": worn, "step": step, "sill": sill, "box_first": bi[0], "box_count": bi[1], "boxes": bi[2],

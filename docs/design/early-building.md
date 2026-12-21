@@ -17,15 +17,21 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 ## Pole uprights
 
 - Recipe `pole_upright`: a pole trimmed and pointed with a blade.
-  Placed, it is block `pole_post`, a thin post that carries what rests on it like a wooden post.
+  Placed, it is block `pole_post`, a thin post.
+  It carries only light things (Block, 2026-12-21, question 1143): wall panels, doors and rafter poles with boughs, thatch or bark rest on it, but a hewn beam run can't (`Beams.why_not` says a pole upright is too slight) and sod can't be laid on a roof run that rests on one (`Roofs.lay`, `Beams.on_light_bearing`).
+  The rule is `light_only` beside `carries` in `data/blocks.json` (`VoxelDefs.light_only`); the check is made when the beam or sod is put up, so a roof already standing isn't pulled down (question 1402).
 
 ## Tamping (`Tamping`)
 
-- Hold LMB with an item that has a `tamp` entry (pole 0.25, raw timber, wooden post and wall log 0.35, tamping rammer 0.6 per swing) on a cell of loose dirt or loose clay: each swing adds its power to the cell's work (work key `tamp`), and at the cell's toughness it becomes packed earth, the same block worn trails make, which doesn't slump.
-- The tamping rammer (Block, 2026-12-21, answering question 1144 with "keep the current tamping and work on a purpose-built rammer") packs fastest: 0.6 a swing, 1.0 s a swing, so loose dirt takes 2 swings and loose clay or gravel 3.
+- Hold LMB with an item that has a `tamp` entry (pole 0.25, raw timber, wooden post and wall log 0.35, tamping rammer 1.0 per swing) on a cell of loose dirt or loose clay: each swing adds its power to the cell's work (work key `tamp`), and at the cell's toughness it becomes packed earth, the same block worn trails make, which doesn't slump.
+- The tamping rammer (Block, 2026-12-21, answering question 1144 with "keep the current tamping and work on a purpose-built rammer") packs fastest: 1.0 a swing, 1.0 s a swing, so loose dirt takes 1 swing and loose clay or gravel 2 (Block, question 1360).
+  Its `tamp` entry has `patch` 2 (Block, question 1364): a swing packs the aimed cell and its three neighbours on the same level that are loose dirt, clay or gravel (`Tamping.patch`), each taking the swing's power into its own work.
+  The neighbours are the ones toward where the look line hit the aimed cell (`target.position`), or into the block when a side face was hit; the host works them out from the swing's target, so co-op needs nothing more.
+  The aim outline (`Player._draw_highlight`) shows the whole patch.
+  Poles, raw timber, posts and wall logs have no `patch`, so they stay one cell.
   Recipe `tamping_rammer`: 1 raw timber, hewn flat at the foot and carved to a neck, with 2 sticks and 2 cordage lashed across it as handles.
-  It is a plain item with a `tamp` entry (no wear, 5 kg), and `Tamping` needed no change beyond the crosshair hint.
-  Questions 1360 to 1364 (`docs/questions/q1360-tamping-rammer.md`).
+  It is a plain item with a `tamp` entry (no wear, 5 kg; questions 1361 and 1362 answered "keep").
+  Questions 1360 to 1364 (`docs/questions/q1360-tamping-rammer.md`), all answered by Block, 2026-12-21.
 - Loose or natural gravel tamps into a gravel path (`packed_gravel`), which doesn't slump and walks like a packed trail (`Trails.ground_speed` checks the cell underfoot).
   Sand doesn't tamp.
 
@@ -35,6 +41,9 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
   A rubble item with a `dry_stone` key (granite, limestone, sandstone, shale, basalt, obsidian) fits as that rock's dry stone cell (`dry_stone_<rock>`): it drops to solid ground below like a tipped cell but doesn't slump, and stacks into walls.
 - Fitting takes `FIT_S` (0.6 s) a cell.
   Dry stone is collected like loose material (hold E, or a spade) and gives the rubble back.
+- Chinked dry stone (Block, 2026-12-21, question 1145): 1 sphagnum moss or 1 daub right-clicked onto a dry stone cell presses it into the joints and makes `chinked_dry_stone_<rock>` (insulation 0.65, obsidian 0.6, against 0.4 and 0.35), a cell of the same stone with moss showing in the joints.
+  It is an entry with `cell: true` in the item's `finish` list, so `WallFinishes` works on the aimed 0.5 m cell instead of the whole piece; chinked cells are collected like dry stone and give the rubble back, the moss or daub is lost.
+  Raw clay isn't a chink: daub (clay worked with chopped grass) is, as for a log wall (question 1403).
 
 ## Daub and chinking (`WallFinishes`)
 

@@ -76,6 +76,8 @@ when this file and they disagree, they win. Keep this file in step with them
   A long job keeps its place and goes on next frame (`Caves.water_some`,
   `Carvings.place_some`, `GeneratedEntities.join_some`); checking the
   clock only between big pieces is not enough.
+- Background work shares one budget a frame: `FrameBudget.take(cap)`
+  before the loop, `FrameBudget.spend(t0)` after it.
 - Work for land far from every player (a background region) never waits
   in one frame: its entities join over frames, its caves are cut in steps.
 - A new system with real work every frame marks it with `FrameTimes.add`

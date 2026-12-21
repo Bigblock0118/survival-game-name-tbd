@@ -90,14 +90,25 @@ static func _layer(tex: PackedInt32Array, m: int, d: int, h: int) -> float:
 ## Path edges (trails; Block, 2026-12-20): the wear (`worn` in blocks.json:
 ## 1 grass, 2 trodden grass, 3 trail earth, 4 packed earth) of the top of
 ## ground block p (material m) and of its 8 neighbours' tops at the same
-## height, packed for the block shader into UV.y (free on top faces) as base-5
-## digits: 1 + own + 5 * (+x, -x, +z, -z, +x+z, -x+z, +x-z, -x-z), a digit 0
-## where a neighbour isn't ground with a wear. 0 when every neighbour with a
-## wear has this top's own (nothing to blend), so plain ground draws as before.
+## height or half a block up or down (a path frays across a half-metre step;
+## Block, question 1221), packed for the block shader into UV.y (free on top
+## faces) as base-5 digits: 1 + own + 5 * (+x, -x, +z, -z, +x+z, -x+z, +x-z,
+## -x-z), a digit 0 where a neighbour isn't ground with a wear. 0 when every
+## neighbour with a wear has this top's own (nothing to blend), so plain
+## ground draws as before.
 ## The shader picks, at each point, the wear nearest to it with a ragged
 ## noise, so a path frays into the grass, and its stages into each other,
 ## instead of stopping at a block's side. `half`: p is a half-height block,
 ## whose neighbours at its height are half blocks too.
+## A trodden or worn top on a path that runs along z (more of its +z and -z
+## neighbours are worn than its +x and -x ones; Block, question 1223) also
+## carries TURN_CODE, so the shader turns its texture a quarter so the prints
+## and blades lie along the path; a bend or a junction (an equal count) keeps
+## the texture as drawn, and the textures meet in a seam there.
+const TURN_CODE := 3906250.0   # 2 * 5^9: above every base-5 code of nine digits (the shader's TURN_CODE)
+const TURN_MIN_WEAR := 2
+
+
 static func _edge_code(pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array, halfp: PackedByteArray,
 		op: PackedByteArray, worn: PackedByteArray, p: int, m: int, half: bool) -> float:
 	if m >= worn.size() or worn[m] == 0:
@@ -106,24 +117,60 @@ static func _edge_code(pad: PackedInt32Array, coff: PackedInt32Array, cells: Pac
 	var code := wm
 	var mul := 5
 	var differs := false
+	var along_x := 0
+	var along_z := 0
 	for i in 8:
 		var q: int = p + EDGE_NB[i]
-		var n: int
-		if half:
-			if halfp[q] != 1:
-				mul *= 5
-				continue
-			n = cells[coff[q]]
-		else:
-			n = pad[q]
-			if n == SUBDIV or n >= worn.size() or pad[q + P2] == SUBDIV or op[pad[q + P2]] != 0:
-				mul *= 5
-				continue
+		var n: int = _near_top(pad, coff, cells, halfp, op, worn, q, half)
+		if n < 0:
+			mul *= 5
+			continue
 		var wn: int = mini(worn[n], 4) if n < worn.size() else 0
 		code += wn * mul
 		mul *= 5
 		differs = differs or (wn != 0 and wn != wm)
-	return 1.0 + float(code) if differs else 0.0
+		if wn >= TURN_MIN_WEAR and i < 4:
+			if i < 2:
+				along_x += 1
+			else:
+				along_z += 1
+	var turn := wm >= TURN_MIN_WEAR and along_z > along_x
+	if not differs and not turn:
+		return 0.0
+	return 1.0 + float(code) + (TURN_CODE if turn else 0.0)
+
+
+## The ground material whose top is beside a top at column q's height, or -1:
+## the block at q (a half block beside a half block, a whole block beside a
+## whole one), or one half a block up or down, so a path frays across a
+## half-metre step as it does on the level (Block, question 1221, 2026-12-21):
+## beside a whole block's top (`half` false) a half block at q (0.5 m lower)
+## or one standing on the block at q (0.5 m higher); beside a half block's top
+## a whole block at q (0.5 m higher) or one under the air at q (0.5 m lower).
+static func _near_top(pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array, halfp: PackedByteArray,
+		op: PackedByteArray, worn: PackedByteArray, q: int, half: bool) -> int:
+	var above: int = q + P2
+	if half:
+		if halfp[q] == 1:
+			return cells[coff[q]]
+		var n: int = pad[q]
+		if n == AIR:
+			# A whole block's top 0.5 m under this half block's top.
+			var lo: int = pad[q - P2]
+			if lo == SUBDIV or lo == AIR or lo >= worn.size():
+				return -1
+			return lo
+		if n == SUBDIV or n >= worn.size() or pad[above] == SUBDIV or op[pad[above]] != 0:
+			return -1
+		return n   # a whole block's top 0.5 m over this half block's top
+	if halfp[above] == 1:
+		return cells[coff[above]]   # a half block standing on the block at q: its top is 0.5 m higher
+	if halfp[q] == 1:
+		return cells[coff[q]]   # its top is 0.5 m lower
+	var m: int = pad[q]
+	if m == SUBDIV or m >= worn.size() or pad[above] == SUBDIV or op[pad[above]] != 0:
+		return -1
+	return m
 
 
 ## The block shader's `worn_layers`: the top texture layer of each wear

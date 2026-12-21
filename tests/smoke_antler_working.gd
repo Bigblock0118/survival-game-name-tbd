@@ -39,6 +39,13 @@ static func run(t, site: Vector3i) -> void:
 		"a bone splinter is carved into 2 fishhooks too (%s x%s, %s)" % [bhooks.get("item", "-"), bhooks.get("count", "-"), _material(bhooks)])
 	var barbs := _make(t, a, site, "antler_blank", "antler_barbs", [burin])
 	t.check(str(barbs.get("item", "")) == "barbed_point" and int(barbs.get("count", 0)) == 2, "an antler blank gives 2 barbed points (%s x%s)" % [barbs.get("item", "-"), barbs.get("count", "-")])
+	# Antler awls and needles (Q1311 answered: clearly better): the same items, made from an antler blank.
+	var aawl := _make(t, a, site, "antler_blank", "antler_awl", [burin])
+	t.check(str(aawl.get("item", "")) == "bone_awl" and _material(aawl) == "antler",
+		"an antler blank is whittled into an awl, still antler (%s, %s)" % [aawl.get("item", "-"), _material(aawl)])
+	var aneedle := _make(t, a, site, "antler_blank", "antler_needle", [burin])
+	t.check(str(aneedle.get("item", "")) == "bone_needle" and _material(aneedle) == "antler",
+		"an antler blank is ground and eyed into a needle, still antler (%s, %s)" % [aneedle.get("item", "-"), _material(aneedle)])
 	var line := _make(t, a, site, "cordage", "bone_hook_line", [bhooks])
 	t.check(str(line.get("item", "")) == "bone_hook_line", "a hook tied to cordage is a bone hook and line (%s)" % line.get("item", "-"))
 	# Without a burin the grooving stage can't be worked.
@@ -68,8 +75,19 @@ static func _finish(t, a: GameAuthority, site: Vector3i, was: int, saved_pos: Ve
 
 
 static func _data(t) -> void:
-	for rid in ["burin", "antler_blanks", "bone_fishhooks", "antler_fishhooks", "bone_hook_line", "antler_barbs"]:
+	for rid in ["burin", "antler_blanks", "bone_fishhooks", "antler_fishhooks", "bone_hook_line", "antler_barbs", "antler_awl", "antler_needle", "bone_awl", "bone_needle"]:
 		t.check(not GameData.recipe(rid).is_empty(), "recipe %s exists" % rid)
+	# The splinter route stays; the antler route makes the same items from an antler blank.
+	t.check(str(GameData.recipe("antler_awl").get("input", "")) == "antler_blank" and str(GameData.recipe("bone_awl").get("input", "")) == "bone_splinter",
+		"an awl is made from a bone splinter or from an antler blank")
+	var aq := Quality.make_stack("bone_awl", 1, [{"material": "antler", "condition": "sound"}])
+	var bq := Quality.make_stack("bone_awl", 1, [{"material": "bone", "condition": "sound"}])
+	var an := Quality.make_stack("bone_needle", 1, [{"material": "antler", "condition": "sound"}])
+	var bn := Quality.make_stack("bone_needle", 1, [{"material": "bone", "condition": "sound"}])
+	t.check(float(aq["q"]) > float(bq["q"]) and float(an["q"]) > float(bn["q"]),
+		"an antler awl and needle are better quality than bone ones (awl %.1f against %.1f, needle %.1f against %.1f)" % [aq["q"], bq["q"], an["q"], bn["q"]])
+	t.check(Durability.max_of(aq) > Durability.max_of(bq) and Durability.max_of(an) > Durability.max_of(bn),
+		"an antler awl and needle last longer than bone ones (awl %d against %d, needle %d against %d)" % [Durability.max_of(aq), Durability.max_of(bq), Durability.max_of(an), Durability.max_of(bn)])
 	t.check(ToolDefs.is_tool_item("burin") and ToolDefs.tool_data("burin").has("groove") and not ToolDefs.tool_data("chert_flake").has("groove"),
 		"a burin grooves; a plain flake doesn't")
 	var groove := {"tool": "groove"}

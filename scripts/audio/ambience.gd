@@ -356,11 +356,11 @@ func _ease_echo(fade: float) -> void:
 	Ambience.apply_echo(e)
 
 
-## The reverb on the Effects, Ambient and Animals buses (made the first time): off
+## The reverb on the Effects, Footsteps, Ambient and Animals buses (made the first time): off
 ## when wet is under 0.01, else set from `e` ({"wet", "room",
 ## "predelay_ms", "damping"}).
 static func apply_echo(e: Dictionary) -> void:
-	for nm in [GameSettings.BUS_EFFECTS, GameSettings.BUS_AMBIENT, GameSettings.BUS_ANIMALS]:
+	for nm in [GameSettings.BUS_EFFECTS, GameSettings.BUS_FOOTSTEPS, GameSettings.BUS_AMBIENT, GameSettings.BUS_ANIMALS]:
 		var bi := AudioServer.get_bus_index(nm)
 		if bi < 0:
 			continue

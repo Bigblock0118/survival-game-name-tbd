@@ -184,6 +184,7 @@ It is modelled on Vintage Story–style building and includes shelter, because s
     A door won't shut on someone standing in it.
   - **Double doors and paired shutters (asked for by Block, 2026-12-20; first draft, branch `claude/project-thread-b3g8sq`):** two doors or two shutters placed side by side in the same wall line, facing the same way, pair up, hinged on their outer sides (a `hinge` property; the right leaf mirrored), and open and shut together; a lone door works alone and taking one leaf down leaves the other alone.
     Open: questions 1280 to 1282.
+    Block answered question 1280 on 2026-12-21 (a double door is one doorway for the cellar's door limit); built on branch `claude/project-thread-ei7t0d`.
   - Every block state has two room-check flags: **seals** (stops air and heat at its block; full solid blocks always, shut doors and shutters and wall panels too, open ones never) and **covers** (keeps rain off; full solid blocks for now, roofs later).
   - New pieces, each with its icon and block faces: the **wattle panel** (woven from withies on three hazel poles), the **bark wall panel** (dried birch bark lapped and lashed on a pole frame), the **hurdle door** (a taller woven hurdle with cordage hinge loops), the **plank door** (six split planks lashed to two battens) and the **plank shutter** (two planks on a batten).
     Panels and doors carry what is placed on them, so a wall can be stacked.
@@ -291,9 +292,10 @@ It is modelled on Vintage Story–style building and includes shelter, because s
   - Daub on wattle (question 90; Block, question 330: daub first): 2 daub right-clicked onto a wattle panel make daubed wattle (`WallFinishes`).
   - Log walls: a wall log hewn from raw timber stands like a panel; 2 sphagnum or 1 daub chinks it.
   - Sand, gravel and obsidian (Block, 2026-12-20, "Yes add those" when told they had no building use): gravel tamps into a gravel path that walks like a packed trail; clay, sand and chopped grass make cob, placed as cells that stand; obsidian fragments fit as dry stone.
-  - Tamping rammer (Block, 2026-12-21, answering question 1144): a purpose-built rammer (1 raw timber, 2 sticks, 2 cordage) packs loose dirt in 2 swings, clay and gravel in 3.
-    Built on branch `claude/project-thread-qritnm`; open questions 1360 to 1364.
-  - Next: Block's answers to questions 1140 to 1149 and 1360 to 1364, then a field guide picture for the first shelters page.
+  - Tamping rammer (Block, 2026-12-21, answering question 1144): a purpose-built rammer (1 raw timber, 2 sticks, 2 cordage) packs loose dirt in 1 swing, clay and gravel in 2, and packs a 2 by 2 patch of loose cells a swing (decided by Block, 2026-12-21, questions 1360 to 1364: faster, keep 5 kg, no wear, keep the two lashed handles, 2 by 2 patch).
+    Built on branch `claude/project-thread-qritnm` (merged as pull request 348), then tuned on branch `claude/project-thread-7xq8n4`.
+  - Block answered on 2026-12-21 and it is built on branch `claude/project-thread-ei7t0d`: a pole upright carries only light roofs and walls, not hewn beams or sod (question 1143), and moss or daub pressed into a dry stone cell chinks it (question 1145, new `chinked_dry_stone_<rock>` blocks and textures; numbers in questions 1402 and 1403).
+  - Next: Block's answers to questions 1140 to 1149, then a field guide picture for the first shelters page.
 
 **Suggested additions (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330):**
 
