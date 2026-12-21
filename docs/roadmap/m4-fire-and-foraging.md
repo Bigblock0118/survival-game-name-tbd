@@ -34,7 +34,8 @@ Rain comes with weather.)
   (Roasting is built; drying is not.)
   - **Food shown where it cooks (asked for by Block, 2026-12-20):** "When cooking on a firepit all food models should display either on a spit or on the stones around it."
     Built on branch `claude/project-thread-7bp2se` (`CookViews`): fish and meat on a spit over the flames, everything else on the ring stones, browning halfway, any number of portions.
-    Open: which foods go on the spit, whether the spit is crafted, and charring left-on food (questions 1290-1292).
+    **Decided (Block, 2026-12-21, questions 1290-1292):** only raw fish and meat hang on the spit, the spit stays a free look, and cooked food left on a burning fire chars (drawn darker, quality cut to 40%).
+    Charring is built (`Fires._char_step`, branch `claude/project-thread-ooiaz7`); the rest was built as drafted.
 - **Boiling (decided by Block):** both Stone Age methods, with pottery (M8) later making boiling direct and bigger.
   Built (first draft: `Boiling` on embers, `HotStones`; fireproof pots boil over flames).
   - **Bark pot on embers:** a watertight birch-bark container of water set on coals (not open flame).
@@ -184,7 +185,7 @@ Rain comes with weather.)
     Only players feel the extra; food spoiling, drying racks and room warmth still use the air warmth, so they don't change.
   - Warming back up is faster the warmer you feel: above the temperature you need, `warm_per_hour` (1.5 degrees a game hour) plus `warm_per_c_hour` (0.08) for each degree above it, up to `warm_max_per_hour` (4) (`data/survival.json` body, `Survival.step`).
     Beside a good fire on a cold night that is about 3 to 4 degrees a game hour, instead of 1.5 whatever the fire.
-  - Open: questions 1100 to 1102 (how strong, how fast you warm back up, and whether the reach or the embers should give more too).
+  - **Decided (Block, 2026-12-21):** keep the strength (`felt_mult` 2, Q1100) and the warm-back-up rate (Q1101); widen the reach (Q1102): full warmth to 2 m and fading to nothing at 6 m (`full_radius_m` 2, `radius_m` 6 in `data/fire.json`), embers unchanged; built on branch `claude/project-thread-3k891c`.
 - **Flint and pyrite sparks (decided by Block, 2026-12-16):** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou.
   Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops).
   It pairs with the amadou ember-catcher (tall grass, PR 19).
@@ -443,6 +444,8 @@ Block asked for ground that packs down into trails where the player or animals p
   Fading: packed earth loosens into trail earth, trodden grass springs back to grass below the trodden stage, and grass creeps back over unused trail earth.
   Block approved the look from the previews (2026-12-20), with trodden grass kept subtle (question 1220).
   Textures from `tools/ground/trail_textures.py`, previews in `trail-look/` in the project files; open questions 1221 to 1223.
+  Block answered on 2026-12-21: edges also fray across half-metre steps (question 1221, built on branch `claude/project-thread-ei7t0d`) and trail tops turn along the path (question 1223, accepting seams at bends).
+  The turning is built in the mesher and block shader (`ChunkMesher.TURN_CODE`); the directional art (prints, streaks and blades along east-west, drawn by `tools/ground/trail_textures.py`) was approved by Block on 2026-12-21 from `previews/trail-direction/` and is in.
 - **Status for whoever picks this up:** built on branch `claude/project-thread-765j5h`, on top of the plant spread branch (PR 71), so PR 71 merges first.
   Smoke checks under "trails from packed ground".
   Not done: the answers to questions 75 to 78, and an in-game look at a real trail (only the texture sheet was previewed).

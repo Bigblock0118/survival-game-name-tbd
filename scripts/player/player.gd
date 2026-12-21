@@ -269,7 +269,7 @@ func _do_work_cell(id: int, cell: int, first: bool) -> void:
 		_cooldown = 0.05
 		_queued_work = {"id": id, "cell": cell, "first": first}
 		return
-	var secs := Crafting.strike_seconds(r, ht[0], ht[1])
+	var secs := Crafting.strike_seconds(r, ht[0], ht[1], ht[2])
 	var went: bool = res.get("ok", false) or res.get("pending", false)
 	_cooldown = secs if went else 0.3
 	if went:
@@ -784,6 +784,8 @@ func _update_target() -> void:
 	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", "")) + str(t.get("cell", ""))
 	if _coil_in_view(t):
 		key += ":%d" % roundi(atan2(dir.x, dir.z) * 12.0)   # the pot's outline turns to face you
+	if t.get("kind", "") == "voxel" and Tamping.wants(authority, player_id, t["micro"]):
+		key += ":" + str(Tamping.patch(authority, player_id, t))   # the rammer's patch moves with the look line
 	target = t
 	var st = Inventory.held(authority.inventory(player_id))
 	var hk := "" if st == null else str(st["item"]) + ":" + str(Inventory.count_item(authority.inventory(player_id), str(st["item"])))
@@ -841,6 +843,11 @@ func _draw_highlight() -> void:
 			_box(AABB(b, Vector3.ONE).grow(0.012), col)
 		else:
 			_box(AABB(Vector3(mc) * 0.5, Vector3.ONE * 0.5).grow(0.008), col)
+			if Tamping.wants(authority, player_id, mc):
+				# A rammer swing packs a 2 by 2 patch: outline the other cells it will pack.
+				for pc in Tamping.patch(authority, player_id, target):
+					if pc != mc:
+						_box(AABB(Vector3(pc) * 0.5, Vector3.ONE * 0.5).grow(0.008), col)
 	else:
 		var e := entities.get_entity(target["id"])
 		if e.get("type", "") == "workpiece" and HandWorkModels.is_weave(e):

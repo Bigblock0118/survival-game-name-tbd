@@ -17,6 +17,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     A rebuild after a strike takes about 2 to 4 ms.
   - Every other workpiece (steps and repair work, and a knapping or carving stock before its recipe is chosen) is drawn as its stock lies on the ground: the same model, ground size and lie as the item (`EntityViews._stock_model`), and is as big to aim at (`WorkpieceModels.aabb`); before 2026-12-20 it was a placeholder shape, so a hide being scraped was a 7 cm tile (Block: "many models are missing like hides, scraped hides").
     The clay still to use beside a coil pot is the clay's ground model too.
+    Steps work shows each part already taken beside the stock (a haft's head, cord, glue; asked for by Block, 2026-12-21, question 1182): `EntityViews._assembly_parts` draws every stack in the workpiece's `taken` as its ground model `ASSEMBLY_GAP` (0.34 m) out, alternating sides nearest first, up to `ASSEMBLY_PARTS_MAX` (6); the parts go back in the inventory or into the finished piece as before.
     `CraftLook` now only says whether a stock is drawn as stone or wood; the window's grid it drew went with the window.
     The player aims at a cell (`WorkpieceModels.cell_at`, target `cell`), draws it by risk (white, amber, red, gold on the outline, dim when it can't be struck) and left click sends `request_craft_strike` (Block).
   - The crosshair box at a knapping or carving piece (`CraftInWorld.pattern_target`) shows cells left, mistakes, flaws, "If finished now" with what moves the quality, the aimed cell's risk and the keys; it sits lower while you aim at the piece (`HUD.target_low`).
@@ -67,6 +68,9 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     Optional steps that need a tool (pressure-flaking points and scrapers, stitching fur clothing) run only when that tool is carried, and add a named quality bonus.
   - Antler working (Block, 2026-12-21): a **burin** (form `burin`, tool action `groove`, counted as the Carving skill; `Crafting.tool_word` "a burin") is knapped from a sharp flake.
     Grooving with it is how the groove-and-splinter recipes free blanks: `antler_blanks` (an antler gives 3 `antler_blank` and a tine), then `antler_fishhooks` and `bone_fishhooks` (2 `bone_fishhook` from a blank or a bone splinter; the part keeps its material) and `antler_barbs` (2 `barbed_point` from a blank).
+    Antler awls and needles (question 1311, answered by Block 2026-12-21: clearly better): `antler_awl` and `antler_needle` take an `antler_blank` and make the same `bone_awl` and `bone_needle` items, the part keeping its antler material.
+    Antler scores about 10 quality points higher than bone for a bone tool (toughness 85 against 60) and lasts about 25% longer (edge retention 40 against 35); the stitch speed is the same (the tool form's).
+    The bone-splinter recipes (`bone_awl`, `bone_needle`) stay.
     A `bone_fishhook` tied to cordage is a `bone_hook_line`, a water trap kind in `data/animals.json` (1.25 times a gorge line's catch, like `gorge_line` and `copper_hook_line`).
     The older antler recipes (soft hammer, pick, tine routes) need only a flake and stay.
   - Bows (M4.1 batch 4): a recipe can name its own `flaws` range (the knots in a bow stave).

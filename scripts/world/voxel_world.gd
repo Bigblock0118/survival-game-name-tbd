@@ -787,7 +787,7 @@ func step_regions(budget_ms: float) -> void:
 	if gen == null:
 		return
 	if not _carve_todo.is_empty():
-		_carve_next()
+		_carve_next(false, mini(CARVE_BUDGET_US, int(budget_ms * 1000.0)))
 		return
 	if gen.job_region() == null:
 		while not _region_queue.is_empty():
@@ -800,6 +800,28 @@ func step_regions(budget_ms: float) -> void:
 	var list = gen.step_job(budget_ms)
 	if list != null:
 		_after_region(r, list, true)
+
+
+## Metres from the nearest of `points` to the nearest region still to be
+## made in the background (queued or in progress; INF with none). The
+## authority asks every frame: land a player is about to walk into makes the
+## frame budget urgent (FrameBudget.set_urgent).
+func pending_region_m(points: Array) -> float:
+	if gen == null:
+		return INF
+	var best := INF
+	var R := float(WorldGenerator.REGION)
+	var rs: Array = _region_queue.duplicate()
+	if gen.job_region() != null:
+		rs.append(gen.job_region())
+	for r in rs:
+		var rv: Vector2i = r
+		for p in points:
+			var v: Vector3 = p
+			var dx := maxf(0.0, maxf(rv.x * R - v.x, v.x - (rv.x + 1) * R))
+			var dz := maxf(0.0, maxf(rv.y * R - v.z, v.z - (rv.y + 1) * R))
+			best = minf(best, sqrt(dx * dx + dz * dz))
+	return best
 
 
 ## Make the region in progress at once (a player or a fill needs it now).
@@ -903,7 +925,7 @@ func _carve_ready(item: Dictionary) -> bool:
 ## waiting, and the face is looked for once they are in, a little each
 ## frame; `now` (a region made at once) waits for the fill and finishes the
 ## outcrop.
-func _carve_next(now := false) -> void:
+func _carve_next(now := false, budget_us := CARVE_BUDGET_US) -> void:
 	var item: Dictionary = _carve_todo[0]
 	if not item.has("cols"):
 		if not _carve_ready(item):
@@ -922,7 +944,7 @@ func _carve_next(now := false) -> void:
 			return   # started now (or dropped as far terrain since and started again)
 	if not item.has("search"):
 		item["search"] = {}
-	if Carvings.place_some(self, item["r"], item["oc"], int(item["i"]), item["search"], -1 if now else CARVE_BUDGET_US):
+	if Carvings.place_some(self, item["r"], item["oc"], int(item["i"]), item["search"], -1 if now else budget_us):
 		_carve_todo.pop_front()
 
 

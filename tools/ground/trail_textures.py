@@ -9,6 +9,11 @@ the style of docs/texture_style.md (flat light, seamless, restrained detail):
   packed_earth_*   hard packed ground: pale smooth crust, pebbles pressed
                    flush, hairline cracks
 Built on the game's own grass_top and dirt textures so the colours match.
+Directional (Block, 2026-12-21, question 1223): every texture is drawn with the
+way of the path along +x (east): footprints and hoof prints in a line, dust
+and polish streaking along it, blades lying along it, litter kicked along it.
+The block shader turns a top a quarter on a path that runs along z
+(ChunkMesher.TURN_CODE), so one drawing serves both ways.
 usage: python3 -I tools/ground/trail_textures.py BLOCK_DIR [OUT_DIR]"""
 import sys, os
 import numpy as np
@@ -31,6 +36,19 @@ def band(seed, lo, hi, n=N):
     kx = np.fft.fftfreq(n)[None, :] * n
     k = np.sqrt(kx ** 2 + ky ** 2)
     f[(k < lo) | (k > hi)] = 0
+    o = np.real(np.fft.ifft2(f))
+    o -= o.mean()
+    return o / o.std()
+
+
+def streak(seed, kx_max, ky_lo, ky_hi, n=N):
+    """Noise stretched along x: few waves along x (up to kx_max), many across
+    (ky_lo..ky_hi), wrapping, so it tiles and reads as streaks running east-west."""
+    w = rng(seed).standard_normal((n, n))
+    f = np.fft.fft2(w)
+    ky = np.fft.fftfreq(n)[:, None] * n
+    kx = np.fft.fftfreq(n)[None, :] * n
+    f[(np.abs(kx) > kx_max) | (np.abs(ky) < ky_lo) | (np.abs(ky) > ky_hi)] = 0
     o = np.real(np.fft.ifft2(f))
     o -= o.mean()
     return o / o.std()
@@ -149,6 +167,34 @@ def prints(img, seed, n_hoof, n_foot, tone):
     return img
 
 
+def walk_prints(img, seed, kind, tone):
+    """A line of prints running along +x, one stride apart, alternating a
+    little either side of the middle (the way a walker or a deer goes):
+    kind "foot": a bare foot, heel behind, toes ahead; kind "hoof": the pair of
+    a cloven hoof, points ahead. Two a metre, so the line carries on across
+    block after block."""
+    r = rng(seed)
+    for i in range(2):
+        cx = (0.18 + 0.5 * i + r.uniform(-0.03, 0.03)) * N
+        side = -1 if i % 2 == 0 else 1
+        cy = N / 2 + side * 0.11 * N + r.uniform(-0.02, 0.02) * N
+        rot = r.normal(0, 0.12)                       # pointing east, give or take
+        if kind == "foot":
+            L = r.uniform(15, 17) * S / 2
+            heel = disc(cy - np.sin(rot) * L * 0.55, cx - np.cos(rot) * L * 0.55, L * 0.28, L * 0.34, rot)
+            ball = disc(cy + np.sin(rot) * L * 0.25, cx + np.cos(rot) * L * 0.25, L * 0.36, L * 0.5, rot)
+            m = np.minimum(heel, ball)
+            img = mix(img, img * (tone + 0.04), np.clip((1 - m) * 3, 0, 1) * 0.8)
+        else:
+            sz = r.uniform(5.0, 6.5) * S
+            for sd in (-1, 1):
+                oy = np.cos(rot) * sd * sz * 0.3
+                ox = np.sin(rot) * -sd * sz * 0.3
+                m = disc(cy + oy, cx + ox, sz * 0.2, sz * 0.5, rot)
+                img = mix(img, img * tone, np.clip((1 - m) * 4, 0, 1) * 0.9)
+    return img
+
+
 def pebbles(img, seed, count, rmin, rmax, colors, alpha):
     r = rng(seed)
     for i in range(count):
@@ -169,13 +215,15 @@ def trail_earth(seed):
     # a touch of darker, damper earth in low spots
     img = mix(img, DARK, np.clip(-band(seed + 3, 2, 5) - 0.9, 0, 1) * 0.3)
     img = img * (1 + band(seed + 4, 24, 64)[..., None] * 0.02)          # fine grain
-    img = prints(img, seed + 5, 4, 1, 0.84)
+    # dust drawn out along the way people and animals walk
+    img = mix(img, DUST, np.clip(streak(seed + 9, 2, 6, 24) * 0.5 + 0.1, 0, 1) * 0.3)
+    img = walk_prints(img, seed + 5, "foot" if seed % 2 else "hoof", 0.76)
     img = pebbles(img, seed + 6, 14, 4, 9, [[124, 112, 98], [96, 84, 72], [138, 124, 108]], 0.85)
     grit = band(seed + 7, 28, 64)
     img = mix(img, col(130, 112, 92), np.clip(grit - 2.0, 0, 1) * 0.6)
     img = mix(img, col(70, 52, 37), np.clip(-grit - 2.1, 0, 1) * 0.5)
-    # dry grass and leaf litter kicked onto the path: a few short pale bits
-    img = strokes(img, seed + 8, 12, (4 * S, 8 * S), (3, 4.5), [col(136, 118, 86), col(120, 104, 74), col(146, 128, 96)], alpha=0.65)
+    # dry grass and leaf litter kicked along the path: a few short pale bits, lying east-west
+    img = strokes(img, seed + 8, 12, (4 * S, 8 * S), (3, 4.5), [col(136, 118, 86), col(120, 104, 74), col(146, 128, 96)], angle=0.0, spread=0.3, alpha=0.65)
     return img
 
 
@@ -192,10 +240,10 @@ def trodden_grass(seed):
     thin = band(seed + 2, 2, 7) * 0.7 + band(seed + 3, 8, 20) * 0.3
     g = mix(g, earth, np.clip((thin - 0.45) * 2.5, 0, 1) * 0.9)
     # blades lying down, mostly one way, some across
-    ang = rng(seed).uniform(0, np.pi)
+    ang = 0.0   # lying along the path, east-west (turned by the shader on a path running north-south)
     g = strokes(g, seed + 4, 90, (6 * S, 12 * S), (3, 5),
-        [col(112, 124, 66), col(98, 110, 56), col(136, 134, 82), col(78, 90, 46)], angle=ang, spread=0.45, alpha=0.85)
-    g = strokes(g, seed + 5, 30, (5 * S, 10 * S), (3, 4.5), [col(146, 138, 88), col(120, 120, 70)], alpha=0.7)
+        [col(112, 124, 66), col(98, 110, 56), col(136, 134, 82), col(78, 90, 46)], angle=ang, spread=0.3, alpha=0.85)
+    g = strokes(g, seed + 5, 30, (5 * S, 10 * S), (3, 4.5), [col(146, 138, 88), col(120, 120, 70)], angle=0.0, spread=0.6, alpha=0.7)
     return g
 
 
@@ -226,6 +274,7 @@ def packed_earth(seed):
     img = img * (1 + band(seed + 2, 24, 64)[..., None] * 0.012)     # smooth crust
     # polished pale streaks where it is walked hardest
     img = mix(img, col(128, 110, 88), np.clip(band(seed + 3, 1, 4) - 0.6, 0, 1) * 0.3)
+    img = mix(img, col(130, 112, 90), np.clip(streak(seed + 9, 2, 5, 20) * 0.6 + 0.15, 0, 1) * 0.28)
     # pebbles pressed flush into the crust
     img = pebbles(img, seed + 4, 18, 4, 10, [[132, 120, 106], [110, 98, 86], [146, 134, 118]], 0.85)
     # hairline cracks of dry, pressed ground
@@ -235,7 +284,7 @@ def packed_earth(seed):
     img = mix(img, col(88, 70, 53), np.clip((2.6 - ed) / 1.4, 0, 1) * 0.5 * gaps)
     # each crust plate a shade apart
     img = img * (1 + band(seed + 6, 4, 10)[..., None] * 0.015)
-    img = prints(img, seed + 7, 2, 0, 0.9)
+    img = walk_prints(img, seed + 7, "foot" if seed % 2 else "hoof", 0.84)
     return img
 
 

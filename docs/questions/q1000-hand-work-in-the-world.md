@@ -11,6 +11,7 @@ Raised by moving weaving and coil pots into the world and removing the crafting 
       Built (first draft): like any weave, flat on the ground in front of the loom where its workpiece lies; the loom's own web still fills as you weave (`RackModels.loom`).
       Options: (a) keep it on the ground (recommended for now: no new aiming or model work); (b) weave on the upright web of the loom itself, aimed on the loom's face.
      **Answered by Block (2026-12-21): (b), weave on the loom's own upright web, aimed on its face. NEEDS CODE (aiming on the loom face, loom model).**
+     **Built (2026-12-21): the cloth is a mat stood up on the loom's warp plane, aimed on that plane from the loom's front (`HandWorkModels.web_frame`); see "Spinning and weaving cloth" in `docs/design/spinning-and-weaving.md`.**
 1002. **How a coil's width is chosen.** Open.
       Built (first draft): aim beside the pot at the next coil's height; how far out from the pot's middle the crosshair is sets the width, on an upright plane through the pot that turns to face you, with the wall's outline dashed on it and a ring showing the coil you would lay.
       Options: (a) keep it (recommended); (b) aim only at the pot's rim and set the width with the mouse wheel or R before clicking.

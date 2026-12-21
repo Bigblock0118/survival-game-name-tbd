@@ -11,6 +11,13 @@ extends RefCounted
 ## time, over (above the stake) or under (the stake shows on top). Crossings
 ## are aimed on the mat's plane, like knapping.
 ##
+## Cloth on a warp-weighted loom (question 1001; Block, 2026-12-21) is woven
+## on the loom's own upright web instead: the same mat, stood up on the plane
+## the loom's warp hangs in (leaning back with the uprights, rows running
+## down from the beam), aimed on that plane from the loom's front. It is the
+## same mat in every other way (`web_frame` carries where it is and how it
+## stands, so flat mats and the web share all the aiming and drawing code).
+##
 ## A coil pot stands where the clay was laid and grows coil by coil from the
 ## base up: blocky rings (a twelve-sided prism, so it keeps the voxel look) as
 ## wide as each coil was laid, with a groove and a dark line under a coil not
@@ -27,6 +34,11 @@ const COIL_CELL := 0.03       # one cell of a coil row: 3 cm out from the middle
 const COIL_ROW := 0.035       # one coil's height
 const SIDES := 12             # sides of a coil ring
 const LUMP_X := 0.24          # the clay still to use lies this far to the side
+## The cloth's patch on a loom's warp (a loom's own coordinates): from the
+## beam down to the heddle bar, across between the uprights.
+const LOOM_WEB_TOP := RackModels.LOOM_BEAM_Y - 0.08
+const LOOM_WEB_BOTTOM := 1.0
+const LOOM_WEB_SPAN := 2.0 * (RackModels.LOOM_HALF - 0.14)
 
 const WARP_COL := Color(0.62, 0.62, 0.62)
 const WEFT_COL := Color(0.82, 0.82, 0.82)
@@ -49,7 +61,50 @@ static func handles(e: Dictionary) -> bool:
 
 
 static func weave_cell(e: Dictionary) -> float:
+	if on_loom(e):
+		return minf(LOOM_WEB_SPAN / float(maxi(int(e["w"]), 1)), _web_length() / float(maxi(int(e["h"]), 1)))
 	return WEAVE_SPAN / float(maxi(int(e["w"]), int(e["h"])))
+
+
+## True for a weave worked on a loom's upright web: its workpiece keeps the
+## loom's facing ("loom_yaw", set when the loom is warped; cloth warped
+## before that stays flat in front of the loom).
+static func on_loom(e: Dictionary) -> bool:
+	return e.has("loom_yaw") and is_weave(e)
+
+
+## The length of the web's patch up the leaning warp plane.
+static func _web_length() -> float:
+	return (LOOM_WEB_TOP - LOOM_WEB_BOTTOM) * sqrt(1.0 + pow(RackModels.LOOM_LEAN / RackModels.LOOM_BEAM_Y, 2.0))
+
+
+## Where a weave stands and how: its middle and the axes of its mat-local
+## frame (x across, y up from the mat or out of the web, z along the rows).
+## A flat mat lies at its entity's position; a loom's web stands on the warp
+## plane, its rows running down from the beam, facing out of the loom.
+static func web_frame(e: Dictionary) -> Transform3D:
+	var p: Vector3 = e["pos"]
+	if not on_loom(e):
+		return Transform3D(Basis.IDENTITY, p)
+	var yaw := float(e["loom_yaw"])
+	var base := Basis(Vector3.UP, yaw)
+	var lean := RackModels.LOOM_LEAN
+	var beam := RackModels.LOOM_BEAM_Y
+	var n := sqrt(lean * lean + beam * beam)
+	var out := Vector3(0, lean, beam) / n    # out of the leaning web, toward the loom's front
+	var down := Vector3(0, -beam, lean) / n   # down the web
+	var mid_y := (LOOM_WEB_TOP + LOOM_WEB_BOTTOM) * 0.5
+	var front := Vector3(sin(yaw), 0.0, cos(yaw))
+	var loom_at := p - front * Looms.FRONT_M
+	var centre := loom_at + base * Vector3(0, mid_y, -lean * mid_y / beam)
+	return Transform3D(Basis(base * Vector3.RIGHT, base * out, base * down), centre)
+
+
+## The frame as the entity's node sees it (the node sits at the entity's
+## position): what a view sets as the weave mesh's transform.
+static func view_transform(e: Dictionary) -> Transform3D:
+	var wf := web_frame(e)
+	return Transform3D(wf.basis, wf.origin - (e["pos"] as Vector3))
 
 
 # --- aim ---------------------------------------------------------------------
@@ -57,6 +112,15 @@ static func weave_cell(e: Dictionary) -> float:
 ## The piece's box in the world, for aiming at it (EntityManager.aabb_of).
 static func aabb(e: Dictionary) -> AABB:
 	var p: Vector3 = e["pos"]
+	if on_loom(e):
+		# The web is inside the loom's own box: this one stands a little proud
+		# of it across the web's height, so aiming at the cloth picks the cloth.
+		var hs := RackModels.size_of("loom")
+		var yaw := float(e["loom_yaw"])
+		var ex := absf(cos(yaw)) * hs.x + absf(sin(yaw)) * hs.z + 0.06
+		var ez := absf(sin(yaw)) * hs.x + absf(cos(yaw)) * hs.z + 0.06
+		var at := p - Vector3(sin(yaw), 0.0, cos(yaw)) * Looms.FRONT_M
+		return AABB(Vector3(at.x - ex, p.y + LOOM_WEB_BOTTOM - 0.05, at.z - ez), Vector3(2.0 * ex, LOOM_WEB_TOP - LOOM_WEB_BOTTOM + 0.1, 2.0 * ez))
 	if is_weave(e):
 		var cs := weave_cell(e)
 		var hx := maxf(0.25, int(e["w"]) * cs * 0.5 + 0.02)
@@ -83,13 +147,17 @@ static func cell_at(e: Dictionary, origin: Vector3, dir: Vector3) -> int:
 	var h := int(e["h"])
 	var p: Vector3 = e["pos"]
 	if is_weave(e):
-		if absf(dir.y) < 0.05:
+		# In the mat's own frame (a flat mat's is just shifted to it).
+		var wf := web_frame(e)
+		var o := wf.affine_inverse() * origin
+		var d := wf.basis.inverse() * dir
+		if absf(d.y) < 0.05:
 			return -1
 		var cs := weave_cell(e)
-		var t := (p.y + WARP_Y - origin.y) / dir.y
+		var t := (WARP_Y - o.y) / d.y
 		if t <= 0.0:
 			return -1
-		var hit := origin + dir * t - p
+		var hit := o + d * t
 		var x := floori(hit.x / cs + w * 0.5)
 		var y := floori(hit.z / cs + h * 0.5)
 		return -1 if x < 0 or y < 0 or x >= w or y >= h else y * w + x
@@ -119,7 +187,7 @@ static func cell_center(e: Dictionary, i: int, dir: Vector3) -> Vector3:
 	var p: Vector3 = e["pos"]
 	if is_weave(e):
 		var cs := weave_cell(e)
-		return p + Vector3((i % w + 0.5 - w * 0.5) * cs, WARP_Y, (i / w + 0.5 - h * 0.5) * cs)
+		return web_frame(e) * Vector3((i % w + 0.5 - w * 0.5) * cs, WARP_Y, (i / w + 0.5 - h * 0.5) * cs)
 	var fr := coil_frame(dir)
 	var k := h - 1 - i / w
 	return p + (fr[1] as Vector3) * ((i % w + 0.5 - w * 0.5) * COIL_CELL) + Vector3(0, (k + 0.5) * COIL_ROW, 0)
@@ -128,8 +196,16 @@ static func cell_center(e: Dictionary, i: int, dir: Vector3) -> Vector3:
 ## A crossing's box on the mat (for the aimed-crossing highlight).
 static func crossing_box(e: Dictionary, i: int) -> AABB:
 	var cs := weave_cell(e)
-	var c := cell_center(e, i, Vector3.FORWARD)
-	return AABB(c - Vector3(cs * 0.5, WARP_Y, cs * 0.5), Vector3(cs, WARP_Y + WARP_T, cs))
+	var w := int(e["w"])
+	var h := int(e["h"])
+	var wf := web_frame(e)
+	var cx := (i % w + 0.5 - w * 0.5) * cs
+	var cz := (i / w + 0.5 - h * 0.5) * cs
+	var box := AABB()
+	for k in 8:   # the crossing's corners in the mat's frame, as the world sees them
+		var corner := wf * Vector3(cx + (cs * 0.5 if k & 1 else -cs * 0.5), (WARP_Y + WARP_T) if k & 2 else 0.0, cz + (cs * 0.5 if k & 4 else -cs * 0.5))
+		box = AABB(corner, Vector3.ZERO) if k == 0 else box.expand(corner)
+	return box
 
 
 # --- highlight lines (pairs of points for a PRIMITIVE_LINES mesh) -----------
@@ -146,7 +222,7 @@ static func weave_lines(e: Dictionary, frame_only := false) -> Dictionary:
 	var w := int(e["w"])
 	var h := int(e["h"])
 	var cs := weave_cell(e)
-	var p: Vector3 = e["pos"]
+	var wf := web_frame(e)
 	var lift := WARP_Y + WARP_T + 0.004
 	var row := Weaving.current_row(e)
 	var y0 := 0
@@ -160,10 +236,10 @@ static func weave_lines(e: Dictionary, frame_only := false) -> Dictionary:
 	var x1 := w * 0.5 * cs
 	var z0 := (y0 - h * 0.5) * cs
 	var z1 := (y1 - h * 0.5) * cs
-	_dashes(frame, p + Vector3(x0, lift, z0), p + Vector3(x1, lift, z0), cs)
-	_dashes(frame, p + Vector3(x0, lift, z1), p + Vector3(x1, lift, z1), cs)
-	_dashes(frame, p + Vector3(x0, lift, z0), p + Vector3(x0, lift, z1), cs)
-	_dashes(frame, p + Vector3(x1, lift, z0), p + Vector3(x1, lift, z1), cs)
+	_dashes(frame, wf * Vector3(x0, lift, z0), wf * Vector3(x1, lift, z0), cs)
+	_dashes(frame, wf * Vector3(x0, lift, z1), wf * Vector3(x1, lift, z1), cs)
+	_dashes(frame, wf * Vector3(x0, lift, z0), wf * Vector3(x0, lift, z1), cs)
+	_dashes(frame, wf * Vector3(x1, lift, z0), wf * Vector3(x1, lift, z1), cs)
 	if frame_only:
 		return {"row": frame, "over": overs, "under": unders}
 	var r := Crafting.recipe_of(e)
@@ -172,11 +248,11 @@ static func weave_lines(e: Dictionary, frame_only := false) -> Dictionary:
 		var i := row * w + x
 		if i >= woven.length() or woven[i] != " ":
 			continue
-		var c := p + Vector3((x + 0.5 - w * 0.5) * cs, lift, (row + 0.5 - h * 0.5) * cs)
+		var c := wf * Vector3((x + 0.5 - w * 0.5) * cs, lift, (row + 0.5 - h * 0.5) * cs)
 		if Weaving.target(r, e, i) == "X":
-			overs.append_array([c - Vector3(cs * 0.32, 0, 0), c + Vector3(cs * 0.32, 0, 0)])
+			overs.append_array([c - wf.basis.x * (cs * 0.32), c + wf.basis.x * (cs * 0.32)])
 		else:
-			unders.append_array([c - Vector3(0, 0, cs * 0.18), c + Vector3(0, 0, cs * 0.18)])
+			unders.append_array([c - wf.basis.z * (cs * 0.18), c + wf.basis.z * (cs * 0.18)])
 	return {"row": frame, "over": overs, "under": unders}
 
 

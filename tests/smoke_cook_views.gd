@@ -126,6 +126,51 @@ static func run(t, site: Vector3i) -> void:
 		"when a portion starts browning the fire is marked changed, so it is redrawn and sent to co-op players")
 	a.entities.remove(fid)
 
+	# Cooked food left on a burning fire chars (question 1292): drawn black,
+	# worth less, the fire redrawn when it does; a fire that is out doesn't.
+	var fc: Dictionary = Fires.cfg()
+	var cm_h := float(fc["char_food_minutes"]) / 60.0
+	var ce := Fires.make_fire(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5))
+	ce["stage"] = "fuel"
+	ce["burn_h"] = 5.0
+	ce["heat_v"] = 60.0
+	ce["cook"] = [{"item": "fish_cooked", "done_h": cm, "cooked": true}, {"item": "meat_cooked", "done_h": cm, "cooked": true, "q": 80.0}]
+	var cid := a.entities.add(ce, false)
+	var cseen := [0]
+	var on_char := func(id: int) -> void:
+		if id == cid:
+			cseen[0] += 1
+	a.entities.entity_changed.connect(on_char)
+	Fires.step_all(a, cm_h * 0.5)
+	var ce2 := a.entities.get_entity(cid)
+	var early: bool = not bool(((ce2["cook"] as Array)[0] as Dictionary).get("charred", false)) and cseen[0] == 0
+	Fires.step_all(a, cm_h * 0.6)
+	a.entities.entity_changed.disconnect(on_char)
+	var ce3 := a.entities.get_entity(cid)
+	var c0: Dictionary = (ce3["cook"] as Array)[0]
+	var c1: Dictionary = (ce3["cook"] as Array)[1]
+	var qm := float(fc["char_food_q_mult"])
+	t.check(early and bool(c0.get("charred", false)) and bool(c1.get("charred", false)) and cseen[0] >= 1,
+		"cooked food left on a burning fire chars after %d minutes, and the fire is marked changed" % roundi(float(fc["char_food_minutes"])))
+	t.check(absf(float(c0["q"]) - 100.0 * qm) < 0.01 and absf(float(c1["q"]) - 80.0 * qm) < 0.01
+			and Spoilage.entry_stack(c0)["q"] == c0["q"],
+		"charred food is worth %d%% of its quality and keeps it when taken off the fire" % roundi(100.0 * qm))
+	t.check(Fires.cook_look(c0) == 3 and float(CookViews.look_of(c0)["amount"]) > 0.0
+			and VoxelItems.tinted_mesh(str(CookViews.look_of(c0)["model"]), CookViews.look_of(c0)["tint"], float(CookViews.look_of(c0)["amount"])) != null
+			and "charred" in " ".join(Fires.describe(ce3)),
+		"charred food is drawn black on the fire and the fire says so")
+	Fires.step_all(a, cm_h * 4.0)
+	t.check(float(((a.entities.get_entity(cid)["cook"] as Array)[0] as Dictionary)["q"]) == c0["q"],
+		"food charred once is not charred again")
+	a.entities.remove(cid)
+	var oe := Fires.make_fire(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5))
+	oe["cook"] = [{"item": "fish_cooked", "done_h": cm, "cooked": true}]
+	var oid := a.entities.add(oe, false)
+	Fires.step_all(a, cm_h * 4.0)
+	t.check(not bool(((a.entities.get_entity(oid)["cook"] as Array)[0] as Dictionary).get("charred", false)),
+		"cooked food on a fire that is out does not char")
+	a.entities.remove(oid)
+
 
 ## The world-space bounds of a laid-out portion.
 static func _world_box(p: Dictionary) -> AABB:

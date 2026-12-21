@@ -8,7 +8,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1310. **How much does a bone hook and line catch?** Built: 1.25 times a gorge and line (trout 0.10 against 0.08 a game hour), between the gorge and the copper hook (1.5 times).
      Options: (a) **as built** (recommended: a ladder from gorge to bone to copper); (b) the same as the copper hook (a hook is a hook); (c) the same as a gorge (the hook only saves a stick).
      **Answered by Block (2026-12-21): (a) as built: a bone hook and line catches 1.25 times a gorge.**
-1311. **Should awls and needles also come from antler blanks?** Not built: the bone awl and eyed needle are still made from a bone splinter, and an antler version would only change the material.
+1311. **Should awls and needles also come from antler blanks?** Built (2026-12-21, branch `claude/project-thread-smto5p`): `antler_awl` and `antler_needle` make the same bone awl and eyed bone needle from an antler blank, with the antler material; the splinter route stays.
      Options: (a) **leave them** (recommended until antler's better traits matter in play); (b) add antler recipes that reuse the same items in antler; (c) make antler awls and needles clearly better (`edge_retention`, `toughness`).
      **Answered by Block (2026-12-21): (c) antler is clearly better: antler awls and needles are made from blanks and are clearly better (edge_retention, toughness). Needs code (antler thread).**
 1312. **Does a burin have uses beyond grooving?** Built: it only grooves (new craft action `groove`, counted as Carving).

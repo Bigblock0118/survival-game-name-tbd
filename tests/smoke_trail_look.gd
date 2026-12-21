@@ -76,7 +76,10 @@ static func run(t) -> void:
 	pad[7 + 9 * P + 6 * P2] = VoxelDefs.GRANITE
 	pad[9 + 7 * P + 6 * P2] = VoxelDefs.GRANITE
 	pad[9 + 9 * P + 6 * P2] = VoxelDefs.GRANITE
-	t.check(ChunkMesher._edge_code(pad, coff, cells, halfp, op, worn, p_trail, te, false) == 0.0,
+	# What is left is the trail's own kind to the north and south: no blend, but the
+	# top is on a path that runs along z, so it carries the turn flag (question 1223).
+	var c_cov := ChunkMesher._edge_code(pad, coff, cells, halfp, op, worn, p_trail, te, false)
+	t.check(c_cov >= ChunkMesher.TURN_CODE and dec.call(c_cov - ChunkMesher.TURN_CODE) == [3, 0, 0, 3, 3, 0, 0, 0, 0],
 		"a neighbour covered by another block isn't part of the ground's top")
 	# A real chunk mesh: the trail and the grass beside it carry codes in UV.y.
 	_spring_back(t, tg)

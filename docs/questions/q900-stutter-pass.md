@@ -23,3 +23,5 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Measured standing at the start (cloud probe): the animals' step went from 1.46 to 0.60 ms a frame.
      Options: (a) **keep 15 m** (recommended); (b) 25 m, if a grazing animal's walk looks steppy at 15 to 25 m in play; (c) every frame again within 40 m.
      **Answered by Block (2026-12-21): (a), keep 15 m.**
+903. **What frame rate should background work fill up to when no frame limit is set?** Block chose one shared budget filled up to the frame target (2026-12-21); built as 60 FPS (`FrameBudget.TARGET_FPS`), or the frame limit when one is set.
+     Options: (a) **60 FPS** (recommended: new land comes in steadily, and a faster screen still gets the 3 ms floor); (b) the screen's refresh rate (on a 144 Hz screen that leaves little beyond the floor, so new land comes in slower); (c) a separate option in the graphics menu.

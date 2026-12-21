@@ -53,6 +53,21 @@ static func _line_strikes(t, site: Vector3i) -> void:
 	var rn := a.request_thrust(1, near_miss)
 	t.check(rn.get("hit", false) and float(deer["hp"]) < hp1, "a club blow 0.2 m beside the deer still catches it (the same aim slack)")
 
+	# A kept animal gets no aim slack (question 1010): a near miss swings at
+	# the air, the crosshair on it still hits.
+	deer["kept"] = true
+	t.tick(5000)
+	var hp1k := float(deer["hp"])
+	var kbox := Animals.aabb_of(deer)
+	var kmiss := (Vector3(kbox.position.x, kbox.get_center().y, kbox.end.z + 0.2) - eye).normalized()   # clear of the box by 0.2 m everywhere
+	var rk := a.request_thrust(1, kmiss)
+	t.check(rk.get("ok", false) and rk.get("missed", false) and not rk.get("hit", false) and is_equal_approx(float(deer["hp"]), hp1k),
+		"a club blow 0.2 m beside a kept animal swings at the air (no aim slack for kept animals)")
+	t.tick(5000)
+	var rk2 := a.request_thrust(1, (Animals.aabb_of(deer).get_center() - eye).normalized())
+	t.check(rk2.get("hit", false) and float(deer["hp"]) < hp1k, "but the look line on a kept animal still hits it")
+	deer["kept"] = false
+
 	# Well off: a swing at the air, which still takes the swing's time.
 	t.tick(5000)
 	var wide := Vector3(0.3, 0.0, 1.0).normalized()   # well to the deer's side

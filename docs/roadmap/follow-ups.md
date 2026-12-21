@@ -11,7 +11,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     **Weaving and coil pots are worked in the world too, and the crafting window is gone (decided by Block, 2026-12-20, questions 781 and 782; first draft built on branch `claude/project-thread-wkelge`).**
     A weave becomes a mat on the ground, woven crossing by crossing (left click over, right click under) with the pattern marked on the row being worked; a coil pot stands where the clay was laid and rises coil by coil, each coil's width set by how far out beside the pot you aim (`HandWorkModels`, `CraftInWorld.weave_target` and `coil_target`).
     Every path that opened the window, the loom's cloth included, opens the pick list by the crosshair; nothing in the F6 debug menu opened the window, so nothing there changed.
-    Open choices: questions 1000 to 1003 (`docs/questions/q1000-hand-work-in-the-world.md`).
+    Open choices: questions 1000 to 1003 (`docs/questions/q1000-hand-work-in-the-world.md`), all answered by Block on 2026-12-21: one click per crossing or coil, cloth on a loom woven on the loom's own upright web (built, branch `claude/project-thread-ooiaz7`), the coil's width from the aim, and no typed filter.
 - **Drying (decided by Block):** moved into M4 (decided by Block); see "Drying" under M4 Fire.
 - Nettle patches should regrow.
 - Breaking chert in the ground yields knappable nodules sometimes (answered by Block, 2026-12-17, question 1): **first draft built** on `claude/answers-crafting`.
