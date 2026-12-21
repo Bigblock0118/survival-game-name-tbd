@@ -515,6 +515,7 @@
 		"cloth": "cloth",
 		"warp_loom": "warp_loom",
 		"millstones": "millstones", "waterwheel_mill": "waterwheel_mill", "post_windmill": "post_windmill",
+		"line_shaft": "line_shaft", "gear_box": "gear_box", "belt_pulley": "belt_pulley", "stamp_mill": "stamp_mill", "threshing_drum": "threshing_drum", "rope_walk_jack": "rope_walk_jack",
 		"cloth_tunic": "cloth_tunic",
 		"cloth_leggings": "cloth_leggings",
 		"cloth_cloak": "cloth_cloak",

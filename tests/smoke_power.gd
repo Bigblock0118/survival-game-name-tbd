@@ -1,0 +1,273 @@
+extends RefCounted
+## Smoke checks for mechanical power (DriveTrain, Machines, DriveViews; asked
+## for by Block, 2026-12-21, questions 1520-1523): the recipes, laying a run
+## of shafts from a mill round a gear box to a machine, the network and its
+## friction, sharing the power between the millstones and the machines,
+## a rope belt between two pulleys, taking pieces back, the machines' work,
+## and the drawn parts. Own file so parallel branches don't collide in
+## smoke_test.gd; sets up what it needs, so it passes alone
+## (`--only=smoke_power`).
+
+
+static func run(t, site: Vector3i) -> void:
+	print("-- mechanical power: shafts, gears, belts and machines")
+	var a: GameAuthority = t.authority
+	var saved_pos: Vector3 = a.players[1]["pos"]
+	a.survival_frozen = true
+	_numbers(t)
+	t.check(site != Vector3i(-1, -1, -1), "found a flat site for a drive")
+	if site != Vector3i(-1, -1, -1):
+		var ids := _drive(t, a, site)
+		if not ids.is_empty():
+			_sharing(t, a, ids)
+			_machines(t, a, ids)
+			_belt(t, a, site, ids)
+			_take_back(t, a, ids)
+	_views(t)
+	t._clear_inv()
+	t._stand(saved_pos)
+
+
+static func _numbers(t) -> void:
+	for rid in ["line_shaft", "gear_box", "belt_pulley", "stamp_mill", "threshing_drum", "rope_walk_jack"]:
+		var r := GameData.recipe(rid)
+		t.check(not r.is_empty() and str(r["output"]) == rid, "%s has a recipe" % rid)
+		if r.is_empty():
+			continue
+		# Like the mills (Block, question 1470), the drive's parts are hewn with copper.
+		var first: Dictionary = Crafting.stages(r)[0]
+		t.check(Crafting.tool_ok(first, "copper_adze") and not Crafting.tool_ok(first, "hafted_stone_adze"),
+			"%s: its first step needs a copper edge" % rid)
+	t.check(DriveTrain.is_drive_item("line_shaft") and DriveTrain.is_drive_item("gear_box") and DriveTrain.is_drive_item("belt_pulley")
+		and not DriveTrain.is_drive_item("stamp_mill"), "shafts, gear boxes and pulleys are drive pieces")
+	t.check(Machines.is_machine_item("stamp_mill") and Machines.is_machine_item("threshing_drum") and Machines.is_machine_item("rope_walk_jack"),
+		"the stamp mill, threshing drum and rope walk jack are machines")
+	t.check(Machines.lays_at_once(4.0) == 1 and Machines.lays_at_once(12.0) == 3 and Machines.lays_at_once(13.9) == 3,
+		"a rope walk lays one rope for every 4 m of walk")
+
+
+## A mill at the site, three shafts east, a gear box, a shaft turning south,
+## and a stamp mill at its end. Returns the ids by name, or {}.
+static func _drive(t, a: GameAuthority, site: Vector3i) -> Dictionary:
+	t._clear_inv()
+	var y := site.y
+	var mill := {"type": Mills.TYPE, "kind": "wind", "pos": Vector3(site.x + 0.5, y + 1, site.z + 0.5), "yaw": 0.0, "load": {}, "work": 0.0,
+		"done": [], "w": 0.0, "w_h": -INF, "stack": Quality.make_stack(Mills.WIND_ITEM)}
+	var mid := a.entities.add(mill)
+	t._stand(Vector3(site.x + 2.5, y + 1, site.z + 2.5))
+	a.give(1, "line_shaft", 4)
+	a.give(1, "gear_box", 1)
+	a.give(1, "stamp_mill", 1)
+	var ids := {"mill": mid}
+	t._select("line_shaft")
+	for k in 3:
+		var r := a.request_place(1, "", t._top_target(Vector3i(site.x + 1 + k, y, site.z)))
+		t.check(bool(r.get("ok", false)) and bool(r.get("linked", false)), "shaft %d is laid and joined to the mill (%s)" % [k + 1, r.get("reason", "")])
+		ids["s%d" % k] = int(r.get("id", -1))
+	t.check(str(a.entities.get_entity(ids["s0"]).get("axis", "")) == "x", "a shaft laid beside a mill lies toward it")
+	var again := a.request_place(1, "", t._top_target(Vector3i(site.x + 2, y, site.z)))
+	t.check(not bool(again.get("ok", true)), "a second piece can't go where one is")
+	t._select("gear_box")
+	var g := a.request_place(1, "", t._top_target(Vector3i(site.x + 4, y, site.z)))
+	t.check(bool(g.get("ok", false)) and bool(g.get("linked", false)), "a gear box joins the end of the run")
+	ids["gear"] = int(g.get("id", -1))
+	t._select("line_shaft")
+	var s := a.request_place(1, "", t._top_target(Vector3i(site.x + 4, y, site.z + 1)))
+	t.check(bool(s.get("ok", false)) and str(a.entities.get_entity(int(s.get("id", -1))).get("axis", "")) == "z",
+		"a shaft off the gear box's side turns the corner")
+	ids["s3"] = int(s.get("id", -1))
+	t._select("stamp_mill")
+	var m := a.request_place(1, "", t._top_target(Vector3i(site.x + 4, y, site.z + 2)))
+	t.check(bool(m.get("ok", false)) and bool(m.get("linked", false)) and str(m.get("kind", "")) == "stamp_mill",
+		"a stamp mill at the end of the shaft is in gear with the mill (%s)" % m.get("reason", ""))
+	if not bool(m.get("ok", false)):
+		return {}
+	ids["machine"] = int(m["id"])
+	var n := DriveTrain.nets(a.entities, a.drive_nets)
+	var net := DriveTrain.net_for(a, ids["machine"])
+	t.check(not net.is_empty() and net["sources"] == [mid] and (net["consumers"] as Array).has(ids["machine"]) and int(net["pieces"]) == 5,
+		"the mill, five pieces and the stamp mill make one drive network")
+	var c := DriveTrain.cfg()
+	var expect := pow(1.0 - float(c["loss_shaft"]), 4) * (1.0 - float(c["loss_gear"]))
+	t.check(absf(float(net["eta"][ids["machine"]]) - expect) < 1e-4, "four shafts and a gear box lose a little on the way (%.3f reaches it)" % float(net["eta"][ids["machine"]]))
+	# The networks are worked out once and kept until something comes or goes.
+	var t0 := Time.get_ticks_usec()
+	for i in 100:
+		DriveTrain.nets(a.entities, a.drive_nets)
+	var cached_us := float(Time.get_ticks_usec() - t0) / 100.0
+	var t1 := Time.get_ticks_usec()
+	DriveTrain.nets(a.entities, {})
+	var built_us := float(Time.get_ticks_usec() - t1)
+	print("  power: networks built in %.0f us, cached look %.1f us" % [built_us, cached_us])
+	t.check(cached_us < 20.0 and built_us < 5000.0, "finding a piece's network costs little (built %.0f us, kept %.1f us)" % [built_us, cached_us])
+	t.check(n == a.drive_nets, "the host keeps its networks on the authority")
+	return ids
+
+
+## The millstones and a machine share the mill's power by what each asks.
+static func _sharing(t, a: GameAuthority, ids: Dictionary) -> void:
+	var mill := a.entities.get_entity(ids["mill"])
+	var net := DriveTrain.net_for(a, ids["mill"])
+	var sh := DriveTrain.shares(a.entities, net, 1000.0)
+	t.check(sh.is_empty(), "with nothing to work, nothing takes power")
+	mill["load"] = Quality.make_stack("einkorn_grain", 50)
+	sh = DriveTrain.shares(a.entities, net, 1000.0)
+	t.check(absf(float(sh.get(ids["mill"], 0.0)) - 1000.0) < 0.01, "the millstones alone take all the power")
+	mill["w"] = 500.0
+	mill["w_h"] = a.clock.hours
+	Mills.step(a, ids["mill"], mill, 0.1)
+	var flour := 0
+	for d in mill["done"]:
+		flour += int(d["count"])
+	t.check(flour == 30, "a mill joined to shafts still grinds as fast as before when no machine works (%d)" % flour)
+	mill["load"] = {}
+	mill["done"] = []
+
+
+## Machines doing their work, as far as the items they work exist: a stamp
+## mill crushes what the crushing stone does, a threshing drum gives clean
+## grain, a rope walk lays rope.
+static func _machines(t, a: GameAuthority, ids: Dictionary) -> void:
+	var me := a.entities.get_entity(ids["machine"])
+	var mill := a.entities.get_entity(ids["mill"])
+	var crushable := ""
+	for it in ["copper_ore", "bone", "granite_rubble"]:
+		if Machines.accepts("stamp_mill", it):
+			crushable = it
+			break
+	if crushable == "":
+		print("  power: no item crushes yet (the crushing stone's items aren't merged): stamp mill work not checked")
+		return
+	t._clear_inv()
+	var en := Machines.entry("stamp_mill", crushable)
+	var takes := maxi(1, int(en.get("takes", 1)))
+	a.give(1, crushable, takes * 4)
+	t._select(crushable)
+	var r := a.request_place(1, "", {"kind": "entity", "id": ids["machine"]})
+	t.check(bool(r.get("ok", false)) and Machines.loaded(me) == takes * 4, "%s goes into the stamp mill" % crushable)
+	var dm := DriveTrain.demand(me)
+	t.check(float(dm[1]) == float(Machines.cfg("stamp_mill")["max_w"]), "a stamp mill with work asks for its max_w")
+	# The millstones and the stamps share 1000 W by what each asks.
+	mill["load"] = Quality.make_stack("einkorn_grain", 50)
+	var net := DriveTrain.net_for(a, ids["machine"])
+	var sh := DriveTrain.shares(a.entities, net, 1000.0)
+	var asked := float(Mills.cfg()["max_w"]) + float(Machines.cfg("stamp_mill")["max_w"])
+	t.check(absf(float(sh.get(ids["mill"], 0.0)) - 1000.0 * float(Mills.cfg()["max_w"]) / asked) < 0.5
+		and absf(float(sh.get(ids["machine"], 0.0)) - 1000.0 * float(Machines.cfg("stamp_mill")["max_w"]) / asked * float(net["eta"][ids["machine"]])) < 0.5,
+		"the millstones and the stamps share the power by what each asks")
+	sh = DriveTrain.shares(a.entities, net, 100.0)
+	t.check(not sh.has(ids["machine"]) and absf(float(sh.get(ids["mill"], 0.0)) - 100.0) < 0.01,
+		"too little power stalls the stamps, and the millstones get it all")
+	mill["load"] = {}
+	# 800 W at the mill for an hour crushes the lot.
+	mill["w"] = 800.0
+	mill["w_h"] = a.clock.hours
+	var need := float(Machines.batch(me)["joules"]) * 4.0
+	var got := DriveTrain.energy_j(a, ids["machine"], 0.1)
+	t.check(got > 0.0, "power reaches the stamps through the shafts (%.0f kJ in six minutes)" % (got / 1000.0))
+	Machines.step(a, ids["machine"], me, need / maxf(1.0, got) * 0.1 + 0.05)
+	var made := 0
+	for d in me["done"]:
+		if str(d["item"]) == str(en["item"]):
+			made += int(d["count"])
+	t.check(Machines.loaded(me) == 0 and made == int(en.get("count", 1)) * 4,
+		"the stamps crush it all into %s (%d)" % [str(en["item"]), made])
+	var lines := Machines.describe(me)
+	t.check(lines[0] == "Stamp mill" and lines.size() >= 3, "the target box names the stamp mill and what it made")
+	t._clear_inv()
+	while not (me["done"] as Array).is_empty():
+		var rr := a.request_interact(1, {"kind": "entity", "id": ids["machine"]})
+		if not bool(rr.get("ok", false)):
+			break
+	t.check((me["done"] as Array).is_empty() and a.count_item(1, str(en["item"])) == made, "E takes what the stamps crushed")
+	mill["w"] = 0.0
+
+
+## A rope belt between two pulleys carries the power across a gap.
+static func _belt(t, a: GameAuthority, site: Vector3i, ids: Dictionary) -> void:
+	var y := site.y
+	t._clear_inv()
+	# Take the corner shaft up: the stamp mill drops out of the drive.
+	var r := a.request_interact(1, {"kind": "entity", "id": ids["s3"]})
+	t.check(str(r.get("action", "")) == "take_drive" and a.count_item(1, "line_shaft") == 1, "E takes a shaft back up")
+	var net := DriveTrain.net_for(a, ids["machine"])
+	t.check(net.is_empty() or (net["sources"] as Array).is_empty(), "with the shaft gone the stamp mill is out of the drive")
+	a.give(1, "belt_pulley", 2)
+	t._select("belt_pulley")
+	var p1 := a.request_place(1, "", t._top_target(Vector3i(site.x + 5, y, site.z)))
+	var p2 := a.request_place(1, "", t._top_target(Vector3i(site.x + 5, y, site.z + 2)))
+	t.check(bool(p1.get("ok", false)) and bool(p2.get("ok", false)), "two pulleys are laid, one off the gear box, one beside the stamp mill")
+	if not bool(p1.get("ok", false)) or not bool(p2.get("ok", false)):
+		return
+	var e1 := a.entities.get_entity(int(p1["id"]))
+	var e2 := a.entities.get_entity(int(p2["id"]))
+	t.check(str(e1.get("axis", "")) == "x" and str(e2.get("axis", "")) == "x", "both pulleys lie toward what they're joined to")
+	var belt_item := "rope" if GameData.has_item("rope") and DriveTrain.is_belt_item("rope") else "cordage"
+	a.give(1, belt_item, 4)
+	t._select(belt_item)
+	r = a.request_place(1, "", {"kind": "entity", "id": int(p1["id"])})
+	t.check(str(r.get("action", "")) == "belt_start", "the rope's end is tied round the first pulley")
+	r = a.request_place(1, "", {"kind": "entity", "id": int(p2["id"])})
+	t.check(str(r.get("action", "")) == "belt" and DriveTrain.belt_other(a.entities, e1) == int(p2["id"]) and a.count_item(1, belt_item) < 4,
+		"tied round the second pulley it makes a belt (%s)" % r.get("reason", ""))
+	net = DriveTrain.net_for(a, ids["machine"])
+	t.check(not net.is_empty() and net["sources"] == [ids["mill"]] and int(net["belts"]) == 1, "the belt carries the mill's drive to the stamp mill")
+	if not net.is_empty():
+		var c := DriveTrain.cfg()
+		var expect := pow(1.0 - float(c["loss_shaft"]), 3) * (1.0 - float(c["loss_gear"])) * pow(1.0 - float(c["loss_pulley"]), 2) * (1.0 - float(c["belt"]["loss"]))
+		t.check(absf(float(net["eta"].get(ids["machine"], 0.0)) - expect) < 1e-4, "a belt loses a little more than a shaft (%.3f reaches the stamps)" % float(net["eta"].get(ids["machine"], 0.0)))
+	var lines := DriveTrain.describe(a, e1)
+	t.check(lines[0] == "Belt pulley" and lines.has("belted"), "the target box says the pulley is belted")
+	r = a.request_interact(1, {"kind": "entity", "id": int(p2["id"])})
+	t.check(str(r.get("action", "")) == "take_belt" and a.count_item(1, belt_item) == 4 and DriveTrain.belt_other(a.entities, e1) == 0,
+		"E on a belted pulley takes the belt off, rope and all")
+	ids["p1"] = int(p1["id"])
+	ids["p2"] = int(p2["id"])
+
+
+## Hold E takes the pieces up whole; a machine with nothing in it too.
+static func _take_back(t, a: GameAuthority, ids: Dictionary) -> void:
+	t._clear_inv()
+	for k in ["s0", "s1", "s2", "gear", "p1", "p2", "machine"]:
+		if ids.has(k) and not a.entities.get_entity(ids[k]).is_empty():
+			TakeUp.route(a, 1, {"kind": "entity", "id": ids[k]})
+	t.check(a.count_item(1, "line_shaft") == 3 and a.count_item(1, "gear_box") == 1 and a.count_item(1, "stamp_mill") == 1,
+		"hold E picks the shafts, the gear box and the stamp mill back up")
+	a.entities.remove(ids["mill"])
+
+
+static func _views(t) -> void:
+	DriveViews.prewarm()
+	for key in ["bearings", "shaft", "gear.frame", "gear.cog", "pulley.wheel", "rope", "stamp.frame", "stamp.cams", "stamp.stem",
+			"thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top"]:
+		var m := DriveViews.part_mesh(key)
+		t.check(m != null and m.get_surface_count() == 1, "the power part %s is one voxel mesh" % key)
+	t.check(DriveViews.part_mesh("shaft") == DriveViews.part_mesh("shaft"), "power parts are built once and shared")
+	var dv := DriveViews.new()
+	var se := {"id": 9101, "type": "machine", "kind": "stamp_mill", "pos": Vector3(0, 10, 0), "axis": "x", "w": 400.0, "load": {}}
+	var root := Node3D.new()
+	dv.build(se, root)
+	var cams: Node3D = root.get_node("frame/stamp_cams")
+	var stem: Node3D = root.get_node("frame/stamp_stem")
+	var mi: MeshInstance3D = cams.get_child(0)
+	t.check(mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "the turning cams cast no shadow")
+	var b0 := cams.basis
+	var y0 := stem.position.y
+	dv.process(0.3, null, Vector3.ZERO, false)
+	t.check(not cams.basis.is_equal_approx(b0) and not is_equal_approx(stem.position.y, y0), "the cams turn and lift the stamps")
+	se["w"] = 0.0
+	t.check(dv.update(se), "a machine's power change keeps its node")
+	var b1 := cams.basis
+	dv.process(0.3, null, Vector3.ZERO, false)
+	t.check(cams.basis.is_equal_approx(b1), "with no power the cams stand still")
+	var pe := {"id": 9102, "type": "drive", "kind": "pulley", "axis": "z", "pos": Vector3(0, 10, 0), "belt": 9103, "belt_stack": {"item": "cordage", "count": 1},
+		"belt_to": Vector3(0, 12.0, 3.0)}
+	var root2 := Node3D.new()
+	dv.build(pe, root2)
+	var ropes := 0
+	for ch in root2.get_children():
+		if ch is MeshInstance3D and (ch as MeshInstance3D).mesh == DriveViews.part_mesh("rope"):
+			ropes += 1
+	t.check(ropes == 2, "a belted pulley draws the belt's two strands to the other wheel")
+	root.free()
+	root2.free()

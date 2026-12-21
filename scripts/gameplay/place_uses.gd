@@ -55,6 +55,14 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Looms.warp(a, pid, addr, target)   # spun thread onto a loom
 	if target.get("kind", "") == "entity":
 		var fe := a.entities.get_entity(int(target["id"]))
+		if fe.get("type", "") == DriveTrain.TYPE:
+			if DriveTrain.is_belt_item(item):
+				return DriveTrain.belt(a, pid, int(target["id"]), fe, addr)   # a rope belt between two pulleys (Q1520)
+			if DriveTrain.is_drive_item(item):
+				return DriveTrain.set_down(a, pid, addr, target)   # carry a shaft run on
+			return a._fail(pid, "Right-click a rope onto a pulley to belt it, or a shaft onto a shaft to carry the run on.")
+		if fe.get("type", "") == Machines.TYPE:
+			return Machines.add(a, pid, int(target["id"]), fe, addr)   # work into a powered machine
 		if Husbandry.wants_milk(a, item, target):
 			return Husbandry.milk(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == Compost.TYPE:
@@ -141,6 +149,10 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Sluices.set_in_stream(a, pid, addr, target)
 	if Mills.is_mill_item(item):
 		return Mills.set_down(a, pid, addr, target)
+	if DriveTrain.is_drive_item(item):
+		return DriveTrain.set_down(a, pid, addr, target)
+	if Machines.is_machine_item(item):
+		return Machines.set_down(a, pid, addr, target)
 	if Mining.wants_quench(a, st, target):
 		return Mining.quench(a, pid, addr, target)   # water on fire-set rock (Block, question 602)
 	if WaterContainers.holds_water(item):

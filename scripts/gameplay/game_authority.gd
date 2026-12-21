@@ -33,6 +33,7 @@ var work := {}             # persistent world workpieces, e.g. "cut:x,y,z" -> sw
 var grass := TallGrass.new_state()   # pulled tall grass stands (see TallGrass)
 var trails := Trails.new_state()   # ground worn by walkers (see Trails)
 var beams := {}   # beam id -> placed beam or rafter run (see Beams)
+var drive_nets := {}   # the drive networks of shafts, gears and belts, worked out again when entities come or go (DriveTrain; not saved)
 ## Granular slumping (Settling): cells to check in the next wave.
 var _settle_next := {}     # Vector3i -> true
 var flow := {}             # Vector3i block -> game hour water flows into it (WaterFlow)

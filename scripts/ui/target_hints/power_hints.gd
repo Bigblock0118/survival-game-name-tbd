@@ -1,0 +1,48 @@
+class_name PowerHints
+extends RefCounted
+## Target box lines for shafts, gear boxes, pulleys (DriveTrain) and the
+## machines they drive (Machines), and their right-click lines: laying a
+## piece, carrying a shaft run on, belting two pulleys, filling a machine.
+
+
+static func fill_drive(c: HintCtx, e: Dictionary, b: HintBox) -> void:
+	var ml := DriveTrain.describe(c.authority, e)
+	b.title = ml[0]
+	b.info = "  ·  ".join(ml.slice(1))
+	var belted := DriveTrain.belt_other(c.entities, e) > 0
+	b.acts.append(["E", "Take the belt off" if belted else "Pick it up", true])
+
+
+static func fill_machine(c: HintCtx, e: Dictionary, b: HintBox) -> void:
+	var ml := Machines.describe(e)
+	b.title = ml[0]
+	b.info = "  ·  ".join(ml.slice(1))
+	var made := not (e.get("done", []) as Array).is_empty()
+	var held := not (e.get("load", {}) as Dictionary).is_empty() or not (e.get("mid", {}) as Dictionary).is_empty()
+	b.acts.append(["E", "Take what it made" if made else ("Take it back out" if held else "Pick it up"), true])
+
+
+## Right-click onto a piece or machine, or a held piece or machine set down.
+static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	var tt := c.entity_type(t)
+	if tt == DriveTrain.TYPE:
+		var e := c.entities.get_entity(t["id"])
+		if DriveTrain.is_belt_item(item):
+			if str(e.get("kind", "")) != "pulley":
+				return ["RMB", "A belt runs between two pulleys", false]
+			var from := int(c.authority.players.get(c.pid, {}).get("belt_from", 0))
+			return ["RMB", "Tie the belt round this pulley" if from > 0 and from != int(t["id"]) else "Tie the %s's end round this pulley" % name, DriveTrain.belt_other(c.entities, e) == 0]
+		if DriveTrain.is_drive_item(item):
+			return ["RMB", "Carry the run on with the %s" % name, str(e.get("kind", "")) != "gear"]
+		return null
+	if tt == Machines.TYPE:
+		var me := c.entities.get_entity(t["id"])
+		var kind := str(me.get("kind", ""))
+		if Machines.accepts(kind, item):
+			return ["RMB", "Put the %s in the %s" % [name, Machines.kind_name(kind).to_lower()], Machines.loaded(me) < int(Machines.cfg(kind).get("hopper", 64))]
+		return ["RMB", Machines.takes_line(kind), false]
+	if DriveTrain.is_drive_item(item):
+		return ["RMB", "Lay the %s here" % name, t.get("kind", "") == "voxel"]
+	if Machines.is_machine_item(item):
+		return ["RMB", "Set the %s down here" % name, t.get("kind", "") == "voxel"]
+	return null

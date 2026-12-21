@@ -191,6 +191,27 @@
 		"wind": {"sail_m": 3.0, "hub_m": 4.2, "turn_deg": 20.0}
 	},
 
+	"power": {
+		"_about": "Shafts, gears and rope belts carrying a mill's power to machines (Block, question 1520; DriveTrain). Every line shaft passes on 1 - loss_shaft of what reaches it, a gear box 1 - loss_gear, a pulley 1 - loss_pulley, and a belt 1 - belt.loss. Shafts turn shaft_m above the ground. belt: tied from items (rope), at least min_m and at most max_m between the pulleys' wheels, one item for every m_per_item metres of rope (twice the span).",
+		"loss_shaft": 0.01,
+		"loss_gear": 0.04,
+		"loss_pulley": 0.01,
+		"shaft_m": 0.5,
+		"belt": {"items": ["rope", "cordage"], "loss": 0.05, "min_m": 1.5, "max_m": 8.0, "m_per_item": 4.0}
+	},
+
+	"machines": {
+		"_about": "Machines driven by mill power (Machines; Block's questions 1521-1523). Each asks for up to max_w while it has work and stalls when less than min_w reaches it; a batch takes its weight in kg times kj_per_kg of work (a stamp mill's 40 kJ a kilogram is about what one horsepower stamping a ton and a half a day gives). hopper: most it holds; height_cells: its height in half-metre cells, kept clear. thresher: fan_share of the work for grain already threshed by hand. rope_walk: lays twine or rope from what lays names, rope_m of walk for each one laid at once (walk_min_m to walk_max_m of clear level walk), and lay_kj for walking the top down each time.",
+		"stamp_mill": {"min_w": 60.0, "max_w": 800.0, "kj_per_kg": 40.0, "hopper": 64, "height_cells": 5,
+			"takes_line": "The stamps crush what the crushing stone does: ore, rubble, bone and shells."},
+		"thresher": {"min_w": 50.0, "max_w": 1500.0, "kj_per_kg": 15.0, "fan_share": 0.2, "hopper": 128, "height_cells": 3,
+			"takes_line": "The drum threshes ears of grain, and the fan winnows threshed grain."},
+		"rope_walk": {"min_w": 20.0, "max_w": 400.0, "kj_per_kg": 200.0, "lay_kj": 20.0, "hopper": 64, "height_cells": 3,
+			"rope_m": 4.0, "walk_min_m": 4.0, "walk_max_m": 24.0,
+			"lays": {"thread": {"item": "twine", "takes": 2, "count": 1}, "cordage": {"item": "rope", "takes": 3, "count": 1}},
+			"takes_line": "The rope walk lays thread into twine and cordage into rope."}
+	},
+
 	"shelter": {
 		"_about": "Rooms and shelter classes (M5 PR 2, Block's classes, question 51; numbers are a first draft). The room check (Shelters) flood-fills the air around the player through blocks that don't seal, up to room_max_m across and ceiling_max_m high; a spot is open sky when nothing that covers is within ceiling_max_m above it. Open gaps to the sky are openings: a gap of up to blocks_per_opening blocks counts once, a bigger one once per blocks_per_opening. A room with at most openings_max openings is a Shelter; a Solid shelter when its walls and roof keep heat in at least solid_min. Warmth (degrees C added to the air you feel): covered_c under a roof, partial_c with 3+ walls, shelter_c and solid_c scaled by how well the room keeps heat in (block insulation in blocks.json times the quality and condition of placed pieces; a wall two blocks thick adds thick_share of the outer block's insulation, decided by Block, question 90), less opening_cost per open gap. A burning fire inside a sealed room adds fire_boost x its heat x the room's insulation, spread over the room: rooms larger than heat_easy_m square need more fires. A room warms up over warm_hours (longer for bigger rooms) and cools in cool_hours.",
 		"ceiling_max_m": 12,
