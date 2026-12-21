@@ -22,7 +22,9 @@ Measured on main `2932a82` (headless, High, a new game, then walking 2 km east i
 
 1. **Placement caches (built, branch `claude/project-thread-zaz3rr`):** a finished region drops the cached trees and clump stands of the columns that every region able to read them has made (`GenPlacement.drop_settled`); the others wait for their neighbour region, so entities come out exactly the same.
    After the same walk: 1,430 MB after boot (was 1,600) and 2,387 MB after 2 km (was 2,887); the caches hold 61 MB instead of 625 MB.
-2. **Entity views far away (next):** split the 589 MB first, then free what tiles and nodes far from the camera hold.
+2. **Entity views far away (built, branch `claude/memory-far-nodes`):** of the views' 589 MB, the nodes of logs, stumps, fire pits and traps were the part that grew: one for every one in the world, 5,748 after 2 km (about 135 MB, nearly all generated deadfall logs out of sight).
+   Those further than the view distance are now parked without a node and made when their tile comes into range (`FarNodes`): 434 nodes after the same walk, about 120 MB less.
+   The views' tile index of every tree, plant and item (`_tile_ids`, `_id_tile`, 34 MB) shrinks with step 4; the other ~400 MB is the same at boot (shared models and materials).
 3. **Column data and empty chunk objects of columns not filled:** 227 MB; the column data is read by placement, caves and water far from players, so it is packed or made again rather than dropped.
 4. **Far regions' untouched generated entities and the baseline copy:** about 500 MB; unloaded with their region and made again from the seed when a player comes back, keeping changed ones as saves do.
    Touches saves, entity ids, views and co-op mirroring; builds on the quick autosave's list of touched columns (pull request 382).
