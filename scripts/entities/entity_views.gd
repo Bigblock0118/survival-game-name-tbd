@@ -35,12 +35,16 @@ const TILE_BUDGET_US := 4000     # time a frame spends rebuilding tiles while st
 const MODEL_BUDGET_US := 3000    # time a frame spends building the meshes of near models not drawn before
 var _tile_budget_us := TILE_BUDGET_US   # this frame's share for tiles (FrameBudget.take)
 var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
-## Tile key (Vector2i) -> {"mmi": {part or shape: MultiMeshInstance3D}};
-## only built tiles are here.
+## Tile key (Vector2i) -> true for built tiles; their packed parts are
+## drawn a block of tiles at a time by `_batches` (TileBatches).
 var _tiles := {}
+var _batches: TileBatches
 var _tile_ids := {}              # tile key -> {id: true} for trees and scatter
 var _id_tile := {}               # id -> tile key
 var _dirty_tiles := {}           # tile key -> true: rebuild when wanted
+var _waiting_tiles := {}         # tile key -> true: not built, marked while out of range (_rebuild_tiles)
+var _waiting_from := Vector3(INF, INF, INF)   # focus spot the waiting tiles were last looked at from
+const WAIT_RECHECK_M := 4.0      # focus movement that looks at the waiting tiles again
 ## The node tiles stream around (the local player); null builds every tile.
 var focus_node: Node3D = null
 var view_distance := 160.0
@@ -172,6 +176,16 @@ func _init(e: EntityManager) -> void:
 		"cards": _card_clump(11, 9), "sprays": _branch_card()}
 	for shape in SCATTER_SHAPES:
 		_part_mesh[shape] = _shape_mesh(shape)
+	_batches = TileBatches.new(self)
+	_batches.set_range(view_distance + TILE * 0.75)
+	for key in TREE_PARTS:
+		_batches.looks[key] = {"mesh": _part_mesh[key], "material": _material, "stride": 20,
+			"shadow": GeometryInstance3D.SHADOW_CASTING_SETTING_ON}
+	for shape in SCATTER_SHAPES:
+		_batches.looks[shape] = {"mesh": _part_mesh[shape], "material": _scatter_material, "stride": 20,
+			"shadow": GeometryInstance3D.SHADOW_CASTING_SETTING_OFF}
+		_batches.looks[FADE_PREFIX + shape] = {"mesh": _part_mesh[shape], "material": _scatter_fade_material, "stride": 20,
+			"shadow": GeometryInstance3D.SHADOW_CASTING_SETTING_OFF}
 	e.entity_added.connect(_on_added)
 	e.entity_removed.connect(_on_removed)
 	e.entity_changed.connect(_on_changed)
@@ -240,9 +254,8 @@ func _free_tile(k: Vector2i) -> void:
 	# Its trees' packed parts are rebuilt when the tile comes back.
 	for id in _tile_ids.get(k, {}):
 		_tree_cache.erase(id)
-	var t: Dictionary = _tiles.get(k, {})
-	for mi in (t.get("mmi", {}) as Dictionary).values():
-		(mi as Node).queue_free()
+	if _tiles.has(k):
+		_batches.drop_tile(k)
 	_tiles.erase(k)
 
 
@@ -262,25 +275,41 @@ func _stream_tiles(p: Vector3) -> void:
 			var t := k + Vector2i(dx, dz)
 			if not _tiles.has(t) and _tile_ids.has(t) and _tile_dist(t, p) <= view_distance + TILE * 0.5:
 				_dirty_tiles[t] = true
+				_waiting_tiles.erase(t)
 
 
 ## Rebuild dirty tiles: all of them without a focus, else the nearest few
 ## in range (dirty tiles out of range wait until they come into it).
 func _rebuild_tiles(all := false) -> void:
-	if _dirty_tiles.is_empty():
+	if _dirty_tiles.is_empty() and _waiting_tiles.is_empty():
 		return
 	if not _streaming():
+		_dirty_tiles.merge(_waiting_tiles)
+		_waiting_tiles.clear()
 		for k in _dirty_tiles.keys():
 			_build_tile(k)
 		_dirty_tiles.clear()
 		return
 	var p := focus_node.global_position
+	# Tiles marked while out of range wait apart and are looked at again only
+	# once the focus has moved WAIT_RECHECK_M: new land marks hundreds of
+	# them, and looking at all of them every frame cost about 0.5 ms (the
+	# draw call pass, 2026-12-21).
+	if not _waiting_tiles.is_empty() and p.distance_to(_waiting_from) >= WAIT_RECHECK_M:
+		_waiting_from = p
+		for k in _waiting_tiles.keys():
+			if _tile_dist(k, p) <= view_distance + TILE * 0.5:
+				_dirty_tiles[k] = true
+				_waiting_tiles.erase(k)
 	var want: Array = []
 	for k in _dirty_tiles.keys():
 		if _tile_dist(k, p) <= view_distance + TILE * 0.5:
 			want.append(k)
 		elif _tiles.has(k):
 			# A built tile out of range keeps its old look until freed.
+			_dirty_tiles.erase(k)
+		else:
+			_waiting_tiles[k] = true
 			_dirty_tiles.erase(k)
 	want.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _tile_dist(a, p) < _tile_dist(b, p))
 	# Nearest first, until TILE_BUDGET_US has gone (always one): a fixed
@@ -321,9 +350,7 @@ func set_view_distance(d: float) -> void:
 	view_distance = d
 	_set_edge_fade()
 	_focus_tile = Vector2i(-99999, -99999)
-	for t in _tiles.values():
-		for mi in (t["mmi"] as Dictionary).values():
-			(mi as GeometryInstance3D).visibility_range_end = d + TILE * 0.75
+	_batches.set_range(d + TILE * 0.75)   # each tile's parts shown this far from the middle of their bounds
 
 
 ## Draw tile k's trees and scatter (an empty tile frees its MultiMeshes).
@@ -358,42 +385,33 @@ func _build_tile(k: Vector2i) -> void:
 	if trees.is_empty() and scatter.is_empty() and imps.is_empty():
 		_free_tile(k)
 		return
-	if not _tiles.has(k):
-		_tiles[k] = {"mmi": {}}
-	var mmis: Dictionary = _tiles[k]["mmi"]
+	_tiles[k] = true
 	var bufs := _tree_buffers(trees)
 	for key in TREE_PARTS:
-		_set_part(mmis, key, bufs[key])
-	_set_impostors(mmis, imps)
+		_set_part(k, key, bufs[key])
+	_set_impostors(k, imps)
 	var lists := _scatter_lists(scatter)
 	for shape in SCATTER_SHAPES:
 		for key in [shape, FADE_PREFIX + shape]:
 			var list: Array = lists.get(key, [])
-			_set_part(mmis, key, _pack(list) if not list.is_empty() else PackedFloat32Array())
+			_set_part(k, key, _pack(list) if not list.is_empty() else PackedFloat32Array())
 
 
-## Put packed instance data into a tile's MultiMesh for one part, making it
-## on first use and freeing it when empty.
-func _set_part(mmis: Dictionary, key: String, buf: PackedFloat32Array) -> void:
-	if buf.is_empty():
-		if mmis.has(key):
-			(mmis[key] as Node).queue_free()
-			mmis.erase(key)
-		return
-	var mi: MultiMeshInstance3D = mmis.get(key)
-	if mi == null:
-		var faded := key.begins_with(FADE_PREFIX)
-		var part := key.trim_prefix(FADE_PREFIX)
-		mi = _mmi(_part_mesh[part])
-		mi.visibility_range_end = view_distance + TILE * 0.75
-		var scatter := SCATTER_SHAPES.has(part)
-		if scatter:
-			mi.material_override = _scatter_fade_material if faded else _scatter_material
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and not scatter else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mmis[key] = mi
-	var mm := mi.multimesh
-	mm.instance_count = buf.size() / 20
-	mm.buffer = buf
+## Put tile k's packed instance data for one part into the batches (empty:
+## the tile has none).
+func _set_part(k: Vector2i, key: String, buf: PackedFloat32Array) -> void:
+	_batches.set_part(k, key, buf)
+
+
+## Instances of each part tile k draws, {part key: count} (tests).
+func tile_parts(k: Vector2i) -> Dictionary:
+	return _batches.parts_of(k)
+
+
+## The material a part key is drawn with (tests).
+func part_material(key: String) -> Material:
+	var look: Dictionary = _batches.looks.get(key, {})
+	return look.get("material")
 
 
 func _process(delta: float) -> void:
@@ -452,6 +470,9 @@ func _process_step(delta: float) -> void:
 			for k in _tiles:
 				_dirty_tiles[k] = true
 	_rebuild_tiles()
+	# The tiles' parts drawn a block at a time, each within its own range of
+	# the camera (TileBatches; the draw call pass, 2026-12-21).
+	_batches.update(cam.global_position if cam != null else null)
 	if _models_dirty:
 		_rebuild_models()
 
@@ -1016,34 +1037,32 @@ static func prewarm_models() -> void:
 
 ## The far views of a tile's pack trees: one MultiMesh of quads per species
 ## (key IMPOSTOR_PREFIX + species), placed like the pack model would be.
-func _set_impostors(mmis: Dictionary, imps: Dictionary) -> void:
-	for key in mmis.keys():
+func _set_impostors(k: Vector2i, imps: Dictionary) -> void:
+	for key in _batches.parts_of(k):
 		if String(key).begins_with(IMPOSTOR_PREFIX) and not imps.has(String(key).trim_prefix(IMPOSTOR_PREFIX)):
-			(mmis[key] as Node).queue_free()
-			mmis.erase(key)
+			_batches.set_part(k, key, PackedFloat32Array())
 	for sp in imps:
 		var key: String = IMPOSTOR_PREFIX + String(sp)
 		var list: Array = imps[sp]
-		var mi: MultiMeshInstance3D = mmis.get(key)
-		if mi == null:
-			var look := _impostor_look(String(sp))
-			if look.is_empty():
-				continue
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = look["mesh"]
-			mi = MultiMeshInstance3D.new()
-			mi.multimesh = mm
-			mi.material_override = look["material"]
-			mi.visibility_range_end = view_distance + TILE * 0.75
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(mi)
-			mmis[key] = mi
-		mi.multimesh.instance_count = list.size()
+		var look := _impostor_look(String(sp))
+		if look.is_empty():
+			continue
+		if not _batches.looks.has(key):
+			_batches.looks[key] = {"mesh": look["mesh"], "material": look["material"], "stride": 12,
+				"shadow": GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF}
 		var built: bool = String(sp).contains("#")
-		var baked_h := float(_impostor_look(String(sp)).get("h", 10.0))
-		for i in list.size():
-			mi.multimesh.set_instance_transform(i, _far_tree_xf(list[i], baked_h) if built else _tree_model_xf(list[i]))
+		var baked_h := float(look.get("h", 10.0))
+		var buf := PackedFloat32Array()
+		buf.resize(list.size() * 12)
+		var i := 0
+		for e in list:
+			var t: Transform3D = _far_tree_xf(e, baked_h) if built else _tree_model_xf(e)
+			var b := t.basis
+			buf[i] = b.x.x; buf[i + 1] = b.y.x; buf[i + 2] = b.z.x; buf[i + 3] = t.origin.x
+			buf[i + 4] = b.x.y; buf[i + 5] = b.y.y; buf[i + 6] = b.z.y; buf[i + 7] = t.origin.y
+			buf[i + 8] = b.x.z; buf[i + 9] = b.y.z; buf[i + 10] = b.z.z; buf[i + 11] = t.origin.z
+			i += 12
+		_batches.set_part(k, key, buf)
 
 
 ## A pack species' far view: a unit quad (UV 0..1; the shader turns and sizes
@@ -1360,9 +1379,9 @@ func set_light_shadows(on: bool) -> void:
 func set_shadows(on: bool) -> void:
 	shadows = on
 	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for t in _tiles.values():
-		for key in t["mmi"]:
-			(t["mmi"][key] as MultiMeshInstance3D).cast_shadow = mode if TREE_PARTS.has(key) or String(key).begins_with(IMPOSTOR_PREFIX) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for key in _batches.looks:   # tree parts and far views cast shadows, the scatter never
+		if TREE_PARTS.has(key) or String(key).begins_with(IMPOSTOR_PREFIX):
+			_batches.set_shadow(key, mode)
 	for mi in _near_trees.values():
 		(mi as MultiMeshInstance3D).cast_shadow = mode
 	for mp in _model_mmis:   # pack trees follow the setting (the other models keep theirs)
@@ -1439,6 +1458,7 @@ func _on_reset() -> void:
 	_tile_ids.clear()
 	_id_tile.clear()
 	_dirty_tiles.clear()
+	_waiting_tiles.clear()
 	for mi in _near_trees.values():
 		(mi as MultiMeshInstance3D).multimesh.instance_count = 0
 	for e in entities.entities.values():
