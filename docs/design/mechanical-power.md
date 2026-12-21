@@ -16,7 +16,8 @@ When a branch changes this system, it updates this file in the same pull request
   Two neighbours in the same row are joined when each has a port facing the other.
   A rope belt joins two pulleys whose axles lie the same way, with the run between them across the axles (in line), 1.5 to 8 m apart and clear air between, so power crosses a gap or climbs to a floor.
   Right-click a rope (or cordage) onto one pulley, then the other; it uses one for every 4 m of rope (twice the span), given back when the belt is taken off with E.
-- **Networks:** a joined set is a drive network (`DriveTrain.nets`), worked out from the entities alone and kept until any entity is added or removed (`EntityManager.adds_removes`; tying or untying a belt bumps it too).
+- **Networks:** a joined set is a drive network (`DriveTrain.nets`), worked out from the entities alone and kept until a drive piece, mill or machine is added or removed (`EntityManager.type_version` of `DriveTrain.NODE_TYPES`; tying or untying a belt bumps it with `bump_type`, and so does a co-op update of one).
+  It was any entity anywhere (`adds_removes`), which while new land joins is about every frame; rebuilding cost 2 ms at 200 shafts and 22 ms at 1,000 (the efficiency audit, Block, question 1600).
   Building one for a run of a few pieces takes about 0.2 ms here; looking one up after that well under a microsecond.
 - **Power and sharing:** a network's power is the sum of its mills' power (`Mills.power_at`).
   Every working consumer asks for its max_w: a mill's own millstones while grain is in the hopper, a machine while it has a batch it can do (an idle one is out of gear).

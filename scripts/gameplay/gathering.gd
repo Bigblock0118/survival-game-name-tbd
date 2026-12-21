@@ -418,10 +418,12 @@ static func cure_cell(a: GameAuthority, cell: Vector2i) -> void:
 	ActiveArea.mark(a, cell)
 	if h <= 0.0:
 		return
+	Husbandry.pen_pass_begin(a)   # each pen worked out once for the cell's kept animals
 	for id in a.entities.ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL):
 		var e: Dictionary = a.entities.get_entity(id)
-		if not e.is_empty():
+		if not e.is_empty() and e["type"] != "tree":   # a standing tree has nothing to step
 			cure_entity(a, id, e, h)
+	Husbandry.pen_pass_end(a)
 
 
 ## Step up to `n` active-area cells that are owed hours (the spread curing
@@ -437,10 +439,50 @@ static func cure_some(a: GameAuthority, n: int) -> int:
 	return done
 
 
+## Item kinds the curing pass can change, by item id (authority meta: the
+## answer depends only on the item's data).
+const ITEM_STEP_META := "cure_item_may_change"
+
+
+## Can the curing pass change this item lying in the world? Only things with
+## a curing rule for their material and condition, embers, greenware, food
+## (it spoils, raiders take it), live animals, containers that leak and
+## anything holding contents; a deadwood stick or a stone does nothing, and
+## the checks for one cost about 16 us (the efficiency audit, Block, question
+## 1600: about 1,000 generated items near a player, 16 ms a pass, none of
+## them changed).
+static func item_may_change(a: GameAuthority, e: Dictionary) -> bool:
+	var inside = e.get("contents")
+	if inside is Array and not (inside as Array).is_empty():
+		return true
+	if not a.has_meta(ITEM_STEP_META):
+		a.set_meta(ITEM_STEP_META, {})
+	var memo: Dictionary = a.get_meta(ITEM_STEP_META)
+	var item_id := str(e.get("item", ""))
+	# Curing depends on the first part's material and condition too (a green
+	# stick seasons, a deadwood one doesn't), so they are in the key.
+	var key := item_id
+	var state = e.get("state")
+	if state is Dictionary:
+		var parts = (state as Dictionary).get("parts")
+		if parts is Array and not (parts as Array).is_empty() and parts[0] is Dictionary:
+			var p0: Dictionary = parts[0]
+			key = item_id + "|" + str(p0.get("material", "")) + "|" + str(p0.get("condition", ""))
+	if memo.has(key):
+		return bool(memo[key])
+	var may := not Curing.rule_for(e).is_empty() or Embers.is_ember(item_id) \
+		or Pottery.is_greenware(item_id) or Survival.is_food(item_id) or Spoilage.perishable(item_id) \
+		or Husbandry.is_live_item(item_id) or Sealing.leak_rate(item_id) > 0.0
+	memo[key] = may
+	return may
+
+
 ## Advance one entity in the world by `hours` (cure_all, for the active area).
 static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) -> void:
 	match e["type"]:
 		"item":
+			if not item_may_change(a, e):
+				return
 			if Embers.burned_out(a, e):
 				a.entities.remove(id)
 				return

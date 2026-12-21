@@ -481,15 +481,15 @@ static func animal_flees(a: GameAuthority, e: Dictionary, s: Dictionary, dt: flo
 	return true
 
 
-## Every wild fire entity (any stage), kept until an entity is added or
-## removed: animals ask every frame whether one is near (code review,
+## Every wild fire entity (any stage), kept until a fire is added or removed
+## (`EntityManager.type_version`): animals ask every frame whether one is near (code review,
 ## 2026-12-18; a ground search cost ~25 us per animal per frame).
 static func wild_fires(a: GameAuthority) -> Array:
 	var em := a.entities
 	# get_meta(key, null) still errors on a missing key: a null default
 	# counts as no default, so ask has_meta first.
 	var c = a.get_meta("wild_fires") if a.has_meta("wild_fires") else null
-	if c != null and int(c[0]) == em.adds_removes and c[2] == em:
+	if c != null and int(c[0]) == em.type_version(["fire"]) and c[2] == em:
 		return c[1]
 	var out := []
 	var ids := em.ids_of_type("fire")
@@ -498,7 +498,7 @@ static func wild_fires(a: GameAuthority) -> Array:
 		var f: Dictionary = em.entities[id]
 		if is_wild(f):
 			out.append(f)
-	a.set_meta("wild_fires", [em.adds_removes, out, em])
+	a.set_meta("wild_fires", [em.type_version(["fire"]), out, em])
 	return out
 
 
