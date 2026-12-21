@@ -187,7 +187,7 @@ static func strike(a: GameAuthority, pid: int, id: int, cell: int) -> Dictionary
 		return a._fail(pid, busy)
 	if not Crafting.tool_ok(r, ht[0]):
 		return a._fail(pid, "Hold %s on the hotbar to do this." % Crafting.tool_word(r))
-	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1])):
+	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1], ht[2])):
 		return {"ok": false, "reason": "rate"}
 	var kind := Skills.kind_of(r)
 	var lv := a.skill_level(pid, kind)
@@ -231,7 +231,7 @@ static func weave(a: GameAuthority, pid: int, id: int, cell: int, over: bool) ->
 	var busy := Hands.busy_reason(a, pid, ht[0], "weaving")
 	if busy != "":
 		return a._fail(pid, busy)
-	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1])):
+	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1], ht[2])):
 		return {"ok": false, "reason": "rate"}
 	var miss := missing(a, pid, r.get("extras", {}))
 	if miss != "" and Weaving.woven_count(e) == 0:
@@ -271,7 +271,7 @@ static func coil(a: GameAuthority, pid: int, id: int, e: Dictionary, cell: int, 
 		return a._fail(pid, why)
 	var r := Crafting.recipe_of(e)
 	var ht := a.held_tool(pid)
-	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1])):
+	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1], ht[2])):
 		return {"ok": false, "reason": "rate"}
 	var miss := missing(a, pid, r.get("extras", {}))
 	if miss != "":
@@ -374,7 +374,7 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	var miss := missing(a, pid, uses, dry)
 	if miss != "":
 		return a._fail(pid, "You need %s to %s." % [miss, str(sg["verb"]).to_lower()])
-	if not a._rate_ok(pid, Crafting.strike_seconds(sg, ht[0], ht[1])):
+	if not a._rate_ok(pid, Crafting.strike_seconds(sg, ht[0], ht[1], ht[2])):
 		return {"ok": false, "reason": "rate"}
 	e["hits"] = int(e["hits"]) + 1
 	ColdWork.hit(e, sg)
@@ -473,7 +473,7 @@ static func swing_seconds(a: GameAuthority, pid: int, e: Dictionary) -> float:
 	var ht := a.held_tool(pid)
 	if not Crafting.tool_ok(sg, ht[0]):
 		return 0.0
-	return Crafting.strike_seconds(sg, ht[0], ht[1])
+	return Crafting.strike_seconds(sg, ht[0], ht[1], ht[2])
 
 
 ## Pick an untouched workpiece back up, or abandon a started one.

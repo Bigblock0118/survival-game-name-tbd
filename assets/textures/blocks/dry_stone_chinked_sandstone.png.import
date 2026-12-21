@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dt7lyco5fk31b"
+path="res://.godot/imported/dry_stone_chinked_sandstone.png-c0b488793047dc98e4c73d4df933dfdd.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/dry_stone_chinked_sandstone.png"
+dest_files=["res://.godot/imported/dry_stone_chinked_sandstone.png-c0b488793047dc98e4c73d4df933dfdd.image"]
+
+[params]
+

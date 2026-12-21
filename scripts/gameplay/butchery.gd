@@ -66,24 +66,26 @@ static func _spec(tool_id: String) -> Dictionary:
 	return ToolDefs.tool_data(tool_id).get("butcher", {})
 
 
-static func swing_seconds(tool_id: String, q: float) -> float:
-	return float(_spec(tool_id).get("swing", 0.7)) / Quality.tool_speed(q)
+## `edge`: the cut speed of the tool's edge (ToolDefs.cut_speed: obsidian
+## cuts faster; Block, question 1040).
+static func swing_seconds(tool_id: String, q: float, edge := 1.0) -> float:
+	return float(_spec(tool_id).get("swing", 0.7)) / (Quality.tool_speed(q) * maxf(edge, 0.1))
 
 
-static func swings_needed(e: Dictionary, tool_id: String) -> int:
+static func swings_needed(e: Dictionary, tool_id: String, edge := 1.0) -> int:
 	var st := current(e)
-	return maxi(1, ceili(float(st.get("swings", 1)) / maxf(0.1, float(_spec(tool_id).get("speed", 1.0))) - 0.0001))
+	return maxi(1, ceili(float(st.get("swings", 1)) / maxf(0.1, float(_spec(tool_id).get("speed", 1.0)) * edge) - 0.0001))
 
 
-static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
+static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float, edge := 1.0) -> Dictionary:
 	if not can_butcher(tool_id):
 		return a._fail(pid, "Butcher it with a sharp edge: a sharp flake, stone knife, scraper or hand axe.")
 	var st := current(e)
 	if st.is_empty():
 		return a._fail(pid, "")
-	if not a._rate_ok(pid, swing_seconds(tool_id, q)):
+	if not a._rate_ok(pid, swing_seconds(tool_id, q, edge)):
 		return {"ok": false, "reason": "rate"}
-	var need := swings_needed(e, tool_id)
+	var need := swings_needed(e, tool_id, edge)
 	e["work"] = int(e["work"]) + 1
 	var res := {"ok": true, "action": "butcher", "verb": st["verb"], "progress": float(e["work"]) / need}
 	if int(e["work"]) < need:
