@@ -4,6 +4,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 
 - Textures: every block in the game has 64×64 art per 1 m face in one texture array, mapped by world position so cells show their quarter.
   `data/textures.json` lists block faces (`top`, `side`, `bottom` or `all`, each a list of variants picked per block) and item icons; `BlockTextures` loads them and the mesher writes a layer per vertex.
+  A textured face's vertex colour is its face shade only, with no per-block brightness tint, so neighbouring blocks of one material match (Kyle, 2026-12-21; `ChunkMesher._col`); untextured faces keep the per-block tint (`ChunkMesher._tint`).
   Path edges (asked for by Block, 2026-12-20: trampled paths look natural, not like squares of dirt): ground tops carry a wear (`worn` in `blocks.json`: 1 grass and cut sod, 2 trodden grass, 3 trail earth, 4 packed earth), and where a top meets tops of another wear the mesher packs its own and its 8 neighbours' wear into the top face's UV.y as base-5 digits (`ChunkMesher._edge_code`; UV.y is otherwise used only on side faces).
   `blocks.gdshader` (`path_edge`) then shows, at each point, the wear whose ground is nearest, pushed by a world-position noise (`EDGE_FRAY` 0.3 m per step of wear), so a path frays into the grass and its stages into each other across block borders; the other wears' textures come from the `worn_layers` uniform (`ChunkMesher.worn_layers`).
   It adds no vertices or draw calls: only faces at a path's edge read one or two more texture layers.

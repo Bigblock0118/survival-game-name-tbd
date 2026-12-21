@@ -63,13 +63,17 @@ static func _face(d: int) -> int:
 	return 0 if d == 2 else (2 if d == 3 else 1)
 
 
-## Vertex colour: shade and tint only on a textured face (the texture carries
-## the colour); the material's flat colour on an untextured one.
+## Vertex colour: face shade only on a textured face (the texture and its
+## look variants carry the colour, so neighbouring blocks of one material
+## match; a per-block brightness tint there showed as a patchwork of light
+## and dark squares on open ground: Kyle, 2026-12-21); the material's flat
+## colour with shade and the per-block tint on an untextured one.
 static func _col(colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array,
 		m: int, d: int, tint: float) -> Color:
-	var k: float = shade[d] * tint
 	if tex[m * BlockTextures.STRIDE + _face(d) * 2 + 1] > 0:
-		return Color(k, k, k, 1.0)
+		var s: float = shade[d]
+		return Color(s, s, s, 1.0)
+	var k: float = shade[d] * tint
 	var c: Color = colors[m if d == 2 else side_as[m]]
 	return Color(c.r * k, c.g * k, c.b * k, 1.0)
 
