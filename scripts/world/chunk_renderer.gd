@@ -59,6 +59,18 @@ var last_mesh_ms := 0.0
 var mesh_ms_samples: Array[float] = []
 var edit_latency_ms := 0.0       # dirty -> uploaded, last edit
 var _dirty_time := {}            # Vector3i -> ticks usec when first queued
+## The middle distance drawn a group of chunks at a time (Q1550, the draw call
+## pass): GroundGroups. A chunk keeps its opaque and water arrays here while
+## it has a mesh, so its group can join them.
+var groups := GroundGroups.new()
+var join_ground := true           # false: every chunk drawn on its own (pixel checks of the joins)
+var _arrays := {}                 # Vector3i -> [opaque arrays, water arrays]
+var _bounds := {}                 # Vector3i -> its whole mesh's bounds (local)
+var _unjoin := {}                 # group -> {chunk -> its whole mesh made again}: splitting
+var _refetch := {}                # Vector3i -> true: meshed again for its arrays (its group wants to join)
+var _drop_cam := Vector3(INF, INF, INF)   # where arrays out of every group's reach were last let go
+const DROP_M := 16.0              # camera movement between those passes
+var _shadows := true
 
 
 func _init(w: VoxelWorld) -> void:
@@ -305,6 +317,8 @@ func _process_step(_delta: float) -> void:
 	_collect_dirty()
 	_dispatch()
 	_upload(upload_budget)
+	if focus_node != null and is_instance_valid(focus_node):
+		_step_groups(focus_node.global_position)
 
 
 ## Metres around the focus that get meshed.
@@ -466,6 +480,7 @@ func _exit_tree() -> void:
 	for t in _tasks:
 		WorkerThreadPool.wait_for_task_completion(t)
 	_tasks.clear()
+	groups.wait_all()
 
 
 ## Queue a mesh result for upload (worker thread side).
@@ -522,6 +537,21 @@ func _apply(res: Dictionary) -> void:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, wa)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, water_material)
 	_set_mesh(cc, mesh)
+	_bounds[cc] = mesh.get_aabb()
+	var mid: Variant = null
+	if not op.is_empty():
+		mid = Vector3(cc * VoxelDefs.CHUNK) + mesh.get_aabb().get_center()
+	groups.set_chunk(cc, mid)
+	_refetch.erase(cc)
+	if groups.keeps(GroundGroups.group_of(cc)):
+		_arrays[cc] = [op, wa]
+	else:
+		_arrays.erase(cc)
+	if groups.is_drawn(cc):
+		_show_water_only(cc)
+	var g := GroundGroups.group_of(cc)
+	if _unjoin.has(g):
+		(_unjoin[g] as Dictionary)[cc] = mesh   # this one is ready already
 	total_tris += int(res["tris"]) - int(_tris.get(cc, 0))
 	_tris[cc] = int(res["tris"])
 
@@ -553,6 +583,13 @@ func _set_mesh(cc: Vector3i, mesh: ArrayMesh, keep_pieces := false) -> void:
 			_instances.erase(cc)
 		total_tris -= int(_tris.get(cc, 0))
 		_tris.erase(cc)
+		_arrays.erase(cc)
+		_bounds.erase(cc)
+		_refetch.erase(cc)
+		groups.set_chunk(cc, null)
+		var g := GroundGroups.group_of(cc)
+		if _unjoin.has(g):
+			(_unjoin[g] as Dictionary).erase(cc)
 		return
 	if mi == null:
 		mi = MeshInstance3D.new()
@@ -561,6 +598,8 @@ func _set_mesh(cc: Vector3i, mesh: ArrayMesh, keep_pieces := false) -> void:
 		add_child(mi)
 		_instances[cc] = mi
 	mi.mesh = mesh
+	mi.custom_aabb = AABB()
+	mi.visible = true
 
 
 func set_view_distance(d: float) -> void:
@@ -580,6 +619,173 @@ func set_shadows(on: bool) -> void:
 	for n in _pieces.values():
 		for c in (n as Node3D).get_children():
 			(c as GeometryInstance3D).cast_shadow = mode
+	_shadows = on
+	for n in groups._nodes.values():
+		(n as MeshInstance3D).cast_shadow = mode
+
+
+## Groups of chunks in the middle distance drawn as one mesh (GroundGroups):
+## split those no longer safe to join, start joins on the workers and swap
+## finished ones in.
+func _step_groups(focus: Vector3) -> void:
+	var cam := focus
+	var vp := get_viewport()
+	var c3 := vp.get_camera_3d() if vp != null else null
+	if c3 != null:
+		cam = c3.global_position
+	if not join_ground:
+		for g in groups.drawn.keys():
+			_split(g, true)
+		groups._want.clear()
+		groups._dirty.clear()
+		groups.recheck()
+		return
+	var split: Array = groups.check(cam, focus, view_distance)
+	for g in split[0]:
+		_split(g, true)
+	for g in split[1]:
+		if groups.drawn.has(g) and not _unjoin.has(g):
+			_unjoin[g] = {}
+	var made := 0
+	for g in _unjoin.keys():
+		if made < GroundGroups.SPLIT_MESHES:
+			made += _split(g, false, GroundGroups.SPLIT_MESHES - made)
+	for g in groups.to_build():
+		var parts: Array = []
+		var members := {}
+		var missing := false
+		for cc in groups._chunks[g]:
+			if not _arrays.has(cc):
+				# Let go while far: meshed again (on the workers) for its arrays.
+				missing = true
+				if not _refetch.has(cc) and not _in_flight.has(cc) and not _pending.has(cc):
+					_refetch[cc] = true
+					_pending.append(cc)
+				continue
+			var a: Array = _arrays[cc]
+			if (a[0] as Array).is_empty():
+				continue
+			parts.append([Vector3(cc * VoxelDefs.CHUNK), a[0]])
+			members[cc] = true
+		if not missing and groups.room() > 0:
+			groups.start(g, parts, members)
+	for r in groups.take_results():
+		_join(r[0], r[1], r[2])
+	# Let go of the arrays of chunks no group can join soon.
+	if groups.checked and cam.distance_to(_drop_cam) >= DROP_M:
+		_drop_cam = cam
+		for cc in _arrays.keys():
+			if not groups.keeps(GroundGroups.group_of(cc)):
+				_arrays.erase(cc)
+
+
+## A finished join: its node draws `members`, whose own nodes keep only water.
+func _join(g: Vector2i, arrays: Array, members: Dictionary) -> void:
+	_unjoin.erase(g)
+	var old: Dictionary = groups.drawn.get(g, {})
+	for cc in old:
+		if not members.has(cc):
+			_show_whole(cc, _whole_mesh(cc))
+	var mi: MeshInstance3D = groups._nodes.get(g)
+	if (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		if mi != null:
+			mi.queue_free()
+			groups._nodes.erase(g)
+		groups.drawn.erase(g)
+		return
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, opaque_material)
+	if mi == null:
+		mi = MeshInstance3D.new()
+		mi.position = Vector3(g.x * GroundGroups.GROUP * VoxelDefs.CHUNK, 0, g.y * GroundGroups.GROUP * VoxelDefs.CHUNK)
+		add_child(mi)
+		groups._nodes[g] = mi
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.mesh = mesh
+	groups.drawn[g] = members
+	for cc in members:
+		_show_water_only(cc)
+
+
+## Back to single chunks: makes the chunks' own meshes again, at most `budget`
+## of them (all with `now`), and once all are made swaps them in for the
+## group's node. Returns how many it made.
+func _split(g: Vector2i, now: bool, budget := 0) -> int:
+	var made := 0
+	if groups.drawn.has(g):
+		var ready: Dictionary = _unjoin.get(g, {})
+		_unjoin[g] = ready
+		for cc in groups.drawn[g]:
+			if ready.has(cc):
+				continue
+			if not now and made >= budget:
+				return made
+			ready[cc] = _whole_mesh(cc)
+			made += 1
+		for cc in ready:
+			_show_whole(cc, ready[cc])
+	_unjoin.erase(g)
+	groups.drawn.erase(g)
+	var mi: MeshInstance3D = groups._nodes.get(g)
+	if mi != null:
+		mi.queue_free()
+		groups._nodes.erase(g)
+	return made
+
+
+## A chunk's whole mesh made again from its arrays.
+func _whole_mesh(cc: Vector3i) -> ArrayMesh:
+	var a: Array = _arrays.get(cc, [[], []])
+	var op: Array = a[0]
+	var wa: Array = a[1]
+	if op.is_empty() and wa.is_empty():
+		return null
+	var mesh := ArrayMesh.new()
+	if not op.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, op)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, opaque_material)
+	if not wa.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, wa)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, water_material)
+	return mesh
+
+
+## A chunk drawn by its group: its own node keeps only its water, with the
+## whole chunk's bounds so the engine hides and sorts it as before; its own
+## opaque mesh is let go.
+func _show_water_only(cc: Vector3i) -> void:
+	var mi: MeshInstance3D = _instances.get(cc)
+	if mi == null:
+		return
+	var wa: Array = (_arrays.get(cc, [[], []]) as Array)[1]
+	if wa.is_empty():
+		mi.mesh = null
+		mi.visible = false
+		return
+	var water := ArrayMesh.new()
+	water.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, wa)
+	water.surface_set_material(0, water_material)
+	mi.mesh = water
+	mi.custom_aabb = _bounds.get(cc, AABB())
+	mi.visible = true
+
+
+func _show_whole(cc: Vector3i, mesh: ArrayMesh) -> void:
+	var mi: MeshInstance3D = _instances.get(cc)
+	if mi == null or mesh == null:
+		return
+	mi.mesh = mesh
+	mi.custom_aabb = AABB()
+	mi.visible = true
+
+
+func group_count() -> int:
+	return groups.group_count()
+
+
+func merged_chunk_count() -> int:
+	return groups.joined_chunk_count()
 
 
 func chunk_mesh_count() -> int:
