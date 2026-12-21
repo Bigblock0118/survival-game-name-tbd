@@ -805,6 +805,9 @@
 						"[b]Straining.[/b] Set a container down (a bark tub, bucket, trough or pot), carry a {item:cloth} or a {item:grass_basket} to strain through, and right-click the mash onto the container. The juice runs in and the {item:berry_pulp|pulp} stays in your hands. A cloth wrings out the most juice; a grass basket leaves more in the pulp. Draw the juice off into a waterskin or a cup to drink it.",
 						"[b]The juice press.[/b] Once you have a copper knife or chisel to cut its wooden screw, a {item:juice_press} wrings out more juice than any cloth. Set it down, right-click mash into its slatted basket (up to six), and hold the left mouse button on it to turn the crank: every few turns the board squeezes one mash down and its juice runs into the trough. Right-click a container on the press to draw the juice off; E takes out the pulp, then any mash left, then the press itself once its trough is empty.",
 						"[b]Stains and dye.[/b] Mash strained through a {item:cloth} leaves the cloth stained with the juice: red from raspberries and blackberries, purple from elderberries. To dye cloth on purpose, set a container of berry juice down and right-click a {item:cloth} or a cloth garment, blanket or bag onto it: a little juice soaks in and the piece comes out dyed a deeper colour. Dyed pieces keep their colour in the pack, on the ground and when worn, and stack only with others dyed the same.",
+						"[b]Jam.[/b] Mash boiled down with honey keeps for months. Lay {item:berry_mash} or {item:elderberry_mash} on a surface beside a fire and work it with a {item:honeycomb}, honey or {item:birch_syrup}: two pots of {item:berry_jam} or {item:elderberry_jam}. The cooking makes elderberries safe to eat.",
+						"[b]Berry paint.[/b] Right-click {item:berry_pulp} (crimson) or {item:elderberry_pulp} (purple) onto a block face and it daubs a mark like water paint. Berry colours are soft: they fade within days and the rain washes them off.",
+						"[b]Berry mead.[/b] Stir liquid honey into a set-down container of berry or elderberry juice (right-click the honey onto it) and the juice turns to honeyed juice. Keep it from leaking and, after a few days, it ferments into berry mead, which sours into vinegar if left open to the air.",
 						"[b]Elderberry juice[/b] is raw, and upsets the stomach like pond water: boil it in a pot first (see {entry:boiling|boiling}).",
 						"[b]Berry wine.[/b] Juice left about two days in a container that doesn't leak ferments into berry wine. Like mead and birch wine, berry wine left open to the air sours into vinegar in a few days: a lid or a stoppered skin keeps it.",
 						"Pulp still holds a little food, or goes in the compost."
@@ -1001,7 +1004,7 @@
 						"[b]Boughs.[/b] Press E on a standing tree, or on a felled log, with a flake, a knife or an axe in hand to lop a {item:boughs|bough}. A tree has a few within reach and grows them back over a couple of weeks. Right-click boughs onto a rafter like any other covering: a bough roof keeps rain off and goes up fast, but keeps less heat in than thatch. Boughs piled between stakes make a {recipe:brush_wall}, a windbreak that closes a gap but holds little heat.",
 						"[b]Pole uprights.[/b] A {recipe:pole_upright} is a pole trimmed and pointed. It stands like a post but is slight: it carries walls and light roofs (boughs, thatch, bark), not a hewn beam or a sod roof, so a lean-to needs no raw timber but a heavy roof still wants real posts.",
 						"[b]Tamping.[/b] Loose dirt and loose clay slump. Hold a pole, raw timber, a post or a wall log and hold the left mouse button on a loose cell to ram it down into packed earth, which stands where it is. Raw timber packs faster than a pole, and a {recipe:tamping_rammer} (raw timber hewn flat at the foot, with two stick handles lashed across a neck) packs fastest: one swing packs loose dirt, two pack clay or gravel, and each swing rams a patch of four cells, two by two, at once (the outline shows which). Tamp {item:gravel} the same way into a gravel path: it stands, and it is as quick to walk on as a well-worn trail.",
-						"[b]Dry stone.[/b] With rubble in hand, press C to switch between tipping it and fitting it. Fitted rubble is set stone by stone into a dry stone cell that doesn't slump, so a low wall goes up without clay or mortar. Granite, limestone, sandstone, shale, basalt and obsidian all fit. Press moss or daub into the joints (right-click one {item:sphagnum|sphagnum moss} or one {item:daub} onto a cell) to chink it: chinked dry stone keeps more heat in. Hold E on a dry stone cell to take the rubble back.",
+						"[b]Dry stone.[/b] With rubble in hand, press C to switch between tipping it and fitting it. Fitted rubble is set stone by stone into a dry stone cell that doesn't slump, so a low wall goes up without clay or mortar. Granite, limestone, sandstone, shale, basalt and obsidian all fit. Press moss or daub into the joints (right-click one {item:sphagnum|sphagnum moss} or one {item:daub} onto a cell) to pack it: moss gives moss-packed dry stone and daub gives clay-packed dry stone, and both keep more heat in. Hold E on a dry stone cell to take the rubble back.",
 						"[b]Cob.[/b] Tread {item:clay}, {item:sand} and chopped grass together into {recipe:cob} and right-click it down like loose earth. Cob stands where you set it, so a thick earth wall goes up cell by cell and keeps heat in well. Broken down, it is loose clay again.",
 						"[b]Daub.[/b] Knead {item:clay} with chopped grass into {recipe:daub}, then right-click two onto a {item:wattle_panel}: daubed wattle keeps in far more heat than bare wattle. Taking it down gives the panel back.",
 						"[b]Log walls.[/b] Hew raw timber flat on two sides into a {recipe:wall_log} and stand it like a panel. Right-click two handfuls of {item:sphagnum} moss or one daub into its seams to chink it, which keeps more heat in."
@@ -1037,6 +1040,17 @@
 						"{img:roof_corners}",
 						"[b]Corners.[/b] A covering is laid as a straight piece unless you press C while holding it, which switches to corners (press again for straight). Where two rows rising different ways meet, a corner piece round the outside becomes a hip, in an inside angle a valley. Either row it joins holds it up. Keep it on straight for a gable's overhang.",
 						"Under a roof you're [b]covered[/b]; with walls too you have a room (see {entry:shelter|rooms and shelter})."
+					]
+				},
+				{
+					"id": "rope_works",
+					"title": "Rope ladders",
+					"text": [
+						"A {recipe:rope_ladder} is two {item:rope|laid ropes} with stick rungs knotted between them, rolled up to carry. It reaches {m:4}.",
+						"[b]Hanging it.[/b] Stand on top near an edge and right-click the ladder onto the ground in front of you, toward the drop: you peg it there and let it down over the edge, and it hangs against the face until it meets the ground or runs out. The peg needs firm ground; it won't hold in a loose heap.",
+						"[b]Climbing.[/b] Walk into the ladder to take hold (or fall past it and you grab it). W climbs, S climbs down, A and D shift across the rungs, and Space lets go. Climbing up past the top steps you over the edge.",
+						"Both hands are on the rungs, so you can't climb with a heavy load or with a hauler hitched to you: leave some of it behind, or hoist it up.",
+						"E at the top pulls the peg and rolls the ladder up again."
 					]
 				},
 				{
@@ -1292,8 +1306,10 @@
 		"elderberries_boiled": "Boil {item:elderberries} or {item:elderberries_dried} in a bark pot (see {entry:boiling|boiling}).",
 		"berry_mash": "Pound four handfuls of {item:raspberries} or {item:blackberries} in a {item:mortar_stone} (see {entry:juicing|berry juice}).",
 		"elderberry_mash": "Pound four handfuls of {item:elderberries} in a {item:mortar_stone} (see {entry:juicing|berry juice}).",
-		"berry_pulp": "Left over when {item:berry_mash} is squeezed into juice (see {entry:juicing|berry juice}).",
-		"elderberry_pulp": "Left over when {item:elderberry_mash} is squeezed into juice (see {entry:juicing|berry juice}).",
+		"berry_pulp": "Left over when {item:berry_mash} is squeezed into juice (see {entry:juicing|berry juice}). Smeared on a block face it paints a crimson mark that fades and washes off.",
+		"elderberry_pulp": "Left over when {item:elderberry_mash} is squeezed into juice (see {entry:juicing|berry juice}). Smeared on a block face it paints a purple mark that fades and washes off.",
+		"berry_jam": "Lay {item:berry_mash} on a surface beside a fire and work it with honey, a honeycomb or birch syrup. Honey keeps it for months.",
+		"elderberry_jam": "Lay {item:elderberry_mash} on a surface beside a fire and work it with honey, a honeycomb or birch syrup. The cooking makes the elderberries safe to eat; it keeps for months.",
 		"juice_press": "Hew two {item:hewn_beam|hewn beams} into a frame and cut a wooden screw with a copper edge, then add a plank basket and trough, stakes and cord for the crank (see {entry:juicing|berry juice}).",
 		"dandelion_greens": "Dandelions grow scattered in the open meadows further from the stream. E gathers 3 greens; a picked patch grows back in about two game days. A young patch gives 1 tender green.",
 		"fish_raw": "Brown trout swim in the river, streams and ponds; pike and perch keep to the ponds and the river, and eels come out at night. Spear one in the water (a {item:wooden_spear}, left click), then gut the carcass with a sharp edge ({item:chert_flake}, {item:stone_knife}, {item:scraper} or {item:stone_hand_axe}, hold the left mouse button).",

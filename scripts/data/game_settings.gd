@@ -27,7 +27,7 @@ const PRESETS := [
 const OPTIONS := [
 	["graphics", "preset", 1, "choice", [0, 1, 2, -1], "Preset"],
 	["graphics", "view_m", 160, "range", [64, 400, 16], "View distance"],
-	["graphics", "grass_m", 92, "choice", [0, 24, 46, 70, 92], "Grass distance"],   # how far tall grass is drawn (Block, question 1274; TallGrassView.reach_for)
+	["graphics", "grass_m", 92, "choice", [0, 24, 46, 70, 92, 128], "Grass distance"],   # how far tall grass is drawn (Block, question 1274; 128 m added by Kyle, 2026-12-21; TallGrassView.reach_for)
 	["graphics", "tree_m", 60, "choice", [30, 45, 60], "Tree detail distance"],   # where built trees hand over to their far view (Block, question 1612; EntityViews.set_tree_distance)
 	["graphics", "shadows", true, "bool", [], "Shadows"],
 	["graphics", "shadow_m", 60, "range", [20, 160, 10], "Shadow distance"],

@@ -1,7 +1,8 @@
 extends RefCounted
 ## Smoke checks for the Grass distance option (Block, question 1274: "make
 ## grass distance a Graphics option (46, 70, 92 m), so a weaker card can pull
-## it in; 92 m stays the High default"): the option and its presets, the
+## it in; 92 m stays the High default"; Kyle added 128 m, 2026-12-21, with
+## the far tufts thinned out by distance): the option and its presets, the
 ## reach it gives with a view distance, and a drawn meadow following it. Own
 ## file so parallel branches don't collide in smoke_test.gd; run from there
 ## with `t` = the smoke test.
@@ -22,8 +23,8 @@ static func run(t) -> void:
 
 static func _option(t) -> void:
 	var o := GameSettings.option("graphics", "grass_m")
-	t.check(not o.is_empty() and int(GameSettings.get_value("graphics", "grass_m")) == int(TallGrassView.DRAW_M) and (o[4] as Array) == [0, 24, 46, 70, 92],
-		"Graphics has a Grass distance option: Off, 24, 46, 70 or 92 m, 92 unless changed")
+	t.check(not o.is_empty() and int(GameSettings.get_value("graphics", "grass_m")) == int(TallGrassView.DRAW_M) and (o[4] as Array) == [0, 24, 46, 70, 92, 128],
+		"Graphics has a Grass distance option: Off, 24, 46, 70, 92 or 128 m, 92 unless changed")
 	GameSettings.use_preset(2, false)
 	var high := int(GameSettings.get_value("graphics", "grass_m"))
 	GameSettings.use_preset(0, false)
@@ -46,15 +47,25 @@ static func _option(t) -> void:
 
 static func _reach(t) -> void:
 	var v := TallGrassView
-	t.check(v.reach_for(300.0, 92.0) == 92.0 and v.reach_for(300.0, 70.0) == 70.0 and v.reach_for(300.0, 46.0) == 46.0 and v.reach_for(300.0) == v.DRAW_M,
+	t.check(v.reach_for(300.0, 92.0) == 92.0 and v.reach_for(300.0, 70.0) == 70.0 and v.reach_for(300.0, 46.0) == 46.0 and v.reach_for(300.0, 128.0) == 128.0 and v.reach_for(300.0) == v.DRAW_M,
 		"on a long view the grass reaches the chosen distance")
 	t.check(v.reach_for(96.0, 92.0) == 96.0 - v.VIEW_MARGIN_M and v.reach_for(96.0, 70.0) == 70.0 and v.reach_for(64.0, 70.0) == 64.0 - v.VIEW_MARGIN_M
-		and v.reach_for(30.0, 92.0) == v.MIN_REACH_M and v.reach_for(300.0, 10.0) == v.MIN_REACH_M and v.reach_for(300.0, 500.0) == v.DRAW_M,
-		"a short view distance still holds the grass inside it, and it is never under %d m or over %d m" % [int(v.MIN_REACH_M), int(v.DRAW_M)])
+		and v.reach_for(30.0, 92.0) == v.MIN_REACH_M and v.reach_for(300.0, 10.0) == v.MIN_REACH_M and v.reach_for(300.0, 500.0) == v.MAX_DRAW_M
+		and v.reach_for(96.0, 128.0) == 96.0 - v.VIEW_MARGIN_M and v.reach_for(160.0, 128.0) == 128.0,
+		"a short view distance still holds the grass inside it, and it is never under %d m or over %d m" % [int(v.MIN_REACH_M), int(v.MAX_DRAW_M)])
 	t.check(v.reach_for(96.0, 24.0) == 24.0 and v.reach_for(300.0, 0.0) == 0.0 and v.reach_for(96.0, 0.0) == 0.0,
 		"Low's 24 m is a reach of its own, and Off draws none (question 1611)")
 	t.check(v.fade_band(92.0) == v.FADE_BAND_M and v.fade_band(46.0) == v.FADE_BAND_M and v.fade_band(24.0) < v.FADE_BAND_M and v.fade_band(24.0) > 0.0,
 		"the fade band keeps its width from 46 m up and narrows on 24 m, so the near grass isn't thinned")
+	# Only the distant tufts thin out with distance (Kyle, 2026-12-21), from
+	# THIN_M.x on, down to THIN_KEEP of the stands, the kept ones wider.
+	var dist_mat := v._material(true, v.LOD_CUBES.size())
+	var near_mat := v._material(true, 0)
+	var thin: Vector3 = dist_mat.get_shader_parameter("grass_thin")
+	var off = near_mat.get_shader_parameter("grass_thin")
+	t.check(thin == Vector3(v.THIN_M.x, v.THIN_M.y, v.THIN_KEEP) and off == null and v.THIN_M.x > v.LOD_DISTANT_M.y and v.THIN_M.y >= v.MAX_DRAW_M
+		and v.THIN_KEEP > 0.0 and v.THIN_KEEP < 1.0 and float(dist_mat.get_shader_parameter("grass_widen")) > 0.0,
+		"the distant tufts alone thin out past %d m, to %d%% of the stands at %d m, the kept ones wider" % [int(v.THIN_M.x), int(v.THIN_KEEP * 100.0), int(v.THIN_M.y)])
 	GameSettings.set_value("graphics", "view_m", 160, false)
 	GameSettings.set_value("graphics", "grass_m", 70, false)
 	t.check(v.wanted_reach() == 70.0, "the view asks for the reach the options give")
@@ -94,8 +105,62 @@ static func _view(t, site: Vector3i) -> void:
 	GameSettings.set_value("graphics", "grass_m", 92, false)
 	_settle(view)
 	t.check(view._reach == TallGrassView.DRAW_M and view._cols.size() == full, "put back to 92 m, the far grass comes again (%d columns)" % view._cols.size())
+	_thinned(t, view, follow.position)
 	view.queue_free()
 	follow.queue_free()
+
+
+## Far tiles are sent only the tufts they can show (Kyle, 2026-12-21): a
+## tile keeps its tufts by thinning number, lowest first, and the MultiMesh
+## draws only the first of them where the shader would fold the rest away.
+static func _thinned(t, view: TallGrassView, p: Vector3) -> void:
+	var v := TallGrassView
+	t.check(v.thin_keep(0.0) == 1.0 and v.thin_keep(v.THIN_M.x) == 1.0 and is_equal_approx(v.thin_keep(v.THIN_M.y), v.THIN_KEEP)
+		and v.thin_keep(500.0) == v.thin_keep(v.THIN_M.y) and v.thin_keep(70.0) < v.thin_keep(60.0),
+		"every far stand is drawn up to %d m, then fewer with distance" % int(v.THIN_M.x))
+	view._levels_dirty = true
+	view._show_levels()
+	var ordered := true
+	var all_in := true
+	var held := 0
+	var sent := 0
+	var cut_far := 0
+	var whole_near := true
+	var covered := true
+	for tc: Vector2i in view._tiles:
+		var tile: Dictionary = view._tiles[tc]
+		var mm: MultiMesh = (tile["node"] as MultiMeshInstance3D).multimesh
+		var buf := mm.buffer
+		var n := mm.instance_count
+		var cuts: PackedInt32Array = tile["cuts"]
+		var from_cols := 0
+		for i in v.DISTANT_TILE * v.DISTANT_TILE:
+			var cc := Vector2i(tc.x * v.DISTANT_TILE + i % v.DISTANT_TILE, tc.y * v.DISTANT_TILE + i / v.DISTANT_TILE)
+			if view._cols.has(cc) and (view._cols[cc] as Dictionary).has("dbuf"):
+				from_cols += int(view._cols[cc]["dcount"])
+		all_in = all_in and n == from_cols and cuts.size() == v.THIN_STEPS + 1 and cuts[v.THIN_STEPS] == n and v.tile_sent(cuts, 1.0) == n
+		for b in v.THIN_STEPS:
+			for i in range(cuts[b], cuts[b + 1]):
+				var num := fposmod(buf[i * 16 + 15] * 2.0, 1.0)
+				var own := v.thin_number(t.world.world_seed, floori(buf[i * 16 + 3]), floori(buf[i * 16 + 11]))
+				ordered = ordered and int(num * v.THIN_STEPS) == b and absf(num - own) < 0.0001
+		if not bool(tile["on"]):
+			continue
+		var d := v.tile_distance(tc, p)
+		var vis := mm.visible_instance_count if mm.visible_instance_count >= 0 else n
+		held += n
+		sent += vis
+		if d < v.THIN_M.x:
+			whole_near = whole_near and vis == n
+		elif vis < n:
+			cut_far += 1
+		# Whatever the shader can show anywhere in the tile is sent.
+		var keep := v.thin_keep(d)
+		for i in range(vis, n):
+			covered = covered and fposmod(buf[i * 16 + 15] * 2.0, 1.0) >= keep
+	t.check(all_in and ordered, "a tile holds every distant tuft of its columns, in runs by thinning number, each tuft carrying its own")
+	t.check(whole_near and cut_far > 0 and covered and sent < held,
+		"far tiles are sent only the tufts they can show (%d of %d here; %d tiles cut), near ones all of theirs" % [sent, held, cut_far])
 
 
 ## Step `view` until it has taken the options in and has nothing left to find.

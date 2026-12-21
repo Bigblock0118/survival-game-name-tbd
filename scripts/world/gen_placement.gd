@@ -193,30 +193,58 @@ static func _note_cached(gen: WorldGenerator, cc: Vector2i) -> void:
 	gen._cache_cols[q][cc] = true
 
 
-## Region r was just made: drop the cached trees and clumps (`_tree_cache`,
-## `_clump_cache`) of the columns that every region able to read them has
-## made, in r and the regions round it, since nothing reads them again
+## Region r was just made: the cached trees and clumps (`_tree_cache`,
+## `_clump_cache`) of the columns in r and the regions round it are looked at
+## again, a few a frame (`drop_some`), and those of the columns every region
+## able to read them has made are dropped, since nothing reads them again
 ## (efficiency audit, question 1602: over a walk of 2 km they held ~600 MB).
-## The others wait for their neighbour region. Entities come out the same:
-## a column still to be placed finds every entry it can read.
+## The others wait for their neighbour region. Entities come out the same: a
+## column still to be placed finds every entry it can read.
 static func drop_settled(gen: WorldGenerator, r: Vector2i) -> void:
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
 			var q := r + Vector2i(dx, dz)
-			var cols = gen._cache_cols.get(q)
-			if cols == null:
-				continue
-			var left := {}
-			for cc in cols:
-				if _settled(gen, cc):
-					gen._tree_cache.erase(cc)
-					gen._clump_cache.erase(cc)
-				else:
-					left[cc] = true
-			if left.is_empty():
-				gen._cache_cols.erase(q)
-			else:
-				gen._cache_cols[q] = left
+			if gen._cache_cols.has(q) and not gen._cache_check.has(q):
+				gen._cache_check.append(q)
+
+
+## Time a frame spends dropping cached trees and clumps (`drop_some`):
+## freeing a region's millions of clump entries in one go held a frame
+## ~100 ms.
+const DROP_BUDGET_US := 1000
+
+
+## Look through the regions `drop_settled` queued for about `budget_us`
+## (all of them when < 0), dropping the settled columns' cache entries.
+static func drop_some(gen: WorldGenerator, budget_us := DROP_BUDGET_US) -> void:
+	var t0 := Time.get_ticks_usec()
+	while not gen._cache_check.is_empty():
+		var q: Vector2i = gen._cache_check[0]
+		var cols: Dictionary = gen._cache_cols.get(q, {})
+		var st: Dictionary = gen._cache_scan
+		if st.get("q") != q:
+			st.clear()
+			st["q"] = q
+			st["keys"] = cols.keys()
+			st["i"] = 0
+		var keys: Array = st["keys"]
+		var i: int = st["i"]
+		while i < keys.size():
+			var cc: Vector2i = keys[i]
+			i += 1
+			if _settled(gen, cc):
+				gen._tree_cache.erase(cc)
+				gen._clump_cache.erase(cc)
+				cols.erase(cc)
+			if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
+				break
+		st["i"] = i
+		if i < keys.size():
+			return
+		if cols.is_empty():
+			gen._cache_cols.erase(q)
+		gen._cache_check.pop_front()
+		st.clear()
 
 
 ## True when every region within CACHE_READ_COLS columns of cc is made (or
