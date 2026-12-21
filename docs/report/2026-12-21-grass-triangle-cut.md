@@ -17,4 +17,7 @@ Branch `claude/project-thread-wobyem`, pull request 357.
 - Tests: `tests/smoke_grass_cells.gd`, `smoke_grass_tone.gd`, `smoke_grass_distance.gd`, `smoke_grass_give_way.gd`.
 - Found on the way: colour previews rendered with `--rendering-driver opengl3` show the grass block much lighter than the game does (tall grass looked darker than the ground there, the opposite of the game).
   Render colour previews with the game's renderer (`--rendering-driver vulkan`; lavapipe on a machine without a graphics card) and the game's light (`WorldLighting`).
-- Not measured: frames per second on a real graphics card. Block's F10 benchmark on main and on this branch at High, without the debugger, is the test; his earlier Medium run was not clearly held back by the graphics card, so the cut may show more in the triangle count than in the frame rate.
+- Measured afterwards on a real graphics card (Block's F10 benchmark on his PC (2026-12-21, High, i7-12700F and RTX 4070, main with this in)): 6.4 million triangles a frame and 5.5 ms of graphics card time, against 12.3 million and 10.1 ms in his High run of 2026-12-20, which was before this and before the baked far tree views (the two aren't told apart).
+  The frame rate is unchanged, about 38 a second in the short sweep: the main thread's draw step (20 ms, 5 of it the renderer's own) holds the frame and follows the view distance (10.8 ms at 160 m, 8.2 ms at 96 m).
+  Grass distance: 25.8 ms a frame at 92 m, 25.8 at 70 m, 25.3 at 46 m, so the far grass costs next to nothing there; `TallGrassView` took 0.8 ms a frame (0.6 the day before).
+  In the first 20 seconds after loading, trees and things (`EntityViews`, 6.4 ms a frame) and new land (3.4 ms) held that sweep to 28 frames a second; that is outside this work.

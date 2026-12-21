@@ -56,8 +56,10 @@ static func refuse(wp: Dictionary, i: int) -> String:
 	if i < 0 or i >= s.length():
 		return "Nothing there."
 	if s[i] != " ":
-		return "That crossing is already woven."
+		return "That turn is already twisted." if Twisting.is_twist(r) else "That crossing is already woven."
 	if i / int(wp["w"]) != current_row(wp):
+		if Twisting.is_twist(r):
+			return "Twist strand by strand: finish strand %d first." % (current_row(wp) + 1)
 		return "Weave row by row: finish row %d first." % (current_row(wp) + 1)
 	return ""
 
@@ -86,8 +88,10 @@ static func progress(wp: Dictionary) -> float:
 static func describe_line(wp: Dictionary) -> String:
 	var r := Crafting.recipe_of(wp)
 	var row := current_row(wp)
-	return "%d of %d crossings woven%s.  Mistakes %d (more than %d and it must be unpicked)." % [woven_count(wp), total(r),
-		"" if row < 0 else ", row %d of %d" % [row + 1, int(wp["h"])], int(wp.get("mistakes", 0)), int(r.get("max_mistakes", 3))]
+	var wd := Twisting.words(r)
+	return "%d of %d %s %s%s.  Mistakes %d (more than %d and it %s)." % [woven_count(wp), total(r), wd["units"], wd["done"],
+		"" if row < 0 else ", %s %d of %d" % [wd["row"], row + 1, int(wp["h"])], int(wp.get("mistakes", 0)), int(r.get("max_mistakes", 3)),
+		"comes apart" if Twisting.is_twist(r) else "must be unpicked"]
 
 
 ## Data check for a weave recipe; returns error strings.

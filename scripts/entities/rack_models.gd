@@ -53,7 +53,7 @@ static func thread_look(material_id: String) -> Array:
 	return PlayerModel.cloth_look(material_id)
 
 
-## The rack for storage entity `e` (Storage.rack_of: "clothes", "tools" or "loom").
+## The rack for storage entity `e` (Storage.rack_of: "clothes", "tools", "loom" or "wheel").
 static func build(e: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Rack"
@@ -67,6 +67,8 @@ static func build(e: Dictionary) -> Node3D:
 		_hang_clothes(root, items)
 	elif kind == "loom":
 		loom(root, e.get("web", {}), items.size())
+	elif kind == "wheel":
+		SpinningWheelModel.build(root, e, items)   # the great wheel (question 1490)
 	else:
 		_tool_frame(root)
 		_lean_tools(root, items)
@@ -78,6 +80,8 @@ static func build(e: Dictionary) -> Node3D:
 static func size_of(kind: String) -> Vector3:
 	if kind == "loom":
 		return Vector3(LOOM_HALF + 0.05, LOOM_BEAM_Y + 0.12, 0.3)
+	if kind == "wheel":
+		return SpinningWheelModel.size()
 	return Vector3(CLOTHES_HALF + 0.05, CLOTHES_BAR_Y + 0.1, 0.22) if kind == "clothes" else Vector3(TOOL_HALF + 0.05, TOOL_HIGH_Y + 0.15, 0.3)
 
 

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://by67pwnqddich"
+path="res://.godot/imported/plant_wild_flax.png-044676840401976fa24c1491a1dccdc4.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_wild_flax.png"
+dest_files=["res://.godot/imported/plant_wild_flax.png-044676840401976fa24c1491a1dccdc4.image"]
+
+[params]
+

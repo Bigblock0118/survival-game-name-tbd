@@ -390,6 +390,7 @@ func _steps() -> Array:
 		["smoke_grog", func() -> void: load("res://tests/smoke_crucible.gd").run_grog(self, _find_flat_site(290, 220))],
 		["smoke_fireclay_pieces", func() -> void: load("res://tests/smoke_fireclay_pieces.gd").run(self, _find_flat_site(290, 220))],
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
+		["smoke_cordage", func() -> void: load("res://tests/smoke_cordage.gd").run(self, _find_flat_site(250, 270))],
 		["smoke_long_beds", func() -> void: load("res://tests/smoke_long_beds.gd").run(self, _find_flat_site(250, 280))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_mining", func() -> void: load("res://tests/smoke_mining.gd").run(self, _find_flat_site(320, 140))],
@@ -2897,8 +2898,11 @@ func _test_m2_crafting(site: Vector3i) -> void:
 	check(t_spade.contains("gold outline") and t_spade.contains("to make: Wooden spade"), "one pattern recipe: the message names it and says to strike it where it lies (\"%s\")" % t_spade)
 	var t_two := Workpieces.next_step_text("billet", "on the stump", GameData.recipes_for_input("billet"))
 	check(t_two.contains("Press E on it to choose what to make"), "raw timber (spade, bowl) asks which to make (\"%s\")" % t_two)
+	# Nettle stalks are twisted turn by turn since question 1493 (Block), so the one steps recipe is checked with moss.
+	var t_moss := Workpieces.next_step_text("sphagnum", "on the ground", GameData.recipes_for_input("sphagnum"))
+	check(t_moss.contains("Hold left mouse on it"), "one steps recipe: the message says to hold left mouse (\"%s\")" % t_moss)
 	var t_cord := Workpieces.next_step_text("nettle_stalks", "on the ground", GameData.recipes_for_input("nettle_stalks"))
-	check(t_cord.contains("Hold left mouse on it"), "one steps recipe: the message says to hold left mouse (\"%s\")" % t_cord)
+	check(t_cord.contains("left click twists"), "a twist recipe: the message says to click each twist (\"%s\")" % t_cord)
 	check(r.get("ok", false) and r.get("surface", "") == "ground", "a stick lays on grass as a workpiece on 'ground'")
 	check(authority.count_item(1, "stick") == 2, "one stick used for it")
 	var id: int = r.get("id", -1)
@@ -2997,12 +3001,9 @@ func _test_m2_crafting(site: Vector3i) -> void:
 		r = authority.request_place(1, "", top)
 		id = r.get("id", -1)
 		check(entities.get_entity(id).get("recipe", "") == "cordage", "stalks have one recipe: chosen automatically")
-		_hold_last(ToolDefs.HAND)
-		for i in 6:
-			tick(5000)
-			r = authority.request_swing(1, {"kind": "entity", "id": id})
+		r = _twist(id)   # twisted a turn at a time where it lies (question 1493)
 		cq[cond] = float(r.get("output", {}).get("q", 0))
-		check(r.get("completed", false) and authority.count_item(1, "nettle_stalks") == 0, "6 swings twist 4 %s stalks into cordage" % cond)
+		check(r.get("completed", false) and authority.count_item(1, "nettle_stalks") == 0, "%d turns twist 4 %s stalks into cordage" % [Weaving.total(GameData.recipe("cordage")), cond])
 	check(cq["retted"] > cq["fresh"], "cordage from retted nettle beats fresh (%.0f vs %.0f)" % [cq["retted"], cq["fresh"]])
 	# Assembly: hafted axe keeps its components' qualities.
 	_clear_inv()
@@ -4117,12 +4118,9 @@ func _test_tall_grass(site: Vector3i) -> void:
 		r = authority.request_place(1, "", top)
 		var id: int = r.get("id", -1)
 		authority.request_craft_choose(1, id, "grass_twine")
-		_hold_last(ToolDefs.HAND)
-		for i in 5:
-			tick(5000)
-			r = authority.request_swing(1, {"kind": "entity", "id": id})
+		r = _twist(id)   # twisted a turn at a time where it lies (question 1493)
 		cq[cond] = float(r.get("output", {}).get("q", 0))
-		check(r.get("completed", false) and authority.count_item(1, "cut_grass") == 0, "5 swings twist 4 %s cut grass into twine" % cond)
+		check(r.get("completed", false) and authority.count_item(1, "cut_grass") == 0, "twisting turns 4 %s cut grass into twine" % cond)
 	var cord = Inventory.get_slot(authority.inventory(1), _addr_of("cordage"))
 	check(cord != null and cord["state"]["parts"][0]["material"] == "grass", "grass twine is cordage made of grass")
 	check(cq["retted"] > cq["fresh"], "twine from dried grass beats fresh (%.0f vs %.0f)" % [cq["retted"], cq["fresh"]])
@@ -4131,10 +4129,7 @@ func _test_tall_grass(site: Vector3i) -> void:
 	_select("nettle_stalks")
 	r = authority.request_place(1, "", top)
 	var nid: int = r.get("id", -1)
-	_hold_last(ToolDefs.HAND)
-	for i in 6:
-		tick(5000)
-		r = authority.request_swing(1, {"kind": "entity", "id": nid})
+	r = _twist(nid)
 	check(float(r.get("output", {}).get("q", 0)) > cq["retted"], "nettle cordage beats grass twine (%.0f vs %.0f)" % [float(r.get("output", {}).get("q", 0)), cq["retted"]])
 	_clear_inv()
 	_give_raw("cut_grass", "grass", "retted", 2)
@@ -8282,6 +8277,8 @@ func _test_trails(gs: Vector3i) -> void:
 
 func _work_with(wid: int, tools: Dictionary, n := 60) -> Dictionary:
 	var r := {}
+	if Weaving.is_weave(Crafting.recipe_of(entities.get_entity(wid))):
+		return _twist(wid)   # cord is twisted a turn at a time, like weaving (question 1493)
 	for i in n:
 		var e := entities.get_entity(wid)
 		if e.is_empty():
@@ -8294,6 +8291,30 @@ func _work_with(wid: int, tools: Dictionary, n := 60) -> Dictionary:
 		tick(5000)
 		r = authority.request_swing(1, _fire_at(wid))
 		if r.get("completed", false):
+			return r
+	return r
+
+
+## Weave or twist a workpiece to the end, every crossing or turn as its
+## pattern wants, except the first `wrong` (each a mistake).
+func _twist(wid: int, wrong := 0) -> Dictionary:
+	var r := {}
+	_hold_last(ToolDefs.HAND)
+	for i in 400:
+		var e := entities.get_entity(wid)
+		if e.is_empty() or not e.has("woven"):
+			return r
+		var row := Weaving.current_row(e)
+		if row < 0:
+			return r
+		var cell := str(e["woven"]).find(" ")
+		var over := Weaving.target(Crafting.recipe_of(e), e, cell) == "X"
+		if wrong > 0:
+			over = not over
+			wrong -= 1
+		tick(2000)
+		r = authority.request_craft_weave(1, wid, cell, over)
+		if r.get("completed", false) or r.get("ruined", false):
 			return r
 	return r
 

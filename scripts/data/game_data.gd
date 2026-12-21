@@ -1602,7 +1602,7 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		for it in acc.get("items", []):
 			if not (db["items"] as Dictionary).has(str(it)):
 				_err.call(w, "container accepts unknown item '%s'" % it)
-	if d.get("container", {}).has("rack") and not (str(d["container"]["rack"]) in ["clothes", "tools", "loom"]):
+	if d.get("container", {}).has("rack") and not (str(d["container"]["rack"]) in ["clothes", "tools", "loom", "wheel"]):
 		_err.call(w, "container rack must be 'clothes', 'tools' or 'loom'")
 	if d.get("category", "") == "food":
 		var fd: Dictionary = d.get("food", {})

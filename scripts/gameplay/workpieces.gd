@@ -80,6 +80,8 @@ static func next_step_text(item: String, where: String, choices: Array) -> Strin
 	var made: String = r["name"]
 	if r["kind"] == "pattern":
 		return head + " Strike off the stock outside the gold outline on it (left click, from the rim in) to make: %s. R turns the outline, right click moves it." % made
+	if Twisting.is_twist(r):
+		return head + " Twist it into %s where it lies: left click twists each turn, right click wraps it over the next strand." % made
 	if r["kind"] == "weave":
 		return head + " Press E on it to weave it into: %s (left click over, right click under)." % made
 	if r["kind"] == "coil":
@@ -228,28 +230,27 @@ static func weave(a: GameAuthority, pid: int, id: int, cell: int, over: bool) ->
 		return a._fail(pid, why)
 	var r := Crafting.recipe_of(e)
 	var ht := a.held_tool(pid)
-	var busy := Hands.busy_reason(a, pid, ht[0], "weaving")
+	var busy := Hands.busy_reason(a, pid, ht[0], str(Twisting.words(r)["work"]))
 	if busy != "":
 		return a._fail(pid, busy)
 	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1], ht[2])):
 		return {"ok": false, "reason": "rate"}
 	var miss := missing(a, pid, r.get("extras", {}))
 	if miss != "" and Weaving.woven_count(e) == 0:
-		return a._fail(pid, "You need %s to weave this." % miss)
+		return a._fail(pid, "You need %s to %s this." % [miss, "twist" if Twisting.is_twist(r) else "weave"])
 	var res := Weaving.cross(e, cell, over)
-	var out := {"ok": true, "action": "weave", "mistake": res["mistake"], "progress": Weaving.progress(e)}
+	var out := {"ok": true, "action": "twist" if Twisting.is_twist(r) else "weave", "mistake": res["mistake"], "progress": Weaving.progress(e)}
 	var kind := Skills.kind_of(r)
 	_practice(a, pid, kind, float(Skills.cfg()["xp_per_action"]))
 	if res["mistake"]:
-		a.feedback.emit(pid, "That crossing should go %s (mistakes %d of %d allowed)." % [
-			"over" if not over else "under", int(e["mistakes"]), int(r.get("max_mistakes", 3))])
+		a.feedback.emit(pid, Twisting.mistake_line(r, over, int(e["mistakes"])))
 	if res["ruined"]:
 		var nm := ItemDefs.stack_name(e["src"]).to_lower()
 		a.entities.remove(id)
 		Looms.on_removed(a, e)
 		_give_or_drop(a, pid, (e["src"] as Dictionary).duplicate(true), e["pos"])
 		a.inventory_changed.emit(pid)
-		a.feedback.emit(pid, "Too many mistakes: you unpick the weave and get the %s back." % nm)
+		a.feedback.emit(pid, str(Twisting.words(r)["undo"]) % nm)
 		Ownership.tell_owner(a, e, pid, "unpicked your %s weave after too many mistakes; the %s went to them." % [nm, nm])
 		out["ruined"] = true
 		return out
