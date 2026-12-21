@@ -6,6 +6,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 1560. **What should rope do next?** Built: rope lashes longer logs onto haulers; the mechanical power thread also uses it for its rope walk.
       Options: (a) **haulers only for now** (recommended); (b) hauling beams up and pulleys for building; (c) rope ladders and bridges.
+      **Answered by Block (2026-12-21, in the thread): haulers, bridges and pulleys.** Rope keeps lashing logs onto haulers, and also gets pulleys (for hauling and building) and rope bridges.
+      Rope ladders are not in the answer, so they stay open.
+      Not built yet: needs code and art, sent to the coordinator.
 1561. **Should lime (linden) trees come, for the best bast?** Not built: elm bast takes its place.
       Options: (a) **later, in a tree pass** (recommended); (b) now.
 1562. **Should a treadle wheel come with iron?** Not built.
