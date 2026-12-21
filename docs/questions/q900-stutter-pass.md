@@ -22,3 +22,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      It still notices a player within a tenth of a second, and `EntityViews` eases its model between steps; alarmed, fleeing, charging or hunting animals step every frame as before.
      Measured standing at the start (cloud probe): the animals' step went from 1.46 to 0.60 ms a frame.
      Options: (a) **keep 15 m** (recommended); (b) 25 m, if a grazing animal's walk looks steppy at 15 to 25 m in play; (c) every frame again within 40 m.
+     **Answered by Block (2026-12-21): (a), keep 15 m.**
