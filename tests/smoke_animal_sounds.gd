@@ -9,6 +9,7 @@ extends RefCounted
 static func run(t) -> void:
 	print("-- animal sounds: calls, alarms, footsteps")
 	_files(t)
+	_bears(t)
 	_validate(t)
 	_events(t)
 	_calls(t)
@@ -49,6 +50,21 @@ static func _files(t) -> void:
 			variants += 1
 	t.check(variants >= 10 and AnimalSounds.files_of("wolf_howl") == ["wolf_howl"],
 		"%d sounds pick from more than one recording, so calls don't repeat" % variants)
+
+
+## Bears have their own recorded sounds (question 1333, decided by Block), not the boar's.
+static func _bears(t) -> void:
+	var sp: Dictionary = AnimalSounds.cfg()["species"]["bear"]
+	var own := true
+	for ev in ["alert", "alarm", "charge", "hurt", "death"]:
+		own = own and str(sp[ev]).begins_with("bear_") and AnimalSounds.load_sound(AnimalSounds.files_of(str(sp[ev]))[0], false) != null
+	var growls := AnimalSounds.files_of("bear_growl")
+	t.check(own and growls.size() == 2 and AnimalSounds.load_sound(growls[1], false) != null and str(sp["calls"][0]["sound"]) == "bear_growl",
+		"a bear huffs, growls and roars with its own recordings (two growls to pick from), not the boar's grunts")
+	var cap := true
+	for s in ["bear_growl", "bear_huff", "bear_roar"]:
+		cap = cap and str(AnimalSounds.sound_cfg(s)["caption"]).begins_with("Bear ")
+	t.check(cap, "and each is captioned as the bear's")
 
 
 static func _validate(t) -> void:

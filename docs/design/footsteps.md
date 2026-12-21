@@ -5,8 +5,8 @@ This is how the game works right now: an early draft that may change.
 When a branch changes this system, it updates this file in the same pull request.
 
 - Footsteps (asked for by Block, 2026-12-21; first draft): `Footsteps` (`scripts/audio/footsteps.gd`), a child of `Ambience`, makes a sound for every step a player takes and a heavier one when they land from a fall.
-  It plays on the `Effects` bus, so Options, Sound, Effects (and Master) set its volume, and a cave's echo rings on it like a swing or a hit.
-  It has no volume slider of its own (question 1301).
+  It plays on its own `Footsteps` bus (`GameSettings.BUS_FOOTSTEPS`), so Options, Sound, Footsteps (and Master) set its volume, apart from swings and hits on the Effects bus (decided by Block, question 1301).
+  A cave's echo rings on the Footsteps bus too (`Ambience.apply_echo`).
 - Client side only, like `Ambience` and `AnimalSounds`: it reads the positions the authority holds for every player (a co-op client's replica too, so other players' steps are heard) and never changes them.
   So there is no `request_*`, no entry in `ReplicaAuthority.FORWARDED` and nothing saved.
   Your own steps sound at your feet; other players' within `hear_m` (32 m), falling off from `remote_unit_m`, and shown in the sound captions as "Footsteps" (never your own).
@@ -22,10 +22,13 @@ When a branch changes this system, it updates this file in the same pull request
   A block type maps to a surface by the first rule in `data/sound.json` "footsteps" "blocks" with a token in its name: soft (leaf bedding, mats, blankets, boughs, thatch), wood (beams, rafters, planks, hurdles, log and bark pieces, poles, posts, doors, fences, beaver dams, chimneys), gravel (gravel and every rubble), stone (rocks, ore, paving, slabs, dry stone, cave formations), sand, grass (grass, sod, trodden grass) and dirt (everything else earthy, and the default).
   A smoke check proves every block type resolves to a known surface; a new block type that should sound different needs a token in that table.
   Swimming (not standing on anything, in water) makes a slow stroke every `swim.stride_m`.
-- Files: `assets/sounds/footsteps/<surface>_1` to `_3` (three variants per surface, picked at random and never the same twice running, pitch jittered by 6%), made by `tools/audio/make_footsteps.py` (numpy, a thud plus the ground's own scuff, crunch or knock; see `assets/sounds/footsteps/SOURCES.md`).
+- Files: `assets/sounds/footsteps/<surface>_1` to `_3` (three variants per surface, picked at random and never the same twice running, pitch jittered by 6%).
+  They are free public-domain (CC0) recordings from Freesound (question 1300, decided by Block, 2026-12-21; the first draft's were generated): one footfall each, cut out of a walking recording by `tools/audio/cut_footsteps.py` (it finds the footfalls, keeps the clearest, gates out steady hiss, trims, fades and levels them to one loudness), swimming strokes by `tools/audio/cut_recording.py`.
+  `assets/sounds/footsteps/SOURCES.md` lists every recording with its author and cut, and `sh tools/audio/build_footsteps.sh SRC_DIR` rebuilds the files from the Freesound previews.
   Ice borrows stone's files at a higher pitch (`like`).
-  They are generated placeholders, not recordings (question 1300).
+  `tools/audio/make_footsteps.py`, which made the first draft, is kept for reference only.
 - `Footsteps.validate` checks the section at startup (`GameData`): strides above zero, every surface and rule known, every file present.
   Checks in `tests/smoke_footsteps.gd`.
 - Cost: one micro-cell read, one water read and a few multiplications per player within `hear_m` per frame (shown as "footsteps" in the F10 report).
-- Not built, asked as questions 1301 to 1305: a slider of its own, animals hearing steps, footwear and load, wet ground and seasonal leaves, walls muffling other players' steps.
+- Decided by Block (2026-12-21), questions 1302 to 1305: animals never hear steps, footwear and load change nothing until boots exist, wet ground and seasons change nothing, and walls don't muffle other players' steps (all kept as built).
+  Not built, so on purpose: animals hearing steps, footwear and load, wet ground and seasonal leaves, walls muffling other players' steps.

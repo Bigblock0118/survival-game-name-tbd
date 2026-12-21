@@ -22,8 +22,8 @@ cp $T/soft_1.wav $F/soft_1.wav; cp $T/soft_2.wav $F/soft_2.wav; cp $T/soft_3.wav
 # a foot through water: the 1st, 2nd and 4th of the four best (the 3rd is mostly a quiet wash)
 $C $S/wade_a.mp3 $T/wade --count 4 --len 0.5 > /dev/null
 cp $T/wade_1.wav $F/wade_1.wav; cp $T/wade_2.wav $F/wade_2.wav; cp $T/wade_4.wav $F/wade_3.wav
-# swimming strokes: 1.6 s windows of splashing
-python3 tools/audio/cut_recording.py $S/swim_a.mp3 $F/swim_1.wav --len 1.6 --rank 0 --hp 80 --lp 6000 --rms -21
-python3 tools/audio/cut_recording.py $S/swim_a.mp3 $F/swim_2.wav --len 1.6 --rank 1 --hp 80 --lp 6000 --rms -21
-python3 tools/audio/cut_recording.py $S/swim_b.mp3 $F/swim_3.wav --len 1.6 --rank 1 --hp 80 --lp 6000 --rms -21
+# swimming strokes: 0.9 s windows of splashing
+python3 tools/audio/cut_recording.py $S/swim_a.mp3 $F/swim_1.wav --len 0.9 --rank 0 --hp 80 --lp 6000 --rms -21
+python3 tools/audio/cut_recording.py $S/swim_a.mp3 $F/swim_2.wav --len 0.9 --rank 1 --hp 80 --lp 6000 --rms -21
+python3 tools/audio/cut_recording.py $S/swim_b.mp3 $F/swim_3.wav --len 0.9 --rank 1 --hp 80 --lp 6000 --rms -21
 rm -r $T

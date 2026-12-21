@@ -6,7 +6,7 @@ CC0 needs no credit; the authors are listed anyway, with thanks, and so the sour
 The first draft's generated placeholders (`tools/audio/make_footsteps.py`) are gone from the game; the script stays for reference only.
 
 Each surface has three variants (`<surface>_1.wav` to `_3.wav`), one footfall each, picked at random by `Footsteps`.
-Steps are cut out of a walking recording by `tools/audio/cut_footsteps.py` (it finds the footfalls, keeps the clearest, takes out steady background hiss, trims, fades and levels them to the same loudness); swimming strokes are 1.6 s windows cut by `tools/audio/cut_recording.py`.
+Steps are cut out of a walking recording by `tools/audio/cut_footsteps.py` (it finds the footfalls, keeps the clearest, takes out steady background hiss, trims, fades and levels them to the same loudness); swimming strokes are 0.9 s windows cut by `tools/audio/cut_recording.py`.
 `sh tools/audio/build_footsteps.sh SRC_DIR` rebuilds every file here from the Freesound previews (the "Source file" names below, `.mp3`, the high-quality preview of each recording) in `SRC_DIR`.
 Ice has no files of its own: it plays the stone ones at a higher pitch (`like` in `data/sound.json`).
 The cuts were checked by their waveforms, not by ear, so a step that sounds wrong to Block's ear is worth a note (question 1430).
@@ -22,5 +22,5 @@ The cuts were checked by their waveforms, not by ear, so a step that sounds wron
 | `wood` | `wood_a` | [Footsteps_Wood_Walk_Mono.wav](https://freesound.org/people/Nox_Sound/sounds/543685/) | Nox_Sound | CC0 | `--count 3 --len 0.5` |
 | `soft` (leaf litter, mats, bedding) | `soft_b` | [01-20 Footsteps, sneakers on dry leaves.wav](https://freesound.org/people/SpliceSound/sounds/218305/) | SpliceSound | CC0 | `--count 4 --len 0.5`, the first three in time order |
 | `wade` (a foot through shallow water) | `wade_a` | [Splashing Footsteps Shallow Water](https://freesound.org/people/ChristopherJngs/sounds/861369/) | ChristopherJngs | CC0 | `--count 4 --len 0.5`, the 1st, 2nd and 4th |
-| `swim_1`, `swim_2` | `swim_a` | [Water Splash](https://freesound.org/people/felix.blume/sounds/434978/) | felix.blume | CC0 | `--len 1.6 --rank 0` and `--rank 1 --hp 80 --lp 6000 --rms -21` |
-| `swim_3` | `swim_b` | [POOL SWIMMING R-L](https://freesound.org/people/tbsounddesigns/sounds/530158/) | tbsounddesigns | CC0 | `--len 1.6 --rank 1 --hp 80 --lp 6000 --rms -21` |
+| `swim_1`, `swim_2` | `swim_a` | [Water Splash](https://freesound.org/people/felix.blume/sounds/434978/) | felix.blume | CC0 | `--len 0.9 --rank 0` and `--rank 1 --hp 80 --lp 6000 --rms -21` |
+| `swim_3` | `swim_b` | [POOL SWIMMING R-L](https://freesound.org/people/tbsounddesigns/sounds/530158/) | tbsounddesigns | CC0 | `--len 0.9 --rank 1 --hp 80 --lp 6000 --rms -21` |
