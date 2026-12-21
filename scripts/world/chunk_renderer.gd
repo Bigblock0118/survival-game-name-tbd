@@ -71,6 +71,9 @@ var _refetch := {}                # Vector3i -> true: meshed again for its array
 var _drop_cam := Vector3(INF, INF, INF)   # where arrays out of every group's reach were last let go
 const DROP_M := 16.0              # camera movement between those passes
 var _shadows := true
+var culling := ChunkCulling.new()  # chunks the camera can't see (question 1623)
+var cull_hidden := true           # false: every chunk drawn whatever the search says (pixel checks)
+var _cam_cc := Vector3i(-99999, -99999, -99999)   # the camera's chunk
 
 
 func _init(w: VoxelWorld) -> void:
@@ -320,7 +323,9 @@ func _process_step(_delta: float) -> void:
 	if focus_node != null and is_instance_valid(focus_node):
 		var tg := Time.get_ticks_usec()
 		_step_groups(focus_node.global_position)
-		FrameTimes.add("chunk meshes: ground groups", tg)
+		tg = FrameTimes.lap("chunk meshes: ground groups", tg)
+		_step_culling(_camera_pos(focus_node.global_position))
+		FrameTimes.add("chunk meshes: hidden chunks", tg)
 
 
 ## Metres around the focus that get meshed.
@@ -453,12 +458,19 @@ func _dispatch(now := false) -> void:
 			_set_mesh(cc, null)
 			_meshed[cc] = true
 			_dirty_time.erase(cc)
+			_skip_conn(cc)
 			continue
 		_in_flight[cc] = true
 		var snap := world.snapshot_for_mesh(cc)
 		_tasks.append(WorkerThreadPool.add_task(_work.bind(snap), false, "mesh"))
 	if not batch.is_empty():
 		world.prefill_start(batch)
+
+
+## A chunk the mesher skips is open all through (all air) or shut (all opaque).
+func _skip_conn(cc: Vector3i) -> void:
+	var c := world.chunk_at(cc)
+	culling.set_conn(cc, 0 if c != null and c.is_all_opaque() else ChunkVisibility.ALL)
 
 
 func _work(snap: Dictionary) -> void:
@@ -483,6 +495,7 @@ func _exit_tree() -> void:
 		WorkerThreadPool.wait_for_task_completion(t)
 	_tasks.clear()
 	groups.wait_all()
+	culling.wait()
 
 
 ## Queue a mesh result for upload (worker thread side).
@@ -528,6 +541,7 @@ func _apply(res: Dictionary) -> void:
 	var op: Array = res["opaque"]
 	var wa: Array = res["water"]
 	_set_pieces(cc, res.get("pieces", PackedInt32Array()))
+	culling.set_conn(cc, int(res.get("conn", ChunkVisibility.ALL)))
 	if op.is_empty() and wa.is_empty():
 		_set_mesh(cc, null, true)
 		return
@@ -602,6 +616,7 @@ func _set_mesh(cc: Vector3i, mesh: ArrayMesh, keep_pieces := false) -> void:
 	mi.mesh = mesh
 	mi.custom_aabb = AABB()
 	mi.visible = true
+	mi.cast_shadow = _cast(cc)
 
 
 func set_view_distance(d: float) -> void:
@@ -616,25 +631,63 @@ func set_view_distance(d: float) -> void:
 
 func set_shadows(on: bool) -> void:
 	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for mi in _instances.values():
-		(mi as MeshInstance3D).cast_shadow = mode
+	_shadows = on
+	for cc in _instances:
+		_refresh_cast(cc)
 	for n in _pieces.values():
 		for c in (n as Node3D).get_children():
 			(c as GeometryInstance3D).cast_shadow = mode
-	_shadows = on
 	for n in groups._nodes.values():
 		(n as MeshInstance3D).cast_shadow = mode
+
+
+## Where the camera is (the engine measures visibility ranges from it), or
+## the focus without one.
+func _camera_pos(focus: Vector3) -> Vector3:
+	var vp := get_viewport()
+	var c3 := vp.get_camera_3d() if vp != null else null
+	return c3.global_position if c3 != null else focus
+
+
+## Chunks the camera can't see (ChunkCulling) are drawn for their shadows
+## only: they leave the passes that draw what the camera sees, and still
+## cast the shadows they cast on what it does see.
+func _step_culling(cam: Vector3) -> void:
+	_cam_cc = ChunkCulling.cam_chunk(cam)
+	if not cull_hidden:
+		for cc in culling.clear():
+			_refresh_cast(cc)
+		return
+	for cc in culling.step(cam, view_distance):
+		_refresh_cast(cc)
+
+
+func _cast(cc: Vector3i) -> GeometryInstance3D.ShadowCastingSetting:
+	if cull_hidden and culling.hidden(cc, _cam_cc):
+		return GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	return GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _refresh_cast(cc: Vector3i) -> void:
+	var mi: MeshInstance3D = _instances.get(cc)
+	if mi != null:
+		mi.cast_shadow = _cast(cc)
+
+
+## Chunks drawn for their shadows only because the camera can't see them.
+func hidden_chunk_count() -> int:
+	var n := 0
+	for cc in _instances:
+		if (_instances[cc] as MeshInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			n += 1
+	return n
 
 
 ## Groups of chunks in the middle distance drawn as one mesh (GroundGroups):
 ## split those no longer safe to join, start joins on the workers and swap
 ## finished ones in.
 func _step_groups(focus: Vector3) -> void:
-	var cam := focus
-	var vp := get_viewport()
-	var c3 := vp.get_camera_3d() if vp != null else null
-	if c3 != null:
-		cam = c3.global_position
+	var cam := _camera_pos(focus)
 	if not join_ground:
 		for g in groups.drawn.keys():
 			_split(g, true)
@@ -819,6 +872,7 @@ func build_all_now() -> Dictionary:
 		else:
 			_set_mesh(cc, null)
 			_meshed[cc] = true
+			_skip_conn(cc)
 	_pending.clear()
 	var results: Array = []
 	results.resize(work.size())
