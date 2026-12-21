@@ -6,6 +6,7 @@ When a branch changes this system, it updates this file in the same pull request
 
 - Simple mills (asked for by Block, 2026-12-21: "begin work on simple windmill and waterwheel systems", to go to main only after his playtest of the current fixes; first draft on `claude/project-thread-mcc1mf`).
   Both kinds turn a pair of `millstones` (two sandstone slabs pecked round), the machine part they share (Block, question 350), and grind what the mortar grinds into the same flour or meal: grain, acorns and dried cattail roots (`data/survival.json` "mills" `grinds`; not ochre, ore or charcoal).
+  Both are copper-age machines: the waterwheel's axle and the windmill's post are hewn with a copper adze or axe, the first step of their recipes (`"edge": "metal"`; Block, question 1470).
   `Mills` (`scripts/gameplay/mills.gd`) is the helper; the authority only forwards to it through `PlaceUses`, `Interactions`, `TakeUp` and the curing pass.
 - **Waterwheel mill** (`waterwheel_mill`): right-clicked onto the top of a bank, the mill house stands on that block and the wheel goes in the water on the side the player faces, in the first column out (up to `reach_blocks`, 2) at least `min_depth_m` deep, so it reaches past a bank's shallow half-block edge.
   Beside a dam's spill of at least `min_head_m` (`Dams.head_near`) it is a breastshot wheel; otherwise it needs running water flowing past it (not straight at the bank, `max_along`) and is undershot; still water is refused.

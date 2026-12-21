@@ -4,10 +4,9 @@ Raised while building the simple waterwheel mill and post windmill (asked for by
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
-1470. **When should players be able to build the mills?** Question 350 (Block, 2026-12-18) put the post mill in the bronze age, which isn't in the game yet, so neither mill could be built or playtested.
-      Built for now: (a), from wood, cordage, cloth sails and sandstone millstones, buildable today.
-      Options: (a) **now, from wood and stone** (recommended: lets the mills be playtested; a metal gate can come back once later ages exist); (b) the bronze age, as in question 350; (c) after copper tools (a copper adze or axe to cut the axle and gearing).
-      Asked on a card in the thread "Build simple windmills and waterwheels".
+1470. **When should players be able to build the mills?** Answered by Block (2026-12-21): **(c), after copper tools.**
+      The waterwheel mill's axle and the post windmill's post are hewn with a copper adze or axe (a recipe stage's `"edge": "metal"`), so both mills come in the copper age already in the game, not the bronze age question 350 named.
+      The other options were (a) now, from wood and stone, and (b) the bronze age, as in question 350.
 1471. **Should a post mill turn itself into the wind?** Built: it turns itself once the wind veers 20 degrees away, and its body swings round slowly.
       Options: (a) **it turns itself** (recommended for a first draft); (b) the miller pushes the tail pole round (hold E on it), and a mill facing the wrong way gives little or nothing; (c) by hand now, turning itself later with a fantail.
 1472. **How fast should a mill grind?** Built: 200 kJ of work a kilogram (a hand quern's figure), so a 50 W wheel grinds about 30 portions of grain an hour (a mortar pounded by hand is about 25), at most 2.5 kW at the stones.

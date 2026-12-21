@@ -26,6 +26,15 @@ static func run(t, site: Vector3i) -> void:
 static func _numbers(t) -> void:
 	t.check(not GameData.recipe("millstones").is_empty() and not GameData.recipe("waterwheel_mill").is_empty() and not GameData.recipe("post_windmill").is_empty(),
 		"millstones, the waterwheel mill and the post windmill have recipes")
+	# Both mills wait for copper tools: their axle and post are hewn with a
+	# copper adze or axe (Block, Q1470).
+	for rid in ["waterwheel_mill", "post_windmill"]:
+		var first: Dictionary = Crafting.stages(GameData.recipe(rid))[0]
+		t.check(Crafting.tool_ok(first, "copper_adze") and Crafting.tool_ok(first, "copper_axe")
+			and not Crafting.tool_ok(first, "hafted_stone_adze") and not Crafting.tool_ok(first, "hafted_ground_axe")
+			and not Crafting.tool_ok(first, "stone_hand_axe"),
+			"%s: its first step needs a copper adze or axe, not a stone one" % rid)
+		t.check(Crafting.tool_word(first) == "a copper adze or axe", "%s: the hint asks for a copper adze or axe" % rid)
 	t.check(Mills.is_mill_item("waterwheel_mill") and Mills.is_mill_item("post_windmill") and not Mills.is_mill_item("millstones"),
 		"both mills are set down as mills; the millstones are a part")
 	t.check(Mills.grinds("einkorn_grain") and Mills.grinds("barley_grain") and Mills.grinds("acorns") and not Mills.grinds("red_ochre"),

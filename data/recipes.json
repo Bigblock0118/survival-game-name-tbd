@@ -1085,7 +1085,7 @@
 		"waterwheel_mill": {"name": "Waterwheel mill (10 planks, 1 hewn beam, 4 stakes, 6 cordage, millstones)", "input": "plank", "output": "waterwheel_mill", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
-				{"verb": "Hew the axle round from a beam", "tool": "hew", "hits": 6, "seconds": 1.0, "uses": {"hewn_beam": 1}},
+				{"verb": "Hew the axle round from a beam", "tool": "hew", "edge": "metal", "hits": 6, "seconds": 1.0, "uses": {"hewn_beam": 1}},
 				{"verb": "Split paddles and peg them between two rims", "tool": "carve", "hits": 8, "seconds": 0.8, "uses": {"plank": 6, "stake": 4}},
 				{"verb": "Lash the rims to the axle with spokes", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"cordage": 6}},
 				{"verb": "Build a plank house round the millstones", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"plank": 3, "millstones": 1}}],
@@ -1094,7 +1094,7 @@
 		"post_windmill": {"name": "Post windmill (2 hewn beams, 10 planks, 4 poles, 8 cordage, 4 cloth, millstones)", "input": "hewn_beam", "output": "post_windmill", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
-				{"verb": "Hew the main post and its cross-trees", "tool": "hew", "hits": 6, "seconds": 1.0, "uses": {"hewn_beam": 1}},
+				{"verb": "Hew the main post and its cross-trees", "tool": "hew", "edge": "metal", "hits": 6, "seconds": 1.0, "uses": {"hewn_beam": 1}},
 				{"verb": "Build the plank body that turns on the post", "tool": "carve", "hits": 8, "seconds": 0.8, "uses": {"plank": 10}},
 				{"verb": "Lash four sail frames to the windshaft", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"pole": 4, "cordage": 8}},
 				{"verb": "Stretch cloth over the sail frames", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"cloth": 4}},
