@@ -10,7 +10,10 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	b.info = JuicePress.describe(e)
 	if JuicePress.loaded(e) > 0:
 		var full := Liquids.amount(e.get("trough", {})) >= JuicePress.trough_l() - 0.0001
-		b.acts.append(["Hold LMB", "Turn the crank" if not full else "The trough is full: draw the juice off", not full])
+		if not JuicePress.ready(e):
+			b.acts.append(["RMB", "Add more to the basket: a pressing takes %d" % Juicing.takes(str(e["load"]["item"])), true])
+		else:
+			b.acts.append(["Hold LMB", "Turn the crank" if not full else "The trough is full: draw the juice off", not full])
 	var np := 0
 	for it in (e.get("pulp", {}) as Dictionary):
 		np += int(e["pulp"][it])
@@ -18,7 +21,7 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	if np > 0:
 		line = "Take the pulp out"
 	elif JuicePress.loaded(e) > 0:
-		line = "Take the mash back"
+		line = "Take what's in the basket back"
 	elif Liquids.amount(e.get("trough", {})) > 0.0001:
 		line = "Draw the juice off before picking it up"
 	b.acts.append(["E", line, np > 0 or JuicePress.loaded(e) > 0 or Liquids.amount(e.get("trough", {})) <= 0.0001])

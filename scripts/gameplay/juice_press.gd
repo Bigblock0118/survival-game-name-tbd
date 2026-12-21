@@ -39,6 +39,16 @@ static func trough(e: Dictionary) -> Dictionary:
 	return e["trough"]
 
 
+## How many of `item` the basket holds: max_load pressings of it.
+static func capacity(item: String) -> int:
+	return int(cfg().get("max_load", 6)) * Juicing.takes(item)
+
+
+## Is there enough in the basket for a pressing?
+static func ready(e: Dictionary) -> bool:
+	return loaded(e) > 0 and loaded(e) >= Juicing.takes(str((e["load"] as Dictionary).get("item", "")))
+
+
 static func trough_l() -> float:
 	return float(cfg().get("trough_l", 2.0))
 
@@ -82,8 +92,8 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 
 ## Why mash `item` can't go into press `e` ("" when it can).
 static func refuse_load(e: Dictionary, item: String) -> String:
-	if not Juicing.is_mash(item):
-		return "Only berry mash goes in the press: pound berries in a mortar first."
+	if not Juicing.pressable(item):
+		return "Only berry mash or oil seeds go in the press: pound berries in a mortar first."
 	var load: Dictionary = e.get("load", {})
 	if not load.is_empty() and str(load["item"]) != item:
 		return "Press the %s first, or take it out (E)." % ItemDefs.item_name(str(load["item"])).to_lower()
@@ -91,7 +101,7 @@ static func refuse_load(e: Dictionary, item: String) -> String:
 	var k := Liquids.kind(tr)
 	if k != "" and k != str(Juicing.how(item).get("liquid", "")):
 		return "The trough holds %s: draw it off first." % Liquids.name_of(tr)
-	if loaded(e) >= int(cfg().get("max_load", 6)):
+	if loaded(e) >= capacity(item):
 		return "The basket is full."
 	return ""
 
@@ -108,24 +118,27 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var why := refuse_load(e, item)
 	if why != "":
 		return a._fail(pid, why)
-	var piece := Inventory.remove(inv, addr, 1)
+	var n := mini(mini(Juicing.takes(item), int(st["count"])), capacity(item) - loaded(e))   # a pressing's worth at a time
+	var piece := Inventory.remove(inv, addr, n)
 	a.inventory_changed.emit(pid)
 	if (e["load"] as Dictionary).is_empty():
 		e["load"] = piece
 	else:
-		Inventory._merge(e["load"], piece, 1)
+		Inventory._merge(e["load"], piece, n)
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You tip the %s into the press basket (%d of %d). Turn the crank to press it." % [
-		ItemDefs.item_name(item).to_lower(), loaded(e), int(cfg().get("max_load", 6))])
+		ItemDefs.item_name(item).to_lower(), loaded(e), capacity(item)])
 	return {"ok": true, "action": "fill_press", "id": id, "position": e["pos"]}
 
 
 ## Hold LMB on the press: one turn of the crank.
 static func turn(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	if loaded(e) <= 0:
-		return a._fail(pid, "The basket is empty: right-click berry mash into it.")
+		return a._fail(pid, "The basket is empty: right-click berry mash or oil seeds into it.")
 	var tr := trough(e)
 	var mash := str(e["load"]["item"])
+	if not ready(e):
+		return a._fail(pid, "It takes %d %s for a pressing: add more." % [Juicing.takes(mash), ItemDefs.item_name(mash).to_lower()])
 	if Liquids.amount(tr) >= trough_l() - 0.0001:
 		return a._fail(pid, "The trough is full: draw the juice off with a container (right-click).")
 	if not a._rate_ok(pid, turn_seconds()):
@@ -138,7 +151,7 @@ static func turn(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 		e["work"] = 0.0
 		var h := Juicing.how(mash)
 		var moved := run_out(a, tr, str(h["liquid"]), litres_of(mash), bool(h.get("unsafe", false)))
-		Inventory.drop_front(e["load"], 1)
+		Inventory.drop_front(e["load"], Juicing.takes(mash))
 		if int(e["load"].get("count", 0)) <= 0:
 			e["load"] = {}
 		var pulp := str(h.get("pulp", ""))
@@ -146,8 +159,8 @@ static func turn(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 			var p: Dictionary = e["pulp"]
 			p[pulp] = int(p.get(pulp, 0)) + 1
 		res["moved_l"] = moved
-		a.feedback.emit(pid, "The board presses the mash down: %s of %s runs into the trough (%s in it)." % [
-			Units.volume(moved), Liquids.name_of(tr), Units.volume(Liquids.amount(tr))])
+		a.feedback.emit(pid, "The board presses the load down: %s of %s runs into the trough (%s in it)." % [
+			Units.volume(moved, 2), Liquids.name_of(tr), Units.volume(Liquids.amount(tr), 2)])
 	a.entities.changed(id)
 	return res
 
@@ -284,7 +297,7 @@ static func _use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: St
 ## Holding the left mouse button on the press: the crank turns whatever is
 ## in hand, while there is mash in the basket.
 static func _work_seconds(_a: GameAuthority, _pid: int, e: Dictionary) -> float:
-	return turn_seconds() if loaded(e) > 0 else 0.0
+	return turn_seconds() if ready(e) else 0.0
 
 
 static func _work(a: GameAuthority, pid: int, id: int, e: Dictionary, _tool_id: String, _q: float) -> Dictionary:
