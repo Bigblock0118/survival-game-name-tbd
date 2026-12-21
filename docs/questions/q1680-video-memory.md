@@ -17,3 +17,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1682. **Keep the merged tree and plant models only in main memory?** `ModelMeshes` keeps each merged pack model (about 30 MB: the full and lighter birch and oak, the pack plants and items) on the graphics card although the game draws its faded copies and only reads the merged ones back for the cut, the fall and the bark.
       Keeping them in main memory instead saves those 30 MB of video memory for about the same in main memory.
       Options: (a) **leave it until a 6 GB card still runs short after questions 1680 and 1681** (recommended); (b) do it now.
+      **Answered by Block (2026-12-21, on a card): (a), leave it until a 6 GB card still runs short after questions 1680 and 1681.**
