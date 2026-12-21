@@ -32,7 +32,7 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		var w: Dictionary = steps["toss"].get("wind", {})
 		if not w.is_empty() and c.clock != null:
 			var ms := Pounding.wind_ms(c.authority, e["pos"])
-			var still := "still air indoors: winnowing is slow" if Pounding.indoors(c.world, e["pos"]) else "little wind: winnowing is slow"
+			var still := "still air indoors: tossing is slow" if Pounding.indoors(c.world, e["pos"]) else "little wind: tossing is slow"
 			b.info += "  ·  " + ("a good breeze for winnowing" if Pounding.wind_mult_at(ms, w) >= 1.0 else still)
 	var empty: bool = (e["heap"] as Array).is_empty()
 	var what := "Take it up" if empty else "Take what's on it"
