@@ -144,6 +144,7 @@ static func lay(a: GameAuthority, pid: int, addr: String, item: String, target: 
 		_swap(a, b, ns)
 	else:
 		world.set_block(at.x, at.y, at.z, ns)
+		world.redraw_above_sides(at)
 	world.set_block_data(at, key, used, a.clock.hours)
 	return {"ok": true, "action": "place", "block": at, "position": Vector3(at) + Vector3(0.5, 0.5, 0.5), "shape": ns, "roof": roof}
 
@@ -311,6 +312,34 @@ static func held(world: VoxelWorld, b: Vector3i, s: int, extra: Vector3i) -> boo
 	return false
 
 
+## The two coverings that run on to a bare ridge beam (state m at block b) from
+## both sides and close over it (`ChunkMesher.ridge_carry`), or [] when they
+## don't. Such a beam seals, keeps rain off and keeps heat in like the roof
+## beside it, as it looks (Kyle, 2026-12-21).
+static func ridge_coverings(world: VoxelWorld, b: Vector3i, m: int) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	var t := BlockRegistry.tables()
+	var rk: PackedByteArray = t["roof_kind"]
+	if m < 0 or m >= rk.size() or rk[m] < 4:
+		return out
+	var d := Vector3i(0, 0, 1) if rk[m] == 4 else Vector3i(1, 0, 0)
+	var at: Array[Vector3i] = [b - d, b + d, b - d + Vector3i.DOWN, b + d + Vector3i.DOWN]
+	var sides := PackedInt32Array()
+	for q in at:
+		sides.append(world.get_block(q.x, q.y, q.z) if world.in_bounds_block(q.x, q.y, q.z) else VoxelDefs.AIR)
+	var c := ChunkMesher.ridge_carry(m, sides, world.get_block(b.x, b.y + 1, b.z), rk, t["boxes"], t["box_first"], t["box_count"],
+		t["slopes"], t["slope_first"], t["slope_count"])
+	if not c.is_empty() and c[13] > 0.5:
+		out.append(at[2 * int(c[4])])
+		out.append(at[1 + 2 * int(c[10])])
+	return out
+
+
+## Does the roof close over the bare ridge beam m at block b?
+static func ridge_closed(world: VoxelWorld, b: Vector3i, m: int) -> bool:
+	return not ridge_coverings(world, b, m).is_empty()
+
+
 static func is_corner(s: int) -> bool:
 	var c := BlockRegistry.property(s, "corner")
 	return c == "outer" or c == "inner"
@@ -431,6 +460,7 @@ static func _swap(a: GameAuthority, b: Vector3i, ns: int, drop: Array = []) -> v
 		if not v.is_empty():
 			keep[k] = v
 	a.world.set_block(b.x, b.y, b.z, ns)
+	a.world.redraw_above_sides(b)
 	for k in keep:
 		a.world.set_block_data(b, k, keep[k][0], float(keep[k][1]))
 	for ci in VoxelDefs.MICRO_CELLS:
