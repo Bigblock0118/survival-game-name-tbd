@@ -18,3 +18,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       The other options were (b) hold to twist, and (c) keep the step recipes.
 1494. **Should flax be sown and grown in plots for linen?** Not built: flax is only gathered wild.
       Options: (a) **later, with the next farming pass** (recommended: seed from the seeding stage, sown like the grains); (b) now.
+      **Answered by Block (2026-12-21, on a card): (b), now: flax is sown and grown in plots for linen.** Not built yet: needs code (seed from the seeding stage, sown like the grains), sent to the coordinator.
