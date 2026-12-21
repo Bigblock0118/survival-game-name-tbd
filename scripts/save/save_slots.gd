@@ -169,6 +169,7 @@ static func info(id: String) -> Dictionary:
 	out["autosave"] = FileAccess.file_exists(autosave_path(id))
 	out["saves"] = saves(id).size()
 	out["loadable"] = out["saved"] and int(out["version"]) == SaveSystem.VERSION and not out["ended"]   # a one-life world that ended can't be played again (question 1062)
+	out["lookable"] = out["saved"] and int(out["version"]) == SaveSystem.VERSION and out["ended"]   # but it can be looked around (question 1391)
 	return out
 
 
@@ -212,7 +213,7 @@ static func ended_text(w: Dictionary) -> String:
 		line += " of " + PlayerSurvival.cause_text(cause)
 	if float(w.get("ended_hours", -1.0)) >= 0.0:
 		line += " on " + date_text(float(w["ended_hours"]))
-	return line + ". It can't be played again."
+	return line + ". It can't be played again, only looked around."
 
 
 ## "Day 12 (early spring, year 1)": the HUD clock's day and the season.

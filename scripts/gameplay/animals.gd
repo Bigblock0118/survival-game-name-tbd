@@ -231,6 +231,8 @@ static func on_hills(a: GameAuthority, x: float, z: float) -> bool:
 static func keep_population(a: GameAuthority) -> void:
 	_despawn_far(a)
 	for pid in a.players:
+		if OneLife.is_out(a, pid):
+			continue   # nothing is made around a player who is out (one life)
 		for sp in cfg("species"):
 			_spawn_species(a, pid, sp)
 
@@ -246,6 +248,8 @@ static func queue_population(a: GameAuthority) -> void:
 	_despawn_far(a)
 	var q: Array = []
 	for pid in a.players:
+		if OneLife.is_out(a, pid):
+			continue
 		for sp in cfg("species"):
 			q.append([pid, sp])
 	a.set_meta(SPAWN_META, q)
@@ -271,7 +275,7 @@ static func _despawn_far(a: GameAuthority) -> void:
 			continue
 		var near_any := false
 		for pid in a.players:
-			if (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) <= far:
+			if not OneLife.is_out(a, pid) and (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) <= far:
 				near_any = true
 		if not near_any:
 			a.entities.remove(int(e["id"]))
@@ -410,7 +414,7 @@ static func calm_unseen(a: GameAuthority, e: Dictionary) -> bool:
 ## Is pos further than `m` metres (FAR_KEPT_M) from every player?
 static func far_from_players(a: GameAuthority, pos: Vector3, m: float = FAR_KEPT_M) -> bool:
 	for pid in a.players:
-		if (a.players[pid]["pos"] as Vector3).distance_squared_to(pos) < m * m:
+		if not OneLife.is_out(a, pid) and (a.players[pid]["pos"] as Vector3).distance_squared_to(pos) < m * m:
 			return false
 	return true
 
@@ -419,6 +423,8 @@ static func _nearest_player(a: GameAuthority, p: Vector3) -> Array:
 	var best := -1
 	var bd := INF
 	for pid in a.players:
+		if OneLife.is_out(a, pid):
+			continue   # animals don't see a player who is out (one life)
 		var d := (a.players[pid]["pos"] as Vector3).distance_to(p)
 		if d < bd:
 			bd = d

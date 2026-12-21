@@ -45,5 +45,6 @@ Everything below runs on the host and reaches clients only through `NetSync`:
 - Anything that changes over time is stepped from the host's tick, survival step or cure pass above, from game time (`clock.hours`), never from the frame clock or `Time`, so a client that joins late sees the same thing.
 - State clients must see lives in entities, chunks, the player dict, or `NetSync.shared_state()`; a new kind of shared authority state gets its key there.
 - UI and player code read the local player as `main.local_pid` or a panel's `pid`, never a literal `1`.
+- In a one-life world a dead player is out (`OneLife.is_out`): a system that looks for players near a spot, steps them or lets animals see them skips an out player, and the host refuses an out client's calls (see `docs/design/survival.md`).
 - Things players own record who set them (`by`) and tell the owner through `Ownership.tell_owner` when someone else takes or kills them (question 530).
 - Test it with a client: at least a smoke check that the call is forwarded, and, for anything a client sees change over time, a check through `NetSync` (see `_test_coop` in `tests/smoke_test.gd` and `tests/smoke_coop_workpieces.gd`).
