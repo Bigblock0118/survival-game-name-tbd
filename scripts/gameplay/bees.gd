@@ -11,6 +11,13 @@ extends RefCounted
 ## Eating a comb leaves its beeswax (WildFoods). Numbers in data/items.json
 ## (honeycomb "hive", and "beehive" on log_hive and bark_hive). Called
 ## through the authority.
+##
+## Since 2026-12-21 (Kyle's honeycomb plan, Block's answers; BeeNests): a
+## wild nest's hollow is cut open with an axe or adze before E takes comb,
+## E lifts a kept hive's cap before it takes comb, brood comb comes after
+## the honey combs, and stings and what keeps them off are in Stings. Hive
+## raiders (HiveRaiders) can leave a kept hive tipped over: it builds no
+## comb until E sets it upright.
 
 const SALT := 93
 const SWARM_SALT := 94
@@ -36,9 +43,10 @@ static func has_hive(e: Dictionary) -> bool:
 	return WorldGenerator.hash3(int(e.get("id", 0)), SALT, 0, 0) < float(c["chance"])
 
 
-## A wild hive tree or a kept hive: something bees can live in.
+## A wild hive tree or a kept hive: something bees can live in. A felled
+## bee tree's log with its broken hollow can be smoked too (BeeNests).
 static func is_home(e: Dictionary) -> bool:
-	return e.get("type", "") == "beehive" or has_hive(e)
+	return e.get("type", "") == "beehive" or has_hive(e) or not BeeNests.log_nest(e).is_empty()
 
 
 static func max_combs(e: Dictionary) -> int:
@@ -104,6 +112,8 @@ static func combs(a: GameAuthority, e: Dictionary) -> int:
 	var per := max_combs(e)
 	if not e.has("combs"):
 		return per
+	if bool(e.get("tipped", false)):
+		return int(e["combs"])   # knocked over (HiveRaiders): no comb till it's set upright
 	var back := floori((a.clock.hours - float(e.get("combs_h", a.clock.hours))) / comb_hours(e))
 	return mini(per, int(e["combs"]) + maxi(0, back))
 
@@ -115,7 +125,7 @@ static func smoked(a: GameAuthority, e: Dictionary) -> bool:
 ## Right-click a smouldering ember onto a hive: the smoke calms the bees.
 ## The ember keeps smouldering.
 static func smoke(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
-	if not bees_in(a, e):
+	if not bees_in(a, e) and not BeeNests.angry(a, e):
 		return a._fail(pid, "No bees live there to smoke.")
 	e["smoked_h"] = a.clock.hours
 	a.entities.changed(id)
@@ -126,7 +136,13 @@ static func smoke(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Diction
 ## E on a colony: take one comb. Unsmoked bees sting; the last comb drives
 ## the colony out.
 static func gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if e.get("type", "") == "tree" and not BeeNests.is_open(e):
+		return a._fail(pid, "The bees come and go through a narrow crack: cut it wider with an axe or adze to get at the comb (smoke them first).")
+	if e.get("type", "") == "beehive" and not BeeNests.cap_open(a, e):
+		return BeeNests.lift_cap(a, pid, id, e)
 	var n := combs(a, e)
+	if n <= 0 and BeeNests.brood_left(a, e):
+		return BeeNests.take_brood(a, pid, id, e)
 	if n <= 0:
 		if not bees_in(a, e):
 			return a._fail(pid, "The bees have left this hive.")
@@ -144,15 +160,13 @@ static func gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictio
 	e["combs_h"] = a.clock.hours
 	var msg := "You break off a honeycomb and a lump of propolis (%d combs left)." % (n - 1)
 	var stung := false
-	if not smoked(a, e):
-		var v := a.vitals(pid)
-		Survival.hurt(v, float(cfg()["sting_health"]))
+	if not Stings.calm(a, e, BeeNests._bees_at(e)):
 		stung = true
-		msg += "  The bees swarm out and sting you (health %d). Smoke them first with a smouldering ember." % roundi(Survival.health(v))
+		msg += "  " + Stings.line(a, pid, Stings.sting(a, pid, float(Stings.cfg().get("health", cfg()["sting_health"]))))
 	var left := n - 1 == 0
 	if left:
 		_abscond(a, e)
-		msg += "  That was the last comb: with no stores left the colony leaves. Leave at least one comb to keep the bees."
+		msg += "  That was the last comb: with no stores left the colony leaves. Leave at least one comb to keep the bees. The brood comb is still there for the taking."
 	a.entities.changed(id)
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "gather_honey", "left": n - 1, "stung": stung, "absconded": left}
@@ -160,6 +174,7 @@ static func gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictio
 
 static func _abscond(a: GameAuthority, e: Dictionary) -> void:
 	e["combs"] = 0
+	e["left_h"] = a.clock.hours   # its brood stays a while (BeeNests.brood_left)
 	e.erase("smoked_h")
 	if e["type"] == "beehive":
 		e["bees"] = false
@@ -189,7 +204,8 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var st := Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add({"type": "beehive", "pos": pos, "stack": st, "bees": false, "combs": 0,
-		"combs_h": a.clock.hours, "baited": false, "checked_day": floori(a.clock.hours / 24.0), "forage_mult": forage_mult(a, pos)}, true)
+		"combs_h": a.clock.hours, "baited": false, "checked_day": floori(a.clock.hours / 24.0), "forage_mult": forage_mult(a, pos),
+		"raised": HiveRaiders.raised(a, mc + Vector3i(0, 1, 0))}, true)
 	var near := wild_bees_near(a, pos)
 	if near:
 		a.feedback.emit(pid, "You set the hive down. A swarm from the wild bees nearby may move in. Rub beeswax inside to draw them sooner.")
@@ -212,9 +228,12 @@ static func bait(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	return {"ok": true, "action": "bait_hive"}
 
 
-## E on a kept hive: take comb if bees live there, else pick it up.
+## E on a kept hive: set it upright if raiders knocked it over, lift its cap
+## or take comb if bees live there, else pick it up.
 static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
-	if bool(e["bees"]):
+	if bool(e.get("tipped", false)):
+		return HiveRaiders.set_upright(a, pid, id, e)
+	if bool(e["bees"]) or BeeNests.brood_left(a, e):
 		return gather(a, pid, id, e)
 	var st: Dictionary = e["stack"]
 	if a.give_stack(pid, st.duplicate(true)) == 0:
@@ -262,6 +281,7 @@ static func check_swarm(a: GameAuthority, id: int, e: Dictionary) -> void:
 			e["baited"] = false
 			e["combs"] = 0
 			e["combs_h"] = float(d) * 24.0
+			e["arrived_h"] = float(d) * 24.0   # a new colony: brood of its own (BeeNests)
 			a.entities.changed(id)
 			return
 
@@ -270,9 +290,10 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 	var name := ItemDefs.item_name(str((e["stack"] as Dictionary)["item"]))
 	var fm := float(e.get("forage_mult", 1.0))
 	var flowers := "  ·  " + ("plenty of flowers nearby" if fm < 1.0 else ("no flowers nearby: slow" if fm > 1.0 else "some flowers nearby"))
+	var extra := HiveRaiders.describe(a, e)
 	if bool(e["bees"]):
-		return "%s: bees at work, %d of %d combs%s%s" % [name, combs(a, e), max_combs(e), " (smoked calm)" if smoked(a, e) else "", flowers]
-	return "%s: empty%s%s" % [name, ", baited with beeswax" if bool(e["baited"]) else "", "" if wild_bees_near(a, e["pos"]) else ", no wild bees nearby"]
+		return "%s: bees at work, %d of %d combs%s%s%s" % [name, combs(a, e), max_combs(e), " (smoked calm)" if Stings.calm(a, e, e["pos"]) else "", flowers, extra]
+	return "%s: empty%s%s%s" % [name, ", baited with beeswax" if bool(e["baited"]) else "", "" if wild_bees_near(a, e["pos"]) else ", no wild bees nearby", extra]
 
 
 # --- mead ------------------------------------------------------------------------------

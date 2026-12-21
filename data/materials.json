@@ -92,6 +92,8 @@
 		"wolf_hide": {"name": "Wolf hide", "category": "hide", "traits": {"toughness": 70, "flexibility": 70, "tensile": 70, "decay_resistance": 40, "warmth": 85}},
 		"beaver_hide": {"name": "Beaver pelt", "category": "hide", "traits": {"toughness": 60, "flexibility": 75, "tensile": 55, "decay_resistance": 50, "warmth": 95}},
 		"fox_hide": {"name": "Fox pelt", "category": "hide", "traits": {"toughness": 40, "flexibility": 85, "tensile": 45, "decay_resistance": 35, "warmth": 85}},
+		"badger_hide": {"name": "Badger pelt", "category": "hide", "traits": {"toughness": 60, "flexibility": 70, "tensile": 55, "decay_resistance": 45, "warmth": 75}},
+		"bear_hide": {"name": "Bear hide", "category": "hide", "traits": {"toughness": 80, "flexibility": 65, "tensile": 75, "decay_resistance": 45, "warmth": 100}},
 		"goat_hide": {"name": "Goat hide", "category": "hide", "traits": {"toughness": 65, "flexibility": 75, "tensile": 70, "decay_resistance": 40, "warmth": 55}},
 		"sheep_hide": {"name": "Sheepskin", "category": "hide", "traits": {"toughness": 40, "flexibility": 80, "tensile": 45, "decay_resistance": 35, "warmth": 92}},
 		"deer_hide": {"name": "Deer hide", "category": "hide", "traits": {"toughness": 70, "flexibility": 80, "tensile": 75, "decay_resistance": 40, "warmth": 60}},

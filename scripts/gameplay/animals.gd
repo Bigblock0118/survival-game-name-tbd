@@ -70,8 +70,12 @@ static func active(species: String, hour: float) -> bool:
 
 
 ## Wolves: is tonight a wolf night? Rolled once per night from the seed.
+## A species with day_chance (the brown bear) is about only on game days
+## that roll under it, from first_day, and not in its sleeps_in seasons.
 static func night_on(a: GameAuthority, species: String) -> bool:
 	var s := spec(species)
+	if not night_on_day(a, species, a.clock.hours):
+		return false
 	if not bool(s.get("night", false)):
 		return true
 	var h := a.clock.hours
@@ -81,6 +85,21 @@ static func night_on(a: GameAuthority, species: String) -> bool:
 	if night + 2 < int(s.get("first_day", 1)):
 		return false
 	return WorldGenerator.hash3(night, 0, 0, SALT_NIGHT) < float(s["night_chance"])
+
+
+## Is a species with day_chance, first_day or sleeps_in about on the game
+## day of game hour `h` (the bear: some days only, not in its first days,
+## asleep all winter)? Always true for other species.
+static func night_on_day(_a: GameAuthority, species: String, h: float) -> bool:
+	var s := spec(species)
+	if s.has("sleeps_in") and Calendar.season(h) in (s["sleeps_in"] as Array):
+		return false
+	if not s.has("day_chance"):
+		return true
+	var day := int(floor(h / 24.0))
+	if day + 1 < int(s.get("first_day", 1)):
+		return false
+	return WorldGenerator.hash3(day, species.hash(), 0, SALT_NIGHT + 7) < float(s["day_chance"])
 
 
 ## Which night of the game this is for a night species (1 = the first).

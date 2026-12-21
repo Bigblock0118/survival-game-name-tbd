@@ -888,12 +888,13 @@ static func model_band(pair: Array[String], mp: String) -> Color:
 ## Block's pack tree model for a standing tree (`tree.<species>` in
 ## data/textures.json "models": near and far lists and its baked far view,
 ## "impostor"), or {} when it is built by TreeModels: species without a pack
-## or without a far view, and wild bee trees, which keep their built look so
-## the hollow shows. Not by distance: a pack tree is the same tree at any
-## range (Block: trees shouldn't change as you get closer).
+## or without a far view. A wild bee tree is a pack tree too: BeeNestViews
+## draws its nest on the trunk (Kyle's honeycomb plan, 2026-12-21). Not by
+## distance: a pack tree is the same tree at any range (Block: trees
+## shouldn't change as you get closer).
 func _tree_pack(e: Dictionary) -> Dictionary:
 	var m := BlockTextures.model("tree." + str(e.get("species", "")))
-	if m.is_empty() or not m.has("impostor") or Bees.has_hive(e):
+	if m.is_empty() or not m.has("impostor"):
 		return {}
 	return m
 
@@ -1422,14 +1423,8 @@ func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
 			var core := _crown_tint(part[2], 0.5 * lit)
 			cores.append([Transform3D(t.basis.scaled(Vector3.ONE * core_scale), t.origin), (part[1] as Color).darkened(0.3), core])
 		local["clusters"] = cores
-	if Bees.has_hive(e):
-		# The hollow of a wild bee tree: a dark hole low on the trunk with
-		# comb showing inside.
-		var ha := float(int(e["id"]) % 628) / 100.0
-		var hp := Vector3(cos(ha) * r * 0.92, h * 0.14, sin(ha) * r * 0.92)
-		var hb := Basis(Vector3.UP, -ha).scaled(Vector3(r * 0.25, r * 0.55, r * 0.45))
-		local["clusters"].append([Transform3D(hb, hp), Color(0.07, 0.05, 0.04), UNTEXTURED])
-		local["clusters"].append([Transform3D(hb.scaled(Vector3(0.7, 0.75, 0.7)), hp + Vector3(cos(ha), 0, sin(ha)) * r * 0.06), Color(0.62, 0.42, 0.12), UNTEXTURED])
+	# A wild bee tree's nest (its entrance, the opened hollow and its combs)
+	# is drawn on the trunk by BeeNestViews (Kyle's honeycomb plan).
 	# Lean the whole tree by its recorded lean, then move it into place.
 	var lean := deg_to_rad(float(e.get("lean", 0.0)))
 	var ld := float(e.get("lean_dir", 0.0))

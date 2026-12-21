@@ -30,6 +30,7 @@ static func chop(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: St
 	parts[0]["fall"] = dir   # the stump keeps how it was cut (WorldClues.stump_marks)
 	parts[0]["cut"] = quality
 	SapTaps.on_felled(a, e)
+	BeeNests.on_felled(a, e, parts[1])   # a bee tree's hollow breaks open on the log (Q1045)
 	a.entities.remove(id)
 	var stump_id := a.entities.add(parts[0], false)
 	parts[1]["bark"] = Gathering.BARK_ON_LOG - (Gathering.BARK_ON_TREE - Gathering.bark_left(e))

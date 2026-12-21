@@ -730,10 +730,24 @@
 					"id": "bees",
 					"title": "Bees and honey",
 					"text": [
-						"[b]Wild bees[/b] live in some hollow oaks. Light {item:amadou} at a fire so it smoulders, then right-click it onto the tree to smoke the bees calm, and press E for a {item:honeycomb}. Unsmoked bees sting. Taking the last comb drives the colony out.",
+						"[b]Wild bees[/b] live in some hollow oaks: look for bees coming and going from a narrow, dark crack low on the trunk. Light {item:amadou} at a fire so it smoulders, then right-click it onto the tree to smoke the bees calm. A fire smothered in green grass (a smudge) close by calms them too.",
+						"[b]Getting at the comb.[/b] Right-click an axe or adze onto the bee tree to cut the entrance wider: the hollow opens and you can see its combs, one slab for each comb left. Then press E for a {item:honeycomb}. Taking the last honey comb drives the colony out; leave one to keep the bees. After the honey, E cuts out the {item:brood_comb}: rich food that spoils within a day or two, and taking it always drives the colony out.",
+						"[b]Stings.[/b] Bees that aren't calm sting when you cut their hollow or take their comb. Hide and fur clothing keeps much of it off: a {item:fur_hat}, {item:fur_mitts} and leather over arms and legs most of all, but your face stays bare, so smoke them anyway. Fell a bee tree and its hollow breaks open on the log: you can take the combs that didn't smash, but the bees are furious for a few hours and the colony is lost.",
 						"Eating a comb leaves its {item:beeswax}, and each comb comes with {item:propolis}, which helps you heal or seals a container like pitch.",
-						"[b]Kept hives.[/b] Make a {recipe:log_hive} or {recipe:bark_hive} and set it down within reach of a wild bee tree. A swarm moves in after some game days, sooner if you rub beeswax inside. Combs build over the days, faster with flowering plants nearby.",
+						"[b]Kept hives.[/b] Make a {recipe:log_hive} or {recipe:bark_hive} and set it down within reach of a wild bee tree. A swarm moves in after some game days, sooner if you rub beeswax inside. Combs build over the days, faster with flowering plants nearby. Press E to lift the cap and see how many combs are built; E again takes one.",
+						"[b]Hive raiders.[/b] A {entry:hive_raiders|badger or a bear} may come for the honey at night. See that page for keeping them off.",
+						"[b]Liquid honey.[/b] Right-click a comb onto a set-down container that doesn't leak (a lidded {item:water_jar}, or one sealed with pitch): the comb is crushed into it and you keep the wax. After a few hours the honey has drained out of the broken cells; sip it or pour it like any liquid.",
 						"[b]Honey[/b] preserves cooked meat and fish ({recipe:honeyed_meat}, {recipe:honeyed_fish}) and sweetens flatbread. A comb put into a full watertight container ferments into mead over a few game days. Once it is mead, keep it closed: mead left in an open-mouthed container sours into vinegar after some days in the air, even if its seams are pitched. Press a {item:pot_lid|lid} onto a {item:water_jar}, or carry it in a {item:waterskin} or {item:bladder_flask} tied shut, and it keeps. To drink from a lidded jar, hold it and press E aiming at nothing to lift the lid off; the jar is open, and souring, until you right-click the lid back on. [b]Vinegar[/b] pickles food: pour it into a placed {item:storage_jar} (right-click), put food in and press the lid on. With enough vinegar to cover it, the food soaks for a day, keeps far longer in the jar, and stays pickled when you take it out."
+					]
+				},
+				{
+					"id": "hive_raiders",
+					"title": "Hive raiders: badgers and bears",
+					"text": [
+						"[b]Badgers[/b] come out at night and dig at hives on the ground: one knocks a hive over and eats comb, and if it gets down to the brood the colony leaves. A tipped hive makes no comb until you press E to set it upright.",
+						"[b]Brown bears[/b] are rarer: about on some days only, never in winter (they sleep), and not in your first few days. A bear reaches any hive, even a raised one, and claws wild nests open too. Keep your distance: a bear surprised close by charges and hits very hard. Beaten hard enough, it runs.",
+						"[b]Keeping them off.[/b] Raiders don't come while you are near, and a burning fire or a kept dog close by keeps most away. Set a hive up off the ground, on a post or a wall top a metre high, and a badger can't reach it.",
+						"Both can be hunted: skin a badger or a bear for its pelt ({item:badger_pelt}, {item:bear_pelt}), which scrapes and tans like any other. One tanned bear fur makes a whole {item:fur_cloak}."
 					]
 				},
 				{
@@ -1085,7 +1099,9 @@
 		"snails_raw": "Snails gather in the damp grass near water. Press E on a patch. Cook or boil them: raw ones can carry parasites.",
 		"beetle_grubs": "Grubs live in dead fallen logs, most of all punky, half-rotten ones. Press E on the log to break it open and pick them out. Safe raw; better roasted.",
 		"bird_egg": "Ducks and geese nest in the grass near water, grouse on the forest floor. Press E on a nest for its eggs; the birds lay again after a while. Live ducks, geese and grouse also leave an egg on the ground now and then where they feed.",
-		"honeycomb": "Wild bees nest in some hollow oaks. Right-click a smouldering ember onto the tree to smoke them calm, then press E for a comb. Without smoke they sting.",
+		"honeycomb": "Wild bees nest in some hollow oaks. Smoke them calm (a smouldering ember or a smudge fire), cut the entrance wider with an axe or adze, then press E for a comb: see {entry:bees|bees and honey}.",
+		"brood_comb": "Once a bees' nest has no honey comb left, E cuts out the brood comb. It drives the colony out: see {entry:bees|bees and honey}.",
+		"brood_comb_roasted": "Cook {item:brood_comb} on a {entry:fire|fire}.",
 		"live_hare": "Caught alive in a box trap. Right-click it onto the ground inside a pen of hurdles to keep it; E picks a kept one up again.",
 		"live_grouse": "Caught alive in a box trap. Kept in a pen and fed, it lays eggs.",
 		"piglet": "Sows lead their young about the forest: press E on a piglet to grab it, and get clear, because the sow charges. A box trap sometimes holds one too.",
@@ -1199,6 +1215,12 @@
 		"beaver_fur": "Hang a brain-tanned beaver pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan (faster over a green-grass smudge).",
 		"fox_pelt": "Skin a fox carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
 		"fox_rawhide": "Hang a scraped fox pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
+		"badger_pelt": "Skin a badger carcass. Badgers come out at night and dig at beehives: see {entry:hive_raiders|hive raiders}. Scrape the pelt with a {item:scraper} before it rots.",
+		"badger_rawhide": "Hang a scraped badger pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
+		"badger_fur": "Hang a brain-tanned badger pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan. Makes a fur hat or mitts.",
+		"bear_pelt": "Skin a brown bear carcass: see {entry:hive_raiders|hive raiders}. It is heavy and rots in a day or two: scrape it with a {item:scraper}.",
+		"bear_rawhide": "Hang a scraped bear pelt on a {item:drying_rack}: it dries into thick rawhide. Cut it into a great deal of rawhide thong.",
+		"bear_fur": "Hang a brain-tanned bear pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan. One makes a whole fur cloak.",
 		"fox_fur": "Hang a brain-tanned fox pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan (faster over a green-grass smudge).",
 		"red_deer_hide": "Skin a red deer carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
 		"red_deer_rawhide": "Hang a scraped or dehaired red deer hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
