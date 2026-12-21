@@ -29,9 +29,15 @@ var _item_keys := {}     # item id -> Array of bucket keys
 ## ~28,000 trees, plants and items of a 1024 m map.
 var _typed := {}         # type -> {id: true}
 var _made := {}          # type -> {id: true}: the ones the generator didn't make (made_ids)
-## Counts entities added or removed (any type), so a cache of a few entities
-## of one type (FireSpread.wild_burning) knows when to look again.
+## Counts entities added or removed (any type). It goes up all the time while
+## new land's entities join, so a cache of a few types keys on
+## `type_version` instead.
 var adds_removes := 0
+## type -> how often an entity of that type was added, removed or replaced by
+## a co-op update (only ever goes up, also across `replace_all`), so a cache
+## of a few types (power networks, wild fires) is worked out again only when
+## one of them changes (the efficiency audit, Block, question 1600).
+var _type_ver := {}
 
 
 func add(data: Dictionary, animate := false) -> int:
@@ -51,6 +57,7 @@ func remove(id: int) -> void:
 	_bucket_remove(id)
 	(_typed.get(entities[id]["type"], {}) as Dictionary).erase(id)
 	(_made.get(entities[id]["type"], {}) as Dictionary).erase(id)
+	bump_type(entities[id]["type"])
 	entities.erase(id)
 	adds_removes += 1
 	entity_removed.emit(id)
@@ -78,6 +85,7 @@ func put(data: Dictionary) -> void:
 	if entities.has(id):
 		var e: Dictionary = entities[id]
 		var was: String = e["type"]
+		bump_type(was)   # a co-op update can turn or link a piece (a belt)
 		e.clear()
 		e.merge(data)
 		if was != e["type"]:
@@ -145,8 +153,24 @@ func replace_all(list: Array, p_next_id: int) -> void:
 	entities_reset.emit()
 
 
+## Mark a type changed for `type_version`, for a change that is no add or
+## remove (a belt joining two pulleys joins their networks).
+func bump_type(t: String) -> void:
+	_type_ver[t] = int(_type_ver.get(t, 0)) + 1
+
+
+## A number that changes whenever an entity of one of `types` is added,
+## removed or replaced by a co-op update (or `bump_type` is called).
+func type_version(types: Array) -> int:
+	var v := 0
+	for t in types:
+		v += int(_type_ver.get(t, 0))
+	return v
+
+
 func _index_add(e: Dictionary) -> void:
 	adds_removes += 1
+	bump_type(e["type"])
 	if not _typed.has(e["type"]):
 		_typed[e["type"]] = {}
 	_typed[e["type"]][int(e["id"])] = true
