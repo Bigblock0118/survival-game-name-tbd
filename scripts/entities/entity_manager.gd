@@ -13,6 +13,11 @@ signal entities_reloaded()
 ## Generated entities of a region just made (world generation phase 2): views
 ## show them; the co-op host doesn't send them (every peer makes the same).
 signal generated_added(ids: Array)
+## Generated entities nobody changed, of a region far from every player, let
+## go to give memory back (FarEntities): views drop them like removed ones,
+## but they aren't gone (a save doesn't list them, the co-op host doesn't
+## tell clients) and come back through `generated_added`.
+signal generated_unloaded(ids: Array)
 
 const BUCKET := 8.0
 
@@ -130,6 +135,23 @@ func add_generated(list: Array) -> void:
 		ids.append(id)
 	if not ids.is_empty():
 		generated_added.emit(ids)
+
+
+## Let go of generated entities as the seed made them (FarEntities): like
+## `remove`, but quietly (`generated_unloaded`) and not counted as touched.
+func unload_generated(ids: Array) -> void:
+	if ids.is_empty():
+		return
+	for id in ids:
+		var e = entities.get(id)
+		if e == null:
+			continue
+		_bucket_remove(id)
+		(_typed.get(e["type"], {}) as Dictionary).erase(id)
+		bump_type(e["type"])
+		entities.erase(id)
+		adds_removes += 1
+	generated_unloaded.emit(ids)
 
 
 func get_entity(id: int) -> Dictionary:

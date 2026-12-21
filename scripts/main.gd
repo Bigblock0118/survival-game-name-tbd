@@ -160,6 +160,7 @@ func _start_world() -> void:
 	var launch := NetSession.launch()
 	authority = _pausable(ReplicaAuthority.new() if launch["mode"] == "join" else GameAuthority.new())
 	authority.setup(world, entities, clock)
+	authority.far_entities = launch["mode"] != "join"   # a client keeps its own copy of everything (FarEntities)
 	authority.feedback.connect(func(pid, text): if pid == local_pid: hud.message(text, 6.0))
 	authority.player_respawned.connect(_on_respawned)
 	authority.player_died.connect(_on_died)
