@@ -39,6 +39,9 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	r = MillHints.rmb(c, t, st, item, name)
 	if r != null:
 		return r
+	r = PowerHints.rmb(c, t, st, item, name)
+	if r != null:
+		return r
 	r = VoxelHints.rmb_quench(c, t, st, item, name)
 	if r != null:
 		return r
@@ -51,6 +54,9 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	r = MortarHints.rmb_load(c, t, st, item, name)
 	if r != null:
 		return r
+	r = PoundingHints.rmb_load(c, t, st, item, name)
+	if r != null:
+		return r
 	r = RackHints.rmb_cord(c, t, st, item, name)
 	if r != null:
 		return r
@@ -58,6 +64,9 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	if r != null:
 		return r
 	r = MortarHints.rmb_set_down(c, t, st, item, name)
+	if r != null:
+		return r
+	r = PoundingHints.rmb_set_down(c, t, st, item, name)
 	if r != null:
 		return r
 	r = RackHints.rmb_set_down(c, t, st, item, name)

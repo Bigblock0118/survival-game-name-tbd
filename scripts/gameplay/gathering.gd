@@ -500,6 +500,9 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 		Mills.TYPE:
 			if Mills.step(a, id, e, hours):
 				a.entities.changed(id)
+		Machines.TYPE:
+			if Machines.step(a, id, e, hours):
+				a.entities.changed(id)
 		Compost.TYPE:
 			if Compost.step(a, e, hours):
 				a.entities.changed(id)

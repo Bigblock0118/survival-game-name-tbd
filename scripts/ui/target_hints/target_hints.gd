@@ -75,6 +75,8 @@ static func _entity(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			BeeHints.fill(c, e, b)
 		"carcass":
 			AnimalHints.carcass(c, e, b)
+		"drive":
+			PowerHints.fill_drive(c, e, b)
 		"fire":
 			FireHints.fill(c, e, b)
 		"item":
@@ -83,12 +85,16 @@ static func _entity(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			LightHints.fill(c, e, b)
 		"log":
 			TreeHints.fallen_log(c, e, b)
+		"machine":
+			PowerHints.fill_machine(c, e, b)
 		"mill":
 			MillHints.fill(c, e, b)
 		"mortar":
 			MortarHints.fill(c, e, b)
 		"plant":
 			PlantHints.plant(c, e, b)
+		"pounding":
+			PoundingHints.fill(c, e, b)
 		"rack":
 			RackHints.fill(c, e, b)
 		"sluice":

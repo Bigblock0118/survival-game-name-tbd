@@ -56,6 +56,19 @@ static func leads(iid: String, linker := Callable()) -> Array[Dictionary]:
 	var grinds := str(d.get("grinds_into", ""))
 	if grinds != "":
 		out.append({"name": ItemDefs.item_name(grinds).to_lower(), "text": "ground in a mortar into %s" % ln.call("item:" + grinds, ItemDefs.item_name(grinds).to_lower())})
+	# Threshed, winnowed or crushed (Pounding; Block, questions 1480 and 1485).
+	for pk in [["threshes_into", "beaten on a threshing floor into %s"], ["winnows_into", "winnowed in a basket into %s"],
+			["crushes_into", "crushed on a crushing stone into %s"]]:
+		var hw: Dictionary = Pounding.how(iid, str(pk[0]))
+		if not hw.is_empty():
+			var mk := str(hw["item"])
+			var also := []
+			for x in hw.get("also", {}):
+				also.append(ln.call("item:" + str(x), ItemDefs.item_name(str(x)).to_lower()))
+			var what: String = ln.call("item:" + mk, ItemDefs.item_name(mk).to_lower())
+			if not also.is_empty():
+				what += " and " + " and ".join(also)
+			out.append({"name": ItemDefs.item_name(mk).to_lower(), "text": str(pk[1]) % what})
 	# Fuel that burns hot enough to melt copper.
 	if str(d.get("fuel_material", "")) != "" and float(sm.get("charcoal_c", 0.0)) >= float(sm.get("melt_c", INF)) and str(d["fuel_material"]) == "charcoal":
 		out.append({"name": "molten copper", "text": "fed to a %s, burns hot enough to melt copper in a crucible (see %s)" % [

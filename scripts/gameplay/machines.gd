@@ -1,0 +1,431 @@
+class_name Machines
+extends RefCounted
+## Machines driven by a mill's power through shafts, gears and rope belts
+## (DriveTrain; asked for by Block, 2026-12-21: "add mechanical systems for
+## crafting cordage, rope, threshing and crushing with the rotational power
+## added"). Each is the powered form of work done by hand, and makes the
+## same things from the same items:
+## - the stamp mill (Block, question 1521): cams on its shaft lift heavy
+##   stamps shod with stone and let them drop on what the crushing stone
+##   crushes (each item's "crushes_into": ore, rubble, bone, shells);
+## - the threshing drum with its winnowing fan (Block, question 1523): the
+##   drum beats ears as threshing on a floor does ("threshes_into", grain in
+##   the husk and straw) and the fan on the same shaft blows the chaff off as
+##   winnowing does ("winnows_into"), so clean grain comes out;
+## - the rope walk (Block, question 1522): a jack at the head of a clear
+##   straight walk twists the strands as they are walked out and lays them
+##   into twine or rope ("lays" in data/survival.json "machines"); the longer
+##   the walk, the more it lays at a time.
+## A machine takes its power from a shaft, gear box, pulley or mill beside
+## it (`ports`), asks for up to its kind's max_w while it has work, stalls
+## below min_w, and does a batch whenever kj_per_kg of work a kilogram of
+## the batch has reached it. Stepped in the curing pass like the mills
+## (Gathering.cure_entity), so it catches up when a player comes back.
+##
+## An entity {"type": "machine", "kind", "pos" (its foot), "yaw" (the walk's
+## way for a rope walk), "stack" (the machine item), "load" (one kind of
+## stack, or {}), "mid" (threshed grain waiting for the fan, or {}), "work"
+## (joules into the current batch), "done" (stacks made), "w" (watts reaching
+## it, for the look and the target box), and for a rope walk "walk" (metres
+## of clear walk)}. Host only; clients draw the replicated entity.
+
+const TYPE := "machine"
+const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk"}
+
+
+static func cfg(kind := "") -> Dictionary:
+	var c := GameData.survival_cfg("machines")
+	return c if kind == "" else (c.get(kind, {}) as Dictionary)
+
+
+static func is_machine_item(item_id: String) -> bool:
+	return ITEMS.has(item_id)
+
+
+static func is_machine(e: Dictionary) -> bool:
+	return str(e.get("type", "")) == TYPE
+
+
+static func kind_name(kind: String) -> String:
+	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope walk"}.get(kind, "Machine")
+
+
+static func loaded(e: Dictionary) -> int:
+	return int((e.get("load", {}) as Dictionary).get("count", 0))
+
+
+## The sides a machine takes its power from: all four, but a rope walk's
+## jack not from its walk.
+static func ports(e: Dictionary) -> Array:
+	if str(e.get("kind", "")) != "rope_walk":
+		return DriveTrain.DIRS
+	var w := walk_dir(e)
+	var out := []
+	for d in DriveTrain.DIRS:
+		if d != w:
+			out.append(d)
+	return out
+
+
+## The way a rope walk runs from its jack, as a block step.
+static func walk_dir(e: Dictionary) -> Vector2i:
+	var yaw := float(e.get("yaw", 0.0))
+	var v := Vector2(sin(yaw), cos(yaw))
+	if absf(v.x) >= absf(v.y):
+		return Vector2i(signi(roundi(v.x)), 0)
+	return Vector2i(0, signi(roundi(v.y)))
+
+
+## [min_w, max_w] the machine asks for: its kind's numbers while it has a
+## batch it can do, nothing when idle (thrown out of gear).
+static func demand(e: Dictionary) -> Array:
+	if batch(e).is_empty():
+		return [0.0, 0.0]
+	var c := cfg(str(e.get("kind", "")))
+	return [float(c.get("min_w", 20.0)), float(c.get("max_w", 500.0))]
+
+
+## The item's entry for what this kind of machine does to it, or {}.
+static func entry(kind: String, item_id: String) -> Dictionary:
+	var d := GameData.item(item_id)
+	match kind:
+		"stamp_mill":
+			return d.get("crushes_into", {})
+		"thresher":
+			if d.has("threshes_into"):
+				return d["threshes_into"]
+			return d.get("winnows_into", {})
+		"rope_walk":
+			return (cfg("rope_walk").get("lays", {}) as Dictionary).get(item_id, {})
+	return {}
+
+
+static func accepts(kind: String, item_id: String) -> bool:
+	return not entry(kind, item_id).is_empty()
+
+
+## What a kind of machine works, for its refusal line and the guide.
+static func takes_line(kind: String) -> String:
+	return str(cfg(kind).get("takes_line", "It can't work that."))
+
+
+## Ropes or twines laid at a time on a walk of `walk_m`.
+static func lays_at_once(walk_m: float) -> int:
+	return maxi(1, floori(walk_m / maxf(0.5, float(cfg("rope_walk").get("rope_m", 4.0)))))
+
+
+## The next batch the machine would do: {"takes", "joules", "entry"}, or {}
+## when the hopper has too little for one.
+static func batch(e: Dictionary) -> Dictionary:
+	var load: Dictionary = e.get("load", {})
+	if load.is_empty():
+		return {}
+	var kind := str(e.get("kind", ""))
+	var en := entry(kind, str(load["item"]))
+	if en.is_empty():
+		return {}
+	var c := cfg(kind)
+	var takes := maxi(1, int(en.get("takes", 1)))
+	var sets := 1
+	if kind == "rope_walk":
+		sets = mini(lays_at_once(float(e.get("walk", 0.0))), loaded(e) / takes)
+	if loaded(e) < takes * sets or sets < 1:
+		return {}
+	var kg := float(GameData.item(str(load["item"])).get("weight", 0.05)) * takes * sets
+	var share := 1.0
+	if kind == "thresher" and not GameData.item(str(load["item"])).has("threshes_into"):
+		share = float(c.get("fan_share", 0.2))   # already threshed: only the fan works
+	var j := kg * float(c.get("kj_per_kg", 50.0)) * 1000.0 * share + float(c.get("lay_kj", 0.0)) * 1000.0
+	return {"takes": takes * sets, "sets": sets, "joules": maxf(1.0, j), "entry": en}
+
+
+# --- working -------------------------------------------------------------
+
+## Work for the hours since the machine was last stepped. True if anything
+## the players see changed (a batch made, the power started, stopped or
+## moved a lot).
+static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool:
+	if hours <= 0.0:
+		return false
+	Mortars.step_food(a, e, hours, a.clock.hours)   # grain waiting keeps spoiling
+	if batch(e).is_empty():
+		if float(e.get("w", 0.0)) != 0.0:
+			e["w"] = 0.0
+			return true
+		return false
+	var joules := DriveTrain.energy_j(a, id, hours)
+	var old := float(e.get("w", 0.0))
+	var w := DriveTrain.share_now(a, id)
+	e["w"] = w
+	var shown := (w > 0.0) != (old > 0.0) or absf(w - old) > float(Mills.cfg().get("redraw_share", 0.2)) * maxf(old, 1.0)
+	if joules <= 0.0:
+		return shown
+	e["work"] = float(e.get("work", 0.0)) + joules
+	var made := 0
+	for _i in 4096:
+		var b := batch(e)
+		if b.is_empty() or float(e["work"]) < float(b["joules"]):
+			break
+		e["work"] = float(e["work"]) - float(b["joules"])
+		_do_batch(e, b)
+		made += 1
+	if batch(e).is_empty():
+		e["work"] = 0.0
+		_flush_mid(e)
+		if float(e.get("w", 0.0)) != 0.0:
+			e["w"] = 0.0
+			shown = true
+	return shown or made > 0
+
+
+static func _do_batch(e: Dictionary, b: Dictionary) -> void:
+	var load: Dictionary = e["load"]
+	var one := Inventory._piece(load, 1)
+	load["count"] = int(load["count"]) - int(b["takes"])
+	if int(load["count"]) <= 0:
+		e["load"] = {}
+	var en: Dictionary = b["entry"]
+	var kind := str(e.get("kind", ""))
+	var n := int(en.get("count", 1)) * int(b["sets"])
+	var out := {}
+	if kind == "rope_walk":
+		out = Quality.make_stack(str(en["item"]), n, [{"material": _fibre(one), "condition": _fibre_condition(one)}])
+	else:
+		out = Quality.make_stack(str(en["item"]), n)
+	if Spoilage.is_spoiling(one) and Spoilage.perishable(str(en["item"])):
+		out["spoil"] = Spoilage.frac(one)
+	if kind == "thresher" and GameData.item(str(en["item"])).has("winnows_into"):
+		_add_mid(e, out)   # the fan takes it next
+	else:
+		Mortars._put_done(e, out)
+	for also in (en.get("also", {}) as Dictionary):
+		Mortars._put_done(e, Quality.make_stack(str(also), int(en["also"][also]) * int(b["sets"])))
+	if kind == "thresher":
+		_winnow(e)
+
+
+## Threshed grain waits for the fan until there is enough for a winnowing.
+static func _add_mid(e: Dictionary, st: Dictionary) -> void:
+	var mid: Dictionary = e.get("mid", {})
+	if mid.is_empty() or not Inventory.same_kind(mid, st):
+		_flush_mid(e)
+		e["mid"] = st
+	else:
+		Inventory._merge(mid, st, int(st["count"]))
+
+
+## The fan blows the chaff off the threshed grain (its winnows_into).
+static func _winnow(e: Dictionary) -> void:
+	var mid: Dictionary = e.get("mid", {})
+	if mid.is_empty():
+		return
+	var en: Dictionary = GameData.item(str(mid["item"])).get("winnows_into", {})
+	if en.is_empty():
+		_flush_mid(e)
+		return
+	var takes := maxi(1, int(en.get("takes", 1)))
+	var sets := int(mid["count"]) / takes
+	if sets <= 0:
+		return
+	mid["count"] = int(mid["count"]) - sets * takes
+	var out := Quality.make_stack(str(en["item"]), int(en.get("count", 1)) * sets)
+	if Spoilage.is_spoiling(mid) and Spoilage.perishable(str(en["item"])):
+		out["spoil"] = Spoilage.frac(mid)
+	Mortars._put_done(e, out)
+	for also in (en.get("also", {}) as Dictionary):
+		Mortars._put_done(e, Quality.make_stack(str(also), int(en["also"][also]) * sets))
+	if int(mid["count"]) <= 0:
+		e["mid"] = {}
+
+
+## Threshed grain too little for the fan goes out with the rest.
+static func _flush_mid(e: Dictionary) -> void:
+	var mid: Dictionary = e.get("mid", {})
+	if not mid.is_empty() and int(mid.get("count", 0)) > 0:
+		Mortars._put_done(e, mid)
+	e["mid"] = {}
+
+
+## The fibre a cord is twisted from (its first part's material).
+static func _fibre(st: Dictionary) -> String:
+	var parts: Array = (st.get("state", {}) as Dictionary).get("parts", [])
+	if not parts.is_empty():
+		return str((parts[0] as Dictionary).get("material", ""))
+	var defs: Array = GameData.item(str(st["item"])).get("parts", [])
+	return str((defs[0] as Dictionary).get("default", "")) if not defs.is_empty() else ""
+
+
+static func _fibre_condition(st: Dictionary) -> String:
+	var parts: Array = (st.get("state", {}) as Dictionary).get("parts", [])
+	if not parts.is_empty():
+		return str((parts[0] as Dictionary).get("condition", "retted"))
+	return "retted"
+
+
+# --- placing -------------------------------------------------------------
+
+## Right-click a machine item onto the top of the ground or a floor.
+static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or not is_machine_item(st["item"]):
+		return a._fail(pid, "")
+	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
+		return a._fail(pid, "Set it down on top of the ground.")
+	var kind: String = ITEMS[st["item"]]
+	var mc: Vector3i = target["micro"]
+	var top := float(mc.y + 1) * VoxelDefs.MICRO_SIZE
+	var c := Vector3i(mc.x >> 1, roundi(top), mc.z >> 1)
+	var pos := Vector3(c.x + 0.5, top, c.z + 0.5)
+	if not a._in_reach(pid, pos):
+		return a._fail(pid, "Too far away.")
+	if not DriveTrain.at_cell(a, c).is_empty():
+		return a._fail(pid, "There's a piece there already.")
+	var y0 := floori(top / VoxelDefs.MICRO_SIZE + 0.01)
+	var tall := int(cfg(kind).get("height_cells", 4))
+	for my in range(y0, y0 + tall):
+		for dx in 2:
+			for dz in 2:
+				if a.world.get_micro(c.x * 2 + dx, my, c.z * 2 + dz) != VoxelDefs.AIR:
+					return a._fail(pid, "No room for the %s here." % kind_name(kind).to_lower())
+	for t in ["fire", "woodpile", "vessel", "rack", "mortar", "storage", "sluice", "beehive", "compost", Mills.TYPE]:
+		if not a.entities.near(pos, 0.8, t).is_empty():
+			return a._fail(pid, "There's something there already.")
+	var look: Vector3 = pos - (a.players[pid]["pos"] as Vector3)
+	var yaw := atan2(look.x, look.z)
+	var e := {"type": TYPE, "kind": kind, "pos": pos, "yaw": yaw, "load": {}, "mid": {}, "work": 0.0, "done": [], "w": 0.0}
+	if kind != "rope_walk":
+		e["axis"] = DriveTrain.choose_axis(a, pid, c, pos)   # its shaft lines up with the drive beside it
+	if kind == "rope_walk":
+		e["yaw"] = _snap_yaw(yaw)
+		var walk := _walk_length(a, c, walk_dir(e))
+		var need := float(cfg("rope_walk").get("walk_min_m", 4.0))
+		if walk < need:
+			return a._fail(pid, "A rope walk needs %s of clear, level ground in front of the jack." % Units.length(need, 0))
+		e["walk"] = walk
+	e["stack"] = Inventory.remove(a.inventory(pid), addr, 1)
+	a.inventory_changed.emit(pid)
+	var id := a.entities.add(e, true)
+	var net := DriveTrain.net_for(a, id)
+	var linked := not net.is_empty() and not (net["sources"] as Array).is_empty()
+	var line := "You set the %s down." % kind_name(kind).to_lower()
+	if kind == "rope_walk":
+		line = "You set the jack at the head of a %s walk: it lays %d at a time." % [Units.length(float(e["walk"]), 0), lays_at_once(float(e["walk"]))]
+	a.feedback.emit(pid, line + (" It's in gear with the mill's drive." if linked else " Join it to a mill with a shaft, gear box or belt."))
+	return {"ok": true, "action": "set_machine", "id": id, "kind": kind, "linked": linked}
+
+
+static func _snap_yaw(yaw: float) -> float:
+	return roundf(yaw / (PI * 0.5)) * PI * 0.5
+
+
+## Metres of clear, level walk from the jack's cell `c` along `d`: air at
+## head height, ground under it within half a block of the jack's.
+static func _walk_length(a: GameAuthority, c: Vector3i, d: Vector2i) -> float:
+	var most := int(cfg("rope_walk").get("walk_max_m", 24.0))
+	var n := 0
+	for k in range(1, most + 1):
+		var x := c.x + d.x * k
+		var z := c.z + d.y * k
+		if a.world.get_block(x, c.y, z) != VoxelDefs.AIR or a.world.get_block(x, c.y + 1, z) != VoxelDefs.AIR:
+			break
+		if a.world.get_block(x, c.y - 1, z) == VoxelDefs.AIR:
+			break
+		n = k
+	return float(n)
+
+
+# --- using ---------------------------------------------------------------
+
+## Right-click work onto a machine: as much as its hopper holds.
+static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null:
+		return a._fail(pid, "Nothing selected.")
+	if not a._in_reach(pid, a._closest_on(pid, EntityManager.aabb_of(e))):
+		return a._fail(pid, "Too far away.")
+	var kind := str(e.get("kind", ""))
+	var item: String = st["item"]
+	if not accepts(kind, item):
+		return a._fail(pid, takes_line(kind))
+	var load: Dictionary = e["load"]
+	if not load.is_empty() and (load["item"] != item or not Inventory.same_kind(load, st)):
+		return a._fail(pid, "Let the %s finish first, or take it out (E)." % ItemDefs.item_name(load["item"]).to_lower())
+	var room := int(cfg(kind).get("hopper", 64)) - loaded(e)
+	if room <= 0:
+		return a._fail(pid, "It's full.")
+	var piece := Inventory.remove(inv, addr, mini(room, int(st["count"])))
+	a.inventory_changed.emit(pid)
+	if load.is_empty():
+		e["load"] = piece
+		e["work"] = 0.0
+	else:
+		Inventory._merge(load, piece, int(piece["count"]))
+	e["w"] = DriveTrain.share_now(a, id)
+	a.entities.changed(id)
+	var pace := "It isn't turning now." if float(e["w"]) <= 0.0 else "It's working (%s)." % Units.power(float(e["w"]))
+	if batch(e).is_empty():
+		pace = "That isn't enough for one go yet."
+	a.feedback.emit(pid, "You put %d %s in (%d in it). %s" % [int(piece["count"]), ItemDefs.item_name(item).to_lower(), loaded(e), pace])
+	return {"ok": true, "action": "fill_machine", "id": id, "count": int(piece["count"])}
+
+
+## E on a machine: what it made first, then what waits for the fan, then
+## what is left in the hopper, then the empty machine itself.
+static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var done: Array = e["done"]
+	if not done.is_empty():
+		var st: Dictionary = done[done.size() - 1]
+		var n := a.give_stack(pid, st)
+		if n <= 0:
+			return a._fail(pid, a._room_for(pid, st["item"]))
+		st["count"] = int(st["count"]) - n
+		if int(st["count"]) <= 0:
+			done.remove_at(done.size() - 1)
+		a.entities.changed(id)
+		return {"ok": true, "action": "take_made", "item": st["item"], "count": n}
+	for key in ["mid", "load"]:
+		var held: Dictionary = e.get(key, {})
+		if held.is_empty():
+			continue
+		var n2 := a.give_stack(pid, held)
+		if n2 <= 0:
+			return a._fail(pid, a._room_for(pid, held["item"]))
+		held["count"] = int(held["count"]) - n2
+		if int(held["count"]) <= 0:
+			e[key] = {}
+			if key == "load":
+				e["work"] = 0.0
+		a.entities.changed(id)
+		return {"ok": true, "action": "take_back", "count": n2}
+	var ms: Dictionary = e["stack"]
+	if a.give_stack(pid, ms.duplicate(true)) == 0:
+		return a._fail(pid, a._room_for(pid, ms["item"]))
+	a.entities.remove(id)
+	return {"ok": true, "action": "take_machine", "item": ms["item"]}
+
+
+## The box the crosshair and reach use (a rope walk's walk is open ground).
+static func aabb_of(e: Dictionary) -> AABB:
+	var p: Vector3 = e["pos"]
+	var h := float(cfg(str(e.get("kind", ""))).get("height_cells", 4)) * VoxelDefs.MICRO_SIZE
+	return AABB(p - Vector3(0.45, 0, 0.45), Vector3(0.9, h, 0.9))
+
+
+## Player-facing lines: the name, the power reaching it, the hopper, what's made.
+static func describe(e: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var kind := str(e.get("kind", ""))
+	out.append(kind_name(kind))
+	var w := float(e.get("w", 0.0))
+	out.append("working, %s reaching it" % Units.power(w) if w > 0.0 else "still: no power reaching it")
+	if kind == "rope_walk":
+		out.append("%s walk, %d at a time" % [Units.length(float(e.get("walk", 0.0)), 0), lays_at_once(float(e.get("walk", 0.0)))])
+	var load: Dictionary = e.get("load", {})
+	out.append("empty: right-click work into it" if load.is_empty() else "%s in it" % Inventory.label(load).to_lower())
+	var mid: Dictionary = e.get("mid", {})
+	if not mid.is_empty():
+		out.append("at the fan: %s" % Inventory.label(mid).to_lower())
+	for d in e.get("done", []):
+		out.append("made: %s" % Inventory.label(d).to_lower())
+	return out

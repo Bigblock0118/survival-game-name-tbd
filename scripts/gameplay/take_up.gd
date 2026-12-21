@@ -17,7 +17,7 @@ const MAX_STEPS := 400
 ## ground) a tap takes one and the hold the whole pile, as far as it fits
 ## (Block, 2026-12-20). Animals, carcasses, trees and logs have their own E.
 const TYPES := ["item", "workpiece", "fire", "woodpile", "storage", "rack", "vessel", "mortar", "compost",
-	"trap", "beehive", "sluice", "light", "mill"]
+	"trap", "beehive", "sluice", "light", "mill", "pounding", "drive", "machine"]
 
 
 ## True when hold E would take `e` up (the player waits for the hold on
@@ -82,6 +82,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 			return _repeat(a, pid, id, func() -> Dictionary: return HotStones.interact(a, pid, id, e), [])
 		"mortar":
 			return _repeat(a, pid, id, func() -> Dictionary: return Mortars.interact(a, pid, id, e), [])
+		"pounding":
+			return _repeat(a, pid, id, func() -> Dictionary: return Pounding.interact(a, pid, id, e), [])
 		"compost":
 			return _repeat(a, pid, id, func() -> Dictionary: return Compost.interact(a, pid, id, e), [])
 		"trap":
@@ -94,6 +96,10 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 			return Lights.take(a, pid, id, e)
 		"mill":
 			return _repeat(a, pid, id, func() -> Dictionary: return Mills.interact(a, pid, id, e), [])
+		"drive":
+			return _repeat(a, pid, id, func() -> Dictionary: return DriveTrain.interact(a, pid, id, e), [])
+		"machine":
+			return _repeat(a, pid, id, func() -> Dictionary: return Machines.interact(a, pid, id, e), [])
 	return a._fail(pid, "")
 
 

@@ -33,6 +33,7 @@ var work := {}             # persistent world workpieces, e.g. "cut:x,y,z" -> sw
 var grass := TallGrass.new_state()   # pulled tall grass stands (see TallGrass)
 var trails := Trails.new_state()   # ground worn by walkers (see Trails)
 var beams := {}   # beam id -> placed beam or rafter run (see Beams)
+var drive_nets := {}   # the drive networks of shafts, gears and belts, worked out again when entities come or go (DriveTrain; not saved)
 ## Granular slumping (Settling): cells to check in the next wave.
 var _settle_next := {}     # Vector3i -> true
 var flow := {}             # Vector3i block -> game hour water flows into it (WaterFlow)
@@ -366,6 +367,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 				return Gathering.dig_plant_seconds(tool_id, ht[1], e) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id, e) else 0.0
 			"mortar":
 				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
+			"pounding":
+				return Pounding.swing_seconds(self, pid, e)
 			"animal":
 				return Hunting.swing_seconds(tool_id, ht[1])
 			"carcass":
@@ -637,6 +640,8 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return _fail(pid, "Move hot stones into the tub with tongs.")
 	if e["type"] == "mortar":
 		return Mortars.grind(self, pid, id, e, tool_id, q)
+	if e["type"] == Pounding.TYPE:
+		return Pounding.swing(self, pid, id, e, tool_id, q)
 	if e["type"] == "animal":
 		return Hunting.strike(self, pid, id, e, tool_id, q)
 	if e["type"] == "carcass":

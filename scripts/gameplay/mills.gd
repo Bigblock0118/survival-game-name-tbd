@@ -106,13 +106,7 @@ static func refresh_power(a: GameAuthority, e: Dictionary, force := false) -> bo
 	var now := a.clock.hours
 	if not force and now - float(e.get("w_h", -INF)) < float(cfg().get("sample_h", 0.1)):
 		return false
-	var old := float(e.get("w", 0.0))
-	var w := power_at(a, e, now)
-	e["w"] = w
-	e["w_h"] = now
-	if str(e.get("kind", "")) == "wind":
-		_face_wind(a, e, now)
-	return _shows_change(old, w)
+	return note_power(a, e, power_at(a, e, now), now)
 
 
 ## A change in power big enough to redraw (a start, a stop, or redraw_share).
@@ -133,36 +127,33 @@ static func _face_wind(a: GameAuthority, e: Dictionary, hours: float) -> void:
 		e["yaw"] = want
 
 
+## Take a power reading `w` made at game hour `now` (DriveTrain reads a
+## network's mills together). True when it changed enough to show.
+static func note_power(a: GameAuthority, e: Dictionary, w: float, now: float) -> bool:
+	var old := float(e.get("w", 0.0))
+	e["w"] = w
+	e["w_h"] = now
+	if str(e.get("kind", "")) == "wind":
+		_face_wind(a, e, now)
+	return _shows_change(old, w)
+
+
 ## Grind for the hours since the mill was last stepped. True if anything
 ## the players see changed (a portion ground, the power started, stopped or
-## moved a lot).
+## moved a lot). The millstones take their share of the power: all of it
+## (up to max_w) on their own, or shared with the machines on the mill's
+## shafts and belts (DriveTrain, Block's question 1520).
 static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool:
 	if hours <= 0.0:
 		return false
 	Mortars.step_food(a, e, hours, a.clock.hours)   # what waits in the hopper keeps spoiling
-	var c := cfg()
-	var now := a.clock.hours
-	var sample_h := maxf(0.01, float(c.get("sample_h", 0.1)))
-	var shown := false
 	if loaded(e) <= 0:
 		return refresh_power(a, e)
 	# The work done over the hours: the power read at up to max_samples
 	# points across them, or the last reading for a short step.
-	var joules := 0.0
-	if hours <= sample_h and now - float(e.get("w_h", -INF)) < sample_h:
-		joules = usable_w(float(e.get("w", 0.0))) * hours * 3600.0
-	else:
-		var n := clampi(ceili(hours / sample_h), 1, int(c.get("max_samples", 8)))
-		var old := float(e.get("w", 0.0))
-		var w := 0.0
-		for i in n:
-			w = power_at(a, e, now - hours + (float(i) + 0.5) * hours / float(n))
-			joules += usable_w(w) * hours / float(n) * 3600.0
-		e["w"] = w
-		e["w_h"] = now
-		if str(e.get("kind", "")) == "wind":
-			_face_wind(a, e, now)
-		shown = _shows_change(old, w)
+	var old := float(e.get("w", 0.0))
+	var joules := DriveTrain.energy_j(a, id, hours)
+	var shown := _shows_change(old, float(e.get("w", 0.0)))
 	if joules <= 0.0:
 		return shown
 	e["work"] = float(e.get("work", 0.0)) + joules
@@ -221,7 +212,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 			for dz in 2:
 				if a.world.get_micro(bx * 2 + dx, my, bz * 2 + dz) != VoxelDefs.AIR:
 					return a._fail(pid, "No room for the mill house here.")
-	for t in ["fire", "woodpile", "vessel", "rack", "mortar", "storage", "sluice", "beehive", "compost", TYPE]:
+	for t in ["fire", "woodpile", "vessel", "rack", "mortar", "storage", "sluice", "beehive", "compost", TYPE, DriveTrain.TYPE, Machines.TYPE]:
 		if not a.entities.near(pos, 1.0, t).is_empty():
 			return a._fail(pid, "There's something there already.")
 	if not a.entities.near(pos, float(cfg().get("apart_m", 4.0)), TYPE).is_empty():

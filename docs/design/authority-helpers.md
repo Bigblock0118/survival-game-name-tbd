@@ -26,6 +26,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `CraftChoices`
 - `Digging`
 - `Doors`
+- `DriveTrain` (shafts, gear boxes, pulleys and rope belts carrying mill power: placing, belting, networks, sharing the power)
 - `DryingRacks`
 - `DryStone` (rubble fitted by hand as dry stone cells that don't slump)
 - `Emotes`
@@ -56,12 +57,14 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Lights`
 - `Liquids`
 - `Looms`
+- `Machines` (machines driven by mill power: the stamp mill, threshing drum and rope walk)
 - `Maps`
 - `Mills` (waterwheel mills and post windmills: placing, grinding grain by water or wind power)
 - `Mining`
 - `Mortars`
 - `Ownership`
 - `Panning`
+- `Pounding` (threshing floors and crushing stones: laying, beating, winnowing in the wind, crushing, the mill hook)
 - `Pickling`
 - `PlaceUses`
 - `PlantSpread`
