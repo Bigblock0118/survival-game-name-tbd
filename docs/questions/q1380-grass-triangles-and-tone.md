@@ -18,7 +18,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Built: 0.6, which leaves the grass about a tenth lighter than the ground on screen, so blades still show against it (previews `grass-tone/tone_eye_options.jpg`, `tone_far_options.jpg`, `tone_close_before_after.jpg` and `tone_overcast_before_after.jpg` in the project files).
       Options: (a) 0.75, a quarter darker than it was; (b) 0.6 (built, recommended); (c) 0.5, nearly level with the ground, where the grass starts to disappear into it.
       Only the brightness changes: the grass keeps the art pack's hues, a little greener and yellower than the block.
-      Open.
+      **Answered by Block (2026-12-21): (b), 0.6, a touch lighter than the ground, as built.**
 1386. **What grass distance should the Low and Medium presets use?** Block's answer to question 1274 (2026-12-21) made grass distance a Graphics option (46, 70 or 92 m) with 92 m the High default, and didn't say what the lower presets use.
       Built: Medium keeps 92 m, as it drew before the option, and Low uses 46 m, where its 96 m view drew grass to 80 m before.
       Options: (a) as built (recommended until an F10 run on a weaker card says otherwise); (b) Medium 70 m as well; (c) Low 70 m, so Low loses less of its look.

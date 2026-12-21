@@ -11,7 +11,7 @@ Branch `claude/project-thread-wobyem`, pull request 357.
   The grass view's frame step on the 4-core test machine, old and new alternated twice: standing 22 microseconds both; walking 5 m/s about 620 to 690 mean (the cell step adds about 60).
 - **Dropped:** merged faces on the full-detail tufts (a third fewer near triangles) drew one-pixel lines at blade edges under the wind.
 - **Tone:** `tone` in `data/plants.json` (0.6), applied by the shader to near and distant tufts.
-  With the game's renderer and light the grass was 1.6 to 2 times as light as the grass block in every light; previews of three amounts are in the project files (`previews/grass-tone/`), and the amount is question 1385.
+  With the game's renderer and light the grass was 1.6 to 2 times as light as the grass block in every light; Block picked 0.6 from previews of three amounts (`previews/grass-tone/` in the project files; question 1385).
 - **Grass distance** (question 1274): a Graphics option, 46, 70 or 92 m (`grass_m`), in the presets (Low 46, Medium and High 92; question 1386) and in the F10 settings sweep.
 - **Grass gives way round low plants** (question 1150): `give_way` in `data/plants.json`; looks only (question 1381 for what counts and how much; previews in `previews/grass-give-way/`).
 - Tests: `tests/smoke_grass_cells.gd`, `smoke_grass_tone.gd`, `smoke_grass_distance.gd`, `smoke_grass_give_way.gd`.

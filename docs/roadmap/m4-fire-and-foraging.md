@@ -342,7 +342,7 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
     Whether it raises the frame rate on a real graphics card is for Block's F10 benchmark to say; moving the detail hand-overs nearer is open as question 1380.
   - **Darker tall grass (asked for by Block, 2026-12-21):** "tall grass needs to be darker so the color matches the grass block better".
     **Built** on `claude/project-thread-wobyem`: one multiplier on the grass's colour (`tone` in `data/plants.json`, 0.6), near and far.
-    How dark is open as question 1385 (previews in the project files, `grass-tone/`).
+    **Decided by Block (2026-12-21, question 1385):** 0.6 of the art's brightness, which leaves the grass a touch lighter than the ground (he picked it from previews of 0.75, 0.6 and 0.5, in the project files under `grass-tone/`).
   - **Grass distance option (decided by Block, 2026-12-21, question 1274):** a Graphics option, 46, 70 or 92 m, so a weaker card can pull the grass in; 92 m stays the High default.
     **Built** on `claude/project-thread-wobyem` (`GameSettings` `grass_m`, `TallGrassView.reach_for`); Low uses 46 m and Medium 92 m until question 1386 is answered.
   - **Grass gives way round low plants (decided by Block, 2026-12-21, question 1150):** grass on the eight blocks around a low plant is drawn shorter and sparser; looks only, it can still be cut.

@@ -62,7 +62,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Every grass colour is multiplied by `tone` (red, green, blue; `data/plants.json`, `TallGrassView.tone`, the shader's `grass_tone`), near tufts and distant tufts alike, before the season's colours.
   Measured with the game's renderer and light, the grass was 1.6 to 2 times as light as the grass block under it in sun, shade, cloud and low morning sun, near and far, so one number fits every light; 0.6 leaves it about a tenth lighter than the ground on screen.
   Colours must be judged with the game's own renderer: the Compatibility renderer (`opengl3`) drew the grass block much lighter than the game does, and tall grass looked darker than the ground there.
-  Open: how dark (question 1385).
+  Decided by Block (2026-12-21, question 1385): 0.6, a touch lighter than the ground.
 - Grass gives way round low plants (decided by Block, 2026-12-21, question 1150: a dandelion, plantain or ramps in grass up to 0.9 m tall could only be seen from a step or two away).
   On the eight blocks round a low plant a stand is drawn at `give_way.height` of its height and `give_way.width` of its width, with at most `give_way.tufts` of its tufts (0.45, 0.85 and 1 in `data/plants.json`); its distant tuft is lowered the same way.
   A low plant is a plant entity whose species' `height_m` is at most `give_way.below_m` (0.6 m: `TallGrass.gives_way_to`), so mullein, grain, reeds and cattails leave the grass alone.
