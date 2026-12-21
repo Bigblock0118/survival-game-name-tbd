@@ -102,7 +102,7 @@ static func find_sites_region(gen: WorldGenerator, r: Vector2i, trees: Array) ->
 ## regenerated on load, so only those get their pieces back.
 static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 	var kinds: Dictionary = cfg().get("lean_to_pieces", {})
-	for s in sites_of(w):
+	for s in _sites_near(w, cols):
 		if not (s["parts"] as Array).has("lean_to"):
 			continue
 		var ground_y := _base(s).y
@@ -131,6 +131,52 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 		# the middle of the roof, laid whole by Shapes.stamp_generated.
 		var bed := str((kinds.get("bed", {}) as Dictionary).get("item", "leaf_litter"))
 		Shapes.stamp_generated(w, bed_block(s), bed, Vector3(s["fwd"]), cols)
+
+
+## How far a lean-to's blocks (and its bed) reach from the fire, in blocks.
+const REACH := LEAN_FRONT + 4
+## The world's index of lean-to sites by the chunk columns they reach into
+## (`_sites_near`): {"sites": the sites array it was built from, "n": how many
+## of them it holds, "map": {Vector2i column: [site index, ...]}}. Never saved.
+const COL_META := "camp_site_cols"
+
+
+## The camp sites with a lean-to reaching into one of `cols` (all of them
+## when `cols` is empty), in their order. Stamping runs for every column the
+## world fills, and looking through every camp there held frames 0.1 to 0.6 s
+## on High once a few hundred camps were known (Block's F10 run, 2026-12-20):
+## the index finds a column's few camps at once, and grows as regions add sites.
+static func _sites_near(w: VoxelWorld, cols: Array) -> Array:
+	var all := sites_of(w)
+	if cols.is_empty():
+		return all
+	var ix: Dictionary = w.get_meta(COL_META) if w.has_meta(COL_META) else {}
+	if not ix.has("sites") or not is_same(ix["sites"], all) or int(ix["n"]) > all.size():
+		ix = {"sites": all, "n": 0, "map": {}}
+	var m: Dictionary = ix["map"]
+	for i in range(int(ix["n"]), all.size()):
+		var site: Dictionary = all[i]
+		if not (site["parts"] as Array).has("lean_to"):
+			continue
+		var b := _base(site)
+		for cx in range((b.x - REACH) >> 4, ((b.x + REACH) >> 4) + 1):
+			for cz in range((b.z - REACH) >> 4, ((b.z + REACH) >> 4) + 1):
+				var k := Vector2i(cx, cz)
+				if not m.has(k):
+					m[k] = []
+				(m[k] as Array).append(i)
+	ix["n"] = all.size()
+	w.set_meta(COL_META, ix)
+	var ids := {}
+	for c in cols:
+		for i in m.get(c, []):
+			ids[i] = true
+	var order: Array = ids.keys()
+	order.sort()
+	var out: Array = []
+	for i in order:
+		out.append(all[int(i)])
+	return out
 
 
 ## The block above the ground the fire is on (its top may be half-height).
