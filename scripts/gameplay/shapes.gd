@@ -104,6 +104,7 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	if long:
 		world.set_block(hb.x, hb.y, hb.z, partner_state(s))
 	world.set_block_data(b, DATA_KEY, one, a.clock.hours)
+	Doors.pair_up(world, b)   # beside a lone shut door or shutter: double doors
 	if driven and target.get("kind", "") == "water":
 		Weirs.on_set(a, b)   # it wears in running water from now (Block, question 125)
 	return {"ok": true, "action": "place", "block": b, "position": center, "shape": s}
@@ -155,7 +156,7 @@ static func partner_state(s: int) -> int:
 		if en == "":
 			return -1
 		vals["end"] = "head" if en == "foot" else "foot"
-	for p in ["facing", "open", "inset"]:
+	for p in ["facing", "open", "inset", "hinge"]:
 		var v := BlockRegistry.property(s, p)
 		if v != "":
 			vals[p] = v

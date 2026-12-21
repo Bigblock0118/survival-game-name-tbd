@@ -182,6 +182,8 @@ It is modelled on Vintage Story–style building and includes shelter, because s
     A `half` property makes a two-block piece (doors): both halves are placed, taken down and fall together, and the item is kept on the lower half.
     An `open` property makes a piece that E opens and shuts (`Doors`); open, it uses its `open_shape` (swung to the hinge side) and you can walk through.
     A door won't shut on someone standing in it.
+  - **Double doors and paired shutters (asked for by Block, 2026-12-20; first draft, branch `claude/project-thread-b3g8sq`):** two doors or two shutters placed side by side in the same wall line, facing the same way, pair up, hinged on their outer sides (a `hinge` property; the right leaf mirrored), and open and shut together; a lone door works alone and taking one leaf down leaves the other alone.
+    Open: questions 1280 to 1282.
   - Every block state has two room-check flags: **seals** (stops air and heat at its block; full solid blocks always, shut doors and shutters and wall panels too, open ones never) and **covers** (keeps rain off; full solid blocks for now, roofs later).
   - New pieces, each with its icon and block faces: the **wattle panel** (woven from withies on three hazel poles), the **bark wall panel** (dried birch bark lapped and lashed on a pole frame), the **hurdle door** (a taller woven hurdle with cordage hinge loops), the **plank door** (six split planks lashed to two battens) and the **plank shutter** (two planks on a batten).
     Panels and doors carry what is placed on them, so a wall can be stacked.

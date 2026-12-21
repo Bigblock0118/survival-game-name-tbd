@@ -81,7 +81,11 @@ static func parts(pieces: PackedInt32Array, i: int) -> Array:
 	# The panel is stretched (or narrowed) to span lo..hi, so its frame still
 	# meets whatever it reaches or is cut back to, and the grids line up.
 	var span := Transform3D(Basis.from_scale(Vector3(hi - lo, 1.0, 1.0)), Vector3((hi + lo) * 0.5, 0.0, 0.0))
-	out.append([path, pl * span * f, PieceModels.NO_CUT])
+	var bc := PieceModels.body_cut(st, aabb)   # posts trimmed at the block's edge
+	if PieceModels.is_mirrored(st):   # a right-hinged door or shutter (Doors): x is flipped in its model
+		out.append([path + ModelMeshes.MIRROR, PieceModels.mirror(st) * pl * span * f * PieceModels.FLIP_X, Color(-bc.g, -bc.r, bc.b, bc.a)])
+	else:
+		out.append([path, pl * span * f, bc])
 	if lo < flo:
 		flo = lo
 	if hi > fhi:
@@ -127,7 +131,7 @@ static func _post_strip(st: int, pl: Transform3D, ell: int, nb: Dictionary) -> A
 	var out := []
 	var h := 2 if BlockRegistry.state_name(st).contains("half=") else 1
 	for k in h:
-		out.append([path, Transform3D(Basis.IDENTITY, Vector3(0.0, float(k), 0.0)) * spl * span * f, PieceModels.NO_CUT])
+		out.append([path, Transform3D(Basis.IDENTITY, Vector3(0.0, float(k), 0.0)) * spl * span * f, PieceModels.body_cut(src, aabb)])
 	return out
 
 
