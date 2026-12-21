@@ -35,13 +35,14 @@ History supports it: Ötzi's copper axe (about 3300 BC) was a copper blade in a 
 - **Built, second step (M4.1 batch 4, bone working, first draft):**
   - **Bone** is a material (category `bone`, `edge_retention` 35, so a bone edge lasts half as long as chert).
     The `cutting_edge` role also takes bone (a role's `also` list), so the **spear point** can be ground from a bone splinter: same item, bone material.
-  - A hammerstone cracks a bone into 3 **bone splinters** (the burin and groove-and-splinter technique is not built yet: a sharp flake grooves and whittles for now).
+  - A hammerstone cracks a bone into 3 **bone splinters** (a burin grooves bone and antler into blanks too: see the 2026-12-21 step below; a sharp flake still grooves and whittles the older recipes).
     Splinters are whittled and ground on a stone into a **bone awl** and an **eyed bone needle** (new craft action `stitch`; the needle is faster).
     A whole bone makes a **pressure flaker** (new craft action `flake`; bone for now, the antler tip waits for deer, question 24).
   - **Pressure flaking** is an optional last step of the spear point and the scraper when a flaker is carried (x1.08).
     **Stitched seams** are an optional step of the fur cloak, foot wraps and mitts when an awl or needle is carried (x1.1).
     Optional steps that need a tool run only if the tool is already carried.
-  - Not yet: fewer fractures when pressure flaking, and fishhooks and harpoon points from bone.
+  - Not yet: fewer fractures when pressure flaking.
+  - **Built, burin and groove and splinter (Block's plan of 2026-12-16, first draft 2026-12-21):** form `burin` (`groove` tool action, a chert flake with a chisel corner), antler blanks, bone fishhooks, the bone hook and line and blank barbed points; see `docs/design/crafting.md`.
 - **Built, third step (M4.1 batch 4, bows and spear-throwers, first draft):**
   - **Elm and yew trees** (question 26, Block: species added when an item needs them): elms along the lowland waters, the odd yew under the forest canopy and in the hills, with their own bark, crown, leaf-card and end-grain art and shapes (a vase-shaped elm, a low dark dome of yew).
     Felled, they give elm and yew raw timber.

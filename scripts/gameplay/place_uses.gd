@@ -19,6 +19,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Roofs.lay(a, pid, addr, item, target)
 	if WallFinishes.wants(a, item, target):
 		return WallFinishes.apply(a, pid, addr, item, target)   # daub or chink a wall (Block, 2026-12-20)
+	if BeeNests.wants_open(a, item, target):
+		return BeeNests.open_nest(a, pid, int(target["id"]), a.entities.get_entity(int(target["id"])), item)   # cut a bee tree's hollow open (Q1041)
 	if Hollowing.wants(a, item, target):
 		return Hollowing.use(a, pid, addr, target)
 	if Haulers.wants_lash(a, pid, item, target):
@@ -86,6 +88,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return Charcoal.use(a, pid, int(target["id"]), fe, addr)
 			return Woodpiles.add(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "vessel":
+			if BeeNests.wants_crush(item, fe):
+				return BeeNests.crush(a, pid, int(target["id"]), fe, addr)   # honey drained from the comb (Q1043)
 			if WaterContainers.holds_water(item):
 				return Liquids.use_on_vessel(a, pid, int(target["id"]), fe, addr, bool(target.get("lay", false)))
 			return HotStones.add_food(a, pid, int(target["id"]), fe, addr)

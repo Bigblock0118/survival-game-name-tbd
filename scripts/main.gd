@@ -174,6 +174,9 @@ func _start_world() -> void:
 	var sap_views := SapViews.new()   # spouts and hung containers on tapped birches
 	sap_views.setup(authority, player)
 	_pausable(sap_views)
+	var bee_nests := BeeNestViews.new()   # bee nests, opened hollows and combs (Kyle's honeycomb plan)
+	bee_nests.setup(authority, player)
+	_pausable(bee_nests)
 	var grass_view := TallGrassView.new()
 	grass_view.setup(world, authority, player)
 	_pausable(grass_view)
@@ -1061,9 +1064,9 @@ func _target_info() -> Array:
 				if SapTaps.tapped(e):
 					pass   # E is taken by the tap (SapTaps.actions)
 				elif Bees.has_hive(e):
-					var bc := Bees.combs(authority, e)
-					info += "  Wild bees in a hollow (%s)." % ("smoked calm" if Bees.smoked(authority, e) else "right-click a smouldering ember to smoke them")
-					acts.append(["E", "Take a honeycomb (%d)" % bc if bc > 0 else "No comb to spare yet", bc > 0])
+					var bn := BeeNests.actions(authority, e, "" if held_st == null else str(held_st["item"]))   # Kyle's honeycomb plan
+					info += "  " + str(bn[0])
+					acts.append_array(bn[1])
 				elif Embers.fungus_left(e) > 0:
 					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
 				elif WildFoods.grubs_left(e) == 0 and Boughs.can_lop(tool):
@@ -1078,13 +1081,17 @@ func _target_info() -> Array:
 					acts.append(["Hold LMB", "Cutting raw timber needs an axe", false])
 				if e["species"] == "birch":
 					acts.append(_strip_action(e, tool))
-				if Embers.fungus_left(e) > 0:
+				info = "A work surface: right-click craft stock onto it"
+				if not BeeNests.log_nest(e).is_empty():
+					var ln := BeeNests.actions(authority, e, tool)   # a felled bee tree (Q1045)
+					info = str(ln[0])
+					acts.append_array(ln[1])
+				elif Embers.fungus_left(e) > 0:
 					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
 				elif WildFoods.grubs_left(e) > 0:
 					acts.append(["E", "Break it open for beetle grubs", true])
 				else:
 					acts.append(Boughs.action(authority, e, tool))
-				info = "A work surface: right-click craft stock onto it"
 			"stump":
 				title = "%s stump" % TreeLogic.SPECIES[e["species"]]["name"]
 				info = "A good work surface, best for carving: right-click craft stock onto it"
@@ -1253,14 +1260,7 @@ func _target_info() -> Array:
 				var bhi: String = str(bh["item"]) if bh != null else ""
 				title = bl.get_slice(":", 0)
 				info = bl.get_slice(": ", 1)
-				if bool(e["bees"]):
-					var hc := Bees.combs(authority, e)
-					acts.append(["E", "Take a honeycomb (%d)" % hc if hc > 0 else "No comb to spare yet", hc > 0])
-					if not Bees.smoked(authority, e):
-						acts.append(["RMB", "Smoke the bees with a smouldering ember first", Embers.is_ember(bhi)])
-				else:
-					acts.append(["E", "Pick up the hive", true])
-					acts.append(["RMB", "Rub beeswax inside to draw a swarm", bhi == "beeswax" and not bool(e["baited"])])
+				acts.append_array(BeeNests.actions(authority, e, bhi)[1])   # cap, comb, brood, tipped (BeeNests, HiveRaiders)
 			"animal":
 				title = Animals.describe(authority, e)
 				if Husbandry.is_kept(e):

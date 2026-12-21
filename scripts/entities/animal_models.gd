@@ -25,7 +25,7 @@ const PIX_MEAN := 0.87
 ## shows a surface about this much brighter, so tints are scaled by it.
 const SEEN := 0.66
 const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "duck", "goose", "beaver",
-	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep"]
+	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep", "badger", "bear"]
 
 ## Per species: the size of one coat pixel in metres (bigger animals have
 ## bigger pixels, like the reference models), the flat colour shown when the
@@ -67,6 +67,13 @@ const LOOK := {
 		"pale": Color(0.78, 0.72, 0.62), "dark": Color(0.2, 0.17, 0.14)},
 	"sheep": {"px": 0.03, "flat": Color(0.58, 0.37, 0.22),
 		"pale": Color(0.9, 0.86, 0.78), "dark": Color(0.2, 0.15, 0.12)},
+	# Hive raiders (Block, 2026-12-21): the badger, grizzled grey with a black
+	# and white striped face and black legs; the brown bear, dark brown with
+	# a paler muzzle.
+	"badger": {"px": 0.02, "flat": Color(0.52, 0.51, 0.48),
+		"pale": Color(0.93, 0.92, 0.88), "dark": Color(0.09, 0.08, 0.08)},
+	"bear": {"px": 0.05, "flat": Color(0.36, 0.25, 0.16),
+		"pale": Color(0.6, 0.46, 0.32), "dark": Color(0.16, 0.11, 0.08)},
 }
 const EYE := Color(0.05, 0.04, 0.03)
 const NOSE := Color(0.1, 0.09, 0.08)
@@ -150,6 +157,10 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_fox(body, ctx, rig)
 		"goat", "sheep":
 			_caprine(body, ctx, rig, sp)
+		"badger":
+			_badger(body, ctx, rig)
+		"bear":
+			_bear(body, ctx, rig)
 	if dead:
 		_lay_down(body, sp, ctx)
 		root.scale = Vector3.ONE * Husbandry.scale_of(e)   # as the live one was drawn
@@ -163,7 +174,8 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"pike": Vector3(0.1, 0.12, 0.8), "perch": Vector3(0.05, 0.09, 0.25), "eel": Vector3(0.05, 0.05, 0.7),
 		"duck": Vector3(0.25, 0.35, 0.5), "goose": Vector3(0.35, 0.65, 0.8), "beaver": Vector3(0.35, 0.35, 0.9),
 		"red_deer": Vector3(0.5, 1.3, 1.9), "roe_deer": Vector3(0.3, 0.8, 1.1), "boar": Vector3(0.5, 0.9, 1.4),
-		"fox": Vector3(0.2, 0.4, 0.7), "goat": Vector3(0.3, 0.8, 1.0), "sheep": Vector3(0.36, 0.8, 1.0)}[sp]
+		"fox": Vector3(0.2, 0.4, 0.7), "goat": Vector3(0.3, 0.8, 1.0), "sheep": Vector3(0.36, 0.8, 1.0),
+		"badger": Vector3(0.3, 0.32, 0.75), "bear": Vector3(0.8, 1.1, 1.8)}[sp]
 	if bool(ctx["young"]) and sp in ["duck", "goose"]:
 		var k := 1.4 if sp == "goose" else 1.0   # the duckling or gosling (_chick)
 		size = Vector3(0.16, 0.3, 0.2) * k
@@ -1022,6 +1034,95 @@ static func _caprine(b: Node3D, ctx: Dictionary, rig: AnimalRig, sp: String) -> 
 			legs.append(_leg(b, Vector3(W * 0.3 * s, leg_l + 0.03, z), "LegF" if front else "LegH",
 				leg_l + 0.03, 0.075, 0.05, fur, pale if not goat else fur, hoof, 0.05, 0.06))
 	_legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 1.6, "quad")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+		rig.ears = ears
+
+
+## Badger (a hive raider, Block 2026-12-21): a low, wide, wedge-shaped body
+## on short black legs, grizzled grey back, a white head with a black stripe
+## through each eye, small white-edged ears, a short pale tail and long
+## digging claws.
+static func _badger(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var L := 0.62
+	var H := 0.22
+	var W := 0.3
+	var leg_l := 0.12
+	var mid := leg_l + H * 0.5
+	box(b, Vector3(0, mid + 0.01, -0.03), Vector3(W, H, L * 0.7), fur)
+	box(b, Vector3(0, mid - 0.01, L * 0.27), Vector3(W * 0.86, H * 0.86, L * 0.3), fur)
+	box(b, Vector3(0, mid - H * 0.5 + 0.015, 0.0), Vector3(W * 0.9, 0.03, L * 0.8), dark)   # black belly
+	var head := _pivot(b, Vector3(0, mid, L * 0.45), "Head")
+	box(head, Vector3(0, 0.0, 0.06), Vector3(0.15, 0.12, 0.13), pale)
+	box(head, Vector3(0, -0.015, 0.16), Vector3(0.08, 0.07, 0.1), pale)   # tapering snout
+	for sx: float in [-1.0, 1.0]:
+		# The black stripe from the nose back over each eye to the ear.
+		box(head, Vector3(0.045 * sx, 0.01, 0.08), Vector3(0.036, 0.124, 0.2), dark)
+	box(head, Vector3(0, -0.012, 0.213), Vector3(0.04, 0.03, 0.012), _flat(NOSE * ctx["mul"], true))
+	_box_eyes(head, 0.064, 0.02, 0.11, 0.012)
+	var ears: Array[Node3D] = []
+	for sx: float in [-1.0, 1.0]:
+		var ear := _pivot(head, Vector3(0.06 * sx, 0.06, 0.0), "Ear")
+		box(ear, Vector3(0, 0.015, 0), Vector3(0.04, 0.03, 0.018), dark)
+		box(ear, Vector3(0, 0.032, 0), Vector3(0.042, 0.008, 0.02), pale)
+		ears.append(ear)
+	var tail := _pivot(b, Vector3(0, mid + H * 0.25, -L * 0.38), "Tail")
+	box(tail, Vector3(0, -0.01, -0.05), Vector3(0.07, 0.05, 0.1), fur)
+	var claw := _part(ctx, Color(0.72, 0.68, 0.6))
+	var legs: Array[Node3D] = []
+	for z: float in [L * 0.28, -L * 0.28]:
+		for sx: float in [-1.0, 1.0]:
+			var front := z > 0.0
+			legs.append(_leg(b, Vector3(W * 0.36 * sx, leg_l + 0.02, z), "LegF" if front else "LegH",
+				leg_l + 0.02, 0.07, 0.06, dark, dark, claw if front else dark, 0.02, 0.08, 0.4))
+	_legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 2.4, "quad")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+		rig.ears = ears
+
+
+## Brown bear (a hive raider, Block 2026-12-21): a big heavy body with the
+## shoulder hump, thick legs with pale claws, a broad head with a paler,
+## longer muzzle, small round ears and a stub of a tail.
+static func _bear(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var muzzle := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var L := 1.5
+	var H := 0.68
+	var W := 0.66
+	var leg_l := 0.5
+	var mid := leg_l + H * 0.5
+	box(b, Vector3(0, mid, -0.12), Vector3(W, H, L * 0.62), fur)
+	box(b, Vector3(0, mid + 0.04, L * 0.28), Vector3(W * 0.96, H + 0.08, L * 0.32), fur)
+	box(b, Vector3(0, mid + H * 0.5 + 0.1, L * 0.24), Vector3(W * 0.6, 0.14, L * 0.24), fur)   # shoulder hump
+	box(b, Vector3(0, mid - H * 0.5 + 0.02, -0.05), Vector3(W * 0.9, 0.04, L * 0.8), dark)
+	var head := _pivot(b, Vector3(0, mid + 0.08, L * 0.46), "Head")
+	box(head, Vector3(0, 0.0, 0.12), Vector3(0.4, 0.34, 0.3), fur)
+	box(head, Vector3(0, -0.06, 0.34), Vector3(0.2, 0.17, 0.18), muzzle)
+	box(head, Vector3(0, -0.03, 0.435), Vector3(0.1, 0.07, 0.02), _flat(NOSE * ctx["mul"], true))
+	_box_eyes(head, 0.14, 0.05, 0.27, 0.028)
+	var ears: Array[Node3D] = []
+	for sx: float in [-1.0, 1.0]:
+		var ear := _pivot(head, Vector3(0.15 * sx, 0.19, 0.06), "Ear")
+		box(ear, Vector3(0, 0.03, 0), Vector3(0.09, 0.08, 0.05), fur)
+		box(ear, Vector3(0, 0.03, 0.026), Vector3(0.05, 0.05, 0.004), dark)
+		ears.append(ear)
+	var tail := _pivot(b, Vector3(0, mid + H * 0.3, -L * 0.43), "Tail")
+	box(tail, Vector3(0, -0.02, -0.04), Vector3(0.1, 0.09, 0.08), fur)
+	var claw := _part(ctx, Color(0.78, 0.74, 0.66))
+	var legs: Array[Node3D] = []
+	for z: float in [L * 0.3, -L * 0.33]:
+		for sx: float in [-1.0, 1.0]:
+			var front := z > 0.0
+			legs.append(_leg(b, Vector3(W * 0.32 * sx, leg_l + 0.06, z), "LegF" if front else "LegH",
+				leg_l + 0.06, 0.24, 0.2, fur, dark, claw, 0.06, 0.24, 0.5))
+	_legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 1.5, "quad")
 	if rig != null:
 		rig.head = head
 		rig.tail = tail

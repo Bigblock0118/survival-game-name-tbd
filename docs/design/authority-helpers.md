@@ -9,6 +9,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Animals`
 - `AnimalSenses`
 - `Beams`
+- `BeeNests` (the wild nest opened with an axe or adze, brood comb, kept hive caps, felled bee trees, honey drained from comb)
 - `Belt`
 - `Boiling`
 - `Boughs` (E on a tree or felled log with a blade: lop a bough for roofs and brush walls)
@@ -42,6 +43,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `HandAssembly`
 - `Hands` (the off-hand)
 - `HeatTreating`
+- `HiveRaiders` (badgers and bears raiding hives: hourly rolls, live walk-ins, tipped hives)
 - `Hollowing`
 - `HomeCamp` (camps as respawn points)
 - `HotStones`
@@ -82,6 +84,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Sparks`
 - `Spinning`
 - `Spoilage`
+- `Stings` (bee stings, what worn clothes keep off, smudge fires calming bees)
 - `Storage` (which took over `FoodStores`)
 - `Surroundings`
 - `TakeUp` (hold E: pick a placed thing up whole)
