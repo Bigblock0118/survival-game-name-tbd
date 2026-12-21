@@ -62,7 +62,7 @@ const CHERT_RED := Color(1.14, 0.97, 0.9)
 static func has_model(tool_id: String) -> bool:
 	return MapModels.has_model(tool_id) or VesselModels.has_model(tool_id) or MiningModels.has_model(tool_id) or CopperModels.has_held(tool_id) or PACK.has(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "stone_knife", "tongs", "fire_drill", "bow_drill",
-		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
+		"wooden_mallet", "club", "flail", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "antler_awl", "antler_needle", "pressure_flaker",
 		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "tusk_scraper", "incisor_chisel",
 		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "clay_lamp", "panning_dish", "drop_spindle"]
@@ -273,6 +273,12 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			knob.position = Vector3(0.006, 0.34, 0)
 			t.add_child(knob)
 			seg(t, Vector3(0.02, 0.33, 0.02), Vector3(0.05, 0.35, 0.03), 0.012, 0.006, mat.call(WOOD), 6)
+		"flail":
+			# A long handle and a shorter stick hanging from its top on a cord loop.
+			seg(t, Vector3(0, -0.2, 0), Vector3(0, 0.3, 0), 0.016, 0.017, mat.call(PEELED), 9)
+			lash(t, Vector3(0, 0.3, 0), Vector3.UP, 0.02, 0.025, 6, mat.call(CORD))
+			seg(t, Vector3(0.0, 0.32, 0.0), Vector3(0.05, 0.34, 0.0), 0.004, 0.004, mat.call(CORD), 5)
+			seg(t, Vector3(0.05, 0.34, 0.0), Vector3(0.22, 0.36, 0.0), 0.019, 0.019, mat.call(WOOD), 9)
 		"throwing_stick":
 			# A flattened, gently bent hardwood stick, thinned to an edge.
 			t.rotation_degrees = Vector3(-30, 0, 25)

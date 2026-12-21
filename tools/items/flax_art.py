@@ -55,8 +55,23 @@ def seeds(seed, n, radius, size, cols, gloss_every=5):
     return boxes
 
 
+CAKE = [(88, 54, 30), (72, 44, 24), (104, 66, 36)]
+
+
+def cake():
+    """A pressed seed cake: a flat slab, its top and edges flecked with whole seeds."""
+    r = random.Random(33)
+    boxes = [[-3.6, 0.0, -2.6, 3.6, 1.2, 2.6, CAKE[0]], [-3.2, 1.2, -2.2, 3.2, 1.6, 2.2, CAKE[1]]]
+    for _ in range(14):
+        x = r.uniform(-3.0, 2.6)
+        z = r.uniform(-2.0, 1.8)
+        boxes.append([round(x, 2), 1.6, round(z, 2), round(x + 0.8, 2), 1.9, round(z + 0.5, 2), r.choice([SEED[0], SEED[2], CAKE[2]])])
+    return boxes
+
+
 BOXES = {
     "flax_seed": seeds(21, 34, 4.4, 1.5, SEED),
+    "linseed_cake": cake(),
 }
 
 

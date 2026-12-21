@@ -190,7 +190,7 @@ static func scavengeable(a: GameAuthority, f: Dictionary) -> bool:
 			return false
 	var pos: Vector3 = f["pos"]
 	for pid in a.players:
-		if (a.players[pid]["pos"] as Vector3).distance_to(pos) < float(sc.get("player_m", 12.0)):
+		if not OneLife.is_out(a, pid) and (a.players[pid]["pos"] as Vector3).distance_to(pos) < float(sc.get("player_m", 12.0)):
 			return false
 	if Fires.light_within(a.entities, pos, float(sc.get("fire_m", 8.0))):
 		return false

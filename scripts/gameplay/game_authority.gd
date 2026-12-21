@@ -103,6 +103,9 @@ func add_player(id: int, pos: Vector3) -> void:
 
 
 func update_player_position(id: int, pos: Vector3) -> void:
+	if (players[id] as Dictionary).has("out"):
+		players[id]["pos"] = pos   # one life: an out player's view, with no body to wear trails (OneLife)
+		return
 	var d := (players[id]["pos"] as Vector3).distance_to(pos)
 	if d < 3.0:   # larger jumps are teleports (respawn, load), not walking
 		players[id]["move_m"] = float(players[id].get("move_m", 0.0)) + d

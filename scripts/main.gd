@@ -38,6 +38,8 @@ var net: NetSession
 var remote_players: RemotePlayers
 var emote_wheel: EmoteWheel
 var hit_marks: HitMarks   # red marks at the screen edge toward what threw you (Block, question 1112)
+var spectator: Spectator   # out of a one-life world: watch the others, or look round an ended one (questions 1700, 1391)
+var one_life_hud: OneLifeHud   # the one-life badge and the watching line (question 1392)
 var hurt_fx: HurtEffects   # getting hurt: red flash, flinch, low-health heartbeat (Kyle)
 var coop_panel: CoopPanel
 var local_pid := 1
@@ -256,8 +258,14 @@ func _start_world() -> void:
 	player.inspected.connect(_on_inspected)
 	player.storage_opened.connect(_open_storage)
 	player.woodpile_opened.connect(_open_woodpile)
+	spectator = _pausable(Spectator.new())
+	spectator.setup(authority, player)
+	one_life_hud = OneLifeHud.new()
+	hud.add_child(one_life_hud)
+	one_life_hud.setup(hud)
 	_start_net(launch)
 	var loaded := _open_launched_world(launch)
+	_resume_one_life(launch)
 	apply_graphics()
 	if not loaded:
 		hud.tip("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
@@ -285,9 +293,26 @@ func _open_launched_world(launch: Dictionary) -> bool:
 		world_id = ""
 		_back_to_menu(err)
 		return false
+	if bool(SaveSlots.launch().get("look", false)):   # an ended one-life world, opened to look around (question 1391)
+		OneLife.end_from_info(authority, SaveSlots.info(world_id))
 	renderer.build_all_now()
 	views.build_near_now()
 	return true
+
+
+## A world opened where the local player is already out of it (one life):
+## an ended world opened to look around flies freely from where its last
+## player died; a world that goes on (the host left while watching) watches
+## the others, or flies while nobody else is here.
+func _resume_one_life(_launch: Dictionary) -> void:
+	if OneLife.is_over(authority):
+		_one_life_shown = true
+		var at := OneLife.died_at(OneLife.ended(authority))
+		spectator.start(true, at + Vector3(0, 4, 0) if at != Vector3.INF else Vector3.INF)
+		hud.message("This world has ended: you can look around it, but not play. Esc → Main menu to leave.", 12.0)
+	elif OneLife.is_out(authority, local_pid):
+		spectator.start(false)
+		hud.message("You're out of this world. Host it (Esc → Co-op) so the others can play on, and watch them.", 12.0)
 
 
 ## Esc → Main menu or Quit game: save first (alone or as the host of a world
@@ -345,7 +370,11 @@ func _start_net(launch: Dictionary) -> void:
 	coop_panel = CoopPanel.new()
 	hud.add_child(coop_panel)
 	coop_panel.setup(net, launch)
-	coop_panel.host_requested.connect(func(port, nm): net.host(port, nm))
+	coop_panel.host_requested.connect(func(port, nm):
+		if OneLife.is_over(authority):   # an ended one-life world is only looked around (question 1391)
+			hud.message("This one-life world has ended: it can't be hosted.")
+		else:
+			net.host(port, nm))
 	coop_panel.join_requested.connect(func(addr, port, nm):
 		NetSession.set_launch({"mode": "join", "address": addr, "port": port, "name": nm})
 		get_tree().paused = false
@@ -494,6 +523,8 @@ func _on_died(pid: int, cause: String, at: Vector3) -> void:
 	if OneLife.is_over(authority):   # the world is over (Block, question 1062)
 		_death_info["one_life_over"] = OneLife.ended(authority).merged({"mine": true})
 		_one_life_shown = true
+	elif OneLife.is_on(authority):   # out for good; the others play on (Block, questions 1390 and 1700)
+		_death_info["one_life_out"] = {"lived_h": _death_info["lived_h"], "host": not net.is_client()}
 	hud.death.open(_death_info)
 	_menu_open = true
 	player.input_enabled = false
@@ -506,8 +537,11 @@ var _one_life_shown := false   # the end of a one-life world is on screen
 
 ## Host: a death that ends a one-life world marks the world's folder, so the
 ## start screen won't load it again (SaveSlots.mark_ended; Block, question 1062).
+## The world is saved once more first, with its end in it, so looking round
+## it later shows it as it ended (question 1391); then no more saves.
 func _note_one_life_end(_pid: int, _cause: String, _at: Vector3) -> void:
-	if OneLife.is_over(authority) and not net.is_client() and world_id != "":
+	if OneLife.is_over(authority) and not net.is_client() and world_id != "" and not SaveSlots.info(world_id)["ended"]:
+		_save(SaveSlots.save_path(world_id), "The world has ended. Last save", false, true)
 		SaveSlots.mark_ended(world_id, OneLife.ended(authority))
 
 
@@ -527,12 +561,19 @@ func _check_one_life_end() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
-## Get up after dying: back to playing at the spawn point.
+## Get up after dying: back to playing at the spawn point. Out of a one-life
+## world instead: watch the others, or look around once it has ended.
 func _close_death() -> void:
 	if not hud.death.visible:
 		return
 	hud.death.close()
 	_set_paused(false)
+	if OneLife.is_over(authority):
+		# Look around from just above where the world's last player fell.
+		var at := OneLife.died_at(OneLife.ended(authority))
+		spectator.start(true, at + Vector3(0, 4, 0) if at != Vector3.INF and not spectator.active else Vector3.INF)
+	elif OneLife.is_on(authority):
+		spectator.start(false)
 
 
 ## Where the spawn search starts (also where the first regions are made).
@@ -872,11 +913,12 @@ func _player_view() -> Dictionary:
 		"flying": player.flying}
 
 
-func _save(path: String, label: String, quick := false) -> bool:
+## `final`: the one save made as a one-life world ends (question 1391).
+func _save(path: String, label: String, quick := false, final := false) -> bool:
 	if net.is_client():
 		hud.message("Only the host saves the game.")
 		return false
-	if OneLife.is_over(authority):   # an ended one-life world keeps the save it had (question 1062)
+	if OneLife.is_over(authority) and not final:   # an ended one-life world keeps the save it ended with (question 1062)
 		return true
 	var r := SaveSystem.save_game(path, world, entities, authority, clock, _player_view(), quick)
 	if r["ok"]:
@@ -1050,6 +1092,7 @@ func _update_hud(slow := true) -> void:
 		var felt := authority.felt_c(local_pid)
 		var warmth := authority.warmth_breakdown(local_pid)
 		hud.set_vitals(v, authority.air_c(local_pid), felt, warmth, worn)
+		one_life_hud.set_state(OneLife.is_on(authority), OneLife.is_over(authority), spectator.status_text())
 		hud.set_status(HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
 	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs x%.0f.  %.0f h of exhaustion left.  Z to get up." % [
 		clock.label(), clock.time_scale, float(v["awake"])])
