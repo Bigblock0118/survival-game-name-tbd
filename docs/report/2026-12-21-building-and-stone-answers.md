@@ -11,7 +11,7 @@ Questions 1400 to 1404 (`docs/questions/q1400-building-and-stone-answers.md`) ho
 - A double door counts as one doorway for the cellar's limit of three (question 1280).
 - A path's frayed edge now carries across a half-metre step (question 1221).
 - A path that runs north-south turns its trodden, trail and packed textures a quarter (question 1223), so the prints, blades and streaks lie along the way it runs.
-  The directional art is not in this branch yet: it waits for Block's look at `previews/trail-direction/`.
+  The directional art (approved by Block, 2026-12-21, with the chinked stone textures) is drawn by `tools/ground/trail_textures.py`.
 - Knapping stones (questions 1040 to 1042): obsidian blades cut 1.25 times faster (butchery, scraping, carving, cutting cord); only flint, chert, quartzite and quartz strike pyrite sparks; river cobbles now include quartzite, and basalt on volcanic fields, as hammerstones.
 
 ## How it works
@@ -30,5 +30,5 @@ Questions 1400 to 1404 (`docs/questions/q1400-building-and-stone-answers.md`) ho
 
 ## Left
 
-- Block's approval of the chinked stone textures and the directional trail textures; then the six trail PNGs go in and the guide picture for trails can be redrawn.
+- The field guide's trail stages picture was not redrawn for the new tiles.
 - Questions 1400 to 1404 are open.
