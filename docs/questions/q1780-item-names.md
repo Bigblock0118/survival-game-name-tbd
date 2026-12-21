@@ -26,7 +26,7 @@ Every option keeps item, block and plant IDs as they are, so saves keep loading.
 1783. **Plants and animals:** which of these to make plainer?
       The strong ones are Einkorn (to Einkorn wheat), Sphagnum moss (to Bog moss (sphagnum)), Hazel coppice (to Hazel thicket), Greylag goose (to Grey goose) and Mallard (to Mallard duck); the maybe ones are Broadleaf plantain (it is a weed, not the banana-like fruit), Ochre seam, Great mullein and Ramps (wild leek, with the plain word first).
       Options: (a) **rename the strong ones, and put the plain word first for ramps and plantain** (recommended); (b) rename only the strong ones; (c) keep all of them.
-      Open.
+      **Answered by Block (2026-12-21):** (a) Einkorn becomes "Einkorn wheat", Sphagnum moss becomes "Bog moss (sphagnum)", Hazel coppice becomes "Hazel thicket", Greylag goose becomes "Grey goose", Mallard becomes "Mallard duck", Ramps (wild leek) becomes "Wild leek (ramps)" and Broadleaf plantain becomes "Plantain weed".
 
 1784. **Food, bees and animal parts:** which of these to make plainer?
       The strong ones are the three Gruels (to porridge) and Paunch boiling bag (to stomach boiling bag); the maybe ones are Brood comb, Propolis, Castoreum, Down, Fur mitts, Acorn grits and "leached".
