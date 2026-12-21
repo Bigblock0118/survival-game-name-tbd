@@ -2235,6 +2235,17 @@ func _test_walls(site: Vector3i) -> void:
 	check(ww.size() == 8 and is_equal_approx(nb.size.z, 0.125) and is_equal_approx(nb.size.x, 1.0)
 		and is_equal_approx(eb.size.x, 0.125) and is_equal_approx(eb.size.z, 1.0),
 		"a wall panel has one state per facing and inset, turned a quarter at a time")
+	# A type's state with no values given is its first state, whatever other
+	# types name a property the same way (`BlockRegistry._first_value`).
+	var bt := BlockRegistry.tables()
+	var off_first: Array = []
+	for ti in (bt["type_names"] as PackedStringArray).size():
+		var tn: String = bt["type_names"][ti]
+		if BlockRegistry.state_of(tn) != int(bt["type_first"][ti]):
+			off_first.append(tn)
+	check(off_first.is_empty() and BlockRegistry.state_of("plank_door", {"open": "true"}) == BlockRegistry.id(
+		BlockRegistry.state_name(BlockRegistry.state_of("plank_door")).replace("open=false", "open=true")),
+		"a state asked for with values left out takes each type's first value for them %s" % str(off_first))
 	var shut := BlockRegistry.state_of("plank_door", {"facing": "north", "half": "lower", "open": "false"})
 	var opened := Doors.swung(shut, true)
 	check(BlockRegistry.states_of_type("plank_door").size() == 64 and VoxelDefs.seals(shut) and not VoxelDefs.seals(opened)

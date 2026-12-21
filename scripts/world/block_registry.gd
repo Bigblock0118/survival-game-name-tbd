@@ -635,7 +635,9 @@ static func state_of(type_name: String, values := {}) -> int:
 		return t["type_first"][ti]
 	var parts := PackedStringArray()
 	for pn in plist:
-		parts.append("%s=%s" % [pn, values.get(pn, _first_value(pn))])
+		# `_first_value` reads through every state name: only for a property
+		# the caller left out (as a `get` default it ran for every property).
+		parts.append("%s=%s" % [pn, values[pn] if values.has(pn) else _first_value(pn)])
 	return id("%s[%s]" % [type_name, ",".join(parts)])
 
 

@@ -47,6 +47,27 @@ static func _data(t) -> void:
 	for stg in cob_r["stages"]:
 		uses.merge(stg.get("uses", {}))
 	t.check(uses.has("sand") and uses.has("cut_grass") and str(cob_r["input"]) == "clay", "cob is clay, sand and chopped grass")
+	# GameData refuses early building data that names a block that isn't
+	# there (the use would only do nothing in play), and accepts today's.
+	var base := {"name": "X", "category": "material", "weight": 1.0, "stack": 1}
+	var bad := {
+		"dry_stone": {"dry_stone": "DRY_STONE_NOWHERE"},
+		"finish onto": {"finish": [{"onto": "no_such_wall", "makes": "daubed_wall", "per_block": 1}]},
+		"finish makes": {"finish": [{"onto": "wattle_wall", "makes": "no_such_wall", "per_block": 1}]},
+		"finish per_block": {"finish": [{"onto": "wattle_wall", "makes": "daubed_wall", "per_block": 0}]},
+		"tamp": {"tamp": {"swing": 0.9}},
+		"lop": {"lop": {"per_tree": 6, "tools": []}},
+	}
+	for what in bad:
+		var d: Dictionary = base.duplicate()
+		d.merge(bad[what])
+		var errs: Array[String] = []
+		GameData._validate_item("x", d, GameData._db(), errs)
+		t.check(errs.size() == 1, "data validation refuses a bad %s (%s)" % [what, str(errs)])
+	for item in ["granite_rubble", "daub", "sphagnum", "pole", "boughs"]:
+		var errs: Array[String] = []
+		GameData._validate_item(item, GameData.item(item), GameData._db(), errs)
+		t.check(GameData.has_item(item) and errs.is_empty(), "data validation accepts %s %s" % [item, str(errs)])
 
 
 static func _boughs(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
