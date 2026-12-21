@@ -32,6 +32,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A voxel clump is 1,800 to 5,100 triangles of 3 cm cubes (a tuft cut from one 860 to 2,200); further off it is drawn as a lighter copy built from the same cells (`TallGrassView.cells_mesh_coarse`): cubes twice the size from 11 to 13 m (460 to 750 triangles a clump, 240 to 290 a tuft), four times from 23 to 26 m (about 200 a clump, 90 to 130 a tuft), each cube the mean colour of its cells and flat runs of faces drawn as one quad (`LOD_CUBES`, `LOD_NEAR_M`, `LOD_FAR_M`); from 30 to 34 m a whole stand is one distant tuft (`LOD_DISTANT_M`, below).
   Each chunk column near the player has a MultiMesh per clump shape and level, all given the same tufts as one buffer (the furthest level a shorter one: a stand's first tufts); the shader draws a clump at one level by its own distance (moved up to `LOD_JITTER_M`, 2 m, either way) and hands over through `fade_dither.gdshaderinc`'s ramps, so between two levels every pixel is drawn once and no ring shows.
   What saves the work: a level no clump of a column can be drawn at is hidden whole, each frame from the camera's distance to the column (`_show_levels`, `column_reach`, `levels_between`).
+  Since 2026-12-21 a level is also sent only the part of its column it can draw ("Sending less to the graphics card", below).
   A clump shape that isn't a voxel scene has no lighter copies and is drawn as before.
   Open: the distances (question 1120).
 - Grass far off (asked for by Block, 2026-12-20: "Can we render distant grass more without hurting fps").
@@ -43,7 +44,31 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A far column whose ground no one has made yet is not scanned (reading it would make it on the main thread): it waits until the world has it, except within 46 m, where the ground is always there.
   The reach follows the view distance (`reach_for`: 16 m inside it, never under 46 m), so a short view distance draws no grass past the ground.
   The frame step does less than before while standing (26 against 90 microseconds here): the columns to draw are found again only when the player has moved 1 m, the levels shown only when the camera has moved 0.5 m, and columns are looked at for changes a few a frame in turn (a near one every 0.5 s, a far one every 3 s).
-  Open: the reach and the hand-over distance (questions 1274 and 1275).
+  The Grass distance option (Graphics; decided by Block, 2026-12-21, question 1274) pulls the reach in to 70 or 46 m for a weaker card (`GameSettings` `grass_m`; `reach_for(view, grass)` takes the smaller of the two; `wanted_reach`): the columns past it are let go and the shader's edge moves with it.
+  It is the player's own setting, so in co-op each player draws grass to their own distance.
+  The High and Medium presets use 92 m and Low 46 m (the lower presets' values are question 1386), and the F10 settings sweep tries 70 and 46 m.
+  Open: the hand-over distance (question 1275).
+- Sending less to the graphics card (asked for by Block, 2026-12-21: grass was the biggest triangle load in the census).
+  Measured at six spots on a 160 m view: 1.25 million grass triangles were drawn, but 5.41 million (13.7 million vertices) were sent, because each detail level's MultiMesh held every tuft of its 16 m column and the shader folded away the tufts drawn at another level only after the card had worked on them.
+  The distant tufts were 0.26 million of what was drawn, so a lighter far version would have saved little; grass casts no shadows, so there is no shadow pass to pay for.
+  A column's tufts are now laid out cell by cell (`CELLS` by `CELLS` squares of 4 m, `cell_of`, `cell_order`; the buffer holds one cell's tufts after another, `base_at` and `far_at` say where each begins), and each level's node holds only the cells some tuft can be drawn in at that level (`cell_masks`, the per-cell form of `levels_between`; `cells_slice`; `_show_cells`).
+  As the camera moves, a few columns a frame are looked at again against `CELLS_BUDGET_US` (50 microseconds; a column the camera has moved `CELLS_FORCE_M` from is done whatever the budget), and a node is filled again only when a cell it needs is missing or it holds more than a few it no longer needs (`CELLS_SPARE`, `CELLS_SPARE_NEAR`), with the cells just ahead filled in the same go (`CELLS_AHEAD_M`), so walking refills a node about once a metre and not every step (`_step_cells`).
+  The full-detail tuft meshes share their corners (`shared_corners`: four vertices a face, not six).
+  Result at the same six spots: 3.35 million triangles sent (38% fewer) and 6.7 million vertices (51% fewer), the same 1.25 million drawn, and five views compared with main differ in no pixel; the cell step adds about 60 microseconds to a walking frame on the 4-core test machine and nothing standing still.
+  Tried and dropped: merging same-coloured faces of the full-detail tufts into larger quads (a third fewer triangles near the player) showed one-pixel lines at blade edges, because the wind bends a tuft by its height squared and a long quad bends differently from the small ones it replaces.
+  Not measured here: the frame rate on a real graphics card (Block's F10 benchmark, on main and on the branch).
+  Open: moving the hand-overs nearer, which would change the picture (question 1380).
+- Tone (asked for by Block, 2026-12-21: "tall grass needs to be darker so the color matches the grass block better").
+  Every grass colour is multiplied by `tone` (red, green, blue; `data/plants.json`, `TallGrassView.tone`, the shader's `grass_tone`), near tufts and distant tufts alike, before the season's colours.
+  Measured with the game's renderer and light, the grass was 1.6 to 2 times as light as the grass block under it in sun, shade, cloud and low morning sun, near and far, so one number fits every light; 0.6 leaves it about a tenth lighter than the ground on screen.
+  Colours must be judged with the game's own renderer: the Compatibility renderer (`opengl3`) drew the grass block much lighter than the game does, and tall grass looked darker than the ground there.
+  Open: how dark (question 1385).
+- Grass gives way round low plants (decided by Block, 2026-12-21, question 1150: a dandelion, plantain or ramps in grass up to 0.9 m tall could only be seen from a step or two away).
+  On the eight blocks round a low plant a stand is drawn at `give_way.height` of its height and `give_way.width` of its width, with at most `give_way.tufts` of its tufts (0.45, 0.85 and 1 in `data/plants.json`); its distant tuft is lowered the same way.
+  A low plant is a plant entity whose species' `height_m` is at most `give_way.below_m` (0.6 m: `TallGrass.gives_way_to`), so mullein, grain, reeds and cattails leave the grass alone.
+  Looks only: the stands are all there to pull or cut at their full yield, and they still burn and slow a walker.
+  A column looks at the plants within a block of it too (`_things_by`), so the grass gives way across a chunk column's edge, and it is drawn again when such a plant comes or goes.
+  Open: what counts and how strongly (question 1381).
 - Grass comes in smoothly at the edge (asked for by Block, 2026-12-19: it popped in a 16 m square at a time).
   `TallGrassView` draws every chunk column with a point within `DRAW_M` (92 m since the distant tufts, above; 46 m before) of the player (`columns_within`), so the grass reaches the same distance all round, and keeps a drawn column until all of it is 8 m past that.
   The shader (`grass_sway.gdshaderinc`) brings each clump in over the last 16 m of the reach (`FADE_FROM_M` to `FADE_TO_M` of the camera, 76 to 92 m, the material's `grass_fade`, set from the reach): the clump rises out of the ground and fills in by an ordered dither, each clump at its own distance within the band, so the edge is a ragged scatter of clumps and not a line.

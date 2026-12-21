@@ -9,9 +9,17 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Cutting further means changing where the levels hand over (`LOD_NEAR_M`, `LOD_FAR_M`, `LOD_DISTANT_M`), which changes the picture a little at those distances; nothing of this is built or previewed.
       Options: (a) leave the distances as they are until Block's F10 benchmark shows the graphics card is what holds the frame rate back (recommended); (b) preview the full detail ending at about 8 m and the half detail at about 18 m, and measure what it saves.
       Open.
+1381. **What should tall grass give way to, and how much?** Block's answer to question 1150 (2026-12-21): grass on the eight blocks around a low plant is drawn shorter and sparser, looks only.
+      Built: a plant counts as low when its species grows no taller than 0.6 m (nettle, ramps, dandelion, yarrow, plantain and sphagnum, and the things gathered like plants: snails, nests, acorns, shellfish, ochre and pyrite), whatever its stage, so young grain doesn't count; the grass beside it is drawn at 0.45 of its height and 0.85 of its width, one tuft a stand (`give_way` in `data/plants.json`; previews `grass-give-way/give_way_walk_before_after.jpg` and `give_way_above_before_after.jpg` in the project files).
+      Options: (a) as built (recommended); (b) gentler, about 0.6 of its height and two tufts, so the pocket shows less; (c) plants only, so nests and snails stay hidden in the grass; (d) go by the plant's height now and not its species, so young grain and seedlings count until they grow tall.
+      Open.
 1385. **How dark should tall grass be?** Asked for by Block (2026-12-21).
       Measured with the game's renderer and light at five distances: the grass was 1.6 to 2 times as light as the grass block under it, in sun, shade, cloud and low morning sun alike, so one multiplier on its colour fits every light (`tone` in `data/plants.json`, applied in the grass shader to near and distant tufts).
       Built: 0.6, which leaves the grass about a tenth lighter than the ground on screen, so blades still show against it (previews `grass-tone/tone_eye_options.jpg`, `tone_far_options.jpg`, `tone_close_before_after.jpg` and `tone_overcast_before_after.jpg` in the project files).
       Options: (a) 0.75, a quarter darker than it was; (b) 0.6 (built, recommended); (c) 0.5, nearly level with the ground, where the grass starts to disappear into it.
       Only the brightness changes: the grass keeps the art pack's hues, a little greener and yellower than the block.
+      Open.
+1386. **What grass distance should the Low and Medium presets use?** Block's answer to question 1274 (2026-12-21) made grass distance a Graphics option (46, 70 or 92 m) with 92 m the High default, and didn't say what the lower presets use.
+      Built: Medium keeps 92 m, as it drew before the option, and Low uses 46 m, where its 96 m view drew grass to 80 m before.
+      Options: (a) as built (recommended until an F10 run on a weaker card says otherwise); (b) Medium 70 m as well; (c) Low 70 m, so Low loses less of its look.
       Open.

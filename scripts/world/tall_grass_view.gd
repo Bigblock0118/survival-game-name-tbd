@@ -186,14 +186,21 @@ func setup(w: VoxelWorld, a: GameAuthority, follow: Node3D) -> void:
 			var mat := (m as Mesh).surface_get_material(si) as ShaderMaterial
 			if mat != null:
 				_materials.append(mat)
-	_set_reach(reach_for(float(GameSettings.get_value("graphics", "view_m"))))
+	_set_reach(wanted_reach())
 
 
-## How far grass is drawn at a view distance (the Graphics option): the full
-## DRAW_M where the view reaches VIEW_MARGIN_M past it, less on a short view
-## (the ground out there may not be made), never under MIN_REACH_M.
-static func reach_for(view_m: float) -> float:
-	return clampf(view_m - VIEW_MARGIN_M, MIN_REACH_M, DRAW_M)
+## How far grass is drawn at a view distance and a grass distance (the
+## Graphics options): the grass distance (46, 70 or 92 m, so a weaker card
+## can pull the grass in; Block, question 1274) where the view reaches
+## VIEW_MARGIN_M past it, less on a short view (the ground out there may not
+## be made), never under MIN_REACH_M or over DRAW_M.
+static func reach_for(view_m: float, grass_m := DRAW_M) -> float:
+	return clampf(minf(view_m - VIEW_MARGIN_M, grass_m), MIN_REACH_M, DRAW_M)
+
+
+## The reach the player's Graphics options ask for now.
+static func wanted_reach() -> float:
+	return reach_for(float(GameSettings.get_value("graphics", "view_m")), float(GameSettings.get_value("graphics", "grass_m")))
 
 
 func _set_reach(r: float) -> void:
@@ -221,7 +228,7 @@ func _process_step(delta: float) -> void:
 	var again := p.distance_squared_to(_want_at) > WANT_STEP_M * WANT_STEP_M
 	if not again and _want_timer >= EDIT_CHECK_SECONDS:
 		_want_timer = 0.0
-		again = _waiting or not is_equal_approx(_reach, reach_for(float(GameSettings.get_value("graphics", "view_m"))))
+		again = _waiting or not is_equal_approx(_reach, wanted_reach())
 	if again:
 		_find_wanted(p)
 	var grass_v := int(authority.grass["version"])
@@ -247,7 +254,7 @@ func _process_step(delta: float) -> void:
 func _find_wanted(p: Vector3) -> void:
 	_want_at = p
 	_want_timer = 0.0
-	var reach := reach_for(float(GameSettings.get_value("graphics", "view_m")))
+	var reach := wanted_reach()
 	if not is_equal_approx(reach, _reach):
 		_set_reach(reach)
 	var want := {}
@@ -480,20 +487,36 @@ func _items_in(cc: Vector2i) -> Array:
 	return authority.entities.item_ids_in_square(Vector2(cc.x * VoxelDefs.CHUNK, cc.y * VoxelDefs.CHUNK), float(VoxelDefs.CHUNK))
 
 
-## The ids of the plants and placed things standing in chunk column cc
-## (TallGrass.clears), sorted.
-func _clearing_in(cc: Vector2i) -> Array:
+## What stands in or by chunk column cc that changes how its grass is drawn,
+## as two sorted lists of ids from one look at the entities: the plants and
+## placed things standing in it (TallGrass.clears), whose blocks grow no
+## grass, and the low plants in it or within a block of it
+## (TallGrass.gives_way_to), round which the grass is drawn shorter and
+## sparser (Block, question 1150).
+func _things_by(cc: Vector2i) -> Array:
+	var clearing: Array = []
+	var low: Array = []
 	if authority == null or authority.entities == null:
-		return []
-	var out: Array = []
-	for id in authority.entities.ids_in_square(Vector2(cc.x * VoxelDefs.CHUNK, cc.y * VoxelDefs.CHUNK), float(VoxelDefs.CHUNK)):
-		if TallGrass.clears(authority.entities.get_entity(int(id))):
-			out.append(id)
-	return out
+		return [clearing, low]
+	var x0 := float(cc.x * VoxelDefs.CHUNK)
+	var z0 := float(cc.y * VoxelDefs.CHUNK)
+	var size := float(VoxelDefs.CHUNK)
+	var by := 1.0 if TallGrass.gives_way() else 0.0
+	for id in authority.entities.ids_in_square(Vector2(x0 - by, z0 - by), size + 2.0 * by):
+		var e: Dictionary = authority.entities.get_entity(int(id))
+		if not TallGrass.clears(e):
+			continue
+		var p: Vector3 = e["pos"]
+		if p.x >= x0 and p.x < x0 + size and p.z >= z0 and p.z < z0 + size:
+			clearing.append(id)
+		if by > 0.0 and TallGrass.gives_way_to(e):
+			low.append(id)
+	return [clearing, low]
 
 
 func _item_sig(cc: Vector2i) -> int:
-	return hash([_items_in(cc), _clearing_in(cc)])
+	var things := _things_by(cc)
+	return hash([_items_in(cc), things[0], things[1]])
 
 
 ## Blocks (x, z) where the entities `ids` lie, with the height each lies
@@ -1009,9 +1032,11 @@ func _draw(cc: Vector2i) -> void:
 	var own := {}   # clump shapes whose buffers are this draw's own copies
 	var growing := false
 	var ids := _items_in(cc)
-	var plants := _clearing_in(cc)
-	col["isig"] = hash([ids, plants])
-	var changed := {}   # Vector2i(x, z) -> [height share, width share, growing]
+	var things := _things_by(cc)
+	var plants: Array = things[0]
+	var low: Array = things[1]
+	col["isig"] = hash([ids, plants, low])
+	var changed := {}   # Vector2i(x, z) -> [height share, width share, growing] and, round a low plant, how many of its tufts are drawn at most
 	for k: Vector2i in authority.grass["cut"]:
 		if not bases.has(k):
 			continue
@@ -1025,6 +1050,21 @@ func _draw(cc: Vector2i) -> void:
 			# Something lies here: the stand is pressed flat.
 			var was: Array = changed.get(at, [1.0, 1.0, false])
 			changed[at] = [float(was[0]) * GroundLook.GRASS_FLAT, GroundLook.GRASS_WIDE, was[2]]
+	if not low.is_empty():
+		# Round a low plant the grass gives way: shorter, thinner, fewer tufts
+		# (looks only: the stand is all there to pull or cut).
+		var gw: Dictionary = TallGrass.cfg()["give_way"]
+		var beside := _pressed(low)
+		for at: Vector2i in beside:
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					var k := at + Vector2i(dx, dz)
+					if k == at or not bases.has(k) or absf(float(beside[at]) - float(bases[k])) > 1.1:
+						continue
+					var was: Array = changed.get(k, [1.0, 1.0, false])
+					if was.size() > 3:
+						continue   # two plants beside one stand: once is enough
+					changed[k] = [float(was[0]) * float(gw["height"]), float(was[1]) * float(gw["width"]), was[2], int(gw["tufts"])]
 	var cleared := _pressed(plants)   # blocks a plant or placed thing stands on grow no grass
 	for at: Vector2i in cleared:
 		if bases.has(at) and absf(float(cleared[at]) - float(bases[at])) < 0.6:
@@ -1057,6 +1097,7 @@ func _draw(cc: Vector2i) -> void:
 		if not near:
 			continue
 		var refs: PackedInt32Array = tufts[at]
+		var most := int(ch[3]) if ch.size() > 3 else 1 << 20
 		for i in range(0, refs.size(), 3):
 			var slot := refs[i]
 			var high: float = ch[0]
@@ -1065,6 +1106,8 @@ func _draw(cc: Vector2i) -> void:
 				slot = -1 - slot
 				if bool(ch[2]):
 					high = 0.0   # seed heads come once the stand is full
+			if i / 3 >= most:
+				high = 0.0   # the grass gives way round a low plant: its first tufts only
 			if not own.has(slot):
 				bufs[slot] = (bufs[slot] as PackedFloat32Array).duplicate()
 				fars[slot] = (fars[slot] as PackedFloat32Array).duplicate()

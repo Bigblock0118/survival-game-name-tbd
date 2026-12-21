@@ -917,6 +917,14 @@ static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("plants.json tall_grass: unknown material '%s'" % mat)
 	elif not (db["conditions"].get(db["materials"][mat]["category"], {}) as Dictionary).has(g.get("condition", "")):
 		errors.append("plants.json tall_grass: unknown condition '%s'" % g.get("condition", ""))
+	if g.has("give_way"):
+		var gw: Dictionary = g["give_way"]
+		var gw_ok := true
+		for k in ["below_m", "height", "width", "tufts"]:
+			if not gw.has(k) or float(gw[k]) < 0.0:
+				gw_ok = false
+		if not gw_ok or float(gw.get("height", 0.0)) > 1.0 or float(gw.get("width", 0.0)) > 1.0 or float(gw.get("width", 0.0)) <= 0.0 or int(gw.get("tufts", 0)) < 1:
+			errors.append("plants.json tall_grass give_way: needs below_m >= 0, height 0 to 1, width above 0 to 1 and tufts >= 1")
 
 
 static func _validate_forms(db: Dictionary, errors: Array[String]) -> void:

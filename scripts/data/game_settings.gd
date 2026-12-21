@@ -17,9 +17,9 @@ const META := "game_settings"
 ## value below; changing any one afterwards makes the settings "Custom".
 const PRESET_NAMES := ["Low", "Medium", "High"]
 const PRESETS := [
-	{"view_m": 96, "shadows": false, "msaa": 0, "render_scale": 75, "ssao": false, "shadow_m": 40, "bloom": false, "light_shadows": false},
-	{"view_m": 160, "shadows": true, "msaa": 2, "render_scale": 100, "ssao": false, "shadow_m": 60, "bloom": true, "light_shadows": false},
-	{"view_m": 300, "shadows": true, "msaa": 4, "render_scale": 100, "ssao": true, "shadow_m": 100, "bloom": true, "light_shadows": true},
+	{"view_m": 96, "grass_m": 46, "shadows": false, "msaa": 0, "render_scale": 75, "ssao": false, "shadow_m": 40, "bloom": false, "light_shadows": false},
+	{"view_m": 160, "grass_m": 92, "shadows": true, "msaa": 2, "render_scale": 100, "ssao": false, "shadow_m": 60, "bloom": true, "light_shadows": false},
+	{"view_m": 300, "grass_m": 92, "shadows": true, "msaa": 4, "render_scale": 100, "ssao": true, "shadow_m": 100, "bloom": true, "light_shadows": true},
 ]
 
 ## Every option: [section, key, default, kind, choices or [min, max, step], label].
@@ -27,6 +27,7 @@ const PRESETS := [
 const OPTIONS := [
 	["graphics", "preset", 1, "choice", [0, 1, 2, -1], "Preset"],
 	["graphics", "view_m", 160, "range", [64, 400, 16], "View distance"],
+	["graphics", "grass_m", 92, "choice", [46, 70, 92], "Grass distance"],   # how far tall grass is drawn (Block, question 1274; TallGrassView.reach_for)
 	["graphics", "shadows", true, "bool", [], "Shadows"],
 	["graphics", "shadow_m", 60, "range", [20, 160, 10], "Shadow distance"],
 	["graphics", "msaa", 2, "choice", [0, 2, 4, 8], "Anti-aliasing"],
@@ -176,7 +177,7 @@ static func value_text(section: String, key: String) -> String:
 	match "%s/%s" % [section, key]:
 		"graphics/preset":
 			return preset_name()
-		"graphics/view_m", "graphics/shadow_m":
+		"graphics/view_m", "graphics/shadow_m", "graphics/grass_m":
 			return Units.length(float(v), 0)
 		"graphics/msaa":
 			return "Off" if int(v) == 0 else "%dx" % int(v)

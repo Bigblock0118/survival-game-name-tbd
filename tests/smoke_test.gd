@@ -422,6 +422,8 @@ func _steps() -> Array:
 		["smoke_grass_far", func() -> void: load("res://tests/smoke_grass_far.gd").run(self)],
 		["smoke_grass_cells", func() -> void: load("res://tests/smoke_grass_cells.gd").run(self)],
 		["smoke_grass_tone", func() -> void: load("res://tests/smoke_grass_tone.gd").run(self)],
+		["smoke_grass_distance", func() -> void: load("res://tests/smoke_grass_distance.gd").run(self)],
+		["smoke_grass_give_way", func() -> void: load("res://tests/smoke_grass_give_way.gd").run(self)],
 		["smoke_plant_fade", func() -> void: load("res://tests/smoke_plant_fade.gd").run(self)],
 		["smoke_plant_looks", func() -> void: load("res://tests/smoke_plant_looks.gd").run(self)],
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
