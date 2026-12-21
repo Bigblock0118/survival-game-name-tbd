@@ -14,3 +14,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), later, in a tree pass.**
 1562. **Should a treadle wheel come with iron?** Not built.
       Options: (a) **yes, in the iron age** (recommended: faster, and both hands free to draft the fibre); (b) no, the great wheel is enough.
+      **Answered by Block (2026-12-21, on a card): (a), yes, a treadle wheel in the iron age.**
