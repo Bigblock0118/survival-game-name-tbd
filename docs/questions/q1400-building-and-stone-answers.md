@@ -6,6 +6,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 1400. **How much faster obsidian cuts:** built at 1.25 times (`cut_speed` on obsidian in `data/materials.json`) for butchery, hide scraping and carving (cutting cord included), on top of its other traits; knapping and hewing are not changed.
       Options: (a) **1.25** (recommended: a clear gain without making flint and chert pointless); (b) 1.5, a big gain; (c) 1.1, a small one.
+      **Answered by Block (2026-12-21, on a card): (a), 1.25 times, as built.**
 1401. **How many hammerstone cobbles are basalt or quartzite:** built so about one in eight of the bank and ford cobbles that were granite is quartzite, and on a volcanic field half of all cobbles are basalt; the number of cobbles is unchanged.
       Options: (a) **as built** (recommended); (b) more quartzite and basalt, so they are as common as granite; (c) only on volcanic fields (basalt) and in quartzite country.
 1402. **What a pole upright carries, exactly:** built so a hewn beam run can't rest on one (`Beams.why_not` says so), sod can't be laid on a roof run that rests on one (checked when the sod goes on, not afterwards), and everything else rests on it as before: wall panels, doors, rafter poles with boughs, thatch or bark.
