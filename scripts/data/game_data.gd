@@ -902,6 +902,13 @@ static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("plants.json tall_grass: '%s' is missing or not above 0" % k)
 	if float(g.get("density", 0.0)) > 1.0 or float(g.get("min_growth", 0.0)) > 1.0:
 		errors.append("plants.json tall_grass: density and min_growth must be at most 1")
+	var tone: Array = g.get("tone", [1.0, 1.0, 1.0])
+	var tone_ok := tone.size() == 3
+	for v in tone:
+		if not (v is float or v is int) or float(v) < 0.1 or float(v) > 2.0:
+			tone_ok = false
+	if not tone_ok:
+		errors.append("plants.json tall_grass: tone must be three numbers (red, green, blue) from 0.1 to 2")
 	var item: String = g.get("item", "")
 	var mat: String = g.get("material", "")
 	if not db["items"].has(item):

@@ -20,6 +20,10 @@ uniform vec2 grass_fade = vec2(76.0, 92.0);
 uniform float grass_low = 0.35;
 uniform float grass_ramp = 0.4;
 instance uniform float appear = 1.0;
+// The grass's colour is its cells' colour times this (data/plants.json
+// tall_grass "tone"; Block, 2026-12-21: tall grass was lighter than the
+// grass block it stands on).
+uniform vec3 grass_tone = vec3(1.0);
 
 varying flat float grass_show;
 // Which of a clump's detail levels this is drawn as (TallGrassView's
@@ -64,6 +68,6 @@ void fragment() {
 	if (fade_hidden(grass_lod, FRAGCOORD.xy)) {
 		discard;
 	}
-	ALBEDO = season_dry(season_spring_grass(COLOR.rgb));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
+	ALBEDO = season_dry(season_spring_grass(COLOR.rgb * grass_tone));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
 	ROUGHNESS = 1.0;
 }

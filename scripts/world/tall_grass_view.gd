@@ -2008,6 +2008,7 @@ static func _material(back_only := false, level := -1) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/world/tall_grass_back.gdshader" if back_only else "res://scripts/world/tall_grass.gdshader")
 	mat.set_shader_parameter("grass_fade", Vector2(FADE_FROM_M, FADE_TO_M))
+	mat.set_shader_parameter("grass_tone", tone())
 	if level >= 0:
 		var bands: Array[Vector2] = [LOD_NEAR_M, LOD_FAR_M, LOD_DISTANT_M]
 		mat.set_shader_parameter("fade_jitter", LOD_JITTER_M)
@@ -2016,6 +2017,17 @@ static func _material(back_only := false, level := -1) -> ShaderMaterial:
 		if level < bands.size():
 			mat.set_shader_parameter("fade_out", bands[level])
 	return mat
+
+
+## What every grass colour is multiplied by, red, green and blue (plants.json
+## tall_grass "tone"; Block, 2026-12-21: "tall grass needs to be darker so
+## the color matches the grass block better"). The shader applies it to near
+## tufts and distant tufts alike, before the season's colours.
+static func tone() -> Vector3:
+	var t: Array = TallGrass.cfg().get("tone", [1.0, 1.0, 1.0])
+	if t.size() != 3:
+		return Vector3.ONE
+	return Vector3(clampf(float(t[0]), 0.1, 2.0), clampf(float(t[1]), 0.1, 2.0), clampf(float(t[2]), 0.1, 2.0))
 
 
 ## `blades` blades of width w leaning out; arch > 0 bends each over in two
