@@ -85,16 +85,40 @@ static func _animals(t) -> void:
 	var b := {"type": "animal", "species": "wolf", "id": 2}
 	t.check(AnimalFar.mesh_for(a) == AnimalFar.mesh_for(b) and AnimalFar.mesh_for(a) != null, "two wolves share one joined mesh")
 	t.check(AnimalFar.mesh_for({"type": "animal", "species": "wolf", "id": 3, "young": true}) != AnimalFar.mesh_for(a), "a young wolf has its own")
-	# The baked shader's twin of a textured material carries its parameters.
+	# The baked shader's material for a textured part carries its texture
+	# parameters; parts that differ only by tint, and every flat colour,
+	# share one (question 1712), their colours on the vertices.
 	var wm := AnimalModels.build(a)
 	var src: ShaderMaterial = null
 	for mi in wm.find_children("*", "MeshInstance3D", true, false):
-		if (mi as MeshInstance3D).material_override is ShaderMaterial:
-			src = (mi as MeshInstance3D).material_override
+		var mo := (mi as MeshInstance3D).material_override
+		if mo is ShaderMaterial and float((mo as ShaderMaterial).get_shader_parameter("layer")) >= 0.0:
+			src = mo
 			break
 	var twin := AnimalFar.far_material(src) as ShaderMaterial
+	var other := src.duplicate() as ShaderMaterial
+	other.set_shader_parameter("tint", Color(0.2, 0.4, 0.6))
 	t.check(src != null and twin != src and twin.shader.resource_path == AnimalFar.BAKED_SHADER and twin.get_shader_parameter("layer") == src.get_shader_parameter("layer")
-		and twin.get_shader_parameter("tiles") == src.get_shader_parameter("tiles") and AnimalFar.far_material(src) == twin, "a textured part's joined material is its twin, made once")
+		and twin.get_shader_parameter("tiles") == src.get_shader_parameter("tiles") and AnimalFar.far_material(src) == twin and AnimalFar.far_material(other) == twin,
+		"a textured part's joined material carries its texture, made once, and is shared by parts of another tint")
+	var eye := StandardMaterial3D.new()
+	eye.albedo_color = Color(0.1, 0.08, 0.05)
+	eye.roughness = 0.3
+	var vc := AnimalFar.vertex_colour(eye)
+	var tc := AnimalFar.vertex_colour(other)
+	var flat_mat := AnimalFar.far_material(eye) as ShaderMaterial
+	t.check(flat_mat != twin and float(flat_mat.get_shader_parameter("layer")) < 0.0 and AnimalFar.far_material(StandardMaterial3D.new()) == flat_mat
+		and vc.is_equal_approx(Color(Color(0.1, 0.08, 0.05).srgb_to_linear(), 0.3)) and tc.is_equal_approx(Color(Color(0.2, 0.4, 0.6).srgb_to_linear(), 1.0)),
+		"every flat colour shares one joined material; colours ride on the vertices in linear light, with the roughness")
+	var goose := AnimalModels.build({"type": "animal", "species": "goose", "id": 7})
+	var mats := {}
+	for mi in goose.find_children("*", "MeshInstance3D", true, false):
+		if (mi as MeshInstance3D).material_override != null:
+			mats[(mi as MeshInstance3D).material_override] = true
+	var gfar := AnimalFar.bake(goose)
+	t.check(gfar.get_surface_count() < mats.size() and gfar.get_surface_count() <= 6,
+		"a far goose is %d surfaces, not one per part material (%d)" % [gfar.get_surface_count(), mats.size()])
+	goose.free()
 	wm.free()
 	# In the views: far animals swap their parts for the joined mesh, with a margin.
 	var ents := EntityManager.new()
