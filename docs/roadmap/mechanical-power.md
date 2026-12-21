@@ -10,6 +10,13 @@ It builds on the mills (`docs/roadmap/mills.md`), the hand threshing and crushin
 - **Decided:** the powered crusher is a stamp mill: cams lift stone-shod stamps that drop on what the crushing stone crushes (Block, question 1521, 2026-12-21).
 - **Decided:** the powered rope maker is a rope walk with a powered jack; the walk's length sets how much it lays at once (Block, question 1522, 2026-12-21).
 - **Decided:** the powered thresher is a beater drum with a winnowing fan on the same drive, so clean grain comes out (Block, question 1523, 2026-12-21).
+- **Decided:** shafts and gears can be built now from wood and stone, the machines still need copper (Block, question 1524, 2026-12-21).
+  Metal shafts and gears can transmit more power than wooden ones (Block, 2026-12-21), so each shaft and gear gets a power limit by material.
+  Not built yet: the wood and stone recipes and the per-material power limit.
+- **Decided:** a mill has a rotational power output for shafts, gears or ropes, so it can drive any other machinery (Block, 2026-12-21, in the thread, with question 1473).
+  While a mill is grinding it uses all of its power itself, so a clutch is needed to disconnect the grinding from the output.
+  Mill power also drives a water-powered saw for planks, bellows for furnaces and a trip hammer for crushing ore (Block, question 1473: all three).
+  Not built yet: the clutch, the saw, the bellows drive and the trip hammer.
 - **First draft, branch `claude/project-thread-p1xh7i`** (stacked on the mills branch `claude/project-thread-mcc1mf`): `DriveTrain` (shafts, gear boxes, pulleys, rope belts, networks, sharing the power), `Machines` (stamp mill, threshing drum, rope walk), `DriveViews`, voxel art from `tools/items/power_art.py` (preview `previews/power/power_v1.png` in the project files).
   How it works: `docs/design/mechanical-power.md`.
   Open questions 1524 to 1527 (`docs/questions/q1520-mechanical-power.md`).

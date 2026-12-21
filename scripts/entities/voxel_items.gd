@@ -46,6 +46,12 @@ const VOXEL_GRAIN := "res://assets/models/voxel_items_grain.json"
 const SCENES := "res://assets/models/voxel_scenes.json"
 ## Prefix of the ground-item model paths EntityViews draws through these.
 const PATH := "voxel:"
+## Voxel meshes are stored indexed (a corner shared by the faces meeting
+## there) and with packed points and normals: about a quarter of the bytes
+## of one corner per triangle point in floats, the same triangles drawn.
+## Every item is built behind the loading screen, so this was about 100 MB
+## of video memory (the video memory pass, 2026-12-21).
+const PACKED := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
 const META := "survival_voxel_items"
 const SHADER := "res://scripts/entities/voxel_pixel.gdshader"
 ## Icon colours are drawn lit; in the world the sun adds its own light.
@@ -352,7 +358,8 @@ static func _boxes_mesh(bx: Array) -> ArrayMesh:
 		out = ArrayMesh.new()
 		for c in by_col:
 			var st: SurfaceTool = by_col[c]
-			st.commit(out)
+			st.index()   # corners shared (PACKED)
+			st.commit(out, PACKED)
 			out.surface_set_material(out.get_surface_count() - 1, material(c, size))
 	return out
 
@@ -406,8 +413,9 @@ static func _cells_mesh(d: Dictionary, standard: bool = false, tag: String = "",
 
 ## The mesh of a grid of cells (Vector3i -> Color, in sRGB) of size v from
 ## origin o, as _cells_mesh draws them; VoxelShapes builds placed pieces
-## through it. Null when there are no cells.
-static func grid_mesh(filled: Dictionary, v: float, o: Vector3, standard: bool = false, tag: String = "") -> Mesh:
+## through it. Null when there are no cells. Without `pack` the faces come
+## six points each, unpacked, for a caller that remakes them (TallGrassView).
+static func grid_mesh(filled: Dictionary, v: float, o: Vector3, standard: bool = false, tag: String = "", pack: bool = true) -> Mesh:
 	if filled.is_empty():
 		return null
 	var st := SurfaceTool.new()
@@ -428,7 +436,9 @@ static func grid_mesh(filled: Dictionary, v: float, o: Vector3, standard: bool =
 				st.set_normal(f[0])
 				st.add_vertex(q[i])
 	var out := ArrayMesh.new()
-	st.commit(out)
+	if pack:   # corners shared and packed (PACKED); TallGrassView reads the faces as they are
+		st.index()
+	st.commit(out, PACKED if pack else 0)
 	if standard:
 		var sm := StandardMaterial3D.new()
 		sm.vertex_color_use_as_albedo = true
