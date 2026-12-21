@@ -28,6 +28,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), also a flat granite or basalt slab as a crushing stone, which wears slower, once those slabs exist.** Not built yet: waits for those slabs, sent to the coordinator.
 1487. **What else is straw for?** Built: pit lining, compost and clay temper.
      Options: (a) **bedding, thatch and daub too** (recommended: it ties threshing to building and beds); (b) animal fodder for kept animals; (c) both.
+      **Answered by Block (2026-12-21, on a card): (c), both: straw is also bedding, thatch and daub, and fodder for kept animals.** Not built yet: needs code, sent to the coordinator.
 1488. **What comes after the crushing stone and floor?** Built: hand work only, plus the mill hook (`Pounding.work_step`).
      Options: (a) **a saddle quern for flour and a trip hammer or stamp mill on water power** (recommended; the mechanical power thread covers the stamp mill and drum thresher); (b) only powered machines later.
 1489. **Are the numbers right?** Built: 1 ear threshes into 1 husked grain and 1 straw in 3 work (a stick does 0.8 a swing); 1 husked grain winnows into 1 grain and 1 chaff in 2 work; 4 ore crush in 10 work, a bone in 6, a shell into 2 grit in 2, rubble into gravel in 5; a floor holds 16 portions, the stone 12.
