@@ -16,3 +16,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), put the flat colours on vertex colours in one shared material, checked pixel for pixel; not built yet.**
 1713. **Should a bedded animal that is far away show its folded legs?** The joined mesh is the standing rest pose; a bedded animal sinks by the same amount as near, but its legs are not folded under it past 30 m.
       Options: (a) **leave it** (recommended: at 30 m the legs are a few pixels); (b) a second joined mesh for the bedded pose.
+      **Answered by Block (2026-12-21, on a card): (a), leave it; a far bedded animal keeps the standing joined mesh.**
