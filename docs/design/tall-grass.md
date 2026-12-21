@@ -57,7 +57,10 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The full-detail tuft meshes share their corners (`shared_corners`: four vertices a face, not six).
   Result at the same six spots: 3.35 million triangles sent (38% fewer) and 6.7 million vertices (51% fewer), the same 1.25 million drawn, and five views compared with main differ in no pixel; the cell step adds about 60 microseconds to a walking frame on the 4-core test machine and nothing standing still.
   Tried and dropped: merging same-coloured faces of the full-detail tufts into larger quads (a third fewer triangles near the player) showed one-pixel lines at blade edges, because the wind bends a tuft by its height squared and a long quad bends differently from the small ones it replaces.
-  Not measured here: the frame rate on a real graphics card (Block's F10 benchmark, on main and on the branch).
+  Measured on a real graphics card: Block's F10 benchmark on his PC (2026-12-21, High, i7-12700F and RTX 4070, main with this in) counted 6.4 million triangles a frame and 5.5 ms of graphics card time, against 12.3 million and 10.1 ms in his High run the day before.
+  That run also had the baked far views of the built trees, so the two savings aren't told apart.
+  The frame rate didn't rise (about 38 a second on High both days): his frame is held by the main thread's draw step (20 ms, 5 of it the renderer's own), which follows the view distance, not the triangle count.
+  The grass distance costs next to nothing there: 25.8 ms a frame at 92 m, 25.8 at 70 m and 25.3 at 46 m; the grass's own step took 0.8 ms a frame (0.6 the day before).
   Open: moving the hand-overs nearer, which would change the picture (question 1380).
 - Tone (asked for by Block, 2026-12-21: "tall grass needs to be darker so the color matches the grass block better").
   Every grass colour is multiplied by `tone` (red, green, blue; `data/plants.json`, `TallGrassView.tone`, the shader's `grass_tone`), near tufts and distant tufts alike, before the season's colours.

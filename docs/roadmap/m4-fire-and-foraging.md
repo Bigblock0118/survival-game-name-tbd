@@ -339,7 +339,8 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
     Measured first: the distant tufts were already light, and the load was near the player, where each detail level was sent every tuft of its chunk column and the shader threw away those it didn't draw.
     **Built** on `claude/project-thread-wobyem` (pull request 357): each detail level is sent only the 4 m cells it can draw, and the full-detail tufts share their corners.
     At six measured spots 3.35 million triangles are sent where 5.41 million were and 6.7 million vertices where 13.7 million were; what is drawn is the same to the pixel (1.25 million triangles).
-    Whether it raises the frame rate on a real graphics card is for Block's F10 benchmark to say; moving the detail hand-overs nearer is open as question 1380.
+    **Measured by Block (F10 benchmark, 2026-12-21, High):** triangles a frame 12.3 million to 6.4 million and graphics card time 10.1 ms to 5.5 ms since his run the day before (together with the baked far tree views), but the frame rate is the same, about 38 a second, because the main thread's draw step (20 ms) holds it, not the graphics card.
+    Moving the detail hand-overs nearer is open as question 1380; that run gives no reason to.
   - **Darker tall grass (asked for by Block, 2026-12-21):** "tall grass needs to be darker so the color matches the grass block better".
     **Built** on `claude/project-thread-wobyem`: one multiplier on the grass's colour (`tone` in `data/plants.json`, 0.6), near and far.
     **Decided by Block (2026-12-21, question 1385):** 0.6 of the art's brightness, which leaves the grass a touch lighter than the ground (he picked it from previews of 0.75, 0.6 and 0.5, in the project files under `grass-tone/`).
@@ -347,7 +348,7 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
     **Built** on `claude/project-thread-wobyem` (`GameSettings` `grass_m`, `TallGrassView.reach_for`); Low uses 46 m and Medium 92 m until question 1386 is answered.
   - **Grass gives way round low plants (decided by Block, 2026-12-21, question 1150):** grass on the eight blocks around a low plant is drawn shorter and sparser; looks only, it can still be cut.
     **Built** on `claude/project-thread-wobyem` (`give_way` in `data/plants.json`, `TallGrass.gives_way_to`); which things count as low plants and how strongly the grass gives way are open as question 1381 (previews in the project files, `grass-give-way/`).
-    Not measured: the frame rate on a real graphics card (Block's F10 benchmark, before and after).
+    **Measured by Block (F10 benchmark, 2026-12-21, High):** grass out to 92 m costs next to nothing on his PC (25.8 ms a frame at 92 m, 25.8 at 70 m, 25.3 at 46 m), which was the check still owed from question 1274.
     The tufts stand off the block's middle, which changes how question 461's centred clumps look (Kyle's choice): open as question 1193 until Kyle agrees; `tufts` 1 on every model with `seeded_tufts` 1 and `seeded_every` 1 draws one whole clump in the middle of its block again.
     Block on the previews (2026-12-20): "That looks great, we can push for now and change after a playtest", so it goes in as built and is tuned after he has played with it.
     Open: questions 1270 to 1273.
