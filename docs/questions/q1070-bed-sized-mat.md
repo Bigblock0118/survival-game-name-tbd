@@ -14,3 +14,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      A full night's rest (16 hours of tiredness) then takes 8 game hours on the floor, 6.4 on the mat, 5.3 on the bedroll.
      Since Block's six-hour rule (2026-12-20, questions 1170 to 1171) a full sleep takes 6 hours on the floor, 4.8 on the mat and 4 on the bedroll.
      Options: (a) keep these (recommended); (b) a bigger gap (mat 1.5, bedroll 2); (c) leaf litter a little better than the floor too (1.1).
+     **Answered by Block (2026-12-21): (a) keep these numbers: floor and leaf litter 1, reed mat 1.25, down bedroll 1.5.**
