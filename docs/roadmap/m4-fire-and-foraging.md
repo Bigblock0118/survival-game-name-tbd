@@ -484,6 +484,10 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
   Built on its own branch (`Juicing`; `docs/design/juicing.md`; report `docs/report/2026-12-21-juicing.md`); open questions 1496 to 1499 (`docs/questions/q1495-juicing.md`).
 - **Juice press (asked for by Block, 2026-12-21: "a mechanical juice press, not with water wheel or windmill just a screw press style that you turn the crank on"; Block chose after copper tools, question 1500):** a hand-cranked screw press that squeezes berry mash into its trough, giving more juice than a cloth.
   Built on the juicing branch (`JuicePress`, `PressVoxels`); open questions 1501 to 1503 (`docs/questions/q1500-juice-press.md`); Block approved the press and juicing art (2026-12-21: "That will work"), with the bark pail made darker at his ask; the press shows its icon's browns once the shared placed-piece colour fix lands.
+- **Oil seeds in the press (decided by Block, 2026-12-21: question 1501 (c), the press also squeezes apples and other fruit when they come, and oil seeds: flax into linseed oil, beech nuts):**
+  Built on branch `claude/linseed-press`, stacked on the flax branch (`Juicing.takes`/`pressable`, `JuicePress`; `docs/design/juicing.md`): flax seed pressed in threes into linseed oil and a seed cake, the oil burning in a set-down lamp like rendered fat.
+  Not built: apples and cider (no fruit trees yet; the press takes any item with `strains_into`), beech nuts (no beech trees yet), oil as a paint binder or wood finish.
+  Open questions 1756 to 1759 (`docs/questions/q1756-oil-seeds.md`).
 - **Stained and dyed cloth (decided by Block, 2026-12-21: question 1496, straining stains the cloth red or purple, which counts as a dyed cloth; questions 1463 and 1497 (c), berry juice as a cloth dye and a paint, and jam):**
   Built on branch `claude/stained-cloth-dye` (`Dyes`; `docs/design/dyes.md`): straining mash through a cloth stains it, and cloth and cloth garments dipped in a set-down vessel of berry juice come out dyed; both show in the icon, on the ground and worn.
   Open questions 1750 to 1752 (`docs/questions/q1750-dyes.md`).

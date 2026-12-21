@@ -328,6 +328,10 @@ func _c_hello(p_name: String, protocol: int, save_version: int) -> void:
 			return
 	if player_name_clean == str(authority.players[1].get("name", "")):
 		player_name_clean += " 2"
+	var out_why := OneLife.join_refusal(authority, player_name_clean)
+	if out_why != "":   # out of a one-life world for good (Block, question 1700)
+		_h_refused.rpc_id(peer, out_why)
+		return
 	# Bring everyone else up to date first, so the snapshot and the deltas
 	# that follow it line up.
 	flush(false)
@@ -368,6 +372,9 @@ func _c_request(method: String, args: Array) -> void:
 		return
 	if not ReplicaAuthority.args_ok(method, args) or not authority.players.has(pid):
 		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "refused"})
+		return
+	if OneLife.request_refusal(authority, pid) != "":   # out of a one-life world: watching only
+		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "out"})
 		return
 	var res = authority.callv(method, [pid] + args)
 	flush(false)

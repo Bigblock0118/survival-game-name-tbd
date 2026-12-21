@@ -1320,7 +1320,7 @@ static func _validate_pounding(db: Dictionary, errors: Array[String]) -> void:
 	var items: Dictionary = db["items"]
 	var pc: Dictionary = (db["survival"] as Dictionary).get("pounding", {})
 	var keys := []
-	for kind in ["threshing_floor", "crushing_stone"]:
+	for kind in ["threshing_floor", "crushing_stone", "saddle_quern"]:
 		if not pc.has(kind):
 			errors.append("survival.json pounding: no '%s'" % kind)
 			continue
