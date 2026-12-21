@@ -65,7 +65,7 @@ static func _pole_uprights(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -
 	w.set_block(site.x, y + 1, site.z, pole)
 	var rafter := {"kind": "rafter", "dir": Vector3i(1, 0, 0), "blocks": [Vector3i(site.x, y + 2, site.z)], "pitch": "1_1",
 		"limit_m": 8.0, "length_m": 1.4}
-	t.check(Beams.why_not(w, rafter) == "", "a rafter pole can stand on a pole upright (%s)" % Beams.why_not(w, rafter))
+	t.check(Beams.why_not(w, rafter) == "", "a rafter can stand on a pole upright (%s)" % Beams.why_not(w, rafter))
 	t.check(Beams.on_light_bearing(w, rafter) and not Beams.on_light_bearing(w, {"kind": "beam", "dir": Vector3i(1, 0, 0),
 		"blocks": [Vector3i(site.x + 5, y, site.z)], "limit_m": 8.0}), "a run on a pole upright is known (it can't take sod)")
 	# Walls are light: a wall panel stands on a pole upright's top as on any carrying piece.
@@ -85,7 +85,7 @@ static func _chinked_dry_stone(t, a: GameAuthority, w: VoxelWorld, site: Vector3
 		t.check(chinked >= 0 and VoxelDefs.insulation(chinked) > VoxelDefs.insulation(plain)
 			and VoxelDefs.solid(chinked) and VoxelDefs.cell_yield(chinked) == VoxelDefs.cell_yield(plain)
 			and ResourceLoader.exists("res://assets/textures/blocks/dry_stone_chinked_%s.png" % rock),
-			"chinked %s dry stone keeps more heat in, gives the same rubble and has its texture" % rock)
+			"packed %s dry stone keeps more heat in, gives the same rubble and has its texture" % rock)
 	var b := site + Vector3i(2, 1, 1)
 	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 	w.set_block(b.x, b.y - 1, b.z, VoxelDefs.GRASS)
@@ -102,7 +102,7 @@ static func _chinked_dry_stone(t, a: GameAuthority, w: VoxelWorld, site: Vector3
 		t.tick(5000)
 		r = a.request_place(1, t._addr_of(item), target)
 		t.check(not r.get("ok", false) or BlockRegistry.type_name(w.get_micro(c.x, c.y, c.z)) == "chinked_dry_stone_granite",
-			"a chinked cell can't be chinked again")
+			"a packed cell can't be packed again")
 		t._clear_inv()
 	w.set_micro(c.x, c.y, c.z, VoxelDefs.AIR)
 

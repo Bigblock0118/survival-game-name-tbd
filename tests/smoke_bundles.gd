@@ -21,7 +21,7 @@ static func run(t, site: Vector3i) -> void:
 		"dry kindling of two trees shares a slot, and so does dry firewood")
 	t.check(Bundles.dryness("deadwood") == "dry" and Bundles.dryness("seasoned") == "dry"
 		and Bundles.dryness("green") == "green" and Bundles.dryness("punky") == "punky",
-		"dead and seasoned wood are both dry; green and punky stay apart")
+		"dead and seasoned wood are both dry; green and rotting stay apart")
 
 	# --- Gathering a mixed wood: one stack per dryness, not per tree.
 	var inv := Inventory.create()
@@ -38,7 +38,7 @@ static func run(t, site: Vector3i) -> void:
 		if str(pair[1]["item"]) == "stick":
 			sticks.append(pair[1])
 	t.check(sticks.size() == 3 and Inventory.count_item(inv, "stick") == total,
-		"7 kinds of stick from 6 trees fill 3 slots: dry, green and punky (%d slots)" % sticks.size())
+		"7 kinds of stick from 6 trees fill 3 slots: dry, green and rotting (%d slots)" % sticks.size())
 	var dry := {}
 	for st in sticks:
 		if Bundles.dryness_of(st) == "dry":

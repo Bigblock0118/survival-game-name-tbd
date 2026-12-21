@@ -9,7 +9,7 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 	if Weirs.wants_mend(c.authority, item, t):
 		var wb := Weirs.aimed(c.authority, t)
 		var cond := Weirs.condition(c.world, wb, c.authority.clock.hours)
-		return ["RMB", "Mend the weir hurdle with fresh withies (%d%% sound)" % roundi(cond * 100.0), cond < float(Weirs.cfg().get("mend_below", 0.9))]
+		return ["RMB", "Mend the weir hurdle with fresh willow rods (%d%% sound)" % roundi(cond * 100.0), cond < float(Weirs.cfg().get("mend_below", 0.9))]
 	if Paint.wants_mix(c.authority, c.pid, item, t):
 		return ["RMB", "Stir the powder into water: water paint", true]
 	if Paint.wants_scrape(c.authority, item, t):

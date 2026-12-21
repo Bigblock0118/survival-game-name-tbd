@@ -15,7 +15,7 @@ static func run(t, site: Vector3i) -> void:
 	var all_thrust := true
 	for id in ["wooden_spear", "stone_tipped_spear", "leister", "harpoon"]:
 		all_thrust = all_thrust and Thrust.can_thrust(id) and Thrust.reach_m(id) > ToolDefs.REACH + 0.5
-	t.check(all_thrust, "spears, the leister and the harpoon thrust, further than the 3.5 m reach")
+	t.check(all_thrust, "spears, the fish spear and the harpoon thrust, further than the 3.5 m reach")
 	t.check(not Thrust.can_thrust("club") and not Thrust.can_thrust("throwing_stick") and not Thrust.can_thrust(ToolDefs.HAND),
 		"a club, throwing stick and bare hands don't thrust")
 	t.check(ActionMotions.pick("wooden_spear", "swing", "thrust") == "stab", "a thrust plays the stab motion")

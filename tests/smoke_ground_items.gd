@@ -50,7 +50,7 @@ static func run(t) -> void:
 		t.check(s.y < maxf(s.x, s.z) * 0.6, "a %s lies flat on the ground (%.2f high, %.2f long)" % [id, s.y, maxf(s.x, s.z)])
 	t.check(views._model_pair({"type": "item", "item": "travois"})[0] == VoxelItems.PATH + "hauler.travois"
 		and views._model_pair({"type": "item", "item": "plank_sledge"})[0] == VoxelItems.PATH + "hauler.wooden_sled"
-		and VoxelItems.mesh("hauler.travois") != null, "a travois or sledge set down as an item is its voxel hauler model")
+		and VoxelItems.mesh("hauler.travois") != null, "a pole drag sled or sledge set down as an item is its voxel hauler model")
 	# Small things are drawn larger on the ground, big things life size.
 	t.check(is_equal_approx(GroundLook.scale_for(0.05), GroundLook.BOOST) and GroundLook.scale_for(1.2) == 1.0
 		and GroundLook.scale_for(0.25) > GroundLook.scale_for(0.4) and GroundLook.scale_for(0.4) > 1.0,

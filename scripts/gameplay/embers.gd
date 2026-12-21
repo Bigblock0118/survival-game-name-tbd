@@ -61,7 +61,7 @@ static func gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictio
 	a.give_stack(pid, Quality.make_stack("horse_hoof_fungus"))
 	e["fungus"] = n - 1
 	a.entities.changed(id)
-	a.feedback.emit(pid, "You knock a horse-hoof fungus off the birch (%d left on it). Cut out its soft inner layer with a flake to make amadou." % (n - 1))
+	a.feedback.emit(pid, "You knock a hoof fungus off the birch (%d left on it). Cut out its soft inner layer with a flake to make fungus tinder." % (n - 1))
 	return {"ok": true, "action": "gather_fungus", "left": n - 1}
 
 
@@ -81,7 +81,7 @@ static func catch_ember(a: GameAuthority, pid: int, id: int, e: Dictionary, addr
 	if not a._in_reach(pid, e["pos"]):
 		return a._fail(pid, "Too far away.")
 	if not str(e["stage"]) in ["tinder", "kindling", "fuel", "embers"]:
-		return a._fail(pid, "Amadou catches an ember from a burning or glowing fire. This one isn't lit.")
+		return a._fail(pid, "Fungus tinder catches an ember from a burning or glowing fire. This one isn't lit.")
 	var why := a._room_for(pid, "smouldering_amadou")
 	if why != "" and int(st["count"]) > 1:
 		return a._fail(pid, why)
@@ -91,7 +91,7 @@ static func catch_ember(a: GameAuthority, pid: int, id: int, e: Dictionary, addr
 	Inventory.remove(inv, addr, 1)
 	a.give_stack(pid, ember)
 	a.inventory_changed.emit(pid)
-	a.feedback.emit(pid, "The amadou takes an ember and smoulders. It keeps for about %s: right-click it onto laid tinder to light a fire without drilling." % Fires.game_time(hours))
+	a.feedback.emit(pid, "The fungus tinder takes an ember and smoulders. It keeps for about %s: right-click it onto laid tinder to light a fire without drilling." % Fires.game_time(hours))
 	return {"ok": true, "action": "catch_ember", "id": id, "position": e["pos"]}
 
 
@@ -106,14 +106,14 @@ static func light(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Stri
 	if hours_left(a, st) <= 0.0:
 		Inventory.remove(inv, addr, 1)
 		a.inventory_changed.emit(pid)
-		return a._fail(pid, "The amadou has burned out.")
-	var why := refuse_kindle(e, "Amadou keeps its ember for laid tinder.")
+		return a._fail(pid, "The fungus tinder has burned out.")
+	var why := refuse_kindle(e, "Fungus tinder keeps its ember for laid tinder.")
 	if why != "":
 		return a._fail(pid, why)
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	var ev := kindle(a, id, e)
-	a.feedback.emit(pid, "You press the smouldering amadou into the tinder and blow it into flame.%s" % (
+	a.feedback.emit(pid, "You press the smouldering fungus tinder into the tinder and blow it into flame.%s" % (
 		"  The kindling catches." if ev.has("kindling") else "  Put dry kindling (sticks) on it quickly, before the tinder burns out."))
 	return {"ok": true, "action": "ember_light", "id": id, "position": e["pos"], "lit": true}
 
@@ -147,8 +147,8 @@ static func kindle(a: GameAuthority, id: int, e: Dictionary) -> Dictionary:
 static func not_here(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	var st = Inventory.get_slot(a.inventory(pid), addr)
 	if st != null and hours_left(a, st) > 0.0:
-		return a._fail(pid, "The amadou smoulders (about %s left). Right-click it onto laid tinder to light it." % Fires.game_time(hours_left(a, st)))
-	return a._fail(pid, "The amadou has burned out.")
+		return a._fail(pid, "The fungus tinder smoulders (about %s left). Right-click it onto laid tinder to light it." % Fires.game_time(hours_left(a, st)))
+	return a._fail(pid, "The fungus tinder has burned out.")
 
 
 ## An ember item lying on the ground that has run out (Gathering.cure_all
@@ -169,4 +169,4 @@ static func burn_out_carried(a: GameAuthority) -> void:
 				gone = true
 		if gone:
 			a.inventory_changed.emit(pid)
-			a.feedback.emit(pid, "Your smouldering amadou has burned out.")
+			a.feedback.emit(pid, "Your smouldering fungus tinder has burned out.")

@@ -92,7 +92,7 @@ static func stroke(a: GameAuthority, pid: int) -> Dictionary:
 	if src.has("why"):
 		return a._fail(pid, str(src["why"]))
 	if src.is_empty():
-		return a._fail(pid, "Carry fibre to spin: retted nettle stalks, withies (for their inner bark) or raw wool.")
+		return a._fail(pid, "Carry fibre to spin: retted nettle stalks, willow rods (for their inner bark) or raw wool.")
 	var c := spindle_cfg(str(st["item"]))
 	var p: Dictionary = a.players[pid]
 	var now: int = a.now_ms.call()

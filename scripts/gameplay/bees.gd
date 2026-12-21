@@ -166,7 +166,7 @@ static func gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictio
 	var left := n - 1 == 0
 	if left:
 		_abscond(a, e)
-		msg += "  That was the last comb: with no stores left the colony leaves. Leave at least one comb to keep the bees. The brood comb is still there for the taking."
+		msg += "  That was the last comb: with no stores left the colony leaves. Leave at least one comb to keep the bees. The comb with bee grubs is still there for the taking."
 	a.entities.changed(id)
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "gather_honey", "left": n - 1, "stung": stung, "absconded": left}

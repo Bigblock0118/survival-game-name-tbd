@@ -53,4 +53,4 @@ static func run(t) -> void:
 			hb.append(f)
 		if n != null:
 			n.free()
-	t.check(hb.is_empty(), "the travois and plank sledge load their models from Block's sled pack (%s)" % ", ".join(hb))
+	t.check(hb.is_empty(), "the pole drag sled and plank sledge load their models from Block's sled pack (%s)" % ", ".join(hb))

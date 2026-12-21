@@ -251,7 +251,7 @@ static func bark_left(e: Dictionary) -> int:
 
 static func strip(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
 	if e["species"] != "birch" and e["species"] != "elm":
-		return a._fail(pid, "Only birch bark peels off in usable sheets, and only elm gives a good bast for cord.")
+		return a._fail(pid, "Only birch bark peels off in usable sheets, and only elm gives a good inner bark for cord.")
 	if bark_left(e) <= 0:
 		return a._fail(pid, "No good bark left on it.")
 	var bark_item := "elm_bast" if e["species"] == "elm" else "birch_bark"   # elm's inner bark is a rope fibre (Block, question 1492)
@@ -269,7 +269,7 @@ static func strip(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		a.give_stack(pid, stack_of(bark_item, bark_item, "fresh"))
 		res["completed"] = true
 		if bark_item == "elm_bast":
-			a.feedback.emit(pid, "Peeled a strip of elm bark and pulled out its inner bast (%d left on it). Ret it on the ground for a day before twisting it." % int(e["bark"]))
+			a.feedback.emit(pid, "Peeled a strip of elm bark and pulled out its inner bark (%d left on it). Ret it on the ground for a day before twisting it." % int(e["bark"]))
 		else:
 			a.feedback.emit(pid, "Peeled a sheet of birch bark (%d left on it)." % int(e["bark"]))
 	a.entities.changed(id)

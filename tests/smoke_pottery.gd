@@ -51,7 +51,7 @@ static func run(t, site: Vector3i) -> void:
 	t.tick(5000)
 	res = a.request_craft_weave(1, wid, _cell(e, 0, Coiling.target_half(r, 0)), true)
 	t.check(res.get("ok", false) and not res.get("mistake", true) and a.count_item(1, "sand") == 0 and Coiling.laid_count(e) == 1,
-		"the base coil laid on the outline, sand kneaded in as temper")
+		"the base coil laid on the outline, sand kneaded in as filler")
 	# Coil 2 one cell too narrow: one mistake; left unsmoothed, then a weak seam.
 	t.tick(5000)
 	res = a.request_craft_weave(1, wid, _cell(e, 1, Coiling.target_half(r, 1) - 1), true)
@@ -64,7 +64,7 @@ static func run(t, site: Vector3i) -> void:
 	# Abandon: the clay and the sand come back.
 	t._clear_inv()
 	a.request_craft_take_back(1, wid)
-	t.check(a.count_item(1, "clay") == 1 and a.count_item(1, "sand") == 1, "abandoning a coiled pot gives back the clay and its temper")
+	t.check(a.count_item(1, "clay") == 1 and a.count_item(1, "sand") == 1, "abandoning a coiled pot gives back the clay and its filler")
 	# Too many mistakes: the wall slumps, the clay comes back as a lump.
 	t._clear_inv()
 	a.give(1, "clay", 3)
@@ -88,8 +88,8 @@ static func run(t, site: Vector3i) -> void:
 	var pot := _coil_clean(t, a, tgt, "unfired_pot")
 	t.check(pot.get("item", "") == "unfired_pot" and bool(pot.get("temper_sand", false)) and bool(pot.get("burnished", false))
 		and int(pot.get("seams", 0)) == 0 and a.count_item(1, "clay") == 0 and float(pot.get("q", 0.0)) > 0.0,
-		"a clean coil pot: sand-tempered, burnished, no weak seams, all 3 clay used (q %.0f)" % float(pot.get("q", 0.0)))
-	t.check(Pottery.dryness(pot) == 0.0 and Pottery.describe_line(pot).begins_with("Drying 0%"), "fresh greenware is wet")
+		"a clean coil pot: sand-filled, burnished, no weak seams, all 3 clay used (q %.0f)" % float(pot.get("q", 0.0)))
+	t.check(Pottery.dryness(pot) == 0.0 and Pottery.describe_line(pot).begins_with("Drying 0%"), "fresh unfired clay is wet")
 
 	# Drying: carried over game time; beside a burning fire faster, with stress.
 	var dry_h := float(Pottery.gdef("unfired_pot")["dry_h"])
@@ -98,13 +98,13 @@ static func run(t, site: Vector3i) -> void:
 	var fast := pot.duplicate(true)
 	Pottery.dry_stack(fast, dry_h * 0.5, true)
 	t.check(is_equal_approx(Pottery.dryness(slow), 0.5) and Pottery.dryness(fast) >= 1.0 and float(fast.get("stress", 0.0)) > 0.0
-		and float(slow.get("stress", 0.0)) == 0.0, "greenware dries over its hours, faster beside a fire but strained")
+		and float(slow.get("stress", 0.0)) == 0.0, "unfired clay dries over its hours, faster beside a fire but strained")
 	var inv_pot = null
 	for pair in Inventory.stacks(a.inventory(1)):
 		if pair[1]["item"] == "unfired_pot":
 			inv_pot = pair[1]
 	Pottery.dry_carried(a, dry_h + 1.0)
-	t.check(inv_pot != null and Pottery.dryness(inv_pot) >= 1.0 and Pottery.describe_line(inv_pot).begins_with("Bone dry"), "carried greenware dries in its hours")
+	t.check(inv_pot != null and Pottery.dryness(inv_pot) >= 1.0 and Pottery.describe_line(inv_pot).begins_with("Bone dry"), "carried unfired clay dries in its hours")
 
 	# Pit firing: set it in a bare pit, pack it with grass, burn a fire over it.
 	var at := Vector3(site.x + 2.5, site.y + 1, site.z + 0.5)
@@ -114,7 +114,7 @@ static func run(t, site: Vector3i) -> void:
 	t._select("unfired_pot")
 	res = a.request_place(1, "", {"kind": "entity", "id": fid})
 	f = a.entities.get_entity(fid)
-	t.check(res.get("action", "") == "set_firing" and Pottery.pieces(f).size() == 1 and a.count_item(1, "unfired_pot") == 0, "dry greenware is set in a bare fire pit")
+	t.check(res.get("action", "") == "set_firing" and Pottery.pieces(f).size() == 1 and a.count_item(1, "unfired_pot") == 0, "dry unfired clay is set in a bare fire pit")
 	a.give(1, "cut_grass", 2)
 	t._select("cut_grass")
 	res = a.request_place(1, "", {"kind": "entity", "id": fid})
@@ -164,7 +164,7 @@ static func run(t, site: Vector3i) -> void:
 	f["stage"] = "fuel"
 	t._select("unfired_bowl")
 	res = a.request_place(1, "", {"kind": "entity", "id": fid})
-	t.check(res.get("action", "") != "set_firing", "greenware isn't pushed into a burning fire")
+	t.check(res.get("action", "") != "set_firing", "unfired clay isn't pushed into a burning fire")
 	f["stage"] = "out"
 
 	# Fired pot: boils over open flame, never burns; boiling dry keeps the pot.

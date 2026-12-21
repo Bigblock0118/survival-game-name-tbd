@@ -35,7 +35,7 @@ static func _crafting(t, a: GameAuthority, site: Vector3i) -> void:
 	a.give_stack(1, Quality.make_stack("sandstone_slab", 1))
 	var r := _make(t, a, spot, "sandstone_slab", "millstones", "")
 	t.check(r.get("completed", false) and a.count_item(1, "millstones") == 1 and a.count_item(1, "sandstone_slab") == 0,
-		"two sandstone slabs are pecked into a pair of millstones (%s)" % r.get("reason", ""))
+		"two sandstone slabs are chipped into a pair of millstones (%s)" % r.get("reason", ""))
 	for kv in [["plank", 10], ["hewn_beam", 1], ["stake", 4], ["cordage", 6]]:
 		a.give_stack(1, Quality.make_stack(str(kv[0]), int(kv[1])))
 	r = _make(t, a, spot, "plank", "waterwheel_mill", "hafted_stone_adze")
@@ -150,7 +150,7 @@ static func _windmill(t, a: GameAuthority, site: Vector3i) -> void:
 	for d in e["done"]:
 		flour += int(d["count"])
 	t.check(flour == 30 and Mills.loaded(e) == 10, "turning at 500 W the stones grind 30 portions in six game minutes (%d, %d left)" % [flour, Mills.loaded(e)])
-	t.check(str((e["done"] as Array)[0]["item"]) == "grain_flour", "einkorn grinds into grain flour")
+	t.check(str((e["done"] as Array)[0]["item"]) == "grain_flour", "einkorn wheat grinds into grain flour")
 	# The wind itself: in a moving climate some hour turns the sails, and
 	# the body swings round to face the wind.
 	Climate.set_fixed(false)
@@ -181,7 +181,7 @@ static func _windmill(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(str(r.get("action", "")) == "take_ground" and a.count_item(1, "grain_flour") == 30, "E takes the flour")
 	r = a.request_interact(1, {"kind": "entity", "id": id})
 	t.check(str(r.get("action", "")) == "take_back" and a.count_item(1, "einkorn_grain") == 10, "E takes the grain left in the hopper back")
-	var hint: Variant = MillHints.rmb(_ctx(t), {"kind": "entity", "id": id}, {}, "einkorn_grain", "einkorn grain")
+	var hint: Variant = MillHints.rmb(_ctx(t), {"kind": "entity", "id": id}, {}, "einkorn_grain", "einkorn wheat grain")
 	t.check(hint is Array and bool((hint as Array)[2]), "the right-click line offers to pour grain in")
 	var lines := Mills.describe(e)
 	t.check(lines[0] == "Post windmill" and lines.size() >= 3, "the target box names the windmill and its hopper")

@@ -180,7 +180,7 @@ static func lay_floor(a: GameAuthority, pid: int, addr: String, target: Dictiona
 	res["action"] = "lay_floor"
 	var item := str(res.get("item", ""))
 	var verb := "Beat them with a stick or club (hold the left mouse button) to thresh them" if step_of_item(FLOOR, item) == "beat" \
-		else "Toss them in a winnowing basket (hold the left mouse button) to winnow them"
+		else "Hold the left mouse button with a grain-tossing basket to toss them up in the wind"
 	a.feedback.emit(pid, "You spread the %s on the %s. %s." % [ItemDefs.item_name(item).to_lower(),
 		"ground" if base.is_empty() else ItemDefs.item_name(str(base["item"])).to_lower(), verb])
 	return res
