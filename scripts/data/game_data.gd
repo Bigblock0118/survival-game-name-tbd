@@ -492,6 +492,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_choices(db, errors)
 	_validate_guide(db, errors)
 	_validate_survival(db["survival"], errors)
+	_validate_pounding(db, errors)
 	for k in ["span_min_m", "span_max_m", "quality_mult_min", "quality_mult_max", "search_m", "free_top"]:
 		if not (db["beams"] as Dictionary).has(k):
 			errors.append("materials.json: beams needs '%s'" % k)
@@ -1309,6 +1310,41 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 	var mh: Array = lt["fog"].get("mist_hours", [])
 	if mh.size() != 3 or not (float(mh[0]) < float(mh[1]) and float(mh[1]) < float(mh[2])):
 		errors.append("lighting.json fog: mist_hours must be 3 rising hours")
+
+
+## Threshing floors and crushing stones (Pounding; survival.json "pounding"):
+## every tool, base and output item is a real item.
+static func _validate_pounding(db: Dictionary, errors: Array[String]) -> void:
+	var items: Dictionary = db["items"]
+	var pc: Dictionary = (db["survival"] as Dictionary).get("pounding", {})
+	var keys := []
+	for kind in ["threshing_floor", "crushing_stone"]:
+		if not pc.has(kind):
+			errors.append("survival.json pounding: no '%s'" % kind)
+			continue
+		var k: Dictionary = pc[kind]
+		for b in k.get("bases", []):
+			if not items.has(b):
+				errors.append("survival.json pounding %s base '%s': not an item" % [kind, b])
+		if k.has("item") and not items.has(k["item"]):
+			errors.append("survival.json pounding %s item '%s': not an item" % [kind, k["item"]])
+		for st in k.get("steps", {}):
+			var sc: Dictionary = k["steps"][st]
+			keys.append(str(sc.get("key", "")))
+			for t in sc.get("tools", {}):
+				if not items.has(t):
+					errors.append("survival.json pounding %s %s tool '%s': not an item" % [kind, st, t])
+	for iid in items:
+		for key in keys:
+			var hw = items[iid].get(key, null)
+			if hw == null:
+				continue
+			if not hw is Dictionary or not items.has(str(hw.get("item", ""))):
+				errors.append("items.json %s %s: 'item' must be an item" % [iid, key])
+				continue
+			for x in hw.get("also", {}):
+				if not items.has(x):
+					errors.append("items.json %s %s also '%s': not an item" % [iid, key, x])
 
 
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:

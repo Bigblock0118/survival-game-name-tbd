@@ -1420,7 +1420,7 @@ func _on_changed(id: int) -> void:
 		return   # a dragged hauler only moved: _process eases it along
 	elif _nodes.has(id) and e["type"] == Mills.TYPE and _mill_views.update(e):
 		return   # a mill's power or facing changed: only its speed and swing do
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE, "sluice", Mills.TYPE]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE, "sluice", Mills.TYPE, "pounding"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -1735,6 +1735,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = StorageMeshes._storage_mesh(self, e, root, mi, mat)
 		"mortar":
 			wood = PieceMeshes.mortar_mesh(self, e, root, mi, mat)
+		"pounding":
+			wood = PieceMeshes.pounding_mesh(self, e, root, mi, mat)
 		"sluice":
 			PieceMeshes.sluice_mesh(self, e, root, mat)
 		Mills.TYPE:

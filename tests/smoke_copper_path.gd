@@ -99,16 +99,9 @@ static func _ore(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> Dictiona
 	# Crush 4 ore with the maul: 3 crushed, 1 picked.
 	t._clear_inv()
 	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z + 2.0))
-	a.give(1, "copper_ore", 4)
-	t._select("copper_ore")
-	var tgt: Dictionary = t._top_target(site)
-	tgt["lay"] = true
-	var wid: int = a.request_place(1, "", tgt).get("id", -1)
-	a.request_craft_choose(1, wid, "crushed_ore")
-	t._hold_last("stone_maul")
-	var res: Dictionary = t._work_until_done(wid)
-	t.check(res.get("completed", false) and a.count_item(1, "crushed_ore") == 3 and a.count_item(1, "picked_ore") == 1,
-		"4 ore crushed with the maul: 3 crushed, 1 picked (%s)" % res.get("reason", ""))
+	load("res://tests/smoke_pounding.gd").crush_all(t, site, "copper_ore", 4)   # a crushing stone (Q1485)
+	t.check(a.count_item(1, "crushed_ore") == 3 and a.count_item(1, "picked_ore") == 1,
+		"4 ore crushed with the maul on a crushing stone: 3 crushed, 1 picked")
 	# Wash the crushed ore in the pan.
 	var wc := (site + Vector3i(1, 1, 1)) * 2
 	t.world.set_micro(wc.x, wc.y, wc.z, VoxelDefs.WATER)

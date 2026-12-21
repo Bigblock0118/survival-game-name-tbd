@@ -30,7 +30,7 @@ extends RefCounted
 const SALT := 9311
 ## Entity types a strike can hit (players, animals, fires and blood never).
 const OBJECT_TYPES := ["tree", "item", "storage", "rack", "woodpile", "trap", "beehive", "vessel", "mortar",
-	"workpiece", "log", "stump", "carcass", "light"]
+	"workpiece", "log", "stump", "carcass", "light", "pounding"]
 
 
 static func cfg() -> Dictionary:

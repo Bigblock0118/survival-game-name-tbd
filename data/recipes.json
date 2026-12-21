@@ -963,6 +963,14 @@
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 
+		"winnowing_basket": {"name": "Winnowing basket (8 cut grass, 2 twine)", "input": "cut_grass", "output": "winnowing_basket", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Twist the grass into flat bundles for a wide, shallow tray", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"cut_grass": 7}},
+				{"verb": "Twine the bundles together with grass twine and bind a stiff rim", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"cordage": 2}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
+
 		"storage_basket": {"name": "Coiled grass storage basket (24 cut grass, 6 twine)", "input": "cut_grass", "output": "storage_basket", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
@@ -1219,13 +1227,13 @@
 			"stages": [
 				{"verb": "Knock the bowl apart on the stone with a hammerstone", "tool": "crush", "hits": 2, "seconds": 1.0}],
 			"surfaces": {"stone": 1.0, "ground": 1.0}, "parts": []},
-		"crushed_ore": {"name": "Crush copper ore (4 ore: 3 crushed, 1 picked)", "input": "copper_ore", "output": "crushed_ore", "count": 3, "also": {"picked_ore": 1},
+		"crushing_stone": {"name": "Crushing stone (peck a sandstone slab flat)", "input": "sandstone_slab", "output": "crushing_stone", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
-				{"verb": "Crush the ore lumps on the stone with a maul", "tool": "crush", "hits": 10, "seconds": 1.0, "uses": {"copper_ore": 3}},
-				{"verb": "Pick the rich green lumps out by hand", "tool": "", "hits": 4, "seconds": 1.0}],
-			"surfaces": {"stone": 1.0},
-			"parts": []},
+				{"verb": "Knock the high spots off the slab with a hammerstone", "tool": "knap", "hits": 8, "seconds": 0.9},
+				{"verb": "Peck the face flat and rough so lumps don't skid off", "tool": "knap", "hits": 6, "seconds": 0.9}],
+			"surfaces": {"stone": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
 
 		"mortar_stone": {"name": "Stone mortar (peck a hollow into a stone)", "input": "hammerstone", "output": "mortar_stone", "count": 1,
 			"kind": "steps", "tool": "",

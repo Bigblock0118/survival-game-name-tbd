@@ -6,7 +6,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Items with `sow` (seeds, ramps, grain) sow a crop: a plant entity with `crop`, `g` (growth), `g_h` and `fit_sum`, stepped by `Farming.step` in curing at the rate `Farming.suits` gives (moisture near the crop's `water`, fertility), at the season's pace (`Climate.growing_hours`; `season_mult` per species), keeping `sown_h` in step so `PlantGrowth` stages read it.
   E harvests the whole ripe stand (`Farming.harvest`), scaled by the mean fit.
   A wild patch gathered at a `seeds` stage also gives seed (`Farming.wild_seeds`).
-  Cereal ears and grain grind in the mortar (`grinds_into`).
+  Cereal ears are threshed on a threshing floor and the husked grain winnowed (`threshes_into`, `winnows_into`; `docs/design/pounding.md`); grain grinds in the mortar (`grinds_into`).
   Numbers in `data/soil.json` "farming" and each species' `crop`.
   Frost below `frost_kill_c` kills a crop (`Farming.frost_kills`, never in a fixed climate); einkorn and barley have an `overwinter` block instead: sown in autumn they stop at `cap` (`wintering`) and finish over `spring_days`, ripening early the next summer (`Farming.overwinter_growth`; Block, question 205).
   A species added later names `place_salt` so earlier species keep their generated stands.

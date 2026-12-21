@@ -207,18 +207,10 @@ static func _crushing(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> voi
 	var was := w.get_block(anvil.x, anvil.y, anvil.z)
 	w.set_block(anvil.x, anvil.y, anvil.z, BlockRegistry.id("granite"))
 	t._stand(Vector3(anvil.x + 0.5, anvil.y + 1, anvil.z + 2.0))
-	a.give(1, "copper_ore", 4)
-	t._select("copper_ore")
-	var tgt: Dictionary = t._top_target(anvil)
-	tgt["lay"] = true
-	var wp := a.request_place(1, "", tgt)
-	var wid: int = wp.get("id", -1)
-	var ch := a.request_craft_choose(1, wid, "crushed_ore")
-	t.check(ch.get("ok", false), "copper ore laid on a stone can be crushed (%s %s)" % [str(ch), str(wp)])
-	t._hold_last("stone_maul")
-	var res: Dictionary = t._work_until_done(wid)
-	t.check(res.get("completed", false) and a.count_item(1, "crushed_ore") == 3 and a.count_item(1, "picked_ore") == 1 and a.count_item(1, "copper_ore") == 0,
-		"four ore crushed with the maul give 3 crushed ore and 1 picked ore (%s)" % res.get("reason", ""))
+	# On a crushing stone since question 1485 (smoke_pounding has the details).
+	load("res://tests/smoke_pounding.gd").crush_all(t, anvil, "copper_ore", 4)
+	t.check(a.count_item(1, "crushed_ore") == 3 and a.count_item(1, "picked_ore") == 1 and a.count_item(1, "copper_ore") == 0,
+		"four ore crushed with the maul on a crushing stone give 3 crushed ore and 1 picked ore")
 	# Washing crushed ore in the pan gives malachite grains wherever the water is.
 	var wc := anvil * 2 + Vector3i(0, 2, 0)
 	w.set_micro(wc.x, wc.y, wc.z, VoxelDefs.WATER)

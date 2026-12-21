@@ -153,7 +153,8 @@ static func temper_of(st: Dictionary) -> Dictionary:
 
 
 static func temper_name(flag: String) -> String:
-	return {"temper_grog": "grog", "temper_shell": "crushed mussel shell", "temper_sand": "sand", "temper_grass": "chopped grass"}.get(flag, "temper")
+	return {"temper_grog": "grog", "temper_shell": "crushed mussel shell", "temper_sand": "sand", "temper_grass": "chopped grass",
+		"temper_chaff": "chaff", "temper_straw": "chopped straw"}.get(flag, "temper")
 
 
 # --- drying -----------------------------------------------------------------------
