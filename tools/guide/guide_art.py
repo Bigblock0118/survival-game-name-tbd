@@ -237,6 +237,8 @@ import guide_art8  # noqa: E402  (the knapping stones)
 MORE.update(guide_art8.pictures(sys.modules[__name__]))
 import guide_art9  # noqa: E402  (how a trail wears in)
 MORE.update(guide_art9.pictures(sys.modules[__name__]))
+import guide_art10  # noqa: E402  (antler working: groove and splinter)
+MORE.update(guide_art10.pictures(sys.modules[__name__]))
 
 ALL = {"felling": felling, "smokehouse": smokehouse, "shelter_classes": shelters, "hide_work": hides}
 ALL.update(MORE)
