@@ -9,7 +9,7 @@ extends RefCounted
 
 ## The species that were only painted sprites before.
 const SPECIES := ["nettle", "ramps", "dandelion", "plantain", "yarrow", "mullein",
-	"rushes", "reeds", "cattail", "hazel_coppice", "willow"]
+	"rushes", "reeds", "cattail", "hazel_coppice", "willow", "raspberry", "blackberry", "elderberry"]
 
 
 static func run(t) -> void:
@@ -46,7 +46,7 @@ static func run(t) -> void:
 				seen[cells] = key
 			if looks.size() != 2:
 				bad.append("%s: its two looks are the same" % key)
-	t.check(bad.is_empty(), "every stage of the 11 once-painted wild plants has two voxel looks of its own, on the ground at the plant's size (%s)" % ", ".join(bad))
+	t.check(bad.is_empty(), "every stage of the wild plants with voxel models has two voxel looks of its own, on the ground at the plant's size (%s)" % ", ".join(bad))
 	# The plants near the camera are drawn through them.
 	var ents := EntityManager.new()
 	var views := EntityViews.new(ents)

@@ -6,6 +6,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Each stage has two look variants (`plant.<species>_<stage>` in `data/textures.json`, a list of files).
   Cattails grow to 2–3 m per stand and flower only past 2 m.
   World generation places plants in colonies and clumps (`PlantPlacement`, `cluster`/`patch_m`/`patch_cover`); about a fifth start young (`sown_h`).
+  A species can bear fruit only in a season (`gives_stage`) and keep its size when picked (`picked_keeps`): the berry bushes, see [berry-bushes.md](berry-bushes.md).
   Each plant has a block to itself: one stand per block, none on a tree's block and none under a fallen log (`GenPlacement._free_site`, `log_over`; asked for by Kyle, 2026-12-20: plants came up inside each other and inside trunks, about 200 of 14,350 on the test seed), and the block grows no tall grass (`TallGrass.cleared_at`).
   During play, grown patches near a player seed young stands nearby up to a crowding limit, and bare dirt the player opened beside grass (or laid cut sod) turns back into grass (`PlantSpread`, run from `GameAuthority.cure_now`; edits reach it through `VoxelWorld.take_growth_edits`, a second log beside water flow's `take_edits`; state in the authority's `grass` dict as `bare` and `spread_h`; spread-born stands carry `spread_born`).
   A new stand also keeps off a tree's or stump's block and out from under a log (`PlantSpread._clear_of_wood`).
