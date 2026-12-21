@@ -16,11 +16,77 @@ static func run(t, site: Vector3i) -> void:
 	var saved_pos: Vector3 = a.players[1]["pos"]
 	a.survival_frozen = true
 	_numbers(t)
+	_crafting(t, a, site)
 	_windmill(t, a, site)
 	_waterwheel(t, a, w)
 	_views(t)
 	t._clear_inv()
 	t._stand(saved_pos)
+
+
+## Crafting all three in the world, start to finish: millstones pecked from two
+## sandstone slabs, then each mill, whose first step (the axle or post) needs
+## a copper adze or axe (Block, question 1470).
+static func _crafting(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	t._stand(Vector3(site) + Vector3(0.5, 1.0, -1.5))
+	var spot: Vector3i = site + Vector3i(0, 0, 1)
+	a.give_stack(1, Quality.make_stack("sandstone_slab", 1))
+	a.give_stack(1, Quality.make_stack("sandstone_slab", 1))
+	var r := _make(t, a, spot, "sandstone_slab", "millstones", "")
+	t.check(r.get("completed", false) and a.count_item(1, "millstones") == 1 and a.count_item(1, "sandstone_slab") == 0,
+		"two sandstone slabs are pecked into a pair of millstones (%s)" % r.get("reason", ""))
+	for kv in [["plank", 10], ["hewn_beam", 1], ["stake", 4], ["cordage", 6]]:
+		a.give_stack(1, Quality.make_stack(str(kv[0]), int(kv[1])))
+	r = _make(t, a, spot, "plank", "waterwheel_mill", "hafted_stone_adze")
+	t.check(not r.get("ok", true) and a.count_item(1, "waterwheel_mill") == 0,
+		"a stone adze can't hew the waterwheel's axle (%s)" % r.get("reason", ""))
+	r = _finish(t, a, "copper_adze", int(r.get("wid", -1)))
+	t.check(r.get("completed", false) and a.count_item(1, "waterwheel_mill") == 1 and a.count_item(1, "millstones") == 0
+		and a.count_item(1, "plank") == 0 and a.count_item(1, "hewn_beam") == 0,
+		"with a copper adze, 10 planks, a beam, 4 stakes, 6 cordage and the millstones make a waterwheel mill (%s)" % r.get("reason", ""))
+	t._clear_inv()
+	a.give_stack(1, Quality.make_stack("sandstone_slab", 1))
+	a.give_stack(1, Quality.make_stack("sandstone_slab", 1))
+	_make(t, a, spot, "sandstone_slab", "millstones", "")
+	for kv in [["hewn_beam", 2], ["plank", 8], ["plank", 2], ["pole", 4], ["cordage", 8], ["cloth", 4]]:
+		a.give_stack(1, Quality.make_stack(str(kv[0]), int(kv[1])))
+	r = _make(t, a, spot, "hewn_beam", "post_windmill", "copper_axe")
+	t.check(r.get("completed", false) and a.count_item(1, "post_windmill") == 1 and a.count_item(1, "millstones") == 0
+		and a.count_item(1, "cloth") == 0 and a.count_item(1, "pole") == 0,
+		"with a copper axe, 2 beams, 10 planks, 4 poles, 8 cordage, 4 cloth and the millstones make a post windmill (%s)" % r.get("reason", ""))
+	t._clear_inv()
+
+
+## Lay `item` down as a workpiece at `spot`, choose `rid` and work it with
+## the right tool for each stage (`hew` = the hewing tool to hold).
+static func _make(t, a: GameAuthority, spot: Vector3i, item: String, rid: String, hew: String) -> Dictionary:
+	t._select(item)
+	var tg: Dictionary = t._top_target(spot)
+	tg["lay"] = true
+	var w := a.request_place(1, "", tg)
+	var wid: int = w.get("id", -1)
+	var c := a.request_craft_choose(1, wid, rid)
+	if not c.get("ok", false):
+		return c
+	var r := _finish(t, a, hew, wid)
+	r["wid"] = wid
+	return r
+
+
+static func _finish(t, a: GameAuthority, hew: String, wid: int) -> Dictionary:
+	var tools := {"knap": "hammerstone", "carve": "chert_flake", "hew": hew, "": "chert_flake"}
+	var r := {}
+	for i in 80:
+		var e: Dictionary = a.entities.get_entity(wid)
+		if e.is_empty():
+			return r
+		t._hold_last(str(tools.get(str(Crafting.current_stage(e).get("tool", "")), "chert_flake")))
+		t.tick(5000)
+		r = a.request_swing(1, t._fire_at(wid))
+		if r.get("completed", false) or not r.get("ok", true):
+			return r
+	return r
 
 
 static func _numbers(t) -> void:
