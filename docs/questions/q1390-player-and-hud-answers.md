@@ -14,7 +14,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (c), keep it loadable for looking around but not for playing.** Not built yet: needs code, sent to the coordinator (today an ended world has no Load button at all); how looking around works (fly camera, read-only, what is shown) is not decided.
 1392. **Should the HUD remind you the world is one life?** Built: only the New game switch and the Load game list say so.
       Options: (a) **no badge** (recommended: it is your own choice and the death screen says it); (b) a small "one life" badge beside the day bar.
-      Open.
+      **Answered by Block (2026-12-21, on a card): (b), a small "one life" badge beside the day bar.** Not built yet: needs code and a badge look (art preview first), sent to the coordinator.
 1393. **Should a bee sting or an arrow also show a hit mark?** Built: the mark follows the knockback's direction, so only bites and burns show one (stings and arrows don't push: question 1114), and harm from straight above shows none.
       Options: (a) **keep it** (recommended: the mark only ever points at something you can turn to face); (b) also mark stings (toward the hive or bee) and arrows (toward the shooter), without pushing.
       Open.
