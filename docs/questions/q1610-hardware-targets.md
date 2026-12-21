@@ -13,6 +13,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 1611. **Draw less tall grass on Low?** Tall grass is about 40% of the triangles at Low (about 750,000 of 1.84 million in the census view), drawn to 46 m.
       Options: (a) **Low draws it to 24 m, and the grass distance option gets an "Off" step** (recommended: about three quarters of that grass goes, and the grass near the player looks the same); (b) Low turns tall grass off; (c) keep 46 m.
+      **Answered by Block (2026-12-21, on a card): (a), Low draws tall grass to 24 m and the grass distance option gets an "Off" step.** Not built yet: needs code, sent to the coordinator.
+
 1612. **Draw trees more cheaply on Low?** The art-pack tree and plant models are about 45% of the triangles at Low (about 840,000), with the built trees near the player another 160,000.
       Options: (a) **on Low, hand trees over to their far view (impostor) sooner, at about 30 m instead of 60 m, and keep the plant models as they are** (recommended: it also cuts `EntityViews`, the largest script cost); (b) make lower-detail tree models for Low (new art); (c) keep them as they are.
 1613. **Draw animals more cheaply on Low?** Animals are over half the draws at Low (309 of 569 for 59 animals), because each one is many box parts with their own materials.
