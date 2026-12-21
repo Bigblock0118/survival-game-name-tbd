@@ -81,6 +81,8 @@ static func _entity(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			FireHints.fill(c, e, b)
 		"item":
 			ItemHints.fill(c, e, b)
+		"juice_press":
+			PressHints.fill(c, e, b)
 		"light":
 			LightHints.fill(c, e, b)
 		"log":

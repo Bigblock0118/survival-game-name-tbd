@@ -35,6 +35,13 @@ static func rmb_tub(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 			if Input.is_key_pressed(KEY_SHIFT) or Liquids.amount(st) <= 0.0001 or Liquids.room(vs) <= 0.0001:
 				return ["RMB", "Draw from the %s into the %s" % [vn, name], Liquids.amount(vs) > 0.0001 and Liquids.room(st) > 0.0001]
 			return ["RMB", "Pour the %s into the %s (Shift: draw from it)" % [name, vn], true]
+		var ve: Dictionary = c.entities.get_entity(t["id"])
+		if Juicing.wants(item, ve):
+			var why := Juicing.refuse(c.authority, c.pid, item, ve)
+			if why != "":
+				return ["RMB", why, false]
+			var through := ItemDefs.item_name(Juicing.strainer(c.authority.inventory(c.pid))).to_lower()
+			return ["RMB", "Squeeze the %s through your %s into the %s" % [name, through, ItemDefs.item_name(ve["stack"]["item"]).to_lower()], true]
 		if Boiling.boils(item):
 			return ["RMB", "Put the %s in the tub to boil" % name, true]
 		return []

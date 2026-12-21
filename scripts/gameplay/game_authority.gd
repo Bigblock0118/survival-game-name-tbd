@@ -369,6 +369,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
 			"pounding":
 				return Pounding.swing_seconds(self, pid, e)
+			JuicePress.TYPE:
+				return JuicePress.turn_seconds() if JuicePress.loaded(e) > 0 else 0.0
 			"animal":
 				return Hunting.swing_seconds(tool_id, ht[1])
 			"carcass":
@@ -532,6 +534,7 @@ func _cure_pass(spread: bool) -> void:
 	Souring.step_all(self, clock.hours - cured_until)
 	Husbandry.step_carried(self)
 	SapTaps.ferment_all(self)
+	Juicing.ferment_all(self)
 	BeeNests.drain_all(self)
 	Weirs.step(self)
 	PlantSpread.step(self)
@@ -642,6 +645,8 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return Mortars.grind(self, pid, id, e, tool_id, q)
 	if e["type"] == Pounding.TYPE:
 		return Pounding.swing(self, pid, id, e, tool_id, q)
+	if e["type"] == JuicePress.TYPE:
+		return JuicePress.turn(self, pid, id, e)   # the crank turns whatever is in hand
 	if e["type"] == "animal":
 		return Hunting.strike(self, pid, id, e, tool_id, q)
 	if e["type"] == "carcass":

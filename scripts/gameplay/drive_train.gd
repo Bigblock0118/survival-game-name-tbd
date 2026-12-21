@@ -28,8 +28,11 @@ extends RefCounted
 ## below its min_w stalls and its share goes to the others. Numbers in
 ## data/survival.json "power".
 ##
-## Networks are worked out from the entities alone and kept until an entity
-## is added or removed anywhere (EntityManager.adds_removes), so the host
+## Networks are worked out from the entities alone and kept until a drive
+## piece, mill or machine is added or removed, or a belt is put on or taken
+## off (EntityManager.type_version; it was any entity anywhere, which while
+## new land joins is about every frame: the efficiency audit, question 1600),
+## so the host
 ## (a.drive_nets) and the views (DriveViews) each keep their own copy and
 ## clients need nothing more than the replicated entities. The power itself
 ## is read where the mills read it (the curing pass, near players), so a
@@ -125,10 +128,12 @@ static func pass_share(e: Dictionary) -> float:
 ## share of the power that reaches it}, "pieces": shafts, gears and pulleys,
 ## "belts": belts}]}.
 static func nets(ents: EntityManager, cache: Dictionary) -> Dictionary:
-	if int(cache.get("ver", -1)) == ents.adds_removes:
+	var ver := ents.type_version(NODE_TYPES)
+	if int(cache.get("ver", -1)) == ver and cache.get("ents") == ents:
 		return cache
 	cache.clear()
-	cache["ver"] = ents.adds_removes
+	cache["ver"] = ver
+	cache["ents"] = ents
 	var cell := {}
 	for t in NODE_TYPES:
 		for id in ents.made_ids(t):
@@ -508,7 +513,7 @@ static func belt(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	a.players[pid].erase("belt_from")
 	a.entities.changed(id)
 	a.entities.changed(from)
-	a.entities.adds_removes += 1   # the networks join: work them out again
+	a.entities.bump_type(TYPE)   # the networks join: work them out again
 	a.feedback.emit(pid, "You stretch the rope round both pulleys and tie it off taut (%s)." % Units.length(span, 1))
 	return {"ok": true, "action": "belt", "id": id, "other": from, "span": span}
 
@@ -533,7 +538,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 			x.erase("belt_to")
 		a.entities.changed(id)
 		a.entities.changed(other)
-		a.entities.adds_removes += 1
+		a.entities.bump_type(TYPE)   # the networks part: work them out again
 		return {"ok": true, "action": "take_belt", "id": id}
 	var ps: Dictionary = e["stack"]
 	if a.give_stack(pid, ps.duplicate(true)) == 0:

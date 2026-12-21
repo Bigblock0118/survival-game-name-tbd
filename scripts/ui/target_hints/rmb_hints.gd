@@ -42,6 +42,9 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	r = PowerHints.rmb(c, t, st, item, name)
 	if r != null:
 		return r
+	r = PressHints.rmb(c, t, st, item, name)
+	if r != null:
+		return r
 	r = VoxelHints.rmb_quench(c, t, st, item, name)
 	if r != null:
 		return r
