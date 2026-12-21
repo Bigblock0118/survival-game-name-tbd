@@ -22,6 +22,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Built as a first draft (`FireEmbers`, `data/fire.json` "spread" "embers"): from a wind of 0.4 of full strength, a burning tree throws up to 6 embers a game hour at full wind (a woodpile 0.6 and a built piece 0.5 of that), each landing 3 to 12 m downwind (times the wind) and catching by the target's catch times the dryness there.
       In a wind of 0.7 a burning tree lights about three spots ahead of it in dry summer grass before it burns out.
       Options: (a) keep these until a playtest (recommended); (b) fewer or shorter throws if windy days burn too much; (c) more, if fires still feel tame.
+      **Answered by Block (2026-12-21, on a card): (a), keep these numbers until a playtest.**
 1133. **Other fire dangers Block passed on for now (2026-12-20):** offered with the embers and not chosen, kept here so they aren't lost.
       (a) Smouldering remains: a burned stump or woodpile keeps glowing for a few game hours, and a dry wind can relight the grass round it until it is doused.
       (b) Torches set in the ground: a lit torch pushed into tall grass, or right under a low thatch roof or against a wall panel, can slowly set it alight.

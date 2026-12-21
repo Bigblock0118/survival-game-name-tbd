@@ -105,6 +105,9 @@ static func strain(a: GameAuthority, pid: int, id: int, v: Dictionary, addr: Str
 	a.entities.changed(id)
 	var what := ItemDefs.item_name(str(vs["item"])).to_lower()
 	var tail := "" if moved >= litres - 0.0001 else " It's full now."
+	var stain := Dyes.stain_cloth(a, pid, str(h["liquid"]), through)   # the cloth takes the colour (Q1496)
+	if stain != "":
+		tail += " The %s is stained %s." % [ItemDefs.item_name(through).to_lower(), stain.replace("_", " ")]
 	a.feedback.emit(pid, "You squeeze the mash through the %s: %s of %s runs into the %s (%s in it).%s" % [
 		ItemDefs.item_name(through).to_lower(), Units.volume(moved), Liquids.name_of(vs), what, Units.volume(Liquids.amount(vs)), tail])
 	return {"ok": true, "action": "strain", "id": id, "moved_l": moved, "strainer": through, "position": v["pos"]}

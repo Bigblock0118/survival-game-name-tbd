@@ -240,6 +240,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false
 	if str(a.get("tint", "")) != str(b.get("tint", "")):
 		return false   # painted hides stay apart (Paint.tint)
+	if not Dyes.same(a, b):
+		return false   # stained and dyed cloth stays apart (Dyes)
 	if Pickling.is_pickled(a) != Pickling.is_pickled(b):
 		return false   # pickled food stays apart from fresh (Pickling)
 	return _materials_key(a) == _materials_key(b)
@@ -557,7 +559,7 @@ static func label(st: Variant) -> String:
 			s += " (%s %s)" % [parts[0]["condition"], (md.get("name", "") as String).get_slice(" ", 0).to_lower()]
 	if int(st["count"]) > 1:
 		s += " x%d" % int(st["count"])
-	s += Spoilage.tag(st) + Paint.tint_tag(st)
+	s += Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st)
 	if float(st["q"]) >= 0.0:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
 	if bool(st.get("hardened", false)):
