@@ -330,7 +330,7 @@ static func row_stands(world: VoxelWorld, cc: Vector2i, lz: int) -> PackedFloat3
 ## things shouldn't stand in it): wild plants and the things a player sets up
 ## on the ground. Items lying in the grass press it flat instead
 ## (TallGrassView), and a wild fire burns it (FireSpread).
-const CLEARS := ["plant", "fire", "storage", "rack", "trap", "woodpile", "mortar", "compost", "beehive", "vessel", "workpiece"]
+const CLEARS := ["plant", "fire", "storage", "rack", "trap", "woodpile", "mortar", "compost", "beehive", "vessel", "workpiece", "juice_press"]
 
 
 ## Whether entity e takes the block it stands on (CLEARS).

@@ -132,7 +132,7 @@ static func lining_count(item_id: String) -> int:
 
 
 ## Placed things that storage can't share a spot with.
-const SPOT_TYPES := ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar", "storage", "trap", "beehive", Lights.PLACED]
+const SPOT_TYPES := ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar", "storage", "trap", "beehive", Lights.PLACED, "juice_press"]
 
 
 ## Nothing else placed on this spot (fires, racks, hives, lights, other storage...).

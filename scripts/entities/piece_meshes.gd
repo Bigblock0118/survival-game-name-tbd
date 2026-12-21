@@ -106,6 +106,13 @@ static func mortar_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: Mesh
 	mi.mesh = StoreVoxels.mortar(meal)
 	return mi.mesh.surface_get_material(0)
 
+## The hand-cranked juice press (JuicePress): voxel cubes, turned to face
+## whoever set it down, its crank by how far it has turned.
+static func press_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	mi.mesh = PressVoxels.mesh(e)
+	mi.rotation.y = float(e.get("yaw", 0.0))
+	return mi.mesh.surface_get_material(0) if mi.mesh != null else null
+
 ## A compost bin (Compost, Q128): a ring of stakes woven round with withies,
 ## open at the top, with a dark heap inside that rises as it fills and goes
 ## crumbly brown once it has rotted.

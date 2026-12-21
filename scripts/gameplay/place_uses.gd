@@ -83,6 +83,10 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			return Bees.smoke(a, pid, int(target["id"]), fe)
 		if fe.get("type", "") == Sluices.TYPE:
 			return Sluices.add(a, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == JuicePress.TYPE:
+			if WaterContainers.holds_water(item):
+				return JuicePress.draw(a, pid, int(target["id"]), fe, addr)   # juice drawn off the trough
+			return JuicePress.add(a, pid, int(target["id"]), fe, addr)   # mash into the basket (Block, 2026-12-21)
 		if fe.get("type", "") == Mills.TYPE:
 			return Mills.add(a, pid, int(target["id"]), fe, addr)   # grain into a mill's hopper
 		if fe.get("type", "") == "woodpile":
@@ -143,6 +147,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Sluices.set_in_stream(a, pid, addr, target)
 	if Mills.is_mill_item(item):
 		return Mills.set_down(a, pid, addr, target)
+	if JuicePress.is_press_item(item):
+		return JuicePress.set_down(a, pid, addr, target)
 	if Mining.wants_quench(a, st, target):
 		return Mining.quench(a, pid, addr, target)   # water on fire-set rock (Block, question 602)
 	if WaterContainers.holds_water(item):

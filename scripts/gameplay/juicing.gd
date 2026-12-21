@@ -127,7 +127,8 @@ static func ferment(st: Dictionary, now: float) -> bool:
 	var unsafe := bool(st.get("unsafe", false))
 	var l := Liquids.amount(st)
 	Liquids.empty(st)
-	Liquids.add(st, str(d["ferments_into"]), l)
+	st["water_l"] = l   # set, not added: the press trough has no holds_water_l
+	st["liquid"] = str(d["ferments_into"])
 	if unsafe:
 		st["unsafe"] = true   # raw elderberry juice is still raw once it has fermented
 	return true
@@ -155,3 +156,4 @@ static func ferment_all(a: GameAuthority) -> void:
 				any = true
 		if any:
 			a.entities.changed(int(e["id"]))
+	JuicePress.ferment_all(a, now)

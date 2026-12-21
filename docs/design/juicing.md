@@ -19,5 +19,14 @@ Threshing and crushing are their own branch and design file (`docs/design/poundi
 - Pulp: `berry_pulp` is a little food; `elderberry_pulp` is not food; both go in compost (`data/soil.json`).
 - Looks: icons and ground models for the mash and pulp from `tools/items/juicing_art.py`; the juice is a liquid in the vessel like any other and has no look of its own.
 - Hints: `VesselHints.rmb_tub` gives the squeeze line or why not; `WorldUses` gives the mash's Leads-to line.
-- Co-op: no new `request_*`; straining is a `request_place` on the vessel entity, which syncs.
+- The juice press (asked for by Block, 2026-12-21: "a screw press style that you turn the crank on"; built after copper tools, question 1500): item and entity `juice_press` (`JuicePress`, `scripts/gameplay/juice_press.gd`), set down on top of the ground with three cells of air above, facing the player.
+  Right-click mash into its basket (one kind at a time, up to `max_load`); hold the left mouse button on it with anything in hand to turn the crank (`request_swing`, `turn_s` a turn).
+  Every `turns_per_mash` turns press one mash into the press's trough: its `strains_into` litres times `share` (1.3, more than a cloth), and one pulp kept in the press.
+  The trough is a liquid stack on the entity (`trough`, capped at `trough_l`); it refuses another juice and stops the crank when full.
+  Right-click a container on the press to draw the juice off (`Liquids.transfer`); E takes the pulp, then the mash back, then the press once its trough is empty.
+  Juice left in the trough ferments like juice anywhere (`JuicePress.ferment_all`, from `Juicing.ferment_all`).
+  Settings in `data/survival.json` "juicing" "press"; recipe `juice_press` (two hewn beams, four planks, four stakes, two cordage; the frame and screw need a copper edge).
+  Looks: `PressVoxels` builds the placed press from voxel cubes (trough and spout, slatted basket, mash, board, frame, screw, crank turned by eighths with `turns`, juice level), cached per look; icon and ground model from `tools/items/juicing_art.py`.
+  Hints: `PressHints` (target box, the right-click lines for mash, containers and setting it down).
+- Co-op: no new `request_*`; straining is a `request_place` on the vessel entity, and the press uses `request_place`, `request_swing` and `request_interact` on its entity, which syncs.
 - Tests: `tests/smoke_juicing.gd` (step `smoke_juicing`).

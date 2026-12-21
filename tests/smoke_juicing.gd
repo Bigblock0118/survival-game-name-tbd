@@ -2,7 +2,8 @@ extends RefCounted
 ## Smoke checks for berry juice (Juicing; asked for by Block, 2026-12-21,
 ## question 1495: mash, then strain): berries ground into mash in the mortar,
 ## mash squeezed through a cloth or grass basket into a set-down container,
-## juice fermenting into berry wine, raw elderberry juice, and the hints.
+## juice fermenting into berry wine, raw elderberry juice, and the hints;
+## and the hand-cranked screw press (asked for by Block, 2026-12-21).
 
 
 static func run(t, site: Vector3i) -> void:
@@ -17,6 +18,7 @@ static func run(t, site: Vector3i) -> void:
 	_strain(t, a, at)
 	_elder(t, a, at)
 	_ferment(t, a)
+	_press(t, a, site)
 	t._clear_inv()
 
 
@@ -156,6 +158,92 @@ static func _ferment(t, a: GameAuthority) -> void:
 		if str(pair[1]["item"]) == "waterskin":
 			found = Liquids.kind(pair[1])
 	t.check(found == "berry_wine", "juice carried in a skin ferments too (%s)" % found)
+
+
+## The hand-cranked juice press: set down, filled with mash, the crank
+## turned, juice drawn off, pulp and mash taken out, its trough fermenting.
+static func _press(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	var rec: Dictionary = GameData.recipe("juice_press")
+	var metal := false
+	for sg in (rec.get("stages", []) as Array):
+		if str((sg as Dictionary).get("edge", "")) == "metal":
+			metal = true
+	t.check(metal, "the press's screw needs a copper edge (Block, 2026-12-21: after copper tools)")
+	t.check(JuicePress.litres_of("berry_mash") > float(Juicing.how("berry_mash")["litres"]) * float(Juicing.strainers()["cloth"]),
+		"the press wrings more juice from a mash than a cloth")
+	a.give(1, "juice_press", 1)
+	t._select("juice_press")
+	var spot := Vector3i((site.x - 1) * 2, site.y * 2 + 1, site.z * 2)
+	var r := a.request_place(1, "", {"kind": "voxel", "micro": spot, "normal": Vector3i(0, 1, 0)})
+	t.check(r.get("action", "") == "set_down_press", "the press sets down on the ground (%s)" % r.get("reason", ""))
+	var pid := int(r.get("id", -1))
+	var e := a.entities.get_entity(pid)
+	var tgt := {"kind": "entity", "id": pid}
+	t.check(not e.is_empty() and Inventory.count_item(a.inventory(1), "juice_press") == 0, "the press leaves the hand")
+	t.check(PressVoxels.mesh(e) != null and PressVoxels.aabb(e).size.y > 1.0, "the press has its voxel model")
+	# Turning an empty press does nothing.
+	t._clear_inv()
+	r = a.request_swing(1, tgt)
+	t.check(not r.get("ok", false), "an empty press won't turn")
+	# Raspberries won't go in; mash will, one at a time.
+	a.give(1, "raspberries", 1)
+	t._select("raspberries")
+	r = a.request_place(1, "", tgt)
+	t.check(not r.get("ok", false), "berries go in only as mash")
+	t._clear_inv()
+	a.give(1, "berry_mash", 3)
+	t._select("berry_mash")
+	t.check(_rmb(t, a, pid).contains("basket"), "the right-click line offers the basket")
+	for i in 2:
+		r = a.request_place(1, "", tgt)
+	t.check(r.get("action", "") == "fill_press" and JuicePress.loaded(e) == 2, "two mashes go in the basket")
+	a.give(1, "elderberry_mash", 1)
+	t._select("elderberry_mash")
+	r = a.request_place(1, "", tgt)
+	t.check(not r.get("ok", false), "elderberry mash waits until the berry mash is pressed")
+	# Turn the crank: each mash takes turns_per_mash turns.
+	var n := ceili(JuicePress.turns_needed())
+	for i in n:
+		t.tick(int(JuicePress.turn_seconds() * 1000.0) + 50)
+		r = a.request_swing(1, tgt)
+	var one := JuicePress.litres_of("berry_mash")
+	var tr: Dictionary = e["trough"]
+	t.check(r.get("completed", false) and absf(Liquids.amount(tr) - one) < 0.001 and Liquids.kind(tr) == "berry_juice",
+		"%d turns press one mash into %s of berry juice" % [n, Units.volume(one)])
+	t.check(JuicePress.loaded(e) == 1 and int(e["pulp"].get("berry_pulp", 0)) == 1, "one mash pressed leaves one pulp")
+	t.check(JuicePress.describe(e).contains("trough"), "the target box tells the juice in the trough")
+	# E takes the pulp first, then the mash back; the press stays while juice is in it.
+	t._clear_inv()
+	r = a.request_interact(1, tgt)
+	t.check(r.get("action", "") == "take_pulp" and Inventory.count_item(a.inventory(1), "berry_pulp") == 1, "E takes the pulp out first")
+	r = a.request_interact(1, tgt)
+	t.check(r.get("action", "") == "take_back" and Inventory.count_item(a.inventory(1), "berry_mash") == 1, "then the mash back")
+	r = a.request_interact(1, tgt)
+	t.check(not r.get("ok", false) and not a.entities.get_entity(pid).is_empty(), "the press won't be picked up with juice in it")
+	# Draw the juice off into a waterskin.
+	t._clear_inv()
+	var skin := Quality.make_stack("waterskin")
+	a.give_stack(1, skin)
+	t._select("waterskin")
+	t.check(_rmb(t, a, pid).contains("Draw the juice"), "a container's right-click line draws the juice")
+	r = a.request_place(1, "", tgt)
+	var held = Inventory.held(a.inventory(1))
+	t.check(r.get("action", "") == "draw_press" and held != null and Liquids.kind(held) == "berry_juice" and absf(Liquids.amount(held) - one) < 0.001,
+		"the juice is drawn off into the skin")
+	t.check(Liquids.amount(e["trough"]) <= 0.0001, "the trough is empty after")
+	# The trough's juice ferments in the curing pass.
+	var tr2: Dictionary = JuicePress.trough(e)
+	JuicePress.run_out(a, tr2, "berry_juice", 0.2, false)
+	tr2[Juicing.AGE_KEY] = a.clock.hours - float(Liquids.defs()["berry_juice"]["ferment_h"]) - 1.0
+	Juicing.ferment_all(a)
+	t.check(Liquids.kind(e["trough"]) == "berry_wine", "juice left in the trough ferments into berry wine")
+	e["trough"] = {"item": JuicePress.ITEM}
+	# Empty again, E picks the press up.
+	t._clear_inv()
+	r = a.request_interact(1, tgt)
+	t.check(r.get("action", "") == "pick_up_press" and Inventory.count_item(a.inventory(1), "juice_press") == 1, "E picks up the empty press")
+	t._clear_inv()
 
 
 static func _rmb(t, a: GameAuthority, vid: int) -> String:

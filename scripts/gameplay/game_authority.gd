@@ -366,6 +366,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 				return Gathering.dig_plant_seconds(tool_id, ht[1], e) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id, e) else 0.0
 			"mortar":
 				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
+			JuicePress.TYPE:
+				return JuicePress.turn_seconds() if JuicePress.loaded(e) > 0 else 0.0
 			"animal":
 				return Hunting.swing_seconds(tool_id, ht[1])
 			"carcass":
@@ -638,6 +640,8 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return _fail(pid, "Move hot stones into the tub with tongs.")
 	if e["type"] == "mortar":
 		return Mortars.grind(self, pid, id, e, tool_id, q)
+	if e["type"] == JuicePress.TYPE:
+		return JuicePress.turn(self, pid, id, e)   # the crank turns whatever is in hand
 	if e["type"] == "animal":
 		return Hunting.strike(self, pid, id, e, tool_id, q)
 	if e["type"] == "carcass":

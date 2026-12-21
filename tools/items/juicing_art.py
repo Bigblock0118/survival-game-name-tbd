@@ -1,6 +1,7 @@
 """Chunky voxel art for berry juicing (asked for by Block, 2026-12-21,
 question 1495: mash, then strain): berry mash, elderberry mash, berry pulp
-and elderberry pulp. Built like tools/items/berries_art.py.
+and elderberry pulp, and the hand-cranked juice press (asked for by Block,
+2026-12-21), whose placed look is scripts/entities/press_voxels.gd. Built like tools/items/berries_art.py.
 
 Each model is a list of boxes in centimetres (x0, y0, z0, x1, y1, z1, (r, g, b)),
 y up, lying on the ground like the other small foods. From them this script writes
@@ -74,11 +75,45 @@ def specks(seed, n, radius, cols, lift):
     return out
 
 
+WOOD = [(150, 112, 74), (138, 102, 66), (160, 122, 82)]
+WOOD_DARK = (108, 78, 50)
+SLAT = [(170, 134, 92), (150, 116, 78)]
+SCREW = (110, 80, 52)
+LASH = (150, 128, 84)
+
+
+def press():
+    """The juice press as boxes, like PressVoxels but empty: trough, slatted
+    basket, frame, screw and crank."""
+    math = __import__("math")
+    b = [[-30, 0, -25, 30, 5, 25, WOOD_DARK],                     # trough floor
+         [-30, 5, -25, 30, 10, -21, WOOD_DARK], [-30, 5, 21, 30, 10, 25, WOOD_DARK],
+         [-30, 5, -21, -26, 10, 21, WOOD_DARK], [26, 5, -21, 30, 10, 21, WOOD_DARK],
+         [-4, 5, 25, 4, 8, 36, WOOD_DARK]]                          # spout
+    for i in range(10):                                              # basket slats
+        a = 6.2832 * i / 10
+        x, z = 16 * math.cos(a), 16 * math.sin(a)
+        b.append([round(x - 2.2, 2), 10, round(z - 2.2, 2), round(x + 2.2, 2), 40, round(z + 2.2, 2), SLAT[i % 2]])
+    b.append([-17, 14, -17, 17, 17, 17, LASH])                       # hoop
+    b.append([-13, 26, -13, 13, 30, 13, WOOD[2]])                    # pressing board
+    b += [[-32, 0, -5, -25, 92, 5, WOOD[0]], [25, 0, -5, 32, 92, 5, WOOD[1]],
+          [-32, 80, -6, 32, 92, 6, WOOD[2]],                         # crossbeam
+          [-3, 30, -3, 3, 100, 3, SCREW],                            # screw
+          [-4, 98, -4, 4, 104, 4, LASH],
+          [-26, 99.5, -2, 26, 102.5, 2, WOOD_DARK],                  # crank bar
+          [-26, 101, -2, -22, 111, 2, WOOD_DARK], [22, 101, -2, 26, 111, 2, WOOD_DARK]]
+    for k in range(4):                                               # screw thread
+        y = 40 + k * 12
+        b.append([-4, y, -4, 4, y + 3, 4, (84, 60, 38)])
+    return b
+
+
 BOXES = {
     "berry_mash": [[-5.6, 0, -4.4, 5.6, 0.4, 4.4, MASH_JUICE]] + pile(21, 26, 4.8, 1.4, MASH, rise=0.6, lift=0.3),
     "elderberry_mash": [[-5.6, 0, -4.4, 5.6, 0.4, 4.4, ELDER_JUICE]] + pile(22, 26, 4.8, 1.4, ELDER_MASH, rise=0.6, lift=0.3),
     "berry_pulp": pile(23, 16, 3.8, 1.3, PULP, rise=0.5) + specks(24, 10, 3.2, SEED, 0.9),
     "elderberry_pulp": pile(25, 16, 3.8, 1.3, ELDER_PULP, rise=0.5) + specks(26, 10, 3.2, ELDER_SEED, 0.9),
+    "juice_press": press(),
 }
 
 
