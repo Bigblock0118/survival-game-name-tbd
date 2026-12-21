@@ -10,6 +10,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Built (`Juicing`).
 1496. **Does straining stain or wear the strainer?** Built: no, a cloth or basket strains any amount.
      Options: (a) **not yet** (recommended: wear for cloth comes with washing); (b) each straining wears the strainer a little; (c) the cloth is stained red or purple, which later counts as a dyed cloth.
+      **Answered by Block (2026-12-21, on a card): (c), straining stains the cloth red or purple, which later counts as a dyed cloth.** Not built yet: needs code and a stained look (art preview first), sent to the coordinator.
 1497. **What is juice for, besides drinking?** Built: drunk, or left to ferment into berry wine.
      Options: (a) **dye and paint later** (recommended: blackberry and elderberry juice stain cloth and wood; ties to pigments and question 1463); (b) boiled down with honey into a syrup or jam that keeps; (c) both.
 1498. **Should berry wine need honey or a closed jar?** Built: any juice in a container that doesn't leak ferments in two days, open or lidded, like birch sap.
