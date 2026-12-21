@@ -31,5 +31,5 @@ Branch `claude/project-thread-6kltav`; no save version bump (new stack and entit
 
 ## Still open
 
-- Questions 1440 to 1444 (`docs/questions/q1440-bear-honey-pit.md`): fire distance, wounded bears, pouring between carried containers, whether abandoned honey comes back, the honey amount per recipe.
+- Questions 1440 to 1444 were answered by Block as built (the recommended options).
 - Left alone on purpose: aurochs driven later (question 1323), a net hood for stings (question 1335).

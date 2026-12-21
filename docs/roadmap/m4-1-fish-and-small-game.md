@@ -257,7 +257,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     Both are hunted and skinned: badger and bear pelts scrape, dry and tan like the others; a bear fur makes a whole fur cloak, a badger fur a hat or mitts.
     **Bears keep off fire (Block, question 1331, 2026-12-21; built on `claude/project-thread-6kltav`):** a lit fire within 8 m of a hive or wild nest keeps the bear off it entirely, and a lit fire within 6 m of you (or of it) stops a charge, so a camp's fire is safe from bears; badgers are unchanged (a fire only makes them raid less).
     **Liquid honey and mead (Block, question 1332, 2026-12-21; same branch):** liquid honey poured from a container into a set-down container full of water starts mead by measure (up to two combs' worth), and a jar of honey in the off-hand replaces a comb in the honeyed meat, fish and flatbread recipes (hold R; 0.15 L each).
-    Open: questions 1330, 1333 to 1336 (`docs/questions/q1330-hive-raiders.md`) and 1440 to 1444 (`docs/questions/q1440-bear-honey-pit.md`).
+    Open: questions 1330, 1333 to 1336 (`docs/questions/q1330-hive-raiders.md`); 1440 to 1444 (`docs/questions/q1440-bear-honey-pit.md`) are answered as built.
   - **Sting protection (asked for by Block, 2026-12-16; first draft built on `claude/project-thread-777p0v`, 2026-12-21; `Stings`).** Each worn garment's `sting_guard` takes its share off a sting (fur hat 20%, mitts, fur cloak and leather tunic 15%, leather leggings 10%, cloth less), up to 80%: the face stays bare.
     A **green-grass smudge** fire (the existing `Smudge`) within 4 m of a nest calms the bees like a smouldering ember.
     Bees sting while a hollow is cut open (8 health), while comb or brood is taken (15), and harder (x1.5) about a felled bee tree.
