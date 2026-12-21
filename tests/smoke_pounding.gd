@@ -22,6 +22,7 @@ static func run(t, site: Vector3i) -> void:
 	_indoors(t, a, site)
 	_slab_stones(t, a, site)
 	_flail(t, a, site)
+	_straw(t, a, site)
 	_old_workpiece(t, a, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
@@ -235,6 +236,41 @@ static func _mill_hook(t, a: GameAuthority, site: Vector3i) -> void:
 
 ## A save with a copper-ore workpiece from the removed crushing recipe loads
 ## with the ore lying there instead.
+## Q1487: straw is bedding, thatch, daub and fodder.
+static func _straw(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	for rid in ["straw_bedding", "thatch_bundle_straw", "daub_straw"]:
+		t.check(JSON.stringify(GameData.recipe(rid)).contains("straw") and not GameData.recipe(rid).is_empty(), "there is a straw recipe: %s" % rid)
+	t.check(str(GameData.recipe("thatch_bundle_straw")["output"]) == "thatch_bundle" and str(GameData.recipe("daub_straw")["output"]) == "daub"
+		and str(GameData.recipe("straw_bedding")["output"]) == "straw_bedding", "straw makes thatch bundles, daub and bedding")
+	# Straw bedding lies as a two-block bed that is bedding.
+	var w: VoxelWorld = t.world
+	var bb := site + Vector3i(1, 0, 3)
+	t._stand(Vector3(bb.x + 0.5, bb.y + 1, bb.z + 4.5))
+	a.give(1, "straw_bedding", 1)
+	var r := a.request_place(1, t._addr_of("straw_bedding"), t._top_target(bb))
+	var s0 := w.get_block(bb.x, bb.y + 1, bb.z)
+	t.check(r.get("ok", false) and BlockRegistry.type_name(s0) == "straw_bed" and BlockRegistry.type_name(w.get_block(bb.x, bb.y + 1, bb.z - 1)) == "straw_bed"
+		and Shapes.is_bedding(s0), "straw bedding is laid two blocks long and is a bed (%s)" % str(r))
+	t.check(float(GameData.item("straw_bedding")["bedding_c"]) > 0.0 and float(GameData.item("straw_bedding")["bedding_c"]) < float(GameData.item("woven_mat")["bedding_c"]),
+		"straw is warmer than bare ground but not as warm as a woven mat")
+	# A kept goat eats straw, but it feeds less than a full portion.
+	t._clear_inv()
+	var goat := Animals.make("goat", t.authority.players[1]["pos"] + Vector3(1.0, 0, 0))
+	goat["kept"] = true
+	goat["owner"] = 1
+	goat["fed"] = 0.2
+	var gid := a.entities.add(goat)
+	a.give(1, "straw", 2)
+	t._select("straw")
+	r = a.request_place(1, "", {"kind": "entity", "id": gid})
+	var f := float(a.entities.get_entity(gid)["fed"])
+	t.check(r.get("action", "") == "feed" and absf(f - 0.4) < 0.001, "a kept goat eats straw, a poor meal (fed 0.20 to %.2f)" % f)
+	a.entities.remove(gid)
+	t.check(not Husbandry.eats("boar").has("straw") and Husbandry.eats("sheep").has("straw"), "goats and sheep eat straw, boar do not")
+	t._clear_inv()
+
+
 ## Q1483: a flail (two sticks joined by cordage) threshes about twice as fast.
 static func _flail(t, a: GameAuthority, site: Vector3i) -> void:
 	t._clear_inv()

@@ -4,6 +4,12 @@ Block answered the open questions of `docs/questions/q1480-threshing-and-crushin
 Five of the answers need building.
 Each is built on its own commit, with its smoke checks, its field guide text and its design file updated.
 
+## Straw uses (question 1487, answered by Block: (c) both)
+
+- Built: straw is bedding (`straw_bedding`, 8 straw fluffed up, laid as a two-block `straw_bed`: bedding comfort 1.0 and rest 1.1, between leaf litter and a woven mat, burns fast), thatch (`thatch_bundle_straw`, 14 straw and a cordage) and daub (`daub_straw`, 2 clay and 4 straw makes 2), and fodder: kept goats and sheep eat it (`data/animals.json` husbandry `eats`), 0.2 of a meal against 0.35 for other food (`portions`).
+- The straw bed's block uses the thatch texture; a straw thatch bundle takes the weave part's default (reed), so straw thatch is as good as reed thatch for now.
+- Art (icon, ground model) from `tools/items/grain_art.py`; preview `/mnt/project-files/previews/grain/grain_v3.png`, waiting on Block's look.
+
 ## A flail (question 1483, answered by Block: (a))
 
 - Built: the `flail` item (2 sticks and 1 cordage, carved and lashed), 2.0 work a swing on a threshing floor against the club's 1.0 (`data/survival.json` "pounding"); it is a tool with a held model and a strike (damage 8, slow swing).

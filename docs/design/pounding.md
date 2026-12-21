@@ -32,6 +32,7 @@ Juicing (mash then strain, question 1495) is its own branch and design file.
   A fixed climate (tests) is calm.
   Inside a closed room (a shelter or solid shelter by `Shelters.evaluate`) the air is still, so a toss gets the still-air number whatever blows outside (`Pounding.indoors`, `Pounding.wind_ms`; Block, question 1484).
 - Straw lines storage pits, goes in compost and tempers clay; chaff goes in compost and tempers clay.
+  Straw is also bedding (`straw_bedding`, a two-block `straw_bed`), thatch (`thatch_bundle_straw`), daub (`daub_straw`) and a poor fodder for kept goats and sheep (husbandry `portions`; Block, question 1487).
 
 ## The crushing stone (question 1485)
 

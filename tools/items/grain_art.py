@@ -77,8 +77,27 @@ def flail():
     return boxes
 
 
+STRAW = [(226, 202, 132), (208, 184, 114), (236, 216, 150), (196, 170, 104)]
+
+
+def straw_bedding():
+    """A fluffed heap of straw: crossed layers of stalks, higher in the middle."""
+    boxes = []
+    for layer in range(3):
+        half = 15 - layer * 3
+        for k in range(-half, half, 3):
+            for m in range(-12 + layer * 3, 12 - layer * 3, 6):
+                c = STRAW[(k // 3 + m // 3 + layer) % 4]
+                if layer % 2 == 0:
+                    boxes.append([k, layer * 3, m, k + 3, layer * 3 + 3, m + 3, c])
+                else:
+                    boxes.append([m, layer * 3, k, m + 3, layer * 3 + 3, k + 3, c])
+    return boxes
+
+
 BOXES = {
     "flail": flail(),
+    "straw_bedding": straw_bedding(),
     "granite_slab": slab(GRANITE, GRANITE_SPECK, 12),
     "basalt_slab": slab(BASALT, BASALT_SPECK, 12),
 }

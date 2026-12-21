@@ -219,6 +219,7 @@
 		{"name": "dry_stone_obsidian", "label": "Dry stone (obsidian)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "obsidian_rubble", "insulation": 0.35, "color": [0.17, 0.16, 0.2]},
 		{"name": "packed_gravel", "label": "Gravel path", "solid": true, "harvest": "soil", "breaks_to": "loose_gravel", "toughness": 1.8, "insulation": 0.45, "color": [0.53, 0.51, 0.47]},
 		{"name": "cob", "label": "Cob", "solid": true, "harvest": "soil", "breaks_to": "loose_clay", "toughness": 1.8, "insulation": 0.6, "color": [0.6, 0.5, 0.38]},
+		{"name": "straw_bed", "label": "Straw bed", "shape": "leaf_bed_foot", "properties": ["facing", "end"], "shape_by": {"end=head": "leaf_bed_head"}, "drops": "straw_bedding", "color": [0.82, 0.7, 0.4]},
 		{"name": "leaf_bed", "label": "Leaf-litter bed", "shape": "leaf_bed_foot", "properties": ["facing", "end"], "shape_by": {"end=head": "leaf_bed_head"}, "drops": "leaf_litter", "color": [0.47, 0.34, 0.18]},
 		{"name": "chinked_dry_stone_granite", "label": "Chinked dry stone (granite)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "granite_rubble", "insulation": 0.65, "color": [0.57, 0.54, 0.52]},
 		{"name": "chinked_dry_stone_limestone", "label": "Chinked dry stone (limestone)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "limestone_rubble", "insulation": 0.65, "color": [0.74, 0.72, 0.66]},
