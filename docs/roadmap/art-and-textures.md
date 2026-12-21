@@ -268,3 +268,4 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   **Decided (Block, 2026-12-21, question 1781):** Withies becomes "Willow rods" and Pole travois becomes "Pole drag sled"; Block's own building words (wattle, daub, cob, boughs, pole upright, tamping rammer) stay.
   **Decided (Block, 2026-12-21, question 1783):** Einkorn wheat, Bog moss (sphagnum), Hazel thicket, Grey goose, Mallard duck, Wild leek (ramps) and Plantain weed.
   **Decided (Block, 2026-12-21, question 1782):** Copper ingot (was Copper cake), Crushed pottery (grog), Hoof fungus and Fungus tinder (were Horse-hoof fungus and Amadou); Fireclay tuyere, Potsherd and Stone mortar stay.
+  **Decided (Block, 2026-12-21, question 1787):** the stone and ground names all stay (Chert, Pyrite nodule, Malachite, Sod, Stalagmite and the rest).

@@ -46,7 +46,7 @@ Every option keeps item, block and plant IDs as they are, so saves keep loading.
 1787. **Stone and ground words:** which of these to make plainer?
       The maybe ones are Chert (a rock most players know as flint), Chert fragments, Pyrite nodule, Malachite, Sod (the US word, turf in the UK) and Stalagmite / Stalactite.
       Options: (a) **keep the rock names, add a short gloss on first sight in the guide and target box (for example "Chert, flint-like stone"), and change only Sod to Turf** (recommended); (b) rename the maybe ones as the report suggests; (c) keep all of them.
-      Open.
+      **Answered by Block (2026-12-21):** (c) keep all of them, Sod included.
 
 1788. **Condition names, and names used twice:** what to do with these?
       The three Digging sticks share one name, the Hollowed log trough and Dugout trough nearly do, Rafter pole and Rafter are two names for one thing, and Spruce resin, Spruce pitch, Ochre pitch and Birch tar are four glue names told apart only by the recipe.
