@@ -2,7 +2,9 @@
 
 Block's question 219: a blood decal texture in place of the flat splashes.
 Draws a 2x2 atlas of four drop patterns (128 px each, about 0.5 m across, so
-near 64 px per metre like the block art: assets/textures/fx/blood_drops_2x2.png).
+near 64 px per metre like the block art). The soft version this script first drew was
+replaced by the `--blocky` one (Block's pick, question 1350); the soft mode stays as the
+source the blocky patterns are cut from.
 Each pattern is a few round drops with a darker rim where blood pools as it
 dries, satellite specks and a short smear in the direction of travel; the
 alpha falls off softly at the edges so it sits on grass, dirt or snow. Colour
@@ -10,6 +12,12 @@ stays a deep, slightly brown red (EntityViews tints it darker and browner as
 the drop ages). Fixed seed, numpy + Pillow only.
 
     python tools/fx/blood_art.py [out.png] [preview.png]
+    python tools/fx/blood_art.py --blocky [out.png] [preview.png]
+
+`--blocky` (Block's rule that every texture is blocky and voxel-like, 2026-12-18):
+the same four patterns cut down to 32 px each (64 px per metre like the block
+art), hard-edged, three flat tones (a dark dried rim, the body, a wet glint on
+the thick middle of a big drop). The game draws it with nearest filtering.
 """
 import sys
 import numpy as np
@@ -81,17 +89,59 @@ def pattern(i):
     return (rgba * 255).astype(np.uint8)
 
 
+BLOCKY_N = 32
+TONES = {
+    "rim": (50, 6, 8),
+    "body": (84, 12, 12),
+    "glint": (116, 26, 24),
+}
+
+
+def blocky(rgba):
+    """One soft 128 px pattern cut down to a hard-edged 32 px pixel pattern."""
+    k = N // BLOCKY_N
+    a = rgba[..., 3].astype(np.float32) / 255.0
+    cov = a.reshape(BLOCKY_N, k, BLOCKY_N, k).mean(axis=(1, 3))
+    solid = cov > 0.3
+    pad = np.pad(solid, 1, constant_values=False)
+    inner = solid & pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:]
+    inner2 = inner & np.pad(inner, 1, constant_values=False)[:-2, 1:-1] & np.pad(inner, 1, constant_values=False)[2:, 1:-1]
+    out = np.zeros((BLOCKY_N, BLOCKY_N, 4), np.uint8)
+    out[solid] = TONES["rim"] + (255,)
+    out[inner] = TONES["body"] + (255,)
+    # a wet glint: the upper-left pixel of the thick middle of a big drop
+    pad2 = np.pad(inner2, 1, constant_values=False)
+    glint = inner2 & ~pad2[:-2, 1:-1] & ~pad2[1:-1, :-2]
+    out[glint] = TONES["glint"] + (255,)
+    return out
+
+
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else "assets/textures/fx/blood_drops_2x2.png"
+    args = [x for x in sys.argv[1:] if x != "--blocky"]
+    is_blocky = "--blocky" in sys.argv[1:]
+    out = args[0] if args else ("assets/textures/fx/blood_drops_blocky_2x2.png" if is_blocky else "/tmp/blood_drops_soft_2x2.png")
+    if len(args) > 1:
+        sys.argv = [sys.argv[0], out, args[1]]
+    else:
+        sys.argv = [sys.argv[0], out]
     atlas = np.zeros((N * 2, N * 2, 4), np.uint8)
     for i in range(4):
         atlas[(i // 2) * N:(i // 2 + 1) * N, (i % 2) * N:(i % 2 + 1) * N] = pattern(i)
+    if is_blocky:
+        n = BLOCKY_N
+        small = np.zeros((n * 2, n * 2, 4), np.uint8)
+        for i in range(4):
+            tile = atlas[(i // 2) * N:(i // 2 + 1) * N, (i % 2) * N:(i % 2 + 1) * N]
+            small[(i // 2) * n:(i // 2 + 1) * n, (i % 2) * n:(i % 2 + 1) * n] = blocky(tile)
+        atlas = small
     Image.fromarray(atlas, "RGBA").save(out)
     if len(sys.argv) > 2:
         # preview: the atlas on grass, dirt and snow-ish grounds, 3x
         grounds = [(92, 98, 58), (112, 86, 62), (225, 228, 232)]
         tiles = []
         im = Image.fromarray(atlas, "RGBA")
+        if is_blocky:
+            im = im.resize((N * 2, N * 2), Image.NEAREST)   # shown at the soft one's size
         for g in grounds:
             bg = Image.new("RGBA", im.size, g + (255,))
             noise = (np.random.default_rng(1).normal(0, 10, (N * 2, N * 2, 1)) + np.array(g)).clip(0, 255).astype(np.uint8)

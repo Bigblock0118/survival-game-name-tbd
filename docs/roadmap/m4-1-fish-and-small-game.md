@@ -131,15 +131,16 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   - **F, walk-ins (`WalkIns`; question 28's later step):** alongside the hourly rolls for animals nobody sees, an idle live animal picking its next goal may head for a set trap within 30 m that would catch its kind (chance 0.5x the trap's hourly catch chance, lures counted) and is caught on reaching it (the trap's `catch`, `walked_in`); a fox or wolf in its hours may head for placed storage holding food (0.05 x its raider weight x the container's raid_mult, less by a fire), take a few portions and run off.
     A dog near the storage keeps it off.
   - **Scavenging (Block, question 430):** with no prey about, foxes and wolves also walk to an unattended carcass or meat left on the ground and eat some (`Predators` state `scavenge`, "scavenge").
-  - **Blood decal (question 219, decided by Block: a decal texture, preview first):** blood drops use a 2x2 atlas of drop patterns (`assets/textures/fx/blood_drops_2x2.png`, drawn by `tools/fx/blood_art.py`; preview at `previews/animals/blood_decal_v1.png` in the project files), turned and picked per drop, darker and browner as it ages.
-    Waiting on Block's OK of the preview.
+  - **Blood decal (question 219, decided by Block: a decal texture, preview first):** blood drops use a 2x2 atlas of drop patterns (`assets/textures/fx/blood_drops_blocky_2x2.png`, drawn by `tools/fx/blood_art.py --blocky`; preview at `previews/animals/blood_decal_v1.png` in the project files), turned and picked per drop, darker and browner as it ages.
+    Built on `claude/project-thread-s2l6dj` (2026-12-21): the first build drew nothing in the game (its quad faced down and was culled), now fixed; since Block's rule is that every texture is blocky, the decal is also cut as a blocky 32 px atlas (`BloodViews`, shared quads and age materials), and Block chose it over the soft atlas (question 1350, 2026-12-21, decided by Block; the soft file is deleted).
+    Open: colour in daylight and rain on old drops (questions 1351, 1352).
   - **Tiring and bleeding (asked for by Block, 2026-12-18: "animals should slow while bleeding and get exhausted from fleeing"; `AnimalStamina`, "stamina"):** running (faster than 1.5x its walk) spends an animal's stamina over its species' seconds of running (hare 25, roe deer 40, red deer 50, wolf 90 ...), 1.6x faster while bleeding; walking or standing it comes back over 60 s (twice as long while bleeding).
     Its speed falls to 0.45x as it runs out, and a predator's catch chance rises with how spent its prey is.
     While still bleeding an animal is a further 0.85x slower (`wounds` `bleeding_mult`).
   - **Stuck on blocks (reported in a playtest, 2026-12-18; on main too):** wander and route goals were picked up cliffs or past walls, and an animal steering at a wall it couldn't get round shuffled there for good.
     Now goals are cut to how far the animal can really walk (`Animals.path_end`, stepping like `_move`), flight picks a way whose path is clear (keeping to its heading, and back past the threat only when cornered), and an animal that gets no nearer its goal for 3 s gives it up (`Animals._progressing`).
     In a 6-site simulation stuck moments fell from 72 to 20 (of about 3,400 samples).
-  - Next step for whoever picks it up: Block's OK on the blood decal preview; tuning the walk-in and scavenging numbers after a playtest (question 431).
+  - Next step for whoever picks it up: Block's answers to blood decal questions 1351 and 1352; tuning the walk-in and scavenging numbers after a playtest (question 431).
 
 - Fish and small game, caught with a fire-hardened spear (moved here from M4, where it had nothing to hunt; decided by Block) or traps.
   The raw and cooked fish and meat items exist since M3.
