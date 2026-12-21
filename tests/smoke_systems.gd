@@ -16,8 +16,9 @@ static func run(t) -> void:
 	for ty in types:
 		for key in ["aabb", "interact", "hint", "mesh"]:
 			t.check(Systems.hook(ty, key).is_valid(), "%s has its %s hook" % [ty, key])
-		t.check(Systems.flag(ty, "takes") and Systems.flag(ty, "take_up") and Systems.flag(ty, "redraw"),
-			"%s takes right-clicked things, comes up on hold E and is drawn again when it changes" % ty)
+		if ty in [Mills.TYPE, DriveTrain.TYPE, Machines.TYPE, JuicePress.TYPE]:   # the four moved in: as before (a newer system sets only the flags it needs)
+			t.check(Systems.flag(ty, "takes") and Systems.flag(ty, "take_up") and Systems.flag(ty, "redraw"),
+				"%s takes right-clicked things, comes up on hold E and is drawn again when it changes" % ty)
 		t.check(not ty in RightClick.TAKES and not ty in TakeUp.TYPES, "%s is no longer named in the shared lists" % ty)
 	t.check(Systems.steps(Mills.TYPE) and Systems.steps(Machines.TYPE) and not Systems.steps(DriveTrain.TYPE) and not Systems.steps(JuicePress.TYPE),
 		"mills and machines have a curing step, shafts and the press none (as before)")

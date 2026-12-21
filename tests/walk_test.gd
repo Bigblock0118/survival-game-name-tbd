@@ -7,8 +7,13 @@ extends SceneTree
 ## in one frame after loading, beaver ponds filled at once), because it never
 ## timed whole frames of the running game.
 ##
-##   godot --headless --path . -s res://tests/walk_test.gd [-- --walk=S --max-ms=MS]
+##   godot --headless --path . -s res://tests/walk_test.gd [-- --walk=S --max-ms=MS --preset=N --threads=N]
 ##
+## `--preset=N` picks the graphics preset (0 Low, 1 Medium, 2 High; High when
+## left out) and `--threads=N` holds the game to N processor threads
+## (`WorkerThreads.limit_processors`; none when left out). CI runs it twice:
+## on High with every thread, and on Low with 2 threads under `taskset` to two
+## cores, as a stand-in for the Minimum tier (Block, question 1617).
 ## Prints the worst frames, and on a failure the parts of the frame
 ## (FrameTimes, as in the F10 report) with their worst frame, to name the
 ## culprit. Ends with "WALK TEST: 0 failed" (or the count) and exits 1 on a
@@ -16,7 +21,8 @@ extends SceneTree
 ##
 ## Limits are for a 4-core CI machine with no graphics card (no drawing), so
 ## they catch freezes, not a lower frame rate: a frame over MAX_FRAME_MS, or
-## more than MAX_SLOW frames over SLOW_MS, fails.
+## more than MAX_SLOW frames over SLOW_MS, fails. The same limits hold on Low
+## with 2 threads, which catches script work that only shows on a slow processor.
 
 const MAX_FRAME_MS := 300.0
 const SLOW_MS := 100.0
@@ -48,6 +54,9 @@ func _expect(ok: bool, what: String) -> void:
 
 func _run() -> void:
 	var t0 := Time.get_ticks_msec()
+	# Before the game boots, so its worker counts see the smaller machine.
+	var threads := int(_arg("threads", 0.0))
+	WorkerThreads.limit_processors(threads)
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	var guard := 0
@@ -55,8 +64,11 @@ func _run() -> void:
 		await process_frame
 		guard += 1
 	print("booted in %d ms" % (Time.get_ticks_msec() - t0))
-	# High, as Block plays it; not saved to the settings file.
-	main.apply_quality(2, false)
+	# High unless told otherwise (as Block plays it); not saved to the settings file.
+	var preset := clampi(int(_arg("preset", 2.0)), 0, 2)
+	var pname: String = ["Low", "Medium", "High"][preset]
+	main.apply_quality(preset, false)
+	print("walk test on %s, %s threads (the machine has %d; worker pool max_threads %s)" % [pname, str(WorkerThreads.processors()), OS.get_processor_count(), str(ProjectSettings.get_setting("threading/worker_pool/max_threads", -1))])
 	for i in 30:
 		await process_frame
 	var max_ms := _arg("max-ms", MAX_FRAME_MS)
@@ -72,7 +84,7 @@ func _run() -> void:
 		worst = maxf(worst, float(f))
 		if float(f) > SLOW_MS:
 			slow += 1
-	_expect(worst <= max_ms, "no frame over %.0f ms while walking into new land on High (worst %.1f ms)" % [max_ms, worst])
+	_expect(worst <= max_ms, "no frame over %.0f ms while walking into new land on %s (worst %.1f ms)" % [max_ms, pname, worst])
 	_expect(slow <= MAX_SLOW, "at most %d frames over %.0f ms (%d)" % [MAX_SLOW, SLOW_MS, slow])
 	if failed > 0 or OS.get_cmdline_user_args().has("--parts"):
 		print("Parts of the frame, average / worst frame (ms):")

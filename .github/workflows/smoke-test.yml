@@ -65,13 +65,30 @@ jobs:
           path: smoke.log
 
   # Frame times of the running game (asked for by Block, 2026-12-21): boots
-  # main.tscn on High, sprints into new land and fails on a long frame
+  # main.tscn, sprints into new land and fails on a long frame
   # (tests/walk_test.gd). The smoke test never timed whole frames, so freezes
-  # of seconds while walking passed it.
+  # of seconds while walking passed it. Two runs with the same limits:
+  # High on every thread the runner has, and Low held to 2 threads (two cores
+  # under taskset and the game's own thread count), a stand-in for the Minimum
+  # hardware tier that catches script work only a slow processor shows
+  # (Block, question 1617). Headless draws nothing, so Low differs from High
+  # in what the game loads and its threads, not in what a graphics card does.
   walk:
-    name: walk frame times
+    name: walk frame times (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: High
+            prefix: ""
+            args: ""
+            pool: ""
+          - name: Low, 2 threads
+            prefix: "taskset -c 0,1"
+            args: "--preset=0 --threads=2"
+            pool: "2"
     env:
       GODOT_VERSION: "4.8-stable"
     steps:
@@ -96,11 +113,21 @@ jobs:
       - name: Import project (builds the class_name cache)
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
 
-      - name: Walk into new land on High and time every frame
+      # Godot's own worker pool sizes itself from the machine (4 here), not from
+      # taskset, so on Low it is held to 2 as well (override.cfg beside
+      # project.godot is read at start-up and is not committed).
+      - name: Hold Godot's worker pool to ${{ matrix.pool }} threads
+        if: matrix.pool != ''
+        run: |
+          printf '[threading]\n\nworker_pool/max_threads=${{ matrix.pool }}\n' > override.cfg
+          cat override.cfg
+          lscpu -e || true
+
+      - name: Walk into new land on ${{ matrix.name }} and time every frame
         run: |
           set -o pipefail
-          timeout 900 ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
-            -s res://tests/walk_test.gd 2>&1 | tee walk.log
+          timeout 900 ${{ matrix.prefix }} ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
+            -s res://tests/walk_test.gd -- ${{ matrix.args }} 2>&1 | tee walk.log
           grep -qE "^WALK TEST: 0 failed" walk.log
           if grep -q "SCRIPT ERROR" walk.log; then
             echo "Script errors found while walking"; exit 1
@@ -110,7 +137,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: walk-log
+          name: walk-log-${{ strategy.job-index }}
           path: walk.log
 
   smoke:
