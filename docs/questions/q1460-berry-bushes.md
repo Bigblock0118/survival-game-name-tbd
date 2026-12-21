@@ -6,6 +6,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 1460. **Do blackberry thorns scratch you?** Built: no, picking costs nothing.
      Options: (a) **no cost, as built** (recommended for now: the bush is already slow to find in season and the early game is hard enough); (b) a small scratch (1 to 2 health) each pick, less with a hide or fur mitt on; (c) thorns also slow you walking through a bramble patch.
+      **Answered by Block (2026-12-21, on a card): (a), no cost, as built.**
 1461. **Do animals eat the berries?** Built: no. Bushes are plant patches only; no animal lists berries as food or bait.
      Options: (a) **not yet** (recommended: do it with the berry-eating animals pass); (b) bears, foxes, grouse and boar are drawn to ripe bushes and eat the fruit, so wild berries run out near them; (c) berries also work as bait on traps.
 1462. **Which berries and fruits come next?** Built: raspberry, blackberry and elderberry only, as the roadmap lists.
