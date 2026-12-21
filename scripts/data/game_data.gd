@@ -904,6 +904,13 @@ static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("plants.json tall_grass: '%s' is missing or not above 0" % k)
 	if float(g.get("density", 0.0)) > 1.0 or float(g.get("min_growth", 0.0)) > 1.0:
 		errors.append("plants.json tall_grass: density and min_growth must be at most 1")
+	var tone: Array = g.get("tone", [1.0, 1.0, 1.0])
+	var tone_ok := tone.size() == 3
+	for v in tone:
+		if not (v is float or v is int) or float(v) < 0.1 or float(v) > 2.0:
+			tone_ok = false
+	if not tone_ok:
+		errors.append("plants.json tall_grass: tone must be three numbers (red, green, blue) from 0.1 to 2")
 	var item: String = g.get("item", "")
 	var mat: String = g.get("material", "")
 	if not db["items"].has(item):
@@ -912,6 +919,14 @@ static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("plants.json tall_grass: unknown material '%s'" % mat)
 	elif not (db["conditions"].get(db["materials"][mat]["category"], {}) as Dictionary).has(g.get("condition", "")):
 		errors.append("plants.json tall_grass: unknown condition '%s'" % g.get("condition", ""))
+	if g.has("give_way"):
+		var gw: Dictionary = g["give_way"]
+		var gw_ok := true
+		for k in ["below_m", "height", "width", "tufts"]:
+			if not gw.has(k) or float(gw[k]) < 0.0:
+				gw_ok = false
+		if not gw_ok or float(gw.get("height", 0.0)) > 1.0 or float(gw.get("width", 0.0)) > 1.0 or float(gw.get("width", 0.0)) <= 0.0 or int(gw.get("tufts", 0)) < 1:
+			errors.append("plants.json tall_grass give_way: needs below_m >= 0, height 0 to 1, width above 0 to 1 and tufts >= 1")
 
 
 static func _validate_forms(db: Dictionary, errors: Array[String]) -> void:

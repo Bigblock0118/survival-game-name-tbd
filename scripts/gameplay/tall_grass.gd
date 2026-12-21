@@ -338,6 +338,25 @@ static func clears(e: Dictionary) -> bool:
 	return CLEARS.has(str(e.get("type", ""))) and not (e["type"] == "fire" and e.has("wild"))
 
 
+## Whether tall grass is drawn shorter and sparser round low plants at all
+## (plants.json tall_grass "give_way"; Block, question 1150: a dandelion,
+## plantain or ramps in grass up to 0.9 m tall could only be seen from a step
+## or two away). Looks only: the grass is all there to pull or cut.
+static func gives_way() -> bool:
+	return cfg().has("give_way") and float((cfg()["give_way"] as Dictionary).get("below_m", 0.0)) > 0.0
+
+
+## Whether the grass on the eight blocks round entity e gives way to it: a
+## wild plant (or a thing gathered like one) whose species grows no taller
+## than give_way.below_m.
+static func gives_way_to(e: Dictionary) -> bool:
+	if str(e.get("type", "")) != "plant":
+		return false
+	var hm = GameData.plant(str(e.get("species", ""))).get("height_m", 0.6)
+	var tall := float((hm as Array)[(hm as Array).size() - 1]) if hm is Array else float(hm)
+	return tall <= float((cfg()["give_way"] as Dictionary).get("below_m", 0.0))
+
+
 ## Whether a plant or a thing set up on the ground stands on grass block b,
 ## which then grows no tall grass: the two never stand one inside the other.
 ## TallGrassView leaves such stands out the same way.
