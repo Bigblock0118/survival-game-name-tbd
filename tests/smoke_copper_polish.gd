@@ -35,11 +35,9 @@ static func run(t) -> void:
 		if Smelting.is_mould(id):
 			var casts := str(GameData.item(id)["mould"]["casts"])
 			t.check(_plain(WorldUses.sentence(id)).contains(ItemDefs.item_name(casts).to_lower()), "%s's Leads to names its cast %s" % [id, casts])
-	# The craft panel's Leads to line for crushing names the washed grains.
-	var crush := ""
-	for rid in GameData.recipes_making("crushed_ore"):
-		crush = rid
-	t.check(crush != "" and GuideBook.leads_to_names(crush).has("malachite grains"), "the crush recipe's Leads to names malachite grains")
+	# Crushed ore's Leads to line names the washed grains (crushing moved to the
+	# crushing stone, question 1485, so there is no crush recipe any more).
+	t.check(_plain(WorldUses.sentence("crushed_ore")).contains("malachite grains"), "crushed ore's Leads to names malachite grains")
 	# The inventory details show the same line.
 	t.check(_plain("\n".join(ItemUses.describe("picked_ore", "#000000"))).contains("Smelted to copper"), "picked ore's inventory details say it is smelted")
 	# Best materials: a cast head is always copper, a stone mould always sandstone,

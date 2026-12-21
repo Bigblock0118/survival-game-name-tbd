@@ -106,6 +106,12 @@ static func mortar_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: Mesh
 	mi.mesh = StoreVoxels.mortar(meal)
 	return mi.mesh.surface_get_material(0)
 
+## A threshing floor or crushing stone (Pounding): the hide, mat or stone
+## with what lies on it in heaps (PoundingVoxels).
+static func pounding_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	mi.mesh = PoundingVoxels.mesh(e)
+	return mi.mesh.surface_get_material(0) if mi.mesh != null else null
+
 ## A compost bin (Compost, Q128): a ring of stakes woven round with withies,
 ## open at the top, with a dark heap inside that rises as it fills and goes
 ## crumbly brown once it has rotted.

@@ -13,6 +13,21 @@ const MIN_GAP := 0.45   # metres between two workpieces
 ## Right click with `item`: lay it down to craft with? An item that also
 ## places a block or cell (clay, rubble) is laid only with Shift held
 ## (target "lay"); a plain right click places it.
+## After loading a save: a workpiece whose recipe this game no longer has
+## (crushing copper ore moved from a recipe to the crushing stone, Block,
+## question 1485) goes back to the stack it was laid from, lying where it was.
+static func drop_unknown(a: GameAuthority) -> int:
+	var n := 0
+	for e in a.entities.typed("workpiece"):
+		var rid := str(e.get("recipe", ""))
+		if rid == "" or not GameData.recipe(rid).is_empty() or not e.has("src"):
+			continue
+		a.entities.remove(int(e["id"]))
+		a._spawn_item((e["src"] as Dictionary).duplicate(true), e["pos"])
+		n += 1
+	return n
+
+
 static func wants(item: String, target: Dictionary) -> bool:
 	if GameData.recipes_for_input(item).is_empty():
 		return false

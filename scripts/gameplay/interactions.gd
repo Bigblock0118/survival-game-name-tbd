@@ -65,6 +65,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 					return Storage.open(a, pid, int(target["id"]), e)
 				"mortar":
 					return Mortars.interact(a, pid, int(target["id"]), e)
+				Pounding.TYPE:
+					return Pounding.interact(a, pid, int(target["id"]), e)
 				Compost.TYPE:
 					return Compost.interact(a, pid, int(target["id"]), e)
 				"trap":

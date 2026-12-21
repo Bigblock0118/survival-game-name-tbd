@@ -53,6 +53,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return FoodLiquids.fill_lamp(a, pid, int(target["id"]), a.entities.get_entity(int(target["id"])), addr)
 	if Looms.wants(a, item, target):
 		return Looms.warp(a, pid, addr, target)   # spun thread onto a loom
+	if Pounding.wants_floor(a, item, target):
+		return Pounding.lay_floor(a, pid, addr, target)   # ears spread to thresh (Block, question 1480)
 	if target.get("kind", "") == "entity":
 		var fe := a.entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == DriveTrain.TYPE:
@@ -111,6 +113,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			return Storage.put(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "mortar":
 			return Mortars.add(a, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == Pounding.TYPE:
+			return Pounding.add(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "trap" and Traps.is_lure(item):
 			return Traps.lure(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "trap" and Traps.takes_bait(str(fe.get("kind", "")), item):
@@ -131,6 +135,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Storage.line_pit(a, pid, addr, target)
 	if Mortars.is_mortar_item(item):
 		return Mortars.set_down(a, pid, addr, target)
+	if Pounding.is_stone_item(item):
+		return Pounding.set_down(a, pid, addr, target)
 	if Compost.is_bin_item(item):
 		return Compost.set_down(a, pid, addr, target)
 	if Bees.is_hive_item(item):

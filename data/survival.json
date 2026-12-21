@@ -326,5 +326,30 @@
 		"kcal_loss": 150.0,
 		"boiled_q_loss": 60.0,
 		"rotten_item": "rotten_food"
+	},
+
+	"pounding": {
+		"_about": "Threshing floors and crushing stones (Pounding; asked for by Block, 2026-12-21; questions 1480 and 1485). A place holds a heap; each step's key names the item entry (threshes_into, winnows_into, crushes_into: {item, count, takes, work, also}) that says what a portion becomes. Each swing with one of a step's tools adds that tool's number of work (times the tool's quality speed for real tools, times the wind for a step with wind). max_load: portions still to be worked that fit. A threshing floor is laid by right-clicking something to thresh or winnow onto bare ground in 'ground' (or rock), or onto a hide (an item whose id ends in a base_suffixes entry) or one of 'bases' lying on the ground; the crushing stone is its own item, set down like the mortar.",
+		"threshing_floor": {"name": "Threshing floor", "bases": ["woven_mat"], "base_suffixes": ["_rawhide"],
+			"ground": ["packed_earth", "packed_earth_half", "trail_earth", "trail_earth_half", "packed_gravel"],
+			"max_load": 16,
+			"refuse": "Only cereal ears (to thresh) and threshed grain (to winnow) go on a threshing floor.",
+			"tool_hint": "Beat the ears with a stick or club, or toss threshed grain in a winnowing basket.",
+			"steps": {
+				"beat": {"key": "threshes_into", "label": "Threshed", "action": "thresh", "swing_s": 0.7, "done": "Threshed",
+					"tools": {"stick": 0.8, "club": 1.0, "throwing_stick": 0.9, "wooden_mallet": 0.7},
+					"nothing": "There are no ears left to thresh here."},
+				"toss": {"key": "winnows_into", "label": "Winnowed", "action": "winnow", "swing_s": 1.2, "done": "Winnowed",
+					"tools": {"winnowing_basket": 1.0},
+					"wind": {"_about": "Wind speed in m/s where the floor is (Wind.at): still air gives 'still' (tossing and fanning by hand), rising to 'best' at best_ms, falling back toward still at gale_ms as the grain blows off with the chaff.", "still": 0.4, "best": 1.5, "best_ms": 4.0, "gale_ms": 14.0},
+					"nothing": "There's no threshed grain here to winnow."}}},
+		"crushing_stone": {"name": "Crushing stone", "item": "crushing_stone",
+			"max_load": 12,
+			"refuse": "Copper ore, bones, mussel shells and rubble are crushed on the crushing stone.",
+			"tool_hint": "Crush it with a maul or a hammerstone.",
+			"steps": {
+				"crush": {"key": "crushes_into", "label": "Crushed", "action": "crush", "swing_s": 1.0, "done": "Crushed",
+					"tools": {"stone_maul": 1.0, "hammerstone": 0.5},
+					"nothing": "There's nothing left on the stone to crush."}}}
 	}
 }

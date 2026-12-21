@@ -82,8 +82,8 @@ static func run(t, site: Vector3i) -> void:
 	t.check(res.get("ok", false) and a.count_item(1, "einkorn_ears") >= 2 and a.entities.get_entity(cid).is_empty(),
 		"E harvests the whole stand into %d einkorn ears" % a.count_item(1, "einkorn_ears"))
 	t.check(float(Farming.plot(a, b)["nut"]) < nut0, "each harvest draws down the plot's nutrients")
-	t.check(Mortars.grinds("einkorn_ears") and GameData.item("einkorn_ears")["grinds_into"] == "einkorn_grain" and GameData.item("einkorn_grain")["grinds_into"] == "grain_flour"
-		and GameData.item("grain_flour")["cooks_into"] == "grain_flatbread", "the mortar threshes ears into grain and grinds grain into flour for flatbread")
+	t.check(str(Pounding.how("einkorn_ears", "threshes_into").get("item", "")) == "einkorn_threshed" and GameData.item("einkorn_grain")["grinds_into"] == "grain_flour"
+		and GameData.item("grain_flour")["cooks_into"] == "grain_flatbread", "ears are threshed on a threshing floor (Q1480); the mortar grinds grain into flour for flatbread")
 	# Ramps replant from the bulb instead of being eaten.
 	a.give(1, "ramps", 1)
 	t._select("ramps")
