@@ -142,7 +142,11 @@ when this file and they disagree, they win. Keep this file in step with them
   godot --headless --path . -s res://tests/walk_test.gd    # "WALK TEST: 0 failed"
   ```
 - CI's walk check (`tests/walk_test.gd`) fails on any frame over 300 ms while
-  sprinting into new land on High: keep big jobs spread over frames.
+  sprinting into new land, on High and again on Low with 2 threads
+  (`-- --preset=0 --threads=2`): keep big jobs spread over frames.
+- CI also exports the Windows build (`export_presets.cfg`, `.github/workflows/export-windows.yml`).
+  A data file the game reads with `FileAccess` must be `.json` or `.txt` (or be named in the preset's
+  `include_filter`), or it is missing from the build.
 - The smoke test is a list of named steps (`_steps()` in
   `tests/smoke_test.gd`); add a new check as a new row there. CI runs it in
   4 shards (`-- --shard=I/4`), so a step must not rely on an earlier step.
