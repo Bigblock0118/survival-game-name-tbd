@@ -32,11 +32,11 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
 - **Processor:** the game's own scripts cost the same on Low as on Medium (they don't follow the preset), about 15 to 20 ms a frame standing and 19 to 25 ms walking, before any drawing.
   Limiting the game to 2 threads changed little.
   The biggest part is `EntityViews` (trees and tiles), 5 to 6 ms a frame while walking and still about 13 ms a frame 20 s after stopping.
-  A 2nd generation i3 is roughly as fast per thread as this machine, so the Minimum tier's 40 ms frame (25 FPS) leaves only about 10 to 25 ms for drawing; questions 1612 and 1616.
+  A 2nd generation i3 is roughly as fast per thread as this machine, so the Minimum tier's 40 ms frame (25 FPS) leaves only about 10 to 25 ms for drawing; questions 1612 and 1614.
 - **Memory:** about 2.4 to 2.5 GB used after loading and a 300 m walk, on Low or Medium, plus about 0.7 to 0.8 GB of video memory at Low.
-  It grows about 60 MB for every 512 m region visited and is never freed (question 1602), which an 8 GB machine with integrated graphics (sharing that memory) will feel on long trips.
+  It grows about 60 MB for every 512 m region visited and is never freed (questions 1602 and 1615), which an 8 GB machine with integrated graphics (sharing that memory) will feel on long trips.
 - **Disk:** the project is about 200 MB; nothing near the 3 GB limit yet.
-  There are no export presets: no Windows, macOS or Linux build has been made, so the game has only been played from the editor; question 1618.
+  There are no export presets: no Windows, macOS or Linux build has been made, so the game has only been played from the editor; question 1616.
 - **Not measured:** real frame rates on any tier's graphics card. The cloud machine has none; only Block's and Kyle's F10 runs can measure them (see "Test machines").
 
 ## Test machines
@@ -53,5 +53,6 @@ Each F10 run is done after standing still for a minute, so new land has finished
 
 ## Plan
 
-- Questions 1610 to 1619 (`docs/questions/q1610-hardware-targets.md`) hold the choices for reaching the Minimum tier: the renderer for old cards, a cheaper Low preset ranked by gain, and builds for each platform.
+- Questions 1610 to 1617 (`docs/questions/q1610-hardware-targets.md`) hold the choices for reaching the Minimum tier: the renderer for old cards, a cheaper Low preset ranked by gain, memory, builds for each platform and a CI check.
+- The voxel speed research (`docs/report/2026-12-21-voxel-speed-research.md`, questions 1620 to 1629) is the other input: question 1629 is the preset below Low, and question 1628 asked how to write the tiers (target, resolution and preset); Block's tiers give the preset and frame rate, and the screen resolution for each tier is still open there.
   Nothing is built until Block or Kyle answers them.

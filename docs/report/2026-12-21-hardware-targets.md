@@ -2,7 +2,7 @@
 
 Block set Vintage Story's three published hardware tiers as the game's targets (`docs/roadmap/hardware-targets.md`).
 This is how far `main` (`a939800`) is from each, measured in a cloud container: a 4-core 2.1 GHz Xeon with no graphics card.
-No game code changed; the choices are questions 1610 to 1619.
+No game code changed; the choices are questions 1610 to 1617 (and 1629, a preset below Low, from the voxel speed research).
 
 ## How it was measured
 
@@ -24,7 +24,7 @@ Script time, headless (no drawing), average ms a frame:
 | Medium, 4 threads | 16.1 | 22.1 (39.9) | 29.8 |
 
 - The preset changes the script time very little: Low only lowers what the graphics card does.
-- `EntityViews._process` is the largest part: about 5.5 to 6.3 ms a frame while walking and about 13 ms a frame (with `_rebuild_near_trees` 4.3 ms of it) for the 20 s after stopping, in every run (question 1616).
+- `EntityViews._process` is the largest part: about 5.5 to 6.3 ms a frame while walking and about 13 ms a frame (with `_rebuild_near_trees` 4.3 ms of it) for the 20 s after stopping, in every run (question 1614).
 - No frame went over 100 ms in any run.
 - Loading a new game took 43 to 51 s headless, from an SSD.
 
