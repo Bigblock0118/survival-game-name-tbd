@@ -22,7 +22,11 @@ var _sel := -1
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Anchors AND offsets: `set_anchors_preset` alone keeps the rect the control
+	# has now (nothing yet), so a wheel added when the window was another size
+	# stayed off-centre, towards the top left, once the UI scale grew the view
+	# (Block's 5160x2161 screen, 2026-12-21).
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = _open
 

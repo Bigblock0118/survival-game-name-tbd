@@ -44,7 +44,7 @@
 						"[b]Top left:[/b] the day and time, the air temperature and the temperature you need, the kind of shelter you stand in (see {entry:shelter|rooms and shelter}), then your meters with their exact numbers: [b]Body[/b] (core temperature), [b]Water[/b], [b]Food[/b] (energy), [b]Exhaustion[/b] (hours awake), [b]Clothes[/b] (wetness) and [b]Health[/b], and a [b]Diet[/b] line with your four nutrient groups. A meter that's fine fades back; one that has reached a stage lights up, and a message appears whenever one changes stage.",
 						"[b]Badges[/b] under the meters say what is acting on you now: losing heat, a fire's or a room's warmth, a heavy load, a nutrient running low, smoke in the room.",
 						"[b]Tab[/b] opens the inventory and your equipment: the clothes you wear on a turnable model of your body, and a Surroundings panel with the weather, temperature, region, biome and what the room you're in needs to count as a better shelter, a cellar or a smokehouse.",
-						"F1 lists every control. G opens this guide. M reads a map you hold. Esc → Options... holds graphics, sound, metric or US units, the HUD size and the text size, and for wide screens the HUD width (keeps the corner panels nearer the middle) and whether the HUD grows on big screens; the Esc menu also holds co-op."
+						"F1 lists every control and where each option is (Esc → Options...). G opens this guide. M reads a map you hold."
 					]
 				},
 				{
@@ -62,14 +62,14 @@
 					"id": "finding",
 					"title": "Where to find things",
 					"text": [
-						"The land is about {m:512} across. Lowland forest of oak, birch and elm lies along the river, open grassy plains lie further out, and conifer hills of pine and spruce rise in the north, with thin soil over rock. Two rivers run down from north to south with streams joining them, and ponds sit in the hollows. Further out the land falls toward lakes: each lake lies at the low point of its own valley, a couple of kilometres across, with rivers running down into it from springs below the ridges, so following water downhill always leads to a lake. Many lakes spill over the lowest saddle of their ridge into the next valley, so a river leaving a lake leads on down to another, lower lake; some lakes have no way out. Where a river comes down off the hills it sometimes drops over a waterfall: listen for its roar, which carries a long way, and follow it. Mist hangs over its foot, where the falling water has scoured a deep pool: too deep to stand in, so swim or go round.",
+						"Around where you start, lowland forest of oak, birch and elm lies along the river, open grassy plains lie further out, and conifer hills of pine and spruce rise in the north, with thin soil over rock. Two rivers run down from north to south with streams joining them, and ponds sit in the hollows. Further out the land falls toward lakes: each lake lies at the low point of its own valley, a couple of kilometres across, with rivers running down into it from springs below the ridges, so following water downhill always leads to a lake. Many lakes spill over the lowest saddle of their ridge into the next valley, so a river leaving a lake leads on down to another, lower lake; some lakes have no way out. Where a river comes down off the hills it sometimes drops over a waterfall: listen for its roar, which carries a long way, and follow it. Mist hangs over its foot, where the falling water has scoured a deep pool: too deep to stand in, so swim or go round.",
 						"[b]Along the water:[/b] {item:hammerstone|hammerstones} and gravel on the banks, knee-deep fords with gravel bars, cattails in the shallows, crayfish and mussels at the stream edge, willow shoots on the banks, reeds, rushes and sphagnum moss around the ponds, and every stream starts at a spring pool in the hills.",
 						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert stones} lie on the ground there (some also wash down onto the banks and gravel bars), and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
 						"[b]In the forest:[/b] {item:stick|sticks} under the trees, dead fallen logs (dry wood from day one, and beetle grubs), {item:horse_hoof_fungus|horse-hoof fungus} on birches, resin on spruces, hollow oaks with wild bees, acorns under oaks, hazel coppice, and yew in the understorey.",
 						"[b]On open ground:[/b] tall grass, dandelions, snails in the damp grass, and nests by the water. Animals keep to their own ground: see {entry:animals|animals}.",
 						"[b]Old camps:[/b] people camped here before you. A cold fire pit marks each one, often with a drill and wood left beside it, and some have a lean-to still standing: posts and a beam across the front, rafters thatched with grass leaning down to the ground behind, wattle walls at the sides and a bed of leaves under it. Sleep in it, mend it, or take it down piece by piece for its posts, timbers, panels and thatch. A knapping spot with flakes or a snare may still be there too. What lies there is yours to take, and what was built shows what can be made.",
 						"A {entry:maps|map} helps you find your way back to what you've found.",
-						"[b]Rock drawings:[/b] bare limestone faces on the outcrops sometimes carry drawings, painted in red ochre or pecked into the stone. Stand in front of one and you copy it into your journal (at the top of this guide): each shows something people did, and the journal links the page about it. [b]Small signs:[/b] chert lying by the water glints when wet, a stump still shows the notch it was felled by, a log shows where it would split, and holding part of what a building piece takes shows its outline on the ground with what is still missing."
+						"[b]Rock drawings:[/b] bare limestone faces on the outcrops sometimes carry drawings, painted in red ochre or pecked into the stone. Stand in front of one and you copy it into your journal (at the top of this guide): each shows something people did, and the journal links the page about it."
 					]
 				},
 				{
@@ -469,7 +469,7 @@
 					"text": [
 						"A game day lasts 48 real minutes, so a game hour is 2 real minutes. The day and time are shown top left.",
 						"The game starts in early spring, when the sun rises at about 06:15 and sets at about 18:45. Days lengthen into summer and shorten into winter (see {entry:climate|seasons and weather}). Nights are dark; plan your work for daylight. The Surroundings panel (Tab) shows the date, sunrise and sunset.",
-						"Time drives slow processes such as {entry:curing|seasoning and retting} and your survival meters. F6 → Time skips ahead while you're testing, but your meters run through the skipped time too."
+						"Time drives slow processes such as {entry:curing|seasoning and retting} and your survival meters."
 					]
 				},
 				{
@@ -829,6 +829,7 @@
 						"Fish are taken with a {item:leister} or {item:harpoon} in the shallows, or in {entry:traps|traps}, nets and on lines.",
 						"[b]Stalking.[/b] Prey notices you by how you move and what lies between you. Stand still and you can get much closer; run and it bolts from far off. Walls, trunks and tall grass hide you. An animal that stops and stares has half seen you: freeze until it goes back to feeding. Animals go by sight and movement, not scent.",
 						"[b]Sneaking.[/b] Hold Ctrl to creep: you move at a third of a walk with your head low, and animals take you for nearly still. Others see you crouch.",
+						"[b]Footsteps.[/b] You hear your own steps, and other players' near you: they sound like the ground, soft on grass and leaf litter, dull on dirt, crunching on sand, gravel and snow, knocking on wood, ringing on stone and ice, splashing in water. A sprint is loud, a sneak is quiet, and a hard landing thuds. Turn them down with Effects in Options, Sound.",
 						"[b]Wounds.[/b] A hit that doesn't kill makes the animal bleed. It slows, more so while it still bleeds, and leaves drops of blood where it runs: follow them. Animals also tire as they run: keep a herd moving and the slow ones fall behind. A bad wound brings it down somewhere ahead; a light one clots and it gets away.",
 						"A kill leaves a carcass: see {entry:butchery|butchery}.",
 						"{img:blood_trail}"
@@ -1180,7 +1181,7 @@
 		"native_copper": "Now and then in a pan where the stream carries copper, and sometimes freed whole when copper ore rock is broken.",
 		"charcoal_powder": "Pound {item:charcoal} in a {item:mortar_stone} with a hammerstone.",
 		"ochre_pitch": "Like {item:spruce_pitch}, but stir {item:ochre_powder} into the warm resin instead of wood ash. It glues hafts tougher and better in damp (a higher quality bonus than plain pitch); gluing steps use it first when you carry some.",
-		"rotten_food": "Any food left to spoil completely becomes rotten food. It can't be eaten; composting comes later.",
+		"rotten_food": "Any food left to spoil completely becomes rotten food. It can't be eaten, but it can be composted: see {entry:composting|compost and manure}.",
 		"cattail_root": "Cattails stand in the shallows at the stream's edge. Wade in (you get wet) and dig the roots out of the mud by holding the left mouse button with a digging stick: 2 roots a stand, which grows back in about five game days. Cook or boil them.",
 		"ramps": "Ramps grow in patches on the damp ground of the valley, {m:5} to {m:14} from the stream, among the nettles. E gathers 3; a picked patch grows back in about three game days. A young patch gives 1.",
 		"dandelion_greens": "Dandelions grow scattered in the open meadows further from the stream. E gathers 3 greens; a picked patch grows back in about two game days. A young patch gives 1 tender green.",
