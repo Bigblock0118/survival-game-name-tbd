@@ -105,6 +105,10 @@ static func _layer(tex: PackedInt32Array, m: int, d: int, h: int) -> float:
 ## carries TURN_CODE, so the shader turns its texture a quarter so the prints
 ## and blades lie along the path; a bend or a junction (an equal count) keeps
 ## the texture as drawn, and the textures meet in a seam there.
+## A path that runs along a diagonal (more of the two corners on one diagonal
+## worn than of any side pair; Block, question 1404) carries 2 * TURN_CODE
+## (south-east, +x+z) or 3 * TURN_CODE (north-east, +x-z) instead: the shader
+## reads the diagonal layers (`worn_diag_shift`), mirrored for north-east.
 const TURN_CODE := 3906250.0   # 2 * 5^9: above every base-5 code of nine digits (the shader's TURN_CODE)
 const TURN_MIN_WEAR := 2
 
@@ -119,6 +123,8 @@ static func _edge_code(pad: PackedInt32Array, coff: PackedInt32Array, cells: Pac
 	var differs := false
 	var along_x := 0
 	var along_z := 0
+	var diag_se := 0
+	var diag_ne := 0
 	for i in 8:
 		var q: int = p + EDGE_NB[i]
 		var n: int = _near_top(pad, coff, cells, halfp, op, worn, q, half)
@@ -129,15 +135,27 @@ static func _edge_code(pad: PackedInt32Array, coff: PackedInt32Array, cells: Pac
 		code += wn * mul
 		mul *= 5
 		differs = differs or (wn != 0 and wn != wm)
-		if wn >= TURN_MIN_WEAR and i < 4:
+		if wn >= TURN_MIN_WEAR:
 			if i < 2:
 				along_x += 1
-			else:
+			elif i < 4:
 				along_z += 1
-	var turn := wm >= TURN_MIN_WEAR and along_z > along_x
-	if not differs and not turn:
+			elif i == 4 or i == 7:
+				diag_se += 1
+			else:
+				diag_ne += 1
+	var mode := 0.0   # 0 plain, 1 turned a quarter (along z), 2 south-east diagonal, 3 north-east diagonal
+	if wm >= TURN_MIN_WEAR:
+		var axis := maxi(along_x, along_z)
+		if diag_se > axis and diag_se > diag_ne:
+			mode = 2.0
+		elif diag_ne > axis and diag_ne > diag_se:
+			mode = 3.0
+		elif along_z > along_x:
+			mode = 1.0
+	if not differs and mode == 0.0:
 		return 0.0
-	return 1.0 + float(code) + (TURN_CODE if turn else 0.0)
+	return 1.0 + float(code) + TURN_CODE * mode
 
 
 ## The ground material whose top is beside a top at column q's height, or -1:
@@ -171,6 +189,20 @@ static func _near_top(pad: PackedInt32Array, coff: PackedInt32Array, cells: Pack
 	if m == SUBDIV or m >= worn.size() or pad[above] == SUBDIV or op[pad[above]] != 0:
 		return -1
 	return m
+
+
+## The block shader's `worn_diag_shift`: how many layers on from each wear's
+## top texture its diagonal drawing is (x is 0: grass has none), read from the
+## `pathdiag` entity textures (trodden_grass, trail_earth, packed_earth) in
+## `layers` (one wear each for y, z, w), 0 where there is none.
+static func worn_diag_shift(wl: Vector4, diag_layers: Array) -> Vector4:
+	var out := Vector4.ZERO
+	for k in 3:
+		var l: int = diag_layers[k]
+		if l > 0 and wl[k + 1] > 0.0:
+			out[k + 1] = float(l) - wl[k + 1]
+	return out
+
 
 
 ## The block shader's `worn_layers`: the top texture layer of each wear

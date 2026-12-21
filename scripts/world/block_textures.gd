@@ -18,7 +18,7 @@ const META := "survival_block_textures"
 const FACES := ["top", "side", "bottom"]
 const STRIDE := 6
 const KEYS := ["all", "top", "side", "bottom"]
-const ENTITY_KINDS := ["bark", "foliage", "card", "plant", "endgrain", "surface", "detail"]
+const ENTITY_KINDS := ["bark", "foliage", "card", "plant", "endgrain", "surface", "detail", "pathdiag"]
 
 
 static func _db() -> Dictionary:
