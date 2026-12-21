@@ -8,8 +8,8 @@ Question 332, Block's answers to questions 570-573; first draft.
   The workpiece keeps the loom's facing (`loom_yaw`, set in `Looms.spot` and `Workpieces.place`); `HandWorkModels.web_frame` stands its mat on the warp plane (leaning back with the uprights, rows running down from the beam, `LOOM_WEB_TOP` to `LOOM_WEB_BOTTOM`, cell size fitted to the web), and aiming, the row marks, the crossing box and the mesh all go through that frame, so a flat mat and the web share the code; its aiming box stands 6 cm proud of the loom's across the cloth so the cloth is picked, not the frame.
   Cloth warped before this (no `loom_yaw`) stays a flat mat.
   `Looms.sync` keeps the loom entity's `web` (`share`, `mat`, `up`) for `RackModels.loom`, which draws no cloth of its own when `up` is set; anything that removes or advances a loom workpiece calls `Looms.on_removed`.
-- The great wheel (`SpinningWheels`, hand-turned, after copper tools) spins thread faster and better than the spindle and plies two threads into twine; flax and milkweed stalks spin too (2 a thread).
-  See [cordage, twine, rope and the great wheel](cordage.md).
+- The spinning wheel (`SpinningWheels`, hand-turned, after copper tools) spins thread faster and better than the spindle and plies two threads into twine; flax and milkweed stalks spin too (2 a thread).
+  See [cordage, twine, rope and the spinning wheel](cordage.md).
 - Cloth garments (`cloth_tunic`, `cloth_leggings`, `cloth_cloak`), the `cloth_blanket` bedding block, the `cloth_pouch` (belt) and the `cloth_sack` (back) take their fibre as parts.
   Clothing `by_material` (`comfort_mult`, `wet_keep`, `rain_shed`) is applied by `Clothing.numbers` (warmth and `Weather.rain_shed`), cloth is never treatable, and `PlayerModel.cloth_look` colours them by fibre.
 - Icons from `icons_cloth_voxel.py` with Block's other generators.

@@ -7,7 +7,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   E harvests the whole ripe stand (`Farming.harvest`), scaled by the mean fit.
   A wild patch gathered at a `seeds` stage also gives seed (`Farming.wild_seeds`).
   Flax is sown as a crop too (Block, question 1494): `flax_seed` from a wild flax patch gathered while seeding, sown on a plot as `wild_flax`, grown in about five days, harvested for fresh `flax_stalks` (to ret, then spin or twist; `docs/design/cordage.md`) and two seed back.
-  Cereal ears are threshed on a threshing floor and the husked grain winnowed (`threshes_into`, `winnows_into`; `docs/design/pounding.md`); grain grinds in the mortar (`grinds_into`).
+  Cereal ears are threshed on a threshing floor and the husked grain tossed in the wind (`threshes_into`, `winnows_into`; `docs/design/pounding.md`); grain grinds in the mortar (`grinds_into`).
   Numbers in `data/soil.json` "farming" and each species' `crop`.
   Frost below `frost_kill_c` kills a crop (`Farming.frost_kills`, never in a fixed climate); einkorn and barley have an `overwinter` block instead: sown in autumn they stop at `cap` (`wintering`) and finish over `spring_days`, ripening early the next summer (`Farming.overwinter_growth`; Block, question 205).
   A species added later names `place_salt` so earlier species keep their generated stands.

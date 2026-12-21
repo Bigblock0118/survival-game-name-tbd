@@ -528,7 +528,7 @@ static func auto(name: String) -> String:
 					var pc := {"item": iid, "material": mid, "condition": "seasoned"}
 					best.append("%s %s" % [GameData.material(mid)["name"].to_lower(), Fires.game_time(Fires.piece_hours(pc))])
 				lines.append("  •  %s (%s): %s" % [link("item:" + iid), kind, ", ".join(best)])
-			lines.append("Green wood (moisture over %d%%) won't catch from tinder or kindling and gives half the heat once the fire is going; punky wood gives less still." % int(fc2["max_moisture"]))
+			lines.append("Green wood (moisture over %d%%) won't catch from tinder or kindling and gives half the heat once the fire is going; rotting wood gives less still." % int(fc2["max_moisture"]))
 		"kindling":
 			var fk := GameData.fire_cfg()
 			var effs := PackedStringArray()
@@ -738,7 +738,7 @@ static func _recipe_text(rid: String) -> String:
 		lines.append("[b]Also uses:[/b] %s, from your inventory %s." % [", ".join(parts),
 			"when it's finished" if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil" else "as the step that needs it is done"])
 	if r["kind"] == "coil":
-		lines.append("[b]Method:[/b] coil building. Press E on the clay and build the wall from the base up, %d coils (about %.1f s each): left click a cell in the lit row to lay that coil out to it, matching the dashed outline, then right click to smooth it down into the coil below. Each cell off the outline is a mistake, and so is a coil set more than a cell further out than the one under it; more than %d and the wall slumps back into a lump of clay. A coil never smoothed in leaves a weak seam that may crack in the firing. The best temper you carry is kneaded in with the first coil, and a hammerstone carried burnishes the finished pot. See %s." % [
+		lines.append("[b]Method:[/b] coil building. Press E on the clay and build the wall from the base up, %d coils (about %.1f s each): left click a cell in the lit row to lay that coil out to it, matching the dashed outline, then right click to smooth it down into the coil below. Each cell off the outline is a mistake, and so is a coil set more than a cell further out than the one under it; more than %d and the wall slumps back into a lump of clay. A coil never smoothed in leaves a weak seam that may crack in the firing. The best filler you carry is kneaded in with the first coil, and a hammerstone carried burnishes the finished pot. See %s." % [
 			Coiling.total(r), float(r["seconds"]), int(r.get("max_mistakes", 3)), link("entry:pottery", "pottery")])
 	elif r["kind"] == "weave":
 		lines.append("[b]Method:[/b] weaving. Press E on the workpiece and work the grid row by row: left click passes the weft over a crossing, right click under it, to match the pattern (%d crossings, about %.1f s each). A wrong crossing is a mistake; more than %d and you unpick it and get the stock back. See %s." % [

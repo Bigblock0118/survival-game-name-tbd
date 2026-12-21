@@ -26,7 +26,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(Spinning.is_spindle("drop_spindle") and str(GameData.item("drop_spindle")["category"]) == "tool" and HeldModels.has_model("drop_spindle"),
 		"the drop spindle is a tool with a held model")
 	t.check(Spinning.can_spin("raw_wool") and Spinning.can_spin("nettle_stalks") and Spinning.can_spin("withies") and not Spinning.can_spin("stick"),
-		"wool, nettle and withies (their bast) spin; sticks don't")
+		"wool, nettle and willow rods (their inner bark) spin; sticks don't")
 
 	# Making the spindle: a stick carved into a shaft with a fired whorl pushed on.
 	a.give_stack(1, Quality.make_stack("stick", 1))

@@ -137,9 +137,9 @@ static func _wild_nest(t, a: GameAuthority, tree: Dictionary) -> void:
 	t.check(r.get("absconded", false) and not Bees.bees_in(a, tree), "the last honey comb drives the colony out")
 	t.check(BeeNests.brood_left(a, tree), "the brood stays in the abandoned nest a while")
 	r = a.request_interact(1, {"kind": "entity", "id": tree["id"]})
-	t.check(r.get("action", "") == "gather_brood" and a.count_item(1, "brood_comb") == 1, "then E cuts out the brood comb (question 1042)")
+	t.check(r.get("action", "") == "gather_brood" and a.count_item(1, "brood_comb") == 1, "then E cuts out the comb with bee grubs (question 1042)")
 	t.check(not BeeNests.brood_left(a, tree), "the brood is taken once")
-	t.check(Survival.is_food("brood_comb") and float(GameData.item("brood_comb")["spoil"]["keeps_h"]) < 72.0, "brood comb is food that spoils within days")
+	t.check(Survival.is_food("brood_comb") and float(GameData.item("brood_comb")["spoil"]["keeps_h"]) < 72.0, "comb with bee grubs is food that spoils within days")
 	# A colony that comes back has brood of its own again.
 	a.clock.hours = float(tree["gone_until"]) + 0.1
 	t.check(Bees.bees_in(a, tree) and BeeNests.brood_left(a, tree), "a returning colony raises brood again")

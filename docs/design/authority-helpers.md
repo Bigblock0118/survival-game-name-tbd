@@ -9,7 +9,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Animals`
 - `AnimalSenses`
 - `Beams`
-- `BeeNests` (the wild nest opened with an axe or adze, brood comb, kept hive caps, felled bee trees, honey drained from comb)
+- `BeeNests` (the wild nest opened with an axe or adze, comb with bee grubs, kept hive caps, felled bee trees, honey drained from comb)
 - `Belt`
 - `Boiling`
 - `Boughs` (E on a tree or felled log with a blade: lop a bough for roofs and brush walls)
@@ -66,7 +66,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Mortars`
 - `Ownership`
 - `Panning`
-- `Pounding` (threshing floors and crushing stones: laying, beating, winnowing in the wind, crushing, the mill hook)
+- `Pounding` (threshing floors and crushing stones: laying, beating, tossing grain in the wind, crushing, the mill hook)
 - `Pickling`
 - `PlaceUses`
 - `PlantSpread`
@@ -89,7 +89,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Souring`
 - `Sparks`
 - `Spinning`
-- `SpinningWheels` (the hand-turned great wheel: spin thread, ply twine; `request_wheel_spin`)
+- `SpinningWheels` (the hand-turned spinning wheel: spin thread, ply twine; `request_wheel_spin`)
 - `Spoilage`
 - `Stings` (bee stings, what worn clothes keep off, smudge fires calming bees)
 - `Storage` (which took over `FoodStores`)
@@ -97,7 +97,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Systems` (the registry of placed systems: E, hold E, right-click, kits, curing, left-click work, the target box and views ask it for the mills, shafts, machines and juice press; `docs/design/system-registry.md`)
 - `TakeUp` (hold E: pick a placed thing up whole)
 - `Tamping` (swing a pole or timber at loose earth or gravel: packed earth or a gravel path)
-- `Thrust` (left click with a spear, leister or harpoon: a jab along the look line)
+- `Thrust` (left click with a spear, fish spear or harpoon: a jab along the look line)
 - `Trails`
 - `Traps`
 - `Uprooting` (hold LMB on a wild plant: pull it up, roots and all, for good)

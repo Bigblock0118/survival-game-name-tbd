@@ -835,7 +835,7 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	if int(gl.get("max", 0)) < 1 or float(gl.get("chance_punky", -1.0)) < 0.0 or float(gl.get("chance_deadwood", -1.0)) < 0.0:
 		errors.append("items.json beetle_grubs: in_logs needs max >= 1 and chances of at least 0")
 	if float(items.get("amadou", {}).get("ember", {}).get("hours", 0.0)) <= 0.0:
-		errors.append("items.json amadou: ember hours must be above 0")
+		errors.append("items.json fungus tinder: ember hours must be above 0")
 	for iid in items:
 		var lc: Dictionary = items[iid].get("light", {})
 		if lc.is_empty():

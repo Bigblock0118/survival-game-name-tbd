@@ -265,7 +265,7 @@ static func light(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Stri
 		if Embers.hours_left(a, st) <= 0.0:
 			Inventory.remove(inv, addr, 1)
 			a.inventory_changed.emit(pid)
-			return a._fail(pid, "The amadou has burned out.")
+			return a._fail(pid, "The fungus tinder has burned out.")
 		Inventory.remove(inv, addr, 1)
 		a.inventory_changed.emit(pid)
 	elif not Lights.is_lit(a, st):

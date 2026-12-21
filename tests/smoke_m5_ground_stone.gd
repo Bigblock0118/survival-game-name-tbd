@@ -63,7 +63,7 @@ static func run(t, site: Vector3i) -> void:
 	r = a.request_craft_choose(1, wid, "grind_axe_head")
 	t.check(r.get("ok", false), "grinding the axe head can be chosen on the slab (%s)" % r.get("reason", ""))
 	r = t._work_with(wid, {"knap": "hammerstone"}, 80)
-	t.check(r.get("completed", false) and a.count_item(1, "ground_axe_head") == 1, "pecking and grinding make a ground axe head (%s)" % r.get("reason", ""))
+	t.check(r.get("completed", false) and a.count_item(1, "ground_axe_head") == 1, "chipping and grinding make a ground axe head (%s)" % r.get("reason", ""))
 
 	# Not on the bare ground.
 	t._clear_inv()

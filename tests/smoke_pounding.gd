@@ -36,17 +36,17 @@ static func _data(t) -> void:
 		and str(Pounding.how("einkorn_threshed", "winnows_into").get("item", "")) == "einkorn_grain"
 		and str(Pounding.how("barley_ears", "threshes_into").get("item", "")) == "barley_threshed"
 		and str(Pounding.how("barley_threshed", "winnows_into").get("item", "")) == "barley_grain",
-		"ears thresh into husked grain, which winnows into clean grain")
+		"ears thresh into husked grain, which tosses into clean grain")
 	t.check((Pounding.how("einkorn_ears", "threshes_into")["also"] as Dictionary).has("straw")
-		and (Pounding.how("einkorn_threshed", "winnows_into")["also"] as Dictionary).has("chaff"), "threshing leaves straw, winnowing chaff")
+		and (Pounding.how("einkorn_threshed", "winnows_into")["also"] as Dictionary).has("chaff"), "threshing leaves straw, tossing chaff")
 	t.check(Pounding.step_of_item(Pounding.FLOOR, "einkorn_ears") == "beat" and Pounding.step_of_item(Pounding.FLOOR, "barley_threshed") == "toss"
 		and Pounding.step_of_tool(Pounding.FLOOR, "stick") == "beat" and Pounding.step_of_tool(Pounding.FLOOR, "winnowing_basket") == "toss"
 		and Pounding.step_of_tool(Pounding.STONE, "stone_maul") == "crush" and Pounding.step_of_tool(Pounding.STONE, "stick") == "",
-		"a stick beats, a winnowing basket tosses, a maul crushes")
+		"a stick beats, a grain-tossing basket tosses, a maul crushes")
 	t.check(GameData.recipe("crushed_ore").is_empty() and str(Pounding.how("copper_ore", "crushes_into").get("item", "")) == "crushed_ore",
 		"crushing copper ore moved from a recipe to the crushing stone (Q1485)")
 	t.check(str(GameData.recipe("crushing_stone").get("input", "")) == "sandstone_slab"
-		and str(GameData.recipe("winnowing_basket").get("input", "")) == "cut_grass", "a crushing stone is pecked from a sandstone slab; a winnowing basket is woven from grass")
+		and str(GameData.recipe("winnowing_basket").get("input", "")) == "cut_grass", "a crushing stone is chipped from a sandstone slab; a grain-tossing basket is woven from grass")
 	t.check(Pounding.is_floor_base("hare_rawhide") and Pounding.is_floor_base("woven_mat") and not Pounding.is_floor_base("stick"),
 		"a threshing floor is laid on any rawhide or a reed mat")
 	t.check(Farming.is_fertilizer("bone_meal") and Compost.units_of("straw") > 0 and Compost.units_of("chaff") > 0,
@@ -54,11 +54,11 @@ static func _data(t) -> void:
 	var tempers := []
 	for tp in Pottery.cfg().get("tempers", []):
 		tempers.append(str(tp["item"]))
-	t.check(tempers.has("shell_grit") and tempers.has("chaff") and tempers.has("straw"), "shell grit, chaff and straw temper clay")
+	t.check(tempers.has("shell_grit") and tempers.has("chaff") and tempers.has("straw"), "shell grit, chaff and straw work as clay filler")
 	var w: Dictionary = Pounding.steps_of(Pounding.FLOOR)["toss"]["wind"]
 	t.check(is_equal_approx(Pounding.wind_mult_at(0.0, w), float(w["still"])) and is_equal_approx(Pounding.wind_mult_at(float(w["best_ms"]), w), float(w["best"]))
 		and Pounding.wind_mult_at(float(w["gale_ms"]) + 5.0, w) < Pounding.wind_mult_at(float(w["best_ms"]), w),
-		"winnowing is slow in still air, best in a breeze, worse in a gale")
+		"tossing the grain is slow in still air, best in a breeze, worse in a gale")
 	var plain := func(_p: String, tx: String) -> String: return tx
 	t.check(WorldUses.sentence("einkorn_ears", plain).contains("threshing floor") and WorldUses.sentence("bone", plain).contains("crushing stone"),
 		"Leads to lines name threshing and crushing")
@@ -134,7 +134,7 @@ static func _thresh_bare(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(PoundingVoxels.mesh(e) != null and EntityManager.aabb_of(e).size.x > 0.5, "the floor and its sheaf are drawn as voxels")
 	t._hold_last("winnowing_basket")
 	r = a.request_swing(1, t._fire_at(id))
-	t.check(not r.get("ok", false), "nothing to winnow before threshing")
+	t.check(not r.get("ok", false), "nothing to toss before threshing")
 	t._hold_last("hammerstone")
 	t.check(Pounding.swing_seconds(a, 1, e) == 0.0 and not a.request_swing(1, t._fire_at(id)).get("ok", false), "a hammerstone doesn't thresh")
 	t._hold_last("stick")
@@ -144,11 +144,11 @@ static func _thresh_bare(t, a: GameAuthority, site: Vector3i) -> void:
 		"beaten with a stick, 4 ears give 4 husked grain and 4 straw")
 	t._hold_last("winnowing_basket")
 	var box := hint(t, id)
-	t.check(box.contains("Threshing floor") and box.contains("Winnow: toss in a winnowing basket"), "the crosshair box names the floor and says to winnow (%s)" % box)
+	t.check(box.contains("Threshing floor") and box.contains("Toss in a grain-tossing basket"), "the crosshair box names the floor and says to toss (%s)" % box)
 	t.check(box.contains("Only cereal ears"), "the right-click line says what a floor takes")
 	work(t, id, "einkorn_grain", 4)
 	t.check(heap_count(e, "einkorn_grain") == 4 and heap_count(e, "chaff") == 4 and heap_count(e, "einkorn_threshed") == 0,
-		"tossed in the winnowing basket, the husked grain gives 4 clean grain and 4 chaff")
+		"tossed in the grain-tossing basket, the husked grain gives 4 clean grain and 4 chaff")
 	var lines := Pounding.describe(e)
 	t.check(lines[0].begins_with("Threshing floor"), "the target box names the threshing floor (%s)" % lines[0])
 	take_all(t, id)
@@ -359,7 +359,7 @@ static func _slab_stones(t, a: GameAuthority, site: Vector3i) -> void:
 			"%s is an item that sets down as a slab block" % slab)
 		t.check(Salvage.quarry_entries(GameData.item(slab))[0]["from"] == rock, "a %s slab is quarried from %s (Q1486)" % [rock, rock])
 		t.check(str(GameData.recipe("crushing_stone_" + rock).get("input", "")) == slab and str(GameData.recipe("crushing_stone_" + rock).get("output", "")) == "crushing_stone",
-			"a crushing stone is pecked from a %s slab too" % rock)
+			"a crushing stone is chipped from a %s slab too" % rock)
 	var w: Dictionary = Pounding.kind_cfg(Pounding.STONE)["wear"]
 	t.check(float(w["granite"]) < float(w["sandstone"]) and float(w["basalt"]) <= float(w["granite"]), "granite and basalt wear slower than sandstone")
 	var b := site + Vector3i(2, 0, 1)
@@ -419,7 +419,7 @@ static func _indoors(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(not Pounding.indoors(w, Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)), "open ground is not indoors")
 	var wd: Dictionary = Pounding.steps_of(Pounding.FLOOR)["toss"]["wind"]
 	t.check(is_equal_approx(Pounding.wind_ms(a, inside), 0.0) and is_equal_approx(Pounding.wind_mult_at(Pounding.wind_ms(a, inside), wd), float(wd["still"])),
-		"indoors the winnowing wind is still air")
+		"indoors the tossing wind is still air")
 	for c in changed:
 		w.set_block((c[0] as Vector3i).x, (c[0] as Vector3i).y, (c[0] as Vector3i).z, int(c[1]))
 

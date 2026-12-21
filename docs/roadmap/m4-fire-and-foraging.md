@@ -345,7 +345,7 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
     **Built** on `claude/project-thread-wobyem`: one multiplier on the grass's colour (`tone` in `data/plants.json`, 0.6), near and far.
     **Decided by Block (2026-12-21, question 1385):** 0.6 of the art's brightness, which leaves the grass a touch lighter than the ground (he picked it from previews of 0.75, 0.6 and 0.5, in the project files under `grass-tone/`).
   - **Grass distance option (decided by Block, 2026-12-21, question 1274):** a Graphics option, 46, 70 or 92 m, so a weaker card can pull the grass in; 92 m stays the High default.
-    **Built** on `claude/project-thread-wobyem` (`GameSettings` `grass_m`, `TallGrassView.reach_for`); Low uses 46 m and Medium 92 m until question 1386 is answered.
+    **Built** on `claude/project-thread-wobyem` (`GameSettings` `grass_m`, `TallGrassView.reach_for`); Low uses 24 m and Medium 92 m since the Low preset trims (Block, question 1611, 2026-12-21; the option gained an Off step).
   - **Grass gives way round low plants (decided by Block, 2026-12-21, question 1150):** grass on the eight blocks around a low plant is drawn shorter and sparser; looks only, it can still be cut.
     **Built** on `claude/project-thread-wobyem` (`give_way` in `data/plants.json`, `TallGrass.gives_way_to`); which things count as low plants and how strongly the grass gives way are open as question 1381 (previews in the project files, `grass-give-way/`).
     **Measured by Block (F10 benchmark, 2026-12-21, High):** grass out to 92 m costs next to nothing on his PC (25.8 ms a frame at 92 m, 25.8 at 70 m, 25.3 at 46 m), which was the check still owed from question 1274.

@@ -64,6 +64,7 @@ func start() -> void:
 	entities.entities_reset.connect(rebase)
 	entities.entities_reloaded.connect(rebase)
 	entities.generated_added.connect(_on_generated)
+	entities.generated_unloaded.connect(_on_unloaded)
 	rebase()
 
 
@@ -78,6 +79,7 @@ func stop() -> void:
 	entities.entities_reset.disconnect(rebase)
 	entities.entities_reloaded.disconnect(rebase)
 	entities.generated_added.disconnect(_on_generated)
+	entities.generated_unloaded.disconnect(_on_unloaded)
 
 
 ## Forget what was sent: the current state becomes the baseline (after a
@@ -139,6 +141,15 @@ func _on_generated(ids: Array) -> void:
 		return
 	for id in ids:
 		_hash[id] = (entities.entities[id] as Dictionary).hash()
+
+
+## Generated entities of a far region let go (FarEntities): every peer keeps
+## its own seed copy, so nothing is sent; they come back as the baseline
+## (`_on_generated`).
+func _on_unloaded(ids: Array) -> void:
+	for id in ids:
+		_hash.erase(id)
+		_dirty.erase(id)
 
 
 func _on_changed(id: int) -> void:

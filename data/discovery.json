@@ -63,7 +63,7 @@
     }
   },
   "carvings": {
-    "_doc": "Rock carvings (Block's aid 3; Carvings): a drawing on a bare limestone face (2 x 2 blocks) at outcrops that have one, with `chance` per outcrop; the first region's four outcrops always get one each, in motif order. Standing within find_m in front of one copies its sketch into the journal (assets/guide/carving_<id>.png) with a link to the guide page it hints at. Styles alternate by site: ochre paint or pecked.",
+    "_doc": "Rock carvings (Block's aid 3; Carvings): a drawing on a bare limestone face (2 x 2 blocks) at outcrops that have one, with `chance` per outcrop; the first region's four outcrops always get one each, in motif order. Standing within find_m in front of one copies its sketch into the journal (assets/guide/carving_<id>.png) with a link to the guide page it hints at. Styles alternate by site: ochre paint or chipped.",
     "chance": 0.6,
     "search_m": 36,
     "find_m": 6.0,
@@ -155,7 +155,7 @@
     {"id": "clay_block", "on": ["block:clay"], "with": [], "text": "Sticky clay. Kneaded wet, it would bed stones together."},
     {"id": "limestone", "on": ["block:limestone"], "with": [], "text": "Pale limestone. Chert grows in stone like this, in knobs and seams."},
     {"id": "gravel", "on": ["block:gravel"], "with": [], "text": "Washed stones. Some of the darker, glassier ones might be chert."},
-    {"id": "hazel", "on": ["plant:hazel_coppice", "plant:willow"], "with": [], "text": "Straight shoots. Cut, they'd make poles and withies for weaving."},
+    {"id": "hazel", "on": ["plant:hazel_coppice", "plant:willow"], "with": [], "text": "Straight shoots. Cut, they'd make poles and willow rods for weaving."},
     {"id": "withies_wattle", "on": ["item:withies"], "with": [["pole"]], "text": "Woven between upright poles, these would make a wall panel."},
     {"id": "pole_rafter", "on": ["item:pole"], "with": [["action:chop"]], "text": "Trimmed and notched at the foot, a pole like this would lean as a rafter."},
     {"id": "reeds_thatch", "on": ["item:reeds", "plant:reeds"], "with": [], "text": "Reeds shed rain. Bundled and tied, they'd thatch a roof."},

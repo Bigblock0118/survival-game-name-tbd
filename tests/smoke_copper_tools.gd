@@ -227,7 +227,7 @@ static func _shaft(t, a: GameAuthority, site: Vector3i) -> void:
 	for i in 60:
 		e["blast_until"] = a.clock.hours + 1.0   # keep the bellows going
 		ShaftFurnace.step(a, e, 0.05)
-	t.check(int(sh.get("cakes", 0)) == 3 and (sh["charge"] as Array).is_empty(), "with the bellows through the tuyere it smelts down into 3 copper cakes (%d)" % int(sh.get("cakes", 0)))
+	t.check(int(sh.get("cakes", 0)) == 3 and (sh["charge"] as Array).is_empty(), "with the bellows through the tuyere it smelts down into 3 copper ingots (%d)" % int(sh.get("cakes", 0)))
 	t.check(" ".join(Fires.describe(e)).contains("shaft"), "inspecting the fire shows the shaft")
 	r = a.request_interact(1, {"kind": "entity", "id": fid})
 	t.check(r.get("action", "") == "inspect" and a.count_item(1, "copper_cake") == 0, "a hot shaft can't be opened")
@@ -236,8 +236,8 @@ static func _shaft(t, a: GameAuthority, site: Vector3i) -> void:
 	for i in 200:
 		ShaftFurnace.step(a, e, 0.05)
 	r = a.request_interact(1, {"kind": "entity", "id": fid})
-	t.check(r.get("action", "") == "take_cakes" and a.count_item(1, "copper_cake") == 3, "once cool, E breaks out the copper cakes")
+	t.check(r.get("action", "") == "take_cakes" and a.count_item(1, "copper_cake") == 3, "once cool, E breaks out the copper ingots")
 	r = a.request_interact(1, {"kind": "entity", "id": fid})
 	t.check(r.get("action", "") == "take_shaft" and a.count_item(1, "furnace_shaft") == 1, "then lifts the shaft off")
-	t.check(absf(float(Smelting.cfg()["charge"]["copper_cake"]) - Smelting.lot_kg()) < 0.0001, "a copper cake melts down in a crucible as one 0.5 kg lot")
+	t.check(absf(float(Smelting.cfg()["charge"]["copper_cake"]) - Smelting.lot_kg()) < 0.0001, "a copper ingot melts down in a crucible as one 0.5 kg lot")
 	t.entities.remove(fid)

@@ -69,7 +69,7 @@ static func run(t) -> void:
 	t.check(GuideBook.search("zzqxj").is_empty() and GuideBook.search("  ").size() == GuideBook.all_pages().size(),
 		"a search for nonsense finds nothing; an empty one lists every page")
 	t.check(GuideBook.search("SNARE").has("recipe:snare"), "search ignores case")
-	t.check(GuideBook.snippet("entry:traps", "castoreum").to_lower().contains("castoreum"), "a search result shows the line that matched")
+	t.check(GuideBook.snippet("entry:traps", "beaver musk").to_lower().contains("beaver musk"), "a search result shows the line that matched")
 	var page := GuideBook.text("entry:traps")
 	var hl := GuideBook.highlight(page, "trap")
 	t.check(hl.count("[url=") == page.count("[url=") and hl.contains("[bgcolor=") and GuideBook.highlight(page, "") == page,

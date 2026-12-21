@@ -304,6 +304,7 @@ func _steps() -> Array:
 		["smoke_music", func() -> void: load("res://tests/smoke_music.gd").run(self)],
 		["smoke_regions", func() -> void: load("res://tests/smoke_regions.gd").run(self)],
 		["smoke_pack_columns", func() -> void: load("res://tests/smoke_pack_columns.gd").run(self)],
+		["smoke_far_entities", func() -> void: load("res://tests/smoke_far_entities.gd").run(self)],
 		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
 		["smoke_map_signs", func() -> void: load("res://tests/smoke_map_signs.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
@@ -453,9 +454,11 @@ func _steps() -> Array:
 		["smoke_grass_cells", func() -> void: load("res://tests/smoke_grass_cells.gd").run(self)],
 		["smoke_grass_tone", func() -> void: load("res://tests/smoke_grass_tone.gd").run(self)],
 		["smoke_grass_distance", func() -> void: load("res://tests/smoke_grass_distance.gd").run(self)],
+		["smoke_low_trims", func() -> void: load("res://tests/smoke_low_trims.gd").run(self)],
 		["smoke_grass_give_way", func() -> void: load("res://tests/smoke_grass_give_way.gd").run(self)],
 		["smoke_plant_fade", func() -> void: load("res://tests/smoke_plant_fade.gd").run(self)],
 		["smoke_draw_calls", func() -> void: load("res://tests/smoke_draw_calls.gd").run(self)],
+		["smoke_ground_groups", func() -> void: load("res://tests/smoke_ground_groups.gd").run(self)],
 		["smoke_far_nodes", func() -> void: load("res://tests/smoke_far_nodes.gd").run(self)],
 		["smoke_plant_looks", func() -> void: load("res://tests/smoke_plant_looks.gd").run(self)],
 		["smoke_berries", func() -> void: load("res://tests/smoke_berries.gd").run(self)],
@@ -861,9 +864,9 @@ func _test_quality() -> void:
 	var pr := Quality.compute([{"q": poor["state"]["parts"][0]["q"], "weight": 0.5}, {"q": poor["state"]["parts"][1]["q"], "weight": 0.3},
 		{"q": poor["state"]["parts"][2]["q"], "weight": 0.2}], [0.9, 0.5], "refined")
 	check(pr["capped"] and _approx(pr["mod"], 0.6) and float(poor["q"]) < float(good["q"]) - 20.0,
-		"punky pine haft + bad work: %s %d vs default %s %d" % [Quality.tier(poor["q"]), roundi(poor["q"]), Quality.tier(good["q"]), roundi(good["q"])])
+		"rotting pine haft + bad work: %s %d vs default %s %d" % [Quality.tier(poor["q"]), roundi(poor["q"]), Quality.tier(good["q"]), roundi(good["q"])])
 	var lines := Quality.describe(poor)
-	check(lines.size() >= 5 and "\n".join(lines).to_lower().contains("punky"), "inspect text explains parts, cap and modifiers (%d lines)" % lines.size())
+	check(lines.size() >= 5 and "\n".join(lines).to_lower().contains("rotting"), "inspect text explains parts, cap and modifiers (%d lines)" % lines.size())
 	report["default_tool_quality"] = {}
 	for id in GameData.items():
 		if ToolDefs.is_tool_item(id):
@@ -4317,7 +4320,7 @@ func _test_m4_fire(site: Vector3i) -> void:
 	var fc := GameData.fire_cfg()
 	check(not fc.is_empty() and GameData.errors().is_empty(), "data/fire.json loaded and valid")
 	check(Fires.wood_dry("seasoned") and Fires.wood_dry("deadwood") and not Fires.wood_dry("green") and not Fires.wood_dry("punky"),
-		"seasoned and deadwood count as dry; green and punky don't")
+		"seasoned and deadwood count as dry; green and rotting don't")
 
 	# Dead fallen logs (Kyle's decision): dry wood exists on day 1.
 	var dead := entities.of_type("log").filter(func(l: Dictionary) -> bool: return l["condition"] == "deadwood")
@@ -5164,7 +5167,7 @@ func _test_m4_drying_rack(site: Vector3i) -> void:
 ## Carrying embers: horse-hoof fungus on birches, amadou, a smouldering ember
 ## that lights laid tinder without a drill and burns out over game time.
 func _test_m4_embers(site: Vector3i) -> void:
-	print("-- M4 embers: horse-hoof fungus, amadou, carrying an ember")
+	print("-- M4 embers: hoof fungus, fungus tinder, carrying an ember")
 	check(site != Vector3i(-1, -1, -1), "found a flat site for the ember tests")
 	authority.survival_frozen = true
 	_clear_inv()
@@ -5180,13 +5183,13 @@ func _test_m4_embers(site: Vector3i) -> void:
 			if host.is_empty():
 				host = e
 	report["fungus_hosts"] = [on_logs, on_trees]
-	check(on_logs > 0 and on_trees > 0, "horse-hoof fungus grows on dead birch logs (%d) and some standing birches (%d)" % [on_logs, on_trees])
+	check(on_logs > 0 and on_trees > 0, "hoof fungus grows on dead birch logs (%d) and some standing birches (%d)" % [on_logs, on_trees])
 	var oak: Dictionary = {}
 	for e in entities.of_type("tree"):
 		if e["species"] == "oak":
 			oak = e
 			break
-	check(Embers.fungus_left(oak) == 0, "no horse-hoof fungus on oaks")
+	check(Embers.fungus_left(oak) == 0, "no hoof fungus on oaks")
 	_stand((host["pos"] as Vector3) + Vector3(0.8, 0, 0))
 	var n := Embers.fungus_left(host)
 	var r := authority.request_interact(1, {"kind": "entity", "id": host["id"]})
@@ -5197,12 +5200,12 @@ func _test_m4_embers(site: Vector3i) -> void:
 	_select("horse_hoof_fungus")
 	r = authority.request_place(1, "", _top_target(site))
 	var wid: int = r.get("id", -1)
-	check(entities.get_entity(wid).get("recipe", "") == "amadou", "the fungus has one recipe: amadou")
+	check(entities.get_entity(wid).get("recipe", "") == "amadou", "the fungus has one recipe: fungus tinder")
 	_hold_last("chert_flake")
 	for i in 7:
 		tick(5000)
 		r = authority.request_swing(1, _fire_at(wid))
-	check(r.get("completed", false) and authority.count_item(1, "amadou") == 2, "a flake and pounding make 2 amadou from one fungus")
+	check(r.get("completed", false) and authority.count_item(1, "amadou") == 2, "a flake and pounding make 2 fungus tinder from one fungus")
 	# Catch an ember from a burning fire.
 	var f := Fires.make_fire(at + Vector3(2, 0, 0))
 	f["stage"] = "fuel"
@@ -5215,7 +5218,7 @@ func _test_m4_embers(site: Vector3i) -> void:
 	r = authority.request_place(1, "", {"kind": "entity", "id": cold_id})
 	check(not r.get("ok", true), "an unlit fire gives no ember")
 	r = authority.request_place(1, "", {"kind": "entity", "id": burning})
-	check(r.get("action", "") == "catch_ember" and authority.count_item(1, "smouldering_amadou") == 1 and authority.count_item(1, "amadou") == 1, "amadou catches an ember from a burning fire")
+	check(r.get("action", "") == "catch_ember" and authority.count_item(1, "smouldering_amadou") == 1 and authority.count_item(1, "amadou") == 1, "fungus tinder catches an ember from a burning fire")
 	# Light laid tinder with it, no drill.
 	_select("smouldering_amadou")
 	r = authority.request_place(1, "", {"kind": "entity", "id": cold_id})
@@ -5224,7 +5227,7 @@ func _test_m4_embers(site: Vector3i) -> void:
 	cold["tinder"] = {"material": "birch_bark", "condition": "retted"}
 	cold["stage"] = "laid"
 	r = authority.request_place(1, "", {"kind": "entity", "id": cold_id})
-	check(r.get("lit", false) and str(entities.get_entity(cold_id)["stage"]) != "laid" and authority.count_item(1, "smouldering_amadou") == 0, "smouldering amadou lights laid tinder without a drill")
+	check(r.get("lit", false) and str(entities.get_entity(cold_id)["stage"]) != "laid" and authority.count_item(1, "smouldering_amadou") == 0, "smouldering fungus tinder lights laid tinder without a drill")
 	# Embers go out over game time.
 	_select("amadou")
 	authority.request_place(1, "", {"kind": "entity", "id": burning})
@@ -5797,7 +5800,7 @@ func _test_review_fixes() -> void:
 
 	var lg := {"type": "log", "species": "oak", "condition": "punky", "length": 3.0, "radius": 0.15}
 	var txt := TreeLogic.describe(lg)
-	check(txt.contains("Punky (rotting)") and not txt.contains(", punky"), "a log names its condition (%s)" % txt)
+	check(txt.contains("Rotting") and not txt.contains(", rotting"), "a log names its condition (%s)" % txt)
 
 	var was_us := Units.imperial()
 	Units.set_imperial(false, false)
@@ -6311,7 +6314,7 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 			return {"chosen": false}
 		return _work_any(wid)
 	r = make.call("hammerstone", "", "", "map_stone")
-	check(r.get("completed", false) and authority.count_item(1, "map_stone") == 1, "a flat fieldstone pecked with a hammerstone becomes a crude stone map")
+	check(r.get("completed", false) and authority.count_item(1, "map_stone") == 1, "a flat fieldstone chipped with a hammerstone becomes a crude stone map")
 	r = make.call("birch_bark", "birch_bark", "dry", "map_bark")
 	check(r.get("completed", false) and authority.count_item(1, "map_bark") == 1, "a sheet of birch bark becomes a bark map")
 	authority.give_stack(1, Quality.make_stack("cordage", 4))
@@ -6880,7 +6883,7 @@ func _test_m4_mortar(site: Vector3i) -> void:
 	authority.survival_frozen = true
 	_clear_inv()
 	authority.cure_now()
-	check(not GameData.recipe("mortar_stone").is_empty(), "there is a recipe for a stone mortar (pecked with a hammerstone)")
+	check(not GameData.recipe("mortar_stone").is_empty(), "there is a recipe for a stone mortar (chipped with a hammerstone)")
 	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
 	_stand(at + Vector3(0, 0, -1.0))
 	authority.give_stack(1, Quality.make_stack("mortar_stone"))
@@ -6925,9 +6928,9 @@ func _test_m4_mortar(site: Vector3i) -> void:
 	check(r.get("action", "") == "pick_up_mortar" and entities.get_entity(mid).is_empty(), "then the empty mortar")
 	# What flour and meal are for, and ground acorns leach faster.
 	check(GameData.item("cattail_flour").get("cooks_into", "") == "cattail_flatbread" and GameData.item("cattail_flour").get("boils_into", "") == "cattail_gruel",
-		"cattail flour bakes into flatbread and boils into gruel")
+		"cattail flour bakes into flatbread and boils into porridge")
 	check(GameData.item("acorn_meal").get("cooks_into", "") == "acorn_flatbread" and GameData.item("acorn_meal").get("boils_into", "") == "acorn_gruel",
-		"acorn meal bakes into flatbread and boils into gruel")
+		"acorn meal bakes into flatbread and boils into porridge")
 	check(float(GameData.item("acorn_grits")["leach_h"]) < float(GameData.item("acorns")["leach_h"]) and Boiling.boil_minutes("acorn_grits") < Boiling.boil_minutes("acorns"),
 		"ground acorns leach faster than whole ones")
 	check(float(Spoilage.def_of("cattail_flour")["keeps_h"]) > float(Spoilage.def_of("cattail_root")["keeps_h"]), "flour keeps longer than fresh roots")
@@ -7011,7 +7014,7 @@ func _test_m4_sparks(site: Vector3i) -> void:
 	_give_raw("chert_nodule", "chert", "sound")
 	tick(5000)
 	r = authority.request_swing(1, _fire_at(fid))
-	check(not r.get("ok", true), "pyrite sparks die in fresh (damp) tinder without amadou")
+	check(not r.get("ok", true), "pyrite sparks die in fresh (damp) tinder without fungus tinder")
 	# Dry tinder: sparks alone light it, faster than a fire drill.
 	entities.get_entity(fid)["tinder"] = {"material": "birch_bark", "condition": "retted"}
 	var plain := 0
@@ -7037,7 +7040,7 @@ func _test_m4_sparks(site: Vector3i) -> void:
 		with_amadou += 1
 		if r.get("lit", false):
 			break
-	check(r.get("lit", false) and with_amadou < plain and authority.count_item(1, "amadou") == 1, "caught on amadou the sparks take fewer strikes (%d) and use one amadou" % with_amadou)
+	check(r.get("lit", false) and with_amadou < plain and authority.count_item(1, "amadou") == 1, "caught on fungus tinder the sparks take fewer strikes (%d) and use one fungus tinder" % with_amadou)
 	entities.remove(fid)
 	f = Fires.make_fire(at)
 	f["stage"] = "laid"
@@ -7048,7 +7051,7 @@ func _test_m4_sparks(site: Vector3i) -> void:
 		r = authority.request_swing(1, _fire_at(fid))
 		if r.get("lit", false) or not r.get("ok", true):
 			break
-	check(r.get("lit", false) and authority.count_item(1, "amadou") == 0, "with amadou, sparks light even fresh tinder")
+	check(r.get("lit", false) and authority.count_item(1, "amadou") == 0, "with fungus tinder, sparks light even fresh tinder")
 	entities.remove(fid)
 	_clear_inv()
 
@@ -7171,10 +7174,10 @@ func _test_m4_bowls_storage(site: Vector3i) -> void:
 	_clear_inv()
 	authority.give(1, "acorn_gruel", 1)
 	r = authority.request_eat(1, _addr_of("acorn_gruel"))
-	check(not r.get("ok", true) and authority.count_item(1, "acorn_gruel") == 1, "gruel can't be eaten without a bowl")
+	check(not r.get("ok", true) and authority.count_item(1, "acorn_gruel") == 1, "porridge can't be eaten without a bowl")
 	authority.give_stack(1, Quality.make_stack("wooden_bowl"))
 	r = authority.request_eat(1, _addr_of("acorn_gruel"))
-	check(authority.count_item(1, "acorn_gruel") == 0, "with a bowl, gruel is eaten")
+	check(authority.count_item(1, "acorn_gruel") == 0, "with a bowl, porridge is eaten")
 	_clear_inv()
 	# Lidded bark box: placed grid storage (Storage); food keeps longer, sealed longer still.
 	_stand(at + Vector3(0, 0, -1.0))
@@ -7338,7 +7341,7 @@ func _test_wild_foods() -> void:
 		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
 		check(r.get("absconded", false) and not Bees.bees_in(authority, hive), "taking the last comb drives the colony out")
 		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
-		check(r.get("action", "") == "gather_brood" and authority.count_item(1, "brood_comb") == 1, "the brood comb is left in the abandoned nest (question 1042)")
+		check(r.get("action", "") == "gather_brood" and authority.count_item(1, "brood_comb") == 1, "the comb with bee grubs is left in the abandoned nest (question 1042)")
 		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
 		check(not r.get("ok", true) and Bees.combs(authority, hive) == 0, "an abandoned hive has no comb")
 		clock.hours += float(Bees.cfg()["abscond_hours"]) + 0.1
@@ -7597,7 +7600,7 @@ func _test_m41_animals(site: Vector3i) -> void:
 
 
 func _test_m41_coppice() -> void:
-	print("-- M4.1 coppice: hazel and willow give poles and withies")
+	print("-- M4.1 coppice: hazel and willow give poles and willow rods")
 	var hz := []
 	var wl := []
 	for e in entities.of_type("plant"):
@@ -7605,7 +7608,7 @@ func _test_m41_coppice() -> void:
 			hz.append(e)
 		elif e["species"] == "willow":
 			wl.append(e)
-	check(hz.size() > 5 and wl.size() > 5, "the world has hazel coppice in the forest and willow on the banks (%d, %d)" % [hz.size(), wl.size()])
+	check(hz.size() > 5 and wl.size() > 5, "the world has hazel thicket in the forest and willow on the banks (%d, %d)" % [hz.size(), wl.size()])
 	var ok_bank := true
 	var maxd := 0.0
 	for e in wl:
@@ -7636,7 +7639,7 @@ func _test_m41_coppice() -> void:
 		swings += 1
 	var pole = Inventory.get_slot(authority.inventory(1), _addr_of("pole"))
 	check(authority.count_item(1, "pole") == 2 and authority.count_item(1, "withies") == 4 and pole != null and pole["state"]["parts"][0]["material"] == "hazel",
-		"a hand axe cuts a hazel coppice (%d swings) into 2 green hazel poles and 4 withies" % swings)
+		"a hand axe cuts a hazel thicket (%d swings) into 2 green hazel poles and 4 willow rods" % swings)
 	check(Gathering.dig_plant_swings(e, "chert_flake") > Gathering.dig_plant_swings(e, "stone_hand_axe"), "a sharp flake cuts shoots slower than an axe")
 	check(GameData.recipe("wooden_spear")["input"] == "pole", "a wooden spear is carved from a pole (decided by Block)")
 	_clear_inv()
@@ -7644,7 +7647,7 @@ func _test_m41_coppice() -> void:
 
 
 func _test_m41_traps(site: Vector3i) -> void:
-	print("-- M4.1 traps: snares, deadfalls, fish traps, gorges; leister, bast and sinew cord")
+	print("-- M4.1 traps: snares, deadfalls, fish traps, gorges; fish spear, inner bark and sinew cord")
 	check(site != Vector3i(-1, -1, -1), "found a flat site for the trap tests")
 	var saved_hours := clock.hours
 	var saved_pos: Vector3 = authority.players[1]["pos"]
@@ -7726,12 +7729,12 @@ func _test_m41_traps(site: Vector3i) -> void:
 	check(r.get("ok", false) and authority.count_item(1, "meat_raw") == 0, "baited with raw meat, it is set")
 	entities.remove(int(r.get("id", -1)))
 	# The leister is made for fish.
-	check(Hunting.damage("leister", "strike", 50.0) * 3.0 > Hunting.damage("wooden_spear", "strike", 50.0), "a leister strikes fish far harder than its plain damage")
+	check(Hunting.damage("leister", "strike", 50.0) * 3.0 > Hunting.damage("wooden_spear", "strike", 50.0), "a fish spear strikes fish far harder than its plain damage")
 	# Inner-bark and sinew cord.
 	var bast := Crafting.output_stack({"src": Quality.make_stack("withies"), "recipe": "bast_cord", "taken": {}, "surface": "ground"}, {}, "hands", -1.0)
 	var sin := Crafting.output_stack({"src": Quality.make_stack("sinew"), "recipe": "sinew_cord", "taken": {}, "surface": "ground"}, {}, "hands", -1.0)
 	check(bast.get("item", "") == "cordage" and bast["state"]["parts"][0]["material"] == "willow_bast" and sin["state"]["parts"][0]["material"] == "sinew",
-		"withies twist into inner-bark cord and sinew into sinew cord")
+		"willow rods twist into inner-bark cord and sinew into sinew cord")
 	_clear_inv()
 	clock.hours = saved_hours
 	_put_player(saved_pos)
@@ -7875,7 +7878,7 @@ func _test_m41_weaving(site: Vector3i) -> void:
 	var clean := _weave_trap(site, 0)
 	var cs: Dictionary = clean.get("output", {})
 	check(clean.get("completed", false) and cs.get("item", "") == "fish_trap" and authority.count_item(1, "withies") == 0 and authority.count_item(1, "root_lashing") == 0,
-		"every crossing matched: a fish trap, using 15 withies and 2 root lashing")
+		"every crossing matched: a fish trap, using 15 willow rods and 2 root lashing")
 	var sloppy := _weave_trap(site + Vector3i(2, 0, 0), 3)
 	check(sloppy.get("completed", false) and float(sloppy["output"]["q"]) < float(cs["q"]),
 		"wrong crossings lower its quality (%d vs %d)" % [roundi(float(sloppy["output"]["q"])), roundi(float(cs["q"]))])
@@ -7940,7 +7943,7 @@ func _test_m41_hides(site: Vector3i) -> void:
 	check(rack["stacks"][0]["item"] == "hare_rawhide", "a scraped pelt dries stiff into rawhide on the rack")
 	var thong := Crafting.output_stack({"src": Quality.make_stack("wolf_rawhide"), "recipe": "thong_wolf", "taken": {}, "surface": "ground"}, {}, "chert_flake", 50.0)
 	check(thong.get("item", "") == "cordage" and int(thong["count"]) == 8 and thong["state"]["parts"][0]["material"] == "rawhide",
-		"wolf rawhide cuts into 8 lengths of rawhide thong")
+		"wolf rawhide cuts into 8 lengths of rawhide strip")
 	check(WaterContainers.holds_water("rawhide_bag") and HotStones.is_vessel_item("rawhide_bag") and Sealing.leak_rate("rawhide_bag") < Sealing.leak_rate("bark_tub"),
 		"a rawhide boiling bag holds water for hot-stone boiling and leaks less than a bark tub")
 	# Brain tanning, then smoke by a fire; a smudge of green grass speeds it.
@@ -8464,7 +8467,7 @@ func _test_m41_bows(site: Vector3i) -> void:
 	var r := _work_with(_lay_and_choose("withies", "arrow", site + Vector3i(2, 0, 0)), {"carve": "chert_flake"})
 	var arrow: Dictionary = r.get("output", {})
 	check(r.get("completed", false) and arrow.get("item", "") == "arrow" and arrow["state"]["mods"].has(1.15) and authority.count_item(1, "feathers") == 0,
-		"a withy, an arrowhead, birch tar, feathers and sinew make an arrow")
+		"a willow rod, an arrowhead, birch tar, feathers and sinew make an arrow")
 	check(GameData.item("arrow")["category"] == "ammo" and Inventory.stack_limit("arrow") > 1, "arrows are ammunition and stack")
 	var inv := authority.inventory(1)
 	var a2 := arrow.duplicate(true)
@@ -8609,7 +8612,7 @@ func _test_m41_raiders(site: Vector3i) -> void:
 	authority.give_stack(1, Quality.make_stack("cordage", 4))
 	var r := _work_with(_lay_and_choose("pole", "raised_cache", site), {})
 	check(r.get("completed", false) and authority.count_item(1, "raised_cache") == 1 and authority.count_item(1, "pole") == 0
-		and authority.count_item(1, "withies") == 0, "three poles, eight withies and four cordage lash into a raised food cache")
+		and authority.count_item(1, "withies") == 0, "three poles, eight willow rods and four cordage lash into a raised food cache")
 	check(not Storage.carry_full("raised_cache"), "the raised cache stays put once its food is in")
 	_clear_inv()
 	authority.survival_frozen = false
@@ -9067,7 +9070,7 @@ func _test_beams(site: Vector3i) -> void:
 	var oak := Beams.span_limit_m(_beam_stack("hewn_beam", 1, "oak", "seasoned"))
 	var spruce := Beams.span_limit_m(_beam_stack("hewn_beam", 1, "spruce", "seasoned"))
 	var punky := Beams.span_limit_m(_beam_stack("hewn_beam", 1, "oak", "punky"))
-	check(oak > 5.0 and oak <= 8.0 and spruce < 4.0 and punky < spruce, "seasoned oak spans %s, spruce %s, punky oak %s" % [
+	check(oak > 5.0 and oak <= 8.0 and spruce < 4.0 and punky < spruce, "seasoned oak spans %s, spruce %s, rotting oak %s" % [
 		Units.length(oak, 1), Units.length(spruce, 1), Units.length(punky, 1)])
 	# A clear floor with two earth piers 2 high, 4 blocks apart.
 	var put := func(x: int, y: int, z: int, m: int) -> void:
@@ -9171,7 +9174,7 @@ func _test_beams(site: Vector3i) -> void:
 	id = int(r.get("beam", -1))
 	rec = authority.beams.get(id, {})
 	check(r.get("ok", false) and w.get_block(foot.x, foot.y, foot.z) == p11 and w.get_block(foot.x + 1, f0 + 1, foot.z) == p11
-		and rec.get("pitch", "") == "1_1" and int(r.get("used", 0)) == 2, "a rafter pole climbs east at 1:1 to the ridge aimed at (%s)" % str(r.get("reason", "")))
+		and rec.get("pitch", "") == "1_1" and int(r.get("used", 0)) == 2, "a rafter climbs east at 1:1 to the ridge aimed at (%s)" % str(r.get("reason", "")))
 	authority.players[1]["last_swing"] = -100000
 	r = Beams.take_down(authority, 1, foot * 2)
 	check(r.get("ok", false) and _have("rafter") == 2, "taking the rafter down gives both poles back")
@@ -9432,7 +9435,7 @@ func _test_m41_species(site: Vector3i) -> void:
 	check(bare.get("item", "") == "red_deer_hide_bare" and leather.get("item", "") == "hide_brained" and int(leather.get("count", 0)) == 3,
 		"a dehaired red deer hide brain-tans into 3 hides' worth of leather")
 	check(GameData.item("fox_pelt_brained")["smokes_into"] == "fox_fur" and GameData.item("beaver_pelt_scraped")["dries_into"] == "beaver_rawhide"
-		and GameData.recipe("thong_boar")["output"] == "cordage", "fox and beaver pelts tan into fur; boar rawhide cuts into thong")
+		and GameData.recipe("thong_boar")["output"] == "cordage", "fox and beaver pelts tan into fur; boar rawhide cuts into strip")
 	# Traps catch the new species; the fox raids stored food.
 	check((Traps.kind_cfg("pit_cover")["catch"] as Dictionary).has("red_deer") and (Traps.kind_cfg("fish_trap")["catch"] as Dictionary).has("eel")
 		and (Traps.kind_cfg("fishing_net")["catch"] as Dictionary).has("perch"), "pit traps take deer and boar, fish traps eels, nets perch and pike")
@@ -9558,7 +9561,7 @@ func _test_m41_antler_and_more(site: Vector3i) -> void:
 		"a pole, a barbed antler point and cordage make a harpoon")
 	var htd := ToolDefs.tool_data("harpoon")
 	check(float(htd["strike"]["fish_mult"]) > float(ToolDefs.tool_data("leister")["strike"]["fish_mult"]) and Hunting.can_throw("harpoon") and HeldModels.has_model("harpoon"),
-		"the barbed harpoon holds fish better than the leister and can be thrown")
+		"the barbed harpoon holds fish better than the fish spear and can be thrown")
 	# Tusk scraper: fleshes hides faster than stone.
 	var ts := Crafting.output_stack({"src": Quality.make_stack("boar_tusk"), "recipe": "tusk_scraper", "taken": {}, "surface": "stone"}, {}, "chert_flake", 50.0)
 	check(ts.get("item", "") == "tusk_scraper" and Crafting.strike_seconds({"tool": "scrape", "seconds": 1.0}, "tusk_scraper", 50.0) < Crafting.strike_seconds({"tool": "scrape", "seconds": 1.0}, "scraper", 50.0),
@@ -9714,14 +9717,14 @@ func _test_mat_bed(mb: Vector3i) -> void:
 
 
 func _test_m41_camp_and_drive(site: Vector3i) -> void:
-	print("-- M4.1 leftovers: woven mat, withy basket, wet fur, hide-lined pit, drive fences")
+	print("-- M4.1 leftovers: woven mat, willow-rod basket, wet fur, hide-lined pit, drive fences")
 	check(site != Vector3i(-1, -1, -1), "found a flat site for the camp tests")
 	var saved_pos: Vector3 = authority.players[1]["pos"]
 	authority.survival_frozen = true
 	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
 	# A woven reed mat: laid like leaf bedding, and warmer to sleep on.
 	check(GameData.recipe("woven_mat").get("kind", "") == "weave" and GameData.recipe("withy_pack_basket").get("kind", "") == "weave",
-		"the reed mat and the withy pack basket are woven")
+		"the reed mat and the willow-rod pack basket are woven")
 	_clear_inv()
 	authority.give_stack(1, Quality.make_stack("woven_mat", 1))
 	_select("woven_mat")
@@ -9742,7 +9745,7 @@ func _test_m41_camp_and_drive(site: Vector3i) -> void:
 	# The withy pack basket: a worn back container with a bigger grid.
 	var wb := GameData.item("withy_pack_basket")
 	check(wb.get("wear", "") == "back" and int((wb["container"]["grid"] as Array)[0]) * int((wb["container"]["grid"] as Array)[1]) >= 8,
-		"the withy pack basket is worn on the back")
+		"the willow-rod pack basket is worn on the back")
 	# Wet fur: soaks with you, dries slowly worn, fast on a rack by a fire.
 	_clear_inv()
 	var inv := authority.inventory(1)

@@ -96,7 +96,7 @@ static func _crucible(t, a: GameAuthority, site: Vector3i) -> void:
 	var out: Dictionary = res.get("output", {})
 	t.check(str(out.get("item", "")) == "unfired_crucible", "coiling it gives an unfired crucible")
 	t.check(bool(out.get("temper_grog", false)) and a.count_item(1, "sand") == 1,
-		"the crucible is grog-tempered by its fireclay; the sand carried is left alone")
+		"the crucible is grog-filled by its fireclay; the sand carried is left alone")
 	# Pit-fire it: dry, grog-tempered, hard-fired.
 	var st := out.duplicate(true) if not out.is_empty() else Quality.make_stack("unfired_crucible")
 	st["dry"] = 1.0

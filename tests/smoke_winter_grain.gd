@@ -35,7 +35,7 @@ static func _grow(a: GameAuthority, id: int, from_h: float, to_h: float) -> floa
 
 
 static func run(t, site: Vector3i) -> void:
-	print("-- winter grains: autumn-sown einkorn and barley overwinter, frost kills other crops")
+	print("-- winter grains: autumn-sown einkorn wheat and barley overwinter, frost kills other crops")
 	var a: GameAuthority = t.authority
 	var w: VoxelWorld = t.world
 	t.check(site != Vector3i(-1, -1, -1), "found a flat site for the winter grain tests")
@@ -61,7 +61,7 @@ static func run(t, site: Vector3i) -> void:
 	var ein := _crop(a, "wild_einkorn", plots[0], sow_h)
 	var ripe := _grow(a, ein, sow_h, summer2 + sd * day)
 	var e := a.entities.get_entity(ein)
-	t.check(ripe > 0.0, "autumn-sown einkorn lives through the winter and ripens")
+	t.check(ripe > 0.0, "autumn-sown einkorn wheat lives through the winter and ripens")
 	if ripe > 0.0:
 		t.check(Calendar.season(ripe) == "summer" and Calendar.day_of_season(ripe) <= 14,
 			"it ripens early the next summer (%s)" % Calendar.date_text(ripe))

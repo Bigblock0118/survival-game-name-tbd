@@ -566,7 +566,7 @@ static func aabb_of(e: Dictionary) -> AABB:
 ## Player-facing lines: the piece, whether it turns, the power on its network.
 static func describe(a: GameAuthority, e: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
-	out.append({"shaft": "Line shaft", "gear": "Gear box", "pulley": "Belt pulley"}.get(str(e.get("kind", "")), "Shaft"))
+	out.append({"shaft": "Drive shaft", "gear": "Gear box", "pulley": "Belt pulley"}.get(str(e.get("kind", "")), "Shaft"))
 	var net := net_for(a, int(e["id"]))
 	if net.is_empty() or (net["sources"] as Array).is_empty():
 		out.append("not joined to a mill")
