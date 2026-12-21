@@ -85,6 +85,30 @@ func _ready() -> void:
 	_start_world()
 	hud.show_loading("")
 	_ready_done = true
+	_start_frame_budget()
+
+
+## Background work shares one budget a frame, filled up to the frame target
+## (FrameBudget; Block, 2026-12-21): each frame's pool is worked out as it
+## starts, and its own time stops where the drawing begins.
+func _start_frame_budget() -> void:
+	FrameBudget.install(get_viewport().get_viewport_rid())
+	get_tree().process_frame.connect(_frame_started)
+	RenderingServer.frame_pre_draw.connect(_frame_drawing)
+
+
+func _frame_started() -> void:
+	FrameBudget.begin_frame()
+
+
+func _frame_drawing() -> void:
+	FrameBudget.mark_end()
+
+
+func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_frame_drawing):
+		RenderingServer.frame_pre_draw.disconnect(_frame_drawing)
+	FrameBudget.uninstall()
 
 
 ## Make the regions the authority would otherwise build at once in its first
