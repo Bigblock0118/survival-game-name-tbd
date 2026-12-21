@@ -167,7 +167,10 @@ static func _machines(t, a: GameAuthority, ids: Dictionary) -> void:
 	var need := float(Machines.batch(me)["joules"]) * 4.0
 	var got := DriveTrain.energy_j(a, ids["machine"], 0.1)
 	t.check(got > 0.0, "power reaches the stamps through the shafts (%.0f kJ in six minutes)" % (got / 1000.0))
-	Machines.step(a, ids["machine"], me, need / maxf(1.0, got) * 0.1 + 0.05)
+	for i in ceili(need / maxf(1.0, got)) + 2:   # in short steps: the tests' air is still, a catch-up would read no wind
+		mill["w"] = 800.0
+		mill["w_h"] = a.clock.hours
+		Machines.step(a, ids["machine"], me, 0.1)
 	var made := 0
 	for d in me["done"]:
 		if str(d["item"]) == str(en["item"]):

@@ -13,6 +13,6 @@ It builds on the mills (`docs/roadmap/mills.md`), the hand threshing and crushin
 - **First draft, branch `claude/project-thread-p1xh7i`** (stacked on the mills branch `claude/project-thread-mcc1mf`): `DriveTrain` (shafts, gear boxes, pulleys, rope belts, networks, sharing the power), `Machines` (stamp mill, threshing drum, rope walk), `DriveViews`, voxel art from `tools/items/power_art.py` (preview `previews/power/power_v1.png` in the project files).
   How it works: `docs/design/mechanical-power.md`.
   Open questions 1524 to 1527 (`docs/questions/q1520-mechanical-power.md`).
-- **Waiting on:** the threshing and crushing branch (items `crushes_into`, `threshes_into`, `winnows_into`) and the spinning wheel branch (items `twine`, `rope`); the machines read those and are checked once both are merged in.
-  Like the mills, nothing here goes to main before Block's playtest of the current fixes is done (Block, 2026-12-21).
-- **Next step:** merge in the two sibling branches, check each machine end to end, Block's look at the art preview, a field guide picture.
+- **Merged in:** the threshing and crushing branch (pull request 370: items' `crushes_into`, `threshes_into`, `winnows_into`) and the spinning wheel branch (pull request 368: `twine`, `rope`); each machine is checked end to end in `tests/smoke_power.gd`.
+  Like the mills, nothing here goes to main before Block's playtest of the current fixes is done (Block, 2026-12-21), and it waits on those two pull requests.
+- **Next step:** Block's look at the art preview, answers to 1524 to 1527, a field guide picture; then ready for review once the mills, cordage and threshing pull requests are in.
