@@ -12,6 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-21): (a), wait for roof weathering, which will cover boughs and thatch together.**
 1142. **Brush wall warmth:** built at insulation 0.25 (bare wattle 0.2, a bough roof 0.3).
       Options: (a) **keep** (recommended: a windbreak, not a wall); (b) raise it toward daubed wattle.
+     **Answered by Block (2026-12-21): (a), keep brush wall insulation at 0.25.**
 1143. **What a pole upright carries:** built to carry anything a wooden post carries.
       Options: (a) **only light roofs** (boughs, thatch, bark) and walls, not beams of hewn timber or sod roofs (recommended: realistic for a thin pole); (b) keep it like a post.
      **Answered by Block (2026-12-21): (a), a pole upright carries only light roofs (boughs, thatch, bark) and walls, not hewn beams or sod roofs. NEEDS CODE.**
@@ -23,9 +24,13 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-21): (a), moss or clay pressed into dry stone raises its insulation like a chinked log wall. NEEDS CODE.**
 1146. **Daub drying:** daub works at once, with no drying time, and rain doesn't wash it.
       Options: (a) **keep it simple for now** (recommended); (b) fresh daub dries over a day and is weaker until then; (c) rain on an unroofed daubed wall slowly wears it back to wattle.
+     **Answered by Block (2026-12-21): (a), keep daub simple: works at once, rain doesn't wash it.**
 1147. **Log wall amounts:** 1 wall log (hewn from 1 raw timber) a block; chinking takes 2 sphagnum or 1 daub.
       Options: (a) **keep** (recommended); (b) 2 wall logs a block, closer to real log sizes.
+     **Answered by Block (2026-12-21): (a), keep 1 wall log a block.**
 1148. **Cob:** 2 clay, 2 sand and 2 chopped grass make 4 cells, which stand at once and keep heat in at 0.6.
       Options: (a) **keep** (recommended); (b) cob slumps until it dries over a day or two, so walls go up a lift at a time.
+     **Answered by Block (2026-12-21): (a), keep cob standing at once.**
 1149. **Gravel paths and obsidian:** a gravel path walks like a packed trail (12% quicker than open ground) and never wears; obsidian fragments fit as dry stone like other rubble.
       Options: (a) **keep both** (recommended); (b) gravel paths quicker than trails; (c) obsidian dry stone cuts bare hands that collect it.
+     **Answered by Block (2026-12-21): (a), keep both gravel paths and obsidian dry stone as built.**
