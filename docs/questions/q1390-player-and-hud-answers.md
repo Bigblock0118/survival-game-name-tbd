@@ -6,7 +6,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 1390. **In a one-life co-op world, whose death ends the world?** Built: any player's death ends the world for everyone, and everyone gets the end screen with Main menu only (the dying player's names the cause, the others' says who died).
       Options: (a) **any death ends it for all** (recommended: "death ends that world's save" read plainly, one rule for solo and co-op); (b) only that player is out for good and the others play on; (c) the world ends only when every player is dead.
-      Open.
+      **Answered by Block (2026-12-21, on a card): (b), only the player who dies is out for good and the others play on.** This reverses what is built (any death ends the world for everyone), so it needs code, sent to the coordinator.
+      What the dead player can do afterwards (watch the others, leave, see their own end screen) is open: question 1700.
 1391. **What happens to an ended one-life world's files?** Built: the world stays in the Load game list, marked "Ended: ... died of ... on Day N. It can't be played again.", with no Load, and Delete still works; its saves stay on disk, and no more saves are made after the death.
       While a one-life world is going, Load last save (F9, Esc menu) is refused and its Older saves list is hidden, so a death can't be taken back by loading.
       Options: (a) **keep it as built** (recommended: you can still see how it ended, and nothing is deleted without you); (b) delete the saves at once when the world ends; (c) keep it loadable for looking around but not for playing.
