@@ -75,7 +75,8 @@ const NEAR_KEEP_M := 48.0     # and keeps them until all of it is further than t
 const WANT_STEP_M := 1.0      # the columns to draw are found again once the player has moved this far
 const LEVELS_STEP_M := 0.5    # the levels shown are found again once the camera has moved this far
 const APPEAR_SECONDS := 0.6   # a newly found column's clumps come in over this
-const SCAN_BUDGET_US := 3000   # time a frame spends finding stands
+const SCAN_BUDGET_US := 3000   # most time a frame spends finding stands (FrameBudget may give less)
+var _budget_us := SCAN_BUDGET_US   # this frame's share (FrameBudget.take)
 ## Detail levels: how many times larger each level's cubes are, and the
 ## camera distances over which a clump hands over to the next level
 ## ([from, to] in metres, moved per clump by up to LOD_JITTER_M either way).
@@ -208,7 +209,10 @@ func _process_step(delta: float) -> void:
 		_seen_grass = grass_v
 		_queue_growing()
 	_check_some(delta)
-	_work(Time.get_ticks_usec(), p)
+	var tw := Time.get_ticks_usec()
+	_budget_us = FrameBudget.take(SCAN_BUDGET_US)   # from the frame's shared background budget
+	_work(tw, p)
+	FrameBudget.spend(tw)
 	_flush_tiles()
 	_show_levels()
 
@@ -351,7 +355,7 @@ func _check(cc: Vector2i) -> void:
 ## column is scanned a few rows a frame (a whole column at once held a frame
 ## for about 15 ms).
 func _work(t0: int, p: Vector3) -> void:
-	while Time.get_ticks_usec() - t0 < SCAN_BUDGET_US:
+	while Time.get_ticks_usec() - t0 < _budget_us:
 		if not _redraw.is_empty():
 			var rc: Vector2i = _redraw.pop_back()
 			_redraw_has.erase(rc)
@@ -545,7 +549,7 @@ func _scan_rows(t0: int) -> bool:
 	var x0 := cc.x * VoxelDefs.CHUNK
 	var z0 := cc.y * VoxelDefs.CHUNK
 	while int(_job["z"]) < VoxelDefs.CHUNK:
-		if Time.get_ticks_usec() - t0 >= SCAN_BUDGET_US:
+		if Time.get_ticks_usec() - t0 >= _budget_us:
 			return false
 		var lz := int(_job["z"])
 		var row := TallGrass.row_stands(world, cc, lz)
@@ -559,7 +563,7 @@ func _scan_rows(t0: int) -> bool:
 		var n := fi.size() / 4
 		var i := int(_job["laid"])
 		while i < n:
-			if (i & 3) == 0 and Time.get_ticks_usec() - t0 >= SCAN_BUDGET_US:
+			if (i & 3) == 0 and Time.get_ticks_usec() - t0 >= _budget_us:
 				_job["laid"] = i
 				return false
 			var o := i * 4
