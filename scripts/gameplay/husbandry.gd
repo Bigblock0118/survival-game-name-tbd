@@ -435,7 +435,7 @@ static func _breed(a: GameAuthority, id: int, e: Dictionary, pen: Dictionary) ->
 	var inside: Dictionary = pen["inside"]
 	var mates := 0
 	var crowd := 0
-	for o in a.entities.typed("animal"):
+	for o in a.entities.typed_shared("animal"):
 		if not is_kept(o) or int(o["id"]) == id:
 			continue
 		var k := Vector2i(floori((o["pos"] as Vector3).x), floori((o["pos"] as Vector3).z))
