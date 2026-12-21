@@ -68,13 +68,13 @@ static func _build(crank: int, mash: String, rows: int, juice: String, level: in
 	for i in 6:
 		var a := TAU * float(i) / 6.0
 		var c := Vector3(cos(a) * 0.17, 0.0, sin(a) * 0.17)
-		g.clear_box(c + Vector3(-0.012, 0.16, -0.012), c + Vector3(0.012, 0.34, 0.012))   # gaps between the slats
+		g.clear_box(c + Vector3(-0.02, 0.14, -0.02), c + Vector3(0.02, 0.36, 0.02))   # gaps between the slats
 	var fill := 0.1
 	if mash != "" and rows > 0:
 		fill = 0.1 + 0.27 * float(rows) / float(JuicePress.cfg().get("max_load", 6))
 		g.tube(Vector3(0, 0.1, 0), Vector3(0, fill, 0), 0.14, 0.14, MASH.get(mash, MASH["berry_mash"]))
-	# The pressing board rests on the mash.
-	g.tube(Vector3(0, fill, 0), Vector3(0, fill + 0.04, 0), 0.14, 0.14, WOOD)
+	# The pressing board rests on the mash, a little narrower, so the mash shows round it.
+	g.tube(Vector3(0, fill, 0), Vector3(0, fill + 0.04, 0), 0.08, 0.08, WOOD)
 	# Frame: two uprights and the crossbeam.
 	g.box(Vector3(-0.32, 0.0, -0.05), Vector3(-0.25, 0.92, 0.05), WOOD)
 	g.box(Vector3(0.25, 0.0, -0.05), Vector3(0.32, 0.92, 0.05), WOOD)
