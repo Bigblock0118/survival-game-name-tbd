@@ -854,7 +854,7 @@ func _test_quality() -> void:
 	check(pr["capped"] and _approx(pr["mod"], 0.6) and float(poor["q"]) < float(good["q"]) - 20.0,
 		"rotting pine haft + bad work: %s %d vs default %s %d" % [Quality.tier(poor["q"]), roundi(poor["q"]), Quality.tier(good["q"]), roundi(good["q"])])
 	var lines := Quality.describe(poor)
-	check(lines.size() >= 5 and "\n".join(lines).to_lower().contains("punky"), "inspect text explains parts, cap and modifiers (%d lines)" % lines.size())
+	check(lines.size() >= 5 and "\n".join(lines).to_lower().contains("rotting"), "inspect text explains parts, cap and modifiers (%d lines)" % lines.size())
 	report["default_tool_quality"] = {}
 	for id in GameData.items():
 		if ToolDefs.is_tool_item(id):
