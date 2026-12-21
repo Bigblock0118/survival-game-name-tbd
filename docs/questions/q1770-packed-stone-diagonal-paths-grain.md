@@ -11,6 +11,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1771. **How the packed dry stone looks beside the plain stone:** the moss-packed stone shows a lumpy green cushion of moss in its joints, the clay-packed stone matte tan-brown daub with finger swipes and chopped-grass flecks, on all six rocks; on sandstone the clay is close to the stone's own colour.
       Options: (a) **as built** (recommended: the joints still read as the dark lines of the stone); (b) darker, browner clay on sandstone only; (c) more daub over the stone faces so a clay wall reads as clay at a distance.
       Recommended: (a).
+      **Answered by Block (2026-12-21, on a card): (a), as built.**
 1772. **Do the log wall seams get the same two looks:** the log wall (question 1146) still has one look for its filled seams (moss and daub alike).
       Options: (a) leave it (recommended until Block plays with both); (b) a moss and a daub look for the log wall too, as for dry stone.
       Recommended: (a).
