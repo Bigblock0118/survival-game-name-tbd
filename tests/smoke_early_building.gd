@@ -22,6 +22,7 @@ static func run(t, site: Vector3i) -> void:
 	_pieces(t, a, w, site)
 	_finishes(t, a, w, site)
 	_tamping(t, a, w, site)
+	_rammer(t, a, w, site)
 	_dry_stone(t, a, w, site)
 	_gravel_and_cob(t, a, w, site)
 	t._clear_inv()
@@ -31,9 +32,9 @@ static func run(t, site: Vector3i) -> void:
 
 static func _data(t) -> void:
 	var recipes := GameData.recipes()
-	for rid in ["brush_wall", "pole_upright", "daub", "wall_log", "cob"]:
+	for rid in ["brush_wall", "pole_upright", "daub", "wall_log", "cob", "tamping_rammer"]:
 		t.check(recipes.has(rid), "recipe %s exists" % rid)
-	for item in ["boughs", "brush_wall", "pole_upright", "daub", "wall_log", "cob"]:
+	for item in ["boughs", "brush_wall", "pole_upright", "daub", "wall_log", "cob", "tamping_rammer"]:
 		t.check(ResourceLoader.exists("res://assets/textures/items/%s.png" % item), "%s has an inventory icon" % item)
 	for ty in ["bough_roof", "bough_cap", "brush_wall", "pole_post", "daubed_wall", "log_wall", "chinked_log_wall",
 			"dry_stone_granite", "dry_stone_limestone", "dry_stone_sandstone", "dry_stone_shale", "dry_stone_basalt",
@@ -232,6 +233,47 @@ static func _tamping(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void
 	t.check(not VoxelDefs.falls(packed), "packed earth doesn't slump")
 	t.check(Tamping.wants(a, 1, mc) == false, "packed earth needs no more tamping")
 	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	w.set_block(b.x, b.y - 1, b.z, VoxelDefs.GRASS)
+	t._clear_inv()
+
+
+static func _rammer(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
+	# The purpose-made rammer (Block, 2026-12-21, Q1144 b) packs faster than a pole or raw timber.
+	t._clear_inv()
+	var rec: Dictionary = GameData.recipes()["tamping_rammer"]
+	var uses := {}
+	for stg in rec["stages"]:
+		uses.merge(stg.get("uses", {}))
+	t.check(str(rec["input"]) == "billet" and uses.get("stick", 0) == 2 and uses.get("cordage", 0) == 2,
+		"the rammer is raw timber with two sticks and two cordage lashed on")
+	var rp := float(GameData.item("tamping_rammer")["tamp"]["power"])
+	t.check(rp > float(GameData.item("billet")["tamp"]["power"]) and rp > float(GameData.item("pole")["tamp"]["power"]),
+		"the rammer adds more per swing than raw timber or a pole")
+	var vi = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/voxel_items.json"))
+	t.check(vi is Dictionary and (vi as Dictionary).has("tamping_rammer"), "the rammer has a ground model")
+	var b := site + Vector3i(0, 1, -1)
+	for y in range(b.y, b.y + 3):
+		w.set_block(b.x, y, b.z, VoxelDefs.AIR)
+	w.set_block(b.x, b.y - 1, b.z, VoxelDefs.DIRT)
+	var mc := Vector3i(b.x * 2, b.y * 2, b.z * 2)
+	t._stand(Vector3(b.x + 0.5, b.y, b.z + 2.5))
+	var target := {"kind": "voxel", "micro": mc, "normal": Vector3i(0, 1, 0)}
+	t._hold("tamping_rammer")
+	for pair in [["loose_dirt", "packed_earth"], ["loose_clay", "packed_earth"], ["loose_gravel", "packed_gravel"]]:
+		var loose := BlockRegistry.state_of(str(pair[0]))
+		var into := BlockRegistry.state_of(str(pair[1]))
+		w.set_micro(mc.x, mc.y, mc.z, loose)
+		t.check(Tamping.wants(a, 1, mc), "the rammer tamps %s" % str(pair[0]))
+		var swings := 0
+		while swings < 12 and w.get_micro(mc.x, mc.y, mc.z) == loose:
+			t.tick(5000)
+			a.request_swing(1, target)
+			swings += 1
+		var want := ceili(VoxelDefs.toughness(loose) / rp - 0.001)
+		t.check(w.get_micro(mc.x, mc.y, mc.z) == into and swings == want,
+			"the rammer packs %s into %s in %d swings (%d expected)" % [str(pair[0]), str(pair[1]), swings, want])
+	t.check(ceili(VoxelDefs.toughness(BlockRegistry.state_of("loose_dirt")) / rp - 0.001) <= 2, "the rammer packs loose dirt in two swings")
+	w.set_micro(mc.x, mc.y, mc.z, VoxelDefs.AIR)
 	w.set_block(b.x, b.y - 1, b.z, VoxelDefs.GRASS)
 	t._clear_inv()
 

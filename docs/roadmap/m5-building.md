@@ -286,12 +286,14 @@ It is modelled on Vintage Story–style building and includes shelter, because s
 - **Early building materials (asked for by Block, 2026-12-20: "early game building materials that you can build simple structures with"; Block chose all six on a card, log walls included):** first draft built on branch `claude/project-thread-si9yuo` (design in `docs/design/early-building.md`, open questions 1140 to 1149).
   - Boughs: E on a tree or felled log with a flake, knife or axe lops one (`Boughs`); they cover rafters as a bough roof and make a brush wall with stakes and sticks.
   - Pole uprights: a trimmed pole stands like a post and carries a light roof.
-  - Tamping: swinging a pole, raw timber, a post or a wall log at loose dirt or clay rams it into packed earth (`Tamping`).
+  - Tamping: swinging a pole, raw timber, a post or a wall log at loose dirt or clay rams it into packed earth (`Tamping`); the tamping rammer does it fastest.
   - Dry stone: C with rubble in hand fits it as a dry stone cell that doesn't slump (`DryStone`).
   - Daub on wattle (question 90; Block, question 330: daub first): 2 daub right-clicked onto a wattle panel make daubed wattle (`WallFinishes`).
   - Log walls: a wall log hewn from raw timber stands like a panel; 2 sphagnum or 1 daub chinks it.
   - Sand, gravel and obsidian (Block, 2026-12-20, "Yes add those" when told they had no building use): gravel tamps into a gravel path that walks like a packed trail; clay, sand and chopped grass make cob, placed as cells that stand; obsidian fragments fit as dry stone.
-  - Next: Block's answers to questions 1140 to 1149, then a field guide picture for the first shelters page.
+  - Tamping rammer (Block, 2026-12-21, answering question 1144): a purpose-built rammer (1 raw timber, 2 sticks, 2 cordage) packs loose dirt in 2 swings, clay and gravel in 3.
+    Built on branch `claude/project-thread-qritnm`; open questions 1360 to 1364.
+  - Next: Block's answers to questions 1140 to 1149 and 1360 to 1364, then a field guide picture for the first shelters page.
 
 **Suggested additions (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330):**
 
