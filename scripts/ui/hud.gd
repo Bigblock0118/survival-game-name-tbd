@@ -48,6 +48,9 @@ Hints       a note at the top right says what the next early step
             could be; H hides it, Esc → Options → Gameplay turns them off
 Goals       Tab: "Current goals" under Surroundings (click to fold)
 Units       Esc → Options... → Accessibility: metric (°C, kg, m) or US
+Options     Esc → Options...: graphics, sound, HUD size, text size;
+            for wide screens the HUD width (keeps the corner panels
+            nearer the middle) and whether the HUD grows on big screens
 Co-op       Esc menu → Co-op...: host this game, or join one by
             address (port 7777); the host saves for everyone
 Emotes      hold B, point at a gesture (wave, come here, yes, no...)

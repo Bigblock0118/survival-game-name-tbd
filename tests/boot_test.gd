@@ -287,6 +287,13 @@ func _run() -> void:
 	main.clock.hours = 12.0
 	await _frames(5)
 	print("noon light energy: ", main.sun.light_energy)
+	# The land kept around the player follows the view distance from the
+	# start, so the regions made behind the loading screen are all the first
+	# region check wants (Block's F10 runs, 2026-12-20: a 2 to 3 s freeze).
+	var view_m := float(GameSettings.get_value("graphics", "view_m"))
+	var pp: Vector3 = main.authority.players[main.local_pid]["pos"]
+	_expect(is_equal_approx(main.world.keep_m, main.keep_m_for(view_m)) and main.world.ensure_regions_near([pp], main.world.keep_m + GameAuthority.ENSURE_AHEAD_M) == 0,
+		"the regions the first region check wants were made behind the loading screen (keep %.0f m)" % main.world.keep_m)
 	# The meters and status badges follow on a slower beat than the rest of
 	# the HUD (the stutter pass, 2026-12-19); a direct call refreshes them.
 	var beats := 0
@@ -327,6 +334,9 @@ func _run() -> void:
 	_expect(errs.is_empty(), "no script errors while playing (%d: %s)" % [errs.size(), errs.slice(0, 5)])
 	print("BOOT CHECKS: %d failed" % failures)
 	print("BOOT TEST DONE")
+	# Let go of cached meshes and materials while the renderer is still there
+	# (tests/exit_cleanup.gd), so the log doesn't end in thousands of errors.
+	load("res://tests/exit_cleanup.gd").free_cached_resources()
 	quit(1 if failures > 0 else 0)
 
 
