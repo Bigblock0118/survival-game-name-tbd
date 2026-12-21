@@ -316,7 +316,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 	return AABB(p, Vector3.ONE * 0.1)
 
 
-## Solid colliders (trunks and stumps) near a position, for the mover.
+## Solid colliders (trunks, stumps, and registered systems' solid parts)
+## near a position, for the mover.
 func colliders_near(pos: Vector3) -> Array:
 	var out := []
 	var k := Vector2i(floori(pos.x / BUCKET), floori(pos.z / BUCKET))
@@ -326,6 +327,7 @@ func colliders_near(pos: Vector3) -> Array:
 				var e: Dictionary = entities[id]
 				if e["type"] == "tree" or e["type"] == "stump":
 					out.append(aabb_of(e))
+	Systems.add_colliders(self, pos, out)   # registered systems' solid parts (a rope bridge's deck)
 	return out
 
 

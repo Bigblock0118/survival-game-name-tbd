@@ -501,6 +501,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_fire(db, errors)
 	_validate_juicing(db, errors)
 	RopeLadders.validate(db, errors)
+	RopeBridges.validate(db, errors)
 	_validate_plant_species(db, errors)
 	_validate_plant_spread(db, errors)
 	_validate_plants(db, errors)
