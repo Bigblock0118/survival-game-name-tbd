@@ -46,8 +46,8 @@ const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "
 const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot", "till", "hew", "crush", "hammer"]
-const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "hew", "crush", "hammer"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "groove", "shoot", "till", "hew", "crush", "hammer"]
+const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "groove", "hew", "crush", "hammer"]
 const RECIPE_KINDS := ["pattern", "steps", "repair", "weave", "coil"]
 
 const META := "survival_game_data"
@@ -1524,6 +1524,8 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		var tamp = d["tamp"]
 		if typeof(tamp) != TYPE_DICTIONARY or float((tamp as Dictionary).get("power", 0.0)) <= 0.0 or float((tamp as Dictionary).get("swing", 0.0)) <= 0.0:
 			_err.call(w, "tamp needs power and swing above 0")
+		elif int((tamp as Dictionary).get("patch", 1)) not in [1, 2]:
+			_err.call(w, "tamp patch must be 1 or 2")
 	if d.has("lop"):
 		var lop = d["lop"]
 		if typeof(lop) != TYPE_DICTIONARY or ((lop as Dictionary).get("tools", []) as Array).is_empty() or int((lop as Dictionary).get("per_tree", 0)) < 1:
@@ -1699,6 +1701,16 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 		for d in dc["camps"]["loot"][part]:
 			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
 				errors.append("discovery.json: camp loot '%s' names an unknown item" % part)
+	var decay: Dictionary = dc.get("camps", {}).get("decay", {})
+	if dc.has("camps") and (decay.get("weights", []) as Array).size() != Camps.DECAY_STATES.size():
+		errors.append("discovery.json: camps decay weights need one number per decay state")
+	for lst in decay.get("fallen", []):
+		for d in lst:
+			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+				errors.append("discovery.json: camps decay fallen names an unknown item")
+	for d in dc.get("camps", {}).get("loot_vary", {}).get("pool", []):
+		if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+			errors.append("discovery.json: camps loot_vary pool names an unknown item")
 	var pieces: Dictionary = dc.get("camps", {}).get("lean_to_pieces", {})
 	for kind in ["post", "beam", "wall", "roof", "bed"] if dc.has("camps") else []:
 		var d = pieces.get(kind)

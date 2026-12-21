@@ -442,7 +442,7 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 			if world.is_shape_state(world.get_micro(mc.x, mc.y, mc.z)):
 				return Shapes.take_down(self, pid, mc)
 			if Tamping.wants(self, pid, mc):
-				return Tamping.tamp(self, pid, mc)   # loose earth rammed into packed earth (Block, 2026-12-20)
+				return Tamping.tamp(self, pid, mc, target)   # loose earth rammed into packed earth (Block, 2026-12-20)
 			return Digging.swing_voxel(self, pid, ht[0], ht[1], mc)
 	return _fail(pid, "")
 
@@ -525,6 +525,7 @@ func _cure_pass(spread: bool) -> void:
 	Souring.step_all(self, clock.hours - cured_until)
 	Husbandry.step_carried(self)
 	SapTaps.ferment_all(self)
+	BeeNests.drain_all(self)
 	Weirs.step(self)
 	PlantSpread.step(self)
 	Trails.fade(self, Trails.FADE_SEED_CELLS if spread else -1)

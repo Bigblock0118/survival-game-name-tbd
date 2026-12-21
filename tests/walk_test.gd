@@ -1,0 +1,122 @@
+extends SceneTree
+## Frame-time check (asked for by Block, 2026-12-21): boot the real game
+## headless on the High preset (300 m view, the most land loaded), stand a
+## moment, then walk quickly into land that isn't made yet, and fail if any
+## frame takes too long. The smoke test passed while walking froze the game
+## for seconds (every column filled looked through every camp, a region built
+## in one frame after loading, beaver ponds filled at once), because it never
+## timed whole frames of the running game.
+##
+##   godot --headless --path . -s res://tests/walk_test.gd [-- --walk=S --max-ms=MS]
+##
+## Prints the worst frames, and on a failure the parts of the frame
+## (FrameTimes, as in the F10 report) with their worst frame, to name the
+## culprit. Ends with "WALK TEST: 0 failed" (or the count) and exits 1 on a
+## failure. CI runs it beside the smoke shards (.github/workflows/smoke-test.yml).
+##
+## Limits are for a 4-core CI machine with no graphics card (no drawing), so
+## they catch freezes, not a lower frame rate: a frame over MAX_FRAME_MS, or
+## more than MAX_SLOW frames over SLOW_MS, fails.
+
+const MAX_FRAME_MS := 300.0
+const SLOW_MS := 100.0
+const MAX_SLOW := 6   # a shared CI machine has the odd slow frame of its own
+const WALK_S := 45.0
+const WALK_MPS := 6.8   # a sprint (data/animals.json senses sprint_mps), the fastest a player goes on foot
+const STAND_S := 4.0
+
+var main: Node
+var failed := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _arg(name: String, fallback: float) -> float:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % name):
+			return float(a.split("=")[1])
+	return fallback
+
+
+func _expect(ok: bool, what: String) -> void:
+	print("  CHECK %s: %s" % ["ok" if ok else "FAIL", what])
+	if not ok:
+		failed += 1
+
+
+func _run() -> void:
+	var t0 := Time.get_ticks_msec()
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	var guard := 0
+	while not main._ready_done and guard < 3000:
+		await process_frame
+		guard += 1
+	print("booted in %d ms" % (Time.get_ticks_msec() - t0))
+	# High, as Block plays it; not saved to the settings file.
+	main.apply_quality(2, false)
+	for i in 30:
+		await process_frame
+	var max_ms := _arg("max-ms", MAX_FRAME_MS)
+	var frames: Array = []
+	FrameTimes.start()
+	frames.append_array(await _phase("stand", STAND_S, 0.0))
+	frames.append_array(await _phase("walk", _arg("walk", WALK_S), WALK_MPS))
+	frames.append_array(await _phase("stand after walk", STAND_S, 0.0))
+	var parts: Dictionary = FrameTimes.stop()
+	var worst := 0.0
+	var slow := 0
+	for f in frames:
+		worst = maxf(worst, float(f))
+		if float(f) > SLOW_MS:
+			slow += 1
+	_expect(worst <= max_ms, "no frame over %.0f ms while walking into new land on High (worst %.1f ms)" % [max_ms, worst])
+	_expect(slow <= MAX_SLOW, "at most %d frames over %.0f ms (%d)" % [MAX_SLOW, SLOW_MS, slow])
+	if failed > 0 or OS.get_cmdline_user_args().has("--parts"):
+		print("Parts of the frame, average / worst frame (ms):")
+		for p in parts.get("parts", []):
+			print("  %-46s %7.2f / %.1f" % [String(p[0]), float(p[1]), float(p[2])])
+	print("WALK TEST: %d failed" % failed)
+	main.queue_free()
+	await process_frame
+	load("res://tests/exit_cleanup.gd").free_cached_resources()   # a clean end to the log (tests/exit_cleanup.gd)
+	quit(1 if failed > 0 else 0)
+
+
+## One phase: `secs` of game time at `speed` m/s (0 stands still), moving
+## the player straight east-north-east over the ground. Returns each frame's
+## real length in ms.
+func _phase(label: String, secs: float, speed: float) -> Array:
+	var p: Player = main.player
+	var dir := Vector3(1, 0, 0.35).normalized()
+	var out: Array = []
+	var el := 0.0
+	var last := Time.get_ticks_usec()
+	while el < secs:
+		await process_frame
+		FrameTimes.next_frame()
+		var now := Time.get_ticks_usec()
+		var ms := (now - last) / 1000.0
+		last = now
+		out.append(ms)
+		# Real time, but at least a 60 fps step, so a slow machine still
+		# covers the distance.
+		var dt := maxf(ms / 1000.0, 1.0 / 60.0)
+		el += dt
+		if speed > 0.0:
+			var np: Vector3 = p.position + dir * speed * dt
+			np.y = float(main.world.ground_height_at(np.x, np.z, np.y + 4.0)) + 0.05
+			p.position = np
+			p.velocity = Vector3.ZERO
+			p.yaw = atan2(-dir.x, -dir.z)
+			main.authority.players[main.local_pid]["pos"] = np
+	var sorted := out.duplicate()
+	sorted.sort()
+	var tot := 0.0
+	for f in out:
+		tot += float(f)
+	print("== %s: %d frames, avg %.1f ms, p99 %.1f, worst %.1f ms, at %s" % [label, out.size(), tot / maxf(1.0, out.size()),
+		float(sorted[int(sorted.size() * 0.99)]) if not sorted.is_empty() else 0.0, float(sorted[-1]) if not sorted.is_empty() else 0.0, p.position.round()])
+	return out

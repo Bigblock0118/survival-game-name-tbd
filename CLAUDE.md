@@ -94,6 +94,8 @@ The things to leave alone:
   - Large rewrites of the shared files (`game_authority.gd`, `main.gd`, `data/items.json`). Keep edits there small and focused.
     - `game_authority.gd` was split into focused helpers before the rest of M4 (planned by Block, agreed by Kyle); the list is in `docs/design/authority-helpers.md`.
       Keep it that way: put a new system's logic in a focused helper that the authority forwards to, and keep only the `request_*` gateway and the wiring in the authority.
+    - The crosshair box (`_target_info`) and its right-click line (`_rmb_action`) were split out of `main.gd` into per-system helpers (planned by Block, 2026-12-21; `docs/design/target-hints.md`).
+      A new hint goes in its system's helper in `scripts/ui/target_hints/`, not in `main.gd`.
   - Working on a system the other developer is already changing. Check the open branches and pull requests first.
 
 ## Engine and code
@@ -226,13 +228,14 @@ Systems, one file each:
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
 - [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, energy burn, exhaustion and sleep.
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, stands drawn as scattered tufts (`GrassTufts`), pulling and cutting, regrowth, detail levels, distant tufts out to 92 m.
+- [Target box and right-click hints](docs/design/target-hints.md): the crosshair box and its right-click line, one small helper per system in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), where to add a hint.
 - [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models, ground item models and size (`GroundLook`), voxel placed pieces (`VoxelShapes`).
 - [Torches and lamps](docs/design/lights.md): torches and fat lamps, held light, snuffing, relighting.
 - [Trees, tree shapes and felling](docs/design/trees-and-felling.md): species, tree models and far views, notch-and-back-cut felling, logs and raw timber.
 - [Walls, doors and openings](docs/design/walls-and-openings.md): facing, two-block pieces, doors, double doors and paired shutters (`hinge`), panels, seals and covers, piece models.
 - [Water containers, carriers, liquids and boiling](docs/design/water-and-liquids.md): bark containers, boiling, hot stones, buckets, troughs, pouring, liquid kinds, broth, acorns, mortars.
 - [Water power, dams and beaver dams](docs/design/water-power-and-dams.md): `WaterPower`, player dams and pools, beaver dams.
-- [Wild foods and bees](docs/design/wild-foods-and-bees.md): shellfish, grubs, nests, wild bees, kept hives, mead.
+- [Wild foods and bees](docs/design/wild-foods-and-bees.md): shellfish, grubs, nests, wild bees, kept hives, mead, the wild nest and brood comb (`BeeNests`), honey, stings (`Stings`), hive raiders (`HiveRaiders`).
 - [Wind, storms and weather effects](docs/design/wind-and-weather-effects.md): the `Wind` system, storms, lightning, rain and snow visuals, shader globals, wet look.
 - [World details](docs/design/world-details.md): springs, fords, marsh plants, cold water, unsafe pond water, generated entities.
 - [World layout and generation](docs/design/world.md): map size, regions, rivers, streams, outcrops, the endless map, latitude.
@@ -260,11 +263,15 @@ Two people work on this repository, each possibly with their own Claude session.
     The boot test uses the same logger and fails on any of these while playing.
     Both tests end by dropping what the game caches in `Engine` metadata (`tests/exit_cleanup.gd`), so a run's log ends at its summary instead of thousands of engine errors about freed materials; an error printed after the summary now is a real one.
     The smoke test also refuses a question number used twice in `docs/questions/` (`tests/smoke_question_numbers.gd`).
+  - CI also runs `tests/walk_test.gd` (the `walk` job; asked for by Block, 2026-12-21): it boots the real game on High, sprints into land not made yet and fails on any frame over 300 ms, or more than a few over 100 ms, printing the parts of the frame (`FrameTimes`) to name the culprit.
+    The smoke test never timed whole frames, so freezes of seconds while walking passed it.
+    Work that can land in one frame while playing (new land, columns filling, regions joining) keeps that check green; run it locally after such a change.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
   godot --headless --path . --import                    # after adding a class_name
   godot --headless --path . -s res://tests/smoke_test.gd  # exit 0, "0 failed"
   godot --headless --path . -s res://tests/boot_test.gd   # prints "BOOT TEST DONE"
+  godot --headless --path . -s res://tests/walk_test.gd   # "WALK TEST: 0 failed" (about 2 minutes)
   ```
   New behaviour gets new smoke-test checks in the same branch.
 - **New items come with their art (decided by Block).** A branch that adds an item, placed piece or world object also adds its textures: an inventory icon in `data/textures.json` (the smoke test checks every item has one) and its look in the world, following `docs/texture_style.md`.

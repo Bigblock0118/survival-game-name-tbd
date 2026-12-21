@@ -60,6 +60,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 					return Bees.interact(a, pid, int(target["id"]), e)
 				Lights.PLACED:
 					return Lights.take(a, pid, int(target["id"]), e)
+			if not BeeNests.log_nest(e).is_empty():
+				return BeeNests.gather_log(a, pid, int(target["id"]), e)   # a felled bee tree's broken hollow
 			var tapped := SapTaps.interact(a, pid, int(target["id"]), e)
 			if not tapped.is_empty():
 				return tapped
