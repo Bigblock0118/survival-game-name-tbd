@@ -410,6 +410,17 @@ static func _clutch(t, a: GameAuthority, site: Vector3i) -> void:
 	mill["w_h"] = a.clock.hours
 	Mills.step(a, mid, mill, 0.1)
 	t.check(not (mill["done"] as Array).is_empty(), "the millstones in gear grind again")
+	# Drawn thrown out: the half against the mill turns with its wheel, the
+	# driven shaft and sliding half stand (Block: "connect and disconnect clearly").
+	mill["w"] = 400.0
+	var dv := DriveViews.new()
+	var root := Node3D.new()
+	dv.build(ce, root)
+	dv.process(DriveViews.RATE_S, a.entities, Vector3.ZERO, false)
+	var sides: Array = dv._pieces[cid]["sides"]
+	t.check(float(sides[0]["rate"]) > 0.0 and is_zero_approx(float(sides[1]["rate"])),
+		"thrown out, the clutch's half against the mill turns and the far half stands (%.2f, %.2f)" % [float(sides[0]["rate"]), float(sides[1]["rate"])])
+	root.free()
 	r = a.request_interact(1, {"kind": "entity", "id": cid})
 	t.check(str(r.get("action", "")) == "clutch_in" and DriveTrain.engaged(ce) and DriveTrain.clutched(a, mid), "E throws it back in")
 	_clear_clutch(t, a, mid, cid, sid)
@@ -429,7 +440,7 @@ static func _clear_clutch(t, a: GameAuthority, mid: int, cid: int, sid: int) -> 
 static func _views(t) -> void:
 	DriveViews.prewarm()
 	for key in ["bearings", "shaft", "gear.frame", "gear.cog", "pulley.wheel", "rope", "stamp.frame", "stamp.cams", "stamp.stem",
-			"thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "clutch.frame", "clutch.rod", "clutch.collar", "clutch.lever"]:
+			"thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
 		var m := DriveViews.part_mesh(key)
 		t.check(m != null and m.get_surface_count() == 1, "the power part %s is one voxel mesh" % key)
 	t.check(DriveViews.part_mesh("shaft") == DriveViews.part_mesh("shaft"), "power parts are built once and shared")
@@ -479,7 +490,19 @@ static func _views(t) -> void:
 	dv.build(ce, root4)
 	t.check(not is_equal_approx(lever_in, (root4.get_node("frame/lever") as Node3D).rotation.z)
 		and collar_in < (root4.get_node("frame/clutch_collar") as Node3D).position.x, "a clutch thrown out draws its lever back and its sliding half off the dogs")
-	t.check(not dv.update(ce), "throwing a clutch draws it again")
+	t.check(root3.get_node_or_null("frame/clutch_shaft") != null and (dv._pieces[9104]["sides"] as Array).size() == 2,
+		"a clutch draws its driving half and its driven shaft as two sides that can turn apart")
+	# Block, 2026-12-21: "make it connect and disconnect clearly": a throw
+	# slides the half across over DriveViews.THROW_S instead of jumping.
+	ce["engaged"] = true
+	t.check(dv.update(ce), "throwing a clutch keeps its node and slides it over")
+	var col4: Node3D = root4.get_node("frame/clutch_collar")
+	var out_x := col4.position.x
+	dv.process(DriveViews.THROW_S * 0.5, null, Vector3.ZERO, false)
+	var mid_t := dv.throw_of(9104)
+	t.check(mid_t > 0.2 and mid_t < 0.8 and col4.position.x < out_x and col4.position.x > collar_in, "halfway through a throw the half is halfway along (%.2f)" % mid_t)
+	dv.process(DriveViews.THROW_S, null, Vector3.ZERO, false)
+	t.check(is_zero_approx(dv.throw_of(9104)) and is_equal_approx(col4.position.x, collar_in), "the throw ends with the dogs meshed")
 	root.free()
 	root2.free()
 	root3.free()

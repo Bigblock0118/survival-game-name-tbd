@@ -119,14 +119,19 @@ def rope_segment():
 # needed to send it down the shafts. A dog clutch: two shaft halves whose
 # facing ends are cut into dogs, a collar slid along by a forked lever.
 
-# Drawn in finer 5 cm cells, so the dogs read (Block, 2026-12-21: "Clutch
-# visually isn't detailed enough to tell what it is doing"). The driving half
-# ends in a dark flange with four square dogs; the sliding half is a light
-# flange with four dogs that drop between them, on a hub with an iron-ringed
-# groove. Thrown out, the sliding half stands back and a clear gap opens
-# between the two rings of dogs.
+# Drawn in finer cells, so the dogs read (Block, 2026-12-21: "Clutch
+# visually isn't detailed enough to tell what it is doing"), and the faces in
+# 2.5 cm cells so they come out round (Block, 2026-12-21: "Give the clutch
+# face a rounder surface and make it connect and disconnect clearly"). The
+# driving half ends in a round reddish flange whose face carries four curved
+# dogs, ring segments with rounded tips; the sliding half is a pale flange
+# with four dogs set between them, on a hub with an iron-ringed groove, keyed
+# to the driven shaft. Thrown out, the sliding half stands back and a clear
+# gap opens between the two rings of dogs; the driven shaft and the pale
+# half stop while the red half keeps turning (DriveViews).
 
-CV = 0.05                       # cell size of the clutch's parts
+CV = 0.05                       # cell size of the clutch's frame and lever
+FV = 0.025                      # and of its two faces and the shafts they ride on
 GAP_X = -0.12                   # where the two rings of dogs meet, along the shaft
 COLLAR_IN = 0.0                 # the sliding half's offset, thrown in (dogs meshed)
 COLLAR_OUT = 0.2                # and thrown out (slid back, a gap between the dogs)
@@ -135,28 +140,51 @@ LEVER_TILT = 0.24               # radians the lever leans either way (DriveViews
 LEATHER = [(150, 96, 60)]
 IRON = [(70, 66, 62), (78, 74, 70)]
 WOOD_L = [(196, 166, 118), (188, 158, 110)]   # the sliding half, pale so the two halves part clearly
+WOOD_LD = [(168, 138, 94)]                    # its rim and dog tips
 WOOD_R = [(150, 84, 50), (142, 78, 46)]       # the driving half, reddish
-FLANGE_R = 0.18
-DOG_R = 0.12
+WOOD_RD = [(120, 64, 38)]                     # its rim and dog tips
+FLANGE_R = 0.19
+DOG_IN, DOG_OUT = 0.06, 0.175   # the dogs' inner and outer radius
+DOG_DEG = 40                    # how far round each dog reaches
+DOG_L = 0.075                   # how far a dog stands out of its face
+SHAFT_R = 0.05                  # the clutch's round shafts
 
 
-def _disc(g, x0, x1, r, col, rim=None):
-    """A disc across the shaft (YZ) from x0 to x1, radius r, its rim one cell in `rim`."""
-    n = int(math.ceil(r / g.v))
+def _round(g, x0, x1, r, col, rim=None, r0=0.0):
+    """A round disc (or ring from r0) across the shaft (YZ) from x0 to x1,
+    radius r, its outer cell in `rim`."""
+    n = int(math.ceil(r / g.v)) + 1
     for j in range(-n, n):
         for k in range(-n, n):
             y, z = (j + 0.5) * g.v, (k + 0.5) * g.v
             d = math.hypot(y, z)
-            if d <= r:
+            if r0 <= d <= r:
                 g.box((x0, y - g.v * 0.5, z - g.v * 0.5), (x1, y + g.v * 0.5, z + g.v * 0.5), rim if rim and d > r - g.v else col)
 
 
-def _dogs(g, x0, x1, start_deg, col):
-    """Four square dogs round the shaft from x0 to x1, the first at start_deg."""
-    for n in range(4):
-        t = math.radians(start_deg + n * 90)
-        y, z = DOG_R * math.sin(t), DOG_R * math.cos(t)
-        g.box((x0, y - 0.05, z - 0.05), (x1, y + 0.05, z + 0.05), col)
+def _dogs(g, x0, x1, start_deg, col, tip):
+    """Four curved dogs round the shaft standing from x0 (the face) to x1,
+    the first centred at start_deg: ring segments whose last cells, at the
+    tip, narrow and round off, in `tip`."""
+    n = int(math.ceil(DOG_OUT / g.v)) + 1
+    steps = max(1, int(round(abs(x1 - x0) / g.v)))
+    sgn = 1 if x1 > x0 else -1
+    for s in range(steps):
+        xa, xb = x0 + sgn * s * g.v, x0 + sgn * (s + 1) * g.v
+        last = s >= steps - 1
+        half = DOG_DEG * 0.5 - (5 if last else 0)
+        r0, r1 = (DOG_IN + 0.012, DOG_OUT - 0.012) if last else (DOG_IN, DOG_OUT)
+        for j in range(-n, n):
+            for k in range(-n, n):
+                y, z = (j + 0.5) * g.v, (k + 0.5) * g.v
+                d = math.hypot(y, z)
+                if not r0 <= d <= r1:
+                    continue
+                a = math.degrees(math.atan2(y, z))
+                for m in range(4):
+                    da = (a - (start_deg + m * 90) + 180) % 360 - 180
+                    if abs(da) <= half:
+                        g.box((min(xa, xb), y - g.v * 0.5, z - g.v * 0.5), (max(xa, xb), y + g.v * 0.5, z + g.v * 0.5), tip if last else col)
 
 
 def clutch_frame():
@@ -171,25 +199,34 @@ def clutch_frame():
 
 
 def clutch_rod():
-    """The driving half about the shaft's centre line (along X): the shaft,
-    a dark flange and its four dogs reaching to the meeting point, and the
-    driven shaft beyond on which the sliding half rides."""
-    g = Grid(CV)
-    g.box((-0.5, -0.05, -0.05), (0.5, 0.05, 0.05), AXLE)
-    _disc(g, GAP_X - 0.15, GAP_X - 0.1, FLANGE_R, WOOD_R)
-    _dogs(g, GAP_X - 0.1, GAP_X, 0, WOOD_R)
+    """The driving half about the shaft's centre line (along X): its shaft
+    up to the meeting point, a hub, the round reddish flange and its four
+    curved dogs reaching to the meeting point."""
+    g = Grid(FV)
+    _round(g, -0.5, GAP_X - DOG_L, SHAFT_R, AXLE)
+    _round(g, GAP_X - 0.24, GAP_X - 0.12, 0.09, WOOD_R, WOOD_RD)            # the hub
+    _round(g, GAP_X - 0.125, GAP_X - DOG_L, FLANGE_R, WOOD_R, WOOD_RD)      # the flange
+    _dogs(g, GAP_X - DOG_L, GAP_X, 0, WOOD_R, WOOD_RD)
+    return g
+
+
+def clutch_shaft():
+    """The driven shaft from the meeting point on (origin on the shaft's
+    centre line): it turns with the sliding half, which rides along it."""
+    g = Grid(FV)
+    _round(g, GAP_X - DOG_L, 0.5, SHAFT_R, AXLE)
     return g
 
 
 def clutch_collar():
     """The sliding half about the meeting point (origin at GAP_X on the shaft):
-    four light dogs pointing back between the driving half's, its flange, and a
-    hub with an iron-ringed groove the lever's fork rides in."""
-    g = Grid(CV)
-    _dogs(g, -0.1, 0.0, 45, WOOD_L)
-    _disc(g, 0.0, 0.05, FLANGE_R, WOOD_L)
-    _disc(g, 0.05, 0.2, 0.1, WOOD_L)
-    _disc(g, 0.1, 0.15, 0.12, IRON)                                   # the groove's iron ring
+    four pale curved dogs pointing back between the driving half's, its round
+    flange, and a hub with an iron-ringed groove the lever's fork rides in."""
+    g = Grid(FV)
+    _dogs(g, 0.0, -DOG_L, 45, WOOD_L, WOOD_LD)
+    _round(g, 0.0, 0.05, FLANGE_R, WOOD_L, WOOD_LD)
+    _round(g, 0.05, 0.2, 0.1, WOOD_L, r0=SHAFT_R)
+    _round(g, 0.1, 0.15, 0.115, IRON, r0=SHAFT_R)                        # the groove's iron ring
     return g
 
 
@@ -374,7 +411,7 @@ def main():
     parts = {
         "bearings": bearings(), "shaft": shaft_rod(), "gear.frame": gear_frame(), "gear.cog": gear_cog(),
         "pulley.wheel": pulley_wheel(), "rope": rope_segment(),
-        "clutch.frame": clutch_frame(), "clutch.rod": clutch_rod(), "clutch.collar": clutch_collar(), "clutch.lever": clutch_lever(),
+        "clutch.frame": clutch_frame(), "clutch.rod": clutch_rod(), "clutch.shaft": clutch_shaft(), "clutch.collar": clutch_collar(), "clutch.lever": clutch_lever(),
         "stamp.frame": stamp_frame(), "stamp.cams": stamp_cams(), "stamp.stem": stamp_stem(),
         "thresher.case": thresher_case(), "thresher.drum": thresher_drum(),
         "jack.frame": jack_frame(), "jack.whirls": jack_whirls(), "walk.top": walk_top(),
@@ -384,7 +421,7 @@ def main():
         models[k] = part_entry(g)
     # Where the moving parts' pivots sit on their piece (metres, local axes).
     models["_pivots"] = {"shaft": [0, SHAFT_Y, 0], "gear.cog": [0, SHAFT_Y, 0], "pulley.wheel": [0, SHAFT_Y, 0],
-                         "clutch.rod": [0, SHAFT_Y, 0], "clutch.collar": [GAP_X + COLLAR_IN, SHAFT_Y, 0], "clutch.lever": list(LEVER_AT),
+                         "clutch.rod": [0, SHAFT_Y, 0], "clutch.shaft": [0, SHAFT_Y, 0], "clutch.collar": [GAP_X + COLLAR_IN, SHAFT_Y, 0], "clutch.lever": list(LEVER_AT),
                          "stamp.cams": [0, CAM_Y, -0.32], "stamp.stem": [0, 0.15, 0], "thresher.drum": [0, 0.85, 0],
                          "jack.whirls": [0, JACK_Y, 0.0]}
     write_lines("assets/models/power_models.json", models)
@@ -396,7 +433,7 @@ def main():
         "line_shaft": place(("bearings", (0, 0, 0)), ("shaft", (0, SHAFT_Y, 0))),
         "gear_box": place(("gear.frame", (0, 0, 0)), ("gear.cog", (0, SHAFT_Y, 0))),
         "belt_pulley": place(("bearings", (0, 0, 0)), ("pulley.wheel", (0, SHAFT_Y, 0))),
-        "drive_clutch": merge_cells([(parts["clutch.frame"], (0, 0, 0)), (parts["clutch.rod"], (0, SHAFT_Y, 0)),
+        "drive_clutch": merge_cells([(parts["clutch.frame"], (0, 0, 0)), (parts["clutch.rod"], (0, SHAFT_Y, 0)), (parts["clutch.shaft"], (0, SHAFT_Y, 0)),
                                      (parts["clutch.collar"], (GAP_X + COLLAR_IN, SHAFT_Y, 0)), (tilted(parts["clutch.lever"], LEVER_TILT), LEVER_AT)]),
         "stamp_mill": place(("stamp.frame", (0, 0, 0)), ("stamp.cams", (0, CAM_Y, -0.32)),
                             ("stamp.stem", (-0.3, 0.15, 0)), ("stamp.stem", (0.0, 0.35, 0)), ("stamp.stem", (0.3, 0.2, 0))),
@@ -466,27 +503,31 @@ def tilted(g, ang):
 
 
 def clutch_preview(parts, preview):
-    """The clutch thrown in and out, close up from two sides and beside a
-    waterwheel mill's house with its run going on to a stamp mill (Block,
+    """The clutch thrown in and out, close up from three sides, its faces,
+    a throw step by step, and beside a waterwheel mill's house (Block,
     question 1473)."""
     from mill_art import water_house
 
     def fine(g):
-        return g if g.v == CV else scaled(g, 1.0, CV)
+        return g if g.v == FV else scaled(g, 1.0, FV)
 
-    def clutch(state, at=(0, 0, 0)):
-        ang = LEVER_TILT if state else -LEVER_TILT
+    def clutch(t, at=(0, 0, 0), collar=True):
+        """The clutch at throw t: 0 thrown in, 1 thrown out."""
+        ang = LEVER_TILT * (1.0 - 2.0 * t)
         lv = (at[0] + LEVER_AT[0], at[1] + LEVER_AT[1], at[2] + LEVER_AT[2])
-        cx = GAP_X + (COLLAR_IN if state else COLLAR_OUT)
-        return [(parts["clutch.frame"], at), (parts["clutch.rod"], (at[0], at[1] + SHAFT_Y, at[2])),
-                (parts["clutch.collar"], (at[0] + cx, at[1] + SHAFT_Y, at[2])), (tilted(parts["clutch.lever"], ang), lv)]
+        cx = GAP_X + COLLAR_IN + (COLLAR_OUT - COLLAR_IN) * t
+        out = [(parts["clutch.rod"], (at[0], at[1] + SHAFT_Y, at[2])), (parts["clutch.frame"], at),
+               (parts["clutch.shaft"], (at[0], at[1] + SHAFT_Y, at[2])), (tilted(parts["clutch.lever"], ang), lv)]
+        if collar:
+            out.append((parts["clutch.collar"], (at[0] + cx, at[1] + SHAFT_Y, at[2])))
+        return [(fine(g), off) for g, off in out]
 
-    sheet = Image.new("RGBA", (1600, 1640), (226, 220, 206, 255))
+    sheet = Image.new("RGBA", (1600, 2080), (226, 220, 206, 255))
     dr = ImageDraw.Draw(sheet)
     views = [(180, 6, "side on, the lever behind"), (215, 28, "from the front"), (-30, 26, "from the lever's side")]
-    for n, (state, label) in enumerate([(True, "THROWN IN: the dogs mesh, so the far shaft turns with the near one"),
-                                        (False, "THROWN OUT: the lever is pulled, the light half slides back, a gap opens between the dogs")]):
-        g = centred(merge_cells(clutch(state)))
+    for n, (t, label) in enumerate([(0.0, "THROWN IN: the pale dogs sit between the red ones, so both shafts turn together"),
+                                    (1.0, "THROWN OUT: the lever is pulled, the pale half slides back, a clear gap between the dogs")]):
+        g = centred(merge_cells(clutch(t)))
         dr.text((30, 18 + n * 440), label, fill=(40, 32, 24, 255))
         for m, (yaw, pitch, side) in enumerate(views):
             im = voxel_icons.render(g, size=400, ss=2, yaw=math.radians(yaw), pitch=math.radians(pitch), lay=False, margin=0.05)
@@ -495,16 +536,28 @@ def clutch_preview(parts, preview):
     icon = Image.open("assets/textures/items/drive_clutch.png").resize((128, 128), Image.NEAREST)
     sheet.alpha_composite(icon, (1340, 120))
     dr.text((1340, 260), "drive_clutch icon", fill=(40, 32, 24, 255))
-    for n, (state, label) in enumerate([(True, "In, beside a mill: the stones lift out, the power goes down the shaft"),
-                                        (False, "Out: the millstones grind, the shaft stands")]):
-        run = [(water_house(), (0, 0, 0))] + clutch(state, (1, 0, 0))
+    # The two faces, the halves pulled well apart.
+    faces = merge_cells([(parts["clutch.rod"], (0, 0, 0)), (parts["clutch.collar"], (GAP_X + 0.45, 0, 0))])
+    im = voxel_icons.render(centred(faces), size=260, ss=2, yaw=math.radians(125), pitch=math.radians(18), lay=False, margin=0.05)
+    sheet.alpha_composite(im, (1300, 520))
+    dr.text((1300, 500), "the two faces, pulled apart", fill=(40, 32, 24, 255))
+    # A throw, step by step (the game slides it over half a second).
+    dr.text((30, 898), "A throw, step by step: the lever swings, the pale half slides off the red dogs (in the game this slides over half a second)", fill=(40, 32, 24, 255))
+    for m, t in enumerate((0.0, 0.33, 0.67, 1.0)):
+        g = centred(merge_cells(clutch(t)))
+        im = voxel_icons.render(g, size=380, ss=2, yaw=math.radians(200), pitch=math.radians(14), lay=False, margin=0.05)
+        sheet.alpha_composite(im, (20 + m * 395, 920))
+        dr.text((30 + m * 395, 1300), ["in: turning together", "lever moving", "dogs clearing", "out: the far shaft stops"][m], fill=(40, 32, 24, 255))
+    for n, (t, label) in enumerate([(0.0, "In, beside a mill: the stones lift out, the power goes down the shaft"),
+                                    (1.0, "Out: the millstones grind, the shaft stands")]):
+        run = [(water_house(), (0, 0, 0))] + clutch(t, (1, 0, 0))
         run += [(parts["bearings"], (2, 0, 0)), (parts["shaft"], (2, SHAFT_Y, 0))]
         run = [(fine(g), off) for g, off in run]
         im = voxel_icons.render(centred(merge_cells(run)), size=740, ss=2, yaw=math.radians(210), pitch=math.radians(22), lay=False, margin=0.03)
-        sheet.alpha_composite(im, (20 + n * 790, 920))
-        dr.text((30 + n * 790, 900), label, fill=(40, 32, 24, 255))
-    sheet.save(os.path.join(preview, "clutch_v2.png"))
-    print("preview", os.path.join(preview, "clutch_v2.png"))
+        sheet.alpha_composite(im, (20 + n * 790, 1340))
+        dr.text((30 + n * 790, 1325), label, fill=(40, 32, 24, 255))
+    sheet.save(os.path.join(preview, "clutch_v3.png"))
+    print("preview", os.path.join(preview, "clutch_v3.png"))
 
 
 if __name__ == "__main__":

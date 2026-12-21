@@ -5,7 +5,7 @@ With Block's answers to questions 1472 and 1527 (faster mills and machines) and 
 Branch `claude/project-thread-roeg1z`.
 
 - A mill grinding grain keeps all its power for its own stones (`Mills.energy_j`); a mill with nothing to grind, or with its stones out of gear, feeds its shafts (`DriveTrain.feeds`). Machines no longer share a mill's power with its stones.
-- New item `drive_clutch` with a recipe, voxel art (`tools/items/power_art.py`: frame, two shaft halves, collar, lever), icon and ground model: laid like a shaft; E throws its lever, hold E picks it up (new registry hook `take_step`). Thrown in beside a mill it lifts the millstones out of gear (`DriveTrain.clutched`); thrown out it parts the run.
+- New item `drive_clutch` with a recipe, voxel art (`tools/items/power_art.py`: frame, the driving half, the driven shaft, the sliding half, lever; round faces in 2.5 cm cells, preview `previews/power/clutch_v3.png`), icon and ground model: laid like a shaft; E throws its lever, hold E picks it up (new registry hook `take_step`). Thrown in beside a mill it lifts the millstones out of gear (`DriveTrain.clutched`); thrown out it parts the run. A throw slides the half over half a second, and thrown out the far half stands while the mill's half turns.
 - Every drive piece carries at most its item's `carries_w` (3 kW for wood), and a network no more than its weakest piece (`cap_w`); metal pieces (15 kW) are planned.
 - Shafts, gear boxes, pulleys and clutches are hewn with stone tools; the machines still need copper.
 - Faster: grinding 80 kJ a kilogram (was 200), the stamp mill 15 kJ from 15 W, the thresher 6 kJ from 15 W, the rope walk 80 kJ and 8 kJ a lay from 10 W.

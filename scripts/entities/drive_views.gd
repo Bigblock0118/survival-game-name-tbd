@@ -25,11 +25,15 @@ const STAMP_LIFT := 0.2
 ## (power_art.py's LEVER_TILT and COLLAR_OUT).
 const LEVER_TILT := 0.24
 const COLLAR_OUT := 0.2
+## Seconds a throw takes to slide the clutch's half and swing its lever
+## (Block, 2026-12-21: "make it connect and disconnect clearly").
+const THROW_S := 0.5
 
 var _pieces := {}   # id -> {"parts": [SpinParts state], "rate": float, "kind": String, "type": String}
 var _nets := {}     # DriveTrain.nets cache for the views
 var _rate_t := 0.0
 var _epoch := 0.0   # SpinParts.epoch() the parts are anchored to
+var _throws := {}   # clutch id -> its record, while its lever is swinging
 
 
 static func _parts() -> Dictionary:
@@ -130,18 +134,26 @@ func build(e: Dictionary, root: Node3D) -> void:
 				frame.add_child(_mover(rec, "gear.cog", pivot("gear.cog"), Vector3.UP))
 			"clutch":
 				# Thrown in, the sliding half's dogs sit between the driving
-				# half's; thrown out, the lever pulls it back and a gap opens
-				# between them (a throw redraws the piece).
-				var thrown := DriveTrain.engaged(e)
+				# half's and both shafts turn together; thrown out, the lever
+				# pulls it back, a gap opens between them and each side turns
+				# with its own run (the far one stands). A throw slides it
+				# over THROW_S (update).
+				var t := 0.0 if DriveTrain.engaged(e) else 1.0
+				var drive := {"parts": [], "rate": 0.0}
+				var driven := {"parts": [], "rate": 0.0}
 				frame.add_child(_node("clutch.frame", true))
-				frame.add_child(_mover(rec, "clutch.rod", pivot("clutch.rod"), Vector3.RIGHT))
-				frame.add_child(_mover(rec, "clutch.collar", pivot("clutch.collar") + (Vector3.ZERO if thrown else Vector3(COLLAR_OUT, 0, 0)), Vector3.RIGHT))
+				frame.add_child(_mover(drive, "clutch.rod", pivot("clutch.rod"), Vector3.RIGHT))
+				frame.add_child(_mover(driven, "clutch.shaft", pivot("clutch.shaft"), Vector3.RIGHT))
+				var collar := _mover(driven, "clutch.collar", pivot("clutch.collar"), Vector3.RIGHT)
+				frame.add_child(collar)
 				var lever := Node3D.new()
 				lever.name = "lever"
-				lever.position = pivot("clutch.lever")
-				lever.rotation.z = LEVER_TILT if thrown else -LEVER_TILT
 				lever.add_child(_node("clutch.lever", true))
 				frame.add_child(lever)
+				rec["sides"] = [drive, driven]
+				rec["parts"] = (drive["parts"] as Array) + (driven["parts"] as Array)
+				rec.merge({"collar": collar, "lever": lever, "t": t, "to": t})
+				_pose(rec)
 			"pulley":
 				frame.add_child(_node("bearings", true))
 				frame.add_child(_mover(rec, "pulley.wheel", pivot("pulley.wheel"), Vector3.RIGHT))
@@ -182,6 +194,19 @@ func build(e: Dictionary, root: Node3D) -> void:
 	_rate_t = RATE_S   # work the speeds out again next frame
 
 
+## A clutch's sliding half and lever at its throw t (0 in, 1 out).
+static func _pose(rec: Dictionary) -> void:
+	var t := float(rec["t"])
+	(rec["collar"] as Node3D).position = pivot("clutch.collar") + Vector3(COLLAR_OUT * t, 0, 0)
+	(rec["lever"] as Node3D).position = pivot("clutch.lever")
+	(rec["lever"] as Node3D).rotation.z = lerpf(LEVER_TILT, -LEVER_TILT, t)
+
+
+## How far through its throw clutch `id` is drawn (0 in, 1 out), or -1.
+func throw_of(id: int) -> float:
+	return float((_pieces[id] as Dictionary)["t"]) if _pieces.has(id) and (_pieces[id] as Dictionary).has("t") else -1.0
+
+
 ## The rope belt from a pulley's wheel to the other's: two strands, top and
 ## bottom of the wheels, one shared rope mesh stretched to length.
 func _belt(root: Node3D, e: Dictionary) -> void:
@@ -208,6 +233,13 @@ func update(e: Dictionary) -> bool:
 	if not _pieces.has(id) or Machines.is_machine(e) and str(e.get("kind", "")) == "rope_walk":
 		return false   # a rope walk's strands come and go with its load
 	if DriveTrain.is_drive(e):
+		var rec: Dictionary = _pieces[id]
+		if rec.has("sides"):
+			# A clutch thrown: slide it over to the new side (process).
+			rec["to"] = 0.0 if DriveTrain.engaged(e) else 1.0
+			_throws[id] = rec
+			_rate_t = RATE_S
+			return true
 		return false   # a belt tied or taken off: drawn again
 	_set_rate(_pieces[id], rate_of_w(float(e.get("w", 0.0))))
 	return true
@@ -215,11 +247,13 @@ func update(e: Dictionary) -> bool:
 
 func forget(id: int) -> void:
 	_pieces.erase(id)
+	_throws.erase(id)
 
 
 func clear() -> void:
 	_pieces.clear()
 	_nets.clear()
+	_throws.clear()
 
 
 func is_empty() -> bool:
@@ -250,6 +284,13 @@ func process(delta: float, ents: EntityManager, _cam_pos: Vector3, _has_cam: boo
 		for id in _pieces:
 			for s in (_pieces[id] as Dictionary)["parts"]:
 				SpinParts.rebase(s)
+	if not _throws.is_empty():
+		for id in _throws.keys():
+			var tr: Dictionary = _throws[id]
+			tr["t"] = move_toward(float(tr["t"]), float(tr["to"]), delta / THROW_S)
+			_pose(tr)
+			if is_equal_approx(float(tr["t"]), float(tr["to"])):
+				_throws.erase(id)
 	_rate_t += delta
 	if _rate_t >= RATE_S and ents != null:
 		_rate_t = 0.0
@@ -258,5 +299,41 @@ func process(delta: float, ents: EntityManager, _cam_pos: Vector3, _has_cam: boo
 			var rec: Dictionary = _pieces[id]
 			if rec["type"] != DriveTrain.TYPE or not (n["net_of"] as Dictionary).has(id):
 				continue
-			var net: Dictionary = (n["nets"] as Array)[int(n["net_of"][id])]
-			_set_rate(rec, rate_of_w(DriveTrain.power_now(ents, net) if not (net["sources"] as Array).is_empty() else 0.0))
+			if rec.has("sides"):
+				_clutch_rates(ents, n, id, rec)
+				continue
+			_set_rate(rec, _net_rate(ents, n, id))
+
+
+## How fast the parts of piece `id`'s network turn.
+static func _net_rate(ents: EntityManager, n: Dictionary, id: int) -> float:
+	if not (n["net_of"] as Dictionary).has(id):
+		return 0.0
+	var net: Dictionary = (n["nets"] as Array)[int(n["net_of"][id])]
+	return rate_of_w(DriveTrain.power_now(ents, net) if not (net["sources"] as Array).is_empty() else 0.0)
+
+
+## A clutch's two sides: thrown in, both at its network's speed; thrown out,
+## each at the speed of the run joined at its own end (the driving half at
+## the piece's -X end, the driven shaft and sliding half at +X; a half
+## against a mill turns with its wheel), so the side cut off from the mill
+## stands while the other turns on.
+static func _clutch_rates(ents: EntityManager, n: Dictionary, id: int, rec: Dictionary) -> void:
+	var e := ents.get_entity(id)
+	var sides: Array = rec["sides"]
+	if e.is_empty() or DriveTrain.engaged(e):
+		var r := _net_rate(ents, n, id)
+		for sd in sides:
+			_set_rate(sd, r)
+		return
+	var step := Vector2i(1, 0) if str(e.get("axis", "x")) == "x" else Vector2i(0, 1)
+	var c := DriveTrain.cell_of(e)
+	for k in 2:
+		var d := -step if k == 0 else step
+		var nid := int((n["cell"] as Dictionary).get(c + Vector3i(d.x, 0, d.y), 0))
+		var ne := ents.get_entity(nid) if nid > 0 else {}
+		var r := 0.0
+		if not ne.is_empty() and DriveTrain.ports(ne).has(-d):
+			# Against a mill its half turns with the wheel, grinding or not.
+			r = rate_of_w(float(ne.get("w", 0.0))) if Mills.is_mill(ne) else _net_rate(ents, n, nid)
+		_set_rate(sides[k], r)
