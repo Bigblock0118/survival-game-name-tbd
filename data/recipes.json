@@ -1308,6 +1308,21 @@
 			"surfaces": {"stone": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 
+		"crushing_stone_granite": {"name": "Crushing stone (peck a granite slab flat)", "input": "granite_slab", "output": "crushing_stone", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Knock the high spots off the slab with a hammerstone", "tool": "knap", "hits": 12, "seconds": 0.9},
+				{"verb": "Peck the face flat and rough so lumps don't skid off", "tool": "knap", "hits": 10, "seconds": 0.9}],
+			"surfaces": {"stone": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
+		"crushing_stone_basalt": {"name": "Crushing stone (peck a basalt slab flat)", "input": "basalt_slab", "output": "crushing_stone", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Knock the high spots off the slab with a hammerstone", "tool": "knap", "hits": 12, "seconds": 0.9},
+				{"verb": "Peck the face flat and rough so lumps don't skid off", "tool": "knap", "hits": 10, "seconds": 0.9}],
+			"surfaces": {"stone": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
+
 		"mortar_stone": {"name": "Stone mortar (peck a hollow into a stone)", "input": "hammerstone", "output": "mortar_stone", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [

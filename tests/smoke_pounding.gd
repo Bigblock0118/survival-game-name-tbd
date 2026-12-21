@@ -20,6 +20,7 @@ static func run(t, site: Vector3i) -> void:
 	_crush(t, a, site)
 	_mill_hook(t, a, site)
 	_indoors(t, a, site)
+	_slab_stones(t, a, site)
 	_old_workpiece(t, a, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
@@ -233,6 +234,61 @@ static func _mill_hook(t, a: GameAuthority, site: Vector3i) -> void:
 
 ## A save with a copper-ore workpiece from the removed crushing recipe loads
 ## with the ore lying there instead.
+## Q1486: granite and basalt slabs make crushing stones that wear slower
+## than sandstone, and a worn-out stone crumbles into rubble.
+static func _slab_stones(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	for slab in ["granite_slab", "basalt_slab"]:
+		var rock: String = str(slab).trim_suffix("_slab")
+		t.check(GameData.has_item(slab) and str(GameData.item(slab)["places_shape"]) == rock.to_upper() + "_SLAB" and GameData.voxel_id(rock.to_upper() + "_SLAB") >= 0,
+			"%s is an item that sets down as a slab block" % slab)
+		t.check(Salvage.quarry_entries(GameData.item(slab))[0]["from"] == rock, "a %s slab is quarried from %s (Q1486)" % [rock, rock])
+		t.check(str(GameData.recipe("crushing_stone_" + rock).get("input", "")) == slab and str(GameData.recipe("crushing_stone_" + rock).get("output", "")) == "crushing_stone",
+			"a crushing stone is pecked from a %s slab too" % rock)
+	var w: Dictionary = Pounding.kind_cfg(Pounding.STONE)["wear"]
+	t.check(float(w["granite"]) < float(w["sandstone"]) and float(w["basalt"]) <= float(w["granite"]), "granite and basalt wear slower than sandstone")
+	var b := site + Vector3i(2, 0, 1)
+	t._stand(Vector3(b.x + 0.5, b.y + 1, b.z + 2.0))
+	var lost := {}
+	for rock in ["sandstone", "granite", "basalt"]:
+		a.give_stack(1, Quality.make_stack("crushing_stone", 1, [{"material": rock, "condition": "sound"}]))
+		t._select("crushing_stone")
+		var r := a.request_place(1, "", t._top_target(b))
+		var id: int = r.get("id", -1)
+		var e := a.entities.get_entity(id)
+		t.check(not e.is_empty() and Pounding.stone_material(e["stack"]) == rock and PoundingVoxels.mesh(e) != null, "a %s crushing stone is set down and drawn" % rock)
+		var dur0 := int((e["stack"] as Dictionary).get("dur", 0))
+		a.give(1, "granite_rubble", 8)
+		t._select("granite_rubble")
+		a.request_place(1, "", t._fire_at(id))
+		t._hold_last("hammerstone")
+		for i in 60:
+			t.tick(5000)
+			a.request_swing(1, t._fire_at(id))
+		var left := int((a.entities.get_entity(id)["stack"] as Dictionary).get("dur", 0))
+		lost[rock] = dur0 - left
+		t.check(dur0 > 0 and lost[rock] > 0 and Pounding.stone_wear_frac(a.entities.get_entity(id)) > 0.0, "%s stone wore %d of %d uses" % [rock, lost[rock], dur0])
+		take_all(t, id)
+		t._clear_inv()
+	t.check(lost["granite"] < lost["sandstone"] and lost["basalt"] <= lost["granite"], "the harder stones wear slower in the same work (%s)" % str(lost))
+	# Worn through: the stone crumbles into rubble.
+	a.give_stack(1, Quality.make_stack("crushing_stone", 1, [{"material": "granite", "condition": "sound"}]))
+	t._select("crushing_stone")
+	var id2: int = a.request_place(1, "", t._top_target(b)).get("id", -1)
+	(a.entities.get_entity(id2)["stack"] as Dictionary)["dur"] = 1
+	a.give(1, "bone", 3)
+	t._select("bone")
+	a.request_place(1, "", t._fire_at(id2))
+	t._hold_last("hammerstone")
+	for i in 30:
+		t.tick(5000)
+		a.request_swing(1, t._fire_at(id2))
+		if a.entities.get_entity(id2).is_empty():
+			break
+	t.check(a.entities.get_entity(id2).is_empty(), "a worn-out crushing stone is gone")
+	t._clear_inv()
+
+
 ## Q1484: a floor inside a closed room winnows in still air.
 static func _indoors(t, a: GameAuthority, site: Vector3i) -> void:
 	var w: VoxelWorld = t.world

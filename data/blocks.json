@@ -195,6 +195,8 @@
 		{"name": "pen_hurdle", "model": "item.pen_hurdle", "label": "Pen hurdle", "shape": "pen_hurdle", "properties": ["facing"], "drops": "pen_hurdle", "color": [0.5, 0.42, 0.28]},
 		{"name": "tilled_soil", "label": "Tilled soil", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 0.8, "side_as": "dirt", "insulation": 0.6, "color": [0.33, 0.24, 0.16]},
 		{"name": "sandstone_slab", "label": "Sandstone slab", "shape": "stone_slab", "drops": "sandstone_slab", "color": [0.74, 0.62, 0.45]},
+		{"name": "granite_slab", "label": "Granite slab", "shape": "stone_slab", "drops": "granite_slab", "color": [0.58, 0.55, 0.54]},
+		{"name": "basalt_slab", "label": "Basalt slab", "shape": "stone_slab", "drops": "basalt_slab", "color": [0.31, 0.31, 0.33]},
 		{"name": "beaver_dam", "label": "Beaver dam (sticks and mud)", "solid": true, "harvest": "soil", "breaks_to": "beaver_dam_debris", "toughness": 1.4, "seals": true, "insulation": 0.6, "color": [0.33, 0.26, 0.19]},
 		{"name": "beaver_dam_debris", "label": "Dam sticks and mud", "solid": true, "harvest": "loose", "toughness": 0.8, "yields": "stick", "falls": true, "repose": 1, "insulation": 0.5, "color": [0.36, 0.29, 0.21]},
 		{"name": "shale_paving", "label": "Shale paving", "shape": "paving", "drops": "shale_slab", "color": [0.36, 0.37, 0.4]},

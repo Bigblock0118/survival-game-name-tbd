@@ -327,7 +327,47 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	if res.get("completed", false):
 		a.feedback.emit(pid, str(res["text"]))
 	a._wear_held(pid, tool_id, -1, res)
+	if res.get("ok", false) and kind == STONE:
+		wear_stone(a, pid, id, e)
 	return res
+
+
+## The rock a crushing stone was pecked from (its percussor part): sandstone
+## unless the stack says otherwise.
+static func stone_material(base: Dictionary) -> String:
+	var parts: Array = (base.get("state", {}) as Dictionary).get("parts", [])
+	if not parts.is_empty():
+		var m := str((parts[0] as Dictionary).get("material", ""))
+		if m != "":
+			return m
+	return "sandstone"
+
+
+## One crushing swing wears the stone by its rock's rate (Block, question
+## 1486: granite and basalt wear slower than sandstone). A worn-out stone
+## crumbles into rubble and what lay on it falls to the ground.
+static func wear_stone(a: GameAuthority, pid: int, id: int, e: Dictionary) -> void:
+	var base: Dictionary = e["stack"]
+	if base.is_empty() or not base.has("dur"):
+		return
+	var w: Dictionary = kind_cfg(STONE).get("wear", {})
+	var mat := stone_material(base)
+	if not Durability.wear(base, float(w.get(mat, 1.0))):
+		return
+	var rubble := mat + "_rubble"
+	var at: Vector3 = e["pos"] + Vector3(0, 0.15, 0)
+	for st in e["heap"]:
+		a._spawn_item(st, at)
+	if GameData.has_item(rubble):
+		a._spawn_item(Quality.make_stack(rubble, int(w.get("rubble", 2))), at)
+	a.entities.remove(id)
+	a.feedback.emit(pid, "The crushing stone cracks through and crumbles into rubble.")
+
+
+## How worn a crushing stone is, 0 (new) to 1, or -1 when it doesn't wear.
+static func stone_wear_frac(e: Dictionary) -> float:
+	var f := Durability.fraction(e.get("stack", {}))
+	return -1.0 if f < 0.0 else 1.0 - f
 
 
 ## Add `amount` of work to `step` on a place (a player's swing, or later a
@@ -433,6 +473,9 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var title := _name(e)
 	if kind == FLOOR and not base.is_empty():
 		title += " (on %s)" % ItemDefs.item_name(str(base["item"])).to_lower()
+	elif kind == STONE and not base.is_empty():
+		var wf := stone_wear_frac(e)
+		title += " (%s%s)" % [stone_material(base), ", %s" % ("worn through" if wf >= 0.9 else "worn %d%%" % roundi(wf * 100.0)) if wf >= 0.1 else ""]
 	var heap: Array = e["heap"]
 	if heap.is_empty():
 		out.append(title + ": empty.")

@@ -355,6 +355,7 @@
 					"nothing": "There's no threshed grain here to winnow."}}},
 		"crushing_stone": {"name": "Crushing stone", "item": "crushing_stone",
 			"max_load": 12,
+			"wear": {"_about": "Wear per crushing swing on the stone, by the slab's rock (Block, question 1486: granite and basalt wear slower). The stone's uses are its item 'durability' at its quality; at 0 it crumbles into rubble.", "sandstone": 1.0, "granite": 0.4, "basalt": 0.3, "rubble": 2},
 			"refuse": "Copper ore, bones, mussel shells and rubble are crushed on the crushing stone.",
 			"tool_hint": "Crush it with a maul or a hammerstone.",
 			"steps": {

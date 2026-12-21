@@ -19,6 +19,10 @@ const HIDE := [Color8(150, 112, 72), Color8(138, 102, 64), Color8(162, 122, 80),
 const MAT := [Color8(150, 140, 86), Color8(132, 124, 74), Color8(164, 152, 96)]
 const SAND := [Color8(184, 158, 118), Color8(170, 144, 106), Color8(196, 170, 128), Color8(160, 136, 100)]
 const SAND_PECKED := [Color8(150, 128, 94), Color8(204, 180, 140)]
+const GRANITE := [Color8(150, 144, 140), Color8(136, 130, 126), Color8(164, 156, 150), Color8(118, 112, 110)]
+const GRANITE_PECKED := [Color8(112, 106, 106), Color8(184, 176, 168)]
+const BASALT := [Color8(78, 78, 84), Color8(66, 66, 72), Color8(90, 90, 96), Color8(56, 56, 62)]
+const BASALT_PECKED := [Color8(52, 52, 58), Color8(104, 104, 110)]
 const STALK := [Color8(176, 150, 82), Color8(156, 132, 70)]
 
 
@@ -57,7 +61,7 @@ static func size_step(count: int) -> int:
 ## The look key of a place: kind, base, turned, and each heap's item and size.
 static func look_key(e: Dictionary) -> String:
 	var base: Dictionary = e["stack"]
-	var parts := [str(e["kind"]), str(base.get("item", "")), str(turned(e))]
+	var parts := [str(e["kind"]), str(base.get("item", "")), str(turned(e)), Pounding.stone_material(base)]
 	var heap: Array = e["heap"]
 	for i in mini(heap.size(), MAX_HEAPS):
 		parts.append("%s:%d" % [str(heap[i]["item"]), size_step(int(heap[i]["count"]))])
@@ -69,10 +73,10 @@ static func mesh(e: Dictionary) -> Mesh:
 	var heap: Array = e["heap"]
 	for i in mini(heap.size(), MAX_HEAPS):
 		heaps.append([str(heap[i]["item"]), size_step(int(heap[i]["count"]))])
-	return VoxelShapes.cached(look_key(e), _build.bind(str(e["kind"]), str((e["stack"] as Dictionary).get("item", "")), turned(e), heaps))
+	return VoxelShapes.cached(look_key(e), _build.bind(str(e["kind"]), str((e["stack"] as Dictionary).get("item", "")), turned(e), heaps, Pounding.stone_material(e["stack"])))
 
 
-static func _build(kind: String, base: String, turn: bool, heaps: Array) -> Mesh:
+static func _build(kind: String, base: String, turn: bool, heaps: Array, rock := "sandstone") -> Mesh:
 	var g := VoxelShapes.new(CELL)
 	var floor := kind == Pounding.FLOOR
 	var top := 0.0
@@ -95,9 +99,9 @@ static func _build(kind: String, base: String, turn: bool, heaps: Array) -> Mesh
 					continue
 				var h := int(STONE_H / CELL)
 				for y in h:
-					var col: Variant = SAND
+					var col: Variant = {"granite": GRANITE, "basalt": BASALT}.get(rock, SAND)
 					if y == h - 1 and absi(x) < int(STONE_X / CELL) - 1 and absi(z) < int(STONE_Z / CELL) - 1:
-						col = SAND_PECKED
+						col = {"granite": GRANITE_PECKED, "basalt": BASALT_PECKED}.get(rock, SAND_PECKED)
 					g.put(_turn(Vector3i(x, y, z), turn), col)
 		top = STONE_H
 	var slots: Array = SLOTS_FLOOR if floor else SLOTS_STONE

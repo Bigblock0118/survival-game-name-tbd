@@ -37,6 +37,11 @@ Juicing (mash then strain, question 1495) is its own branch and design file.
 - A flat sandstone slab knapped flat on top (recipe `crushing_stone` from a `sandstone_slab`), set down like the mortar (right-click where it should lie).
 - Copper ore no longer has a recipe on a stone surface (the old `crushed_ore` recipe is gone): right-click ore onto the stone and crush it with the stone maul, or a hammerstone at half speed.
   4 ore give 3 crushed ore and 1 picked ore, as before; crushed ore still washes in the dish or the sluice.
+- A granite or basalt slab (`granite_slab`, `basalt_slab`: quarried whole from granite and basalt like the sandstone slab, set down as slab blocks) pecks into a crushing stone too (recipes `crushing_stone_granite`, `crushing_stone_basalt`; Block, question 1486).
+  The stone's rock is its percussor part's material (`Pounding.stone_material`) and shows in its colour (`PoundingVoxels`) and its target box title.
+- Every crushing swing wears the stone (`Pounding.wear_stone`, rates in `data/survival.json` "pounding" "crushing_stone" "wear": sandstone 1.0, granite 0.4, basalt 0.3 of a use; the item's `durability` is 400 uses at quality 50).
+  A worn-out stone crumbles into 2 rubble of its rock and what lay on it falls to the ground.
+  The target box shows "worn N%" from 10% on.
 - Bones crush into bone meal (a field fertilizer in `data/soil.json`), mussel shells into shell grit (a clay temper), and granite, limestone, sandstone, shale and basalt rubble into gravel.
 - A crushed-ore workpiece left in an old save (from the removed recipe) is turned back into its ore lying there when the save loads (`Workpieces.drop_unknown`).
 
