@@ -21,6 +21,11 @@ const SPIN_M := 64.0
 const RATE_S := 0.5
 ## How high a stamp is lifted before it drops, metres.
 const STAMP_LIFT := 0.2
+## A clutch's lever leans this far (radians) either way, and its collar
+## slides back this far off the dogs when thrown out (power_art.py's
+## LEVER_TILT and COLLAR_OUT).
+const LEVER_TILT := 0.3
+const COLLAR_OUT := -0.2
 
 var _pieces := {}   # id -> {"spin": [[Node3D, axis Vector3]], "stems": [Node3D], "rate": float, "phase": float, "kind": String, "type": String, "base_y": float}
 var _nets := {}     # DriveTrain.nets cache for the views
@@ -112,6 +117,23 @@ func build(e: Dictionary, root: Node3D) -> void:
 				var cog := _mover("gear.cog", pivot("gear.cog"))
 				frame.add_child(cog)
 				rec["spin"].append([cog, Vector3.UP])
+			"clutch":
+				# Thrown in, the collar sits over the dogs and the lever leans
+				# toward it; thrown out, both stand back (a change redraws it).
+				var thrown := DriveTrain.engaged(e)
+				frame.add_child(_node("clutch.frame", true))
+				var halves := _mover("clutch.rod", pivot("clutch.rod"))
+				frame.add_child(halves)
+				rec["spin"].append([halves, Vector3.RIGHT])
+				var collar := _mover("clutch.collar", pivot("clutch.collar") + (Vector3.ZERO if thrown else Vector3(COLLAR_OUT, 0, 0)))
+				frame.add_child(collar)
+				rec["spin"].append([collar, Vector3.RIGHT])
+				var lever := Node3D.new()
+				lever.name = "lever"
+				lever.position = pivot("clutch.lever")
+				lever.rotation.z = -LEVER_TILT if thrown else LEVER_TILT
+				lever.add_child(_node("clutch.lever", true))
+				frame.add_child(lever)
 			"pulley":
 				frame.add_child(_node("bearings", true))
 				var wheel := _mover("pulley.wheel", pivot("pulley.wheel"))

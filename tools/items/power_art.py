@@ -113,6 +113,59 @@ def rope_segment():
     return g
 
 
+# --- clutch -------------------------------------------------------------------
+# Block, question 1473: a mill grinding takes all its power, so a clutch is
+# needed to send it down the shafts. A dog clutch: two shaft halves whose
+# facing ends are cut into dogs, a collar slid along by a forked lever.
+
+LEVER_AT = (-0.1, 0.1, 0.28)   # the lever's pivot on its foot (local)
+COLLAR_IN = 0.0                # where the collar sits along the shaft, thrown in (over the dogs)
+COLLAR_OUT = -0.2              # and thrown out (slid back off them)
+LEVER_TILT = 0.3               # radians the lever leans either way (DriveViews.LEVER_TILT)
+LEATHER = [(150, 96, 60)]
+
+
+def clutch_frame():
+    """The bearings, and a low foot beside the shaft carrying the lever's pivot."""
+    g = bearings()
+    g.box((-0.3, 0.0, 0.18), (0.1, 0.06, 0.38), POST)                  # the foot
+    g.box((-0.15, 0.06, 0.2), (-0.05, LEVER_AT[1] + 0.04, 0.36), PLANK_D)   # the pivot cheeks
+    return g
+
+
+def clutch_rod():
+    """The shaft in two halves about its centre line (along X), a short gap
+    between them crossed by the dogs cut on their facing ends."""
+    g = Grid()
+    g.box((-0.5, -0.07, -0.07), (-0.03, 0.07, 0.07), AXLE)
+    g.box((0.03, -0.07, -0.07), (0.5, 0.07, 0.07), AXLE)
+    for y0 in (0.02, -0.07):   # the dogs, top and bottom, crossing the gap
+        g.box((-0.06, y0, -0.03), (0.06, y0 + 0.05, 0.03), PLANK_D)
+    return g
+
+
+def clutch_collar():
+    """The sliding collar about its centre (origin), turning with the shaft:
+    a wooden sleeve with an iron-shod groove the lever's fork rides in."""
+    g = Grid()
+    g.box((-0.08, -0.12, -0.12), (0.08, 0.12, 0.12), PLANK)
+    g.box((-0.025, -0.14, -0.14), (0.025, 0.14, 0.14), IRON_D)
+    return g
+
+
+def clutch_lever():
+    """The lever about its pivot (origin), standing up, leaning about Z: a
+    leather-bound grip up top, an arm with a fork reaching in to the collar's
+    groove at shaft height."""
+    g = Grid()
+    g.box((-0.035, -0.03, -0.035), (0.035, 0.85, 0.035), POST)        # the lever
+    g.box((-0.05, 0.72, -0.05), (0.05, 0.9, 0.05), LEATHER)            # its grip
+    arm = SHAFT_Y - LEVER_AT[1]
+    g.box((-0.03, arm - 0.03, -0.17), (0.03, arm + 0.03, 0.0), PLANK_D)    # the arm, in toward the collar
+    g.box((-0.03, arm - 0.03, -0.2), (0.03, arm + 0.12, -0.15), IRON_D)   # the fork's tine in the groove
+    return g
+
+
 # --- stamp mill ---------------------------------------------------------------
 
 CAM_Y = 1.6
@@ -278,6 +331,7 @@ def main():
     parts = {
         "bearings": bearings(), "shaft": shaft_rod(), "gear.frame": gear_frame(), "gear.cog": gear_cog(),
         "pulley.wheel": pulley_wheel(), "rope": rope_segment(),
+        "clutch.frame": clutch_frame(), "clutch.rod": clutch_rod(), "clutch.collar": clutch_collar(), "clutch.lever": clutch_lever(),
         "stamp.frame": stamp_frame(), "stamp.cams": stamp_cams(), "stamp.stem": stamp_stem(),
         "thresher.case": thresher_case(), "thresher.drum": thresher_drum(),
         "jack.frame": jack_frame(), "jack.whirls": jack_whirls(), "walk.top": walk_top(),
@@ -287,6 +341,7 @@ def main():
         models[k] = part_entry(g)
     # Where the moving parts' pivots sit on their piece (metres, local axes).
     models["_pivots"] = {"shaft": [0, SHAFT_Y, 0], "gear.cog": [0, SHAFT_Y, 0], "pulley.wheel": [0, SHAFT_Y, 0],
+                         "clutch.rod": [0, SHAFT_Y, 0], "clutch.collar": [COLLAR_IN, SHAFT_Y, 0], "clutch.lever": list(LEVER_AT),
                          "stamp.cams": [0, CAM_Y, -0.32], "stamp.stem": [0, 0.15, 0], "thresher.drum": [0, 0.85, 0],
                          "jack.whirls": [0, JACK_Y, 0.0]}
     write_lines("assets/models/power_models.json", models)
@@ -298,6 +353,8 @@ def main():
         "line_shaft": place(("bearings", (0, 0, 0)), ("shaft", (0, SHAFT_Y, 0))),
         "gear_box": place(("gear.frame", (0, 0, 0)), ("gear.cog", (0, SHAFT_Y, 0))),
         "belt_pulley": place(("bearings", (0, 0, 0)), ("pulley.wheel", (0, SHAFT_Y, 0))),
+        "drive_clutch": merge_cells([(parts["clutch.frame"], (0, 0, 0)), (parts["clutch.rod"], (0, SHAFT_Y, 0)),
+                                     (parts["clutch.collar"], (COLLAR_IN, SHAFT_Y, 0)), (tilted(parts["clutch.lever"], -LEVER_TILT), LEVER_AT)]),
         "stamp_mill": place(("stamp.frame", (0, 0, 0)), ("stamp.cams", (0, CAM_Y, -0.32)),
                             ("stamp.stem", (-0.3, 0.15, 0)), ("stamp.stem", (0.0, 0.35, 0)), ("stamp.stem", (0.3, 0.2, 0))),
         "threshing_drum": place(("thresher.case", (0, 0, 0)), ("thresher.drum", (0, 0.85, 0))),
@@ -305,7 +362,7 @@ def main():
     }
     # On the ground the small pieces lie as they are, the machines as a
     # scaled-down kit, so a dropped one reads as the thing it makes.
-    sizes = {"line_shaft": 0.6, "gear_box": 0.5, "belt_pulley": 0.6, "stamp_mill": 0.3, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
+    sizes = {"line_shaft": 0.6, "gear_box": 0.5, "belt_pulley": 0.6, "drive_clutch": 0.6, "stamp_mill": 0.3, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
     kits = {k: centred(scaled(g, sizes[k])) for k, g in whole.items()}
     ground = {"_about": "Cell models of the mechanical power items lying on the ground, in voxelized.json's format (standing, no lie), merged by VoxelItems. Colours toned as VoxelShapes tones placed pieces. Made by tools/items/power_art.py; regenerate, don't hand-edit."}
     for k, d in kits.items():
@@ -347,6 +404,57 @@ def main():
             dr.text((820 + (n % 3) * 250, 620 + (n // 3) * 230), k + " icon", fill=(40, 32, 24, 255))
         sheet.save(os.path.join(preview, "power_v1.png"))
         print("preview", os.path.join(preview, "power_v1.png"))
+        clutch_preview(parts, preview)
+
+
+
+def tilted(g, ang):
+    """g's cells turned by ang about Z through the origin (each cell sampled
+    at 8 points so the turned part has no holes)."""
+    out = Grid(g.v)
+    c, s = math.cos(ang), math.sin(ang)
+    for k, col in g.c.items():
+        for dx in (0.25, 0.75):
+            for dy in (0.25, 0.75):
+                for dz in (0.25, 0.75):
+                    x, y, z = (k[0] + dx) * g.v, (k[1] + dy) * g.v, (k[2] + dz) * g.v
+                    out.put_pt((x * c - y * s, x * s + y * c, z), col)
+    return out
+
+
+def clutch_preview(parts, preview):
+    """The clutch thrown in and out, on its own and beside a waterwheel mill's
+    house, its run going on to a stamp mill (Block, question 1473)."""
+    from mill_art import water_house
+    sheet = Image.new("RGBA", (1600, 1200), (226, 220, 206, 255))
+    dr = ImageDraw.Draw(sheet)
+
+    def clutch(state, at=(0, 0, 0)):
+        ang = -LEVER_TILT if state else LEVER_TILT
+        lv = (at[0] + LEVER_AT[0], at[1] + LEVER_AT[1], at[2] + LEVER_AT[2])
+        cx = COLLAR_IN if state else COLLAR_OUT
+        return [(parts["clutch.frame"], at), (parts["clutch.rod"], (at[0], at[1] + SHAFT_Y, at[2])),
+                (parts["clutch.collar"], (at[0] + cx, at[1] + SHAFT_Y, at[2])), (tilted(parts["clutch.lever"], ang), lv)]
+
+    for n, (state, label) in enumerate([(True, "Clutch thrown in"), (False, "Clutch thrown out")]):
+        g = merge_cells(clutch(state))
+        im = voxel_icons.render(centred(g), size=360, ss=2, yaw=math.radians(160), pitch=math.radians(18), lay=False, margin=0.08)
+        sheet.alpha_composite(im, (20 + n * 380, 40))
+        dr.text((30 + n * 380, 14), label, fill=(40, 32, 24, 255))
+    icon = Image.open("assets/textures/items/drive_clutch.png").resize((128, 128), Image.NEAREST)
+    sheet.alpha_composite(icon, (820, 120))
+    dr.text((820, 260), "drive_clutch icon", fill=(40, 32, 24, 255))
+    for n, (state, label) in enumerate([(True, "In: the stones lift out, power goes down the shaft"),
+                                        (False, "Out: the millstones grind, the shaft stands")]):
+        run = [(water_house(), (0, 0, 0))] + clutch(state, (1, 0, 0))
+        run += [(parts["bearings"], (x, 0, 0)) for x in (2, 3)] + [(parts["shaft"], (x, SHAFT_Y, 0)) for x in (2, 3)]
+        run += [(parts["stamp.frame"], (4, 0, 0)), (parts["stamp.cams"], (4, CAM_Y, -0.32))]
+        run += [(parts["stamp.stem"], (4 + x, 0.15 + (0.12 if state and x == 0.0 else 0.0), 0)) for x in (-0.3, 0.0, 0.3)]
+        im = voxel_icons.render(centred(merge_cells(run)), size=760, ss=2, yaw=math.radians(-25), pitch=math.radians(24), lay=False, margin=0.03)
+        sheet.alpha_composite(im, (20 + n * 790, 380))
+        dr.text((30 + n * 790, 356), label, fill=(40, 32, 24, 255))
+    sheet.save(os.path.join(preview, "clutch_v1.png"))
+    print("preview", os.path.join(preview, "clutch_v1.png"))
 
 
 if __name__ == "__main__":

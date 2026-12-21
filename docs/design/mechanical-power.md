@@ -11,7 +11,12 @@ When a branch changes this system, it updates this file in the same pull request
   Each stands in one block cell, at the row of the ground or floor it was set on (`DriveTrain.cell_of`, rounded so a half step joins its neighbours).
   Right-click one onto the top of the ground, or a shaft onto the end of a shaft run to carry it on.
   A shaft or pulley lies toward a neighbour that can join it (the one most in line with the player's look), otherwise along the look.
-  Like the mills, their first recipe step is hewn with a copper adze or axe (`"edge": "metal"`).
+  They are hewn with stone tools: wooden shafts and gears come before copper, the machines still need a copper edge (Block, question 1524).
+- **The clutch (Block, question 1473: "when milling it uses all power itself so a clutch is required to disconnect"):** a `drive_clutch` (kind `clutch`) is a short shaft in two halves whose facing ends are cut into dogs, a collar slid over them by a forked lever on a foot beside the shaft.
+  It is laid like a shaft; E throws its lever (`DriveTrain.throw_clutch`; `"engaged"` on the entity, true when new) and hold E picks it up (the registry's `take_step` hook, `DriveTrain.take`).
+  Thrown in, it passes power along its axis like a shaft (losing `loss_clutch`); thrown out it has no ports, so it parts the run there.
+  Thrown in right beside a mill (against one of its ports, `mill_beside`), it lifts that mill's millstones out of gear (`DriveTrain.clutched`; the networks' `off` map).
+  The view leans the lever and slides the collar on or off the dogs; a throw redraws the piece.
 - **Joining:** every piece has ports, the sides it passes power through: a shaft or pulley both ends of its axis, a gear box all four sides, a mill every side but its wheel's, a machine every side but a rope walk's walk.
   Two neighbours in the same row are joined when each has a port facing the other.
   A rope belt joins two pulleys whose axles lie the same way, with the run between them across the axles (in line), 1.5 to 8 m apart and clear air between, so power crosses a gap or climbs to a floor.
@@ -19,15 +24,16 @@ When a branch changes this system, it updates this file in the same pull request
 - **Networks:** a joined set is a drive network (`DriveTrain.nets`), worked out from the entities alone and kept until a drive piece, mill or machine is added or removed (`EntityManager.type_version` of `DriveTrain.NODE_TYPES`; tying or untying a belt bumps it with `bump_type`, and so does a co-op update of one).
   It was any entity anywhere (`adds_removes`), which while new land joins is about every frame; rebuilding cost 2 ms at 200 shafts and 22 ms at 1,000 (the efficiency audit, Block, question 1600).
   Building one for a run of a few pieces takes about 0.2 ms here; looking one up after that well under a microsecond.
-- **Power and sharing:** a network's power is the sum of its mills' power (`Mills.power_at`).
-  Every working consumer asks for its max_w: a mill's own millstones while grain is in the hopper, a machine while it has a batch it can do (an idle one is out of gear).
+- **Power and sharing:** a network's power is the sum of the power of the mills feeding it (`Mills.power_at`, `DriveTrain.feeds`).
+  A mill grinding grain keeps all its power for its own stones (`Mills.energy_j`) and feeds the shafts nothing; a mill with nothing in its hopper, or with its stones out of gear by a clutch, feeds the shafts all of it.
+  Every working machine asks for its max_w while it has a batch it can do (an idle one is out of gear).
   The power is shared in proportion to what each asks, never more than it asks.
   Each shaft passes on 99%, a gear box 96%, a pulley 99% and a belt 95% (`data/survival.json` "power"), counted along the best path from the nearest mill.
   A consumer whose share arrives below its min_w stalls, and its share goes to the others.
-  With nothing on its shafts a mill grinds exactly as it did before (all the power, up to the stones' max_w).
+  A network carries no more than its weakest shaft, gear box, pulley or clutch (`carries_w` on the item, `cap_w` on the network): 3 kW for the wooden pieces, about four horsepower, so a mill below a dam's fall can give more than its shafts carry; metal pieces (`metal_carries_w`, 15 kW) are planned but not made yet (Block, question 1524: metal shafts and gears transmit more power).
 - **When it runs (Block worried about frame cost, 2026-12-21):** only in the curing pass near players, like the mills (`Gathering.cure_entity`): a consumer's work over a step is the power as last read for a short step, or read at up to `max_samples` points across a long catch-up (`DriveTrain.energy_j`), which also brings each mill's reading up to date.
 - **Machines** (`Machines`, entity type `machine`), each the powered form of a hand job, working the same items:
-  - the **stamp mill** (Block, question 1521): cams on its shaft lift three stamps shod with sandstone and drop them; it takes what the crushing stone crushes (an item's `crushes_into`), at 40 kJ a kilogram, 60 to 800 W;
+  - the **stamp mill** (Block, question 1521): cams on its shaft lift three stamps shod with sandstone and drop them; it takes what the crushing stone crushes (an item's `crushes_into`), at 15 kJ a kilogram, 15 to 800 W;
   - the **threshing drum** with its winnowing fan (Block, question 1523): ears are threshed as on a floor (`threshes_into`, grain in the husk and straw) and the threshed grain blown clean by the fan as by winnowing (`winnows_into`, grain and chaff), so clean grain comes out; grain already threshed by hand only goes through the fan (`fan_share` of the work);
   - the **rope walk** (Block, question 1522): its jack stands at the head of a clear, level walk (4 to 24 m, ground within half a block of the jack's) and lays thread into twine and cordage into rope (`lays` in "machines"), as many at a time as the walk has 4 m lengths, plus a fixed `lay_kj` for walking the top down each time, so a longer walk wastes less; rope keeps the fibre it was made from.
   Right-click work into one (as much as its hopper holds); E takes what it made, then what waits for the fan, then the rest, then the empty machine (hold E does all of it).
@@ -36,4 +42,5 @@ When a branch changes this system, it updates this file in the same pull request
   A piece's speed is worked out from its network's power every half second, not every frame; a machine's from its own `w`, which only changes the speed, never rebuilds its node.
   A belt is two strands of one shared rope mesh stretched from wheel to wheel; a laying rope walk shows three strands down its walk and the top at their end.
 - **Co-op:** placing, belting, filling and emptying go through `request_place` and `request_interact` (no new `request_*`); stepping runs only in the host's curing pass; clients work out networks for the look from the replicated entities.
-- Not yet: vertical shafts and gears between floors (belts do it now), choosing a gear ratio, slipping belts in the wet, other machines (saws, bellows, trip hammers; question 1473), the machines' field guide pictures.
+- **Speed (Block, question 1527: faster, so the machines clearly beat hand work even on a stream):** every machine turns from a stream wheel's 10 to 15 W and takes about a third of the first draft's work (`data/survival.json` "machines"; question 1732).
+- Not yet: vertical shafts and gears between floors (belts do it now), choosing a gear ratio, slipping belts in the wet, metal shafts and gears, leather belts (question 1525), the saw, bellows and trip hammer (question 1473), the machines' field guide pictures.

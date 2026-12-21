@@ -15,4 +15,5 @@ So the work stays on its own branch with a draft pull request, not marked ready,
   Open questions 1471 to 1474 (`docs/questions/q1470-mills.md`).
 - **Put in (Block, 2026-12-21):** "go ahead and put these in with crafting recipes to go along with them": the pull request was marked ready and merged with its recipes (millstones, waterwheel mill, post windmill), each crafted in the world.
 - **Next step:** Block's answers to 1471 to 1474 and his look at the preview (`previews/mills/mills_v1.png` in the project files).
-- **Later (not decided):** overshot wheels fed by a dug race (needs a current in races), other machines driven by the power (question 1473), and the "kinetics and automation" line in `docs/roadmap/later-ages.md`.
+- **Built, branch `claude/project-thread-roeg1z`:** grinding is faster (Block, question 1472), and a grinding mill keeps all its power for its stones, so a clutch beside it is needed to send the power to machines (Block, question 1473; `docs/roadmap/mechanical-power.md`).
+- **Later (not decided):** overshot wheels fed by a dug race (needs a current in races), and the "kinetics and automation" line in `docs/roadmap/later-ages.md`.

@@ -16,4 +16,11 @@ It builds on the mills (`docs/roadmap/mills.md`), the hand threshing and crushin
 - **Art approved:** Block looked at the voxel preview (`previews/power/power_v1.png`) and said "The art looks good" (2026-12-21).
 - **Merged in:** the threshing and crushing branch (pull request 370: items' `crushes_into`, `threshes_into`, `winnows_into`) and the spinning wheel branch (pull request 368: `twine`, `rope`); each machine is checked end to end in `tests/smoke_power.gd`.
   **Decided:** these go in for the next playtest (Block, 2026-12-21: "We can push those items in for the next playtest"), merged after the cordage and threshing pull requests they build on.
-- **Next step:** answers to 1524 to 1527 and a field guide picture, after the merge.
+- **Built, branch `claude/project-thread-roeg1z`:** the mill's power output and the clutch (Block, question 1473: "Mill should have a rotational power output for shafts gears or ropes and can power any other machinery, when milling it uses all power itself so a clutch is required to disconnect").
+  A mill grinding grain keeps all its power for its stones; a mill with nothing to grind feeds its shafts.
+  A clutch (`drive_clutch`) is laid in a run like a shaft and E throws its lever; thrown in right beside a mill it lifts the millstones out of gear and sends the power down the shaft, elsewhere it joins or parts the run.
+  Shafts, gear boxes, pulleys and clutches are hewn with stone tools now, the machines still with copper (Block, question 1524).
+  Each piece carries at most its `carries_w`, 3 kW for wood, and a network no more than its weakest piece; metal pieces (15 kW) aren't made yet (Block, question 1524: metal carries more).
+  Mills and machines are faster (Block, questions 1472 and 1527).
+  Preview `previews/power/clutch_v1.png` in the project files; open questions 1730 to 1733 (`docs/questions/q1730-mill-clutch.md`).
+- **Next step:** the water-powered saw, the bellows drive and the trip hammer (Block, question 1473: all three), each its own pull request with an art preview first; then metal shafts and gears, leather belts (question 1525) and a field guide picture.

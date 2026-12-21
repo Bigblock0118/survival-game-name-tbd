@@ -106,7 +106,7 @@ static func _numbers(t) -> void:
 	t.check(Mills.grinds("einkorn_grain") and Mills.grinds("barley_grain") and Mills.grinds("acorns") and not Mills.grinds("red_ochre"),
 		"the millstones grind grain and acorns but not ochre")
 	var ph := Mills.per_hour("einkorn_grain", 50.0)
-	t.check(ph > 20.0 and ph < 40.0, "a 50 W wheel grinds about as much grain an hour as pounding in a mortar (%.0f portions)" % ph)
+	t.check(ph > 60.0, "a 50 W wheel in a stream clearly beats pounding in a mortar, about 25 an hour (%.0f portions; Block, question 1472)" % ph)
 	t.check(Mills.usable_w(5.0) == 0.0 and Mills.usable_w(1.0e6) == float(Mills.cfg()["max_w"]),
 		"below min_w the stones don't turn; a pair of millstones takes at most max_w")
 	Units.set_imperial(false, false)
@@ -142,14 +142,14 @@ static func _windmill(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(bool(r.get("ok", false)) and Mills.loaded(e) == 40 and a.count_item(1, "einkorn_grain") == 0, "the whole handful pours into the hopper")
 	Mills.step(a, id, e, 1.0)
 	t.check(Mills.loaded(e) == 40 and (e["done"] as Array).is_empty(), "no wind, no flour")
-	# A steady 500 W at the stones for 0.1 h: 180 kJ, 30 portions of 6 kJ.
-	e["w"] = 500.0
+	# A steady 200 W at the stones for 0.1 h: 72 kJ, 30 portions of 2.4 kJ.
+	e["w"] = 200.0
 	e["w_h"] = a.clock.hours
 	Mills.step(a, id, e, 0.1)
 	var flour := 0
 	for d in e["done"]:
 		flour += int(d["count"])
-	t.check(flour == 30 and Mills.loaded(e) == 10, "turning at 500 W the stones grind 30 portions in six game minutes (%d, %d left)" % [flour, Mills.loaded(e)])
+	t.check(flour == 30 and Mills.loaded(e) == 10, "turning at 200 W the stones grind 30 portions in six game minutes (%d, %d left)" % [flour, Mills.loaded(e)])
 	t.check(str((e["done"] as Array)[0]["item"]) == "grain_flour", "einkorn grinds into grain flour")
 	# The wind itself: in a moving climate some hour turns the sails, and
 	# the body swings round to face the wind.
