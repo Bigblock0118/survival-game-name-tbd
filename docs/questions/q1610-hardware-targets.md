@@ -17,6 +17,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 1612. **Draw trees more cheaply on Low?** The art-pack tree and plant models are about 45% of the triangles at Low (about 840,000), with the built trees near the player another 160,000.
       Options: (a) **on Low, hand trees over to their far view (impostor) sooner, at about 30 m instead of 60 m, and keep the plant models as they are** (recommended: it also cuts `EntityViews`, the largest script cost); (b) make lower-detail tree models for Low (new art); (c) keep them as they are.
+      **Answered by Block (2026-12-21, on a card): (a), on Low trees hand over to their far view at about 30 m instead of 60 m; plant models stay as they are.** Not built yet: needs code, sent to the coordinator.
 1613. **Draw animals more cheaply on Low?** Animals are over half the draws at Low (309 of 569 for 59 animals), because each one is many box parts with their own materials.
       Question 1625 (pause what can't be seen) is about their animation and ticking; this one is about their draws.
       Options: (a) **join each animal's parts into one mesh past about 30 m (one draw an animal), on every preset** (recommended: the picture stays the same; near animals keep their moving parts); (b) on Low only, draw animals past 60 m as nothing; (c) leave them.
