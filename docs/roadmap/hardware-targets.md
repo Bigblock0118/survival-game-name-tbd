@@ -37,7 +37,7 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   It grows about 60 MB for every 512 m region visited and is never freed (questions 1602 and 1615), which an 8 GB machine with integrated graphics (sharing that memory) will feel on long trips.
 - **Video memory, Optimum tier (Kyle's 6 GB card; asked for by Block, 2026-12-21):** the video memory pass (`docs/report/2026-12-21-video-memory.md`) drew pack tree trunk steps from one mesh and packed the voxel meshes, 357 to 186 MB of mesh buffers on High (1,397 to 1,226 MB in all, lavapipe at 1900 x 1070); with PR 383's far-view pictures about 380 MB less in all.
   The F10 report now splits video memory by kind.
-  Left: 4x MSAA on High at 1440p (about 510 MB there; question 1680), pack tree textures (question 1681), merged models kept on the card (question 1682), ground chunk meshes (question 1550).
+  Left: 4x MSAA on High at 1440p stays, and the Anti-aliasing option can drop it on a 6 GB card, until Kyle's next F10 run (question 1680); pack tree textures get close-up before and after pictures for Block before any compression (question 1681; pictures not made yet); merged models stay on the card unless a 6 GB card still runs short after those two (question 1682); ground chunk meshes (question 1550). All three decided by Block, 2026-12-21.
 - **Disk:** the project is about 200 MB; nothing near the 3 GB limit yet.
   There are no export presets: no Windows, macOS or Linux build has been made, so the game has only been played from the editor; question 1616.
 - **Not measured:** real frame rates on any tier's graphics card. The cloud machine has none; only Block's and Kyle's F10 runs can measure them (see "Test machines").
@@ -52,6 +52,8 @@ Block answered questions 1611 to 1614 and 903 on cards (2026-12-21); built on `c
 - **`EntityViews` standing still (1614):** found and fixed; it was about 10 ms a frame for 20 s after a long walk and is 0.4 ms now.
 - **Frame target (903):** a Graphics option for the frame rate background work fills up to, 60 fps unless changed.
 - Not measured yet: real frame rates on Block's K10 and VivoBook, which is what tells whether Low reaches 25 FPS on the Minimum tier.
+- Decided by Block (2026-12-21): Tree detail distance stays a Graphics option as built (question 1710); far bedded animals keep the standing joined mesh (question 1713).
+- Next (decided by Block, 2026-12-21, not built yet): on Low the near grass hands over to its lighter copies nearer, for example full detail to 6 m and half to 12 m (question 1711); a far animal's flat-coloured parts go on vertex colours in one shared material, checked pixel for pixel (question 1712).
 
 ## Test machines
 
@@ -73,6 +75,8 @@ Each F10 run is done after standing still for a minute, so new land has finished
   Data the game reads with `FileAccess` is not a resource, so `include_filter` names `*.json` and `*.txt`; tests, tools, docs and scripts for the art tools are in `exclude_filter`.
   **Not tried on Windows:** the build was made on Linux (here and in CI) and never run on a Windows machine.
   `project.godot` asks for Direct3D 12 on Windows; the export has no Direct3D 12 helper libraries beside the `.exe`, so what Godot does on a PC without them (it may use Vulkan instead, `fallback_to_vulkan`) is the first thing to look at when Block or Kyle tries it; question 1720.
+  Decided by Block (2026-12-21, question 1720): Block or Kyle runs the CI build once on a Windows PC and says what happens; if it does not start, Windows is set to Vulkan or the helper libraries are added.
+  The build stays a CI artifact for now (question 1721) and stays two files, the `.exe` and the `.pck`, in one zip (question 1722); both decided by Block, 2026-12-21.
 - **Walk check on Low with 2 threads (Block, question 1617).**
   `tests/walk_test.gd` takes `--preset=N` and `--threads=N`; the `walk` job runs it on High as before and on Low with `taskset -c 0,1` and `--threads=2`, with the same limits (no frame over 300 ms, at most 6 over 100 ms).
   `--threads=2` calls `WorkerThreads.limit_processors(2)`, so the game's own thread counts (`count`, `background_count`) see 2 threads, since `OS.get_processor_count()` ignores `taskset`; Godot's own worker pool sizes itself from the machine too, so CI writes an `override.cfg` with `threading/worker_pool/max_threads=2` for the Low run (not committed).
