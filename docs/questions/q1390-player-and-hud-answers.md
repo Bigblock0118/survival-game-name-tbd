@@ -17,7 +17,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (b), a small "one life" badge beside the day bar.** Not built yet: needs code and a badge look (art preview first), sent to the coordinator.
 1393. **Should a bee sting or an arrow also show a hit mark?** Built: the mark follows the knockback's direction, so only bites and burns show one (stings and arrows don't push: question 1114), and harm from straight above shows none.
       Options: (a) **keep it** (recommended: the mark only ever points at something you can turn to face); (b) also mark stings (toward the hive or bee) and arrows (toward the shooter), without pushing.
-      Open.
+      **Answered by Block (2026-12-21, on a card): (a), keep it as built.** Only bites and burns show a hit mark.
 1394. **Is hold E still the whole pile?** Block's answer to 1160 gave tap E one and Shift+E one inventory stack's worth, and said nothing about hold E, so hold E stays as built: the whole pile as far as it fits (`TakeUp`).
       Options: (a) **hold E takes the whole pile** (recommended: it is how hold E picks up everything else); (b) hold E does something else, or nothing, on a pile.
       **Answered by Block (2026-12-21, on a card): (a), hold E takes the whole pile** (as built, `TakeUp`).
