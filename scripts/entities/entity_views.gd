@@ -450,6 +450,8 @@ func _process_step(delta: float) -> void:
 				(ch as AnimalRig).lie_drop = Animals.size_of(e).y * 0.35
 	if _streaming():
 		_stream_tiles(focus_node.global_position)
+	if not _mill_views._mills.is_empty() or not _drive_views.is_empty():
+		SpinParts.tick()   # the shader clock the turning parts go by
 	if not _mill_views._mills.is_empty():
 		var vc: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
 		_mill_views.process(delta, vc.global_position if vc != null else Vector3.ZERO, vc != null)
