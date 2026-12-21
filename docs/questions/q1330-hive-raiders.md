@@ -16,6 +16,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1333. **Badger and bear sounds?** They borrow the boar's grunts and snorts (pitched lower for the bear) and the fox's yelp.
      Options: (a) make their own: a badger's chitter and growl, a bear's huff, jaw-pop and roar (recommended); (b) keep the borrowed ones.
      **Answered by Block (2026-12-21): (a) make their own: badgers and bears get their own sounds. Needs audio.**
+     Built for bears (2026-12-21, branch `claude/project-thread-8u8s2w`: CC0 growl, roar and huff); badgers wait on question 1431.
 1334. **Raids on wild nests nobody sees?** Kept hives are raided by hourly rolls when nobody is near; a wild nest is raided only by a bear the player is near enough to see walk to it.
      Options: (a) leave wild nests to live bears (recommended, it keeps the hourly pass off every oak); (b) roll hourly raids on wild nests near players too.
      **Answered by Block (2026-12-21): (a) only by live bears: wild nests are raided only by bears that are actually in the world, not when nobody is watching.**

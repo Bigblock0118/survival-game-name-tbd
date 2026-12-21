@@ -1,7 +1,7 @@
 """Cut a clean call out of a field recording (animal sounds, 2026-12-19).
 
     python3 tools/audio/cut_recording.py SRC OUT.wav --len SECONDS [--start S]
-        [--rank N] [--loop] [--hp HZ] [--lp HZ] [--denoise D] [--peak P]
+        [--rank N] [--loop] [--hp HZ] [--lp HZ] [--denoise D] [--peak P] [--rms DB]
 
 Needs numpy and ffmpeg (to decode the source). Band-limits the recording
 (--hp / --lp), finds the --len seconds window with the most sound above the
@@ -20,6 +20,7 @@ ap.add_argument("--loop",action="store_true"); ap.add_argument("--hp",type=float
 ap.add_argument("--lp",type=float,default=10000); ap.add_argument("--denoise",type=float,default=1.0)
 ap.add_argument("--rank",type=int,default=0); ap.add_argument("--peak",type=float,default=0.8)
 ap.add_argument("--trim",type=float,default=-40)
+ap.add_argument("--rms",type=float,default=None)  # level by loudness (dBFS) instead of by peak (footstep swim strokes, 2026-12-21)
 a=ap.parse_args()
 raw=subprocess.run(["ffmpeg","-v","quiet","-i",a.src,"-ac","1","-ar",str(R),"-f","f32le","-"],capture_output=True).stdout
 x=np.frombuffer(raw,dtype=np.float32).astype(np.float64)
@@ -64,7 +65,9 @@ else:
     # seamless: crossfade the tail into the head
     m=int(0.3*R); head=seg[:m].copy(); tail=seg[-m:].copy()
     t=np.linspace(0,1,m); seg=seg[:-m].copy(); seg[:m]=head*np.sqrt(t)+tail*np.sqrt(1-t)
-seg=seg/np.max(np.abs(seg))*a.peak
+if a.rms is None: seg=seg/np.max(np.abs(seg))*a.peak
+else:
+    seg=seg*(10**(a.rms/20)/np.sqrt(np.mean(seg**2))); seg=seg*min(1.0,a.peak/np.max(np.abs(seg)))
 with wave.open(a.out,"wb") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((seg*32767).astype("<i2").tobytes())
 print(f"{a.out.split('/')[-1]:22} {len(seg)/R:5.2f}s from {s0*0.02:6.2f}s of {len(x)/R:6.1f}s")
