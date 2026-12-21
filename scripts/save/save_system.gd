@@ -9,10 +9,12 @@ const QUICKSAVE := "user://saves/quicksave.sav"
 const AUTOSAVE := "user://saves/autosave.sav"
 
 
+## `quick` (the autosave): compare only the generated entities where
+## anything can have changed (GeneratedEntities.to_save).
 static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
-		authority: GameAuthority, clock: GameClock, player_view: Dictionary) -> Dictionary:
+		authority: GameAuthority, clock: GameClock, player_view: Dictionary, quick := false) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
-	var data := snapshot(world, entities, authority, clock)
+	var data := snapshot(world, entities, authority, clock, quick)
 	data["player_view"] = player_view
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path).get_base_dir())
 	# Written beside the save and swapped in only once complete, so a crash
@@ -49,7 +51,7 @@ static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
 ## Everything a save holds except the local camera: the co-op host sends this
 ## to a joining player (NetSession), and save_game writes it to disk.
 static func snapshot(world: VoxelWorld, entities: EntityManager, authority: GameAuthority,
-		clock: GameClock) -> Dictionary:
+		clock: GameClock, quick := false) -> Dictionary:
 	if authority != null:
 		FireSpread.finish(authority)   # a minute's spread still rolling over frames is saved done
 	var chunks := {}
@@ -62,7 +64,7 @@ static func snapshot(world: VoxelWorld, entities: EntityManager, authority: Game
 		"span": [world.min_chunks.x, world.min_chunks.z, world.size_chunks.x, world.size_chunks.z],
 		"hours": clock.hours,
 		"chunks": chunks,
-		"entities": GeneratedEntities.to_save(world, entities),
+		"entities": GeneratedEntities.to_save(world, entities, authority if quick else null),
 		"authority": authority.to_save(),
 	}
 

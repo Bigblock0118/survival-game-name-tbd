@@ -32,6 +32,10 @@ var _made := {}          # type -> {id: true}: the ones the generator didn't mak
 ## Counts entities added or removed (any type), so a cache of a few entities
 ## of one type (FireSpread.wild_burning) knows when to look again.
 var adds_removes := 0
+## Chunk columns (GeneratedEntities.column_of) whose generated entities were
+## changed, moved or removed through this manager, so a quick save compares
+## only those with the seed's copies (GeneratedEntities.to_save).
+var gen_touched := {}
 
 
 func add(data: Dictionary, animate := false) -> int:
@@ -48,6 +52,7 @@ func add(data: Dictionary, animate := false) -> int:
 func remove(id: int) -> void:
 	if not entities.has(id):
 		return
+	_touch(id)
 	_bucket_remove(id)
 	(_typed.get(entities[id]["type"], {}) as Dictionary).erase(id)
 	(_made.get(entities[id]["type"], {}) as Dictionary).erase(id)
@@ -58,6 +63,7 @@ func remove(id: int) -> void:
 
 func changed(id: int) -> void:
 	if entities.has(id):
+		_touch(id)
 		_bucket_remove(id)
 		_bucket_add(id)
 		entity_changed.emit(id)
@@ -67,6 +73,7 @@ func changed(id: int) -> void:
 ## animal positions every frame).
 func moved(id: int) -> void:
 	if entities.has(id):
+		_touch(id)
 		_bucket_remove(id)
 		_bucket_add(id)
 
@@ -133,6 +140,7 @@ func replace_all(list: Array, p_next_id: int) -> void:
 	_item_keys.clear()
 	_typed.clear()
 	_made.clear()
+	gen_touched.clear()
 	adds_removes += 1
 	next_id = p_next_id
 	for e in list:
@@ -143,6 +151,19 @@ func replace_all(list: Array, p_next_id: int) -> void:
 		_bucket_add(int(d["id"]))
 		_index_add(d)
 	entities_reset.emit()
+
+
+func _touch(id: int) -> void:
+	if id >= GeneratedEntities.GEN_BASE:
+		gen_touched[GeneratedEntities.column_of(id)] = true
+
+
+## Ids of every entity the world generator didn't make, any type.
+func all_made_ids() -> Array:
+	var out: Array = []
+	for t in _made:
+		out.append_array((_made[t] as Dictionary).keys())
+	return out
 
 
 func _index_add(e: Dictionary) -> void:
