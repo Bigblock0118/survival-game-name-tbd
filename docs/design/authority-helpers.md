@@ -94,6 +94,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Stings` (bee stings, what worn clothes keep off, smudge fires calming bees)
 - `Storage` (which took over `FoodStores`)
 - `Surroundings`
+- `Systems` (the registry of placed systems: E, hold E, right-click, kits, curing, left-click work, the target box and views ask it for the mills, shafts, machines and juice press; `docs/design/system-registry.md`)
 - `TakeUp` (hold E: pick a placed thing up whole)
 - `Tamping` (swing a pole or timber at loose earth or gravel: packed earth or a gravel path)
 - `Thrust` (left click with a spear, leister or harpoon: a jab along the look line)

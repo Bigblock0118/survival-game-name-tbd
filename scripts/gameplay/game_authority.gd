@@ -369,8 +369,6 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
 			"pounding":
 				return Pounding.swing_seconds(self, pid, e)
-			JuicePress.TYPE:
-				return JuicePress.turn_seconds() if JuicePress.loaded(e) > 0 else 0.0
 			"animal":
 				return Hunting.swing_seconds(tool_id, ht[1])
 			"carcass":
@@ -378,6 +376,10 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 			"item":
 				var act := Firewood.action_for(tool_id, e.get("item", ""))
 				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
+			_:
+				var ws := Systems.work_seconds(self, pid, e)   # a registered system's left-click work (the press's crank)
+				if ws >= 0.0:
+					return ws
 		return 0.0
 	if target.get("kind", "") == "voxel":
 		var mc: Vector3i = target["micro"]
@@ -645,8 +647,8 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return Mortars.grind(self, pid, id, e, tool_id, q)
 	if e["type"] == Pounding.TYPE:
 		return Pounding.swing(self, pid, id, e, tool_id, q)
-	if e["type"] == JuicePress.TYPE:
-		return JuicePress.turn(self, pid, id, e)   # the crank turns whatever is in hand
+	if Systems.hook(e["type"], "work").is_valid():
+		return Systems.work(self, pid, id, e, tool_id, q)   # a registered system's left-click work (the press's crank)
 	if e["type"] == "animal":
 		return Hunting.strike(self, pid, id, e, tool_id, q)
 	if e["type"] == "carcass":

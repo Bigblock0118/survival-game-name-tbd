@@ -33,6 +33,10 @@ var _made := {}          # type -> {id: true}: the ones the generator didn't mak
 ## new land's entities join, so a cache of a few types keys on
 ## `type_version` instead.
 var adds_removes := 0
+## Chunk columns (GeneratedEntities.column_of) whose generated entities were
+## changed, moved or removed through this manager, so a quick save compares
+## only those with the seed's copies (GeneratedEntities.to_save).
+var gen_touched := {}
 ## type -> how often an entity of that type was added, removed or replaced by
 ## a co-op update (only ever goes up, also across `replace_all`), so a cache
 ## of a few types (power networks, wild fires) is worked out again only when
@@ -54,6 +58,7 @@ func add(data: Dictionary, animate := false) -> int:
 func remove(id: int) -> void:
 	if not entities.has(id):
 		return
+	_touch(id)
 	_bucket_remove(id)
 	(_typed.get(entities[id]["type"], {}) as Dictionary).erase(id)
 	(_made.get(entities[id]["type"], {}) as Dictionary).erase(id)
@@ -65,6 +70,7 @@ func remove(id: int) -> void:
 
 func changed(id: int) -> void:
 	if entities.has(id):
+		_touch(id)
 		_bucket_remove(id)
 		_bucket_add(id)
 		entity_changed.emit(id)
@@ -74,6 +80,7 @@ func changed(id: int) -> void:
 ## animal positions every frame).
 func moved(id: int) -> void:
 	if entities.has(id):
+		_touch(id)
 		_bucket_remove(id)
 		_bucket_add(id)
 
@@ -141,6 +148,7 @@ func replace_all(list: Array, p_next_id: int) -> void:
 	_item_keys.clear()
 	_typed.clear()
 	_made.clear()
+	gen_touched.clear()
 	adds_removes += 1
 	next_id = p_next_id
 	for e in list:
@@ -151,6 +159,19 @@ func replace_all(list: Array, p_next_id: int) -> void:
 		_bucket_add(int(d["id"]))
 		_index_add(d)
 	entities_reset.emit()
+
+
+func _touch(id: int) -> void:
+	if id >= GeneratedEntities.GEN_BASE:
+		gen_touched[GeneratedEntities.column_of(id)] = true
+
+
+## Ids of every entity the world generator didn't make, any type.
+func all_made_ids() -> Array:
+	var out: Array = []
+	for t in _made:
+		out.append_array((_made[t] as Dictionary).keys())
+	return out
 
 
 ## Mark a type changed for `type_version`, for a change that is no add or
@@ -250,14 +271,6 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return PoundingVoxels.aabb(e)
 		"sluice":
 			return AABB(p - Vector3(0.5, 0, 0.5), Vector3(1.0, 0.35, 1.0))
-		"mill":
-			return Mills.aabb_of(e)
-		"drive":
-			return DriveTrain.aabb_of(e)
-		"machine":
-			return Machines.aabb_of(e)
-		JuicePress.TYPE:
-			return PressVoxels.aabb(e)
 		Compost.TYPE:
 			return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.5, 0.8))
 		"light":
@@ -272,6 +285,9 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return AABB(p - Vector3(r, 0, r), Vector3(2.0 * r, maxf(0.12, s.y * 0.5), 2.0 * r))
 		"beehive":
 			return AABB(p - Vector3(0.2, 0, 0.2), Vector3(0.4, 0.6, 0.4))
+		_:
+			if Systems.owns(str(e["type"])):
+				return Systems.aabb_of(e)   # a registered system's box (mills, shafts, machines, the press)
 	return AABB(p, Vector3.ONE * 0.1)
 
 

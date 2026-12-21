@@ -871,13 +871,13 @@ func _player_view() -> Dictionary:
 		"flying": player.flying}
 
 
-func _save(path: String, label: String) -> bool:
+func _save(path: String, label: String, quick := false) -> bool:
 	if net.is_client():
 		hud.message("Only the host saves the game.")
 		return false
 	if OneLife.is_over(authority):   # an ended one-life world keeps the save it had (question 1062)
 		return true
-	var r := SaveSystem.save_game(path, world, entities, authority, clock, _player_view())
+	var r := SaveSystem.save_game(path, world, entities, authority, clock, _player_view(), quick)
 	if r["ok"]:
 		hud.message("%s: %d edited chunks, %.1f KB, %.0f ms" % [label, r["chunks"], r["bytes"] / 1024.0, r["ms"]])
 		SaveSlots.note_saved(world_id, clock.hours, _played_s)
@@ -981,7 +981,7 @@ func _process(delta: float) -> void:
 		if every > 0.0 and _autosave_timer >= every and not net.is_client():
 			_autosave_timer = 0.0
 			SaveSlots.rotate_autosaves(world_id)   # keep the last few (Block, question 753)
-			_save(SaveSlots.autosave_path(world_id), "Autosaved")
+			_save(SaveSlots.autosave_path(world_id), "Autosaved", true)
 			t = FrameTimes.lap("autosave", t)
 	_update_lighting(delta)
 	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)

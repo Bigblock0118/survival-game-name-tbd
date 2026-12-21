@@ -306,6 +306,7 @@ func run(threaded: bool, all_regions := true) -> void:
 	cave_springs.clear()
 	_job = {}
 	world.generated_entities = []
+	world.generated_cols = {}
 	world.set_meta(Camps.META, [])
 	_reset_network()
 	_place_noises = _noises()
@@ -568,10 +569,13 @@ func _finish_job() -> Array:
 		if by_col.has(cc):
 			(by_col[cc] as Array).append(e)
 	var out: Array = []
+	var base := world.generated_entities.size()
 	for cc in order:
 		var list: Array = by_col[cc]
 		for k in list.size():
 			(list[k] as Dictionary)["id"] = GeneratedEntities.id_for(cc, k)
+		if not list.is_empty():   # where the column's entities sit, for a quick save
+			world.generated_cols[GeneratedEntities.column_key(cc)] = Vector2i(base + out.size(), list.size())
 		out.append_array(list)
 	world.generated_entities.append_array(out)
 	GenPlacement.drop_settled(self, r)
