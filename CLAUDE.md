@@ -263,11 +263,15 @@ Two people work on this repository, each possibly with their own Claude session.
     The boot test uses the same logger and fails on any of these while playing.
     Both tests end by dropping what the game caches in `Engine` metadata (`tests/exit_cleanup.gd`), so a run's log ends at its summary instead of thousands of engine errors about freed materials; an error printed after the summary now is a real one.
     The smoke test also refuses a question number used twice in `docs/questions/` (`tests/smoke_question_numbers.gd`).
+  - CI also runs `tests/walk_test.gd` (the `walk` job; asked for by Block, 2026-12-21): it boots the real game on High, sprints into land not made yet and fails on any frame over 300 ms, or more than a few over 100 ms, printing the parts of the frame (`FrameTimes`) to name the culprit.
+    The smoke test never timed whole frames, so freezes of seconds while walking passed it.
+    Work that can land in one frame while playing (new land, columns filling, regions joining) keeps that check green; run it locally after such a change.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
   godot --headless --path . --import                    # after adding a class_name
   godot --headless --path . -s res://tests/smoke_test.gd  # exit 0, "0 failed"
   godot --headless --path . -s res://tests/boot_test.gd   # prints "BOOT TEST DONE"
+  godot --headless --path . -s res://tests/walk_test.gd   # "WALK TEST: 0 failed" (about 2 minutes)
   ```
   New behaviour gets new smoke-test checks in the same branch.
 - **New items come with their art (decided by Block).** A branch that adds an item, placed piece or world object also adds its textures: an inventory icon in `data/textures.json` (the smoke test checks every item has one) and its look in the world, following `docs/texture_style.md`.
