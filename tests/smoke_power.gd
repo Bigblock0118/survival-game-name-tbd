@@ -468,7 +468,7 @@ static func _views(t) -> void:
 	var root4 := Node3D.new()
 	dv.build(ce, root4)
 	t.check(not is_equal_approx(lever_in, (root4.get_node("frame/lever") as Node3D).rotation.z)
-		and collar_in > (root4.get_node("frame/clutch_collar") as Node3D).position.x, "a clutch thrown out draws its lever back and its collar off the dogs")
+		and collar_in < (root4.get_node("frame/clutch_collar") as Node3D).position.x, "a clutch thrown out draws its lever back and its sliding half off the dogs")
 	t.check(not dv.update(ce), "throwing a clutch draws it again")
 	root.free()
 	root2.free()

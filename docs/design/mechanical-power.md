@@ -12,11 +12,11 @@ When a branch changes this system, it updates this file in the same pull request
   Right-click one onto the top of the ground, or a shaft onto the end of a shaft run to carry it on.
   A shaft or pulley lies toward a neighbour that can join it (the one most in line with the player's look), otherwise along the look.
   They are hewn with stone tools: wooden shafts and gears come before copper, the machines still need a copper edge (Block, question 1524).
-- **The clutch (Block, question 1473: "when milling it uses all power itself so a clutch is required to disconnect"):** a `drive_clutch` (kind `clutch`) is a short shaft in two halves whose facing ends are cut into dogs, a collar slid over them by a forked lever on a foot beside the shaft.
+- **The clutch (Block, question 1473: "when milling it uses all power itself so a clutch is required to disconnect"):** a `drive_clutch` (kind `clutch`) is a dog clutch: the driving half ends in a reddish flange with four square dogs, the sliding half is a pale flange with four dogs that drop between them, slid along the shaft by a lever whose iron fork rides in its groove.
   It is laid like a shaft; E throws its lever (`DriveTrain.throw_clutch`; `"engaged"` on the entity, true when new) and hold E picks it up (the registry's `take_step` hook, `DriveTrain.take`).
   Thrown in, it passes power along its axis like a shaft (losing `loss_clutch`); thrown out it has no ports, so it parts the run there.
   Thrown in right beside a mill (against one of its ports, `mill_beside`), it lifts that mill's millstones out of gear (`DriveTrain.clutched`; the networks' `off` map).
-  The view leans the lever and slides the collar on or off the dogs; a throw redraws the piece.
+  The view leans the lever and slides the pale half in among the dogs or back off them, leaving a clear gap (drawn in 5 cm cells, finer than the other pieces, so the dogs read; Block, 2026-12-21: the first version wasn't detailed enough to tell what it was doing); a throw redraws the piece.
 - **Joining:** every piece has ports, the sides it passes power through: a shaft or pulley both ends of its axis, a gear box all four sides, a mill every side but its wheel's, a machine every side but a rope walk's walk.
   Two neighbours in the same row are joined when each has a port facing the other.
   A rope belt joins two pulleys whose axles lie the same way, with the run between them across the axles (in line), 1.5 to 8 m apart and clear air between, so power crosses a gap or climbs to a floor.

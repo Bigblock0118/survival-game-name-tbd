@@ -349,7 +349,7 @@
 			"parts": [{"role": "vessel_wall", "label": "Cogs and frame", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
 			"look": {"shape": "box", "color": [0.58, 0.45, 0.3]}},
 		"drive_clutch": {"name": "Clutch", "category": "part", "stage": "refined", "weight": 7.0, "stack": 4, "carries_w": 3000.0,
-			"_about": "A short shaft in two halves on its bearings, their facing ends cut into dogs, and a collar slid by a forked lever (Block, question 1473: a mill grinding uses all its power, so a clutch is needed to disconnect it). Laid in a shaft run like a shaft; E throws the lever in or out, so the run beyond turns or stands. Thrown in right beside a mill it lifts the millstones out of gear and sends all the mill's power down the shaft (DriveTrain).",
+			"_about": "A short shaft in two halves on its bearings, their facing ends cut into dogs, the sliding half moved by a forked lever (Block, question 1473: a mill grinding uses all its power, so a clutch is needed to disconnect it). Laid in a shaft run like a shaft; E throws the lever in or out, so the run beyond turns or stands. Thrown in right beside a mill it lifts the millstones out of gear and sends all the mill's power down the shaft (DriveTrain).",
 			"parts": [{"role": "vessel_wall", "label": "Shaft and lever", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
 			"look": {"shape": "box", "color": [0.56, 0.44, 0.3]}},
 		"belt_pulley": {"name": "Belt pulley", "category": "part", "stage": "refined", "weight": 5.0, "stack": 4, "carries_w": 3000.0,
