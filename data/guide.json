@@ -44,7 +44,7 @@
 						"[b]Top left:[/b] the day and time, the air temperature and the temperature you need, the kind of shelter you stand in (see {entry:shelter|rooms and shelter}), then your meters with their exact numbers: [b]Body[/b] (core temperature), [b]Water[/b], [b]Food[/b] (energy), [b]Exhaustion[/b] (hours awake), [b]Clothes[/b] (wetness) and [b]Health[/b], and a [b]Diet[/b] line with your four nutrient groups. A meter that's fine fades back; one that has reached a stage lights up, and a message appears whenever one changes stage.",
 						"[b]Badges[/b] under the meters say what is acting on you now: losing heat, a fire's or a room's warmth, a heavy load, a nutrient running low, smoke in the room.",
 						"[b]Tab[/b] opens the inventory and your equipment: the clothes you wear on a turnable model of your body, and a Surroundings panel with the weather, temperature, region, biome and what the room you're in needs to count as a better shelter, a cellar or a smokehouse.",
-						"F1 lists every control. G opens this guide. M reads a map you hold. Esc → Options... holds graphics, sound, metric or US units, the HUD size and the text size, and for wide screens the HUD width (keeps the corner panels nearer the middle) and whether the HUD grows on big screens; the Esc menu also holds co-op."
+						"F1 lists every control and where each option is (Esc → Options...). G opens this guide. M reads a map you hold."
 					]
 				},
 				{
@@ -62,14 +62,14 @@
 					"id": "finding",
 					"title": "Where to find things",
 					"text": [
-						"The land is about {m:512} across. Lowland forest of oak, birch and elm lies along the river, open grassy plains lie further out, and conifer hills of pine and spruce rise in the north, with thin soil over rock. Two rivers run down from north to south with streams joining them, and ponds sit in the hollows. Further out the land falls toward lakes: each lake lies at the low point of its own valley, a couple of kilometres across, with rivers running down into it from springs below the ridges, so following water downhill always leads to a lake. Many lakes spill over the lowest saddle of their ridge into the next valley, so a river leaving a lake leads on down to another, lower lake; some lakes have no way out. Where a river comes down off the hills it sometimes drops over a waterfall: listen for its roar, which carries a long way, and follow it. Mist hangs over its foot, where the falling water has scoured a deep pool: too deep to stand in, so swim or go round.",
+						"Around where you start, lowland forest of oak, birch and elm lies along the river, open grassy plains lie further out, and conifer hills of pine and spruce rise in the north, with thin soil over rock. Two rivers run down from north to south with streams joining them, and ponds sit in the hollows. Further out the land falls toward lakes: each lake lies at the low point of its own valley, a couple of kilometres across, with rivers running down into it from springs below the ridges, so following water downhill always leads to a lake. Many lakes spill over the lowest saddle of their ridge into the next valley, so a river leaving a lake leads on down to another, lower lake; some lakes have no way out. Where a river comes down off the hills it sometimes drops over a waterfall: listen for its roar, which carries a long way, and follow it. Mist hangs over its foot, where the falling water has scoured a deep pool: too deep to stand in, so swim or go round.",
 						"[b]Along the water:[/b] {item:hammerstone|hammerstones} and gravel on the banks, knee-deep fords with gravel bars, cattails in the shallows, crayfish and mussels at the stream edge, willow shoots on the banks, reeds, rushes and sphagnum moss around the ponds, and every stream starts at a spring pool in the hills.",
 						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert stones} lie on the ground there (some also wash down onto the banks and gravel bars), and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
 						"[b]In the forest:[/b] {item:stick|sticks} under the trees, dead fallen logs (dry wood from day one, and beetle grubs), {item:horse_hoof_fungus|horse-hoof fungus} on birches, resin on spruces, hollow oaks with wild bees, acorns under oaks, hazel coppice, and yew in the understorey.",
 						"[b]On open ground:[/b] tall grass, dandelions, snails in the damp grass, and nests by the water. Animals keep to their own ground: see {entry:animals|animals}.",
-						"[b]Old camps:[/b] people camped here before you. A cold fire pit marks each one, often with a drill and wood left beside it, and some have a lean-to still standing: posts and a beam across the front, rafters thatched with grass leaning down to the ground behind, wattle walls at the sides and a bed of leaves under it. Sleep in it, mend it, or take it down piece by piece for its posts, timbers, panels and thatch. A knapping spot with flakes or a snare may still be there too. What lies there is yours to take, and what was built shows what can be made.",
+						"[b]Old camps:[/b] people camped here before you. A cold fire pit marks each one, often with a drill and wood left beside it, and some had a lean-to: posts and a beam across the front, rafters thatched with grass leaning down to the ground behind, wattle walls at the sides and a bed of leaves under it. The first you find may still stand whole, but most have sagged or fallen in over the years, with their thatch and timbers lying about; mend one, or build from what fell. Sleep in it, mend it, or take it down piece by piece for its posts, timbers, panels and thatch. A knapping spot with flakes or a snare may still be there too. What lies there is yours to take, and what was built shows what can be made.",
 						"A {entry:maps|map} helps you find your way back to what you've found.",
-						"[b]Rock drawings:[/b] bare limestone faces on the outcrops sometimes carry drawings, painted in red ochre or pecked into the stone. Stand in front of one and you copy it into your journal (at the top of this guide): each shows something people did, and the journal links the page about it. [b]Small signs:[/b] chert lying by the water glints when wet, a stump still shows the notch it was felled by, a log shows where it would split, and holding part of what a building piece takes shows its outline on the ground with what is still missing."
+						"[b]Rock drawings:[/b] bare limestone faces on the outcrops sometimes carry drawings, painted in red ochre or pecked into the stone. Stand in front of one and you copy it into your journal (at the top of this guide): each shows something people did, and the journal links the page about it."
 					]
 				},
 				{
@@ -248,7 +248,10 @@
 					"text": [
 						"Bones come from butchering game (see {entry:butchery|butchery}). Crack a {item:bone} with a hammerstone into {item:bone_splinter|splinters} and marrow, then grind a splinter on stone into a {recipe:bone_awl|bone awl}, an {recipe:bone_needle|eyed needle} or a {recipe:bone_point|bone point}.",
 						"A whole bone makes a {recipe:pressure_flaker|pressure flaker}. Carried while you finish a point or scraper, it pressure-flakes the edge for better quality. A carried {item:bone_needle} stitches fur clothing better.",
-						"A red deer's {item:antler} makes an {recipe:antler_hammer|antler soft hammer}: knapping with it fractures the stone less often. Antler also makes a pressure flaker tip and a {recipe:harpoon|barbed harpoon}. A boar's {item:boar_tusk} makes a {recipe:tusk_scraper}."
+						"A red deer's {item:antler} makes an {recipe:antler_hammer|antler soft hammer}: knapping with it fractures the stone less often. Antler also makes a pressure flaker tip and a {recipe:harpoon|barbed harpoon}. A boar's {item:boar_tusk} makes a {recipe:tusk_scraper}.",
+						"[b]Groove and splinter.[/b] Knap a {recipe:burin} from a sharp flake: a chisel corner that cuts a groove in bone and antler. Cut two grooves along an antler with it and the splinter between them pops out whole: {recipe:antler_blanks|three straight antler blanks} and a tine from one antler.",
+						"{img:groove_splinter}",
+						"A blank is carved into two {item:bone_fishhook|fishhooks} ({recipe:antler_fishhooks}; a {item:bone_splinter} does the same, {recipe:bone_fishhooks}) or two {item:barbed_point|barbed points} ({recipe:antler_barbs}). Tie a hook to cordage for a {recipe:bone_hook_line|bone hook and line}: it holds the fish that bites, so it catches more than a gorge, though not as well as a copper hook."
 					]
 				},
 				{
@@ -469,7 +472,7 @@
 					"text": [
 						"A game day lasts 48 real minutes, so a game hour is 2 real minutes. The day and time are shown top left.",
 						"The game starts in early spring, when the sun rises at about 06:15 and sets at about 18:45. Days lengthen into summer and shorten into winter (see {entry:climate|seasons and weather}). Nights are dark; plan your work for daylight. The Surroundings panel (Tab) shows the date, sunrise and sunset.",
-						"Time drives slow processes such as {entry:curing|seasoning and retting} and your survival meters. F6 → Time skips ahead while you're testing, but your meters run through the skipped time too."
+						"Time drives slow processes such as {entry:curing|seasoning and retting} and your survival meters."
 					]
 				},
 				{
@@ -730,10 +733,24 @@
 					"id": "bees",
 					"title": "Bees and honey",
 					"text": [
-						"[b]Wild bees[/b] live in some hollow oaks. Light {item:amadou} at a fire so it smoulders, then right-click it onto the tree to smoke the bees calm, and press E for a {item:honeycomb}. Unsmoked bees sting. Taking the last comb drives the colony out.",
+						"[b]Wild bees[/b] live in some hollow oaks: look for bees coming and going from a narrow, dark crack low on the trunk. Light {item:amadou} at a fire so it smoulders, then right-click it onto the tree to smoke the bees calm. A fire smothered in green grass (a smudge) close by calms them too.",
+						"[b]Getting at the comb.[/b] Right-click an axe or adze onto the bee tree to cut the entrance wider: the hollow opens and you can see its combs, one slab for each comb left. Then press E for a {item:honeycomb}. Taking the last honey comb drives the colony out; leave one to keep the bees. After the honey, E cuts out the {item:brood_comb}: rich food that spoils within a day or two, and taking it always drives the colony out.",
+						"[b]Stings.[/b] Bees that aren't calm sting when you cut their hollow or take their comb. Hide and fur clothing keeps much of it off: a {item:fur_hat}, {item:fur_mitts} and leather over arms and legs most of all, but your face stays bare, so smoke them anyway. Fell a bee tree and its hollow breaks open on the log: you can take the combs that didn't smash, but the bees are furious for a few hours and the colony is lost.",
 						"Eating a comb leaves its {item:beeswax}, and each comb comes with {item:propolis}, which helps you heal or seals a container like pitch.",
-						"[b]Kept hives.[/b] Make a {recipe:log_hive} or {recipe:bark_hive} and set it down within reach of a wild bee tree. A swarm moves in after some game days, sooner if you rub beeswax inside. Combs build over the days, faster with flowering plants nearby.",
+						"[b]Kept hives.[/b] Make a {recipe:log_hive} or {recipe:bark_hive} and set it down within reach of a wild bee tree. A swarm moves in after some game days, sooner if you rub beeswax inside. Combs build over the days, faster with flowering plants nearby. Press E to lift the cap and see how many combs are built; E again takes one.",
+						"[b]Hive raiders.[/b] A {entry:hive_raiders|badger or a bear} may come for the honey at night. See that page for keeping them off.",
+						"[b]Liquid honey.[/b] Right-click a comb onto a set-down container that doesn't leak (a lidded {item:water_jar}, or one sealed with pitch): the comb is crushed into it and you keep the wax. After a few hours the honey has drained out of the broken cells; sip it or pour it like any liquid.",
 						"[b]Honey[/b] preserves cooked meat and fish ({recipe:honeyed_meat}, {recipe:honeyed_fish}) and sweetens flatbread. A comb put into a full watertight container ferments into mead over a few game days. Once it is mead, keep it closed: mead left in an open-mouthed container sours into vinegar after some days in the air, even if its seams are pitched. Press a {item:pot_lid|lid} onto a {item:water_jar}, or carry it in a {item:waterskin} or {item:bladder_flask} tied shut, and it keeps. To drink from a lidded jar, hold it and press E aiming at nothing to lift the lid off; the jar is open, and souring, until you right-click the lid back on. [b]Vinegar[/b] pickles food: pour it into a placed {item:storage_jar} (right-click), put food in and press the lid on. With enough vinegar to cover it, the food soaks for a day, keeps far longer in the jar, and stays pickled when you take it out."
+					]
+				},
+				{
+					"id": "hive_raiders",
+					"title": "Hive raiders: badgers and bears",
+					"text": [
+						"[b]Badgers[/b] come out at night and dig at hives on the ground: one knocks a hive over and eats comb, and if it gets down to the brood the colony leaves. A tipped hive makes no comb until you press E to set it upright.",
+						"[b]Brown bears[/b] are rarer: about on some days only, never in winter (they sleep), and not in your first few days. A bear reaches any hive, even a raised one, and claws wild nests open too. Keep your distance: a bear surprised close by charges and hits very hard. Beaten hard enough, it runs.",
+						"[b]Keeping them off.[/b] Raiders don't come while you are near, and a burning fire or a kept dog close by keeps most away. Set a hive up off the ground, on a post or a wall top a metre high, and a badger can't reach it.",
+						"Both can be hunted: skin a badger or a bear for its pelt ({item:badger_pelt}, {item:bear_pelt}), which scrapes and tans like any other. One tanned bear fur makes a whole {item:fur_cloak}."
 					]
 				},
 				{
@@ -830,6 +847,7 @@
 						"Fish are taken with a {item:leister} or {item:harpoon} in the shallows, or in {entry:traps|traps}, nets and on lines.",
 						"[b]Stalking.[/b] Prey notices you by how you move and what lies between you. Stand still and you can get much closer; run and it bolts from far off. Walls, trunks and tall grass hide you. An animal that stops and stares has half seen you: freeze until it goes back to feeding. Animals go by sight and movement, not scent.",
 						"[b]Sneaking.[/b] Hold Ctrl to creep: you move at a third of a walk with your head low, and animals take you for nearly still. Others see you crouch.",
+						"[b]Footsteps.[/b] You hear your own steps, and other players' near you: they sound like the ground, soft on grass and leaf litter, dull on dirt, crunching on sand, gravel and snow, knocking on wood, ringing on stone and ice, splashing in water. A sprint is loud, a sneak is quiet, and a hard landing thuds. Turn them down with Effects in Options, Sound.",
 						"[b]Wounds.[/b] A hit that doesn't kill makes the animal bleed. It slows, more so while it still bleeds, and leaves drops of blood where it runs: follow them. Animals also tire as they run: keep a herd moving and the slow ones fall behind. A bad wound brings it down somewhere ahead; a light one clots and it gets away.",
 						"A kill leaves a carcass: see {entry:butchery|butchery}.",
 						"{img:blood_trail}"
@@ -856,7 +874,7 @@
 						"A deadfall also falls now and then with nothing under it (wind, a mouse, a thief at the bait), and the bait is gone: check your traps. Each fall may crack the trigger's notches, and a cracked trigger is spent; a well-made trigger falls empty and cracks less often.",
 						"[b]A log as the weight.[/b] Set the trigger right beside a felled log, or right-click the log with it, and the log is propped on it instead of a stone; cut the log short first, as only a short one can be lifted. A log is heavy enough for foxes. Taking the deadfall up leaves the log where it lay.",
 						"{img:deadfall}",
-						"[b]Pit traps.[/b] Dig a narrow hole one and a half blocks deep, walled in on all four sides, and set a {item:pit_cover} over it. [b]Drive fences[/b] placed in two arms that meet at the pit turn deer and boar into it.",
+						"[b]Pit traps.[/b] Dig a narrow hole one and a half blocks deep, walled in on all four sides, and set a {item:pit_cover} over it. [b]Drive fences[/b] placed in two arms that meet at the pit turn deer, boar, wild goats and wild sheep into it. A goat or sheep falls into a pit only when two arms of fence lead to it, and E hauls it out alive: pen it in at once (see Keeping animals).",
 						"[b]Lures.[/b] Right-click {item:castoreum} onto a set land trap: its scent draws animals for a few days.",
 						"[b]Fences and weirs.[/b] A {item:pen_hurdle} (withies woven on stakes) is driven in with a {item:wooden_mallet} carried; no land animal crosses one. Driven into a stream or river bed, hurdles make weir arms: a fish trap or net at the mouth of one catches more often where the water runs, and more at a V of two arms.",
 						"[b]Weir upkeep.[/b] The current wears hurdles standing in running water: in about a season, sooner where it runs hard, one washes out of the bed and floats off. Right-click fresh {item:withies} onto a worn hurdle (or the water over it) to weave it sound again. Hurdles in still water don't wear.",
@@ -874,6 +892,7 @@
 						"A wolf pup fed again and again grows tame into a dog. A dog follows you and keeps {entry:raiders|raiders} away from your stores. Kept animals stay put however far you go.",
 						"[b]Carrying them.[/b] A live animal you carry still gets hungry, and has nothing to drink, so it weakens. After a few hours it struggles free and runs off, and one left too long hungry dies in your hands. Get it to a pen quickly. Put down on the open ground it wriggles away at once, and one shut in a basket or box gets out too.",
 						"[b]Goats and sheep.[/b] Wild goats and wild sheep graze the hills in small herds. Their young follow close: grab a {item:kid} or a {item:lamb} with E. Kept, they eat cut grass and greens; goats browse leaf litter and acorns too. A goat or ewe that has had young in your pen is in milk: right-click an empty water container onto it to milk it. Sheep moult in spring and summer: press E on a kept sheep then to pluck its loose {item:raw_wool}.",
+						"[b]Driving a herd.[/b] Grown goats and sheep are too wary to grab, but they run from you, and a {item:drive_fence} turns them like deer: they slide along it instead of through. Set two arms of fence in a V that narrows to a pen with its gate open, then walk up behind the herd. Once they are inside and you shut the gate, every grown goat and sheep in the pen is yours. Feed them and give them water before they run off. A pit with two arms meeting at it catches one alive too.",
 						"[b]Manure.[/b] Kept animals drop {item:manure} in their pen, and the ground they stand on grows richer. Till a patch where a pen stood and the plot starts out well fed. See {entry:composting|compost and manure}."
 					]
 				},
@@ -912,7 +931,7 @@
 						"The first night needs no felled tree and no spade. Everything here is gathered and put up with a sharp flake and your hands.",
 						"[b]Boughs.[/b] Press E on a standing tree, or on a felled log, with a flake, a knife or an axe in hand to lop a {item:boughs|bough}. A tree has a few within reach and grows them back over a couple of weeks. Right-click boughs onto a rafter like any other covering: a bough roof keeps rain off and goes up fast, but keeps less heat in than thatch. Boughs piled between stakes make a {recipe:brush_wall}, a windbreak that closes a gap but holds little heat.",
 						"[b]Pole uprights.[/b] A {recipe:pole_upright} is a pole trimmed and pointed. It stands like a post and carries a light roof, so a lean-to needs no raw timber.",
-						"[b]Tamping.[/b] Loose dirt and loose clay slump. Hold a pole, raw timber, a post or a wall log and hold the left mouse button on a loose cell to ram it down into packed earth, which stands where it is. Raw timber packs faster than a pole. Tamp {item:gravel} the same way into a gravel path: it stands, and it is as quick to walk on as a well-worn trail.",
+						"[b]Tamping.[/b] Loose dirt and loose clay slump. Hold a pole, raw timber, a post or a wall log and hold the left mouse button on a loose cell to ram it down into packed earth, which stands where it is. Raw timber packs faster than a pole, and a {recipe:tamping_rammer} (raw timber hewn flat at the foot, with two stick handles lashed across a neck) packs fastest: loose dirt takes two swings. Tamp {item:gravel} the same way into a gravel path: it stands, and it is as quick to walk on as a well-worn trail.",
 						"[b]Dry stone.[/b] With rubble in hand, press C to switch between tipping it and fitting it. Fitted rubble is set stone by stone into a dry stone cell that doesn't slump, so a low wall goes up without clay or mortar. Granite, limestone, sandstone, shale, basalt and obsidian all fit. Hold E on a dry stone cell to take the rubble back.",
 						"[b]Cob.[/b] Tread {item:clay}, {item:sand} and chopped grass together into {recipe:cob} and right-click it down like loose earth. Cob stands where you set it, so a thick earth wall goes up cell by cell and keeps heat in well. Broken down, it is loose clay again.",
 						"[b]Daub.[/b] Knead {item:clay} with chopped grass into {recipe:daub}, then right-click two onto a {item:wattle_panel}: daubed wattle keeps in far more heat than bare wattle. Taking it down gives the panel back.",
@@ -925,6 +944,7 @@
 					"text": [
 						"Wall panels, doors and shutters face away from you when you place them, so a panel spans across your view. Press C before placing to put it across the middle of the block or flush on its far side.",
 						"[b]Pieces:[/b] a {recipe:wattle_panel} is woven: lay withies down and weave them on poles. A {recipe:hurdle_door} is woven the same way. A {recipe:bark_panel} is birch bark on a pole frame; a {recipe:plank_door} and {recipe:plank_shutter} are boards on battens. Doors are two blocks tall. Press E on a door or shutter to open or shut it.",
+						"[b]Double doors:[/b] place two doors side by side in the same wall, facing the same way, and they hang as a pair, hinged on their outer sides: E on either opens or shuts both. Two shutters side by side pair the same way. A third beside a pair hangs on its own.",
 						"Full solid blocks (dirt, sod, rubble) make walls too. Every wall piece keeps out air and heat; an open door or shutter doesn't. Better-made pieces insulate better, and green wood less well. A wall two blocks thick insulates better."
 					]
 				},
@@ -1085,7 +1105,9 @@
 		"snails_raw": "Snails gather in the damp grass near water. Press E on a patch. Cook or boil them: raw ones can carry parasites.",
 		"beetle_grubs": "Grubs live in dead fallen logs, most of all punky, half-rotten ones. Press E on the log to break it open and pick them out. Safe raw; better roasted.",
 		"bird_egg": "Ducks and geese nest in the grass near water, grouse on the forest floor. Press E on a nest for its eggs; the birds lay again after a while. Live ducks, geese and grouse also leave an egg on the ground now and then where they feed.",
-		"honeycomb": "Wild bees nest in some hollow oaks. Right-click a smouldering ember onto the tree to smoke them calm, then press E for a comb. Without smoke they sting.",
+		"honeycomb": "Wild bees nest in some hollow oaks. Smoke them calm (a smouldering ember or a smudge fire), cut the entrance wider with an axe or adze, then press E for a comb: see {entry:bees|bees and honey}.",
+		"brood_comb": "Once a bees' nest has no honey comb left, E cuts out the brood comb. It drives the colony out: see {entry:bees|bees and honey}.",
+		"brood_comb_roasted": "Cook {item:brood_comb} on a {entry:fire|fire}.",
 		"live_hare": "Caught alive in a box trap. Right-click it onto the ground inside a pen of hurdles to keep it; E picks a kept one up again.",
 		"live_grouse": "Caught alive in a box trap. Kept in a pen and fed, it lays eggs.",
 		"piglet": "Sows lead their young about the forest: press E on a piglet to grab it, and get clear, because the sow charges. A box trap sometimes holds one too.",
@@ -1179,7 +1201,7 @@
 		"native_copper": "Now and then in a pan where the stream carries copper, and sometimes freed whole when copper ore rock is broken.",
 		"charcoal_powder": "Pound {item:charcoal} in a {item:mortar_stone} with a hammerstone.",
 		"ochre_pitch": "Like {item:spruce_pitch}, but stir {item:ochre_powder} into the warm resin instead of wood ash. It glues hafts tougher and better in damp (a higher quality bonus than plain pitch); gluing steps use it first when you carry some.",
-		"rotten_food": "Any food left to spoil completely becomes rotten food. It can't be eaten; composting comes later.",
+		"rotten_food": "Any food left to spoil completely becomes rotten food. It can't be eaten, but it can be composted: see {entry:composting|compost and manure}.",
 		"cattail_root": "Cattails stand in the shallows at the stream's edge. Wade in (you get wet) and dig the roots out of the mud by holding the left mouse button with a digging stick: 2 roots a stand, which grows back in about five game days. Cook or boil them.",
 		"ramps": "Ramps grow in patches on the damp ground of the valley, {m:5} to {m:14} from the stream, among the nettles. E gathers 3; a picked patch grows back in about three game days. A young patch gives 1.",
 		"dandelion_greens": "Dandelions grow scattered in the open meadows further from the stream. E gathers 3 greens; a picked patch grows back in about two game days. A young patch gives 1 tender green.",
@@ -1199,6 +1221,12 @@
 		"beaver_fur": "Hang a brain-tanned beaver pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan (faster over a green-grass smudge).",
 		"fox_pelt": "Skin a fox carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
 		"fox_rawhide": "Hang a scraped fox pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
+		"badger_pelt": "Skin a badger carcass. Badgers come out at night and dig at beehives: see {entry:hive_raiders|hive raiders}. Scrape the pelt with a {item:scraper} before it rots.",
+		"badger_rawhide": "Hang a scraped badger pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
+		"badger_fur": "Hang a brain-tanned badger pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan. Makes a fur hat or mitts.",
+		"bear_pelt": "Skin a brown bear carcass: see {entry:hive_raiders|hive raiders}. It is heavy and rots in a day or two: scrape it with a {item:scraper}.",
+		"bear_rawhide": "Hang a scraped bear pelt on a {item:drying_rack}: it dries into thick rawhide. Cut it into a great deal of rawhide thong.",
+		"bear_fur": "Hang a brain-tanned bear pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan. One makes a whole fur cloak.",
 		"fox_fur": "Hang a brain-tanned fox pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan (faster over a green-grass smudge).",
 		"red_deer_hide": "Skin a red deer carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
 		"red_deer_rawhide": "Hang a scraped or dehaired red deer hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
@@ -1206,7 +1234,11 @@
 		"roe_deer_rawhide": "Hang a scraped or dehaired roe deer hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
 		"boar_hide": "Skin a boar carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
 		"boar_rawhide": "Hang a scraped or dehaired boar hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
-		"antler": "Joint a red deer carcass. Cut it into a soft hammer for knapping and two tines for a pressure flaker or a barbed harpoon point.",
+		"antler": "Joint a red deer carcass. Cut it into a soft hammer for knapping and two tines for a pressure flaker or a barbed harpoon point, or groove and splinter it with a {item:burin} into antler blanks.",
+		"antler_blank": "Cut two grooves along a red deer antler with a {item:burin} and the splinter between them pops out. Three blanks come from one antler.",
+		"burin": "Knap one from a sharp flake (strike a spall off its end for a chisel corner). It cuts grooves in bone and antler.",
+		"bone_fishhook": "Carve it from an antler blank or a bone splinter with a {item:burin}. Two hooks from one piece.",
+		"bone_hook_line": "Tie a {item:bone_fishhook} to cordage. Set it in water with bait; it catches more than a gorge and line.",
 		"antler_tine": "Cut from a red deer antler along with the antler hammer.",
 		"boar_tusk": "Joint a wild boar carcass: two tusks. Split and ground, one makes a scraper.",
 		"fish_skin": "Gut a trout, perch, pike or eel. Boil it into {item:hide_glue} (see {entry:boiling|boiling}); it rots in a day or two.",

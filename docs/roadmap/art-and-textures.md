@@ -10,6 +10,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 - **Resolution (decided by Block):** 64×64 textures, one per 1 m block face. A 0.5 m cell shows its quarter of the texture.
 - **How they're drawn (decided by Block):** a texture array (one image per layer) sampled with world-position UVs, so cells and whole blocks line up seamlessly.
+- **One shade per material (asked for by Kyle, 2026-12-21; built):** neighbouring blocks of one textured material are drawn at the same brightness.
+  The mesher used to give every block (and every 0.5 m cell) a random brightness tint of 0.93 to 1.05, which showed as a patchwork of light and dark squares on open grass and dirt.
+  Textured faces now carry only the face shade; variety comes from the texture's look variants, which only rearrange detail.
+  Untextured faces (flat material colour) keep the tint.
   It's still one material and one draw call per chunk.
   Blocks with no art keep their flat colour, so art can be added a few blocks at a time.
 - **Style guide (written by Block):** `docs/texture_style.md` is the baseline for all block textures: clean stylized realism, flat neutral lighting, seamless tiling, variants that only rearrange detail, matching related faces, subdued olive grass and warm brown dirt.

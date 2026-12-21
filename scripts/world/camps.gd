@@ -10,6 +10,13 @@ extends RefCounted
 ## spot (flakes, a core, a botched axe head and a hammerstone) and a snare set
 ## on the way down to water. The others get some of those parts.
 ##
+## Old camps have fallen in (Block, 2026-12-21, question 1211): the first camp
+## stands whole and so, rarely, do others, but most lean-tos are in one of
+## DECAY_STATES, from thatch weathered off the middle to a stub of a post, with
+## what fell lying about as items. The state is rolled once per site from the
+## world seed (`decay`, `side` in the site), so co-op and saves agree. What
+## lies about is the baseline loot, varied a little per camp (`loot_for`).
+##
 ## WorldGenerator calls `place_region` as it makes each region (the sites and their
 ## entities, generated entities with stable ids, see GeneratedEntities);
 ## VoxelWorld calls `stamp` for the standing blocks once the chunks are
@@ -21,6 +28,10 @@ const PARTS := ["lean_to", "knapping", "snare"]
 const META := "camp_sites"
 const LEAN_FRONT := 2   # blocks from the fire to the lean-to's open front
 const REGION_M := WorldGenerator.REGION   # "count" camps per region
+## How far a lean-to has fallen in: 0 whole, 1 the thatch gone from the middle,
+## 2 also one side fallen, 3 mostly down (one side's posts and beam, low roof
+## pieces and the bed left), 4 a stub of a post and what fell.
+const DECAY_STATES := ["whole", "weathered", "sagging", "fallen", "ruin"]
 
 
 static func cfg() -> Dictionary:
@@ -69,6 +80,7 @@ static func find_sites_region(gen: WorldGenerator, r: Vector2i, trees: Array) ->
 			var s := _site(gen, trees, sites, float(near[0]) + cos(ang) * dist, float(near[1]) + sin(ang) * dist, k)
 			if not s.is_empty():
 				s["parts"] = ["fire"] + PARTS
+				s["first"] = true   # stands whole, with the baseline loot
 				sites.append(s)
 				break
 	var count := int(c.get("count", 5))
@@ -91,8 +103,31 @@ static func find_sites_region(gen: WorldGenerator, r: Vector2i, trees: Array) ->
 		for i in mini(int(c.get("extra_parts", 2)), PARTS.size()):
 			parts.append(pick[(off + i) % PARTS.size()])
 		s["parts"] = parts
+		if parts.has("lean_to"):
+			s["decay"] = _roll_decay(WorldGenerator.hash3(k2, 8, rk, gen.seed + SALT))
+			s["side"] = 1 if WorldGenerator.hash3(k2, 9, rk, gen.seed + SALT) < 0.5 else -1
 		sites.append(s)
 	return sites
+
+
+## The decay state (index in DECAY_STATES) for a roll in [0, 1), by the
+## weights in data/discovery.json "camps" "decay".
+static func _roll_decay(h: float) -> int:
+	var wts: Array = (cfg().get("decay", {}) as Dictionary).get("weights", [1, 0, 0, 0, 0])
+	var total := 0.0
+	for x in wts:
+		total += float(x)
+	var acc := 0.0
+	for i in wts.size():
+		acc += float(wts[i]) / maxf(total, 0.0001)
+		if h < acc:
+			return i
+	return 0
+
+
+## How far site `s` has fallen in (0 = whole); the first camp never has.
+static func decay_of(s: Dictionary) -> int:
+	return int(s.get("decay", 0))
 
 
 ## Lay the camps' standing pieces (the lean-to: posts, a beam, thatched
@@ -102,7 +137,7 @@ static func find_sites_region(gen: WorldGenerator, r: Vector2i, trees: Array) ->
 ## regenerated on load, so only those get their pieces back.
 static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 	var kinds: Dictionary = cfg().get("lean_to_pieces", {})
-	for s in sites_of(w):
+	for s in _sites_near(w, cols):
 		if not (s["parts"] as Array).has("lean_to"):
 			continue
 		var ground_y := _base(s).y
@@ -129,8 +164,56 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 		# The leaf bed lies two blocks long under the roof (Block, 2026-12-20:
 		# every bed is two blocks): its foot in the open front, its head under
 		# the middle of the roof, laid whole by Shapes.stamp_generated.
-		var bed := str((kinds.get("bed", {}) as Dictionary).get("item", "leaf_litter"))
-		Shapes.stamp_generated(w, bed_block(s), bed, Vector3(s["fwd"]), cols)
+		# (a ruin's bed has rotted away.)
+		if decay_of(s) < 4:
+			var bed := str((kinds.get("bed", {}) as Dictionary).get("item", "leaf_litter"))
+			Shapes.stamp_generated(w, bed_block(s), bed, Vector3(s["fwd"]), cols)
+
+
+## How far a lean-to's blocks (and its bed) reach from the fire, in blocks.
+const REACH := LEAN_FRONT + 4
+## The world's index of lean-to sites by the chunk columns they reach into
+## (`_sites_near`): {"sites": the sites array it was built from, "n": how many
+## of them it holds, "map": {Vector2i column: [site index, ...]}}. Never saved.
+const COL_META := "camp_site_cols"
+
+
+## The camp sites with a lean-to reaching into one of `cols` (all of them
+## when `cols` is empty), in their order. Stamping runs for every column the
+## world fills, and looking through every camp there held frames 0.1 to 0.6 s
+## on High once a few hundred camps were known (Block's F10 run, 2026-12-20):
+## the index finds a column's few camps at once, and grows as regions add sites.
+static func _sites_near(w: VoxelWorld, cols: Array) -> Array:
+	var all := sites_of(w)
+	if cols.is_empty():
+		return all
+	var ix: Dictionary = w.get_meta(COL_META) if w.has_meta(COL_META) else {}
+	if not ix.has("sites") or not is_same(ix["sites"], all) or int(ix["n"]) > all.size():
+		ix = {"sites": all, "n": 0, "map": {}}
+	var m: Dictionary = ix["map"]
+	for i in range(int(ix["n"]), all.size()):
+		var site: Dictionary = all[i]
+		if not (site["parts"] as Array).has("lean_to"):
+			continue
+		var b := _base(site)
+		for cx in range((b.x - REACH) >> 4, ((b.x + REACH) >> 4) + 1):
+			for cz in range((b.z - REACH) >> 4, ((b.z + REACH) >> 4) + 1):
+				var k := Vector2i(cx, cz)
+				if not m.has(k):
+					m[k] = []
+				(m[k] as Array).append(i)
+	ix["n"] = all.size()
+	w.set_meta(COL_META, ix)
+	var ids := {}
+	for c in cols:
+		for i in m.get(c, []):
+			ids[i] = true
+	var order: Array = ids.keys()
+	order.sort()
+	var out: Array = []
+	for i in order:
+		out.append(all[int(i)])
+	return out
 
 
 ## The block above the ground the fire is on (its top may be half-height).
@@ -148,7 +231,7 @@ static func _base(s: Dictionary) -> Vector3i:
 ## a 1:1 pitch, thatched, with the middle row of thatch held between them; a
 ## wattle panel closes each side under the rafter's upper piece (and carries
 ## it). The leaf-litter bed is laid by `stamp` (`bed_block`), two blocks long.
-static func lean_to_blocks(s: Dictionary) -> Array:
+static func whole_blocks(s: Dictionary) -> Array:
 	var base := _base(s)
 	var f: Vector3i = s["fwd"]
 	var r := Vector3i(-f.z, 0, f.x)
@@ -164,16 +247,53 @@ static func lean_to_blocks(s: Dictionary) -> Array:
 	var panel := ItemDefs.places_shape("wattle_panel")
 	var out: Array = []
 	for j in [-1, 1]:
-		out.append([front + r * j, "post", post])
-		out.append([front + r * j + up, "post", post])
-		out.append([mid + r * j, "wall", Shapes.state_for(panel, Vector3(r * j))])
+		out.append([front + r * j, "post", post, "post_lo:%d" % j])
+		out.append([front + r * j + up, "post", post, "post_hi:%d" % j])
+		out.append([mid + r * j, "wall", Shapes.state_for(panel, Vector3(r * j)), "wall:%d" % j])
 	for j in [-1, 0, 1]:
-		out.append([front + r * j + up * 2, "beam", beam])
+		out.append([front + r * j + up * 2, "beam", beam, "beam:%d" % j])
 		var frame := "none" if j == 0 else "rafter"
 		var st := BlockRegistry.state_of(roof + "_roof", {"facing": rises, "pitch": "1_1", "part": "low", "frame": frame, "corner": "none"})
-		out.append([back + r * j, "roof", st])
-		out.append([mid + r * j + up, "roof", st])
+		out.append([back + r * j, "roof", st, "roof_back:%d" % j])
+		out.append([mid + r * j + up, "roof", st, "roof_up:%d" % j])
 	return out
+
+
+## The lean-to as it stands now (see DECAY_STATES): `whole_blocks` less what
+## has fallen. Every piece left still rests on the ground or on a piece that
+## stays: a side's upper rafter goes with its wall, a beam end with its post.
+static func lean_to_blocks(s: Dictionary) -> Array:
+	var whole := whole_blocks(s)
+	var d := decay_of(s)
+	if d <= 0:
+		return whole
+	var keep: int = int(s.get("side", 1))   # the side that stays up longer
+	var gone: Array = _fallen_tags(d, keep)
+	var out: Array = []
+	for piece in whole:
+		var stays: bool = _kept_when_down(piece[3], d, keep) if d >= 3 else not gone.has(piece[3])
+		if stays:
+			out.append(piece)
+	return out
+
+
+## The pieces that have come down by state `d` (1 and 2; states 3 and 4 name
+## what stays instead, `_kept_when_down`).
+static func _fallen_tags(d: int, keep: int) -> Array:
+	var out: Array = ["roof_back:0", "roof_up:0"]
+	if d >= 2:
+		out.append_array(["wall:%d" % -keep, "roof_up:%d" % -keep])
+	return out
+
+
+## What still stands in a fallen-in lean-to (state 3: one side's posts and beam
+## end, the other's lower post, the low roof pieces at the back on that side
+## and the middle; state 4: one post's foot).
+static func _kept_when_down(tag: String, d: int, keep: int) -> bool:
+	if d >= 4:
+		return tag == "post_lo:%d" % -keep
+	return tag in ["post_lo:%d" % keep, "post_hi:%d" % keep, "beam:%d" % keep, "post_lo:%d" % -keep,
+		"roof_back:%d" % keep, "roof_back:0"]
 
 
 ## The foot of the lean-to's leaf bed: the front row's middle block, the head
@@ -246,7 +366,7 @@ static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz
 				or not (VoxelDefs.solid(gen.gen_block(b.x, b.y - 1, b.z)) or gen.gen_is_half(b.x, b.y - 1, b.z)):
 			return {}
 		spots.append(Vector3(b) + Vector3(0.5, 0, 0.5))
-	for piece in lean_to_blocks(s2):
+	for piece in whole_blocks(s2):
 		var pb: Vector3i = piece[0]
 		if gen.gen_block(pb.x, pb.y, pb.z) != VoxelDefs.AIR:
 			return {}
@@ -279,29 +399,103 @@ static func _at(gen: WorldGenerator, p: Vector3) -> Vector3:
 	return p if g == Vector3.INF else g
 
 
+## A part's loot for camp `k` (see "loot_vary" in data/discovery.json "camps"):
+## the baseline list is what the first camp has; every other camp rolls each
+## entry, so some have more (a bigger stack of what can be counted, one more of
+## the rest from the extras pool at the fire) and some less (a smaller stack, or
+## something lost), and the more fallen in a lean-to, the likelier. Deterministic
+## from the seed and `k`.
+static func loot_for(gen: WorldGenerator, s: Dictionary, k: int, part: String) -> Array:
+	var base: Array = (cfg().get("loot", {}) as Dictionary).get(part, [])
+	if s.get("first", false):
+		return base
+	var v: Dictionary = cfg().get("loot_vary", {})
+	var sd: int = gen.seed + SALT
+	var pi: int = PARTS.find(part) + 2   # a salt per part (the fire has -1 + 2)
+	var less: float = float(v.get("less", 0.0)) + float(v.get("decay_less", 0.0)) * decay_of(s)
+	var more: float = float(v.get("more", 0.0))
+	var out: Array = []
+	for i in base.size():
+		var d: Dictionary = (base[i] as Dictionary).duplicate()
+		var h := WorldGenerator.hash3(k, 30 + pi * 8 + i, 1, sd)
+		var n: int = int(d.get("count", 1))
+		if d.get("vary", false):
+			if h < less:
+				d["count"] = maxi(1, n - 1 - int(h / maxf(less, 0.0001) * float(v.get("less_max", 1))))
+			elif h > 1.0 - more:
+				d["count"] = n + 1 + int((h - (1.0 - more)) / maxf(more, 0.0001) * float(v.get("more_max", 2)))
+		elif h < float(v.get("lost", 0.0)):
+			continue   # a tool or part that someone took away
+		out.append(d)
+	if part == "fire":
+		var pool: Array = v.get("pool", [])
+		if not pool.is_empty() and WorldGenerator.hash3(k, 29, 2, sd) < float(v.get("pool_chance", 0.0)):
+			var n_extra := 1 + int(WorldGenerator.hash3(k, 29, 3, sd) * float(v.get("pool_max", 2)))
+			var at := int(WorldGenerator.hash3(k, 29, 4, sd) * pool.size())
+			for j in mini(n_extra, pool.size()):
+				out.append(pool[(at + j) % pool.size()])
+	return out
+
+
+## What fell from the lean-to (the "decay" "fallen" lists in data/discovery.json
+## "camps", by state), lying on the lean-to's bare ground cells: the footprint
+## less the cells a piece or the bed stands on.
+static func _fallen_items(gen: WorldGenerator, s: Dictionary, k: int) -> Array:
+	var d := decay_of(s)
+	var lists: Array = (cfg().get("decay", {}) as Dictionary).get("fallen", [])
+	if d <= 0 or d > lists.size():
+		return []
+	var base := _base(s)
+	var f: Vector3i = s["fwd"]
+	var taken := {}
+	for piece in lean_to_blocks(s):
+		var pb: Vector3i = piece[0]
+		if pb.y == base.y:
+			taken[Vector2i(pb.x, pb.z)] = true
+	if d < 4:
+		var bb := bed_block(s)
+		taken[Vector2i(bb.x, bb.z)] = true
+		taken[Vector2i(bb.x + f.x, bb.z + f.z)] = true
+	var free: Array = []
+	for b in lean_to_footprint(s):
+		if not taken.has(Vector2i(b.x, b.z)):
+			free.append(b)
+	var out: Array = []
+	if free.is_empty():
+		return out
+	var sd: int = gen.seed + SALT
+	var list: Array = lists[d - 1]
+	for i in list.size():
+		var cell: Vector3i = free[int(WorldGenerator.hash3(k, 40 + i, 5, sd) * free.size())]
+		var p := Vector3(cell) + Vector3(0.25 + 0.5 * WorldGenerator.hash3(k, 40 + i, 6, sd), 0, 0.25 + 0.5 * WorldGenerator.hash3(k, 40 + i, 7, sd))
+		p.y = float(base.y)
+		out.append(WorldGenerator._item(_loot(list[i]), _at(gen, p)))
+	return out
+
+
 static func _entities(gen: WorldGenerator, s: Dictionary, k: int) -> Array:
 	var out: Array = []
 	var g: Vector3 = s["pos"]
 	var f := Vector3(s["fwd"])
 	var r := Vector3(-f.z, 0, f.x)
-	var loot: Dictionary = cfg().get("loot", {})
 	var parts: Array = s["parts"]
 	# A cold fire pit, with what lit it lying beside.
 	var pit := Fires.make_fire(g)
 	pit["ash"] = 0.6
 	out.append(pit)
 	var i := 0
-	for d in loot.get("fire", []):
+	for d in loot_for(gen, s, k, "fire"):
 		out.append(WorldGenerator._item(_loot(d), _at(gen, g + r * (1.1 + 0.35 * i) - f * 0.6)))
 		i += 1
 	if parts.has("lean_to"):
 		i = 0
-		for d in loot.get("lean_to", []):
+		for d in loot_for(gen, s, k, "lean_to"):
 			out.append(WorldGenerator._item(_loot(d), _at(gen, g + f * 2.2 + r * (2.4 + 0.4 * i))))
 			i += 1
+		out.append_array(_fallen_items(gen, s, k))
 	if parts.has("knapping"):
 		i = 0
-		for d in loot.get("knapping", []):
+		for d in loot_for(gen, s, k, "knapping"):
 			out.append(WorldGenerator._item(_loot(d), _at(gen, g - r * (2.2 + 0.3 * i) + f * (0.3 * (i % 2)))))
 			i += 1
 	if parts.has("snare"):

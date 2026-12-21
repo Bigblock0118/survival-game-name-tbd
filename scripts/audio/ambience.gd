@@ -26,6 +26,8 @@ extends Node
 ## footsteps come from its child `AnimalSounds`, muffled like the sky's
 ## sounds; their captions join these. Background music (asked for by Block,
 ## 2026-12-19) comes from its child `MusicPlayer`, on the Music bus.
+## Footsteps (asked for by Block, 2026-12-21) come from its child `Footsteps`,
+## on the Effects bus.
 
 const DIR := "res://assets/sounds/ambient/"
 
@@ -52,6 +54,7 @@ var _drips: Array[AudioStreamPlayer3D] = []
 var _spots := []           # dripping places: {"pos", "period", "t", "pool"}
 var _echo := {}            # the echo now applied (eased toward the levels' "echo")
 var animals: AnimalSounds  # the animals' calls, alarms and footsteps
+var footsteps: Footsteps   # every player's footsteps (Block, 2026-12-21)
 var music: MusicPlayer     # background music now and then
 
 
@@ -121,6 +124,9 @@ func setup(a: GameAuthority, player_id: int) -> void:
 	music = MusicPlayer.new()
 	add_child(music)
 	music.setup(a.clock)
+	footsteps = Footsteps.new()
+	add_child(footsteps)
+	footsteps.setup(a, player_id)
 
 
 func _process(delta: float) -> void:
@@ -142,6 +148,7 @@ func _process_step(delta: float) -> void:
 		_place_fires(_levels.get("fires", []))
 		_place_drips()
 		animals.pid = pid
+		footsteps.pid = pid
 		animals.share = AnimalSounds.share_for(_ctx, _levels)
 		animals.season = str(_ctx.get("season", "spring"))
 		music.season = animals.season
@@ -168,6 +175,7 @@ func _process_step(delta: float) -> void:
 			_heard.erase(k)
 	var caps := Ambience.captions(_levels, _heard.keys())
 	caps.append_array(animals.captions())
+	caps.append_array(footsteps.captions())
 	captions_text = ", ".join(caps)
 
 

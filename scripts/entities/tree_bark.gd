@@ -23,11 +23,11 @@ const NEAR_AXIS := 1.0
 
 
 ## The pack model entry for a standing tree drawn from one ("tree.<species>" in
-## data/textures.json), or {} when it is built by TreeModels (no pack, no far
-## view, or a wild bee tree: the same test the views make).
+## data/textures.json), or {} when it is built by TreeModels (no pack or no far
+## view: the same test the views make).
 static func pack(e: Dictionary) -> Dictionary:
 	var m := BlockTextures.model("tree." + str(e.get("species", "")))
-	if m.is_empty() or not m.has("impostor") or Bees.has_hive(e):
+	if m.is_empty() or not m.has("impostor"):
 		return {}
 	return m
 

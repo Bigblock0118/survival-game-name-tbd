@@ -10,3 +10,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Built (2026-12-21, branch `claude/project-thread-3k891c`): `TreeBark.bore_pos`, used by `SapViews`.**
 1031. **Built fallbacks with round parts?** The built travois and sledge (`HaulerMeshes._travois_mesh`, `_sledge_mesh`), the built raised cache and the bucket, trough and tub fallbacks (`PieceMeshes.bucket_mesh`, `trough_mesh`, `StorageMeshes._vessel_mesh`) still use cylinders, but are drawn only when a pack or voxel model is missing, which no current item hits.
      Options: (a) remove the fallbacks and fail the smoke test if a model goes missing (recommended); (b) rebuild them as voxels too; (c) leave them.
+     **Answered by Block (2026-12-21): (c), leave the unused round-part fallbacks as they are.**

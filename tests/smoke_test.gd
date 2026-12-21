@@ -103,6 +103,11 @@ func _run() -> void:
 	_setup_authority()
 	main_site = _find_flat_site()
 	check(main_site != Vector3i(-1, -1, -1), "found a flat grass test site")
+	# Every step starts from somewhere real: the test player stands on the
+	# main site, not where it was added (the map's corner, under the ground),
+	# so a step run alone (`--only`) or first in a shard finds the ground it
+	# expects around it (bug check, 2026-12-21).
+	_stand(Vector3(main_site.x + 0.5, main_site.y + 1, main_site.z + 0.5))
 	# Most checks set things up on grass sites; placing on tall grass being
 	# refused (Kyle, 2026-12-20) is checked on its own in smoke_plant_room.
 	TallGrass.cfg()["clear_to_place"] = false
@@ -145,6 +150,9 @@ func _run() -> void:
 	print("== %d passed, %d failed ==" % [passes, fails.size()])
 	for f in fails:
 		print("  FAILED: ", f)
+	# Last: let go of the cached meshes and materials while the renderer is
+	# still there, so the run doesn't end in thousands of engine errors.
+	load("res://tests/exit_cleanup.gd").free_cached_resources()
 	quit(1 if fails.size() > 0 else 0)
 
 
@@ -194,6 +202,8 @@ func _steps() -> Array:
 		["mesh_thread_scaling", func() -> void: report["mesh_thread_scaling"] = Benchmark.thread_scaling(world, 96)],
 		["test_data", func() -> void: _test_data()],
 		["test_guide", func() -> void: _test_guide()],
+		["smoke_question_numbers", func() -> void: load("res://tests/smoke_question_numbers.gd").run(self)],
+		["smoke_exit_cleanup", func() -> void: load("res://tests/exit_cleanup.gd").run(self)],
 		["test_units", func() -> void: _test_units()],
 		["test_hud", func() -> void: _test_hud()],
 		["test_hurt_effects", func() -> void: _test_hurt_effects()],
@@ -253,10 +263,12 @@ func _steps() -> Array:
 		["test_offhand_and_maps", func() -> void: _test_offhand_and_maps(_find_flat_site(340, 300))],
 		["test_wild_foods", func() -> void: _test_wild_foods()],
 		["smoke_hints", func() -> void: load("res://tests/smoke_hints.gd").run(self)],
+		["smoke_target_hints", func() -> void: load("res://tests/smoke_target_hints.gd").run(self, _find_flat_site(270, 110))],
 		["smoke_first_day", func() -> void: load("res://tests/smoke_first_day.gd").run(self, _find_flat_site(270, 110))],
 		["smoke_camp_respawn", func() -> void: load("res://tests/smoke_camp_respawn.gd").run(self, _find_flat_site(330, 150))],
 		["smoke_discovery", func() -> void: load("res://tests/smoke_discovery.gd").run(self)],
 		["smoke_camps", func() -> void: load("res://tests/smoke_camps.gd").run(self)],
+		["smoke_camp_decay", func() -> void: load("res://tests/smoke_camp_decay.gd").run(self, _find_flat_site(360, 170))],
 		["smoke_journal", func() -> void: load("res://tests/smoke_journal.gd").run(self)],
 		["smoke_teaching", func() -> void: load("res://tests/smoke_teaching.gd").run(self)],
 		["smoke_carvings_clues", func() -> void: load("res://tests/smoke_carvings_clues.gd").run(self)],
@@ -286,6 +298,7 @@ func _steps() -> Array:
 		["smoke_caves", func() -> void: load("res://tests/smoke_caves.gd").run(self)],
 		["smoke_cave_sound", func() -> void: load("res://tests/smoke_cave_sound.gd").run(self)],
 		["smoke_animal_sounds", func() -> void: load("res://tests/smoke_animal_sounds.gd").run(self)],
+		["smoke_footsteps", func() -> void: load("res://tests/smoke_footsteps.gd").run(self)],
 		["smoke_music", func() -> void: load("res://tests/smoke_music.gd").run(self)],
 		["smoke_regions", func() -> void: load("res://tests/smoke_regions.gd").run(self)],
 		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
@@ -301,6 +314,7 @@ func _steps() -> Array:
 		["test_block_storage", func() -> void: _test_block_storage(_find_flat_site(90, 200))],
 		["test_shapes", func() -> void: _test_shapes(_find_flat_site(120, 230))],
 		["test_walls", func() -> void: _test_walls(_find_flat_site(150, 260))],
+		["smoke_double_doors", func() -> void: load("res://tests/smoke_double_doors.gd").run(self, _find_flat_site(190, 260))],
 		["smoke_m5_stakes", func() -> void: load("res://tests/smoke_m5_stakes.gd").run(self, _find_flat_site(170, 280))],
 		["smoke_m5_weir", func() -> void: load("res://tests/smoke_m5_weir.gd").run(self)],
 		["smoke_m5_pigments", func() -> void: load("res://tests/smoke_m5_pigments.gd").run(self, _find_flat_site(350, 300))],
@@ -314,6 +328,7 @@ func _steps() -> Array:
 		["test_smokehouses", func() -> void: _test_smokehouses(_find_flat_site(380, 200))],
 		["smoke_m5_husbandry", func() -> void: load("res://tests/smoke_m5_husbandry.gd").run(self, _find_flat_site(60, 380))],
 		["smoke_husbandry_answers", func() -> void: load("res://tests/smoke_husbandry_answers.gd").run(self, _find_flat_site(90, 410))],
+		["smoke_herding", func() -> void: load("res://tests/smoke_herding.gd").run(self, _find_flat_site(200, 440))],
 		["smoke_animal_ai", func() -> void: load("res://tests/smoke_animal_ai.gd").run(self, _find_flat_site(140, 440))],
 		["smoke_animal_ai2", func() -> void: load("res://tests/smoke_animal_ai2.gd").run(self, _find_flat_site(100, 470))],
 		["smoke_lights", func() -> void: load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))],
@@ -374,6 +389,7 @@ func _steps() -> Array:
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_mining", func() -> void: load("res://tests/smoke_mining.gd").run(self, _find_flat_site(320, 140))],
 		["smoke_cold_work", func() -> void: load("res://tests/smoke_cold_work.gd").run(self, _find_flat_site(330, 150))],
+		["smoke_antler_working", func() -> void: load("res://tests/smoke_antler_working.gd").run(self, _find_flat_site(335, 160))],
 		["smoke_smelting", func() -> void: load("res://tests/smoke_smelting.gd").run(self, _find_flat_site(340, 170))],
 		["smoke_copper_tools", func() -> void: load("res://tests/smoke_copper_tools.gd").run(self, _find_flat_site(350, 190))],
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
@@ -390,6 +406,7 @@ func _steps() -> Array:
 		["smoke_sap", func() -> void: load("res://tests/smoke_sap.gd").run(self, _find_flat_site(150, 200))],
 		["smoke_liquids_paint", func() -> void: load("res://tests/smoke_liquids_paint.gd").run(self, _find_flat_site(180, 230))],
 		["smoke_souring", func() -> void: load("res://tests/smoke_souring.gd").run(self)],
+		["smoke_bee_nests", func() -> void: load("res://tests/smoke_bee_nests.gd").run(self)],
 		["smoke_jar_lids", func() -> void: load("res://tests/smoke_pickling.gd").run_lids(self)],
 		["smoke_pickling", func() -> void: load("res://tests/smoke_pickling.gd").run(self, _find_flat_site(300, 200))],
 		["remesh_typical_chunk_ms", func() -> void: report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(main_site) + Vector3(40, 0, 40), 200)],
@@ -608,6 +625,7 @@ func _test_textures() -> void:
 	var bad := 0
 	var verts := 0
 	var grass_up := 0
+	var grass_shades := {}
 	for cc in [Vector3i(6, 1, 8), Vector3i(10, 1, 10), Vector3i(4, 1, 4)]:
 		var a: Array = ChunkMesher.build(world.snapshot_for_mesh(cc))["opaque"]
 		if a.is_empty():
@@ -625,8 +643,13 @@ func _test_textures() -> void:
 				bad += 1
 			if nrm[i].y > 0.5 and l >= top0 and l < top1:
 				grass_up += 1
+				var gc: Color = (a[Mesh.ARRAY_COLOR] as PackedColorArray)[i]
+				grass_shades[snappedf(gc.r, 0.001)] = true
 	check(verts > 0 and bad == 0, "all %d sampled vertices carry a whole layer index in 0-%d" % [verts, n - 1])
 	check(grass_up > 0, "upward grass faces use the grass-top layers (%d vertices)" % grass_up)
+	# Textured faces carry no per-block brightness tint (Kyle, 2026-12-21: open
+	# ground showed light and dark squares), so open grass tops all share one shade.
+	check(grass_shades.size() == 1, "every open grass top is drawn at one shade %s" % str(grass_shades.keys()))
 	# Without a table (old snapshot) the mesher falls back to flat colours.
 	var snap := world.snapshot_for_mesh(Vector3i(6, 1, 8))
 	snap.erase("tex")
@@ -911,6 +934,7 @@ func _setup_authority() -> void:
 	authority.wildlife = false   # animals spawn only where a test asks (M4.1)
 	authority.fire_spread = false   # fires spread only where a test asks (tests/smoke_fire_spread.gd)
 	FireSpread.set_budget_us(authority, 0)   # a minute's spread rolls at once here; smoke_review_answers checks the frame budget
+	Dams.set_budget_us(authority, -1)   # beaver ponds fill at once here; smoke_beaver_dams checks the frame budget
 	Climate.set_fixed(true)   # seasons and weather only where a test asks (tests/smoke_weather.gd)
 	authority.now_ms = func() -> int: return fake_ms[0]
 	authority.add_player(1, Vector3.ZERO)
@@ -1218,6 +1242,12 @@ func _test_loose_placement(site: Vector3i) -> void:
 	print("-- loose cell placement and falling")
 	var b := site + Vector3i(3, 0, 0)   # cut sod block from the previous test
 	_stand(Vector3(site.x + 1.5, site.y + 1, site.z + 1.5))
+	# Run alone, nothing has cut the sod or dug dirt yet: set both up as the
+	# digging and spade steps leave them.
+	if world.get_block(b.x, b.y, b.z) != VoxelDefs.CUT_SOD:
+		world.set_block(b.x, b.y, b.z, VoxelDefs.CUT_SOD)
+	if _have("dirt") == 0:
+		authority.give(1, "dirt", 1)
 	var before := _have("dirt")
 	var r := _place("dirt", _top_target(b))
 	var c := Vector3i(b.x * 2, b.y * 2 + 2, b.z * 2)
@@ -1537,6 +1567,14 @@ func _water_top(x: int, z: int) -> int:
 	return top
 
 
+## Whether any cell of block `b` is water (a shallow ring block is half bed, half water).
+func _has_water(b: Vector3i) -> bool:
+	for c in world.get_cells(b.x, b.y, b.z):
+		if c == VoxelDefs.WATER:
+			return true
+	return false
+
+
 ## Run Swimming.step for `secs` seconds at 60 steps a second.
 func _swim(mover: VoxelMover, st: Dictionary, wish: Vector3, up: bool, down: bool, secs: float) -> Dictionary:
 	for i in int(secs * 60.0):
@@ -1799,6 +1837,34 @@ func _test_water_world() -> void:
 				break
 		if edge.x >= 0:
 			break
+	if edge.x < 0:
+		# Ponds taper to a 0.5 m ring now (question 920), so no natural bank
+		# is a whole block at the water's level: a step that ran earlier used
+		# to leave one. Build the bank a player would, two dirt blocks out
+		# from still water with dry ground round the far one.
+		for z in range(40, world.size_blocks.z - 40, 2):
+			for x in range(20, w - 20, 2):
+				var top := _water_top(x, z)
+				if top < 0 or world.flow_at(x, z) != Vector2.ZERO:
+					continue
+				for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+					var dv: Vector3i = d
+					var b: Vector3i = Vector3i(x, top, z) + dv
+					var b2: Vector3i = b + dv
+					var side := Vector3i(dv.z, 0, dv.x)
+					var dry := world.get_block(b.x, b.y, b.z) != VoxelDefs.WATER
+					for q in [b + Vector3i(0, 1, 0), b2, b2 + Vector3i(0, 1, 0), b2 + side, b2 - side, b2 + dv]:
+						dry = dry and not _has_water(q)
+					if dry:
+						world.set_block(b.x, b.y, b.z, VoxelDefs.DIRT)
+						world.set_block(b2.x, b2.y, b2.z, VoxelDefs.DIRT)
+						edge = Vector3i(x, top, z)
+						out_dir = dv
+						break
+				if edge.x >= 0:
+					break
+			if edge.x >= 0:
+				break
 	check(edge.x >= 0, "found a pond's bank at its water level %s" % edge)
 	if edge.x >= 0:
 		var b1 := edge + out_dir
@@ -2236,9 +2302,20 @@ func _test_walls(site: Vector3i) -> void:
 	check(ww.size() == 8 and is_equal_approx(nb.size.z, 0.125) and is_equal_approx(nb.size.x, 1.0)
 		and is_equal_approx(eb.size.x, 0.125) and is_equal_approx(eb.size.z, 1.0),
 		"a wall panel has one state per facing and inset, turned a quarter at a time")
+	# A type's state with no values given is its first state, whatever other
+	# types name a property the same way (`BlockRegistry._first_value`).
+	var bt := BlockRegistry.tables()
+	var off_first: Array = []
+	for ti in (bt["type_names"] as PackedStringArray).size():
+		var tn: String = bt["type_names"][ti]
+		if BlockRegistry.state_of(tn) != int(bt["type_first"][ti]):
+			off_first.append(tn)
+	check(off_first.is_empty() and BlockRegistry.state_of("plank_door", {"open": "true"}) == BlockRegistry.id(
+		BlockRegistry.state_name(BlockRegistry.state_of("plank_door")).replace("open=false", "open=true")),
+		"a state asked for with values left out takes each type's first value for them %s" % str(off_first))
 	var shut := BlockRegistry.state_of("plank_door", {"facing": "north", "half": "lower", "open": "false"})
 	var opened := Doors.swung(shut, true)
-	check(BlockRegistry.states_of_type("plank_door").size() == 32 and VoxelDefs.seals(shut) and not VoxelDefs.seals(opened)
+	check(BlockRegistry.states_of_type("plank_door").size() == 64 and VoxelDefs.seals(shut) and not VoxelDefs.seals(opened)
 		and VoxelDefs.seals(north) and not VoxelDefs.covers(north) and VoxelDefs.seals(VoxelDefs.GRANITE)
 		and VoxelDefs.covers(VoxelDefs.GRANITE) and not VoxelDefs.seals(BlockRegistry.id("post"))
 		and BlockRegistry.property(opened, "open") == "true" and BlockRegistry.property(opened, "half") == "lower",
@@ -2605,6 +2682,15 @@ func _test_shapes(site: Vector3i) -> void:
 		world.set_block_data(raked, LeafLitter.DATA_KEY, true, clock.hours - float(LeafLitter.cfg()["regrow_days"]) * 24.0 - 1.0)
 		var later := authority.request_interact(1, _top_target(raked))
 		check(not again.get("ok", false) and later.get("item", "") == "leaf_litter", "raked ground gives litter again only after it builds up (%s)" % again.get("reason", ""))
+		# The same ground as a half-height step (a hillside) gives litter too,
+		# aimed at as the game does, on its lower cell; the bed of the shallows doesn't.
+		var whole := world.get_block_raw(raked.x, raked.y, raked.z)
+		world.set_block(raked.x, raked.y, raked.z, BlockRegistry.id("grass_half"))
+		world.set_block_data(raked, LeafLitter.DATA_KEY, true, clock.hours - float(LeafLitter.cfg()["regrow_days"]) * 24.0 - 1.0)
+		var on_step := authority.request_interact(1, {"kind": "voxel", "micro": raked * 2, "normal": Vector3i(0, 1, 0)})
+		check(world.is_half_block(raked.x, raked.y, raked.z) and LeafLitter.under_trees(authority, raked) and on_step.get("item", "") == "leaf_litter",
+			"a half-height step under an oak gives leaf litter too (%s)" % str(on_step.get("reason", on_step.get("action", ""))))
+		world.set_block(raked.x, raked.y, raked.z, whole)
 	_clear_inv()
 	# Benchmark: a built-up chunk (posts and bedding in every other block of
 	# the upper half, a worst case for the shape pass).
@@ -3209,7 +3295,7 @@ func _test_crafting_depth() -> void:
 	# A sharp flake can be laid down only to knap a spear point (M4.1 tool forms), never to re-edge.
 	var sharp_choices := GameData.recipes_for_input("chert_flake").filter(func(rid: String): return GameData.recipe(rid)["kind"] != "repair")
 	sharp_choices.sort()
-	check(Crafting.refuse_lay(flake) == "" and sharp_choices == ["arrowhead", "spear_point"], "a sharp flake laid down offers a spear point or an arrowhead, not re-edging")
+	check(Crafting.refuse_lay(flake) == "" and sharp_choices == ["arrowhead", "burin", "spear_point"], "a sharp flake laid down offers a spear point, an arrowhead or a burin, not re-edging")
 	authority.inventory(1)["hotbar"][Inventory.selected(authority.inventory(1))]["dur"] = 1
 	r = authority.request_place(1, "", _top_target(Vector3i(x, y, z)))
 	id = r.get("id", -1)
@@ -3255,6 +3341,20 @@ func _test_m2_gathering() -> void:
 	for e in entities.of_type("item"):
 		if e["item"] == "stick" and e["state"]["parts"][0]["condition"] == "green":
 			green += 1
+	if green == 0:
+		# Run alone, no step has felled a tree yet: fell one here (not one of
+		# the first three, which the felling step uses, and not a birch,
+		# which this step barks standing).
+		var standing := entities.of_type("tree")
+		for i in range(3, standing.size()):
+			if standing[i]["species"] != "birch":
+				_chop_until_felled(standing[i], [0])
+				break
+		_clear_boughs()
+		_clear_inv()
+		for e in entities.of_type("item"):
+			if e["item"] == "stick" and e["state"]["parts"][0]["condition"] == "green":
+				green += 1
 	check(green > 0, "felled trees dropped green sticks from their crowns (%d piles)" % green)
 	var lying: Dictionary = {}
 	for e in entities.of_type("item"):
@@ -6699,7 +6799,11 @@ func _test_m4_acorns(site: Vector3i) -> void:
 		check(false, "found shallow water to set a tub in")
 		return
 	var cp: Vector3 = ct["pos"]
-	var cell := Vector3i(floori(cp.x * 2.0), roundi(cp.y * 2.0) + 1, floori(cp.z * 2.0))
+	# The water's top cell over the cattail's bed: 0.5 m in the outermost
+	# ring of a stream (question 920), 1 m further in.
+	var cell := Vector3i(floori(cp.x * 2.0), roundi(cp.y * 2.0), floori(cp.z * 2.0))
+	while world.get_micro(cell.x, cell.y + 1, cell.z) == VoxelDefs.WATER:
+		cell.y += 1
 	_stand(cp)
 	var tub := Quality.make_stack("bark_tub")
 	tub["water_l"] = WaterContainers.capacity("bark_tub")
@@ -7183,6 +7287,9 @@ func _test_wild_foods() -> void:
 		_clear_inv()
 		v["health"] = 100.0
 		_stand((hive["pos"] as Vector3) + Vector3(0.8, 0, 0))
+		# Since Kyle's honeycomb plan (Block's answers, 2026-12-21) the hollow is
+		# cut open first (smoke_bee_nests checks that); open it here.
+		hive["nest_open"] = true
 		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
 		check(r.get("action", "") == "gather_honey" and r.get("stung", false) and Survival.health(v) < 100.0 and authority.count_item(1, "honeycomb") == 1, "taking comb from unsmoked bees stings")
 		var hp := Survival.health(v)
@@ -7199,6 +7306,8 @@ func _test_wild_foods() -> void:
 		authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
 		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
 		check(r.get("absconded", false) and not Bees.bees_in(authority, hive), "taking the last comb drives the colony out")
+		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
+		check(r.get("action", "") == "gather_brood" and authority.count_item(1, "brood_comb") == 1, "the brood comb is left in the abandoned nest (question 1042)")
 		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
 		check(not r.get("ok", true) and Bees.combs(authority, hive) == 0, "an abandoned hive has no comb")
 		clock.hours += float(Bees.cfg()["abscond_hours"]) + 0.1
@@ -7256,6 +7365,8 @@ func _test_beekeeping(wild: Dictionary) -> void:
 	var v := authority.vitals(1)
 	v["health"] = 100.0
 	r = authority.request_interact(1, {"kind": "entity", "id": hid})
+	check(r.get("action", "") == "lift_cap" and int(r.get("combs", -1)) == 2, "E first lifts the kept hive's cap and shows its combs (question 1044)")
+	r = authority.request_interact(1, {"kind": "entity", "id": hid})
 	check(r.get("action", "") == "gather_honey" and r.get("stung", false) and authority.count_item(1, "honeycomb") == 1, "taking comb from a kept hive unsmoked stings")
 	clock.hours += float(Bees.hive_cfg(e)["comb_hours"]) * 4.0
 	check(Bees.combs(authority, e) == int(Bees.hive_cfg(e)["max_combs"]), "a kept hive fills up to its combs")
@@ -7282,8 +7393,11 @@ func _test_beekeeping(wild: Dictionary) -> void:
 	# Empty hives pick up; occupied ones give comb instead.
 	_clear_inv()
 	r = authority.request_interact(1, {"kind": "entity", "id": hid})
+	if r.get("action", "") == "lift_cap":
+		r = authority.request_interact(1, {"kind": "entity", "id": hid})
 	check(r.get("action", "") == "gather_honey", "E on an occupied hive takes comb, not the hive")
 	e["bees"] = false
+	e["brood_h"] = clock.hours   # no brood left to take (question 1042)
 	r = authority.request_interact(1, {"kind": "entity", "id": hid})
 	check(r.get("action", "") == "pick_up_hive" and authority.count_item(1, "log_hive") == 1 and entities.get_entity(hid).is_empty(), "E picks up an empty hive")
 	_clear_inv()
@@ -7637,6 +7751,7 @@ func _test_bee_tie_ins(hive: Dictionary) -> void:
 	hive["combs"] = 2
 	hive["combs_h"] = clock.hours
 	_stand((hive["pos"] as Vector3) + Vector3(0, 0, -1.0))
+	hive["cap_h"] = clock.hours   # the cap is up (question 1044)
 	var r := authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
 	check(r.get("action", "") == "gather_honey" and authority.count_item(1, "propolis") == 1, "each comb comes with a lump of propolis")
 	var v := authority.vitals(1)

@@ -87,7 +87,10 @@
 		},
 		"_species_about": "Per species: gait (footsteps, '' for none), pitch (played faster/higher: roe deer are smaller than red; the young go higher still, by 1 / sqrt(size)), the sound (or sounds, played together) for each event, and calls: [{sound, per_min (calls a minute per animal), states (default idle, walk, alert), hours [from, to] (default the species' active hours), seasons (default all), wild_only}].",
 		"species": {
+			"badger": {"gait": "paws", "pitch": 0.85, "alarm": "boar_snort", "hurt": "fox_yelp", "death": "fox_yelp"},
 			"beaver": {"gait": "", "alarm": "beaver_slap"},
+			"bear": {"gait": "paws", "pitch": 0.55, "alert": "boar_snort", "alarm": "boar_snort", "charge": "boar_grunt_2", "hurt": "boar_grunt_2", "death": "boar_grunt_2",
+				"calls": [{"sound": "boar_grunt_1", "per_min": 0.3}]},
 			"boar": {"gait": "hooves", "pitch": 0.85, "alert": "boar_snort", "alarm": "boar_snort", "charge": "boar_grunt_2", "hurt": "boar_squeal", "death": "boar_squeal",
 				"calls": [{"sound": "boar_grunt_1", "per_min": 1.2}, {"sound": "boar_grunt_2", "per_min": 0.4}]},
 			"duck": {"gait": "", "alarm": ["duck_alarm", "wings_flap"], "hurt": "duck_alarm",
@@ -244,5 +247,52 @@
 		"radius_m": 20.0,
 		"max_fires": 3,
 		"stage_gain": {"tinder": 0.35, "kindling": 0.7, "fuel": 1.0, "embers": 0.18}
+	},
+	"footsteps": {
+		"_about": "Footsteps (asked for by Block, 2026-12-21; first draft). Footsteps (scripts/audio/footsteps.gd, a child of Ambience, on the Effects bus) watches every player the authority knows (a co-op client's replica too, so you hear the others) and makes a step each time they have covered a gait's stride_m on the ground: sneak (the sneak key), walk, or sprint (faster than sprint_mps). Nothing sounds under min_mps. What the step sounds like comes from what is under the feet: wading and swimming water, ice, lying snow (Snow, from show_cm), then the block's type by the first rule in 'blocks' with a token in its name (the table is checked: every block type must have a surface), then 'dirt'. 'surfaces': db (loudness at full level), pitch and 'like' (use another surface's files). Files are <surface>_1 to <surface>_<variants> in assets/sounds/footsteps/, made by tools/audio/make_footsteps.py; a step picks one at random, never the same twice running, with its pitch jittered by pitch_jitter. A landing after a fall of min_fall_m or more (airborne at least air_s) sounds like a heavy step, louder and lower the further it fell (full at full_fall_m). Your own steps sound at your feet; others' within hear_m, falling off from remote_unit_m, and show a 'Footsteps' caption.",
+		"min_mps": 0.7,
+		"sprint_mps": 5.6,
+		"smooth_s": 0.12,
+		"idle_s": 0.3,
+		"first_share": 0.6,
+		"teleport_m": 4.0,
+		"voices": 6,
+		"variants": 3,
+		"pitch_jitter": 0.06,
+		"hear_m": 32.0,
+		"own_unit_m": 10.0,
+		"remote_unit_m": 3.0,
+		"caption": "Footsteps",
+		"caption_s": 1.2,
+		"gaits": {
+			"sneak": {"stride_m": 1.1, "db": -14.0},
+			"walk": {"stride_m": 1.9, "db": 0.0},
+			"sprint": {"stride_m": 2.5, "db": 3.0}
+		},
+		"swim": {"stride_m": 1.7, "db": -4.0},
+		"land": {"min_fall_m": 0.45, "air_s": 0.15, "full_fall_m": 3.0, "db": [0.0, 9.0], "pitch": [0.9, 0.7]},
+		"surfaces": {
+			"grass": {"db": -8.0},
+			"dirt": {"db": -7.0},
+			"sand": {"db": -8.0},
+			"gravel": {"db": -8.0},
+			"stone": {"db": -7.0},
+			"snow": {"db": -8.0},
+			"wood": {"db": -7.0},
+			"soft": {"db": -12.0},
+			"wade": {"db": -8.0},
+			"swim": {"db": -8.0},
+			"ice": {"db": -7.0, "like": "stone", "pitch": 1.25}
+		},
+		"blocks": [
+			["soft", ["leaf_bed", "bedding", "woven_mat", "bedroll", "blanket", "bough", "brush", "thatch"]],
+			["wood", ["beam", "rafter", "plank", "hurdle", "log_wall", "wattle", "bark", "pole", "post", "door", "shutter", "fence", "beaver_dam", "chimney"]],
+			["gravel", ["gravel", "rubble"]],
+			["stone", ["sandstone", "granite", "limestone", "chert", "shale", "basalt", "obsidian", "bedrock", "copper_ore", "dry_stone", "paving", "slab", "stalag"]],
+			["sand", ["sand"]],
+			["grass", ["grass", "sod"]],
+			["dirt", ["dirt", "earth", "soil", "clay", "cob", "daub"]]
+		],
+		"default_surface": "dirt"
 	}
 }

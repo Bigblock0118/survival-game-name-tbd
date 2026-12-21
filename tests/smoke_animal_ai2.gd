@@ -368,8 +368,28 @@ static func run(t, site: Vector3i) -> void:
 	_clear(a)
 
 	# --- the blood trail's look (question 219) -------------------------------
-	var tex = load(EntityViews.BLOOD_ATLAS) if ResourceLoader.exists(EntityViews.BLOOD_ATLAS) else null
-	t.check(tex is Texture2D and (tex as Texture2D).get_width() == 256, "blood drops have their decal atlas (four patterns)")
+	var tex = load(BloodViews.ATLAS) if ResourceLoader.exists(BloodViews.ATLAS) else null
+	t.check(tex is Texture2D and (tex as Texture2D).get_width() == 64 and (tex as Texture2D).get_height() == 64, "blood drops have their blocky decal atlas (four 32 px patterns)")
+	t.check(not ResourceLoader.exists("res://assets/textures/fx/blood_drops_2x2.png"), "the soft first decal atlas is gone (Block chose the blocky one, question 1350)")
+	var faces_up := true
+	var bd_mi := MeshInstance3D.new()
+	var bv := BloodViews.new()
+	for id in [1, 2, 3, 4, 5, 6, 7, 8]:
+		var bm := bv.build({"id": id, "amount": 0.5, "h": 0.0}, bd_mi, 0.0)
+		var arr: Array = (bd_mi.mesh as ArrayMesh).surface_get_arrays(0)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for i in range(0, vs.size() - 2, 3):
+			faces_up = faces_up and (vs[i + 1] - vs[i]).cross(vs[i + 2] - vs[i]).y < 0.0   # clockwise from above: Godot's front face (they were culled before)
+		faces_up = faces_up and bm != null
+	t.check(faces_up, "a blood drop's quad faces up, so it is drawn from above (its winding was reversed and it was culled)")
+	var m0: Material = bv.build({"id": 1, "amount": 0.5, "h": 100.0}, bd_mi, 100.0)
+	var m0b: Material = bv.build({"id": 2, "amount": 0.9, "h": 100.0}, bd_mi, 100.0)
+	var m_old: Material = bv.build({"id": 3, "amount": 0.5, "h": 100.0}, bd_mi, 120.0)
+	t.check(m0 == m0b and m0 != m_old, "blood drops share one material per age step, and an older drop gets a later step")
+	t.check(BloodViews.age_step(10.0, 10.0, 24.0) == 0 and BloodViews.age_step(40.0, 10.0, 24.0) == BloodViews.AGE_STEPS - 1,
+		"a blood drop's age step runs from 0 when laid to the last step when it is about to go")
+	t.check(BloodViews.half_m(1.0) > BloodViews.half_m(0.2), "a drop from a worse wound is a bigger mark")
+	bd_mi.free()
 
 	_clear(a)
 	a.request_sneak(1, false)

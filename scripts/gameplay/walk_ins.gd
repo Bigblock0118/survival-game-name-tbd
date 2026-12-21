@@ -6,9 +6,11 @@ extends RefCounted
 ## can now really walk in. When an idle animal picks where to go next, a set
 ## trap that would catch its kind may draw it in, and a raider species may
 ## head for placed storage holding food, or food left lying on the ground
-## (which comes first, "raid_ground"; question 971). Reaching it, it is caught (the trap
-## holds it as its catch) or it takes a few portions and runs off. The target
-## is kept in the animal's "walk_in" ({"id", "kind": "trap"/"raid"/"raid_ground", "h"}).
+## (which comes first, "raid_ground"; question 971), and a hive raider
+## (HiveRaiders: the badger and the bear) for a beehive or wild nest. Reaching
+## it, it is caught (the trap holds it as its catch), takes a few portions and
+## runs off, or raids the hive. The target is kept in the animal's "walk_in"
+## ({"id", "kind": "trap"/"raid"/"raid_ground"/"hive", "h"}).
 ## Numbers in data/animals.json "walk_ins".
 
 const SALT := 7751
@@ -38,6 +40,10 @@ static func pick(a: GameAuthority, e: Dictionary) -> Variant:
 		var odds := trap_odds(a, t, sp, hour)
 		if odds > 0.0 and _roll(a, e, k) < odds * float(c.get("trap_mult", 0.5)):
 			return _go(a, e, t, "trap")
+	if HiveRaiders.is_raider(sp) and Animals.active(sp, hour):
+		var hv := HiveRaiders.pick(a, e, look, func(n: int) -> float: return _roll(a, e, n))
+		if not hv.is_empty():
+			return _go(a, e, hv, "hive")   # a badger or bear after honey (HiveRaiders)
 	var weight := float((Raiders.cfg().get("species", {}) as Dictionary).get(sp, 0.0))
 	if weight > 0.0 and Raiders._about(sp, hour) and not Husbandry.dog_near(a, pos):
 		# Food left on the ground comes first (Block, question 971).
@@ -98,6 +104,10 @@ static func step(a: GameAuthority, e: Dictionary) -> bool:
 		if Raiders.ground_exposed(a, t):
 			Raiders.take_ground(a, t, str(e["species"]), int(floor(a.clock.hours)))
 			Animals.scare(a, e, t["pos"], Animals.scare_hours(e))
+		return false
+	if str(w["kind"]) == "hive":
+		HiveRaiders.reached(a, e, t)
+		a.entities.changed(int(t["id"]))
 		return false
 	raid(a, e, t)
 	return false

@@ -347,6 +347,8 @@ func _end_async(job: Dictionary) -> void:
 
 func _exit_tree() -> void:
 	prefill_poll(true)   # no fill workers left writing into freed chunks
+	if gen != null:
+		gen.wait_workers()   # nor a background region's column workers calling into a freed generator
 
 ## Fill every chunk column (tests, benchmarks, tools that read the whole
 ## map); on all threads, or one column at a time on this one.

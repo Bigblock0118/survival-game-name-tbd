@@ -162,6 +162,7 @@ static func run(t, site: Vector3i) -> void:
 	# and never leaves a lone head when the foot's block is taken.
 	var sb := site + Vector3i(2, 1, 1)
 	var sch := w.chunk_at(Vector3i(sb.x >> 4, sb.y >> 4, sb.z >> 4))
+	var sch_was := sch.modified
 	sch.modified = false
 	var made: Array = Shapes.stamp_generated(w, sb, "leaf_litter", Vector3(0, 0, -1))
 	var sh := sb + Vector3i(0, 0, -1)
@@ -175,6 +176,7 @@ static func run(t, site: Vector3i) -> void:
 	made = Shapes.stamp_generated(w, sb, "leaf_litter", Vector3(0, 0, -1))
 	t.check(made.is_empty() and w.get_block(sh.x, sh.y, sh.z) == VoxelDefs.AIR, "a generated bed whose foot is taken leaves no lone head")
 	w.set_block(sb.x, sb.y, sb.z, VoxelDefs.AIR)
+	sch.modified = sch_was or sch.modified
 
 	# Clear what's left.
 	for k in BEDS.size():

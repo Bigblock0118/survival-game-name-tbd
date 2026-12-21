@@ -364,7 +364,12 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 						errors.append("blocks.json: %s has unknown open_shape '%s'" % [tn, osh])
 					elif open:
 						use = oi
-				state_boxes[s] = _turned(shape_boxes[use], _turns_of(sname))
+				# A right-hinged door or shutter is the left one mirrored across
+				# the block's width (double doors: Doors).
+				var bx: PackedFloat32Array = shape_boxes[use]
+				if sname.contains("hinge=right"):
+					bx = _mirrored(bx)
+				state_boxes[s] = _turned(bx, _turns_of(sname))
 				state_slopes[s] = _turned_slopes(shape_slopes[use], _turns_of(sname))
 				state_quads[s] = _turned_quads(shape_quads[use], _turns_of(sname))
 		var mk := String(bd.get("model", ""))
@@ -533,6 +538,16 @@ static func _turned(bx: PackedFloat32Array, turns: int) -> PackedFloat32Array:
 	return out
 
 
+## Boxes (6 floats each) mirrored across the block's width (x -> 1 - x),
+## before turning: a right-hinged door swings on the other side.
+static func _mirrored(bx: PackedFloat32Array) -> PackedFloat32Array:
+	var out := bx.duplicate()
+	for i in range(0, out.size(), 6):
+		out[i] = 1.0 - bx[i + 3]
+		out[i + 3] = 1.0 - bx[i]
+	return out
+
+
 ## Slopes (8 floats each) turned by quarter turns like _turned: the rise
 ## along z becomes a rise along x.
 static func _turned_slopes(sl: PackedFloat32Array, turns: int) -> PackedFloat32Array:
@@ -620,7 +635,9 @@ static func state_of(type_name: String, values := {}) -> int:
 		return t["type_first"][ti]
 	var parts := PackedStringArray()
 	for pn in plist:
-		parts.append("%s=%s" % [pn, values.get(pn, _first_value(pn))])
+		# `_first_value` reads through every state name: only for a property
+		# the caller left out (as a `get` default it ran for every property).
+		parts.append("%s=%s" % [pn, values[pn] if values.has(pn) else _first_value(pn)])
 	return id("%s[%s]" % [type_name, ",".join(parts)])
 
 

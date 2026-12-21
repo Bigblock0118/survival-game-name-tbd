@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpp05t4oflokw"
-path="res://.godot/imported/blood_drops_2x2.png-4f727720adae9f56ea06357570f5ce1f.ctex"
+uid="uid://cditsg5yd67i1"
+path="res://.godot/imported/bone_hook_line.png-808f616c4bf5a0b7b3ff6c1a6ba60c19.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/fx/blood_drops_2x2.png"
-dest_files=["res://.godot/imported/blood_drops_2x2.png-4f727720adae9f56ea06357570f5ce1f.ctex"]
+source_file="res://assets/textures/items/bone_hook_line.png"
+dest_files=["res://.godot/imported/bone_hook_line.png-808f616c4bf5a0b7b3ff6c1a6ba60c19.ctex"]
 
 [params]
 

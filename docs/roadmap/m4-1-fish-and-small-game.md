@@ -66,6 +66,8 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   - **Leftovers (decided by Block, 2026-12-17: build all of them but beaver dams; first draft, branch `claude/m41-leftovers`, one PR to main):**
     - Clothing from the new furs and leather (see "Hides" under "Wild animals").
     - **Antler working:** an antler is sawn into an **antler soft hammer** and two **tines**.
+      Groove and splinter (Block's plan of 2026-12-16, built 2026-12-21, branch `claude/project-thread-lro9ls`): a **burin** (a chert flake with a chisel corner, knapped from a sharp flake) grooves bone and antler (new craft action `groove`, Carving skill); two grooves along an antler free **3 antler blanks** and a tine (`antler_blanks`); a blank, or a bone splinter, is carved into 2 **bone fishhooks**, tied to cordage as a **bone hook and line** (a water trap, 1.25 times a gorge, `Traps` kind `bone_hook_line`); a blank also gives 2 **barbed points**.
+      Questions 1310 to 1315 (hook catch, awls and needles from blanks, the burin's other uses, blank yield, barbed point value, losing hooks) are open (`docs/questions/q1310-antler-working.md`).
       The soft hammer knaps like a hammerstone with 0.6x the fracture chance (`knap.fracture_mult`, `Crafting.striker_mult`); a tine makes a better **pressure flaker** than bone, or is cut into a **barbed point** that a pole and cordage haft into a **barbed harpoon** (two-handed; strikes fish 4x as hard, more than the leister, and can be thrown).
     - **Boar tusks** (2 from jointing a boar) split into a **tusk scraper** that fleshes hides faster than stone.
     - **Castoreum** (from gutting a beaver) right-clicked onto a set snare or deadfall is a **scent lure** for 3 game days: foxes 3x and wolves 2x as likely, and beavers join the catch (`data/animals.json` "lures", `Traps.lure`).
@@ -132,15 +134,16 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   - **F, walk-ins (`WalkIns`; question 28's later step):** alongside the hourly rolls for animals nobody sees, an idle live animal picking its next goal may head for a set trap within 30 m that would catch its kind (chance 0.5x the trap's hourly catch chance, lures counted) and is caught on reaching it (the trap's `catch`, `walked_in`); a fox or wolf in its hours may head for placed storage holding food (0.05 x its raider weight x the container's raid_mult, less by a fire), take a few portions and run off.
     A dog near the storage keeps it off.
   - **Scavenging (Block, question 430):** with no prey about, foxes and wolves also walk to an unattended carcass or meat left on the ground and eat some (`Predators` state `scavenge`, "scavenge").
-  - **Blood decal (question 219, decided by Block: a decal texture, preview first):** blood drops use a 2x2 atlas of drop patterns (`assets/textures/fx/blood_drops_2x2.png`, drawn by `tools/fx/blood_art.py`; preview at `previews/animals/blood_decal_v1.png` in the project files), turned and picked per drop, darker and browner as it ages.
-    Waiting on Block's OK of the preview.
+  - **Blood decal (question 219, decided by Block: a decal texture, preview first):** blood drops use a 2x2 atlas of drop patterns (`assets/textures/fx/blood_drops_blocky_2x2.png`, drawn by `tools/fx/blood_art.py --blocky`; preview at `previews/animals/blood_decal_v1.png` in the project files), turned and picked per drop, darker and browner as it ages.
+    Built on `claude/project-thread-s2l6dj` (2026-12-21): the first build drew nothing in the game (its quad faced down and was culled), now fixed; since Block's rule is that every texture is blocky, the decal is also cut as a blocky 32 px atlas (`BloodViews`, shared quads and age materials), and Block chose it over the soft atlas (question 1350, 2026-12-21, decided by Block; the soft file is deleted).
+    Open: colour in daylight and rain on old drops (questions 1351, 1352).
   - **Tiring and bleeding (asked for by Block, 2026-12-18: "animals should slow while bleeding and get exhausted from fleeing"; `AnimalStamina`, "stamina"):** running (faster than 1.5x its walk) spends an animal's stamina over its species' seconds of running (hare 25, roe deer 40, red deer 50, wolf 90 ...), 1.6x faster while bleeding; walking or standing it comes back over 60 s (twice as long while bleeding).
     Its speed falls to 0.45x as it runs out, and a predator's catch chance rises with how spent its prey is.
     While still bleeding an animal is a further 0.85x slower (`wounds` `bleeding_mult`).
   - **Stuck on blocks (reported in a playtest, 2026-12-18; on main too):** wander and route goals were picked up cliffs or past walls, and an animal steering at a wall it couldn't get round shuffled there for good.
     Now goals are cut to how far the animal can really walk (`Animals.path_end`, stepping like `_move`), flight picks a way whose path is clear (keeping to its heading, and back past the threat only when cornered), and an animal that gets no nearer its goal for 3 s gives it up (`Animals._progressing`).
     In a 6-site simulation stuck moments fell from 72 to 20 (of about 3,400 samples).
-  - Next step for whoever picks it up: Block's OK on the blood decal preview; tuning the walk-in and scavenging numbers after a playtest (question 431).
+  - Next step for whoever picks it up: Block's answers to blood decal questions 1351 and 1352; tuning the walk-in and scavenging numbers after a playtest (question 431).
 
 - Fish and small game, caught with a fire-hardened spear (moved here from M4, where it had nothing to hunt; decided by Block) or traps.
   The raw and cooked fish and meat items exist since M3.
@@ -164,6 +167,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
       **Fur treatment** (question 9, Block): right-click tallow or beeswax into the open air to rub one into the first untreated fur garment you wear or carry; soaked, it keeps 80% of its warmth (`Clothing.treat`).
       Fat lamps still to come (with M5 lighting).
   - **Bone and antler working (placed by Block, 2026-12-16):** a knapped burin cuts grooves to split out blanks (the groove-and-splinter technique), carved into awls, needles, hooks and harpoon points.
+    Built (first draft, 2026-12-21): the burin, antler blanks, fishhooks, the hook and line and blank barbed points; awls and needles stay made from bone splinters (question 1311).
     A carving system for the bone that butchery gives (see "Hunting, trapping, fishing and butchering" under "Tool stages").
   - **Weaving and twining (placed by Block, 2026-12-16):** its own pattern system (over and under on a grid), for mats, baskets and fish traps from withies.
     - **How it plays (decided by Block, 2026-12-16):** click each crossing to match.
@@ -202,9 +206,9 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     - **Shore (`habitat: shore`, dry land within 4 m of water):** mallard and greylag goose (pluck for 10 or 20 feathers, then meat, bone and fat) and the beaver (out from dusk to dawn; pelt, fat, meat).
       Down and castoreum are built (M4.1 leftovers); eggs from the live birds and beaver dams are not.
     - **Large game (forest):** red deer and roe deer run from far off (35 m and 25 m) and fast.
-      Skinning gives a hide, jointing gives much meat, bone, sinew, fat and brains; a red deer also gives an **antler** item, kept for antler working (not built).
+      Skinning gives a hide, jointing gives much meat, bone, sinew, fat and brains; a red deer also gives an **antler** item, worked into a soft hammer, a pick, tines or, with a burin, blanks (see "Antler working" above).
       Pit traps now take both deer and the boar.
-      Drive fences are not built.
+      Drive fences are built (M4.1 leftovers); they also drive goats and sheep (question 421, `Herding`).
     - **Wild boar (`charge`):** it turns on a player who hurts it or comes within 5 m, runs at them and gores (14 health a hit) until 3 hits or heavy wounds drive it off.
       Tusks are not an item yet.
     - **Red fox:** night and dawn, forest, for its pelt; snares and deadfalls catch it now and then, and it raids placed food stores (`Raiders`).
@@ -244,12 +248,22 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     **Honey-preserved food:** cooked meat or fish sealed in honey keeps about 3 months.
     **Honey flatbread:** acorn meal or cattail flour baked with honey.
     Every number is a first-draft choice, open to change.
-  - **Tie-ins on the plan, not built yet (asked for by Block):** overwintering and swarming seasons (need seasons); hive raiders (badgers, and bears with world gen phase 2) knocking over hives; sting protection from hide clothing (batch 3 hides) and a green-grass smudge as an alternative to the ember; waxed tinder that resists damp (needs weather and rain); bowstring wax (with bows, Stage 2); wax polish for leather (with hide work); candles and fat lamps (M5) and lost-wax casting (M8) were already planned.
+  - **Tie-ins on the plan, not built yet (asked for by Block):** overwintering and swarming seasons (need seasons); waxed tinder that resists damp (needs weather and rain); bowstring wax (with bows, Stage 2); wax polish for leather (with hide work); candles and fat lamps (M5) and lost-wax casting (M8) were already planned.
+  - **Hive raiders (asked for by Block, 2026-12-16; first draft built on `claude/project-thread-777p0v`, 2026-12-21).** Block chose the badger and the brown bear together (2026-12-21), both as real animals (`HiveRaiders`, numbers in `data/animals.json` "hive_raiders").
+    The **badger** (new species: night, forest, flees people) digs at hives on the ground: it eats a comb or two, and the brood with the last of them (the colony leaves), and leaves the hive tipped over; a tipped hive makes no comb until E sets it upright.
+    A hive set on a post or wall top, a metre or more above the ground on every side ("raised", worked out when it is set down), is out of a badger's reach.
+    The **brown bear** (new species: forest, about on 30% of days from day 4, asleep all winter; charges a player within 6 m or one who hurts it, like the boar, and hits for 30) reaches any hive, raised or not, takes every comb, and claws wild bee nests open too.
+    Unseen raids are rolled each game hour on kept hives with nobody within 12 m (less by a burning fire, none with a kept dog near); live raiders near a hive walk to it (`WalkIns`).
+    Both are hunted and skinned: badger and bear pelts scrape, dry and tan like the others; a bear fur makes a whole fur cloak, a badger fur a hat or mitts.
+    Open: questions 1330 to 1336 (`docs/questions/q1330-hive-raiders.md`).
+  - **Sting protection (asked for by Block, 2026-12-16; first draft built on `claude/project-thread-777p0v`, 2026-12-21; `Stings`).** Each worn garment's `sting_guard` takes its share off a sting (fur hat 20%, mitts, fur cloak and leather tunic 15%, leather leggings 10%, cloth less), up to 80%: the face stays bare.
+    A **green-grass smudge** fire (the existing `Smudge`) within 4 m of a nest calms the bees like a smouldering ember.
+    Bees sting while a hollow is cut open (8 health), while comb or brood is taken (15), and harder (x1.5) about a felled bee tree.
   - **Where it stands (for whoever picks it up):** the hand-gathered wild foods and beekeeping plus the tie-ins are all on main (PR #69; the beekeeping PR #70 was merged into it).
     Next step: build the unbuilt tie-ins above as their prerequisites land.
     Rules live in `scripts/gameplay/bees.gd` (`Bees`) and `wild_foods.gd` (`WildFoods`); icon art comes from the generator script `icons_wild.py` (Block has the generator scripts).
   - **Later:** tree beekeeping (a cavity cut into a living tree and closed with a board) with metal tools; clay tube hives with pottery (built, Block's question 244, branch `claude/project-thread-c6touw`); woven skeps with weaving; seasons (swarming in spring, harvesting in late summer) once seasons exist.
-  - **Honeycomb plans (asked for by Kyle, 2026-12-20; planned, not built):** Kyle asked for plans for honeycomb after seeing a wild bee tree in the game, where the hollow is drawn as a dark box standing off the bark with a flat yellow panel on it (`EntityViews`, the `Bees.has_hive` part of the tree model).
+  - **Honeycomb plans (asked for by Kyle, 2026-12-20; every recommended answer chosen by Block, 2026-12-21; first draft built on `claude/project-thread-777p0v`, `BeeNests`, `BeeNestViews`):** Kyle asked for plans for honeycomb after seeing a wild bee tree in the game, where the hollow is drawn as a dark box standing off the bark with a flat yellow panel on it (`EntityViews`, the `Bees.has_hive` part of the tree model).
     The plan below is a first proposal; each choice in it is one of questions 1040 to 1045 (`docs/questions/q1040-honeycomb.md`) until Kyle or Block answers it.
     - **The nest opening:** a real wild colony shows only a narrow entrance, a knot hole or crack often darkened with propolis, with bees coming and going; the combs hang out of sight inside the hollow.
       Draw the opening set into the drawn trunk's surface (the pack oak's girth at that height, as question 1030 asks for sap scars), not standing off it, with bees about it like the kept hives (question 1040 for how high up).
@@ -258,6 +272,13 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     - **The honeycomb item:** a voxel model of a cut piece of comb with its hexagon cells and pale gold capped honey, and an icon to match (following `docs/texture_style.md`, shown to Block before it goes in).
     - **Brood comb** as a food of its own (question 1042), **liquid honey drained from crushed comb** apart from the wax (question 1043), **combs seen in a kept hive** (question 1044) and **felling a bee tree** for its combs (question 1045).
     - Builds on the honeycomb and hive rules in `Bees`; a new item gets its icon and model in the same branch.
+    - **Decided (Block, 2026-12-21):** questions 1040 to 1045 all take their recommended option (a).
+    - **Built (first draft):** the wild nest is a narrow propolis-dark crack set into the trunk 1.3 m up, with bees about it, and bee oaks are drawn as pack oaks like the rest; right-click an axe or adze onto the tree to cut the entrance wider (stings unless calm), which opens the hollow and shows one comb slab per comb left; only then does E take comb.
+      After the last honey comb, E cuts out the **brood comb** (fat and protein, keeps about a day and a half, roasts), which always drives the colony out; an abandoned nest keeps its brood for a day.
+      E on a kept hive first **lifts its cap** and shows the combs built (drawn standing in the open top, the cap set beside); E again takes one while the cap is up (half a game hour).
+      A **felled bee tree** carries its broken hollow onto the log with its combs less one smashed: E takes them, angry bees sting for 3 game hours unless smoked, and the colony is lost.
+      **Honey:** right-click a comb onto a set-down container that doesn't leak: it is crushed in, the wax comes back, and after 6 game hours it has drained into liquid honey (0.15 l a comb, sipped for the comb's energy).
+      New voxel models and icons for the honeycomb (capped hexagon cells, honey at the broken edge) and the brood comb (`tools/items/bee_raider_art.py`), pending Block's look (question 1336).
 - **Birch sap and syrup (asked for by Block, 2026-12-17: "sap and birch syrup"; first draft built, `SapTaps`, `SapViews`).** Birch sap tapping is a recorded northern European practice (the Sami, Finns and Balts drank it every spring), and birch bark containers and spouts need nothing past Stone Age tools.
   **Built:** a **sap spout** is carved from a stick (cut, split, hollow a channel, taper the end).
   Right-click it onto a standing birch with an awl, sharp flake or knife carried: it bores the bark and drives the spout in (the tree keeps `tap`, saved with it).

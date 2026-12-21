@@ -496,6 +496,8 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 				a.entities.changed(id)
 		"beehive":
 			Bees.check_swarm(a, id, e)
+			if HiveRaiders.step(a, id, e):   # a badger or bear came for the honey
+				a.entities.changed(id)
 		"storage":
 			var raided := Raiders.step(a, id, e)
 			raided = Husbandry.step_stored(a, e) or raided

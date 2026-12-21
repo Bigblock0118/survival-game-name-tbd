@@ -45,6 +45,9 @@ when this file and they disagree, they win. Keep this file in step with them
 - New logic goes in a small static helper file in `scripts/gameplay/` (like
   `Traps`, `Belt`, `Clothing`) that the authority forwards to. Keep
   `game_authority.gd`, `main.gd` and `data/items.json` edits small.
+- Crosshair box lines (what you look at, what the keys do) go in the system's
+  helper in `scripts/ui/target_hints/` (see `docs/design/target-hints.md`),
+  never in `main.gd`.
 - State is keyed by id; entity ids are stable; timing uses game time
   (`a.clock.hours`), never real time; the save file is the truth.
 - Change the save format → bump `SaveSystem.VERSION`.
@@ -125,11 +128,16 @@ when this file and they disagree, they win. Keep this file in step with them
   godot --headless --path . --import
   godot --headless --path . -s res://tests/smoke_test.gd   # ends "0 failed"
   godot --headless --path . -s res://tests/boot_test.gd    # "BOOT TEST DONE"
+  godot --headless --path . -s res://tests/walk_test.gd    # "WALK TEST: 0 failed"
   ```
+- CI's walk check (`tests/walk_test.gd`) fails on any frame over 300 ms while
+  sprinting into new land on High: keep big jobs spread over frames.
 - The smoke test is a list of named steps (`_steps()` in
   `tests/smoke_test.gd`); add a new check as a new row there. CI runs it in
   4 shards (`-- --shard=I/4`), so a step must not rely on an earlier step.
   `-- --only=NAME,NAME` runs just those steps, to check one system quickly.
+  Run a new step alone with `--only` before pushing: it must pass that way.
+  The smoke test fails if a question number in `docs/questions/` is used twice.
   Any SCRIPT ERROR in a run fails the smoke test.
 - New behaviour gets new checks in `tests/smoke_test.gd`. Never weaken or
   delete a check to make it pass.
