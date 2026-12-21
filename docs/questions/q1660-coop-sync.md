@@ -17,3 +17,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1662. **Send a changed entity or chunk as its change instead of whole?** A changed entity still goes whole (about 250 bytes before compression), and a one-cell dig sends its whole chunk (about 7 KB before compression, about 600 bytes after).
       Sending only what changed would keep a copy of every entity and chunk each player was sent, on the host.
       Options: (a) **leave them whole until a playtest with 4 or more players shows the traffic matters** (recommended: entities and chunks are now held back by place, and they were under a third of a nearby player's traffic); (b) send changes for chunks only; (c) both.
+      **Answered by Block (2026-12-21, on a card): (a), leave changed entities and chunks whole until a playtest with 4 or more players shows the traffic matters.**
