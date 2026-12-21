@@ -14,6 +14,8 @@ extends Node3D
 var entities: EntityManager
 var _nodes := {}                 # id -> Node3D
 var _animals := {}               # ids of animal nodes moved every frame
+var _blood := BloodViews.new()   # shared blood drop quads and materials
+var _bloods := {}                # blood drop id -> its MeshInstance3D (BloodViews, aged hourly)
 var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
 
@@ -407,6 +409,7 @@ func _process_step(delta: float) -> void:
 		_stream_tiles(focus_node.global_position)
 	if clock != null and floori(clock.hours) != _plant_hour:
 		_plant_hour = floori(clock.hours)
+		_blood.refresh(_bloods, entities, clock.hours)   # drops dry darker as they age
 		# Plants move through their growth stages: redraw the built tiles.
 		for k in _tiles:
 			_dirty_tiles[k] = true
@@ -1245,6 +1248,7 @@ func _on_added(id: int, animate: bool) -> void:
 
 func _on_removed(id: int) -> void:
 	_animals.erase(id)
+	_bloods.erase(id)
 	if _cut_nodes.has(id):
 		(_cut_nodes[id] as Node).queue_free()
 		_cut_nodes.erase(id)
@@ -1294,6 +1298,7 @@ func _on_reset() -> void:
 		(f["node"] as Node).queue_free()
 	_falls.clear()
 	_animals.clear()
+	_bloods.clear()
 	_hauler_look.clear()
 	for k in _tiles.keys():
 		_free_tile(k)
@@ -1609,55 +1614,24 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 		"light":
 			FireMeshes._light_mesh(self, e, root)
 		"blood":
-			_blood_mesh(e, mi, mat)
+			wood = _blood_mesh(e, mi, mat)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
 	_nodes[e["id"]] = root
 
 
-## A blood drop from a wounded animal (Wounds): one of the four patterns in
-## Block's blood decal atlas (tools/fx/blood_art.py; question 219), flat on
-## the ground, turned and picked by its id, bigger where it bled more, darker
-## and browner the older it is when drawn. Falls back to plain splashes if the
-## atlas is missing.
-const BLOOD_ATLAS := "res://assets/textures/fx/blood_drops_2x2.png"
-
-
-func _blood_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
-	var amount := float(e.get("amount", 0.5))
-	var id := int(e.get("id", 0))
+## A blood drop from a wounded animal (Wounds): drawn by `BloodViews` (a
+## shared quad from the blocky decal atlas and a shared material for its age;
+## question 219). Falls back to plain splashes if the atlas is missing.
+func _blood_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mat.roughness = 0.45
-	var tex: Texture2D = load(BLOOD_ATLAS) if ResourceLoader.exists(BLOOD_ATLAS) else null
-	if tex == null:
+	var shared := _blood.build(e, mi, clock.hours if clock != null else float(e.get("h", 0.0)))
+	if shared == null:
 		_blood_splashes(e, mi, mat)
-		return
-	var v := int(WorldGenerator.hash3(id, 3, 0, 8811) * 4.0) % 4
-	var u0 := 0.5 * float(v % 2)
-	var v0 := 0.5 * float(v / 2)
-	var half := 0.18 + 0.14 * clampf(amount, 0.0, 1.0)
-	var ang := WorldGenerator.hash3(id, 4, 0, 8811) * TAU
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_normal(Vector3.UP)
-	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
-	var pts := []
-	for c in corners:
-		var r := (c as Vector2).rotated(ang) * half
-		pts.append([Vector3(r.x, 0.02, r.y), Vector2(u0 + (c.x + 1.0) * 0.25, v0 + (c.y + 1.0) * 0.25)])
-	for tri in [[0, 2, 1], [0, 3, 2]]:
-		for k in tri:
-			st.set_uv(pts[k][1])
-			st.add_vertex(pts[k][0])
-	mi.mesh = st.commit()
-	var fresh := 1.0
-	if clock != null:
-		fresh = clampf(1.0 - (clock.hours - float(e.get("h", 0.0))) / maxf(0.01, float(Wounds.cfg().get("fade_h", 24.0))), 0.0, 1.0)
-	mat.albedo_texture = tex
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(1, 1, 1).lerp(Color(0.55, 0.42, 0.36), 1.0 - fresh)
-	mat.albedo_color.a = lerpf(0.55, 1.0, fresh)
+		return null
+	_bloods[e["id"]] = mi
+	return shared
 
 
 func _blood_splashes(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
