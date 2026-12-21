@@ -145,6 +145,8 @@ var _clump_cache := {}   # chunk column of a parent cell -> {Vector3i(gx, gz, sa
 ## a finished region drops the ones no region still to be made can read
 ## (GenPlacement.drop_settled; question 1602: they grew ~20 MB a region).
 var _cache_cols := {}
+var _cache_check: Array[Vector2i] = []   # regions whose cached columns are to be looked at again (GenPlacement.drop_some)
+var _cache_scan := {}                    # where drop_some is in the first of them
 
 
 
@@ -301,6 +303,8 @@ func run(threaded: bool, all_regions := true) -> void:
 	_tree_cache.clear()
 	_clump_cache.clear()
 	_cache_cols.clear()
+	_cache_check.clear()
+	_cache_scan.clear()
 	_built.clear()
 	cave_passages.clear()
 	cave_springs.clear()
@@ -317,6 +321,7 @@ func run(threaded: bool, all_regions := true) -> void:
 		for rz in range(lo.y, rs.y):
 			for rx in range(lo.x, rs.x):
 				build_region(Vector2i(rx, rz), threaded)
+		GenPlacement.drop_some(self, -1)   # every region is made: none of the caches is read again
 	_update_stats()
 
 
@@ -1600,7 +1605,7 @@ func gen_block(x: int, y: int, z: int) -> int:
 		return VoxelDefs.BEDROCK
 	if y >= world.size_blocks.y:
 		return VoxelDefs.AIR
-	var col = world.columns.get(Vector2i(x >> 4, z >> 4))
+	var col = world.column(Vector2i(x >> 4, z >> 4))
 	if col == null:
 		return VoxelDefs.AIR
 	var ci := (x & 15) + (z & 15) * 16

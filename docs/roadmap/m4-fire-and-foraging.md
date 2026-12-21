@@ -352,6 +352,11 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
     The tufts stand off the block's middle, which changes how question 461's centred clumps look (Kyle's choice): open as question 1193 until Kyle agrees; `tufts` 1 on every model with `seeded_tufts` 1 and `seeded_every` 1 draws one whole clump in the middle of its block again.
     Block on the previews (2026-12-20): "That looks great, we can push for now and change after a playtest", so it goes in as built and is tuned after he has played with it.
     Open: questions 1270 to 1273.
+  - **Thinner far grass and a 128 m grass distance (asked for by Kyle, 2026-12-21; built as a first draft, branch `claude/project-thread-m7ehf8`):** Kyle asked how grass could be drawn further without costing frames and picked four ways: no shadows on far grass, a dithered edge, small see-through edges, and thinning with distance with the kept clumps wider.
+    The first three were already in the game; thinning is built: past 40 m fewer of the distant tufts are drawn, down to a quarter at 128 m, each kept one wider, and a far tile is sent only the tufts it can show.
+    Grass distance gained a 128 m choice; 92 m stays the default and what High uses (Block's answer to question 1274 stands).
+    Measured headless at six spots: 128 m sends 2% fewer draw calls and 4% more triangles than 92 m did before, and 92 m itself got 8% fewer draw calls.
+    Design in `docs/design/tall-grass.md`; open: questions 1630 to 1632 (how strongly to thin, whether High should use 128 m, and Kyle's F10 run on his card).
   - **By light and water (answered by Block, 2026-12-17, question 24):** grass grows thinner under tree crowns (the share x0.3 within 3.5 m of a generated tree, fading out) and thicker on open damp ground (up to +0.2 near water).
     **First draft built** on `claude/answers-grass` (`TallGrass.site_density`, `canopy`; `shade` and `damp` in `data/plants.json`).
     Shade follows the trees the world was generated with, so felling doesn't change it yet.
@@ -479,6 +484,10 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
   Built on its own branch (`Juicing`; `docs/design/juicing.md`; report `docs/report/2026-12-21-juicing.md`); open questions 1496 to 1499 (`docs/questions/q1495-juicing.md`).
 - **Juice press (asked for by Block, 2026-12-21: "a mechanical juice press, not with water wheel or windmill just a screw press style that you turn the crank on"; Block chose after copper tools, question 1500):** a hand-cranked screw press that squeezes berry mash into its trough, giving more juice than a cloth.
   Built on the juicing branch (`JuicePress`, `PressVoxels`); open questions 1501 to 1503 (`docs/questions/q1500-juice-press.md`); Block approved the press and juicing art (2026-12-21: "That will work"), with the bark pail made darker at his ask; the press shows its icon's browns once the shared placed-piece colour fix lands.
+- **Oil seeds in the press (decided by Block, 2026-12-21: question 1501 (c), the press also squeezes apples and other fruit when they come, and oil seeds: flax into linseed oil, beech nuts):**
+  Built on branch `claude/linseed-press`, stacked on the flax branch (`Juicing.takes`/`pressable`, `JuicePress`; `docs/design/juicing.md`): flax seed pressed in threes into linseed oil and a seed cake, the oil burning in a set-down lamp like rendered fat.
+  Not built: apples and cider (no fruit trees yet; the press takes any item with `strains_into`), beech nuts (no beech trees yet), oil as a paint binder or wood finish.
+  Open questions 1756 to 1759 (`docs/questions/q1756-oil-seeds.md`).
 - **Stained and dyed cloth (decided by Block, 2026-12-21: question 1496, straining stains the cloth red or purple, which counts as a dyed cloth; questions 1463 and 1497 (c), berry juice as a cloth dye and a paint, and jam):**
   Built on branch `claude/stained-cloth-dye` (`Dyes`; `docs/design/dyes.md`): straining mash through a cloth stains it, and cloth and cloth garments dipped in a set-down vessel of berry juice come out dyed; both show in the icon, on the ground and worn.
   Open questions 1750 to 1752 (`docs/questions/q1750-dyes.md`).

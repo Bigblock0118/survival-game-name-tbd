@@ -85,8 +85,12 @@ func _init(w: VoxelWorld) -> void:
 	opaque_material.shader = load(BLOCK_SHADER)
 	opaque_material.set_shader_parameter("blocks", BlockTextures.texture_array())
 	# Path edges (trails): the top texture of each wear, for the blend.
-	opaque_material.set_shader_parameter("worn_layers",
-		ChunkMesher.worn_layers(BlockTextures.mesh_table(), BlockRegistry.tables()["worn"]))
+	var wl := ChunkMesher.worn_layers(BlockTextures.mesh_table(), BlockRegistry.tables()["worn"])
+	opaque_material.set_shader_parameter("worn_layers", wl)
+	# Diagonal paths (question 1404): their own drawings, a fixed number of layers on.
+	opaque_material.set_shader_parameter("worn_diag_shift", ChunkMesher.worn_diag_shift(wl, [
+		BlockTextures.entity_layer("pathdiag.trodden_grass"), BlockTextures.entity_layer("pathdiag.trail_earth"),
+		BlockTextures.entity_layer("pathdiag.packed_earth")]))
 	# Water ripples drift with the generator's current (moving water).
 	water_material = ShaderMaterial.new()
 	water_material.shader = load(WATER_SHADER)
@@ -202,7 +206,7 @@ func _flow_step(budget_us: int) -> bool:
 func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 	var cx := (ox >> 4) + i
 	var cz := (oz >> 4) + j
-	var col = world.columns.get(Vector2i(cx, cz))
+	var col = world.column(Vector2i(cx, cz))
 	if col == null:
 		return
 	var w := FLOW_WIN

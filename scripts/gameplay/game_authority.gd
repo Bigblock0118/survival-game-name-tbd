@@ -99,6 +99,9 @@ func add_player(id: int, pos: Vector3) -> void:
 
 
 func update_player_position(id: int, pos: Vector3) -> void:
+	if (players[id] as Dictionary).has("out"):
+		players[id]["pos"] = pos   # one life: an out player's view, with no body to wear trails (OneLife)
+		return
 	var d := (players[id]["pos"] as Vector3).distance_to(pos)
 	if d < 3.0:   # larger jumps are teleports (respawn, load), not walking
 		players[id]["move_m"] = float(players[id].get("move_m", 0.0)) + d
@@ -596,6 +599,10 @@ func tick(delta: float) -> void:
 	GeneratedEntities.join_some(world, entities, FrameBudget.take(GeneratedEntities.JOIN_BUDGET_US))   # a background region's entities, a few each frame
 	FrameBudget.spend(tb)
 	t = FrameTimes.lap("tick: new land (regions, entities joining)", t)
+	tb = Time.get_ticks_usec()
+	world.pack_far(pts_now, FrameBudget.take(VoxelWorld.PACK_BUDGET_US))   # column data far from every player, packed (question 1602)
+	FrameBudget.spend(tb)
+	t = FrameTimes.lap("tick: far column data packed", t)
 	WaterFlow.step(self)
 	Dams.step(self)
 	Mining.step(self)   # roofs that were warned come down (Block, question 600)

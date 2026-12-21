@@ -93,7 +93,10 @@ func _button(box: VBoxContainer, text: String, sig: Signal) -> Button:
 ## Show the screen. `info` holds "cause", "at" (where you fell), "spawn"
 ## (where you woke), "camp" (true when that is your camp's bed), "lived_h" (game hours that life lasted, < 0 unknown),
 ## "deaths" and "can_load". A one-life world's end adds "one_life_over" (the
-## record from OneLife.ended and "mine"): the screen then offers only Main menu.
+## record from OneLife.ended and "mine"): the first button then looks around
+## the ended world (question 1391). A player out of a one-life world that
+## goes on adds "one_life_out" (their out record, and "host"): the first
+## button watches the others (question 1700). Either way Main menu leaves.
 func open(info: Dictionary) -> void:
 	var t := texts(info)
 	_title.text = t["title"]
@@ -101,14 +104,23 @@ func open(info: Dictionary) -> void:
 	_body.text = t["body"]
 	_tip.text = t["tip"]
 	_tip.visible = t["tip"] != ""
-	var over := info.has("one_life_over")   # the world has ended: only the main menu is left (OneLife)
-	_wake_btn.visible = not over
-	_load_btn.visible = bool(info.get("can_load", false)) and not over
+	var one_life := info.has("one_life_over") or info.has("one_life_out")   # no getting up again (OneLife)
+	_wake_btn.text = wake_label(info)
+	_load_btn.visible = bool(info.get("can_load", false)) and not one_life
 	_fade = 0.0
 	modulate.a = 0.0
 	visible = true
 	if is_inside_tree():
-		(_menu_btn if over else _wake_btn).grab_focus()
+		_wake_btn.grab_focus()
+
+
+## The first button's words: get up, watch the others, or look around.
+static func wake_label(info: Dictionary) -> String:
+	if info.has("one_life_over"):
+		return "Look around"
+	if info.has("one_life_out"):
+		return "Watch the others"
+	return "Get up"
 
 
 ## Update the words while the screen is up (where you wake arrives after
@@ -134,6 +146,9 @@ static func texts(info: Dictionary) -> Dictionary:
 		var t := OneLife.end_texts(info["one_life_over"], PlayerSurvival.cause_text(cause))
 		t["tip"] = ""
 		return t
+	if info.has("one_life_out"):   # out for good while the others play on (Block, question 1390)
+		var o: Dictionary = info["one_life_out"]
+		return OneLife.out_texts(o, PlayerSurvival.cause_text(cause), bool(o.get("host", false)))
 	var lines: Array[String] = []
 	var lived := float(info.get("lived_h", -1.0))
 	if lived >= 0.0:
