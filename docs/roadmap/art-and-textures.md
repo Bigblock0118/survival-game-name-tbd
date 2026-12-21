@@ -267,3 +267,4 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   **Decided (Block, 2026-12-21, question 1780):** only "Leister (fish spear)" is renamed, to "Fish spear"; the other handle and tool words stay.
   **Decided (Block, 2026-12-21, question 1781):** Withies becomes "Willow rods" and Pole travois becomes "Pole drag sled"; Block's own building words (wattle, daub, cob, boughs, pole upright, tamping rammer) stay.
   **Decided (Block, 2026-12-21, question 1783):** Einkorn wheat, Bog moss (sphagnum), Hazel thicket, Grey goose, Mallard duck, Wild leek (ramps) and Plantain weed.
+  **Decided (Block, 2026-12-21, question 1782):** Blast nozzle (was tuyere), Copper ingot, Pottery shard, Crushed pottery (grog) and Grinding bowl (mortar); the tinder fungus names are being settled.
