@@ -29,6 +29,7 @@ Juicing (mash then strain, question 1495) is its own branch and design file.
 - Winnow: toss husked grain with a winnowing basket (woven from cut grass and cordage) to get clean grain and chaff (`winnows_into`).
   Wind helps: still air gives 0.4 of the work (tossing and fanning by hand), a 4 m/s breeze 1.5, and stronger wind falls back toward still air as the grain blows off with the chaff (`Pounding.wind_mult_at`, wind from `Wind.at` at the floor).
   A fixed climate (tests) is calm.
+  Inside a closed room (a shelter or solid shelter by `Shelters.evaluate`) the air is still, so a toss gets the still-air number whatever blows outside (`Pounding.indoors`, `Pounding.wind_ms`; Block, question 1484).
 - Straw lines storage pits, goes in compost and tempers clay; chaff goes in compost and tempers clay.
 
 ## The crushing stone (question 1485)

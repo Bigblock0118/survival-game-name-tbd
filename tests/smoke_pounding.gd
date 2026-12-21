@@ -19,6 +19,7 @@ static func run(t, site: Vector3i) -> void:
 	_thresh_hide(t, a, site)
 	_crush(t, a, site)
 	_mill_hook(t, a, site)
+	_indoors(t, a, site)
 	_old_workpiece(t, a, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
@@ -232,6 +233,26 @@ static func _mill_hook(t, a: GameAuthority, site: Vector3i) -> void:
 
 ## A save with a copper-ore workpiece from the removed crushing recipe loads
 ## with the ore lying there instead.
+## Q1484: a floor inside a closed room winnows in still air.
+static func _indoors(t, a: GameAuthority, site: Vector3i) -> void:
+	var w: VoxelWorld = t.world
+	var changed: Array = []
+	var f := site.y - 6
+	for x in 3:
+		for z in 3:
+			for y in [f, f + 1]:
+				changed.append([Vector3i(site.x + x, y, site.z + z), w.get_block_raw(site.x + x, y, site.z + z)])
+				w.set_block(site.x + x, y, site.z + z, VoxelDefs.AIR)
+	var inside := Vector3(site.x + 1.5, f, site.z + 1.5)
+	t.check(Pounding.indoors(w, inside), "a floor in a closed room counts as indoors (Q1484)")
+	t.check(not Pounding.indoors(w, Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)), "open ground is not indoors")
+	var wd: Dictionary = Pounding.steps_of(Pounding.FLOOR)["toss"]["wind"]
+	t.check(is_equal_approx(Pounding.wind_ms(a, inside), 0.0) and is_equal_approx(Pounding.wind_mult_at(Pounding.wind_ms(a, inside), wd), float(wd["still"])),
+		"indoors the winnowing wind is still air")
+	for c in changed:
+		w.set_block((c[0] as Vector3i).x, (c[0] as Vector3i).y, (c[0] as Vector3i).z, int(c[1]))
+
+
 static func _old_workpiece(t, a: GameAuthority, site: Vector3i) -> void:
 	var p := Vector3(site.x + 0.5, site.y + 1, site.z + 1.5)
 	var wid := a.entities.add({"type": "workpiece", "pos": p, "recipe": "crushed_ore", "src": Quality.make_stack("copper_ore", 1)}, false)

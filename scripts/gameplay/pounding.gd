@@ -272,8 +272,23 @@ static func _next(e: Dictionary, step: String) -> Dictionary:
 static func wind_mult(a: GameAuthority, pos: Vector3, w: Dictionary) -> float:
 	if w.is_empty() or a.clock == null:
 		return 1.0
-	var ms := float(Wind.at(a.clock.hours, Weather.place(a.world, pos)).get("speed_ms", 0.0))
-	return wind_mult_at(ms, w)
+	return wind_mult_at(wind_ms(a, pos), w)
+
+
+## The wind speed (m/s) a toss at `pos` feels: the place's wind outdoors, none
+## inside a closed room.
+static func wind_ms(a: GameAuthority, pos: Vector3) -> float:
+	if a.clock == null or indoors(a.world, pos):
+		return 0.0
+	return float(Wind.at(a.clock.hours, Weather.place(a.world, pos)).get("speed_ms", 0.0))
+
+
+## True when `pos` is inside a closed room (a shelter or solid shelter by
+## `Shelters.evaluate`): the air there is still, so no wind helps a toss
+## (Block, question 1484).
+static func indoors(world: VoxelWorld, pos: Vector3) -> bool:
+	var cls := str(Shelters.evaluate(world, pos).get("class", "none"))
+	return cls == "shelter" or cls == "solid_shelter"
 
 
 static func wind_mult_at(ms: float, w: Dictionary) -> float:

@@ -31,8 +31,9 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	if kind == Pounding.FLOOR and mine == "toss":
 		var w: Dictionary = steps["toss"].get("wind", {})
 		if not w.is_empty() and c.clock != null:
-			var ms := float(Wind.at(c.clock.hours, Weather.place(c.world, e["pos"])).get("speed_ms", 0.0))
-			b.info += "  ·  " + ("a good breeze for winnowing" if Pounding.wind_mult_at(ms, w) >= 1.0 else "little wind: winnowing is slow")
+			var ms := Pounding.wind_ms(c.authority, e["pos"])
+			var still := "still air indoors: winnowing is slow" if Pounding.indoors(c.world, e["pos"]) else "little wind: winnowing is slow"
+			b.info += "  ·  " + ("a good breeze for winnowing" if Pounding.wind_mult_at(ms, w) >= 1.0 else still)
 	var empty: bool = (e["heap"] as Array).is_empty()
 	var what := "Take it up" if empty else "Take what's on it"
 	if empty and (e["stack"] as Dictionary).is_empty():
