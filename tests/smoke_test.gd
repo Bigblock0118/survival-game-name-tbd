@@ -3215,7 +3215,7 @@ func _test_crafting_depth() -> void:
 	# A sharp flake can be laid down only to knap a spear point (M4.1 tool forms), never to re-edge.
 	var sharp_choices := GameData.recipes_for_input("chert_flake").filter(func(rid: String): return GameData.recipe(rid)["kind"] != "repair")
 	sharp_choices.sort()
-	check(Crafting.refuse_lay(flake) == "" and sharp_choices == ["arrowhead", "spear_point"], "a sharp flake laid down offers a spear point or an arrowhead, not re-edging")
+	check(Crafting.refuse_lay(flake) == "" and sharp_choices == ["arrowhead", "burin", "spear_point"], "a sharp flake laid down offers a spear point, an arrowhead or a burin, not re-edging")
 	authority.inventory(1)["hotbar"][Inventory.selected(authority.inventory(1))]["dur"] = 1
 	r = authority.request_place(1, "", _top_target(Vector3i(x, y, z)))
 	id = r.get("id", -1)
