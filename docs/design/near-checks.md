@@ -14,6 +14,7 @@ Use these helpers instead of writing a new loop, so every system means the same 
 - `EntityManager.within_xz(pos, r, types)`: entities of several types within `r` metres across the ground, at any height (maps, fire spread, smokehouses).
 - `EntityManager.item_ids_in_square(corner, size)` and `ids_in_square`: everything in a square of ground, for passes that step the world cell by cell (`ActiveArea`).
 - `EntityManager.typed(type)`: every entity of one type, in id order.
+- `EntityManager.typed_shared(type)`: the same list, kept until an entity of that type is added, removed or changes type (`type_version`), for scans many times a frame such as the animal ones (herds, wolf packs, alarms, spawning, pens, thrown weapons; the efficiency audit, 2026-12-21: `typed` sorts and copies every one at each call, 12 µs with 60 animals and 64 µs with 300, against under 1 µs). Read it only: never change the list it returns.
   Use it only for passes that must see all of them (saving, a type's step); never to find what is near something.
 - Never loop over every entity to find nearby ones (see "Keep every frame short" in `CLAUDE.md`).
 

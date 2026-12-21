@@ -36,13 +36,7 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	r = SluiceHints.rmb(c, t, st, item, name)
 	if r != null:
 		return r
-	r = MillHints.rmb(c, t, st, item, name)
-	if r != null:
-		return r
-	r = PowerHints.rmb(c, t, st, item, name)
-	if r != null:
-		return r
-	r = PressHints.rmb(c, t, st, item, name)
+	r = Systems.rmb_hint(c, t, st, item, name)   # registered systems, in their order (mills, shafts and machines, the press)
 	if r != null:
 		return r
 	r = VoxelHints.rmb_quench(c, t, st, item, name)

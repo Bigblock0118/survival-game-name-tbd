@@ -113,15 +113,17 @@ static func _entities_join(t, w: VoxelWorld) -> void:
 	t.check(GeneratedEntities.joining(w2) == 0 and em.entities.size() == 399 and not em.entities.has(gone),
 		"a region made at once takes the waiting ones in first, minus what a save removed (%d)" % em.entities.size())
 	t.check(signals.size() >= 3, "each batch is announced to the views (%d batches)" % signals.size())
-	# A save flushes the queue (waiting entities would read as removed).
+	# A save leaves the queue joining over frames, and its waiting entities
+	# aren't saved removed (the efficiency audit, 2026-12-21: a save used to
+	# take them all in at once, ~75 ms).
 	var w3 := VoxelWorld.new()
 	var em3 := EntityManager.new()
 	GeneratedEntities.spawn_all(w3, em3)
 	w3.generated_entities = first.duplicate()
 	GeneratedEntities.add_region(w3, em3, first, true)
 	var saved := GeneratedEntities.to_save(w3, em3)
-	t.check(GeneratedEntities.joining(w3) == 0 and (saved["removed"] as PackedInt64Array).is_empty() and em3.entities.size() == 300,
-		"a save takes every waiting entity in first, so none reads as removed")
+	t.check(GeneratedEntities.joining(w3) == 300 and (saved["removed"] as PackedInt64Array).is_empty() and em3.entities.is_empty(),
+		"a save leaves waiting entities to join, and none reads as removed")
 	em.free()
 	em3.free()
 	w2.free()
