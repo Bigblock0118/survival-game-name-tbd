@@ -1370,6 +1370,11 @@ static func _validate_juicing(db: Dictionary, errors: Array[String]) -> void:
 	for it in (db["survival"] as Dictionary).get("juicing", {}).get("strainers", {}):
 		if not items.has(it):
 			errors.append("survival.json juicing: strainer '%s' is not an item" % it)
+	var dyes: Dictionary = (db["survival"] as Dictionary).get("dyes", {})
+	for lk in liquids:
+		var dye := str((liquids[lk] as Dictionary).get("dye", "")) if liquids[lk] is Dictionary else ""
+		if dye != "" and not (dyes.get("colours", {}) as Dictionary).has(dye):
+			errors.append("survival.json hydration liquids %s: dye '%s' is not a colour in dyes" % [lk, dye])
 
 
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:

@@ -6,23 +6,21 @@ extends RefCounted
 ## them (Block worried about frame cost, 2026-12-21):
 ## - Each part is one mesh with one material, built once and shared by every
 ##   mill (VoxelShapes.cached), so a mill is three or four draw calls.
-## - Only the turning part moves: a node rotated a little each frame, no
-##   mesh rebuilt. Turning parts cast no shadows (a moving shadow redraws
-##   the shadow map); the still house, post and body do.
-## - Only mills within SPIN_M of the camera are turned; past it a turning
-##   wheel can't be told from a still one.
+## - Only the turning part moves, turned by the graphics card (SpinParts),
+##   no mesh rebuilt and no node moved each frame. Turning parts cast no
+##   shadows (a moving shadow redraws the shadow map); the still house, post
+##   and body do.
 ## - A power change from the authority (e["w"], every few seconds at most)
 ##   only sets the speed: the node is kept (EntityViews asks `update` first).
 ## One per EntityViews; main thread.
 
 const FILE := "res://assets/models/mill_models.json"
 const META := "survival_mill_models"
-## Mills further than this from the camera aren't turned.
-const SPIN_M := 96.0
 ## How fast a windmill's body swings round to a new wind, radians a second.
 const SWING_RAD_S := 0.6
 
-var _mills := {}   # id -> {"spin": Node3D, "rate": float, "dir": float, "buck": Node3D or null, "yaw": float, "kind": String}
+var _mills := {}   # id -> {"spin": SpinParts state, "rate": float, "dir": float, "buck": Node3D or null, "yaw": float, "kind": String}
+var _epoch := 0.0   # SpinParts.epoch() the turning parts are anchored to
 
 
 static func _parts() -> Dictionary:
@@ -99,10 +97,10 @@ func build(e: Dictionary, root: Node3D) -> void:
 		var sails := Node3D.new()
 		sails.name = "sails"
 		sails.position = Vector3(float(hub[0]), float(hub[1]), float(hub[2]))
-		sails.add_child(_part_node("wind.sails", false))
+		rec["spin"] = SpinParts.part("wind.sails", part_mesh("wind.sails"), Vector3.BACK)
+		sails.add_child(rec["spin"]["node"])
 		buck.add_child(sails)
 		root.add_child(buck)
-		rec["spin"] = sails
 		rec["buck"] = buck
 	else:
 		var frame := Node3D.new()
@@ -115,7 +113,8 @@ func build(e: Dictionary, root: Node3D) -> void:
 		var rel: Vector3 = hub_v - (e["pos"] as Vector3)
 		var out := Vector2(rel.x, rel.z).length()
 		wheel.position = Vector3(0.0, rel.y, out)
-		wheel.add_child(_part_node("water.wheel", false))
+		rec["spin"] = SpinParts.part("water.wheel", part_mesh("water.wheel"), Vector3.BACK)
+		wheel.add_child(rec["spin"]["node"])
 		frame.add_child(wheel)
 		if out > 1.05 and has_part("water.shaft"):
 			# A wheel set past a shallow edge: more axle out to it.
@@ -124,8 +123,8 @@ func build(e: Dictionary, root: Node3D) -> void:
 			shaft.scale = Vector3(1.0, 1.0, maxf(0.1, out - 1.4))
 			frame.add_child(shaft)
 		root.add_child(frame)
-		rec["spin"] = wheel
 		rec["dir"] = float(e.get("spin", 1))
+	SpinParts.set_rate(rec["spin"], float(rec["rate"]) * float(rec["dir"]))
 	_mills[id] = rec
 
 
@@ -136,9 +135,12 @@ func update(e: Dictionary) -> bool:
 	if not _mills.has(id):
 		return false
 	var rec: Dictionary = _mills[id]
-	if str(rec["kind"]) != str(e.get("kind", "")) or not is_instance_valid(rec["spin"]):
+	if str(rec["kind"]) != str(e.get("kind", "")) or not is_instance_valid(rec["spin"]["node"]):
 		return false
-	rec["rate"] = rate_of(e)
+	var rate := rate_of(e)
+	if not is_equal_approx(rate, float(rec["rate"])):
+		rec["rate"] = rate
+		SpinParts.set_rate(rec["spin"], rate * float(rec["dir"]))
 	rec["yaw"] = float(e.get("yaw", 0.0))
 	return true
 
@@ -167,20 +169,18 @@ static func restyle(ev: EntityViews, e: Dictionary) -> bool:
 	return (ev.system_view(MillViews) as MillViews).update(e)
 
 
-## Turn the wheels and sails near the camera; swing windmills round to the
-## wind. `_ents` is unused: every system view takes the same arguments.
-func process(delta: float, _ents: EntityManager, cam_pos: Vector3, has_cam: bool) -> void:
+## Swing windmills round to the wind (the graphics card turns the wheels
+## and sails, from the shader clock set here first). Every system view
+## takes the same arguments.
+func process(delta: float, _ents: EntityManager, _cam_pos: Vector3, _has_cam: bool) -> void:
+	SpinParts.tick()   # the shader clock the turning parts go by
+	var ep := SpinParts.epoch()
+	var rebase := ep != _epoch
+	_epoch = ep
 	for id in _mills:
 		var rec: Dictionary = _mills[id]
-		var spin = rec["spin"]
-		if not is_instance_valid(spin):
-			continue
-		var n := spin as Node3D
-		if has_cam and n.global_position.distance_squared_to(cam_pos) > SPIN_M * SPIN_M:
-			continue
-		var rate := float(rec["rate"])
-		if rate > 0.0:
-			n.rotate_object_local(Vector3.BACK, rate * float(rec["dir"]) * delta)
+		if rebase:
+			SpinParts.rebase(rec["spin"])
 		var buck = rec["buck"]
 		if buck != null and is_instance_valid(buck):
 			var b := buck as Node3D

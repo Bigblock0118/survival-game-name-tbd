@@ -41,5 +41,8 @@ Block asked for "spinning wheel, and more advanced cordage and string" and chose
   It spins thread in fewer turns than the drop spindle, and better, and plies two threads into twine.
 - **Built (first draft, branch `claude/project-thread-pazmdo`, PR 368):** all of the above, with voxel art for the plants, the items and the wheel, and the smoke step `smoke_cordage`.
   Design: `docs/design/cordage.md`.
-- **Next:** Block's OK of the art previews; then the open questions 1494 and 1560 to 1562 (flax sown in plots, rope's other uses, lime trees, a treadle wheel).
+- **Built (question 1494, decided by Block, 2026-12-21): flax is sown and grown in plots for linen.**
+  Wild flax gathered while seeding gives `flax_seed`, which is sown on a tilled plot like nettle seed (`crop` and `seeds` in its species; `docs/design/farming.md`).
+  Branch `claude/project-thread-he3ce4`.
+- **Next:** the questions 1561 and 1562 (lime trees, a treadle wheel in the iron age); Block answered both, not built yet.
 - **Decided (Block, question 1560, 2026-12-21):** rope gets haulers, pulleys, bridges and ladders; the ladders, bridges and pulleys are planned in [rope-works](rope-works.md).

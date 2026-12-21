@@ -167,13 +167,67 @@ static func _cave_finds(gen: WorldGenerator, cc: Vector2i) -> Array:
 	return out
 
 
-## The trees standing in chunk column cc, placed once per generation and
-## shared by the columns around it (each column looks TREE_MARGIN beyond
-## its edge). Cleared by run().
+## The trees standing in chunk column cc, placed once and shared by the
+## columns around it (each column looks TREE_MARGIN beyond its edge), until
+## no region still to be made can read them (`drop_settled`). Cleared by run().
 static func _trees_of_column(gen: WorldGenerator, cc: Vector2i, n: Dictionary) -> Array:
-	if not gen._tree_cache.has(cc):
-		gen._tree_cache[cc] = _place_trees(gen, n, Rect2i(cc.x * 16, cc.y * 16, 16, 16))
-	return gen._tree_cache[cc]
+	var trees = gen._tree_cache.get(cc)
+	if trees == null:
+		trees = _place_trees(gen, n, Rect2i(cc.x * 16, cc.y * 16, 16, 16))
+		gen._tree_cache[cc] = trees
+		_note_cached(gen, cc)
+	return trees
+
+
+## How many chunk columns from its own a column's cached trees and clumps are
+## read: a column looks at the trees of the columns next to it, plant sites
+## reach CLUMP_REACH plus a parent cell beyond the column, and a site looks
+## for trees a few blocks round it.
+const CACHE_READ_COLS := 2
+
+
+static func _note_cached(gen: WorldGenerator, cc: Vector2i) -> void:
+	var q := WorldGenerator.region_of_column(cc)
+	if not gen._cache_cols.has(q):
+		gen._cache_cols[q] = {}
+	gen._cache_cols[q][cc] = true
+
+
+## Region r was just made: drop the cached trees and clumps (`_tree_cache`,
+## `_clump_cache`) of the columns that every region able to read them has
+## made, in r and the regions round it, since nothing reads them again
+## (efficiency audit, question 1602: over a walk of 2 km they held ~600 MB).
+## The others wait for their neighbour region. Entities come out the same:
+## a column still to be placed finds every entry it can read.
+static func drop_settled(gen: WorldGenerator, r: Vector2i) -> void:
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var q := r + Vector2i(dx, dz)
+			var cols = gen._cache_cols.get(q)
+			if cols == null:
+				continue
+			var left := {}
+			for cc in cols:
+				if _settled(gen, cc):
+					gen._tree_cache.erase(cc)
+					gen._clump_cache.erase(cc)
+				else:
+					left[cc] = true
+			if left.is_empty():
+				gen._cache_cols.erase(q)
+			else:
+				gen._cache_cols[q] = left
+
+
+## True when every region within CACHE_READ_COLS columns of cc is made (or
+## outside the map), so no column still to be placed reads cc's cache.
+static func _settled(gen: WorldGenerator, cc: Vector2i) -> bool:
+	var d := CACHE_READ_COLS
+	for c in [cc + Vector2i(-d, -d), cc + Vector2i(d, -d), cc + Vector2i(-d, d), cc + Vector2i(d, d)]:
+		var q := WorldGenerator.region_of_column(c)
+		if gen.region_in_map(q) and not gen.is_built(q):
+			return false
+	return true
 
 
 ## Trees standing in the block rectangle r (one chance per 5 m cell, the
@@ -496,12 +550,18 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				# Clumps reach at most CLUMP_REACH, so a parent outside pr
 				# has no stand in r and needs no check.
 				var key := Vector3i(gx, gz, salt)
-				var stands = gen._clump_cache.get(key)
+				var pc := Vector2i((gx * cell) >> 4, (gz * cell) >> 4)   # the parent cell's column (drop_settled)
+				var per = gen._clump_cache.get(pc)
+				if per == null:
+					per = {}
+					gen._clump_cache[pc] = per
+					_note_cached(gen, pc)
+				var stands = (per as Dictionary).get(key)
 				if stands == null:
 					var x := gx * cell + int(WorldGenerator.hash3(gx, 60 + salt, gz, gen.seed) * cell)
 					var z := gz * cell + int(WorldGenerator.hash3(gx, 61 + salt, gz, gen.seed) * cell)
 					stands = [] if not gen._inside(x, z, 0) else _clump_stands(gen, sp, pd, where, dens, x, z, gx, gz, salt, trees)
-					gen._clump_cache[key] = stands
+					(per as Dictionary)[key] = stands
 				for e in stands:
 					var ep: Vector3 = e["pos"]
 					var b := Vector2i(floori(ep.x), floori(ep.z))
