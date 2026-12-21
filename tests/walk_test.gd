@@ -79,6 +79,10 @@ func _run() -> void:
 		for p in parts.get("parts", []):
 			print("  %-46s %7.2f / %.1f" % [String(p[0]), float(p[1]), float(p[2])])
 	print("WALK TEST: %d failed" % failed)
+	# Let a background region's column workers finish before the world goes:
+	# freed under them, they call into a freed generator (CI, 2026-12-21).
+	main.world._finish_region_job()
+	main.world.prefill_poll(true)
 	main.queue_free()
 	await process_frame
 	load("res://tests/exit_cleanup.gd").free_cached_resources()   # a clean end to the log (tests/exit_cleanup.gd)
