@@ -33,6 +33,7 @@ const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log
 const TILE := 64.0               # metres per drawing tile
 const TILE_BUDGET_US := 4000     # time a frame spends rebuilding tiles while streaming
 const MODEL_BUDGET_US := 3000    # time a frame spends building the meshes of near models not drawn before
+var _tile_budget_us := TILE_BUDGET_US   # this frame's share for tiles (FrameBudget.take)
 var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
 ## Tile key (Vector2i) -> {"mmi": {part or shape: MultiMeshInstance3D}};
 ## only built tiles are here.
@@ -272,8 +273,9 @@ func _rebuild_tiles(all := false) -> void:
 	# Nearest first, until TILE_BUDGET_US has gone (always one): a fixed
 	# count of tiles held some frames 30-60 ms where tiles are full.
 	var t0 := Time.get_ticks_usec()
+	_tile_budget_us = FrameBudget.take(TILE_BUDGET_US)   # from the frame's shared background budget
 	for i in want.size():
-		if not all and i > 0 and Time.get_ticks_usec() - t0 >= TILE_BUDGET_US:
+		if not all and i > 0 and Time.get_ticks_usec() - t0 >= _tile_budget_us:
 			break
 		# A tile of trees not drawn before builds each tree's shape first
 		# (a full tile held a frame 40-70 ms): against the same budget, the
@@ -282,6 +284,7 @@ func _rebuild_tiles(all := false) -> void:
 			break
 		_build_tile(want[i])
 		_dirty_tiles.erase(want[i])
+	FrameBudget.spend(t0)
 
 
 ## Build every tile in range now (startup), instead of a few per frame.
@@ -652,10 +655,11 @@ func _rebuild_models() -> void:
 	# frame). While streaming, MODEL_BUDGET_US of them a frame (always one);
 	# the rest follow on the next frames (the frame hitches pass, 2026-12-19).
 	var t0 := Time.get_ticks_usec()
+	var model_budget := FrameBudget.take(MODEL_BUDGET_US)   # from the frame's shared background budget
 	var made := 0
 	for mp in models:
 		if not _model_mmis.has(mp):
-			if _streaming() and made > 0 and Time.get_ticks_usec() - t0 >= MODEL_BUDGET_US:
+			if _streaming() and made > 0 and Time.get_ticks_usec() - t0 >= model_budget:
 				_models_dirty = true
 				continue
 			made += 1
@@ -669,6 +673,7 @@ func _rebuild_models() -> void:
 			continue
 		for i in xs.size():
 			mi.multimesh.set_instance_transform(i, xs[i])
+	FrameBudget.spend(t0)
 
 
 ## Where the near model of a plant or ground item `e` (its models `pair`)
@@ -1366,7 +1371,7 @@ func _warm_tile(k: Vector2i, t0: int) -> bool:
 		if not cached.is_empty() and String(cached[0]) == _tree_sig(e):
 			continue
 		_tree_packed(e)
-		if Time.get_ticks_usec() - t0 >= TILE_BUDGET_US:
+		if Time.get_ticks_usec() - t0 >= _tile_budget_us:
 			return false
 	return true
 

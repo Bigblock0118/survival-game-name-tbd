@@ -49,7 +49,8 @@ const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid o
 const ENSURE_AHEAD_M := 128.0    # regions within keep_m + this are made at once (VoxelWorld.ensure_regions_near)
 const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
 const SURVIVE_BUDGET_US := 2000   # frame time the tick spends catching the meters up after a time skip (PlayerSurvival.step_all)
-const REGION_BUDGET_MS := 3.0    # frame time each frame spends making them (VoxelWorld.step_regions)
+const REGION_BUDGET_MS := 6.0    # frame time each frame may spend making them (VoxelWorld.step_regions), from the shared FrameBudget
+const URGENT_AHEAD_M := 160.0    # a region still being made within keep_m + ENSURE_AHEAD_M + this makes the frame budget urgent
 var cured_until := -1.0    # game hour that curing has been applied up to
 ## ActiveArea: 64 m cell (Vector2i) -> `cure_total` when the curing pass last
 ## stepped it; `cure_total` is the game hours all curing passes have covered.
@@ -442,7 +443,7 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 			if world.is_shape_state(world.get_micro(mc.x, mc.y, mc.z)):
 				return Shapes.take_down(self, pid, mc)
 			if Tamping.wants(self, pid, mc):
-				return Tamping.tamp(self, pid, mc)   # loose earth rammed into packed earth (Block, 2026-12-20)
+				return Tamping.tamp(self, pid, mc, target)   # loose earth rammed into packed earth (Block, 2026-12-20)
 			return Digging.swing_voxel(self, pid, ht[0], ht[1], mc)
 	return _fail(pid, "")
 
@@ -571,8 +572,18 @@ func tick(delta: float) -> void:
 		# little each frame in the background, well before that.
 		world.queue_regions_near(pts, world.keep_m + REGION_AHEAD_M)
 	t = FrameTimes.lap("tick: unloading, region checks", t)
-	world.step_regions(REGION_BUDGET_MS)
-	GeneratedEntities.join_some(world, entities)   # a background region's entities, a few each frame
+	# New land shares the frame's background budget (FrameBudget); land a
+	# player is about to reach gets more, so it is done before they get there.
+	var pts_now: Array = []
+	for pid in players:
+		pts_now.append(players[pid]["pos"])
+	FrameBudget.set_urgent(world.pending_region_m(pts_now) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M)
+	var tb := Time.get_ticks_usec()
+	world.step_regions(float(FrameBudget.take_region(int(REGION_BUDGET_MS * 1000.0))) / 1000.0)
+	FrameBudget.spend(tb)
+	tb = Time.get_ticks_usec()
+	GeneratedEntities.join_some(world, entities, FrameBudget.take(GeneratedEntities.JOIN_BUDGET_US))   # a background region's entities, a few each frame
+	FrameBudget.spend(tb)
 	t = FrameTimes.lap("tick: new land (regions, entities joining)", t)
 	WaterFlow.step(self)
 	Dams.step(self)
