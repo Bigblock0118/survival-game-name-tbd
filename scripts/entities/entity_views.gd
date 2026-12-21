@@ -469,6 +469,7 @@ func _process_step(delta: float) -> void:
 	if not _falls.is_empty():
 		_step_falls(delta)
 	# Animals move every frame: ease their nodes toward the authority's state.
+	var cam_at := focus_node.global_position if focus_node != null and focus_node.is_inside_tree() else Vector3(INF, INF, INF)
 	for id in _animals:
 		var e := entities.get_entity(id)
 		if e.is_empty() or not _nodes.has(id):
@@ -483,6 +484,7 @@ func _process_step(delta: float) -> void:
 		var sc := Vector3.ONE * Husbandry.scale_of(e)   # young are smaller, grow up in place
 		if not n.scale.is_equal_approx(sc):
 			n.scale = sc
+		_animal_far(n, e, to, cam_at)
 		var lie := str(e.get("state", "")) == "bed"
 		if bool(n.get_meta("lie", false)) == lie and n.has_meta("lie"):
 			continue
@@ -2178,6 +2180,44 @@ func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 	head.material_override = mat
 	head.position = Vector3(0, size.y * 0.75, size.x * 0.5)
 	root.add_child(head)
+
+
+## An animal far from the camera is drawn as one joined mesh and not its
+## parts (AnimalFar, question 1613), and gets its parts back when it comes
+## near (a margin between the two, so one on the edge doesn't flicker). The
+## joined mesh is shared by every animal of its species and age, and built
+## the first time one is wanted.
+func _animal_far(n: Node3D, e: Dictionary, at: Vector3, cam: Vector3) -> void:
+	if not is_finite(cam.x):
+		return   # no camera known: every animal keeps its parts
+	var far := n.has_meta("far_mi") and (n.get_meta("far_mi") as MeshInstance3D).visible
+	var d2 := at.distance_squared_to(cam)
+	var go_far := d2 > AnimalFar.FAR_M * AnimalFar.FAR_M
+	if far and d2 > AnimalFar.BACK_M * AnimalFar.BACK_M:
+		go_far = true
+	if go_far == far:
+		return
+	var rig: AnimalRig = null
+	for ch in n.get_children():
+		if ch is AnimalRig:
+			rig = ch
+	if rig == null:
+		return
+	var fmi: MeshInstance3D = n.get_meta("far_mi") if n.has_meta("far_mi") else null
+	if go_far and fmi == null:
+		var mesh := AnimalFar.mesh_for(e)
+		if mesh == null:
+			return
+		fmi = MeshInstance3D.new()
+		fmi.name = "Far"
+		fmi.mesh = mesh
+		rig.add_child(fmi)
+		n.set_meta("far_mi", fmi)
+	if fmi == null:
+		return
+	fmi.visible = go_far
+	(rig.get_node("Body") as Node3D).visible = not go_far
+	rig.far = go_far
 
 
 ## A stick from a to b (local positions) with radius r.

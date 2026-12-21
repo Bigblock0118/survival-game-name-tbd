@@ -19,6 +19,13 @@ var jitter := 0.0
 ## sinks by lie_drop metres with the legs folded under it.
 var lying := false
 var lie_drop := 0.0
+## Drawn as one joined mesh from far off (AnimalFar): its parts are hidden, so
+## the legs, head, tail and ears aren't moved (question 1613).
+var far := false:
+	set(v):
+		if far and not v:
+			_have_last = false   # it stood still while far: no speed from a stale spot
+		far = v
 var _base_y := NAN
 
 var _last := Vector3.ZERO
@@ -47,6 +54,8 @@ func _process_step(delta: float) -> void:
 	if is_nan(_base_y):
 		_base_y = position.y
 	position.y = move_toward(position.y, _base_y - (lie_drop if lying else 0.0), delta * 0.8)
+	if far:
+		return
 	if lying and gait != "fish":
 		for i in legs.size():
 			legs[i].rotation.x = lerpf(legs[i].rotation.x, 1.3 if i % 2 == 0 else -1.3, clampf(delta * 3.0, 0.0, 1.0))

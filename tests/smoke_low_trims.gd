@@ -11,6 +11,7 @@ static func run(t) -> void:
 	print("-- Low preset trims")
 	GameSettings.reset(false)
 	_trees(t)
+	_animals(t)
 	GameSettings.reset(false)
 
 
@@ -54,3 +55,113 @@ static func _trees(t) -> void:
 		"putting the distance back to 60 m moves the far views' fade back")
 	views.queue_free()
 	ents.queue_free()
+
+
+## Q1613: an animal past 30 m is one joined mesh, the same picture.
+static func _animals(t) -> void:
+	for sp in ["wolf", "red_deer", "hare", "trout", "goose", "bear"]:
+		var m := AnimalModels.build({"type": "animal", "species": sp, "id": 5})
+		var far := AnimalFar.bake(m)
+		var parts := _count_parts(m)
+		var tris := _part_tris(m)
+		var far_tris := 0
+		for i in far.get_surface_count():
+			far_tris += (far.surface_get_arrays(i)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		var textured := 0
+		for i in far.get_surface_count():
+			if far.surface_get_material(i) is ShaderMaterial:
+				textured += 1
+		t.check(parts > 8 and far.get_surface_count() < parts * 0.6 and far_tris == tris and textured > 0,
+			"a %s's %d parts join into %d surfaces with every triangle kept (%d)" % [sp, parts, far.get_surface_count(), far_tris])
+		# The joined mesh spans what the parts did.
+		var box := _parts_box(m)
+		var fb := far.get_aabb()
+		t.check(fb.position.distance_to(box.position) < 0.01 and fb.size.distance_to(box.size) < 0.01, "a %s's joined mesh is as big as its parts (%s, %s)" % [sp, str(fb.size), str(box.size)])
+		m.free()
+	# Same species and age share one mesh; a young one has its own.
+	var a := {"type": "animal", "species": "wolf", "id": 1}
+	var b := {"type": "animal", "species": "wolf", "id": 2}
+	t.check(AnimalFar.mesh_for(a) == AnimalFar.mesh_for(b) and AnimalFar.mesh_for(a) != null, "two wolves share one joined mesh")
+	t.check(AnimalFar.mesh_for({"type": "animal", "species": "wolf", "id": 3, "young": true}) != AnimalFar.mesh_for(a), "a young wolf has its own")
+	# The baked shader's twin of a textured material carries its parameters.
+	var wm := AnimalModels.build(a)
+	var src: ShaderMaterial = null
+	for mi in wm.find_children("*", "MeshInstance3D", true, false):
+		if (mi as MeshInstance3D).material_override is ShaderMaterial:
+			src = (mi as MeshInstance3D).material_override
+			break
+	var twin := AnimalFar.far_material(src) as ShaderMaterial
+	t.check(src != null and twin != src and twin.shader.resource_path == AnimalFar.BAKED_SHADER and twin.get_shader_parameter("layer") == src.get_shader_parameter("layer")
+		and twin.get_shader_parameter("tiles") == src.get_shader_parameter("tiles") and AnimalFar.far_material(src) == twin, "a textured part's joined material is its twin, made once")
+	wm.free()
+	# In the views: far animals swap their parts for the joined mesh, with a margin.
+	var ents := EntityManager.new()
+	var views := EntityViews.new(ents)
+	t.get_root().add_child(ents)
+	t.get_root().add_child(views)
+	var focus := Node3D.new()
+	t.get_root().add_child(focus)
+	views.focus_node = focus
+	var id := ents.add(Animals.make("wolf", Vector3(20, 0, 0)), false)
+	views._process_step(0.016)
+	var node: Node3D = views._nodes[id]
+	var rig: AnimalRig = null
+	for ch in node.get_children():
+		if ch is AnimalRig:
+			rig = ch
+	t.check(rig != null and (rig.get_node("Body") as Node3D).visible and not node.has_meta("far_mi") and not rig.far, "a wolf 20 m away keeps its parts")
+	ents.get_entity(id)["pos"] = Vector3(34, 0, 0)
+	views._process_step(0.016)
+	var fmi: MeshInstance3D = node.get_meta("far_mi") if node.has_meta("far_mi") else null
+	t.check(fmi != null and fmi.visible and not (rig.get_node("Body") as Node3D).visible and rig.far and fmi.mesh == AnimalFar.mesh_for(ents.get_entity(id)),
+		"at 34 m it is drawn as the joined mesh and its parts are hidden")
+	ents.get_entity(id)["pos"] = Vector3(29, 0, 0)
+	views._process_step(0.016)
+	t.check(fmi.visible and rig.far, "at 29 m it is still joined (the margin back)")
+	node.position = Vector3(29, 0, 0)
+	ents.get_entity(id)["pos"] = Vector3(26, 0, 0)
+	views._process_step(0.016)
+	t.check(not fmi.visible and (rig.get_node("Body") as Node3D).visible and not rig.far, "at 26 m it has its parts back")
+	views.focus_node = null
+	ents.get_entity(id)["pos"] = Vector3(300, 0, 0)
+	views._process_step(0.016)
+	t.check(not fmi.visible, "with no camera known no animal is joined")
+	views.queue_free()
+	ents.queue_free()
+	focus.queue_free()
+
+
+static func _count_parts(n: Node) -> int:
+	var c := 0
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		if (mi as MeshInstance3D).mesh != null and (mi as MeshInstance3D).material_override != null:
+			c += 1
+	return c
+
+
+static func _part_tris(n: Node) -> int:
+	var c := 0
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).mesh
+		if m != null and (mi as MeshInstance3D).material_override != null:
+			c += (m.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	return c
+
+
+## The box round every part, in the model's own space.
+static func _parts_box(root: Node3D) -> AABB:
+	var out := AABB()
+	var first := true
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null or m.material_override == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var n: Node = m
+		while n != root and n != null:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		var bb := xf * m.mesh.get_aabb()
+		out = bb if first else out.merge(bb)
+		first = false
+	return out
