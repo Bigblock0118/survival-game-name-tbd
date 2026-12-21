@@ -17,5 +17,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **keep it** (recommended); (b) the bed rots first, so older camps have none; (c) the bed rots by state, thinner for the older ones.
 1374. **Do loot amounts keep varying?** The camps' current items are the baseline (Block, 2026-12-21): the first camp has exactly that, every other camp rolls each stack (`loot_vary`): 25% bigger by 1 to 2, 20% smaller (more the more fallen in), tools lost 15%, and 30% of camps have 1 or 2 extras by the fire (firewood, cordage, bark, flakes or withies).
       Options: (a) **keep these chances** (recommended for now); (b) fewer extras and no lost tools, so a camp always has its fire drill; (c) more generous, with a camp's loot growing with its age.
+     **Answered by Block (2026-12-21): (a) keep these chances for loot variation in old camps.**
 1375. **Should old camps tell you what they were?** A fallen-in lean-to has no thought or journal line of its own yet; the existing camp journal entry and field guide page cover all of them.
       Options: (a) **leave it** (recommended: the pile of timbers speaks for itself); (b) an inspect thought for a fallen lean-to ("Someone built here once, and the winter was long").
+     **Answered by Block (2026-12-21): (a) leave it: the pile of timbers speaks for itself.**
