@@ -9,6 +9,9 @@ static func fill_drive(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var ml := DriveTrain.describe(c.authority, e)
 	b.title = ml[0]
 	b.info = "  ·  ".join(ml.slice(1))
+	if str(e.get("kind", "")) == "clutch":
+		b.acts.append(["E", "Throw the clutch out" if DriveTrain.engaged(e) else "Throw the clutch in", true])
+		return
 	var belted := DriveTrain.belt_other(c.entities, e) > 0
 	b.acts.append(["E", "Take the belt off" if belted else "Pick it up", true])
 

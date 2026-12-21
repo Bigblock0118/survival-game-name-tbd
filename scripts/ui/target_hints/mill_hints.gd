@@ -5,7 +5,12 @@ extends RefCounted
 
 
 static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
-	var ml := Mills.describe(e)
+	var out := DriveTrain.clutched(c.authority, int(e["id"]))
+	var ml := Mills.describe(e, out)
+	if not out and Mills.loaded(e) > 0:
+		var net := DriveTrain.net_for(c.authority, int(e["id"]))
+		if not net.is_empty() and int(net.get("pieces", 0)) > 0:
+			ml.append("grinding takes all its power: throw a clutch in beside it to drive the shafts")
 	b.title = ml[0]
 	b.info = "  ·  ".join(ml.slice(1))
 	var nothing: bool = Mills.loaded(e) == 0 and (e.get("done", []) as Array).is_empty()

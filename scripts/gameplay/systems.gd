@@ -111,6 +111,13 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	return c.call(a, pid, id, e) if c.is_valid() else {}
 
 
+## One step of hold E on the entity (TakeUp): its own "take_step" hook
+## when its E does something else (a clutch's lever), otherwise its E.
+static func take_step(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var c := hook(str(e.get("type", "")), "take_step")
+	return c.call(a, pid, id, e) if c.is_valid() else interact(a, pid, id, e)
+
+
 ## The curing pass for one entity (Gathering.cure_entity): true when its
 ## system stepped it and it changed.
 static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool:

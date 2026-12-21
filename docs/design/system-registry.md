@@ -26,6 +26,7 @@ Per entity type:
 - `aabb` `(e) -> AABB`: the reach and aiming box (`EntityManager.aabb_of`).
 - `interact` `(a, pid, id, e) -> Dictionary`: E (`Interactions.route`).
 - `take_up` `true`: hold E repeats `interact` until the thing is gone (`TakeUp`).
+- `take_step` `(a, pid, id, e) -> Dictionary`: what each step of hold E does instead of `interact`, for a type whose E does something else (a clutch's E throws its lever, hold E picks it up; `DriveTrain.take`).
 - `takes` `true`: items right-clicked onto it are sent to the authority and never eaten (`RightClick`).
 - `use_on` `(a, pid, id, e, addr, st, target) -> Dictionary`: a held item right-clicked onto it (`PlaceUses.route`).
 - `step` `(a, id, e, hours) -> bool`: its curing pass step; true when it changed (`Gathering.cure_entity`).

@@ -17,7 +17,7 @@ When a branch changes this system, it updates this file in the same pull request
   Power is `Wind.sail_power_w` at the hub (`hub_m` above the ground, swept area of `sail_m` sails), so open hilltops beat woods and hollows (local wind, question 354), calm air turns nothing and a storm furls the sails.
   The body turns itself to face the wind (question 1471): `yaw` follows the wind once it has veered `turn_deg` away, and the view swings the body round slowly.
 - **Grinding:** right-click a grindable stack onto a mill and as much as the hopper holds (`hopper` portions of one kind) pours in.
-  A portion takes its weight times `kj_per_kg` of work; the stones take nothing below `min_w` and at most `max_w`.
+  A portion takes its weight times `kj_per_kg` of work (80 kJ a kilogram, faster than a hand quern, so a wheel in a plain stream clearly beats the mortar: Block, question 1472); the stones take nothing below `min_w` and at most `max_w`.
   E takes the ground stacks, then the grain left in the hopper, then the empty mill; hold E (`TakeUp`) does all of it.
   What waits in the hopper or as flour keeps spoiling like food in a mortar (`Mortars.step_food`).
   The target box (`MillHints`) shows the kind, the power at the stones (`Units.power`: W or kW, or hp in US units) and the portions an hour.
@@ -28,5 +28,7 @@ When a branch changes this system, it updates this file in the same pull request
   Each part is one shared mesh (`VoxelShapes.cached`, built behind the loading screen in `EntityViews.prewarm_models`); only the wheel or sails turn, turned by the graphics card (`SpinParts`, as the drive trains' parts), at a speed from the power (`spin_rad_s`, `min_spin_rad_s`), and turning parts cast no shadow.
   The items lying on the ground and their icons come from the same script (`assets/models/voxel_items_mills.json`, cell models merged by `VoxelItems`).
 - **Co-op:** placing, filling and emptying go through `request_place` and `request_interact` (no new `request_*`), grinding runs only in the host's curing pass, and clients draw the replicated entity (`w` and `yaw` drive the look).
-- **Driving machines:** a mill also turns the shafts, gear boxes and rope belts laid from its house or post, and the stamp mill, threshing drum and rope walk on them (`docs/design/mechanical-power.md`); the millstones then take their share of the power with the machines (`DriveTrain.energy_j` in `Mills.step`), all of it when nothing else works.
-- Not yet: overshot wheels fed by a dug race (the water let into a race has no current yet, `docs/design/water-power-and-dams.md`), anything else driven by the power (saws, bellows, hammers), turning a post mill by its tail pole by hand (question 1471), gearing or a choice of millstone size.
+- **Driving machines:** a mill also turns the shafts, gear boxes and rope belts laid from its house or post, and the stamp mill, threshing drum and rope walk on them (`docs/design/mechanical-power.md`).
+  While it grinds, the millstones take all its power and the shafts get none (Block, question 1473: "when milling it uses all power itself so a clutch is required to disconnect"; `Mills.energy_j`); a clutch thrown in right beside the mill lifts the stones out of gear, so the grain waits and all the power goes down the shaft (`DriveTrain.clutched`), and a mill with nothing in its hopper feeds the shafts anyway.
+  The target box says when the stones are out of gear, or that grinding takes all the power when shafts are laid from it.
+- Not yet: overshot wheels fed by a dug race (the water let into a race has no current yet, `docs/design/water-power-and-dams.md`), the saw, bellows and trip hammer (question 1473), turning a post mill by its tail pole by hand (question 1471), gearing or a choice of millstone size.
