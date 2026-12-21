@@ -441,15 +441,25 @@ static func _views(t) -> void:
 	var stem: Node3D = root.get_node("frame/stamp_stem")
 	var mi: MeshInstance3D = cams.get_child(0)
 	t.check(mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "the turning cams cast no shadow")
-	var b0 := cams.basis
-	var y0 := stem.position.y
+	# The graphics card turns the cams and lifts the stamps from their speed (SpinParts).
+	var parts: Array = dv._pieces[9101]["parts"]
+	var cam_s: Dictionary = parts[0]
+	var stem_s: Dictionary = parts[1]
 	dv.process(0.3, null, Vector3.ZERO, false)
-	t.check(not cams.basis.is_equal_approx(b0) and not is_equal_approx(stem.position.y, y0), "the cams turn and lift the stamps")
+	var lo := INF
+	var hi := -INF
+	for k in 24:
+		var l := SpinParts.stamp_lift(stem_s, TAU * float(k) / 24.0)
+		lo = minf(lo, l)
+		hi = maxf(hi, l)
+	t.check(not is_equal_approx(SpinParts.angle(cam_s, SpinParts.now() + 0.3), SpinParts.angle(cam_s))
+		and (mi.get_instance_shader_parameter("spin") as Vector4).w > 0.0
+		and is_zero_approx(lo) and hi > 0.1 and parts.size() == 4 and is_equal_approx(stem.position.y, DriveViews.pivot("stamp.stem").y),
+		"the cams turn and lift the stamps (%.2f to %.2f m)" % [lo, hi])
 	se["w"] = 0.0
 	t.check(dv.update(se), "a machine's power change keeps its node")
-	var b1 := cams.basis
 	dv.process(0.3, null, Vector3.ZERO, false)
-	t.check(cams.basis.is_equal_approx(b1), "with no power the cams stand still")
+	t.check(is_equal_approx(SpinParts.angle(cam_s, SpinParts.now() + 0.3), SpinParts.angle(cam_s)), "with no power the cams stand still")
 	var pe := {"id": 9102, "type": "drive", "kind": "pulley", "axis": "z", "pos": Vector3(0, 10, 0), "belt": 9103, "belt_stack": {"item": "cordage", "count": 1},
 		"belt_to": Vector3(0, 12.0, 3.0)}
 	var root2 := Node3D.new()

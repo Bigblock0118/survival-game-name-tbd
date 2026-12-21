@@ -184,7 +184,9 @@ static func fur_look(material_id: String, fallback: Array) -> Array:
 
 ## The cloth look for a thread's fibre (nettle by default).
 static func cloth_look(material_id: String) -> Array:
-	return CLOTH_LOOKS.get(material_id, CLOTH_LOOKS["nettle"])
+	var sp := StoneLooks.split(material_id)   # "<fibre>~dye:<colour>:<how>" for dyed cloth (Dyes)
+	var look: Array = CLOTH_LOOKS.get(sp[0], CLOTH_LOOKS["nettle"])
+	return Dyes.dye_look(look, sp[1]) if Dyes.is_spec(sp[1]) else look
 
 
 ## The same look a shade darker, for hems, seams and bands.
