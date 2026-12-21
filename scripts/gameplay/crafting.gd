@@ -176,13 +176,16 @@ static func tool_word(r: Dictionary) -> String:
 	return "your hands"
 
 
-## Seconds per strike or swing with this tool (quality q). `r` is a recipe
-## or a stage: anything with "seconds" and "tool".
-static func strike_seconds(r: Dictionary, tool_id: String, q: float) -> float:
+## Seconds per strike or swing with this tool (quality q; `edge`: its cut
+## speed, ToolDefs.cut_speed). `r` is a recipe or a stage: anything with
+## "seconds" and "tool".
+static func strike_seconds(r: Dictionary, tool_id: String, q: float, edge := 1.0) -> float:
 	var speed := 1.0
 	var need: String = r.get("tool", "")
 	if need != "":
 		speed = float(ToolDefs.tool_data(tool_id).get(need, {}).get("speed", 1.0)) * Quality.tool_speed(q)
+		if need in ToolDefs.CUT_ACTIONS:
+			speed *= edge   # an obsidian edge cuts faster (question 1040)
 	return float(r["seconds"]) / maxf(speed, 0.05)
 
 

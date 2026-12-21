@@ -6,7 +6,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 1280. **Does a double door count as one door for a cellar (at most 3 doors)?** Built as before: each leaf counts, so a double door is 2 of the 3.
      Options: (a) **one doorway** (recommended: a pair fills one opening); (b) each leaf, as built.
-     **Answered by Block (2026-12-21): (a), a double door counts as one doorway for the cellar's door limit. NEEDS CODE (Shelters/cellar door count).**
+     **Answered by Block (2026-12-21): (a), a double door counts as one doorway for the cellar's door limit.** Built on branch `claude/project-thread-ei7t0d` (`Shelters._note_piece` counts a pair once).
 1281. **Can doors of different materials pair (a hurdle door beside a plank door)?** Built: yes, any door pairs with any door, and a shutter only with a shutter.
      Options: (a) **any material, as built** (recommended: fewer surprises when placing); (b) only the same kind of door.
      **Answered by Block (2026-12-21): (a), any door material pairs with any door, as built.**

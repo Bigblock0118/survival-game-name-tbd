@@ -231,13 +231,14 @@ func _room_for(pid: int, item: String) -> String:
 	return "No room for %s: hotbar and basket are full." % ItemDefs.item_name(item).to_lower()
 
 
-## [tool_id, quality] of what the player works with: the selected hotbar item
-## if it is a tool, otherwise bare hands.
+## [tool_id, quality, cut speed] of what the player works with: the selected
+## hotbar item if it is a tool, otherwise bare hands. The third entry is how
+## much faster its edge's stone cuts (ToolDefs.cut_speed: obsidian).
 func held_tool(pid: int) -> Array:
 	var st = Inventory.held(inventory(pid))
 	if st != null and ToolDefs.is_tool_item(st["item"]):
-		return [st["item"], float(st["q"])]
-	return [ToolDefs.HAND, -1.0]
+		return [st["item"], float(st["q"]), ToolDefs.cut_speed(st)]
+	return [ToolDefs.HAND, -1.0, 1.0]
 
 
 ## Debug (F6): the test kit from data/items.json, added to what the player
@@ -365,7 +366,7 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 			"animal":
 				return Hunting.swing_seconds(tool_id, ht[1])
 			"carcass":
-				return Butchery.swing_seconds(tool_id, ht[1]) if Butchery.can_butcher(tool_id) else 0.0
+				return Butchery.swing_seconds(tool_id, ht[1], float(ht[2]) if ht.size() > 2 else 1.0) if Butchery.can_butcher(tool_id) else 0.0
 			"item":
 				var act := Firewood.action_for(tool_id, e.get("item", ""))
 				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
@@ -416,7 +417,7 @@ func work_progress(pid: int, target: Dictionary) -> float:
 					var act := Firewood.action_for(tool_id, e.get("item", ""))
 					return float(e.get("split_work", 0)) / Firewood.swings_needed(tool_id, act) if act != "" else 0.0
 				"carcass":
-					return float(e["work"]) / Butchery.swings_needed(e, tool_id) if Butchery.can_butcher(tool_id) else 0.0
+					return float(e["work"]) / Butchery.swings_needed(e, tool_id, float(held_tool(pid)[2])) if Butchery.can_butcher(tool_id) else 0.0
 	return 0.0
 
 
@@ -626,7 +627,7 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 	if e["type"] == "animal":
 		return Hunting.strike(self, pid, id, e, tool_id, q)
 	if e["type"] == "carcass":
-		return Butchery.swing(self, pid, id, e, tool_id, q)
+		return Butchery.swing(self, pid, id, e, tool_id, q, float(held_tool(pid)[2]))
 	if e["type"] == "plant" and Uprooting.wants(e, tool_id):
 		return Uprooting.pull(self, pid, id, e, tool_id, q)
 	if e["type"] == "plant" and Gathering.plant_dug(e) and Gathering.plant_picked(e) and not e.has("left") and Uprooting.can_uproot(e):

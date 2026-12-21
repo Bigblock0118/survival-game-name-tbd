@@ -20,10 +20,19 @@ static func is_spark(tool_id: String) -> bool:
 	return not spark_cfg(tool_id).is_empty()
 
 
+## Is a flake, knapping stone, core or hand axe of a stone that strikes useful
+## sparks (spark.stones: flint, chert, quartzite and quartz; basalt and obsidian
+## don't; Block, question 1041)?
+static func strikes_sparks(tool_id: String, st: Dictionary) -> bool:
+	if not (spark_cfg(tool_id).get("strikers", []) as Array).has(str(st.get("item", ""))):
+		return false
+	var stones: Array = spark_cfg(tool_id).get("stones", [])
+	return stones.is_empty() or stones.has(ItemDefs.stone_of(st))
+
+
 static func has_striker(a: GameAuthority, pid: int, tool_id: String) -> bool:
-	var inv := a.inventory(pid)
-	for s in spark_cfg(tool_id).get("strikers", []):
-		if Inventory.count_item(inv, str(s)) > 0:
+	for pair in Inventory.stacks(a.inventory(pid)):
+		if strikes_sparks(tool_id, pair[1]):
 			return true
 	return false
 
@@ -35,7 +44,7 @@ static func has_amadou(a: GameAuthority, pid: int) -> bool:
 ## Why sparks can't light this fire now, or "" when they can.
 static func refusal(a: GameAuthority, pid: int, e: Dictionary, tool_id: String) -> String:
 	if not has_striker(a, pid, tool_id):
-		return "Strike the pyrite with a flint or chert edge: carry a sharp flake, a knapping stone or a hand axe."
+		return "Strike the pyrite with a flint, chert, quartzite or quartz edge: carry a sharp flake, a knapping stone or a hand axe of one of them (basalt and obsidian strike no useful sparks)."
 	if has_amadou(a, pid):
 		return ""
 	var t: Dictionary = e.get("tinder", {})

@@ -206,7 +206,7 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 
 
 ## Doors (two-block pieces that open), shutters (one-block pieces that open)
-## and chimney blocks walling a room, for the cellar and smokehouse checks.
+## and chimney blocks walling a room, for the cellar and smokehouse checks. A double door is one doorway (one entry for both leaves).
 static func _note_piece(world: VoxelWorld, n: Vector3i, pieces: Dictionary) -> void:
 	var m := world.get_block(n.x, n.y, n.z)
 	if not VoxelDefs.is_shape(m):
@@ -215,7 +215,14 @@ static func _note_piece(world: VoxelWorld, n: Vector3i, pieces: Dictionary) -> v
 		(pieces["chimneys"] as Dictionary)[n] = true
 	elif Doors.is_openable(m):
 		if BlockRegistry.property(m, "half") != "":
-			(pieces["doors"] as Dictionary)[Shapes.base_block(world, n, m)] = true
+			# The two leaves of a double door fill one opening, so they count as one
+			# doorway for the cellar's door limit (Block, question 1280).
+			var base := Shapes.base_block(world, n, m)
+			var mate := Doors.pair_of(world, base, world.get_block(base.x, base.y, base.z))
+			var key := base
+			if mate != base and (mate.x < base.x or (mate.x == base.x and (mate.y < base.y or (mate.y == base.y and mate.z < base.z)))):
+				key = mate
+			(pieces["doors"] as Dictionary)[key] = true
 		else:
 			(pieces["shutters"] as Dictionary)[n] = true
 

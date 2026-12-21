@@ -295,7 +295,8 @@ static func why_not(world: VoxelWorld, rec: Dictionary) -> String:
 	var start: Vector3i = blocks[0]
 	var last: Vector3i = blocks[blocks.size() - 1]
 	var limit := float(rec.get("limit_m", 0.0))
-	if rec.get("kind", "beam") == "rafter":
+	var heavy: bool = rec.get("kind", "beam") != "rafter"
+	if not heavy:
 		if not (_holds_below(world, start) or _holds(world, start - d)):
 			return "A rafter needs its foot on something: a wall top, a beam or the ground."
 		var len_m := float(rec.get("length_m", 0.0))
@@ -307,9 +308,14 @@ static func why_not(world: VoxelWorld, rec: Dictionary) -> String:
 		return "A rafter that long needs its top on a ridge, a wall or another rafter (up to %s stands on its foot alone)." % Units.length(free, 1)
 	var n := blocks.size()
 	var bear := _bearings(world, rec)
-	if bear.is_empty() or bear[0] > 0.5:
-		return "The beam needs something to rest its start on: a block, a post or a wall."
-	if bear[bear.size() - 1] < n - 0.5:
+	if bear.is_empty() or bear[0] > 0.5 or bear[bear.size() - 1] < n - 0.5:
+		# A pole upright is too slight for a hewn beam (Block, question 1143):
+		# say so when the beam would rest on one.
+		var with_poles := _bearings(world, rec, false)
+		if not with_poles.is_empty() and with_poles[0] <= 0.5 and with_poles[with_poles.size() - 1] >= n - 0.5:
+			return "A pole upright is too slight to carry a hewn beam: rest it on a wooden post, a wall or a block."
+		if bear.is_empty() or bear[0] > 0.5:
+			return "The beam needs something to rest its start on: a block, a post or a wall."
 		return "The beam needs something to rest its far end on."
 	var span := _longest(bear)
 	if span > limit + 0.001:
@@ -329,16 +335,16 @@ static func span_of(world: VoxelWorld, rec: Dictionary) -> float:
 	return _longest(_bearings(world, rec))
 
 
-static func _bearings(world: VoxelWorld, rec: Dictionary) -> Array[float]:
+static func _bearings(world: VoxelWorld, rec: Dictionary, heavy := true) -> Array[float]:
 	var blocks: Array = rec["blocks"]
 	var d: Vector3i = rec["dir"]
 	var bear: Array[float] = []
-	if _holds(world, (blocks[0] as Vector3i) - d):
+	if _holds(world, (blocks[0] as Vector3i) - d, heavy):
 		bear.append(0.0)
 	for i in blocks.size():
-		if _holds_below(world, blocks[i]):
+		if _holds_below(world, blocks[i], heavy):
 			bear.append(i + 0.5)
-	if _holds(world, (blocks[blocks.size() - 1] as Vector3i) + d):
+	if _holds(world, (blocks[blocks.size() - 1] as Vector3i) + d, heavy):
 		bear.append(float(blocks.size()))
 	return bear
 
@@ -483,7 +489,7 @@ static func _lone_held(world: VoxelWorld, b: Vector3i) -> bool:
 
 
 ## Solid or carrying block at b (any solid cell of a subdivided block).
-static func _holds(world: VoxelWorld, b: Vector3i) -> bool:
+static func _holds(world: VoxelWorld, b: Vector3i, heavy := false) -> bool:
 	if b.y < 0:
 		return true
 	if not world.in_bounds_block(b.x, b.y, b.z):
@@ -494,12 +500,36 @@ static func _holds(world: VoxelWorld, b: Vector3i) -> bool:
 			if VoxelDefs.solid(c):
 				return true
 		return false
+	if heavy and VoxelDefs.light_only(m):
+		return false
 	return VoxelDefs.solid(m) or VoxelDefs.carries(m)
 
 
-## Something under block b that a run can rest on.
-static func _holds_below(world: VoxelWorld, b: Vector3i) -> bool:
-	return Shapes.supported(world, b)
+## Something under block b that a run can rest on (`heavy`: a hewn beam, which
+## a pole upright can't carry).
+static func _holds_below(world: VoxelWorld, b: Vector3i, heavy := false) -> bool:
+	return Shapes.supported(world, b, -1, heavy)
+
+
+## Does a run rest on a pole upright (under any block, or at its foot, end or
+## top)? A sod roof is too heavy for one (Roofs; Block, question 1143).
+static func on_light_bearing(world: VoxelWorld, rec: Dictionary) -> bool:
+	var blocks: Array = rec["blocks"]
+	if blocks.is_empty():
+		return false
+	var d: Vector3i = rec["dir"]
+	var first: Vector3i = blocks[0]
+	var last: Vector3i = blocks[blocks.size() - 1]
+	var spots: Array[Vector3i] = [first - d, last + d]
+	if rec.get("kind", "beam") == "rafter":
+		spots.append(piece_block(first, d, str(rec.get("pitch", "1_1")), blocks.size()))
+	for i in blocks.size():
+		var bb: Vector3i = blocks[i]
+		spots.append(bb + Vector3i.DOWN)
+	for sp in spots:
+		if world.in_bounds_block(sp.x, sp.y, sp.z) and VoxelDefs.light_only(world.get_block(sp.x, sp.y, sp.z)):
+			return true
+	return false
 
 
 static func _longest(bear: Array[float]) -> float:
