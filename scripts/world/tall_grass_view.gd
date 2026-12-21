@@ -87,6 +87,9 @@ const LOD_DISTANT_M := Vector2(30.0, 34.0)
 const LOD_JITTER_M := 2.0
 const LOD_MARGIN_M := 1.0     # a level's nodes are shown this much before a clump can need them
 const DISTANT_BIT := 8        # `levels_between`'s bit for the distant tufts
+const CELLS := 4              # a near column keeps its tufts by cell, CELLS by CELLS to a column (4 m each): a detail level is sent only the cells one of its tufts can be drawn in (`cell_masks`)
+const CELL_COUNT := CELLS * CELLS
+const ALL_CELLS := (1 << CELL_COUNT) - 1
 const DISTANT_FILL := 0.4     # a distant tuft is this much wider for each tuft more its stand has
 const DISTANT_TILE := 2       # the distant tufts of this many chunk columns a side share one node (a 32 m tile)
 const DREF_SEED := 1 << 24    # in a stand's distant tuft number: it is drawn as a seeded one
@@ -289,7 +292,7 @@ func _drop_near(cc: Vector2i) -> void:
 			if node != null:
 				nodes.erase(node)
 				(node as Node).queue_free()
-	for k in ["lods", "tufts", "base", "far", "bufs"]:
+	for k in ["lods", "tufts", "base", "far", "bufs", "fars", "base_at", "far_at", "cells"]:
 		col.erase(k)
 	col["counts"] = []
 	col["shown"] = -1
@@ -512,7 +515,13 @@ func _new_job(cc: Vector2i, near := true) -> Dictionary:
 	for m in c.get("models", [{"height": 1.0}]):
 		mh.append(float((m as Dictionary).get("height", 1.0)))
 	var width: Array = tc.get("width", [1.0, 1.0])
+	var base_at: Array = []
+	var far_at: Array = []
+	for i in _pool.size():
+		base_at.append(PackedInt32Array())
+		far_at.append(PackedInt32Array())
 	return {"cc": cc, "z": 0, "near": near, "laid": 0, "stands": [], "tufts": {}, "bases": {}, "base": base, "far": far, "sig": _signature(cc),
+		"base_at": base_at, "far_at": far_at, "cell": -1,
 		"fi": PackedInt32Array(), "ff": PackedFloat32Array(), "dist": PackedFloat32Array(), "dalt": PackedFloat32Array(), "dref": {},
 		"shape_of": model_shapes(), "far_most": maxi(1, int(tc.get("far_most", 99))),
 		"h": float(c["height_m"]), "mh": mh, "tile": int(sc["tile"]), "per": int(sc["per"]), "pts": sc["pts"], "rnd": sc["rnd"],
@@ -557,17 +566,73 @@ func _scan_rows(t0: int) -> bool:
 		var fi: PackedInt32Array = _job["fi"]
 		var ff: PackedFloat32Array = _job["ff"]
 		var n := fi.size() / 4
+		# Cell by cell, so each cell's tufts lie together in the buffers.
+		if not _job.has("order"):
+			_job["order"] = cell_order(fi)
+		var order: PackedInt32Array = _job["order"]
 		var i := int(_job["laid"])
 		while i < n:
 			if (i & 3) == 0 and Time.get_ticks_usec() - t0 >= SCAN_BUDGET_US:
 				_job["laid"] = i
 				return false
-			var o := i * 4
+			var o := order[i] * 4
+			var cell := cell_of(fi[o], fi[o + 2])
+			if cell != int(_job["cell"]):
+				_mark_cells(_job, cell)
 			_add_stand(_job, fi[o], fi[o + 1], fi[o + 2], ff[o], ff[o + 1], ff[o + 2], ff[o + 3], fi[o + 3] & 255, (fi[o + 3] >> 8) & 1)
 			i += 1
 		_job["laid"] = i
+		_mark_cells(_job, CELL_COUNT)
 	_finish_scan()
 	return true
+
+
+## The cell (0 to CELL_COUNT - 1, row by row) of its chunk column that block
+## column (x, z) lies in.
+static func cell_of(x: int, z: int) -> int:
+	return (posmod(z, VoxelDefs.CHUNK) * CELLS / VoxelDefs.CHUNK) * CELLS + posmod(x, VoxelDefs.CHUNK) * CELLS / VoxelDefs.CHUNK
+
+
+## The stands of a scan (`fi`: four numbers a stand, x first and z third) in
+## the order their tufts are laid out: cell by cell, and within a cell as the
+## scan found them.
+static func cell_order(fi: PackedInt32Array) -> PackedInt32Array:
+	var n := fi.size() / 4
+	var cells := PackedInt32Array()
+	cells.resize(n)
+	var at := PackedInt32Array()
+	at.resize(CELL_COUNT + 1)
+	for i in n:
+		var c := cell_of(fi[i * 4], fi[i * 4 + 2])
+		cells[i] = c
+		at[c + 1] += 1
+	for c in CELL_COUNT:
+		at[c + 1] += at[c]
+	var out := PackedInt32Array()
+	out.resize(n)
+	for i in n:
+		out[at[cells[i]]] = i
+		at[cells[i]] += 1
+	return out
+
+
+## The tufts laid out into scan `job` from here on are cell `cell`'s (or, at
+## CELL_COUNT, none are left): note where they begin in each clump shape's
+## buffers ("base_at" and "far_at": per shape, the first float of each cell,
+## then the buffer's length).
+static func _mark_cells(job: Dictionary, cell: int) -> void:
+	var bufs: Array = job["base"]
+	var fars: Array = job["far"]
+	for s in bufs.size():
+		var ba: PackedInt32Array = job["base_at"][s]
+		var size := (bufs[s] as PackedFloat32Array).size()
+		while ba.size() <= cell:
+			ba.append(size)
+		var fa: PackedInt32Array = job["far_at"][s]
+		size = (fars[s] as PackedFloat32Array).size()
+		while fa.size() <= cell:
+			fa.append(size)
+	job["cell"] = cell
 
 
 ## The scan in `_job` is done: keep what it found with its column, making
@@ -604,6 +669,8 @@ func _finish_scan() -> void:
 		col["tufts"] = _job["tufts"]
 		col["base"] = _job["base"]
 		col["far"] = _job["far"]
+		col["base_at"] = _job["base_at"]
+		col["far_at"] = _job["far_at"]
 	elif col.has("lods"):
 		_drop_near(cc)
 	_job = {}
@@ -995,23 +1062,14 @@ func _draw(cc: Vector2i) -> void:
 		# The detail levels of a shape hold the same tufts, and the shader draws
 		# each tuft at one of them; the furthest level holds only the first
 		# "far_most" tufts of each stand, drawn there with its larger cubes.
-		var lods: Array = col["lods"]
+		# Each level's node is given the cells it can draw (_show_cells).
 		var counts: Array = []
-		for i in lods.size():
-			var per_level: Array = lods[i]
+		for i in bufs.size():
 			counts.append((bufs[i] as PackedFloat32Array).size() / 16)
-			for lv in per_level.size():
-				var node = per_level[lv]
-				if node == null:
-					continue
-				var buf: PackedFloat32Array = fars[i] if lv > 0 and lv == per_level.size() - 1 else bufs[i]
-				var n := buf.size() / 16
-				var mm: MultiMesh = (node as MultiMeshInstance3D).multimesh
-				mm.instance_count = n
-				if n > 0:
-					mm.buffer = buf
 		col["bufs"] = bufs
+		col["fars"] = fars
 		col["counts"] = counts
+		col.erase("cells")   # every level's node is filled again
 	# The distant tufts: drawn by the column's tile (_flush_tiles).
 	col["dbuf"] = dist
 	col["dcount"] = dist.size() / 16
@@ -1109,29 +1167,126 @@ func _show_levels() -> void:
 			mask = levels_between(reach.x, reach.y)
 		if (mask & DISTANT_BIT) != 0 and int(col["dcount"]) > 0:
 			tile_on[tile_of(cc)] = true
-		if mask == int(col["shown"]):
-			continue
 		col["shown"] = mask
-		if not col.has("lods"):
-			continue
-		var lods: Array = col["lods"]
-		var counts: Array = col["counts"]
-		for i in lods.size():
-			var n: int = counts[i] if i < counts.size() else 0
-			var per_level: Array = lods[i]
-			# A shape with no lighter copies is drawn whole by its one node.
-			var only: bool = per_level.count(null) == per_level.size() - 1
-			for lv in per_level.size():
-				var node = per_level[lv]
-				if node == null:
-					continue
-				(node as Node3D).visible = n > 0 and (only or (mask & (1 << lv)) != 0)
+		if col.has("bufs"):
+			_show_cells(cc, col, mask, cam_pos)
 	for tc: Vector2i in _tiles:
 		var tile: Dictionary = _tiles[tc]
 		var on := tile_on.has(tc) and int(tile["count"]) > 0
 		if on != bool(tile["on"]):
 			tile["on"] = on
 			(tile["node"] as Node3D).visible = on
+
+
+## Give each detail level's nodes of near column cc the tufts of the cells
+## that level can draw from `cam` (`cell_masks`), and hide a node left with
+## none. A node is touched only when its cells change, or the column was
+## drawn again. `mask`: the levels the column as a whole can be drawn at.
+func _show_cells(cc: Vector2i, col: Dictionary, mask: int, cam: Vector3) -> void:
+	var want := PackedInt32Array()
+	if (mask & (DISTANT_BIT - 1)) != 0:
+		want = cell_masks(cc, float(col["y0"]), float(col["y1"]), cam)
+	else:
+		want.resize(LOD_CUBES.size())
+	var had: PackedInt32Array = col.get("cells", PackedInt32Array())
+	var fresh := had.size() != want.size()
+	col["cells"] = want
+	var lods: Array = col["lods"]
+	var last := LOD_CUBES.size() - 1
+	for lv in want.size():
+		if not fresh and had[lv] == want[lv]:
+			continue
+		var cells := want[lv]
+		for i in lods.size():
+			var node = (lods[i] as Array)[lv]
+			if node == null:
+				continue
+			# A shape with no lighter copies is drawn whole by its one node.
+			var only: bool = (lods[i] as Array).count(null) == last
+			if only and not fresh:
+				continue
+			var src: PackedFloat32Array = col["fars"][i] if lv == last and lv > 0 else col["bufs"][i]
+			var at: PackedInt32Array = col["far_at"][i] if lv == last and lv > 0 else col["base_at"][i]
+			var buf: PackedFloat32Array = src if only or cells == ALL_CELLS else cells_slice(src, at, cells)
+			var n := buf.size() / 16
+			var mm: MultiMesh = (node as MultiMeshInstance3D).multimesh
+			if n > 0:
+				if mm.instance_count != n:
+					mm.instance_count = n
+				mm.buffer = buf
+			(node as Node3D).visible = n > 0
+
+
+## The part of a clump shape's tuft buffer `src` that lies in the cells of
+## `cells` (bit c for cell c), in cell order. `at`: where each cell begins in
+## it, then its length (`_mark_cells`).
+static func cells_slice(src: PackedFloat32Array, at: PackedInt32Array, cells: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var c := 0
+	while c < CELL_COUNT:
+		if (cells & (1 << c)) == 0:
+			c += 1
+			continue
+		var c1 := c + 1
+		while c1 < CELL_COUNT and (cells & (1 << c1)) != 0:
+			c1 += 1
+		if at[c1] > at[c]:
+			out.append_array(src.slice(at[c], at[c1]))
+		c = c1
+	return out
+
+
+## The cells of chunk column cc (bit c for cell c, `cell_of`) a tuft can be
+## drawn in at each detail level of LOD_CUBES, seen from `cam`, for tufts
+## standing between heights y0 and y1: `levels_between` asked of each cell,
+## so a level's nodes carry only the tufts near enough to its distances and
+## the graphics card isn't sent the rest to draw as nothing.
+static func cell_masks(cc: Vector2i, y0: float, y1: float, cam: Vector3) -> PackedInt32Array:
+	var reach := LOD_JITTER_M + LOD_MARGIN_M
+	var in0 := (LOD_NEAR_M.y + reach) * (LOD_NEAR_M.y + reach)
+	var out1 := maxf(LOD_NEAR_M.x - reach, 0.0) * maxf(LOD_NEAR_M.x - reach, 0.0)
+	var in1 := (LOD_FAR_M.y + reach) * (LOD_FAR_M.y + reach)
+	var out2 := maxf(LOD_FAR_M.x - reach, 0.0) * maxf(LOD_FAR_M.x - reach, 0.0)
+	var in2 := (LOD_DISTANT_M.y + reach) * (LOD_DISTANT_M.y + reach)
+	var size := float(VoxelDefs.CHUNK) / float(CELLS)
+	var near_y := maxf(0.0, maxf(y0 - cam.y, cam.y - y1))
+	var far_y := maxf(absf(cam.y - y0), absf(cam.y - y1))
+	near_y *= near_y
+	far_y *= far_y
+	# Along each axis, the nearest and furthest a cell's ground can be, squared.
+	var near_x := PackedFloat32Array()
+	var far_x := PackedFloat32Array()
+	var near_z := PackedFloat32Array()
+	var far_z := PackedFloat32Array()
+	for i in CELLS:
+		var lo := float(cc.x * VoxelDefs.CHUNK) + float(i) * size
+		var dn := maxf(0.0, maxf(lo - cam.x, cam.x - lo - size))
+		var df := maxf(cam.x - lo, lo + size - cam.x)
+		near_x.append(dn * dn)
+		far_x.append(df * df)
+		lo = float(cc.y * VoxelDefs.CHUNK) + float(i) * size
+		dn = maxf(0.0, maxf(lo - cam.z, cam.z - lo - size))
+		df = maxf(cam.z - lo, lo + size - cam.z)
+		near_z.append(dn * dn)
+		far_z.append(df * df)
+	var m0 := 0
+	var m1 := 0
+	var m2 := 0
+	var bit := 1
+	for cz in CELLS:
+		var nz := near_z[cz] + near_y
+		var fz := far_z[cz] + far_y
+		for cx in CELLS:
+			var dn := near_x[cx] + nz
+			var df := far_x[cx] + fz
+			if dn < in0:
+				m0 |= bit
+			if df > out1 and dn < in1:
+				m1 |= bit
+			if df > out2 and dn < in2:
+				m2 |= bit
+			bit <<= 1
+	return PackedInt32Array([m0, m1, m2])
 
 
 ## The tile chunk column cc's distant tufts are drawn in.
@@ -1537,27 +1692,18 @@ static func voxel_mesh(key: String, level := -1) -> ArrayMesh:
 ## colours are already the style guide's olive and drawn as given, and the
 ## normals lean up so it lights evenly, like the flat-lit block tops. The
 ## cubes are closed, so back faces are culled as they are.
+## The faces are those of VoxelItems.grid_mesh, to the vertex, with each flat
+## run of faces of one colour drawn as one quad and the corners shared by its
+## two triangles (`quads_mesh`): the same picture for about a third fewer
+## triangles and under half the vertices (the tufts near the camera were most
+## of what the grass sent the graphics card).
 static func cells_mesh(cells: Dictionary, v: float, level := -1) -> ArrayMesh:
-	var src := VoxelItems.grid_mesh(cells, v, Vector3.ZERO)
-	if src == null:
+	if cells.is_empty():
 		return null
-	var out := ArrayMesh.new()
-	for si in src.get_surface_count():
-		var a := src.surface_get_arrays(si)
-		var cols: PackedColorArray = a[Mesh.ARRAY_COLOR]
-		var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-		for k in nrm.size():
-			nrm[k] = (nrm[k] * 0.35 + Vector3.UP).normalized()
-		var arr := []
-		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = a[Mesh.ARRAY_VERTEX]
-		arr[Mesh.ARRAY_NORMAL] = nrm
-		arr[Mesh.ARRAY_COLOR] = cols
-		if a[Mesh.ARRAY_INDEX] != null:
-			arr[Mesh.ARRAY_INDEX] = a[Mesh.ARRAY_INDEX]
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		out.surface_set_material(out.get_surface_count() - 1, _material(true, level))
-	return out
+	var linear := {}
+	for k: Vector3i in cells:
+		linear[k] = (cells[k] as Color).srgb_to_linear()
+	return quads_mesh(linear, v, level, false)
 
 
 ## A lighter copy of voxel clump `key` for further off (`cells_mesh_coarse`
@@ -1592,6 +1738,18 @@ static func cells_mesh_coarse(fine: Dictionary, fine_v: float, by: int, level: i
 		var n := float(sums[ck][1])
 		var sum: Color = sums[ck][0]
 		cells[ck] = Color(sum.r / n, sum.g / n, sum.b / n, 1.0).srgb_to_linear()
+	return quads_mesh(cells, v, level, true)
+
+
+## The outside faces of `cells` (Vector3i -> Color, linear; `v` metres to a
+## side) as quads, with a detail level's material: each flat run of faces is
+## one quad, its two triangles sharing their corners. With `blend` a run
+## takes in faces of any colour and each corner carries the colour of the
+## cell there (the lighter copies, seen from further off); without it a run
+## is of one colour, so the picture is the cubes' own.
+## A face's corners stand where VoxelItems.grid_mesh puts them (a cell's low
+## side at k * v, its high side at k * v + v), with its normals leaning up.
+static func quads_mesh(cells: Dictionary, v: float, level: int, blend: bool) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var nrm := PackedVector3Array()
 	var cols := PackedColorArray()
@@ -1604,13 +1762,13 @@ static func cells_mesh_coarse(fine: Dictionary, fine_v: float, by: int, level: i
 			dir[ax] = sgn
 			var normal := (Vector3(dir) * 0.35 + Vector3.UP).normalized()
 			# The faces that show on this side, by slice along the axis.
-			var slices := {}   # slice -> {Vector2i(u, v): true}
+			var slices := {}   # slice -> {Vector2i(u, v): its cell's colour}
 			for ck: Vector3i in cells:
 				if cells.has(ck + dir):
 					continue
 				if not slices.has(ck[ax]):
 					slices[ck[ax]] = {}
-				(slices[ck[ax]] as Dictionary)[Vector2i(ck[ua], ck[va])] = true
+				(slices[ck[ax]] as Dictionary)[Vector2i(ck[ua], ck[va])] = cells[ck]
 			for sl: int in slices:
 				var mask: Dictionary = slices[sl]
 				var keys: Array = mask.keys()
@@ -1619,15 +1777,16 @@ static func cells_mesh_coarse(fine: Dictionary, fine_v: float, by: int, level: i
 				for k0: Vector2i in keys:
 					if used.has(k0):
 						continue
+					var c0: Color = mask[k0]
 					var w := 1
-					while mask.has(k0 + Vector2i(w, 0)) and not used.has(k0 + Vector2i(w, 0)):
+					while mask.has(k0 + Vector2i(w, 0)) and not used.has(k0 + Vector2i(w, 0)) and (blend or mask[k0 + Vector2i(w, 0)] == c0):
 						w += 1
 					var hgt := 1
 					var grow := true
 					while grow:
 						for i in w:
 							var q := k0 + Vector2i(i, hgt)
-							if not mask.has(q) or used.has(q):
+							if not mask.has(q) or used.has(q) or not (blend or mask[q] == c0):
 								grow = false
 								break
 						if grow:
@@ -1635,7 +1794,7 @@ static func cells_mesh_coarse(fine: Dictionary, fine_v: float, by: int, level: i
 					for j in hgt:
 						for i in w:
 							used[k0 + Vector2i(i, j)] = true
-					var plane := (float(sl) + (1.0 if sgn > 0 else 0.0)) * v
+					var plane := float(sl) * v + (v if sgn > 0 else 0.0)
 					# Corners (u, v) with the cell whose colour each takes;
 					# wound clockwise seen from outside, like grid_mesh's.
 					var cu: Array[int] = [k0.x, k0.x, k0.x + w, k0.x + w]
@@ -1645,17 +1804,14 @@ static func cells_mesh_coarse(fine: Dictionary, fine_v: float, by: int, level: i
 						cv = [k0.y, k0.y, k0.y + hgt, k0.y + hgt]
 					var base := verts.size()
 					for c in 4:
+						# The run's far side is its last cell's high side.
 						var p := Vector3.ZERO
 						p[ax] = plane
-						p[ua] = float(cu[c]) * v
-						p[va] = float(cv[c]) * v
+						p[ua] = float(cu[c]) * v if cu[c] == k0.x else float(cu[c] - 1) * v + v
+						p[va] = float(cv[c]) * v if cv[c] == k0.y else float(cv[c] - 1) * v + v
 						verts.append(p)
 						nrm.append(normal)
-						var cell := Vector3i.ZERO
-						cell[ax] = sl
-						cell[ua] = mini(cu[c], k0.x + w - 1)
-						cell[va] = mini(cv[c], k0.y + hgt - 1)
-						cols.append(cells[cell])
+						cols.append(mask[Vector2i(mini(cu[c], k0.x + w - 1), mini(cv[c], k0.y + hgt - 1))])
 					idx.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
