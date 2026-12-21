@@ -11,7 +11,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Measured headless, 128 m sends 2% fewer grass draw calls and 4% more grass triangles than 92 m did before the thinning.
       Options: (a) High stays at 92 m until F10 runs on Block's and Kyle's cards show 128 m costs nothing (recommended); (b) High uses 128 m now.
       Changing it changes Block's decision, so it needs both.
-      Open.
+      **Answered by Block (2026-12-21, on a card): (a), High stays at 92 m until F10 runs on Block's and Kyle's cards show 128 m costs nothing.**
 1632. **Does 128 m cost frames on Kyle's card?** The counts above are of what is sent, taken without a graphics card.
       Owed: an F10 run on Kyle's PC (RX 5600 XT, 2560 x 1440, High) at 92 m and at 128 m (set Grass distance, wait for the far grass to come in, press F10; the report records the distance).
       The F10 settings sweep has no 128 m row: its 3 second settle is too short for the far grass to be found.
