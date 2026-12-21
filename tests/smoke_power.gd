@@ -23,6 +23,8 @@ static func run(t, site: Vector3i) -> void:
 			_machines(t, a, ids)
 			_belt(t, a, site, ids)
 			_take_back(t, a, ids)
+		_rope_walk(t, a, site)
+		_thresher(t, a, site)
 	_views(t)
 	t._clear_inv()
 	t._stand(saved_pos)
@@ -234,6 +236,98 @@ static func _take_back(t, a: GameAuthority, ids: Dictionary) -> void:
 	t.check(a.count_item(1, "line_shaft") == 3 and a.count_item(1, "gear_box") == 1 and a.count_item(1, "stamp_mill") == 1,
 		"hold E picks the shafts, the gear box and the stamp mill back up")
 	a.entities.remove(ids["mill"])
+
+
+## A mill and a machine beside it, the machine set down from where the
+## player stands (so a rope walk's walk runs away from them). Returns
+## [mill id, machine id], or [] when it wasn't placed.
+static func _beside_mill(t, a: GameAuthority, site: Vector3i, item: String, stand: Vector3) -> Array:
+	var y := site.y
+	var mill := {"type": Mills.TYPE, "kind": "wind", "pos": Vector3(site.x + 0.5, y + 1, site.z + 0.5), "yaw": 0.0, "load": {}, "work": 0.0,
+		"done": [], "w": 400.0, "w_h": a.clock.hours, "stack": Quality.make_stack(Mills.WIND_ITEM)}
+	var mid := a.entities.add(mill)
+	t._clear_inv()
+	t._stand(stand)
+	a.give(1, item, 1)
+	t._select(item)
+	var r := a.request_place(1, "", t._top_target(Vector3i(site.x, y, site.z + 1)))
+	t.check(bool(r.get("ok", false)) and bool(r.get("linked", false)), "the %s is set down beside a mill, in gear (%s)" % [item, r.get("reason", "")])
+	if not bool(r.get("ok", false)):
+		a.entities.remove(mid)
+		return []
+	return [mid, int(r["id"])]
+
+
+## Step machine ids[1] for `hours` in short steps with its mill held at 400 W
+## (the tests' air is still, so a long catch-up would read no wind).
+static func _run(a: GameAuthority, ids: Array, e: Dictionary, hours: float) -> void:
+	var mill := a.entities.get_entity(ids[0])
+	for i in ceili(hours / 0.1):
+		mill["w"] = 400.0
+		mill["w_h"] = a.clock.hours
+		Machines.step(a, ids[1], e, 0.1)
+
+
+static func _clear_beside(t, a: GameAuthority, ids: Array) -> void:
+	t._clear_inv()
+	TakeUp.route(a, 1, {"kind": "entity", "id": ids[1]})
+	a.entities.remove(ids[0])
+
+
+## The rope walk lays cordage into rope, as many at once as its walk allows,
+## keeping the fibre.
+static func _rope_walk(t, a: GameAuthority, site: Vector3i) -> void:
+	if not GameData.has_item("rope"):
+		print("  power: no rope item yet (the spinning wheel's items aren't merged): rope walk work not checked")
+		return
+	var ids := _beside_mill(t, a, site, "rope_walk_jack", Vector3(site.x - 1.5, site.y + 1, site.z + 1.5))
+	if ids.is_empty():
+		return
+	var e := a.entities.get_entity(ids[1])
+	var walk := float(e.get("walk", 0.0))
+	t.check(walk >= 4.0 and Machines.walk_dir(e) == Vector2i(1, 0), "the jack's walk runs away from the player over clear ground (%s)" % Units.length(walk, 0))
+	t.check(not DriveTrain.ports(e).has(Vector2i(1, 0)) and DriveTrain.ports(e).has(Vector2i(0, -1)), "the jack takes its drive from the side, not from its walk")
+	var fibre := "nettle"
+	a.give_stack(1, Quality.make_stack("cordage", 6, [{"material": fibre, "condition": "retted"}]))
+	t._select("cordage")
+	var r := a.request_place(1, "", {"kind": "entity", "id": ids[1]})
+	t.check(bool(r.get("ok", false)) and Machines.loaded(e) == 6, "cordage goes onto the jack's hooks")
+	var b := Machines.batch(e)
+	t.check(int(b.get("sets", 0)) == mini(Machines.lays_at_once(walk), 2), "a walk of %s lays %d at a time" % [Units.length(walk, 0), int(b.get("sets", 0))])
+	_run(a, ids, e, 2.0)
+	var ropes := 0
+	var kept := true
+	for d in e["done"]:
+		if str(d["item"]) == "rope":
+			ropes += int(d["count"])
+			kept = kept and Machines._fibre(d) == fibre
+	t.check(ropes == 2 and Machines.loaded(e) == 0, "two hours at the jack lay six cordage into two ropes (%d)" % ropes)
+	t.check(kept, "the rope keeps the fibre it was laid from")
+	_clear_beside(t, a, ids)
+
+
+## The threshing drum and its fan give clean grain, straw and chaff.
+static func _thresher(t, a: GameAuthority, site: Vector3i) -> void:
+	if not Machines.accepts("thresher", "einkorn_ears"):
+		print("  power: ears don't thresh yet (the threshing items aren't merged): threshing drum work not checked")
+		return
+	var ids := _beside_mill(t, a, site, "threshing_drum", Vector3(site.x - 1.5, site.y + 1, site.z + 1.5))
+	if ids.is_empty():
+		return
+	var e := a.entities.get_entity(ids[1])
+	a.give(1, "einkorn_ears", 32)
+	t._select("einkorn_ears")
+	a.request_place(1, "", {"kind": "entity", "id": ids[1]})
+	t.check(Machines.loaded(e) == 32, "ears go into the threshing drum")
+	_run(a, ids, e, 2.0)
+	var got := {}
+	for d in e["done"]:
+		got[str(d["item"])] = int(got.get(str(d["item"]), 0)) + int(d["count"])
+	var th: Dictionary = GameData.item("einkorn_ears")["threshes_into"]
+	var grain := str((GameData.item(str(th["item"])).get("winnows_into", {}) as Dictionary).get("item", ""))
+	t.check(Machines.loaded(e) == 0 and int(got.get(grain, 0)) > 0, "the drum threshes and the fan winnows: clean %s comes out (%s)" % [grain, str(got)])
+	t.check(got.has("straw") and got.has("chaff"), "straw and chaff come out too")
+	_clear_beside(t, a, ids)
 
 
 static func _views(t) -> void:
