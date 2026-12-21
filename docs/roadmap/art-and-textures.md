@@ -269,3 +269,5 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   **Decided (Block, 2026-12-21, question 1783):** Einkorn wheat, Bog moss (sphagnum), Hazel thicket, Grey goose, Mallard duck, Wild leek (ramps) and Plantain weed.
   **Decided (Block, 2026-12-21, question 1782):** Copper ingot (was Copper cake), Crushed pottery (grog), Hoof fungus and Fungus tinder (were Horse-hoof fungus and Amadou); Fireclay tuyere, Potsherd and Stone mortar stay.
   **Decided (Block, 2026-12-21, question 1787):** the stone and ground names all stay (Chert, Pyrite nodule, Malachite, Sod, Stalagmite and the rest).
+  **Decided (Block, 2026-12-21, question 1791):** "chinked" goes, because it resembles a slur; the word is "packed": Packed log wall, Moss-packed and Clay-packed dry stone, "Pack the gaps".
+  **Decided (Block, 2026-12-21, question 1790):** Rawhide strip (was thong), chipped (was pecked) and unfired clay (was greenware); dehair, leach, smudge, riffles and burnish stay; temper is still open.

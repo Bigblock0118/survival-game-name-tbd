@@ -71,4 +71,4 @@ Every option keeps item, block and plant IDs as they are, so saves keep loading.
       "Chinked" is in 29 places in `data/` (block names, the `chinked_log_wall` and `chinked_dry_stone_<rock>` IDs, finishes, the guide, item text), 5 in code and 19 in tests, and the art thread's moss and clay stone blocks (question 1403) will replace the six dry stone blocks.
       The block IDs hold the word too; they stay for old saves unless the replacement blocks of question 1403 retire them, so only the names the player reads change in the rename pull request.
       Options: (a) **Filled: "Log wall, gaps filled", "Moss-filled dry stone", "Clay-filled dry stone", the action "Fill the gaps"** (recommended: plainest, and the art thread already plans moss-filled and clay-filled names); (b) Packed (Moss-packed, Clay-packed, "Pack the gaps"); (c) Stuffed (Moss-stuffed, Clay-stuffed, "Stuff the gaps").
-      Open.
+      **Answered by Block (2026-12-21):** (b) Packed: "Packed log wall", "Moss-packed dry stone", "Clay-packed dry stone", the action "Pack the gaps".
