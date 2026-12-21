@@ -65,7 +65,8 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
       Raw wool stuffs fur clothing (a stage `alt` with flag `wool`: warmer than grass, keeps most of it wet).
       Goats give a hide tanned like deer (leather, rawhide); sheep give a sheepskin tanned fleece-on into tanned sheepskin (cloak, foot wraps, mitts, hat) with 2 raw wool pulled off while scraping.
       Aurochs tamed over generations come later, once aurochs exist.
-      Open: questions 420 and 421.
+      **Driving grown goats and sheep (Block, question 421, 2026-12-18; first draft, branch `claude/project-thread-d7t0ds`):** drive fences now turn goats and sheep; a wild grown one shut in a closed pen (6 or more cells, 6 or more fence, hurdle or wall pieces round it) becomes your kept animal, and so does the rest of its herd in there; a pit with two fence arms meeting at it can catch one, and E hauls it out alive (`Herding`).
+      Open: question 420 and the follow-ups 1320 to 1324.
   - Animals have needs (food, water, shelter). Meeting them improves health and output; neglect loses animals.
   - It becomes the reliable source of leather, hides and other animal materials, instead of hunting alone.
   - Quality and condition rules apply to the animals and to what is taken from them.

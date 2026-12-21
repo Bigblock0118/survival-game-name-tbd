@@ -197,6 +197,7 @@ Systems, one file each:
 - [Healing remedies](docs/design/remedies.md): remedy items, mending and easing.
 - [Hide work and clothing](docs/design/hide-work-and-clothing.md): pelts to rawhide, fur and leather, clothing, rain gear, fur treatment, M4.1 leftovers.
 - [HUD, field guide, player model and equipment](docs/design/hud-and-equipment.md): HUD meters and badges, field guide, item uses, player model, wear slots, belts, pouches.
+- [Herding goats and sheep with drive fences](docs/design/herding.md): drive fences turn goats and sheep, pits take them alive, a closed pen keeps a driven herd (`Herding`).
 - [Husbandry: young animals, pens, manure, milk and wool](docs/design/husbandry.md): young animals, live traps, kept animals, pens, manure, carrying, milk, wool.
 - [Inventory, off-hand and carrying](docs/design/inventory.md): hotbar, back container, wear slots, off-hand, stack sizes, stick bundles (`Bundles`), weight, setting things down on the ground and picking piles up, one or all (`GroundSpots`).
 - [Lying snow and ice](docs/design/snow-and-ice.md): lying snow, pond ice, frozen traps, snow and ice views.

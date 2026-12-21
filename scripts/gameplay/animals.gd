@@ -423,6 +423,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		lay(a, e, lay_s["lays"])
 	if Husbandry.step_move(a, e, dt):
 		return
+	if Herding.pen_wild(a, int(e.get("id", 0)), e, dt):
+		return   # driven into a closed pen: kept now (Block, question 421)
 	if Husbandry.is_young(e) and _step_young(a, e, dt):
 		return
 	if FireSpread.animal_flees(a, e, spec(e["species"]), dt):

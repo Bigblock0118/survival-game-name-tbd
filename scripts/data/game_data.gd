@@ -1077,6 +1077,16 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for sp in (an.get("drive_fences", {}) as Dictionary).get("turns", []):
 		if not (an.get("species", {}) as Dictionary).has(sp):
 			errors.append("animals.json drive_fences: unknown species '%s'" % sp)
+	var dfc: Dictionary = an.get("drive_fences", {})
+	for lk in ["only_driven", "live"]:
+		for sp in dfc.get(lk, []):
+			if not (dfc.get("turns", []) as Array).has(sp):
+				errors.append("animals.json drive_fences %s: '%s' isn't in turns" % [lk, sp])
+			elif lk == "only_driven" and not (an["traps"]["pit_cover"].get("catch", {}) as Dictionary).has(sp):
+				errors.append("animals.json drive_fences only_driven: '%s' isn't in the pit_cover catch" % sp)
+	for sp in (dfc.get("herd", {}) as Dictionary).get("species", []):
+		if not (dfc.get("turns", []) as Array).has(sp):
+			errors.append("animals.json drive_fences herd: '%s' isn't in turns" % sp)
 	# Animal AI pass D, F, G (Block, question 220).
 	var spc: Dictionary = an.get("species", {})
 	for sp in (an.get("beds", {}) as Dictionary).get("species", {}):
