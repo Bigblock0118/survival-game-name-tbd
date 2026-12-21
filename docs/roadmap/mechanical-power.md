@@ -29,5 +29,7 @@ It builds on the mills (`docs/roadmap/mills.md`), the hand threshing and crushin
   Shafts, gear boxes, pulleys and clutches are hewn with stone tools now, the machines still with copper (Block, question 1524).
   Each piece carries at most its `carries_w`, 3 kW for wood, and a network no more than its weakest piece; metal pieces (15 kW) aren't made yet (Block, question 1524: metal carries more).
   Mills and machines are faster (Block, questions 1472 and 1527).
-  Previews `previews/power/clutch_v1.png` to `clutch_v3.png` (rounder faces and a sliding throw, Block's 2026-12-21 asks) in the project files; open questions 1730 to 1733 (`docs/questions/q1730-mill-clutch.md`).
+  Previews `previews/power/clutch_v1.png` to `clutch_v3.png` (rounder faces and a sliding throw, Block's 2026-12-21 asks) in the project files.
+  Block approved the clutch's look from `clutch_v3.png` (2026-12-21: "I like that model now").
+  See open questions 1730 to 1733 (`docs/questions/q1730-mill-clutch.md`).
 - **Next step:** the water-powered saw, the bellows drive and the trip hammer (Block, question 1473: all three), each its own pull request with an art preview first; then metal shafts and gears, leather belts (question 1525) and a field guide picture.
