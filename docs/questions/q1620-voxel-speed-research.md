@@ -29,6 +29,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1625. **Pause what can't be seen: animals' animation and far entities' views?** Entity Culling skips drawing and (optionally) ticking what the player can't see, and Godot's docs suggest slowing or stopping animation for distant or hidden meshes.
       After PR 371 animals are about 530 draws, and far wild animals already step less often (`Animals.FAR_WILD_M`).
       Options: (a) **do it with big herds and draft animals, together with the animal lookup index in the efficiency audit (item 10)** (recommended); (b) now; (c) leave animals as they are.
+      **Answered by Block (2026-12-21, on a card): (a), do it with big herds and draft animals, together with the animal lookup index in the efficiency audit (item 10).**
 1626. **Keep 0.5 m cells as the finest step in the ground and blocks?** Vintage Story lets players chisel a block into far finer voxels and its community reports the game slowing as detail grows; we have 2 x 2 x 2 cells a block, so a block shows at most 24 outer faces, and finer detail lives in placed voxel pieces that are models.
       Options: (a) **yes, 0.5 m stays the finest; decorative detail is a placed voxel piece** (recommended); (b) allow a finer step only for decoration, with a cap on finer blocks per chunk; (c) decide later.
       **Answered by Block (2026-12-21, in the project chat): chiselling can still be implemented, but only for blocks a player chisels, never in world generation.**
