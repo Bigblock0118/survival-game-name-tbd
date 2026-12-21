@@ -88,6 +88,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   On Medium the draw step fell to 10.2 ms (75 FPS), with the renderer's own part at 3.0 ms.
   Block chose to find which setting costs it: after the main sweep, F10 reruns a short sweep with one graphics option changed at a time (view distance 160 and 96 m, shadows off, shadow distance 60 m, firelight shadows off, ambient occlusion off, anti-aliasing off, render scale 75 %, bloom off), lists the frame, draw step, renderer CPU and GPU time, draw calls and triangles for each, and puts every option back without saving.
   The benchmark also runs the game unpaused (Block's Medium run was paused, so the game's own work and the far chunks' unloading were missing from it) and says so in the report.
+  The player's controls stay off for the whole run, the 3 s settling gaps between the settings rows too (2026-12-21, draw call pass): Block walked in those gaps, so each row of his earlier runs was measured in a different place, some with new land loading, and those rows (such as "shadows off" coming out slower) can't be compared; the main 20 s sweep was always locked.
   Next step: Block runs F10 on High, and the setting fixes or preset changes are ranked from it.
 
 - **Second code review (pasted by Block, 2026-12-18; Block chose "all of it, file splits last"; branch `claude/project-thread-72mfio`):** each point was checked against main first; the `game_authority.gd` split, the `FORWARDED` check, idle fires and the animal caps were already done.

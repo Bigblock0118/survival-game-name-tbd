@@ -23,6 +23,10 @@ func run(m: Node) -> void:
 	# work and keeps the old view's chunks, so the sweep runs unpaused.
 	var was_paused := get_tree().paused
 	get_tree().paused = false
+	# Controls stay off for the whole run, the settling gaps between sweeps
+	# too: Block walked between the settings rows (2026-12-21), so each row
+	# was measured in a different place, some with new land loading.
+	main.player.input_enabled = false
 	var lines: Array[String] = []
 	lines.append("Stone and Embers - Milestone 1 benchmark")
 	lines.append("Date: %s" % Time.get_datetime_string_from_system())
@@ -82,6 +86,7 @@ func run(m: Node) -> void:
 		f.store_string("\n".join(lines) + "\n")
 		f.close()
 	get_tree().paused = was_paused
+	main.player.input_enabled = true
 	running = false
 	finished.emit(ProjectSettings.globalize_path(path),
 		"avg %.0f FPS, 1%% low %.0f, remesh avg %.1f ms" % [fps["avg_fps"], fps["low1_fps"], edit["avg"]])
@@ -171,6 +176,7 @@ func _sweep(seconds := SWEEP_SECONDS) -> Dictionary:
 	var rn := 0
 	var yaw0 := player.yaw
 	var pitch0 := player.pitch
+	var input0 := player.input_enabled
 	player.input_enabled = false
 	var frames: Array[float] = []
 	var elapsed := 0.0
@@ -222,7 +228,7 @@ func _sweep(seconds := SWEEP_SECONDS) -> Dictionary:
 	player.yaw = yaw0
 	player.pitch = pitch0
 	player._apply_look()
-	player.input_enabled = true
+	player.input_enabled = input0
 	DisplayServer.window_set_vsync_mode(old_vsync)
 	Engine.max_fps = old_max_fps
 	RenderingServer.viewport_set_measure_render_time(vp_rid, false)
