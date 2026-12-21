@@ -257,3 +257,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Branch `claude/project-thread-xz16um`, previews approved by Block (`/mnt/project-files/previews/placed-colour/`, Q1580 answered: match the flat-colour ground items); cell ground items and haulers dimmed to match too (Block, Q1581).
 - **Wild plants (built):** ramps, cattail and dandelion sprites join nettle, and each species has a `height_m` in `data/plants.json`.
 - Open questions: see 18–20 under "Open questions".
+
+## Item names
+
+- **Name check (asked for by Block, 2026-12-21; branch `claude/project-thread-nkodaw`, docs only):** uncommon, regional or ambiguous names are listed with plain suggestions in `docs/report/2026-12-21-item-name-check.md`, grouped as questions 1780 to 1789 (`docs/questions/q1780-item-names.md`).
+  Nothing is renamed until Block answers.
+  The renames will be display names only (item, block and plant IDs stay, so saves keep loading), with the guide, recipes, design pages and name checks in the tests updated in the same pull request.
+  Earlier renames of this kind: the knapping stone and the charcoal mound.

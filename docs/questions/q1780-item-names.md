@@ -1,0 +1,61 @@
+# Questions 1780 to 1789
+
+Raised by the item name check (asked for by Block, 2026-12-21; report `docs/report/2026-12-21-item-name-check.md`, which has the full table for each group: the name now, a plain suggestion, how many places it touches).
+Nothing is renamed until a question is answered.
+Answered questions stay, marked answered, so their numbers are never reused.
+See "Open questions" in `ROADMAP.md` for the rules.
+Each question is one group of names.
+Every option keeps item, block and plant IDs as they are, so saves keep loading.
+
+1780. **Handles, hammers and small tools:** which of these names to make plainer?
+      The strong ones are haft/hafted (to handle), Grooved stone maul (to hammer), Burin (to engraving point), Antler tine (to prong) and Leister (to fish spear); the maybe ones are Antler blank, Pressure flaker, Gorge and line and Stone core; adze stays with a short gloss, and Hammerstone stays.
+      Options: (a) **rename the strong ones, add a short gloss to adze, leave the rest** (recommended); (b) rename the strong and the maybe ones; (c) keep every name and rely on the guide.
+      Open.
+
+1781. **Wood, walls and building words:** which of these to make plainer?
+      The strong ones are Withies (to willow rods) and Pole travois (to pole drag sled); the maybe ones are Wattle, Daub, Cob, Boughs, Hewn beam, Pen hurdle, Chinked, Ridge cap and the Pole upright / Wooden post pair.
+      Wattle, daub, boughs, pole uprights and the tamping rammer came from your own building answers (questions 1140 to 1145), so they stay unless you say otherwise.
+      Options: (a) **rename the two strong ones only, and keep your own building words** (recommended); (b) rename the strong ones and the maybe ones except your own building words; (c) rename everything listed, your own words included; (d) keep all of them.
+      Open.
+
+1782. **Fire, metal and clay words:** which of these to make plainer?
+      The strong ones are Amadou (to prepared tinder fungus, with Horse-hoof fungus becoming Hoof fungus), Fireclay tuyere (to blast nozzle), Copper cake (to copper ingot), Potsherd (to pottery shard) and Grog (to Crushed pottery (grog)); the maybe ones are Stone mortar (the word also means building cement) and "quench" in the guide.
+      Options: (a) **rename the strong ones, and call the mortar a "Grinding bowl (mortar)"** (recommended); (b) rename only the strong ones; (c) keep all of them.
+      Open.
+
+1783. **Plants and animals:** which of these to make plainer?
+      The strong ones are Einkorn (to Einkorn wheat), Sphagnum moss (to Bog moss (sphagnum)), Hazel coppice (to Hazel thicket), Greylag goose (to Grey goose) and Mallard (to Mallard duck); the maybe ones are Broadleaf plantain (it is a weed, not the banana-like fruit), Ochre seam, Great mullein and Ramps (wild leek, with the plain word first).
+      Options: (a) **rename the strong ones, and put the plain word first for ramps and plantain** (recommended); (b) rename only the strong ones; (c) keep all of them.
+      Open.
+
+1784. **Food, bees and animal parts:** which of these to make plainer?
+      The strong ones are the three Gruels (to porridge) and Paunch boiling bag (to stomach boiling bag); the maybe ones are Brood comb, Propolis, Castoreum, Down, Fur mitts, Acorn grits and "leached".
+      Options: (a) **rename the strong ones, and put the plain word first for the bee and beaver items** (recommended); (b) rename only the strong ones; (c) keep all of them.
+      Open.
+
+1785. **Fibre, cloth and spinning:** which of these to make plainer?
+      The strong ones are Great wheel (to spinning wheel), Plied twine (to twine), Laid rope (to rope), bast (to inner bark) and retted (to soaked and dried, with "retted" in brackets); the maybe ones are Spindle whorl, Warp-weighted loom and Cordage (to Cord).
+      Options: (a) **rename the strong ones, and keep Cordage, whorl and warp-weighted with a short gloss in the guide** (recommended); (b) rename the strong and the maybe ones; (c) keep all of them.
+      Open.
+
+1786. **Machines, mills and grain work:** which of these to make plainer?
+      The strong ones are Line shaft (to drive shaft) and Rope walk jack (to rope-making frame); the maybe ones are Belt pulley, Stamp mill, Plank sluice and Winnowing basket.
+      Options: (a) **rename the two strong ones and keep the rest, since the guide already explains the others** (recommended); (b) rename the strong and the maybe ones; (c) keep all of them.
+      Open.
+
+1787. **Stone and ground words:** which of these to make plainer?
+      The maybe ones are Chert (a rock most players know as flint), Chert fragments, Pyrite nodule, Malachite, Sod (the US word, turf in the UK) and Stalagmite / Stalactite.
+      Options: (a) **keep the rock names, add a short gloss on first sight in the guide and target box (for example "Chert, flint-like stone"), and change only Sod to Turf** (recommended); (b) rename the maybe ones as the report suggests; (c) keep all of them.
+      Open.
+
+1788. **Condition names, and names used twice:** what to do with these?
+      The three Digging sticks share one name, the Hollowed log trough and Dugout trough nearly do, Rafter pole and Rafter are two names for one thing, and Spruce resin, Spruce pitch, Ochre pitch and Birch tar are four glue names told apart only by the recipe.
+      The condition words (Punky, Deadwood, Dehaired, Brain-tanned unsmoked) are the other part.
+      Options: (a) **give every pair or trio its own plain name, and rename the condition words (Punky to Rotting, Dehaired to Hair removed)** (recommended); (b) only fix the names used twice; (c) only rename the condition words; (d) keep all of them.
+      Open.
+
+1789. **Spelling and bracket style:** two rules, not single names.
+      First, the game uses British spellings in what the player reads (mould, smouldering, grey, colour, metre, litre) next to Units' metric and US settings.
+      Second, names carry a gloss in brackets in different orders (Leister (fish spear) has the old word first, Ramps (wild leek) too, Grog (crushed fired clay) too).
+      Options: (a) **keep British spellings, and write the plain word first with the old word in brackets** (recommended); (b) switch to US spellings and the same bracket rule; (c) keep British spellings and leave the brackets as they are; (d) follow the Units setting (British with Metric, US with US).
+      Open.
