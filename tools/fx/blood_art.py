@@ -2,7 +2,9 @@
 
 Block's question 219: a blood decal texture in place of the flat splashes.
 Draws a 2x2 atlas of four drop patterns (128 px each, about 0.5 m across, so
-near 64 px per metre like the block art: assets/textures/fx/blood_drops_2x2.png).
+near 64 px per metre like the block art). The soft version this script first drew was
+replaced by the `--blocky` one (Block's pick, question 1350); the soft mode stays as the
+source the blocky patterns are cut from.
 Each pattern is a few round drops with a darker rim where blood pools as it
 dries, satellite specks and a short smear in the direction of travel; the
 alpha falls off softly at the edges so it sits on grass, dirt or snow. Colour
@@ -117,7 +119,7 @@ def blocky(rgba):
 def main():
     args = [x for x in sys.argv[1:] if x != "--blocky"]
     is_blocky = "--blocky" in sys.argv[1:]
-    out = args[0] if args else "assets/textures/fx/blood_drops_2x2.png"
+    out = args[0] if args else ("assets/textures/fx/blood_drops_blocky_2x2.png" if is_blocky else "/tmp/blood_drops_soft_2x2.png")
     if len(args) > 1:
         sys.argv = [sys.argv[0], out, args[1]]
     else:

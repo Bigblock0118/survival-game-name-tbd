@@ -370,8 +370,7 @@ static func run(t, site: Vector3i) -> void:
 	# --- the blood trail's look (question 219) -------------------------------
 	var tex = load(BloodViews.ATLAS) if ResourceLoader.exists(BloodViews.ATLAS) else null
 	t.check(tex is Texture2D and (tex as Texture2D).get_width() == 64 and (tex as Texture2D).get_height() == 64, "blood drops have their blocky decal atlas (four 32 px patterns)")
-	var soft = load(BloodViews.ATLAS_SOFT) if ResourceLoader.exists(BloodViews.ATLAS_SOFT) else null
-	t.check(soft is Texture2D and (soft as Texture2D).get_width() == 256, "the soft first decal atlas is kept until Block picks one")
+	t.check(not ResourceLoader.exists("res://assets/textures/fx/blood_drops_2x2.png"), "the soft first decal atlas is gone (Block chose the blocky one, question 1350)")
 	var faces_up := true
 	var bd_mi := MeshInstance3D.new()
 	var bv := BloodViews.new()

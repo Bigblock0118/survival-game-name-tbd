@@ -4,10 +4,9 @@ Raised by the blood decal's in-game preview (2026-12-21, thread "Review blood de
 Answered questions stay, marked answered, so their numbers are never reused.
 
 1350. **Which blood decal look:** Block's 2026-12-18 rule is that every texture is blocky and voxel-like, but the first preview (`previews/animals/blood_decal_v1.png`) was soft and round-edged.
-     Options: (a) the **blocky** decal: the same four patterns cut to 32 px each (about 64 px per metre, like the block art), hard-edged, three flat tones, drawn with nearest filtering; (b) the **soft** decal as first previewed (kept as `assets/textures/fx/blood_drops_2x2.png` until this is answered).
+     Options: (a) the **blocky** decal: the same four patterns cut to 32 px each (about 64 px per metre, like the block art), hard-edged, three flat tones, drawn with nearest filtering; (b) the **soft** decal as first previewed (not chosen; its file is deleted).
      Recommended: (a), because it follows the blocky rule and sits better beside the block textures.
-     Built (first draft) as (a), branch `claude/project-thread-s2l6dj`; the in-game comparison is in the pull request.
-     Whichever loses has its file deleted once Block picks (the soft one is one constant, `BloodViews.ATLAS`).
+     **Answered by Block (2026-12-21): blocky.** Built on `claude/project-thread-s2l6dj`; the soft atlas file is deleted.
 1351. **Blood colour in daylight:** the blocky tones are a deep red (`TONES` in `tools/fx/blood_art.py`), darker than a bright signal red so it looks like blood and not paint under the game's sun.
      Options: (a) leave it; (b) brighter red when fresh; (c) browner.
      Recommended: (a) until Block sees it in a real playtest.

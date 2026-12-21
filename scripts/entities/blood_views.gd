@@ -16,8 +16,6 @@ extends RefCounted
 ## a co-op client draws the same trail from the replicated entities.
 
 const ATLAS := "res://assets/textures/fx/blood_drops_blocky_2x2.png"
-## The soft first version of the decal, kept until Block picks one.
-const ATLAS_SOFT := "res://assets/textures/fx/blood_drops_2x2.png"
 const AGE_STEPS := 8
 const LIFT_M := 0.02   # above the ground, so it doesn't z-fight with it
 
