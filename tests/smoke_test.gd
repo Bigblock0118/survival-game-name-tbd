@@ -607,6 +607,7 @@ func _test_textures() -> void:
 	var bad := 0
 	var verts := 0
 	var grass_up := 0
+	var grass_shades := {}
 	for cc in [Vector3i(6, 1, 8), Vector3i(10, 1, 10), Vector3i(4, 1, 4)]:
 		var a: Array = ChunkMesher.build(world.snapshot_for_mesh(cc))["opaque"]
 		if a.is_empty():
@@ -624,8 +625,13 @@ func _test_textures() -> void:
 				bad += 1
 			if nrm[i].y > 0.5 and l >= top0 and l < top1:
 				grass_up += 1
+				var gc: Color = (a[Mesh.ARRAY_COLOR] as PackedColorArray)[i]
+				grass_shades[snappedf(gc.r, 0.001)] = true
 	check(verts > 0 and bad == 0, "all %d sampled vertices carry a whole layer index in 0-%d" % [verts, n - 1])
 	check(grass_up > 0, "upward grass faces use the grass-top layers (%d vertices)" % grass_up)
+	# Textured faces carry no per-block brightness tint (Kyle, 2026-12-21: open
+	# ground showed light and dark squares), so open grass tops all share one shade.
+	check(grass_shades.size() == 1, "every open grass top is drawn at one shade %s" % str(grass_shades.keys()))
 	# Without a table (old snapshot) the mesher falls back to flat colours.
 	var snap := world.snapshot_for_mesh(Vector3i(6, 1, 8))
 	snap.erase("tex")
