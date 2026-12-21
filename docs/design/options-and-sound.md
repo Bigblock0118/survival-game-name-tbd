@@ -40,3 +40,4 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   It counts real time, not game time (music is a client setting, not game state), and keeps playing in the pause menu.
   The Music volume setting (`sound/music`) sets the bus.
   Tracks are 12 free CC0 pieces from OpenGameArt in `assets/music/` (Ogg Vorbis, levelled), each with its author and source in `data/sound.json` "music" "tracks" and `assets/music/SOURCES.md`; `MusicPlayer.validate` checks the section at startup; checks in `tests/smoke_music.gd`.
+- Player footsteps (asked for by Block, 2026-12-21; first draft): `Footsteps`, a child of `Ambience` on the Effects bus; its design is in `docs/design/footsteps.md`.

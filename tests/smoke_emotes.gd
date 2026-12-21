@@ -101,6 +101,39 @@ static func run(t) -> void:
 	wheel.close()
 	t.check(got == [ids[2]], "letting go picks the emote pointed at; cancelling or the middle sends nothing (%s)" % str(got))
 	wheel.free()
+	_wheel_placement(t)
 	t.check(HUD.HELP.contains("Emotes      hold B"), "F1 help says how to emote")
 	t.check(FileAccess.get_file_as_string("res://data/guide.json").contains("\"id\": \"emotes\""),
 		"the field guide has an Emotes page")
+
+
+## The wheel opens round the middle of the view at any window size and UI
+## scale (Block, 2026-12-21: on his 5160x2161 screen it was off the top right).
+## It was added while the view was another size, then the view grew (the UI
+## scale doing it, as `content_scale_factor` shrinks or grows the view the HUD
+## is laid out in); it must still fill the view, so its middle is the view's.
+static func _wheel_placement(t) -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(800, 600)
+	t.get_root().add_child(vp)
+	var layer := CanvasLayer.new()
+	vp.add_child(layer)
+	var wheel := EmoteWheel.new()
+	layer.add_child(wheel)
+	# Views for 1600x900, 4K, 21:9 1440p and Block's 5160x2161 (2.0 UI scale),
+	# at HUD sizes 0.75 to 1.5, plus a small window.
+	var views: Array[Vector2] = [Vector2(1600, 900), Vector2(1920, 1080), Vector2(2560, 1080), Vector2(3440, 1440),
+		Vector2(2580, 1080.5), Vector2(5160, 2161) / 1.5, Vector2(5160, 2161) / 2.0 / 0.75, Vector2(5160, 2161) / 2.0 / 1.5, Vector2(640, 480)]
+	var ok := true
+	var bad := ""
+	for v in views:
+		vp.size = Vector2i(v.round())
+		var want := Vector2(vp.size)
+		var mid := wheel.global_position + wheel.size * 0.5
+		if not (wheel.size.is_equal_approx(want) and wheel.global_position.is_zero_approx()
+				and mid.is_equal_approx(want * 0.5)):
+			ok = false
+			bad = "%s: wheel %s at %s" % [str(want), str(wheel.size), str(wheel.global_position)]
+			break
+	t.check(ok, "the emote wheel fills the view and opens round its middle at every window size and UI scale (%s)" % bad)
+	vp.free()
