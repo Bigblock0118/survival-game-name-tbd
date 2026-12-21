@@ -40,7 +40,10 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   Left: 4x MSAA on High at 1440p (about 510 MB there; question 1680), pack tree textures (question 1681), merged models kept on the card (question 1682), ground chunk meshes (question 1550).
 - **Disk:** the project is about 200 MB; nothing near the 3 GB limit yet.
   There are no export presets: no Windows, macOS or Linux build has been made, so the game has only been played from the editor; question 1616.
-- **Not measured:** real frame rates on any tier's graphics card. The cloud machine has none; only Block's and Kyle's F10 runs can measure them (see "Test machines").
+- **Optimum tier, first measure (Kyle's PC, High, 2560 x 1440, 2026-12-21 21:46 UTC, before PRs 410, 411, 416 and 417):** 80.5 FPS on average, but a 1% low of 25.9 FPS and a worst frame of 122 ms; 2,049 draws, 5.6 M triangles, 1.6 GB of video memory of 6 GB.
+  The frame was held by the main thread (12.4 ms, 7.5 of it the engine's draw step), not the graphics card (9.5 ms).
+  So the average meets the tier and the stutter does not; see `docs/report/2026-12-21-kyle-f10-review.md` and questions 1850 and 1851.
+- **Not measured:** real frame rates on the Minimum and Recommended tiers' cards, and Medium or Low on Kyle's; only Block's and Kyle's F10 runs can measure them (see "Test machines").
 
 ## Built: the Low preset trims (2026-12-21)
 
