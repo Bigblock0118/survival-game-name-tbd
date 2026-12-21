@@ -24,4 +24,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Built: Medium keeps 92 m, as it drew before the option, and Low uses 46 m, where its 96 m view drew grass to 80 m before.
       Options: (a) as built (recommended until an F10 run on a weaker card says otherwise); (b) Medium 70 m as well; (c) Low 70 m, so Low loses less of its look.
       On Block's PC the distance makes half a millisecond's difference a frame between 92 m and 46 m (F10 run, 2026-12-21, High), so on a card like his Low could keep more grass.
-      Open.
+      **Answered by Block (2026-12-21, on a card): (a), as built: Medium 92 m, Low 46 m.** Low's distance is then lowered to 24 m with an Off step by Block's answer to question 1611 (same day), so only Medium's 92 m stays from this one.
