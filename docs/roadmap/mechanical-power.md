@@ -15,5 +15,5 @@ It builds on the mills (`docs/roadmap/mills.md`), the hand threshing and crushin
   Open questions 1524 to 1527 (`docs/questions/q1520-mechanical-power.md`).
 - **Art approved:** Block looked at the voxel preview (`previews/power/power_v1.png`) and said "The art looks good" (2026-12-21).
 - **Merged in:** the threshing and crushing branch (pull request 370: items' `crushes_into`, `threshes_into`, `winnows_into`) and the spinning wheel branch (pull request 368: `twine`, `rope`); each machine is checked end to end in `tests/smoke_power.gd`.
-  Like the mills, nothing here goes to main before Block's playtest of the current fixes is done (Block, 2026-12-21), and it waits on those two pull requests.
-- **Next step:** answers to 1524 to 1527, a field guide picture; then ready for review once the mills, cordage and threshing pull requests are in.
+  **Decided:** these go in for the next playtest (Block, 2026-12-21: "We can push those items in for the next playtest"), merged after the cordage and threshing pull requests they build on.
+- **Next step:** answers to 1524 to 1527 and a field guide picture, after the merge.
