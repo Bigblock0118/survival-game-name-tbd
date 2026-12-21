@@ -15,5 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-21): (a), basalt and quartzite cobbles also serve as hammerstones. NEEDS CODE/DATA.**
 1043. **How often volcanic fields come:** built as one in the first map (in one of the three regions away from the start, never the start's own) and in about three regions out of ten past it, each 70 to 120 m across.
       Options: (a) **as built** (recommended); (b) rarer past the first map (one in ten), so obsidian stays a trading-distance find; (c) more often.
+     **Answered by Block (2026-12-21): (a), keep volcanic field frequency as built.**
 1044. **Large stones drawn larger on the ground:** the knapping stones are 20 cm now, so `GroundLook` still draws them about half again larger than life on the ground (as large as a 30 cm stone).
       Options: (a) **leave it** (recommended: they read well from a few metres); (b) draw stones of 20 cm and more life size.
+     **Answered by Block (2026-12-21): (a), leave it: knapping stones stay drawn about half again larger than life on the ground.**
