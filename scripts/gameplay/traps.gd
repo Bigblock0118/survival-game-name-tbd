@@ -632,7 +632,7 @@ static func break_chance(e: Dictionary) -> float:
 		return 0.0
 	var parts: Array = (e["stack"] as Dictionary).get("state", {}).get("parts", [])
 	var mat: String = parts[0]["material"] if not parts.is_empty() else "default"
-	return float(bc.get(mat, bc.get("default", 0.0)))
+	return float(bc.get(mat, bc.get("default", 0.0))) * Cords.break_mult(e["stack"])   # twine snaps half as often (question 1491)
 
 
 ## E on a trap: take the catch (left as a carcass by it), or take it up.

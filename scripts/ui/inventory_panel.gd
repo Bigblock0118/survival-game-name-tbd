@@ -406,6 +406,9 @@ func _show_details() -> void:
 			if c != null:
 				lines.append("  contains: " + Inventory.label(c))
 	lines.append_array(Clothing.describe(st, float(authority.vitals(pid).get("wet", 0.0))))
+	var cl := Cords.describe(st)   # how much a cord, twine or rope holds (question 1491)
+	if cl != "":
+		lines.append(cl)
 	if Maps.is_map(str(st["item"])):
 		lines.append(Maps.describe(st))
 	elif Hands.two_handed(str(st["item"])):

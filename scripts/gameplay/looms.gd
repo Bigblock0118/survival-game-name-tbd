@@ -57,10 +57,19 @@ static func spot(a: GameAuthority, loom_id: int, e: Dictionary) -> Dictionary:
 	return {"pos": (e["pos"] as Vector3) + front(e) * FRONT_M, "surface": SURFACE, "where": "on the loom", "loom": loom_id, "loom_yaw": float(e.get("yaw", 0.0))}
 
 
+## True when something `item` makes is woven on a loom (spun thread's cloth;
+## thread also plies into twine anywhere since question 1491).
+static func woven_on_loom(item_id: String) -> bool:
+	for rid in GameData.recipes_for_input(item_id):
+		if (GameData.recipe(rid).get("surfaces", {}) as Dictionary).has(SURFACE):
+			return true
+	return false
+
+
 ## Right click: spun thread onto an empty loom warps it (onto one already
 ## weaving, it is kept there as spare thread).
 static func wants(a: GameAuthority, item_id: String, target: Dictionary) -> bool:
-	if target.get("kind", "") != "entity" or not loom_only(item_id):
+	if target.get("kind", "") != "entity" or not woven_on_loom(item_id):
 		return false
 	var e := a.entities.get_entity(int(target["id"]))
 	return is_loom(e) and web_piece(a, int(target["id"])).is_empty()   # a warped loom keeps spare thread instead

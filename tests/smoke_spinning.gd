@@ -112,13 +112,18 @@ static func run(t, site: Vector3i) -> void:
 		return
 	t.check(RackModels.build(le) != null, "the loom builds its model")
 
-	# Thread can't be woven off the loom.
+	# Cloth is woven only on the loom; laid on the ground, thread twists into
+	# twine instead (question 1491: thread is no longer loom-only).
 	t._give_raw("thread", "nettle", "retted", 8)
 	t._select("thread")
 	r = a.request_place(1, "", t._top_target(site + Vector3i(3, 0, 0)))
-	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("loom") and a.count_item(1, "thread") == 8,
-		"thread laid on the ground is refused: it is woven on a loom (%s)" % r.get("reason", ""))
-	t.check(Looms.loom_only("thread") and not Looms.loom_only("withies"), "only spun thread is woven on the loom")
+	var gwp := ents.get_entity(int(r.get("id", -1)))
+	t.check(r.get("ok", false) and str(gwp.get("recipe", "")) == "twine" and a.count_item(1, "thread") == 7,
+		"thread laid on the ground is set to twist into twine, not weave cloth (%s)" % r.get("reason", gwp.get("recipe", "")))
+	if not gwp.is_empty():
+		a.request_craft_take_back(1, int(gwp["id"]))
+	t.check(a.count_item(1, "thread") == 8, "the thread is picked back up off the ground")
+	t.check(Looms.woven_on_loom("thread") and not Looms.loom_only("thread") and not Looms.woven_on_loom("withies"), "only spun thread is woven on the loom")
 
 	# Right-click thread onto the loom warps it.
 	var at := {"kind": "entity", "id": lid}

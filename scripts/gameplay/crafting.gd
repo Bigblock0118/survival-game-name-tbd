@@ -144,10 +144,25 @@ static func tool_ok(r: Dictionary, tool_id: String) -> bool:
 	# A stage can also name the tool's form (an adze, not just any hewing tool).
 	if str(r.get("form", "")) != "" and ToolDefs.form_of(tool_id) != str(r["form"]):
 		return false
+	# ... or the edge's material category: "edge": "metal" wants a copper (or
+	# later metal) edge, as the mills' axles and gearing do (Block, Q1470).
+	if str(r.get("edge", "")) != "" and edge_category(tool_id) != str(r["edge"]):
+		return false
 	return need == "" or ToolDefs.tool_data(tool_id).has(need)
 
 
+## The material category ("stone", "metal", ...) of a tool's cutting edge as
+## the item is made (its cutting_edge part's default), or "" without one.
+static func edge_category(tool_id: String) -> String:
+	for p in GameData.item(tool_id).get("parts", []):
+		if str(p.get("role", "")) == "cutting_edge":
+			return str(GameData.material(str(p.get("default", ""))).get("category", ""))
+	return ""
+
+
 static func tool_word(r: Dictionary) -> String:
+	if str(r.get("edge", "")) == "metal":
+		return "a copper adze" if str(r.get("form", "")) == "adze" else "a copper adze or axe"
 	if str(r.get("form", "")) == "adze":
 		return "an adze"
 	match r.get("tool", ""):
@@ -703,7 +718,10 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 		if src == "input" and wp.has("metal_condition") and GameData.material(str(ch.get("material", ""))).get("category", "") == "metal":
 			ch["condition"] = wp["metal_condition"]   # hammered hard, or brittle (ColdWork)
 		choices.append(ch)
-	return Quality.make_stack(r["output"], int(r.get("count", 1)), choices, mods_for(wp, tool_id, tool_q, skill) + body_mods)
+	var out := Quality.make_stack(r["output"], int(r.get("count", 1)), choices, mods_for(wp, tool_id, tool_q, skill) + body_mods)
+	if r.has("state"):
+		(out["state"] as Dictionary).merge(r["state"], true)   # a snare tied from twine keeps its plies (Cords)
+	return out
 
 
 ## A tool with one part swapped for a new one (a stone knife's flake): the
