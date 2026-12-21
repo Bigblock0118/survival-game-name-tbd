@@ -17,4 +17,9 @@ What depends on the old look (all draw darker now, by the same factor, so their 
 
 Checked on lavapipe with Forward+ and the game's light (midday): `/mnt/project-files/previews/placed-colour/` (swatches four ways, the real placed pieces, and real ground items beside them, before and after).
 New smoke step `smoke_placed_tone` (placed vertex colour equals the ground item's linear albedo; the same for a mill part); `smoke_craft_look`'s cortex check follows the workpiece fix.
-Open: questions 1580 and 1581 (`docs/questions/q1580-placed-colour.md`).
+
+Second step, asked for by Block ("the items should all be similar shading", question 1581 answered): ground items made of coloured cells were drawn at the full icon colour with no `SEEN` dim, so they sat lighter than the flat-colour ones.
+`VoxelItems._cells_mesh` now takes `dim` for them (items through `mesh` and `tinted_mesh`, and the hauler scenes); every ground item, held item and placed piece of one icon colour now draws alike.
+Not dimmed: wild cereal plant scenes, campfire scenes, tall grass clumps and trees (their tones were set by eye in their own passes; tall grass reads the scene cells itself, so it is unaffected).
+Previews `placed_colour_v2_*` in the same folder (main above, this branch below).
+Open: question 1580 (`docs/questions/q1580-placed-colour.md`).

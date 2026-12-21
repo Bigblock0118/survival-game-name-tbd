@@ -154,7 +154,10 @@ static func scene(key: String) -> Node3D:
 		if not meshes.has(mk):
 			var p: Dictionary = parts[pname]
 			var cd := {"v": d.get("v", 0.025), "o": [0, 0, 0], "c": p.get("c", [])}
-			meshes[mk] = _cells_mesh(cd, bool(d.get("standard", false)), str(p.get("tag", "")))
+			# The haulers are items too (and their placed model is this scene):
+			# toned like the other ground items. Plants, fire, grass and trees
+			# keep the colours their own passes tuned.
+			meshes[mk] = _cells_mesh(cd, bool(d.get("standard", false)), str(p.get("tag", "")), key.begins_with("hauler."))
 		var m: Mesh = meshes[mk]
 		if m == null:
 			continue
@@ -256,7 +259,7 @@ static func mesh(item_id: String) -> Mesh:
 	if has_scene(item_id):
 		return ModelMeshes.merged(PATH + item_id)   # a scene, its parts in one mesh
 	if is_voxelized(item_id):
-		var vm := _cells_mesh(cells(item_id))
+		var vm := _cells_mesh(cells(item_id), false, "", true)
 		meshes[item_id] = vm
 		return vm
 	var out := _boxes_mesh(boxes(item_id))
@@ -283,7 +286,7 @@ static func tinted_mesh(item_id: String, tint: Color, amount: float) -> Mesh:
 			var col := Color8(int(c[3]), int(c[4]), int(c[5])).lerp(tint, amount)
 			tc.append([c[0], c[1], c[2], col.r8, col.g8, col.b8])
 		cd["c"] = tc
-		var vm := _cells_mesh(cd)
+		var vm := _cells_mesh(cd, false, "", true)
 		meshes[key] = vm
 		return vm
 	var bx := []
@@ -382,16 +385,19 @@ static func material(c: Color, size: float) -> Material:
 
 ## A voxel stand-in: one cube per cell with its own colour (vertex colour,
 ## linear), faces between two filled cells left out, in square pixels two
-## to a cell. A standard one (the voxel trees) gets a plain vertex-colour
+## to a cell. `dim` draws the icon colours in the tone of the flat-colour
+## ground items (SEEN; asked for by Block, 2026-12-21: items all shaded
+## alike). A standard one (the voxel trees) gets a plain vertex-colour
 ## StandardMaterial3D named by tag instead, which the tree views swap for
 ## their own shader ("leaf" marks the leaves that follow the season).
-static func _cells_mesh(d: Dictionary, standard: bool = false, tag: String = "") -> Mesh:
+static func _cells_mesh(d: Dictionary, standard: bool = false, tag: String = "", dim: bool = false) -> Mesh:
 	var v := float(d.get("v", 0.02))
 	var o_arr: Array = d.get("o", [0, 0, 0])
 	var o := Vector3(float(o_arr[0]), float(o_arr[1]), float(o_arr[2]))
 	var filled := {}
 	for c in d.get("c", []):
-		filled[Vector3i(int(c[0]), int(c[1]), int(c[2]))] = Color8(int(c[3]), int(c[4]), int(c[5]))
+		var col := Color8(int(c[3]), int(c[4]), int(c[5]))
+		filled[Vector3i(int(c[0]), int(c[1]), int(c[2]))] = seen(col) if dim else col
 	return grid_mesh(filled, v, o, standard, tag)
 
 

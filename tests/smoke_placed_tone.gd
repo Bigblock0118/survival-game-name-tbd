@@ -50,3 +50,20 @@ static func run(t) -> void:
 				got = col
 				break
 		t.check(got != Color.BLACK, "a mill part is drawn in the same tone (%s)" % part_key)
+	# A ground item made of coloured cells is toned like the flat-colour ones
+	# (Block, 2026-12-21: items all shaded alike).
+	var cell_item := ""
+	for id in VoxelItems.ids():
+		if VoxelItems.is_voxelized(id):
+			cell_item = id
+			break
+	if cell_item != "":
+		var cd: Dictionary = VoxelItems.cells(cell_item)
+		var c1: Array = (cd["c"] as Array)[0]
+		var want2 := VoxelItems.seen(Color8(int(c1[3]), int(c1[4]), int(c1[5]))).srgb_to_linear()
+		var seen_it := false
+		for col in VoxelItems.mesh(cell_item).surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray:
+			if _close(col, want2):
+				seen_it = true
+				break
+		t.check(seen_it, "a cell ground item (%s) is toned like the flat-colour ones" % cell_item)
