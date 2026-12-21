@@ -36,7 +36,7 @@ In his suggested order they come fifth, after the bugs, progression clarity, the
   **Decided by Block (2026-12-21):** swap the placeholders for free CC0 recordings (question 1300) and give footsteps their own volume slider (1301); animals never hear steps, footwear and load, wet ground and seasons and walls change nothing (1302 to 1305).
   Built (branch `claude/project-thread-8u8s2w`, draft PR): 30 CC0 Freesound cuts (`tools/audio/cut_footsteps.py`, credits in `assets/sounds/footsteps/SOURCES.md`), the `Footsteps` bus and the Options row Footsteps, and bear sounds (growl, roar, huff; question 1333).
   Decided by Block (2026-12-21, question 1431): the badger keeps its placeholder (borrowed) sounds until a CC0 badger call turns up.
-  Still open: whether the cuts sound right by ear (1430) and the bear's roar (1432).
+  Block heard previews of the footsteps and bear sounds and approved them as they are (2026-12-21, questions 1430 and 1432).
   Decided by Kyle (2026-12-19): animal sounds get their own volume slider in Options (question 791), calls stay tied to their season (792), and on a wolf night a far-off howl plays now and then as a warning before wolves come near (793).
   Both built (2026-12-20, asked for by Kyle): the Animals slider and bus, and far-off howls from one side each night while no wolf is within 90 m (first draft; how often and how loud is question 794).
   **Decided (Block, 2026-12-20, Q794):** far-off howls come less often than the first draft's 0.4 a minute and only in the first hours of the night; built on branch `claude/project-thread-34lrra` (0.25 a minute in the first 3 hours; numbers open as question 1012).

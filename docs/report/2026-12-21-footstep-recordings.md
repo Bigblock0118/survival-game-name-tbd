@@ -12,6 +12,6 @@ Branch `claude/project-thread-8u8s2w`, draft pull request.
 - Bears: new `bear_growl` (two recordings, picked at random), `bear_roar` and `bear_huff` replace the borrowed boar sounds (`data/sound.json`), from two CC0 recordings; the bear's playback pitch went from 0.55 to 0.95, since the real growl is already deep.
   Credits in `assets/sounds/animals/SOURCES.md`.
 - Badgers: no CC0 badger call exists on Freesound (the only CC0 badger recording is a badger eating), so they still borrow the boar's snort and the fox's yelp; Block chose to keep the placeholder (question 1431).
-- Nothing was heard by ear (this session cannot play audio): cuts were checked by their waveforms and the loudness numbers; question 1430 asks Block to say which surfaces sound off.
+- Nothing was heard by ear (this session cannot play audio): cuts were checked by their waveforms and the loudness numbers; Block then heard previews of every footstep surface and the bear and approved them (questions 1430 and 1432).
 - Tests: `tests/smoke_footsteps.gd` (the Footsteps bus and slider, recorded files present and not generated), `tests/smoke_options_sound.gd`, `tests/smoke_cave_sound.gd` (the echo reaches the Footsteps bus), `tests/smoke_animal_sounds.gd` (bear sounds).
-- Left: questions 1430 and 1432.
+- Left: nothing open; the badger keeps its placeholder sounds (question 1431).
