@@ -593,6 +593,7 @@ func apply_graphics() -> void:
 	var shadows := bool(GameSettings.get_value("graphics", "shadows"))
 	renderer.set_view_distance(view)
 	views.set_view_distance(view)
+	views.set_tree_distance(float(GameSettings.get_value("graphics", "tree_m")))
 	# Untouched far terrain is dropped beyond what the renderer may still draw.
 	var keep := keep_m_for(view)
 	var grew := keep > world.keep_m
