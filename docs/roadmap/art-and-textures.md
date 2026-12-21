@@ -200,7 +200,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       **Decided (Block, 2026-12-20, Q961):** placed pieces built from round parts are rebuilt in the voxel style, a group at a time, with previews shown to Block first.
       Built (both questions) on branch `claude/project-thread-0gwfsh`, each group shown to Block on its preview first (`voxel-pieces/` in the project files): traps, sap taps, rack and loom frames, the haulers' traces, loads and lashed logs, the fire's lay, tinder, sticks, stones, coals and pot packing, and stores and work pieces (placed baskets and sacks, pit bundles, the drying rack, mortar, compost bin and pit liner).
       The voxel tools' chert is grey times `CHERT_RED` at full strength, icons re-rendered.
-      Open: sap scars beside the pack birch's trunk and the unused built fallbacks (questions 1030 and 1031).
+      **Decided (Block, 2026-12-21, Q1030):** sap bores and scars go on the drawn trunk's surface, not at the tree's radius; built (`TreeBark`, `SapViews`) on branch `claude/project-thread-3k891c`.
+      **Decided (Block, 2026-12-21, Q1031):** leave the unused round-part fallbacks as they are.
     - **Young animals have their own look (asked for by Block, 2026-12-18; first draft, same branch):** young were the adult model shrunk, so a duckling had the drake's green head, a piglet tusks and a lamb horns.
       Now ducklings and goslings are down-covered chicks (dark brown and yellow, olive-yellow) with big heads and dark bills, piglets are striped with no crest or tusks and a short snout, kids show horn buds and lambs no horns, both with big heads on long legs, and wolf pups are darker with a big head, short muzzle, big paws and a short tail (`AnimalModels`, `ctx["young"]` from `Husbandry.is_young`).
       Carcasses first kept the adult look; since Kyle's ask (2026-12-20) a young one's carcass keeps its young look and size, so a killed piglet isn't a full-grown boar's body.

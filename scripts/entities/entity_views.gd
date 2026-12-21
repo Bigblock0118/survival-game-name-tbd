@@ -901,10 +901,7 @@ static func model_band(pair: Array[String], mp: String) -> Color:
 ## distance: a pack tree is the same tree at any range (Block: trees
 ## shouldn't change as you get closer).
 func _tree_pack(e: Dictionary) -> Dictionary:
-	var m := BlockTextures.model("tree." + str(e.get("species", "")))
-	if m.is_empty() or not m.has("impostor"):
-		return {}
-	return m
+	return TreeBark.pack(e)
 
 
 ## The model file a pack tree is drawn with at distance d ("" = built by
@@ -949,21 +946,7 @@ static func _tree_paths_at(m: Dictionary, d: float, slack: float) -> Array[Strin
 ## (so the one shape doesn't repeat the same way round) and leaned by its
 ## recorded lean, like the built trees.
 func _tree_model_xf(e: Dictionary, _mp: String = "") -> Transform3D:
-	var top := 10.0
-	var m := _tree_pack(e)
-	if not m.is_empty():
-		var mesh := ModelMeshes.merged(str((m["near"] as Array)[0]))
-		if mesh != null:
-			var ab := mesh.get_aabb()
-			top = maxf(1.0, ab.position.y + ab.size.y)
-	var sc := float(e["height"]) / top
-	var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
-	var lean := deg_to_rad(float(e.get("lean", 0.0)))
-	var ld := float(e.get("lean_dir", 0.0))
-	var tilt := Basis.IDENTITY
-	if lean > 0.0:
-		tilt = Basis(Vector3.UP.cross(Vector3(cos(ld), 0, sin(ld))).normalized(), lean)
-	return Transform3D(tilt * Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), e["pos"])
+	return TreeBark.model_xf(e)
 
 
 ## Load every art-pack model the world draws (trees, plants, ground items)
@@ -985,6 +968,8 @@ static func prewarm_models() -> void:
 					ModelMeshes.merged(str(p))
 					for gp in TreeGirth.all_paths(str(p), m.get("girth", [])):
 						ModelMeshes.merged(gp)   # every trunk thickness too
+					if str(p) == str((m["near"] as Array)[0]):
+						TreeBark.profile(str(p))   # the trunk's measure, for sap taps (question 1030)
 				else:
 					ModelMeshes.mesh(str(p))
 	for id in VoxelItems.ids():
