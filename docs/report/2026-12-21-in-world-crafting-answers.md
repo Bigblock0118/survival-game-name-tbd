@@ -1,7 +1,7 @@
 # 2026-12-21: building Block's in-world crafting answers
 
 Branch `claude/project-thread-ooiaz7`, built on the answers branch `claude/project-thread-1zdww7` (draft PR 344).
-Questions 1001, 1182 and 1292 are built; 1080, 1081 and 1083 (the carved club, throwing stick and mallet) are waiting on Block's OK of the preview.
+Questions 1001, 1182, 1292, 1080, 1081 and 1083 are built.
 
 ## What was built
 
@@ -18,9 +18,9 @@ Questions 1001, 1182 and 1292 are built; 1080, 1081 and 1083 (the carved club, t
   `VoxelItems.tinted_mesh` now tints cell models too (before, only box models browned).
   Numbers are in `data/fire.json` (`char_food_minutes`, `char_food_q_mult`), validated by `GameData`.
 
-## Waiting on Block
+## Art, approved by Block ("those are good")
 
-- Carved club, throwing stick and mallet (Q1080 b, Q1081 a, Q1082 a, Q1083 b): preview `club-tools/club_tools_v1.png`, generator `club_tools_voxel.py`.
+- Carved club, throwing stick and mallet (Q1080 b, Q1081 a, Q1082 a, Q1083 b): a smooth even taper to a rounded head, bark on the grip and peeled wood on the head, one oak look; the three entries in `assets/models/voxelized.json` come from `tools/items/club_tools_voxel.py` and the icons were re-rendered with `tools/items/voxel_icons.py`. Preview: `club-tools/club_tools_v1.png` in the project files.
 
 ## Tests
 
