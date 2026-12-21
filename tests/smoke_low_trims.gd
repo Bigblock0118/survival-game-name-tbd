@@ -12,6 +12,8 @@ static func run(t) -> void:
 	GameSettings.reset(false)
 	_trees(t)
 	_animals(t)
+	_frame_target(t)
+	_warm_trees(t)
 	GameSettings.reset(false)
 
 
@@ -165,3 +167,60 @@ static func _parts_box(root: Node3D) -> AABB:
 		out = bb if first else out.merge(bb)
 		first = false
 	return out
+
+
+## Q903: the frame rate background work fills up to is a Graphics option.
+static func _frame_target(t) -> void:
+	var o := GameSettings.option("graphics", "frame_target")
+	t.check(not o.is_empty() and int(GameSettings.get_value("graphics", "frame_target")) == FrameBudget.TARGET_FPS and (o[4] as Array).has(60),
+		"Graphics has a frame target for loading, 60 fps unless changed")
+	var old := Engine.max_fps
+	Engine.max_fps = 0
+	t.check(FrameBudget.target_us() == 16666, "with no frame limit the pool aims at the option (60 fps: %d us)" % FrameBudget.target_us())
+	GameSettings.set_value("graphics", "frame_target", 30, false)
+	t.check(FrameBudget.target_us() == 33333, "30 fps asks for a longer frame, so a longer pool")
+	var slow := FrameBudget.pool_for(FrameBudget.target_us(), 8000.0, false)
+	GameSettings.set_value("graphics", "frame_target", 144, false)
+	var fast := FrameBudget.pool_for(FrameBudget.target_us(), 3000.0, false)
+	t.check(slow > FrameBudget.MIN_US and fast == FrameBudget.MIN_US, "a high target leaves the pool its floor (%d, %d)" % [slow, fast])
+	Engine.max_fps = 120
+	t.check(FrameBudget.target_us() == 8333, "a frame limit still wins over the option")
+	Engine.max_fps = old
+	t.check(GameSettings.value_text("graphics", "frame_target") == "144 fps" and OptionsPanel._choice_text(o, 90) == "90 fps", "the frame target reads as fps")
+
+
+## Q1614: built trees ahead of the camera are built over several frames
+## without finding every model around the camera again each frame.
+static func _warm_trees(t) -> void:
+	var ents := EntityManager.new()
+	var views := EntityViews.new(ents)
+	t.get_root().add_child(ents)
+	t.get_root().add_child(views)
+	var focus := Node3D.new()
+	t.get_root().add_child(focus)
+	views.focus_node = focus
+	views._built_far = true
+	var ids: Array[int] = []
+	for i in 300:
+		var a := float(i) * 0.97
+		var r := 72.0 + float(i % 20)   # past the drawn trees, inside the built-ahead ring
+		ids.append(ents.add({"type": "tree", "species": "pine", "height": 12.0, "radius": 0.25, "pos": Vector3(cos(a) * r, 0, sin(a) * r)}, false))
+	views._focus = Vector3(0, 1.7, 0)
+	views._models_dirty = false
+	views._rebuild_near_trees()
+	var left := views._warm_left.size()
+	t.check(left > 0 and left < ids.size() and not views._models_dirty,
+		"trees ahead of the camera are built a few a frame, %d of %d left, without asking for every model to be found again" % [left, ids.size()])
+	var frames := 0
+	while not views._warm_left.is_empty() and frames < 5000:
+		views._step_warm_trees()
+		frames += 1
+	var built := 0
+	for id in ids:
+		if views._tree_cache.has(id):
+			built += 1
+	t.check(views._warm_left.is_empty() and built == ids.size() and frames > 1 and not views._models_dirty,
+		"and the rest follow on the next frames (%d frames, %d of %d built)" % [frames, built, ids.size()])
+	views.queue_free()
+	ents.queue_free()
+	focus.queue_free()

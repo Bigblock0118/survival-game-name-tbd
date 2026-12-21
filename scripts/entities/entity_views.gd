@@ -19,6 +19,7 @@ var _bloods := {}                # blood drop id -> its MeshInstance3D (BloodVie
 var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
 var _sys_views := {}             # view script -> its helper, one per registered system view (Systems.view_scripts: mills, shafts and machines)
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
+var _warm_left: Array = []       # ids of built trees still to have their shapes built ahead of the camera (_step_warm_trees)
 
 ## Most layers a pile on the ground is drawn in (_pile_xfs).
 const PILE_LAYERS := 3
@@ -523,6 +524,8 @@ func _process_step(delta: float) -> void:
 	_batches.update(cam.global_position if cam != null else null)
 	if _models_dirty:
 		_rebuild_models()
+	elif not _warm_left.is_empty():
+		_step_warm_trees()
 
 
 static func _shape_mesh(shape: String) -> Mesh:
@@ -1229,10 +1232,16 @@ func _rebuild_near_trees() -> void:
 			made += 1
 		packs.append(_tree_packed(e))
 	warm.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	# The trees ahead of the camera are built as the budget allows, nearest
+	# first, and the rest follow on later frames (`_step_warm_trees`) without
+	# finding every model and tree around the camera again, which this used
+	# to ask for each frame while any were left (about 10 ms a frame, for as
+	# long as a few thousand took; question 1614).
+	_warm_left.clear()
 	for w in warm:
-		if streaming and Time.get_ticks_usec() - t0 >= budget:
-			pending = true
-			break
+		if streaming and (not _warm_left.is_empty() or Time.get_ticks_usec() - t0 >= budget):
+			_warm_left.append(int((w[1] as Dictionary)["id"]))
+			continue
 		_tree_packed(w[1])
 	FrameBudget.spend(t0)
 	if pending:
@@ -1253,6 +1262,24 @@ func _rebuild_near_trees() -> void:
 			_near_trees[key] = mi
 		mi.multimesh.instance_count = buf.size() / 20
 		mi.multimesh.buffer = buf
+
+
+## Build the shapes of the next built trees left ahead of the camera
+## (`_warm_left`), BUILT_BUDGET_US of the frame's background budget at most
+## and always one.
+func _step_warm_trees() -> void:
+	var t0 := Time.get_ticks_usec()
+	var budget := FrameBudget.take(BUILT_BUDGET_US)
+	var i := 0
+	while i < _warm_left.size():
+		var e := entities.get_entity(int(_warm_left[i]))
+		i += 1
+		if not e.is_empty() and e["type"] == "tree":
+			_tree_packed(e)
+		if Time.get_ticks_usec() - t0 >= budget:
+			break
+	_warm_left = _warm_left.slice(i)
+	FrameBudget.spend(t0)
 
 
 ## A pack tree model as drawn standing: the merged model with its materials

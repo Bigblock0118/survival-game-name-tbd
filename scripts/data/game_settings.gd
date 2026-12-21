@@ -41,6 +41,7 @@ const OPTIONS := [
 	["graphics", "fov", 75, "range", [60, 100, 5], "Field of view"],
 	["graphics", "window", "windowed", "choice", ["windowed", "fullscreen", "borderless"], "Window"],
 	["graphics", "vsync", true, "bool", [], "V-Sync"],
+	["graphics", "frame_target", 60, "choice", [30, 45, 60, 90, 120, 144], "Frame target for loading"],   # the frame rate new land, models and grass fill up to when there is no frame limit (Block, question 903; FrameBudget.target_us)
 	["graphics", "max_fps", 0, "choice", [0, 30, 60, 90, 120, 144, 165, 240], "Frame limit"],
 	["sound", "master", 80, "range", [0, 100, 5], "Master volume"],
 	["sound", "effects", 100, "range", [0, 100, 5], "Effects"],
@@ -197,6 +198,8 @@ static func value_text(section: String, key: String) -> String:
 			return String(v).capitalize()
 		"graphics/max_fps":
 			return "Off" if int(v) == 0 else "%d fps" % int(v)
+		"graphics/frame_target":
+			return "%d fps" % int(v)
 		"gameplay/autosave_min":
 			return "Off" if int(v) == 0 else "Every %d min" % int(v)
 	if typeof(v) == TYPE_BOOL:

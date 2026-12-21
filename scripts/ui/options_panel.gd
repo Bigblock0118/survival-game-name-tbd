@@ -195,6 +195,8 @@ static func _choice_text(o: Array, c: Variant) -> String:
 			return {"windowed": "Windowed", "fullscreen": "Fullscreen", "borderless": "Borderless fullscreen"}[c]
 		"graphics/max_fps":
 			return "No limit" if int(c) == 0 else "%d fps" % int(c)
+		"graphics/frame_target":
+			return "%d fps" % int(c)
 		"gameplay/autosave_min":
 			return "Off" if int(c) == 0 else "Every %d min" % int(c)
 		"accessibility/hud_width":
