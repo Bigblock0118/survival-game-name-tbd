@@ -11,5 +11,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Not built yet: needs code and art, sent to the coordinator.
 1561. **Should lime (linden) trees come, for the best bast?** Not built: elm bast takes its place.
       Options: (a) **later, in a tree pass** (recommended); (b) now.
+      **Answered by Block (2026-12-21, on a card): (a), later, in a tree pass.**
 1562. **Should a treadle wheel come with iron?** Not built.
       Options: (a) **yes, in the iron age** (recommended: faster, and both hands free to draft the fibre); (b) no, the great wheel is enough.
