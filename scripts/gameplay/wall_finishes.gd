@@ -48,7 +48,7 @@ static func apply(a: GameAuthority, pid: int, addr: String, item: String, target
 	if f.is_empty():
 		return a._fail(pid, "")
 	if bool(f.get("cell", false)):
-		return _chink_cell(a, pid, addr, item, f, target["micro"])
+		return _pack_cell(a, pid, addr, item, f, target["micro"])
 	var b := GameAuthority.block_of(target["micro"])
 	var at := Shapes.base_block(a.world, b, a.world.get_block(b.x, b.y, b.z))
 	var s := a.world.get_block(at.x, at.y, at.z)
@@ -75,7 +75,7 @@ static func apply(a: GameAuthority, pid: int, addr: String, item: String, target
 
 
 ## Press moss or daub into the joints of the dry stone cell at mc.
-static func _chink_cell(a: GameAuthority, pid: int, addr: String, item: String, f: Dictionary, mc: Vector3i) -> Dictionary:
+static func _pack_cell(a: GameAuthority, pid: int, addr: String, item: String, f: Dictionary, mc: Vector3i) -> Dictionary:
 	var world := a.world
 	var per := int(f.get("per_block", 1))
 	var st = Inventory.get_slot(a.inventory(pid), addr)
