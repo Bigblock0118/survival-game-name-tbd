@@ -1447,7 +1447,7 @@ func _on_changed(id: int) -> void:
 		return   # a mill's power or facing changed: only its speed and swing do
 	elif _nodes.has(id) and e["type"] == Machines.TYPE and _drive_views.update(e):
 		return   # a machine's power changed: only its speed does
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE, "sluice", Mills.TYPE, "pounding", DriveTrain.TYPE, Machines.TYPE]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE, "sluice", Mills.TYPE, "pounding", DriveTrain.TYPE, Machines.TYPE, JuicePress.TYPE]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -1772,6 +1772,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			_mill_views.build(e, root)
 		DriveTrain.TYPE, Machines.TYPE:
 			_drive_views.build(e, root)
+		JuicePress.TYPE:
+			wood = PieceMeshes.press_mesh(self, e, root, mi, mat)
 		Compost.TYPE:
 			wood = PieceMeshes.compost_mesh(self, e, root, mi, mat)
 		"animal":

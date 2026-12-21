@@ -24,5 +24,5 @@
 		"_frost_about": "Seasons (Block, question 205: winter grains wait). A crop without overwinter dies when the air at its plot falls below frost_kill_c. A crop with an overwinter block (einkorn and barley) is hardy: in autumn and winter it grows only to cap (a green tuft that sits under the snow), and from spring the rest of its growth takes spring_days of growing time, so autumn-sown grain ripens early the next summer.",
 		"frost_kill_c": -1.0},
 	"_compost_about": "Compost heap (Q128, Block 2026-12-18). A compost bin set on the ground takes green waste (takes: units each item adds) up to capacity units. Each load rots for rot_days game days (slower while the air is below cold_c: cold_mult of the pace), then every per_compost units become one compost item, taken with E.",
-	"compost": {"takes": {"chaff": 1, "cut_grass": 1, "straw": 1, "leaf_litter": 2, "rotten_food": 1, "manure": 2, "nettle_tops": 1, "hide_scraps": 1, "wood_ash": 1}, "capacity": 48, "rot_days": 12, "per_compost": 4, "cold_c": 5.0, "cold_mult": 0.3}
+	"compost": {"takes": {"chaff": 1, "cut_grass": 1, "straw": 1, "leaf_litter": 2, "rotten_food": 1, "manure": 2, "nettle_tops": 1, "hide_scraps": 1, "wood_ash": 1, "berry_pulp": 1, "elderberry_pulp": 1}, "capacity": 48, "rot_days": 12, "per_compost": 4, "cold_c": 5.0, "cold_mult": 0.3}
 }
