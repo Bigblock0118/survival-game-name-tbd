@@ -39,6 +39,9 @@ ROPE = [(196, 168, 112), (176, 148, 96), (158, 130, 84)]
 KNOT = [(150, 124, 80), (138, 112, 72)]
 RUNG = [(150, 112, 74), (138, 102, 66), (160, 122, 82)]
 PEG = [(120, 88, 56), (104, 76, 48)]
+# The pulley block, as HoistVoxels draws it (keep the two in step).
+SHELL = [(168, 128, 84), (154, 116, 76), (178, 138, 92)]
+SHEAVE = [(132, 98, 62), (120, 88, 56)]
 
 
 def rolled_ladder():
@@ -73,8 +76,37 @@ def rolled_ladder():
     return boxes
 
 
+def pulley_block():
+    """A wooden pulley block lying on its side: two cheeks of split plank
+    pegged round a round sheave on a stick axle, a rope strop round the
+    shell with its loop for hanging it up."""
+    r = random.Random(1740)
+    boxes = []
+    # the two cheeks, rounded at both ends by stepping their boxes in
+    for y0 in (0.0, 9.0):
+        for (z0, z1, x0, x1) in ((-9.0, 9.0, -6.0, 6.0), (-11.0, 11.0, -4.0, 4.0), (-7.0, 7.0, -7.0, 7.0)):
+            boxes.append([x0, y0, z0, x1, y0 + 3.0, z1, r.choice(SHELL)])
+    # the sheave between them, its rim showing out of the open ends
+    for (z0, z1, x0, x1) in ((-8.0, 8.0, -5.0, 5.0), (-6.0, 6.0, -6.5, 6.5)):
+        boxes.append([x0, 3.0, z0, x1, 9.0, z1, SHEAVE[0]])
+    boxes.append([-1.5, 3.0, -6.0, 1.5, 9.0, 6.0, SHEAVE[1]])   # the groove
+    boxes.append([-1.6, -0.6, -1.6, 1.6, 12.6, 1.6, PEG[0]])     # the axle pin through both cheeks
+    # the strop: rope round the shell's ends and out to a loop
+    boxes.append([-1.6, -0.4, -12.6, 1.6, 12.4, -11.0, ROPE[1]])
+    boxes.append([-1.6, -0.4, 11.0, 1.6, 12.4, 12.6, ROPE[1]])
+    boxes.append([-1.6, 12.0, -12.6, 1.6, 13.6, 12.6, ROPE[0]])
+    boxes.append([-1.8, 11.0, 12.6, 1.8, 13.4, 20.0, ROPE[0]])
+    boxes.append([-4.5, 11.0, 19.0, 4.5, 13.4, 21.6, ROPE[2]])
+    boxes.append([-4.5, 11.0, 26.0, 4.5, 13.4, 28.6, ROPE[2]])
+    for x in (-4.5, 2.7):
+        boxes.append([x, 11.0, 21.0, x + 1.8, 13.4, 27.0, ROPE[1]])
+    boxes.append([-2.4, 10.8, 12.0, 2.4, 14.0, 14.6, KNOT[0]])
+    return boxes
+
+
 BOXES = {
     "rope_ladder": rolled_ladder(),
+    "pulley_block": pulley_block(),
 }
 
 

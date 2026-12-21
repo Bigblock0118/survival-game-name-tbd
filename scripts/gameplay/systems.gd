@@ -37,6 +37,7 @@ static func _list() -> Array:
 		JuicePress,
 		RopeLadders,
 		RopeBridges,
+		Hoists,
 	]
 
 

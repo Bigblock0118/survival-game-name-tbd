@@ -23,7 +23,9 @@ Record decisions, status and partly built work for this part of the plan here.
    Design: `docs/design/rope-works.md`; smoke step `smoke_rope_bridges`; preview `/mnt/project-files/previews/rope-works/rope_bridge_v2.png`.
    Block OK'd the look (v2 preview, 2026-12-21: "That looks much better").
 3. **Hoist pulleys.**
-   Not started.
+   **Built (first draft, branch `claude/project-thread-6oha0z`):** a pulley block hung under a beam or ledge with a rope down to a hook; goods or a log on the hook, hauled up by holding the left mouse button (sneak to let down); a second pulley makes a block and tackle that lifts twice the weight at half the speed.
+   Design: `docs/design/rope-works.md`; smoke step `smoke_hoists`; preview `/mnt/project-files/previews/rope-works/hoist_v1.png`.
+   **Next:** Block's OK of the hoist preview; a pole tripod and hanging from a tree (questions 1746 and 1747).
    **Decided (Block, question 1740, 2026-12-21):** a hoist with a hook: a pulley hung from a beam, branch or pole tripod lifts a hook with a log, a basket or goods; a second pulley (block and tackle) lifts twice the weight, slower; ladders take light loads only.
 
 ## Open questions
