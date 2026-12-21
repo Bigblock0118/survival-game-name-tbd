@@ -80,42 +80,70 @@ static func run(t) -> void:
 	for i in 400:
 		views._step_falls(1.0 / 60.0)
 	t.check(log_node.visible and views._falls.is_empty(), "once down the log shows and the falling tree is gone")
-	# Logs and stumps share their materials, each log's radii set on its own
-	# node (Kyle, 2026-12-20: a material per generated log filled the graphics
-	# card's descriptor heap, and then trees and water stopped being drawn).
+	# A log felled just now is a node of its own while it goes over and keeps
+	# its radii in its own mesh. The logs lying in the world are drawn a block
+	# at a time (LogBatches, question 1551, Block 2026-12-21): one MultiMesh of
+	# a unit cylinder whose size comes from each instance's custom data.
 	var other: Dictionary = (parts[1] as Dictionary).duplicate(true)
 	other["pos"] = Vector3(20, 0.4, 3)
 	other["radius"] = 0.12
 	other["length"] = 3.0
-	var other_node: Node3D = views._nodes[ents.add(other, false)]
+	var other_id := ents.add(other, false)
+	t.check(not views._nodes.has(other_id) and views._log_batches.has(other_id),
+		"a log lying in the world is drawn by its block's batch, not as a node")
 	var a_mi: MeshInstance3D = null
-	var b_mi: MeshInstance3D = null
 	var a_marks := []
-	var b_marks := []
 	for c in log_node.get_children():
 		if c is MeshInstance3D and c.name == "Marks":
 			a_marks.append((c as MeshInstance3D).material_override)
 		elif c is MeshInstance3D:
 			a_mi = c
-	for c in other_node.get_children():
-		if c is MeshInstance3D and c.name == "Marks":
-			b_marks.append((c as MeshInstance3D).material_override)
-		elif c is MeshInstance3D:
-			b_mi = c
-	t.check(a_mi != null and b_mi != null and a_mi.material_override != null and a_mi.material_override == b_mi.material_override,
-		"two logs of a species share one bark material")
-	t.check(b_mi != null and is_equal_approx((b_mi.mesh as CylinderMesh).bottom_radius, 0.12) and a_mi != null and not is_equal_approx((a_mi.mesh as CylinderMesh).bottom_radius, 0.12),
-		"each log keeps its own radius for its end grain, in its own mesh")
-	# The bark shader reads each log's size from its mesh, never from instance
-	# uniforms: their global buffer holds about 4,096 instances, a world has
-	# more logs than that, and the ones past it drew their bark at a new scale
-	# every time a hit rebuilt them (Kyle, 2026-12-20).
+	t.check(a_mi != null and a_mi.material_override != null and is_equal_approx((a_mi.mesh as CylinderMesh).bottom_radius, float(parts[1]["radius"])),
+		"a log going over keeps its own radius in its own mesh")
+	# The bark shader reads each log's size from its mesh (nodes) or from its
+	# instance's custom data (batches), never from instance uniforms: their
+	# global buffer holds about 4,096 instances, a world has more logs than
+	# that, and the ones past it drew their bark at a new scale every time a
+	# hit rebuilt them (Kyle, 2026-12-20).
 	var log_shader: Shader = load(EntityViews.LOG_SHADER)
 	t.check(not log_shader.code.contains("\ninstance uniform") and a_mi.get_instance_shader_parameter("bottom_radius") == null,
 		"log bark uses no instance uniforms, so it can't run out of instance slots")
-	t.check(_mid_radius(a_mi.mesh as CylinderMesh) and _mid_radius(b_mi.mesh as CylinderMesh),
+	t.check(_mid_radius(a_mi.mesh as CylinderMesh),
 		"every side vertex of a log gives the shader the same mid-height radius")
-	t.check(not a_marks.is_empty() and not b_marks.is_empty() and a_marks[0] == b_marks[0], "their marks share one material too")
+	# Batched: two logs of different size share one MultiMesh of one unit
+	# cylinder, each carrying its own radius and length.
+	var third: Dictionary = other.duplicate(true)
+	third["pos"] = Vector3(24, 0.4, 3)
+	third["radius"] = 0.2
+	third["length"] = 5.0
+	var third_id := ents.add(third, false)
+	views._log_batches.update()
+	var lb: LogBatches = views._log_batches
+	t.check(lb.log_count() == 2 and lb.node_count() >= 2, "two logs in one block make one MultiMesh and one marks mesh")
+	var mmi: MultiMeshInstance3D = null
+	for c in views.get_children():
+		if c is MultiMeshInstance3D and c.name == "Logs":
+			mmi = c
+	t.check(mmi != null and mmi.multimesh.instance_count == 2 and mmi.multimesh.mesh is CylinderMesh
+		and is_equal_approx((mmi.multimesh.mesh as CylinderMesh).bottom_radius, 1.0) and _mid_radius(mmi.multimesh.mesh as CylinderMesh),
+		"the batch draws a unit cylinder whose side vertices all give the same mid-height radius")
+	var buf := mmi.multimesh.buffer
+	var sizes := [[buf[16], buf[17]], [buf[LogBatches.STRIDE + 16], buf[LogBatches.STRIDE + 17]]]
+	t.check(is_equal_approx(sizes[0][0], 0.12) and is_equal_approx(sizes[0][1], 3.0)
+		and is_equal_approx(sizes[1][0], 0.2) and is_equal_approx(sizes[1][1], 5.0),
+		"each instance carries its own radius and length")
+	t.check((mmi.material_override as ShaderMaterial).get_shader_parameter("batched") == 1.0
+		and mmi.multimesh.custom_aabb.encloses(AABB(Vector3(20, 0.4, 3) - Vector3(0.1, 0.1, 0.1), Vector3(0.2, 0.2, 0.2)))
+		and mmi.multimesh.custom_aabb.has_point(Vector3(24, 0.4, 3)),
+		"the batch's bounds cover the sized logs, not just the unit cylinder")
+	t.check(not a_marks.is_empty(), "a node log's marks use the shared marks material")
+	ents.remove(other_id)
+	views._log_batches.update()
+	t.check(not lb.has(other_id) and lb.has(third_id) and mmi.multimesh.instance_count == 1,
+		"taking a log away joins its block again without it")
+	ents.remove(third_id)
+	views._log_batches.update()
+	t.check(lb.log_count() == 0 and lb.node_count() == 0, "a block with no logs left draws nothing")
 	views.queue_free()
 	ents.queue_free()
 
