@@ -181,8 +181,8 @@
 	},
 
 	"mills": {
-		"_about": "Simple waterwheels and windmills (asked for by Block, 2026-12-21; Mills). A pair of millstones grinds kj_per_kg of work into each kilogram of grain (its item weight; about what a hand quern takes); below min_w the stones don't turn and past max_w a small pair takes no more. The hopper holds hopper portions of one kind from grinds. Power is read again every sample_h game hours, and a catch-up over many hours reads it at up to max_samples points; a mill is redrawn when its power moves by redraw_share. Mills stand apart_m from each other. water: the wheel (radius_m, width_m wide, its paddles dipped dip_m) goes in water at least min_depth_m deep beside the bank (in the first such column out to reach_blocks, past a shallow edge), at most max_bank_m below the bank top; an undershot wheel needs the current to run past it (at most max_along along the axle), a breastshot one a spill of at least min_head_m within 2 blocks, and takes share of the water over it. wind: sails sail_m long on a hub hub_m above the ground (swept area pi r squared), turned into the wind when it veers turn_deg away. spin_rad_s: how fast the wheel or sails are drawn turning at the full max_w (slower with less, after a square root), and min_spin_rad_s once turning at all.",
-		"kj_per_kg": 200.0,
+		"_about": "Simple waterwheels and windmills (asked for by Block, 2026-12-21; Mills). A pair of millstones grinds kj_per_kg of work into each kilogram of grain (its item weight; Block, question 1472: faster than a hand quern's 200, so a wheel in a plain stream clearly beats the mortar); below min_w the stones don't turn and past max_w a small pair takes no more. The hopper holds hopper portions of one kind from grinds. Power is read again every sample_h game hours, and a catch-up over many hours reads it at up to max_samples points; a mill is redrawn when its power moves by redraw_share. Mills stand apart_m from each other. water: the wheel (radius_m, width_m wide, its paddles dipped dip_m) goes in water at least min_depth_m deep beside the bank (in the first such column out to reach_blocks, past a shallow edge), at most max_bank_m below the bank top; an undershot wheel needs the current to run past it (at most max_along along the axle), a breastshot one a spill of at least min_head_m within 2 blocks, and takes share of the water over it. wind: sails sail_m long on a hub hub_m above the ground (swept area pi r squared), turned into the wind when it veers turn_deg away. spin_rad_s: how fast the wheel or sails are drawn turning at the full max_w (slower with less, after a square root), and min_spin_rad_s once turning at all.",
+		"kj_per_kg": 80.0,
 		"min_w": 10.0,
 		"max_w": 2500.0,
 		"hopper": 128,
@@ -198,21 +198,24 @@
 	},
 
 	"power": {
-		"_about": "Shafts, gears and rope belts carrying a mill's power to machines (Block, question 1520; DriveTrain). Every drive shaft passes on 1 - loss_shaft of what reaches it, a gear box 1 - loss_gear, a pulley 1 - loss_pulley, and a belt 1 - belt.loss. Shafts turn shaft_m above the ground. belt: tied from items (rope), at least min_m and at most max_m between the pulleys' wheels, one item for every m_per_item metres of rope (twice the span).",
+		"_about": "Shafts, gears and rope belts carrying a mill's power to machines (Block, question 1520; DriveTrain). Every drive shaft passes on 1 - loss_shaft of what reaches it, a gear box 1 - loss_gear, a pulley 1 - loss_pulley, a clutch thrown in 1 - loss_clutch, and a belt 1 - belt.loss. A network carries at most the carries_w of its weakest shaft, gear box, pulley or clutch (the item's carries_w, or carries_w here when it names none): wooden pieces about 4 horsepower, metal ones (Block, question 1524: metal shafts and gears transmit more power; not made yet) metal_carries_w. Shafts turn shaft_m above the ground. belt: tied from items (rope), at least min_m and at most max_m between the pulleys' wheels, one item for every m_per_item metres of rope (twice the span).",
 		"loss_shaft": 0.01,
 		"loss_gear": 0.04,
 		"loss_pulley": 0.01,
+		"loss_clutch": 0.02,
+		"carries_w": 3000.0,
+		"metal_carries_w": 15000.0,
 		"shaft_m": 0.5,
 		"belt": {"items": ["rope", "cordage"], "loss": 0.05, "min_m": 1.5, "max_m": 8.0, "m_per_item": 4.0}
 	},
 
 	"machines": {
-		"_about": "Machines driven by mill power (Machines; Block's questions 1521-1523). Each asks for up to max_w while it has work and stalls when less than min_w reaches it; a batch takes its weight in kg times kj_per_kg of work (a stamp mill's 40 kJ a kilogram is about what one horsepower stamping a ton and a half a day gives). hopper: most it holds; height_cells: its height in half-metre cells, kept clear. thresher: fan_share of the work for grain already threshed by hand. rope_walk: lays twine or rope from what lays names, rope_m of walk for each one laid at once (walk_min_m to walk_max_m of clear level walk), and lay_kj for walking the top down each time.",
-		"stamp_mill": {"min_w": 60.0, "max_w": 800.0, "kj_per_kg": 40.0, "hopper": 64, "height_cells": 5,
+		"_about": "Machines driven by mill power (Machines; Block's questions 1521-1523). Each asks for up to max_w while it has work and stalls when less than min_w reaches it; a batch takes its weight in kg times kj_per_kg of work (Block, question 1527: faster than the first draft's real-world figures, so the machines clearly beat hand work even on a stream, whose wheel gives 15 to 70 W). hopper: most it holds; height_cells: its height in half-metre cells, kept clear. thresher: fan_share of the work for grain already threshed by hand. rope_walk: lays twine or rope from what lays names, rope_m of walk for each one laid at once (walk_min_m to walk_max_m of clear level walk), and lay_kj for walking the top down each time.",
+		"stamp_mill": {"min_w": 15.0, "max_w": 800.0, "kj_per_kg": 15.0, "hopper": 64, "height_cells": 5,
 			"takes_line": "The stamps crush what the crushing stone does: ore, rubble, bone and shells."},
-		"thresher": {"min_w": 50.0, "max_w": 1500.0, "kj_per_kg": 15.0, "fan_share": 0.2, "hopper": 128, "height_cells": 3,
+		"thresher": {"min_w": 15.0, "max_w": 1500.0, "kj_per_kg": 6.0, "fan_share": 0.2, "hopper": 128, "height_cells": 3,
 			"takes_line": "The drum threshes ears of grain, and the fan tosses threshed grain."},
-		"rope_walk": {"min_w": 20.0, "max_w": 400.0, "kj_per_kg": 200.0, "lay_kj": 20.0, "hopper": 64, "height_cells": 3,
+		"rope_walk": {"min_w": 10.0, "max_w": 400.0, "kj_per_kg": 80.0, "lay_kj": 8.0, "hopper": 64, "height_cells": 3,
 			"rope_m": 4.0, "walk_min_m": 4.0, "walk_max_m": 24.0,
 			"lays": {"thread": {"item": "twine", "takes": 2, "count": 1}, "cordage": {"item": "rope", "takes": 3, "count": 1}},
 			"takes_line": "The rope walk lays thread into twine and cordage into rope."}
@@ -392,6 +395,17 @@
 			"length_m": 4.0, "min_drop_m": 1.0, "rung_m": 0.4,
 			"climb_mps": 0.75, "side_mps": 0.6, "let_go_push_mps": 1.5,
 			"climb_max_kg": 25.0
+		},
+		"bridge": {
+			"_about": "A rope bridge strung between two pairs of posts or trees, one pair side by side at each end (RopeBridges). The deck runs between the pairs; it must be min_span_m to max_span_m long, one end at most max_rise of its length above the other, and it sags sag_per_m of its length in the middle. It takes ropes_per_m ropes (at least 2) and slats_per_m slats a metre, of the first kind in 'slats' the builder carries enough of. width_m wide, hand ropes rail_m above the deck, a solid slat every slat_step_m.",
+			"min_span_m": 2.0, "max_span_m": 12.0, "max_rise": 0.25, "sag_per_m": 0.05,
+			"ropes_per_m": 1.0, "slats_per_m": 2.0, "slats": ["plank", "pole"],
+			"width_m": 0.8, "rail_m": 1.0, "slat_step_m": 0.25
+		},
+		"hoist": {
+			"_about": "A hoist: a pulley block hung under a beam or ledge with a rope down to a hook (Hoists; Block, question 1740). It takes one rope, reaching at most rope_m down to the ground and at least min_drop_m. One pulley lifts lift_kg on the hook; a second (a block and tackle) lifts tackle_mult times as much at 1/tackle_mult the speed. Holding the left mouse button on it hauls the hook haul_mps up (sneaking lets it down), a pull every pull_s. The hook holds hook_stacks stacks of goods, or one log lying within log_reach_m of it.",
+			"rope_m": 12.0, "min_drop_m": 1.5, "lift_kg": 50.0, "tackle_mult": 2.0,
+			"haul_mps": 0.5, "pull_s": 0.4, "hook_stacks": 4, "log_reach_m": 2.0
 		}
 	}
 }

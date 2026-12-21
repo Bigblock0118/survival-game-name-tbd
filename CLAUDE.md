@@ -223,7 +223,7 @@ Systems, one file each:
 - [Inventory, off-hand and carrying](docs/design/inventory.md): hotbar, back container, wear slots, off-hand, stack sizes, stick bundles (`Bundles`), weight, setting things down on the ground and picking piles up, one or all (`GroundSpots`).
 - [Lying snow and ice](docs/design/snow-and-ice.md): lying snow, pond ice, frozen traps, snow and ice views.
 - [Maps](docs/design/maps.md): map tiers, marking, reading, the live bark and slab minimaps, wear, how a page is drawn (`MapSurface`, `MapCanvas`), named signs (`MapSigns`).
-- [Mechanical power: shafts, gears, belts and machines](docs/design/mechanical-power.md): shafts, gear boxes and rope belts carrying a mill's power to the stamp mill, threshing drum and rope walk (`DriveTrain`, `Machines`, `DriveViews`).
+- [Mechanical power: shafts, gears, belts and machines](docs/design/mechanical-power.md): shafts, gear boxes, clutches and rope belts carrying a mill's power to the stamp mill, threshing drum and rope walk, the clutch lifting a grinding mill's stones out of gear (`DriveTrain`, `Machines`, `DriveViews`).
 - [Mills: waterwheels and windmills](docs/design/mills.md): the waterwheel mill and post windmill grinding grain by water or wind power, their voxel models and turning parts (`Mills`, `MillViews`).
 - [Mining, fire-setting, cave-ins and crushing](docs/design/mining.md): antler pick, stone maul, cracked rock, roofs and beam frames, crushing, washing crushed ore.
 - [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow (cell by cell too), the water shader, water at its edges (half blocks, steps, falls, smooth slanted falls), tapered banks and the shallow ring, chert on the banks.
@@ -239,7 +239,7 @@ Systems, one file each:
 - [Quarter-block terrain](docs/design/quarter-block-terrain.md): half-height ground blocks, so hills rise in 0.5 m steps.
 - [Regions built on demand](docs/design/regions-on-demand.md): building regions near players and in the background, chunk dictionary.
 - [Rock and soil traits](docs/design/rock-and-soil.md): geology, faults, copper ore, soil traits.
-- [Rope ladders, bridges and hoists](docs/design/rope-works.md): rope ladders hung over an edge and climbing them (`RopeLadders`, `Climbing`, `LadderVoxels`); bridges and hoist pulleys to follow.
+- [Rope ladders, bridges and hoists](docs/design/rope-works.md): rope ladders hung over an edge and climbing them (`RopeLadders`, `Climbing`, `LadderVoxels`), rope bridges strung between pairs of posts or trees (`RopeBridges`, `BridgeVoxels`), hoists with a hook and a block and tackle (`Hoists`, `HoistVoxels`).
 - [Seasons, climate and local weather](docs/design/seasons-and-weather.md): calendar, climate by latitude, local weather and wind, rain effects, fixed climate in tests.
 - [Season look: autumn colour and winter](docs/design/season-look.md): the `season_look` shader global, leaf colour and fall, straw grass, dormant winter plant stages.
 - [Shapes, posts and support](docs/design/shapes.md): non-cube block shapes, posts, two-block beds and bedding, generated pieces (`Shapes.stamp_generated`), support and falling.

@@ -1492,6 +1492,19 @@ func _mark_edit(c: ChunkData, bx: int, by: int, bz: int) -> void:
 	if lz == 15: _dirty_neighbor(c.coord + Vector3i(0, 0, 1))
 
 
+## Redraw the chunks holding the blocks one up and one to the side of b, where
+## an edit at b doesn't reach them: a ridge beam there draws the roof piece at
+## b carried on to it (`ChunkMesher.ridge_carry`).
+func redraw_above_sides(b: Vector3i) -> void:
+	if b.y & 15 != 15:
+		return
+	var up := Vector3i(b.x >> 4, (b.y >> 4) + 1, b.z >> 4)
+	if b.x & 15 == 0: _dirty_neighbor(up + Vector3i(-1, 0, 0))
+	if b.x & 15 == 15: _dirty_neighbor(up + Vector3i(1, 0, 0))
+	if b.z & 15 == 0: _dirty_neighbor(up + Vector3i(0, 0, -1))
+	if b.z & 15 == 15: _dirty_neighbor(up + Vector3i(0, 0, 1))
+
+
 func _dirty_neighbor(cc: Vector3i) -> void:
 	var n := _chunk_raw(cc)
 	if n != null:

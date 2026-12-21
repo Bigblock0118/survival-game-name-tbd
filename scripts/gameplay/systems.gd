@@ -36,6 +36,8 @@ static func _list() -> Array:
 		Machines,
 		JuicePress,
 		RopeLadders,
+		RopeBridges,
+		Hoists,
 	]
 
 
@@ -47,9 +49,12 @@ static func _db() -> Dictionary:
 	var types := {}
 	var systems: Array = []
 	var views: Array = []
+	var colliders: Array = []
 	for s in _list():
 		var h: Dictionary = s.system_hooks()
 		systems.append(h)
+		if h.get("colliders") is Callable:
+			colliders.append(h["colliders"])
 		var tt: Dictionary = h.get("types", {})
 		for t in tt:
 			assert(not types.has(t), "Systems: type %s registered twice" % t)
@@ -57,7 +62,7 @@ static func _db() -> Dictionary:
 		for v in h.get("views", []):
 			if not v in views:
 				views.append(v)
-	var db := {"types": types, "systems": systems, "views": views}
+	var db := {"types": types, "systems": systems, "views": views, "colliders": colliders}
 	Engine.set_meta(META, db)
 	return db
 
@@ -106,6 +111,13 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	return c.call(a, pid, id, e) if c.is_valid() else {}
 
 
+## One step of hold E on the entity (TakeUp): its own "take_step" hook
+## when its E does something else (a clutch's lever), otherwise its E.
+static func take_step(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var c := hook(str(e.get("type", "")), "take_step")
+	return c.call(a, pid, id, e) if c.is_valid() else interact(a, pid, id, e)
+
+
 ## The curing pass for one entity (Gathering.cure_entity): true when its
 ## system stepped it and it changed.
 static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool:
@@ -142,6 +154,35 @@ static func is_kit(item: String) -> bool:
 		if p is Array and (p[0] as Callable).call(item):
 			return true
 	return false
+
+
+## True when some registered system has a use for `item` right-clicked at
+## `target` itself (its "place_on" hook: a rope onto a post ties a bridge),
+## not as a kit (RightClick.sends).
+static func wants_place_on(a: GameAuthority, item: String, target: Dictionary) -> bool:
+	for h in _db()["systems"]:
+		var p = h.get("place_on")
+		if p is Array and (p[0] as Callable).call(a, item, target):
+			return true
+	return false
+
+
+## The first system with a use for `item` right-clicked at `target`
+## (PlaceUses.route). {} when none.
+static func place_on(a: GameAuthority, pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
+	for h in _db()["systems"]:
+		var p = h.get("place_on")
+		if p is Array and (p[0] as Callable).call(a, item, target):
+			return (p[1] as Callable).call(a, pid, addr, target)
+	return {}
+
+
+## Solid boxes from registered systems near `pos`, added to `out`, for the
+## mover (EntityManager.colliders_near; a rope bridge's deck). Read only, so
+## clients run it too.
+static func add_colliders(entities: EntityManager, pos: Vector3, out: Array) -> void:
+	for f in _db()["colliders"]:
+		(f as Callable).call(entities, pos, out)
 
 
 ## Seconds between left-click swings at the entity (swing_seconds), or -1.0

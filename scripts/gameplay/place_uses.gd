@@ -151,6 +151,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Sluices.set_in_stream(a, pid, addr, target)
 	if Systems.is_kit(item):
 		return Systems.place_item(a, pid, addr, item, target)   # a registered system's kit (mills, shafts, machines, the press)
+	if Systems.wants_place_on(a, item, target):
+		return Systems.place_on(a, pid, addr, item, target)   # a registered system's own use for it (a rope onto a post ties a bridge)
 	if Mining.wants_quench(a, st, target):
 		return Mining.quench(a, pid, addr, target)   # water on fire-set rock (Block, question 602)
 	if WaterContainers.holds_water(item):

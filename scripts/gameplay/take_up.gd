@@ -98,7 +98,7 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 			return Lights.take(a, pid, id, e)
 		_:
 			if Systems.flag(str(e["type"]), "take_up"):
-				return _repeat(a, pid, id, func() -> Dictionary: return Systems.interact(a, pid, id, e), [])   # mills, shafts, machines, the press
+				return _repeat(a, pid, id, func() -> Dictionary: return Systems.take_step(a, pid, id, e), [])   # mills, shafts, machines, the press
 	return a._fail(pid, "")
 
 

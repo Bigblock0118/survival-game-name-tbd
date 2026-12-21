@@ -138,21 +138,42 @@ static func note_power(a: GameAuthority, e: Dictionary, w: float, now: float) ->
 	return _shows_change(old, w)
 
 
+## Joules the millstones of mill `e` take over the last `hours`: all the
+## mill's own power (up to max_w), as last read for a short step or read at
+## up to max_samples points across a long catch-up. Brings "w" up to date.
+static func energy_j(a: GameAuthority, e: Dictionary, hours: float) -> float:
+	var c := cfg()
+	var sample_h := maxf(0.01, float(c.get("sample_h", 0.1)))
+	var now := a.clock.hours
+	if hours <= sample_h and now - float(e.get("w_h", -INF)) < sample_h:
+		return usable_w(float(e.get("w", 0.0))) * hours * 3600.0
+	var n := clampi(ceili(hours / sample_h), 1, int(c.get("max_samples", 8)))
+	var joules := 0.0
+	var w := 0.0
+	for i in n:
+		w = power_at(a, e, now - hours + (float(i) + 0.5) * hours / float(n))
+		joules += usable_w(w) * hours / float(n) * 3600.0
+	note_power(a, e, w, now)
+	return joules
+
+
 ## Grind for the hours since the mill was last stepped. True if anything
 ## the players see changed (a portion ground, the power started, stopped or
-## moved a lot). The millstones take their share of the power: all of it
-## (up to max_w) on their own, or shared with the machines on the mill's
-## shafts and belts (DriveTrain, Block's question 1520).
+## moved a lot). Grinding, the millstones take all the mill's power (up to
+## max_w) and the shafts laid from it get none (Block, question 1473: "when
+## milling it uses all power itself so a clutch is required to disconnect");
+## a clutch thrown in beside the mill lifts the stones out of gear, and the
+## grain waits while the power goes down the shaft (DriveTrain.clutched).
 static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool:
 	if hours <= 0.0:
 		return false
 	Mortars.step_food(a, e, hours, a.clock.hours)   # what waits in the hopper keeps spoiling
-	if loaded(e) <= 0:
+	if loaded(e) <= 0 or DriveTrain.clutched(a, id):
 		return refresh_power(a, e)
 	# The work done over the hours: the power read at up to max_samples
 	# points across them, or the last reading for a short step.
 	var old := float(e.get("w", 0.0))
-	var joules := DriveTrain.energy_j(a, id, hours)
+	var joules := energy_j(a, e, hours)
 	var shown := _shows_change(old, float(e.get("w", 0.0)))
 	if joules <= 0.0:
 		return shown
@@ -397,7 +418,9 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 
 
 ## Player-facing lines: the name, how it turns, the hopper, the flour.
-static func describe(e: Dictionary) -> PackedStringArray:
+## `out_of_gear`: a clutch beside it has lifted the stones out of gear, so
+## its power goes down the shaft (DriveTrain.clutched).
+static func describe(e: Dictionary, out_of_gear := false) -> PackedStringArray:
 	var out := PackedStringArray()
 	var w := float(e.get("w", 0.0))
 	if str(e.get("kind", "")) == "wind":
@@ -406,13 +429,17 @@ static func describe(e: Dictionary) -> PackedStringArray:
 		out.append("Waterwheel mill (%s)" % ("breastshot, below a fall" if str(e.get("wheel", "")) == "breastshot" else "undershot"))
 	if usable_w(w) <= 0.0:
 		out.append("still: %s" % ("too little wind" if str(e.get("kind", "")) == "wind" else "the water is too slow"))
+	elif out_of_gear:
+		out.append("turning, %s down the shaft" % Units.power(w))
 	else:
 		out.append("turning, %s at the stones" % Units.power(usable_w(w)))
+	if out_of_gear:
+		out.append("millstones out of gear: the clutch sends the power to the shafts")
 	var load: Dictionary = e.get("load", {})
 	if load.is_empty():
 		out.append("hopper empty: right-click grain into it")
 	else:
-		var rate := per_hour(load["item"], w)
+		var rate := 0.0 if out_of_gear else per_hour(load["item"], w)
 		out.append("%s in the hopper%s" % [Inventory.label(load).to_lower(), ", about %d an hour" % roundi(rate) if rate > 0.0 else ""])
 	for d in e.get("done", []):
 		out.append("ground: %s" % Inventory.label(d).to_lower())

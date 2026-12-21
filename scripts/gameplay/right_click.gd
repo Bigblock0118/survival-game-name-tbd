@@ -49,7 +49,7 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Embers.is_ember(item) or Traps.is_trap_item(item):
 		return true
-	if Panning.wants(item, target) or Sluices.is_sluice_item(item) or Systems.is_kit(item):
+	if Panning.wants(item, target) or Sluices.is_sluice_item(item) or Systems.is_kit(item) or Systems.wants_place_on(a, item, target):
 		return true
 	if Farming.wants(a, item, target):
 		return true

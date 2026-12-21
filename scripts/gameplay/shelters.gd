@@ -252,6 +252,10 @@ static func block_insulation(world: VoxelWorld, b: Vector3i) -> float:
 	var v := VoxelDefs.insulation(m)
 	if not VoxelDefs.is_shape(m):
 		return v
+	# A bare ridge beam under the roof keeps heat in like the roof over it.
+	var over := Roofs.ridge_coverings(world, b, m)
+	if not over.is_empty():
+		return minf(block_insulation(world, over[0]), block_insulation(world, over[1]))
 	var at := Shapes.base_block(world, b, m)
 	# Roof pieces: extra layers and what the covering is made of (Roofs,
 	# Block's questions 105 and 106).
@@ -455,7 +459,9 @@ static func _half_cells(world: VoxelWorld, x: int, y: int, z: int, seal: bool) -
 		return false
 	var m := world.get_block(x, y, z)
 	if m != VoxelDefs.SUBDIV:
-		return VoxelDefs.seals(m) if seal else VoxelDefs.covers(m)
+		if VoxelDefs.seals(m) if seal else VoxelDefs.covers(m):
+			return true
+		return Roofs.ridge_closed(world, Vector3i(x, y, z), m)
 	var n := 0
 	for c in world.get_cells(x, y, z):
 		if VoxelDefs.solid(c):

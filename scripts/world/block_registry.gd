@@ -240,7 +240,8 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	piece.resize(size)
 	var piece_models: Array[String] = []
 	# Roof joins for the mesher (BuildingJoins): 1 a ridge cap along x, 2 a
-	# ridge cap along z, 3 a sloped roof covering, 0 anything else.
+	# ridge cap along z, 3 a sloped roof covering, 4 and 5 a bare
+	# beam along x or z, 0 anything else.
 	var roof_kind := PackedByteArray()
 	roof_kind.resize(size)
 	# How worn a ground top is (trails; `worn` in blocks.json): the mesher
@@ -383,11 +384,13 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 			roof_kind[s] = 2 if (names[s] as String).contains("axis=z") else 1
 		elif tn.ends_with("_roof"):
 			roof_kind[s] = 3
+		elif tn == "beam":
+			roof_kind[s] = 5 if (names[s] as String).contains("axis=z") else 4
 		carries[s] = 1 if bool(bd.get("carries", false)) else 0
 		light_only[s] = 1 if bool(bd.get("light_only", false)) else 0
 		worn[s] = clampi(int(bd.get("worn", 0)), 0, 15)
 		if shape[s] > 0:
-			step[s] = _step_mode(bd, tn, state_boxes[s], state_slopes[s], roof_kind[s], errors)
+			step[s] = _step_mode(bd, tn, state_boxes[s], state_slopes[s], roof_kind[s] if roof_kind[s] < 4 else 0, errors)
 		hangs[s] = 1 if bool(bd.get("hangs", false)) else 0
 		drops[s] = String(bd.get("drops", ""))
 		var is_open: bool = (names[s] as String).contains("open=true")

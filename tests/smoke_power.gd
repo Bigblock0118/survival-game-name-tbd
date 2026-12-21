@@ -25,23 +25,28 @@ static func run(t, site: Vector3i) -> void:
 			_take_back(t, a, ids)
 		_rope_walk(t, a, site)
 		_thresher(t, a, site)
+		_clutch(t, a, site)
 	_views(t)
 	t._clear_inv()
 	t._stand(saved_pos)
 
 
 static func _numbers(t) -> void:
-	for rid in ["line_shaft", "gear_box", "belt_pulley", "stamp_mill", "threshing_drum", "rope_walk_jack"]:
+	for rid in ["line_shaft", "gear_box", "belt_pulley", "drive_clutch", "stamp_mill", "threshing_drum", "rope_walk_jack"]:
 		var r := GameData.recipe(rid)
 		t.check(not r.is_empty() and str(r["output"]) == rid, "%s has a recipe" % rid)
 		if r.is_empty():
 			continue
-		# Like the mills (Block, question 1470), the drive's parts are hewn with copper.
 		var first: Dictionary = Crafting.stages(r)[0]
-		t.check(Crafting.tool_ok(first, "copper_adze") and not Crafting.tool_ok(first, "hafted_stone_adze"),
-			"%s: its first step needs a copper edge" % rid)
+		if DriveTrain.is_drive_item(rid):
+			# Block, question 1524: wooden shafts and gears now, with stone tools.
+			t.check(Crafting.tool_ok(first, "hafted_stone_adze"), "%s: hewn with a stone adze" % rid)
+		else:
+			# Like the mills (Block, question 1470), the machines are hewn with copper.
+			t.check(Crafting.tool_ok(first, "copper_adze") and not Crafting.tool_ok(first, "hafted_stone_adze"),
+				"%s: its first step needs a copper edge" % rid)
 	t.check(DriveTrain.is_drive_item("line_shaft") and DriveTrain.is_drive_item("gear_box") and DriveTrain.is_drive_item("belt_pulley")
-		and not DriveTrain.is_drive_item("stamp_mill"), "shafts, gear boxes and pulleys are drive pieces")
+		and DriveTrain.is_drive_item("drive_clutch") and not DriveTrain.is_drive_item("stamp_mill"), "shafts, gear boxes, pulleys and clutches are drive pieces")
 	t.check(Machines.is_machine_item("stamp_mill") and Machines.is_machine_item("threshing_drum") and Machines.is_machine_item("rope_walk_jack"),
 		"the stamp mill, threshing drum and rope-making frame are machines")
 	t.check(Machines.lays_at_once(4.0) == 1 and Machines.lays_at_once(12.0) == 3 and Machines.lays_at_once(13.9) == 3,
@@ -103,19 +108,26 @@ static func _drive(t, a: GameAuthority, site: Vector3i) -> Dictionary:
 	print("  power: networks built in %.0f us, cached look %.1f us" % [built_us, cached_us])
 	t.check(cached_us < 20.0 and built_us < 5000.0, "finding a piece's network costs little (built %.0f us, kept %.1f us)" % [built_us, cached_us])
 	t.check(n == a.drive_nets, "the host keeps its networks on the authority")
+	t.check(is_equal_approx(float(net.get("cap_w", 0.0)), float(GameData.item("line_shaft")["carries_w"])) and DriveTrain.carries_w(a.entities.get_entity(ids["gear"])) <= float(DriveTrain.cfg()["metal_carries_w"]),
+		"a network of wooden shafts carries no more than its weakest piece (question 1524)")
 	return ids
 
 
-## The millstones and a machine share the mill's power by what each asks.
+## A grinding mill keeps all its power for its own stones (Block, question
+## 1473); with an empty hopper it feeds the shafts.
 static func _sharing(t, a: GameAuthority, ids: Dictionary) -> void:
 	var mill := a.entities.get_entity(ids["mill"])
 	var net := DriveTrain.net_for(a, ids["mill"])
 	var sh := DriveTrain.shares(a.entities, net, 1000.0)
 	t.check(sh.is_empty(), "with nothing to work, nothing takes power")
-	mill["load"] = Quality.make_stack("einkorn_grain", 50)
-	sh = DriveTrain.shares(a.entities, net, 1000.0)
-	t.check(absf(float(sh.get(ids["mill"], 0.0)) - 1000.0) < 0.01, "the millstones alone take all the power")
 	mill["w"] = 500.0
+	mill["w_h"] = a.clock.hours
+	t.check(DriveTrain.feeds(a.entities, net, ids["mill"]) and is_equal_approx(DriveTrain.power_now(a.entities, net), 500.0),
+		"a mill with an empty hopper sends its power down the shafts")
+	mill["load"] = Quality.make_stack("einkorn_grain", 50)
+	t.check(not DriveTrain.feeds(a.entities, net, ids["mill"]) and DriveTrain.power_now(a.entities, net) == 0.0,
+		"a grinding mill keeps all its power for its stones: none goes down the shafts")
+	mill["w"] = 200.0
 	mill["w_h"] = a.clock.hours
 	Mills.step(a, ids["mill"], mill, 0.1)
 	var flour := 0
@@ -149,18 +161,24 @@ static func _machines(t, a: GameAuthority, ids: Dictionary) -> void:
 	t.check(bool(r.get("ok", false)) and Machines.loaded(me) == takes * 4, "%s goes into the stamp mill" % crushable)
 	var dm := DriveTrain.demand(me)
 	t.check(float(dm[1]) == float(Machines.cfg("stamp_mill")["max_w"]), "a stamp mill with work asks for its max_w")
-	# The millstones and the stamps share 1000 W by what each asks.
+	# While the mill grinds, its stones take everything and the stamps stand
+	# (Block, question 1473: a clutch is needed to send the power on).
 	mill["load"] = Quality.make_stack("einkorn_grain", 50)
+	mill["w"] = 800.0
+	mill["w_h"] = a.clock.hours
+	t.check(DriveTrain.energy_j(a, ids["machine"], 0.1) == 0.0, "while the mill grinds, no power reaches the stamps")
+	mill["load"] = {}
 	var net := DriveTrain.net_for(a, ids["machine"])
 	var sh := DriveTrain.shares(a.entities, net, 1000.0)
-	var asked := float(Mills.cfg()["max_w"]) + float(Machines.cfg("stamp_mill")["max_w"])
-	t.check(absf(float(sh.get(ids["mill"], 0.0)) - 1000.0 * float(Mills.cfg()["max_w"]) / asked) < 0.5
-		and absf(float(sh.get(ids["machine"], 0.0)) - 1000.0 * float(Machines.cfg("stamp_mill")["max_w"]) / asked * float(net["eta"][ids["machine"]])) < 0.5,
-		"the millstones and the stamps share the power by what each asks")
-	sh = DriveTrain.shares(a.entities, net, 100.0)
-	t.check(not sh.has(ids["machine"]) and absf(float(sh.get(ids["mill"], 0.0)) - 100.0) < 0.01,
-		"too little power stalls the stamps, and the millstones get it all")
-	mill["load"] = {}
+	t.check(absf(float(sh.get(ids["machine"], 0.0)) - 800.0 * float(net["eta"][ids["machine"]])) < 0.5,
+		"with the hopper empty the stamps take what they ask, less the shafts' friction")
+	var weak := net.duplicate()
+	weak["cap_w"] = 300.0
+	sh = DriveTrain.shares(a.entities, weak, 1000.0)
+	t.check(absf(float(sh.get(ids["machine"], 0.0)) - 300.0 * float(net["eta"][ids["machine"]])) < 0.5,
+		"no more than the weakest piece carries goes through the shafts")
+	sh = DriveTrain.shares(a.entities, net, 10.0)
+	t.check(not sh.has(ids["machine"]), "too little power stalls the stamps")
 	# 800 W at the mill for an hour crushes the lot.
 	mill["w"] = 800.0
 	mill["w_h"] = a.clock.hours
@@ -333,10 +351,96 @@ static func _thresher(t, a: GameAuthority, site: Vector3i) -> void:
 	_clear_beside(t, a, ids)
 
 
+## A clutch beside a mill (Block, question 1473): thrown in, it lifts the
+## millstones out of gear and sends the power on to a stamp mill; thrown
+## out, the stones grind and the run beyond stands. Hold E picks it up.
+static func _clutch(t, a: GameAuthority, site: Vector3i) -> void:
+	var y := site.y
+	var mill := {"type": Mills.TYPE, "kind": "wind", "pos": Vector3(site.x + 0.5, y + 1, site.z + 0.5), "yaw": 0.0, "load": {}, "work": 0.0,
+		"done": [], "w": 400.0, "w_h": a.clock.hours, "stack": Quality.make_stack(Mills.WIND_ITEM)}
+	var mid := a.entities.add(mill)
+	t._clear_inv()
+	t._stand(Vector3(site.x + 1.5, y + 1, site.z + 2.5))
+	a.give(1, "drive_clutch", 1)
+	a.give(1, "stamp_mill", 1)
+	t._select("drive_clutch")
+	var r := a.request_place(1, "", t._top_target(Vector3i(site.x + 1, y, site.z)))
+	t.check(bool(r.get("ok", false)) and str(r.get("kind", "")) == "clutch" and bool(r.get("linked", false)),
+		"a clutch is laid beside the mill and joins its drive (%s)" % r.get("reason", ""))
+	if not bool(r.get("ok", false)):
+		a.entities.remove(mid)
+		return
+	var cid := int(r["id"])
+	var ce := a.entities.get_entity(cid)
+	t.check(str(ce.get("axis", "")) == "x" and DriveTrain.engaged(ce), "it lies toward the mill, thrown in")
+	t._select("stamp_mill")
+	var m := a.request_place(1, "", t._top_target(Vector3i(site.x + 2, y, site.z)))
+	t.check(bool(m.get("ok", false)) and bool(m.get("linked", false)), "a stamp mill beyond the clutch is in gear (%s)" % m.get("reason", ""))
+	if not bool(m.get("ok", false)):
+		_clear_clutch(t, a, mid, cid, -1)
+		return
+	var sid := int(m["id"])
+	var me := a.entities.get_entity(sid)
+	t.check(DriveTrain.mill_beside(a, ce) == mid and DriveTrain.clutched(a, mid), "thrown in beside the mill, the clutch lifts its millstones out of gear")
+	var crushable := ""
+	for it in ["copper_ore", "bone", "granite_rubble"]:
+		if Machines.accepts("stamp_mill", it):
+			crushable = it
+			break
+	if crushable != "":
+		me["load"] = Quality.make_stack(crushable, 4)
+	mill["load"] = Quality.make_stack("einkorn_grain", 20)
+	mill["w"] = 400.0
+	mill["w_h"] = a.clock.hours
+	if crushable != "":
+		t.check(DriveTrain.energy_j(a, sid, 0.1) > 0.0, "with grain in the hopper, the clutch still sends the mill's power to the stamps")
+	Mills.step(a, mid, mill, 0.1)
+	t.check((mill["done"] as Array).is_empty() and Mills.loaded(mill) == 20, "the millstones out of gear grind nothing")
+	var lines := Mills.describe(mill, true)
+	t.check("".join(lines).contains("out of gear"), "the mill's target box says its stones are out of gear")
+	t.check(DriveTrain.describe(a, ce)[0] == "Clutch", "the target box names the clutch")
+	# E throws it out: the stones grind, the run beyond is parted.
+	r = a.request_interact(1, {"kind": "entity", "id": cid})
+	t.check(str(r.get("action", "")) == "clutch_out" and not DriveTrain.engaged(ce) and not DriveTrain.clutched(a, mid),
+		"E throws the clutch out and the millstones drop back into gear")
+	var net := DriveTrain.net_for(a, sid)
+	t.check(net.is_empty() or (net["sources"] as Array).is_empty(), "thrown out, the clutch parts the run: the stamp mill is out of the drive")
+	t.check(DriveTrain.energy_j(a, sid, 0.1) == 0.0, "no power reaches the stamps past a clutch thrown out")
+	mill["w"] = 400.0
+	mill["w_h"] = a.clock.hours
+	Mills.step(a, mid, mill, 0.1)
+	t.check(not (mill["done"] as Array).is_empty(), "the millstones in gear grind again")
+	# Drawn thrown out: the half against the mill turns with its wheel, the
+	# driven shaft and sliding half stand (Block: "connect and disconnect clearly").
+	mill["w"] = 400.0
+	var dv := DriveViews.new()
+	var root := Node3D.new()
+	dv.build(ce, root)
+	dv.process(DriveViews.RATE_S, a.entities, Vector3.ZERO, false)
+	var sides: Array = dv._pieces[cid]["sides"]
+	t.check(float(sides[0]["rate"]) > 0.0 and is_zero_approx(float(sides[1]["rate"])),
+		"thrown out, the clutch's half against the mill turns and the far half stands (%.2f, %.2f)" % [float(sides[0]["rate"]), float(sides[1]["rate"])])
+	root.free()
+	r = a.request_interact(1, {"kind": "entity", "id": cid})
+	t.check(str(r.get("action", "")) == "clutch_in" and DriveTrain.engaged(ce) and DriveTrain.clutched(a, mid), "E throws it back in")
+	_clear_clutch(t, a, mid, cid, sid)
+
+
+static func _clear_clutch(t, a: GameAuthority, mid: int, cid: int, sid: int) -> void:
+	t._clear_inv()
+	var r := TakeUp.route(a, 1, {"kind": "entity", "id": cid})
+	t.check(bool(r.get("ok", false)) and a.entities.get_entity(cid).is_empty() and a.count_item(1, "drive_clutch") == 1,
+		"hold E picks the clutch up (its E only throws the lever)")
+	if sid > 0:
+		a.entities.remove(sid)
+	a.entities.remove(mid)
+	t._clear_inv()
+
+
 static func _views(t) -> void:
 	DriveViews.prewarm()
 	for key in ["bearings", "shaft", "gear.frame", "gear.cog", "pulley.wheel", "rope", "stamp.frame", "stamp.cams", "stamp.stem",
-			"thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top"]:
+			"thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
 		var m := DriveViews.part_mesh(key)
 		t.check(m != null and m.get_surface_count() == 1, "the power part %s is one voxel mesh" % key)
 	t.check(DriveViews.part_mesh("shaft") == DriveViews.part_mesh("shaft"), "power parts are built once and shared")
@@ -376,5 +480,30 @@ static func _views(t) -> void:
 		if ch is MeshInstance3D and (ch as MeshInstance3D).mesh == DriveViews.part_mesh("rope"):
 			ropes += 1
 	t.check(ropes == 2, "a belted pulley draws the belt's two strands to the other wheel")
+	var ce := {"id": 9104, "type": "drive", "kind": "clutch", "axis": "x", "pos": Vector3(0, 10, 0), "engaged": true}
+	var root3 := Node3D.new()
+	dv.build(ce, root3)
+	var lever_in: float = (root3.get_node("frame/lever") as Node3D).rotation.z
+	var collar_in: float = (root3.get_node("frame/clutch_collar") as Node3D).position.x
+	ce["engaged"] = false
+	var root4 := Node3D.new()
+	dv.build(ce, root4)
+	t.check(not is_equal_approx(lever_in, (root4.get_node("frame/lever") as Node3D).rotation.z)
+		and collar_in < (root4.get_node("frame/clutch_collar") as Node3D).position.x, "a clutch thrown out draws its lever back and its sliding half off the dogs")
+	t.check(root3.get_node_or_null("frame/clutch_shaft") != null and (dv._pieces[9104]["sides"] as Array).size() == 2,
+		"a clutch draws its driving half and its driven shaft as two sides that can turn apart")
+	# Block, 2026-12-21: "make it connect and disconnect clearly": a throw
+	# slides the half across over DriveViews.THROW_S instead of jumping.
+	ce["engaged"] = true
+	t.check(dv.update(ce), "throwing a clutch keeps its node and slides it over")
+	var col4: Node3D = root4.get_node("frame/clutch_collar")
+	var out_x := col4.position.x
+	dv.process(DriveViews.THROW_S * 0.5, null, Vector3.ZERO, false)
+	var mid_t := dv.throw_of(9104)
+	t.check(mid_t > 0.2 and mid_t < 0.8 and col4.position.x < out_x and col4.position.x > collar_in, "halfway through a throw the half is halfway along (%.2f)" % mid_t)
+	dv.process(DriveViews.THROW_S, null, Vector3.ZERO, false)
+	t.check(is_zero_approx(dv.throw_of(9104)) and is_equal_approx(col4.position.x, collar_in), "the throw ends with the dogs meshed")
 	root.free()
 	root2.free()
+	root3.free()
+	root4.free()
