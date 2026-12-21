@@ -91,10 +91,10 @@ Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB 
 | Progression aids | Six immersive ways to learn the early game: inspect thoughts, abandoned camps, rock carvings, a journal, clues in the world, teaching in co-op (decided by Block, 2026-12-17; see M6 "Immersive progression aids") | First draft built (all six) | [m6-progression-aids](docs/roadmap/m6-progression-aids.md) |
 | Healing | Early healing remedies (asked for by Block, 2026-12-17; "remedies only") | First draft on main | [m4-fire-and-foraging](docs/roadmap/m4-fire-and-foraging.md) |
 | Options and sound | An options menu (graphics, sound, accessibility, gameplay) and ambient sound (asked for by Block, playtest notes 2026-12-17, item 5) | First draft on main | [m6-options-and-sound](docs/roadmap/m6-options-and-sound.md) |
-| Start screen | A start screen and main menu: worlds with their own saves, load, rename, delete, join co-op, options (asked for by Block, 2026-12-19) | First draft built (branch `claude/project-thread-18r4ii`) | [m6-start-menu](docs/roadmap/m6-start-menu.md) |
+| Start screen | A start screen and main menu: worlds with their own saves, load, rename, delete, join co-op, options (asked for by Block, 2026-12-19) | First draft on main | [m6-start-menu](docs/roadmap/m6-start-menu.md) |
 | Water carriers | Buckets and other liquid storage in Stone Age forms (asked for by Block, 2026-12-17; see "Water carriers and liquids") | First draft on main | [water-carriers-and-liquids](docs/roadmap/water-carriers-and-liquids.md) |
 | M8 | Copper bridge | In progress | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
-| M9 | Copper smelting (split from M8 by Block, 2026-12-18; question 284) | First draft built (branch `claude/project-thread-al5pth`) | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
+| M9 | Copper smelting (split from M8 by Block, 2026-12-18; question 284) | First draft on main | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
 | Later | Bronze, iron, kinetics, industry | Not started | [later-ages](docs/roadmap/later-ages.md) |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Ongoing: every current item textured | [art-and-textures](docs/roadmap/art-and-textures.md) |
 | HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | First draft built | [hud-and-equipment](docs/roadmap/hud-and-equipment.md) |
@@ -178,6 +178,7 @@ Open questions are in `docs/questions/`, one file per group, named after the fir
 A question stays open until Block or Kyle answers it; don't pick an answer for one.
 When it is answered, mark it answered in place, with who answered and the date, and record the decision in the plan file it belongs to.
 Never renumber or delete a question, so references to its number stay valid.
+The smoke test refuses a number used twice (`tests/smoke_question_numbers.gd`, asked for by Block, 2026-12-21); seven already were and stay as they are (580, 910 and 1040 to 1044), so cite those with their file.
 
 - **Each feature owns a range of question numbers.** Before adding questions, look at the file names in `docs/questions/` on `main` and on every open pull request, and take the next free block of ten above the highest number in use (for example, if 570 to 573 are taken, start at 580).
   Create `docs/questions/q<first>-<topic>.md` for it, and add later questions from the same feature to that file while the block lasts.

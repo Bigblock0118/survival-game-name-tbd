@@ -55,3 +55,8 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 
 - Daubed walls and log walls are drawn from their block shapes; `BuildingJoins` doesn't stretch them to posts or fill under roofs as it does wattle and bark panels.
 - No drying time for daub or cob, no weathering of bough roofs.
+
+## Data checks
+
+- `GameData._validate_item` checks the item keys these systems read, so a renamed block fails at startup instead of making the use do nothing in play (added in the 2026-12-21 bug check): `dry_stone` names a block; each `finish` entry's `onto` and `makes` name blocks and `per_block` is at least 1; `tamp` has `power` and `swing` above 0; `lop` has a `tools` list and `per_tree` of at least 1.
+  `bed_rest` (bough beds) is not checked yet.

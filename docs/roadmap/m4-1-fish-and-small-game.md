@@ -202,7 +202,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     - **Large game (forest):** red deer and roe deer run from far off (35 m and 25 m) and fast.
       Skinning gives a hide, jointing gives much meat, bone, sinew, fat and brains; a red deer also gives an **antler** item, kept for antler working (not built).
       Pit traps now take both deer and the boar.
-      Drive fences are not built.
+      Drive fences are built (M4.1 leftovers); they also drive goats and sheep (question 421, `Herding`).
     - **Wild boar (`charge`):** it turns on a player who hurts it or comes within 5 m, runs at them and gores (14 health a hit) until 3 hits or heavy wounds drive it off.
       Tusks are not an item yet.
     - **Red fox:** night and dawn, forest, for its pelt; snares and deadfalls catch it now and then, and it raids placed food stores (`Raiders`).

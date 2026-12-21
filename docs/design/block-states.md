@@ -5,6 +5,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 - Blocks are 16-bit **block states** from `data/blocks.json` (`BlockRegistry`; one state per combination of a type's properties, state 255 reserved).
   Chunks store 1-byte indices into a per-chunk palette (the first 64 states are every chunk's identity palette, so the generator writes raw bytes); uniform chunks share one array.
   Read block properties through `VoxelDefs.solid(m)`, `harvest_class(m)` and friends, or a table fetched once in hot loops; worker threads get tables through snapshots.
+  `BlockRegistry.state_of(type, values)` gives the state for a type's property values; a value left out takes the type's first one, which is looked up only then (reading it for every property made one call cost 0.3 ms, and a camp's lean-to asks about thirty times; found in the 2026-12-21 bug check).
   A sparse per-block data layer (`VoxelWorld.set_block_data`) holds values with the game time they were set.
   Saves store palettes as block names; unknown names load as the `unknown` block.
   Today's 20 blocks must stay first in `blocks.json`, in `VoxelDefs` order.
