@@ -3,7 +3,8 @@
 // shader instead of its node in GDScript each frame (the efficiency audit,
 // 2026-12-21). Per part: the axis and speed (`spin`, radians a second), the
 // angle it had at a time on the shared clock (`spin_at`), and for a stamp a
-// lift in place of a turn (`lift`: metres, phase offset). The CPU sets
+// lift in place of a turn (`lift`: metres, phase offset; below 0, a saw's
+// sash stroking up and down with its crank). The CPU sets
 // these only when a speed changes; the clock is the `spin_time` global.
 // The pixels are worked out before the turn, so they stay on the part.
 shader_type spatial;
@@ -37,6 +38,10 @@ void vertex() {
 		// SpinParts.stamp_lift: up through most of a half turn, then dropped.
 		float ph = mod(ang * 2.0 + lift.y, 6.2831853);
 		VERTEX.y += ph < 6.2831853 * 0.8 ? lift.x * ph / (6.2831853 * 0.8) : 0.0;
+	} else if (lift.x < 0.0) {
+		// SpinParts.stroke_at: a saw's sash worked up and down by a crank,
+		// -lift.x metres top to bottom, at the top when the crank's angle is 0.
+		VERTEX.y += -lift.x * 0.5 * cos(ang + lift.y);
 	} else {
 		float c = cos(ang);
 		float s = sin(ang);

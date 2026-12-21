@@ -61,7 +61,8 @@ static func mesh(key: String, base: Mesh) -> Mesh:
 
 
 ## A part of mesh `base` (key `key`) turning about its own origin on `axis`,
-## or lifted `lift` metres with phase offset `off` (a stamp). Its bounds
+## or lifted `lift` metres with phase offset `off` (a stamp), or, with `lift`
+## below 0, stroked up and down -lift metres by a crank (a saw's sash). Its bounds
 ## cover every angle, and it casts no shadow (a moving shadow redraws the
 ## shadow map).
 static func part(key: String, base: Mesh, axis: Vector3, lift := 0.0, off := 0.0) -> Dictionary:
@@ -75,6 +76,8 @@ static func part(key: String, base: Mesh, axis: Vector3, lift := 0.0, off := 0.0
 		r = maxf(r, box.get_endpoint(i).length())
 	if lift > 0.0:
 		mi.custom_aabb = AABB(box.position, box.size + Vector3(0, lift, 0))
+	elif lift < 0.0:
+		mi.custom_aabb = AABB(box.position + Vector3(0, lift * 0.5, 0), box.size + Vector3(0, -lift, 0))
 	else:
 		mi.custom_aabb = AABB(Vector3(-r, -r, -r), Vector3(r, r, r) * 2.0)
 	var s := {"node": mi, "axis": axis.normalized(), "rate": 0.0, "a0": 0.0, "t0": now(), "lift": lift, "off": off}
@@ -93,6 +96,12 @@ static func angle(s: Dictionary, t := -1.0) -> float:
 static func stamp_lift(s: Dictionary, ang: float) -> float:
 	var ph := fposmod(ang * 2.0 + float(s["off"]), TAU)
 	return float(s["lift"]) * ph / (TAU * LIFT_SHARE) if ph < TAU * LIFT_SHARE else 0.0
+
+
+## A crank-worked part's rise at angle `ang`, metres from mid stroke (the
+## shader does the same): at the top when the crank's angle is 0.
+static func stroke_at(s: Dictionary, ang: float) -> float:
+	return -float(s["lift"]) * 0.5 * cos(ang + float(s["off"]))
 
 
 ## Turn at `rate` from now on, going on from the angle it has reached.

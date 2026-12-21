@@ -512,6 +512,7 @@ def main():
         "bearings": bearings(), "shaft": shaft_rod(), "gear.frame": gear_frame(), "gear.cog": gear_cog(),
         "pulley.wheel": pulley_wheel(), "rope": rope_segment(),
         "clutch.frame": clutch_frame(), "clutch.rod": clutch_rod(), "clutch.shaft": clutch_shaft(), "clutch.collar": clutch_collar(), "clutch.lever": clutch_lever(),
+        "saw.frame": saw_frame(), "saw.crank": saw_crank(), "saw.sash": saw_sash(), "saw.log": saw_log(0.0),
         "stamp.frame": stamp_frame(), "stamp.cams": stamp_cams(), "stamp.stem": stamp_stem(),
         "thresher.case": thresher_case(), "thresher.drum": thresher_drum(),
         "jack.frame": jack_frame(), "jack.whirls": jack_whirls(), "walk.top": walk_top(),
@@ -522,6 +523,7 @@ def main():
     # Where the moving parts' pivots sit on their piece (metres, local axes).
     models["_pivots"] = {"shaft": [0, SHAFT_Y, 0], "gear.cog": [0, SHAFT_Y, 0], "pulley.wheel": [0, SHAFT_Y, 0],
                          "clutch.rod": [0, SHAFT_Y, 0], "clutch.shaft": [0, SHAFT_Y, 0], "clutch.collar": [GAP_X + COLLAR_IN, SHAFT_Y, 0], "clutch.lever": list(LEVER_AT),
+                         "saw.crank": [0, SHAFT_Y, 0], "saw.sash": [0, SAW_SASH_Y, 0], "saw.log": [0, SAW_CARRIAGE_Y, 0],
                          "stamp.cams": [0, CAM_Y, -0.32], "stamp.stem": [0, 0.15, 0], "thresher.drum": [0, 0.85, 0],
                          "jack.whirls": [0, JACK_Y, 0.0]}
     write_lines("assets/models/power_models.json", models)
@@ -537,12 +539,13 @@ def main():
                                      (parts["clutch.collar"], (GAP_X + COLLAR_IN, SHAFT_Y, 0)), (tilted(parts["clutch.lever"], LEVER_TILT), LEVER_AT)]),
         "stamp_mill": place(("stamp.frame", (0, 0, 0)), ("stamp.cams", (0, CAM_Y, -0.32)),
                             ("stamp.stem", (-0.3, 0.15, 0)), ("stamp.stem", (0.0, 0.35, 0)), ("stamp.stem", (0.3, 0.2, 0))),
+        "saw_mill": place(("saw.frame", (0, 0, 0)), ("saw.crank", (0, SHAFT_Y, 0)), ("saw.sash", (0, SAW_SASH_Y, 0))),
         "threshing_drum": place(("thresher.case", (0, 0, 0)), ("thresher.drum", (0, 0.85, 0))),
         "rope_walk_jack": place(("jack.frame", (0, 0, 0)), ("jack.whirls", (0, JACK_Y, 0.0))),
     }
     # On the ground the small pieces lie as they are, the machines as a
     # scaled-down kit, so a dropped one reads as the thing it makes.
-    sizes = {"line_shaft": 0.6, "gear_box": 0.5, "belt_pulley": 0.6, "drive_clutch": 0.6, "stamp_mill": 0.3, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
+    sizes = {"line_shaft": 0.6, "gear_box": 0.5, "belt_pulley": 0.6, "drive_clutch": 0.6, "stamp_mill": 0.3, "saw_mill": 0.28, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
     kits = {k: centred(scaled(g, sizes[k])) for k, g in whole.items()}
     ground = {"_about": "Cell models of the mechanical power items lying on the ground, in voxelized.json's format (standing, no lie), merged by VoxelItems. Colours toned as VoxelShapes tones placed pieces. Made by tools/items/power_art.py; regenerate, don't hand-edit."}
     for k, d in kits.items():

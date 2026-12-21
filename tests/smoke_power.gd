@@ -25,6 +25,7 @@ static func run(t, site: Vector3i) -> void:
 			_take_back(t, a, ids)
 		_rope_walk(t, a, site)
 		_thresher(t, a, site)
+		_saw(t, a, site)
 		_clutch(t, a, site)
 	_views(t)
 	t._clear_inv()
@@ -32,7 +33,7 @@ static func run(t, site: Vector3i) -> void:
 
 
 static func _numbers(t) -> void:
-	for rid in ["line_shaft", "gear_box", "belt_pulley", "drive_clutch", "stamp_mill", "threshing_drum", "rope_walk_jack"]:
+	for rid in ["line_shaft", "gear_box", "belt_pulley", "drive_clutch", "stamp_mill", "saw_mill", "threshing_drum", "rope_walk_jack"]:
 		var r := GameData.recipe(rid)
 		t.check(not r.is_empty() and str(r["output"]) == rid, "%s has a recipe" % rid)
 		if r.is_empty():
@@ -47,8 +48,8 @@ static func _numbers(t) -> void:
 				"%s: its first step needs a copper edge" % rid)
 	t.check(DriveTrain.is_drive_item("line_shaft") and DriveTrain.is_drive_item("gear_box") and DriveTrain.is_drive_item("belt_pulley")
 		and DriveTrain.is_drive_item("drive_clutch") and not DriveTrain.is_drive_item("stamp_mill"), "shafts, gear boxes, pulleys and clutches are drive pieces")
-	t.check(Machines.is_machine_item("stamp_mill") and Machines.is_machine_item("threshing_drum") and Machines.is_machine_item("rope_walk_jack"),
-		"the stamp mill, threshing drum and rope-making frame are machines")
+	t.check(Machines.is_machine_item("stamp_mill") and Machines.is_machine_item("threshing_drum") and Machines.is_machine_item("rope_walk_jack")
+		and Machines.is_machine_item("saw_mill"), "the stamp mill, threshing drum, rope-making frame and saw mill are machines")
 	t.check(Machines.lays_at_once(4.0) == 1 and Machines.lays_at_once(12.0) == 3 and Machines.lays_at_once(13.9) == 3,
 		"a rope walk lays one rope for every 4 m of walk")
 
@@ -351,6 +352,35 @@ static func _thresher(t, a: GameAuthority, site: Vector3i) -> void:
 	_clear_beside(t, a, ids)
 
 
+## The saw mill beside a mill (Block, question 1473: a water-powered saw for
+## planks): raw timber goes in and comes out as planks of the same wood,
+## more of them than splitting gives.
+static func _saw(t, a: GameAuthority, site: Vector3i) -> void:
+	var ids := _beside_mill(t, a, site, "saw_mill", Vector3(site.x - 1.5, site.y + 1, site.z + 1.5))
+	if ids.is_empty():
+		return
+	var e := a.entities.get_entity(ids[1])
+	t.check(str(e.get("kind", "")) == "saw" and not Machines.accepts("saw", "plank") and Machines.accepts("saw", "billet"), "the saw takes raw timber, not planks")
+	t._clear_inv()
+	a.give_stack(1, Quality.make_stack("billet", 3, [{"material": "birch", "condition": "seasoned"}]))
+	t._select("billet")
+	a.request_place(1, "", {"kind": "entity", "id": ids[1]})
+	t.check(Machines.loaded(e) == 3, "raw timber goes onto the saw's carriage")
+	_run(a, ids, e, 2.0)
+	var planks := 0
+	var wood := ""
+	for d in e["done"]:
+		if str(d["item"]) == "plank":
+			planks += int(d["count"])
+			var parts: Array = (d.get("state", {}) as Dictionary).get("parts", [])
+			wood = str((parts[0] as Dictionary).get("material", "")) if not parts.is_empty() else ""
+	var each := int((GameData.item("billet")["saws_into"] as Dictionary)["count"])
+	t.check(Machines.loaded(e) == 0 and planks == 3 * each and wood == "birch", "the saw cuts each piece of birch into %d birch planks (%d, %s)" % [each, planks, wood])
+	t.check(each > int(GameData.recipe("plank")["count"]), "sawing gives more planks than splitting with wedges")
+	t.check(Machines.describe(e)[0] == "Saw mill", "the target box names the saw mill")
+	_clear_beside(t, a, ids)
+
+
 ## A clutch beside a mill (Block, question 1473): thrown in, it lifts the
 ## millstones out of gear and sends the power on to a stamp mill; thrown
 ## out, the stones grind and the run beyond stands. Hold E picks it up.
@@ -440,7 +470,7 @@ static func _clear_clutch(t, a: GameAuthority, mid: int, cid: int, sid: int) -> 
 static func _views(t) -> void:
 	DriveViews.prewarm()
 	for key in ["bearings", "shaft", "gear.frame", "gear.cog", "pulley.wheel", "rope", "stamp.frame", "stamp.cams", "stamp.stem",
-			"thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
+			"thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "saw.frame", "saw.crank", "saw.sash", "saw.log", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
 		var m := DriveViews.part_mesh(key)
 		t.check(m != null and m.get_surface_count() == 1, "the power part %s is one voxel mesh" % key)
 	t.check(DriveViews.part_mesh("shaft") == DriveViews.part_mesh("shaft"), "power parts are built once and shared")
@@ -480,6 +510,23 @@ static func _views(t) -> void:
 		if ch is MeshInstance3D and (ch as MeshInstance3D).mesh == DriveViews.part_mesh("rope"):
 			ropes += 1
 	t.check(ropes == 2, "a belted pulley draws the belt's two strands to the other wheel")
+	# The saw: its crank works the sash up and down (a stroke, not a turn),
+	# and timber on the carriage is drawn while it has some.
+	var we := {"id": 9105, "type": "machine", "kind": "saw", "pos": Vector3(0, 10, 0), "axis": "x", "w": 400.0, "load": {}}
+	var root5 := Node3D.new()
+	dv.build(we, root5)
+	var sash_s: Dictionary = (dv._pieces[9105]["parts"] as Array)[1]
+	t.check(is_equal_approx(SpinParts.stroke_at(sash_s, 0.0), DriveViews.SAW_STROKE * 0.5) and is_equal_approx(SpinParts.stroke_at(sash_s, PI), -DriveViews.SAW_STROKE * 0.5)
+		and root5.get_node_or_null("frame/saw_log") == null, "the saw's sash strokes up and down with its crank, and an empty saw has no timber")
+	we["load"] = Quality.make_stack("billet", 1)
+	t.check(not dv.update(we), "timber put on the saw draws it again")
+	var root6 := Node3D.new()
+	dv.build(we, root6)
+	t.check(root6.get_node_or_null("frame/saw_log") != null, "timber on the saw lies on its carriage")
+	we["w"] = 0.0
+	t.check(dv.update(we), "a loaded saw's power change keeps its node")
+	root5.free()
+	root6.free()
 	var ce := {"id": 9104, "type": "drive", "kind": "clutch", "axis": "x", "pos": Vector3(0, 10, 0), "engaged": true}
 	var root3 := Node3D.new()
 	dv.build(ce, root3)

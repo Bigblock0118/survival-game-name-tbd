@@ -1,4 +1,4 @@
-# Questions 1730 to 1739: the mill's power output and the clutch
+# Questions 1730 to 1739: the mill's power output, the clutch and the saw mill
 
 Raised while building the mill's power output and the clutch (Block, question 1473, 2026-12-21), wooden shafts and gears with stone tools and their power limit (question 1524), and the faster mills and machines (questions 1472 and 1527); design `docs/design/mechanical-power.md`, branch `claude/project-thread-roeg1z`.
 Answered questions stay, marked answered, so their numbers are never reused.
@@ -14,3 +14,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **keep these** until a playtest says otherwise (recommended); (b) faster still; (c) a little slower.
 1733. **How much can wooden and metal shafts carry?** Block decided metal shafts and gears carry more (question 1524). Built: every wooden shaft, gear box, pulley and clutch carries at most 3 kW (about four horsepower), and a network carries no more than its weakest piece; a mill below a dam's fall can give more than that. Metal pieces would carry 15 kW (`metal_carries_w`), but none can be made yet.
       Options: (a) **these numbers, metal shafts and gears with iron working** (recommended); (b) metal pieces sooner, in cast copper or bronze; (c) other numbers.
+1734. **How many planks should the saw mill cut from a piece of raw timber?** Built: 4, twice what splitting with wedges gives (2), at 40 kJ a kilogram of timber, so a 500 W share saws a piece in about four minutes; it works with 30 W to 1.5 kW (Block, question 1473: a water-powered saw for planks).
+      Options: (a) **4, as built** (recommended: a thin blade wastes far less wood than splitting); (b) 3; (c) more, with the timber's size counting.
+1735. **Should sawn planks be their own item?** Built: the saw makes the same plank as splitting (still named "Split plank"), of the timber's wood and condition.
+      Options: (a) **the same item** (recommended for now: every recipe that takes planks takes them); (b) a "sawn plank" item, smoother and better in quality, that recipes accept as well; (c) rename the plank "Plank" so the name fits both.
+1736. **What should the saw's blade be made of?** Built: its recipe hammers one copper ingot out into the blade, and like the other machines its first step needs a copper edge.
+      Options: (a) **copper, as built** (recommended until bronze and iron are in); (b) a blade that wears and is swapped like a tool, copper first and better metals later; (c) the saw waits for bronze or iron.

@@ -1200,6 +1200,14 @@
 				{"verb": "Fit the shoes to three stamp stems with tappets", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"pole": 3}},
 				{"verb": "Peg the cams round the shaft", "tool": "carve", "hits": 4, "seconds": 0.8, "uses": {"stake": 3}}],
 			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "input"}, {"from": "sandstone_slab"}]},
+		"saw_mill": {"name": "Saw mill (1 hewn beam, 6 planks, 4 poles, 6 stakes, 1 copper ingot)", "input": "hewn_beam", "output": "saw_mill", "count": 1, "kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Hew the crank's shaft round and fit its crank", "tool": "hew", "edge": "metal", "hits": 6, "seconds": 1.0},
+				{"verb": "Raise two posts with guides for the sash", "tool": "carve", "hits": 6, "seconds": 0.8, "uses": {"pole": 2, "stake": 4}},
+				{"verb": "Hammer a copper ingot out into a long blade and cut its teeth", "tool": "hammer", "hits": 12, "seconds": 0.9, "uses": {"copper_cake": 1}},
+				{"verb": "Frame the sash round the blade and hang it with the pitman rod", "tool": "carve", "hits": 6, "seconds": 0.8, "uses": {"plank": 2, "pole": 1}},
+				{"verb": "Lay the carriage rails and peg them", "tool": "carve", "hits": 4, "seconds": 0.8, "uses": {"plank": 4, "pole": 1, "stake": 2}}],
+			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "input"}, {"from": "copper_cake"}]},
 		"threshing_drum": {"name": "Threshing drum (1 hewn beam, 8 planks, 6 stakes, 2 cordage)", "input": "hewn_beam", "output": "threshing_drum", "count": 1, "kind": "steps", "tool": "",
 			"stages": [
 				{"verb": "Hew the drum's axle round", "tool": "hew", "edge": "metal", "hits": 5, "seconds": 1.0},

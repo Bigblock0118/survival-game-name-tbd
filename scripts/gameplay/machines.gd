@@ -15,7 +15,10 @@ extends RefCounted
 ## - the rope walk (Block, question 1522): a jack at the head of a clear
 ##   straight walk twists the strands as they are walked out and lays them
 ##   into twine or rope ("lays" in data/survival.json "machines"); the longer
-##   the walk, the more it lays at a time.
+##   the walk, the more it lays at a time;
+## - the saw mill (Block, question 1473: a water-powered saw for planks): a
+##   crank works a sash saw up and down, and raw timber ("saws_into") rides
+##   through it into planks of the same wood.
 ## A machine takes its power from a shaft, gear box, pulley or mill beside
 ## it (`ports`), asks for up to its kind's max_w while it has work, stalls
 ## below min_w, and does a batch whenever kj_per_kg of work a kilogram of
@@ -30,7 +33,7 @@ extends RefCounted
 ## of clear walk)}. Host only; clients draw the replicated entity.
 
 const TYPE := "machine"
-const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk"}
+const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw"}
 
 
 static func cfg(kind := "") -> Dictionary:
@@ -47,7 +50,7 @@ static func is_machine(e: Dictionary) -> bool:
 
 
 static func kind_name(kind: String) -> String:
-	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope walk"}.get(kind, "Machine")
+	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope walk", "saw": "Saw mill"}.get(kind, "Machine")
 
 
 static func loaded(e: Dictionary) -> int:
@@ -97,6 +100,8 @@ static func entry(kind: String, item_id: String) -> Dictionary:
 			return d.get("winnows_into", {})
 		"rope_walk":
 			return (cfg("rope_walk").get("lays", {}) as Dictionary).get(item_id, {})
+		"saw":
+			return d.get("saws_into", {})
 	return {}
 
 
@@ -190,6 +195,8 @@ static func _do_batch(e: Dictionary, b: Dictionary) -> void:
 	var out := {}
 	if kind == "rope_walk":
 		out = Quality.make_stack(str(en["item"]), n, [{"material": _fibre(one), "condition": _fibre_condition(one)}])
+	elif kind == "saw":
+		out = Quality.make_stack(str(en["item"]), n, [{"material": _fibre(one), "condition": _wood_condition(one)}])   # planks of the timber's wood
 	else:
 		out = Quality.make_stack(str(en["item"]), n)
 	if Spoilage.is_spoiling(one) and Spoilage.perishable(str(en["item"])):
@@ -260,6 +267,15 @@ static func _fibre_condition(st: Dictionary) -> String:
 	if not parts.is_empty():
 		return str((parts[0] as Dictionary).get("condition", "retted"))
 	return "retted"
+
+
+## The condition of the wood a piece of timber is (green, seasoned...).
+static func _wood_condition(st: Dictionary) -> String:
+	var parts: Array = (st.get("state", {}) as Dictionary).get("parts", [])
+	if not parts.is_empty():
+		return str((parts[0] as Dictionary).get("condition", "green"))
+	var defs: Array = GameData.item(str(st["item"])).get("parts", [])
+	return str((defs[0] as Dictionary).get("default_condition", "green")) if not defs.is_empty() else "green"
 
 
 # --- placing -------------------------------------------------------------
