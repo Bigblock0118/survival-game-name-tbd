@@ -133,14 +133,18 @@ var _cave_ch := PackedFloat32Array()    # and its chances (data/caves.json "form
 ## around a column trees are looked at (sticks, deadfall, plant sites).
 const CLUMP_REACH := 6
 const TREE_MARGIN := 12
-var _tree_cache := {}
+var _tree_cache := {}     # chunk column -> its trees (GenPlacement._trees_of_column)
 var _built := {}          # Vector2i region -> true once build_region made it
 var _col_todo: Array[Vector2i] = []   # the chunk columns _column_data(i) makes (build_region)
 var _job: Dictionary = {}   # the region being made (build_region, start_region): r, stage data
 var _stats := {}
 var _ignore_erratics := false   # gen_block leaves erratics out (entity placement)
 var _place_noises := {}  # _noises() kept for _trees_around
-var _clump_cache := {}   # Vector3i(gx, gz, salt) -> a parent cell's clump stands (_clump_stands)
+var _clump_cache := {}   # chunk column of a parent cell -> {Vector3i(gx, gz, salt): the parent's clump stands} (_clump_stands)
+## region -> {chunk column: true} holding entries in the two caches above, so
+## a finished region drops the ones no region still to be made can read
+## (GenPlacement.drop_settled; question 1602: they grew ~20 MB a region).
+var _cache_cols := {}
 
 
 
@@ -296,11 +300,13 @@ func run(threaded: bool, all_regions := true) -> void:
 	_col_todo.clear()
 	_tree_cache.clear()
 	_clump_cache.clear()
+	_cache_cols.clear()
 	_built.clear()
 	cave_passages.clear()
 	cave_springs.clear()
 	_job = {}
 	world.generated_entities = []
+	world.generated_cols = {}
 	world.set_meta(Camps.META, [])
 	_reset_network()
 	_place_noises = _noises()
@@ -563,12 +569,16 @@ func _finish_job() -> Array:
 		if by_col.has(cc):
 			(by_col[cc] as Array).append(e)
 	var out: Array = []
+	var base := world.generated_entities.size()
 	for cc in order:
 		var list: Array = by_col[cc]
 		for k in list.size():
 			(list[k] as Dictionary)["id"] = GeneratedEntities.id_for(cc, k)
+		if not list.is_empty():   # where the column's entities sit, for a quick save
+			world.generated_cols[GeneratedEntities.column_key(cc)] = Vector2i(base + out.size(), list.size())
 		out.append_array(list)
 	world.generated_entities.append_array(out)
+	GenPlacement.drop_settled(self, r)
 	_stats["features_ms"] = float(_stats.get("features_ms", 0.0)) + (int(_job.get("feat_us", 0)) + Time.get_ticks_usec() - t2) / 1000.0
 	_job = {}
 	return out

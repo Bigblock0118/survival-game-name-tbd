@@ -6,25 +6,25 @@ extends RefCounted
 ## per part (VoxelShapes.cached), built behind the loading screen. Kept cheap
 ## the same way as the mills (MillViews; Block worried about frame cost,
 ## 2026-12-21):
-## - only the moving part of a piece is a node that moves (a shaft, a cog, a
-##   pulley's wheel, the cams and stamps, the drum, the jack's whirls), and
-##   moving parts cast no shadow;
-## - only pieces within SPIN_M of the camera move;
+## - only the moving part of a piece moves (a shaft, a cog, a pulley's wheel,
+##   the cams and stamps, the drum, the jack's whirls), turned or lifted by
+##   the graphics card (SpinParts), and moving parts cast no shadow;
 ## - a piece's speed comes from its drive network's power (DriveTrain.nets on
 ##   the replicated entities, so clients see the same), worked out again
-##   every RATE_S seconds, not every frame; a machine's from its own "w".
+##   every RATE_S seconds, not every frame, and sent to its parts only when
+##   it changed; a machine's from its own "w".
 ## One per EntityViews; main thread.
 
 const FILE := "res://assets/models/power_models.json"
 const META := "survival_power_models"
-const SPIN_M := 64.0
 const RATE_S := 0.5
 ## How high a stamp is lifted before it drops, metres.
 const STAMP_LIFT := 0.2
 
-var _pieces := {}   # id -> {"spin": [[Node3D, axis Vector3]], "stems": [Node3D], "rate": float, "phase": float, "kind": String, "type": String, "base_y": float}
+var _pieces := {}   # id -> {"parts": [SpinParts state], "rate": float, "kind": String, "type": String}
 var _nets := {}     # DriveTrain.nets cache for the views
 var _rate_t := 0.0
+var _epoch := 0.0   # SpinParts.epoch() the parts are anchored to
 
 
 static func _parts() -> Dictionary:
@@ -78,12 +78,25 @@ static func _node(key: String, shadow: bool) -> MeshInstance3D:
 	return mi
 
 
-static func _mover(key: String, at: Vector3) -> Node3D:
+## A moving part of `key` at `at` on its piece, turning on `axis` (or lifted
+## `lift` metres, a stamp); its state goes into `rec`'s parts.
+static func _mover(rec: Dictionary, key: String, at: Vector3, axis: Vector3, lift := 0.0, off := 0.0) -> Node3D:
 	var n := Node3D.new()
 	n.name = key.replace(".", "_")
 	n.position = at
-	n.add_child(_node(key, false))
+	var s := SpinParts.part(key, part_mesh(key), axis, lift, off)
+	n.add_child(s["node"])
+	(rec["parts"] as Array).append(s)
 	return n
+
+
+## Set a piece's speed, sending it to its parts only when it changed.
+static func _set_rate(rec: Dictionary, rate: float) -> void:
+	if is_equal_approx(float(rec["rate"]), rate):
+		return
+	rec["rate"] = rate
+	for s in rec["parts"]:
+		SpinParts.set_rate(s, rate)
 
 
 ## How fast moving parts turn, radians a second, at `w` watts.
@@ -99,7 +112,7 @@ static func rate_of_w(w: float) -> float:
 ## Draw piece or machine `e` under `root` (placed at e["pos"]).
 func build(e: Dictionary, root: Node3D) -> void:
 	var id := int(e["id"])
-	var rec := {"spin": [], "stems": [], "rate": 0.0, "phase": 0.0, "kind": str(e.get("kind", "")), "type": str(e["type"])}
+	var rec := {"parts": [], "rate": 0.0, "kind": str(e.get("kind", "")), "type": str(e["type"])}
 	var frame := Node3D.new()
 	frame.name = "frame"
 	root.add_child(frame)
@@ -109,44 +122,30 @@ func build(e: Dictionary, root: Node3D) -> void:
 		match str(e.get("kind", "")):
 			"gear":
 				frame.add_child(_node("gear.frame", true))
-				var cog := _mover("gear.cog", pivot("gear.cog"))
-				frame.add_child(cog)
-				rec["spin"].append([cog, Vector3.UP])
+				frame.add_child(_mover(rec, "gear.cog", pivot("gear.cog"), Vector3.UP))
 			"pulley":
 				frame.add_child(_node("bearings", true))
-				var wheel := _mover("pulley.wheel", pivot("pulley.wheel"))
-				frame.add_child(wheel)
-				rec["spin"].append([wheel, Vector3.RIGHT])
+				frame.add_child(_mover(rec, "pulley.wheel", pivot("pulley.wheel"), Vector3.RIGHT))
 				if e.has("belt_stack") and e.has("belt_to"):
 					_belt(root, e)
 			_:
 				frame.add_child(_node("bearings", true))
-				var rod := _mover("shaft", pivot("shaft"))
-				frame.add_child(rod)
-				rec["spin"].append([rod, Vector3.RIGHT])
+				frame.add_child(_mover(rec, "shaft", pivot("shaft"), Vector3.RIGHT))
 	else:
 		frame.rotation.y = float(e.get("yaw", 0.0)) if str(e.get("kind", "")) == "rope_walk" else (-PI * 0.5 if str(e.get("axis", "x")) == "z" else 0.0)
 		match str(e.get("kind", "")):
 			"stamp_mill":
 				frame.add_child(_node("stamp.frame", true))
-				var cams := _mover("stamp.cams", pivot("stamp.cams"))
-				frame.add_child(cams)
-				rec["spin"].append([cams, Vector3.RIGHT])
-				for x in [-0.3, 0.0, 0.3]:
-					var st := _mover("stamp.stem", pivot("stamp.stem") + Vector3(x, 0, 0))
-					frame.add_child(st)
-					rec["stems"].append(st)
-				rec["base_y"] = pivot("stamp.stem").y
+				frame.add_child(_mover(rec, "stamp.cams", pivot("stamp.cams"), Vector3.RIGHT))
+				# Each cam lifts its stamp through part of a half turn, then lets it drop.
+				for k in 3:
+					frame.add_child(_mover(rec, "stamp.stem", pivot("stamp.stem") + Vector3(-0.3 + 0.3 * k, 0, 0), Vector3.RIGHT, STAMP_LIFT, float(k) * TAU / 3.0))
 			"thresher":
 				frame.add_child(_node("thresher.case", true))
-				var drum := _mover("thresher.drum", pivot("thresher.drum"))
-				frame.add_child(drum)
-				rec["spin"].append([drum, Vector3.RIGHT])
+				frame.add_child(_mover(rec, "thresher.drum", pivot("thresher.drum"), Vector3.RIGHT))
 			"rope_walk":
 				frame.add_child(_node("jack.frame", true))
-				var wh := _mover("jack.whirls", pivot("jack.whirls"))
-				frame.add_child(wh)
-				rec["spin"].append([wh, Vector3.BACK])
+				frame.add_child(_mover(rec, "jack.whirls", pivot("jack.whirls"), Vector3.BACK))
 				var walk := float(e.get("walk", 0.0))
 				if walk > 0.0 and not (e.get("load", {}) as Dictionary).is_empty():
 					# Strands walked out along the walk while it lays, and the top at their end.
@@ -159,7 +158,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 					var top := _node("walk.top", true)
 					top.position = Vector3(0, 0, lay)
 					frame.add_child(top)
-		rec["rate"] = rate_of_w(float(e.get("w", 0.0)))
+		_set_rate(rec, rate_of_w(float(e.get("w", 0.0))))
 	_pieces[id] = rec
 	_rate_t = RATE_S   # work the speeds out again next frame
 
@@ -191,7 +190,7 @@ func update(e: Dictionary) -> bool:
 		return false   # a rope walk's strands come and go with its load
 	if DriveTrain.is_drive(e):
 		return false   # a belt tied or taken off: drawn again
-	(_pieces[id] as Dictionary)["rate"] = rate_of_w(float(e.get("w", 0.0)))
+	_set_rate(_pieces[id], rate_of_w(float(e.get("w", 0.0))))
 	return true
 
 
@@ -208,9 +207,30 @@ func is_empty() -> bool:
 	return _pieces.is_empty()
 
 
-## Turn the moving parts near the camera; every RATE_S work out each shaft's
-## speed from its network's power.
-func process(delta: float, ents: EntityManager, cam_pos: Vector3, has_cam: bool) -> void:
+## A shaft's, gear's or machine's look, for EntityViews through the registry
+## (Systems, question 1603): built by the EntityViews' own DriveViews.
+static func mesh_for(ev: EntityViews, e: Dictionary, root: Node3D, _mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	(ev.system_view(DriveViews) as DriveViews).build(e, root)
+	return null
+
+
+## A changed machine: true when only its speed changed (update).
+static func restyle(ev: EntityViews, e: Dictionary) -> bool:
+	return (ev.system_view(DriveViews) as DriveViews).update(e)
+
+
+## Every RATE_S work out each shaft's speed from its network's power and
+## send the ones that changed to their parts (the graphics card turns them
+## by the shader clock set here first). Every system view takes the same
+## arguments; nothing here depends on the camera any more.
+func process(delta: float, ents: EntityManager, _cam_pos: Vector3, _has_cam: bool) -> void:
+	SpinParts.tick()   # the shader clock the turning parts go by (cheap; MillViews sets it too)
+	var ep := SpinParts.epoch()
+	if ep != _epoch:
+		_epoch = ep
+		for id in _pieces:
+			for s in (_pieces[id] as Dictionary)["parts"]:
+				SpinParts.rebase(s)
 	_rate_t += delta
 	if _rate_t >= RATE_S and ents != null:
 		_rate_t = 0.0
@@ -220,25 +240,4 @@ func process(delta: float, ents: EntityManager, cam_pos: Vector3, has_cam: bool)
 			if rec["type"] != DriveTrain.TYPE or not (n["net_of"] as Dictionary).has(id):
 				continue
 			var net: Dictionary = (n["nets"] as Array)[int(n["net_of"][id])]
-			rec["rate"] = rate_of_w(DriveTrain.power_now(ents, net) if not (net["sources"] as Array).is_empty() else 0.0)
-	for id in _pieces:
-		var rec: Dictionary = _pieces[id]
-		var rate := float(rec["rate"])
-		if rate <= 0.0:
-			continue
-		var spins: Array = rec["spin"]
-		if spins.is_empty() or not is_instance_valid(spins[0][0]):
-			continue
-		var first := spins[0][0] as Node3D
-		if has_cam and first.global_position.distance_squared_to(cam_pos) > SPIN_M * SPIN_M:
-			continue
-		for s in spins:
-			(s[0] as Node3D).rotate_object_local(s[1], rate * delta)
-		var stems: Array = rec["stems"]
-		if not stems.is_empty():
-			rec["phase"] = fmod(float(rec["phase"]) + rate * delta, TAU)
-			for k in stems.size():
-				# Each cam lifts its stamp through part of a half turn, then lets it drop.
-				var ph := fmod(float(rec["phase"]) * 2.0 + float(k) * TAU / 3.0, TAU)
-				var lift := STAMP_LIFT * (ph / (TAU * 0.8)) if ph < TAU * 0.8 else 0.0
-				(stems[k] as Node3D).position.y = float(rec.get("base_y", 0.0)) + lift
+			_set_rate(rec, rate_of_w(DriveTrain.power_now(ents, net) if not (net["sources"] as Array).is_empty() else 0.0))

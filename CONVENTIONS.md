@@ -48,6 +48,11 @@ when this file and they disagree, they win. Keep this file in step with them
 - Crosshair box lines (what you look at, what the keys do) go in the system's
   helper in `scripts/ui/target_hints/` (see `docs/design/target-hints.md`),
   never in `main.gd`.
+- A new placed thing (its own entity type) plugs in through the registry:
+  a `system_hooks()` in its own helper and one line in `Systems._list()`
+  (`scripts/gameplay/systems.gd`, `docs/design/system-registry.md`),
+  instead of lines in E, hold E, right-click, curing, the target box and
+  the views.
 - State is keyed by id; entity ids are stable; timing uses game time
   (`a.clock.hours`), never real time; the save file is the truth.
 - Change the save format → bump `SaveSystem.VERSION`.
@@ -67,8 +72,12 @@ when this file and they disagree, they win. Keep this file in step with them
   graphics card's descriptor heap on long runs (trees and water vanished).
 - Keep draw calls down: things the world has many of share a mesh per size
   or shape too (the renderer instances the same mesh and material), and
-  MultiMeshes are joined over wide areas (`TileBatches`), never one per small
-  group: the engine's draw step grows with draws, not triangles.
+  MultiMeshes are joined over wide areas (`TileBatches`, `LogBatches`), never one
+  per small group: the engine's draw step grows with draws, not triangles.
+- Mind video memory (6 GB cards): don't keep a whole copy of a mesh per
+  variant on the graphics card; vary it in the shader by an instance
+  parameter (tree trunk steps, `TreeGirth`). Build many small meshes indexed
+  and packed (`VoxelItems.PACKED`). Keep CPU-only data in main memory.
 - Game numbers live in `data/*.json`, validated at startup by `GameData`
   (`scripts/data/game_data.gd`). Renaming a key, item id or recipe id means
   updating every use and the validation in the same change.
@@ -137,7 +146,11 @@ when this file and they disagree, they win. Keep this file in step with them
   godot --headless --path . -s res://tests/walk_test.gd    # "WALK TEST: 0 failed"
   ```
 - CI's walk check (`tests/walk_test.gd`) fails on any frame over 300 ms while
-  sprinting into new land on High: keep big jobs spread over frames.
+  sprinting into new land, on High and again on Low with 2 threads
+  (`-- --preset=0 --threads=2`): keep big jobs spread over frames.
+- CI also exports the Windows build (`export_presets.cfg`, `.github/workflows/export-windows.yml`).
+  A data file the game reads with `FileAccess` must be `.json` or `.txt` (or be named in the preset's
+  `include_filter`), or it is missing from the build.
 - The smoke test is a list of named steps (`_steps()` in
   `tests/smoke_test.gd`); add a new check as a new row there. CI runs it in
   4 shards (`-- --shard=I/4`), so a step must not rely on an earlier step.

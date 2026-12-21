@@ -1,0 +1,57 @@
+# System registry: one place a placed system plugs in
+
+Built for question 1603 (the efficiency audit; Block, 2026-12-21: "work on each of these").
+The waterwheel mill changed 13 existing script files when it went in, mostly one or two dispatch lines each (the curing `match`, E, hold E, right-click, kit placing, the reach box, the target box, the right-click hint, the views).
+Those shared lines are where parallel branches conflicted.
+
+Now a system that owns a kind of placed entity describes itself once, in its own file, and `Systems` (`scripts/gameplay/systems.gd`) answers the shared dispatchers for it.
+
+## Adding a new placed system
+
+1. Write its helper as usual (say `Kilns` in `scripts/gameplay/kilns.gd`, with `const TYPE := "kiln"`).
+2. Give it `static func system_hooks() -> Dictionary` at the end of that file (see the hooks below; `Mills.system_hooks()` is a full example).
+3. Add the class to `Systems._list()`, one line, in the order its kit and right-click hint checks should be tried.
+4. Add its smoke checks in its own test file, as ever, and run `smoke_systems` with them.
+
+That is two shared lines (the `_list()` entry and the smoke step row) instead of about thirteen.
+Systems needing something the hooks don't cover still add their line to the dispatcher in question, in its place; add a hook here instead when a second system needs the same.
+
+## The hooks
+
+`system_hooks()` returns `{"types": {TYPE: {...per-type hooks...}}, ...system hooks...}`.
+Callables are static functions (`aabb_of`, `MillHints.fill`); write a small `_use_on` wrapper when a function's arguments differ.
+
+Per entity type:
+
+- `aabb` `(e) -> AABB`: the reach and aiming box (`EntityManager.aabb_of`).
+- `interact` `(a, pid, id, e) -> Dictionary`: E (`Interactions.route`).
+- `take_up` `true`: hold E repeats `interact` until the thing is gone (`TakeUp`).
+- `takes` `true`: items right-clicked onto it are sent to the authority and never eaten (`RightClick`).
+- `use_on` `(a, pid, id, e, addr, st, target) -> Dictionary`: a held item right-clicked onto it (`PlaceUses.route`).
+- `step` `(a, id, e, hours) -> bool`: its curing pass step; true when it changed (`Gathering.cure_entity`).
+- `work_seconds` `(a, pid, e) -> float` and `work` `(a, pid, id, e, tool_id, q) -> Dictionary`: holding the left mouse button on it (`GameAuthority.swing_seconds`, `_swing_entity`; the press's crank).
+- `hint` `(c, e, b)`: fills the box under the crosshair (`TargetHints`).
+- `mesh` `(ev, e, root, mi, mat) -> Material`: builds its look (`EntityViews._spawn_node`), like the other mesh builders.
+- `restyle` `(ev, e) -> bool`: a changed entity whose node can stay (only a speed or facing changed).
+- `redraw` `true`: drawn again when it changes and `restyle` didn't take it.
+
+Per system:
+
+- `place_item` `[is_kit(item) -> bool, set_down(a, pid, addr, target) -> Dictionary]`: setting its kit down (`PlaceUses.route`, `RightClick.sends`).
+- `rmb_hint` `(c, t, st, item, name) -> Variant`: its right-click line, null when not its own (`RmbHints.action`).
+- `views` `[ViewScript]`: view helpers `EntityViews` keeps one of each (`EntityViews.system_view(script)`), with `process(delta, entities, cam_pos, has_cam)`, `is_empty()`, `forget(id)`, `clear()` and a static `prewarm()`.
+
+## Why behaviour stays the same
+
+Each dispatcher asks the registry where the moved lines used to be (or, for a `match` on the entity type, in its `_` branch), and every registered type is its system's own, so no other check meets it earlier or later than before.
+Kit checks and right-click hints run in `_list()` order at the place the moved systems' lines were, after the sluice's.
+The tables are built once and kept in `Engine` metadata (static vars on a `class_name` script can be re-initialised).
+A type no system registered costs one dictionary lookup in the `_` branches.
+
+`tests/smoke_systems.gd` checks every registered type has its hooks, is no longer named in the shared lists, and goes through E, hold E, right-click, the crank, the reach box and the views as before; the systems' own steps (`smoke_mills`, `smoke_power`, `smoke_juicing`) and the target box golden (`smoke_target_hints`) pass unchanged.
+
+## Registered so far
+
+- `Mills` (`mill`), `DriveTrain` (`drive`), `Machines` (`machine`), `JuicePress` (`juice_press`): the four newest placed systems, which caused the most conflicts.
+- `RopeLadders` (`rope_ladder`, Block, question 1560): the first system written for the registry from the start; it sets only the hooks it needs (no `takes` or `redraw`), so `smoke_systems` checks those two flags only on the four systems moved in.
+- Not yet: the sluice, compost bin, threshing floor and crushing stone, and the core placed things (fire, woodpile, storage, rack, mortar, vessel, trap, beehive, light), whose lines carry more special cases; see question 1650.

@@ -1952,7 +1952,7 @@ static func voxel_mesh(key: String, level := -1) -> ArrayMesh:
 ## triangles from a third fewer vertices, and the tufts near the camera were
 ## most of the vertices the grass sent the graphics card.
 static func cells_mesh(cells: Dictionary, v: float, level := -1) -> ArrayMesh:
-	var src := VoxelItems.grid_mesh(cells, v, Vector3.ZERO)
+	var src := VoxelItems.grid_mesh(cells, v, Vector3.ZERO, false, "", false)
 	if src == null:
 		return null
 	var out := ArrayMesh.new()

@@ -429,3 +429,29 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	for d in e.get("done", []):
 		out.append("made: %s" % Inventory.label(d).to_lower())
 	return out
+
+
+## What the shared dispatchers call for a powered machine (Systems,
+## question 1603). Its right-click hint is DriveTrain's (PowerHints.rmb).
+static func system_hooks() -> Dictionary:
+	return {
+		"types": {TYPE: {
+			"aabb": aabb_of,
+			"interact": interact,
+			"take_up": true,
+			"takes": true,
+			"step": step,
+			"use_on": _use_on,
+			"hint": PowerHints.fill_machine,
+			"mesh": DriveViews.mesh_for,
+			"restyle": DriveViews.restyle,
+			"redraw": true,
+		}},
+		"place_item": [is_machine_item, set_down],
+		"views": [DriveViews],
+	}
+
+
+## Something right-clicked onto a machine: work into it.
+static func _use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String, _st: Dictionary, _target: Dictionary) -> Dictionary:
+	return add(a, pid, id, e, addr)

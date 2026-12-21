@@ -13,12 +13,12 @@ extends Node3D
 
 var entities: EntityManager
 var _nodes := {}                 # id -> Node3D
+var _far := FarNodes.new()       # logs, stumps, fire pits and traps beyond the view, not made until their tile comes in range (question 1602)
 var _animals := {}               # ids of animal nodes moved every frame
 var _blood := BloodViews.new()   # shared blood drop quads and materials
 var _bloods := {}                # blood drop id -> its MeshInstance3D (BloodViews, aged hourly)
 var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
-var _mill_views := MillViews.new()   # waterwheels and windmills: their turning parts (Mills)
-var _drive_views := DriveViews.new()   # shafts, gears, belts and powered machines (DriveTrain, Machines)
+var _sys_views := {}             # view script -> its helper, one per registered system view (Systems.view_scripts: mills, shafts and machines)
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
 
 ## Most layers a pile on the ground is drawn in (_pile_xfs).
@@ -34,6 +34,7 @@ const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log
 	"pick_mould", "adze_mould", "tong_jaws_mould", "cast_pick_head", "cast_adze_head", "cast_tong_jaws", "copper_pick", "copper_adze", "copper_tongs", "furnace_lining", "tuyere", "furnace_shaft", "copper_cake"]
 const TILE := 64.0               # metres per drawing tile
 const TILE_BUDGET_US := 4000     # time a frame spends rebuilding tiles while streaming
+const LOG_BUDGET_US := 2000      # time a frame spends joining the blocks of batched logs
 const MODEL_BUDGET_US := 3000    # time a frame spends building the meshes of near models not drawn before
 var _tile_budget_us := TILE_BUDGET_US   # this frame's share for tiles (FrameBudget.take)
 var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
@@ -41,6 +42,9 @@ var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
 ## drawn a block of tiles at a time by `_batches` (TileBatches).
 var _tiles := {}
 var _batches: TileBatches
+## The world's lying logs drawn a block of ground at a time (LogBatches, question 1551).
+var _log_batches: LogBatches
+var _log_material: ShaderMaterial   # the batched logs' shared bark material
 var _tile_ids := {}              # tile key -> {id: true} for trees and scatter
 var _id_tile := {}               # id -> tile key
 var _dirty_tiles := {}           # tile key -> true: rebuild when wanted
@@ -58,6 +62,7 @@ var _material: ShaderMaterial
 var _scatter_material: ShaderMaterial
 var _scatter_fade_material: ShaderMaterial
 var _plain_fade := {}            # ModelFade's swapped materials, shared between models
+var _tree_meshes := {}           # pack tree model path -> its faded mesh, shared by every trunk step (TreeGirth)
 var _item_pairs := {}            # item id -> its models (_model_pair), found once
 var _ground_scales := {}         # near model path -> how much larger it is drawn on the ground (GroundLook)
 var _long_x := {}                # item id -> its ground model is longer across x than z (_long_on_x)
@@ -134,6 +139,8 @@ const UNTEXTURED := Color(-1.0, 0.0, 1.0, 0.0)   # instance custom data: no text
 func _init(e: EntityManager) -> void:
 	name = "EntityViews"
 	entities = e
+	for v in Systems.view_scripts():
+		_sys_views[v] = v.new()   # one view helper per registered system view, in registry order
 	# Bark, needles and plant sprites from BlockTextures' array; anything
 	# without a texture keeps its flat instance colour (see the shader).
 	_material = ShaderMaterial.new()
@@ -179,6 +186,7 @@ func _init(e: EntityManager) -> void:
 	for shape in SCATTER_SHAPES:
 		_part_mesh[shape] = _shape_mesh(shape)
 	_batches = TileBatches.new(self)
+	_log_batches = LogBatches.new(self, null, marks_material())
 	_batches.set_range(view_distance + TILE * 0.75)
 	for key in TREE_PARTS:
 		_batches.looks[key] = {"mesh": _part_mesh[key], "material": _material, "stride": 20,
@@ -271,13 +279,45 @@ func _stream_tiles(p: Vector3) -> void:
 	for t in _tiles.keys():
 		if _tile_dist(t, p) > keep:
 			_free_tile(t)
+	_park_far_nodes(p, keep)
 	var r := ceili(view_distance / TILE) + 1
 	for dz in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var t := k + Vector2i(dx, dz)
+			if _far.parked.has(t) and _tile_dist(t, p) <= view_distance + TILE * 0.5:
+				_far.wake_tile(t)
 			if not _tiles.has(t) and _tile_ids.has(t) and _tile_dist(t, p) <= view_distance + TILE * 0.5:
 				_dirty_tiles[t] = true
 				_waiting_tiles.erase(t)
+
+
+## Free the nodes of logs (and take batched logs out of their block), stumps, fire pits and traps further than `keep`
+## from p and park them until their tile comes back (FarNodes).
+func _park_far_nodes(p: Vector3, keep: float) -> void:
+	for id in _nodes.keys():
+		var e := entities.get_entity(id)
+		if e.is_empty() or not FarNodes.streams(e):
+			continue
+		var t := tile_of(e["pos"])
+		if _tile_dist(t, p) > keep:
+			(_nodes[id] as Node).queue_free()
+			_nodes.erase(id)
+			_far.park(id, t)
+	for id in _log_batches.ids():   # logs drawn by a block's batch go the same way
+		var t := tile_of(_log_batches.pos_of(id))
+		if _tile_dist(t, p) > keep:
+			_log_batches.remove(id)
+			_far.park(id, t)
+
+
+## True when a parked kind of node at `pos` is drawn now: within the view
+## distance, as the tiles are, or always without a focus (tests).
+func _node_in_range(pos: Vector3) -> bool:
+	return not _streaming() or _tile_dist(tile_of(pos), focus_node.global_position) <= view_distance + TILE * 0.5
+
+
+func _spawn_parked(e: Dictionary) -> void:
+	_spawn_node(e, false)
 
 
 ## Rebuild dirty tiles: all of them without a focus, else the nearest few
@@ -337,6 +377,7 @@ func build_near_now() -> void:
 		_focus_tile = Vector2i(-99999, -99999)
 		_stream_tiles(focus_node.global_position)
 	_rebuild_tiles(true)
+	_far.spawn_some(entities, -1, _spawn_parked)
 
 
 ## The scatter thins out toward the view distance, where the ground ends.
@@ -422,6 +463,22 @@ func _process(delta: float) -> void:
 	FrameTimes.add("trees and things (EntityViews)", t0)   # F10 report: where frame time goes
 
 
+## This view's helper for a registered system's view script (MillViews,
+## DriveViews; Systems, question 1603).
+func system_view(script: Script) -> RefCounted:
+	return _sys_views[script]
+
+
+## Turn the registered systems' moving parts near the camera (mills'
+## wheels and sails, shafts and machines).
+func _process_system_views(delta: float) -> void:
+	for v in _sys_views.values():
+		if v.is_empty():
+			continue
+		var vc: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+		v.process(delta, entities, vc.global_position if vc != null else Vector3.ZERO, vc != null)
+
+
 func _process_step(delta: float) -> void:
 	if not _falls.is_empty():
 		_step_falls(delta)
@@ -450,12 +507,11 @@ func _process_step(delta: float) -> void:
 				(ch as AnimalRig).lie_drop = Animals.size_of(e).y * 0.35
 	if _streaming():
 		_stream_tiles(focus_node.global_position)
-	if not _mill_views._mills.is_empty():
-		var vc: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
-		_mill_views.process(delta, vc.global_position if vc != null else Vector3.ZERO, vc != null)
-	if not _drive_views.is_empty():
-		var dc: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
-		_drive_views.process(delta, entities, dc.global_position if dc != null else Vector3.ZERO, dc != null)
+	if not _far.queue.is_empty():
+		var tf := Time.get_ticks_usec()
+		_far.spawn_some(entities, FrameBudget.take(FarNodes.SPAWN_BUDGET_US), _spawn_parked)
+		FrameBudget.spend(tf)
+	_process_system_views(delta)
 	if clock != null and floori(clock.hours) != _plant_hour:
 		_plant_hour = floori(clock.hours)
 		_blood.refresh(_bloods, entities, clock.hours)   # drops dry darker as they age
@@ -481,6 +537,9 @@ func _process_step(delta: float) -> void:
 	# The tiles' parts drawn a block at a time, each within its own range of
 	# the camera (TileBatches; the draw call pass, 2026-12-21).
 	_batches.update(cam.global_position if cam != null else null)
+	var lt0 := Time.get_ticks_usec()
+	_log_batches.update(FrameBudget.take(LOG_BUDGET_US))
+	FrameBudget.spend(lt0)
 	if _models_dirty:
 		_rebuild_models()
 
@@ -1033,7 +1092,7 @@ static func prewarm_models() -> void:
 				if k.begins_with("tree."):
 					ModelMeshes.merged(str(p))
 					for gp in TreeGirth.all_paths(str(p), m.get("girth", [])):
-						ModelMeshes.merged(gp)   # every trunk thickness too
+						TreeGirth.positions(gp)   # every trunk thickness's points, for the cut and the fall
 					if str(p) == str((m["near"] as Array)[0]):
 						TreeBark.profile(str(p))   # the trunk's measure, for sap taps (question 1030)
 				else:
@@ -1041,8 +1100,8 @@ static func prewarm_models() -> void:
 	for id in VoxelItems.ids():
 		VoxelItems.mesh(id)   # the voxel ground items, built from boxes
 	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
-	MillViews.prewarm()   # waterwheel mills and windmills, built from voxel cubes
-	DriveViews.prewarm()   # shafts, gears, belts and powered machines
+	for v in Systems.view_scripts():
+		v.prewarm()   # registered systems' parts (mills, shafts, machines), built from voxel cubes
 
 
 ## The far views of a tile's pack trees: one MultiMesh of quads per species
@@ -1219,10 +1278,22 @@ func _rebuild_near_trees() -> void:
 ## swapped for pack_tree.gdshader ones that fade it in and out by distance
 ## (the full model out toward TREE_NEAR_M, the lighter one in there and out
 ## toward TREE_MODEL_M). The merged mesh itself stays as it is for felling.
+## Every trunk step of a model shares this one mesh: the shader pushes the
+## trunk by the drawing's `girth_k` (TreeGirth; the video memory pass).
 func _faded_tree_mesh(path: String) -> Mesh:
+	path = TreeGirth.base_of(path)
+	if _tree_meshes.has(path):
+		return _tree_meshes[path]
 	var src := ModelMeshes.merged(path)
 	if src == null:
+		_tree_meshes[path] = null
 		return null
+	var girth_params := {}
+	for sp in ["birch", "oak", "elm", "pine", "spruce", "yew"]:
+		var gm := BlockTextures.model("tree." + sp)
+		if not gm.is_empty() and (gm.get("girth", []) as Array).size() >= 2 \
+				and ((gm["near"] as Array).has(path) or (gm["far"] as Array).has(path)):
+			girth_params = TreeGirth.shader_params(path, gm["girth"])
 	var fade_in := Vector2(-2.0, -1.0)
 	var fade_out := Vector2(100000.0, 100001.0)
 	var is_near := false
@@ -1231,8 +1302,8 @@ func _faded_tree_mesh(path: String) -> Mesh:
 		var m := BlockTextures.model("tree." + sp)
 		if m.is_empty():
 			continue
-		is_near = is_near or (m["near"] as Array).has(TreeGirth.base_of(path))
-		is_far = is_far or (m["far"] as Array).has(TreeGirth.base_of(path))
+		is_near = is_near or (m["near"] as Array).has(path)
+		is_far = is_far or (m["far"] as Array).has(path)
 	if is_near and not is_far:
 		fade_out = Vector2(TREE_NEAR_M - TREE_NEAR_FADE_M, TREE_NEAR_M)
 	else:
@@ -1246,7 +1317,8 @@ func _faded_tree_mesh(path: String) -> Mesh:
 	var out := ArrayMesh.new()
 	var shader: Shader = load("res://scripts/entities/pack_tree.gdshader")
 	for s in src.get_surface_count():
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(s))
+		# A voxel tree's packed points stay packed (VoxelItems.PACKED).
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(s), [], {}, src.surface_get_format(s) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 		var mat := ShaderMaterial.new()
 		mat.shader = shader
 		var bm := src.surface_get_material(s) as BaseMaterial3D
@@ -1268,7 +1340,10 @@ func _faded_tree_mesh(path: String) -> Mesh:
 				mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
 		mat.set_shader_parameter("fade_in", fade_in)
 		mat.set_shader_parameter("fade_out", fade_out)
+		for k in girth_params:
+			mat.set_shader_parameter(k, girth_params[k])
 		out.surface_set_material(s, mat)
+	_tree_meshes[path] = out
 	return out
 
 
@@ -1303,6 +1378,9 @@ func _model_mmi(path: String) -> MultiMeshInstance3D:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and (is_tree or not path.contains("_lod1")) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var g := TreeGirth.parts_of(path)
+	if is_tree and not g.is_empty():
+		mi.set_instance_shader_parameter("girth_k", g[0])   # this trunk step, on the model's shared mesh
 	add_child(mi)
 	_model_mmis[path] = mi
 	return mi
@@ -1405,14 +1483,18 @@ func _on_added(id: int, animate: bool) -> void:
 		_index(id, e)
 		if e["type"] == "tree" and int(e.get("chops", 0)) > 0:
 			_update_cuts(id, e)
+	elif FarNodes.streams(e) and not _node_in_range(e["pos"]):
+		_far.park(id, tile_of(e["pos"]))
 	else:
 		_spawn_node(e, animate)
 
 
 func _on_removed(id: int) -> void:
+	if _far.unpark(id):
+		return
 	_animals.erase(id)
-	_mill_views.forget(id)
-	_drive_views.forget(id)
+	for v in _sys_views.values():
+		v.forget(id)
 	_bloods.erase(id)
 	if _cut_nodes.has(id):
 		(_cut_nodes[id] as Node).queue_free()
@@ -1428,6 +1510,8 @@ func _on_removed(id: int) -> void:
 	if _nodes.has(id):
 		_nodes[id].queue_free()
 		_nodes.erase(id)
+	elif _log_batches.has(id):
+		_log_batches.remove(id)
 	else:
 		_unindex(id)
 
@@ -1436,6 +1520,9 @@ func _on_changed(id: int) -> void:
 	var e := entities.get_entity(id)
 	if e.is_empty():
 		return
+	if _far.unpark(id):
+		_on_added(id, false)   # parked far away: made now if it came into range
+		return
 	if e["type"] in SCATTER_TYPES or e["type"] == "tree":
 		_index(id, e)
 		if e["type"] == "tree" and int(e.get("chops", 0)) > 0:
@@ -1443,11 +1530,11 @@ func _on_changed(id: int) -> void:
 			_update_cuts(id, e)
 	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == HaulerMeshes._hauler_state(self, e):
 		return   # a dragged hauler only moved: _process eases it along
-	elif _nodes.has(id) and e["type"] == Mills.TYPE and _mill_views.update(e):
-		return   # a mill's power or facing changed: only its speed and swing do
-	elif _nodes.has(id) and e["type"] == Machines.TYPE and _drive_views.update(e):
-		return   # a machine's power changed: only its speed does
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE, "sluice", Mills.TYPE, "pounding", DriveTrain.TYPE, Machines.TYPE, JuicePress.TYPE]:
+	elif _nodes.has(id) and Systems.restyle(self, e):
+		return   # a registered system's power or facing changed: only its speed and swing do (a mill, a machine)
+	elif e["type"] == "log" and _log_batches.has(id):
+		_spawn_node(e, false)   # joins its block again (or draws on its own if it can't)
+	elif _nodes.has(id) and (e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE, "sluice", "pounding"] or Systems.flag(e["type"], "redraw")):
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -1457,6 +1544,8 @@ func _on_reset() -> void:
 	for n in _nodes.values():
 		n.queue_free()
 	_nodes.clear()
+	_log_batches.clear()
+	_far.clear()
 	for n in _cut_nodes.values():
 		(n as Node).queue_free()
 	_cut_nodes.clear()
@@ -1469,8 +1558,8 @@ func _on_reset() -> void:
 	_animals.clear()
 	_bloods.clear()
 	_hauler_look.clear()
-	_mill_views.clear()
-	_drive_views.clear()
+	for v in _sys_views.values():
+		v.clear()
 	for k in _tiles.keys():
 		_free_tile(k)
 	_tile_ids.clear()
@@ -1694,6 +1783,8 @@ static func _crown_tint(tex: Color, bright: float) -> Color:
 
 
 func _spawn_node(e: Dictionary, animate: bool) -> void:
+	if e["type"] == "log" and not animate and _batch_log(e):
+		return
 	var root := Node3D.new()
 	root.position = e["pos"]
 	var mi := MeshInstance3D.new()
@@ -1768,12 +1859,6 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = PieceMeshes.pounding_mesh(self, e, root, mi, mat)
 		"sluice":
 			PieceMeshes.sluice_mesh(self, e, root, mat)
-		Mills.TYPE:
-			_mill_views.build(e, root)
-		DriveTrain.TYPE, Machines.TYPE:
-			_drive_views.build(e, root)
-		JuicePress.TYPE:
-			wood = PieceMeshes.press_mesh(self, e, root, mi, mat)
 		Compost.TYPE:
 			wood = PieceMeshes.compost_mesh(self, e, root, mi, mat)
 		"animal":
@@ -1791,10 +1876,34 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			FireMeshes._light_mesh(self, e, root)
 		"blood":
 			wood = _blood_mesh(e, mi, mat)
+		_:
+			wood = Systems.mesh(self, e, root, mi, mat)   # a registered system's look (mills, shafts, machines, the press)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
 	_nodes[e["id"]] = root
+
+
+## Draw the lying log `e` with its block's batch (LogBatches) instead of as a
+## node of its own. False for a species without bark art, which keeps its flat
+## colour on a plain material as a node.
+func _batch_log(e: Dictionary) -> bool:
+	var species: String = e["species"]
+	var bark := BlockTextures.entity_layer("bark." + species)
+	if bark < 0:
+		return false
+	if _log_material == null:
+		_log_material = ShaderMaterial.new()
+		if _log_shader == null:
+			_log_shader = load(LOG_SHADER)
+		_log_material.shader = _log_shader
+		_log_material.set_shader_parameter("textures", _material.get_shader_parameter("textures"))
+		_log_material.set_shader_parameter("batched", 1.0)
+		_log_batches.material = _log_material
+	_log_batches.add(e, TreeLogic.SPECIES[species]["bark"], bark,
+		BlockTextures.entity_layer("endgrain." + species),
+		WorldClues.log_marks(e), FellingViews.log_stubs(e))
+	return true
 
 
 ## A blood drop from a wounded animal (Wounds): drawn by `BloodViews` (a
@@ -2196,7 +2305,7 @@ func _trunk_profile(id: int, e: Dictionary) -> PackedFloat32Array:
 		var xf := _tree_model_xf(e, mp)
 		xf.origin = Vector3.ZERO
 		xf = Transform3D(_lean_basis(e).inverse(), Vector3.ZERO) * xf
-		prof = FellingViews.model_profile(ModelMeshes.merged(mp), xf, FellingViews.CUT_Y, 64, float(e["radius"]) * 2.0)
+		prof = FellingViews.model_profile(TreeGirth.positions(mp), xf, FellingViews.CUT_Y, 64, float(e["radius"]) * 2.0)
 	else:
 		var corners := PackedVector3Array()
 		var verts: PackedVector3Array = (_part_mesh["trunks"] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -2400,12 +2509,14 @@ func _model_above_cut(mp: String, y_min: float) -> Mesh:
 	var key := "%s|%d" % [mp, roundi(y_min * 50.0)]
 	if _clipped.has(key):
 		return _clipped[key]
-	var src := ModelMeshes.merged(mp)
+	var src := ModelMeshes.merged(TreeGirth.base_of(mp))
 	if src == null:
 		return null
+	var pts := TreeGirth.positions(mp)   # the trunk at the tree's own step
 	var out := ArrayMesh.new()
 	for s in src.get_surface_count():
 		var a := src.surface_get_arrays(s)
+		a[Mesh.ARRAY_VERTEX] = pts[s]
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 		var kept := FellingViews.keep_above(a[Mesh.ARRAY_VERTEX], idx, y_min)
 		if kept.is_empty():

@@ -96,6 +96,7 @@ The things to leave alone:
       Keep it that way: put a new system's logic in a focused helper that the authority forwards to, and keep only the `request_*` gateway and the wiring in the authority.
     - The crosshair box (`_target_info`) and its right-click line (`_rmb_action`) were split out of `main.gd` into per-system helpers (planned by Block, 2026-12-21; `docs/design/target-hints.md`).
       A new hint goes in its system's helper in `scripts/ui/target_hints/`, not in `main.gd`.
+    - A new placed system (its own entity type) plugs in through the system registry instead of adding lines to the shared dispatchers (E, hold E, right-click, kit placing, the reach box, curing, the target box, the views): a `system_hooks()` in its own helper and one line in `Systems._list()` (Block, question 1603, 2026-12-21; `docs/design/system-registry.md`).
   - Working on a system the other developer is already changing. Check the open branches and pull requests first.
 
 ## Engine and code
@@ -143,13 +144,18 @@ The things to leave alone:
   Give a log, stump, item or piece a material shared by its kind (cached on the view, like `EntityViews._surf`, `_wood_material` and `marks_material`), and put what differs per thing in `instance uniform`s (`set_instance_shader_parameter`) or the MultiMesh's instance data, never a new material per entity.
 - **Keep draw calls down: share meshes too, and batch MultiMeshes (the draw call pass, 2026-12-21).** Block's High F10 run spent 20 of a 26 ms frame in the engine's draw step, which grows with the draws (the renderer records every draw again when the frame ends), not with triangles.
   The renderer draws MeshInstance3Ds with the same mesh and material as one instanced draw, so give the parts of things the world has many of a shared mesh per size or shape (cached, like `AnimalModels._box`), never a new mesh each.
-  A MultiMesh is always a draw of its own (in every pass, shadows too): don't make one per small group of things; join them over a wide area as `TileBatches` does for `EntityViews`' tiles.
+  A MultiMesh is always a draw of its own (in every pass, shadows too): don't make one per small group of things; join them over a wide area as `TileBatches` does for `EntityViews`' tiles and `LogBatches` for the lying logs (a shader that needs a size per instance takes it from the MultiMesh's custom data and applies it itself, and the MultiMesh gets a `custom_aabb`; question 1551).
   To see where draws come from, hide groups of nodes and read `RENDER_TOTAL_DRAW_CALLS_IN_FRAME` on lavapipe (the census probe in `/mnt/project-files/tools/lag-probe/`).
+- **Mind video memory: a 6 GB card is the Optimum tier's measure (the video memory pass, 2026-12-21).** Kyle's RX 5600 XT showed 6.8 to 7.3 GB on High before the grass and draw call passes.
+  Don't keep a whole copy of a mesh per variant on the graphics card: vary it in the shader by an instance parameter, as tree trunk steps do (`TreeGirth`, `girth_k`), and keep points only the CPU reads in main memory (`TreeGirth.positions`).
+  Build meshes made in code by the hundred indexed and packed, as `VoxelItems` does (`VoxelItems.PACKED`); a copy keeps the flag.
+  Picture files the world draws are compressed with mipmaps unless Block chose otherwise after pictures (question 1601).
+  To see where video memory goes, read `RENDER_TEXTURE_MEM_USED` and `RENDER_BUFFER_MEM_USED` (the F10 report prints both) and measure caches with `RenderingServer.mesh_get_surface` on lavapipe (`docs/report/2026-12-21-video-memory.md`).
 - **Field guide pictures** (`{img:NAME}` in `data/guide.json`, files in `assets/guide/`) are shown to Block as previews before they go in, like other new art, and carry no numbers with units: the page text carries those through `Units`.
   A branch that adds or changes a system also adds or updates its field guide page, with a picture where the mechanic is easier shown than told (asked for by Block, 2026-12-18); pictures are drawn by `tools/guide/guide_art.py`, `guide_art2.py` and `guide_art3.py`.
 - **Numbers with units shown to the player go through `Units`** (`Units.temp`, `temp_diff`, `mass`, `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m", so the metric/US setting applies.
   Guide text in `data/guide.json` writes them as `{c:37}`, `{dc:10}`, `{m:5}` or `{cm:5}`.
-- **Shader globals** (`wind_dir`, `wind_strength`, `wind_gust`, `rain_wet`, `rain_rate`, `season_look`) are declared in `project.godot` [shader_globals] and set by `WeatherView`.
+- **Shader globals** (`wind_dir`, `wind_strength`, `wind_gust`, `rain_wet`, `rain_rate`, `season_look`) are declared in `project.godot` [shader_globals] and set by `WeatherView`; `spin_time` (the clock turning parts go by) is set by `SpinParts.tick`.
   A shader that uses one declares it `global uniform`; a new global needs its entry in `project.godot` too, or every shader using it fails to compile.
 - **Game data lives in `data/*.json`** (blocks, materials, curing, items, quality, carrying, durability, test kit, recipes, survival, fire, animals, tool forms, maps, action motions and the field guide text) and is validated at startup by `GameData`.
   Tune numbers there, not in code.
@@ -200,6 +206,7 @@ Systems, one file each:
 - [Cordage, twine, rope and the great wheel](docs/design/cordage.md): cord twisted turn by turn (`Twisting`, `TwistModels`), cord strength (`Cords`), twine, rope, flax, milkweed and elm bast, the hand-turned great wheel (`SpinningWheels`, `SpinningWheelModel`).
 - [Crafting](docs/design/crafting.md): pattern crafting, choosing what to make (`CraftChoices`), all of it worked in the world with no crafting window (`CraftInWorld`, `HandWorkModels`), flaws, assembly steps, assembly in the hands (`HandAssembly`), repair, weaving, tool forms, bone, bows, skills.
 - [Drying, retting, seasoning and smoking](docs/design/drying-and-curing.md): woodpiles, retting, drying racks, smoking.
+- [Dyes: stained and dyed cloth](docs/design/dyes.md): straining mash stains a cloth, dipping cloth in berry juice dyes it, the dyed look on icons, ground models and worn garments (`Dyes`).
 - [Early building materials](docs/design/early-building.md): boughs and brush walls (`Boughs`), pole uprights, tamping (`Tamping`), dry stone (`DryStone`), daub and log wall chinking (`WallFinishes`), cob, gravel paths.
 - [Farming](docs/design/farming.md): tilling, plots, sowing, crop growth, frost, overwintering grains.
 - [Fire](docs/design/fire.md): laying, lighting, fuel, ash, embers, sparks, heat-treating, fire models, food drawn on the spit and stones (`CookViews`).
@@ -230,6 +237,7 @@ Systems, one file each:
 - [Quarter-block terrain](docs/design/quarter-block-terrain.md): half-height ground blocks, so hills rise in 0.5 m steps.
 - [Regions built on demand](docs/design/regions-on-demand.md): building regions near players and in the background, chunk dictionary.
 - [Rock and soil traits](docs/design/rock-and-soil.md): geology, faults, copper ore, soil traits.
+- [Rope ladders, bridges and hoists](docs/design/rope-works.md): rope ladders hung over an edge and climbing them (`RopeLadders`, `Climbing`, `LadderVoxels`); bridges and hoist pulleys to follow.
 - [Seasons, climate and local weather](docs/design/seasons-and-weather.md): calendar, climate by latitude, local weather and wind, rain effects, fixed climate in tests.
 - [Season look: autumn colour and winter](docs/design/season-look.md): the `season_look` shader global, leaf colour and fall, straw grass, dormant winter plant stages.
 - [Shapes, posts and support](docs/design/shapes.md): non-cube block shapes, posts, two-block beds and bedding, generated pieces (`Shapes.stamp_generated`), support and falling.
@@ -239,6 +247,7 @@ Systems, one file each:
 - [Start screen, main menu and worlds](docs/design/start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
 - [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, one life only worlds (`OneLife`), energy burn, exhaustion and sleep.
+- [System registry](docs/design/system-registry.md): how a placed system plugs into the shared dispatchers through `Systems` (its `system_hooks()`), every hook, which systems are registered.
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, stands drawn as scattered tufts (`GrassTufts`), pulling and cutting, regrowth, detail levels sent cell by cell, distant tufts out to 92 m, the grass distance option, its tone, giving way round low plants.
 - [Target box and right-click hints](docs/design/target-hints.md): the crosshair box and its right-click line, one small helper per system in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), where to add a hint.
 - [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models, ground item models and size (`GroundLook`), voxel placed pieces (`VoxelShapes`).
@@ -278,6 +287,13 @@ Two people work on this repository, each possibly with their own Claude session.
   - CI also runs `tests/walk_test.gd` (the `walk` job; asked for by Block, 2026-12-21): it boots the real game on High, sprints into land not made yet and fails on any frame over 300 ms, or more than a few over 100 ms, printing the parts of the frame (`FrameTimes`) to name the culprit.
     The smoke test never timed whole frames, so freezes of seconds while walking passed it.
     Work that can land in one frame while playing (new land, columns filling, regions joining) keeps that check green; run it locally after such a change.
+  - The `walk` job runs twice with the same limits (Block, 2026-12-21, question 1617): on High with every thread, and on Low held to 2 threads (`-- --preset=0 --threads=2` under `taskset -c 0,1`), a stand-in for the Minimum hardware tier that catches script work only a slow processor shows.
+    `WorkerThreads.limit_processors(n)` is how a test makes the game count fewer threads; the game itself never calls it.
+    Run it locally the same way: `taskset -c 0,1 godot --headless --path . -s res://tests/walk_test.gd -- --preset=0 --threads=2`.
+  - CI also builds the game for Windows (`.github/workflows/export-windows.yml`, preset "Windows Desktop" in `export_presets.cfg`; Block, 2026-12-21, question 1616) and keeps it as the `StoneAndEmbers-windows` artifact.
+    A new data file that the game reads with `FileAccess` (not `load()`) must be a `.json` or `.txt` file, or the preset's `include_filter` must name it, or it is missing from the build; a new top-level folder of tests, tools or docs goes in the preset's `exclude_filter`.
+    The build is made on Linux and only the exported files are checked; nobody has run it on Windows yet (`docs/roadmap/hardware-targets.md`).
+    macOS and Linux builds wait for Block's go-ahead.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
   godot --headless --path . --import                    # after adding a class_name
@@ -326,5 +342,5 @@ Two people work on this repository, each possibly with their own Claude session.
   Keep the hook's list of allowed top-level files current when you add one.
 - Ask before rendering screenshots; prefer headless checks.
   A picture that shows colour (a tint, a texture against the ground, light) is rendered with the game's own renderer and light: `--rendering-driver vulkan` (lavapipe on a machine without a graphics card) and `WorldLighting`, not `opengl3`, which drew the grass block much lighter than the game does (found 2026-12-21, tall grass tone).
-- Minimum spec target is an RTX 2060 with 16 GB RAM; keep performance in mind.
-  A card in that class should run Medium to High, and Kyle's PC (Radeon RX 5600 XT 6 GB, 2560 x 1440) is the measure for it, so judge a performance change by his F10 runs as well as Block's (decided by Block, 2026-12-21).
+- Hardware targets are Vintage Story's three tiers (decided by Block, 2026-12-21; `docs/roadmap/hardware-targets.md`): Minimum is about 25 FPS on Low on a 2nd generation Core i3 with 8 GB and a GTX 600 or Radeon HD 7000 class card (2012 on, with Vulkan) or 2016 integrated graphics (HD 620), so keep performance in mind on Low as well as High.
+  An RTX 2060 class card (the Optimum tier) should run Medium to High, and Kyle's PC (Radeon RX 5600 XT 6 GB, 2560 x 1440) is the measure for it, so judge a performance change by his F10 runs as well as Block's (decided by Block, 2026-12-21).

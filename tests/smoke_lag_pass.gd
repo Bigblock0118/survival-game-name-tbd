@@ -113,15 +113,17 @@ static func _entities_join(t, w: VoxelWorld) -> void:
 	t.check(GeneratedEntities.joining(w2) == 0 and em.entities.size() == 399 and not em.entities.has(gone),
 		"a region made at once takes the waiting ones in first, minus what a save removed (%d)" % em.entities.size())
 	t.check(signals.size() >= 3, "each batch is announced to the views (%d batches)" % signals.size())
-	# A save flushes the queue (waiting entities would read as removed).
+	# A save leaves the queue joining over frames, and its waiting entities
+	# aren't saved removed (the efficiency audit, 2026-12-21: a save used to
+	# take them all in at once, ~75 ms).
 	var w3 := VoxelWorld.new()
 	var em3 := EntityManager.new()
 	GeneratedEntities.spawn_all(w3, em3)
 	w3.generated_entities = first.duplicate()
 	GeneratedEntities.add_region(w3, em3, first, true)
 	var saved := GeneratedEntities.to_save(w3, em3)
-	t.check(GeneratedEntities.joining(w3) == 0 and (saved["removed"] as PackedInt64Array).is_empty() and em3.entities.size() == 300,
-		"a save takes every waiting entity in first, so none reads as removed")
+	t.check(GeneratedEntities.joining(w3) == 300 and (saved["removed"] as PackedInt64Array).is_empty() and em3.entities.is_empty(),
+		"a save leaves waiting entities to join, and none reads as removed")
 	em.free()
 	em3.free()
 	w2.free()
@@ -214,6 +216,12 @@ static func _column_fills(t, w: VoxelWorld, site: Vector3i) -> void:
 
 
 static func _small(t) -> void:
+	# A test can hold the game to a smaller machine (the CI walk check on Low, question 1617).
+	WorkerThreads.limit_processors(2)
+	t.check(WorkerThreads.processors() <= 2 and WorkerThreads.count() <= 2 and WorkerThreads.background_count() == 1,
+		"limit_processors(2) makes the game count 2 threads (%d, %d, %d)" % [WorkerThreads.processors(), WorkerThreads.count(), WorkerThreads.background_count()])
+	WorkerThreads.limit_processors(0)
+	t.check(WorkerThreads.processors() == OS.get_processor_count(), "limit_processors(0) lifts the limit")
 	var bg := WorkerThreads.background_count()
 	t.check(bg >= 1 and bg <= WorkerThreads.count() and (OS.get_processor_count() < 4 or bg <= OS.get_processor_count() - 2),
 		"background region work leaves threads free for chunk fills (%d of %d)" % [bg, WorkerThreads.count()])

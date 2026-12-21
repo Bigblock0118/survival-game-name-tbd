@@ -57,14 +57,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Pounding.lay_floor(a, pid, addr, target)   # ears spread to thresh (Block, question 1480)
 	if target.get("kind", "") == "entity":
 		var fe := a.entities.get_entity(int(target["id"]))
-		if fe.get("type", "") == DriveTrain.TYPE:
-			if DriveTrain.is_belt_item(item):
-				return DriveTrain.belt(a, pid, int(target["id"]), fe, addr)   # a rope belt between two pulleys (Q1520)
-			if DriveTrain.is_drive_item(item):
-				return DriveTrain.set_down(a, pid, addr, target)   # carry a shaft run on
-			return a._fail(pid, "Right-click a rope onto a pulley to belt it, or a shaft onto a shaft to carry the run on.")
-		if fe.get("type", "") == Machines.TYPE:
-			return Machines.add(a, pid, int(target["id"]), fe, addr)   # work into a powered machine
+		if Systems.owns(str(fe.get("type", ""))):
+			return Systems.use_on(a, pid, int(target["id"]), fe, addr, st, target)   # a registered system's own (a mill's hopper, a belt, a machine, the press)
 		if Husbandry.wants_milk(a, item, target):
 			return Husbandry.milk(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == Compost.TYPE:
@@ -93,12 +87,6 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			return Bees.smoke(a, pid, int(target["id"]), fe)
 		if fe.get("type", "") == Sluices.TYPE:
 			return Sluices.add(a, pid, int(target["id"]), fe, addr)
-		if fe.get("type", "") == JuicePress.TYPE:
-			if WaterContainers.holds_water(item):
-				return JuicePress.draw(a, pid, int(target["id"]), fe, addr)   # juice drawn off the trough
-			return JuicePress.add(a, pid, int(target["id"]), fe, addr)   # mash into the basket (Block, 2026-12-21)
-		if fe.get("type", "") == Mills.TYPE:
-			return Mills.add(a, pid, int(target["id"]), fe, addr)   # grain into a mill's hopper
 		if fe.get("type", "") == "woodpile":
 			if Charcoal.wants(item, fe):
 				return Charcoal.use(a, pid, int(target["id"]), fe, addr)
@@ -108,6 +96,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return BeeNests.crush(a, pid, int(target["id"]), fe, addr)   # honey drained from the comb (Q1043)
 			if Juicing.wants(item, fe):
 				return Juicing.strain(a, pid, int(target["id"]), fe, addr)   # mash squeezed into juice (Q1495)
+			if Dyes.wants(item, fe):
+				return Dyes.dip(a, pid, int(target["id"]), fe, addr)   # cloth dipped in berry juice (Q1497)
 			if WaterContainers.holds_water(item):
 				return Liquids.use_on_vessel(a, pid, int(target["id"]), fe, addr, bool(target.get("lay", false)))
 			return HotStones.add_food(a, pid, int(target["id"]), fe, addr)
@@ -159,14 +149,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Panning.use(a, pid, addr, target)
 	if Sluices.is_sluice_item(item):
 		return Sluices.set_in_stream(a, pid, addr, target)
-	if Mills.is_mill_item(item):
-		return Mills.set_down(a, pid, addr, target)
-	if DriveTrain.is_drive_item(item):
-		return DriveTrain.set_down(a, pid, addr, target)
-	if Machines.is_machine_item(item):
-		return Machines.set_down(a, pid, addr, target)
-	if JuicePress.is_press_item(item):
-		return JuicePress.set_down(a, pid, addr, target)
+	if Systems.is_kit(item):
+		return Systems.place_item(a, pid, addr, item, target)   # a registered system's kit (mills, shafts, machines, the press)
 	if Mining.wants_quench(a, st, target):
 		return Mining.quench(a, pid, addr, target)   # water on fire-set rock (Block, question 602)
 	if WaterContainers.holds_water(item):

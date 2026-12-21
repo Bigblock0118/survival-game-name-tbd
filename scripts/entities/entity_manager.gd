@@ -33,11 +33,21 @@ var _made := {}          # type -> {id: true}: the ones the generator didn't mak
 ## new land's entities join, so a cache of a few types keys on
 ## `type_version` instead.
 var adds_removes := 0
+## Chunk columns (GeneratedEntities.column_of) whose generated entities were
+## changed, moved or removed through this manager, so a quick save compares
+## only those with the seed's copies (GeneratedEntities.to_save).
+var gen_touched := {}
 ## type -> how often an entity of that type was added, removed or replaced by
 ## a co-op update (only ever goes up, also across `replace_all`), so a cache
 ## of a few types (power networks, wild fires) is worked out again only when
 ## one of them changes (the efficiency audit, Block, question 1600).
 var _type_ver := {}
+var _typed_cache := {}   # type -> [type version, Array in id order] (typed_shared)
+## Bucket -> how often an entity was added to or removed from it (only ever
+## goes up, also across `replace_all`; `moved` leaves it alone), so a cache
+## of what lies in a square is kept until something there changes
+## (`square_version`; the curing pass, Gathering.cure_cell).
+var _bucket_ver := {}
 
 
 func add(data: Dictionary, animate := false) -> int:
@@ -54,6 +64,7 @@ func add(data: Dictionary, animate := false) -> int:
 func remove(id: int) -> void:
 	if not entities.has(id):
 		return
+	_touch(id)
 	_bucket_remove(id)
 	(_typed.get(entities[id]["type"], {}) as Dictionary).erase(id)
 	(_made.get(entities[id]["type"], {}) as Dictionary).erase(id)
@@ -65,17 +76,20 @@ func remove(id: int) -> void:
 
 func changed(id: int) -> void:
 	if entities.has(id):
+		_touch(id)
 		_bucket_remove(id)
 		_bucket_add(id)
 		entity_changed.emit(id)
 
 
 ## An animal moved: re-bucket it without rebuilding its view (views read
-## animal positions every frame).
+## animal positions every frame). Animals only: it doesn't change
+## `square_version`, which would otherwise go up wherever animals walk.
 func moved(id: int) -> void:
 	if entities.has(id):
-		_bucket_remove(id)
-		_bucket_add(id)
+		_touch(id)
+		_bucket_remove(id, false)
+		_bucket_add(id, false)
 
 
 ## Co-op client (NetSync): add or update an entity under the host's id. An
@@ -134,6 +148,8 @@ func of_type(t: String) -> Array:
 
 
 func replace_all(list: Array, p_next_id: int) -> void:
+	for key in _buckets:   # emptied squares change too (square_version)
+		_bucket_ver[key] = int(_bucket_ver.get(key, 0)) + 1
 	entities.clear()
 	_buckets.clear()
 	_keys.clear()
@@ -141,6 +157,8 @@ func replace_all(list: Array, p_next_id: int) -> void:
 	_item_keys.clear()
 	_typed.clear()
 	_made.clear()
+	_typed_cache.clear()   # a type with none left keeps its version
+	gen_touched.clear()
 	adds_removes += 1
 	next_id = p_next_id
 	for e in list:
@@ -151,6 +169,19 @@ func replace_all(list: Array, p_next_id: int) -> void:
 		_bucket_add(int(d["id"]))
 		_index_add(d)
 	entities_reset.emit()
+
+
+func _touch(id: int) -> void:
+	if id >= GeneratedEntities.GEN_BASE:
+		gen_touched[GeneratedEntities.column_of(id)] = true
+
+
+## Ids of every entity the world generator didn't make, any type.
+func all_made_ids() -> Array:
+	var out: Array = []
+	for t in _made:
+		out.append_array((_made[t] as Dictionary).keys())
+	return out
 
 
 ## Mark a type changed for `type_version`, for a change that is no add or
@@ -185,6 +216,21 @@ func _index_add(e: Dictionary) -> void:
 ## a map's tens of thousands of plants and trees.
 func made_ids(t: String) -> Array:
 	return (_made.get(t, {}) as Dictionary).keys()
+
+
+## `typed(t)` kept until an entity of that type is added, removed or changes
+## type (`type_version`), for scans many times a frame (animals: herds, wolf
+## packs, alarms, spawning; the efficiency audit, 2026-12-21: `typed` sorted
+## and copied every animal at each call). Shared: read it, never change it.
+## Entities removed while it is iterated stay in it until the loop ends.
+func typed_shared(t: String) -> Array:
+	var v := int(_type_ver.get(t, 0))
+	var c = _typed_cache.get(t)
+	if c != null and int(c[0]) == v:
+		return c[1]
+	var arr := typed(t)
+	_typed_cache[t] = [v, arr]
+	return arr
 
 
 func typed(t: String) -> Array:
@@ -250,14 +296,6 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return PoundingVoxels.aabb(e)
 		"sluice":
 			return AABB(p - Vector3(0.5, 0, 0.5), Vector3(1.0, 0.35, 1.0))
-		"mill":
-			return Mills.aabb_of(e)
-		"drive":
-			return DriveTrain.aabb_of(e)
-		"machine":
-			return Machines.aabb_of(e)
-		JuicePress.TYPE:
-			return PressVoxels.aabb(e)
 		Compost.TYPE:
 			return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.5, 0.8))
 		"light":
@@ -272,6 +310,9 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return AABB(p - Vector3(r, 0, r), Vector3(2.0 * r, maxf(0.12, s.y * 0.5), 2.0 * r))
 		"beehive":
 			return AABB(p - Vector3(0.2, 0, 0.2), Vector3(0.4, 0.6, 0.4))
+		_:
+			if Systems.owns(str(e["type"])):
+				return Systems.aabb_of(e)   # a registered system's box (mills, shafts, machines, the press)
 	return AABB(p, Vector3.ONE * 0.1)
 
 
@@ -417,6 +458,17 @@ func item_ids_in_square(corner: Vector2, size: float) -> Array:
 	return out
 
 
+## A number that goes up whenever an entity in the square from `corner`
+## (x, z) `size` metres across (as `ids_in_square` reads it) is added,
+## removed or changed, but not when an animal `moved`.
+func square_version(corner: Vector2, size: float) -> int:
+	var v := 0
+	for bz in range(floori(corner.y / BUCKET), floori((corner.y + size) / BUCKET) + 1):
+		for bx in range(floori(corner.x / BUCKET), floori((corner.x + size) / BUCKET) + 1):
+			v += int(_bucket_ver.get(Vector2i(bx, bz), 0))
+	return v
+
+
 func items_near(pos: Vector3, radius: float) -> Array:
 	var out := []
 	var k := Vector2i(floori(pos.x / BUCKET), floori(pos.z / BUCKET))
@@ -429,7 +481,7 @@ func items_near(pos: Vector3, radius: float) -> Array:
 	return out
 
 
-func _bucket_add(id: int) -> void:
+func _bucket_add(id: int, bump := true) -> void:
 	var box := aabb_of(entities[id])
 	var keys := []
 	for bz in range(floori(box.position.z / BUCKET), floori(box.end.z / BUCKET) + 1):
@@ -439,6 +491,8 @@ func _bucket_add(id: int) -> void:
 				_buckets[key] = []
 			_buckets[key].append(id)
 			keys.append(key)
+			if bump:
+				_bucket_ver[key] = int(_bucket_ver.get(key, 0)) + 1
 	_keys[id] = keys
 	if entities[id]["type"] == "item":
 		for key in keys:
@@ -448,9 +502,11 @@ func _bucket_add(id: int) -> void:
 		_item_keys[id] = keys
 
 
-func _bucket_remove(id: int) -> void:
+func _bucket_remove(id: int, bump := true) -> void:
 	for key in _keys.get(id, []):
 		(_buckets[key] as Array).erase(id)
+		if bump:
+			_bucket_ver[key] = int(_bucket_ver.get(key, 0)) + 1
 	_keys.erase(id)
 	for key in _item_keys.get(id, []):
 		(_item_buckets[key] as Array).erase(id)

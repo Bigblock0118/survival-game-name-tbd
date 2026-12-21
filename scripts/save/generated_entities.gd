@@ -18,12 +18,21 @@ const PER_COLUMN := 1 << 16
 
 ## The id of the k-th generated entity of chunk column cc.
 static func id_for(cc: Vector2i, k: int) -> int:
-	var key := ((cc.x + 32768) << 16) | (cc.y + 32768)
-	return GEN_BASE + key * PER_COLUMN + k
+	return GEN_BASE + column_key(cc) * PER_COLUMN + k
 
 
 static func is_generated_id(id: int) -> bool:
 	return id >= GEN_BASE
+
+
+## The key of chunk column cc, as `id_for` puts it in its ids.
+static func column_key(cc: Vector2i) -> int:
+	return ((cc.x + 32768) << 16) | (cc.y + 32768)
+
+
+## The column key of a generated entity's id (`id_for`).
+static func column_of(id: int) -> int:
+	return (id - GEN_BASE) >> 16
 
 
 const PENDING := "gen_pending"   # world meta: saved changes to regions not made yet
@@ -117,16 +126,37 @@ static func _join(world: VoxelWorld, entities: EntityManager, list: Array, from:
 
 ## Save data: generated entities only where they differ from the pristine
 ## copy, plus saved changes still waiting for a region not made yet.
-static func to_save(world: VoxelWorld, entities: EntityManager) -> Dictionary:
-	join_all(world, entities)   # entities still joining would read as removed
+##
+## Entities of a background region still joining (`join_some`) aren't
+## removed, only not in yet: they are left out rather than taken in now
+## (the efficiency audit, 2026-12-21: taking a region in held an autosave
+## ~75 ms). With `a` (`quick`, the autosave) only the chunk columns where
+## anything can have changed are compared: every cell the curing pass has
+## ever stepped (`a.cell_cured`, all the land within reach of a player so
+## far, where the game's systems run), the columns the manager saw changed,
+## moved or removed (`entities.gen_touched`) and the columns of the changes
+## a loaded save held (decided by Block, question 1600: comparing all of a
+## walked-over map's generated entities held each autosave ~60 ms). Without
+## it (a save the player asks for, a test) every one is compared.
+static func to_save(world: VoxelWorld, entities: EntityManager, a: GameAuthority = null) -> Dictionary:
+	var waiting := _still_joining(world)
 	var removed := PackedInt64Array()
 	var list := []
 	var live := entities.entities
 	var gen: Array = world.generated_entities
+	if a != null and not world.generated_cols.is_empty():
+		var idx := _indices_to_compare(world, entities, a)
+		var sub: Array = []
+		sub.resize(idx.size())
+		for i in idx.size():
+			sub[i] = gen[idx[i]]
+		gen = sub
 	for k in _differing(gen, live):
-		var cur = live.get(gen[k]["id"])
+		var id := int(gen[k]["id"])
+		var cur = live.get(id)
 		if cur == null:
-			removed.append(int(gen[k]["id"]))
+			if not waiting.has(id):
+				removed.append(id)
 		else:
 			list.append(cur)
 	var pend: Dictionary = world.get_meta(PENDING, {"removed": {}, "changed": {}})
@@ -136,14 +166,55 @@ static func to_save(world: VoxelWorld, entities: EntityManager) -> Dictionary:
 		list.append(pend["changed"][id])
 	# Everything else, in id order (only these few are sorted: sorting every
 	# id took a tenth of a second of each save on a walked-over map).
-	var ids: Array = []
-	for id in live:
-		if id < GEN_BASE:
-			ids.append(id)
+	var ids: Array = entities.all_made_ids()
 	ids.sort()
 	for id in ids:
 		list.append(live[id])
 	return {"removed": removed, "list": list, "next_id": entities.next_id}
+
+
+## Ids of background regions' entities that haven't joined the manager yet.
+static func _still_joining(world: VoxelWorld) -> Dictionary:
+	var out := {}
+	for job in world.get_meta(QUEUE, []):
+		var list: Array = job["list"]
+		for k in range(int(job["i"]), list.size()):
+			out[int(list[k]["id"])] = true
+	return out
+
+
+## Indices into world.generated_entities, ascending, of the generated
+## entities a quick save compares (see `to_save`).
+static func _indices_to_compare(world: VoxelWorld, entities: EntityManager, a: GameAuthority) -> PackedInt64Array:
+	var cols := entities.gen_touched.duplicate()
+	var per := int(ActiveArea.CELL) >> 4   # chunk columns across a cell
+	var cells: Array = a.cell_cured.keys()
+	cells.append_array(ActiveArea.cells(a))   # near a player, before its first curing pass
+	for cell in cells:
+		var c: Vector2i = cell
+		for dz in per:
+			for dx in per:
+				cols[column_key(Vector2i(c.x * per + dx, c.y * per + dz))] = true
+	var out := PackedInt64Array()
+	for c in cols:
+		var r = world.generated_cols.get(c)
+		if r == null:
+			continue
+		var from: int = (r as Vector2i).x
+		for i in range(from, from + (r as Vector2i).y):
+			out.append(i)
+	out.sort()
+	return out
+
+
+## The columns of a save's changes to generated entities, so later quick
+## saves keep comparing them (`to_save`).
+static func _touch_saved(entities: EntityManager, data: Dictionary) -> void:
+	for id in (data["removed"] as PackedInt64Array):
+		entities.gen_touched[column_of(int(id))] = true
+	for e in data["list"]:
+		if is_generated_id(int(e["id"])):
+			entities.gen_touched[column_of(int(e["id"]))] = true
 
 
 ## Put the manager at the seed's entities plus the saved changes. Changes to
@@ -220,6 +291,7 @@ static func from_save(world: VoxelWorld, entities: EntityManager, data: Dictiona
 		return _rebuild(world, entities, data)   # it held something that isn't this world's
 	# What is left is for regions not made yet.
 	world.set_meta(PENDING, {"removed": gone, "changed": changed})
+	_touch_saved(entities, data)
 	entities.adds_removes += 1
 	entities.entities_reloaded.emit()
 	return true
@@ -284,6 +356,7 @@ static func _rebuild(world: VoxelWorld, entities: EntityManager, data: Dictionar
 	for id in ids:
 		list.append(by_id[id])
 	entities.replace_all(list, int(data["next_id"]))
+	_touch_saved(entities, data)
 	return true
 
 

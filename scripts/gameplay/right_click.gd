@@ -17,7 +17,8 @@ extends RefCounted
 ## Placed things that take what is right-clicked onto them (fed to a fire,
 ## stacked on a woodpile, put into storage, hung on a rack, ground in a
 ## mortar, boiled in a tub). Food aimed at one goes in rather than being eaten.
-const TAKES := ["fire", "woodpile", "storage", "rack", "mortar", "vessel", "compost", "sluice", "mill", "pounding", "drive", "machine", "juice_press"]
+## Registered systems say so themselves ("takes" in Systems).
+const TAKES := ["fire", "woodpile", "storage", "rack", "mortar", "vessel", "compost", "sluice", "pounding"]
 
 
 ## The type of the entity aimed at, or "".
@@ -29,7 +30,8 @@ static func target_type(a: GameAuthority, target: Dictionary) -> String:
 
 ## True when the aimed entity takes items right-clicked onto it.
 static func target_takes(a: GameAuthority, target: Dictionary) -> bool:
-	return target_type(a, target) in TAKES
+	var t := target_type(a, target)
+	return t in TAKES or Systems.flag(t, "takes")
 
 
 ## True when the authority has something to do with `item` right-clicked at
@@ -47,7 +49,7 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Embers.is_ember(item) or Traps.is_trap_item(item):
 		return true
-	if Panning.wants(item, target) or Sluices.is_sluice_item(item) or Mills.is_mill_item(item) or DriveTrain.is_drive_item(item) or Machines.is_machine_item(item) or JuicePress.is_press_item(item):
+	if Panning.wants(item, target) or Sluices.is_sluice_item(item) or Systems.is_kit(item):
 		return true
 	if Farming.wants(a, item, target):
 		return true
@@ -88,6 +90,8 @@ static func eats(a: GameAuthority, pid: int, item: String, target: Dictionary) -
 		return false
 	if Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target) or Farming.wants(a, item, target):
 		return false
+	if Paint.wants(a, item, target):
+		return false   # berry pulp smeared on a block face paints it
 	if Husbandry.wants_feed(a, item, target) or Traps.wants_bait(a, item, target):
 		return false
 	return not (item == "honeycomb" and Bees.wants_mead(a, pid, target))

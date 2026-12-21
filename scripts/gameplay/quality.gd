@@ -142,7 +142,7 @@ static func describe(st: Dictionary) -> PackedStringArray:
 	var head: String = Spoilage.display_name(st, ItemDefs.stack_name(st))
 	if q >= 0.0:
 		head += "  -  %s (%d)" % [tier(q), roundi(q)]
-	lines.append(head + Paint.tint_tag(st))
+	lines.append(head + Paint.tint_tag(st) + Dyes.tag(st))
 	lines.append("%s, %s each, stacks to %d" % [d["category"].capitalize(), Units.mass(float(d["weight"]), 2), int(d.get("stack", 1))])
 	var state: Dictionary = st.get("state", {})
 	if state.has("parts"):

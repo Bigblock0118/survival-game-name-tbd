@@ -83,6 +83,7 @@ var falls := {}   # Vector2i block column -> Vector3(1, drop m, -1): generated w
 ## has its own (world generation phase 2). Hints point to the nearest.
 var outcrops := PackedVector2Array()
 var generated_entities: Array = []       # entity dictionaries produced by the generator
+var generated_cols := {}                 # GeneratedEntities.column_of key -> Vector2i(first index in generated_entities, count)
 var gen_stats := {}
 ## Blocks edited since the authority last looked (water flow reacts to them).
 ## Only logged while `log_edits` is on, so generation and loading add nothing.
