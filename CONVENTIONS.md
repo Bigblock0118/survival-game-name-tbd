@@ -67,8 +67,8 @@ when this file and they disagree, they win. Keep this file in step with them
   graphics card's descriptor heap on long runs (trees and water vanished).
 - Keep draw calls down: things the world has many of share a mesh per size
   or shape too (the renderer instances the same mesh and material), and
-  MultiMeshes are joined over wide areas (`TileBatches`), never one per small
-  group: the engine's draw step grows with draws, not triangles.
+  MultiMeshes are joined over wide areas (`TileBatches`, `LogBatches`), never one
+  per small group: the engine's draw step grows with draws, not triangles.
 - Game numbers live in `data/*.json`, validated at startup by `GameData`
   (`scripts/data/game_data.gd`). Renaming a key, item id or recipe id means
   updating every use and the validation in the same change.
