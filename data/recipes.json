@@ -138,7 +138,7 @@
 				"..####..",
 				"........"]},
 
-		"adze_head": {"name": "Roughed-out adze head", "input": "chert_nodule", "output": "stone_adze_head", "count": 1,
+		"adze_head": {"name": "Rough adze head", "input": "chert_nodule", "output": "stone_adze_head", "count": 1,
 			"kind": "pattern", "blank": "nodule", "tool": "knap", "seconds": 0.7, "max_mistakes": 2,
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
 			"parts": [{"from": "input"}],

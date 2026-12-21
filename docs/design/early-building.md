@@ -41,7 +41,7 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
   A rubble item with a `dry_stone` key (granite, limestone, sandstone, shale, basalt, obsidian) fits as that rock's dry stone cell (`dry_stone_<rock>`): it drops to solid ground below like a tipped cell but doesn't slump, and stacks into walls.
 - Fitting takes `FIT_S` (0.6 s) a cell.
   Dry stone is collected like loose material (hold E, or a spade) and gives the rubble back.
-- Chinked dry stone (Block, 2026-12-21, question 1145): 1 sphagnum moss or 1 daub right-clicked onto a dry stone cell presses it into the joints and makes `chinked_dry_stone_<rock>` (insulation 0.65, obsidian 0.6, against 0.4 and 0.35), a cell of the same stone with moss showing in the joints.
+- Packed dry stone (Block, 2026-12-21, question 1145): 1 sphagnum moss or 1 daub right-clicked onto a dry stone cell presses it into the joints and makes `chinked_dry_stone_<rock>` (insulation 0.65, obsidian 0.6, against 0.4 and 0.35), a cell of the same stone with moss showing in the joints.
   It is an entry with `cell: true` in the item's `finish` list, so `WallFinishes` works on the aimed 0.5 m cell instead of the whole piece; chinked cells are collected like dry stone and give the rubble back, the moss or daub is lost.
   Raw clay isn't a chink: daub (clay worked with chopped grass) is, as for a log wall (question 1403).
 
@@ -49,7 +49,7 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 
 - An item's `finish` list names a block type it goes onto, what that becomes and how many one block takes.
   Daub (recipe `daub`: 2 clay and 4 chopped grass make 2) right-clicked onto a wattle panel, 2 a panel, makes daubed wattle (`daubed_wall`, insulation 0.55 against wattle's 0.2).
-- A wall log (recipe `wall_log`, hewn from raw timber) stands as `log_wall` (insulation 0.45); 2 sphagnum or 1 daub chinks it (`chinked_log_wall`, 0.7).
+- A wall log (recipe `wall_log`, hewn from raw timber) stands as `log_wall` (insulation 0.45); 2 sphagnum or 1 daub packs it (`chinked_log_wall`, 0.7).
 - The piece keeps its facing, inset and placed item, so taking it down gives back the wattle panel or wall log; the daub or moss is lost.
 
 ## Cob

@@ -1,7 +1,7 @@
 # Threshing floors and crushing stones (`Pounding`)
 
 Asked for by Block (2026-12-21: "add juicing, threshing and crushing").
-Block chose beat then winnow for threshing (question 1480) and a crushing stone for crushing (question 1485).
+Block chose beat then toss for threshing (question 1480) and a crushing stone for crushing (question 1485).
 Juicing (mash then strain, question 1495) is its own branch and design file.
 
 ## One helper for places you pound things on
@@ -13,20 +13,20 @@ Juicing (mash then strain, question 1495) is its own branch and design file.
 - An item says what a portion becomes: `{"item", "count", "takes", "work", "also": {item: count}}`.
   `takes` items of it (default 1) make one portion, `work` is the work a portion needs, and `also` is what else falls out (straw, chaff, picked ore).
 - Holding LMB with a step's tool on the place swings (`GameAuthority.request_swing`, swing time from the step), adding the tool's work times the tool's quality speed (real tools only: a stick isn't a tool); a step with wind also multiplies by the wind where the place is.
-  The held item is read with `Inventory.held`, since `held_tool` gives HAND for a stick or the winnowing basket.
+  The held item is read with `Inventory.held`, since `held_tool` gives HAND for a stick or the grain-tossing basket.
   The tool wears like any tool swing; the stick doesn't wear.
 - A finished portion goes on the heap as its outputs and the next portion starts.
 - E takes the newest finished stack first, then unworked stacks, then the base (a bare floor disappears once empty).
   Hold E takes the crushing stone up with what's on it, like the mortar.
 - `Pounding.work_step(a, id, e, step, amount)` adds work with no player, for a mill or a powered thresher or stamp mill (the mechanical power thread's hook).
 
-## Threshing and winnowing (question 1480)
+## Threshing and tossing (question 1480)
 
 - Ears (`einkorn_ears`, `barley_ears`) no longer grind in the mortar.
 - Right-click ears onto packed earth, trail earth, packed gravel or bare rock to lay a bare threshing floor there, or onto a rawhide or woven mat lying on the ground to spread them on it.
-  A rawhide right-clicked on the ground still starts a thong workpiece and a woven mat still makes a bed, so a hide or mat floor starts from one already lying there.
+  A rawhide right-clicked on the ground still starts a strip workpiece and a woven mat still makes a bed, so a hide or mat floor starts from one already lying there.
 - Beat: a stick, club, throwing stick or wooden mallet beats one ear into husked grain (`einkorn_threshed`, `barley_threshed`) and straw (`threshes_into`).
-- Winnow: toss husked grain with a winnowing basket (woven from cut grass and cordage) to get clean grain and chaff (`winnows_into`).
+- Toss: toss husked grain with a grain-tossing basket (woven from cut grass and cordage) to get clean grain and chaff (`winnows_into`).
   Wind helps: still air gives 0.4 of the work (tossing and fanning by hand), a 4 m/s breeze 1.5, and stronger wind falls back toward still air as the grain blows off with the chaff (`Pounding.wind_mult_at`, wind from `Wind.at` at the floor).
   A fixed climate (tests) is calm.
 - Straw lines storage pits, goes in compost and tempers clay; chaff goes in compost and tempers clay.
@@ -42,8 +42,8 @@ Juicing (mash then strain, question 1495) is its own branch and design file.
 ## Looks and hints
 
 - `PoundingVoxels` builds the voxel mesh (cached per look): a hide, mat or bare patch, or the slab, with up to four heaps in their own slots: ears drawn as a sheaf, straw as a flat bundle, everything else as a mound in the item's colour.
-- `PoundingHints` fills the crosshair box (one "Hold LMB" line per step with the work left, the wind while a winnowing basket is held, the E line) and the right-click lines (put on, refuse text, spread or set down here).
-- Leads-to lines come from `WorldUses` (threshes, winnows, crushes).
+- `PoundingHints` fills the crosshair box (one "Hold LMB" line per step with the work left, the wind while a grain-tossing basket is held, the E line) and the right-click lines (put on, refuse text, spread or set down here).
+- Leads-to lines come from `WorldUses` (threshes, tosses, crushes).
 
 ## Co-op
 
