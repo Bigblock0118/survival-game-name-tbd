@@ -13,6 +13,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), not yet; wait for the food cleanliness and damp food work.**
 1482. **Do hulled grains need dehusking in the mortar?** Built: winnowing gives clean grain from both einkorn and barley.
      Options: (a) **keep it as built** (recommended: two steps are enough for the Stone Age); (b) einkorn and barley keep their husks after winnowing and are pounded lightly in the mortar (or parched by the fire first) before a second winnowing.
+      **Answered by Block (2026-12-21, on a card): (a), keep it as built.**
 1483. **Should a flail come later?** Built: sticks, clubs, throwing sticks and the wooden mallet beat the ears.
      Options: (a) **a flail (two sticks joined by a thong) after cordage, threshing faster** (recommended); (b) also treading by kept animals on a floor; (c) no flail.
 1484. **Does a roof or wall stop winnowing wind?** Built: the wind where the floor is (`Wind.at` with its local place), so a sheltered floor gets the place's wind, not the room's.
