@@ -250,14 +250,6 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return PoundingVoxels.aabb(e)
 		"sluice":
 			return AABB(p - Vector3(0.5, 0, 0.5), Vector3(1.0, 0.35, 1.0))
-		"mill":
-			return Mills.aabb_of(e)
-		"drive":
-			return DriveTrain.aabb_of(e)
-		"machine":
-			return Machines.aabb_of(e)
-		JuicePress.TYPE:
-			return PressVoxels.aabb(e)
 		Compost.TYPE:
 			return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.5, 0.8))
 		"light":
@@ -272,6 +264,9 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return AABB(p - Vector3(r, 0, r), Vector3(2.0 * r, maxf(0.12, s.y * 0.5), 2.0 * r))
 		"beehive":
 			return AABB(p - Vector3(0.2, 0, 0.2), Vector3(0.4, 0.6, 0.4))
+		_:
+			if Systems.owns(str(e["type"])):
+				return Systems.aabb_of(e)   # a registered system's box (mills, shafts, machines, the press)
 	return AABB(p, Vector3.ONE * 0.1)
 
 

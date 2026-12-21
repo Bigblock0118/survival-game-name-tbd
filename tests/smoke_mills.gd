@@ -293,12 +293,12 @@ static func _views(t) -> void:
 	var mi: MeshInstance3D = sails.get_child(0)
 	t.check(mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "turning sails cast no shadow")
 	var b0 := sails.basis
-	mv.process(0.5, Vector3.ZERO, false)
+	mv.process(0.5, null, Vector3.ZERO, false)
 	t.check(not sails.basis.is_equal_approx(b0), "turning sails turn a little each frame")
 	we["w"] = 0.0
 	t.check(mv.update(we), "a power change keeps the node and only changes the speed")
 	var b1 := sails.basis
-	mv.process(0.5, Vector3.ZERO, false)
+	mv.process(0.5, null, Vector3.ZERO, false)
 	t.check(sails.basis.is_equal_approx(b1), "becalmed sails stand still")
 	var ww := {"id": 9002, "type": "mill", "kind": "water", "pos": Vector3(4.5, 10, 4.5), "yaw": 0.0, "w": 40.0,
 		"hub": Vector3(4.5, 10.7, 5.5), "spin": -1}
