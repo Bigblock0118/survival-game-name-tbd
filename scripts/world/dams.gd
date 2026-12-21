@@ -50,12 +50,30 @@ static func note(a: GameAuthority, edits: Array) -> void:
 
 
 ## Rise, hold or drain the pools whose time has come, and try new ones.
-static func step(a: GameAuthority) -> void:
-	if not a.world.dam_seeds.is_empty():
-		var seeds: Array = a.world.dam_seeds.duplicate()
-		a.world.dam_seeds.clear()
-		for c in seeds:
-			settle_new(a, c)
+## Time a frame spends filling the ponds of beaver dams a new region laid
+## (`settle_some`): a region with several dams filled them all in one frame,
+## once 3.3 s on High (Block's F10 run, 2026-12-20).
+const SEED_BUDGET_US := 2000
+## The ponds being filled: [[pool id, pool steps left], ...] in authority
+## meta (never saved: a pond cut short by a save rises over game time).
+const SETTLE_META := "dam_settling"
+
+
+const BUDGET_META := "dam_seed_budget_us"
+
+
+## Set the authority's frame budget for filling new beaver ponds (below 0:
+## all at once, as the smoke test's shared world wants).
+static func set_budget_us(a: GameAuthority, us: int) -> void:
+	a.set_meta(BUDGET_META, us)
+
+
+## `budget_us` below 0 fills every new beaver pond at once (tests); left out,
+## the authority's budget (`set_budget_us`, else SEED_BUDGET_US).
+static func step(a: GameAuthority, budget_us: int = -2) -> void:
+	if budget_us == -2:
+		budget_us = int(a.get_meta(BUDGET_META)) if a.has_meta(BUDGET_META) else SEED_BUDGET_US
+	settle_some(a, budget_us)
 	var now := a.clock.hours
 	for c in a.dam_checks.keys():
 		if float(a.dam_checks[c]) > now:
@@ -87,6 +105,38 @@ static func _try_new(a: GameAuthority, c: Vector2i) -> void:
 	var q := WaterPower.discharge_m3s(w, c.x, c.y, a.clock.hours)
 	a.dams[id] = {"seed": c, "base": level, "level": level, "cols": {}, "spill": [], "q": q,
 		"due": a.clock.hours + float(cfg().get("rise_minutes", 20)) / 60.0}
+
+
+## Fill the ponds of beaver dams just laid (`VoxelWorld.dam_seeds`), one
+## pool step at a time until `budget_us` has gone; it carries on next frame.
+## The ponds come out as `settle_new` makes them, in the same order.
+static func settle_some(a: GameAuthority, budget_us: int) -> void:
+	var q: Array = a.get_meta(SETTLE_META) if a.has_meta(SETTLE_META) else []
+	if q.is_empty() and a.world.dam_seeds.is_empty():
+		return
+	var t0 := Time.get_ticks_usec()
+	while true:
+		if not q.is_empty():
+			var it: Array = q[0]
+			var id := int(it[0])
+			if not a.dams.has(id) or float(a.dams[id].get("due", INF)) == INF or int(it[1]) <= 0:
+				q.remove_at(0)
+				continue
+			_step_pool(a, id)
+			it[1] = int(it[1]) - 1
+		elif not a.world.dam_seeds.is_empty():
+			var c: Vector2i = a.world.dam_seeds.pop_front()
+			if _pool_at(a, c) >= 0:
+				continue
+			var before := a.dam_next
+			_try_new(a, c)
+			if a.dam_next != before:
+				q.append([before, 16])
+		else:
+			break
+		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
+			break
+	a.set_meta(SETTLE_META, q)
 
 
 ## A dam found already standing (beaver dams, laid with the world): its
