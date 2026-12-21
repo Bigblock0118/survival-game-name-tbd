@@ -12,7 +12,7 @@ Record decisions, status and partly built work for what the game should run on h
 
   | Tier | Frame rate and settings | OS | CPU | RAM | Disk | Graphics |
   |---|---|---|---|---|---|---|
-  | Minimum | about 25 FPS on Low, no mods | Windows 10+, macOS 13+ or Linux, 64 bit | 2nd generation Core i3 or i5, 2 threads or more | 8 GB | 3 GB HDD | GeForce GT 440, or integrated graphics from 2016 on (HD 620, Radeon R5) |
+  | Minimum | about 25 FPS on Low, no mods | Windows 10+, macOS 13+ or Linux, 64 bit | 2nd generation Core i3 or i5, 2 threads or more | 8 GB | 3 GB HDD | a card from 2012 on with Vulkan (GTX 600 or Radeon HD 7000 class; Vulkan-less cards such as the GT 440 are not in the tier, Block, 2026-12-21, question 1610), or integrated graphics from 2016 on (HD 620, Radeon R5) |
   | Recommended | about 30 FPS on Medium | as above | 4th generation Core i5 or i7 (2 cores, 4 threads) or any Ryzen | 16 GB | 6 GB SSD | dedicated graphics from 2017 on, such as GT 1030 or RX 560 |
   | Optimum | 60 FPS or more on High, fewer than 20 mods | as above | 7th generation Core i5 or i7 (4 cores, 8 threads) or any Ryzen | 16 GB | 10 GB SSD | stronger cards from 2017 on, such as GTX 1070 |
 
@@ -28,13 +28,16 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   An HD 620, a Radeon R5 (Kaveri), a GT 1030, an RX 560 and a GTX 1070 all have Vulkan; a GT 440 (2010, Fermi) has none of the three.
   On such a card Godot falls back to its Compatibility renderer (OpenGL 3.3) by itself (`rendering/rendering_device/fallback_to_opengl3`, on by default).
   The game starts and draws in the Compatibility renderer here (software OpenGL), with one warning (rain splashes use particle sub-emitters, which it lacks); its picture is lighter than Forward+, it has no ambient occlusion, and it made about three times the draws at the same spot.
-  Nobody has played it that way; question 1610.
+  Nobody has played it that way; Block (2026-12-21, question 1610) chose not to support it: the Minimum tier names cards with Vulkan, so the Compatibility fallback stays as Godot does it, untested.
 - **Processor:** the game's own scripts cost the same on Low as on Medium (they don't follow the preset), about 15 to 20 ms a frame standing and 19 to 25 ms walking, before any drawing.
   Limiting the game to 2 threads changed little.
   The biggest part is `EntityViews` (trees and tiles), 5 to 6 ms a frame while walking and still about 13 ms a frame 20 s after stopping.
   A 2nd generation i3 is roughly as fast per thread as this machine, so the Minimum tier's 40 ms frame (25 FPS) leaves only about 10 to 25 ms for drawing; questions 1612 and 1614.
 - **Memory:** about 2.4 to 2.5 GB used after loading and a 300 m walk, on Low or Medium, plus about 0.7 to 0.8 GB of video memory at Low.
   It grows about 60 MB for every 512 m region visited and is never freed (questions 1602 and 1615), which an 8 GB machine with integrated graphics (sharing that memory) will feel on long trips.
+- **Video memory, Optimum tier (Kyle's 6 GB card; asked for by Block, 2026-12-21):** the video memory pass (`docs/report/2026-12-21-video-memory.md`) drew pack tree trunk steps from one mesh and packed the voxel meshes, 357 to 186 MB of mesh buffers on High (1,397 to 1,226 MB in all, lavapipe at 1900 x 1070); with PR 383's far-view pictures about 380 MB less in all.
+  The F10 report now splits video memory by kind.
+  Left: 4x MSAA on High at 1440p (about 510 MB there; question 1680), pack tree textures (question 1681), merged models kept on the card (question 1682), ground chunk meshes (question 1550).
 - **Disk:** the project is about 200 MB; nothing near the 3 GB limit yet.
   There are no export presets: no Windows, macOS or Linux build has been made, so the game has only been played from the editor; question 1616.
 - **Not measured:** real frame rates on any tier's graphics card. The cloud machine has none; only Block's and Kyle's F10 runs can measure them (see "Test machines").
@@ -50,6 +53,21 @@ The machines Block has, and the tier each one stands for:
 - **Block's PC (RTX 4070, i7-12700F):** above every tier; useful for comparing builds, not for judging a tier.
 
 Each F10 run is done after standing still for a minute, so new land has finished loading.
+
+## Builds and CI checks (built 2026-12-21, branch `claude/project-thread-sepm5i`)
+
+- **Windows build (Block, question 1616: Windows only for now; macOS and Linux wait).**
+  `export_presets.cfg` has one preset, "Windows Desktop" (x86_64, the `.pck` beside the `.exe`, no console window, no signing, no resource editing), and `.github/workflows/export-windows.yml` exports it on every pull request and every push to main and keeps `StoneAndEmbers-windows.zip` as a build artifact for 14 days.
+  The job fails if the export logs an error, if the `.exe` is under 50 MB or the `.pck` under 100 MB (today about 105 MB and 208 MB), if `data/items.json`, `data/blocks.json` or `assets/models/voxel_items.json` is missing, or if `tests/`, `tools/` or `docs/` went into the export.
+  Data the game reads with `FileAccess` is not a resource, so `include_filter` names `*.json` and `*.txt`; tests, tools, docs and scripts for the art tools are in `exclude_filter`.
+  **Not tried on Windows:** the build was made on Linux (here and in CI) and never run on a Windows machine.
+  `project.godot` asks for Direct3D 12 on Windows; the export has no Direct3D 12 helper libraries beside the `.exe`, so what Godot does on a PC without them (it may use Vulkan instead, `fallback_to_vulkan`) is the first thing to look at when Block or Kyle tries it; question 1720.
+- **Walk check on Low with 2 threads (Block, question 1617).**
+  `tests/walk_test.gd` takes `--preset=N` and `--threads=N`; the `walk` job runs it on High as before and on Low with `taskset -c 0,1` and `--threads=2`, with the same limits (no frame over 300 ms, at most 6 over 100 ms).
+  `--threads=2` calls `WorkerThreads.limit_processors(2)`, so the game's own thread counts (`count`, `background_count`) see 2 threads, since `OS.get_processor_count()` ignores `taskset`; Godot's own worker pool sizes itself from the machine too, so CI writes an `override.cfg` with `threading/worker_pool/max_threads=2` for the Low run (not committed).
+  On the 4-core cloud machine Low with 2 threads gave a worst frame of 114 ms and 3 frames over 100 ms, so it passes with room, but it is closer to the limit than High.
+  Headless draws nothing, so this check is about script work and loading, not about what a graphics card does on Low.
+  The full Minimum tier run (option c of question 1617) stays impossible on a CI machine; Block's F10 runs on the K10 are the measure.
 
 ## Plan
 

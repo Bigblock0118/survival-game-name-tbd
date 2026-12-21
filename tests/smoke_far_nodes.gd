@@ -11,6 +11,12 @@ static func _log_at(p: Vector3) -> Dictionary:
 	return {"type": "log", "species": "birch", "condition": "deadwood", "pos": p, "dir": Vector3(1, 0, 0), "length": 2.0, "radius": 0.12, "bark": 0}
 
 
+## A log is drawn by its block's batch (LogBatches, question 1551) or, felled
+## just now or of a species without bark art, by a node.
+static func _drawn(views: EntityViews, id: int) -> bool:
+	return views._nodes.has(id) or views._log_batches.has(id)
+
+
 static func run(t) -> void:
 	print("-- far logs, stumps, fire pits and traps parked without a node")
 	var ents := EntityManager.new()
@@ -24,17 +30,17 @@ static func run(t) -> void:
 	var near_id := ents.add(_log_at(Vector3(4, 0, 4)), false)
 	var far_id := ents.add(_log_at(Vector3(1004, 0, 4)), false)
 	views._process(0.0)
-	t.check(views._nodes.has(near_id) and not views._nodes.has(far_id) and views._far.is_parked(far_id),
-		"a log beyond the view distance gets no node, only a place in its tile's list")
+	t.check(_drawn(views, near_id) and not _drawn(views, far_id) and views._far.is_parked(far_id),
+		"a log beyond the view distance is not drawn, only a place in its tile's list")
 	t.check(ents.entities.has(far_id), "the log itself stays in the world")
 	var before: Dictionary = (ents.get_entity(far_id) as Dictionary).duplicate(true)
 	ents.changed(far_id)
-	t.check(views._far.is_parked(far_id) and not views._nodes.has(far_id), "a change to it far away keeps it parked")
+	t.check(views._far.is_parked(far_id) and not _drawn(views, far_id), "a change to it far away keeps it parked")
 	focus.position = Vector3(1000, 0, 0)
 	for i in 3:
 		views._process(0.0)
-	t.check(views._nodes.has(far_id) and not views._far.is_parked(far_id), "it is made once the player comes near")
-	t.check(not views._nodes.has(near_id) and views._far.is_parked(near_id), "and the log left far behind loses its node")
+	t.check(_drawn(views, far_id) and not views._far.is_parked(far_id), "it is made once the player comes near")
+	t.check(not _drawn(views, near_id) and views._far.is_parked(near_id), "and the log left far behind loses its node")
 	t.check(ents.get_entity(far_id) == before, "the entity is just as it was")
 	ents.remove(near_id)
 	t.check(not views._far.is_parked(near_id) and not views._far.tile_of_id.has(near_id), "removing a parked log forgets it")

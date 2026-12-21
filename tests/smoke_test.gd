@@ -229,6 +229,7 @@ func _steps() -> Array:
 		["test_m2_gathering", func() -> void: _test_m2_gathering()],
 		["test_m2_curing", func() -> void: _test_m2_curing()],
 		["smoke_curing_skips", func() -> void: load("res://tests/smoke_curing_skips.gd").run(self)],
+		["smoke_cure_steppers", func() -> void: load("res://tests/smoke_cure_steppers.gd").run(self)],
 		["test_tall_grass", func() -> void: _test_tall_grass(_find_flat_site(60, 160))],
 		["test_m3_survival", func() -> void: _test_m3_survival()],
 		["test_m4_fire", func() -> void: _test_m4_fire(_find_flat_site(180, 120))],
@@ -312,6 +313,7 @@ func _steps() -> Array:
 		["smoke_dams", func() -> void: load("res://tests/smoke_dams.gd").run(self)],
 		["smoke_mills", func() -> void: load("res://tests/smoke_mills.gd").run(self, _find_flat_site(520, 380))],
 		["smoke_power", func() -> void: load("res://tests/smoke_power.gd").run(self, _find_flat_site(560, 440))],
+		["smoke_spin_parts", func() -> void: load("res://tests/smoke_spin_parts.gd").run(self)],
 		["smoke_power_cache", func() -> void: load("res://tests/smoke_power_cache.gd").run(self)],
 		["smoke_systems", func() -> void: load("res://tests/smoke_systems.gd").run(self)],
 		["smoke_beaver_dams", func() -> void: load("res://tests/smoke_beaver_dams.gd").run(self)],
@@ -364,6 +366,7 @@ func _steps() -> Array:
 		["smoke_fire_art", func() -> void: load("res://tests/smoke_fire_art.gd").run(self)],
 		["smoke_cook_views", func() -> void: load("res://tests/smoke_cook_views.gd").run(self, _find_flat_site(370, 170))],
 		["smoke_tree_pack", func() -> void: load("res://tests/smoke_tree_pack.gd").run(self)],
+		["smoke_video_memory", func() -> void: load("res://tests/smoke_video_memory.gd").run(self)],
 		["smoke_pack_containers", func() -> void: load("res://tests/smoke_pack_containers.gd").run(self)],
 		["smoke_pack_items", func() -> void: load("res://tests/smoke_pack_items.gd").run(self)],
 		["smoke_piece_models", func() -> void: load("res://tests/smoke_piece_models.gd").run(self)],
@@ -395,11 +398,15 @@ func _steps() -> Array:
 		["smoke_pottery_answers", func() -> void: load("res://tests/smoke_pottery_answers.gd").run(self, _find_flat_site(280, 200))],
 		["smoke_crucible", func() -> void: load("res://tests/smoke_crucible.gd").run(self, _find_flat_site(290, 220))],
 		["smoke_juicing", func() -> void: load("res://tests/smoke_juicing.gd").run(self, _find_flat_site(306, 246))],
+		["smoke_dyes", func() -> void: load("res://tests/smoke_dyes.gd").run(self, _find_flat_site(312, 252))],
+		["smoke_berry_preserves", func() -> void: load("res://tests/smoke_berry_preserves.gd").run(self, _find_flat_site(318, 258))],
 		["smoke_grog", func() -> void: load("res://tests/smoke_crucible.gd").run_grog(self, _find_flat_site(290, 220))],
 		["smoke_pounding", func() -> void: load("res://tests/smoke_pounding.gd").run(self, _find_flat_site(300, 240))],
 		["smoke_fireclay_pieces", func() -> void: load("res://tests/smoke_fireclay_pieces.gd").run(self, _find_flat_site(290, 220))],
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
 		["smoke_cordage", func() -> void: load("res://tests/smoke_cordage.gd").run(self, _find_flat_site(250, 270))],
+		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
+		["smoke_rope_ladders", func() -> void: load("res://tests/smoke_rope_ladders.gd").run(self, _find_flat_site(256, 290))],
 		["smoke_long_beds", func() -> void: load("res://tests/smoke_long_beds.gd").run(self, _find_flat_site(250, 280))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_mining", func() -> void: load("res://tests/smoke_mining.gd").run(self, _find_flat_site(320, 140))],
@@ -452,6 +459,7 @@ func _steps() -> Array:
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
 		["smoke_coop_workpieces", func() -> void: load("res://tests/smoke_coop_workpieces.gd").run(self, _find_flat_site(390, 140))],
+		["smoke_coop_sync", func() -> void: load("res://tests/smoke_coop_sync.gd").run(self)],
 		["smoke_craft_choices", func() -> void: load("res://tests/smoke_craft_choices.gd").run(self, _find_flat_site(430, 160))],
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
@@ -8902,8 +8910,24 @@ func _test_coop(site: Vector3i) -> void:
 	entities.remove(hid)
 	_coop_settle(nets, apis)
 	check(cents.get_entity(hid).is_empty(), "co-op: an entity the host removes goes on the client")
-	# A change made without a signal is found by the sweep.
-	var tree: Dictionary = entities.of_type("tree")[0]
+	# A change far from the client waits until its player comes near (question 1604), then arrives as it is.
+	var far_at := stand + Vector3(NetInterest.NEAR_M + 120.0, 0, 0)
+	var far_id := authority._spawn_item(Quality.make_stack("hammerstone"), far_at)
+	_coop_settle(nets, apis)
+	check(cents.get_entity(far_id).is_empty() and hnet.interest.owes(pid) >= 1,
+		"co-op: an entity the host adds %s away from the client is kept for it, not sent" % Units.length(NetInterest.NEAR_M + 120.0, 0))
+	cauth.update_player_position(pid, far_at + Vector3(2, 0, 0))
+	_coop_pump(nets, apis, func(): return not cents.get_entity(far_id).is_empty(), 3000)
+	check(not cents.get_entity(far_id).is_empty() and hnet.interest.owes(pid) == 0, "co-op: when the client's player walks there it gets it")
+	entities.remove(far_id)
+	cauth.update_player_position(pid, stand)
+	_coop_pump(nets, apis, func(): return (authority.players[pid]["pos"] as Vector3).distance_to(stand) < 0.01)
+	_coop_settle(nets, apis)
+	# A change made without a signal is found by the sweep (a tree near the client: far ones wait for it).
+	var tree: Dictionary = {}
+	for tr in entities.of_type("tree"):
+		if tree.is_empty() or (tr["pos"] as Vector3).distance_to(stand) < (tree["pos"] as Vector3).distance_to(stand):
+			tree = tr
 	tree["coop_mark"] = 1
 	# A full sweep of a 1024 m map's ~28,000 entities takes 40 collects.
 	_coop_settle(nets, apis, 60)
@@ -8942,6 +8966,15 @@ func _test_coop(site: Vector3i) -> void:
 	authority.vitals(pid)["water"] = 55.0
 	_coop_settle(nets, apis)
 	check(absf(float(cauth.vitals(pid)["water"]) - 55.0) < 0.001, "co-op: the client's meters come from the host")
+	# Trails reach a client that joined as changes, after one whole send (question 1604).
+	for i in 2:
+		(authority.trails["wear"] as Dictionary)[Vector2i(-95000 - i, -95000)] = [20.0, clock.hours]
+		hnet.sync._state_next.clear()
+		_coop_settle(nets, apis, 3)
+	check(cauth.trails["wear"].has(Vector2i(-95001, -95000)) and Trails.to_save(cauth.trails) == Trails.to_save(authority.trails),
+		"co-op: trail wear on the host reaches the client, whole once and then as changes")
+	for i in 2:
+		(authority.trails["wear"] as Dictionary).erase(Vector2i(-95000 - i, -95000))
 	# Host pause (Block, question 88): everyone is told, and the host runs nothing for clients.
 	var pauses := {"host": [], "client": []}
 	hnet.world_pause_changed.connect(func(p, by): (pauses["host"] as Array).append([p, by]))

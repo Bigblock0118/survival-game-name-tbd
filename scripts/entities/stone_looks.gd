@@ -80,6 +80,8 @@ static func is_chert(c: Color, light := 1.0) -> bool:
 ## Chert colour c in stone: the stone's colour, as much lighter or darker
 ## as c is than the middle chert. Anything else is kept.
 static func recolour(c: Color, stone: String) -> Color:
+	if Dyes.is_spec(stone):
+		return Dyes.recolour(c, stone)   # dyed cloth (Dyes)
 	if stone == "" or stone == "chert" or not is_chert(c):
 		return c
 	var k := _lum(c) / _lum(CHERT_MID)
@@ -94,6 +96,8 @@ static func icon(key: String, base: Texture2D) -> Texture2D:
 	if base == null:
 		return null
 	var stone := split(key)[1]
+	if Dyes.is_spec(stone):
+		return Dyes.icon(key, base)
 	var img := base.get_image()
 	if img == null:
 		return base
