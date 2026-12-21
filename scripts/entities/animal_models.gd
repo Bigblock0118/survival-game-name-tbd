@@ -286,20 +286,17 @@ static func _flat(c: Color, gloss := false) -> Material:
 ## The mesh is built at real size (only Z is scaled) so the fur texture keeps
 ## its density.
 static func blob(parent: Node3D, c: Vector3, r: Vector3, m: Material, rot := Vector3.ZERO) -> MeshInstance3D:
-	var sm := SphereMesh.new()
-	sm.radial_segments = 14
-	sm.rings = 8
 	var shape := Basis.from_scale(Vector3(1, 1, r.z / r.x))
-	sm.radius = r.x
-	sm.height = r.y * 2.0
+	var radius := r.x
+	var height := r.y * 2.0
 	if r.z > r.y * 1.5:
 		# Long along Z: build the length into the mesh (its Y turned onto Z)
 		# so the fur isn't stretched, and squash only the cross-section.
-		sm.radius = r.y
-		sm.height = r.z * 2.0
+		radius = r.y
+		height = r.z * 2.0
 		shape = Basis.from_scale(Vector3(r.x / r.y, 1, 1)) * Basis(Vector3.RIGHT, PI * 0.5)
 	var mi := MeshInstance3D.new()
-	mi.mesh = sm
+	mi.mesh = _sphere(radius, height)
 	mi.material_override = m
 	mi.transform = Transform3D(Basis.from_euler(rot) * shape, c)
 	parent.add_child(mi)
@@ -332,14 +329,45 @@ static func _legs(rig: AnimalRig, pivots: Array[Node3D], phases: Array[float], s
 ## distance) of size sz centred at c, turned by rot. Built at real size so
 ## the fur keeps its density.
 static func box(parent: Node3D, c: Vector3, sz: Vector3, m: Material, rot := Vector3.ZERO) -> MeshInstance3D:
-	var bm := BoxMesh.new()
-	bm.size = sz
 	var mi := MeshInstance3D.new()
-	mi.mesh = bm
+	mi.mesh = _box(sz)
 	mi.material_override = m
 	mi.transform = Transform3D(Basis.from_euler(rot), c)
 	parent.add_child(mi)
 	return mi
+
+
+## The parts' meshes are shared, one per size (never changed once made):
+## the renderer then draws the same part of every animal of a species in one
+## instanced draw instead of a draw each. A herd in view made about half of
+## the frame's draws at High (the draw call pass, 2026-12-21: 58 animals,
+## about 2,000 draws with their shadows).
+static func _box(sz: Vector3) -> BoxMesh:
+	var cache := _cache()
+	if not cache.has("box_meshes"):
+		cache["box_meshes"] = {}
+	var by: Dictionary = cache["box_meshes"]
+	if not by.has(sz):
+		var bm := BoxMesh.new()
+		bm.size = sz
+		by[sz] = bm
+	return by[sz]
+
+
+static func _sphere(radius: float, height: float) -> SphereMesh:
+	var cache := _cache()
+	if not cache.has("sphere_meshes"):
+		cache["sphere_meshes"] = {}
+	var by: Dictionary = cache["sphere_meshes"]
+	var k := Vector2(radius, height)
+	if not by.has(k):
+		var sm := SphereMesh.new()
+		sm.radial_segments = 14
+		sm.rings = 8
+		sm.radius = radius
+		sm.height = height
+		by[k] = sm
+	return by[k]
 
 
 ## A pair of square eyes on the sides of a head box.

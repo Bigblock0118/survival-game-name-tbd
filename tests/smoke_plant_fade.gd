@@ -117,17 +117,13 @@ static func run(t) -> void:
 	t.check(pair.size() == 2 and views._model_pair(ents.get_entity(acorns)).is_empty() and views._model_pair(ents.get_entity(lamp)).size() == 2,
 		"wild barley and a clay lamp have a near model, fallen acorns are their sprite at any distance")
 	views.build_near_now()
-	var tile: Dictionary = views._tiles.get(EntityViews.tile_of(Vector3(2, 0, 2)), {})
-	var mmis: Dictionary = tile.get("mmi", {})
-	var far_plant: MultiMeshInstance3D = mmis.get(EntityViews.FADE_PREFIX + "plant")
-	var any_plant: MultiMeshInstance3D = mmis.get("plant")
-	var far_item: MultiMeshInstance3D = mmis.get(EntityViews.FADE_PREFIX + EntityViews.shape_of("clay_lamp"))
-	t.check(far_plant != null and far_plant.multimesh.instance_count == 1 and any_plant != null and any_plant.multimesh.instance_count == 1
-		and far_item != null and far_item.multimesh.instance_count == 1,
-		"the tiles always hold every sprite and shape, the ones with a near model apart (%s)" % ", ".join(PackedStringArray(mmis.keys())))
+	var parts := views.tile_parts(EntityViews.tile_of(Vector3(2, 0, 2)))
+	t.check(int(parts.get(EntityViews.FADE_PREFIX + "plant", 0)) == 1 and int(parts.get("plant", 0)) == 1
+		and int(parts.get(EntityViews.FADE_PREFIX + EntityViews.shape_of("clay_lamp"), 0)) == 1,
+		"the tiles always hold every sprite and shape, the ones with a near model apart (%s)" % ", ".join(PackedStringArray(parts.keys())))
 	var hand := Vector2(EntityViews.MODEL_FAR_M - EntityViews.MODEL_FADE_M, EntityViews.MODEL_FAR_M)
-	var fm := far_plant.material_override as ShaderMaterial if far_plant != null else null
-	var pm := any_plant.material_override as ShaderMaterial if any_plant != null else null
+	var fm := views.part_material(EntityViews.FADE_PREFIX + "plant") as ShaderMaterial
+	var pm := views.part_material("plant") as ShaderMaterial
 	t.check(fm != null and pm != null and fm != pm and fm.get_shader_parameter("fade_in") == hand
 		and is_equal_approx(float(fm.get_shader_parameter("fade_jitter")), EntityViews.MODEL_JITTER_M) and pm.get_shader_parameter("fade_in") == null,
 		"a sprite with a near model fades in where the model ends; one without is always there")

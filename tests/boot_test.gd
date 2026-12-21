@@ -319,9 +319,12 @@ func _run() -> void:
 		bench["path"] = path
 		print("benchmark: ", summary, " -> ", path))
 	main.benchmark.run(main)
+	var bench_moved := false
 	while main.benchmark.running:
+		bench_moved = bench_moved or main.player.input_enabled
 		await process_frame
 	await _frames(5)
+	_expect(not bench_moved and main.player.input_enabled, "the benchmark keeps the controls off for its whole run, then gives them back")
 	# The F10 report says where each frame's time went (Block's clean run
 	# left about 17 ms a frame unnamed, 2026-12-19).
 	var report := FileAccess.get_file_as_string(String(bench.get("path", "")))

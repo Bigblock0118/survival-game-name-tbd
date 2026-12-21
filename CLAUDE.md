@@ -141,6 +141,10 @@ The things to leave alone:
   Never cache a Theme or Font in `Engine` metadata: it outlives the renderer and crashes headless runs at exit.
 - **Share materials between things the world has many of.** Every material makes a uniform set on the graphics card, and a long run that explores a lot used up the D3D12 descriptor heap (Kyle, 2026-12-20: about 8,000 generated logs with three materials each); after that new trees, tiles and water weren't drawn.
   Give a log, stump, item or piece a material shared by its kind (cached on the view, like `EntityViews._surf`, `_wood_material` and `marks_material`), and put what differs per thing in `instance uniform`s (`set_instance_shader_parameter`) or the MultiMesh's instance data, never a new material per entity.
+- **Keep draw calls down: share meshes too, and batch MultiMeshes (the draw call pass, 2026-12-21).** Block's High F10 run spent 20 of a 26 ms frame in the engine's draw step, which grows with the draws (the renderer records every draw again when the frame ends), not with triangles.
+  The renderer draws MeshInstance3Ds with the same mesh and material as one instanced draw, so give the parts of things the world has many of a shared mesh per size or shape (cached, like `AnimalModels._box`), never a new mesh each.
+  A MultiMesh is always a draw of its own (in every pass, shadows too): don't make one per small group of things; join them over a wide area as `TileBatches` does for `EntityViews`' tiles.
+  To see where draws come from, hide groups of nodes and read `RENDER_TOTAL_DRAW_CALLS_IN_FRAME` on lavapipe (the census probe in `/mnt/project-files/tools/lag-probe/`).
 - **Field guide pictures** (`{img:NAME}` in `data/guide.json`, files in `assets/guide/`) are shown to Block as previews before they go in, like other new art, and carry no numbers with units: the page text carries those through `Units`.
   A branch that adds or changes a system also adds or updates its field guide page, with a picture where the mechanic is easier shown than told (asked for by Block, 2026-12-18); pictures are drawn by `tools/guide/guide_art.py`, `guide_art2.py` and `guide_art3.py`.
 - **Numbers with units shown to the player go through `Units`** (`Units.temp`, `temp_diff`, `mass`, `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m", so the metric/US setting applies.
@@ -323,3 +327,4 @@ Two people work on this repository, each possibly with their own Claude session.
 - Ask before rendering screenshots; prefer headless checks.
   A picture that shows colour (a tint, a texture against the ground, light) is rendered with the game's own renderer and light: `--rendering-driver vulkan` (lavapipe on a machine without a graphics card) and `WorldLighting`, not `opengl3`, which drew the grass block much lighter than the game does (found 2026-12-21, tall grass tone).
 - Minimum spec target is an RTX 2060 with 16 GB RAM; keep performance in mind.
+  A card in that class should run Medium to High, and Kyle's PC (Radeon RX 5600 XT 6 GB, 2560 x 1440) is the measure for it, so judge a performance change by his F10 runs as well as Block's (decided by Block, 2026-12-21).
