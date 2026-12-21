@@ -96,6 +96,7 @@ The things to leave alone:
       Keep it that way: put a new system's logic in a focused helper that the authority forwards to, and keep only the `request_*` gateway and the wiring in the authority.
     - The crosshair box (`_target_info`) and its right-click line (`_rmb_action`) were split out of `main.gd` into per-system helpers (planned by Block, 2026-12-21; `docs/design/target-hints.md`).
       A new hint goes in its system's helper in `scripts/ui/target_hints/`, not in `main.gd`.
+    - A new placed system (its own entity type) plugs in through the system registry instead of adding lines to the shared dispatchers (E, hold E, right-click, kit placing, the reach box, curing, the target box, the views): a `system_hooks()` in its own helper and one line in `Systems._list()` (Block, question 1603, 2026-12-21; `docs/design/system-registry.md`).
   - Working on a system the other developer is already changing. Check the open branches and pull requests first.
 
 ## Engine and code
@@ -239,6 +240,7 @@ Systems, one file each:
 - [Start screen, main menu and worlds](docs/design/start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
 - [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, one life only worlds (`OneLife`), energy burn, exhaustion and sleep.
+- [System registry](docs/design/system-registry.md): how a placed system plugs into the shared dispatchers through `Systems` (its `system_hooks()`), every hook, which systems are registered.
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, stands drawn as scattered tufts (`GrassTufts`), pulling and cutting, regrowth, detail levels sent cell by cell, distant tufts out to 92 m, the grass distance option, its tone, giving way round low plants.
 - [Target box and right-click hints](docs/design/target-hints.md): the crosshair box and its right-click line, one small helper per system in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), where to add a hint.
 - [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models, ground item models and size (`GroundLook`), voxel placed pieces (`VoxelShapes`).

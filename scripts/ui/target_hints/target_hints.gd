@@ -8,8 +8,9 @@ extends RefCounted
 ## added to, so parallel branches collided there (Block's bug-check ranking,
 ## 2026-12-21). Now each system keeps its own lines in a small helper in this
 ## folder and this file only picks the helper by what is aimed at:
-## - A new kind of entity: add a `match` line below and a `fill(c, e, b)` in
-##   its own helper (fill the HintBox `b`: title, info, acts; set `b.early`
+## - A new kind of entity: give its system a "hint" hook (Systems,
+##   docs/design/system-registry.md), or add a `match` line below, and a
+##   `fill(c, e, b)` in its own helper (fill the HintBox `b`: title, info, acts; set `b.early`
 ##   when the whole answer is ready at once).
 ## - A new right-click line: add an `rmb...` function to the system's helper
 ##   and one call to it in RmbHints.action, in the place it should be tried.
@@ -75,22 +76,14 @@ static func _entity(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			BeeHints.fill(c, e, b)
 		"carcass":
 			AnimalHints.carcass(c, e, b)
-		"drive":
-			PowerHints.fill_drive(c, e, b)
 		"fire":
 			FireHints.fill(c, e, b)
 		"item":
 			ItemHints.fill(c, e, b)
-		"juice_press":
-			PressHints.fill(c, e, b)
 		"light":
 			LightHints.fill(c, e, b)
 		"log":
 			TreeHints.fallen_log(c, e, b)
-		"machine":
-			PowerHints.fill_machine(c, e, b)
-		"mill":
-			MillHints.fill(c, e, b)
 		"mortar":
 			MortarHints.fill(c, e, b)
 		"plant":
@@ -115,3 +108,5 @@ static func _entity(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			WoodpileHints.fill(c, e, b)
 		"workpiece":
 			WorkpieceHints.fill(c, e, b)
+		_:
+			Systems.fill_hint(c, e, b)   # a registered system's own helper (mills, shafts, machines, the press)

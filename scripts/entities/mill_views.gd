@@ -151,8 +151,25 @@ func clear() -> void:
 	_mills.clear()
 
 
-## Turn the wheels and sails near the camera; swing windmills round to the wind.
-func process(delta: float, cam_pos: Vector3, has_cam: bool) -> void:
+func is_empty() -> bool:
+	return _mills.is_empty()
+
+
+## The mill's look, for EntityViews through the registry (Systems,
+## question 1603): built by the EntityViews' own MillViews.
+static func mesh_for(ev: EntityViews, e: Dictionary, root: Node3D, _mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	(ev.system_view(MillViews) as MillViews).build(e, root)
+	return null
+
+
+## A changed mill: true when only its speed and swing changed (update).
+static func restyle(ev: EntityViews, e: Dictionary) -> bool:
+	return (ev.system_view(MillViews) as MillViews).update(e)
+
+
+## Turn the wheels and sails near the camera; swing windmills round to the
+## wind. `_ents` is unused: every system view takes the same arguments.
+func process(delta: float, _ents: EntityManager, cam_pos: Vector3, has_cam: bool) -> void:
 	for id in _mills:
 		var rec: Dictionary = _mills[id]
 		var spin = rec["spin"]
