@@ -4,7 +4,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 
 - Options and ambient sound (asked for by Block, playtest notes 2026-12-17; first draft): Esc → Options...
   (`OptionsPanel`, centred, in the pause menu's place) has Graphics (preset Low/Medium/High or Custom, view and shadow distance, shadows, anti-aliasing, render scale, ambient occlusion, field of view, window mode, V-Sync, frame limit), Sound (master, effects, footsteps, ambient, animals, music, music frequency, mute in the background), Accessibility (mouse sensitivity, invert Y, sound captions, message time, plus units and HUD size, which keep their own `Units` and `UiScale`, and text size just below HUD size) and Gameplay (autosave interval, first-day tips).
-  Graphics also has Grass distance (46, 70 or 92 m: how far tall grass is drawn; decided by Block, 2026-12-21, question 1274; see `docs/design/tall-grass.md`).
+  Graphics also has Grass distance (46, 70, 92 or 128 m: how far tall grass is drawn; decided by Block, 2026-12-21, question 1274; 128 m added by Kyle, 2026-12-21; see `docs/design/tall-grass.md`).
   Every option is a row in `GameSettings.OPTIONS` (section, key, default, kind, range or choices, label), kept in `user://settings.cfg`, never in the save; a new option is a new row (the menu builds itself from the table) and main applies it in `_option_changed` / `apply_graphics`.
   F2 still cycles the presets (`apply_quality`).
   Text size (asked for by Block, 2026-12-19) is the row `accessibility/text_size` (75-150%, default 100%), shown after the HUD size button (`OptionsPanel.AFTER_BUTTONS`) and applied by the panel itself through `TextSize` when the slider is let go (a click applies at once), since it resizes the panel too.

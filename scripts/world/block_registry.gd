@@ -608,6 +608,8 @@ static func id(state_name: String) -> int:
 ## before its type had any property ("woven_mat" before it was bed-sized).
 ## -1 when the type or a saved value no longer exists.
 static func id_of_saved(state_name: String) -> int:
+	if state_name.begins_with("chinked_dry_stone_"):   # renamed 2026-12-21 (Block, question 1403): the one block became moss and clay ones
+		state_name = "moss_packed_dry_stone_" + state_name.substr(18)
 	var s := id(state_name)
 	var i := state_name.find("[")
 	if s < 0 and i < 0:

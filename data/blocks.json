@@ -218,11 +218,17 @@
 		{"name": "packed_gravel", "label": "Gravel path", "solid": true, "harvest": "soil", "breaks_to": "loose_gravel", "toughness": 1.8, "insulation": 0.45, "color": [0.53, 0.51, 0.47]},
 		{"name": "cob", "label": "Cob", "solid": true, "harvest": "soil", "breaks_to": "loose_clay", "toughness": 1.8, "insulation": 0.6, "color": [0.6, 0.5, 0.38]},
 		{"name": "leaf_bed", "label": "Leaf-litter bed", "shape": "leaf_bed_foot", "properties": ["facing", "end"], "shape_by": {"end=head": "leaf_bed_head"}, "drops": "leaf_litter", "color": [0.47, 0.34, 0.18]},
-		{"name": "chinked_dry_stone_granite", "label": "Packed dry stone (granite)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "granite_rubble", "insulation": 0.65, "color": [0.57, 0.54, 0.52]},
-		{"name": "chinked_dry_stone_limestone", "label": "Packed dry stone (limestone)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "limestone_rubble", "insulation": 0.65, "color": [0.74, 0.72, 0.66]},
-		{"name": "chinked_dry_stone_sandstone", "label": "Packed dry stone (sandstone)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "sandstone_rubble", "insulation": 0.65, "color": [0.7, 0.6, 0.46]},
-		{"name": "chinked_dry_stone_shale", "label": "Packed dry stone (shale)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "shale_rubble", "insulation": 0.65, "color": [0.36, 0.37, 0.4]},
-		{"name": "chinked_dry_stone_basalt", "label": "Packed dry stone (basalt)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "basalt_rubble", "insulation": 0.65, "color": [0.33, 0.33, 0.35]},
-		{"name": "chinked_dry_stone_obsidian", "label": "Packed dry stone (obsidian)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "obsidian_rubble", "insulation": 0.6, "color": [0.16, 0.15, 0.19]}
+		{"name": "moss_packed_dry_stone_granite", "label": "Moss-packed dry stone (granite)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "granite_rubble", "insulation": 0.65, "color": [0.57, 0.54, 0.52]},
+		{"name": "moss_packed_dry_stone_limestone", "label": "Moss-packed dry stone (limestone)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "limestone_rubble", "insulation": 0.65, "color": [0.74, 0.72, 0.66]},
+		{"name": "moss_packed_dry_stone_sandstone", "label": "Moss-packed dry stone (sandstone)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "sandstone_rubble", "insulation": 0.65, "color": [0.7, 0.6, 0.46]},
+		{"name": "moss_packed_dry_stone_shale", "label": "Moss-packed dry stone (shale)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "shale_rubble", "insulation": 0.65, "color": [0.36, 0.37, 0.4]},
+		{"name": "moss_packed_dry_stone_basalt", "label": "Moss-packed dry stone (basalt)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "basalt_rubble", "insulation": 0.65, "color": [0.33, 0.33, 0.35]},
+		{"name": "moss_packed_dry_stone_obsidian", "label": "Moss-packed dry stone (obsidian)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "obsidian_rubble", "insulation": 0.6, "color": [0.16, 0.15, 0.19]},
+		{"name": "clay_packed_dry_stone_granite", "label": "Clay-packed dry stone (granite)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "granite_rubble", "insulation": 0.65, "color": [0.57, 0.54, 0.52]},
+		{"name": "clay_packed_dry_stone_limestone", "label": "Clay-packed dry stone (limestone)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "limestone_rubble", "insulation": 0.65, "color": [0.74, 0.72, 0.66]},
+		{"name": "clay_packed_dry_stone_sandstone", "label": "Clay-packed dry stone (sandstone)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "sandstone_rubble", "insulation": 0.65, "color": [0.7, 0.6, 0.46]},
+		{"name": "clay_packed_dry_stone_shale", "label": "Clay-packed dry stone (shale)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "shale_rubble", "insulation": 0.65, "color": [0.36, 0.37, 0.4]},
+		{"name": "clay_packed_dry_stone_basalt", "label": "Clay-packed dry stone (basalt)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "basalt_rubble", "insulation": 0.65, "color": [0.33, 0.33, 0.35]},
+		{"name": "clay_packed_dry_stone_obsidian", "label": "Clay-packed dry stone (obsidian)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "obsidian_rubble", "insulation": 0.6, "color": [0.16, 0.15, 0.19]}
 	]
 }

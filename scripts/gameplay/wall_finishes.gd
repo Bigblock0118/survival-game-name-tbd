@@ -8,8 +8,9 @@ extends RefCounted
 ## names what it goes onto ("onto", a block type), what that becomes
 ## ("makes") and how many items one block takes ("per_block").
 ## An entry marked `cell` goes onto one 0.5 m cell instead of a whole piece:
-## moss or daub pressed into the joints of a dry stone cell makes chinked dry
-## stone, which keeps heat in like a chinked log wall (Block, question 1145).
+## moss or daub pressed into the joints of a dry stone cell makes moss-packed
+## or clay-packed dry stone, two blocks with their own looks, which keep heat
+## in like a log wall with its gaps packed (Block, questions 1145 and 1403).
 ## The piece keeps its facing, inset and placed item (taking it down gives the
 ## wattle panel or the wall log back; the daub or moss is lost). Called
 ## through the authority (PlaceUses).
@@ -47,7 +48,7 @@ static func apply(a: GameAuthority, pid: int, addr: String, item: String, target
 	if f.is_empty():
 		return a._fail(pid, "")
 	if bool(f.get("cell", false)):
-		return _chink_cell(a, pid, addr, item, f, target["micro"])
+		return _pack_cell(a, pid, addr, item, f, target["micro"])
 	var b := GameAuthority.block_of(target["micro"])
 	var at := Shapes.base_block(a.world, b, a.world.get_block(b.x, b.y, b.z))
 	var s := a.world.get_block(at.x, at.y, at.z)
@@ -74,7 +75,7 @@ static func apply(a: GameAuthority, pid: int, addr: String, item: String, target
 
 
 ## Press moss or daub into the joints of the dry stone cell at mc.
-static func _chink_cell(a: GameAuthority, pid: int, addr: String, item: String, f: Dictionary, mc: Vector3i) -> Dictionary:
+static func _pack_cell(a: GameAuthority, pid: int, addr: String, item: String, f: Dictionary, mc: Vector3i) -> Dictionary:
 	var world := a.world
 	var per := int(f.get("per_block", 1))
 	var st = Inventory.get_slot(a.inventory(pid), addr)
@@ -100,8 +101,8 @@ static func hint(a: GameAuthority, item: String, target: Dictionary) -> Array:
 	if f.is_empty():
 		return []
 	var verb := "Daub the wattle"
-	if str(f["makes"]).begins_with("chinked_dry_stone"):
-		verb = "Pack the gaps in the dry stone"
+	if bool(f.get("cell", false)):
+		verb = "Pack the dry stone joints"
 	elif str(f["makes"]) != "daubed_wall":
 		verb = "Pack the gaps in the log wall"
 	return ["RMB", "%s (%d × %s)" % [verb, int(f.get("per_block", 1)), ItemDefs.item_name(item).to_lower()], true]

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cyk43okhyudxh"
+path="res://.godot/imported/dry_stone_clay_granite.png-f1b4b63d98dac0b348a6e21815972d72.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/dry_stone_clay_granite.png"
+dest_files=["res://.godot/imported/dry_stone_clay_granite.png-f1b4b63d98dac0b348a6e21815972d72.image"]
+
+[params]
+
