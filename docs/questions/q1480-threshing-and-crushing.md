@@ -34,3 +34,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), a saddle quern for flour, then a trip hammer or stamp mill on water power.** The stamp mill and drum thresher are already built (mechanical power); the saddle quern is not built yet, sent to the coordinator.
 1489. **Are the numbers right?** Built: 1 ear threshes into 1 husked grain and 1 straw in 3 work (a stick does 0.8 a swing); 1 husked grain winnows into 1 grain and 1 chaff in 2 work; 4 ore crush in 10 work, a bone in 6, a shell into 2 grit in 2, rubble into gravel in 5; a floor holds 16 portions, the stone 12.
      Options: (a) **keep these starting values** (recommended until a playtest); (b) faster threshing (more ears per swing); (c) slower, so the mill and thresher matter more.
+      **Answered by Block (2026-12-21, on a card): (a), keep these starting values until a playtest.**
