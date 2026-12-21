@@ -17,7 +17,11 @@ The plan and what is still to come are in `docs/roadmap/rope-works.md`; open que
   While holding on there is no gravity: W climbs and S climbs down at `climb_mps` (times the carried-load slowdown), A and D shift across at `side_mps`, nothing keeps you still, and Space lets go (`let_go_push_mps` off the face, and no grabbing again for 0.4 s).
   The body is drawn to the ladder's line a body's width out; climbing up within 0.25 m of the top it is drawn over the edge instead, so you step onto the ledge; climbing down onto the ground lets you walk away.
   `Player._ladder_hold` decides each frame; `Player.climbing` says whether you hold on.
-- `Climbing.refuse`: you can't take hold carrying more than `climb_max_kg` (25 kg; question 1741) or with a hauler hitched (a message, at most every 3 s).
+- `Climbing.refuse`: you can't take hold with a hauler hitched (a message, at most every 3 s).
+- Any load climbs, only slower (Block, question 1741): `Climbing.speed_factor` falls from full at `climb_easy_kg` (10 kg) carried to `climb_slowest` (0.25 of `climb_mps`) at `climb_heavy_kg` (100 kg) and beyond, far more than walking slows.
+- Taking hold and letting go are told to the authority (`request_climb`, forwarded for co-op clients like sneaking; the player dict's `climbing`, cleared on the first frame after a load).
+  Moving on a ladder faster than `climb_moving_mps` counts as `climb_activity` (sprint) for the meters (`Climbing.activity` in `PlayerSurvival.move_activity`; Block, question 1744).
+  Other players see the `PlayerRig` "climb" stance (Block, question 1745): the body turned to the rungs (`RemotePlayers._body_yaw`), hands up on a rung and knees bent, each hand reaching with the other side's foot as the body moves up or down (`data/motions.json` stances "climb").
 - **Rolling it up:** E (`interact`; hold E repeats it) at the top only, with your feet within 1 m of the peg, and not while someone else is on it; the ladder goes back into the inventory (`Ownership.tell_owner` when it wasn't yours).
 - Settings: `data/survival.json` "rope_works" "ladder", checked at startup by `RopeLadders.validate`.
 - Look: `LadderVoxels` builds the hung ladder in voxel cubes (two ropes down the face, a rung every `rung_m` knotted at both ends, the ropes back over the edge to a peg), one mesh per half-metre of length, turned by the yaw.
@@ -59,7 +63,7 @@ Block's answer to question 1740 (2026-12-21): a hoist with a hook; a second pull
 - **Hauling** (the `work` hooks: hold the left mouse button on the rope, like the press's crank): each pull (`pull_s`, 0.4 s) moves the hook `haul_mps` (0.5 m/s) over a pull up, or down while sneaking, between the ground and `HOOK_DROP` (1 m) under the pulley.
   One pulley lifts `lift_kg` (50 kg); with two (a block and tackle) it lifts `tackle_mult` (2) times that at 1/`tackle_mult` the speed.
   More than it lifts stays down; hanging on more than it lifts is refused.
-  Ladders take 25 kg at most (question 1741): the rest is hoisted.
+  Any load climbs a ladder, but a heavy one crawls (question 1741): hoisting is the quick way up.
 - Settings: `data/survival.json` "rope_works" "hoist", checked at startup by `Hoists.validate`.
 - Look: `HoistVoxels`: the pulley block on its strop, the rope's fall to the hook (two falls and a lower block for a tackle) and its free end to the ground, the hook, and a sack for goods or the slung log.
   The pulley, hook, load and a 1 m length of rope are shared meshes; hauling only moves the hook node and stretches the rope nodes (`restyle`), and a new load redraws it (`redraw`).

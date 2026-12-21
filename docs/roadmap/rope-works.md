@@ -14,7 +14,9 @@ Record decisions, status and partly built work for this part of the plan here.
 
 1. **Rope ladders.**
    **Built (first draft, on main):** a rope ladder (two ropes, ten stick rungs, 4 m) pegged on firm ground at an edge and let down over it; walk into it to climb, W and S up and down, Space lets go, up past the top steps you onto the ledge; E at the top rolls it up.
-   You can't climb carrying more than 25 kg or with a hauler hitched (question 1741).
+   You can't climb with a hauler hitched.
+   **Decided (Block, questions 1741, 1744 and 1745, 2026-12-21):** any load climbs, only slower the heavier it is; climbing tires you like sprinting; other players see a climbing pose, hands on the rungs.
+   Built on branch `claude/project-thread-6oha0z` (preview `/mnt/project-files/previews/rope-works/climb_pose_v1.png`).
    Design: `docs/design/rope-works.md`; smoke step `smoke_rope_ladders`; preview `/mnt/project-files/previews/rope-works/rope_ladder_v1.png`.
    Merged in PR 398 (2026-12-21).
 2. **Rope bridges.**
