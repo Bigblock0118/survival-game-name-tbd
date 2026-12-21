@@ -1,4 +1,4 @@
-# Questions 1780 to 1789
+# Questions 1780 to 1790
 
 Raised by the item name check (asked for by Block, 2026-12-21; report `docs/report/2026-12-21-item-name-check.md`, which has the full table for each group: the name now, a plain suggestion, how many places it touches).
 Nothing is renamed until a question is answered.
@@ -58,4 +58,11 @@ Every option keeps item, block and plant IDs as they are, so saves keep loading.
       First, the game uses British spellings in what the player reads (mould, smouldering, grey, colour, metre, litre) next to Units' metric and US settings.
       Second, names carry a gloss in brackets in different orders (Leister (fish spear) has the old word first, Ramps (wild leek) too, Grog (crushed fired clay) too).
       Options: (a) **keep British spellings, and write the plain word first with the old word in brackets** (recommended); (b) switch to US spellings and the same bracket rule; (c) keep British spellings and leave the brackets as they are; (d) follow the Units setting (British with Metric, US with US).
+      Open.
+
+1790. **Plain words in the guide and prompts:** (raised by Block's follow-up, 2026-12-21: "are there any other possibly unclear names or words used".) Which of these words to make plainer?
+      The strong ones are "thong" (item and material name Rawhide thong, 34 uses in data; also a shoe in the US; to Rawhide strip) and "dehair" (to "remove the hair").
+      The maybe ones are leach (wash out the bitterness), pecked (chipped), smudge (smoky fire), burnish (polish), temper (grit), greenware (unfired clay) and riffles (ridges).
+      Back-cut, notch, kneaded, fire-harden, heat-treat, hitch up and the graphics option names stay.
+      Options: (a) **change thong, dehair, leach, pecked and smudge, and keep burnish, temper and greenware, which the pottery guide teaches** (recommended); (b) change all of the strong and maybe words; (c) change only thong and dehair; (d) keep all of them.
       Open.

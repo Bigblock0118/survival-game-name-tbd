@@ -185,6 +185,28 @@ Two style rules rather than single names.
 | --- | --- | --- | ---: | ---: | ---: |
 | British spellings: mould, smouldering, grey, colour, plough | Keep British, or switch to US (mold, smoldering, gray, color) | maybe | 83 | 60 | 67 |
 | Names carrying a gloss in brackets: "Grog (crushed fired clay)", "Ramps (wild leek)", "Leister (fish spear)", "Castoreum (scent lure)" | one rule: plain words first, the old word in brackets | maybe | - | - | - |
+## Second pass: words in the guide and on-screen prompts (asked for by Block, 2026-12-21)
+
+Block asked whether other unclear names or words are used.
+I read the field guide text and the strings the game shows (target box, right-click line, messages, options menu) for rare words.
+Question 1790 (`docs/questions/q1780-item-names.md`) holds the ones worth a choice.
+
+| Word | Where | Suggested | Call | In data | In code | In tests |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| Rawhide thong ("thong" is also a shoe in the US) | item and material names, guide | Rawhide strip | strong | 34 | 10 | 10 |
+| dehair | guide, hide stage names | "remove the hair" | strong | 15 | 0 | 6 |
+| leach, leached | guide, acorn meal | "wash out the bitterness" | maybe | 12 | 30 | 13 |
+| pecked (rock drawings) | guide, carving messages | "chipped" | maybe | 4 | 18 | 7 |
+| smudge (smoke from green grass) | guide, hints | "smoky fire" | maybe | 8 | 34 | 12 |
+| burnish, burnished | pottery guide and hints | "polish" | maybe | 12 | 48 | 27 |
+| temper (clay additive; also means temperature) | pottery guide and hints | "grit (temper)" | maybe | 12 | 14 | 8 |
+| greenware | pottery guide, data | "unfired clay" | maybe | 30 | 35 | 24 |
+| riffles (the sluice) | guide | "ridges" | maybe | 1 | 8 | 1 |
+| back-cut, notch, kneaded, fire-harden, heat-treat, tow grip, hitch up | felling, clay, hauler prompts | keep (said in words people know) | keep | - | - | - |
+| Eye adaptation, Ambient occlusion, Firelight shadows | options menu | keep (standard graphics words, each has a short note) | keep | - | - | - |
+
+Other words I checked and would keep: crucible, embers, tinder, thatch, shaft, carcass, rafter, bellows, smelting, panning, native copper.
+
 ## Looked at and left alone
 
 - Plain names that read well: Stick, Pole, Stake, Plank, Firewood, Kindling, Charcoal, Wood ash, Bone, Sinew, Feathers, Leather, Bark basket, Bark tub and Wooden bowl.
