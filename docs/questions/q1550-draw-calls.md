@@ -1,0 +1,13 @@
+# Questions 1550 to 1559
+
+Raised by the draw call pass (2026-12-21, from Block's F10 report of that morning: High, 28 FPS, 19.2 ms of the 35.5 ms frame in the engine's draw step, only 5 ms of it the renderer's own measured time).
+Answered questions stay, marked answered, so their numbers are never reused.
+See "Open questions" in `ROADMAP.md` for the rules.
+
+1550. **Merge the ground's chunk meshes in the middle distance?** After the draw call pass the ground is the largest source of draws left: at High about 850 of the 2,100 draws in the census view (2,755 chunk meshes in Block's run, one draw each per pass).
+      Chunks from about 64 m out to a little inside the view edge could be drawn as one mesh per 64 m group (built on the worker threads, swapped in when ready), leaving the near ones as they are for quick edits and the outer ring as they are so the view edge cuts off chunk by chunk as now (same picture).
+      It costs some memory (a group keeps its chunks' arrays) and a remesh of a group when a chunk in it changes.
+      Options: (a) **build it if Block's next F10 run on this branch still shows a draw step well above the renderer's own time** (recommended); (b) build it now; (c) leave the ground as it is.
+1551. **Share the fallen logs' meshes?** The world's generated fallen logs (about 2,900 loaded in the census) are each their own cylinder plus their split lines and broken limbs, so the ones in view make about 340 draws at High.
+      Sharing a cylinder between logs of the same size (radius to the centimetre, length to 5 cm) would let the renderer draw them together, but every log would then be up to half a centimetre off its own size (`log_textured.gdshader` reads each log's radii from its own mesh); the split lines and limbs would stay a draw each.
+      Options: (a) **leave the logs as they are until the ground and Block's next F10 run are done** (recommended); (b) share rounded cylinders now; (c) draw far logs (past 60 m) without their split lines and limbs, which hides small detail in the distance.

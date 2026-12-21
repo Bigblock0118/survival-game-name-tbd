@@ -60,11 +60,9 @@ static func run(t) -> void:
 	var pine := TreeLogic.make_tree("pine", Vector3(6, 0, 2), 14.0, 0.3)
 	ents.add(pine, false)
 	views.build_near_now()
-	var tile: Dictionary = views._tiles.get(EntityViews.tile_of(Vector3(2, 0, 2)), {})
-	var mmis: Dictionary = tile.get("mmi", {})
-	var imp_mi: MultiMeshInstance3D = mmis.get(EntityViews.IMPOSTOR_PREFIX + "birch")
-	t.check(imp_mi != null and imp_mi.multimesh.instance_count == 1 and mmis.has("trunks"),
-		"a birch is drawn from its far view in the tiles and a pine stays built (%s)" % ", ".join(PackedStringArray(mmis.keys())))
+	var parts := views.tile_parts(EntityViews.tile_of(Vector3(2, 0, 2)))
+	t.check(int(parts.get(EntityViews.IMPOSTOR_PREFIX + "birch", 0)) == 1 and parts.has("trunks"),
+		"a birch is drawn from its far view in the tiles and a pine stays built (%s)" % ", ".join(PackedStringArray(parts.keys())))
 	var be := ents.get_entity(bid)
 	var xf := views._tree_model_xf(be)
 	var paths_near := EntityViews._tree_paths_at(views._tree_pack(be), 3.0, 0.0)
