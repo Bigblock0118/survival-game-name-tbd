@@ -229,6 +229,7 @@ func _steps() -> Array:
 		["test_m2_gathering", func() -> void: _test_m2_gathering()],
 		["test_m2_curing", func() -> void: _test_m2_curing()],
 		["smoke_curing_skips", func() -> void: load("res://tests/smoke_curing_skips.gd").run(self)],
+		["smoke_cure_steppers", func() -> void: load("res://tests/smoke_cure_steppers.gd").run(self)],
 		["test_tall_grass", func() -> void: _test_tall_grass(_find_flat_site(60, 160))],
 		["test_m3_survival", func() -> void: _test_m3_survival()],
 		["test_m4_fire", func() -> void: _test_m4_fire(_find_flat_site(180, 120))],
