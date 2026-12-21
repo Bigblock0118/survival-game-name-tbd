@@ -183,7 +183,8 @@ static func _merge_into(out: ArrayMesh, n: Node, xf: Transform3D) -> void:
 						tg[i * 4 + 1] = t.y
 						tg[i * 4 + 2] = t.z
 					a[Mesh.ARRAY_TANGENT] = tg
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			# Packed voxel parts stay packed (VoxelItems.PACKED).
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.surface_get_format(s) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 			out.surface_set_material(out.get_surface_count() - 1, m.surface_get_material(s))
 	for c in n.get_children():
 		_merge_into(out, c, here)
