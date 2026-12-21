@@ -113,7 +113,7 @@ static func pen_wild(a: GameAuthority, id: int, e: Dictionary, dt: float) -> boo
 		if not candidate(o):
 			continue
 		var op: Vector3 = o["pos"]
-		if not cells.has(Vector2i(floori(op.x), floori(op.z))):
+		if not (pen["inside"] as Dictionary).has(Vector2i(floori(op.x), floori(op.z))):
 			continue
 		keep(a, int(o["id"]), o, owner)
 		got += 1
