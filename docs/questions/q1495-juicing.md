@@ -19,3 +19,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), keep it as built.**
 1499. **Are the numbers right?** Built: four handfuls make one mash; a mash gives 0.15 l of juice through cloth (0.13 l for elderberries), 70% of that through a grass basket; juice ferments after 48 game hours; berry wine sours after 96 open hours; juice gives 450 kcal per litre (elderberry 400), wine 300.
      Options: (a) **keep these starting values** (recommended until a playtest); (b) more juice per mash; (c) slower fermenting, so fresh juice keeps longer.
+      **Answered by Block (2026-12-21, on a card): (a), keep these starting values until a playtest.**
