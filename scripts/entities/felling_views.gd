@@ -67,20 +67,19 @@ static func trunk_profile(parts: Array, y: float, bins: int, corners_local: Pack
 	return out if found else PackedFloat32Array()
 
 
-## The same profile from a model mesh placed by `xf` (relative to the foot).
-static func model_profile(mesh: Mesh, xf: Transform3D, y: float, bins: int, max_r: float) -> PackedFloat32Array:
+## The same profile from a model's points placed by `xf` (relative to the
+## foot): its surfaces' vertices as drawn (TreeGirth.positions).
+static func model_profile(surfaces: Array[PackedVector3Array], xf: Transform3D, y: float, bins: int, max_r: float) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(bins)
 	var found := false
-	if mesh == null:
+	if surfaces.is_empty():
 		return PackedFloat32Array()
 	# Per bin, the vertex nearest the height (a model's rings are sparse).
 	var near := PackedFloat32Array()
 	near.resize(bins)
 	near.fill(INF)
-	for s in mesh.get_surface_count():
-		var arr := mesh.surface_get_arrays(s)
-		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for vs in surfaces:
 		for v in vs:
 			var p := xf * v
 			var dy := absf(p.y - y)

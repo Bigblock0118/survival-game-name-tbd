@@ -1363,12 +1363,20 @@ static func _validate_juicing(db: Dictionary, errors: Array[String]) -> void:
 		if pulp != "" and not items.has(pulp):
 			errors.append("items.json %s: strains_into pulp '%s' is not an item" % [iid, pulp])
 	for lk in liquids:
+		var honeyed := str((liquids[lk] as Dictionary).get("honey_into", "")) if liquids[lk] is Dictionary else ""
+		if honeyed != "" and not liquids.has(honeyed):
+			errors.append("survival.json hydration liquids %s: honey_into '%s' is not a liquid" % [lk, honeyed])
 		var into := str((liquids[lk] as Dictionary).get("ferments_into", "")) if liquids[lk] is Dictionary else ""
 		if into != "" and not liquids.has(into):
 			errors.append("survival.json hydration liquids %s: ferments_into '%s' is not a liquid" % [lk, into])
 	for it in (db["survival"] as Dictionary).get("juicing", {}).get("strainers", {}):
 		if not items.has(it):
 			errors.append("survival.json juicing: strainer '%s' is not an item" % it)
+	var dyes: Dictionary = (db["survival"] as Dictionary).get("dyes", {})
+	for lk in liquids:
+		var dye := str((liquids[lk] as Dictionary).get("dye", "")) if liquids[lk] is Dictionary else ""
+		if dye != "" and not (dyes.get("colours", {}) as Dictionary).has(dye):
+			errors.append("survival.json hydration liquids %s: dye '%s' is not a colour in dyes" % [lk, dye])
 
 
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:

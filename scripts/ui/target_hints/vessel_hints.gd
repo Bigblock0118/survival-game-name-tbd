@@ -32,6 +32,8 @@ static func rmb_tub(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 		if WaterContainers.holds_water(item):
 			var vs: Dictionary = c.entities.get_entity(t["id"])["stack"]
 			var vn := ItemDefs.item_name(vs["item"]).to_lower()
+			if BerryMead.wants(st, vs) and not Input.is_key_pressed(KEY_SHIFT):
+				return ["RMB", "Stir the honey into the %s (it ferments into berry mead)" % vn, Liquids.amount(st) >= BerryMead.honey_needed(vs) - 0.0001]
 			if Input.is_key_pressed(KEY_SHIFT) or Liquids.amount(st) <= 0.0001 or Liquids.room(vs) <= 0.0001:
 				return ["RMB", "Draw from the %s into the %s" % [vn, name], Liquids.amount(vs) > 0.0001 and Liquids.room(st) > 0.0001]
 			return ["RMB", "Pour the %s into the %s (Shift: draw from it)" % [name, vn], true]
@@ -42,6 +44,11 @@ static func rmb_tub(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 				return ["RMB", why, false]
 			var through := ItemDefs.item_name(Juicing.strainer(c.authority.inventory(c.pid))).to_lower()
 			return ["RMB", "Squeeze the %s through your %s into the %s" % [name, through, ItemDefs.item_name(ve["stack"]["item"]).to_lower()], true]
+		if Dyes.wants(item, ve):
+			var dwhy := Dyes.refuse(st, ve)
+			if dwhy != "":
+				return ["RMB", dwhy, false]
+			return ["RMB", "Dip the %s in the %s to dye it" % [name, Liquids.name_of(ve["stack"])], true]
 		if Boiling.boils(item):
 			return ["RMB", "Put the %s in the tub to boil" % name, true]
 		return []
