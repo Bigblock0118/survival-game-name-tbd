@@ -25,6 +25,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Built (`Pounding`, crushing stone).
 1486. **Can other stones or bare rock be crushing stones?** Built: only the knapped sandstone slab.
      Options: (a) **also a flat granite or basalt slab, which wears slower** (recommended once those slabs exist); (b) also crushing on a flat rock outcrop, with no item; (c) sandstone only.
+      **Answered by Block (2026-12-21, on a card): (a), also a flat granite or basalt slab as a crushing stone, which wears slower, once those slabs exist.** Not built yet: waits for those slabs, sent to the coordinator.
 1487. **What else is straw for?** Built: pit lining, compost and clay temper.
      Options: (a) **bedding, thatch and daub too** (recommended: it ties threshing to building and beds); (b) animal fodder for kept animals; (c) both.
 1488. **What comes after the crushing stone and floor?** Built: hand work only, plus the mill hook (`Pounding.work_step`).
