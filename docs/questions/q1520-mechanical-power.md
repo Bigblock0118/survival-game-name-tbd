@@ -15,6 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       The other options were (b) a beater drum only, winnowing still by hand, and (c) a cam-driven flail mill.
 1524. **When can the shafts and machines be built?** Built: like the mills (question 1470), the first step of each recipe is hewn with a copper adze or axe.
       Options: (a) **with the mills, after copper tools** (recommended); (b) shafts and gears now from wood and stone, machines with copper; (c) later, the stamp mill with bronze or iron.
+      **Answered by Block (2026-12-21, on a card): (b), shafts and gears now, made from wood and stone, with the machines still needing copper.** Not built yet: needs code (today every recipe's first step needs a copper adze or axe), sent to the coordinator.
 1525. **What can a belt be made of?** Built: rope, or cordage, one for every 4 m of rope round the two wheels.
       Options: (a) **rope or cordage** (recommended for a first draft); (b) rope only; (c) rope, and later leather belts that lose less.
 1526. **How should the rope walk's length count?** Rope is one item of a fixed length (the spinning wheel thread's), so a walk lays as many at once as it has 4 m lengths, and each lay costs a fixed bit of work for walking the top down: a longer walk wastes less.
