@@ -52,7 +52,8 @@ when this file and they disagree, they win. Keep this file in step with them
   a `system_hooks()` in its own helper and one line in `Systems._list()`
   (`scripts/gameplay/systems.gd`, `docs/design/system-registry.md`),
   instead of lines in E, hold E, right-click, curing, the target box and
-  the views.
+  the views. Its set-down asks `PlacedThings.is_free(a, pos, radius)`
+  for "something there already" (one shared list, question 1651).
 - State is keyed by id; entity ids are stable; timing uses game time
   (`a.clock.hours`), never real time; the save file is the truth.
 - Change the save format → bump `SaveSystem.VERSION`.

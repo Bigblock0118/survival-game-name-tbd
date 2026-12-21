@@ -287,9 +287,8 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 			for dz in 2:
 				if a.world.get_micro(c.x * 2 + dx, my, c.z * 2 + dz) != VoxelDefs.AIR:
 					return a._fail(pid, "No room for the %s here." % kind_name(kind).to_lower())
-	for t in ["fire", "woodpile", "vessel", "rack", "mortar", "storage", "sluice", "beehive", "compost", Mills.TYPE]:
-		if not a.entities.near(pos, 0.8, t).is_empty():
-			return a._fail(pid, "There's something there already.")
+	if not PlacedThings.is_free(a, pos, 0.8):   # one list for every placed thing (Block, question 1651)
+		return a._fail(pid, "There's something there already.")
 	var look: Vector3 = pos - (a.players[pid]["pos"] as Vector3)
 	var yaw := atan2(look.x, look.z)
 	var e := {"type": TYPE, "kind": kind, "pos": pos, "yaw": yaw, "load": {}, "mid": {}, "work": 0.0, "done": [], "w": 0.0}
