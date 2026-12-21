@@ -36,7 +36,7 @@ const TOOLS: Array[String] = [
 
 ## Targets whose label starts with one of these are looked at with HOLDS;
 ## the others with TOOLS.
-const FULL := ["water", "voxel grass", "voxel limestone", "voxel tilled", "voxel bedding", "fire", "woodpile", "storage", "sluice", "mortar", "rack", "vessel", "beehive"]
+const FULL := ["tree bee", "log bee", "water", "voxel grass", "voxel limestone", "voxel tilled", "voxel bedding", "fire", "woodpile", "storage", "sluice", "mortar", "rack", "vessel", "beehive"]
 
 
 static func run(t, site: Vector3i) -> void:
@@ -252,6 +252,19 @@ static func _targets(t, site: Vector3i, made: Array[int]) -> Array:
 		"combs_h": 90.0, "baited": false, "checked_day": 4, "forage_mult": 1.0})
 	ent.call("beehive bees", {"type": "beehive", "stack": Quality.make_stack("log_hive"), "bees": true, "combs": 2,
 		"combs_h": 90.0, "baited": true, "checked_day": 4, "forage_mult": 1.0})
+	# A wild bee tree (the id decides which trees hold bees), open and shut, a felled
+	# one with its nest, and a kept hive tipped over.
+	var bee_species: String = Bees.cfg()["species"]
+	for open in [false, true]:
+		while not Bees.has_hive({"type": "tree", "species": bee_species, "id": t.entities.next_id}):
+			t.entities.next_id += 1
+		var bt := TreeLogic.make_tree(bee_species, Vector3.ZERO, 9.0, 0.3)
+		bt["nest_open"] = open
+		ent.call("tree bee hollow %s" % ("open" if open else "shut"), bt)
+	ent.call("log bee nest", {"type": "log", "species": bee_species, "condition": "green", "dir": Vector3(1, 0, 0), "length": 3.0,
+		"radius": 0.2, "bark": 0, "nest": {"combs": 2, "brood": true, "felled_h": 99.0, "at": 1.0, "ang": 0.0, "angry": true}})
+	ent.call("beehive tipped", {"type": "beehive", "stack": Quality.make_stack("log_hive"), "bees": true, "combs": 2,
+		"combs_h": 90.0, "baited": true, "checked_day": 4, "forage_mult": 1.0, "tipped": true})
 	ent.call("rack empty", {"type": "rack", "rack": Quality.make_stack("drying_rack"), "stacks": []})
 	ent.call("rack hung", {"type": "rack", "rack": Quality.make_stack("cordage"), "stacks": [], "hung": true, "beam": Vector3i(0, 0, 0)})
 	ent.call("vessel empty", {"type": "vessel", "stack": Quality.make_stack("bark_tub"), "heat": 0.0, "boil_h": 0.0, "food": [], "stones": []})

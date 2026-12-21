@@ -525,6 +525,7 @@ func _cure_pass(spread: bool) -> void:
 	Souring.step_all(self, clock.hours - cured_until)
 	Husbandry.step_carried(self)
 	SapTaps.ferment_all(self)
+	BeeNests.drain_all(self)
 	Weirs.step(self)
 	PlantSpread.step(self)
 	Trails.fade(self, Trails.FADE_SEED_CELLS if spread else -1)

@@ -28,7 +28,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   - New systems go in their own helper, not in `game_authority.gd`.
 - **Split the crosshair box out of `main.gd` (planned by Block, bug-check ranking 2026-12-21; branch `claude/project-thread-lm3bzn`):** `_target_info` (about 370 lines) and `_rmb_action` (about 150) were where every new system added lines, so parallel branches collided.
   They now live in small per-system helpers in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), with no change to any string or to the order of the checks.
-  `tests/smoke_target_hints.gd` compares 1,572 looks with a golden file made from the old code.
+  `tests/smoke_target_hints.gd` compares 1,748 looks with a golden file made from the old code.
   Where to add a hint is in `docs/design/target-hints.md`.
 - **Smoke test in parallel shards (2026-12-18):** the suite outgrew CI's single 15-minute run (main's 743e05d was cut off).
   Block approved raising the cap to 1500 s (PR 166).

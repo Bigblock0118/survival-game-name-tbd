@@ -31,9 +31,9 @@ static func tree(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	if SapTaps.tapped(e):
 		pass   # E is taken by the tap (SapTaps.actions)
 	elif Bees.has_hive(e):
-		var bc := Bees.combs(c.authority, e)
-		b.info += "  Wild bees in a hollow (%s)." % ("smoked calm" if Bees.smoked(c.authority, e) else "right-click a smouldering ember to smoke them")
-		b.acts.append(["E", "Take a honeycomb (%d)" % bc if bc > 0 else "No comb to spare yet", bc > 0])
+		var bn := BeeNests.actions(c.authority, e, "" if held_st == null else str(held_st["item"]))   # Kyle's honeycomb plan
+		b.info += "  " + str(bn[0])
+		b.acts.append_array(bn[1])
 	elif Embers.fungus_left(e) > 0:
 		b.acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
 	elif WildFoods.grubs_left(e) == 0 and Boughs.can_lop(tool):
@@ -51,13 +51,17 @@ static func fallen_log(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.acts.append(["Hold LMB", "Cutting raw timber needs an axe", false])
 	if e["species"] == "birch":
 		b.acts.append(TreeHints.strip_action(e, tool))
-	if Embers.fungus_left(e) > 0:
+	b.info = "A work surface: right-click craft stock onto it"
+	if not BeeNests.log_nest(e).is_empty():
+		var ln := BeeNests.actions(c.authority, e, tool)   # a felled bee tree (Q1045)
+		b.info = str(ln[0])
+		b.acts.append_array(ln[1])
+	elif Embers.fungus_left(e) > 0:
 		b.acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
 	elif WildFoods.grubs_left(e) > 0:
 		b.acts.append(["E", "Break it open for beetle grubs", true])
 	else:
 		b.acts.append(Boughs.action(c.authority, e, tool))
-	b.info = "A work surface: right-click craft stock onto it"
 
 
 static func stump(c: HintCtx, e: Dictionary, b: HintBox) -> void:

@@ -1,0 +1,292 @@
+extends RefCounted
+## Smoke checks for hive raiders, sting protection and Kyle's honeycomb plan
+## (Block, 2026-12-21: the badger and brown bear as raiders, every
+## recommended answer of questions 1040 to 1045). Own file; run from
+## smoke_test.gd with `t` = the smoke test.
+
+
+static func run(t) -> void:
+	print("-- Hive raiders, stings and honeycomb (Block and Kyle, 2026-12-21)")
+	var a: GameAuthority = t.authority
+	var saved_hours: float = a.clock.hours
+	var was_frozen: bool = a.survival_frozen
+	a.survival_frozen = true
+	_data(t, a)
+	var tree := _bee_tree(t, a)
+	t.check(not tree.is_empty(), "found a wild bee tree")
+	if not tree.is_empty():
+		var keep := tree.duplicate(true)
+		_stings(t, a, tree)
+		_wild_nest(t, a, tree)
+		_felled(t, a, tree)
+		_restore(tree, keep)
+		_raiders(t, a, tree)
+		_restore(tree, keep)
+	_honey(t, a)
+	_views(t, a)
+	t._clear_inv()
+	a.clock.hours = saved_hours
+	a.survival_frozen = was_frozen
+
+
+## Put the bee tree back as it was, so later steps find it the same.
+static func _restore(tree: Dictionary, keep: Dictionary) -> void:
+	for k in tree.keys():
+		if not keep.has(k):
+			tree.erase(k)
+	for k in keep:
+		tree[k] = keep[k]
+
+
+static func _data(t, a: GameAuthority) -> void:
+	for sp in ["badger", "bear"]:
+		var s := Animals.spec(sp)
+		t.check(not s.is_empty() and AnimalModels.has_model(sp) and not AnimalSounds.species_cfg(sp).is_empty(), "the %s is an animal with a model and sounds" % sp)
+		t.check(BlockTextures.entity_layer("surface.coat_" + sp) >= 0, "the %s has its own coat texture" % sp)
+		for suf in ["_pelt", "_pelt_scraped", "_pelt_brained", "_fur", "_rawhide"]:
+			var id: String = sp + suf
+			t.check(not GameData.item(id).is_empty() and BlockTextures.icon(id) != null and VoxelItems.has_model(id), "%s has an icon and a ground model" % id)
+		t.check(not GameData.recipes_making(sp + "_pelt_scraped").is_empty() and not GameData.recipes_making(sp + "_pelt_brained").is_empty(), "the %s pelt is scraped and brain-tanned like other pelts" % sp)
+		t.check(HiveRaiders.is_raider(sp), "the %s raids hives" % sp)
+	var model := AnimalModels.build({"type": "animal", "species": "bear", "id": 5})
+	t.check(model != null and model.get_child_count() > 0, "the bear model builds")
+	if model != null:
+		model.free()
+	t.check(str(GameData.recipe("fur_cloak_bear").get("input", "")) == "bear_fur" and str(GameData.recipe("fur_cloak_bear").get("output", "")) == "fur_cloak", "one bear fur makes a fur cloak")
+	# The bear: some days only, not in its first days, asleep all winter.
+	var winter := -1.0
+	var other := -1.0
+	for d in 400:
+		var h := float(d) * 24.0 + 20.0
+		if Calendar.season(h) == "winter" and winter < 0.0:
+			winter = h
+		elif Calendar.season(h) != "winter" and d >= 4 and Animals.night_on_day(a, "bear", h) and other < 0.0:
+			other = h
+	t.check(winter >= 0.0 and not Animals.night_on_day(a, "bear", winter), "bears sleep through the winter")
+	t.check(other >= 0.0, "bears are about on some days outside winter")
+	t.check(not Animals.night_on_day(a, "bear", 20.0), "no bears on the first day")
+	t.check(Animals.night_on_day(a, "badger", 20.0), "badgers aren't limited to some days")
+	for id in ["honeycomb", "brood_comb", "brood_comb_roasted"]:
+		t.check(BlockTextures.icon(id) != null and VoxelItems.has_model(id), "%s has an icon and a voxel model" % id)
+	t.check(Liquids.defs().has(BeeNests.HONEY) and Liquids.defs().has(BeeNests.COMB_HONEY), "honey and draining comb are liquids")
+
+
+static func _bee_tree(t, a: GameAuthority) -> Dictionary:
+	for e in a.entities.of_type("tree"):
+		if Bees.has_hive(e) and Bees.bees_in(a, e):
+			return e
+	return {}
+
+
+static func _stings(t, a: GameAuthority, tree: Dictionary) -> void:
+	t._clear_inv()
+	var inv := a.inventory(1)
+	var worn: Array = inv["worn"]
+	var saved_worn := worn.duplicate(true)
+	for i in worn.size():
+		worn[i] = null
+	t.check(is_equal_approx(Stings.guard(a, 1), 0.0), "bare skin keeps no stings off")
+	for id in ["fur_hat", "fur_mitts", "leather_tunic", "leather_leggings", "moccasins"]:
+		var addr := Inventory.worn_addr(id)
+		worn[int(addr.get_slice(":", 1))] = Quality.make_stack(id)
+	var g := Stings.guard(a, 1)
+	t.check(g >= 0.5 and g <= float(Stings.cfg()["max_guard"]), "a hide outfit keeps most stings off, the face stays bare (%.2f)" % g)
+	var v := a.vitals(1)
+	v["health"] = 100.0
+	var dmg := Stings.sting(a, 1, 20.0)
+	t.check(is_equal_approx(dmg, 20.0 * (1.0 - g)) and is_equal_approx(Survival.health(v), 100.0 - dmg), "clothing takes its share off a sting (%.1f of 20)" % dmg)
+	for i in worn.size():
+		worn[i] = saved_worn[i]
+	# A green-grass smudge fire by the nest calms the bees like the ember.
+	var np := BeeNests.nest_pos(tree)
+	tree.erase("smoked_h")
+	t.check(not Stings.calm(a, tree, np), "unsmoked bees aren't calm")
+	var fid := a.entities.add({"type": "fire", "pos": np + Vector3(1.5, -BeeNests.nest_height(tree), 0.0), "stage": "fuel", "smudge_until": a.clock.hours + 0.5}, true)
+	t.check(Stings.calm(a, tree, np), "a smudge fire beside the nest calms the bees")
+	a.entities.get_entity(fid)["smudge_until"] = a.clock.hours - 0.1
+	t.check(not Stings.calm(a, tree, np), "once the smudge burns out they aren't")
+	a.entities.remove(fid)
+	v["health"] = 100.0
+
+
+static func _wild_nest(t, a: GameAuthority, tree: Dictionary) -> void:
+	t._clear_inv()
+	var v := a.vitals(1)
+	v["health"] = 100.0
+	tree.erase("nest_open")
+	tree["combs"] = 2
+	tree["combs_h"] = a.clock.hours
+	tree.erase("brood_h")
+	var np := BeeNests.nest_pos(tree)
+	t.check(np.y - (tree["pos"] as Vector3).y <= 1.6, "the nest is low enough to reach from the ground (question 1040)")
+	t._stand((tree["pos"] as Vector3) + Vector3(sin(BeeNests.nest_angle(tree)), 0.0, cos(BeeNests.nest_angle(tree))) * 0.9)
+	var r: Dictionary = a.request_interact(1, {"kind": "entity", "id": tree["id"]})
+	t.check(not r.get("ok", true) and a.count_item(1, "honeycomb") == 0, "E can't reach the comb through the narrow entrance")
+	a.give(1, "hafted_stone_axe", 1)
+	t._select("hafted_stone_axe")
+	a.players[1]["last_swing"] = -100000
+	t.check(RightClick.sends(a, 1, "hafted_stone_axe", {"kind": "entity", "id": tree["id"]}), "right-clicking an axe at the bee tree is sent")
+	r = a.request_place(1, "", {"kind": "entity", "id": tree["id"]})
+	t.check(r.get("action", "") == "open_nest" and BeeNests.is_open(tree), "an axe cuts the entrance wider and opens the hollow (question 1041): %s" % str(r))
+	t.check(r.get("stung", false) and Survival.health(v) < 100.0, "unsmoked bees sting while you cut")
+	var hp := Survival.health(v)
+	tree["smoked_h"] = a.clock.hours
+	r = a.request_interact(1, {"kind": "entity", "id": tree["id"]})
+	t.check(r.get("action", "") == "gather_honey" and not r.get("stung", true) and is_equal_approx(Survival.health(v), hp), "smoked, E takes a comb from the open hollow")
+	r = a.request_interact(1, {"kind": "entity", "id": tree["id"]})
+	t.check(r.get("absconded", false) and not Bees.bees_in(a, tree), "the last honey comb drives the colony out")
+	t.check(BeeNests.brood_left(a, tree), "the brood stays in the abandoned nest a while")
+	r = a.request_interact(1, {"kind": "entity", "id": tree["id"]})
+	t.check(r.get("action", "") == "gather_brood" and a.count_item(1, "brood_comb") == 1, "then E cuts out the brood comb (question 1042)")
+	t.check(not BeeNests.brood_left(a, tree), "the brood is taken once")
+	t.check(Survival.is_food("brood_comb") and float(GameData.item("brood_comb")["spoil"]["keeps_h"]) < 72.0, "brood comb is food that spoils within days")
+	# A colony that comes back has brood of its own again.
+	a.clock.hours = float(tree["gone_until"]) + 0.1
+	t.check(Bees.bees_in(a, tree) and BeeNests.brood_left(a, tree), "a returning colony raises brood again")
+	# Taking brood from a living colony drives it out.
+	tree["combs"] = 0
+	tree["combs_h"] = a.clock.hours
+	tree["smoked_h"] = a.clock.hours
+	r = a.request_interact(1, {"kind": "entity", "id": tree["id"]})
+	t.check(r.get("action", "") == "gather_brood" and r.get("absconded", false) and not Bees.bees_in(a, tree), "taking the brood always drives the colony out")
+	t._clear_inv()
+
+
+static func _felled(t, a: GameAuthority, tree: Dictionary) -> void:
+	a.clock.hours = float(tree.get("gone_until", a.clock.hours)) + 0.1
+	tree["combs"] = 3
+	tree["combs_h"] = a.clock.hours
+	tree.erase("smoked_h")
+	tree.erase("brood_h")
+	var lg := {"type": "log", "species": tree["species"], "condition": "green", "pos": (tree["pos"] as Vector3) + Vector3(0, 0.4, 0),
+		"dir": Vector3(1, 0, 0), "length": 6.0, "radius": float(tree.get("radius", 0.3)) * 0.92}
+	BeeNests.on_felled(a, tree, lg)
+	var n: Dictionary = lg.get("nest", {})
+	t.check(int(n.get("combs", -1)) == 3 - int(BeeNests.cfg()["felled_lose"]) and bool(n.get("brood", false)), "a felled bee tree's log keeps its combs less the broken ones (question 1045)")
+	var lid := a.entities.add(lg, true)
+	var le := a.entities.get_entity(lid)
+	t.check(BeeNests.angry(a, le) and Bees.is_home(le), "the bees about the felled tree are angry and can be smoked")
+	t._clear_inv()
+	var v := a.vitals(1)
+	v["health"] = 100.0
+	t._stand(BeeNests.log_nest_pos(le) + Vector3(0, 0, -0.9))
+	var r: Dictionary = a.request_interact(1, {"kind": "entity", "id": lid})
+	t.check(r.get("action", "") == "gather_honey" and r.get("stung", false) and a.count_item(1, "honeycomb") == 1, "E takes a comb from the broken hollow; the angry bees sting")
+	le["smoked_h"] = a.clock.hours
+	var hp := Survival.health(v)
+	r = a.request_interact(1, {"kind": "entity", "id": lid})
+	t.check(r.get("action", "") == "gather_honey" and is_equal_approx(Survival.health(v), hp), "smoked, they don't")
+	r = a.request_interact(1, {"kind": "entity", "id": lid})
+	t.check(r.get("action", "") == "gather_brood" and not le.has("nest"), "the brood comes last and empties the hollow")
+	a.clock.hours += float(BeeNests.cfg()["angry_h"]) + 0.1
+	a.entities.remove(lid)
+	t._clear_inv()
+
+
+static func _raiders(t, a: GameAuthority, tree: Dictionary) -> void:
+	var site: Vector3i = t._find_flat_site_near(tree["pos"] as Vector3, 30.0)
+	if site == Vector3i(-1, -1, -1):
+		site = t._find_flat_site(130, 300)   # any flat ground does: the hive needn't be near the bee tree
+	t.check(site != Vector3i(-1, -1, -1), "found ground for a hive to raid")
+	if site == Vector3i(-1, -1, -1):
+		return
+	t._clear_inv()
+	a.give(1, "log_hive", 1)
+	t._select("log_hive")
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	t._stand(at + Vector3(0, 0, -1.0))
+	var r: Dictionary = a.request_place(1, "", t._top_target(site))
+	var hid: int = r.get("id", -1)
+	var e := a.entities.get_entity(hid)
+	t.check(not e.is_empty() and not bool(e.get("raised", true)), "a hive set on the ground isn't raised")
+	t.check(HiveRaiders.can_reach("badger", e) and HiveRaiders.can_reach("bear", e), "badgers and bears can reach a hive on the ground")
+	var raised := e.duplicate()
+	raised["raised"] = true
+	t.check(not HiveRaiders.can_reach("badger", raised) and HiveRaiders.can_reach("bear", raised), "a raised hive is out of a badger's reach, not a bear's")
+	t.check(HiveRaiders.can_reach("bear", tree) and not HiveRaiders.can_reach("badger", tree), "bears go for wild nests, badgers don't")
+	# Unseen raids, rolled each game hour with nobody near.
+	e["bees"] = true
+	e["arrived_h"] = a.clock.hours
+	e["combs"] = 3
+	e["combs_h"] = a.clock.hours
+	var far := Vector3(at.x + 200.0, at.y, at.z)
+	a.players[1]["pos"] = far
+	e["raid_h"] = a.clock.hours - 24.0 * 30.0
+	var raided := HiveRaiders.step(a, hid, e)
+	t.check(raided and bool(e.get("tipped", false)) and (e.get("hive_raided", {}) as Dictionary).has("by"), "left alone a month, the hive is raided and knocked over (%s)" % str(e.get("hive_raided", {})))
+	var c_tipped := Bees.combs(a, e)
+	a.clock.hours += 24.0 * 20.0
+	t.check(Bees.combs(a, e) == c_tipped, "a tipped hive builds no comb")
+	t._stand(at + Vector3(0, 0, -1.0))
+	r = a.request_interact(1, {"kind": "entity", "id": hid})
+	t.check(r.get("action", "") == "set_upright" and not e.has("tipped"), "E sets a tipped hive upright")
+	# Nobody raids with a player standing by.
+	e["bees"] = true
+	e["arrived_h"] = a.clock.hours
+	e["combs"] = 3
+	e["combs_h"] = a.clock.hours
+	e["raid_h"] = a.clock.hours - 24.0 * 30.0
+	t.check(not HiveRaiders.step(a, hid, e), "nothing raids a hive with a player beside it")
+	# A raid that takes the last comb eats the brood and the colony leaves.
+	e["combs"] = 1
+	e["combs_h"] = a.clock.hours
+	HiveRaiders.raid(a, e, "badger", a.clock.hours)
+	t.check(not bool(e["bees"]) and not BeeNests.brood_left(a, e) and bool(e["tipped"]), "a raid down to the brood drives the colony out")
+	# A live badger near a hive may walk to it (WalkIns).
+	e.erase("tipped")
+	e["bees"] = true
+	e["arrived_h"] = a.clock.hours
+	e["combs"] = 2
+	e["combs_h"] = a.clock.hours
+	var badger := Animals.make("badger", at + Vector3(3.0, 0.0, 0.0))
+	var target := HiveRaiders.pick(a, badger, 12.0, func(_n: int) -> float: return 0.0)
+	t.check(int(target.get("id", -1)) == hid, "a badger near a hive heads for it")
+	HiveRaiders.reached(a, badger, e)
+	t.check(bool(e.get("tipped", false)) and Bees.combs(a, e) < 2, "reaching it, it knocks the hive over and eats comb")
+	var bear := Animals.make("bear", (tree["pos"] as Vector3) + Vector3(4.0, 0.0, 0.0))
+	tree["combs"] = 2
+	tree["combs_h"] = a.clock.hours
+	tree.erase("gone_until")
+	tree.erase("nest_open")
+	HiveRaiders.reached(a, bear, tree)
+	t.check(BeeNests.is_open(tree) and Bees.combs(a, tree) == 0 and not Bees.bees_in(a, tree), "a bear tears a wild nest open and eats it out")
+	a.entities.remove(hid)
+	t._clear_inv()
+
+
+static func _honey(t, a: GameAuthority) -> void:
+	t._clear_inv()
+	var cont := Quality.make_stack("water_jar")
+	cont["sealed"] = true
+	var vid := a.entities.add({"type": "vessel", "pos": (a.players[1]["pos"] as Vector3) + Vector3(0.8, 0.0, 0.0), "stack": cont}, true)
+	var ve := a.entities.get_entity(vid)
+	a.give(1, "honeycomb", 2)
+	t._select("honeycomb")
+	t.check(RightClick.sends(a, 1, "honeycomb", {"kind": "entity", "id": vid}) and not RightClick.eats(a, 1, "honeycomb", {"kind": "entity", "id": vid}), "honeycomb right-clicked at a set-down jar goes in, not eaten")
+	var r: Dictionary = a.request_place(1, "", {"kind": "entity", "id": vid})
+	t.check(r.get("action", "") == "crush_comb" and Liquids.kind(ve["stack"]) == BeeNests.COMB_HONEY and a.count_item(1, "beeswax") == 1, "crushed comb goes into the jar, the wax comes back (question 1043): %s" % str(r))
+	r = a.request_place(1, "", {"kind": "entity", "id": vid})
+	var l := float(BeeNests.cfg()["honey_l"])
+	t.check(absf(Liquids.amount(ve["stack"]) - l * 2.0) < 0.001, "each comb adds its honey")
+	t.check(not Liquids.drinkable(ve["stack"]), "it can't be drunk while it drains")
+	a.clock.hours += BeeNests.drain_hours() + 0.1
+	BeeNests.drain_all(a)
+	t.check(Liquids.kind(ve["stack"]) == BeeNests.HONEY and Liquids.drinkable(ve["stack"]), "after a few hours it has drained into honey")
+	var v := a.vitals(1)
+	v["kcal"] = 0.0
+	Liquids.sip_kcal(a, v, ve["stack"], l)
+	t.check(absf(float(v["kcal"]) - float(Survival.food_of("honeycomb")["kcal"])) < 5.0, "a comb's worth of honey feeds like the comb (%.0f kcal)" % float(v["kcal"]))
+	a.entities.remove(vid)
+	t._clear_inv()
+
+
+static func _views(t, a: GameAuthority) -> void:
+	var tree := {"type": "tree", "species": "oak", "id": 1, "pos": Vector3(0, 10, 0), "radius": 0.4, "height": 12.0}
+	var bees := {"type": "beehive", "id": 2, "pos": Vector3(2, 10, 0), "stack": Quality.make_stack("log_hive"), "bees": true, "combs": 2, "combs_h": a.clock.hours, "cap_h": a.clock.hours}
+	var lg := {"type": "log", "id": 3, "species": "oak", "pos": Vector3(4, 10, 0), "dir": Vector3(1, 0, 0), "length": 5.0, "radius": 0.3,
+		"nest": {"combs": 2, "brood": true, "felled_h": a.clock.hours, "angry": true, "at": 1.0}}
+	for e in [bees, lg]:
+		var n := BeeNestViews.build(a, e)
+		t.check(n.get_child_count() > 0 and BeeNestViews._sig(a, e) != "", "%s's nest is drawn" % e["type"])
+		n.free()
+	t.check(BeeNestViews._sig(a, tree) == "", "an oak without bees draws no nest")

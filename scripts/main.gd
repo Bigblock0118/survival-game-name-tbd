@@ -173,6 +173,9 @@ func _start_world() -> void:
 	var sap_views := SapViews.new()   # spouts and hung containers on tapped birches
 	sap_views.setup(authority, player)
 	_pausable(sap_views)
+	var bee_nests := BeeNestViews.new()   # bee nests, opened hollows and combs (Kyle's honeycomb plan)
+	bee_nests.setup(authority, player)
+	_pausable(bee_nests)
 	var grass_view := TallGrassView.new()
 	grass_view.setup(world, authority, player)
 	_pausable(grass_view)

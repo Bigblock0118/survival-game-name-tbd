@@ -10,6 +10,11 @@ extends RefCounted
 ## across the piece like the icon. Look only. Main thread.
 
 const FILE := "res://assets/models/voxel_items.json"
+## More box models in the same format, merged over FILE: one entry a line,
+## so parallel branches don't edit FILE's single line. Written by the tools
+## that make them (tools/items/bee_raider_art.py: the badger and bear pelts,
+## honeycomb and brood comb, 2026-12-21).
+const FILE_MORE := "res://assets/models/voxel_items_more.json"
 ## Cell models (question 580): the pack tools hand-built in Block's sheet 12
 ## voxel style by the art generator's tools_voxel.py, in the pack model's
 ## frame: id -> {"v": cell m, "o": origin, "c": cells, "lie", "src"}.
@@ -46,6 +51,12 @@ static func _cache() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE)
 		var parsed = JSON.parse_string(f) if f != "" else null
 		d["boxes"] = parsed if parsed is Dictionary else {}
+		var fm := FileAccess.get_file_as_string(FILE_MORE) if FileAccess.file_exists(FILE_MORE) else ""
+		var more = JSON.parse_string(fm) if fm != "" else null
+		if more is Dictionary:
+			for k in more:
+				if not String(k).begins_with("_"):
+					(d["boxes"] as Dictionary)[k] = more[k]
 		var f2 := FileAccess.get_file_as_string(VOXELIZED) if FileAccess.file_exists(VOXELIZED) else ""
 		var vx = JSON.parse_string(f2) if f2 != "" else null
 		d["cells"] = vx if vx is Dictionary else {}

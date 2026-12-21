@@ -11,6 +11,6 @@ No behaviour change: same strings, same order.
 
 ## Test
 
-- New smoke step `smoke_target_hints` (`tests/smoke_target_hints.gd`, golden file `tests/golden/target_hints.txt`): 1,572 looks, each compared with what the old code said.
+- New smoke step `smoke_target_hints` (`tests/smoke_target_hints.gd`, golden file `tests/golden/target_hints.txt`): 1,748 looks, each compared with what the old code said.
 - The golden file was made by running the old `main.gd` functions over the same looks before any of the new code was wired in; the new code gave the same answer for all of them, and a changed string makes the step fail.
 - The step puts the entity id counter back as it found it, so later steps see the same ids.
