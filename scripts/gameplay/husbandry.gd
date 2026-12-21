@@ -281,7 +281,8 @@ static func barrier(a: GameAuthority, p: Vector3) -> bool:
 	return VoxelDefs.is_shape(s) and VoxelDefs.seals(s)
 
 
-## The pen around p: {"closed", "cells" (Vector2i list), "water", "cover"}.
+## The pen around p: {"closed", "cells" (Vector2i list), "water", "cover", "ys"
+## (ground height by cell)}.
 ## Flood fill of walkable columns from p, up to pen_max_cells.
 static func pen_of(a: GameAuthority, p: Vector3) -> Dictionary:
 	var c := cfg()
@@ -329,7 +330,7 @@ static func pen_of(a: GameAuthority, p: Vector3) -> Dictionary:
 						break
 				if water:
 					break
-	return {"closed": closed, "cells": cells, "water": water, "cover": cover}
+	return {"closed": closed, "cells": cells, "water": water, "cover": cover, "ys": ys}
 
 
 # --- needs, growth, breeding (with curing) ---------------------------------------

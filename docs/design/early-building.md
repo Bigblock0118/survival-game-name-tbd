@@ -21,7 +21,11 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 
 ## Tamping (`Tamping`)
 
-- Hold LMB with an item that has a `tamp` entry (pole 0.25, raw timber, wooden post and wall log 0.35 per swing) on a cell of loose dirt or loose clay: each swing adds its power to the cell's work (work key `tamp`), and at the cell's toughness it becomes packed earth, the same block worn trails make, which doesn't slump.
+- Hold LMB with an item that has a `tamp` entry (pole 0.25, raw timber, wooden post and wall log 0.35, tamping rammer 0.6 per swing) on a cell of loose dirt or loose clay: each swing adds its power to the cell's work (work key `tamp`), and at the cell's toughness it becomes packed earth, the same block worn trails make, which doesn't slump.
+- The tamping rammer (Block, 2026-12-21, answering question 1144 with "keep the current tamping and work on a purpose-built rammer") packs fastest: 0.6 a swing, 1.0 s a swing, so loose dirt takes 2 swings and loose clay or gravel 3.
+  Recipe `tamping_rammer`: 1 raw timber, hewn flat at the foot and carved to a neck, with 2 sticks and 2 cordage lashed across it as handles.
+  It is a plain item with a `tamp` entry (no wear, 5 kg), and `Tamping` needed no change beyond the crosshair hint.
+  Questions 1360 to 1364 (`docs/questions/q1360-tamping-rammer.md`).
 - Loose or natural gravel tamps into a gravel path (`packed_gravel`), which doesn't slump and walks like a packed trail (`Trails.ground_speed` checks the cell underfoot).
   Sand doesn't tamp.
 
@@ -48,10 +52,15 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 ## Art
 
 - Block faces: `assets/textures/blocks/` bough, bough_end, brush_wall, pole_side, daub, log_wall, log_wall_chinked, log_wall_top, dry_stone_<rock>, packed_gravel, cob; made by `early_building_tex.py` in the art generator folder.
-- Icons and ground models: boughs, brush wall, pole upright, daub, cob, wall log, from `early_building_voxel.py` (exported into `assets/models/voxel_items.json` by `export_voxel_items.py`).
-- Previews shown to Block: `previews/early-building/early_building_v1.png` and `early_building_v2_sand_gravel_obsidian.png` in the project files.
+- Icons and ground models: boughs, brush wall, pole upright, daub, cob, wall log, tamping rammer (`rammer_voxel.py`), from `early_building_voxel.py` (exported into `assets/models/voxel_items.json` by `export_voxel_items.py`).
+- Previews shown to Block: `previews/tamping-rammer/tamping_rammer_v1.png` (the rammer, approved 2026-12-21), `previews/early-building/early_building_v1.png` and `early_building_v2_sand_gravel_obsidian.png` in the project files.
 
 ## Not built yet
 
 - Daubed walls and log walls are drawn from their block shapes; `BuildingJoins` doesn't stretch them to posts or fill under roofs as it does wattle and bark panels.
 - No drying time for daub or cob, no weathering of bough roofs.
+
+## Data checks
+
+- `GameData._validate_item` checks the item keys these systems read, so a renamed block fails at startup instead of making the use do nothing in play (added in the 2026-12-21 bug check): `dry_stone` names a block; each `finish` entry's `onto` and `makes` name blocks and `per_block` is at least 1; `tamp` has `power` and `swing` above 0; `lop` has a `tools` list and `per_tree` of at least 1.
+  `bed_rest` (bough beds) is not checked yet.

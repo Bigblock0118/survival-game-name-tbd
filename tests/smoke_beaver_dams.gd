@@ -40,7 +40,7 @@ static func run(t) -> void:
 		"the dam stands in the stream to a block above the water")
 	var lodge: Vector3 = s0["lodge"]
 	t.check(w.get_block(floori(lodge.x), floori(lodge.y), floori(lodge.z)) == dam, "the beavers' lodge stands on the bank upstream")
-	Dams.step(a)
+	Dams.step(a, -1)
 	var pool := -1
 	for id in a.dams:
 		if a.dams[id]["seed"] == seed or (a.dams[id]["cols"] as Dictionary).has(seed):
@@ -71,3 +71,23 @@ static func run(t) -> void:
 	w.take_edits()
 	a.dam_checks.clear()
 	w.dam_seeds.append_array(held)
+	# Ponds of newly laid dams fill a step a frame against a budget (Block's F10
+	# run, 2026-12-20: several at once held a frame 3.3 s) and end the same as
+	# filled at once.
+	var seeds_now: Array = w.dam_seeds.duplicate()
+	w.dam_seeds.clear()
+	w.dam_seeds.append(seed)
+	var frames := 0
+	Dams.step(a, 0)
+	var after_one: Array = a.get_meta(Dams.SETTLE_META) if a.has_meta(Dams.SETTLE_META) else []
+	var pending := not after_one.is_empty()
+	while frames < 200 and (not w.dam_seeds.is_empty() or not (a.get_meta(Dams.SETTLE_META, []) as Array).is_empty()):
+		Dams.step(a, 0)
+		frames += 1
+	var pool2 := -1
+	for id in a.dams:
+		if (a.dams[id]["seed"] as Vector2i) == seed:
+			pool2 = int(id)
+	t.check(pending and frames > 0 and pool2 >= 0 and int(a.dams[pool2]["level"]) == top and not (a.dams[pool2]["spill"] as Array).is_empty(),
+		"a new beaver pond fills a step a frame and stands at the dam's top as when filled at once (%d frames)" % frames)
+	w.dam_seeds.append_array(seeds_now)
