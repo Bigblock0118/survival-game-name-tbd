@@ -94,6 +94,8 @@ The things to leave alone:
   - Large rewrites of the shared files (`game_authority.gd`, `main.gd`, `data/items.json`). Keep edits there small and focused.
     - `game_authority.gd` was split into focused helpers before the rest of M4 (planned by Block, agreed by Kyle); the list is in `docs/design/authority-helpers.md`.
       Keep it that way: put a new system's logic in a focused helper that the authority forwards to, and keep only the `request_*` gateway and the wiring in the authority.
+    - The crosshair box (`_target_info`) and its right-click line (`_rmb_action`) were split out of `main.gd` into per-system helpers (planned by Block, 2026-12-21; `docs/design/target-hints.md`).
+      A new hint goes in its system's helper in `scripts/ui/target_hints/`, not in `main.gd`.
   - Working on a system the other developer is already changing. Check the open branches and pull requests first.
 
 ## Engine and code
@@ -226,6 +228,7 @@ Systems, one file each:
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
 - [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, energy burn, exhaustion and sleep.
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, stands drawn as scattered tufts (`GrassTufts`), pulling and cutting, regrowth, detail levels, distant tufts out to 92 m.
+- [Target box and right-click hints](docs/design/target-hints.md): the crosshair box and its right-click line, one small helper per system in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), where to add a hint.
 - [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models, ground item models and size (`GroundLook`), voxel placed pieces (`VoxelShapes`).
 - [Torches and lamps](docs/design/lights.md): torches and fat lamps, held light, snuffing, relighting.
 - [Trees, tree shapes and felling](docs/design/trees-and-felling.md): species, tree models and far views, notch-and-back-cut felling, logs and raw timber.

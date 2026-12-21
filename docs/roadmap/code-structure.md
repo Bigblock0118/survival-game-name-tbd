@@ -26,6 +26,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Split up `game_authority.gd` (planned by Block; done before the rest of M4, decided by Block and agreed by Kyle).** It had grown past 1,150 lines, which made parallel work and reviews harder.
   It now keeps only the `request_*` gateway, shared checks and the wiring (about 700 lines), and forwards to focused helpers: `Digging` (cells, spade cuts, placing), `Felling` (trees), `Settling` (slumping, items settling) and `PlayerSurvival` (the M3 meters, death, eating, drinking and sleeping), besides `Gathering`, `Workpieces` and `Fires`.
   - New systems go in their own helper, not in `game_authority.gd`.
+- **Split the crosshair box out of `main.gd` (planned by Block, bug-check ranking 2026-12-21; branch `claude/project-thread-lm3bzn`):** `_target_info` (about 370 lines) and `_rmb_action` (about 150) were where every new system added lines, so parallel branches collided.
+  They now live in small per-system helpers in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), with no change to any string or to the order of the checks.
+  `tests/smoke_target_hints.gd` compares 1,748 looks with a golden file made from the old code.
+  Where to add a hint is in `docs/design/target-hints.md`.
 - **Smoke test in parallel shards (2026-12-18):** the suite outgrew CI's single 15-minute run (main's 743e05d was cut off).
   Block approved raising the cap to 1500 s (PR 166).
   On top of that, `tests/smoke_test.gd` now runs as named, timed steps after a shared setup, and CI runs four shards side by side (`--shard=I/4`, split at `SHARD_STARTS`), each passing on its own, with one `smoke` job that passes only when all four do.
