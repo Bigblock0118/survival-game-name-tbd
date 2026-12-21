@@ -34,7 +34,8 @@ Rain comes with weather.)
   (Roasting is built; drying is not.)
   - **Food shown where it cooks (asked for by Block, 2026-12-20):** "When cooking on a firepit all food models should display either on a spit or on the stones around it."
     Built on branch `claude/project-thread-7bp2se` (`CookViews`): fish and meat on a spit over the flames, everything else on the ring stones, browning halfway, any number of portions.
-    Open: which foods go on the spit, whether the spit is crafted, and charring left-on food (questions 1290-1292).
+    **Decided (Block, 2026-12-21, questions 1290-1292):** only raw fish and meat hang on the spit, the spit stays a free look, and cooked food left on a burning fire chars (drawn darker, quality cut to 40%).
+    Charring is built (`Fires._char_step`, branch `claude/project-thread-ooiaz7`); the rest was built as drafted.
 - **Boiling (decided by Block):** both Stone Age methods, with pottery (M8) later making boiling direct and bigger.
   Built (first draft: `Boiling` on embers, `HotStones`; fireproof pots boil over flames).
   - **Bark pot on embers:** a watertight birch-bark container of water set on coals (not open flame).

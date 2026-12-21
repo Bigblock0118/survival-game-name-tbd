@@ -48,6 +48,7 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	wp["by"] = pid   # who laid it: an abandoned or unpicked piece goes back to them
 	if spot.has("loom"):
 		wp["loom"] = int(spot["loom"])   # cloth on a loom (Looms)
+		wp["loom_yaw"] = float(spot.get("loom_yaw", 0.0))   # woven on its upright web, facing the way it does
 	var id := a.entities.add(wp, true)
 	var choices: Array = GameData.recipes_for_input(piece["item"])
 	# Only what can be made on this surface (a grinding recipe needs a sandstone slab).

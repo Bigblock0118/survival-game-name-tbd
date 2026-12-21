@@ -78,6 +78,7 @@ static func run(t) -> void:
 			"%s: the knapping piece's outside is a colour of the stone's ground model" % stone)
 	t.check(stones["obsidian"].get_luminance() < 0.3 and stones["quartz"].get_luminance() > 0.8,
 		"each stone's piece is drawn in its own colours (dark obsidian, white quartz)")
+	assembly_parts(t)
 	var mesh_c := WorkpieceModels.mesh(s)
 	var cols: PackedColorArray = mesh_c.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	var rind_seen := false
@@ -107,3 +108,54 @@ static func _model_has(look: String, c: Color) -> bool:
 		if Color8(int(b[6]), int(b[7]), int(b[8])).is_equal_approx(c):
 			return true
 	return false
+
+
+## Assembly work shows the parts already taken lying beside the stock (Block,
+## question 1182): a haft taken in stage one lies beside the axe head.
+static func assembly_parts(t) -> void:
+	var ents := EntityManager.new()
+	var views := EntityViews.new(ents)
+	t.get_root().add_child(ents)
+	t.get_root().add_child(views)
+	var base := Crafting.make_workpiece(Quality.make_stack("stone_axe_head"), Vector3(2, 0, 2), "wood")
+	Crafting.choose(base, "hafted_stone_axe")
+	var plain := ents.add(base.duplicate(true), false)
+	var with := base.duplicate(true)
+	with["pos"] = Vector3(6, 0, 2)
+	with["taken"] = {"haft": [Quality.make_stack("stick")]}
+	var haft := ents.add(with, false)
+	var crowd := base.duplicate(true)
+	crowd["pos"] = Vector3(10, 0, 2)
+	crowd["taken"] = {"haft": [Quality.make_stack("stick"), Quality.make_stack("stick"), Quality.make_stack("stick")],
+		"glue": [Quality.make_stack("stick"), Quality.make_stack("stick"), Quality.make_stack("stick"), Quality.make_stack("stick"), Quality.make_stack("stick")]}
+	var many := ents.add(crowd, false)
+	var n_plain := _meshes(views._nodes.get(plain))
+	var n_haft := _meshes(views._nodes.get(haft))
+	var n_many := _meshes(views._nodes.get(many))
+	t.check(n_plain >= 1 and n_haft == n_plain + 1,
+		"a part already taken (the haft) is drawn lying beside the stock (%d meshes, %d without)" % [n_haft, n_plain])
+	t.check(n_many == n_plain + EntityViews.ASSEMBLY_PARTS_MAX,
+		"a crowded piece draws at most %d parts beside the stock (%d)" % [EntityViews.ASSEMBLY_PARTS_MAX, n_many - n_plain])
+	var xs := []
+	for mi in _mesh_nodes(views._nodes.get(many)):
+		xs.append(snappedf(mi.position.x, 0.01))
+	var spread := absf(float(xs.max()) - float(xs.min()))
+	t.check(spread >= EntityViews.ASSEMBLY_GAP * 2.0, "the parts are spread on both sides of the stock (%.2f m wide)" % spread)
+	views.queue_free()
+	ents.queue_free()
+
+
+static func _mesh_nodes(n: Node) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	if n == null:
+		return out
+	if n is MeshInstance3D:
+		out.append(n)
+	for c in n.get_children():
+		out.append_array(_mesh_nodes(c))
+	return out
+
+
+static func _meshes(n: Node) -> int:
+	return _mesh_nodes(n).size()
+
