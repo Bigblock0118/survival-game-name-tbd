@@ -17,6 +17,7 @@ var _animals := {}               # ids of animal nodes moved every frame
 var _blood := BloodViews.new()   # shared blood drop quads and materials
 var _bloods := {}                # blood drop id -> its MeshInstance3D (BloodViews, aged hourly)
 var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
+var _mill_views := MillViews.new()   # waterwheels and windmills: their turning parts (Mills)
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
 
 ## Most layers a pile on the ground is drawn in (_pile_xfs).
@@ -448,6 +449,9 @@ func _process_step(delta: float) -> void:
 				(ch as AnimalRig).lie_drop = Animals.size_of(e).y * 0.35
 	if _streaming():
 		_stream_tiles(focus_node.global_position)
+	if not _mill_views._mills.is_empty():
+		var vc: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+		_mill_views.process(delta, vc.global_position if vc != null else Vector3.ZERO, vc != null)
 	if clock != null and floori(clock.hours) != _plant_hour:
 		_plant_hour = floori(clock.hours)
 		_blood.refresh(_bloods, entities, clock.hours)   # drops dry darker as they age
@@ -1033,6 +1037,7 @@ static func prewarm_models() -> void:
 	for id in VoxelItems.ids():
 		VoxelItems.mesh(id)   # the voxel ground items, built from boxes
 	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
+	MillViews.prewarm()   # waterwheel mills and windmills, built from voxel cubes
 
 
 ## The far views of a tile's pack trees: one MultiMesh of quads per species
@@ -1401,6 +1406,7 @@ func _on_added(id: int, animate: bool) -> void:
 
 func _on_removed(id: int) -> void:
 	_animals.erase(id)
+	_mill_views.forget(id)
 	_bloods.erase(id)
 	if _cut_nodes.has(id):
 		(_cut_nodes[id] as Node).queue_free()
@@ -1431,7 +1437,9 @@ func _on_changed(id: int) -> void:
 			_update_cuts(id, e)
 	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == HaulerMeshes._hauler_state(self, e):
 		return   # a dragged hauler only moved: _process eases it along
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE, "sluice"]:
+	elif _nodes.has(id) and e["type"] == Mills.TYPE and _mill_views.update(e):
+		return   # a mill's power or facing changed: only its speed and swing do
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE, "sluice", Mills.TYPE]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -1453,6 +1461,7 @@ func _on_reset() -> void:
 	_animals.clear()
 	_bloods.clear()
 	_hauler_look.clear()
+	_mill_views.clear()
 	for k in _tiles.keys():
 		_free_tile(k)
 	_tile_ids.clear()
@@ -1748,6 +1757,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = PieceMeshes.mortar_mesh(self, e, root, mi, mat)
 		"sluice":
 			PieceMeshes.sluice_mesh(self, e, root, mat)
+		Mills.TYPE:
+			_mill_views.build(e, root)
 		Compost.TYPE:
 			wood = PieceMeshes.compost_mesh(self, e, root, mi, mat)
 		"animal":

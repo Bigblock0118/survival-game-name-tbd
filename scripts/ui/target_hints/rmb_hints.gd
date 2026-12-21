@@ -36,6 +36,9 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	r = SluiceHints.rmb(c, t, st, item, name)
 	if r != null:
 		return r
+	r = MillHints.rmb(c, t, st, item, name)
+	if r != null:
+		return r
 	r = VoxelHints.rmb_quench(c, t, st, item, name)
 	if r != null:
 		return r

@@ -43,6 +43,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 					return Fires.interact(a, pid, int(target["id"]), e)
 				Sluices.TYPE:
 					return Sluices.interact(a, pid, int(target["id"]), e)
+				Mills.TYPE:
+					return Mills.interact(a, pid, int(target["id"]), e)
 				"woodpile":
 					var clamp := Charcoal.interact(a, pid, int(target["id"]), e)
 					if not clamp.is_empty():
