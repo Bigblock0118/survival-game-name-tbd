@@ -28,5 +28,6 @@ Threshing and crushing are their own branch and design file (`docs/design/poundi
   Settings in `data/survival.json` "juicing" "press"; recipe `juice_press` (two hewn beams, four planks, four stakes, two cordage; the frame and screw need a copper edge).
   Looks: `PressVoxels` builds the placed press from voxel cubes (trough and spout, slatted basket, mash, board, frame, screw, crank turned by eighths with `turns`, juice level), cached per look; icon and ground model from `tools/items/juicing_art.py`.
   Hints: `PressHints` (target box, the right-click lines for mash, containers and setting it down).
+- Straining through a cloth stains that cloth, and cloth can be dipped in juice to dye it (`Dyes`, `docs/design/dyes.md`).
 - Co-op: no new `request_*`; straining is a `request_place` on the vessel entity, and the press uses `request_place`, `request_swing` and `request_interact` on its entity, which syncs.
 - Tests: `tests/smoke_juicing.gd` (step `smoke_juicing`).

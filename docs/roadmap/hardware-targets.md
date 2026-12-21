@@ -12,7 +12,7 @@ Record decisions, status and partly built work for what the game should run on h
 
   | Tier | Frame rate and settings | OS | CPU | RAM | Disk | Graphics |
   |---|---|---|---|---|---|---|
-  | Minimum | about 25 FPS on Low, no mods | Windows 10+, macOS 13+ or Linux, 64 bit | 2nd generation Core i3 or i5, 2 threads or more | 8 GB | 3 GB HDD | GeForce GT 440, or integrated graphics from 2016 on (HD 620, Radeon R5) |
+  | Minimum | about 25 FPS on Low, no mods | Windows 10+, macOS 13+ or Linux, 64 bit | 2nd generation Core i3 or i5, 2 threads or more | 8 GB | 3 GB HDD | a card from 2012 on with Vulkan (GTX 600 or Radeon HD 7000 class; Vulkan-less cards such as the GT 440 are not in the tier, Block, 2026-12-21, question 1610), or integrated graphics from 2016 on (HD 620, Radeon R5) |
   | Recommended | about 30 FPS on Medium | as above | 4th generation Core i5 or i7 (2 cores, 4 threads) or any Ryzen | 16 GB | 6 GB SSD | dedicated graphics from 2017 on, such as GT 1030 or RX 560 |
   | Optimum | 60 FPS or more on High, fewer than 20 mods | as above | 7th generation Core i5 or i7 (4 cores, 8 threads) or any Ryzen | 16 GB | 10 GB SSD | stronger cards from 2017 on, such as GTX 1070 |
 
@@ -28,13 +28,16 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   An HD 620, a Radeon R5 (Kaveri), a GT 1030, an RX 560 and a GTX 1070 all have Vulkan; a GT 440 (2010, Fermi) has none of the three.
   On such a card Godot falls back to its Compatibility renderer (OpenGL 3.3) by itself (`rendering/rendering_device/fallback_to_opengl3`, on by default).
   The game starts and draws in the Compatibility renderer here (software OpenGL), with one warning (rain splashes use particle sub-emitters, which it lacks); its picture is lighter than Forward+, it has no ambient occlusion, and it made about three times the draws at the same spot.
-  Nobody has played it that way; question 1610.
+  Nobody has played it that way; Block (2026-12-21, question 1610) chose not to support it: the Minimum tier names cards with Vulkan, so the Compatibility fallback stays as Godot does it, untested.
 - **Processor:** the game's own scripts cost the same on Low as on Medium (they don't follow the preset), about 15 to 20 ms a frame standing and 19 to 25 ms walking, before any drawing.
   Limiting the game to 2 threads changed little.
   The biggest part is `EntityViews` (trees and tiles), 5 to 6 ms a frame while walking and still about 13 ms a frame 20 s after stopping.
   A 2nd generation i3 is roughly as fast per thread as this machine, so the Minimum tier's 40 ms frame (25 FPS) leaves only about 10 to 25 ms for drawing; questions 1612 and 1614.
 - **Memory:** about 2.4 to 2.5 GB used after loading and a 300 m walk, on Low or Medium, plus about 0.7 to 0.8 GB of video memory at Low.
   It grows about 60 MB for every 512 m region visited and is never freed (questions 1602 and 1615), which an 8 GB machine with integrated graphics (sharing that memory) will feel on long trips.
+- **Video memory, Optimum tier (Kyle's 6 GB card; asked for by Block, 2026-12-21):** the video memory pass (`docs/report/2026-12-21-video-memory.md`) drew pack tree trunk steps from one mesh and packed the voxel meshes, 357 to 186 MB of mesh buffers on High (1,397 to 1,226 MB in all, lavapipe at 1900 x 1070); with PR 383's far-view pictures about 380 MB less in all.
+  The F10 report now splits video memory by kind.
+  Left: 4x MSAA on High at 1440p (about 510 MB there; question 1680), pack tree textures (question 1681), merged models kept on the card (question 1682), ground chunk meshes (question 1550).
 - **Disk:** the project is about 200 MB; nothing near the 3 GB limit yet.
   There are no export presets: no Windows, macOS or Linux build has been made, so the game has only been played from the editor; question 1616.
 - **Not measured:** real frame rates on any tier's graphics card. The cloud machine has none; only Block's and Kyle's F10 runs can measure them (see "Test machines").

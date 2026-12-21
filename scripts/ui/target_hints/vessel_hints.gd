@@ -42,6 +42,11 @@ static func rmb_tub(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 				return ["RMB", why, false]
 			var through := ItemDefs.item_name(Juicing.strainer(c.authority.inventory(c.pid))).to_lower()
 			return ["RMB", "Squeeze the %s through your %s into the %s" % [name, through, ItemDefs.item_name(ve["stack"]["item"]).to_lower()], true]
+		if Dyes.wants(item, ve):
+			var dwhy := Dyes.refuse(st, ve)
+			if dwhy != "":
+				return ["RMB", dwhy, false]
+			return ["RMB", "Dip the %s in the %s to dye it" % [name, Liquids.name_of(ve["stack"])], true]
 		if Boiling.boils(item):
 			return ["RMB", "Put the %s in the tub to boil" % name, true]
 		return []

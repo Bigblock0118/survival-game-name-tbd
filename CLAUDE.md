@@ -146,11 +146,16 @@ The things to leave alone:
   The renderer draws MeshInstance3Ds with the same mesh and material as one instanced draw, so give the parts of things the world has many of a shared mesh per size or shape (cached, like `AnimalModels._box`), never a new mesh each.
   A MultiMesh is always a draw of its own (in every pass, shadows too): don't make one per small group of things; join them over a wide area as `TileBatches` does for `EntityViews`' tiles.
   To see where draws come from, hide groups of nodes and read `RENDER_TOTAL_DRAW_CALLS_IN_FRAME` on lavapipe (the census probe in `/mnt/project-files/tools/lag-probe/`).
+- **Mind video memory: a 6 GB card is the Optimum tier's measure (the video memory pass, 2026-12-21).** Kyle's RX 5600 XT showed 6.8 to 7.3 GB on High before the grass and draw call passes.
+  Don't keep a whole copy of a mesh per variant on the graphics card: vary it in the shader by an instance parameter, as tree trunk steps do (`TreeGirth`, `girth_k`), and keep points only the CPU reads in main memory (`TreeGirth.positions`).
+  Build meshes made in code by the hundred indexed and packed, as `VoxelItems` does (`VoxelItems.PACKED`); a copy keeps the flag.
+  Picture files the world draws are compressed with mipmaps unless Block chose otherwise after pictures (question 1601).
+  To see where video memory goes, read `RENDER_TEXTURE_MEM_USED` and `RENDER_BUFFER_MEM_USED` (the F10 report prints both) and measure caches with `RenderingServer.mesh_get_surface` on lavapipe (`docs/report/2026-12-21-video-memory.md`).
 - **Field guide pictures** (`{img:NAME}` in `data/guide.json`, files in `assets/guide/`) are shown to Block as previews before they go in, like other new art, and carry no numbers with units: the page text carries those through `Units`.
   A branch that adds or changes a system also adds or updates its field guide page, with a picture where the mechanic is easier shown than told (asked for by Block, 2026-12-18); pictures are drawn by `tools/guide/guide_art.py`, `guide_art2.py` and `guide_art3.py`.
 - **Numbers with units shown to the player go through `Units`** (`Units.temp`, `temp_diff`, `mass`, `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m", so the metric/US setting applies.
   Guide text in `data/guide.json` writes them as `{c:37}`, `{dc:10}`, `{m:5}` or `{cm:5}`.
-- **Shader globals** (`wind_dir`, `wind_strength`, `wind_gust`, `rain_wet`, `rain_rate`, `season_look`) are declared in `project.godot` [shader_globals] and set by `WeatherView`.
+- **Shader globals** (`wind_dir`, `wind_strength`, `wind_gust`, `rain_wet`, `rain_rate`, `season_look`) are declared in `project.godot` [shader_globals] and set by `WeatherView`; `spin_time` (the clock turning parts go by) is set by `SpinParts.tick`.
   A shader that uses one declares it `global uniform`; a new global needs its entry in `project.godot` too, or every shader using it fails to compile.
 - **Game data lives in `data/*.json`** (blocks, materials, curing, items, quality, carrying, durability, test kit, recipes, survival, fire, animals, tool forms, maps, action motions and the field guide text) and is validated at startup by `GameData`.
   Tune numbers there, not in code.
@@ -201,6 +206,7 @@ Systems, one file each:
 - [Cordage, twine, rope and the great wheel](docs/design/cordage.md): cord twisted turn by turn (`Twisting`, `TwistModels`), cord strength (`Cords`), twine, rope, flax, milkweed and elm bast, the hand-turned great wheel (`SpinningWheels`, `SpinningWheelModel`).
 - [Crafting](docs/design/crafting.md): pattern crafting, choosing what to make (`CraftChoices`), all of it worked in the world with no crafting window (`CraftInWorld`, `HandWorkModels`), flaws, assembly steps, assembly in the hands (`HandAssembly`), repair, weaving, tool forms, bone, bows, skills.
 - [Drying, retting, seasoning and smoking](docs/design/drying-and-curing.md): woodpiles, retting, drying racks, smoking.
+- [Dyes: stained and dyed cloth](docs/design/dyes.md): straining mash stains a cloth, dipping cloth in berry juice dyes it, the dyed look on icons, ground models and worn garments (`Dyes`).
 - [Early building materials](docs/design/early-building.md): boughs and brush walls (`Boughs`), pole uprights, tamping (`Tamping`), dry stone (`DryStone`), daub and log wall chinking (`WallFinishes`), cob, gravel paths.
 - [Farming](docs/design/farming.md): tilling, plots, sowing, crop growth, frost, overwintering grains.
 - [Fire](docs/design/fire.md): laying, lighting, fuel, ash, embers, sparks, heat-treating, fire models, food drawn on the spit and stones (`CookViews`).
@@ -335,5 +341,5 @@ Two people work on this repository, each possibly with their own Claude session.
   Keep the hook's list of allowed top-level files current when you add one.
 - Ask before rendering screenshots; prefer headless checks.
   A picture that shows colour (a tint, a texture against the ground, light) is rendered with the game's own renderer and light: `--rendering-driver vulkan` (lavapipe on a machine without a graphics card) and `WorldLighting`, not `opengl3`, which drew the grass block much lighter than the game does (found 2026-12-21, tall grass tone).
-- Hardware targets are Vintage Story's three tiers (decided by Block, 2026-12-21; `docs/roadmap/hardware-targets.md`): Minimum is about 25 FPS on Low on a 2nd generation Core i3 with 8 GB and a GT 440 or 2016 integrated graphics (HD 620), so keep performance in mind on Low as well as High.
+- Hardware targets are Vintage Story's three tiers (decided by Block, 2026-12-21; `docs/roadmap/hardware-targets.md`): Minimum is about 25 FPS on Low on a 2nd generation Core i3 with 8 GB and a GTX 600 or Radeon HD 7000 class card (2012 on, with Vulkan) or 2016 integrated graphics (HD 620), so keep performance in mind on Low as well as High.
   An RTX 2060 class card (the Optimum tier) should run Medium to High, and Kyle's PC (Radeon RX 5600 XT 6 GB, 2560 x 1440) is the measure for it, so judge a performance change by his F10 runs as well as Block's (decided by Block, 2026-12-21).

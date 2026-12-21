@@ -74,6 +74,18 @@ static func run(t) -> void:
 		if w2.gen.is_built(r) and w2.erratics.get(k) != full.erratics[k]:
 			er_same = false
 	t.check(er_same, "erratic boulders match too")
+	# The generator's placement caches keep only what a region still to be
+	# made can read (question 1602): none once every region is made.
+	t.check(full.gen._tree_cache.is_empty() and full.gen._clump_cache.is_empty() and full.gen._cache_cols.is_empty(),
+		"a world with every region made keeps no cached trees or clumps")
+	var only_open := not w2.gen._tree_cache.is_empty()
+	for cc in w2.gen._tree_cache:
+		if GenPlacement._settled(w2.gen, cc):
+			only_open = false
+	for cc in w2.gen._clump_cache:
+		if GenPlacement._settled(w2.gen, cc):
+			only_open = false
+	t.check(only_open, "a world part made keeps them only beside regions not made yet (%d columns)" % w2.gen._tree_cache.size())
 	# Saved changes to a region not made yet wait for it.
 	var em := EntityManager.new()
 	GeneratedEntities.spawn_all(w, em)
