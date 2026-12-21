@@ -17,6 +17,9 @@ one key colour that still reads at 20-30 m:
   cattail        tall flat blue-green leaves; dark brown "sausage" heads
   hazel_coppice  grey-brown stems from a stool, round leaves; yellow catkins
   willow         straight slender orange-olive wands, narrow silvery leaves
+  raspberry      upright arching canes, toothed three-leaflet leaves; white flowers; bright red berries
+  blackberry     sprawling purple-red thorny arches, dark leaves; pink-white flowers; red then black berries
+  elderberry     tall grey-barked shrub, big compound leaves; flat cream flower plates; drooping purple-black clusters
 
 Writes assets/models/voxel_plants.json in the voxelized.json format
 (key -> {"v": cell size m, "o": origin m, "c": [[x, y, z, r, g, b], ...]}),
@@ -548,6 +551,157 @@ def willow(stage, var):
             g.line(p, (p[0] + math.cos(ya) * 0.08, p[1] + 0.05, p[2] + math.sin(ya) * 0.08), WIL_LEAF)
     return g
 
+# --- berry bushes (Block, 2026-12-21: "Add berry bushes") ------------------------
+
+RASP_CANE = [(128, 98, 70), (118, 90, 64), (138, 108, 78)]
+RASP_CANE_OLD = [(112, 98, 84), (102, 90, 78), (122, 108, 92)]
+RASP_LEAF = [(86, 140, 62), (96, 152, 70), (76, 128, 56)]
+RASP_LEAF_UNDER = [(150, 176, 128)]
+RASP_FLOWER = [(246, 240, 226), (236, 230, 212)]
+RASP_BERRY = [(196, 34, 60), (178, 28, 54), (212, 52, 74)]
+RASP_BERRY_GREEN = [(150, 170, 90)]
+
+
+def _on_cane(base, d, length, bend, t):
+    """The point t (0-1) along a stem made by Grid.curve(base, d, length, bend)."""
+    return (base[0] + d[0] * length * t, base[1] + d[1] * length * t - bend * t * t, base[2] + d[2] * length * t)
+
+
+def _leaf3(g, p, yaw, size, cols, tooth=2, under=None):
+    """A compound leaf of three leaflets (raspberry, blackberry) held out from p."""
+    for k, off in enumerate((-0.55, 0.0, 0.55)):
+        a = yaw + off
+        d = (math.cos(a), 0.12, math.sin(a))
+        ln = size * (1.0 if k == 1 else 0.8)
+        g.blade(p, d, ln, ln * 0.7, ln * 0.18, cols, shape="oval", tooth=tooth, flat=True)
+
+
+def _cluster(g, c, n, cols, r=0.05):
+    """A hanging cluster of berries: n drupelet cells packed round c."""
+    g.put(c[0], c[1], c[2], g.pick(cols))
+    for _ in range(n - 1):
+        a = g.r.uniform(0, math.tau)
+        rr = g.r.uniform(0.0, r)
+        g.put(c[0] + math.cos(a) * rr, c[1] - g.r.uniform(0.0, r * 1.2), c[2] + math.sin(a) * rr, g.pick(cols))
+
+
+def raspberry(stage, var):
+    g = Grid(0.04, 1200 + var)
+    grow = {"young": 0.3, "mature": 1.0, "flowering": 1.0, "fruiting": 1.0, "dormant": 1.0}[stage]
+    n = 3 if stage == "young" else 7
+    h = 1.4 * grow
+    cane = RASP_CANE_OLD if stage == "dormant" else RASP_CANE
+    for a in ring(g, n):
+        r0 = g.r.uniform(0.02, 0.16)
+        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+        d = dirv(a, math.radians(g.r.uniform(72, 84)))
+        sh = h * g.r.uniform(0.7, 1.0)
+        g.curve(base, d, sh, sh * 0.22, cane)
+        if stage == "dormant":
+            continue
+        leaves = max(2, int(sh / 0.2))
+        for s in range(leaves):
+            p = _on_cane(base, d, sh, sh * 0.22, 0.25 + 0.75 * s / leaves)
+            ya = a + (1 if s % 2 else -1) * g.r.uniform(1.0, 1.7)
+            _leaf3(g, p, ya, 0.2 if stage != "young" else 0.13, RASP_LEAF)
+            if stage == "flowering" and s % 2 == 0:
+                q = (p[0] + math.cos(ya) * 0.1, p[1] + 0.03, p[2] + math.sin(ya) * 0.1)
+                g.put(q[0], q[1], q[2], g.pick(RASP_FLOWER))
+                g.put(q[0] + 0.04, q[1], q[2], g.pick(RASP_FLOWER))
+            if stage == "fruiting" and s >= 1:
+                q = (p[0] + math.cos(ya) * 0.12, p[1] - 0.04, p[2] + math.sin(ya) * 0.12)
+                _cluster(g, q, 4 if s % 2 else 3, RASP_BERRY if (s + var) % 4 else RASP_BERRY_GREEN, 0.06)
+    return g
+
+
+BLACK_CANE = [(112, 62, 70), (100, 54, 62), (124, 72, 80)]
+BLACK_CANE_OLD = [(96, 76, 78), (86, 68, 70), (108, 86, 88)]
+BLACK_LEAF = [(60, 112, 54), (68, 124, 60), (52, 100, 48)]
+BLACK_FLOWER = [(250, 236, 238), (240, 214, 224)]
+BLACK_BERRY = [(40, 24, 54), (30, 18, 44), (74, 52, 98)]
+BLACK_BERRY_RED = [(176, 40, 64)]
+
+
+def blackberry(stage, var):
+    g = Grid(0.04, 1300 + var)
+    grow = {"young": 0.3, "mature": 1.0, "flowering": 1.0, "fruiting": 1.0, "dormant": 1.0}[stage]
+    n = 3 if stage == "young" else 9
+    cane = BLACK_CANE_OLD if stage == "dormant" else BLACK_CANE
+    for a in ring(g, n):
+        r0 = g.r.uniform(0.02, 0.1)
+        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+        # long arching canes: up first, then over and down to the ground
+        d = dirv(a, math.radians(g.r.uniform(48, 62)))
+        sh = 1.5 * grow * g.r.uniform(0.75, 1.0)
+        g.curve(base, d, sh, sh * 0.5, cane, w=0.0 if stage == "young" else 0.04)
+        # thorns: single pale cells along the arch
+        thorns = int(sh / 0.3)
+        for s in range(thorns):
+            p = _on_cane(base, d, sh, sh * 0.5, 0.15 + 0.85 * s / max(1, thorns))
+            g.put(p[0], p[1] + 0.04, p[2], (132, 100, 100), keep=True)
+        if stage == "dormant":
+            continue
+        leaves = max(2, int(sh / 0.13))
+        for s in range(leaves):
+            bx, by, bz = _on_cane(base, d, sh, sh * 0.5, 0.2 + 0.8 * s / leaves)
+            ya = a + (1 if s % 2 else -1) * g.r.uniform(1.0, 1.7)
+            _leaf3(g, (bx, by, bz), ya, 0.2 if stage != "young" else 0.13, BLACK_LEAF)
+            if stage == "flowering" and s % 2 == 0:
+                q = (bx + math.cos(ya) * 0.1, by + 0.03, bz + math.sin(ya) * 0.1)
+                g.put(q[0], q[1], q[2], g.pick(BLACK_FLOWER))
+                g.put(q[0], q[1], q[2] + 0.04, g.pick(BLACK_FLOWER))
+            if stage == "fruiting" and s >= 1:
+                q = (bx + math.cos(ya) * 0.1, by - 0.05, bz + math.sin(ya) * 0.1)
+                _cluster(g, q, 6 if s % 2 else 5, BLACK_BERRY if (s + var) % 4 else BLACK_BERRY_RED, 0.07)
+    return g
+
+
+ELDER_BARK = [(124, 116, 104), (112, 104, 92), (136, 128, 114)]
+ELDER_LEAF = [(70, 118, 62), (80, 130, 70), (62, 108, 56)]
+ELDER_FLOWER = [(246, 238, 210), (238, 228, 196), (252, 246, 224)]
+ELDER_BERRY = [(52, 26, 62), (44, 20, 54), (62, 34, 74)]
+ELDER_STEM = [(126, 70, 82)]
+
+
+def elderberry(stage, var):
+    g = Grid(0.05, 1400 + var)
+    grow = {"young": 0.3, "mature": 1.0, "flowering": 1.0, "fruiting": 1.0, "dormant": 1.0}[stage]
+    n = 3 if stage == "young" else 6
+    h = 2.5 * grow
+    for a in ring(g, n):
+        r0 = g.r.uniform(0.03, 0.14)
+        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+        d = dirv(a, math.radians(g.r.uniform(68, 80)))
+        sh = h * g.r.uniform(0.75, 1.0)
+        g.curve(base, d, sh, sh * 0.2, ELDER_BARK, w=0.0 if stage == "young" else 0.05)
+        if stage == "dormant":
+            continue
+        pairs = max(2, int(sh / 0.3))
+        for s in range(pairs):
+            p = _on_cane(base, d, sh, sh * 0.2, 0.3 + 0.7 * s / pairs)
+            for side in (-1, 1):
+                ya = a + side * g.r.uniform(1.2, 1.7)
+                # a big compound leaf: a long axis with leaflets down it
+                axis = (math.cos(ya), 0.18, math.sin(ya))
+                ln = 0.3 if stage != "young" else 0.18
+                g.blade(p, axis, ln, ln * 0.55, ln * 0.2, ELDER_LEAF, shape="lance", tooth=2, flat=True)
+        if stage in ("flowering", "fruiting"):
+            heads = 3 if stage == "flowering" else 4
+            for s in range(heads):
+                p = _on_cane(base, d, sh, sh * 0.2, 0.75 + 0.25 * s / heads)
+                ya = a + g.r.uniform(-1.4, 1.4)
+                q = (p[0] + math.cos(ya) * 0.16, p[1] + (0.02 if stage == "flowering" else -0.06), p[2] + math.sin(ya) * 0.16)
+                if stage == "flowering":
+                    g.disc(q, 0.13, ELDER_FLOWER, dome=0.04)
+                else:
+                    # a flat head of berries on red-purple stalks, drooping at the edge
+                    g.line(p, (q[0], q[1] + 0.08, q[2]), ELDER_STEM)
+                    for _ in range(22):
+                        b = g.r.uniform(0, math.tau)
+                        rr = g.r.uniform(0.0, 0.14)
+                        g.put(q[0] + math.cos(b) * rr, q[1] + 0.06 - rr * 0.5, q[2] + math.sin(b) * rr, g.pick(ELDER_BERRY))
+    return g
+
 
 SPECIES = {
     "nettle": (nettle, ["young", "mature", "flowering", "dormant"]),
@@ -561,6 +715,9 @@ SPECIES = {
     "cattail": (cattail, ["shoot", "young", "mature", "flowering", "dormant"]),
     "hazel_coppice": (hazel_coppice, ["cut", "young", "mature", "dormant"]),
     "willow": (willow, ["cut", "young", "mature", "dormant"]),
+    "raspberry": (raspberry, ["young", "mature", "flowering", "fruiting", "dormant"]),
+    "blackberry": (blackberry, ["young", "mature", "flowering", "fruiting", "dormant"]),
+    "elderberry": (elderberry, ["young", "mature", "flowering", "fruiting", "dormant"]),
 }
 
 

@@ -149,6 +149,8 @@ static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary) -> 
 		if d.has("young_gives") and not plant_dug(e):
 			return _gather_young(a, pid, id, e)
 		return a._fail(pid, PlantGrowth.too_young_text(e, a.clock.hours))
+	if not e.has("left") and not PlantGrowth.fruit_ready(e, a.clock.hours):
+		return a._fail(pid, PlantGrowth.unripe_text(e))
 	if plant_dug(e) and not e.has("left"):
 		if dig_action(e) == "cut":
 			return a._fail(pid, "%s: cut the shoots: hold the left mouse button with an axe or a sharp flake." % name)

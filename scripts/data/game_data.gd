@@ -673,6 +673,14 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 			errors.append("%s: spread needs per_day >= 0, radius_m and crowd_m above 0, crowd >= 1" % w)
 		if float(d.get("patch_cover", 1.0)) <= 0.0 or float(d.get("patch_cover", 1.0)) > 1.0 or float(d.get("young_share", 0.0)) < 0.0 or float(d.get("young_share", 0.0)) > 1.0:
 			errors.append("%s: patch_cover must be in (0, 1] and young_share in [0, 1]" % w)
+		if d.has("gives_stage"):
+			var stage_names := []
+			for stg2 in d.get("stages", []):
+				stage_names.append(str(stg2[0]))
+			if not stage_names.has(str(d["gives_stage"])) or not (d.get("months", {}) as Dictionary).has(str(d["gives_stage"])):
+				errors.append("%s: gives_stage must be one of its stages and have months" % w)
+		if d.has("picked_keeps") and (float(d["picked_keeps"]) <= 0.0 or float(d["picked_keeps"]) >= 1.0):
+			errors.append("%s: picked_keeps must be a growth between 0 and 1" % w)
 		if (d.get("gives", []) as Array).is_empty():
 			errors.append("%s: gives nothing" % w)
 		for g in d.get("young_gives", []):

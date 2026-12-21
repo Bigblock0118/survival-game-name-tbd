@@ -58,6 +58,15 @@ static func cycled(d: Dictionary, g: float) -> float:
 	return 1.0 + fposmod(g - 1.0, cyc)
 
 
+## The growth the stand looks as grown as. A species with "picked_keeps"
+## (berry bushes, Block 2026-12-21) keeps the size and leaves of a grown
+## bush while its picked fruit grows back, instead of starting over small.
+static func look_growth(e: Dictionary, d: Dictionary, g: float) -> float:
+	if d.has("picked_keeps") and e.has("picked_h"):
+		return maxf(g, float(d["picked_keeps"]))
+	return g
+
+
 ## The stand's full height in metres: height_m, or a per-stand value between
 ## the two numbers of a [min, max] height_m (cattails: 2-3 m).
 static func full_height(e: Dictionary) -> float:
@@ -71,7 +80,7 @@ static func full_height(e: Dictionary) -> float:
 ## reaches it at "full_at" (growth; default 1, when it's grown).
 static func height(e: Dictionary, hours: float) -> float:
 	var d := GameData.plant(e.get("species", ""))
-	var g := growth(e, hours)
+	var g := look_growth(e, d, growth(e, hours))
 	var full_at := float(d.get("full_at", 1.0))
 	return full_height(e) * lerpf(0.2, 1.0, clampf(g / full_at, 0.0, 1.0))
 
@@ -84,7 +93,7 @@ static func stage(e: Dictionary, hours: float) -> String:
 	var stages: Array = d.get("stages", DEFAULT_STAGES)
 	if not Climate.is_fixed() and not bool(e.get("crop", false)):
 		return seasonal_stage(e, d, stages, hours)
-	var g := cycled(d, growth(e, hours))
+	var g := cycled(d, look_growth(e, d, growth(e, hours)))
 	var out := String(stages[0][0])
 	var min_h := float(d.get("flower_min_height_m", 0.0))
 	for s in stages:
@@ -114,12 +123,13 @@ static func in_months(m: int, r: Array) -> bool:
 ## patch shows the last stage it has grown into without them.
 static func seasonal_stage(e: Dictionary, d: Dictionary, stages: Array, hours: float) -> String:
 	var g := growth(e, hours)
+	var gl := look_growth(e, d, g)
 	var months := stage_months(d)
 	var out := String(stages[0][0])
 	for s in stages:
 		if months.has(String(s[0])):
 			continue
-		if g + 0.0001 < float(s[1]):
+		if gl + 0.0001 < float(s[1]):
 			break
 		out = String(s[0])
 	if g + 0.0001 < 1.0:
@@ -160,3 +170,29 @@ static func too_young_text(e: Dictionary, hours: float) -> String:
 	var d := GameData.plant(e.get("species", ""))
 	var left := (1.0 - growth(e, hours)) * _grow_h(d)
 	return "%s: still young. It's ready in about %s." % [str(d.get("name", e.get("species", ""))), Fires.game_time(maxf(0.0, left))]
+
+
+## Whether the patch is in the stage its fruit is taken in ("gives_stage",
+## berry bushes: only the fruiting stage), or has no such stage to wait for.
+static func fruit_ready(e: Dictionary, hours: float) -> bool:
+	var want := str(GameData.plant(e.get("species", "")).get("gives_stage", ""))
+	return want == "" or stage(e, hours) == want
+
+
+## "Raspberry canes: no ripe fruit now. It ripens in mid spring to late summer."
+## for a grown patch that isn't in its fruit stage.
+static func unripe_text(e: Dictionary) -> String:
+	var d := GameData.plant(e.get("species", ""))
+	var want := str(d.get("gives_stage", ""))
+	var name := str(d.get("name", e.get("species", "")))
+	var r = stage_months(d).get(want, null)
+	if r == null:
+		return "%s: nothing to take yet." % name
+	return "%s: nothing ripe now. The fruit comes in %s." % [name, month_range_text(r)]
+
+
+## "mid summer to late summer" for a [first, last] month range.
+static func month_range_text(r: Array) -> String:
+	var a := Calendar.month_label(int(r[0]))
+	var b := Calendar.month_label(int(r[1]))
+	return a if a == b else "%s to %s" % [a, b]
