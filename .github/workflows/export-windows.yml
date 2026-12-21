@@ -1,0 +1,115 @@
+name: Windows export
+
+# Builds the game for Windows with Godot's export preset "Windows Desktop"
+# (export_presets.cfg) and keeps the result as a build artifact (asked for by
+# Block, question 1616). Windows only for now; macOS and Linux later.
+# It runs on every pull request and push to main, so a change that breaks the
+# export (a missing data file, a bad preset) shows up before it is merged. It is
+# not part of the smoke gate: the smoke job does not wait for it.
+# The Windows build is made on Linux and has not been run on a Windows
+# machine by CI; whoever downloads it is the first to play it.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  export:
+    name: export Windows build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: "4.8-stable"
+      TEMPLATE_DIR: "4.8.stable"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          chmod +x ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
+
+      # The templates file is 1.3 GB for every platform; only the Windows
+      # release template is kept and cached.
+      - name: Cache Windows export template
+        id: cache-templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates/${{ env.TEMPLATE_DIR }}
+          key: godot-templates-windows-${{ env.GODOT_VERSION }}
+
+      - name: Download the Windows export template
+        if: steps.cache-templates.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          mkdir -p /tmp/tpl ~/.local/share/godot/export_templates/${TEMPLATE_DIR}
+          unzip -q -o /tmp/templates.tpz 'templates/windows_release_x86_64.exe' 'templates/windows_debug_x86_64.exe' 'templates/version.txt' -d /tmp/tpl
+          cp /tmp/tpl/templates/* ~/.local/share/godot/export_templates/${TEMPLATE_DIR}/
+          rm -rf /tmp/templates.tpz /tmp/tpl
+
+      - name: Import project (builds the class_name cache)
+        run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
+
+      - name: Export "Windows Desktop"
+        run: |
+          set -o pipefail
+          mkdir -p build/windows
+          ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
+            --export-release "Windows Desktop" build/windows/StoneAndEmbers.exe 2>&1 | tee export.log
+          if grep -qE "SCRIPT ERROR|ERROR:" export.log; then
+            echo "Errors in the export log"; exit 1
+          fi
+
+      # The two files must exist and be about the size they were when this was
+      # set up (exe about 100 MB, pck about 200 MB); a pck far smaller means
+      # the data files or assets were left out.
+      - name: Check the build
+        run: |
+          ls -l build/windows
+          exe=$(stat -c %s build/windows/StoneAndEmbers.exe)
+          pck=$(stat -c %s build/windows/StoneAndEmbers.pck)
+          [ "$exe" -gt 50000000 ] || { echo "exe too small: $exe"; exit 1; }
+          [ "$pck" -gt 100000000 ] || { echo "pck too small: $pck"; exit 1; }
+          # Data the game reads with FileAccess is not a resource: it only goes in
+          # through the preset's include_filter, so list the pack as a zip.
+          ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
+            --export-pack "Windows Desktop" /tmp/pack.zip > /dev/null 2>&1
+          for f in data/items.json data/blocks.json assets/models/voxel_items.json; do
+            unzip -l /tmp/pack.zip | grep -q " $f$" || { echo "$f missing from the export"; exit 1; }
+          done
+          if unzip -l /tmp/pack.zip | grep -qE " (tests|tools|docs)/"; then
+            echo "tests, tools or docs went into the export"; exit 1
+          fi
+
+      - name: Zip the build
+        run: |
+          cd build/windows
+          zip -q -9 ../StoneAndEmbers-windows.zip StoneAndEmbers.exe StoneAndEmbers.pck
+
+      - name: Upload the Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: StoneAndEmbers-windows
+          path: build/StoneAndEmbers-windows.zip
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: export-log
+          path: export.log

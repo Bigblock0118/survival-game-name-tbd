@@ -12,7 +12,7 @@ fi
 
 # Files that may sit at the top of the repository. Anything new there
 # (push scripts, logs, notes, helper scripts) is almost always a stray file.
-allowed=".gitattributes .gitignore CLAUDE.md CONVENTIONS.md README.md REPORT.md ROADMAP.md project.godot run_claude_local.bat run_claude_local.sh run_without_debugger.bat"
+allowed=".gitattributes .gitignore CLAUDE.md CONVENTIONS.md README.md export_presets.cfg REPORT.md ROADMAP.md project.godot run_claude_local.bat run_claude_local.sh run_without_debugger.bat"
 bad=""
 for f in $(git diff --cached --name-only --diff-filter=A); do
 	case "$f" in

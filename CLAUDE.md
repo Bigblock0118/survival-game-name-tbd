@@ -286,6 +286,13 @@ Two people work on this repository, each possibly with their own Claude session.
   - CI also runs `tests/walk_test.gd` (the `walk` job; asked for by Block, 2026-12-21): it boots the real game on High, sprints into land not made yet and fails on any frame over 300 ms, or more than a few over 100 ms, printing the parts of the frame (`FrameTimes`) to name the culprit.
     The smoke test never timed whole frames, so freezes of seconds while walking passed it.
     Work that can land in one frame while playing (new land, columns filling, regions joining) keeps that check green; run it locally after such a change.
+  - The `walk` job runs twice with the same limits (Block, 2026-12-21, question 1617): on High with every thread, and on Low held to 2 threads (`-- --preset=0 --threads=2` under `taskset -c 0,1`), a stand-in for the Minimum hardware tier that catches script work only a slow processor shows.
+    `WorkerThreads.limit_processors(n)` is how a test makes the game count fewer threads; the game itself never calls it.
+    Run it locally the same way: `taskset -c 0,1 godot --headless --path . -s res://tests/walk_test.gd -- --preset=0 --threads=2`.
+  - CI also builds the game for Windows (`.github/workflows/export-windows.yml`, preset "Windows Desktop" in `export_presets.cfg`; Block, 2026-12-21, question 1616) and keeps it as the `StoneAndEmbers-windows` artifact.
+    A new data file that the game reads with `FileAccess` (not `load()`) must be a `.json` or `.txt` file, or the preset's `include_filter` must name it, or it is missing from the build; a new top-level folder of tests, tools or docs goes in the preset's `exclude_filter`.
+    The build is made on Linux and only the exported files are checked; nobody has run it on Windows yet (`docs/roadmap/hardware-targets.md`).
+    macOS and Linux builds wait for Block's go-ahead.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
   godot --headless --path . --import                    # after adding a class_name
