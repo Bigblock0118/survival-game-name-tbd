@@ -29,6 +29,7 @@ extends RefCounted
 const TYPE := "pounding"
 const FLOOR := "threshing_floor"
 const STONE := "crushing_stone"
+const QUERN := "saddle_quern"
 
 
 static func cfg() -> Dictionary:
@@ -44,7 +45,7 @@ static func steps_of(kind: String) -> Dictionary:
 
 
 static func kinds() -> Array:
-	return [FLOOR, STONE]
+	return [FLOOR, STONE, QUERN]
 
 
 ## An item's entry for a step key ("threshes_into"...), or {}.
@@ -91,8 +92,22 @@ static func is_floor_base(item_id: String) -> bool:
 	return false
 
 
+## The kind of place a stone item is set down as (the crushing stone, the
+## saddle quern), or "".
+static func stone_kind_of(item_id: String) -> String:
+	for k in [STONE, QUERN]:
+		if item_id == str(kind_cfg(k).get("item", "")):
+			return k
+	return ""
+
+
 static func is_stone_item(item_id: String) -> bool:
-	return item_id == str(kind_cfg(STONE).get("item", ""))
+	return stone_kind_of(item_id) != ""
+
+
+## True for the kinds that are a stone lying on the ground (not a floor).
+static func is_stone_kind(kind: String) -> bool:
+	return kind == STONE or kind == QUERN
 
 
 ## Ground hard enough to thresh on bare: packed earth, a trail, bare rock.
@@ -193,8 +208,13 @@ static func _yaw_to(a: GameAuthority, pid: int, pos: Vector3) -> float:
 
 ## Right-click a crushing stone onto the top of the ground: set it down.
 static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var held = Inventory.get_slot(a.inventory(pid), addr)
+	var kind := stone_kind_of("" if held == null else str(held["item"]))
+	if kind == "":
+		return a._fail(pid, "Nothing to set down.")
+	var kc := kind_cfg(kind)
 	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
-		return a._fail(pid, "Set the crushing stone down on top of the ground.")
+		return a._fail(pid, "Set the %s down on top of the ground." % str(kc.get("name", "stone")).to_lower())
 	var mc: Vector3i = target["micro"]
 	var above := mc + Vector3i(0, 1, 0)
 	if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
@@ -207,10 +227,10 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		return a._fail(pid, "There's something there already.")
 	var st := Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
-	var id := a.entities.add({"type": TYPE, "kind": STONE, "pos": pos, "stack": st, "heap": [], "work": {},
+	var id := a.entities.add({"type": TYPE, "kind": kind, "pos": pos, "stack": st, "heap": [], "work": {},
 		"yaw": _yaw_to(a, pid, pos)}, true)
-	a.feedback.emit(pid, "You set the crushing stone down. Put copper ore, bones, shells or rubble on it, then pound them with a maul or hammerstone (hold the left mouse button).")
-	return {"ok": true, "action": "set_down_crushing_stone", "id": id, "position": pos}
+	a.feedback.emit(pid, str(kc.get("set_down", "You set it down.")))
+	return {"ok": true, "action": "set_down_" + kind, "id": id, "position": pos}
 
 
 ## Right-click onto a place: as much of the held stack as fits goes on it.
@@ -272,8 +292,23 @@ static func _next(e: Dictionary, step: String) -> Dictionary:
 static func wind_mult(a: GameAuthority, pos: Vector3, w: Dictionary) -> float:
 	if w.is_empty() or a.clock == null:
 		return 1.0
-	var ms := float(Wind.at(a.clock.hours, Weather.place(a.world, pos)).get("speed_ms", 0.0))
-	return wind_mult_at(ms, w)
+	return wind_mult_at(wind_ms(a, pos), w)
+
+
+## The wind speed (m/s) a toss at `pos` feels: the place's wind outdoors, none
+## inside a closed room.
+static func wind_ms(a: GameAuthority, pos: Vector3) -> float:
+	if a.clock == null or indoors(a.world, pos):
+		return 0.0
+	return float(Wind.at(a.clock.hours, Weather.place(a.world, pos)).get("speed_ms", 0.0))
+
+
+## True when `pos` is inside a closed room (a shelter or solid shelter by
+## `Shelters.evaluate`): the air there is still, so no wind helps a toss
+## (Block, question 1484).
+static func indoors(world: VoxelWorld, pos: Vector3) -> bool:
+	var cls := str(Shelters.evaluate(world, pos).get("class", "none"))
+	return cls == "shelter" or cls == "solid_shelter"
 
 
 static func wind_mult_at(ms: float, w: Dictionary) -> float:
@@ -312,7 +347,47 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	if res.get("completed", false):
 		a.feedback.emit(pid, str(res["text"]))
 	a._wear_held(pid, tool_id, -1, res)
+	if res.get("ok", false) and kind == STONE:
+		wear_stone(a, pid, id, e)
 	return res
+
+
+## The rock a crushing stone was pecked from (its percussor part): sandstone
+## unless the stack says otherwise.
+static func stone_material(base: Dictionary) -> String:
+	var parts: Array = (base.get("state", {}) as Dictionary).get("parts", [])
+	if not parts.is_empty():
+		var m := str((parts[0] as Dictionary).get("material", ""))
+		if m != "":
+			return m
+	return "sandstone"
+
+
+## One crushing swing wears the stone by its rock's rate (Block, question
+## 1486: granite and basalt wear slower than sandstone). A worn-out stone
+## crumbles into rubble and what lay on it falls to the ground.
+static func wear_stone(a: GameAuthority, pid: int, id: int, e: Dictionary) -> void:
+	var base: Dictionary = e["stack"]
+	if base.is_empty() or not base.has("dur"):
+		return
+	var w: Dictionary = kind_cfg(STONE).get("wear", {})
+	var mat := stone_material(base)
+	if not Durability.wear(base, float(w.get(mat, 1.0))):
+		return
+	var rubble := mat + "_rubble"
+	var at: Vector3 = e["pos"] + Vector3(0, 0.15, 0)
+	for st in e["heap"]:
+		a._spawn_item(st, at)
+	if GameData.has_item(rubble):
+		a._spawn_item(Quality.make_stack(rubble, int(w.get("rubble", 2))), at)
+	a.entities.remove(id)
+	a.feedback.emit(pid, "The crushing stone cracks through and crumbles into rubble.")
+
+
+## How worn a crushing stone is, 0 (new) to 1, or -1 when it doesn't wear.
+static func stone_wear_frac(e: Dictionary) -> float:
+	var f := Durability.fraction(e.get("stack", {}))
+	return -1.0 if f < 0.0 else 1.0 - f
 
 
 ## Add `amount` of work to `step` on a place (a player's swing, or later a
@@ -418,6 +493,11 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var title := _name(e)
 	if kind == FLOOR and not base.is_empty():
 		title += " (on %s)" % ItemDefs.item_name(str(base["item"])).to_lower()
+	elif kind == QUERN and not base.is_empty():
+		title += " (%s)" % stone_material(base)
+	elif kind == STONE and not base.is_empty():
+		var wf := stone_wear_frac(e)
+		title += " (%s%s)" % [stone_material(base), ", %s" % ("worn through" if wf >= 0.9 else "worn %d%%" % roundi(wf * 100.0)) if wf >= 0.1 else ""]
 	var heap: Array = e["heap"]
 	if heap.is_empty():
 		out.append(title + ": empty.")

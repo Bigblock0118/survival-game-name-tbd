@@ -67,7 +67,7 @@ static func hurt_players(a: GameAuthority, dt: float) -> void:
 	dt = minf(dt, Survival.STEP_HOURS)
 	for pid in a.players:
 		var p: Dictionary = a.players[pid]
-		if not p.has("vitals"):
+		if not p.has("vitals") or p.has("out"):   # out of a one-life world: nothing hurts them
 			continue
 		var v: Dictionary = p["vitals"]
 		var hot := hottest_at(a.entities, p["pos"])
