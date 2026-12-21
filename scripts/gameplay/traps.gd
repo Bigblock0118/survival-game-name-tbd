@@ -192,6 +192,8 @@ static func lives_here(a: GameAuthority, species: String, pos: Vector3) -> bool:
 		return trees >= 2
 	if hab == "shore":
 		return Animals.water_m(a, pos.x, pos.z) <= float(Animals.cfg("spawn").get("shore_m", 4.0))
+	if hab == "hills":
+		return Animals.on_hills(a, pos.x, pos.z)
 	return true
 
 
@@ -293,11 +295,18 @@ static func arms_of(a: GameAuthority, pos: Vector3, type_name: String, dc: Dicti
 
 
 ## A pit's catch chances with its drive fences: two arms meeting at it
-## raise the species they turn by pit_mult.
+## raise the species they turn by pit_mult, and goats and sheep ("only_driven",
+## Block's question 421) are caught only then.
 static func driven_catch(catch: Dictionary, arms: int) -> Dictionary:
-	if arms < 2:
-		return catch
 	var dc: Dictionary = GameData.animals_cfg("drive_fences")
+	if arms < 2:
+		var only: Array = dc.get("only_driven", [])
+		if only.is_empty():
+			return catch
+		var plain := catch.duplicate()
+		for sp in only:
+			plain.erase(sp)
+		return plain
 	var out := catch.duplicate()
 	for sp in dc.get("turns", []):
 		if out.has(sp):
@@ -642,6 +651,8 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		Ownership.tell_owner(a, e, pid, "took the live %s out of your %s." % [ItemDefs.item_name(got["item"]).to_lower(), nm])
 		a.feedback.emit(pid, "The %s holds a %s, alive. Let it out in a pen (right-click the ground inside it).  It's set again." % [nm, ItemDefs.item_name(got["item"]).to_lower()])
 		return {"ok": true, "action": "take_live", "species": lsp, "item": got["item"]}
+	if str(e["catch"]) != "" and Herding.pit_live(str(e["catch"])):
+		return Herding.haul_out(a, pid, id, e)   # a driven goat or sheep, alive
 	if str(e["catch"]) != "":
 		var sp: String = e["catch"]
 		var cpos: Vector3 = e["pos"]
@@ -739,6 +750,6 @@ static func describe(e: Dictionary) -> String:
 		t += ", worn by ice"
 	if str(e["catch"]) != "":
 		t += ": caught a %s" % Animals.name_of({"species": e["catch"]}).to_lower()
-		if bool(kind_cfg(e["kind"]).get("live", false)):
+		if bool(kind_cfg(e["kind"]).get("live", false)) or (bool(kind_cfg(e["kind"]).get("pit", false)) and Herding.pit_live(str(e["catch"]))):
 			t += ", alive"
 	return t

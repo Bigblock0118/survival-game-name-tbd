@@ -14,7 +14,7 @@ Raised by the Vintage Story and TerraFirmaCraft comparison (2026-12-18):
      **Which first: both goats and sheep (decided by Block, 2026-12-18).** Goats and sheep built (first draft), on main (PR 184); aurochs not yet.
 420. **Milk keeping:** answered by Block (2026-12-18): **(a), milk sours over a day or two into soured milk, then curds and cheese are the way to keep it.** Not built yet: milk still never goes off in its container (needs code).
 421. **Catching grown goats and sheep:** answered by Block (2026-12-18): **(a), grown ones can be driven** with drive fences into a pit or a hurdle pen and kept, besides catching kids and lambs.
-     Not built yet (needs code).
+     Built (first draft, branch `claude/project-thread-d7t0ds`): see [herding](../design/herding.md); follow-up questions 1320 to 1324.
 422. **Compost in winter:** answered by Block (2026-12-18): **(c), the bigger the heap, the less the cold slows it** (a big heap stays warm inside).
      Built now: every heap rots at a third of the pace below 5 °C; the size rule is not built yet (needs code).
 423. **Rich pen ground:** answered by Block (2026-12-18): **(c), it stays until tilled, and grass on it grows back faster.** Built now: dung stays until tilled; the faster grass regrowth is not built yet (needs code).

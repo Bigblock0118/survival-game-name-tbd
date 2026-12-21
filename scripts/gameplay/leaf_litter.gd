@@ -15,7 +15,12 @@ static func cfg() -> Dictionary:
 ## Is ground block b (its top face open) under a broadleaf tree?
 static func under_trees(a: GameAuthority, b: Vector3i) -> bool:
 	var c := cfg()
-	if not VoxelDefs.solid(a.world.get_block(b.x, b.y, b.z)) or a.world.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
+	# A half-height step is ground too (hills rise 0.5 m at a time, so much of
+	# the ground under trees is one): `get_block` reads it as cells, which
+	# gave no litter on any slope (found in the bug check, 2026-12-21). Not
+	# the bed of the shallows, which is a half block with water over it.
+	var ground := a.world.ground_block(b.x, b.y, b.z)
+	if not VoxelDefs.solid(ground) or a.world.is_wet_half(b.x, b.y, b.z) or a.world.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
 		return false
 	var sp: Array = c.get("species", [])
 	for t in a.entities.near(Vector3(b) + Vector3(0.5, 1.0, 0.5), float(c.get("radius_m", 0.0)), "tree"):

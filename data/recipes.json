@@ -942,6 +942,14 @@
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
 			"parts": [{"from": "input"}]},
 
+		"tamping_rammer": {"name": "Tamping rammer (1 raw timber, 2 sticks, 2 cordage)", "input": "billet", "output": "tamping_rammer", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Hew the foot flat and square", "tool": "hew", "hits": 4, "seconds": 1.0},
+				{"verb": "Carve the upper end down to a neck to grip", "tool": "carve", "hits": 6, "seconds": 0.8},
+				{"verb": "Lash two stick handles across the neck", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"stick": 2, "cordage": 2}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
 		"wooden_mallet": {"name": "Wooden mallet (from raw timber)", "input": "billet", "output": "wooden_mallet", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [

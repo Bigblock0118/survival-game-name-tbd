@@ -130,6 +130,8 @@ when this file and they disagree, they win. Keep this file in step with them
   `tests/smoke_test.gd`); add a new check as a new row there. CI runs it in
   4 shards (`-- --shard=I/4`), so a step must not rely on an earlier step.
   `-- --only=NAME,NAME` runs just those steps, to check one system quickly.
+  Run a new step alone with `--only` before pushing: it must pass that way.
+  The smoke test fails if a question number in `docs/questions/` is used twice.
   Any SCRIPT ERROR in a run fails the smoke test.
 - New behaviour gets new checks in `tests/smoke_test.gd`. Never weaken or
   delete a check to make it pass.
