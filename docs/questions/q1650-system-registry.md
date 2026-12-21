@@ -11,3 +11,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1651. **One shared "something there already" check for placed things?** Each placed system lists its own neighbours that block it (a mill is blocked by a beehive or a sluice, a mortar by neither; a juice press by a mill, a mill not by a press), so what can stand next to what is uneven.
       The registry could give one list, every registered type plus the core placed things, used by every system.
       Options: (a) **one shared list, as its own small change after question 1650** (recommended; it changes where some things can be set down, so it is a play change); (b) leave each system its own list.
+      **Answered by Block (2026-12-21, on a card): (a), one shared list, as its own small change after question 1650; not built yet.**
