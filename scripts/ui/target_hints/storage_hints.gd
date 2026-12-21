@@ -1,0 +1,34 @@
+class_name StorageHints
+extends RefCounted
+## Target box lines for placed storage, and the right-click lines for putting things
+## in it, lining a storage pit and setting a container down.
+
+
+static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
+	var sl := Storage.describe(e)
+	b.title = sl[0].get_slice(":", 0)
+	b.info = sl[0].get_slice(": ", 1)
+	if Haulers.is_hauler(e):
+		b.info = Haulers.describe(c.authority, e)
+	b.acts.append(["E", "Open it (Hitch up to drag it)" if Haulers.is_hauler(e) else "Open it", true])
+
+
+## Line a pit with the held item to store food in it.
+static func rmb_pit(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	if Storage.wants_pit(c.authority, c.pid, item, t):
+		return ["RMB", "Line the pit with %d %s to store food" % [Storage.lining_count(item), name], true]
+	return null
+
+
+## Right-click onto placed storage: put the held item in.
+static func rmb_put(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	if c.entity_type(t) == "storage":
+		return ["RMB", "Put the %s in" % name, true]
+	return null
+
+
+## Set the held container down as storage.
+static func rmb_set_down(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	if Storage.is_placeable(item):
+		return ["RMB", "Set the %s down here as storage" % name, t.get("kind", "") == "voxel"]
+	return null

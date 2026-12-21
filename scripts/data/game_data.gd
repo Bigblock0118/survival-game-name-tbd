@@ -1524,6 +1524,8 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		var tamp = d["tamp"]
 		if typeof(tamp) != TYPE_DICTIONARY or float((tamp as Dictionary).get("power", 0.0)) <= 0.0 or float((tamp as Dictionary).get("swing", 0.0)) <= 0.0:
 			_err.call(w, "tamp needs power and swing above 0")
+		elif int((tamp as Dictionary).get("patch", 1)) not in [1, 2]:
+			_err.call(w, "tamp patch must be 1 or 2")
 	if d.has("lop"):
 		var lop = d["lop"]
 		if typeof(lop) != TYPE_DICTIONARY or ((lop as Dictionary).get("tools", []) as Array).is_empty() or int((lop as Dictionary).get("per_tree", 0)) < 1:
