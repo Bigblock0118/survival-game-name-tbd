@@ -123,6 +123,7 @@ The things to leave alone:
   Work that runs while playing either costs well under a millisecond or runs a little each frame against a microsecond budget (`ChunkRenderer.FLOW_BUDGET_US`, `TallGrassView.SCAN_BUDGET_US`, `EntityViews.TILE_BUDGET_US`, `SnowView.BUDGET_US`, `REGION_BUDGET_MS`) and checks the clock inside its loop, not only between big pieces.
   Background work (new land, tree tiles and models, grass and snow scans, the flow map, new beaver ponds) takes its time from one shared budget a frame: `FrameBudget.take(cap)` before its loop and `FrameBudget.spend(t0)` after it; the pool is what is left of the frame target (60 FPS, or the frame limit) after the rest of the frame, between 3 and 14 ms, and land a player is about to reach gets the region builder more (`take_region`; asked for by Block, 2026-12-21: "Fill up to the frame target").
   New background work joins it the same way; with no frame measured (tests) `take` gives the cap.
+  Read the generator's column data through `VoxelWorld.column(cc)` or its readers (`gen_height`, `wdist`, `water_surface`...), never `world.columns.get` or `columns[cc]`: far columns are kept packed and unpacked on first read (question 1602, `docs/design/regions-on-demand.md`).
   Reading a chunk column no one has filled yet fills it from the generator on the calling thread (about 5 to 20 ms here): skip columns the generator's data already answers (`VoxelWorld.filled`, `water_surface`, `gen_height`) or fill a known area first on all threads with `VoxelWorld.prefill(columns_near(...))`, or while playing start it without waiting (`prefill_start`, finished by `prefill_poll`; a waiting fill can sit behind a background region's workers for half a second).
   Ground changes that aren't a player's edit go through `Trails.lay_generated` (`VoxelWorld.quiet_edits`), so they don't wake water, dams or regrowth or clear caches keyed on `edit_count`.
   Look things up through an index (`EntityManager.item_ids_in_square`, `typed`, `within_xz`), never every entity near a player.
@@ -229,7 +230,7 @@ Systems, one file each:
 - [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience, cave sounds, animal sounds, background music.
 - [Pigments and painting](docs/design/paint.md): charcoal and ochre paint, painted marks, water paint, tint, scraping.
 - [Planks, stakes, pen hurdles and weirs](docs/design/planks-stakes-weirs.md): planks, wedges and mallet, stakes, pen hurdles, fish weirs and their upkeep.
-- [Threshing floors and crushing stones](docs/design/pounding.md): beating ears and winnowing grain in the wind on a threshing floor, crushing ore, bones, shells and rubble on the crushing stone (`Pounding`, `PoundingVoxels`).
+- [Threshing floors and crushing stones](docs/design/pounding.md): beating ears and winnowing grain in the wind on a threshing floor, crushing ore, bones, shells and rubble on the crushing stone (sandstone, granite or basalt, wearing), grinding flour on the saddle quern, the flail, straw uses (`Pounding`, `PoundingVoxels`).
 - [Plant growth, spread and trails](docs/design/plants-and-trails.md): growth stages, spread, grass creeping back, trails, their trodden, trail earth and packed earth looks.
 - [Pottery](docs/design/pottery.md): coiling, temper, burnishing, drying greenware, pit firing, clay pieces.
 - [Progression aids: thoughts, camps, journal, teaching, carvings, clues](docs/design/progression-aids.md): inspect thoughts, abandoned camps, journal, teaching, rock carvings, world clues.
@@ -246,7 +247,7 @@ Systems, one file each:
 - [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes.
 - [Start screen, main menu and worlds](docs/design/start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
-- [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, one life only worlds (`OneLife`), energy burn, exhaustion and sleep.
+- [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, one life only worlds (`OneLife`), out players watching and looking round ended worlds (`Spectator`, `OneLifeHud`), energy burn, exhaustion and sleep.
 - [System registry](docs/design/system-registry.md): how a placed system plugs into the shared dispatchers through `Systems` (its `system_hooks()`), every hook, which systems are registered.
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, stands drawn as scattered tufts (`GrassTufts`), pulling and cutting, regrowth, detail levels sent cell by cell, distant tufts out to 92 m, the grass distance option, its tone, giving way round low plants.
 - [Target box and right-click hints](docs/design/target-hints.md): the crosshair box and its right-click line, one small helper per system in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), where to add a hint.

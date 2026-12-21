@@ -90,8 +90,12 @@ static func melt(a: GameAuthority, pid: int, id: int, fire: Dictionary, addr: St
 
 
 ## Right-clicking container stack `st` at `target`: pour fat into a lamp?
+static func fuel_l_of(kind: String) -> float:
+	return float((Liquids.defs().get(kind, {}) as Dictionary).get("fuel_l", 0.0))
+
+
 static func wants_lamp(a: GameAuthority, st: Dictionary, target: Dictionary) -> bool:
-	if Liquids.kind(st) != FAT or target.get("kind", "") != "entity":
+	if fuel_l_of(Liquids.kind(st)) <= 0.0 or target.get("kind", "") != "entity":
 		return false
 	var e := a.entities.get_entity(int(target["id"]))
 	return e.get("type", "") == Lights.PLACED and Lights.is_lamp(str(e["stack"]["item"]))
@@ -104,7 +108,8 @@ static func fill_lamp(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: 
 	var ps: Dictionary = e["stack"]
 	var c := Lights.cfg(str(ps["item"]))
 	var left := Lights.hours_left(a, ps)
-	var per_l := float(c["fuel_h"]) / maxf(0.001, float(fat_cfg().get("fuel_l", 0.1)))
+	var per_l := float(c["fuel_h"]) / maxf(0.001, fuel_l_of(Liquids.kind(st)))
+	var fuel_name := Liquids.name_of(st)
 	var want_l := (float(c["fuel_max_h"]) - left) / per_l
 	if want_l <= 0.001:
 		return a._fail(pid, "The lamp is full (%s of light)." % Fires.game_time(left))
@@ -117,5 +122,5 @@ static func fill_lamp(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: 
 	if bool(ps.get("lit", false)):
 		ps["lit_at"] = a.clock.hours
 	a.entities.changed(id)
-	a.feedback.emit(pid, "You pour %s of rendered fat into the lamp's bowl: %s of light." % [Units.volume(poured), Fires.game_time(float(ps["burn_h"]))])
+	a.feedback.emit(pid, "You pour %s of %s into the lamp's bowl: %s of light." % [Units.volume(poured), fuel_name, Fires.game_time(float(ps["burn_h"]))])
 	return {"ok": true, "action": "fill_lamp", "id": id, "left_h": float(ps["burn_h"])}

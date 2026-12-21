@@ -164,8 +164,8 @@ static func _one_life(t) -> void:
 	t.check(theirs["title"] == "The world has ended" and str(theirs["cause"]).begins_with("Ada died"), "the others are told who died (%s)" % str(theirs["cause"]))
 	var ds := DeathScreen.new()
 	ds.open({"cause": "hypothermia", "at": Vector3.ZERO, "can_load": true, "one_life_over": OneLife.ended(a).merged({"mine": true})})
-	t.check(ds.visible and not ds._wake_btn.visible and not ds._load_btn.visible and ds._menu_btn.visible and not ds._tip.visible,
-		"the end screen offers only the main menu")
+	t.check(ds.visible and ds._wake_btn.visible and ds._wake_btn.text == "Look around" and not ds._load_btn.visible and ds._menu_btn.visible and not ds._tip.visible,
+		"the end screen offers looking around (question 1391) and the main menu, never Load last save")
 	ds.open({"cause": "thirst", "at": Vector3.ZERO, "spawn": Vector3.ZERO, "lived_h": 2.0, "deaths": 1, "can_load": true})
 	t.check(ds._wake_btn.visible and ds._load_btn.visible, "an ordinary death still offers Get up and Load last save")
 	ds.free()

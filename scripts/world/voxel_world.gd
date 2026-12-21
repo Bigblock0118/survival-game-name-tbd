@@ -141,6 +141,12 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	refresh_tables()
 	_uniform.clear()
 	columns.clear()
+	packed_columns = 0
+	_col_list.clear()
+	_pack_scan = []
+	_pack_i = 0
+	_pack_size = 0
+	_pack_from = []
 	water_over.clear()
 	spills.clear()
 	erratics.clear()
@@ -234,7 +240,7 @@ func _fill(cx: int, cz: int) -> void:
 		return
 	_ensure_region_of(cc)
 	_make_column(cc)
-	if gen != null and columns.has(cc):
+	if gen != null and column(cc) != null:   # unpacked here: fill workers read only arrays
 		gen.fill_column(cc)
 	_finish_fill(cc)
 
@@ -282,6 +288,7 @@ func prefill(cols: Array) -> void:
 	for cc in todo:
 		_ensure_region_of(cc)
 		_make_column(cc)   # workers only read the chunks dictionary
+		column(cc)   # and the column's data, unpacked first (pack_far)
 	if gen != null:
 		var g := gen
 		var gid := WorkerThreadPool.add_group_task(func(i: int) -> void:
@@ -309,6 +316,7 @@ func prefill_start(cols: Array) -> int:
 	for cc in todo:
 		_ensure_region_of(cc)
 		_make_column(cc)   # workers only read the chunks dictionary
+		column(cc)   # and the column's data, unpacked first (pack_far)
 	if gen == null:
 		for cc in todo:
 			_finish_fill(cc)
@@ -509,6 +517,11 @@ func set_column(cc: Vector2i, heights: PackedInt32Array, wdists: PackedFloat32Ar
 			o.append(flows[i])
 		tops[i] = int(o[0])
 		flows[i] = o[1]
+	var was = columns.get(cc)
+	if was == null:
+		_col_list.append(cc)
+	elif was is PackedByteArray:
+		packed_columns -= 1
 	columns[cc] = [heights, wdists, flows, grounds, tops, halves]
 
 
@@ -526,7 +539,7 @@ func set_water_over(x: int, z: int, top: int, flow: Vector2) -> void:
 	if prev != null and (prev as Array).size() >= 4:
 		rec.append((prev as Array)[2])
 		rec.append((prev as Array)[3])
-	elif columns.has(cc):
+	elif column(cc) != null:
 		rec.append(((columns[cc] as Array)[4] as PackedInt32Array)[i])
 		rec.append(((columns[cc] as Array)[2] as PackedVector2Array)[i])
 	d[i] = rec
@@ -548,7 +561,7 @@ func clear_water_over(x: int, z: int, top: int, flow: Vector2) -> void:
 ## Write one column's water surface and current (packed arrays are values:
 ## change a copy, then put it back).
 func _put_water(cc: Vector2i, i: int, top: int, flow: Vector2) -> void:
-	var c = columns.get(cc)
+	var c = column(cc)
 	if c == null:
 		return
 	var tops: PackedInt32Array = c[4]
@@ -567,7 +580,7 @@ func base_water_surface(x: int, z: int) -> int:
 	if o == null:
 		return water_surface(x, z)
 	var top: int = (o as Array)[2]
-	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	var c = column(Vector2i(x >> 4, z >> 4))
 	if c == null:
 		return -1
 	return top if wet_over(c, (x & 15) + (z & 15) * 16, top) else -1
@@ -613,13 +626,126 @@ func mark_flow_changed(rect: Rect2i) -> void:
 ## Drop a chunk column's generator data (it regenerates from the seed).
 func drop_column(cc: Vector2i) -> void:
 	prefill_poll(true)   # fill workers read `columns` (see `_chunk_raw`)
+	if columns.get(cc) is PackedByteArray:
+		packed_columns -= 1
 	columns.erase(cc)
+
+
+## The generator data of chunk column cc (see `columns`), or null where none
+## is loaded. Read every column through this (or the readers below it): a
+## column far from every player is kept packed (`pack_far`) and is unpacked
+## here, in place, the first time anything reads it again. Main thread: fill
+## workers get their columns unpacked before they start.
+func column(cc: Vector2i) -> Variant:
+	var c = columns.get(cc)
+	if c is PackedByteArray:
+		c = _unpack(c)
+		columns[cc] = c   # an existing key: the dictionary doesn't move under fill workers
+		packed_columns -= 1
+		unpacked_total += 1
+	return c
+
+
+## Column data far from every player, packed (question 1602): the generator
+## data of every column of every region made so far was kept as arrays (about
+## 6 KB a column, 184 MB after walking 2 km) though nothing reads a column so
+## far away; compressed it takes a fraction of that and comes back exactly.
+const PACK_FAR_M := 256.0      # beyond keep_m: columns at least this much further from every player are packed
+const PACK_BUDGET_US := 600    # time one call of `pack_far` spends (once a frame, from the shared frame budget)
+var packed_columns := 0        # columns held packed now
+var unpacked_total := 0        # packed columns read again since the world was made (tests, probes)
+var _col_list: Array[Vector2i] = []   # every column given data, in order (`set_column`), for `pack_far` to look through without listing the dictionary
+var _pack_scan: Array[Vector2i] = []   # the list `pack_far` is looking through, a part each call
+var _pack_i := 0
+var _pack_size := 0            # columns there were when the look began
+var _pack_from: Array = []     # where the players were then
+const PACK_RESCAN_M := 64.0
+
+
+static func _pack(col: Array) -> PackedByteArray:
+	var raw := var_to_bytes(col)
+	var out := PackedByteArray()
+	out.resize(4)
+	out.encode_u32(0, raw.size())
+	out.append_array(raw.compress(FileAccess.COMPRESSION_ZSTD))
+	return out
+
+
+static func _unpack(p: PackedByteArray) -> Array:
+	return bytes_to_var(p.slice(4).decompress(p.decode_u32(0), FileAccess.COMPRESSION_ZSTD))
+
+
+## Pack the generator data of columns not filled and further than keep_m +
+## PACK_FAR_M from every point, and drop their chunk objects (shared air:
+## made again when asked for), looking through a part of the columns each
+## call for about `budget_us` (all of them when < 0). Columns a region
+## still to be made can read (beside one not made yet: GenPlacement._settled)
+## and those of the region being made in the background and round it are
+## left, so making new land doesn't unpack them again. Returns how many it
+## packed.
+func pack_far(points: Array, budget_us := PACK_BUDGET_US) -> int:
+	if _pack_i >= _pack_size:
+		# A new look through every column only once there are new ones or a
+		# player has moved on, so standing still costs nothing.
+		if _col_list.size() == _pack_size and not _moved_on(points):
+			return 0
+		_pack_scan = _col_list   # read up to the size it has now; new columns are appended
+		_pack_i = 0
+		_pack_size = _col_list.size()
+		_pack_from = points.duplicate()
+	var t0 := Time.get_ticks_usec()
+	var far := keep_m + PACK_FAR_M
+	var job = gen.job_region() if gen != null else null
+	var drop_chunks := _async_jobs.is_empty()   # fill workers read `chunks`: no erasing under them
+	var n := 0
+	while _pack_i < _pack_size:
+		var cc: Vector2i = _pack_scan[_pack_i]
+		_pack_i += 1
+		var c = columns.get(cc)
+		if c is Array and not filled.has(cc) and not _async_fill.has(cc) and _far_from(cc, points, far) \
+				and (job == null or (WorldGenerator.region_of_column(cc) - (job as Vector2i)).abs().x > 1
+					or (WorldGenerator.region_of_column(cc) - (job as Vector2i)).abs().y > 1) \
+				and (gen == null or GenPlacement._settled(gen, cc)):
+			columns[cc] = _pack(c)
+			packed_columns += 1
+			n += 1
+			if drop_chunks:
+				_drop_pending_chunks(cc)
+		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
+			break
+	return n
+
+
+func _moved_on(points: Array) -> bool:
+	if points.size() != _pack_from.size():
+		return true
+	for i in points.size():
+		if (points[i] as Vector3).distance_to(_pack_from[i]) > PACK_RESCAN_M:
+			return true
+	return false
+
+
+func _far_from(cc: Vector2i, points: Array, far: float) -> bool:
+	for p in points:
+		if _col_dist(cc, p) <= far:
+			return false
+	return true
+
+
+## Forget the chunk objects of a column that isn't filled (each only shares
+## the air array; one is made again, pending, whenever anything asks).
+func _drop_pending_chunks(cc: Vector2i) -> void:
+	for cy in size_chunks.y:
+		var cd := Vector3i(cc.x, cy, cc.y)
+		var ch = chunks.get(cd)
+		if ch != null and (ch as ChunkData).pending and not (ch as ChunkData).modified and not net_dirty.has(cd):
+			chunks.erase(cd)
 
 
 ## Generator distance from column (x, z) to water (2.5 at a stream's bank);
 ## INF where no column data is loaded.
 func wdist(x: int, z: int) -> float:
-	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	var c = column(Vector2i(x >> 4, z >> 4))
 	if c == null:
 		return INF
 	return (c[1] as PackedFloat32Array)[(x & 15) + (z & 15) * 16]
@@ -627,7 +753,7 @@ func wdist(x: int, z: int) -> float:
 
 ## Generator current at column (x, z) in m/s (x, z); zero where not loaded.
 func flow_at(x: int, z: int) -> Vector2:
-	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	var c = column(Vector2i(x >> 4, z >> 4))
 	if c == null:
 		return Vector2.ZERO
 	return (c[2] as PackedVector2Array)[(x & 15) + (z & 15) * 16]
@@ -636,7 +762,7 @@ func flow_at(x: int, z: int) -> Vector2:
 ## Generator water surface of column (x, z): the top water block, or -1
 ## where there is no water or the column isn't loaded (WaterPower).
 func water_surface(x: int, z: int) -> int:
-	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	var c = column(Vector2i(x >> 4, z >> 4))
 	if c == null:
 		return -1
 	var i := (x & 15) + (z & 15) * 16
@@ -660,7 +786,7 @@ func wet_over(c: Array, i: int, top: int) -> bool:
 ## Generator surface height of column (x, z) (before any edit); -1 where not
 ## loaded.
 func gen_height(x: int, z: int) -> int:
-	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	var c = column(Vector2i(x >> 4, z >> 4))
 	if c == null:
 		return -1
 	return (c[0] as PackedInt32Array)[(x & 15) + (z & 15) * 16]
@@ -669,7 +795,7 @@ func gen_height(x: int, z: int) -> int:
 ## Generator soil of column (x, z): (top soil block, depth, hill share
 ## 0-255), or Vector3i(-1, -1, -1) where not loaded.
 func soil_at(x: int, z: int) -> Vector3i:
-	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	var c = column(Vector2i(x >> 4, z >> 4))
 	if c == null:
 		return Vector3i(-1, -1, -1)
 	var gr: PackedByteArray = c[3]
@@ -787,6 +913,8 @@ func queue_regions_near(points: Array, reach: float) -> int:
 func step_regions(budget_ms: float) -> void:
 	if gen == null:
 		return
+	if not gen._cache_check.is_empty():   # placement caches no region still to be made reads (question 1602)
+		GenPlacement.drop_some(gen, mini(GenPlacement.DROP_BUDGET_US, int(budget_ms * 1000.0)))
 	if not _carve_todo.is_empty():
 		_carve_next(false, mini(CARVE_BUDGET_US, int(budget_ms * 1000.0)))
 		return

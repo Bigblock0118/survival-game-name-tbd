@@ -14,7 +14,12 @@ way of the path along +x (east): footprints and hoof prints in a line, dust
 and polish streaking along it, blades lying along it, litter kicked along it.
 The block shader turns a top a quarter on a path that runs along z
 (ChunkMesher.TURN_CODE), so one drawing serves both ways.
-usage: python3 -I tools/ground/trail_textures.py BLOCK_DIR [OUT_DIR]"""
+Diagonal paths (Block, 2026-12-21, question 1404 (b)): with ANGLE=45 in the
+environment every texture is drawn with the way of the path along the
+south-east diagonal instead, features laid so the 64 px tile still wraps
+seamlessly, and written as <name>_diag.png (a path running south-west to
+north-east is the same drawing mirrored by the shader).
+usage: [ANGLE=45] python3 -I tools/ground/trail_textures.py BLOCK_DIR [OUT_DIR]"""
 import sys, os
 import numpy as np
 from PIL import Image, ImageDraw
@@ -23,6 +28,8 @@ BLK = sys.argv[1]
 OUT = sys.argv[2] if len(sys.argv) > 2 else BLK
 S = 4
 N = 64 * S
+ANG = np.radians(float(os.environ.get("ANGLE", "0")))   # way of the path (0 = east, 45 = south-east)
+SUFFIX = "_diag" if ANG else ""
 
 
 def rng(s):
@@ -48,7 +55,10 @@ def streak(seed, kx_max, ky_lo, ky_hi, n=N):
     f = np.fft.fft2(w)
     ky = np.fft.fftfreq(n)[:, None] * n
     kx = np.fft.fftfreq(n)[None, :] * n
-    f[(np.abs(kx) > kx_max) | (np.abs(ky) < ky_lo) | (np.abs(ky) > ky_hi)] = 0
+    # waves along the path (up to kx_max) and across it (ky_lo..ky_hi)
+    ka = kx * np.cos(ANG) + ky * np.sin(ANG)
+    kc = -kx * np.sin(ANG) + ky * np.cos(ANG)
+    f[(np.abs(ka) > kx_max) | (np.abs(kc) < ky_lo) | (np.abs(kc) > ky_hi)] = 0
     o = np.real(np.fft.ifft2(f))
     o -= o.mean()
     return o / o.std()
@@ -122,7 +132,7 @@ def down(img):
 
 def save(img, name):
     a = (np.clip(down(img), 0, 1) * 255 + 0.5).astype(np.uint8)
-    Image.fromarray(a, "RGB").save(os.path.join(OUT, name + ".png"))
+    Image.fromarray(a, "RGB").save(os.path.join(OUT, name + SUFFIX + ".png"))
     print(name, np.round(a.reshape(-1, 3).mean(0)))
 
 
@@ -174,11 +184,16 @@ def walk_prints(img, seed, kind, tone):
     a cloven hoof, points ahead. Two a metre, so the line carries on across
     block after block."""
     r = rng(seed)
+    period = N if not ANG else N * np.sqrt(2)
     for i in range(2):
-        cx = (0.18 + 0.5 * i + r.uniform(-0.03, 0.03)) * N
+        # along: how far along the path through the tile's middle (one wrap
+        # is a metre along east, 1.41 m along the diagonal); across: either side
+        along = (0.18 + 0.5 * i + r.uniform(-0.03, 0.03)) * period
         side = -1 if i % 2 == 0 else 1
-        cy = N / 2 + side * 0.11 * N + r.uniform(-0.02, 0.02) * N
-        rot = r.normal(0, 0.12)                       # pointing east, give or take
+        across = side * 0.11 * N + r.uniform(-0.02, 0.02) * N
+        cx = N / 2 + (along - period / 2) * np.cos(ANG) - across * np.sin(ANG)
+        cy = N / 2 + (along - period / 2) * np.sin(ANG) + across * np.cos(ANG)
+        rot = ANG + r.normal(0, 0.12)                 # pointing along the path, give or take
         if kind == "foot":
             L = r.uniform(15, 17) * S / 2
             heel = disc(cy - np.sin(rot) * L * 0.55, cx - np.cos(rot) * L * 0.55, L * 0.28, L * 0.34, rot)
@@ -223,7 +238,7 @@ def trail_earth(seed):
     img = mix(img, col(130, 112, 92), np.clip(grit - 2.0, 0, 1) * 0.6)
     img = mix(img, col(70, 52, 37), np.clip(-grit - 2.1, 0, 1) * 0.5)
     # dry grass and leaf litter kicked along the path: a few short pale bits, lying east-west
-    img = strokes(img, seed + 8, 12, (4 * S, 8 * S), (3, 4.5), [col(136, 118, 86), col(120, 104, 74), col(146, 128, 96)], angle=0.0, spread=0.3, alpha=0.65)
+    img = strokes(img, seed + 8, 12, (4 * S, 8 * S), (3, 4.5), [col(136, 118, 86), col(120, 104, 74), col(146, 128, 96)], angle=ANG, spread=0.3, alpha=0.65)
     return img
 
 
@@ -240,10 +255,10 @@ def trodden_grass(seed):
     thin = band(seed + 2, 2, 7) * 0.7 + band(seed + 3, 8, 20) * 0.3
     g = mix(g, earth, np.clip((thin - 0.45) * 2.5, 0, 1) * 0.9)
     # blades lying down, mostly one way, some across
-    ang = 0.0   # lying along the path, east-west (turned by the shader on a path running north-south)
+    ang = ANG   # lying along the path, east-west (turned by the shader on a path running north-south)
     g = strokes(g, seed + 4, 90, (6 * S, 12 * S), (3, 5),
         [col(112, 124, 66), col(98, 110, 56), col(136, 134, 82), col(78, 90, 46)], angle=ang, spread=0.3, alpha=0.85)
-    g = strokes(g, seed + 5, 30, (5 * S, 10 * S), (3, 4.5), [col(146, 138, 88), col(120, 120, 70)], angle=0.0, spread=0.6, alpha=0.7)
+    g = strokes(g, seed + 5, 30, (5 * S, 10 * S), (3, 4.5), [col(146, 138, 88), col(120, 120, 70)], angle=ANG, spread=0.6, alpha=0.7)
     return g
 
 

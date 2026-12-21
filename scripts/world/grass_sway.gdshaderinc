@@ -25,6 +25,19 @@ instance uniform float appear = 1.0;
 // grass block it stands on).
 uniform vec3 grass_tone = vec3(1.0);
 
+// Far grass thinned out (Kyle, 2026-12-21: draw grass further without it
+// costing more): from grass_thin.x to grass_thin.y metres the share of
+// stands drawn falls from all to grass_thin.z, each stand dropped at its own
+// number (shrinking away over grass_thin_soft of the share, not popping),
+// and the stands kept grow wider by the share to the power grass_widen, so
+// the field still looks as full (TallGrassView.THIN_*; set only on the
+// distant tufts' material, off for every other). A stand's number, 0 to 1,
+// comes in its colour's alpha (below), so TallGrassView knows it too and
+// sends a far tile only the stands some distance in it can show.
+uniform vec3 grass_thin = vec3(100000.0, 100001.0, 1.0);
+uniform float grass_thin_soft = 0.08;
+uniform float grass_widen = 0.7;
+
 varying flat float grass_show;
 // Which of a clump's detail levels this is drawn as (TallGrassView's
 // LOD_*): the full clump near the camera hands over to lighter copies
@@ -37,8 +50,9 @@ void vertex() {
 	float gd = distance(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	// A distant tuft whose column has no nearer tufts to hand over to yet
 	// (TallGrassView lays those out once the column is near) comes with a
-	// colour alpha of 0 and is drawn at every distance, so there is never a
-	// gap; every other tuft's alpha is 1.
+	// colour alpha under 0.5 and is drawn at every distance, so there is
+	// never a gap; every other tuft's alpha is 0.5 or more (1 on a laid-out
+	// tuft). Twice the alpha's fraction is a distant tuft's thinning number.
 	grass_lod = COLOR.a < 0.5 ? vec2(1.0, 0.0) : fade_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	float band = max(grass_fade.y - grass_fade.x, 0.001);
 	float own = band * clamp(grass_ramp, 0.05, 1.0);
@@ -48,6 +62,12 @@ void vertex() {
 	// this distance, is drawn as nothing at all.
 	bool shown = grass_show > 0.0 && grass_lod.x > 0.0 && grass_lod.y < 1.0;
 	VERTEX *= shown ? vec3(1.0, mix(grass_low, 1.0, grass_show), 1.0) : vec3(0.0);
+	if (grass_thin.z < 1.0) {
+		float keep = mix(1.0, grass_thin.z, clamp((gd - grass_thin.x) / max(grass_thin.y - grass_thin.x, 0.001), 0.0, 1.0));
+		float stay = clamp((keep - fract(COLOR.a * 2.0)) / max(grass_thin_soft, 0.001), 0.0, 1.0);
+		float wide = pow(max(keep, 0.05), -grass_widen);
+		VERTEX *= vec3(wide * stay, stay, wide * stay);
+	}
 	// Height above the clump's base in metres (pack meshes come in their
 	// own units, scaled by the instance transform).
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

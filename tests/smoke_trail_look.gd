@@ -81,10 +81,55 @@ static func run(t) -> void:
 	var c_cov := ChunkMesher._edge_code(pad, coff, cells, halfp, op, worn, p_trail, te, false)
 	t.check(c_cov >= ChunkMesher.TURN_CODE and dec.call(c_cov - ChunkMesher.TURN_CODE) == [3, 0, 0, 3, 3, 0, 0, 0, 0],
 		"a neighbour covered by another block isn't part of the ground's top")
+	_diagonal(t, pad, coff, cells, halfp, op, worn, te, wl)
 	# A real chunk mesh: the trail and the grass beside it carry codes in UV.y.
 	_spring_back(t, tg)
 	var mesh_codes := _mesh_codes(t, te)
 	t.check(mesh_codes > 0, "a meshed chunk carries path edge codes on the tops beside a trail (%d faces)" % mesh_codes)
+
+
+## Diagonal paths (Block, question 1404): a line of trail earth along x = z marks
+## its tops for the south-east drawing, one along x + z for the north-east one;
+## a straight path and a wide patch keep the older marks, and each wear's
+## diagonal drawing sits a fixed number of layers on from its straight one.
+static func _diagonal(t, pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array, halfp: PackedByteArray,
+		op: PackedByteArray, worn: PackedByteArray, te: int, wl: Vector4) -> void:
+	var P := ChunkMesher.P
+	var P2 := ChunkMesher.P2
+	for z in P:
+		for x in P:
+			pad[x + z * P + 6 * P2] = VoxelDefs.AIR   # nothing covers a top (the checks above left some covered)
+			pad[x + z * P + 5 * P2] = VoxelDefs.GRASS
+	for i in range(3, 14):
+		pad[i + i * P + 5 * P2] = te
+	var c_se := ChunkMesher._edge_code(pad, coff, cells, halfp, op, worn, 8 + 8 * P + 5 * P2, te, false)
+	t.check(c_se >= 2.0 * ChunkMesher.TURN_CODE and c_se < 3.0 * ChunkMesher.TURN_CODE,
+		"a trail along the south-east diagonal marks its tops for the diagonal drawing (%s)" % c_se)
+	for z in P:
+		for x in P:
+			pad[x + z * P + 5 * P2] = VoxelDefs.GRASS
+	for i in range(3, 14):
+		pad[i + (16 - i) * P + 5 * P2] = te
+	var c_ne := ChunkMesher._edge_code(pad, coff, cells, halfp, op, worn, 8 + 8 * P + 5 * P2, te, false)
+	t.check(c_ne >= 3.0 * ChunkMesher.TURN_CODE and c_ne < 4.0 * ChunkMesher.TURN_CODE,
+		"one along the north-east diagonal is marked for the mirrored drawing (%s)" % c_ne)
+	for z in P:
+		for x in P:
+			pad[x + z * P + 5 * P2] = te if (x >= 5 and x <= 11 and z >= 5 and z <= 11) else VoxelDefs.GRASS
+	var c_wide := ChunkMesher._edge_code(pad, coff, cells, halfp, op, worn, 8 + 8 * P + 5 * P2, te, false)
+	t.check(c_wide < ChunkMesher.TURN_CODE, "the middle of a wide patch has no direction (%s)" % c_wide)
+	var keys := ["pathdiag.trodden_grass", "pathdiag.trail_earth", "pathdiag.packed_earth"]
+	var layers := []
+	for k in keys:
+		layers.append(BlockTextures.entity_layer(k))
+		t.check(BlockTextures.entity_layer(k) > 0 and BlockTextures.entity_variants(k) == 2, "%s has two diagonal drawings" % k)
+	var shift := ChunkMesher.worn_diag_shift(wl, layers)
+	var tex := BlockTextures.mesh_table()
+	var top := func(m: int) -> int: return tex[m * BlockTextures.STRIDE]
+	var stages := [Trails.trodden(), Trails.trail_earth(), Trails.packed()]
+	for k in 3:
+		t.check(shift[k + 1] != 0.0 and BlockTextures.entity_layer(keys[k]) + 1 - (top.call(stages[k]) + 1) == int(shift[k + 1]),
+			"%s's second variant is the same number of layers on as its first" % keys[k])
 
 
 ## Lay a short trail across a flat grass site and mesh its chunk: count top
