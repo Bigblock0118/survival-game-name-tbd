@@ -38,6 +38,7 @@ var adds_removes := 0
 ## of a few types (power networks, wild fires) is worked out again only when
 ## one of them changes (the efficiency audit, Block, question 1600).
 var _type_ver := {}
+var _typed_cache := {}   # type -> [type version, Array in id order] (typed_shared)
 
 
 func add(data: Dictionary, animate := false) -> int:
@@ -141,6 +142,7 @@ func replace_all(list: Array, p_next_id: int) -> void:
 	_item_keys.clear()
 	_typed.clear()
 	_made.clear()
+	_typed_cache.clear()   # a type with none left keeps its version
 	adds_removes += 1
 	next_id = p_next_id
 	for e in list:
@@ -185,6 +187,21 @@ func _index_add(e: Dictionary) -> void:
 ## a map's tens of thousands of plants and trees.
 func made_ids(t: String) -> Array:
 	return (_made.get(t, {}) as Dictionary).keys()
+
+
+## `typed(t)` kept until an entity of that type is added, removed or changes
+## type (`type_version`), for scans many times a frame (animals: herds, wolf
+## packs, alarms, spawning; the efficiency audit, 2026-12-21: `typed` sorted
+## and copied every animal at each call). Shared: read it, never change it.
+## Entities removed while it is iterated stay in it until the loop ends.
+func typed_shared(t: String) -> Array:
+	var v := int(_type_ver.get(t, 0))
+	var c = _typed_cache.get(t)
+	if c != null and int(c[0]) == v:
+		return c[1]
+	var arr := typed(t)
+	_typed_cache[t] = [v, arr]
+	return arr
 
 
 func typed(t: String) -> Array:
