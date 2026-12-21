@@ -16,6 +16,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), keep it as built.**
 1483. **Should a flail come later?** Built: sticks, clubs, throwing sticks and the wooden mallet beat the ears.
      Options: (a) **a flail (two sticks joined by a thong) after cordage, threshing faster** (recommended); (b) also treading by kept animals on a floor; (c) no flail.
+      **Answered by Block (2026-12-21, on a card): (a), a flail (two sticks joined by a thong) after cordage, threshing faster.** Not built yet: needs code, art and a recipe, sent to the coordinator.
 1484. **Does a roof or wall stop winnowing wind?** Built: the wind where the floor is (`Wind.at` with its local place), so a sheltered floor gets the place's wind, not the room's.
      Options: (a) **indoors counts as still air** (recommended: room evaluation already knows); (b) keep the outdoor wind everywhere.
 1485. **How is ore and other bulky stuff crushed?** Answered by Block (2026-12-21): (a) a crushing stone.
