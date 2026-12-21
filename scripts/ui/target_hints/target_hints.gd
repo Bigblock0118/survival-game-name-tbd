@@ -1,0 +1,107 @@
+class_name TargetHints
+extends RefCounted
+## The target box under the crosshair: [title, detail, actions] for whatever
+## the local player is looking at. Each action is [key, text, possible]; an
+## impossible one says what's missing.
+##
+## This used to be one 370-line function in main.gd that every new system
+## added to, so parallel branches collided there (Block's bug-check ranking,
+## 2026-12-21). Now each system keeps its own lines in a small helper in this
+## folder and this file only picks the helper by what is aimed at:
+## - A new kind of entity: add a `match` line below and a `fill(c, e, b)` in
+##   its own helper (fill the HintBox `b`: title, info, acts; set `b.early`
+##   when the whole answer is ready at once).
+## - A new right-click line: add an `rmb...` function to the system's helper
+##   and one call to it in RmbHints.action, in the place it should be tried.
+## - Numbers with units go through Units, as ever.
+## Everything here only reads (HintCtx); actions still go through
+## GameAuthority.request_*.
+
+
+## The box for `c.target` (set with HintCtx.look first).
+static func info(c: HintCtx) -> Array:
+	var t := c.target
+	if t.is_empty():
+		return ["", "", []]
+	if t["kind"] == "water":
+		return _water(c, t)
+	var ht := c.authority.held_tool(c.pid)
+	c.tool = ht[0]
+	c.tool_q = ht[1]
+	var b := HintBox.new()
+	if t["kind"] == "entity":
+		var e := c.entities.get_entity(t["id"])
+		if e.is_empty():
+			return ["", "", []]
+		_entity(c, e, b)
+		if not b.early.is_empty():
+			return b.early
+		if TakeUp.holds(e):
+			b.acts.append(["Hold E", TakeUp.label(e), true])   # pick it up whole (Block, 2026-12-19)
+		var rmb := RmbHints.action(c, t)
+		if not rmb.is_empty():
+			b.acts.append(rmb)
+		return b.result()
+	VoxelHints.fill(c, b)
+	return b.result()
+
+
+## The one-line form of the box ("title  -  detail  -  [key] action ...").
+static func text(info_box: Array) -> String:
+	var parts := PackedStringArray([info_box[0]])
+	if info_box[1] != "":
+		parts.append(info_box[1])
+	for act in info_box[2]:
+		parts.append("[%s] %s%s" % [act[0], act[1], "" if act[2] else " (not possible)"])
+	return "  -  ".join(parts)
+
+
+static func _water(c: HintCtx, t: Dictionary) -> Array:
+	var w := roundi(float(c.authority.vitals(c.pid)["water"]))
+	var wacts: Array = [["Hold E", "Drink: a sip about every second", true]]
+	var held = Inventory.held(c.authority.inventory(c.pid))
+	var wrmb: Array = RmbHints.action(c, t) if held != null and WaterContainers.holds_water(held["item"]) else []
+	if not wrmb.is_empty():
+		wacts.append(wrmb)
+	return ["Water", "You're at %d%% water" % w, wacts]
+
+
+## Hand the entity to its system's helper.
+static func _entity(c: HintCtx, e: Dictionary, b: HintBox) -> void:
+	match e["type"]:
+		"animal":
+			AnimalHints.animal(c, e, b)
+		"beehive":
+			BeeHints.fill(c, e, b)
+		"carcass":
+			AnimalHints.carcass(c, e, b)
+		"fire":
+			FireHints.fill(c, e, b)
+		"item":
+			ItemHints.fill(c, e, b)
+		"light":
+			LightHints.fill(c, e, b)
+		"log":
+			TreeHints.fallen_log(c, e, b)
+		"mortar":
+			MortarHints.fill(c, e, b)
+		"plant":
+			PlantHints.plant(c, e, b)
+		"rack":
+			RackHints.fill(c, e, b)
+		"sluice":
+			SluiceHints.fill(c, e, b)
+		"storage":
+			StorageHints.fill(c, e, b)
+		"stump":
+			TreeHints.stump(c, e, b)
+		"trap":
+			AnimalHints.trap(c, e, b)
+		"tree":
+			TreeHints.tree(c, e, b)
+		"vessel":
+			VesselHints.fill(c, e, b)
+		"woodpile":
+			WoodpileHints.fill(c, e, b)
+		"workpiece":
+			WorkpieceHints.fill(c, e, b)

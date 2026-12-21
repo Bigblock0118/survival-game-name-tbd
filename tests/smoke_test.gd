@@ -263,6 +263,7 @@ func _steps() -> Array:
 		["test_offhand_and_maps", func() -> void: _test_offhand_and_maps(_find_flat_site(340, 300))],
 		["test_wild_foods", func() -> void: _test_wild_foods()],
 		["smoke_hints", func() -> void: load("res://tests/smoke_hints.gd").run(self)],
+		["smoke_target_hints", func() -> void: load("res://tests/smoke_target_hints.gd").run(self, _find_flat_site(270, 110))],
 		["smoke_first_day", func() -> void: load("res://tests/smoke_first_day.gd").run(self, _find_flat_site(270, 110))],
 		["smoke_camp_respawn", func() -> void: load("res://tests/smoke_camp_respawn.gd").run(self, _find_flat_site(330, 150))],
 		["smoke_discovery", func() -> void: load("res://tests/smoke_discovery.gd").run(self)],

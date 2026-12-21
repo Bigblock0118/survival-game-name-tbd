@@ -1,0 +1,81 @@
+class_name VoxelHints
+extends RefCounted
+## Target box lines for the ground, beds and tilled soil, and the right-click lines for
+## dry stone and quenching hot rock.
+
+
+static func fill(c: HintCtx, b: HintBox) -> void:
+	var t := c.target
+	var tool := c.tool
+	var m: int = t["material"]
+	var mc: Vector3i = t["micro"]
+	var bm := c.world.get_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)
+	b.title = VoxelDefs.material_name(m)
+	if Shapes.is_bedding(bm):
+		# E lies down on it and sleeps (Kyle, 2026-12-20).
+		b.title = VoxelDefs.material_name(bm)
+		var tired := float(c.authority.vitals(c.pid)["awake"]) >= float(Survival.cfg("fatigue")["min_to_sleep"])
+		var rest := float(GameData.item(VoxelDefs.drops(bm)).get("bed_rest", 1.0))
+		var faster := "" if rest <= 1.0 else " (clears exhaustion %d%% faster)" % roundi((rest - 1.0) * 100.0)
+		b.acts.append(["E", "Lie down and sleep" + faster if tired else "Sleep: you're not exhausted enough yet", tired])
+		# Hold E makes camp here (HomeCamp; Block, 2026-12-20).
+		var camp_hint := HomeCamp.hint(c.world, c.entities, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1),
+			c.authority.players.get(c.pid, {}).get("camp"))
+		b.acts.append(["Hold E", camp_hint[0], camp_hint[1]])
+	if Farming.is_tilled(bm):
+		b.info = Farming.reading(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
+	var grass_g := TallGrass.at_block(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
+	if grass_g >= 0.0:
+		b.title = "Tall grass on %s" % VoxelDefs.material_name(bm).to_lower()
+		var n_grass := TallGrass.yield_at(grass_g)
+		if n_grass > 0:
+			b.acts.append(["E", "Pull the grass by hand (%d cut grass)" % n_grass, true])
+		else:
+			b.acts.append(["E", "Pull the grass: still growing back (%d%%)" % roundi(grass_g * 100.0), false])
+	if ToolDefs.can_cut(tool, bm):
+		var n := ToolDefs.cut_swings(tool, bm)
+		var secs: float = n * ToolDefs.swing_time(tool, bm, true, c.tool_q)
+		b.title = VoxelDefs.material_name(bm)
+		b.acts.append(["Hold LMB", "Cut out an intact block: %d swings (~%.0f s)" % [n, secs], true])
+	elif VoxelDefs.harvest_class(m) == VoxelDefs.CLASS_UNBREAKABLE:
+		b.info = "Unbreakable"
+	elif not Tamping.tamper(c.authority, c.pid).is_empty() and Tamping.tamps(m):
+		b.acts.append(Tamping.hint(c.authority, c.pid, m))
+		b.acts.append(["Hold E", "Scoop it up by hand: %s" % step_text(c, ToolDefs.HAND, m), true])
+	else:
+		var action := ToolDefs.action_for(m)
+		if action == "scoop":
+			if not (ToolDefs.profile_for(tool, m).is_empty() or tool == ToolDefs.HAND):
+				b.acts.append(["Hold LMB", "Scoop it up: %s" % step_text(c, tool, m), true])
+			b.acts.append(["Hold E", "Scoop it up by hand: %s" % step_text(c, ToolDefs.HAND, m), true])
+		else:
+			var verb := "Loosen" if action == "loosen" else "Break"
+			if ToolDefs.hits_per_cell(tool, m) == 0:
+				var need := "a hammerstone" if action == "break" else "a digging tool"
+				b.acts.append(["Hold LMB", "%s it: needs %s (you hold %s)" % [verb, need, ToolDefs.label(tool).to_lower()], false])
+			else:
+				var into := VoxelDefs.material_name(VoxelDefs.breaks_to(m)).to_lower()
+				b.acts.append(["Hold LMB", "%s into %s: %s" % [verb, into, step_text(c, tool, m)], true])
+	var rmb2 := RmbHints.action(c, t)
+	if not rmb2.is_empty():
+		b.acts.append(rmb2)
+
+
+static func step_text(c: HintCtx, tool: String, m: int) -> String:
+	var hits := ToolDefs.hits_per_cell(tool, m)
+	var per_cell: float = hits * ToolDefs.swing_time(tool, m, false, c.tool_q if tool != ToolDefs.HAND else -1.0)
+	return "%d swing%s per cell (%.1f s)" % [hits, "" if hits == 1 else "s", per_cell]
+
+
+## Right-click a stone at the ground: fit it as dry stone or tip it loose.
+static func rmb_dry_stone(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	if DryStone.fits(item) and t.get("kind", "") == "voxel" and not Input.is_key_pressed(KEY_SHIFT):
+		return ["RMB", ("Fit the %s as dry stone (C: tip it loose instead)" if c.fitted else "Tip the %s loose (C: fit it as dry stone)") % name, true]
+	return null
+
+
+## Right-click hot rock with water: it cracks.
+static func rmb_quench(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	if Mining.wants_quench(c.authority, Inventory.get_slot(c.authority.inventory(c.pid), Inventory.selected_addr(c.authority.inventory(c.pid))), t):
+		return ["RMB", "Throw water on the hot rock to crack it", true]
+	return null

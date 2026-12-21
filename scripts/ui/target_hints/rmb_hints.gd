@@ -1,0 +1,90 @@
+class_name RmbHints
+extends RefCounted
+## What right-click would do here with the held item, as an action
+## ["RMB", text, possible] ([] = nothing to say). The first helper that
+## answers wins, so the order below is the order the checks have always had
+## (more specific things first). Each check lives in its system's helper as
+## `rmb...(c, t, st, item, name) -> Variant`: null means "not mine, ask the
+## next one", an Array (even an empty one) is the answer.
+
+
+static func action(c: HintCtx, t: Dictionary) -> Array:
+	var st = c.held()
+	if st == null:
+		return []
+	var item: String = st["item"]
+	var name := ItemDefs.item_name(item).to_lower()
+	var liq := LiquidHints.rmb(c, t, st)
+	if not liq.is_empty():
+		return liq
+	var r: Variant = LightHints.rmb(c, t, st, item, name)
+	if r != null:
+		return r
+	if Farming.wants(c.authority, item, t):
+		return Farming.hint(c.authority, item, t)
+	if WallFinishes.wants(c.authority, item, t):
+		return WallFinishes.hint(c.authority, item, t)
+	r = VoxelHints.rmb_dry_stone(c, t, st, item, name)
+	if r != null:
+		return r
+	r = FireHints.rmb(c, t, st, item, name)
+	if r != null:
+		return r
+	r = WoodpileHints.rmb_mound(c, t, st, item, name)
+	if r != null:
+		return r
+	r = SluiceHints.rmb(c, t, st, item, name)
+	if r != null:
+		return r
+	r = VoxelHints.rmb_quench(c, t, st, item, name)
+	if r != null:
+		return r
+	r = WoodpileHints.rmb_pile(c, t, st, item, name)
+	if r != null:
+		return r
+	r = RackHints.rmb_hang(c, t, st, item, name)
+	if r != null:
+		return r
+	r = MortarHints.rmb_load(c, t, st, item, name)
+	if r != null:
+		return r
+	r = RackHints.rmb_cord(c, t, st, item, name)
+	if r != null:
+		return r
+	r = StorageHints.rmb_pit(c, t, st, item, name)
+	if r != null:
+		return r
+	r = MortarHints.rmb_set_down(c, t, st, item, name)
+	if r != null:
+		return r
+	r = RackHints.rmb_set_down(c, t, st, item, name)
+	if r != null:
+		return r
+	r = StorageHints.rmb_put(c, t, st, item, name)
+	if r != null:
+		return r
+	r = StorageHints.rmb_set_down(c, t, st, item, name)
+	if r != null:
+		return r
+	r = VesselHints.rmb_tub(c, t, st, item, name)
+	if r != null:
+		return r
+	r = VesselHints.rmb_container(c, t, st, item, name)
+	if r != null:
+		return r
+	r = WoodpileHints.rmb_start(c, t, st, item, name)
+	if r != null:
+		return r
+	r = FireHints.rmb_tinder(c, t, st, item, name)
+	if r != null:
+		return r
+	r = ItemHints.rmb_eat(c, t, st, item, name)
+	if r != null:
+		return r
+	r = WorkpieceHints.rmb(c, t, st, item, name)
+	if r != null:
+		return r
+	r = ItemHints.rmb_place(c, t, st, item, name)
+	if r != null:
+		return r
+	return []
