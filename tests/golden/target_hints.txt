@@ -250,22 +250,22 @@ voxel bedding | withies	299934643
 voxel bedding | birch_bark	2496466835
 voxel bedding | chert_nodule	1401159479
 voxel bedding | bark_bowl	946777082
-tree birch | 	1210571868
-tree birch | wooden_spade	1210571868
-tree birch | hammerstone	1210571868
-tree birch | stone_hand_axe	3477399033
-tree birch | stone_knife	3019017423
-tree birch | chert_flake	3019017423
-tree birch | fire_drill	1210571868
-tree birch | pyrite	1210571868
-tree birch | tinder_bundle	3088810325
-tree birch | stick	1210571868
-tree birch | billet	1210571868
-tree birch | bark_bucket:water	2910758777
-tree birch | meat_raw	1723440513
-tree birch | bark_torch	1210571868
-tree birch | tongs	1210571868
-tree birch | ochre_powder	1210571868
+tree birch | 	3357931718
+tree birch | wooden_spade	3357931718
+tree birch | hammerstone	3357931718
+tree birch | stone_hand_axe	1204382566
+tree birch | stone_knife	481843452
+tree birch | chert_flake	481843452
+tree birch | fire_drill	3357931718
+tree birch | pyrite	3357931718
+tree birch | tinder_bundle	285900479
+tree birch | stick	3357931718
+tree birch | billet	3357931718
+tree birch | bark_bucket:water	268065827
+tree birch | meat_raw	470216299
+tree birch | bark_torch	3357931718
+tree birch | tongs	3357931718
+tree birch | ochre_powder	3357931718
 tree oak notched | 	2694507215
 tree oak notched | wooden_spade	2694507215
 tree oak notched | hammerstone	2694507215
@@ -314,22 +314,22 @@ log birch green | meat_raw	1251882647
 log birch green | bark_torch	1357326834
 log birch green | tongs	1357326834
 log birch green | ochre_powder	3347482160
-log oak dead | 	726512378
-log oak dead | wooden_spade	726512378
-log oak dead | hammerstone	1338000985
-log oak dead | stone_hand_axe	458817822
-log oak dead | stone_knife	1933337860
-log oak dead | chert_flake	1112375585
-log oak dead | fire_drill	726512378
-log oak dead | pyrite	726512378
-log oak dead | tinder_bundle	3910789875
-log oak dead | stick	2849160738
-log oak dead | billet	3066729379
-log oak dead | bark_bucket:water	2957558487
-log oak dead | meat_raw	2805189023
-log oak dead | bark_torch	726512378
-log oak dead | tongs	726512378
-log oak dead | ochre_powder	1639000376
+log oak dead | 	4153653762
+log oak dead | wooden_spade	4153653762
+log oak dead | hammerstone	847242849
+log oak dead | stone_hand_axe	2089664156
+log oak dead | stone_knife	4153653762
+log oak dead | chert_flake	4023683039
+log oak dead | fire_drill	4153653762
+log oak dead | pyrite	4153653762
+log oak dead | tinder_bundle	3490407931
+log oak dead | stick	3472964394
+log oak dead | billet	1620202155
+log oak dead | bark_bucket:water	711534303
+log oak dead | meat_raw	1578523303
+log oak dead | bark_torch	4153653762
+log oak dead | tongs	4153653762
+log oak dead | ochre_powder	2623851072
 stump oak | 	1826898054
 stump oak | wooden_spade	1826898054
 stump oak | hammerstone	1492903097

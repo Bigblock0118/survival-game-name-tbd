@@ -89,10 +89,21 @@ static func render(t, site: Vector3i, info_fn: Callable) -> Array:
 	var saved_pos: Vector3 = t.authority.players[1]["pos"]
 	var saved_survival: bool = t.authority.survival_frozen
 	t.authority.survival_frozen = true
+	# The same meters whichever steps ran before (water and exhaustion show in the box).
+	var saved_vitals: Dictionary = t.authority.players[1]["vitals"]
+	t.authority.players[1]["vitals"] = Survival.new_vitals()
 	t.clock.hours = 100.0
 	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
 	var made: Array[int] = []
-	var saved_next_id: int = t.entities.next_id   # later steps see the same ids as without this one
+	# Some lines depend on an entity's id (which tree has fungus), so the ids are
+	# fixed here, and put back so later steps see the same ids as without this step.
+	var saved_next_id: int = t.entities.next_id
+	t.entities.next_id = 1000000
+	# A hive's line says whether wild bees live near it: no trees count here,
+	# whatever earlier steps left standing around.
+	var bees_cfg: Dictionary = Bees.cfg()
+	var saved_swarm_range = bees_cfg["swarm_range_m"]
+	bees_cfg["swarm_range_m"] = 0.0
 	# Two blocks beside the site: tilled soil and a leaf-litter bedding.
 	var tilled := site + Vector3i(3, 0, 0)
 	var bedding := site + Vector3i(4, 0, 0)
@@ -116,11 +127,13 @@ static func render(t, site: Vector3i, info_fn: Callable) -> Array:
 	for id in made:
 		t.entities.remove(id)
 	t.entities.next_id = saved_next_id
+	bees_cfg["swarm_range_m"] = saved_swarm_range
 	t.world.set_block(tilled.x, tilled.y, tilled.z, VoxelDefs.GRASS)
 	t.world.set_block(bedding.x, bedding.y, bedding.z, VoxelDefs.GRASS)
 	t._clear_inv()
 	t.clock.hours = saved_hours
 	t.authority.survival_frozen = saved_survival
+	t.authority.players[1]["vitals"] = saved_vitals
 	t._stand(saved_pos)
 	return out
 
