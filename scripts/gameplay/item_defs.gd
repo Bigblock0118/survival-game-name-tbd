@@ -55,6 +55,8 @@ static func look_id(st: Dictionary) -> String:
 	var bm := by_material(st)
 	if bm.has("look"):
 		return str(bm["look"])
+	if st.has("dye") and Dyes.dyeable(id):
+		return Dyes.look_key(id, st)   # stained or dyed cloth (Dyes)
 	return StoneLooks.key_for(id, stone_of(st))
 
 
