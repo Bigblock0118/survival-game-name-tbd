@@ -186,7 +186,7 @@ static func _choice_text(o: Array, c: Variant) -> String:
 		"graphics/preset":
 			return GameSettings.PRESET_NAMES[int(c)] if int(c) >= 0 else "Custom"
 		"graphics/grass_m":
-			return Units.length(float(c), 0)
+			return "Off" if float(c) <= 0.0 else Units.length(float(c), 0)
 		"graphics/msaa":
 			return "Off" if int(c) == 0 else "%dx MSAA" % int(c)
 		"graphics/window":

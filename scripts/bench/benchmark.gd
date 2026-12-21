@@ -328,6 +328,7 @@ const SETTING_STEPS := [
 	["bloom off", "bloom", false],
 	["grass distance 70 m", "grass_m", 70],   # last: grass coming back afterwards would blur the next row
 	["grass distance 46 m", "grass_m", 46],
+	["grass distance 24 m", "grass_m", 24],   # Low's value (question 1611)
 ]
 const SETTING_SWEEP_S := 8.0
 const SETTING_SETTLE_S := 3.0

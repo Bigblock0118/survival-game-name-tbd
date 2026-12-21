@@ -79,7 +79,8 @@ const FADE_FROM_M := DRAW_M - FADE_BAND_M   # at the full reach, tufts start to 
 const FADE_TO_M := DRAW_M     # and none are left beyond this
 const KEEP_MARGIN_M := 8.0    # a drawn column is dropped once all of it is this far past the reach
 const KEEP_M := DRAW_M + KEEP_MARGIN_M
-const MIN_REACH_M := 46.0     # the reach is never less than this,
+const MIN_REACH_M := 24.0     # the reach is never less than this (unless the grass is Off; Low draws 24 m, question 1611),
+const SURE_GROUND_M := 46.0   # ground this near the player is always made, so its columns are read without waiting
 const VIEW_MARGIN_M := 16.0   # and stays this far inside the view distance (Graphics)
 const NEAR_M := 40.0          # a column with a point this near has its tufts laid out, for the near detail levels
 const NEAR_KEEP_M := 48.0     # and keeps them until all of it is further than this
@@ -196,6 +197,8 @@ func setup(w: VoxelWorld, a: GameAuthority, follow: Node3D) -> void:
 ## VIEW_MARGIN_M past it, less on a short view (the ground out there may not
 ## be made), never under MIN_REACH_M or over DRAW_M.
 static func reach_for(view_m: float, grass_m := DRAW_M) -> float:
+	if grass_m <= 0.0:
+		return 0.0   # the grass distance option's Off step: no grass drawn (Block, question 1611)
 	return clampf(minf(view_m - VIEW_MARGIN_M, grass_m), MIN_REACH_M, DRAW_M)
 
 
@@ -204,10 +207,17 @@ static func wanted_reach() -> float:
 	return reach_for(float(GameSettings.get_value("graphics", "view_m")), float(GameSettings.get_value("graphics", "grass_m")))
 
 
+## How many metres the tufts thin out over at the end of a reach: FADE_BAND_M,
+## less on a short reach, so the grass near the player isn't thinned on Low's
+## 24 m (question 1611); the same as before from 40 m on.
+static func fade_band(r: float) -> float:
+	return minf(FADE_BAND_M, r * 0.4)
+
+
 func _set_reach(r: float) -> void:
 	_reach = r
 	for mat in _materials:
-		mat.set_shader_parameter("grass_fade", Vector2(r - FADE_BAND_M, r))
+		mat.set_shader_parameter("grass_fade", Vector2(r - fade_band(r), r))
 
 
 func _process(delta: float) -> void:
@@ -265,14 +275,18 @@ func _find_wanted(p: Vector3) -> void:
 	_waiting = false
 	# WANT_STEP_M further than the reach: the player can walk that far before
 	# this is asked again.
-	for cc in columns_within(p, _reach + WANT_STEP_M):
+	var off := _reach <= 0.0   # the grass distance option is Off: draw none, drop what is drawn
+	var found: Array[Vector2i] = []
+	if not off:
+		found = columns_within(p, _reach + WANT_STEP_M)
+	for cc in found:
 		if not world.in_map_column(cc.x, cc.y):
 			continue
-		if not _cols.has(cc) and not world.filled.has(cc) and column_distance(cc, p) > MIN_REACH_M:
+		if not _cols.has(cc) and not world.filled.has(cc) and column_distance(cc, p) > SURE_GROUND_M:
 			_waiting = true
 			continue
 		want[cc] = true
-	var keep := _reach + KEEP_MARGIN_M
+	var keep := -1.0 if off else _reach + KEEP_MARGIN_M
 	for cc: Vector2i in _cols.keys():
 		if not want.has(cc):
 			if column_distance(cc, p) <= keep:
