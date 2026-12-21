@@ -499,6 +499,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	if not roles.has("beam"):
 		errors.append("materials.json: roles needs 'beam' (beam and rafter spans)")
 	_validate_fire(db, errors)
+	_validate_juicing(db, errors)
 	_validate_plant_species(db, errors)
 	_validate_plant_spread(db, errors)
 	_validate_plants(db, errors)
@@ -1345,6 +1346,29 @@ static func _validate_pounding(db: Dictionary, errors: Array[String]) -> void:
 			for x in hw.get("also", {}):
 				if not items.has(x):
 					errors.append("items.json %s %s also '%s': not an item" % [iid, key, x])
+
+
+## Berry juice (Juicing): each mash names a liquid that exists and a pulp item
+## that exists, and every strainer is an item.
+static func _validate_juicing(db: Dictionary, errors: Array[String]) -> void:
+	var items: Dictionary = db["items"]
+	var liquids: Dictionary = (db["survival"]["hydration"] as Dictionary).get("liquids", {})
+	for iid in items:
+		var h: Dictionary = (items[iid] as Dictionary).get("strains_into", {})
+		if h.is_empty():
+			continue
+		if not liquids.has(str(h.get("liquid", ""))):
+			errors.append("items.json %s: strains_into liquid '%s' is not a hydration liquid" % [iid, h.get("liquid", "")])
+		var pulp := str(h.get("pulp", ""))
+		if pulp != "" and not items.has(pulp):
+			errors.append("items.json %s: strains_into pulp '%s' is not an item" % [iid, pulp])
+	for lk in liquids:
+		var into := str((liquids[lk] as Dictionary).get("ferments_into", "")) if liquids[lk] is Dictionary else ""
+		if into != "" and not liquids.has(into):
+			errors.append("survival.json hydration liquids %s: ferments_into '%s' is not a liquid" % [lk, into])
+	for it in (db["survival"] as Dictionary).get("juicing", {}).get("strainers", {}):
+		if not items.has(it):
+			errors.append("survival.json juicing: strainer '%s' is not an item" % it)
 
 
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:

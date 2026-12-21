@@ -69,6 +69,11 @@ static func leads(iid: String, linker := Callable()) -> Array[Dictionary]:
 			if not also.is_empty():
 				what += " and " + " and ".join(also)
 			out.append({"name": ItemDefs.item_name(mk).to_lower(), "text": str(pk[1]) % what})
+	# Mash squeezed through a strainer into juice (Juicing).
+	var strains: Dictionary = d.get("strains_into", {})
+	if not strains.is_empty():
+		var jn := str((Liquids.defs().get(str(strains.get("liquid", "")), {}) as Dictionary).get("name", "juice"))
+		out.append({"name": jn, "text": "squeezed through a cloth or grass basket into a set-down container: %s (see %s)" % [jn, ln.call("entry:juicing", "juicing")]})
 	# Fuel that burns hot enough to melt copper.
 	if str(d.get("fuel_material", "")) != "" and float(sm.get("charcoal_c", 0.0)) >= float(sm.get("melt_c", INF)) and str(d["fuel_material"]) == "charcoal":
 		out.append({"name": "molten copper", "text": "fed to a %s, burns hot enough to melt copper in a crucible (see %s)" % [

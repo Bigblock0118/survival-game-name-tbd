@@ -16,3 +16,4 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
 - Art: voxel icons and ground models for the six items (`tools/items/berries_art.py`, from the art generator's renderer); previews in the project files `previews/berries/`.
 - Field guide: a "Berry bushes" paragraph in "Wild plants", source lines for each item, and inspect thoughts (`berry_bush`, `elder_raw`).
 - Not built (open questions 1460 to 1466, `docs/questions/q1460-berry-bushes.md`): thorn scratches, animals eating berries, more fruits (strawberry, bilberry, rosehip, crab apple, sloe), jam, juice and dye, elderflower, replanting bushes.
+- Berries are also pounded in the mortar into mash and strained into juice (`docs/design/juicing.md`).

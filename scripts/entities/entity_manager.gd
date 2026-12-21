@@ -232,6 +232,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return DriveTrain.aabb_of(e)
 		"machine":
 			return Machines.aabb_of(e)
+		JuicePress.TYPE:
+			return PressVoxels.aabb(e)
 		Compost.TYPE:
 			return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.5, 0.8))
 		"light":

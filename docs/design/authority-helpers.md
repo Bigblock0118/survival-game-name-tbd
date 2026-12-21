@@ -55,6 +55,8 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `LeafLitter`
 - `Lightning`
 - `Lights`
+- `JuicePress` (the hand-cranked screw press: filling its basket, turning the crank, drawing the juice off)
+- `Juicing` (berry juice: straining mash into a set-down vessel, fermenting juice into berry wine)
 - `Liquids`
 - `Looms`
 - `Machines` (machines driven by mill power: the stamp mill, threshing drum and rope walk)

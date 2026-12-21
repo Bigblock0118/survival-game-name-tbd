@@ -23,6 +23,9 @@ const BREW_KEYS := ["brew_h", "brew_kcal", "brew_combs"]
 ## split with it when it is poured: birch sap's syrup content (SapTaps) and
 ## the food boiled out into broth (FoodLiquids).
 const SHARED_KEYS := ["sugar_l", "broth_kcal"]
+## Stack keys that hold the game hour a liquid was made, mixed by litres when
+## it is poured: birch sap (SapTaps) and pressed juice (Juicing) ferment by it.
+const AGE_KEYS := ["sap_h", "juice_h"]
 
 
 static func defs() -> Dictionary:
@@ -57,7 +60,10 @@ static func name_of(st: Dictionary) -> String:
 		return "nothing"
 	if k == WATER and bool(st.get("unsafe", false)):
 		return "pond water (boil it)"
-	return str((defs().get(k, {}) as Dictionary).get("name", k.replace("_", " ")))
+	var nm := str((defs().get(k, {}) as Dictionary).get("name", k.replace("_", " ")))
+	if bool(st.get("unsafe", false)):
+		return nm + " (raw: boil it)"   # raw elderberry juice (Juicing)
+	return nm
 
 
 static func drinkable(st: Dictionary) -> bool:
@@ -83,7 +89,8 @@ static func empty(st: Dictionary) -> void:
 	st.erase("unsafe")
 	for k in SHARED_KEYS:
 		st.erase(k)
-	st.erase("sap_h")   # when the sap was drawn (SapTaps ferments it)
+	for k in AGE_KEYS:
+		st.erase(k)   # when the sap was drawn or the juice pressed (they ferment by it)
 	st.erase(Souring.AIR_KEY)   # hours open to the air (Souring)
 	for k in BREW_KEYS:
 		st.erase(k)
@@ -128,9 +135,10 @@ static func transfer(from: Dictionary, to: Dictionary, litres: float = -1.0) -> 
 		to["liquid"] = k
 	if bool(from.get("unsafe", false)):
 		to["unsafe"] = true
-	if from.has("sap_h"):   # sap's age goes along, mixed by litres (SapTaps)
-		var had := amount(to) if not was_empty else 0.0
-		to["sap_h"] = (float(to.get("sap_h", from["sap_h"])) * had + float(from["sap_h"]) * moved) / maxf(had + moved, 0.0001)
+	for age in AGE_KEYS:   # sap's or juice's age goes along, mixed by litres (SapTaps, Juicing)
+		if from.has(age):
+			var had := amount(to) if not was_empty else 0.0
+			to[age] = (float(to.get(age, from[age])) * had + float(from[age]) * moved) / maxf(had + moved, 0.0001)
 	if from.has(Souring.AIR_KEY) or to.has(Souring.AIR_KEY):   # hours open to the air, mixed by litres (Souring)
 		var had_l := amount(to) if not was_empty else 0.0
 		var mixed := (float(to.get(Souring.AIR_KEY, 0.0)) * had_l + float(from.get(Souring.AIR_KEY, 0.0)) * moved) / maxf(had_l + moved, 0.0001)

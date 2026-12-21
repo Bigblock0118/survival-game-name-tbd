@@ -49,6 +49,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 					return DriveTrain.interact(a, pid, int(target["id"]), e)
 				Machines.TYPE:
 					return Machines.interact(a, pid, int(target["id"]), e)
+				JuicePress.TYPE:
+					return JuicePress.interact(a, pid, int(target["id"]), e)
 				"woodpile":
 					var clamp := Charcoal.interact(a, pid, int(target["id"]), e)
 					if not clamp.is_empty():
