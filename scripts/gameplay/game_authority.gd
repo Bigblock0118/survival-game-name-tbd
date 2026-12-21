@@ -374,8 +374,6 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 				return Gathering.dig_plant_seconds(tool_id, ht[1], e) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id, e) else 0.0
 			"mortar":
 				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
-			"pounding":
-				return Pounding.swing_seconds(self, pid, e)
 			"animal":
 				return Hunting.swing_seconds(tool_id, ht[1])
 			"carcass":
@@ -663,8 +661,6 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return _fail(pid, "Move hot stones into the tub with tongs.")
 	if e["type"] == "mortar":
 		return Mortars.grind(self, pid, id, e, tool_id, q)
-	if e["type"] == Pounding.TYPE:
-		return Pounding.swing(self, pid, id, e, tool_id, q)
 	if Systems.hook(e["type"], "work").is_valid():
 		return Systems.work(self, pid, id, e, tool_id, q)   # a registered system's left-click work (the press's crank)
 	if e["type"] == "animal":

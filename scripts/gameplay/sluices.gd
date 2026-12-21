@@ -175,3 +175,38 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	if int(e.get("grains", 0)) > 0 or int(e.get("nuggets", 0)) > 0:
 		out.append("%d grains%s behind the riffles" % [int(e["grains"]), (" and %d nuggets" % int(e["nuggets"])) if int(e["nuggets"]) > 0 else ""])
 	return out
+
+
+# --- the system registry (Systems; Block, questions 1603 and 1650) --------------
+
+## How the sluice plugs into the shared dispatchers (docs/design/system-registry.md).
+static func system_hooks() -> Dictionary:
+	return {
+		"types": {TYPE: {
+			"aabb": _aabb,
+			"interact": interact,
+			"take_up": true,
+			"takes": true,
+			"use_on": _use_on,
+			"step": step,
+			"hint": SluiceHints.fill,
+			"mesh": _mesh,
+			"redraw": true,
+		}},
+		"place_item": [is_sluice_item, set_in_stream],
+		"rmb_hint": SluiceHints.rmb,   # panning too: it sat here before the registry
+	}
+
+
+static func _aabb(e: Dictionary) -> AABB:
+	var p: Vector3 = e["pos"]
+	return AABB(p - Vector3(0.5, 0, 0.5), Vector3(1.0, 0.35, 1.0))
+
+
+static func _use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String, _st: Dictionary, _target: Dictionary) -> Dictionary:
+	return add(a, pid, id, e, addr)   # a load shovelled in
+
+
+static func _mesh(ev: EntityViews, e: Dictionary, root: Node3D, _mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	PieceMeshes.sluice_mesh(ev, e, root, mat)
+	return null
