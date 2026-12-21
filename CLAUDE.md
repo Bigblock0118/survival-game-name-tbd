@@ -145,6 +145,11 @@ The things to leave alone:
   The renderer draws MeshInstance3Ds with the same mesh and material as one instanced draw, so give the parts of things the world has many of a shared mesh per size or shape (cached, like `AnimalModels._box`), never a new mesh each.
   A MultiMesh is always a draw of its own (in every pass, shadows too): don't make one per small group of things; join them over a wide area as `TileBatches` does for `EntityViews`' tiles.
   To see where draws come from, hide groups of nodes and read `RENDER_TOTAL_DRAW_CALLS_IN_FRAME` on lavapipe (the census probe in `/mnt/project-files/tools/lag-probe/`).
+- **Mind video memory: a 6 GB card is the Optimum tier's measure (the video memory pass, 2026-12-21).** Kyle's RX 5600 XT showed 6.8 to 7.3 GB on High before the grass and draw call passes.
+  Don't keep a whole copy of a mesh per variant on the graphics card: vary it in the shader by an instance parameter, as tree trunk steps do (`TreeGirth`, `girth_k`), and keep points only the CPU reads in main memory (`TreeGirth.positions`).
+  Build meshes made in code by the hundred indexed and packed, as `VoxelItems` does (`VoxelItems.PACKED`); a copy keeps the flag.
+  Picture files the world draws are compressed with mipmaps unless Block chose otherwise after pictures (question 1601).
+  To see where video memory goes, read `RENDER_TEXTURE_MEM_USED` and `RENDER_BUFFER_MEM_USED` (the F10 report prints both) and measure caches with `RenderingServer.mesh_get_surface` on lavapipe (`docs/report/2026-12-21-video-memory.md`).
 - **Field guide pictures** (`{img:NAME}` in `data/guide.json`, files in `assets/guide/`) are shown to Block as previews before they go in, like other new art, and carry no numbers with units: the page text carries those through `Units`.
   A branch that adds or changes a system also adds or updates its field guide page, with a picture where the mechanic is easier shown than told (asked for by Block, 2026-12-18); pictures are drawn by `tools/guide/guide_art.py`, `guide_art2.py` and `guide_art3.py`.
 - **Numbers with units shown to the player go through `Units`** (`Units.temp`, `temp_diff`, `mass`, `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m", so the metric/US setting applies.

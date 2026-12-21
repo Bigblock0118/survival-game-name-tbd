@@ -13,9 +13,17 @@ extends RefCounted
 ## and above the model's `girth` heights in data/textures.json
 ## ([full_below_m, none_above_m], model units), so the crown keeps its shape.
 ## The baked far view stays as it is.
+##
+## Drawn trees share one mesh per model: pack_tree.gdshader pushes the trunk
+## out by the same sum (push() below) from the drawing's `girth_k` and the
+## material's axis (shader_params). Only the moved points of each copy are
+## kept, on the CPU (positions), for the cut and the fall; a whole mesh per
+## step on the graphics card cost about 93 MB of video memory (the video
+## memory pass, 2026-12-21).
 
 const STEPS := [0.7, 0.85, 1.0, 1.2, 1.45, 1.75]
 const META := "survival_tree_girth"
+const POS_META := "survival_tree_girth_pos"
 
 
 ## The trunk of the model's merged mesh between 0.6 and 2.0 model units up:
@@ -76,8 +84,9 @@ static func path_for(path: String, ref: String, girth: Array, radius: float, sc:
 
 
 ## Every widened or slimmed copy's path of a model (none without girth
-## heights), for building them all behind the loading screen: a copy built
-## when its first tree came near held that frame for 50 to 80 ms.
+## heights), for working their points out behind the loading screen
+## (positions): a copy built when its first tree came near held that frame
+## for 50 to 80 ms.
 static func all_paths(path: String, girth: Array) -> Array[String]:
 	var out: Array[String] = []
 	if girth.size() < 2:
@@ -93,27 +102,68 @@ static func base_of(path: String) -> String:
 	return path.get_slice("#girth=", 0)
 
 
-## The widened copy a "#girth=k,y0,y1" path names, from the base's merged
-## mesh (called by ModelMeshes.merged, which caches it).
-static func widened(path: String) -> ArrayMesh:
-	var base := base_of(path)
+## The step and heights a "#girth=k,y0,y1" path names: [k, y0, y1], or []
+## for a path without them.
+static func parts_of(path: String) -> Array:
+	if not path.contains("#girth="):
+		return []
 	var nums := path.get_slice("#girth=", 1).split(",")
+	if nums.size() < 3:
+		return []
+	return [float(nums[0]), float(nums[1]), float(nums[2])]
+
+
+## The points of each surface of `path`'s merged mesh as drawn: a girth
+## path's moved points (worked out once and kept), else the model's own.
+static func positions(path: String) -> Array[PackedVector3Array]:
+	var out: Array[PackedVector3Array] = []
+	if not Engine.has_meta(POS_META):
+		Engine.set_meta(POS_META, {})
+	var cache: Dictionary = Engine.get_meta(POS_META)
+	if cache.has(path):
+		out.assign(cache[path])
+		return out
+	var base := base_of(path)
 	var src := ModelMeshes.merged(base)
-	if src == null or nums.size() < 3:
-		return null
-	var k := float(nums[0])
-	var y0 := float(nums[1])
-	var y1 := float(nums[2])
+	if src == null:
+		return out
+	var g := parts_of(path)
 	var tr := trunk_of(base)
 	var c: Vector2 = tr["c"]
 	var r: float = tr["r"]
+	for s in src.get_surface_count():
+		var vs: PackedVector3Array = src.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+		if not g.is_empty():
+			for i in vs.size():
+				vs[i] = push(vs[i], c, r, g[0], g[1], g[2])
+		out.append(vs)
+	if not g.is_empty():
+		cache[path] = out
+	return out
+
+
+## What pack_tree.gdshader needs to push a model's trunk like push():
+## "girth_axis" (centre x, centre z, radius) and "girth_y" (the heights).
+## The step itself is the drawing's instance parameter `girth_k`.
+static func shader_params(path: String, girth: Array) -> Dictionary:
+	var tr := trunk_of(base_of(path))
+	var c: Vector2 = tr["c"]
+	var y := Vector2(float(girth[0]), float(girth[1])) if girth.size() >= 2 else Vector2.ZERO
+	return {"girth_axis": Vector3(c.x, c.y, float(tr["r"])), "girth_y": y}
+
+
+## The widened copy a "#girth=k,y0,y1" path names, from the base's merged
+## mesh (called by ModelMeshes.merged, which caches it). The game draws,
+## cuts and fells without it (positions and the shader); tests compare it.
+static func widened(path: String) -> ArrayMesh:
+	var src := ModelMeshes.merged(base_of(path))
+	if src == null or parts_of(path).is_empty():
+		return null
+	var pts := positions(path)
 	var out := ArrayMesh.new()
 	for s in src.get_surface_count():
 		var a := src.surface_get_arrays(s)
-		var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-		for i in vs.size():
-			vs[i] = push(vs[i], c, r, k, y0, y1)
-		a[Mesh.ARRAY_VERTEX] = vs
+		a[Mesh.ARRAY_VERTEX] = pts[s]
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		out.surface_set_material(s, src.surface_get_material(s))
 	return out
@@ -123,6 +173,7 @@ static func widened(path: String) -> ArrayMesh:
 ## (about `r` from the axis at `c`) moves out by (k - 1) r, points further
 ## out less, none past 3.5 r, and nothing above `y1`. Pushing by a fixed
 ## amount rather than scaling keeps the order of points, so no faces fold.
+## pack_tree.gdshader's girth_push() does the same sum; change both together.
 static func push(v: Vector3, c: Vector2, r: float, k: float, y0: float, y1: float) -> Vector3:
 	if v.y >= y1 or r <= 0.0:
 		return v

@@ -69,6 +69,10 @@ when this file and they disagree, they win. Keep this file in step with them
   or shape too (the renderer instances the same mesh and material), and
   MultiMeshes are joined over wide areas (`TileBatches`), never one per small
   group: the engine's draw step grows with draws, not triangles.
+- Mind video memory (6 GB cards): don't keep a whole copy of a mesh per
+  variant on the graphics card; vary it in the shader by an instance
+  parameter (tree trunk steps, `TreeGirth`). Build many small meshes indexed
+  and packed (`VoxelItems.PACKED`). Keep CPU-only data in main memory.
 - Game numbers live in `data/*.json`, validated at startup by `GameData`
   (`scripts/data/game_data.gd`). Renaming a key, item id or recipe id means
   updating every use and the validation in the same change.
