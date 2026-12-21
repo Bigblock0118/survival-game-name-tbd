@@ -20,6 +20,7 @@ var _bloods := {}                # blood drop id -> its MeshInstance3D (BloodVie
 var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
 var _sys_views := {}             # view script -> its helper, one per registered system view (Systems.view_scripts: mills, shafts and machines)
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
+var _warm_left: Array = []       # ids of built trees still to have their shapes built ahead of the camera (_step_warm_trees)
 
 ## Most layers a pile on the ground is drawn in (_pile_xfs).
 const PILE_LAYERS := 3
@@ -84,7 +85,8 @@ const FIRELIGHT_GROUP := "firelight"
 const RAISED_CACHE_DECK := 0.8   # how far up Block's raised cache model its platform is
 var _built_far := false          # a camera is known: built trees take the near parts / far view split
 var _tree_near_mat: ShaderMaterial   # the parts of built trees near the camera, fading out toward BUILT_NEAR_M
-var _near_trees := {}            # part key -> MultiMeshInstance3D of the built trees within BUILT_NEAR_M of the camera
+var _near_trees := {}            # part key -> MultiMeshInstance3D of the built trees within _built_near_m of the camera
+var _built_near_m := BUILT_NEAR_M   # where built trees hand over to their far view now (set_tree_distance)
 var _impostors := {}             # pack species -> {"mesh", "material"} of its far view
 var _model_mmis := {}            # model path -> MultiMeshInstance3D (art-pack crops and items)
 var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built around
@@ -107,8 +109,8 @@ const TREE_NEAR_FADE_M := 2.0    # the full model hands over to the lighter one 
 ## only near the camera and as a baked far view (data/far_art.json "far_trees",
 ## tools/trees/bake_built_impostors.gd) beyond: a far tree is 2 triangles
 ## against 1,400 to 4,900 (Block, question 1122).
-const BUILT_NEAR_M := 60.0       # built trees are drawn from their parts within this, a far view beyond
-const BUILT_FADE_M := 14.0       # the parts hand over to the far view over this, ending at BUILT_NEAR_M
+const BUILT_NEAR_M := 60.0       # built trees are drawn from their parts within this, a far view beyond (the Graphics option "Tree detail distance" moves it: Low 30 m, question 1612)
+const BUILT_FADE_M := 14.0       # the parts hand over to the far view over this, ending at BUILT_NEAR_M (less on a shorter hand-over: built_fade)
 const BUILT_WARM_M := 40.0       # shapes are built this much further out, ahead of the camera
 const BUILT_BUDGET_US := 3000    # time a frame spends building the shapes of built trees not drawn before
 const IMPOSTOR_PREFIX := "imp."  # tile MultiMesh key of a pack species' far views ("imp.birch")
@@ -152,7 +154,7 @@ func _init(e: EntityManager) -> void:
 	_scatter_fade_material.set_shader_parameter("fade_in", Vector2(MODEL_FAR_M - MODEL_FADE_M, MODEL_FAR_M))
 	_scatter_fade_material.set_shader_parameter("fade_jitter", MODEL_JITTER_M)
 	_tree_near_mat = _material.duplicate()
-	_tree_near_mat.set_shader_parameter("fade_out", Vector2(BUILT_NEAR_M - BUILT_FADE_M, BUILT_NEAR_M))
+	_tree_near_mat.set_shader_parameter("fade_out", Vector2(_built_near_m - built_fade(_built_near_m), _built_near_m))
 	_set_edge_fade()
 	var trunk_mesh := CylinderMesh.new()
 	trunk_mesh.top_radius = 0.9   # gentle, so joints on thick trunks don't step in
@@ -389,6 +391,31 @@ func _set_edge_fade() -> void:
 	_scatter_fade_material.set_shader_parameter("fade_out", Vector2(to - EDGE_FADE_M + MODEL_JITTER_M, to - MODEL_JITTER_M))
 
 
+## How many metres the parts of a built tree hand over to its far view over,
+## for a hand-over distance: BUILT_FADE_M from 47 m on, less on a nearer one so
+## the tree still looks whole close up (Low's 30 m; question 1612).
+static func built_fade(near_m: float) -> float:
+	return minf(BUILT_FADE_M, near_m * 0.3)
+
+
+## The Graphics option "Tree detail distance" (Block, question 1612): where
+## built trees (pine, spruce, elm, yew) hand over from their parts to their
+## baked far view. Low draws 30 m, Medium and High 60 m. Pack trees already
+## hand over at TREE_MODEL_M (25 m) and keep doing so.
+func set_tree_distance(m: float) -> void:
+	m = clampf(m, BUILT_NEAR_M * 0.4, BUILT_NEAR_M)
+	if is_equal_approx(m, _built_near_m):
+		return
+	_built_near_m = m
+	var fade := Vector2(m - built_fade(m), m)
+	_tree_near_mat.set_shader_parameter("fade_out", fade)
+	for sp: String in _impostors:
+		var look: Dictionary = _impostors[sp]
+		if sp.contains("#") and look.has("material"):
+			(look["material"] as ShaderMaterial).set_shader_parameter("fade_in", fade)
+	_models_dirty = true   # the near trees are drawn again for the new distance
+
+
 func set_view_distance(d: float) -> void:
 	view_distance = d
 	_set_edge_fade()
@@ -398,7 +425,7 @@ func set_view_distance(d: float) -> void:
 
 ## Draw tile k's trees and scatter (an empty tile frees its MultiMeshes).
 func _build_tile(k: Vector2i) -> void:
-	if _focus.x != INF and _tile_dist(k, _focus) <= maxf(MODEL_FAR_M, BUILT_NEAR_M) + MODEL_REFOCUS_M + MODEL_JITTER_M:
+	if _focus.x != INF and _tile_dist(k, _focus) <= maxf(MODEL_FAR_M, _built_near_m) + MODEL_REFOCUS_M + MODEL_JITTER_M:
 		_models_dirty = true
 	var ids: Dictionary = _tile_ids.get(k, {})
 	var trees: Array = []
@@ -483,6 +510,7 @@ func _process_step(delta: float) -> void:
 	if not _falls.is_empty():
 		_step_falls(delta)
 	# Animals move every frame: ease their nodes toward the authority's state.
+	var cam_at := focus_node.global_position if focus_node != null and focus_node.is_inside_tree() else Vector3(INF, INF, INF)
 	for id in _animals:
 		var e := entities.get_entity(id)
 		if e.is_empty() or not _nodes.has(id):
@@ -497,6 +525,7 @@ func _process_step(delta: float) -> void:
 		var sc := Vector3.ONE * Husbandry.scale_of(e)   # young are smaller, grow up in place
 		if not n.scale.is_equal_approx(sc):
 			n.scale = sc
+		_animal_far(n, e, to, cam_at)
 		var lie := str(e.get("state", "")) == "bed"
 		if bool(n.get_meta("lie", false)) == lie and n.has_meta("lie"):
 			continue
@@ -542,6 +571,8 @@ func _process_step(delta: float) -> void:
 	FrameBudget.spend(lt0)
 	if _models_dirty:
 		_rebuild_models()
+	elif not _warm_left.is_empty():
+		_step_warm_trees()
 
 
 static func _shape_mesh(shape: String) -> Mesh:
@@ -1180,7 +1211,7 @@ func _impostor_look(sp: String) -> Dictionary:
 			mat.set_shader_parameter("leaf_turn", leaves["turn"])
 			mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
 		if built:
-			mat.set_shader_parameter("fade_in", Vector2(BUILT_NEAR_M - BUILT_FADE_M, BUILT_NEAR_M))
+			mat.set_shader_parameter("fade_in", Vector2(_built_near_m - built_fade(_built_near_m), _built_near_m))
 		else:
 			mat.set_shader_parameter("fade_in", Vector2(TREE_MODEL_M - TREE_FADE_M, TREE_MODEL_M))
 		look = {"mesh": mesh, "material": mat, "h": float(imp.get("h", 10.0))}
@@ -1214,8 +1245,8 @@ func _far_tree_xf(e: Dictionary, baked_h: float) -> Transform3D:
 	return Transform3D(tilt * Basis.IDENTITY.scaled(Vector3(sc, sc, sc)), e["pos"])
 
 
-## The built trees within BUILT_NEAR_M of the camera, drawn from their parts
-## (one MultiMesh per part kind, fading out toward BUILT_NEAR_M where their
+## The built trees within _built_near_m of the camera, drawn from their parts
+## (one MultiMesh per part kind, fading out toward _built_near_m where their
 ## far view fades in). Shapes not built before are built first, nearest
 ## first, BUILT_BUDGET_US a frame while streaming (the nearest always): trees
 ## up to BUILT_WARM_M further out are built ahead of the camera, so they are
@@ -1223,7 +1254,7 @@ func _far_tree_xf(e: Dictionary, baked_h: float) -> Transform3D:
 func _rebuild_near_trees() -> void:
 	if not _built_far or _focus.x == INF:
 		return
-	var seen_r := BUILT_NEAR_M + MODEL_REFOCUS_M + MODEL_JITTER_M
+	var seen_r := _built_near_m + MODEL_REFOCUS_M + MODEL_JITTER_M
 	var t0 := Time.get_ticks_usec()
 	var budget := FrameBudget.take(BUILT_BUDGET_US)   # from the frame's shared background budget
 	var streaming := _streaming()
@@ -1231,7 +1262,7 @@ func _rebuild_near_trees() -> void:
 	var warm: Array = []   # [distance, tree] not drawn yet, to be built ahead
 	var pending := false
 	var made := 0
-	for e in entities.within_xz(_focus, BUILT_NEAR_M + BUILT_WARM_M, ["tree"]):
+	for e in entities.within_xz(_focus, _built_near_m + BUILT_WARM_M, ["tree"]):
 		if not _tree_pack(e).is_empty() or BlockTextures.far_trees(str(e.get("species", ""))).is_empty():
 			continue
 		var d := (e["pos"] as Vector3).distance_to(_focus)
@@ -1248,10 +1279,16 @@ func _rebuild_near_trees() -> void:
 			made += 1
 		packs.append(_tree_packed(e))
 	warm.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	# The trees ahead of the camera are built as the budget allows, nearest
+	# first, and the rest follow on later frames (`_step_warm_trees`) without
+	# finding every model and tree around the camera again, which this used
+	# to ask for each frame while any were left (about 10 ms a frame, for as
+	# long as a few thousand took; question 1614).
+	_warm_left.clear()
 	for w in warm:
-		if streaming and Time.get_ticks_usec() - t0 >= budget:
-			pending = true
-			break
+		if streaming and (not _warm_left.is_empty() or Time.get_ticks_usec() - t0 >= budget):
+			_warm_left.append(int((w[1] as Dictionary)["id"]))
+			continue
 		_tree_packed(w[1])
 	FrameBudget.spend(t0)
 	if pending:
@@ -1272,6 +1309,24 @@ func _rebuild_near_trees() -> void:
 			_near_trees[key] = mi
 		mi.multimesh.instance_count = buf.size() / 20
 		mi.multimesh.buffer = buf
+
+
+## Build the shapes of the next built trees left ahead of the camera
+## (`_warm_left`), BUILT_BUDGET_US of the frame's background budget at most
+## and always one.
+func _step_warm_trees() -> void:
+	var t0 := Time.get_ticks_usec()
+	var budget := FrameBudget.take(BUILT_BUDGET_US)
+	var i := 0
+	while i < _warm_left.size():
+		var e := entities.get_entity(int(_warm_left[i]))
+		i += 1
+		if not e.is_empty() and e["type"] == "tree":
+			_tree_packed(e)
+		if Time.get_ticks_usec() - t0 >= budget:
+			break
+	_warm_left = _warm_left.slice(i)
+	FrameBudget.spend(t0)
 
 
 ## A pack tree model as drawn standing: the merged model with its materials
@@ -2255,6 +2310,44 @@ func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 	head.material_override = mat
 	head.position = Vector3(0, size.y * 0.75, size.x * 0.5)
 	root.add_child(head)
+
+
+## An animal far from the camera is drawn as one joined mesh and not its
+## parts (AnimalFar, question 1613), and gets its parts back when it comes
+## near (a margin between the two, so one on the edge doesn't flicker). The
+## joined mesh is shared by every animal of its species and age, and built
+## the first time one is wanted.
+func _animal_far(n: Node3D, e: Dictionary, at: Vector3, cam: Vector3) -> void:
+	if not is_finite(cam.x):
+		return   # no camera known: every animal keeps its parts
+	var far := n.has_meta("far_mi") and (n.get_meta("far_mi") as MeshInstance3D).visible
+	var d2 := at.distance_squared_to(cam)
+	var go_far := d2 > AnimalFar.FAR_M * AnimalFar.FAR_M
+	if far and d2 > AnimalFar.BACK_M * AnimalFar.BACK_M:
+		go_far = true
+	if go_far == far:
+		return
+	var rig: AnimalRig = null
+	for ch in n.get_children():
+		if ch is AnimalRig:
+			rig = ch
+	if rig == null:
+		return
+	var fmi: MeshInstance3D = n.get_meta("far_mi") if n.has_meta("far_mi") else null
+	if go_far and fmi == null:
+		var mesh := AnimalFar.mesh_for(e)
+		if mesh == null:
+			return
+		fmi = MeshInstance3D.new()
+		fmi.name = "Far"
+		fmi.mesh = mesh
+		rig.add_child(fmi)
+		n.set_meta("far_mi", fmi)
+	if fmi == null:
+		return
+	fmi.visible = go_far
+	(rig.get_node("Body") as Node3D).visible = not go_far
+	rig.far = go_far
 
 
 ## A stick from a to b (local positions) with radius r.
