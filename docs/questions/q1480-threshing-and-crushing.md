@@ -10,6 +10,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Built (`Pounding`, threshing floor).
 1481. **Does rain spoil grain on a threshing floor?** Built: no, a floor out in the rain is unaffected.
      Options: (a) **not yet** (recommended: wait for the food cleanliness and damp food work); (b) ears and grain left on an open floor in rain get damp and start to spoil, so threshing is done under a roof; (c) only straw gets wet (it then can't line a pit until dry).
+      **Answered by Block (2026-12-21, on a card): (a), not yet; wait for the food cleanliness and damp food work.**
 1482. **Do hulled grains need dehusking in the mortar?** Built: winnowing gives clean grain from both einkorn and barley.
      Options: (a) **keep it as built** (recommended: two steps are enough for the Stone Age); (b) einkorn and barley keep their husks after winnowing and are pounded lightly in the mortar (or parched by the fire first) before a second winnowing.
 1483. **Should a flail come later?** Built: sticks, clubs, throwing sticks and the wooden mallet beat the ears.
