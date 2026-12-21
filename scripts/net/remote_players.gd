@@ -28,13 +28,15 @@ func _process(delta: float) -> void:
 	if authority == null:
 		return
 	for pid in _shown.keys():
-		if pid == local_pid or not authority.players.has(pid):
+		if pid == local_pid or not authority.players.has(pid) or (authority.players[pid] as Dictionary).has("out"):
 			(_shown[pid]["node"] as Node3D).queue_free()
 			_shown.erase(pid)
 	for pid in authority.players:
 		if pid == local_pid:
 			continue
 		var p: Dictionary = authority.players[pid]
+		if p.has("out"):
+			continue   # out of a one-life world: only watching, no body (OneLife)
 		var inv: Dictionary = p["inv"]
 		var body := str(p.get("body", "male"))
 		var key := body + str(Inventory.worn_ids(inv)) + str(Clothing.worn_materials(inv))

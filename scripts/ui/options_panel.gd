@@ -185,14 +185,18 @@ static func _choice_text(o: Array, c: Variant) -> String:
 	match "%s/%s" % [o[0], o[1]]:
 		"graphics/preset":
 			return GameSettings.PRESET_NAMES[int(c)] if int(c) >= 0 else "Custom"
-		"graphics/grass_m":
+		"graphics/tree_m":
 			return Units.length(float(c), 0)
+		"graphics/grass_m":
+			return "Off" if float(c) <= 0.0 else Units.length(float(c), 0)
 		"graphics/msaa":
 			return "Off" if int(c) == 0 else "%dx MSAA" % int(c)
 		"graphics/window":
 			return {"windowed": "Windowed", "fullscreen": "Fullscreen", "borderless": "Borderless fullscreen"}[c]
 		"graphics/max_fps":
 			return "No limit" if int(c) == 0 else "%d fps" % int(c)
+		"graphics/frame_target":
+			return "%d fps" % int(c)
 		"gameplay/autosave_min":
 			return "Off" if int(c) == 0 else "Every %d min" % int(c)
 		"accessibility/hud_width":

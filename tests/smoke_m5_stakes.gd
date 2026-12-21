@@ -18,7 +18,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(stakes.get("item", "") == "stake" and int(stakes.get("count", 0)) == 2, "a pole is cut and pointed into 2 stakes")
 	var r := GameData.recipe("pen_hurdle")
 	t.check(r.get("kind", "") == "weave" and int((r["extras"] as Dictionary).get("stake", 0)) == 3 and ItemDefs.places_shape("pen_hurdle") >= 0,
-		"withies woven on 3 stakes make a pen hurdle that places as a piece")
+		"willow rods woven on 3 stakes make a pen hurdle that places as a piece")
 	t.check(BlockTextures.icon("stake") != null and BlockTextures.icon("pen_hurdle") != null, "stakes and pen hurdles have icons")
 	# Placing needs the mallet to drive the stakes in.
 	a.give(1, "pen_hurdle", 1)

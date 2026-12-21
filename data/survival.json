@@ -73,6 +73,7 @@
 			"birch_sap": {"name": "birch sap", "drink": true, "kcal_per_l": 35.0, "taste": "faintly sweet", "_about": "Tapped from birches (SapTaps); about 1% sugar. kcal_per_l is the energy a sip gives, by its litres. Boiled down it becomes birch syrup. Left in a container that doesn't leak it ferments into birch wine (SapTaps.ferment)."},
 			"birch_wine": {"name": "birch wine", "drink": true, "kcal_per_l": 30.0, "sour_h": 96.0, "sours_into": "vinegar", "taste": "tart, fizzy and a little heady", "_about": "Birch sap that sat in a container that doesn't leak for ferment_hours (sap_spout tap, Block, question 261): a mild wine like kvass. It no longer boils down into syrup."},
 			"broth": {"name": "broth", "drink": true, "taste": "savoury and warming", "_about": "Water that meat, fish or bones were boiled in (FoodLiquids, Block, question 254). Each boiled item's broth_kcal (data/items.json) goes into the stack's broth_kcal, shared out by litres as it is sipped or poured, so boiling it down makes it richer."},
+			"linseed_oil": {"name": "linseed oil", "drink": false, "fuel_l": 0.1, "taste": "bitter and nutty", "_about": "Flax seed pressed in the screw press (JuicePress; Block, question 1501). Poured onto a lamp set down it fuels it like rendered fat (FoodLiquids, fuel_l per lamp fuel_h). Not for drinking."},
 			"rendered_fat": {"name": "rendered fat", "drink": false, "melt_l": 0.1, "melts": ["tallow", "animal_fat"], "fuel_l": 0.1, "_about": "Tallow or animal fat melted at a burning fire into a container (FoodLiquids, Block, question 254): melt_l per piece. Poured onto a fat lamp it fuels it (fuel_l per lamp fuel_h). Too rich to drink."},
 			"vinegar": {"name": "vinegar", "drink": true, "kcal_per_l": 15.0, "taste": "sharp and sour", "_about": "Mead or birch wine that stood open to the air too long (Souring): sour_h on a liquid counts hours in a container with an open mouth (no lid, not stoppered), then it turns into sours_into."},
 			"honey": {"name": "honey", "drink": true, "kcal_per_l": 1870.0, "use_l": 0.15, "taste": "thick and sweet", "_about": "Drained from crushed honeycomb (BeeNests; Kyle's question 1043, answered by Block 2026-12-21): honey_l per comb, so a litre holds about the energy of the combs it came from. Poured into a full container of water it starts mead by measure (Bees.pour_honey, Block, question 1332), and use_l of it (a comb's honey_l) stands in for one honeycomb in a recipe stage's alt uses (LiquidUses, the honeyed food recipes)."},
@@ -197,7 +198,7 @@
 	},
 
 	"power": {
-		"_about": "Shafts, gears and rope belts carrying a mill's power to machines (Block, question 1520; DriveTrain). Every line shaft passes on 1 - loss_shaft of what reaches it, a gear box 1 - loss_gear, a pulley 1 - loss_pulley, a clutch thrown in 1 - loss_clutch, and a belt 1 - belt.loss. A network carries at most the carries_w of its weakest shaft, gear box, pulley or clutch (the item's carries_w, or carries_w here when it names none): wooden pieces about 4 horsepower, metal ones (Block, question 1524: metal shafts and gears transmit more power; not made yet) metal_carries_w. Shafts turn shaft_m above the ground. belt: tied from items (rope), at least min_m and at most max_m between the pulleys' wheels, one item for every m_per_item metres of rope (twice the span).",
+		"_about": "Shafts, gears and rope belts carrying a mill's power to machines (Block, question 1520; DriveTrain). Every drive shaft passes on 1 - loss_shaft of what reaches it, a gear box 1 - loss_gear, a pulley 1 - loss_pulley, a clutch thrown in 1 - loss_clutch, and a belt 1 - belt.loss. A network carries at most the carries_w of its weakest shaft, gear box, pulley or clutch (the item's carries_w, or carries_w here when it names none): wooden pieces about 4 horsepower, metal ones (Block, question 1524: metal shafts and gears transmit more power; not made yet) metal_carries_w. Shafts turn shaft_m above the ground. belt: tied from items (rope), at least min_m and at most max_m between the pulleys' wheels, one item for every m_per_item metres of rope (twice the span).",
 		"loss_shaft": 0.01,
 		"loss_gear": 0.04,
 		"loss_pulley": 0.01,
@@ -213,7 +214,7 @@
 		"stamp_mill": {"min_w": 15.0, "max_w": 800.0, "kj_per_kg": 15.0, "hopper": 64, "height_cells": 5,
 			"takes_line": "The stamps crush what the crushing stone does: ore, rubble, bone and shells."},
 		"thresher": {"min_w": 15.0, "max_w": 1500.0, "kj_per_kg": 6.0, "fan_share": 0.2, "hopper": 128, "height_cells": 3,
-			"takes_line": "The drum threshes ears of grain, and the fan winnows threshed grain."},
+			"takes_line": "The drum threshes ears of grain, and the fan tosses threshed grain."},
 		"rope_walk": {"min_w": 10.0, "max_w": 400.0, "kj_per_kg": 80.0, "lay_kj": 8.0, "hopper": 64, "height_cells": 3,
 			"rope_m": 4.0, "walk_min_m": 4.0, "walk_max_m": 24.0,
 			"lays": {"thread": {"item": "twine", "takes": 2, "count": 1}, "cordage": {"item": "rope", "takes": 3, "count": 1}},
@@ -351,28 +352,40 @@
 	},
 
 	"pounding": {
-		"_about": "Threshing floors and crushing stones (Pounding; asked for by Block, 2026-12-21; questions 1480 and 1485). A place holds a heap; each step's key names the item entry (threshes_into, winnows_into, crushes_into: {item, count, takes, work, also}) that says what a portion becomes. Each swing with one of a step's tools adds that tool's number of work (times the tool's quality speed for real tools, times the wind for a step with wind). max_load: portions still to be worked that fit. A threshing floor is laid by right-clicking something to thresh or winnow onto bare ground in 'ground' (or rock), or onto a hide (an item whose id ends in a base_suffixes entry) or one of 'bases' lying on the ground; the crushing stone is its own item, set down like the mortar.",
+		"_about": "Threshing floors and crushing stones (Pounding; asked for by Block, 2026-12-21; questions 1480 and 1485). A place holds a heap; each step's key names the item entry (threshes_into, winnows_into, crushes_into: {item, count, takes, work, also}) that says what a portion becomes. Each swing with one of a step's tools adds that tool's number of work (times the tool's quality speed for real tools, times the wind for a step with wind). max_load: portions still to be worked that fit. A threshing floor is laid by right-clicking something to thresh or toss onto bare ground in 'ground' (or rock), or onto a hide (an item whose id ends in a base_suffixes entry) or one of 'bases' lying on the ground; the crushing stone is its own item, set down like the mortar.",
 		"threshing_floor": {"name": "Threshing floor", "bases": ["woven_mat"], "base_suffixes": ["_rawhide"],
 			"ground": ["packed_earth", "packed_earth_half", "trail_earth", "trail_earth_half", "packed_gravel"],
 			"max_load": 16,
-			"refuse": "Only cereal ears (to thresh) and threshed grain (to winnow) go on a threshing floor.",
-			"tool_hint": "Beat the ears with a stick or club, or toss threshed grain in a winnowing basket.",
+			"refuse": "Only cereal ears (to thresh) and threshed grain (to toss) go on a threshing floor.",
+			"tool_hint": "Beat the ears with a stick or club, or toss threshed grain in a grain-tossing basket.",
 			"steps": {
 				"beat": {"key": "threshes_into", "label": "Threshed", "action": "thresh", "swing_s": 0.7, "done": "Threshed",
-					"tools": {"stick": 0.8, "club": 1.0, "throwing_stick": 0.9, "wooden_mallet": 0.7},
+					"tools": {"stick": 0.8, "club": 1.0, "throwing_stick": 0.9, "wooden_mallet": 0.7, "flail": 2.0},
 					"nothing": "There are no ears left to thresh here."},
-				"toss": {"key": "winnows_into", "label": "Winnowed", "action": "winnow", "swing_s": 1.2, "done": "Winnowed",
+				"toss": {"key": "winnows_into", "label": "Tossed", "action": "winnow", "swing_s": 1.2, "done": "Tossed",
 					"tools": {"winnowing_basket": 1.0},
 					"wind": {"_about": "Wind speed in m/s where the floor is (Wind.at): still air gives 'still' (tossing and fanning by hand), rising to 'best' at best_ms, falling back toward still at gale_ms as the grain blows off with the chaff.", "still": 0.4, "best": 1.5, "best_ms": 4.0, "gale_ms": 14.0},
-					"nothing": "There's no threshed grain here to winnow."}}},
+					"nothing": "There's no threshed grain here to toss."}}},
 		"crushing_stone": {"name": "Crushing stone", "item": "crushing_stone",
 			"max_load": 12,
+			"wear": {"_about": "Wear per crushing swing on the stone, by the slab's rock (Block, question 1486: granite and basalt wear slower). The stone's uses are its item 'durability' at its quality; at 0 it crumbles into rubble.", "sandstone": 1.0, "granite": 0.4, "basalt": 0.3, "rubble": 2},
+			"set_down": "You set the crushing stone down. Put copper ore, bones, shells or rubble on it, then pound them with a maul or hammerstone (hold the left mouse button).",
 			"refuse": "Copper ore, bones, mussel shells and rubble are crushed on the crushing stone.",
 			"tool_hint": "Crush it with a maul or a hammerstone.",
 			"steps": {
 				"crush": {"key": "crushes_into", "label": "Crushed", "action": "crush", "swing_s": 1.0, "done": "Crushed",
 					"tools": {"stone_maul": 1.0, "hammerstone": 0.5},
-					"nothing": "There's nothing left on the stone to crush."}}}
+					"nothing": "There's nothing left on the stone to crush."}}},
+		"saddle_quern": {"name": "Saddle quern", "item": "saddle_quern",
+			"_about": "A long bedstone with a dished top, set down like the crushing stone (Block, question 1488: a saddle quern for flour). Grain, dried cattail root and acorns laid in the dish are ground by rubbing a rubbing stone back and forth (`rubs_into`): faster than the mortar, and 8 portions fit on it.",
+			"max_load": 8,
+			"set_down": "You set the saddle quern down. Put grain, dried cattail root or acorns in the dish, then rub them with a rubbing stone (hold the left mouse button).",
+			"refuse": "Grain, dried cattail root and acorns are ground on the saddle quern.",
+			"tool_hint": "Grind it by rubbing a rubbing stone (or a hammerstone, slowly) back and forth.",
+			"steps": {
+				"rub": {"key": "rubs_into", "label": "Ground", "action": "crush", "swing_s": 0.9, "done": "Ground",
+					"tools": {"rubbing_stone": 1.0, "hammerstone": 0.5},
+					"nothing": "There's nothing left in the dish to grind."}}}
 	},
 
 	"rope_works": {

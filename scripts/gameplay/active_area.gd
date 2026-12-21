@@ -20,6 +20,8 @@ static func cells(a: GameAuthority) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var r := ceili(RADIUS_M / CELL) + 1
 	for pid in a.players:
+		if OneLife.is_out(a, pid):
+			continue   # the world stands still round a player who is out (one life)
 		var p: Vector3 = a.players[pid]["pos"]
 		var c := Vector2i(floori(p.x / CELL), floori(p.z / CELL))
 		for dz in range(-r, r + 1):
@@ -43,7 +45,7 @@ static func square_dist(k: Vector2i, p: Vector3) -> float:
 static func is_active(a: GameAuthority, p: Vector3) -> bool:
 	var k := Vector2i(floori(p.x / CELL), floori(p.z / CELL))
 	for pid in a.players:
-		if square_dist(k, a.players[pid]["pos"]) <= RADIUS_M:
+		if not OneLife.is_out(a, pid) and square_dist(k, a.players[pid]["pos"]) <= RADIUS_M:
 			return true
 	return false
 

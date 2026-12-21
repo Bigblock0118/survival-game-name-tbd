@@ -156,7 +156,7 @@ static func _sticks_as_fuel(t) -> void:
 	e = _stick_fire({"item": "stick", "material": "pine", "condition": "punky"})
 	for m in int(ceil(Fires.damp_catch_minutes(e))) + 2:
 		Fires.step(e, 1.0 / 60.0)
-	t.check(e["stage"] == "kindling" and (e["lay"] as Array).is_empty(), "a punky stick still burns only as kindling")
+	t.check(e["stage"] == "kindling" and (e["lay"] as Array).is_empty(), "a rotting stick still burns only as kindling")
 	e = _stick_fire(dry.duplicate())
 	e["stage"] = "fuel"
 	e["stage_h"] = 0.0
@@ -185,7 +185,7 @@ static func _stick_drill(t, site: Vector3i) -> void:
 		r = a.request_swing(1, t._fire_at(wid))
 	t.tick(5000)
 	r = a.request_swing(1, t._fire_at(wid))
-	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("dry"), "a punky stick won't do for the hearth board (%s)" % r.get("reason", ""))
+	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("dry"), "a rotting stick won't do for the hearth board (%s)" % r.get("reason", ""))
 	t._give_raw("stick", "spruce", "deadwood", 1)
 	for i in 9:
 		t.tick(5000)
@@ -198,7 +198,7 @@ static func _stick_drill(t, site: Vector3i) -> void:
 	var parts: Array = drill.get("state", {}).get("parts", [])
 	t.check(parts.size() == 2 and parts[0]["material"] == "spruce" and parts[1]["material"] == "birch",
 		"hearth board from the second stick, spindle from the first")
-	t.check(a.count_item(1, "stick") == 1 and a.count_item(1, "billet") == 0, "the punky stick was left")
+	t.check(a.count_item(1, "stick") == 1 and a.count_item(1, "billet") == 0, "the rotting stick was left")
 	t._clear_inv()
 	a.survival_frozen = false
 	t._stand(saved_pos)

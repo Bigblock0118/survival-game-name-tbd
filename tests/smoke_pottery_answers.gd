@@ -84,12 +84,12 @@ static func _burnish(t, a: GameAuthority, site: Vector3i) -> void:
 	pot["dry"] = 0.1
 	var id := a._spawn_item(pot, Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
 	var tgt := {"kind": "entity", "id": id}
-	t.check(RightClick.sends(a, 1, "hammerstone", tgt) and Pottery.wants_burnish(a, "hammerstone", tgt), "a hammerstone right-clicked onto greenware on the ground is sent to burnish it")
+	t.check(RightClick.sends(a, 1, "hammerstone", tgt) and Pottery.wants_burnish(a, "hammerstone", tgt), "a hammerstone right-clicked onto unfired clay on the ground is sent to burnish it")
 	var res := a.request_place(1, "", tgt)
-	t.check(not res.get("ok", true), "wet greenware can't be burnished: the stone smears it")
+	t.check(not res.get("ok", true), "wet unfired clay can't be burnished: the stone smears it")
 	var e := a.entities.get_entity(id)
 	e["dry"] = 0.5
-	t.check(Pottery.describe_line(e).contains("leather-hard"), "leather-hard greenware says it can be burnished")
+	t.check(Pottery.describe_line(e).contains("leather-hard"), "leather-hard unfired clay says it can be burnished")
 	for k in int(Pottery.cfg()["burnish_strokes"]):
 		res = a.request_place(1, "", tgt)
 	t.check(res.get("action", "") == "burnish" and bool(e.get("burnished_fine", false)), "a few strokes on leather-hard clay give a fine burnish")
@@ -119,10 +119,10 @@ static func _slump(t, a: GameAuthority, site: Vector3i) -> void:
 	var jar := Quality.make_stack("unfired_jar")
 	var id := a._spawn_item(jar, at)
 	var e := a.entities.get_entity(id)
-	t.check(not Pottery.slumps(a, id, e), "dry greenware under a clear sky stays put")
+	t.check(not Pottery.slumps(a, id, e), "dry unfired clay under a clear sky stays put")
 	e["soak"] = float(Pottery.cfg()["slump_rain_h"]) + 0.1
 	var clay_before := a.entities.near(at, 0.6, "item").filter(func(x): return x.get("item", "") == "clay").size()
-	t.check(Pottery.slumps(a, id, e) and a.entities.get_entity(id).is_empty(), "rain-soaked greenware slumps")
+	t.check(Pottery.slumps(a, id, e) and a.entities.get_entity(id).is_empty(), "rain-soaked unfired clay slumps")
 	var clay := a.entities.near(at, 0.6, "item").filter(func(x): return x.get("item", "") == "clay")
 	t.check(clay.size() > clay_before and int(clay[clay.size() - 1].get("count", 0)) == Pottery.clay_of("unfired_jar"),
 		"and gives back its %d clay" % Pottery.clay_of("unfired_jar"))
@@ -143,7 +143,7 @@ static func _slump(t, a: GameAuthority, site: Vector3i) -> void:
 		a.clock.hours = rainy
 		var exposed := Weather.exposed(a.world, at)
 		Pottery.dry_item(a, be, 1.0)
-		t.check(not exposed or float(be.get("soak", 0.0)) > 0.0, "rain falling on greenware in the open soaks it (%.2f h)" % float(be.get("soak", 0.0)))
+		t.check(not exposed or float(be.get("soak", 0.0)) > 0.0, "rain falling on unfired clay in the open soaks it (%.2f h)" % float(be.get("soak", 0.0)))
 		a.entities.remove(bid)
 	else:
 		t.check(true, "no rainy hour found in the first season (skipped)")
@@ -344,14 +344,14 @@ static func _room(t, a: GameAuthority, site: Vector3i) -> void:
 	a.players[1]["pos"] = Vector3(b.x + 0.5, f + 1.6, b.z + 0.5)
 	var shallow := PlayerSurvival.water_depth(a, 1)
 	Pottery.dry_carried(a, 0.05)
-	t.check(a.count_item(1, "unfired_pot") == 1, "wading shallow (%s) leaves carried greenware alone" % Units.length(shallow))
+	t.check(a.count_item(1, "unfired_pot") == 1, "wading shallow (%s) leaves carried unfired clay alone" % Units.length(shallow))
 	a.players[1]["pos"] = Vector3(b.x + 0.5, f, b.z + 0.5)
 	var deep := PlayerSurvival.water_depth(a, 1)
 	Pottery.dry_carried(a, 0.05)
 	var clay := Pottery.clay_of("unfired_pot") + 2 * Pottery.clay_of("unfired_lamp")
 	t.check(deep >= float(Pottery.cfg()["carried_soak_m"]) and a.count_item(1, "unfired_pot") == 0 and a.count_item(1, "unfired_lamp") == 0
 		and a.count_item(1, "clay") == clay,
-		"in water %s deep the greenware you carry slumps back into %d clay (Q444)" % [Units.length(deep), clay])
+		"in water %s deep the unfired clay you carry slumps back into %d clay (Q444)" % [Units.length(deep), clay])
 	t._clear_inv()
 	for x in 3:
 		for z in 3:

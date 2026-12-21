@@ -48,7 +48,7 @@ static func _numbers(t) -> void:
 	t.check(DriveTrain.is_drive_item("line_shaft") and DriveTrain.is_drive_item("gear_box") and DriveTrain.is_drive_item("belt_pulley")
 		and DriveTrain.is_drive_item("drive_clutch") and not DriveTrain.is_drive_item("stamp_mill"), "shafts, gear boxes, pulleys and clutches are drive pieces")
 	t.check(Machines.is_machine_item("stamp_mill") and Machines.is_machine_item("threshing_drum") and Machines.is_machine_item("rope_walk_jack"),
-		"the stamp mill, threshing drum and rope walk jack are machines")
+		"the stamp mill, threshing drum and rope-making frame are machines")
 	t.check(Machines.lays_at_once(4.0) == 1 and Machines.lays_at_once(12.0) == 3 and Machines.lays_at_once(13.9) == 3,
 		"a rope walk lays one rope for every 4 m of walk")
 
@@ -346,7 +346,7 @@ static func _thresher(t, a: GameAuthority, site: Vector3i) -> void:
 		got[str(d["item"])] = int(got.get(str(d["item"]), 0)) + int(d["count"])
 	var th: Dictionary = GameData.item("einkorn_ears")["threshes_into"]
 	var grain := str((GameData.item(str(th["item"])).get("winnows_into", {}) as Dictionary).get("item", ""))
-	t.check(Machines.loaded(e) == 0 and int(got.get(grain, 0)) > 0, "the drum threshes and the fan winnows: clean %s comes out (%s)" % [grain, str(got)])
+	t.check(Machines.loaded(e) == 0 and int(got.get(grain, 0)) > 0, "the drum threshes and the fan tosses: clean %s comes out (%s)" % [grain, str(got)])
 	t.check(got.has("straw") and got.has("chaff"), "straw and chaff come out too")
 	_clear_beside(t, a, ids)
 

@@ -57,7 +57,7 @@ static func toggle(a: GameAuthority, pid: int) -> Dictionary:
 		return {"ok": true, "action": "unhitch", "id": int(cur["id"])}
 	var e := Storage.open_entity(a, pid)
 	if e.is_empty() or not is_hauler(e):
-		return a._fail(pid, "Open a travois or sledge first (E on it), then hitch it up.")
+		return a._fail(pid, "Open a pole drag sled or sledge first (E on it), then hitch it up.")
 	if e.has("hitched") and int(e["hitched"]) != pid:
 		return a._fail(pid, "Someone else is pulling it.")
 	if a.players[pid].has("hauling"):
@@ -159,7 +159,7 @@ static func lash(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 		return _unlash(a, pid, id, e)
 	var h := hitched_to(a, pid)
 	if h.is_empty():
-		return a._fail(pid, "Hitch up a travois or sledge first, then lash the log onto it.")
+		return a._fail(pid, "Hitch up a pole drag sled or sledge first, then lash the log onto it.")
 	if h.has("log"):
 		return a._fail(pid, "There's a log on it already.")
 	var hc := haul_cfg(str(h["item"]["item"]))
@@ -195,7 +195,7 @@ static func lash(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 static func cut_loose(a: GameAuthority, pid: int) -> Dictionary:
 	var e := Storage.open_entity(a, pid)
 	if e.is_empty() or not is_hauler(e):
-		return a._fail(pid, "Open a travois or sledge first (E on it).")
+		return a._fail(pid, "Open a pole drag sled or sledge first (E on it).")
 	if not e.has("log"):
 		return a._fail(pid, "There's no log lashed on it.")
 	return _unlash(a, pid, int(e["id"]), e)

@@ -9,7 +9,7 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 	if Weirs.wants_mend(c.authority, item, t):
 		var wb := Weirs.aimed(c.authority, t)
 		var cond := Weirs.condition(c.world, wb, c.authority.clock.hours)
-		return ["RMB", "Mend the weir hurdle with fresh withies (%d%% sound)" % roundi(cond * 100.0), cond < float(Weirs.cfg().get("mend_below", 0.9))]
+		return ["RMB", "Mend the weir hurdle with fresh willow rods (%d%% sound)" % roundi(cond * 100.0), cond < float(Weirs.cfg().get("mend_below", 0.9))]
 	if Paint.wants_mix(c.authority, c.pid, item, t):
 		return ["RMB", "Stir the powder into water: water paint", true]
 	if Paint.wants_scrape(c.authority, item, t):
@@ -17,7 +17,7 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 	if Paint.wants_tint(c.authority, item, t):
 		return ["RMB", "Rub the paint in: tint it", true]
 	if FoodLiquids.wants_lamp(c.authority, st, t):
-		return ["RMB", "Pour rendered fat into the lamp", true]
+		return ["RMB", "Pour the %s into the lamp" % Liquids.name_of(st), true]
 	if t.get("kind", "") == "entity" and FoodLiquids.wants_melt(c.authority, c.pid, item, c.entities.get_entity(t["id"])):
 		return ["RMB", "Melt it into your container as rendered fat", true]
 	return []

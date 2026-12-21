@@ -72,8 +72,9 @@ when this file and they disagree, they win. Keep this file in step with them
   graphics card's descriptor heap on long runs (trees and water vanished).
 - Keep draw calls down: things the world has many of share a mesh per size
   or shape too (the renderer instances the same mesh and material), and
-  MultiMeshes are joined over wide areas (`TileBatches`, `LogBatches`), never one
-  per small group: the engine's draw step grows with draws, not triangles.
+  MultiMeshes and the ground's middle-distance chunks are joined over wide
+  areas (`TileBatches`, `LogBatches`, `GroundGroups`), never one per small
+  group: the engine's draw step grows with draws, not triangles.
 - Mind video memory (6 GB cards): don't keep a whole copy of a mesh per
   variant on the graphics card; vary it in the shader by an instance
   parameter (tree trunk steps, `TreeGirth`). Build many small meshes indexed
@@ -97,6 +98,9 @@ when this file and they disagree, they win. Keep this file in step with them
   or `lap`, so the F10 report shows its time.
 - Read generator column data with `VoxelWorld.column(cc)` (or gen_height,
   wdist...), never `world.columns[cc]`: far columns are kept packed.
+- Far from every player the host lets go of untouched generated trees,
+  plants, items and logs (`FarEntities`): don't keep a generated id to look
+  up far away later.
 - Reading an unfilled chunk column fills it on the spot (5-20 ms): check
   `VoxelWorld.filled` / generator data first, or `prefill` an area on all
   threads (while playing: `prefill_start`, then `prefill_poll` later,

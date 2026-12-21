@@ -72,10 +72,10 @@
 
 		"nettle": {"name": "Nettle fibre", "category": "fibre",
 			"traits": {"tensile": 72, "flexibility": 85, "decay_resistance": 40, "workability": 60}},
-		"willow_bast": {"name": "Willow bast (inner bark)", "category": "fibre", "traits": {"tensile": 60, "flexibility": 80, "decay_resistance": 45, "workability": 65}},
+		"willow_bast": {"name": "Willow inner bark", "category": "fibre", "traits": {"tensile": 60, "flexibility": 80, "decay_resistance": 45, "workability": 65}},
 		"flax": {"name": "Flax (linen)", "category": "fibre", "_about": "Wild flax stalks retted on the ground (Block, question 1492): long, fine and strong, the finest thread (linen) and good twine.", "traits": {"tensile": 82, "flexibility": 80, "decay_resistance": 50, "workability": 85}},
-		"milkweed": {"name": "Milkweed fibre", "category": "fibre", "_about": "The bast of dead milkweed stalks (Block, question 1492): the strongest plant cord, best hand-twisted.", "traits": {"tensile": 88, "flexibility": 82, "decay_resistance": 45, "workability": 70}},
-		"elm_bast": {"name": "Elm bast (inner bark)", "category": "fibre", "_about": "Inner bark peeled from an elm and retted (Block, question 1492): coarse, stiff and lasting, a rope fibre.", "traits": {"tensile": 78, "flexibility": 62, "decay_resistance": 62, "workability": 50}},
+		"milkweed": {"name": "Milkweed fibre", "category": "fibre", "_about": "The inner bark of dead milkweed stalks (Block, question 1492): the strongest plant cord, best hand-twisted.", "traits": {"tensile": 88, "flexibility": 82, "decay_resistance": 45, "workability": 70}},
+		"elm_bast": {"name": "Elm inner bark", "category": "fibre", "_about": "Inner bark peeled from an elm and retted (Block, question 1492): coarse, stiff and lasting, a rope fibre.", "traits": {"tensile": 78, "flexibility": 62, "decay_resistance": 62, "workability": 50}},
 		"wool": {"name": "Sheep's wool", "category": "fibre", "_about": "Raw wool plucked from a moulting kept sheep (Husbandry), spun on the drop spindle (Spinning, question 332).", "traits": {"tensile": 50, "flexibility": 92, "decay_resistance": 55, "workability": 88}},
 		"sinew": {"name": "Sinew", "category": "fibre", "traits": {"tensile": 90, "flexibility": 80, "decay_resistance": 35, "workability": 55}},
 		"spruce_root": {"name": "Spruce root", "category": "fibre",
@@ -89,8 +89,8 @@
 			"traits": {"hardness": 35, "toughness": 20, "fracture": 40, "workability": 20, "density": 2700}},
 		"reed": {"name": "Reed", "category": "fibre", "traits": {"tensile": 40, "flexibility": 45, "decay_resistance": 55, "workability": 70}},
 		"rush": {"name": "Rush", "category": "fibre", "traits": {"tensile": 35, "flexibility": 80, "decay_resistance": 30, "workability": 85}},
-		"rawhide": {"name": "Rawhide thong", "category": "fibre", "traits": {"tensile": 85, "flexibility": 45, "decay_resistance": 50, "workability": 50}},
-		"sphagnum": {"name": "Sphagnum moss", "category": "fibre", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 80, "workability": 90}},
+		"rawhide": {"name": "Rawhide strip", "category": "fibre", "traits": {"tensile": 85, "flexibility": 45, "decay_resistance": 50, "workability": 50}},
+		"sphagnum": {"name": "Bog moss (sphagnum)", "category": "fibre", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 80, "workability": 90}},
 
 		"hare_hide": {"name": "Hare skin", "category": "hide", "traits": {"toughness": 25, "flexibility": 85, "tensile": 30, "decay_resistance": 30, "warmth": 70}},
 		"wolf_hide": {"name": "Wolf hide", "category": "hide", "traits": {"toughness": 70, "flexibility": 70, "tensile": 70, "decay_resistance": 40, "warmth": 85}},
@@ -121,7 +121,7 @@
 			"green": {"name": "Green", "moisture": 60, "mult": {"hardness": 0.85, "toughness": 0.9, "flexibility": 1.15, "workability": 1.25, "heat_value": 0.5}},
 			"seasoned": {"name": "Seasoned (dry)", "moisture": 15, "mult": {}},
 			"deadwood": {"name": "Dead, sound", "moisture": 20, "mult": {"toughness": 0.85, "flexibility": 0.8}},
-			"punky": {"name": "Punky (rotting)", "moisture": 45, "mult": {"hardness": 0.4, "toughness": 0.35, "flexibility": 0.5, "heat_value": 0.4}}
+			"punky": {"name": "Rotting", "moisture": 45, "mult": {"hardness": 0.4, "toughness": 0.35, "flexibility": 0.5, "heat_value": 0.4}}
 		},
 		"stone": {
 			"sound": {"name": "Sound", "mult": {}},
@@ -131,7 +131,7 @@
 		},
 		"fibre": {
 			"fresh": {"name": "Fresh", "mult": {"tensile": 0.8, "decay_resistance": 0.7}},
-			"retted": {"name": "Retted and dried", "mult": {}},
+			"retted": {"name": "Soaked and dried (retted)", "mult": {}},
 			"rotten": {"name": "Rotten", "mult": {"tensile": 0.4, "flexibility": 0.6}}
 		},
 		"hide": {
@@ -168,7 +168,7 @@
 		"spade_blade": {"name": "Spade blade", "category": "wood", "weights": {"hardness": 0.45, "toughness": 0.55}},
 		"haft": {"name": "Haft", "category": "wood", "weights": {"toughness": 0.55, "flexibility": 0.45}},
 		"club": {"name": "Club wood", "category": "wood", "weights": {"hardness": 0.4, "toughness": 0.6}},
-		"withy": {"name": "Withy", "category": "wood", "weights": {"flexibility": 0.7, "toughness": 0.3}},
+		"withy": {"name": "Willow rod", "category": "wood", "weights": {"flexibility": 0.7, "toughness": 0.3}},
 		"bow_limb": {"name": "Bow limb", "category": "wood", "weights": {"flexibility": 0.5, "toughness": 0.35, "hardness": 0.15}},
 		"shaft": {"name": "Shaft", "category": "wood", "weights": {"toughness": 0.5, "flexibility": 0.3, "hardness": 0.2}},
 		"cutting_edge": {"name": "Cutting edge", "category": "stone", "also": ["bone", "metal"], "weights": {"fracture": 0.55, "hardness": 0.45},

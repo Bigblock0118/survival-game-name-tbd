@@ -26,7 +26,7 @@ extends RefCounted
 ## the parts' old fixed budgets. Kept in Engine metadata, like FrameTimes.
 
 const META := "survival_frame_budget"
-const TARGET_FPS := 60          # the frame target when no frame limit is set (open question 903)
+const TARGET_FPS := 60          # the frame target when no frame limit is set and the option isn't known (the Graphics option "Frame target" defaults to it; question 903)
 const MIN_US := 3000            # background work always gets this much a frame
 const MAX_US := 14000           # and never more than this
 const SAFETY_US := 1500         # left free for input, sound and the unexpected
@@ -58,12 +58,20 @@ static func active() -> bool:
 
 
 ## The frame time to aim for, in microseconds: the frame limit if one is set,
-## else TARGET_FPS.
+## else the Graphics option "Frame target" (60 FPS unless changed; Block,
+## question 903: a separate option for the rate background work fills up to).
 static func target_us() -> int:
 	var fps := Engine.max_fps
 	if fps <= 0:
-		fps = TARGET_FPS
+		fps = target_fps()
 	return int(1000000.0 / float(fps))
+
+
+## The frame rate the Graphics option "Frame target" asks background work to
+## fill up to when no frame limit is set.
+static func target_fps() -> int:
+	var fps := int(GameSettings.get_value("graphics", "frame_target"))
+	return fps if fps > 0 else TARGET_FPS
 
 
 ## A new frame: work out its pool from how long the rest of the last frame

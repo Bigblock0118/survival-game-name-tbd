@@ -174,9 +174,9 @@ static func _building(t) -> void:
 	var h := ProgressHints.new(false)
 	var fire := {"fire": true}
 	h.hint(_f({"billet": 1}, fire))   # a fire and raw timber: the shelter comes next
-	t.check(h.hint(_f({}, fire))["id"] == "shelter_poles" and h.hint(_f({}, fire))["text"].contains("withies"),
-		"after a fire, the shelter hint starts with poles and withies from hazel and willow")
-	t.check(h.hint(_f({"withies": 12, "pole": 3}, fire))["id"] == "shelter_wattle", "poles and withies: a wattle panel next")
+	t.check(h.hint(_f({}, fire))["id"] == "shelter_poles" and h.hint(_f({}, fire))["text"].contains("willow rods"),
+		"after a fire, the shelter hint starts with poles and willow rods from hazel and willow")
+	t.check(h.hint(_f({"withies": 12, "pole": 3}, fire))["id"] == "shelter_wattle", "poles and willow rods: a wattle panel next")
 	var wf := h.hint(_f({"wattle_panel": 2}, fire))
 	t.check(wf["id"] == "shelter_frame" and wf["text"].contains("rafter") and wf["text"].contains("beam"),
 		"walls: a rafter or hewn beam for the roof next")

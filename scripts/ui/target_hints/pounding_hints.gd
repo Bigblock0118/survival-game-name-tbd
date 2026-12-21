@@ -23,7 +23,7 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		var names: Array[String] = []
 		for t in tools:
 			names.append(ItemDefs.item_name(str(t)).to_lower())
-		var verb := str({"beat": "Thresh: beat with a", "toss": "Winnow: toss in a", "crush": "Crush with a"}.get(str(s), str(s)))
+		var verb := str({"beat": "Thresh: beat with a", "toss": "Toss in a", "crush": "Crush with a", "rub": "Grind: rub with a"}.get(str(s), str(s)))
 		if mine == str(s):
 			b.acts.append(["Hold LMB", "%s %s" % [verb, ItemDefs.item_name(held).to_lower()], true])
 		else:
@@ -31,8 +31,9 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	if kind == Pounding.FLOOR and mine == "toss":
 		var w: Dictionary = steps["toss"].get("wind", {})
 		if not w.is_empty() and c.clock != null:
-			var ms := float(Wind.at(c.clock.hours, Weather.place(c.world, e["pos"])).get("speed_ms", 0.0))
-			b.info += "  ·  " + ("a good breeze for winnowing" if Pounding.wind_mult_at(ms, w) >= 1.0 else "little wind: winnowing is slow")
+			var ms := Pounding.wind_ms(c.authority, e["pos"])
+			var still := "still air indoors: tossing is slow" if Pounding.indoors(c.world, e["pos"]) else "little wind: tossing is slow"
+			b.info += "  ·  " + ("a good breeze for tossing the grain" if Pounding.wind_mult_at(ms, w) >= 1.0 else still)
 	var empty: bool = (e["heap"] as Array).is_empty()
 	var what := "Take it up" if empty else "Take what's on it"
 	if empty and (e["stack"] as Dictionary).is_empty():
@@ -56,7 +57,8 @@ static func rmb_load(c: HintCtx, t: Dictionary, st: Dictionary, item: String, na
 ## or set the crushing stone down.
 static func rmb_set_down(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if Pounding.is_stone_item(item):
-		return ["RMB", "Set the crushing stone down here", t.get("kind", "") == "voxel"]
+		var sk := Pounding.stone_kind_of(item)
+		return ["RMB", "Set the %s down here" % str(Pounding.kind_cfg(sk).get("name", "stone")).to_lower(), t.get("kind", "") == "voxel"]
 	if Pounding.wants_floor(c.authority, item, t):
 		var on := "the ground"
 		if t.get("kind", "") == "entity":

@@ -698,7 +698,7 @@ static func aabb_of(e: Dictionary) -> AABB:
 static func describe(a: GameAuthority, e: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var kind := str(e.get("kind", ""))
-	out.append({"shaft": "Line shaft", "gear": "Gear box", "pulley": "Belt pulley", "clutch": "Clutch"}.get(kind, "Shaft"))
+	out.append({"shaft": "Drive shaft", "gear": "Gear box", "pulley": "Belt pulley", "clutch": "Clutch"}.get(kind, "Shaft"))
 	if kind == "clutch":
 		var by_mill := mill_beside(a, e) > 0
 		if engaged(e):

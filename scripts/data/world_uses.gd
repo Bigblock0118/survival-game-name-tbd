@@ -57,8 +57,8 @@ static func leads(iid: String, linker := Callable()) -> Array[Dictionary]:
 	if grinds != "":
 		out.append({"name": ItemDefs.item_name(grinds).to_lower(), "text": "ground in a mortar into %s" % ln.call("item:" + grinds, ItemDefs.item_name(grinds).to_lower())})
 	# Threshed, winnowed or crushed (Pounding; Block, questions 1480 and 1485).
-	for pk in [["threshes_into", "beaten on a threshing floor into %s"], ["winnows_into", "winnowed in a basket into %s"],
-			["crushes_into", "crushed on a crushing stone into %s"]]:
+	for pk in [["threshes_into", "beaten on a threshing floor into %s"], ["winnows_into", "tossed in a basket into %s"],
+			["crushes_into", "crushed on a crushing stone into %s"], ["rubs_into", "ground on a saddle quern into %s"]]:
 		var hw: Dictionary = Pounding.how(iid, str(pk[0]))
 		if not hw.is_empty():
 			var mk := str(hw["item"])

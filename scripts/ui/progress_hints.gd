@@ -165,7 +165,7 @@ static func text_for(step: String, f: Dictionary) -> String:
 	var pos: Vector3 = f.get("pos", Vector3.ZERO)
 	match step:
 		"sticks":
-			return "Pick up fallen sticks under the trees (E): look for dry ones, not punky or green."
+			return "Pick up fallen sticks under the trees (E): look for dry ones, not rotting or green."
 		"digging_stick":
 			if held == "stick" and str(f.get("aim", "")) == "voxel":
 				return "Lay this stick on the ground (RMB), press E on it and make a digging stick."
@@ -206,7 +206,7 @@ static func text_for(step: String, f: Dictionary) -> String:
 				return "A fired pot knocked into sherds and ground to grog, kneaded into clay, makes fireclay."
 			return "Fireclay coiled into a small, thick cup and pit-fired would make a crucible to melt copper in."
 		"mould":
-			return "A hollow pecked into a sandstone slab, or cut in clay and fired, would give molten copper a shape."
+			return "A hollow chipped into a sandstone slab, or cut in clay and fired, would give molten copper a shape."
 		"casting":
 			return "Ore in a crucible deep in charcoal glows yellow-white when the copper runs; pour it, holding tongs."
 	return ""
@@ -232,8 +232,8 @@ static func shelter_hint(have: Dictionary) -> Array:
 	if walls or frame or cover:
 		return ["shelter", "Walls all round and a roof overhead would hold the night's warmth."]
 	if int(have.get("withies", 0)) > 0 and int(have.get("pole", 0)) > 0:
-		return ["shelter_wattle", "Withies woven between poles make a wattle panel, a wall for a shelter."]
-	return ["shelter_poles", "Hazel and willow shoots, cut with a flake or axe, give poles and withies for wattle walls."]
+		return ["shelter_wattle", "Willow rods woven between poles make a wattle panel, a wall for a shelter."]
+	return ["shelter_poles", "Hazel and willow shoots, cut with a flake or axe, give poles and willow rods for wattle walls."]
 
 
 ## Steps on the way to the first fire (they say "Before dark" in the evening).

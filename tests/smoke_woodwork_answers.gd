@@ -170,7 +170,7 @@ static func _hauler_log(t, a: GameAuthority, ents: EntityManager, site: Vector3i
 	var r := a.request_place(1, "", t._top_target(site))
 	var hid: int = r.get("id", -1)
 	var he := ents.get_entity(hid)
-	t.check(Haulers.is_hauler(he), "a travois is set down for the log test (%s)" % str(r.get("reason", "")))
+	t.check(Haulers.is_hauler(he), "a pole drag sled is set down for the log test (%s)" % str(r.get("reason", "")))
 	if he.is_empty():
 		return
 	var lid := _log(ents, ground + Vector3(-1, 0, 1), 2.5, 0.2)
@@ -186,7 +186,7 @@ static func _hauler_log(t, a: GameAuthority, ents: EntityManager, site: Vector3i
 	t._select("cordage")
 	r = a.request_place(1, "", {"kind": "entity", "id": lid})
 	t.check(r.get("action", "") == "lash" and ents.get_entity(lid).is_empty() and he.has("log") and t._have("cordage") == 2,
-		"cordage right-clicked on a log lashes it onto the hitched travois (%s)" % str(r))
+		"cordage right-clicked on a log lashes it onto the hitched pole drag sled (%s)" % str(r))
 	var kg := Haulers.log_kg(lg)
 	t.check(absf(Haulers.load_kg(he) - empty_kg - kg) < 0.01 and kg > 100.0, "the log adds its weight by length and species (%s)" % Units.mass(kg))
 	var dry := lg.duplicate(true)
@@ -197,13 +197,13 @@ static func _hauler_log(t, a: GameAuthority, ents: EntityManager, site: Vector3i
 	t.check(Haulers.speed_mult(a, 1) < empty_speed, "a log on it slows the puller")
 	var long := _log(ents, ground + Vector3(-1, 0, 2), 4.0, 0.2)
 	r = a.request_place(1, "", {"kind": "entity", "id": long})
-	t.check(not r.get("ok", true), "only one log at a time, and a travois takes at most %s" % Units.length(float(Haulers.haul_cfg("travois")["log_max_m"]), 0))
+	t.check(not r.get("ok", true), "only one log at a time, and a pole drag sled takes at most %s" % Units.length(float(Haulers.haul_cfg("travois")["log_max_m"]), 0))
 	ents.remove(long)
 	r = a.request_place(1, "", {"kind": "entity", "id": hid})
 	var back := ents.get_entity(int(r.get("id", -1)))
 	t.check(r.get("action", "") == "unlash" and not he.has("log") and str(back.get("type", "")) == "log"
 		and float(back.get("length", 0.0)) == 2.5 and str(back.get("species", "")) == "oak",
-		"cordage on the travois again cuts the log loose beside it")
+		"cordage on the pole drag sled again cuts the log loose beside it")
 	# The "Cut loose" button (Kyle, question 402): the same, from the open panel.
 	if not back.is_empty():
 		t._select("cordage")
@@ -227,6 +227,6 @@ static func _hauler_log(t, a: GameAuthority, ents: EntityManager, site: Vector3i
 	if not back.is_empty():
 		ents.remove(int(back["id"]))
 	t.check(float(Haulers.haul_cfg("plank_sledge")["log_max_m"]) > float(Haulers.haul_cfg("travois")["log_max_m"]),
-		"the sledge takes longer logs than the travois")
+		"the sledge takes longer logs than the pole drag sled")
 	Haulers.unhitch(a, 1)
 	ents.remove(hid)

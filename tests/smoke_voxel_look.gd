@@ -110,7 +110,7 @@ static func run(t) -> void:
 				or ab.size.y < 0.1 or ab.size.y > 0.22 or ab.size.x < 0.4 or ab.size.x > 0.65 or Vector2(ab.get_center().x, ab.get_center().z).length() > 0.05:
 			moss_bad.append("%s %s" % [mp, ab])
 	t.check(moss.get("near", []).size() == 2 and moss_bad.is_empty(),
-		"sphagnum moss is drawn near as two low voxel cushions about half a metre across, on the ground (%s)" % ", ".join(moss_bad))
+		"bog moss is drawn near as two low voxel cushions about half a metre across, on the ground (%s)" % ", ".join(moss_bad))
 	var torch := HeldModels.build("pitch_torch", func(_l: Array) -> Material: return StandardMaterial3D.new())
 	t.check(torch != null and torch.find_child("voxel_pitch_torch", true, false) != null and torch.find_child("flame_at", true, false) != null,
 		"a held pitch torch is its voxel model, with its flame at the top")

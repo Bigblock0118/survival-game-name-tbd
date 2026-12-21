@@ -185,6 +185,13 @@ static func run(t, site: Vector3i) -> void:
 	wv.update(windy_h, here, 0.5, 180.0)
 	t.check(wv.strength > 0.0 and is_equal_approx(wv.strength, clampf(float(Wind.at(windy_h, Weather.place(wv.world, here))["mean_ms"]) / WeatherView.STRENGTH_FULL_MS, 0.0, 1.0)),
 		"WeatherView passes the local wind (question 203) to the shaders")
+	# The far plane cuts away whatever of the cloud deck reaches past it,
+	# which leaves a hole in the clouds overhead (Kyle, 2026-12-21).
+	var deck_far := 0.0
+	for v in (wv.clouds.mesh as SphereMesh).get_mesh_arrays()[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+		deck_far = maxf(deck_far, (wv.clouds.global_transform * v).distance_to(wv.clouds.global_position))
+	t.check(wv.clouds.visible and deck_far > 90.0 and deck_far < 180.0,
+		"the whole cloud deck is inside the camera's far plane (%.0f of 180 m)" % deck_far)
 	wv.queue_free()
 
 	# --- F6 weather and season controls (Block, 2026-12-18) --------------------

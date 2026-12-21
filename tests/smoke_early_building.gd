@@ -201,7 +201,7 @@ static func _finishes(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> voi
 			"%d × %s chinks a log wall, which keeps more heat in (%s)" % [per, item, str(r.get("reason", ""))])
 		t.tick(5000)
 		r = Shapes.take_down(a, 1, lb * 2)
-		t.check(r.get("ok", false) and t._have("wall_log") == 1, "a chinked log wall gives its wall log back")
+		t.check(r.get("ok", false) and t._have("wall_log") == 1, "a packed log wall gives its wall log back")
 		t._clear_inv()
 
 

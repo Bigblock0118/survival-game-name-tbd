@@ -70,7 +70,7 @@ static func apply(a: GameAuthority, pid: int, addr: String, item: String, target
 	a.inventory_changed.emit(pid)
 	Roofs._swap(a, at, ns)   # keeps the placed piece's item
 	var name := VoxelDefs.material_name(ns).to_lower()
-	a.feedback.emit(pid, "%s: %s now." % ["Daubed" if str(f["makes"]) == "daubed_wall" else "Chinked", name])
+	a.feedback.emit(pid, "%s: %s now." % ["Daubed" if str(f["makes"]) == "daubed_wall" else "Packed", name])
 	return {"ok": true, "action": "finish", "block": at, "position": Vector3(at) + Vector3(0.5, 0.5, 0.5), "made": str(f["makes"])}
 
 
@@ -104,5 +104,5 @@ static func hint(a: GameAuthority, item: String, target: Dictionary) -> Array:
 	if bool(f.get("cell", false)):
 		verb = "Pack the dry stone joints"
 	elif str(f["makes"]) != "daubed_wall":
-		verb = "Chink the log wall"
+		verb = "Pack the gaps in the log wall"
 	return ["RMB", "%s (%d × %s)" % [verb, int(f.get("per_block", 1)), ItemDefs.item_name(item).to_lower()], true]

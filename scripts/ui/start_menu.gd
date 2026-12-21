@@ -377,9 +377,13 @@ func _world_row(w: Dictionary) -> Control:
 		_button("Delete", really, row).name = "ConfirmDelete"
 		_button("Keep", keep, row)
 		return card
-	var load_btn := _button("Load", func(): _play(w, SaveSlots.newest_save(id)), row)
-	load_btn.name = "Load"
-	load_btn.disabled = not bool(w["loadable"])
+	if bool(w["lookable"]):
+		# An ended one-life world opens to look around, not to play (Block, question 1391).
+		_button("Look around", func(): look_around(w), row).name = "LookAround"
+	else:
+		var load_btn := _button("Load", func(): _play(w, SaveSlots.newest_save(id)), row)
+		load_btn.name = "Load"
+		load_btn.disabled = not bool(w["loadable"])
 	var all := SaveSlots.saves(id)
 	if all.size() > 1 and not bool(w["one_life"]):   # no going back to an older save in a one-life world
 		# The world's save and its last few autosaves (Block, question 753).
@@ -466,6 +470,17 @@ func _play(w: Dictionary, path: String) -> void:
 	if path == "":
 		path = SaveSlots.newest_save(w["id"])
 	_start({"world": w["id"], "load": path, "seed": int(w["seed"])})
+
+
+## An ended one-life world: its last save, opened only to look around (the
+## game flies freely and never saves or hosts it; question 1391). Never hosted.
+func look_around(w: Dictionary) -> void:
+	if w.is_empty() or not bool(w.get("lookable", false)):
+		return
+	var was_host := host_on
+	host_on = false
+	_start({"world": w["id"], "load": SaveSlots.newest_save(w["id"]), "seed": int(w["seed"]), "look": true})
+	host_on = was_host
 
 
 func _start(l: Dictionary) -> void:

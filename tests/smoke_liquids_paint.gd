@@ -303,11 +303,11 @@ static func _weirs(t, a: GameAuthority, w: VoxelWorld) -> void:
 	a.clock.hours = h0 + life * 0.5
 	a.give(1, "withies", 2)
 	t._select("withies")
-	t.check(Weirs.wants_mend(a, "withies", wt) and RightClick.sends(a, 1, "withies", wt), "withies right-clicked at a weir mend it")
+	t.check(Weirs.wants_mend(a, "withies", wt) and RightClick.sends(a, 1, "withies", wt), "willow rods right-clicked at a weir mend it")
 	a.players[1]["last_swing"] = -1000000
 	r = a.request_place(1, "", wt)
 	t.check(r.get("action", "") == "mend_weir" and Weirs.condition(w, bed, a.clock.hours) > 0.99 and a.count_item(1, "withies") == 0,
-		"mending with 2 withies makes it sound again (%s)" % r.get("reason", ""))
+		"mending with 2 willow rods makes it sound again (%s)" % r.get("reason", ""))
 	# Left unmended, it washes out.
 	a.clock.hours += life + 1.0
 	t.check(Weirs.condition(w, bed, a.clock.hours) == 0.0, "unmended, its condition runs out")

@@ -70,7 +70,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		var hour := int(floor(float(e["raid_h"])))
 		var near_player := false
 		for pid in a.players:
-			if (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) < float(c["player_m"]):
+			if not OneLife.is_out(a, pid) and (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) < float(c["player_m"]):
 				near_player = true
 		if near_player:
 			continue
@@ -115,7 +115,7 @@ static func ground_exposed(a: GameAuthority, e: Dictionary) -> bool:
 	var pos: Vector3 = e["pos"]
 	var pm := float(cfg()["player_m"])
 	for pid in a.players:
-		if (a.players[pid]["pos"] as Vector3).distance_to(pos) < pm:
+		if not OneLife.is_out(a, pid) and (a.players[pid]["pos"] as Vector3).distance_to(pos) < pm:
 			return false
 	return not Husbandry.dog_near(a, pos)
 
