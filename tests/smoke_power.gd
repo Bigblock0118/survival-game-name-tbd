@@ -33,13 +33,15 @@ static func run(t, site: Vector3i) -> void:
 
 
 static func _numbers(t) -> void:
-	for rid in ["line_shaft", "gear_box", "belt_pulley", "drive_clutch", "stamp_mill", "saw_mill", "threshing_drum", "rope_walk_jack"]:
+	for rid in ["line_shaft", "gear_box", "belt_pulley", "drive_clutch", "stamp_mill", "saw_mill", "threshing_drum", "rope_walk_jack", "copper_shaft", "copper_gear_box"]:
 		var r := GameData.recipe(rid)
 		t.check(not r.is_empty() and str(r["output"]) == rid, "%s has a recipe" % rid)
 		if r.is_empty():
 			continue
 		var first: Dictionary = Crafting.stages(r)[0]
-		if DriveTrain.is_drive_item(rid):
+		if rid.begins_with("copper_"):
+			t.check(Crafting.stages(r).any(func(sg: Dictionary) -> bool: return (sg.get("uses", {}) as Dictionary).has("copper_cake")), "%s is cast from copper ingots" % rid)
+		elif DriveTrain.is_drive_item(rid):
 			# Block, question 1524: wooden shafts and gears now, with stone tools.
 			t.check(Crafting.tool_ok(first, "hafted_stone_adze"), "%s: hewn with a stone adze" % rid)
 		else:
@@ -50,6 +52,15 @@ static func _numbers(t) -> void:
 		and DriveTrain.is_drive_item("drive_clutch") and not DriveTrain.is_drive_item("stamp_mill"), "shafts, gear boxes, pulleys and clutches are drive pieces")
 	t.check(Machines.is_machine_item("stamp_mill") and Machines.is_machine_item("threshing_drum") and Machines.is_machine_item("rope_walk_jack")
 		and Machines.is_machine_item("saw_mill"), "the stamp mill, threshing drum, rope-making frame and saw mill are machines")
+	# Block, question 1733 (b): metal shafts and gears sooner, in cast copper.
+	var cs := {"type": DriveTrain.TYPE, "kind": DriveTrain.kind_of_item("copper_shaft"), "stack": Quality.make_stack("copper_shaft")}
+	var cg := {"type": DriveTrain.TYPE, "kind": DriveTrain.kind_of_item("copper_gear_box"), "stack": Quality.make_stack("copper_gear_box")}
+	var ws := {"type": DriveTrain.TYPE, "kind": "shaft", "stack": Quality.make_stack("line_shaft")}
+	t.check(DriveTrain.is_drive_item("copper_shaft") and DriveTrain.is_drive_item("copper_gear_box") and str(cs["kind"]) == "shaft" and str(cg["kind"]) == "gear",
+		"copper shafts and gear boxes are drive pieces")
+	t.check(DriveTrain.carries_w(cs) >= 4.0 * DriveTrain.carries_w(ws) and DriveTrain.carries_w(cg) == DriveTrain.carries_w(cs),
+		"cast copper shafts and gears carry far more than wooden ones (%.0f W against %.0f W)" % [DriveTrain.carries_w(cs), DriveTrain.carries_w(ws)])
+	t.check(DriveViews._metal(cs) == ".copper" and DriveViews._metal(cg) == ".copper" and DriveViews._metal(ws) == "", "copper pieces draw their copper parts")
 	t.check(Machines.lays_at_once(4.0) == 1 and Machines.lays_at_once(12.0) == 3 and Machines.lays_at_once(13.9) == 3,
 		"a rope walk lays one rope for every 4 m of walk")
 
@@ -470,7 +481,7 @@ static func _clear_clutch(t, a: GameAuthority, mid: int, cid: int, sid: int) -> 
 static func _views(t) -> void:
 	DriveViews.prewarm()
 	for key in ["bearings", "shaft", "gear.frame", "gear.cog", "pulley.wheel", "rope", "stamp.frame", "stamp.cams", "stamp.stem",
-			"thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "saw.frame", "saw.crank", "saw.sash", "saw.log", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
+			"shaft.copper", "gear.cog.copper", "thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "saw.frame", "saw.crank", "saw.sash", "saw.log", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
 		var m := DriveViews.part_mesh(key)
 		t.check(m != null and m.get_surface_count() == 1, "the power part %s is one voxel mesh" % key)
 	t.check(DriveViews.part_mesh("shaft") == DriveViews.part_mesh("shaft"), "power parts are built once and shared")

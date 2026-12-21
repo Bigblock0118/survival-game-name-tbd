@@ -54,6 +54,9 @@ const SHAFT_ITEM := "line_shaft"
 const GEAR_ITEM := "gear_box"
 const PULLEY_ITEM := "belt_pulley"
 const CLUTCH_ITEM := "drive_clutch"
+## Cast copper shafts and gear boxes carry more (Block, question 1733 (b)).
+const COPPER_SHAFT_ITEM := "copper_shaft"
+const COPPER_GEAR_ITEM := "copper_gear_box"
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 ## Entity types that take part in a drive network.
 const NODE_TYPES := ["drive", "mill", "machine"]
@@ -64,7 +67,7 @@ static func cfg() -> Dictionary:
 
 
 static func is_drive_item(item_id: String) -> bool:
-	return item_id == SHAFT_ITEM or item_id == GEAR_ITEM or item_id == PULLEY_ITEM or item_id == CLUTCH_ITEM
+	return item_id in [SHAFT_ITEM, GEAR_ITEM, PULLEY_ITEM, CLUTCH_ITEM, COPPER_SHAFT_ITEM, COPPER_GEAR_ITEM]
 
 
 static func is_drive(e: Dictionary) -> bool:
@@ -73,7 +76,7 @@ static func is_drive(e: Dictionary) -> bool:
 
 static func kind_of_item(item_id: String) -> String:
 	match item_id:
-		GEAR_ITEM:
+		GEAR_ITEM, COPPER_GEAR_ITEM:
 			return "gear"
 		PULLEY_ITEM:
 			return "pulley"
@@ -698,7 +701,11 @@ static func aabb_of(e: Dictionary) -> AABB:
 static func describe(a: GameAuthority, e: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var kind := str(e.get("kind", ""))
-	out.append({"shaft": "Drive shaft", "gear": "Gear box", "pulley": "Belt pulley", "clutch": "Clutch"}.get(kind, "Shaft"))
+	var it := str((e.get("stack", {}) as Dictionary).get("item", ""))
+	if it == COPPER_SHAFT_ITEM or it == COPPER_GEAR_ITEM:
+		out.append(str(GameData.item(it).get("name", "Shaft")))
+	else:
+		out.append({"shaft": "Drive shaft", "gear": "Gear box", "pulley": "Belt pulley", "clutch": "Clutch"}.get(kind, "Shaft"))
 	if kind == "clutch":
 		var by_mill := mill_beside(a, e) > 0
 		if engaged(e):
@@ -718,7 +725,7 @@ static func describe(a: GameAuthority, e: Dictionary) -> PackedStringArray:
 		if w > 0.0:
 			out.append("turning, %s from %s" % [Units.power(w), "the mill" if (net["sources"] as Array).size() == 1 else "%d mills" % (net["sources"] as Array).size()])
 			if w > float(net.get("cap_w", INF)):
-				out.append("only %s of it goes through: wooden shafts and gears carry no more" % Units.power(float(net["cap_w"])))
+				out.append("only %s of it goes through: its weakest shaft or gear carries no more" % Units.power(float(net["cap_w"])))
 		elif milling > 0:
 			out.append("still: the millstones take all the power while they grind (throw a clutch in beside the mill)")
 		else:

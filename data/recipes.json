@@ -1180,6 +1180,18 @@
 				{"verb": "Make a lantern pinion of staves between two discs", "tool": "carve", "hits": 6, "seconds": 0.8, "uses": {"plank": 1, "stake": 2}},
 				{"verb": "Frame them so the cogs mesh", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"plank": 2}}],
 			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "input"}]},
+		"copper_shaft": {"name": "Copper drive shaft (6 copper ingots, 2 stakes)", "input": "copper_cake", "output": "copper_shaft", "count": 1, "kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Melt the ingots and cast a long rod in a sand mould", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"copper_cake": 5}},
+				{"verb": "Hammer the rod true and its journals round", "tool": "hammer", "hits": 10, "seconds": 0.9},
+				{"verb": "Carve two bearing blocks to cradle its journals", "tool": "carve", "hits": 4, "seconds": 0.8, "uses": {"stake": 2}}],
+			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "input"}]},
+		"copper_gear_box": {"name": "Copper gear box (5 planks, 4 copper ingots, 2 stakes)", "input": "plank", "output": "copper_gear_box", "count": 1, "kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Cast a cog wheel and a pinion in sand moulds", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"copper_cake": 4}},
+				{"verb": "Hammer and grind the teeth true", "tool": "hammer", "hits": 10, "seconds": 0.9},
+				{"verb": "Frame them so the cogs mesh", "tool": "carve", "hits": 6, "seconds": 0.8, "uses": {"plank": 4, "stake": 2}}],
+			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "input"}, {"from": "copper_cake"}]},
 		"drive_clutch": {"name": "Clutch (1 pole, 4 stakes, 1 plank)", "input": "pole", "output": "drive_clutch", "count": 1, "kind": "steps", "tool": "",
 			"stages": [
 				{"verb": "Hew a short shaft and saw it in two", "tool": "hew", "hits": 4, "seconds": 1.0},

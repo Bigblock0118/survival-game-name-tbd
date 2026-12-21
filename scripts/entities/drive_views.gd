@@ -101,6 +101,12 @@ static func _mover(rec: Dictionary, key: String, at: Vector3, axis: Vector3, lif
 	return n
 
 
+## The part-name suffix of a metal piece's turning part (".copper"), or "".
+static func _metal(e: Dictionary) -> String:
+	var it := str((e.get("stack", {}) as Dictionary).get("item", ""))
+	return ".copper" if it.begins_with("copper_") and has_part(("gear.cog" if str(e.get("kind", "")) == "gear" else "shaft") + ".copper") else ""
+
+
 ## Set a piece's speed, sending it to its parts only when it changed.
 static func _set_rate(rec: Dictionary, rate: float) -> void:
 	if is_equal_approx(float(rec["rate"]), rate):
@@ -133,7 +139,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 		match str(e.get("kind", "")):
 			"gear":
 				frame.add_child(_node("gear.frame", true))
-				frame.add_child(_mover(rec, "gear.cog", pivot("gear.cog"), Vector3.UP))
+				frame.add_child(_mover(rec, "gear.cog" + _metal(e), pivot("gear.cog"), Vector3.UP))
 			"clutch":
 				# Thrown in, the sliding half's dogs sit between the driving
 				# half's and both shafts turn together; thrown out, the lever
@@ -163,7 +169,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 					_belt(root, e)
 			_:
 				frame.add_child(_node("bearings", true))
-				frame.add_child(_mover(rec, "shaft", pivot("shaft"), Vector3.RIGHT))
+				frame.add_child(_mover(rec, "shaft" + _metal(e), pivot("shaft"), Vector3.RIGHT))
 	else:
 		frame.rotation.y = float(e.get("yaw", 0.0)) if str(e.get("kind", "")) == "rope_walk" else (-PI * 0.5 if str(e.get("axis", "x")) == "z" else 0.0)
 		match str(e.get("kind", "")):
