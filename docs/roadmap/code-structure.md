@@ -26,6 +26,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Split up `game_authority.gd` (planned by Block; done before the rest of M4, decided by Block and agreed by Kyle).** It had grown past 1,150 lines, which made parallel work and reviews harder.
   It now keeps only the `request_*` gateway, shared checks and the wiring (about 700 lines), and forwards to focused helpers: `Digging` (cells, spade cuts, placing), `Felling` (trees), `Settling` (slumping, items settling) and `PlayerSurvival` (the M3 meters, death, eating, drinking and sleeping), besides `Gathering`, `Workpieces` and `Fires`.
   - New systems go in their own helper, not in `game_authority.gd`.
+- **Split the crosshair box out of `main.gd` (planned by Block, bug-check ranking 2026-12-21; branch `claude/project-thread-lm3bzn`):** `_target_info` (about 370 lines) and `_rmb_action` (about 150) were where every new system added lines, so parallel branches collided.
+  They now live in small per-system helpers in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), with no change to any string or to the order of the checks.
+  `tests/smoke_target_hints.gd` compares 1,748 looks with a golden file made from the old code.
+  Where to add a hint is in `docs/design/target-hints.md`.
 - **Smoke test in parallel shards (2026-12-18):** the suite outgrew CI's single 15-minute run (main's 743e05d was cut off).
   Block approved raising the cap to 1500 s (PR 166).
   On top of that, `tests/smoke_test.gd` now runs as named, timed steps after a shared setup, and CI runs four shards side by side (`--shard=I/4`, split at `SHARD_STARTS`), each passing on its own, with one `smoke` job that passes only when all four do.
@@ -100,6 +104,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     Tall grass was about 15 million triangles within 46 m, two thirds of what was drawn: it now has detail levels (`docs/design/tall-grass.md`), 4.4 million, and looks the same in the sheets in `docs/previews/grass/`.
     Wild animals more than 40 m from every player step ten times a second instead of every frame (`Animals.FAR_WILD_M`).
     Both are first drafts that may change after playtests; their distances are questions 1120 and 1121, and what was measured but not built is question 1122 (`docs/questions/q1120-performance-patch.md`).
+  - **Walk frame-time check in CI (asked for by Block, 2026-12-21; built on branch `claude/walk-frame-test`):** `tests/walk_test.gd` boots the real game on High, sprints 45 s into land not made yet and fails on a frame over 300 ms or more than 6 over 100 ms, naming the parts of the frame; CI's `walk` job runs it and the `smoke` check needs it.
+    With the camp bug of PR 337 put back it fails (worst frame 1.7 s, 138 frames over 100 ms); on main with PR 346 it passes (worst 113 ms).
+    Faster than a sprint (8 m/s) the player outruns the background region building and a region is made in one frame (7 s here): next, one shared frame budget for background work (approved by Block, measure first).
   - **Trim pass (asked for by Block, 2026-12-20, while his F10 settings run is pending; built on branch `claude/trim-frame-costs`):** calm wild animals more than 15 m from every player step ten times a second too (`Animals.calm_unseen`, `CALM_NEAR_M`, question 902), about 0.9 ms a frame less standing at the start.
     The HUD's hotbar slots (`ItemSlot.show_stack`), load bar colour and live minimap redraw only when what they show changes, instead of every frame; animal models that stand still skip their node updates (`EntityViews`).
     The HUD part saves drawing work on a real graphics setup, so it shows only in an F10 run, not in the headless probe.

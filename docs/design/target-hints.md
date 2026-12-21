@@ -1,0 +1,54 @@
+# Target box and right-click hints
+
+The box under the crosshair says what you are looking at and what each key would do there.
+Each line is `[key, text, possible]`; an impossible one says what is missing.
+It used to be one 370-line function in `main.gd` (`_target_info`) with a 150-line `_rmb_action` beside it, and every new system added lines to both, so parallel branches collided there.
+Block asked for the split on 2026-12-21 (bug-check ranking): same strings, same order, one small file per system.
+
+## Where things are
+
+- `scripts/ui/target_hints/` holds all of it; `main.gd` only points a `HintCtx` at the current look and calls `TargetHints.info`.
+- `HintCtx` is what a helper reads: the authority, entities, world, clock, the local player's id and position, whether the player has chosen to fit dry stone, the tool in hand, and `likely_craft` (cached).
+  Helpers only read; every change still goes through `GameAuthority.request_*`.
+- `HintBox` is what a target's helper fills in: `title`, `info`, `acts`.
+  A helper that has the whole answer at once (the knapping, weaving and coiling boxes) sets `early` instead.
+- `TargetHints.info(c)` handles "nothing aimed at" and water, then hands an entity to the helper for its type (one `match` line each) or the ground to `VoxelHints.fill`.
+  After that it adds the "Hold E" take-up line and the right-click line.
+- `RmbHints.action(c, t)` is the right-click line.
+  It asks each system's `rmb...` function in a fixed order, and the first that answers wins (the order is the order the checks always had: more specific first).
+  A `rmb...` function returns `null` for "not mine, ask the next one", or an Array (even an empty one) as the answer.
+
+## Helpers, one per system
+
+| File | Target lines | Right-click lines |
+| --- | --- | --- |
+| `tree_hints.gd` | trees, logs, stumps, bark | |
+| `plant_hints.gd` | wild plants, crops | |
+| `workpiece_hints.gd` | workpieces on the ground | laying a stack down to craft |
+| `fire_hints.gd` | fires | what goes on a fire, laying tinder |
+| `item_hints.gd` | things on the ground | eating, remedies, placing |
+| `woodpile_hints.gd` | woodpiles, charcoal mounds | stacking wood, earth, lighting a mound |
+| `storage_hints.gd` | placed storage | putting in, lining a pit, setting down |
+| `rack_hints.gd` | drying racks, hung cords | hanging food, hanging a cord, setting up |
+| `mortar_hints.gd` | mortars | filling, setting down |
+| `vessel_hints.gd` | tubs | tubs, water containers |
+| `sluice_hints.gd` | sluices | panning, feeding a sluice, setting one |
+| `bee_hints.gd` | beehives | |
+| `animal_hints.gd` | animals, traps, carcasses | |
+| `light_hints.gd` | torches and lamps on the ground | lighting, filling, setting down |
+| `liquid_hints.gd` | | weirs, water paint, scraping, tinting, melting fat |
+| `voxel_hints.gd` | the ground, beds, tilled soil | dry stone, quenching hot rock |
+
+## Adding a hint
+
+- A new kind of entity: write `fill(c, e, b)` in the system's own helper (a new file for a new system) and add one `match` line in `TargetHints._entity`.
+- A new right-click line: write an `rmb...` function in the system's helper and add one call in `RmbHints.action` where it should be tried.
+- Numbers with units go through `Units`, as everywhere.
+- Don't add hint code to `main.gd`.
+
+## Test
+
+`tests/smoke_target_hints.gd` looks at 58 targets (water, ground in several materials, beds, tilled soil, and every entity type in a few states) with up to 44 different things held, and compares a hash of each answer with `tests/golden/target_hints.txt` (1,748 looks).
+The golden file was written from the old `main.gd` code before the split, and the new code matched every look.
+When a hint changes on purpose, write the file again (`-- --only=smoke_target_hints --write-target-hints-golden`) and look at what changed; `--dump-target-hints=/tmp/now.txt` writes every answer in full, to diff one run against another.
+Add a target to `_targets` when you add a hint for something it doesn't cover yet.

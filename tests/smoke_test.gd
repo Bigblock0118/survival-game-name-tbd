@@ -263,6 +263,7 @@ func _steps() -> Array:
 		["test_offhand_and_maps", func() -> void: _test_offhand_and_maps(_find_flat_site(340, 300))],
 		["test_wild_foods", func() -> void: _test_wild_foods()],
 		["smoke_hints", func() -> void: load("res://tests/smoke_hints.gd").run(self)],
+		["smoke_target_hints", func() -> void: load("res://tests/smoke_target_hints.gd").run(self, _find_flat_site(270, 110))],
 		["smoke_first_day", func() -> void: load("res://tests/smoke_first_day.gd").run(self, _find_flat_site(270, 110))],
 		["smoke_camp_respawn", func() -> void: load("res://tests/smoke_camp_respawn.gd").run(self, _find_flat_site(330, 150))],
 		["smoke_discovery", func() -> void: load("res://tests/smoke_discovery.gd").run(self)],
@@ -387,6 +388,7 @@ func _steps() -> Array:
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_mining", func() -> void: load("res://tests/smoke_mining.gd").run(self, _find_flat_site(320, 140))],
 		["smoke_cold_work", func() -> void: load("res://tests/smoke_cold_work.gd").run(self, _find_flat_site(330, 150))],
+		["smoke_antler_working", func() -> void: load("res://tests/smoke_antler_working.gd").run(self, _find_flat_site(335, 160))],
 		["smoke_smelting", func() -> void: load("res://tests/smoke_smelting.gd").run(self, _find_flat_site(340, 170))],
 		["smoke_copper_tools", func() -> void: load("res://tests/smoke_copper_tools.gd").run(self, _find_flat_site(350, 190))],
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
@@ -3292,7 +3294,7 @@ func _test_crafting_depth() -> void:
 	# A sharp flake can be laid down only to knap a spear point (M4.1 tool forms), never to re-edge.
 	var sharp_choices := GameData.recipes_for_input("chert_flake").filter(func(rid: String): return GameData.recipe(rid)["kind"] != "repair")
 	sharp_choices.sort()
-	check(Crafting.refuse_lay(flake) == "" and sharp_choices == ["arrowhead", "spear_point"], "a sharp flake laid down offers a spear point or an arrowhead, not re-edging")
+	check(Crafting.refuse_lay(flake) == "" and sharp_choices == ["arrowhead", "burin", "spear_point"], "a sharp flake laid down offers a spear point, an arrowhead or a burin, not re-edging")
 	authority.inventory(1)["hotbar"][Inventory.selected(authority.inventory(1))]["dur"] = 1
 	r = authority.request_place(1, "", _top_target(Vector3i(x, y, z)))
 	id = r.get("id", -1)
