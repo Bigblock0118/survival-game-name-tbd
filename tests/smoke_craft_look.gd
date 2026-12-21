@@ -84,7 +84,7 @@ static func run(t) -> void:
 	var rind_seen := false
 	var want_tone := (WorkpieceModels.palette(s)["rind"] as Array)[0] as Color
 	for c in cols:
-		var tone := Color(want_tone.r * VoxelItems.SEEN, want_tone.g * VoxelItems.SEEN, want_tone.b * VoxelItems.SEEN)
+		var tone := VoxelItems.seen(want_tone).srgb_to_linear()
 		if absf(c.r - tone.r) + absf(c.g - tone.g) + absf(c.b - tone.b) < 0.03:
 			rind_seen = true
 			break

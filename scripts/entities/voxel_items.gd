@@ -50,6 +50,14 @@ const SHADER := "res://scripts/entities/voxel_pixel.gdshader"
 const SEEN := 0.66
 
 
+## An icon colour (sRGB) dimmed to the tone of a voxel ground item, still in
+## sRGB: what VoxelItems.material hands the shader as `albedo` (a
+## `source_color` uniform, turned linear there) and what VoxelItems.grid_mesh
+## takes for a placed piece (it turns cell colours linear itself).
+static func seen(c: Color) -> Color:
+	return Color(c.r * SEEN, c.g * SEEN, c.b * SEEN, c.a)
+
+
 
 static func _cache() -> Dictionary:
 	if not Engine.has_meta(META):
