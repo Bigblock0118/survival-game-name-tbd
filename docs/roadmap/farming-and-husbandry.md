@@ -53,6 +53,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
     Open: questions 127, 422 and 423.
 - **Threshing and winnowing (decided by Block, question 1480, 2026-12-21: beat, then winnow):** ears are beaten on a threshing floor (packed earth, rock, or a hide or mat lying on the ground) with a stick, club or mallet into husked grain and straw, and the husked grain is tossed in a winnowing basket, best in a breeze, into clean grain and chaff; ears no longer grind in the mortar.
   Built on branch `claude/project-thread-hzui8u` (`Pounding`; `docs/design/pounding.md`); open questions 1481 to 1484 and 1487 to 1489 (`docs/questions/q1480-threshing-and-crushing.md`).
+  Art (icons, ground models, the voxel floors and crushing stone) looked at and approved by Block (2026-12-21) for the next playtest.
   Next: juicing on its own branch (Block, question 1495: mash, then strain); the mechanical power thread's drum thresher works floors through `Pounding.work_step`.
 - **Husbandry** starts once animals exist: capturing and penning small animals, after fish and small game.
   It needs animal AI.
