@@ -79,6 +79,13 @@ const FADE_FROM_M := DRAW_M - FADE_BAND_M   # at the full reach, tufts start to 
 const FADE_TO_M := DRAW_M     # and none are left beyond this
 const KEEP_MARGIN_M := 8.0    # a drawn column is dropped once all of it is this far past the reach
 const KEEP_M := DRAW_M + KEEP_MARGIN_M
+const MAX_DRAW_M := 128.0     # the furthest the Grass distance option reaches (Kyle, 2026-12-21: grass further off without slowing the game; DRAW_M stays the default)
+const THIN_M := Vector2(40.0, 128.0)   # the distant tufts thin out with distance from the camera over these metres,
+const THIN_KEEP := 0.25       # down to this share of the stands at the far end, the kept ones wider (the shader's grass_thin, grass_widen)
+const THIN_WIDEN := 0.7
+const THIN_SOFT := 0.08       # a stand shrinks away over this much of the share (grass_thin_soft)
+const THIN_MARGIN_M := 1.0    # a tile is sent the tufts it could show from this much nearer (the camera is above the player's feet, and a frame's movement)
+const THIN_STEPS := 16        # a tile's distant tufts are kept in this many runs by thinning number, so a far tile is sent only the first of them (`_flush_tiles`, `_show_levels`)
 const MIN_REACH_M := 46.0     # the reach is never less than this,
 const VIEW_MARGIN_M := 16.0   # and stays this far inside the view distance (Graphics)
 const NEAR_M := 40.0          # a column with a point this near has its tufts laid out, for the near detail levels
@@ -111,7 +118,7 @@ const CELLS_FORCE_M := 1.3    # at once when it is this far (it must stay under 
 const CELLS_BUDGET_US := 50   # and otherwise a few columns a frame, for this long
 const CELLS_REST_M := 0.1     # no column is looked at until the camera has moved this far from where none was due
 const DISTANT_FILL := 0.4     # a distant tuft is this much wider for each tuft more its stand has
-const DISTANT_TILE := 2       # the distant tufts of this many chunk columns a side share one node (a 32 m tile)
+const DISTANT_TILE := 3       # the distant tufts of this many chunk columns a side share one node (a 48 m tile; 2 until grass reached 128 m, Kyle, 2026-12-21: the further reach then costs no more draw calls)
 const DREF_SEED := 1 << 24    # in a stand's distant tuft number: it is drawn as a seeded one
 const DREF_INDEX := DREF_SEED - 1
 const REGROW_SECONDS := 4.0
@@ -194,9 +201,10 @@ func setup(w: VoxelWorld, a: GameAuthority, follow: Node3D) -> void:
 ## Graphics options): the grass distance (46, 70 or 92 m, so a weaker card
 ## can pull the grass in; Block, question 1274) where the view reaches
 ## VIEW_MARGIN_M past it, less on a short view (the ground out there may not
-## be made), never under MIN_REACH_M or over DRAW_M.
+## be made), never under MIN_REACH_M or over MAX_DRAW_M (128 m, the
+## furthest choice; Kyle, 2026-12-21).
 static func reach_for(view_m: float, grass_m := DRAW_M) -> float:
-	return clampf(minf(view_m - VIEW_MARGIN_M, grass_m), MIN_REACH_M, DRAW_M)
+	return clampf(minf(view_m - VIEW_MARGIN_M, grass_m), MIN_REACH_M, MAX_DRAW_M)
 
 
 ## The reach the player's Graphics options ask for now.
@@ -1142,6 +1150,7 @@ func _draw(cc: Vector2i) -> void:
 		_show_cells(cc, col, _camera_pos())
 	# The distant tufts: drawn by the column's tile (_flush_tiles).
 	col["dbuf"] = dist
+	col.erase("dsort")
 	col["dcount"] = dist.size() / 16
 	_tiles_dirty[tile_of(cc)] = true
 	col["shown"] = -1   # _show_levels sets what is visible
@@ -1241,6 +1250,14 @@ func _show_levels() -> void:
 		if on != bool(tile["on"]):
 			tile["on"] = on
 			(tile["node"] as Node3D).visible = on
+		if on:
+			# Far off the shader draws only a share of the stands
+			# (THIN_*): send the tile no more than its nearest point
+			# can show.
+			var sent := tile_sent(tile["cuts"], thin_keep(tile_distance(tc, cam_pos) - LEVELS_STEP_M - THIN_MARGIN_M))
+			if sent != int(tile["sent"]):
+				tile["sent"] = sent
+				(tile["node"] as MultiMeshInstance3D).multimesh.visible_instance_count = sent
 
 
 ## Where the camera is (the player, when there is no camera to ask).
@@ -1450,6 +1467,73 @@ static func cell_masks(cc: Vector2i, y0: float, y1: float, cam: Vector3, margin 
 	return PackedInt32Array([m0, m1, m2])
 
 
+## The share of the distant tufts drawn d metres from the camera (the
+## shader's grass_thin): all of them up to THIN_M.x, THIN_KEEP at THIN_M.y.
+static func thin_keep(d: float) -> float:
+	return lerpf(1.0, THIN_KEEP, clampf((d - THIN_M.x) / (THIN_M.y - THIN_M.x), 0.0, 1.0))
+
+
+## A stand's thinning number, 0 to 1: it is drawn where the share kept
+## (`thin_keep`) is above it. The same wherever the stand is found from.
+static func thin_number(world_seed: int, x: int, z: int) -> float:
+	return fposmod(TallGrass.column_hash(world_seed, x, z) * 71.3, 1.0)
+
+
+## How far the camera is from the nearest point of tile tc, level with it.
+static func tile_distance(tc: Vector2i, cam: Vector3) -> float:
+	var side := float(DISTANT_TILE * VoxelDefs.CHUNK)
+	var lo := Vector2(tc.x, tc.y) * side
+	var at := Vector2(cam.x, cam.z)
+	return at.distance_to(at.clamp(lo, lo + Vector2(side, side)))
+
+
+## How many of a tile's tufts (kept in THIN_STEPS runs by thinning number,
+## `cuts` where each begins) are sent where at most the share `keep` shows.
+static func tile_sent(cuts: PackedInt32Array, keep: float) -> int:
+	return cuts[clampi(ceili(keep * float(THIN_STEPS)), 1, THIN_STEPS)]
+
+
+## Column `col`'s distant tufts in the order a tile keeps them: by thinning
+## number, in THIN_STEPS runs. [the buffer, where each run begins (in tufts,
+## THIN_STEPS + 1 numbers)]. Each tuft's colour alpha carries its number
+## (half of it, and 0.5 more once the column's laid-out tufts take over
+## nearer the camera: grass_sway.gdshaderinc). Kept with the column until it
+## is drawn again or its tufts are laid out or let go.
+func _thin_sorted(col: Dictionary) -> Array:
+	var laid := col.has("base")
+	if col.has("dsort") and bool(col["dsort"][2]) == laid:
+		return col["dsort"]
+	var dbuf: PackedFloat32Array = col["dbuf"]
+	var n := dbuf.size() / 16
+	var ws := world.world_seed
+	var keys := PackedInt64Array()
+	keys.resize(n)
+	for i in n:
+		var o := i * 16
+		keys[i] = (int(thin_number(ws, floori(dbuf[o + 3]), floori(dbuf[o + 11])) * 65535.0) << 16) | i
+	keys.sort()
+	var out := PackedFloat32Array()
+	var cuts := PackedInt32Array()
+	cuts.resize(THIN_STEPS + 1)
+	var run := 0
+	var add := 0.5 if laid else 0.0
+	for k in n:
+		var key := keys[k]
+		var num := float(key >> 16) / 65536.0
+		while run < int(num * float(THIN_STEPS)):
+			run += 1
+			cuts[run] = k
+		var o := (key & 0xffff) * 16
+		out.append_array(dbuf.slice(o, o + 16))
+		out[out.size() - 1] = add + num * 0.5
+	while run < THIN_STEPS:
+		run += 1
+		cuts[run] = n
+	var res: Array = [out, cuts, laid]
+	col["dsort"] = res
+	return res
+
+
 ## The tile chunk column cc's distant tufts are drawn in.
 static func tile_of(cc: Vector2i) -> Vector2i:
 	return Vector2i(floori(float(cc.x) / float(DISTANT_TILE)), floori(float(cc.y) / float(DISTANT_TILE)))
@@ -1468,6 +1552,7 @@ func _flush_tiles() -> void:
 		var buf := PackedFloat32Array()
 		var held := false
 		var any := false
+		var parts: Array = []   # each column's distant tufts in thinning order (`_thin_sorted`)
 		for i in DISTANT_TILE * DISTANT_TILE:
 			var cc := Vector2i(tc.x * DISTANT_TILE + i % DISTANT_TILE, tc.y * DISTANT_TILE + i / DISTANT_TILE)
 			var col: Dictionary = _cols.get(cc, {})
@@ -1475,11 +1560,17 @@ func _flush_tiles() -> void:
 				held = held or _want.has(cc)
 				continue
 			any = true
-			var at := buf.size()
-			buf.append_array(col["dbuf"])
-			if col.has("base"):
-				for o in range(at + 15, buf.size(), 16):
-					buf[o] = 1.0
+			parts.append(_thin_sorted(col))
+		# Run by run of the thinning numbers, every column's tufts of that
+		# run: the first runs are then all a far tile needs to be sent.
+		var cuts := PackedInt32Array()
+		cuts.resize(THIN_STEPS + 1)
+		for b in THIN_STEPS:
+			for part: Array in parts:
+				var pc: PackedInt32Array = part[1]
+				if pc[b + 1] > pc[b]:
+					buf.append_array((part[0] as PackedFloat32Array).slice(pc[b] * 16, pc[b + 1] * 16))
+			cuts[b + 1] = buf.size() / 16
 		if tile.is_empty():
 			if held:
 				continue
@@ -1493,10 +1584,11 @@ func _flush_tiles() -> void:
 			mm.use_colors = true
 			mm.mesh = _distant
 			node.multimesh = mm
+			node.extra_cull_margin = 1.5   # the thinned far tufts are drawn up to twice as wide (THIN_*)
 			node.visible = false
 			node.set_instance_shader_parameter("appear", 0.0)
 			add_child(node)
-			tile = {"node": node, "count": 0, "on": false}
+			tile = {"node": node, "count": 0, "on": false, "sent": -1}
 			_tiles[tc] = tile
 			_tile_appearing[tc] = 0.0
 		else:
@@ -1512,6 +1604,9 @@ func _flush_tiles() -> void:
 		if count > 0:
 			tmm.buffer = buf
 		tile["count"] = count
+		tile["cuts"] = cuts
+		tile["sent"] = -1   # the MultiMesh draws all of a new buffer until _show_levels says how much
+		tmm.visible_instance_count = -1
 		_levels_dirty = true
 
 
@@ -2063,6 +2158,10 @@ static func _material(back_only := false, level := -1) -> ShaderMaterial:
 			mat.set_shader_parameter("fade_in", bands[level - 1])
 		if level < bands.size():
 			mat.set_shader_parameter("fade_out", bands[level])
+		else:   # the distant tufts thin out further off, the kept ones wider (THIN_*)
+			mat.set_shader_parameter("grass_thin", Vector3(THIN_M.x, THIN_M.y, THIN_KEEP))
+			mat.set_shader_parameter("grass_widen", THIN_WIDEN)
+			mat.set_shader_parameter("grass_thin_soft", THIN_SOFT)
 	return mat
 
 
