@@ -401,6 +401,7 @@ static func cure_all(a: GameAuthority, hours: float, spread := false) -> void:
 	# every hour it missed when a player comes near it again (ActiveArea).
 	a.cure_total += hours
 	var cells := ActiveArea.cells(a)
+	_prune_steppers(a, cells)
 	for cell in cells:
 		# A cell never stepped before owes just this pass.
 		if not a.cell_cured.has(cell):
@@ -419,11 +420,83 @@ static func cure_cell(a: GameAuthority, cell: Vector2i) -> void:
 	if h <= 0.0:
 		return
 	Husbandry.pen_pass_begin(a)   # each pen worked out once for the cell's kept animals
-	for id in a.entities.ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL):
+	for id in steppers(a, cell):
 		var e: Dictionary = a.entities.get_entity(id)
-		if not e.is_empty() and e["type"] != "tree":   # a standing tree has nothing to step
+		if not e.is_empty():
+			cure_entity(a, id, e, h)
+	# Kept animals walk between cells without changing the cell's list
+	# (EntityManager.moved), so they are found where they stand now.
+	var corner := Vector2(cell) * ActiveArea.CELL
+	for e in a.entities.typed_shared("animal"):
+		if not Husbandry.is_kept(e):
+			continue
+		var p: Vector3 = e["pos"]
+		var id := int(e["id"])
+		if p.x >= corner.x and p.x < corner.x + ActiveArea.CELL and p.z >= corner.y and p.z < corner.y + ActiveArea.CELL \
+				and a.entities.entities.has(id):
 			cure_entity(a, id, e, h)
 	Husbandry.pen_pass_end(a)
+
+
+## Per-cell lists for `steppers` (authority meta: {"em": manager instance id,
+## "cells": {cell: [EntityManager.square_version, ids]}}).
+const STEPPERS_META := "cure_cell_steppers"
+
+
+## Ids in active-area cell `cell` that the curing pass can change, in id
+## order, kept until anything in the cell is added, removed or changed
+## (EntityManager.square_version). Most of what lies near a player can't
+## change by itself: standing trees, wild plants that haven't been picked and
+## sticks and stones (`may_step`); finding and skipping them cost about
+## 20 ms of the 22 ms pass (the efficiency audit, Block, 2026-12-21). Animals
+## are left out: wild ones aren't stepped, kept ones are found where they
+## stand (`cure_cell`).
+static func steppers(a: GameAuthority, cell: Vector2i) -> Array:
+	if not a.has_meta(STEPPERS_META) or int(a.get_meta(STEPPERS_META)["em"]) != a.entities.get_instance_id():
+		a.set_meta(STEPPERS_META, {"em": a.entities.get_instance_id(), "cells": {}})
+	var cache: Dictionary = a.get_meta(STEPPERS_META)["cells"]
+	var corner := Vector2(cell) * ActiveArea.CELL
+	var ver := a.entities.square_version(corner, ActiveArea.CELL)
+	var c = cache.get(cell)
+	if c != null and int(c[0]) == ver:
+		return c[1]
+	var ids: Array = []
+	for id in a.entities.ids_in_square(corner, ActiveArea.CELL):
+		if may_step(a, a.entities.get_entity(id)):
+			ids.append(id)
+	cache[cell] = [ver, ids]
+	return ids
+
+
+## Can the curing pass change this entity as it is now? Anything whose answer
+## can turn goes through EntityManager.changed when it does (a plant picked,
+## a container filled), which makes its cell's list again.
+static func may_step(a: GameAuthority, e: Dictionary) -> bool:
+	if e.is_empty():
+		return false
+	match e["type"]:
+		"tree", "animal":
+			return false   # a standing tree has nothing to step; animals: see cure_cell
+		"plant":
+			return bool(e.get("crop", false)) or plant_picked(e)   # a wild plant only regrows
+		"item":
+			return item_may_change(a, e)
+	return true
+
+
+## Forget the lists of cells no longer near a player (from `cure_all`).
+static func _prune_steppers(a: GameAuthority, cells: Array[Vector2i]) -> void:
+	if not a.has_meta(STEPPERS_META):
+		return
+	var cache: Dictionary = a.get_meta(STEPPERS_META)["cells"]
+	if cache.size() <= cells.size() * 2:
+		return
+	var keep := {}
+	for k in cells:
+		keep[k] = true
+	for k in cache.keys():
+		if not keep.has(k):
+			cache.erase(k)
 
 
 ## Step up to `n` active-area cells that are owed hours (the spread curing
