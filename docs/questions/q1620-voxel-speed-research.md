@@ -17,6 +17,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       It helps Kyle's card more than Block's.
       The block shader samples a texture array by world position and Kyle's one-shade-per-material change removed the random tint, so merged faces would tile and match; 0.5 m cells, water, wear marks and trail edges would limit it, and T-junction cracks need care.
       Options: (a) **wait for the measurement in question 1621, then build it for the whole faces of full blocks only if it removes a third or more of the quads** (recommended); (b) build it now; (c) leave the mesher as it is.
+      **Answered by Block (2026-12-21, on a card): (a), wait for the measurement in question 1621, then build greedy meshing for the whole faces of full blocks only if it removes a third or more of the quads.**
 1623. **Stop drawing chunks nobody can see?** Minecraft's cave culling keeps 15 bits a chunk (which pairs of its faces connect) and searches from the camera; it culls 50% to 99% of cave geometry and costs about 0.1 to 0.2 ms to update a chunk on a phone.
       Our land is mostly open and rolling, so the gain is mainly in karst caves, mines, cellars and when digging down; Godot's built-in occluders are baked from static meshes and don't suit changing voxels.
       Options: (a) **first count the hidden chunks (question 1621); if many, skip drawing chunks that are fully enclosed, then the face-connection bits on the worker threads if caves and mines need more** (recommended); (b) build the face-connection search now; (c) leave it.
