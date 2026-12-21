@@ -224,6 +224,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 0.25, 0.5))
 		"sluice":
 			return AABB(p - Vector3(0.5, 0, 0.5), Vector3(1.0, 0.35, 1.0))
+		"mill":
+			return Mills.aabb_of(e)
 		Compost.TYPE:
 			return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.5, 0.8))
 		"light":

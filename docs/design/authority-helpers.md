@@ -57,6 +57,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Liquids`
 - `Looms`
 - `Maps`
+- `Mills` (waterwheel mills and post windmills: placing, grinding grain by water or wind power)
 - `Mining`
 - `Mortars`
 - `Ownership`

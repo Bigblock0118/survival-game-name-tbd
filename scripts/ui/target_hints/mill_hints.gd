@@ -1,0 +1,25 @@
+class_name MillHints
+extends RefCounted
+## Target box lines for waterwheel mills and windmills (Mills), and the
+## right-click lines for pouring grain into the hopper and setting a mill down.
+
+
+static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
+	var ml := Mills.describe(e)
+	b.title = ml[0]
+	b.info = "  ·  ".join(ml.slice(1))
+	var nothing: bool = Mills.loaded(e) == 0 and (e.get("done", []) as Array).is_empty()
+	b.acts.append(["E", "Pick up the mill" if nothing else ("Take the flour" if not (e.get("done", []) as Array).is_empty() else "Take the grain back"), true])
+
+
+## Right-click grain onto a mill, or set a held mill down.
+static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	if c.entity_type(t) == Mills.TYPE:
+		if Mills.grinds(item):
+			return ["RMB", "Pour the %s into the hopper" % name, Mills.loaded(c.entities.get_entity(t["id"])) < int(Mills.cfg().get("hopper", 128))]
+		return ["RMB", "The millstones grind grain, acorns and dried cattail roots", false]
+	if Mills.is_mill_item(item):
+		if item == Mills.WIND_ITEM:
+			return ["RMB", "Raise the windmill here", t.get("kind", "") == "voxel"]
+		return ["RMB", "Set the mill on the bank, its wheel in the water", t.get("kind", "") == "voxel"]
+	return null

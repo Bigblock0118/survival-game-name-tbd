@@ -174,6 +174,23 @@
 			"chance": 0.03, "hours": 6.0, "health_per_hour": 5.0, "water_per_hour": 3.0, "kcal_per_hour": 60.0, "safe_flow_within": 4, "spring_within": 5.0}
 	},
 
+	"mills": {
+		"_about": "Simple waterwheels and windmills (asked for by Block, 2026-12-21; Mills). A pair of millstones grinds kj_per_kg of work into each kilogram of grain (its item weight; about what a hand quern takes); below min_w the stones don't turn and past max_w a small pair takes no more. The hopper holds hopper portions of one kind from grinds. Power is read again every sample_h game hours, and a catch-up over many hours reads it at up to max_samples points; a mill is redrawn when its power moves by redraw_share. Mills stand apart_m from each other. water: the wheel (radius_m, width_m wide, its paddles dipped dip_m) goes in water at least min_depth_m deep beside the bank (in the first such column out to reach_blocks, past a shallow edge), at most max_bank_m below the bank top; an undershot wheel needs the current to run past it (at most max_along along the axle), a breastshot one a spill of at least min_head_m within 2 blocks, and takes share of the water over it. wind: sails sail_m long on a hub hub_m above the ground (swept area pi r squared), turned into the wind when it veers turn_deg away. spin_rad_s: how fast the wheel or sails are drawn turning at the full max_w (slower with less, after a square root), and min_spin_rad_s once turning at all.",
+		"kj_per_kg": 200.0,
+		"min_w": 10.0,
+		"max_w": 2500.0,
+		"hopper": 128,
+		"grinds": ["acorns", "barley_grain", "cattail_root_dried", "einkorn_grain"],
+		"sample_h": 0.1,
+		"max_samples": 8,
+		"redraw_share": 0.2,
+		"apart_m": 4.0,
+		"spin_rad_s": 2.2,
+		"min_spin_rad_s": 0.35,
+		"water": {"radius_m": 1.2, "width_m": 1.0, "dip_m": 0.5, "min_depth_m": 0.5, "reach_blocks": 2, "max_bank_m": 2.5, "max_along": 0.75, "min_head_m": 0.5, "share": 0.5},
+		"wind": {"sail_m": 3.0, "hub_m": 4.2, "turn_deg": 20.0}
+	},
+
 	"shelter": {
 		"_about": "Rooms and shelter classes (M5 PR 2, Block's classes, question 51; numbers are a first draft). The room check (Shelters) flood-fills the air around the player through blocks that don't seal, up to room_max_m across and ceiling_max_m high; a spot is open sky when nothing that covers is within ceiling_max_m above it. Open gaps to the sky are openings: a gap of up to blocks_per_opening blocks counts once, a bigger one once per blocks_per_opening. A room with at most openings_max openings is a Shelter; a Solid shelter when its walls and roof keep heat in at least solid_min. Warmth (degrees C added to the air you feel): covered_c under a roof, partial_c with 3+ walls, shelter_c and solid_c scaled by how well the room keeps heat in (block insulation in blocks.json times the quality and condition of placed pieces; a wall two blocks thick adds thick_share of the outer block's insulation, decided by Block, question 90), less opening_cost per open gap. A burning fire inside a sealed room adds fire_boost x its heat x the room's insulation, spread over the room: rooms larger than heat_easy_m square need more fires. A room warms up over warm_hours (longer for bigger rooms) and cools in cool_hours.",
 		"ceiling_max_m": 12,
