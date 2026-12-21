@@ -12,7 +12,7 @@ Record decisions, status and partly built work for what the game should run on h
 
   | Tier | Frame rate and settings | OS | CPU | RAM | Disk | Graphics |
   |---|---|---|---|---|---|---|
-  | Minimum | about 25 FPS on Low, no mods | Windows 10+, macOS 13+ or Linux, 64 bit | 2nd generation Core i3 or i5, 2 threads or more | 8 GB | 3 GB HDD | GeForce GT 440, or integrated graphics from 2016 on (HD 620, Radeon R5) |
+  | Minimum | about 25 FPS on Low, no mods | Windows 10+, macOS 13+ or Linux, 64 bit | 2nd generation Core i3 or i5, 2 threads or more | 8 GB | 3 GB HDD | a card from 2012 on with Vulkan (GTX 600 or Radeon HD 7000 class; Vulkan-less cards such as the GT 440 are not in the tier, Block, 2026-12-21, question 1610), or integrated graphics from 2016 on (HD 620, Radeon R5) |
   | Recommended | about 30 FPS on Medium | as above | 4th generation Core i5 or i7 (2 cores, 4 threads) or any Ryzen | 16 GB | 6 GB SSD | dedicated graphics from 2017 on, such as GT 1030 or RX 560 |
   | Optimum | 60 FPS or more on High, fewer than 20 mods | as above | 7th generation Core i5 or i7 (4 cores, 8 threads) or any Ryzen | 16 GB | 10 GB SSD | stronger cards from 2017 on, such as GTX 1070 |
 
@@ -28,7 +28,7 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   An HD 620, a Radeon R5 (Kaveri), a GT 1030, an RX 560 and a GTX 1070 all have Vulkan; a GT 440 (2010, Fermi) has none of the three.
   On such a card Godot falls back to its Compatibility renderer (OpenGL 3.3) by itself (`rendering/rendering_device/fallback_to_opengl3`, on by default).
   The game starts and draws in the Compatibility renderer here (software OpenGL), with one warning (rain splashes use particle sub-emitters, which it lacks); its picture is lighter than Forward+, it has no ambient occlusion, and it made about three times the draws at the same spot.
-  Nobody has played it that way; question 1610.
+  Nobody has played it that way; Block (2026-12-21, question 1610) chose not to support it: the Minimum tier names cards with Vulkan, so the Compatibility fallback stays as Godot does it, untested.
 - **Processor:** the game's own scripts cost the same on Low as on Medium (they don't follow the preset), about 15 to 20 ms a frame standing and 19 to 25 ms walking, before any drawing.
   Limiting the game to 2 threads changed little.
   The biggest part is `EntityViews` (trees and tiles), 5 to 6 ms a frame while walking and still about 13 ms a frame 20 s after stopping.

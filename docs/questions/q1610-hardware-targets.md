@@ -8,6 +8,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1610. **What should the game do on a graphics card without Vulkan, Direct3D 12 or Metal 3 (the Minimum tier's GT 440)?** Today Godot falls back to its Compatibility renderer (OpenGL 3.3) by itself.
       The game starts and draws that way here, but lighter than Forward+, without ambient occlusion or rain splashes, with about three times the draws, and nobody has played it so.
       Options: (a) **support it as a tested path: a boot check in the Compatibility renderer in CI, the colour matched to Forward+, and a line in the options saying which renderer is in use** (recommended: it is what lets a GT 440 run the game at all); (b) leave the automatic fallback untested; (c) drop the GT 440 from the Minimum tier and name cards from 2012 on (GTX 600, Radeon HD 7000), which all have Vulkan.
+      **Answered by Block (2026-12-21, on a card): (c), drop the GT 440 from the Minimum tier and name cards from 2012 on (GTX 600, Radeon HD 7000), which all have Vulkan.**
+      So no Compatibility renderer check is built; the Minimum tier's graphics line in `CLAUDE.md`, `ROADMAP.md` and `docs/roadmap/hardware-targets.md` is changed to match.
+
 1611. **Draw less tall grass on Low?** Tall grass is about 40% of the triangles at Low (about 750,000 of 1.84 million in the census view), drawn to 46 m.
       Options: (a) **Low draws it to 24 m, and the grass distance option gets an "Off" step** (recommended: about three quarters of that grass goes, and the grass near the player looks the same); (b) Low turns tall grass off; (c) keep 46 m.
 1612. **Draw trees more cheaply on Low?** The art-pack tree and plant models are about 45% of the triangles at Low (about 840,000), with the built trees near the player another 160,000.
