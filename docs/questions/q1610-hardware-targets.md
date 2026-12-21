@@ -33,3 +33,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (b), Windows builds only for now.** Not built yet: needs a Windows export preset and build; macOS and Linux wait. The Minimum tier still names all three systems as targets.
 1617. **Add a check in CI for the Minimum tier?** The walk test runs on High with every thread the CI machine has.
       Options: (a) **also run the walk test on Low limited to 2 threads, with the same limits (no frame over 300 ms)** (recommended: it would catch script work that only shows on slow processors); (b) no new check; (c) a full Minimum tier run with a frame-time limit, which the CI machine can't judge fairly.
+      **Answered by Block (2026-12-21, on a card): (a), also run the walk test on Low limited to 2 threads, with the same limits (no frame over 300 ms).** Not built yet: needs code, sent to the coordinator.
