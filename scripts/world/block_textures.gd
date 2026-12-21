@@ -13,6 +13,7 @@ extends RefCounted
 ## that has no art yet).
 
 const PATH := "res://data/textures.json"
+const FAR_ART_PATH := "res://data/far_art.json"   # far plant sprite frames and the built trees' far views (tools/plants/far_sprites.py, tools/trees/bake_built_impostors.gd)
 const META := "survival_block_textures"
 const FACES := ["top", "side", "bottom"]
 const STRIDE := 6
@@ -199,6 +200,7 @@ static func reload_textures() -> bool:
 					ok = false
 		if ok:
 			models[key] = lists
+	var far := _load_far_art(String(data.get("model_dir", "res://assets/models/")), ents, errors)
 	for im in images:
 		if im.get_format() != Image.FORMAT_RGBA8:
 			im.convert(Image.FORMAT_RGBA8)
@@ -207,8 +209,67 @@ static func reload_textures() -> bool:
 	for e in errors:
 		push_warning("BlockTextures: " + e)
 	Engine.set_meta(META, {"table": table, "images": images, "entity_layers": entity_layers, "entity_variants": entity_variants, "names": names, "icons": icons,
-		"tile": tile, "errors": errors, "models": models})
+		"tile": tile, "errors": errors, "models": models,
+		"entity_frames": far["entity_frames"], "far_trees": far["far_trees"]})
 	return errors.is_empty()
+
+
+## data/far_art.json: "sprite_frames" (the side in metres of the square a
+## plant sprite file is drawn on, so far sprites made from the voxel models
+## are the models' size: tools/plants/far_sprites.py) and "far_trees" (per
+## built species, the baked far views of tools/trees/bake_built_impostors.gd:
+## a list of {albedo, normal, frames, cols, half_w, y0, y1, h, shade}, paths
+## under model_dir). Returns {"entity_frames": key -> [metres per variant, 0
+## for none], "far_trees": species -> [look dictionaries with full paths]}.
+static func _load_far_art(model_dir: String, ents: Dictionary, errors: Array[String]) -> Dictionary:
+	var out := {"entity_frames": {}, "far_trees": {}}
+	var f := FileAccess.open(FAR_ART_PATH, FileAccess.READ)
+	if f == null:
+		errors.append("cannot open %s" % FAR_ART_PATH)
+		return out
+	var json := JSON.new()
+	var parsed := json.parse(f.get_as_text())
+	f.close()
+	if parsed != OK or typeof(json.data) != TYPE_DICTIONARY:
+		errors.append("far_art.json is not an object (line %d: %s)" % [json.get_error_line(), json.get_error_message()])
+		return out
+	var art: Dictionary = json.data
+	var frames: Dictionary = art.get("sprite_frames", {})
+	for fname in frames:
+		if float(frames[fname]) <= 0.0:
+			errors.append("far_art.json: sprite frame %s must be above 0" % fname)
+	for key in ents:
+		if not (ents[key] is Array):
+			continue
+		var list: Array = []
+		var any := false
+		for fname in ents[key]:
+			var fr := float(frames.get(String(fname), 0.0))
+			list.append(fr)
+			any = any or fr > 0.0
+		if any:
+			(out["entity_frames"] as Dictionary)[key] = list
+	var trees: Dictionary = art.get("far_trees", {})
+	for sp in trees:
+		var looks: Array = []
+		for entry in trees[sp]:
+			var look: Dictionary = (entry as Dictionary).duplicate()
+			var ok := true
+			for k in ["albedo", "normal"]:
+				var ip := model_dir + String(look.get(k, ""))
+				if not ResourceLoader.exists(ip):
+					errors.append("far_art.json: %s far view %s missing (%s)" % [sp, k, ip])
+					ok = false
+				look[k] = ip
+			for k in ["frames", "cols", "half_w", "y0", "y1", "h"]:
+				if not look.has(k):
+					errors.append("far_art.json: %s far view needs %s" % [sp, k])
+					ok = false
+			if ok:
+				looks.append(look)
+		if not looks.is_empty():
+			(out["far_trees"] as Dictionary)[sp] = looks
+	return out
 
 
 static func _load_block_image(path: String, tile: int, errors: Array[String]) -> Image:
@@ -280,6 +341,19 @@ static func entity_layer(key: String) -> int:
 ## entity_layer), 0 when it has none.
 static func entity_variants(key: String) -> int:
 	return int(_db().get("entity_variants", {}).get(key, 0))
+
+
+## The side in metres of the square a plant sprite is drawn on (look variant
+## `variant` of entity texture `key`), 0 when it has none: the sprite is then
+## stretched to the plant's growth height as before.
+static func entity_frame(key: String, variant: int) -> float:
+	var l: Array = (_db().get("entity_frames", {}) as Dictionary).get(key, [])
+	return float(l[variant]) if variant >= 0 and variant < l.size() else 0.0
+
+
+## The baked far views of a built tree species (data/far_art.json), [] for none.
+static func far_trees(species: String) -> Array:
+	return (_db().get("far_trees", {}) as Dictionary).get(species, [])
 
 
 ## The inventory icon for an item, or null to draw the placeholder.

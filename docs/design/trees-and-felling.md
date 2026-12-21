@@ -12,6 +12,10 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Every trunk thickness of both models is built behind the loading screen (`TreeGirth.all_paths` from `EntityViews.prewarm_models`, about half a second more loading), since building one when its first tree came near held that frame 50 to 80 ms (the stutter pass, asked for by Block, 2026-12-19).
   The three hand over by an ordered dither over `TREE_NEAR_FADE_M` and `TREE_FADE_M` (`pack_tree.gdshader`, by each tree's distance from the camera), so a tree never changes as you walk up (Block).
   A new pack species needs its far view baked (run the tool, copy the printed numbers into `data/textures.json`).
+  The built trees (pine, spruce, elm, yew) are drawn from their parts within `EntityViews.BUILT_NEAR_M` (60 m) and beyond that as a baked far view (Block, question 1122): three views per species (`far_trees` in `data/far_art.json`, atlases of 16 directions under `assets/models/trees/impostors/built/`, made by `tools/trees/bake_built_impostors.gd`), a tree taking one by its id; the quad uses `tree_impostor.gdshader` and each view has a `shade` (brightness matched to the built tree) and `scissor` (cut-out threshold).
+  The near parts fade out and the view fades in over `BUILT_FADE_M` (14 m) by the same dither as the pack trees; the parts of trees within `BUILT_WARM_M` further out are built ahead in `BUILT_BUDGET_US` slices (`EntityViews._rebuild_near_trees`).
+  Until a camera is known (tests) built trees keep their parts at every distance.
+  The far views are one fixed look, so evergreen spring shoots don't show past 60 m (question 1421). After changing `TreeModels`, bake them again.
   Trunks are 0.2–0.45 m in radius (Block, question 91), so big trees take more chops and each length bucked off a thick log gives more raw timber (`Gathering.buck_pieces`).
 
 - Felling leaves a log (aimed at and reached as its own cylinder, `TreeLogic.log_ray_hit`, not its bounding box).
