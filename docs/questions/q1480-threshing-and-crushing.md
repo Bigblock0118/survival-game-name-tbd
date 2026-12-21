@@ -19,6 +19,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), a flail (two sticks joined by a thong) after cordage, threshing faster.** Not built yet: needs code, art and a recipe, sent to the coordinator.
 1484. **Does a roof or wall stop winnowing wind?** Built: the wind where the floor is (`Wind.at` with its local place), so a sheltered floor gets the place's wind, not the room's.
      Options: (a) **indoors counts as still air** (recommended: room evaluation already knows); (b) keep the outdoor wind everywhere.
+      **Answered by Block (2026-12-21, on a card): (a), indoors counts as still air.** Not built yet: needs code (room evaluation already knows), sent to the coordinator.
 1485. **How is ore and other bulky stuff crushed?** Answered by Block (2026-12-21): (a) a crushing stone.
      A flat slab set down for pounding with a hammerstone or maul: ore (moved from the recipe; same crush, sort and wash), bones, shells and rubble.
      Built (`Pounding`, crushing stone).
