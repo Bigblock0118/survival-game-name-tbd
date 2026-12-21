@@ -16,3 +16,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), keep these starting values until a playtest.**
 1503. **Should cranking tire you more than other work?** Built: a crank turn costs what any held work does.
      Options: (a) **as built** (recommended); (b) a little more exhaustion per turn, like hewing.
+      **Answered by Block (2026-12-21, on a card): (a), as built.**
