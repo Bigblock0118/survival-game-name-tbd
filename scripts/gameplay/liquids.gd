@@ -173,6 +173,8 @@ static func use_on_vessel(a: GameAuthority, pid: int, id: int, v: Dictionary, ad
 	if JarLids.has_lid(st):
 		return a._fail(pid, JarLids.refuse(st))
 	var vs: Dictionary = v["stack"]
+	if not draw and BerryMead.wants(st, vs):
+		return BerryMead.sweeten(a, pid, id, v, st)   # honey into berry juice (Q1463)
 	if not draw and Bees.honey_brewable(st, vs):
 		return Bees.pour_honey(a, pid, id, v, st)   # honey into a full container of water starts mead (Q1332)
 	if not draw and (amount(st) <= 0.0001 or room(vs) <= 0.0001):
