@@ -16,15 +16,17 @@ const MAX_STEPS := 400
 ## Entity types hold E works on. On an "item" (a pile or loose things on the
 ## ground) a tap takes one and the hold the whole pile, as far as it fits
 ## (Block, 2026-12-20). Animals, carcasses, trees and logs have their own E.
+## Registered systems say so themselves ("take_up" in Systems: hold E
+## repeats their E until the thing is gone).
 const TYPES := ["item", "workpiece", "fire", "woodpile", "storage", "rack", "vessel", "mortar", "compost",
-	"trap", "beehive", "sluice", "light", "mill", "pounding", "drive", "machine", "juice_press"]
+	"trap", "beehive", "sluice", "light", "pounding"]
 
 
 ## True when hold E would take `e` up (the player waits for the hold on
 ## these, so a tap acts on release). Read on the client too.
 static func holds(e: Dictionary) -> bool:
 	var t := str(e.get("type", ""))
-	if not t in TYPES:
+	if not t in TYPES and not Systems.flag(t, "take_up"):
 		return false
 	match t:
 		"item":
@@ -94,14 +96,9 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 			return _repeat(a, pid, id, func() -> Dictionary: return Sluices.interact(a, pid, id, e), [])
 		"light":
 			return Lights.take(a, pid, id, e)
-		"mill":
-			return _repeat(a, pid, id, func() -> Dictionary: return Mills.interact(a, pid, id, e), [])
-		"drive":
-			return _repeat(a, pid, id, func() -> Dictionary: return DriveTrain.interact(a, pid, id, e), [])
-		"machine":
-			return _repeat(a, pid, id, func() -> Dictionary: return Machines.interact(a, pid, id, e), [])
-		"juice_press":
-			return _repeat(a, pid, id, func() -> Dictionary: return JuicePress.interact(a, pid, id, e), [])
+		_:
+			if Systems.flag(str(e["type"]), "take_up"):
+				return _repeat(a, pid, id, func() -> Dictionary: return Systems.interact(a, pid, id, e), [])   # mills, shafts, machines, the press
 	return a._fail(pid, "")
 
 

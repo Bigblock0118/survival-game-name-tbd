@@ -44,7 +44,9 @@ Block asked for the split on 2026-12-21 (bug-check ranking): same strings, same 
 ## Adding a hint
 
 - A new kind of entity: write `fill(c, e, b)` in the system's own helper (a new file for a new system) and add one `match` line in `TargetHints._entity`.
+  A system in the registry (`Systems`, `docs/design/system-registry.md`) names it as its `hint` hook instead, and `TargetHints._entity`'s `_` branch asks the registry.
 - A new right-click line: write an `rmb...` function in the system's helper and add one call in `RmbHints.action` where it should be tried.
+  A registered system names it as its `rmb_hint` hook instead; the registry tries them in `Systems._list()` order, where the mills', power and press lines used to be.
 - Numbers with units go through `Units`, as everywhere.
 - Don't add hint code to `main.gd`.
 

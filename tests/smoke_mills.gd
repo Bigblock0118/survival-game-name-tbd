@@ -294,12 +294,12 @@ static func _views(t) -> void:
 	t.check(mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "turning sails cast no shadow")
 	# The graphics card turns them from their speed (SpinParts): nothing moves the node.
 	var st: Dictionary = mv._mills[9001]["spin"]
-	mv.process(0.5, Vector3.ZERO, false)
+	mv.process(0.5, null, Vector3.ZERO, false)
 	t.check(not is_equal_approx(SpinParts.angle(st, SpinParts.now() + 0.5), SpinParts.angle(st))
 		and (mi.get_instance_shader_parameter("spin") as Vector4).w > 0.0, "turning sails turn, at the speed sent to the graphics card")
 	we["w"] = 0.0
 	t.check(mv.update(we), "a power change keeps the node and only changes the speed")
-	mv.process(0.5, Vector3.ZERO, false)
+	mv.process(0.5, null, Vector3.ZERO, false)
 	t.check(is_equal_approx(SpinParts.angle(st, SpinParts.now() + 0.5), SpinParts.angle(st))
 		and is_zero_approx((mi.get_instance_shader_parameter("spin") as Vector4).w), "becalmed sails stand still")
 	var ww := {"id": 9002, "type": "mill", "kind": "water", "pos": Vector3(4.5, 10, 4.5), "yaw": 0.0, "w": 40.0,

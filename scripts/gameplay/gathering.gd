@@ -539,12 +539,6 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 		Sluices.TYPE:
 			if Sluices.step(a, id, e, hours):
 				a.entities.changed(id)
-		Mills.TYPE:
-			if Mills.step(a, id, e, hours):
-				a.entities.changed(id)
-		Machines.TYPE:
-			if Machines.step(a, id, e, hours):
-				a.entities.changed(id)
 		Compost.TYPE:
 			if Compost.step(a, e, hours):
 				a.entities.changed(id)
@@ -564,3 +558,6 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 			if DryingRacks.cure(e, hours * Weather.dry_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours)) or dried:
 				a.entities.changed(id)
 
+		_:
+			if Systems.step(a, id, e, hours):
+				a.entities.changed(id)   # a registered system's step (mills, machines)

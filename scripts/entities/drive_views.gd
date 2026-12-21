@@ -207,11 +207,24 @@ func is_empty() -> bool:
 	return _pieces.is_empty()
 
 
+## A shaft's, gear's or machine's look, for EntityViews through the registry
+## (Systems, question 1603): built by the EntityViews' own DriveViews.
+static func mesh_for(ev: EntityViews, e: Dictionary, root: Node3D, _mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	(ev.system_view(DriveViews) as DriveViews).build(e, root)
+	return null
+
+
+## A changed machine: true when only its speed changed (update).
+static func restyle(ev: EntityViews, e: Dictionary) -> bool:
+	return (ev.system_view(DriveViews) as DriveViews).update(e)
+
+
 ## Every RATE_S work out each shaft's speed from its network's power and
-## send the ones that changed to their parts (the graphics card turns them;
-## SpinParts.tick runs first each frame). `cam_pos` and `has_cam` are kept
-## for the caller; nothing here depends on the camera any more.
-func process(delta: float, ents: EntityManager, _cam_pos := Vector3.ZERO, _has_cam := false) -> void:
+## send the ones that changed to their parts (the graphics card turns them
+## by the shader clock set here first). Every system view takes the same
+## arguments; nothing here depends on the camera any more.
+func process(delta: float, ents: EntityManager, _cam_pos: Vector3, _has_cam: bool) -> void:
+	SpinParts.tick()   # the shader clock the turning parts go by (cheap; MillViews sets it too)
 	var ep := SpinParts.epoch()
 	if ep != _epoch:
 		_epoch = ep

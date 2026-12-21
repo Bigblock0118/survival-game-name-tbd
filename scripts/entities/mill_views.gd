@@ -153,10 +153,27 @@ func clear() -> void:
 	_mills.clear()
 
 
+func is_empty() -> bool:
+	return _mills.is_empty()
+
+
+## The mill's look, for EntityViews through the registry (Systems,
+## question 1603): built by the EntityViews' own MillViews.
+static func mesh_for(ev: EntityViews, e: Dictionary, root: Node3D, _mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	(ev.system_view(MillViews) as MillViews).build(e, root)
+	return null
+
+
+## A changed mill: true when only its speed and swing changed (update).
+static func restyle(ev: EntityViews, e: Dictionary) -> bool:
+	return (ev.system_view(MillViews) as MillViews).update(e)
+
+
 ## Swing windmills round to the wind (the graphics card turns the wheels
-## and sails; SpinParts.tick runs first each frame). `cam_pos` and
-## `has_cam` are kept for the caller.
-func process(delta: float, _cam_pos := Vector3.ZERO, _has_cam := false) -> void:
+## and sails, from the shader clock set here first). Every system view
+## takes the same arguments.
+func process(delta: float, _ents: EntityManager, _cam_pos: Vector3, _has_cam: bool) -> void:
+	SpinParts.tick()   # the shader clock the turning parts go by
 	var ep := SpinParts.epoch()
 	var rebase := ep != _epoch
 	_epoch = ep
