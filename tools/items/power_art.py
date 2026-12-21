@@ -246,6 +246,106 @@ def clutch_lever():
     return g
 
 
+# --- saw mill -----------------------------------------------------------------
+# Block, question 1473: a water-powered saw for planks. A sash saw: a crank on
+# the drive's shaft drives a pitman rod that works a wooden sash frame up and
+# down between two tall posts; a copper blade stands in the sash, and the raw
+# timber rides through it on a carriage, coming out as planks. Drawn in 5 cm
+# cells so the crank, the blade's teeth and the kerf read.
+
+SV = 0.05
+COPPER = [(184, 115, 64), (172, 106, 58)]
+COPPER_D = [(140, 82, 46)]
+BARK = [(104, 82, 60), (96, 75, 54)]
+SAPWOOD = [(206, 176, 126), (198, 168, 118)]
+SAW_CARRIAGE_Y = 0.9            # top of the carriage the timber rides on
+SAW_SASH_Y = 0.72               # the sash's bottom rail at mid stroke
+SAW_STROKE = 0.15               # how far the sash travels, top to bottom
+LOG_R = 0.17
+
+
+def saw_frame():
+    """Two tall posts either side of the blade's line with a head beam, guide
+    cleats the sash slides in, the carriage's rails along Z on short legs, and
+    bearings for the crank's shaft (along X, at shaft height)."""
+    g = Grid(SV)
+    for x in (-0.5, 0.4):
+        g.box((x, 0.0, -0.1), (x + 0.1, 2.3, 0.1), POST)                       # the posts
+        g.box((x - 0.05, 0.0, -0.3), (x + 0.15, 0.1, 0.3), POST)               # their feet
+        g.box((x + (0.1 if x < 0 else -0.05), 0.65, -0.1), (x + (0.15 if x < 0 else 0.0), 2.1, -0.05), PLANK_D)   # guide cleats
+        g.box((x + (0.1 if x < 0 else -0.05), 0.65, 0.05), (x + (0.15 if x < 0 else 0.0), 2.1, 0.1), PLANK_D)
+    g.box((-0.5, 2.2, -0.1), (0.5, 2.35, 0.1), PLANK_D)                         # the head beam
+    for x in (-0.25, 0.2):   # the carriage rails along Z, on legs
+        g.box((x, SAW_CARRIAGE_Y - 0.1, -0.5), (x + 0.05, SAW_CARRIAGE_Y - 0.05, 0.5), PLANK_D)
+        for z in (-0.45, 0.4):
+            g.box((x, 0.0, z), (x + 0.05, SAW_CARRIAGE_Y - 0.1, z + 0.05), POST)
+    for x in (-0.4, 0.3):   # the crank shaft's bearings
+        g.box((x, 0.0, -0.15), (x + 0.1, SHAFT_Y - 0.1, -0.05), POST)
+        g.box((x, 0.0, 0.05), (x + 0.1, SHAFT_Y - 0.1, 0.15), POST)
+        g.box((x - 0.02, SHAFT_Y - 0.12, -0.15), (x + 0.12, SHAFT_Y - 0.06, 0.15), PLANK_D)
+    return g
+
+
+def saw_crank():
+    """The crank's shaft about its centre line (along X), a round crank disc
+    in the middle with its iron pin off centre (origin on the shaft)."""
+    g = Grid(SV)
+    g.box((-0.5, -0.05, -0.05), (0.5, 0.05, 0.05), AXLE)
+    r = 0.16
+    n = int(math.ceil(r / SV)) + 1
+    for j in range(-n, n):
+        for k in range(-n, n):
+            y, z = (j + 0.5) * SV, (k + 0.5) * SV
+            d = math.hypot(y, z)
+            if d <= r:
+                g.box((-0.1, y - SV * 0.5, z - SV * 0.5), (-0.05, y + SV * 0.5, z + SV * 0.5), PLANK_D if d > r - SV else SAPWOOD)
+    g.box((-0.05, SAW_STROKE * 0.5 - 0.025, -0.025), (0.05, SAW_STROKE * 0.5 + 0.025, 0.025), IRON)   # the crank pin
+    return g
+
+
+def saw_sash():
+    """The sash about its bottom rail's middle (origin), at mid stroke: two
+    stiles in the posts' guides, bottom and top rails round the carriage and
+    the timber, the copper blade standing between them with its teeth toward
+    the timber coming in (-Z), and the pitman rod down to the crank pin."""
+    g = Grid(SV)
+    for x in (-0.35, 0.3):
+        g.box((x, 0.0, -0.05), (x + 0.05, 1.3, 0.05), PLANK)                    # the stiles
+    g.box((-0.35, 0.0, -0.05), (0.35, 0.08, 0.05), PLANK_D)                     # bottom rail
+    g.box((-0.35, 1.22, -0.05), (0.35, 1.3, 0.05), PLANK_D)                     # top rail
+    g.box((-0.025, 0.08, -0.05), (0.025, 1.22, 0.05), COPPER)                   # the blade
+    for y in range(4, 24):   # its teeth
+        if y % 2 == 0:
+            g.box((-0.025, y * SV, -0.1), (0.025, y * SV + SV, -0.05), COPPER_D)
+    g.box((-0.025, 0.06, -0.06), (0.025, 0.1, 0.06), IRON)                      # the blade's iron buckles
+    g.box((-0.025, 1.2, -0.06), (0.025, 1.24, 0.06), IRON)
+    g.box((-0.05, -(SAW_SASH_Y - SHAFT_Y), -0.025), (0.0, 0.0, 0.025), SAPWOOD)   # the pitman rod, down to the crank pin
+    return g
+
+
+def saw_log(cut):
+    """Raw timber lying along Z on the carriage (origin on its underside's
+    middle), sawn through from its far end (+Z) back to `cut` metres along
+    it: the kerf open there, and a board falling away from the sawn side."""
+    g = Grid(SV)
+    n = int(math.ceil(LOG_R / SV)) + 1
+    for j in range(-n, n):
+        for k in range(-n, n):
+            x, y = (j + 0.5) * SV, (k + 0.5) * SV
+            d = math.hypot(x, y)
+            if d <= LOG_R:
+                g.box((x - SV * 0.5, LOG_R + y - SV * 0.5, -0.7), (x + SV * 0.5, LOG_R + y + SV * 0.5, 0.7), BARK if d > LOG_R - SV else SAPWOOD)
+    g.clear((0.0, 0.0, cut), (0.05, 2 * LOG_R + 0.05, 0.7))                    # the kerf, a cell wide
+    for z0 in (-0.7, 0.65):   # end grain: rings
+        for j in range(-n, n):
+            for k in range(-n, n):
+                x, y = (j + 0.5) * SV, (k + 0.5) * SV
+                d = math.hypot(x, y)
+                if d <= LOG_R - SV and not (z0 > 0 and 0.0 < x < 0.05):
+                    g.box((x - SV * 0.5, LOG_R + y - SV * 0.5, z0), (x + SV * 0.5, LOG_R + y + SV * 0.5, z0 + 0.05), PLANK_D if int(d / SV) % 2 else SAPWOOD)
+    return g
+
+
 # --- stamp mill ---------------------------------------------------------------
 
 CAM_Y = 1.6
@@ -485,6 +585,7 @@ def main():
         sheet.save(os.path.join(preview, "power_v1.png"))
         print("preview", os.path.join(preview, "power_v1.png"))
         clutch_preview(parts, preview)
+        saw_preview(preview)
 
 
 
@@ -558,6 +659,62 @@ def clutch_preview(parts, preview):
         dr.text((30 + n * 790, 1325), label, fill=(40, 32, 24, 255))
     sheet.save(os.path.join(preview, "clutch_v3.png"))
     print("preview", os.path.join(preview, "clutch_v3.png"))
+
+
+def saw_preview(preview):
+    """The saw mill: standing empty, with timber half sawn, the sash at the
+    top and bottom of its stroke, and driven by a shaft from a mill."""
+    from mill_art import water_house
+    parts = {"frame": saw_frame(), "crank": saw_crank(), "sash": saw_sash()}
+
+    def saw(stroke=0.0, cut=None, at=(0, 0, 0), crank_turn=0.0):
+        x, y, z = at
+        out = [(parts["frame"], at), (tilted_x(parts["crank"], crank_turn), (x, y + SHAFT_Y, z)),
+               (parts["sash"], (x, y + SAW_SASH_Y + stroke, z))]
+        if cut is not None:
+            out.append((saw_log(cut), (x, y + SAW_CARRIAGE_Y, z)))
+            for n in range(2):   # sawn planks stacked beside it
+                out.append((plank_board(), (x + 0.75, y + 0.05 * n, z + 0.1 * n)))
+        return out
+
+    sheet = Image.new("RGBA", (1600, 1460), (226, 220, 206, 255))
+    dr = ImageDraw.Draw(sheet)
+    shots = [(saw(), 35, 22, "Saw mill, empty"), (saw(0.0, 0.0), 35, 22, "Raw timber half sawn on the carriage"),
+             (saw(0.0, 0.0), 125, 14, "From the other side")]
+    for n, (run, yaw, pitch, label) in enumerate(shots):
+        im = voxel_icons.render(centred(merge_cells(run)), size=500, ss=2, yaw=math.radians(yaw), pitch=math.radians(pitch), lay=False, margin=0.05)
+        sheet.alpha_composite(im, (20 + n * 520, 40))
+        dr.text((30 + n * 520, 18), label, fill=(40, 32, 24, 255))
+    for n, (st, turn, label) in enumerate([(SAW_STROKE * 0.5, 0.0, "Top of the stroke (crank pin up)"), (-SAW_STROKE * 0.5, math.pi, "Bottom of the stroke (crank pin down)")]):
+        im = voxel_icons.render(centred(merge_cells(saw(st, crank_turn=turn))), size=380, ss=2, yaw=math.radians(160), pitch=math.radians(10), lay=False, margin=0.05)
+        sheet.alpha_composite(im, (20 + n * 390, 580))
+        dr.text((30 + n * 390, 560), label, fill=(40, 32, 24, 255))
+    run = [(scaled(water_house(), 1.0, SV), (0, 0, 0))] + [(scaled(bearings(), 1.0, SV), (1, 0, 0)), (scaled(shaft_rod(), 1.0, SV), (1, SHAFT_Y, 0))] + saw(0.0, 0.0, (2, 0, 0))
+    im = voxel_icons.render(centred(merge_cells(run)), size=780, ss=2, yaw=math.radians(215), pitch=math.radians(24), lay=False, margin=0.03)
+    sheet.alpha_composite(im, (800, 560))
+    dr.text((810, 545), "Driven from a waterwheel mill along a shaft", fill=(40, 32, 24, 255))
+    sheet.save(os.path.join(preview, "saw_v1.png"))
+    print("preview", os.path.join(preview, "saw_v1.png"))
+
+
+def tilted_x(g, ang):
+    """g's cells turned by ang about X through the origin."""
+    out = Grid(g.v)
+    c, s = math.cos(ang), math.sin(ang)
+    for k, col in g.c.items():
+        for dx in (0.25, 0.75):
+            for dy in (0.25, 0.75):
+                for dz in (0.25, 0.75):
+                    x, y, z = (k[0] + dx) * g.v, (k[1] + dy) * g.v, (k[2] + dz) * g.v
+                    out.put_pt((x, y * c - z * s, y * s + z * c), col)
+    return out
+
+
+def plank_board():
+    """A sawn plank lying flat (for the preview's stack)."""
+    g = Grid(SV)
+    g.box((-0.12, 0.0, -0.6), (0.12, 0.05, 0.6), SAPWOOD)
+    return g
 
 
 if __name__ == "__main__":
