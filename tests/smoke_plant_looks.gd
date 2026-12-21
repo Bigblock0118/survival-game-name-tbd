@@ -9,7 +9,7 @@ extends RefCounted
 
 ## The species that were only painted sprites before.
 const SPECIES := ["nettle", "ramps", "dandelion", "plantain", "yarrow", "mullein",
-	"rushes", "reeds", "cattail", "hazel_coppice", "willow", "raspberry", "blackberry", "elderberry"]
+	"rushes", "reeds", "cattail", "hazel_coppice", "willow", "raspberry", "blackberry", "elderberry", "wild_flax", "milkweed"]
 
 
 static func run(t) -> void:
