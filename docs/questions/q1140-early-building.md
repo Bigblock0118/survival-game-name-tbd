@@ -6,16 +6,21 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 1140. **How many boughs:** built as 3 boughs a block of roof, 6 within reach on a tree (one grows back every 12 game days) and 4 on a felled log.
       Options: (a) **keep these** (recommended: a lean-to roof of 3 blocks takes about one and a half trees); (b) more per tree, so one tree roofs a lean-to; (c) fewer, so boughs stay a stopgap.
+     **Answered by Block (2026-12-21): (a), keep the bough amounts.**
 1141. **Boughs drying out:** a bough roof never sheds its needles or wears out.
       Options: (a) **wait for roof weathering** (recommended: grass thatch already waits on it); (b) bough roofs and brush walls lose insulation as they dry over a few weeks now.
+     **Answered by Block (2026-12-21): (a), wait for roof weathering, which will cover boughs and thatch together.**
 1142. **Brush wall warmth:** built at insulation 0.25 (bare wattle 0.2, a bough roof 0.3).
       Options: (a) **keep** (recommended: a windbreak, not a wall); (b) raise it toward daubed wattle.
 1143. **What a pole upright carries:** built to carry anything a wooden post carries.
       Options: (a) **only light roofs** (boughs, thatch, bark) and walls, not beams of hewn timber or sod roofs (recommended: realistic for a thin pole); (b) keep it like a post.
+     **Answered by Block (2026-12-21): (a), a pole upright carries only light roofs (boughs, thatch, bark) and walls, not hewn beams or sod roofs. NEEDS CODE.**
 1144. **What tamps:** a pole (4 swings a cell of loose dirt), raw timber, a wooden post or a wall log; loose dirt and loose clay become packed earth, gravel a gravel path; sand doesn't tamp.
       Options: (a) **keep** (recommended); (b) add a proper rammer (a log with handles) that packs faster; (c) let damp sand tamp too.
+     **Answered by Block (2026-12-21): keep the current tamping for now, and build a purpose-built rammer (a log with handles that packs faster), with art previews to Block first. NEEDS ART (rammer item, icon, model, previews) + CODE.**
 1145. **Chinking dry stone:** a dry stone cell keeps insulation 0.4 and can't be chinked.
       Options: (a) **moss or clay pressed into it** raises it like a chinked log wall (recommended); (b) leave dry stone as it is.
+     **Answered by Block (2026-12-21): (a), moss or clay pressed into dry stone raises its insulation like a chinked log wall. NEEDS CODE.**
 1146. **Daub drying:** daub works at once, with no drying time, and rain doesn't wash it.
       Options: (a) **keep it simple for now** (recommended); (b) fresh daub dries over a day and is weaker until then; (c) rain on an unroofed daubed wall slowly wears it back to wattle.
 1147. **Log wall amounts:** 1 wall log (hewn from 1 raw timber) a block; chinking takes 2 sphagnum or 1 daub.
