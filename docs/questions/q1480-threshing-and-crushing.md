@@ -31,5 +31,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (c), both: straw is also bedding, thatch and daub, and fodder for kept animals.** Not built yet: needs code, sent to the coordinator.
 1488. **What comes after the crushing stone and floor?** Built: hand work only, plus the mill hook (`Pounding.work_step`).
      Options: (a) **a saddle quern for flour and a trip hammer or stamp mill on water power** (recommended; the mechanical power thread covers the stamp mill and drum thresher); (b) only powered machines later.
+      **Answered by Block (2026-12-21, on a card): (a), a saddle quern for flour, then a trip hammer or stamp mill on water power.** The stamp mill and drum thresher are already built (mechanical power); the saddle quern is not built yet, sent to the coordinator.
 1489. **Are the numbers right?** Built: 1 ear threshes into 1 husked grain and 1 straw in 3 work (a stick does 0.8 a swing); 1 husked grain winnows into 1 grain and 1 chaff in 2 work; 4 ore crush in 10 work, a bone in 6, a shell into 2 grit in 2, rubble into gravel in 5; a floor holds 16 portions, the stone 12.
      Options: (a) **keep these starting values** (recommended until a playtest); (b) faster threshing (more ears per swing); (c) slower, so the mill and thresher matter more.
