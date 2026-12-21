@@ -1137,7 +1137,7 @@
 			"strains_into": {"liquid": "linseed_oil", "litres": 0.03, "pulp": "linseed_cake", "takes": 3, "press_only": true, "_about": "Oil seed (Block, question 1501): the screw press squeezes takes seeds into litres of linseed oil, leaving a seed cake. Not for straining through a cloth (press_only)."},
 			"look": {"shape": "pile", "color": [0.46, 0.28, 0.14]}},
 		"linseed_cake": {"name": "Linseed cake", "category": "material", "weight": 0.02, "stack": 32,
-			"_about": "What is left of flax seed after the press has taken the oil (Block, question 1501). Goes in the compost.",
+			"_about": "What is left of flax seed after the press has taken the oil (Block, question 1501). Goes in the compost, and kept goats and sheep eat it (question 1759).",
 			"look": {"shape": "pile", "color": [0.36, 0.22, 0.12]}},
 		"einkorn_ears": {"name": "Einkorn wheat ears", "category": "material", "weight": 0.03, "stack": 32,
 			"threshes_into": {"item": "einkorn_threshed", "work": 3, "also": {"straw": 1}},

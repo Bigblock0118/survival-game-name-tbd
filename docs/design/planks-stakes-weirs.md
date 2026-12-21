@@ -8,3 +8,4 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Pen hurdles also stand in water, driven into the bed (right-click the water's surface; `Shapes.bed_block`): a wattle fish weir.
   Hurdle arms meeting at a basket fish trap or net in running water raise its catch (`Traps.weir_arms`, `weir_catch`; `data/animals.json` "weirs").
   Weir upkeep (Block, question 125; `Weirs`): a hurdle in water keeps per-block data `weir` (hour set or mended); its condition falls by `Weirs.wear_per_hour` (flow at the column; none in still water) and `Weirs.step` (from `cure_now`, chunks within `check_m` of players) washes worn-out ones out as items; withies right-clicked onto one (or the water over it) mend it (`Weirs.mend`).
+  Linseed oil brushed onto a hurdle (`WoodFinish`, Block, question 1757) makes it weather half as fast until it is mended (`docs/design/juicing.md`).

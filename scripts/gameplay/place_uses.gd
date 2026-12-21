@@ -13,6 +13,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Bees.start_mead(a, pid, addr)
 	if Clothing.wants_treat(a.inventory(pid), item, target):
 		return Clothing.treat(a, pid, addr)
+	if WoodFinish.wants(a, pid, st, target):
+		return WoodFinish.use(a, pid, addr, target)   # linseed oil into a wooden tool or a weir hurdle (Block, question 1757)
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
 		return Sealing.seal(a, pid, addr, target)
 	if Roofs.wants(a, pid, item, target):

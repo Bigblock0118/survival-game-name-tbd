@@ -46,26 +46,44 @@ static func wear_per_hour(world: VoxelWorld, b: Vector3i) -> float:
 	if flow < float(GameData.animals_cfg("weirs").get("min_flow", 0.05)):
 		return 0.0
 	var k := clampf(flow / maxf(0.001, float(c.get("flow_ref", 0.3))), float(c.get("min_mult", 0.5)), float(c.get("max_mult", 2.0)))
-	return k / maxf(1.0, float(c.get("life_days", 28.0)) * 24.0)
+	return k / maxf(1.0, float(c.get("life_days", 28.0)) * 24.0) * WoodFinish.weir_mult(world, b)   # an oiled hurdle weathers slower (question 1757)
 
 
 ## The game hour the hurdle at b was set or last mended (-1: not dated yet).
+## An oiled hurdle's date can lie before the game began (keep_condition), so
+## ask `dated` whether it has one.
 static func since_h(world: VoxelWorld, b: Vector3i) -> float:
 	var d := world.get_block_data(b, KEY)
 	return -1.0 if d.is_empty() else float(d[0])
 
 
+static func dated(world: VoxelWorld, b: Vector3i) -> bool:
+	return not world.get_block_data(b, KEY).is_empty()
+
+
 ## Condition 0-1 of the weir hurdle at b at game hour `now`.
 static func condition(world: VoxelWorld, b: Vector3i, now: float) -> float:
-	var h := since_h(world, b)
-	if h < 0.0:
+	if not dated(world, b):
 		return 1.0
+	var h := since_h(world, b)
 	return clampf(1.0 - (now - h) * wear_per_hour(world, b), 0.0, 1.0)
 
 
 ## A hurdle was just driven into the bed at b (Shapes.place).
 static func on_set(a: GameAuthority, b: Vector3i) -> void:
 	a.world.set_block_data(b, KEY, a.clock.hours, a.clock.hours)
+	if WoodFinish.weir_oiled(a.world, b):
+		a.world.set_block_data(b, WoodFinish.WEIR_KEY, false, a.clock.hours)   # fresh rods: the oil went with the old ones
+
+
+## Keep the hurdle at b at condition `cond` now, after its rate changed
+## (oiled): its date moves so the clock-based condition carries on from cond.
+static func keep_condition(a: GameAuthority, b: Vector3i, cond: float) -> void:
+	var rate := wear_per_hour(a.world, b)
+	if rate <= 0.0:
+		return
+	var h := a.clock.hours - (1.0 - clampf(cond, 0.0, 1.0)) / rate
+	a.world.set_block_data(b, KEY, h, a.clock.hours)
 
 
 ## Wash out worn-out weirs near players (from the curing pass). Hurdles in
@@ -96,7 +114,7 @@ static func step(a: GameAuthority) -> void:
 	for b in out:
 		if not is_weir(a.world, b):
 			continue
-		if since_h(a.world, b) < 0.0:
+		if not dated(a.world, b):
 			on_set(a, b)
 			continue
 		if condition(a.world, b, a.clock.hours) <= 0.0:
@@ -171,4 +189,4 @@ static func describe(a: GameAuthority, b: Vector3i) -> String:
 	if wear_per_hour(a.world, b) <= 0.0:
 		return "A weir hurdle in still water: no current wears at it."
 	var cond := condition(a.world, b, a.clock.hours)
-	return "A weir hurdle in the current, %d%% sound.%s" % [roundi(cond * 100.0), "  Mend it with fresh willow rods before it washes out." if cond < 0.5 else ""]
+	return "A weir hurdle in the current, %d%% sound%s.%s" % [roundi(cond * 100.0), ", oiled" if WoodFinish.weir_oiled(a.world, b) else "", "  Mend it with fresh willow rods before it washes out." if cond < 0.5 else ""]
