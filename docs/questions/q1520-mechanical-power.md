@@ -22,5 +22,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (c), rope for now, and later leather belts that lose less.** Not built yet: leather belts later, sent to the coordinator.
 1526. **How should the rope walk's length count?** Rope is one item of a fixed length (the spinning wheel thread's), so a walk lays as many at once as it has 4 m lengths, and each lay costs a fixed bit of work for walking the top down: a longer walk wastes less.
       Options: (a) **lays more at once** (recommended); (b) ropes carry their length (a new state on rope, so a long rope is one stack, which would change how rope stacks everywhere); (c) a fixed walk, its length only a minimum.
+      **Answered by Block (2026-12-21, on a card): (a), a longer walk lays more ropes at once** (as built).
 1527. **How fast should the machines work?** Built: the stamp mill 40 kJ a kilogram (about a horsepower stamping a ton and a half a day), 60 to 800 W; the threshing drum 15 kJ a kilogram of ears, 50 to 1500 W; the rope walk 200 kJ a kilogram plus 20 kJ a lay, 20 to 400 W; shafts lose 1% a metre, gear boxes 4%, pulleys 1%, belts 5%.
       Options: (a) **keep these** until a playtest says otherwise (recommended); (b) faster, so the machines clearly beat hand work even on a stream; (c) slower.
