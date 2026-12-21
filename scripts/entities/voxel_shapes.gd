@@ -177,12 +177,14 @@ func clear_box(a: Vector3, b: Vector3) -> void:
 ## The mesh of every cell so far (null when there are none).
 func mesh() -> Mesh:
 	# Tone matched to the voxel ground items (VoxelItems.material): their
-	# colour, dimmed by SEEN, reaches the shader as it is, where grid_mesh
-	# turns cell colours from sRGB to linear; so undo that here.
+	# colour, dimmed by SEEN, is a `source_color` uniform, so the shader reads
+	# it as sRGB and turns it linear. grid_mesh turns cell colours from sRGB
+	# to linear the same way, so give it the dimmed sRGB colour as it is
+	# (an extra linear_to_srgb here drew every placed piece about twice as pale).
 	var tone := {}
 	for k: Vector3i in cells:
 		var c: Color = cells[k]
-		tone[k] = Color(c.r * VoxelItems.SEEN, c.g * VoxelItems.SEEN, c.b * VoxelItems.SEEN).linear_to_srgb()
+		tone[k] = VoxelItems.seen(c)
 	return VoxelItems.grid_mesh(tone, v, Vector3.ZERO)
 
 

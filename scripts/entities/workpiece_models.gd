@@ -445,7 +445,7 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 
 
 ## The shared material for pieces of cube size v: the voxel items' square
-## pixels (voxel_pixel.gdshader), vertex colours drawn as given.
+## pixels (voxel_pixel.gdshader), vertex colours (linear) drawn as given.
 static func material(v: float) -> Material:
 	if not Engine.has_meta(META):
 		Engine.set_meta(META, {})
@@ -476,13 +476,12 @@ static func _quad(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pa
 		cols.append(col)
 
 
-## Colours given as in the icons, in the voxel ground items' tone (the
-## vertex colour reaches voxel_pixel.gdshader as it is, as VoxelShapes
-## gives it).
+## Colours given as in the icons, in the voxel ground items' tone, as vertex
+## colours (linear, as VoxelItems.grid_mesh gives them to voxel_pixel.gdshader).
 static func _toned(arr: Array) -> Array:
 	var out := []
 	for c: Color in arr:
-		out.append(Color(c.r * VoxelItems.SEEN, c.g * VoxelItems.SEEN, c.b * VoxelItems.SEEN))
+		out.append(VoxelItems.seen(c).srgb_to_linear())
 	return out
 
 
