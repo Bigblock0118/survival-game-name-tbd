@@ -531,6 +531,7 @@
 		"thread": "thread",
 		"twine": "twine",
 		"rope": "rope",
+		"rope_ladder": "rope_ladder",
 		"cloth": "cloth",
 		"warp_loom": "warp_loom",
 		"spinning_wheel": "spinning_wheel",
