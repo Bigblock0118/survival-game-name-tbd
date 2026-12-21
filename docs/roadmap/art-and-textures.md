@@ -254,6 +254,6 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   - How the art is made: Python generators (numpy and PIL) render at 256 px and scale down to 64 (`texlib.py`, `surf.py`, `plants.py`, `icons.py`, `animals.py` and others), kept outside the repo; ask Block for them.
     Previews are rendered headless under Xvfb with a throwaway SceneTree script copied into the project as `_shot.gd` and deleted afterwards (never commit it or its `.uid`).
 - **Placed piece colours (Block, 2026-12-21):** placed voxel pieces drew about twice as pale as ground items; fixed so they match the flat-colour ground items (a double sRGB conversion in `VoxelShapes.mesh`, `MillViews`, `DriveViews` and `WorkpieceModels._toned`).
-  Branch `claude/project-thread-xz16um`, draft until Block has seen the previews (`/mnt/project-files/previews/placed-colour/`); cell ground items and haulers dimmed to match too (Block, Q1581); open: question 1580.
+  Branch `claude/project-thread-xz16um`, previews approved by Block (`/mnt/project-files/previews/placed-colour/`, Q1580 answered: match the flat-colour ground items); cell ground items and haulers dimmed to match too (Block, Q1581).
 - **Wild plants (built):** ramps, cattail and dandelion sprites join nettle, and each species has a `height_m` in `data/plants.json`.
 - Open questions: see 18–20 under "Open questions".

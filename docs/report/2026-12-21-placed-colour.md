@@ -22,4 +22,4 @@ Second step, asked for by Block ("the items should all be similar shading", ques
 `VoxelItems._cells_mesh` now takes `dim` for them (items through `mesh` and `tinted_mesh`, and the hauler scenes); every ground item, held item and placed piece of one icon colour now draws alike.
 Not dimmed: wild cereal plant scenes, campfire scenes, tall grass clumps and trees (their tones were set by eye in their own passes; tall grass reads the scene cells itself, so it is unaffected).
 Previews `placed_colour_v2_*` in the same folder (main above, this branch below).
-Open: question 1580 (`docs/questions/q1580-placed-colour.md`).
+Questions 1580 and 1581 are answered (`docs/questions/q1580-placed-colour.md`): Block approved the previews (2026-12-21).
