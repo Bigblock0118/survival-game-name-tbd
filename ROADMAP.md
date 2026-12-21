@@ -67,6 +67,7 @@ Rules for tools, across every stage (see "Tool stages" below):
 - Each stage eases survival enough to try the next scale of project, but never removes the underlying needs.
 
 Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB RAM.
+Performance target (decided by Block, 2026-12-21): a card in the RTX 2060 class should run the game on Medium to High; Kyle's PC (Ryzen 7 5800X3D, Radeon RX 5600 XT 6 GB, 2560 x 1440) is the closest to that target, so his F10 runs are the measure for it.
 
 ## Status
 
