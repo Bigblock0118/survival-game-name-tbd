@@ -104,7 +104,7 @@ static func _box(root: Node3D, c: Vector3, sz: Vector3, m: Material, yaw := 0.0)
 ## An eight-sided birch-bark pail: four flat walls and four corner staves, a
 ## floor, wooden lugs on two sides and a stepped withy handle over the top.
 static func _pail(root: Node3D, fill: float, boiling: bool) -> void:
-	var bark := _tex("surface.pix_birch", Color(0.85, 0.8, 0.7), 0.88)
+	var bark := _tex("surface.pix_birch", Color(0.55, 0.48, 0.4), 0.5)   # darker (Block, 2026-12-21: "the pail needs to be darker"; was 0.88)
 	var w := 0.28       # across the flats
 	var h := 0.38
 	var t := PX * 1.5   # wall thickness
