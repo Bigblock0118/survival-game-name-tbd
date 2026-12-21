@@ -117,6 +117,11 @@ func _start_world() -> void:
 	# players come near (world generation phase 2, regions on demand).
 	world_id = str(SaveSlots.launch().get("world", ""))
 	world.generate(int(SaveSlots.launch().get("seed", WORLD_SEED)), true, [SPAWN_HINT])
+	# How far land is kept follows the view distance: set it before the first
+	# regions are made (`_ready_regions`), or a larger view (High) made the
+	# first region check, a few seconds in, build the rest in one frame
+	# (2 to 3 s; Block's F10 runs, 2026-12-20).
+	world.keep_m = keep_m_for(float(GameSettings.get_value("graphics", "view_m")))
 	entities = _pausable(EntityManager.new())
 	views = _pausable(EntityViews.new(entities))
 	views.clock = clock
@@ -169,6 +174,9 @@ func _start_world() -> void:
 	var sap_views := SapViews.new()   # spouts and hung containers on tapped birches
 	sap_views.setup(authority, player)
 	_pausable(sap_views)
+	var bee_nests := BeeNestViews.new()   # bee nests, opened hollows and combs (Kyle's honeycomb plan)
+	bee_nests.setup(authority, player)
+	_pausable(bee_nests)
 	var grass_view := TallGrassView.new()
 	grass_view.setup(world, authority, player)
 	_pausable(grass_view)
@@ -511,6 +519,11 @@ func apply_quality(q: int, persist := true) -> void:
 	apply_graphics()
 
 
+## How far untouched land is kept (VoxelWorld.keep_m) for a view distance.
+static func keep_m_for(view: float) -> float:
+	return maxf(VoxelWorld.KEEP_M, view + 160.0)
+
+
 ## Apply every graphics option (GameSettings) to the scene.
 func apply_graphics() -> void:
 	quality = int(GameSettings.get_value("graphics", "preset"))
@@ -520,7 +533,13 @@ func apply_graphics() -> void:
 	renderer.set_view_distance(view)
 	views.set_view_distance(view)
 	# Untouched far terrain is dropped beyond what the renderer may still draw.
-	world.keep_m = maxf(VoxelWorld.KEEP_M, view + 160.0)
+	var keep := keep_m_for(view)
+	var grew := keep > world.keep_m
+	world.keep_m = keep
+	if grew and _ready_done and authority != null and authority.players.has(local_pid):
+		# A longer view while playing: its regions now, on the settings change,
+		# not a few seconds later in the middle of play.
+		_ready_regions(authority.players[local_pid]["pos"])
 	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
 	vp.scaling_3d_scale = float(GameSettings.get_value("graphics", "render_scale")) / 100.0
 	lighting.apply_graphics(view, shadows, float(GameSettings.get_value("graphics", "shadow_m")),
@@ -1045,9 +1064,9 @@ func _target_info() -> Array:
 				if SapTaps.tapped(e):
 					pass   # E is taken by the tap (SapTaps.actions)
 				elif Bees.has_hive(e):
-					var bc := Bees.combs(authority, e)
-					info += "  Wild bees in a hollow (%s)." % ("smoked calm" if Bees.smoked(authority, e) else "right-click a smouldering ember to smoke them")
-					acts.append(["E", "Take a honeycomb (%d)" % bc if bc > 0 else "No comb to spare yet", bc > 0])
+					var bn := BeeNests.actions(authority, e, "" if held_st == null else str(held_st["item"]))   # Kyle's honeycomb plan
+					info += "  " + str(bn[0])
+					acts.append_array(bn[1])
 				elif Embers.fungus_left(e) > 0:
 					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
 				elif WildFoods.grubs_left(e) == 0 and Boughs.can_lop(tool):
@@ -1062,13 +1081,17 @@ func _target_info() -> Array:
 					acts.append(["Hold LMB", "Cutting raw timber needs an axe", false])
 				if e["species"] == "birch":
 					acts.append(_strip_action(e, tool))
-				if Embers.fungus_left(e) > 0:
+				info = "A work surface: right-click craft stock onto it"
+				if not BeeNests.log_nest(e).is_empty():
+					var ln := BeeNests.actions(authority, e, tool)   # a felled bee tree (Q1045)
+					info = str(ln[0])
+					acts.append_array(ln[1])
+				elif Embers.fungus_left(e) > 0:
 					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
 				elif WildFoods.grubs_left(e) > 0:
 					acts.append(["E", "Break it open for beetle grubs", true])
 				else:
 					acts.append(Boughs.action(authority, e, tool))
-				info = "A work surface: right-click craft stock onto it"
 			"stump":
 				title = "%s stump" % TreeLogic.SPECIES[e["species"]]["name"]
 				info = "A good work surface, best for carving: right-click craft stock onto it"
@@ -1237,14 +1260,7 @@ func _target_info() -> Array:
 				var bhi: String = str(bh["item"]) if bh != null else ""
 				title = bl.get_slice(":", 0)
 				info = bl.get_slice(": ", 1)
-				if bool(e["bees"]):
-					var hc := Bees.combs(authority, e)
-					acts.append(["E", "Take a honeycomb (%d)" % hc if hc > 0 else "No comb to spare yet", hc > 0])
-					if not Bees.smoked(authority, e):
-						acts.append(["RMB", "Smoke the bees with a smouldering ember first", Embers.is_ember(bhi)])
-				else:
-					acts.append(["E", "Pick up the hive", true])
-					acts.append(["RMB", "Rub beeswax inside to draw a swarm", bhi == "beeswax" and not bool(e["baited"])])
+				acts.append_array(BeeNests.actions(authority, e, bhi)[1])   # cap, comb, brood, tipped (BeeNests, HiveRaiders)
 			"animal":
 				title = Animals.describe(authority, e)
 				if Husbandry.is_kept(e):

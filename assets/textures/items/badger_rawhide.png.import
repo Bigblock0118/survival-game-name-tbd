@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpp05t4oflokw"
-path="res://.godot/imported/blood_drops_2x2.png-4f727720adae9f56ea06357570f5ce1f.ctex"
+uid="uid://c0ouokxps0j4r"
+path="res://.godot/imported/badger_rawhide.png-0060f06912ae9a245fde2f243c8f10f6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/fx/blood_drops_2x2.png"
-dest_files=["res://.godot/imported/blood_drops_2x2.png-4f727720adae9f56ea06357570f5ce1f.ctex"]
+source_file="res://assets/textures/items/badger_rawhide.png"
+dest_files=["res://.godot/imported/badger_rawhide.png-0060f06912ae9a245fde2f243c8f10f6.ctex"]
 
 [params]
 

@@ -24,19 +24,41 @@
     "loot": {
       "fire": [
         {"item": "fire_drill", "dur": 0.45},
-        {"item": "firewood", "count": 2, "material": "oak", "condition": "seasoned"},
-        {"item": "birch_bark", "count": 1}
+        {"item": "firewood", "count": 2, "vary": true, "material": "oak", "condition": "seasoned"},
+        {"item": "birch_bark", "count": 1, "vary": true}
       ],
       "lean_to": [
-        {"item": "pole", "count": 3, "material": "hazel", "condition": "seasoned"},
-        {"item": "withies", "count": 4, "material": "willow", "condition": "seasoned"},
-        {"item": "cordage", "count": 1}
+        {"item": "pole", "count": 3, "vary": true, "material": "hazel", "condition": "seasoned"},
+        {"item": "withies", "count": 4, "vary": true, "material": "willow", "condition": "seasoned"},
+        {"item": "cordage", "count": 1, "vary": true}
       ],
       "knapping": [
-        {"item": "chert_flake", "count": 3},
+        {"item": "chert_flake", "count": 3, "vary": true},
         {"item": "chert_core", "count": 1},
         {"item": "stone_axe_head", "q_mult": 0.6, "dur": 0.35},
         {"item": "hammerstone", "count": 1}
+      ]
+    },
+    "decay": {
+      "_doc": "How far each camp's lean-to has fallen in (Block, 2026-12-21, question 1211; Camps.DECAY_STATES). The first camp is always whole. Every other lean-to camp rolls once from the world seed: `weights` for whole, weathered (thatch off the middle), sagging (one side down too), fallen (mostly down: one side's posts and beam, the low roof and the bed left) and ruin (a post's foot and what fell). `fallen` lists what lies on the lean-to's bare ground by state 1 to 4 (the same item forms as `loot`).",
+      "weights": [0.15, 0.25, 0.25, 0.2, 0.15],
+      "fallen": [
+        [{"item": "thatch_bundle", "material": "grass", "condition": "fresh", "count": 3}],
+        [{"item": "thatch_bundle", "material": "grass", "condition": "fresh", "count": 5}, {"item": "pole", "count": 1, "material": "hazel", "condition": "seasoned"}],
+        [{"item": "thatch_bundle", "material": "grass", "condition": "fresh", "count": 6}, {"item": "pole", "count": 2, "material": "hazel", "condition": "seasoned"}, {"item": "wattle_panel"}, {"item": "wooden_post", "material": "oak", "condition": "seasoned"}],
+        [{"item": "thatch_bundle", "material": "grass", "condition": "fresh", "count": 8}, {"item": "pole", "count": 3, "material": "hazel", "condition": "seasoned"}, {"item": "wattle_panel"}, {"item": "wooden_post", "count": 2, "material": "oak", "condition": "seasoned"}, {"item": "hewn_beam", "material": "oak", "condition": "seasoned"}, {"item": "leaf_litter"}]
+      ]
+    },
+    "loot_vary": {
+      "_doc": "Every camp but the first rolls its loot against the baseline in `loot` (Block, 2026-12-21: the current items are the baseline, some camps have more, some less). Entries marked `vary` can grow or shrink; the others (tools) are `lost` with that chance. `less` (plus `decay_less` per decay state) and `more` are the chances of a smaller or bigger stack, by up to `less_max` or `more_max`. `pool_chance` of camps also have 1 to `pool_max` extras from `pool` by the fire.",
+      "less": 0.2, "decay_less": 0.05, "less_max": 2, "more": 0.25, "more_max": 2, "lost": 0.15,
+      "pool_chance": 0.3, "pool_max": 2,
+      "pool": [
+        {"item": "firewood", "count": 3, "material": "oak", "condition": "seasoned"},
+        {"item": "cordage", "count": 2},
+        {"item": "birch_bark", "count": 2},
+        {"item": "chert_flake", "count": 2},
+        {"item": "withies", "count": 3, "material": "willow", "condition": "seasoned"}
       ]
     }
   },

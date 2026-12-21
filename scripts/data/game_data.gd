@@ -124,6 +124,7 @@ static func reload_data() -> bool:
 	_validate_sound(db, errors)
 	AnimalSounds.validate(db["sound"], db["animals"], errors)
 	MusicPlayer.validate(db["sound"], errors)
+	Footsteps.validate(db["sound"], errors)
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
@@ -1077,6 +1078,16 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for sp in (an.get("drive_fences", {}) as Dictionary).get("turns", []):
 		if not (an.get("species", {}) as Dictionary).has(sp):
 			errors.append("animals.json drive_fences: unknown species '%s'" % sp)
+	var dfc: Dictionary = an.get("drive_fences", {})
+	for lk in ["only_driven", "live"]:
+		for sp in dfc.get(lk, []):
+			if not (dfc.get("turns", []) as Array).has(sp):
+				errors.append("animals.json drive_fences %s: '%s' isn't in turns" % [lk, sp])
+			elif lk == "only_driven" and not (an["traps"]["pit_cover"].get("catch", {}) as Dictionary).has(sp):
+				errors.append("animals.json drive_fences only_driven: '%s' isn't in the pit_cover catch" % sp)
+	for sp in (dfc.get("herd", {}) as Dictionary).get("species", []):
+		if not (dfc.get("turns", []) as Array).has(sp):
+			errors.append("animals.json drive_fences herd: '%s' isn't in turns" % sp)
 	# Animal AI pass D, F, G (Block, question 220).
 	var spc: Dictionary = an.get("species", {})
 	for sp in (an.get("beds", {}) as Dictionary).get("species", {}):
@@ -1492,6 +1503,31 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 	for key in ["places_cell", "places_block"]:
 		if d.has(key) and voxel_id(d[key]) < 0:
 			_err.call(w, "%s '%s' is not a voxel material" % [key, d[key]])
+	# Early building (DryStone, WallFinishes, Tamping, Boughs): a block these
+	# name that doesn't exist would only make the use do nothing in play.
+	if d.has("dry_stone") and voxel_id(str(d["dry_stone"])) < 0:
+		_err.call(w, "dry_stone '%s' is not a voxel material" % d["dry_stone"])
+	var finishes = d.get("finish", [])
+	if typeof(finishes) != TYPE_ARRAY:
+		_err.call(w, "finish must be a list of {onto, makes, per_block}")
+		finishes = []
+	for f in finishes:
+		if typeof(f) != TYPE_DICTIONARY:
+			_err.call(w, "finish entries must be {onto, makes, per_block}")
+			continue
+		for key in ["onto", "makes"]:
+			if voxel_id(str((f as Dictionary).get(key, ""))) < 0:
+				_err.call(w, "finish %s '%s' is not a block" % [key, (f as Dictionary).get(key, "")])
+		if int((f as Dictionary).get("per_block", 1)) < 1:
+			_err.call(w, "finish per_block must be at least 1")
+	if d.has("tamp"):
+		var tamp = d["tamp"]
+		if typeof(tamp) != TYPE_DICTIONARY or float((tamp as Dictionary).get("power", 0.0)) <= 0.0 or float((tamp as Dictionary).get("swing", 0.0)) <= 0.0:
+			_err.call(w, "tamp needs power and swing above 0")
+	if d.has("lop"):
+		var lop = d["lop"]
+		if typeof(lop) != TYPE_DICTIONARY or ((lop as Dictionary).get("tools", []) as Array).is_empty() or int((lop as Dictionary).get("per_tree", 0)) < 1:
+			_err.call(w, "lop needs a tools list and per_tree of at least 1")
 	var parts: Array = d.get("parts", [])
 	var total := 0.0
 	for p in parts:
@@ -1663,6 +1699,16 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 		for d in dc["camps"]["loot"][part]:
 			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
 				errors.append("discovery.json: camp loot '%s' names an unknown item" % part)
+	var decay: Dictionary = dc.get("camps", {}).get("decay", {})
+	if dc.has("camps") and (decay.get("weights", []) as Array).size() != Camps.DECAY_STATES.size():
+		errors.append("discovery.json: camps decay weights need one number per decay state")
+	for lst in decay.get("fallen", []):
+		for d in lst:
+			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+				errors.append("discovery.json: camps decay fallen names an unknown item")
+	for d in dc.get("camps", {}).get("loot_vary", {}).get("pool", []):
+		if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+			errors.append("discovery.json: camps loot_vary pool names an unknown item")
 	var pieces: Dictionary = dc.get("camps", {}).get("lean_to_pieces", {})
 	for kind in ["post", "beam", "wall", "roof", "bed"] if dc.has("camps") else []:
 		var d = pieces.get(kind)

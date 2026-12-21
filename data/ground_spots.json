@@ -3,6 +3,46 @@
 	"pile_stacks": 4,
 	"max_shown": 24,
 	"footprints": {
+		"badger_fur": [
+			1,
+			2
+		],
+		"badger_pelt": [
+			1,
+			2
+		],
+		"badger_pelt_brained": [
+			1,
+			2
+		],
+		"badger_pelt_scraped": [
+			1,
+			2
+		],
+		"badger_rawhide": [
+			1,
+			2
+		],
+		"bear_fur": [
+			2,
+			2
+		],
+		"bear_pelt": [
+			2,
+			2
+		],
+		"bear_pelt_brained": [
+			2,
+			2
+		],
+		"bear_pelt_scraped": [
+			2,
+			2
+		],
+		"bear_rawhide": [
+			2,
+			2
+		],
 		"bark_panel": [
 			2,
 			2
@@ -276,6 +316,10 @@
 			2
 		],
 		"stone_tipped_spear": [
+			1,
+			2
+		],
+		"tamping_rammer": [
 			1,
 			2
 		],

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c2fiav7yn3q47"
+path="res://.godot/imported/surface_coat_badger.png-b92df83a58dfc3c3ee6b6c7bf37ba6b2.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_badger.png"
+dest_files=["res://.godot/imported/surface_coat_badger.png-b92df83a58dfc3c3ee6b6c7bf37ba6b2.image"]
+
+[params]
+
