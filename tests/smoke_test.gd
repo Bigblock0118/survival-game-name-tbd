@@ -407,6 +407,7 @@ func _steps() -> Array:
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
 		["smoke_cordage", func() -> void: load("res://tests/smoke_cordage.gd").run(self, _find_flat_site(250, 270))],
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
+		["smoke_rope_ladders", func() -> void: load("res://tests/smoke_rope_ladders.gd").run(self, _find_flat_site(256, 290))],
 		["smoke_long_beds", func() -> void: load("res://tests/smoke_long_beds.gd").run(self, _find_flat_site(250, 280))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_mining", func() -> void: load("res://tests/smoke_mining.gd").run(self, _find_flat_site(320, 140))],
@@ -458,6 +459,7 @@ func _steps() -> Array:
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
 		["smoke_coop_workpieces", func() -> void: load("res://tests/smoke_coop_workpieces.gd").run(self, _find_flat_site(390, 140))],
+		["smoke_coop_sync", func() -> void: load("res://tests/smoke_coop_sync.gd").run(self)],
 		["smoke_craft_choices", func() -> void: load("res://tests/smoke_craft_choices.gd").run(self, _find_flat_site(430, 160))],
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
@@ -8908,8 +8910,24 @@ func _test_coop(site: Vector3i) -> void:
 	entities.remove(hid)
 	_coop_settle(nets, apis)
 	check(cents.get_entity(hid).is_empty(), "co-op: an entity the host removes goes on the client")
-	# A change made without a signal is found by the sweep.
-	var tree: Dictionary = entities.of_type("tree")[0]
+	# A change far from the client waits until its player comes near (question 1604), then arrives as it is.
+	var far_at := stand + Vector3(NetInterest.NEAR_M + 120.0, 0, 0)
+	var far_id := authority._spawn_item(Quality.make_stack("hammerstone"), far_at)
+	_coop_settle(nets, apis)
+	check(cents.get_entity(far_id).is_empty() and hnet.interest.owes(pid) >= 1,
+		"co-op: an entity the host adds %s away from the client is kept for it, not sent" % Units.length(NetInterest.NEAR_M + 120.0, 0))
+	cauth.update_player_position(pid, far_at + Vector3(2, 0, 0))
+	_coop_pump(nets, apis, func(): return not cents.get_entity(far_id).is_empty(), 3000)
+	check(not cents.get_entity(far_id).is_empty() and hnet.interest.owes(pid) == 0, "co-op: when the client's player walks there it gets it")
+	entities.remove(far_id)
+	cauth.update_player_position(pid, stand)
+	_coop_pump(nets, apis, func(): return (authority.players[pid]["pos"] as Vector3).distance_to(stand) < 0.01)
+	_coop_settle(nets, apis)
+	# A change made without a signal is found by the sweep (a tree near the client: far ones wait for it).
+	var tree: Dictionary = {}
+	for tr in entities.of_type("tree"):
+		if tree.is_empty() or (tr["pos"] as Vector3).distance_to(stand) < (tree["pos"] as Vector3).distance_to(stand):
+			tree = tr
 	tree["coop_mark"] = 1
 	# A full sweep of a 1024 m map's ~28,000 entities takes 40 collects.
 	_coop_settle(nets, apis, 60)
@@ -8948,6 +8966,15 @@ func _test_coop(site: Vector3i) -> void:
 	authority.vitals(pid)["water"] = 55.0
 	_coop_settle(nets, apis)
 	check(absf(float(cauth.vitals(pid)["water"]) - 55.0) < 0.001, "co-op: the client's meters come from the host")
+	# Trails reach a client that joined as changes, after one whole send (question 1604).
+	for i in 2:
+		(authority.trails["wear"] as Dictionary)[Vector2i(-95000 - i, -95000)] = [20.0, clock.hours]
+		hnet.sync._state_next.clear()
+		_coop_settle(nets, apis, 3)
+	check(cauth.trails["wear"].has(Vector2i(-95001, -95000)) and Trails.to_save(cauth.trails) == Trails.to_save(authority.trails),
+		"co-op: trail wear on the host reaches the client, whole once and then as changes")
+	for i in 2:
+		(authority.trails["wear"] as Dictionary).erase(Vector2i(-95000 - i, -95000))
 	# Host pause (Block, question 88): everyone is told, and the host runs nothing for clients.
 	var pauses := {"host": [], "client": []}
 	hnet.world_pause_changed.connect(func(p, by): (pauses["host"] as Array).append([p, by]))
