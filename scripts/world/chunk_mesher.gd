@@ -1098,4 +1098,5 @@ static func build(snap: Dictionary) -> Dictionary:
 	return {"coord": snap["coord"], "version": snap["version"],
 		"opaque": _arrays(ov, on, oc, ou, oi), "water": _arrays(wv, wn, wc, wu, wi),
 		"tris": (oi.size() + wi.size()) / 3, "pieces": pieces,
+		"conn": ChunkVisibility.faces_of(pad, op),   # which faces open space joins (hidden-chunk culling)
 		"ms": (Time.get_ticks_usec() - t0) / 1000.0}
