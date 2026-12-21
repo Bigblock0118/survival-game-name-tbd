@@ -31,6 +31,6 @@ It builds on the mills (`docs/roadmap/mills.md`), the hand threshing and crushin
   Mills and machines are faster (Block, questions 1472 and 1527).
   Previews `previews/power/clutch_v1.png` to `clutch_v3.png` (rounder faces and a sliding throw, Block's 2026-12-21 asks) in the project files.
   Block approved the clutch's look from `clutch_v3.png` (2026-12-21: "I like that model now").
-  See open questions 1730 to 1733 (`docs/questions/q1730-mill-clutch.md`).
+  Block answered questions 1730 to 1733 on cards (2026-12-21): the clutch stays a piece in the shaft run, a mill with no grain feeds the shafts, the faster numbers stay until a playtest, and metal shafts and gears come sooner, in cast copper or bronze (question 1733 (b); `docs/questions/q1730-mill-clutch.md`).
 - **Partly built, branch `claude/project-thread-roeg1z`:** the saw mill (Block, question 1473: a water-powered saw for planks): a sash saw that cuts raw timber into 4 planks a piece; preview `previews/power/saw_v1.png` waits for Block's look before the pull request is marked ready; open questions 1734 to 1736.
-- **Next step:** after the saw, the bellows drive and the trip hammer (Block, question 1473: all three), each its own pull request with an art preview first; then metal shafts and gears, leather belts (question 1525) and a field guide picture.
+- **Next step:** after the saw, the bellows drive and the trip hammer (Block, question 1473: all three), each its own pull request with an art preview first; copper shafts and gear boxes that carry more (question 1733 (b)), then leather belts (question 1525) and a field guide picture.
