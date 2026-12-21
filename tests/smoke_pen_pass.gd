@@ -51,6 +51,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(not a.has_meta(Husbandry.PEN_PASS_META), "the memo is gone after the pass")
 	w.set_block(gap.x, gap.y, gap.z, gap_old)
 	# Kept goats in the pen go through the real curing pass.
+	var first_new := a.entities.next_id
 	var ids := []
 	for i in 4:
 		var g := Animals.make("goat", p1 + Vector3(i % 2, 0, int(i / 2)))
@@ -76,6 +77,12 @@ static func run(t, site: Vector3i) -> void:
 	t.check(not a.has_meta(Husbandry.PEN_PASS_META), "the curing pass leaves no pen memo behind")
 	for id in ids:
 		a.entities.remove(int(id))
+	# And whatever the pass left in the pen (manure), so the site is clear for later steps.
+	for id in a.entities.entities.keys():
+		var e: Dictionary = a.entities.entities[id]
+		var p: Vector3 = e["pos"]
+		if int(id) >= first_new and int(id) < GeneratedEntities.GEN_BASE and p.x >= site.x - 2 and p.x <= site.x + 8 and p.z >= site.z - 2 and p.z <= site.z + 8:
+			a.entities.remove(int(id))
 	for b in old:
 		var bb: Vector3i = b
 		w.set_block(bb.x, bb.y, bb.z, int(old[b]))
