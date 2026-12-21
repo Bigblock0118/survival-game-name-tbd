@@ -32,6 +32,11 @@ Threshing and crushing are their own branch and design file (`docs/design/poundi
   `flax_seed` takes 3 for 0.03 l of `linseed_oil` (times the press's 1.3) and a `linseed_cake` (compost); right-clicking seed onto the press tips in a pressing's worth at a time (`JuicePress.capacity` is `max_load` pressings), and the crank turns only once the basket holds one (`JuicePress.ready`).
   Linseed oil is a liquid with `fuel_l` and no drinking, and `FoodLiquids.wants_lamp` pours any liquid with a `fuel_l` into a lamp set down, so the oil burns like rendered fat.
   Fruit (apples, cider) needs no code once fruit grows here: an item with `strains_into` goes in the press the same way. Beech nuts wait for beech trees (question 1756).
+- Berry paint: `berry_pulp` and `elderberry_pulp` have a `paint` block (names `crimson` and `purple`, a `water` block that fades them over 4 game days and washes them off in rain, like water paint), so a daub is a right-click at a block face (`Paint.apply`); `RightClick.eats` leaves a face-aimed pulp to paint, not to eat.
+- Jam: the recipes `berry_jam` and `elderberry_jam` (steps, `fire: true`, mash plus a comb, honey or birch syrup, two jars out) make `berry_jam` and `elderberry_jam`, foods that keep 4320 hours; cooked, so elderberry jam is safe.
+  Icons and ground models from `tools/items/jam_art.py`.
+- Berry mead (`BerryMead`, `scripts/gameplay/berry_mead.gd`): a container of honey right-clicked onto a set-down vessel of berry or elderberry juice (`Liquids.use_on_vessel`, before the old water mead) stirs in `honey_per_l` (0.1 l a litre, `data/survival.json` "juicing" "mead") and turns the juice into the liquid `berry_must` (a juice's `honey_into`), fermenting by `juice_h` into `berry_mead` after 120 hours in a container that doesn't leak (`Juicing.ferment`), which sours into vinegar when left open (`Souring`).
+  The honey-in-water mead is unchanged (`docs/design/wild-foods-and-bees.md`).
 - Straining through a cloth stains that cloth, and cloth can be dipped in juice to dye it (`Dyes`, `docs/design/dyes.md`).
 - Co-op: no new `request_*`; straining is a `request_place` on the vessel entity, and the press uses `request_place`, `request_swing` and `request_interact` on its entity, which syncs.
 - Tests: `tests/smoke_juicing.gd` (step `smoke_juicing`).
