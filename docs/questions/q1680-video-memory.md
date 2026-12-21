@@ -12,6 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1681. **Compress the pack tree models' textures?** The birch and oak models' bark and leaf textures (`assets/models/trees/`, 14 files) are kept uncompressed with mipmaps, about 35 MB; compressed like the far views (question 1601) they take about 9 MB.
       Compression softens fine detail a little, most visible on bark up close.
       Options: (a) **render before and after pictures up close first, then decide** (recommended, as for question 1601); (b) compress them now; (c) leave them.
+      **Answered by Block (2026-12-21, on a card): (a), render close-up before and after pictures first, then decide; pictures not made yet.**
 
 1682. **Keep the merged tree and plant models only in main memory?** `ModelMeshes` keeps each merged pack model (about 30 MB: the full and lighter birch and oak, the pack plants and items) on the graphics card although the game draws its faded copies and only reads the merged ones back for the cut, the fall and the bark.
       Keeping them in main memory instead saves those 30 MB of video memory for about the same in main memory.
