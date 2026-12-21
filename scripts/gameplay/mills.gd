@@ -417,3 +417,29 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	for d in e.get("done", []):
 		out.append("ground: %s" % Inventory.label(d).to_lower())
 	return out
+
+
+## What the shared dispatchers call for a mill (Systems, question 1603).
+static func system_hooks() -> Dictionary:
+	return {
+		"types": {TYPE: {
+			"aabb": aabb_of,
+			"interact": interact,
+			"take_up": true,
+			"takes": true,
+			"step": step,
+			"use_on": _use_on,
+			"hint": MillHints.fill,
+			"mesh": MillViews.mesh_for,
+			"restyle": MillViews.restyle,
+			"redraw": true,
+		}},
+		"place_item": [is_mill_item, set_down],
+		"rmb_hint": MillHints.rmb,
+		"views": [MillViews],
+	}
+
+
+## Something right-clicked onto a mill: grain into its hopper.
+static func _use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String, _st: Dictionary, _target: Dictionary) -> Dictionary:
+	return add(a, pid, id, e, addr)
