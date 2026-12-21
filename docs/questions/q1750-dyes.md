@@ -6,6 +6,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 1750. **Should berry dye fade?** Built: a stain or dye never fades.
       Options: (a) **no, for now** (recommended: the whole berry pass is a first draft); (b) it fades a little with each rain it is caught in and with sun, to a pale tint (berry dye is fugitive in life); (c) it washes out when the cloth is soaked in clean water.
+      **Answered by Block (2026-12-21, on a card): (a), no fading for now.**
 1751. **Should thread be dyed before weaving?** Built: only finished cloth and garments take a dye.
       Options: (a) **finished cloth only** (recommended); (b) thread can be dipped too, and a loom weaves coloured thread into a dyed cloth (later: stripes and patterns).
       **Answered by Block (2026-12-21, on a card): (a), finished cloth and garments only, as built.**
