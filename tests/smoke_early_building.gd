@@ -272,7 +272,43 @@ static func _rammer(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
 		var want := ceili(VoxelDefs.toughness(loose) / rp - 0.001)
 		t.check(w.get_micro(mc.x, mc.y, mc.z) == into and swings == want,
 			"the rammer packs %s into %s in %d swings (%d expected)" % [str(pair[0]), str(pair[1]), swings, want])
-	t.check(ceili(VoxelDefs.toughness(BlockRegistry.state_of("loose_dirt")) / rp - 0.001) <= 2, "the rammer packs loose dirt in two swings")
+	t.check(ceili(VoxelDefs.toughness(BlockRegistry.state_of("loose_dirt")) / rp - 0.001) == 1, "the rammer packs loose dirt in one swing (Q1360)")
+	for lz in ["loose_clay", "loose_gravel"]:
+		t.check(ceili(VoxelDefs.toughness(BlockRegistry.state_of(lz)) / rp - 0.001) == 2, "the rammer packs %s in two swings (Q1360)" % lz)
+	t.check(float(GameData.item("tamping_rammer")["weight"]) == 5.0 and not GameData.item("tamping_rammer").has("durability"), "the rammer stays 5 kg and never wears (Q1361, Q1362)")
+	# A swing packs a 2 by 2 patch (Q1364): the aimed cell and three loose neighbours on its level.
+	var lc := BlockRegistry.state_of("loose_dirt")
+	var pe := BlockRegistry.state_of("packed_earth")
+	for dx in range(-1, 3):
+		for dz in range(-1, 3):
+			w.set_micro(mc.x + dx, mc.y, mc.z + dz, lc)
+	var aimed := {"kind": "voxel", "micro": mc, "normal": Vector3i(0, 1, 0), "position": Vector3((mc.x + 0.5) * 0.5 + 0.2, (mc.y + 1) * 0.5, (mc.z + 0.5) * 0.5 + 0.2)}
+	var cells := Tamping.patch(a, 1, aimed)
+	t.check(cells.size() == 4 and cells[0] == mc and (mc + Vector3i(1, 0, 1)) in cells and (mc + Vector3i(1, 0, 0)) in cells and (mc + Vector3i(0, 0, 1)) in cells,
+		"the rammer's patch is the aimed cell and its three neighbours toward the look line")
+	aimed["position"] = Vector3((mc.x + 0.5) * 0.5 - 0.2, (mc.y + 1) * 0.5, (mc.z + 0.5) * 0.5 - 0.2)
+	cells = Tamping.patch(a, 1, aimed)
+	t.check(cells.size() == 4 and (mc + Vector3i(-1, 0, -1)) in cells, "the patch follows the side of the cell the look line hit")
+	t.tick(5000)
+	var rp_res: Dictionary = a.request_swing(1, aimed)
+	t.check(rp_res.get("ok", false) and int(rp_res.get("packed", 0)) == 4, "one dirt swing packs the whole 2 by 2 patch (%s)" % str(rp_res))
+	var all_packed := true
+	for c in cells:
+		all_packed = all_packed and w.get_micro(c.x, c.y, c.z) == pe
+	t.check(all_packed and w.get_micro(mc.x + 1, mc.y, mc.z + 1) == lc, "the patch is packed and the cell past it is still loose")
+	# Neighbours that aren't loose are left alone, and a pole packs one cell only.
+	for c in cells:
+		w.set_micro(c.x, c.y, c.z, lc)
+	w.set_micro(mc.x - 1, mc.y, mc.z, VoxelDefs.AIR)
+	cells = Tamping.patch(a, 1, aimed)
+	t.check(not ((mc + Vector3i(-1, 0, 0)) in cells) and cells.size() == 3, "a neighbour that isn't loose is left out of the patch (%s)" % str(cells))
+	t._clear_inv()
+	t._hold("pole")
+	t.check(Tamping.patch(a, 1, aimed).size() == 1, "a pole still packs one cell")
+	t._hold("tamping_rammer")
+	for dx in range(-1, 3):
+		for dz in range(-1, 3):
+			w.set_micro(mc.x + dx, mc.y, mc.z + dz, VoxelDefs.AIR)
 	w.set_micro(mc.x, mc.y, mc.z, VoxelDefs.AIR)
 	w.set_block(b.x, b.y - 1, b.z, VoxelDefs.GRASS)
 	t._clear_inv()

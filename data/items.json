@@ -147,7 +147,7 @@
 			"look": {"shape": "rod", "color": [0.62, 0.48, 0.3]},
 			"tool": {"drive": {"speed": 1.0}, "split": {"swing": 0.9, "swings": 4, "yield": 0.9, "needs": "wooden_wedge"}}},
 		"tamping_rammer": {"name": "Tamping rammer", "category": "material", "stage": "basic", "weight": 5.0, "stack": 1,
-			"tamp": {"swing": 1.0, "power": 0.6},
+			"tamp": {"swing": 1.0, "power": 1.0, "patch": 2},
 			"parts": [{"role": "spade_blade", "weight": 1.0, "default": "oak", "default_condition": "green"}],
 			"look": {"shape": "rod", "color": [0.6, 0.47, 0.3]}},
 		"plank": {"name": "Split plank", "category": "material", "stage": "raw", "weight": 1.2, "stack": 8, "cure_speed": 1.5,
