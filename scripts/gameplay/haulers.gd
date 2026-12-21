@@ -149,7 +149,7 @@ static func wants_lash(a: GameAuthority, pid: int, item: String, target: Diction
 
 
 static func _is_cord(item: String) -> bool:
-	return item == "cordage"   # grass twine, bast and sinew cord are all cordage
+	return item == "cordage" or item == "rope"   # grass twine, bast and sinew cord are all cordage; rope lashes longer logs (question 1491)
 
 
 static func lash(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
@@ -163,19 +163,26 @@ static func lash(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 	if h.has("log"):
 		return a._fail(pid, "There's a log on it already.")
 	var hc := haul_cfg(str(h["item"]["item"]))
-	var max_m := float(hc.get("log_max_m", 0.0))
+	var lash_item := str(Inventory.get_slot(a.inventory(pid), addr)["item"])
+	var max_m := float(hc.get("log_max_m", 0.0)) * Cords.lash_log_mult(lash_item)
 	if max_m <= 0.0:
 		return a._fail(pid, "This can't carry a log.")
 	if float(e.get("length", 0.0)) > max_m + 0.001:
+		if lash_item != "rope" and float(e.get("length", 0.0)) <= max_m * Cords.lash_log_mult("rope") + 0.001:
+			return a._fail(pid, "Too long to lash on with cordage: cut the log down to %s, or lash it with rope." % Units.length(max_m, 1))
 		return a._fail(pid, "Too long for it: cut the log down to %s or less first." % Units.length(max_m, 1))
 	var mid: Vector3 = (e["pos"] as Vector3) + (e["dir"] as Vector3) * float(e["length"]) * 0.5
 	if (h["pos"] as Vector3).distance_to(mid) > float(log_cfg().get("reach_m", 4.0)) or not a._in_reach(pid, e["pos"]) and not a._in_reach(pid, mid):
 		return a._fail(pid, "Bring the %s up beside the log first." % ItemDefs.item_name(str(h["item"]["item"])).to_lower())
+	var rope: Dictionary = (Inventory.get_slot(a.inventory(pid), addr) as Dictionary).duplicate(true)
 	Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	var lg := e.duplicate(true)
 	for k in ["id", "pos", "dir", "type"]:
 		lg.erase(k)
+	if lash_item == "rope":
+		rope["count"] = 1
+		lg["rope"] = rope   # rope is untied and kept when the log comes off; cordage is cut
 	a.entities.remove(id)
 	h["log"] = lg
 	a.entities.changed(int(h["id"]))
@@ -199,6 +206,8 @@ static func _unlash(a: GameAuthority, pid: int, hid: int, h: Dictionary) -> Dict
 		return a._fail(pid, "Too far away.")
 	var lg: Dictionary = (h["log"] as Dictionary).duplicate(true)
 	h.erase("log")
+	var rope: Dictionary = lg.get("rope", {})
+	lg.erase("rope")
 	var yaw := float(h.get("yaw", 0.0))
 	var dir := Vector3(-sin(yaw), 0.0, -cos(yaw))   # lying along the hauler, its butt at the back
 	var side := Vector3(cos(yaw), 0.0, -sin(yaw)) * (float(lg.get("radius", 0.2)) + 0.6)
@@ -210,6 +219,11 @@ static func _unlash(a: GameAuthority, pid: int, hid: int, h: Dictionary) -> Dict
 	lg["dir"] = dir
 	var nid := a.entities.add(lg, true)
 	a.entities.changed(hid)
+	if not rope.is_empty():
+		Workpieces._give_or_drop(a, pid, rope, h["pos"])   # rope is untied and kept (question 1491)
+		a.inventory_changed.emit(pid)
+		a.feedback.emit(pid, "You untie the rope, coil it and roll the log off.")
+		return {"ok": true, "action": "unlash", "id": nid, "rope": true}
 	a.feedback.emit(pid, "You cut the lashing and roll the log off.")
 	return {"ok": true, "action": "unlash", "id": nid}
 

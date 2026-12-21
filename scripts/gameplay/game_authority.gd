@@ -346,7 +346,7 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 		var e := entities.get_entity(target["id"])
 		match e.get("type", ""):
 			"tree", "log":
-				if Gathering.can_strip(tool_id) and (e["species"] == "birch" or Resin.scrapes(e)):
+				if Gathering.can_strip(tool_id) and (e["species"] == "birch" or e["species"] == "elm" or Resin.scrapes(e)):
 					return Gathering.strip_seconds(tool_id, ht[1])
 				if ToolDefs.can_chop(tool_id):
 					return ToolDefs.chop_time(tool_id, ht[1])
@@ -786,6 +786,14 @@ func request_spin(pid: int) -> Dictionary:
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Spinning.stroke(self, pid)
+
+
+## Hold right click at a great wheel with an empty hand: one turn of it
+## (SpinningWheels; Block, question 1490).
+func request_wheel_spin(pid: int, id: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return SpinningWheels.turn(self, pid, id)
 
 
 ## One stroke of touching up the worn map in hand (hold Shift+R; Maps).

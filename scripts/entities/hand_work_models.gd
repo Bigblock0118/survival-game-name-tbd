@@ -312,6 +312,8 @@ static func _dashes(out: PackedVector3Array, a: Vector3, b: Vector3, step: float
 ## doesn't match the pattern). Blocky boxes, vertex coloured; the material
 ## tints by the stock's colour (WorkpieceModels.tint_of).
 static func weave_mesh(e: Dictionary) -> ArrayMesh:
+	if Twisting.is_twist(Crafting.recipe_of(e)):
+		return TwistModels.mesh(e)   # cord twisted by hand: strands, not a mat (question 1493)
 	var w := int(e["w"])
 	var h := int(e["h"])
 	var cs := weave_cell(e)

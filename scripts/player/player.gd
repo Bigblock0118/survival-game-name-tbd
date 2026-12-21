@@ -646,6 +646,18 @@ func _process_step(delta: float) -> void:
 				acted.emit("request_hand_work", hw, {})
 			return
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
+			and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and held == null and _wheel_target() >= 0 \
+			and not authority.vitals(player_id).get("asleep", false):
+		# Hold right click at a great wheel with an empty hand: turn it and
+		# spin (SpinningWheels; Block, question 1490).
+		var rw := authority.request_wheel_spin(player_id, _wheel_target())
+		var wturn := float(SpinningWheels.cfg(entities.get_entity(_wheel_target())).get("stroke_s", 0.45))
+		_cooldown = 0.05 if rw.get("reason", "") == "rate" else (wturn if rw.get("ok", false) else 1.5)
+		if rw.get("ok", false):
+			feedback.play_motion(ActionMotions.pick("hands", "gather"), wturn)
+			acted.emit("request_wheel_spin", rw, {})
+		return
+	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
 			and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and held != null and Spinning.is_spindle(str(held["item"])) \
 			and RightClick.target_type(authority, target) != "storage" and not authority.vitals(player_id).get("asleep", false):
 		# Hold right click with a drop spindle: spin carried fibre into thread,
@@ -1024,6 +1036,13 @@ func emote(id: String) -> void:
 
 ## Right click: place one of the selected hotbar item, or lay craftable
 ## stock down as a workpiece.
+## The id of the great wheel aimed at, or -1 (SpinningWheels).
+func _wheel_target() -> int:
+	if target.get("kind", "") != "entity":
+		return -1
+	return int(target["id"]) if SpinningWheels.is_wheel(entities.get_entity(int(target["id"]))) else -1
+
+
 func _place() -> void:
 	if _work_cell(false) or _move_outline():
 		return
@@ -1037,6 +1056,8 @@ func _place() -> void:
 		return
 	if st != null and Spinning.is_spindle(str(st["item"])) and not into:
 		return   # held right click spins (_process; Spinning)
+	if st == null and _wheel_target() >= 0:
+		return   # held right click at a great wheel spins (_process; SpinningWheels)
 	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into:
 		# Right-click a throwing stick or spear: throw it where you look; a bow
 		# or spear-thrower shoots an arrow or dart.

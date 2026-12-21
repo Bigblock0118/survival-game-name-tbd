@@ -20,6 +20,8 @@ one key colour that still reads at 20-30 m:
   raspberry      upright arching canes, toothed three-leaflet leaves; white flowers; bright red berries
   blackberry     sprawling purple-red thorny arches, dark leaves; pink-white flowers; red then black berries
   elderberry     tall grey-barked shrub, big compound leaves; flat cream flower plates; drooping purple-black clusters
+  wild_flax      a sheaf of wiry blue-green stems with tiny narrow leaves; sky-blue flowers; round tan seed bolls; straw-gold when dead
+  milkweed       stout upright stems, big broad grey-green leaves in pairs; dusky pink flower balls; warty pods; split pods and white silk when dead
 
 Writes assets/models/voxel_plants.json in the voxelized.json format
 (key -> {"v": cell size m, "o": origin m, "c": [[x, y, z, r, g, b], ...]}),
@@ -703,6 +705,96 @@ def elderberry(stage, var):
     return g
 
 
+FLAX_STEM = [(104, 140, 98), (96, 132, 92), (112, 148, 104)]
+FLAX_LEAF = [(92, 136, 110), (100, 146, 118)]
+FLAX_FLOWER = [(112, 156, 232), (96, 140, 222), (130, 172, 240)]
+FLAX_BOLL = [(178, 160, 96), (166, 148, 86), (190, 172, 108)]
+FLAX_DEAD = [(196, 170, 104), (180, 154, 92), (206, 182, 118)]
+
+
+def wild_flax(stage, var):
+    g = Grid(0.015, 1100 + var)
+    grow = {"young": 0.4, "mature": 0.95, "flowering": 1.0, "seeding": 1.0, "dormant": 0.95}[stage]
+    dead = stage == "dormant"
+    stems = 5 if stage == "young" else 9
+    for a in ring(g, stems, 1.0):
+        r0 = g.r.uniform(0.0, 0.05)
+        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+        h = 0.6 * grow * g.r.uniform(0.8, 1.05)
+        lean = dirv(a, math.radians(g.r.uniform(78, 86)))
+        top = (base[0] + lean[0] * h, h, base[2] + lean[2] * h)
+        g.line(base, top, FLAX_DEAD if dead else FLAX_STEM)
+        # tiny narrow leaves all the way up
+        for k in range(int(h / 0.05)):
+            t = 0.1 + 0.85 * k / max(1, int(h / 0.05))
+            node = (base[0] + (top[0] - base[0]) * t, h * t, base[2] + (top[2] - base[2]) * t)
+            if not dead or g.r.random() < 0.3:
+                g.line(node, (node[0] + math.cos(a + k * 2.1) * 0.025, node[1] + 0.02, node[2] + math.sin(a + k * 2.1) * 0.025),
+                       FLAX_DEAD if dead else FLAX_LEAF)
+        if stage == "young" or stage == "mature":
+            continue
+        # a loose spray at the top: two or three short branches, each with a flower or a boll
+        for b in range(g.r.randint(2, 3)):
+            ya = a + b * 2.2 + g.r.uniform(-0.4, 0.4)
+            tip = (top[0] + math.cos(ya) * 0.04, top[1] + g.r.uniform(0.01, 0.04), top[2] + math.sin(ya) * 0.04)
+            g.line(top, tip, FLAX_DEAD if dead else FLAX_STEM)
+            if stage == "flowering":
+                for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+                    g.put(tip[0] + dx * g.v, tip[1] + g.v, tip[2] + dz * g.v, g.pick(FLAX_FLOWER))
+            else:
+                g.ball((tip[0], tip[1] + g.v, tip[2]), 0.012, FLAX_DEAD if dead else FLAX_BOLL)
+    return g
+
+
+MILK_STEM = [(112, 140, 96), (104, 132, 90)]
+MILK_LEAF = [(118, 150, 112), (108, 140, 104), (126, 158, 120)]
+MILK_RIB = (196, 200, 170)
+MILK_FLOWER = [(196, 120, 150), (184, 108, 140), (208, 134, 160)]
+MILK_POD = [(112, 146, 92), (104, 136, 86), (122, 154, 100)]
+MILK_DEAD = [(134, 116, 90), (120, 104, 80), (148, 128, 100)]
+MILK_SILK = [(244, 242, 236), (232, 230, 222)]
+
+
+def milkweed(stage, var):
+    g = Grid(0.02, 1200 + var)
+    grow = {"young": 0.4, "mature": 0.95, "flowering": 1.0, "seeding": 1.0, "dormant": 0.95}[stage]
+    dead = stage == "dormant"
+    stems = 2 if stage == "young" else 3
+    for a in ring(g, stems):
+        r0 = g.r.uniform(0.04, 0.1)
+        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+        h = 1.2 * grow * g.r.uniform(0.85, 1.05)
+        lean = dirv(a, math.radians(87))
+        top = (base[0] + lean[0] * h, h, base[2] + lean[2] * h)
+        g.line(base, top, MILK_DEAD if dead else MILK_STEM, w=0.02)
+        pairs = max(2, int(h / 0.16))
+        for p in range(pairs):
+            t = 0.2 + 0.75 * p / max(1, pairs - 1)
+            node = (base[0] + (top[0] - base[0]) * t, h * t, base[2] + (top[2] - base[2]) * t)
+            for side in (0, math.pi):
+                ya = a + p * math.pi / 2 + side
+                if dead:
+                    if g.r.random() < 0.15:
+                        g.blade(node, dirv(ya, math.radians(-40)), 0.1, 0.04, 0.06, MILK_DEAD, shape="oval")
+                    continue
+                size = 0.17 * (1.1 - 0.4 * t)
+                g.blade(node, dirv(ya, math.radians(20)), size, size * 0.55, size * 0.25, MILK_LEAF, shape="oval", rib=MILK_RIB)
+            if stage == "flowering" and t > 0.55:
+                ya = a + p * math.pi / 2 + math.pi / 2
+                g.ball((node[0] + math.cos(ya) * 0.07, node[1] + 0.02, node[2] + math.sin(ya) * 0.07), 0.045, MILK_FLOWER)
+            if stage in ("seeding", "dormant") and t > 0.5 and p % 2 == 0:
+                ya = a + p * math.pi / 2 + math.pi / 2
+                pb = (node[0] + math.cos(ya) * 0.05, node[1], node[2] + math.sin(ya) * 0.05)
+                tip = (pb[0] + math.cos(ya) * 0.03, pb[1] + 0.12, pb[2] + math.sin(ya) * 0.03)
+                g.line(pb, tip, MILK_DEAD if dead else MILK_POD, w=0.04)
+                if dead:   # split open, its silk spilling out
+                    for k in range(5):
+                        g.put(tip[0] + g.r.uniform(-0.04, 0.04), tip[1] + g.r.uniform(-0.03, 0.05), tip[2] + g.r.uniform(-0.04, 0.04), g.pick(MILK_SILK))
+        if stage == "flowering":
+            g.ball((top[0], top[1] + 0.03, top[2]), 0.05, MILK_FLOWER)
+    return g
+
+
 SPECIES = {
     "nettle": (nettle, ["young", "mature", "flowering", "dormant"]),
     "ramps": (ramps, ["young", "mature", "flowering"]),
@@ -718,6 +810,8 @@ SPECIES = {
     "raspberry": (raspberry, ["young", "mature", "flowering", "fruiting", "dormant"]),
     "blackberry": (blackberry, ["young", "mature", "flowering", "fruiting", "dormant"]),
     "elderberry": (elderberry, ["young", "mature", "flowering", "fruiting", "dormant"]),
+    "wild_flax": (wild_flax, ["young", "mature", "flowering", "seeding", "dormant"]),
+    "milkweed": (milkweed, ["young", "mature", "flowering", "seeding", "dormant"]),
 }
 
 

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ccgjy7vmty68h"
+path="res://.godot/imported/plant_milkweed.png-2569655c07bc924497ce00eba1567d9e.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_milkweed.png"
+dest_files=["res://.godot/imported/plant_milkweed.png-2569655c07bc924497ce00eba1567d9e.image"]
+
+[params]
+

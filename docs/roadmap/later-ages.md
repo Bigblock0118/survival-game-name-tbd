@@ -29,7 +29,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       **Cloth** keeps its fibre and is sewn with thread and a needle or awl into a **cloth tunic** (2 cloth, 4 thread), **cloth leggings** (1, 3), a **cloth cloak** (2, 3, pinned; sheds a little rain) and a **cloth blanket** (bedding, 2 cloth, 2 thread), and bags (Block, question 573): a **cloth pouch** for a belt loop (1 cloth, 2 thread; 3 slots) and a **cloth sack** worn on the back (2 cloth, 3 thread, 2 cordage; 8 slots, set down as storage), both hung on the clothes rack.
       Their warmth follows the fibre (`by_material` in the item's `clothing`, `Clothing.numbers`): wool warmest and keeping most warmth wet, willow bast coolest; cloth can't be treated with fat.
       Voxel icons (`icons_cloth_voxel.py`), player-model garments in three fibre colours, a held spindle model and a spin motion.
-    - **Next:** flax as a fibre (wild flax, retted, finer thread; later, Block, question 572); a spin progress bar on the HUD; picking up a loom with cloth on it should give the weave back.
+    - **Built (first draft, branch `claude/project-thread-pazmdo`, Block, questions 1490 to 1493, 2026-12-21):** wild flax and milkweed as fibres (retted, then spun or twisted), plied twine and laid rope, and a hand-turned great wheel after copper tools that spins faster and better than the spindle; see [cordage](cordage.md).
+    - **Next:** a spin progress bar on the HUD; picking up a loom with cloth on it should give the weave back.
   - **Soaking vessels:** one process (a lined pit or storage jar, a liquid and game time) for oak-bark tanning, brining and lime.
     Barrels come with metal tools (both games soak, brine and tan in barrels).
   - **Arsenical copper:** copper smelted from mixed ores comes out harder, a step between copper and tin bronze.
