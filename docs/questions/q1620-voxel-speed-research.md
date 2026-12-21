@@ -25,6 +25,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1624. **Free chunk meshes a few at a time?** The Godot voxel module reports main-thread spikes on Vulkan when many mesh buffers are destroyed at once while moving fast.
       The shared frame budget (`FrameBudget`) spreads building new land, but nothing is known about how chunk meshes are freed.
       Options: (a) **look at the walk test's worst frames while turning round and sprinting, and spread the freeing over frames only if it shows** (recommended); (b) spread it now; (c) leave it.
+      **Answered by Block (2026-12-21, on a card): (a), look at the walk test's worst frames while turning round and sprinting, and spread the freeing over frames only if it shows.**
 1625. **Pause what can't be seen: animals' animation and far entities' views?** Entity Culling skips drawing and (optionally) ticking what the player can't see, and Godot's docs suggest slowing or stopping animation for distant or hidden meshes.
       After PR 371 animals are about 530 draws, and far wild animals already step less often (`Animals.FAR_WILD_M`).
       Options: (a) **do it with big herds and draft animals, together with the animal lookup index in the efficiency audit (item 10)** (recommended); (b) now; (c) leave animals as they are.
