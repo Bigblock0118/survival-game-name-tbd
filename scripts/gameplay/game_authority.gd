@@ -596,6 +596,10 @@ func tick(delta: float) -> void:
 	GeneratedEntities.join_some(world, entities, FrameBudget.take(GeneratedEntities.JOIN_BUDGET_US))   # a background region's entities, a few each frame
 	FrameBudget.spend(tb)
 	t = FrameTimes.lap("tick: new land (regions, entities joining)", t)
+	tb = Time.get_ticks_usec()
+	world.pack_far(pts_now, FrameBudget.take(VoxelWorld.PACK_BUDGET_US))   # column data far from every player, packed (question 1602)
+	FrameBudget.spend(tb)
+	t = FrameTimes.lap("tick: far column data packed", t)
 	WaterFlow.step(self)
 	Dams.step(self)
 	Mining.step(self)   # roofs that were warned come down (Block, question 600)
