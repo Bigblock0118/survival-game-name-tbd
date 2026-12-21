@@ -21,5 +21,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (a), no, leave the flowers alone.**
 1465. **Can bushes be moved?** Built: a bush can be pulled up for good with a digging stick, like hazel and willow stools, and nothing comes of it; it can't be replanted.
      Options: (a) **no replanting yet** (recommended: do it with the farming and hedge work); (b) a pulled-up cane or bramble tip comes out as an item that can be planted in a tilled plot or on grass, so berries can be grown near camp.
+      **Answered by Block (2026-12-21, on a card): (a), no replanting yet; do it with the farming and hedge work.**
 1466. **Are the habitats and numbers right?** Built: raspberry on grass within 4 m of trees (forest edges and glades), blackberry on the damp valley ground by the stream, elder on the stream banks; each pick gives 5 to 6 handfuls and the bush is ripe again in 3 to 4 days of the season; fruit months are raspberry mid and late summer, blackberry late summer to early autumn, elderberry autumn.
      Options: (a) **keep these starting values** (recommended until a playtest); (b) rarer bushes with bigger yields; (c) longer seasons so a first-year player finds ripe berries more often.
