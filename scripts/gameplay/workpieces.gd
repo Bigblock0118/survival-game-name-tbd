@@ -570,6 +570,11 @@ static func optional_unmet(a: GameAuthority, pid: int, sg: Dictionary) -> String
 static func missing(a: GameAuthority, pid: int, uses: Dictionary, dry := false) -> String:
 	var miss := PackedStringArray()
 	for k in uses:
+		if LiquidUses.is_use(k):
+			var drawn := LiquidUses.count(a, pid, k)   # liquid honey in a carried container (Q1332)
+			if drawn < int(uses[k]):
+				miss.append("%d more %s (poured from a container)" % [int(uses[k]) - drawn, LiquidUses.name_of(k)])
+			continue
 		var have := _count_dry(a, pid, k) if dry else a.count_item(pid, k)
 		if have < int(uses[k]):
 			miss.append("%d more %s%s" % [int(uses[k]) - have, "dry " if dry and _is_wood(k) else "", ItemDefs.item_name(k).to_lower()])
@@ -593,6 +598,8 @@ static func _count_dry(a: GameAuthority, pid: int, item_id: String) -> int:
 ## Take n of an item from the inventory; with dry, only dry stacks.
 static func _take(a: GameAuthority, pid: int, item_id: String, n: int, dry: bool) -> Array:
 	var inv := a.inventory(pid)
+	if LiquidUses.is_use(item_id):
+		return LiquidUses.take(a, pid, item_id, n)
 	if not dry:
 		return Inventory.take_item(inv, item_id, n)
 	var removed := []

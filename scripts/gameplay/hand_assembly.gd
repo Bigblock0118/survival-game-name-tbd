@@ -69,10 +69,13 @@ static func match_recipe(a: GameAuthority, pid: int) -> String:
 		return ""
 	var fits: Array[String] = []
 	var idx := _index()
-	for pair in [[str(main["item"]), str(off["item"])], [str(off["item"]), str(main["item"])]]:
+	# A container of liquid honey is the part "honey" as well as itself (Q1332).
+	var main_part := LiquidUses.part_of(main)
+	var off_part := LiquidUses.part_of(off)
+	for pair in [[str(main["item"]), str(off["item"]), off_part], [str(off["item"]), str(main["item"]), main_part]]:
 		var by: Dictionary = idx.get(pair[0], {})
 		for rid in by:
-			if (by[rid] as Dictionary).has(pair[1]) and not fits.has(rid):
+			if ((by[rid] as Dictionary).has(pair[1]) or (pair[2] != "" and (by[rid] as Dictionary).has(pair[2]))) and not fits.has(rid):
 				fits.append(str(rid))
 	if fits.is_empty():
 		return ""

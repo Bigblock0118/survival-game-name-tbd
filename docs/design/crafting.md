@@ -42,6 +42,9 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     Tool stages use the best carried tool for the action, which wears; optional glue runs when its items are carried; a fire stage needs a fire beside the player.
     Nothing is taken until the last swing, when the off-hand's part goes first; the piece's quality is worked out as on a workpiece on the recipe's lowest surface.
     Knapping, hewing, driving wedges, cold-hammering and sealing still need a workpiece; swapping what a hand holds drops the job.
+  - Liquids as uses (Block, question 1332, 2026-12-21; `LiquidUses`): a liquid in `data/survival.json` hydration "liquids" with `use_l` can be named in a stage's `uses` or `alt` like an item (`{"honey": 1}`, one unit `use_l` litres, a comb's worth).
+    `Workpieces.missing` counts it across every carried container (the off-hand's too) and `Workpieces._take` draws it out when the stage is done; nothing is given back if the work is abandoned.
+    In the hands a jar holding such a liquid is the part of that name (`HandAssembly.match_recipe`): cooked meat or fish, or a flatbread, in one hand and a jar of honey in the other, hold R, make honey food with no comb (the four honey recipes list `honey` first in `alt`).
   - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts.
     A step can be optional (skipped when you lack what it uses, the last step too; gluing a hafted head with spruce pitch raises quality, and an `alt` lets it use ochre pitch first for more) or need a fire beside the workpiece (warming resin into pitch).
   - Worn stone edges and wooden points can be re-edged: full durability, a bit lower quality each time.

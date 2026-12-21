@@ -8,8 +8,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options: (a) keep these and tune after a playtest (recommended); (b) make it rarer and less deadly (an encounter you can usually walk away from); (c) more dangerous (it hunts players at night like the wolves).
 1331. **Do bears keep away from fire?** Wolves keep out of firelight; the bear doesn't yet, though a burning fire near a hive makes raids less likely.
      Options: (a) bears keep a few metres from a burning fire, like wolves (recommended); (b) fire only lowers the raid chance, as now.
+     **Answered by Block (2026-12-21): a lit fire near a hive or camp keeps brown bears away; badgers unchanged** (built 2026-12-21, branch `claude/project-thread-6kltav`: `fire_fear_m` on the bear, `fire_mult` 0 for the bear's hive raids).
 1332. **What can liquid honey do?** Drained honey can be sipped and poured like any liquid.
      Options: (a) also pour it into a full container of water to start mead by measure, and use it in place of a comb in the honeyed food recipes (recommended); (b) keep it as a food you sip.
+     **Answered by Block (2026-12-21): (a), pour liquid honey into a full container of water to start mead by measure, and use it in place of a comb in the honeyed food recipes** (built 2026-12-21, branch `claude/project-thread-6kltav`: `Bees.pour_honey`, `LiquidUses`).
 1333. **Badger and bear sounds?** They borrow the boar's grunts and snorts (pitched lower for the bear) and the fox's yelp.
      Options: (a) make their own: a badger's chitter and growl, a bear's huff, jaw-pop and roar (recommended); (b) keep the borrowed ones.
 1334. **Raids on wild nests nobody sees?** Kept hives are raided by hourly rolls when nobody is near; a wild nest is raided only by a bear the player is near enough to see walk to it.

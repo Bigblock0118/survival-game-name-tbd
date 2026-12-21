@@ -1085,6 +1085,9 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 				errors.append("animals.json drive_fences %s: '%s' isn't in turns" % [lk, sp])
 			elif lk == "only_driven" and not (an["traps"]["pit_cover"].get("catch", {}) as Dictionary).has(sp):
 				errors.append("animals.json drive_fences only_driven: '%s' isn't in the pit_cover catch" % sp)
+	var pit_take: Array = dfc.get("pit_take", [1, 1])
+	if pit_take.size() != 2 or int(pit_take[0]) < 1 or int(pit_take[1]) < int(pit_take[0]):
+		errors.append("animals.json drive_fences pit_take must be [min, max] with 1 <= min <= max")
 	for sp in (dfc.get("herd", {}) as Dictionary).get("species", []):
 		if not (dfc.get("turns", []) as Array).has(sp):
 			errors.append("animals.json drive_fences herd: '%s' isn't in turns" % sp)
@@ -1409,7 +1412,7 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 				errors.append("%s: stage %d glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])
 			for alt in sg.get("alt", []):
 				for x in alt.get("uses", {}):
-					if not items.has(x):
+					if not items.has(x) and not (LiquidUses.litres_per_use(str(x)) > 0.0):
 						errors.append("%s: stage %d alt uses unknown item '%s'" % [w, i + 1, x])
 				if alt.has("glue") and (float(alt["glue"]) <= 1.0 or float(alt["glue"]) > 1.2):
 					errors.append("%s: stage %d alt glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])

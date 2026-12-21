@@ -1146,7 +1146,7 @@ func _target_info() -> Array:
 						var ss := Crafting.stages(r)
 						var si := int(e.get("stage", 0))
 						info = "%s  ·  step %d of %d (%d/%d)" % [r["name"], si + 1, ss.size(), int(e["hits"]), int(sg["hits"])]
-						var miss := Workpieces.missing(authority, local_pid, sg.get("uses", {}), bool(r.get("dry_wood", false)))
+						var miss := Workpieces.missing(authority, local_pid, Workpieces.stage_variant(authority, local_pid, sg).get("uses", {}), bool(r.get("dry_wood", false)))
 						if bool(sg.get("optional", false)) and miss != "" and int(e["hits"]) == 0:
 							acts.append(["Hold LMB", "Skip this optional step (no %s)" % Crafting._uses_text(sg["uses"]), true])
 						elif not Crafting.tool_ok(sg, tool):

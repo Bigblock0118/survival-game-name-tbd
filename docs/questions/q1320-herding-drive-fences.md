@@ -14,3 +14,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options: (a) **goats and sheep only** (recommended until aurochs exist); (b) also young-grown boar and hares in a pen; (c) aurochs when they exist.
 1324. **How many animals does a pit take?** Built: one a catch, a goat or a sheep, 4 times more often with two arms (about 1 in 25 hours with the first draft numbers).
      Options: (a) **one, as built**; (b) a whole herd member or two when a herd was driven past it.
+     **Answered by Block (2026-12-21): (b), a pit takes one or two herd members, not a whole herd** (built 2026-12-21, branch `claude/project-thread-6kltav`: `pit_take` [1, 2], `Herding.pit_count`).
