@@ -60,6 +60,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     One click weaves one crossing (`request_craft_weave`); a click made while the last crossing is still being worked is kept and done next (`player._queued_work`), and holding the button does not sweep.
     The crosshair box (`CraftInWorld.weave_target`) shows crossings and mistakes, "If finished now", what the aimed crossing wants and the keys, and sits lower like knapping's (`HUD.target_low`).
     The basket fish trap is woven.
+  - Cord is twisted the same way (Block, question 1493, 2026-12-21): a weave recipe with `"twist": true` has a row per strand and a cell per turn, left click twists and right click wraps it over the next strand, with the Spinning skill (`Twisting`, `TwistModels`; [cordage](cordage.md)).
   - Spinning thread and weaving cloth on a loom: see [spinning and weaving](spinning-and-weaving.md).
   - Tool forms (M4.1 batch 4, Block's framework): each tool or head names a `form` in `data/tool_forms.json`.
     The form's actions are shared and the item's own `tool` block overrides them (`ToolDefs.tool_data`), and the edge material's `edge_retention` scales durability (`ToolDefs.edge_mult`).

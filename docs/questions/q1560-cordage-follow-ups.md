@@ -1,0 +1,12 @@
+# Questions 1560 to 1569: cordage follow-ups
+
+More questions from the spinning wheel and better cordage (asked for by Block, 2026-12-21; `docs/roadmap/cordage.md`, branch `claude/project-thread-pazmdo`), after 1490 to 1494 in `q1490-spinning-wheel-cordage.md`.
+Answered questions stay, marked answered, so their numbers are never reused.
+See "Open questions" in `ROADMAP.md` for the rules.
+
+1560. **What should rope do next?** Built: rope lashes longer logs onto haulers; the mechanical power thread also uses it for its rope walk.
+      Options: (a) **haulers only for now** (recommended); (b) hauling beams up and pulleys for building; (c) rope ladders and bridges.
+1561. **Should lime (linden) trees come, for the best bast?** Not built: elm bast takes its place.
+      Options: (a) **later, in a tree pass** (recommended); (b) now.
+1562. **Should a treadle wheel come with iron?** Not built.
+      Options: (a) **yes, in the iron age** (recommended: faster, and both hands free to draft the fibre); (b) no, the great wheel is enough.

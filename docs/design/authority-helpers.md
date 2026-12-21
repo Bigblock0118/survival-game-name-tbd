@@ -84,6 +84,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Souring`
 - `Sparks`
 - `Spinning`
+- `SpinningWheels` (the hand-turned great wheel: spin thread, ply twine; `request_wheel_spin`)
 - `Spoilage`
 - `Stings` (bee stings, what worn clothes keep off, smudge fires calming bees)
 - `Storage` (which took over `FoodStores`)
