@@ -54,4 +54,5 @@ A type no system registered costs one dictionary lookup in the `_` branches.
 ## Registered so far
 
 - `Mills` (`mill`), `DriveTrain` (`drive`), `Machines` (`machine`), `JuicePress` (`juice_press`): the four newest placed systems, which caused the most conflicts.
+- `RopeLadders` (`rope_ladder`, Block, question 1560): the first system written for the registry from the start; it sets only the hooks it needs (no `takes` or `redraw`), so `smoke_systems` checks those two flags only on the four systems moved in.
 - Not yet: the sluice, compost bin, threshing floor and crushing stone, and the core placed things (fire, woodpile, storage, rack, mortar, vessel, trap, beehive, light), whose lines carry more special cases; see question 1650.

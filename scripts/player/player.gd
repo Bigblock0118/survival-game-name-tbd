@@ -65,6 +65,9 @@ var _e_shift := false     # Shift was down when E went down: a tap takes a stack
 var _e_hold_t := 0.0
 var _e_hold_bed := false  # E is held on bedding: make camp there (HomeCamp)
 var _e_bed := Vector3i.ZERO
+var climbing := false   # holding on to a rope ladder (Climbing; Block, question 1560)
+var _let_go_t := 0.0     # just let go of a ladder: don't take hold again at once
+var _climb_why_t := 0.0  # the last "can't climb" message, so it isn't repeated every frame
 var sneaking := false   # Ctrl held on land (Block, question 216): slow, low, nearly still to animals
 var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
 var _wind_t := 0.0
@@ -522,10 +525,23 @@ func _physics_process_step(delta: float) -> void:
 		wish = wish.normalized()
 	_sprinting = false
 	var on_land := false
+	var ladder := {} if flying else _ladder_hold(wish, delta)
+	climbing = not ladder.is_empty()
 	if flying:
 		var vert := float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_CTRL))
 		velocity = (wish + Vector3(0, vert, 0)) * FLY * (2.5 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
 		position += velocity * delta
+	elif climbing:
+		# Rope ladders (Block, question 1560): W up, S down, Space lets go.
+		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
+		var cr := Climbing.step(mover, ladder, position, -input.y, basis_yaw * Vector3(input.x, 0, 0),
+			keys and Input.is_key_pressed(KEY_SPACE), authority.load_speed_factor(player_id), delta)
+		position = cr["pos"]
+		velocity = cr["vel"]
+		on_floor = cr["on_floor"]
+		if cr["let_go"]:
+			_let_go_t = 0.4
+			climbing = false
 	elif Swimming.is_swimming(Swimming.surface_at(world, position), position, on_floor):
 		# Moving water and swimming (asked for by Block): float, Space swims up,
 		# Ctrl dives, the current carries you, and Space at a bank pulls you out.
@@ -569,11 +585,30 @@ func _physics_process_step(delta: float) -> void:
 		if r["hit_ceiling"] and velocity.y > 0.0:
 			velocity.y = 0.0
 	if not on_land:
-		_set_sneak(false)   # no sneaking while flying or swimming
+		_set_sneak(false)   # no sneaking while flying, climbing or swimming
 	# The eye drops while sneaking and rises again after.
 	var eye := AnimalSenses.sneak_eye_m() if sneaking else EYE
 	camera.position.y = move_toward(camera.position.y, eye, delta * 3.0)
 	authority.update_player_position(player_id, position)
+
+
+## The rope ladder the player holds on to this frame, or {} (Climbing).
+func _ladder_hold(wish: Vector3, delta: float) -> Dictionary:
+	_let_go_t = maxf(_let_go_t - delta, 0.0)
+	_climb_why_t = maxf(_climb_why_t - delta, 0.0)
+	if _let_go_t > 0.0:
+		return {}
+	var e := RopeLadders.at(entities, position)
+	if e.is_empty() or ((not climbing or on_floor) and not Climbing.takes_hold(e, position, on_floor, wish)):
+		return {}
+	if not climbing:
+		var why := Climbing.refuse(authority, player_id)
+		if why != "":
+			if _climb_why_t <= 0.0:
+				_climb_why_t = 3.0
+				authority.feedback.emit(player_id, why)
+			return {}
+	return e
 
 
 ## Tell the authority when the sneak key is pressed or let go.

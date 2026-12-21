@@ -35,6 +35,7 @@ static func _list() -> Array:
 		DriveTrain,
 		Machines,
 		JuicePress,
+		RopeLadders,
 	]
 
 

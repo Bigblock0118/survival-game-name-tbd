@@ -216,6 +216,12 @@ static func _column_fills(t, w: VoxelWorld, site: Vector3i) -> void:
 
 
 static func _small(t) -> void:
+	# A test can hold the game to a smaller machine (the CI walk check on Low, question 1617).
+	WorkerThreads.limit_processors(2)
+	t.check(WorkerThreads.processors() <= 2 and WorkerThreads.count() <= 2 and WorkerThreads.background_count() == 1,
+		"limit_processors(2) makes the game count 2 threads (%d, %d, %d)" % [WorkerThreads.processors(), WorkerThreads.count(), WorkerThreads.background_count()])
+	WorkerThreads.limit_processors(0)
+	t.check(WorkerThreads.processors() == OS.get_processor_count(), "limit_processors(0) lifts the limit")
 	var bg := WorkerThreads.background_count()
 	t.check(bg >= 1 and bg <= WorkerThreads.count() and (OS.get_processor_count() < 4 or bg <= OS.get_processor_count() - 2),
 		"background region work leaves threads free for chunk fills (%d of %d)" % [bg, WorkerThreads.count()])

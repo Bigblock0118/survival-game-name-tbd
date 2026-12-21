@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dr4oona70tjcc"
+path="res://.godot/imported/packed_earth_2_diag.png-1eb261db4a1e298639977bfefde71b9c.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/packed_earth_2_diag.png"
+dest_files=["res://.godot/imported/packed_earth_2_diag.png-1eb261db4a1e298639977bfefde71b9c.image"]
+
+[params]
+

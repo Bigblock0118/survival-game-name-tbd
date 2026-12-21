@@ -25,6 +25,8 @@ Measured on main `2932a82` (headless, High, a new game, then walking 2 km east i
 2. **Entity views far away (built, branch `claude/memory-far-nodes`):** of the views' 589 MB, the nodes of logs, stumps, fire pits and traps were the part that grew: one for every one in the world, 5,748 after 2 km (about 135 MB, nearly all generated deadfall logs out of sight).
    Those further than the view distance are now parked without a node and made when their tile comes into range (`FarNodes`): 434 nodes after the same walk, about 120 MB less.
    The views' tile index of every tree, plant and item (`_tile_ids`, `_id_tile`, 34 MB) shrinks with step 4; the other ~400 MB is the same at boot (shared models and materials).
-3. **Column data and empty chunk objects of columns not filled:** 227 MB; the column data is read by placement, caves and water far from players, so it is packed or made again rather than dropped.
+3. **Column data and empty chunk objects of columns not filled (built, branch `claude/memory-far-columns`):** 227 MB after 2 km.
+   Column data further than `keep_m` + 256 m from every player, not filled and not readable by a region still to be made, is kept compressed (`VoxelWorld.pack_far`, a little each frame from the shared budget) and unpacked in place the first time anything reads it again (`VoxelWorld.column`); those columns' empty chunk objects are let go.
+   After 2 km: column data 193 to 59 MB, chunk objects 44 to 17 MB; 24,500 of 30,500 columns packed, about 50 read again during a walk test.
 4. **Far regions' untouched generated entities and the baseline copy:** about 500 MB; unloaded with their region and made again from the seed when a player comes back, keeping changed ones as saves do.
    Touches saves, entity ids, views and co-op mirroring; builds on the quick autosave's list of touched columns (pull request 382).

@@ -47,8 +47,9 @@ static func _rules(t) -> void:
 		sane = sane and tints[i].g > 0.05 and widths[i] > 0.05 and widths[i] < 1.0
 	var seeded := tints[tints.size() - 1]
 	t.check(sane and seeded.r > tints[0].r * 0.99 and seeded.r >= seeded.g * 0.9, "each clump shape has its distant colour and width, the seeded stand's a straw one")
-	t.check(TallGrassView.tile_of(Vector2i(0, 0)) == TallGrassView.tile_of(Vector2i(1, 1)) and TallGrassView.tile_of(Vector2i(-1, 0)) == Vector2i(-1, 0)
-		and TallGrassView.tile_of(Vector2i(2, 3)) == Vector2i(1, 1) and TallGrassView.tile_of(Vector2i(-2, -1)) == Vector2i(-1, -1),
+	var tn := TallGrassView.DISTANT_TILE   # 3 since grass reaches 128 m (Kyle, 2026-12-21), 2 before
+	t.check(TallGrassView.tile_of(Vector2i(0, 0)) == TallGrassView.tile_of(Vector2i(tn - 1, tn - 1)) and TallGrassView.tile_of(Vector2i(-1, 0)) == Vector2i(-1, 0)
+		and TallGrassView.tile_of(Vector2i(tn, 2 * tn - 1)) == Vector2i(1, 1) and TallGrassView.tile_of(Vector2i(-tn, -1)) == Vector2i(-1, -1),
 		"chunk columns share a distant tile %d by %d" % [TallGrassView.DISTANT_TILE, TallGrassView.DISTANT_TILE])
 
 

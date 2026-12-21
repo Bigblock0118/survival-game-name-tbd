@@ -72,8 +72,8 @@ when this file and they disagree, they win. Keep this file in step with them
   graphics card's descriptor heap on long runs (trees and water vanished).
 - Keep draw calls down: things the world has many of share a mesh per size
   or shape too (the renderer instances the same mesh and material), and
-  MultiMeshes are joined over wide areas (`TileBatches`), never one per small
-  group: the engine's draw step grows with draws, not triangles.
+  MultiMeshes are joined over wide areas (`TileBatches`, `LogBatches`), never one
+  per small group: the engine's draw step grows with draws, not triangles.
 - Mind video memory (6 GB cards): don't keep a whole copy of a mesh per
   variant on the graphics card; vary it in the shader by an instance
   parameter (tree trunk steps, `TreeGirth`). Build many small meshes indexed
@@ -95,6 +95,8 @@ when this file and they disagree, they win. Keep this file in step with them
   in one frame: its entities join over frames, its caves are cut in steps.
 - A new system with real work every frame marks it with `FrameTimes.add`
   or `lap`, so the F10 report shows its time.
+- Read generator column data with `VoxelWorld.column(cc)` (or gen_height,
+  wdist...), never `world.columns[cc]`: far columns are kept packed.
 - Reading an unfilled chunk column fills it on the spot (5-20 ms): check
   `VoxelWorld.filled` / generator data first, or `prefill` an area on all
   threads (while playing: `prefill_start`, then `prefill_poll` later,
@@ -146,7 +148,11 @@ when this file and they disagree, they win. Keep this file in step with them
   godot --headless --path . -s res://tests/walk_test.gd    # "WALK TEST: 0 failed"
   ```
 - CI's walk check (`tests/walk_test.gd`) fails on any frame over 300 ms while
-  sprinting into new land on High: keep big jobs spread over frames.
+  sprinting into new land, on High and again on Low with 2 threads
+  (`-- --preset=0 --threads=2`): keep big jobs spread over frames.
+- CI also exports the Windows build (`export_presets.cfg`, `.github/workflows/export-windows.yml`).
+  A data file the game reads with `FileAccess` must be `.json` or `.txt` (or be named in the preset's
+  `include_filter`), or it is missing from the build.
 - The smoke test is a list of named steps (`_steps()` in
   `tests/smoke_test.gd`); add a new check as a new row there. CI runs it in
   4 shards (`-- --shard=I/4`), so a step must not rely on an earlier step.
