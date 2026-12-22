@@ -48,6 +48,9 @@ static func rmb_tub(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 			return ["RMB", "Stir %d lime putty into the water: limewater for hides" % need, Inventory.count_item(c.authority.inventory(c.pid), Liming.PUTTY) >= need]
 		if Liming.wants_soak(item, ve):
 			return ["RMB", "Soak the %s in the limewater to loosen its hair" % name, Liming.room(ve) > 0]
+		var curds = DairyHints.rmb_strain(c, t, item, name)
+		if curds != null:
+			return curds
 		if Juicing.wants(item, ve):
 			var why := Juicing.refuse(c.authority, c.pid, item, ve)
 			if why != "":

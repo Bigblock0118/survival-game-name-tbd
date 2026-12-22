@@ -55,6 +55,34 @@ static func stone_color(stone: String) -> Color:
 	return Color8(int(c[0]), int(c[1]), int(c[2]))
 
 
+## The span of chert brightness (k, a cell's brightness over CHERT_MID's)
+## a stone's ramp is spread over: RAMP_LO gets its dark tone, 1.0 about its
+## middle and RAMP_HI its light one.
+const RAMP_LO := 0.55
+const RAMP_HI := 1.35
+
+
+## The colour a chert cell k times as bright as the middle chert is drawn in
+## when knapped from stone: along the stone's look ramp (dark, middle, light;
+## flint, 2026-12-22, so its facets read as black glass with grey-brown
+## edges), else its look colour k times as bright.
+static func tone(stone: String, k: float) -> Color:
+	var look: Dictionary = GameData.material(stone).get("look", {})
+	var ramp: Array = look.get("ramp", [])
+	if ramp.size() == 3:
+		var t := clampf((k - RAMP_LO) / (RAMP_HI - RAMP_LO), 0.0, 1.0)
+		var lo := _c8(ramp[0])
+		var mid := _c8(ramp[1])
+		var hi := _c8(ramp[2])
+		return lo.lerp(mid, t * 2.0) if t < 0.5 else mid.lerp(hi, t * 2.0 - 1.0)
+	var s := stone_color(stone)
+	return Color(minf(1.0, s.r * k), minf(1.0, s.g * k), minf(1.0, s.b * k))
+
+
+static func _c8(a: Array) -> Color:
+	return Color8(int(a[0]), int(a[1]), int(a[2]))
+
+
 static func _lum(c: Color) -> float:
 	return (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) * 255.0
 
@@ -84,9 +112,9 @@ static func recolour(c: Color, stone: String) -> Color:
 		return Dyes.recolour(c, stone)   # dyed cloth (Dyes)
 	if stone == "" or stone == "chert" or not is_chert(c):
 		return c
-	var k := _lum(c) / _lum(CHERT_MID)
-	var s := stone_color(stone)
-	return Color(minf(1.0, s.r * k), minf(1.0, s.g * k), minf(1.0, s.b * k), c.a)
+	var t := tone(stone, _lum(c) / _lum(CHERT_MID))
+	t.a = c.a
+	return t
 
 
 ## Icon `base` with its chert in stone (BlockTextures.icon keeps it). A lit icon pixel
@@ -105,7 +133,6 @@ static func icon(key: String, base: Texture2D) -> Texture2D:
 	if img.is_compressed():
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
-	var s := stone_color(stone)
 	var mid := _lum(CHERT_MID)
 	for y in img.get_height():
 		for x in img.get_width():
@@ -120,6 +147,7 @@ static func icon(key: String, base: Texture2D) -> Texture2D:
 					break
 			if not hit:
 				continue
-			var k := _lum(p) / mid
-			img.set_pixel(x, y, Color(minf(1.0, s.r * k), minf(1.0, s.g * k), minf(1.0, s.b * k), p.a))
+			var t := tone(stone, _lum(p) / mid)
+			t.a = p.a
+			img.set_pixel(x, y, t)
 	return ImageTexture.create_from_image(img)

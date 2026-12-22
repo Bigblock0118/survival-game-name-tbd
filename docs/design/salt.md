@@ -1,0 +1,55 @@
+# Salt springs, brine and salting (current design)
+
+Block chose salt on 2026-12-22 (the first copper-bridge suggestion of question 331, from the Vintage Story and TerraFirmaCraft comparison).
+This is how it works now, built to Block's answers to questions 2010 (b), 2011 (a) and 2012 (b) (`docs/questions/q2010-salt.md`).
+When a branch changes this system, it updates this file in the same pull request.
+
+## Salt springs (world generation)
+
+- `SaltSprings` (`scripts/world/salt_springs.gd`) lays out at most one salt spring per 512 m region, from the seed and the region alone, on the main thread, cached on the generator (`WorldGenerator._net_salt`, cleared with the rest of the network).
+- Brine rises where a fault breaks the bedded rock, so a spring sits on its region's fault (`Geology.fault_of`), within `ALONG` of the fault's reach along it and `ACROSS_M` off its plane.
+- The spot must be level ground (`hill_mask` at most 0.35), off limestone outcrops, outside a volcanic field (`Geology.volcanic`), with at least `MIN_BEDS` metres of bedded rock under the ground, `CHANNEL_CLEAR` from any river, stream or lake, and clear of stream spring pools; the first of `ATTEMPTS` spots that fits wins.
+- Springs are very rare, so one is worth a journey and a place to settle near (Block, question 2010 (b)): `CHANCE` (0.27) of regions are picked, and with the spots that don't fit about one region in four or five has one.
+  The first 1024 m map has none.
+  The ring of twelve regions just round it always has at least one: if none of them is picked, the first in hash order where one fits gets it (`_ring_pick`, cached under "ring"), so every world has a spring within reach.
+- `WorldGenerator._ponds_of` adds the spring as a small pond (`RADIUS` 1.8 to 2.8 m, its level a block under the ground), so the generator carves its pool like any pond and other ponds keep clear of it.
+- The column fill reads the cache (`SaltSprings.cached_near`, filled by `_ensure_nets` before workers run) and lays the `salt_crust` block (with `salt_crust_half` for half steps) as the top soil out to `CRUST_M` from the pool's edge, its edge wandering by `CRUST_WOBBLE`; dirt below.
+  Grass plants and trees don't grow on it, since they need grass.
+- The crust's block states sit among the ground blocks (51 and 52) because the generator keeps a column's top soil in a byte.
+- A salt spring is not one of `VoxelWorld.springs` (fresh springs that make nearby water safe to drink).
+- Nothing runs while playing: `SaltSprings.at` / `brine_at` look up the region's cached spring and measure the distance.
+
+## Brine
+
+- Water drawn at a salt spring's pool is the liquid `brine` (`data/survival.json` hydration liquids, `salt_g_per_l` 80): `WaterContainers.fill` calls `Salt.fill`, and the stack carries `salt_g`, the grams of salt in it.
+  `salt_g` is one of `Liquids.SHARED_KEYS`, so it splits by share when brine is poured, and is forgotten when a container is emptied.
+- Brine can't be drunk, from the pool (`PlayerSurvival.drink`) or from a container (`drink: false`).
+  The crosshair box over the pool says "Salt spring".
+
+## Boiling brine into salt
+
+- A fired clay or fireclay pot of brine on a fire (`Boiling._step_fired`) boils as water does; `Salt.boil_down` takes the water down and keeps the salt.
+  Once the last water is gone the salt becomes portions of `salt` in the pot's food list (`from_brine.g`, 50 g each), which E takes out (`Boiling.take`); a leftover too small for a portion is lost.
+  A full 2 l clay pot gives 3 portions.
+- Brine right-clicked onto a fire whose fired pot holds brine or is empty pours in to keep boiling (`Salt.wants_pour`, `pour_into_pot`, in `PlaceUses` beside sap).
+- A bark pot or a hot-stone tub boils brine like water, so the salt is lost (question 2011 (a)); the field guide says to use clay.
+
+## Salting
+
+- `Salting` (`scripts/gameplay/salting.gd`; numbers in `data/survival.json` spoilage "salting"): salt in hand, right-clicked at nothing, rubs into the first stack that takes it, the off-hand first and then every other slot (the same pattern as `WoodFinish`).
+- Raw meat and fish (`food_items`) take `food_g_per_kg` grams of salt for each kilogram of the stack; a fresh hide or pelt (anything whose `spoil.rots_into` is in `hides_rot_into`) takes `hide_g_per_kg`.
+  The whole stack is salted at once, using whole portions of salt rounded up; with too little salt carried nothing happens and the player is told how much it takes.
+- A salted stack carries `salted`: it spoils at `food_mult` (food) or `hide_mult` (hides) wherever it is (`Spoilage.advance`), stays apart from unsalted stacks (`Inventory.same_kind`) and says "(salted)".
+- Drying or smoking on a rack keeps the mark (`ItemDefs.retype` keeps the stack's keys), so salted then dried meat keeps longest of all; cooking makes a new stack without it.
+- Brine jars (Block, question 2012 (b); `BrineJars`, numbers in spoilage "salting" "jar"): spring brine right-clicked onto a placed pickling jar (`pickling.jar_items`) pours in, up to `brine_l`, kept on the jar as `brine_l`.
+  A jar holds brine or vinegar, never both: each pour refuses the other.
+  While its lid is on and it holds at least `l_per_portion` litres for each portion of raw meat and fish in it, the jar's food spoils at `jar_mult` (`Storage.spoil_mult`) and its meat and fish soak (`brine_h`, "(salting)"); after `soak_h` (48) game hours a stack is `salted`, as if rubbed with salt, and the brine drops by `soak_l` a portion (`Storage.step` calls `BrineJars.soak`).
+  The jar's HUD lines say how much brine it holds and whether it is salting; the right-click line offers to pour brine in.
+- No new `request_*`: salting and pouring go through `request_place` (`PlaceUses`), filling through the existing fill path, so co-op clients use them as they are.
+
+## Art
+
+- Block approved the crust and icon previews (2026-12-22).
+- `salt_crust_1`/`_2` top textures (`tools/ground/salt_crust_textures.py`, built on the game's dirt), sides plain dirt.
+- The `salt` icon and ground model, a conical heap of salt (`tools/items/salt_art.py`).
+- Field guide entry "Salt springs and salting" in the food stores chapter, and a source line for `salt`.

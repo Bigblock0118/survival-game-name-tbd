@@ -754,7 +754,6 @@ static func dist_to(ch: Dictionary, p: Vector2) -> float:
 ## the lake and the first map.
 static func _add_streams(gen: WorldGenerator, bas: Dictionary, ri: int, count: int) -> void:
 	var s := gen.seed
-	var b: Vector2i = bas["b"]
 	var lk: Vector4 = bas["lake"]
 	var chans: Array = bas["chans"]
 	var rv: Dictionary = chans[ri]

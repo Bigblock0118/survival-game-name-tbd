@@ -64,6 +64,9 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	var kl := _kiln_rmb(c, fe, st, item, name)
 	if not kl.is_empty():
 		return kl
+	var curds = DairyHints.rmb_strain(c, t, item, name)
+	if curds != null:
+		return curds
 	if FireHardening.hardenable(item):
 		if FireHardening.is_hardened(st):
 			return ["RMB", "Its point is already fire-hardened", false]
@@ -77,6 +80,8 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 		var room := (fe.get("stones", []) as Array).size() < int(GameData.fire_cfg()["max_stones"])
 		return ["RMB", "Lay the %s in the fire to heat (%d%% chance it cracks)" % [name, roundi(100.0 * HotStones.crack_chance(st))] if room
 			else "No room for more stones in the fire", room]
+	if Salt.wants_pour(fe, st):
+		return ["RMB", "Pour the brine into the pot to boil down for salt", Liquids.room(fe["pot"]["stack"]) > 0.0001]
 	if WaterContainers.holds_water(item):
 		if Boiling.has_pot(fe):
 			return ["RMB", "There's already a pot on it", false]

@@ -75,6 +75,7 @@
 			"broth": {"name": "broth", "drink": true, "taste": "savoury and warming", "_about": "Water that meat, fish or bones were boiled in (FoodLiquids, Block, question 254). Each boiled item's broth_kcal (data/items.json) goes into the stack's broth_kcal, shared out by litres as it is sipped or poured, so boiling it down makes it richer."},
 			"linseed_oil": {"name": "linseed oil", "drink": false, "fuel_l": 0.1, "finish": {"l": 0.02, "share": 0.5, "wear_mult": 0.7, "seconds": 1.5, "items": ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe", "stone_maul", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "wooden_mallet", "copper_axe", "copper_hoe", "copper_pick", "copper_adze", "copper_tongs", "panning_dish", "tongs", "fire_drill", "bow_drill", "drop_spindle", "leister", "club", "flail", "throwing_stick", "wooden_spear", "stone_tipped_spear", "bow", "spear_thrower", "harpoon"], "_about": "A wood finish (Block, question 1757 (c); WoodFinish): l litres rubbed into a wooden or hafted tool in items make it wear wear_mult as much for share of its full durability. Wooden tools only (Block, question 1880 (b)): nothing rots yet."}, "taste": "bitter and nutty", "_about": "Flax seed pressed in the screw press (JuicePress; Block, question 1501). Poured onto a lamp set down it fuels it like rendered fat (FoodLiquids, fuel_l per lamp fuel_h). Not for drinking."},
 			"rendered_fat": {"name": "rendered fat", "drink": false, "melt_l": 0.1, "melts": ["tallow", "animal_fat"], "fuel_l": 0.1, "_about": "Tallow or animal fat melted at a burning fire into a container (FoodLiquids, Block, question 254): melt_l per piece. Poured onto a fat lamp it fuels it (fuel_l per lamp fuel_h). Too rich to drink."},
+			"brine": {"name": "brine", "drink": false, "taste": "bitter with salt", "salt_g_per_l": 80.0, "_about": "Water from a salt spring (SaltSprings), salt_g_per_l grams of salt in each litre (salt_g on the stack). Too salty to drink. Boiled down in a fired clay pot on a fire it leaves salt (Salt.boil_down)."},
 			"vinegar": {"name": "vinegar", "drink": true, "kcal_per_l": 15.0, "taste": "sharp and sour", "_about": "Mead or birch wine that stood open to the air too long (Souring): sour_h on a liquid counts hours in a container with an open mouth (no lid, not stoppered), then it turns into sours_into."},
 			"honey": {"name": "honey", "drink": true, "kcal_per_l": 1870.0, "use_l": 0.15, "taste": "thick and sweet", "_about": "Drained from crushed honeycomb (BeeNests; Kyle's question 1043, answered by Block 2026-12-21): honey_l per comb, so a litre holds about the energy of the combs it came from. Poured into a full container of water it starts mead by measure (Bees.pour_honey, Block, question 1332), and use_l of it (a comb's honey_l) stands in for one honeycomb in a recipe stage's alt uses (LiquidUses, the honeyed food recipes)."},
 			"comb_honey": {"name": "crushed comb, still draining", "drink": false, "_about": "Honeycomb just crushed into a container: it drains into honey after drain_h game hours (BeeNests.drain_all)."},
@@ -83,7 +84,11 @@
 			"berry_must": {"name": "honeyed berry juice, fermenting into berry mead", "drink": true, "kcal_per_l": 640.0, "ferments_into": "berry_mead", "ferment_h": 120.0, "taste": "thick, sweet and tart", "_about": "Berry or elderberry juice with honey stirred in (BerryMead; Block, question 1463). In a container that doesn't leak it ferments into berry mead after ferment_h hours (Juicing.ferment)."},
 			"berry_mead": {"name": "berry mead", "drink": true, "kcal_per_l": 560.0, "sour_h": 240.0, "sours_into": "vinegar", "taste": "sweet, fruity and warming", "_about": "Honeyed berry juice fermented in a container that doesn't leak (BerryMead). Left open to the air it sours into vinegar after sour_h hours (Souring)."},
 			"berry_wine": {"name": "berry wine", "drink": true, "kcal_per_l": 300.0, "sour_h": 96.0, "sours_into": "vinegar", "taste": "fruity and a little heady", "_about": "Berry or elderberry juice fermented in a container that doesn't leak (Juicing). Left open to the air it sours into vinegar (Souring)."},
-			"milk": {"name": "milk", "drink": true, "kcal_per_l": 650.0, "_about": "Milked from a kept goat or sheep in milk (Husbandry, Q333)."},
+			"milk": {"name": "milk", "drink": true, "kcal_per_l": 650.0, "dairy": {"turns_h": 72.0, "turns_into": "soured_milk", "heat_resets": true}, "_about": "Milked from a kept goat or sheep in milk (Husbandry, Q333). It sours on its own (Dairy; Block, question 420 (a)): dairy.turns_h game hours at the spoilage ref_c (10 degrees C), faster warm and slower cold by Spoilage.temp_mult (about 36 hours on a 20 degree day, near a week in a cellar, almost never frozen), then it is turns_into. A lid doesn't stop it. Brought to the boil it starts its age again (heat_resets)."},
+			"soured_milk": {"name": "soured milk", "drink": true, "kcal_per_l": 620.0, "taste": "thick and tangy", "dairy": {"turns_h": 240.0, "turns_into": "spoiled_milk", "curdles_into": "curds_whey"}, "_about": "Milk that stood until its own souring thickened it (Dairy, question 420). Brought to the boil in a pot or with hot stones it splits into curdles_into; left too long it goes off."},
+			"curds_whey": {"name": "curds and whey", "drink": true, "kcal_per_l": 600.0, "taste": "lumpy and sour", "dairy": {"turns_h": 240.0, "turns_into": "spoiled_milk", "strains": {"item": "fresh_curds", "per_l": 2.0, "whey": "whey", "whey_share": 0.85}}, "_about": "Soured milk split by heat (Dairy, question 2050). A cloth or grass basket right-clicked onto the vessel or pot strains it: strains.per_l fresh curds a litre (times the strainer's share in juicing strainers), leaving whey_share of the litres as whey."},
+			"whey": {"name": "whey", "drink": true, "kcal_per_l": 250.0, "taste": "thin and sour", "dairy": {"turns_h": 336.0, "turns_into": "spoiled_milk"}, "_about": "What is left when curds are strained out (Dairy): a thin sour drink."},
+			"spoiled_milk": {"name": "milk gone off", "drink": false, "_about": "Milk, soured milk or whey left far too long (Dairy). Not fit to drink: pour it out."},
 			"limewater": {"name": "limewater (not to drink)", "drink": false, "_about": "Water with lime putty stirred in (Liming; Block, 2026-12-22): caustic, for soaking the hair off hides."}
 		}
 	},
@@ -177,8 +182,8 @@
 		"water_c": 8.0,
 		"skin_c": 33.0,
 		"cool_per_c_hour": 0.15,
-		"unsafe": {"_about": "Unsafe water (decided by Block): each sip of still pond water (no flowing water within safe_flow_within blocks, no spring within spring_within) has chance to upset your stomach for hours game hours, losing health_per_hour health, water_per_hour water and kcal_per_hour food each hour. Springs, the river, streams and boiled water are safe.",
-			"chance": 0.03, "hours": 6.0, "health_per_hour": 5.0, "water_per_hour": 3.0, "kcal_per_hour": 60.0, "safe_flow_within": 4, "spring_within": 5.0}
+		"unsafe": {"_about": "Unsafe water (decided by Block): each sip of still pond water (no flowing water within safe_flow_within blocks, no spring within spring_within) has chance to upset your stomach some hours later (a pond_water course in poisoning, Block, question 2024, with its hours and costs). Springs, the river, streams and boiled water are safe.",
+			"chance": 0.03, "safe_flow_within": 4, "spring_within": 5.0}
 	},
 
 	"mills": {
@@ -219,9 +224,9 @@
 		"bellows": {"min_w": 20.0, "max_w": 250.0, "keep_h": 0.32, "hopper": 0, "height_cells": 5,
 			"_about": "Mill bellows (Block, question 1473): while a fire burns in front of them and at least min_w reaches them, they keep its blast keep_h ahead (0.32 h: as far as four pumps by hand). They take power only while that fire burns.",
 			"takes_line": "The bellows take nothing in: set them with their nozzles to a fire or furnace."},
-		"trip_hammer": {"min_w": 20.0, "max_w": 1000.0, "kj_per_kg": 12.0, "reedge_kj": 30.0, "hopper": 32, "height_cells": 3,
-			"_about": "Trip hammer (Block, question 1473; Block, 2026-12-22: both crushing ore and hammering copper): it crushes what the crushing stone does at kj_per_kg, and re-edges a worn copper tool (its reedge_ repair recipe) for reedge_kj, hammering the copper harder as the hand re-edge does.",
-			"takes_line": "The trip hammer crushes ore, rubble, bone and shells, and re-edges worn copper tools."},
+		"trip_hammer": {"min_w": 20.0, "max_w": 1000.0, "kj_per_kg": 12.0, "reedge_kj": 30.0, "draw_kj": 40.0, "hopper": 32, "height_cells": 3,
+			"_about": "Trip hammer (Block, question 1473; Block, 2026-12-22: both crushing ore and hammering copper): it crushes what the crushing stone does at kj_per_kg, and re-edges a worn copper tool (its reedge_ repair recipe) for reedge_kj, hammering the copper harder as the hand re-edge does. It draws a copper ingot out into a bar and beats a bar into sheet (each item's draws_into; Block, question 1901 (b)) for draw_kj each, the copper keeping its quality, work-hardened. A cast copper piece gets its recipe's opening hammer stages done for reedge_kj (Block, question 1901 (c)), so finishing it by hand starts past them.",
+			"takes_line": "The trip hammer crushes ore, rubble, bone and shells, draws copper ingots into bars and bars into sheet, hammers the edges of cast copper heads, and re-edges worn copper tools."},
 		"thresher": {"min_w": 15.0, "max_w": 1500.0, "kj_per_kg": 6.0, "fan_share": 0.2, "hopper": 128, "height_cells": 3,
 			"takes_line": "The drum threshes ears of grain, and the fan tosses threshed grain."},
 		"rope_walk": {"min_w": 10.0, "max_w": 400.0, "kj_per_kg": 80.0, "lay_kj": 8.0, "hopper": 64, "height_cells": 3,
@@ -331,6 +336,33 @@
 		"mark_max": 4
 	},
 
+	"poisoning": {
+		"_about": "Food poisoning (Block, 2026-12-22, questions 2021-2024): one illness system for spoiled food, raw shellfish, snails and elderberries, pond water and mushrooms (FoodPoisoning). Each thing eaten or drunk that makes you ill starts a course of its kind with a dose: nothing shows for onset_h game hours, then its phases run in turn, each for h hours, costing health, water and kcal per hour times the dose (vomit: the stomach empties at the phase's start). A phase with quiet true has no symptoms (the death cap's false recovery). While a course is in a phase with symptoms, health does not recover. Charcoal powder swallowed before a course's sickness starts multiplies its dose by charcoal (only kinds that have it); settles: an upset stomach of this kind ends within the remedy's settles_h. A raw_risk item's health is the health its course costs in all (dose = health / the kind's health per dose). once: a kind that can't run twice at a time (pond water). max_courses: courses kept at once. First-draft numbers.",
+		"max_courses": 12,
+		"kinds": {
+			"gut": {"name": "Upset stomach", "onset_h": 1.5, "settles": true, "charcoal": 0.5,
+				"phases": [{"h": 6.0, "health": 2.0, "water": 2.0, "kcal": 30.0, "vomit": true, "badge": "Upset stomach",
+					"text": "Your stomach cramps and you retch: something you ate was bad."}]},
+			"spoiled": {"name": "Food poisoning", "onset_h": 2.0, "settles": true, "charcoal": 0.5,
+				"phases": [{"h": 10.0, "health": 4.0, "water": 3.0, "kcal": 15.0, "vomit": true, "badge": "Food poisoning",
+					"text": "Cramps and sickness: food that was going off has poisoned you. Boil spoiling food to make it safe."}]},
+			"pond_water": {"name": "Upset stomach", "onset_h": 4.0, "settles": true, "once": true,
+				"phases": [{"h": 6.0, "health": 5.0, "water": 3.0, "kcal": 60.0, "badge": "Upset stomach",
+					"text": "Your stomach turns: that pond water was bad. Boil water from ponds, or drink from springs and running water."}]},
+			"amatoxin": {"name": "Death cap poisoning", "onset_h": 8.0, "charcoal": 0.5,
+				"phases": [{"h": 16.0, "health": 0.8, "water": 4.0, "kcal": 60.0, "vomit": true, "badge": "Violently sick",
+						"text": "Violent cramps and sickness come on all at once, hours after you ate."},
+					{"h": 16.0, "quiet": true, "text": "The sickness eases. You feel almost well again."},
+					{"h": 48.0, "health": 2.5, "badge": "Failing",
+						"text": "A deep weakness sets in and your skin has a yellow tinge: the poison is at work inside you. Rest, eat and drink, and hope."}]},
+			"muscimol": {"name": "Fly agaric poisoning", "onset_h": 1.0, "charcoal": 0.5,
+				"phases": [{"h": 8.0, "health": 1.5, "water": 2.0, "kcal": 20.0, "vomit": true, "badge": "Dizzy and sick",
+					"text": "The ground sways under you, your vision swims and you retch: that mushroom was poisonous."}]},
+			"gyromitrin": {"name": "False morel poisoning", "onset_h": 6.0, "charcoal": 0.5,
+				"phases": [{"h": 24.0, "health": 1.5, "water": 3.0, "kcal": 50.0, "vomit": true, "badge": "Poisoned",
+					"text": "Sickness, a pounding head and cramps: those cone mushrooms were poisonous."}]}
+		}
+	},
 	"remedies": {
 		"_about": "Early healing items (asked for by Block, 'remedies only': no new injuries). An item's remedy block in items.json gives heal health over minutes game minutes (Block: quick remedies give less over 1-2 real seconds, slow ones more over 30 s to 1 min; a game minute is 2 real seconds) (scaled by the item's quality from quality_low at 0 to quality_high at 100), eases_h hours in which the stages named in eases stop slowing you and spoiling your work, or settles_h: an upset stomach ends within that many hours. At most max_mend health can be waiting to come back at once; several remedies flow at the fastest rate among them. First-draft numbers (Remedies).",
 		"max_mend": 50.0,
@@ -340,7 +372,7 @@
 	},
 
 	"spoilage": {
-		"_about": "M4 spoilage (decided by Block). Food spoils over game time (data/items.json spoil: keeps_h fresh, then rots_h until completely spoiled, at ref_c). Warmth speeds it up: the rate doubles every double_per_c degrees above ref_c and halves every double_per_c below, clamped to min_mult..max_mult; at or below freeze_c it almost stops (frozen_mult). Carried food feels the air plus any fire you stand by; food lying in the world feels the air plus nearby fires, and in daylight (sun_from_hour to sun_to_hour) under open sky it spoils sun_mult times faster. Stacks merge on their own only within auto_stack_within of each other's freshness (1.0 = a whole fresh life); by hand they always merge, averaging. Eating partly spoiled food that wasn't boiled costs up to health_loss health and kcal_loss kcal (at 100% spoiled) and gives less food. Boiling partly spoiled food makes it safe, but its quality drops by up to boiled_q_loss (food value scales with quality). Completely spoiled food becomes rotten_item. First-draft numbers.",
+		"_about": "M4 spoilage (decided by Block). Food spoils over game time (data/items.json spoil: keeps_h fresh, then rots_h until completely spoiled, at ref_c). Warmth speeds it up: the rate doubles every double_per_c degrees above ref_c and halves every double_per_c below, clamped to min_mult..max_mult; at or below freeze_c it almost stops (frozen_mult). Carried food feels the air plus any fire you stand by; food lying in the world feels the air plus nearby fires, and in daylight (sun_from_hour to sun_to_hour) under open sky it spoils sun_mult times faster. Stacks merge on their own only within auto_stack_within of each other's freshness (1.0 = a whole fresh life); by hand they always merge, averaging. Eating partly spoiled food that wasn't boiled gives less food and, some hours later, food poisoning (poisoning kind 'spoiled', its dose the share spoiled; Block, question 2024), tuned to cost health_loss health and kcal_loss kcal at 100% spoiled. Boiling partly spoiled food makes it safe, but its quality drops by up to boiled_q_loss (food value scales with quality). Completely spoiled food becomes rotten_item. First-draft numbers.",
 		"ref_c": 10.0,
 		"double_per_c": 10.0,
 		"freeze_c": 0.0,
@@ -351,6 +383,11 @@
 		"pickling": {"_about": "Pickling in vinegar (Block, question 612). Right-click a container of vinegar onto a placed jar_items jar to pour up to brine_l litres in. While the jar has its lid on and holds at least l_per_portion litres for each food portion in it, food in it spoils at jar_mult (instead of the jar's own rate) and soaks: after soak_h game hours a stack is pickled and drinks up soak_l per portion. Pickled food spoils at pickled_mult wherever it is afterwards. never: items that don't pickle.",
 			"jar_items": ["storage_jar"], "brine_l": 3.0, "l_per_portion": 0.15, "jar_mult": 0.12, "soak_h": 24.0, "soak_l": 0.03, "pickled_mult": 0.35,
 			"never": ["honeycomb", "birch_syrup", "rotten_food"]},
+		"salting": {"_about": "Salting (Block chose salt, 2026-12-22; question 2012). Salt in hand, right-clicked at nothing, rubs into the first stack that takes it (the off-hand first, then every other slot): food in food_items at food_g_per_kg grams of salt for each kilogram of the stack, a fresh hide (anything that rots into one of hides_rot_into) at hide_g_per_kg. The whole stack is salted at once, using whole salt portions (salt from_brine.g each, rounded up). Salted food spoils at food_mult and a salted hide at hide_mult wherever they are, and the stack keeps 'salted' when it dries or smokes.",
+			"food_items": ["meat_raw", "fish_raw"], "hides_rot_into": ["rotten_hide"], "food_g_per_kg": 60.0, "hide_g_per_kg": 60.0,
+			"food_mult": 0.15, "hide_mult": 0.05, "seconds": 2.0,
+			"jar": {"_about": "Brine jars (Block, question 2012 (b)): right-click a container of spring brine onto a placed pickling jar (pickling.jar_items) to pour up to brine_l litres in; a jar holds brine or vinegar, never both. While its lid is on and it holds at least l_per_portion litres for each portion of food_items in it, the jar's food spoils at jar_mult and its meat and fish soak: after soak_h game hours a stack is salted (as if rubbed with salt) and the brine drops by soak_l a portion.",
+				"brine_l": 3.0, "l_per_portion": 0.15, "jar_mult": 0.12, "soak_h": 48.0, "soak_l": 0.03}},
 		"store": {"_about": "Placed storage (Storage; decided by Block: set down; bowls are carried). A lined storage pit is a pit_grid [columns, rows] slot grid, and the ground keeps food pit_cool_c cooler than the air. Container rates are on the container item (container.spoil_mult, sealed_mult), lining rates on the lining item (pit_lining).", "pit_grid": [4, 3], "pit_cool_c": 6.0},
 		"sun_from_hour": 6.5,
 		"sun_to_hour": 19.0,

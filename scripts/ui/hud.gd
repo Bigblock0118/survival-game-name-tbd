@@ -2,7 +2,7 @@ class_name HUD
 extends CanvasLayer
 ## In-game HUD: crosshair, clock, target box with work progress, hotbar with
 ## the held item's name, basket and load meters, message feed, controls help
-## (F1), perf overlay (F3), pause menu (Esc) and loading text.
+## (F1), perf overlay (F3), pause menu (Esc).
 ## Placeholder art; layout and information are meant to last into the visual
 ## pass.
 
@@ -204,7 +204,6 @@ var _load_fill: StyleBoxFlat
 var _msg_box: VBoxContainer
 var _perf: Label
 var _help: PanelContainer
-var _loading: Label
 var _pause: PanelContainer
 var _world_pause_btn: Button
 var _world_pause_note: Label
@@ -263,10 +262,6 @@ func _init() -> void:
 	_captions.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_captions.visible = false
 	_build_help()
-	_loading = _label(_root, 28)
-	_loading.set_anchors_preset(Control.PRESET_CENTER)
-	_loading.position = Vector2(-200, -20)
-	_loading.visible = false
 	_world_pause_note = _label(_root, 22)
 	_world_pause_note.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_world_pause_note.position = Vector2(-260, 90)
@@ -711,11 +706,6 @@ func thought(text: String) -> void:
 
 func message_count() -> int:
 	return _messages.size()
-
-
-func show_loading(text: String) -> void:
-	_loading.text = text
-	_loading.visible = text != ""
 
 
 ## F1 steps through the help pages, then closes.

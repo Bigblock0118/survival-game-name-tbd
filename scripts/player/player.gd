@@ -805,6 +805,8 @@ func _update_target() -> void:
 	var dir := look_dir()
 	var vt := VoxelRaycast.cast(world, origin, dir, ToolDefs.REACH)
 	var et := entities.raycast(origin, dir, ToolDefs.REACH)
+	if not et.is_empty() and Mushrooms.hidden(entities.get_entity(et["id"]), authority.clock.hours):
+		et = {}   # a mushroom stand out of season: nothing there to aim at
 	var wt := VoxelRaycast.cast(world, origin, dir, ToolDefs.REACH, true)
 	var t := {}
 	# Fish under the surface stay targetable (M4.1 spearing).

@@ -2,7 +2,7 @@
 
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
-- Wild foods (M4.1, first draft, asked for by Block): crayfish, mussel beds, snails and bird nests are patches in the plant framework (`data/plants.json` species, with an optional `tip`); raw shellfish and snails cost health when eaten (`raw_risk`).
+- Wild foods (M4.1, first draft, asked for by Block): crayfish, mussel beds, snails and bird nests are patches in the plant framework (`data/plants.json` species, with an optional `tip`); raw shellfish and snails make you ill some hours after you eat them (`raw_risk`: its health is what the upset stomach costs in all, through `FoodPoisoning`; Block, question 2024).
   Beetle grubs live in dead fallen logs and wild bees in some oaks; a smouldering ember smokes the bees calm before E takes honeycomb, and eating the comb leaves beeswax (`eat_leaves`; `WildFoods`, `Bees`).
   Kept hives (log or bark, entity type `beehive`) are set on the ground; a swarm moves in only from a wild bee tree nearby (sooner when baited with beeswax), combs build over game days, and taking the last comb drives a colony out.
   Flowering patches (`bee_forage`) near a hive speed its combs, and patches near bees regrow faster; each comb also gives bee glue (propolis; eaten to heal, or used as a sealant like pitch, `sealant` on the item).

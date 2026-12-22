@@ -14,6 +14,7 @@ extends Node
 
 signal status(text: String)
 ## Client: the host accepted us as `pid` and the world is loaded.
+signal connected   # a client reached its host, whose world is on its way
 signal joined(pid: int)
 ## Client: the connection is gone (refused, lost or closed).
 signal left(reason: String)
@@ -58,6 +59,10 @@ var _fast := 0.0
 var _pending := []              # client: [method, args] waiting for an answer, in order
 var _joined := false            # client: the host's world has arrived
 var _address := ""
+var net_port := DEFAULT_PORT   # the port hosted on or joined
+## Host: this computer's addresses on its own network (JoinHelp), read once
+## when hosting starts, for the Co-op panel.
+var lan_addresses := PackedStringArray()
 ## Why a link dropped (playtest reports, 2026-12-20): when each side last heard
 ## from the other, the longest frames here, and ENet's round trip and loss,
 ## printed with the drop. Real time on purpose: this is about the connection,
@@ -121,7 +126,9 @@ func host(port := DEFAULT_PORT, host_name := "Host") -> Error:
 	authority.players[1]["name"] = host_name
 	NetSync.park_absent(authority, [1])
 	sync.start()
-	_say("Hosting on port %d. Others join with your IP address." % port)
+	net_port = port
+	lan_addresses = JoinHelp.lan_addresses()
+	_say(JoinHelp.hosting(port, lan_addresses))
 	return OK
 
 
@@ -131,13 +138,16 @@ func join(address: String, port := DEFAULT_PORT, p_name := "Player") -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(address, port)
 	if err != OK:
-		_say("Could not reach %s:%d (error %d)." % [address, port, err])
+		var why: String = JoinHelp.failed(address, port) if err == ERR_CANT_RESOLVE else "Could not reach %s:%d (error %d)." % [address, port, err]
+		_say(why)
+		left.emit(why)   # back to the start screen with it, not a loading screen waiting for nothing
 		return err
 	multiplayer.multiplayer_peer = peer
 	_connect_once(multiplayer.connected_to_server, _on_connected)
 	_connect_once(multiplayer.connection_failed, _on_connection_failed)
 	_connect_once(multiplayer.server_disconnected, _on_server_disconnected)
-	_address = "%s:%d" % [address, port]
+	_address = address
+	net_port = port
 	mode = "client"
 	player_name = p_name
 	(authority as ReplicaAuthority).forward = _forward
@@ -157,7 +167,7 @@ static func _connect_once(sig: Signal, c: Callable) -> void:
 
 
 func _on_connection_failed() -> void:
-	_drop("Could not connect to %s." % _address)
+	_drop(JoinHelp.failed(_address, net_port))
 
 
 func _on_server_disconnected() -> void:
@@ -456,6 +466,7 @@ func _peer_of(pid: int) -> int:
 func _on_connected() -> void:
 	_patient(1)
 	_say("Connected. Loading the host's world...")
+	connected.emit()
 	_c_hello.rpc_id(1, player_name, PROTOCOL, SaveSystem.VERSION)
 
 

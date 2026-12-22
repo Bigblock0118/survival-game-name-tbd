@@ -27,6 +27,9 @@ Every number below is tuning that can change after the next playtest.
 - **Plants came up inside each other (fixed; asked for by Kyle, 2026-12-20):** a wild plant has its block to itself: no tall grass on it, no tree trunk, no fallen log over it, at world generation and when plants spread (design in `docs/design/plants-and-trails.md` and `docs/design/tall-grass.md`; save version 42).
 - **No placing on tall grass (decided by Kyle, 2026-12-20):** a fire, trap, store, rack, woodpile, mortar, compost bin, hive, hot-stone pit or building piece can't be placed on a block of tall grass until the grass is pulled or cut ("Tall grass grows here: pull or cut it first."), and the grass doesn't grow back under it while it stands (`TallGrass.placing_blocked`, `cleared_at`).
   Items set down still lie pressed flat in the grass (Block, question 951), placed blocks and cells cover it as before, and an in-world workpiece clears the grass under it without being refused.
+- **Graphics driver resets on Kyle's AMD card (fixed; found by Kyle, 2026-12-22):** every build since the diagonal paths reset his Radeon RX 5600 XT's driver a few minutes after a world loaded.
+  The cause was the form of the ground shader's new `fragment()` code, not its data; it is rewritten with selects and looks the same (`docs/design/plants-and-trails.md`; questions 2070 to 2072 in `docs/questions/q2070-amd-ground-shader-reset.md`).
+  Tried on Kyle's PC: the old form reset the card in five runs out of five, the new one ran clean.
 - **Still open from the notes (other threads):** tall grass and tree-trunk textures, progression hints, the guidebook update and search.
   Quarter-block terrain has its own entry below.
   Placeable general storage and the options menu with ambient sound were built alongside (see their own entries).

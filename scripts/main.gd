@@ -52,6 +52,7 @@ const MAX_DECLINATION := 23.44
 ## seconds played since its last save (its world.cfg's play time).
 var world_id := ""
 var _played_s := 0.0
+var loading: LoadingScreen       # up while a world is made or loaded (Kyle, 2026-12-22)
 var weather_view: WeatherView   # rain and snow around the camera (seasons and weather)
 var fall_mist: FallMist         # spray and mist at the nearest waterfalls' feet (Kyle, question 644)
 var snow_view: SnowView         # lying snow and ice in the block and water shaders (question 200)
@@ -83,13 +84,18 @@ func _ready() -> void:
 	hud.death.wake_pressed.connect(_close_death)
 	hud.death.load_pressed.connect(func(): if _quickload(): _close_death())
 	hud.death.menu_pressed.connect(func(): _leave_game(false))
-	hud.show_loading("Generating world...")
+	loading = LoadingScreen.take(self, "Joining a co-op game" if NetSession.launch()["mode"] == "join" else "")
 	await get_tree().process_frame
 	await get_tree().process_frame
+	var ids := LoadingScreen.START.duplicate()
+	if NetSession.launch()["mode"] != "join" and str(SaveSlots.launch().get("load", "")) != "":
+		ids.append_array(LoadingScreen.RELOAD)
+	loading.follow(ids)
 	_start_world()
-	hud.show_loading("")
 	_ready_done = true
 	_start_frame_budget()
+	if net.mode != "client" and is_instance_valid(loading) and not loading.is_queued_for_deletion():
+		loading.finish()   # a client's stays up until the host's world is in (_on_net_joined)
 
 
 ## Background work shares one budget a frame, filled up to the frame target
@@ -144,6 +150,7 @@ func _start_world() -> void:
 	# Only the regions around the start are made now; the rest are made as
 	# players come near (world generation phase 2, regions on demand).
 	world_id = str(SaveSlots.launch().get("world", ""))
+	LoadProgress.stage("land")
 	world.generate(int(SaveSlots.launch().get("seed", WORLD_SEED)), true, [SPAWN_HINT])
 	# How far land is kept follows the view distance: set it before the first
 	# regions are made (`_ready_regions`), or a larger view (High) made the
@@ -153,6 +160,7 @@ func _start_world() -> void:
 	entities = _pausable(EntityManager.new())
 	views = _pausable(EntityViews.new(entities))
 	views.clock = clock
+	LoadProgress.stage("things")
 	GeneratedEntities.spawn_all(world, entities)
 	world.region_built.connect(func(_r: Vector2i, list: Array) -> void:
 		GeneratedEntities.add_region(world, entities, list, world.region_in_background))
@@ -167,6 +175,7 @@ func _start_world() -> void:
 	var spawn := _find_spawn()
 	_spawn_point = spawn
 	authority.add_player(1, spawn)
+	LoadProgress.stage("around")
 	_ready_regions(spawn)
 	player = Player.new()
 	player.setup(authority, world, entities)
@@ -178,9 +187,12 @@ func _start_world() -> void:
 	# Chunk streaming (world generation phase 2): only the chunks around the
 	# player are meshed, nearest first.
 	renderer.focus_node = player
+	LoadProgress.stage("ground")
 	startup_mesh_stats = renderer.build_all_now()
 	views.focus_node = player
+	LoadProgress.stage("models")
 	EntityViews.prewarm_models()
+	LoadProgress.stage("views")
 	views.build_near_now()
 	ambience = Ambience.new()
 	add_child(ambience)
@@ -230,6 +242,7 @@ func _start_world() -> void:
 	map_panel = MapPanel.new()
 	hud.add_child(map_panel)
 	map_panel.setup(authority)
+	LoadProgress.stage("guide")
 	guide_panel = GuidePanel.new()
 	hud.add_child(guide_panel)
 	guide_panel.setup()
@@ -295,6 +308,7 @@ func _open_launched_world(launch: Dictionary) -> bool:
 		return false
 	if bool(SaveSlots.launch().get("look", false)):   # an ended one-life world, opened to look around (question 1391)
 		OneLife.end_from_info(authority, SaveSlots.info(world_id))
+	LoadProgress.stage("camp")
 	renderer.build_all_now()
 	views.build_near_now()
 	return true
@@ -332,6 +346,8 @@ func _leave_game(quit: bool) -> void:
 
 ## Back to the start screen, with `notice` shown there ("" for none).
 func _back_to_menu(notice: String) -> void:
+	if is_instance_valid(loading):
+		loading.drop()
 	NetSession.set_launch(NetSession.launch().merged({"mode": "", "notice": notice}, true))
 	get_tree().paused = false
 	get_tree().change_scene_to_file.call_deferred(START_SCENE)
@@ -400,7 +416,16 @@ func _start_net(launch: Dictionary) -> void:
 			net.host(int(launch["port"]), str(launch["name"]))
 		"join":
 			player.input_enabled = false
-			hud.show_loading("Joining %s..." % launch["address"])
+			loading.title = "Joining %s" % launch["address"]
+			loading.wait_for("Looking for the host")
+			loading.cancelled.connect(func(): _leave_game(false))
+			net.status.connect(func(t):
+				if is_instance_valid(loading) and loading.can_cancel:
+					loading.note = t.trim_suffix("...").trim_suffix("."))
+			net.connected.connect(func():
+				if is_instance_valid(loading):
+					loading.follow(["host"])
+					LoadProgress.stage("host"))
 			net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]))
 
 
@@ -415,8 +440,13 @@ func _on_net_joined(pid: int) -> void:
 	player.position = authority.players[pid]["pos"]
 	player.velocity = Vector3.ZERO
 	player.input_enabled = true
-	hud.show_loading("")
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
+	# The first frames make the land around where the host has us, which can
+	# take seconds: they still belong to the loading screen.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(loading) and not loading.is_queued_for_deletion():
+		loading.finish()
 
 
 ## The host's answer to something this client asked for.
@@ -678,6 +708,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		# Save and quit; if the save fails the game stays open with the
 		# reason, and closing again quits without saving.
+		if LoadProgress.active() and _ready_done:   # asked in the middle of loading a save: never save a half-loaded world
+			_notification.call_deferred(what)
+			return
 		if not _ready_done or _close_asked:
 			get_tree().quit()
 			return
@@ -951,7 +984,15 @@ func _quickload() -> bool:
 		hud.message(refusal)
 		return false
 	var path := SaveSlots.newest_save(world_id)
-	var err := _load_save(path) if path != "" else "No save yet: Esc → Save (F5) makes one."
+	var err := "No save yet: Esc → Save (F5) makes one."
+	if path != "":
+		if is_instance_valid(loading):
+			loading.drop()   # still fading out from the last load
+		var words := StartMenu.loading_words({"world": world_id, "load": path})
+		loading = LoadingScreen.open(self, words[0], words[1])
+		loading.follow(["save"])
+		err = _load_save(path)
+		loading.finish()
 	if err != "":
 		hud.message(err)
 		return false
@@ -963,6 +1004,7 @@ func _quickload() -> bool:
 ## Load the save at `path` into the running world and put the player where it
 ## was saved. Returns "" or why it couldn't load.
 func _load_save(path: String) -> String:
+	LoadProgress.stage("save")
 	var r := SaveSystem.load_game(path, world, entities, authority, clock)
 	if not r["ok"]:
 		return str(r["error"])
@@ -999,6 +1041,9 @@ var goals := ProgressGoals.new()   # the local player's early goals (Tab, under 
 ## if one fits what they carry (Thoughts; Block, question 141), or a line
 ## saying nothing comes to mind.
 func _on_inspected(target: Dictionary) -> void:
+	if Mushrooms.wants_study(authority, local_pid, target):
+		authority.request_study_mushroom(local_pid)   # I on a mushroom in hand studies it (question 2022)
+		return
 	var th := Thoughts.remark(authority, local_pid, target)
 	if not th.is_empty():
 		hud.thought(Thoughts.quoted(th))
@@ -1016,6 +1061,8 @@ func _process(delta: float) -> void:
 	if not _ready_done:
 		return
 	var t := Time.get_ticks_usec()   # FrameTimes laps: the F10 report's breakdown
+	# Item names on this screen follow what this player knows of mushrooms.
+	Mushrooms.set_viewer(authority.players.get(local_pid, {}).get("fungi", {}))
 	if not get_tree().paused:
 		authority.tick(delta)
 		t = FrameTimes.lap("game tick (GameAuthority.tick)", t)

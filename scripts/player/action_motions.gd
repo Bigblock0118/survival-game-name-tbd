@@ -131,6 +131,9 @@ static func fp_sample(motion: String, t: float) -> Array:
 		var kb: Dictionary = {} if bb[1] == null else bb[1][1]
 		var pos := _v(ka.get("pos")).lerp(_v(kb.get("pos")), bb[2])
 		var rot := _q(ka.get("rot")).slerp(_q(kb.get("rot")), bb[2])
+		var turn := float((_data().get("fp_turn", {}) as Dictionary).get(motion, 0.0))
+		if turn != 0.0:
+			rot = unturn(rot, turn)
 		var e := rot.get_euler() * (180.0 / PI)
 		return [pos, e]
 	var b := _bracket(m.get("fp", []), t)
@@ -140,6 +143,37 @@ static func fp_sample(motion: String, t: float) -> Array:
 	var rb := Vector3.ZERO if b[1] == null else _v(b[1][2])
 	var w: float = b[2]
 	return [pa.lerp(pb, w), ra.lerp(rb, w)]
+
+
+## A baked motion's tool turn taken back out (motions.json "fp_turn"; the
+## axe held the wrong way, Kyle, 2026-12-22): the motion pack swings an axe
+## whose head sticks out to its left (-x) and turns it forward itself, by
+## about turn_deg about the shaft, at the start of the motion and back at the
+## end. A held axe faces forward at rest instead (turn_head), so the pivot's
+## rotation is turned back by turn_deg about the shaft (leaning HOLD_TILT).
+## The turn back grows with how far the pack has turned the tool, so the
+## motion still starts and ends at rest without a twist; mid-swing the tool
+## sits exactly as the pack swings it.
+static func unturn(rot: Quaternion, turn_deg: float) -> Quaternion:
+	if rot.w < 0.0:
+		rot = -rot
+	var w := clampf(rad_to_deg(rot.get_angle()) / absf(turn_deg), 0.0, 1.0)
+	var tilt := Quaternion(Vector3.RIGHT, deg_to_rad(HeldModels.HOLD_TILT))
+	return rot * tilt * Quaternion(Vector3.UP, deg_to_rad(turn_deg * w)) * tilt.inverse()
+
+
+## Turn a first-person held model (HeldModels.build) so its head faces
+## forward, by motions.json "fp_head_turn" degrees for item_id about the
+## shaft. Only the first-person tool: racks, fires and other players keep
+## the model as built.
+static func turn_head(model: Node3D, item_id: String) -> void:
+	var deg := float((_data().get("fp_head_turn", {}) as Dictionary).get(item_id, 0.0))
+	if deg == 0.0:
+		return
+	var spin := Transform3D(Basis(Vector3.UP, deg_to_rad(deg)), Vector3.ZERO)
+	for c in model.get_children():
+		if c is Node3D:
+			(c as Node3D).transform = spin * (c as Node3D).transform
 
 
 ## Where a baked motion's forearms reach at t: the pack's shoulders, under
@@ -257,6 +291,12 @@ static func validate(mo: Dictionary, errors: Array[String]) -> void:
 							errors.append("motions.json: %s tp names unknown joint '%s'" % [name, j])
 		if float(m.get("min_s", 0.3)) > float(m.get("max_s", 1.0)):
 			errors.append("motions.json: %s min_s is above max_s" % name)
+	for k in (mo.get("fp_turn", {}) as Dictionary):
+		if not motions.has(k):
+			errors.append("motions.json: fp_turn names unknown motion '%s'" % k)
+	for k in (mo.get("fp_head_turn", {}) as Dictionary):
+		if GameData.item(str(k)).is_empty():
+			errors.append("motions.json: fp_head_turn names unknown item '%s'" % k)
 	for table in ["by_action", "by_item", "by_form", "by_kind"]:
 		var tb: Dictionary = mo.get(table, {})
 		for k in tb:

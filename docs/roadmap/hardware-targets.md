@@ -22,7 +22,7 @@ Record decisions, status and partly built work for what the game should run on h
   ground and models well past the shadow distance stop casting into the sun's shadow map, on every preset, so nearby shadows look the same and only long low-sun shadows from far away go (question 1910);
   the F10 report prints the game hour, the sun's height and what the shadow pass costs (question 1911);
   on the first start, a computer with an integrated graphics card starts on Low and any other on Medium, and the player can still change it (question 1912).
-  None of the three is built yet.
+  The F10 lines (1911) and Low on integrated graphics (1912) are built (PRs 440 and 445); the far shadow cut (1910) was built and measured but saves almost nothing once it keeps the shadows near the player right, so it is not merged (question 1950, below).
 - "Mods" in the tiers is Vintage Story's wording; this game has no mod support, and none is planned yet.
 
 ## Status (2026-12-21, main `a939800`)
@@ -55,6 +55,11 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   So the average meets the tier and the stutter does not; see `docs/report/2026-12-21-kyle-f10-review.md` and questions 1850 and 1851.
   F10 is to list its five slowest frames with every part's time in each (question 1850, decided by Block, 2026-12-22; not built yet).
   The shadow pass's draws on High wait for an F10 run on today's `main` before anything is cut (question 1851, decided by Block, 2026-12-22).
+- **A co-op host, first measure (Block's PC hosting Kyle, High, 2026-12-22 06:45 UTC, an exported build after PR 440, night):** 71.9 FPS on average, but a 1% low of 26.8 FPS (Block's solo High run: 50.9), from a hitch of about 43 ms every 4 seconds that F10 doesn't name.
+  It is very likely the host's trails check for co-op (`NetSync`, every 4 s, a whole copy, hash and comparison of the trails state, which grows with the land covered; measured at 5 to 15 ms for 4,018 worn columns on a slower processor).
+  F10 records nothing about co-op yet; see `docs/report/2026-12-22-coop-host-f10-review.md` and questions 2090 to 2092.
+  Decided by Block (2026-12-22, question 2091), not built yet: `Trails` notes which columns it changes as it changes them, and the host sends just those, with no whole copy, hash or comparison of the trails state.
+  Also decided (question 2090): F10 prints a co-op line (solo, host or client; players connected; round trip; kilobytes a second each way) and names co-op's parts in its frame breakdown; not built yet.
 - **Between Minimum and Recommended, first measure (GMKtec M8, Radeon 660M, 2026-12-22 00:24 to 00:39 UTC, a `main` after PR 417, debugger attached, small windows):** Medium 22.7 FPS and High 17.2 FPS, held by the graphics card (36 and 47.5 ms a frame), not by the processor.
   The shadow pass is half of the card's work (about 8 million triangles); shadows off took Medium to 30.9 FPS, and the Shadow distance option saved nothing.
   So Medium misses the Recommended tier's 30 FPS on a card of about that tier's class; see `docs/report/2026-12-22-m8-f10-review.md` and questions 1910 to 1912 (answered by Block, 2026-12-22, not built yet).
@@ -72,6 +77,31 @@ Block answered questions 1611 to 1614 and 903 on cards (2026-12-21); built on `c
 - Not measured yet: real frame rates on Block's K10 and VivoBook, which is what tells whether Low reaches 25 FPS on the Minimum tier.
 - Decided by Block (2026-12-21): Tree detail distance stays a Graphics option as built (question 1710); far bedded animals keep the standing joined mesh (question 1713).
 - Built (decided by Block, 2026-12-21; branch `claude/project-thread-gdkn74`, report `docs/report/2026-12-22-grass-ground-animal-answers.md`): on Low the near grass is drawn whole only to about 6 m and at half detail to about 12 m, a new Graphics option "Full grass detail to" (6 or 12 m), cutting Low's grass triangles in a view by 33 to 39 % (question 1711); a far animal's parts that differ only by colour share one surface, their colours on the vertices, so a far animal is 3 surfaces (a goose was 10) with the picture the same (question 1712).
+
+## Built: the F10 report's additions (2026-12-22)
+
+Block answered questions 1850, 1911, 1920 and 1921 on cards (2026-12-22); built on `claude/project-thread-7tsbfp`, design in `docs/design/benchmark.md`, report `docs/report/2026-12-22-f10-report-additions.md`.
+
+- **F10 waits for loading (1921):** new land, chunk meshes and tree tiles idle for 3 s, 2 minutes at most, and the report says how long it waited; it also prints the build's commit when run from a git clone.
+- **Game hour, sun height and shadow cost (1911):** printed at the start and end of the sweep; the shadow pass's own draws and triangles for the sweep and every settings row, and the cost of shadows (as set minus shadows off).
+- **The five slowest frames whole (1850):** every part's time in each.
+- **The animals line in parts (1920):** spawning, near steps, far and calm steps, and inside the steps senses, herds, wolves and predators; the next step is an F10 run on the ASUS, then Block chooses how to make animals cheaper.
+- The report also says whether the graphics card is integrated (for question 1912).
+- Question 1851 (shadow draws on High) still waits for an F10 run on today's `main`, as Block chose; nothing in this branch changes what is drawn.
+
+## Built: Low on integrated graphics (2026-12-22)
+
+- **A new player on integrated graphics starts on Low (Block, question 1912, 2026-12-22); any other card starts on Medium as before.**
+  Built on `claude/project-thread-7tsbfp-low-igpu` (`GameSettings.first_preset`); a preset the player has saved is kept, and F2 and the options menu change it as before.
+  Godot names the card's kind; a software renderer, a virtual card or one it can't name starts on Medium.
+
+## Tried: far things cast no sun shadow (2026-12-22, question 1910)
+
+- Built on `claude/project-thread-7tsbfp-shadows` (`ShadowReach`, not merged): ground, pieces and tree batches further than the shadow distance plus 32 m go on a visual layer the sun's shadows leave out.
+- Measured on lavapipe (`docs/report/2026-12-22-far-shadows.md`): cutting everything past the reach took 6 to 35 % of the shadow pass's draws but only 0.5 to 13 % of its triangles, and on High a 7 a.m. sun lost a far hill's shadow on ground about 30 m from the player.
+  Keeping things toward the sun casting while their shadow can reach the player's area put that shadow back, and then the cut saved 0 to 6 % of the shadow draws and under 1 % of the triangles, while the split tree batches added up to 28 camera draws.
+- Godot already leaves out casters that can't shadow what the shadow map covers; what it still draws is mostly toward the sun, and at a low sun those shadows are real.
+- Decided by Block (2026-12-22, question 1950): wait for the M8's F10 run on `main` (its new "Shadow cost" and sun height lines) before choosing the next shadow change; the cut stays unmerged.
 
 ## Test machines
 
@@ -110,6 +140,9 @@ Each F10 run is done after standing still for a minute, so new land has finished
   Not one merge: the chunk queue's sort in `ChunkRenderer.stream_around` took 40 to 70 ms each time the player crossed a chunk column, and slow GitHub machines tipped over the limit; it is a packed sort now (`docs/report/2026-12-22-walk-check-stream-sort.md`).
   The walk test prints every frame over 100 ms with its biggest parts.
   The limits stay as they are (decided by Block, 2026-12-22, question 1890 in `docs/questions/q1890-walk-check-runners.md`): watch a few days of runs, and look again if slow CI machines still fail it.
+- **Low walk check red on main: water and dam ponds in new land (2026-12-22, branch `claude/project-thread-aku296`).**
+  Every failure was one frame of 400 to 740 ms at the same spot on the walk path, about (200, 31, 160): a beaver dam laid in a column just filled 200 m ahead woke water flow and its pond, and both filled the land round it on the main thread, where a fill can wait behind a background region's workers.
+  Water flow and dam ponds now leave land not filled yet to the worker threads and carry on once it is filled (`docs/report/2026-12-22-water-dam-wait.md`); what the water does is unchanged.
 
 ## Plan
 
