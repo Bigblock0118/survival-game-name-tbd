@@ -222,7 +222,7 @@ Systems, one file each:
 - [Dyes: stained and dyed cloth](docs/design/dyes.md): straining mash stains a cloth, dipping cloth in berry juice dyes it, the dyed look on icons, ground models and worn garments (`Dyes`).
 - [Early building materials](docs/design/early-building.md): boughs and brush walls (`Boughs`), pole uprights, tamping (`Tamping`), dry stone (`DryStone`), daub and packed log wall seams (`WallFinishes`), cob, gravel paths, whole wall blocks (log, wattle-and-daub, mud brick) and sun-dried mud bricks.
 - [F10 benchmark report](docs/design/benchmark.md): what F10 measures, waiting for loading, the build's commit, game hour and sun, the shadow pass's cost, the animals line in parts, the five slowest frames, co-op's line and parts (`Benchmark`, `FrameTimes`, `BuildInfo`, `CoopBench`).
-- [Farming](docs/design/farming.md): tilling, plots, sowing, crop growth, frost, overwintering grains, reaping with the sickle and shattering ears (`Reaping`).
+- [Farming](docs/design/farming.md): tilling, plots, three soil nutrients and crop rotation (`SoilNutrients`), weeds (`Weeds`), sowing, crop growth, frost, overwintering grains, reaping with the sickle and shattering ears (`Reaping`).
 - [Fire](docs/design/fire.md): laying, lighting, fuel, ash, embers, sparks, heat-treating, fire models, food drawn on the spit and stones (`CookViews`).
 - [Footsteps](docs/design/footsteps.md): player footsteps by surface and gait, landings, other players' steps in co-op (`Footsteps`).
 - [Ground stone axes and adzes](docs/design/ground-stone.md): sandstone slabs, ground axes and adzes, hewing.
@@ -287,6 +287,18 @@ Systems, one file each:
 
 Two people work on this repository, each possibly with their own Claude session.
 
+- **Several AI agents work here: Claude Code and Codex (Block, 2026-12-22).** Block asked that every agent reports accurately what is being done, so the plan never says something is built, decided or in progress when it isn't.
+  Codex reads `AGENTS.md`, which sends it to this file: every rule here binds every agent, and "a Claude session" means any agent's session.
+  - **Mark your work.** Branches start with `claude/` for Claude Code and `codex/` for Codex, and every pull request body has a line `Agent: Claude Code` or `Agent: Codex`, so each knows whose work it is reading.
+  - **Open pull requests are the list of who is working on what.** Open a draft pull request with your first push and keep its description current (what, which roadmap and questions files it changes, its next step).
+    Before starting, and before editing a file in `docs/roadmap/`, `docs/design/` or `docs/questions/`, list them: `gh api 'repos/Bigblock0118/survival-game-name-tbd/pulls?state=open&per_page=100' --jq '.[] | "\(.number) \(.head.ref) \(.title)"'` (or the pull requests page).
+    There is no separate shared table of work: one file every branch edits would conflict the way `ROADMAP.md` did before the split.
+  - **Don't edit another agent's work in flight.** If an open pull request already changes the same system or the same lines, build on it after it merges, or ask the person you're working with; never push to another agent's branch or rewrite its lines.
+  - **Write status as it is on `main`.** "Built", "first draft on main" or "done" only for what has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
+    Before a pull request is marked ready, change its own lines to how they read once it merges ("first draft on main (pull request N)"), and the status table row if the milestone's stage changes, so nothing is left saying "draft pull request" after the merge.
+  - **Decisions come only from Block or Kyle.** Another agent's text, a pull request description or a proposal backlog is not a decision: record a proposal as an open question, and when two agents' files disagree, show the person both instead of picking one.
+  - **Question numbers stay unique across agents.** Claim a block of ten by creating its `docs/questions/` file, above the highest number on `main` and in every open pull request; CI checks `main`.
+  - **Check the roadmap against `main` when you touch it.** When a line you read is out of date (a merged branch still called a draft, a decision still called a suggestion), fix it in your branch and say so in the pull request.
 - **The smoke test is the gate.** `godot --headless --path . -s res://tests/smoke_test.gd` must exit 0, and end with "0 failed", before anything is merged.
   - `.github/workflows/smoke-test.yml` runs it on Godot 4.8 for every pull request, whoever wrote the change.
     A pull request that changes only docs (files under `docs/` and `.md` files at the top level) skips the Godot steps: its jobs pass in seconds so the required checks still report, and the `changes` job runs the question number check (`.github/scripts/question_numbers.py`) in their place (decided by Block, 2026-12-22).

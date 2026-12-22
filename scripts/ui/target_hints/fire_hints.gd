@@ -6,13 +6,17 @@ extends RefCounted
 
 static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var tool := c.tool
-	var fl := Fires.describe(e)
+	var fan := Fires.fan_mult(c.authority, e) if str(e.get("stage", "")) in ["kindling", "fuel"] else 1.0
+	var fl := Fires.describe(e, fan)
 	b.title = "Fire: " + fl[0].trim_suffix(".")
 	var smg := Smudge.describe(e, c.clock.hours)
 	if smg != "":
 		fl.append(smg)
 	b.info = "  ".join(fl.slice(1))
-	if Fires.can_clear(tool):
+	if Fires.can_clear(tool) and str(e.get("stage", "")) == "embers":
+		var br := Fires.bank_refusal(e)   # question 2301: rake the ash over the embers
+		b.acts.append(["Hold LMB", "Bank the embers under the ash (keep about %s)" % Fires.game_time(float(Fires.cfg()["bank"]["hours"])) if br == "" else br.trim_suffix("."), br == ""])
+	elif Fires.can_clear(tool):
 		var cr := Fires.clear_refusal(e)
 		if cr != "":
 			b.acts.append(["Hold LMB", "Clear the ash: " + cr.trim_suffix("."), false])
@@ -94,11 +98,12 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 		return ["RMB", "Put the %s on to cook" % name, true]
 	if Fires.is_tinder(item):
 		return ["RMB", "Lay the tinder", true]
+	var more := " (Shift: the whole stack)" if int(st.get("count", 1)) > 1 else ""   # question 2303
 	match Fires.piece_kind(item):
 		"kindling":
-			return ["RMB", "Add the %s as kindling" % name, true]
+			return ["RMB", "Add the %s as kindling%s" % [name, more], true]
 		"fuel":
-			return ["RMB", "Add the %s as fuel" % name, true]
+			return ["RMB", "Add the %s as fuel%s" % [name, more], true]
 	return ["RMB", "The %s won't help the fire" % name, false]
 
 

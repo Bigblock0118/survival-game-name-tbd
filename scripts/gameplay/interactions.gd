@@ -99,6 +99,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 			if Shapes.is_bedding(a.world.get_block(b.x, b.y, b.z)):
 				return PlayerSurvival.sleep_in_bed(a, pid, b)   # lie down on it (Kyle, 2026-12-20)
 			if Farming.is_tilled(a.world.get_block(b.x, b.y, b.z)):
+				if Weeds.shows(Weeds.at(a, b)) and a._in_reach(pid, a.micro_center(mc)):
+					return Weeds.pull(a, pid, b, "")   # pull the weeds by hand (question 2211)
 				a.feedback.emit(pid, "Tilled soil. %s" % Farming.reading(a, b))
 				return {"ok": true, "action": "inspect"}
 			var grass := TallGrass.at_block(a, b)

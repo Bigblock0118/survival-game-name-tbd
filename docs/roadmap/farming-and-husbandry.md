@@ -19,7 +19,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
   **Crop rotation and weeds (decided by Block, question 2211, 2026-12-22: three nutrients plus weeds):** a plot's one nutrient number becomes three soil nutrients, after Vintage Story.
   Each crop draws mostly on one of them; fallow and manure put them back, and peas or other legumes restore one when they come.
   Weeds sprout on a sown plot over days, seeded from wild ground nearby, and slow the crop until pulled by hand or hoed.
-  Not built yet: it needs its own branch (from the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`).
+  First draft built (PR 494, merged 2026-12-22): see "Three soil nutrients, crop rotation and weeds" below and `docs/design/farming.md`.
   **Wild grains domesticated by saving seed (decided by Block, question 2215, 2026-12-22: over generations):** seed kept from the best-grown plots carries a line value that rises a little with each sowing.
   As it rises, fewer ears fall off and yields go up; past a threshold the seed becomes the domestic crop (wild einkorn to emmer, wild barley to domestic barley).
   Not built yet: it needs its own branch.
@@ -56,8 +56,13 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
   - **Compost and manure, first draft, on main (PR 184) (Block's answers to questions 128 and 138, 2026-12-18):** a **compost bin** (4 stakes, 10 withies; `Compost`, entity type `compost`, numbers in `data/soil.json` "compost") set on the ground takes green waste (cut grass, leaf litter, nettle tops, rotten food, hide scraps, manure, wood ash), up to 48 units; each load rots over 12 game days (a third of the pace below 5 °C) and every 4 units become one **compost**, dug out with E.
     **Manure** drops from kept animals in their pen, and the grass or dirt under a kept animal gains dung (per-block data `dung`, up to 0.4) that goes into the plot's nutrients when tilled, so a moved pen leaves rich ground.
     Fertilizers can now each fade at their own pace (`data/soil.json` "fertilizers": a number, or `add` and `half_h`): wood ash adds 0.15 fading by half in 20 game days, manure 0.25 in 50, compost 0.2 in 40; a plot keeps the mix (`fert_half`).
-    Still not built: weeds, rain watering plots.
+    Still not built: rain watering plots.
     Open: questions 127, 422 and 423.
+  - **Three soil nutrients, crop rotation and weeds, first draft built (Block, question 2211, 2026-12-22: three nutrients plus weeds), PR 494, merged 2026-12-22:** a plot keeps nitrogen, phosphorus and potassium; each crop feeds mostly on one (grain and nettles nitrogen, flax and dandelions potassium, ramps phosphorus) and its harvest takes most from that one; they come back toward the soil's own level, fastest while the plot lies fallow; fertilizers feed them in their own mix (wood ash potassium, manure nitrogen, bone meal phosphorus, compost all three).
+    Weeds come up on a sown plot over days, faster with wild grass round it, slow the crop, and are pulled with E or hoed with a till tool.
+    Design: `docs/design/farming.md` (`SoilNutrients`, `Weeds`).
+    Legumes (peas) give a nutrient back through a `fixes` hook when they come; no species uses it yet.
+    Open: questions 2240 to 2245 (`docs/questions/q2240-soil-nutrients-weeds.md`: nutrient names, which crop feeds on which, a weeds item, drawn weeds, weeds taking nutrients, fallow plots going back to grass).
 - **Threshing and winnowing (decided by Block, question 1480, 2026-12-21: beat, then winnow):** ears are beaten on a threshing floor (packed earth, rock, or a hide or mat lying on the ground) with a stick, club or mallet into husked grain and straw, and the husked grain is tossed in a winnowing basket, best in a breeze, into clean grain and chaff; ears no longer grind in the mortar.
   Built on branch `claude/project-thread-hzui8u` (`Pounding`; `docs/design/pounding.md`); open questions 1481 to 1484 and 1487 to 1489 (`docs/questions/q1480-threshing-and-crushing.md`).
   Art (icons, ground models, the voxel floors and crushing stone) looked at and approved by Block (2026-12-21) for the next playtest.
@@ -82,7 +87,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
       **Milk keeping (Block, question 420 (a), 2026-12-18): milk sours over a day or two into soured milk, then curds and cheese keep it.**
       First draft on branch `claude/project-thread-xodqsd` (`Dairy`; `docs/design/dairy.md`): milk sours by temperature (a lid doesn't stop it, a pit or cellar slows it), soured milk brought to the boil splits into curds and whey, a cloth or grass basket strains out fresh curds, four curds press into young cheese, which ages on the rack into hard cheese or smokes.
       Curds: soured milk warmed, then strained (decided by Block, question 2050 (a), 2026-12-22); curds pressed into young cheese, then aged on the rack or smoked (decided by Block, question 2051 (a), 2026-12-22); salt (question 2052) waits for the salt thread (`docs/questions/q2050-milk-and-cheese.md`).
-      Open: the follow-ups 1320 to 1323 and 2050 to 2053.
+      Salt is needed for hard cheese: young cheese must be salted before it can harden on the rack (decided by Block, 2026-12-22, question 2052; not built yet); the first-draft numbers stay until a playtest (question 2053).
   - Animals have needs (food, water, shelter). Meeting them improves health and output; neglect loses animals.
   - It becomes the reliable source of leather, hides and other animal materials, instead of hunting alone.
   - Quality and condition rules apply to the animals and to what is taken from them.

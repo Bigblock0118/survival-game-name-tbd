@@ -15,7 +15,11 @@ static func plant(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			reap = "Reap it with the sickle, and the ripe stands beside it"
 		elif Reaping.keep(str(e["species"]), tool) < 1.0:
 			reap = "Harvest it (some ears shatter: a sickle saves them)"
-		b.acts.append(["E", reap if float(e.get("g", 0.0)) >= 1.0 else "Still growing (%d%%)" % roundi(100.0 * float(e.get("g", 0.0))), float(e.get("g", 0.0)) >= 1.0])
+		var weed := float(e.get("weed", 0.0))
+		if float(e.get("g", 0.0)) < 1.0 and Weeds.shows(weed):
+			b.acts.append(["E", "Pull the weeds by hand (%d%%)" % roundi(weed * 100.0), true])   # question 2211
+		else:
+			b.acts.append(["E", reap if float(e.get("g", 0.0)) >= 1.0 else "Still growing (%d%%)" % roundi(100.0 * float(e.get("g", 0.0))), float(e.get("g", 0.0)) >= 1.0])
 		var crmb := RmbHints.action(c, t)
 		if not crmb.is_empty():
 			b.acts.append(crmb)

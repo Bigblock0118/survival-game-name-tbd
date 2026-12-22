@@ -7,6 +7,7 @@ The exact construct the driver fails on is not known: the layers and shifts were
 2070. **A rule for the ground shader?**
      (a) Add a line under "Engine and code" in `CLAUDE.md`: a change to `blocks.gdshader`'s `fragment()` is tried on an AMD card (Kyle's PC) before it merges (recommended).
      (b) Leave it to the note in the design file and the smoke check.
+     **Answered by Block (2026-12-22, on a card): (b), no new rule in `CLAUDE.md`; the note in the design file and the smoke check cover it.**
 2071. **PR 451 (one-wide diagonal paths joined across corners)** changes the same shader and still has the old `fragment()` form.
      It needs the select form merged in, and a run on Kyle's card, before it merges.
      Its new `path_edge` loops are untried on that card.
