@@ -27,10 +27,15 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 				"item":
 					return a._pickup(pid, int(target["id"]), e, take_count(e, target))   # one (Shift+E: a stack's worth); hold E takes the pile (TakeUp)
 				"plant":
+					if Reaping.sweeps_plant(a, pid, e):
+						return Reaping.reap_plants(a, pid, int(target["id"]), e)   # a sickle on grain (Block, 2026-12-22)
 					return Gathering.gather_plant(a, pid, int(target["id"]), e)
 				"workpiece":
 					return {"ok": true, "action": "workpiece", "id": int(target["id"])}
 				"fire":
+					var kil := Kiln.take_out(a, pid, int(target["id"]), e)
+					if not kil.is_empty():
+						return kil   # pots and quicklime out of the kiln's chamber
 					var cru := Smelting.interact(a, pid, int(target["id"]), e)
 					if not cru.is_empty():
 						return cru
@@ -47,6 +52,9 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 						return clamp
 					return Woodpiles.interact(a, pid, int(target["id"]), e)
 				"vessel":
+					var hide := Liming.take_out(a, pid, int(target["id"]), e)
+					if not hide.is_empty():
+						return hide   # a hide lifted out of the limewater
 					return HotStones.interact(a, pid, int(target["id"]), e)
 				"rack":
 					return DryingRacks.interact(a, pid, int(target["id"]), e)
@@ -96,6 +104,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 			var grass := TallGrass.at_block(a, b)
 			var litter := LeafLitter.under_trees(a, b) and a._in_reach(pid, a.micro_center(mc))
 			if grass >= 0.0 and a._in_reach(pid, a.micro_center(mc)) and (TallGrass.yield_at(grass) > 0 or not litter):
+				if Reaping.reaps_with(str(a.held_tool(pid)[0])):
+					return Reaping.reap_grass(a, pid, b)   # a sickle sweeps the stands beside it
 				return TallGrass.gather(a, pid, b)
 			if litter:
 				return LeafLitter.gather(a, pid, b)

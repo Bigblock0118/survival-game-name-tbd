@@ -35,6 +35,7 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 	if st.has("interior"):   # a closed room: is it a cellar or a smokehouse?
 		st["cellar"] = Cellars.status_text(a.world, st["room"], a.air_c(pid), a.clock.hours, lat)
 		st["smokehouse"] = Smokehouses.status_text(a, st["room"], st["interior"])
+		st["limewash"] = LimeWash.status_text(st["room"])
 	var sh := Climate.season_hours(a.clock.hours)
 	var where := Weather.place(a.world, pos)
 	var w := Weather.report(a.clock.hours, lat, where)
@@ -95,6 +96,8 @@ static func text(r: Dictionary) -> String:
 	if s.has("cellar"):
 		lines.append("  - " + str(s["cellar"]))
 	lines.append("  - " + str(s["smokehouse"]))
+	if str(s.get("limewash", "")) != "":
+		lines.append("  - " + str(s["limewash"]))
 	if r.has("camp"):   # where you wake after dying (HomeCamp)
 		lines.append("")
 		lines.append(str(r["camp"]))

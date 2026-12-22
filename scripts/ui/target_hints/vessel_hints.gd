@@ -16,6 +16,11 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			b.acts.append(["Hold LMB", "Lift out a spent stone", true])
 	else:
 		b.acts.append(["Hold LMB", "Move hot stones into it with tongs", false])
+	var lm := Liming.describe(e)
+	if lm != "":
+		b.info += "  " + lm
+		b.acts.append(["E", "Lift a hide out of the limewater", true])
+		return
 	var vfood: Array = e["food"]
 	var ready := vfood.filter(func(f): return bool(f.get("boiled", false))).size()
 	if ready > 0:
@@ -38,6 +43,11 @@ static func rmb_tub(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 				return ["RMB", "Draw from the %s into the %s" % [vn, name], Liquids.amount(vs) > 0.0001 and Liquids.room(st) > 0.0001]
 			return ["RMB", "Pour the %s into the %s (Shift: draw from it)" % [name, vn], true]
 		var ve: Dictionary = c.entities.get_entity(t["id"])
+		if Liming.wants_stir(item, ve):
+			var need := Liming.putty_needed(ve)
+			return ["RMB", "Stir %d lime putty into the water: limewater for hides" % need, Inventory.count_item(c.authority.inventory(c.pid), Liming.PUTTY) >= need]
+		if Liming.wants_soak(item, ve):
+			return ["RMB", "Soak the %s in the limewater to loosen its hair" % name, Liming.room(ve) > 0]
 		var curds = DairyHints.rmb_strain(c, t, item, name)
 		if curds != null:
 			return curds

@@ -46,7 +46,7 @@ const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "
 const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "groove", "shoot", "till", "hew", "crush", "hammer"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "reap", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "groove", "shoot", "till", "hew", "crush", "hammer"]
 const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "groove", "hew", "crush", "hammer"]
 const RECIPE_KINDS := ["pattern", "steps", "repair", "weave", "coil"]
 
@@ -1655,6 +1655,8 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 	# name that doesn't exist would only make the use do nothing in play.
 	if d.has("dry_stone") and voxel_id(str(d["dry_stone"])) < 0:
 		_err.call(w, "dry_stone '%s' is not a voxel material" % d["dry_stone"])
+	if d.has("fit_with") and not items().has(str(d["fit_with"])):
+		_err.call(w, "fit_with '%s' is not an item" % d["fit_with"])
 	var finishes = d.get("finish", [])
 	if typeof(finishes) != TYPE_ARRAY:
 		_err.call(w, "finish must be a list of {onto, makes, per_block}")

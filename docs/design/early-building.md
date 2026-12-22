@@ -46,6 +46,7 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
   Raw clay isn't packing: daub (clay worked with chopped grass) is, as for a log wall.
   A save from the first version (`chinked_dry_stone_<rock>`) loads as moss-packed (`BlockRegistry.id_of_saved`).
   The moss is drawn aged, faded straw-brown and grey with only a trace of green, since moss loses its green once placed (Block, 2026-12-21, on the log wall seam preview).
+- Fired fireclay bricks are laid the same way, fitted with C, as cells of brick wall, each taking one lime mortar carried (item key `fit_with`; Block, 2026-12-22, question 2031): see `docs/design/kiln-and-lime.md`.
 
 ## Daub and packing (`WallFinishes`)
 
@@ -53,6 +54,7 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
   Daub (recipe `daub`: 2 clay and 4 chopped grass make 2) right-clicked onto a wattle panel, 2 a panel, makes daubed wattle (`daubed_wall`, insulation 0.55 against wattle's 0.2).
 - A wall log (recipe `wall_log`, hewn from raw timber) stands as `log_wall` (insulation 0.45); 2 sphagnum pack it as `moss_packed_log_wall`, 1 daub as `clay_packed_log_wall` (both 0.7), two looks for the filled seams (Block, 2026-12-21, question 1772): an aged moss cushion bulging from the seam, or a smoothed band of tan daub with chopped grass in it.
   A save from before the two looks (`chinked_log_wall`) loads as moss-packed (`BlockRegistry.id_of_saved`).
+- Lime plaster over daubed wattle or a clay-packed log wall, and limewash over the plaster, are finishes too (Block, 2026-12-22, question 2032): see `docs/design/kiln-and-lime.md`.
 - The piece keeps its facing, inset and placed item, so taking it down gives back the wattle panel or wall log; the daub or moss is lost.
 
 ## Cob

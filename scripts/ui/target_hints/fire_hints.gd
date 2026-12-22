@@ -41,6 +41,10 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			b.acts.append(["Hold LMB", "Drill an ember: %d strokes (~%.0f s)" % [need, need * Fires.stroke_seconds(tool, c.tool_q)], true])
 		else:
 			b.acts.append(["Hold LMB", "Light it: needs a fire drill, bow drill or pyrite", false])
+	if not Kiln.chamber(e).is_empty():
+		var last: Dictionary = Kiln.chamber(e)[Kiln.chamber(e).size() - 1]
+		var fired := str(last.get("fired", ""))
+		b.acts.append(["E", "Take the quicklime out" if fired == "lime" else ("Take a fired pot out" if fired != "" else "Take the last piece back out"), true])
 	if not FireHardening.list(e).is_empty():
 		var hx: Dictionary = FireHardening.list(e)[FireHardening.list(e).size() - 1]
 		b.acts.append(["E", {"hardened": "Take the hardened stick off", "charred": "Take the charring stick off"}.get(
@@ -57,6 +61,9 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	if c.entity_type(t) != "fire":
 		return null
 	var fe := c.entities.get_entity(t["id"])
+	var kl := _kiln_rmb(c, fe, st, item, name)
+	if not kl.is_empty():
+		return kl
 	var curds = DairyHints.rmb_strain(c, t, item, name)
 	if curds != null:
 		return curds
@@ -100,3 +107,28 @@ static func rmb_tinder(c: HintCtx, t: Dictionary, st: Dictionary, item: String, 
 	if Fires.is_tinder(item):
 		return ["RMB", "Lay the tinder here to start a fire", t.get("kind", "") == "voxel"]
 	return null
+
+
+## Right-click lines for building and loading an updraft kiln ([] if not kiln work).
+static func _kiln_rmb(c: HintCtx, fe: Dictionary, st: Dictionary, item: String, name: String) -> Array:
+	if not Kiln.wants(item, fe):
+		return []
+	var kc := Kiln.cfg()
+	if item == str(kc["brick_item"]):
+		var why := Kiln.refusal(c.authority, int(fe["id"]), fe)
+		if why != "":
+			return ["RMB", why.trim_suffix("."), false]
+		if not Kiln.built(fe):
+			return ["RMB", "Start an updraft kiln round the pit (%d bricks)" % int(kc["bricks"]), true]
+		return ["RMB", "Lay a brick on the kiln (%d of %d)" % [Kiln.bricks(fe) + 1, int(kc["bricks"])], true]
+	var hot := str(fe.get("stage", "out")) in Fires.BURNING or str(fe.get("stage", "out")) == "embers"
+	if item == str(kc["seal_item"]):
+		return ["RMB", "Daub fireclay into the kiln's joints" if not hot else "Let the kiln cool before you daub it", not hot]
+	if hot:
+		return ["RMB", "Load the chamber when the kiln is cold", false]
+	var room := Kiln.chamber(fe).size() < int(kc["chamber_max"])
+	if not room:
+		return ["RMB", "The kiln's chamber is full", false]
+	if Kiln.is_lime(item):
+		return ["RMB", "Stack the limestone in the kiln to burn into quicklime", true]
+	return ["RMB", "Set the %s in the kiln's chamber to fire" % name, true]

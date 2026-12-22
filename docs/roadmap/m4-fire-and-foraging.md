@@ -80,7 +80,11 @@ Rain comes with weather.)
     Stews that combine several ingredients come later.
     (Built: boiled cattail root, ramps, dandelion greens, fish and meat, each about as filling as the roasted version, wetter, with greens losing a little.
     Acorn meal is already leached and cooked; acorn leaching comes with foraging.)
-    - **Suggested: one-pot stews (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330).** The fireproof clay pot now exists, so the "later" stews can be placed: several foods boiled together give their combined nutrients and a little more food value, and meal thickens them (Vintage Story's cooking-pot meals and TerraFirmaCraft's soups do the same).
+    - **One-pot stews (decided by Block, 2026-12-18, question 330: "one-pot stews first"; picked to build next by Block, 2026-12-22).** The fireproof clay pot now exists, so the "later" stews can be placed: several foods boiled together give their combined nutrients and a little more food value, and meal thickens them (Vintage Story's cooking-pot meals and TerraFirmaCraft's soups do the same).
+      First draft partly built on branch `claude/project-thread-hjqnq6` (draft pull request; `docs/design/stews.md`): two or more different foods in a fired clay pot become stew portions with the parts' values, meal or flour thickens it with the pot's broth, portions are eaten from a bowl, and the pot shows what it holds.
+      **Fired clay pots only; +10% energy for each kind past the first, up to +30%; meal or flour thickens a stew and keeps the broth in it (decided by Block, 2026-12-22, questions 2000-2002 in `docs/questions/q2000-one-pot-stews.md`).**
+      Block OK'd the stew icon and the pot's contents look from the previews (2026-12-22; `previews/stews/` in the project files).
+      Next step: review and merge.
   - **What boiling is for (decided by Block):** cooking, and making partly spoiled food usable again, at lower quality.
     Crafting uses are added as crafting ideas come, each mirroring a real-world use.
   - **Heating stones (decided by Block):** every heating can crack a stone, and the chance grows with each use.
@@ -365,6 +369,7 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
   - **Cutting with a sharp edge (answered by Block, 2026-12-17, question 22):** holding a flake, knife or hand axe (any tool that carves) cuts the stand at the base for 5 and wears the tool.
     **First draft built** on `claude/answers-grass` (`cut` in `data/plants.json`, `TallGrass.cuts_with`).
     Gathering grass is instant either way, so the "quicker" part has nothing to shorten yet; a sickle comes later.
+    The sickle (chosen by Block, 2026-12-22, branch `claude/project-thread-af2csy`) cuts like a flake and takes the stands on either side in the same stroke (question 2040).
 - **Growing back:** a pulled stand grows back over game time (provisionally 3 game days), drawn shorter while it does; it can be pulled again once half grown, for fewer handfuls.
   This is the first built case of the foraging "Regrowth" bullet above.
   - **Overuse (answered by Block, 2026-12-17, question 21):** each pull before a stand has fully grown back makes it 50% slower to come again, and the fourth such pull kills it back to bare dirt (grass can creep back over it, `PlantSpread`).

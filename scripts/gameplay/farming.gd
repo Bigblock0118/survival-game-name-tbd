@@ -366,8 +366,10 @@ static func mean_fit(e: Dictionary) -> float:
 
 
 ## E on a grown crop: the whole stand, scaled by how well it grew, plus
-## seed back; the plot gives up "draw" nutrients.
-static func harvest(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+## seed back; the plot gives up "draw" nutrients. Cereal ears shatter by
+## hand or flake and the sickle saves them (Reaping.keep, question 2041).
+## quiet: no message on success (a sickle's sweep).
+static func harvest(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet := false) -> Dictionary:
 	var d := GameData.plant(e["species"])
 	var name := str(d.get("name", e["species"]))
 	if float(e.get("g", 0.0)) < 1.0 - 0.0001:
@@ -377,9 +379,13 @@ static func harvest(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dicti
 	var mult := lerpf(float(cfg().get("yield_low", 0.5)), float(cfg().get("yield_high", 1.5)), mean_fit(e))
 	var got := PackedStringArray()
 	var all: Array = []
+	var keep := Reaping.keep(str(e["species"]), str(a.held_tool(pid)[0]))
+	var lost := 0
 	for g in d.get("gives", []):
 		var gg := (g as Dictionary).duplicate()
-		gg["count"] = maxi(1, roundi(float(gg["count"]) * mult))
+		var whole := maxi(1, roundi(float(gg["count"]) * mult))
+		gg["count"] = maxi(1, roundi(float(gg["count"]) * mult * keep))
+		lost += whole - int(gg["count"])
 		all.append(gg)
 	var seed: String = str(cc.get("seed", ""))
 	if seed != "" and int(cc.get("seed_back", 0)) > 0:
@@ -397,8 +403,9 @@ static func harvest(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dicti
 	p["nut"] = maxf(0.0, float(p.get("nut", 0.5)) - float(cc.get("draw", 0.05)))
 	_save(a, b, p)
 	a.entities.remove(id)
-	a.feedback.emit(pid, "You harvest the %s: %s (it grew %s)." % [name.to_lower(), ", ".join(got), fit_word(mean_fit(e))])
-	return {"ok": true, "action": "harvest", "count": got.size(), "mult": mult}
+	if not quiet:
+		a.feedback.emit(pid, "You harvest the %s: %s (it grew %s).%s" % [name.to_lower(), ", ".join(got), fit_word(mean_fit(e)), Reaping.lost_note(lost)])
+	return {"ok": true, "action": "harvest", "count": got.size(), "mult": mult, "lost": lost}
 
 
 ## The right-click hint for the target panel: ["RMB", text, can].

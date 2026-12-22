@@ -57,6 +57,7 @@ const PACK := {
 	"pressure_flaker": "pressure_flaker", "chert_flake": "sharp_chert_flake", "mussel_shell": "mussel_shell",
 	"pyrite": "pyrite_nodule", "antler_hammer": "antler_soft_hammer", "harpoon": "barbed_antler_harpoon",
 	"tusk_scraper": "tusk_scraper", "arrow": "arrow", "dart": "dart",
+	"sickle": "sickle",   # no pack file: its voxel model (tools/items/sickle_art.py) only
 }
 ## The game's chert shading (Block): grey chert times this.
 const CHERT_RED := Color(1.14, 0.97, 0.9)

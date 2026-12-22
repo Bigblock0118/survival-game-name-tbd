@@ -8,6 +8,13 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Building pieces join their neighbours (asked for by Block, 2026-12-18; first draft, branch `claude/project-thread-ff28v5`):** wall, door and fence models fill their block, wall panels are stretched to posts and crossing walls and narrowed at outside corners so their frames line up, wall copies fill the eave and gable gaps under roofs (also under the eave piece at a gable's corner, and up to a ridge cap's slab), and ridge caps set below the roof edges get a saddle that closes the ridge, closed at its ends. Visual only. Block's answers to questions 580 to 582 are built: a wall strip between a door and a post beside it, fills under hip and valley corners, and stacked fills under steep roofs (fills also close post tops under the eaves)
 - **Roofs run on up to a bare ridge beam (asked for by Kyle, 2026-12-21; first draft):** the covering no longer stops a gap short of the beam, and two slopes that meet over it close the ridge without a cap (question 1810; `docs/design/beams-and-roofs.md`).
   Next (decided by Block, 2026-12-21, question 1810 (c); not built yet): the bare ridge stays closed, and a ridge cap adds a little on top, such as a little more insulation or slower wear.
+- **Simpler building (asked for by Block, 2026-12-22; Block chose option C on question 2100):** Block finds building "overly complicated compared to other voxel games": walls, roofs and beams "were very difficult to place well".
+  He wants to "lean into Vintage Story inspiration while keeping our realism".
+  The review is [building-simplification](building-simplification.md).
+  Block chose option C (decided by Block, 2026-12-22, question 2100): previews with reasons before the click, wall pieces continuing their line, roofs placed directly like Vintage Story roofing with rafters kept for wide rooms and steep pitches, level beams in one click, and full-block wall materials; support, spans, materials and insulation stay.
+  A wall piece continues the line it is placed beside, copying its neighbour's direction and middle or flush; where you stand decides only a lone first panel (decided by Block, 2026-12-22, question 2101).
+  One weave makes 4 wattle panels from 48 willow rods and 12 poles, the same materials a panel with a quarter of the clicks (decided by Block, 2026-12-22, question 2103; built).
+  The rest is not built yet; open questions 2102, 2104 and 2105.
 
 ## Plan
 
@@ -308,6 +315,9 @@ It is modelled on Vintage Story–style building and includes shelter, because s
   Built with the early building materials (2026-12-20, see above).
 - **Flint sickle:** flint blades set in a wooden haft with pitch.
   It cuts grass and cereal stands faster and loses less seed (question 22's "a sickle later"; both games have sickles or scythes).
+  **Chosen by Block (2026-12-22)** from the ranking of missing survival systems; first draft built on branch `claude/project-thread-af2csy` (draft pull request), decided by Block (2026-12-22, questions 2040 to 2042): a sweep of stands a stroke, ripe ears that shatter by hand or flake and are kept by the sickle, three flakes set in pitch in a grooved stick (`Reaping`, `docs/design/farming.md`).
+  Block approved the art preview (`previews/sickle/sickle_preview_v1.png`) on 2026-12-22 ("Go ahead"), so the pull request is ready for review.
+  Next: Block's answers to questions 2043 to 2046.
 - **Saddle quern:** a sandstone slab and a handstone grind grain and acorns faster than the mortar (both games have querns).
   Sandstone slabs already lie on the fords.
   Built with the threshing follow-ups (`Pounding`, Block, question 1488, 2026-12-21; see [threshing floors and crushing stones](../design/pounding.md)).

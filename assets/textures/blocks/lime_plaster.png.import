@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cf44r321uspg1"
+path="res://.godot/imported/lime_plaster.png-84f1a1700cb7c0c550606883c3eb83d2.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/lime_plaster.png"
+dest_files=["res://.godot/imported/lime_plaster.png-84f1a1700cb7c0c550606883c3eb83d2.image"]
+
+[params]
+
