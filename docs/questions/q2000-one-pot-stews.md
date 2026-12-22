@@ -4,9 +4,9 @@ Raised while building one-pot stews (question 330, picked by Block 2026-12-22 in
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
-2000. **Which pots make stews?** Built on the recommended option while Block's answer is pending.
+2000. **Which pots make stews?**
       Options: (a) **fired clay pots only** (recommended: a clay-pot meal as in question 330, makes pottery worth having, and leaves the early bark pot as it is); (b) any pot or tub, bark and hot-stone tubs too; (c) clay pots, only with meal in.
-      Open (card sent to Block 2026-12-22).
+      **Answered by Block (2026-12-22, on a card): (a), fired clay pots only.** Built that way (`any_pot` false).
 2001. **How much more food should a stew give than its parts?** Built: (a).
       Options: (a) **a flat 10% more energy** (recommended: the roadmap's "a little more food value", without rewarding one of everything); (b) 10% more for each kind past the first, up to 30%; (c) no bonus, just the sum.
       Open (card sent to Block 2026-12-22).

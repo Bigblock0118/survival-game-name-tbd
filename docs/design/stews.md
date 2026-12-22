@@ -6,7 +6,7 @@ When a branch changes this system, it updates this file in the same pull request
 
 - `Stews` (`scripts/gameplay/stews.gd`) is called from `Boiling`: numbers are in `data/fire.json` "stew".
 - Two or more different foods boiled together in a fired clay or fireclay pot (`Boiling.fireproof`) make a stew (`min_kinds`).
-  Bark pots and hot-stone tubs still boil each food on its own (`any_pot` false; question 2000).
+  Bark pots and hot-stone tubs still boil each food on its own (`any_pot` false; decided by Block, 2026-12-22, question 2000).
   Kinds are counted by what a food boils into, so fat and marrow both rendering to tallow are one kind, and raw and dried fish are one kind.
   A food goes in when its boiled form is food and it isn't leaching (`Stews.goes_in`: acorns and hide-glue skins don't).
   A pot holding anything that isn't a stew food boils as before.
