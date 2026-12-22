@@ -287,7 +287,7 @@ Two people work on this repository, each possibly with their own Claude session.
     The boot test uses the same logger and fails on any of these while playing.
     Both tests end by dropping what the game caches in `Engine` metadata (`tests/exit_cleanup.gd`), so a run's log ends at its summary instead of thousands of engine errors about freed materials; an error printed after the summary now is a real one.
     The smoke test also refuses a question number used twice in `docs/questions/` (`tests/smoke_question_numbers.gd`).
-  - CI also runs `tests/walk_test.gd` (the `walk` job; asked for by Block, 2026-12-21): it boots the real game on High, sprints into land not made yet and fails on any frame over 300 ms, or more than a few over 100 ms, printing the parts of the frame (`FrameTimes`) to name the culprit.
+  - CI also runs `tests/walk_test.gd` (the `walk` job; asked for by Block, 2026-12-21): it boots the real game on High, sprints into land not made yet and fails on any frame over 300 ms, or more than a few over 100 ms, printing each frame over 100 ms with its biggest parts and the parts' worst frames (`FrameTimes`) to name the culprit.
     The smoke test never timed whole frames, so freezes of seconds while walking passed it.
     Work that can land in one frame while playing (new land, columns filling, regions joining) keeps that check green; run it locally after such a change.
   - The `walk` job runs twice with the same limits (Block, 2026-12-21, question 1617): on High with every thread, and on Low held to 2 threads (`-- --preset=0 --threads=2` under `taskset -c 0,1`), a stand-in for the Minimum hardware tier that catches script work only a slow processor shows.
