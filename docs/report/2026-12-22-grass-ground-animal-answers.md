@@ -26,12 +26,14 @@ Branch `claude/project-thread-gdkn74`.
 ## Hidden chunks in ground groups (question 1552)
 
 - A joined group's chunks that `ChunkCulling` hides are joined into a second mesh, a child of the group's node, drawn for shadows only; the group's own mesh holds the rest.
-- A search that changes which of a group's chunks are hidden joins the group again once settled.
+- A search that changes which of a group's chunks are hidden joins the group again once no such change has come for 5 s (`HIDDEN_SETTLE_MS`).
+  At first it joined again after the usual 0.3 s, and a walk into new land joined groups half as often again as `main` (617 joins to 404, ground groups 1.3 ms a frame against 0.7); with the 5 s wait it was 517 joins and 0.95 ms, most of the extra while standing.
   Until the new mesh is in, a chunk that came into sight while in the shadow-only mesh is drawn by drawing that whole mesh normally, so nothing in sight goes missing.
 - Real game at High, after a 45 s warm-up at the start spot, ground only: 36 groups, 870 joined chunks, 277 of them shadow-only.
   Three views: 901 k to 747 k, 1,021 k to 1,018 k and 1,277 k to 1,191 k triangles (17 %, 0.2 % and 7 % fewer), 2 to 10 fewer draws.
   The picture was the same: the only pixels that differed were on the moving river, which differs as much between two frames with the setting unchanged.
 - Checks in `smoke_ground_groups`.
+- Walk test on this 4-core cloud machine: High had 3 to 7 frames over 100 ms a run, as `main` had (7 and 7); Low with 2 threads passed with none.
 
 ## Pack tree textures close up (question 1681)
 

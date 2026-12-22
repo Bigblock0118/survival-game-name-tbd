@@ -50,6 +50,7 @@ const KEEP_M := 16.0              # arrays are kept for groups this much beyond 
 const MAX_BUILDING := 2           # joins on the workers at once (they share them with the chunk mesher)
 const MAX_SWAPS := 2              # finished joins uploaded in a frame
 const SETTLE_MS := 300            # a group joins again only once its chunks stopped changing this long
+const HIDDEN_SETTLE_MS := 5000    # and for a change in which of its chunks are hidden, once that stopped changing this long (walking changes it at every chunk crossed; question 1552)
 
 ## Group -> {chunk coord -> middle of its mesh's bounds (world)}: chunks that
 ## have an opaque surface.
@@ -66,6 +67,8 @@ var hidden_in := {}
 var _hidden_nodes := {}
 var _want := {}                   # group -> true: should be joined
 var _dirty := {}                  # group -> msec of its last change: join again once settled
+var _seen_dirty := {}             # group -> msec of its last change in which chunks are hidden: join again once settled (hidden_settle_ms)
+var hidden_settle_ms := HIDDEN_SETTLE_MS
 var _building := {}               # group -> task id
 var _results := []                # [group, arrays, members] from the workers
 var _mutex := Mutex.new()
@@ -109,11 +112,13 @@ func hidden_joined_count() -> int:
 
 
 ## A chunk of a joined group changed whether the camera can see it: the
-## group is joined again once settled (its chunks sorted again into seen and
-## hidden).
+## group is joined again (its chunks sorted again into seen and hidden) once
+## no such change came for `hidden_settle_ms`, so a walk, which changes
+## them at every chunk crossed, doesn't join groups again and again; the
+## renderer draws a chunk come into sight at once meanwhile.
 func changed(g: Vector2i) -> void:
-	if _want.has(g) and not _dirty.has(g):
-		_dirty[g] = Time.get_ticks_msec()
+	if _want.has(g):
+		_seen_dirty[g] = Time.get_ticks_msec()
 
 
 func group_count() -> int:
@@ -155,11 +160,13 @@ func check(cam: Vector3, focus: Vector3, view: float) -> Array:
 			if _want.has(g) or drawn.has(g):
 				_want.erase(g)
 				_dirty.erase(g)
+				_seen_dirty.erase(g)
 				now.append(g)
 		elif near or far > view - SPLIT_IN:
 			if _want.has(g) or drawn.has(g):
 				_want.erase(g)
 				_dirty.erase(g)
+				_seen_dirty.erase(g)
 				soon.append(g)
 		elif not _want.has(g) and far <= view - JOIN_IN:
 			_want[g] = true
@@ -168,6 +175,7 @@ func check(cam: Vector3, focus: Vector3, view: float) -> Array:
 		if not _chunks.has(g):
 			_want.erase(g)
 			_dirty.erase(g)
+			_seen_dirty.erase(g)
 			now.append(g)
 	return [now, soon]
 
@@ -193,6 +201,9 @@ func to_build() -> Array:
 	for g in _dirty:
 		if not _building.has(g) and now - int(_dirty[g]) >= SETTLE_MS:
 			out.append(g)
+	for g in _seen_dirty:
+		if not _building.has(g) and not _dirty.has(g) and now - int(_seen_dirty[g]) >= hidden_settle_ms:
+			out.append(g)
 	return out
 
 
@@ -205,6 +216,7 @@ func room() -> int:
 ## joined and `hidden` those of `hidden_parts`.
 func start(g: Vector2i, parts: Array, members: Dictionary, hidden_parts: Array = [], hidden: Dictionary = {}) -> void:
 	_dirty.erase(g)
+	_seen_dirty.erase(g)
 	var origin := Vector3(g.x * GROUP * VoxelDefs.CHUNK, 0, g.y * GROUP * VoxelDefs.CHUNK)
 	var job := func() -> void:
 		var arrays := join(parts, origin)

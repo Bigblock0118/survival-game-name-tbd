@@ -186,9 +186,10 @@ static func _hidden_part(t, r: ChunkRenderer, focus: Node3D) -> void:
 	for c in r.groups.drawn[g]:
 		total += ((r._arrays[c][0] as Array)[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
 	var own := ((r._arrays[cc][0] as Array)[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+	r.groups.hidden_settle_ms = 0
 	r.culling._hidden[cc] = true
 	r._group_chunk_seen(cc)
-	var marked := r.groups._dirty.has(g)
+	var marked := r.groups._seen_dirty.has(g)
 	_settle(r, focus)
 	var hn: MeshInstance3D = r.groups._hidden_nodes.get(g)
 	var gm: ArrayMesh = (r.groups._nodes[g] as MeshInstance3D).mesh
@@ -203,6 +204,22 @@ static func _hidden_part(t, r: ChunkRenderer, focus: Node3D) -> void:
 	var gm2: ArrayMesh = (r.groups._nodes[g] as MeshInstance3D).mesh
 	t.check(shown_now and not r.groups.hidden_in.has(g) and not r.groups._hidden_nodes.has(g) and gm2.surface_get_array_index_len(0) == total,
 		"when it comes into sight it is drawn at once, and the group is joined again with it seen")
+	# A change in which chunks are hidden waits until such changes stop for
+	# HIDDEN_SETTLE_MS (a walk changes them at every chunk crossed).
+	r.groups.hidden_settle_ms = GroundGroups.HIDDEN_SETTLE_MS
+	r.culling._hidden[cc] = true
+	r._group_chunk_seen(cc)
+	var waits: bool = not r.groups.to_build().has(g) and r.groups._seen_dirty.has(g)
+	r.groups._seen_dirty[g] = Time.get_ticks_msec() - GroundGroups.HIDDEN_SETTLE_MS
+	var then: bool = r.groups.to_build().has(g)
+	r.groups.hidden_settle_ms = 0
+	_settle(r, focus)
+	r.culling._hidden.erase(cc)
+	r._group_chunk_seen(cc)
+	_settle(r, focus)
+	r.groups.hidden_settle_ms = GroundGroups.HIDDEN_SETTLE_MS
+	t.check(waits and then and GroundGroups.HIDDEN_SETTLE_MS > GroundGroups.SETTLE_MS,
+		"a group waits for the hidden chunks to settle before it joins again")
 	r._cam_cc = cam_cc
 
 
@@ -210,7 +227,7 @@ static func _hidden_part(t, r: ChunkRenderer, focus: Node3D) -> void:
 static func _settle(r: ChunkRenderer, focus: Node3D) -> void:
 	for i in 400:
 		r._step_groups(focus.global_position)
-		if r.groups._building.is_empty() and r.groups._dirty.is_empty() and r.groups._results.is_empty():
+		if r.groups._building.is_empty() and r.groups._dirty.is_empty() and r.groups._seen_dirty.is_empty() and r.groups._results.is_empty():
 			return
 		OS.delay_msec(5)
 

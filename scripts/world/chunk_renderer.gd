@@ -706,6 +706,7 @@ func _step_groups(focus: Vector3) -> void:
 			_split(g, true)
 		groups._want.clear()
 		groups._dirty.clear()
+		groups._seen_dirty.clear()
 		groups.recheck()
 		return
 	var split: Array = groups.check(cam, focus, view_distance)
