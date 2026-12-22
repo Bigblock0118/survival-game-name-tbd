@@ -85,7 +85,7 @@ static func run(t) -> void:
 	ip.setup(t.authority, null)
 	# Camera-less inventory views (used by UI checks) must still show gear
 	# but cannot offer an aimed world placement. Use a real wearable basket.
-	var inv := t.authority.inventory(1)
+	var inv: Dictionary = t.authority.inventory(1)
 	var old_back = inv["back"][0]
 	inv["back"][0] = Quality.make_stack("grass_basket")
 	ip.open()
