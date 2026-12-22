@@ -67,6 +67,7 @@ var _e_hold_bed := false  # E is held on bedding: make camp there (HomeCamp)
 var _e_bed := Vector3i.ZERO
 var climbing := false   # holding on to a rope ladder (Climbing; Block, question 1560)
 var _let_go_t := 0.0     # just let go of a ladder: don't take hold again at once
+var _climb_sent := -1    # climbing as last told the authority (-1: not yet)
 var _climb_why_t := 0.0  # the last "can't climb" message, so it isn't repeated every frame
 var sneaking := false   # Ctrl held on land (Block, question 216): slow, low, nearly still to animals
 var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
@@ -535,7 +536,7 @@ func _physics_process_step(delta: float) -> void:
 		# Rope ladders (Block, question 1560): W up, S down, Space lets go.
 		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
 		var cr := Climbing.step(mover, ladder, position, -input.y, basis_yaw * Vector3(input.x, 0, 0),
-			keys and Input.is_key_pressed(KEY_SPACE), authority.load_speed_factor(player_id), delta)
+			keys and Input.is_key_pressed(KEY_SPACE), Climbing.speed_factor(authority, player_id), delta)
 		position = cr["pos"]
 		velocity = cr["vel"]
 		on_floor = cr["on_floor"]
@@ -586,6 +587,9 @@ func _physics_process_step(delta: float) -> void:
 			velocity.y = 0.0
 	if not on_land:
 		_set_sneak(false)   # no sneaking while flying, climbing or swimming
+	if int(climbing) != _climb_sent:
+		_climb_sent = int(climbing)   # the first frame also clears a "climbing" left in a save
+		authority.request_climb(player_id, climbing)   # meters and others' view (questions 1744, 1745)
 	# The eye drops while sneaking and rises again after.
 	var eye := AnimalSenses.sneak_eye_m() if sneaking else EYE
 	camera.position.y = move_toward(camera.position.y, eye, delta * 3.0)
