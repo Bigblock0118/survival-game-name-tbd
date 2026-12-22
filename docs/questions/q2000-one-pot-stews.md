@@ -17,4 +17,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       A lidded pot left by a warm fire could keep it longer.
       **Answered by Block (2026-12-22, on a card): longer in a lidded pot: fresh a day and rotten a day later as built, but stew left in a lidded pot by a warm fire keeps a few days longer.** Not built yet.
 2004. **Should a stew portion need a bowl to be carried, not just to be eaten?** Built: like porridge, the portions are carried freely and a bowl is needed only to eat (`eat_from_bowl`).
-      Open; not asked yet.
+      **Answered by Block (2026-12-22, on a card): yes, each stew portion carried needs a bowl, so stew stays by the pot unless you have bowls.** Not built yet.

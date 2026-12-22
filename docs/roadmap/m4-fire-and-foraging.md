@@ -85,6 +85,7 @@ Rain comes with weather.)
       **Fired clay pots only; +10% energy for each kind past the first, up to +30%; meal or flour thickens a stew and keeps the broth in it (decided by Block, 2026-12-22, questions 2000-2002 in `docs/questions/q2000-one-pot-stews.md`).**
       Block OK'd the stew icon and the pot's contents look from the previews (2026-12-22; `previews/stews/` in the project files).
       Stew left in a lidded pot by a warm fire is to keep a few days longer than a day fresh (decided by Block, 2026-12-22, question 2003; not built yet).
+      Each stew portion carried is to need a bowl, not only to be eaten (decided by Block, 2026-12-22, question 2004; not built yet).
       Next step: review and merge.
   - **What boiling is for (decided by Block):** cooking, and making partly spoiled food usable again, at lower quality.
     Crafting uses are added as crafting ideas come, each mirroring a real-world use.
