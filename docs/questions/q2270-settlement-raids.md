@@ -15,6 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **people raid only while a player is near the camp (awake or asleep there, waking them); a camp nobody is near is never raided by people, as nothing is simulated there** (recommended: no fights out of sight, and nothing lost to a roll while you're away); (b) raids happen in the catch-up while players are away too, taking from storage by rolls like the animal raiders; (c) both.
 
 2273. **What are raiders after?** Options: (a) **stores: they take food, tools and goods, and fight to drive players off, killing only if a player keeps fighting; they leave once they carry what they came for or are hurt** (recommended: realistic for small raids, and a raid isn't always a death); (b) they fight to kill; (c) they only take, and run from a player.
+      **Answered by Block (2026-12-22, on a card): (a), stores, killing only if a player keeps fighting.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
 
 2274. **What does raiding a settlement give and cost?** Options: (a) **its stores can be taken (its storage is ordinary placed storage), its people fight back, standing with it falls to the lowest and the other settlements in the region think worse of you too; people killed stay dead, and the settlement loses them in the catch-up and may move away** (recommended: a real choice with lasting costs); (b) only standing with the raided settlement falls; (c) raided stores refill in the catch-up as if nothing happened.
 
