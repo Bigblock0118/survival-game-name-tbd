@@ -487,6 +487,7 @@ func _steps() -> Array:
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
 		["smoke_coop_workpieces", func() -> void: load("res://tests/smoke_coop_workpieces.gd").run(self, _find_flat_site(390, 140))],
 		["smoke_coop_sync", func() -> void: load("res://tests/smoke_coop_sync.gd").run(self)],
+		["smoke_piece_stacks", func() -> void: load("res://tests/smoke_piece_stacks.gd").run(self, _find_flat_site(150, 390))],
 		["smoke_join_help", func() -> void: load("res://tests/smoke_join_help.gd").run(self)],
 		["smoke_craft_choices", func() -> void: load("res://tests/smoke_craft_choices.gd").run(self, _find_flat_site(430, 160))],
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
@@ -2455,7 +2456,7 @@ func _test_walls(site: Vector3i) -> void:
 		if s2 != null and s2["item"] == "plank_door":
 			got = s2
 	check(r.get("ok", false) and world.get_block(d.x, d.y, d.z) == VoxelDefs.AIR and world.get_block(up.x, up.y, up.z) == VoxelDefs.AIR
-		and got != null and int(got["n"]) == 1 and is_equal_approx(float(got.get("q", 0.0)), 44.0),
+		and got != null and int(got["count"]) == 1 and is_equal_approx(float(got.get("q", 0.0)), 44.0),
 		"taking down either half takes down the door and gives it back once")
 	# A door with the ground dug from under it falls as one item.
 	authority.give(1, "hurdle_door", 1)
@@ -8950,6 +8951,7 @@ func _test_coop(site: Vector3i) -> void:
 	var dropped := entities.of_type("item").filter(func(e): return GameAuthority.entity_stack(e)["item"] == "chert_flake" and (e["pos"] as Vector3).distance_to(stand) < 4.0)
 	check(not dropped.is_empty() and not cents.get_entity(int(dropped[0]["id"])).is_empty(),
 		"co-op: an item the client drops appears on host and client under one id")
+	load("res://tests/smoke_piece_stacks.gd").coop(self, cauth, nets, apis, pid, site, got["results"])   # a placed panel gives back one (2026-12-22)
 	# Host-side changes: a new entity, then removing it.
 	var hid := authority._spawn_item(Quality.make_stack("hammerstone"), stand + Vector3(-1, 0, 0))
 	_coop_settle(nets, apis)

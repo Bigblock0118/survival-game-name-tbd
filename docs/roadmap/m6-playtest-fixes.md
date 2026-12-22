@@ -24,6 +24,10 @@ Every number below is tuning that can change after the next playtest.
 - **"M5 building doesn't seem to be in" (looked into):** every M5 piece is on main and placed as the F1 help describes.
   The gap is discovery: nothing in play points from raw timber, poles, withies or reeds to posts, beams, rafters, panels and thatch.
   The F6 building kit covers testing; the field guide chapter and "leads to" lines are separate work (other threads).
+- **Panels duplicated when broken and picked up (fixed; found by Block in a co-op game, 2026-12-22):** a building piece placed from a stack (a wall panel, door, post, bed...) kept the whole stack's count in the block, so taking it down gave back the whole stack, and each round grew it (three panels became eleven in three rounds).
+  It happened alone as well; co-op wasn't the cause.
+  A placed piece now keeps one of its item, and a piece placed before the fix comes down as one (`Shapes.place`, `Shapes._stack_of`; checks in `tests/smoke_piece_stacks.gd`, the co-op one from a client on loopback).
+  Panels already multiplied in a save stay in the inventory; only new ones stop.
 - **Plants came up inside each other (fixed; asked for by Kyle, 2026-12-20):** a wild plant has its block to itself: no tall grass on it, no tree trunk, no fallen log over it, at world generation and when plants spread (design in `docs/design/plants-and-trails.md` and `docs/design/tall-grass.md`; save version 42).
 - **No placing on tall grass (decided by Kyle, 2026-12-20):** a fire, trap, store, rack, woodpile, mortar, compost bin, hive, hot-stone pit or building piece can't be placed on a block of tall grass until the grass is pulled or cut ("Tall grass grows here: pull or cut it first."), and the grass doesn't grow back under it while it stands (`TallGrass.placing_blocked`, `cleared_at`).
   Items set down still lie pressed flat in the grass (Block, question 951), placed blocks and cells cover it as before, and an in-world workpiece clears the grass under it without being refused.
