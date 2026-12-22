@@ -330,6 +330,7 @@ Two people work on this repository, each possibly with their own Claude session.
   The full checklist for a new system, and the list of what runs only on the host, are in `docs/design/coop.md`.
   UI and player code read the local player's id (`main.local_pid`, a panel's `pid`), never a literal `1`.
   State that clients must see lives in entities, chunks, the player dict or `NetSync.shared_state()`; a new kind of shared authority state is added there.
+  Trail columns ("wear", "tracks", "was", "seeded_cells") change only through `Trails.put` and `Trails.drop` (or `Trails.note`): the host sends just the columns noted, so a direct write never reaches clients (question 2091).
 - **Pull before starting** (`git pull` on `main`), then branch from it.
 - **One system per branch.** For example: inventory UI on one branch, survival meters on another.
   Don't mix unrelated systems.

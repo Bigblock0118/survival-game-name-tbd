@@ -9006,9 +9006,9 @@ func _test_coop(site: Vector3i) -> void:
 	var cpos: Vector3 = authority.players[pid]["pos"]
 	var far_col := Vector2i(int(cpos.x) + int(NetInterest.NEAR_M) + 300, int(cpos.z))
 	for i in 2:
-		(authority.trails["wear"] as Dictionary)[Vector2i(int(cpos.x) + 20 + i, int(cpos.z) + 20)] = [20.0, clock.hours]
+		Trails.put(authority, "wear", Vector2i(int(cpos.x) + 20 + i, int(cpos.z) + 20), [20.0, clock.hours])
 		if i == 1:
-			(authority.trails["wear"] as Dictionary)[far_col] = [20.0, clock.hours]
+			Trails.put(authority, "wear", far_col, [20.0, clock.hours])
 		hnet.sync._state_next.clear()
 		_coop_settle(nets, apis, 3)
 	var host_tr := Trails.to_save(authority.trails)
