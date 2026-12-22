@@ -20,6 +20,9 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
   Each crop draws mostly on one of them; fallow and manure put them back, and peas or other legumes restore one when they come.
   Weeds sprout on a sown plot over days, seeded from wild ground nearby, and slow the crop until pulled by hand or hoed.
   Not built yet: it needs its own branch (from the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`).
+  **Wild grains domesticated by saving seed (decided by Block, question 2215, 2026-12-22: over generations):** seed kept from the best-grown plots carries a line value that rises a little with each sowing.
+  As it rises, fewer ears fall off and yields go up; past a threshold the seed becomes the domestic crop (wild einkorn to emmer, wild barley to domestic barley).
+  Not built yet: it needs its own branch.
 - **Stages 1–2 (Stone Age):**
   - Tend and replant wild patches: roots, tubers and seed from foraged plants. This builds on M4 foraging and regrowth.
   - Clear and loosen ground with a digging stick, then an early wooden hoe.

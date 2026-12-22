@@ -32,6 +32,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2215. **Wild crops domesticated over generations?** Wild einkorn and barley shatter (a quarter of the ears fall) and domestic crops such as emmer "come later" with no path decided.
       Options: (a) **seed kept from the best-grown plots carries a line value that rises a little each sowing; as it rises the ears shatter less and yield more, and past a threshold the seed becomes the domestic crop (einkorn to emmer, wild barley to barley)** (recommended: the real history, and it rewards keeping the same field); (b) domestic crops found or bought later instead; (c) later.
+      **Answered by Block (2026-12-22, on a card): (a), over generations.** Recorded in `docs/roadmap/farming-and-husbandry.md`; not built yet.
 
 2216. **Settlements, NPC people and trade?** The comparison suggests villages with farmers, smiths and traders as a long-term goal.
       There are no other people in the game; co-op players are the others.
