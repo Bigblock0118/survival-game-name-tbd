@@ -33,9 +33,10 @@ Work to do, starting with storage (implementation to be scoped separately):
    Check full stores, partial transfers, preservation of item metadata, simultaneous access and no loss or duplication through host authority.
 
 Claude Code's repository handover (PR 499, `docs/handover/storage-for-codex.md`) identifies the back-slot/hotbar transfer, Q drop, tall-grass refusal with a misleading hint, and incomplete help text as concrete causes to investigate.
-Open implementation choices: [questions 2310 to 2317](../questions/q2310-m6-storage.md), including the day-one container, placement actions, discoverability, stockpiles, capacities and woodpile bulk deposit.
+**Decided by Block (2026-12-22, [questions 2310 to 2317](../questions/q2310-m6-storage.md)):** promote the existing 6-slot bark box; add Set it down to the back slot; keep Q for item drops with placement feedback; fix target hints, first-equip tip and help/guide.
+Improve existing piles and woodpiles before adding stockpiles; keep four stacks per pile and 36 kg per woodpile; use Shift+right-click for bulk woodpile deposits after PR 495.
 Codex owns this storage pass; woodpile code waits for PR 495's fire changes where dispatch overlaps.
-No new recipe, capacity, control mapping or change to another developer's decisions is approved by this planning note.
+Block also asked to make the differences between Q drops, right-click placement and crafting less confusing; audit current interactions and improve explanations before proposing broader control remapping.
 See [M6 playtest](m6-stone-age-playtest.md) and [early-game easing](m6-early-game-easing.md) for the related survival work.
 
 ## Plan
