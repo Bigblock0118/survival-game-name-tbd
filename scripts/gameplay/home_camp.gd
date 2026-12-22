@@ -75,6 +75,9 @@ static func make(a: GameAuthority, pid: int, b: Vector3i) -> Dictionary:
 	if a.clock != null:
 		camp["made_h"] = a.clock.hours
 	p["camp"] = camp
+	# The map in the map slot marks the camp (asked for by Block, 2026-12-22).
+	if Maps.mark_auto(a, pid, "camp", Vector3(b) + Vector3(0.5, 0.0, 0.5)):
+		a.inventory_changed.emit(pid)
 	if old is Dictionary and (old as Dictionary).get("bed") == b:
 		a.feedback.emit(pid, "This is already your camp.")
 	elif old is Dictionary:

@@ -1004,6 +1004,9 @@ func from_save(d: Dictionary) -> void:
 	OneLife.from_save(self, d.get("one_life"))
 	world.take_edits()
 	_settle_next = {}
+	for p in players.values() + away.values():
+		if p is Dictionary and (p as Dictionary).get("inv") is Dictionary:
+			Inventory.ensure_areas(p["inv"])   # the map slot, in saves from before it (no save version bump)
 	for pid in players:
 		players[pid]["last_swing"] = -100000
 		players[pid]["last_sip"] = -100000

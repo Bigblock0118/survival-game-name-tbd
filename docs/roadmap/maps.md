@@ -11,6 +11,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Block picked the carved look (question 1240, 2026-12-20); ready for review.
   Open questions 1241 to 1244 (`docs/questions/q1240-map-look-and-signs.md`).
 
+- **Map slot** (asked for by Block, 2026-12-22): built on branch `claude/project-thread-2lswng`: the `map:0` slot for bark and slab maps, kept on death (a slab still loses quality, question 2140), F and pick-ups putting minimap maps there, "Where I fell" and "My camp" marked on it, old saves filled in on load with no save version change.
+  Open questions 2141 to 2145 (`docs/questions/q2140-map-slot.md`).
+
 ## Plan
 
 From Block's features document. Maps are physical items the player makes and improves. They are never automatic or free.
@@ -57,6 +60,11 @@ From Block's features document. Maps are physical items the player makes and imp
   Optional later: wetness and fire can damage any map.
 - **Off-hand use (decided by Block, 2026-12-16, Q74):** set by tier, size and weight: crude stone and birch bark are too heavy or brittle (two-handed, not in the off-hand); the thin slab is light and durable enough (off-hand); larger bound maps are too big and heavy (two-handed).
   **Changed by Block, 2026-12-20:** "birch bark should be usable in the off hand"; built as a live minimap from the off-hand, still fading and cracking (question 1241 asks whether it should only be held there to read).
+- **A map slot instead of the off-hand (decided by Block, 2026-12-22, reversing the off-hand part of his question 74 answer and the 2026-12-20 bark change):** "Make maps more useful for early game players, minimap capable maps should go in a designated map slot instead of the off hand and will stay with you when you die."
+  Minimap maps (birch bark, wooden slab) go in their own map slot, not the off-hand, which is left for other things; the map slot is kept on death.
+  **A kept map still takes its death damage (decided by Block, 2026-12-22, question 2140):** a wooden slab in the map slot loses its 15 quality when you die, as question 73 says; bark has no death loss.
+- **Maps useful early (asked for by Block, 2026-12-22):** first steps built with the map slot: a bark map you make or pick up goes in the empty map slot by itself, so the first map is a minimap at once; the map in the slot marks where you fell and your camp.
+  Proposed, not built: an old bark map found at abandoned camps, a next-step hint for a first map, and the map drawn at the hip (questions 2141 to 2145, `docs/questions/q2140-map-slot.md`).
 - **Better-looking early maps (asked for by Block, 2026-12-20):** "Early game maps need to be better visual quality."
   The page is drawn on its material, after the concept art, with marks cut in as smooth carved lines (decided by Block, 2026-12-20, question 1240; a chunky pixel look was offered).
 - **Named map signs (asked for by Block, 2026-12-20):** "players should be able to mark specific locations with name and small icons that match the styling."

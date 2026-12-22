@@ -57,13 +57,13 @@ func _init(load_settings := true) -> void:
 # --- facts -------------------------------------------------------------------
 
 ## Every item id the player carries, with counts: hotbar, back container, pack,
-## pouches, the off-hand and tools hung on the belt (worn clothes aside).
+## pouches, the off-hand, the map slot and tools hung on the belt (worn clothes aside).
 static func carried(inv: Dictionary) -> Dictionary:
 	var out := {}
 	var sts: Array = []
 	for pair in Inventory.stacks(inv):
 		sts.append(pair[1])
-	for st in inv.get("offhand", []):
+	for st in inv.get("offhand", []) + inv.get("map", []):
 		sts.append(st)
 	for st in Belt.hangs(inv):
 		sts.append(st)

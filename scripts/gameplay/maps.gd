@@ -11,8 +11,12 @@ extends RefCounted
 ##
 ## Holding R with a map in hand marks it (a few strokes, Maps.stroke): it
 ## needs the off-hand free and a carried tool that can peck or scratch it.
-## A live map (the wooden slab) held in the off-hand marks itself as you walk
-## (step_live) and shows as a minimap with your arrow moving in real time.
+## A live map (birch bark or the wooden slab) in the map slot ("map:0";
+## Block, 2026-12-22: minimap maps have their own slot instead of the
+## off-hand) marks itself as you walk (step_live) and shows as a minimap with
+## your arrow moving in real time. The map slot stays with you when you die,
+## and the map in it marks where you fell (mark_auto); making camp marks the
+## camp on it too.
 ## Scratched marks on bark fade: cells older than fade_days drop out.
 ## Wear (decided by Block, ROADMAP question 73): the lower tiers (stone, bark)
 ## lose quality with age, blurring and cracking (wear in data/maps.json,
@@ -41,7 +45,7 @@ static func is_map(item_id: String) -> bool:
 	return not tier_cfg(item_id).is_empty()
 
 
-## Works from the off-hand as a live minimap (the wooden slab).
+## Works from the map slot as a live minimap (birch bark, the wooden slab).
 static func is_live(item_id: String) -> bool:
 	return bool(tier_cfg(item_id).get("live", false))
 
@@ -290,8 +294,9 @@ static func needs_text(item_id: String) -> String:
 static func work_progress(a: GameAuthority, pid: int) -> float:
 	var w: Dictionary = a.players[pid].get("map_work", {})
 	var inv := a.inventory(pid)
-	var st = Inventory.held(inv)
-	if w.is_empty() or st == null or not is_map(str(st["item"])) or str(w.get("addr", "")) != Inventory.selected_addr(inv):
+	var st = Inventory.get_slot(inv, str(w.get("addr", "")))
+	if w.is_empty() or st == null or not is_map(str(st["item"])) \
+			or (str(w["addr"]) != Inventory.selected_addr(inv) and str(w["addr"]) != Inventory.MAP_SLOT):
 		return 0.0
 	var cfg := tier_cfg(str(st["item"]))
 	if str(w.get("mode", "")) == "touch":
@@ -343,7 +348,7 @@ static func stroke(a: GameAuthority, pid: int) -> Dictionary:
 	return {"ok": true, "action": "map_update", "cells": k, "page": int(data(st)["page"]), "side": float(pg["side"])}
 
 
-## A live map held in the off-hand marks the ground as you walk.
+## A live map in the map slot marks the ground as you walk.
 static func step_live(a: GameAuthority) -> void:
 	var step := float(settings()["live_step_m"])
 	for pid in a.players:
@@ -353,15 +358,17 @@ static func step_live(a: GameAuthority) -> void:
 			p["map_wear_hour"] = hour
 			for st in carried(p["inv"]):
 				settle(a, st)
-		var off = Inventory.get_slot(p["inv"], Hands.OFFHAND)
-		if off == null or not is_live(str(off["item"])):
+		if OneLife.is_out(a, pid):
+			continue
+		var slot = Inventory.get_slot(p["inv"], Inventory.MAP_SLOT)
+		if slot == null or not is_live(str(slot["item"])):
 			p.erase("map_live_at")
 			continue
 		var pos: Vector3 = p["pos"]
 		if p.has("map_live_at") and (p["map_live_at"] as Vector3).distance_to(pos) < step:
 			continue
 		p["map_live_at"] = pos
-		record(a, pid, off, pos, float(p.get("yaw", 0.0)))
+		record(a, pid, slot, pos, float(p.get("yaw", 0.0)))
 
 
 ## Turn the map in slot `addr` to another page (by hand: early maps).
@@ -393,15 +400,15 @@ static func name_page(a: GameAuthority, pid: int, addr: String, text: String) ->
 # --- signs marked by hand (asked for by Block, 2026-12-20) ---------------------
 
 ## Mark a named sign (MapSigns: camp, fire, water, cave...) at world (x, z) on
-## the page the map in slot `addr` (in hand or the off-hand) is open at; idx
+## the page the map in slot `addr` (in hand or the map slot) is open at; idx
 ## >= 0 changes that sign instead. It needs a carried tool that can mark the
 ## map (or paint, which a sign uses a daub of), a spot on the marked page, and
 ## room: a tier's "signs" caps how many a page holds. Signs scratched on bark
 ## fade like its other marks, and a touch-up refreshes them.
 static func add_sign(a: GameAuthority, pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String) -> Dictionary:
 	var st = Inventory.get_slot(a.inventory(pid), addr)
-	if st == null or not is_map(str(st["item"])) or (addr != Hands.OFFHAND and addr != Inventory.selected_addr(a.inventory(pid))):
-		return a._fail(pid, "Hold the map in your hand or off-hand to mark a sign on it.")
+	if st == null or not is_map(str(st["item"])) or (addr != Inventory.MAP_SLOT and addr != Inventory.selected_addr(a.inventory(pid))):
+		return a._fail(pid, "Hold the map in your hand, or put it in your map slot, to mark a sign on it.")
 	if not MapSigns.has(icon):
 		return a._fail(pid, "")
 	var item := str(st["item"])
@@ -450,32 +457,59 @@ static func remove_sign(a: GameAuthority, pid: int, addr: String, idx: int) -> D
 	return {"ok": true, "action": "map_unsign"}
 
 
-## Signs on a page that haven't faded.
+## Hand signs on a page that haven't faded (signs the map marks itself,
+## "auto", don't count against the tier's cap).
 static func _live_signs(a: GameAuthority, st: Dictionary, signs: Array) -> int:
 	var fade_h := float(tier_cfg(str(st["item"])).get("fade_days", 0)) * 24.0
 	var n := 0
 	for sg in signs:
+		if (sg as Dictionary).has("auto"):
+			continue
 		if fade_h <= 0.0 or a.clock.hours - float(sg.get("t", 0.0)) <= fade_h:
 			n += 1
 	return n
 
 
+## A sign the map in the map slot marks by itself (asked for by Block,
+## 2026-12-22: maps useful early): `kind` is an entry of settings.auto_signs
+## ("fell": where you died, "camp": the camp you made). One of each kind per
+## player: a new one replaces the last. Needs the spot on the current,
+## already marked page. Returns whether it was marked.
+static func mark_auto(a: GameAuthority, pid: int, kind: String, pos: Vector3) -> bool:
+	var st = Inventory.get_slot(a.inventory(pid), Inventory.MAP_SLOT)
+	var cfg: Dictionary = (settings().get("auto_signs", {}) as Dictionary).get(kind, {})
+	if st == null or not is_map(str(st["item"])) or cfg.is_empty():
+		return false
+	var pg := current_page(st)
+	if not bool(pg.get("anchored", false)) or cell_of(pg, pos.x, pos.z).x < 0:
+		return false
+	var kept := []
+	for sg in pg.get("signs", []):
+		if str(sg.get("auto", "")) == kind and int(sg.get("by", 0)) == pid:
+			continue
+		kept.append(sg)
+	kept.append({"x": pos.x, "z": pos.z, "icon": str(cfg["icon"]), "name": str(cfg["name"]), "by": pid,
+		"t": a.clock.hours if a.clock != null else 0.0, "auto": kind})
+	pg["signs"] = kept
+	return true
+
+
 # --- reading a map (UI) -------------------------------------------------------
 
-## Which slot M opens: the map in hand, else the one in the off-hand, or "".
+## Which slot M opens: the map in hand, else the one in the map slot, or "".
 static func viewed_addr(inv: Dictionary) -> String:
 	var st = Inventory.held(inv)
 	if st != null and is_map(str(st["item"])):
 		return Inventory.selected_addr(inv)
-	var off = Inventory.get_slot(inv, Hands.OFFHAND)
-	if off != null and is_map(str(off["item"])):
-		return Hands.OFFHAND
+	var slot = Inventory.get_slot(inv, Inventory.MAP_SLOT)
+	if slot != null and is_map(str(slot["item"])):
+		return Inventory.MAP_SLOT
 	return ""
 
 
 ## What to draw for the map in `addr`: the current page with faded cells
 ## left out, its marks, and every recorded arrow. live: the player's own
-## arrow follows them now (a live map in the off-hand).
+## arrow follows them now (a live map in the map slot).
 static func view(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	var inv := a.inventory(pid)
 	var st = Inventory.get_slot(inv, addr)
@@ -483,7 +517,7 @@ static func view(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return {}
 	var item := str(st["item"])
 	var cfg := tier_cfg(item)
-	var live := addr == Hands.OFFHAND and is_live(item)
+	var live := addr == Inventory.MAP_SLOT and is_live(item)
 	var md: Dictionary = st.get("map", {})   # read only: views never change the stack
 	var pages: Array = md.get("pages", [])
 	var at := int(md.get("page", 0))
@@ -550,12 +584,12 @@ static func view(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	return out
 
 
-## The minimap: the live map in the off-hand, or {} when there is none.
+## The minimap: the live map in the map slot, or {} when there is none.
 static func minimap_view(a: GameAuthority, pid: int) -> Dictionary:
-	var off = Inventory.get_slot(a.inventory(pid), Hands.OFFHAND)
-	if off == null or not is_live(str(off["item"])):
+	var slot = Inventory.get_slot(a.inventory(pid), Inventory.MAP_SLOT)
+	if slot == null or not is_live(str(slot["item"])):
 		return {}
-	return view(a, pid, Hands.OFFHAND)
+	return view(a, pid, Inventory.MAP_SLOT)
 
 
 ## One line for the item details: size, pages, how much is marked.
@@ -570,7 +604,7 @@ static func describe(st: Dictionary) -> String:
 	var txt := "Covers %s on a side" % Units.length(side, 0)
 	if page_count(st) > 1:
 		txt += " per page, %d pages (on page %d)" % [page_count(st), at + 1]
-	txt += ". " + ("Hold it in your off-hand (F) as a live minimap." if is_live(item) else "Hold R to mark it; it doesn't work from the off-hand.")
+	txt += ". " + ("Put it in your map slot (F, or Tab) as a live minimap that stays with you when you die." if is_live(item) else "Hold R to mark it; it doesn't work as a minimap.")
 	if float(cfg.get("fade_days", 0)) > 0.0:
 		txt += " Scratched marks fade after about %d days." % int(cfg["fade_days"])
 	if cfg.has("wear"):
@@ -589,13 +623,15 @@ static func made_q(st: Dictionary) -> float:
 	return float(st.get("q_made", st.get("q", 50.0)))
 
 
-## Every map the player carries (hotbar, back, packs and the off-hand).
+## Every map the player carries (hotbar, back, packs, the off-hand and the
+## map slot).
 static func carried(inv: Dictionary) -> Array:
 	var out := []
 	var pairs := Inventory.stacks(inv)
-	var off = Inventory.get_slot(inv, Hands.OFFHAND)
-	if off != null:
-		pairs.append([Hands.OFFHAND, off])
+	for addr in [Hands.OFFHAND, Inventory.MAP_SLOT]:
+		var other = Inventory.get_slot(inv, addr)
+		if other != null:
+			pairs.append([addr, other])
 	for pair in pairs:
 		if is_map(str(pair[1]["item"])):
 			out.append(pair[1])
@@ -633,15 +669,19 @@ static func settle(a: GameAuthority, st: Dictionary) -> void:
 	st["worn_h"] = a.clock.hours
 
 
-## One stroke of touching up the map in hand (hold Shift+R): re-pecking or
-## re-scratching its worn marks. Done, it is back at the quality it was made
-## at and every mark still on it counts as freshly made.
+## One stroke of touching up the map in hand, or else the one in the map
+## slot (hold Shift+R): re-pecking or re-scratching its worn marks. Done, it
+## is back at the quality it was made at and every mark still on it counts as
+## freshly made.
 static func touch_stroke(a: GameAuthority, pid: int) -> Dictionary:
 	var inv := a.inventory(pid)
 	var addr := Inventory.selected_addr(inv)
 	var st = Inventory.get_slot(inv, addr)
 	if st == null or not is_map(str(st["item"])):
-		return a._fail(pid, "Hold a map in your hand (select it on the hotbar) to touch it up.")
+		addr = Inventory.MAP_SLOT
+		st = Inventory.get_slot(inv, addr)
+	if st == null or not is_map(str(st["item"])):
+		return a._fail(pid, "Hold a map in your hand (select it on the hotbar), or put it in your map slot, to touch it up.")
 	var item := str(st["item"])
 	var cfg := tier_cfg(item)
 	if not cfg.has("touch"):
@@ -739,11 +779,15 @@ static func _carried_tool(a: GameAuthority, pid: int, needs: Array) -> String:
 ## Dying while carrying a map that doesn't age damages it for good
 ## (death_q_loss off both its quality and the quality it can be fixed to).
 ## Called before the carried items drop.
+## The map in the map slot is kept (Block, 2026-12-22); whether it is damaged
+## too is settings.slot_death_loss (question 2140).
 static func on_death(a: GameAuthority, pid: int) -> void:
-	for st in carried(a.inventory(pid)):
+	var inv := a.inventory(pid)
+	var kept = Inventory.get_slot(inv, Inventory.MAP_SLOT)
+	for st in carried(inv):
 		settle(a, st)
 		var loss := float(tier_cfg(str(st["item"])).get("death_q_loss", 0.0))
-		if loss <= 0.0:
+		if loss <= 0.0 or (st == kept and not bool(settings().get("slot_death_loss", true))):
 			continue
 		var mq := maxf(1.0, made_q(st) - loss)
 		st["q_made"] = mq
