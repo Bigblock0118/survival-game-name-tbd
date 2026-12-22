@@ -74,7 +74,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
       **A pit takes one or two herd members, not a whole herd (Block, question 1324, 2026-12-21; branch `claude/project-thread-6kltav`):** `pit_take` [1, 2], and E hauls them all out alive.
       **Milk keeping (Block, question 420 (a), 2026-12-18): milk sours over a day or two into soured milk, then curds and cheese keep it.**
       First draft on branch `claude/project-thread-xodqsd` (`Dairy`; `docs/design/dairy.md`): milk sours by temperature (a lid doesn't stop it, a pit or cellar slows it), soured milk brought to the boil splits into curds and whey, a cloth or grass basket strains out fresh curds, four curds press into young cheese, which ages on the rack into hard cheese or smokes.
-      Curds: soured milk warmed, then strained (decided by Block, question 2050 (a), 2026-12-22); how they are kept follows the recommended option of question 2051, asked of Block 2026-12-22; salt (question 2052) waits for the salt thread (`docs/questions/q2050-milk-and-cheese.md`).
+      Curds: soured milk warmed, then strained (decided by Block, question 2050 (a), 2026-12-22); curds pressed into young cheese, then aged on the rack or smoked (decided by Block, question 2051 (a), 2026-12-22); salt (question 2052) waits for the salt thread (`docs/questions/q2050-milk-and-cheese.md`).
       Open: the follow-ups 1320 to 1323 and 2050 to 2053.
   - Animals have needs (food, water, shelter). Meeting them improves health and output; neglect loses animals.
   - It becomes the reliable source of leather, hides and other animal materials, instead of hunting alone.

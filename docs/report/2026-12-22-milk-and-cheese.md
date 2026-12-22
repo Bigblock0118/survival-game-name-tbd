@@ -22,4 +22,6 @@ Art: icons and ground models for fresh curds and the three cheeses from `tools/i
 
 Tests: `tests/smoke_dairy.gd` (step `smoke_dairy`, 73 checks, passes alone with `--only`).
 
-Left: Block's answers to questions 2050 and 2051 (built to the recommended options), salt in cheese (2052) once salt exists, numbers after a playtest (2053), rennet if Block wants it.
+Block chose warm then strain (question 2050 (a)) and press then age on the rack (question 2051 (a)), as built.
+
+Left: Block's OK on the art, salt in cheese (2052) once salt exists, numbers after a playtest (2053), rennet if Block wants it.

@@ -11,7 +11,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2051. **How curds become a cheese that keeps:** asked of Block on a card (2026-12-22).
       Options: (a) four curds pressed into young cheese (keeps about two weeks), aged on the drying rack into hard cheese (months), or smoked beside a fire or in a smokehouse (longest); (b) curds rolled into balls and dried hard on the rack, no pressing; (c) cheese keeps long only once salted, so it waits for salt.
       Recommended: (a), which uses the rack and smoking already in the game and works before salt.
-      Built as the first draft while waiting (recipe `young_cheese`, items `hard_cheese` and `smoked_cheese`).
+      **Answered by Block (2026-12-22): (a), press, then age on the rack.**
+      Built (first draft, recipe `young_cheese`, items `hard_cheese` and `smoked_cheese`).
 2052. **Salt and cheese:** once salt exists (its own thread), should salting young cheese make it keep longer still, or be needed for hard cheese at all?
       Recommended: salt as an optional step that makes it keep longer, so cheese still works without it.
       Open.
