@@ -99,7 +99,7 @@ The proposal keeps it light, as the expansion direction asks, and pays nothing p
 
 ### Growing and shrinking
 
-A settlement that is supplied through hard times grows over the years (a new family, a new longhouse, a specialist such as a potter or a smith), and one that is neglected through a hard winter loses people or moves away (question 2269).
+**Decided by Block (question 2269, 2026-12-22):** a settlement that is supplied through hard times grows over the years (a new family, a new longhouse, a specialist such as a potter or a smith), and one left short through a hard winter, or raided, loses people or moves away; the change is worked out in the catch-up and stamped between visits.
 That gives players' trade a lasting mark on the world without simulating anyone in detail.
 
 ## Proposed build order (when: decided by Block, question 2268; the steps themselves are a proposal)
@@ -127,6 +127,6 @@ Questions 2260 to 2269 (`docs/questions/q2260-settlements-and-trade.md`), asked 
 - 2266: whether co-op players share standing.
 - 2267: how people say what they want, and how the trade window shows their view of an offer.
 - 2268: answered by Block (after the M8 copper bridge).
-- 2269: whether settlements grow and shrink with supply.
+- 2269: answered by Block (grow with supply, shrink with hardship or raids).
 
 Questions 2270 to 2275 (`docs/questions/q2270-settlement-raids.md`) follow from question 2265: how fighting and raids work.
