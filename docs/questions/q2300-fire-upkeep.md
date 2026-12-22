@@ -32,3 +32,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Shift with right-click puts the whole stack in hand on (recommended).
       (b) Holding right mouse puts on a piece every half second until you let go.
       (c) Keep one piece per click.
+      **Answered by Block (2026-12-22, on a card): (a), Shift with right-click puts the whole stack in hand on; a plain right-click still adds one. NEEDS CODE.**

@@ -193,7 +193,8 @@ Rain comes with weather.)
 - **Fire upkeep that doesn't feel like a chore (asked for by Block, 2026-12-22: "Fire doesn't last long enough"; not an endless fire).**
   Investigated, nothing built yet (`docs/report/2026-12-22-fire-upkeep.md`, branch `claude/project-thread-7f3d19`).
   Found: a stick or piece of firewood burns about 12 game minutes (24 real seconds) and raw timber 90 (3 real minutes) for birch; embers last 1 game hour, then the fire needs relighting from tinder; only the target box shows the wood left.
-  Open: questions 2300 to 2303 (thick wood burning longer, longer embers and banking under ash, showing the fuel left, a whole stack on at once), in `docs/questions/q2300-fire-upkeep.md`.
+  **Decided (Block, 2026-12-22, question 2303):** Shift with right-click puts the whole stack in hand on a fire; a plain right-click still adds one piece. Not built yet.
+  Open: questions 2300 to 2302 (thick wood burning longer, longer embers and banking under ash, showing the fuel left), in `docs/questions/q2300-fire-upkeep.md`.
   Next step: build what Block chooses on its own branch.
 - **Flint and pyrite sparks (decided by Block, 2026-12-16):** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou.
   Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops).
