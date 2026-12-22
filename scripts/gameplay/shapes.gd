@@ -32,6 +32,9 @@ extends RefCounted
 
 const DATA_KEY := "item"
 
+## Posts a wall line runs between (they give its direction, not its side).
+const POSTS := ["post", "pole_post"]
+
 
 static func is_shape_item(item: String) -> bool:
 	return ItemDefs.places_shape(item) >= 0
@@ -86,7 +89,15 @@ static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary) -
 		out["why"] = "Out of bounds."
 		return out
 	var center := Vector3(b) + Vector3(0.5, 0.5, 0.5)
-	var s := state_for(ItemDefs.places_shape(item), center - (a.players[pid]["pos"] as Vector3), str(target.get("inset", "")))
+	var first := ItemDefs.places_shape(item)
+	var look := center - (a.players[pid]["pos"] as Vector3)
+	var s := state_for(first, look, str(target.get("inset", "")))
+	if is_line_piece(s):
+		var cont := line_from_neighbours(world, b, look)
+		if not cont.is_empty():
+			var inset := str(cont["inset"]) if str(cont["inset"]) != "" else str(target.get("inset", ""))
+			s = state_facing(first, str(cont["facing"]), inset)
+			out["continues"] = str(cont["from"])
 	var tall := BlockRegistry.property(s, "half") == "lower"
 	var long := BlockRegistry.property(s, "end") == "foot"
 	var hb := b + facing_step(s)
@@ -157,14 +168,25 @@ static func bed_block(world: VoxelWorld, b: Vector3i) -> Vector3i:
 ## Block, question 82): a panel across the middle of its block, or flush
 ## against its far face so it lines up with a full-block wall beside it.
 static func state_for(first: int, look: Vector3, inset := "") -> int:
+	if BlockRegistry.property(first, "facing") == "":
+		return first
+	return state_facing(first, facing_of_look(look), inset)
+
+
+## The facing a piece placed along `look` (from the player to the block)
+## takes: away from the player, so it spans across the view.
+static func facing_of_look(look: Vector3) -> String:
+	if absf(look.x) > absf(look.z):
+		return "east" if look.x > 0.0 else "west"
+	return "south" if look.z > 0.0 else "north"
+
+
+## The state of shape type `first` facing `facing`, with `inset` where the
+## type has one (a door as its lower half, a long piece as its foot).
+static func state_facing(first: int, facing: String, inset := "") -> int:
 	var tn := BlockRegistry.type_name(first)
 	if BlockRegistry.property(first, "facing") == "":
 		return first
-	var facing := "north"
-	if absf(look.x) > absf(look.z):
-		facing = "east" if look.x > 0.0 else "west"
-	else:
-		facing = "south" if look.z > 0.0 else "north"
 	var vals := {"facing": facing}
 	if BlockRegistry.property(first, "half") != "":
 		vals["half"] = "lower"
@@ -174,6 +196,68 @@ static func state_for(first: int, look: Vector3, inset := "") -> int:
 		vals["inset"] = inset
 	var st := BlockRegistry.state_of(tn, vals)
 	return st if st >= 0 else first
+
+
+## A piece that stands in a wall line: it has a facing but isn't a bed or
+## mat (`end`) or a roof or rafter (`pitch`). Wall panels, log and daubed
+## walls, doors, shutters, hurdles and drive fences.
+static func is_line_piece(s: int) -> bool:
+	return BlockRegistry.property(s, "facing") != "" and BlockRegistry.property(s, "end") == "" \
+		and BlockRegistry.property(s, "pitch") == ""
+
+
+## The axis a line piece in state s runs along: "x" (facing north or south)
+## or "z" (facing east or west).
+static func line_axis(s: int) -> String:
+	var f := BlockRegistry.property(s, "facing")
+	return "x" if f == "north" or f == "south" else "z"
+
+
+## How a wall piece set at block b stands when it continues a wall beside it
+## (Block, question 2101, 2026-12-22): it copies the facing and the middle or
+## flush of the piece it continues, so a wall comes out straight and even from
+## either side. First the piece under it (a wall going up a course), then a
+## wall piece beside it in line (one whose line runs through b; at a corner,
+## the one along the player's view), then a post beside it, which gives the
+## line's direction and leaves its side to the player. {} when nothing is there
+## to continue: the player's view and C decide, as before.
+## Returns {facing, inset ("" to keep the player's), from ("below", "line" or
+## "post")}.
+static func line_from_neighbours(world: VoxelWorld, b: Vector3i, look: Vector3) -> Dictionary:
+	var below := world.get_block(b.x, b.y - 1, b.z) if b.y > 0 else VoxelDefs.AIR
+	if is_line_piece(below):
+		return {"facing": BlockRegistry.property(below, "facing"), "inset": BlockRegistry.property(below, "inset"), "from": "below"}
+	var lf := facing_of_look(look)
+	var mine := "x" if lf == "north" or lf == "south" else "z"
+	var lines: Array = []
+	var posts: Array[String] = []
+	for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		var n: Vector3i = b + d
+		if not world.in_bounds_block(n.x, n.y, n.z):
+			continue
+		var ns := world.get_block(n.x, n.y, n.z)
+		var axis := "x" if d.x != 0 else "z"
+		if is_line_piece(ns):
+			if line_axis(ns) == axis:
+				lines.append(ns)   # its line runs on through b
+		elif BlockRegistry.type_name(ns) in POSTS:
+			posts.append(axis)
+	if not lines.is_empty():
+		var pick: int = lines[0]
+		for ls in lines:
+			if line_axis(int(ls)) == mine:
+				pick = int(ls)
+				break
+		return {"facing": BlockRegistry.property(pick, "facing"), "inset": BlockRegistry.property(pick, "inset"), "from": "line"}
+	if not posts.is_empty():
+		var axis2: String = mine if posts.has(mine) else posts[0]
+		var f := lf
+		if axis2 == "x" and (f == "east" or f == "west"):
+			f = "south" if look.z >= 0.0 else "north"
+		elif axis2 == "z" and (f == "north" or f == "south"):
+			f = "east" if look.x >= 0.0 else "west"
+		return {"facing": f, "inset": "", "from": "post"}
+	return {}
 
 
 ## Other half of a two-block piece in state s (same facing and open state):

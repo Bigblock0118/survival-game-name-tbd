@@ -1085,7 +1085,7 @@
 					"id": "walls",
 					"title": "Walls and doors",
 					"text": [
-						"Wall panels, doors and shutters face away from you when you place them, so a panel spans across your view. Press C before placing to put it across the middle of the block or flush on its far side.",
+						"A wall panel, door or shutter set beside or on top of a wall piece continues that wall: it faces the same way and sits in the same place in its block, whichever side you stand on. The first piece of a new wall faces away from you, so it spans across your view; press C before placing it to put it across the middle of the block or flush on its far side. A post beside it sets which way the wall runs.",
 						"[b]Pieces:[/b] a {recipe:wattle_panel|wattle panel} is woven: lay willow rods down and weave them on poles; one weave makes four panels. A {recipe:hurdle_door} is woven the same way. A {recipe:bark_panel} is birch bark on a pole frame; a {recipe:plank_door} and {recipe:plank_shutter} are boards on battens. Doors are two blocks tall. Press E on a door or shutter to open or shut it.",
 						"[b]Double doors:[/b] place two doors side by side in the same wall, facing the same way, and they hang as a pair, hinged on their outer sides: E on either opens or shuts both. Two shutters side by side pair the same way. A third beside a pair hangs on its own.",
 						"Full solid blocks (dirt, sod, rubble) make walls too. Every wall piece keeps out air and heat; an open door or shutter doesn't. Better-made pieces insulate better, and green wood less well. A wall two blocks thick insulates better."

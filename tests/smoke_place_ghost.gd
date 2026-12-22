@@ -18,6 +18,7 @@ static func run(t, site: Vector3i) -> void:
 	a.survival_frozen = true
 	t._clear_inv()
 	_walls(t, a, w, site)
+	_wall_lines(t, a, w, site)
 	_roofs(t, a, w, site)
 	_not_building(t, a, site)
 	t._clear_inv()
@@ -75,6 +76,65 @@ static func _walls(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
 	t.check(_ghost(a, lay).is_empty(), "Shift+right-click lays stock down: no place preview")
 	Shapes.take_down(a, 1, b * 2)
 	t.tick(1000)
+	t._clear_inv()
+
+
+## Wall pieces continue the wall beside them (Block, question 2101): the
+## facing and middle or flush of the piece they continue, from either side.
+static func _wall_lines(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
+	var b := site + Vector3i(0, 1, 2)
+	for dx in range(-1, 6):
+		for y in range(b.y, b.y + 3):
+			w.set_block(b.x + dx, y, b.z, VoxelDefs.AIR)
+	a.give(1, "wattle_panel", 4)
+	t._select("wattle_panel")
+	# A lone first panel: from where you stand (south of it, looking north) and C's flush.
+	t._stand(Vector3(b.x + 0.5, b.y, b.z + 2.5))
+	var on: Dictionary = t._top_target(b - Vector3i(0, 1, 0))
+	on["inset"] = "flush"
+	var r := a.request_place(1, t._addr_of("wattle_panel"), on)
+	var first := w.get_block(b.x, b.y, b.z)
+	t.check(r.get("ok", false) and BlockRegistry.property(first, "facing") == "north" and BlockRegistry.property(first, "inset") == "flush",
+		"a lone first panel faces away from you, flush as C set it (%s)" % BlockRegistry.state_name(first))
+	# From the end of the line, looking along it: it still continues the wall.
+	var b1 := b + Vector3i(1, 0, 0)
+	t._stand(Vector3(b1.x + 3.5, b1.y, b1.z + 0.5))
+	var on1: Dictionary = t._top_target(b1 - Vector3i(0, 1, 0))
+	on1["inset"] = "middle"
+	var g := PlaceGhost.plan(a, 1, Inventory.held(a.inventory(1)), on1)
+	t.check(not g.is_empty() and g["ok"] and str(g["text"]).contains("in line with the wall"), "the preview says it lines up with the wall (%s)" % str(g.get("text", "")))
+	r = a.request_place(1, t._addr_of("wattle_panel"), on1)
+	t.check(r.get("ok", false) and w.get_block(b1.x, b1.y, b1.z) == first,
+		"placed from the end of a wall, a panel continues it: same facing, same flush (%s)" % BlockRegistry.state_name(w.get_block(b1.x, b1.y, b1.z)))
+	# From the other side of the wall: still the same, so the wall stays even.
+	var b2 := b + Vector3i(2, 0, 0)
+	t._stand(Vector3(b2.x + 0.5, b2.y, b2.z - 2.5))
+	var on2: Dictionary = t._top_target(b2 - Vector3i(0, 1, 0))
+	on2["inset"] = "middle"
+	r = a.request_place(1, t._addr_of("wattle_panel"), on2)
+	t.check(r.get("ok", false) and w.get_block(b2.x, b2.y, b2.z) == first,
+		"placed from the other side, it keeps the wall's facing and flush side (%s)" % BlockRegistry.state_name(w.get_block(b2.x, b2.y, b2.z)))
+	# A course up: it copies the panel under it, wherever you stand.
+	t._stand(Vector3(b.x + 3.5, b.y, b.z + 0.5))
+	var up: Dictionary = t._top_target(b)
+	up["inset"] = "middle"
+	r = a.request_place(1, t._addr_of("wattle_panel"), up)
+	t.check(r.get("ok", false) and w.get_block(b.x, b.y + 1, b.z) == first,
+		"a panel set on a panel copies it (%s)" % BlockRegistry.state_name(w.get_block(b.x, b.y + 1, b.z)))
+	# A post gives a line its direction; the side is still yours.
+	var p := b + Vector3i(4, 0, 0)
+	w.set_block(p.x, p.y, p.z, BlockRegistry.state_of("post", {}))
+	var b4 := b + Vector3i(5, 0, 0)
+	a.give(1, "wattle_panel", 1)
+	t._stand(Vector3(b4.x + 3.5, b4.y, b4.z - 0.4))
+	var on4: Dictionary = t._top_target(b4 - Vector3i(0, 1, 0))
+	on4["inset"] = "middle"
+	var pl := Shapes.plan(a, 1, "wattle_panel", on4)
+	t.check(pl["ok"] and Shapes.line_axis(int(pl["state"])) == "x" and BlockRegistry.property(int(pl["state"]), "inset") == "middle",
+		"beside a post a panel runs on from it, across the middle as C set it (%s)" % BlockRegistry.state_name(int(pl.get("state", 0))))
+	for dx in range(-1, 6):
+		for y in range(b.y, b.y + 3):
+			w.set_block(b.x + dx, y, b.z, VoxelDefs.AIR)
 	t._clear_inv()
 
 

@@ -14,6 +14,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Block chose option C (decided by Block, 2026-12-22, question 2100): previews with reasons before the click, wall pieces continuing their line, roofs placed directly like Vintage Story roofing with rafters kept for wide rooms and steep pitches, level beams in one click, and full-block wall materials; support, spans, materials and insulation stay.
   A wall piece continues the line it is placed beside, copying its neighbour's direction and middle or flush; where you stand decides only a lone first panel (decided by Block, 2026-12-22, question 2101).
   One weave makes 4 wattle panels from 48 willow rods and 12 poles, the same materials a panel with a quarter of the clicks (decided by Block, 2026-12-22, question 2103; built).
+  Wall pieces continuing their line is built as a first draft on the same branch (`Shapes.line_from_neighbours`).
   A green or red outline of the piece where a right-click would put it, with the reason in the crosshair box before the click, is built as a first draft for wall pieces, doors, other placed shapes and roof coverings (branch `claude/project-thread-1sjgjy`, `PlaceGhost`).
   The rest is not built yet; open questions 2102, 2104 and 2105.
 

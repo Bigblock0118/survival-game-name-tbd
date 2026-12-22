@@ -45,6 +45,8 @@ static func plan(a: GameAuthority, pid: int, st: Variant, target: Dictionary) ->
 	var text := str(p["why"])
 	if p["ok"]:
 		text = "Place the %s%s" % [ItemDefs.item_name(item).to_lower(), _shape_detail(int(p["state"]))]
+		if str(p.get("continues", "")) in ["below", "line"]:
+			text += ", in line with the wall"   # it copies the wall it continues (Block, question 2101)
 	return _done("shape", p, boxes, text)
 
 
