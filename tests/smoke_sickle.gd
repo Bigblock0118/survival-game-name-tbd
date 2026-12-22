@@ -1,8 +1,9 @@
 extends RefCounted
 ## Smoke checks for the flint sickle (Block chose it, 2026-12-22; questions
-## 2040-2043): three flakes glued into a grooved haft, a sweep of stands a
-## stroke (tall grass across the way the player faces, ripe grain around
-## the stand aimed at), and ripe ears that shatter without it. Own file so
+## 2040-2045): three flakes glued into a grooved haft, a sweep of stands a
+## stroke (tall grass across the way the player faces, ripe grain, reeds
+## and rushes around the stand aimed at), ripe ears that shatter without
+## it, and worn flakes retouched in the haft. Own file so
 ## parallel branches don't collide in smoke_test.gd; run from there with
 ## `t` = the smoke test.
 
@@ -20,6 +21,8 @@ static func run(t, site: Vector3i) -> void:
 	a.survival_frozen = true
 	_make(t, a, site)
 	_grain(t, a, site)
+	_reeds(t, a, site)
+	_retouch(t, a, site)
 	_grass(t, a, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
@@ -48,6 +51,15 @@ static func _data(t) -> void:
 	t.check(is_equal_approx(Reaping.keep("wild_einkorn", ToolDefs.HAND), 0.75) and is_equal_approx(Reaping.keep("wild_barley", "chert_flake"), 0.75)
 		and Reaping.keep("wild_einkorn", "sickle") == 1.0 and Reaping.keep("nettle", ToolDefs.HAND) == 1.0,
 		"ripe cereal ears shatter by hand or flake and the sickle keeps them; other plants don't shatter (question 2041)")
+	t.check(Reaping.reaps_species("reeds") and Reaping.reaps_species("rushes") and not Reaping.reaps_species("wild_flax") and not Reaping.reaps_species("nettle")
+		and Reaping.keep("reeds", ToolDefs.HAND) == 1.0 and Reaping.keep("rushes", "chert_flake") == 1.0,
+		"the sickle also sweeps reeds and rushes, which don't shatter; flax stays pulled (question 2044)")
+	for sp in GameData.plants_cfg("reaping").get("sweeps", []):
+		t.check(not GameData.plant(str(sp)).is_empty(), "the sickle's sweep list names a real plant (%s)" % sp)
+	var opts := GameData.recipes_for_input("sickle")
+	t.check(opts.has("retouch_sickle") and opts.has("retouch_sickle_flaker")
+		and str(GameData.recipe("retouch_sickle")["tool"]) == "knap" and str(GameData.recipe("retouch_sickle_flaker")["tool"]) == "flake",
+		"a worn sickle's flakes are retouched with a hammerstone or a pressure flaker (question 2045)")
 
 
 ## Lay a stick on a flat stone and work it into a sickle.
@@ -125,6 +137,63 @@ static func _grain(t, a: GameAuthority, site: Vector3i) -> void:
 	t._hold("sickle")
 	r = a.request_interact(1, {"kind": "entity", "id": cid})
 	t.check(r.get("ok", false) and int(r.get("lost", -1)) == 0, "reaped with the sickle, a sown crop loses none")
+	t._clear_inv()
+
+
+## Reeds and rushes (question 2044): one stroke of the sickle takes the
+## stands of the same kind around the one aimed at; by hand nothing is lost.
+static func _reeds(t, a: GameAuthority, site: Vector3i) -> void:
+	var y := float(site.y + 1)
+	for sp in ["reeds", "rushes"]:
+		var ids: Array[int] = []
+		for off in [Vector2(2.5, 0.5), Vector2(3.2, 0.5), Vector2(2.5, 1.2), Vector2(0.5, 0.5)]:
+			ids.append(a.entities.add(Gathering.make_plant(sp, Vector3(site.x + off.x, y, site.z + off.y))))
+		var full := int((GameData.plant(sp)["gives"] as Array)[0]["count"])
+		var item := str((GameData.plant(sp)["gives"] as Array)[0]["item"])
+		t.check(Reaping.ripe(a, a.entities.get_entity(ids[0])), "a test %s stand is grown" % sp)
+		t._clear_inv()
+		t._stand(Vector3(site.x + 1.5, y, site.z + 2.0))
+		t._hold("sickle")
+		var r := a.request_interact(1, {"kind": "entity", "id": ids[0]})
+		t.check(r.get("ok", false) and int(r.get("stands", 0)) == 3 and a.count_item(1, item) == full * 3,
+			"one stroke of the sickle reaps 3 stands of %s close together (%d stands, %d %s)" % [sp, int(r.get("stands", 0)), a.count_item(1, item), item])
+		t._clear_inv()
+		t._hold(ToolDefs.HAND)
+		r = a.request_interact(1, {"kind": "entity", "id": ids[3]})
+		t.check(r.get("ok", false) and a.count_item(1, item) == full and int(r.get("lost", 0)) == 0, "by hand a stand of %s gives all it has (%d)" % [sp, a.count_item(1, item)])
+		for id in ids:
+			a.entities.remove(id)
+	t._clear_inv()
+
+
+## A worn sickle laid on a stone: its flakes are retouched in the groove
+## with a pressure flaker (question 2045), back at full wear and a little
+## lower quality.
+static func _retouch(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
+	var was := a.world.get_block(site.x, site.y, site.z)
+	a.world.set_block(site.x, site.y, site.z, VoxelDefs.GRANITE)
+	var st := Quality.make_stack("sickle", 1, [{"material": "flint", "condition": "sound"}, {"material": "birch", "condition": "seasoned"}])
+	st["q"] = 60.0
+	Durability.init(st)
+	st["dur"] = 5
+	a.give_stack(1, st)
+	t._select("sickle")
+	var tgt: Dictionary = t._top_target(site)
+	tgt["lay"] = true
+	var wid := int(a.request_place(1, "", tgt).get("id", -1))
+	t.check(a.request_craft_choose(1, wid, "retouch_sickle_flaker").get("ok", false), "a worn sickle laid on a stone can be retouched with a pressure flaker")
+	var r: Dictionary = t._work_with(wid, {"flake": "pressure_flaker"})
+	var out: Dictionary = r.get("output", {})
+	t.check(r.get("completed", false) and str(out.get("item", "")) == "sickle" and int(out.get("dur", 0)) == Durability.max_of(out)
+		and float(out.get("q", 0.0)) < 60.0 and float(out.get("q", 0.0)) > 50.0 and ItemDefs.stack_name(out) == "Flint sickle",
+		"retouched, the flint sickle is back at full wear and a little lower quality (q %.1f, %s)" % [float(out.get("q", -1)), r.get("reason", "")])
+	if not t.entities.get_entity(wid).is_empty():
+		t.entities.remove(wid)
+	for e in a.entities.near(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5), 3.0, "item"):
+		a.entities.remove(int(e["id"]))
+	a.world.set_block(site.x, site.y, site.z, was)
 	t._clear_inv()
 
 

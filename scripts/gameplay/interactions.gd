@@ -28,7 +28,7 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 					return a._pickup(pid, int(target["id"]), e, take_count(e, target))   # one (Shift+E: a stack's worth); hold E takes the pile (TakeUp)
 				"plant":
 					if Reaping.sweeps_plant(a, pid, e):
-						return Reaping.reap_plants(a, pid, int(target["id"]), e)   # a sickle on grain (Block, 2026-12-22)
+						return Reaping.reap_plants(a, pid, int(target["id"]), e)   # a sickle on grain, reeds or rushes (Block, 2026-12-22)
 					return Gathering.gather_plant(a, pid, int(target["id"]), e)
 				"workpiece":
 					return {"ok": true, "action": "workpiece", "id": int(target["id"])}

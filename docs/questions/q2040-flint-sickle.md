@@ -19,10 +19,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-22, on a card): (a), as built: any knappable stone's flakes, the sickle named and drawn by its stone.**
 2044. **Should the sickle cut more than grass and grain?** Built: tall grass and wild or sown einkorn and barley only. Reeds and rushes were cut with sickles too; flax is pulled, not cut, to keep the long fibre.
      Options: (a) **grass and grain only for now** (recommended); (b) also sweep reeds and rushes; (c) also cut flax (shorter fibre, faster).
-     **Answered by Block (2026-12-22, on a card): (b), the sickle also sweeps reeds and rushes; flax stays pulled.** Not built yet.
+     **Answered by Block (2026-12-22, on a card): (b), the sickle also sweeps reeds and rushes; flax stays pulled.** First draft on branch `claude/project-thread-emhzzg` (the `sweeps` list in `data/plants.json` "reaping").
 2045. **Should a worn sickle take new flakes?** Built: no repair recipe; when it breaks the haft is often left (a stick, 60%).
      Options: (a) **as built** (recommended: a new sickle is a stick, 3 flakes and pitch); (b) a repair that swaps in 3 new flakes and pitch, like re-flaking the stone knife; (c) a retouch of the edges with a pressure flaker or hammerstone.
-     **Answered by Block (2026-12-22, on a card): (c), a retouch of the edges with a pressure flaker or hammerstone.** Not built yet.
+     **Answered by Block (2026-12-22, on a card): (c), a retouch of the edges with a pressure flaker or hammerstone.** First draft on branch `claude/project-thread-emhzzg` (repairs `retouch_sickle` and `retouch_sickle_flaker`).
 2046. **Field guide picture for the sickle page?** Built: text only (`reaping` page in "Working the land").
      Options: (a) **a picture of the haft, groove and flakes, and a sweep across three stands** (recommended; preview first); (b) text only.
-     **Answered by Block (2026-12-22, on a card): (a), a picture of the haft, groove and flakes and a sweep across three stands, shown to Block as a preview first.** Not drawn yet.
+     **Answered by Block (2026-12-22, on a card): (a), a picture of the haft, groove and flakes and a sweep across three stands, shown to Block as a preview first.** Drawn (`tools/guide/guide_art11.py`, preview `previews/sickle/guide_sickle_v1.png`), waiting on Block's OK before it goes in.
