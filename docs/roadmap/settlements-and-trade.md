@@ -50,11 +50,13 @@ Founding a settlement (people coming to live at a player's camp) is a later step
 
 ### What players do with them
 
+**Decided by Block (question 2262, 2026-12-22):** barter, learn techniques, and supply what a settlement is short of; hiring help is not planned.
+
 - **Barter** (question 2263 for how): goods for goods, valued by need.
 - **Learn:** each settlement knows a few techniques; staying near its people while they work (or trading for it) writes the technique in the journal and unlocks its hint, the same reward as an old work site (question 2212).
   In co-op this sits beside the teaching boost players give each other (`Teaching`).
 - **Supply:** a settlement short of something (fuel before winter, meat after a poor hunt) asks for it, and pays better for it.
-- **Later, perhaps:** hire a helper for a season, send goods with a trader, marry into a village (none proposed now; question 2262).
+- **Not planned:** hiring a helper (question 2262); sending goods with a trader or marrying into a village were not proposed.
 
 ### Barter without money
 
@@ -113,7 +115,7 @@ Questions 2260 to 2269 (`docs/questions/q2260-settlements-and-trade.md`), asked 
 
 - 2260: answered by Block (bands from the start, later peoples by progress).
 - 2261: found, founded by players, or both.
-- 2262: what players can do with them.
+- 2262: answered by Block (barter, learn, supply needs).
 - 2263: how barter works.
 - 2264: how alive their people are, and what that costs a frame.
 - 2265: whether people can be harmed, and what bad conduct costs.
