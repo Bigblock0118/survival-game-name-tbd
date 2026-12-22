@@ -6,7 +6,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 - **Storage** (moved from the status table in `ROADMAP.md`, 2026-12-18): Grid storage, set-down baskets, woven grass basket, coiled storage basket, wedges, mallet, split planks, plank box and pack frame: first draft built
 
-## M6 storage usability pass (Block, 2026-12-22; planned, not implemented)
+## M6 storage usability pass (Block, 2026-12-22; first draft on branch STORAGE_BRANCH, pull request STORAGE_PR)
 
 Block reports that storing collected items during early progression is difficult and ground storage is messy; in actual play baskets are currently used as player inventory storage.
 **Decided by Block:** the early camp should use a combination of containers and organized material piles/racks, not rely solely on loose ground storage.
@@ -16,7 +16,7 @@ Repository baseline (main, 2026-12-22; not a new playtest):
 - The existing Storage code and item data support placing bark and woven grass baskets (6 slots each), a coiled grass storage basket (16 slots) and a split-plank box (20 slots), but Block's reported use differs from this intended behaviour.
   Verify the actual worn-to-placed and placed-only basket paths, including hotbar transfer, reach, placement and the hints, rather than assuming that the first draft is usable.
   The 6-slot grass basket costs 10 cut grass and 3 twine; the 16-slot coiled basket costs 24 cut grass and 6 twine plus a carving step; these are existing recipes, not new targets.
-- Woodpiles already store mixed wood up to 36 kg and season it; their selection list supports Take 1 / Take all, but Woodpiles.add deposits one piece per action.
+- Woodpiles already store mixed wood up to 36 kg and season it; their selection list supports Take 1 / Take all, but (before this pass) Woodpiles.add deposited one piece per action.
 - Tool and clothes pole racks already exist as category-filtered Storage, along with a drying rack for bark and food.
   Do not add competing rack types for the same purpose.
 
@@ -34,8 +34,8 @@ Work to do, starting with storage (implementation to be scoped separately):
 
 Claude Code's repository handover (PR 499, `docs/handover/storage-for-codex.md`) identifies the back-slot/hotbar transfer, Q drop, tall-grass refusal with a misleading hint, and incomplete help text as concrete causes to investigate.
 **Decided by Block (2026-12-22, [questions 2310 to 2317](../questions/q2310-m6-storage.md)):** promote the existing 6-slot bark box; add Set it down to the back slot; keep Q for item drops with placement feedback; fix target hints, first-equip tip and help/guide.
-Improve existing piles and woodpiles before adding stockpiles; keep four stacks per pile and 36 kg per woodpile; use Shift+right-click for bulk woodpile deposits after PR 495.
-Codex owns this storage pass; woodpile code waits for PR 495's fire changes where dispatch overlaps.
+Improve existing piles and woodpiles before adding stockpiles; keep four stacks per pile and 36 kg per woodpile; use Shift+right-click for bulk woodpile deposits.
+Codex started this pass (PRs 497 and 502); Block asked Claude Code to take over what Codex left unfinished (2026-12-22), so both are carried on in one branch with the woodpile step added.
 Block also asked to make the differences between Q drops, right-click placement and crafting less confusing; audit current interactions and improve explanations before proposing broader control remapping.
 See [M6 playtest](m6-stone-age-playtest.md) and [early-game easing](m6-early-game-easing.md) for the related survival work.
 
@@ -70,7 +70,12 @@ Design: [proposal](https://claude.ai/artifact/YTaR1eESKiYwuouYjUdsjq).
   Placed storage also keeps its spot: it can't share one with a hive or a pushed-in light, tinder and traps can't be laid on it, no block or cell can be built into it, and dug out from under, it drops to the ground below (`Storage.at`, `inside`, `settle`).
   No new request, so co-op forwarding is unchanged.
 - **Stone Age, built (first draft):** the bark basket (6 slots, 3 x 2, worn or set down), a woven grass basket (twined from cut grass and grass twine: 6 slots, 3 x 2, half the bark basket's weight; this places Block's "coiled or woven grass baskets") and a coiled grass storage basket (4 x 4, too big to wear).
-- **M6 early camp storage access (approved by Block, 2026-12-22; first draft implementation):** the existing six-slot lidded bark box is the first suggested camp store, alongside wearable baskets and tidy ground piles. The field guide explains its 3 bark / 2 root lashing recipe and optional pitch, plus later upgrades. Back-slot “Set it down”, truthful refusal hints (including tall grass), a first-wear tip and Q-drop feedback make existing storage discoverable. No recipe, capacity, load or key binding changes. Ground pile sizing (4 stacks/spot, 4 spots/block) and 36 kg carrying limit stay unchanged; check pile usability in co-op before changing them. Woodpile Shift+RMB bulk deposit is a separate approved follow-up after the concurrent fire work (PR 495).
+- **M6 early camp storage access (decided by Block, 2026-12-22, questions 2310 to 2316; first draft on branch STORAGE_BRANCH, pull request STORAGE_PR):** the existing six-slot lidded bark box is the first suggested camp store, alongside wearable baskets and tidy ground piles.
+  The field guide explains its 3 bark / 2 root lashing recipe and optional pitch, plus later upgrades.
+  A "Set it down" button at the back slot, truthful refusal hints (including tall grass), a first-wear tip and Q-drop feedback make existing storage discoverable.
+  Shift with right-click stacks as much of the held wood on a woodpile as fits under its 36 kg, and the rest stays in the hand (question 2316, `Woodpiles.add`).
+  No recipe, capacity, load or key binding changes: four stacks per pile, four spots per block and 36 kg per woodpile stay; check pile usability in co-op before changing them.
+  Next: Block's co-op playtest (host and guest, save and rejoin with full stores).
 - **Stone Age woodworking for storage, built (first draft; brought forward from M5 because Block asked for the containers and the systems to craft them, 2026-12-16):** wooden wedges (4 carved from raw timber) and a wooden mallet (carved from raw timber; a new "drive" crafting tool with its own Splitting skill).
   Split planks: lay raw timber down, tap a wedge into the end grain and drive it down with the mallet (the wedge is used up), then hew the faces: 2 planks, which keep the timber's species and condition and season in a woodpile.
   A split-plank box (6 planks, 4 cordage; 5 x 4, placed only) and the pack frame (a bent stick, 2 planks, 6 cordage, like Ötzi's; worn, 4 x 3).

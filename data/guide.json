@@ -765,7 +765,7 @@
 					"text": [
 						"[b]Splitting:[/b] drop {item:billet|raw timber} on the ground (Q) and hold the left mouse button on it with an axe. {auto:splitting}",
 						"[b]Kindling:[/b] hold the left mouse button with an axe or a {item:chert_flake} on {item:firewood} or a {item:stick} lying on the ground: it becomes {item:kindling} and {item:wood_scraps}.",
-						"[b]Drying:[/b] wood dries only stacked in a woodpile. Right-click {item:firewood} onto the ground to start one, then right-click any wood onto it: raw timber, firewood, kindling, scraps or sticks. {auto:woodpile} Wood in your pack, and logs lying out, don't dry.",
+						"[b]Drying:[/b] wood dries only stacked in a woodpile. Right-click {item:firewood} onto the ground to start one, then right-click any wood onto it: raw timber, firewood, kindling, scraps or sticks. Shift with right-click stacks as much of what you hold as the pile takes. {auto:woodpile} Wood in your pack, and logs lying out, don't dry.",
 						"E on a woodpile with one kind of wood takes back a piece. With several kinds on it, E opens a list of its wood, driest first, showing how far along each kind is: take one piece or all of a kind. Hold E to take the whole pile, as much as you can carry.",
 						"Rain stops a woodpile drying while it falls on it, so a pile in the open dries more slowly in a wet spell; a roof over it keeps it drying."
 					]

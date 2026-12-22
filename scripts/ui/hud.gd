@@ -88,6 +88,7 @@ Firewood    drop raw timber (Q) and hold left mouse on it with an axe
             to split it; an axe or sharp flake on firewood or a stick
             makes kindling (and scraps: dry scraps are tinder)
 Woodpile    right mouse with firewood starts one; stack any wood on it.
+            Shift+right mouse stacks as much of what you hold as fits.
             Wood dries only in a woodpile; E takes a piece, or with
             several kinds on it opens a list to pick which wood to take
 Rack        right mouse with a drying rack sets it up; hang birch bark
