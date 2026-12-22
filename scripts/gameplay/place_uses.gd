@@ -89,7 +89,13 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			if Charcoal.wants(item, fe):
 				return Charcoal.use(a, pid, int(target["id"]), fe, addr)
 			return Woodpiles.add(a, pid, int(target["id"]), fe, addr)
+		if Liming.wants_paste(item, fe):
+			return Liming.paste(a, pid, int(target["id"]), fe, addr)   # lime paste rolled into a scraped hide (question 2033)
 		if fe.get("type", "") == "vessel":
+			if Liming.wants_stir(item, fe):
+				return Liming.stir(a, pid, int(target["id"]), fe, addr)   # lime putty into water: limewater
+			if Liming.wants_soak(item, fe):
+				return Liming.soak(a, pid, int(target["id"]), fe, addr)   # a scraped hide soaked to dehair it
 			if BeeNests.wants_crush(item, fe):
 				return BeeNests.crush(a, pid, int(target["id"]), fe, addr)   # honey drained from the comb (Q1043)
 			if Juicing.wants(item, fe):

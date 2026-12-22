@@ -50,6 +50,9 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 						return clamp
 					return Woodpiles.interact(a, pid, int(target["id"]), e)
 				"vessel":
+					var hide := Liming.take_out(a, pid, int(target["id"]), e)
+					if not hide.is_empty():
+						return hide   # a hide lifted out of the limewater
 					return HotStones.interact(a, pid, int(target["id"]), e)
 				"rack":
 					return DryingRacks.interact(a, pid, int(target["id"]), e)

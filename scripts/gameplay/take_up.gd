@@ -85,7 +85,7 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 		"rack":
 			return _repeat(a, pid, id, func() -> Dictionary: return DryingRacks.interact(a, pid, id, e), [])
 		"vessel":
-			return _repeat(a, pid, id, func() -> Dictionary: return HotStones.interact(a, pid, id, e), [])
+			return _repeat(a, pid, id, func() -> Dictionary: return _vessel_step(a, pid, id, e), [])
 		"mortar":
 			return _repeat(a, pid, id, func() -> Dictionary: return Mortars.interact(a, pid, id, e), [])
 		"trap":
@@ -190,3 +190,12 @@ static func take_all(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	a.feedback.emit(pid, "You take %d piece%s of wood%s." % [got, "" if got == 1 else "s",
 		"" if gone else ": no room for the rest"])
 	return {"ok": true, "action": "take_up", "count": got, "partial": not gone}
+
+
+## One hold-E step on a set-down tub: hides soaking in limewater come out
+## first (Liming), so the tub is never lifted with them inside.
+static func _vessel_step(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var hide := Liming.take_out(a, pid, id, e)
+	if not hide.is_empty():
+		return hide
+	return HotStones.interact(a, pid, id, e)

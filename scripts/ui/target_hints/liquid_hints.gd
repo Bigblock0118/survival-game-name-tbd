@@ -12,6 +12,8 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 		return ["RMB", "Mend the weir hurdle with fresh willow rods (%d%% sound)" % roundi(cond * 100.0), cond < float(Weirs.cfg().get("mend_below", 0.9))]
 	if WoodFinish.wants_tool(c.authority.inventory(c.pid), st, t):
 		return ["RMB", "Rub linseed oil into your %s: it wears slower" % ItemDefs.item_name(WoodFinish.first_unoiled(c.authority.inventory(c.pid))["item"]).to_lower(), true]
+	if t.get("kind", "") == "entity" and Liming.wants_paste(item, c.entities.get_entity(t["id"])):
+		return ["RMB", "Smear the lime putty on the hide and roll it up (it dehairs in about %s)" % Fires.game_time(float(Liming.cfg()["paste_h"])), true]
 	if Paint.wants_mix(c.authority, c.pid, item, t):
 		var makes := str(Paint.water_cfg(item).get("makes", ""))
 		if not Paint.paint_cfg(makes).is_empty():

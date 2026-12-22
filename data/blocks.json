@@ -233,6 +233,10 @@
 		{"name": "clay_packed_dry_stone_sandstone", "label": "Clay-packed dry stone (sandstone)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "sandstone_rubble", "insulation": 0.65, "color": [0.7, 0.6, 0.46]},
 		{"name": "clay_packed_dry_stone_shale", "label": "Clay-packed dry stone (shale)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "shale_rubble", "insulation": 0.65, "color": [0.36, 0.37, 0.4]},
 		{"name": "clay_packed_dry_stone_basalt", "label": "Clay-packed dry stone (basalt)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "basalt_rubble", "insulation": 0.65, "color": [0.33, 0.33, 0.35]},
-		{"name": "clay_packed_dry_stone_obsidian", "label": "Clay-packed dry stone (obsidian)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "obsidian_rubble", "insulation": 0.6, "color": [0.16, 0.15, 0.19]}
+		{"name": "clay_packed_dry_stone_obsidian", "label": "Clay-packed dry stone (obsidian)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "obsidian_rubble", "insulation": 0.6, "color": [0.16, 0.15, 0.19]},
+		{"name": "plastered_wall", "label": "Plastered wattle", "shape": "panel_daub", "properties": ["facing", "inset"], "shape_by": {"inset=flush": "panel_daub_flush"}, "drops": "wattle_panel", "carries": true, "seals": true, "insulation": 0.65, "color": [0.86, 0.83, 0.75]},
+		{"name": "limewashed_wall", "label": "Limewashed wattle", "shape": "panel_daub", "properties": ["facing", "inset"], "shape_by": {"inset=flush": "panel_daub_flush"}, "drops": "wattle_panel", "carries": true, "seals": true, "insulation": 0.65, "color": [0.94, 0.94, 0.91]},
+		{"name": "plastered_log_wall", "label": "Plastered log wall", "shape": "log_wall", "properties": ["facing", "inset"], "shape_by": {"inset=flush": "log_wall_flush"}, "drops": "wall_log", "carries": true, "seals": true, "insulation": 0.78, "color": [0.86, 0.83, 0.75]},
+		{"name": "limewashed_log_wall", "label": "Limewashed log wall", "shape": "log_wall", "properties": ["facing", "inset"], "shape_by": {"inset=flush": "log_wall_flush"}, "drops": "wall_log", "carries": true, "seals": true, "insulation": 0.78, "color": [0.94, 0.94, 0.91]}
 	]
 }

@@ -53,6 +53,8 @@ static func hour_chance(a: GameAuthority, e: Dictionary) -> float:
 	var pos: Vector3 = e["pos"]
 	if Fires.light_within(a.entities, pos, float(c["fire_m"])):
 		p *= float(c["fire_mult"])
+	if a.world != null:
+		p *= LimeWash.raid_mult(a.world, pos)   # pests keep out of a limewashed room
 	return p
 
 
