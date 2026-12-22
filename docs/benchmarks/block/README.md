@@ -27,13 +27,13 @@ Everything else the thread does by itself.
    Use Git for Windows at `B:\gmae dev engine\Git\cmd\git.exe` (installed 2026-12-22, signed in to GitHub as Bigblock0118 through its credential manager), so the thread can push its own branch; GitHub Desktop's built-in git can't push from the command line.
    Bring the clone to the branch to test (`git fetch origin <branch>`, `git checkout <branch>`) with no local changes.
 2. **Import once after cloning or pulling new art.**
-   `"B:\gmae dev engine\Godot_v4.8-stable_win64_console.exe" --headless --path . --import`
+   `"B:\gmae dev engine\engine\Godot_v4.8-stable_win64_console.exe" --headless --path . --import`
    Without it a fresh clone runs with its pictures missing.
 3. **Back up the settings.**
    Copy `%APPDATA%\Godot\app_userdata\Stone and Embers\settings.cfg` somewhere outside the clone; switching presets with F2 can change it, and it is put back at the end.
 4. **Start the game without the debugger.**
    `run_without_debugger.bat` points at `C:\Godot\...`, which doesn't exist on this PC, so start Godot the way the .bat does instead:
-   `Start-Process "B:\gmae dev engine\Godot_v4.8-stable_win64.exe" -ArgumentList '--path','"<clone folder>"'`
+   `Start-Process "B:\gmae dev engine\engine\Godot_v4.8-stable_win64.exe" -ArgumentList '--path','"<clone folder>"'`
    The window is titled "Stone and Embers (DEBUG)"; that is the engine build's name, not the debugger (the report says "Godot debugger: not attached").
 5. **Start a new world** from the start screen (New game, name it `pc_bench` or similar, Start).
    It takes about a minute to generate, and adds one save folder next to Block's own worlds; don't load or change his worlds.

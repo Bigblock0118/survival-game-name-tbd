@@ -16,7 +16,7 @@ It builds on the mills (`docs/roadmap/mills.md`), the hand threshing and crushin
 - **Decided:** a mill has a rotational power output for shafts, gears or ropes, so it can drive any other machinery (Block, 2026-12-21, in the thread, with question 1473).
   While a mill is grinding it uses all of its power itself, so a clutch is needed to disconnect the grinding from the output.
   Mill power also drives a water-powered saw for planks, bellows for furnaces and a trip hammer for crushing ore (Block, question 1473: all three).
-  Not built yet: the clutch, the saw, the bellows drive and the trip hammer.
+  The clutch is merged; the saw, the bellows and the trip hammer are on branch `claude/project-thread-roeg1z` (below).
 - **First draft, branch `claude/project-thread-p1xh7i`** (stacked on the mills branch `claude/project-thread-mcc1mf`): `DriveTrain` (shafts, gear boxes, pulleys, rope belts, networks, sharing the power), `Machines` (stamp mill, threshing drum, rope walk), `DriveViews`, voxel art from `tools/items/power_art.py` (preview `previews/power/power_v1.png` in the project files).
   How it works: `docs/design/mechanical-power.md`.
   Open questions 1524 to 1527 (`docs/questions/q1520-mechanical-power.md`).
@@ -31,5 +31,11 @@ It builds on the mills (`docs/roadmap/mills.md`), the hand threshing and crushin
   Mills and machines are faster (Block, questions 1472 and 1527).
   Previews `previews/power/clutch_v1.png` to `clutch_v3.png` (rounder faces and a sliding throw, Block's 2026-12-21 asks) in the project files.
   Block approved the clutch's look from `clutch_v3.png` (2026-12-21: "I like that model now").
-  See open questions 1730 to 1733 (`docs/questions/q1730-mill-clutch.md`).
-- **Next step:** the water-powered saw, the bellows drive and the trip hammer (Block, question 1473: all three), each its own pull request with an art preview first; then metal shafts and gears, leather belts (question 1525) and a field guide picture.
+  Block answered questions 1730 to 1733 on cards (2026-12-21): the clutch stays a piece in the shaft run, a mill with no grain feeds the shafts, the faster numbers stay until a playtest, and metal shafts and gears come sooner, in cast copper or bronze (question 1733 (b); `docs/questions/q1730-mill-clutch.md`).
+- **Partly built, branch `claude/project-thread-roeg1z`:** the saw mill (Block, question 1473: a water-powered saw for planks): a sash saw that cuts raw timber into 4 planks a piece; preview `previews/power/saw_v1.png` waits for Block's look before the pull request is marked ready; open questions 1734 to 1736.
+  On the same branch: cast copper shafts and gear boxes carrying 15 kW (Block, question 1733 (b)); preview `previews/power/copper_drive_v1.png`; open question 1737.
+  Block answered questions 1734 to 1739 on cards (2026-12-22): 4 planks a timber, the same plank item for now, a copper blade, any fire for the bellows, which blow like steady hand pumping; and copper clutches and pulleys too, so a whole run can carry 15 kW (question 1737 (d), not built yet).
+  Block approved the looks of the saw mill, copper shafts and gear boxes, mill bellows and trip hammer from their previews (2026-12-21 evening, his time: "those look good").
+- **Partly built (local, to follow the saw mill's pull request):** the mill bellows (Block, question 1473: bellows for furnaces), which keep the fire in front of them blasting while the mill turns them; preview `previews/power/bellows_v1.png` waits for Block's look; open questions 1738 and 1739.
+- **Partly built (on the same branch and pull request):** the trip hammer (Block, question 1473), which both crushes ore and hammers copper (Block, 2026-12-22, question 1900 (c)): it crushes what the stamp mill crushes and re-edges worn copper tools; preview `previews/power/trip_hammer_v1.png`; Block answered questions 1901 to 1903 (2026-12-22): it re-edges (built), and should also draw ingots into new sheet and bar items for later recipes and do the hammer steps of copper recipes such as the saw blade (question 1901 (b) and (c), not built yet, new items and art with previews first); it hardens copper as by hand, and its numbers stay (`docs/questions/q1900-trip-hammer.md`).
+- **Next step:** copper clutches and pulleys (question 1737 (d)), then the trip hammer's sheet and bar items and its hammer steps (question 1901 (b) and (c)), each with an art preview first; then leather belts (question 1525) and a field guide picture.
