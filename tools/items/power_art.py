@@ -507,6 +507,91 @@ def bellows_preview(preview):
     print("preview", os.path.join(preview, "bellows_v1.png"))
 
 
+# --- trip hammer ---------------------------------------------------------------
+# Block, question 1473: a trip hammer driven by mill power. A long helve on an
+# axle between two short posts; cams on the drive shaft (along X, at the
+# shaft's height) press its tail down, lifting the heavy stone head at its
+# other end, and let it go so the head falls on the anvil stone.
+
+TV = 0.05
+TRIP_PIVOT = (0.0, 0.85, -0.1)   # the helve's axle
+TRIP_CAM_Z = -0.62               # the cam shaft, under the helve's tail
+TRIP_LIFT = 0.22                 # radians the helve rocks at the top of a lift
+
+
+def trip_frame():
+    """Two short posts carrying the helve's axle, a sill joining them, the
+    cam shaft's bearings, and the anvil stone under the head."""
+    g = Grid(TV)
+    px, py, pz = TRIP_PIVOT
+    for x in (-0.2, 0.12):
+        g.box((x, 0.0, pz - 0.05), (x + 0.08, py + 0.1, pz + 0.05), POST)      # helve posts
+        g.box((x - 0.01, py - 0.05, pz - 0.07), (x + 0.09, py + 0.05, pz + 0.07), PLANK_D)
+        g.box((x, 0.0, TRIP_CAM_Z - 0.1), (x + 0.1, SHAFT_Y + 0.05, TRIP_CAM_Z + 0.1), POST)   # cam bearings
+    g.box((-0.3, 0.0, TRIP_CAM_Z - 0.1), (0.3, 0.1, pz + 0.1), PLANK_D)       # sills
+    g.box((-0.45, 0.0, TRIP_CAM_Z - 0.05), (0.45, 0.1, TRIP_CAM_Z + 0.05), PLANK_D)
+    for i in range(-5, 5):   # the anvil: a squat block of stone, roughly dressed
+        for k in range(8, 16):
+            x0, z0 = i * TV, k * TV
+            top = 0.35 if abs(i + 0.5) < 4 and 9 <= k <= 14 else 0.3
+            g.box((x0, 0.0, z0), (x0 + TV, top, z0 + TV), STONE if (i + k) % 3 else STONE_D)
+    return g
+
+
+def trip_cams():
+    """The cam shaft about its centre line (along X) with two lobes that
+    press the helve's tail down twice a turn."""
+    g = Grid(TV)
+    g.box((-0.5, -0.05, -0.05), (0.5, 0.05, 0.05), AXLE)
+    g.box((-0.08, -0.1, -0.1), (0.08, 0.1, 0.1), PLANK_D)                    # the cam's hub
+    for sgn in (1, -1):
+        g.box((-0.05, -0.04, sgn * 0.08), (0.05, 0.04, sgn * 0.27), PLANK)    # its lobes
+    return g
+
+
+def trip_helve():
+    """The helve about its axle (origin), running along Z: the tail over the
+    cams at -Z, the stone head at +Z over the anvil, bound on with copper."""
+    g = Grid(TV)
+    g.box((-0.06, -0.05, TRIP_CAM_Z - 0.08 - TRIP_PIVOT[2]), (0.06, 0.05, 0.85), POST)     # the helve
+    g.box((-0.08, -0.07, -0.06), (0.08, 0.07, 0.06), PLANK_D)                  # the axle boss
+    g.box((-0.08, -0.08, TRIP_CAM_Z - 0.1 - TRIP_PIVOT[2]), (0.08, -0.04, TRIP_CAM_Z + 0.06 - TRIP_PIVOT[2]), PLANK_D)   # the tail's wear plate
+    hz = 0.72
+    g.box((-0.08, -0.42, hz - 0.08), (0.08, 0.08, hz + 0.08), STONE)           # the head
+    g.box((-0.06, -0.5, hz - 0.06), (0.06, -0.42, hz + 0.06), STONE_D)         # its face
+    g.box((-0.09, -0.03, hz - 0.09), (0.09, 0.02, hz + 0.09), COPPER)          # copper band
+    return g
+
+
+def trip_preview(preview):
+    """The trip hammer from the front and the back, at rest and lifted, and
+    driven from a mill."""
+    from mill_art import water_house
+    fr, cams, helve = trip_frame(), trip_cams(), trip_helve()
+
+    def trip(lift=0.0, at=(0, 0, 0), turn=0.0):
+        x, y, z = at
+        px, py, pz = TRIP_PIVOT
+        return [(fr, at), (tilted_x(cams, turn), (x, y + SHAFT_Y, z + TRIP_CAM_Z)),
+                (tilted_x(helve, -lift * TRIP_LIFT), (x + px, y + py, z + pz))]
+
+    sheet = Image.new("RGBA", (1600, 1300), (226, 220, 206, 255))
+    dr = ImageDraw.Draw(sheet)
+    shots = [(trip(0.0), 300, 24, "Trip hammer, the head down on the anvil"), (trip(1.0, turn=1.2), 215, 24, "From the back: a cam pressing the tail"),
+             (trip(1.0, turn=1.2), 90, 6, "Side on: lifted, about to fall")]
+    for n, (cells, yaw, pitch, label) in enumerate(shots):
+        im = voxel_icons.render(centred(merge_cells(cells)), size=480, ss=2, yaw=math.radians(yaw), pitch=math.radians(pitch), lay=False, margin=0.05)
+        sheet.alpha_composite(im, (20 + n * 520, 40))
+        dr.text((30 + n * 520, 18), label, fill=(40, 32, 24, 255))
+    run = [(scaled(water_house(), 1.0, TV), (0, 0, 0)), (scaled(bearings(), 1.0, TV), (1, 0, -0.62)), (scaled(shaft_rod(), 1.0, TV), (1, SHAFT_Y, -0.62))]
+    run += trip(0.6, (2, 0, 0), 0.9)
+    im = voxel_icons.render(centred(merge_cells(run)), size=760, ss=2, yaw=math.radians(220), pitch=math.radians(28), lay=False, margin=0.03)
+    sheet.alpha_composite(im, (420, 540))
+    dr.text((430, 525), "Driven from a mill", fill=(40, 32, 24, 255))
+    sheet.save(os.path.join(preview, "trip_hammer_v1.png"))
+    print("preview", os.path.join(preview, "trip_hammer_v1.png"))
+
+
 # --- stamp mill ---------------------------------------------------------------
 
 CAM_Y = 1.6
@@ -758,6 +843,7 @@ def main():
         saw_preview(preview)
         copper_preview(parts, preview)
         bellows_preview(preview)
+        trip_preview(preview)
 
 
 
