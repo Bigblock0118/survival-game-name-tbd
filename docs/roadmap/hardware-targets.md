@@ -58,6 +58,12 @@ Block answered questions 1611 to 1614 and 903 on cards (2026-12-21); built on `c
 - Decided by Block (2026-12-21): Tree detail distance stays a Graphics option as built (question 1710); far bedded animals keep the standing joined mesh (question 1713).
 - Built (decided by Block, 2026-12-21; branch `claude/project-thread-gdkn74`, report `docs/report/2026-12-22-grass-ground-animal-answers.md`): on Low the near grass is drawn whole only to about 6 m and at half detail to about 12 m, a new Graphics option "Full grass detail to" (6 or 12 m), cutting Low's grass triangles in a view by 33 to 39 % (question 1711); a far animal's parts that differ only by colour share one surface, their colours on the vertices, so a far animal is 3 surfaces (a goose was 10) with the picture the same (question 1712).
 
+## Built: Low on integrated graphics (2026-12-22)
+
+- **A new player on integrated graphics starts on Low (Block, question 1912, 2026-12-22); any other card starts on Medium as before.**
+  Built on `claude/project-thread-7tsbfp-low-igpu` (`GameSettings.first_preset`); a preset the player has saved is kept, and F2 and the options menu change it as before.
+  Godot names the card's kind; a software renderer, a virtual card or one it can't name starts on Medium.
+
 ## Test machines
 
 The machines Block has, and the tier each one stands for:
