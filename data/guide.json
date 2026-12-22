@@ -419,11 +419,21 @@
 					"id": "tall_grass",
 					"title": "Tall grass",
 					"text": [
-						"Tall grass grows on open grass in swaths, clumps and lone tufts, thicker by the water and thinner under trees. Where it is thick it stands tall and close; toward bare ground it gets shorter and sparser, though a thin stand gives as much as a thick one. Press E on it to pull it by hand into {item:cut_grass}; with a sharp flake or knife in hand you cut it and get more.",
+						"Tall grass grows on open grass in swaths, clumps and lone tufts, thicker by the water and thinner under trees. Where it is thick it stands tall and close; toward bare ground it gets shorter and sparser, though a thin stand gives as much as a thick one. Press E on it to pull it by hand into {item:cut_grass}; with a sharp flake or knife in hand you cut it and get more, and with a {entry:reaping|sickle} you cut the stands beside it in the same stroke.",
 						"A pulled stand grows back over game time. Pull it again too early and it comes back slower; pulled too often, it dies back to bare dirt.",
 						"Cut grass makes {recipe:grass_twine}, {recipe:tinder_from_grass|tinder}, {recipe:thatch_bundle_grass|thatch}, baskets and stuffing for clothes. Green grass on a fire makes a smoky smudge.",
 						"Bare dirt next to grass turns back into grass over time, and so does laid cut sod.",
 						"[b]Clearing ground:[/b] pull or cut the tall grass before you lay a fire, set a trap, put down a box, basket, rack or woodpile, or build there: nothing is set up in standing grass. Grass doesn't grow under what you set up, or where a wild plant stands, and it stands short and thin round low plants, so look for a dip in the grass. Things you drop just lie in the grass, pressed flat."
+					]
+				},
+				{
+					"id": "reaping",
+					"title": "Reaping with a sickle",
+					"text": [
+						"A {recipe:sickle} is three sharp flakes set in a row along a stick: carve the stick into a straight haft, cut a groove along one edge, fill it with warm pitch or birch tar, and press the flakes in one after another. The pitch is what holds them, so it can't be left out. It is named for its flakes' stone: a flint sickle, a chert sickle.",
+						"[b]Faster:[/b] with the sickle in hand, E on tall grass cuts that stand and the ones on either side of it, across the way you face, for as much as a flake cuts. On wild einkorn or barley, or a sown plot of them, one stroke takes that stand and the ripe stands of the same grain within about {m:1} of it.",
+						"[b]Less seed lost:[/b] ripe wild grain shatters. Pulled by hand or sawn with a flake, a quarter of the ears break up and the grain falls; the sickle cuts the stalks cleanly and keeps every ear. Take the ears to a {entry:threshing|threshing floor}.",
+						"The sickle wears once a stroke, however many stands it takes. Swap in fresh flakes by making a new one: the haft often survives a broken sickle."
 					]
 				},
 				{

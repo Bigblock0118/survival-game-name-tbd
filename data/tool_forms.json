@@ -8,6 +8,7 @@
 		"scraper": {"name": "Scraper", "edge_role": "cutting_edge"},
 		"hand_axe": {"name": "Hand axe", "edge_role": "cutting_edge", "tool": {"hew": {"speed": 0.85}}},
 		"knife": {"name": "Knife", "edge_role": "cutting_edge", "hafting": ["lashed", "glued"]},
+		"sickle": {"name": "Sickle", "edge_role": "cutting_edge", "hafting": ["glued"], "tool": {"reap": {"swing": 0.5}}},
 		"chisel": {"name": "Chisel", "edge_role": "cutting_edge", "hafting": ["lashed", "glued"]},
 		"axe": {"name": "Axe", "edge_role": "cutting_edge", "hafting": ["lashed", "glued"], "tool": {"hew": {"speed": 1.0}}},
 		"axe_head": {"name": "Axe head", "head": true, "edge_role": "cutting_edge", "fits": ["axe"]},

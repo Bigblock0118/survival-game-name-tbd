@@ -447,8 +447,9 @@ static func yield_at(g: float, cutting := false) -> int:
 
 
 ## E on a grass block: pull its stand by hand. Whatever doesn't fit in the
-## inventory drops on the block.
-static func gather(a: GameAuthority, pid: int, b: Vector3i) -> Dictionary:
+## inventory drops on the block. quiet: no messages and no wear (a sickle's
+## sweep, Reaping, says and wears once for the whole stroke).
+static func gather(a: GameAuthority, pid: int, b: Vector3i, quiet := false) -> Dictionary:
 	var g := at_block(a, b)
 	if g < 0.0:
 		return a._fail(pid, "")
@@ -456,7 +457,8 @@ static func gather(a: GameAuthority, pid: int, b: Vector3i) -> Dictionary:
 	var cutting := cuts_with(str(ht[0]))
 	var n := yield_at(g, cutting)
 	if n == 0:
-		a.feedback.emit(pid, "The grass here was pulled recently; it has grown back %d%%." % roundi(g * 100.0))
+		if not quiet:
+			a.feedback.emit(pid, "The grass here was pulled recently; it has grown back %d%%." % roundi(g * 100.0))
 		return {"ok": false, "reason": "short", "growth": g}
 	var c := cfg()
 	var st := Gathering.stack_of(c["item"], c["material"], c["condition"], n)
@@ -474,11 +476,12 @@ static func gather(a: GameAuthority, pid: int, b: Vector3i) -> Dictionary:
 	a.grass["cut"][k] = a.clock.hours
 	a.grass["version"] = int(a.grass["version"]) + 1
 	var res := {"ok": true, "action": "gather_grass", "count": n, "growth": g, "cut": cutting}
-	if cutting:
+	if cutting and not quiet:
 		a._wear_held(pid, str(ht[0]), -1, res)
 	var where := "" if got == n else " (%d dropped: no room)" % (n - got)
 	var how := "Cut %d handfuls of cut grass at the base" if cutting else "Pulled %d handfuls of cut grass"
-	a.feedback.emit(pid, (how + " (fresh)%s. Spread it on the ground for a day to dry, or twist it into twine.") % [n, where])
+	if not quiet:
+		a.feedback.emit(pid, (how + " (fresh)%s. Spread it on the ground for a day to dry, or twist it into twine.") % [n, where])
 	var ov: Dictionary = c.get("overuse", {})
 	if int(strain.get(k, 0)) >= int(ov.get("die_after", 1 << 30)):
 		# Pulled too often before it grew back: the stand dies and the turf
@@ -487,8 +490,9 @@ static func gather(a: GameAuthority, pid: int, b: Vector3i) -> Dictionary:
 		a.grass["cut"].erase(k)
 		a.world.set_ground(b.x, b.y, b.z, VoxelDefs.DIRT)
 		res["died"] = true
-		a.feedback.emit(pid, "Pulled once too often, the grass here has died back to bare ground.")
-	elif int(strain.get(k, 0)) > 0:
+		if not quiet:
+			a.feedback.emit(pid, "Pulled once too often, the grass here has died back to bare ground.")
+	elif int(strain.get(k, 0)) > 0 and not quiet:
 		a.feedback.emit(pid, "This grass was cut before it grew back: it will be slower to come again.")
 	return res
 

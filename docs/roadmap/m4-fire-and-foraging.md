@@ -369,6 +369,7 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
   - **Cutting with a sharp edge (answered by Block, 2026-12-17, question 22):** holding a flake, knife or hand axe (any tool that carves) cuts the stand at the base for 5 and wears the tool.
     **First draft built** on `claude/answers-grass` (`cut` in `data/plants.json`, `TallGrass.cuts_with`).
     Gathering grass is instant either way, so the "quicker" part has nothing to shorten yet; a sickle comes later.
+    The sickle (chosen by Block, 2026-12-22, branch `claude/project-thread-af2csy`) cuts like a flake and takes the stands on either side in the same stroke (question 2040).
 - **Growing back:** a pulled stand grows back over game time (provisionally 3 game days), drawn shorter while it does; it can be pulled again once half grown, for fewer handfuls.
   This is the first built case of the foraging "Regrowth" bullet above.
   - **Overuse (answered by Block, 2026-12-17, question 21):** each pull before a stand has fully grown back makes it 50% slower to come again, and the fourth such pull kills it back to bare dirt (grass can creep back over it, `PlantSpread`).
