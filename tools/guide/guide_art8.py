@@ -15,7 +15,7 @@ def pictures(g):
     # name, fill, light, dark, where found, how it knaps, heat-treats
     STONES = [
         ("Chert", (150, 128, 122), (190, 170, 162), (104, 88, 84), "limestone hills, banks", "good all round", True),
-        ("Flint", (88, 84, 92), (140, 136, 146), (52, 50, 58), "limestone, banks, caves", "the finest edge", True),
+        ("Flint", (46, 42, 42), (112, 102, 94), (24, 22, 22), "limestone, banks, caves", "the finest edge", True),
         ("Quartzite", (196, 174, 152), (226, 210, 192), (150, 128, 108), "sandstone, banks", "tough, a rougher edge", True),
         ("Vein quartz", (214, 212, 204), (240, 238, 232), (166, 162, 152), "granite, banks", "hard to work", False),
         ("Basalt", (84, 84, 90), (124, 124, 130), (54, 54, 60), "volcanic fields", "tough, a dull edge", False),
