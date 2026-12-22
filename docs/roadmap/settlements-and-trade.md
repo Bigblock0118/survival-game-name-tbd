@@ -40,7 +40,7 @@ The proposal follows that.
 - **Traders and smiths (copper and later):** a trader who walks a route between settlements with a pack (later a pack animal, question 2218) carrying copper, salt, amber and fine stone; a smith in the larger villages who casts and mends tools.
 - **Later ages:** towns with a market, standard goods that act like money (copper ingots or rings in the copper and bronze ages, weighed silver or coins with iron), roads.
 
-Question 2260 asks when the later peoples appear: placed in the world from the start, or arriving as players reach each age.
+**Decided by Block (question 2260, 2026-12-22):** Stone Age bands are in the world from the start; farming villages appear when a player first sows a field, and traders and smiths when a player first smelts copper, each placed in regions away from players' camps.
 
 ### Found, and later founded
 
@@ -111,7 +111,7 @@ Each step needs its art (people's clothes, tents, longhouses, the trade mat) sho
 
 Questions 2260 to 2269 (`docs/questions/q2260-settlements-and-trade.md`), asked a few at a time:
 
-- 2260: who the people are in each age, and when the later ones appear.
+- 2260: answered by Block (bands from the start, later peoples by progress).
 - 2261: found, founded by players, or both.
 - 2262: what players can do with them.
 - 2263: how barter works.

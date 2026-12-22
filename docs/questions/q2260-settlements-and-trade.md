@@ -7,6 +7,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2260. **Who are the people, and when do the later ones appear?** Realism says hunter-gatherers and the first farmers lived side by side for centuries, and metal came by trade before people smelted it.
       Options: (a) **Stone Age bands are in the world from the start; farming villages appear when a player first sows a field, and traders and smiths when a player first smelts copper, each placed in regions away from players' camps** (recommended: every age has people to meet, and the world answers the player's own progress); (b) all peoples are placed by world generation from the start, the more advanced ones farther from the spawn; (c) only Stone Age bands for now, later peoples decided later.
+      **Answered by Block (2026-12-22, on a card): (a), bands from the start, later peoples as players reach each age.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
 
 2261. **Found settlements, found your own, or both?** Options: (a) **settlements the world makes only, placed by world generation per region like the old camps; founding one is asked again after the first steps are built** (recommended: much less to build, and the world's settlements test the trade first); (b) both from the start: people can come to live at a player's camp once it has shelter, food and fire to spare; (c) founded by players only.
 
