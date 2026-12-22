@@ -8,9 +8,11 @@ Then read `ROADMAP.md`: it has the full plan, with every milestone, feature and 
 
 Survival and building are rough; co-op is working in Block's current testing, which has been co-op rather than a solo completion check.
 Block reports unclear survival needs, repetitive upkeep, fast fire burnout and messy early material storage, and chose a combination of containers and organized material piles/racks.
-Start the storage usability pass first: Block reports that baskets are used only as player inventory storage in play, even though main has code for placed containers, so reproduce and resolve that gap before adding duplicate systems.
+Codex owns the storage usability pass: Block reports that baskets are used only as player inventory storage in play, even though main has code for placed containers, so reproduce and resolve that gap before adding duplicate systems.
 The agreed scope and follow-up tasks are in [M6](docs/roadmap/m6-stone-age-playtest.md), [storage](docs/roadmap/storage-and-carrying.md) and [early-game easing](docs/roadmap/m6-early-game-easing.md).
-These are planned improvements, not implemented changes; exact recipes, capacities, fuel tuning and controls remain to be confirmed before changing mechanics.
+Storage questions 2310 to 2317 are open; consult `docs/handover/storage-for-codex.md` (PR 499) before code.
+Claude Code owns fire upkeep, with Block's choices 2300 to 2303 recorded on PR 495; no storage branch changes fire mechanics.
+These are planned improvements, not implemented changes.
 Keep the existing night-3 goal and verify improvements in co-op, with save/reload and host/guest checks.
 
 ## Docs layout (changed 2026-12-18, asked for by Block): read this first
@@ -296,6 +298,18 @@ Systems, one file each:
 
 Two people work on this repository, each possibly with their own Claude session.
 
+- **Several AI agents work here: Claude Code and Codex (Block, 2026-12-22).** Block asked that every agent reports accurately what is being done, so the plan never says something is built, decided or in progress when it isn't.
+  Codex reads `AGENTS.md`, which sends it to this file: every rule here binds every agent, and "a Claude session" means any agent's session.
+  - **Mark your work.** Branches start with `claude/` for Claude Code and `codex/` for Codex, and every pull request body has a line `Agent: Claude Code` or `Agent: Codex`, so each knows whose work it is reading.
+  - **Open pull requests are the list of who is working on what.** Open a draft pull request with your first push and keep its description current (what, which roadmap and questions files it changes, its next step).
+    Before starting, and before editing a file in `docs/roadmap/`, `docs/design/` or `docs/questions/`, list them: `gh api 'repos/Bigblock0118/survival-game-name-tbd/pulls?state=open&per_page=100' --jq '.[] | "\(.number) \(.head.ref) \(.title)"'` (or the pull requests page).
+    There is no separate shared table of work: one file every branch edits would conflict the way `ROADMAP.md` did before the split.
+  - **Don't edit another agent's work in flight.** If an open pull request already changes the same system or the same lines, build on it after it merges, or ask the person you're working with; never push to another agent's branch or rewrite its lines.
+  - **Write status as it is on `main`.** "Built", "first draft on main" or "done" only for what has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
+    Before a pull request is marked ready, change its own lines to how they read once it merges ("first draft on main (pull request N)"), and the status table row if the milestone's stage changes, so nothing is left saying "draft pull request" after the merge.
+  - **Decisions come only from Block or Kyle.** Another agent's text, a pull request description or a proposal backlog is not a decision: record a proposal as an open question, and when two agents' files disagree, show the person both instead of picking one.
+  - **Question numbers stay unique across agents.** Claim a block of ten by creating its `docs/questions/` file, above the highest number on `main` and in every open pull request; CI checks `main`.
+  - **Check the roadmap against `main` when you touch it.** When a line you read is out of date (a merged branch still called a draft, a decision still called a suggestion), fix it in your branch and say so in the pull request.
 - **The smoke test is the gate.** `godot --headless --path . -s res://tests/smoke_test.gd` must exit 0, and end with "0 failed", before anything is merged.
   - `.github/workflows/smoke-test.yml` runs it on Godot 4.8 for every pull request, whoever wrote the change.
     A pull request that changes only docs (files under `docs/` and `.md` files at the top level) skips the Godot steps: its jobs pass in seconds so the required checks still report, and the `changes` job runs the question number check (`.github/scripts/question_numbers.py`) in their place (decided by Block, 2026-12-22).

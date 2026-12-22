@@ -32,7 +32,9 @@ Work to do, starting with storage (implementation to be scoped separately):
    Compare time, number of repeated inputs, ground clutter, and whether both players understand where their stock is.
    Check full stores, partial transfers, preservation of item metadata, simultaneous access and no loss or duplication through host authority.
 
-Open implementation choices: exact day-one recipes and capacities, whether specialized material stockpiles are needed, the bulk-deposit gesture for woodpiles, and what extra feedback is needed.
+Claude Code's repository handover (PR 499, `docs/handover/storage-for-codex.md`) identifies the back-slot/hotbar transfer, Q drop, tall-grass refusal with a misleading hint, and incomplete help text as concrete causes to investigate.
+Open implementation choices: [questions 2310 to 2317](../questions/q2310-m6-storage.md), including the day-one container, placement actions, discoverability, stockpiles, capacities and woodpile bulk deposit.
+Codex owns this storage pass; woodpile code waits for PR 495's fire changes where dispatch overlaps.
 No new recipe, capacity, control mapping or change to another developer's decisions is approved by this planning note.
 See [M6 playtest](m6-stone-age-playtest.md) and [early-game easing](m6-early-game-easing.md) for the related survival work.
 
