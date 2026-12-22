@@ -72,6 +72,9 @@ static func _roof(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 			text = "Lay %s over the beam as a ridge cap" % nm
 		elif BlockRegistry.property(s, "corner") in ["outer", "inner"]:
 			text = "Lay %s as a %s" % [nm, "hip corner" if BlockRegistry.property(s, "corner") == "outer" else "valley corner"]
+		elif bool(p.get("direct", false)) or bool(p.get("up", false)):
+			text = "Lay %s %s, %s, rising %s" % [nm, "on the wall" if bool(p.get("direct", false)) else "as the next piece up the slope",
+				BlockRegistry.property(s, "pitch").replace("_", ":"), BlockRegistry.property(s, "facing")]
 		else:
 			text = "Lay %s here" % nm
 	return _done("roof", p, boxes, text)

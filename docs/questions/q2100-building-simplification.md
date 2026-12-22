@@ -35,4 +35,5 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) with the pitch on automatic one right-click lays a level beam from the clicked spot, in the direction faced, to the next thing it can rest on; with a pitch fixed by C it is a two-click rafter, and rafter poles stay two clicks; (b) a tap starts a two-click run as now, and holding right-click lays a level beam in one go; (c) keep two clicks for beams.
       **Answered by Block (2026-12-22, on a card): (a).**
 2108. **Until Kyle agrees to automatic corners (question 2102), how are roof corners picked?** C becomes the pitch key for coverings (question 2106).
-      Options: (a) **Shift+C switches straight pieces and corners, straight first as Kyle chose in question 400** (recommended); (b) wait for Kyle before building roofs placed onto walls.
+      Options: (a) Shift+C switches straight pieces and corners, straight first as Kyle chose in question 400; (b) wait for Kyle before building roofs placed onto walls.
+      **Answered by Block (2026-12-22, on a card): (a), Shift+C.**
