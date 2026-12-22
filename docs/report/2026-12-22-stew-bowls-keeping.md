@@ -1,6 +1,6 @@
 # Stew in bowls and kept hot (questions 2003 and 2004)
 
-Built 2026-12-22 on branch `claude/project-thread-okjc6g` from Block's card answers to questions 2003 and 2004 (`docs/questions/q2000-one-pot-stews.md`), on top of the one-pot stews first draft (pull request 447).
+Built 2026-12-22 in pull request 509 (branch `claude/project-thread-okjc6g`) from Block's card answers to questions 2003 and 2004 (`docs/questions/q2000-one-pot-stews.md`), on top of the one-pot stews first draft (pull request 447).
 
 - **Each portion carried needs a bowl (question 2004).**
   E on a fire ladles one portion of stew into each wooden, bark or clay bowl carried, in the bowl's own slot, and the portion keeps the bowl's stack (`Stews.give`).
