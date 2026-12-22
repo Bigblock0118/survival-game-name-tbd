@@ -57,6 +57,10 @@ const CLUTCH_ITEM := "drive_clutch"
 ## Cast copper shafts and gear boxes carry more (Block, question 1733 (b)).
 const COPPER_SHAFT_ITEM := "copper_shaft"
 const COPPER_GEAR_ITEM := "copper_gear_box"
+## Copper clutches and pulleys too, so a whole run carries as much (Block,
+## question 1737 (d)).
+const COPPER_PULLEY_ITEM := "copper_belt_pulley"
+const COPPER_CLUTCH_ITEM := "copper_clutch"
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 ## Entity types that take part in a drive network.
 const NODE_TYPES := ["drive", "mill", "machine"]
@@ -67,7 +71,7 @@ static func cfg() -> Dictionary:
 
 
 static func is_drive_item(item_id: String) -> bool:
-	return item_id in [SHAFT_ITEM, GEAR_ITEM, PULLEY_ITEM, CLUTCH_ITEM, COPPER_SHAFT_ITEM, COPPER_GEAR_ITEM]
+	return item_id in [SHAFT_ITEM, GEAR_ITEM, PULLEY_ITEM, CLUTCH_ITEM, COPPER_SHAFT_ITEM, COPPER_GEAR_ITEM, COPPER_PULLEY_ITEM, COPPER_CLUTCH_ITEM]
 
 
 static func is_drive(e: Dictionary) -> bool:
@@ -78,9 +82,9 @@ static func kind_of_item(item_id: String) -> String:
 	match item_id:
 		GEAR_ITEM, COPPER_GEAR_ITEM:
 			return "gear"
-		PULLEY_ITEM:
+		PULLEY_ITEM, COPPER_PULLEY_ITEM:
 			return "pulley"
-		CLUTCH_ITEM:
+		CLUTCH_ITEM, COPPER_CLUTCH_ITEM:
 			return "clutch"
 	return "shaft"
 
@@ -701,7 +705,7 @@ static func describe(a: GameAuthority, e: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var kind := str(e.get("kind", ""))
 	var it := str((e.get("stack", {}) as Dictionary).get("item", ""))
-	if it == COPPER_SHAFT_ITEM or it == COPPER_GEAR_ITEM:
+	if it in [COPPER_SHAFT_ITEM, COPPER_GEAR_ITEM, COPPER_PULLEY_ITEM, COPPER_CLUTCH_ITEM]:
 		out.append(str(GameData.item(it).get("name", "Shaft")))
 	else:
 		out.append({"shaft": "Drive shaft", "gear": "Gear box", "pulley": "Belt pulley", "clutch": "Clutch"}.get(kind, "Shaft"))
