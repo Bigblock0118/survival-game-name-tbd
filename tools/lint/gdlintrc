@@ -1,0 +1,31 @@
+# gdlint settings for Stone and Embers (GDScript Toolkit 4.8, tools/lint/).
+# Read by tools/lint/gdlint_changed.py; any key left out takes gdlint's default
+# (see `gdlint --dump-default-config`).
+#
+# Kept on: the checks that catch real mistakes (unused variables, an expression
+# whose result is thrown away, comparing a thing with itself, loading the same
+# file twice) and the naming rules the code already follows (snake_case
+# variables and functions, PascalCase classes, UPPER_CASE constants).
+#
+# Turned off: style rules the code base doesn't follow and wasn't written to.
+# On main (2026-12-22) they gave 9,500 of the 9,560 problems found:
+#   max-line-length          8,890  long lines are the house style
+#   class-definitions-order    318  consts, vars and funcs are grouped by topic
+#   max-returns                124  early returns are the house style
+#   unused-argument             82  signal callbacks and hooks take fixed arguments
+#   max-public-methods          43  helper classes of static functions
+#   max-file-lines              13  big files are split on purpose, not by a count
+#   function-arguments-number   13
+#   no-elif-return, no-else-return  3
+# Only problems a branch adds fail CI (tools/lint/gdlint_changed.py), so a
+# rule can be turned back on here without turning main red.
+disable:
+  - max-line-length
+  - class-definitions-order
+  - max-returns
+  - unused-argument
+  - max-public-methods
+  - max-file-lines
+  - function-arguments-number
+  - no-elif-return
+  - no-else-return
