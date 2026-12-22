@@ -6,6 +6,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Right-click water to fill one (1 l); right-click elsewhere to drink a sip from it (`WaterContainers`).
   Leaking depends on how a container is made (`leak_l_per_hour` per item): stitched bark leaks until sealed with spruce pitch, at any time (right-click with pitch, or an optional last crafting step; `Sealing`).
   Set a filled one on a fire's embers as a pot to boil raw food into its boiled version; open flame or boiling dry burns it (`Boiling`).
+  Two or more different foods boiled together in a fired clay pot become a stew instead (`Stews`, see [One-pot stews](stews.md)); a clay pot on a fire shows its water, broth or stew in its neck (`PotContents`).
   Hot-stone boiling (`HotStones`): heat hammerstones or chert in a fire (each heating may crack one), set a 3 l bark tub of water down, and move hot stones into it with wooden tongs until it boils.
   Water carriers and liquids (asked for by Block, first draft; Block chose carriers, a trough and pouring): the birch-bark bucket (8 l, a vessel with a withy handle), the deerskin waterskin (12 l, carried) and the hollowed log trough (30 l vessel hewn from raw timber; item `lift_full: false`: it can't be dipped full in the hand or lifted while it holds anything).
   The bucket, trough and waterskin are built in Block's voxel style (`VesselModels`: boxes in `surface.pix_*` pixel textures; a set-down pail or trough shows its water at the level held, the same models lie on the ground and are held in the hand).

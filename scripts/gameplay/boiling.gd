@@ -97,7 +97,11 @@ static func add_food(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: S
 static func take(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	if not has_pot(e):
 		return {}
+	var why := Stews.take_refusal(e)
+	if why != "":
+		return a._fail(pid, why)
 	var food: Array = e["pot"]["food"]
+	var stew := not food.is_empty() and Stews.is_stew(food[0])
 	var got := 0
 	for i in range(food.size() - 1, -1, -1):
 		if not bool(food[i].get("boiled", false)):
@@ -107,8 +111,11 @@ static func take(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 			got += 1
 	if got > 0:
 		a.entities.changed(id)
-		a.feedback.emit(pid, "You take %d boiled portion%s out of the pot." % [got, "" if got == 1 else "s"])
-		return {"ok": true, "action": "take_boiled", "count": got}
+		if stew:
+			a.feedback.emit(pid, "You ladle %d portion%s of stew out of the pot. Eat it from a bowl." % [got, "" if got == 1 else "s"])
+		else:
+			a.feedback.emit(pid, "You take %d boiled portion%s out of the pot." % [got, "" if got == 1 else "s"])
+		return {"ok": true, "action": "take_stew" if stew else "take_boiled", "count": got}
 	if not food.is_empty():
 		return {}
 	var st: Dictionary = e["pot"]["stack"]
@@ -165,9 +172,11 @@ static func step(e: Dictionary, dt: float) -> Array:
 		if float(f["done_h"]) * 60.0 >= boil_minutes(f["item"]):
 			f["boiled"] = true
 			FoodLiquids.on_boiled(st, str(f["item"]))   # broth (Block, question 254)
+			f["raw"] = f["item"]   # what went in (Stews counts kinds, thickeners)
 			f["item"] = GameData.item(f["item"])["boils_into"]
 			Spoilage.on_cooked(f, true)
 			out.append("The %s is boiled: press E on the fire to take it out." % ItemDefs.item_name(f["item"]).to_lower())
+	out.append_array(Stews.settle(pot))   # foods boiled together become a stew (question 330)
 	return out
 
 
@@ -228,9 +237,11 @@ static func _step_fired(e: Dictionary, dt: float) -> Array:
 		if float(f["done_h"]) * 60.0 >= boil_minutes(f["item"]):
 			f["boiled"] = true
 			FoodLiquids.on_boiled(st, str(f["item"]))   # broth (Block, question 254)
+			f["raw"] = f["item"]   # what went in (Stews counts kinds, thickeners)
 			f["item"] = GameData.item(f["item"])["boils_into"]
 			Spoilage.on_cooked(f, true)
 			out.append("The %s is boiled: press E on the fire to take it out." % ItemDefs.item_name(f["item"]).to_lower())
+	out.append_array(Stews.settle(pot))   # foods boiled together become a stew (question 330)
 	return out
 
 
@@ -255,7 +266,7 @@ static func describe(e: Dictionary) -> String:
 	var line := "%s%s: %s of %s, %s." % [ItemDefs.item_name(pot["stack"]["item"]) + FirePots.tag(pot["stack"]), " (lidded)" if pot.has("lid") else "", Units.volume(water(e)), what, state]
 	var parts := PackedStringArray()
 	for f in pot["food"]:
-		var fn := ItemDefs.item_name(f["item"]).to_lower()
+		var fn := (Stews.stack_name(f) if Stews.is_stew(f) else ItemDefs.item_name(f["item"])).to_lower()
 		parts.append(fn + (" (ready)" if bool(f.get("boiled", false)) else " (%d%%)" % roundi(100.0 * float(f["done_h"]) * 60.0 / boil_minutes(f["item"]))))
 	if not parts.is_empty():
 		line += " In it: %s." % ", ".join(parts)
