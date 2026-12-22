@@ -104,7 +104,6 @@ static func pick_start(a: GameAuthority, pid: int, target: Dictionary) -> Dictio
 ## `blocks` is filled where it can be even when the run can't be placed, so
 ## the preview can show it.
 static func plan_to(a: GameAuthority, pid: int, item: String, start: Vector3i, level: String, pitch: String, target: Dictionary) -> Dictionary:
-	var world := a.world
 	var out := {"ok": false, "why": "", "kind": "beam", "blocks": [], "states": []}
 	if target.get("kind", "") != "voxel":
 		out["why"] = "Aim at where it should end."
