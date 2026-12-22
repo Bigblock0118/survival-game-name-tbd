@@ -260,6 +260,7 @@ Systems, one file each:
 - [Target box and right-click hints](docs/design/target-hints.md): the crosshair box and its right-click line, one small helper per system in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), where to add a hint.
 - [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models, ground item models and size (`GroundLook`), voxel placed pieces (`VoxelShapes`).
 - [Torches and lamps](docs/design/lights.md): torches and fat lamps, held light, snuffing, relighting.
+- [Trail markers](docs/design/trail-markers.md): cairns of stacked stones, marker sticks with a tie, blazes cut into bark, each pointing the way (`TrailMarkers`, `MarkerVoxels`, `BlazeViews`).
 - [Trees, tree shapes and felling](docs/design/trees-and-felling.md): species, tree models and far views, notch-and-back-cut felling, logs and raw timber.
 - [Walls, doors and openings](docs/design/walls-and-openings.md): facing, two-block pieces, doors, double doors and paired shutters (`hinge`), panels, seals and covers, piece models.
 - [Water containers, carriers, liquids and boiling](docs/design/water-and-liquids.md): bark containers, boiling, hot stones, buckets, troughs, pouring, liquid kinds, broth, acorns, mortars.
