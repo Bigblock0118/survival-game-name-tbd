@@ -37,6 +37,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2216. **Settlements, NPC people and trade?** The comparison suggests villages with farmers, smiths and traders as a long-term goal.
       There are no other people in the game; co-op players are the others.
       Options: (a) **not now: keep the world to players and wildlife, and revisit after the iron age** (recommended: a large system that pulls away from the realism and co-op focus); (b) add it to the plan for after industry; (c) start planning it now.
+      **Answered by Block (2026-12-22, on a card): (c), start planning it now.** Recorded in `docs/roadmap/settlements-and-trade.md`; planning only, nothing built.
 
 2217. **Keep each item's whole production history?** Quality already comes from the parts (`docs/design/crafting.md`), and some items keep their material (cloth keeps its fibre, tools their stone).
       The comparison suggests keeping the full chain (ore, smelt, forging) on every finished item.
