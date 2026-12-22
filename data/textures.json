@@ -78,7 +78,7 @@
 		"LOG_WALL": {"top": ["log_wall_top"], "side": ["log_wall"], "bottom": ["log_wall_top"]},
 		"MOSS_PACKED_LOG_WALL": {"top": ["log_wall_top"], "side": ["log_wall_moss"], "bottom": ["log_wall_top"]},
 		"CLAY_PACKED_LOG_WALL": {"top": ["log_wall_top"], "side": ["log_wall_clay"], "bottom": ["log_wall_top"]},
-		"LOG_BLOCK": {"top": ["log_wall_top"], "side": ["log_wall"], "bottom": ["log_wall_top"]},
+		"LOG_BLOCK": {"top": ["log_block_top"], "side": ["log_block"], "bottom": ["log_block_top"]},
 		"WATTLE_DAUB_BLOCK": {"all": ["daub"]},
 		"MUD_BRICK_BLOCK": {"top": ["mud_brick_top"], "side": ["mud_brick"], "bottom": ["mud_brick_top"]},
 		"DRY_STONE_GRANITE": {"all": ["dry_stone_granite"]},

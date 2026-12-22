@@ -10,7 +10,7 @@ First draft; the recipes are Block's answer to question 2109 (a).
 - Made in the hands (hold R): two wall logs pegged together; two wattle panels with four daub; four mud bricks.
 - Mud bricks: `wet_mud_brick` (2 clay, 1 sand, 2 chopped grass make 2) dries in the open like unfired clay and turns into `mud_brick` when dry (`greenware.dries_into`, `Pottery.dry_stack`); it never goes into a fire (`Pottery.fires`).
 - Turf walls are the sod block that already exists.
-- Art: mud-brick faces (`wall_blocks_tex.py`), icons and ground models for the five new items (`wall_blocks_voxel.py`); the log and wattle-and-daub blocks reuse the log wall and daub faces.
+- Art: mud-brick faces (`wall_blocks_tex.py`), icons and ground models for the five new items (`wall_blocks_voxel.py`); the wattle-and-daub block reuses the daub face; the log block has faces of its own (three round bark logs), after Block asked for a better one than the log wall's (versions in `previews/simpler-building/log_block_faces_v2.png`).
   Preview `previews/simpler-building/full_block_walls_v1.png`.
 - Field guide: "Whole blocks" on the walls page; a source line for the mud brick.
 
