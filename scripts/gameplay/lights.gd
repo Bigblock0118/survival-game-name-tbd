@@ -206,9 +206,8 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	var pos := Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
 	if not a._in_reach(pid, pos):
 		return a._fail(pid, "Too far away.")
-	for t in ["fire", "workpiece", "woodpile", "vessel", "mortar", "storage", PLACED]:
-		for _x in a.entities.near(pos, 0.3, t):
-			return a._fail(pid, "There's something there already.")
+	if not PlacedThings.is_free(a, pos, 0.3):   # one list for every placed thing (Block, question 1651)
+		return a._fail(pid, "There's something there already.")
 	var st := Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add({"type": PLACED, "pos": pos, "stack": st}, true)
