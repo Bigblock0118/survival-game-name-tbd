@@ -28,9 +28,13 @@ const META := "systems_registry"
 
 ## Every registered system, in the order their item checks run (placing a
 ## kit, the right-click hint). They sit in the dispatchers where the sluice's
-## checks end, which is where these systems' lines were before the registry.
+## checks were, which is where the mills' lines were before the registry; the
+## sluice comes first so its checks keep their place (question 1650).
 static func _list() -> Array:
 	return [
+		Sluices,
+		Pounding,
+		Compost,
 		Mills,
 		DriveTrain,
 		Machines,
@@ -156,6 +160,17 @@ static func is_kit(item: String) -> bool:
 	return false
 
 
+## True when `item` is the kit of a registered system whose kit needs tall
+## grass pulled or cut first (its "clear_grass" key; TallGrass.placing_blocked,
+## decided by Kyle, 2026-12-20): the crushing stone, the compost bin.
+static func kit_needs_clear_ground(item: String) -> bool:
+	for h in _db()["systems"]:
+		var p = h.get("place_item")
+		if bool(h.get("clear_grass", false)) and p is Array and (p[0] as Callable).call(item):
+			return true
+	return false
+
+
 ## True when some registered system has a use for `item` right-clicked at
 ## `target` itself (its "place_on" hook: a rope onto a post ties a bridge),
 ## not as a kit (RightClick.sends).
@@ -218,6 +233,20 @@ static func fill_hint(c: HintCtx, e: Dictionary, b: HintBox) -> bool:
 static func rmb_hint(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	for h in _db()["systems"]:
 		var f = h.get("rmb_hint")
+		if f is Callable:
+			var r: Variant = (f as Callable).call(c, t, st, item, name)
+			if r != null:
+				return r
+	return null
+
+
+## The registered systems' right-click lines for setting their own things
+## down (their "rmb_set_down" hook), asked late in RmbHints.action, after the
+## lines for things already placed (a crushing stone held at a woodpile
+## still says only wood goes there). Null when none answers.
+static func rmb_set_down_hint(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	for h in _db()["systems"]:
+		var f = h.get("rmb_set_down")
 		if f is Callable:
 			var r: Variant = (f as Callable).call(c, t, st, item, name)
 			if r != null:

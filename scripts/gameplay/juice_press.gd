@@ -78,9 +78,8 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var pos := Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
 	if not a._in_reach(pid, pos):
 		return a._fail(pid, "Too far away.")
-	for t in ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar", "storage", "compost", "sluice", "mill", "pounding", "drive", "machine", TYPE]:
-		if not a.entities.near(pos, 0.7, t).is_empty():
-			return a._fail(pid, "There's something there already.")
+	if not PlacedThings.is_free(a, pos, 0.7):   # one list for every placed thing (Block, question 1651)
+		return a._fail(pid, "There's something there already.")
 	var eye: Vector3 = a.players[pid]["pos"]
 	var yaw := atan2(eye.x - pos.x, eye.z - pos.z)   # the crank and spout face the player
 	var st := Inventory.remove(a.inventory(pid), addr, 1)
