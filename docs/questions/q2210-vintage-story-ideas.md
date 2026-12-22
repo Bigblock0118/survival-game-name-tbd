@@ -28,6 +28,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2214. **Animal tracks to follow?** Sand and clay take player tracks, and Block decided snow footprints (question 78), not built yet.
       The comparison suggests tracks as a hunting aid.
       Options: (a) **build snow footprints for players and animals together, and let animals leave tracks in snow, mud and sand that fade over hours, readable by the crosshair as "deer tracks, a few hours old"** (recommended); (b) player snow footprints only, as decided; (c) no.
+      **Answered by Block (2026-12-22, on a card): (a), players and animals.** Recorded in `docs/roadmap/hunting-trapping-fishing-butchering.md`; not built yet.
 
 2215. **Wild crops domesticated over generations?** Wild einkorn and barley shatter (a quarter of the ears fall) and domestic crops such as emmer "come later" with no path decided.
       Options: (a) **seed kept from the best-grown plots carries a line value that rises a little each sowing; as it rises the ears shatter less and yield more, and past a threshold the seed becomes the domestic crop (einkorn to emmer, wild barley to barley)** (recommended: the real history, and it rewards keeping the same field); (b) domestic crops found or bought later instead; (c) later.
