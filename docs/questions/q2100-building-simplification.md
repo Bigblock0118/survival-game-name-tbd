@@ -19,6 +19,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2103. **Should a wattle panel stay a 48-click weave?**
       Each panel is 12 rods, 3 poles and a 6 by 8 weave; the review's hut takes about 1,050 weaving clicks before a wall goes up (Vintage Story: 5 sticks make 5 wattle blocks in one craft).
       Options: (a) **one weave makes a stack of 4 panels from 4 times the rods and poles** (recommended: the same materials a panel and the same skill, a quarter of the clicks); (b) a shorter weave (2 rows) for each panel; (c) panels made by holding the left mouse button like steps recipes, weaving kept for mats, baskets and cloth; (d) keep it.
+      **Answered by Block (2026-12-22, on a card): (a), one weave makes 4 panels from 48 willow rods and 12 poles.** Built on branch `claude/project-thread-1sjgjy` (`wattle_panel` in `data/recipes.json`, count 4; the place outline says "4 wattle panels take ..."). The hurdle door is unchanged.
 2104. **What should C do?**
       It has six meanings by what is in hand (panel middle or flush, rafter pitch, roof corners, fitting stones, paint mark, snuffing a torch), and a fixed rafter pitch silently stops level beams until it is cycled back.
       Options: (a) **keep C, but show its current setting for the held item in the right-click line, and let a level end always make a beam whatever pitch is fixed** (recommended); (b) give building its own key for its settings; (c) keep it as it is.

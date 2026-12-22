@@ -2486,6 +2486,13 @@ func _test_walls(site: Vector3i) -> void:
 	check(GameData.recipe("wattle_panel").get("kind", "") == "weave" and GameData.recipe("hurdle_door").get("kind", "") == "weave"
 		and GameData.recipe("bark_panel").get("kind", "") == "steps" and GameData.recipe("plank_door").get("kind", "") == "steps"
 		and GameData.recipe("plank_shutter").get("output", "") == "plank_shutter", "wall pieces, doors and shutters have recipes")
+	# One weave makes 4 wattle panels from 4 panels' rods and poles (Block, question 2103).
+	var wr := GameData.recipe("wattle_panel")
+	var wx: Dictionary = wr.get("extras", {})
+	check(int(wr.get("count", 1)) == 4 and int(wx.get("withies", 0)) + 1 == 48 and int(wx.get("pole", 0)) == 12,
+		"one wattle weave makes 4 panels from 48 willow rods and 12 poles")
+	var clue := PlaceClues.text("wattle_panel", {"withies": 48, "pole": 12}, {"pole": 2}, 4)
+	check(clue.begins_with("4 wattle panels take 48 willow rods and 12 poles."), "the place outline says a weave makes 4 panels (%s)" % clue)
 	# Saves keep the facing and open state by name.
 	var c := world.chunk_at(Vector3i(w.x >> 4, w.y >> 4, w.z >> 4))
 	var saved: Dictionary = c.to_save()

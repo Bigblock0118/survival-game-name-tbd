@@ -4,7 +4,7 @@ Asked for by Block (2026-12-22): "Building mechanics are overly complicated comp
 He added: "Walls roofs and beams were very difficult to place well", and "I want to lean into Vintage Story inspiration while keeping our realism."
 This file reviews how building works on main (`a68dd30`) and offers three ways to make it simpler.
 **Decided by Block (2026-12-22, question 2100): option C**, placement aids, roofs placed the Vintage Story way, full-block wall materials and level beams in one click (section 4).
-Block also answered question 2101 (walls continue their line); the other choices are open questions 2102 to 2105 (`docs/questions/q2100-building-simplification.md`).
+Block also answered question 2101 (walls continue their line) and question 2103 (one weave makes 4 wattle panels, built); the other choices are open questions 2102, 2104 and 2105 (`docs/questions/q2100-building-simplification.md`).
 
 ## 1. What a player has to know to put up a hut today
 
@@ -134,3 +134,4 @@ Planned order, one branch each (none started yet):
 Option B, built in order: A's previews and wall-line snapping first (the biggest felt change, with no rule changed), then roofing placed directly.
 Full-block walls (C's first half) are already in the M5 plan and can follow as their own branch whichever option is picked.
 Separately, the 48-click weave for every panel is the largest share of the work before anything is placed (question 2103).
+Block chose one weave for 4 panels (2026-12-22, question 2103); it is built.
