@@ -262,6 +262,7 @@ Systems, one file each:
 - [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models, ground item models and size (`GroundLook`), voxel placed pieces (`VoxelShapes`).
 - [Torches and lamps](docs/design/lights.md): torches and fat lamps, held light, snuffing, relighting.
 - [Trees, tree shapes and felling](docs/design/trees-and-felling.md): species, tree models and far views, notch-and-back-cut felling, logs and raw timber.
+- [Updraft kiln and lime](docs/design/kiln-and-lime.md): the kiln built brick by brick round a fire pit, firing pots and burning limestone (`Kiln`, `KilnModels`), quicklime, putty, mortar, plaster and limewash, limewashed rooms (`LimeWash`), brick walls in lime mortar, dehairing hides with lime (`Liming`).
 - [Walls, doors and openings](docs/design/walls-and-openings.md): facing, two-block pieces, doors, double doors and paired shutters (`hinge`), panels, seals and covers, piece models.
 - [Water containers, carriers, liquids and boiling](docs/design/water-and-liquids.md): bark containers, boiling, hot stones, buckets, troughs, pouring, liquid kinds, broth, acorns, mortars.
 - [Water power, dams and beaver dams](docs/design/water-power-and-dams.md): `WaterPower`, player dams and pools, beaver dams.

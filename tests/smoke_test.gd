@@ -414,6 +414,8 @@ func _steps() -> Array:
 		["smoke_grog", func() -> void: load("res://tests/smoke_crucible.gd").run_grog(self, _find_flat_site(290, 220))],
 		["smoke_pounding", func() -> void: load("res://tests/smoke_pounding.gd").run(self, _find_flat_site(300, 240))],
 		["smoke_fireclay_pieces", func() -> void: load("res://tests/smoke_fireclay_pieces.gd").run(self, _find_flat_site(290, 220))],
+		["smoke_kiln", func() -> void: load("res://tests/smoke_kiln.gd").run(self, _find_flat_site(330, 260))],
+		["smoke_lime", func() -> void: load("res://tests/smoke_lime.gd").run(self, _find_flat_site(336, 268))],
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
 		["smoke_cordage", func() -> void: load("res://tests/smoke_cordage.gd").run(self, _find_flat_site(250, 270))],
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
@@ -2487,6 +2489,13 @@ func _test_walls(site: Vector3i) -> void:
 	check(GameData.recipe("wattle_panel").get("kind", "") == "weave" and GameData.recipe("hurdle_door").get("kind", "") == "weave"
 		and GameData.recipe("bark_panel").get("kind", "") == "steps" and GameData.recipe("plank_door").get("kind", "") == "steps"
 		and GameData.recipe("plank_shutter").get("output", "") == "plank_shutter", "wall pieces, doors and shutters have recipes")
+	# One weave makes 4 wattle panels from 4 panels' rods and poles (Block, question 2103).
+	var wr := GameData.recipe("wattle_panel")
+	var wx: Dictionary = wr.get("extras", {})
+	check(int(wr.get("count", 1)) == 4 and int(wx.get("withies", 0)) + 1 == 48 and int(wx.get("pole", 0)) == 12,
+		"one wattle weave makes 4 panels from 48 willow rods and 12 poles")
+	var clue := PlaceClues.text("wattle_panel", {"withies": 48, "pole": 12}, {"pole": 2}, 4)
+	check(clue.begins_with("4 wattle panels take 48 willow rods and 12 poles."), "the place outline says a weave makes 4 panels (%s)" % clue)
 	# Saves keep the facing and open state by name.
 	var c := world.chunk_at(Vector3i(w.x >> 4, w.y >> 4, w.z >> 4))
 	var saved: Dictionary = c.to_save()

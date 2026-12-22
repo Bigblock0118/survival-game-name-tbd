@@ -157,6 +157,15 @@ static func _stone_mesh(hot: bool) -> Mesh:
 	return g.mesh()
 
 
+## A lump of limestone in a kiln's chamber, or the quicklime it burns into.
+static func _lime_mesh(burned: bool) -> Mesh:
+	var g := VoxelShapes.new(0.02)
+	var tones := [Color8(236, 234, 226), Color8(226, 224, 214), Color8(244, 242, 236)] if burned \
+		else [Color8(190, 184, 164), Color8(176, 170, 150), Color8(200, 194, 176)]
+	g.ball(Vector3(0, 0.05, 0), 0.07, tones, Vector3(1.0, 0.7, 0.85))
+	return g.mesh()
+
+
 ## A heap of glowing coals: a low dome on y = 0.
 static func _coal_mesh(embers: bool) -> Mesh:
 	var g := VoxelShapes.new(0.02)
@@ -222,6 +231,29 @@ static func _fire_rest_pots(ev: EntityViews, e: Dictionary, root: Node3D) -> voi
 		stm.scale = Vector3.ONE * 0.7
 		stm.position = Vector3(-0.12 + 0.08 * (i % 4), 0.05, -0.06 + 0.12 * (i / 4))
 		root.add_child(stm)
+	var km := KilnModels.node(e)
+	if km != null:   # an updraft kiln built round the pit, and what is in its chamber
+		root.add_child(km)
+		var ch := Kiln.chamber(e)
+		for i in ch.size():
+			var cs: Dictionary = ch[i]["stack"]
+			var cf := str(ch[i].get("fired", ""))
+			if bool(ch[i].get("lime", false)):
+				var lm := VoxelShapes.cached_node("kiln.lime" if cf == "lime" else "kiln.limestone", _lime_mesh.bind(cf == "lime"))
+				lm.position = KilnModels.slot(i)
+				root.add_child(lm)
+				continue
+			var kp := MeshInstance3D.new()
+			kp.mesh = PotModels.mesh(EntityViews.shape_of(cs["item"]) if PotModels.has_shape(EntityViews.shape_of(cs["item"])) else "pot")
+			var kc := EntityViews.item_color(cs)
+			if cf == "fired":
+				kc = EntityViews.item_color({"item": Pottery.gdef(cs["item"]).get("fires_into", cs["item"])})
+			elif cf == "cracked":
+				kc = Color(0.45, 0.34, 0.28)
+			kp.material_override = ev._surf("detail.soft", kc, kc * 1.2, 4.0)
+			kp.position = KilnModels.slot(i)
+			kp.scale = Vector3.ONE * 0.7
+			root.add_child(kp)
 	if Furnace.lined(e):   # a bowl furnace: the fireclay lining set into the pit (M9)
 		var fl := CopperModels.build("furnace_lining")
 		fl.scale = Vector3.ONE * 1.6
