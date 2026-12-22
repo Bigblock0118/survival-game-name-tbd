@@ -41,73 +41,105 @@ static func is_shape_item(item: String) -> bool:
 static func place(a: GameAuthority, pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
 	if Beams.is_run_state(ItemDefs.places_shape(item)):
 		return Beams.place(a, pid, addr, item, target)
+	var pl := plan(a, pid, item, target)
+	if not pl["ok"]:
+		return a._fail(pid, str(pl["why"]))
+	var world := a.world
+	var b: Vector3i = pl["block"]
+	var s := int(pl["state"])
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	var one: Dictionary = (st as Dictionary).duplicate(true)
+	one["n"] = 1
+	Inventory.remove(a.inventory(pid), addr, 1)
+	a.inventory_changed.emit(pid)
+	for pt in pl["parts"]:
+		var pb: Vector3i = pt[0]
+		world.set_block(pb.x, pb.y, pb.z, int(pt[1]))
+	world.set_block_data(b, DATA_KEY, one, a.clock.hours)
+	Doors.pair_up(world, b)   # beside a lone shut door or shutter: double doors
+	if bool(pl["driven"]) and target.get("kind", "") == "water":
+		Weirs.on_set(a, b)   # it wears in running water from now (Block, question 125)
+	return {"ok": true, "action": "place", "block": b, "position": pl["center"], "shape": s}
+
+
+## Where right-clicking shape item `item` at `target` would put it, without
+## changing anything: the placing and the see-through preview both use it
+## (the building review, Block, question 2100, 2026-12-22).
+## Returns {ok, why, block, state, parts: [[block, state]...], center, driven};
+## `block`, `state` and `parts` are filled as far as they can be even when it
+## can't go, so the preview can show where it would have stood.
+static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
+	var out := {"ok": false, "why": "", "parts": [], "driven": false}
 	var world := a.world
 	var driven := str(GameData.item(item).get("drive_in", "")) != ""
+	out["driven"] = driven
 	var b: Vector3i
 	if target.get("kind", "") == "water" and driven:
 		b = bed_block(world, GameAuthority.block_of(target["micro"]))
 	elif target.get("kind", "") != "voxel":
-		return a._fail(pid, "Aim at the ground or a block face." if target.get("kind", "") != "water" \
-			else "%s can't stand in water." % ItemDefs.item_name(item))
+		out["why"] = "Aim at the ground or a block face." if target.get("kind", "") != "water" \
+			else "%s can't stand in water." % ItemDefs.item_name(item)
+		return out
 	else:
 		b = HalfSteps.piece_block(world, target)   # on a half-height step: above it, standing on it
 	if not world.in_bounds_block(b.x, b.y, b.z):
-		return a._fail(pid, "Out of bounds.")
+		out["why"] = "Out of bounds."
+		return out
+	var center := Vector3(b) + Vector3(0.5, 0.5, 0.5)
+	var s := state_for(ItemDefs.places_shape(item), center - (a.players[pid]["pos"] as Vector3), str(target.get("inset", "")))
+	var tall := BlockRegistry.property(s, "half") == "lower"
+	var long := BlockRegistry.property(s, "end") == "foot"
+	var hb := b + facing_step(s)
+	var parts := [[b, s]]
+	if tall:
+		parts.append([b + Vector3i.UP, partner_state(s)])
+	if long:
+		parts.append([hb, partner_state(s)])
+	out["block"] = b
+	out["state"] = s
+	out["center"] = center
+	out["parts"] = parts
 	var cur := world.get_block(b.x, b.y, b.z)
 	# Pieces driven in on stakes (pen hurdles) stand in water too, on the
 	# bed of a stream or pond: the wattle of a fish weir (M5 leftovers).
 	if cur == VoxelDefs.WATER and driven:
 		cur = VoxelDefs.AIR
 	if cur == VoxelDefs.WATER:
-		return a._fail(pid, "%s can't stand in water." % ItemDefs.item_name(item))
+		out["why"] = "%s can't stand in water." % ItemDefs.item_name(item)
+		return out
 	if cur != VoxelDefs.AIR:
-		return a._fail(pid, "%s needs a clear %s space." % [ItemDefs.item_name(item), Units.length(1.0, 0)])
-	var center := Vector3(b) + Vector3(0.5, 0.5, 0.5)
-	var s := state_for(ItemDefs.places_shape(item), center - (a.players[pid]["pos"] as Vector3), str(target.get("inset", "")))
-	var tall := BlockRegistry.property(s, "half") == "lower"
+		out["why"] = "%s needs a clear %s space." % [ItemDefs.item_name(item), Units.length(1.0, 0)]
+		return out
 	if tall:
 		if not world.in_bounds_block(b.x, b.y + 1, b.z) or world.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
-			return a._fail(pid, "%s needs %s of clear height." % [ItemDefs.item_name(item), Units.length(2.0, 0)])
-	var long := BlockRegistry.property(s, "end") == "foot"
-	var hb := b + facing_step(s)
+			out["why"] = "%s needs %s of clear height." % [ItemDefs.item_name(item), Units.length(2.0, 0)]
+			return out
 	if long:
 		if not world.in_bounds_block(hb.x, hb.y, hb.z) or world.get_block(hb.x, hb.y, hb.z) != VoxelDefs.AIR:
-			return a._fail(pid, "%s needs %s of clear ground in front of you." % [ItemDefs.item_name(item), Units.length(2.0, 0)])
+			out["why"] = "%s needs %s of clear ground in front of you." % [ItemDefs.item_name(item), Units.length(2.0, 0)]
+			return out
 		if not supported(world, hb, partner_state(s)) or HalfSteps.on_step(world, hb, partner_state(s)) != HalfSteps.on_step(world, b, s):
-			return a._fail(pid, "%s needs level ground under its whole length." % ItemDefs.item_name(item))
+			out["why"] = "%s needs level ground under its whole length." % ItemDefs.item_name(item)
+			return out
 	if not supported(world, b, s):
-		return a._fail(pid, "%s needs solid ground or a post under it." % ItemDefs.item_name(item))
+		out["why"] = "%s needs solid ground or a post under it." % ItemDefs.item_name(item)
+		return out
 	var drive := str(GameData.item(item).get("drive_in", ""))
 	if drive != "" and a.count_item(pid, drive) <= 0:
-		return a._fail(pid, "Its stakes are driven into the ground: carry a %s." % ItemDefs.item_name(drive).to_lower())
+		out["why"] = "Its stakes are driven into the ground: carry a %s." % ItemDefs.item_name(drive).to_lower()
+		return out
 	if not a._in_reach(pid, center):
-		return a._fail(pid, "Too far away.")
-	var parts := [[b, s]]
-	if tall:
-		parts.append([b + Vector3i.UP, partner_state(s)])
-	if long:
-		parts.append([hb, partner_state(s)])
+		out["why"] = "Too far away."
+		return out
 	for pt in parts:
 		var pb: Vector3i = pt[0]
 		for sb in world.piece_boxes(pb.x, pb.y, pb.z, int(pt[1])):
-			var why := Digging.blocked_by_bodies(a, AABB(Vector3(pt[0]) + sb.position, sb.size))
+			var why := Digging.blocked_by_bodies(a, AABB(Vector3(pb) + sb.position, sb.size))
 			if why != "":
-				return a._fail(pid, why)
-	var st = Inventory.get_slot(a.inventory(pid), addr)
-	var one: Dictionary = (st as Dictionary).duplicate(true)
-	one["n"] = 1
-	Inventory.remove(a.inventory(pid), addr, 1)
-	a.inventory_changed.emit(pid)
-	world.set_block(b.x, b.y, b.z, s)
-	if tall:
-		world.set_block(b.x, b.y + 1, b.z, partner_state(s))
-	if long:
-		world.set_block(hb.x, hb.y, hb.z, partner_state(s))
-	world.set_block_data(b, DATA_KEY, one, a.clock.hours)
-	Doors.pair_up(world, b)   # beside a lone shut door or shutter: double doors
-	if driven and target.get("kind", "") == "water":
-		Weirs.on_set(a, b)   # it wears in running water from now (Block, question 125)
-	return {"ok": true, "action": "place", "block": b, "position": center, "shape": s}
+				out["why"] = why
+				return out
+	out["ok"] = true
+	return out
 
 
 ## The lowest water block in the column under the water block `b` (the

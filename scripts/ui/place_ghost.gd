@@ -1,0 +1,91 @@
+class_name PlaceGhost
+extends RefCounted
+## The see-through copy of a building piece where a right-click would put it,
+## green when it can go there and red when it can't, with the reason (the
+## building review, Block chose option C on question 2100, 2026-12-22).
+## Wall pieces, doors, shutters, posts, beds and the other placed shapes
+## (Shapes.plan) and roof coverings (Roofs.plan_lay); beams and rafters
+## have their own run preview (Beams.plan_to). Read only: the player draws
+## `boxes` and the right-click line shows `text` (ItemHints.rmb_place).
+
+const OK_COLOR := Color(0.4, 1.0, 0.45, 1.0)
+const NO_COLOR := Color(1.0, 0.3, 0.25, 1.0)
+
+const RUNS := {"north": "east to west", "south": "east to west", "east": "north to south", "west": "north to south"}
+
+
+## {} when the held stack `st` at `target` isn't placed as a building piece;
+## else {kind ("shape" or "roof"), ok, why, boxes: [AABB], text, sig}.
+## `target` is the place target the player would send (with inset and
+## roof_corner).
+static func plan(a: GameAuthority, pid: int, st: Variant, target: Dictionary) -> Dictionary:
+	if st == null or target.is_empty() or bool(target.get("lay", false)):
+		return {}
+	var item := str((st as Dictionary)["item"])
+	if Beams.is_run_item(item):
+		return {}
+	if Roofs.wants(a, pid, item, target):
+		return _roof(a, pid, item, target)
+	if not Shapes.is_shape_item(item):
+		return {}
+	var kind := str(target.get("kind", ""))
+	if kind != "voxel" and kind != "water":
+		return {}
+	if kind == "water" and str(GameData.item(item).get("drive_in", "")) == "":
+		return {}
+	var p := Shapes.plan(a, pid, item, target)
+	if p["ok"] and TallGrass.placing_blocked(a, item, target):
+		p["ok"] = false
+		p["why"] = "Tall grass grows here: pull or cut it first."
+	var boxes: Array = []
+	for pt in p["parts"]:
+		var pb: Vector3i = pt[0]
+		for sb in a.world.piece_boxes(pb.x, pb.y, pb.z, int(pt[1])):
+			boxes.append(AABB(Vector3(pb) + sb.position, sb.size))
+	var text := str(p["why"])
+	if p["ok"]:
+		text = "Place the %s%s" % [ItemDefs.item_name(item).to_lower(), _shape_detail(int(p["state"]))]
+	return _done("shape", p, boxes, text)
+
+
+static func _roof(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
+	var p := Roofs.plan_lay(a, pid, item, target)
+	var boxes: Array = []
+	var at: Vector3i = p.get("block", Vector3i.ZERO)
+	var s := int(p.get("state", -1))
+	if s >= 0 and not bool(p.get("layer", false)):
+		for sb in VoxelDefs.shape_boxes(s):
+			boxes.append(AABB(Vector3(at) + sb.position, sb.size))
+	elif p.has("block"):
+		boxes.append(AABB(Vector3(at), Vector3.ONE))
+	var nm := ItemDefs.item_name(item).to_lower()
+	var text := str(p["why"])
+	if p["ok"]:
+		if bool(p.get("layer", false)):
+			text = "Lay another layer of %s on this roof" % nm
+		elif BlockRegistry.type_name(s).ends_with("_cap"):
+			text = "Lay %s over the beam as a ridge cap" % nm
+		elif BlockRegistry.property(s, "corner") in ["outer", "inner"]:
+			text = "Lay %s as a %s" % [nm, "hip corner" if BlockRegistry.property(s, "corner") == "outer" else "valley corner"]
+		else:
+			text = "Lay %s here" % nm
+	return _done("roof", p, boxes, text)
+
+
+static func _done(kind: String, p: Dictionary, boxes: Array, text: String) -> Dictionary:
+	var sig := "%s|%s|%s|%s|%s" % [kind, str(p["ok"]), str(p.get("block", "")), str(p.get("state", "")), str(p["why"])]
+	return {"kind": kind, "ok": bool(p["ok"]), "why": str(p["why"]), "boxes": boxes, "text": text, "sig": sig}
+
+
+## ", flush, running east to west" for a facing piece; "" otherwise.
+static func _shape_detail(s: int) -> String:
+	var facing := BlockRegistry.property(s, "facing")
+	if facing == "" or BlockRegistry.property(s, "end") != "":
+		return ""
+	var out := ""
+	var inset := BlockRegistry.property(s, "inset")
+	if inset == "flush":
+		out += ", flush"
+	elif inset == "middle":
+		out += ", across the middle"
+	return out + ", running " + str(RUNS.get(facing, ""))
