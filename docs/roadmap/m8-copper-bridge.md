@@ -183,8 +183,10 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   With the pottery follow-ups (TerraFirmaCraft salts and brines food).
 - **Casting moulds:** casting comes first, but no mould is planned.
   Open moulds carved in sandstone, then clay moulds fired in the pit; the mould's quality feeds the cast head's quality (both games cast into fired clay moulds).
+  Built with M9 smelting (carved sandstone and pit-fired clay moulds, Block, question 652; see [copper working](../design/copper-working.md)).
 - **Native copper, cold-worked:** panned native copper hammered with a hammerstone and annealed in a fire into awls, fishhooks and small points, before charcoal or a furnace.
   This was the earliest real use of copper.
+  Built (`ColdWork`, Block, questions 289 and 654; see [copper working](../design/copper-working.md)).
 - **Readable fire heat:** fires and hot metal show heat stages by colour on inspect, needed before smelting and annealing ("every hidden value can be read"; both games show heat by colour).
 - **Streak test:** rub a stone on an unglazed potsherd to tell ores apart (malachite streaks green, ochre red), in place of Vintage Story's prospecting pick readings.
 - **Updraft kiln:** clay and stone, for fewer cracks and the heat to fire crucibles. It can also burn limestone.
