@@ -272,6 +272,8 @@ Two people work on this repository, each possibly with their own Claude session.
 
 - **The smoke test is the gate.** `godot --headless --path . -s res://tests/smoke_test.gd` must exit 0, and end with "0 failed", before anything is merged.
   - `.github/workflows/smoke-test.yml` runs it on Godot 4.8 for every pull request, whoever wrote the change.
+    A pull request that changes only docs (files under `docs/` and `.md` files at the top level) skips the Godot steps: its jobs pass in seconds so the required checks still report, and the `changes` job runs the question number check (`.github/scripts/question_numbers.py`) in their place (decided by Block, 2026-12-22).
+    Any other file, `.md` files under `assets/` included, runs every job.
   - Never merge a red check.
     Never weaken or delete a check just to make it pass.
     When a mechanic changes on purpose, update its checks in the same branch and say so in the pull request.

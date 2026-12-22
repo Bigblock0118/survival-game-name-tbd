@@ -6,14 +6,56 @@ name: Smoke test
 # (tests/smoke_test.gd -- --shard=I/N; keep the matrix in step with
 # SHARD_STARTS there). The "smoke" job at the end passes only when every
 # shard passed, so there is still one check to look at.
+# A pull request that changes only docs (files under docs/ and .md files at the
+# top level) skips the Godot steps: every job still reports its check, in
+# seconds, so the required checks pass, and the "changes" job runs the question
+# number check in their place (decided by Block, 2026-12-22, to stop docs PRs
+# queuing behind eight Godot jobs each).
 on:
   pull_request:
   push:
     branches: [main]
 
 jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is this a docs-only change?
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=true
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            page=1; : > files.txt
+            while :; do
+              got=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100&page=$page" --jq '.[].filename')
+              [ -z "$got" ] && break
+              echo "$got" >> files.txt; page=$((page + 1))
+            done
+            echo "$(wc -l < files.txt) files changed"
+            # Docs only: every file is under docs/ or a .md file at the top level.
+            if [ -s files.txt ] && ! grep -vqE '^docs/|^[^/]+\.md$' files.txt; then
+              code=false
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Runs the Godot jobs: $code"
+
+      - name: Question numbers (docs-only changes; the smoke test checks the rest)
+        if: steps.files.outputs.code == 'false'
+        run: |
+          git fetch -q --depth=1 origin ${{ github.event.pull_request.base.sha }}
+          python3 .github/scripts/question_numbers.py FETCH_HEAD
+
   shard:
     name: smoke shard ${{ matrix.shard }}
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
@@ -24,17 +66,23 @@ jobs:
       GODOT_VERSION: "4.8-stable"
       SHARDS: 4
     steps:
+      - name: Docs-only change, nothing for Godot to test
+        if: needs.changes.outputs.code != 'true'
+        run: echo "Only docs changed; the changes job checked the question numbers."
+
       - uses: actions/checkout@v4
+        if: needs.changes.outputs.code == 'true'
 
       - name: Cache Godot
         id: cache-godot
+        if: needs.changes.outputs.code == 'true'
         uses: actions/cache@v4
         with:
           path: ~/godot
           key: godot-${{ env.GODOT_VERSION }}-linux
 
       - name: Download Godot ${{ env.GODOT_VERSION }}
-        if: steps.cache-godot.outputs.cache-hit != 'true'
+        if: needs.changes.outputs.code == 'true' && steps.cache-godot.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/godot
           curl -fsSL -o /tmp/godot.zip \
@@ -43,9 +91,11 @@ jobs:
           chmod +x ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
 
       - name: Import project (builds the class_name cache)
+        if: needs.changes.outputs.code == 'true'
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
 
       - name: Run smoke test shard ${{ matrix.shard }} of ${{ env.SHARDS }}
+        if: needs.changes.outputs.code == 'true'
         run: |
           set -o pipefail
           # A script error inside the test can stall it instead of exiting,
@@ -58,7 +108,7 @@ jobs:
           fi
 
       - name: Upload log
-        if: always()
+        if: always() && needs.changes.outputs.code == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: smoke-log-${{ matrix.shard }}
@@ -75,6 +125,7 @@ jobs:
   # in what the game loads and its threads, not in what a graphics card does.
   walk:
     name: walk frame times (${{ matrix.name }})
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -92,17 +143,23 @@ jobs:
     env:
       GODOT_VERSION: "4.8-stable"
     steps:
+      - name: Docs-only change, nothing for Godot to test
+        if: needs.changes.outputs.code != 'true'
+        run: echo "Only docs changed; the changes job checked the question numbers."
+
       - uses: actions/checkout@v4
+        if: needs.changes.outputs.code == 'true'
 
       - name: Cache Godot
         id: cache-godot
+        if: needs.changes.outputs.code == 'true'
         uses: actions/cache@v4
         with:
           path: ~/godot
           key: godot-${{ env.GODOT_VERSION }}-linux
 
       - name: Download Godot ${{ env.GODOT_VERSION }}
-        if: steps.cache-godot.outputs.cache-hit != 'true'
+        if: needs.changes.outputs.code == 'true' && steps.cache-godot.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/godot
           curl -fsSL -o /tmp/godot.zip \
@@ -111,19 +168,21 @@ jobs:
           chmod +x ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
 
       - name: Import project (builds the class_name cache)
+        if: needs.changes.outputs.code == 'true'
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
 
       # Godot's own worker pool sizes itself from the machine (4 here), not from
       # taskset, so on Low it is held to 2 as well (override.cfg beside
       # project.godot is read at start-up and is not committed).
       - name: Hold Godot's worker pool to ${{ matrix.pool }} threads
-        if: matrix.pool != ''
+        if: needs.changes.outputs.code == 'true' && matrix.pool != ''
         run: |
           printf '[threading]\n\nworker_pool/max_threads=${{ matrix.pool }}\n' > override.cfg
           cat override.cfg
           lscpu -e || true
 
       - name: Walk into new land on ${{ matrix.name }} and time every frame
+        if: needs.changes.outputs.code == 'true'
         run: |
           set -o pipefail
           timeout 900 ${{ matrix.prefix }} ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
@@ -134,7 +193,7 @@ jobs:
           fi
 
       - name: Upload log
-        if: always()
+        if: always() && needs.changes.outputs.code == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: walk-log-${{ strategy.job-index }}
@@ -143,11 +202,14 @@ jobs:
   smoke:
     name: smoke
     if: always()
-    needs: [shard, walk]
+    needs: [changes, shard, walk]
     runs-on: ubuntu-latest
     steps:
       - name: Every shard and the walk passed
         run: |
+          if [ "${{ needs.changes.result }}" != "success" ]; then
+            echo "The changes job failed (a question number used twice?): ${{ needs.changes.result }}"; exit 1
+          fi
           if [ "${{ needs.shard.result }}" != "success" ]; then
             echo "A smoke test shard failed or was cut off: ${{ needs.shard.result }}"; exit 1
           fi
