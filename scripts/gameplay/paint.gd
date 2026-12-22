@@ -75,6 +75,8 @@ static func use_daub(a: GameAuthority, pid: int, item_id: String) -> bool:
 # --- water paint (Block, question 155) --------------------------------------
 
 ## The water paint block of a pigment powder ({"makes", "count", "water_l"}), or {}.
+## Also anything else stirred into water by the same rule, with its own
+## feedback line in "says" (quicklime slaking, lime putty into limewash).
 static func water_cfg(item_id: String) -> Dictionary:
 	return GameData.item(item_id).get("water_paint", {})
 
@@ -120,6 +122,10 @@ static func mix(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 	if a.give_stack(pid, made) <= 0:
 		a._spawn_item(made, a.players[pid]["pos"])
 	a.inventory_changed.emit(pid)
+	var says := str(wc.get("says", ""))   # lime (Kiln, 2026-12-22): slaking quicklime, thinning putty to limewash
+	if says != "":
+		a.feedback.emit(pid, says % [how, int(wc.get("count", 1))] if says.count("%") >= 2 else says % how)
+		return {"ok": true, "action": "mix_water", "made": str(wc["makes"])}
 	a.feedback.emit(pid, "You stir the powder into %s: %d daubs of %s. Water paint is quick to make, but it fades and the rain washes it off." % [
 		how, int(wc.get("count", 4)), ItemDefs.item_name(str(wc["makes"])).to_lower()])
 	return {"ok": true, "action": "mix_paint", "made": str(wc["makes"])}

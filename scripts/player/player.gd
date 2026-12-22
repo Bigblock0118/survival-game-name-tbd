@@ -425,7 +425,7 @@ func _cycle_pitch() -> void:
 	if st != null and DryStone.fits(str(st["item"])):
 		_fitted = not _fitted
 		_last_hl_key = ""
-		authority.feedback.emit(player_id, "Stones: fitted by hand as dry stone (stays where it's set)." if _fitted else "Stones: tipped loose (slumps like any rubble).")
+		authority.feedback.emit(player_id, DryStone.mode_text(str(st["item"]), _fitted))
 		return
 	if st != null and Paint.is_paint(str(st["item"])):
 		_mark = Paint.next_mark(_mark)

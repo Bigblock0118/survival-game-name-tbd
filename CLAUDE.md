@@ -261,6 +261,7 @@ Systems, one file each:
 - [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models, ground item models and size (`GroundLook`), voxel placed pieces (`VoxelShapes`).
 - [Torches and lamps](docs/design/lights.md): torches and fat lamps, held light, snuffing, relighting.
 - [Trees, tree shapes and felling](docs/design/trees-and-felling.md): species, tree models and far views, notch-and-back-cut felling, logs and raw timber.
+- [Updraft kiln and lime](docs/design/kiln-and-lime.md): the kiln built brick by brick round a fire pit, firing pots and burning limestone (`Kiln`, `KilnModels`), quicklime, putty, mortar, plaster and limewash, limewashed rooms (`LimeWash`), brick walls in lime mortar, dehairing hides with lime (`Liming`).
 - [Walls, doors and openings](docs/design/walls-and-openings.md): facing, two-block pieces, doors, double doors and paired shutters (`hinge`), panels, seals and covers, piece models.
 - [Water containers, carriers, liquids and boiling](docs/design/water-and-liquids.md): bark containers, boiling, hot stones, buckets, troughs, pouring, liquid kinds, broth, acorns, mortars.
 - [Water power, dams and beaver dams](docs/design/water-power-and-dams.md): `WaterPower`, player dams and pools, beaver dams.
@@ -330,6 +331,7 @@ Two people work on this repository, each possibly with their own Claude session.
   The full checklist for a new system, and the list of what runs only on the host, are in `docs/design/coop.md`.
   UI and player code read the local player's id (`main.local_pid`, a panel's `pid`), never a literal `1`.
   State that clients must see lives in entities, chunks, the player dict or `NetSync.shared_state()`; a new kind of shared authority state is added there.
+  Trail columns ("wear", "tracks", "was", "seeded_cells") change only through `Trails.put` and `Trails.drop` (or `Trails.note`): the host sends just the columns noted, so a direct write never reaches clients (question 2091).
 - **Pull before starting** (`git pull` on `main`), then branch from it.
 - **One system per branch.** For example: inventory UI on one branch, survival meters on another.
   Don't mix unrelated systems.

@@ -62,7 +62,7 @@ static func plan(inv: Dictionary, held: String) -> Dictionary:
 		if n < best_n:
 			best_n = n
 			var oid := str(GameData.recipe(rid)["output"])
-			best = {"rid": rid, "output": oid, "missing": missing, "text": text(oid, need, missing)}
+			best = {"rid": rid, "output": oid, "missing": missing, "text": text(oid, need, missing, int(GameData.recipe(rid).get("count", 1)))}
 	return best
 
 
@@ -78,8 +78,16 @@ static func _list(d: Dictionary) -> String:
 	return ", ".join(parts.slice(0, parts.size() - 1)) + " and " + parts[parts.size() - 1]
 
 
-## "A wattle panel needs 12 withies and 3 poles. Still to find: 8 withies and 3 poles."
-static func text(oid: String, need: Dictionary, missing: Dictionary) -> String:
+## "A bark wall panel needs 4 birch bark and 3 poles. Still to find: 1 birch bark."
+## A recipe that makes several says so: "4 wattle panels take 48 willow
+## rods and 12 poles." (question 2103: one weave makes four panels).
+static func text(oid: String, need: Dictionary, missing: Dictionary, count := 1) -> String:
 	var c: Dictionary = GameData.discovery().get("clues", {})
 	var nm := ItemDefs.item_name(oid)
-	return (str(c.get("needs", "%s needs %s.")) % [nm, _list(need)]) + " " + (str(c.get("missing", "Still to find: %s.")) % _list(missing))
+	var head := str(c.get("needs", "%s needs %s.")) % [nm, _list(need)]
+	if count > 1:
+		var many := nm.to_lower()
+		if not many.ends_with("s"):
+			many += "s"
+		head = str(c.get("needs_many", "%d %s take %s.")) % [count, many, _list(need)]
+	return head + " " + (str(c.get("missing", "Still to find: %s.")) % _list(missing))

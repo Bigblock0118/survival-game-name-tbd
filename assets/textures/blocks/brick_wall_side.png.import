@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://btg5qhlmdxoux"
+path="res://.godot/imported/brick_wall_side.png-4d63f4987f2ce62bfa6be89f0b05ee37.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/brick_wall_side.png"
+dest_files=["res://.godot/imported/brick_wall_side.png-4d63f4987f2ce62bfa6be89f0b05ee37.image"]
+
+[params]
+

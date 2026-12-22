@@ -12,6 +12,7 @@ static func run(t) -> void:
 	print("-- Co-op: shared state sent as changes (Q1604)")
 	_delta_checks(t)
 	_state_checks(t)
+	_trails_notes_checks(t)
 	_interest_checks(t)
 	_trail_interest_checks(t)
 
@@ -53,13 +54,13 @@ static func _state_checks(t) -> void:
 	for i in 3000:
 		var k := Vector2i(-90000 - i, -90000)
 		keys.append(k)
-		wear[k] = [10.0 + i % 50, t.clock.hours]
+		Trails.put(a, "wear", k, [10.0 + i % 50, t.clock.hours])
 	var d1: Dictionary = send.call()
 	t.check((d1.get("state", {}) as Dictionary).has("trails") and not (d1.get("state_d", {}) as Dictionary).has("trails"),
 		"co-op: trails go whole the first time (no copy to change yet)")
 	var whole_b := _bytes((d1.get("state", {}) as Dictionary).get("trails", {}))
-	wear[keys[5]] = [55.0, t.clock.hours]
-	wear[Vector2i(-91000, -91000)] = [1.0, t.clock.hours]
+	Trails.put(a, "wear", keys[5], [55.0, t.clock.hours])
+	Trails.put(a, "wear", Vector2i(-91000, -91000), [1.0, t.clock.hours])
 	var d2: Dictionary = send.call()
 	var td: Dictionary = (d2.get("state_d", {}) as Dictionary).get("trails", {})
 	var delta_b := _bytes(td)
@@ -67,7 +68,7 @@ static func _state_checks(t) -> void:
 		"co-op: two worn blocks later only they go (%d bytes, the whole was %d)" % [delta_b, whole_b])
 	var last: Dictionary = holder.get_meta("last")
 	t.check(last.get("trails", {}) == Trails.to_save(a.trails), "co-op: the client's trails, changed by the delta, match the host's")
-	wear.erase(keys[7])
+	Trails.drop(a, "wear", keys[7])
 	send.call()
 	last = holder.get_meta("last")
 	t.check(last.get("trails", {}) == Trails.to_save(a.trails), "co-op: a worn block faded away on the host goes on the client too")
@@ -103,7 +104,7 @@ static func _state_checks(t) -> void:
 	a.vitals(1)["water"] = water0
 		# A newcomer has trails only from its snapshot: everyone gets them whole once more.
 	sync.resend_whole()
-	wear[keys[9]] = [33.0, t.clock.hours]
+	Trails.put(a, "wear", keys[9], [33.0, t.clock.hours])
 	var d5: Dictionary = send.call()
 	t.check((d5.get("state", {}) as Dictionary).has("trails"), "co-op: after a player joins, the next trails change goes whole")
 	# A change arriving before the whole state is refused, not applied to nothing.
@@ -115,6 +116,83 @@ static func _state_checks(t) -> void:
 	for k in keys:
 		wear.erase(k)
 	wear.erase(Vector2i(-91000, -91000))
+
+
+## Question 2091 (Block, 2026-12-22): the host sends the trail columns
+## `Trails` noted changing, never copying, hashing or comparing the whole
+## state (that was a 43 ms frame every 4 s on Block's long-played co-op world).
+static func _trails_notes_checks(t) -> void:
+	var a: GameAuthority = t.authority
+	var sync := NetSync.new(t.world, t.entities, a, t.clock)
+	sync.start()
+	var holder := RefCounted.new()
+	var now := [200000000]
+	var send := func() -> Dictionary:
+		sync._state_next.clear()
+		now[0] += 5000
+		var dd: Dictionary = sync.collect(int(now[0]), false)
+		var st: Dictionary = dd.get("state", {})
+		var sd: Dictionary = dd.get("state_d", {})
+		if not st.is_empty() or not sd.is_empty():
+			holder.set_meta("last", NetSync.mirror_state(holder, st, sd))
+		return dd
+	var keys: Array = []
+	for i in 20000:   # a long-played world's worn columns, game trails and all
+		var k := Vector2i(-80000 - i % 200, -80000 - floori(i / 200.0))
+		keys.append(k)
+		Trails.put(a, "wear", k, [30.0, t.clock.hours])
+	send.call()   # whole, the first time
+	t.check(not Trails.to_save(a.trails).has("_net"), "co-op: the host's notes of changed trail columns are never saved or sent")
+	var quiet: Dictionary = send.call()
+	t.check(not (quiet.get("state", {}) as Dictionary).has("trails") and not (quiet.get("state_d", {}) as Dictionary).has("trails"),
+		"co-op: with no trail column changed, the trails check sends nothing")
+	# Cost: one changed column among 20,000, against copying the whole state once.
+	var t0 := Time.get_ticks_usec()
+	var whole := Trails.to_save(a.trails)
+	var whole_us := Time.get_ticks_usec() - t0
+	var check_us := 0
+	var one: Dictionary = {}
+	for r in 5:
+		Trails.put(a, "wear", keys[r], [31.0 + r, t.clock.hours])
+		t0 = Time.get_ticks_usec()
+		sync._state_next.clear()
+		now[0] += 5000
+		one = sync.collect(int(now[0]), false)
+		check_us += Time.get_ticks_usec() - t0
+		holder.set_meta("last", NetSync.mirror_state(holder, one.get("state", {}), one.get("state_d", {})))
+	var ow: Dictionary = (((one.get("state_d", {}) as Dictionary).get("trails", {}) as Dictionary).get("n", {}) as Dictionary).get("wear", {})
+	t.check((ow.get("s", {}) as Dictionary).keys() == [keys[4]] and check_us / 5 * 4 < whole_us,
+		"co-op: one worn column among 20,000 sends just it, and a check costs a fraction of one whole copy (%d us a check, the copy %d us)" % [check_us / 5, whole_us])
+	whole.clear()
+	# Fading through Trails.fade drops columns as changes; the hour it ran goes too.
+	for i in 3:
+		Trails.put(a, "wear", keys[10 + i], [0.5, t.clock.hours - 24.0 * 400.0])
+	a.trails["fade_h"] = -1.0
+	send.call()
+	Trails.fade(a, 0)
+	var fd: Dictionary = send.call()
+	var fdt: Dictionary = (fd.get("state_d", {}) as Dictionary).get("trails", {})
+	var last: Dictionary = holder.get_meta("last")
+	var gone: Array = ((fdt.get("n", {}) as Dictionary).get("wear", {}) as Dictionary).get("d", [])
+	t.check(not a.trails["wear"].has(keys[10]) and gone.has(keys[10]) and gone.has(keys[11]) and gone.has(keys[12])
+		and (fdt.get("s", {}) as Dictionary).has("fade_h") and last.get("trails", {}) == Trails.to_save(a.trails),
+		"co-op: columns that faded away and the fade's hour go as a change, and the client's trails match the host's")
+	# A load replaces the state whole: it goes whole, and its changes are noted from then on.
+	var kept: Dictionary = a.trails
+	a.trails = Trails.from_save(Trails.to_save(kept))
+	var ld: Dictionary = send.call()
+	Trails.put(a, "wear", keys[20], [44.0, t.clock.hours])
+	var ld2: Dictionary = send.call()
+	last = holder.get_meta("last")
+	t.check((ld.get("state", {}) as Dictionary).has("trails") and (ld2.get("state_d", {}) as Dictionary).has("trails")
+		and last.get("trails", {}) == Trails.to_save(a.trails),
+		"co-op: trails replaced by a load go whole once, then as changes again")
+	sync.stop()
+	t.check(not a.trails.has("_net"), "co-op: stopping hosting stops noting trail columns")
+	a.trails = kept
+	Trails.stop_tracking(kept)
+	for k in keys:
+		(kept["wear"] as Dictionary).erase(k)
 
 
 static func _interest_checks(t) -> void:

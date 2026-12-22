@@ -177,7 +177,23 @@
 						"[b]3. Dry it and fire it.[/b] Like any unfired clay: keep it out of the rain, let it dry pale, then pit-fire it. Seasoned wood or {item:charcoal} fires it hard. Soaked before firing, it slumps back into fireclay.",
 						"A fired {item:crucible} is ready for copper: set it deep in a fire of {item:charcoal} and charge it with ore or native copper (see {entry:smelting|smelting and casting}). Charcoal alone melts copper; bellows only make it quicker.",
 						"[b]A cooking pot that lasts.[/b] Lay a lump of fireclay and choose {recipe:unfired_fireclay_pot} (3 lumps in all). A {item:fireclay_pot} boils over the flames like a {item:clay_pot}, but a clay pot crazes and at last cracks after long use over open flames, and the fireclay pot lasts about four times as long. A hard-fired pot lasts longer than a soft-fired one. The pot's line in your pack says when the fire has begun to wear it.",
-						"[b]Bricks for a hearth.[/b] Knead 3 lumps of fireclay into a {recipe:unfired_fireclay_brick}, then dry and fire it like a pot. Lay {item:fireclay_brick|fireclay bricks} flat on the ground: a fire laid on them is a hearth, like shale paving, whose embers last longer still; pots fired on a brick hearth fire hotter and crack less. A brick floor keeps a room's heat in like paving. Later the bricks build a kiln."
+						"[b]Bricks for a hearth.[/b] Knead 3 lumps of fireclay into a {recipe:unfired_fireclay_brick}, then dry and fire it like a pot. Lay {item:fireclay_brick|fireclay bricks} flat on the ground: a fire laid on them is a hearth, like shale paving, whose embers last longer still; pots fired on a brick hearth fire hotter and crack less. A brick floor keeps a room's heat in like paving. Twelve bricks build an {entry:kiln|updraft kiln}."
+					]
+				},
+				{
+					"id": "kiln",
+					"title": "The updraft kiln and lime",
+					"text": [
+						"A fire pit fires pots, but the heat comes and goes and some pots crack. An [b]updraft kiln[/b] holds the heat round them: the fire burns in a firebox below, and the heat rises through a pierced floor into a closed chamber above.",
+						"[b]1. Build it.[/b] Let a fire pit go out and cool, with open ground round it and headroom above. Right-click {item:fireclay_brick|fireclay bricks} onto the pit: 12 in all raise the firebox walls with a stoke hole at the front, the pierced floor, the chamber walls with a loading hole, and a stepped dome with a flue. Then right-click 2 lumps of {item:fireclay} onto it to daub the joints shut.",
+						"[b]2. Load it cold.[/b] Right-click dry unfired pots or lumps of {item:limestone_rubble} onto the kiln to set them in the chamber, up to 10 pieces. Then lay tinder and wood in the firebox, light it and keep it fed: the draught eats wood faster than an open fire.",
+						"[b]3. Fire it.[/b] Pots need about 3 hours of fire. The kiln fires hotter than a pit, so even ordinary seasoned wood fires them hard, and far fewer crack. Limestone needs a strong heat for about 6 hours: seasoned hardwood or {item:charcoal}. In a cool fire it doesn't burn at all, and inspecting the kiln says so.",
+						"[b]4. Let it cool.[/b] Let the fire die and the kiln cool for about 3 hours, then press E to take the pieces out one by one. Hold E on a cold, empty kiln to take it down: the bricks come back.",
+						"[b]Lime.[/b] Burned limestone comes out as {item:quicklime}: light, white and crumbly. Right-click it at open water, or with water in a container, and it slakes, hot and hissing, into {item:lime_putty}.",
+						"Lime putty kneaded with {item:sand} makes {recipe:lime_mortar}; with sand and chopped grass it makes {recipe:lime_plaster}. Stirred into more water it thins to {item:limewash}.",
+						"[b]Plaster and limewash.[/b] Right-click lime plaster onto daubed wattle (2 a panel) or a daub-packed log wall (1) to plaster it: it seals and keeps a little more heat in. Brush limewash over plaster, or over brick, and it dries white. A closed room walled and roofed mostly in limewash is clean: food stored in it keeps a little longer, and raiders seldom get in. Check {entry:shelter|your surroundings} to see how clean a room is.",
+						"[b]Brick walls.[/b] With fireclay bricks in hand, press C to lay them in mortar instead of flat as a hearth. Each brick then sets one half-metre cell of brick wall and takes one {item:lime_mortar} you carry. A brick wall stands, keeps heat in better than dry stone, and has to be broken like rock; the broken bricks can be gathered up and laid again.",
+						"[b]Dehairing hides with lime.[/b] Stir lime putty into a set-down tub or trough of water to make limewater, then right-click a scraped hide into it. After about two days, press E to lift it out: the hair pushes off by hand and the grain comes out better than scraping. Or right-click lime putty onto a scraped hide lying on the ground: it rolls the hide up, and after about a day the hair has slipped."
 					]
 				},
 				{
@@ -1070,7 +1086,7 @@
 					"title": "Walls and doors",
 					"text": [
 						"Wall panels, doors and shutters face away from you when you place them, so a panel spans across your view. Press C before placing to put it across the middle of the block or flush on its far side.",
-						"[b]Pieces:[/b] a {recipe:wattle_panel} is woven: lay willow rods down and weave them on poles. A {recipe:hurdle_door} is woven the same way. A {recipe:bark_panel} is birch bark on a pole frame; a {recipe:plank_door} and {recipe:plank_shutter} are boards on battens. Doors are two blocks tall. Press E on a door or shutter to open or shut it.",
+						"[b]Pieces:[/b] a {recipe:wattle_panel|wattle panel} is woven: lay willow rods down and weave them on poles; one weave makes four panels. A {recipe:hurdle_door} is woven the same way. A {recipe:bark_panel} is birch bark on a pole frame; a {recipe:plank_door} and {recipe:plank_shutter} are boards on battens. Doors are two blocks tall. Press E on a door or shutter to open or shut it.",
 						"[b]Double doors:[/b] place two doors side by side in the same wall, facing the same way, and they hang as a pair, hinged on their outer sides: E on either opens or shuts both. Two shutters side by side pair the same way. A third beside a pair hangs on its own.",
 						"Full solid blocks (dirt, sod, rubble) make walls too. Every wall piece keeps out air and heat; an open door or shutter doesn't. Better-made pieces insulate better, and green wood less well. A wall two blocks thick insulates better."
 					]
@@ -1244,6 +1260,9 @@
 		"crucible": "Pit-fire an {item:unfired_crucible}: see {entry:fireclay|fireclay and the crucible}.",
 		"fireclay_pot": "Pit-fire an {item:unfired_fireclay_pot}: see {entry:fireclay|fireclay and the crucible}.",
 		"fireclay_brick": "Pit-fire an {item:unfired_fireclay_brick}: see {entry:fireclay|fireclay and the crucible}.",
+		"quicklime": "Burn {item:limestone_rubble} in an {entry:kiln|updraft kiln} with a hot fire.",
+		"lime_putty": "Stir {item:quicklime} into water (open water, or water you carry): see {entry:kiln|the kiln and lime}.",
+		"limewash": "Stir {item:lime_putty} into water (open water, or water you carry): see {entry:kiln|the kiln and lime}.",
 		"birch_syrup": "Boil birch sap down in a pot or tub: see {entry:birch_sap|birch sap and syrup}.",
 		"propolis": "Bees seal their hive with this resin. Each honeycomb you take comes with a lump. Chew it (eat it) to help your health recover, or work it into seams like pitch to seal a container.",
 		"crayfish_cooked": "Cook {item:crayfish_raw} on a {entry:fire|fire}.",

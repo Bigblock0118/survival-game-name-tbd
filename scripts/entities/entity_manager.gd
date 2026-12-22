@@ -293,6 +293,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 		"plant":
 			return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.7, 0.8))
 		"fire":
+			if e.has("kiln"):
+				return Kiln.aabb(e)   # an updraft kiln built round the pit
 			return AABB(p - Vector3(0.35, 0, 0.35), Vector3(0.7, 0.3, 0.7))
 		"woodpile":
 			return AABB(p - Vector3(0.45, 0, 0.3), Vector3(0.9, Woodpiles.height(e) + (0.15 if Charcoal.has_cover(e) else 0.0), 0.6))
@@ -343,6 +345,8 @@ func colliders_near(pos: Vector3) -> Array:
 				var e: Dictionary = entities[id]
 				if e["type"] == "tree" or e["type"] == "stump":
 					out.append(aabb_of(e))
+				elif e["type"] == "fire" and e.has("kiln") and Kiln.stage(e) >= 1:
+					out.append(aabb_of(e))   # an updraft kiln's brick walls
 	Systems.add_colliders(self, pos, out)   # registered systems' solid parts (a rope bridge's deck)
 	return out
 

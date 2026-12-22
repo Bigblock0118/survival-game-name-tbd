@@ -97,7 +97,14 @@
 		"CLAY_PACKED_DRY_STONE_BASALT": {"all": ["dry_stone_clay_basalt"]},
 		"CLAY_PACKED_DRY_STONE_OBSIDIAN": {"all": ["dry_stone_clay_obsidian"]},
 		"PACKED_GRAVEL": {"top": ["packed_gravel"], "side": ["loose_gravel"], "bottom": ["loose_gravel"]},
-		"COB": {"all": ["cob"]}
+		"COB": {"all": ["cob"]},
+		"PLASTERED_WALL": {"all": ["lime_plaster"]},
+		"LIMEWASHED_WALL": {"all": ["limewash"]},
+		"PLASTERED_LOG_WALL": {"top": ["log_wall_top"], "side": ["lime_plaster"], "bottom": ["log_wall_top"]},
+		"LIMEWASHED_LOG_WALL": {"top": ["log_wall_top"], "side": ["limewash"], "bottom": ["log_wall_top"]},
+		"BRICK_WALL": {"top": ["brick_wall_top"], "side": ["brick_wall_side"], "bottom": ["brick_wall_top"]},
+		"LOOSE_BRICKS": {"all": ["loose_bricks"]},
+		"LIMEWASHED_BRICK_WALL": {"all": ["brick_wall_limewashed"]}
 	},
 	"_entities_note": "Trees and plants, drawn by EntityViews: bark.<species> on trunks, branches, stumps and logs; foliage.<species> on crowns (needles or leaves); card.<species> is a cut-out leaf spray (RGBA) on the crossed cards that make up crown clumps; plant.<species> is a cut-out sprite (RGBA) on crossed quads, and plant.<species>_<stage> a list of look variants for one growth stage (PlantGrowth; drawn instead when present); endgrain.<species> is the cut face of logs and stumps (a disc filling the tile, bark rim at the edge); surface.<name> is a coloured surface for built pieces (fire pits, racks, woodpiles, vessels, workpieces), and detail.<name> a neutral grey (mean about 0.8) that the item colour tints on items lying on the ground.",
 	"entities": {
@@ -580,6 +587,11 @@
 		"fireclay_pot": "fireclay_pot",
 		"unfired_fireclay_brick": "unfired_fireclay_brick",
 		"fireclay_brick": "fireclay_brick",
+		"quicklime": "quicklime",
+		"lime_putty": "lime_putty",
+		"lime_mortar": "lime_mortar",
+		"lime_plaster": "lime_plaster",
+		"limewash": "limewash",
 		"bark_box": "bark_box",
 		"acorns": "acorns",
 		"fish_dried": "fish_dried",

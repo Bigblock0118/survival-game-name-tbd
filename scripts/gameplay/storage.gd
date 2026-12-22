@@ -420,6 +420,8 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 	var dt := hours / slices
 	var before := Spoilage._tags(stacks)
 	var mult := spoil_mult(e)
+	if a.world != null:
+		mult *= LimeWash.spoil_mult(a.world, e["pos"])   # a limewashed room keeps food cleaner
 	for i in slices:
 		var t := now_h - hours + (i + 0.5) * dt
 		var m := Spoilage.temp_mult(keep_air_c(place, t)) * mult

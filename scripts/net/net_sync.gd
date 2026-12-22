@@ -37,6 +37,8 @@ var _player_sent := {}   # pid -> the player as last sent, without PLAYER_SKIP (
 var _state_hash := {}    # key -> hash last sent
 var _state_sent := {}    # DELTA_KEYS key -> its saved form as last sent (a copy), so the next send is a delta
 var _animal_hash := {}   # animal id -> hash of all but its pos and yaw, last seen by note_animals()
+var _trails_whole := true   # send the trails state whole at its next change (no client has a copy to change yet)
+var _trails_top := {}       # the trails state's single values ("fade_h", "seeded") as last sent
 const FAST_ANIMALS := 40      # animals a fast packet (24 bytes each), under the MTU
 const FAST_ANIMAL_M := 256.0  # animals sent to a player only within this
 var _state_next := {}    # key -> msec of the next check
@@ -65,6 +67,7 @@ func start() -> void:
 	entities.entities_reloaded.connect(rebase)
 	entities.generated_added.connect(_on_generated)
 	entities.generated_unloaded.connect(_on_unloaded)
+	Trails.track_changes(authority.trails)
 	rebase()
 
 
@@ -73,6 +76,7 @@ func stop() -> void:
 		return
 	running = false
 	world.net_track = false
+	Trails.stop_tracking(authority.trails)
 	entities.entity_added.disconnect(_on_added)
 	entities.entity_changed.disconnect(_on_changed)
 	entities.entity_removed.disconnect(_on_removed)
@@ -100,9 +104,11 @@ func rebase() -> void:
 		_player_hash[pid] = player_hash(authority.players[pid])
 	_state_hash.clear()
 	_state_sent.clear()
-	var st := shared_state()
-	for k in st:
-		_state_hash[k] = (st[k] as Dictionary).hash()
+	_trails_whole = true
+	_note_trails_top()
+	for k in STATE_EVERY_MS:
+		if k != "trails":   # trails go by the columns Trails notes (question 2091), not a hash of the whole
+			_state_hash[k] = shared_part(k).hash()
 
 
 ## Hash every entity, so the sweep can find changes made without a signal.
@@ -127,6 +133,7 @@ func _hash_all() -> void:
 func resend_whole() -> void:
 	_state_sent.clear()
 	_player_sent.clear()
+	_trails_whole = true
 
 
 func _on_added(id: int, _animate: bool) -> void:
@@ -272,6 +279,9 @@ func collect(now_ms: int, sweep := true) -> Dictionary:
 		var sv := {}
 		var sd := {}
 		for k in due:
+			if k == "trails":
+				_trails_check(sv, sd)
+				continue
 			var part := shared_part(k)
 			var h: int = part.hash()
 			if int(_state_hash.get(k, 0)) != h:
@@ -292,6 +302,71 @@ func collect(now_ms: int, sweep := true) -> Dictionary:
 			out["state_d"] = sd
 	FrameTimes.add(CoopBench.FT_STATE, t0)
 	return out
+
+
+## The trails state's check (question 2091, Block chose (a), 2026-12-22):
+## a change made of the columns `Trails` noted since the last check, in
+## `StateDelta` form so clients and `NetInterest` read it as before. The old
+## check copied, hashed and compared the whole state every 4 s, which grew
+## with the land covered (about 43 ms on Block's long-played co-op world).
+## The state goes whole when no client has a copy to change (just after
+## hosting starts or a player joins) or a load replaced it (not tracked).
+func _trails_check(sv: Dictionary, sd: Dictionary) -> void:
+	var t: Dictionary = authority.trails
+	var notes = Trails.take_changes(t)
+	var changed := notes == null
+	var n := {}
+	if notes != null:
+		for part in notes:
+			var cols: Dictionary = notes[part]
+			if cols.is_empty():
+				continue
+			var cur: Dictionary = t.get(part, {})
+			var s := {}
+			var d := []
+			for k in cols:
+				if cur.has(k):
+					var v = cur[k]
+					s[k] = v.duplicate() if typeof(v) == TYPE_ARRAY else v
+				else:
+					d.append(k)
+			var pn := {}
+			if not s.is_empty():
+				pn["s"] = s
+			if not d.is_empty():
+				pn["d"] = d
+			n[part] = pn
+			changed = true
+	var top := {}
+	for key in ["fade_h", "seeded"]:
+		if t.has(key):
+			var v = t[key]
+			var o = _trails_top.get(key)
+			if typeof(o) != typeof(v) or o != v:
+				top[key] = v
+	if not changed and top.is_empty():
+		return
+	if notes == null:
+		Trails.track_changes(t)   # replaced whole (a load): note its changes from now on
+	if _trails_whole or notes == null:
+		sv["trails"] = Trails.to_save(t)
+		_trails_whole = false
+	else:
+		var out := {}
+		if not top.is_empty():
+			out["s"] = top
+		if not n.is_empty():
+			out["n"] = n
+		sd["trails"] = out
+	_note_trails_top()
+
+
+## Remember the trails state's single values as sent (or as clients have them).
+func _note_trails_top() -> void:
+	_trails_top.clear()
+	for key in ["fade_h", "seeded"]:
+		if authority.trails.has(key):
+			_trails_top[key] = authority.trails[key]
 
 
 func _sweep_slice() -> void:

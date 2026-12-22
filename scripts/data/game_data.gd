@@ -1655,6 +1655,8 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 	# name that doesn't exist would only make the use do nothing in play.
 	if d.has("dry_stone") and voxel_id(str(d["dry_stone"])) < 0:
 		_err.call(w, "dry_stone '%s' is not a voxel material" % d["dry_stone"])
+	if d.has("fit_with") and not items().has(str(d["fit_with"])):
+		_err.call(w, "fit_with '%s' is not an item" % d["fit_with"])
 	var finishes = d.get("finish", [])
 	if typeof(finishes) != TYPE_ARRAY:
 		_err.call(w, "finish must be a list of {onto, makes, per_block}")
