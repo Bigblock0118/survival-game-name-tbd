@@ -103,59 +103,83 @@ vec3 layer_sample(int k, vec2 uv, vec2 gx, vec2 gy, vec3 turn) {
 	return textureGrad(blocks, vec3(u, lay), dx, dy).rgb;
 }
 
+// The next base-5 digit of an edge code (a wear 0..4), taken off `c`.
+float code_digit(inout float c) {
+	float q = floor(c / 5.0 + 0.01);
+	float d = c - q * 5.0;
+	c = q;
+	return floor(d + 0.5);
+}
+
+// 1.0 in the slot of wear w (1 grass, 2 trodden, 3 trail, 4 packed), else 0.
+vec4 wear_pick(float w) {
+	return vec4(abs(w - 1.0) < 0.5 ? 1.0 : 0.0, abs(w - 2.0) < 0.5 ? 1.0 : 0.0,
+		abs(w - 3.0) < 0.5 ? 1.0 : 0.0, abs(w - 4.0) < 0.5 ? 1.0 : 0.0);
+}
+
+// A corner joint (question 2060): where two tops of a path meet only at a
+// corner, the path runs on across it in a band BRIDGE_HW either side of the
+// line between them, so a path one block wide along a diagonal reads as one
+// band, not patches touching at points. At corner `cn` (0 or 1 in x and z) of
+// a top of wear `o`, with its two sides there worn `a` and `b` and the top
+// across the corner `cv`: a less worn top whose two sides are the path (and
+// the top across is its own ground) lets the band in (`own_d` its distance
+// into the band, `band` the path's distance, `dc` the far top kept out of
+// it); a path top whose corner neighbour is the path and two sides the other
+// ground keeps that ground out of the band (`d1`, `d2`). Both sides of an
+// edge work out the same. Selects only, as in fragment() (question 2070).
+void corner_joint(vec2 f, vec2 cn, float o, float a, float b, float cv,
+		inout float d1, inout float d2, inout float dc, inout float own_d, inout vec4 band) {
+	vec2 d = (cn * 2.0 - 1.0) * 0.70710678;
+	bool joint = abs(cv - o) < 0.5 && abs(a - b) < 0.5 && a > 0.5;
+	bool bridge = joint && a > o + 0.5 && a > 1.5;
+	bool keep_out = joint && a < o - 0.5 && o > 1.5;
+	float perp = dot(cn - f, d);
+	float inner = BRIDGE_HW - perp;
+	own_d = bridge ? max(own_d, inner) : own_d;
+	band = bridge ? min(band, mix(vec4(9.0), vec4(max(0.0, -inner)), wear_pick(a))) : band;
+	dc = bridge ? max(dc, perp + BRIDGE_HW) : dc;
+	d1 = keep_out ? max(d1, BRIDGE_HW - dot(f - cn, vec2(d.x, -d.y))) : d1;
+	d2 = keep_out ? max(d2, BRIDGE_HW - dot(f - cn, vec2(-d.x, d.y))) : d2;
+}
+
 vec3 path_edge(vec3 own, vec2 uv, vec2 gx, vec2 gy, float code, vec3 turn) {
 	float c = code - 1.0;
-	float q = floor(c / 5.0 + 0.01);
-	int own_w = int(c - q * 5.0 + 0.5);
-	c = q;
-	int lv[8];
-	for (int i = 0; i < 8; i++) {
-		q = floor(c / 5.0 + 0.01);
-		lv[i] = int(c - q * 5.0 + 0.5);
-		c = q;
-	}
+	float own_lv = code_digit(c);
+	// The eight neighbours: +x, -x, +z, -z, +x+z, -x+z, +x-z, -x-z.
+	float l0 = code_digit(c);
+	float l1 = code_digit(c);
+	float l2 = code_digit(c);
+	float l3 = code_digit(c);
+	float l4 = code_digit(c);
+	float l5 = code_digit(c);
+	float l6 = code_digit(c);
+	float l7 = code_digit(c);
 	vec2 f = fract(world_pos.xz);
 	vec2 g = 1.0 - f;
-	float dist[8] = float[8](g.x, f.x, g.y, f.y, length(g), length(vec2(f.x, g.y)), length(vec2(g.x, f.y)), length(f));
-	// Corner joints (question 2060): where two tops of a path meet only at a
-	// corner, the path runs on across the corner in a band BRIDGE_HW either
-	// side of the line between them, so a path one block wide along a
-	// diagonal reads as one band, not patches touching at points. A less worn
-	// top whose two sides at a corner are the path (and the top across the
-	// corner is its own ground) lets the band in; a path top whose corner
-	// neighbour is the path and two sides there the other ground keeps that
-	// ground out of the band. Both sides of a block's edge work out the same.
+	float d0 = g.x;
+	float d1 = f.x;
+	float d2 = g.y;
+	float d3 = f.y;
+	float d4 = length(g);
+	float d5 = length(vec2(f.x, g.y));
+	float d6 = length(vec2(g.x, f.y));
+	float d7 = length(f);
 	float own_d = 0.0;
 	vec4 band = vec4(9.0);
-	for (int ci = 0; ci < 4; ci++) {
-		int i = 4 + ci;
-		int s1 = (ci == 0 || ci == 2) ? 0 : 1;
-		int s2 = ci < 2 ? 2 : 3;
-		int k = lv[s1];
-		if (lv[i] != own_w || lv[s2] != k || k == 0) {
-			continue;
-		}
-		vec2 cn = vec2(s1 == 0 ? 1.0 : 0.0, s2 == 2 ? 1.0 : 0.0);
-		vec2 d = (cn * 2.0 - 1.0) * 0.70710678;
-		if (k > own_w && k >= 2) {
-			float b = BRIDGE_HW - dot(cn - f, d);
-			own_d = max(own_d, b);
-			band[k - 1] = min(band[k - 1], max(0.0, -b));
-			dist[i] = max(dist[i], dot(cn - f, d) + BRIDGE_HW);
-		} else if (k < own_w && own_w >= 2) {
-			dist[s1] = max(dist[s1], BRIDGE_HW - dot(f - cn, vec2(d.x, -d.y)));
-			dist[s2] = max(dist[s2], BRIDGE_HW - dot(f - cn, vec2(-d.x, d.y)));
-		}
-	}
-	vec4 dl = band;
-	dl[own_w - 1] = min(dl[own_w - 1], own_d);
-	for (int i = 0; i < 8; i++) {
-		if (lv[i] > 0) {
-			int k = lv[i] - 1;
-			dl[k] = min(dl[k], dist[i]);
-		}
-	}
-	float own_lv = float(own_w);
+	corner_joint(f, vec2(1.0, 1.0), own_lv, l0, l2, l4, d0, d2, d4, own_d, band);
+	corner_joint(f, vec2(0.0, 1.0), own_lv, l1, l2, l5, d1, d2, d5, own_d, band);
+	corner_joint(f, vec2(1.0, 0.0), own_lv, l0, l3, l6, d0, d3, d6, own_d, band);
+	corner_joint(f, vec2(0.0, 0.0), own_lv, l1, l3, l7, d1, d3, d7, own_d, band);
+	vec4 dl = min(band, mix(vec4(9.0), vec4(own_d), wear_pick(own_lv)));
+	dl = min(dl, mix(vec4(9.0), vec4(d0), wear_pick(l0)));
+	dl = min(dl, mix(vec4(9.0), vec4(d1), wear_pick(l1)));
+	dl = min(dl, mix(vec4(9.0), vec4(d2), wear_pick(l2)));
+	dl = min(dl, mix(vec4(9.0), vec4(d3), wear_pick(l3)));
+	dl = min(dl, mix(vec4(9.0), vec4(d4), wear_pick(l4)));
+	dl = min(dl, mix(vec4(9.0), vec4(d5), wear_pick(l5)));
+	dl = min(dl, mix(vec4(9.0), vec4(d6), wear_pick(l6)));
+	dl = min(dl, mix(vec4(9.0), vec4(d7), wear_pick(l7)));
 	float nz = edge_noise(world_pos.xz) * 2.0 - 1.0;
 	vec4 score = dl - EDGE_FRAY * nz * vec4(1.0, 2.0, 3.0, 4.0);
 	int best = 0;
@@ -196,42 +220,21 @@ void fragment() {
 	bool turned = top && voff >= TURN_CODE && !diag;
 	float edge_code = mirror ? voff - TURN_CODE * 3.0 : (diag ? voff - TURN_CODE * 2.0 : (turned ? voff - TURN_CODE : voff));
 	vec3 turn = vec3(turned ? 1.0 : 0.0, diag ? 1.0 : 0.0, mirror ? 1.0 : 0.0);
-	vec2 flip = vec2(1.0, mirror ? -1.0 : 1.0);
+	// The own wear (the code's last base-5 digit, 1 grass .. 4 packed). Grass
+	// carries a diagonal only for a band of path across its corner (question
+	// 2060) and keeps its own texture as drawn.
+	float own_c = edge_code - 1.0;
+	float own_wear = own_c - floor(own_c / 5.0 + 0.01) * 5.0;
+	vec2 flip = vec2(1.0, (mirror && own_wear > 1.5) ? -1.0 : 1.0);
 	vec2 tuv = turned ? vec2(uv.y, -uv.x) : uv * flip;
 	// Gradients taken outside the branch: a 2x2 pixel block can straddle faces.
 	vec2 uv_dx = dFdx(uv);
 	vec2 uv_dy = dFdy(uv);
-<<<<<<< HEAD
-	vec2 tuv_dx = uv_dx;
-	vec2 tuv_dy = uv_dy;
-	float tlayer = layer;
-	if (mode == 1) {
-		tuv = vec2(uv.y, -uv.x);
-		tuv_dx = vec2(uv_dx.y, -uv_dx.x);
-		tuv_dy = vec2(uv_dy.y, -uv_dy.x);
-	} else if (mode >= 2) {
-		// The own wear's diagonal layer: the shift of the wear this top is.
-		// Grass has none, and keeps its texture as drawn: a grass top only
-		// carries a diagonal for the band of path across its corner.
-		float own_wear = floor(mod(edge_code - 1.0, 5.0) + 0.5);
-		tlayer = layer + worn_diag_shift[int(own_wear) - 1];
-		if (mode == 3 && own_wear > 1.5) {
-			tuv.y = -uv.y;
-			tuv_dx.y = -uv_dx.y;
-			tuv_dy.y = -uv_dy.y;
-		}
-	}
-	vec3 tex = textureGrad(blocks, vec3(tuv, tlayer), tuv_dx, tuv_dy).rgb;
-=======
 	vec2 tuv_dx = turned ? vec2(uv_dx.y, -uv_dx.x) : uv_dx * flip;
 	vec2 tuv_dy = turned ? vec2(uv_dy.y, -uv_dy.x) : uv_dy * flip;
-	// The own wear's diagonal layer: the shift of the wear this top is (the
-	// code's last base-5 digit, 2 trodden, 3 trail, 4 packed).
-	float own_c = edge_code - 1.0;
-	float own_wear = own_c - floor(own_c / 5.0 + 0.01) * 5.0;
+	// The own wear's diagonal layer: the shift of the wear this top is.
 	float own_shift = own_wear > 3.5 ? worn_diag_shift.w : (own_wear > 2.5 ? worn_diag_shift.z : (own_wear > 1.5 ? worn_diag_shift.y : 0.0));
 	vec3 tex = textureGrad(blocks, vec3(tuv, layer + (diag ? own_shift : 0.0)), tuv_dx, tuv_dy).rgb;
->>>>>>> origin/main
 	if (n.y > 0.5 && voff >= 1.0) {
 		tex = path_edge(tex, uv, uv_dx, uv_dy, edge_code, turn);
 	}

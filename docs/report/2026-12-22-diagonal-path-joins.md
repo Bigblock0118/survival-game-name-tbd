@@ -14,7 +14,8 @@ Branch `claude/project-thread-ga6uoq`. Previews in `diagonal-paths/` in the proj
 
 ## What changed
 
-- `blocks.gdshader` `path_edge`: corner joints. Where a top's two sides at a corner are worn alike and more than it, and the top across the corner is its own ground, the path's band (`BRIDGE_HW` 0.42 m either side of the line through the corner) comes in over that corner; a path top at such a joint keeps the other ground out of the band, so both sides of an edge agree.
+- `blocks.gdshader` `path_edge`: corner joints, written with selects and four fixed corner steps (`corner_joint`, `code_digit`, `wear_pick`) and no whole-number branches or worked-out array indexes, like main's `fragment()` after the AMD driver resets (question 2070). Where a top's two sides at a corner are worn alike and more than it, and the top across the corner is its own ground, the path's band (`BRIDGE_HW` 0.42 m either side of the line through the corner) comes in over that corner; a path top at such a joint keeps the other ground out of the band, so both sides of an edge agree.
+  Not yet run on an AMD card (question 2071 asks for a run on Kyle's before this merges).
 - `ChunkMesher._band_mode`: the less worn top at a joint carries the band's diagonal, so the band reads the diagonal drawing; grass keeps its own texture as drawn (the fragment shader no longer mirrors grass for a north-east mark).
 - `VoxelWorld._diagonal_edges` and `ChunkMesher._pad`: the snapshot carries the diagonal chunks' edge columns (16 block states each, with a dug block's cells), read without filling a chunk; `_mark_edit` redraws the chunk across a corner column.
 - No save change, no new data or art.
