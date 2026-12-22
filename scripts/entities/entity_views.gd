@@ -383,6 +383,8 @@ func _rebuild_tiles(all := false) -> void:
 	var t0 := Time.get_ticks_usec()
 	_tile_budget_us = FrameBudget.take(TILE_BUDGET_US)   # from the frame's shared background budget
 	for i in want.size():
+		if all:
+			LoadProgress.at(float(i) / want.size())
 		if not all and i > 0 and Time.get_ticks_usec() - t0 >= _tile_budget_us:
 			break
 		# A tile of trees not drawn before builds each tree's shape first
@@ -1131,8 +1133,10 @@ func _tree_model_xf(e: Dictionary, _mp: String = "") -> Transform3D:
 ## now, behind the loading screen: loaded the first time one came near the
 ## camera, each held that frame for 50-150 ms.
 static func prewarm_models() -> void:
-	for key in BlockTextures.model_keys():
-		var k := String(key)
+	var keys: Array = BlockTextures.model_keys()
+	for i in keys.size():
+		var k := String(keys[i])
+		LoadProgress.at(0.5 * i / keys.size())
 		if not (k.begins_with("tree.") or k.begins_with("plant.") or k.begins_with("item.")):
 			continue
 		if k.begins_with("item.") and VoxelItems.has_model(k.trim_prefix("item.")):
@@ -1145,15 +1149,19 @@ static func prewarm_models() -> void:
 				if k.begins_with("tree."):
 					ModelMeshes.merged(str(p))
 					for gp in TreeGirth.all_paths(str(p), m.get("girth", [])):
+						LoadProgress.at(0.0)
 						TreeGirth.positions(gp)   # every trunk thickness's points, for the cut and the fall
 					if str(p) == str((m["near"] as Array)[0]):
 						TreeBark.profile(str(p))   # the trunk's measure, for sap taps (question 1030)
 				else:
 					ModelMeshes.mesh(str(p))
-	for id in VoxelItems.ids():
-		VoxelItems.mesh(id)   # the voxel ground items, built from boxes
+	var ids: Array = VoxelItems.ids()
+	for i in ids.size():
+		LoadProgress.at(0.5 + 0.4 * i / ids.size())
+		VoxelItems.mesh(ids[i])   # the voxel ground items, built from boxes
 	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
 	for v in Systems.view_scripts():
+		LoadProgress.at(0.9)
 		v.prewarm()   # registered systems' parts (mills, shafts, machines), built from voxel cubes
 
 

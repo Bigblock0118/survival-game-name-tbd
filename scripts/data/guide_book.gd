@@ -154,9 +154,12 @@ static func _index() -> Dictionary:
 		if cached.get("key", "") == key:
 			return cached
 	var pages := {}
-	for p in all_pages():
+	var order := all_pages()
+	for i in order.size():
+		var p: String = order[i]
+		LoadProgress.at(float(i) / order.size())
 		pages[p] = {"title": title(p).to_lower(), "text": plain(p).to_lower()}
-	var idx := {"key": key, "pages": pages, "order": all_pages()}
+	var idx := {"key": key, "pages": pages, "order": order}
 	Engine.set_meta(meta, idx)
 	return idx
 

@@ -30,4 +30,5 @@ It isn't tied to a milestone; it serves the M6 playtest, like the options menu.
   - **Save when the window closes (decided by Block, 2026-12-19, question 752):** built; the title bar's X saves the world first, like Esc → Quit game.
   - **Rolling autosaves (decided by Block, 2026-12-19, question 753):** built; each world keeps its last 3 autosaves, listed under Load game's Older saves.
   - **Host from the menu (decided by Block, 2026-12-19, question 754):** built; New game and Load game have a "Host for co-op" switch (name and port); hosting from Esc → Co-op stays too.
+  - **A loading screen like the main menu (asked for by Kyle, 2026-12-22):** built, first draft; the campfire, the logo, the world's name, a glowing progress bar and tips while a world is made, loaded or joined (`docs/design/loading-screen.md`).
 - **Next:** nothing planned; Block may send a sharper picture or video (the first is 736 by 384) or his own logo art, which replace the files in `assets/ui/` by name.
