@@ -74,6 +74,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Pottery`
 - `Predators`
 - `Raiders`
+- `Reaping` (the sickle's sweep of stands and shattering cereal ears; called from `Interactions`)
 - `Resin`
 - `Roofs`
 - `SapTaps`
