@@ -92,12 +92,21 @@ static func run(t, site: Vector3i) -> void:
 	CookViews.build({"cook": [{"item": "fish_raw", "done_h": 0.0}, {"item": "bird_egg", "done_h": 0.0}, {"item": "meat_cooked", "done_h": 0.2, "cooked": true}]}, root, "")
 	var with_spit := root.get_node_or_null("Spit") != null and root.get_child_count() == 4
 	var ranged := true
+	var shadowless := true
 	for c in root.get_children():
 		if (c as GeometryInstance3D).visibility_range_end <= 0.0:
 			ranged = false
+		if (c as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			shadowless = false
 	root.free()
 	t.check(no_spit and with_spit, "each portion draws its model; the spit and its posts only when fish or meat is on")
 	t.check(ranged, "food on a fire stops being drawn past %s" % Units.length(CookViews.DRAW_M))
+	# Food sits in the firelight: it casts no shadow, and the light drops
+	# below the spit while something hangs on it (Kyle, 2026-12-22).
+	var ly_spit := CookViews.light_y({"cook": [{"item": "meat_raw", "done_h": 0.0}]})
+	var ly_stone := CookViews.light_y({"cook": [{"item": "bird_egg", "done_h": 0.0}]})
+	t.check(shadowless and ly_spit < CookViews.SPIT_Y - 0.1 and ly_stone == CookViews.LIGHT_Y and CookViews.light_y({}) == CookViews.LIGHT_Y,
+		"food and the spit cast no shadow, and the firelight sits under the spit while food hangs on it (%.2f, %.2f)" % [ly_spit, ly_stone])
 
 	# Browning halfway, and the fire redrawn (and synced) when it starts.
 	var cm := float(Fires.cfg()["cook_minutes"]) / 60.0
