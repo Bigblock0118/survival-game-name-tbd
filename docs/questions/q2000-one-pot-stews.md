@@ -15,6 +15,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-22, on a card): (a), meal or flour thickens it and keeps the broth in.** Built that way.
 2003. **How long should stew keep?** Built: like porridge, fresh a day and rotten a day later (`spoil` on the `stew` item).
       A lidded pot left by a warm fire could keep it longer.
-      Open; not asked yet.
+      **Answered by Block (2026-12-22, on a card): longer in a lidded pot: fresh a day and rotten a day later as built, but stew left in a lidded pot by a warm fire keeps a few days longer.** Not built yet.
 2004. **Should a stew portion need a bowl to be carried, not just to be eaten?** Built: like porridge, the portions are carried freely and a bowl is needed only to eat (`eat_from_bowl`).
       Open; not asked yet.
