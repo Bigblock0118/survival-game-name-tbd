@@ -53,6 +53,9 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		var hx: Dictionary = FireHardening.list(e)[FireHardening.list(e).size() - 1]
 		b.acts.append(["E", {"hardened": "Take the hardened stick off", "charred": "Take the charring stick off"}.get(
 			FireHardening.state_of(float(hx["h"])), "Take the stick off (not done yet)"), true])
+	elif Boiling.boiled_count(e) > 0 and Stews.is_stew(e["pot"]["food"][0]):
+		var bw := Stews.bowl_refusal(c.authority, c.pid, e["pot"]["food"])   # question 2004
+		b.acts.append(["E", "Ladle the stew into your bowls" if bw == "" else "Ladle the stew: carry a bowl for each portion", bw == ""])
 	elif Boiling.boiled_count(e) > 0:
 		b.acts.append(["E", "Take the boiled food out of the pot", true])
 	elif Boiling.has_pot(e) and (e["pot"]["food"] as Array).is_empty():

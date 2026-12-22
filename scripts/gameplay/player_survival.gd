@@ -317,7 +317,7 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	var v := a.vitals(pid)
 	var meal := Stews.food_of_stack(st)   # a stew's own values, else the item's
 	var why := Survival.refuse_eat(v, item, meal)
-	if why == "":
+	if why == "" and not Stews.in_bowl(st):   # a portion ladled into a bowl is eaten from it
 		why = Bowls.eat_refusal(a, pid, item)
 	if why != "":
 		return a._fail(pid, why)
@@ -325,6 +325,7 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	var bad := Spoilage.spoiled(st)
 	var name := Spoilage.display_name(st, Mushrooms.name_for(a, pid, item) if Mushrooms.is_mushroom(item) else ItemDefs.stack_name(st)).to_lower()
 	Inventory.remove(a.inventory(pid), addr, 1)
+	Stews.return_bowl(a, pid, addr, st)   # the empty bowl stays in your hand (question 2004)
 	Survival.eat(v, item, worth, meal)
 	var kcal := float(meal["kcal"]) * worth
 	if bad > 0.0:

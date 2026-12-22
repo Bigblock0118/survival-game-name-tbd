@@ -15,6 +15,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-22, on a card): (a), meal or flour thickens it and keeps the broth in.** Built that way.
 2003. **How long should stew keep?** Built: like porridge, fresh a day and rotten a day later (`spoil` on the `stew` item).
       A lidded pot left by a warm fire could keep it longer.
-      **Answered by Block (2026-12-22, on a card): longer in a lidded pot: fresh a day and rotten a day later as built, but stew left in a lidded pot by a warm fire keeps a few days longer.** Not built yet.
+      **Answered by Block (2026-12-22, on a card): longer in a lidded pot: fresh a day and rotten a day later as built, but stew left in a lidded pot by a warm fire keeps a few days longer.** Built (pull request 509): stew in a lidded fired clay pot on a fire that still heats it (flames or embers) spoils at `kept_hot_mult` (a quarter) of the usual rate whatever the warmth, so it stays fresh about four days; open, or once the fire is out, it spoils as before.
 2004. **Should a stew portion need a bowl to be carried, not just to be eaten?** Built: like porridge, the portions are carried freely and a bowl is needed only to eat (`eat_from_bowl`).
-      **Answered by Block (2026-12-22, on a card): yes, each stew portion carried needs a bowl, so stew stays by the pot unless you have bowls.** Not built yet.
+      **Answered by Block (2026-12-22, on a card): yes, each stew portion carried needs a bowl, so stew stays by the pot unless you have bowls.** Built (pull request 509): E ladles one portion into each bowl carried, in the bowl's slot; portions in bowls never stack; eating one leaves the empty bowl in its slot, and stew that rots in its bowl is tipped out.
