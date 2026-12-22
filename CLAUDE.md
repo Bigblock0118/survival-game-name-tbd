@@ -66,6 +66,16 @@ Don't work from a general idea of what a survival game needs.
 - **If the code and the plan disagree,** `ROADMAP.md` and this file say what is intended.
   When the code or `REPORT.md` doesn't match them, point out the mismatch instead of silently picking one.
 
+## Design direction: feature expansion (Block, 2026-12-22)
+
+Block's current direction for Stone and Embers is a balanced combination of survival, crafting, building and exploration; lightweight, believable world simulation; and progression balanced between realism and enjoyable gameplay. Use docs/roadmap/feature-expansion.md as the proposal backlog and dependency guide.
+
+- Prefer features that connect existing systems and create meaningful choices over isolated content or extra survival meters.
+- Keep simulation lightweight: use regional or event-driven updates, avoid ticking every distant entity, and preserve the Low hardware target and short-frame rules below.
+- Preserve technology/process-based progression; do not introduce generic XP levels as a substitute.
+- Treat ideas in the expansion backlog as proposals, not approved mechanics. Build only items Block or Kyle explicitly selects, and ask about open design questions rather than inventing answers.
+- Before proposing a new system, check the existing roadmap and open pull requests for overlap. Extend existing farming, preservation, husbandry, mills, mechanical power, exploration aids, water engineering and hauling work rather than creating parallel systems.
+
 ## Leave alone: what breaks the game or causes conflicts
 
 Everything else is open to change.
