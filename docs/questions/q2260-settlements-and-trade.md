@@ -22,6 +22,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-22, on a card): (a), routines near players and a catch-up.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
 
 2265. **Can people be harmed, and what does bad conduct cost?** Options: (a) **people can't be struck or hurt; taking from a settlement's stores or animals without trading costs standing, until they refuse to trade and send you off for a season or more** (recommended: keeps the game about survival and making, not fighting people, and conduct still matters); (b) people can be hurt and fight back, with raids both ways; (c) no standing at all, they always trade.
+      **Answered by Block (2026-12-22, on a card): (b), people can be hurt and fight back, and raids go both ways (settlements can raid players, and players them).** Recorded in `docs/roadmap/settlements-and-trade.md`; how fighting and raids work is still to decide; not built yet.
 
 2266. **In co-op, do players share their standing with a settlement?** Options: (a) **each player has their own standing, and a trade by one player gives the others a smaller share of its goodwill** (recommended: one player's theft doesn't shut out the rest, but a group that trades well is welcome together); (b) the whole group shares one standing; (c) each player's alone, with no share.
 
