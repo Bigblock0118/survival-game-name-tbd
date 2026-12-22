@@ -39,8 +39,15 @@ static func rmb(c: HintCtx, t: Dictionary, _st: Dictionary, item: String, _name:
 		return null
 	if t.get("kind", "") != "voxel":
 		return null
-	var p := Hoists.plan(c.world, t, c.entities)
+	var p := Hoists.plan(c.world, t, c.entities, Hoists.look_of(c.authority, c.pid, t))
 	if not p["ok"]:
 		return ["RMB", str(p["why"]), false]
-	var rope := Inventory.count_item(c.authority.inventory(c.pid), Hoists.ROPE) > 0
-	return ["RMB", "Hang the pulley here and let the rope down (%s)%s" % [Units.length((p["pos"] as Vector3).y - float(p["bottom"]), 1), "" if rope else ": carry a rope"], rope]
+	var inv := c.authority.inventory(c.pid)
+	var rope := Inventory.count_item(inv, Hoists.ROPE) > 0
+	var drop := Units.length((p["pos"] as Vector3).y - float(p["bottom"]), 1)
+	if p.has("tripod"):
+		var miss := Hoists.tripod_missing(inv)
+		if not rope and miss == "":
+			miss = "carry a rope"
+		return ["RMB", "Stand a pole tripod here and hang the pulley from it (%s)%s" % [drop, "" if miss == "" and rope else ": " + (miss if miss != "" else "carry a rope")], miss == "" and rope]
+	return ["RMB", "Hang the pulley here and let the rope down (%s)%s" % [drop, "" if rope else ": carry a rope"], rope]
