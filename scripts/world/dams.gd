@@ -194,7 +194,6 @@ static func settle_new(a: GameAuthority, c: Vector2i) -> void:
 ## With `need` (a Dictionary), a step whose flood reaches a chunk column
 ## not filled yet adds it there and changes nothing (the pool stays due).
 static func _step_pool(a: GameAuthority, id: int, need: Variant = null) -> void:
-	var w := a.world
 	var d: Dictionary = a.dams[id]
 	var cols: Dictionary = d["cols"]
 	var level := int(d["level"])

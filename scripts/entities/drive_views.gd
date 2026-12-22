@@ -109,7 +109,8 @@ static func _mover(rec: Dictionary, key: String, at: Vector3, axis: Vector3, lif
 ## The part-name suffix of a metal piece's turning part (".copper"), or "".
 static func _metal(e: Dictionary) -> String:
 	var it := str((e.get("stack", {}) as Dictionary).get("item", ""))
-	return ".copper" if it.begins_with("copper_") and has_part(("gear.cog" if str(e.get("kind", "")) == "gear" else "shaft") + ".copper") else ""
+	var key: String = {"gear": "gear.cog", "pulley": "pulley.wheel", "clutch": "clutch.rod"}.get(str(e.get("kind", "")), "shaft")
+	return ".copper" if it.begins_with("copper_") and has_part(key + ".copper") else ""
 
 
 ## Set a piece's speed, sending it to its parts only when it changed.
@@ -155,9 +156,10 @@ func build(e: Dictionary, root: Node3D) -> void:
 				var drive := {"parts": [], "rate": 0.0}
 				var driven := {"parts": [], "rate": 0.0}
 				frame.add_child(_node("clutch.frame", true))
-				frame.add_child(_mover(drive, "clutch.rod", pivot("clutch.rod"), Vector3.RIGHT))
-				frame.add_child(_mover(driven, "clutch.shaft", pivot("clutch.shaft"), Vector3.RIGHT))
-				var collar := _mover(driven, "clutch.collar", pivot("clutch.collar"), Vector3.RIGHT)
+				var cu := _metal(e)
+				frame.add_child(_mover(drive, "clutch.rod" + cu, pivot("clutch.rod"), Vector3.RIGHT))
+				frame.add_child(_mover(driven, "clutch.shaft" + cu, pivot("clutch.shaft"), Vector3.RIGHT))
+				var collar := _mover(driven, "clutch.collar" + cu, pivot("clutch.collar"), Vector3.RIGHT)
 				frame.add_child(collar)
 				var lever := Node3D.new()
 				lever.name = "lever"
@@ -169,7 +171,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 				_pose(rec)
 			"pulley":
 				frame.add_child(_node("bearings", true))
-				frame.add_child(_mover(rec, "pulley.wheel", pivot("pulley.wheel"), Vector3.RIGHT))
+				frame.add_child(_mover(rec, "pulley.wheel" + _metal(e), pivot("pulley.wheel"), Vector3.RIGHT))
 				if e.has("belt_stack") and e.has("belt_to"):
 					_belt(root, e)
 			_:

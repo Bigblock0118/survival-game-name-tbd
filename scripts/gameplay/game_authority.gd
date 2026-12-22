@@ -545,6 +545,7 @@ func _cure_pass(spread: bool) -> void:
 	Lights.burn_out(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
 	Souring.step_all(self, clock.hours - cured_until)
+	Dairy.step_all(self, clock.hours - cured_until)   # milk sours, whey goes off (question 420)
 	Husbandry.step_carried(self)
 	SapTaps.ferment_all(self)
 	Juicing.ferment_all(self)
@@ -1068,6 +1069,11 @@ func request_drink(pid: int, mc: Vector3i) -> Dictionary:
 ## Eat one portion of the food in slot `addr` ("" = the selected hotbar slot).
 func request_eat(pid: int, addr: String) -> Dictionary:
 	return PlayerSurvival.eat(self, pid, addr)
+
+
+## Study the raw mushroom in hand (I) and know its kind from then on (Mushrooms).
+func request_study_mushroom(pid: int) -> Dictionary:
+	return Mushrooms.study(self, pid)
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player

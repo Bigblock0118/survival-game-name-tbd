@@ -84,6 +84,12 @@ Block answered questions 1850, 1911, 1920 and 1921 on cards (2026-12-22); built 
 - The report also says whether the graphics card is integrated (for question 1912).
 - Question 1851 (shadow draws on High) still waits for an F10 run on today's `main`, as Block chose; nothing in this branch changes what is drawn.
 
+## Built: Low on integrated graphics (2026-12-22)
+
+- **A new player on integrated graphics starts on Low (Block, question 1912, 2026-12-22); any other card starts on Medium as before.**
+  Built on `claude/project-thread-7tsbfp-low-igpu` (`GameSettings.first_preset`); a preset the player has saved is kept, and F2 and the options menu change it as before.
+  Godot names the card's kind; a software renderer, a virtual card or one it can't name starts on Medium.
+
 ## Test machines
 
 The machines Block has, and the tier each one stands for:

@@ -226,9 +226,11 @@ Systems, one file each:
 - [Lying snow and ice](docs/design/snow-and-ice.md): lying snow, pond ice, frozen traps, snow and ice views.
 - [Maps](docs/design/maps.md): map tiers, marking, reading, the live bark and slab minimaps, wear, how a page is drawn (`MapSurface`, `MapCanvas`), named signs (`MapSigns`).
 - [Mechanical power: shafts, gears, belts and machines](docs/design/mechanical-power.md): shafts, gear boxes, clutches and rope belts carrying a mill's power to the stamp mill, trip hammer, saw mill, mill bellows, threshing drum and rope walk, the clutch lifting a grinding mill's stones out of gear (`DriveTrain`, `Machines`, `DriveViews`).
+- [Milk souring, curds and cheese](docs/design/dairy.md): milk souring by temperature, soured milk curdled by the boil, curds strained through cloth, young cheese pressed in the hands and aged on the rack or smoked (`Dairy`).
 - [Mills: waterwheels and windmills](docs/design/mills.md): the waterwheel mill and post windmill grinding grain by water or wind power, their voxel models and turning parts (`Mills`, `MillViews`).
 - [Mining, fire-setting, cave-ins and crushing](docs/design/mining.md): antler pick, stone maul, cracked rock, roofs and beam frames, crushing, washing crushed ore.
 - [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow (cell by cell too), the water shader, water at its edges (half blocks, steps, falls, smooth slanted falls), tapered banks and the shallow ring, chert on the banks.
+- [Mushrooms and food poisoning](docs/design/mushrooms-and-poisoning.md): eight mushrooms in look-alike pairs shown only in season, look names until studied (I) or eaten (`Mushrooms`), one delayed illness system for mushrooms, spoiled food, raw shellfish and pond water, charcoal before the sickness (`FoodPoisoning`).
 - [Nearby lookups: distance, reach and fire heat](docs/design/near-checks.md): `EntityManager.near` and `within_xz`, the shared fire-near helpers, reach, players near a spot.
 - [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience, cave sounds, animal sounds, background music.
 - [Pigments and painting](docs/design/paint.md): charcoal and ochre paint, painted marks, water paint, tint, scraping.
@@ -297,7 +299,7 @@ Two people work on this repository, each possibly with their own Claude session.
     `WorkerThreads.limit_processors(n)` is how a test makes the game count fewer threads; the game itself never calls it.
     Run it locally the same way: `taskset -c 0,1 godot --headless --path . -s res://tests/walk_test.gd -- --preset=0 --threads=2`.
   - CI also lints the GDScript a pull request changes (`.github/workflows/lint.yml`, the `gdlint (changed files)` check; asked for by Block, 2026-12-22): GDScript Toolkit's `gdlint` 4.8 with the settings in `tools/lint/gdlintrc`, run by `tools/lint/gdlint_changed.py`.
-    Only problems a branch adds fail it (unused variables, an expression whose result is thrown away, a thing compared with itself, a file loaded twice, names that break snake_case, PascalCase or UPPER_CASE); problems already on main never do, and style rules the code doesn't follow (line length, member order, return counts) are off.
+    Only problems a branch adds fail it (unused variables, an expression whose result is thrown away, a thing compared with itself, names that break snake_case, PascalCase or UPPER_CASE); problems already on main never do, and style rules the code doesn't follow (line length, member order, return counts) are off.
     Run it before pushing with `pip install gdtoolkit==4.8.0` and `python3 tools/lint/gdlint_changed.py` (against `origin/main`); `--all` lists every problem already on main.
     A line that is meant can opt out with `# gdlint:ignore = RULE` on it or on the line before.
     gdtoolkit can't parse a few files Godot can (a one-line lambda with an `if` in it): those are reported as warnings and skipped.

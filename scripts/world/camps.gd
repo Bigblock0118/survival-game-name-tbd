@@ -329,7 +329,6 @@ static func target_count(w: VoxelWorld) -> int:
 ## for the lean-to.
 static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz: float, k: int) -> Dictionary:
 	var c := cfg()
-	var w := gen.world
 	var x := floori(fx)
 	var z := floori(fz)
 	if not gen._inside(x, z, 10):

@@ -57,6 +57,9 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	if c.entity_type(t) != "fire":
 		return null
 	var fe := c.entities.get_entity(t["id"])
+	var curds = DairyHints.rmb_strain(c, t, item, name)
+	if curds != null:
+		return curds
 	if FireHardening.hardenable(item):
 		if FireHardening.is_hardened(st):
 			return ["RMB", "Its point is already fire-hardened", false]

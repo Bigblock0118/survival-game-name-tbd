@@ -10,7 +10,7 @@ extends RefCounted
 const MAKES_SHOWN := 5
 ## Most written guide pages linked.
 const PAGES_SHOWN := 4
-static var _HEADING := _heading_re()
+static var _heading := _heading_re()
 
 
 static func _heading_re() -> RegEx:
@@ -106,7 +106,7 @@ static func guide_sentence(iid: String, colour: String) -> String:
 					continue
 				for line in e.get("text", []):
 					# Bold run-in headings ("[b]Rawhide.[/b]") would split sentences wrongly.
-					var s := _HEADING.sub(str(line), "", true)
+					var s := _heading.sub(str(line), "", true)
 					var i := s.find(tok)
 					if i < 0 or not s.substr(i + tok.length(), 1) in ["}", "|"] or s.contains("{img:") or s.contains("{auto:"):
 						continue
