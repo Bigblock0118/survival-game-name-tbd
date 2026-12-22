@@ -9,5 +9,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered (a) by Block, 2026-12-22, on a card.** Built on branch `claude/project-thread-ga6uoq`: the path runs on across such a corner in a band 0.42 m either side of the line between the two tops (`BRIDGE_HW` in `blocks.gdshader`); previews in `diagonal-paths/` in the project files; Block approved the look from them (2026-12-22).
 2061. **Round the inside corners of bends and staircases too?** The corner joint only fills a corner where the top across it is the other ground (a one-wide diagonal); the notch on the inside of an L-bend or of a staircase path, where the top across the corner is the path too, stays square as before.
       Options: (a) **leave inside corners as they are** (recommended: a staircase already reads as one band in the previews, and rounding notches needs the path tops beside them to agree on a curved edge too); (b) round them as well, so bends cut the corner a little the way people walk.
+      **Answered by Block (2026-12-22, on a card): (b), round inside corners of bends and staircases too.** Not built yet.
 2062. **Width of the band across a corner joint:** built at 0.42 m either side of the line between the two tops (about 0.84 m across, a little narrower than the blocks it joins, which are 1.4 m across their corners).
       Options: (a) **as built** (recommended); (b) narrower (0.3 m), so the joint still pinches a little; (c) wider (0.5 m).
+      **Answered by Block (2026-12-22, on a card): (a), as built (0.42 m either side).**
