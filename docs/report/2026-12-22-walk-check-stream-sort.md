@@ -30,4 +30,4 @@ The same cost is there on `4c0d9c7`, before PR 408 and the merges after it, so i
 | this branch, machine slowed | 56 to 59 s | 27.8 to 32.6 ms | 1 to 2 | 102 to 117 ms |
 
 What is left in the slow frames on this branch is spread out: `EntityViews` tiles, regions joining (`tick: new land`) and the ground groups' uploads, each 40 to 60 ms at worst.
-Question 1890 asks whether the check should allow for slow CI machines.
+Question 1890 asked whether the check should allow for slow CI machines; Block chose to keep the limits and watch a few days of runs (2026-12-22).

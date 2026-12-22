@@ -90,7 +90,7 @@ Each F10 run is done after standing still for a minute, so new land has finished
 - **Walk check red on main (2026-12-22, branch `claude/project-thread-t198nl`).**
   Not one merge: the chunk queue's sort in `ChunkRenderer.stream_around` took 40 to 70 ms each time the player crossed a chunk column, and slow GitHub machines tipped over the limit; it is a packed sort now (`docs/report/2026-12-22-walk-check-stream-sort.md`).
   The walk test prints every frame over 100 ms with its biggest parts.
-  Question 1890 (`docs/questions/q1890-walk-check-runners.md`) asks whether the check should allow for slow CI machines.
+  The limits stay as they are (decided by Block, 2026-12-22, question 1890 in `docs/questions/q1890-walk-check-runners.md`): watch a few days of runs, and look again if slow CI machines still fail it.
 
 ## Plan
 
