@@ -29,12 +29,15 @@ static func held(name: String) -> Dictionary:
 	return out
 
 
-## Which stance a player is in: "swim", "sneak" (holding the sneak key,
-## Block's question 216: crouched, walking or still), "sit", "crouch", "move"
-## or "stand". near_fire: a burning fire within the stance's fire_m; deep: in
-## water deeper than chest height.
-static func stance_of(st: Dictionary, near_fire: bool, deep: bool, sneak := false) -> String:
+## Which stance a player is in: "climb" (holding on to a rope ladder; Block,
+## question 1745), "swim", "sneak" (holding the sneak key, Block's question
+## 216: crouched, walking or still), "sit", "crouch", "move" or "stand".
+## near_fire: a burning fire within the stance's fire_m; deep: in water deeper
+## than chest height.
+static func stance_of(st: Dictionary, near_fire: bool, deep: bool, sneak := false, climb := false) -> String:
 	var c := cfg()
+	if climb:
+		return "climb"
 	if deep:
 		return "swim"
 	if sneak:
@@ -51,18 +54,19 @@ static func stance_of(st: Dictionary, near_fire: bool, deep: bool, sneak := fals
 ## Advance a player's state to where they now stand and give the pose for this
 ## frame (joint -> degrees, "hips_pos" -> metres) and the body's face-down tilt
 ## in radians (swimming): {"pose", "tilt"}.
-static func step(st: Dictionary, pos: Vector3, delta: float, near_fire: bool, deep: bool, sneak := false) -> Dictionary:
+static func step(st: Dictionary, pos: Vector3, delta: float, near_fire: bool, deep: bool, sneak := false, climb := false) -> Dictionary:
 	var c := cfg()
 	st["t"] = float(st["t"]) + delta
 	if st["last"] != null and delta > 0.0:
 		var last: Vector3 = st["last"]
+		st["rise"] = float(st.get("rise", 0.0)) + absf(pos.y - last.y)
 		var v := Vector2(pos.x - last.x, pos.z - last.z).length() / delta
 		st["speed"] = lerpf(float(st["speed"]), minf(v, 12.0), clampf(delta * 8.0, 0.0, 1.0))
 	st["last"] = pos
 	var speed: float = st["speed"]
 	st["still_s"] = 0.0 if speed > 0.4 else float(st["still_s"]) + delta
 	st["worked_s"] = float(st["worked_s"]) + delta
-	var stance := stance_of(st, near_fire, deep, sneak)
+	var stance := stance_of(st, near_fire, deep, sneak, climb)
 	st["stance"] = stance
 	var g: Dictionary = c.get("gait", {})
 	st["phase"] = fmod(float(st["phase"]) + delta * speed / maxf(0.2, float(g.get("stride_m", 1.5))) * TAU, TAU * 64.0)
@@ -80,6 +84,8 @@ static func step(st: Dictionary, pos: Vector3, delta: float, near_fire: bool, de
 			pose["hip_l"] = Vector3(k * 0.4, 0, 0)
 			pose["hip_r"] = Vector3(-k * 0.4, 0, 0)
 			return {"pose": pose, "tilt": deg_to_rad(float(sw.get("tilt", 70.0)))}
+		"climb":
+			return {"pose": _climb(c.get("climb", {}), float(st.get("rise", 0.0))), "tilt": 0.0}
 		"sit":
 			return {"pose": held("sit"), "tilt": 0.0}
 		"crouch":
@@ -110,6 +116,30 @@ static func _gait(g: Dictionary, p: float, speed: float) -> Dictionary:
 		"torso": Vector3(lean, 0, 0),
 		"hips_pos": Vector3(0, -float(g.get("bob_m", 0.03)) * w * (1.0 + run) * absf(s), 0),
 	}
+
+
+## Climbing a ladder (Block, question 1745): facing the rungs, hands up on
+## them and knees bent on a lower rung; going up or down, each hand reaches
+## for the next rung with the other side's foot, one hand-over-hand cycle
+## every two rungs climbed. `rise` is how far the body has moved up or down.
+static func _climb(k: Dictionary, rise: float) -> Dictionary:
+	var pose := {}
+	var base: Dictionary = k.get("pose", {})
+	for j in base:
+		var a: Array = base[j]
+		pose[j] = Vector3(float(a[0]), float(a[1]), float(a[2]))
+	var s := sin(rise / maxf(0.1, float(k.get("cycle_m", 0.6))) * TAU)
+	var reach := float(k.get("reach", 25.0)) * s
+	var stepk := float(k.get("step", 25.0)) * s
+	pose["shoulder_l"] = (pose.get("shoulder_l", Vector3.ZERO) as Vector3) + Vector3(-reach, 0, 0)
+	pose["shoulder_r"] = (pose.get("shoulder_r", Vector3.ZERO) as Vector3) + Vector3(reach, 0, 0)
+	pose["elbow_l"] = (pose.get("elbow_l", Vector3.ZERO) as Vector3) + Vector3(reach * 0.8, 0, 0)
+	pose["elbow_r"] = (pose.get("elbow_r", Vector3.ZERO) as Vector3) + Vector3(-reach * 0.8, 0, 0)
+	pose["hip_l"] = (pose.get("hip_l", Vector3.ZERO) as Vector3) + Vector3(stepk, 0, 0)
+	pose["hip_r"] = (pose.get("hip_r", Vector3.ZERO) as Vector3) + Vector3(-stepk, 0, 0)
+	pose["knee_l"] = (pose.get("knee_l", Vector3.ZERO) as Vector3) + Vector3(-stepk * 1.4, 0, 0)
+	pose["knee_r"] = (pose.get("knee_r", Vector3.ZERO) as Vector3) + Vector3(stepk * 1.4, 0, 0)
+	return pose
 
 
 ## Sneaking: the walk cycle (or standing) bent low, hips down, knees bent.

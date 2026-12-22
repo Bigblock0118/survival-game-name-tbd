@@ -3,7 +3,8 @@ extends RefCounted
 ## asked for by Block 2026-12-21): shared state that grows with the land
 ## walked (trails, tall grass, dams) goes to clients as changes once they
 ## have it whole; entity and chunk changes go only to players near them, the
-## rest kept until they come near (`NetInterest`). Own file so parallel branches don't collide in
+## rest kept until they come near (`NetInterest`); trail wear changes too
+## (question 1661). Own file so parallel branches don't collide in
 ## smoke_test.gd; run from there with `t` = the smoke test.
 
 
@@ -12,6 +13,7 @@ static func run(t) -> void:
 	_delta_checks(t)
 	_state_checks(t)
 	_interest_checks(t)
+	_trail_interest_checks(t)
 
 
 static func _delta_checks(t) -> void:
@@ -164,3 +166,55 @@ static func _interest_checks(t) -> void:
 	sync.baseline()
 	t.check(sync._hash.size() == t.entities.entities.size(), "co-op: the first player joining hashes every entity, for the sweep")
 	sync.stop()
+
+
+## Trail wear sent only near each player (Block, question 1661): a change to
+## a far worn column is kept for the player and comes, as the host has it
+## then, when they walk near it.
+static func _trail_interest_checks(t) -> void:
+	var em := EntityManager.new()
+	var here := Vector3(100, 40, 100)
+	var far := here + Vector3(NetInterest.NEAR_M + 300.0, 0, 0)
+	var near_k := Vector2i(int(here.x) + 3, int(here.z))
+	var far_k := Vector2i(int(far.x), int(far.z))
+	var far_gone := Vector2i(int(far.x) + 4, int(far.z) + 2)
+	var host := Trails.new_state()
+	host["wear"][far_gone] = [40.0, 1.0]
+	var sent := Trails.to_save(host)
+	var client: Dictionary = sent.duplicate(true)
+	host["wear"][near_k] = [5.0, 2.0]
+	host["wear"][far_k] = [6.0, 2.0]
+	host["wear"].erase(far_gone)
+	host["tracks"][far_k] = true
+	host["fade_h"] = 2.0
+	var td := StateDelta.diff(sent, Trails.to_save(host))
+	var d := {"state_d": {"trails": td}, "players": {1: {}}}
+	var ni := NetInterest.new()
+	var got := ni.take(2, here, d, em, host)
+	var gtd: Dictionary = (got.get("state_d", {}) as Dictionary).get("trails", {})
+	var gw: Dictionary = (gtd.get("n", {}) as Dictionary).get("wear", {})
+	t.check(not is_same(got, d) and (gw.get("s", {}) as Dictionary).keys() == [near_k] and not gw.has("d")
+		and not (gtd.get("n", {}) as Dictionary).has("tracks") and (gtd.get("s", {}) as Dictionary).has("fade_h")
+		and ni.owes_trails(2) == 3 and ni.owes(2) == 0,
+		"co-op: a player gets trail wear changes near them; far wear, a far fade and far tracks are kept for later (%d kept)" % ni.owes_trails(2))
+	t.check(is_same((d["state_d"] as Dictionary)["trails"], td) and ((td["n"] as Dictionary)["wear"]["s"] as Dictionary).size() == 2,
+		"co-op: holding trail wear back for one player leaves the shared change whole for the others")
+	StateDelta.patch(client, gtd)
+	t.check(client["wear"].get(near_k) == host["wear"][near_k] and not client["wear"].has(far_k) and client["wear"].has(far_gone),
+		"co-op: the far player's copy has the near wear, not the far wear yet")
+	var got_far := ni.take(3, far, d, em, host)
+	var fw: Dictionary = (got_far["state_d"]["trails"]["n"] as Dictionary)["wear"]
+	t.check((fw.get("s", {}) as Dictionary).keys() == [far_k] and fw.get("d", []) == [far_gone] and ni.owes_trails(3) == 1,
+		"co-op: a player out by the far wear gets it at once; only the wear by the other player is kept for them")
+	host["wear"][far_k] = [9.0, 3.0]   # walked again while kept: what comes is the wear as it is then
+	t.check(ni.take(2, here, {}, em, host).is_empty(), "co-op: nothing new near and nothing kept near: nothing sent")
+	var walk := ni.take(2, far + Vector3(10, 0, 0), {}, em, host)
+	var wtd: Dictionary = (walk.get("state_d", {}) as Dictionary).get("trails", {})
+	StateDelta.patch(client, wtd)
+	t.check(client == Trails.to_save(host) and ni.owes_trails(2) == 0,
+		"co-op: walking there brings the kept trail wear as the host has it now, faded columns dropped, tracks too (%s)" % str(wtd))
+	# Trails sent whole carry everything: nothing is kept after.
+	var wd := ni.take(3, here + Vector3(0, 0, 1), {"state": {"trails": Trails.to_save(host)}}, em, host)
+	t.check((wd.get("state", {}) as Dictionary).has("trails") and ni.owes_trails(3) == 0,
+		"co-op: trails sent whole (after a player joins) leave nothing kept")
+	em.free()
