@@ -97,6 +97,7 @@ The things to leave alone:
     - The crosshair box (`_target_info`) and its right-click line (`_rmb_action`) were split out of `main.gd` into per-system helpers (planned by Block, 2026-12-21; `docs/design/target-hints.md`).
       A new hint goes in its system's helper in `scripts/ui/target_hints/`, not in `main.gd`.
     - A new placed system (its own entity type) plugs in through the system registry instead of adding lines to the shared dispatchers (E, hold E, right-click, kit placing, the reach box, curing, the target box, the views): a `system_hooks()` in its own helper and one line in `Systems._list()` (Block, question 1603, 2026-12-21; `docs/design/system-registry.md`).
+      Its set-down asks `PlacedThings.is_free(a, pos, radius)` for "something there already", one list for every placed thing, instead of its own list of types (Block, question 1651, 2026-12-21).
   - Working on a system the other developer is already changing. Check the open branches and pull requests first.
 
 ## Engine and code
@@ -344,5 +345,6 @@ Two people work on this repository, each possibly with their own Claude session.
   Keep the hook's list of allowed top-level files current when you add one.
 - Ask before rendering screenshots; prefer headless checks.
   A picture that shows colour (a tint, a texture against the ground, light) is rendered with the game's own renderer and light: `--rendering-driver vulkan` (lavapipe on a machine without a graphics card) and `WorldLighting`, not `opengl3`, which drew the grass block much lighter than the game does (found 2026-12-21, tall grass tone).
+- Real graphics card numbers and screenshots come from a thread on Block's PC (through Remote Control), not from lavapipe: follow `docs/benchmarks/block/README.md` (a clean clone, F10 after standing still a minute, settings put back, Block approves access to the game window).
 - Hardware targets are Vintage Story's three tiers (decided by Block, 2026-12-21; `docs/roadmap/hardware-targets.md`): Minimum is about 25 FPS on Low on a 2nd generation Core i3 with 8 GB and a GTX 600 or Radeon HD 7000 class card (2012 on, with Vulkan) or 2016 integrated graphics (HD 620), so keep performance in mind on Low as well as High.
   An RTX 2060 class card (the Optimum tier) should run Medium to High, and Kyle's PC (Radeon RX 5600 XT 6 GB, 2560 x 1440) is the measure for it, so judge a performance change by his F10 runs as well as Block's (decided by Block, 2026-12-21).

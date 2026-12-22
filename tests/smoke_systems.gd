@@ -11,17 +11,24 @@ extends RefCounted
 static func run(t) -> void:
 	print("-- System registry: registered systems answer every shared dispatcher")
 	var types := Systems.types()
-	for want in [Mills.TYPE, DriveTrain.TYPE, Machines.TYPE, JuicePress.TYPE]:
+	var moved := [Mills.TYPE, DriveTrain.TYPE, Machines.TYPE, JuicePress.TYPE, Sluices.TYPE, Pounding.TYPE, Compost.TYPE]
+	for want in moved:
 		t.check(want in types, "%s is registered" % want)
 	for ty in types:
 		for key in ["aabb", "interact", "hint", "mesh"]:
+			if key == "hint" and ty == Compost.TYPE:
+				continue   # the compost bin never had target box lines of its own
 			t.check(Systems.hook(ty, key).is_valid(), "%s has its %s hook" % [ty, key])
-		if ty in [Mills.TYPE, DriveTrain.TYPE, Machines.TYPE, JuicePress.TYPE]:   # the four moved in: as before (a newer system sets only the flags it needs)
+		if ty in moved:   # the systems moved in: as before (a newer system sets only the flags it needs)
 			t.check(Systems.flag(ty, "takes") and Systems.flag(ty, "take_up") and Systems.flag(ty, "redraw"),
 				"%s takes right-clicked things, comes up on hold E and is drawn again when it changes" % ty)
 		t.check(not ty in RightClick.TAKES and not ty in TakeUp.TYPES, "%s is no longer named in the shared lists" % ty)
 	t.check(Systems.steps(Mills.TYPE) and Systems.steps(Machines.TYPE) and not Systems.steps(DriveTrain.TYPE) and not Systems.steps(JuicePress.TYPE),
 		"mills and machines have a curing step, shafts and the press none (as before)")
+	t.check(Systems.steps(Sluices.TYPE) and Systems.steps(Compost.TYPE) and not Systems.steps(Pounding.TYPE),
+		"the sluice and the compost bin have a curing step, threshing floors and crushing stones none (as before; question 1650)")
+	t.check(Systems.hook(Pounding.TYPE, "work").is_valid() and not Systems.hook(Sluices.TYPE, "work").is_valid(),
+		"threshing floors and crushing stones are worked with the left button through the registry")
 	t.check(Systems.of("tree").is_empty() and not Systems.owns("fire") and Systems.aabb_of({"type": "fire", "pos": Vector3.ZERO}) == AABB(),
 		"types no system registered are left to the dispatchers' own lines")
 	for item in [Mills.WATER_ITEM, Mills.WIND_ITEM, DriveTrain.SHAFT_ITEM, DriveTrain.GEAR_ITEM, DriveTrain.PULLEY_ITEM, JuicePress.ITEM]:
@@ -29,6 +36,11 @@ static func run(t) -> void:
 	for item in Machines.ITEMS:
 		t.check(Systems.is_kit(str(item)), "%s is a registered kit" % item)
 	t.check(not Systems.is_kit("stick") and not Systems.is_kit("cordage"), "a stick or a rope is no system's kit")
+	for item in [Sluices.ITEM, str(Pounding.kind_cfg(Pounding.STONE).get("item", "")), str(Pounding.kind_cfg(Pounding.QUERN).get("item", ""))]:
+		t.check(item != "" and Systems.is_kit(item), "%s is a registered kit" % item)
+	t.check(Systems.kit_needs_clear_ground(str(Pounding.kind_cfg(Pounding.STONE).get("item", ""))) and not Systems.kit_needs_clear_ground(Sluices.ITEM),
+		"a crushing stone needs tall grass cleared first, a sluice (set in water) doesn't")
+	_order(t)
 	t.check(Systems.view_scripts() == [MillViews, DriveViews], "the mills' and the shafts' views, once each, in registry order")
 	_dispatch(t)
 	_views(t)
@@ -84,3 +96,33 @@ static func _views(t) -> void:
 	t.check(mill_views.is_empty(), "a mill taken away is forgotten by its view helper")
 	views.queue_free()
 	ents.queue_free()
+
+
+## The kits and the floor moved in (question 1650) are now tried later in
+## PlaceUses.route than their old lines were: no item they take is wanted by
+## a check that now comes first, so every right-click goes where it did.
+static func _order(t) -> void:
+	var bins := 0
+	var stones := 0
+	var floors := 0
+	var clash: Array = []
+	for item in GameData.items():
+		var id := str(item)
+		var kit := Pounding.is_stone_item(id) or Compost.is_bin_item(id)
+		var floor := Pounding.works(Pounding.FLOOR, id)
+		if not kit and not floor:
+			continue
+		if Compost.is_bin_item(id):
+			bins += 1
+		if Pounding.is_stone_item(id):
+			stones += 1
+		if floor:
+			floors += 1
+		if Bees.is_hive_item(id) or Embers.is_ember(id) or DryingRacks.is_rack_item(id) or Storage.is_placeable(id) \
+				or HotStones.is_pit_liner(id) or Panning.is_pan(id):
+			clash.append(id)
+		if floor and (Husbandry.is_live_item(id) or Traps.is_trap_item(id) or Storage.is_lining(id) or Mortars.is_mortar_item(id)
+				or Sluices.is_sluice_item(id) or Systems.is_kit(id)):
+			clash.append(id)
+	t.check(bins > 0 and stones >= 2 and floors > 0 and clash.is_empty(),
+		"no compost bin, pounding stone or threshing floor item (%d, %d, %d) is wanted by a right-click check now tried before it (%s)" % [bins, stones, floors, str(clash)])

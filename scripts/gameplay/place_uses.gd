@@ -53,16 +53,12 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return FoodLiquids.fill_lamp(a, pid, int(target["id"]), a.entities.get_entity(int(target["id"])), addr)
 	if Looms.wants(a, item, target):
 		return Looms.warp(a, pid, addr, target)   # spun thread onto a loom
-	if Pounding.wants_floor(a, item, target):
-		return Pounding.lay_floor(a, pid, addr, target)   # ears spread to thresh (Block, question 1480)
 	if target.get("kind", "") == "entity":
 		var fe := a.entities.get_entity(int(target["id"]))
 		if Systems.owns(str(fe.get("type", ""))):
-			return Systems.use_on(a, pid, int(target["id"]), fe, addr, st, target)   # a registered system's own (a mill's hopper, a belt, a machine, the press)
+			return Systems.use_on(a, pid, int(target["id"]), fe, addr, st, target)   # a registered system's own (a sluice, a threshing floor, a compost bin, a mill's hopper, a machine...)
 		if Husbandry.wants_milk(a, item, target):
 			return Husbandry.milk(a, pid, int(target["id"]), fe, addr)
-		if fe.get("type", "") == Compost.TYPE:
-			return Compost.add(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "fire":
 			if FireSpread.wants_douse(fe, st):
 				return FireSpread.douse(a, pid, fe, addr)
@@ -85,8 +81,6 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			return Fires.add(a, pid, int(target["id"]), fe, addr)
 		if Embers.is_ember(item) and Bees.is_home(fe):
 			return Bees.smoke(a, pid, int(target["id"]), fe)
-		if fe.get("type", "") == Sluices.TYPE:
-			return Sluices.add(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "woodpile":
 			if Charcoal.wants(item, fe):
 				return Charcoal.use(a, pid, int(target["id"]), fe, addr)
@@ -109,8 +103,6 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			return Storage.put(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "mortar":
 			return Mortars.add(a, pid, int(target["id"]), fe, addr)
-		if fe.get("type", "") == Pounding.TYPE:
-			return Pounding.add(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "trap" and Traps.is_lure(item):
 			return Traps.lure(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "trap" and Traps.takes_bait(str(fe.get("kind", "")), item):
@@ -131,10 +123,6 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Storage.line_pit(a, pid, addr, target)
 	if Mortars.is_mortar_item(item):
 		return Mortars.set_down(a, pid, addr, target)
-	if Pounding.is_stone_item(item):
-		return Pounding.set_down(a, pid, addr, target)
-	if Compost.is_bin_item(item):
-		return Compost.set_down(a, pid, addr, target)
 	if Bees.is_hive_item(item):
 		return Bees.set_down(a, pid, addr, target)
 	if Embers.is_ember(item):
@@ -147,12 +135,10 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return HotStones.set_down(a, pid, addr, target)
 	if Panning.wants(item, target):
 		return Panning.use(a, pid, addr, target)
-	if Sluices.is_sluice_item(item):
-		return Sluices.set_in_stream(a, pid, addr, target)
 	if Systems.is_kit(item):
-		return Systems.place_item(a, pid, addr, item, target)   # a registered system's kit (mills, shafts, machines, the press)
+		return Systems.place_item(a, pid, addr, item, target)   # a registered system's kit (a sluice, a crushing stone, a compost bin, mills, shafts, machines, the press...)
 	if Systems.wants_place_on(a, item, target):
-		return Systems.place_on(a, pid, addr, item, target)   # a registered system's own use for it (a rope onto a post ties a bridge)
+		return Systems.place_on(a, pid, addr, item, target)   # a registered system's own use for it (ears spread to thresh, a rope onto a post ties a bridge)
 	if Mining.wants_quench(a, st, target):
 		return Mining.quench(a, pid, addr, target)   # water on fire-set rock (Block, question 602)
 	if WaterContainers.holds_water(item):

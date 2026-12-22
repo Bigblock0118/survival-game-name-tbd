@@ -609,12 +609,6 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 				a.entities.changed(id)
 		"mortar":
 			Mortars.step_food(a, e, hours, a.clock.hours)
-		Sluices.TYPE:
-			if Sluices.step(a, id, e, hours):
-				a.entities.changed(id)
-		Compost.TYPE:
-			if Compost.step(a, e, hours):
-				a.entities.changed(id)
 		"beehive":
 			Bees.check_swarm(a, id, e)
 			if HiveRaiders.step(a, id, e):   # a badger or bear came for the honey
@@ -633,4 +627,4 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 
 		_:
 			if Systems.step(a, id, e, hours):
-				a.entities.changed(id)   # a registered system's step (mills, machines)
+				a.entities.changed(id)   # a registered system's step (a sluice, a compost bin, mills, machines)
