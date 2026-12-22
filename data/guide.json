@@ -197,6 +197,19 @@
 					]
 				},
 				{
+					"id": "clay_oven",
+					"title": "The clay oven and sourdough bread",
+					"text": [
+						"Flatbread keeps a few days. A raised [b]sourdough loaf[/b], baked in a domed clay oven, keeps two weeks or more. It takes grain flour, a little patience and a fire burned inside the oven before the bread goes in.",
+						"[b]1. Start a starter.[/b] Right-click {item:grain_flour} at open water, or anywhere while you carry water in a container: it stirs into a wet paste, {item:starter_mix}. Keep it somewhere warm and in about three days the wild yeasts in the flour take hold and it sours into a {item:sourdough_starter}. Warmth hurries it, cold slows it, as with milk.",
+						"[b]2. Keep it fed.[/b] A starter goes off in a few days unfed. Right-click it with water carried and a {item:grain_flour} in your pack to feed it: it froths up again, fresh, and there is twice as much.",
+						"[b]3. Knead the dough.[/b] Lay a starter on a surface with Shift+right-click, carry 2 grain flour and choose {recipe:sourdough_dough}. The {item:bread_dough} rises over some hours, faster in a warm room or near a fire, into {item:risen_dough}. Don't forget it: risen dough left too long sours and slumps.",
+						"[b]4. Build the oven.[/b] Let a fire pit go out and cool, with open ground round it and headroom above. Right-click {item:cob} onto the pit: 12 in all raise a thick floor rim, the walls round a low door, and a dome over it. Fresh cob is damp: let the oven dry for about a day (a fire inside dries it four times faster) before it holds any heat.",
+						"[b]5. Fire it, then bake.[/b] Lay a fire inside on the oven's floor, light it and keep it fed for an hour or two: the walls soak up the heat. Then let the flames die. The walls hold the heat for hours, and the oven bakes from about {c:200}: inspect it to read how hot it is. Right-click risen dough onto the oven to set it on the hot floor, up to 6 loaves; they bake in under an hour, and E takes them out. Bread left in while flames burn chars black.",
+						"Hold E on a cold, empty oven to knock it down. Cob not yet dried comes back; dried walls crumble."
+					]
+				},
+				{
 					"id": "cold_hammering",
 					"title": "Hammering native copper",
 					"text": [
@@ -1399,6 +1412,11 @@
 		"barley_grain": "Threshed and tossed from {item:barley_ears} (see {entry:threshing|threshing}). Barley stands drier soil than einkorn wheat. Sow 2 in a tilled plot, or grind it into {item:grain_flour}. Sown in autumn, it waits out the winter as a green tuft and ripens early the next summer.",
 		"grain_flour": "Ground from einkorn wheat or barley grain in a {item:mortar_stone}. It keeps for months: bake it into flatbread on a fire or boil it into porridge.",
 		"grain_flatbread": "Right-click {item:grain_flour} onto a fire to bake it on the hot stones and embers.",
+		"starter_mix": "Right-click {item:grain_flour} at open water, or while carrying water: see {entry:clay_oven|the clay oven and sourdough bread}.",
+		"sourdough_starter": "{item:starter_mix} left a few days somewhere warm sours into a starter: see {entry:clay_oven|the clay oven and sourdough bread}.",
+		"bread_dough": "Knead a {item:sourdough_starter} with 2 {item:grain_flour} ({recipe:sourdough_dough}).",
+		"risen_dough": "{item:bread_dough} left some hours somewhere warm rises: see {entry:clay_oven|the clay oven and sourdough bread}.",
+		"sourdough_loaf": "Bake {item:risen_dough} on the hot floor of a clay oven: see {entry:clay_oven|the clay oven and sourdough bread}.",
 		"grain_gruel": "Boil {item:grain_flour} in a pot or tub. Filling, but it doesn't keep.",
 		"acorn_flatbread": "Right-click {item:acorn_meal} onto a fire to bake it.",
 		"acorn_gruel": "Boil {item:acorn_meal} in a pot or tub.",

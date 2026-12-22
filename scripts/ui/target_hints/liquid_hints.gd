@@ -22,6 +22,12 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 		var makes := str(Paint.water_cfg(item).get("makes", ""))
 		if not Paint.paint_cfg(makes).is_empty():
 			return ["RMB", "Stir the powder into water: water paint", true]
+		if makes == item:   # a sourdough starter fed with flour (question 2213)
+			var uses: Dictionary = Paint.water_cfg(item).get("uses", {})
+			var ok := true
+			for u in uses:
+				ok = ok and c.authority.count_item(c.pid, str(u)) >= int(uses[u])
+			return ["RMB", "Feed the starter with flour and water", ok]
 		return ["RMB", "Stir the %s into water: %s" % [ItemDefs.item_name(item).to_lower(), ItemDefs.item_name(makes).to_lower()], true]
 	if Paint.wants_scrape(c.authority, item, t):
 		return ["RMB", "Scrape the painted mark off", true]

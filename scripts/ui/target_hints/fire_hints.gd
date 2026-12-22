@@ -45,6 +45,9 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		var last: Dictionary = Kiln.chamber(e)[Kiln.chamber(e).size() - 1]
 		var fired := str(last.get("fired", ""))
 		b.acts.append(["E", "Take the quicklime out" if fired == "lime" else ("Take a fired pot out" if fired != "" else "Take the last piece back out"), true])
+	var ovl := OvenHints.e_line(e)
+	if not ovl.is_empty():
+		b.acts.append(ovl)   # bread in the clay oven (question 2213)
 	if not FireHardening.list(e).is_empty():
 		var hx: Dictionary = FireHardening.list(e)[FireHardening.list(e).size() - 1]
 		b.acts.append(["E", {"hardened": "Take the hardened stick off", "charred": "Take the charring stick off"}.get(
@@ -64,6 +67,9 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	var kl := _kiln_rmb(c, fe, st, item, name)
 	if not kl.is_empty():
 		return kl
+	var ov := OvenHints.rmb(c, fe, item, name)
+	if not ov.is_empty():
+		return ov   # the clay oven (question 2213)
 	var curds = DairyHints.rmb_strain(c, t, item, name)
 	if curds != null:
 		return curds

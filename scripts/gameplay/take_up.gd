@@ -50,6 +50,8 @@ static func label(e: Dictionary) -> String:
 		"fire":
 			if Kiln.built(e):
 				return "Take the kiln down (the bricks come back)"
+			if Oven.built(e):
+				return "Knock the clay oven down"
 			return "Take back all the wood and tinder"
 		"woodpile":
 			return "Take the whole pile (as much as you can carry)"
@@ -77,6 +79,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 		"fire":
 			if Kiln.built(e):
 				return Kiln.take_down(a, pid, id, e)
+			if Oven.built(e):
+				return Oven.take_down(a, pid, id, e)
 			return _repeat(a, pid, id, func() -> Dictionary: return Fires.interact(a, pid, id, e), ["take_back"])
 		"woodpile":
 			return take_all(a, pid, id, e)

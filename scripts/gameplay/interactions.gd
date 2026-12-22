@@ -36,6 +36,9 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 					var kil := Kiln.take_out(a, pid, int(target["id"]), e)
 					if not kil.is_empty():
 						return kil   # pots and quicklime out of the kiln's chamber
+					var ovn := Oven.take_out(a, pid, int(target["id"]), e)
+					if not ovn.is_empty():
+						return ovn   # bread out of the clay oven (question 2213)
 					var cru := Smelting.interact(a, pid, int(target["id"]), e)
 					if not cru.is_empty():
 						return cru
