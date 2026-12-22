@@ -35,6 +35,21 @@ static func _meshes(t, site: Vector3i) -> void:
 	var old_cc: Vector3i = r._instances.keys()[0]
 	focus.global_position += Vector3(300, 0, 0) if site.x < 600 else Vector3(-300, 0, 0)
 	r.stream_around(focus.global_position)
+	# The queue is nearest first, each chunk once (a packed sort since the
+	# walk test's slow frames, 2026-12-22).
+	var in_order := not r._pending.is_empty()
+	var seen := {}
+	var last := -1.0
+	for cc in r._pending:
+		var d := ChunkRenderer._col_dist(cc, focus.global_position)
+		if d < last or seen.has(cc):
+			in_order = false
+		last = d
+		seen[cc] = true
+	var ties := ChunkRenderer.nearest_first([Vector3i(3, 0, 0), Vector3i(1, 0, 0), Vector3i(2, 0, 0), Vector3i(0, 0, 0)],
+		PackedFloat32Array([5.0, 0.0, 5.0, 2.5]))
+	t.check(in_order and ties == [Vector3i(1, 0, 0), Vector3i(0, 0, 0), Vector3i(3, 0, 0), Vector3i(2, 0, 0)],
+		"walking on queues new chunks nearest first, each once (%d queued)" % r._pending.size())
 	r.flush()
 	var stale := 0
 	for cc in r._instances:
