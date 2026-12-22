@@ -710,6 +710,18 @@
 					]
 				},
 				{
+					"id": "stews",
+					"title": "One-pot stews",
+					"text": [
+						"[b]What you need:[/b] a fired {item:clay_pot} (or a fireclay one) of water on a {entry:fire|fire}, two or more different foods, and a bowl to eat from.",
+						"[b]1. Put them in together.[/b] Right-click each raw food onto the fire with the pot on it, as for {entry:boiling|boiling}. Two or more different foods in a clay pot cook into one stew; one kind on its own just boils.",
+						"[b]2. Let it all cook.[/b] The stew comes together once everything in the pot is done. Until then E won't take the parts out one by one.",
+						"[b]3. Ladle it out.[/b] E on the fire ladles out one portion of stew for each food that went in. Each portion shares out everything in the pot, so a stew of fish and wild leek gives protein and greens in every bowl, and cooking them together gives more food than boiling them apart: a tenth more energy for each different food past the first, up to three tenths more for four or more.",
+						"[b]Thicken it.[/b] Stir in meal or flour ({item:grain_flour}, {item:cattail_flour} or {item:acorn_meal}) and the stew takes up some of the pot's water, and the broth's goodness with it, into its portions. A thin stew leaves its broth in the pot to drink.",
+						"Stew doesn't keep: eat it within a day, from a {item:wooden_bowl}, {item:bark_bowl} or {item:clay_bowl}. A bark pot or tub still boils each food on its own."
+					]
+				},
+				{
 					"id": "hot_stones",
 					"title": "Boiling with hot stones",
 					"text": [
@@ -1360,6 +1372,7 @@
 		"cattail_flour": "Pound {item:cattail_root_dried} in a {item:mortar_stone}. The flour keeps for months; bake it into flatbread on a fire or boil it into porridge.",
 		"cattail_flatbread": "Right-click {item:cattail_flour} onto a fire to bake it on the hot stones and embers.",
 		"cattail_gruel": "Boil {item:cattail_flour} in a pot or tub. Filling and wet, but it doesn't keep.",
+		"stew": "Boil two or more different foods together in a fired clay pot: see {entry:stews|one-pot stews}.",
 		"nettle_seed": "Gather a nettle patch while it is flowering (E) and some seed comes with the stalks. Right-click it onto a tilled plot to sow nettles. Frost kills the young crop, so sow it in spring or summer.",
 		"dandelion_seed": "Gather dandelions while they are seeding (the white clocks) and you get their seed too. Right-click it onto a tilled plot to sow dandelions. Frost kills the young crop, so sow it in spring or summer.",
 		"flax_seed": "Gather wild flax while it is seeding (the round bolls) and you get its seed too. Right-click it onto a tilled plot to sow flax; the grown stand gives stalks to ret, and seed for the next sowing. Frost kills the young crop, so sow it in spring or summer.",
