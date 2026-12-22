@@ -98,6 +98,8 @@ The proposal keeps it light, as the expansion direction asks, and pays nothing p
   - **How people fight (Block, question 2271, 2026-12-22):** with the weapons of their age, the same as players' (clubs, spears, throwing sticks, then bows and copper), about as strong as a player; like animals they break off and flee when badly hurt, and their strikes use the same paths as players' (`Hunting`, `Thrust`).
   - **What raiders are after (Block, question 2273, 2026-12-22):** stores: they take food, tools and goods and fight to drive players off, killing only if a player keeps fighting; they leave once they carry what they came for or are hurt.
   - **Raids while no one is near (Block, question 2272, 2026-12-22):** people raid a camp only while a player is near it (awake or asleep there, waking them); a camp nobody is near is never raided by people, though animal raiders still take food from storage as now (`Raiders`).
+  - **Raiding a settlement (Block, question 2274, 2026-12-22):** only standing with the raided settlement falls; the other settlements don't hold it against the raider.
+    Its stores (ordinary placed storage) can be taken, its people fight back, and a raided settlement loses people or moves away (question 2269).
 - The trade window shows their view of an offer as a balance bar (Block, question 2267); whether people also gesture (the emote gestures co-op players have) or speak a few lines is not decided yet.
 - Names, clothes and buildings follow the age and the land (longhouses on loess plains, tents in the north), never a fantasy race or a real modern people.
 

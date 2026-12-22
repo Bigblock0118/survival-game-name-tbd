@@ -19,6 +19,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-22, on a card): (a), stores, killing only if a player keeps fighting.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
 
 2274. **What does raiding a settlement give and cost?** Options: (a) **its stores can be taken (its storage is ordinary placed storage), its people fight back, standing with it falls to the lowest and the other settlements in the region think worse of you too; people killed stay dead, and the settlement loses them in the catch-up and may move away** (recommended: a real choice with lasting costs); (b) only standing with the raided settlement falls; (c) raided stores refill in the catch-up as if nothing happened.
+      **Answered by Block (2026-12-22, on a card): (b), only standing with the raided settlement falls; other settlements don't mind.** Its stores are still taken for real and its people fight back, and by question 2269 a raided settlement loses people or moves away. Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
 
 2275. **How do raids and fighting fit one life worlds and co-op?** The host runs fights, as it runs wolves.
       Options: (a) **a death in a raid counts like any death (out for good in a one life world); in co-op a raid on a camp comes for the players near it, and its standing loss falls on whoever raided or stole** (recommended: no special rules); (b) people never kill in one life worlds, only take and drive off; (c) raids are off in one life worlds.
