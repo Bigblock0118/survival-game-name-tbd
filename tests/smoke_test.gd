@@ -609,8 +609,6 @@ func _test_world_layout() -> void:
 	var ids_ok := true
 	for k in world.generated_entities.size():
 		var gid := int(world.generated_entities[k]["id"])
-		var gp: Vector3 = world.generated_entities[k]["pos"]
-		# Camp entities may sit a little off their column; the rest are in it.
 		if not GeneratedEntities.is_generated_id(gid) or entities.get_entity(gid).is_empty() \
 				or is_same(entities.get_entity(gid), world.generated_entities[k]):
 			ids_ok = false
@@ -2851,7 +2849,6 @@ func _give_raw(item: String, material: String, condition: String, n := 1) -> voi
 
 ## Select the hotbar slot holding `item` (moving it there if needed).
 func _select(item: String) -> void:
-	var inv := authority.inventory(1)
 	var addr := _addr_of(item)
 	if addr.begins_with("pack"):
 		authority.request_quick_move(1, addr)
@@ -5574,7 +5571,6 @@ func _test_m4_cattail() -> void:
 	check(not ct.is_empty(), "cattails stand at the stream edge")
 	if ct.is_empty():
 		return
-	var mc := Vector3i(floori(ct["pos"].x), floori(ct["pos"].y), floori(ct["pos"].z))
 	# In the water: a block deep, or the shallow ring's water over a bed half block (question 920).
 	var p_ct: Vector3 = ct["pos"]
 	check(world.get_micro(floori(p_ct.x * 2.0), floori((p_ct.y + 0.05) * 2.0), floori(p_ct.z * 2.0)) == VoxelDefs.WATER,

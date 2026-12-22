@@ -164,7 +164,6 @@ static func settle_new(a: GameAuthority, c: Vector2i) -> void:
 ## The pool's next step: rise a block if the dam holds the next height,
 ## otherwise settle and spill; drain a block if it leaks at its own height.
 static func _step_pool(a: GameAuthority, id: int) -> void:
-	var w := a.world
 	var d: Dictionary = a.dams[id]
 	var cols: Dictionary = d["cols"]
 	var level := int(d["level"])
