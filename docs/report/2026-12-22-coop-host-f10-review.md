@@ -73,9 +73,9 @@ None of these is built here.
 
 1. **Stop the 4 s trails check from costing a long frame** (about 43 ms every 4 s on this PC; question 2091).
    It breaks the "keep every frame short" rule in `CLAUDE.md`, so it needs fixing either way; the question is how.
-   Block chose (a) on 2026-12-22: `Trails` notes the columns it changes and the host sends just those; built on branch `claude/project-thread-bi63hr-trails` (`docs/report/2026-12-22-coop-trails-check.md`).
+   Block chose (a) on 2026-12-22: `Trails` notes the columns it changes and the host sends just those; built in PR 472 (`docs/report/2026-12-22-coop-trails-check.md`).
 2. **Let F10 see co-op** (question 2090), so the fix can be measured on both PCs and a host's and a client's costs can be told apart.
-   Block chose (a) on 2026-12-22: a header line and named co-op parts; not built yet.
+   Block chose (a) on 2026-12-22: a header line and named co-op parts; built on branch `claude/project-thread-bi63hr-f10coop` (`docs/report/2026-12-22-f10-coop.md`).
 3. **Name the build in exported runs** (question 2092), so a run like this one can be matched to its code.
 4. **A run as Kyle's client** on the same world would show what a client pays (applying changes, drawing the host); none has been taken.
 

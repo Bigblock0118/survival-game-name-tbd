@@ -211,7 +211,7 @@ Systems, one file each:
 - [Drying, retting, seasoning and smoking](docs/design/drying-and-curing.md): woodpiles, retting, drying racks, smoking.
 - [Dyes: stained and dyed cloth](docs/design/dyes.md): straining mash stains a cloth, dipping cloth in berry juice dyes it, the dyed look on icons, ground models and worn garments (`Dyes`).
 - [Early building materials](docs/design/early-building.md): boughs and brush walls (`Boughs`), pole uprights, tamping (`Tamping`), dry stone (`DryStone`), daub and packed log wall seams (`WallFinishes`), cob, gravel paths.
-- [F10 benchmark report](docs/design/benchmark.md): what F10 measures, waiting for loading, the build's commit, game hour and sun, the shadow pass's cost, the animals line in parts, the five slowest frames (`Benchmark`, `FrameTimes`, `BuildInfo`).
+- [F10 benchmark report](docs/design/benchmark.md): what F10 measures, waiting for loading, the build's commit, game hour and sun, the shadow pass's cost, the animals line in parts, the five slowest frames, co-op's line and parts (`Benchmark`, `FrameTimes`, `BuildInfo`, `CoopBench`).
 - [Farming](docs/design/farming.md): tilling, plots, sowing, crop growth, frost, overwintering grains, reaping with the sickle and shattering ears (`Reaping`).
 - [Fire](docs/design/fire.md): laying, lighting, fuel, ash, embers, sparks, heat-treating, fire models, food drawn on the spit and stones (`CookViews`).
 - [Footsteps](docs/design/footsteps.md): player footsteps by surface and gait, landings, other players' steps in co-op (`Footsteps`).

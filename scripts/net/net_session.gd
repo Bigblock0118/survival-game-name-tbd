@@ -249,10 +249,12 @@ func poll(delta: float) -> void:
 		if _fast >= FAST_S:
 			_fast = 0.0
 			if not _peer_pid.is_empty():
+				var tf := Time.get_ticks_usec()
 				sync.note_animals()
 				for peer in _peer_pid:
 					for f in sync.fast(int(_peer_pid[peer])):
 						_h_fast.rpc_id(peer, f)
+				FrameTimes.add(CoopBench.FT_FAST, tf)
 	elif mode == "client" and _joined and _fast >= FAST_S:
 		_fast = 0.0
 		var ra := authority as ReplicaAuthority
@@ -264,9 +266,10 @@ func poll(delta: float) -> void:
 ## for it that it has come near (NetInterest, question 1604). Clients that
 ## get the same share one packed message.
 func flush(sweep := true) -> void:
-	var d := sync.collect(Time.get_ticks_msec(), sweep)
+	var d := sync.collect(Time.get_ticks_msec(), sweep)   # marks its own parts (CoopBench, question 2090)
 	if _peer_pid.is_empty():
 		return
+	var t0 := Time.get_ticks_usec()
 	var shared := []
 	for peer in _peer_pid:
 		var pid: int = _peer_pid[peer]
@@ -282,6 +285,7 @@ func flush(sweep := true) -> void:
 		else:
 			pk = NetSync.pack(mine)
 		_h_delta.rpc_id(peer, pk[0], pk[1])
+	FrameTimes.add(CoopBench.FT_SEND, t0)
 
 
 # --------------------------------------------------------------------------
@@ -386,7 +390,9 @@ func _c_request(method: String, args: Array) -> void:
 	if OneLife.request_refusal(authority, pid) != "":   # out of a one-life world: watching only
 		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "out"})
 		return
+	var t0 := Time.get_ticks_usec()
 	var res = authority.callv(method, [pid] + args)
+	FrameTimes.add(CoopBench.FT_REQUESTS, t0)
 	flush(false)
 	var rd: Dictionary = res if typeof(res) == TYPE_DICTIONARY else {"ok": true}
 	_h_result.rpc_id(peer, method, args, rd)
@@ -421,8 +427,10 @@ func _c_move(pos: Vector3, yaw: float) -> void:
 		return
 	if not pos.is_finite() or world_paused:
 		return
+	var t0 := Time.get_ticks_usec()
 	authority.update_player_position(pid, pos)
 	authority.update_player_facing(pid, yaw)
+	FrameTimes.add(CoopBench.FT_REQUESTS, t0)
 
 
 ## Host: authority signals that a client needs to hear (main connects these).
@@ -511,15 +519,19 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _h_delta(size: int, data: PackedByteArray) -> void:
 	_heard_ms[1] = Time.get_ticks_msec()
+	var t0 := Time.get_ticks_usec()
 	var d = NetSync.unpack(size, data)
 	if typeof(d) == TYPE_DICTIONARY:
 		NetSync.apply(d, world, entities, authority, local_pid)
+	FrameTimes.add(CoopBench.FT_APPLIED, t0)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _h_fast(d: Dictionary) -> void:
 	_heard_ms[1] = Time.get_ticks_msec()
+	var t0 := Time.get_ticks_usec()
 	NetSync.apply_fast(d, entities, authority, clock, local_pid)
+	FrameTimes.add(CoopBench.FT_APPLIED, t0)
 
 
 @rpc("authority", "call_remote", "reliable")
