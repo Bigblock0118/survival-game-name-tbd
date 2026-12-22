@@ -3,7 +3,9 @@
 // shader instead of its node in GDScript each frame (the efficiency audit,
 // 2026-12-21). Per part: the axis and speed (`spin`, radians a second), the
 // angle it had at a time on the shared clock (`spin_at`), and for a stamp a
-// lift in place of a turn (`lift`: metres, phase offset). The CPU sets
+// lift in place of a turn (`lift`: metres, phase offset; below 0, a saw's
+// sash stroking up and down with its crank), and for a trip hammer's helve
+// a rock on its axle (`rock`). The CPU sets
 // these only when a speed changes; the clock is the `spin_time` global.
 // The pixels are worked out before the turn, so they stay on the part.
 shader_type spatial;
@@ -16,6 +18,7 @@ global uniform float spin_time;
 instance uniform vec4 spin = vec4(1.0, 0.0, 0.0, 0.0);   // axis xyz (unit), rate w
 instance uniform vec2 spin_at = vec2(0.0, 0.0);          // angle, at spin_time
 instance uniform vec2 lift = vec2(0.0, 0.0);             // stamp: lift metres, phase offset
+instance uniform float rock = 0.0;                       // a trip hammer's helve: radians it rocks (phase in lift.y)
 
 varying vec3 p;
 varying vec3 nrm;
@@ -33,10 +36,23 @@ void vertex() {
 	p = VERTEX;
 	nrm = NORMAL;
 	float ang = spin_at.x + spin.w * (spin_time - spin_at.y);
-	if (lift.x > 0.0) {
+	if (rock != 0.0) {
+		// SpinParts.rock_at: rocked on its axle through `rock` radians as a
+		// cam presses it, twice a turn, then dropped back.
+		float ph = mod(ang * 2.0 + lift.y, 6.2831853);
+		float a = ph < 6.2831853 * 0.8 ? rock * ph / (6.2831853 * 0.8) : 0.0;
+		float c = cos(a);
+		float s = sin(a);
+		VERTEX = turn(VERTEX, spin.xyz, c, s);
+		NORMAL = turn(NORMAL, spin.xyz, c, s);
+	} else if (lift.x > 0.0) {
 		// SpinParts.stamp_lift: up through most of a half turn, then dropped.
 		float ph = mod(ang * 2.0 + lift.y, 6.2831853);
 		VERTEX.y += ph < 6.2831853 * 0.8 ? lift.x * ph / (6.2831853 * 0.8) : 0.0;
+	} else if (lift.x < 0.0) {
+		// SpinParts.stroke_at: a saw's sash worked up and down by a crank,
+		// -lift.x metres top to bottom, at the top when the crank's angle is 0.
+		VERTEX.y += -lift.x * 0.5 * cos(ang + lift.y);
 	} else {
 		float c = cos(ang);
 		float s = sin(ang);

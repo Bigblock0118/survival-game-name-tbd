@@ -32,6 +32,8 @@ static func stack_name(st: Dictionary) -> String:
 	var bm := by_material(st)
 	if bm.has("name"):
 		return str(bm["name"])
+	if st.has("hammered"):
+		return "%s (edge hammered)" % item_name(str(st.get("item", "")))   # by a trip hammer (Machines)
 	return item_name(str(st.get("item", "")))
 
 

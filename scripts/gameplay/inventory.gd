@@ -244,6 +244,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # stained and dyed cloth stays apart (Dyes)
 	if Pickling.is_pickled(a) != Pickling.is_pickled(b):
 		return false   # pickled food stays apart from fresh (Pickling)
+	if str(a.get("hammered", "")) != str(b.get("hammered", "")):
+		return false   # cast pieces hammered under a trip hammer stay apart (Machines)
 	return _materials_key(a) == _materials_key(b)
 
 
@@ -564,6 +566,7 @@ static func label(st: Variant) -> String:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
 	if bool(st.get("hardened", false)):
 		s += " [fire-hardened]"
+	s += WoodFinish.tag(st)
 	if st.has("dur"):
 		s += " %d/%d" % [int(st["dur"]), Durability.max_of(st)]
 	if st.has("contents"):

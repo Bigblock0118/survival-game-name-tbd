@@ -75,6 +75,17 @@ const BUS_ANIMALS := "Animals"
 const BUS_MUSIC := "Music"
 
 
+## The preset a new player starts on (Block, question 1912, 2026-12-22):
+## Low on integrated graphics (the M8's Radeon 660M ran Medium at about 22
+## FPS, held by the card), Medium on anything else; the player can change it
+## as before. `kind` is a RenderingDevice.DeviceType, read from the card when
+## left out; tests pass one.
+static func first_preset(kind := -1) -> int:
+	if kind < 0:
+		kind = RenderingServer.get_video_adapter_type()
+	return 0 if kind == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU else 1
+
+
 static func option(section: String, key: String) -> Array:
 	for o in OPTIONS:
 		if o[0] == section and o[1] == key:
@@ -84,16 +95,31 @@ static func option(section: String, key: String) -> Array:
 
 static func _values() -> Dictionary:
 	if not Engine.has_meta(META):
-		var vals := {}
 		var cf := ConfigFile.new()
 		var loaded := cf.load(Units.SETTINGS_PATH) == OK
-		for o in OPTIONS:
-			var k := "%s/%s" % [o[0], o[1]]
-			vals[k] = o[2]
-			if loaded and cf.has_section_key(o[0], o[1]):
-				vals[k] = _fit(o, cf.get_value(o[0], o[1]))
-		Engine.set_meta(META, vals)
+		Engine.set_meta(META, start_values(cf if loaded else null))
 	return Engine.get_meta(META)
+
+
+## Every option's value from a settings file (null: none yet), defaults for
+## the rest. On the first start (no preset saved yet) the graphics values
+## are those of the preset this computer's card starts on (first_preset;
+## Block, question 1912). `kind` as in first_preset.
+static func start_values(cf: ConfigFile, kind := -1) -> Dictionary:
+	var vals := {}
+	var first := cf == null or not cf.has_section_key("graphics", "preset")
+	var p := first_preset(kind) if first else -1
+	var start: Dictionary = PRESETS[p] if first else {}
+	for o in OPTIONS:
+		var k := "%s/%s" % [o[0], o[1]]
+		vals[k] = o[2]
+		if o[0] == "graphics" and start.has(o[1]):
+			vals[k] = start[o[1]]
+		if cf != null and cf.has_section_key(o[0], o[1]):
+			vals[k] = _fit(o, cf.get_value(o[0], o[1]))
+	if first:
+		vals["graphics/preset"] = p
+	return vals
 
 
 ## A value brought into the option's type and range (unknown choices fall
