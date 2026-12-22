@@ -81,10 +81,9 @@ Rain comes with weather.)
     (Built: boiled cattail root, ramps, dandelion greens, fish and meat, each about as filling as the roasted version, wetter, with greens losing a little.
     Acorn meal is already leached and cooked; acorn leaching comes with foraging.)
     - **One-pot stews (decided by Block, 2026-12-18, question 330: "one-pot stews first"; picked to build next by Block, 2026-12-22).** The fireproof clay pot now exists, so the "later" stews can be placed: several foods boiled together give their combined nutrients and a little more food value, and meal thickens them (Vintage Story's cooking-pot meals and TerraFirmaCraft's soups do the same).
-      First draft partly built on branch `claude/project-thread-hjqnq6` (draft pull request; `docs/design/stews.md`): two or more different foods in a fired clay pot become stew portions with the parts' values, meal or flour thickens it with the pot's broth, portions are eaten from a bowl, and the pot shows what it holds.
+      First draft on main (pull request 447, branch `claude/project-thread-hjqnq6`; `docs/design/stews.md`): two or more different foods in a fired clay pot become stew portions with the parts' values, meal or flour thickens it with the pot's broth, portions are eaten from a bowl, and the pot shows what it holds.
       **Fired clay pots only; +10% energy for each kind past the first, up to +30%; meal or flour thickens a stew and keeps the broth in it (decided by Block, 2026-12-22, questions 2000-2002 in `docs/questions/q2000-one-pot-stews.md`).**
       Block OK'd the stew icon and the pot's contents look from the previews (2026-12-22; `previews/stews/` in the project files).
-      Next step: review and merge.
   - **What boiling is for (decided by Block):** cooking, and making partly spoiled food usable again, at lower quality.
     Crafting uses are added as crafting ideas come, each mirroring a real-world use.
   - **Heating stones (decided by Block):** every heating can crack a stone, and the chance grows with each use.
@@ -481,7 +480,7 @@ How each one works is decided when it is built.
 The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, and willow, hazel and basswood for cordage) are unchanged.
 
 - **M4, foraging food (wild berries built 2026-12-21, see the next bullet):** wild berries (raspberry, blackberry, elderberry) at forest edges, ripening by season once seasons exist and dried on the drying rack; hazelnuts and beechnuts, which keep well against spoilage; wild onion, wild garlic and burdock root, dug with a digging stick like cattail roots; cattail pollen and shoots as more uses of cattail; pine needle tea, brewed by boiling, for the greens nutrient.
-- **Wild berries (built as a first draft, asked for by Block, 2026-12-21: "Add berry bushes"; branch `claude/project-thread-fi8lx6`, draft pull request):** raspberry canes (grass near trees), blackberry brambles (damp valley ground) and elder shrubs (stream banks) as wild plant patches that ripen by season (`gives_stage`: E takes fruit only in the fruiting months, and a picked bush keeps its size, `picked_keeps`), their berries eaten fresh, dried on the rack (`berries_dried`) or, for elderberries, boiled (raw ones make you ill).
+- **Wild berries (built as a first draft, asked for by Block, 2026-12-21: "Add berry bushes"; first draft on main, pull request 365, branch `claude/project-thread-fi8lx6`):** raspberry canes (grass near trees), blackberry brambles (damp valley ground) and elder shrubs (stream banks) as wild plant patches that ripen by season (`gives_stage`: E takes fruit only in the fruiting months, and a picked bush keeps its size, `picked_keeps`), their berries eaten fresh, dried on the rack (`berries_dried`) or, for elderberries, boiled (raw ones make you ill).
   Voxel plant models for every stage (young, mature, flowering, fruiting, bare in winter), icons and ground models for the six new items, a field guide section.
   Design: `docs/design/berry-bushes.md`; report: `docs/report/2026-12-21-berry-bushes.md`; open questions 1460 to 1466 (`docs/questions/q1460-berry-bushes.md`): thorns, animals eating berries, next fruits, jam and dye, elderflower, replanting, numbers.
   Art looked at and approved by Block (2026-12-21), both looks of each stage in use (each stand picks one by where it grows).
@@ -517,7 +516,7 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
   Herbs don't wilt (Block, question 272).
   Still open: poisonous look-alikes (water hemlock beside wild carrot, death camas beside wild onion), and question 270.
 - **Suggested (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330):** crab apple and sloe beside the planned berries.
-- **Mushrooms and food poisoning (chosen by Block, 2026-12-22, from the Vintage Story comparison; first draft built on `claude/project-thread-d1vndz`, draft pull request; design in `docs/design/mushrooms-and-poisoning.md`).**
+- **Mushrooms and food poisoning (chosen by Block, 2026-12-22, from the Vintage Story comparison; first draft on main, pull request 452, branch `claude/project-thread-d1vndz`; design in `docs/design/mushrooms-and-poisoning.md`).**
   **Decided (Block, question 2020):** four look-alike pairs: field mushroom and death cap, chanterelle and false chanterelle, cep and fly agaric, morel and false morel (spring); stands show only in their season.
   **Decided (Block, question 2021):** fully realistic: one death cap can kill, unless charcoal powder is swallowed before the sickness starts; the sickness comes hours after eating, with a false recovery before the end.
   **Decided (Block, question 2022):** a mushroom goes by its look ("Pale gilled mushroom") until the player studies a raw one in hand (I) or eats one; each player learns for themselves.

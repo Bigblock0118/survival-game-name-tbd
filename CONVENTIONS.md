@@ -146,6 +146,10 @@ when this file and they disagree, they win. Keep this file in step with them
   branch, merged by pull request after review. The git hooks in `.githooks`
   refuse these; never get round them (`--no-verify`, `git -c`, changing
   `core.hooksPath`) and never change `git config --global`.
+- Claude Code and Codex both work here (`AGENTS.md`). Before starting, list
+  the open pull requests: they are the list of who is working on what. Don't
+  touch another agent's open branch or its lines. Call something built only
+  once it is on `main`; a branch is "partly built" with its next step.
 - Before fixing a bug, confirm the cause: grep for the function you think is
   missing or wrong (`git grep -n "func color" -- scripts`). A fix built on a
   wrong guess broke `main` once (a duplicate `GameData.color` with a parse
