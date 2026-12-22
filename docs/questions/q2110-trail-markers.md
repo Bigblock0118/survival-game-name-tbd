@@ -11,9 +11,11 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2111. **Should a marker point the way?**
       Built so: a cairn's top stone and a marker stick's lean point the way the player faced when placing it, and a blaze faces the player who cut it.
       Options: (a) **keep it** (recommended: a pointer is how real cairns and trail sticks say which way to go); (b) markers face no way in particular; (c) a key (R) turns a placed marker.
+      **Answered by Block (2026-12-22, on a card): (a), keep it: markers point the way, as built.**
 2112. **How long should a blaze last?**
       Built: pale for 28 game days (a season), weathered grey by 56, grown over by 224 (two years of four seasons); cutting it again freshens it, and a tree holds two (front and back).
       Options: (a) **keep these numbers** (recommended); (b) shorter, so trails need upkeep (fresh 14, grey 28, gone 112 days); (c) blazes never heal.
+      **Answered by Block (2026-12-22, on a card): (a), keep these numbers.**
 2113. **What should mark a trail at night?** Answered by Block (2026-12-22): (a), the torch, by choosing "All five" on question 2110's card, which named it.
       Now nothing glows: a pale limestone cairn and a birch bark tie only just show without a moon.
       Options: (a) **a lit torch set into a cairn or marker stick, burning its normal time** (recommended: uses the torches already in the game, real light); (b) pale ties and stones drawn a little brighter in moonlight; (c) nothing for night.
@@ -23,3 +25,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2115. **Should cutting a blaze wear the blade and take time?**
       Built as one right-click, no wear.
       Options: (a) **keep it quick and free** (recommended: the ask was simple and easy); (b) a little wear on the blade; (c) a few seconds of holding the button, like peeling bark.
+      **Answered by Block (2026-12-22, on a card): (a), quick and free, as built.**
