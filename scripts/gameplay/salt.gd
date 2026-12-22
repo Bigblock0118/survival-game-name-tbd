@@ -1,0 +1,118 @@
+class_name Salt
+extends RefCounted
+## Brine and salt (Block chose salt, 2026-12-22; questions 2010 and 2011).
+## Water drawn at a salt spring (SaltSprings) is the liquid "brine": its
+## stack carries `salt_g`, the grams of salt in it (Liquids.SHARED_KEYS, so
+## it splits when poured). Brine is too salty to drink. Boiled in a fired
+## clay pot on a fire (Boiling._step_fired), its water steams off as water
+## does, and once it is gone the salt is left in the pot as portions of
+## salt (`salt` from_brine.g grams each) that E takes out like boiled food;
+## a leftover too small for a portion is lost. More brine poured into the
+## pot while it boils keeps it going. Numbers: data/survival.json hydration
+## liquids "brine" and data/items.json salt "from_brine".
+## Called through GameAuthority, so every change still goes through it.
+
+const BRINE := "brine"
+const SALT_ITEM := "salt"
+const KEY := "salt_g"
+
+
+static func cfg() -> Dictionary:
+	return Liquids.defs().get(BRINE, {})
+
+
+## Grams of salt in a litre of spring brine.
+static func g_per_l() -> float:
+	return float(cfg().get("salt_g_per_l", 80.0))
+
+
+## Grams of salt in one portion of salt.
+static func portion_g() -> float:
+	return float((GameData.item(SALT_ITEM).get("from_brine", {}) as Dictionary).get("g", 50.0))
+
+
+static func holds_brine(st: Variant) -> bool:
+	return st is Dictionary and Liquids.kind(st) == BRINE
+
+
+## Grams of salt in a stack of brine (litres x strength when it has no count).
+static func grams(st: Dictionary) -> float:
+	if not holds_brine(st):
+		return 0.0
+	return float(st.get(KEY, Liquids.amount(st) * g_per_l()))
+
+
+## Fill `st` with brine up to its capacity (drawn at a salt spring).
+## Returns the litres that went in.
+static func fill(st: Dictionary) -> float:
+	var before := grams(st)
+	var moved := Liquids.add(st, BRINE, Liquids.room(st))
+	if moved > 0.0:
+		st[KEY] = before + moved * g_per_l()
+	return moved
+
+
+## Water drawn at block column (x, z): is it brine?
+static func is_brine_water(world: VoxelWorld, x: int, z: int) -> bool:
+	return SaltSprings.brine_at(world, x, z)
+
+
+## A sip from a salt spring or a container of brine: refused.
+static func refuse_drink() -> String:
+	return "It's brine from a salt spring: far too salty to drink, it would only make you thirstier. Boil it down in a clay pot for salt."
+
+
+# --- boiling brine down ---------------------------------------------------------
+
+## Boiling has taken `st`'s water down by `off` litres. When the last of the
+## brine's water is gone, its salt becomes salt portions in `food` (taken
+## out with E) and the pot is left empty. Returns the litres boiled off and
+## appends event texts to `out`.
+static func boil_down(st: Dictionary, off: float, food: Array, out: Array) -> float:
+	if not holds_brine(st):
+		return off
+	var g := grams(st)
+	var w := Liquids.amount(st)
+	if w - off > 0.0001:
+		st["water_l"] = w - off
+		st[KEY] = g
+		return off
+	var n := floori(g / portion_g() + 0.0001)
+	for i in n:
+		food.append({"item": SALT_ITEM, "done_h": 0.0, "boiled": true})
+	Liquids.empty(st)
+	if n > 0:
+		out.append("The brine has boiled away, leaving %d portion%s of salt crusted in the pot (%s): press E on the fire to scrape %s out." % [
+			n, "" if n == 1 else "s", Units.mass(n * portion_g() / 1000.0, 2), "it" if n == 1 else "them"])
+	else:
+		out.append("The brine has boiled away, leaving only a thin white film: too little salt to scrape out. Boil more brine at once.")
+	return w
+
+
+## Right-click a container of brine onto a fire whose fired pot holds brine,
+## or is empty: pour in as much as fits, to keep boiling it down.
+static func wants_pour(fire: Dictionary, st: Variant) -> bool:
+	if not holds_brine(st) or not Boiling.has_pot(fire):
+		return false
+	var pot: Dictionary = fire["pot"]["stack"]
+	if not Boiling.fireproof(pot):
+		return false
+	return holds_brine(pot) or Liquids.amount(pot) <= 0.0001
+
+
+static func pour_into_pot(a: GameAuthority, pid: int, id: int, fire: Dictionary, addr: String) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if not wants_pour(fire, st):
+		return a._fail(pid, "")
+	if not a._in_reach(pid, fire["pos"]):
+		return a._fail(pid, "Too far away.")
+	var pot: Dictionary = fire["pot"]["stack"]
+	if Liquids.room(pot) <= 0.0001:
+		return a._fail(pid, "The pot is full.")
+	if Liquids.kind(pot) == "":
+		Liquids.empty(pot)
+	var moved := Liquids.transfer(st, pot)
+	a.inventory_changed.emit(pid)
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You pour %s of brine into the pot to boil down for salt." % Units.volume(moved))
+	return {"ok": true, "action": "pour_brine", "id": id, "moved_l": moved, "position": fire["pos"]}

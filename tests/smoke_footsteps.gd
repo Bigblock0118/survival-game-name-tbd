@@ -59,8 +59,8 @@ static func _recordings(t) -> void:
 ## Footsteps have their own bus and volume slider (question 1301, decided by Block).
 static func _slider(t) -> void:
 	var o := GameSettings.option("sound", "footsteps")
-	t.check(not o.is_empty() and int(o[2]) == 100 and GameSettings.OPTIONS.find(o) == GameSettings.OPTIONS.find(GameSettings.option("sound", "effects")) + 1,
-		"Options, Sound has a Footsteps slider (default 100%) right after Effects")
+	t.check(not o.is_empty() and int(o[2]) == 10 and GameSettings.OPTIONS.find(o) == GameSettings.OPTIONS.find(GameSettings.option("sound", "effects")) + 1,
+		"Options, Sound has a Footsteps slider (default 10%, Block 2026-12-22) right after Effects")
 	GameSettings.reset(false)
 	GameSettings.apply_audio()
 	var fi := AudioServer.get_bus_index(GameSettings.BUS_FOOTSTEPS)

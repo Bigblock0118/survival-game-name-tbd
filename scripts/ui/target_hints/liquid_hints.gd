@@ -1,6 +1,6 @@
 class_name LiquidHints
 extends RefCounted
-## Right-click lines for mending a weir, water paint, scraping and tinting with
+## Right-click lines for mending a weir, oiling a tool, salting (question 2012), water paint, scraping and tinting with
 ## paint, melting fat and filling a lamp with it (Block, 2026-12-18).
 
 
@@ -12,6 +12,10 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 		return ["RMB", "Mend the weir hurdle with fresh willow rods (%d%% sound)" % roundi(cond * 100.0), cond < float(Weirs.cfg().get("mend_below", 0.9))]
 	if WoodFinish.wants_tool(c.authority.inventory(c.pid), st, t):
 		return ["RMB", "Rub linseed oil into your %s: it wears slower" % ItemDefs.item_name(WoodFinish.first_unoiled(c.authority.inventory(c.pid))["item"]).to_lower(), true]
+	if Salting.wants_rub(c.authority.inventory(c.pid), st, t):
+		var sf := Salting.first_unsalted(c.authority.inventory(c.pid))
+		var need := Salting.portions_for(sf)
+		return ["RMB", "Rub %d salt into your %s: it keeps far longer" % [need, ItemDefs.item_name(sf["item"]).to_lower()], Salting.salt_carried(c.authority.inventory(c.pid)) >= need]
 	if Paint.wants_mix(c.authority, c.pid, item, t):
 		return ["RMB", "Stir the powder into water: water paint", true]
 	if Paint.wants_scrape(c.authority, item, t):

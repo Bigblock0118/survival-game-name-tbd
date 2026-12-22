@@ -14,10 +14,9 @@ const GRUB_SALT := 97
 static func after_eating(a: GameAuthority, pid: int, v: Dictionary, item_id: String) -> String:
 	var d := GameData.item(item_id)
 	var msg := ""
-	var risk: Dictionary = d.get("raw_risk", {})
-	if not risk.is_empty():
-		Survival.hurt(v, float(risk["health"]))
-		msg += "  %s (health %d)" % [str(risk["text"]), roundi(Survival.health(v))]
+	if d.has("raw_risk"):
+		# It may make you ill some hours later (food poisoning, question 2024).
+		FoodPoisoning.start_raw_risk(v, item_id)
 	if float(d.get("heal", 0.0)) > 0.0:
 		Survival.hurt(v, -float(d["heal"]))
 		msg += "  It soothes you (health %d)." % roundi(Survival.health(v))

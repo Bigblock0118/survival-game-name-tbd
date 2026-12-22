@@ -130,7 +130,7 @@ The things to leave alone:
   Ground changes that aren't a player's edit go through `Trails.lay_generated` (`VoxelWorld.quiet_edits`), so they don't wake water, dams or regrowth or clear caches keyed on `edit_count`.
   Look things up through an index (`EntityManager.item_ids_in_square`, `typed`, `within_xz`), never every entity near a player.
   Ask "what is near" (entities, a fire, its warmth or light, reach) through the shared helpers in `docs/design/near-checks.md`, so every system means the same by it.
-  Load art the world will draw behind the loading screen (`EntityViews.prewarm_models`).
+  Load art the world will draw behind the loading screen (`EntityViews.prewarm_models`), and call `LoadProgress.at` in any loading loop over about a quarter of a second, so the screen keeps moving (`docs/design/loading-screen.md`).
   A long job that can't be made short keeps its place and goes on next frame: it takes a state dictionary and a budget and says whether it finished (`Caves.carve_some` and `water_some`, `Carvings.place_some`, `GeneratedEntities.join_some`, `Animals.spawn_queued`; the stutter pass, asked for by Block, 2026-12-19), and its all-at-once form (budget below 0) stays for tests, saves and regions made at once, with a smoke check that both give the same result.
   Work for land far from every player (a region made in the background) never lands in one frame, and its column workers leave threads free for chunk fills (`WorkerThreads.background_count()`).
   The chunk mesher doesn't fill columns on the main thread for a chunk ahead of the player: it starts the fill on the workers and comes back (`ChunkRenderer._dispatch`, `VoxelWorld.mesh_columns_unfilled`).
@@ -223,12 +223,15 @@ Systems, one file each:
 - [Herding goats and sheep with drive fences](docs/design/herding.md): drive fences turn goats and sheep, pits take them alive, a closed pen keeps a driven herd (`Herding`).
 - [Husbandry: young animals, pens, manure, milk and wool](docs/design/husbandry.md): young animals, live traps, kept animals, pens, manure, carrying, milk, wool.
 - [Inventory, off-hand and carrying](docs/design/inventory.md): hotbar, back container, wear slots, off-hand, stack sizes, stick bundles (`Bundles`), weight, setting things down on the ground and picking piles up, one or all (`GroundSpots`).
+- [Loading screen](docs/design/loading-screen.md): the campfire screen while a world is made, loaded or joined, its bar and tips, how it draws from inside the loading loops (`LoadingScreen`, `LoadProgress`).
 - [Lying snow and ice](docs/design/snow-and-ice.md): lying snow, pond ice, frozen traps, snow and ice views.
 - [Maps](docs/design/maps.md): map tiers, marking, reading, the live bark and slab minimaps, wear, how a page is drawn (`MapSurface`, `MapCanvas`), named signs (`MapSigns`).
 - [Mechanical power: shafts, gears, belts and machines](docs/design/mechanical-power.md): shafts, gear boxes, clutches and rope belts carrying a mill's power to the stamp mill, trip hammer, saw mill, mill bellows, threshing drum and rope walk, the clutch lifting a grinding mill's stones out of gear (`DriveTrain`, `Machines`, `DriveViews`).
+- [Milk souring, curds and cheese](docs/design/dairy.md): milk souring by temperature, soured milk curdled by the boil, curds strained through cloth, young cheese pressed in the hands and aged on the rack or smoked (`Dairy`).
 - [Mills: waterwheels and windmills](docs/design/mills.md): the waterwheel mill and post windmill grinding grain by water or wind power, their voxel models and turning parts (`Mills`, `MillViews`).
 - [Mining, fire-setting, cave-ins and crushing](docs/design/mining.md): antler pick, stone maul, cracked rock, roofs and beam frames, crushing, washing crushed ore.
 - [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow (cell by cell too), the water shader, water at its edges (half blocks, steps, falls, smooth slanted falls), tapered banks and the shallow ring, chert on the banks.
+- [Mushrooms and food poisoning](docs/design/mushrooms-and-poisoning.md): eight mushrooms in look-alike pairs shown only in season, look names until studied (I) or eaten (`Mushrooms`), one delayed illness system for mushrooms, spoiled food, raw shellfish and pond water, charcoal before the sickness (`FoodPoisoning`).
 - [Nearby lookups: distance, reach and fire heat](docs/design/near-checks.md): `EntityManager.near` and `within_xz`, the shared fire-near helpers, reach, players near a spot.
 - [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience, cave sounds, animal sounds, background music.
 - [Pigments and painting](docs/design/paint.md): charcoal and ochre paint, painted marks, water paint, tint, scraping.
@@ -242,6 +245,7 @@ Systems, one file each:
 - [Regions built on demand](docs/design/regions-on-demand.md): building regions near players and in the background, chunk dictionary.
 - [Rock and soil traits](docs/design/rock-and-soil.md): geology, faults, copper ore, soil traits.
 - [Rope ladders, bridges and hoists](docs/design/rope-works.md): rope ladders hung over an edge and climbing them (`RopeLadders`, `Climbing`, `LadderVoxels`), rope bridges strung between pairs of posts or trees (`RopeBridges`, `BridgeVoxels`), hoists with a hook and a block and tackle (`Hoists`, `HoistVoxels`).
+- [Salt springs, brine and salting](docs/design/salt.md): salt springs on region faults with their salt crust (`SaltSprings`), brine boiled down in clay pots into salt (`Salt`), salt rubbed into meat, fish and hides (`Salting`).
 - [Seasons, climate and local weather](docs/design/seasons-and-weather.md): calendar, climate by latitude, local weather and wind, rain effects, fixed climate in tests.
 - [Season look: autumn colour and winter](docs/design/season-look.md): the `season_look` shader global, leaf colour and fall, straw grass, dormant winter plant stages.
 - [Shapes, posts and support](docs/design/shapes.md): non-cube block shapes, posts, two-block beds and bedding, generated pieces (`Shapes.stamp_generated`), support and falling.
@@ -297,7 +301,7 @@ Two people work on this repository, each possibly with their own Claude session.
     `WorkerThreads.limit_processors(n)` is how a test makes the game count fewer threads; the game itself never calls it.
     Run it locally the same way: `taskset -c 0,1 godot --headless --path . -s res://tests/walk_test.gd -- --preset=0 --threads=2`.
   - CI also lints the GDScript a pull request changes (`.github/workflows/lint.yml`, the `gdlint (changed files)` check; asked for by Block, 2026-12-22): GDScript Toolkit's `gdlint` 4.8 with the settings in `tools/lint/gdlintrc`, run by `tools/lint/gdlint_changed.py`.
-    Only problems a branch adds fail it (unused variables, an expression whose result is thrown away, a thing compared with itself, a file loaded twice, names that break snake_case, PascalCase or UPPER_CASE); problems already on main never do, and style rules the code doesn't follow (line length, member order, return counts) are off.
+    Only problems a branch adds fail it (unused variables, an expression whose result is thrown away, a thing compared with itself, names that break snake_case, PascalCase or UPPER_CASE); problems already on main never do, and style rules the code doesn't follow (line length, member order, return counts) are off.
     Run it before pushing with `pip install gdtoolkit==4.8.0` and `python3 tools/lint/gdlint_changed.py` (against `origin/main`); `--all` lists every problem already on main.
     A line that is meant can opt out with `# gdlint:ignore = RULE` on it or on the line before.
     gdtoolkit can't parse a few files Godot can (a one-line lambda with an `if` in it): those are reported as warnings and skipped.

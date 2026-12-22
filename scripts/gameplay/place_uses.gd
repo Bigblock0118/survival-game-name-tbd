@@ -15,6 +15,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Clothing.treat(a, pid, addr)
 	if WoodFinish.wants(a, pid, st, target):
 		return WoodFinish.use(a, pid, addr, target)   # linseed oil into a wooden tool or a weir hurdle (Block, question 1757)
+	if Salting.wants(a, pid, st, target):
+		return Salting.use(a, pid, addr, target)   # salt rubbed into meat, fish or a hide (question 2012)
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
 		return Sealing.seal(a, pid, addr, target)
 	if Roofs.wants(a, pid, item, target):
@@ -76,8 +78,12 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return Smelting.use(a, pid, int(target["id"]), fe, addr)   # crucible, charge, mould or bellows (M9)
 			if ColdWork.wants_anneal(item, fe):
 				return ColdWork.anneal(a, pid, int(target["id"]), fe, addr)   # anneal copper in the fire (Q654)
+			if Dairy.wants(item, fe):
+				return Dairy.strain(a, pid, int(target["id"]), fe, addr)   # curds strained out of the pot (question 420)
 			if SapTaps.wants_pour(fe, st):
 				return SapTaps.pour_into_pot(a, pid, int(target["id"]), fe, addr)
+			if Salt.wants_pour(fe, st):
+				return Salt.pour_into_pot(a, pid, int(target["id"]), fe, addr)   # brine to boil down for salt (question 2011)
 			if FoodLiquids.wants_melt(a, pid, item, fe):
 				return FoodLiquids.melt(a, pid, int(target["id"]), fe, addr)
 			return Fires.add(a, pid, int(target["id"]), fe, addr)
@@ -90,6 +96,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		if fe.get("type", "") == "vessel":
 			if BeeNests.wants_crush(item, fe):
 				return BeeNests.crush(a, pid, int(target["id"]), fe, addr)   # honey drained from the comb (Q1043)
+			if Dairy.wants(item, fe):
+				return Dairy.strain(a, pid, int(target["id"]), fe, addr)   # curds strained out of curdled milk (question 420)
 			if Juicing.wants(item, fe):
 				return Juicing.strain(a, pid, int(target["id"]), fe, addr)   # mash squeezed into juice (Q1495)
 			if Dyes.wants(item, fe):
@@ -102,6 +110,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		if fe.get("type", "") == "storage":
 			if Pickling.wants_pour(st, fe):
 				return Pickling.pour(a, pid, int(target["id"]), fe, addr)   # vinegar for pickling (question 612)
+			if BrineJars.wants_pour(st, fe):
+				return BrineJars.pour(a, pid, int(target["id"]), fe, addr)   # brine for salting (question 2012)
 			return Storage.put(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "mortar":
 			return Mortars.add(a, pid, int(target["id"]), fe, addr)

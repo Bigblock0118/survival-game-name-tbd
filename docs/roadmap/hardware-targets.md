@@ -22,7 +22,7 @@ Record decisions, status and partly built work for what the game should run on h
   ground and models well past the shadow distance stop casting into the sun's shadow map, on every preset, so nearby shadows look the same and only long low-sun shadows from far away go (question 1910);
   the F10 report prints the game hour, the sun's height and what the shadow pass costs (question 1911);
   on the first start, a computer with an integrated graphics card starts on Low and any other on Medium, and the player can still change it (question 1912).
-  None of the three is built yet.
+  The F10 lines (1911) and Low on integrated graphics (1912) are built (PRs 440 and 445); the far shadow cut (1910) was built and measured but saves almost nothing once it keeps the shadows near the player right, so it is not merged (question 1950, below).
 - "Mods" in the tiers is Vintage Story's wording; this game has no mod support, and none is planned yet.
 
 ## Status (2026-12-21, main `a939800`)
@@ -89,6 +89,14 @@ Block answered questions 1850, 1911, 1920 and 1921 on cards (2026-12-22); built 
 - **A new player on integrated graphics starts on Low (Block, question 1912, 2026-12-22); any other card starts on Medium as before.**
   Built on `claude/project-thread-7tsbfp-low-igpu` (`GameSettings.first_preset`); a preset the player has saved is kept, and F2 and the options menu change it as before.
   Godot names the card's kind; a software renderer, a virtual card or one it can't name starts on Medium.
+
+## Tried: far things cast no sun shadow (2026-12-22, question 1910)
+
+- Built on `claude/project-thread-7tsbfp-shadows` (`ShadowReach`, not merged): ground, pieces and tree batches further than the shadow distance plus 32 m go on a visual layer the sun's shadows leave out.
+- Measured on lavapipe (`docs/report/2026-12-22-far-shadows.md`): cutting everything past the reach took 6 to 35 % of the shadow pass's draws but only 0.5 to 13 % of its triangles, and on High a 7 a.m. sun lost a far hill's shadow on ground about 30 m from the player.
+  Keeping things toward the sun casting while their shadow can reach the player's area put that shadow back, and then the cut saved 0 to 6 % of the shadow draws and under 1 % of the triangles, while the split tree batches added up to 28 camera draws.
+- Godot already leaves out casters that can't shadow what the shadow map covers; what it still draws is mostly toward the sun, and at a low sun those shadows are real.
+- Decided by Block (2026-12-22, question 1950): wait for the M8's F10 run on `main` (its new "Shadow cost" and sun height lines) before choosing the next shadow change; the cut stays unmerged.
 
 ## Test machines
 

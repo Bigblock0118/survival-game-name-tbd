@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dj45omfeelpxe"
+path="res://.godot/imported/plant_field_mushroom_fruiting_2.png-9ff80604cd130b97b0cff8e3afd1c7f6.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_field_mushroom_fruiting_2.png"
+dest_files=["res://.godot/imported/plant_field_mushroom_fruiting_2.png-9ff80604cd130b97b0cff8e3afd1c7f6.image"]
+
+[params]
+

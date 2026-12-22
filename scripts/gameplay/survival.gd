@@ -291,14 +291,14 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	v["drowning_h"] = float(v.get("drowning_h", 0.0)) + dt if br <= 0.0 else 0.0
 	if br0 > 30.0 and br <= 30.0:
 		events.append({"kind": "breath", "text": "You're running out of breath. Get to the surface!"})
-	events.append_array(UnsafeWater.step(v, dt))
+	events.append_array(FoodPoisoning.step(v, dt))   # spoiled food, raw shellfish, pond water, mushrooms
 	events.append_array(Remedies.step(v, dt))   # yarrow, moss, salve, willow bark
 	# Health recovers slowly while fed, watered, warm and rested.
 	# Mild hunger (a food stage with "heals") doesn't stop healing (Block, 2026-12-19).
 	# Burned this minute (FireBurns): no healing while you stand in the fire.
 	var burned := bool(v.get(FireBurns.MARK, false))
 	v.erase(FireBurns.MARK)
-	if not burned and not UnsafeWater.is_ill(v) and (food_stage(v).is_empty() or bool(food_stage(v).get("heals", false))) and water_stage(v).is_empty() and float(v["core"]) >= float(b["shiver_below"]) \
+	if not burned and not FoodPoisoning.is_ill(v) and (food_stage(v).is_empty() or bool(food_stage(v).get("heals", false))) and water_stage(v).is_empty() and float(v["core"]) >= float(b["shiver_below"]) \
 			and (asleep or rest_stage(v).is_empty()):
 		v["health"] = minf(100.0, health(v) + float(cfg("health")["recover_per_hour"]) * dt)
 
