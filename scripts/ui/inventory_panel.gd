@@ -275,7 +275,7 @@ func _on_inventory_changed(id: int) -> void:
 
 
 func _basket_tip() -> void:
-	if _basket_tip_seen or not authority.players.has(pid):
+	if _basket_tip_seen or not is_instance_valid(player) or not authority.players.has(pid):
 		return
 	var st = Inventory.get_slot(authority.inventory(pid), "back:0")
 	if st != null and Storage.is_placeable(str(st["item"])):
@@ -284,6 +284,8 @@ func _basket_tip() -> void:
 
 
 func _on_set_back_down() -> void:
+	if not is_instance_valid(player):
+		return   # An inventory can be inspected without a world camera.
 	# The aim stays in the world while Tab is open. The same request already
 	# forwards to the host; only the source address is different.
 	var res := authority.request_place(pid, "back:0", player.target.duplicate())
@@ -332,7 +334,7 @@ func refresh() -> void:
 	var inv := authority.inventory_view(pid)
 	_refresh_store(inv)
 	var worn = Inventory.get_slot(inv, "back:0")
-	var can_place: bool = worn != null and Storage.is_placeable(str(worn["item"]))
+	var can_place: bool = is_instance_valid(player) and worn != null and Storage.is_placeable(str(worn["item"]))
 	_set_back_down.visible = can_place
 	_back_placement.visible = can_place
 	if can_place:

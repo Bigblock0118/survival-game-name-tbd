@@ -83,7 +83,19 @@ static func run(t) -> void:
 	ip.goals = ProgressGoals.new()
 	t.get_root().add_child(ip)
 	ip.setup(t.authority, null)
+	# Camera-less inventory views (used by UI checks) must still show gear
+	# but cannot offer an aimed world placement. Use a real wearable basket.
+	var inv := t.authority.inventory(1)
+	var old_back = inv["back"][0]
+	inv["back"][0] = Quality.make_stack("grass_basket")
 	ip.open()
+	t.check(not ip._set_back_down.visible and not ip._back_placement.visible,
+		"inventory without a world camera has no aimed basket placement action")
+	ip._on_set_back_down()
+	t.check(inv["back"][0] != null and inv["back"][0]["item"] == "grass_basket",
+		"camera-less placement cannot consume the worn basket")
+	inv["back"][0] = old_back
+	ip.refresh()
 	var outer: Control = ip.get_child(0)
 	var row: Control = ip._surround.get_parent().get_parent()
 	t.check(row.get_parent() == outer and ip._goals.get_parent().get_parent() == row,

@@ -191,6 +191,14 @@ Rain comes with weather.)
   - Warming back up is faster the warmer you feel: above the temperature you need, `warm_per_hour` (1.5 degrees a game hour) plus `warm_per_c_hour` (0.08) for each degree above it, up to `warm_max_per_hour` (4) (`data/survival.json` body, `Survival.step`).
     Beside a good fire on a cold night that is about 3 to 4 degrees a game hour, instead of 1.5 whatever the fire.
   - **Decided (Block, 2026-12-21):** keep the strength (`felt_mult` 2, Q1100) and the warm-back-up rate (Q1101); widen the reach (Q1102): full warmth to 2 m and fading to nothing at 6 m (`full_radius_m` 2, `radius_m` 6 in `data/fire.json`), embers unchanged; built on branch `claude/project-thread-3k891c`.
+- **Fire upkeep that doesn't feel like a chore (asked for by Block, 2026-12-22: "Fire doesn't last long enough"; not an endless fire).**
+  Investigated first (`docs/report/2026-12-22-fire-upkeep.md`): a stick or piece of firewood burned about 12 game minutes (24 real seconds) and raw timber 90 (3 real minutes) for birch; embers lasted 1 game hour, then the fire needed relighting from tinder; only the target box showed the wood left.
+  **Decided (Block, 2026-12-22, question 2300):** all wood burns twice as long (`hours_per_kg` 1.0 in `data/fire.json`): a birch stick or piece of firewood about 24 game minutes, raw timber 3 game hours.
+  **Decided (Block, 2026-12-22, question 2301):** embers last 3 game hours (4.5 on shale paving, 6 on fireclay bricks), and holding left mouse with the wooden spade on embers with ash in the pit banks them: banked embers keep 8 game hours, give about a tenth of a fire's warmth and almost no light, and dry wood put on brings the fire back with no drilling.
+  **Decided (Block, 2026-12-22, question 2302):** the fire shows its fuel: the wood drawn in it shrinks as it burns (three looks), its flames and light drop for the last 15 game minutes, players within 12 m are told "The fire is burning low" at 15 game minutes left, and the target box counts wood waiting, says when wind burns it faster, gives the wood's weight and the right embers time on a hearth.
+  **Decided (Block, 2026-12-22, question 2303):** Shift with right-click puts the whole stack in hand on a fire; a plain right-click still adds one piece.
+  **Built (first draft) on branch `claude/project-thread-7f3d19`, pull request 495:** all four, with smoke checks in `tests/smoke_fire_upkeep.gd`; design in `docs/design/fire.md`.
+  Questions 2300 to 2303 (`docs/questions/q2300-fire-upkeep.md`) are all answered.
 - **Flint and pyrite sparks (decided by Block, 2026-12-16):** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou.
   Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops).
   It pairs with the amadou ember-catcher (tall grass, PR 19).

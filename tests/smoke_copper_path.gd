@@ -243,7 +243,7 @@ static func _crucible_and_mould(t, a: GameAuthority, site: Vector3i) -> Dictiona
 	a.request_place(1, "", {"kind": "entity", "id": fid})
 	_light(t, a, fid, 3)
 	var hours := 0.0
-	while hours < 12.0 and str(f["stage"]) != "out":
+	while hours < 24.0 and str(f["stage"]) != "out":   # 3 oak timber burn about 13 game hours since question 2300, then 3 h of embers
 		_pass(t, a, 0.25)
 		hours += 0.25
 	_pass(t, a, float(Pottery.cfg()["cool_hours"]) + 0.2)

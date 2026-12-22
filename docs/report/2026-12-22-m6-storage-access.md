@@ -17,3 +17,5 @@ Agent: Codex. Block approved the storage directions in the chat (questions 2310â
 ## Verification
 Targeted smoke tests covered full worn-basket placement/refusal, contents, guest-player open/take-up, Q drops, occupied spaces and grass refusal/hint agreement (65 passed, 0 failed). Reviewed all nine changed storage target-hint golden lines; JSON keys, question numbers and diff whitespace checks passed.
 The real-scene boot test reached and passed both new back-slot UI checks. Full boot/CI and real two-player playtest and visual verification remain required.
+
+Follow-up: after PR 495 merged, PR 502 was updated to main. The first full CI exposed an inventory inspection with a null player camera; the button and first-wear tip now require a valid player, with a dedicated camera-less UI regression check.
