@@ -24,7 +24,7 @@ Everything else the thread does by itself.
 1. **Use a clean clone, not Block's working copy.**
    The clone for these runs is `B:\gmae dev engine\Survival game test\pc-run\survival-game-name-tbd`.
    Block's GitHub Desktop copy (`Documents\GitHub\survival-game-name-tbd`) holds his own unfinished work: leave it alone.
-   git isn't on the PATH; GitHub Desktop's own is at `%LOCALAPPDATA%\GitHubDesktop\app-<version>\resources\app\git\cmd\git.exe`.
+   Use Git for Windows at `B:\gmae dev engine\Git\cmd\git.exe` (installed 2026-12-22, signed in to GitHub as Bigblock0118 through its credential manager), so the thread can push its own branch; GitHub Desktop's built-in git can't push from the command line.
    Bring the clone to the branch to test (`git fetch origin <branch>`, `git checkout <branch>`) with no local changes.
 2. **Import once after cloning or pulling new art.**
    `"B:\gmae dev engine\Godot_v4.8-stable_win64_console.exe" --headless --path . --import`
