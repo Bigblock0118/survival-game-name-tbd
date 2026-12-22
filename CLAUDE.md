@@ -296,6 +296,12 @@ Two people work on this repository, each possibly with their own Claude session.
   - The `walk` job runs twice with the same limits (Block, 2026-12-21, question 1617): on High with every thread, and on Low held to 2 threads (`-- --preset=0 --threads=2` under `taskset -c 0,1`), a stand-in for the Minimum hardware tier that catches script work only a slow processor shows.
     `WorkerThreads.limit_processors(n)` is how a test makes the game count fewer threads; the game itself never calls it.
     Run it locally the same way: `taskset -c 0,1 godot --headless --path . -s res://tests/walk_test.gd -- --preset=0 --threads=2`.
+  - CI also lints the GDScript a pull request changes (`.github/workflows/lint.yml`, the `gdlint (changed files)` check; asked for by Block, 2026-12-22): GDScript Toolkit's `gdlint` 4.8 with the settings in `tools/lint/gdlintrc`, run by `tools/lint/gdlint_changed.py`.
+    Only problems a branch adds fail it (unused variables, an expression whose result is thrown away, a thing compared with itself, a file loaded twice, names that break snake_case, PascalCase or UPPER_CASE); problems already on main never do, and style rules the code doesn't follow (line length, member order, return counts) are off.
+    Run it before pushing with `pip install gdtoolkit==4.8.0` and `python3 tools/lint/gdlint_changed.py` (against `origin/main`); `--all` lists every problem already on main.
+    A line that is meant can opt out with `# gdlint:ignore = RULE` on it or on the line before.
+    gdtoolkit can't parse a few files Godot can (a one-line lambda with an `if` in it): those are reported as warnings and skipped.
+    `gdformat` is not run and files are not reformatted with it: it would rewrap 326 of 339 game scripts and conflict with every open pull request (question 1930).
   - CI also builds the game for Windows (`.github/workflows/export-windows.yml`, preset "Windows Desktop" in `export_presets.cfg`; Block, 2026-12-21, question 1616) and keeps it as the `StoneAndEmbers-windows` artifact.
     A new data file that the game reads with `FileAccess` (not `load()`) must be a `.json` or `.txt` file, or the preset's `include_filter` must name it, or it is missing from the build; a new top-level folder of tests, tools or docs goes in the preset's `exclude_filter`.
     The build is made on Linux and CI checks only the exported files; Block ran it on his Windows PC on 2026-12-22 and it starts and plays (question 1720, `docs/roadmap/hardware-targets.md`).

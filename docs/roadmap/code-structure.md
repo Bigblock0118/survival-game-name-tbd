@@ -30,6 +30,11 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   They now live in small per-system helpers in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), with no change to any string or to the order of the checks.
   `tests/smoke_target_hints.gd` compares 1,748 looks with a golden file made from the old code.
   Where to add a hint is in `docs/design/target-hints.md`.
+- **GDScript lint in CI (asked for by Block, 2026-12-22; branch `claude/project-thread-0jcu58`):** GDScript Toolkit's `gdlint` catches typo-like mistakes early (a variable set and never used, a result thrown away, `a == a`, a file loaded twice, misnamed variables) on every pull request, in its own small job beside the smoke shards (`.github/workflows/lint.yml`).
+  It must not turn main red, so only problems a branch adds fail it, counted per file by rule and message (`tools/lint/gdlint_changed.py`), and style rules the code was never written to (line length, member order, return counts and others: 9,500 of the 9,563 problems on main) are off in `tools/lint/gdlintrc`.
+  With those settings main has 70 problems (36 names, 19 unused variables, 6 thrown-away expressions, 5 double loads, 3 self-comparisons, 1 member name), listed by `--all`; they stay until someone fixes them (question 1931).
+  `gdformat` stays off (question 1930).
+  Rules for using it are in `CLAUDE.md` (Workflow).
 - **Smoke test in parallel shards (2026-12-18):** the suite outgrew CI's single 15-minute run (main's 743e05d was cut off).
   Block approved raising the cap to 1500 s (PR 166).
   On top of that, `tests/smoke_test.gd` now runs as named, timed steps after a shared setup, and CI runs four shards side by side (`--shard=I/4`, split at `SHARD_STARTS`), each passing on its own, with one `smoke` job that passes only when all four do.
