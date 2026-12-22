@@ -38,6 +38,9 @@ static func rmb_tub(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 				return ["RMB", "Draw from the %s into the %s" % [vn, name], Liquids.amount(vs) > 0.0001 and Liquids.room(st) > 0.0001]
 			return ["RMB", "Pour the %s into the %s (Shift: draw from it)" % [name, vn], true]
 		var ve: Dictionary = c.entities.get_entity(t["id"])
+		var curds = DairyHints.rmb_strain(c, t, item, name)
+		if curds != null:
+			return curds
 		if Juicing.wants(item, ve):
 			var why := Juicing.refuse(c.authority, c.pid, item, ve)
 			if why != "":

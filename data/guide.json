@@ -845,6 +845,19 @@
 					]
 				},
 				{
+					"id": "dairy",
+					"title": "Milk, curds and cheese",
+					"text": [
+						"Milk from a kept goat or sheep doesn't keep: it sours on its own in a day or two, sooner on a warm day and slower in the cool of a pit, a cellar or a cave. A lid doesn't stop it. Cheese is the way to keep it.",
+						"[b]Soured milk.[/b] Milk left to stand thickens into soured milk, still good to drink. Brought to the boil, fresh milk starts over and keeps a little longer.",
+						"[b]Curds and whey.[/b] Set a container of soured milk on a fire's embers as a pot (or boil it with hot stones in a tub) and when it comes to the boil it splits into curds and whey.",
+						"[b]Straining.[/b] Off the boil, right-click a {item:cloth} or a {item:grass_basket} onto the pot or the set-down container: the {item:fresh_curds|fresh curds} stay in your hands and the whey is left behind, a thin sour drink. A cloth keeps more of the curd than a basket does.",
+						"[b]Pressing.[/b] Hold {item:fresh_curds} in one hand and more in the other, carry a hammerstone, and hold R: four handfuls are packed together and the whey pressed out under the stone. They give three {item:young_cheese|young cheeses}, which keep a couple of weeks.",
+						"[b]Aging.[/b] Hang young cheese on a drying rack ({entry:curing|drying}) and over about ten days it hardens into {item:hard_cheese}, which keeps for months. Beside a fire, or in a smokehouse, it smokes into {item:smoked_cheese} in a few days and keeps longest of all.",
+						"Soured milk, curds and whey left far too long go off: pour them out."
+					]
+				},
+				{
 					"id": "acorns",
 					"title": "Acorns and flour",
 					"text": [
@@ -1371,6 +1384,9 @@
 		"elderberry_mash": "Pound four handfuls of {item:elderberries} in a {item:mortar_stone} (see {entry:juicing|berry juice}).",
 		"berry_pulp": "Left over when {item:berry_mash} is squeezed into juice (see {entry:juicing|berry juice}). Smeared on a block face it paints a crimson mark that fades and washes off.",
 		"elderberry_pulp": "Left over when {item:elderberry_mash} is squeezed into juice (see {entry:juicing|berry juice}). Smeared on a block face it paints a purple mark that fades and washes off.",
+		"fresh_curds": "Bring soured milk to the boil, then strain it through a {item:cloth} or {item:grass_basket} (see {entry:dairy|milk, curds and cheese}).",
+		"hard_cheese": "Hang {item:young_cheese} on a drying rack for about ten days (see {entry:dairy|milk, curds and cheese}). It keeps for months.",
+		"smoked_cheese": "Hang {item:young_cheese} on a drying rack beside a fire, or in a smokehouse (see {entry:dairy|milk, curds and cheese}). It keeps longest of all.",
 		"berry_jam": "Lay {item:berry_mash} on a surface beside a fire and work it with honey, a honeycomb or birch syrup. Honey keeps it for months.",
 		"elderberry_jam": "Lay {item:elderberry_mash} on a surface beside a fire and work it with honey, a honeycomb or birch syrup. The cooking makes the elderberries safe to eat; it keeps for months.",
 		"juice_press": "Hew two {item:hewn_beam|hewn beams} into a frame and cut a wooden screw with a copper edge, then add a plank basket and trough, stakes and cord for the crank (see {entry:juicing|berry juice}).",

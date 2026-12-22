@@ -545,6 +545,7 @@ func _cure_pass(spread: bool) -> void:
 	Lights.burn_out(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
 	Souring.step_all(self, clock.hours - cured_until)
+	Dairy.step_all(self, clock.hours - cured_until)   # milk sours, whey goes off (question 420)
 	Husbandry.step_carried(self)
 	SapTaps.ferment_all(self)
 	Juicing.ferment_all(self)

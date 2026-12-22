@@ -1478,6 +1478,18 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 			continue
 		if float(liq[lk]["sour_h"]) <= 0.0 or not liq.has(str(liq[lk].get("sours_into", ""))):
 			errors.append("survival hydration liquids.%s: sour_h must be > 0 and sours_into a liquid" % lk)
+	# Milk and what it becomes (Dairy, question 420).
+	for lk in liq:
+		var dd: Dictionary = (liq[lk] as Dictionary).get("dairy", {}) if liq[lk] is Dictionary else {}
+		if dd.is_empty():
+			continue
+		if float(dd.get("turns_h", 0.0)) <= 0.0 or not liq.has(str(dd.get("turns_into", ""))):
+			errors.append("survival hydration liquids.%s dairy: turns_h must be > 0 and turns_into a liquid" % lk)
+		if dd.has("curdles_into") and not liq.has(str(dd["curdles_into"])):
+			errors.append("survival hydration liquids.%s dairy: curdles_into '%s' is not a liquid" % [lk, dd["curdles_into"]])
+		var sd: Dictionary = dd.get("strains", {})
+		if not sd.is_empty() and (str(sd.get("item", "")) == "" or not liq.has(str(sd.get("whey", ""))) or float(sd.get("per_l", 0.0)) <= 0.0):
+			errors.append("survival hydration liquids.%s dairy strains: needs an item, per_l > 0 and a whey liquid" % lk)   # the smoke test checks the item exists
 
 
 ## data/recipes.json "choices" (CraftChoices): group names in order, and
