@@ -1117,9 +1117,9 @@
 					"id": "beams",
 					"title": "Beams and rafters",
 					"text": [
-						"Lay raw timber down and hew it square with an axe into a {recipe:hewn_beam}, or trim a pole into a {recipe:rafter|rafter}. Right-click where the beam should start, then where it should end: a preview follows your aim between the two clicks.",
+						"Lay raw timber down and hew it square with an axe into a {recipe:hewn_beam}, or trim a pole into a {recipe:rafter|rafter}. Right-click a post, wall or block with a hewn beam and it is laid level, in one click, across to the next thing it can rest on: the outline shows where before you click, green when it can go and red with the reason when it can't.",
 						"{img:beams}",
-						"Ended level, it's a [b]beam[/b]: low, middle or high in the block. Ended higher up, it's a [b]rafter[/b] climbing at a pitch, set automatically or fixed with C before the second click.",
+						"Clicked high, in the middle or low on a side, the [b]beam[/b] lies high, in the middle or low in its block; clicked on a top, it runs the way you face. For a [b]rafter[/b] climbing at a pitch, press C to pick 1:2, 1:1 or 2:1, then right-click its foot and then where it ends: a preview follows your aim between the two clicks. A rafter pole is always placed that way, at a pitch set automatically or fixed with C.",
 						"A run takes one timber per metre from your whole inventory. It's one piece: a swing takes the whole run down, and it falls whole when its ends lose support. A run spans at most {m:8}.",
 						"Right-click {item:cordage} onto a beam to hang a cord for drying and smoking food."
 					]

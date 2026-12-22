@@ -4,8 +4,9 @@ extends RefCounted
 ## green when it can go there and red when it can't, with the reason (the
 ## building review, Block chose option C on question 2100, 2026-12-22).
 ## Wall pieces, doors, shutters, posts, beds and the other placed shapes
-## (Shapes.plan) and roof coverings (Roofs.plan_lay); beams and rafters
-## have their own run preview (Beams.plan_to). Read only: the player draws
+## (Shapes.plan), roof coverings (Roofs.plan_lay) and a hewn beam laid
+## level in one click (Beams.plan_level); rafters have their own two-click
+## run preview (Beams.plan_to). Read only: the player draws
 ## `boxes` and the right-click line shows `text` (ItemHints.rmb_place).
 
 const OK_COLOR := Color(0.4, 1.0, 0.45, 1.0)
@@ -23,7 +24,9 @@ static func plan(a: GameAuthority, pid: int, st: Variant, target: Dictionary) ->
 		return {}
 	var item := str((st as Dictionary)["item"])
 	if Beams.is_run_item(item):
-		return {}
+		if str(target.get("beam_pitch", "x")) != "" or not Beams.can_level(item) or str(target.get("kind", "")) != "voxel":
+			return {}   # a rafter: the two-click run preview (player)
+		return _level_beam(a, pid, item, target)
 	if Roofs.wants(a, pid, item, target):
 		return _roof(a, pid, item, target)
 	if not Shapes.is_shape_item(item):
@@ -72,6 +75,23 @@ static func _roof(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		else:
 			text = "Lay %s here" % nm
 	return _done("roof", p, boxes, text)
+
+
+## One click with a hewn beam: the level beam it would lay (Block, question 2107).
+static func _level_beam(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
+	var p := Beams.plan_level(a, pid, item, target)
+	var boxes: Array = []
+	var blocks: Array = p["blocks"]
+	var states: Array = p["states"]
+	for i in blocks.size():
+		for sb in VoxelDefs.shape_boxes(int(states[i])):
+			boxes.append(AABB(Vector3(blocks[i] as Vector3i) + sb.position, sb.size))
+	var text := str(p["why"])
+	if p["ok"]:
+		text = "Lay a level beam %s long (%d × %s)" % [Units.length(float(blocks.size()), 0), int(p["need"]), ItemDefs.item_name(item).to_lower()]
+	p["block"] = p.get("start", "")
+	p["state"] = blocks.size()
+	return _done("beam", p, boxes, text)
 
 
 static func _done(kind: String, p: Dictionary, boxes: Array, text: String) -> Dictionary:

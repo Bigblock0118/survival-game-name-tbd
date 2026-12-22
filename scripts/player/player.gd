@@ -437,8 +437,14 @@ func _cycle_pitch() -> void:
 		return
 	var order := ["", "1_2", "1_1", "2_1"]
 	_beam_pitch = order[(order.find(_beam_pitch) + 1) % order.size()]
+	_beam_start = {}
 	_last_hl_key = ""
-	authority.feedback.emit(player_id, "Pitch: automatic (from where you click)." if _beam_pitch == "" else "Pitch: fixed at %s." % _beam_pitch.replace("_", ":"))
+	if _beam_pitch != "":
+		authority.feedback.emit(player_id, "Rafter at %s: right-click its foot, then where it ends." % _beam_pitch.replace("_", ":"))
+	elif Beams.can_level(str(st["item"])):
+		authority.feedback.emit(player_id, "Level beam: one right-click lays it to the next thing it can rest on.")
+	else:
+		authority.feedback.emit(player_id, "Pitch: automatic (from where you click).")
 
 
 ## A torch or lamp in the hand or off-hand: C snuffs it (Lights).
@@ -469,10 +475,22 @@ func _toggle_inset() -> void:
 	authority.feedback.emit(player_id, "Panels go flush against the far side of the block (lines up with a full wall)." if _inset == "flush" else "Panels go across the middle of the block.")
 
 
-## Right click with a hewn beam or rafter pole: the first click picks the
-## start, the second places the run to where you aim (Block's two clicks).
-## Aiming at nothing on the second click cancels.
+## Right click with a hewn beam or rafter pole. With a hewn beam and the
+## pitch on automatic, one click lays a level beam (Block, question 2107).
+## Otherwise the first click picks the start and the second places the run
+## to where you aim (Block's two clicks); aiming at nothing cancels.
 func _place_run(item: String) -> void:
+	if _beam_start.is_empty() and _beam_pitch == "" and Beams.can_level(item):
+		# One click: a level beam to the next thing it can rest on (Block, question 2107).
+		var lt := target.duplicate()
+		lt["beam_pitch"] = ""
+		var lr := authority.request_place(player_id, "", lt)
+		if lr.get("ok", false):
+			feedback.play("place", place_sound_at(lr, lt, position), -4.0)
+			feedback.play_motion("place", 0.3)
+			acted.emit("request_place", lr, lt)
+		_last_hl_key = ""
+		return
 	if _beam_start.is_empty():
 		var r := Beams.pick_start(authority, player_id, target)
 		if not r["ok"]:
@@ -1116,6 +1134,8 @@ func place_target(st: Dictionary) -> Dictionary:
 		pt["roof_corner"] = _roof_corner
 	if _fitted and DryStone.fits(str(st["item"])) and not Input.is_key_pressed(KEY_SHIFT):
 		pt["fitted"] = true
+	if Beams.is_run_item(str(st["item"])):
+		pt["beam_pitch"] = _beam_pitch   # "" with a hewn beam: one click lays it level (PlaceGhost)
 	if Input.is_key_pressed(KEY_SHIFT):
 		pt["lay"] = true   # clay or rubble: lay it down to craft with (Workpieces.wants)
 	return pt
