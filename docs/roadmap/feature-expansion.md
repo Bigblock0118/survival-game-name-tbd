@@ -134,7 +134,7 @@ Extend the existing M6 progression aids and world-generation plans.
 - Footprints and tracks in mud, sand and snow, extending existing tracking work.
   **Decided by Block (2026-12-22, question 2214 (a)):** snow footprints for players and animals, and animal tracks in snow, mud and sand that fade over hours and read as "deer tracks, a few hours old"; not built yet (`docs/roadmap/hunting-trapping-fishing-butchering.md`).
 - Falls, sprains and other physical injuries, following the existing health and healing direction.
-  This disagrees with an earlier decision: Block put falls and sprains first among the Stone Age suggestions (question 330, 2026-12-18; `docs/roadmap/m6-stone-age-playtest.md`), which still stands; question 2400 asks Block which holds.
+  **Decided by Block (2026-12-22, question 2400 (a)):** falls and sprains stay first among the Stone Age suggestions, as question 330 decided (`docs/roadmap/m6-stone-age-playtest.md`), not an opportunistic extra; not built yet, no branch.
 - More useful clothing layers and weather protection, extending the existing clothing and equipment plans.
 - Better lighting, furniture and workshop details when they improve building use.
 - Sound and environmental feedback that communicates state without adding extra UI meters.
