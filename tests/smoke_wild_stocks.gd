@@ -11,6 +11,10 @@ static func run(t, site: Vector3i) -> void:
 	t.check(site != Vector3i(-1, -1, -1), "found a flat site for the stock tests")
 	if site == Vector3i(-1, -1, -1):
 		return
+	var had := {}   # what was there before: generated traps and others stay
+	for typ in ["animal", "carcass", "trap"]:
+		for e in a.entities.typed(typ):
+			had[int(e["id"])] = true
 	var saved_pos: Vector3 = a.players[1]["pos"]
 	var saved_hours := a.clock.hours
 	a.survival_frozen = true
@@ -29,11 +33,10 @@ static func run(t, site: Vector3i) -> void:
 	a.stocks = {}
 	_remarks_and_save(t, a, at)
 	a.stocks = {}
-	for e in a.entities.typed("animal"):
-		a.entities.remove(int(e["id"]))
-	for typ in ["carcass", "trap"]:
+	for typ in ["animal", "carcass", "trap"]:
 		for e in a.entities.typed(typ):
-			a.entities.remove(int(e["id"]))
+			if not had.has(int(e["id"])):
+				a.entities.remove(int(e["id"]))
 	t._clear_inv()
 	a.clock.hours = saved_hours
 	a.players[1]["pos"] = saved_pos
@@ -94,7 +97,7 @@ static func _kills(t, a: GameAuthority, at: Vector3) -> void:
 	a.entities.add(d)
 	Wounds.bleed_out(a, d)
 	t.check(WildStocks.level_for(a, "roe_deer", at) < 1.0, "a wounded deer that bleeds out counts as taken")
-	for c in a.entities.typed("carcass"):
+	for c in a.entities.within_xz(at, 8.0, ["carcass"]):
 		a.entities.remove(int(c["id"]))
 
 
@@ -142,14 +145,14 @@ static func _spawning(t, a: GameAuthority, at: Vector3) -> void:
 		for dz in [-1, 0, 1]:
 			WildStocks.take(a, "hare", at + Vector3(dx * cell, 0, dz * cell), 100)
 	for e in a.entities.typed("animal"):
-		if e["species"] == "hare":
+		if e["species"] == "hare" and (e["pos"] as Vector3).distance_to(at) <= float(Animals.cfg("spawn")["despawn_m"]):
 			a.entities.remove(int(e["id"]))
 	for i in 20:
 		a.clock.hours += 0.05
 		Animals._spawn_species(a, 1, "hare")
 	var hares := 0
 	for e in a.entities.typed("animal"):
-		if e["species"] == "hare":
+		if e["species"] == "hare" and (e["pos"] as Vector3).distance_to(at) <= float(Animals.cfg("spawn")["despawn_m"]):
 			hares += 1
 	t.check(hares == 0, "no hares come near a player where they are hunted out (%d)" % hares)
 
