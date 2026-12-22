@@ -1,10 +1,10 @@
-# Simpler building: a review of walls, roofs and beams (proposal, nothing decided yet)
+# Simpler building: a review of walls, roofs and beams
 
 Asked for by Block (2026-12-22): "Building mechanics are overly complicated compared to other voxel games."
 He added: "Walls roofs and beams were very difficult to place well", and "I want to lean into Vintage Story inspiration while keeping our realism."
 This file reviews how building works on main (`a68dd30`) and offers three ways to make it simpler.
-Nothing here is decided: the choices are open questions 2100 to 2105 (`docs/questions/q2100-building-simplification.md`).
-No game code changes until Block (or Kyle) picks.
+**Decided by Block (2026-12-22, question 2100): option C**, placement aids, roofs placed the Vintage Story way, full-block wall materials and level beams in one click (section 4).
+The other choices are open questions 2101 to 2105 (`docs/questions/q2100-building-simplification.md`).
 
 ## 1. What a player has to know to put up a hut today
 
@@ -118,7 +118,18 @@ Accidental (chosen by Claude sessions in first drafts; nobody decided them):
 - Keeps: everything B keeps.
 - Loses: some of the thin-panel look, and the most work of the three (new blocks need their art, and room checks, `BuildingJoins` and saves need care).
 
-### Recommendation
+### Decision and order of work
+
+Block chose option C (2026-12-22, question 2100).
+Planned order, one branch each (none started yet):
+
+1. Previews and reasons: a green or red see-through copy of every wall piece, door and covering, with the reason in the crosshair box before the click.
+2. Wall pieces continuing the line beside them (waits on question 2101).
+3. Roofs placed directly, Vintage Story style, with rafters kept for wide rooms and steep pitches; automatic corners only if Block and Kyle agree (question 2102).
+4. Level beams in one click; two clicks stay for rafters.
+5. Full-block wall materials (wattle-and-daub blocks, wall logs, mud brick, turf), each with its art (question 2105).
+
+### Recommendation given before the decision
 
 Option B, built in order: A's previews and wall-line snapping first (the biggest felt change, with no rule changed), then roofing placed directly.
 Full-block walls (C's first half) are already in the M5 plan and can follow as their own branch whichever option is picked.

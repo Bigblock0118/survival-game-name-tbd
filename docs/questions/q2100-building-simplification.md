@@ -7,6 +7,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2100. **How far should building be simplified?**
       Options: (a) placement aids only: a green or red see-through copy of every wall piece, door and covering with the reason before the click, wall pieces continuing the line beside them, roofs swept along a row, every rule kept; (b) **(a), plus coverings placed directly like Vintage Story roofing on walls, posts, beams or the roof beside them, held within each covering's reach, with rafters kept for wide rooms and steep pitches** (recommended: it removes the rafter-every-other-block step, which Vintage Story doesn't have, and keeps materials, insulation, support and spans); (c) (b), plus full-block wall materials and level beams in one click; (d) something else.
+      **Answered by Block (2026-12-22, on a card): (c), placement aids, roofs placed the Vintage Story way, full-block wall materials and level beams in one click.** Not built yet; the order of the work is in `docs/roadmap/building-simplification.md`.
 2101. **Which way should a wall panel, door or shutter face?**
       Today it faces away from where the player stands.
       Options: (a) **it continues the wall line it is placed beside, copying the direction and middle or flush of the panel, door or post next to it; where you stand decides only a lone first panel** (recommended: like Minecraft and Vintage Story fences, which join their neighbours); (b) keep it as it is, with a preview; (c) by which side of the block face you aim at, like stairs in both games.
@@ -23,3 +24,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2105. **When should full-block wall materials come?**
       The M5 plan (decided by Block) lists logs, cut timber, sod, packed earth and rough stone placed as full blocks; today walls are mostly thin panels, and only cut sod, cut dirt and cells (dry stone, cob, loose earth) fill a whole block.
       Options: (a) **their own branch after the placement aids, starting with wattle-and-daub blocks and wall logs** (recommended); (b) with option (c) of question 2100 only; (c) later, after the copper age.
+      Block's answer to question 2100 (c) puts full-block walls in this plan; when in the order they come is still open.
