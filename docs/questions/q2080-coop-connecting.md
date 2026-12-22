@@ -18,3 +18,4 @@ The messages now say what to check (`JoinHelp`, `docs/design/coop.md`); these ar
 2082. **An address typed with its port (`81.2.69.160:7777`)** fails now, with a message to put the port in the Port box.
      (a) Read the port from the address when it has one (recommended).
      (b) Leave it to the message.
+     **Answered by Block (2026-12-22, on a card): (a), Join reads the port from the address when it has one.** Not built yet.
