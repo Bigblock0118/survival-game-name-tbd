@@ -126,6 +126,23 @@ static func run(t) -> void:
 	var fats := {"stack": pot.duplicate(true), "heat_h": 0.0, "food": [Spoilage.cook_entry("animal_fat", Quality.make_stack("animal_fat")), Spoilage.cook_entry("bone_marrow", Quality.make_stack("bone_marrow"))]}
 	t.check(not Stews.making(fats), "fat and marrow both render to tallow: one kind, no stew")
 
+	# --- a death cap in the pot poisons the stew (FoodPoisoning)
+	var pot4 := Quality.make_stack("clay_pot")
+	pot4["water_l"] = 1.0
+	var fire4 := {"type": "fire", "pos": base, "stage": "embers", "pot": {"stack": pot4, "heat_h": 10.0,
+		"food": [Spoilage.cook_entry("fish_raw", Quality.make_stack("fish_raw")), Spoilage.cook_entry("death_cap", Quality.make_stack("death_cap"))]}}
+	for i in 40:
+		Boiling.step(fire4, 0.05)
+		if Stews.is_stew(fire4["pot"]["food"][0]):
+			break
+	var pf: Array = fire4["pot"]["food"]
+	t.check(Stews.is_stew(pf[0]) and absf(float((pf[0].get("poison", {}) as Dictionary).get("amatoxin", 0.0)) - 0.5) < 0.01,
+		"a death cap boiled with fish leaves half a dose in each portion of stew (%s)" % str(pf[0].get("poison", {})))
+	var sick := Spoilage.entry_stack(pf[0])
+	var v2 := {"ill": []}
+	Stews.after_eating(v2, sick)
+	t.check(not (v2["ill"] as Array).is_empty(), "eating a portion of it starts the poisoning")
+
 	t._clear_inv()
 	a.players[1]["pos"] = saved_pos
 	a.survival_frozen = false

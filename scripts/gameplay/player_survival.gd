@@ -328,6 +328,7 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		msg += "  It tastes off."
 	msg += WildFoods.after_eating(a, pid, v, item)
 	msg += Mushrooms.after_eating(a, pid, v, item)
+	Stews.after_eating(v, st)   # a poisonous mushroom in the pot poisons the stew
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "eat", "item": item, "spoiled": bad}
 

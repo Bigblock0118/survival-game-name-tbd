@@ -26,7 +26,7 @@ extends RefCounted
 ## keeps their KEYS.
 
 ## Stack keys a stew portion carries (Spoilage.entry_stack copies them).
-const KEYS := ["meal", "parts", "thick"]
+const KEYS := ["meal", "parts", "thick", "poison"]
 const GROUP_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 
 
@@ -127,7 +127,15 @@ static func settle(pot: Dictionary) -> Array:
 	var extra := 0.0   # broth energy taken in by thickening (no bonus on it)
 	var parts := {}
 	var thick := false
+	var poison := {}   # kind -> dose in the whole pot: a death cap poisons the stew (FoodPoisoning)
 	for f in food:
+		if str(f["item"]) == item_id() and f.has("meal"):
+			for pk in (f.get("poison", {}) as Dictionary):
+				poison[pk] = float(poison.get(pk, 0.0)) + float(f["poison"][pk])   # an earlier portion's share
+		else:
+			var pd: Dictionary = GameData.item(str(f["item"])).get("poison", {})
+			if not pd.is_empty():
+				poison[str(pd["kind"])] = float(poison.get(str(pd["kind"]), 0.0)) + float(pd["dose"])
 		if str(f["item"]) == item_id() and f.has("meal"):
 			for k in GROUP_KEYS:
 				total[k] += float((f["meal"] as Dictionary).get(k, 0.0))
@@ -154,12 +162,17 @@ static func settle(pot: Dictionary) -> Array:
 	var meal := {}
 	for k in GROUP_KEYS:
 		meal[k] = snappedf(float(total[k]) / float(n), 0.01)
+	var share := {}
+	for pk in poison:
+		share[pk] = float(poison[pk]) / float(n)
 	var names: Array = parts.keys()
 	names.sort()
 	var entries := []
 	for i in n:
 		entries.append({"item": item_id(), "done_h": 0.0, "boiled": true, "meal": meal.duplicate(), "parts": names.duplicate(), "thick": thick,
 			"part_kcal": part_kcal / float(n), "broth_kcal": extra / float(n)})   # kept in the pot so food added later re-reckons the bonus
+		if not share.is_empty():
+			entries[i]["poison"] = share.duplicate()
 	pot["food"] = entries
 	out.append("The pot has come together as %s: press E on the fire to ladle it out (%d portion%s)." % [
 		describe_kind(thick, names).to_lower(), n, "" if n == 1 else "s"])
@@ -209,6 +222,16 @@ static func food_of_stack(st: Dictionary) -> Dictionary:
 	if is_stew(st):
 		return st["meal"]
 	return Survival.food_of(str(st.get("item", "")))
+
+
+## After eating a portion of stack `st`: a poisonous part (a death cap, a
+## false morel) poisons whoever eats the stew, by that portion's share of it.
+static func after_eating(v: Dictionary, st: Dictionary) -> void:
+	if not is_stew(st):
+		return
+	var p: Dictionary = st.get("poison", {})
+	for pk in p:
+		FoodPoisoning.start(v, str(pk), float(p[pk]), item_id())
 
 
 ## Stew stacks merge only when made in the same pot run (same values).
