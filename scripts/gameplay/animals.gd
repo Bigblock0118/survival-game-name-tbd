@@ -294,7 +294,9 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 	for e in a.entities.typed_shared("animal"):
 		if e["species"] == sp and not Husbandry.is_kept(e) and not Husbandry.is_young(e) and (e["pos"] as Vector3).distance_to(pp) <= far:
 			n += 1
-	var max_n := max_near_now(a, sp)
+	# Fewer where the species has been hunted or fished out (WildStocks,
+	# Block, question 2210).
+	var max_n := WildStocks.max_near(max_near_now(a, sp), WildStocks.level_for(a, sp, pp))
 	if n >= max_n:
 		return
 	for t in int(sc["tries"]):
@@ -312,6 +314,8 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 				cx = (lodge as Vector3).x + cos(ang) * lm
 				cz = (lodge as Vector3).z + sin(ang) * lm
 		var p = habitat_spot(a, sp, cx, cz)
+		if p != null and WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 3) >= WildStocks.level_for(a, sp, p):
+			break   # a thinned stock spawns less often (WildStocks)
 		if p != null:
 			# Herds and packs spawn together (AnimalGroups), as many
 			# as fit under max_near.

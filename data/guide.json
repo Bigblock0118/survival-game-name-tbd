@@ -1035,6 +1035,7 @@
 					"text": [
 						"Right-click a trap onto the ground (land traps) or onto water (fish traps). Each game hour a set trap may catch an animal that lives there and is active, and an animal you can see near a trap may walk straight into it. Press E on it to take the catch as a carcass, or to take the trap back up.",
 						"{auto:traps}",
+						"A trap set in the same place day after day catches less as the game or fish there thin out: see {entry:game_stocks|game and fish stocks}.",
 						"A snare's cord can snap on a catch: sinew and rawhide hold best, grass worst. A {item:fishing_net} can catch several fish at once.",
 						"[b]Deadfalls.[/b] A {recipe:deadfall|deadfall trigger} needs a heavy stone carried with it: rubble of any rock, or a {item:sandstone_slab} (taken first if you carry one). Only a slab is heavy enough to kill a fox; rubble takes hares and grouse. Right-click food onto the set deadfall to bait it: greens, roots, acorns or grain draw hares and grouse, meat, fish, fat, eggs or grubs draw foxes and grouse. Unbaited, or once the bait goes stale after a couple of days, it catches less often.",
 						"When it catches, the stone falls and stays down: E takes the catch, E again props the stone back on the trigger (bait it again), and E once more takes it up with its stone.",
@@ -1046,6 +1047,16 @@
 						"[b]Fences and weirs.[/b] A {item:pen_hurdle} (willow rods woven on stakes) is driven in with a {item:wooden_mallet} carried; no land animal crosses one. Driven into a stream or river bed, hurdles make weir arms: a fish trap or net at the mouth of one catches more often where the water runs, and more at a V of two arms.",
 						"[b]Weir upkeep.[/b] The current wears hurdles standing in running water: in about a season, sooner where it runs hard, one washes out of the bed and floats off. Right-click fresh {item:withies} onto a worn hurdle (or the water over it) to weave it sound again. Hurdles in still water don't wear.",
 						"{img:pit_trap}"
+					]
+				},
+				{
+					"id": "game_stocks",
+					"title": "Game and fish stocks",
+					"text": [
+						"The land only holds so much. Every deer, hare or fish you take leaves fewer where it came from: hunt one valley every day, or empty the same weir and net hour after hour, and less and less turns up there. Fewer animals come near you, and traps catch less, until it is fished or hunted out.",
+						"It comes back by itself. Leave a place alone for a week or two and its game and fish grow back, small game and fish fastest, deer, boar and wild goats and sheep slower, foxes, badgers and beavers slowest. Every stretch of land and water keeps its own count, so moving on to fresh ground a good way off finds it full.",
+						"Your own eyes tell you how it stands. Press I at the water, a trap, an animal or the ground and you notice when a place is getting thin (\u201cfew deer tracks here lately\u201d), and taking a catch from a trap on worked-out ground says so.",
+						"Wolves and bears are not counted. Kept animals don't count either: slaughtering your own takes nothing from the wild, but every wild young one you grab, and every animal you haul alive from a pit or box trap, does."
 					]
 				},
 				{

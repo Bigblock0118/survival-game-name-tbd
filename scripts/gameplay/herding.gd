@@ -186,6 +186,7 @@ static func haul_out(a: GameAuthority, pid: int, id: int, t: Dictionary) -> Dict
 	t["catch"] = ""
 	t["rolled_h"] = a.clock.hours
 	a.entities.changed(id)
+	WildStocks.take(a, sp, from, n, false, pid)   # taken from the wild herd (question 2210)
 	var what := "a live %s" % nm if n == 1 else "%d live %s" % [n, plural(nm)]
 	Ownership.tell_owner(a, t, pid, "hauled %s out of your pit." % what)
 	a.feedback.emit(pid, "You haul %s out of the pit alive. Pen %s in with pen hurdles before %s runs off." % [
