@@ -1,0 +1,86 @@
+Stone and Embers - Milestone 1 benchmark
+Date: 2026-12-21T19:11:05
+OS: Windows   CPU: 12th Gen Intel(R) Core(TM) i7-12700F (20 threads)
+GPU: NVIDIA GeForce RTX 4070 (NVIDIA)
+Renderer: forward_plus   Window: (2548.148, 1066.667)   Quality preset: High
+Godot debugger: not attached (normal threaded figures)
+
+World generation: { "terrain_ms": 12785.539, "features_ms": 22999.15, "entities": 129508, "streams": 304, "ponds": 587, "springs": 311, "fords": 11, "ford_z": [153, 303, 442, 138, 320, 444, 665, 830, 672, 815, 964], "ford_x": [278, 321, 316, 787, 782, 832, 260, 310, 817, 758, 808], "regions": (16, 16), "built_regions": 15, "outcrops": 384 }
+Initial meshing: { "chunks_meshed": 1379, "wall_ms": 1207.864, "upload_ms": 172.006, "cpu_ms_total": 4727.47799999999, "tris": 822880 }
+  CPU per chunk during startup meshing: 3.43 ms (worker threads: 8)
+
+Meshing thread scaling (same 96 chunks each run):
+  1 thread(s): wall 275 ms   CPU per chunk 2.86 ms   speed-up x1.00
+  2 thread(s): wall 141 ms   CPU per chunk 2.91 ms   speed-up x1.94
+  4 thread(s): wall 74 ms   CPU per chunk 2.99 ms   speed-up x3.70
+  8 thread(s): wall 41 ms   CPU per chunk 3.16 ms   speed-up x6.71
+
+Single-chunk remesh after a micro edit (100 samples, one thread):
+  avg 8.92 ms   p95 11.28 ms   max 11.57 ms
+
+Frame rate during 20 s camera sweep (vsync off):
+  avg 85.3 FPS   1% low 50.9 FPS   worst frame 50.0 ms
+  draw calls 1627   primitives 7496367
+  render time per frame: CPU 1.69 ms   GPU 4.74 ms (avg)   GPU-bound limit ~211 FPS
+
+Where each frame's time goes on the main thread (ms per frame, average / worst frame):
+  whole frame                  11.72
+  every node's _process   3.69 / 20.6
+  drawing (the renderer's work on the main thread)   7.91 / 21.5
+  between frames (physics, input, the window, waiting on the GPU)   0.11 / 0.7
+    of which the physics engine (its own monitor)   0.09
+  Parts of _process, most time first:
+    game tick (GameAuthority.tick)                 1.01 / 12.2
+      animals                                      0.71 / 6.5
+      floating items, live map                     0.13 / 5.2
+      curing, fire spread, trails                  0.10 / 1.9
+      water flow, dams, mining                     0.02 / 6.0
+      new land (regions, entities joining)         0.02 / 0.0
+      survival (every game minute)                 0.02 / 1.9
+      far column data packed                       0.01 / 0.0
+      far entities let go                          0.00 / 0.0
+      unloading, region checks                     0.00 / 2.3
+    trees and things (EntityViews)                 0.43 / 0.8
+    HUD text (main._update_hud)                    0.41 / 1.6
+    weather, snow and ice                          0.27 / 2.0
+    animal bodies (AnimalRig, all)                 0.27 / 0.4
+    tall grass (TallGrassView)                     0.22 / 4.2
+    sky and lighting                               0.21 / 0.4
+    player                                         0.14 / 0.4
+    ambient sound                                  0.11 / 1.0
+    animal sounds                                  0.11 / 2.5
+    footsteps                                      0.06 / 0.1
+    chunk meshes (ChunkRenderer)                   0.05 / 2.0
+    HUD (hud.gd)                                   0.03 / 0.1
+    carvings and clues (WorldClues)                0.01 / 0.1
+    chunk meshes: ground groups                    0.01 / 0.0
+    shelter check and the rest of main             0.01 / 0.1
+    chunk meshes: hidden chunks                    0.01 / 0.0
+    player physics step                            0.00 / 0.0
+    not named above (other nodes, the engine)      0.35
+  (player physics step runs in the physics part, between frames.)
+Counts: 129573 entities (65 animals), 6488 nodes, 2395 chunk meshes, 17432 chunks in memory, physics 60 ticks/s, 0 active bodies, 0 collision pairs
+Settings: view_m 304 m, grass_m 92 m, tree_m 60 m, shadows On, shadow_m 100 m, msaa 4x, render_scale 100%, ssao On, bloom On, light_shadows On, fov 80° (127° wide), window Borderless (vsync and frame limit off for the sweep)
+
+
+One setting changed at a time (8 s sweeps after 3 s to settle; ms per frame):
+                               frame    FPS  drawing  rendCPU    GPU   calls  Mtris
+  as set (short sweep)         11.47   87.2     7.82     1.67   4.73    1631   7.48
+  view distance 160 m           8.11  123.2     4.86     1.29   4.39    1289   6.11
+  view distance 96 m            6.89  145.2     3.81     1.10   4.25    1104   5.63
+  shadows off                  11.93   83.8     7.49     1.57   3.97     946   5.35
+  shadow distance 60 m         11.76   85.0     8.15     1.65   4.80    1443   7.02
+  firelight shadows off        11.89   84.1     8.28     1.72   4.73    1643   7.31
+  ambient occlusion off         9.45  105.8     6.09     1.66   3.87    1632   7.30
+  anti-aliasing off            11.90   84.0     8.24     1.75   4.00    1619   7.30
+  render scale 75%             11.83   84.5     8.23     1.75   3.82    1626   7.28
+  bloom off                    11.83   84.6     8.18     1.72   4.35    1619   7.25
+  tree detail 30 m             11.74   85.2     8.15     1.69   4.51    1620   6.86
+  grass distance 70 m          11.67   85.7     8.14     1.67   4.70    1616   7.19
+  grass distance 46 m          11.71   85.4     8.13     1.68   4.63    1582   7.13
+  grass distance 24 m          11.69   85.6     8.13     1.65   4.56    1521   7.06
+  (drawing = the engine's whole draw step on the main thread; rendCPU = the renderer's own measured part of it.)
+
+Memory: static 1178.2 MB   video 2011.5 MB
+  video by kind: textures and render targets 853.0 MB   meshes 302.1 MB   other 856.4 MB
+Terrain triangles: 2195250 in 2386 chunk meshes
