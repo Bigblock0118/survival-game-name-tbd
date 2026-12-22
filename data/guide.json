@@ -1170,7 +1170,18 @@
 						"{auto:map_tiers}",
 						"Each page is anchored where you first mark it, and better quality covers more ground. Your fires, storage and traps show as marks, and every player's last position shows as an arrow in their colour.",
 						"A stone or bark map wears with age: hold Shift+R to touch it up. A {item:map_bark|birch bark map} or {item:map_slab|wooden slab} held in the off-hand marks itself as you walk and shows as a minimap; the bark one still fades and cracks. The {item:map_bound|bound map}'s four pages turn by hand.",
-						"[b]Signs.[/b] On the map screen (M), click a spot and pick a sign (a camp, fire, water, fishing, game, food, wood, stone, a cave, danger, a cache, a trap or a meeting place), give it a name if you like and mark it. Click a sign to change it, or right-click it to scrape it off. Marking one takes the same tool as marking the map, or a daub of paint. A crude stone holds only a few signs a page, a bound map many; signs scratched on bark fade with its other marks."
+						"[b]Signs.[/b] On the map screen (M), click a spot and pick a sign (a camp, fire, water, fishing, game, food, wood, stone, a cave, danger, a cache, a trap, a trail marker or a meeting place), give it a name if you like and mark it. Click a sign to change it, or right-click it to scrape it off. Marking one takes the same tool as marking the map, or a daub of paint. A crude stone holds only a few signs a page, a bound map many; signs scratched on bark fade with its other marks."
+					]
+				},
+				{
+					"id": "trail_markers",
+					"title": "Marking a trail",
+					"text": [
+						"Mark your way out so you can find it back. Three markers cost almost nothing on your first day, and each points the way you faced when you made it.",
+						"[b]Cairn.[/b] Hold a stone (rubble of any rock, or a knapping stone) and press C until it says it will be stacked into a trail cairn, then right-click the ground. Right-click more stones onto it to build it up; one more on a full cairn is laid across the top as a long pointer stone. Pale limestone shows furthest. E takes the top stone back off.",
+						"[b]Marker stick.[/b] Hold a {item:stick|stick}, press C to push it in as a marker and right-click the ground: it leans the way you face. Right-click {item:cut_grass|cut grass}, {item:birch_bark|birch bark} or {item:cloth|cloth} onto it to tie it at the top; a dyed rag stands out best. E pulls it up again.",
+						"[b]Blaze.[/b] Right-click a standing tree with a blade (a flake, knife or axe) to cut away a patch of bark about head high, facing you. The pale wood shows a long way through a wood for about a season, then weathers grey, and after a few seasons the bark has grown over it. Cut one on each side of a tree for a trail you'll walk both ways; cutting it again freshens it.",
+						"A slab or bound map that records your marks shows your cairns and marker sticks too."
 					]
 				}
 			]

@@ -13,10 +13,12 @@ var clock: GameClock
 var pid := 1
 
 ## The current look: the target (as Player.target), where the player stands,
-## and whether the player has chosen to fit stones as dry stone (C).
+## and whether the player has chosen to fit stones as dry stone (C), or to
+## mark the trail with a stone or stick (C; TrailMarkers).
 var target: Dictionary = {}
 var pos := Vector3.ZERO
 var fitted := false
+var marker := false
 
 ## The tool in hand and its quality (-1 when bare-handed), read by
 ## TargetHints once it knows the target isn't water.
@@ -34,10 +36,11 @@ func bind(p_authority: GameAuthority, p_entities: EntityManager, p_world: VoxelW
 	pid = p_pid
 
 
-func look(p_target: Dictionary, p_pos: Vector3, p_fitted: bool) -> void:
+func look(p_target: Dictionary, p_pos: Vector3, p_fitted: bool, p_marker := false) -> void:
 	target = p_target
 	pos = p_pos
 	fitted = p_fitted
+	marker = p_marker
 
 
 ## The stack in the selected hotbar slot (null when empty).

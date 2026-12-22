@@ -48,6 +48,7 @@ var _beam_start := {}   # first click of a beam or rafter run: {block, level, it
 var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
 var _inset := "middle"  # wall panels, doors, shutters: "middle" or "flush" (C toggles)
 var _fitted := false   # rubble: tipped loose, or fitted by hand as dry stone (C toggles; Block, 2026-12-20)
+var _marker := false   # a stone or stick: set as a trail marker (C; TrailMarkers, Block, 2026-12-22)
 var _roof_corner := false   # roof coverings: laid straight, or as a hip or valley corner where rows meet (C toggles; Block, question 210)
 var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint.MARKS)
 var _beam_why := ""
@@ -422,10 +423,8 @@ func _cycle_pitch() -> void:
 		_last_hl_key = ""
 		authority.feedback.emit(player_id, "Roofing: a hip or valley corner where two roof rows meet." if _roof_corner else "Roofing: straight pieces (a gable's overhang stays straight).")
 		return
-	if st != null and DryStone.fits(str(st["item"])):
-		_fitted = not _fitted
-		_last_hl_key = ""
-		authority.feedback.emit(player_id, "Stones: fitted by hand as dry stone (stays where it's set)." if _fitted else "Stones: tipped loose (slumps like any rubble).")
+	if st != null and TrailMarkers.marks_with(str(st["item"])):
+		_cycle_marker(str(st["item"]))
 		return
 	if st != null and Paint.is_paint(str(st["item"])):
 		_mark = Paint.next_mark(_mark)
@@ -440,10 +439,51 @@ func _cycle_pitch() -> void:
 	authority.feedback.emit(player_id, "Pitch: automatic (from where you click)." if _beam_pitch == "" else "Pitch: fixed at %s." % _beam_pitch.replace("_", ":"))
 
 
+## C with rubble: tipped loose, fitted as dry stone (DryStone), then stacked
+## as a trail cairn; with a knapping stone or a stick: as a trail marker or
+## not (TrailMarkers).
+func _cycle_marker(item: String) -> void:
+	_last_hl_key = ""
+	if DryStone.fits(item):
+		if not _fitted and not _marker:
+			_fitted = true
+		elif _fitted:
+			_fitted = false
+			_marker = true
+		else:
+			_marker = false
+		var text := "Stones: tipped loose (slumps like any rubble)."
+		if _fitted:
+			text = "Stones: fitted by hand as dry stone (stays where it's set)."
+		elif _marker:
+			text = "Stones: stacked into a trail cairn (right-click the ground, then more stones onto it)."
+		authority.feedback.emit(player_id, text)
+		return
+	_marker = not _marker
+	if TrailMarkers.is_stick(item):
+		authority.feedback.emit(player_id, "Stick: pushed into the ground as a trail marker." if _marker else "Stick: used as usual.")
+	else:
+		authority.feedback.emit(player_id, "Stones: stacked into a trail cairn." if _marker else "Stones: used as usual.")
+
+
 ## A torch or lamp in the hand or off-hand: C snuffs it (Lights).
 ## C with rubble: fitted as dry stone, or tipped loose (DryStone).
 func fitted() -> bool:
 	return _fitted
+
+
+## C with a stone or stick: set as a trail marker (TrailMarkers).
+func marking() -> bool:
+	return _marker
+
+
+## The target with the trail marker choice in it, when it applies.
+func _with_marker(st: Dictionary, t: Dictionary) -> Dictionary:
+	if not _marker or not TrailMarkers.marks_with(str(st["item"])) or Input.is_key_pressed(KEY_SHIFT):
+		return t
+	var out := t.duplicate()
+	out["marker"] = true
+	return out
 
 
 func _holds_light() -> bool:
@@ -1108,7 +1148,7 @@ func _place() -> void:
 			acted.emit("request_throw", rt, {})
 			_last_hl_key = ""
 		return
-	if st == null or not RightClick.sends(authority, player_id, st["item"], target):
+	if st == null or not RightClick.sends(authority, player_id, st["item"], _with_marker(st, target)):
 		authority.feedback.emit(player_id, "Select a block, material, crafting stock or food on the hotbar (1-6) to use it.")
 		return
 	if Beams.is_run_item(st["item"]):
@@ -1123,6 +1163,8 @@ func _place() -> void:
 		pt["roof_corner"] = _roof_corner
 	if _fitted and DryStone.fits(str(st["item"])) and not Input.is_key_pressed(KEY_SHIFT):
 		pt["fitted"] = true
+	if _marker and TrailMarkers.marks_with(str(st["item"])) and not Input.is_key_pressed(KEY_SHIFT):
+		pt["marker"] = true   # a trail cairn or marker stick (TrailMarkers)
 	if Input.is_key_pressed(KEY_SHIFT):
 		pt["lay"] = true   # clay or rubble: lay it down to craft with (Workpieces.wants)
 	var res := authority.request_place(player_id, "", pt)

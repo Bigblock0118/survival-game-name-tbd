@@ -96,7 +96,7 @@ voxel Grass | wooden_spear	758901230
 voxel Grass | club	3983313293
 voxel Grass | dirt_block	2044628156
 voxel Grass | limestone_rubble	1474267982
-voxel Grass | limestone_rubble (fitted)	2907222230
+voxel Grass | limestone_rubble (fitted)	4214928266
 voxel Grass | daub	2085116435
 voxel Grass | einkorn_grain	2085116435
 voxel Grass | withies	4184583685
@@ -144,7 +144,7 @@ voxel Limestone | wooden_spear	3340207887
 voxel Limestone | club	1056133710
 voxel Limestone | dirt_block	2798480166
 voxel Limestone | limestone_rubble	3835818360
-voxel Limestone | limestone_rubble (fitted)	2373689600
+voxel Limestone | limestone_rubble (fitted)	3918303348
 voxel Limestone | daub	3811142525
 voxel Limestone | einkorn_grain	3811142525
 voxel Limestone | withies	3945280175
@@ -198,7 +198,7 @@ voxel tilled | wooden_spear	2871094302
 voxel tilled | club	1535490493
 voxel tilled | dirt_block	3608628460
 voxel tilled | limestone_rubble	2243386750
-voxel tilled | limestone_rubble (fitted)	2921837318
+voxel tilled | limestone_rubble (fitted)	993746874
 voxel tilled | daub	875807299
 voxel tilled | einkorn_grain	1865405990
 voxel tilled | withies	2179623989
@@ -243,7 +243,7 @@ voxel bedding | wooden_spear	3717417205
 voxel bedding | club	3277188596
 voxel bedding | dirt_block	2566739491
 voxel bedding | limestone_rubble	3804531541
-voxel bedding | limestone_rubble (fitted)	2090125277
+voxel bedding | limestone_rubble (fitted)	2096348337
 voxel bedding | daub	946777082
 voxel bedding | einkorn_grain	946777082
 voxel bedding | withies	2704547276
@@ -253,9 +253,9 @@ voxel bedding | bark_bowl	946777082
 tree birch | 	1249033176
 tree birch | wooden_spade	1249033176
 tree birch | hammerstone	1249033176
-tree birch | stone_hand_axe	3550262904
-tree birch | stone_knife	203860878
-tree birch | chert_flake	203860878
+tree birch | stone_hand_axe	893784045
+tree birch | stone_knife	2228114115
+tree birch | chert_flake	2228114115
 tree birch | fire_drill	1249033176
 tree birch | pyrite	1249033176
 tree birch | tinder_bundle	1551640273
@@ -269,9 +269,9 @@ tree birch | ochre_powder	1249033176
 tree oak notched | 	2694507215
 tree oak notched | wooden_spade	2694507215
 tree oak notched | hammerstone	2694507215
-tree oak notched | stone_hand_axe	2530674412
-tree oak notched | stone_knife	4145166508
-tree oak notched | chert_flake	4145166508
+tree oak notched | stone_hand_axe	2874566881
+tree oak notched | stone_knife	847557281
+tree oak notched | chert_flake	847557281
 tree oak notched | fire_drill	2694507215
 tree oak notched | pyrite	2694507215
 tree oak notched | tinder_bundle	3952681800
@@ -285,9 +285,9 @@ tree oak notched | ochre_powder	2694507215
 tree spruce | 	3859408802
 tree spruce | wooden_spade	3859408802
 tree spruce | hammerstone	3859408802
-tree spruce | stone_hand_axe	825466431
-tree spruce | stone_knife	100913689
-tree spruce | chert_flake	100913689
+tree spruce | stone_hand_axe	1824891924
+tree spruce | stone_knife	864428078
+tree spruce | chert_flake	864428078
 tree spruce | fire_drill	3859408802
 tree spruce | pyrite	3859408802
 tree spruce | tinder_bundle	3728024475
@@ -1288,8 +1288,8 @@ tree bee hollow shut | wooden_spade	891810813
 tree bee hollow shut | hammerstone	891810813
 tree bee hollow shut | stone_hand_axe	1391483666
 tree bee hollow shut | hafted_stone_axe	1391483666
-tree bee hollow shut | stone_knife	891810813
-tree bee hollow shut | chert_flake	891810813
+tree bee hollow shut | stone_knife	3364892818
+tree bee hollow shut | chert_flake	3364892818
 tree bee hollow shut | fire_drill	891810813
 tree bee hollow shut | pyrite	891810813
 tree bee hollow shut | tinder_bundle	3573475190
@@ -1330,10 +1330,10 @@ tree bee hollow open | 	2479464244
 tree bee hollow open | digging_stick_basic	2479464244
 tree bee hollow open | wooden_spade	2479464244
 tree bee hollow open | hammerstone	2479464244
-tree bee hollow open | stone_hand_axe	4254142772
-tree bee hollow open | hafted_stone_axe	4254142772
-tree bee hollow open | stone_knife	2479464244
-tree bee hollow open | chert_flake	2479464244
+tree bee hollow open | stone_hand_axe	3085983785
+tree bee hollow open | hafted_stone_axe	3085983785
+tree bee hollow open | stone_knife	2434903593
+tree bee hollow open | chert_flake	2434903593
 tree bee hollow open | fire_drill	2479464244
 tree bee hollow open | pyrite	2479464244
 tree bee hollow open | tinder_bundle	2131427373

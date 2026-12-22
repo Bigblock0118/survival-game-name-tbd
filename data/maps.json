@@ -35,7 +35,7 @@
 	},
 
 	"_marks_about": "Entity types an update marks on maps that record marks, with the symbol they draw as.",
-	"marks": {"fire": "fire", "storage": "store", "trap": "trap", "woodpile": "wood"},
+	"marks": {"cairn": "waymark", "fire": "fire", "marker_stick": "waymark", "storage": "store", "trap": "trap", "woodpile": "wood"},
 
 	"_signs_about": "Signs a player marks on a map by hand (asked for by Block, 2026-12-20): click a spot on the map screen (M), pick a sign and give it a name. Each is a small pixel picture, rows of 11 characters: # is the map's ink, o its accent (ochre on maps that have it), . is bare. The marks above draw with the same signs. A tier's signs value caps how many hand signs a page holds.",
 	"signs": {
@@ -51,6 +51,7 @@
 		"danger": {"name": "Danger", "px": ["..#######..", ".#.......#.", "#.........#", "#..##.##..#", "#..##.##..#", "#.........#", ".#...#...#.", "..#.....#..", "..#.#.#.#..", "...#####..."]},
 		"store": {"name": "Cache", "px": ["...........", "#.#.#.#.#.#", "###########", "#.........#", "#.oooooo..#", "#.oooooo..#", "#.........#", "###########"]},
 		"trap": {"name": "Trap", "px": ["........#..", ".......#...", "......#....", ".....#.....", "...###.....", "..#...#....", "..#...#....", "...#.#.....", "....#......", "...#.#.....", "..#...#...."]},
+		"waymark": {"name": "Trail marker", "px": ["...ooooo...", "....###....", "...#####...", "....###....", "..#######..", "...#####...", ".#########.", "..#######..", "###########"]},
 		"cairn": {"name": "Meeting place", "px": ["....###....", "...#...#...", "....###....", "..##...##..", ".#.......#.", "..#######..", ".#..#.#..#.", "#...#.#...#", ".#########."]}
 
 	}

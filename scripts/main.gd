@@ -215,6 +215,9 @@ func _start_world() -> void:
 	var sap_views := SapViews.new()   # spouts and hung containers on tapped birches
 	sap_views.setup(authority, player)
 	_pausable(sap_views)
+	var blaze_views := BlazeViews.new()   # blazes cut into trees to mark a trail (TrailMarkers)
+	blaze_views.setup(authority, player)
+	_pausable(blaze_views)
 	var bee_nests := BeeNestViews.new()   # bee nests, opened hollows and combs (Kyle's honeycomb plan)
 	bee_nests.setup(authority, player)
 	_pausable(bee_nests)
@@ -1174,7 +1177,7 @@ func _target_info() -> Array:
 	if _hint_ctx == null:
 		_hint_ctx = HintCtx.new()
 	_hint_ctx.bind(authority, entities, world, clock, local_pid)
-	_hint_ctx.look(player.target, player.position, player.fitted())
+	_hint_ctx.look(player.target, player.position, player.fitted(), player.marking())
 	return TargetHints.info(_hint_ctx)
 
 

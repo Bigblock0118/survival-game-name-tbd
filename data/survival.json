@@ -455,5 +455,23 @@
 			"tripod": {"_about": "A pole tripod a pulley hangs from anywhere (Block, question 1746): poles poles and a cordage lashing, its legs spread_m out from the middle (each on ground within rise_m of the ground aimed at), lashed apex_m above them.",
 				"poles": 3, "spread_m": 1.1, "apex_m": 2.6, "rise_m": 1.5}
 		}
+	},
+
+	"trail_markers": {
+		"_about": "Trail markers for finding the way back and along a route (Block, 2026-12-22: simple, easy ways to mark trails; TrailMarkers). Cheap, first-day things: a cairn of stones, a stick pushed into the ground with a tie, a blaze cut through a tree's bark. A cairn's top stone and a stick's lean point the way the player faced.",
+		"cairn": {
+			"_about": "A cairn: stones (rubble of any rock, which has dry_stone, or an item in 'stones') set one on another, up to max_stones; one more is laid on top as a long pointer stone. radius_m is the ground it takes (PlacedThings).",
+			"max_stones": 5, "radius_m": 0.3, "stones": ["chert_nodule"]
+		},
+		"stick": {
+			"_about": "A marker stick: a stick (item 'item') pushed into the ground leaning the way the player faces, with one tie at its top from 'ties' (item: look): cut grass twisted round it, a strip of birch bark, or a rag of cloth (a dyed cloth keeps its colour). radius_m is the ground it takes.",
+			"item": "stick", "radius_m": 0.15,
+			"ties": {"cut_grass": "grass", "birch_bark": "bark", "cloth": "cloth"}
+		},
+		"blaze": {
+			"_about": "A blaze: a patch of bark cut away to the pale wood, right-clicked onto a standing tree with an item whose tool data has one of 'tools'. It faces the player, at height_m up the trunk; a tree keeps at most max (front and back for a two-way trail), and a cut within same_deg of one already there freshens it. It stays pale for fresh_days, weathers grey by grey_days and has grown over by heal_days (game days). Views draw blazes within view_m.",
+			"tools": ["carve", "chop"], "height_m": 1.5, "max": 2, "same_deg": 50.0,
+			"fresh_days": 28.0, "grey_days": 56.0, "heal_days": 224.0, "view_m": 64.0
+		}
 	}
 }
