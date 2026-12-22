@@ -52,7 +52,7 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	var s := int(pl["state"])
 	var st = Inventory.get_slot(a.inventory(pid), addr)
 	var one: Dictionary = (st as Dictionary).duplicate(true)
-	one["n"] = 1
+	one["count"] = 1   # the piece keeps one of the stack, not the whole stack's count
 	Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	for pt in pl["parts"]:
@@ -345,9 +345,7 @@ static func stamp_generated(w: VoxelWorld, b: Vector3i, item: String, look: Vect
 			below.modified = below_was
 		w.set_block(pb.x, pb.y, pb.z, int(parts[k][1]))
 		if k == 0:
-			var one := Quality.make_stack(item)
-			one["n"] = 1
-			w.set_block_data(pb, DATA_KEY, one, 0.0)
+			w.set_block_data(pb, DATA_KEY, Quality.make_stack(item, 1), 0.0)
 		ch.modified = was
 		out.append(pb)
 	return out
@@ -489,10 +487,18 @@ static func lie_point(world: VoxelWorld, b: Vector3i) -> Vector3:
 	return (Vector3(b) + Vector3(o)) * 0.5 + Vector3(0.5, top, 0.5)
 
 
+## The stack a placed piece gives back: always one. Until 2026-12-22 a piece
+## placed from a stack kept the whole stack's count (it set a stray "n"), so
+## taking it down gave back as many as were in the stack (Block's co-op
+## playtest, 2026-12-22: "panels duplicated"; solo too). Pieces in older
+## saves still hold that count and are read as one.
 static func _stack_of(world: VoxelWorld, b: Vector3i, s: int) -> Dictionary:
 	var d := world.get_block_data(b, DATA_KEY)
 	if not d.is_empty() and typeof(d[0]) == TYPE_DICTIONARY:
-		return (d[0] as Dictionary).duplicate(true)
+		var st := (d[0] as Dictionary).duplicate(true)
+		st["count"] = 1
+		st.erase("n")
+		return st
 	return Quality.make_stack(VoxelDefs.drops(s), 1)
 
 

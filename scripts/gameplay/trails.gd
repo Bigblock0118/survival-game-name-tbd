@@ -49,6 +49,59 @@ static func new_state() -> Dictionary:
 	return {"wear": {}, "fade_h": -1.0, "tracks": {}, "was": {}, "seeded": false, "seeded_cells": {}}
 
 
+## Co-op (question 2091, Block, 2026-12-22): while a host tracks changes
+## (`track_changes`, from `NetSync.start`), every column of "wear", "tracks",
+## "was" or "seeded_cells" set or dropped here is noted in the state's "_net"
+## log, so the host sends just those columns instead of copying, hashing and
+## comparing the whole state every 4 s (about 43 ms each time on Block's
+## long-played co-op world). Change those parts only through `put` and
+## `drop`, or note the column with `note`, or clients miss the change.
+const NET_PARTS := ["wear", "tracks", "was", "seeded_cells"]
+
+
+## Start noting changed columns in `state` (a trails state). Clears any notes.
+static func track_changes(state: Dictionary) -> void:
+	var notes := {}
+	for part in NET_PARTS:
+		notes[part] = {}
+	state["_net"] = notes
+
+
+static func stop_tracking(state: Dictionary) -> void:
+	state.erase("_net")
+
+
+## The columns noted since the last call, by part (part -> {column: true}),
+## and a fresh log started; null when `state` isn't tracked (never started,
+## or replaced whole by a load since).
+static func take_changes(state: Dictionary) -> Variant:
+	if not state.has("_net"):
+		return null
+	var notes: Dictionary = state["_net"]
+	track_changes(state)
+	return notes
+
+
+## Note that column (or cell) k of `part` changed; nothing when untracked.
+static func note(state: Dictionary, part: String, k: Vector2i) -> void:
+	if state.has("_net"):
+		(state["_net"][part] as Dictionary)[k] = true
+
+
+## Set column k of `part` (creating the part), noted for co-op.
+static func put(a: GameAuthority, part: String, k: Vector2i, v: Variant) -> void:
+	if not a.trails.has(part):
+		a.trails[part] = {}
+	(a.trails[part] as Dictionary)[k] = v
+	note(a.trails, part, k)
+
+
+## Drop column k of `part`, noted for co-op when it was there.
+static func drop(a: GameAuthority, part: String, k: Vector2i) -> void:
+	if (a.trails.get(part, {}) as Dictionary).erase(k):
+		note(a.trails, part, k)
+
+
 ## The packed earth block state.
 static func packed() -> int:
 	return BlockRegistry.id("packed_earth")
@@ -115,7 +168,7 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 	if not (m in WEARS or m == pk or m == tg or m == te or m == VoxelDefs.CLAY):
 		return
 	var now := minf(wear_at(a, k) + add, float(cfg()["max_wear"]))
-	a.trails["wear"][k] = [now, a.clock.hours]
+	put(a, "wear", k, [now, a.clock.hours])
 	if now >= stage_at("trodden"):
 		trample(a, b)
 	if now >= stage_at("trodden") and m == VoxelDefs.GRASS:
@@ -126,7 +179,7 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 	if now >= stage_at("packed"):
 		if m != pk:
 			if m == VoxelDefs.CLAY:
-				_was(a)[k] = "clay"   # loosens back into clay, not dirt
+				put(a, "was", k, "clay")   # loosens back into clay, not dirt
 			w.set_ground(b.x, b.y, b.z, pk)
 	elif now >= stage_at("bare"):
 		if m in WEARS or m == tg:
@@ -139,13 +192,13 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 ## into loose sand, which smooths back into sand as the wear fades.
 static func _tread_sand(a: GameAuthority, b: Vector3i, k: Vector2i, m: int, add: float) -> void:
 	var now := minf(wear_at(a, k) + add, float(cfg()["max_wear"]))
-	a.trails["wear"][k] = [now, a.clock.hours]
+	put(a, "wear", k, [now, a.clock.hours])
 	if m != VoxelDefs.SAND or now < float(cfg().get("sand_tracks_at", 1.0)) or a.world.is_half_block(b.x, b.y, b.z):
 		return   # a half-height sand block keeps no tracks (no loose half block)
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		if a.world.surface_block_y(b.x + d.x, b.z + d.y) < b.y:
 			return   # only flat sand: loose sand on a slope would slump
-	_tracks(a)[k] = true
+	put(a, "tracks", k, true)
 	a.world.set_block(b.x, b.y, b.z, VoxelDefs.LOOSE_SAND)
 
 
@@ -219,7 +272,7 @@ static func seed_game_trails(a: GameAuthority, cells: Array = []) -> int:
 	var only := {}
 	for k in cells:
 		only[k] = true
-		(a.trails["seeded_cells"] as Dictionary)[k] = true
+		put(a, "seeded_cells", k, true)
 	if cells.is_empty():
 		a.trails["seeded"] = true
 	var gt: Dictionary = cfg().get("game_trails", {})
@@ -237,7 +290,7 @@ static func seed_game_trails(a: GameAuthority, cells: Array = []) -> int:
 			var m := w.ground_block(k.x, y, k.y)
 			if not (m in WEARS or m == VoxelDefs.CLAY or m == te or m == tg) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
 				continue
-			a.trails["wear"][k] = [maxf(wear, wear_at(a, k)), a.clock.hours]
+			put(a, "wear", k, [maxf(wear, wear_at(a, k)), a.clock.hours])
 			if m in WEARS or m == tg:
 				lay_generated(w, k.x, y, k.y, te)
 		laid += 1
@@ -421,16 +474,16 @@ static func fade(a: GameAuthority, seed_cells := -1) -> int:
 		# reading it would fill it here, 5-20 ms each (a 0.9 s hitch an hour
 		# after a long walk, 2026-12-19 bug test). Its wear still fades.
 		if not w.filled.has(Vector2i(k.x >> 4, k.y >> 4)):
-			tracks.erase(k)
+			drop(a, "tracks", k)
 			if now <= 0.0:
-				wear.erase(k)
+				drop(a, "wear", k)
 			continue
 		if now < bare:
 			var y := w.surface_block_y(k.x, k.y)
 			var g := w.ground_block(k.x, y, k.y)
 			if g == pk:
 				w.set_ground(k.x, y, k.y, VoxelDefs.CLAY if str(was.get(k, "")) == "clay" else te)
-				was.erase(k)
+				drop(a, "was", k)
 				loosened += 1
 			elif g == tg and now < trod:
 				w.set_ground(k.x, y, k.y, VoxelDefs.GRASS)   # pressed grass springs back
@@ -439,9 +492,9 @@ static func fade(a: GameAuthority, seed_cells := -1) -> int:
 			var ys := w.surface_block_y(k.x, k.y)
 			if w.get_block(k.x, ys, k.y) == VoxelDefs.LOOSE_SAND:
 				w.set_block(k.x, ys, k.y, VoxelDefs.SAND)   # the tracks smooth over
-			tracks.erase(k)
+			drop(a, "tracks", k)
 		if now <= 0.0:
-			wear.erase(k)
+			drop(a, "wear", k)
 	return loosened
 
 

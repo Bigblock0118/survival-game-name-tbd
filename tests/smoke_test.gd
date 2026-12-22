@@ -206,6 +206,7 @@ func _steps() -> Array:
 		["test_guide", func() -> void: _test_guide()],
 		["smoke_question_numbers", func() -> void: load("res://tests/smoke_question_numbers.gd").run(self)],
 		["smoke_bench_report", func() -> void: load("res://tests/smoke_bench_report.gd").run(self)],
+		["smoke_bench_coop", func() -> void: load("res://tests/smoke_bench_coop.gd").run(self)],
 		["smoke_exit_cleanup", func() -> void: load("res://tests/exit_cleanup.gd").run(self)],
 		["smoke_first_preset", func() -> void: load("res://tests/smoke_first_preset.gd").run(self)],
 		["test_units", func() -> void: _test_units()],
@@ -336,6 +337,7 @@ func _steps() -> Array:
 		["smoke_m5_weir", func() -> void: load("res://tests/smoke_m5_weir.gd").run(self)],
 		["smoke_m5_pigments", func() -> void: load("res://tests/smoke_m5_pigments.gd").run(self, _find_flat_site(350, 300))],
 		["smoke_m5_farming", func() -> void: load("res://tests/smoke_m5_farming.gd").run(self, _find_flat_site(230, 330))],
+		["smoke_sickle", func() -> void: load("res://tests/smoke_sickle.gd").run(self, _find_flat_site(250, 350))],
 		["smoke_winter_grain", func() -> void: load("res://tests/smoke_winter_grain.gd").run(self, _find_flat_site(390, 270))],
 		["test_rooms", func() -> void: _test_rooms(_find_flat_site(200, 300))],
 		["test_beams", func() -> void: _test_beams(_find_flat_site(260, 330))],
@@ -444,6 +446,7 @@ func _steps() -> Array:
 		["smoke_water_carriers", func() -> void: load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))],
 		["smoke_sap", func() -> void: load("res://tests/smoke_sap.gd").run(self, _find_flat_site(150, 200))],
 		["smoke_liquids_paint", func() -> void: load("res://tests/smoke_liquids_paint.gd").run(self, _find_flat_site(180, 230))],
+		["smoke_stews", func() -> void: load("res://tests/smoke_stews.gd").run(self)],
 		["smoke_souring", func() -> void: load("res://tests/smoke_souring.gd").run(self)],
 		["smoke_dairy", func() -> void: load("res://tests/smoke_dairy.gd").run(self, _find_flat_site(316, 256))],
 		["smoke_bee_nests", func() -> void: load("res://tests/smoke_bee_nests.gd").run(self)],
@@ -485,6 +488,7 @@ func _steps() -> Array:
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
 		["smoke_coop_workpieces", func() -> void: load("res://tests/smoke_coop_workpieces.gd").run(self, _find_flat_site(390, 140))],
 		["smoke_coop_sync", func() -> void: load("res://tests/smoke_coop_sync.gd").run(self)],
+		["smoke_piece_stacks", func() -> void: load("res://tests/smoke_piece_stacks.gd").run(self, _find_flat_site(150, 390))],
 		["smoke_join_help", func() -> void: load("res://tests/smoke_join_help.gd").run(self)],
 		["smoke_craft_choices", func() -> void: load("res://tests/smoke_craft_choices.gd").run(self, _find_flat_site(430, 160))],
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
@@ -2453,7 +2457,7 @@ func _test_walls(site: Vector3i) -> void:
 		if s2 != null and s2["item"] == "plank_door":
 			got = s2
 	check(r.get("ok", false) and world.get_block(d.x, d.y, d.z) == VoxelDefs.AIR and world.get_block(up.x, up.y, up.z) == VoxelDefs.AIR
-		and got != null and int(got["n"]) == 1 and is_equal_approx(float(got.get("q", 0.0)), 44.0),
+		and got != null and int(got["count"]) == 1 and is_equal_approx(float(got.get("q", 0.0)), 44.0),
 		"taking down either half takes down the door and gives it back once")
 	# A door with the ground dug from under it falls as one item.
 	authority.give(1, "hurdle_door", 1)
@@ -8948,6 +8952,7 @@ func _test_coop(site: Vector3i) -> void:
 	var dropped := entities.of_type("item").filter(func(e): return GameAuthority.entity_stack(e)["item"] == "chert_flake" and (e["pos"] as Vector3).distance_to(stand) < 4.0)
 	check(not dropped.is_empty() and not cents.get_entity(int(dropped[0]["id"])).is_empty(),
 		"co-op: an item the client drops appears on host and client under one id")
+	load("res://tests/smoke_piece_stacks.gd").coop(self, cauth, nets, apis, pid, site, got["results"])   # a placed panel gives back one (2026-12-22)
 	# Host-side changes: a new entity, then removing it.
 	var hid := authority._spawn_item(Quality.make_stack("hammerstone"), stand + Vector3(-1, 0, 0))
 	_coop_settle(nets, apis)
@@ -9016,9 +9021,9 @@ func _test_coop(site: Vector3i) -> void:
 	var cpos: Vector3 = authority.players[pid]["pos"]
 	var far_col := Vector2i(int(cpos.x) + int(NetInterest.NEAR_M) + 300, int(cpos.z))
 	for i in 2:
-		(authority.trails["wear"] as Dictionary)[Vector2i(int(cpos.x) + 20 + i, int(cpos.z) + 20)] = [20.0, clock.hours]
+		Trails.put(authority, "wear", Vector2i(int(cpos.x) + 20 + i, int(cpos.z) + 20), [20.0, clock.hours])
 		if i == 1:
-			(authority.trails["wear"] as Dictionary)[far_col] = [20.0, clock.hours]
+			Trails.put(authority, "wear", far_col, [20.0, clock.hours])
 		hnet.sync._state_next.clear()
 		_coop_settle(nets, apis, 3)
 	var host_tr := Trails.to_save(authority.trails)

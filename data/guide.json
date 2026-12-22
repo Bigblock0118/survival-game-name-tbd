@@ -419,11 +419,21 @@
 					"id": "tall_grass",
 					"title": "Tall grass",
 					"text": [
-						"Tall grass grows on open grass in swaths, clumps and lone tufts, thicker by the water and thinner under trees. Where it is thick it stands tall and close; toward bare ground it gets shorter and sparser, though a thin stand gives as much as a thick one. Press E on it to pull it by hand into {item:cut_grass}; with a sharp flake or knife in hand you cut it and get more.",
+						"Tall grass grows on open grass in swaths, clumps and lone tufts, thicker by the water and thinner under trees. Where it is thick it stands tall and close; toward bare ground it gets shorter and sparser, though a thin stand gives as much as a thick one. Press E on it to pull it by hand into {item:cut_grass}; with a sharp flake or knife in hand you cut it and get more, and with a {entry:reaping|sickle} you cut the stands beside it in the same stroke.",
 						"A pulled stand grows back over game time. Pull it again too early and it comes back slower; pulled too often, it dies back to bare dirt.",
 						"Cut grass makes {recipe:grass_twine}, {recipe:tinder_from_grass|tinder}, {recipe:thatch_bundle_grass|thatch}, baskets and stuffing for clothes. Green grass on a fire makes a smoky smudge.",
 						"Bare dirt next to grass turns back into grass over time, and so does laid cut sod.",
 						"[b]Clearing ground:[/b] pull or cut the tall grass before you lay a fire, set a trap, put down a box, basket, rack or woodpile, or build there: nothing is set up in standing grass. Grass doesn't grow under what you set up, or where a wild plant stands, and it stands short and thin round low plants, so look for a dip in the grass. Things you drop just lie in the grass, pressed flat."
+					]
+				},
+				{
+					"id": "reaping",
+					"title": "Reaping with a sickle",
+					"text": [
+						"A {recipe:sickle} is three sharp flakes set in a row along a stick: carve the stick into a straight haft, cut a groove along one edge, fill it with warm pitch or birch tar, and press the flakes in one after another. The pitch is what holds them, so it can't be left out. It is named for its flakes' stone: a flint sickle, a chert sickle.",
+						"[b]Faster:[/b] with the sickle in hand, E on tall grass cuts that stand and the ones on either side of it, across the way you face, for as much as a flake cuts. On wild einkorn or barley, or a sown plot of them, one stroke takes that stand and the ripe stands of the same grain within about {m:1} of it.",
+						"[b]Less seed lost:[/b] ripe wild grain shatters. Pulled by hand or sawn with a flake, a quarter of the ears break up and the grain falls; the sickle cuts the stalks cleanly and keeps every ear. Take the ears to a {entry:threshing|threshing floor}.",
+						"The sickle wears once a stroke, however many stands it takes. Swap in fresh flakes by making a new one: the haft often survives a broken sickle."
 					]
 				},
 				{
@@ -707,6 +717,18 @@
 						"[b]Careful:[/b] if you put wood on the embers and the fire flares up, the bark catches and the pot burns, with anything in it. If it boils dry, it burns through. Embers only last about an hour, so don't wait too long.",
 						"Boiled food is about as filling as roasted, keeps more water, and greens lose a little. For more at once, boil with hot stones in a {item:bark_tub} (see {entry:hot_stones|hot-stone boiling}).",
 						"[b]Broth.[/b] Meat, fish, bones or fat boiled in the water leave some of their goodness in it: the water turns to broth. Drink it from the pot, or pour it into another container; boiling it down makes it richer."
+					]
+				},
+				{
+					"id": "stews",
+					"title": "One-pot stews",
+					"text": [
+						"[b]What you need:[/b] a fired {item:clay_pot} (or a fireclay one) of water on a {entry:fire|fire}, two or more different foods, and a bowl to eat from.",
+						"[b]1. Put them in together.[/b] Right-click each raw food onto the fire with the pot on it, as for {entry:boiling|boiling}. Two or more different foods in a clay pot cook into one stew; one kind on its own just boils.",
+						"[b]2. Let it all cook.[/b] The stew comes together once everything in the pot is done. Until then E won't take the parts out one by one.",
+						"[b]3. Ladle it out.[/b] E on the fire ladles out one portion of stew for each food that went in. Each portion shares out everything in the pot, so a stew of fish and wild leek gives protein and greens in every bowl, and cooking them together gives more food than boiling them apart: a tenth more energy for each different food past the first, up to three tenths more for four or more.",
+						"[b]Thicken it.[/b] Stir in meal or flour ({item:grain_flour}, {item:cattail_flour} or {item:acorn_meal}) and the stew takes up some of the pot's water, and the broth's goodness with it, into its portions. A thin stew leaves its broth in the pot to drink.",
+						"Stew doesn't keep: eat it within a day, from a {item:wooden_bowl}, {item:bark_bowl} or {item:clay_bowl}. A bark pot or tub still boils each food on its own."
 					]
 				},
 				{
@@ -1360,6 +1382,7 @@
 		"cattail_flour": "Pound {item:cattail_root_dried} in a {item:mortar_stone}. The flour keeps for months; bake it into flatbread on a fire or boil it into porridge.",
 		"cattail_flatbread": "Right-click {item:cattail_flour} onto a fire to bake it on the hot stones and embers.",
 		"cattail_gruel": "Boil {item:cattail_flour} in a pot or tub. Filling and wet, but it doesn't keep.",
+		"stew": "Boil two or more different foods together in a fired clay pot: see {entry:stews|one-pot stews}.",
 		"nettle_seed": "Gather a nettle patch while it is flowering (E) and some seed comes with the stalks. Right-click it onto a tilled plot to sow nettles. Frost kills the young crop, so sow it in spring or summer.",
 		"dandelion_seed": "Gather dandelions while they are seeding (the white clocks) and you get their seed too. Right-click it onto a tilled plot to sow dandelions. Frost kills the young crop, so sow it in spring or summer.",
 		"flax_seed": "Gather wild flax while it is seeding (the round bolls) and you get its seed too. Right-click it onto a tilled plot to sow flax; the grown stand gives stalks to ret, and seed for the next sowing. Frost kills the young crop, so sow it in spring or summer.",

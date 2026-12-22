@@ -188,7 +188,7 @@ static func describe(st: Dictionary) -> PackedStringArray:
 			ways.append("set down as storage")
 		lines.append("Holds %d slots (%d x %d)%s" % [int(d["container"]["slots"]), g.x, g.y,
 			(" " + " or ".join(ways)) if not ways.is_empty() else ""])
-	lines.append_array(Survival.describe_food(st.get("item", "")))
+	lines.append_array(Survival.describe_food(st.get("item", ""), Stews.food_of_stack(st) if Stews.is_stew(st) else {}))
 	lines.append_array(Remedies.describe(st.get("item", "")))
 	var spoil := Spoilage.describe_line(st)
 	if spoil != "":
