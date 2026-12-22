@@ -88,7 +88,7 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return Salt.pour_into_pot(a, pid, int(target["id"]), fe, addr)   # brine to boil down for salt (question 2011)
 			if FoodLiquids.wants_melt(a, pid, item, fe):
 				return FoodLiquids.melt(a, pid, int(target["id"]), fe, addr)
-			return Fires.add(a, pid, int(target["id"]), fe, addr)
+			return Fires.add(a, pid, int(target["id"]), fe, addr, bool(target.get("lay", false)))   # Shift: the whole stack (question 2303)
 		if Embers.is_ember(item) and Bees.is_home(fe):
 			return Bees.smoke(a, pid, int(target["id"]), fe)
 		if fe.get("type", "") == "woodpile":

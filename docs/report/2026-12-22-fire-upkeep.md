@@ -73,3 +73,19 @@ A handful of charcoal (6 pieces, 0.3 kg) burns 20 game minutes.
 4. **Fewer clicks** (question 2303): Shift with right-click puts a whole stack on.
 
 What keeps it from being an endless fire: every hour still costs wood that has to be cut and carried (a night still needs a fallen log's worth), wind and rain still take their toll, and ash still chokes a fire that isn't cleared.
+
+## Built from Block's answers (2026-12-22)
+
+Block answered all four on cards the same evening; built as a first draft on the same branch (pull request 495).
+
+- **Question 2300, (b):** `hours_per_kg` 0.5 to 1.0, so every piece burns twice as long: a birch stick or piece of firewood about 24 game minutes (48 real seconds), raw timber 3 game hours (6 real minutes), oak timber about 4 h 20 min.
+  A 12-hour night now takes about 4 lengths of birch timber or 30 sticks.
+  Kilns, pit firing and smelting count hours of fire, so they now need half the wood.
+- **Question 2301, (a):** `embers_hours` 1 to 3 (4.5 on shale paving, 6 on fireclay bricks).
+  A wooden spade held on embers with ash in the pit banks them (`Fires.bank`): 8 game hours, a tenth of the embers' warmth, 0.6 m of light, no glow drawn; dry wood relights the fire.
+  The spade used to refuse embers ("Let the embers go out first"); it still digs out ash only from a cold pit.
+- **Question 2302, (a):** `Fires.fuel_band` (well loaded from 2 game hours, nearly gone under 15 minutes) sets the look: a teepee of charred wood on a well-loaded fire, no logs and flames half as tall when nearly gone, its light 0.6 as far.
+  One "The fire is burning low" message at 15 game minutes left, to players within 12 m.
+  The target box now says how loaded it is, the time at the wind blowing now, the weight burning (`Units.mass`), the weight and time of wood waiting, and the right embers time on a hearth; the message when it falls to embers says how long they last and that it can be banked.
+- **Question 2303, (a):** Shift with right-click (the target's existing Shift flag) puts the whole stack in hand on, up to what the fire holds unlit; the right-click line says "(Shift: the whole stack)" when holding more than one.
+- Tests: new step `smoke_fire_upkeep` (24 checks); `test_m4_fire_pit`'s "spade won't touch glowing embers" check now checks banking; the target hint golden file was written again (only fire lines changed: 176 looks, all the new text).
