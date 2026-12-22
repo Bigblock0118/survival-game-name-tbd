@@ -87,7 +87,7 @@ The proposal keeps it light, as the expansion direction asks, and pays nothing p
 
 - The host runs settlements and their people, like animals; clients see the people as entities synced like animals, and the settlement record through `NetSync.shared_state()`.
 - Trades go through the authority (`request_trade_*`, forwarded by `ReplicaAuthority`), so two players trading with one settlement can't both take the same goods.
-- Goodwill is kept per player (question 2266 asks whether a group shares it).
+- **Decided by Block (question 2266, 2026-12-22):** standing is kept per player, and a trade by one player gives the other players a smaller share of its goodwill.
 - People's ids are stable (from the seed and the settlement), and the save keeps the records.
 
 ### Realism and tone
@@ -124,7 +124,7 @@ Questions 2260 to 2269 (`docs/questions/q2260-settlements-and-trade.md`), asked 
 - 2263: answered by Block (need and goodwill, in a trade window).
 - 2264: answered by Block (routines near players, catch-up).
 - 2265: answered by Block (can be hurt, raids both ways).
-- 2266: whether co-op players share standing.
+- 2266: answered by Block (own standing, a small shared part).
 - 2267: answered by Block (a balance bar in the trade window).
 - 2268: answered by Block (after the M8 copper bridge).
 - 2269: answered by Block (grow with supply, shrink with hardship or raids).

@@ -25,6 +25,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-22, on a card): (b), people can be hurt and fight back, and raids go both ways (settlements can raid players, and players them).** Recorded in `docs/roadmap/settlements-and-trade.md`; how fighting and raids work is still to decide; not built yet.
 
 2266. **In co-op, do players share their standing with a settlement?** Options: (a) **each player has their own standing, and a trade by one player gives the others a smaller share of its goodwill** (recommended: one player's theft doesn't shut out the rest, but a group that trades well is welcome together); (b) the whole group shares one standing; (c) each player's alone, with no share.
+      **Answered by Block (2026-12-22, on a card): (a), each player's own standing, with a smaller share of a trade's goodwill going to the others.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
 
 2267. **How do people say what they want, and how does the trade window show what they think of an offer?** Block chose a trade window (question 2263).
       Options: (a) **no shared language in the Stone Age: people gesture (the emote gestures) and the window says their view in plain words ("They need fuel before winter", "They want more for the copper"), never a number; later ages add a few spoken lines** (recommended: realistic first contact, and worth stays a feel rather than a price); (b) the window shows a balance bar between the two sides; (c) short spoken lines from the start, and a balance bar.
