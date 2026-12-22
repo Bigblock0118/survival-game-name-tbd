@@ -8800,9 +8800,9 @@ func _coop_remade_meshes() -> void:
 	check(not before.is_empty() and not r._instances.is_empty() and left == 0,
 		"co-op: a world made again from another seed keeps none of the first world's ground drawn (%d of %d left)" % [left, before.size()])
 	r.focus_node = null
-	r.queue_free()
-	f.queue_free()
-	w.queue_free()
+	r.free()
+	f.free()
+	w.free()
 
 
 ## Fill the columns whose host edits a co-op client is still keeping, so its
