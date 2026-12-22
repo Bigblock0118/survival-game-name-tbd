@@ -10,6 +10,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-22, on a card): (a), bands from the start, later peoples as players reach each age.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
 
 2261. **Found settlements, found your own, or both?** Options: (a) **settlements the world makes only, placed by world generation per region like the old camps; founding one is asked again after the first steps are built** (recommended: much less to build, and the world's settlements test the trade first); (b) both from the start: people can come to live at a player's camp once it has shelter, food and fire to spare; (c) founded by players only.
+      **Answered by Block (2026-12-22, on a card): (a), settlements the world makes only; founding one is asked again after the first steps are built.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
 
 2262. **What can players do with the people?** Options: (a) **barter, and learn techniques from them (the journal and its hints, as old work sites teach), and supply what a settlement is short of for a better return** (recommended: trade gives surplus a use, and learning joins the progression aids); (b) the same, and hire a helper for a season to fetch, haul or tend a fire; (c) barter only.
       **Answered by Block (2026-12-22, on a card): (a), barter, learn and supply needs; no hired help.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.

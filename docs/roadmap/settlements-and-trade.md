@@ -47,7 +47,7 @@ The proposal follows that.
 
 The proposal starts with settlements the world makes, placed by world generation per region like the old camps (`Camps.place_region`), from the world seed so every player and every save agrees.
 Their buildings are stamped like the camp lean-to (`Shapes.stamp_generated`), leaving the chunks unmodified until someone changes them.
-Founding a settlement (people coming to live at a player's camp) is a later step, question 2261.
+**Decided by Block (question 2261, 2026-12-22):** settlements are only the ones the world makes; founding one (people coming to live at a player's camp) is asked again after the first steps are built.
 
 ### What players do with them
 
@@ -119,7 +119,7 @@ Each step needs its art (people's clothes, tents, longhouses, the trade window) 
 Questions 2260 to 2269 (`docs/questions/q2260-settlements-and-trade.md`), asked a few at a time:
 
 - 2260: answered by Block (bands from the start, later peoples by progress).
-- 2261: found, founded by players, or both.
+- 2261: answered by Block (world-made only, founding asked again later).
 - 2262: answered by Block (barter, learn, supply needs).
 - 2263: answered by Block (need and goodwill, in a trade window).
 - 2264: answered by Block (routines near players, catch-up).
