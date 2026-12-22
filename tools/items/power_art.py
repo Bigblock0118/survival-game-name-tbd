@@ -389,6 +389,124 @@ def saw_log(cut):
     return g
 
 
+# --- bellows -------------------------------------------------------------------
+# Block, question 1473: bellows for furnaces, worked by mill power. Two big
+# leather bellows side by side on a bench, their nozzles joined into one
+# pipe that blows into the fire beside it (+Z); a cam shaft on two posts
+# above their back ends lifts each top board in turn (half a turn apart) and
+# lets it fall, so the blast never stops.
+
+BV = 0.05
+LEATHER_B = [(128, 84, 52), (120, 78, 48), (136, 90, 56)]
+BELLOWS_X = (-0.22, 0.22)       # the two bellows' centre lines
+BELLOWS_CAM_Y = 1.15            # the cam shaft
+BELLOWS_TOP_Y = 0.62            # a top board's underside at mid stroke
+BELLOWS_STROKE = 0.16
+
+
+def _taper(z):
+    """A bellows board's half width at z: broad at the back, narrow at the nozzle."""
+    return 0.06 + 0.13 * (0.25 - z) / 0.6
+
+
+def bellows_frame():
+    """The bench, the two pear-shaped bottom boards, pleated leather sides
+    up to the top boards at mid stroke, the iron nozzles into one clay pipe
+    toward +Z, and two posts with bearings for the cam shaft."""
+    g = Grid(BV)
+    for x in (-0.45, 0.4):
+        for z in (-0.4, 0.35):
+            g.box((x, 0.0, z), (x + 0.05, 0.35, z + 0.05), POST)                 # bench legs
+    g.box((-0.45, 0.35, -0.4), (0.45, 0.4, 0.4), PLANK_D)                         # bench top
+    for cx in BELLOWS_X:
+        for k in range(12):
+            z0 = -0.35 + k * 0.05
+            w = _taper(z0 + 0.025)
+            g.box((cx - w, 0.4, z0), (cx + w, 0.45, z0 + 0.05), PLANK)            # bottom board
+            for j, y in enumerate((0.45, 0.5, 0.55)):   # leather, pleated: each fold a little narrower
+                ww = w - (0.02 if j == 1 else 0.0)
+                g.box((cx - ww, y, z0), (cx + ww, y + 0.05, z0 + 0.05), LEATHER_B if j != 1 else [(98, 62, 38)])
+        g.clear((cx - 0.08, 0.47, -0.28), (cx + 0.08, 0.6, 0.15))                # hollow inside
+        g.box((cx - 0.025, 0.45, 0.25), (cx + 0.025, 0.5, 0.45), IRON_D)           # nozzle
+    for i in range(-6, 6):   # the clay pipe joining the nozzles, out to the fire
+        g.box((i * 0.05, 0.43, 0.42), (i * 0.05 + 0.05, 0.53, 0.5), [(150, 96, 70), (142, 90, 66)])
+    for x in (-0.5, 0.45):
+        g.box((x, 0.0, -0.45), (x + 0.05, BELLOWS_CAM_Y + 0.1, -0.35), POST)       # cam posts
+        g.box((x - 0.02, BELLOWS_CAM_Y - 0.08, -0.48), (x + 0.07, BELLOWS_CAM_Y - 0.03, -0.32), PLANK_D)
+    return g
+
+
+def bellows_cams():
+    """The cam shaft about its centre line (along X) with a cam over each
+    bellows, half a turn apart, and the drive's stub out of the side."""
+    g = Grid(BV)
+    g.box((-0.5, -0.04, -0.04), (0.5, 0.04, 0.04), AXLE)
+    for n, cx in enumerate(BELLOWS_X):
+        s = 1 if n == 0 else -1
+        g.box((cx - 0.04, -0.06, -0.06), (cx + 0.04, 0.06, 0.06), PLANK_D)
+        g.box((cx - 0.03, s * 0.04, -0.03), (cx + 0.03, s * 0.12, 0.03), PLANK)   # the cam's lobe
+    return g
+
+
+def bellows_top():
+    """One bellows' pear-shaped top board about its underside's middle
+    (origin), with a tappet arm up its back to the cam."""
+    g = Grid(BV)
+    for k in range(12):
+        z0 = -0.35 + k * 0.05
+        w = _taper(z0 + 0.025)
+        g.box((-w, 0.0, z0), (w, 0.05, z0 + 0.05), PLANK)
+    g.box((-0.06, 0.05, -0.1), (0.06, 0.1, 0.05), PLANK_D)                       # a cleat across it
+    g.box((-0.025, 0.05, -0.4), (0.025, BELLOWS_CAM_Y - BELLOWS_TOP_Y - 0.12, -0.35), POST)   # the tappet arm
+    g.box((-0.04, BELLOWS_CAM_Y - BELLOWS_TOP_Y - 0.16, -0.42), (0.04, BELLOWS_CAM_Y - BELLOWS_TOP_Y - 0.12, -0.3), PLANK_D)
+    return g
+
+
+def bellows_preview(preview):
+    """The bellows drive alone, from the front and the back, both strokes,
+    and blowing into a furnace beside it, driven from a mill."""
+    from mill_art import water_house
+    fr, cams, top = bellows_frame(), bellows_cams(), bellows_top()
+
+    def bel(t=0.0, at=(0, 0, 0), turn=0.0):
+        x, y, z = at
+        out = [(fr, at), (tilted_x(cams, turn), (x, y + BELLOWS_CAM_Y, z - 0.4))]
+        for n, cx in enumerate(BELLOWS_X):
+            ph = t if n == 0 else -t
+            out.append((top, (x + cx, y + BELLOWS_TOP_Y + ph * BELLOWS_STROKE * 0.5, z)))
+        return out
+
+    def furnace():
+        g = Grid(BV)
+        r = 0.4
+        for i in range(-9, 9):
+            for k in range(-9, 9):
+                px, pz = (i + 0.5) * BV, (k + 0.5) * BV
+                d = math.hypot(px, pz)
+                if r - 0.1 <= d <= r:
+                    g.box((px - 0.025, 0.0, pz - 0.025), (px + 0.025, 0.55, pz + 0.025), [(150, 96, 70), (142, 90, 66)])
+                elif d < r - 0.1:
+                    g.box((px - 0.025, 0.0, pz - 0.025), (px + 0.025, 0.3, pz + 0.025), [(40, 34, 30), (230, 120, 40), (250, 170, 60)])
+        return g
+
+    sheet = Image.new("RGBA", (1600, 1300), (226, 220, 206, 255))
+    dr = ImageDraw.Draw(sheet)
+    for n, (yaw, label) in enumerate([(35, "Bellows drive, from the front"), (215, "From the back: the cams over the bellows")]):
+        im = voxel_icons.render(centred(merge_cells(bel(0.0))), size=480, ss=2, yaw=math.radians(yaw), pitch=math.radians(24), lay=False, margin=0.05)
+        sheet.alpha_composite(im, (20 + n * 500, 40))
+        dr.text((30 + n * 500, 18), label, fill=(40, 32, 24, 255))
+    im = voxel_icons.render(centred(merge_cells(bel(1.0, turn=math.pi * 0.5))), size=480, ss=2, yaw=math.radians(90), pitch=math.radians(8), lay=False, margin=0.05)
+    sheet.alpha_composite(im, (1020, 40))
+    dr.text((1030, 18), "Side on: one board lifted, the other pressing down", fill=(40, 32, 24, 255))
+    run = [(scaled(water_house(), 1.0, BV), (0, 0, 0)), (scaled(bearings(), 1.0, BV), (1, 0, 0)), (scaled(shaft_rod(), 1.0, BV), (1, SHAFT_Y, 0))]
+    run += bel(0.6, (2, 0, 0)) + [(furnace(), (2, 0, 1))]
+    im = voxel_icons.render(centred(merge_cells(run)), size=760, ss=2, yaw=math.radians(220), pitch=math.radians(28), lay=False, margin=0.03)
+    sheet.alpha_composite(im, (420, 540))
+    dr.text((430, 525), "Driven from a mill, blowing into a bowl furnace beside it", fill=(40, 32, 24, 255))
+    sheet.save(os.path.join(preview, "bellows_v1.png"))
+    print("preview", os.path.join(preview, "bellows_v1.png"))
+
+
 # --- stamp mill ---------------------------------------------------------------
 
 CAM_Y = 1.6
@@ -556,6 +674,7 @@ def main():
         "pulley.wheel": pulley_wheel(), "rope": rope_segment(),
         "clutch.frame": clutch_frame(), "clutch.rod": clutch_rod(), "clutch.shaft": clutch_shaft(), "clutch.collar": clutch_collar(), "clutch.lever": clutch_lever(),
         "saw.frame": saw_frame(), "saw.crank": saw_crank(), "saw.sash": saw_sash(), "saw.log": saw_log(0.0),
+        "bellows.frame": bellows_frame(), "bellows.cams": bellows_cams(), "bellows.top": bellows_top(),
         "stamp.frame": stamp_frame(), "stamp.cams": stamp_cams(), "stamp.stem": stamp_stem(),
         "thresher.case": thresher_case(), "thresher.drum": thresher_drum(),
         "jack.frame": jack_frame(), "jack.whirls": jack_whirls(), "walk.top": walk_top(),
@@ -567,6 +686,7 @@ def main():
     models["_pivots"] = {"shaft": [0, SHAFT_Y, 0], "shaft.copper": [0, SHAFT_Y, 0], "gear.cog": [0, SHAFT_Y, 0], "gear.cog.copper": [0, SHAFT_Y, 0], "pulley.wheel": [0, SHAFT_Y, 0],
                          "clutch.rod": [0, SHAFT_Y, 0], "clutch.shaft": [0, SHAFT_Y, 0], "clutch.collar": [GAP_X + COLLAR_IN, SHAFT_Y, 0], "clutch.lever": list(LEVER_AT),
                          "saw.crank": [0, SHAFT_Y, 0], "saw.sash": [0, SAW_SASH_Y, 0], "saw.log": [0, SAW_CARRIAGE_Y, 0],
+                         "bellows.cams": [0, BELLOWS_CAM_Y, -0.4], "bellows.top": [0, BELLOWS_TOP_Y, 0],
                          "stamp.cams": [0, CAM_Y, -0.32], "stamp.stem": [0, 0.15, 0], "thresher.drum": [0, 0.85, 0],
                          "jack.whirls": [0, JACK_Y, 0.0]}
     write_lines("assets/models/power_models.json", models)
@@ -585,12 +705,14 @@ def main():
         "stamp_mill": place(("stamp.frame", (0, 0, 0)), ("stamp.cams", (0, CAM_Y, -0.32)),
                             ("stamp.stem", (-0.3, 0.15, 0)), ("stamp.stem", (0.0, 0.35, 0)), ("stamp.stem", (0.3, 0.2, 0))),
         "saw_mill": place(("saw.frame", (0, 0, 0)), ("saw.crank", (0, SHAFT_Y, 0)), ("saw.sash", (0, SAW_SASH_Y, 0))),
+        "mill_bellows": place(("bellows.frame", (0, 0, 0)), ("bellows.cams", (0, BELLOWS_CAM_Y, -0.4)),
+                              ("bellows.top", (BELLOWS_X[0], BELLOWS_TOP_Y, 0)), ("bellows.top", (BELLOWS_X[1], BELLOWS_TOP_Y, 0))),
         "threshing_drum": place(("thresher.case", (0, 0, 0)), ("thresher.drum", (0, 0.85, 0))),
         "rope_walk_jack": place(("jack.frame", (0, 0, 0)), ("jack.whirls", (0, JACK_Y, 0.0))),
     }
     # On the ground the small pieces lie as they are, the machines as a
     # scaled-down kit, so a dropped one reads as the thing it makes.
-    sizes = {"line_shaft": 0.6, "gear_box": 0.5, "copper_shaft": 0.6, "copper_gear_box": 0.5, "belt_pulley": 0.6, "drive_clutch": 0.6, "stamp_mill": 0.3, "saw_mill": 0.28, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
+    sizes = {"line_shaft": 0.6, "gear_box": 0.5, "copper_shaft": 0.6, "copper_gear_box": 0.5, "belt_pulley": 0.6, "drive_clutch": 0.6, "stamp_mill": 0.3, "saw_mill": 0.28, "mill_bellows": 0.35, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
     kits = {k: centred(scaled(g, sizes[k])) for k, g in whole.items()}
     ground = {"_about": "Cell models of the mechanical power items lying on the ground, in voxelized.json's format (standing, no lie), merged by VoxelItems. Colours toned as VoxelShapes tones placed pieces. Made by tools/items/power_art.py; regenerate, don't hand-edit."}
     for k, d in kits.items():
@@ -635,6 +757,7 @@ def main():
         clutch_preview(parts, preview)
         saw_preview(preview)
         copper_preview(parts, preview)
+        bellows_preview(preview)
 
 
 

@@ -1220,6 +1220,14 @@
 				{"verb": "Frame the sash round the blade and hang it with the pitman rod", "tool": "carve", "hits": 6, "seconds": 0.8, "uses": {"plank": 2, "pole": 1}},
 				{"verb": "Lay the carriage rails and peg them", "tool": "carve", "hits": 4, "seconds": 0.8, "uses": {"plank": 4, "pole": 1, "stake": 2}}],
 			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "input"}, {"from": "copper_cake"}]},
+		"mill_bellows": {"name": "Mill bellows (1 hewn beam, 2 leather bellows, 4 planks, 3 poles, 6 stakes, 1 fireclay)", "input": "hewn_beam", "output": "mill_bellows", "count": 1, "kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Hew the cam shaft round", "tool": "hew", "edge": "metal", "hits": 5, "seconds": 1.0},
+				{"verb": "Build a bench and raise two posts to carry the shaft", "tool": "carve", "hits": 6, "seconds": 0.8, "uses": {"plank": 4, "pole": 2, "stake": 4}},
+				{"verb": "Lay two bellows side by side on the bench", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"leather_bellows": 2}},
+				{"verb": "Peg a tappet arm to each top board and cams round the shaft, half a turn apart", "tool": "carve", "hits": 5, "seconds": 0.8, "uses": {"pole": 1, "stake": 2}},
+				{"verb": "Join both nozzles in a fireclay pipe", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"fireclay": 1}}],
+			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "input"}, {"from": "leather_bellows"}]},
 		"threshing_drum": {"name": "Threshing drum (1 hewn beam, 8 planks, 6 stakes, 2 cordage)", "input": "hewn_beam", "output": "threshing_drum", "count": 1, "kind": "steps", "tool": "",
 			"stages": [
 				{"verb": "Hew the drum's axle round", "tool": "hew", "edge": "metal", "hits": 5, "seconds": 1.0},

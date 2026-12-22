@@ -18,7 +18,14 @@ extends RefCounted
 ##   the walk, the more it lays at a time;
 ## - the saw mill (Block, question 1473: a water-powered saw for planks): a
 ##   crank works a sash saw up and down, and raw timber ("saws_into") rides
-##   through it into planks of the same wood.
+##   through it into planks of the same wood;
+## - the mill bellows (Block, question 1473: bellows for furnaces): cams on
+##   its shaft work two leather bellows in turn, and while it turns it keeps
+##   the fire or furnace in front of its nozzles blasting as hand pumping
+##   does (`Smelting.blasting`), topped up to keep_h ahead, so a furnace
+##   holds its heat with no one at the bellows. It takes nothing in, asks for
+##   power only while that fire burns (`lit`, read in its step), and takes
+##   its power from the ends of its cam shaft, across the way it blows.
 ## A machine takes its power from a shaft, gear box, pulley or mill beside
 ## it (`ports`), asks for up to its kind's max_w while it has work, stalls
 ## below min_w, and does a batch whenever kj_per_kg of work a kilogram of
@@ -30,10 +37,11 @@ extends RefCounted
 ## stack, or {}), "mid" (threshed grain waiting for the fan, or {}), "work"
 ## (joules into the current batch), "done" (stacks made), "w" (watts reaching
 ## it, for the look and the target box), and for a rope walk "walk" (metres
-## of clear walk)}. Host only; clients draw the replicated entity.
+## of clear walk), and for the bellows "lit" (a fire burns in front of it)}.
+## Host only; clients draw the replicated entity.
 
 const TYPE := "machine"
-const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw"}
+const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows"}
 
 
 static func cfg(kind := "") -> Dictionary:
@@ -50,7 +58,7 @@ static func is_machine(e: Dictionary) -> bool:
 
 
 static func kind_name(kind: String) -> String:
-	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope walk", "saw": "Saw mill"}.get(kind, "Machine")
+	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope walk", "saw": "Saw mill", "bellows": "Mill bellows"}.get(kind, "Machine")
 
 
 static func loaded(e: Dictionary) -> int:
@@ -58,19 +66,21 @@ static func loaded(e: Dictionary) -> int:
 
 
 ## The sides a machine takes its power from: all four, but a rope walk's
-## jack not from its walk.
+## jack not from its walk, and the bellows only from the ends of their cam
+## shaft (across the way they blow).
 static func ports(e: Dictionary) -> Array:
-	if str(e.get("kind", "")) != "rope_walk":
+	var kind := str(e.get("kind", ""))
+	if kind != "rope_walk" and kind != "bellows":
 		return DriveTrain.DIRS
 	var w := walk_dir(e)
 	var out := []
 	for d in DriveTrain.DIRS:
-		if d != w:
+		if d != w and (kind == "rope_walk" or d != -w):
 			out.append(d)
 	return out
 
 
-## The way a rope walk runs from its jack, as a block step.
+## The way a rope walk runs from its jack, or the bellows blow, as a block step.
 static func walk_dir(e: Dictionary) -> Vector2i:
 	var yaw := float(e.get("yaw", 0.0))
 	var v := Vector2(sin(yaw), cos(yaw))
@@ -82,6 +92,9 @@ static func walk_dir(e: Dictionary) -> Vector2i:
 ## [min_w, max_w] the machine asks for: its kind's numbers while it has a
 ## batch it can do, nothing when idle (thrown out of gear).
 static func demand(e: Dictionary) -> Array:
+	if str(e.get("kind", "")) == "bellows" and bool(e.get("lit", false)):
+		var bc := cfg("bellows")
+		return [float(bc.get("min_w", 20.0)), float(bc.get("max_w", 250.0))]
 	if batch(e).is_empty():
 		return [0.0, 0.0]
 	var c := cfg(str(e.get("kind", "")))
@@ -152,6 +165,8 @@ static func batch(e: Dictionary) -> Dictionary:
 static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool:
 	if hours <= 0.0:
 		return false
+	if str(e.get("kind", "")) == "bellows":
+		return _blow(a, id, e, hours)
 	Mortars.step_food(a, e, hours, a.clock.hours)   # grain waiting keeps spoiling
 	if batch(e).is_empty():
 		if float(e.get("w", 0.0)) != 0.0:
@@ -181,6 +196,49 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 			e["w"] = 0.0
 			shown = true
 	return shown or made > 0
+
+
+## The bellows' step: note whether a fire burns in front of them, and while
+## the power reaching them keeps them working, keep that fire's blast up to
+## keep_h ahead (as four pumps by hand would).
+static func _blow(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool:
+	var f := fire_in_front(a, e)
+	var lit := not f.is_empty() and str(f["stage"]) in ["kindling", "fuel", "embers"]
+	var shown := lit != bool(e.get("lit", false))
+	e["lit"] = lit
+	if not lit:
+		if float(e.get("w", 0.0)) != 0.0:
+			e["w"] = 0.0
+			shown = true
+		return shown
+	var joules := DriveTrain.energy_j(a, id, hours)
+	var old := float(e.get("w", 0.0))
+	var w := DriveTrain.share_now(a, id)
+	e["w"] = w
+	shown = shown or (w > 0.0) != (old > 0.0) or absf(w - old) > float(Mills.cfg().get("redraw_share", 0.2)) * maxf(old, 1.0)
+	if joules > 0.0 or w > 0.0:
+		var now := a.clock.hours
+		var until := now + float(cfg("bellows").get("keep_h", 0.32))
+		if float(f.get("blast_until", 0.0)) < until - 0.01:
+			f["blast_until"] = until
+			a.entities.changed(int(f["id"]))
+	return shown
+
+
+## The fire (or furnace) the bellows' nozzles blow into: the one on the
+## block in front of them, or {}.
+static func fire_in_front(a: GameAuthority, e: Dictionary) -> Dictionary:
+	var d := walk_dir(e)
+	var p: Vector3 = e["pos"]
+	var at := Vector3(floorf(p.x) + d.x + 0.5, p.y, floorf(p.z) + d.y + 0.5)
+	var best := {}
+	var best_d := INF
+	for f: Dictionary in a.entities.near(at, 0.9, "fire"):
+		var dd := absf(float((f["pos"] as Vector3).y) - p.y)
+		if dd < 1.0 and dd < best_d:
+			best_d = dd
+			best = f
+	return best
 
 
 static func _do_batch(e: Dictionary, b: Dictionary) -> void:
@@ -308,8 +366,15 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 			return a._fail(pid, "There's something there already.")
 	var look: Vector3 = pos - (a.players[pid]["pos"] as Vector3)
 	var yaw := atan2(look.x, look.z)
+	if kind == "bellows":
+		yaw = _face_fire(a, pos, look)
+		if is_nan(yaw):
+			return a._fail(pid, "Set the bellows down beside a fire or furnace: the nozzles blow into the block in front of them.")
 	var e := {"type": TYPE, "kind": kind, "pos": pos, "yaw": yaw, "load": {}, "mid": {}, "work": 0.0, "done": [], "w": 0.0}
-	if kind != "rope_walk":
+	if kind == "bellows":
+		e["axis"] = "x" if absf(sin(yaw)) < 0.5 else "z"   # the cam shaft runs across the way they blow
+		e["lit"] = false
+	elif kind != "rope_walk":
 		e["axis"] = DriveTrain.choose_axis(a, pid, c, pos)   # its shaft lines up with the drive beside it
 	if kind == "rope_walk":
 		e["yaw"] = _snap_yaw(yaw)
@@ -324,10 +389,33 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var net := DriveTrain.net_for(a, id)
 	var linked := not net.is_empty() and not (net["sources"] as Array).is_empty()
 	var line := "You set the %s down." % kind_name(kind).to_lower()
+	if kind == "bellows":
+		line = "You set the bellows down with their nozzles to the fire."
 	if kind == "rope_walk":
 		line = "You set the frame at the head of a %s walk: it lays %d at a time." % [Units.length(float(e["walk"]), 0), lays_at_once(float(e["walk"]))]
 	a.feedback.emit(pid, line + (" It's in gear with the mill's drive." if linked else " Join it to a mill with a shaft, gear box or belt."))
 	return {"ok": true, "action": "set_machine", "id": id, "kind": kind, "linked": linked}
+
+
+## The yaw that points bellows at `pos` into a fire on a block beside it,
+## the one most in the way the player looks; NAN when there is none.
+static func _face_fire(a: GameAuthority, pos: Vector3, look: Vector3) -> float:
+	var lv := Vector2(look.x, look.z).normalized()
+	var best := NAN
+	var best_dot := -INF
+	for d: Vector2i in DriveTrain.DIRS:
+		var at := Vector3(floorf(pos.x) + d.x + 0.5, pos.y, floorf(pos.z) + d.y + 0.5)
+		var found := false
+		for f: Dictionary in a.entities.near(at, 0.9, "fire"):
+			if absf(float((f["pos"] as Vector3).y) - pos.y) < 1.0:
+				found = true
+		if not found:
+			continue
+		var dot := Vector2(d).dot(lv)
+		if dot > best_dot:
+			best_dot = dot
+			best = atan2(float(d.x), float(d.y))
+	return best
 
 
 static func _snap_yaw(yaw: float) -> float:
@@ -435,6 +523,12 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	out.append(kind_name(kind))
 	var w := float(e.get("w", 0.0))
 	out.append("working, %s reaching it" % Units.power(w) if w > 0.0 else "still: no power reaching it")
+	if kind == "bellows":
+		if w > 0.0:
+			out[1] = "blowing, %s reaching it" % Units.power(w)
+		elif not bool(e.get("lit", false)):
+			out[1] = "still: no fire burning in front of it"
+		return out
 	if kind == "rope_walk":
 		out.append("%s walk, %d at a time" % [Units.length(float(e.get("walk", 0.0)), 0), lays_at_once(float(e.get("walk", 0.0)))])
 	var load: Dictionary = e.get("load", {})

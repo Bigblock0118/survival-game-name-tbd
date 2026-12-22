@@ -1,4 +1,4 @@
-# Questions 1730 to 1739: the mill's power output, the clutch and the saw mill
+# Questions 1730 to 1739: the mill's power output, the clutch, the saw mill and the bellows
 
 Raised while building the mill's power output and the clutch (Block, question 1473, 2026-12-21), wooden shafts and gears with stone tools and their power limit (question 1524), and the faster mills and machines (questions 1472 and 1527); design `docs/design/mechanical-power.md`, branch `claude/project-thread-roeg1z`.
 Answered questions stay, marked answered, so their numbers are never reused.
@@ -26,3 +26,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **copper, as built** (recommended until bronze and iron are in); (b) a blade that wears and is swapped like a tool, copper first and better metals later; (c) the saw waits for bronze or iron.
 1737. **How should copper shafts and gear boxes be made, and how much should they carry?** Built (Block, question 1733 (b)): a copper drive shaft takes 6 copper ingots and a copper gear box 4 with 5 planks, cast in a "sand mould" step of their recipes (the recipe doesn't ask for a crucible or fire), and both carry 15 kW, five times a wooden piece. Clutches and pulleys stay wooden, so a run with one carries 3 kW.
       Options: (a) **as built** (recommended for now); (b) cast them properly, through the crucible and a new shaft or gear mould; (c) other numbers or more ingots; (d) copper clutches and pulleys too.
+1738. **What fires should the mill bellows blow into?** Built (Block, question 1473: bellows for furnaces): any fire on the block in front of their nozzles, a plain fire pit as well as a bowl or shaft furnace; with a tuyere the blast counts for more, as with hand bellows.
+      Options: (a) **any fire, as built** (recommended: the same as hand bellows); (b) only a furnace with a tuyere; (c) only a furnace.
+1739. **How hard should the mill bellows blow, and what should they take?** Built: while at least 20 W reaches them (up to 250 W) they keep the fire's blast up to 0.32 game hours ahead, as far as four pumps by hand, so the blast is the same as steady hand pumping and never more; they take power only while the fire in front of them burns.
+      Options: (a) **as built** (recommended until a playtest); (b) a stronger blast than hand pumping, hotter or faster, for later metals; (c) other power numbers.

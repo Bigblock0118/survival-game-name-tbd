@@ -22,6 +22,8 @@ const RATE_S := 0.5
 const STAMP_LIFT := 0.2
 ## How far a saw's sash travels, top to bottom (power_art.py's SAW_STROKE).
 const SAW_STROKE := 0.15
+## How far a mill bellows' top board rises and falls (power_art.py's BELLOWS_STROKE).
+const BELLOWS_STROKE := 0.16
 ## A clutch's lever leans this far (radians) either way, and its sliding
 ## half stands back this far from the driving half's dogs when thrown out
 ## (power_art.py's LEVER_TILT and COLLAR_OUT).
@@ -171,7 +173,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 				frame.add_child(_node("bearings", true))
 				frame.add_child(_mover(rec, "shaft" + _metal(e), pivot("shaft"), Vector3.RIGHT))
 	else:
-		frame.rotation.y = float(e.get("yaw", 0.0)) if str(e.get("kind", "")) == "rope_walk" else (-PI * 0.5 if str(e.get("axis", "x")) == "z" else 0.0)
+		frame.rotation.y = float(e.get("yaw", 0.0)) if str(e.get("kind", "")) in ["rope_walk", "bellows"] else (-PI * 0.5 if str(e.get("axis", "x")) == "z" else 0.0)
 		match str(e.get("kind", "")):
 			"stamp_mill":
 				frame.add_child(_node("stamp.frame", true))
@@ -190,6 +192,13 @@ func build(e: Dictionary, root: Node3D) -> void:
 					var lg := _node("saw.log", true)
 					lg.position = pivot("saw.log")
 					frame.add_child(lg)
+			"bellows":
+				# The cams lift each top board in turn, half a turn apart,
+				# and its weight presses it down again.
+				frame.add_child(_node("bellows.frame", true))
+				frame.add_child(_mover(rec, "bellows.cams", pivot("bellows.cams"), Vector3.RIGHT))
+				for k in 2:
+					frame.add_child(_mover(rec, "bellows.top", pivot("bellows.top") + Vector3(-0.22 + 0.44 * k, 0, 0), Vector3.RIGHT, -BELLOWS_STROKE, float(k) * PI))
 			"thresher":
 				frame.add_child(_node("thresher.case", true))
 				frame.add_child(_mover(rec, "thresher.drum", pivot("thresher.drum"), Vector3.RIGHT))

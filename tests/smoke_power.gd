@@ -26,6 +26,7 @@ static func run(t, site: Vector3i) -> void:
 		_rope_walk(t, a, site)
 		_thresher(t, a, site)
 		_saw(t, a, site)
+		_bellows(t, a, site)
 		_clutch(t, a, site)
 	_views(t)
 	t._clear_inv()
@@ -33,7 +34,7 @@ static func run(t, site: Vector3i) -> void:
 
 
 static func _numbers(t) -> void:
-	for rid in ["line_shaft", "gear_box", "belt_pulley", "drive_clutch", "stamp_mill", "saw_mill", "threshing_drum", "rope_walk_jack", "copper_shaft", "copper_gear_box"]:
+	for rid in ["line_shaft", "gear_box", "belt_pulley", "drive_clutch", "stamp_mill", "saw_mill", "mill_bellows", "threshing_drum", "rope_walk_jack", "copper_shaft", "copper_gear_box"]:
 		var r := GameData.recipe(rid)
 		t.check(not r.is_empty() and str(r["output"]) == rid, "%s has a recipe" % rid)
 		if r.is_empty():
@@ -51,7 +52,7 @@ static func _numbers(t) -> void:
 	t.check(DriveTrain.is_drive_item("line_shaft") and DriveTrain.is_drive_item("gear_box") and DriveTrain.is_drive_item("belt_pulley")
 		and DriveTrain.is_drive_item("drive_clutch") and not DriveTrain.is_drive_item("stamp_mill"), "shafts, gear boxes, pulleys and clutches are drive pieces")
 	t.check(Machines.is_machine_item("stamp_mill") and Machines.is_machine_item("threshing_drum") and Machines.is_machine_item("rope_walk_jack")
-		and Machines.is_machine_item("saw_mill"), "the stamp mill, threshing drum, rope-making frame and saw mill are machines")
+		and Machines.is_machine_item("saw_mill") and Machines.is_machine_item("mill_bellows"), "the stamp mill, threshing drum, rope-making frame, saw mill and bellows are machines")
 	# Block, question 1733 (b): metal shafts and gears sooner, in cast copper.
 	var cs := {"type": DriveTrain.TYPE, "kind": DriveTrain.kind_of_item("copper_shaft"), "stack": Quality.make_stack("copper_shaft")}
 	var cg := {"type": DriveTrain.TYPE, "kind": DriveTrain.kind_of_item("copper_gear_box"), "stack": Quality.make_stack("copper_gear_box")}
@@ -392,6 +393,53 @@ static func _saw(t, a: GameAuthority, site: Vector3i) -> void:
 	_clear_beside(t, a, ids)
 
 
+## Mill bellows beside a mill (Block, question 1473: bellows for furnaces):
+## they need a fire in front of their nozzles to be set down, ask for power
+## only while it burns, and keep its blast up while they turn.
+static func _bellows(t, a: GameAuthority, site: Vector3i) -> void:
+	var y := site.y
+	var mill := {"type": Mills.TYPE, "kind": "wind", "pos": Vector3(site.x + 0.5, y + 1, site.z + 0.5), "yaw": 0.0, "load": {}, "work": 0.0,
+		"done": [], "w": 400.0, "w_h": a.clock.hours, "stack": Quality.make_stack(Mills.WIND_ITEM)}
+	var mid := a.entities.add(mill)
+	t._clear_inv()
+	t._stand(Vector3(site.x - 1.5, y + 1, site.z + 1.5))
+	a.give(1, "mill_bellows", 1)
+	t._select("mill_bellows")
+	var at: Dictionary = t._top_target(Vector3i(site.x, y, site.z + 1))
+	var r := a.request_place(1, "", at)
+	t.check(not bool(r.get("ok", false)), "mill bellows need a fire in front of them to be set down")
+	var fire := Fires.make_fire(Vector3(site.x + 1.5, y + 1, site.z + 1.5))
+	fire["stage"] = "fuel"
+	var fid := a.entities.add(fire)
+	r = a.request_place(1, "", at)
+	t.check(bool(r.get("ok", false)) and bool(r.get("linked", false)), "the bellows are set down beside the fire and a mill, in gear (%s)" % r.get("reason", ""))
+	if not bool(r.get("ok", false)):
+		a.entities.remove(fid)
+		a.entities.remove(mid)
+		return
+	var ids := [mid, int(r["id"])]
+	var e := a.entities.get_entity(ids[1])
+	t.check(str(e.get("kind", "")) == "bellows" and Machines.walk_dir(e) == Vector2i(1, 0) and Machines.fire_in_front(a, e).get("id", -1) == fid,
+		"the bellows' nozzles face the fire")
+	t.check(DriveTrain.ports(e).has(Vector2i(0, -1)) and not DriveTrain.ports(e).has(Vector2i(1, 0)) and not DriveTrain.ports(e).has(Vector2i(-1, 0)),
+		"the bellows take their drive at the ends of the cam shaft, across the way they blow")
+	a.give(1, "billet", 1)
+	t._select("billet")
+	t.check(not bool(a.request_place(1, "", {"kind": "entity", "id": ids[1]}).get("ok", false)), "the bellows take nothing in")
+	fire["blast_until"] = 0.0
+	_run(a, ids, e, 0.5)
+	t.check(bool(e.get("lit", false)) and float(e.get("w", 0.0)) > 0.0 and Smelting.blasting(a, fire), "turning, the bellows keep the fire blasting (%s)" % Units.power(float(e.get("w", 0.0))))
+	t.check(float(fire["blast_until"]) <= a.clock.hours + float(Machines.cfg("bellows")["keep_h"]) + 0.001, "no further ahead than four pumps by hand")
+	t.check(Machines.describe(e)[0] == "Mill bellows" and Machines.describe(e)[1].begins_with("blowing"), "the target box names the bellows and says they blow")
+	fire["stage"] = "out"
+	fire["blast_until"] = 0.0
+	_run(a, ids, e, 0.2)
+	t.check(not bool(e.get("lit", false)) and float(e.get("w", 0.0)) == 0.0 and float(Machines.demand(e)[1]) == 0.0, "with the fire out the bellows stand and take no power")
+	a.entities.remove(fid)
+	_clear_beside(t, a, ids)
+	t.check(a.entities.get_entity(ids[1]).is_empty() and Inventory.count_item(a.inventory(1), "mill_bellows") == 1, "the bellows are picked up again")
+
+
 ## A clutch beside a mill (Block, question 1473): thrown in, it lifts the
 ## millstones out of gear and sends the power on to a stamp mill; thrown
 ## out, the stones grind and the run beyond stands. Hold E picks it up.
@@ -481,7 +529,7 @@ static func _clear_clutch(t, a: GameAuthority, mid: int, cid: int, sid: int) -> 
 static func _views(t) -> void:
 	DriveViews.prewarm()
 	for key in ["bearings", "shaft", "gear.frame", "gear.cog", "pulley.wheel", "rope", "stamp.frame", "stamp.cams", "stamp.stem",
-			"shaft.copper", "gear.cog.copper", "thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "saw.frame", "saw.crank", "saw.sash", "saw.log", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
+			"shaft.copper", "gear.cog.copper", "thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "saw.frame", "saw.crank", "saw.sash", "saw.log", "bellows.frame", "bellows.cams", "bellows.top", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
 		var m := DriveViews.part_mesh(key)
 		t.check(m != null and m.get_surface_count() == 1, "the power part %s is one voxel mesh" % key)
 	t.check(DriveViews.part_mesh("shaft") == DriveViews.part_mesh("shaft"), "power parts are built once and shared")
@@ -538,6 +586,14 @@ static func _views(t) -> void:
 	t.check(dv.update(we), "a loaded saw's power change keeps its node")
 	root5.free()
 	root6.free()
+	# The bellows: the cams lift each top board in turn, half a turn apart.
+	var be := {"id": 9106, "type": "machine", "kind": "bellows", "pos": Vector3(0, 10, 0), "axis": "z", "yaw": PI * 0.5, "w": 100.0, "load": {}}
+	var root7 := Node3D.new()
+	dv.build(be, root7)
+	var bp: Array = dv._pieces[9106]["parts"]
+	t.check(bp.size() == 3 and is_equal_approx(SpinParts.stroke_at(bp[1], 0.0), -SpinParts.stroke_at(bp[2], 0.0)) and absf(SpinParts.stroke_at(bp[1], 0.0)) > 0.05
+		and is_equal_approx((root7.get_node("frame") as Node3D).rotation.y, PI * 0.5), "the bellows' boards rise and fall in turn, and the bellows face the way they blow")
+	root7.free()
 	var ce := {"id": 9104, "type": "drive", "kind": "clutch", "axis": "x", "pos": Vector3(0, 10, 0), "engaged": true}
 	var root3 := Node3D.new()
 	dv.build(ce, root3)
