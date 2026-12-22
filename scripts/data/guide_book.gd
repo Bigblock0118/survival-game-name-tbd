@@ -956,7 +956,7 @@ static func _item_text(iid: String) -> String:
 				by.append(link("item:" + other))
 		lines.append("[b]What it does:[/b] shot from a %s (damage %d at full quality). Stacks average their quality." % [" or ".join(by), int(d["ammo"]["damage"])])
 	if d.get("category", "") == "container" and Belt.is_pouch(iid):
-		lines.append("[b]What it does:[/b] hangs from a belt loop and holds a few small things (up to %s each). Wear a belt (Tab), then drag the pouch onto one of its loops." % Units.mass(Belt.pouch_max_kg(iid), 2))
+		lines.append("[b]What it does:[/b] needs a belt: it only works hung from a belt loop, so wear a %s (braided from cordage, no tool needed) or a %s first (Tab), then drag the pouch onto one of its loops. It holds a few small things (up to %s each)." % [link("recipe:cord_belt", "cord belt"), link("item:leather_belt"), Units.mass(Belt.pouch_max_kg(iid), 2)])
 	elif d.get("category", "") == "container" and str(d.get("wear", "")) == "back":
 		lines.append("[b]What it does:[/b] worn on your back for more inventory slots. Put it in the back slot (Tab).")
 	if Clothing.is_clothing(iid):
@@ -1124,7 +1124,7 @@ static func purpose(iid: String) -> String:
 	if not GameData.recipes_for_input(iid).is_empty() and not Crafting.repair_only(iid):
 		return "Craft stock: right-click it onto a surface, then E on it (G: what it makes)"
 	if d.get("category", "") == "container" and Belt.is_pouch(iid):
-		return "Hang it from a belt loop (Tab): holds a few small things"
+		return "Needs a belt (a cord belt is braided from cordage): wear one, then hang the pouch from a loop (Tab)"
 	if d.get("category", "") == "container" and str(d.get("wear", "")) == "back":
 		return "Wear it on your back: drag it to the back slot (Tab)"
 	for rid in GameData.recipes():
