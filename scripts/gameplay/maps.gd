@@ -470,6 +470,32 @@ static func _live_signs(a: GameAuthority, st: Dictionary, signs: Array) -> int:
 	return n
 
 
+## An old map found at an abandoned camp (Camps._found_map; asked for by
+## Block, 2026-12-22) is marked the first time a player carries it: the land
+## within its sight round the camp, and a camp sign there. Called when an
+## inventory changes; the host's (or a solo game's) authority only.
+static func fill_found(a: GameAuthority, pid: int) -> void:
+	if a is ReplicaAuthority or not a.players.has(pid) or a.world == null:
+		return
+	for st in carried(a.inventory(pid)):
+		if not st.has("found"):
+			continue
+		var f: Dictionary = st["found"]
+		st.erase("found")
+		var x := float(f.get("x", 0.0))
+		var z := float(f.get("z", 0.0))
+		var pos := Vector3(x, float(a.world.surface_block_y(floori(x), floori(z)) + 1), z)
+		settle(a, st)
+		record(a, pid, st, pos, 0.0)
+		var pg := current_page(st)
+		(pg["seen"] as Dictionary).erase(str(pid))   # not your arrow: you weren't there
+		if str(f.get("name", "")) != "":
+			var signs: Array = pg.get("signs", [])
+			signs.append({"x": x, "z": z, "icon": "camp", "name": str(f["name"]), "by": 0, "t": a.clock.hours if a.clock != null else 0.0})
+			pg["signs"] = signs
+		a.feedback.emit(pid, "Someone scratched a map of this land on the old bark: the camp and the ground round it. M to look at it.")
+
+
 ## A sign the map in the map slot marks by itself (asked for by Block,
 ## 2026-12-22: maps useful early): `kind` is an entry of settings.auto_signs
 ## ("fell": where you died, "camp": the camp you made). One of each kind per
