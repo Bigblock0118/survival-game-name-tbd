@@ -18,10 +18,10 @@ How it works: the `Dairy` helper ages milk liquids by `Spoilage.temp_mult` in th
 `Storage.step`'s air calculation moved into `Storage.keep_place` and `keep_air_c` so milk in storage feels the same cool as food there.
 No new `request_*` and no save version change.
 
-Art: icons and ground models for fresh curds and the three cheeses from `tools/items/cheese_art.py` (preview sent to Block).
+Art: icons and ground models for fresh curds and the three cheeses from `tools/items/cheese_art.py` (preview approved by Block, 2026-12-22).
 
 Tests: `tests/smoke_dairy.gd` (step `smoke_dairy`, 73 checks, passes alone with `--only`).
 
 Block chose warm then strain (question 2050 (a)) and press then age on the rack (question 2051 (a)), as built.
 
-Left: Block's OK on the art, salt in cheese (2052) once salt exists, numbers after a playtest (2053), rennet if Block wants it.
+Left: salt in cheese (2052) once salt exists, numbers after a playtest (2053), rennet if Block wants it.

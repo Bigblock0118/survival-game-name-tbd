@@ -19,7 +19,7 @@ Milk itself comes from kept goats and sheep (`docs/design/husbandry.md`).
 - Cheese: the recipe `young_cheese` (steps; four fresh curds, the last stage pressed under a hammerstone) is worked in the hands, curds in one hand and more in the other, hold R (`HandAssembly`), and gives three `young_cheese`.
   Young cheese `dries_into` `hard_cheese` on a drying rack (240 hours) and `smokes_into` `smoked_cheese` beside a fire or in a smokehouse (72 hours), through the rack and smoking code unchanged.
   Keeping (`spoil` keeps_h): fresh curds 3 days, young cheese 2 weeks, hard cheese 120 days, smoked cheese 150 days.
-- Looks: icons and ground models from `tools/items/cheese_art.py` (curds heaped on a cloth scrap, a pale young cheese, hard and smoked cheeses with a wedge cut out); the liquids have no look of their own.
+- Looks: icons and ground models from `tools/items/cheese_art.py` (curds heaped on a cloth scrap, a pale young cheese, hard and smoked cheeses with a wedge cut out; approved by Block, 2026-12-22); the liquids have no look of their own.
 - Hints: `DairyHints.rmb_strain` (the right-click line on a vessel or a fire's pot); the container's line says "(fresh)", "(turning sour)" or "(going off)" (`Dairy.tag` in `Inventory.label`).
 - Field guide: page `dairy` ("Milk, curds and cheese") and source lines for the curds and cheeses.
 - Co-op: no new `request_*`; straining is a `request_place` on the vessel or fire entity, pressing is `request_hand_work`, and souring runs on the host in the curing pass.
