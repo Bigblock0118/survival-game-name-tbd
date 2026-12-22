@@ -41,7 +41,7 @@
 			"look": {"color": [150, 144, 146]}},
 		"flint": {"name": "Flint", "category": "stone",
 			"traits": {"hardness": 90, "toughness": 35, "fracture": 95, "workability": 30, "edge_retention": 72, "density": 2600},
-			"look": {"color": [92, 88, 94]}},
+			"look": {"color": [40, 39, 45]}},
 		"quartzite": {"name": "Quartzite", "category": "stone",
 			"traits": {"hardness": 85, "toughness": 70, "fracture": 60, "workability": 20, "edge_retention": 62, "density": 2650},
 			"look": {"color": [196, 176, 158]}},
