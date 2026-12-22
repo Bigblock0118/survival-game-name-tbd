@@ -25,8 +25,9 @@ func setup(a: GameAuthority) -> void:
 
 
 func _process(delta: float) -> void:
-	if authority == null:
-		return
+	if authority == null or (authority.players.size() < 2 and _shown.is_empty()):
+		return   # alone: nobody else to draw
+	var t0 := Time.get_ticks_usec()
 	for pid in _shown.keys():
 		if pid == local_pid or not authority.players.has(pid) or (authority.players[pid] as Dictionary).has("out"):
 			(_shown[pid]["node"] as Node3D).queue_free()
@@ -82,6 +83,7 @@ func _process(delta: float) -> void:
 		_step_says(s, delta)
 		model.rotation.x = -PI * 0.5 if asleep else tilt
 		model.position.y = 0.15 if asleep else (0.55 if tilt > 0.0 else 0.0)
+	FrameTimes.add(CoopBench.FT_BODIES, t0)
 
 
 ## Which way a shown player's body faces: where they look, or toward the

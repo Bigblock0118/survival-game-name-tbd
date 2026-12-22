@@ -51,6 +51,7 @@ func run(m: Node) -> void:
 		lines.append("  Launch without the debugger for real multi-thread figures (see REPORT.md).")
 	else:
 		lines.append("Godot debugger: not attached (normal threaded figures)")
+	lines.append(CoopBench.line(main.net))   # solo, host or client (Block, question 2090)
 	lines.append_array(await wait_for_loading())
 	lines.append("")
 	lines.append("World generation: %s" % str(main.world.gen_stats))
@@ -81,6 +82,8 @@ func run(m: Node) -> void:
 	else:
 		lines.append("  render time per frame: not available on this renderer")
 	lines.append(shadow_pass_line(fps))
+	if not CoopBench.traffic_line(fps.get("coop", {})).is_empty():
+		lines.append(CoopBench.traffic_line(fps["coop"]))
 	lines.append_array(breakdown_lines(fps))
 	lines.append_array(slowest_lines(fps))
 	var hz := DisplayServer.screen_get_refresh_rate()
@@ -209,6 +212,8 @@ func _sweep(seconds := SWEEP_SECONDS) -> Dictionary:
 	# parts mark themselves, and three spans are timed from the engine's
 	# signals: every node's _process, drawing, and the time between frames.
 	FrameTimes.start()
+	CoopBench.traffic_start(main.net)
+	var t_start := Time.get_ticks_usec()
 	var marks := {"proc": 0, "pre": 0, "post": 0}
 	var on_proc := func() -> void:   # a new frame's _process starts: the last frame is complete
 		var last := int(marks["proc"])
@@ -257,6 +262,7 @@ func _sweep(seconds := SWEEP_SECONDS) -> Dictionary:
 	RenderingServer.frame_pre_draw.disconnect(on_pre)
 	RenderingServer.frame_post_draw.disconnect(on_post)
 	var parts := FrameTimes.stop()
+	var coop := CoopBench.traffic(main.net, (Time.get_ticks_usec() - t_start) / 1000000.0)
 	player.yaw = yaw0
 	player.pitch = pitch0
 	player._apply_look()
@@ -279,7 +285,7 @@ func _sweep(seconds := SWEEP_SECONDS) -> Dictionary:
 		"render_cpu_ms": rcpu / maxf(1.0, rn), "render_gpu_ms": rgpu / maxf(1.0, rn),
 		"frame_ms": total / frames.size(), "parts": parts,
 		"physics_ms": phys_s * 1000.0 / maxf(1.0, mon_n),
-		"shadow_calls": sh_calls / maxf(1.0, rn), "shadow_prims": sh_prims / maxf(1.0, rn)}
+		"shadow_calls": sh_calls / maxf(1.0, rn), "shadow_prims": sh_prims / maxf(1.0, rn), "coop": coop}
 
 
 const SPAN_PROCESS := "= every node's _process"
@@ -304,11 +310,15 @@ func breakdown_lines(fps: Dictionary) -> Array[String]:
 		if by.has(k):
 			out.append("  %s   %.2f / %.1f" % [k.trim_prefix("= "), by[k][1], by[k][2]])
 	out.append("    of which the physics engine (its own monitor)   %.2f" % float(fps.get("physics_ms", 0.0)))
+	# Work ENet hands over between frames (co-op, question 2090).
+	for p in parts:
+		if String(p[0]).begins_with(CoopBench.BETWEEN_PREFIX):
+			out.append("    of which %-40s %.2f / %.1f" % [String(p[0]).trim_prefix(CoopBench.BETWEEN_PREFIX), p[1], p[2]])
 	out.append("  Parts of _process, most time first:")
 	var named := 0.0
 	for p in parts:
 		var k := String(p[0])
-		if k.begins_with("= ") or k.begins_with(TICK_PREFIX):
+		if k.begins_with("= ") or k.begins_with(TICK_PREFIX) or k.begins_with(CoopBench.BETWEEN_PREFIX):
 			continue
 		out.append("    %-44s %6.2f / %.1f" % [k, p[1], p[2]])
 		if k != "player physics step":
@@ -355,6 +365,9 @@ func slowest_lines(fps: Dictionary) -> Array[String]:
 		for p in fparts:
 			if String(p[0]).begins_with("= "):
 				out.append("    %-60s %7.2f" % [String(p[0]).trim_prefix("= "), float(p[1])])
+		for p in fparts:
+			if String(p[0]).begins_with(CoopBench.BETWEEN_PREFIX) and float(p[1]) >= 0.005:
+				out.append("      %-58s %7.2f" % ["of which " + String(p[0]).trim_prefix(CoopBench.BETWEEN_PREFIX), float(p[1])])
 		for row in _part_tree(fparts):
 			if float(row[2]) >= 0.005:
 				out.append("%s%-*s %7.2f" % ["      " + "  ".repeat(int(row[0])), 58 - 2 * int(row[0]), row[1], float(row[2])])
@@ -368,7 +381,7 @@ static func _part_tree(parts: Array) -> Array:
 	var rows: Array = []
 	for p in parts:
 		var k := String(p[0])
-		if k.begins_with("= ") or k.begins_with(TICK_PREFIX):
+		if k.begins_with("= ") or k.begins_with(TICK_PREFIX) or k.begins_with(CoopBench.BETWEEN_PREFIX):
 			continue
 		rows.append([0, k, float(p[1])])
 		if not k.begins_with("game tick"):

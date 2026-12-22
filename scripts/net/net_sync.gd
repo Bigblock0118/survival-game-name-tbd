@@ -208,6 +208,7 @@ func shared_part(k: String) -> Dictionary:
 ## slice of entities for changes made without a signal. Empty when nothing changed
 ## except the clock.
 func collect(now_ms: int, sweep := true) -> Dictionary:
+	var t0 := Time.get_ticks_usec()   # the F10 report's co-op parts (CoopBench, question 2090)
 	var out := {}
 	if sweep:
 		_sweep_slice()
@@ -261,6 +262,7 @@ func collect(now_ms: int, sweep := true) -> Dictionary:
 			gone.append(pid)
 	if not gone.is_empty():
 		out["gone"] = gone
+	t0 = FrameTimes.lap(CoopBench.FT_GATHER, t0)
 	var due := []
 	for k in STATE_EVERY_MS:
 		if now_ms >= int(_state_next.get(k, 0)):
@@ -288,6 +290,7 @@ func collect(now_ms: int, sweep := true) -> Dictionary:
 			out["state"] = sv
 		if not sd.is_empty():
 			out["state_d"] = sd
+	FrameTimes.add(CoopBench.FT_STATE, t0)
 	return out
 
 
