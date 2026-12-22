@@ -1,4 +1,4 @@
-# F10 benchmark from a friend's PC
+# F10 benchmark from coodyyy's PC
 
 One F10 report from coodyyy's PC (not Kyle's), added so Block can compare (asked for by Kyle, 2026-12-22).
 Machine: Intel Core i5-12600K (16 threads), NVIDIA GeForce RTX 4070, 2048 x 1095 window, Windows, exported build, `forward_plus`.
