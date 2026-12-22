@@ -82,26 +82,60 @@ static func wants(a: GameAuthority, _pid: int, item: String, target: Dictionary)
 ## Lay one block of covering from the stack at addr (see the header).
 static func lay(a: GameAuthority, pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
 	var world := a.world
+	var pl := plan_lay(a, pid, item, target, addr)
+	if not pl["ok"]:
+		return a._fail(pid, str(pl["why"]))
+	if bool(pl.get("layer", false)):
+		return add_layer(a, pid, addr, item, pl["block"])
 	var rc := cover_of(item)
+	var b: Vector3i = pl["from"]
+	var at: Vector3i = pl["block"]
+	var ns := int(pl["state"])
+	var key := SOD_KEY if rc.has("over") else Shapes.DATA_KEY
+	var used := Inventory.remove(a.inventory(pid), addr, int(rc.get("per_block", 1)))
+	a.inventory_changed.emit(pid)
+	if at == b:
+		_swap(a, b, ns)
+	else:
+		world.set_block(at.x, at.y, at.z, ns)
+		world.redraw_above_sides(at)
+	world.set_block_data(at, key, used, a.clock.hours)
+	return {"ok": true, "action": "place", "block": at, "position": Vector3(at) + Vector3(0.5, 0.5, 0.5), "shape": ns, "roof": str(rc["roof"])}
+
+
+## Where right-clicking covering `item` at `target` would lay it, without
+## changing anything: the laying and the see-through preview both use it
+## (the building review, Block, question 2100, 2026-12-22). `addr` is the
+## stack it comes from ("" for the held one). Returns {ok, why, block (where
+## the covering goes), from (the block aimed at), state, layer (true: an
+## extra layer on a covered piece)}; block and state are filled as far as
+## they can be when it can't go.
+static func plan_lay(a: GameAuthority, pid: int, item: String, target: Dictionary, addr := "") -> Dictionary:
+	var out := {"ok": false, "why": "", "layer": false}
+	var world := a.world
+	var rc := cover_of(item)
+	if rc.is_empty() or target.get("kind", "") != "voxel":
+		out["why"] = "Aim at a rafter, a beam or the side of a roof piece."
+		return out
 	var roof := str(rc["roof"])
 	var per := int(rc.get("per_block", 1))
-	var st = Inventory.get_slot(a.inventory(pid), addr)
-	if st == null:
-		return a._fail(pid, "")
-	if int(st["count"]) < per:
-		return a._fail(pid, "One block of %s roof takes %d × %s." % [roof, per, ItemDefs.item_name(item)])
+	var st = Inventory.get_slot(a.inventory(pid), addr) if addr != "" else Inventory.held(a.inventory(pid))
 	var b := GameAuthority.block_of(target["micro"])
 	var s := world.get_block(b.x, b.y, b.z)
 	var tn := BlockRegistry.type_name(s)
 	var at := b
 	var ns := -1
 	var key := Shapes.DATA_KEY
+	out["from"] = b
+	out["block"] = b
 	if rc.has("over"):
 		var rid := Beams.id_at(world, b)
-		if a.beams.has(rid) and Beams.on_light_bearing(world, a.beams[rid]):
-			return a._fail(pid, "A pole upright is too slight to carry a sod roof: rest the roof on wooden posts or walls.")
 		ns = _restyle(s, roof)
 		key = SOD_KEY
+		out["state"] = ns
+		if a.beams.has(rid) and Beams.on_light_bearing(world, a.beams[rid]):
+			out["why"] = "A pole upright is too slight to carry a sod roof: rest the roof on wooden posts or walls."
+			return out
 	elif tn == "rafter":
 		ns = BlockRegistry.state_of(roof + "_roof", _geometry(s, "rafter"))
 	elif tn == "beam":
@@ -111,13 +145,26 @@ static func lay(a: GameAuthority, pid: int, addr: String, item: String, target: 
 		var lat := _lateral(s)
 		if normal != lat and normal != -lat:
 			if normal == Vector3i(0, 1, 0) and tn == roof + "_roof" and not world.get_block_data(b, Shapes.DATA_KEY).is_empty():
-				return add_layer(a, pid, addr, item, b)
-			return a._fail(pid, "Aim at the side of a roof piece (across the slope) to cover the next block.")
+				out["layer"] = true
+				out["state"] = s
+				if st == null or int(st["count"]) < per:
+					out["why"] = "One block of %s roof takes %d × %s." % [roof, per, ItemDefs.item_name(item)]
+					return out
+				if layers_at(world, b).size() >= int(layers_cfg().get("max_layers", 3)):
+					out["why"] = "That roof is as thick as it is worth making it."
+					return out
+				if not a._in_reach(pid, Vector3(b) + Vector3(0.5, 0.5, 0.5)):
+					out["why"] = "Too far away."
+					return out
+				out["ok"] = true
+				return out
+			out["why"] = "Aim at the side of a roof piece (across the slope) to cover the next block."
+			return out
 		at = b + normal
-		if not world.in_bounds_block(at.x, at.y, at.z) or world.get_block(at.x, at.y, at.z) != VoxelDefs.AIR:
-			return a._fail(pid, "That space isn't clear.")
-		if is_corner(s):
-			return a._fail(pid, "Lay the next piece from a straight roof piece.")
+		out["block"] = at
+		if not world.in_bounds_block(at.x, at.y, at.z):
+			out["why"] = "That space isn't clear."
+			return out
 		ns = BlockRegistry.state_of(roof + "_roof", _geometry(s, "none"))
 		# Corners only when asked for (C toggles straight or corner while a
 		# covering is held; Block, question 210), so a gable's overhang beside
@@ -126,27 +173,36 @@ static func lay(a: GameAuthority, pid: int, addr: String, item: String, target: 
 		if not corner.is_empty():
 			corner["frame"] = "none"
 			ns = BlockRegistry.state_of(roof + "_roof", corner)
+		out["state"] = ns
+		if world.get_block(at.x, at.y, at.z) != VoxelDefs.AIR:
+			out["why"] = "That space isn't clear."
+			return out
+		if is_corner(s):
+			out["why"] = "Lay the next piece from a straight roof piece."
+			return out
 		if not held(world, at, ns, b):
-			return a._fail(pid, "A %s roof reaches only %s from a rafter." % [roof, Units.length(float(rc.get("reach", 1)), 0)])
+			out["why"] = "A %s roof reaches only %s from a rafter." % [roof, Units.length(float(rc.get("reach", 1)), 0)]
+			return out
 		for sb in VoxelDefs.shape_boxes(ns):
 			var why := Digging.blocked_by_bodies(a, AABB(Vector3(at) + sb.position, sb.size))
 			if why != "":
-				return a._fail(pid, why)
+				out["why"] = why
+				return out
+	out["state"] = ns
 	if ns < 0:
-		return a._fail(pid, "That can't take a %s covering." % roof)
+		out["why"] = "That can't take a %s covering." % roof
+		return out
+	if st == null or int(st["count"]) < per:
+		out["why"] = "One block of %s roof takes %d × %s." % [roof, per, ItemDefs.item_name(item)]
+		return out
 	if world.get_block_data(at, key).size() > 0 and at == b:
-		return a._fail(pid, "That is covered already.")
+		out["why"] = "That is covered already."
+		return out
 	if not a._in_reach(pid, Vector3(at) + Vector3(0.5, 0.5, 0.5)):
-		return a._fail(pid, "Too far away.")
-	var used := Inventory.remove(a.inventory(pid), addr, per)
-	a.inventory_changed.emit(pid)
-	if at == b:
-		_swap(a, b, ns)
-	else:
-		world.set_block(at.x, at.y, at.z, ns)
-		world.redraw_above_sides(at)
-	world.set_block_data(at, key, used, a.clock.hours)
-	return {"ok": true, "action": "place", "block": at, "position": Vector3(at) + Vector3(0.5, 0.5, 0.5), "shape": ns, "roof": roof}
+		out["why"] = "Too far away."
+		return out
+	out["ok"] = true
+	return out
 
 
 ## The roof_layers numbers (data/survival.json "shelter").

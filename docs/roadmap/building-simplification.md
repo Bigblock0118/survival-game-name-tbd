@@ -121,10 +121,12 @@ Accidental (chosen by Claude sessions in first drafts; nobody decided them):
 ### Decision and order of work
 
 Block chose option C (2026-12-22, question 2100).
-Planned order, one branch each (none started yet):
+Planned order, one pull request each:
 
 1. Previews and reasons: a green or red see-through copy of every wall piece, door and covering, with the reason in the crosshair box before the click.
+   First draft built on branch `claude/project-thread-1sjgjy` (second pull request; `PlaceGhost`, `Shapes.plan`, `Roofs.plan_lay`): an outline of the piece's boxes rather than a solid see-through model.
 2. Wall pieces continuing the line beside them, copying the direction and middle or flush of the panel, door or post next to it; where you stand decides only a lone first panel (decided by Block, 2026-12-22, question 2101).
+   First draft built on the same branch and pull request as step 1 (`Shapes.line_from_neighbours`).
 3. Roofs placed directly, Vintage Story style, with rafters kept for wide rooms and steep pitches; automatic corners only if Block and Kyle agree (question 2102).
 4. Level beams in one click; two clicks stay for rafters.
 5. Full-block wall materials (wattle-and-daub blocks, wall logs, mud brick, turf), each with its art (question 2105).
