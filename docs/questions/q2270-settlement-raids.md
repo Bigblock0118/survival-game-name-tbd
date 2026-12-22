@@ -13,6 +13,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2272. **Can a camp be raided while no player is near?** Storage raiders (animals) already take food from placed storage in an hour with no player near (`Raiders`).
       Options: (a) **people raid only while a player is near the camp (awake or asleep there, waking them); a camp nobody is near is never raided by people, as nothing is simulated there** (recommended: no fights out of sight, and nothing lost to a roll while you're away); (b) raids happen in the catch-up while players are away too, taking from storage by rolls like the animal raiders; (c) both.
+      **Answered by Block (2026-12-22, on a card): (a), people raid only while a player is near the camp.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
 
 2273. **What are raiders after?** Options: (a) **stores: they take food, tools and goods, and fight to drive players off, killing only if a player keeps fighting; they leave once they carry what they came for or are hurt** (recommended: realistic for small raids, and a raid isn't always a death); (b) they fight to kill; (c) they only take, and run from a player.
       **Answered by Block (2026-12-22, on a card): (a), stores, killing only if a player keeps fighting.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
