@@ -8,6 +8,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Two never had such a list and still don't: a workpiece keeps only its gap from other workpieces, because it is set on a loom or a slab on purpose, and a trap goes on a log, in water or over a pit by its own rules (it is refused only on top of storage).
       So a snare can still be set right beside a fire or a beehive, and a workpiece beside a mortar.
       Options: (a) **leave them as they are** (recommended: both are set onto other things on purpose, and the shared list would need exceptions for each); (b) traps ask the shared list too, at about 0.5 m; (c) both, with a workpiece allowed onto a loom or a slab.
+      **Answered by Block (2026-12-22, on a card): (a) leave them as they are: workpieces and traps keep their own placing rules.**
 
 1871. **One radius for everything, or each its own?** Each set-down kept its own radius, from 0.3 m for a light to 1.2 m for a sluice.
       So whether two things can stand 0.8 m apart depends on which went down first: a mortar (0.6 m) can go down 0.8 m from a mill, but a mill (1.0 m) can't go down 0.8 m from a mortar.
