@@ -32,6 +32,9 @@ extends RefCounted
 
 const DATA_KEY := "item"
 
+## Posts a wall line runs between (they give its direction, not its side).
+const POSTS := ["post", "pole_post"]
+
 
 static func is_shape_item(item: String) -> bool:
 	return ItemDefs.places_shape(item) >= 0
@@ -41,73 +44,113 @@ static func is_shape_item(item: String) -> bool:
 static func place(a: GameAuthority, pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
 	if Beams.is_run_state(ItemDefs.places_shape(item)):
 		return Beams.place(a, pid, addr, item, target)
+	var pl := plan(a, pid, item, target)
+	if not pl["ok"]:
+		return a._fail(pid, str(pl["why"]))
+	var world := a.world
+	var b: Vector3i = pl["block"]
+	var s := int(pl["state"])
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	var one: Dictionary = (st as Dictionary).duplicate(true)
+	one["count"] = 1   # the piece keeps one of the stack, not the whole stack's count
+	Inventory.remove(a.inventory(pid), addr, 1)
+	a.inventory_changed.emit(pid)
+	for pt in pl["parts"]:
+		var pb: Vector3i = pt[0]
+		world.set_block(pb.x, pb.y, pb.z, int(pt[1]))
+	world.set_block_data(b, DATA_KEY, one, a.clock.hours)
+	Doors.pair_up(world, b)   # beside a lone shut door or shutter: double doors
+	if bool(pl["driven"]) and target.get("kind", "") == "water":
+		Weirs.on_set(a, b)   # it wears in running water from now (Block, question 125)
+	return {"ok": true, "action": "place", "block": b, "position": pl["center"], "shape": s}
+
+
+## Where right-clicking shape item `item` at `target` would put it, without
+## changing anything: the placing and the see-through preview both use it
+## (the building review, Block, question 2100, 2026-12-22).
+## Returns {ok, why, block, state, parts: [[block, state]...], center, driven};
+## `block`, `state` and `parts` are filled as far as they can be even when it
+## can't go, so the preview can show where it would have stood.
+static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
+	var out := {"ok": false, "why": "", "parts": [], "driven": false}
 	var world := a.world
 	var driven := str(GameData.item(item).get("drive_in", "")) != ""
+	out["driven"] = driven
 	var b: Vector3i
 	if target.get("kind", "") == "water" and driven:
 		b = bed_block(world, GameAuthority.block_of(target["micro"]))
 	elif target.get("kind", "") != "voxel":
-		return a._fail(pid, "Aim at the ground or a block face." if target.get("kind", "") != "water" \
-			else "%s can't stand in water." % ItemDefs.item_name(item))
+		out["why"] = "Aim at the ground or a block face." if target.get("kind", "") != "water" \
+			else "%s can't stand in water." % ItemDefs.item_name(item)
+		return out
 	else:
 		b = HalfSteps.piece_block(world, target)   # on a half-height step: above it, standing on it
 	if not world.in_bounds_block(b.x, b.y, b.z):
-		return a._fail(pid, "Out of bounds.")
+		out["why"] = "Out of bounds."
+		return out
+	var center := Vector3(b) + Vector3(0.5, 0.5, 0.5)
+	var first := ItemDefs.places_shape(item)
+	var look := center - (a.players[pid]["pos"] as Vector3)
+	var s := state_for(first, look, str(target.get("inset", "")))
+	if is_line_piece(s):
+		var cont := line_from_neighbours(world, b, look)
+		if not cont.is_empty():
+			var inset := str(cont["inset"]) if str(cont["inset"]) != "" else str(target.get("inset", ""))
+			s = state_facing(first, str(cont["facing"]), inset)
+			out["continues"] = str(cont["from"])
+	var tall := BlockRegistry.property(s, "half") == "lower"
+	var long := BlockRegistry.property(s, "end") == "foot"
+	var hb := b + facing_step(s)
+	var parts := [[b, s]]
+	if tall:
+		parts.append([b + Vector3i.UP, partner_state(s)])
+	if long:
+		parts.append([hb, partner_state(s)])
+	out["block"] = b
+	out["state"] = s
+	out["center"] = center
+	out["parts"] = parts
 	var cur := world.get_block(b.x, b.y, b.z)
 	# Pieces driven in on stakes (pen hurdles) stand in water too, on the
 	# bed of a stream or pond: the wattle of a fish weir (M5 leftovers).
 	if cur == VoxelDefs.WATER and driven:
 		cur = VoxelDefs.AIR
 	if cur == VoxelDefs.WATER:
-		return a._fail(pid, "%s can't stand in water." % ItemDefs.item_name(item))
+		out["why"] = "%s can't stand in water." % ItemDefs.item_name(item)
+		return out
 	if cur != VoxelDefs.AIR:
-		return a._fail(pid, "%s needs a clear %s space." % [ItemDefs.item_name(item), Units.length(1.0, 0)])
-	var center := Vector3(b) + Vector3(0.5, 0.5, 0.5)
-	var s := state_for(ItemDefs.places_shape(item), center - (a.players[pid]["pos"] as Vector3), str(target.get("inset", "")))
-	var tall := BlockRegistry.property(s, "half") == "lower"
+		out["why"] = "%s needs a clear %s space." % [ItemDefs.item_name(item), Units.length(1.0, 0)]
+		return out
 	if tall:
 		if not world.in_bounds_block(b.x, b.y + 1, b.z) or world.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
-			return a._fail(pid, "%s needs %s of clear height." % [ItemDefs.item_name(item), Units.length(2.0, 0)])
-	var long := BlockRegistry.property(s, "end") == "foot"
-	var hb := b + facing_step(s)
+			out["why"] = "%s needs %s of clear height." % [ItemDefs.item_name(item), Units.length(2.0, 0)]
+			return out
 	if long:
 		if not world.in_bounds_block(hb.x, hb.y, hb.z) or world.get_block(hb.x, hb.y, hb.z) != VoxelDefs.AIR:
-			return a._fail(pid, "%s needs %s of clear ground in front of you." % [ItemDefs.item_name(item), Units.length(2.0, 0)])
+			out["why"] = "%s needs %s of clear ground in front of you." % [ItemDefs.item_name(item), Units.length(2.0, 0)]
+			return out
 		if not supported(world, hb, partner_state(s)) or HalfSteps.on_step(world, hb, partner_state(s)) != HalfSteps.on_step(world, b, s):
-			return a._fail(pid, "%s needs level ground under its whole length." % ItemDefs.item_name(item))
+			out["why"] = "%s needs level ground under its whole length." % ItemDefs.item_name(item)
+			return out
 	if not supported(world, b, s):
-		return a._fail(pid, "%s needs solid ground or a post under it." % ItemDefs.item_name(item))
+		out["why"] = "%s needs solid ground or a post under it." % ItemDefs.item_name(item)
+		return out
 	var drive := str(GameData.item(item).get("drive_in", ""))
 	if drive != "" and a.count_item(pid, drive) <= 0:
-		return a._fail(pid, "Its stakes are driven into the ground: carry a %s." % ItemDefs.item_name(drive).to_lower())
+		out["why"] = "Its stakes are driven into the ground: carry a %s." % ItemDefs.item_name(drive).to_lower()
+		return out
 	if not a._in_reach(pid, center):
-		return a._fail(pid, "Too far away.")
-	var parts := [[b, s]]
-	if tall:
-		parts.append([b + Vector3i.UP, partner_state(s)])
-	if long:
-		parts.append([hb, partner_state(s)])
+		out["why"] = "Too far away."
+		return out
 	for pt in parts:
 		var pb: Vector3i = pt[0]
 		for sb in world.piece_boxes(pb.x, pb.y, pb.z, int(pt[1])):
-			var why := Digging.blocked_by_bodies(a, AABB(Vector3(pt[0]) + sb.position, sb.size))
+			var why := Digging.blocked_by_bodies(a, AABB(Vector3(pb) + sb.position, sb.size))
 			if why != "":
-				return a._fail(pid, why)
-	var st = Inventory.get_slot(a.inventory(pid), addr)
-	var one: Dictionary = (st as Dictionary).duplicate(true)
-	one["count"] = 1   # the piece keeps one of the stack, not the whole stack's count
-	Inventory.remove(a.inventory(pid), addr, 1)
-	a.inventory_changed.emit(pid)
-	world.set_block(b.x, b.y, b.z, s)
-	if tall:
-		world.set_block(b.x, b.y + 1, b.z, partner_state(s))
-	if long:
-		world.set_block(hb.x, hb.y, hb.z, partner_state(s))
-	world.set_block_data(b, DATA_KEY, one, a.clock.hours)
-	Doors.pair_up(world, b)   # beside a lone shut door or shutter: double doors
-	if driven and target.get("kind", "") == "water":
-		Weirs.on_set(a, b)   # it wears in running water from now (Block, question 125)
-	return {"ok": true, "action": "place", "block": b, "position": center, "shape": s}
+				out["why"] = why
+				return out
+	out["ok"] = true
+	return out
 
 
 ## The lowest water block in the column under the water block `b` (the
@@ -125,14 +168,25 @@ static func bed_block(world: VoxelWorld, b: Vector3i) -> Vector3i:
 ## Block, question 82): a panel across the middle of its block, or flush
 ## against its far face so it lines up with a full-block wall beside it.
 static func state_for(first: int, look: Vector3, inset := "") -> int:
+	if BlockRegistry.property(first, "facing") == "":
+		return first
+	return state_facing(first, facing_of_look(look), inset)
+
+
+## The facing a piece placed along `look` (from the player to the block)
+## takes: away from the player, so it spans across the view.
+static func facing_of_look(look: Vector3) -> String:
+	if absf(look.x) > absf(look.z):
+		return "east" if look.x > 0.0 else "west"
+	return "south" if look.z > 0.0 else "north"
+
+
+## The state of shape type `first` facing `facing`, with `inset` where the
+## type has one (a door as its lower half, a long piece as its foot).
+static func state_facing(first: int, facing: String, inset := "") -> int:
 	var tn := BlockRegistry.type_name(first)
 	if BlockRegistry.property(first, "facing") == "":
 		return first
-	var facing := "north"
-	if absf(look.x) > absf(look.z):
-		facing = "east" if look.x > 0.0 else "west"
-	else:
-		facing = "south" if look.z > 0.0 else "north"
 	var vals := {"facing": facing}
 	if BlockRegistry.property(first, "half") != "":
 		vals["half"] = "lower"
@@ -142,6 +196,68 @@ static func state_for(first: int, look: Vector3, inset := "") -> int:
 		vals["inset"] = inset
 	var st := BlockRegistry.state_of(tn, vals)
 	return st if st >= 0 else first
+
+
+## A piece that stands in a wall line: it has a facing but isn't a bed or
+## mat (`end`) or a roof or rafter (`pitch`). Wall panels, log and daubed
+## walls, doors, shutters, hurdles and drive fences.
+static func is_line_piece(s: int) -> bool:
+	return BlockRegistry.property(s, "facing") != "" and BlockRegistry.property(s, "end") == "" \
+		and BlockRegistry.property(s, "pitch") == ""
+
+
+## The axis a line piece in state s runs along: "x" (facing north or south)
+## or "z" (facing east or west).
+static func line_axis(s: int) -> String:
+	var f := BlockRegistry.property(s, "facing")
+	return "x" if f == "north" or f == "south" else "z"
+
+
+## How a wall piece set at block b stands when it continues a wall beside it
+## (Block, question 2101, 2026-12-22): it copies the facing and the middle or
+## flush of the piece it continues, so a wall comes out straight and even from
+## either side. First the piece under it (a wall going up a course), then a
+## wall piece beside it in line (one whose line runs through b; at a corner,
+## the one along the player's view), then a post beside it, which gives the
+## line's direction and leaves its side to the player. {} when nothing is there
+## to continue: the player's view and C decide, as before.
+## Returns {facing, inset ("" to keep the player's), from ("below", "line" or
+## "post")}.
+static func line_from_neighbours(world: VoxelWorld, b: Vector3i, look: Vector3) -> Dictionary:
+	var below := world.get_block(b.x, b.y - 1, b.z) if b.y > 0 else VoxelDefs.AIR
+	if is_line_piece(below):
+		return {"facing": BlockRegistry.property(below, "facing"), "inset": BlockRegistry.property(below, "inset"), "from": "below"}
+	var lf := facing_of_look(look)
+	var mine := "x" if lf == "north" or lf == "south" else "z"
+	var lines: Array = []
+	var posts: Array[String] = []
+	for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		var n: Vector3i = b + d
+		if not world.in_bounds_block(n.x, n.y, n.z):
+			continue
+		var ns := world.get_block(n.x, n.y, n.z)
+		var axis := "x" if d.x != 0 else "z"
+		if is_line_piece(ns):
+			if line_axis(ns) == axis:
+				lines.append(ns)   # its line runs on through b
+		elif BlockRegistry.type_name(ns) in POSTS:
+			posts.append(axis)
+	if not lines.is_empty():
+		var pick: int = lines[0]
+		for ls in lines:
+			if line_axis(int(ls)) == mine:
+				pick = int(ls)
+				break
+		return {"facing": BlockRegistry.property(pick, "facing"), "inset": BlockRegistry.property(pick, "inset"), "from": "line"}
+	if not posts.is_empty():
+		var axis2: String = mine if posts.has(mine) else posts[0]
+		var f := lf
+		if axis2 == "x" and (f == "east" or f == "west"):
+			f = "south" if look.z >= 0.0 else "north"
+		elif axis2 == "z" and (f == "north" or f == "south"):
+			f = "east" if look.x >= 0.0 else "west"
+		return {"facing": f, "inset": "", "from": "post"}
+	return {}
 
 
 ## Other half of a two-block piece in state s (same facing and open state):
