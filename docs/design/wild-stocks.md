@@ -1,6 +1,6 @@
 # Game and fish stocks (current design)
 
-Decided by Block (question 2210, 2026-12-22: game and fish both); first draft built on branch `claude/project-thread-cddz0g`.
+Decided by Block (question 2210, 2026-12-22: game and fish both); first draft on main (PR 493, 2026-12-22).
 This is how the game works right now: an early draft that may change.
 When a branch changes this system, it updates this file in the same pull request.
 
