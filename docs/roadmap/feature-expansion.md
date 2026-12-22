@@ -124,6 +124,7 @@ Extend the existing M6 progression aids and world-generation plans.
 ### Settlements, NPCs and trade
 
 - Consider small NPC communities, traders and specialized producers only after solo survival, crafting, logistics and industry are stable.
+- Superseded for settlements by Block's later answers (2026-12-22): planning started now (question 2216), and building starts after the M8 copper bridge (question 2268); see `docs/roadmap/settlements-and-trade.md`.
 - Potential gameplay includes settlement needs, exchange, professions, production and trade routes.
 - Keep NPC simulation lightweight and focused on useful services and world context, not full autonomous city simulation.
 - Full co-op remains in its existing late-plan position; do not move it as part of this proposal.
@@ -148,7 +149,7 @@ Extend the existing M6 progression aids and world-generation plans.
 6. Expand woodworking and transport to support larger homesteads and industry.
 7. Extend environmental engineering and animal husbandry where they support those loops.
 8. Continue the existing mechanical-power and later-age progression.
-9. Consider NPC settlements and trade last.
+9. Consider NPC settlements and trade last (superseded: Block put the first step after the M8 copper bridge, question 2268).
 
 The order is a planning recommendation, not a fixed milestone schedule. Exact mechanics, scope, numbers and milestone placement remain open until Block or Kyle decides them.
 
