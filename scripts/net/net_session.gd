@@ -261,7 +261,7 @@ func flush(sweep := true) -> void:
 	for peer in _peer_pid:
 		var pid: int = _peer_pid[peer]
 		var at: Vector3 = authority.players[pid]["pos"] if authority.players.has(pid) else Vector3.ZERO
-		var mine := interest.take(pid, at, d, entities)
+		var mine := interest.take(pid, at, d, entities, authority.trails)
 		if mine.is_empty():
 			continue
 		var pk: Array

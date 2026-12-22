@@ -88,12 +88,8 @@ static func _entity(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			MortarHints.fill(c, e, b)
 		"plant":
 			PlantHints.plant(c, e, b)
-		"pounding":
-			PoundingHints.fill(c, e, b)
 		"rack":
 			RackHints.fill(c, e, b)
-		"sluice":
-			SluiceHints.fill(c, e, b)
 		"storage":
 			StorageHints.fill(c, e, b)
 		"stump":

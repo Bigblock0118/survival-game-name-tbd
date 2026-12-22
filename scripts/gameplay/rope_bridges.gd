@@ -364,6 +364,7 @@ static func validate(db: Dictionary, errors: Array[String]) -> void:
 static func system_hooks() -> Dictionary:
 	return {
 		"types": {TYPE: {
+			"spot": false,   # hangs from an edge, posts or a beam: takes no spot on the ground (PlacedThings, question 1651)
 			"aabb": aabb,
 			"interact": interact,
 			"take_up": true,

@@ -12,7 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1661. **Send only nearby trail wear too?** After the shared state became changes, the largest part a far player still gets is trail wear from the other player's land (about 0.5 KB/s while they walk into new land and game trails are laid there).
       Trail wear is one state for the whole map; splitting it by place, like entities and chunks, would cut a far player's traffic to about a third of what it is now.
       Options: (a) **leave it until full co-op (dedicated server, 2 to 8 players)** (recommended); (b) split it by place now.
-      **Answered by Block (2026-12-21, on a card): (b), split trail wear by place now, so a far player gets only nearby trail wear; not built yet.**
+      **Answered by Block (2026-12-21, on a card): (b), split trail wear by place now, so a far player gets only nearby trail wear; built (`NetInterest._split_trails`, `docs/design/coop.md`).**
 
 1662. **Send a changed entity or chunk as its change instead of whole?** A changed entity still goes whole (about 250 bytes before compression), and a one-cell dig sends its whole chunk (about 7 KB before compression, about 600 bytes after).
       Sending only what changed would keep a copy of every entity and chunk each player was sent, on the host.
