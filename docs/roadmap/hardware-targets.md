@@ -45,6 +45,11 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   Left: 4x MSAA on High at 1440p stays, and the Anti-aliasing option can drop it on a 6 GB card, until Kyle's next F10 run (question 1680); pack tree textures are compressed with high-quality BPTC after Block saw close-up pictures, about 46 MB down to about 12 MB (question 1681; decided by Block, 2026-12-22; branch `claude/project-thread-gdkn74`); merged models stay on the card unless a 6 GB card still runs short after those two (question 1682); ground chunk meshes (question 1550). All three decided by Block, 2026-12-21.
 - **Disk:** the project is about 200 MB; nothing near the 3 GB limit yet.
   A Windows build is made by CI on every pull request and push to main and runs on Block's PC (see "Builds and CI checks" below); macOS and Linux builds wait (question 1616).
+- **Recommended tier, first measure (ASUS VivoBook, GTX 1050, Ryzen 5 3500U, 2026-12-22 01:19 to 01:31 UTC, a `main` after PR 417, no debugger, 1600 x 900 window):** Medium 31.1 FPS on average, so the tier's 30 FPS is just met in that window and about at the line at 1080p, but the 1% low is 13.2 FPS and the worst frame 121 ms.
+  The graphics card is the first limit on Medium (23.5 ms a frame, 6.3 ms of it shadows) with the game's scripts close behind (15.8 ms, 5 times Block's PC; animals 4 ms and up to 39 ms in one frame).
+  The High run (17.2 FPS) was taken while land for the 300 m view was still loading after the switch from Medium, which used about 24 ms a frame against `FrameBudget`'s 3 to 8 ms; steady High there is probably 25 to 29 FPS.
+  See `docs/report/2026-12-22-asus-f10-review.md` and questions 1920 and 1921.
+  Decided by Block (2026-12-22, questions 1920 and 1921), not built yet: F10 splits its "animals" line into parts (senses, near steps, far steps, spawning, herds and predators), to be run on the ASUS before animal behaviour changes; and F10 waits for loading land to go idle for a few seconds (at most two minutes) before its sweep, prints how long it waited, and prints the build's commit.
 - **Optimum tier, first measure (Kyle's PC, High, 2560 x 1440, 2026-12-21 21:46 UTC, before PRs 410, 411, 416 and 417):** 80.5 FPS on average, but a 1% low of 25.9 FPS and a worst frame of 122 ms; 2,049 draws, 5.6 M triangles, 1.6 GB of video memory of 6 GB.
   The frame was held by the main thread (12.4 ms, 7.5 of it the engine's draw step), not the graphics card (9.5 ms).
   So the average meets the tier and the stutter does not; see `docs/report/2026-12-21-kyle-f10-review.md` and questions 1850 and 1851.
@@ -74,11 +79,13 @@ The machines Block has, and the tier each one stands for:
 
 - **GMKtec K10 (Intel Iris Xe, i9-13900HK, 32 GB):** the Minimum tier's integrated graphics, but Iris Xe is about twice an HD 620, so run Low at 1280 x 720 or with render scale 50 to stand in for an HD 620.
 - **ASUS VivoBook M570DD (GTX 1050 4 GB, Ryzen 5 3500U, 4 cores 8 threads):** the Recommended tier (a little faster than a GT 1030 or RX 560); run Medium.
+  First runs (Medium and High, no debugger) in `docs/benchmarks/block-asus/`; after changing preset, stand still on the new one for two minutes before F10, so land for the new view distance has finished loading.
 - **GMKtec M8 (Radeon 660M, Ryzen 5 PRO 6650H, 16 GB):** between the Minimum and Recommended tiers; run Low and Medium.
   First runs (Medium and High, debugger attached) in `docs/benchmarks/block-m8/`; run it with `run_without_debugger.bat` so the processor's share is real.
 - **Kyle's PC (RX 5600 XT 6 GB, Ryzen 7 5800X3D, 2560 x 1440):** the Optimum tier; run High.
 - **Block's PC (RTX 4070, i7-12700F):** above every tier; useful for comparing builds, not for judging a tier.
   A thread on it can run F10 itself through Remote Control (first done 2026-12-21, asked for by Block; steps in `docs/benchmarks/block/README.md`, results in `docs/report/2026-12-21-block-pc-f10-run.md`: 85 FPS on High and 135 on Medium at `d552935f`).
+  Block's folder was tidied on 2026-12-21 (asked for by Block): the Godot exes are now in `B:\gmae dev engine\engine\`, and the pc-run clone and Git did not move; `B:\gmae dev engine\README.txt` maps the folder.
 
 Each F10 run is done after standing still for a minute, so new land has finished loading.
 
