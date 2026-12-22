@@ -228,6 +228,7 @@ Systems, one file each:
 - [Mills: waterwheels and windmills](docs/design/mills.md): the waterwheel mill and post windmill grinding grain by water or wind power, their voxel models and turning parts (`Mills`, `MillViews`).
 - [Mining, fire-setting, cave-ins and crushing](docs/design/mining.md): antler pick, stone maul, cracked rock, roofs and beam frames, crushing, washing crushed ore.
 - [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow (cell by cell too), the water shader, water at its edges (half blocks, steps, falls, smooth slanted falls), tapered banks and the shallow ring, chert on the banks.
+- [Mushrooms and food poisoning](docs/design/mushrooms-and-poisoning.md): eight mushrooms in look-alike pairs shown only in season, look names until studied (I) or eaten (`Mushrooms`), one delayed illness system for mushrooms, spoiled food, raw shellfish and pond water, charcoal before the sickness (`FoodPoisoning`).
 - [Nearby lookups: distance, reach and fire heat](docs/design/near-checks.md): `EntityManager.near` and `within_xz`, the shared fire-near helpers, reach, players near a spot.
 - [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience, cave sounds, animal sounds, background music.
 - [Pigments and painting](docs/design/paint.md): charcoal and ochre paint, painted marks, water paint, tint, scraping.

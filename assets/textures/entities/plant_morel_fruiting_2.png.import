@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://d30c2wbp83r51"
+path="res://.godot/imported/plant_morel_fruiting_2.png-fda7b4d1bd79e6adcd9d0566dcae2d02.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_morel_fruiting_2.png"
+dest_files=["res://.godot/imported/plant_morel_fruiting_2.png-fda7b4d1bd79e6adcd9d0566dcae2d02.image"]
+
+[params]
+

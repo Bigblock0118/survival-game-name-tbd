@@ -7,7 +7,10 @@ extends RefCounted
 
 
 static func item_name(id: String) -> String:
-	return GameData.item(id).get("name", id)
+	var d := GameData.item(id)
+	if d.has("mushroom"):
+		return Mushrooms.shown_name(d, id)   # a look-alike goes by its look until known (question 2022)
+	return d.get("name", id)
 
 
 ## The material of a stack's first part ("" when it has none): the stone of
