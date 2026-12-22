@@ -21,7 +21,7 @@ static func run(t) -> void:
 		"join help: a public address that gets no answer names the host, the forwarded UDP port and the firewall")
 	t.check(JoinHelp.failed("127.0.0.1", 7777).contains("this computer"), "join help: 127.0.0.1 is called this computer")
 	t.check(JoinHelp.failed("192.168.1.20", 7777).contains("public IP"), "join help: a home network address says to use the public IP over the internet")
-	t.check(JoinHelp.failed("81.2.69.160:7777", 7777).contains("Port box"), "join help: a port typed in the address goes in the Port box")
+	t.check(JoinHelp.failed("81.2.69.160:99999", 7777).contains("after the colon is the port"), "join help: a port that can't be one says what the number after the colon must be")
 	var line := JoinHelp.hosting(7777, PackedStringArray(["192.168.1.23"]))
 	t.check(line.contains("UDP port 7777") and line.contains("192.168.1.23") and not line.contains("  "),
 		"join help: the hosting line names UDP, the port and the home address (%s)" % line)
