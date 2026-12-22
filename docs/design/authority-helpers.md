@@ -24,6 +24,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `ColdWork`
 - `Compost`
 - `CraftChoices`
+- `Dairy` (milk souring by temperature, soured milk curdling at the boil, straining curds; question 420)
 - `Digging`
 - `Doors`
 - `DriveTrain` (shafts, gear boxes, pulleys and rope belts carrying mill power: placing, belting, networks, sharing the power)

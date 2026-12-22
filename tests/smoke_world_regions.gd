@@ -19,7 +19,6 @@ static func run(t) -> void:
 		"outcrops in every region (%d in all)" % int(gs.get("outcrops", 0)))
 	# A river in every region column: running water across each region's
 	# middle band on a row in every region.
-	var sx := w.size_blocks.x
 	var rivers_ok := 0
 	for rx in regions.x:
 		for rz in regions.y:

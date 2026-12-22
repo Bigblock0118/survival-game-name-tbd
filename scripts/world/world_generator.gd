@@ -370,7 +370,7 @@ func build_region(r: Vector2i, threaded: bool) -> Array:
 	_begin(r)
 	if threaded and _col_todo.size() > 1:
 		var gid := WorkerThreadPool.add_group_task(_column_data, _col_todo.size(), WorkerThreads.count(), true, "worldgen")
-		WorkerThreadPool.wait_for_group_task_completion(gid)
+		LoadProgress.wait_group(gid, _col_todo.size(), 0.0, 0.45)
 	else:
 		for i in _col_todo.size():
 			_column_data(i)
@@ -552,6 +552,8 @@ func _place_some(budget_ms: float) -> bool:
 			if e["type"] == "tree":
 				trees.append(e)
 		k += 1
+		if budget_ms < 0.0:
+			LoadProgress.at(0.55 + 0.45 * k / order.size())
 		if budget_ms >= 0.0 and (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
 			break
 	_ignore_erratics = false
@@ -654,6 +656,7 @@ func _ensure_nets(r: Vector2i, reach: int) -> void:
 	_streams_of(r)
 	for dz in range(-reach, reach + 1):
 		for dx in range(-reach, reach + 1):
+			LoadProgress.at(0.0)
 			_chans_of(r + Vector2i(dx, dz))
 			_ponds_of(r + Vector2i(dx, dz))
 			_fords_of(r + Vector2i(dx, dz))

@@ -277,7 +277,8 @@ static func worth(st: Dictionary) -> float:
 ## "Spoiled cattail root" while it spoils, otherwise the plain name.
 static func display_name(st: Dictionary, base: String) -> String:
 	if is_spoiling(st):
-		return "Spoiled " + base.to_lower()
+		# "Spoiled boar hide (fresh)" read as a contradiction: the "(fresh)" marks an untanned hide.
+		return "Spoiled " + base.replace(" (fresh)", "").to_lower()
 	return base
 
 

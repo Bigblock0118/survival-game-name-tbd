@@ -210,7 +210,6 @@ func _build_tool(tool_id: String) -> void:
 	# (surface_textured.gdshader, projected from three sides), like the
 	# built pieces in the world.
 	var wood := ["surface.wood", Color(0.55, 0.40, 0.25), Color(0.82, 0.74, 0.64)]
-	var bark := ["bark.birch", Color(0.8, 0.78, 0.72), Color(0.9, 0.9, 0.9)]
 	var haft := ["surface.wood", Color(0.5, 0.38, 0.26), Color(0.66, 0.55, 0.44)]
 	var chert := ["detail.stone", Color(0.34, 0.33, 0.37), Color(0.42, 0.41, 0.46)]
 	var stone := ["surface.stone", Color(0.45, 0.44, 0.46), Color(0.9, 0.9, 0.9)]
