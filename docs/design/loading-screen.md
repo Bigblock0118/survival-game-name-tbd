@@ -9,7 +9,7 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
   The start screen opens it on the root window (`StartMenu._start`), carrying on from where the video and the pan had got to; `main` takes the same one over (`LoadingScreen.take`), so the fire keeps burning through the change of scene.
 - **How it moves while the main thread is busy:** a load holds the main thread, so Controls can't redraw.
   The long loops report to `LoadProgress` (`scripts/core/load_progress.gd`): `stage(id)`, `split(i, n)` for a job done several times, `at(share)` inside a loop, and `wait_group` instead of `wait_for_group_task_completion`.
-  When a frame is due (30 a second at most, and never more than about a sixth of the load's time: `SHARE_OF_LOAD`) the screen paints straight onto its canvas items and calls `RenderingServer.force_draw`; the video is stepped by hand.
+  When a frame is due (25 a second at most, and never more than about a sixth of the load's time: `SHARE_OF_LOAD`) the screen paints straight onto its canvas items and calls `RenderingServer.force_draw`; the video is stepped by hand.
   It also answers the window system (`DisplayServer.force_process_and_drop_events`), so Windows doesn't call the game "not responding"; keys and clicks made meanwhile are dropped.
   With no load running every `LoadProgress` call returns at once, and it is main thread only.
 - **New loading work** that takes more than about a quarter of a second calls `LoadProgress.at` in its loop, or the picture stops while it runs; a new part of the start gets a stage in `LoadingScreen.STAGES`, with its weight in about seconds.

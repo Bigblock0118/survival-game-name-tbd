@@ -4,7 +4,7 @@ extends RefCounted
 ## 2026-12-22). Making or loading a world holds the main thread for many
 ## seconds, so nothing on screen could move. The long loops on the main thread
 ## now say where they are, and whoever is listening (LoadingScreen) draws a
-## frame from inside them, a few dozen times a second.
+## frame from inside them, up to 25 times a second.
 ##
 ## A load is a list of stages, each with a weight (about its seconds). Work
 ## inside a stage reports a share 0..1 with `at`, or waits for its worker
@@ -14,7 +14,8 @@ extends RefCounted
 ## Main thread only. Kept in Engine metadata (see CLAUDE.md on static vars).
 
 const META := "load_progress"
-const EVERY_US := 33000   # the least time between two frames drawn while loading
+const EVERY_US := 40000   # the least time between two frames drawn while loading
+const LONGEST_US := 500000   # but one slow frame never stops the picture for longer than this
 const SHARE_OF_LOAD := 6  # and at least this many times what the last one took: a slow machine draws fewer frames, so the picture never adds more than about a sixth to the load
 
 
@@ -75,7 +76,7 @@ static func at(f: float) -> void:
 		return
 	var s: Dictionary = Engine.get_meta(META)
 	var now := Time.get_ticks_usec()
-	if now - int(s["last"]) < maxi(EVERY_US, int(s["cost"]) * SHARE_OF_LOAD):
+	if now - int(s["last"]) < clampi(int(s["cost"]) * SHARE_OF_LOAD, EVERY_US, LONGEST_US):
 		return
 	var inside := lerpf(float(s["lo"]), float(s["hi"]), clampf(f, 0.0, 1.0))
 	s["share"] = maxf(float(s["share"]), lerpf(float(s["from"]), float(s["to"]), inside))

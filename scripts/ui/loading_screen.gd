@@ -80,7 +80,9 @@ var _coals: Texture2D   # the bar's fill, dull red to bright at the burning end
 var _font: Font
 var _head: Font
 var _back := RID()    # the picture and its shading
-var _front := RID()   # words, bar and sparks
+var _front := RID()   # the words
+var _embers := RID()  # the bar and its sparks
+var _words_key := []  # what the words were last painted from: shaping text is the dear part, so only when it changes
 var _t := 0.0         # seconds the screen has been up
 var _pan_t := 0.0     # where the menu's slow camera pan had got to
 var _last_us := 0
@@ -151,17 +153,19 @@ func _ready() -> void:
 		_video.play()
 	_back = RenderingServer.canvas_item_create()
 	_front = RenderingServer.canvas_item_create()
-	for item in [_back, _front]:
+	_embers = RenderingServer.canvas_item_create()
+	for item in [_back, _front, _embers]:
 		RenderingServer.canvas_item_set_parent(item, _root.get_canvas_item())
 	_last_us = Time.get_ticks_usec()
 
 
 func _exit_tree() -> void:
-	for item in [_back, _front]:
+	for item in [_back, _front, _embers]:
 		if item.is_valid():
 			RenderingServer.free_rid(item)
 	_back = RID()
 	_front = RID()
+	_embers = RID()
 
 
 ## Start (or go on) following a load (LoadProgress): the world's 3D view isn't drawn
@@ -292,8 +296,23 @@ func _paint_back(view: Vector2) -> void:
 
 
 func _paint_front(view: Vector2) -> void:
-	RenderingServer.canvas_item_clear(_front)
 	var u := minf(1.0, view.y / 900.0)   # a low window draws it all smaller
+	# From the bottom up: the tip, the bar, what is being made.
+	var by := view.y - 104.0 * u
+	var bw := minf(BAR_W * u, view.x - 60.0)
+	RenderingServer.canvas_item_clear(_embers)
+	_paint_bar(Rect2((view.x - bw) * 0.5, by, bw, BAR_H * u), u)
+	var words := stage_text()
+	if share >= 0.0:
+		words += "   %d%%" % roundi(_shown * 100.0)
+	else:
+		words += ".".repeat(1 + int(_t * 2.0) % 3)
+	var tip := tip_at(_tip0, _t)
+	var key := [view, title, detail, words, tip, can_cancel, _root.get_viewport().get_oversampling()]
+	if key == _words_key:
+		return
+	_words_key = key
+	RenderingServer.canvas_item_clear(_front)
 	var y := view.y * 0.07
 	if _logo != null:
 		var h := StartMenu.LOGO_H * u
@@ -307,21 +326,10 @@ func _paint_front(view: Vector2) -> void:
 		y = _text(_head, title, y + 26.0 * u, view, 28, u, UiStyle.TEXT)
 	if detail != "":
 		_text(_font, detail, y + 2.0 * u, view, 15, u, UiStyle.TEXT_DIM)
-	# From the bottom up: the tip, the bar, what is being made.
-	var by := view.y - 104.0 * u
-	var bw := minf(BAR_W * u, view.x - 60.0)
-	var bar := Rect2((view.x - bw) * 0.5, by, bw, BAR_H * u)
-	var words := stage_text()
-	if share >= 0.0:
-		words += "   %d%%" % roundi(_shown * 100.0)
-	else:
-		words += ".".repeat(1 + int(_t * 2.0) % 3)
 	_text(_font, words, by - 32.0 * u, view, 17, u, UiStyle.TEXT)
-	_paint_bar(bar, u)
 	if can_cancel:
 		_text(_font, "Esc goes back to the main menu.", by + 28.0 * u, view, 15, u, UiStyle.TEXT_DIM)
 	else:
-		var tip := tip_at(_tip0, _t)
 		_text(_font, str(tip[0]), by + 28.0 * u, view, 16, u, Color(UiStyle.ACCENT, float(tip[1])))
 
 
@@ -342,17 +350,17 @@ func _text(f: Font, s: String, y: float, view: Vector2, px: int, u: float, c: Co
 ## A dark groove that fills with glowing coals; the end that is burning
 ## flickers and throws sparks. With nothing to measure the glow wanders.
 func _paint_bar(r: Rect2, u: float) -> void:
-	UiStyle.meter_track().draw(_front, r)
+	UiStyle.meter_track().draw(_embers, r)
 	var inside := r.grow(-3.0 * u)
 	var flick := 0.85 + 0.15 * sin(_t * 11.0) * sin(_t * 7.3 + 1.0)
 	var tip_x := inside.position.x + inside.size.x * _shown
 	if share < 0.0:
 		tip_x = inside.position.x + inside.size.x * (0.5 - 0.5 * cos(_t * 1.6))
 	else:
-		_coals.draw_rect(_front, Rect2(inside.position, Vector2(tip_x - inside.position.x, inside.size.y)), false, Color(flick, flick, flick))
+		_coals.draw_rect(_embers, Rect2(inside.position, Vector2(tip_x - inside.position.x, inside.size.y)), false, Color(flick, flick, flick))
 	var mid := Vector2(tip_x, inside.get_center().y)
 	var g := 110.0 * u * flick
-	_glow.draw_rect(_front, Rect2(mid - Vector2(g, g) * 0.5, Vector2(g, g)), false, Color(1.0, 0.5, 0.15, 0.9))
+	_glow.draw_rect(_embers, Rect2(mid - Vector2(g, g) * 0.5, Vector2(g, g)), false, Color(1.0, 0.5, 0.15, 0.9))
 	for i in SPARKS:
 		var life := 0.9 + 0.7 * fposmod(i * 0.618, 1.0)
 		var born := _t / life + i * 0.377
@@ -360,7 +368,7 @@ func _paint_bar(r: Rect2, u: float) -> void:
 		var seed_f := fposmod(sin(floorf(born) * 12.99 + i * 78.2) * 43758.5, 1.0)
 		var p := mid + Vector2((seed_f - 0.5) * 46.0 * age + sin(_t * 4.0 + i) * 3.0, -age * (30.0 + 60.0 * seed_f)) * u
 		var s := (3.8 - 2.0 * age) * u
-		RenderingServer.canvas_item_add_rect(_front, Rect2(p, Vector2(s, s)), Color(1.0, 0.62 - 0.3 * age, 0.2, (1.0 - age) * 0.9))
+		RenderingServer.canvas_item_add_rect(_embers, Rect2(p, Vector2(s, s)), Color(1.0, 0.62 - 0.3 * age, 0.2, (1.0 - age) * 0.9))
 
 
 ## The bar's fill: dull red coals, brighter toward the burning end.
