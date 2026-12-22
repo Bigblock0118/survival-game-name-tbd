@@ -3,6 +3,7 @@ extends RefCounted
 ## questions 2032 and 2033): quicklime slaked in water to lime putty, putty
 ## thinned to limewash, lime mortar and plaster, plaster sealing a daubed
 ## wall and limewash whitening it, a limewashed room keeping food cleaner,
+## bricks laid in lime mortar as brick wall (question 2031),
 ## and hides dehaired both ways (soaked in limewater, or pasted and rolled).
 ## Own file; run from smoke_test.gd with `t` = the smoke test.
 
@@ -21,6 +22,7 @@ static func run(t, site: Vector3i) -> void:
 	_items(t)
 	_slake(t, a)
 	_walls(t, a, site)
+	_bricks(t, a, site)
 	_room(t, a, site)
 	t._stand(at + Vector3(0, 0, -1.0))
 	_soak(t, a, at)
@@ -89,6 +91,52 @@ static func _walls(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(r.get("ok", false) and BlockRegistry.type_name(w.get_block(b.x, b.y, b.z)) == "plastered_log_wall",
 		"lime plaster over a clay-packed log wall plasters it (%s)" % str(r.get("reason", "")))
 	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	t._clear_inv()
+
+
+## Fireclay bricks laid in lime mortar (C, fitted): a brick wall that stands,
+## breaks like stone into loose bricks, and takes limewash.
+static func _bricks(t, a: GameAuthority, site: Vector3i) -> void:
+	var w := a.world
+	t._clear_inv()
+	var b := site + Vector3i(5, 1, 1)
+	for y in range(b.y, b.y + 3):
+		w.set_block(b.x, y, b.z, VoxelDefs.AIR)
+	t._stand(Vector3(b.x + 0.5, b.y, b.z + 2.5))
+	t.check(DryStone.fits("fireclay_brick") and DryStone.mortar_of("fireclay_brick") == "lime_mortar"
+		and DryStone.mode_text("fireclay_brick", true).contains("lime mortar"), "fitted, a fireclay brick is laid in lime mortar")
+	a.give(1, "fireclay_brick", 3)
+	var ground := {"kind": "voxel", "micro": Vector3i(b.x * 2, b.y * 2 - 1, b.z * 2), "normal": Vector3i(0, 1, 0), "fitted": true}
+	t.tick(5000)
+	var r := a.request_place(1, t._addr_of("fireclay_brick"), ground)
+	var c := Vector3i(b.x * 2, b.y * 2, b.z * 2)
+	t.check(not r.get("ok", false) and w.get_micro(c.x, c.y, c.z) == VoxelDefs.AIR and t._have("fireclay_brick") == 3,
+		"no brick is laid without lime mortar")
+	a.give(1, "lime_mortar", 2)
+	t.tick(5000)
+	r = a.request_place(1, t._addr_of("fireclay_brick"), ground)
+	var bw := BlockRegistry.state_of("brick_wall")
+	t.check(r.get("ok", false) and w.get_micro(c.x, c.y, c.z) == bw and t._have("fireclay_brick") == 2 and t._have("lime_mortar") == 1,
+		"a brick and a lime mortar lay a cell of brick wall (%s)" % str(r.get("reason", "")))
+	t.tick(5000)
+	r = a.request_place(1, t._addr_of("fireclay_brick"), {"kind": "voxel", "micro": c, "normal": Vector3i(0, 1, 0), "fitted": true})
+	a.settle_all()
+	t.check(r.get("ok", false) and w.get_micro(c.x, c.y + 1, c.z) == bw and w.get_micro(c.x, c.y, c.z) == bw and not VoxelDefs.falls(bw),
+		"bricks go up in courses and stand")
+	t.check(VoxelDefs.harvest_class(bw) == VoxelDefs.harvest_class(BlockRegistry.state_of("limestone"))
+		and VoxelDefs.cell_yield(VoxelDefs.breaks_to(bw)) == "fireclay_brick" and VoxelDefs.insulation(bw) > VoxelDefs.insulation(BlockRegistry.state_of("dry_stone_granite")),
+		"a brick wall breaks like stone into loose bricks that give the bricks back, and keeps more heat in than dry stone")
+	t.tick(5000)
+	r = a.request_place(1, t._addr_of("fireclay_brick"), {"kind": "voxel", "micro": c + Vector3i(0, 1, 0), "normal": Vector3i(0, 1, 0)})
+	t.check(BlockRegistry.type_name(w.get_micro(c.x, c.y + 2, c.z)) != "brick_wall", "not fitted, a brick isn't laid as wall")
+	a.give(1, "limewash", 1)
+	var face := {"kind": "voxel", "micro": c, "normal": Vector3i(0, 0, 1)}
+	t.check(WallFinishes.wants(a, "limewash", face), "limewash aimed at a brick cell wants to whiten it")
+	r = a.request_place(1, t._addr_of("limewash"), face)
+	t.check(r.get("ok", false) and BlockRegistry.type_name(w.get_micro(c.x, c.y, c.z)) == "limewashed_brick_wall" and LimeWash.is_washed(w.get_micro(c.x, c.y, c.z)),
+		"limewash whitens a cell of brick wall (%s)" % str(r.get("reason", "")))
+	for y in range(b.y, b.y + 3):
+		w.set_block(b.x, y, b.z, VoxelDefs.AIR)
 	t._clear_inv()
 
 

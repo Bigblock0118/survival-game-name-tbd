@@ -171,14 +171,14 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return a.request_eat(pid, addr)
 	if Workpieces.wants(item, target):
 		return Workpieces.place(a, pid, addr, target)
+	if DryStone.wants(item, target):
+		return DryStone.place(a, pid, addr, item, target)   # rubble fitted as dry stone (Block, 2026-12-20), bricks laid in mortar (question 2031)
 	if Shapes.is_shape_item(item):
 		return Shapes.place(a, pid, addr, item, target)
 	if target.get("kind", "") != "voxel":
 		return a._fail(pid, "Aim at the ground or a block face.")
 	if ItemDefs.places_block(item) >= 0:
 		return Digging.place_block(a, pid, addr, item, target)
-	if DryStone.wants(item, target):
-		return DryStone.place(a, pid, addr, item, target)   # rubble fitted as dry stone (Block, 2026-12-20)
 	if ItemDefs.places_cell(item) >= 0:
 		return Digging.place_cell(a, pid, addr, item, target)
 	return a._fail(pid, "%s can't be placed." % ItemDefs.item_name(item))
