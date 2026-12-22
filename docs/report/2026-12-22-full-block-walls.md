@@ -1,7 +1,7 @@
 # Full-block walls (2026-12-22)
 
 Step 5 of the simpler building plan (Block, question 2100 option C; `docs/roadmap/building-simplification.md`).
-First draft, built to the recommended answer of question 2109 while Block's card waits.
+First draft; the recipes are Block's answer to question 2109 (a).
 
 ## What was built
 
@@ -20,5 +20,5 @@ First draft, built to the recommended answer of question 2109 while Block's card
 
 ## Open
 
-- Question 2109 (how the blocks are made) and 2105 (when) wait for Block.
+- Question 2105 (when) is still open; the art waits for Block's OK.
 - No save version change: the block types are new names at the end of `data/blocks.json`.

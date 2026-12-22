@@ -40,4 +40,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-22, on a card): (a), Shift+C.**
 2109. **How should the full-block walls be made?** (step 5 of option C)
       Options: (a) **from today's parts: a wattle-and-daub block from 2 wattle panels and 4 daub, a log block from 2 wall logs, a mud-brick block from 4 sun-dried mud bricks; turf is the sod block cut now; one click each, no facing** (recommended: the faces reuse the daub and log wall art, and one weave of 4 panels makes 2 blocks); (b) straight from raw materials: a wattle-and-daub block from 12 rods and 2 daub, a log block from 1 raw timber hewn, mud brick as in (a); (c) something else.
-      Asked on a card 2026-12-22; built as (a) as a first draft while it waits, as its own pull request on branch `claude/project-thread-1sjgjy` (`docs/design/early-building.md`, "Whole wall blocks").
+      **Answered by Block (2026-12-22, on a card): (a), blocks from today's parts.** Built on branch `claude/project-thread-1sjgjy` (pull request 484; `docs/design/early-building.md`, "Whole wall blocks").
