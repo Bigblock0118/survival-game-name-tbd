@@ -26,6 +26,7 @@ var authority: GameAuthority
 var clock: GameClock
 var banked := {}   # items the test moved out of the inventory to keep slots free
 var main_site := Vector3i(-1, -1, -1)   # the main flat grass test site (setup)
+var gen_fingerprint := PackedStringArray()   # of the world as generated, before any step touches it (smoke_gen_fingerprint)
 var script_errors := ScriptErrors.new()   # every SCRIPT ERROR fails the run (see ScriptErrors)
 
 
@@ -507,6 +508,7 @@ func _steps() -> Array:
 		["smoke_review_answers", func() -> void: load("res://tests/smoke_review_answers.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_player_look", func() -> void: load("res://tests/smoke_player_look.gd").run(self)],
 		["smoke_hitches", func() -> void: load("res://tests/smoke_hitches.gd").run(self, _find_flat_site(420, 300))],
+		["smoke_gen_fingerprint", func() -> void: load("res://tests/smoke_gen_fingerprint.gd").run(self)],
 	]
 
 
@@ -537,6 +539,7 @@ func _test_generation() -> void:
 			same = false
 			break
 	check(same, "threaded and single-thread generation are identical (deterministic)")
+	gen_fingerprint = load("res://tests/smoke_gen_fingerprint.gd").fingerprint(world)
 	check(world.generated_entities.size() == w2.generated_entities.size(), "same entity count both runs")
 	var counts := {}
 	for m in VoxelDefs.BUILTIN.size():

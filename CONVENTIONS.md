@@ -87,6 +87,12 @@ when this file and they disagree, they win. Keep this file in step with them
   updating every use and the validation in the same change.
   Never use a key twice in one JSON object (Godot keeps the last without a
   word): CI checks it, and so does `python3 .github/scripts/data_keys.py`.
+- If you change what the world generates (terrain, water, rock, where plants,
+  trees or items are placed, a new generated species), the smoke step
+  `smoke_gen_fingerprint` fails: bump `SaveSystem.VERSION`, then write
+  `tests/golden/generation.txt` again with
+  `-- --only=smoke_gen_fingerprint --write-generation-golden` and commit it.
+  Do the same after any other `SaveSystem.VERSION` bump.
 
 ## Keep frames short (no hitches)
 
