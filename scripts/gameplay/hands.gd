@@ -11,6 +11,8 @@ extends RefCounted
 ## Block, ROADMAP question 50): work that needs a braced stance or both hands
 ## on the tool. One-handed work stays open: eating, drinking, cutting or
 ## carving with a flake or knife, placing small things.
+## A map that works as a minimap doesn't go in the off-hand: it has the map
+## slot ("map:0", Block, 2026-12-22), and F with one in hand puts it there.
 ## Called through the authority.
 
 const OFFHAND := "offhand:0"
@@ -62,12 +64,17 @@ static func craft_reason(a: GameAuthority, pid: int, tool_id: String, action: St
 
 
 ## F: swap the selected hotbar slot with the off-hand (either may be empty).
+## A map that works as a minimap goes to the map slot instead (Block,
+## 2026-12-22: minimap maps have their own slot, not the off-hand).
 static func swap(a: GameAuthority, pid: int) -> Dictionary:
 	var inv := a.inventory(pid)
 	if not inv.has("offhand"):
 		inv["offhand"] = [null]
+	Inventory.ensure_areas(inv)
 	var sel := Inventory.selected_addr(inv)
 	var held = Inventory.get_slot(inv, sel)
+	if held != null and Maps.is_live(str(held["item"])):
+		return _to_map_slot(a, pid, inv, sel)
 	var off = Inventory.get_slot(inv, OFFHAND)
 	if held == null and off == null:
 		return a._fail(pid, "Nothing in either hand. Select something on the hotbar, then F holds it in your off-hand.")
@@ -83,8 +90,17 @@ static func swap(a: GameAuthority, pid: int) -> Dictionary:
 	if now == null:
 		a.feedback.emit(pid, "Your off-hand is free.")
 	else:
-		var tail := ""
-		if Maps.is_live(str(now["item"])):
-			tail = " It shows as a minimap while you hold it."
-		a.feedback.emit(pid, "You hold the %s in your off-hand.%s" % [ItemDefs.item_name(str(now["item"])).to_lower(), tail])
+		a.feedback.emit(pid, "You hold the %s in your off-hand." % ItemDefs.item_name(str(now["item"])).to_lower())
 	return {"ok": true, "action": "offhand_swap"}
+
+
+## F with a minimap map in hand: put it in the map slot (swapping out the
+## map that was there into the hand).
+static func _to_map_slot(a: GameAuthority, pid: int, inv: Dictionary, sel: String) -> Dictionary:
+	var why := Inventory.move(inv, sel, Inventory.MAP_SLOT)
+	if why != "":
+		return a._fail(pid, why)
+	a.inventory_changed.emit(pid)
+	var now: Dictionary = Inventory.get_slot(inv, Inventory.MAP_SLOT)
+	a.feedback.emit(pid, "You put the %s in your map slot: it marks itself as you walk and shows as a minimap, your hands free. It stays with you if you die." % ItemDefs.item_name(str(now["item"])).to_lower())
+	return {"ok": true, "action": "map_slot"}

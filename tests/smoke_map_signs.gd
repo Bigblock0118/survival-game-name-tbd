@@ -1,14 +1,14 @@
 extends RefCounted
 ## Smoke checks for Block's 2026-12-20 map asks: early maps drawn better
 ## (MapSurface under the page, MapCanvas's cut-in shorelines, peaks and
-## trees, pixel signs), the birch bark map in the off hand as a live
-## minimap, and named signs marked by hand (Maps.add_sign, request_map_sign,
+## trees, pixel signs), the birch bark map as a live minimap (in the map
+## slot since 2026-12-22), and named signs marked by hand (Maps.add_sign, request_map_sign,
 ## the map screen's sign row). Kept in its own file; run from smoke_test.gd
 ## with `t` = the smoke test.
 
 
 static func run(t, site: Vector3i) -> void:
-	print("-- maps: new look, bark in the off hand, named signs")
+	print("-- maps: new look, bark as a minimap, named signs")
 	var a: GameAuthority = t.authority
 	t.check(site != Vector3i(-1, -1, -1), "found a flat site for the map sign tests")
 	a.survival_frozen = true
@@ -35,14 +35,14 @@ static func run(t, site: Vector3i) -> void:
 	a.give_stack(1, Quality.make_stack("map_bark"))
 	t._select("map_bark")
 	var r: Dictionary = a.request_offhand_swap(1)
-	t.check(r.get("ok", false) and inv["offhand"][0] != null and str(inv["offhand"][0]["item"]) == "map_bark",
-		"the birch bark map goes in the off hand (%s)" % r.get("reason", ""))
+	t.check(r.get("ok", false) and inv["map"][0] != null and str(inv["map"][0]["item"]) == "map_bark" and inv["offhand"][0] == null,
+		"F puts the birch bark map in the map slot (Block, 2026-12-22: not the off hand) (%s)" % r.get("reason", ""))
 	a.players[1].erase("map_live_at")
 	Maps.step_live(a)
 	var v := Maps.minimap_view(a, 1)
 	t.check(not v.is_empty() and bool(v["live"]) and int(v.get("known", 0)) > 10, "held there it marks itself as you walk and shows as a minimap (%d squares)" % int(v.get("known", 0)))
-	r = a.request_offhand_swap(1)
-	t.check(Inventory.held(inv) != null and str(Inventory.held(inv)["item"]) == "map_bark" and inv["offhand"][0] == null, "F takes it back into the hand")
+	r = a.request_quick_move(1, Inventory.MAP_SLOT)
+	t.check(r.get("ok", false) and inv["map"][0] == null and t._addr_of("map_bark").begins_with("hotbar"), "shift-click takes it back to the hotbar")
 
 	# --- signs
 	t._clear_inv()

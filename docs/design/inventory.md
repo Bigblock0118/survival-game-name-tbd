@@ -24,6 +24,10 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A stick, firewood, kindling or scrap pile keeps its tally of trees right when one is taken (`Inventory.piece_of`, `drop_front`).
 - Inventory:
   - A 6-slot hotbar, a container worn on the back, eight wear slots for clothing (see HUD below), and an off-hand slot (`offhand:0`, `Hands`; asked for by Block): F swaps the held item into it.
+    A map slot (`map:0`, `Inventory.MAP_SLOT`; asked for by Block, 2026-12-22) holds one map that works as a minimap (birch bark or wooden slab; `live` in `data/maps.json`), and only that: such a map no longer goes in the off-hand, F with one in hand puts it in the map slot, shift-click moves it in and out, and one picked up or made goes in the empty map slot first (`Inventory._auto_order`).
+    The map slot is kept out of `AREAS` (crafting and counting leave it alone), still weighs, and stays with you when you die (`PlayerSurvival.die`).
+    Saves from before it get the slot on load (`Inventory.ensure_areas`, called by `GameAuthority.from_save` for players here and away), with a minimap map held in the off-hand moved into it.
+    The save version is 47 all the same, because the old bark maps found at abandoned camps are new generated entities (the generation fingerprint, question 2201).
     It holds any item not marked `two_handed` in `data/items.json`, and while it is full, two-handed work (swinging, throwing or shooting a two-handed tool, knapping, hewing, wedges, weaving, felling and splitting, marking or touching up a map) is refused: blocked rather than slowed (decided by Block).
     Carving with a flake or knife and other one-handed work stay open.
     It is not in `Inventory.AREAS`, so crafting and counting skip it; it still weighs and drops on death.

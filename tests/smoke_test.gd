@@ -313,6 +313,7 @@ func _steps() -> Array:
 		["smoke_far_entities", func() -> void: load("res://tests/smoke_far_entities.gd").run(self)],
 		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
 		["smoke_map_signs", func() -> void: load("res://tests/smoke_map_signs.gd").run(self, _find_flat_site(340, 300))],
+		["smoke_map_slot", func() -> void: load("res://tests/smoke_map_slot.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
 		["smoke_lag_pass", func() -> void: load("res://tests/smoke_lag_pass.gd").run(self, _find_flat_site(420, 300))],
@@ -1152,6 +1153,8 @@ func _clear_inv() -> void:
 		pk[i] = null
 	if inv.has("offhand"):
 		inv["offhand"][0] = null
+	if inv.has("map"):
+		inv["map"][0] = null
 
 
 func _swing(tool: String, target: Dictionary) -> Dictionary:
@@ -1183,7 +1186,7 @@ func _have(item: String) -> int:
 ## Slot address holding `item`, or "".
 func _addr_of(item: String) -> String:
 	var inv := authority.inventory(1)
-	for addr in Inventory.addresses(inv):
+	for addr in Inventory.addresses(inv) + [Inventory.MAP_SLOT]:
 		var st = Inventory.get_slot(inv, addr)
 		if st != null and st["item"] == item:
 			return addr
@@ -2876,8 +2879,8 @@ func _give_raw(item: String, material: String, condition: String, n := 1) -> voi
 ## Select the hotbar slot holding `item` (moving it there if needed).
 func _select(item: String) -> void:
 	var addr := _addr_of(item)
-	if addr.begins_with("pack"):
-		authority.request_quick_move(1, addr)
+	if addr.begins_with("pack") or addr == Inventory.MAP_SLOT:
+		authority.request_quick_move(1, addr)   # a map picked up goes in the map slot first
 		addr = _addr_of(item)
 	authority.request_select(1, Inventory.index_of(addr))
 
@@ -6296,7 +6299,7 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 	check(Maps.is_live("map_slab") and Maps.is_live("map_bark") and not Maps.is_live("map_stone") and not Maps.is_live("map_bound"),
 		"the birch bark sheet and the thin wooden slab work as live minimaps (bark since Block's 2026-12-20 ask)")
 	check(Hands.two_handed("map_stone") and Hands.two_handed("map_bound") and not Hands.two_handed("map_bark") and not Hands.two_handed("map_slab"),
-		"stone and bound maps take both hands; bark and the slab go in the off-hand")
+		"stone and bound maps take both hands; bark and the slab are one-handed (they go in the map slot)")
 	check(Maps.player_color(1) != Maps.player_color(2), "each player's arrow has its own colour")
 	# --- the off-hand slot
 	check(inv.has("offhand") and Inventory.valid_address(inv, "offhand:0") and not Inventory.addresses(inv).has("offhand:0"),
@@ -6350,12 +6353,12 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 	r = make.call("hammerstone", "", "", "map_stone")
 	check(r.get("completed", false) and authority.count_item(1, "map_stone") == 1, "a flat fieldstone chipped with a hammerstone becomes a crude stone map")
 	r = make.call("birch_bark", "birch_bark", "dry", "map_bark")
-	check(r.get("completed", false) and authority.count_item(1, "map_bark") == 1, "a sheet of birch bark becomes a bark map")
+	check(r.get("completed", false) and _addr_of("map_bark") != "", "a sheet of birch bark becomes a bark map")
 	authority.give_stack(1, Quality.make_stack("cordage", 4))
 	authority.give_stack(1, Quality.make_stack("ochre_powder", 1))
 	r = make.call("plank", "oak", "seasoned", "map_slab")
 	var slab_q := float(r.get("output", {}).get("q", 0.0))
-	check(r.get("completed", false) and authority.count_item(1, "map_slab") == 1 and bool(r.get("output", {}).get("ochre", false)),
+	check(r.get("completed", false) and _addr_of("map_slab") != "" and bool(r.get("output", {}).get("ochre", false)),
 		"a plank, a cord and ochre make a wooden slab map with ochre accents (q %.0f)" % slab_q)
 	_give_raw("plank", "oak", "seasoned", 3)
 	authority.give_stack(1, Quality.make_stack("pole", 1))
@@ -6408,12 +6411,13 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 	v = Maps.view(authority, 1, Inventory.selected_addr(inv))
 	check(int(v["faded"]) > 0 and int(v["known"]) == 0, "after three weeks the scratches on bark have faded away")
 	clock.hours = hours0
-	# --- the live slab in the off-hand
+	# --- the live slab in the map slot (Block, 2026-12-22: not the off-hand)
 	_clear_inv()
 	authority.give_stack(1, Quality.make_stack("map_slab"))
 	_select("map_slab")
 	r = authority.request_offhand_swap(1)
-	check(r.get("ok", false) and Maps.minimap_view(authority, 1).is_empty() == false, "the slab map in the off-hand shows as a minimap")
+	check(r.get("ok", false) and r.get("action", "") == "map_slot" and inv["offhand"][0] == null and Maps.minimap_view(authority, 1).is_empty() == false,
+		"F puts the slab map in the map slot, not the off-hand, and it shows as a minimap")
 	var trap_id := entities.add({"type": "trap", "item": "snare", "pos": me + Vector3(3, 0, 2)})
 	authority.players[1].erase("map_live_at")
 	Maps.step_live(authority)

@@ -706,8 +706,11 @@ func _process_step(delta: float) -> void:
 		and not target.is_empty() and not authority.vitals(player_id).get("asleep", false)
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 and Input.is_key_pressed(KEY_R) \
 			and not authority.vitals(player_id).get("asleep", false):
-		# Hold R: mark the map in hand, stroke by stroke (Maps).
-		if held != null and Maps.is_map(str(held["item"])):
+		# Hold R: mark the map in hand, stroke by stroke (Maps). Shift+R with
+		# no map in hand touches up a worn map in the map slot.
+		var slot_map = Inventory.get_slot(authority.inventory(player_id), Inventory.MAP_SLOT)
+		var touch_slot: bool = Input.is_key_pressed(KEY_SHIFT) and slot_map != null and Maps.tier_cfg(str(slot_map["item"])).has("touch")
+		if (held != null and Maps.is_map(str(held["item"]))) or touch_slot:
 			var rm: Dictionary
 			if Input.is_key_pressed(KEY_SHIFT):
 				rm = authority.request_map_touch(player_id)   # Shift+R: touch up a worn map
