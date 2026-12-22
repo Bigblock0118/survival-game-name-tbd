@@ -53,7 +53,6 @@ static func _weave(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(a.request_craft_choose(1, wid, "woven_mat").get("ok", false), "a woven mat chosen")
 	e = a.entities.get_entity(wid)
 	var w := int(e["w"])
-	var h := int(e["h"])
 	var r := Crafting.recipe_of(e)
 	t.check(HandWorkModels.handles(e) and EntityManager.aabb_of(e).size.x >= w * HandWorkModels.weave_cell(e) - 0.001,
 		"the mat is aimed at as a whole: its box covers every crossing")

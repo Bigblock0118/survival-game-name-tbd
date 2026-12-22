@@ -32,7 +32,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Where to add a hint is in `docs/design/target-hints.md`.
 - **GDScript lint in CI (asked for by Block, 2026-12-22; branch `claude/project-thread-0jcu58`):** GDScript Toolkit's `gdlint` catches typo-like mistakes early (a variable set and never used, a result thrown away, `a == a`, a file loaded twice, misnamed variables) on every pull request, in its own small job beside the smoke shards (`.github/workflows/lint.yml`).
   It must not turn main red, so only problems a branch adds fail it, counted per file by rule and message (`tools/lint/gdlint_changed.py`), and style rules the code was never written to (line length, member order, return counts and others: 9,500 of the 9,563 problems on main) are off in `tools/lint/gdlintrc`.
-  With those settings main has 70 problems (36 names, 19 unused variables, 6 thrown-away expressions, 5 double loads, 3 self-comparisons, 1 member name), listed by `--all`; they stay until someone fixes them (question 1931).
+  With those settings main had 70 problems (36 names, 19 unused variables, 6 thrown-away expressions, 5 double loads, 3 self-comparisons, 1 member name).
+  Block chose to fix them in one cleanup branch (question 1931, 2026-12-22; branch `claude/project-thread-0jcu58-lint-fixes`): the unused variables, thrown-away expressions, self-comparisons and the member name are fixed in the code with no change in behaviour, and the three test checks that compared a value with itself now compare with a value kept from before, so they can fail.
+  The 36 local names were house habits, not slips (`R` for `WorldGenerator.REGION`, `L`, `H`, `W` for sizes, `pid_` beside `pid`), so `function-variable-name` now allows UPPER_CASE locals and a trailing underscore; the 5 double loads were the smoke test's step table loading a test file once per step (`load()` is cached), so `duplicated-load` is off.
+  `python3 tools/lint/gdlint_changed.py --all` now finds 0 problems.
   `gdformat` stays off (question 1930).
   Rules for using it are in `CLAUDE.md` (Workflow).
 - **Smoke test in parallel shards (2026-12-18):** the suite outgrew CI's single 15-minute run (main's 743e05d was cut off).

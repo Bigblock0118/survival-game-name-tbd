@@ -443,7 +443,8 @@ static func _views(t) -> void:
 			"thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
 		var m := DriveViews.part_mesh(key)
 		t.check(m != null and m.get_surface_count() == 1, "the power part %s is one voxel mesh" % key)
-	t.check(DriveViews.part_mesh("shaft") == DriveViews.part_mesh("shaft"), "power parts are built once and shared")
+	var shaft := DriveViews.part_mesh("shaft")
+	t.check(shaft != null and is_same(DriveViews.part_mesh("shaft"), shaft), "power parts are built once and shared")
 	var dv := DriveViews.new()
 	var se := {"id": 9101, "type": "machine", "kind": "stamp_mill", "pos": Vector3(0, 10, 0), "axis": "x", "w": 400.0, "load": {}}
 	var root := Node3D.new()

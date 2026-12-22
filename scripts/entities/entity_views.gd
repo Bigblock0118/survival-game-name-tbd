@@ -1736,8 +1736,6 @@ static func _pack(list: Array) -> PackedFloat32Array:
 ## recorded lean (the one felling uses) before it is moved into place.
 func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
 	var species := String(e["species"])
-	var h: float = e["height"]
-	var r: float = e["radius"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(e["id"]) * 4447 + 29
 	# Built upright at the origin, then leaned and moved into place.

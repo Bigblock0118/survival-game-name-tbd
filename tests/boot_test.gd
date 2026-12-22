@@ -311,7 +311,7 @@ func _run() -> void:
 	_expect(is_equal_approx(main._hud_slow_t, 0.05), "a quick HUD update leaves the meters for their beat")
 	main._update_hud()
 	_expect(is_equal_approx(main._hud_slow_t, main.HUD_SLOW_S), "a full HUD update refreshes the meters at once")
-	Benchmark.SWEEP_SECONDS  # const access check
+	_expect(Benchmark.SWEEP_SECONDS > 0.0, "the benchmark's camera sweep has a length")
 	var bench := {}
 	var bench_set := {"shadows": GameSettings.get_value("graphics", "shadows"), "view_m": GameSettings.get_value("graphics", "view_m"),
 		"preset": GameSettings.get_value("graphics", "preset")}

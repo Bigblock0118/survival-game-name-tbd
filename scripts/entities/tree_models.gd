@@ -404,7 +404,6 @@ static func _pine(t: Dictionary) -> void:
 	var rng: RandomNumberGenerator = t["rng"]
 	var h: float = t["h"]
 	var r: float = t["r"]
-	var spread: float = t["spread"]
 	var lop: Vector3 = t["lop"]
 	var open := rng.randf() < 0.3
 	var side := lop.normalized() if lop.length() > 0.01 else Vector3.RIGHT
@@ -482,7 +481,6 @@ static func _pine_open(t: Dictionary, line: Array, top: Vector3) -> void:
 	var n := rng.randi_range(4, 6)
 	var start := rng.randf() * TAU
 	for k in n:
-		var f := float(k) / float(n)
 		var at := along(line, rng.randf_range(0.28, 0.6))
 		var yaw := start + float(k) * TAU / float(n) + rng.randf_range(-0.4, 0.4)
 		var pts := bough(t, at, tilted(yaw, rng.randf_range(0.35, 0.65)), h * rng.randf_range(0.4, 0.52) * spread,
