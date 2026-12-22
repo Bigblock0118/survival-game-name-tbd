@@ -34,3 +34,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-22, on a card): (a), tall grass grows on a mushroom's block while nothing shows.** Not built yet.
 2029. **More mushrooms later?** Built: the four pairs of question 2020 only.
      Options: (a) **honey fungus on stumps and dead logs, safe only cooked, beside the deadly funeral bell, with the tree regrowth work** (recommended); (b) puffballs and parasols on the meadow; (c) none for now.
+     **Answered by Block (2026-12-22, on a card): (b), puffballs and parasols on the meadow.** Not built yet.

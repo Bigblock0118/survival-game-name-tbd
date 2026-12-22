@@ -527,4 +527,4 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
   **Decided (Block, question 2024):** one illness system for all: spoiled food, raw shellfish, snails and elderberries, pond water and mushrooms all make you ill some hours later, with vomiting, at the same totals as before.
   Built: all of the above, the field guide's "Mushrooms" and "Food poisoning" pages with a look-alike picture, voxel art for stands and items.
   Waiting on Block's OK of the art previews (project files `previews/mushrooms/`) before the pull request is marked ready.
-  Still open: questions 2025 to 2029 (drying, teaching in co-op, fly agaric's effects, tall grass over hidden stands, more mushrooms).
+  Decided by Block (2026-12-22, on cards, questions 2025 to 2029; none built yet): ceps, chanterelles and morels dry on a drying rack and keep for months; in co-op a player who knows a kind tells a nearby player when either studies it; fly agaric also makes the view sway and blur a little while it lasts; tall grass grows on a mushroom's block while nothing shows; puffballs and parasols come next on the meadow.
