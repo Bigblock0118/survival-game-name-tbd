@@ -1,0 +1,31 @@
+name: GDScript lint
+
+# GDScript Toolkit's linter (gdlint) on the .gd files a pull request adds or
+# changes. Only problems the pull request adds fail; problems already on main
+# don't (tools/lint/gdlint_changed.py, settings in tools/lint/gdlintrc).
+# A separate small job: the smoke shards don't wait for it.
+# gdformat is not run: it would rewrap 326 of 339 game scripts (question 1930).
+on:
+  pull_request:
+
+jobs:
+  gdlint:
+    name: gdlint (changed files)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The pull request's merge commit and its first parent (the base it
+      # merges into), so HEAD^1 is exactly what the PR is compared with.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install GDScript Toolkit
+        run: pip install "gdtoolkit==4.8.0"
+
+      - name: Lint changed GDScript files
+        run: python3 tools/lint/gdlint_changed.py --base HEAD^1

@@ -52,11 +52,11 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	box.add_child(brow)
 	_host_btn = Button.new()
 	_host_btn.text = "Host this game"
-	_host_btn.pressed.connect(func(): host_requested.emit(int(_port.value), _clean_name()))
+	_host_btn.pressed.connect(func(): host_requested.emit(net.net_port, _clean_name()))
 	brow.add_child(_host_btn)
 	_join_btn = Button.new()
 	_join_btn.text = "Join"
-	_join_btn.pressed.connect(func(): join_requested.emit(_address.text.strip_edges(), int(_port.value), _clean_name()))
+	_join_btn.pressed.connect(func(): join_requested.emit(_address.text.strip_edges(), net.net_port, _clean_name()))
 	brow.add_child(_join_btn)
 	_leave_btn = Button.new()
 	_leave_btn.pressed.connect(func(): leave_requested.emit())
@@ -135,7 +135,9 @@ func refresh() -> void:
 	elif net.is_client():
 		_state.text = "Joined as player %d." % net.local_pid
 	else:
-		_state.text = "Hosting: %d connected (up to %d)." % [net.client_count(), NetSession.MAX_CLIENTS]
+		_state.text = "Hosting on UDP port %d: %d connected (up to %d)." % [net.net_port, net.client_count(), NetSession.MAX_CLIENTS]
+		if not net.lan_addresses.is_empty():
+			_state.text += "\nYour address on your home network: %s. Over the internet, players use your public IP and UDP port %d must be forwarded on your router to this PC." % [" or ".join(net.lan_addresses), net.net_port]
 	var names := PackedStringArray()
 	if online:
 		for r in net.roster():

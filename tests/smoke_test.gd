@@ -194,6 +194,8 @@ func _shard_arg() -> Vector2i:
 	return Vector2i(0, 0)
 
 
+const SMOKE_SALT := preload("res://tests/smoke_salt.gd")   # salt springs, brine and salting (one load for its three steps)
+
 ## Every check after setup, in order: [name, callable]. Shards are contiguous
 ## runs of these, split at SHARD_STARTS.
 func _steps() -> Array:
@@ -203,7 +205,9 @@ func _steps() -> Array:
 		["test_data", func() -> void: _test_data()],
 		["test_guide", func() -> void: _test_guide()],
 		["smoke_question_numbers", func() -> void: load("res://tests/smoke_question_numbers.gd").run(self)],
+		["smoke_bench_report", func() -> void: load("res://tests/smoke_bench_report.gd").run(self)],
 		["smoke_exit_cleanup", func() -> void: load("res://tests/exit_cleanup.gd").run(self)],
+		["smoke_first_preset", func() -> void: load("res://tests/smoke_first_preset.gd").run(self)],
 		["test_units", func() -> void: _test_units()],
 		["test_hud", func() -> void: _test_hud()],
 		["test_hurt_effects", func() -> void: _test_hurt_effects()],
@@ -313,6 +317,7 @@ func _steps() -> Array:
 		["smoke_frame_budget", func() -> void: load("res://tests/smoke_frame_budget.gd").run(self)],
 		["smoke_water_power", func() -> void: load("res://tests/smoke_water_power.gd").run(self)],
 		["smoke_dams", func() -> void: load("res://tests/smoke_dams.gd").run(self)],
+		["smoke_water_wait", func() -> void: load("res://tests/smoke_water_wait.gd").run(self)],
 		["smoke_mills", func() -> void: load("res://tests/smoke_mills.gd").run(self, _find_flat_site(520, 380))],
 		["smoke_power", func() -> void: load("res://tests/smoke_power.gd").run(self, _find_flat_site(560, 440))],
 		["smoke_spin_parts", func() -> void: load("res://tests/smoke_spin_parts.gd").run(self)],
@@ -419,6 +424,7 @@ func _steps() -> Array:
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_mining", func() -> void: load("res://tests/smoke_mining.gd").run(self, _find_flat_site(320, 140))],
 		["smoke_cold_work", func() -> void: load("res://tests/smoke_cold_work.gd").run(self, _find_flat_site(330, 150))],
+		["smoke_copper_stock", func() -> void: load("res://tests/smoke_copper_stock.gd").run(self, _find_flat_site(330, 150))],
 		["smoke_antler_working", func() -> void: load("res://tests/smoke_antler_working.gd").run(self, _find_flat_site(335, 160))],
 		["smoke_smelting", func() -> void: load("res://tests/smoke_smelting.gd").run(self, _find_flat_site(340, 170))],
 		["smoke_copper_tools", func() -> void: load("res://tests/smoke_copper_tools.gd").run(self, _find_flat_site(350, 190))],
@@ -437,10 +443,14 @@ func _steps() -> Array:
 		["smoke_liquids_paint", func() -> void: load("res://tests/smoke_liquids_paint.gd").run(self, _find_flat_site(180, 230))],
 		["smoke_stews", func() -> void: load("res://tests/smoke_stews.gd").run(self)],
 		["smoke_souring", func() -> void: load("res://tests/smoke_souring.gd").run(self)],
+		["smoke_dairy", func() -> void: load("res://tests/smoke_dairy.gd").run(self, _find_flat_site(316, 256))],
 		["smoke_bee_nests", func() -> void: load("res://tests/smoke_bee_nests.gd").run(self)],
 		["smoke_bear_honey_pit", func() -> void: load("res://tests/smoke_bear_honey_pit.gd").run(self, _find_flat_site(200, 440))],
 		["smoke_jar_lids", func() -> void: load("res://tests/smoke_pickling.gd").run_lids(self)],
 		["smoke_pickling", func() -> void: load("res://tests/smoke_pickling.gd").run(self, _find_flat_site(300, 200))],
+		["smoke_salt_springs", func() -> void: SMOKE_SALT.run_springs(self)],
+		["smoke_salt_brine", func() -> void: SMOKE_SALT.run_brine(self)],
+		["smoke_salting", func() -> void: SMOKE_SALT.run_salting(self)],
 		["remesh_typical_chunk_ms", func() -> void: report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(main_site) + Vector3(40, 0, 40), 200)],
 		["test_heavy_digging", func() -> void: _test_heavy_digging(main_site)],
 		["test_async_remesh", func() -> void: _test_async_remesh(main_site)],
@@ -467,15 +477,18 @@ func _steps() -> Array:
 		["smoke_far_nodes", func() -> void: load("res://tests/smoke_far_nodes.gd").run(self)],
 		["smoke_plant_looks", func() -> void: load("res://tests/smoke_plant_looks.gd").run(self)],
 		["smoke_berries", func() -> void: load("res://tests/smoke_berries.gd").run(self)],
+		["smoke_mushrooms", func() -> void: load("res://tests/smoke_mushrooms.gd").run(self)],
 		["smoke_far_art", func() -> void: load("res://tests/smoke_far_art.gd").run(self)],
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
 		["smoke_coop_workpieces", func() -> void: load("res://tests/smoke_coop_workpieces.gd").run(self, _find_flat_site(390, 140))],
 		["smoke_coop_sync", func() -> void: load("res://tests/smoke_coop_sync.gd").run(self)],
+		["smoke_join_help", func() -> void: load("res://tests/smoke_join_help.gd").run(self)],
 		["smoke_craft_choices", func() -> void: load("res://tests/smoke_craft_choices.gd").run(self, _find_flat_site(430, 160))],
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
 		["smoke_widescreen", func() -> void: load("res://tests/smoke_widescreen.gd").run(self)],
+		["smoke_loading_screen", func() -> void: load("res://tests/smoke_loading_screen.gd").run(self)],
 		["smoke_start_menu", func() -> void: load("res://tests/smoke_start_menu.gd").run(self)],
 		["smoke_text_size", func() -> void: load("res://tests/smoke_text_size.gd").run(self)],
 		["smoke_user_data_move", func() -> void: load("res://tests/smoke_user_data_move.gd").run(self)],
@@ -605,8 +618,6 @@ func _test_world_layout() -> void:
 	var ids_ok := true
 	for k in world.generated_entities.size():
 		var gid := int(world.generated_entities[k]["id"])
-		var gp: Vector3 = world.generated_entities[k]["pos"]
-		# Camp entities may sit a little off their column; the rest are in it.
 		if not GeneratedEntities.is_generated_id(gid) or entities.get_entity(gid).is_empty() \
 				or is_same(entities.get_entity(gid), world.generated_entities[k]):
 			ids_ok = false
@@ -1836,16 +1847,17 @@ func _test_world_details() -> void:
 	var ill_at := -1
 	for k in 400:
 		UnsafeWater.sip(safe_v, false)
-		if UnsafeWater.sip(pond_v, true) != "" and ill_at < 0:
+		if UnsafeWater.sip(pond_v, true) and ill_at < 0:
 			ill_at = k
 	check(not UnsafeWater.is_ill(safe_v) and ill_at >= 0, "safe sips never make you ill; pond sips sometimes do (first at sip %d)" % ill_at)
+	# Since question 2024 the sickness comes some hours after the sip (FoodPoisoning).
 	var ill_v := Survival.new_vitals()
-	ill_v["gut_h"] = 6.0
+	FoodPoisoning.start(ill_v, "pond_water", 1.0)
 	var h0 := Survival.health(ill_v)
 	var settled := false
-	for k in 60 * 7:
+	for k in 60 * 11:
 		for ev in Survival.step(ill_v, Survival.STEP_HOURS, {"air_c": 15.0}):
-			if ev.get("kind", "") == "gut":
+			if ev.get("kind", "") == "ill_over":
 				settled = true
 	check(settled and not UnsafeWater.is_ill(ill_v) and Survival.health(ill_v) < h0 - 20.0 and Survival.health(ill_v) > 30.0,
 		"an upset stomach costs health over its hours, then settles (health %.0f -> %.0f)" % [h0, Survival.health(ill_v)])
@@ -2846,7 +2858,6 @@ func _give_raw(item: String, material: String, condition: String, n := 1) -> voi
 
 ## Select the hotbar slot holding `item` (moving it there if needed).
 func _select(item: String) -> void:
-	var inv := authority.inventory(1)
 	var addr := _addr_of(item)
 	if addr.begins_with("pack"):
 		authority.request_quick_move(1, addr)
@@ -5569,7 +5580,6 @@ func _test_m4_cattail() -> void:
 	check(not ct.is_empty(), "cattails stand at the stream edge")
 	if ct.is_empty():
 		return
-	var mc := Vector3i(floori(ct["pos"].x), floori(ct["pos"].y), floori(ct["pos"].z))
 	# In the water: a block deep, or the shallow ring's water over a bed half block (question 920).
 	var p_ct: Vector3 = ct["pos"]
 	check(world.get_micro(floori(p_ct.x * 2.0), floori((p_ct.y + 0.05) * 2.0), floori(p_ct.z * 2.0)) == VoxelDefs.WATER,
@@ -5615,6 +5625,8 @@ func _test_plant_growth() -> void:
 	var missing := PackedStringArray()
 	for sp in GameData.plants_cfg("species"):
 		for stg in GameData.plant(sp).get("stages", PlantGrowth.DEFAULT_STAGES):
+			if str(stg[0]) == str(GameData.plant(sp).get("hidden_stage", "")):
+				continue   # a mushroom out of season shows nothing (question 2020)
 			if BlockTextures.entity_variants("plant.%s_%s" % [sp, stg[0]]) < 2:
 				missing.append("%s_%s" % [sp, stg[0]])
 	check(missing.is_empty(), "every plant stage has two look variants (missing: %s)" % ", ".join(missing))
@@ -6659,6 +6671,7 @@ func _test_m4_spoilage(site: Vector3i) -> void:
 	var st: Dictionary = _fish_stacks()[0][1]
 	var lbl := Inventory.label(st)
 	check(Spoilage.is_spoiling(st) and lbl.begins_with("Spoiled raw fish") and lbl.contains("%"), "a day and a half later it is spoiling: %s" % lbl)
+	check(Spoilage.display_name(st, "Boar hide (fresh)") == "Spoiled boar hide", "a spoiling hide drops its \"(fresh)\" mark: %s" % Spoilage.display_name(st, "Boar hide (fresh)"))
 	# Freshness decides stacking: a fresh fish doesn't join a spoiling stack on
 	# its own, but merges by hand, averaging.
 	authority.give(1, "fish_raw", 1)
@@ -6677,9 +6690,14 @@ func _test_m4_spoilage(site: Vector3i) -> void:
 	fs = _fish_stacks()
 	fs[0][1]["spoil"] = 1.5
 	var r := authority.request_eat(1, fs[0][0])
+	# Since question 2024 it makes you ill some hours later (FoodPoisoning).
 	var hl := float(Spoilage.cfg()["health_loss"]) * 0.5
-	check(r.get("ok", false) and absf(Survival.health(v) - (100.0 - hl)) < 0.01, "eating fish 50%% spoiled costs %d health (now %d)" % [roundi(hl), roundi(Survival.health(v))])
-	check(float(v["kcal"]) < 1000.0, "and leaves you hungrier than before (%d kcal from 1000)" % roundi(float(v["kcal"])))
+	var spc: Array = v.get("ill", [])
+	check(r.get("ok", false) and spc.size() == 1 and str(spc[0]["k"]) == "spoiled" and absf(float(spc[0]["d"]) - 0.5) < 0.001
+		and absf(FoodPoisoning.health_per_dose("spoiled") * 0.5 - hl) < 0.01,
+		"eating fish 50%% spoiled starts food poisoning that costs %d health" % roundi(hl))
+	check(float(Survival.food_of("fish_raw")["kcal"]) * Spoilage.worth(fs[0][1]) < float(Survival.food_of("fish_raw")["kcal"]), "and gives less food")
+	v.erase("ill")
 	# Boiling saves it at lower quality; roasting doesn't.
 	var be := {"item": "fish_boiled", "spoil": 1.5}
 	Spoilage.on_cooked(be, true)
@@ -7283,11 +7301,17 @@ func _test_wild_foods() -> void:
 	v["kcal"] = 500.0
 	_select("mussels_raw")
 	r = authority.request_eat(1, "")
-	check(r.get("ok", false) and is_equal_approx(Survival.health(v), 90.0), "raw mussels cost 10 health (%.1f)" % Survival.health(v))
+	# Since question 2024 the sickness comes some hours later (FoodPoisoning),
+	# and costs the item's raw_risk health in all.
+	var mc: Array = v.get("ill", [])
+	check(r.get("ok", false) and is_equal_approx(Survival.health(v), 100.0) and mc.size() == 1
+		and is_equal_approx(float(mc[0]["d"]) * FoodPoisoning.health_per_dose("gut"), 10.0),
+		"raw mussels upset the stomach later, costing 10 health in all (dose %.2f)" % (float(mc[0]["d"]) if mc.size() > 0 else 0.0))
+	v.erase("ill")
 	authority.give(1, "mussels_cooked", 1)
 	_select("mussels_cooked")
 	authority.request_eat(1, "")
-	check(is_equal_approx(Survival.health(v), 90.0), "roasted mussels are safe")
+	check(is_equal_approx(Survival.health(v), 100.0) and not v.has("ill"), "roasted mussels are safe")
 	# Eating a honeycomb leaves its beeswax, which makes pitch.
 	authority.give(1, "honeycomb", 1)
 	_select("honeycomb")

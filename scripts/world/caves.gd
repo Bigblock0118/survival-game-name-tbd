@@ -86,6 +86,8 @@ static func carve_some(gen: WorldGenerator, st: Dictionary, budget_ms: float) ->
 	while k < keys.size():
 		_carve_column(gen.world, keys[k], segs, bins[keys[k]], st["wob"])
 		k += 1
+		if budget_ms < 0.0:
+			LoadProgress.at(0.45 + 0.1 * k / keys.size())
 		if budget_ms >= 0.0 and (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
 			break
 	st["k"] = k

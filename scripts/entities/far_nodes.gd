@@ -74,5 +74,7 @@ func spawn_some(entities: EntityManager, budget_us: int, spawn: Callable) -> voi
 		var e := entities.get_entity(id)
 		if not e.is_empty():
 			spawn.call(e)
+		if budget_us < 0:
+			LoadProgress.at(1.0)
 		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
 			break

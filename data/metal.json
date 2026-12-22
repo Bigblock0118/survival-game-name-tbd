@@ -98,7 +98,7 @@
 	"smelting": {
 		"_pour_tongs_about": "Pouring lifts the hot crucible with tongs carried anywhere in the inventory (Block, question 657: wooden tongs work but wear fast): wooden tongs take wear per pour in the heat, copper-jawed tongs far less. needs false turns this off.",
 		"pour_tongs": {"needs": true, "wear": {"tongs": 8, "copper_tongs": 1}},
-		"charge": {"malachite_grains": 0.01, "picked_ore": 0.075, "native_copper": 0.03, "copper_cake": 0.5},
+		"charge": {"malachite_grains": 0.01, "picked_ore": 0.075, "native_copper": 0.03, "copper_cake": 0.5, "copper_bar": 0.5, "copper_sheet": 0.5},
 		"lot_kg": 0.5,
 		"refuse": {
 			"crushed_ore": "Crushed ore is mostly rock: wash it into malachite grains in a pan or a sluice first.",
