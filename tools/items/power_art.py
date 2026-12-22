@@ -839,6 +839,43 @@ def stock_preview(parts, preview):
     print("preview", os.path.join(preview, "copper_bar_sheet_v1.png"))
 
 
+def cast_head(hammered):
+    """A cast copper axe head (CopperModels' boxes, in centimetres), lying
+    flat, its edge along +Z: rough as cast, or with its edge hammered out
+    thin and bright under the trip hammer (Block, question 1901 (c))."""
+    g = Grid(0.005)
+    g.box((-0.02, 0.0, -0.06), (0.02, 0.012, 0.02), CU_D)          # the butt
+    if hammered:
+        g.box((-0.035, 0.0, 0.02), (0.035, 0.01, 0.055), CU)       # the blade, drawn thinner toward the edge
+        g.box((-0.0375, 0.0, 0.055), (0.0375, 0.005, 0.065), CU)
+        g.box((-0.04, 0.0, 0.065), (0.04, 0.005, 0.075), CU_L)     # the edge, flared, thin and bright
+    else:
+        g.box((-0.035, 0.0, 0.02), (0.035, 0.01, 0.07), CU)        # the blade, thick and blunt as cast
+        g.box((-0.035, 0.0, 0.06), (0.035, 0.01, 0.07), CU_D)
+    return g
+
+
+def hammer_steps_preview(preview):
+    """A cast axe head on the trip hammer's anvil, and the head before and
+    after the hammer has drawn its edge (Block, question 1901 (c): the
+    hammer steps of copper recipes done at the trip hammer)."""
+    sheet = Image.new("RGBA", (1600, 1000), (226, 220, 206, 255))
+    dr = ImageDraw.Draw(sheet)
+    for n, (g, label) in enumerate([(cast_head(False), "A cast axe head, blunt as it comes from the mould"), (cast_head(True), "After the trip hammer: its edge drawn thin and hard")]):
+        im = voxel_icons.render(centred(g), size=480, ss=2, yaw=math.radians(35), pitch=math.radians(40), lay=False, margin=0.12)
+        sheet.alpha_composite(im, (40 + n * 520, 40))
+        dr.text((50 + n * 520, 18), label, fill=(40, 32, 24, 255))
+    fr, cams, helve = trip_frame(), trip_cams(), trip_helve()
+    px, py, pz = TRIP_PIVOT
+    head = scaled(cast_head(False), 1.0, 0.01)
+    on = [(fr, (0, 0, 0)), (tilted_x(cams, 1.2), (0, SHAFT_Y, TRIP_CAM_Z)), (tilted_x(helve, -0.6 * TRIP_LIFT), (px, py, pz)), (head, (-0.01, 0.35, 0.6))]
+    im = voxel_icons.render(centred(merge_cells(on)), size=560, ss=2, yaw=math.radians(300), pitch=math.radians(26), lay=False, margin=0.05)
+    sheet.alpha_composite(im, (1040, 300))
+    dr.text((1050, 280), "On the anvil, under the head", fill=(40, 32, 24, 255))
+    sheet.save(os.path.join(preview, "trip_hammer_steps_v1.png"))
+    print("preview", os.path.join(preview, "trip_hammer_steps_v1.png"))
+
+
 def main():
     preview = None
     if "--preview" in sys.argv:
@@ -945,6 +982,7 @@ def main():
         trip_preview(preview)
         copper_clutch_preview(parts, preview)
         stock_preview(parts, preview)
+        hammer_steps_preview(preview)
 
 
 

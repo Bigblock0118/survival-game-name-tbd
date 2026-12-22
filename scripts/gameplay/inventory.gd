@@ -244,6 +244,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # stained and dyed cloth stays apart (Dyes)
 	if Pickling.is_pickled(a) != Pickling.is_pickled(b):
 		return false   # pickled food stays apart from fresh (Pickling)
+	if str(a.get("hammered", "")) != str(b.get("hammered", "")):
+		return false   # cast pieces hammered under a trip hammer stay apart (Machines)
 	return _materials_key(a) == _materials_key(b)
 
 

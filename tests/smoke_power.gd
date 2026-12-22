@@ -440,8 +440,44 @@ static func _trip_hammer(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(str(back.get("item", "")) == "copper_axe" and int(back.get("dur", 0)) == full and int(back.get("work", 0)) == 3
 		and str(ColdWork.metal_part(back).get("condition", "")) == "work_hardened", "the trip hammer re-edges the axe and hammers its copper hard (%s)" % str(back.get("dur", "")))
 	_draws(t, a, ids, e)
+	_hammer_steps(t, a, ids, e)
 	t.check(Machines.describe(e)[0] == "Trip hammer", "the target box names the trip hammer")
 	_clear_beside(t, a, ids)
+
+
+## Block, question 1901 (c): a cast copper head on the trip hammer comes
+## back with its recipe's hammer stage done, and finishing it by hand starts
+## past that stage, with the blows counted as by hand.
+static func _hammer_steps(t, a: GameAuthority, ids: Array, e: Dictionary) -> void:
+	for _i in 20:
+		if (e["done"] as Array).is_empty():
+			break
+		a.request_interact(1, {"kind": "entity", "id": ids[1]})
+		t._clear_inv()
+	t.check(Machines.hammer_recipe("cast_axe_head") == "copper_axe" and Machines.accepts("trip_hammer", "cast_knife_blade") and Machines.hammer_recipe("native_copper") == ""
+		and Machines.hammer_recipe("billet") == "", "the trip hammer takes cast copper heads, not native copper (four things to make) or timber")
+	t._clear_inv()
+	a.give_stack(1, Quality.make_stack("cast_axe_head", 1))
+	t._select("cast_axe_head")
+	a.request_place(1, "", {"kind": "entity", "id": ids[1]})
+	t.check(Machines.loaded(e) == 1, "a cast axe head goes on the anvil")
+	_run(a, ids, e, 0.5)
+	var back: Dictionary = (e["done"] as Array)[0] if not (e["done"] as Array).is_empty() else {}
+	var blows := int(Machines.hammer_stages("copper_axe")[1])
+	t.check(str(back.get("hammered", "")) == "copper_axe" and int(back.get("work", 0)) == blows and blows > 0 and ItemDefs.stack_name(back).ends_with("(edge hammered)"),
+		"the trip hammer hammers the cast head's edge (%s, %d blows)" % [ItemDefs.stack_name(back), int(back.get("work", 0))])
+	t.check(not Inventory.same_kind(back, Quality.make_stack("cast_axe_head", 1)), "a hammered head doesn't stack with a plain cast one")
+	if back.is_empty():
+		return
+	var wp := Crafting.make_workpiece(back, Vector3.ZERO, "stone")
+	var why := Crafting.choose(wp, "copper_axe")
+	t.check(why == "" and int(wp["stage"]) == int(Machines.hammer_stages("copper_axe")[0]) and int(wp.get("work", 0)) == blows and (wp["stage_tq"] as Array).size() == int(wp["stage"]),
+		"finishing a hammered head by hand starts past the hammer stage (%s, stage %d)" % [why, int(wp["stage"])])
+	var plain := Crafting.make_workpiece(Quality.make_stack("cast_axe_head", 1), Vector3.ZERO, "stone")
+	Crafting.choose(plain, "copper_axe")
+	t.check(int(plain["stage"]) == 0, "a plain cast head starts at the hammer stage")
+	a.request_interact(1, {"kind": "entity", "id": ids[1]})
+	t._clear_inv()
 
 
 ## Block, question 1901 (b), and on a card: an ingot under the trip hammer is
