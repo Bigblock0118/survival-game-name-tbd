@@ -80,7 +80,8 @@ The details are first-draft ideas, and the open choices are under "Open question
 - Spawns near a player and catch chances follow the local stock, so a valley or stream that is hunted or fished hard gives less until it recovers.
 - The field guide and inspect thoughts hint at it ("few tracks here lately").
 - It runs on the host only and keeps a few numbers per region in the save; no new art.
-- Not built yet: it needs its own branch (from the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`).
+- First draft built on branch `claude/project-thread-cddz0g` (`WildStocks`, design in `docs/design/wild-stocks.md`): stocks per 256 m square for deer, boar, wild goats and sheep, small game, waterfowl, furbearers and fish; wolves and bears are not counted.
+  Its open choices (square size, the numbers, whether predators' kills count) are questions 2230 to 2233.
 
 
 **Tracks to read and follow (decided by Block, question 2214, 2026-12-22: players and animals):** the snow footprints decided in question 78 are built for players and animals together.
