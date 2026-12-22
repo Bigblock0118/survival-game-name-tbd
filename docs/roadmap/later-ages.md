@@ -37,6 +37,13 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     Barrels come with metal tools (both games soak, brine and tan in barrels).
   - **Arsenical copper:** copper smelted from mixed ores comes out harder, a step between copper and tin bronze.
 
+- **Suggested additions (Vintage Story comparison check, listed as suggestions by Block, question 2218, 2026-12-22; not decided):**
+  - **Carts and wheelbarrows** with bronze tools (wheels need finer woodworking).
+  - **Pack animals** once animals are tamed.
+  - **Wells** with iron tools.
+  - **Air and water in deep mines** with iron: ventilation shafts and drainage as mines go deeper.
+  Each comes back to Block or Kyle before it is built (`docs/report/2026-12-22-vintage-story-ideas-check.md`).
+
 - **Kinetics and automation** in the spirit of Create.
 - **Industry** (19th–20th century).
   - Paper-like grass fibre (decided by Block; see "Tall grass" under M4).
