@@ -50,6 +50,14 @@ static func run(t) -> void:
 	smooth_ok = worst < 60.0
 	t.check(rest_ok, "every baked motion starts and ends at the game's rest pose")
 	t.check(smooth_ok, "baked motions turn smoothly, without flips between keys (worst step %.1f degrees)" % worst)
+	# Q473: the eating forearm must not flip abruptly at either source jump.
+	var eat_worst := 0.0
+	var eat_last := Quaternion.IDENTITY
+	for i in 401:
+		var q: Quaternion = ActionMotions.tp_sample("eat", float(i) / 400.0).get("elbow_r", Quaternion.IDENTITY)
+		eat_worst = maxf(eat_worst, rad_to_deg(q.angle_to(eat_last)))
+		eat_last = q
+	t.check(eat_worst < 18.0, "eating turns the forearm smoothly (worst step %.1f degrees; question 473)" % eat_worst)
 	# Third person: the chop raises the axe overhead; the drill kneels; eating
 	# leaves the legs to the stance.
 	var model := PlayerModel.build({})
