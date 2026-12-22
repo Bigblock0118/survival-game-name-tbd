@@ -10,7 +10,7 @@ Survival and building are rough; co-op is working in Block's current testing, wh
 Block reports unclear survival needs, repetitive upkeep, fast fire burnout and messy early material storage, and chose a combination of containers and organized material piles/racks.
 Codex owns the storage usability pass: Block reports that baskets are used only as player inventory storage in play, even though main has code for placed containers, so reproduce and resolve that gap before adding duplicate systems.
 The agreed scope and follow-up tasks are in [M6](docs/roadmap/m6-stone-age-playtest.md), [storage](docs/roadmap/storage-and-carrying.md) and [early-game easing](docs/roadmap/m6-early-game-easing.md).
-Storage questions 2310 to 2317 are open; consult `docs/handover/storage-for-codex.md` (PR 499) before code.
+Block approved all recommended storage choices 2310 to 2317 on 2026-12-22; consult `docs/handover/storage-for-codex.md` (PR 499) before code.
 Claude Code owns fire upkeep, with Block's choices 2300 to 2303 recorded on PR 495; no storage branch changes fire mechanics.
 These are planned improvements, not implemented changes.
 Keep the existing night-3 goal and verify improvements in co-op, with save/reload and host/guest checks.
