@@ -24,3 +24,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Even then his card was not the limit: 9.5 ms of graphics card time against a 12.4 ms frame, 5.6 M triangles, with the main thread's draw step (7.5 ms) the larger part.
       Both PRs only take work off the card, so the condition in (a) is not met; a run on today's `main` would confirm it.
       **Answered by Block (2026-12-21, on a card): (b), build it now: leave hidden chunks out of the ground groups' meshes, with a shadow-only mesh for a group that has them; not built yet.**
+      Built (branch `claude/project-thread-gdkn74`, report `docs/report/2026-12-22-grass-ground-animal-answers.md`): at High 277 joined chunks were drawn shadow-only, and a view drew 0.2 to 17 % fewer ground triangles (most where hills hide valleys), the picture the same.

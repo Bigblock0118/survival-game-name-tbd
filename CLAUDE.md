@@ -197,7 +197,7 @@ Systems, one file each:
 - [Animals, animal AI, hunting, butchery and traps](docs/design/animals-hunting-traps.md): species, animal AI, senses, herds, wounds, predators, hunting, butchery, traps.
 - [Beams, rafters and roofs](docs/design/beams-and-roofs.md): beams and rafters placed in runs, roof coverings, corners, layers.
 - [Berry bushes](docs/design/berry-bushes.md): raspberry, blackberry and elder bushes, fruit only in season (`gives_stage`, `picked_keeps`), dried and boiled berries.
-- [Berry juice and berry wine](docs/design/juicing.md): berries mashed in the mortar and strained through cloth or a grass basket into juice, fermenting into berry wine, raw elderberry juice (`Juicing`).
+- [Berry juice and berry wine](docs/design/juicing.md): berries mashed in the mortar and strained through cloth or a grass basket into juice, fermenting into berry wine, raw elderberry juice (`Juicing`), the press and linseed oil, its wood finish for wooden tools (`WoodFinish`).
 - [Birch sap and syrup](docs/design/sap-and-syrup.md): tapping birches, sap, syrup, birch wine, tap scars.
 - [Block states, palettes and per-block data](docs/design/block-states.md): 16-bit block states from `data/blocks.json`, chunk palettes, per-block data.
 - [Building on half-height steps](docs/design/half-steps.md): pieces reaching down to or lying on a half step, door thresholds, whole blocks set into a step (`HalfSteps`).
@@ -210,7 +210,7 @@ Systems, one file each:
 - [Crafting](docs/design/crafting.md): pattern crafting, choosing what to make (`CraftChoices`), all of it worked in the world with no crafting window (`CraftInWorld`, `HandWorkModels`), flaws, assembly steps, assembly in the hands (`HandAssembly`), repair, weaving, tool forms, bone, bows, skills.
 - [Drying, retting, seasoning and smoking](docs/design/drying-and-curing.md): woodpiles, retting, drying racks, smoking.
 - [Dyes: stained and dyed cloth](docs/design/dyes.md): straining mash stains a cloth, dipping cloth in berry juice dyes it, the dyed look on icons, ground models and worn garments (`Dyes`).
-- [Early building materials](docs/design/early-building.md): boughs and brush walls (`Boughs`), pole uprights, tamping (`Tamping`), dry stone (`DryStone`), daub and log wall chinking (`WallFinishes`), cob, gravel paths.
+- [Early building materials](docs/design/early-building.md): boughs and brush walls (`Boughs`), pole uprights, tamping (`Tamping`), dry stone (`DryStone`), daub and packed log wall seams (`WallFinishes`), cob, gravel paths.
 - [Farming](docs/design/farming.md): tilling, plots, sowing, crop growth, frost, overwintering grains.
 - [Fire](docs/design/fire.md): laying, lighting, fuel, ash, embers, sparks, heat-treating, fire models, food drawn on the spit and stones (`CookViews`).
 - [Footsteps](docs/design/footsteps.md): player footsteps by surface and gait, landings, other players' steps in co-op (`Footsteps`).
@@ -224,7 +224,7 @@ Systems, one file each:
 - [Inventory, off-hand and carrying](docs/design/inventory.md): hotbar, back container, wear slots, off-hand, stack sizes, stick bundles (`Bundles`), weight, setting things down on the ground and picking piles up, one or all (`GroundSpots`).
 - [Lying snow and ice](docs/design/snow-and-ice.md): lying snow, pond ice, frozen traps, snow and ice views.
 - [Maps](docs/design/maps.md): map tiers, marking, reading, the live bark and slab minimaps, wear, how a page is drawn (`MapSurface`, `MapCanvas`), named signs (`MapSigns`).
-- [Mechanical power: shafts, gears, belts and machines](docs/design/mechanical-power.md): shafts, gear boxes, clutches and rope belts carrying a mill's power to the stamp mill, threshing drum and rope walk, the clutch lifting a grinding mill's stones out of gear (`DriveTrain`, `Machines`, `DriveViews`).
+- [Mechanical power: shafts, gears, belts and machines](docs/design/mechanical-power.md): shafts, gear boxes, clutches and rope belts carrying a mill's power to the stamp mill, trip hammer, saw mill, mill bellows, threshing drum and rope walk, the clutch lifting a grinding mill's stones out of gear (`DriveTrain`, `Machines`, `DriveViews`).
 - [Mills: waterwheels and windmills](docs/design/mills.md): the waterwheel mill and post windmill grinding grain by water or wind power, their voxel models and turning parts (`Mills`, `MillViews`).
 - [Mining, fire-setting, cave-ins and crushing](docs/design/mining.md): antler pick, stone maul, cracked rock, roofs and beam frames, crushing, washing crushed ore.
 - [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow (cell by cell too), the water shader, water at its edges (half blocks, steps, falls, smooth slanted falls), tapered banks and the shallow ring, chert on the banks.
@@ -287,7 +287,7 @@ Two people work on this repository, each possibly with their own Claude session.
     The boot test uses the same logger and fails on any of these while playing.
     Both tests end by dropping what the game caches in `Engine` metadata (`tests/exit_cleanup.gd`), so a run's log ends at its summary instead of thousands of engine errors about freed materials; an error printed after the summary now is a real one.
     The smoke test also refuses a question number used twice in `docs/questions/` (`tests/smoke_question_numbers.gd`).
-  - CI also runs `tests/walk_test.gd` (the `walk` job; asked for by Block, 2026-12-21): it boots the real game on High, sprints into land not made yet and fails on any frame over 300 ms, or more than a few over 100 ms, printing the parts of the frame (`FrameTimes`) to name the culprit.
+  - CI also runs `tests/walk_test.gd` (the `walk` job; asked for by Block, 2026-12-21): it boots the real game on High, sprints into land not made yet and fails on any frame over 300 ms, or more than a few over 100 ms, printing each frame over 100 ms with its biggest parts and the parts' worst frames (`FrameTimes`) to name the culprit.
     The smoke test never timed whole frames, so freezes of seconds while walking passed it.
     Work that can land in one frame while playing (new land, columns filling, regions joining) keeps that check green; run it locally after such a change.
   - The `walk` job runs twice with the same limits (Block, 2026-12-21, question 1617): on High with every thread, and on Low held to 2 threads (`-- --preset=0 --threads=2` under `taskset -c 0,1`), a stand-in for the Minimum hardware tier that catches script work only a slow processor shows.
