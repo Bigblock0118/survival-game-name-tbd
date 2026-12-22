@@ -63,6 +63,9 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	r = RackHints.rmb_set_down(c, t, st, item, name)
 	if r != null:
 		return r
+	r = StorageHints.rmb_brine(c, t, st, item, name)
+	if r != null:
+		return r
 	r = StorageHints.rmb_put(c, t, st, item, name)
 	if r != null:
 		return r

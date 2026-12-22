@@ -103,6 +103,8 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 		return a._fail(pid, "Too far away.")
 	if JarLids.has_lid(st):
 		return a._fail(pid, JarLids.refuse(st))
+	if BrineJars.brine_l(e) > 0.0001:
+		return a._fail(pid, "The jar holds brine for salting: brine and vinegar don't go in one jar.")
 	var room := float(cfg()["brine_l"]) - vinegar_l(e)
 	if room <= 0.001:
 		return a._fail(pid, "The jar already holds all the vinegar it takes (%s)." % Units.volume(vinegar_l(e)))
