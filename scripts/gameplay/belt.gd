@@ -63,7 +63,7 @@ static func hangs(inv: Dictionary) -> Array:
 static func refuse(inv: Dictionary, st: Dictionary) -> String:
 	var b = worn_belt(inv)
 	if b == null:
-		return "Wear a belt to hang tools on it."
+		return "Wear a belt to hang tools and pouches on it."
 	var d := GameData.item(str(st["item"]))
 	var name: String = d.get("name", st["item"])
 	if str(d.get("category", "")) != "tool" and not is_pouch(str(st["item"])):

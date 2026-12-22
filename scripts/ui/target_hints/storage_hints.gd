@@ -20,6 +20,16 @@ static func rmb_pit(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 	return null
 
 
+## Right-click brine onto a storage jar: pour it in to salt meat and fish (question 2012).
+static func rmb_brine(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	if c.entity_type(t) != "storage" or not Salt.holds_brine(st):
+		return null
+	var e: Dictionary = c.entities.get_entity(int(t["id"]))
+	if not BrineJars.wants_pour(st, e):
+		return null
+	return ["RMB", "Pour the brine in: raw meat and fish salt in it with the lid on", Pickling.vinegar_l(e) <= 0.0001]
+
+
 ## Right-click onto placed storage: put the held item in.
 static func rmb_put(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if c.entity_type(t) == "storage":
