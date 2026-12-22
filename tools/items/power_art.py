@@ -876,6 +876,108 @@ def hammer_steps_preview(preview):
     print("preview", os.path.join(preview, "trip_hammer_steps_v1.png"))
 
 
+# --- what copper bar and sheet make (Block, question 1904) ----------------------
+
+def copper_nails():
+    """A small heap of square-shanked copper nails with flat heads."""
+    g = Grid(0.004)
+    lay = [(0.0, 0.0, 0.0, 1), (0.004, 0.0, 0.012, 1), (-0.004, 0.0, -0.012, 1), (0.002, 0.004, 0.006, 1), (0.0, 0.0, 0.03, 0)]
+    for (x, y, z, along_x) in lay:
+        for t in range(15):    # 6 cm shank, tapering to a point
+            w = 0.004 if t < 12 else 0.0
+            a = t * 0.004 - 0.03
+            p0 = (x + a, y, z) if along_x else (x, y, z + a)
+            g.box(p0, (p0[0] + 0.004, y + 0.004, p0[2] + 0.004), CU if t < 13 else CU_D)
+        e = -0.034
+        h0 = (x + e, y - 0.002, z - 0.004) if along_x else (x - 0.004, y - 0.002, z + e)
+        g.box(h0, (h0[0] + (0.004 if along_x else 0.012), y + 0.008, h0[2] + (0.012 if along_x else 0.004)), CU_L)   # the head
+    return g
+
+
+def copper_rivets():
+    """A pinch of short copper rivets, domed heads up."""
+    g = Grid(0.003)
+    for (x, z) in [(0, 0), (0.021, 0.006), (-0.018, 0.012), (0.006, -0.021), (-0.015, -0.015), (0.024, -0.018)]:
+        g.box((x, 0.0, z), (x + 0.003, 0.009, z + 0.003), CU)            # the shank
+        g.box((x - 0.003, 0.009, z - 0.003), (x + 0.006, 0.012, z + 0.006), CU_L)   # the domed head
+    return g
+
+
+def copper_wire():
+    """A coil of drawn copper wire, about 10 cm across."""
+    g = Grid(0.003)
+    for turn in range(3):
+        r = 0.045 - turn * 0.003
+        for n in range(160):
+            a = n / 160 * 2 * math.pi
+            col = CU_L if (n + turn * 7) % 23 == 0 else CU
+            g.put_pt((r * math.cos(a), 0.0015 + turn * 0.003, r * math.sin(a)), col)
+    return g
+
+
+def copper_pot():
+    """A pot of copper sheet riveted along a side seam and round the base,
+    with a wire bail to hang it over a fire (about 22 cm across)."""
+    v = 0.015
+    g = Grid(v)
+    R, H = 0.11, 0.165
+    nj = int(round(H / v))
+    n = int(R / v) + 2
+    wall = []
+    for i in range(-n, n):
+        for k in range(-n, n):
+            x, z = (i + 0.5) * v, (k + 0.5) * v
+            d = math.hypot(x, z)
+            if d > R:
+                continue
+            g.c[(i, 0, k)] = pick(CU_D, (i, 0, k))     # the base
+            if d > R - v:
+                wall.append((math.atan2(z, x), i, k))
+    wall.sort()
+    seam = min(wall, key=lambda w: abs(w[0] - 0.7))
+    for m, (ang, i, k) in enumerate(wall):
+        for j in range(1, nj):
+            rivet = (j == 1 and m % 3 == 0) or ((i, k) == seam[1:] and j % 2 == 0)
+            g.c[(i, j, k)] = pick(CU_L if rivet or j == nj - 1 else CU, (i, j, k))
+    for n in range(41):     # the bail
+        a = n / 40 * math.pi
+        g.put_pt((-R * math.cos(a), H + 0.06 * math.sin(a) + 0.005, 0.0), CU_D)
+    return g
+
+
+def copper_hinge_strap():
+    """A pair of copper strap hinges: a strap each with a rolled knuckle and
+    nail holes, about 30 cm long."""
+    g = Grid(0.005)
+    for z0 in (0.0, 0.05):
+        g.box((0.0, 0.0, z0), (0.3, 0.005, z0 + 0.03), CU)
+        g.box((0.0, 0.0, z0 - 0.003), (0.02, 0.02, z0 + 0.033), CU_L)      # the rolled knuckle
+        for x in (0.08, 0.16, 0.24):
+            g.c.pop((int(x / 0.005), 0, int((z0 + 0.015) / 0.005)), None)   # nail holes
+        g.box((0.27, 0.0, z0 + 0.005), (0.3, 0.005, z0 + 0.025), CU_D)    # the tapered end
+    return g
+
+
+def made_from_stock_preview(preview):
+    """What copper bar and sheet make (Block, question 1904: drawn pieces
+    and riveted vessels)."""
+    sheet = Image.new("RGBA", (1600, 1000), (226, 220, 206, 255))
+    dr = ImageDraw.Draw(sheet)
+    shots = [(copper_nails(), "Copper nails (from a bar)"), (copper_rivets(), "Copper rivets (from a bar)"), (copper_wire(), "Copper wire (from a bar)"),
+             (copper_pot(), "Riveted copper pot (two sheets and rivets)"), (copper_hinge_strap(), "Copper strap hinges (from sheet)")]
+    for n, (g, label) in enumerate(shots):
+        x, y = 20 + (n % 3) * 520, 40 + (n // 3) * 480
+        im = voxel_icons.render(centred(g), size=420, ss=2, yaw=math.radians(35), pitch=math.radians(32), lay=False, margin=0.1)
+        sheet.alpha_composite(im, (x, y))
+        dr.text((x + 10, y - 22), label, fill=(40, 32, 24, 255))
+    for n, k in enumerate(["copper_awl", "copper_fishhook"]):
+        icon = Image.open("assets/textures/items/%s.png" % k).resize((128, 128), Image.NEAREST)
+        sheet.alpha_composite(icon, (1120 + n * 220, 640))
+        dr.text((1120 + n * 220, 780), k + " (as now, also from a bar)", fill=(40, 32, 24, 255))
+    sheet.save(os.path.join(preview, "copper_from_stock_v1.png"))
+    print("preview", os.path.join(preview, "copper_from_stock_v1.png"))
+
+
 def main():
     preview = None
     if "--preview" in sys.argv:
@@ -935,6 +1037,9 @@ def main():
     # The trip hammer's drawn stock lies at its own size, in finer cells.
     kits["copper_bar"] = centred(copper_bar())
     kits["copper_sheet"] = centred(copper_sheet())
+    # What bar and sheet make (Block, question 1904).
+    for k, f in [("copper_nails", copper_nails), ("copper_rivets", copper_rivets), ("copper_wire", copper_wire), ("copper_pot", copper_pot), ("copper_hinge_straps", copper_hinge_strap)]:
+        kits[k] = centred(f())
     ground = {"_about": "Cell models of the mechanical power items lying on the ground, in voxelized.json's format (standing, no lie), merged by VoxelItems. Colours toned as VoxelShapes tones placed pieces. Made by tools/items/power_art.py; regenerate, don't hand-edit."}
     for k, d in kits.items():
         ground[k] = {"v": d["v"], "o": [round(x, 4) for x in d["o"]], "c": [c[:3] + list(toned(c[3:6])) for c in d["c"]], "src": "tools/items/power_art.py"}
@@ -983,6 +1088,7 @@ def main():
         copper_clutch_preview(parts, preview)
         stock_preview(parts, preview)
         hammer_steps_preview(preview)
+        made_from_stock_preview(preview)
 
 
 
