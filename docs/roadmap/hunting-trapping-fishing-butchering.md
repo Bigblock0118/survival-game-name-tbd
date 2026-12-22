@@ -80,7 +80,7 @@ The details are first-draft ideas, and the open choices are under "Open question
 - Spawns near a player and catch chances follow the local stock, so a valley or stream that is hunted or fished hard gives less until it recovers.
 - The field guide and inspect thoughts hint at it ("few tracks here lately").
 - It runs on the host only and keeps a few numbers per region in the save; no new art.
-- First draft built on branch `claude/project-thread-cddz0g` (`WildStocks`, design in `docs/design/wild-stocks.md`): stocks per 256 m square for deer, boar, wild goats and sheep, small game, waterfowl, furbearers and fish; wolves and bears are not counted.
+- First draft on main (PR 493; `WildStocks`, design in `docs/design/wild-stocks.md`): stocks per 256 m square for deer, boar, wild goats and sheep, small game, waterfowl, furbearers and fish; wolves and bears are not counted.
   Its open choices (square size, the numbers, whether predators' kills count) are questions 2230 to 2233.
 
 

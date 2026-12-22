@@ -1,7 +1,7 @@
 # Build report: game and fish stocks (2026-12-22)
 
 Block chose question 2210 (a): game and fish that thin out where they are hunted and fished, and recover over game weeks.
-Built on branch `claude/project-thread-cddz0g`; design in `docs/design/wild-stocks.md`.
+Merged to main in PR 493; design in `docs/design/wild-stocks.md`.
 
 - New helper `WildStocks`; numbers in `data/animals.json` "stocks" (validated by `GameData`).
 - Kills, bleed-outs, trap and net catches, live takes from box traps and pits and grabbed young take from the stock of the 256 m square they came from; kept animals and predators' kills don't.
