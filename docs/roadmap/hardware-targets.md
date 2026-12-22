@@ -56,7 +56,7 @@ Block answered questions 1611 to 1614 and 903 on cards (2026-12-21); built on `c
 - **Frame target (903):** a Graphics option for the frame rate background work fills up to, 60 fps unless changed.
 - Not measured yet: real frame rates on Block's K10 and VivoBook, which is what tells whether Low reaches 25 FPS on the Minimum tier.
 - Decided by Block (2026-12-21): Tree detail distance stays a Graphics option as built (question 1710); far bedded animals keep the standing joined mesh (question 1713).
-- Next (decided by Block, 2026-12-21, not built yet): on Low the near grass hands over to its lighter copies nearer, for example full detail to 6 m and half to 12 m (question 1711); a far animal's flat-coloured parts go on vertex colours in one shared material, checked pixel for pixel (question 1712).
+- Built (decided by Block, 2026-12-21; branch `claude/project-thread-gdkn74`, report `docs/report/2026-12-22-grass-ground-animal-answers.md`): on Low the near grass is drawn whole only to about 6 m and at half detail to about 12 m, a new Graphics option "Full grass detail to" (6 or 12 m), cutting Low's grass triangles in a view by 33 to 39 % (question 1711); a far animal's parts that differ only by colour share one surface, their colours on the vertices, so a far animal is 3 surfaces (a goose was 10) with the picture the same (question 1712).
 
 ## Test machines
 
