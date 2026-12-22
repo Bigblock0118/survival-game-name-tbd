@@ -25,11 +25,19 @@ const RECHECK_M := 0.05           # camera movement that checks the ranges again
 
 var parent: Node3D                # the batches' nodes go under this
 var range_end := 0.0              # 0: every part shown (no range)
+## Far things cast no sun shadow (Block, question 1910; ShadowReach): a
+## block's tiles further than this from the camera across the ground are
+## drawn by a second MultiMesh on ShadowReach.FAR_LAYER, so the sun's shadow
+## pass leaves them out. 0: every tile casts (one MultiMesh, as before).
+var shadow_reach := 0.0
+var tile_m := 64.0                # metres per tile edge (EntityViews.TILE)
+var _light_v := 0                 # ShadowReach.light_version the casts were last checked with
 ## Part key -> {"mesh", "material", "shadow" (GeometryInstance3D cast mode),
 ## "stride" (floats per instance: 12 transform only, 20 with colour and custom
 ## data)}, set before its first part.
 var looks := {}
-## Part key -> {tile key -> [buffer, middle of its bounds (Vector3), shown]}.
+## Part key -> {tile key -> [buffer, middle of its bounds (Vector3), shown,
+## casts (within shadow_reach, or its shadow reaches it), top of its bounds]}.
 var _parts := {}
 ## "key|block" -> MultiMeshInstance3D drawing it.
 var _nodes := {}
@@ -57,8 +65,10 @@ func set_part(tile: Vector2i, key: String, buf: PackedFloat32Array) -> void:
 		return
 	if not _parts.has(key):
 		_parts[key] = by
-	var mid := _middle(key, buf)
-	by[tile] = [buf, mid, _in_range(mid)]
+	var box := _bounds(key, buf)
+	var mid := box.get_center()
+	var top := box.end.y
+	by[tile] = [buf, mid, _in_range(mid), not _shadowed(key) or _casts(tile, top), top]
 	_mark(key, block_of(tile))
 
 
@@ -101,6 +111,13 @@ func set_range(end: float) -> void:
 	_cam = Vector3(INF, INF, INF)
 
 
+## The reach past which tiles cast no sun shadow (ShadowReach.reach_for).
+func set_shadow_reach(m: float) -> void:
+	if not is_equal_approx(m, shadow_reach):
+		shadow_reach = m
+		_cam = Vector3(INF, INF, INF)
+
+
 ## Shadow casting of part `key`'s batches.
 func set_shadow(key: String, mode: int) -> void:
 	if looks.has(key):
@@ -116,8 +133,10 @@ func update(cam: Variant) -> void:
 	var at := Vector3(INF, INF, INF)
 	if cam != null:
 		at = cam
-	if at != _cam and (cam == null or _cam.x == INF or at.distance_to(_cam) >= RECHECK_M):
+	var lv := ShadowReach.light_version() if shadow_reach > 0.0 else _light_v
+	if (at != _cam and (cam == null or _cam.x == INF or at.distance_to(_cam) >= RECHECK_M)) or lv != _light_v:
 		_cam = at
+		_light_v = lv
 		_recheck()
 	for dk in _dirty:
 		var kb: Array = _dirty[dk]
@@ -138,29 +157,57 @@ func _in_range(mid: Vector3) -> bool:
 	return range_end <= 0.0 or _cam.x == INF or _cam.distance_to(mid) <= range_end
 
 
+## Does tile `tile`, whose things reach up to `top`, cast the sun's shadows
+## from here (ShadowReach.casts_xz: within shadow_reach of the camera across
+## the ground, or toward the sun with a shadow that long)?
+func _casts(tile: Vector2i, top: float) -> bool:
+	var lo := Vector2(tile) * tile_m
+	return ShadowReach.casts_xz(_cam, lo, lo + Vector2(tile_m, tile_m), top, shadow_reach)
+
+
+## Does part `key` cast shadows at all (the scatter never does)?
+func _shadowed(key: String) -> bool:
+	return int(looks[key]["shadow"]) != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func _recheck() -> void:
 	for key in _parts:
 		var by: Dictionary = _parts[key]
+		var split := _shadowed(key)
 		for tile in by:
 			var e: Array = by[tile]
 			var on := _in_range(e[1])
-			if on != bool(e[2]):
+			var cast := _casts(tile, float(e[4])) if split else true
+			if on != bool(e[2]) or cast != bool(e[3]):
 				e[2] = on
+				e[3] = cast
 				_mark(key, block_of(tile))
 
 
-## Join block `block`'s shown tiles of part `key` into its MultiMesh.
+## Join block `block`'s shown tiles of part `key` into its MultiMesh: the
+## tiles that cast the sun's shadows into one, those past shadow_reach into
+## a second on ShadowReach.FAR_LAYER ("|far").
 func _join(key: String, block: Vector2i) -> void:
 	var nk := "%s|%d,%d" % [key, block.x, block.y]
 	var look: Dictionary = looks[key]
-	var stride: int = look["stride"]
 	var buf := PackedFloat32Array()
+	var far := PackedFloat32Array()
 	var by: Dictionary = _parts.get(key, {})
 	for tx in BLOCK:
 		for tz in BLOCK:
 			var e: Array = by.get(Vector2i(block.x * BLOCK + tx, block.y * BLOCK + tz), [])
 			if not e.is_empty() and bool(e[2]):
-				buf.append_array(e[0])
+				if bool(e[3]):
+					buf.append_array(e[0])
+				else:
+					far.append_array(e[0])
+	_fill(nk, look, buf, false)
+	_fill(nk + "|far", look, far, true)
+
+
+## Node `nk` drawing `buf` (made, refilled or freed).
+func _fill(nk: String, look: Dictionary, buf: PackedFloat32Array, far: bool) -> void:
+	var stride: int = look["stride"]
 	var mi: MultiMeshInstance3D = _nodes.get(nk)
 	if buf.is_empty():
 		if mi != null:
@@ -177,6 +224,8 @@ func _join(key: String, block: Vector2i) -> void:
 		mi.multimesh = mm
 		mi.material_override = look["material"]
 		mi.cast_shadow = int(look["shadow"])
+		if far:
+			ShadowReach.set_far(mi, true)
 		parent.add_child(mi)
 		_nodes[nk] = mi
 	var n := buf.size() / stride
@@ -185,9 +234,9 @@ func _join(key: String, block: Vector2i) -> void:
 	mi.multimesh.buffer = buf
 
 
-## The middle of the bounds of a part's instances, as the engine works them
-## out for a MultiMesh: the mesh's bounds moved by each instance, joined.
-func _middle(key: String, buf: PackedFloat32Array) -> Vector3:
+## The bounds of a part's instances, as the engine works them out for a
+## MultiMesh: the mesh's bounds moved by each instance, joined.
+func _bounds(key: String, buf: PackedFloat32Array) -> AABB:
 	var mesh: Mesh = looks[key]["mesh"]
 	var box: AABB
 	if _aabbs.has(mesh):
@@ -212,4 +261,4 @@ func _middle(key: String, buf: PackedFloat32Array) -> Vector3:
 		lo = lo.min(mc - mh)
 		hi = hi.max(mc + mh)
 		i += stride
-	return (lo + hi) * 0.5
+	return AABB(lo, hi - lo)

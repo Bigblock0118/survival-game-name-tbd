@@ -74,6 +74,10 @@ var _shadows := true
 var culling := ChunkCulling.new()  # chunks the camera can't see (question 1623)
 var cull_hidden := true           # false: every chunk drawn whatever the search says (pixel checks)
 var _cam_cc := Vector3i(-99999, -99999, -99999)   # the camera's chunk
+## Ground further than this from the camera casts no sun shadow (Block,
+## question 1910; ShadowReach): 0 casts everything (shadows off, pixel checks).
+var shadow_reach := 0.0
+var _reach_pass := ShadowReach.new()
 
 
 func _init(w: VoxelWorld) -> void:
@@ -307,7 +311,7 @@ func _process(delta: float) -> void:
 	FrameTimes.add("chunk meshes (ChunkRenderer)", t0)   # F10 report: where frame time goes
 
 
-func _process_step(_delta: float) -> void:
+func _process_step(delta: float) -> void:
 	var fp := Vector3(512.0, 0.0, 512.0)   # no focus (tests): the first 1024 m map
 	if focus_node != null and is_instance_valid(focus_node):
 		fp = focus_node.global_position
@@ -329,7 +333,9 @@ func _process_step(_delta: float) -> void:
 		_step_groups(focus_node.global_position)
 		tg = FrameTimes.lap("chunk meshes: ground groups", tg)
 		_step_culling(_camera_pos(focus_node.global_position))
-		FrameTimes.add("chunk meshes: hidden chunks", tg)
+		tg = FrameTimes.lap("chunk meshes: hidden chunks", tg)
+		_reach_pass.step(_camera_pos(focus_node.global_position), shadow_reach, _shadow_nodes, delta)
+		FrameTimes.add("chunk meshes: far shadows", tg)
 
 
 ## Metres around the focus that get meshed.
@@ -631,6 +637,24 @@ func set_view_distance(d: float) -> void:
 	for n in _pieces.values():
 		for c in (n as Node3D).get_children():
 			(c as GeometryInstance3D).visibility_range_end = d
+
+
+## Set the reach past which ground casts no sun shadow (ShadowReach.reach_for).
+func set_shadow_reach(m: float) -> void:
+	if not is_equal_approx(m, shadow_reach):
+		shadow_reach = m
+		_reach_pass.restart()
+
+
+## Every node the reach is checked on: single chunks, joined groups (their
+## shadow-only halves too) and building pieces.
+func _shadow_nodes() -> Array:
+	var out: Array = _instances.values()
+	out.append_array(groups._nodes.values())
+	out.append_array(groups._hidden_nodes.values())
+	for n in _pieces.values():
+		out.append_array((n as Node3D).get_children())
+	return out
 
 
 func set_shadows(on: bool) -> void:

@@ -24,7 +24,7 @@ static func run(t) -> void:
 	b.update(null)
 	t.check(b.node_count() == 2 and _count(b, "imp.test|0,0") == 3 and _count(b, "imp.test|1,0") == 1,
 		"a block of tiles draws its tiles' far views as one batch (%d batches)" % b.node_count())
-	var mid := b._middle("imp.test", _xfs([Vector3(10, 0, 10), Vector3(20, 0, 30)]))
+	var mid := b._bounds("imp.test", _xfs([Vector3(10, 0, 10), Vector3(20, 0, 30)])).get_center()
 	t.check(mid.is_equal_approx(Vector3(15, 2, 20)), "a part's range is measured to the middle of its instances' bounds, as the engine does (%s)" % mid)
 	# The camera's range: the first tile's middle (15, 2, 20) is 100 m from
 	# a camera at (115, 2, 20); a range of 99 m leaves it out, 101 m keeps it.

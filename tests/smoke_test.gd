@@ -460,6 +460,7 @@ func _steps() -> Array:
 		["smoke_grass_give_way", func() -> void: load("res://tests/smoke_grass_give_way.gd").run(self)],
 		["smoke_plant_fade", func() -> void: load("res://tests/smoke_plant_fade.gd").run(self)],
 		["smoke_draw_calls", func() -> void: load("res://tests/smoke_draw_calls.gd").run(self)],
+		["smoke_shadow_reach", func() -> void: load("res://tests/smoke_shadow_reach.gd").run(self)],
 		["smoke_ground_groups", func() -> void: load("res://tests/smoke_ground_groups.gd").run(self)],
 		["smoke_chunk_culling", func() -> void: load("res://tests/smoke_chunk_culling.gd").run(self)],
 		["smoke_far_nodes", func() -> void: load("res://tests/smoke_far_nodes.gd").run(self)],

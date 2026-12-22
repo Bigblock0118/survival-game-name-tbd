@@ -76,6 +76,10 @@ when this file and they disagree, they win. Keep this file in step with them
   MultiMeshes and the ground's middle-distance chunks are joined over wide
   areas (`TileBatches`, `LogBatches`, `GroundGroups`), never one per small
   group: the engine's draw step grows with draws, not triangles.
+- Far things cast no sun shadow: the sun's shadows skip
+  `ShadowReach.FAR_LAYER` (layer 15, keep it free); ground and tree batches
+  past the shadow distance plus 32 m go on it, unless they lie toward the
+  sun with a shadow long enough to reach back (`ShadowReach.casts`).
 - Mind video memory (6 GB cards): don't keep a whole copy of a mesh per
   variant on the graphics card; vary it in the shader by an instance
   parameter (tree trunk steps, `TreeGirth`). Build many small meshes indexed

@@ -73,6 +73,7 @@ func _init() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_blur = 1.5
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY   # the sky draws its own discs
+	sun.shadow_caster_mask = ShadowReach.sun_mask()   # far things cast no sun shadow (question 1910)
 	add_child(sun)
 
 
@@ -96,6 +97,7 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	var ld: Vector3 = s["light_dir"]
 	if ld.y > 0.02:
 		sun.basis = Basis.looking_at(-ld, Vector3.UP if absf(ld.y) < 0.99 else Vector3.FORWARD)
+		ShadowReach.set_light(ld)   # far things toward the light keep casting long shadows (question 1910)
 	sun.light_energy = float(s["light_energy"]) if ld.y > 0.02 else 0.0
 	# Deep in a cave the sun and moon don't reach the eye's surroundings
 	# (their shadows through thick rock can leak; question 661).

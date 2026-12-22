@@ -188,6 +188,7 @@ func _init(e: EntityManager) -> void:
 	for shape in SCATTER_SHAPES:
 		_part_mesh[shape] = _shape_mesh(shape)
 	_batches = TileBatches.new(self)
+	_batches.tile_m = TILE
 	_log_batches = LogBatches.new(self, null, marks_material())
 	_batches.set_range(view_distance + TILE * 0.75)
 	for key in TREE_PARTS:
@@ -1539,6 +1540,12 @@ func set_light_shadows(on: bool) -> void:
 	light_shadows = on
 	for l in get_tree().get_nodes_in_group(FIRELIGHT_GROUP):
 		(l as OmniLight3D).shadow_enabled = on
+
+
+## Tiles further than `m` from the camera cast no sun shadow (Block,
+## question 1910; ShadowReach.reach_for, 0: all cast).
+func set_shadow_reach(m: float) -> void:
+	_batches.set_shadow_reach(m)
 
 
 func set_shadows(on: bool) -> void:

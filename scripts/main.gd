@@ -653,6 +653,10 @@ func apply_graphics() -> void:
 	views.set_light_shadows(bool(GameSettings.get_value("graphics", "light_shadows")))
 	renderer.set_shadows(shadows)
 	views.set_shadows(shadows)
+	# Far ground and models cast no sun shadow (Block, question 1910; ShadowReach).
+	var reach := ShadowReach.reach_for(float(GameSettings.get_value("graphics", "shadow_m")), shadows)
+	renderer.set_shadow_reach(reach)
+	views.set_shadow_reach(reach)
 	player.camera.far = view + 20.0
 	player.camera.fov = float(GameSettings.get_value("graphics", "fov"))
 	GameSettings.apply_window(get_window())
