@@ -1011,7 +1011,7 @@
 						"[b]Dry stone.[/b] With rubble in hand, press C to switch between tipping it and fitting it. Fitted rubble is set stone by stone into a dry stone cell that doesn't slump, so a low wall goes up without clay or mortar. Granite, limestone, sandstone, shale, basalt and obsidian all fit. Press moss or daub into the joints (right-click one {item:sphagnum|sphagnum moss} or one {item:daub} onto a cell) to pack it: moss gives moss-packed dry stone and daub gives clay-packed dry stone, and both keep more heat in. Hold E on a dry stone cell to take the rubble back.",
 						"[b]Cob.[/b] Tread {item:clay}, {item:sand} and chopped grass together into {recipe:cob} and right-click it down like loose earth. Cob stands where you set it, so a thick earth wall goes up cell by cell and keeps heat in well. Broken down, it is loose clay again.",
 						"[b]Daub.[/b] Knead {item:clay} with chopped grass into {recipe:daub}, then right-click two onto a {item:wattle_panel}: daubed wattle keeps in far more heat than bare wattle. Taking it down gives the panel back.",
-						"[b]Log walls.[/b] Hew raw timber flat on two sides into a {recipe:wall_log} and stand it like a panel. Right-click two handfuls of {item:sphagnum} or one daub into its seams to pack the gaps in it, which keeps more heat in."
+						"[b]Log walls.[/b] Hew raw timber flat on two sides into a {recipe:wall_log} and stand it like a panel. Right-click two handfuls of {item:sphagnum} or one daub into its seams to pack the gaps in it, which keeps more heat in. Moss dries to a faded brown in the seams; daub shows as a smoothed band of tan clay."
 					]
 				},
 				{
