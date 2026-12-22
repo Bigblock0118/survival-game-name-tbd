@@ -225,7 +225,7 @@ voxel bedding | clay_pot:water	391180042
 voxel bedding | bark_tub	1894977235
 voxel bedding | mortar_stone	239768221
 voxel bedding | drying_rack	3447846019
-voxel bedding | storage_basket	476466224
+voxel bedding | storage_basket	2837016565
 voxel bedding | meat_raw	3812885151
 voxel bedding | acorns	2212675353
 voxel bedding | willow_tea	1162982021
@@ -1214,7 +1214,7 @@ beehive empty | clay_pot:water	3658937426
 beehive empty | bark_tub	1217923935
 beehive empty | mortar_stone	3921637936
 beehive empty | drying_rack	2041777110
-beehive empty | storage_basket	3551624739
+beehive empty | storage_basket	1638551382
 beehive empty | meat_raw	3698882535
 beehive empty | acorns	3514047841
 beehive empty | willow_tea	2398153933
@@ -1258,7 +1258,7 @@ beehive bees | clay_pot:water	1761757837
 beehive bees | bark_tub	3870463706
 beehive bees | mortar_stone	2013206283
 beehive bees | drying_rack	771245777
-beehive bees | storage_basket	305516286
+beehive bees | storage_basket	2697763473
 beehive bees | meat_raw	850180130
 beehive bees | acorns	3391077628
 beehive bees | willow_tea	3216744168
@@ -1302,7 +1302,7 @@ tree bee hollow shut | clay_pot:water	917358797
 tree bee hollow shut | bark_tub	3404301594
 tree bee hollow shut | mortar_stone	1458523467
 tree bee hollow shut | drying_rack	78107921
-tree bee hollow shut | storage_basket	3262055742
+tree bee hollow shut | storage_basket	2331891921
 tree bee hollow shut | meat_raw	4020483682
 tree bee hollow shut | acorns	2567471932
 tree bee hollow shut | willow_tea	2896774440
@@ -1346,7 +1346,7 @@ tree bee hollow open | clay_pot:water	3058519748
 tree bee hollow open | bark_tub	1513169233
 tree bee hollow open | mortar_stone	3129811554
 tree bee hollow open | drying_rack	335423176
-tree bee hollow open | storage_basket	1277392469
+tree bee hollow open | storage_basket	1995331528
 tree bee hollow open | meat_raw	3338415705
 tree bee hollow open | acorns	3610980883
 tree bee hollow open | willow_tea	2815486079
@@ -1390,7 +1390,7 @@ log bee nest | clay_pot:water	1344289087
 log bee nest | bark_tub	1338061068
 log bee nest | mortar_stone	652366717
 log bee nest | drying_rack	3072361987
-log bee nest | storage_basket	1239307120
+log bee nest | storage_basket	96991043
 log bee nest | meat_raw	3187114708
 log bee nest | acorns	676490734
 log bee nest | willow_tea	4016117466
@@ -1434,7 +1434,7 @@ beehive tipped | clay_pot:water	4102557950
 beehive tipped | bark_tub	3229748491
 beehive tipped | mortar_stone	3029913948
 beehive tipped | drying_rack	907815810
-beehive tipped | storage_basket	1776061775
+beehive tipped | storage_basket	240091138
 beehive tipped | meat_raw	41794707
 beehive tipped | acorns	2413647757
 beehive tipped | willow_tea	3276837113
@@ -1566,7 +1566,7 @@ vessel empty | clay_pot:water	3709743361
 vessel empty | bark_tub	3254660549
 vessel empty | mortar_stone	4047883599
 vessel empty | drying_rack	3446703765
-vessel empty | storage_basket	1537512770
+vessel empty | storage_basket	2127469909
 vessel empty | meat_raw	229150365
 vessel empty | acorns	4243476914
 vessel empty | willow_tea	2142908289
@@ -1610,7 +1610,7 @@ vessel food | clay_pot:water	1751298799
 vessel food | bark_tub	2053519667
 vessel food | mortar_stone	3524312253
 vessel food | drying_rack	4114966339
-vessel food | storage_basket	1516354736
+vessel food | storage_basket	2095106179
 vessel food | meat_raw	3456114571
 vessel food | acorns	1118883616
 vessel food | willow_tea	3905610543

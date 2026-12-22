@@ -94,7 +94,7 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		if fe.get("type", "") == "woodpile":
 			if Charcoal.wants(item, fe):
 				return Charcoal.use(a, pid, int(target["id"]), fe, addr)
-			return Woodpiles.add(a, pid, int(target["id"]), fe, addr)
+			return Woodpiles.add(a, pid, int(target["id"]), fe, addr, bool(target.get("lay", false)))   # Shift: as much as fits (question 2316)
 		if Liming.wants_paste(item, fe):
 			return Liming.paste(a, pid, int(target["id"]), fe, addr)   # lime paste rolled into a scraped hide (question 2033)
 		if fe.get("type", "") == "vessel":

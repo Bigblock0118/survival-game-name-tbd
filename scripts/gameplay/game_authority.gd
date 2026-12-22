@@ -728,6 +728,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	var st = Inventory.get_slot(inventory(pid), addr)
 	if st == null:
 		return _fail(pid, "Nothing selected to place.")
+	# Explicit back-slot action: only set a worn container down as storage.
+	# An aimed entity must not silently receive, eat or otherwise use it.
+	if addr == "back:0":
+		return Storage.set_down(self, pid, addr, target)
 	return PlaceUses.route(self, pid, addr, st, target)
 
 

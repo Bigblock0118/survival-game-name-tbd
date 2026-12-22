@@ -105,6 +105,16 @@ func _run() -> void:
 	root.push_input(_key(KEY_TAB))
 	await _frames(3)
 	_expect(main.inv_panel.visible and not player.input_enabled, "Tab opens the inventory")
+	var set_down := _button(main.inv_panel, "Set it down")
+	_expect(set_down != null and set_down.is_visible_in_tree(), "a worn basket has a visible Set it down action")
+	var tab_basket = inv["back"][0]
+	if set_down != null and tab_basket != null:
+		var keep_target: Dictionary = player.target
+		player.target = {"kind": "nothing"}
+		set_down.pressed.emit()
+		_expect(inv["back"][0] == tab_basket and main.inv_panel._back_placement.text.contains("ground"),
+			"Back-slot button refuses an invalid aim without losing the basket and tells the player why")
+		player.target = keep_target
 	main.inv_panel._on_hover("back:0")
 	print("details: ", main.inv_panel._details.text.split("\n")[0])
 	root.push_input(_key(KEY_TAB))

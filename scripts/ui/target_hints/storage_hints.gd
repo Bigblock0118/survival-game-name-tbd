@@ -40,5 +40,6 @@ static func rmb_put(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 ## Set the held container down as storage.
 static func rmb_set_down(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if Storage.is_placeable(item):
-		return ["RMB", "Set the %s down here as storage" % name, t.get("kind", "") == "voxel"]
+		var why := Storage.placement_refusal(c.authority, c.pid, item, t)
+		return ["RMB", "Set the %s down here as storage" % name if why == "" else why, why == ""]
 	return null

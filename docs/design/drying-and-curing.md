@@ -4,6 +4,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 
 - Drying and retting take **game time**.
   Green wood seasons only stacked in a woodpile (`Woodpiles`): raw timber in 48 game hours, firewood in 24, kindling and scraps in 12.
+  Right-click stacks one piece; Shift with right-click stacks as much of the held stack as fits under the pile's weight, worst stick first, and the rest stays in the hand (Block, question 2316; `Woodpiles.add(..., whole)`, from the target's Shift flag `lay` in `PlaceUses`, as fires do).
   E on a pile with one kind of wood takes a piece of it; with several kinds it opens the woodpile list (`WoodpilePanel`; asked for by Block after the 2026-12-19 playtest), one row per kind, driest first, with how far each has seasoned, where "Take 1" or "Take all" takes the chosen wood (`request_woodpile_take`, `Woodpiles.take_chosen`, which finds the row's wood by item if the pile changed meanwhile).
   Hold E, or the list's "Take the whole pile", takes everything that fits, driest first (`TakeUp.take_all`).
   Fibre rets in 24 hours only while lying on the ground; birch bark instead dries in 24 hours only hung on a drying rack (`DryingRacks`; an item's `cure_where` overrides its material's rule).

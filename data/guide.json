@@ -19,6 +19,7 @@
 						"[b]6. A real axe.[/b] Knap a {recipe:axe_head|stone axe head}, then bind head, haft and cordage into a {recipe:hafted_stone_axe|hafted stone axe}. Fold a {recipe:bark_basket|bark basket} to carry more.",
 						"[b]7. Food.[/b] Pick greens and dig roots (see {entry:wild_plants|wild plants}), gather shellfish and eggs ({entry:wild_foods|wild foods}), and set a {recipe:snare|snare} for hares ({entry:traps|traps}). Cook on a {entry:fire|fire}.",
 						"[b]8. Fire and a roof.[/b] Carve two dry fallen sticks into a {recipe:fire_drill_sticks|fire drill} (no axe needed), light a fire before the first night, and keep it fed with dry wood from dead fallen logs: nights are close to freezing. Then lean a roof over yourself (see {entry:building|building}) and gather {item:leaf_litter|leaf litter} to sleep on.",
+						"[b]Camp storage.[/b] Make a {recipe:bark_box|lidded bark box} from 3 birch bark and 2 root lashings ({recipe:root_lashing}); it holds 6 slots. Aim at bare ground and right-click it from the hotbar. Open with E and right-click materials into it. You can also aim at clear ground, open Tab and choose Set it down on your worn basket. See {entry:storage|storage}.",
 						"Stuck? Every item has a page saying where it comes from and what it makes: search this guide for its name (Ctrl+F)."
 					]
 				},
@@ -389,7 +390,8 @@
 						"{item:stick|Sticks}, {item:firewood}, {item:kindling} and {item:wood_scraps|wood scraps} of any tree bundle together, one stack each for green, dry and rotten wood. The bundle remembers each stick: inspect it to see them. Laying one down to carve takes the best stick for the job, and a fire or a woodpile takes the worst one first, so the good wood is kept for tools.",
 						"{auto:carry}",
 						"[b]Setting things down.[/b] Q sets one of what you hold down where you look, Ctrl+Q all of it you carry, from every slot: on the ground, up on a block, or onto a pile. Ctrl+Q at a pile adds everything you carry like it, whatever you hold. Each block top has four spots. Like things set on the same spot make one pile, which grows as you add to it; something different takes another spot. Long things such as spears and planks take two spots, and big hides the whole block. E takes one thing off a pile, Shift+E as many as one inventory stack holds, and hold E takes the whole pile, as much as you can carry.",
-						"Containers that you set down (boxes, storage baskets, caches) hold much more: see {entry:storage|storage}."
+						"Q drops loose items, useful for piling materials, splitting timber and retting nettles. Right-click on a suitable work surface lays craft stock as a workpiece; E chooses a recipe. Use Shift+right-click with dual-use building stock (such as clay or rubble) to craft instead of placing it. Always check the action under the crosshair.",
+						"Place a box, basket or cache with right-click on clear ground (not Q), or use Set it down next to your back slot in Tab. See {entry:storage|storage}."
 					]
 				},
 				{
@@ -763,7 +765,7 @@
 					"text": [
 						"[b]Splitting:[/b] drop {item:billet|raw timber} on the ground (Q) and hold the left mouse button on it with an axe. {auto:splitting}",
 						"[b]Kindling:[/b] hold the left mouse button with an axe or a {item:chert_flake} on {item:firewood} or a {item:stick} lying on the ground: it becomes {item:kindling} and {item:wood_scraps}.",
-						"[b]Drying:[/b] wood dries only stacked in a woodpile. Right-click {item:firewood} onto the ground to start one, then right-click any wood onto it: raw timber, firewood, kindling, scraps or sticks. {auto:woodpile} Wood in your pack, and logs lying out, don't dry.",
+						"[b]Drying:[/b] wood dries only stacked in a woodpile. Right-click {item:firewood} onto the ground to start one, then right-click any wood onto it: raw timber, firewood, kindling, scraps or sticks. Shift with right-click stacks as much of what you hold as the pile takes. {auto:woodpile} Wood in your pack, and logs lying out, don't dry.",
 						"E on a woodpile with one kind of wood takes back a piece. With several kinds on it, E opens a list of its wood, driest first, showing how far along each kind is: take one piece or all of a kind. Hold E to take the whole pile, as much as you can carry.",
 						"Rain stops a woodpile drying while it falls on it, so a pile in the open dries more slowly in a wet spell; a roof over it keeps it drying."
 					]
@@ -967,8 +969,8 @@
 					"id": "storage",
 					"title": "Storage",
 					"text": [
-						"Every container is a grid of slots. Containers you wear go on your back; others are set down: right-click one onto the ground and it keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty). Quicker: hold E on it. A big one empties into your hotbar and basket and comes up with it; a small one comes up with everything still inside.",
-						"[b]Placed storage:[/b] a {item:storage_basket}, a {item:plank_box} (planks split from raw timber with wooden wedges and a mallet), a {item:bark_box} (keeps food longer, more so sealed with pitch) and a {recipe:raised_cache} on a pole tripod that no animal can reach.",
+						"Every container is a grid of slots. Wearable baskets can also be placed as storage: aim at clear ground before opening Tab and press Set it down beside the Back slot, or move the basket to the hotbar and right-click the ground. Pull or cut tall grass first. Q only drops a loose item, not an openable store. The placed container keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty). Quicker: hold E on it. A big one empties into your hotbar and basket and comes up with it; a small one comes up with everything still inside.",
+						"[b]First camp store:[/b] the {recipe:bark_box|lidded bark box} (6 slots, 3 bark and 2 root lashings; optional pitch makes food keep longer). Later upgrade to a {item:storage_basket} (16 slots), a {item:plank_box} (20 slots; split planks from raw timber with wedges and a mallet) or a {recipe:raised_cache} on a pole tripod that no animal can reach.",
 						"[b]Racks:[/b] a {recipe:clothes_rack} (two stakes with a pole lashed across) holds clothing, belt pouches and empty baskets: garments and baskets hang over the bar and small pieces and pouches on the stakes' pegs, and wet fur and leather dry there, faster with a fire beside it. A {recipe:tool_rack} holds only tools, weapons and arrows, leaning against its high bar with their feet in the pegged low bar. Each faces you when you set it up and shows what is on it.",
 						"[b]Storage pits:[/b] dig a hole at least half a block deep, walled in on every side, and right-click birch bark or cut grass onto its floor to line it. The cool ground keeps food longer. Food keeps longest in a {entry:cellars|cellar}.",
 						"Animals raid food left alone: see {entry:raiders|raiders}.",
