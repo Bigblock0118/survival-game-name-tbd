@@ -18,6 +18,11 @@ Record decisions, status and partly built work for what the game should run on h
 
 - **These tiers replace the old "Minimum spec: an RTX 2060 with 16 GB RAM" line in `ROADMAP.md` and `CLAUDE.md` (Block, 2026-12-21).**
   Block's earlier performance target from the same day (an RTX 2060 class card on Medium to High, Kyle's PC as the measure) still stands: a GTX 1070 is close to an RTX 2060, so it now reads as the Optimum tier, and Kyle's runs are the measure for that tier.
+- **Integrated graphics (Block, 2026-12-22, on cards; from the GMKtec M8's F10 runs, `docs/report/2026-12-22-m8-f10-review.md`):**
+  ground and models well past the shadow distance stop casting into the sun's shadow map, on every preset, so nearby shadows look the same and only long low-sun shadows from far away go (question 1910);
+  the F10 report prints the game hour, the sun's height and what the shadow pass costs (question 1911);
+  on the first start, a computer with an integrated graphics card starts on Low and any other on Medium, and the player can still change it (question 1912).
+  None of the three is built yet.
 - "Mods" in the tiers is Vintage Story's wording; this game has no mod support, and none is planned yet.
 
 ## Status (2026-12-21, main `a939800`)
@@ -45,7 +50,7 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   So the average meets the tier and the stutter does not; see `docs/report/2026-12-21-kyle-f10-review.md` and questions 1850 and 1851.
 - **Between Minimum and Recommended, first measure (GMKtec M8, Radeon 660M, 2026-12-22 00:24 to 00:39 UTC, a `main` after PR 417, debugger attached, small windows):** Medium 22.7 FPS and High 17.2 FPS, held by the graphics card (36 and 47.5 ms a frame), not by the processor.
   The shadow pass is half of the card's work (about 8 million triangles); shadows off took Medium to 30.9 FPS, and the Shadow distance option saved nothing.
-  So Medium misses the Recommended tier's 30 FPS on a card of about that tier's class; see `docs/report/2026-12-22-m8-f10-review.md` and questions 1910 to 1912.
+  So Medium misses the Recommended tier's 30 FPS on a card of about that tier's class; see `docs/report/2026-12-22-m8-f10-review.md` and questions 1910 to 1912 (answered by Block, 2026-12-22, not built yet).
 - **Not measured:** real frame rates on the Minimum tier's cards, Low on the M8, any run on the M8 without the debugger, and Medium or Low on Kyle's; only Block's and Kyle's F10 runs can measure them (see "Test machines").
 
 ## Built: the Low preset trims (2026-12-21)
