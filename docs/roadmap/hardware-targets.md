@@ -18,6 +18,11 @@ Record decisions, status and partly built work for what the game should run on h
 
 - **These tiers replace the old "Minimum spec: an RTX 2060 with 16 GB RAM" line in `ROADMAP.md` and `CLAUDE.md` (Block, 2026-12-21).**
   Block's earlier performance target from the same day (an RTX 2060 class card on Medium to High, Kyle's PC as the measure) still stands: a GTX 1070 is close to an RTX 2060, so it now reads as the Optimum tier, and Kyle's runs are the measure for that tier.
+- **Integrated graphics (Block, 2026-12-22, on cards; from the GMKtec M8's F10 runs, `docs/report/2026-12-22-m8-f10-review.md`):**
+  ground and models well past the shadow distance stop casting into the sun's shadow map, on every preset, so nearby shadows look the same and only long low-sun shadows from far away go (question 1910);
+  the F10 report prints the game hour, the sun's height and what the shadow pass costs (question 1911);
+  on the first start, a computer with an integrated graphics card starts on Low and any other on Medium, and the player can still change it (question 1912).
+  None of the three is built yet.
 - "Mods" in the tiers is Vintage Story's wording; this game has no mod support, and none is planned yet.
 
 ## Status (2026-12-21, main `a939800`)
@@ -39,11 +44,21 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   The F10 report now splits video memory by kind.
   Left: 4x MSAA on High at 1440p stays, and the Anti-aliasing option can drop it on a 6 GB card, until Kyle's next F10 run (question 1680); pack tree textures are compressed with high-quality BPTC after Block saw close-up pictures, about 46 MB down to about 12 MB (question 1681; decided by Block, 2026-12-22; branch `claude/project-thread-gdkn74`); merged models stay on the card unless a 6 GB card still runs short after those two (question 1682); ground chunk meshes (question 1550). All three decided by Block, 2026-12-21.
 - **Disk:** the project is about 200 MB; nothing near the 3 GB limit yet.
-  There are no export presets: no Windows, macOS or Linux build has been made, so the game has only been played from the editor; question 1616.
+  A Windows build is made by CI on every pull request and push to main and runs on Block's PC (see "Builds and CI checks" below); macOS and Linux builds wait (question 1616).
+- **Recommended tier, first measure (ASUS VivoBook, GTX 1050, Ryzen 5 3500U, 2026-12-22 01:19 to 01:31 UTC, a `main` after PR 417, no debugger, 1600 x 900 window):** Medium 31.1 FPS on average, so the tier's 30 FPS is just met in that window and about at the line at 1080p, but the 1% low is 13.2 FPS and the worst frame 121 ms.
+  The graphics card is the first limit on Medium (23.5 ms a frame, 6.3 ms of it shadows) with the game's scripts close behind (15.8 ms, 5 times Block's PC; animals 4 ms and up to 39 ms in one frame).
+  The High run (17.2 FPS) was taken while land for the 300 m view was still loading after the switch from Medium, which used about 24 ms a frame against `FrameBudget`'s 3 to 8 ms; steady High there is probably 25 to 29 FPS.
+  See `docs/report/2026-12-22-asus-f10-review.md` and questions 1920 and 1921.
+  Decided by Block (2026-12-22, questions 1920 and 1921), not built yet: F10 splits its "animals" line into parts (senses, near steps, far steps, spawning, herds and predators), to be run on the ASUS before animal behaviour changes; and F10 waits for loading land to go idle for a few seconds (at most two minutes) before its sweep, prints how long it waited, and prints the build's commit.
 - **Optimum tier, first measure (Kyle's PC, High, 2560 x 1440, 2026-12-21 21:46 UTC, before PRs 410, 411, 416 and 417):** 80.5 FPS on average, but a 1% low of 25.9 FPS and a worst frame of 122 ms; 2,049 draws, 5.6 M triangles, 1.6 GB of video memory of 6 GB.
   The frame was held by the main thread (12.4 ms, 7.5 of it the engine's draw step), not the graphics card (9.5 ms).
   So the average meets the tier and the stutter does not; see `docs/report/2026-12-21-kyle-f10-review.md` and questions 1850 and 1851.
-- **Not measured:** real frame rates on the Minimum and Recommended tiers' cards, and Medium or Low on Kyle's; only Block's and Kyle's F10 runs can measure them (see "Test machines").
+  F10 is to list its five slowest frames with every part's time in each (question 1850, decided by Block, 2026-12-22; not built yet).
+  The shadow pass's draws on High wait for an F10 run on today's `main` before anything is cut (question 1851, decided by Block, 2026-12-22).
+- **Between Minimum and Recommended, first measure (GMKtec M8, Radeon 660M, 2026-12-22 00:24 to 00:39 UTC, a `main` after PR 417, debugger attached, small windows):** Medium 22.7 FPS and High 17.2 FPS, held by the graphics card (36 and 47.5 ms a frame), not by the processor.
+  The shadow pass is half of the card's work (about 8 million triangles); shadows off took Medium to 30.9 FPS, and the Shadow distance option saved nothing.
+  So Medium misses the Recommended tier's 30 FPS on a card of about that tier's class; see `docs/report/2026-12-22-m8-f10-review.md` and questions 1910 to 1912 (answered by Block, 2026-12-22, not built yet).
+- **Not measured:** real frame rates on the Minimum tier's cards, Low on the M8, any run on the M8 without the debugger, and Medium or Low on Kyle's; only Block's and Kyle's F10 runs can measure them (see "Test machines").
 
 ## Built: the Low preset trims (2026-12-21)
 
@@ -75,10 +90,13 @@ The machines Block has, and the tier each one stands for:
 
 - **GMKtec K10 (Intel Iris Xe, i9-13900HK, 32 GB):** the Minimum tier's integrated graphics, but Iris Xe is about twice an HD 620, so run Low at 1280 x 720 or with render scale 50 to stand in for an HD 620.
 - **ASUS VivoBook M570DD (GTX 1050 4 GB, Ryzen 5 3500U, 4 cores 8 threads):** the Recommended tier (a little faster than a GT 1030 or RX 560); run Medium.
+  First runs (Medium and High, no debugger) in `docs/benchmarks/block-asus/`; after changing preset, stand still on the new one for two minutes before F10, so land for the new view distance has finished loading.
 - **GMKtec M8 (Radeon 660M, Ryzen 5 PRO 6650H, 16 GB):** between the Minimum and Recommended tiers; run Low and Medium.
+  First runs (Medium and High, debugger attached) in `docs/benchmarks/block-m8/`; run it with `run_without_debugger.bat` so the processor's share is real.
 - **Kyle's PC (RX 5600 XT 6 GB, Ryzen 7 5800X3D, 2560 x 1440):** the Optimum tier; run High.
 - **Block's PC (RTX 4070, i7-12700F):** above every tier; useful for comparing builds, not for judging a tier.
   A thread on it can run F10 itself through Remote Control (first done 2026-12-21, asked for by Block; steps in `docs/benchmarks/block/README.md`, results in `docs/report/2026-12-21-block-pc-f10-run.md`: 85 FPS on High and 135 on Medium at `d552935f`).
+  Block's folder was tidied on 2026-12-21 (asked for by Block): the Godot exes are now in `B:\gmae dev engine\engine\`, and the pc-run clone and Git did not move; `B:\gmae dev engine\README.txt` maps the folder.
 
 Each F10 run is done after standing still for a minute, so new land has finished loading.
 
@@ -88,7 +106,8 @@ Each F10 run is done after standing still for a minute, so new land has finished
   `export_presets.cfg` has one preset, "Windows Desktop" (x86_64, the `.pck` beside the `.exe`, no console window, no signing, no resource editing), and `.github/workflows/export-windows.yml` exports it on every pull request and every push to main and keeps `StoneAndEmbers-windows.zip` as a build artifact for 14 days.
   The job fails if the export logs an error, if the `.exe` is under 50 MB or the `.pck` under 100 MB (today about 105 MB and 208 MB), if `data/items.json`, `data/blocks.json` or `assets/models/voxel_items.json` is missing, or if `tests/`, `tools/` or `docs/` went into the export.
   Data the game reads with `FileAccess` is not a resource, so `include_filter` names `*.json` and `*.txt`; tests, tools, docs and scripts for the art tools are in `exclude_filter`.
-  **Not tried on Windows:** the build was made on Linux (here and in CI) and never run on a Windows machine.
+  **Runs on Windows (Block, 2026-12-22):** the CI build of main (2026-12-22), downloaded and unzipped, starts and plays on Block's PC (RTX 4070); his F10 runs from it, without the debugger, gave 91.6 FPS on High and 124.4 FPS on Medium (question 1720).
+  Which graphics path it picked (Direct3D 12 or Vulkan) was not recorded.
   `project.godot` asks for Direct3D 12 on Windows; the export has no Direct3D 12 helper libraries beside the `.exe`, so what Godot does on a PC without them (it may use Vulkan instead, `fallback_to_vulkan`) is the first thing to look at when Block or Kyle tries it; question 1720.
   Decided by Block (2026-12-21, question 1720): Block or Kyle runs the CI build once on a Windows PC and says what happens; if it does not start, Windows is set to Vulkan or the helper libraries are added.
   The build stays a CI artifact for now (question 1721) and stays two files, the `.exe` and the `.pck`, in one zip (question 1722); both decided by Block, 2026-12-21.
@@ -98,6 +117,10 @@ Each F10 run is done after standing still for a minute, so new land has finished
   On the 4-core cloud machine Low with 2 threads gave a worst frame of 114 ms and 3 frames over 100 ms, so it passes with room, but it is closer to the limit than High.
   Headless draws nothing, so this check is about script work and loading, not about what a graphics card does on Low.
   The full Minimum tier run (option c of question 1617) stays impossible on a CI machine; Block's F10 runs on the K10 are the measure.
+- **Walk check red on main (2026-12-22, branch `claude/project-thread-t198nl`).**
+  Not one merge: the chunk queue's sort in `ChunkRenderer.stream_around` took 40 to 70 ms each time the player crossed a chunk column, and slow GitHub machines tipped over the limit; it is a packed sort now (`docs/report/2026-12-22-walk-check-stream-sort.md`).
+  The walk test prints every frame over 100 ms with its biggest parts.
+  The limits stay as they are (decided by Block, 2026-12-22, question 1890 in `docs/questions/q1890-walk-check-runners.md`): watch a few days of runs, and look again if slow CI machines still fail it.
 
 ## Plan
 

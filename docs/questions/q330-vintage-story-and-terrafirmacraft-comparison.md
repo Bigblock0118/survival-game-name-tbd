@@ -5,9 +5,12 @@ Moved here from the "Open questions" section of `ROADMAP.md` on 2026-12-18 (aske
 Raised by the Vintage Story and TerraFirmaCraft comparison (2026-12-18):
 
 330. **Stone Age suggestions from the Vintage Story and TerraFirmaCraft comparison** answered by Block (2026-12-18): **falls and sprains, one-pot stews and daub first;** the rest (mushrooms with look-alikes, crab apple and sloe, summer heat, the flint sickle, the saddle quern, resprouting stumps and saplings, the dugout canoe) follow in their milestones.
-     Not built yet.
+     Built: daub on wattle (early building materials, 2026-12-20) and the saddle quern (threshing follow-ups, 2026-12-21).
+     Not built yet: falls and sprains, one-pot stews and the rest.
 331. **Copper bridge suggestions from the comparison** answered by Block (2026-12-18): **all of them, in roadmap order:** salt, casting moulds, cold-worked native copper, readable fire heat, the streak test, an updraft kiln and lime.
-     Not built yet.
+     Built: casting moulds and cold-worked native copper (M9; see [copper working](../design/copper-working.md)).
+     Partly built: only the crucible shows its heat by colour (`Smelting.glow`); fires and hot metal don't yet.
+     Not built yet: salt, the streak test, the updraft kiln and lime.
 332. **Later-age suggestions from the comparison** answered by Block (2026-12-18): **all three soon:** spinning and weaving cloth (on the clay spindle whorls and loom weights of question 244), soaking vessels, and arsenical copper (which needs smelting, so it comes with M9).
      Spinning and weaving: first draft on branch `claude/project-thread-ojkr31` (see [later ages](../roadmap/later-ages.md); Block answered questions 570-573); soaking vessels and arsenical copper not built yet.
 333. **Where dairy and wool come from:** answered by Block (2026-12-18): **both, in order:** wild goats or sheep in the hills first (caught and kept for milk and wool), then aurochs tamed over generations once they exist.

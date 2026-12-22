@@ -293,7 +293,7 @@ It is modelled on Vintage Story–style building and includes shelter, because s
   - Dry stone: C with rubble in hand fits it as a dry stone cell that doesn't slump (`DryStone`).
   - Daub on wattle (question 90; Block, question 330: daub first): 2 daub right-clicked onto a wattle panel make daubed wattle (`WallFinishes`).
   - Log walls: a wall log hewn from raw timber stands like a panel; 2 sphagnum or 1 daub chinks it.
-    Next (decided by Block, 2026-12-21, question 1772; not built yet): a moss look and a daub look for the filled seams, as for packed dry stone, with previews first.
+    Decided by Block (2026-12-21, question 1772), previews approved and built on branch `claude/log-wall-seams`: a moss look and a daub look for the filled seams (`moss_packed_log_wall`, `clay_packed_log_wall`), as for packed dry stone; Block asked for the moss to look aged (it loses its green once placed), so the moss-packed dry stone was aged to match.
   - Sand, gravel and obsidian (Block, 2026-12-20, "Yes add those" when told they had no building use): gravel tamps into a gravel path that walks like a packed trail; clay, sand and chopped grass make cob, placed as cells that stand; obsidian fragments fit as dry stone.
   - Tamping rammer (Block, 2026-12-21, answering question 1144): a purpose-built rammer (1 raw timber, 2 sticks, 2 cordage) packs loose dirt in 1 swing, clay and gravel in 2, and packs a 2 by 2 patch of loose cells a swing (decided by Block, 2026-12-21, questions 1360 to 1364: faster, keep 5 kg, no wear, keep the two lashed handles, 2 by 2 patch).
     Built on branch `claude/project-thread-qritnm` (merged as pull request 348), then tuned on branch `claude/project-thread-7xq8n4`.
@@ -310,6 +310,7 @@ It is modelled on Vintage Story–style building and includes shelter, because s
   It cuts grass and cereal stands faster and loses less seed (question 22's "a sickle later"; both games have sickles or scythes).
 - **Saddle quern:** a sandstone slab and a handstone grind grain and acorns faster than the mortar (both games have querns).
   Sandstone slabs already lie on the fords.
+  Built with the threshing follow-ups (`Pounding`, Block, question 1488, 2026-12-21; see [threshing floors and crushing stones](../design/pounding.md)).
 - **Trees coming back:** broadleaf stumps resprout into poles over a season (coppicing), and planted acorns or hazelnuts grow slow saplings.
   Today felled forest never returns (both games grow trees from saplings).
 - **Dugout canoe:** its blocker, larger water, is gone now the river exists (see "Deferred features").
