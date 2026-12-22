@@ -147,3 +147,37 @@ static func describe(e: Dictionary) -> String:
 	if r > 0:
 		out = ("%s %d compost ready: E takes it." % [out, r]).strip_edges()
 	return out
+
+
+# --- the system registry (Systems; Block, questions 1603 and 1650) --------------
+
+## How the compost bin plugs into the shared dispatchers
+## (docs/design/system-registry.md). It has no target box lines of its own.
+static func system_hooks() -> Dictionary:
+	return {
+		"types": {TYPE: {
+			"aabb": _aabb,
+			"interact": interact,
+			"take_up": true,
+			"takes": true,
+			"use_on": _use_on,
+			"step": _step,
+			"mesh": PieceMeshes.compost_mesh,
+			"redraw": true,
+		}},
+		"place_item": [is_bin_item, set_down],
+		"clear_grass": true,   # tall grass pulled or cut first (Kyle, 2026-12-20)
+	}
+
+
+static func _aabb(e: Dictionary) -> AABB:
+	var p: Vector3 = e["pos"]
+	return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.5, 0.8))
+
+
+static func _use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String, _st: Dictionary, _target: Dictionary) -> Dictionary:
+	return add(a, pid, id, e, addr)
+
+
+static func _step(a: GameAuthority, _id: int, e: Dictionary, hours: float) -> bool:
+	return step(a, e, hours)

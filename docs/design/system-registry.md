@@ -42,12 +42,15 @@ Per system:
 - `place_on` `[wants(a, item, target) -> bool, use(a, pid, addr, target) -> Dictionary]`: its own use for an item that isn't its kit, right-clicked at a target (a rope onto a post or tree ties a rope bridge), checked just after the kits (`PlaceUses.route`, `RightClick.sends`; `Systems.wants_place_on`, `place_on`).
 - `colliders` `(entities, pos, out)`: adds its solid boxes near `pos` to `out` for the mover, after trunks and stumps (`EntityManager.colliders_near`, `Systems.add_colliders`; a rope bridge's slats and hand ropes); read only, so every client runs it for its own player.
 - `rmb_hint` `(c, t, st, item, name) -> Variant`: its right-click line, null when not its own (`RmbHints.action`).
+- `rmb_set_down` `(c, t, st, item, name) -> Variant`: its right-click line for setting its own things down, asked late, after the lines for things already placed, so a crushing stone held at a woodpile still says only wood goes there (`RmbHints.action`, `Systems.rmb_set_down_hint`; question 1650).
+- `clear_grass` `true`: its kit needs tall grass pulled or cut first where it goes (`TallGrass.placing_blocked`, `Systems.kit_needs_clear_ground`; Kyle, 2026-12-20).
 - `views` `[ViewScript]`: view helpers `EntityViews` keeps one of each (`EntityViews.system_view(script)`), with `process(delta, entities, cam_pos, has_cam)`, `is_empty()`, `forget(id)`, `clear()` and a static `prewarm()`.
 
 ## Why behaviour stays the same
 
 Each dispatcher asks the registry where the moved lines used to be (or, for a `match` on the entity type, in its `_` branch), and every registered type is its system's own, so no other check meets it earlier or later than before.
-Kit checks and right-click hints run in `_list()` order at the place the moved systems' lines were, after the sluice's.
+Kit checks and right-click hints run in `_list()` order at the place the sluice's lines were, the sluice first.
+The crushing stone's and the compost bin's kits, and ears spread on a threshing floor, used to be tried earlier in `PlaceUses.route`; `smoke_systems` checks that no item they take is wanted by any check now tried before them, so every right-click still goes where it did (question 1650).
 The tables are built once and kept in `Engine` metadata (static vars on a `class_name` script can be re-initialised).
 A type no system registered costs one dictionary lookup in the `_` branches.
 
@@ -55,8 +58,11 @@ A type no system registered costs one dictionary lookup in the `_` branches.
 
 ## Registered so far
 
+- `Sluices` (`sluice`), `Pounding` (`pounding`: threshing floors, crushing stones, querns), `Compost` (`compost`): moved in next (Block, question 1650, 2026-12-21), their lines in ten shared files replaced by the registry's; the sluice's right-click lines (panning too) keep their place by coming first in `_list()`.
+  The compost bin has no target box lines of its own (it never had), so it is the one registered type without a `hint`.
 - `Mills` (`mill`), `DriveTrain` (`drive`), `Machines` (`machine`), `JuicePress` (`juice_press`): the four newest placed systems, which caused the most conflicts.
 - `RopeLadders` (`rope_ladder`, Block, question 1560): the first system written for the registry from the start; it sets only the hooks it needs (no `takes` or `redraw`), so `smoke_systems` checks those two flags only on the four systems moved in.
 - `RopeBridges` (`rope_bridge`, Block, question 1560): the first to use `place_on` (rope onto a post or tree) and `colliders` (its deck and hand ropes are walked on).
 - `Hoists` (`hoist`, Block, question 1740): hauled by holding the left button (`work_seconds`, `work`), and its hook moves without a redraw (`restyle`).
-- Not yet: the sluice, compost bin, threshing floor and crushing stone, and the core placed things (fire, woodpile, storage, rack, mortar, vessel, trap, beehive, light), whose lines carry more special cases; see question 1650.
+- Not yet: the core placed things (fire, woodpile, storage, rack, mortar, vessel, trap, beehive, light), whose lines carry more special cases; each moves in when a branch next changes it (Block, question 1650).
+- Still named outside the registry: `TallGrass.CLEARS` (types that keep grass from growing back under them), the lightning targets and each system's own list of neighbours that block it (question 1651 makes that one shared list).

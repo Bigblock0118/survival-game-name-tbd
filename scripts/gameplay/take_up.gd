@@ -18,8 +18,8 @@ const MAX_STEPS := 400
 ## (Block, 2026-12-20). Animals, carcasses, trees and logs have their own E.
 ## Registered systems say so themselves ("take_up" in Systems: hold E
 ## repeats their E until the thing is gone).
-const TYPES := ["item", "workpiece", "fire", "woodpile", "storage", "rack", "vessel", "mortar", "compost",
-	"trap", "beehive", "sluice", "light", "pounding"]
+const TYPES := ["item", "workpiece", "fire", "woodpile", "storage", "rack", "vessel", "mortar",
+	"trap", "beehive", "light"]
 
 
 ## True when hold E would take `e` up (the player waits for the hold on
@@ -84,21 +84,15 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 			return _repeat(a, pid, id, func() -> Dictionary: return HotStones.interact(a, pid, id, e), [])
 		"mortar":
 			return _repeat(a, pid, id, func() -> Dictionary: return Mortars.interact(a, pid, id, e), [])
-		"pounding":
-			return _repeat(a, pid, id, func() -> Dictionary: return Pounding.interact(a, pid, id, e), [])
-		"compost":
-			return _repeat(a, pid, id, func() -> Dictionary: return Compost.interact(a, pid, id, e), [])
 		"trap":
 			return _repeat(a, pid, id, func() -> Dictionary: return Traps.interact(a, pid, id, e), [])
 		"beehive":
 			return _repeat(a, pid, id, func() -> Dictionary: return Bees.interact(a, pid, id, e), [])
-		"sluice":
-			return _repeat(a, pid, id, func() -> Dictionary: return Sluices.interact(a, pid, id, e), [])
 		"light":
 			return Lights.take(a, pid, id, e)
 		_:
 			if Systems.flag(str(e["type"]), "take_up"):
-				return _repeat(a, pid, id, func() -> Dictionary: return Systems.take_step(a, pid, id, e), [])   # mills, shafts, machines, the press
+				return _repeat(a, pid, id, func() -> Dictionary: return Systems.take_step(a, pid, id, e), [])   # a sluice, a threshing floor, a compost bin, mills, shafts, machines...
 	return a._fail(pid, "")
 
 

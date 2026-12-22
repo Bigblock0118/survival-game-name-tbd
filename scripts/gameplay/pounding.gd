@@ -514,3 +514,33 @@ static func describe(e: Dictionary) -> PackedStringArray:
 			var need := maxf(0.1, float(how(str(nx["item"]), str(steps[s]["key"])).get("work", 4)))
 			out.append("%s %d%%" % [str(steps[s].get("label", s)), roundi(100.0 * w / need)])
 	return out
+
+
+# --- the system registry (Systems; Block, questions 1603 and 1650) --------------
+
+## How threshing floors, crushing stones and querns plug into the shared
+## dispatchers (docs/design/system-registry.md).
+static func system_hooks() -> Dictionary:
+	return {
+		"types": {TYPE: {
+			"aabb": PoundingVoxels.aabb,
+			"interact": interact,
+			"take_up": true,
+			"takes": true,
+			"use_on": _use_on,
+			"work_seconds": swing_seconds,
+			"work": swing,
+			"hint": PoundingHints.fill,
+			"mesh": PieceMeshes.pounding_mesh,
+			"redraw": true,
+		}},
+		"place_item": [is_stone_item, set_down],
+		"clear_grass": true,   # tall grass pulled or cut first (Kyle, 2026-12-20)
+		"place_on": [wants_floor, lay_floor],   # ears spread to thresh (Block, question 1480)
+		"rmb_hint": PoundingHints.rmb_load,
+		"rmb_set_down": PoundingHints.rmb_set_down,
+	}
+
+
+static func _use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String, _st: Dictionary, _target: Dictionary) -> Dictionary:
+	return add(a, pid, id, e, addr)

@@ -8975,13 +8975,22 @@ func _test_coop(site: Vector3i) -> void:
 	authority.vitals(pid)["water"] = 55.0
 	_coop_settle(nets, apis)
 	check(absf(float(cauth.vitals(pid)["water"]) - 55.0) < 0.001, "co-op: the client's meters come from the host")
-	# Trails reach a client that joined as changes, after one whole send (question 1604).
+	# Trails reach a client that joined as changes, after one whole send (question 1604),
+	# and only near its player (question 1661): wear far from it waits until it comes near.
+	var cpos: Vector3 = authority.players[pid]["pos"]
+	var far_col := Vector2i(int(cpos.x) + int(NetInterest.NEAR_M) + 300, int(cpos.z))
 	for i in 2:
-		(authority.trails["wear"] as Dictionary)[Vector2i(-95000 - i, -95000)] = [20.0, clock.hours]
+		(authority.trails["wear"] as Dictionary)[Vector2i(int(cpos.x) + 20 + i, int(cpos.z) + 20)] = [20.0, clock.hours]
+		if i == 1:
+			(authority.trails["wear"] as Dictionary)[far_col] = [20.0, clock.hours]
 		hnet.sync._state_next.clear()
 		_coop_settle(nets, apis, 3)
-	check(cauth.trails["wear"].has(Vector2i(-95001, -95000)) and Trails.to_save(cauth.trails) == Trails.to_save(authority.trails),
-		"co-op: trail wear on the host reaches the client, whole once and then as changes")
+	var host_tr := Trails.to_save(authority.trails)
+	(host_tr["wear"] as Dictionary).erase(far_col)
+	check(cauth.trails["wear"].has(Vector2i(int(cpos.x) + 21, int(cpos.z) + 20)) and not cauth.trails["wear"].has(far_col)
+		and Trails.to_save(cauth.trails) == host_tr and hnet.interest.owes_trails(pid) == 1,
+		"co-op: trail wear on the host reaches the client near it, whole once and then as changes; far wear is kept back")
+	(authority.trails["wear"] as Dictionary).erase(far_col)
 	for i in 2:
 		(authority.trails["wear"] as Dictionary).erase(Vector2i(-95000 - i, -95000))
 	# Host pause (Block, question 88): everyone is told, and the host runs nothing for clients.

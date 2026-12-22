@@ -1619,7 +1619,7 @@ func _on_changed(id: int) -> void:
 		return   # a registered system's power or facing changed: only its speed and swing do (a mill, a machine)
 	elif e["type"] == "log" and _log_batches.has(id):
 		_spawn_node(e, false)   # joins its block again (or draws on its own if it can't)
-	elif _nodes.has(id) and (e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE, "sluice", "pounding"] or Systems.flag(e["type"], "redraw")):
+	elif _nodes.has(id) and (e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive"] or Systems.flag(e["type"], "redraw")):
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -1940,12 +1940,6 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = StorageMeshes._storage_mesh(self, e, root, mi, mat)
 		"mortar":
 			wood = PieceMeshes.mortar_mesh(self, e, root, mi, mat)
-		"pounding":
-			wood = PieceMeshes.pounding_mesh(self, e, root, mi, mat)
-		"sluice":
-			PieceMeshes.sluice_mesh(self, e, root, mat)
-		Compost.TYPE:
-			wood = PieceMeshes.compost_mesh(self, e, root, mi, mat)
 		"animal":
 			_animal_mesh(e, root, mi, mat, false)
 			root.rotation.y = float(e.get("yaw", 0.0))
