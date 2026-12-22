@@ -131,10 +131,11 @@ Each F10 run is done after standing still for a minute, so new land has finished
   `project.godot` asks for Direct3D 12 on Windows; the export has no Direct3D 12 helper libraries beside the `.exe`, so what Godot does on a PC without them (it may use Vulkan instead, `fallback_to_vulkan`) is the first thing to look at when Block or Kyle tries it; question 1720.
   Decided by Block (2026-12-21, question 1720): Block or Kyle runs the CI build once on a Windows PC and says what happens; if it does not start, Windows is set to Vulkan or the helper libraries are added.
   The build stays a CI artifact for now (question 1721) and stays two files, the `.exe` and the `.pck`, in one zip (question 1722); both decided by Block, 2026-12-21.
-- **Update button (asked for by Kyle, 2026-12-22; `docs/design/updates.md`).**
+- **Update button (asked for by Kyle, 2026-12-22; first draft on main (pull request 480); `docs/design/updates.md`).**
   The start screen has an Update button: a copy run from its project files through the playtest launcher (`tools/playtest/play_game.bat`) downloads Block's newest main from GitHub and installs it on restart, warning when old worlds won't load and that co-op needs the same version; a git clone is told to `git pull`.
   Exported builds for friends update from an unlisted link that only the game knows, and a build goes out only when Block chooses, not on every merge (decided by Kyle, 2026-12-22); the link is never in the public repository.
-  Built on the game's side; where the builds are kept and who publishes them waits on Block (question 2150), and until then exported builds say they can't update themselves.
+  Tried on Kyle's PC (2026-12-22): a source copy updated itself to main and restarted in about a minute.
+  The game's side is built; where the builds are kept and who publishes them waits on Block (question 2150), and until then exported builds say they can't update themselves.
   Open: question 2151 (the start screen checks by itself) and 2152 (the launcher in the repository).
 - **Walk check on Low with 2 threads (Block, question 1617).**
   `tests/walk_test.gd` takes `--preset=N` and `--threads=N`; the `walk` job runs it on High as before and on Low with `taskset -c 0,1` and `--threads=2`, with the same limits (no frame over 300 ms, at most 6 over 100 ms).

@@ -8,4 +8,4 @@ Design: `docs/design/updates.md`; plan: `docs/roadmap/hardware-targets.md`; open
 - Exported builds update from an unlisted link written into a build only when Block publishes it (Kyle's choice); the publishing side waits on Block (question 2150), so exported builds say they can't update themselves for now.
 - The Windows export writes its commit into `scripts/update/build_commit.txt`; `git archive` and GitHub's zips fill it in by `export-subst`.
 - No save version change.
-- Tests: new smoke step `smoke_updates` (no network).
+- Tests: new smoke step `smoke_updates` (no network); tried on Kyle's PC (Windows, 2026-12-22), where a test copy updated itself to main through the launcher in about a minute.
