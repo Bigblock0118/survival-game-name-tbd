@@ -76,6 +76,8 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Raiders`
 - `Resin`
 - `Roofs`
+- `Salt` (brine drawn at salt springs, boiled down into salt in clay pots)
+- `Salting` (salt rubbed into meat, fish and hides)
 - `SapTaps`
 - `Settling`
 - `ShaftFurnace`

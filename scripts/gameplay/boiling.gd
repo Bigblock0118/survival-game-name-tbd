@@ -210,6 +210,9 @@ static func _step_fired(e: Dictionary, dt: float) -> Array:
 	if SapTaps.holds_sap(st):
 		SapTaps.boil_down(st, boil_off(e) * heat * dt, pot["food"], out)
 		return out
+	if Salt.holds_brine(st):
+		Salt.boil_down(st, boil_off(e) * heat * dt, pot["food"], out)   # brine leaves salt (question 2011)
+		return out
 	st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - boil_off(e) * heat * dt)
 	if WaterContainers.water_l(st) <= 0.0001:
 		Liquids.empty(st)   # forget broth and the like too

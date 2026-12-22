@@ -180,6 +180,9 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Salt:** rare salt springs in world generation, and brine boiled in clay pots into salt, as in Neolithic salt boiling.
   Salted meat and fish keep far longer, and salt cures hides.
   With the pottery follow-ups (TerraFirmaCraft salts and brines food).
+  - **Chosen by Block (2026-12-22)** as the next system to build, from the ranked list of missing survival systems.
+  - **Partly built (first draft, branch `claude/project-thread-4lwzjr`, draft pull request):** salt springs on region faults with a salt crust ring, brine boiled down in fired clay pots into salt, and salt rubbed into meat, fish and hides (`docs/design/salt.md`).
+    Built to the recommended options of questions 2010 to 2012, which are on cards to Block (`docs/questions/q2010-salt.md`); next step: rebuild to his answers if they differ, then his look at the salt crust and icon previews before the pull request is marked ready.
 - **Casting moulds:** casting comes first, but no mould is planned.
   Open moulds carved in sandstone, then clay moulds fired in the pit; the mould's quality feeds the cast head's quality (both games cast into fired clay moulds).
 - **Native copper, cold-worked:** panned native copper hammered with a hammerstone and annealed in a fire into awls, fishhooks and small points, before charcoal or a furnace.

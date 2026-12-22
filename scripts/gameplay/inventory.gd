@@ -244,6 +244,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # stained and dyed cloth stays apart (Dyes)
 	if Pickling.is_pickled(a) != Pickling.is_pickled(b):
 		return false   # pickled food stays apart from fresh (Pickling)
+	if Salting.is_salted(a) != Salting.is_salted(b):
+		return false   # salted meat, fish and hides stay apart from fresh (Salting)
 	return _materials_key(a) == _materials_key(b)
 
 
@@ -576,7 +578,7 @@ static func label(st: Variant) -> String:
 	if st.has("lid"):
 		s += " (lidded)"
 	s += FirePots.tag(st)
-	s += Souring.tag(st) + Pickling.tag(st)
+	s += Souring.tag(st) + Pickling.tag(st) + Salting.tag(st)
 	return s
 
 

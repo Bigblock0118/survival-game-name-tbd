@@ -1833,6 +1833,8 @@
 			"look": {"shape": "rock", "color": [0.62, 0.4, 0.16]}},
 		"honeyed_fish": {"name": "Fish sealed in honey", "category": "food", "weight": 0.3, "stack": 8, "food": {"kcal": 175, "protein": 18, "fat": 5, "carbs": 16, "bulk": 14}, "spoil": {"keeps_h": 2160, "rots_h": 480},
 			"look": {"shape": "flake", "color": [0.8, 0.6, 0.28]}},
+		"salt": {"name": "Salt", "category": "material", "weight": 0.05, "stack": 32, "from_brine": {"_about": "Boiling brine down in a fired clay pot leaves salt (Salt.boil_down): one portion for each g grams that were in the brine; what is left over is too little to scrape out.", "g": 50.0},
+			"look": {"shape": "rock", "color": [0.9, 0.88, 0.82]}},
 		"honey_flatbread": {"name": "Honey flatbread", "category": "food", "weight": 0.12, "stack": 16, "food": {"kcal": 250, "carbs": 30, "fat": 6, "protein": 2, "water": 1, "bulk": 12}, "spoil": {"keeps_h": 168, "rots_h": 96},
 			"look": {"shape": "flake", "color": [0.74, 0.5, 0.22]}},
 		"propolis": {"name": "Bee glue (propolis)", "category": "food", "weight": 0.02, "stack": 32, "sealant": true, "heal": 10,

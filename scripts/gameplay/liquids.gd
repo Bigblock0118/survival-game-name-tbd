@@ -21,8 +21,8 @@ const MEAD := "mead"
 const BREW_KEYS := ["brew_h", "brew_kcal", "brew_combs"]
 ## Stack keys that hold an amount of something dissolved in the liquid and
 ## split with it when it is poured: birch sap's syrup content (SapTaps) and
-## the food boiled out into broth (FoodLiquids).
-const SHARED_KEYS := ["sugar_l", "broth_kcal"]
+## the food boiled out into broth (FoodLiquids) and brine's salt (Salt).
+const SHARED_KEYS := ["sugar_l", "broth_kcal", "salt_g"]
 ## Stack keys that hold the game hour a liquid was made, mixed by litres when
 ## it is poured: birch sap (SapTaps) and pressed juice (Juicing) ferment by it.
 const AGE_KEYS := ["sap_h", "juice_h"]

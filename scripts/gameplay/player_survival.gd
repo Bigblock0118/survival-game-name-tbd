@@ -272,6 +272,8 @@ static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	var iced := Ice.fill_refuse(a, pid, mc)
 	if iced != "":
 		return a._fail(pid, iced)
+	if Salt.is_brine_water(a.world, mc.x >> 1, mc.z >> 1):
+		return a._fail(pid, Salt.refuse_drink())   # a salt spring (question 2010)
 	var hy := Survival.cfg("hydration")
 	var now: int = a.now_ms.call()
 	if now - int(a.players[pid]["last_sip"]) < int(float(hy["sip_seconds"]) * 1000.0 * 0.9):
