@@ -85,8 +85,8 @@ static func ripe(a: GameAuthority, e: Dictionary) -> bool:
 static func reap_plants(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	var tool := str(a.held_tool(pid)[0])
 	var res := Gathering.gather_plant(a, pid, id, e)
-	if not res.get("ok", false):
-		return res
+	if not res.get("ok", false) or res.get("action", "") == "weed":
+		return res   # E on a weedy growing crop pulls weeds (question 2211)
 	var c := cfg()
 	var species := str(e["species"])
 	var crop := bool(e.get("crop", false))

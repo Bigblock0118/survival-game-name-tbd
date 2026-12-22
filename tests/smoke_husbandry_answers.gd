@@ -169,7 +169,7 @@ static func _manure(t, a: GameAuthority, w: VoxelWorld, site: Vector3i, inside: 
 	if not tillable:
 		return
 	# Tilling that ground gives a richer plot than the soil alone.
-	var soil_nut := float(Soil.traits(w, gb.x, gb.z).get("nutrients", 0.5))
+	var soil_nut := float(SoilNutrients.soil_levels(w, gb)["n"])
 	var dung := Husbandry.dung_at(a, gb)
 	var old := w.get_block_raw(gb.x, gb.y, gb.z)
 	var above := w.get_block_raw(gb.x, gb.y + 1, gb.z)
@@ -182,8 +182,8 @@ static func _manure(t, a: GameAuthority, w: VoxelWorld, site: Vector3i, inside: 
 				print("   till refused: ", r.get("reason", ""))
 			break
 	var tilled := Farming.is_tilled(w.get_block(gb.x, gb.y, gb.z))
-	t.check(tilled and float(Farming.plot(a, gb)["nut"]) > soil_nut + dung * 0.5,
-		"tilling ground a pen stood on gives a richer plot (nutrients %.2f, soil %.2f)" % [float(Farming.plot(a, gb).get("nut", 0.0)), soil_nut])
+	t.check(tilled and float(Farming.plot(a, gb).get("n", 0.0)) > soil_nut + dung * 0.5,
+		"tilling ground a pen stood on gives a richer plot (nitrogen %.2f, soil %.2f)" % [float(Farming.plot(a, gb).get("n", 0.0)), soil_nut])
 	if tilled:
 		a.give(1, "manure", 1)
 		var addr: String = t._addr_of("manure")

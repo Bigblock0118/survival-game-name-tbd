@@ -23,7 +23,11 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 			c.authority.players.get(c.pid, {}).get("camp"))
 		b.acts.append(["Hold E", camp_hint[0], camp_hint[1]])
 	if Farming.is_tilled(bm):
-		b.info = Farming.reading(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
+		var pb := Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1)
+		b.info = Farming.reading(c.authority, pb)
+		var weed := Weeds.at(c.authority, pb)
+		if Weeds.shows(weed):
+			b.acts.append(["E", "Pull the weeds by hand (%d%%)" % roundi(weed * 100.0), true])
 	var grass_g := TallGrass.at_block(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
 	if grass_g >= 0.0:
 		b.title = "Tall grass on %s" % VoxelDefs.material_name(bm).to_lower()
