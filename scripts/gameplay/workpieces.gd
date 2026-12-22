@@ -463,6 +463,8 @@ static func stage_variant(a: GameAuthority, pid: int, sg: Dictionary) -> Diction
 				v["glue"] = alt["glue"]
 			if alt.has("flag"):
 				v["flag"] = alt["flag"]   # stuffed with down instead of grass
+			if alt.has("bonus"):
+				v["bonus"] = alt["bonus"]   # nailed or wired with copper instead of lashed (question 1905)
 			return v
 	return sg
 
