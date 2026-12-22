@@ -124,6 +124,11 @@ static func is_pouch(item_id: String) -> bool:
 	return GameData.item(item_id).has("pouch")
 
 
+## The heaviest single item a pouch takes (kg).
+static func pouch_max_kg(item_id: String) -> float:
+	return float((GameData.item(item_id).get("pouch", {}) as Dictionary).get("max_item_kg", 0.0))
+
+
 ## Every slot of the pouches on the worn belt, as [loop, slot] pairs in loop
 ## order: "pouch:N" is the Nth of these.
 static func pouch_slots(inv: Dictionary) -> Array:
