@@ -94,6 +94,7 @@ The proposal keeps it light, as the expansion direction asks, and pays nothing p
 
 - **Decided by Block (question 2265, 2026-12-22):** people can be hurt and fight back, and raids go both ways: a settlement can raid players, and players can raid a settlement.
   How fighting and raids work is questions 2270 to 2275 (`docs/questions/q2270-settlement-raids.md`): what makes a settlement raid, how people fight, raids while no player is near, what raiders are after, what raiding a settlement gives and costs, and one life worlds and co-op.
+  - **What makes a settlement raid (Block, question 2270, 2026-12-22):** only causes players can see and change: low standing (after a theft or a raid of theirs), or a hungry season when a player's camp nearby holds plenty; they warn first (gestures, a sign left at the camp), and raid at most once a season.
 - The trade window shows their view of an offer as a balance bar (Block, question 2267); whether people also gesture (the emote gestures co-op players have) or speak a few lines is not decided yet.
 - Names, clothes and buildings follow the age and the land (longhouses on loess plains, tents in the north), never a fantasy race or a real modern people.
 

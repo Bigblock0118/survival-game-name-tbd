@@ -6,6 +6,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
 2270. **What makes a settlement raid players?** Options: (a) **only causes players can see and change: low standing (after a theft or a raid of theirs), or a hungry season when a player's camp nearby holds plenty; they warn first (gestures, a sign left at the camp), and raid at most once a season** (recommended: raids follow from what players do, and can be headed off by trade or a gift); (b) the same, plus now and then at random; (c) only in revenge for a raid or killing.
+      **Answered by Block (2026-12-22, on a card): (a), only causes players can see and change, warned first, at most once a season.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
 
 2271. **How do people fight?** Options: (a) **with the weapons of their age, the same as players' (clubs, spears, throwing sticks, then bows and copper), about as strong as a player, and like animals they break off and flee when badly hurt; their strikes use the same paths as players' (`Hunting`, `Thrust`)** (recommended: fair, readable, and little new code); (b) tougher than a player, so a raid is something to avoid; (c) weaker than a player.
 
