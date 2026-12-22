@@ -195,7 +195,8 @@ Rain comes with weather.)
   Found: a stick or piece of firewood burns about 12 game minutes (24 real seconds) and raw timber 90 (3 real minutes) for birch; embers last 1 game hour, then the fire needs relighting from tinder; only the target box shows the wood left.
   **Decided (Block, 2026-12-22, question 2303):** Shift with right-click puts the whole stack in hand on a fire; a plain right-click still adds one piece. Not built yet.
   **Decided (Block, 2026-12-22, question 2302):** the fire shows its fuel: the wood drawn in it shrinks as it burns (three looks), its flames and light drop for the last 15 game minutes, players within 12 m are told "The fire is burning low" at 15 game minutes left, and the target box counts wood waiting, says when wind burns it faster, gives the wood's weight and the right embers time on a hearth. Not built yet.
-  Open: questions 2300 and 2301 (thick wood burning longer, longer embers and banking under ash), in `docs/questions/q2300-fire-upkeep.md`.
+  **Decided (Block, 2026-12-22, question 2300):** all wood burns twice as long (`hours_per_kg` 1.0 in `data/fire.json`): a birch stick or piece of firewood about 24 game minutes, raw timber 3 game hours. Not built yet.
+  Open: question 2301 (longer embers and banking under ash), in `docs/questions/q2300-fire-upkeep.md`.
   Next step: build what Block chooses on its own branch.
 - **Flint and pyrite sparks (decided by Block, 2026-12-16):** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou.
   Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops).

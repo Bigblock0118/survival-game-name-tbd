@@ -13,6 +13,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Kilns, pit firing and smelting count hours of fire, so they would need less raw timber too; charcoal stays as it is.
       (b) Everything burns twice as long (`hours_per_kg` 1.0): simpler, sticks too, but splitting stays worth nothing in burn time.
       (c) Leave the burn times and rely on questions 2301 to 2303.
+      **Answered by Block (2026-12-22, on a card): (b), every piece burns twice as long (`hours_per_kg` 1.0): birch sticks and firewood about 24 game minutes, raw timber 3 game hours. NEEDS CODE.**
 2301. **What should happen when a fire is left too long?**
       Now its embers last 1 game hour (2 real minutes; 1.5 on shale paving, 2 on fireclay bricks), then it is out and needs tinder, kindling and the drill again.
       Options:
