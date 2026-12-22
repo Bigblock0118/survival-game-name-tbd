@@ -24,5 +24,6 @@ When a branch changes this system, it updates this file in the same pull request
 - A stew stack eats by its own values (`Stews.food_of_stack`, passed to `Survival.refuse_eat` / `eat` / `describe_food`), from a bowl like porridge (`eat_from_bowl`), and keeps a day (`spoil` on the item).
   Stacks of stew merge only with the same values and parts (`Stews.same` in `Inventory.same_kind`).
 - Look: the stew icon is the porridge bowl of Block's sheet 08 with broth and pieces (`tools/items/stew_art.py`, which also writes its ground model).
+  Block approved both looks from the previews (2026-12-22).
   A clay pot on the fire shows what it holds in its neck (`PotContents`, from `FireMeshes._fire_rest_pots`): water (white flecks when boiling), broth, a thin stew with pieces in the colours of its parts, or a thick stew with lumps; one shared voxel mesh per look.
 - Co-op: the pot and its entries live in the fire entity and stews are inventory stacks, so they sync on the existing paths; no new `request_*`.
