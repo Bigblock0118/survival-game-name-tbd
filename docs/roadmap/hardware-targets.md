@@ -121,6 +121,9 @@ Each F10 run is done after standing still for a minute, so new land has finished
   Not one merge: the chunk queue's sort in `ChunkRenderer.stream_around` took 40 to 70 ms each time the player crossed a chunk column, and slow GitHub machines tipped over the limit; it is a packed sort now (`docs/report/2026-12-22-walk-check-stream-sort.md`).
   The walk test prints every frame over 100 ms with its biggest parts.
   The limits stay as they are (decided by Block, 2026-12-22, question 1890 in `docs/questions/q1890-walk-check-runners.md`): watch a few days of runs, and look again if slow CI machines still fail it.
+- **Low walk check red on main: water and dam ponds in new land (2026-12-22, branch `claude/project-thread-aku296`).**
+  Every failure was one frame of 400 to 740 ms at the same spot on the walk path, about (200, 31, 160): a beaver dam laid in a column just filled 200 m ahead woke water flow and its pond, and both filled the land round it on the main thread, where a fill can wait behind a background region's workers.
+  Water flow and dam ponds now leave land not filled yet to the worker threads and carry on once it is filled (`docs/report/2026-12-22-water-dam-wait.md`); what the water does is unchanged.
 
 ## Plan
 

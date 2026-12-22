@@ -314,6 +314,7 @@ func _steps() -> Array:
 		["smoke_frame_budget", func() -> void: load("res://tests/smoke_frame_budget.gd").run(self)],
 		["smoke_water_power", func() -> void: load("res://tests/smoke_water_power.gd").run(self)],
 		["smoke_dams", func() -> void: load("res://tests/smoke_dams.gd").run(self)],
+		["smoke_water_wait", func() -> void: load("res://tests/smoke_water_wait.gd").run(self)],
 		["smoke_mills", func() -> void: load("res://tests/smoke_mills.gd").run(self, _find_flat_site(520, 380))],
 		["smoke_power", func() -> void: load("res://tests/smoke_power.gd").run(self, _find_flat_site(560, 440))],
 		["smoke_spin_parts", func() -> void: load("res://tests/smoke_spin_parts.gd").run(self)],
