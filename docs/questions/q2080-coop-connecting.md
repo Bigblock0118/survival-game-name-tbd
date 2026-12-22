@@ -10,6 +10,7 @@ The messages now say what to check (`JoinHelp`, `docs/design/coop.md`); these ar
      (a) Add a "Open the port on my router (UPnP)" switch to hosting, on by default, saying in the Co-op panel whether the router agreed (recommended).
      (b) Leave port forwarding to the host, with the steps in the field guide.
      (c) Leave it as it is.
+     **Answered by Block (2026-12-22, on a card): (a), a "Open the port on my router (UPnP)" switch for hosting, on by default, the Co-op panel saying whether the router agreed.** Not built yet.
 2081. **The Host address box starts at `127.0.0.1`**, which is the joining player's own computer, so a player who doesn't change it can't join anyone.
      (a) Start it empty, or with the last address joined, and say "type the host's address" if Join is pressed with it empty (recommended).
      (b) Leave it: the failed join now says that address is this computer.
