@@ -23,3 +23,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2275. **How do raids and fighting fit one life worlds and co-op?** The host runs fights, as it runs wolves.
       Options: (a) **a death in a raid counts like any death (out for good in a one life world); in co-op a raid on a camp comes for the players near it, and its standing loss falls on whoever raided or stole** (recommended: no special rules); (b) people never kill in one life worlds, only take and drive off; (c) raids are off in one life worlds.
+      **Answered by Block (2026-12-22, on a card): (a), no special rules.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.

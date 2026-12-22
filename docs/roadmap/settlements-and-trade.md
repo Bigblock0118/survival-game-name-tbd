@@ -15,10 +15,11 @@ The feature expansion direction (`docs/roadmap/feature-expansion.md`, Block, 202
 The outside comparison suggested discovering small settlements or founding your own, with NPC farmers, smiths, hunters, traders and builders.
 Settlements would have needs (food, fuel, tools, shelter) that players can supply, so they grow, specialise and trade along routes, which gives a reason to make goods in bulk.
 
-## Proposed design (planning draft, 2026-12-22; nothing here is decided)
+## Design (planning draft, 2026-12-22)
 
-This section is a proposal written for Block and Kyle to react to.
-Every choice in it is one of the questions 2260 to 2275 (`docs/questions/q2260-settlements-and-trade.md`), and stays a proposal until one of them answers it.
+This section began as a proposal for Block and Kyle to react to.
+Block answered every one of its questions, 2260 to 2275, on 2026-12-22 (`docs/questions/q2260-settlements-and-trade.md`, `docs/questions/q2270-settlement-raids.md`); the lines marked "Decided by Block" are his choices, and the rest is the proposal that goes with them, to be checked again as each step is built.
+Numbers (people drawn, worth per item, how fast standing moves) are set when building starts.
 It follows the rules every system follows: realism first, lightweight simulation, co-op ready, and the Low hardware tier.
 
 ### What it is for
@@ -100,6 +101,7 @@ The proposal keeps it light, as the expansion direction asks, and pays nothing p
   - **Raids while no one is near (Block, question 2272, 2026-12-22):** people raid a camp only while a player is near it (awake or asleep there, waking them); a camp nobody is near is never raided by people, though animal raiders still take food from storage as now (`Raiders`).
   - **Raiding a settlement (Block, question 2274, 2026-12-22):** only standing with the raided settlement falls; the other settlements don't hold it against the raider.
     Its stores (ordinary placed storage) can be taken, its people fight back, and a raided settlement loses people or moves away (question 2269).
+  - **One life worlds and co-op (Block, question 2275, 2026-12-22):** no special rules: a death in a raid counts like any death (out for good in a one life world); in co-op a raid on a camp comes for the players near it, and its standing loss falls on whoever raided or stole; the host runs the fight, as it runs wolves.
 - The trade window shows their view of an offer as a balance bar (Block, question 2267); whether people also gesture (the emote gestures co-op players have) or speak a few lines is not decided yet.
 - Names, clothes and buildings follow the age and the land (longhouses on loess plains, tents in the north), never a fantasy race or a real modern people.
 
@@ -122,17 +124,10 @@ Each step needs its art (people's clothes, tents, longhouses, the trade window) 
 
 ## Still to decide
 
-Questions 2260 to 2269 (`docs/questions/q2260-settlements-and-trade.md`), asked a few at a time:
+Every planning question, 2260 to 2275, is answered (Block, 2026-12-22).
+Left open, to ask when its step is built:
 
-- 2260: answered by Block (bands from the start, later peoples by progress).
-- 2261: answered by Block (world-made only, founding asked again later).
-- 2262: answered by Block (barter, learn, supply needs).
-- 2263: answered by Block (need and goodwill, in a trade window).
-- 2264: answered by Block (routines near players, catch-up).
-- 2265: answered by Block (can be hurt, raids both ways).
-- 2266: answered by Block (own standing, a small shared part).
-- 2267: answered by Block (a balance bar in the trade window).
-- 2268: answered by Block (after the M8 copper bridge).
-- 2269: answered by Block (grow with supply, shrink with hardship or raids).
-
-Questions 2270 to 2275 (`docs/questions/q2270-settlement-raids.md`) follow from question 2265: how fighting and raids work.
+- Whether people also gesture (the emote gestures) or speak a few lines, beside the trade window's balance bar (question 2267 settled only the bar).
+- Founding a settlement at a player's camp, asked again after the first steps are built (question 2261).
+- The numbers: people drawn near a player, worth per item, how fast need, standing and goodwill move, raid strength.
+- Art for people, tents, longhouses and the trade window, shown to Block as previews first.
