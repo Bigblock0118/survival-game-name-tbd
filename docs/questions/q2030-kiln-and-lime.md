@@ -21,6 +21,7 @@ The design is in `docs/design/kiln-and-lime.md`.
       As built, it is safe to carry and keeps in the rain.
       Options: (a) keep as built; (b) quicklime left in the rain, or carried into deep water, slakes by itself into lime putty (and a stack of it soaked on the ground is lost as a white smear); (c) as (b), and slaking it in your hands, or swimming with it, burns you a little.
       Recommended: (b), so it has to be kept dry, as in a lidded jar or under a roof.
+      **Answered by Block (2026-12-22, on a card): (a), keep as built: quicklime is safe to carry and keeps in the rain.**
 2035. **First-draft numbers:** the kiln fires pots in 3 game hours of steady fire (embers count half), cracks them 0.35 times as often as a pit, and burns limestone in 6 hours at full heat; limewash cuts food spoiling by 15% and raiders to 0.4 times; limewater dehairs in 48 hours, paste in 24, with the grain a little better (quality × 1.08) than scraping.
       Options: (a) keep until a playtest; (b) change some now.
       Recommended: (a).
