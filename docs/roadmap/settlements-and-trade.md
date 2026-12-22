@@ -7,7 +7,8 @@ Record decisions, status and partly built work for this part of the plan here.
 
 Block chose to **start planning NPC villages, settlements and trade now** (question 2216, 2026-12-22, from the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`).
 Planning first: nothing is built, and no milestone or build order is set yet.
-The feature expansion direction (`docs/roadmap/feature-expansion.md`, Block, 2026-12-22) lists settlements last among its proposals; question 2216 starts the planning now, and when building starts is question 2268.
+The feature expansion direction (`docs/roadmap/feature-expansion.md`, Block, 2026-12-22) listed settlements last among its proposals; question 2216 started the planning now.
+**Decided by Block (question 2268, 2026-12-22):** building starts after the M8 copper bridge with the first step (Stone Age bands and barter), and each later step comes with its age.
 
 ## The idea as raised
 
@@ -99,7 +100,9 @@ Question 2264 asks whether that is enough life, or whether people should really 
 A settlement that is supplied through hard times grows over the years (a new family, a new longhouse, a specialist such as a potter or a smith), and one that is neglected through a hard winter loses people or moves away (question 2269).
 That gives players' trade a lasting mark on the world without simulating anyone in detail.
 
-## Proposed build order (not decided; question 2268)
+## Proposed build order (when: decided by Block, question 2268; the steps themselves are a proposal)
+
+Step 1 starts after the M8 copper bridge; each later step comes with its age.
 
 1. **Bands and barter:** a Stone Age band camp or two per region, people drawn near players with routines, barter on the trade mat, needs and goodwill, catch-up by season, save and co-op.
 2. **Learning:** techniques taught by bands, joined with the journal and the old work sites.
@@ -121,5 +124,5 @@ Questions 2260 to 2269 (`docs/questions/q2260-settlements-and-trade.md`), asked 
 - 2265: whether people can be harmed, and what bad conduct costs.
 - 2266: whether co-op players share standing.
 - 2267: how people say what they want.
-- 2268: where it goes in the plan.
+- 2268: answered by Block (after the M8 copper bridge).
 - 2269: whether settlements grow and shrink with supply.

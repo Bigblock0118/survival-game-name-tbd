@@ -168,7 +168,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Camps as respawn points (asked for by Block, 2026-12-20)](docs/roadmap/m6-camp-respawn.md)
 - [M8: Copper bridge](docs/roadmap/m8-copper-bridge.md)
 - [Later ages](docs/roadmap/later-ages.md)
-- [Settlements, NPC people and trade (planning; Block, question 2216, 2026-12-22)](docs/roadmap/settlements-and-trade.md)
+- [Settlements, NPC people and trade (planning; Block, question 2216, 2026-12-22; first step after M8, question 2268)](docs/roadmap/settlements-and-trade.md)
 - [Co-op (moved to the end of the plan; decided by Block)](docs/roadmap/coop-full.md)
 
 ### Not yet in a milestone
