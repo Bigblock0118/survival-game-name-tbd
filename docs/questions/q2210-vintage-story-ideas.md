@@ -46,3 +46,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2218. **Later-age engineering from the comparison?** Carts and wheelbarrows, pack animals, wells, and keeping deep mines aired and drained are not in the plan.
       Options: (a) **list them as suggestions under later ages (wheels with bronze tools, pack animals with tamed animals, wells and mine air and water with iron), not decided** (recommended); (b) leave them out.
+      **Answered by Block (2026-12-22, on a card): (a), list them as later-age suggestions.** Recorded in `docs/roadmap/later-ages.md`.

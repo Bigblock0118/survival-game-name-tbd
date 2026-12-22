@@ -5,6 +5,7 @@ It read the README, `ROADMAP.md`, `REPORT.md` and some milestone files, and the 
 Each idea was checked against main `1860e78e`, the files in `docs/roadmap/`, `docs/design/` and `docs/questions/`, and the six open pull requests (451, 465, 468, 477, 479, 480).
 It builds on the earlier comparisons rather than redoing them: the 2026-12-18 Vintage Story and TerraFirmaCraft comparison (questions 330 to 333) and the 2026-12-22 ranking of missing survival systems, from which Block picked stews, salt, mushrooms and poisoning, the kiln and lime, the flint sickle and cheese.
 No game code changed; the ideas worth asking about are questions 2210 to 2218 (`docs/questions/q2210-vintage-story-ideas.md`).
+Block answered all nine on cards the same evening; the answers are recorded in that file and in each part's plan file.
 
 ## Verdict in short
 
