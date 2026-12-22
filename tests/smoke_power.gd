@@ -35,7 +35,7 @@ static func run(t, site: Vector3i) -> void:
 
 
 static func _numbers(t) -> void:
-	for rid in ["line_shaft", "gear_box", "belt_pulley", "drive_clutch", "stamp_mill", "saw_mill", "mill_bellows", "trip_hammer", "threshing_drum", "rope_walk_jack", "copper_shaft", "copper_gear_box"]:
+	for rid in ["line_shaft", "gear_box", "belt_pulley", "drive_clutch", "stamp_mill", "saw_mill", "mill_bellows", "trip_hammer", "threshing_drum", "rope_walk_jack", "copper_shaft", "copper_gear_box", "copper_clutch", "copper_belt_pulley"]:
 		var r := GameData.recipe(rid)
 		t.check(not r.is_empty() and str(r["output"]) == rid, "%s has a recipe" % rid)
 		if r.is_empty():
@@ -63,6 +63,12 @@ static func _numbers(t) -> void:
 	t.check(DriveTrain.carries_w(cs) >= 4.0 * DriveTrain.carries_w(ws) and DriveTrain.carries_w(cg) == DriveTrain.carries_w(cs),
 		"cast copper shafts and gears carry far more than wooden ones (%.0f W against %.0f W)" % [DriveTrain.carries_w(cs), DriveTrain.carries_w(ws)])
 	t.check(DriveViews._metal(cs) == ".copper" and DriveViews._metal(cg) == ".copper" and DriveViews._metal(ws) == "", "copper pieces draw their copper parts")
+	# Block, question 1737 (d): copper clutches and pulleys too, so a whole run carries 15 kW.
+	var cc := {"type": DriveTrain.TYPE, "kind": DriveTrain.kind_of_item("copper_clutch"), "stack": Quality.make_stack("copper_clutch")}
+	var cp := {"type": DriveTrain.TYPE, "kind": DriveTrain.kind_of_item("copper_belt_pulley"), "stack": Quality.make_stack("copper_belt_pulley")}
+	t.check(DriveTrain.is_drive_item("copper_clutch") and DriveTrain.is_drive_item("copper_belt_pulley") and str(cc["kind"]) == "clutch" and str(cp["kind"]) == "pulley"
+		and DriveTrain.carries_w(cc) == DriveTrain.carries_w(cs) and DriveTrain.carries_w(cp) == DriveTrain.carries_w(cs), "copper clutches and pulleys carry as much as copper shafts")
+	t.check(DriveViews._metal(cc) == ".copper" and DriveViews._metal(cp) == ".copper", "copper clutches and pulleys draw their copper parts")
 	t.check(Machines.lays_at_once(4.0) == 1 and Machines.lays_at_once(12.0) == 3 and Machines.lays_at_once(13.9) == 3,
 		"a rope walk lays one rope for every 4 m of walk")
 
@@ -573,7 +579,7 @@ static func _clear_clutch(t, a: GameAuthority, mid: int, cid: int, sid: int) -> 
 static func _views(t) -> void:
 	DriveViews.prewarm()
 	for key in ["bearings", "shaft", "gear.frame", "gear.cog", "pulley.wheel", "rope", "stamp.frame", "stamp.cams", "stamp.stem",
-			"shaft.copper", "gear.cog.copper", "thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "saw.frame", "saw.crank", "saw.sash", "saw.log", "bellows.frame", "bellows.cams", "bellows.top", "trip.frame", "trip.cams", "trip.helve", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
+			"shaft.copper", "gear.cog.copper", "pulley.wheel.copper", "clutch.rod.copper", "clutch.shaft.copper", "clutch.collar.copper", "thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "saw.frame", "saw.crank", "saw.sash", "saw.log", "bellows.frame", "bellows.cams", "bellows.top", "trip.frame", "trip.cams", "trip.helve", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
 		var m := DriveViews.part_mesh(key)
 		t.check(m != null and m.get_surface_count() == 1, "the power part %s is one voxel mesh" % key)
 	t.check(DriveViews.part_mesh("shaft") == DriveViews.part_mesh("shaft"), "power parts are built once and shared")

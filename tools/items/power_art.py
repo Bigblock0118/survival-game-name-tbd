@@ -59,6 +59,8 @@ def shaft_rod():
 # and a raised band (so its turning shows); a copper gear box keeps the
 # wooden frame round a cast copper cog wheel and pinion.
 CU = [(186, 112, 62), (176, 104, 56), (194, 120, 68)]
+CU_L = [(222, 164, 108), (214, 156, 100)]   # filed bright: a copper clutch's sliding half
+CU_LD = [(196, 136, 84)]
 CU_D = [(146, 84, 46)]
 
 
@@ -133,9 +135,10 @@ def gear_cog():
     return g
 
 
-def pulley_wheel():
+def pulley_wheel(wheel=None, rim=None, axle=None):
     """A grooved wheel on a short shaft about its hub (origin), turning about
-    the X axis."""
+    the X axis (copper colours for the cast copper pulley)."""
+    wheel, rim, axle = wheel or PLANK, rim or PLANK_D, axle or AXLE
     g = Grid()
     r = 0.3
     for x in (-0.1, 0.0):
@@ -144,8 +147,8 @@ def pulley_wheel():
                 y, z = (j + 0.5) * 0.1, (k + 0.5) * 0.1
                 d = math.hypot(y, z)
                 if d <= r and not (x == -0.1 and d > r - 0.1 and False):
-                    g.put_pt((x + 0.05, y, z), PLANK if d < r - 0.08 else PLANK_D)
-    g.box((-0.5, -0.06, -0.06), (0.5, 0.06, 0.06), AXLE)
+                    g.put_pt((x + 0.05, y, z), wheel if d < r - 0.08 else rim)
+    g.box((-0.5, -0.06, -0.06), (0.5, 0.06, 0.06), axle)
     return g
 
 
@@ -241,34 +244,36 @@ def clutch_frame():
     return g
 
 
-def clutch_rod():
+def clutch_rod(col=None, rim=None, axle=None):
     """The driving half about the shaft's centre line (along X): its shaft
     up to the meeting point, a hub, the round reddish flange and its four
     curved dogs reaching to the meeting point."""
+    col, rim, axle = col or WOOD_R, rim or WOOD_RD, axle or AXLE
     g = Grid(FV)
-    _round(g, -0.5, GAP_X - DOG_L, SHAFT_R, AXLE)
-    _round(g, GAP_X - 0.24, GAP_X - 0.12, 0.09, WOOD_R, WOOD_RD)            # the hub
-    _round(g, GAP_X - 0.125, GAP_X - DOG_L, FLANGE_R, WOOD_R, WOOD_RD)      # the flange
-    _dogs(g, GAP_X - DOG_L, GAP_X, 0, WOOD_R, WOOD_RD)
+    _round(g, -0.5, GAP_X - DOG_L, SHAFT_R, axle)
+    _round(g, GAP_X - 0.24, GAP_X - 0.12, 0.09, col, rim)            # the hub
+    _round(g, GAP_X - 0.125, GAP_X - DOG_L, FLANGE_R, col, rim)      # the flange
+    _dogs(g, GAP_X - DOG_L, GAP_X, 0, col, rim)
     return g
 
 
-def clutch_shaft():
+def clutch_shaft(axle=None):
     """The driven shaft from the meeting point on (origin on the shaft's
     centre line): it turns with the sliding half, which rides along it."""
     g = Grid(FV)
-    _round(g, GAP_X - DOG_L, 0.5, SHAFT_R, AXLE)
+    _round(g, GAP_X - DOG_L, 0.5, SHAFT_R, axle or AXLE)
     return g
 
 
-def clutch_collar():
+def clutch_collar(col=None, rim=None):
     """The sliding half about the meeting point (origin at GAP_X on the shaft):
     four pale curved dogs pointing back between the driving half's, its round
     flange, and a hub with an iron-ringed groove the lever's fork rides in."""
+    col, rim = col or WOOD_L, rim or WOOD_LD
     g = Grid(FV)
-    _dogs(g, 0.0, -DOG_L, 45, WOOD_L, WOOD_LD)
-    _round(g, 0.0, 0.05, FLANGE_R, WOOD_L, WOOD_LD)
-    _round(g, 0.05, 0.2, 0.1, WOOD_L, r0=SHAFT_R)
+    _dogs(g, 0.0, -DOG_L, 45, col, rim)
+    _round(g, 0.0, 0.05, FLANGE_R, col, rim)
+    _round(g, 0.05, 0.2, 0.1, col, r0=SHAFT_R)
     _round(g, 0.1, 0.15, 0.115, IRON, r0=SHAFT_R)                        # the groove's iron ring
     return g
 
@@ -756,7 +761,8 @@ def main():
     if "--preview" in sys.argv:
         preview = sys.argv[sys.argv.index("--preview") + 1]
     parts = {
-        "bearings": bearings(), "shaft": shaft_rod(), "shaft.copper": copper_shaft_rod(), "gear.cog.copper": copper_gear_cog(), "gear.frame": gear_frame(), "gear.cog": gear_cog(),
+        "bearings": bearings(), "shaft": shaft_rod(), "shaft.copper": copper_shaft_rod(), "gear.cog.copper": copper_gear_cog(),
+        "pulley.wheel.copper": pulley_wheel(CU, CU_D, CU), "clutch.rod.copper": clutch_rod(CU, CU_D, CU), "clutch.shaft.copper": clutch_shaft(CU), "clutch.collar.copper": clutch_collar(CU_L, CU_LD), "gear.frame": gear_frame(), "gear.cog": gear_cog(),
         "pulley.wheel": pulley_wheel(), "rope": rope_segment(),
         "clutch.frame": clutch_frame(), "clutch.rod": clutch_rod(), "clutch.shaft": clutch_shaft(), "clutch.collar": clutch_collar(), "clutch.lever": clutch_lever(),
         "saw.frame": saw_frame(), "saw.crank": saw_crank(), "saw.sash": saw_sash(), "saw.log": saw_log(0.0),
@@ -770,8 +776,8 @@ def main():
     for k, g in parts.items():
         models[k] = part_entry(g)
     # Where the moving parts' pivots sit on their piece (metres, local axes).
-    models["_pivots"] = {"shaft": [0, SHAFT_Y, 0], "shaft.copper": [0, SHAFT_Y, 0], "gear.cog": [0, SHAFT_Y, 0], "gear.cog.copper": [0, SHAFT_Y, 0], "pulley.wheel": [0, SHAFT_Y, 0],
-                         "clutch.rod": [0, SHAFT_Y, 0], "clutch.shaft": [0, SHAFT_Y, 0], "clutch.collar": [GAP_X + COLLAR_IN, SHAFT_Y, 0], "clutch.lever": list(LEVER_AT),
+    models["_pivots"] = {"shaft": [0, SHAFT_Y, 0], "shaft.copper": [0, SHAFT_Y, 0], "gear.cog": [0, SHAFT_Y, 0], "gear.cog.copper": [0, SHAFT_Y, 0], "pulley.wheel": [0, SHAFT_Y, 0], "pulley.wheel.copper": [0, SHAFT_Y, 0],
+                         "clutch.rod": [0, SHAFT_Y, 0], "clutch.shaft": [0, SHAFT_Y, 0], "clutch.collar": [GAP_X + COLLAR_IN, SHAFT_Y, 0], "clutch.rod.copper": [0, SHAFT_Y, 0], "clutch.shaft.copper": [0, SHAFT_Y, 0], "clutch.collar.copper": [GAP_X + COLLAR_IN, SHAFT_Y, 0], "clutch.lever": list(LEVER_AT),
                          "saw.crank": [0, SHAFT_Y, 0], "saw.sash": [0, SAW_SASH_Y, 0], "saw.log": [0, SAW_CARRIAGE_Y, 0],
                          "bellows.cams": [0, BELLOWS_CAM_Y, -0.4], "bellows.top": [0, BELLOWS_TOP_Y, 0],
                          "trip.cams": [0, SHAFT_Y, TRIP_CAM_Z], "trip.helve": list(TRIP_PIVOT),
@@ -788,6 +794,9 @@ def main():
         "copper_shaft": merge_cells([(scaled(parts["bearings"], 1.0, 0.05), (0, 0, 0)), (parts["shaft.copper"], (0, SHAFT_Y, 0))]),
         "copper_gear_box": merge_cells([(scaled(parts["gear.frame"], 1.0, 0.05), (0, 0, 0)), (parts["gear.cog.copper"], (0, SHAFT_Y, 0))]),
         "belt_pulley": place(("bearings", (0, 0, 0)), ("pulley.wheel", (0, SHAFT_Y, 0))),
+        "copper_belt_pulley": place(("bearings", (0, 0, 0)), ("pulley.wheel.copper", (0, SHAFT_Y, 0))),
+        "copper_clutch": merge_cells([(parts["clutch.frame"], (0, 0, 0)), (parts["clutch.rod.copper"], (0, SHAFT_Y, 0)), (parts["clutch.shaft.copper"], (0, SHAFT_Y, 0)),
+                                      (parts["clutch.collar.copper"], (GAP_X + COLLAR_IN, SHAFT_Y, 0)), (tilted(parts["clutch.lever"], LEVER_TILT), LEVER_AT)]),
         "drive_clutch": merge_cells([(parts["clutch.frame"], (0, 0, 0)), (parts["clutch.rod"], (0, SHAFT_Y, 0)), (parts["clutch.shaft"], (0, SHAFT_Y, 0)),
                                      (parts["clutch.collar"], (GAP_X + COLLAR_IN, SHAFT_Y, 0)), (tilted(parts["clutch.lever"], LEVER_TILT), LEVER_AT)]),
         "stamp_mill": place(("stamp.frame", (0, 0, 0)), ("stamp.cams", (0, CAM_Y, -0.32)),
@@ -801,7 +810,7 @@ def main():
     }
     # On the ground the small pieces lie as they are, the machines as a
     # scaled-down kit, so a dropped one reads as the thing it makes.
-    sizes = {"line_shaft": 0.6, "gear_box": 0.5, "copper_shaft": 0.6, "copper_gear_box": 0.5, "belt_pulley": 0.6, "drive_clutch": 0.6, "stamp_mill": 0.3, "saw_mill": 0.28, "mill_bellows": 0.35, "trip_hammer": 0.4, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
+    sizes = {"line_shaft": 0.6, "gear_box": 0.5, "copper_shaft": 0.6, "copper_gear_box": 0.5, "belt_pulley": 0.6, "copper_belt_pulley": 0.6, "drive_clutch": 0.6, "copper_clutch": 0.6, "stamp_mill": 0.3, "saw_mill": 0.28, "mill_bellows": 0.35, "trip_hammer": 0.4, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
     kits = {k: centred(scaled(g, sizes[k])) for k, g in whole.items()}
     ground = {"_about": "Cell models of the mechanical power items lying on the ground, in voxelized.json's format (standing, no lie), merged by VoxelItems. Colours toned as VoxelShapes tones placed pieces. Made by tools/items/power_art.py; regenerate, don't hand-edit."}
     for k, d in kits.items():
@@ -848,6 +857,7 @@ def main():
         copper_preview(parts, preview)
         bellows_preview(preview)
         trip_preview(preview)
+        copper_clutch_preview(parts, preview)
 
 
 
@@ -957,6 +967,41 @@ def saw_preview(preview):
     dr.text((810, 545), "Driven from a waterwheel mill along a shaft", fill=(40, 32, 24, 255))
     sheet.save(os.path.join(preview, "saw_v1.png"))
     print("preview", os.path.join(preview, "saw_v1.png"))
+
+
+def copper_clutch_preview(parts, preview):
+    """The copper clutch, thrown in and out, and the copper pulley beside the
+    wooden ones (Block, question 1737 (d): copper clutches and pulleys too,
+    so a whole run carries 15 kW)."""
+    def clutch(sfx, out=0.0, at=(0, 0, 0)):
+        x, y, z = at
+        lx, ly, lz = LEVER_AT
+        return [(parts["clutch.frame"], at), (parts["clutch.rod" + sfx], (x, y + SHAFT_Y, z)), (parts["clutch.shaft" + sfx], (x, y + SHAFT_Y, z)),
+                (parts["clutch.collar" + sfx], (x + GAP_X + COLLAR_IN + COLLAR_OUT * out, y + SHAFT_Y, z)),
+                (tilted(parts["clutch.lever"], LEVER_TILT - 2 * LEVER_TILT * out), (x + lx, y + ly, z + lz))]
+
+    def pulley(sfx, at=(0, 0, 0)):
+        x, y, z = at
+        return [(parts["bearings"], at), (parts["pulley.wheel" + sfx], (x, y + SHAFT_Y, z))]
+
+    sheet = Image.new("RGBA", (1600, 1000), (226, 220, 206, 255))
+    dr = ImageDraw.Draw(sheet)
+    shots = [(clutch(".copper", 0.0), "Copper clutch, thrown in"), (clutch(".copper", 1.0), "Thrown out: the bright half slid back"),
+             (clutch("", 0.0), "The wooden clutch, for comparison")]
+    for n, (cells, label) in enumerate(shots):
+        im = voxel_icons.render(centred(merge_cells(cells)), size=480, ss=2, yaw=math.radians(30), pitch=math.radians(24), lay=False, margin=0.05)
+        sheet.alpha_composite(im, (20 + n * 520, 40))
+        dr.text((30 + n * 520, 18), label, fill=(40, 32, 24, 255))
+    for n, (cells, label) in enumerate([(pulley(".copper"), "Copper belt pulley"), (pulley(""), "Wooden belt pulley")]):
+        im = voxel_icons.render(centred(merge_cells(cells)), size=420, ss=2, yaw=math.radians(55), pitch=math.radians(20), lay=False, margin=0.05)
+        sheet.alpha_composite(im, (60 + n * 460, 540))
+        dr.text((70 + n * 460, 518), label, fill=(40, 32, 24, 255))
+    for n, k in enumerate(["copper_clutch", "copper_belt_pulley"]):
+        icon = Image.open("assets/textures/items/%s.png" % k).resize((112, 112), Image.NEAREST)
+        sheet.alpha_composite(icon, (1060 + n * 250, 640))
+        dr.text((1060 + n * 250, 760), k + " icon", fill=(40, 32, 24, 255))
+    sheet.save(os.path.join(preview, "copper_clutch_pulley_v1.png"))
+    print("preview", os.path.join(preview, "copper_clutch_pulley_v1.png"))
 
 
 def copper_preview(parts, preview):

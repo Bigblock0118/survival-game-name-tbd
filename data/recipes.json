@@ -1192,6 +1192,19 @@
 				{"verb": "Hammer and grind the teeth true", "tool": "hammer", "hits": 10, "seconds": 0.9},
 				{"verb": "Frame them so the cogs mesh", "tool": "carve", "hits": 6, "seconds": 0.8, "uses": {"plank": 4, "stake": 2}}],
 			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "input"}, {"from": "copper_cake"}]},
+		"copper_clutch": {"name": "Copper clutch (5 copper ingots, 1 plank, 4 stakes)", "input": "copper_cake", "output": "copper_clutch", "count": 1, "kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Melt the ingots and cast two shaft halves with their dogs in sand moulds", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"copper_cake": 4}},
+				{"verb": "Hammer the halves true and file the dogs to mesh", "tool": "hammer", "hits": 10, "seconds": 0.9},
+				{"verb": "Carve two bearing blocks", "tool": "carve", "hits": 4, "seconds": 0.8, "uses": {"stake": 2}},
+				{"verb": "Fit a forked lever on a post to slide the bright half", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"plank": 1, "stake": 2}}],
+			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "stake"}, {"from": "input"}]},
+		"copper_belt_pulley": {"name": "Copper belt pulley (4 copper ingots, 2 stakes)", "input": "copper_cake", "output": "copper_belt_pulley", "count": 1, "kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Melt the ingots and cast a grooved wheel on its shaft in a sand mould", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"copper_cake": 3}},
+				{"verb": "Hammer the shaft true and the groove smooth", "tool": "hammer", "hits": 8, "seconds": 0.9},
+				{"verb": "Carve two bearing blocks", "tool": "carve", "hits": 4, "seconds": 0.8, "uses": {"stake": 2}}],
+			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "stake"}, {"from": "input"}]},
 		"drive_clutch": {"name": "Clutch (1 pole, 4 stakes, 1 plank)", "input": "pole", "output": "drive_clutch", "count": 1, "kind": "steps", "tool": "",
 			"stages": [
 				{"verb": "Hew a short shaft and saw it in two", "tool": "hew", "hits": 4, "seconds": 1.0},
