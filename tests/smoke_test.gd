@@ -8772,6 +8772,39 @@ func _coop_entity_mismatches(a: EntityManager, b: EntityManager) -> int:
 	return bad
 
 
+## A world made again from another seed (a client joining a host with its own
+## world open) leaves none of the first world's ground drawn (Kyle,
+## 2026-12-22: slabs of the old ground hung in the host's world).
+func _coop_remade_meshes() -> void:
+	var w := VoxelWorld.new()
+	root.add_child(w)
+	w.generate(SEED, true)
+	var r := ChunkRenderer.new(w)
+	root.add_child(r)
+	r.set_process(false)
+	r.set_view_distance(40.0)
+	var f := Node3D.new()
+	root.add_child(f)
+	f.position = Vector3(300.0, 40.0, 300.0)
+	r.focus_node = f
+	r.build_all_now()
+	var before := {}
+	for cc in r._instances:
+		before[cc] = (r._instances[cc] as MeshInstance3D).mesh
+	w.generate(SEED + 7, true)
+	r.build_all_now()
+	var left := 0
+	for cc in r._instances:
+		if before.has(cc) and before[cc] == (r._instances[cc] as MeshInstance3D).mesh:
+			left += 1
+	check(not before.is_empty() and not r._instances.is_empty() and left == 0,
+		"co-op: a world made again from another seed keeps none of the first world's ground drawn (%d of %d left)" % [left, before.size()])
+	r.focus_node = null
+	r.queue_free()
+	f.queue_free()
+	w.queue_free()
+
+
 ## Fill the columns whose host edits a co-op client is still keeping, so its
 ## world can be compared with the host's.
 func _coop_fill_late(w: VoxelWorld) -> void:
@@ -8784,6 +8817,7 @@ func _test_coop(site: Vector3i) -> void:
 	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
 	check(not main_src.is_empty() and not main_src.contains("authority.players[1]"), "main.gd reads its own player (local_pid), never a literal player 1")
 	print("-- co-op (M6 playtest)")
+	_coop_remade_meshes()
 	check(ReplicaAuthority.args_ok("request_swing", [{}]), "co-op: the host accepts a forwarded swing")
 	var unforwarded := []
 	for m in (authority.get_script() as Script).get_script_method_list():

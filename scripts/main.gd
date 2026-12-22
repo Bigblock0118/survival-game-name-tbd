@@ -439,6 +439,12 @@ func _on_net_joined(pid: int) -> void:
 	debug_menu.spawn.pid = pid
 	player.position = authority.players[pid]["pos"]
 	player.velocity = Vector3.ZERO
+	# The host's world is in, made over the one this game started with: make
+	# its land and draw it as a load does, behind the loading screen (Kyle,
+	# 2026-12-22: the first world's ground stayed on screen after joining).
+	_ready_regions(player.position)
+	renderer.build_all_now()
+	views.build_near_now()
 	player.input_enabled = true
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
 	# The first frames make the land around where the host has us, which can
