@@ -43,6 +43,8 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
 - **Optimum tier, first measure (Kyle's PC, High, 2560 x 1440, 2026-12-21 21:46 UTC, before PRs 410, 411, 416 and 417):** 80.5 FPS on average, but a 1% low of 25.9 FPS and a worst frame of 122 ms; 2,049 draws, 5.6 M triangles, 1.6 GB of video memory of 6 GB.
   The frame was held by the main thread (12.4 ms, 7.5 of it the engine's draw step), not the graphics card (9.5 ms).
   So the average meets the tier and the stutter does not; see `docs/report/2026-12-21-kyle-f10-review.md` and questions 1850 and 1851.
+  F10 is to list its five slowest frames with every part's time in each (question 1850, decided by Block, 2026-12-22; not built yet).
+  The shadow pass's draws on High wait for an F10 run on today's `main` before anything is cut (question 1851, decided by Block, 2026-12-22).
 - **Not measured:** real frame rates on the Minimum and Recommended tiers' cards, and Medium or Low on Kyle's; only Block's and Kyle's F10 runs can measure them (see "Test machines").
 
 ## Built: the Low preset trims (2026-12-21)
