@@ -17,10 +17,14 @@ static func run(t) -> void:
 		t.check(VoxelDefs.solid(m) and BlockTextures.is_textured(m, 0) and BlockTextures.is_textured(m, 2),
 			"%s is solid and textured" % BlockRegistry.state_name(m))
 	var tex := BlockTextures.mesh_table()
+	var hv: PackedInt32Array = BlockRegistry.tables()["half_variant"]
 	var top := func(m: int) -> int: return tex[m * BlockTextures.STRIDE]
 	t.check(top.call(tg) != top.call(VoxelDefs.GRASS) and top.call(te) != top.call(VoxelDefs.DIRT) and top.call(pk) != top.call(VoxelDefs.DIRT)
 		and top.call(te) != top.call(pk), "each wear stage has its own top texture, none plain grass or dirt")
-	var hv: PackedInt32Array = BlockRegistry.tables()["half_variant"]
+	# Path sides (Kyle, 2026-12-22): a step's side shows the path's worn edge, not plain dug dirt.
+	var side := func(m: int) -> int: return tex[m * BlockTextures.STRIDE + 2]
+	t.check(side.call(te) != side.call(VoxelDefs.DIRT) and side.call(pk) != side.call(VoxelDefs.DIRT) and side.call(te) != side.call(pk),
+		"trail and packed earth sides have their own worn edge textures")
 	t.check(hv[tg] > 0 and hv[te] > 0 and hv[tg] < BlockRegistry.IDENTITY_MAX and hv[te] < BlockRegistry.IDENTITY_MAX,
 		"trodden grass and trail earth have half-height blocks for the hills' 0.5 m steps")
 	var worn: PackedByteArray = BlockRegistry.tables()["worn"]

@@ -464,6 +464,8 @@ Block asked for ground that packs down into trails where the player or animals p
   Textures from `tools/ground/trail_textures.py`, previews in `trail-look/` in the project files; open questions 1221 to 1223.
   Block answered on 2026-12-21: edges also fray across half-metre steps (question 1221, built on branch `claude/project-thread-ei7t0d`) and trail tops turn along the path (question 1223, accepting seams at bends).
   The turning is built in the mesher and block shader (`ChunkMesher.TURN_CODE`); the directional art (prints, streaks and blades along east-west, drawn by `tools/ground/trail_textures.py`) was approved by Block on 2026-12-21 from `previews/trail-direction/` and is in.
+  Path sides (asked for by Kyle, 2026-12-22: the side of a path block at a step was plain dark dirt with a hard edge, unlike grass with its fringe; Kyle picked the worn fringe from three options, in-game previews in `path-edges/` in the project files): trail earth's sides show a band of the path's paler earth along the top, a few roots and a sparse strip of dry, flattened grass over the lip, and packed earth's sides a thin pale crust with pebbles pressed in, no grass.
+  Side textures only (`trail_earth_side_*`, `packed_earth_side_*`, drawn by `tools/ground/trail_side_textures.py`), no shader change; trodden grass keeps the grass side.
 - **Status for whoever picks this up:** built on branch `claude/project-thread-765j5h`, on top of the plant spread branch (PR 71), so PR 71 merges first.
   Smoke checks under "trails from packed ground".
   Not done: the answers to questions 75 to 78, and an in-game look at a real trail (only the texture sheet was previewed).
