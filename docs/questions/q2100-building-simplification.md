@@ -1,4 +1,4 @@
-# Questions 2100 to 2105: simpler building
+# Questions 2100 to 2107: simpler building
 
 Raised by the building review asked for by Block (2026-12-22: building is "overly complicated compared to other voxel games"; walls, roofs and beams "were very difficult to place well"; "lean into Vintage Story inspiration while keeping our realism").
 The review is `docs/roadmap/building-simplification.md`.
@@ -27,3 +27,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       The M5 plan (decided by Block) lists logs, cut timber, sod, packed earth and rough stone placed as full blocks; today walls are mostly thin panels, and only cut sod, cut dirt and cells (dry stone, cob, loose earth) fill a whole block.
       Options: (a) **their own branch after the placement aids, starting with wattle-and-daub blocks and wall logs** (recommended); (b) with option (c) of question 2100 only; (c) later, after the copper age.
       Block's answer to question 2100 (c) puts full-block walls in this plan; when in the order they come is still open.
+2106. **How should roof pieces placed straight onto walls work?** (step 3 of option C)
+      Options: (a) **1:1 pieces only, rising away from the player like Vintage Story roofing; a piece beside or above a roof piece copies its slope; thatch, bark and boughs reach 2 m from the wall, post or beam that holds them, sod 1 m; 1:2 and 2:1 roofs still go on rafters** (recommended: simplest to learn, and C stays the corner key that Block and Kyle agreed in questions 210 and 400); (b) any pitch, with C cycling 1:2, 1:1 and 2:1 for coverings, so corners would have to come by themselves (question 2102, needs Kyle); (c) the first piece 1:1, then every piece copies the pitch of the roof piece it joins, so a rafter row sets the pitch.
+2107. **How should a hewn beam tell a one-click level beam from a rafter?** (step 4 of option C)
+      Options: (a) **with the pitch on automatic one right-click lays a level beam from the clicked spot, in the direction faced, to the next thing it can rest on; with a pitch fixed by C it is a two-click rafter, and rafter poles stay two clicks** (recommended: most beams are level, and rafters already use C); (b) a tap starts a two-click run as now, and holding right-click lays a level beam in one go; (c) keep two clicks for beams.
