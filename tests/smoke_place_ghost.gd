@@ -259,6 +259,10 @@ static func _direct_roofs(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) ->
 	var top: Dictionary = t._top_target(Vector3i(site.x + 1, f0 + 1, site.z))
 	top["roof_pitch"] = "1_1"
 	t.check(Roofs.wants(a, 1, "thatch_bundle", top), "a thatch bundle aimed at a wall top is laid as roofing")
+	var side: Dictionary = t._side_target(Vector3i(site.x + 1, f0 + 1, site.z), Vector3i(0, 0, -1))
+	var low_side: Dictionary = t._side_target(Vector3i(site.x + 1, f0, site.z), Vector3i(0, 0, -1))
+	t.check(Roofs.wants(a, 1, "thatch_bundle", side) and not Roofs.wants(a, 1, "thatch_bundle", low_side),
+		"the side of a wall's top panel takes roofing too (its top is a thin edge), a lower panel's side doesn't")
 	var g := _ghost(a, top)
 	t.check(not g.is_empty() and not g["ok"] and str(g["why"]).contains("takes 2"),
 		"with one bundle the roof preview on the wall is red and says it takes 2 (%s)" % str(g.get("why", "")))

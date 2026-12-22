@@ -78,7 +78,17 @@ static func wants(a: GameAuthority, _pid: int, item: String, target: Dictionary)
 		return tn == str(rc["over"]) + "_roof" or tn == str(rc["over"]) + "_cap"
 	if tn == "rafter" or tn == "beam" or tn.ends_with("_roof"):
 		return true
-	return target["normal"] == Vector3i(0, 1, 0) and is_wall_top(a.world.get_block(b.x, b.y, b.z))   # laid straight onto a wall (question 2106)
+	return _onto_wall(a.world, b, target)   # laid straight onto a wall (question 2106)
+
+
+## Is `target` (at block b) the top or a side of the top piece of a wall,
+## with clear space above it? A wattle panel's top is a thin edge, so its
+## side near the top does too.
+static func _onto_wall(world: VoxelWorld, b: Vector3i, target: Dictionary) -> bool:
+	var n: Vector3i = target["normal"]
+	if n.y < 0 or not is_wall_top(world.get_block(b.x, b.y, b.z)) or not world.in_bounds_block(b.x, b.y + 1, b.z):
+		return false
+	return n.y > 0 or world.get_block(b.x, b.y + 1, b.z) == VoxelDefs.AIR
 
 
 ## Can a roof piece be laid straight onto the top of state s (Block chose
@@ -177,7 +187,7 @@ static func plan_lay(a: GameAuthority, pid: int, item: String, target: Dictionar
 		ns = BlockRegistry.state_of(roof + "_roof", _geometry(s, "rafter"))
 	elif tn == "beam":
 		ns = BlockRegistry.state_of(roof + "_cap", {"axis": BlockRegistry.property(s, "axis"), "level": BlockRegistry.property(s, "level")})
-	elif is_wall_top(s) and target["normal"] == Vector3i(0, 1, 0):
+	elif _onto_wall(world, b, target):
 		# Straight onto a wall, rising away from you at the pitch C picks
 		# (Block, questions 2100 and 2106).
 		at = b + Vector3i.UP
@@ -207,7 +217,7 @@ static func plan_lay(a: GameAuthority, pid: int, item: String, target: Dictionar
 		var normal: Vector3i = target["normal"]
 		var lat := _lateral(s)
 		if normal != lat and normal != -lat:
-			if normal == Vector3i(0, 1, 0) and tn == roof + "_roof" and not world.get_block_data(b, Shapes.DATA_KEY).is_empty():
+			if _on_top(target, s) and tn == roof + "_roof" and not world.get_block_data(b, Shapes.DATA_KEY).is_empty():
 				out["layer"] = true
 				out["state"] = s
 				if st == null or int(st["count"]) < per:
@@ -492,7 +502,7 @@ static func _is_slope(world: VoxelWorld, n: Vector3i, s: int, part: String) -> b
 ## piece would be held; else -1 (then the top takes another layer, Block's
 ## question 105).
 static func _next_up(world: VoxelWorld, b: Vector3i, s: int, target: Dictionary) -> int:
-	if target["normal"] != Vector3i(0, 1, 0) or is_corner(s) or BlockRegistry.property(s, "frame") != "none":
+	if not _on_top(target, s) or is_corner(s) or BlockRegistry.property(s, "frame") != "none":
 		return -1   # on rafters the next piece goes on the next rafter piece
 	var up := slope_step(b, DIRS[BlockRegistry.property(s, "facing")], BlockRegistry.property(s, "pitch"), BlockRegistry.property(s, "part"), 1)
 	var at: Vector3i = up[0]
@@ -503,6 +513,13 @@ static func _next_up(world: VoxelWorld, b: Vector3i, s: int, target: Dictionary)
 	if ns < 0 or not held(world, at, ns, b):
 		return -1
 	return ns
+
+
+## Is `target` on the top of roof piece s: its upper face, or the riser of a
+## step of its slope that faces down the slope (a slope is struck on either)?
+static func _on_top(target: Dictionary, s: int) -> bool:
+	var n: Vector3i = target["normal"]
+	return n == Vector3i(0, 1, 0) or n == -(DIRS[BlockRegistry.property(s, "facing")] as Vector3i)
 
 
 ## Why a roof piece ns can't go in the block at (from the block aimed at), or "".

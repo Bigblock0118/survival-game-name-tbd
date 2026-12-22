@@ -1085,7 +1085,7 @@ func _draw_ghost() -> void:
 func _draw_place_clue() -> void:
 	var why := ""
 	var st = Inventory.held(authority.inventory(player_id))
-	if st != null and _beam_start.is_empty() and target.get("kind", "") == "voxel" and Vector3(target["normal"]).y > 0.5:
+	if st != null and _beam_start.is_empty() and _ghost.is_empty() and target.get("kind", "") == "voxel" and Vector3(target["normal"]).y > 0.5:
 		var pl := PlaceClues.plan(authority.inventory(player_id), str(st["item"]))
 		var b := HalfSteps.piece_block(world, target)   # above a half-height step, standing on it
 		if not pl.is_empty() and world.in_bounds_block(b.x, b.y, b.z) and world.get_block(b.x, b.y, b.z) == VoxelDefs.AIR:
