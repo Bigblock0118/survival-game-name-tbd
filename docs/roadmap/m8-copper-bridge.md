@@ -193,7 +193,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - **Built (first draft, branch `claude/project-thread-1kuph0`; picked by Block, 2026-12-22):** built brick by brick round a cold fire pit, which stays its firebox (decided by Block, question 2030): 12 fireclay bricks and 2 fireclay to seal it.
     Its chamber holds 10 pots or lumps of limestone; pots fire hotter and crack about a third as often as in a pit, and limestone burns into quicklime in a hot fire.
     Design in `docs/design/kiln-and-lime.md`; open questions 2034 to 2037 (`docs/questions/q2030-kiln-and-lime.md`).
-    Next: Block's OK on the art previews, then review.
+    Block OK'd the art previews (2026-12-22); next: review.
 - **Lime:** limestone burned in the kiln into quicklime, for lime plaster, limewash and dehairing hides (TerraFirmaCraft's limewater).
   - **Built (first draft, same branch):** quicklime slakes in water into lime putty, which makes lime mortar, lime plaster and limewash.
     Plaster seals daubed wattle and packed log walls, and a closed room walled mostly in limewash keeps food a little longer and draws fewer raiders (decided by Block, question 2032).

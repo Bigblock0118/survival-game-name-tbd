@@ -33,6 +33,7 @@ Design in `docs/design/kiln-and-lime.md`.
 - Item icons for quicklime, lime putty, lime mortar, lime plaster and limewash (`lime_icons_voxel.py`).
 - Block faces for lime plaster, limewash, brick wall (side and top), limewashed brick and loose bricks (`lime_walls_tex.py`).
 - Previews sent to Block: `previews/kiln-lime/kiln_row.png`, `kiln_lit.png`, `lime_icons_v1.png`, `lime_walls_v1.png`, `lime_wall_textures_v1.png`.
+  Block OK'd the art (2026-12-22: "that's good").
 
 ## Tests
 
@@ -40,6 +41,5 @@ Design in `docs/design/kiln-and-lime.md`.
 
 ## Left
 
-- Block's OK on the art previews.
 - Open questions 2034 (quicklime and water), 2035 (numbers), 2036 (more walls for limewash), 2037 (bricks a wall takes).
 - A field guide picture of the kiln.
