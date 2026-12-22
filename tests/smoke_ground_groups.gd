@@ -221,6 +221,27 @@ static func _hidden_part(t, r: ChunkRenderer, focus: Node3D) -> void:
 	t.check(waits and then and GroundGroups.HIDDEN_SETTLE_MS > GroundGroups.SETTLE_MS,
 		"a group waits for the hidden chunks to settle before it joins again")
 	r._cam_cc = cam_cc
+	_check_emptied_group(t, r, focus)
+
+
+## A wanted group whose last chunk goes (let go while far, or meshed again
+## with no ground, as when the player jumps back to a place seen before) is
+## left out of the joins instead of read for chunks it no longer has (a
+## script error in `_step_groups`, found 2026-12-22).
+static func _check_emptied_group(t, r: ChunkRenderer, focus: Node3D) -> void:
+	var g := Vector2i(100000, 100000)
+	var cc := Vector3i(g.x * GroundGroups.GROUP, 0, g.y * GroundGroups.GROUP)
+	r.groups.set_chunk(cc, Vector3(cc * VoxelDefs.CHUNK))
+	r.groups._want[g] = true
+	r.groups.set_chunk(cc, null)
+	r.groups.changed(g)
+	var listed: bool = r.groups.to_build().has(g)
+	t.script_errors.take()
+	r._step_groups(focus.global_position)
+	var errs: Array = t.script_errors.take()
+	r.groups._want.erase(g)
+	t.check(not listed and errs.is_empty() and not r.groups._dirty.has(g) and not r.groups._seen_dirty.has(g),
+		"a wanted group that loses its last chunk isn't joined (no script error; %d errors)" % errs.size())
 
 
 ## Step the groups until no join is left running or waiting.
