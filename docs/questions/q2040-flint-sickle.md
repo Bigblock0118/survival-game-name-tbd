@@ -16,6 +16,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-22): (a) flakes set in a grooved haft, glue required.** Built as above.
 2043. **What stone, and what name?** Built: any knappable stone's flakes; the sickle is named by its flakes' stone ("Flint sickle", "Chert sickle", `by_material`) and drawn in it (`StoneLooks`); the plain item name is "Stone sickle".
      Options: (a) **as built** (recommended: flint, chert, obsidian and the rest all made real sickles); (b) flint flakes only; (c) one name, "Flint sickle", whatever the stone.
+     **Answered by Block (2026-12-22, on a card): (a), as built: any knappable stone's flakes, the sickle named and drawn by its stone.**
 2044. **Should the sickle cut more than grass and grain?** Built: tall grass and wild or sown einkorn and barley only. Reeds and rushes were cut with sickles too; flax is pulled, not cut, to keep the long fibre.
      Options: (a) **grass and grain only for now** (recommended); (b) also sweep reeds and rushes; (c) also cut flax (shorter fibre, faster).
 2045. **Should a worn sickle take new flakes?** Built: no repair recipe; when it breaks the haft is often left (a stick, 60%).
