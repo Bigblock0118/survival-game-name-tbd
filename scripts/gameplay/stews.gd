@@ -27,6 +27,8 @@ extends RefCounted
 
 ## Stack keys a stew portion carries (Spoilage.entry_stack copies them).
 const KEYS := ["meal", "parts", "thick", "poison"]
+## The bowl a carried portion is ladled into (its whole stack; question 2004).
+const BOWL := "bowl"
 const GROUP_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 
 
@@ -234,8 +236,11 @@ static func after_eating(v: Dictionary, st: Dictionary) -> void:
 		FoodPoisoning.start(v, str(pk), float(p[pk]), item_id())
 
 
-## Stew stacks merge only when made in the same pot run (same values).
+## Stew stacks merge only when made in the same pot run (same values). A
+## portion in its own bowl never stacks: one bowl, one slot (question 2004).
 static func same(a: Dictionary, b: Dictionary) -> bool:
+	if a.has(BOWL) or b.has(BOWL):
+		return false
 	if not a.has("meal") and not b.has("meal"):
 		return true
 	return str(a.get("meal", {})) == str(b.get("meal", {})) and str(a.get("parts", [])) == str(b.get("parts", []))
@@ -270,3 +275,113 @@ static func stack_name(st: Dictionary) -> String:
 	if not is_stew(st):
 		return ""
 	return describe_kind(bool(st.get("thick", false)), st.get("parts", []))
+
+
+# --- keeping hot and bowls (Block, 2026-12-22, questions 2003 and 2004) ---------
+
+## Stew in a lidded fired clay pot on a fire that still heats it (flames or
+## embers) is kept hot: it spoils at kept_hot_mult instead of by the air and
+## the fire's warmth, so it keeps a few days longer (question 2003).
+static func kept_hot(fire: Dictionary) -> bool:
+	if not Boiling.has_pot(fire) or not (fire["pot"] as Dictionary).has("lid"):
+		return false
+	return Boiling.fireproof(fire["pot"]["stack"]) and str(fire.get("stage", "")) in ["kindling", "fuel", "embers"]
+
+
+## Spoil rate for a pot entry on `fire`, or -1 to use the usual temperature rate.
+static func keep_mult(fire: Dictionary, entry: Dictionary) -> float:
+	if fire.is_empty() or not is_stew(entry) or not kept_hot(fire):
+		return -1.0
+	return float(cfg().get("kept_hot_mult", 0.25))
+
+
+## " The lid keeps the stew hot." for the fire's pot line, or "".
+static func hot_note(fire: Dictionary) -> String:
+	if not kept_hot(fire):
+		return ""
+	for f in fire["pot"]["food"]:
+		if is_stew(f):
+			return "  The lid keeps the stew hot: it keeps for days."
+	return ""
+
+
+static func in_bowl(st: Variant) -> bool:
+	return st is Dictionary and (st as Dictionary).has(BOWL)
+
+
+## Where in this inventory an empty bowl is carried, or "" (not in an open store).
+static func _free_bowl(inv: Dictionary) -> String:
+	for pair in Inventory.stacks(inv):
+		if Inventory.area_of(pair[0]) != "store" and Bowls.is_bowl(str(pair[1]["item"])):
+			return str(pair[0])
+	return ""
+
+
+## Why E can't ladle the stew out of this pot, or "": each portion carried
+## needs a bowl (question 2004).
+static func bowl_refusal(a: GameAuthority, pid: int, food: Array) -> String:
+	for f in food:
+		if bool(f.get("boiled", false)) and is_stew(f):
+			if _free_bowl(a.inventory(pid)) == "":
+				return "Each portion of stew needs a bowl to carry it: bring a wooden, bark or clay bowl and ladle it in."
+			return ""
+	return ""
+
+
+## Take one boiled entry out of a pot: a stew portion goes into a carried
+## bowl, which it takes the place of; anything else to the inventory as before.
+## Returns how many were taken (0 or 1).
+static func give(a: GameAuthority, pid: int, entry: Dictionary) -> int:
+	var st := Spoilage.entry_stack(entry)
+	if not is_stew(st):
+		return a.give_stack(pid, st)
+	var inv := a.inventory(pid)
+	var addr := _free_bowl(inv)
+	if addr == "":
+		return 0
+	var bowl: Dictionary = (Inventory.get_slot(inv, addr) as Dictionary).duplicate(true)
+	st["count"] = 1
+	st[BOWL] = bowl
+	Inventory._put(inv, addr, st)
+	a.inventory_changed.emit(pid)
+	return 1
+
+
+## After eating the portion in `st` (already taken out of slot `addr`): its
+## bowl comes back empty into the same slot, or the inventory, or the ground.
+static func return_bowl(a: GameAuthority, pid: int, addr: String, st: Dictionary) -> void:
+	if not in_bowl(st):
+		return
+	var bowl: Dictionary = (st[BOWL] as Dictionary).duplicate(true)
+	var inv := a.inventory(pid)
+	if Inventory.get_slot(inv, addr) == null:
+		Inventory._put(inv, addr, bowl)
+	elif a.give_stack(pid, bowl) == 0:
+		var at: Vector3 = a.players[pid]["pos"]
+		a._spawn_item(bowl, Vector3(at.x, a.world.ground_height_at(at.x, at.z, at.y + 1.0) if a.world != null else at.y, at.z))
+	a.inventory_changed.emit(pid)
+
+
+## A portion in a bowl that rots is tipped out: the stack becomes its bowl
+## again (Spoilage.rot), keeping any entity keys (type, pos) of a dropped one.
+static func tip_out(st: Dictionary) -> bool:
+	if not in_bowl(st):
+		return false
+	var bowl: Dictionary = st[BOWL]
+	for k in KEYS + [BOWL, "spoil", "q", "state", "count"]:
+		st.erase(k)
+	for k in bowl:
+		st[k] = bowl[k]
+	return true
+
+
+## " (in a wooden bowl)" for a portion carried in its bowl (Inventory.label).
+static func tag(st: Dictionary) -> String:
+	if not in_bowl(st):
+		return ""
+	return " (in a %s)" % ItemDefs.item_name(str(st[BOWL]["item"])).to_lower()
+
+
+## A bowl's weight on top of the stew in it (Inventory.stack_weight).
+static func bowl_weight(st: Dictionary) -> float:
+	return Inventory.stack_weight(st[BOWL]) if in_bowl(st) else 0.0

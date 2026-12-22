@@ -84,8 +84,8 @@ Rain comes with weather.)
       First draft on main (pull request 447, branch `claude/project-thread-hjqnq6`; `docs/design/stews.md`): two or more different foods in a fired clay pot become stew portions with the parts' values, meal or flour thickens it with the pot's broth, portions are eaten from a bowl, and the pot shows what it holds.
       **Fired clay pots only; +10% energy for each kind past the first, up to +30%; meal or flour thickens a stew and keeps the broth in it (decided by Block, 2026-12-22, questions 2000-2002 in `docs/questions/q2000-one-pot-stews.md`).**
       Block OK'd the stew icon and the pot's contents look from the previews (2026-12-22; `previews/stews/` in the project files).
-      Stew left in a lidded pot by a warm fire is to keep a few days longer than a day fresh (decided by Block, 2026-12-22, question 2003; not built yet).
-      Each stew portion carried is to need a bowl, not only to be eaten (decided by Block, 2026-12-22, question 2004; not built yet).
+      Stew left in a lidded pot by a warm fire keeps a few days longer than a day fresh (decided by Block, 2026-12-22, question 2003): first draft on branch `claude/project-thread-okjc6g`, kept hot it spoils at a quarter of the rate, so it stays fresh about four days.
+      Each stew portion carried needs a bowl, not only to be eaten (decided by Block, 2026-12-22, question 2004): first draft on branch `claude/project-thread-okjc6g`, E ladles one portion into each carried bowl, the bowl comes back empty when it is eaten or the stew rots in it.
   - **What boiling is for (decided by Block):** cooking, and making partly spoiled food usable again, at lower quality.
     Crafting uses are added as crafting ideas come, each mirroring a real-world use.
   - **Heating stones (decided by Block):** every heating can crack a stone, and the chance grows with each use.

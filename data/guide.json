@@ -730,7 +730,8 @@
 						"[b]2. Let it all cook.[/b] The stew comes together once everything in the pot is done. Until then E won't take the parts out one by one.",
 						"[b]3. Ladle it out.[/b] E on the fire ladles out one portion of stew for each food that went in. Each portion shares out everything in the pot, so a stew of fish and wild leek gives protein and greens in every bowl, and cooking them together gives more food than boiling them apart: a tenth more energy for each different food past the first, up to three tenths more for four or more.",
 						"[b]Thicken it.[/b] Stir in meal or flour ({item:grain_flour}, {item:cattail_flour} or {item:acorn_meal}) and the stew takes up some of the pot's water, and the broth's goodness with it, into its portions. A thin stew leaves its broth in the pot to drink.",
-						"Stew doesn't keep: eat it within a day, from a {item:wooden_bowl}, {item:bark_bowl} or {item:clay_bowl}. A bark pot or tub still boils each food on its own."
+						"[b]Bring bowls.[/b] Each portion is ladled into a {item:wooden_bowl}, {item:bark_bowl} or {item:clay_bowl} you carry, one portion to a bowl: with no bowl the stew stays in the pot. Eat it from the bowl and the empty bowl is left in your hand.",
+						"[b]Keep it hot.[/b] Stew in a bowl or an open pot keeps only a day. Put a {item:pot_lid} on the pot and keep the fire going, on flames or embers, and the stew stays hot and good for about four days. A bark pot or tub still boils each food on its own."
 					]
 				},
 				{

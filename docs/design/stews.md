@@ -21,8 +21,16 @@ When a branch changes this system, it updates this file in the same pull request
   A thin stew leaves its broth in the pot to drink (`FoodLiquids`).
 - Stew entries are ordinary pot entries: they spoil in the pot like boiled food, show in the fire's line, and E ladles them out (`Spoilage.entry_stack` copies `Stews.KEYS`; action `take_stew`).
   Food added to a pot holding stew joins it once it has boiled.
-- A stew stack eats by its own values (`Stews.food_of_stack`, passed to `Survival.refuse_eat` / `eat` / `describe_food`), from a bowl like porridge (`eat_from_bowl`), and keeps a day (`spoil` on the item).
-  Stacks of stew merge only with the same values and parts (`Stews.same` in `Inventory.same_kind`).
+- Each portion carried needs a bowl (decided by Block, 2026-12-22, question 2004): E on the fire ladles one portion into each wooden, bark or clay bowl carried (not one in an open store), in that bowl's slot (`Stews.give`, the bowl's whole stack kept on the portion under `bowl`).
+  With no bowl E refuses and the stew stays in the pot (`Stews.bowl_refusal`); with fewer bowls than portions the rest waits in the pot, and the fire's target box says so.
+  Rotten portions in the pot still come out without a bowl.
+  A portion in a bowl never stacks (one bowl, one slot), weighs its stew and its bowl (`Stews.bowl_weight`), and its label says the bowl ("(in a wooden bowl)", `Stews.tag`).
+- A stew stack eats by its own values (`Stews.food_of_stack`, passed to `Survival.refuse_eat` / `eat` / `describe_food`) and keeps a day (`spoil` on the item).
+  A portion in a bowl is eaten from it, and the empty bowl stays in its slot (`Stews.return_bowl`); a portion without one (from a save before bowls were needed) needs a bowl carried, like porridge (`eat_from_bowl`).
+  Stew that rots in its bowl is tipped out and the stack becomes the empty bowl again (`Stews.tip_out`, from `Spoilage.rot`), in the inventory and on the ground.
+  Stacks of stew without bowls merge only with the same values and parts (`Stews.same` in `Inventory.same_kind`).
+- Stew in a lidded fired clay pot (`Pottery` lid on the pot) on a fire that still heats it (kindling, fuel or embers) is kept hot (decided by Block, 2026-12-22, question 2003; `Stews.kept_hot`): it spoils at `kept_hot_mult` (0.25) of the rate at the reference temperature whatever the fire's warmth (`Stews.keep_mult` in `Spoilage.step_entries`), so it stays fresh about four days and rots after about eight.
+  Open, or once the fire is out, it spoils by the air and the fire's warmth as before; the fire's pot line says "The lid keeps the stew hot" (`Stews.hot_note`).
 - A poisonous mushroom keeps its poison in the stew: `Stews.settle` adds up the parts' `poison` doses by kind and gives each portion its share (`poison` on the entry and stack), and eating a portion starts that share of the illness (`Stews.after_eating`, `FoodPoisoning.start`; see `docs/design/mushrooms-and-poisoning.md`).
   A death cap boiled with fish poisons both portions with half a dose each.
 - Look: the stew icon is the porridge bowl of Block's sheet 08 with broth and pieces (`tools/items/stew_art.py`, which also writes its ground model).
