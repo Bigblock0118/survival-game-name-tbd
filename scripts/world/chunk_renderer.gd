@@ -366,32 +366,56 @@ func stream_around(p: Vector3) -> void:
 		if _col_dist(cc, p) > keep:
 			_meshed.erase(cc)
 			_set_mesh(cc, null)
+	# Queue what came into range and drop what fell out of it, nearest first.
+	# With thousands queued while walking, a script comparator in the sort
+	# took 40-70 ms each time the focus crossed into another column (the walk
+	# test's slow frames, 2026-12-22): distances are worked out once a column
+	# and the order comes from a packed sort of distance-and-index keys.
+	var kept: Array = []
+	var dist := PackedFloat32Array()
+	var queued := {}
+	for cc in _pending:
+		var d := _col_dist(cc, p)
+		if d <= keep and not queued.has(cc):
+			kept.append(cc)
+			dist.append(d)
+			queued[cc] = true
 	var r := ceili(stream_radius() / VoxelDefs.CHUNK) + 1
-	var add: Array = []
+	var reach := stream_radius()
 	for dz in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var cx := col.x + dx
 			var cz := col.y + dz
 			if not world.in_map_column(cx, cz):
 				continue
+			var d := _col_dist(Vector3i(cx, 0, cz), p)
+			if d > reach:
+				continue
 			for cy in world.size_chunks.y:
 				var cc := Vector3i(cx, cy, cz)
-				if _meshed.has(cc) or _in_flight.has(cc) or _col_dist(cc, p) > stream_radius():
+				if _meshed.has(cc) or _in_flight.has(cc) or queued.has(cc):
 					continue
-				add.append(cc)
-	# Drop queued chunks that fell out of range, then put the nearest first.
-	var queued := {}
-	var kept: Array = []
-	for cc in _pending:
-		if _col_dist(cc, p) <= keep:
-			kept.append(cc)
-			queued[cc] = true
-	for cc in add:
-		if not queued.has(cc):
-			kept.append(cc)
-			queued[cc] = true
-	kept.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return _col_dist(a, p) < _col_dist(b, p))
-	_pending = kept
+				kept.append(cc)
+				dist.append(d)
+				queued[cc] = true
+	_pending = nearest_first(kept, dist)
+
+
+## `coords` ordered by `dist` (one each), nearest first; equal distances keep
+## their order. A packed sort of (millimetres << 20 | index) keys, as a
+## comparator in script is far slower for thousands of coords.
+static func nearest_first(coords: Array, dist: PackedFloat32Array) -> Array:
+	var n := coords.size()
+	var keys := PackedInt64Array()
+	keys.resize(n)
+	for i in n:
+		keys[i] = (int(dist[i] * 1000.0) << 20) | i
+	keys.sort()
+	var out: Array = []
+	out.resize(n)
+	for i in n:
+		out[i] = coords[keys[i] & 0xFFFFF]
+	return out
 
 
 func pending_count() -> int:
