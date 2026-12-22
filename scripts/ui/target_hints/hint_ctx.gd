@@ -22,6 +22,9 @@ var fitted := false
 ## building piece (Player.place_ghost, PlaceGhost; {} when none).
 var ghost: Dictionary = {}
 var marker := false
+## What C is set to (Player.c_settings), added to the right-click line by
+## CKeyHints ({} when unknown).
+var c_settings: Dictionary = {}
 
 ## The tool in hand and its quality (-1 when bare-handed), read by
 ## TargetHints once it knows the target isn't water.
@@ -39,12 +42,13 @@ func bind(p_authority: GameAuthority, p_entities: EntityManager, p_world: VoxelW
 	pid = p_pid
 
 
-func look(p_target: Dictionary, p_pos: Vector3, p_fitted: bool, p_ghost: Dictionary = {}, p_marker := false) -> void:
+func look(p_target: Dictionary, p_pos: Vector3, p_fitted: bool, p_ghost: Dictionary = {}, p_c_settings: Dictionary = {}, p_marker := false) -> void:
 	target = p_target
 	pos = p_pos
 	fitted = p_fitted
 	ghost = p_ghost
 	marker = p_marker
+	c_settings = p_c_settings
 
 
 ## The stack in the selected hotbar slot (null when empty).

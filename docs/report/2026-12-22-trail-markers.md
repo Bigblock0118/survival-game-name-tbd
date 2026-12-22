@@ -12,7 +12,7 @@ No marker in the world: map signs live only on a map page, paint marks go on roc
 - **Marker stick:** C with a stick, right-click the ground: it leans the way you face; tie cut grass, birch bark or cloth (dyed keeps its colour) to the top. E pulls it up.
 - **Blaze:** right-click a standing tree with a flake, knife or axe: a pale patch facing you that greys after a season and grows over after two years; two a tree.
 - **Night torch** (added after Block chose all five): right-click a torch onto a cairn or marker stick; it burns there as an ordinary torch set down, lights the trail and E takes it back.
-- **Home arrow:** a live minimap (bark or slab map in the off hand) points to your camp from the page's edge when the camp is off the page, with the distance; on the page it shows the camp sign.
+- **Home arrow:** a live minimap (bark or slab map in the map slot) points to your camp from the page's edge when the camp is off the page, with the distance; on the page it shows the camp sign.
 - Slab and bound maps record cairns and sticks with a new "Trail marker" sign, which players can also mark by hand.
 - Field guide page "Marking a trail"; target box and right-click lines; voxel models.
 - Questions 2110 to 2115.

@@ -1,6 +1,6 @@
 class_name MapCanvas
 extends Control
-## Draws one map page from Maps.view (the full map screen and the off-hand
+## Draws one map page from Maps.view (the full map screen and the map slot's
 ## minimap). Reworked for a better look (asked for by Block, 2026-12-20),
 ## after his concept art (docs/concepts/map_tiers_stone_age.jpg): the page
 ## sits on its material (MapSurface: pecked stone, birch bark, a carved board,
@@ -638,6 +638,9 @@ func _draw_home(ci: CanvasItem, sz: Vector2, ps: float, ink: Color, halo: Color,
 	var r := MapSurface.inner(sz)
 	var camp := to_local_pt(sz, float(h["x"]), float(h["z"]))
 	if r.has_point(camp):
+		for s in view.get("signs", []):
+			if str(s.get("auto", "")) == "camp" or (str(s["icon"]) == "camp" and Vector2(float(s["x"]) - float(h["x"]), float(s["z"]) - float(h["z"])).length() < 4.0):
+				return   # the map's own "My camp" sign shows it already
 		MapSigns.draw(ci, "camp", camp, ps, ink, OCHRE, Color(halo, 0.9))
 		return
 	var from := r.get_center()

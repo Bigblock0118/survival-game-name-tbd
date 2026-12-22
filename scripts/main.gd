@@ -820,14 +820,14 @@ func _debug_action(what: String) -> void:
 			_open_coop()
 
 
-## M: read the map in hand (or in the off-hand) full-screen (Maps).
+## M: read the map in hand (or in the map slot) full-screen (Maps).
 func _toggle_map() -> void:
 	if _menu_open or map_panel.visible:
 		_close_panels()
 		return
 	_close_panels()
 	if not map_panel.open():
-		hud.message("Hold a map in your hand or off-hand to read it (M).")
+		hud.message("Hold a map in your hand, or put one in your map slot, to read it (M).")
 		return
 	player.input_enabled = false
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
@@ -1177,7 +1177,7 @@ func _target_info() -> Array:
 	if _hint_ctx == null:
 		_hint_ctx = HintCtx.new()
 	_hint_ctx.bind(authority, entities, world, clock, local_pid)
-	_hint_ctx.look(player.target, player.position, player.fitted(), player.place_ghost(), player.marking())
+	_hint_ctx.look(player.target, player.position, player.fitted(), player.place_ghost(), player.c_settings(), player.marking())
 	return TargetHints.info(_hint_ctx)
 
 

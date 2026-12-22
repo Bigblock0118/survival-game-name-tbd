@@ -79,7 +79,7 @@ static func wants(item_id: String, e: Dictionary) -> bool:
 		return false
 	if item_id == str(c["seal_item"]):
 		return walls_done(e) and not complete(e)
-	return complete(e) and (Pottery.is_greenware(item_id) or is_lime(item_id))
+	return complete(e) and (Pottery.fires(item_id) or is_lime(item_id))
 
 
 ## Why the first brick can't go down here, or "": the kiln needs the pit

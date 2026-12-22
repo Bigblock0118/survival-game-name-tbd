@@ -257,7 +257,7 @@ static func _home(t, a: GameAuthority, site: Vector3i) -> void:
 	a.players[1]["camp"] = {"bed": Vector3i(far), "pos": far}
 	v = Maps.minimap_view(a, 1)
 	t.check(v.has("home") and absf(float(v["home"]["d"]) - 400.0) < 1.0, "with a camp the live minimap knows where it is and how far (%s)" % [v.get("home")])
-	t.check(not Maps.view(a, 1, Hands.OFFHAND).is_empty() and Maps.view(a, 1, Hands.OFFHAND).has("home"), "the off-hand map's view carries it")
+	t.check(Maps.view(a, 1, Inventory.MAP_SLOT).has("home"), "the map slot's view carries it")
 	var r := Rect2(10, 10, 100, 100)
 	var east := MapCanvas.home_edge(r, Vector2(60, 60), Vector2(900, 60))
 	var nw := MapCanvas.home_edge(r, Vector2(60, 60), Vector2(-500, -500))
@@ -271,5 +271,5 @@ static func _home(t, a: GameAuthority, site: Vector3i) -> void:
 		a.players[1]["camp"] = had
 	else:
 		a.players[1].erase("camp")
-	inv["offhand"][0] = null
+	inv["map"][0] = null
 	a.inventory_changed.emit(1)

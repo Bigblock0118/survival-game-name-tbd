@@ -49,9 +49,9 @@ Settings: `data/survival.json` "trail_markers"; logic in `TrailMarkers` (`script
 
 ## Home on the minimap (question 2114)
 
-- A live map in the off hand (bark or slab) whose page is marked carries `home` in its view (`Maps.view`: `{"x", "z", "d"}` from `players[pid]["camp"]`, `HomeCamp`) when the player has a camp.
-- `MapCanvas._draw_home`: the camp sign where the camp is when it is on the page; otherwise an ochre arrow just inside the page's edge where the line from the player's arrow to the camp leaves the page (`MapCanvas.home_edge`), with "Camp" and the distance through `Units`.
-- Only live maps point home (the full map screen of a held map doesn't), so it needs a map in the off hand.
+- A live map in the map slot (bark or slab) whose page is marked carries `home` in its view (`Maps.view`: `{"x", "z", "d"}` from `players[pid]["camp"]`, `HomeCamp`) when the player has a camp.
+- `MapCanvas._draw_home`: the camp sign where the camp is when it is on the page (unless the map's own "My camp" sign, `Maps.mark_auto`, is there already); otherwise an ochre arrow just inside the page's edge where the line from the player's arrow to the camp leaves the page (`MapCanvas.home_edge`), with "Camp" and the distance through `Units`.
+- Only live maps point home (the full map screen of a held map doesn't), so it needs a map in the map slot.
 - Co-op: the camp is in the player dict, which clients already get.
 
 ## Maps, hints, guide

@@ -1,0 +1,46 @@
+class_name CKeyHints
+extends RefCounted
+## What C is set to for the held item, shown at the end of the right-click
+## line so a setting never works silently (Block, question 2104 (a)). The
+## order follows Player._cycle_pitch: the first meaning that applies to the
+## item is the one C changes. `s` is Player.c_settings(): inset, roof_pitch,
+## roof_corner, fitted, mark, beam_pitch. "" when C means nothing for it.
+
+
+static func text(item: String, s: Dictionary) -> String:
+	if item == "":
+		return ""
+	var first := ItemDefs.places_shape(item)
+	if first >= 0 and BlockRegistry.property(first, "inset") != "":
+		return "flush" if str(s.get("inset", "middle")) == "flush" else "middle"
+	if Roofs.is_cover_item(item) and not Roofs.cover_of(item).has("over"):
+		var t := "%s pitch" % str(s.get("roof_pitch", "1_1")).replace("_", ":")
+		if bool(s.get("roof_corner", false)):
+			t += ", hip or valley corner (Shift+C)"
+		return t
+	if DryStone.fits(item):
+		var fit := bool(s.get("fitted", false))
+		if DryStone.mortar_of(item) != "":
+			return "brick wall" if fit else "hearth"
+		return "fitted" if fit else "loose"
+	if Paint.is_paint(item):
+		var mark := str(s.get("mark", "hand"))
+		return str(Paint.MARK_NAMES.get(mark, mark))
+	if Beams.is_run_item(item):
+		var p := str(s.get("beam_pitch", ""))
+		if p != "":
+			return "rafter %s" % p.replace("_", ":")
+		return "level beam" if Beams.can_level(item) else "pitch automatic"
+	return ""
+
+
+## The right-click action with C's setting added to its text.
+static func add_to(action: Array, item: String, s: Dictionary) -> Array:
+	if action.size() < 2 or s.is_empty():
+		return action
+	var c := text(item, s)
+	if c == "":
+		return action
+	var out := action.duplicate()
+	out[1] = "%s  (C: %s)" % [str(action[1]), c]
+	return out
