@@ -10,6 +10,12 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 - Success criteria: by night 3 a player can have a hafted tool, a fire that keeps going and an enclosed shelter. Night 1 is dangerous but fair.
 - A friction budget: find the steps that are tedious rather than interesting, and cut or speed them up.
+- **Current M6 assessment (Block, 2026-12-22):** survival rough (unclear what to do or why suffering, and repetitive gathering/maintenance), building rough, multiplayer working in co-op testing.
+  The concrete survival priorities are early camp storage and fire maintenance; Codex owns [combined early storage](storage-and-carrying.md) while Claude Code owns [fire upkeep and feedback](m6-early-game-easing.md) (PR 495).
+  Existing hints and goals are first drafts, not evidence that progression is understood; observe whether players can understand the next action and cause of suffering without developer coaching.
+  Keep the building follow-up in [building simplification](building-simplification.md) and use co-op to verify the survival fixes.
+  Proposed playtest checkpoint: by the first night the players can organize their gathered stock and maintain a fire while making meaningful progress, without excessive repetitive clicks.
+  The existing night-3 milestone success criteria remain unchanged.
 - **Settled in the playtest (decided by Block):** curing times (1 game day to ret, 2 to season), mistake tolerance (each mistake ×0.92, 2–3 allowed per recipe) and the crafting-depth numbers (a flaw next to a strike adds 40% fracture chance and one left inside costs ×0.90; re-edging costs ×0.90 quality; skill reaches 50 after about 200 strikes).
 
 - **Falls and injuries (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; decided: Block put falls and sprains first, question 330; not built yet, no branch).** Fall damage by height and load, and a sprain that slows you for a few game hours, so health and the early healing remedies have injuries to deal with (health planned falls "later"; both games hurt you on a fall).

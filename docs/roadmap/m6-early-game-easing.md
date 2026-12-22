@@ -33,4 +33,9 @@ Every number below is tuning that can change after the next playtest.
   - Six hours of sleep reset it fully, from any amount: the pace is set when you lie down (`full_rest_hours` 6, never slower than a 16-hour day, `full_rest_floor_h`), and Kyle's better beds still shorten it (mat 4.8 h, bedroll 4 h).
     Before, each hour asleep took away 2 hours, so a 16-hour day took 8 hours and a collapse at 48 hours took 24.
   - Open: questions 1170 and 1171 (whether the six hours count on the bare ground or on a bed, and the pace of a broken sleep).
+- **M6 fire maintenance follow-up (Block, 2026-12-22; Claude Code, PR 495):** fire burns out too quickly in play.
+  Block's choices for twice-longer wood burn time, longer and banked embers, visible fuel/low-fire feedback and bulk refuelling are recorded on PR 495 in `docs/questions/q2300-fire-upkeep.md` (questions 2300 to 2303); see [M4 fire and foraging](m4-fire-and-foraging.md).
+  These are decided, not built on main at the time of this note; fire implementation is owned by Claude Code, separate from Codex's storage pass.
+  Verify the result in the same co-op first-night playtest as [storage](storage-and-carrying.md).
+
 - **Next step:** Block plays the first day again, then meat and fish energy is raised part way (question 760).
