@@ -22,6 +22,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-22, on a card): (a), one illness system for all.**
 2025. **Should mushrooms dry on a rack?** Built: no; fresh mushrooms spoil in about a day and a half, cooked ones in two days.
      Options: (a) **ceps, chanterelles and morels dry on a drying rack and keep for months** (recommended: how mushrooms were really kept, and a reason to gather them in autumn); (b) every kind dries, and a dried poisonous one stays poisonous; (c) no drying.
+     **Answered by Block (2026-12-22, on a card): (a), ceps, chanterelles and morels dry on a drying rack and keep for months.** Not built yet.
 2026. **Can one player teach another a mushroom in co-op?** Built: no; each player studies or eats to learn.
      Options: (a) **a player who knows a kind tells a nearby player when either studies it** (recommended: fits Block's teaching aid); (b) knowledge is shared by every player in the world; (c) no teaching.
 2027. **Should fly agaric do more than make you sick?** Built: sickness only ("Dizzy and sick" badge, health, water and food lost for some hours).
