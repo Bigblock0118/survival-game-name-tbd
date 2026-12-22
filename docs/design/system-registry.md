@@ -44,6 +44,7 @@ Per system:
 - `rmb_hint` `(c, t, st, item, name) -> Variant`: its right-click line, null when not its own (`RmbHints.action`).
 - `rmb_set_down` `(c, t, st, item, name) -> Variant`: its right-click line for setting its own things down, asked late, after the lines for things already placed, so a crushing stone held at a woodpile still says only wood goes there (`RmbHints.action`, `Systems.rmb_set_down_hint`; question 1650).
 - `clear_grass` `true`: its kit needs tall grass pulled or cut first where it goes (`TallGrass.placing_blocked`, `Systems.kit_needs_clear_ground`; Kyle, 2026-12-20).
+- `spot` `false` (per type): it takes no spot on the ground, so it isn't "something there already" when another thing is set down (`PlacedThings`; rope ladders, bridges and hoists). Every other registered type is, and its own set-down asks `PlacedThings.is_free` with its radius (question 1651; `docs/design/near-checks.md`).
 - `views` `[ViewScript]`: view helpers `EntityViews` keeps one of each (`EntityViews.system_view(script)`), with `process(delta, entities, cam_pos, has_cam)`, `is_empty()`, `forget(id)`, `clear()` and a static `prewarm()`.
 
 ## Why behaviour stays the same
@@ -65,4 +66,5 @@ A type no system registered costs one dictionary lookup in the `_` branches.
 - `RopeBridges` (`rope_bridge`, Block, question 1560): the first to use `place_on` (rope onto a post or tree) and `colliders` (its deck and hand ropes are walked on).
 - `Hoists` (`hoist`, Block, question 1740): hauled by holding the left button (`work_seconds`, `work`), and its hook moves without a redraw (`restyle`).
 - Not yet: the core placed things (fire, woodpile, storage, rack, mortar, vessel, trap, beehive, light), whose lines carry more special cases; each moves in when a branch next changes it (Block, question 1650).
-- Still named outside the registry: `TallGrass.CLEARS` (types that keep grass from growing back under them), the lightning targets and each system's own list of neighbours that block it (question 1651 makes that one shared list).
+- Still named outside the registry: `TallGrass.CLEARS` (types that keep grass from growing back under them) and the lightning targets.
+  What blocks a set-down is one shared list since question 1651 (`PlacedThings`).

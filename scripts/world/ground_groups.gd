@@ -21,6 +21,16 @@ extends RefCounted
 ##   chunk's node keeps only its water surface, with the whole chunk's bounds
 ##   (`custom_aabb`), so it is hidden and sorted as before.
 ##
+## Chunks the camera can't see (ChunkCulling) are left out of a group's mesh
+## (question 1552, decided by Block, 2026-12-21: build it now): they go in a
+## second, shadow-only mesh (`_hidden_nodes`, one more draw in the shadow pass
+## for a group that has any), so the passes the camera sees draw only what it
+## can see, as for single chunks, and the shadows stay. A search that changes
+## which of a group's chunks are hidden joins it again (`changed`); until the
+## new mesh is in, a chunk that came into sight while in the shadow-only mesh
+## is drawn by drawing that whole mesh normally (`reveal`), so nothing seen is
+## ever missing.
+##
 ## Joining copies the chunks' opaque arrays into one on a worker thread
 ## (`join`, static, packed arrays only); the main thread only uploads it.
 ## While a group is being joined again (a chunk in it changed), it keeps its
@@ -40,6 +50,7 @@ const KEEP_M := 16.0              # arrays are kept for groups this much beyond 
 const MAX_BUILDING := 2           # joins on the workers at once (they share them with the chunk mesher)
 const MAX_SWAPS := 2              # finished joins uploaded in a frame
 const SETTLE_MS := 300            # a group joins again only once its chunks stopped changing this long
+const HIDDEN_SETTLE_MS := 5000    # and for a change in which of its chunks are hidden, once that stopped changing this long (walking changes it at every chunk crossed; question 1552)
 
 ## Group -> {chunk coord -> middle of its mesh's bounds (world)}: chunks that
 ## have an opaque surface.
@@ -49,8 +60,15 @@ var _nodes := {}
 ## Group -> {chunk coord -> true}: the chunks its node draws (their own nodes
 ## show only water).
 var drawn := {}
+## Group -> {chunk coord -> true}: the chunks of `drawn` that are in its
+## shadow-only mesh (hidden from the camera when it was joined).
+var hidden_in := {}
+## Group -> MeshInstance3D (a child of its node) drawing those for shadows only.
+var _hidden_nodes := {}
 var _want := {}                   # group -> true: should be joined
 var _dirty := {}                  # group -> msec of its last change: join again once settled
+var _seen_dirty := {}             # group -> msec of its last change in which chunks are hidden: join again once settled (hidden_settle_ms)
+var hidden_settle_ms := HIDDEN_SETTLE_MS
 var _building := {}               # group -> task id
 var _results := []                # [group, arrays, members] from the workers
 var _mutex := Mutex.new()
@@ -83,6 +101,24 @@ func set_chunk(cc: Vector3i, mid: Variant) -> void:
 func is_drawn(cc: Vector3i) -> bool:
 	var g := group_of(cc)
 	return drawn.has(g) and (drawn[g] as Dictionary).has(cc)
+
+
+## Chunks drawn by groups' shadow-only meshes.
+func hidden_joined_count() -> int:
+	var n := 0
+	for g in hidden_in:
+		n += (hidden_in[g] as Dictionary).size()
+	return n
+
+
+## A chunk of a joined group changed whether the camera can see it: the
+## group is joined again (its chunks sorted again into seen and hidden) once
+## no such change came for `hidden_settle_ms`, so a walk, which changes
+## them at every chunk crossed, doesn't join groups again and again; the
+## renderer draws a chunk come into sight at once meanwhile.
+func changed(g: Vector2i) -> void:
+	if _want.has(g):
+		_seen_dirty[g] = Time.get_ticks_msec()
 
 
 func group_count() -> int:
@@ -124,11 +160,13 @@ func check(cam: Vector3, focus: Vector3, view: float) -> Array:
 			if _want.has(g) or drawn.has(g):
 				_want.erase(g)
 				_dirty.erase(g)
+				_seen_dirty.erase(g)
 				now.append(g)
 		elif near or far > view - SPLIT_IN:
 			if _want.has(g) or drawn.has(g):
 				_want.erase(g)
 				_dirty.erase(g)
+				_seen_dirty.erase(g)
 				soon.append(g)
 		elif not _want.has(g) and far <= view - JOIN_IN:
 			_want[g] = true
@@ -137,6 +175,7 @@ func check(cam: Vector3, focus: Vector3, view: float) -> Array:
 		if not _chunks.has(g):
 			_want.erase(g)
 			_dirty.erase(g)
+			_seen_dirty.erase(g)
 			now.append(g)
 	return [now, soon]
 
@@ -162,6 +201,9 @@ func to_build() -> Array:
 	for g in _dirty:
 		if not _building.has(g) and now - int(_dirty[g]) >= SETTLE_MS:
 			out.append(g)
+	for g in _seen_dirty:
+		if not _building.has(g) and not _dirty.has(g) and now - int(_seen_dirty[g]) >= hidden_settle_ms:
+			out.append(g)
 	return out
 
 
@@ -169,19 +211,24 @@ func room() -> int:
 	return MAX_BUILDING - _building.size()
 
 
-func start(g: Vector2i, parts: Array, members: Dictionary) -> void:
+## Join group g on a worker: `parts` ([chunk origin, arrays]) the camera can
+## see and `hidden_parts` it can't, into a mesh each; `members` every chunk
+## joined and `hidden` those of `hidden_parts`.
+func start(g: Vector2i, parts: Array, members: Dictionary, hidden_parts: Array = [], hidden: Dictionary = {}) -> void:
 	_dirty.erase(g)
+	_seen_dirty.erase(g)
 	var origin := Vector3(g.x * GROUP * VoxelDefs.CHUNK, 0, g.y * GROUP * VoxelDefs.CHUNK)
 	var job := func() -> void:
 		var arrays := join(parts, origin)
+		var harrays := join(hidden_parts, origin)
 		_mutex.lock()
-		_results.append([g, arrays, members])
+		_results.append([g, arrays, members, harrays, hidden])
 		_mutex.unlock()
 	_building[g] = WorkerThreadPool.add_task(job, false, "join ground")
 
 
-## Finished joins, at most MAX_SWAPS a frame: [group, arrays, members], for
-## groups still wanted.
+## Finished joins, at most MAX_SWAPS a frame: [group, arrays, members,
+## hidden arrays, hidden members], for groups still wanted.
 func take_results() -> Array:
 	_mutex.lock()
 	var res := _results.slice(0, MAX_SWAPS)

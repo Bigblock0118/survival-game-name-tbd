@@ -146,11 +146,7 @@ static func wants_floor(a: GameAuthority, item: String, target: Dictionary) -> b
 
 
 static func _clear_here(a: GameAuthority, pos: Vector3, skip := -1) -> bool:
-	for t in ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar", "storage", TYPE, Compost.TYPE]:
-		for x in a.entities.near(pos, 0.6, t):
-			if int(x["id"]) != skip:
-				return false
-	return true
+	return PlacedThings.is_free(a, pos, 0.6, skip)   # one list for every placed thing (Block, question 1651)
 
 
 ## Start a threshing floor where `target` is and put the held stack on it.

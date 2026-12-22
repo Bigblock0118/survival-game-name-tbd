@@ -53,9 +53,8 @@ static func set_in_stream(a: GameAuthority, pid: int, addr: String, target: Dict
 	if f.length() < float(c.get("min_flow", 0.1)):
 		return a._fail(pid, "The water barely moves here. A sluice needs a current to carry the light sand away.")
 	var pos := Vector3((bed.x + 0.5) * VoxelDefs.MICRO_SIZE, (bed.y + 1) * VoxelDefs.MICRO_SIZE, (bed.z + 0.5) * VoxelDefs.MICRO_SIZE)
-	for t in ["trap", TYPE]:
-		if not a.entities.near(pos, 1.2, t).is_empty():
-			return a._fail(pid, "There's a %s there already." % ("sluice" if t == TYPE else t))
+	if not PlacedThings.is_free(a, pos, 1.2):   # one list for every placed thing (Block, question 1651)
+		return a._fail(pid, "There's something there already.")
 	var one := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	var d := f.normalized()

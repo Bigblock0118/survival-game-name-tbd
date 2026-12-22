@@ -131,16 +131,10 @@ static func lining_count(item_id: String) -> int:
 	return int(GameData.item(item_id).get("pit_lining", {}).get("count", 0))
 
 
-## Placed things that storage can't share a spot with.
-const SPOT_TYPES := ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar", "storage", "trap", "beehive", Lights.PLACED, "pounding", "juice_press"]
-
-
-## Nothing else placed on this spot (fires, racks, hives, lights, other storage...).
+## Nothing else placed on this spot (one list for every placed thing: Block,
+## question 1651; PlacedThings).
 static func free_spot(a: GameAuthority, pos: Vector3) -> bool:
-	for t in SPOT_TYPES:
-		for _x in a.entities.near(pos, 0.5, t):
-			return false
-	return true
+	return PlacedThings.is_free(a, pos, 0.5)
 
 
 ## Placed storage within half a metre of `pos` (where something else is

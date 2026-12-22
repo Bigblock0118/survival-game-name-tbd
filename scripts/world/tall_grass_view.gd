@@ -103,6 +103,16 @@ var _budget_us := SCAN_BUDGET_US   # this frame's share (FrameBudget.take)
 const LOD_CUBES: Array[int] = [1, 2, 4]
 const LOD_NEAR_M := Vector2(11.0, 13.0)
 const LOD_FAR_M := Vector2(23.0, 26.0)
+## The near hand-overs when the Graphics option "Full grass detail to" is
+## 6 m (Low; Block, question 1711: full detail to about 6 m, half to about
+## 12 m, so only the grass at the player's feet is drawn whole). The full
+## and half levels then end here instead of at LOD_NEAR_M and LOD_FAR_M; the
+## distant tufts take over where they always do (LOD_DISTANT_M). Read the
+## bands in use through `lod_near` and `lod_far`, never the constants.
+const LOD_LIGHT_NEAR_M := Vector2(5.0, 7.0)
+const LOD_LIGHT_FAR_M := Vector2(11.5, 13.0)
+const LIGHT_DETAIL_M := 6.0   # a "Full grass detail to" value this short or shorter uses the LOD_LIGHT_* bands
+const LOD_META := "tall_grass_lod"   # Engine metadata: [near, far] hand-over bands in use (set_detail)
 const LOD_DISTANT_M := Vector2(30.0, 34.0)
 const LOD_JITTER_M := 2.0
 const LOD_MARGIN_M := 1.0     # a level's nodes are shown this much before a clump can need them
@@ -196,6 +206,7 @@ func setup(w: VoxelWorld, a: GameAuthority, follow: Node3D) -> void:
 			if mat != null:
 				_materials.append(mat)
 	_set_reach(wanted_reach())
+	set_detail(wanted_bands())
 
 
 ## How far grass is drawn at a view distance and a grass distance (the
@@ -248,6 +259,9 @@ func _process_step(delta: float) -> void:
 	if not again and _want_timer >= EDIT_CHECK_SECONDS:
 		_want_timer = 0.0
 		again = _waiting or not is_equal_approx(_reach, wanted_reach())
+		var bands := wanted_bands()
+		if bands != lod_bands():
+			set_detail(bands)
 	if again:
 		_find_wanted(p)
 	var grass_v := int(authority.grass["version"])
@@ -279,6 +293,9 @@ func _find_wanted(p: Vector3) -> void:
 	var reach := wanted_reach()
 	if not is_equal_approx(reach, _reach):
 		_set_reach(reach)
+	var bands := wanted_bands()
+	if bands != lod_bands():
+		set_detail(bands)
 	var want := {}
 	_waiting = false
 	# WANT_STEP_M further than the reach: the player can walk that far before
@@ -1210,12 +1227,15 @@ func stands_drawn(cc: Vector2i) -> int:
 ## way.
 static func levels_between(dmin: float, dmax: float) -> int:
 	var reach := LOD_JITTER_M + LOD_MARGIN_M
+	var bands := lod_bands()
+	var near: Vector2 = bands[0]
+	var far: Vector2 = bands[1]
 	var mask := 0
-	if dmin - reach < LOD_NEAR_M.y:
+	if dmin - reach < near.y:
 		mask |= 1
-	if dmax + reach > LOD_NEAR_M.x and dmin - reach < LOD_FAR_M.y:
+	if dmax + reach > near.x and dmin - reach < far.y:
 		mask |= 2
-	if dmax + reach > LOD_FAR_M.x and dmin - reach < LOD_DISTANT_M.y:
+	if dmax + reach > far.x and dmin - reach < LOD_DISTANT_M.y:
 		mask |= 4
 	if dmax + reach > LOD_DISTANT_M.x:
 		mask |= DISTANT_BIT
@@ -1435,10 +1455,13 @@ static func cells_slice(src: PackedFloat32Array, at: PackedInt32Array, cells: in
 ## the rest to draw as nothing.
 static func cell_masks(cc: Vector2i, y0: float, y1: float, cam: Vector3, margin := CELLS_MARGIN_M) -> PackedInt32Array:
 	var reach := LOD_JITTER_M + margin
-	var in0 := (LOD_NEAR_M.y + reach) * (LOD_NEAR_M.y + reach)
-	var out1 := maxf(LOD_NEAR_M.x - reach, 0.0) * maxf(LOD_NEAR_M.x - reach, 0.0)
-	var in1 := (LOD_FAR_M.y + reach) * (LOD_FAR_M.y + reach)
-	var out2 := maxf(LOD_FAR_M.x - reach, 0.0) * maxf(LOD_FAR_M.x - reach, 0.0)
+	var bands := lod_bands()
+	var near: Vector2 = bands[0]
+	var far: Vector2 = bands[1]
+	var in0 := (near.y + reach) * (near.y + reach)
+	var out1 := maxf(near.x - reach, 0.0) * maxf(near.x - reach, 0.0)
+	var in1 := (far.y + reach) * (far.y + reach)
+	var out2 := maxf(far.x - reach, 0.0) * maxf(far.x - reach, 0.0)
 	var in2 := (LOD_DISTANT_M.y + reach) * (LOD_DISTANT_M.y + reach)
 	var size := float(VoxelDefs.CHUNK) / float(CELLS)
 	var near_y := maxf(0.0, maxf(y0 - cam.y, cam.y - y1))
@@ -2166,17 +2189,75 @@ static func _material(back_only := false, level := -1) -> ShaderMaterial:
 	mat.set_shader_parameter("grass_fade", Vector2(FADE_FROM_M, FADE_TO_M))
 	mat.set_shader_parameter("grass_tone", tone())
 	if level >= 0:
-		var bands: Array[Vector2] = [LOD_NEAR_M, LOD_FAR_M, LOD_DISTANT_M]
+		mat.set_meta("lod_level", level)
 		mat.set_shader_parameter("fade_jitter", LOD_JITTER_M)
-		if level > 0:
-			mat.set_shader_parameter("fade_in", bands[level - 1])
-		if level < bands.size():
-			mat.set_shader_parameter("fade_out", bands[level])
-		else:   # the distant tufts thin out further off, the kept ones wider (THIN_*)
+		_set_level_bands(mat, level)
+		if level >= LOD_CUBES.size():   # the distant tufts thin out further off, the kept ones wider (THIN_*)
 			mat.set_shader_parameter("grass_thin", Vector3(THIN_M.x, THIN_M.y, THIN_KEEP))
 			mat.set_shader_parameter("grass_widen", THIN_WIDEN)
 			mat.set_shader_parameter("grass_thin_soft", THIN_SOFT)
 	return mat
+
+
+## Give detail level `level`'s material the hand-over distances in use
+## (`lod_bands`): it fades in over the band before its own and out over its
+## own; the distant tufts' level only fades in.
+static func _set_level_bands(mat: ShaderMaterial, level: int) -> void:
+	var b := lod_bands()
+	var bands: Array[Vector2] = [b[0], b[1], LOD_DISTANT_M]
+	if level > 0:
+		mat.set_shader_parameter("fade_in", bands[level - 1])
+	if level < bands.size():
+		mat.set_shader_parameter("fade_out", bands[level])
+
+
+## The near detail levels' hand-over bands in use, [full to half, half to
+## quarter] (each a Vector2 of [from, to] metres): LOD_NEAR_M and LOD_FAR_M,
+## or the LOD_LIGHT_* pair when the Graphics option "Full grass detail to" is
+## short (`set_detail`; Low, question 1711). Kept in Engine metadata, so the
+## static helpers and tests read the same bands as the view.
+static func lod_bands() -> Array:
+	if Engine.has_meta(LOD_META):
+		return Engine.get_meta(LOD_META)
+	return [LOD_NEAR_M, LOD_FAR_M]
+
+
+static func lod_near() -> Vector2:
+	return lod_bands()[0]
+
+
+static func lod_far() -> Vector2:
+	return lod_bands()[1]
+
+
+## The bands for a "Full grass detail to" value in metres (GameSettings
+## graphics/grass_detail_m): the light pair at LIGHT_DETAIL_M or less.
+static func bands_for(detail_m: float) -> Array:
+	if detail_m <= LIGHT_DETAIL_M:
+		return [LOD_LIGHT_NEAR_M, LOD_LIGHT_FAR_M]
+	return [LOD_NEAR_M, LOD_FAR_M]
+
+
+## The bands the player's Graphics options ask for now.
+static func wanted_bands() -> Array:
+	return bands_for(float(GameSettings.get_value("graphics", "grass_detail_m")))
+
+
+## Use the hand-over bands `bands` ([near, far], `bands_for`): every detail
+## level's material is given them, and the levels and cells shown are found
+## again at once, so the change shows on the next frame. Called by `setup`
+## and when the Graphics option changes (`_process_step`).
+func set_detail(bands: Array) -> void:
+	Engine.set_meta(LOD_META, bands)
+	for mat in _materials:
+		if mat.has_meta("lod_level"):
+			_set_level_bands(mat, int(mat.get_meta("lod_level")))
+	_levels_dirty = true
+	_cells_rest = Vector3(INF, INF, INF)
+	for cc in _near_list:
+		var col: Dictionary = _cols.get(cc, {})
+		if col.has("cells"):
+			col["cam"] = Vector3(INF, INF, INF)
 
 
 ## What every grass colour is multiplied by, red, green and blue (plants.json
