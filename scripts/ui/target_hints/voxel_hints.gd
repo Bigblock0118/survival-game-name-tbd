@@ -27,8 +27,13 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 	var grass_g := TallGrass.at_block(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
 	if grass_g >= 0.0:
 		b.title = "Tall grass on %s" % VoxelDefs.material_name(bm).to_lower()
-		var n_grass := TallGrass.yield_at(grass_g)
-		if n_grass > 0:
+		var cutting := TallGrass.cuts_with(c.tool)
+		var n_grass := TallGrass.yield_at(grass_g, cutting)
+		if n_grass > 0 and Reaping.reaps_with(c.tool):
+			b.acts.append(["E", "Reap the grass with the sickle, and the stands beside it (%d cut grass a stand)" % n_grass, true])
+		elif n_grass > 0 and cutting:
+			b.acts.append(["E", "Cut the grass at the base (%d cut grass)" % n_grass, true])
+		elif n_grass > 0:
 			b.acts.append(["E", "Pull the grass by hand (%d cut grass)" % n_grass, true])
 		else:
 			b.acts.append(["E", "Pull the grass: still growing back (%d%%)" % roundi(grass_g * 100.0), false])
