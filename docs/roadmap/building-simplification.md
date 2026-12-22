@@ -135,7 +135,7 @@ Planned order, one pull request each:
    First draft built and merged (pull request 482, `Beams.plan_level`, shown by the place preview).
 5. Full-block wall materials (wattle-and-daub blocks, wall logs, mud brick, turf), each with its art (question 2105).
    First draft built (recipes decided by Block, 2026-12-22, question 2109 (a); pull request 484): log, wattle-and-daub and mud-brick blocks made in the hands from wall logs, panels and daub, and sun-dried mud bricks, each placed in one click with no facing; turf is the sod block.
-   Art preview `previews/simpler-building/full_block_walls_v1.png` waits for Block's approval.
+   Art approved by Block (2026-12-22; the log block's face is version a of three he was shown).
 
 ### Recommendation given before the decision
 

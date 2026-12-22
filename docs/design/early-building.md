@@ -81,7 +81,7 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 - Block faces: `assets/textures/blocks/` bough, bough_end, brush_wall, pole_side, daub, log_wall, log_wall_top, dry_stone_<rock>, packed_gravel, cob; made by `early_building_tex.py` in the art generator folder; log_wall_moss and log_wall_clay by `log_wall_packed_tex.py` (the same logs as log_wall).
 - Icons and ground models: boughs, brush wall, pole upright, daub, cob, wall log, tamping rammer (`rammer_voxel.py`), from `early_building_voxel.py` (exported into `assets/models/voxel_items.json` by `export_voxel_items.py`).
 - Whole wall blocks: faces `mud_brick`, `mud_brick_top`, `log_block` and `log_block_top` by `wall_blocks_tex.py` (`LOGS=1` also writes the three log versions); icons and ground models of the wet and dried mud brick and the three blocks by `wall_blocks_voxel.py`.
-  Preview `previews/simpler-building/full_block_walls_v1.png` (not approved yet).
+  Previews `previews/simpler-building/full_block_walls_v1.png` and `log_block_faces_v2.png` (approved by Block, 2026-12-22).
 - Previews shown to Block: `previews/log-wall-seams/log_wall_seams_v2.png` (approved 2026-12-21, after v1's green moss was aged at his ask) and `dry_stone_moss_aged_v1.png`, `previews/tamping-rammer/tamping_rammer_v1.png` (the rammer, approved 2026-12-21), `previews/early-building/early_building_v1.png` and `early_building_v2_sand_gravel_obsidian.png` in the project files.
 
 ## Not built yet

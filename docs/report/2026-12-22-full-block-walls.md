@@ -20,5 +20,5 @@ First draft; the recipes are Block's answer to question 2109 (a).
 
 ## Open
 
-- Question 2105 (when) is still open; the art waits for Block's OK.
+- Question 2105 (when) is still open. Block approved the art (2026-12-22).
 - No save version change: the block types are new names at the end of `data/blocks.json`.
