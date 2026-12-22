@@ -66,8 +66,9 @@ The proposal:
 - Each item has a **worth** in hours of work, read from data (`data/trade.json`, new): how long it takes to get or make, roughly, times its quality.
 - A settlement's **need** for each kind of goods (food, fuel, hides and furs, stone, tools, pots, cloth, salt, metal) goes up when its stores are short and with the season, and down when it is full; what it offers for something is worth times need.
 - A trade doesn't have to balance: giving more than you take builds **goodwill**, which the settlement pays back in later trades, in teaching, or by letting you use its fire and shelter; taking more builds a debt they remember.
-- It happens in the world, with no trade window, as crafting does now: a trader lays a hide on the ground (a trade mat), you set your goods on it (ground spots), they set down what they would give beside it; you take theirs to accept, or add or take back goods to change it.
-  The crosshair box says what they think of the offer in words ("They want more for the copper"), never a number.
+- **Decided by Block (question 2263, 2026-12-22):** these rules (worth by work, quality and need, and goodwill carried over) are shown in a **trade window** listing both sides, rather than goods set out on a trade mat in the world.
+  Unlike crafting, which has no window, trading opens one when you talk to a person.
+  How the window shows what they think of an offer (words such as "They want more for the copper", or a balance) is not decided yet.
 
 ### How much is simulated
 
@@ -85,7 +86,7 @@ Question 2264 asks whether that is enough life, or whether people should really 
 ### Co-op
 
 - The host runs settlements and their people, like animals; clients see the people as entities synced like animals, and the settlement record through `NetSync.shared_state()`.
-- Trades go through the authority (`request_trade_*`, forwarded by `ReplicaAuthority`), so two players at one trade mat can't both take the same goods.
+- Trades go through the authority (`request_trade_*`, forwarded by `ReplicaAuthority`), so two players trading with one settlement can't both take the same goods.
 - Goodwill is kept per player (question 2266 asks whether a group shares it).
 - People's ids are stable (from the seed and the settlement), and the save keeps the records.
 
@@ -104,13 +105,13 @@ That gives players' trade a lasting mark on the world without simulating anyone 
 
 Step 1 starts after the M8 copper bridge; each later step comes with its age.
 
-1. **Bands and barter:** a Stone Age band camp or two per region, people drawn near players with routines, barter on the trade mat, needs and goodwill, catch-up by season, save and co-op.
+1. **Bands and barter:** a Stone Age band camp or two per region, people drawn near players with routines, barter in a trade window, needs and goodwill, catch-up by season, save and co-op.
 2. **Learning:** techniques taught by bands, joined with the journal and the old work sites.
 3. **Farming villages:** longhouses, fields and pens stamped by world generation, grain and seed in trade, growth and decline.
 4. **Traders and smiths:** a trader walking a route between settlements, metal in trade, tool mending.
 5. **Later ages:** towns, standard goods as money, roads; founding a settlement.
 
-Each step needs its art (people's clothes, tents, longhouses, the trade mat) shown to Block as previews first.
+Each step needs its art (people's clothes, tents, longhouses, the trade window) shown to Block as previews first.
 
 ## Still to decide
 
@@ -119,7 +120,7 @@ Questions 2260 to 2269 (`docs/questions/q2260-settlements-and-trade.md`), asked 
 - 2260: answered by Block (bands from the start, later peoples by progress).
 - 2261: found, founded by players, or both.
 - 2262: answered by Block (barter, learn, supply needs).
-- 2263: how barter works.
+- 2263: answered by Block (need and goodwill, in a trade window).
 - 2264: how alive their people are, and what that costs a frame.
 - 2265: whether people can be harmed, and what bad conduct costs.
 - 2266: whether co-op players share standing.
