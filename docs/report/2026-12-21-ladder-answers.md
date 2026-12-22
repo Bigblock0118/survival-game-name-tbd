@@ -1,6 +1,6 @@
 # Rope ladder answers: any load, tiring climbs, a climbing pose (2026-12-21)
 
-Block answered three rope ladder questions on cards (1741, 1744, 1745), built on branch `claude/project-thread-6oha0z`.
+Block answered three rope ladder questions on cards (1741, 1744, 1745), built and merged in PR 419.
 
 - **Any load climbs, only slower (1741).** The 25 kg limit is gone.
   `Climbing.speed_factor` slows a climb from full speed at 10 kg carried to a quarter at 100 kg and beyond (`climb_easy_kg`, `climb_heavy_kg`, `climb_slowest` in `data/survival.json`), far more than a load slows walking.
