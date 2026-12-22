@@ -8,17 +8,22 @@ extends RefCounted
 ## - Tilling: right-click the top of grass or dirt with a digging stick or a
 ##   wooden hoe (a "till" tool action). Each stroke adds the tool's power,
 ##   less on hard ground; at 1.0 the block becomes tilled soil, a plot.
-## - The plot: per-block data "plot" on the tilled block, {"nut" (base
-##   nutrients, drawn down by each harvest), "fert" and "fert_h" (fertilizer
-##   added and when; it fades), "wet" and "wet_h" (water poured on and
-##   when; it dries)}. Moisture is the column's soil moisture plus what was
-##   poured; fertility is nut plus fertilizer still working.
+## - The plot: per-block data "plot" on the tilled block: three nutrients
+##   "n", "p", "k" with their "base" and "nut_h" (SoilNutrients; Block,
+##   question 2211), "fert", "fert_h" and "fert_half" (fertilizer added per
+##   nutrient and when; it fades), "wet" and "wet_h" (water poured on and
+##   when; it dries), "weed" (weeds left from the last crop, Weeds).
+##   Moisture is the column's soil moisture plus what was poured; fertility
+##   for a crop is mostly the nutrient it feeds on, plus fertilizer.
 ## - Sowing: right-click a seed (an item with "sow": species) onto a plot.
 ##   The crop is a plant entity with "crop": true over the plot. It grows by
 ##   game time scaled by how well the plot suits it (moisture near its
 ##   "water" need, fertility), worked out in step() with curing.
 ## - Harvest: E on a grown crop takes the whole stand: its gives scaled by
-##   how well it grew, plus seed back, and the plot loses "draw" nutrients.
+##   how well it grew, plus seed back, and the plot loses "draw" of the
+##   nutrient the crop feeds on (less of the others); resting a plot or
+##   rotating crops lets them come back. Weeds slow a growing crop until
+##   pulled (E) or hoed (a till tool's right-click).
 ## - Watering: pour a water container onto a plot. Fertilizing: right-click
 ##   wood ash onto it. E on a plot reads its moisture and fertility.
 ## - Seasons: crops grow at the season's pace (none in winter); frost kills
@@ -122,6 +127,8 @@ static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 			return fertilize(a, pid, addr, b)
 		if WaterContainers.holds_water(item):
 			return water(a, pid, addr, b)
+		if till_power(item) > 0.0 and Weeds.shows(Weeds.at(a, b)):
+			return Weeds.pull(a, pid, b, item)
 		return a._fail(pid, "It's tilled already. Sow seed in it, water it or spread ash, manure or compost on it.")
 	return till(a, pid, item, b)
 
@@ -156,7 +163,13 @@ static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Di
 	var dung := Husbandry.dung_at(a, b)
 	w.set_block(b.x, b.y, b.z, tilled_id())
 	var ash := FireSpread.ash_fert(a, b.x, b.z)   # recently burned ground is richer (Kyle, question 522)
-	w.set_block_data(b, KEY, {"nut": minf(1.0, float(t.get("nutrients", 0.5)) + dung), "fert": ash[0], "fert_h": ash[1], "wet": 0.0, "wet_h": a.clock.hours}, a.clock.hours)
+	var p := SoilNutrients.start(w, b, dung, a.clock.hours)
+	p["fert"] = SoilNutrients.fert_amounts("wood_ash", float(ash[0]))
+	p["fert_h"] = ash[1]
+	p["wet"] = 0.0
+	p["wet_h"] = a.clock.hours
+	p["weed"] = 0.0
+	w.set_block_data(b, KEY, p, a.clock.hours)
 	a.feedback.emit(pid, "You break up the ground into a tilled plot. %s" % reading(a, b))
 	return {"ok": true, "action": "till", "progress": 1.0, "completed": true}
 
@@ -166,8 +179,12 @@ static func plot(a: GameAuthority, b: Vector3i) -> Dictionary:
 	var got := a.world.get_block_data(b, KEY)
 	if not got.is_empty() and got[0] is Dictionary:
 		return (got[0] as Dictionary).duplicate()
-	var t := Soil.traits(a.world, b.x, b.z)
-	return {"nut": float(t.get("nutrients", 0.5)), "fert": 0.0, "fert_h": a.clock.hours, "wet": 0.0, "wet_h": a.clock.hours}
+	var p := SoilNutrients.start(a.world, b, 0.0, a.clock.hours)
+	p["fert"] = {}
+	p["fert_h"] = a.clock.hours
+	p["wet"] = 0.0
+	p["wet_h"] = a.clock.hours
+	return p
 
 
 static func _save(a: GameAuthority, b: Vector3i, p: Dictionary) -> void:
@@ -184,11 +201,11 @@ static func moisture(a: GameAuthority, b: Vector3i) -> float:
 
 
 ## 0-1: nutrients left plus fertilizer still working (it fades by half
-## every fert_half_h game hours: never a permanent upgrade).
-static func fertility(a: GameAuthority, b: Vector3i) -> float:
-	var p := plot(a, b)
-	var left := pow(0.5, maxf(0.0, a.clock.hours - float(p.get("fert_h", 0.0))) / float(p.get("fert_half", cfg().get("fert_half_h", 480.0))))
-	return clampf(float(p.get("nut", 0.5)) + float(p.get("fert", 0.0)) * left, 0.0, 1.0)
+## every fert_half_h game hours: never a permanent upgrade). For a species,
+## mostly the nutrient it feeds on (SoilNutrients.fertility); with none, the
+## mean of the three.
+static func fertility(a: GameAuthority, b: Vector3i, species := "") -> float:
+	return SoilNutrients.fertility(plot(a, b), a.clock.hours, species)
 
 
 ## How well the plot suits the species now, 0-1 (1 = ideal): moisture near
@@ -197,7 +214,7 @@ static func suits(a: GameAuthority, b: Vector3i, species: String) -> float:
 	var c := cfg()
 	var need := float(crop_cfg(species).get("water", 0.5))
 	var wet_fit := 1.0 - absf(moisture(a, b) - need) * float(c.get("water_k", 2.0))
-	var fert_fit := lerpf(float(c.get("poor_fit", 0.3)), 1.0, clampf(fertility(a, b) / float(c.get("rich", 0.7)), 0.0, 1.0))
+	var fert_fit := lerpf(float(c.get("poor_fit", 0.3)), 1.0, clampf(fertility(a, b, species) / float(c.get("rich", 0.7)), 0.0, 1.0))
 	return clampf(minf(clampf(wet_fit, 0.0, 1.0), 1.0) * fert_fit, float(c.get("min_fit", 0.1)), 1.0)
 
 
@@ -229,6 +246,11 @@ static func sow(a: GameAuthority, pid: int, addr: String, b: Vector3i) -> Dictio
 	e["g"] = 0.0
 	e["g_h"] = a.clock.hours
 	e["fit_sum"] = 0.0
+	# Nutrients come back more slowly under a crop; the plot's weeds go onto it.
+	var p := plot(a, b)
+	SoilNutrients.on_sow(p, a.clock.hours)
+	Weeds.on_sow(a.world, b, p, e)
+	_save(a, b, p)
 	var id := a.entities.add(e)
 	var name := str(GameData.plant(species).get("name", species)).to_lower()
 	a.feedback.emit(pid, "You sow %s. %s" % [name, reading(a, b, species)])
@@ -256,16 +278,11 @@ static func fertilize(a: GameAuthority, pid: int, addr: String, b: Vector3i) -> 
 	var st = Inventory.get_slot(inv, addr)
 	var item: String = st["item"]
 	var fz := fertilizer(item)
-	var add := float(fz["add"])
 	var p := plot(a, b)
-	var old_half := float(p.get("fert_half", cfg().get("fert_half_h", 480.0)))
-	var left := pow(0.5, maxf(0.0, a.clock.hours - float(p.get("fert_h", 0.0))) / old_half)
-	var kept := float(p.get("fert", 0.0)) * left
-	p["fert"] = minf(kept + add, float(cfg().get("fert_max", 0.5)))
-	# Manure and compost fade more slowly than ash (Q138): the plot's fading
-	# time is the mix of what is still working in it, by amount.
-	p["fert_half"] = (kept * old_half + add * float(fz["half_h"])) / maxf(kept + add, 0.0001)
-	p["fert_h"] = a.clock.hours
+	# Each fertilizer feeds the three nutrients in its own mix (wood ash
+	# mostly potassium, manure nitrogen, bone meal phosphorus; question
+	# 2211), and manure and compost fade more slowly than ash (Q138).
+	SoilNutrients.add_fert(p, item, float(fz["add"]), float(fz["half_h"]), a.clock.hours)
 	_save(a, b, p)
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
@@ -292,14 +309,17 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		return false
 	var d := GameData.plant(e["species"])
 	if frost_kills(a, e, a.clock.hours - dt, a.clock.hours):
+		_crop_lost(a, b, e)
 		a.entities.remove(id)
 		return true
 	var grow_h := maxf(1.0, float(crop_cfg(e["species"]).get("grow_days", d.get("regrow_days", 3.0))) * 24.0)
-	var fit := suits(a, b, e["species"])
+	var fit := suits(a, b, e["species"]) * Weeds.slow(float(e.get("weed", 0.0)))
 	var g := float(e.get("g", 0.0))
 	# By season (Climate.growing_hours: nothing grows in winter); a crop's
 	# own season_mult is the hook for species that differ later.
 	var grow_dt := Climate.growing_hours(a.clock.hours - dt, a.clock.hours)
+	if g < 1.0:
+		Weeds.grow(e, grow_dt)   # seeded from wild ground nearby (question 2211)
 	var dg := grow_dt / grow_h * fit
 	dg = overwinter_growth(a, e, g, dg, grow_dt, fit)
 	# The fit while growing counts toward the yield (up to grown).
@@ -311,6 +331,15 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	e["sown_h"] = a.clock.hours - g * PlantGrowth._grow_h(d)
 	a.entities.changed(id)
 	return true
+
+
+## A crop died before its harvest (frost): its weeds stay on the plot and
+## the nutrients come back at the fallow pace again.
+static func _crop_lost(a: GameAuthority, b: Vector3i, e: Dictionary) -> void:
+	var p := plot(a, b)
+	SoilNutrients.on_lost(p, a.clock.hours)
+	Weeds.on_gone(p, e)
+	_save(a, b, p)
 
 
 ## Frost (Block, question 205): does the air at the crop's plot fall below
@@ -374,6 +403,8 @@ static func harvest(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet :=
 	var name := str(d.get("name", e["species"]))
 	if float(e.get("g", 0.0)) < 1.0 - 0.0001:
 		var b0 := plot_under(e)
+		if Weeds.shows(float(e.get("weed", 0.0))):
+			return Weeds.pull(a, pid, b0, "")   # E on a weedy growing crop pulls weeds (question 2211)
 		return a._fail(pid, "%s: still growing (%d%%). %s" % [name, roundi(100.0 * float(e.get("g", 0.0))), reading(a, b0, e["species"])])
 	var cc := crop_cfg(e["species"])
 	var mult := lerpf(float(cfg().get("yield_low", 0.5)), float(cfg().get("yield_high", 1.5)), mean_fit(e))
@@ -400,12 +431,14 @@ static func harvest(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet :=
 		got.append("%d %s" % [int(gg["count"]), ItemDefs.item_name(gg["item"]).to_lower()])
 	var b := plot_under(e)
 	var p := plot(a, b)
-	p["nut"] = maxf(0.0, float(p.get("nut", 0.5)) - float(cc.get("draw", 0.05)))
+	var drawn := SoilNutrients.on_harvest(p, str(e["species"]), a.clock.hours)
+	Weeds.on_gone(p, e)
 	_save(a, b, p)
 	a.entities.remove(id)
 	if not quiet:
-		a.feedback.emit(pid, "You harvest the %s: %s (it grew %s).%s" % [name.to_lower(), ", ".join(got), fit_word(mean_fit(e)), Reaping.lost_note(lost)])
-	return {"ok": true, "action": "harvest", "count": got.size(), "mult": mult, "lost": lost}
+		a.feedback.emit(pid, "You harvest the %s: %s (it grew %s). It took most from the %s.%s" % [name.to_lower(), ", ".join(got), fit_word(mean_fit(e)),
+			SoilNutrients.nutrient_name(drawn), Reaping.lost_note(lost)])
+	return {"ok": true, "action": "harvest", "count": got.size(), "mult": mult, "lost": lost, "drawn": drawn}
 
 
 ## The right-click hint for the target panel: ["RMB", text, can].
@@ -422,6 +455,9 @@ static func hint(a: GameAuthority, item: String, target: Dictionary) -> Array:
 		return ["RMB", "Work the %s into the plot" % name, true]
 	if WaterContainers.holds_water(item):
 		return ["RMB", "Water the plot", true]
+	var weed := Weeds.at(a, b)
+	if till_power(item) > 0.0 and Weeds.shows(weed):
+		return ["RMB", "Hoe the weeds (%d%%)" % roundi(weed * 100.0), true]
 	return ["RMB", "It's tilled already", false]
 
 
@@ -448,8 +484,11 @@ static func _pct(v: float) -> String:
 ## What inspecting a plot shows (Block: every hidden value can be read).
 static func reading(a: GameAuthority, b: Vector3i, species := "") -> String:
 	var m := moisture(a, b)
-	var f := fertility(a, b)
-	var out := "Moisture %s, fertility %s." % [_pct(m), _pct(f)]
+	var p := plot(a, b)
+	var out := "Moisture %s. %s." % [_pct(m), SoilNutrients.text(p, a.clock.hours)]
+	var weeds := Weeds.text(Weeds.at(a, b))
+	if weeds != "":
+		out += " " + weeds
 	if species != "":
 		var need := float(crop_cfg(species).get("water", 0.5))
 		var word := "suits it"
@@ -458,6 +497,11 @@ static func reading(a: GameAuthority, b: Vector3i, species := "") -> String:
 		elif m > need + 0.15:
 			word = "too wet for it"
 		out += " %s likes moisture near %s: this %s." % [str(GameData.plant(species).get("name", species)), _pct(need), word]
-		if f < float(cfg().get("rich", 0.7)) * 0.6:
-			out += " Poor soil: spread wood ash, manure or compost on it."
+		var main := SoilNutrients.feeds(species)
+		var nname := SoilNutrients.nutrient_name(main)
+		out += " It feeds mostly on %s." % nname
+		if SoilNutrients.with_fert(p, main, a.clock.hours) < float(SoilNutrients.cfg().get("low", 0.35)):
+			var best := SoilNutrients.best_fertilizer(main)
+			var fix := "spread %s on it" % ItemDefs.item_name(best).to_lower() if best != "" else "spread manure or compost on it"
+			out += " Low in %s: %s, rest the plot or sow a crop that feeds on another." % [nname, fix]
 	return out

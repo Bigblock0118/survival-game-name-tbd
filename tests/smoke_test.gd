@@ -354,6 +354,7 @@ func _steps() -> Array:
 		["smoke_animal_ai", func() -> void: load("res://tests/smoke_animal_ai.gd").run(self, _find_flat_site(140, 440))],
 		["smoke_typed_shared", func() -> void: load("res://tests/smoke_typed_shared.gd").run(self)],
 		["smoke_animal_ai2", func() -> void: load("res://tests/smoke_animal_ai2.gd").run(self, _find_flat_site(100, 470))],
+		["smoke_wild_stocks", func() -> void: load("res://tests/smoke_wild_stocks.gd").run(self, _find_flat_site(160, 470))],
 		["smoke_lights", func() -> void: load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))],
 		["smoke_held_light_shadows", func() -> void: load("res://tests/smoke_held_light_shadows.gd").run(self)],
 		["smoke_guide", func() -> void: load("res://tests/smoke_guide.gd").run(self)],
@@ -425,6 +426,7 @@ func _steps() -> Array:
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
 		["smoke_cordage", func() -> void: load("res://tests/smoke_cordage.gd").run(self, _find_flat_site(250, 270))],
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
+		["smoke_soil_nutrients", func() -> void: load("res://tests/smoke_soil_nutrients.gd").run(self, _find_flat_site(470, 400))],
 		["smoke_rope_ladders", func() -> void: load("res://tests/smoke_rope_ladders.gd").run(self, _find_flat_site(256, 290))],
 		["smoke_rope_bridges", func() -> void: load("res://tests/smoke_rope_bridges.gd").run(self, _find_flat_site(300, 330))],
 		["smoke_hoists", func() -> void: load("res://tests/smoke_hoists.gd").run(self, _find_flat_site(330, 300))],
@@ -444,6 +446,7 @@ func _steps() -> Array:
 		["smoke_fire_spread", func() -> void: load("res://tests/smoke_fire_spread.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_fire_embers", func() -> void: load("res://tests/smoke_fire_embers.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_fire_burns", func() -> void: load("res://tests/smoke_fire_burns.gd").run(self, _find_flat_site(370, 150))],
+		["smoke_fire_upkeep", func() -> void: load("res://tests/smoke_fire_upkeep.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_lightning", func() -> void: load("res://tests/smoke_lightning.gd").run(self, _find_flat_site(380, 180))],
 		["smoke_lightning_fires", func() -> void: load("res://tests/smoke_lightning.gd").run_fires(self, _find_flat_site(380, 180))],
 		["smoke_water_carriers", func() -> void: load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))],
@@ -500,6 +503,7 @@ func _steps() -> Array:
 		["smoke_loading_screen", func() -> void: load("res://tests/smoke_loading_screen.gd").run(self)],
 		["smoke_start_menu", func() -> void: load("res://tests/smoke_start_menu.gd").run(self)],
 		["smoke_text_size", func() -> void: load("res://tests/smoke_text_size.gd").run(self)],
+		["smoke_updates", func() -> void: load("res://tests/smoke_updates.gd").run(self)],
 		["smoke_user_data_move", func() -> void: load("res://tests/smoke_user_data_move.gd").run(self)],
 		["smoke_world_lighting", func() -> void: load("res://tests/smoke_world_lighting.gd").run(self)],
 		["smoke_motions", func() -> void: load("res://tests/smoke_motions.gd").run(self)],
@@ -4826,7 +4830,11 @@ func _test_m4_fire_pit(site: Vector3i) -> void:
 	f["tinder"] = {}
 	f["stage"] = "embers"
 	r = _swing("wooden_spade", _fire_at(id))
-	check(not r.get("ok", true) and str(r.get("reason", "")).contains("embers"), "nor glowing embers")
+	# Block, question 2301: the spade on glowing embers banks them under the ash
+	# instead of digging them out (smoke_fire_upkeep checks banking itself).
+	check(r.get("ok", false) and str(r.get("action", "")) == "bank" and Fires.banked(f) and is_equal_approx(Fires.ash_kg(f), 2.0),
+		"on glowing embers the spade banks them under the ash rather than digging it out (%s)" % r.get("reason", r.get("action", "")))
+	f.erase("banked")
 	f["stage"] = "out"
 	f["ash"] = 0.6
 	var swings := 0

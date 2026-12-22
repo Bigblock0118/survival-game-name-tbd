@@ -65,6 +65,11 @@ jobs:
           cp /tmp/tpl/templates/* ~/.local/share/godot/export_templates/${TEMPLATE_DIR}/
           rm -rf /tmp/templates.tpz /tmp/tpl
 
+      # The Update button compares this with the newest release (GameUpdate,
+      # docs/design/updates.md); in the repository the file holds $Format:%H$.
+      - name: Write the build's commit
+        run: echo "${{ github.event.pull_request.head.sha || github.sha }}" > scripts/update/build_commit.txt
+
       - name: Import project (builds the class_name cache)
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
 
