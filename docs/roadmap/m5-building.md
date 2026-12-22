@@ -12,7 +12,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   He wants to "lean into Vintage Story inspiration while keeping our realism".
   The review is [building-simplification](building-simplification.md).
   Block chose option C (decided by Block, 2026-12-22, question 2100): previews with reasons before the click, wall pieces continuing their line, roofs placed directly like Vintage Story roofing with rafters kept for wide rooms and steep pitches, level beams in one click, and full-block wall materials; support, spans, materials and insulation stay.
-  Not built yet; open questions 2101 to 2105.
+  A wall piece continues the line it is placed beside, copying its neighbour's direction and middle or flush; where you stand decides only a lone first panel (decided by Block, 2026-12-22, question 2101).
+  Not built yet; open questions 2102 to 2105.
 
 ## Plan
 

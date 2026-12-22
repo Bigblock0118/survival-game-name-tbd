@@ -4,7 +4,7 @@ Asked for by Block (2026-12-22): "Building mechanics are overly complicated comp
 He added: "Walls roofs and beams were very difficult to place well", and "I want to lean into Vintage Story inspiration while keeping our realism."
 This file reviews how building works on main (`a68dd30`) and offers three ways to make it simpler.
 **Decided by Block (2026-12-22, question 2100): option C**, placement aids, roofs placed the Vintage Story way, full-block wall materials and level beams in one click (section 4).
-The other choices are open questions 2101 to 2105 (`docs/questions/q2100-building-simplification.md`).
+Block also answered question 2101 (walls continue their line); the other choices are open questions 2102 to 2105 (`docs/questions/q2100-building-simplification.md`).
 
 ## 1. What a player has to know to put up a hut today
 
@@ -124,7 +124,7 @@ Block chose option C (2026-12-22, question 2100).
 Planned order, one branch each (none started yet):
 
 1. Previews and reasons: a green or red see-through copy of every wall piece, door and covering, with the reason in the crosshair box before the click.
-2. Wall pieces continuing the line beside them (waits on question 2101).
+2. Wall pieces continuing the line beside them, copying the direction and middle or flush of the panel, door or post next to it; where you stand decides only a lone first panel (decided by Block, 2026-12-22, question 2101).
 3. Roofs placed directly, Vintage Story style, with rafters kept for wide rooms and steep pitches; automatic corners only if Block and Kyle agree (question 2102).
 4. Level beams in one click; two clicks stay for rafters.
 5. Full-block wall materials (wattle-and-daub blocks, wall logs, mud brick, turf), each with its art (question 2105).

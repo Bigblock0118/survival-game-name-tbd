@@ -11,6 +11,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2101. **Which way should a wall panel, door or shutter face?**
       Today it faces away from where the player stands.
       Options: (a) **it continues the wall line it is placed beside, copying the direction and middle or flush of the panel, door or post next to it; where you stand decides only a lone first panel** (recommended: like Minecraft and Vintage Story fences, which join their neighbours); (b) keep it as it is, with a preview; (c) by which side of the block face you aim at, like stairs in both games.
+      **Answered by Block (2026-12-22, on a card): (a), a wall piece continues the wall line it is placed beside, copying the direction and middle or flush of the panel, door or post next to it; where you stand decides only a lone first panel.** Not built yet.
 2102. **Should roof corners come by themselves?**
       Today C switches a covering between straight pieces and corners, straight by default (Block, question 210; Kyle, question 400, Block agreeing).
       Options: (a) **a covering beside two rows rising different ways becomes a hip or valley by itself, and a gable's overhang stays straight because only one row is beside it** (recommended: Minecraft stairs corner by themselves); (b) keep C.
