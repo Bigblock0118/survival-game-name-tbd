@@ -81,7 +81,7 @@ The proposal keeps it light, as the expansion direction asks, and pays nothing p
 - A settlement's buildings change only between visits: a new house or a fallen one is stamped when the record catches up, out of sight.
 - Cost on the Low tier: a cap of about six people drawn near a player (they share the player body, `PlayerRig`, with a few clothes and colours), a routine step of well under a millisecond, and the walk test kept green; the numbers are set when building starts.
 
-Question 2264 asks whether that is enough life, or whether people should really gather, farm and build.
+**Decided by Block (question 2264, 2026-12-22):** people keep routines near players, and what a settlement makes and uses is worked out in the catch-up, as above; people don't gather, farm or build in the world themselves.
 
 ### Co-op
 
@@ -121,7 +121,7 @@ Questions 2260 to 2269 (`docs/questions/q2260-settlements-and-trade.md`), asked 
 - 2261: found, founded by players, or both.
 - 2262: answered by Block (barter, learn, supply needs).
 - 2263: answered by Block (need and goodwill, in a trade window).
-- 2264: how alive their people are, and what that costs a frame.
+- 2264: answered by Block (routines near players, catch-up).
 - 2265: whether people can be harmed, and what bad conduct costs.
 - 2266: whether co-op players share standing.
 - 2267: how people say what they want.

@@ -19,6 +19,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-22, on a card): (b), the same rules (worth by work, quality and need, goodwill carried over) shown in a trade window listing both sides.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
 
 2264. **How alive are the people?** Options: (a) **a few people drawn near players (about six on Low) keep a daily routine between work spots (the fire, the drying rack, the weir, the field) with work motions; what the settlement makes and uses is worked out in a catch-up when a player comes near or a season turns, and its buildings change only between visits** (recommended: costs nothing while no one is near, and little when someone is); (b) people really gather, farm and build in the world, each placing blocks and items (far costlier, and hard to keep within the Low tier); (c) people stand still at their camp and only trade.
+      **Answered by Block (2026-12-22, on a card): (a), routines near players and a catch-up.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
 
 2265. **Can people be harmed, and what does bad conduct cost?** Options: (a) **people can't be struck or hurt; taking from a settlement's stores or animals without trading costs standing, until they refuse to trade and send you off for a season or more** (recommended: keeps the game about survival and making, not fighting people, and conduct still matters); (b) people can be hurt and fight back, with raids both ways; (c) no standing at all, they always trade.
 
