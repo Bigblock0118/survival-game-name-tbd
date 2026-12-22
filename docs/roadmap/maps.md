@@ -12,7 +12,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Open questions 1241 to 1244 (`docs/questions/q1240-map-look-and-signs.md`).
 
 - **Map slot** (asked for by Block, 2026-12-22): built on branch `claude/project-thread-2lswng`: the `map:0` slot for bark and slab maps, kept on death (a slab still loses quality, question 2140), F and pick-ups putting minimap maps there, "Where I fell" and "My camp" marked on it, old saves filled in on load with no save version change, an old bark map at abandoned camps and a first-map hint.
-  Open questions 2141, 2142 and 2145 (`docs/questions/q2140-map-slot.md`).
+  Decided by Block (2026-12-22, on cards): a new map fills the empty slot by itself (question 2141) and marks where you fell and your camp (2142), as built; the map in the slot hangs at the hip like a belt tool (2145; not built yet).
 
 ## Plan
 
@@ -65,7 +65,7 @@ From Block's features document. Maps are physical items the player makes and imp
   **A kept map still takes its death damage (decided by Block, 2026-12-22, question 2140):** a wooden slab in the map slot loses its 15 quality when you die, as question 73 says; bark has no death loss.
 - **Maps useful early (asked for by Block, 2026-12-22):** first steps built with the map slot: a bark map you make or pick up goes in the empty map slot by itself, so the first map is a minimap at once; the map in the slot marks where you fell and your camp.
   **Found maps and a first-map hint (decided by Block, 2026-12-22, questions 2143 and 2144: build both):** an old bark map lies at the first abandoned camp (others by chance), marked round the camp when first carried, and a next-step hint suggests a first bark map after the first fire.
-  Open: questions 2141, 2142 and 2145 (`docs/questions/q2140-map-slot.md`).
+  Decided by Block (2026-12-22, on cards): a new map fills the empty slot by itself (question 2141) and marks where you fell and your camp (2142), as built; the map in the slot hangs at the hip like a belt tool (2145; not built yet).
 - **Better-looking early maps (asked for by Block, 2026-12-20):** "Early game maps need to be better visual quality."
   The page is drawn on its material, after the concept art, with marks cut in as smooth carved lines (decided by Block, 2026-12-20, question 1240; a chunky pixel look was offered).
 - **Named map signs (asked for by Block, 2026-12-20):** "players should be able to mark specific locations with name and small icons that match the styling."
