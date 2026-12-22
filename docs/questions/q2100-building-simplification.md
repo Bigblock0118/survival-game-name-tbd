@@ -1,4 +1,4 @@
-# Questions 2100 to 2108: simpler building
+# Questions 2100 to 2109: simpler building
 
 Raised by the building review asked for by Block (2026-12-22: building is "overly complicated compared to other voxel games"; walls, roofs and beams "were very difficult to place well"; "lean into Vintage Story inspiration while keeping our realism").
 The review is `docs/roadmap/building-simplification.md`.
@@ -27,6 +27,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       The M5 plan (decided by Block) lists logs, cut timber, sod, packed earth and rough stone placed as full blocks; today walls are mostly thin panels, and only cut sod, cut dirt and cells (dry stone, cob, loose earth) fill a whole block.
       Options: (a) **their own branch after the placement aids, starting with wattle-and-daub blocks and wall logs** (recommended); (b) with option (c) of question 2100 only; (c) later, after the copper age.
       Block's answer to question 2100 (c) puts full-block walls in this plan; when in the order they come is still open.
+      After roofs on walls, Block said "keep going" (2026-12-22), and the blocks were built next, as their own pull request, in the plan's order (as (a) suggests).
 2106. **How should roof pieces placed straight onto walls work?** (step 3 of option C)
       Options: (a) 1:1 pieces only, rising away from the player like Vintage Story roofing; a piece beside or above a roof piece copies its slope; thatch, bark and boughs reach 2 m from the wall, post or beam that holds them, sod 1 m; 1:2 and 2:1 roofs still go on rafters; (b) any pitch, with C cycling 1:2, 1:1 and 2:1 for coverings, so corners would have to come by themselves (question 2102, needs Kyle); (c) the first piece 1:1, then every piece copies the pitch of the roof piece it joins, so a rafter row sets the pitch.
       **Answered by Block (2026-12-22, on a card): (b), any pitch, C picks it.**
@@ -37,3 +38,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2108. **Until Kyle agrees to automatic corners (question 2102), how are roof corners picked?** C becomes the pitch key for coverings (question 2106).
       Options: (a) Shift+C switches straight pieces and corners, straight first as Kyle chose in question 400; (b) wait for Kyle before building roofs placed onto walls.
       **Answered by Block (2026-12-22, on a card): (a), Shift+C.**
+2109. **How should the full-block walls be made?** (step 5 of option C)
+      Options: (a) **from today's parts: a wattle-and-daub block from 2 wattle panels and 4 daub, a log block from 2 wall logs, a mud-brick block from 4 sun-dried mud bricks; turf is the sod block cut now; one click each, no facing** (recommended: the faces reuse the daub and log wall art, and one weave of 4 panels makes 2 blocks); (b) straight from raw materials: a wattle-and-daub block from 12 rods and 2 daub, a log block from 1 raw timber hewn, mud brick as in (a); (c) something else.
+      Asked on a card 2026-12-22; built as (a) as a first draft while it waits, as its own pull request after pull request 483 (`docs/design/early-building.md`, "Whole wall blocks").

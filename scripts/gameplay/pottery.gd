@@ -42,6 +42,12 @@ static func is_greenware(item_id: String) -> bool:
 	return not gdef(item_id).is_empty()
 
 
+## Greenware that is fired in a pit or kiln (greenware.fires_into). Mud
+## bricks only dry (greenware.dries_into): they never go into a fire.
+static func fires(item_id: String) -> bool:
+	return gdef(item_id).has("fires_into")
+
+
 static func dryness(st: Dictionary) -> float:
 	return clampf(float(st.get("dry", 0.0)), 0.0, 1.0)
 
@@ -171,6 +177,11 @@ static func dry_stack(st: Dictionary, hours: float, by_fire := false) -> bool:
 		rate *= float(c["fire_dry_mult"])
 		st["stress"] = minf(float(c["max_stress"]), float(st.get("stress", 0.0)) + float(c["fire_stress_per_h"]) * hours)
 	st["dry"] = minf(1.0, dryness(st) + rate * hours)
+	if dryness(st) >= 1.0 and g.has("dries_into"):
+		# Sun-dried, it is its own item (a wet mud brick becomes a mud brick).
+		ItemDefs.retype(st, str(g["dries_into"]))
+		for k in ["dry", "stress", "soak"]:
+			st.erase(k)
 	return true
 
 
@@ -365,7 +376,7 @@ static func _pit_bare(e: Dictionary) -> bool:
 
 
 static func would_set(e: Dictionary, item_id: String) -> bool:
-	return is_greenware(item_id) and _pit_bare(e) and not Kiln.built(e)   # a kiln's pots go in its chamber
+	return fires(item_id) and _pit_bare(e) and not Kiln.built(e)   # a kiln's pots go in its chamber
 
 
 static func would_pack(e: Dictionary, item_id: String) -> bool:

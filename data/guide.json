@@ -1109,6 +1109,7 @@
 					"text": [
 						"A wall panel, door or shutter set beside or on top of a wall piece continues that wall: it faces the same way and sits in the same place in its block, whichever side you stand on. The first piece of a new wall faces away from you, so it spans across your view; press C before placing it to put it across the middle of the block or flush on its far side. A post beside it sets which way the wall runs.",
 						"[b]Pieces:[/b] a {recipe:wattle_panel|wattle panel} is woven: lay willow rods down and weave them on poles; one weave makes four panels. A {recipe:hurdle_door} is woven the same way. A {recipe:bark_panel} is birch bark on a pole frame; a {recipe:plank_door} and {recipe:plank_shutter} are boards on battens. Doors are two blocks tall. Press E on a door or shutter to open or shut it.",
+						"[b]Whole blocks.[/b] Thick walls go up a block at a time, placed like any block with no facing to set. Hold the stock in one hand and a part in the other and hold R: two {item:wall_log|wall logs} pegged one on the other make a {recipe:log_block}; two {item:wattle_panel|wattle panels} packed and plastered with four {item:daub} make a {recipe:wattle_daub_block}; four {item:mud_brick|mud bricks} make a {recipe:mud_brick_block}. Tread clay, sand and chopped grass into {recipe:wet_mud_brick|mud bricks} and leave them out to dry for a day or so: rain soaks them and water slumps them back into clay. A {item:sod_block} is a turf wall block already. Each block holds a roof laid on it and comes back whole when taken down.",
 						"[b]Double doors:[/b] place two doors side by side in the same wall, facing the same way, and they hang as a pair, hinged on their outer sides: E on either opens or shuts both. Two shutters side by side pair the same way. A third beside a pair hangs on its own.",
 						"Full solid blocks (dirt, sod, rubble) make walls too. Every wall piece keeps out air and heat; an open door or shutter doesn't. Better-made pieces insulate better, and green wood less well. A wall two blocks thick insulates better."
 					]
@@ -1243,6 +1244,7 @@
 		}
 	],
 	"sources": {
+		"mud_brick": "Leave a {item:wet_mud_brick} out in the open to dry: see {entry:walls|walls and doors}.",
 		"salt": "Boiled down from the brine of a salt spring in a fired clay pot on a fire: see {entry:salt|salt springs and salting}.",
 		"cast_axe_head": "Poured into a {item:axe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_chisel": "Poured into a {item:chisel_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",

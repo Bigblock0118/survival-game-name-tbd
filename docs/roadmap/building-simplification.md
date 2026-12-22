@@ -134,6 +134,8 @@ Planned order, one pull request each:
    With the pitch on automatic, one right-click with a hewn beam lays it level to the next thing it can rest on; with a pitch fixed by C it is a two-click rafter, and rafter poles stay two clicks (decided by Block, 2026-12-22, question 2107).
    First draft built and merged (pull request 482, `Beams.plan_level`, shown by the place preview).
 5. Full-block wall materials (wattle-and-daub blocks, wall logs, mud brick, turf), each with its art (question 2105).
+   First draft built (recipes as recommended for question 2109, still open): log, wattle-and-daub and mud-brick blocks made in the hands from wall logs, panels and daub, and sun-dried mud bricks, each placed in one click with no facing; turf is the sod block.
+   Art preview `previews/simpler-building/full_block_walls_v1.png` waits for Block's approval.
 
 ### Recommendation given before the decision
 
