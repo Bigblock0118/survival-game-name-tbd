@@ -25,3 +25,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-22, on a card): (c), a retouch of the edges with a pressure flaker or hammerstone.** Not built yet.
 2046. **Field guide picture for the sickle page?** Built: text only (`reaping` page in "Working the land").
      Options: (a) **a picture of the haft, groove and flakes, and a sweep across three stands** (recommended; preview first); (b) text only.
+     **Answered by Block (2026-12-22, on a card): (a), a picture of the haft, groove and flakes and a sweep across three stands, shown to Block as a preview first.** Not drawn yet.
