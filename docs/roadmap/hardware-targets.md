@@ -83,6 +83,7 @@ The machines Block has, and the tier each one stands for:
 - **Kyle's PC (RX 5600 XT 6 GB, Ryzen 7 5800X3D, 2560 x 1440):** the Optimum tier; run High.
 - **Block's PC (RTX 4070, i7-12700F):** above every tier; useful for comparing builds, not for judging a tier.
   A thread on it can run F10 itself through Remote Control (first done 2026-12-21, asked for by Block; steps in `docs/benchmarks/block/README.md`, results in `docs/report/2026-12-21-block-pc-f10-run.md`: 85 FPS on High and 135 on Medium at `d552935f`).
+  Block's folder was tidied on 2026-12-21 (asked for by Block): the Godot exes are now in `B:\gmae dev engine\engine\`, and the pc-run clone and Git did not move; `B:\gmae dev engine\README.txt` maps the folder.
 
 Each F10 run is done after standing still for a minute, so new land has finished loading.
 
