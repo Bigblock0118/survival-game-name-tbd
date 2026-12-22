@@ -37,7 +37,7 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   It grows about 60 MB for every 512 m region visited and is never freed (questions 1602 and 1615), which an 8 GB machine with integrated graphics (sharing that memory) will feel on long trips.
 - **Video memory, Optimum tier (Kyle's 6 GB card; asked for by Block, 2026-12-21):** the video memory pass (`docs/report/2026-12-21-video-memory.md`) drew pack tree trunk steps from one mesh and packed the voxel meshes, 357 to 186 MB of mesh buffers on High (1,397 to 1,226 MB in all, lavapipe at 1900 x 1070); with PR 383's far-view pictures about 380 MB less in all.
   The F10 report now splits video memory by kind.
-  Left: 4x MSAA on High at 1440p (about 510 MB there; question 1680), pack tree textures (question 1681), merged models kept on the card (question 1682), ground chunk meshes (question 1550).
+  Left: 4x MSAA on High at 1440p stays, and the Anti-aliasing option can drop it on a 6 GB card, until Kyle's next F10 run (question 1680); pack tree textures are compressed with high-quality BPTC after Block saw close-up pictures, about 46 MB down to about 12 MB (question 1681; decided by Block, 2026-12-22; branch `claude/project-thread-gdkn74`); merged models stay on the card unless a 6 GB card still runs short after those two (question 1682); ground chunk meshes (question 1550). All three decided by Block, 2026-12-21.
 - **Disk:** the project is about 200 MB; nothing near the 3 GB limit yet.
   There are no export presets: no Windows, macOS or Linux build has been made, so the game has only been played from the editor; question 1616.
 - **Recommended tier, first measure (ASUS VivoBook, GTX 1050, Ryzen 5 3500U, 2026-12-22 01:19 to 01:31 UTC, a `main` after PR 417, no debugger, 1600 x 900 window):** Medium 31.1 FPS on average, so the tier's 30 FPS is just met in that window and about at the line at 1080p, but the 1% low is 13.2 FPS and the worst frame 121 ms.
@@ -60,6 +60,8 @@ Block answered questions 1611 to 1614 and 903 on cards (2026-12-21); built on `c
 - **`EntityViews` standing still (1614):** found and fixed; it was about 10 ms a frame for 20 s after a long walk and is 0.4 ms now.
 - **Frame target (903):** a Graphics option for the frame rate background work fills up to, 60 fps unless changed.
 - Not measured yet: real frame rates on Block's K10 and VivoBook, which is what tells whether Low reaches 25 FPS on the Minimum tier.
+- Decided by Block (2026-12-21): Tree detail distance stays a Graphics option as built (question 1710); far bedded animals keep the standing joined mesh (question 1713).
+- Built (decided by Block, 2026-12-21; branch `claude/project-thread-gdkn74`, report `docs/report/2026-12-22-grass-ground-animal-answers.md`): on Low the near grass is drawn whole only to about 6 m and at half detail to about 12 m, a new Graphics option "Full grass detail to" (6 or 12 m), cutting Low's grass triangles in a view by 33 to 39 % (question 1711); a far animal's parts that differ only by colour share one surface, their colours on the vertices, so a far animal is 3 surfaces (a goose was 10) with the picture the same (question 1712).
 
 ## Test machines
 
@@ -83,12 +85,18 @@ Each F10 run is done after standing still for a minute, so new land has finished
   Data the game reads with `FileAccess` is not a resource, so `include_filter` names `*.json` and `*.txt`; tests, tools, docs and scripts for the art tools are in `exclude_filter`.
   **Not tried on Windows:** the build was made on Linux (here and in CI) and never run on a Windows machine.
   `project.godot` asks for Direct3D 12 on Windows; the export has no Direct3D 12 helper libraries beside the `.exe`, so what Godot does on a PC without them (it may use Vulkan instead, `fallback_to_vulkan`) is the first thing to look at when Block or Kyle tries it; question 1720.
+  Decided by Block (2026-12-21, question 1720): Block or Kyle runs the CI build once on a Windows PC and says what happens; if it does not start, Windows is set to Vulkan or the helper libraries are added.
+  The build stays a CI artifact for now (question 1721) and stays two files, the `.exe` and the `.pck`, in one zip (question 1722); both decided by Block, 2026-12-21.
 - **Walk check on Low with 2 threads (Block, question 1617).**
   `tests/walk_test.gd` takes `--preset=N` and `--threads=N`; the `walk` job runs it on High as before and on Low with `taskset -c 0,1` and `--threads=2`, with the same limits (no frame over 300 ms, at most 6 over 100 ms).
   `--threads=2` calls `WorkerThreads.limit_processors(2)`, so the game's own thread counts (`count`, `background_count`) see 2 threads, since `OS.get_processor_count()` ignores `taskset`; Godot's own worker pool sizes itself from the machine too, so CI writes an `override.cfg` with `threading/worker_pool/max_threads=2` for the Low run (not committed).
   On the 4-core cloud machine Low with 2 threads gave a worst frame of 114 ms and 3 frames over 100 ms, so it passes with room, but it is closer to the limit than High.
   Headless draws nothing, so this check is about script work and loading, not about what a graphics card does on Low.
   The full Minimum tier run (option c of question 1617) stays impossible on a CI machine; Block's F10 runs on the K10 are the measure.
+- **Walk check red on main (2026-12-22, branch `claude/project-thread-t198nl`).**
+  Not one merge: the chunk queue's sort in `ChunkRenderer.stream_around` took 40 to 70 ms each time the player crossed a chunk column, and slow GitHub machines tipped over the limit; it is a packed sort now (`docs/report/2026-12-22-walk-check-stream-sort.md`).
+  The walk test prints every frame over 100 ms with its biggest parts.
+  The limits stay as they are (decided by Block, 2026-12-22, question 1890 in `docs/questions/q1890-walk-check-runners.md`): watch a few days of runs, and look again if slow CI machines still fail it.
 
 ## Plan
 

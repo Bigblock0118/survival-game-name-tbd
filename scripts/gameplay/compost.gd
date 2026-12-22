@@ -49,9 +49,8 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var pos := Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
 	if not a._in_reach(pid, pos):
 		return a._fail(pid, "Too far away.")
-	for t in ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar", "storage", TYPE]:
-		for _x in a.entities.near(pos, 0.8, t):
-			return a._fail(pid, "There's something there already.")
+	if not PlacedThings.is_free(a, pos, 0.8):   # one list for every placed thing (Block, question 1651)
+		return a._fail(pid, "There's something there already.")
 	var st := Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add({"type": TYPE, "pos": pos, "stack": st, "loads": [], "done": 0}, true)
@@ -147,3 +146,37 @@ static func describe(e: Dictionary) -> String:
 	if r > 0:
 		out = ("%s %d compost ready: E takes it." % [out, r]).strip_edges()
 	return out
+
+
+# --- the system registry (Systems; Block, questions 1603 and 1650) --------------
+
+## How the compost bin plugs into the shared dispatchers
+## (docs/design/system-registry.md). It has no target box lines of its own.
+static func system_hooks() -> Dictionary:
+	return {
+		"types": {TYPE: {
+			"aabb": _aabb,
+			"interact": interact,
+			"take_up": true,
+			"takes": true,
+			"use_on": _use_on,
+			"step": _step,
+			"mesh": PieceMeshes.compost_mesh,
+			"redraw": true,
+		}},
+		"place_item": [is_bin_item, set_down],
+		"clear_grass": true,   # tall grass pulled or cut first (Kyle, 2026-12-20)
+	}
+
+
+static func _aabb(e: Dictionary) -> AABB:
+	var p: Vector3 = e["pos"]
+	return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.5, 0.8))
+
+
+static func _use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String, _st: Dictionary, _target: Dictionary) -> Dictionary:
+	return add(a, pid, id, e, addr)
+
+
+static func _step(a: GameAuthority, _id: int, e: Dictionary, hours: float) -> bool:
+	return step(a, e, hours)

@@ -33,10 +33,7 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	r = WoodpileHints.rmb_mound(c, t, st, item, name)
 	if r != null:
 		return r
-	r = SluiceHints.rmb(c, t, st, item, name)
-	if r != null:
-		return r
-	r = Systems.rmb_hint(c, t, st, item, name)   # registered systems, in their order (mills, shafts and machines, the press)
+	r = Systems.rmb_hint(c, t, st, item, name)   # registered systems, in their order (panning and the sluice, the threshing floor, mills, shafts and machines, the press...)
 	if r != null:
 		return r
 	r = VoxelHints.rmb_quench(c, t, st, item, name)
@@ -51,9 +48,6 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	r = MortarHints.rmb_load(c, t, st, item, name)
 	if r != null:
 		return r
-	r = PoundingHints.rmb_load(c, t, st, item, name)
-	if r != null:
-		return r
 	r = RackHints.rmb_cord(c, t, st, item, name)
 	if r != null:
 		return r
@@ -63,7 +57,7 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	r = MortarHints.rmb_set_down(c, t, st, item, name)
 	if r != null:
 		return r
-	r = PoundingHints.rmb_set_down(c, t, st, item, name)
+	r = Systems.rmb_set_down_hint(c, t, st, item, name)   # registered systems setting their own things down (a crushing stone, a threshing floor)
 	if r != null:
 		return r
 	r = RackHints.rmb_set_down(c, t, st, item, name)
