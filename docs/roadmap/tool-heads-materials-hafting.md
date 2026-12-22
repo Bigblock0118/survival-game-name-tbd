@@ -67,3 +67,7 @@ History supports it: Ötzi's copper axe (about 3300 BC) was a copper blade in a 
   - The bow and stone-tipped spear are marked two-handed, like the wooden spear and leister (Block's off-hand rule, question 50).
   - Placed art: the set net shows its float line, birch-bark floats, diamond mesh and stone sinkers; the pit cover a stick lattice under leaf litter.
     Not yet: stakes in the pit floor.
+
+**A "made from" line on tools (decided by Block, question 2217, 2026-12-22: a short line on tools only):** inspecting a tool shows a short line naming what it was made from, such as "copper from malachite, ash haft".
+Other items keep only what changes how they work, as now; no full production history is kept on items.
+Not built yet (from the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`).
