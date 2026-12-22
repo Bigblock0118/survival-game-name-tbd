@@ -313,9 +313,9 @@ func _process(delta: float) -> void:
 ## drawn belongs to it. Every mesh goes, and what is in range is queued again;
 ## a chunk still with the mesh workers is meshed again when it comes back.
 func _check_world() -> void:
-	if world.made == _made:
+	if world.times_made == _made:
 		return
-	_made = world.made
+	_made = world.times_made
 	for cc in _instances.keys():
 		_set_mesh(cc, null)
 	for cc in _pieces.keys():

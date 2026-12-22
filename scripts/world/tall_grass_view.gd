@@ -254,8 +254,8 @@ func _process_step(delta: float) -> void:
 	if world == null or target == null:
 		return
 	var p := target.global_position if target.is_inside_tree() else target.position
-	if world.made != _made:   # the world was made again (joining a host): none of this grass is its
-		_made = world.made
+	if world.times_made != _made:   # the world was made again (joining a host): none of this grass is its
+		_made = world.times_made
 		for cc: Vector2i in _cols.keys():
 			_drop(cc)
 		_job = {}

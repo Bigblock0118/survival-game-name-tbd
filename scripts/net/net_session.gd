@@ -68,8 +68,10 @@ var lan_addresses := PackedStringArray()
 ## printed with the drop. Real time on purpose: this is about the connection,
 ## not the game.
 const LINK_WAIT_MS := 60000     # no answer for this long drops a link (ENet's own is about 5 s)
+const JOIN_WAIT_MS := 300000    # the same while a client makes the host's world: one frame of 40 s on Kyle's PC (2026-12-22), longer on a slow one
 const LONG_FRAME_MS := 1000     # a frame this long is logged while online
 const WORST_KEEP_MS := 30000    # how far back the drop report looks for long frames
+var _joining := {}              # ENet peer id -> true: making the host's world, its link waits JOIN_WAIT_MS
 var _heard_ms := {}             # host: ENet peer id -> msec; client: 1 -> msec
 var _link := {}                 # ENet peer id -> {"rtt": ms, "loss": %} (sampled)
 var _link_t := 0.0
@@ -289,23 +291,38 @@ func flush(sweep := true) -> void:
 # --------------------------------------------------------------------------
 
 func _on_peer_connected(peer: int) -> void:
-	_patient(peer)   # it says hello (with its name) once connected
+	_patient(peer, true)   # it says hello (with its name) once connected, then makes the world
 
 
 ## Give the link to `peer` (1 is the host) time for a long frame: a joining
 ## client is silent while it loads the host's world, and ENet's own limit
 ## (about 5 s without an answer) dropped it before it could play (Kyle's
 ## playtest, 2026-12-20).
-func _patient(peer: int) -> void:
+## While the client makes the host's world (`joining`) the link waits
+## JOIN_WAIT_MS: that is one frame as long as making a world takes, and on a
+## slow PC it passed LINK_WAIT_MS. The host goes back to LINK_WAIT_MS when the
+## client first says where it stands (`_c_move`), the client when the world
+## is in (`_h_welcome`).
+func _patient(peer: int, joining := false) -> void:
 	var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if mp == null:
 		return
 	var pp := mp.get_peer(peer)
 	if pp != null:
-		pp.set_timeout(0, LINK_WAIT_MS, LINK_WAIT_MS)
+		var ms := link_wait_ms(joining)
+		pp.set_timeout(0, ms, ms)
+	if joining:
+		_joining[peer] = true
+	else:
+		_joining.erase(peer)
+
+
+static func link_wait_ms(joining: bool) -> int:
+	return JOIN_WAIT_MS if joining else LINK_WAIT_MS
 
 
 func _on_peer_disconnected(peer: int) -> void:
+	_joining.erase(peer)
 	if not _peer_pid.has(peer):
 		return
 	var pid: int = _peer_pid[peer]
@@ -417,6 +434,8 @@ func _c_move(pos: Vector3, yaw: float) -> void:
 		return
 	var pid: int = _peer_pid[peer]
 	_heard_ms[peer] = Time.get_ticks_msec()
+	if _joining.has(peer):
+		_patient(peer)   # its world is made: it is playing
 	if not authority.players.has(pid) or Time.get_ticks_msec() < int(_ignore_moves_until.get(pid, 0)):
 		return
 	if not pos.is_finite() or world_paused:
@@ -464,7 +483,7 @@ func _peer_of(pid: int) -> int:
 # --------------------------------------------------------------------------
 
 func _on_connected() -> void:
-	_patient(1)
+	_patient(1, true)
 	_say("Connected. Loading the host's world...")
 	connected.emit()
 	_c_hello.rpc_id(1, player_name, PROTOCOL, SaveSystem.VERSION)
@@ -498,12 +517,19 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 		authority.remove_meta("net_state")   # the host sends shared state whole before any change to it
 	if authority.has_meta("net_players"):
 		authority.remove_meta("net_players")   # and each player
-	var r := SaveSystem.apply_snapshot(snap, world, entities, authority, clock, true)
+	# The land is made round where the host has this player, not round the
+	# map's start: a host far from it cost the join a second set of regions.
+	var near: Array = []
+	var me = (((snap as Dictionary).get("authority", {}) as Dictionary).get("players", {}) as Dictionary).get(pid)
+	if me is Dictionary and (me as Dictionary).get("pos") is Vector3:
+		near = [(me as Dictionary)["pos"]]
+	var r := SaveSystem.apply_snapshot(snap, world, entities, authority, clock, true, near)
 	if not r["ok"]:
 		_drop(str(r["error"]))
 		return
 	(authority as ReplicaAuthority).local_pos = authority.players[pid]["pos"]
 	_joined = true
+	_patient(1)
 	print("[co-op] Joined as player %d (%d bytes of world)." % [pid, data.size()])
 	joined.emit(pid)
 

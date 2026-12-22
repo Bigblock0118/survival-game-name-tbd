@@ -15,8 +15,8 @@ The smoke test's co-op client starts from the host's seed, so it never made the 
 
 ## What changed
 
-- `VoxelWorld.made` counts how often the world was made from a seed (`generate` adds one, and bumps `edit_count` so snow cover looks again).
-- `ChunkRenderer._check_world` (start of `_process_step`, `build_all_now` and `flush`): when `made` changed, every chunk mesh and piece goes, the queues are cleared, what is in range is queued again, and a chunk still with the mesh workers is meshed again when it comes back (`_old_flight`).
+- `VoxelWorld.times_made` counts how often the world was made from a seed (`generate` adds one, and bumps `edit_count` so snow cover looks again).
+- `ChunkRenderer._check_world` (start of `_process_step`, `build_all_now` and `flush`): when it changed, every chunk mesh and piece goes, the queues are cleared, what is in range is queued again, and a chunk still with the mesh workers is meshed again when it comes back (`_old_flight`).
 - `TallGrassView` drops every column it drew and looks again.
 - `main._on_net_joined` makes the land round the player and draws it as a load does (`_ready_regions`, `renderer.build_all_now`, `views.build_near_now`) before the loading screen goes.
 
@@ -25,9 +25,15 @@ The smoke test's co-op client starts from the host's seed, so it never made the 
 - Host and joiner here with different seeds: 0 of 850 meshes left from the first world (779 before), blocks and near entities the same on both.
 - New smoke check in the co-op step: a world made again from another seed keeps none of the first world's ground drawn; it fails without the renderer change (149 of 149 left).
 
+## The join freeze (Kyle: "yes change that")
+
+Joining freezes the joiner for as long as making a world takes, in one frame: 40 s in Kyle's log, 45 s here with the host on the same 4 cores, against the 60 s `LINK_WAIT_MS`.
+The time is `VoxelWorld.generate` making the regions round the player.
+
+- A link now waits `NetSession.JOIN_WAIT_MS` (300 s) while the client makes the host's world, on both sides; the host goes back to 60 s at the client's first `_c_move`, the client when the world is in.
+- The client makes the land round where the host has its player (`SaveSystem.apply_snapshot(..., near)`), not round the map's start and then again round the player.
+
 ## Still open
 
-- Joining freezes the joiner for as long as making a world takes (40 s in Kyle's log, 45 s here with the host on the same 4 cores), in one frame, with `LINK_WAIT_MS` at 60 s.
-  The time is `VoxelWorld.generate` making the regions round the start.
-  The joiner also makes a default world first that it throws away.
-  Not changed here.
+- The freeze itself is as long as before when the player joins near the map's start: the loading screen is up, but the window does not answer.
+  Making the host's world over frames, and not making a default world first that is thrown away, would shorten it; neither is done here.
