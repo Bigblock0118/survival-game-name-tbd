@@ -2,8 +2,9 @@ extends RefCounted
 ## Smoke checks for rope ladders (RopeLadders, Climbing; Block, question
 ## 1560, 2026-12-21): the item and recipe, hanging one over an edge (and the
 ## refusals), climbing up and over the top, down again, letting go, the
-## carried-weight and hauler refusals, untying it at the top, the hint and
-## the model.
+## carried-weight slowdown (question 1741), climbing tiring like sprinting
+## (1744), the climbing pose (1745), the hauler refusal, untying it at the
+## top, the hint and the model.
 
 
 static func run(t, site: Vector3i) -> void:
@@ -138,11 +139,43 @@ static func _climb(t, a: GameAuthority, e: Dictionary, site: Vector3i, top_y: fl
 static func _refusals(t, a: GameAuthority, _e: Dictionary, _site: Vector3i, _top_y: float, _ground_y: float) -> void:
 	t._clear_inv()
 	t.check(Climbing.refuse(a, 1) == "", "empty-handed, you can climb")
-	var most := float(RopeLadders.cfg()["climb_max_kg"])
+	# Any load climbs, only slower the heavier it is (Block, question 1741).
+	t.check(is_equal_approx(Climbing.speed_factor(a, 1), 1.0), "empty-handed, you climb at full speed")
+	var heavy := float(RopeLadders.cfg()["climb_heavy_kg"])
 	var each := maxf(float(GameData.item("hewn_beam").get("weight", 6.0)), 0.1)
-	a.give(1, "hewn_beam", ceili((most + 2.0) / each))
-	var why := Climbing.refuse(a, 1)
-	t.check(a.carry_kg(1) > most and why.contains("carry too much"), "carrying more than climb_max_kg, you can't climb (%s)" % why)
+	a.give(1, "hewn_beam", ceili(heavy * 0.5 / each))
+	var half := Climbing.speed_factor(a, 1)
+	a.give(1, "hewn_beam", ceili(heavy * 0.7 / each))
+	var full := Climbing.speed_factor(a, 1)
+	t.check(Climbing.refuse(a, 1) == "", "carrying %s you can still take hold of a ladder" % Units.mass(a.carry_kg(1)))
+	t.check(half < 1.0 and full < half and is_equal_approx(full, float(RopeLadders.cfg()["climb_slowest"])),
+		"the heavier the load the slower the climb (%.2f at half the heavy load, %.2f past it)" % [half, full])
+	t.check(full < a.load_speed_factor(1), "a load slows a climb more than a walk (%.2f vs %.2f)" % [full, a.load_speed_factor(1)])
+	# Climbing tires you like sprinting (question 1744); the flag is the
+	# client's own, like sneaking.
+	t._clear_inv()
+	var sprint := float(Survival.cfg("activity")["sprint"])
+	a.players[1]["move_m"] = 0.75 * 10.0
+	var walking := PlayerSurvival.move_activity(a, 1, 10.0)
+	t.check(a.request_climb(1, true)["ok"] and Climbing.is_climbing(a, 1), "taking hold tells the authority you climb")
+	a.players[1]["move_m"] = 0.75 * 10.0
+	var climbing := PlayerSurvival.move_activity(a, 1, 10.0)
+	a.players[1]["move_m"] = 0.0
+	var holding := PlayerSurvival.move_activity(a, 1, 10.0)
+	t.check(is_equal_approx(climbing, sprint) and walking < sprint and is_zero_approx(holding),
+		"climbing counts as sprinting for the meters, hanging still as resting (%.2f, walk pace on the ground %.2f, still %.2f)" % [climbing, walking, holding])
+	# Others see a climbing pose: hands up on the rungs, moving as you climb
+	# (question 1745).
+	var st := PlayerRig.new_state()
+	var p0 := Vector3(_site.x + 0.25, _ground_y + 1.0, _site.z + 1.32)
+	var r0 := PlayerRig.step(st, p0, 1.0 / 60.0, false, false, false, true)
+	var r1 := PlayerRig.step(st, p0 + Vector3(0, 0.15, 0), 1.0 / 60.0, false, false, false, true)
+	var sh0: Vector3 = (r0["pose"] as Dictionary).get("shoulder_l", Vector3.ZERO)
+	var sh1: Vector3 = (r1["pose"] as Dictionary).get("shoulder_l", Vector3.ZERO)
+	t.check(str(st["stance"]) == "climb" and sh0.x < -100.0 and absf(sh1.x - sh0.x) > 5.0,
+		"a climbing player's body reaches up for the rungs, hand over hand as they climb (%.0f then %.0f degrees)" % [sh0.x, sh1.x])
+	t.check(a.request_climb(1, false)["ok"] and not Climbing.is_climbing(a, 1) and not a.players[1].has("climbing"), "letting go clears it")
+	t.check(ReplicaAuthority.FORWARDED.has("request_climb"), "co-op clients can say they climb")
 	t._clear_inv()
 	a.players[1]["hauling"] = 999999
 	t.check(Climbing.refuse(a, 1).contains("hauler"), "with a hauler hitched, you can't climb")

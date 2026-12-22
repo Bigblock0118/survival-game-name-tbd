@@ -172,7 +172,7 @@ static func describe(e: Dictionary) -> String:
 ## Startup check of data/survival.json "rope_works" "ladder" (GameData).
 static func validate(db: Dictionary, errors: Array[String]) -> void:
 	var c: Dictionary = (db["survival"] as Dictionary).get("rope_works", {}).get("ladder", {})
-	for k in ["length_m", "min_drop_m", "rung_m", "climb_mps", "side_mps", "let_go_push_mps", "climb_max_kg"]:
+	for k in ["length_m", "min_drop_m", "rung_m", "climb_mps", "side_mps", "let_go_push_mps", "climb_easy_kg", "climb_heavy_kg", "climb_slowest", "climb_moving_mps"]:
 		if not c.has(k):
 			errors.append("survival rope_works ladder: missing '%s'" % k)
 		elif float(c[k]) <= 0.0:

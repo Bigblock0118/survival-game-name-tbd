@@ -172,6 +172,12 @@ func speed_factor(pid: int) -> float:
 		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0)
 
 
+## The player took hold of a rope ladder or let go (Climbing; Block,
+## questions 1744 and 1745): the meters and other players' view follow it.
+func request_climb(pid: int, on: bool) -> Dictionary:
+	return Climbing.set_climbing(self, pid, on)
+
+
 ## The player's body ("male" or "female", PlayerModel.BODIES; Block, Q62).
 func body_of(pid: int) -> String:
 	return str(players[pid].get("body", "male")) if players.has(pid) else "male"
