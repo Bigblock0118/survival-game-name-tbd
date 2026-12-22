@@ -46,7 +46,7 @@ const OPTIONS := [
 	["graphics", "max_fps", 0, "choice", [0, 30, 60, 90, 120, 144, 165, 240], "Frame limit"],
 	["sound", "master", 80, "range", [0, 100, 5], "Master volume"],
 	["sound", "effects", 100, "range", [0, 100, 5], "Effects"],
-	["sound", "footsteps", 100, "range", [0, 100, 5], "Footsteps"],
+	["sound", "footsteps", 10, "range", [0, 100, 5], "Footsteps"],   # default 10%, not 100: footsteps sound more realistic quieter (Block, 2026-12-22)
 	["sound", "ambient", 70, "range", [0, 100, 5], "Ambient"],
 	["sound", "animals", 70, "range", [0, 100, 5], "Animals"],
 	["sound", "music", 50, "range", [0, 100, 5], "Music"],
