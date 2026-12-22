@@ -7,5 +7,5 @@ Asked for by Block (question 1901 (b): the trip hammer draws ingots into sheet a
 - Both melt down again in a crucible or shaft furnace like an ingot (`metal.json` smelting charge), and the "Leads to" lines name the trip hammer (`WorldUses`).
 - Art (`tools/items/power_art.py`): icons and ground models in finer cells; preview `previews/power/copper_bar_sheet_v1.png`, approved by Block.
 - Field guide: the trip hammer paragraph and item notes.
-- Open: question 1904, what bar and sheet are used for.
+- Question 1904, what bar and sheet are used for, answered by Block (drawn pieces and riveted vessels); those recipes come next, each with an art preview.
 - Tests: `tests/smoke_power.gd` `_draws` (what the hammer takes, the work, bars from ingots at the same quality, work-hardened, sheet from bars, remelting).

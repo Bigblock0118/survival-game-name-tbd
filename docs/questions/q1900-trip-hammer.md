@@ -20,3 +20,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-22, on a card): (a) as built.**
 1904. **What should copper bar and copper sheet be used for?** Built: nothing yet beyond melting down again in a crucible like an ingot (Block, question 1901 (b): "for later recipes").
       Options: (a) **bar for drawn pieces (awls, fishhooks, nails, rivets, wire) and sheet for riveted vessels (a copper cauldron or pot) and copper fittings such as hinge straps, each a new recipe with art** (recommended: the uses smiths made of them); (b) bar and sheet stand in for ingots in existing copper recipes; (c) leave them as stock until bronze and iron.
+      **Answered by Block (2026-12-22, on a card): (a) drawn pieces and riveted vessels.** Not built yet: each new recipe comes with an art preview first.
