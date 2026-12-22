@@ -87,6 +87,10 @@ Each F10 run is done after standing still for a minute, so new land has finished
   On the 4-core cloud machine Low with 2 threads gave a worst frame of 114 ms and 3 frames over 100 ms, so it passes with room, but it is closer to the limit than High.
   Headless draws nothing, so this check is about script work and loading, not about what a graphics card does on Low.
   The full Minimum tier run (option c of question 1617) stays impossible on a CI machine; Block's F10 runs on the K10 are the measure.
+- **Walk check red on main (2026-12-22, branch `claude/project-thread-t198nl`).**
+  Not one merge: the chunk queue's sort in `ChunkRenderer.stream_around` took 40 to 70 ms each time the player crossed a chunk column, and slow GitHub machines tipped over the limit; it is a packed sort now (`docs/report/2026-12-22-walk-check-stream-sort.md`).
+  The walk test prints every frame over 100 ms with its biggest parts.
+  The limits stay as they are (decided by Block, 2026-12-22, question 1890 in `docs/questions/q1890-walk-check-runners.md`): watch a few days of runs, and look again if slow CI machines still fail it.
 
 ## Plan
 
