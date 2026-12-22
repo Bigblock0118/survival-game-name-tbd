@@ -203,9 +203,13 @@ static func _menu(t) -> void:
 	rows = m._box.find_child("Worlds", true, false)
 	(rows.find_child(made["id"], false, false).find_child("ConfirmDelete", true, false) as Button).pressed.emit()
 	t.check(not DirAccess.dir_exists_absolute(SaveSlots.dir_of(made["id"])), "the second press deletes the world")
+	var nl_before := NetSession.launch()
+	if Engine.has_meta("net_launch"):   # as at the start of a run: an earlier step may have joined 127.0.0.1
+		Engine.remove_meta("net_launch")
 	m.show_page("join")
 	var jaddr := m._box.find_child("Address", true, false) as LineEdit
-	t.check(jaddr != null and jaddr.text != "127.0.0.1", "the Join page's Host address isn't this computer's 127.0.0.1 (question 2081)")
+	t.check(jaddr != null and jaddr.text == CoopPrefs.last_address(),
+		"the Join page's Host address starts with the last address joined, not this computer's 127.0.0.1 (question 2081)")
 	jaddr.text = ""
 	(m._box.find_child("Join", true, false) as Button).pressed.emit()
 	t.check(NetSession.launch()["mode"] != "join" and (m._box.find_child("JoinAsk", true, false) as Label).text.contains("Type the host's address"),
@@ -214,7 +218,7 @@ static func _menu(t) -> void:
 	(m._box.find_child("Join", true, false) as Button).pressed.emit()
 	t.check(NetSession.launch()["mode"] == "join" and SaveSlots.launch().is_empty() and NetSession.launch()["address"] == "192.168.1.20:7800",
 		"Join a co-op game starts the game as a client, with no world of its own")
-	NetSession.set_launch(NetSession.launch().merged({"mode": ""}, true))
+	NetSession.set_launch(nl_before.merged({"mode": ""}, true))
 	m.show_page("options")
 	t.check(m.options.visible and not m._panel.visible, "Options opens the options panel in the menu's place")
 	m.options.close()
