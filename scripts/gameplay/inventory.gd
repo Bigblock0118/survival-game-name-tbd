@@ -554,7 +554,7 @@ static func label(st: Variant) -> String:
 			s += " (%s, mixed wood)" % Bundles.dryness_of(st)
 		elif not ItemDefs.by_material(st).is_empty():
 			s += " (%s)" % str(parts[0]["condition"]).replace("_", "-")   # the name says the stone already
-		elif not parts.is_empty():
+		elif not parts.is_empty() and not (Spoilage.is_spoiling(st) and str(parts[0]["condition"]) == "fresh"):
 			var md := GameData.material(parts[0]["material"])
 			s += " (%s %s)" % [parts[0]["condition"], (md.get("name", "") as String).get_slice(" ", 0).to_lower()]
 	if int(st["count"]) > 1:
