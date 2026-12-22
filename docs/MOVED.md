@@ -192,3 +192,5 @@ Some long bullets held several systems; they were cut at the start of a sentence
 | The list of authority helpers under "Leave alone" | [docs/design/authority-helpers.md](design/authority-helpers.md) |
 
 The short rules (cells, digging, quality, tool wear, starting with nothing, saving) stay in `CLAUDE.md`.
+
+CI test line, docs only.

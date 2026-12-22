@@ -18,5 +18,3 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Kyle's two High runs of 2026-12-21 (21:35 and 21:46 UTC, `docs/benchmarks/kyle/`) were both at 92 m and most likely already had the thinning, so they don't answer this: a 128 m run, and a 92 m run beside it on the same build, are still owed.
       They do show the grass costs the main thread little (0.8 to 0.9 ms a frame).
       Open.
-
-1550. **CI test only, not a real question.**
