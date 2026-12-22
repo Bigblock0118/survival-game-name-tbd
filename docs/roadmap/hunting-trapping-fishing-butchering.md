@@ -72,4 +72,14 @@ The details are first-draft ideas, and the open choices are under "Open question
 - **Barbed antler points and harpoons,** once antler exists (the groove-and-splinter technique).
 - **Birch tar ladder** (birch tar is already planned after spruce resin): the simplest method, condensing tar on a stone, needs about 40 times as much bark as a raised earth structure with a vessel, so a slow, bark-hungry method can come first and a better one later.
 
+
+**Game and fish that thin out where they are hunted (decided by Block, question 2210, 2026-12-22: game and fish both):**
+
+- Each region keeps a stock per kind (deer, boar, small game, and fish for each stretch of water).
+  Kills, catches and trap takes lower it, and it grows back over game weeks.
+- Spawns near a player and catch chances follow the local stock, so a valley or stream that is hunted or fished hard gives less until it recovers.
+- The field guide and inspect thoughts hint at it ("few tracks here lately").
+- It runs on the host only and keeps a few numbers per region in the save; no new art.
+- Not built yet: it needs its own branch (from the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`).
+
 Sources: [Schöningen spears redated (Mainz, 2025)](https://press.uni-mainz.de/age-of-schoningen-spears-revised-to-200000-years/); [fire-hardening (Ennos and Chan 2016)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4892246); [Obłazowa boomerang redated (2025)](https://archaeology.org/news/2025/06/30/new-dating-suggests-worlds-oldest-boomerang-was-made-40000-years-ago/); [birch tar (Schmidt et al. 2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6825292); [Combe-Saunière spear-thrower hook](https://donsmaps.com/combesauniere.html); [Holmegaard bows](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-mesolithic-period/the-stone-age-hunters-bow-and-arrow/the-worlds-oldest-bows/); [Ötzi's equipment](https://www.iceman.it/en/oetzi/equipment); [Panga ya Saidi trapping](https://www.gea.mpg.de/38631/panga-ya-saidi-small-game-traps); [Norwegian reindeer trapping](https://resolve.cambridge.org/core/journals/antiquity/article/trapping-reindeer-in-south-norway/A231F9EA47AC3A66724A44E83C80623A); [Danish fish traps, weirs and leisters (Syltholm, 2024)](https://www.cambridge.org/core/product/5A369D414D231A844450162B300CD53D); [Sakitari Cave hooks](https://www.smithsonianmag.com/smart-news/worlds-oldest-fish-hooks-discovered-okinawa-180960529/); [Antrea net](https://en.wikipedia.org/wiki/Antrea_Net); [butchery experiment (2024)](https://link.springer.com/article/10.1007/s41982-024-00172-4); [Palaeolithic eyed needles](https://archaeology.org/issues/september-october-2024/artifacts/paleolithic-eyed-needles/); [Old Copper complex](https://en.wikipedia.org/wiki/Old_Copper_complex).

@@ -8,14 +8,17 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2210. **Game and fish that thin out where they are hunted?** `Animals` keeps each species at a set number near every player, so a valley hunted every day stays as full as one never visited, and a weir can be emptied every hour without the stream running low.
       Realism and Vintage Story's Primitive Survival mod both say a place gives less the more it is taken from, then recovers.
       Options: (a) **each region keeps a stock per kind (deer, boar, small game, fish per stretch of water), taken down by kills, catches and trap takes and growing back over game weeks; spawns and catch chances near a player follow the local stock, and the field guide and inspect thoughts hint at it ("few tracks here lately")** (recommended: on the host only, a few numbers per region in the save, no new art); (b) the same for fish only; (c) leave the numbers as they are.
+      **Answered by Block (2026-12-22, on a card): (a), game and fish both.** Recorded in `docs/roadmap/hunting-trapping-fishing-butchering.md`; not built yet.
 
 2211. **How should crop rotation and weeds work?** Block decided that fallow and rotating crops are real choices, and weeds are listed as not built, but a plot has one nutrient number that every crop draws on.
       Vintage Story splits soil nutrients into three, each crop drawing mostly on one and fallow restoring all three.
       Options: (a) **three soil nutrients after Vintage Story, each crop drawing mostly on one, fallow and manure restoring them, and peas or other legumes restoring one when they come; weeds sprout on a sown plot over days, slow the crop until pulled by hand or hoed, and seed from wild ground nearby** (recommended); (b) keep one nutrient and add only weeds; (c) wait until domestic crops arrive.
+      **Answered by Block (2026-12-22, on a card): (a), three nutrients plus weeds.** Recorded in `docs/roadmap/farming-and-husbandry.md`; not built yet.
 
 2212. **Old work sites that teach a technique?** Decayed camps, carvings and clues already teach the first steps.
       The comparison suggests places left by earlier people that show a later technique: finding one writes it in the journal and unlocks its hint.
       Options: (a) **a few kinds placed by world generation like the decayed camps, each teaching the step it shows: a collapsed charcoal mound (charcoal), an old fire-set adit with a broken antler pick (mining), a slag heap with crucible sherds (smelting), a ring of kiln bricks (the updraft kiln)** (recommended: they make exploring pay and teach the copper path without a crafting window); (b) only the charcoal mound and the adit; (c) no.
+      **Answered by Block (2026-12-22, on a card): (a), all four kinds.** Recorded in `docs/roadmap/m6-progression-aids.md`; not built yet.
 
 2213. **More food processing?** Grain, dairy, salting, pickling, smoking and stews are built.
       What is missing from the comparison's food list: a clay oven and raised bread, butter churned from cream, vegetables soured in brine (sauerkraut-like), and sausages in gut casings.

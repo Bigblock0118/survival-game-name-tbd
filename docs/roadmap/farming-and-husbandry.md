@@ -16,6 +16,10 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
   Soil moisture depends on the nearest water source and the soil type, and carried water and rain water crops too.
   Aqueducts and pipes come later.
 - **Soil fertility (decided by Block):** crops use up soil fertility; fertilizer puts it back. Leaving a plot fallow and rotating crops are real choices.
+  **Crop rotation and weeds (decided by Block, question 2211, 2026-12-22: three nutrients plus weeds):** a plot's one nutrient number becomes three soil nutrients, after Vintage Story.
+  Each crop draws mostly on one of them; fallow and manure put them back, and peas or other legumes restore one when they come.
+  Weeds sprout on a sown plot over days, seeded from wild ground nearby, and slow the crop until pulled by hand or hoed.
+  Not built yet: it needs its own branch (from the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`).
 - **Stages 1–2 (Stone Age):**
   - Tend and replant wild patches: roots, tubers and seed from foraged plants. This builds on M4 foraging and regrowth.
   - Clear and loosen ground with a digging stick, then an early wooden hoe.
