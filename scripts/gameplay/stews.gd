@@ -8,7 +8,8 @@ extends RefCounted
 ## stew once every one of them is done: the boiled portions in the pot's
 ## "food" list are replaced by as many portions of `stew` (cfg item), each
 ## carrying "meal" (its share of the parts' food values added up, plus
-## kcal_bonus more energy, already scaled by each part's worth), "parts" (the
+## `bonus` more energy for the kinds in it, already scaled by each part's
+## worth), "parts" (the
 ## boiled item ids, for its name) and "thick". Kinds are counted by what a food
 ## boils into, so fat and marrow both rendering to tallow stay one kind.
 ##
@@ -120,17 +121,18 @@ static func settle(pot: Dictionary) -> Array:
 			fresh += 1
 	if fresh == 0:
 		return out
-	var c := cfg()
 	var total := {}
 	for k in GROUP_KEYS:
-		total[k] = 0.0
+		total[k] = 0.0   # kcal here is the parts' own, before the bonus
+	var extra := 0.0   # broth energy taken in by thickening (no bonus on it)
 	var parts := {}
 	var thick := false
-	var bonus := 1.0 + float(c.get("kcal_bonus", 0.0))
 	for f in food:
 		if str(f["item"]) == item_id() and f.has("meal"):
 			for k in GROUP_KEYS:
 				total[k] += float((f["meal"] as Dictionary).get(k, 0.0))
+			total["kcal"] += float(f.get("part_kcal", 0.0)) - float((f["meal"] as Dictionary).get("kcal", 0.0))
+			extra += float(f.get("broth_kcal", 0.0))
 			for p in f.get("parts", []):
 				parts[str(p)] = true
 			thick = thick or bool(f.get("thick", false))
@@ -141,14 +143,14 @@ static func settle(pot: Dictionary) -> Array:
 			var v := float(fd.get(k, 0.0))
 			if k in ["kcal", "protein", "fat", "carbs", "greens"]:
 				v *= worth
-			if k == "kcal":
-				v *= bonus
 			total[k] += v
 		parts[str(f["item"])] = true
 		thick = thick or thickens(str(f.get("raw", "")))
 	var n := food.size()
 	if thick:
-		_thicken(pot, n, total)
+		extra += _thicken(pot, n, total)
+	var part_kcal := float(total["kcal"])
+	total["kcal"] = part_kcal * (1.0 + bonus(parts.size())) + extra
 	var meal := {}
 	for k in GROUP_KEYS:
 		meal[k] = snappedf(float(total[k]) / float(n), 0.01)
@@ -156,7 +158,8 @@ static func settle(pot: Dictionary) -> Array:
 	names.sort()
 	var entries := []
 	for i in n:
-		entries.append({"item": item_id(), "done_h": 0.0, "boiled": true, "meal": meal.duplicate(), "parts": names.duplicate(), "thick": thick})
+		entries.append({"item": item_id(), "done_h": 0.0, "boiled": true, "meal": meal.duplicate(), "parts": names.duplicate(), "thick": thick,
+			"part_kcal": part_kcal / float(n), "broth_kcal": extra / float(n)})   # kept in the pot so food added later re-reckons the bonus
 	pot["food"] = entries
 	out.append("The pot has come together as %s: press E on the fire to ladle it out (%d portion%s)." % [
 		describe_kind(thick, names).to_lower(), n, "" if n == 1 else "s"])
@@ -168,26 +171,34 @@ static func _worth(f: Dictionary) -> float:
 	return float(f["q"]) / 100.0 if f.has("q") else 1.0
 
 
-## Thickening takes some of the pot's liquid (and that share of a broth's
-## energy) into the stew. Leaves at least a little in the pot, so the pot
-## doesn't count as boiled dry.
-static func _thicken(pot: Dictionary, n: int, total: Dictionary) -> void:
+## Extra energy for a stew of `kinds` different foods (Block, question 2001):
+## kcal_bonus_per_kind for each kind past the first, up to kcal_bonus_max.
+static func bonus(kinds: int) -> float:
+	var c := cfg()
+	return clampf(float(c.get("kcal_bonus_per_kind", 0.1)) * float(maxi(0, kinds - 1)), 0.0, float(c.get("kcal_bonus_max", 0.3)))
+
+
+## Thickening takes some of the pot's liquid into the stew: hydration for
+## the water, and returns the share of a broth's energy it took.
+static func _thicken(pot: Dictionary, n: int, total: Dictionary) -> float:
 	var st: Dictionary = pot["stack"]
 	var have := Liquids.amount(st)
 	if have <= 0.0001:
-		return
+		return 0.0
 	var take := minf(have, float(cfg().get("thicken_l_per_portion", 0.2)) * float(n))
 	var share := take / have
+	var got := 0.0
 	if Liquids.kind(st) == FoodLiquids.BROTH:
 		var bk := float(st.get("broth_kcal", 0.0))
-		total["kcal"] += bk * share
+		got = bk * share
 		st["broth_kcal"] = bk * (1.0 - share)
 	total["water"] += take * float(cfg().get("water_per_l", 40.0))
 	var left := maxf(0.0, have - take)
 	st["water_l"] = left
 	if left <= 0.0001:
-		Liquids.empty(st)
+		Liquids.empty(st)   # all taken up: the pot holds only stew now
 		st["water_l"] = 0.0
+	return got
 
 
 # --- stacks --------------------------------------------------------------------

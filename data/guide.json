@@ -687,7 +687,7 @@
 						"[b]What you need:[/b] a fired {item:clay_pot} (or a fireclay one) of water on a {entry:fire|fire}, two or more different foods, and a bowl to eat from.",
 						"[b]1. Put them in together.[/b] Right-click each raw food onto the fire with the pot on it, as for {entry:boiling|boiling}. Two or more different foods in a clay pot cook into one stew; one kind on its own just boils.",
 						"[b]2. Let it all cook.[/b] The stew comes together once everything in the pot is done. Until then E won't take the parts out one by one.",
-						"[b]3. Ladle it out.[/b] E on the fire ladles out one portion of stew for each food that went in. Each portion shares out everything in the pot, so a stew of fish and wild leek gives protein and greens in every bowl, and cooking them together gives a little more food than boiling them apart.",
+						"[b]3. Ladle it out.[/b] E on the fire ladles out one portion of stew for each food that went in. Each portion shares out everything in the pot, so a stew of fish and wild leek gives protein and greens in every bowl, and cooking them together gives more food than boiling them apart: a tenth more energy for each different food past the first, up to three tenths more for four or more.",
 						"[b]Thicken it.[/b] Stir in meal or flour ({item:grain_flour}, {item:cattail_flour} or {item:acorn_meal}) and the stew takes up some of the pot's water, and the broth's goodness with it, into its portions. A thin stew leaves its broth in the pot to drink.",
 						"Stew doesn't keep: eat it within a day, from a {item:wooden_bowl}, {item:bark_bowl} or {item:clay_bowl}. A bark pot or tub still boils each food on its own."
 					]

@@ -44,14 +44,26 @@ static func run(t) -> void:
 			break
 	var sf: Array = e["pot"]["food"]
 	t.check(sf.size() == 2 and Stews.is_stew(sf[0]) and Stews.is_stew(sf[1]), "once both are done the pot holds 2 portions of stew (%s)" % str(events))
-	var want := (float(Survival.food_of("fish_boiled")["kcal"]) + float(Survival.food_of("ramps_boiled")["kcal"])) * (1.0 + float(c["kcal_bonus"])) / 2.0
+	var want := (float(Survival.food_of("fish_boiled")["kcal"]) + float(Survival.food_of("ramps_boiled")["kcal"])) * (1.0 + Stews.bonus(2)) / 2.0
 	var meal: Dictionary = sf[0]["meal"]
 	t.check(absf(float(meal["kcal"]) - want) < 0.5, "each portion carries half the parts' energy plus the bonus (%.1f kcal, want %.1f)" % [float(meal["kcal"]), want])
+	t.check(is_equal_approx(Stews.bonus(1), 0.0) and is_equal_approx(Stews.bonus(2), 0.1) and is_equal_approx(Stews.bonus(3), 0.2)
+		and is_equal_approx(Stews.bonus(4), 0.3) and is_equal_approx(Stews.bonus(6), 0.3), "the bonus is +10% a kind past the first, up to +30% (question 2001)")
 	t.check(float(meal["protein"]) > 0.0 and float(meal["greens"]) > 0.0, "a stew of fish and leek gives both protein and greens")
 	t.check(not bool(sf[0]["thick"]) and Stews.stack_name(sf[0]) == "Stew of fish and wild leek", "it is a thin stew named for its parts (%s)" % Stews.stack_name(sf[0]))
 	t.check(Boiling.describe(e).to_lower().contains("stew of fish"), "the fire's line says the pot holds stew")
 	t.check(PotContents.look(e["pot"], true).begins_with("stew.thin") and PotContents.build(PotContents.look(e["pot"], true)) != null,
 		"the stew shows in the pot's neck")
+	var e2 := {"type": "fire", "pos": base, "stage": "embers", "pot": {"stack": pot.duplicate(true), "heat_h": 10.0, "food": (e["pot"]["food"] as Array).duplicate(true)}}
+	(e2["pot"]["food"] as Array).append(Spoilage.cook_entry("cattail_root", Quality.make_stack("cattail_root")))
+	for i in 40:
+		Boiling.step(e2, 0.05)
+		if Stews.is_stew(e2["pot"]["food"][2]):
+			break
+	var want3 := (float(Survival.food_of("fish_boiled")["kcal"]) + float(Survival.food_of("ramps_boiled")["kcal"]) + float(Survival.food_of("cattail_root_boiled")["kcal"])) * 1.2 / 3.0
+	var m3: Dictionary = e2["pot"]["food"][0]["meal"]
+	t.check((e2["pot"]["food"] as Array).size() == 3 and absf(float(m3["kcal"]) - want3) < 0.5,
+		"a root added to the stew joins it, and three kinds earn +20%% on the whole pot (%.1f kcal, want %.1f)" % [float(m3["kcal"]), want3])
 	var r := Boiling.take(a, 1, fid, e)
 	t.check(r.get("action", "") == "take_stew" and a.count_item(1, "stew") == 2, "E ladles out both portions (%s)" % str(r))
 	var held = null
@@ -93,7 +105,7 @@ static func run(t) -> void:
 			break
 	var tf: Array = fire2["pot"]["food"]
 	t.check(tf.size() == 2 and Stews.is_stew(tf[0]) and bool(tf[0]["thick"]), "meat and flour make a thick stew")
-	var parts_kcal := (float(Survival.food_of("meat_boiled")["kcal"]) + float(Survival.food_of("grain_gruel")["kcal"])) * (1.0 + float(c["kcal_bonus"])) / 2.0
+	var parts_kcal := (float(Survival.food_of("meat_boiled")["kcal"]) + float(Survival.food_of("grain_gruel")["kcal"])) * (1.0 + Stews.bonus(2)) / 2.0
 	t.check(float(tf[0]["meal"]["kcal"]) > parts_kcal + 1.0, "the thick stew took in the broth's energy (%.1f kcal a portion, parts %.1f)" % [float(tf[0]["meal"]["kcal"]), parts_kcal])
 	t.check(Liquids.amount(pot2) < 1.0 - float(c["thicken_l_per_portion"]) * 2.0 + 0.01, "and some of the pot's liquid (%s left)" % Units.volume(Liquids.amount(pot2)))
 	t.check(PotContents.look(fire2["pot"], true).begins_with("stew.thick"), "a thick stew has its own look in the pot")

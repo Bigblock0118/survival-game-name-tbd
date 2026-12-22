@@ -81,9 +81,10 @@ Rain comes with weather.)
     (Built: boiled cattail root, ramps, dandelion greens, fish and meat, each about as filling as the roasted version, wetter, with greens losing a little.
     Acorn meal is already leached and cooked; acorn leaching comes with foraging.)
     - **One-pot stews (decided by Block, 2026-12-18, question 330: "one-pot stews first"; picked to build next by Block, 2026-12-22).** The fireproof clay pot now exists, so the "later" stews can be placed: several foods boiled together give their combined nutrients and a little more food value, and meal thickens them (Vintage Story's cooking-pot meals and TerraFirmaCraft's soups do the same).
-      First draft partly built on branch `claude/project-thread-hjqnq6` (draft pull request; `docs/design/stews.md`): two or more different foods in a fired clay pot become stew portions with the parts' values plus 10% energy, meal or flour thickens it with the pot's broth, portions are eaten from a bowl, and the pot shows what it holds.
-      It is built on the recommended options of questions 2000-2002, which wait on Block's answers (`docs/questions/q2000-one-pot-stews.md`); the stew icon and the pot's contents look wait on Block's OK of the previews (`previews/stews/` in the project files).
-      Next step: switch to Block's answers if they differ, then mark the pull request ready.
+      First draft partly built on branch `claude/project-thread-hjqnq6` (draft pull request; `docs/design/stews.md`): two or more different foods in a fired clay pot become stew portions with the parts' values, meal or flour thickens it with the pot's broth, portions are eaten from a bowl, and the pot shows what it holds.
+      **Fired clay pots only; +10% energy for each kind past the first, up to +30%; meal or flour thickens a stew and keeps the broth in it (decided by Block, 2026-12-22, questions 2000-2002 in `docs/questions/q2000-one-pot-stews.md`).**
+      The stew icon and the pot's contents look wait on Block's OK of the previews (`previews/stews/` in the project files).
+      Next step: Block's OK of the art, then mark the pull request ready.
   - **What boiling is for (decided by Block):** cooking, and making partly spoiled food usable again, at lower quality.
     Crafting uses are added as crafting ideas come, each mirroring a real-world use.
   - **Heating stones (decided by Block):** every heating can crack a stone, and the chance grows with each use.

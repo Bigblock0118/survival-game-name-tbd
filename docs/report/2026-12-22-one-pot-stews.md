@@ -1,9 +1,9 @@
 # One-pot stews (2026-12-22)
 
 Built on branch `claude/project-thread-hjqnq6` from main `ff13bcd`, after Block picked one-pot stews to build in "Rank missing survival systems vs Vintage Story" (question 330).
-Design: `docs/design/stews.md`. Questions: `docs/questions/q2000-one-pot-stews.md` (2000 to 2002 on cards to Block, built on the recommended options; 2003 and 2004 open).
+Design: `docs/design/stews.md`. Questions: `docs/questions/q2000-one-pot-stews.md` (Block answered 2000 to 2002 on cards: clay pots only, +10% energy a kind past the first up to +30%, meal thickens with the broth; 2003 and 2004 open).
 
-- `Stews` (new helper, called from `Boiling`): two or more different foods boiled together in a fired clay pot become stew portions; each carries its share of the parts' food values (plus 10% energy) in `meal`, its parts and whether it is thick.
+- `Stews` (new helper, called from `Boiling`): two or more different foods boiled together in a fired clay pot become stew portions; each carries its share of the parts' food values (plus 10% energy for each kind past the first, up to 30%) in `meal`, its parts and whether it is thick.
 - Meal or flour thickens a stew: it takes up to 0.2 l of the pot's liquid a portion, with that share of the broth's energy and some hydration.
 - E won't take parts out of a stew still cooking; it ladles out the stew portions once done (`take_stew`).
 - Eating a stew uses its own values (`Survival.eat`, `refuse_eat` and `describe_food` take an optional food dict), from a bowl like porridge; stew stacks merge only with the same values.

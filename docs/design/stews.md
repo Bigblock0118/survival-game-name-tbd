@@ -13,10 +13,11 @@ When a branch changes this system, it updates this file in the same pull request
 - `Boiling` writes what went in on each entry as it boils (`raw`).
   While a pot is making a stew, E doesn't take the boiled parts out one by one (`Stews.take_refusal`, "The stew isn't done: ... still cooking").
 - When everything in the pot is done (`Stews.settle`, after each boiling step), the boiled entries become as many entries of item `stew`, each with:
-  - `meal`: its share of the parts' food values added up (kcal, the four nutrient groups, water, bulk), each part scaled by its worth (lower when boiled from spoiled food), with `kcal_bonus` (10%) more energy (question 2001);
+  - `meal`: its share of the parts' food values added up (kcal, the four nutrient groups, water, bulk), each part scaled by its worth (lower when boiled from spoiled food), with 10% more energy for each kind past the first, up to 30% (`Stews.bonus`; decided by Block, 2026-12-22, question 2001);
   - `parts`: the boiled item ids, for its name ("Stew of fish and wild leek", `Stews.stack_name`, also used by `ItemDefs.stack_name`);
   - `thick`: whether meal or flour went in.
-- Meal or flour (`thickeners`: grain flour, cattail flour, acorn meal) thickens it (question 2002): the stew takes up to `thicken_l_per_portion` litres of the pot's liquid into each portion, that share of a broth's energy (`broth_kcal`) and `water_per_l` hydration a litre.
+  - in the pot only, `part_kcal` and `broth_kcal` (per portion, before the bonus and from the broth), so food added to a stew later joins it and the bonus is reckoned again on the whole pot.
+- Meal or flour (`thickeners`: grain flour, cattail flour, acorn meal) thickens it (decided by Block, 2026-12-22, question 2002): the stew takes up to `thicken_l_per_portion` litres of the pot's liquid into each portion, that share of a broth's energy (`broth_kcal`) and `water_per_l` hydration a litre.
   A thin stew leaves its broth in the pot to drink (`FoodLiquids`).
 - Stew entries are ordinary pot entries: they spoil in the pot like boiled food, show in the fire's line, and E ladles them out (`Spoilage.entry_stack` copies `Stews.KEYS`; action `take_stew`).
   Food added to a pot holding stew joins it once it has boiled.
