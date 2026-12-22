@@ -18,6 +18,11 @@ Record decisions, status and partly built work for what the game should run on h
 
 - **These tiers replace the old "Minimum spec: an RTX 2060 with 16 GB RAM" line in `ROADMAP.md` and `CLAUDE.md` (Block, 2026-12-21).**
   Block's earlier performance target from the same day (an RTX 2060 class card on Medium to High, Kyle's PC as the measure) still stands: a GTX 1070 is close to an RTX 2060, so it now reads as the Optimum tier, and Kyle's runs are the measure for that tier.
+- **Integrated graphics (Block, 2026-12-22, on cards; from the GMKtec M8's F10 runs, `docs/report/2026-12-22-m8-f10-review.md`):**
+  ground and models well past the shadow distance stop casting into the sun's shadow map, on every preset, so nearby shadows look the same and only long low-sun shadows from far away go (question 1910);
+  the F10 report prints the game hour, the sun's height and what the shadow pass costs (question 1911);
+  on the first start, a computer with an integrated graphics card starts on Low and any other on Medium, and the player can still change it (question 1912).
+  None of the three is built yet.
 - "Mods" in the tiers is Vintage Story's wording; this game has no mod support, and none is planned yet.
 
 ## Status (2026-12-21, main `a939800`)
@@ -43,7 +48,10 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
 - **Optimum tier, first measure (Kyle's PC, High, 2560 x 1440, 2026-12-21 21:46 UTC, before PRs 410, 411, 416 and 417):** 80.5 FPS on average, but a 1% low of 25.9 FPS and a worst frame of 122 ms; 2,049 draws, 5.6 M triangles, 1.6 GB of video memory of 6 GB.
   The frame was held by the main thread (12.4 ms, 7.5 of it the engine's draw step), not the graphics card (9.5 ms).
   So the average meets the tier and the stutter does not; see `docs/report/2026-12-21-kyle-f10-review.md` and questions 1850 and 1851.
-- **Not measured:** real frame rates on the Minimum and Recommended tiers' cards, and Medium or Low on Kyle's; only Block's and Kyle's F10 runs can measure them (see "Test machines").
+- **Between Minimum and Recommended, first measure (GMKtec M8, Radeon 660M, 2026-12-22 00:24 to 00:39 UTC, a `main` after PR 417, debugger attached, small windows):** Medium 22.7 FPS and High 17.2 FPS, held by the graphics card (36 and 47.5 ms a frame), not by the processor.
+  The shadow pass is half of the card's work (about 8 million triangles); shadows off took Medium to 30.9 FPS, and the Shadow distance option saved nothing.
+  So Medium misses the Recommended tier's 30 FPS on a card of about that tier's class; see `docs/report/2026-12-22-m8-f10-review.md` and questions 1910 to 1912 (answered by Block, 2026-12-22, not built yet).
+- **Not measured:** real frame rates on the Minimum tier's cards, Low on the M8, any run on the M8 without the debugger, and Medium or Low on Kyle's; only Block's and Kyle's F10 runs can measure them (see "Test machines").
 
 ## Built: the Low preset trims (2026-12-21)
 
@@ -65,6 +73,7 @@ The machines Block has, and the tier each one stands for:
 - **GMKtec K10 (Intel Iris Xe, i9-13900HK, 32 GB):** the Minimum tier's integrated graphics, but Iris Xe is about twice an HD 620, so run Low at 1280 x 720 or with render scale 50 to stand in for an HD 620.
 - **ASUS VivoBook M570DD (GTX 1050 4 GB, Ryzen 5 3500U, 4 cores 8 threads):** the Recommended tier (a little faster than a GT 1030 or RX 560); run Medium.
 - **GMKtec M8 (Radeon 660M, Ryzen 5 PRO 6650H, 16 GB):** between the Minimum and Recommended tiers; run Low and Medium.
+  First runs (Medium and High, debugger attached) in `docs/benchmarks/block-m8/`; run it with `run_without_debugger.bat` so the processor's share is real.
 - **Kyle's PC (RX 5600 XT 6 GB, Ryzen 7 5800X3D, 2560 x 1440):** the Optimum tier; run High.
 - **Block's PC (RTX 4070, i7-12700F):** above every tier; useful for comparing builds, not for judging a tier.
   A thread on it can run F10 itself through Remote Control (first done 2026-12-21, asked for by Block; steps in `docs/benchmarks/block/README.md`, results in `docs/report/2026-12-21-block-pc-f10-run.md`: 85 FPS on High and 135 on Medium at `d552935f`).
