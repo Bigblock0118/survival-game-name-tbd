@@ -10,6 +10,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 Block asked for proper item storage: early backpacks and placed storage such as baskets and chests, made the way each era made them, and asked for them and the systems needed to craft them to be built (2026-12-16).
 Design: [proposal](https://claude.ai/artifact/YTaR1eESKiYwuouYjUdsjq).
+Handover for Codex's M6 storage pass (asked for by Block, 2026-12-22): [storage-for-codex.md](../handover/storage-for-codex.md) says how storage works on `main`, what is decided and what isn't.
 
 - **A slot grid like Minecraft and Vintage Story (decided by Block, 2026-12-16):** every container is a grid of slots, one stack per slot, with its shape in data (`container.grid: [columns, rows]`).
   Opening placed storage shows its grid above your backpack and hotbar; drag, split and shift-click work across them.

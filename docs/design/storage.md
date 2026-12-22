@@ -1,6 +1,7 @@
 # Storage, racks and raiders (current design)
 
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
+A code-level tour of storage as it stood on 2026-12-22 (every container, set-down rules, ground piles, woodpiles, co-op and save rules) is in `docs/handover/storage-for-codex.md`.
 
 - Storage (asked for by Block): every container is a slot grid like Minecraft and Vintage Story (decided by Block), its shape in `data/items.json` (`container.grid`).
   A placeable container right-clicked onto the ground becomes placed storage (`Storage`, entity type `storage`) that keeps its contents; E opens its grid above your own, right-click puts the held stack in (any item; food goes in rather than being eaten), and the panel's "Pick it up" takes it back (big storage only when empty).
