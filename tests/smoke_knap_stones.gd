@@ -94,6 +94,21 @@ static func run(t, site: Vector3i) -> void:
 	var fd: Dictionary = ItemDefs.by_material(Gathering.stack_of("chert_nodule", "flint", "sound"))
 	var fin: Array = (fd.get("knap", {}) as Dictionary).get("inside", [[0, 0, 0]])
 	t.check(int(fin[0][0]) >= int(fin[0][2]) and int(fin[0][1]) < 60, "a flint nodule's broken face is near-black, not blue-grey (%s)" % str(fin[0]))
+	# Chert and flint look different (Block, 2026-12-22: "chert stone and flint
+	# need different models"): chert is a flat block out of its bed with a tan
+	# skin and warm grey-brown inside; flint a round nodule in a cream rind.
+	var cd: Dictionary = ItemDefs.by_material(Gathering.stack_of("chert_nodule", "chert", "sound"))
+	var crd: Array = (cd.get("knap", {}) as Dictionary).get("rind", [[255, 255, 255]])
+	var frd: Array = (fd.get("knap", {}) as Dictionary).get("rind", [[0, 0, 0]])
+	t.check(int(crd[0][0]) - int(crd[0][2]) >= 30 and int(crd[0][0]) < int(frd[0][0]) - 40,
+		"a chert stone's skin is tan, not flint's cream rind (%s vs %s)" % [str(crd[0]), str(frd[0])])
+	var cin: Array = (cd.get("knap", {}) as Dictionary).get("inside", [[0, 0, 0]])
+	t.check(int(cin[0][0]) > int(cin[0][2]) + 20, "chert is warm grey-brown inside like its tools (%s)" % str(cin[0]))
+	var ext_c := _extent(VoxelItems.boxes("chert_nodule"))
+	var ext_f := _extent(VoxelItems.boxes("flint_nodule"))
+	t.check(ext_c.y / maxf(ext_c.x, ext_c.z) < 0.5 and ext_c.y < ext_f.y,
+		"a chert stone is a flat block, lower than a flint nodule (%s vs %s)" % [str(ext_c), str(ext_f)])
+	t.check(VoxelItems.boxes("chert_core") != VoxelItems.boxes("flint_core"), "chert and flint cores have their own models")
 	t.check(BlockTextures.icon(key) != null, "the obsidian knife has an icon")
 
 	# Heat-treating suits only fine-grained stone (fire.json).
@@ -162,3 +177,13 @@ static func run(t, site: Vector3i) -> void:
 	# The new rock has its blocks, rubble and half blocks.
 	for b in ["basalt", "obsidian", "basalt_rubble", "obsidian_rubble", "basalt_half", "obsidian_half"]:
 		t.check(BlockRegistry.id(b) > 0 and BlockRegistry.id(b) < BlockRegistry.IDENTITY_MAX, "%s is a block the generator can write" % b)
+
+
+static func _extent(boxes: Array) -> Vector3:
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	for b in boxes:
+		var bb: Array = b
+		lo = lo.min(Vector3(float(bb[0]), float(bb[1]), float(bb[2])))
+		hi = hi.max(Vector3(float(bb[3]), float(bb[4]), float(bb[5])))
+	return hi - lo

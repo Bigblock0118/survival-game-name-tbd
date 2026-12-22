@@ -675,7 +675,7 @@
 		"chert_nodule": {"name": "Knapping stone", "category": "material", "stage": "raw", "weight": 2.0, "stack": 8,
 			"_about": "One item for every knappable stone (Block, 2026-12-20: more stones knappable beyond chert, and larger): the stone is its part's material, so a tool knapped from it takes that stone's traits. by_material gives each stone its name, its ground and inventory look (a voxel model and icon), its colour, and knap: the colours of the knapping piece made from it (rind: the untouched outside, inside: where flakes came off, scar: a fresh flake scar), the same palettes its ground model was drawn from (2026-12-20, so the piece matches the stone on the ground). About 20 cm and 2 kg, a cobble big enough to knap a hand axe from.",
 			"by_material": {
-				"chert": {"name": "Chert stone", "look": "chert_nodule", "color": [0.46, 0.39, 0.37], "knap": {"rind": [[222, 216, 204], [206, 200, 188], [232, 228, 218]], "inside": [[150, 144, 146], [122, 116, 120]], "scar": [176, 170, 170]}},
+				"chert": {"name": "Chert stone", "look": "chert_nodule", "color": [0.66, 0.55, 0.45], "_knap_about": "Block, 2026-12-22: chert and flint need different models. Chert breaks out of its beds as a flat block with a tan weathered skin, waxy warm grey-brown inside (the chert of its tools), where flint is a white-rinded nodule.", "knap": {"rind": [[184, 154, 118], [168, 140, 106], [196, 168, 130]], "inside": [[171, 140, 131], [152, 124, 116]], "scar": [196, 172, 160]}},
 				"flint": {"name": "Flint nodule", "look": "flint_nodule", "color": [0.15, 0.14, 0.14], "knap": {"rind": [[232, 224, 206], [216, 206, 186], [240, 234, 220]], "inside": [[34, 31, 32], [24, 22, 24]], "scar": [78, 70, 66]}},
 				"quartzite": {"name": "Quartzite cobble", "look": "quartzite_cobble", "color": [0.74, 0.66, 0.58], "knap": {"rind": [[196, 176, 158], [184, 162, 144], [206, 188, 170]], "inside": [[212, 196, 180], [198, 180, 164]], "scar": [222, 208, 194]}},
 				"quartz": {"name": "Quartz lump", "look": "quartz_lump", "color": [0.84, 0.83, 0.8], "knap": {"rind": [[232, 230, 226], [216, 214, 210], [244, 242, 238]], "inside": [[232, 230, 226], [216, 214, 210]], "scar": [244, 242, 238]}},
@@ -692,7 +692,7 @@
 			"look": {"shape": "rock", "color": [0.46, 0.39, 0.37]}},
 		"chert_core": {"name": "Stone core", "category": "material", "stage": "raw", "weight": 0.8, "stack": 8,
 			"by_material": {
-				"chert": {"name": "Chert core", "look": "chert_core", "color": [0.42, 0.35, 0.33]},
+				"chert": {"name": "Chert core", "look": "chert_core", "color": [0.62, 0.51, 0.47]},
 				"flint": {"name": "Flint core", "look": "flint_core", "color": [0.14, 0.13, 0.13]},
 				"quartzite": {"name": "Quartzite core", "look": "quartzite_core", "color": [0.7, 0.62, 0.55]},
 				"quartz": {"name": "Quartz core", "look": "quartz_core", "color": [0.8, 0.79, 0.76]},
