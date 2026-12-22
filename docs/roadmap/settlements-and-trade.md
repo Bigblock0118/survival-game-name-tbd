@@ -68,7 +68,7 @@ The proposal:
 - A trade doesn't have to balance: giving more than you take builds **goodwill**, which the settlement pays back in later trades, in teaching, or by letting you use its fire and shelter; taking more builds a debt they remember.
 - **Decided by Block (question 2263, 2026-12-22):** these rules (worth by work, quality and need, and goodwill carried over) are shown in a **trade window** listing both sides, rather than goods set out on a trade mat in the world.
   Unlike crafting, which has no window, trading opens one when you talk to a person.
-  How the window shows what they think of an offer (words such as "They want more for the copper", or a balance) is not decided yet.
+  **Decided by Block (question 2267, 2026-12-22):** the window shows a balance bar between the two sides for how fair they find the offer.
 
 ### How much is simulated
 
@@ -94,7 +94,7 @@ The proposal keeps it light, as the expansion direction asks, and pays nothing p
 
 - **Decided by Block (question 2265, 2026-12-22):** people can be hurt and fight back, and raids go both ways: a settlement can raid players, and players can raid a settlement.
   How fighting and raids work is questions 2270 to 2275 (`docs/questions/q2270-settlement-raids.md`): what makes a settlement raid, how people fight, raids while no player is near, what raiders are after, what raiding a settlement gives and costs, and one life worlds and co-op.
-- No shared language early (question 2267): people show what they want by gesturing with the emote gestures co-op players have, and the trade window puts their view in words.
+- The trade window shows their view of an offer as a balance bar (Block, question 2267); whether people also gesture (the emote gestures co-op players have) or speak a few lines is not decided yet.
 - Names, clothes and buildings follow the age and the land (longhouses on loess plains, tents in the north), never a fantasy race or a real modern people.
 
 ### Growing and shrinking
@@ -125,7 +125,7 @@ Questions 2260 to 2269 (`docs/questions/q2260-settlements-and-trade.md`), asked 
 - 2264: answered by Block (routines near players, catch-up).
 - 2265: answered by Block (can be hurt, raids both ways).
 - 2266: whether co-op players share standing.
-- 2267: how people say what they want, and how the trade window shows their view of an offer.
+- 2267: answered by Block (a balance bar in the trade window).
 - 2268: answered by Block (after the M8 copper bridge).
 - 2269: answered by Block (grow with supply, shrink with hardship or raids).
 
