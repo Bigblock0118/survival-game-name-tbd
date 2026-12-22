@@ -310,6 +310,7 @@ It is modelled on Vintage Story–style building and includes shelter, because s
   It cuts grass and cereal stands faster and loses less seed (question 22's "a sickle later"; both games have sickles or scythes).
 - **Saddle quern:** a sandstone slab and a handstone grind grain and acorns faster than the mortar (both games have querns).
   Sandstone slabs already lie on the fords.
+  Built with the threshing follow-ups (`Pounding`, Block, question 1488, 2026-12-21; see [threshing floors and crushing stones](../design/pounding.md)).
 - **Trees coming back:** broadleaf stumps resprout into poles over a season (coppicing), and planted acorns or hazelnuts grow slow saplings.
   Today felled forest never returns (both games grow trees from saplings).
 - **Dugout canoe:** its blocker, larger water, is gone now the river exists (see "Deferred features").
