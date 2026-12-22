@@ -23,3 +23,7 @@ Hide bags still wait for M4.1 and pottery jars for M8.
     A lidded bark box (fold, pierce, stitch with root lashing, fit a lid, optional pitch seal) set on the ground is a 3 x 2 slot grid: food in it spoils at 0.8x, 0.5x once sealed, and is out of the sun.
     A storage pit is a hole at least half a block deep, walled in on all sides, lined on its floor with 4 birch bark (0.5x) or 8 cut grass (0.65x): it is a 4 x 3 grid and the ground keeps it 6 °C cooler.
     The sizes and rates are first-draft choices, open to change; whether a store should also keep out damp waits for weather.
+
+**Clay oven and raised bread (decided by Block, question 2213, 2026-12-22: the oven and bread first):** a domed clay oven, heated by burning wood inside it, then baking on its hot floor, and sourdough bread that keeps longer than flatbread.
+Butter churned from cream, vegetables soured in brine and sausages in gut casings were offered with it and wait until later.
+Not built yet: it needs its own branch (from the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`).
