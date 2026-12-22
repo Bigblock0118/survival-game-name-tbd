@@ -3,7 +3,7 @@
 Raised by Block's playtest (2026-12-22): collecting useful materials fills the inventory, loose ground storage is messy, and baskets are used as worn inventory rather than camp stores.
 Block chose a combination of placed containers and organized material piles/racks; Codex raised these questions (PR 497), and Block answered all eight on 2026-12-22.
 Claude Code handed storage to Codex in PR 499 (`docs/handover/storage-for-codex.md`); Block then asked Claude Code to take over what Codex left unfinished (2026-12-22).
-Answers 2310 to 2316 are built as a first draft on the branch of the storage pull request (see `docs/roadmap/storage-and-carrying.md`); 2317 changes nothing.
+Answers 2310 to 2316 are a first draft on main (pull request 510, which carried on Codex's pull requests 497 and 502; see `docs/roadmap/storage-and-carrying.md`); 2317 changes nothing.
 Fire questions 2300 to 2303 are separate (PR 495, on main).
 
 2310. **Which stationary container should be the first practical camp store?**
