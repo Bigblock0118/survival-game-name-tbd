@@ -21,7 +21,15 @@ A fill on the main thread takes 5 to 20 ms here, and on CI's slow two-thread mac
   The ponds come out the same and in the same order, a few frames later.
   With a budget below 0 (the smoke test's shared world, `settle_new`) it reads the land as before.
 - What the water does is unchanged: the same blocks fill, the same pools rise; only the frame they happen on moves when the land beside them isn't filled yet.
+- `Trails.fade`: the spread curing pass's catch-up of game trail cells starts its fills without waiting (see below).
 - Smoke check in `tests/smoke_water_wait.gd` (step `smoke_water_wait`): a block beside land not filled yet is queued without filling it, waits when due while the land is filled on the worker threads, then is looked at as before; a pond's flood into land not filled yet names the column instead of filling it.
+
+## The curing part: game trails catching up
+
+With the water fixed, CI's Low walk still had two frames of 146 and 174 ms elsewhere on the path, both in "tick: curing, fire spread, trails".
+Probed here, that was `Trails.fade` in the curing pass every 5 s: its catch-up of `FADE_SEED_CELLS` game trail cells ran `seed_some` unspread, which fills the columns the trails cross with `prefill` and waits, a round per column the trails reach (3 rounds, 40 ms on the slowed machine).
+The catch-up is spread now, like tick's cell a frame: the fills start on the worker threads and the cells are laid by a later call, the same trails a moment later.
+The full pass (`cure_now`: tests, time skips) still lays every cell at once.
 
 ## Numbers (4-core cloud machine, Low, 2 threads, 45 s sprint)
 
