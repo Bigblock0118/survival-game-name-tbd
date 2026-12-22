@@ -295,7 +295,7 @@ Two people work on this repository, each possibly with their own Claude session.
     Run it locally the same way: `taskset -c 0,1 godot --headless --path . -s res://tests/walk_test.gd -- --preset=0 --threads=2`.
   - CI also builds the game for Windows (`.github/workflows/export-windows.yml`, preset "Windows Desktop" in `export_presets.cfg`; Block, 2026-12-21, question 1616) and keeps it as the `StoneAndEmbers-windows` artifact.
     A new data file that the game reads with `FileAccess` (not `load()`) must be a `.json` or `.txt` file, or the preset's `include_filter` must name it, or it is missing from the build; a new top-level folder of tests, tools or docs goes in the preset's `exclude_filter`.
-    The build is made on Linux and only the exported files are checked; nobody has run it on Windows yet (`docs/roadmap/hardware-targets.md`).
+    The build is made on Linux and CI checks only the exported files; Block ran it on his Windows PC on 2026-12-22 and it starts and plays (question 1720, `docs/roadmap/hardware-targets.md`).
     macOS and Linux builds wait for Block's go-ahead.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
