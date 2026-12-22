@@ -561,11 +561,13 @@ func tick(delta: float) -> void:
 	if clock != null:
 		Ice.refresh(world, clock.hours)
 	if wildlife:
+		var ta := Time.get_ticks_usec()
 		_animal_accum += delta
 		if _animal_accum >= float(Animals.cfg("spawn")["check_s"]):
 			_animal_accum = 0.0
 			Animals.queue_population(self)
 		Animals.spawn_queued(self)   # one species for one player a frame
+		FrameTimes.add(Animals.FT_SPAWN, ta)   # the F10 animals line in parts (Block, question 1920)
 		Animals.step_all(self, delta)
 	t = FrameTimes.lap("tick: animals", t)
 	_cure_accum += delta

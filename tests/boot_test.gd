@@ -333,6 +333,19 @@ func _run() -> void:
 		and report.contains("animals") and report.contains("chunk meshes (ChunkRenderer)") and report.contains("Settings: view_m")
 		and report.contains("One setting changed at a time") and report.contains("shadows off"),
 		"the benchmark report breaks each frame's time down by part")
+	# Block's 2026-12-22 answers (questions 1850, 1911, 1920, 1921): F10 waits
+	# for loading, names its build, the game hour and the sun, the shadow
+	# pass's cost, the animals line's parts and its five slowest frames whole.
+	var head := report.substr(0, report.find("World generation"))
+	print(head)
+	_expect(head.contains("Build: ") and head.contains("GPU kind: ") and (head.contains("Waited ") and head.contains("for loading")),
+		"the benchmark report names its build and how long it waited for loading")
+	_expect(report.contains("game time at the start: Day") and report.contains("degrees above the horizon")
+		and report.contains("sun shadow pass alone:") and report.contains("Shadow cost") and report.contains("shCalls"),
+		"the benchmark report gives the game hour, the sun's height and the shadow pass's cost")
+	_expect(report.contains("The 5 slowest frames of the sweep") and report.contains("players' speed and sneaking"),
+		"the benchmark report lists its slowest frames whole and the animals line in parts")
+	print(report.substr(report.find("The 5 slowest"), 1500))
 	_expect(not FrameTimes.recording(), "the frame time marks stop recording after the benchmark")
 	_expect(GameSettings.get_value("graphics", "shadows") == bench_set["shadows"] and GameSettings.get_value("graphics", "view_m") == bench_set["view_m"]
 		and GameSettings.get_value("graphics", "preset") == bench_set["preset"], "the benchmark puts every graphics option back after trying each")
