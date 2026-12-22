@@ -414,6 +414,8 @@ func _steps() -> Array:
 		["smoke_grog", func() -> void: load("res://tests/smoke_crucible.gd").run_grog(self, _find_flat_site(290, 220))],
 		["smoke_pounding", func() -> void: load("res://tests/smoke_pounding.gd").run(self, _find_flat_site(300, 240))],
 		["smoke_fireclay_pieces", func() -> void: load("res://tests/smoke_fireclay_pieces.gd").run(self, _find_flat_site(290, 220))],
+		["smoke_kiln", func() -> void: load("res://tests/smoke_kiln.gd").run(self, _find_flat_site(330, 260))],
+		["smoke_lime", func() -> void: load("res://tests/smoke_lime.gd").run(self, _find_flat_site(336, 268))],
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
 		["smoke_cordage", func() -> void: load("res://tests/smoke_cordage.gd").run(self, _find_flat_site(250, 270))],
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],

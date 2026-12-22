@@ -61,6 +61,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     A fireclay cooking pot (3 fireclay, coiled) boils over the flames like a clay pot but lasts four times as long; clay pots now crack after about 150 game hours over open flames (first-draft numbers).
     Fireclay bricks (3 fireclay, kneaded and squared, then pit-fired) lay flat as a brick hearth: a hearth like shale paving whose embers last longer still and which fires pots hotter with fewer cracks.
     Next: the updraft kiln (question 331) built from the bricks, which also settles brick walls (Block, question 671); Block kept the pot wear numbers until a playtest (question 670).
+    The kiln and brick walls in lime mortar are built on `claude/project-thread-1kuph0` (Block, questions 2030 and 2031; see "Updraft kiln" below).
   - **Mead souring (question 445), built (first draft, branch `claude/project-thread-yr8xip`):** mead and birch wine sour into vinegar in an open-mouthed container, and a lidded jar or a stoppered skin keeps them (Block, question 610; Block kept the timings, question 613).
   - **Lifting the lid to drink and pickling in vinegar (answered by Block, 2026-12-18, questions 611 and 612), built on `claude/project-thread-ogicun`:** a lidded jar must have its lid lifted off (E with the jar in hand, aiming at nothing) to drink, fill or pour, and is open, and souring, until the lid goes back on.
     Vinegar poured into a placed storage jar pickles the food in it while the lid is on and there is enough vinegar to cover it: it keeps far longer in the jar, and pickled food keeps about three times as long anywhere.
@@ -194,4 +195,12 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Readable fire heat:** fires and hot metal show heat stages by colour on inspect, needed before smelting and annealing ("every hidden value can be read"; both games show heat by colour).
 - **Streak test:** rub a stone on an unglazed potsherd to tell ores apart (malachite streaks green, ochre red), in place of Vintage Story's prospecting pick readings.
 - **Updraft kiln:** clay and stone, for fewer cracks and the heat to fire crucibles. It can also burn limestone.
+  - **Built (first draft, branch `claude/project-thread-1kuph0`; picked by Block, 2026-12-22):** built brick by brick round a cold fire pit, which stays its firebox (decided by Block, question 2030): 12 fireclay bricks and 2 fireclay to seal it.
+    Its chamber holds 10 pots or lumps of limestone; pots fire hotter and crack about a third as often as in a pit, and limestone burns into quicklime in a hot fire.
+    Design in `docs/design/kiln-and-lime.md`; open questions 2034 to 2037 (`docs/questions/q2030-kiln-and-lime.md`).
+    Block OK'd the art previews (2026-12-22); next: review.
 - **Lime:** limestone burned in the kiln into quicklime, for lime plaster, limewash and dehairing hides (TerraFirmaCraft's limewater).
+  - **Built (first draft, same branch):** quicklime slakes in water into lime putty, which makes lime mortar, lime plaster and limewash.
+    Plaster seals daubed wattle and packed log walls, and a closed room walled mostly in limewash keeps food a little longer and draws fewer raiders (decided by Block, question 2032).
+    Hides dehair both ways: soaked in a tub or trough of limewater, or rolled up in lime paste (decided by Block, question 2033).
+  - **Brick walls in lime mortar (decided by Block, question 2031, settling question 671), built on the same branch:** with C, a fired brick is laid with one lime mortar as a 0.5 m cell of brick wall that breaks like stone into loose bricks.
