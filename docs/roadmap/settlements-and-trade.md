@@ -7,19 +7,117 @@ Record decisions, status and partly built work for this part of the plan here.
 
 Block chose to **start planning NPC villages, settlements and trade now** (question 2216, 2026-12-22, from the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`).
 Planning first: nothing is built, and no milestone or build order is set yet.
+The feature expansion direction (`docs/roadmap/feature-expansion.md`, Block, 2026-12-22) lists settlements last among its proposals; question 2216 starts the planning now, and when building starts is question 2268.
 
 ## The idea as raised
 
 The outside comparison suggested discovering small settlements or founding your own, with NPC farmers, smiths, hunters, traders and builders.
 Settlements would have needs (food, fuel, tools, shelter) that players can supply, so they grow, specialise and trade along routes, which gives a reason to make goods in bulk.
 
+## Proposed design (planning draft, 2026-12-22; nothing here is decided)
+
+This section is a proposal written for Block and Kyle to react to.
+Every choice in it is one of the open questions 2260 to 2269 (`docs/questions/q2260-settlements-and-trade.md`), and stays a proposal until one of them answers it.
+It follows the rules every system follows: realism first, lightweight simulation, co-op ready, and the Low hardware tier.
+
+### What it is for
+
+Other people give the world three things it doesn't have now.
+- **A use for surplus:** a pile of tanned hides, smoked fish or chert blades can be exchanged for what a player can't yet make or find nearby (salt from the coast, obsidian, a copper awl), so bulk work pays.
+- **Knowledge from outside:** a band that knows how to set a fish weir or fire a pot shows it, which joins the progression aids (carvings, old work sites, journal) instead of a tech tree.
+- **A world that has a history:** paths, camps and fields made by people who were here before, and who are still about.
+
+What it is not: a city builder, a quest giver, or a combat system against people.
+
+### Who the people are, age by age
+
+Realism says the first farmers and the last hunter-gatherers lived side by side for centuries, and that metal arrived by trade long before people smelted it themselves.
+The proposal follows that.
+- **Stone Age bands (from the start):** small groups of hunter-gatherers, a handful of people shown at a camp of two or three lean-tos or skin tents beside water, moving between a few seasonal camps in their home area (a fishing camp in summer, a sheltered camp in winter).
+  They trade what their land gives: furs, dried fish, flint or obsidian from their own outcrops, ochre, shell beads, birch tar.
+- **Farming villages (when players reach farming):** a few longhouses of posts, wattle and daub with a thatched roof, small fields, a pen of goats or sheep, pottery.
+  They want what farmers lack: game meat, furs, good stone, salt; they give grain, seed (a domestic line, question 2215), wool, cloth, pots and cheese.
+- **Traders and smiths (copper and later):** a trader who walks a route between settlements with a pack (later a pack animal, question 2218) carrying copper, salt, amber and fine stone; a smith in the larger villages who casts and mends tools.
+- **Later ages:** towns with a market, standard goods that act like money (copper ingots or rings in the copper and bronze ages, weighed silver or coins with iron), roads.
+
+Question 2260 asks when the later peoples appear: placed in the world from the start, or arriving as players reach each age.
+
+### Found, and later founded
+
+The proposal starts with settlements the world makes, placed by world generation per region like the old camps (`Camps.place_region`), from the world seed so every player and every save agrees.
+Their buildings are stamped like the camp lean-to (`Shapes.stamp_generated`), leaving the chunks unmodified until someone changes them.
+Founding a settlement (people coming to live at a player's camp) is a later step, question 2261.
+
+### What players do with them
+
+- **Barter** (question 2263 for how): goods for goods, valued by need.
+- **Learn:** each settlement knows a few techniques; staying near its people while they work (or trading for it) writes the technique in the journal and unlocks its hint, the same reward as an old work site (question 2212).
+  In co-op this sits beside the teaching boost players give each other (`Teaching`).
+- **Supply:** a settlement short of something (fuel before winter, meat after a poor hunt) asks for it, and pays better for it.
+- **Later, perhaps:** hire a helper for a season, send goods with a trader, marry into a village (none proposed now; question 2262).
+
+### Barter without money
+
+Realism: Stone Age exchange was barter and gift-giving between people who knew each other, where a gift made an obligation to give back later.
+The proposal:
+- Each item has a **worth** in hours of work, read from data (`data/trade.json`, new): how long it takes to get or make, roughly, times its quality.
+- A settlement's **need** for each kind of goods (food, fuel, hides and furs, stone, tools, pots, cloth, salt, metal) goes up when its stores are short and with the season, and down when it is full; what it offers for something is worth times need.
+- A trade doesn't have to balance: giving more than you take builds **goodwill**, which the settlement pays back in later trades, in teaching, or by letting you use its fire and shelter; taking more builds a debt they remember.
+- It happens in the world, with no trade window, as crafting does now: a trader lays a hide on the ground (a trade mat), you set your goods on it (ground spots), they set down what they would give beside it; you take theirs to accept, or add or take back goods to change it.
+  The crosshair box says what they think of the offer in words ("They want more for the copper"), never a number.
+
+### How much is simulated
+
+The proposal keeps it light, as the expansion direction asks, and pays nothing per frame for a settlement nobody is near.
+- A settlement is a small record in the world's meta (like the camps' sites): its people (names, roles, ages), stores by kind (a few numbers), needs, goodwill per player, what it knows, its buildings' state.
+- The record moves on **only when it is looked at**: when a player comes near, or once a season, it catches up on the time since (stores used and made, people born, aging, leaving), the same catch-up used for curing and regrowth.
+  Nothing about it ticks while everyone is far away.
+- **People are drawn only near players**, like animals: a capped number spawned through a queue (`Animals.spawn_queued`'s pattern), standing and moving between a few work spots (the fire, the drying rack, the weir, the field) on a daily routine, with work motions from the action animations.
+  What they "make" comes from the catch-up, not from their motions, so they never place blocks or items themselves.
+- A settlement's buildings change only between visits: a new house or a fallen one is stamped when the record catches up, out of sight.
+- Cost on the Low tier: a cap of about six people drawn near a player (they share the player body, `PlayerRig`, with a few clothes and colours), a routine step of well under a millisecond, and the walk test kept green; the numbers are set when building starts.
+
+Question 2264 asks whether that is enough life, or whether people should really gather, farm and build.
+
+### Co-op
+
+- The host runs settlements and their people, like animals; clients see the people as entities synced like animals, and the settlement record through `NetSync.shared_state()`.
+- Trades go through the authority (`request_trade_*`, forwarded by `ReplicaAuthority`), so two players at one trade mat can't both take the same goods.
+- Goodwill is kept per player (question 2266 asks whether a group shares it).
+- People's ids are stable (from the seed and the settlement), and the save keeps the records.
+
+### Realism and tone
+
+- People are not enemies to farm: question 2265 proposes that people can't be attacked, and that taking from a settlement's stores without trading (or harming its animals) costs standing, until they refuse to trade and send you off.
+- No shared language early (question 2267): people show what they want by holding it up and pointing, use the emote gestures co-op players have, and the crosshair box puts it in words.
+- Names, clothes and buildings follow the age and the land (longhouses on loess plains, tents in the north), never a fantasy race or a real modern people.
+
+### Growing and shrinking
+
+A settlement that is supplied through hard times grows over the years (a new family, a new longhouse, a specialist such as a potter or a smith), and one that is neglected through a hard winter loses people or moves away (question 2269).
+That gives players' trade a lasting mark on the world without simulating anyone in detail.
+
+## Proposed build order (not decided; question 2268)
+
+1. **Bands and barter:** a Stone Age band camp or two per region, people drawn near players with routines, barter on the trade mat, needs and goodwill, catch-up by season, save and co-op.
+2. **Learning:** techniques taught by bands, joined with the journal and the old work sites.
+3. **Farming villages:** longhouses, fields and pens stamped by world generation, grain and seed in trade, growth and decline.
+4. **Traders and smiths:** a trader walking a route between settlements, metal in trade, tool mending.
+5. **Later ages:** towns, standard goods as money, roads; founding a settlement.
+
+Each step needs its art (people's clothes, tents, longhouses, the trade mat) shown to Block as previews first.
+
 ## Still to decide
 
-These go to Block and Kyle as questions in the planning work; none is answered:
+Questions 2260 to 2269 (`docs/questions/q2260-settlements-and-trade.md`), asked a few at a time:
 
-- Who the people are in each age (other hunter-gatherer bands, then farming villages, then traders with metal), and whether they are found, founded by players, or both.
-- What players can do with them: trade, teach and be taught, hire help, or only supply them.
-- How trade works without a currency in the Stone Age (barter by need and season).
-- Whether NPCs work on their own (farming, building) and how much that costs each frame on the Minimum hardware tier.
-- How it fits co-op: NPCs run on the host, like animals.
-- Where it goes in the plan relative to the metal ages, industry and full co-op.
+- 2260: who the people are in each age, and when the later ones appear.
+- 2261: found, founded by players, or both.
+- 2262: what players can do with them.
+- 2263: how barter works.
+- 2264: how alive their people are, and what that costs a frame.
+- 2265: whether people can be harmed, and what bad conduct costs.
+- 2266: whether co-op players share standing.
+- 2267: how people say what they want.
+- 2268: where it goes in the plan.
+- 2269: whether settlements grow and shrink with supply.
