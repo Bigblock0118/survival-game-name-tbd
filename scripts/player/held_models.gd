@@ -41,6 +41,9 @@ const INCISOR := ["detail.soft", Color(0.8, 0.46, 0.2), Color(0.95, 0.58, 0.28)]
 const FIRED_CLAY := ["detail.soft", Color(0.72, 0.5, 0.36), Color(0.86, 0.6, 0.44)]
 const YARN := ["detail.fibre", Color(0.74, 0.7, 0.56), Color(0.92, 0.88, 0.72)]
 
+## Degrees a held tool's shaft leans forward in the hand (about x).
+const HOLD_TILT := -35.0
+
 const PACK_DIR := "res://assets/models/tools/"
 ## Item id -> model file (without _v01.glb) in Block's primitive tool pack.
 const PACK := {
@@ -80,7 +83,7 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 	if MapModels.has_model(tool_id):
 		return MapModels.build(tool_id, mat)
 	var t := Node3D.new()
-	t.rotation_degrees = Vector3(-35, 0, 0)
+	t.rotation_degrees = Vector3(HOLD_TILT, 0, 0)
 	if VesselModels.has_model(tool_id):
 		# The voxel water carriers, hanging from the hand by the handle or neck.
 		var v := VesselModels.build(tool_id)

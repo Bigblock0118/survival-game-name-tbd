@@ -21,7 +21,6 @@ var _title: Control   # the logo picture, or the name as text without it
 var _panel: PanelContainer
 var _box: VBoxContainer
 var _notice: Label
-var _busy: Label
 var _confirm_delete := ""  # the world whose Delete is waiting for a second press
 var _renaming := ""        # the world whose name is being edited
 var _older := ""           # the world whose older saves are listed
@@ -210,13 +209,6 @@ func _build() -> void:
 	var nc := CenterContainer.new()
 	nc.add_child(_notice)
 	col.add_child(nc)
-	_busy = Label.new()
-	_busy.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_busy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_busy.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_busy.add_theme_font_size_override("font_size", 28)
-	_busy.visible = false
-	add_child(_busy)
 	var ver := Label.new()
 	ver.text = "Save version %d" % SaveSystem.VERSION
 	ver.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
@@ -444,6 +436,7 @@ func _join_page() -> void:
 	port.value = int(nl.get("port", NetSession.DEFAULT_PORT))
 	prow.add_child(port)
 	_note("The host plays and saves the world; you join it as you are in their save.")
+	_note("Host address: the host's public IP over the internet, or their home network address (like 192.168.1.20) in the same house. 127.0.0.1 is this computer. The host forwards UDP port %d on their router." % NetSession.DEFAULT_PORT)
 	var row := _row()
 	var go := func() -> void:
 		var n := nm.text.strip_edges()
@@ -497,12 +490,32 @@ func _start(l: Dictionary) -> void:
 			NetSession.set_launch(nl.merged({"mode": ""}, true))
 	if not change_scene:
 		return
-	_panel.visible = false
-	_busy.text = "Joining..." if l.has("join") else ("Loading..." if str(l.get("load", "")) != "" else "Generating world...")
-	_busy.visible = true
+	# The loading screen carries on from this picture and stays up through
+	# the change of scene (LoadingScreen; Kyle, 2026-12-22).
+	var vid := get_node_or_null("TitleArt/Pan/Video") as VideoStreamPlayer
+	var words := loading_words(l)
+	LoadingScreen.open(get_tree().root, words[0], words[1], _pan_t, vid.stream_position if vid != null else 0.0)
+	visible = false
 	await get_tree().process_frame
 	await get_tree().process_frame
 	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+## [name, line under it] for the loading screen: the world's name with its
+## date and time played, or who is being joined.
+static func loading_words(l: Dictionary) -> Array:
+	if l.has("join"):
+		return ["Joining a co-op game", ""]
+	var id := str(l.get("world", ""))
+	if id == "" or not FileAccess.file_exists(SaveSlots.info_path(id)):
+		return ["", ""]   # played without the start screen
+	var w := SaveSlots.info(id)
+	if str(l.get("load", "")) == "":
+		return [str(w["name"]), "A new world, early spring, day 1"]
+	var line := "played " + SaveSlots.played_text(float(w["play_s"]))
+	if float(w["hours"]) >= 0.0:
+		line = SaveSlots.date_text(float(w["hours"])) + " · " + line
+	return [str(w["name"]), line]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -606,6 +619,15 @@ func _field(label: String, value: String) -> LineEdit:
 	e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.add_child(e)
 	return e
+
+
+## The shading over the title picture as a finished picture, for the loading
+## screen (a GradientTexture2D only fills itself in later).
+static func shade_texture() -> Texture2D:
+	var v := _Vignette.new(true)
+	var t := ImageTexture.create_from_image(v.texture.get_image())
+	v.free()
+	return t
 
 
 ## Smooth shading behind the menu, one stretched radial gradient (no stepped

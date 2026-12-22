@@ -51,6 +51,8 @@ His order: connection and player ids, the request bridge, remote player models, 
   Two game processes (host and client, headless) also join on loopback.
 - **Not built yet / next steps:**
   - A playtest with 2, then 3–4 real players (step 6 of the brief), on a LAN or a forwarded port.
+    Kyle's first join over the internet (2026-12-22) got "Could not connect": no answer from the host, so the address, the router's UDP port forward or the firewall.
+    The messages now say what to check (`JoinHelp`); opening the port from the game (UPnP) and the address box are open questions 2080 to 2082.
   - Other players' walk, run, swim and idle motions are built (`PlayerRig`); their off-hand item isn't drawn yet (only the light from a lit torch or lamp in it).
   - Animals on clients ease toward each update (the entity views already smooth them), with up to a tenth of a second of lag.
   - The whole 512 m world is sent as edits only, so a big save makes a big join snapshot; chunk streaming (world generation phase 2) changes this.

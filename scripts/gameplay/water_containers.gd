@@ -51,6 +51,8 @@ static func fill(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 	if not bool(GameData.item(st["item"]).get("lift_full", true)):
 		return a._fail(pid, "Set the %s down and fill it from a bucket or skin." % ItemDefs.item_name(st["item"]).to_lower())
 	var held := Liquids.kind(st)
+	if Salt.is_brine_water(a.world, mc.x >> 1, mc.z >> 1):
+		return _fill_brine(a, pid, st, target)   # a salt spring (question 2010)
 	if held != "" and held != Liquids.WATER and held != Liquids.MEAD:
 		return a._fail(pid, "It holds %s: pour it out first (Shift+right-click)." % Liquids.name_of(st))
 	var cap := capacity(st["item"])
@@ -62,6 +64,20 @@ static func fill(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 	a.inventory_changed.emit(pid)
 	a.feedback.emit(pid, "You fill the %s (%s). Right-click it anywhere to drink." % [ItemDefs.item_name(st["item"]).to_lower(), Units.volume(cap)])
 	return {"ok": true, "action": "fill", "position": target.get("position", Vector3.ZERO)}
+
+
+## Fill a container at a salt spring: it holds brine (Salt).
+static func _fill_brine(a: GameAuthority, pid: int, st: Dictionary, target: Dictionary) -> Dictionary:
+	var held := Liquids.kind(st)
+	if held != "" and held != Salt.BRINE:
+		return a._fail(pid, "This is a salt spring and the %s holds %s: pour it out first (Shift+right-click)." % [ItemDefs.item_name(st["item"]).to_lower(), Liquids.name_of(st)])
+	if Liquids.room(st) <= 0.0001:
+		return a._fail(pid, "It's already full.")
+	Bees.clear_brew(st)
+	Salt.fill(st)
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "You fill the %s with brine from the salt spring (%s): too salty to drink, but boiled down in a clay pot it leaves salt." % [ItemDefs.item_name(st["item"]).to_lower(), Units.volume(Liquids.amount(st))])
+	return {"ok": true, "action": "fill_brine", "position": target.get("position", Vector3.ZERO)}
 
 
 ## Right-click with a container selected, not at water: drink one sip.
@@ -92,8 +108,6 @@ static func drink(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		a.feedback.emit(pid, brew)
 	elif food != "":
 		a.feedback.emit(pid, food)
-	var ill := UnsafeWater.sip(v, unsafe)
-	if ill != "":
-		a.feedback.emit(pid, ill)
+	UnsafeWater.sip(v, unsafe)   # any sickness shows hours later (question 2024)
 	a.inventory_changed.emit(pid)
 	return {"ok": true, "action": "drink", "water": float(v["water"]), "left_l": water_l(st), "position": a.players[pid]["pos"]}

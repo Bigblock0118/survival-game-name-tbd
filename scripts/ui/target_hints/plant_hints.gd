@@ -7,7 +7,7 @@ static func plant(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var tool := c.tool
 	var t := c.target
 	var pd := GameData.plant(e["species"])
-	b.title = str(pd.get("name", e["species"]))
+	b.title = Mushrooms.stand_name(str(e["species"]))   # a mushroom goes by its look until known
 	if bool(e.get("crop", false)):
 		b.info = Farming.crop_info(c.authority, e)
 		var reap := "Harvest it"

@@ -256,6 +256,14 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     Previews are rendered headless under Xvfb with a throwaway SceneTree script copied into the project as `_shot.gd` and deleted afterwards (never commit it or its `.uid`).
 - **Placed piece colours (Block, 2026-12-21):** placed voxel pieces drew about twice as pale as ground items; fixed so they match the flat-colour ground items (a double sRGB conversion in `VoxelShapes.mesh`, `MillViews`, `DriveViews` and `WorkpieceModels._toned`).
   Branch `claude/project-thread-xz16um`, previews approved by Block (`/mnt/project-files/previews/placed-colour/`, Q1580 answered: match the flat-colour ground items); cell ground items and haulers dimmed to match too (Block, Q1581).
+- **Flint look (Block, 2026-12-22: "flint textures need to be fixed"; built, branch `claude/project-thread-5gxk5w`):** flint tools had been drawn in a flat, cold blue-grey that read as slate.
+  **Decided (Block, 2026-12-22):** flint is black glass with its facets kept (chosen from four looks in `/mnt/project-files/previews/flint/`), which agrees with Kyle's black flint (PR 436, the same day).
+  Tools knapped from flint go along a dark-to-light ramp (`look.ramp` in `data/materials.json`, `StoneLooks.tone`); the nodule and core icons and ground models were redrawn near-black with ripple rings on the broken face; the knapping piece, guide picture and guide text match.
+  Block approved the built look in the game and the field guide picture ("that art is good", 2026-12-22).
+  Open: questions 1940 and 1941 (`docs/questions/q1940-flint-look.md`).
+- **Chert and flint told apart (Block, 2026-12-22: "chert stone and flint need different models"; built, branch `claude/project-thread-nlgilh`):** both stones had been the same knobbly nodule in the same cream rind, so on the ground only the small broken end told them apart.
+  The chert stone is now a flat block broken out of its bed, tan-skinned, warm grey-brown and banded where it is broken, and the chert core takes the same warm banded tones; flint keeps the nodule Block approved; flakes and tools already differed (warm chert, black flint).
+  Previews: `/mnt/project-files/previews/chert-flint/`; Block approved the look (2026-12-22).
 - **Wild plants (built):** ramps, cattail and dandelion sprites join nettle, and each species has a `height_m` in `data/plants.json`.
 - Open questions: see 18–20 under "Open questions".
 

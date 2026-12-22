@@ -31,12 +31,14 @@ static func feeds(world: VoxelWorld, b: Vector3i) -> bool:
 ## or over them, spreading through the block's other open cells the same
 ## way (never upward). 0 when water can't reach it.
 static func wet_cells(world: VoxelWorld, b: Vector3i) -> int:
-	var m := world.get_block(b.x, b.y, b.z)
-	if m != VoxelDefs.AIR and m != VoxelDefs.SUBDIV:
-		return 0
+	# The generator's data first: it answers most blocks without reading (and
+	# so filling) their chunk column.
 	if not world.in_map_xz(b.x, b.z):
 		return 0
 	if not world.has_column_data() or b.y > world.gen_height(b.x, b.z):
+		return 0
+	var m := world.get_block(b.x, b.y, b.z)
+	if m != VoxelDefs.AIR and m != VoxelDefs.SUBDIV:
 		return 0
 	var open := 0
 	if m == VoxelDefs.AIR:
@@ -90,12 +92,38 @@ static func note_edits(a: GameAuthority) -> void:
 			_consider(a, b + d, due)
 
 
+## A block whose look would read a chunk column not filled yet is queued
+## without looking: `fill` looks when its time comes (and finds nothing to
+## fill where water can't reach), once `step` has had the column filled on
+## the worker threads. Reading it here filled it on this thread, and a
+## beaver dam laid in new land far ahead (generator output in a column just
+## filled, logged as an edit) held a frame for a third of a second on CI's
+## slow two-thread machine.
 static func _consider(a: GameAuthority, b: Vector3i, due: float) -> void:
-	if not a.flow.has(b) and feeds(a.world, b):
+	if a.flow.has(b):
+		return
+	if not unfilled_near(a.world, b).is_empty() or feeds(a.world, b):
 		a.flow[b] = due
 
 
-## Fill the blocks whose time has come (a few per frame at most).
+## The chunk columns `wet_cells` would read for block `b` (its own and the
+## four beside it) that aren't filled yet; empty when the generator's data
+## already answers (outside the map, above the generated ground).
+static func unfilled_near(world: VoxelWorld, b: Vector3i) -> Array:
+	var out: Array = []
+	if not world.in_map_xz(b.x, b.z) or not world.has_column_data() or b.y > world.gen_height(b.x, b.z):
+		return out
+	for d: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var cc := Vector2i((b.x + d.x) >> 4, (b.z + d.y) >> 4)
+		if not out.has(cc) and world.in_map_column(cc.x, cc.y) and not world.filled.has(cc):
+			out.append(cc)
+	return out
+
+
+## Fill the blocks whose time has come (a few per frame at most). A block
+## beside a chunk column not filled yet waits: the column is filled on the
+## worker threads (once its region is made) and the block fills on a later
+## frame, as it would have, instead of the column being filled on this one.
 static func step(a: GameAuthority) -> void:
 	note_edits(a)
 	if a.flow.is_empty():
@@ -103,14 +131,25 @@ static func step(a: GameAuthority) -> void:
 	var now := a.clock.hours
 	var cap := int(GameData.survival_cfg("water")["max_fills_per_step"])
 	var n := 0
+	var start: Array = []
 	for b in a.flow.keys():
 		if float(a.flow[b]) > now:
+			continue
+		var need := unfilled_near(a.world, b)
+		if not need.is_empty():
+			for cc in need:
+				if not start.has(cc) and a.world.region_ready(cc):
+					start.append(cc)
 			continue
 		a.flow.erase(b)
 		if fill(a.world, b):
 			n += 1
 			if n >= cap:
 				break
+	# Only with no fill in flight: making a chunk while fill workers run waits
+	# for them (`VoxelWorld._chunk_raw`), as Trails.seed_some does.
+	if not start.is_empty() and a.world.prefill_poll():
+		a.world.prefill_start(start)
 
 
 ## Let water into block `b` now: a whole empty block becomes water, a

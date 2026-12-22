@@ -283,7 +283,8 @@ static func _views(t) -> void:
 	for key in ["water.house", "water.wheel", "water.shaft", "wind.trestle", "wind.buck", "wind.sails"]:
 		var m := MillViews.part_mesh(key)
 		t.check(m != null and m.get_surface_count() == 1, "the mill part %s is one voxel mesh" % key)
-	t.check(MillViews.part_mesh("wind.sails") == MillViews.part_mesh("wind.sails"), "mill parts are built once and shared")
+	var shared_sails := MillViews.part_mesh("wind.sails")
+	t.check(shared_sails != null and is_same(MillViews.part_mesh("wind.sails"), shared_sails), "mill parts are built once and shared")
 	var mv := MillViews.new()
 	var we := {"id": 9001, "type": "mill", "kind": "wind", "pos": Vector3(0, 10, 0), "yaw": 0.3, "w": 800.0}
 	var root := Node3D.new()

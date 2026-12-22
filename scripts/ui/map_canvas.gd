@@ -576,7 +576,6 @@ func draw_top(ci: CanvasItem, sz: Vector2) -> void:
 		return
 	var col := colors(view)
 	var ink: Color = col["ink"]
-	var accent: Color = col["accent"]
 	var halo: Color = col["halo"]
 	var surf: Color = col["surf"]
 	var font := get_theme_default_font()

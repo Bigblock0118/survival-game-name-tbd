@@ -154,9 +154,12 @@ static func _index() -> Dictionary:
 		if cached.get("key", "") == key:
 			return cached
 	var pages := {}
-	for p in all_pages():
+	var order := all_pages()
+	for i in order.size():
+		var p: String = order[i]
+		LoadProgress.at(float(i) / order.size())
 		pages[p] = {"title": title(p).to_lower(), "text": plain(p).to_lower()}
-	var idx := {"key": key, "pages": pages, "order": all_pages()}
+	var idx := {"key": key, "pages": pages, "order": order}
 	Engine.set_meta(meta, idx)
 	return idx
 
@@ -582,7 +585,7 @@ static func auto(name: String) -> String:
 				var gives := PackedStringArray()
 				for g in pd.get("gives", []):
 					gives.append(link("item:" + str(g["item"])))
-				lines.append("  •  [b]%s[/b] (%s): %s" % [pd.get("name", sp), WHERE_NAMES.get(str(pd.get("where", "")), str(pd.get("where", ""))), ", ".join(gives)])
+				lines.append("  •  [b]%s[/b] (%s): %s" % [Mushrooms.stand_name(sp), WHERE_NAMES.get(str(pd.get("where", "")), str(pd.get("where", ""))), ", ".join(gives)])
 		"animals":
 			var spc: Dictionary = Animals.cfg("species")
 			for sp in spc:
@@ -651,7 +654,7 @@ static func auto(name: String) -> String:
 	return "\n".join(lines)
 
 
-const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and river shallows", "under_oak": "under oaks",
+const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and river shallows", "under_oak": "under oaks", "under_birch": "under birches",
 	"outcrop_edge": "around the foot of limestone outcrops", "meadow": "open meadows", "forest": "in the forest", "bank": "on river and stream banks",
 	"marsh": "around ponds"}
 const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",
@@ -952,7 +955,9 @@ static func _item_text(iid: String) -> String:
 			if str(ToolDefs.tool_data(other).get("shoot", {}).get("ammo", "")) == iid:
 				by.append(link("item:" + other))
 		lines.append("[b]What it does:[/b] shot from a %s (damage %d at full quality). Stacks average their quality." % [" or ".join(by), int(d["ammo"]["damage"])])
-	if d.get("category", "") == "container":
+	if d.get("category", "") == "container" and Belt.is_pouch(iid):
+		lines.append("[b]What it does:[/b] needs a belt: it only works hung from a belt loop, so wear a %s (braided from cordage, no tool needed) or a %s first (Tab), then drag the pouch onto one of its loops. It holds a few small things (up to %s each)." % [link("recipe:cord_belt", "cord belt"), link("item:leather_belt"), Units.mass(Belt.pouch_max_kg(iid), 2)])
+	elif d.get("category", "") == "container" and str(d.get("wear", "")) == "back":
 		lines.append("[b]What it does:[/b] worn on your back for more inventory slots. Put it in the back slot (Tab).")
 	if Clothing.is_clothing(iid):
 		var cl: Dictionary = d["clothing"]
@@ -1118,7 +1123,9 @@ static func purpose(iid: String) -> String:
 		return s.substr(0, 1).to_upper() + s.substr(1)
 	if not GameData.recipes_for_input(iid).is_empty() and not Crafting.repair_only(iid):
 		return "Craft stock: right-click it onto a surface, then E on it (G: what it makes)"
-	if d.get("category", "") == "container":
+	if d.get("category", "") == "container" and Belt.is_pouch(iid):
+		return "Needs a belt (a cord belt is braided from cordage): wear one, then hang the pouch from a loop (Tab)"
+	if d.get("category", "") == "container" and str(d.get("wear", "")) == "back":
 		return "Wear it on your back: drag it to the back slot (Tab)"
 	for rid in GameData.recipes():
 		if Crafting.all_uses(GameData.recipe(rid)).has(iid):

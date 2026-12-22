@@ -512,4 +512,13 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
   All are used with a right-click like food (through `request_eat`); the HUD shows "Mending" and "Aches eased" badges; the F6 list has a "Remedies" group; the field guide has a "Healing remedies" page.
   Herbs don't wilt (Block, question 272).
   Still open: poisonous look-alikes (water hemlock beside wild carrot, death camas beside wild onion), and question 270.
-- **Suggested (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330):** autumn mushrooms with a dangerous look-alike, such as chanterelle and cep beside death cap or fly agaric, told apart through the field guide (Vintage Story has edible and poisonous mushrooms); crab apple and sloe beside the planned berries.
+- **Suggested (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330):** crab apple and sloe beside the planned berries.
+- **Mushrooms and food poisoning (chosen by Block, 2026-12-22, from the Vintage Story comparison; first draft built on `claude/project-thread-d1vndz`, draft pull request; design in `docs/design/mushrooms-and-poisoning.md`).**
+  **Decided (Block, question 2020):** four look-alike pairs: field mushroom and death cap, chanterelle and false chanterelle, cep and fly agaric, morel and false morel (spring); stands show only in their season.
+  **Decided (Block, question 2021):** fully realistic: one death cap can kill, unless charcoal powder is swallowed before the sickness starts; the sickness comes hours after eating, with a false recovery before the end.
+  **Decided (Block, question 2022):** a mushroom goes by its look ("Pale gilled mushroom") until the player studies a raw one in hand (I) or eats one; each player learns for themselves.
+  **Decided (Block, question 2023):** cooking helps only some: the death cap stays deadly, boiling makes fly agaric and false morel milder, morels are safe only cooked.
+  **Decided (Block, question 2024):** one illness system for all: spoiled food, raw shellfish, snails and elderberries, pond water and mushrooms all make you ill some hours later, with vomiting, at the same totals as before.
+  Built: all of the above, the field guide's "Mushrooms" and "Food poisoning" pages with a look-alike picture, voxel art for stands and items.
+  Waiting on Block's OK of the art previews (project files `previews/mushrooms/`) before the pull request is marked ready.
+  Still open: questions 2025 to 2029 (drying, teaching in co-op, fly agaric's effects, tall grass over hidden stands, more mushrooms).

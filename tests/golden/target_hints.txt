@@ -61,7 +61,7 @@ water | bark_bowl	3495243554
 voxel Grass | 	2085116435
 voxel Grass | digging_stick_basic	3514705622
 voxel Grass | wooden_spade	835780376
-voxel Grass | hammerstone	3218850298
+voxel Grass | hammerstone	1194568818
 voxel Grass | stone_hand_axe	3944750325
 voxel Grass | hafted_stone_axe	762636181
 voxel Grass | stone_knife	4064837636
@@ -105,11 +105,11 @@ voxel Grass | chert_nodule	594596048
 voxel Grass | bark_bowl	2085116435
 voxel Dirt | 	3374303722
 voxel Dirt | wooden_spade	835780376
-voxel Dirt | hammerstone	3218850298
+voxel Dirt | hammerstone	1194568818
 voxel Limestone | 	3811142525
 voxel Limestone | digging_stick_basic	3970721050
 voxel Limestone | wooden_spade	835780376
-voxel Limestone | hammerstone	2678413293
+voxel Limestone | hammerstone	866724261
 voxel Limestone | stone_hand_axe	2022835030
 voxel Limestone | hafted_stone_axe	3809745270
 voxel Limestone | stone_knife	2314640965
@@ -153,17 +153,17 @@ voxel Limestone | chert_nodule	3563851066
 voxel Limestone | bark_bowl	3811142525
 voxel Gravel | 	3890786893
 voxel Gravel | wooden_spade	835780376
-voxel Gravel | hammerstone	4210201019
+voxel Gravel | hammerstone	3475085299
 voxel Loose dirt | 	517637757
 voxel Loose dirt | wooden_spade	835780376
-voxel Loose dirt | hammerstone	2032015339
+voxel Loose dirt | hammerstone	1867895331
 voxel Bedrock | 	4268675964
 voxel Bedrock | wooden_spade	835780376
-voxel Bedrock | hammerstone	623087242
+voxel Bedrock | hammerstone	1275008258
 voxel tilled | 	875807299
 voxel tilled | digging_stick_basic	2212437251
 voxel tilled | wooden_spade	1759109464
-voxel tilled | hammerstone	1070619690
+voxel tilled | hammerstone	4225497762
 voxel tilled | stone_hand_axe	3964823257
 voxel tilled | hafted_stone_axe	1155485125
 voxel tilled | stone_knife	1202134376
@@ -208,7 +208,7 @@ voxel tilled | bark_bowl	875807299
 voxel bedding | 	946777082
 voxel bedding | digging_stick_basic	2472684467
 voxel bedding | wooden_spade	1830079247
-voxel bedding | hammerstone	4124705921
+voxel bedding | hammerstone	434217273
 voxel bedding | stone_hand_axe	2192495984
 voxel bedding | hafted_stone_axe	2054107100
 voxel bedding | stone_knife	3360986399

@@ -63,7 +63,7 @@ static func hangs(inv: Dictionary) -> Array:
 static func refuse(inv: Dictionary, st: Dictionary) -> String:
 	var b = worn_belt(inv)
 	if b == null:
-		return "Wear a belt to hang tools on it."
+		return "Wear a belt to hang tools and pouches on it."
 	var d := GameData.item(str(st["item"]))
 	var name: String = d.get("name", st["item"])
 	if str(d.get("category", "")) != "tool" and not is_pouch(str(st["item"])):
@@ -122,6 +122,11 @@ static func hung_ids(inv: Dictionary) -> Array:
 
 static func is_pouch(item_id: String) -> bool:
 	return GameData.item(item_id).has("pouch")
+
+
+## The heaviest single item a pouch takes (kg).
+static func pouch_max_kg(item_id: String) -> float:
+	return float((GameData.item(item_id).get("pouch", {}) as Dictionary).get("max_item_kg", 0.0))
 
 
 ## Every slot of the pouches on the worn belt, as [loop, slot] pairs in loop

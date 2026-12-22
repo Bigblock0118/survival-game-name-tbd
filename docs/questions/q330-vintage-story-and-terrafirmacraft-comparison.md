@@ -15,7 +15,8 @@ Raised by the Vintage Story and TerraFirmaCraft comparison (2026-12-18):
      Spinning and weaving: first draft on branch `claude/project-thread-ojkr31` (see [later ages](../roadmap/later-ages.md); Block answered questions 570-573); soaking vessels and arsenical copper not built yet.
 333. **Where dairy and wool come from:** answered by Block (2026-12-18): **both, in order:** wild goats or sheep in the hills first (caught and kept for milk and wool), then aurochs tamed over generations once they exist.
      **Which first: both goats and sheep (decided by Block, 2026-12-18).** Goats and sheep built (first draft), on main (PR 184); aurochs not yet.
-420. **Milk keeping:** answered by Block (2026-12-18): **(a), milk sours over a day or two into soured milk, then curds and cheese are the way to keep it.** Not built yet: milk still never goes off in its container (needs code).
+420. **Milk keeping:** answered by Block (2026-12-18): **(a), milk sours over a day or two into soured milk, then curds and cheese are the way to keep it.**
+     First draft on branch `claude/project-thread-xodqsd` (`Dairy`, `docs/design/dairy.md`); follow-up questions 2050 to 2053.
 421. **Catching grown goats and sheep:** answered by Block (2026-12-18): **(a), grown ones can be driven** with drive fences into a pit or a hurdle pen and kept, besides catching kids and lambs.
      Built (first draft, branch `claude/project-thread-d7t0ds`): see [herding](../design/herding.md); follow-up questions 1320 to 1324.
 422. **Compost in winter:** answered by Block (2026-12-18): **(c), the bigger the heap, the less the cold slows it** (a big heap stays warm inside).

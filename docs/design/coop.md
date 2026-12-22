@@ -21,6 +21,10 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Other players are drawn by `RemotePlayers` (their held item in the right hand; `NetSession.acted` plays the action's motion on their body, `RemotePlayers.act`, and the hit's sounds for the others).
   `main.gd` reads its own player as `local_pid` (1 solo and on the host).
   Joining from the start screen (Join a co-op game) or from Esc → Co-op... starts `main.tscn` as a client; leaving, or losing the host, goes back to the start screen with the reason shown there (`main._back_to_menu`).
+  A join that gets no answer says what to check for the address typed (`JoinHelp.failed`, after Kyle's "Could not connect", 2026-12-22): `127.0.0.1` is this computer, a home network address works only in the host's house, a port goes in the Port box, and otherwise the host pressed Host this game, forwarded UDP port 7777 (not TCP) to their PC and let the game through the Windows Firewall.
+  An address that can't be read (a name that doesn't resolve, a port typed into it) goes straight back to the start screen with that message instead of leaving the loading screen waiting.
+  The host's line and the Co-op panel name the port as UDP and give the host's home network addresses (`JoinHelp.lan_addresses`, `NetSession.lan_addresses`), and the Join page says which address to type.
+  Words only: how the game connects didn't change; opening the port from the game (UPnP) and the address box's default are questions 2080 to 2082.
   Esc → Main menu or Quit game while hosting stops hosting first (the others are kept in `away`), then saves.
   When a link drops, each side logs why it may have (`NetSession.link_report`, asked for by Kyle, 2026-12-20): when it last heard from the other side, its longest frame in the last 30 s, and ENet's round trip and packet loss (sampled each second); a frame over a second while online is logged as it happens.
   The long-frame time is real time between polls (the engine caps the frame delta it reports).

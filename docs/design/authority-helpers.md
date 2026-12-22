@@ -24,6 +24,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `ColdWork`
 - `Compost`
 - `CraftChoices`
+- `Dairy` (milk souring by temperature, soured milk curdling at the boil, straining curds; question 420)
 - `Digging`
 - `Doors`
 - `DriveTrain` (shafts, gear boxes, pulleys and rope belts carrying mill power: placing, belting, networks, sharing the power)
@@ -77,6 +78,9 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Reaping` (the sickle's sweep of stands and shattering cereal ears; called from `Interactions`)
 - `Resin`
 - `Roofs`
+- `BrineJars` (spring brine in a lidded storage jar salting the meat and fish in it)
+- `Salt` (brine drawn at salt springs, boiled down into salt in clay pots)
+- `Salting` (salt rubbed into meat, fish and hides)
 - `SapTaps`
 - `Settling`
 - `ShaftFurnace`

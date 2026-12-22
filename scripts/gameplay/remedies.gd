@@ -31,14 +31,26 @@ static func is_remedy(item_id: String) -> bool:
 
 ## True when right-clicking this remedy would use it (and not lay it down
 ## to craft with): a remedy that only settles the stomach, such as charcoal
-## powder, is swallowed only while the stomach is upset.
+## powder, is swallowed only while the stomach is upset or has food in it
+## (charcoal swallowed after a bad meal binds poison before the sickness
+## starts: FoodPoisoning.charcoal, question 2021).
 static func wants(v: Dictionary, item_id: String) -> bool:
 	var r := remedy_of(item_id)
 	if r.is_empty():
 		return false
 	if float(r.get("heal", 0.0)) <= 0.0 and float(r.get("eases_h", 0.0)) <= 0.0:
-		return UnsafeWater.is_ill(v)
+		return _has_work(v, r)
 	return true
+
+
+## A settling or binding remedy has something to do: an upset stomach now,
+## or (binds) food still in the stomach. Courses that haven't shown yet
+## don't count on their own, so swallowing charcoal never tells you whether
+## that meal was bad.
+static func _has_work(v: Dictionary, r: Dictionary) -> bool:
+	if float(r.get("settles_h", 0.0)) > 0.0 and FoodPoisoning.is_ill(v):
+		return true
+	return bool(r.get("binds", false)) and float(v.get("stomach", 0.0)) > 0.0
 
 
 ## "" if the remedy would do something now, otherwise why not.
@@ -46,7 +58,7 @@ static func refusal(v: Dictionary, item_id: String) -> String:
 	var r := remedy_of(item_id)
 	if r.is_empty():
 		return "That isn't a remedy."
-	if float(r.get("settles_h", 0.0)) > 0.0 and UnsafeWater.is_ill(v):
+	if _has_work(v, r):
 		return ""
 	if float(r.get("eases_h", 0.0)) > 0.0 and not Survival.health_stage(v).is_empty():
 		return ""
@@ -93,9 +105,11 @@ static func use(v: Dictionary, item_id: String, quality := 50.0) -> String:
 	if drink > 0.0:
 		v["water"] = minf(100.0, float(v.get("water", 0.0)) + drink)
 	var settle := float(r.get("settles_h", 0.0))
-	if settle > 0.0 and UnsafeWater.is_ill(v):
-		v["gut_h"] = minf(float(v["gut_h"]), settle)
+	if settle > 0.0 and FoodPoisoning.is_ill(v) and FoodPoisoning.settle(v, settle):
 		parts.append("your stomach will settle soon")
+	if bool(r.get("binds", false)):
+		# It takes up some of any poison still in the gut, unseen (question 2021).
+		FoodPoisoning.charcoal(v)
 	var text := str(r.get("text", "You use the %s." % ItemDefs.item_name(item_id).to_lower()))
 	return "%s (%s)." % [text, ", ".join(parts)] if not parts.is_empty() else text
 
