@@ -18,6 +18,13 @@ Use these helpers instead of writing a new loop, so every system means the same 
   Use it only for passes that must see all of them (saving, a type's step); never to find what is near something.
 - Never loop over every entity to find nearby ones (see "Keep every frame short" in `CLAUDE.md`).
 
+## Something there already
+
+- `PlacedThings.is_free(a, pos, r, skip)` and `taken(...)`: whether a placed thing stands within `r` of where something is about to be set down (Block, question 1651, 2026-12-21: one shared list).
+  The list (`PlacedThings.types()`) is the core placed things (`PlacedThings.CORE`: fire, workpiece, woodpile, vessel, rack, mortar, storage, trap, beehive, light) and every registered system's type, unless its hooks say `"spot": false` (rope ladders, bridges and hoists hang from edges, posts and beams).
+  Each set-down keeps its own radius (0.3 m for a light up to 1.2 m for a sluice); before, each also kept its own list of types, so a mill was blocked by a beehive and a mortar wasn't.
+  A woodpile or fire laid by another one adds to it first, a workpiece keeps its own gap (it is set on looms and slabs on purpose) and traps keep their own rules (on a log, in water, over a pit).
+
 ## A fire nearby
 
 All in `Fires`; each caller passes the stage set it means:

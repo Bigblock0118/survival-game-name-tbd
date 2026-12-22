@@ -315,10 +315,10 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 	for f in a.entities.near(pos, 1.2, "fire"):
 		if not FireSpread.is_wild(f):
 			return add(a, pid, int(f["id"]), f, addr)
-	for f in a.entities.near(pos, 0.6, "workpiece"):
-		return a._fail(pid, "There's a workpiece there.")
 	if not Storage.at(a, pos).is_empty():
 		return a._fail(pid, "Not on top of the storage.")
+	if not PlacedThings.is_free(a, pos, 0.6):   # one list for every placed thing (Block, question 1651)
+		return a._fail(pid, "There's something there already.")
 	var fire := make_fire(pos)
 	if on_hearth(a, pos):
 		fire["hearth"] = true

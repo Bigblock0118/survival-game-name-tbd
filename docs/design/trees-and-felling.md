@@ -23,6 +23,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Built trees up to 40 m past the hand-over are built ahead of the camera, a budget a frame (`_rebuild_near_trees`, then `_step_warm_trees` on the later frames from the list it left in `_warm_left`).
   Until 2026-12-21 a long list made every frame find every model and tree around the camera again (about 10 ms a frame for 20 s after a long walk, question 1614).
   Their atlases are imported VRAM-compressed with mipmaps that keep the cut-out's coverage, like the pack trees' (`compress/mode=2`, `mipmaps/preserve_alpha_test_coverage`; the efficiency audit, question 1601; approved by Block from before and after pictures, 2026-12-21): about 200 MB less video memory than uncompressed, and a newly baked atlas under the same file name keeps these import settings.
+  The birch and oak models' own bark, leaf and twig textures (`assets/models/trees/*.jpg`, 14 files) are VRAM compressed too, high quality (BPTC), with mipmaps: about 46 MB of video memory down to about 12 MB, and the bark looks the same up close (Block, question 1681, 2026-12-22, from close-up pictures; the far views' S3TC showed faint blotches on bark).
   The far views are one fixed look, so evergreen spring shoots don't show past 60 m (question 1421). After changing `TreeModels`, bake them again.
   Trunks are 0.2–0.45 m in radius (Block, question 91), so big trees take more chops and each length bucked off a thick log gives more raw timber (`Gathering.buck_pieces`).
 

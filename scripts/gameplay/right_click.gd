@@ -18,7 +18,7 @@ extends RefCounted
 ## stacked on a woodpile, put into storage, hung on a rack, ground in a
 ## mortar, boiled in a tub). Food aimed at one goes in rather than being eaten.
 ## Registered systems say so themselves ("takes" in Systems).
-const TAKES := ["fire", "woodpile", "storage", "rack", "mortar", "vessel", "compost", "sluice", "pounding"]
+const TAKES := ["fire", "woodpile", "storage", "rack", "mortar", "vessel"]
 
 
 ## The type of the entity aimed at, or "".
@@ -41,15 +41,13 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Storage.is_placeable(item) or Storage.wants_pit(a, pid, item, target):
 		return true
-	if Husbandry.wants_milk(a, item, target) or Compost.is_bin_item(item):
+	if Husbandry.wants_milk(a, item, target):
 		return true
 	if Mortars.is_mortar_item(item) or Bees.is_hive_item(item) or DryingRacks.is_rack_item(item) or HotStones.is_pit_liner(item):
 		return true
-	if Pounding.is_stone_item(item) or Pounding.wants_floor(a, item, target):
-		return true
 	if Embers.is_ember(item) or Traps.is_trap_item(item):
 		return true
-	if Panning.wants(item, target) or Sluices.is_sluice_item(item) or Systems.is_kit(item) or Systems.wants_place_on(a, item, target):
+	if Panning.wants(item, target) or Systems.is_kit(item) or Systems.wants_place_on(a, item, target):
 		return true
 	if Farming.wants(a, item, target):
 		return true
