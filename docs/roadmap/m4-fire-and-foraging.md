@@ -84,6 +84,8 @@ Rain comes with weather.)
       First draft on main (pull request 447, branch `claude/project-thread-hjqnq6`; `docs/design/stews.md`): two or more different foods in a fired clay pot become stew portions with the parts' values, meal or flour thickens it with the pot's broth, portions are eaten from a bowl, and the pot shows what it holds.
       **Fired clay pots only; +10% energy for each kind past the first, up to +30%; meal or flour thickens a stew and keeps the broth in it (decided by Block, 2026-12-22, questions 2000-2002 in `docs/questions/q2000-one-pot-stews.md`).**
       Block OK'd the stew icon and the pot's contents look from the previews (2026-12-22; `previews/stews/` in the project files).
+      Stew left in a lidded pot by a warm fire is to keep a few days longer than a day fresh (decided by Block, 2026-12-22, question 2003; not built yet).
+      Each stew portion carried is to need a bowl, not only to be eaten (decided by Block, 2026-12-22, question 2004; not built yet).
   - **What boiling is for (decided by Block):** cooking, and making partly spoiled food usable again, at lower quality.
     Crafting uses are added as crafting ideas come, each mirroring a real-world use.
   - **Heating stones (decided by Block):** every heating can crack a stone, and the chance grows with each use.
@@ -524,4 +526,4 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
   **Decided (Block, question 2024):** one illness system for all: spoiled food, raw shellfish, snails and elderberries, pond water and mushrooms all make you ill some hours later, with vomiting, at the same totals as before.
   Built: all of the above, the field guide's "Mushrooms" and "Food poisoning" pages with a look-alike picture, voxel art for stands and items.
   Waiting on Block's OK of the art previews (project files `previews/mushrooms/`) before the pull request is marked ready.
-  Still open: questions 2025 to 2029 (drying, teaching in co-op, fly agaric's effects, tall grass over hidden stands, more mushrooms).
+  Decided by Block (2026-12-22, on cards, questions 2025 to 2029; none built yet): ceps, chanterelles and morels dry on a drying rack and keep for months; in co-op a player who knows a kind tells a nearby player when either studies it; fly agaric also makes the view sway and blur a little while it lasts; tall grass grows on a mushroom's block while nothing shows; puffballs and parasols come next on the meadow.
