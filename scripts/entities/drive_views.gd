@@ -24,6 +24,9 @@ const STAMP_LIFT := 0.2
 const SAW_STROKE := 0.15
 ## How far a mill bellows' top board rises and falls (power_art.py's BELLOWS_STROKE).
 const BELLOWS_STROKE := 0.16
+## How far a trip hammer's helve rocks, radians (power_art.py's TRIP_LIFT;
+## below 0 lifts the head).
+const TRIP_ROCK := -0.22
 ## A clutch's lever leans this far (radians) either way, and its sliding
 ## half stands back this far from the driving half's dogs when thrown out
 ## (power_art.py's LEVER_TILT and COLLAR_OUT).
@@ -93,11 +96,11 @@ static func _node(key: String, shadow: bool) -> MeshInstance3D:
 
 ## A moving part of `key` at `at` on its piece, turning on `axis` (or lifted
 ## `lift` metres, a stamp); its state goes into `rec`'s parts.
-static func _mover(rec: Dictionary, key: String, at: Vector3, axis: Vector3, lift := 0.0, off := 0.0) -> Node3D:
+static func _mover(rec: Dictionary, key: String, at: Vector3, axis: Vector3, lift := 0.0, off := 0.0, rock := 0.0) -> Node3D:
 	var n := Node3D.new()
 	n.name = key.replace(".", "_")
 	n.position = at
-	var s := SpinParts.part(key, part_mesh(key), axis, lift, off)
+	var s := SpinParts.part(key, part_mesh(key), axis, lift, off, rock)
 	n.add_child(s["node"])
 	(rec["parts"] as Array).append(s)
 	return n
@@ -199,6 +202,12 @@ func build(e: Dictionary, root: Node3D) -> void:
 				frame.add_child(_mover(rec, "bellows.cams", pivot("bellows.cams"), Vector3.RIGHT))
 				for k in 2:
 					frame.add_child(_mover(rec, "bellows.top", pivot("bellows.top") + Vector3(-0.22 + 0.44 * k, 0, 0), Vector3.RIGHT, -BELLOWS_STROKE, float(k) * PI))
+			"trip_hammer":
+				# The cams press the helve's tail down twice a turn, lifting
+				# the head, and let it fall on the anvil.
+				frame.add_child(_node("trip.frame", true))
+				frame.add_child(_mover(rec, "trip.cams", pivot("trip.cams"), Vector3.RIGHT))
+				frame.add_child(_mover(rec, "trip.helve", pivot("trip.helve"), Vector3.RIGHT, 0.0, 0.0, TRIP_ROCK))
 			"thresher":
 				frame.add_child(_node("thresher.case", true))
 				frame.add_child(_mover(rec, "thresher.drum", pivot("thresher.drum"), Vector3.RIGHT))

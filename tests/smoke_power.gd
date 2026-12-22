@@ -27,6 +27,7 @@ static func run(t, site: Vector3i) -> void:
 		_thresher(t, a, site)
 		_saw(t, a, site)
 		_bellows(t, a, site)
+		_trip_hammer(t, a, site)
 		_clutch(t, a, site)
 	_views(t)
 	t._clear_inv()
@@ -34,7 +35,7 @@ static func run(t, site: Vector3i) -> void:
 
 
 static func _numbers(t) -> void:
-	for rid in ["line_shaft", "gear_box", "belt_pulley", "drive_clutch", "stamp_mill", "saw_mill", "mill_bellows", "threshing_drum", "rope_walk_jack", "copper_shaft", "copper_gear_box"]:
+	for rid in ["line_shaft", "gear_box", "belt_pulley", "drive_clutch", "stamp_mill", "saw_mill", "mill_bellows", "trip_hammer", "threshing_drum", "rope_walk_jack", "copper_shaft", "copper_gear_box"]:
 		var r := GameData.recipe(rid)
 		t.check(not r.is_empty() and str(r["output"]) == rid, "%s has a recipe" % rid)
 		if r.is_empty():
@@ -52,7 +53,7 @@ static func _numbers(t) -> void:
 	t.check(DriveTrain.is_drive_item("line_shaft") and DriveTrain.is_drive_item("gear_box") and DriveTrain.is_drive_item("belt_pulley")
 		and DriveTrain.is_drive_item("drive_clutch") and not DriveTrain.is_drive_item("stamp_mill"), "shafts, gear boxes, pulleys and clutches are drive pieces")
 	t.check(Machines.is_machine_item("stamp_mill") and Machines.is_machine_item("threshing_drum") and Machines.is_machine_item("rope_walk_jack")
-		and Machines.is_machine_item("saw_mill") and Machines.is_machine_item("mill_bellows"), "the stamp mill, threshing drum, rope-making frame, saw mill and bellows are machines")
+		and Machines.is_machine_item("saw_mill") and Machines.is_machine_item("mill_bellows") and Machines.is_machine_item("trip_hammer"), "the stamp mill, threshing drum, rope-making frame, saw mill, bellows and trip hammer are machines")
 	# Block, question 1733 (b): metal shafts and gears sooner, in cast copper.
 	var cs := {"type": DriveTrain.TYPE, "kind": DriveTrain.kind_of_item("copper_shaft"), "stack": Quality.make_stack("copper_shaft")}
 	var cg := {"type": DriveTrain.TYPE, "kind": DriveTrain.kind_of_item("copper_gear_box"), "stack": Quality.make_stack("copper_gear_box")}
@@ -393,6 +394,49 @@ static func _saw(t, a: GameAuthority, site: Vector3i) -> void:
 	_clear_beside(t, a, ids)
 
 
+## The trip hammer beside a mill (Block, question 1473; Block, 2026-12-22:
+## both crushing ore and hammering copper): ore comes out crushed as on the
+## crushing stone, and a worn copper tool comes back re-edged and hammered
+## harder, as the hand re-edge does.
+static func _trip_hammer(t, a: GameAuthority, site: Vector3i) -> void:
+	var ids := _beside_mill(t, a, site, "trip_hammer", Vector3(site.x - 1.5, site.y + 1, site.z + 1.5))
+	if ids.is_empty():
+		return
+	var e := a.entities.get_entity(ids[1])
+	t.check(Machines.accepts("trip_hammer", "copper_ore") and Machines.accepts("trip_hammer", "copper_axe") and not Machines.accepts("trip_hammer", "billet")
+		and not Machines.accepts("trip_hammer", "plank"), "the trip hammer takes ore and copper tools, not timber or stone tools")
+	t._clear_inv()
+	a.give(1, "copper_ore", 8)
+	t._select("copper_ore")
+	a.request_place(1, "", {"kind": "entity", "id": ids[1]})
+	t.check(Machines.loaded(e) == 8, "ore goes onto the trip hammer's anvil")
+	_run(a, ids, e, 2.0)
+	var got := {}
+	for d in e["done"]:
+		got[str(d["item"])] = int(got.get(str(d["item"]), 0)) + int(d["count"])
+	var cr: Dictionary = GameData.item("copper_ore")["crushes_into"]
+	t.check(Machines.loaded(e) == 0 and int(got.get(str(cr["item"]), 0)) == 2 * int(cr["count"]), "the trip hammer crushes ore as the crushing stone does (%s)" % str(got))
+	t._clear_inv()
+	for _i in 20:
+		if (e["done"] as Array).is_empty():
+			break
+		a.request_interact(1, {"kind": "entity", "id": ids[1]})
+		t._clear_inv()
+	var axe := Quality.make_stack("copper_axe", 1, [{"material": "copper", "condition": "annealed"}])
+	var full := int(axe["dur"])
+	axe["dur"] = 20
+	a.give_stack(1, axe)
+	t._select("copper_axe")
+	a.request_place(1, "", {"kind": "entity", "id": ids[1]})
+	t.check(Machines.loaded(e) == 1, "a worn copper axe goes on the anvil")
+	_run(a, ids, e, 0.5)
+	var back: Dictionary = (e["done"] as Array)[0] if not (e["done"] as Array).is_empty() else {}
+	t.check(str(back.get("item", "")) == "copper_axe" and int(back.get("dur", 0)) == full and int(back.get("work", 0)) == 3
+		and str(ColdWork.metal_part(back).get("condition", "")) == "work_hardened", "the trip hammer re-edges the axe and hammers its copper hard (%s)" % str(back.get("dur", "")))
+	t.check(Machines.describe(e)[0] == "Trip hammer", "the target box names the trip hammer")
+	_clear_beside(t, a, ids)
+
+
 ## Mill bellows beside a mill (Block, question 1473: bellows for furnaces):
 ## they need a fire in front of their nozzles to be set down, ask for power
 ## only while it burns, and keep its blast up while they turn.
@@ -529,7 +573,7 @@ static func _clear_clutch(t, a: GameAuthority, mid: int, cid: int, sid: int) -> 
 static func _views(t) -> void:
 	DriveViews.prewarm()
 	for key in ["bearings", "shaft", "gear.frame", "gear.cog", "pulley.wheel", "rope", "stamp.frame", "stamp.cams", "stamp.stem",
-			"shaft.copper", "gear.cog.copper", "thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "saw.frame", "saw.crank", "saw.sash", "saw.log", "bellows.frame", "bellows.cams", "bellows.top", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
+			"shaft.copper", "gear.cog.copper", "thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "saw.frame", "saw.crank", "saw.sash", "saw.log", "bellows.frame", "bellows.cams", "bellows.top", "trip.frame", "trip.cams", "trip.helve", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
 		var m := DriveViews.part_mesh(key)
 		t.check(m != null and m.get_surface_count() == 1, "the power part %s is one voxel mesh" % key)
 	t.check(DriveViews.part_mesh("shaft") == DriveViews.part_mesh("shaft"), "power parts are built once and shared")
@@ -594,6 +638,14 @@ static func _views(t) -> void:
 	t.check(bp.size() == 3 and is_equal_approx(SpinParts.stroke_at(bp[1], 0.0), -SpinParts.stroke_at(bp[2], 0.0)) and absf(SpinParts.stroke_at(bp[1], 0.0)) > 0.05
 		and is_equal_approx((root7.get_node("frame") as Node3D).rotation.y, PI * 0.5), "the bellows' boards rise and fall in turn, and the bellows face the way they blow")
 	root7.free()
+	# The trip hammer: its helve rocks on its axle and drops back, twice a turn.
+	var te := {"id": 9107, "type": "machine", "kind": "trip_hammer", "pos": Vector3(0, 10, 0), "axis": "x", "w": 100.0, "load": {}}
+	var root8 := Node3D.new()
+	dv.build(te, root8)
+	var hp: Dictionary = (dv._pieces[9107]["parts"] as Array)[1]
+	t.check(absf(SpinParts.rock_at(hp, 0.0)) < 0.001 and absf(SpinParts.rock_at(hp, PI * 0.79) - DriveViews.TRIP_ROCK) < 0.01 and SpinParts.rock_at(hp, PI * 0.85) == 0.0,
+		"the trip hammer's helve rocks up as a cam presses it and drops back")
+	root8.free()
 	var ce := {"id": 9104, "type": "drive", "kind": "clutch", "axis": "x", "pos": Vector3(0, 10, 0), "engaged": true}
 	var root3 := Node3D.new()
 	dv.build(ce, root3)

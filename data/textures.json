@@ -546,7 +546,7 @@
 		"warp_loom": "warp_loom",
 		"spinning_wheel": "spinning_wheel",
 		"millstones": "millstones", "waterwheel_mill": "waterwheel_mill", "post_windmill": "post_windmill",
-		"line_shaft": "line_shaft", "gear_box": "gear_box", "copper_shaft": "copper_shaft", "copper_gear_box": "copper_gear_box", "belt_pulley": "belt_pulley", "drive_clutch": "drive_clutch", "stamp_mill": "stamp_mill", "saw_mill": "saw_mill", "mill_bellows": "mill_bellows", "threshing_drum": "threshing_drum", "rope_walk_jack": "rope_walk_jack",
+		"line_shaft": "line_shaft", "gear_box": "gear_box", "copper_shaft": "copper_shaft", "copper_gear_box": "copper_gear_box", "belt_pulley": "belt_pulley", "drive_clutch": "drive_clutch", "stamp_mill": "stamp_mill", "saw_mill": "saw_mill", "mill_bellows": "mill_bellows", "trip_hammer": "trip_hammer", "threshing_drum": "threshing_drum", "rope_walk_jack": "rope_walk_jack",
 		"cloth_tunic": "cloth_tunic",
 		"cloth_leggings": "cloth_leggings",
 		"cloth_cloak": "cloth_cloak",

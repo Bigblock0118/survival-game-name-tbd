@@ -1228,6 +1228,14 @@
 				{"verb": "Peg a tappet arm to each top board and cams round the shaft, half a turn apart", "tool": "carve", "hits": 5, "seconds": 0.8, "uses": {"pole": 1, "stake": 2}},
 				{"verb": "Join both nozzles in a fireclay pipe", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"fireclay": 1}}],
 			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "input"}, {"from": "leather_bellows"}]},
+		"trip_hammer": {"name": "Trip hammer (1 hewn beam, 2 planks, 2 poles, 6 stakes, 2 sandstone slabs, 1 copper ingot)", "input": "hewn_beam", "output": "trip_hammer", "count": 1, "kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Hew the helve and bore it for its axle", "tool": "hew", "edge": "metal", "hits": 6, "seconds": 1.0},
+				{"verb": "Raise two short posts on a sill to carry the axle", "tool": "carve", "hits": 5, "seconds": 0.8, "uses": {"pole": 2, "plank": 2, "stake": 4}},
+				{"verb": "Peck a hammer head and an anvil from two sandstone slabs", "tool": "knap", "hits": 8, "seconds": 1.0, "uses": {"sandstone_slab": 2}},
+				{"verb": "Hammer a copper ingot into a band and bind the head to the helve", "tool": "hammer", "hits": 8, "seconds": 0.9, "uses": {"copper_cake": 1}},
+				{"verb": "Peg two cams round the drive shaft under the helve's tail", "tool": "carve", "hits": 4, "seconds": 0.8, "uses": {"stake": 2}}],
+			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0}, "parts": [{"from": "input"}, {"from": "sandstone_slab"}]},
 		"threshing_drum": {"name": "Threshing drum (1 hewn beam, 8 planks, 6 stakes, 2 cordage)", "input": "hewn_beam", "output": "threshing_drum", "count": 1, "kind": "steps", "tool": "",
 			"stages": [
 				{"verb": "Hew the drum's axle round", "tool": "hew", "edge": "metal", "hits": 5, "seconds": 1.0},

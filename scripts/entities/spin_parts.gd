@@ -1,7 +1,8 @@
 class_name SpinParts
 extends RefCounted
 ## Turning parts (mill wheels and sails, shafts, cogs, pulleys, cams, drums,
-## the rope walk's whirls) and the stamps a stamp mill lifts are moved by the
+## the rope walk's whirls), the stamps a stamp mill lifts and a trip hammer's
+## helve are moved by the
 ## graphics card (`voxel_spin.gdshader`), not by GDScript turning each node
 ## every frame (the efficiency audit, item 9, 2026-12-21: 1,000 turning parts
 ## took about 2 ms of every frame on the main thread). A part keeps its axis,
@@ -62,10 +63,12 @@ static func mesh(key: String, base: Mesh) -> Mesh:
 
 ## A part of mesh `base` (key `key`) turning about its own origin on `axis`,
 ## or lifted `lift` metres with phase offset `off` (a stamp), or, with `lift`
-## below 0, stroked up and down -lift metres by a crank (a saw's sash). Its bounds
+## below 0, stroked up and down -lift metres by a crank (a saw's sash), or,
+## with `rock`, rocked about `axis` through `rock` radians twice a turn and
+## dropped back (a trip hammer's helve; `off` its phase). Its bounds
 ## cover every angle, and it casts no shadow (a moving shadow redraws the
 ## shadow map).
-static func part(key: String, base: Mesh, axis: Vector3, lift := 0.0, off := 0.0) -> Dictionary:
+static func part(key: String, base: Mesh, axis: Vector3, lift := 0.0, off := 0.0, rock := 0.0) -> Dictionary:
 	var mi := MeshInstance3D.new()
 	mi.name = key
 	mi.mesh = mesh(key, base)
@@ -74,13 +77,15 @@ static func part(key: String, base: Mesh, axis: Vector3, lift := 0.0, off := 0.0
 	var r := 0.0
 	for i in 8:
 		r = maxf(r, box.get_endpoint(i).length())
-	if lift > 0.0:
+	if rock != 0.0:
+		mi.custom_aabb = AABB(Vector3(-r, -r, -r), Vector3(r, r, r) * 2.0)
+	elif lift > 0.0:
 		mi.custom_aabb = AABB(box.position, box.size + Vector3(0, lift, 0))
 	elif lift < 0.0:
 		mi.custom_aabb = AABB(box.position + Vector3(0, lift * 0.5, 0), box.size + Vector3(0, -lift, 0))
 	else:
 		mi.custom_aabb = AABB(Vector3(-r, -r, -r), Vector3(r, r, r) * 2.0)
-	var s := {"node": mi, "axis": axis.normalized(), "rate": 0.0, "a0": 0.0, "t0": now(), "lift": lift, "off": off}
+	var s := {"node": mi, "axis": axis.normalized(), "rate": 0.0, "a0": 0.0, "t0": now(), "lift": lift, "off": off, "rock": rock}
 	_send(s)
 	return s
 
@@ -102,6 +107,13 @@ static func stamp_lift(s: Dictionary, ang: float) -> float:
 ## shader does the same): at the top when the crank's angle is 0.
 static func stroke_at(s: Dictionary, ang: float) -> float:
 	return -float(s["lift"]) * 0.5 * cos(ang + float(s["off"]))
+
+
+## A rocked part's angle on its axle at angle `ang` (the shader does the
+## same): rising through LIFT_SHARE of each half turn, then dropped.
+static func rock_at(s: Dictionary, ang: float) -> float:
+	var ph := fposmod(ang * 2.0 + float(s["off"]), TAU)
+	return float(s.get("rock", 0.0)) * ph / (TAU * LIFT_SHARE) if ph < TAU * LIFT_SHARE else 0.0
 
 
 ## Turn at `rate` from now on, going on from the angle it has reached.
@@ -126,3 +138,5 @@ static func _send(s: Dictionary) -> void:
 	(mi as MeshInstance3D).set_instance_shader_parameter("spin", Vector4(ax.x, ax.y, ax.z, float(s["rate"])))
 	(mi as MeshInstance3D).set_instance_shader_parameter("spin_at", Vector2(float(s["a0"]), float(s["t0"]) - epoch()))
 	(mi as MeshInstance3D).set_instance_shader_parameter("lift", Vector2(float(s["lift"]), float(s["off"])))
+	if float(s.get("rock", 0.0)) != 0.0:
+		(mi as MeshInstance3D).set_instance_shader_parameter("rock", float(s["rock"]))

@@ -19,6 +19,12 @@ extends RefCounted
 ## - the saw mill (Block, question 1473: a water-powered saw for planks): a
 ##   crank works a sash saw up and down, and raw timber ("saws_into") rides
 ##   through it into planks of the same wood;
+## - the trip hammer (Block, question 1473; Block, 2026-12-22: it both
+##   crushes ore and hammers copper): cams press a long helve's tail down and
+##   let its stone head fall on an anvil; it crushes what the stamp mill does
+##   ("crushes_into"), and re-edges a worn copper tool put on its anvil as the
+##   tool's hand re-edge does (its "reedge_" repair recipe: durability back,
+##   the copper hammered harder, brittle past brittle_over; `_reedged`);
 ## - the mill bellows (Block, question 1473: bellows for furnaces): cams on
 ##   its shaft work two leather bellows in turn, and while it turns it keeps
 ##   the fire or furnace in front of its nozzles blasting as hand pumping
@@ -41,7 +47,7 @@ extends RefCounted
 ## Host only; clients draw the replicated entity.
 
 const TYPE := "machine"
-const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows"}
+const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer"}
 
 
 static func cfg(kind := "") -> Dictionary:
@@ -58,7 +64,7 @@ static func is_machine(e: Dictionary) -> bool:
 
 
 static func kind_name(kind: String) -> String:
-	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope walk", "saw": "Saw mill", "bellows": "Mill bellows"}.get(kind, "Machine")
+	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope walk", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer"}.get(kind, "Machine")
 
 
 static func loaded(e: Dictionary) -> int:
@@ -115,7 +121,22 @@ static func entry(kind: String, item_id: String) -> Dictionary:
 			return (cfg("rope_walk").get("lays", {}) as Dictionary).get(item_id, {})
 		"saw":
 			return d.get("saws_into", {})
+		"trip_hammer":
+			if d.has("crushes_into"):
+				return d["crushes_into"]
+			var rid := reedge_recipe(item_id)
+			return {} if rid == "" else {"item": item_id, "count": 1, "takes": 1, "reedge": rid}
 	return {}
+
+
+## The repair recipe that re-edges copper tool `item_id` with a hammer
+## ("reedge_<id>"), or "".
+static func reedge_recipe(item_id: String) -> String:
+	var rid := "reedge_" + item_id
+	var r := GameData.recipe(rid)
+	if r.is_empty() or str(r.get("kind", "")) != "repair" or str(r.get("input", "")) != item_id or str(r.get("skill", "")) != "hammer":
+		return ""
+	return rid
 
 
 static func accepts(kind: String, item_id: String) -> bool:
@@ -154,6 +175,8 @@ static func batch(e: Dictionary) -> Dictionary:
 	if kind == "thresher" and not GameData.item(str(load["item"])).has("threshes_into"):
 		share = float(c.get("fan_share", 0.2))   # already threshed: only the fan works
 	var j := kg * float(c.get("kj_per_kg", 50.0)) * 1000.0 * share + float(c.get("lay_kj", 0.0)) * 1000.0
+	if en.has("reedge"):
+		j = float(c.get("reedge_kj", 30.0)) * 1000.0
 	return {"takes": takes * sets, "sets": sets, "joules": maxf(1.0, j), "entry": en}
 
 
@@ -196,6 +219,28 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 			e["w"] = 0.0
 			shown = true
 	return shown or made > 0
+
+
+## A copper tool re-edged under the trip hammer as by hand (recipe `rid`):
+## durability back with the recipe's quality loss, and the copper hammered
+## harder by the blows of its "work" stages (ColdWork), brittle past its
+## brittle_over until it is annealed.
+static func _reedged(st: Dictionary, rid: String) -> Dictionary:
+	var r := GameData.recipe(rid)
+	var out := Crafting.repaired(st, float(r.get("quality_loss", 0.0)))
+	var blows := 0
+	for sg: Dictionary in Crafting.stages(r):
+		if bool(sg.get("work", false)):
+			blows += int(sg.get("hits", 1))
+	var work := int(st.get("work", 0)) + blows
+	var cond := ColdWork.condition_for(work, str(ColdWork.metal_part(st).get("condition", "")) == "annealed")
+	out["work"] = work
+	for p in (out.get("state", {}) as Dictionary).get("parts", []):
+		if GameData.material(str(p.get("material", ""))).get("category", "") == "metal":
+			p["condition"] = cond
+	if cond == "brittle":
+		out["q"] = maxf(1.0, float(out["q"]) * (1.0 - float(ColdWork.cfg().get("brittle_loss", 0.12))))
+	return out
 
 
 ## The bellows' step: note whether a fire burns in front of them, and while
@@ -251,6 +296,9 @@ static func _do_batch(e: Dictionary, b: Dictionary) -> void:
 	var kind := str(e.get("kind", ""))
 	var n := int(en.get("count", 1)) * int(b["sets"])
 	var out := {}
+	if en.has("reedge"):
+		Mortars._put_done(e, _reedged(one, str(en["reedge"])))
+		return
 	if kind == "rope_walk":
 		out = Quality.make_stack(str(en["item"]), n, [{"material": _fibre(one), "condition": _fibre_condition(one)}])
 	elif kind == "saw":

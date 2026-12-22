@@ -16,7 +16,7 @@ It builds on the mills (`docs/roadmap/mills.md`), the hand threshing and crushin
 - **Decided:** a mill has a rotational power output for shafts, gears or ropes, so it can drive any other machinery (Block, 2026-12-21, in the thread, with question 1473).
   While a mill is grinding it uses all of its power itself, so a clutch is needed to disconnect the grinding from the output.
   Mill power also drives a water-powered saw for planks, bellows for furnaces and a trip hammer for crushing ore (Block, question 1473: all three).
-  Not built yet: the clutch, the saw, the bellows drive and the trip hammer.
+  The clutch is merged; the saw, the bellows and the trip hammer are on branch `claude/project-thread-roeg1z` (below).
 - **First draft, branch `claude/project-thread-p1xh7i`** (stacked on the mills branch `claude/project-thread-mcc1mf`): `DriveTrain` (shafts, gear boxes, pulleys, rope belts, networks, sharing the power), `Machines` (stamp mill, threshing drum, rope walk), `DriveViews`, voxel art from `tools/items/power_art.py` (preview `previews/power/power_v1.png` in the project files).
   How it works: `docs/design/mechanical-power.md`.
   Open questions 1524 to 1527 (`docs/questions/q1520-mechanical-power.md`).
@@ -35,4 +35,5 @@ It builds on the mills (`docs/roadmap/mills.md`), the hand threshing and crushin
 - **Partly built, branch `claude/project-thread-roeg1z`:** the saw mill (Block, question 1473: a water-powered saw for planks): a sash saw that cuts raw timber into 4 planks a piece; preview `previews/power/saw_v1.png` waits for Block's look before the pull request is marked ready; open questions 1734 to 1736.
   On the same branch: cast copper shafts and gear boxes carrying 15 kW (Block, question 1733 (b)); preview `previews/power/copper_drive_v1.png`; open question 1737.
 - **Partly built (local, to follow the saw mill's pull request):** the mill bellows (Block, question 1473: bellows for furnaces), which keep the fire in front of them blasting while the mill turns them; preview `previews/power/bellows_v1.png` waits for Block's look; open questions 1738 and 1739.
-- **Next step:** after the bellows, the trip hammer (Block, question 1473: all three), each its own pull request with an art preview first; then leather belts (question 1525) and a field guide picture.
+- **Partly built (on the same branch and pull request):** the trip hammer (Block, question 1473), which both crushes ore and hammers copper (Block, 2026-12-22, question 1900 (c)): it crushes what the stamp mill crushes and re-edges worn copper tools; preview `previews/power/trip_hammer_v1.png`; open questions 1901 to 1903 (`docs/questions/q1900-trip-hammer.md`).
+- **Next step:** after the trip hammer (Block, question 1473: all three), each its own pull request with an art preview first; then leather belts (question 1525) and a field guide picture.

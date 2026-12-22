@@ -508,7 +508,8 @@ def bellows_preview(preview):
 
 
 # --- trip hammer ---------------------------------------------------------------
-# Block, question 1473: a trip hammer driven by mill power. A long helve on an
+# Block, question 1473: a trip hammer driven by mill power; it both crushes
+# ore and hammers copper (Block, 2026-12-22, on a card). A long helve on an
 # axle between two short posts; cams on the drive shaft (along X, at the
 # shaft's height) press its tail down, lifting the heavy stone head at its
 # other end, and let it go so the head falls on the anvil stone.
@@ -516,7 +517,7 @@ def bellows_preview(preview):
 TV = 0.05
 TRIP_PIVOT = (0.0, 0.85, -0.1)   # the helve's axle
 TRIP_CAM_Z = -0.62               # the cam shaft, under the helve's tail
-TRIP_LIFT = 0.22                 # radians the helve rocks at the top of a lift
+TRIP_LIFT = 0.22                 # radians the helve rocks at the top of a lift (DriveViews.TRIP_ROCK)
 
 
 def trip_frame():
@@ -760,6 +761,7 @@ def main():
         "clutch.frame": clutch_frame(), "clutch.rod": clutch_rod(), "clutch.shaft": clutch_shaft(), "clutch.collar": clutch_collar(), "clutch.lever": clutch_lever(),
         "saw.frame": saw_frame(), "saw.crank": saw_crank(), "saw.sash": saw_sash(), "saw.log": saw_log(0.0),
         "bellows.frame": bellows_frame(), "bellows.cams": bellows_cams(), "bellows.top": bellows_top(),
+        "trip.frame": trip_frame(), "trip.cams": trip_cams(), "trip.helve": trip_helve(),
         "stamp.frame": stamp_frame(), "stamp.cams": stamp_cams(), "stamp.stem": stamp_stem(),
         "thresher.case": thresher_case(), "thresher.drum": thresher_drum(),
         "jack.frame": jack_frame(), "jack.whirls": jack_whirls(), "walk.top": walk_top(),
@@ -772,6 +774,7 @@ def main():
                          "clutch.rod": [0, SHAFT_Y, 0], "clutch.shaft": [0, SHAFT_Y, 0], "clutch.collar": [GAP_X + COLLAR_IN, SHAFT_Y, 0], "clutch.lever": list(LEVER_AT),
                          "saw.crank": [0, SHAFT_Y, 0], "saw.sash": [0, SAW_SASH_Y, 0], "saw.log": [0, SAW_CARRIAGE_Y, 0],
                          "bellows.cams": [0, BELLOWS_CAM_Y, -0.4], "bellows.top": [0, BELLOWS_TOP_Y, 0],
+                         "trip.cams": [0, SHAFT_Y, TRIP_CAM_Z], "trip.helve": list(TRIP_PIVOT),
                          "stamp.cams": [0, CAM_Y, -0.32], "stamp.stem": [0, 0.15, 0], "thresher.drum": [0, 0.85, 0],
                          "jack.whirls": [0, JACK_Y, 0.0]}
     write_lines("assets/models/power_models.json", models)
@@ -792,12 +795,13 @@ def main():
         "saw_mill": place(("saw.frame", (0, 0, 0)), ("saw.crank", (0, SHAFT_Y, 0)), ("saw.sash", (0, SAW_SASH_Y, 0))),
         "mill_bellows": place(("bellows.frame", (0, 0, 0)), ("bellows.cams", (0, BELLOWS_CAM_Y, -0.4)),
                               ("bellows.top", (BELLOWS_X[0], BELLOWS_TOP_Y, 0)), ("bellows.top", (BELLOWS_X[1], BELLOWS_TOP_Y, 0))),
+        "trip_hammer": place(("trip.frame", (0, 0, 0)), ("trip.cams", (0, SHAFT_Y, TRIP_CAM_Z)), ("trip.helve", TRIP_PIVOT)),
         "threshing_drum": place(("thresher.case", (0, 0, 0)), ("thresher.drum", (0, 0.85, 0))),
         "rope_walk_jack": place(("jack.frame", (0, 0, 0)), ("jack.whirls", (0, JACK_Y, 0.0))),
     }
     # On the ground the small pieces lie as they are, the machines as a
     # scaled-down kit, so a dropped one reads as the thing it makes.
-    sizes = {"line_shaft": 0.6, "gear_box": 0.5, "copper_shaft": 0.6, "copper_gear_box": 0.5, "belt_pulley": 0.6, "drive_clutch": 0.6, "stamp_mill": 0.3, "saw_mill": 0.28, "mill_bellows": 0.35, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
+    sizes = {"line_shaft": 0.6, "gear_box": 0.5, "copper_shaft": 0.6, "copper_gear_box": 0.5, "belt_pulley": 0.6, "drive_clutch": 0.6, "stamp_mill": 0.3, "saw_mill": 0.28, "mill_bellows": 0.35, "trip_hammer": 0.4, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
     kits = {k: centred(scaled(g, sizes[k])) for k, g in whole.items()}
     ground = {"_about": "Cell models of the mechanical power items lying on the ground, in voxelized.json's format (standing, no lie), merged by VoxelItems. Colours toned as VoxelShapes tones placed pieces. Made by tools/items/power_art.py; regenerate, don't hand-edit."}
     for k, d in kits.items():
