@@ -18,7 +18,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   `ActionMotions.unturn` takes the pack's turn ("fp_turn", 90 degrees for chop) back out of the baked keys, fading it in with how far the pack has turned, so the chop still starts and ends at rest and mid-swing the axe sits exactly where the pack swings it.
   A new axe-like tool whose head isn't forward at rest gets an "fp_head_turn" entry.
 
-- Player visual polish (Block, 2026-12-22; first draft on `codex/player-visual-polish`): `PlayerRig` uses a render-only 0.24 s smoothstep crossfade from the last displayed stance to the live target, including swim tilt and root lift; a large position correction resets its stride rather than playing a sprint.
+- Player visual polish (Block, 2026-12-22; first draft on branch `claude/player-visual-polish-1797979659`, pull request 511, carried on from Codex's PR 500): `PlayerRig` uses a render-only 0.24 s smoothstep crossfade from the last displayed stance to the live target, including swim tilt and root lift; a large position correction resets its stride rather than playing a sprint.
   Walking and running add a small pelvis/torso counter-turn, head counter-turn, arm flex and lateral weight shift (`stances.gait` in `data/motions.json`).
   Action motions retain the base stance at their start and end without changing mid-clip authored keys, game timing or network state.
   The v03 eat clip's two abrupt third-person forearm turns are smoothed in the bake (question 473); the local held pivot is compensated to keep its authored world rotation.

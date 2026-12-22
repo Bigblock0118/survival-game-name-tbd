@@ -1,6 +1,6 @@
 # Player model texture and animation polish (2026-12-22)
 
-Requested by Block; first draft on `codex/player-visual-polish`.
+Requested by Block; first draft on branch `claude/player-visual-polish-1797979659`, pull request 511, carried on from Codex's PR 500.
 The existing box body, male/female dimensions, all garment models, joint names and Block's six authored clips are retained.
 No gameplay, authority, input, networking, save or world generation changes.
 
