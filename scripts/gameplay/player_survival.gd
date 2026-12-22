@@ -55,6 +55,9 @@ static func head_under(a: GameAuthority, pid: int) -> bool:
 static func move_activity(a: GameAuthority, pid: int, real_s: float) -> float:
 	var act := Survival.cfg("activity")
 	var mps := float(a.players[pid].get("move_m", 0.0)) / maxf(real_s, 0.001)
+	var climb := Climbing.activity(a, pid, mps)   # a ladder climb works like sprinting (question 1744)
+	if climb >= 0.0:
+		return climb
 	if mps > float(act["sprint_above_mps"]):
 		return float(act["sprint"])
 	if mps > float(act["walk_above_mps"]):

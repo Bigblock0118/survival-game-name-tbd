@@ -17,19 +17,61 @@ static func cfg() -> Dictionary:
 	return RopeLadders.cfg()
 
 
-## Why the player can't take hold of a ladder ("" when they can): too much
-## carried (both hands are needed, and a heavy load is hoisted instead), or a
-## hauler hitched to them.
+## Why the player can't take hold of a ladder ("" when they can): a hauler
+## hitched to them. Any load climbs, only slower the heavier it is
+## (speed_factor; Block, question 1741).
 static func refuse(a: GameAuthority, pid: int) -> String:
 	if not a.players.has(pid):
 		return ""
 	if a.players[pid].has("hauling"):
 		return "Unhitch the hauler before you climb."
-	var most := float(cfg().get("climb_max_kg", 25.0))
-	var kg := a.carry_kg(pid)
-	if kg > most:
-		return "You carry too much to climb (%s, at most %s): leave some behind or hoist it up." % [Units.mass(kg), Units.mass(most)]
 	return ""
+
+
+## How fast the player climbs, as a share of climb_mps: carried weight slows
+## a climb far more than a walk (both hands are on the rungs), down from full
+## speed at climb_easy_kg to climb_slowest at climb_heavy_kg and beyond
+## (Block, question 1741: no limit, just slower).
+static func speed_factor(a: GameAuthority, pid: int) -> float:
+	if not a.players.has(pid):
+		return 1.0
+	return load_mult(a.carry_kg(pid))
+
+
+## The climbing slowdown for `kg` carried (see speed_factor).
+static func load_mult(kg: float) -> float:
+	var c := cfg()
+	var lo := float(c.get("climb_easy_kg", 10.0))
+	var hi := float(c.get("climb_heavy_kg", 100.0))
+	return lerpf(1.0, float(c.get("climb_slowest", 0.25)), clampf((kg - lo) / maxf(hi - lo, 0.001), 0.0, 1.0))
+
+
+## The player took hold of a ladder or let go (sent by their own client, like
+## sneaking): climbing counts as hard work for the meters, like sprinting
+## (PlayerSurvival.move_activity; Block, question 1744), and other players
+## see a climbing pose (PlayerRig "climb"; Block, question 1745).
+static func set_climbing(a: GameAuthority, pid: int, on: bool) -> Dictionary:
+	if not a.players.has(pid):
+		return {"ok": false}
+	if on:
+		a.players[pid]["climbing"] = true
+	else:
+		a.players[pid].erase("climbing")
+	return {"ok": true, "action": "climb", "climbing": on}
+
+
+## True while the player holds on to a ladder.
+static func is_climbing(a: GameAuthority, pid: int) -> bool:
+	return a.players.has(pid) and bool((a.players[pid] as Dictionary).get("climbing", false))
+
+
+## The meters' exertion for a climb: as sprinting while the player moves on
+## the ladder (moved faster than climb_moving_mps), else -1 (not climbing,
+## or holding still: the walking rules apply).
+static func activity(a: GameAuthority, pid: int, mps: float) -> float:
+	if not is_climbing(a, pid) or mps <= float(cfg().get("climb_moving_mps", 0.1)):
+		return -1.0
+	return float(Survival.cfg("activity")[str(cfg().get("climb_activity", "sprint"))])
 
 
 ## True when a body with its feet at `feet` takes hold of ladder `e`: always
