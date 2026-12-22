@@ -346,8 +346,10 @@ static func is_food(item_id: String) -> bool:
 
 
 ## "" if one portion fits in the stomach now, otherwise why not.
-static func refuse_eat(v: Dictionary, item_id: String) -> String:
-	var f := food_of(item_id)
+## food: the portion's own values when the stack carries them (a stew's
+## "meal", Stews.food_of_stack); {} uses the item's.
+static func refuse_eat(v: Dictionary, item_id: String, food: Dictionary = {}) -> String:
+	var f := food if not food.is_empty() else food_of(item_id)
 	if f.is_empty():
 		return "You can't eat that."
 	if GameData.item(item_id).has("eat_refuse"):
@@ -359,8 +361,8 @@ static func refuse_eat(v: Dictionary, item_id: String) -> String:
 
 ## Eat one portion (call refuse_eat first). `worth` (0-1) scales the food
 ## value: lower for boiled spoiled food and for spoiled food (Spoilage.worth).
-static func eat(v: Dictionary, item_id: String, worth := 1.0) -> void:
-	var f := food_of(item_id)
+static func eat(v: Dictionary, item_id: String, worth := 1.0, food: Dictionary = {}) -> void:
+	var f := food if not food.is_empty() else food_of(item_id)
 	var nu := cfg("nutrition")
 	v["kcal"] = minf(float(nu["max_kcal"]), float(v["kcal"]) + float(f.get("kcal", 0.0)) * worth)
 	for g in GROUPS:
@@ -427,9 +429,9 @@ static func status_key(v: Dictionary) -> String:
 
 
 ## Lines for an item's inspect text: what one portion gives.
-static func describe_food(item_id: String) -> PackedStringArray:
+static func describe_food(item_id: String, food: Dictionary = {}) -> PackedStringArray:
 	var lines := PackedStringArray()
-	var f := food_of(item_id)
+	var f := food if not food.is_empty() else food_of(item_id)
 	if f.is_empty():
 		return lines
 	var groups: Dictionary = cfg("nutrition")["groups"]

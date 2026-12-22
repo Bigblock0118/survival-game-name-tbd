@@ -301,17 +301,18 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, "Select some food to eat it.")
 	var item: String = st["item"]
 	var v := a.vitals(pid)
-	var why := Survival.refuse_eat(v, item)
+	var meal := Stews.food_of_stack(st)   # a stew's own values, else the item's
+	var why := Survival.refuse_eat(v, item, meal)
 	if why == "":
 		why = Bowls.eat_refusal(a, pid, item)
 	if why != "":
 		return a._fail(pid, why)
 	var worth := Spoilage.worth(st)
 	var bad := Spoilage.spoiled(st)
-	var name := Spoilage.display_name(st, ItemDefs.item_name(item)).to_lower()
+	var name := Spoilage.display_name(st, ItemDefs.stack_name(st)).to_lower()
 	Inventory.remove(a.inventory(pid), addr, 1)
-	Survival.eat(v, item, worth)
-	var kcal := float(Survival.food_of(item)["kcal"]) * worth
+	Survival.eat(v, item, worth, meal)
+	var kcal := float(meal["kcal"]) * worth
 	if bad > 0.0:
 		# Partly spoiled and not boiled: it makes you ill and leaves you
 		# hungrier (decided by Block).

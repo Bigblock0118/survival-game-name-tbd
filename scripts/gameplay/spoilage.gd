@@ -226,6 +226,7 @@ static func entry_stack(entry: Dictionary) -> Dictionary:
 		st["spoil"] = float(entry["spoil"])
 	if entry.has("q"):
 		st["q"] = float(entry["q"])
+	Stews.carry(entry, st)   # a stew portion keeps what it is made of
 	return st
 
 

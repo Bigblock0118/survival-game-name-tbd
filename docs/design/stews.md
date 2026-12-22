@@ -1,0 +1,27 @@
+# One-pot stews (current design)
+
+First draft, built 2026-12-22 from Block's pick of one-pot stews in "Rank missing survival systems vs Vintage Story" (question 330; Block's choices are questions 2000-2002 in `docs/questions/q2000-one-pot-stews.md`).
+This is how the game works right now: an early draft that may change.
+When a branch changes this system, it updates this file in the same pull request.
+
+- `Stews` (`scripts/gameplay/stews.gd`) is called from `Boiling`: numbers are in `data/fire.json` "stew".
+- Two or more different foods boiled together in a fired clay or fireclay pot (`Boiling.fireproof`) make a stew (`min_kinds`).
+  Bark pots and hot-stone tubs still boil each food on its own (`any_pot` false; question 2000).
+  Kinds are counted by what a food boils into, so fat and marrow both rendering to tallow are one kind, and raw and dried fish are one kind.
+  A food goes in when its boiled form is food and it isn't leaching (`Stews.goes_in`: acorns and hide-glue skins don't).
+  A pot holding anything that isn't a stew food boils as before.
+- `Boiling` writes what went in on each entry as it boils (`raw`).
+  While a pot is making a stew, E doesn't take the boiled parts out one by one (`Stews.take_refusal`, "The stew isn't done: ... still cooking").
+- When everything in the pot is done (`Stews.settle`, after each boiling step), the boiled entries become as many entries of item `stew`, each with:
+  - `meal`: its share of the parts' food values added up (kcal, the four nutrient groups, water, bulk), each part scaled by its worth (lower when boiled from spoiled food), with `kcal_bonus` (10%) more energy (question 2001);
+  - `parts`: the boiled item ids, for its name ("Stew of fish and wild leek", `Stews.stack_name`, also used by `ItemDefs.stack_name`);
+  - `thick`: whether meal or flour went in.
+- Meal or flour (`thickeners`: grain flour, cattail flour, acorn meal) thickens it (question 2002): the stew takes up to `thicken_l_per_portion` litres of the pot's liquid into each portion, that share of a broth's energy (`broth_kcal`) and `water_per_l` hydration a litre.
+  A thin stew leaves its broth in the pot to drink (`FoodLiquids`).
+- Stew entries are ordinary pot entries: they spoil in the pot like boiled food, show in the fire's line, and E ladles them out (`Spoilage.entry_stack` copies `Stews.KEYS`; action `take_stew`).
+  Food added to a pot holding stew joins it once it has boiled.
+- A stew stack eats by its own values (`Stews.food_of_stack`, passed to `Survival.refuse_eat` / `eat` / `describe_food`), from a bowl like porridge (`eat_from_bowl`), and keeps a day (`spoil` on the item).
+  Stacks of stew merge only with the same values and parts (`Stews.same` in `Inventory.same_kind`).
+- Look: the stew icon is the porridge bowl of Block's sheet 08 with broth and pieces (`tools/items/stew_art.py`, which also writes its ground model).
+  A clay pot on the fire shows what it holds in its neck (`PotContents`, from `FireMeshes._fire_rest_pots`): water (white flecks when boiling), broth, a thin stew with pieces in the colours of its parts, or a thick stew with lumps; one shared voxel mesh per look.
+- Co-op: the pot and its entries live in the fire entity and stews are inventory stacks, so they sync on the existing paths; no new `request_*`.

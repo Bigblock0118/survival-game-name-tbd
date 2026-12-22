@@ -183,6 +183,10 @@ static func _fire_rest_pots(ev: EntityViews, e: Dictionary, root: Node3D) -> voi
 		cp.material_override = ev._surf("detail.soft", pc, pc * 1.2, 4.0)
 		cp.position.y = 0.03
 		root.add_child(cp)
+		var inside := PotContents.node(e["pot"], Boiling.boiling(e))   # water, broth or stew in its neck
+		if inside != null:
+			inside.position.y = 0.03
+			root.add_child(inside)
 	elif Boiling.has_pot(e):
 		var pm := MeshInstance3D.new()
 		var box := BoxMesh.new()

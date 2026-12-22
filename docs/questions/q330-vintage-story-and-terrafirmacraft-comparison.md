@@ -6,6 +6,7 @@ Raised by the Vintage Story and TerraFirmaCraft comparison (2026-12-18):
 
 330. **Stone Age suggestions from the Vintage Story and TerraFirmaCraft comparison** answered by Block (2026-12-18): **falls and sprains, one-pot stews and daub first;** the rest (mushrooms with look-alikes, crab apple and sloe, summer heat, the flint sickle, the saddle quern, resprouting stumps and saplings, the dugout canoe) follow in their milestones.
      Not built yet.
+     One-pot stews: first draft on branch `claude/project-thread-hjqnq6` (Block picked them to build, 2026-12-22; questions 2000 to 2009, `docs/design/stews.md`).
 331. **Copper bridge suggestions from the comparison** answered by Block (2026-12-18): **all of them, in roadmap order:** salt, casting moulds, cold-worked native copper, readable fire heat, the streak test, an updraft kiln and lime.
      Not built yet.
 332. **Later-age suggestions from the comparison** answered by Block (2026-12-18): **all three soon:** spinning and weaving cloth (on the clay spindle whorls and loom weights of question 244), soaking vessels, and arsenical copper (which needs smelting, so it comes with M9).
