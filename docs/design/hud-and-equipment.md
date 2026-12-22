@@ -32,6 +32,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   `Survival.comfort_c(v, worn)` takes `null` as "in the starting clothes"; `body.comfort_c` is the naked comfort temperature.
   Tab shows the worn slots in `EquipmentView` around a turnable `PlayerModel` with a male or female body (`players[pid].body`, `request_set_body`) and the clothing totals.
   The off-hand slot (`offhand:0`) shows beside the back slot in the inventory panel, and the map slot (`map:0`, Block, 2026-12-22) beside it, captioned "Map".
+  The map in the map slot hangs at the right hip of the player model, face out, on a short cord (`PlayerModel._hip_map`; Block, question 2145).
   A worn belt (cord or leather) has 2–3 loops (`belt:N`, `Belt`), each holding one tool; X swaps the held item with the next hung tool; hung tools show at the hips, drop on death and spill when the belt wears out.
   A pouch (bark, woven grass or leather, item `pouch`; Block, question 45) hangs on a loop too: its slots are `pouch:N` (`Belt.pouch_slots`), in `Inventory.addresses`, for small items only; it wears while hung (`GearWear`) and X skips it.
   Item icons are cached by `BlockTextures.icon` (a texture only loaded inside `_draw()` is freed straight after).

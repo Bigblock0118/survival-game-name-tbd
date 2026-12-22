@@ -166,6 +166,25 @@ static func run(t, site: Vector3i) -> void:
 		and ProgressHints.map_hint({"have": {"birch_bark": 1, "chert_flake": 1, "map_bark": 1}}, done).is_empty(),
 		"after the first fire, carrying birch bark and a flake but no map, a hint says a bark map can be made")
 
+	# --- the map at the hip (Block, question 2145)
+	var hip_inv := Inventory.create()
+	t.check(PlayerModel.hip_map_id(hip_inv) == "" and PlayerModel.hip_map_id({}) == "", "with the map slot empty (or no slot), nothing hangs at the hip")
+	hip_inv["map"][0] = Quality.make_stack("map_slab")
+	t.check(PlayerModel.hip_map_id(hip_inv) == "map_slab", "the map slot's map is what hangs at the hip")
+	var bare := PlayerModel.build(Inventory.worn_ids(hip_inv))
+	var hung := PlayerModel.build({"map": "map_bark"})
+	var hm: Node3D = hung.get_node_or_null("hips/hip_map")
+	t.check(bare.get_node_or_null("hips/hip_map") == null and hm != null and hm.get_node_or_null("map") != null and hm.get_node_or_null("cord") != null
+		and hm.position.x < -0.2, "a map in the map slot hangs on a cord at the right hip of the body")
+	bare.free()
+	hung.free()
+	var ev := EquipmentView.new()
+	ev.build(func(addr: String, hint: String) -> ItemSlot:
+		return ItemSlot.new().setup(addr, true, hint))
+	ev.refresh(hip_inv, "male")
+	t.check(ev.model() != null and ev.model().get_node_or_null("hips/hip_map/map") != null, "the Tab view's body shows the map at the hip")
+	ev.free()
+
 	a.players[1] = saved_p
 	t._clear_inv()
 	t._stand(me)

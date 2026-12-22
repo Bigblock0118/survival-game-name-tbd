@@ -18,4 +18,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2144. **A first-map hint:** built the same way: after the first fire, carrying birch bark and a sharp edge but no map, the next-step hints say a bark map can be made and what the map slot does.
      **Answered by Block, 2026-12-22: build both** (with the found map, question 2143), as built.
 2145. **Should the map in the slot show on the body?** It isn't drawn now (it was drawn in the left hand from the off-hand): (a) **hang it at the hip like a belt tool** (recommended, needs a small model placement); (b) leave it unseen.
-     **Answered by Block (2026-12-22, on a card): (a), hang it at the hip like a belt tool.** Not built yet.
+     **Answered by Block (2026-12-22, on a card): (a), hang it at the hip like a belt tool.** Built: the map hangs on a cord at the outside of the right hip, behind the belt's right loop, drawn on the Tab view body and on other players in co-op (`PlayerModel._hip_map`, `hip_map_id`).
