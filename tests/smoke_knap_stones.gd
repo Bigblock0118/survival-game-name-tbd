@@ -78,6 +78,22 @@ static func run(t, site: Vector3i) -> void:
 				changed += 1
 	t.check(changed > 0 and changed < base_cells.size(),
 		"the obsidian knife recolours its stone, not its handle (%d of %d)" % [changed, base_cells.size()])
+	# Flint (Block, 2026-12-22: "flint textures need to be fixed"): tools knapped
+	# from it go along its ramp, black glass whose ridges catch the light grey-brown
+	# (Kyle asked for black the same day), not the old cold blue-grey; stones without a ramp keep their colour
+	# times the chert's brightness.
+	var f_dark := StoneLooks.recolour(Color8(96, 92, 94), "flint")
+	var f_mid := StoneLooks.recolour(StoneLooks.CHERT_MID, "flint")
+	var f_light := StoneLooks.recolour(Color8(200, 194, 196), "flint")
+	t.check(f_dark.get_luminance() < f_mid.get_luminance() and f_mid.get_luminance() < f_light.get_luminance(),
+		"a flint tool keeps its facets' light and shade (%s, %s, %s)" % [f_dark, f_mid, f_light])
+	t.check(f_mid.r >= f_mid.b and f_light.r > f_light.b and f_mid.get_luminance() < 0.2,
+		"a flint tool is black glass with grey-brown ridges, not blue-grey (%s, %s)" % [f_mid, f_light])
+	var qz := StoneLooks.recolour(StoneLooks.CHERT_MID, "quartzite")
+	t.check(qz.is_equal_approx(StoneLooks.stone_color("quartzite")), "a stone without a ramp keeps its plain colour (%s)" % qz)
+	var fd: Dictionary = ItemDefs.by_material(Gathering.stack_of("chert_nodule", "flint", "sound"))
+	var fin: Array = (fd.get("knap", {}) as Dictionary).get("inside", [[0, 0, 0]])
+	t.check(int(fin[0][0]) >= int(fin[0][2]) and int(fin[0][1]) < 60, "a flint nodule's broken face is near-black, not blue-grey (%s)" % str(fin[0]))
 	t.check(BlockTextures.icon(key) != null, "the obsidian knife has an icon")
 
 	# Heat-treating suits only fine-grained stone (fire.json).

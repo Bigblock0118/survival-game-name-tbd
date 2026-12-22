@@ -8,8 +8,13 @@ name: Windows export
 # not part of the smoke gate: the smoke job does not wait for it.
 # The Windows build is made on Linux and has not been run on a Windows
 # machine by CI; whoever downloads it is the first to play it.
+# A pull request that changes only docs skips it (Block, 2026-12-22); it is
+# not a required check, so a skipped run doesn't hold up the merge.
 on:
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
   push:
     branches: [main]
   workflow_dispatch:
