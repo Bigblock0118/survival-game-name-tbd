@@ -38,7 +38,7 @@ extends RefCounted
 
 const WEARS := [VoxelDefs.GRASS, VoxelDefs.DIRT, VoxelDefs.CUT_DIRT, VoxelDefs.CUT_SOD]
 const SALT_TRAILS := 9311
-const FADE_SEED_CELLS := 4   # cells `fade` lays game trails on when tick's one a frame falls behind
+const FADE_SEED_CELLS := 4   # cells `fade` lays game trails on when tick's one a frame falls behind (spread: their columns filled on the workers first)
 
 
 static func cfg() -> Dictionary:
@@ -394,7 +394,11 @@ static func fade(a: GameAuthority, seed_cells := -1) -> int:
 	# GameAuthority.tick lays a cell a frame (`seed_some`) and its spread
 	# curing pass catches up `seed_cells` more when that falls behind; a full
 	# pass (cure_now: tests, time skips) lays every cell still bare (-1).
-	seed_some(a, seed_cells)
+	# The catch-up is spread too: the columns its trails cross are started on
+	# the worker threads and the cells laid by a later call, as tick's are.
+	# Filling them here and waiting took 40 ms on a slowed machine and 120 to
+	# 160 ms on CI's two-thread walk, once every curing pass (2026-12-22).
+	seed_some(a, seed_cells, seed_cells >= 0)
 	var last := float(a.trails.get("fade_h", -1.0))
 	if last >= 0.0 and a.clock.hours - last < 1.0:
 		return 0

@@ -81,26 +81,41 @@ static func step(a: GameAuthority, budget_us: int = -2) -> void:
 	if shared:
 		FrameBudget.spend(t0)
 	var now := a.clock.hours
+	# Spread (budget 0 or more): a check or pool step that would read a chunk
+	# column not filled yet waits for it to be filled on the worker threads.
+	var need: Variant = {} if budget_us >= 0 else null
 	for c in a.dam_checks.keys():
 		if float(a.dam_checks[c]) > now:
 			continue
-		a.dam_checks.erase(c)
 		if _pool_at(a, c) < 0:
-			_try_new(a, c)
+			var wait: Variant = {} if need != null else null
+			_try_new(a, c, wait)
+			if wait != null and not (wait as Dictionary).is_empty():
+				(need as Dictionary).merge(wait)
+				continue   # looked at again once its columns are filled
+		a.dam_checks.erase(c)
 	for id in a.dams.keys():
 		var d: Dictionary = a.dams[id]
 		if float(d.get("due", INF)) <= now:
-			_step_pool(a, int(id))
+			_step_pool(a, int(id), need)
+	if need != null:
+		_fill_later(a, need)
 
 
-## Water at column c could rise a block: start a pool there.
-static func _try_new(a: GameAuthority, c: Vector2i) -> void:
+## Water at column c could rise a block: start a pool there. With `need` (a
+## Dictionary), a look that reaches a chunk column not filled yet stops and
+## adds it there instead, leaving everything as it was.
+static func _try_new(a: GameAuthority, c: Vector2i, need: Variant = null) -> void:
 	var w := a.world
 	var level := w.water_surface(c.x, c.y)
-	if level < 0 or w.get_block(c.x, level, c.y) != VoxelDefs.WATER:
+	if level < 0:
 		return
-	var f := flood(a, c, level + 1, {})
-	if not f["ok"]:
+	if need != null and _unfilled(w, c, need):
+		return
+	if w.get_block(c.x, level, c.y) != VoxelDefs.WATER:
+		return
+	var f := flood(a, c, level + 1, {}, need)
+	if f.has("need") or not f["ok"]:
 		return
 	# One pool a stretch: water already in a pool's flood joins that pool.
 	for p in f["blocks"]:
@@ -121,6 +136,11 @@ static func settle_some(a: GameAuthority, budget_us: int) -> void:
 	if q.is_empty() and a.world.dam_seeds.is_empty():
 		return
 	var t0 := Time.get_ticks_usec()
+	# Spread: a pond whose next step reaches a chunk column not filled yet
+	# waits (in its place, so the ponds come out in the same order) while the
+	# worker threads fill it. Filling those here, on this thread, held a frame
+	# for a third of a second on CI's slow two-thread walk (new land ahead).
+	var need: Variant = {} if budget_us >= 0 else null
 	while true:
 		if not q.is_empty():
 			var it: Array = q[0]
@@ -128,14 +148,20 @@ static func settle_some(a: GameAuthority, budget_us: int) -> void:
 			if not a.dams.has(id) or float(a.dams[id].get("due", INF)) == INF or int(it[1]) <= 0:
 				q.remove_at(0)
 				continue
-			_step_pool(a, id)
+			_step_pool(a, id, need)
+			if need != null and not (need as Dictionary).is_empty():
+				break
 			it[1] = int(it[1]) - 1
 		elif not a.world.dam_seeds.is_empty():
-			var c: Vector2i = a.world.dam_seeds.pop_front()
+			var c: Vector2i = a.world.dam_seeds[0]
 			if _pool_at(a, c) >= 0:
+				a.world.dam_seeds.pop_front()
 				continue
 			var before := a.dam_next
-			_try_new(a, c)
+			_try_new(a, c, need)
+			if need != null and not (need as Dictionary).is_empty():
+				break
+			a.world.dam_seeds.pop_front()
 			if a.dam_next != before:
 				q.append([before, 16])
 		else:
@@ -143,6 +169,8 @@ static func settle_some(a: GameAuthority, budget_us: int) -> void:
 		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
 			break
 	a.set_meta(SETTLE_META, q)
+	if need != null:
+		_fill_later(a, need)
 
 
 ## A dam found already standing (beaver dams, laid with the world): its
@@ -163,21 +191,30 @@ static func settle_new(a: GameAuthority, c: Vector2i) -> void:
 
 ## The pool's next step: rise a block if the dam holds the next height,
 ## otherwise settle and spill; drain a block if it leaks at its own height.
-static func _step_pool(a: GameAuthority, id: int) -> void:
+## With `need` (a Dictionary), a step whose flood reaches a chunk column
+## not filled yet adds it there and changes nothing (the pool stays due).
+static func _step_pool(a: GameAuthority, id: int, need: Variant = null) -> void:
 	var d: Dictionary = a.dams[id]
 	var cols: Dictionary = d["cols"]
 	var level := int(d["level"])
 	var seed: Vector2i = d["seed"]
+	var was: float = float(d.get("due", INF))
 	d["due"] = INF
 	var rise_h := float(cfg().get("rise_minutes", 20)) / 60.0
 	if level > int(d["base"]):
-		var hold := flood(a, seed, level, cols)
+		var hold := flood(a, seed, level, cols, need)
+		if hold.has("need"):
+			d["due"] = was
+			return
 		if not hold["ok"]:
 			_drain_top(a, id)
 			if a.dams.has(id):
 				a.dams[id]["due"] = a.clock.hours + rise_h
 			return
-	var up := flood(a, seed, level + 1, cols)
+	var up := flood(a, seed, level + 1, cols, need)
+	if up.has("need"):
+		d["due"] = was
+		return
 	if up["ok"]:
 		_fill(a, id, level + 1, up["blocks"])
 		d["due"] = a.clock.hours + rise_h
@@ -279,12 +316,21 @@ static func _pool_at(a: GameAuthority, c: Vector2i) -> int:
 ## Flood at height y from above column `seed` through open air and the
 ## pool's own water (`cols`). {"ok": no leak and not too big, "blocks":
 ## columns flooded, "leaks": columns where the water would pour down}.
-static func flood(a: GameAuthority, seed: Vector2i, y: int, cols: Dictionary) -> Dictionary:
+## With `need` (a Dictionary), the flood stops where it reaches a chunk
+## column not filled yet: it adds every such column there and returns
+## {"need": true}, reading none of them (filling one on this thread takes
+## 5 to 20 ms, far longer where its region's workers are busy).
+static func flood(a: GameAuthority, seed: Vector2i, y: int, cols: Dictionary, need: Variant = null) -> Dictionary:
 	var w := a.world
 	var cap := int(cfg().get("max_pool_blocks", 20000))
 	var out := {"ok": false, "blocks": [], "leaks": []}
-	if y >= w.size_blocks.y - 1 or not _open(w, seed, y, cols):
+	if y >= w.size_blocks.y - 1:
 		return out
+	if need != null and _unfilled(w, seed, need):
+		return {"need": true}
+	if not _open(w, seed, y, cols):
+		return out
+	var waiting := false
 	var seen := {seed: true}
 	var todo: Array[Vector2i] = [seed]
 	var blocks: Array = []
@@ -309,12 +355,40 @@ static func flood(a: GameAuthority, seed: Vector2i, y: int, cols: Dictionary) ->
 			if not w.in_map_xz(n.x, n.y) or not w.columns.has(Vector2i(n.x >> 4, n.y >> 4)):
 				leaks.append(c)
 				continue
+			if need != null and _unfilled(w, n, need):
+				waiting = true
+				continue
 			if _open(w, n, y, cols):
 				todo.append(n)
+	if waiting:
+		return {"need": true}
 	out["blocks"] = blocks
 	out["leaks"] = leaks
 	out["ok"] = leaks.is_empty()
 	return out
+
+
+## Column c's chunk column isn't filled yet: noted in `need`. True then.
+static func _unfilled(w: VoxelWorld, c: Vector2i, need: Dictionary) -> bool:
+	var cc := Vector2i(c.x >> 4, c.y >> 4)
+	if w.filled.has(cc):
+		return false
+	need[cc] = true
+	return true
+
+
+## Fill the chunk columns a look waited for (`need`) on the worker threads,
+## those whose region is made, when no other fill is in flight (making a
+## chunk while fill workers run waits for them, `VoxelWorld._chunk_raw`).
+static func _fill_later(a: GameAuthority, need: Dictionary) -> void:
+	if need.is_empty() or not a.world.prefill_poll():
+		return
+	var cols: Array = []
+	for cc in need:
+		if a.world.region_ready(cc):
+			cols.append(cc)
+	if not cols.is_empty():
+		a.world.prefill_start(cols)
 
 
 ## Can water stand at (c, y)? Open air, or this pool's own water.
