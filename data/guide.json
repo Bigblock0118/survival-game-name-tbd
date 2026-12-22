@@ -1062,10 +1062,20 @@
 					]
 				},
 				{
+					"id": "farming",
+					"title": "Fields and crops",
+					"text": [
+						"[b]A plot.[/b] Right-click grass or dirt with a {item:digging_stick_basic|digging stick} or a {item:wooden_hoe}, stroke after stroke, until it is tilled soil. Right-click seed or grain onto it to sow it; E on the grown stand harvests it. Pour water on a dry plot. Look at a plot to read its moisture, its three nutrients and its weeds.",
+						"[b]Three nutrients.[/b] Soil holds nitrogen, phosphorus and potassium. Every crop feeds mostly on one of them: einkorn wheat, barley and nettles on nitrogen, flax and dandelions on potassium, ramps on phosphorus. Each harvest takes most from that one and a little from the others, so the same crop sown again and again grows worse and worse.",
+						"[b]Rest and rotation.[/b] What a harvest takes comes back slowly by itself, fastest while nothing grows in the plot: a plot left fallow for a few weeks is nearly as good as new. Or follow a crop with one that feeds on another nutrient: flax after grain, then grain again. Fertilizers bring a nutrient back at once for a while: {item:wood_ash} is mostly potassium, {item:manure} mostly nitrogen, {item:bone_meal} phosphorus, and {item:compost} a little of each (see {entry:composting|compost and manure}).",
+						"[b]Weeds.[/b] A sown plot grows weeds over the days, seeded from the wild grass round it: a plot in the middle of a meadow fills fastest, one among other plots and bare ground slowest. Weeds slow the crop. Press E on a weedy plot to pull some by hand, or right-click it with a hoe to clear them; a wooden hoe clears them in a stroke. Weeds left at the harvest are still there when you sow again."
+					]
+				},
+				{
 					"id": "composting",
 					"title": "Compost and manure",
 					"text": [
-						"A tilled plot's fertility runs down with every harvest. {item:wood_ash} brings it back a little for a while; {item:manure} and {item:compost} bring back more, and for much longer. Right-click either onto a tilled plot to work it in.",
+						"A tilled plot's nutrients run down with every harvest (see {entry:farming|fields and crops}). {item:wood_ash} brings potassium back a little for a while; {item:manure} and {item:compost} bring back more, and for much longer. Right-click either onto a tilled plot to work it in.",
 						"[b]The compost bin.[/b] Drive {item:stake|stakes} into a ring and weave {item:withies} round them: a {recipe:compost_bin}. Right-click it onto the ground, then right-click green waste onto it: cut grass, leaf litter, nettle tops, rotten food, hide scraps, manure or ash.",
 						"[b]Waiting.[/b] It rots down over about two weeks of game days, much slower in the cold. Press E on the bin to read how far along it is, and to dig out the compost once it's ready. An empty bin is picked back up with E."
 					]
@@ -1354,7 +1364,7 @@
 		"tongs": "Split a green {item:stick} partway with a sharp flake and bend the arms back: they grip a hot stone.",
 		"spruce_resin": "Scrape it off a standing spruce by holding the left mouse button with a sharp flake: about three lumps a tree, and a scraped tree weeps one more every two game days. Warm it with {item:wood_ash} beside a fire into {item:spruce_pitch}.",
 		"spruce_pitch": "Lay {item:spruce_resin} down as a workpiece beside a burning fire or embers and choose the pitch recipe: warm two lumps until they run, then stir in a scoop of {item:wood_ash} so it sets hard instead of brittle. Makes two. Hafting uses one as an optional glue step: a glued head gives a better tool.",
-		"wood_ash": "Scoop it out of a cold fire pit with a {item:wooden_spade} (hold the left mouse button on the pit). It toughens {item:spruce_pitch}, and fertilizes a tilled plot.",
+		"wood_ash": "Scoop it out of a cold fire pit with a {item:wooden_spade} (hold the left mouse button on the pit). It toughens {item:spruce_pitch}, and fertilizes a tilled plot: mostly potassium, for flax and dandelions.",
 		"firewood": "Split from {item:billet|raw timber}: drop it on the ground (Q) and hold the left mouse button on it with an axe. A hafted axe gives more firewood than a hand axe, which leaves more offcuts. Firewood keeps the timber's wood and dryness, and seasons twice as fast in a {entry:woodpile|woodpile}.",
 		"kindling": "Offcuts from splitting {item:billet|raw timber}, or made from {item:firewood} or a {item:stick} lying on the ground: hold the left mouse button on it with an axe (split it) or a {item:chert_flake} (shave it). Split kindling gets fuel going twice as fast as whole sticks.",
 		"wood_scraps": "Shavings and splinters left over whenever you split wood or make kindling. Dry scraps are tinder: right-click them onto the ground to start a fire. Green scraps won't take a spark until they've seasoned in a {entry:woodpile|woodpile}. On a fire that already has tinder, they count as kindling.",
@@ -1495,7 +1505,7 @@
 		"raw_wool": "Pluck it by hand from a kept wild sheep while it moults in spring and summer (E), or pull it from a sheepskin as you scrape it. It stuffs mitts, foot wraps and moccasins, warmer than grass, and keeps most of its warmth when wet.",
 		"kid": "Wild goats lead their kids about the hills: press E on one to grab it, then let it out in a pen within a few hours, before it struggles free.",
 		"lamb": "Wild sheep lead their lambs about the hills: press E on one to grab it, then let it out in a pen within a few hours, before it struggles free.",
-		"manure": "Kept animals drop it in their pen. Right-click it onto a tilled plot: it feeds the soil more than wood ash and for longer. It rots down on the compost too.",
+		"manure": "Kept animals drop it in their pen. Right-click it onto a tilled plot: it feeds the soil more than wood ash and for longer, mostly nitrogen, for grain. It rots down on the compost too.",
 		"compost": "Dig it out of a {item:compost_bin} once the green waste in it has rotted. Right-click it onto a tilled plot: it feeds the soil for a long time.",
 		"compost_bin": "Right-click it onto the ground, then right-click cut grass, leaf litter, rotten food or manure onto it. E takes out the compost once it has rotted.",
 		"goat_rawhide": "Hang a scraped or dehaired goat hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",

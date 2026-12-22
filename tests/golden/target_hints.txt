@@ -160,51 +160,51 @@ voxel Loose dirt | hammerstone	1867895331
 voxel Bedrock | 	4268675964
 voxel Bedrock | wooden_spade	835780376
 voxel Bedrock | hammerstone	1275008258
-voxel tilled | 	875807299
-voxel tilled | digging_stick_basic	2212437251
-voxel tilled | wooden_spade	1759109464
-voxel tilled | hammerstone	4225497762
-voxel tilled | stone_hand_axe	3964823257
-voxel tilled | hafted_stone_axe	1155485125
-voxel tilled | stone_knife	1202134376
-voxel tilled | chert_flake	2631105077
-voxel tilled | fire_drill	914564468
-voxel tilled | pyrite	3123403995
-voxel tilled | tinder_bundle	2500349681
-voxel tilled | stick	636230187
-voxel tilled | billet	2261529068
-voxel tilled | firewood	614465596
-voxel tilled | bark_bucket	2102004100
-voxel tilled | bark_bucket:water	975505481
-voxel tilled | clay_pot:water	2570940971
-voxel tilled | bark_tub	3176706396
-voxel tilled | mortar_stone	581223910
-voxel tilled | drying_rack	3619376940
-voxel tilled | storage_basket	498295673
-voxel tilled | meat_raw	1995975720
-voxel tilled | acorns	1880940994
-voxel tilled | willow_tea	1974446
-voxel tilled | ochre_powder	949190081
-voxel tilled | red_paint	875807299
-voxel tilled | red_water_paint	875807299
-voxel tilled | bark_torch	2136741653
-voxel tilled | fat_lamp	3453562066
-voxel tilled | tallow	171579562
-voxel tilled | smouldering_amadou	875807299
-voxel tilled | plank_sluice	875807299
-voxel tilled | panning_dish	875807299
-voxel tilled | tongs	4280035918
-voxel tilled | wooden_spear	2871094302
-voxel tilled | club	1535490493
-voxel tilled | dirt_block	3608628460
-voxel tilled | limestone_rubble	2243386750
-voxel tilled | limestone_rubble (fitted)	2921837318
-voxel tilled | daub	875807299
-voxel tilled | einkorn_grain	1865405990
-voxel tilled | withies	2179623989
-voxel tilled | birch_bark	4173160412
-voxel tilled | chert_nodule	729358592
-voxel tilled | bark_bowl	875807299
+voxel tilled | 	575899019
+voxel tilled | digging_stick_basic	231367755
+voxel tilled | wooden_spade	1459201184
+voxel tilled | hammerstone	567408362
+voxel tilled | stone_hand_axe	2391417633
+voxel tilled | hafted_stone_axe	2041310733
+voxel tilled | stone_knife	3627315376
+voxel tilled | chert_flake	4272684157
+voxel tilled | fire_drill	1962409404
+voxel tilled | pyrite	4009229603
+voxel tilled | tinder_bundle	4027014457
+voxel tilled | stick	3371369331
+voxel tilled | billet	3914820916
+voxel tilled | firewood	2288210052
+voxel tilled | bark_bucket	4168540108
+voxel tilled | bark_bucket:water	4279988113
+voxel tilled | clay_pot:water	2973164403
+voxel tilled | bark_tub	2181764772
+voxel tilled | mortar_stone	3019010350
+voxel tilled | drying_rack	1607767412
+voxel tilled | storage_basket	3130797761
+voxel tilled | meat_raw	2455619952
+voxel tilled | acorns	3276040202
+voxel tilled | willow_tea	3980362486
+voxel tilled | ochre_powder	1792715529
+voxel tilled | red_paint	575899019
+voxel tilled | red_water_paint	575899019
+voxel tilled | bark_torch	2980267101
+voxel tilled | fat_lamp	2502778138
+voxel tilled | tallow	1824871410
+voxel tilled | smouldering_amadou	575899019
+voxel tilled | plank_sluice	575899019
+voxel tilled | panning_dish	575899019
+voxel tilled | tongs	4046578070
+voxel tilled | wooden_spear	1512928870
+voxel tilled | club	656189701
+voxel tilled | dirt_block	1627558964
+voxel tilled | limestone_rubble	3884965830
+voxel tilled | limestone_rubble (fitted)	1549925710
+voxel tilled | daub	575899019
+voxel tilled | einkorn_grain	3757590894
+voxel tilled | withies	903680125
+voxel tilled | birch_bark	1849750308
+voxel tilled | chert_nodule	205570120
+voxel tilled | bark_bowl	575899019
 voxel bedding | 	946777082
 voxel bedding | digging_stick_basic	2472684467
 voxel bedding | wooden_spade	1830079247
@@ -394,22 +394,22 @@ plant nettle picked | meat_raw	342733623
 plant nettle picked | bark_torch	1191829138
 plant nettle picked | tongs	1191829138
 plant nettle picked | ochre_powder	1191829138
-plant crop | 	2064946508
-plant crop | wooden_spade	2064946508
-plant crop | hammerstone	2064946508
-plant crop | stone_hand_axe	2064946508
-plant crop | stone_knife	2064946508
-plant crop | chert_flake	2064946508
-plant crop | fire_drill	2064946508
-plant crop | pyrite	2064946508
-plant crop | tinder_bundle	2009518661
-plant crop | stick	2064946508
-plant crop | billet	2064946508
-plant crop | bark_bucket:water	1422657129
-plant crop | meat_raw	665715313
-plant crop | bark_torch	2064946508
-plant crop | tongs	2064946508
-plant crop | ochre_powder	2064946508
+plant crop | 	1387869766
+plant crop | wooden_spade	1387869766
+plant crop | hammerstone	1387869766
+plant crop | stone_hand_axe	1387869766
+plant crop | stone_knife	1387869766
+plant crop | chert_flake	1387869766
+plant crop | fire_drill	1387869766
+plant crop | pyrite	1387869766
+plant crop | tinder_bundle	3386997823
+plant crop | stick	1387869766
+plant crop | billet	1387869766
+plant crop | bark_bucket:water	2420541859
+plant crop | meat_raw	3841657835
+plant crop | bark_torch	1387869766
+plant crop | tongs	1387869766
+plant crop | ochre_powder	1387869766
 workpiece blank | 	588188128
 workpiece blank | wooden_spade	588188128
 workpiece blank | hammerstone	588188128
