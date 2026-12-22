@@ -26,6 +26,7 @@ var authority: GameAuthority
 var clock: GameClock
 var banked := {}   # items the test moved out of the inventory to keep slots free
 var main_site := Vector3i(-1, -1, -1)   # the main flat grass test site (setup)
+var gen_fingerprint := PackedStringArray()   # of the world as generated, before any step touches it (smoke_gen_fingerprint)
 var script_errors := ScriptErrors.new()   # every SCRIPT ERROR fails the run (see ScriptErrors)
 
 
@@ -374,6 +375,7 @@ func _steps() -> Array:
 		["smoke_woodwork_answers", func() -> void: load("res://tests/smoke_woodwork_answers.gd").run(self, _find_flat_site(300, 420))],
 		["smoke_early_building", func() -> void: load("res://tests/smoke_early_building.gd").run(self, _find_flat_site(400, 420))],
 		["smoke_place_ghost", func() -> void: load("res://tests/smoke_place_ghost.gd").run(self, _find_flat_site(430, 440))],
+		["smoke_wall_blocks", func() -> void: load("res://tests/smoke_wall_blocks.gd").run(self, _find_flat_site(440, 450))],
 		["smoke_building_answers", func() -> void: load("res://tests/smoke_building_answers.gd").run(self, _find_flat_site(430, 440))],
 		["smoke_farming_art", func() -> void: load("res://tests/smoke_farming_art.gd").run(self)],
 		["smoke_fire_art", func() -> void: load("res://tests/smoke_fire_art.gd").run(self)],
@@ -507,6 +509,7 @@ func _steps() -> Array:
 		["smoke_review_answers", func() -> void: load("res://tests/smoke_review_answers.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_player_look", func() -> void: load("res://tests/smoke_player_look.gd").run(self)],
 		["smoke_hitches", func() -> void: load("res://tests/smoke_hitches.gd").run(self, _find_flat_site(420, 300))],
+		["smoke_gen_fingerprint", func() -> void: load("res://tests/smoke_gen_fingerprint.gd").run(self)],
 	]
 
 
@@ -537,6 +540,7 @@ func _test_generation() -> void:
 			same = false
 			break
 	check(same, "threaded and single-thread generation are identical (deterministic)")
+	gen_fingerprint = load("res://tests/smoke_gen_fingerprint.gd").fingerprint(world)
 	check(world.generated_entities.size() == w2.generated_entities.size(), "same entity count both runs")
 	var counts := {}
 	for m in VoxelDefs.BUILTIN.size():
@@ -9156,8 +9160,15 @@ func _test_beams(site: Vector3i) -> void:
 	var pick := Beams.pick_start(authority, 1, first)
 	check(pick["ok"] and pick["block"] == start and pick["level"] == "high" and w.get_block(start.x, start.y, start.z) == VoxelDefs.AIR,
 		"the first click picks the start, high on the face, and places nothing")
-	var r := authority.request_place(1, _addr_of("hewn_beam"), first)
-	check(not r.get("ok", false) and _have("hewn_beam") == 4, "a beam isn't placed by one click")
+	var fixed := first.duplicate()
+	fixed["beam_pitch"] = "1_1"
+	var r := authority.request_place(1, _addr_of("hewn_beam"), fixed)
+	check(not r.get("ok", false) and _have("hewn_beam") == 4, "with a pitch fixed by C a hewn beam isn't placed by one click")
+	# One click with the pitch on automatic plans a level beam to the far pier
+	# (Block, question 2107; smoke_place_ghost checks it further), and spruce can't span it.
+	r = authority.request_place(1, _addr_of("hewn_beam"), first)
+	check(not r.get("ok", false) and _have("hewn_beam") == 4 and str(r.get("reason", "")).contains("span"),
+		"one click aims a level spruce beam at the far pier, which it can't span (%s)" % str(r.get("reason", "")))
 	# The preview plan: four blocks to the far pier, but spruce can't span it.
 	var plan := Beams.plan_to(authority, 1, "hewn_beam", start, "high", "", second)
 	check(not plan["ok"] and (plan["blocks"] as Array).size() == 4 and int(plan["need"]) == 4,

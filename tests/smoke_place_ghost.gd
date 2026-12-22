@@ -3,7 +3,9 @@ extends RefCounted
 ## option C on question 2100, 2026-12-22): a building piece or roof covering
 ## in hand shows where a right-click would put it, green or red with the
 ## reason, and the plan the preview shows is the one placing follows
-## (Shapes.plan, Roofs.plan_lay, PlaceGhost). Own file; run from
+## (Shapes.plan, Roofs.plan_lay, PlaceGhost), and a hewn beam lays level in
+## one click (Beams.plan_level; Block, question 2107), and a roof covering
+## goes straight onto a wall top at the pitch C picks (Block, question 2106). Own file; run from
 ## smoke_test.gd with `t` = the smoke test and `site` a flat grass site.
 
 
@@ -20,6 +22,8 @@ static func run(t, site: Vector3i) -> void:
 	_walls(t, a, w, site)
 	_wall_lines(t, a, w, site)
 	_roofs(t, a, w, site)
+	_level_beams(t, a, w, site)
+	_direct_roofs(t, a, w, site)
 	_not_building(t, a, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
@@ -49,6 +53,11 @@ static func _walls(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
 	ctx.look(on, a.players[1]["pos"], false, g)
 	var rmb := RmbHints.action(ctx, on)
 	t.check(rmb.size() == 3 and rmb[1] == g["text"] and rmb[2] == true, "the crosshair box shows the preview's line (%s)" % str(rmb))
+	ctx.look(on, a.players[1]["pos"], false, g, {"inset": "flush"})
+	rmb = RmbHints.action(ctx, on)
+	t.check(rmb.size() == 3 and str(rmb[1]) == str(g["text"]) + "  (C: flush)",
+		"the right-click line ends with what C is set to for the held panel (question 2104; %s)" % str(rmb))
+	ctx.look(on, a.players[1]["pos"], false, g)
 	var pl := Shapes.plan(a, 1, "wattle_panel", on)
 	var r := a.request_place(1, t._addr_of("wattle_panel"), on)
 	t.check(r.get("ok", false) and w.get_block(b.x, b.y, b.z) == int(pl["state"]),
@@ -173,6 +182,150 @@ static func _roofs(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
 	t.check(r.get("ok", false) and w.get_block(b.x + 1, b.y, b.z) == int(pl["state"]), "and it is laid there (%s)" % str(r.get("reason", "")))
 	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 	w.set_block(b.x + 1, b.y, b.z, VoxelDefs.AIR)
+	t._clear_inv()
+
+
+## One click with a hewn beam and the pitch on automatic lays a level beam to
+## the next thing it can rest on (Block, question 2107): from a pier's side
+## across to the far pier, or from one pier's top to the other's.
+static func _level_beams(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
+	var f0 := site.y + 1
+	for x in range(-2, 9):
+		for z in range(-2, 4):
+			for y in range(f0, f0 + 6):
+				w.set_block(site.x + x, y, site.z + z, VoxelDefs.AIR)
+			w.set_block(site.x + x, site.y, site.z + z, VoxelDefs.DIRT)
+	var pa := Vector3i(site.x, f0 + 1, site.z)
+	var pb := Vector3i(site.x + 4, f0 + 1, site.z)
+	for y in [f0, f0 + 1]:
+		w.set_block(pa.x, y, pa.z, VoxelDefs.CUT_DIRT)
+		w.set_block(pb.x, y, pb.z, VoxelDefs.CUT_DIRT)
+	a.settle_all()
+	t._clear_inv()
+	t._stand(Vector3(site.x + 2.5, f0, site.z + 2.5))
+	a.give_stack(1, t._beam_stack("hewn_beam", 8, "oak", "seasoned"))
+	t._select("hewn_beam")
+	var side: Dictionary = t._side_target(pa, Vector3i(1, 0, 0), 0.85)
+	side["beam_pitch"] = ""
+	var g := _ghost(a, side)
+	t.check(not g.is_empty() and g["kind"] == "beam" and g["ok"] and (g["boxes"] as Array).size() == 3,
+		"a hewn beam aimed at a pier's side previews a 3-block level beam to the far pier (%s)" % str(g.get("why", "")))
+	t.check(str(g.get("text", "")).begins_with("Lay a level beam") and str(g["text"]).contains("3 ×"),
+		"the right-click line says how long it is and what it takes (%s)" % str(g.get("text", "")))
+	var rafter := side.duplicate()
+	rafter["beam_pitch"] = "1_1"
+	t.check(_ghost(a, rafter).is_empty(), "with a pitch fixed by C there is no one-click preview: it is a two-click rafter")
+	# A level end makes a beam whatever pitch C fixed (Block, question 2104).
+	var far_side: Dictionary = t._side_target(pb, Vector3i(-1, 0, 0), 0.5)
+	var fp := Beams.plan_to(a, 1, "hewn_beam", pa + Vector3i(1, 0, 0), "high", "1_1", far_side)
+	t.check(fp["kind"] == "beam" and fp["ok"] and (fp["blocks"] as Array).size() == 3,
+		"with the pitch fixed at 1:1 a run ended level is still a level beam (%s)" % str(fp["why"]))
+	var cs := {"beam_pitch": "1_1"}
+	t.check(CKeyHints.text("hewn_beam", cs) == "rafter 1:1" and CKeyHints.text("hewn_beam", {"beam_pitch": ""}) == "level beam"
+		and CKeyHints.text("rafter", {"beam_pitch": ""}) == "pitch automatic" and CKeyHints.text("stick", cs) == "",
+		"C's setting reads as a rafter pitch or a level beam, and nothing for items C doesn't set")
+	var ctx := HintCtx.new()
+	ctx.bind(a, t.entities, w, t.clock, 1)
+	ctx.look(side, a.players[1]["pos"], false, _ghost(a, side), {"beam_pitch": ""})
+	var rmb := RmbHints.action(ctx, side)
+	t.check(rmb.size() == 3 and str(rmb[1]).begins_with("Lay a level beam") and str(rmb[1]).ends_with("(C: level beam)"),
+		"the one-click beam's right-click line ends with C's setting (%s)" % str(rmb))
+	var r := a.request_place(1, t._addr_of("hewn_beam"), side)
+	var hb := BlockRegistry.state_of("beam", {"axis": "x", "level": "high"})
+	var laid := true
+	for i in range(1, 4):
+		laid = laid and w.get_block(pa.x + i, pa.y, pa.z) == hb
+	t.check(r.get("ok", false) and laid and int(r.get("used", 0)) == 3 and t._have("hewn_beam") == 5,
+		"one click lays it high between the piers from 3 timbers (%s)" % str(r.get("reason", "")))
+	# From the top of one pier to the top of the other, along the way faced.
+	var top: Dictionary = t._top_target(pa)
+	top["beam_pitch"] = ""
+	t._stand(Vector3(site.x - 1.5, f0, site.z + 0.5))
+	var p := Beams.plan_level(a, 1, "hewn_beam", top)
+	var blocks: Array = p["blocks"]
+	t.check(p["ok"] and blocks.size() == 5 and blocks[0] == pa + Vector3i.UP and blocks[4] == pb + Vector3i.UP,
+		"clicked on a pier's top it runs the way you face to the far pier's top (%s, %d blocks)" % [str(p["why"]), blocks.size()])
+	# Nothing to rest on ahead: red, with the reason.
+	t._stand(Vector3(pb.x + 2.5, f0, pb.z + 1.5))
+	var lone: Dictionary = t._side_target(pb, Vector3i(1, 0, 0), 0.5)
+	lone["beam_pitch"] = ""
+	g = _ghost(a, lone)
+	t.check(not g.is_empty() and not g["ok"] and str(g["why"]).contains("far end"),
+		"with nothing ahead to rest on the preview is red and says why (%s)" % str(g.get("why", "")))
+	var tb := Beams.id_at(w, pa + Vector3i(1, 0, 0))
+	if tb >= 0:
+		Beams.take_down(a, 1, (pa + Vector3i(1, 0, 0)) * 2)
+
+
+## A covering right-clicked onto a wall top starts a roof there, rising away
+## from you at the pitch C picks (Block, questions 2100 and 2106); the top
+## of the highest piece takes the next piece up the slope while it is held,
+## within reach of the wall or of a ridge beam (Roofs.plan_lay, Roofs.held).
+static func _direct_roofs(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
+	var f0 := site.y + 1
+	for x in range(-2, 5):
+		for z in range(-4, 6):
+			for y in range(f0, f0 + 7):
+				w.set_block(site.x + x, y, site.z + z, VoxelDefs.AIR)
+			w.set_block(site.x + x, site.y, site.z + z, VoxelDefs.DIRT)
+	var wall := BlockRegistry.state_of("wattle_wall", {"facing": "north", "inset": "middle"})
+	for x in range(0, 3):
+		for y in [f0, f0 + 1]:
+			w.set_block(site.x + x, y, site.z, wall)
+	t._clear_inv()
+	t._stand(Vector3(site.x + 1.5, f0, site.z - 1.5))
+	a.give(1, "thatch_bundle", 1)
+	t._select("thatch_bundle")
+	var top: Dictionary = t._top_target(Vector3i(site.x + 1, f0 + 1, site.z))
+	top["roof_pitch"] = "1_1"
+	t.check(Roofs.wants(a, 1, "thatch_bundle", top), "a thatch bundle aimed at a wall top is laid as roofing")
+	var side: Dictionary = t._side_target(Vector3i(site.x + 1, f0 + 1, site.z), Vector3i(0, 0, -1))
+	var low_side: Dictionary = t._side_target(Vector3i(site.x + 1, f0, site.z), Vector3i(0, 0, -1))
+	t.check(Roofs.wants(a, 1, "thatch_bundle", side) and not Roofs.wants(a, 1, "thatch_bundle", low_side),
+		"the side of a wall's top panel takes roofing too (its top is a thin edge), a lower panel's side doesn't")
+	var g := _ghost(a, top)
+	t.check(not g.is_empty() and not g["ok"] and str(g["why"]).contains("takes 2"),
+		"with one bundle the roof preview on the wall is red and says it takes 2 (%s)" % str(g.get("why", "")))
+	a.give(1, "thatch_bundle", 15)
+	g = _ghost(a, top)
+	t.check(not g.is_empty() and g["ok"] and str(g["text"]) == "Lay thatch bundle on the wall, 1:1, rising south",
+		"with enough the preview is green and says it rises away from you (%s)" % str(g.get("text", g.get("why", ""))))
+	var r := a.request_place(1, t._addr_of("thatch_bundle"), top)
+	var eave := Vector3i(site.x + 1, f0 + 2, site.z)
+	var es := w.get_block(eave.x, eave.y, eave.z)
+	t.check(r.get("ok", false) and BlockRegistry.type_name(es) == "thatch_roof" and BlockRegistry.property(es, "facing") == "south"
+		and BlockRegistry.property(es, "pitch") == "1_1" and BlockRegistry.property(es, "frame") == "none",
+		"one click lays a 1:1 thatch piece on the wall top, no rafter under it (%s)" % str(r.get("reason", "")))
+	# The next piece up the slope, from the top of that one.
+	var up: Dictionary = t._top_target(eave)
+	g = _ghost(a, up)
+	t.check(not g.is_empty() and g["ok"] and str(g["text"]).contains("next piece up the slope"),
+		"the top of the eave piece previews the next piece up the slope (%s)" % str(g.get("text", g.get("why", ""))))
+	r = a.request_place(1, t._addr_of("thatch_bundle"), up)
+	var second := eave + Vector3i(0, 1, 1)
+	t.check(r.get("ok", false) and BlockRegistry.type_name(w.get_block(second.x, second.y, second.z)) == "thatch_roof",
+		"it goes one block in and one up, held by the wall a block away (%s)" % str(r.get("reason", "")))
+	# A third is past reach of the wall: its top takes a layer instead.
+	g = _ghost(a, t._top_target(second))
+	t.check(not g.is_empty() and str(g["text"]).begins_with("Lay another layer"),
+		"past a thatch roof's reach the top piece takes a layer instead (%s)" % str(g.get("text", g.get("why", ""))))
+	# A ridge beam beside the top piece holds a third piece above it.
+	var ridge := second + Vector3i(0, 0, 1)
+	w.set_block(ridge.x, ridge.y, ridge.z, BlockRegistry.state_of("beam", {"axis": "x", "level": "high"}))
+	t._stand(Vector3(site.x + 1.5, f0, site.z + 1.5))
+	g = _ghost(a, t._top_target(second))
+	t.check(not g.is_empty() and g["ok"] and str(g["text"]).contains("next piece up the slope"),
+		"with a ridge beam beside it the next piece goes on over the beam (%s)" % str(g.get("text", g.get("why", ""))))
+	# The pitch C picks.
+	t._stand(Vector3(site.x + 1.5, f0, site.z - 1.5))
+	var steep: Dictionary = t._top_target(Vector3i(site.x + 2, f0 + 1, site.z))
+	steep["roof_pitch"] = "2_1"
+	var p := Roofs.plan_lay(a, 1, "thatch_bundle", steep)
+	t.check(p["ok"] and BlockRegistry.property(int(p["state"]), "pitch") == "2_1",
+		"with 2:1 picked by C the piece goes on at 2:1 (%s)" % str(p["why"]))
+	w.set_block(ridge.x, ridge.y, ridge.z, VoxelDefs.AIR)
+	for b in [eave, second]:
+		w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 	t._clear_inv()
 
 

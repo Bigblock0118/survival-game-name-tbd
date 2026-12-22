@@ -1174,7 +1174,7 @@ func _target_info() -> Array:
 	if _hint_ctx == null:
 		_hint_ctx = HintCtx.new()
 	_hint_ctx.bind(authority, entities, world, clock, local_pid)
-	_hint_ctx.look(player.target, player.position, player.fitted(), player.place_ghost())
+	_hint_ctx.look(player.target, player.position, player.fitted(), player.place_ghost(), player.c_settings())
 	return TargetHints.info(_hint_ctx)
 
 
