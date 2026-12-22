@@ -16,7 +16,7 @@ Record decisions, status and partly built work for this part of the plan here.
    **Built (first draft, on main):** a rope ladder (two ropes, ten stick rungs, 4 m) pegged on firm ground at an edge and let down over it; walk into it to climb, W and S up and down, Space lets go, up past the top steps you onto the ledge; E at the top rolls it up.
    You can't climb with a hauler hitched.
    **Decided (Block, questions 1741, 1744 and 1745, 2026-12-21):** any load climbs, only slower the heavier it is; climbing tires you like sprinting; other players see a climbing pose, hands on the rungs.
-   Built on branch `claude/project-thread-6oha0z`, after PR 412 (preview `/mnt/project-files/previews/rope-works/climb_pose_v1.png`).
+   Built and merged in PR 419 (preview `/mnt/project-files/previews/rope-works/climb_pose_v1.png`).
    Block OK'd the look (2026-12-21: "those look good").
    Design: `docs/design/rope-works.md`; smoke step `smoke_rope_ladders`; preview `/mnt/project-files/previews/rope-works/rope_ladder_v1.png`.
    Merged in PR 398 (2026-12-21).
@@ -30,9 +30,9 @@ Record decisions, status and partly built work for this part of the plan here.
    Design: `docs/design/rope-works.md`; smoke step `smoke_hoists`; preview `/mnt/project-files/previews/rope-works/hoist_v1.png`.
    Block OK'd the look (hoist preview, 2026-12-21: "That looks good").
    **Decided (Block, questions 1746 and 1747, 2026-12-21):** a pole tripod you set up anywhere (three poles and a lashing; over open ground, a pit or a well); hauling tires you like sprinting.
-   Built on branch `claude/project-thread-6oha0z` (preview `/mnt/project-files/previews/rope-works/hoist_tripod_v1.png`).
+   Built and merged in PR 419 (preview `/mnt/project-files/previews/rope-works/hoist_tripod_v1.png`).
    Block OK'd the look (2026-12-21: "those look good").
-   **Decided (Block, question 1740, 2026-12-21):** a hoist with a hook: a pulley hung from a beam, branch or pole tripod lifts a hook with a log, a basket or goods; a second pulley (block and tackle) lifts twice the weight, slower; ladders take light loads only.
+   **Decided (Block, question 1740, 2026-12-21):** a hoist with a hook: a pulley hung from a beam, branch or pole tripod lifts a hook with a log, a basket or goods; a second pulley (block and tackle) lifts twice the weight, slower; ladders take light loads only (Block changed that with question 1741: any load climbs, only slower).
 
 ## Open questions
 

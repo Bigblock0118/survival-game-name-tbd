@@ -1,6 +1,6 @@
 # Hoist answers: a pole tripod, hauling tires you (2026-12-21)
 
-Block answered the last two rope works questions on cards (1746, 1747), built on branch `claude/project-thread-6oha0z`.
+Block answered the last two rope works questions on cards (1746, 1747), built and merged in PR 419.
 
 - **A pole tripod (1746).** Right-click a pulley block onto the ground carrying three poles, a cordage lashing and a rope: the poles stand over the spot, lashed 2.6 m up, with the pulley hung from the lashing (`Hoists.plan_tripod`; settings `data/survival.json` "rope_works" "hoist" "tripod").
   Aimed at the edge of a pit or a well, the tripod stands over the hole with its legs on the ground round it, and the hook goes down to the floor.
