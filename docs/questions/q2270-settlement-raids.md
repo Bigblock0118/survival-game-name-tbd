@@ -9,6 +9,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-22, on a card): (a), only causes players can see and change, warned first, at most once a season.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
 
 2271. **How do people fight?** Options: (a) **with the weapons of their age, the same as players' (clubs, spears, throwing sticks, then bows and copper), about as strong as a player, and like animals they break off and flee when badly hurt; their strikes use the same paths as players' (`Hunting`, `Thrust`)** (recommended: fair, readable, and little new code); (b) tougher than a player, so a raid is something to avoid; (c) weaker than a player.
+      **Answered by Block (2026-12-22, on a card): (a), weapons of their age, about a player's strength, fleeing when badly hurt.** Recorded in `docs/roadmap/settlements-and-trade.md`; not built yet.
 
 2272. **Can a camp be raided while no player is near?** Storage raiders (animals) already take food from placed storage in an hour with no player near (`Raiders`).
       Options: (a) **people raid only while a player is near the camp (awake or asleep there, waking them); a camp nobody is near is never raided by people, as nothing is simulated there** (recommended: no fights out of sight, and nothing lost to a roll while you're away); (b) raids happen in the catch-up while players are away too, taking from storage by rolls like the animal raiders; (c) both.
