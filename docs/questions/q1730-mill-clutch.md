@@ -20,13 +20,19 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (b), metal shafts and gears sooner, in cast copper or bronze, before iron.** Built on branch `claude/project-thread-roeg1z`: `copper_shaft` and `copper_gear_box` carry 15 kW (question 1737).
 1734. **How many planks should the saw mill cut from a piece of raw timber?** Built: 4, twice what splitting with wedges gives (2), at 40 kJ a kilogram of timber, so a 500 W share saws a piece in about four minutes; it works with 30 W to 1.5 kW (Block, question 1473: a water-powered saw for planks).
       Options: (a) **4, as built** (recommended: a thin blade wastes far less wood than splitting); (b) 3; (c) more, with the timber's size counting.
+      **Answered by Block (2026-12-22, on a card): (a) 4, as built.**
 1735. **Should sawn planks be their own item?** Built: the saw makes the same plank as splitting (still named "Split plank"), of the timber's wood and condition.
       Options: (a) **the same item** (recommended for now: every recipe that takes planks takes them); (b) a "sawn plank" item, smoother and better in quality, that recipes accept as well; (c) rename the plank "Plank" so the name fits both.
+      **Answered by Block (2026-12-22, on a card): (a) the same item, for now.**
 1736. **What should the saw's blade be made of?** Built: its recipe hammers one copper ingot out into the blade, and like the other machines its first step needs a copper edge.
       Options: (a) **copper, as built** (recommended until bronze and iron are in); (b) a blade that wears and is swapped like a tool, copper first and better metals later; (c) the saw waits for bronze or iron.
+      **Answered by Block (2026-12-22, on a card): (a) copper, as built.**
 1737. **How should copper shafts and gear boxes be made, and how much should they carry?** Built (Block, question 1733 (b)): a copper drive shaft takes 6 copper ingots and a copper gear box 4 with 5 planks, cast in a "sand mould" step of their recipes (the recipe doesn't ask for a crucible or fire), and both carry 15 kW, five times a wooden piece. Clutches and pulleys stay wooden, so a run with one carries 3 kW.
       Options: (a) **as built** (recommended for now); (b) cast them properly, through the crucible and a new shaft or gear mould; (c) other numbers or more ingots; (d) copper clutches and pulleys too.
+      **Answered by Block (2026-12-22, on a card): (d) copper clutches and pulleys too, so a whole run can carry 15 kW.** Not built yet: copper shafts and gear boxes are built as above; copper clutches and pulleys are the next step (`docs/roadmap/mechanical-power.md`).
 1738. **What fires should the mill bellows blow into?** Built (Block, question 1473: bellows for furnaces): any fire on the block in front of their nozzles, a plain fire pit as well as a bowl or shaft furnace; with a tuyere the blast counts for more, as with hand bellows.
       Options: (a) **any fire, as built** (recommended: the same as hand bellows); (b) only a furnace with a tuyere; (c) only a furnace.
+      **Answered by Block (2026-12-22, on a card): (a) any fire, as built.**
 1739. **How hard should the mill bellows blow, and what should they take?** Built: while at least 20 W reaches them (up to 250 W) they keep the fire's blast up to 0.32 game hours ahead, as far as four pumps by hand, so the blast is the same as steady hand pumping and never more; they take power only while the fire in front of them burns.
       Options: (a) **as built** (recommended until a playtest); (b) a stronger blast than hand pumping, hotter or faster, for later metals; (c) other power numbers.
+      **Answered by Block (2026-12-22, on a card): (a) as built, like steady hand pumping.**
