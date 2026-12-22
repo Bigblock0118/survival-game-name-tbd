@@ -1,7 +1,7 @@
 # Easier co-op joining (2026-12-22)
 
 Block's answers to questions 2080 to 2082 (2026-12-22, on cards), raised after Kyle's "Could not connect" to Block's host over the internet.
-Branch `claude/project-thread-4izrmm`.
+Branch `claude/project-thread-4izrmm`, pull request 508.
 
 ## What the player sees
 

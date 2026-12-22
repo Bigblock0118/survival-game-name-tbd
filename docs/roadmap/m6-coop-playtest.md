@@ -53,7 +53,7 @@ His order: connection and player ids, the request bridge, remote player models, 
   - A playtest with 2, then 3–4 real players (step 6 of the brief), on a LAN or a forwarded port.
     Kyle's first join over the internet (2026-12-22) got "Could not connect": no answer from the host, so the address, the router's UDP port forward or the firewall.
     The messages now say what to check (`JoinHelp`).
-  - Easier joining (decided by Block, 2026-12-22, questions 2080 to 2082): first draft on branch `claude/project-thread-4izrmm` (pull request 508).
+  - Easier joining (decided by Block, 2026-12-22, questions 2080 to 2082): first draft on main (pull request 508).
     Hosting has an "Open the port on my router (UPnP)" switch, on by default and remembered, and the Co-op panel and a message say whether the router agreed (`RouterPort`).
     The Host address box starts empty or with the last address joined (`CoopPrefs`), and Join with it empty asks for the host's address; an address typed with its port (`81.2.69.160:7777`) uses that port (`JoinHelp.split_address`).
     Next step: a real join over the internet through a router that allows UPnP; open questions 2430 and 2431.
