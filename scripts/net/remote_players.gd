@@ -75,13 +75,24 @@ func _process(delta: float) -> void:
 		n.position = target if n.position.distance_to(target) > 4.0 else n.position.lerp(target, clampf(delta * EASE, 0.0, 1.0))
 		var model: Node3D = n.get_node("PlayerModel")
 		# The camera looks down -Z at yaw 0; the model faces +Z.
-		model.rotation.y = lerp_angle(model.rotation.y, float(p.get("yaw", 0.0)) + PI, clampf(delta * EASE, 0.0, 1.0))
+		model.rotation.y = lerp_angle(model.rotation.y, _body_yaw(p), clampf(delta * EASE, 0.0, 1.0))
 		var asleep := bool((p["vitals"] as Dictionary).get("asleep", false))
 		WetLook.apply(model, WetLook.share(p["vitals"]))   # rain-soaked look (Block)
 		var tilt := _step_motion(s, delta, n.position, asleep)
 		_step_says(s, delta)
 		model.rotation.x = -PI * 0.5 if asleep else tilt
 		model.position.y = 0.15 if asleep else (0.55 if tilt > 0.0 else 0.0)
+
+
+## Which way a shown player's body faces: where they look, or toward the
+## rungs while they climb a rope ladder (Block, question 1745).
+func _body_yaw(p: Dictionary) -> float:
+	if bool(p.get("climbing", false)) and authority != null:
+		var e := RopeLadders.at(authority.entities, p["pos"])
+		if not e.is_empty():
+			var d := RopeLadders.out_dir(e)
+			return atan2(-d.x, -d.z)
+	return float(p.get("yaw", 0.0)) + PI
 
 
 ## Which motion kind each acted call is (ActionMotions.KINDS).
@@ -198,8 +209,9 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 	var base := {}
 	var tilt := 0.0
 	if not asleep:
-		var sneak := bool((authority.players.get(int(s.get("pid", -1)), {}) as Dictionary).get("sneak", false)) if authority != null else false
-		var r := PlayerRig.step(s["rig"], at, delta, _near_fire(at), _deep(at), sneak)
+		var pd: Dictionary = (authority.players.get(int(s.get("pid", -1)), {}) as Dictionary) if authority != null else {}
+		var climb := bool(pd.get("climbing", false))
+		var r := PlayerRig.step(s["rig"], at, delta, _near_fire(at), _deep(at), bool(pd.get("sneak", false)), climb)
 		base = r["pose"]
 		tilt = r["tilt"]
 	var motion := str(s.get("motion", ""))
