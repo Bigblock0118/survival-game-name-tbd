@@ -1,0 +1,276 @@
+Stone and Embers - Milestone 1 benchmark
+Date: 2026-12-22T01:45:19
+OS: Windows   CPU: 12th Gen Intel(R) Core(TM) i7-12700F (20 threads)
+GPU: NVIDIA GeForce RTX 4070 (NVIDIA)
+Renderer: forward_plus   Window: (2548.148, 1066.667)   Quality preset: High
+GPU kind: discrete
+Build: not run from a git clone (an exported build), so no commit is known
+Godot debugger: not attached (normal threaded figures)
+Waited 3.0 s for loading to finish (new land, chunk meshes, tree tiles idle for 3 s) before measuring
+
+World generation: { "terrain_ms": 11642.439, "features_ms": 73998.238, "entities": 410283, "streams": 397, "ponds": 1190, "springs": 412, "fords": 10, "ford_z": [161, 309, 452, 312, 448, 671, 820, 961, 815, 971], "ford_x": [326, 244, 305, 860, 843, 356, 271, 273, 831, 849], "regions": (16, 16), "built_regions": 46, "outcrops": 701 }
+Initial meshing: { "chunks_meshed": 1332, "wall_ms": 1073.342, "upload_ms": 177.87, "cpu_ms_total": 4268.437, "tris": 764072 }
+  CPU per chunk during startup meshing: 3.20 ms (worker threads: 8)
+
+Meshing thread scaling (same 96 chunks each run):
+  1 thread(s): wall 316 ms   CPU per chunk 3.29 ms   speed-up x1.00
+  2 thread(s): wall 162 ms   CPU per chunk 3.33 ms   speed-up x1.96
+  4 thread(s): wall 84 ms   CPU per chunk 3.42 ms   speed-up x3.78
+  8 thread(s): wall 50 ms   CPU per chunk 3.78 ms   speed-up x6.31
+
+Single-chunk remesh after a micro edit (100 samples, one thread):
+  avg 6.25 ms   p95 8.53 ms   max 9.95 ms
+
+Frame rate during 20 s camera sweep (vsync off):
+  game time at the start: Day 3  01:02, sun -39.8 degrees above the horizon (the moon casts the shadows)
+  game time at the end:   Day 3  01:12, sun -39.5 degrees above the horizon (the moon casts the shadows)
+  avg 71.9 FPS   1% low 26.8 FPS   worst frame 64.9 ms
+  draw calls 1995   primitives 11141054
+  render time per frame: CPU 2.22 ms   GPU 4.70 ms (avg)   GPU-bound limit ~213 FPS
+  sun shadow pass alone: 479 draw calls   4.57 M triangles a frame (average; in the counts above)
+
+Where each frame's time goes on the main thread (ms per frame, average / worst frame):
+  whole frame                  13.91
+  every node's _process   5.19 / 48.8
+  drawing (the renderer's work on the main thread)   8.59 / 20.4
+  between frames (physics, input, the window, waiting on the GPU)   0.13 / 1.3
+    of which the physics engine (its own monitor)   0.07
+  Parts of _process, most time first:
+    game tick (GameAuthority.tick)                 1.29 / 10.2
+      animals                                      0.89 / 4.5
+        far and calm steps (10 a second)           0.39 / 4.1
+        near steps (every frame)                   0.25 / 3.6
+        in the steps: senses (alarm distance, cover)   0.09 / 1.7
+        spawning (population checks)               0.03 / 1.0
+        in the steps: predators stalking           0.02 / 0.2
+        players' speed and sneaking                0.01 / 0.0
+        in the steps: wolves and packs             0.01 / 0.2
+        in the steps: herds                        0.00 / 0.0
+      floating items, live map                     0.16 / 5.8
+      curing, fire spread, trails                  0.15 / 4.7
+      survival (every game minute)                 0.03 / 4.4
+      water flow, dams, mining                     0.03 / 4.8
+      new land (regions, entities joining)         0.01 / 0.0
+      unloading, region checks                     0.01 / 5.4
+      far column data packed                       0.00 / 0.0
+      far entities let go                          0.00 / 0.0
+    HUD text (main._update_hud)                    0.52 / 2.9
+    trees and things (EntityViews)                 0.35 / 1.1
+    player                                         0.30 / 0.7
+    animal bodies (AnimalRig, all)                 0.29 / 0.7
+    tall grass (TallGrassView)                     0.29 / 6.1
+    HUD (hud.gd)                                   0.24 / 0.8
+    sky and lighting                               0.23 / 0.7
+    weather, snow and ice                          0.22 / 1.5
+    animal sounds                                  0.11 / 2.4
+    ambient sound                                  0.11 / 2.3
+    chunk meshes (ChunkRenderer)                   0.07 / 9.7
+    footsteps                                      0.06 / 0.2
+    carvings and clues (WorldClues)                0.01 / 0.2
+    chunk meshes: ground groups                    0.01 / 0.1
+    shelter check and the rest of main             0.01 / 0.1
+    chunk meshes: hidden chunks                    0.01 / 0.0
+    player physics step                            0.00 / 0.0
+    not named above (other nodes, the engine)      1.08
+  (player physics step runs in the physics part, between frames.)
+Counts: 160464 entities (56 animals), 7515 nodes, 2728 chunk meshes, 44182 chunks in memory, physics 60 ticks/s, 0 active bodies, 0 collision pairs
+Settings: view_m 300 m, grass_m 92 m, grass_detail_m 12 m, tree_m 60 m, shadows On, shadow_m 100 m, msaa 4x, render_scale 100%, ssao On, bloom On, light_shadows On, fov 80° (127° wide), window Borderless (vsync and frame limit off for the sweep)
+
+The 5 slowest frames of the sweep, every part's time in ms (spans first; the parts are inside _process):
+  frame 1260 of 1430: 56.9 ms
+    every node's _process                                          46.24
+    drawing (the renderer's work on the main thread)               10.44
+    between frames (physics, input, the window, waiting on the GPU)    0.18
+      game tick (GameAuthority.tick)                                0.96
+        animals                                                     0.75
+          far and calm steps (10 a second)                          0.40
+          near steps (every frame)                                  0.13
+          in the steps: senses (alarm distance, cover)              0.06
+          in the steps: predators stalking                          0.02
+          players' speed and sneaking                               0.01
+          spawning (population checks)                              0.01
+        curing, fire spread, trails                                 0.12
+        floating items, live map                                    0.02
+        water flow, dams, mining                                    0.02
+        new land (regions, entities joining)                        0.02
+        survival (every game minute)                                0.01
+        far column data packed                                      0.01
+      HUD text (main._update_hud)                                   0.52
+      player                                                        0.33
+      trees and things (EntityViews)                                0.33
+      animal bodies (AnimalRig, all)                                0.28
+      sky and lighting                                              0.26
+      HUD (hud.gd)                                                  0.26
+      weather, snow and ice                                         0.20
+      tall grass (TallGrassView)                                    0.15
+      footsteps                                                     0.07
+      ambient sound                                                 0.07
+      chunk meshes (ChunkRenderer)                                  0.05
+      carvings and clues (WorldClues)                               0.01
+      chunk meshes: ground groups                                   0.01
+      animal sounds                                                 0.01
+      chunk meshes: hidden chunks                                   0.01
+      shelter check and the rest of main                            0.01
+  frame 68 of 1430: 56.6 ms
+    every node's _process                                          46.99
+    drawing (the renderer's work on the main thread)                9.50
+    between frames (physics, input, the window, waiting on the GPU)    0.14
+      game tick (GameAuthority.tick)                                1.20
+        animals                                                     1.00
+          far and calm steps (10 a second)                          0.43
+          near steps (every frame)                                  0.30
+          in the steps: wolves and packs                            0.14
+          in the steps: senses (alarm distance, cover)              0.07
+          in the steps: predators stalking                          0.01
+          players' speed and sneaking                               0.01
+          spawning (population checks)                              0.01
+        curing, fire spread, trails                                 0.12
+        water flow, dams, mining                                    0.02
+        floating items, live map                                    0.02
+        new land (regions, entities joining)                        0.01
+        survival (every game minute)                                0.01
+        far column data packed                                      0.01
+      weather, snow and ice                                         0.66
+      HUD text (main._update_hud)                                   0.48
+      trees and things (EntityViews)                                0.36
+      player                                                        0.33
+      animal bodies (AnimalRig, all)                                0.32
+      HUD (hud.gd)                                                  0.25
+      sky and lighting                                              0.24
+      tall grass (TallGrassView)                                    0.22
+      ambient sound                                                 0.07
+      chunk meshes (ChunkRenderer)                                  0.05
+      footsteps                                                     0.03
+      animal sounds                                                 0.02
+      chunk meshes: ground groups                                   0.01
+      carvings and clues (WorldClues)                               0.01
+      chunk meshes: hidden chunks                                   0.01
+      shelter check and the rest of main                            0.01
+  frame 368 of 1430: 56.4 ms
+    every node's _process                                          48.81
+    drawing (the renderer's work on the main thread)                7.42
+    between frames (physics, input, the window, waiting on the GPU)    0.16
+      animal sounds                                                 1.87
+      game tick (GameAuthority.tick)                                1.32
+        animals                                                     1.12
+          far and calm steps (10 a second)                          0.70
+          in the steps: senses (alarm distance, cover)              0.41
+          near steps (every frame)                                  0.18
+          in the steps: predators stalking                          0.01
+          players' speed and sneaking                               0.01
+          spawning (population checks)                              0.01
+        curing, fire spread, trails                                 0.12
+        water flow, dams, mining                                    0.02
+        floating items, live map                                    0.02
+        new land (regions, entities joining)                        0.02
+        survival (every game minute)                                0.01
+        far column data packed                                      0.01
+      ambient sound                                                 0.72
+      HUD text (main._update_hud)                                   0.51
+      trees and things (EntityViews)                                0.34
+      animal bodies (AnimalRig, all)                                0.29
+      player                                                        0.28
+      HUD (hud.gd)                                                  0.24
+      sky and lighting                                              0.21
+      weather, snow and ice                                         0.20
+      tall grass (TallGrassView)                                    0.17
+      footsteps                                                     0.07
+      chunk meshes (ChunkRenderer)                                  0.05
+      chunk meshes: ground groups                                   0.01
+      carvings and clues (WorldClues)                               0.01
+      chunk meshes: hidden chunks                                   0.01
+      shelter check and the rest of main                            0.01
+  frame 992 of 1430: 55.6 ms
+    every node's _process                                          46.03
+    drawing (the renderer's work on the main thread)                9.35
+    between frames (physics, input, the window, waiting on the GPU)    0.19
+      game tick (GameAuthority.tick)                                0.85
+        animals                                                     0.64
+          near steps (every frame)                                  0.23
+          far and calm steps (10 a second)                          0.19
+          in the steps: senses (alarm distance, cover)              0.04
+          players' speed and sneaking                               0.01
+          spawning (population checks)                              0.01
+          in the steps: predators stalking                          0.01
+        curing, fire spread, trails                                 0.13
+        floating items, live map                                    0.02
+        water flow, dams, mining                                    0.02
+        new land (regions, entities joining)                        0.02
+        survival (every game minute)                                0.01
+      HUD text (main._update_hud)                                   0.53
+      trees and things (EntityViews)                                0.42
+      animal bodies (AnimalRig, all)                                0.30
+      HUD (hud.gd)                                                  0.30
+      player                                                        0.28
+      sky and lighting                                              0.28
+      tall grass (TallGrassView)                                    0.23
+      weather, snow and ice                                         0.22
+      ambient sound                                                 0.07
+      footsteps                                                     0.06
+      chunk meshes (ChunkRenderer)                                  0.05
+      chunk meshes: ground groups                                   0.01
+      animal sounds                                                 0.01
+      carvings and clues (WorldClues)                               0.01
+      shelter check and the rest of main                            0.01
+      chunk meshes: hidden chunks                                   0.01
+      player physics step                                           0.01
+  frame 696 of 1430: 53.9 ms
+    every node's _process                                          45.72
+    drawing (the renderer's work on the main thread)                8.06
+    between frames (physics, input, the window, waiting on the GPU)    0.17
+      game tick (GameAuthority.tick)                                0.86
+        animals                                                     0.67
+          near steps (every frame)                                  0.23
+          far and calm steps (10 a second)                          0.23
+          in the steps: senses (alarm distance, cover)              0.05
+          in the steps: predators stalking                          0.01
+          players' speed and sneaking                               0.01
+          spawning (population checks)                              0.01
+        curing, fire spread, trails                                 0.12
+        water flow, dams, mining                                    0.02
+        floating items, live map                                    0.02
+        new land (regions, entities joining)                        0.01
+      HUD text (main._update_hud)                                   0.48
+      trees and things (EntityViews)                                0.32
+      player                                                        0.31
+      animal bodies (AnimalRig, all)                                0.28
+      HUD (hud.gd)                                                  0.23
+      sky and lighting                                              0.22
+      weather, snow and ice                                         0.20
+      tall grass (TallGrassView)                                    0.12
+      footsteps                                                     0.06
+      ambient sound                                                 0.06
+      chunk meshes (ChunkRenderer)                                  0.04
+      chunk meshes: ground groups                                   0.01
+      animal sounds                                                 0.01
+      carvings and clues (WorldClues)                               0.01
+      chunk meshes: hidden chunks                                   0.01
+      shelter check and the rest of main                            0.01
+      player physics step                                           0.01
+
+
+One setting changed at a time (8 s sweeps after 3 s to settle; ms per frame):
+                               frame    FPS  drawing  rendCPU    GPU   calls  Mtris shCalls shMtri
+  as set (short sweep)         13.19   75.8     8.37     2.08   4.69    1843  11.13     459   4.60
+  view distance 160 m          10.52   95.0     6.10     1.83   4.37    1651  10.25     498   4.38
+  view distance 96 m            9.33  107.1     4.98     1.63   4.23    1569  10.01     422   4.23
+  shadows off                  15.47   64.6     8.48     1.98   3.81    1295   5.16       0   0.00
+  shadow distance 60 m         17.05   58.7     9.86     2.33   4.90    1947  10.95     379   4.63
+  firelight shadows off        17.76   56.3    10.21     2.47   5.14    2115  11.05     502   4.58
+  ambient occlusion off        14.45   69.2     7.79     2.32   4.11    2168  11.19     516   4.28
+  anti-aliasing off            16.58   60.3     9.94     2.37   4.18    2173  11.19     522   4.27
+  render scale 75%             18.03   55.5    10.10     2.43   4.07    2176  11.19     528   4.27
+  bloom off                    16.71   59.8     9.87     2.31   4.59    2186  11.17     527   4.29
+  tree detail 30 m             17.38   57.5    10.06     2.40   4.67    2188  10.98     542   4.23
+  full grass detail to 6 m     16.32   61.3     9.85     2.28   4.91    2128  10.52     538   4.35
+  grass distance 70 m          17.46   57.3     9.97     2.35   4.99    2136  11.09     537   4.35
+  grass distance 46 m          17.56   56.9    10.00     2.39   4.93    2134  10.98     549   4.33
+  grass distance 24 m          16.20   61.7    10.09     2.43   4.88    2103  10.83     569   4.40
+  (drawing = the engine's whole draw step on the main thread; rendCPU = the renderer's own measured part of it;
+   shCalls and shMtri = the sun's shadow pass alone, already counted in calls and Mtris.)
+  Shadow cost (as set minus shadows off): frame -2.28 ms, drawing -0.11 ms, GPU 0.87 ms, 548 draw calls, 5.97 M triangles
+  game time at the end of the settings rows: Day 3  02:35, sun -33.0 degrees above the horizon (the moon casts the shadows)
+
+Memory: static 0.0 MB   video 2154.0 MB
+  video by kind: textures and render targets 894.6 MB   meshes 333.4 MB   other 925.9 MB
+Terrain triangles: 2331462 in 2461 chunk meshes
