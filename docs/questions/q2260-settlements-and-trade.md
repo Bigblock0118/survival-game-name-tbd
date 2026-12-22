@@ -26,7 +26,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2266. **In co-op, do players share their standing with a settlement?** Options: (a) **each player has their own standing, and a trade by one player gives the others a smaller share of its goodwill** (recommended: one player's theft doesn't shut out the rest, but a group that trades well is welcome together); (b) the whole group shares one standing; (c) each player's alone, with no share.
 
-2267. **How do people say what they want?** Options: (a) **no shared language in the Stone Age: people hold up and point at goods and use the emote gestures, and the crosshair box puts it in plain words ("They need fuel before winter"); later ages add a few spoken lines** (recommended: realistic first contact, no dialogue trees to write); (b) short spoken or written lines from the start; (c) the crosshair box only.
+2267. **How do people say what they want, and how does the trade window show what they think of an offer?** Block chose a trade window (question 2263).
+      Options: (a) **no shared language in the Stone Age: people gesture (the emote gestures) and the window says their view in plain words ("They need fuel before winter", "They want more for the copper"), never a number; later ages add a few spoken lines** (recommended: realistic first contact, and worth stays a feel rather than a price); (b) the window shows a balance bar between the two sides; (c) short spoken lines from the start, and a balance bar.
 
 2268. **Where does building it go in the plan?** The feature expansion direction lists settlements last; question 2216 started the planning now.
       Options: (a) **build the first step (Stone Age bands and barter) after the M8 copper bridge, and each later step with its age** (recommended: trade then has copper to carry, and the Stone Age playtest isn't held up); (b) after industry, as the feature expansion direction suggests; (c) start the first step now, beside the current work.
