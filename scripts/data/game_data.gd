@@ -1445,6 +1445,14 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	for k in ["jar_items", "brine_l", "l_per_portion", "jar_mult", "soak_h", "soak_l", "pickled_mult", "never"]:
 		if not pk.has(k):
 			errors.append("survival spoilage.pickling: missing '%s'" % k)
+	var sk: Dictionary = (sv["spoilage"] as Dictionary).get("salting", {})   # Salting (question 2012)
+	for k in ["food_items", "hides_rot_into", "food_g_per_kg", "hide_g_per_kg", "food_mult", "hide_mult", "seconds"]:
+		if not sk.has(k):
+			errors.append("survival spoilage.salting: missing '%s'" % k)
+	var bj: Dictionary = sk.get("jar", {})   # BrineJars (question 2012 (b))
+	for k in ["brine_l", "l_per_portion", "jar_mult", "soak_h", "soak_l"]:
+		if not bj.has(k):
+			errors.append("survival spoilage.salting.jar: missing '%s'" % k)
 	for sub in sub_need:
 		var sd: Dictionary = (sv["shelter"] as Dictionary).get(sub, {})
 		for k in sub_need[sub]:
@@ -1551,6 +1559,8 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 						errors.append("%s: stage %d alt uses unknown item '%s'" % [w, i + 1, x])
 				if alt.has("glue") and (float(alt["glue"]) <= 1.0 or float(alt["glue"]) > 1.2):
 					errors.append("%s: stage %d alt glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])
+				if alt.has("bonus") and (not (alt["bonus"] is Array) or (alt["bonus"] as Array).size() != 2 or float(alt["bonus"][1]) <= 1.0 or float(alt["bonus"][1]) > 1.1):
+					errors.append("%s: stage %d alt bonus must be [label, modifier above 1, at most 1.1]" % [w, i + 1])
 			for x in sg.get("uses", {}):
 				if not items.has(x):
 					errors.append("%s: stage %d uses unknown item '%s'" % [w, i + 1, x])

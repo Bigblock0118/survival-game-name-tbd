@@ -964,6 +964,7 @@ func build_all_now() -> Dictionary:
 	world.prefill(cols.keys())
 	var work: Array = []
 	for cc in _pending:
+		LoadProgress.at(0.6)
 		if world.chunk_needs_mesh(cc):
 			work.append(world.snapshot_for_mesh(cc))
 		else:
@@ -976,12 +977,13 @@ func build_all_now() -> Dictionary:
 	var job := func(i: int) -> void:
 		results[i] = ChunkMesher.build(work[i])
 	var gid := WorkerThreadPool.add_group_task(job, work.size(), WorkerThreads.count(), true, "mesh_all")
-	WorkerThreadPool.wait_for_group_task_completion(gid)
+	LoadProgress.wait_group(gid, work.size(), 0.6, 0.9)
 	var t1 := Time.get_ticks_usec()
 	var cpu_ms := 0.0
 	for r in results:
 		cpu_ms += r["ms"]
 		_apply(r)
+		LoadProgress.at(0.95)
 	_dirty_time.clear()
 	return {"chunks_meshed": work.size(), "wall_ms": (t1 - t0) / 1000.0,
 		"upload_ms": (Time.get_ticks_usec() - t1) / 1000.0, "cpu_ms_total": cpu_ms, "tris": total_tris}

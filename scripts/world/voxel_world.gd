@@ -294,9 +294,10 @@ func prefill(cols: Array) -> void:
 		var gid := WorkerThreadPool.add_group_task(func(i: int) -> void:
 			if columns.has(todo[i]):
 				g.fill_column(todo[i]), todo.size(), WorkerThreads.count(), true, "worldfill")
-		WorkerThreadPool.wait_for_group_task_completion(gid)
-	for cc in todo:
-		_finish_fill(cc)
+		LoadProgress.wait_group(gid, todo.size(), 0.0, 0.4)
+	for i in todo.size():
+		_finish_fill(todo[i])
+		LoadProgress.at(0.4 + 0.2 * i / todo.size())
 
 
 
@@ -860,6 +861,7 @@ func ensure_regions_near(points: Array, reach: float, threaded := true) -> int:
 		return 0
 	var made := 0
 	var R := float(WorldGenerator.REGION)
+	var todo: Array[Vector2i] = []
 	for p in points:
 		var v: Vector3 = p
 		for rz in range(floori((v.z - reach) / R), floori((v.z + reach) / R) + 1):
@@ -870,10 +872,13 @@ func ensure_regions_near(points: Array, reach: float, threaded := true) -> int:
 				# Nearest point of the region to v.
 				var dx := maxf(0.0, maxf(rx * R - v.x, v.x - (rx + 1) * R))
 				var dz := maxf(0.0, maxf(rz * R - v.z, v.z - (rz + 1) * R))
-				if sqrt(dx * dx + dz * dz) > reach:
+				if sqrt(dx * dx + dz * dz) > reach or todo.has(r):
 					continue
-				_build_region(r, threaded)
-				made += 1
+				todo.append(r)
+	for r in todo:
+		LoadProgress.split(made, todo.size())
+		_build_region(r, threaded)
+		made += 1
 	return made
 
 

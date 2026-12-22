@@ -108,6 +108,7 @@ var _net_streams := {}
 var _net_fords := {}
 var _net_outcrops := {}
 var _net_ponds := {}
+var _net_salt := {}    # Vector2i region -> its salt spring (SaltSprings.of_region)
 var _net_n := {}
 var _basins := {}      # Vector2i basin -> Basins.layout (drainage basins, Block, question 161)
 var _net_chan := {}    # Vector2i region -> the basin channels reaching it
@@ -121,6 +122,7 @@ const TREE_CELL := 8.0
 var _tree_grid := {}      # Vector2i cell -> trees in it (see _near_trees)
 var _tree_grid_of = null  # the tree list the grid was built from
 var _geo_main: Array[FastNoiseLite] = []   # gen_block's Geology.noises (main thread only)
+var _salt_crust: int = BlockRegistry.id("salt_crust")   # the ground round a salt spring (SaltSprings)
 var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian]
 ## Each built region's cave passages as laid out (Caves.layout, before the
 ## carving lowered the mouths; Caves.STRIDE floats each), for tools and tests.
@@ -370,7 +372,7 @@ func build_region(r: Vector2i, threaded: bool) -> Array:
 	_begin(r)
 	if threaded and _col_todo.size() > 1:
 		var gid := WorkerThreadPool.add_group_task(_column_data, _col_todo.size(), WorkerThreads.count(), true, "worldgen")
-		WorkerThreadPool.wait_for_group_task_completion(gid)
+		LoadProgress.wait_group(gid, _col_todo.size(), 0.0, 0.45)
 	else:
 		for i in _col_todo.size():
 			_column_data(i)
@@ -552,6 +554,8 @@ func _place_some(budget_ms: float) -> bool:
 			if e["type"] == "tree":
 				trees.append(e)
 		k += 1
+		if budget_ms < 0.0:
+			LoadProgress.at(0.55 + 0.45 * k / order.size())
 		if budget_ms >= 0.0 and (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
 			break
 	_ignore_erratics = false
@@ -627,6 +631,7 @@ func _reset_network() -> void:
 	_net_fords.clear()
 	_net_outcrops.clear()
 	_net_ponds.clear()
+	_net_salt.clear()
 	_basins.clear()
 	_net_chan.clear()
 	_net_bford.clear()
@@ -654,6 +659,7 @@ func _ensure_nets(r: Vector2i, reach: int) -> void:
 	_streams_of(r)
 	for dz in range(-reach, reach + 1):
 		for dx in range(-reach, reach + 1):
+			LoadProgress.at(0.0)
 			_chans_of(r + Vector2i(dx, dz))
 			_ponds_of(r + Vector2i(dx, dz))
 			_fords_of(r + Vector2i(dx, dz))
@@ -781,6 +787,11 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 		if rr.has_point(Vector2(lk.x, lk.y)):
 			out.append(lk)
 			springs.append(Vector2(lk.x, lk.y))
+	# The region's salt spring (SaltSprings): a small pool on its fault.
+	var salt := SaltSprings.pond_of(self, r)
+	if salt.z > 0.0:
+		out.append(salt)
+		springs.append(Vector2(salt.x, salt.y))
 	var near_oc := _outcrops_near(r)
 	var per := REGION / POND_CELL
 	var gz1 := mini((r.y + 1) * per, floori(float(world.size_blocks.z) / POND_CELL))
@@ -1177,6 +1188,12 @@ func _column_data(i: int) -> void:
 	for p in near_ponds:
 		if centre.distance_to(Vector2(p.x, p.y)) < p.z * (2.0 + 2.0 * LAKE_LOBE) + CULL_M:
 			ponds.append(p)
+	# Salt springs whose crust can reach this chunk column (SaltSprings).
+	var salts := PackedVector4Array()
+	for s in SaltSprings.cached_near(self, reg):
+		if centre.distance_to(Vector2(s.x, s.y)) < s.z + SaltSprings.CRUST_M + SaltSprings.CRUST_WOBBLE + 12.0:
+			salts.append(s)
+	var salt_crust := _salt_crust
 	var outcrops := PackedVector2Array()
 	for o in near_oc:
 		if centre.distance_to(o) < OUTCROP_RADIUS * 1.6 + 24.0:
@@ -1446,6 +1463,11 @@ func _column_data(i: int) -> void:
 				surface = VoxelDefs.CLAY
 				sub = VoxelDefs.CLAY
 				soil = 3
+			# White salt crust round a salt spring's pool (SaltSprings).
+			if ch_kind == 0 and not bar and soil > 0 and not salts.is_empty() \
+					and SaltSprings.crusted(SaltSprings.edge_dist(salts, x, z), clayn.get_noise_2d(x * 3.0, z * 3.0)):
+				surface = salt_crust
+				sub = VoxelDefs.DIRT
 			# Quarter-block terrain (Block, playtest notes): dry soil keeps its
 			# height to the nearest 0.5 m, the top block a half block when the
 			# ground ends halfway up it. Bare rock does too (ROCK_HALF: the rock
