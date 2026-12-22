@@ -1,9 +1,10 @@
 class_name WoodFinish
 extends RefCounted
 ## Linseed oil as a wood finish (decided by Block, 2026-12-21, question 1757
-## (c): linseed oil is also a wood and tool finish against rot and wet; what
-## it protects, question 1880). First draft; numbers in data/survival.json,
-## hydration liquids linseed_oil "finish".
+## (c): linseed oil is also a wood and tool finish against rot and wet; it
+## protects wooden tools only, question 1880 (b), since nothing rots yet).
+## First draft; numbers in data/survival.json, hydration liquids linseed_oil
+## "finish".
 ##
 ## Tools: a carried container holding linseed oil, right-clicked at nothing
 ## (not the ground, a block or a thing), rubs `l` litres into the first
@@ -13,15 +14,10 @@ extends RefCounted
 ## full durability), and while that lasts each use wears it `wear_mult` as
 ## much (Durability.wear calls `on_wear`). Oil it again once it wears off.
 ##
-## Weir hurdles: the same container right-clicked onto a weir hurdle in a
-## stream oils it, and it weathers `weir_mult` as fast until it is mended
-## with fresh rods or washes out. The hurdle's per-block data `weir_oil`
-## marks it; its condition carries on from where it was (`Weirs`).
 ## Called through GameAuthority (request_place via PlaceUses), so every
 ## change still goes through it.
 
 const STACK_KEY := "oiled"
-const WEIR_KEY := "weir_oil"
 const OIL := "linseed_oil"
 
 
@@ -74,25 +70,11 @@ static func wants_tool(inv: Dictionary, st: Variant, target: Dictionary) -> bool
 	return is_oil(st) and str(target.get("kind", "")) in ["", "none"] and not first_unoiled(inv).is_empty()
 
 
-## A right-click with oil onto a weir hurdle that isn't oiled.
-static func wants_weir(a: GameAuthority, st: Variant, target: Dictionary) -> bool:
-	if not is_oil(st):
-		return false
-	var k := str(target.get("kind", ""))
-	if k != "voxel" and k != "water":
-		return false
-	var b := Weirs.aimed(a, target)
-	return b != Vector3i(-1, -1, -1) and not weir_oiled(a.world, b)
-
-
 static func wants(a: GameAuthority, pid: int, st: Variant, target: Dictionary) -> bool:
-	return wants_tool(a.inventory(pid), st, target) or wants_weir(a, st, target)
+	return wants_tool(a.inventory(pid), st, target)
 
 
-static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
-	var held = Inventory.get_slot(a.inventory(pid), addr)
-	if wants_weir(a, held, target):
-		return oil_weir(a, pid, addr, target)
+static func use(a: GameAuthority, pid: int, addr: String, _target: Dictionary) -> Dictionary:
 	return oil_tool(a, pid, addr)
 
 
@@ -134,38 +116,6 @@ static func on_wear(st: Dictionary, cost: float) -> float:
 	else:
 		st[STACK_KEY] = left
 	return cost * float(cfg().get("wear_mult", 0.7))
-
-
-static func weir_oiled(world: VoxelWorld, b: Vector3i) -> bool:
-	var d := world.get_block_data(b, WEIR_KEY)
-	return not d.is_empty() and bool(d[0])
-
-
-## How fast an oiled hurdle weathers next to a bare one (1.0 when bare).
-static func weir_mult(world: VoxelWorld, b: Vector3i) -> float:
-	return float(cfg().get("weir_mult", 0.5)) if weir_oiled(world, b) else 1.0
-
-
-## Oil the weir hurdle aimed at: it keeps its condition and weathers slower.
-static func oil_weir(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
-	var held = Inventory.get_slot(a.inventory(pid), addr)
-	var b := Weirs.aimed(a, target)
-	if not is_oil(held) or b == Vector3i(-1, -1, -1):
-		return a._fail(pid, "")
-	var at := Vector3(b) + Vector3(0.5, 0.5, 0.5)
-	if not a._in_reach(pid, at):
-		return a._fail(pid, "Too far away.")
-	if weir_oiled(a.world, b):
-		return a._fail(pid, "The weir hurdle is oiled already.")
-	if not a._rate_ok(pid, float(cfg().get("seconds", 1.5))):
-		return {"ok": false, "reason": "rate"}
-	var cond := Weirs.condition(a.world, b, a.clock.hours)
-	_take_oil(held)
-	a.world.set_block_data(b, WEIR_KEY, true, a.clock.hours)
-	Weirs.keep_condition(a, b, cond)
-	a.inventory_changed.emit(pid)
-	a.feedback.emit(pid, "You brush linseed oil into the weir hurdle (%d%% sound): it will weather slower until it needs fresh rods." % roundi(cond * 100.0))
-	return {"ok": true, "action": "oil_weir", "block": b, "position": at}
 
 
 ## " [oiled]" for an oiled tool's name, else "".

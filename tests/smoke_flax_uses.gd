@@ -1,6 +1,7 @@
 extends RefCounted
 ## Smoke checks for Block's flax follow-ups (2026-12-21): linseed oil as a
-## wood finish for tools and weir hurdles (question 1757 (c), WoodFinish),
+## wood finish for wooden tools (question 1757 (c), wooden tools only by
+## question 1880 (b), WoodFinish),
 ## more seed back from a flax plot (question 1758 (b)) and seed cake as feed
 ## for kept goats and sheep (question 1759 (b)). Own file so parallel branches
 ## don't collide in smoke_test.gd; run from there with `t` = the smoke test.
@@ -18,7 +19,6 @@ static func run(t, site: Vector3i) -> void:
 	_seed_back(t)
 	_cake(t, a)
 	_tools(t, a)
-	_weir(t, a, t.world)
 	t._clear_inv()
 
 
@@ -94,70 +94,4 @@ static func _tools(t, a: GameAuthority) -> void:
 	# Nothing left to oil: the right-click goes back to its old use.
 	spade[WoodFinish.STACK_KEY] = 50.0
 	t.check(not WoodFinish.wants(a, 1, held, none), "with every tool oiled, oil at nothing does nothing new")
-	t._clear_inv()
-
-
-## Q1757: an oiled weir hurdle weathers slower and keeps its condition.
-static func _weir(t, a: GameAuthority, w: VoxelWorld) -> void:
-	# The second stretch of running water the weir upkeep test (smoke_liquids_paint)
-	# would find, well away from its first, so the two never share a hurdle.
-	var first := Vector3i(-1, -1, -1)
-	var run := Vector3i(-1, -1, -1)
-	for z in range(40, w.size_blocks.z - 40, 2):
-		for x in range(20, w.size_blocks.x - 20, 2):
-			var hh := w.surface_block_y(x, z)
-			if w.get_block(x, hh + 1, z) != VoxelDefs.WATER or w.get_block(x, hh + 2, z) != VoxelDefs.WATER:
-				continue
-			if w.flow_at(x, z).length() > 0.3:
-				if first.x < 0:
-					first = Vector3i(x, hh, z)
-				elif absi(x - first.x) + absi(z - first.z) > 12 and w.get_block(x, hh + 3, z) != VoxelDefs.WATER:
-					run = Vector3i(x, hh, z)
-					break
-		if run.x >= 0:
-			break
-	t.check(run.x >= 0, "found running water for the oiled weir tests")
-	if run.x < 0:
-		return
-	t._clear_inv()
-	var saved: Vector3 = a.players[1]["pos"]
-	var top := run.y + 1
-	while w.get_block(run.x, top + 1, run.z) == VoxelDefs.WATER:
-		top += 1
-	a.players[1]["pos"] = Vector3(run.x + 0.5, top + 1.0, run.z + 0.5)   # wading over the spot
-	a.give(1, "wooden_mallet", 1)
-	a.give(1, "pen_hurdle", 1)
-	t._select("pen_hurdle")
-	var wt := {"kind": "water", "micro": Vector3i(run.x * 2, top * 2 + 1, run.z * 2), "normal": Vector3i(0, 1, 0),
-		"position": Vector3(run.x + 0.5, top + 1.0, run.z + 0.5)}
-	var bed := Vector3i(run.x, run.y + 1, run.z)
-	var r: Dictionary = a.request_place(1, "", wt)
-	t.check(r.get("ok", false) and Weirs.is_weir(w, bed), "a weir hurdle stands in the stream (%s)" % r.get("reason", ""))
-	if not Weirs.is_weir(w, bed):
-		a.players[1]["pos"] = saved
-		return
-	var bare := Weirs.wear_per_hour(w, bed)
-	var h0 := a.clock.hours
-	a.clock.hours = h0 + 0.3 / bare
-	var cond := Weirs.condition(w, bed, a.clock.hours)
-	t._clear_inv()
-	var bc := Quality.make_stack("bark_container")
-	Liquids.add(bc, "linseed_oil", 0.05)
-	a.give_stack(1, bc)
-	t._select("bark_container")
-	var held = Inventory.held(a.inventory(1))
-	t.check(WoodFinish.wants_weir(a, held, wt), "linseed oil right-clicked onto a weir hurdle oils it")
-	a.players[1]["last_swing"] = -1000000
-	r = a.request_place(1, "", wt)
-	t.check(r.get("action", "") == "oil_weir" and WoodFinish.weir_oiled(w, bed) and absf(Weirs.condition(w, bed, a.clock.hours) - cond) < 0.001,
-		"the hurdle is oiled and keeps its condition (%.3f to %.3f; %s)" % [cond, Weirs.condition(w, bed, a.clock.hours), str(r)])
-	var oiled := Weirs.wear_per_hour(w, bed)
-	t.check(absf(oiled - bare * float(WoodFinish.cfg()["weir_mult"])) < 0.000001, "an oiled hurdle weathers %s as fast" % str(WoodFinish.cfg()["weir_mult"]))
-	t.check(Weirs.describe(a, bed).contains("oiled") and not WoodFinish.wants_weir(a, held, wt), "the target box says it's oiled, and it isn't oiled twice")
-	Weirs.on_set(a, bed)
-	t.check(not WoodFinish.weir_oiled(w, bed), "mending with fresh rods takes the oiled rods away")
-	Shapes._remove(a, bed)
-	a.settle_all()
-	a.clock.hours = h0
-	a.players[1]["pos"] = saved
 	t._clear_inv()

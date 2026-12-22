@@ -10,8 +10,6 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 		var wb := Weirs.aimed(c.authority, t)
 		var cond := Weirs.condition(c.world, wb, c.authority.clock.hours)
 		return ["RMB", "Mend the weir hurdle with fresh willow rods (%d%% sound)" % roundi(cond * 100.0), cond < float(Weirs.cfg().get("mend_below", 0.9))]
-	if WoodFinish.wants_weir(c.authority, st, t):
-		return ["RMB", "Brush linseed oil into the weir hurdle: it weathers slower", true]
 	if WoodFinish.wants_tool(c.authority.inventory(c.pid), st, t):
 		return ["RMB", "Rub linseed oil into your %s: it wears slower" % ItemDefs.item_name(WoodFinish.first_unoiled(c.authority.inventory(c.pid))["item"]).to_lower(), true]
 	if Paint.wants_mix(c.authority, c.pid, item, t):

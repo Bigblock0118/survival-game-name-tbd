@@ -10,7 +10,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1757. **What else is linseed oil for?** Built: lamp fuel, like rendered fat.
       Options: (a) **lamp fuel only for now** (recommended); (b) also a paint binder, so oil paint lasts and resists rain; (c) also a wood and tool finish against rot and wet.
       **Answered by Block (2026-12-21, on a card): (c), linseed oil is also a wood and tool finish against rot and wet, as well as lamp fuel.**
-      Built on branch `claude/project-thread-h6ca0a` (`WoodFinish`): oiled wooden and hafted tools wear slower for a while, and oiled weir hurdles weather slower; what else it should protect is question 1880.
+      Built on branch `claude/project-thread-h6ca0a` (`WoodFinish`): oiled wooden and hafted tools wear slower for a while (wooden tools only, question 1880).
 1758. **Are the numbers right?** Built: 3 flax seed make a pressing, giving 0.039 l of oil in the press (0.03 l times 1.3) and a seed cake; a 0.1 l pour gives a lamp 90 minutes of light; a flax plot gives about 3 seed a harvest, so oil is scarce.
       Options: (a) **keep these starting values until a playtest** (recommended); (b) more seed back from a harvest, so a plot of flax gives enough for a lamp; (c) fewer seeds to a pressing.
       **Answered by Block (2026-12-21, on a card): (b), more seed back from a flax harvest, so a plot of flax gives enough oil for a lamp.**
