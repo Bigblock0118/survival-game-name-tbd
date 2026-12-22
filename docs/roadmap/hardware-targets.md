@@ -59,6 +59,7 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   It is very likely the host's trails check for co-op (`NetSync`, every 4 s, a whole copy, hash and comparison of the trails state, which grows with the land covered; measured at 5 to 15 ms for 4,018 worn columns on a slower processor).
   F10 records nothing about co-op yet; see `docs/report/2026-12-22-coop-host-f10-review.md` and questions 2090 to 2092.
   Decided by Block (2026-12-22, question 2091), not built yet: `Trails` notes which columns it changes as it changes them, and the host sends just those, with no whole copy, hash or comparison of the trails state.
+  Also decided (question 2090): F10 prints a co-op line (solo, host or client; players connected; round trip; kilobytes a second each way) and names co-op's parts in its frame breakdown; not built yet.
 - **Between Minimum and Recommended, first measure (GMKtec M8, Radeon 660M, 2026-12-22 00:24 to 00:39 UTC, a `main` after PR 417, debugger attached, small windows):** Medium 22.7 FPS and High 17.2 FPS, held by the graphics card (36 and 47.5 ms a frame), not by the processor.
   The shadow pass is half of the card's work (about 8 million triangles); shadows off took Medium to 30.9 FPS, and the Shadow distance option saved nothing.
   So Medium misses the Recommended tier's 30 FPS on a card of about that tier's class; see `docs/report/2026-12-22-m8-f10-review.md` and questions 1910 to 1912 (answered by Block, 2026-12-22, not built yet).
