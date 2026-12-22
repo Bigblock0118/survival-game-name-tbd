@@ -207,7 +207,7 @@
 					"text": [
 						"Chert is not the only stone that knaps. Any stone that breaks with a clean, shell-shaped fracture can be laid on a rock and struck into {recipe:sharp_flakes|flakes}, a {recipe:hand_axe|hand axe} or an {recipe:axe_head|axe head}, and the tool takes after its stone: its quality, how often it fractures while you work it, and how long its edge lasts. A good knapping stone is a cobble about {cm:20} long, heavy in the hand.",
 						"{img:knapping_stones}",
-						"[b]Flint[/b] is chert's finer twin: dark grey glass inside a white chalky rind. It grows as nodules in the limestone, so it lies on the limestone hills and among the stream cobbles, and breaking limestone frees one now and then. It knaps the most cleanly of the common stones and gives the best edge.",
+						"[b]Flint[/b] is chert's finer twin: black glass inside a white chalky rind, its broken face rippled like a struck shell. It grows as nodules in the limestone, so it lies on the limestone hills and among the stream cobbles, and breaking limestone frees one now and then. It knaps the most cleanly of the common stones and gives the best edge.",
 						"[b]Chert[/b] lies in beds and knobs in the limestone hills, and washes down into the streams.",
 						"[b]Quartzite[/b] cobbles are pale, rounded and tough. They wash down onto the banks and bars, and come out of hard bands in sandstone. They knap less predictably and their edge is duller, but it lasts and the tool rarely breaks: good choppers and axes.",
 						"[b]Quartz[/b] lumps are milky white, broken out of the veins that run through granite, and lie among the cobbles. Very hard, but they shatter unpredictably: expect fractures. Useful where nothing better is near.",
@@ -477,14 +477,17 @@
 					"id": "power",
 					"title": "Shafts, belts and machines",
 					"text": [
-						"A {entry:mills|mill} can do more than grind. Its turning can be carried off along shafts to machines that crush, thresh and lay rope while you do something else.",
+						"A {entry:mills|mill} can do more than grind. Its turning can be carried off along shafts to machines that crush, hammer, saw, blow a furnace, thresh and lay rope while you do something else.",
 						"[b]Shafts.[/b] A {item:line_shaft} is a metre of hewn pole on two bearings, made with stone tools: see {recipe:line_shaft}. Right-click one onto the ground beside a mill house or a windmill's post, then lay the next against its end (or right-click a shaft onto the end of the run). Every metre loses a little to friction, so keep runs short.",
 						"[b]Turning corners.[/b] A {item:gear_box} passes the turning to all four sides, so a run can turn a corner or split to two machines. Its cogs lose more than a plain shaft.",
 						"[b]Rope belts.[/b] Set a {item:belt_pulley} at the end of a run and another beside the machine, their axles the same way and the second straight across from the first, up to {m:8} away and even up on a floor. Right-click a rope onto one pulley, then onto the other, to tie a belt round both. E on a pulley takes the belt off again.",
 						"[b]Grinding comes first.[/b] While a mill grinds grain its millstones take all its power, and nothing goes down the shafts. A mill with nothing in its hopper sends all its power to the shafts.",
 						"[b]The clutch.[/b] Lay a {item:drive_clutch} ({recipe:drive_clutch}) in a run like a shaft, and press E to throw its lever in or out. Thrown in right beside a mill, it lifts the millstones out of gear, so the grain waits and the power goes down the shaft. Thrown out, the stones grind again. Anywhere else in a run it joins or parts the run, to stop one machine while the others work. Hold E picks it up.",
-						"[b]Sharing.[/b] The machines on one mill's shafts share its power, each by how much it takes. If too little reaches a machine it stalls, and the rest get its share. Wooden shafts and gears only carry so much, about four horsepower, however much the mill gives. Look at any shaft to see how much power is on it.",
+						"[b]Sharing.[/b] The machines on one mill's shafts share its power, each by how much it takes. If too little reaches a machine it stalls, and the rest get its share. Wooden shafts and gears only carry so much, about four horsepower, however much the mill gives. A {item:copper_shaft}, {item:copper_gear_box}, {item:copper_clutch} or {item:copper_belt_pulley}, cast from copper ingots, carries about five times as much, but a run carries only what its weakest piece does. Look at any shaft to see how much power is on it.",
 						"[b]The stamp mill.[/b] {recipe:stamp_mill}. Cams on its shaft lift three heavy stamps shod with stone and let them fall. Right-click ore, rubble, bones or shells into it and it crushes them as the crushing stone would, without you swinging.",
+						"[b]The saw mill.[/b] {recipe:saw_mill}. A crank on its shaft works a wooden sash up and down, with a copper blade standing in it. Right-click raw timber onto its carriage and it saws each piece into four planks of the same wood, twice what splitting with wedges gives.",
+						"[b]The mill bellows.[/b] {recipe:mill_bellows}. Cams on a shaft lift two leather bellows in turn, so the blast never stops. Set them down with their nozzles to a fire or furnace, and while the mill turns them they keep it blasting as pumping by hand does, so a furnace holds its heat with no one at the bellows. They take power only while the fire in front of them burns.",
+						"[b]The trip hammer.[/b] {recipe:trip_hammer}. Cams on the drive press down the tail of a long helve and let its stone head fall on an anvil. Right-click ore, rubble, bones or shells onto the anvil and it crushes them as the crushing stone would. Put a worn copper tool on it and it hammers the edge thin and true again, as re-edging by hand does, and like hand hammering it works the copper harder each time, so anneal the tool in a fire before it grows brittle. A {item:copper_cake} on the anvil is drawn out into a {item:copper_bar}, and a bar put back is beaten into a {item:copper_sheet}, stock for later work that melts down again like an ingot. A cast copper head comes back with its edge hammered, so finishing the tool by hand starts past the hammering. On a stone, with a hammer, a bar makes nails, rivets, wire, a dozen awls or two dozen fishhooks, and a sheet makes a pair of strap hinges or, with a second sheet, rivets and wire, a {item:copper_pot}.",
 						"[b]The threshing drum.[/b] {recipe:threshing_drum}. A drum of beater bars knocks the grain out of the ears, and a fan on the same drive blows the chaff away, so clean grain, straw and chaff come out the bottom. Grain you threshed by hand only goes through the fan.",
 						"[b]The rope walk.[/b] {recipe:rope_walk_jack}. Set the frame at the head of a clear, level walk at least {m:4} long. Its hooks twist the strands as they are walked out and close them into twine from thread, or rope from cordage. Every {m:4} of walk lays one more at a time, so a long walk wastes less work.",
 						"Like a mill, machines nobody is near keep working, and have caught up when you come back. E takes what a machine made, then what is left in it, then the machine itself."
@@ -583,9 +586,19 @@
 						"[b]Food spoils over game time.[/b] Fresh food shows how long it keeps, for example \"Cattail root (fresh, 7 d)\". Once it starts to spoil it shows as spoiled with how far along it is, for example \"Spoiled cattail root, 40%\". Completely spoiled food becomes [b]rotten food[/b], which can't be eaten (it will go into compost later).",
 						"Warmth speeds spoiling up and cold slows it: at {c:20} food spoils about twice as fast as at {c:10}, at {c:0} it almost stops. A fire nearby counts as warmth, and food left lying in the open spoils faster in daylight. Raw fish and greens keep a day or two, roots about a week, leached acorn meal about a month.",
 						"Food of about the same freshness stacks on its own. Very different stacks stay apart, but you can still drag one onto the other: they average.",
-						"[b]Eating spoiling food unboiled[/b] gives less food, leaves you hungrier and lowers your health: the further gone, the worse. [b]Boiling[/b] it ({entry:fire|fire}) makes it safe again, at lower quality: it gives only part of its food value. Roasting doesn't save it.",
+						"[b]Eating spoiling food unboiled[/b] gives less food, and some hours later it makes you ill: cramps and sickness that cost health, water and food, the further gone the worse (see {entry:food_poisoning|food poisoning}). [b]Boiling[/b] it ({entry:fire|fire}) makes it safe again, at lower quality: it gives only part of its food value. Roasting doesn't save it.",
 						"[b]Health[/b] (top left) runs from 100 down to 0, and at 0 you die. It recovers slowly while you are fed (just Hungry is fine), watered, warm and rested. Spoiled or raw risky food, bad water, smoke, bee stings and animal attacks hurt it. {entry:remedies|Remedies} bring it back faster. When something hurts you quickly the edges of your view flash red and you flinch; below a quarter of your health they stay dark red and you hear your heartbeat, faster the closer you are to death. A bite, a goring or a burn also throws you a little away from what hurt you, and a red mark shows on the edge of the screen toward the animal or fire for a moment, so you know which way to turn.",
 						"Food keeps far longer dried, smoked or in good {entry:storage|storage}, and much longer in a {entry:cellars|cellar}."
+					]
+				},
+								{
+					"id": "food_poisoning",
+					"title": "Food poisoning",
+					"text": [
+						"Bad food and water make you ill [b]some hours after[/b] you eat or drink them, not at once: spoiled food that wasn't boiled, raw shellfish and snails, raw elderberries, still pond water and the poisonous {entry:mushrooms|mushrooms}. When it starts the HUD shows what ails you (Upset stomach, Food poisoning, Dizzy and sick...), and while it lasts you lose health, water and food and don't heal. Vomiting empties your stomach. Drink plenty, eat again once it's over, rest.",
+						"{item:charcoal_powder|Charcoal powder} right-clicked settles an upset stomach soon. Swallowed [b]before[/b] the sickness starts, while the meal is still in your gut, it takes up part of the poison and the illness is milder. Once the sickness has started it can't take the poison back out.",
+						"[b]Death cap poisoning[/b] is the worst: nothing for many hours, then a day of violent sickness, then you feel almost well again for a while... and then a deep weakness and a yellow tinge as the poison destroys you from inside, over days. One death cap is enough to kill. Only charcoal taken before the first sickness gives you a chance.",
+						"The {entry:remedies|remedies} that heal help you hold on, and willow bark eases the aches, but nothing else stops a poisoning that has begun."
 					]
 				},
 				{
@@ -597,7 +610,7 @@
 						"{img:remedy_plants}",
 						"A {recipe:moss_dressing|moss dressing} is a pad of {item:sphagnum|bog moss} from the marsh round the ponds, tied up with cord: it takes half a minute or so to work and gives far more back. A {recipe:resin_salve|resin salve}, spruce resin warmed by a fire with fat, gives the most, over about a minute. Better-made dressings and salves work a little better, and only so much mending can be waiting at once.",
 						"[b]Willow bark[/b] comes off with the willow rods when you cut a willow at the water's edge. Chewing a strip eases the aches: for some hours being Unwell or Sick no longer slows you or spoils your work (the HUD shows [b]Aches eased[/b]). Boiled in a pot or tub of water ({entry:boiling|boiling}), the bark makes [b]willow bark tea[/b]: drunk, it eases the aches twice as long and quenches thirst a little. Neither heals anything, and neither can help someone gravely ill.",
-						"{item:charcoal_powder|Charcoal powder}, ground in a mortar from the charcoal in a cold fire pit, settles an upset stomach from bad pond water: right-click it while your stomach is turned and it soon passes. {item:propolis|Bee glue (propolis)} from wild bees still helps at once."
+						"{item:charcoal_powder|Charcoal powder}, ground in a mortar from the charcoal in a cold fire pit, settles an upset stomach: right-click it while your stomach is turned and it soon passes. Swallowed soon after a meal you fear was bad, before any sickness starts, it takes up part of the poison still in your gut (see {entry:food_poisoning|food poisoning}). {item:propolis|Bee glue (propolis)} from wild bees still helps at once."
 					]
 				},
 				{
@@ -606,7 +619,7 @@
 					"text": [
 						"Look at the water and [b]hold E[/b] to drink, a sip about every second. Some foods give a little water too. A {item:bark_container} carries a litre: right-click water to fill it, right-click anywhere else to drink from it.",
 						"{auto:water}",
-						"Running water (the river, streams and springs) is safe. Still pond water has a small chance with every sip to make you ill for some hours; boil it first (see {entry:boiling|boiling}).",
+						"Running water (the river, streams and springs) is safe. Still pond water has a small chance with every sip to make you ill: you feel it some hours later, and it lasts some hours more (see {entry:food_poisoning|food poisoning}). Boil it first (see {entry:boiling|boiling}).",
 						"[b]Carrying water to camp:[/b] a {item:bark_bucket} or a {item:waterskin} carries far more than a bark container. Set a {item:log_trough} down at camp as a store. A {recipe:log_pail} hollowed from raw timber with an adze is heavier than the bark bucket but barely seeps. For a big store, hollow a whole felled log where it lies into a {item:dugout_trough}: right-click it with an adze, or lay a smouldering ember or lit torch on it to char the wood and scrape the char out with a scraper, flake or knife (char it again when the char is gone). Cut a long log down to a trough-length section first. Right-click a tub, bucket or trough that is set down with a container to pour into it; with an empty container, or with Shift held, right-click draws from it instead. Shift+right-click anywhere else pours a container out. Two different liquids never mix: empty one first.",
 						"{img:water_carriers}"
 					]
@@ -775,6 +788,20 @@
 						"[b]Honey:[/b] some hollow oaks hold wild bees. See {entry:bees|bees and honey}."
 					]
 				},
+								{
+					"id": "mushrooms",
+					"title": "Mushrooms",
+					"text": [
+						"Mushrooms come up only in their season, then vanish into the ground again: [b]morels[/b] in spring, [b]chanterelles[/b] from early summer, [b]field mushrooms[/b], [b]ceps[/b] and the rest from late summer through autumn. Out of season there's nothing to see. A picked patch comes up again a few days later while the season lasts.",
+						"Several have a [b]look-alike[/b], and the bad ones can kill. Until you know a kind you see only its look, such as \"Pale gilled mushroom\". Hold a raw one and press [b]I[/b] to study it: you turn it over, check the gills, the ring and the foot, and know that kind from then on. Eating one teaches you too, the hard way. Cooked, they all look alike: study them before they go on the fire.",
+						"{img:mushroom_lookalikes}",
+						"[b]Pale gilled mushrooms.[/b] The {item:field_mushroom|field mushroom} grows on open meadow: pink gills that brown with age, a thin ring, a plain foot. The {item:death_cap|death cap} grows under oaks: pure white gills, a skirt hanging from the stem and a swollen foot in a torn white cup. Pick it whole and look at the foot. One death cap can kill, cooked or not.",
+						"[b]Yellow funnel mushrooms.[/b] The {item:chanterelle|chanterelle}, egg-yolk yellow all through, has blunt forked folds running down into the stem instead of gills. The {item:false_chanterelle|false chanterelle} is a deeper orange, darker in the middle, with thin crowded true gills: it upsets the stomach, cooked or not. Both grow in the forest.",
+						"[b]Under birches.[/b] The {item:cep|cep} has a brown bun of a cap with a sponge of pores under it and a fat netted stem: one of the best to eat. The {item:fly_agaric|fly agaric}, red with white flecks, makes you dizzy and sick within the hour; boiling takes much of the poison out, not all.",
+						"[b]Spring cones.[/b] The {item:morel|morel} is a cone of honeycomb pits, hollow inside; it is good eating but only cooked, since raw it upsets the stomach. The {item:false_morel|false morel} has a dark cap of brain-like folds and cottony flesh inside: raw, a few can kill, and cooking takes out much of the poison but not all.",
+						"Mushrooms are light food, with a little protein. They spoil within a day or two; roast them on the fire or boil them in a pot."
+					]
+				},
 				{
 					"id": "bees",
 					"title": "Bees and honey",
@@ -807,7 +834,7 @@
 						"[b]Mash.[/b] Put {item:raspberries}, {item:blackberries} or {item:elderberries} in a {item:mortar_stone} and pound them with a hammerstone (hold the left mouse button). Four handfuls make one {item:berry_mash|berry mash} or {item:elderberry_mash|elderberry mash}.",
 						"[b]Straining.[/b] Set a container down (a bark tub, bucket, trough or pot), carry a {item:cloth} or a {item:grass_basket} to strain through, and right-click the mash onto the container. The juice runs in and the {item:berry_pulp|pulp} stays in your hands. A cloth wrings out the most juice; a grass basket leaves more in the pulp. Draw the juice off into a waterskin or a cup to drink it.",
 						"[b]The juice press.[/b] Once you have a copper knife or chisel to cut its wooden screw, a {item:juice_press} wrings out more juice than any cloth. Set it down, right-click mash into its slatted basket (up to six), and hold the left mouse button on it to turn the crank: every few turns the board squeezes one mash down and its juice runs into the trough. Right-click a container on the press to draw the juice off; E takes out the pulp, then any mash left, then the press itself once its trough is empty.",
-						"[b]Oil seeds.[/b] The press takes {item:flax_seed} too: tip in a few (right-click, a pressing's worth at a time), turn the crank, and draw off linseed oil, leaving a {item:linseed_cake} for the compost. Pour the oil into a lamp set down to burn it, like rendered fat. Fruit such as apples will press into juice the same way once they grow here.",
+						"[b]Oil seeds.[/b] The press takes {item:flax_seed} too: tip in a few (right-click, a pressing's worth at a time), turn the crank, and draw off linseed oil, leaving a {item:linseed_cake} for the compost or for kept goats and sheep, who thrive on it. Pour the oil into a lamp set down to burn it, like rendered fat. It is a wood finish too: hold the container and right-click at nothing to rub a little into a wooden or hafted tool you carry (the off-hand first), which then wears slower for a good while. A well-grown plot of flax gives enough seed for a lamp's worth of oil and one to sow again. Fruit such as apples will press into juice the same way once they grow here.",
 						"[b]Stains and dye.[/b] Mash strained through a {item:cloth} leaves the cloth stained with the juice: red from raspberries and blackberries, purple from elderberries. To dye cloth on purpose, set a container of berry juice down and right-click a {item:cloth} or a cloth garment, blanket or bag onto it: a little juice soaks in and the piece comes out dyed a deeper colour. Dyed pieces keep their colour in the pack, on the ground and when worn, and stack only with others dyed the same.",
 						"[b]Jam.[/b] Mash boiled down with honey keeps for months. Lay {item:berry_mash} or {item:elderberry_mash} on a surface beside a fire and work it with a {item:honeycomb}, honey or {item:birch_syrup}: two pots of {item:berry_jam} or {item:elderberry_jam}. The cooking makes elderberries safe to eat.",
 						"[b]Berry paint.[/b] Right-click {item:berry_pulp} (crimson) or {item:elderberry_pulp} (purple) onto a block face and it daubs a mark like water paint. Berry colours are soft: they fade within days and the rain washes them off.",
@@ -815,6 +842,19 @@
 						"[b]Elderberry juice[/b] is raw, and upsets the stomach like pond water: boil it in a pot first (see {entry:boiling|boiling}).",
 						"[b]Berry wine.[/b] Juice left about two days in a container that doesn't leak ferments into berry wine. Like mead and birch wine, berry wine left open to the air sours into vinegar in a few days: a lid or a stoppered skin keeps it.",
 						"Pulp still holds a little food, or goes in the compost."
+					]
+				},
+				{
+					"id": "dairy",
+					"title": "Milk, curds and cheese",
+					"text": [
+						"Milk from a kept goat or sheep doesn't keep: it sours on its own in a day or two, sooner on a warm day and slower in the cool of a pit, a cellar or a cave. A lid doesn't stop it. Cheese is the way to keep it.",
+						"[b]Soured milk.[/b] Milk left to stand thickens into soured milk, still good to drink. Brought to the boil, fresh milk starts over and keeps a little longer.",
+						"[b]Curds and whey.[/b] Set a container of soured milk on a fire's embers as a pot (or boil it with hot stones in a tub) and when it comes to the boil it splits into curds and whey.",
+						"[b]Straining.[/b] Off the boil, right-click a {item:cloth} or a {item:grass_basket} onto the pot or the set-down container: the {item:fresh_curds|fresh curds} stay in your hands and the whey is left behind, a thin sour drink. A cloth keeps more of the curd than a basket does.",
+						"[b]Pressing.[/b] Hold {item:fresh_curds} in one hand and more in the other, carry a hammerstone, and hold R: four handfuls are packed together and the whey pressed out under the stone. They give three {item:young_cheese|young cheeses}, which keep a couple of weeks.",
+						"[b]Aging.[/b] Hang young cheese on a drying rack ({entry:curing|drying}) and over about ten days it hardens into {item:hard_cheese}, which keeps for months. Beside a fire, or in a smokehouse, it smokes into {item:smoked_cheese} in a few days and keeps longest of all.",
+						"Soured milk, curds and whey left far too long go off: pour them out."
 					]
 				},
 				{
@@ -1011,7 +1051,7 @@
 						"[b]Dry stone.[/b] With rubble in hand, press C to switch between tipping it and fitting it. Fitted rubble is set stone by stone into a dry stone cell that doesn't slump, so a low wall goes up without clay or mortar. Granite, limestone, sandstone, shale, basalt and obsidian all fit. Press moss or daub into the joints (right-click one {item:sphagnum|sphagnum moss} or one {item:daub} onto a cell) to pack it: moss gives moss-packed dry stone and daub gives clay-packed dry stone, and both keep more heat in. Hold E on a dry stone cell to take the rubble back.",
 						"[b]Cob.[/b] Tread {item:clay}, {item:sand} and chopped grass together into {recipe:cob} and right-click it down like loose earth. Cob stands where you set it, so a thick earth wall goes up cell by cell and keeps heat in well. Broken down, it is loose clay again.",
 						"[b]Daub.[/b] Knead {item:clay} with chopped grass into {recipe:daub}, then right-click two onto a {item:wattle_panel}: daubed wattle keeps in far more heat than bare wattle. Taking it down gives the panel back.",
-						"[b]Log walls.[/b] Hew raw timber flat on two sides into a {recipe:wall_log} and stand it like a panel. Right-click two handfuls of {item:sphagnum} or one daub into its seams to pack the gaps in it, which keeps more heat in."
+						"[b]Log walls.[/b] Hew raw timber flat on two sides into a {recipe:wall_log} and stand it like a panel. Right-click two handfuls of {item:sphagnum} or one daub into its seams to pack the gaps in it, which keeps more heat in. Moss dries to a faded brown in the seams; daub shows as a smoothed band of tan clay."
 					]
 				},
 				{
@@ -1163,6 +1203,13 @@
 		"furnace_lining": "Shaped from fireclay and cut grass as an {item:unfired_furnace_lining}, dried, then fired in a pit: see {entry:smelting|smelting and casting}.",
 		"furnace_shaft": "Built from fireclay and cut grass as an {item:unfired_furnace_shaft}, dried, then fired in a pit: see {entry:smelting|smelting and casting}.",
 		"copper_cake": "Broken out of the bottom of a shaft furnace after a smelt: see {entry:smelting|smelting and casting}.",
+		"copper_bar": "Drawn out from a copper ingot under a {item:trip_hammer}.",
+		"copper_sheet": "Beaten flat from a copper bar under a {item:trip_hammer}.",
+		"copper_nails": "Hammered from a {item:copper_bar} on a stone: {recipe:copper_nails}.",
+		"copper_rivets": "Hammered from a {item:copper_bar} on a stone: {recipe:copper_rivets}.",
+		"copper_wire": "Hammered and rolled from a {item:copper_bar}: {recipe:copper_wire}.",
+		"copper_pot": "Riveted from two {item:copper_sheet|copper sheets}: {recipe:copper_pot}. It boils over flames like a clay pot, holds twice as much, and never leaks or cracks.",
+		"copper_hinge_straps": "Cut and rolled from a {item:copper_sheet}: {recipe:copper_hinge_straps}.",
 		"tuyere": "Rolled from fireclay as an {item:unfired_tuyere}, dried, then fired in a pit: see {entry:smelting|smelting and casting}.",
 		"clay_pot": "Pit-fire an {item:unfired_pot}: see {entry:pottery|pottery}.", "picked_ore": "Crush {item:copper_ore|copper ore} on a {item:crushing_stone}: the rich lumps are picked out as it breaks. See {entry:mining|mining}.",
 		"crushed_ore": "Crush {item:copper_ore|copper ore} on a {item:crushing_stone} with a maul: four lumps give three crushed and one picked. Wash it into grains in a pan or a sluice. See {entry:mining|mining}.",
@@ -1284,7 +1331,7 @@
 		"nettle_seed": "Gather a nettle patch while it is flowering (E) and some seed comes with the stalks. Right-click it onto a tilled plot to sow nettles. Frost kills the young crop, so sow it in spring or summer.",
 		"dandelion_seed": "Gather dandelions while they are seeding (the white clocks) and you get their seed too. Right-click it onto a tilled plot to sow dandelions. Frost kills the young crop, so sow it in spring or summer.",
 		"flax_seed": "Gather wild flax while it is seeding (the round bolls) and you get its seed too. Right-click it onto a tilled plot to sow flax; the grown stand gives stalks to ret, and seed for the next sowing. Frost kills the young crop, so sow it in spring or summer.",
-		"linseed_cake": "What is left of {item:flax_seed} after the press has taken the oil (see {entry:juicing|the juice press}). Put it on the compost.",
+		"linseed_cake": "What is left of {item:flax_seed} after the press has taken the oil (see {entry:juicing|the juice press}). Feed it to kept goats and sheep (it fills them more than grass), or put it on the compost.",
 		"einkorn_ears": "Wild einkorn wheat grows in thin stands on open meadows: press E on a ripe (golden) stand. Thresh the ears on a threshing floor (see {entry:threshing|threshing}) and toss them into {item:einkorn_grain}.",
 		"barley_ears": "Wild barley grows in thin stands on open meadows, with long whiskers on its ears: press E on a ripe stand. Thresh the ears on a threshing floor (see {entry:threshing|threshing}) and toss them into {item:barley_grain}.",
 		"einkorn_threshed": "Beat {item:einkorn_ears} on a threshing floor with a stick or club. Toss it in a {item:winnowing_basket} into clean grain. See {entry:threshing|threshing}.",
@@ -1311,6 +1358,22 @@
 		"rotten_food": "Any food left to spoil completely becomes rotten food. It can't be eaten, but it can be composted: see {entry:composting|compost and manure}.",
 		"cattail_root": "Cattails stand in the shallows at the stream's edge. Wade in (you get wet) and dig the roots out of the mud by holding the left mouse button with a digging stick: 2 roots a stand, which grows back in about five game days. Cook or boil them.",
 		"ramps": "Ramps grow in patches on the damp ground of the valley, {m:5} to {m:14} from the stream, among the nettles. E gathers 3; a picked patch grows back in about three game days. A young patch gives 1.",
+		"field_mushroom": "Picked with E on open meadow from late summer into autumn. Pink-brown gills, a thin ring and a plain foot. Study it (I) before you eat it: the death cap looks much the same from above. See {entry:mushrooms|mushrooms}.",
+		"field_mushroom_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
+		"death_cap": "Grows under oaks from summer into late autumn. White gills, a skirt and a bulb in a cup at the foot. One can kill, cooked or not. See {entry:mushrooms|mushrooms}.",
+		"death_cap_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
+		"chanterelle": "Picked with E in the forest from early summer into autumn. Blunt folds run down the stem instead of gills. See {entry:mushrooms|mushrooms}.",
+		"chanterelle_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
+		"false_chanterelle": "Grows in the forest from late summer into late autumn. Thin crowded gills and a darker middle; it upsets the stomach. See {entry:mushrooms|mushrooms}.",
+		"false_chanterelle_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
+		"cep": "Picked with E under birches from late summer into autumn. A sponge of pores under a brown cap. See {entry:mushrooms|mushrooms}.",
+		"cep_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
+		"fly_agaric": "Grows under birches from late summer into late autumn. Poisonous: it makes you dizzy and sick. See {entry:mushrooms|mushrooms}.",
+		"fly_agaric_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
+		"morel": "Picked with E on the damp valley ground in spring. Honeycomb pits, hollow inside. Cook it before you eat it. See {entry:mushrooms|mushrooms}.",
+		"morel_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
+		"false_morel": "Grows in the forest in spring. Brain-like folds and cottony flesh inside; poisonous raw, and still not safe cooked. See {entry:mushrooms|mushrooms}.",
+		"false_morel_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
 		"raspberries": "Picked with E from raspberry canes in mid and late summer. The canes grow where the grass meets the trees. Eat them soon, or dry them on a rack into {item:berries_dried}.",
 		"blackberries": "Picked with E from blackberry brambles in late summer and early autumn. The brambles grow on the damp ground of the valley. Eat them soon, or dry them on a rack into {item:berries_dried}.",
 		"elderberries": "Picked with E from the elder shrubs on the stream banks in autumn. Raw elderberries upset the stomach: boil them first, or dry them on a rack and boil them later.",
@@ -1321,6 +1384,9 @@
 		"elderberry_mash": "Pound four handfuls of {item:elderberries} in a {item:mortar_stone} (see {entry:juicing|berry juice}).",
 		"berry_pulp": "Left over when {item:berry_mash} is squeezed into juice (see {entry:juicing|berry juice}). Smeared on a block face it paints a crimson mark that fades and washes off.",
 		"elderberry_pulp": "Left over when {item:elderberry_mash} is squeezed into juice (see {entry:juicing|berry juice}). Smeared on a block face it paints a purple mark that fades and washes off.",
+		"fresh_curds": "Bring soured milk to the boil, then strain it through a {item:cloth} or {item:grass_basket} (see {entry:dairy|milk, curds and cheese}).",
+		"hard_cheese": "Hang {item:young_cheese} on a drying rack for about ten days (see {entry:dairy|milk, curds and cheese}). It keeps for months.",
+		"smoked_cheese": "Hang {item:young_cheese} on a drying rack beside a fire, or in a smokehouse (see {entry:dairy|milk, curds and cheese}). It keeps longest of all.",
 		"berry_jam": "Lay {item:berry_mash} on a surface beside a fire and work it with honey, a honeycomb or birch syrup. Honey keeps it for months.",
 		"elderberry_jam": "Lay {item:elderberry_mash} on a surface beside a fire and work it with honey, a honeycomb or birch syrup. The cooking makes the elderberries safe to eat; it keeps for months.",
 		"juice_press": "Hew two {item:hewn_beam|hewn beams} into a frame and cut a wooden screw with a copper edge, then add a plank basket and trough, stakes and cord for the crank (see {entry:juicing|berry juice}).",

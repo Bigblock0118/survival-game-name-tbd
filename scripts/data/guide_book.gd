@@ -582,7 +582,7 @@ static func auto(name: String) -> String:
 				var gives := PackedStringArray()
 				for g in pd.get("gives", []):
 					gives.append(link("item:" + str(g["item"])))
-				lines.append("  •  [b]%s[/b] (%s): %s" % [pd.get("name", sp), WHERE_NAMES.get(str(pd.get("where", "")), str(pd.get("where", ""))), ", ".join(gives)])
+				lines.append("  •  [b]%s[/b] (%s): %s" % [Mushrooms.stand_name(sp), WHERE_NAMES.get(str(pd.get("where", "")), str(pd.get("where", ""))), ", ".join(gives)])
 		"animals":
 			var spc: Dictionary = Animals.cfg("species")
 			for sp in spc:
@@ -651,7 +651,7 @@ static func auto(name: String) -> String:
 	return "\n".join(lines)
 
 
-const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and river shallows", "under_oak": "under oaks",
+const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and river shallows", "under_oak": "under oaks", "under_birch": "under birches",
 	"outcrop_edge": "around the foot of limestone outcrops", "meadow": "open meadows", "forest": "in the forest", "bank": "on river and stream banks",
 	"marsh": "around ponds"}
 const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",
@@ -952,7 +952,9 @@ static func _item_text(iid: String) -> String:
 			if str(ToolDefs.tool_data(other).get("shoot", {}).get("ammo", "")) == iid:
 				by.append(link("item:" + other))
 		lines.append("[b]What it does:[/b] shot from a %s (damage %d at full quality). Stacks average their quality." % [" or ".join(by), int(d["ammo"]["damage"])])
-	if d.get("category", "") == "container":
+	if d.get("category", "") == "container" and Belt.is_pouch(iid):
+		lines.append("[b]What it does:[/b] hangs from a belt loop and holds a few small things (up to %s each). Wear a belt (Tab), then drag the pouch onto one of its loops." % Units.mass(Belt.pouch_max_kg(iid), 2))
+	elif d.get("category", "") == "container" and str(d.get("wear", "")) == "back":
 		lines.append("[b]What it does:[/b] worn on your back for more inventory slots. Put it in the back slot (Tab).")
 	if Clothing.is_clothing(iid):
 		var cl: Dictionary = d["clothing"]
@@ -1118,7 +1120,9 @@ static func purpose(iid: String) -> String:
 		return s.substr(0, 1).to_upper() + s.substr(1)
 	if not GameData.recipes_for_input(iid).is_empty() and not Crafting.repair_only(iid):
 		return "Craft stock: right-click it onto a surface, then E on it (G: what it makes)"
-	if d.get("category", "") == "container":
+	if d.get("category", "") == "container" and Belt.is_pouch(iid):
+		return "Hang it from a belt loop (Tab): holds a few small things"
+	if d.get("category", "") == "container" and str(d.get("wear", "")) == "back":
 		return "Wear it on your back: drag it to the back slot (Tab)"
 	for rid in GameData.recipes():
 		if Crafting.all_uses(GameData.recipe(rid)).has(iid):

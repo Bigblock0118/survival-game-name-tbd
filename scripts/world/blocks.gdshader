@@ -41,10 +41,10 @@ const float EDGE_FRAY = 0.3;
 // Added to a path top's code on a path that runs along z: its trodden, trail
 // and packed textures turn a quarter (they are drawn with the prints and
 // blades along x; ChunkMesher.TURN_CODE, Block, question 1223).
+const float TURN_CODE = 3906250.0;
 // A diagonal path adds 2 * TURN_CODE (south-east) or 3 * TURN_CODE (north-east)
 // instead: its tops read the diagonal drawings, `worn_diag_shift` layers on from
 // each wear's layer, mirrored for north-east (question 1404).
-const float TURN_CODE = 3906250.0;
 uniform vec4 worn_diag_shift = vec4(0.0);
 
 void vertex() {
@@ -81,27 +81,26 @@ float edge_noise(vec2 p) {
 // here and the other way there, so the border frays. Every face works it out
 // from the same world position and the same neighbouring tops, so the frayed
 // border runs on across blocks. Code: base-5 digits, own wear then the 8
-// neighbours (ChunkMesher._edge_code). `mode`: 1 the path runs along z, so the
-// trodden, trail and packed layers are read a quarter turn round; 2 and 3 it
-// runs along a diagonal (south-east, north-east), so they read their diagonal layers.
-vec3 layer_sample(int k, vec2 uv, vec2 gx, vec2 gy, int mode) {
-	float lay = worn_layers[k];
-	if (mode == 1 && k >= 1) {
-		uv = vec2(uv.y, -uv.x);
-		gx = vec2(gx.y, -gx.x);
-		gy = vec2(gy.y, -gy.x);
-	} else if (mode >= 2 && k >= 1) {
-		lay += worn_diag_shift[k];
-		if (mode == 3) {
-			uv.y = -uv.y;
-			gx.y = -gx.y;
-			gy.y = -gy.y;
-		}
-	}
-	return textureGrad(blocks, vec3(uv, lay), gx, gy).rgb;
+// neighbours (ChunkMesher._edge_code). `turned`: the path runs along z, so the
+// trodden, trail and packed layers are read a quarter turn round.
+// `turn`: x 1 on a path along z (a quarter turn), y 1 on a diagonal path (the
+// diagonal layers), z 1 on a north-east one (mirrored). Written with selects
+// only, as the quarter turn always was: the same choices as branches on a
+// whole number reset the AMD RX 5600 XT's driver (Kyle's PC, 2026-12-21).
+vec3 layer_sample(int k, vec2 uv, vec2 gx, vec2 gy, vec3 turn) {
+	bool worn = k >= 1;
+	bool turned = worn && turn.x > 0.5;
+	bool mirror = worn && turn.z > 0.5;
+	vec4 pick = vec4(k == 0 ? 1.0 : 0.0, k == 1 ? 1.0 : 0.0, k == 2 ? 1.0 : 0.0, k == 3 ? 1.0 : 0.0);
+	float lay = dot(worn_layers, pick) + (worn ? turn.y * dot(worn_diag_shift, pick) : 0.0);
+	vec2 s = vec2(1.0, mirror ? -1.0 : 1.0);
+	vec2 u = turned ? vec2(uv.y, -uv.x) : uv * s;
+	vec2 dx = turned ? vec2(gx.y, -gx.x) : gx * s;
+	vec2 dy = turned ? vec2(gy.y, -gy.x) : gy * s;
+	return textureGrad(blocks, vec3(u, lay), dx, dy).rgb;
 }
 
-vec3 path_edge(vec3 own, vec2 uv, vec2 gx, vec2 gy, float code, int mode) {
+vec3 path_edge(vec3 own, vec2 uv, vec2 gx, vec2 gy, float code, vec3 turn) {
 	float c = code - 1.0;
 	float q = floor(c / 5.0 + 0.01);
 	float own_lv = c - q * 5.0;
@@ -131,8 +130,8 @@ vec3 path_edge(vec3 own, vec2 uv, vec2 gx, vec2 gy, float code, int mode) {
 		if (k != best && score[k] < score[second]) second = k;
 	}
 	int own_k = int(own_lv + 0.5) - 1;
-	vec3 a = best == own_k ? own : layer_sample(best, uv, gx, gy, mode);
-	vec3 b = second == own_k ? own : layer_sample(second, uv, gx, gy, mode);
+	vec3 a = best == own_k ? own : layer_sample(best, uv, gx, gy, turn);
+	vec3 b = second == own_k ? own : layer_sample(second, uv, gx, gy, turn);
 	vec3 col = mix(b, a, 0.5 + 0.5 * smoothstep(0.0, 0.05, score[second] - score[best]));
 	// Grass at a path's edge is a little crushed and paler.
 	float up = 9.0;
@@ -154,32 +153,27 @@ void fragment() {
 	}
 	// A path top that runs along z reads its own texture a quarter turn round;
 	// one along a diagonal reads the diagonal drawing (mirrored for north-east).
-	int mode = (n.y > 0.5 && voff >= TURN_CODE) ? int(floor(voff / TURN_CODE + 0.001)) : 0;
-	float edge_code = voff - float(mode) * TURN_CODE;
-	vec2 tuv = uv;
+	bool top = n.y > 0.5;
+	bool mirror = top && voff >= TURN_CODE * 3.0;
+	bool diag = top && voff >= TURN_CODE * 2.0;
+	bool turned = top && voff >= TURN_CODE && !diag;
+	float edge_code = mirror ? voff - TURN_CODE * 3.0 : (diag ? voff - TURN_CODE * 2.0 : (turned ? voff - TURN_CODE : voff));
+	vec3 turn = vec3(turned ? 1.0 : 0.0, diag ? 1.0 : 0.0, mirror ? 1.0 : 0.0);
+	vec2 flip = vec2(1.0, mirror ? -1.0 : 1.0);
+	vec2 tuv = turned ? vec2(uv.y, -uv.x) : uv * flip;
 	// Gradients taken outside the branch: a 2x2 pixel block can straddle faces.
 	vec2 uv_dx = dFdx(uv);
 	vec2 uv_dy = dFdy(uv);
-	vec2 tuv_dx = uv_dx;
-	vec2 tuv_dy = uv_dy;
-	float tlayer = layer;
-	if (mode == 1) {
-		tuv = vec2(uv.y, -uv.x);
-		tuv_dx = vec2(uv_dx.y, -uv_dx.x);
-		tuv_dy = vec2(uv_dy.y, -uv_dy.x);
-	} else if (mode >= 2) {
-		// The own wear's diagonal layer: the shift of the wear this top is.
-		float own_wear = floor(mod(edge_code - 1.0, 5.0) + 0.5);
-		tlayer = layer + worn_diag_shift[int(own_wear) - 1];
-		if (mode == 3) {
-			tuv.y = -uv.y;
-			tuv_dx.y = -uv_dx.y;
-			tuv_dy.y = -uv_dy.y;
-		}
-	}
-	vec3 tex = textureGrad(blocks, vec3(tuv, tlayer), tuv_dx, tuv_dy).rgb;
+	vec2 tuv_dx = turned ? vec2(uv_dx.y, -uv_dx.x) : uv_dx * flip;
+	vec2 tuv_dy = turned ? vec2(uv_dy.y, -uv_dy.x) : uv_dy * flip;
+	// The own wear's diagonal layer: the shift of the wear this top is (the
+	// code's last base-5 digit, 2 trodden, 3 trail, 4 packed).
+	float own_c = edge_code - 1.0;
+	float own_wear = own_c - floor(own_c / 5.0 + 0.01) * 5.0;
+	float own_shift = own_wear > 3.5 ? worn_diag_shift.w : (own_wear > 2.5 ? worn_diag_shift.z : (own_wear > 1.5 ? worn_diag_shift.y : 0.0));
+	vec3 tex = textureGrad(blocks, vec3(tuv, layer + (diag ? own_shift : 0.0)), tuv_dx, tuv_dy).rgb;
 	if (n.y > 0.5 && voff >= 1.0) {
-		tex = path_edge(tex, uv, uv_dx, uv_dy, edge_code, mode);
+		tex = path_edge(tex, uv, uv_dx, uv_dy, edge_code, turn);
 	}
 	tex = season_dry(season_spring_grass(tex));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
 	float wet = rain_wet * (n.y > 0.5 ? 1.0 : 0.35);

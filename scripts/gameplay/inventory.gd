@@ -244,6 +244,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # stained and dyed cloth stays apart (Dyes)
 	if Pickling.is_pickled(a) != Pickling.is_pickled(b):
 		return false   # pickled food stays apart from fresh (Pickling)
+	if str(a.get("hammered", "")) != str(b.get("hammered", "")):
+		return false   # cast pieces hammered under a trip hammer stay apart (Machines)
 	return _materials_key(a) == _materials_key(b)
 
 
@@ -554,7 +556,7 @@ static func label(st: Variant) -> String:
 			s += " (%s, mixed wood)" % Bundles.dryness_of(st)
 		elif not ItemDefs.by_material(st).is_empty():
 			s += " (%s)" % str(parts[0]["condition"]).replace("_", "-")   # the name says the stone already
-		elif not parts.is_empty():
+		elif not parts.is_empty() and not (Spoilage.is_spoiling(st) and str(parts[0]["condition"]) == "fresh"):
 			var md := GameData.material(parts[0]["material"])
 			s += " (%s %s)" % [parts[0]["condition"], (md.get("name", "") as String).get_slice(" ", 0).to_lower()]
 	if int(st["count"]) > 1:
@@ -564,6 +566,7 @@ static func label(st: Variant) -> String:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
 	if bool(st.get("hardened", false)):
 		s += " [fire-hardened]"
+	s += WoodFinish.tag(st)
 	if st.has("dur"):
 		s += " %d/%d" % [int(st["dur"]), Durability.max_of(st)]
 	if st.has("contents"):
@@ -575,7 +578,7 @@ static func label(st: Variant) -> String:
 	if st.has("lid"):
 		s += " (lidded)"
 	s += FirePots.tag(st)
-	s += Souring.tag(st) + Pickling.tag(st)
+	s += Souring.tag(st) + Pickling.tag(st) + Dairy.tag(st)
 	return s
 
 

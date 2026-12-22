@@ -613,6 +613,8 @@ static func id(state_name: String) -> int:
 static func id_of_saved(state_name: String) -> int:
 	if state_name.begins_with("chinked_dry_stone_"):   # renamed 2026-12-21 (Block, question 1403): the one block became moss and clay ones
 		state_name = "moss_packed_dry_stone_" + state_name.substr(18)
+	elif state_name.begins_with("chinked_log_wall"):   # renamed 2026-12-21 (Block, question 1772): a moss and a clay look for log wall seams
+		state_name = "moss_packed_log_wall" + state_name.substr(16)
 	var s := id(state_name)
 	var i := state_name.find("[")
 	if s < 0 and i < 0:

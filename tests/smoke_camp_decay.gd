@@ -41,7 +41,6 @@ static func run(t, site: Vector3i) -> void:
 
 	# Each state stamped on bare ground: the pieces that stand are exactly
 	# lean_to_blocks, the rest of the whole lean-to is air, and what stands holds.
-	var base := Vector3i(site.x, site.y + 1, site.z)
 	var g := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
 	var fwd := Vector3i(1, 0, 0)
 	var cols: Array = []

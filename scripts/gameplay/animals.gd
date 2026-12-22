@@ -350,15 +350,31 @@ const FAR_WILD_M := 40.0
 const FAR_WILD_STEP_S := 0.1
 
 
+## The F10 report's "animals" line in parts (Block, question 1920): the
+## benchmark's FrameTimes, recording only during its sweep. The "in the
+## steps" parts are inside the near and far steps' time, not added to it.
+const FT_SPAWN := "tick: animals: spawning (population checks)"
+const FT_TRACK := "tick: animals: players' speed and sneaking"
+const FT_NEAR := "tick: animals: near steps (every frame)"
+const FT_FAR := "tick: animals: far and calm steps (10 a second)"
+const FT_SENSES := "tick: animals: in the steps: senses (alarm distance, cover)"
+const FT_HERDS := "tick: animals: in the steps: herds"
+const FT_WOLVES := "tick: animals: in the steps: wolves and packs"
+const FT_PREDATORS := "tick: animals: in the steps: predators stalking"
+
+
 ## Step every animal by `dt` real seconds (capped). Called each frame.
 ## Animals far from every player (kept ones past FAR_KEPT_M, wild ones past
 ## FAR_WILD_M) bank the time and step FAR_STEP_S or FAR_WILD_STEP_S at a
 ## time, staggered by id so they don't all step at once.
 static func step_all(a: GameAuthority, dt: float) -> void:
 	dt = minf(dt, MAX_DT)
+	var t := Time.get_ticks_usec()
 	AnimalSenses.track(a, dt)
+	t = FrameTimes.lap(FT_TRACK, t)
 	var far: Dictionary = a.get_meta(FAR_META) if a.has_meta(FAR_META) else {}
 	var animals := a.entities.typed_shared("animal")
+	var timed := FrameTimes.recording()   # the F10 benchmark splits the steps by kind (question 1920)
 	for e in animals:
 		var id := int(e["id"])
 		if a.entities.get_entity(id).is_empty():
@@ -371,10 +387,18 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 				far[id] = acc
 				continue
 			far[id] = acc - step_s
+			if timed:
+				t = Time.get_ticks_usec()
 			step(a, e, step_s)
+			if timed:
+				FrameTimes.add(FT_FAR, t)
 			continue
 		far.erase(id)
+		if timed:
+			t = Time.get_ticks_usec()
 		step(a, e, dt)
+		if timed:
+			FrameTimes.add(FT_NEAR, t)
 	if far.size() > 64 and far.size() > animals.size():
 		for id in far.keys():
 			if a.entities.get_entity(int(id)).is_empty():
@@ -455,7 +479,9 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	if FireSpread.animal_flees(a, e, spec(e["species"]), dt):
 		return   # run from a spreading fire (Kyle, question 523)
 	if e["species"] == "wolf":
+		var tw := Time.get_ticks_usec()
 		_step_wolf(a, e, dt)
+		FrameTimes.add(FT_WOLVES, tw)
 		return
 	var s := spec(e["species"])
 	if bool(s.get("charge", false)) and _step_charge(a, e, s, dt):
@@ -463,14 +489,18 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	var pos: Vector3 = e["pos"]
 	var np := _nearest_player(a, pos)
 	var base := flee_distance(a, e) * AnimalBeds.lie_mult(e)
+	var ts := Time.get_ticks_usec()
 	var fd := AnimalSenses.alarm_distance(a, e, np[0], base) if np[0] >= 0 else 0.0
+	FrameTimes.add(FT_SENSES, ts)
 	var fleeing: bool = e["state"] == "flee"
 	if np[0] >= 0 and (float(np[1]) < fd or (fleeing and float(np[1]) < base * 1.8)):
 		var pp: Vector3 = a.players[np[0]]["pos"]
 		var hours := scare_hours(e)
 		if not fleeing:
 			scare(a, e, pp, hours)
+			var th := Time.get_ticks_usec()
 			AnimalGroups.alarm(a, e, pp, hours)
+			FrameTimes.add(FT_HERDS, th)
 		else:
 			e["threat"] = pp
 			e["scared_h"] = maxf(float(e.get("scared_h", 0.0)), a.clock.hours + hours)
@@ -489,7 +519,10 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		Predators._stop(a, e, 0.0)   # its hours are over: no more hunting tonight
 	if AnimalBeds.step(a, e, s, dt):
 		return
-	if active(e["species"], a.clock.hour_of_day()) and Predators.step(a, e, dt):
+	var tp := Time.get_ticks_usec()
+	var hunted := active(e["species"], a.clock.hour_of_day()) and Predators.step(a, e, dt)
+	FrameTimes.add(FT_PREDATORS, tp)
+	if hunted:
 		return
 	# Between the alarm distance and alert_mult times it, an active animal on
 	# land stops and watches the player: the hunter's cue to freeze.
@@ -507,8 +540,10 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	match e["state"]:
 		"idle":
 			if active(e["species"], a.clock.hour_of_day()) and a.clock.hours >= float(e["until_h"]):
+				var th := Time.get_ticks_usec()
 				var leads := AnimalGroups.leader_of(a, e).is_empty()
 				var back = AnimalGroups.herd_goal(a, e)
+				FrameTimes.add(FT_HERDS, th)
 				var route = null
 				var walk_in = WalkIns.pick(a, e) if back == null else null
 				if walk_in != null:
@@ -522,7 +557,9 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 				else:
 					var ang := _rand(e, a, SALT_WANDER) * TAU
 					var d := 2.0 + _rand(e, a, SALT_WANDER + 1) * 5.0
+					th = Time.get_ticks_usec()
 					var want := AnimalGroups.clamp_to_herd(a, e, pos + Vector3(cos(ang) * d, 0, sin(ang) * d))
+					FrameTimes.add(FT_HERDS, th)
 					# Only as far as it can really walk that way (no goals up a cliff).
 					var end = path_end(a, e, pos, want - pos)
 					e["goal"] = end if end != null else pos

@@ -20,6 +20,13 @@ const META := "survival_power_models"
 const RATE_S := 0.5
 ## How high a stamp is lifted before it drops, metres.
 const STAMP_LIFT := 0.2
+## How far a saw's sash travels, top to bottom (power_art.py's SAW_STROKE).
+const SAW_STROKE := 0.15
+## How far a mill bellows' top board rises and falls (power_art.py's BELLOWS_STROKE).
+const BELLOWS_STROKE := 0.16
+## How far a trip hammer's helve rocks, radians (power_art.py's TRIP_LIFT;
+## below 0 lifts the head).
+const TRIP_ROCK := -0.22
 ## A clutch's lever leans this far (radians) either way, and its sliding
 ## half stands back this far from the driving half's dogs when thrown out
 ## (power_art.py's LEVER_TILT and COLLAR_OUT).
@@ -89,14 +96,21 @@ static func _node(key: String, shadow: bool) -> MeshInstance3D:
 
 ## A moving part of `key` at `at` on its piece, turning on `axis` (or lifted
 ## `lift` metres, a stamp); its state goes into `rec`'s parts.
-static func _mover(rec: Dictionary, key: String, at: Vector3, axis: Vector3, lift := 0.0, off := 0.0) -> Node3D:
+static func _mover(rec: Dictionary, key: String, at: Vector3, axis: Vector3, lift := 0.0, off := 0.0, rock := 0.0) -> Node3D:
 	var n := Node3D.new()
 	n.name = key.replace(".", "_")
 	n.position = at
-	var s := SpinParts.part(key, part_mesh(key), axis, lift, off)
+	var s := SpinParts.part(key, part_mesh(key), axis, lift, off, rock)
 	n.add_child(s["node"])
 	(rec["parts"] as Array).append(s)
 	return n
+
+
+## The part-name suffix of a metal piece's turning part (".copper"), or "".
+static func _metal(e: Dictionary) -> String:
+	var it := str((e.get("stack", {}) as Dictionary).get("item", ""))
+	var key: String = {"gear": "gear.cog", "pulley": "pulley.wheel", "clutch": "clutch.rod"}.get(str(e.get("kind", "")), "shaft")
+	return ".copper" if it.begins_with("copper_") and has_part(key + ".copper") else ""
 
 
 ## Set a piece's speed, sending it to its parts only when it changed.
@@ -131,7 +145,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 		match str(e.get("kind", "")):
 			"gear":
 				frame.add_child(_node("gear.frame", true))
-				frame.add_child(_mover(rec, "gear.cog", pivot("gear.cog"), Vector3.UP))
+				frame.add_child(_mover(rec, "gear.cog" + _metal(e), pivot("gear.cog"), Vector3.UP))
 			"clutch":
 				# Thrown in, the sliding half's dogs sit between the driving
 				# half's and both shafts turn together; thrown out, the lever
@@ -142,9 +156,10 @@ func build(e: Dictionary, root: Node3D) -> void:
 				var drive := {"parts": [], "rate": 0.0}
 				var driven := {"parts": [], "rate": 0.0}
 				frame.add_child(_node("clutch.frame", true))
-				frame.add_child(_mover(drive, "clutch.rod", pivot("clutch.rod"), Vector3.RIGHT))
-				frame.add_child(_mover(driven, "clutch.shaft", pivot("clutch.shaft"), Vector3.RIGHT))
-				var collar := _mover(driven, "clutch.collar", pivot("clutch.collar"), Vector3.RIGHT)
+				var cu := _metal(e)
+				frame.add_child(_mover(drive, "clutch.rod" + cu, pivot("clutch.rod"), Vector3.RIGHT))
+				frame.add_child(_mover(driven, "clutch.shaft" + cu, pivot("clutch.shaft"), Vector3.RIGHT))
+				var collar := _mover(driven, "clutch.collar" + cu, pivot("clutch.collar"), Vector3.RIGHT)
 				frame.add_child(collar)
 				var lever := Node3D.new()
 				lever.name = "lever"
@@ -156,14 +171,14 @@ func build(e: Dictionary, root: Node3D) -> void:
 				_pose(rec)
 			"pulley":
 				frame.add_child(_node("bearings", true))
-				frame.add_child(_mover(rec, "pulley.wheel", pivot("pulley.wheel"), Vector3.RIGHT))
+				frame.add_child(_mover(rec, "pulley.wheel" + _metal(e), pivot("pulley.wheel"), Vector3.RIGHT))
 				if e.has("belt_stack") and e.has("belt_to"):
 					_belt(root, e)
 			_:
 				frame.add_child(_node("bearings", true))
-				frame.add_child(_mover(rec, "shaft", pivot("shaft"), Vector3.RIGHT))
+				frame.add_child(_mover(rec, "shaft" + _metal(e), pivot("shaft"), Vector3.RIGHT))
 	else:
-		frame.rotation.y = float(e.get("yaw", 0.0)) if str(e.get("kind", "")) == "rope_walk" else (-PI * 0.5 if str(e.get("axis", "x")) == "z" else 0.0)
+		frame.rotation.y = float(e.get("yaw", 0.0)) if str(e.get("kind", "")) in ["rope_walk", "bellows"] else (-PI * 0.5 if str(e.get("axis", "x")) == "z" else 0.0)
 		match str(e.get("kind", "")):
 			"stamp_mill":
 				frame.add_child(_node("stamp.frame", true))
@@ -171,6 +186,30 @@ func build(e: Dictionary, root: Node3D) -> void:
 				# Each cam lifts its stamp through part of a half turn, then lets it drop.
 				for k in 3:
 					frame.add_child(_mover(rec, "stamp.stem", pivot("stamp.stem") + Vector3(-0.3 + 0.3 * k, 0, 0), Vector3.RIGHT, STAMP_LIFT, float(k) * TAU / 3.0))
+			"saw":
+				# The crank turns and works the sash and its blade up and
+				# down; timber waiting in it lies on the carriage, half sawn.
+				frame.add_child(_node("saw.frame", true))
+				frame.add_child(_mover(rec, "saw.crank", pivot("saw.crank"), Vector3.RIGHT))
+				frame.add_child(_mover(rec, "saw.sash", pivot("saw.sash"), Vector3.RIGHT, -SAW_STROKE))
+				rec["loaded"] = Machines.loaded(e) > 0
+				if bool(rec["loaded"]):
+					var lg := _node("saw.log", true)
+					lg.position = pivot("saw.log")
+					frame.add_child(lg)
+			"bellows":
+				# The cams lift each top board in turn, half a turn apart,
+				# and its weight presses it down again.
+				frame.add_child(_node("bellows.frame", true))
+				frame.add_child(_mover(rec, "bellows.cams", pivot("bellows.cams"), Vector3.RIGHT))
+				for k in 2:
+					frame.add_child(_mover(rec, "bellows.top", pivot("bellows.top") + Vector3(-0.22 + 0.44 * k, 0, 0), Vector3.RIGHT, -BELLOWS_STROKE, float(k) * PI))
+			"trip_hammer":
+				# The cams press the helve's tail down twice a turn, lifting
+				# the head, and let it fall on the anvil.
+				frame.add_child(_node("trip.frame", true))
+				frame.add_child(_mover(rec, "trip.cams", pivot("trip.cams"), Vector3.RIGHT))
+				frame.add_child(_mover(rec, "trip.helve", pivot("trip.helve"), Vector3.RIGHT, 0.0, 0.0, TRIP_ROCK))
 			"thresher":
 				frame.add_child(_node("thresher.case", true))
 				frame.add_child(_mover(rec, "thresher.drum", pivot("thresher.drum"), Vector3.RIGHT))
@@ -232,6 +271,8 @@ func update(e: Dictionary) -> bool:
 	var id := int(e["id"])
 	if not _pieces.has(id) or Machines.is_machine(e) and str(e.get("kind", "")) == "rope_walk":
 		return false   # a rope walk's strands come and go with its load
+	if (_pieces[id] as Dictionary).has("loaded") and bool(_pieces[id]["loaded"]) != (Machines.loaded(e) > 0):
+		return false   # timber put on the saw's carriage or all sawn
 	if DriveTrain.is_drive(e):
 		var rec: Dictionary = _pieces[id]
 		if rec.has("sides"):

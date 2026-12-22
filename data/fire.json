@@ -208,7 +208,7 @@
 			"post": {"catch": 0.15, "hours": 2.0}, "beam": {"catch": 0.15, "hours": 2.0}, "rafter": {"catch": 0.2, "hours": 1.5},
 			"bough_roof": {"catch": 0.7, "hours": 0.3}, "bough_cap": {"catch": 0.7, "hours": 0.3}, "brush_wall": {"catch": 0.7, "hours": 0.4},
 			"pole_post": {"catch": 0.2, "hours": 1.0}, "daubed_wall": {"catch": 0.1, "hours": 1.0},
-			"log_wall": {"catch": 0.12, "hours": 3.0}, "chinked_log_wall": {"catch": 0.1, "hours": 3.0}},
+			"log_wall": {"catch": 0.12, "hours": 3.0}, "moss_packed_log_wall": {"catch": 0.1, "hours": 3.0}, "clay_packed_log_wall": {"catch": 0.08, "hours": 3.0}},
 		"woodpile": {"catch": 0.5, "green_catch": 0.1, "max_hours": 6.0},
 		"items": {"categories": ["wood", "fibre"], "catch": 0.6, "green_catch": 0.15, "hours": 0.2},
 		"tree": {"catch": 0.12, "hours": 1.5, "flame_m": 3.0,

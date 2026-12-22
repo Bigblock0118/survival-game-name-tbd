@@ -488,7 +488,8 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
   Built on branch `claude/linseed-press`, stacked on the flax branch (`Juicing.takes`/`pressable`, `JuicePress`; `docs/design/juicing.md`): flax seed pressed in threes into linseed oil and a seed cake, the oil burning in a set-down lamp like rendered fat.
   Not built: apples and cider (no fruit trees yet; the press takes any item with `strains_into`), beech nuts (no beech trees yet), oil as a paint binder or wood finish.
   Decided by Block (2026-12-21, `docs/questions/q1756-oil-seeds.md`): beech trees and their nuts come with the next tree pass (question 1756).
-  Next (decided by Block, 2026-12-21, not built yet): linseed oil is also a wood and tool finish against rot and wet (question 1757); a flax harvest gives more seed back, so a plot gives enough oil for a lamp (question 1758); seed cake is also feed for kept goats and sheep (question 1759).
+  Decided by Block (2026-12-21) and built on branch `claude/project-thread-h6ca0a`: linseed oil is also a wood and tool finish against rot and wet (question 1757: `WoodFinish`, oiled wooden and hafted tools wear slower for a while; wooden tools only, Block, question 1880 (b)); a flax plot gives 10 seed back, enough for a lamp's worth of oil and one to sow (question 1758); seed cake is also feed for kept goats and sheep (question 1759).
+  Not built: a finish for weirs, posts, walls and roofs, which waits for a rot system (Block, question 1880 (b)).
 - **Stained and dyed cloth (decided by Block, 2026-12-21: question 1496, straining stains the cloth red or purple, which counts as a dyed cloth; questions 1463 and 1497 (c), berry juice as a cloth dye and a paint, and jam):**
   Built on branch `claude/stained-cloth-dye` (`Dyes`; `docs/design/dyes.md`): straining mash through a cloth stains it, and cloth and cloth garments dipped in a set-down vessel of berry juice come out dyed; both show in the icon, on the ground and worn.
   Open questions 1750 to 1752 (`docs/questions/q1750-dyes.md`).
@@ -510,4 +511,13 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
   All are used with a right-click like food (through `request_eat`); the HUD shows "Mending" and "Aches eased" badges; the F6 list has a "Remedies" group; the field guide has a "Healing remedies" page.
   Herbs don't wilt (Block, question 272).
   Still open: poisonous look-alikes (water hemlock beside wild carrot, death camas beside wild onion), and question 270.
-- **Suggested (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330):** autumn mushrooms with a dangerous look-alike, such as chanterelle and cep beside death cap or fly agaric, told apart through the field guide (Vintage Story has edible and poisonous mushrooms); crab apple and sloe beside the planned berries.
+- **Suggested (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330):** crab apple and sloe beside the planned berries.
+- **Mushrooms and food poisoning (chosen by Block, 2026-12-22, from the Vintage Story comparison; first draft built on `claude/project-thread-d1vndz`, draft pull request; design in `docs/design/mushrooms-and-poisoning.md`).**
+  **Decided (Block, question 2020):** four look-alike pairs: field mushroom and death cap, chanterelle and false chanterelle, cep and fly agaric, morel and false morel (spring); stands show only in their season.
+  **Decided (Block, question 2021):** fully realistic: one death cap can kill, unless charcoal powder is swallowed before the sickness starts; the sickness comes hours after eating, with a false recovery before the end.
+  **Decided (Block, question 2022):** a mushroom goes by its look ("Pale gilled mushroom") until the player studies a raw one in hand (I) or eats one; each player learns for themselves.
+  **Decided (Block, question 2023):** cooking helps only some: the death cap stays deadly, boiling makes fly agaric and false morel milder, morels are safe only cooked.
+  **Decided (Block, question 2024):** one illness system for all: spoiled food, raw shellfish, snails and elderberries, pond water and mushrooms all make you ill some hours later, with vomiting, at the same totals as before.
+  Built: all of the above, the field guide's "Mushrooms" and "Food poisoning" pages with a look-alike picture, voxel art for stands and items.
+  Waiting on Block's OK of the art previews (project files `previews/mushrooms/`) before the pull request is marked ready.
+  Still open: questions 2025 to 2029 (drying, teaching in co-op, fly agaric's effects, tall grass over hidden stands, more mushrooms).

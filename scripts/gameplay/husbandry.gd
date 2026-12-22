@@ -639,7 +639,9 @@ static func milk(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	var have := float(e.get("milk_l", 0.0))
 	if have < 0.05:
 		return a._fail(pid, "The %s has been milked dry. It makes more while it's well fed." % nm)
+	var had := Liquids.amount(st)
 	var got := Liquids.add(st, "milk", have)
+	Dairy.on_milked(st, had, got)   # fresh milk shares out the old milk's age (question 420)
 	if got <= 0.0:
 		return a._fail(pid, "The %s is full." % ItemDefs.item_name(st["item"]).to_lower())
 	e["milk_l"] = have - got

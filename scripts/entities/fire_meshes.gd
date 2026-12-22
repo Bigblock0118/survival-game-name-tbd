@@ -375,7 +375,7 @@ static func _fire_light(ev: EntityViews, e: Dictionary, root: Node3D, stage: Str
 	light.shadow_enabled = ev.light_shadows
 	light.shadow_blur = 2.0
 	light.add_to_group(EntityViews.FIRELIGHT_GROUP)
-	light.position.y = 0.5
+	light.position.y = CookViews.light_y(e)
 	root.add_child(light)
 	# Flicker: a loop of small random changes in brightness (look only).
 	var base := light.light_energy

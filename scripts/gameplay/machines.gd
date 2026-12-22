@@ -15,7 +15,27 @@ extends RefCounted
 ## - the rope walk (Block, question 1522): a jack at the head of a clear
 ##   straight walk twists the strands as they are walked out and lays them
 ##   into twine or rope ("lays" in data/survival.json "machines"); the longer
-##   the walk, the more it lays at a time.
+##   the walk, the more it lays at a time;
+## - the saw mill (Block, question 1473: a water-powered saw for planks): a
+##   crank works a sash saw up and down, and raw timber ("saws_into") rides
+##   through it into planks of the same wood;
+## - the trip hammer (Block, question 1473; Block, 2026-12-22: it both
+##   crushes ore and hammers copper): cams press a long helve's tail down and
+##   let its stone head fall on an anvil; it crushes what the stamp mill does
+##   ("crushes_into"), and re-edges a worn copper tool put on its anvil as the
+##   tool's hand re-edge does (its "reedge_" repair recipe: durability back,
+##   the copper hammered harder, brittle past brittle_over; `_reedged`);
+##   it draws a copper ingot into a bar and beats a bar into sheet (each
+##   item's "draws_into"; Block, question 1901 (b); `drawn`); and it does
+##   the opening hammer stages of a cast piece's recipe, so its maker starts
+##   past them (Block, question 1901 (c); `hammered`, `start_hammered`);
+## - the mill bellows (Block, question 1473: bellows for furnaces): cams on
+##   its shaft work two leather bellows in turn, and while it turns it keeps
+##   the fire or furnace in front of its nozzles blasting as hand pumping
+##   does (`Smelting.blasting`), topped up to keep_h ahead, so a furnace
+##   holds its heat with no one at the bellows. It takes nothing in, asks for
+##   power only while that fire burns (`lit`, read in its step), and takes
+##   its power from the ends of its cam shaft, across the way it blows.
 ## A machine takes its power from a shaft, gear box, pulley or mill beside
 ## it (`ports`), asks for up to its kind's max_w while it has work, stalls
 ## below min_w, and does a batch whenever kj_per_kg of work a kilogram of
@@ -27,10 +47,11 @@ extends RefCounted
 ## stack, or {}), "mid" (threshed grain waiting for the fan, or {}), "work"
 ## (joules into the current batch), "done" (stacks made), "w" (watts reaching
 ## it, for the look and the target box), and for a rope walk "walk" (metres
-## of clear walk)}. Host only; clients draw the replicated entity.
+## of clear walk), and for the bellows "lit" (a fire burns in front of it)}.
+## Host only; clients draw the replicated entity.
 
 const TYPE := "machine"
-const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk"}
+const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer"}
 
 
 static func cfg(kind := "") -> Dictionary:
@@ -47,7 +68,7 @@ static func is_machine(e: Dictionary) -> bool:
 
 
 static func kind_name(kind: String) -> String:
-	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope walk"}.get(kind, "Machine")
+	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope walk", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer"}.get(kind, "Machine")
 
 
 static func loaded(e: Dictionary) -> int:
@@ -55,19 +76,21 @@ static func loaded(e: Dictionary) -> int:
 
 
 ## The sides a machine takes its power from: all four, but a rope walk's
-## jack not from its walk.
+## jack not from its walk, and the bellows only from the ends of their cam
+## shaft (across the way they blow).
 static func ports(e: Dictionary) -> Array:
-	if str(e.get("kind", "")) != "rope_walk":
+	var kind := str(e.get("kind", ""))
+	if kind != "rope_walk" and kind != "bellows":
 		return DriveTrain.DIRS
 	var w := walk_dir(e)
 	var out := []
 	for d in DriveTrain.DIRS:
-		if d != w:
+		if d != w and (kind == "rope_walk" or d != -w):
 			out.append(d)
 	return out
 
 
-## The way a rope walk runs from its jack, as a block step.
+## The way a rope walk runs from its jack, or the bellows blow, as a block step.
 static func walk_dir(e: Dictionary) -> Vector2i:
 	var yaw := float(e.get("yaw", 0.0))
 	var v := Vector2(sin(yaw), cos(yaw))
@@ -79,6 +102,9 @@ static func walk_dir(e: Dictionary) -> Vector2i:
 ## [min_w, max_w] the machine asks for: its kind's numbers while it has a
 ## batch it can do, nothing when idle (thrown out of gear).
 static func demand(e: Dictionary) -> Array:
+	if str(e.get("kind", "")) == "bellows" and bool(e.get("lit", false)):
+		var bc := cfg("bellows")
+		return [float(bc.get("min_w", 20.0)), float(bc.get("max_w", 250.0))]
 	if batch(e).is_empty():
 		return [0.0, 0.0]
 	var c := cfg(str(e.get("kind", "")))
@@ -97,7 +123,90 @@ static func entry(kind: String, item_id: String) -> Dictionary:
 			return d.get("winnows_into", {})
 		"rope_walk":
 			return (cfg("rope_walk").get("lays", {}) as Dictionary).get(item_id, {})
+		"saw":
+			return d.get("saws_into", {})
+		"trip_hammer":
+			if d.has("crushes_into"):
+				return d["crushes_into"]
+			if d.has("draws_into"):
+				return d["draws_into"]
+			var rid := reedge_recipe(item_id)
+			if rid != "":
+				return {"item": item_id, "count": 1, "takes": 1, "reedge": rid}
+			var hr := hammer_recipe(item_id)
+			return {} if hr == "" else {"item": item_id, "count": 1, "takes": 1, "hammer": hr}
 	return {}
+
+
+## The repair recipe that re-edges copper tool `item_id` with a hammer
+## ("reedge_<id>"), or "".
+static func reedge_recipe(item_id: String) -> String:
+	var rid := "reedge_" + item_id
+	var r := GameData.recipe(rid)
+	if r.is_empty() or str(r.get("kind", "")) != "repair" or str(r.get("input", "")) != item_id or str(r.get("skill", "")) != "hammer":
+		return ""
+	return rid
+
+
+## The recipe whose opening hammer stages the trip hammer can do for a cast
+## copper piece `item_id` (Block, question 1901 (c)): the one thing made from
+## it (repairs aside), when that begins with hammering and nothing added; "".
+static func hammer_recipe(item_id: String) -> String:
+	if not ColdWork._has_metal(item_id):
+		return ""
+	var found := ""
+	for rid in GameData.recipes_for_input(item_id):
+		if str(GameData.recipe(rid).get("kind", "")) == "repair":
+			continue
+		if found != "":
+			return ""   # more than one thing to make from it: the smith chooses by hand
+		found = rid
+	if found == "" or int(hammer_stages(found)[0]) == 0:
+		return ""
+	return found
+
+
+## The opening stages of recipe `rid` that are only hammering:
+## [how many, the blows among them that work the copper harder].
+static func hammer_stages(rid: String) -> Array:
+	var n := 0
+	var blows := 0
+	for sg: Dictionary in Crafting.stages(GameData.recipe(rid)):
+		if str(sg.get("tool", "")) != "hammer" or not (sg.get("uses", {}) as Dictionary).is_empty() or bool(sg.get("optional", false)):
+			break
+		n += 1
+		if bool(sg.get("work", false)):
+			blows += int(sg.get("hits", 1))
+	return [n, blows]
+
+
+## A cast piece back from the trip hammer with its recipe's hammer stages
+## done (`hammered`: the recipe; `hammer_tq`: the machine's quality, as a
+## hammer's would count; `work`: the blows, as by hand).
+static func hammered(st: Dictionary, rid: String, tq: float) -> Dictionary:
+	var out := st.duplicate(true)
+	if str(out.get("hammered", "")) == rid:
+		return out
+	out["hammered"] = rid
+	out["hammer_tq"] = tq
+	out["work"] = int(out.get("work", 0)) + int(hammer_stages(rid)[1])
+	return out
+
+
+## A workpiece made from a hammered piece starts past the stages the trip
+## hammer did (Crafting.choose, before any work).
+static func start_hammered(wp: Dictionary, rid: String) -> void:
+	var src: Dictionary = wp.get("src", {})
+	if str(src.get("hammered", "")) != rid:
+		return
+	var n := int(hammer_stages(rid)[0])
+	wp["stage"] = n
+	wp["hits"] = 0
+	wp["work"] = int(src.get("work", 0))
+	var tq := []
+	for _i in n:
+		tq.append(float(src.get("hammer_tq", 50.0)))
+	wp["stage_tq"] = tq
 
 
 static func accepts(kind: String, item_id: String) -> bool:
@@ -136,6 +245,10 @@ static func batch(e: Dictionary) -> Dictionary:
 	if kind == "thresher" and not GameData.item(str(load["item"])).has("threshes_into"):
 		share = float(c.get("fan_share", 0.2))   # already threshed: only the fan works
 	var j := kg * float(c.get("kj_per_kg", 50.0)) * 1000.0 * share + float(c.get("lay_kj", 0.0)) * 1000.0
+	if en.has("reedge") or en.has("hammer"):
+		j = float(c.get("reedge_kj", 30.0)) * 1000.0
+	elif kind == "trip_hammer" and GameData.item(str(load["item"])).has("draws_into"):
+		j = float(c.get("draw_kj", 40.0)) * 1000.0 * sets
 	return {"takes": takes * sets, "sets": sets, "joules": maxf(1.0, j), "entry": en}
 
 
@@ -147,6 +260,8 @@ static func batch(e: Dictionary) -> Dictionary:
 static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool:
 	if hours <= 0.0:
 		return false
+	if str(e.get("kind", "")) == "bellows":
+		return _blow(a, id, e, hours)
 	Mortars.step_food(a, e, hours, a.clock.hours)   # grain waiting keeps spoiling
 	if batch(e).is_empty():
 		if float(e.get("w", 0.0)) != 0.0:
@@ -178,6 +293,80 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 	return shown or made > 0
 
 
+## Copper stock drawn under the trip hammer (Block, question 1901 (b): an
+## ingot into a bar, a bar into sheet): the same metal at the same quality,
+## hammered work-hardened.
+static func drawn(st: Dictionary, item_id: String) -> Dictionary:
+	var mp := ColdWork.metal_part(st)
+	var mat := str(mp.get("material", "copper"))
+	return Quality.make_stack(item_id, 1, [{"material": "copper" if mat == "" else mat, "condition": "work_hardened", "q": clampf(float(st.get("q", 1.0)), 1.0, 100.0)}])
+
+
+## A copper tool re-edged under the trip hammer as by hand (recipe `rid`):
+## durability back with the recipe's quality loss, and the copper hammered
+## harder by the blows of its "work" stages (ColdWork), brittle past its
+## brittle_over until it is annealed.
+static func _reedged(st: Dictionary, rid: String) -> Dictionary:
+	var r := GameData.recipe(rid)
+	var out := Crafting.repaired(st, float(r.get("quality_loss", 0.0)))
+	var blows := 0
+	for sg: Dictionary in Crafting.stages(r):
+		if bool(sg.get("work", false)):
+			blows += int(sg.get("hits", 1))
+	var work := int(st.get("work", 0)) + blows
+	var cond := ColdWork.condition_for(work, str(ColdWork.metal_part(st).get("condition", "")) == "annealed")
+	out["work"] = work
+	for p in (out.get("state", {}) as Dictionary).get("parts", []):
+		if GameData.material(str(p.get("material", ""))).get("category", "") == "metal":
+			p["condition"] = cond
+	if cond == "brittle":
+		out["q"] = maxf(1.0, float(out["q"]) * (1.0 - float(ColdWork.cfg().get("brittle_loss", 0.12))))
+	return out
+
+
+## The bellows' step: note whether a fire burns in front of them, and while
+## the power reaching them keeps them working, keep that fire's blast up to
+## keep_h ahead (as four pumps by hand would).
+static func _blow(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool:
+	var f := fire_in_front(a, e)
+	var lit := not f.is_empty() and str(f["stage"]) in ["kindling", "fuel", "embers"]
+	var shown := lit != bool(e.get("lit", false))
+	e["lit"] = lit
+	if not lit:
+		if float(e.get("w", 0.0)) != 0.0:
+			e["w"] = 0.0
+			shown = true
+		return shown
+	var joules := DriveTrain.energy_j(a, id, hours)
+	var old := float(e.get("w", 0.0))
+	var w := DriveTrain.share_now(a, id)
+	e["w"] = w
+	shown = shown or (w > 0.0) != (old > 0.0) or absf(w - old) > float(Mills.cfg().get("redraw_share", 0.2)) * maxf(old, 1.0)
+	if joules > 0.0 or w > 0.0:
+		var now := a.clock.hours
+		var until := now + float(cfg("bellows").get("keep_h", 0.32))
+		if float(f.get("blast_until", 0.0)) < until - 0.01:
+			f["blast_until"] = until
+			a.entities.changed(int(f["id"]))
+	return shown
+
+
+## The fire (or furnace) the bellows' nozzles blow into: the one on the
+## block in front of them, or {}.
+static func fire_in_front(a: GameAuthority, e: Dictionary) -> Dictionary:
+	var d := walk_dir(e)
+	var p: Vector3 = e["pos"]
+	var at := Vector3(floorf(p.x) + d.x + 0.5, p.y, floorf(p.z) + d.y + 0.5)
+	var best := {}
+	var best_d := INF
+	for f: Dictionary in a.entities.near(at, 0.9, "fire"):
+		var dd := absf(float((f["pos"] as Vector3).y) - p.y)
+		if dd < 1.0 and dd < best_d:
+			best_d = dd
+			best = f
+	return best
+
+
 static func _do_batch(e: Dictionary, b: Dictionary) -> void:
 	var load: Dictionary = e["load"]
 	var one := Inventory._piece(load, 1)
@@ -188,8 +377,19 @@ static func _do_batch(e: Dictionary, b: Dictionary) -> void:
 	var kind := str(e.get("kind", ""))
 	var n := int(en.get("count", 1)) * int(b["sets"])
 	var out := {}
+	if en.has("reedge"):
+		Mortars._put_done(e, _reedged(one, str(en["reedge"])))
+		return
+	if en.has("hammer"):
+		Mortars._put_done(e, hammered(one, str(en["hammer"]), float((e.get("stack", {}) as Dictionary).get("q", 50.0))))
+		return
+	if kind == "trip_hammer" and GameData.item(str(one["item"])).has("draws_into"):
+		Mortars._put_done(e, drawn(one, str(en["item"])))
+		return
 	if kind == "rope_walk":
 		out = Quality.make_stack(str(en["item"]), n, [{"material": _fibre(one), "condition": _fibre_condition(one)}])
+	elif kind == "saw":
+		out = Quality.make_stack(str(en["item"]), n, [{"material": _fibre(one), "condition": _wood_condition(one)}])   # planks of the timber's wood
 	else:
 		out = Quality.make_stack(str(en["item"]), n)
 	if Spoilage.is_spoiling(one) and Spoilage.perishable(str(en["item"])):
@@ -262,6 +462,15 @@ static func _fibre_condition(st: Dictionary) -> String:
 	return "retted"
 
 
+## The condition of the wood a piece of timber is (green, seasoned...).
+static func _wood_condition(st: Dictionary) -> String:
+	var parts: Array = (st.get("state", {}) as Dictionary).get("parts", [])
+	if not parts.is_empty():
+		return str((parts[0] as Dictionary).get("condition", "green"))
+	var defs: Array = GameData.item(str(st["item"])).get("parts", [])
+	return str((defs[0] as Dictionary).get("default_condition", "green")) if not defs.is_empty() else "green"
+
+
 # --- placing -------------------------------------------------------------
 
 ## Right-click a machine item onto the top of the ground or a floor.
@@ -291,8 +500,15 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		return a._fail(pid, "There's something there already.")
 	var look: Vector3 = pos - (a.players[pid]["pos"] as Vector3)
 	var yaw := atan2(look.x, look.z)
+	if kind == "bellows":
+		yaw = _face_fire(a, pos, look)
+		if is_nan(yaw):
+			return a._fail(pid, "Set the bellows down beside a fire or furnace: the nozzles blow into the block in front of them.")
 	var e := {"type": TYPE, "kind": kind, "pos": pos, "yaw": yaw, "load": {}, "mid": {}, "work": 0.0, "done": [], "w": 0.0}
-	if kind != "rope_walk":
+	if kind == "bellows":
+		e["axis"] = "x" if absf(sin(yaw)) < 0.5 else "z"   # the cam shaft runs across the way they blow
+		e["lit"] = false
+	elif kind != "rope_walk":
 		e["axis"] = DriveTrain.choose_axis(a, pid, c, pos)   # its shaft lines up with the drive beside it
 	if kind == "rope_walk":
 		e["yaw"] = _snap_yaw(yaw)
@@ -307,10 +523,33 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var net := DriveTrain.net_for(a, id)
 	var linked := not net.is_empty() and not (net["sources"] as Array).is_empty()
 	var line := "You set the %s down." % kind_name(kind).to_lower()
+	if kind == "bellows":
+		line = "You set the bellows down with their nozzles to the fire."
 	if kind == "rope_walk":
 		line = "You set the frame at the head of a %s walk: it lays %d at a time." % [Units.length(float(e["walk"]), 0), lays_at_once(float(e["walk"]))]
 	a.feedback.emit(pid, line + (" It's in gear with the mill's drive." if linked else " Join it to a mill with a shaft, gear box or belt."))
 	return {"ok": true, "action": "set_machine", "id": id, "kind": kind, "linked": linked}
+
+
+## The yaw that points bellows at `pos` into a fire on a block beside it,
+## the one most in the way the player looks; NAN when there is none.
+static func _face_fire(a: GameAuthority, pos: Vector3, look: Vector3) -> float:
+	var lv := Vector2(look.x, look.z).normalized()
+	var best := NAN
+	var best_dot := -INF
+	for d: Vector2i in DriveTrain.DIRS:
+		var at := Vector3(floorf(pos.x) + d.x + 0.5, pos.y, floorf(pos.z) + d.y + 0.5)
+		var found := false
+		for f: Dictionary in a.entities.near(at, 0.9, "fire"):
+			if absf(float((f["pos"] as Vector3).y) - pos.y) < 1.0:
+				found = true
+		if not found:
+			continue
+		var dot := Vector2(d).dot(lv)
+		if dot > best_dot:
+			best_dot = dot
+			best = atan2(float(d.x), float(d.y))
+	return best
 
 
 static func _snap_yaw(yaw: float) -> float:
@@ -418,6 +657,12 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	out.append(kind_name(kind))
 	var w := float(e.get("w", 0.0))
 	out.append("working, %s reaching it" % Units.power(w) if w > 0.0 else "still: no power reaching it")
+	if kind == "bellows":
+		if w > 0.0:
+			out[1] = "blowing, %s reaching it" % Units.power(w)
+		elif not bool(e.get("lit", false)):
+			out[1] = "still: no fire burning in front of it"
+		return out
 	if kind == "rope_walk":
 		out.append("%s walk, %d at a time" % [Units.length(float(e.get("walk", 0.0)), 0), lays_at_once(float(e.get("walk", 0.0)))])
 	var load: Dictionary = e.get("load", {})

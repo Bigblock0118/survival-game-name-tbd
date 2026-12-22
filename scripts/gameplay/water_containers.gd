@@ -92,8 +92,6 @@ static func drink(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		a.feedback.emit(pid, brew)
 	elif food != "":
 		a.feedback.emit(pid, food)
-	var ill := UnsafeWater.sip(v, unsafe)
-	if ill != "":
-		a.feedback.emit(pid, ill)
+	UnsafeWater.sip(v, unsafe)   # any sickness shows hours later (question 2024)
 	a.inventory_changed.emit(pid)
 	return {"ok": true, "action": "drink", "water": float(v["water"]), "left_l": water_l(st), "position": a.players[pid]["pos"]}

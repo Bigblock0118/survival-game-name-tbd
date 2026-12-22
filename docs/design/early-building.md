@@ -45,12 +45,14 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
   It is an entry with `cell: true` in the item's `finish` list, so `WallFinishes` works on the aimed 0.5 m cell instead of the whole piece; packed cells are collected like dry stone and give the rubble back, the moss or daub is lost.
   Raw clay isn't packing: daub (clay worked with chopped grass) is, as for a log wall.
   A save from the first version (`chinked_dry_stone_<rock>`) loads as moss-packed (`BlockRegistry.id_of_saved`).
+  The moss is drawn aged, faded straw-brown and grey with only a trace of green, since moss loses its green once placed (Block, 2026-12-21, on the log wall seam preview).
 
-## Daub and chinking (`WallFinishes`)
+## Daub and packing (`WallFinishes`)
 
 - An item's `finish` list names a block type it goes onto, what that becomes and how many one block takes.
   Daub (recipe `daub`: 2 clay and 4 chopped grass make 2) right-clicked onto a wattle panel, 2 a panel, makes daubed wattle (`daubed_wall`, insulation 0.55 against wattle's 0.2).
-- A wall log (recipe `wall_log`, hewn from raw timber) stands as `log_wall` (insulation 0.45); 2 sphagnum or 1 daub packs it (`chinked_log_wall`, 0.7).
+- A wall log (recipe `wall_log`, hewn from raw timber) stands as `log_wall` (insulation 0.45); 2 sphagnum pack it as `moss_packed_log_wall`, 1 daub as `clay_packed_log_wall` (both 0.7), two looks for the filled seams (Block, 2026-12-21, question 1772): an aged moss cushion bulging from the seam, or a smoothed band of tan daub with chopped grass in it.
+  A save from before the two looks (`chinked_log_wall`) loads as moss-packed (`BlockRegistry.id_of_saved`).
 - The piece keeps its facing, inset and placed item, so taking it down gives back the wattle panel or wall log; the daub or moss is lost.
 
 ## Cob
@@ -61,9 +63,9 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 
 ## Art
 
-- Block faces: `assets/textures/blocks/` bough, bough_end, brush_wall, pole_side, daub, log_wall, log_wall_chinked, log_wall_top, dry_stone_<rock>, packed_gravel, cob; made by `early_building_tex.py` in the art generator folder.
+- Block faces: `assets/textures/blocks/` bough, bough_end, brush_wall, pole_side, daub, log_wall, log_wall_top, dry_stone_<rock>, packed_gravel, cob; made by `early_building_tex.py` in the art generator folder; log_wall_moss and log_wall_clay by `log_wall_packed_tex.py` (the same logs as log_wall).
 - Icons and ground models: boughs, brush wall, pole upright, daub, cob, wall log, tamping rammer (`rammer_voxel.py`), from `early_building_voxel.py` (exported into `assets/models/voxel_items.json` by `export_voxel_items.py`).
-- Previews shown to Block: `previews/tamping-rammer/tamping_rammer_v1.png` (the rammer, approved 2026-12-21), `previews/early-building/early_building_v1.png` and `early_building_v2_sand_gravel_obsidian.png` in the project files.
+- Previews shown to Block: `previews/log-wall-seams/log_wall_seams_v2.png` (approved 2026-12-21, after v1's green moss was aged at his ask) and `dry_stone_moss_aged_v1.png`, `previews/tamping-rammer/tamping_rammer_v1.png` (the rammer, approved 2026-12-21), `previews/early-building/early_building_v1.png` and `early_building_v2_sand_gravel_obsidian.png` in the project files.
 
 ## Not built yet
 
