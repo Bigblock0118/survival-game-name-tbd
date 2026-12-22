@@ -55,4 +55,5 @@ Block asked for the split on 2026-12-21 (bug-check ranking): same strings, same 
 `tests/smoke_target_hints.gd` looks at 58 targets (water, ground in several materials, beds, tilled soil, and every entity type in a few states) with up to 44 different things held, and compares a hash of each answer with `tests/golden/target_hints.txt` (1,748 looks).
 The golden file was written from the old `main.gd` code before the split, and the new code matched every look.
 When a hint changes on purpose, write the file again (`-- --only=smoke_target_hints --write-target-hints-golden`) and look at what changed; `--dump-target-hints=/tmp/now.txt` writes every answer in full, to diff one run against another.
+The step starts from the same state whichever steps ran before it (it must pass alone and in its shard): it pins the meters, the clock, entity ids, the wild bee range and, since 2026-12-22, the player's remembered craft choices (`CraftChoices.LAST_KEY`), which the "(likely: ...)" guess on the right-click line follows.
 Add a target to `_targets` when you add a hint for something it doesn't cover yet.
