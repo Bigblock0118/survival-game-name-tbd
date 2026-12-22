@@ -137,6 +137,11 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 					die(a, pid, ev["cause"])
 					live.erase(pid)
 					break
+				if ev["kind"] == "learn":
+					# The sickness tells you what that mushroom was (question 2022).
+					if Mushrooms.learn(a, pid, str(ev["fungus"])):
+						a.feedback.emit(pid, "That was %s: you'll know it again." % ("a " + str(GameData.item(str(ev["fungus"]))["name"]).to_lower()))
+					continue
 				a.feedback.emit(pid, ev["text"])
 			if live.has(pid):
 				GearWear.step(a, pid, step, act)
@@ -284,10 +289,8 @@ static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	a.players[pid]["last_sip"] = now
 	Survival.drink(v)
 	var unsafe := UnsafeWater.is_unsafe(a.world, mc.x >> 1, mc.z >> 1)
-	var ill := UnsafeWater.sip(v, unsafe)
-	if ill != "":
-		a.feedback.emit(pid, ill)
-	return {"ok": true, "action": "drink", "water": float(v["water"]), "unsafe": unsafe, "ill": ill != ""}
+	UnsafeWater.sip(v, unsafe)   # any sickness shows hours later (question 2024)
+	return {"ok": true, "action": "drink", "water": float(v["water"]), "unsafe": unsafe}
 
 
 ## Eat one portion of the food in slot `addr` ("" = the selected hotbar slot).
@@ -310,23 +313,20 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, why)
 	var worth := Spoilage.worth(st)
 	var bad := Spoilage.spoiled(st)
-	var name := Spoilage.display_name(st, ItemDefs.item_name(item)).to_lower()
+	var name := Spoilage.display_name(st, Mushrooms.name_for(a, pid, item) if Mushrooms.is_mushroom(item) else ItemDefs.item_name(item)).to_lower()
 	Inventory.remove(a.inventory(pid), addr, 1)
 	Survival.eat(v, item, worth)
 	var kcal := float(Survival.food_of(item)["kcal"]) * worth
 	if bad > 0.0:
-		# Partly spoiled and not boiled: it makes you ill and leaves you
-		# hungrier (decided by Block).
-		var sp := Spoilage.cfg()
-		Survival.hurt(v, float(sp["health_loss"]) * bad)
-		var lost := float(sp["kcal_loss"]) * bad
-		v["kcal"] = maxf(0.0, float(v["kcal"]) - lost)
-		kcal -= lost
+		# Partly spoiled and not boiled: it makes you ill (decided by Block),
+		# some hours later (food poisoning, Block, question 2024).
+		FoodPoisoning.start(v, "spoiled", bad, item)
 	a.inventory_changed.emit(pid)
 	var msg := "You eat the %s (%+d kcal)." % [name, roundi(kcal)]
 	if bad > 0.0:
-		msg += "  It was going off: your stomach turns (health %d). Boil spoiling food to make it safe." % roundi(Survival.health(v))
+		msg += "  It tastes off."
 	msg += WildFoods.after_eating(a, pid, v, item)
+	msg += Mushrooms.after_eating(a, pid, v, item)
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "eat", "item": item, "spoiled": bad}
 

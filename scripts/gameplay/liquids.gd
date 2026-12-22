@@ -92,6 +92,7 @@ static func empty(st: Dictionary) -> void:
 	for k in AGE_KEYS:
 		st.erase(k)   # when the sap was drawn or the juice pressed (they ferment by it)
 	st.erase(Souring.AIR_KEY)   # hours open to the air (Souring)
+	st.erase(Dairy.AGE_KEY)   # how far milk has gone toward souring (Dairy)
 	for k in BREW_KEYS:
 		st.erase(k)
 
@@ -139,11 +140,13 @@ static func transfer(from: Dictionary, to: Dictionary, litres: float = -1.0) -> 
 		if from.has(age):
 			var had := amount(to) if not was_empty else 0.0
 			to[age] = (float(to.get(age, from[age])) * had + float(from[age]) * moved) / maxf(had + moved, 0.0001)
-	if from.has(Souring.AIR_KEY) or to.has(Souring.AIR_KEY):   # hours open to the air, mixed by litres (Souring)
-		var had_l := amount(to) if not was_empty else 0.0
-		var mixed := (float(to.get(Souring.AIR_KEY, 0.0)) * had_l + float(from.get(Souring.AIR_KEY, 0.0)) * moved) / maxf(had_l + moved, 0.0001)
-		if mixed > 0.0:
-			to[Souring.AIR_KEY] = mixed
+	# Hours open to the air (Souring) and milk's age (Dairy), mixed by litres; none counts as 0.
+	for hk in [Souring.AIR_KEY, Dairy.AGE_KEY]:
+		if from.has(hk) or to.has(hk):
+			var had_l := amount(to) if not was_empty else 0.0
+			var mixed := (float(to.get(hk, 0.0)) * had_l + float(from.get(hk, 0.0)) * moved) / maxf(had_l + moved, 0.0001)
+			if mixed > 0.0:
+				to[hk] = mixed
 	for key in SHARED_KEYS:   # what's dissolved in it goes along, by share
 		if not from.has(key):
 			continue

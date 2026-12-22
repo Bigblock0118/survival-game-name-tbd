@@ -161,7 +161,8 @@ static func _far_kept(t, site: Vector3i) -> void:
 		e["state"] = "walk"
 		e["goal"] = start + Vector3(0, 0, 3.0)
 		e.erase("prog")
-		a.remove_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else null
+		if a.has_meta(Animals.FAR_META):
+			a.remove_meta(Animals.FAR_META)
 		for i in 30:
 			Animals.step_all(a, MINUTE)
 		var fm: Dictionary = a.get_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else {}
@@ -176,7 +177,8 @@ static func _far_kept(t, site: Vector3i) -> void:
 	t.check(float(walked[0]) > 0.2 and absf(float(walked[1]) - float(walked[0])) < 0.35,
 		"far from players it walks about as far as near one (%.2f vs %.2f m in 0.5 s)" % [float(walked[1]), float(walked[0])])
 	a.entities.remove(id)
-	a.remove_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else null
+	if a.has_meta(Animals.FAR_META):
+		a.remove_meta(Animals.FAR_META)
 	# Wild animals past FAR_WILD_M do the same, ten steps a second (the
 	# performance patch, Kyle, 2026-12-20).
 	var wild := Animals.make("boar", start)
@@ -193,7 +195,8 @@ static func _far_kept(t, site: Vector3i) -> void:
 		we["goal"] = start + Vector3(0, 0, 3.0)
 		we["until_h"] = a.clock.hours + 1.0
 		we.erase("prog")
-		a.remove_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else null
+		if a.has_meta(Animals.FAR_META):
+			a.remove_meta(Animals.FAR_META)
 		for i in 30:
 			Animals.step_all(a, MINUTE)
 		var fm: Dictionary = a.get_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else {}
@@ -217,7 +220,8 @@ static func _far_kept(t, site: Vector3i) -> void:
 		we["goal"] = start + Vector3(0, 0, 3.0)
 		we["until_h"] = a.clock.hours + 1.0
 		we["flee_h"] = a.clock.hours + 1.0
-		a.remove_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else null
+		if a.has_meta(Animals.FAR_META):
+			a.remove_meta(Animals.FAR_META)
 		t.check(Animals.calm_unseen(a, we) == (state == "walk"), "a %s wild boar %d m from the player %s calm and out of reach" % [state, int(mid.x - start.x), "is" if state == "walk" else "isn't"])
 		Animals.step_all(a, MINUTE)
 		var fm2: Dictionary = a.get_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else {}
@@ -225,5 +229,6 @@ static func _far_kept(t, site: Vector3i) -> void:
 	var fox := Animals.make("fox", start)
 	t.check(not Animals.calm_unseen(a, fox), "a predator always steps every frame within %d m" % int(Animals.FAR_WILD_M))
 	a.entities.remove(wid)
-	a.remove_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else null
+	if a.has_meta(Animals.FAR_META):
+		a.remove_meta(Animals.FAR_META)
 	a.players[1]["pos"] = saved_pos

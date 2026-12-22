@@ -643,8 +643,14 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "outcrop_edge", "marsh"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|outcrop_edge|marsh" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "outcrop_edge", "marsh"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|outcrop_edge|marsh" % w)
+		if d.has("hidden_stage"):
+			var hs := []
+			for stg3 in d.get("stages", []):
+				hs.append(str(stg3[0]))
+			if not hs.has(str(d["hidden_stage"])) or (d.get("months", {}) as Dictionary).has(str(d["hidden_stage"])):
+				errors.append("%s: hidden_stage must be one of its stages, one without months" % w)
 		if d.has("dig") and not ["loosen", "cut"].has(str(d["dig"].get("with", "loosen"))):
 			errors.append("%s: dig 'with' must be loosen (digging tools) or cut (axes, sharp edges)" % w)
 		if float(d.get("density", 0.0)) <= 0.0 or float(d.get("density", 0.0)) > 1.0 or float(d.get("regrow_days", 0.0)) <= 0.0:
@@ -821,6 +827,25 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	for iid in items:
 		if float(items[iid].get("leak_l_per_hour", 0.0)) < 0.0:
 			errors.append("items.json %s: leak_l_per_hour can't be below 0" % iid)
+	# Mushrooms and food poisoning (Block, 2026-12-22, questions 2020-2024).
+	var pkinds: Dictionary = (db["survival"].get("poisoning", {}) as Dictionary).get("kinds", {})
+	for pk in pkinds:
+		var phs: Array = (pkinds[pk] as Dictionary).get("phases", [])
+		if phs.is_empty() or float(pkinds[pk].get("onset_h", -1.0)) < 0.0:
+			errors.append("survival.json poisoning %s: needs onset_h of 0 or more and phases" % pk)
+		for ph in phs:
+			if float(ph.get("h", 0.0)) <= 0.0:
+				errors.append("survival.json poisoning %s: every phase needs h above 0" % pk)
+	for k2 in ["gut", "spoiled", "pond_water"]:
+		if not pkinds.has(k2):
+			errors.append("survival.json poisoning: kind '%s' is missing" % k2)
+	for iid in items:
+		var mu: Dictionary = items[iid].get("mushroom", {})
+		if not mu.is_empty() and (not items.has(str(mu.get("kind", ""))) or str(mu.get("look", "")) == "" or (not bool(mu.get("cooked", false)) and str(mu.get("study", "")) == "")):
+			errors.append("items.json %s: mushroom needs the kind's raw item, a look name, and a study text when raw" % iid)
+		var po: Dictionary = items[iid].get("poison", {})
+		if not po.is_empty() and (not pkinds.has(str(po.get("kind", ""))) or float(po.get("dose", 0.0)) <= 0.0):
+			errors.append("items.json %s: poison needs a kind from survival.json poisoning and a dose above 0" % iid)
 	for iid in items:
 		var rr: Dictionary = items[iid].get("raw_risk", {})
 		if not rr.is_empty() and (float(rr.get("health", -1.0)) < 0.0 or str(rr.get("text", "")) == ""):
@@ -1461,6 +1486,18 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 			continue
 		if float(liq[lk]["sour_h"]) <= 0.0 or not liq.has(str(liq[lk].get("sours_into", ""))):
 			errors.append("survival hydration liquids.%s: sour_h must be > 0 and sours_into a liquid" % lk)
+	# Milk and what it becomes (Dairy, question 420).
+	for lk in liq:
+		var dd: Dictionary = (liq[lk] as Dictionary).get("dairy", {}) if liq[lk] is Dictionary else {}
+		if dd.is_empty():
+			continue
+		if float(dd.get("turns_h", 0.0)) <= 0.0 or not liq.has(str(dd.get("turns_into", ""))):
+			errors.append("survival hydration liquids.%s dairy: turns_h must be > 0 and turns_into a liquid" % lk)
+		if dd.has("curdles_into") and not liq.has(str(dd["curdles_into"])):
+			errors.append("survival hydration liquids.%s dairy: curdles_into '%s' is not a liquid" % [lk, dd["curdles_into"]])
+		var sd: Dictionary = dd.get("strains", {})
+		if not sd.is_empty() and (str(sd.get("item", "")) == "" or not liq.has(str(sd.get("whey", ""))) or float(sd.get("per_l", 0.0)) <= 0.0):
+			errors.append("survival hydration liquids.%s dairy strains: needs an item, per_l > 0 and a whey liquid" % lk)   # the smoke test checks the item exists
 
 
 ## data/recipes.json "choices" (CraftChoices): group names in order, and

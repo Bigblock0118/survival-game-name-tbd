@@ -246,6 +246,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # pickled food stays apart from fresh (Pickling)
 	if Salting.is_salted(a) != Salting.is_salted(b):
 		return false   # salted meat, fish and hides stay apart from fresh (Salting)
+	if str(a.get("hammered", "")) != str(b.get("hammered", "")):
+		return false   # cast pieces hammered under a trip hammer stay apart (Machines)
 	return _materials_key(a) == _materials_key(b)
 
 
@@ -556,7 +558,7 @@ static func label(st: Variant) -> String:
 			s += " (%s, mixed wood)" % Bundles.dryness_of(st)
 		elif not ItemDefs.by_material(st).is_empty():
 			s += " (%s)" % str(parts[0]["condition"]).replace("_", "-")   # the name says the stone already
-		elif not parts.is_empty():
+		elif not parts.is_empty() and not (Spoilage.is_spoiling(st) and str(parts[0]["condition"]) == "fresh"):
 			var md := GameData.material(parts[0]["material"])
 			s += " (%s %s)" % [parts[0]["condition"], (md.get("name", "") as String).get_slice(" ", 0).to_lower()]
 	if int(st["count"]) > 1:
@@ -578,7 +580,7 @@ static func label(st: Variant) -> String:
 	if st.has("lid"):
 		s += " (lidded)"
 	s += FirePots.tag(st)
-	s += Souring.tag(st) + Pickling.tag(st) + Salting.tag(st) + BrineJars.tag(st)
+	s += Souring.tag(st) + Pickling.tag(st) + Salting.tag(st) + BrineJars.tag(st) + Dairy.tag(st)
 	return s
 
 

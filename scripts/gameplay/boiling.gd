@@ -70,8 +70,8 @@ static func set_pot(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: St
 	var when := "  It will heat once the fire is down to embers." if e["stage"] != "embers" else ""
 	if fireproof(piece):
 		when = "" if e["stage"] in ["kindling", "fuel", "embers"] else "  It will heat once the fire is lit."
-	a.feedback.emit(pid, "You set the %s on the coals (%s of water). Add raw food to boil it.%s" % [
-		ItemDefs.item_name(piece["item"]).to_lower(), Units.volume(WaterContainers.water_l(piece)), when])
+	a.feedback.emit(pid, "You set the %s on the coals (%s of %s). Add raw food to boil it.%s" % [
+		ItemDefs.item_name(piece["item"]).to_lower(), Units.volume(WaterContainers.water_l(piece)), Liquids.name_of(piece), when])
 	return {"ok": true, "action": "pot", "id": id, "position": e["pos"]}
 
 

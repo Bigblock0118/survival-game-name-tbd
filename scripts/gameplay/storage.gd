@@ -415,20 +415,14 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 		var fire := Fires.warmth_near(a.entities, e["pos"]) > 0.0
 		if Clothing.dry_hung(stacks, hours, fire):
 			changed = true
-	var cool := float(pit_cfg().get("pit_cool_c", 0.0)) if is_pit(e) else 0.0
-	var cellar := Cellars.share_at(a.world, Cellars.block_of(e["pos"])) if a.world != null else 0.0
-	cellar = maxf(cellar, Caves.air_pull(a.world, e["pos"]))   # deep in a cave too (question 664)
-	var lat := Climate.latitude_at(a.world, e["pos"])   # the air and ground where it stands
+	var place := keep_place(a, e)
 	var slices := maxi(1, ceili(hours / Spoilage.STEP_H))
 	var dt := hours / slices
 	var before := Spoilage._tags(stacks)
 	var mult := spoil_mult(e)
 	for i in slices:
 		var t := now_h - hours + (i + 0.5) * dt
-		var air := Survival.air_c(t, lat)
-		if cellar > 0.0:   # a cellar holds food near the deep ground's temperature (Cellars)
-			air = lerpf(air, Cellars.earth_c(t, lat), cellar)
-		var m := Spoilage.temp_mult(air - cool) * mult
+		var m := Spoilage.temp_mult(keep_air_c(place, t)) * mult
 		for st in stacks:
 			if Spoilage.advance(st, dt, m):
 				changed = true
@@ -437,6 +431,25 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 	if BrineJars.soak(e, hours):
 		changed = true
 	return changed or Spoilage._tags(stacks) != before
+
+
+## Where placed storage keeps what is in it, for `keep_air_c`: a pit's cooler
+## ground, a cellar's or cave's share of the deep ground, the latitude.
+static func keep_place(a: GameAuthority, e: Dictionary) -> Dictionary:
+	var cellar := Cellars.share_at(a.world, Cellars.block_of(e["pos"])) if a.world != null else 0.0
+	cellar = maxf(cellar, Caves.air_pull(a.world, e["pos"]))   # deep in a cave too (question 664)
+	return {"cool": float(pit_cfg().get("pit_cool_c", 0.0)) if is_pit(e) else 0.0, "cellar": cellar,
+		"lat": Climate.latitude_at(a.world, e["pos"])}   # the air and ground where it stands
+
+
+## The temperature (°C) things in placed storage feel at game hour `t`.
+static func keep_air_c(place: Dictionary, t: float) -> float:
+	var lat := float(place["lat"])
+	var air := Survival.air_c(t, lat)
+	var cellar := float(place["cellar"])
+	if cellar > 0.0:   # a cellar holds food near the deep ground's temperature (Cellars)
+		air = lerpf(air, Cellars.earth_c(t, lat), cellar)
+	return air - float(place["cool"])
 
 
 ## Player-facing lines for the HUD.

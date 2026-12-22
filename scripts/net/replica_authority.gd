@@ -50,6 +50,7 @@ const FORWARDED := {
 	"request_hand_work": [],
 	"request_drink": [TYPE_VECTOR3I],
 	"request_eat": [TYPE_STRING],
+	"request_study_mushroom": [],
 	"request_sleep": [],
 	"request_wake": [],
 	"give_test_kit": [TYPE_VECTOR3],
@@ -273,6 +274,10 @@ func request_drink(_pid: int, mc: Vector3i) -> Dictionary:
 
 func request_eat(_pid: int, addr: String) -> Dictionary:
 	return _send("request_eat", [addr])
+
+
+func request_study_mushroom(_pid: int) -> Dictionary:
+	return _send("request_study_mushroom", [])
 
 
 func request_sleep(_pid: int) -> Dictionary:

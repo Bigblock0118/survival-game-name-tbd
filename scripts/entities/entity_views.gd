@@ -741,6 +741,8 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 		# (_rebuild_models); its sprite or shape fades in where it ends.
 		var pre := "" if _model_pair(e).is_empty() else FADE_PREFIX
 		if t == "plant":
+			if Mushrooms.hidden(e, clock.hours if clock != null else GameClock.START_HOUR):
+				continue   # a mushroom stand out of season shows nothing
 			if not lists.has(pre + "plant"):
 				lists[pre + "plant"] = []
 			lists[pre + "plant"].append(_plant_instance(e, p, yaw))
@@ -1736,8 +1738,6 @@ static func _pack(list: Array) -> PackedFloat32Array:
 ## recorded lean (the one felling uses) before it is moved into place.
 func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
 	var species := String(e["species"])
-	var h: float = e["height"]
-	var r: float = e["radius"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(e["id"]) * 4447 + 29
 	# Built upright at the origin, then leaned and moved into place.

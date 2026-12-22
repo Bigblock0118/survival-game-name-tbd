@@ -266,8 +266,6 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 	var forest: FastNoiseLite = n["forest"]
 	var species_n: FastNoiseLite = n["species"]
 	var plains: FastNoiseLite = n["plains"]
-	var w := gen.world.size_blocks.x
-	var d := gen.world.size_blocks.z
 	var tree_oc := gen._outcrops_at(float(r.get_center().x), float(r.get_center().y))
 	for gz in range(floori(r.position.y / float(cell)), floori((r.end.y - 1) / float(cell)) + 1):
 		for gx in range(floori(r.position.x / float(cell)), floori((r.end.x - 1) / float(cell)) + 1):
@@ -650,7 +648,7 @@ static func _habitat(gen: WorldGenerator, where: String, x: int, z: int) -> floa
 			return 1.0 if dist >= WorldGenerator.STREAM_HALF_WIDTH and dist < 6.0 else 0.0
 		"stream_edge":
 			return 1.0 if dist >= 1.3 and dist < WorldGenerator.STREAM_HALF_WIDTH - 0.2 else 0.0
-		"forest", "under_oak":
+		"forest", "under_oak", "under_birch":
 			return 1.0
 		"outcrop_edge":
 			var orr := WorldGenerator.outcrop_r(x, z, gen._outcrop_noise, gen._hab_oc)
@@ -673,6 +671,8 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 		return Vector3.INF
 	if where == "under_oak" and _trees_around(gen, g, 3.0, true) == 0:
 		return Vector3.INF
+	if where == "under_birch" and _trees_around(gen, g, 3.0, false, "birch") == 0:
+		return Vector3.INF   # ceps and fly agarics (Block, question 2020)
 	return g
 
 
@@ -807,7 +807,7 @@ static func _shallow_bed(gen: WorldGenerator, x: int, z: int) -> Vector3:
 ## Trees (oaks only if `oaks`) within r of p, from the per-column tree
 ## cache (_trees_of_column), so the answer doesn't depend on which column
 ## asks. r up to 16.
-static func _trees_around(gen: WorldGenerator, p: Vector3, r: float, oaks: bool) -> int:
+static func _trees_around(gen: WorldGenerator, p: Vector3, r: float, oaks: bool, only := "") -> int:
 	if gen._place_noises.is_empty():
 		gen._place_noises = gen._noises()
 	var n := 0
@@ -815,6 +815,8 @@ static func _trees_around(gen: WorldGenerator, p: Vector3, r: float, oaks: bool)
 		for cx in range(floori(p.x - r) >> 4, (floori(p.x + r) >> 4) + 1):
 			for t in _trees_of_column(gen, Vector2i(cx, cz), gen._place_noises):
 				if oaks and t.get("species", "") != "oak":
+					continue
+				if only != "" and t.get("species", "") != only:
 					continue
 				if Vector2((t["pos"] as Vector3).x - p.x, (t["pos"] as Vector3).z - p.z).length() <= r:
 					n += 1

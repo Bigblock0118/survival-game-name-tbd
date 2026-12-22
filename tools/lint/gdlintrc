@@ -3,12 +3,12 @@
 # (see `gdlint --dump-default-config`).
 #
 # Kept on: the checks that catch real mistakes (unused variables, an expression
-# whose result is thrown away, comparing a thing with itself, loading the same
-# file twice) and the naming rules the code already follows (snake_case
+# whose result is thrown away, comparing a thing with itself) and the naming
+# rules the code already follows (snake_case
 # variables and functions, PascalCase classes, UPPER_CASE constants).
 #
 # Turned off: style rules the code base doesn't follow and wasn't written to.
-# On main (2026-12-22) they gave 9,500 of the 9,560 problems found:
+# On main (2026-12-22) they gave 9,505 of the 9,563 problems found:
 #   max-line-length          8,890  long lines are the house style
 #   class-definitions-order    318  consts, vars and funcs are grouped by topic
 #   max-returns                124  early returns are the house style
@@ -17,9 +17,12 @@
 #   max-file-lines              13  big files are split on purpose, not by a count
 #   function-arguments-number   13
 #   no-elif-return, no-else-return  3
+#   duplicated-load              5  load() is cached, and the smoke test's step
+#                                   table loads a test file once per step
 # Only problems a branch adds fail CI (tools/lint/gdlint_changed.py), so a
 # rule can be turned back on here without turning main red.
 disable:
+  - duplicated-load
   - max-line-length
   - class-definitions-order
   - max-returns
@@ -29,3 +32,10 @@ disable:
   - function-arguments-number
   - no-elif-return
   - no-else-return
+
+# Function-scope variables: snake_case as gdlint expects, plus two house
+# habits (question 1931, 2026-12-22): a trailing underscore to keep a name
+# apart from one in use (`pid_`, `bi_`), and UPPER_CASE for a local that
+# stands for a constant or a size (`R` for WorldGenerator.REGION, `L`, `H`,
+# `W` for an animal's length, height and width, `P` for ChunkMesher.P).
+function-variable-name: (_?[a-z][a-z0-9]*(_[a-z0-9]+)*_?|[A-Z][A-Z0-9]*(_[A-Z0-9]+)*)

@@ -196,6 +196,7 @@ static func run(t, site: Vector3i) -> void:
 
 	# --- F6 weather and season controls (Block, 2026-12-18) --------------------
 	var fine_h := _find_hour(30.0, func(hh: float) -> bool: return float(Weather.at(hh)["precip"]) == 0.0)
+	var natural: Dictionary = Weather.at(fine_h)
 	a.debug_set_weather(1, "storm")
 	var sr := Weather.report(fine_h)
 	t.check(Climate.weather_override() == "storm" and str(sr["kind"]) == "rain" and bool(sr["storm"]) and float(Wind.at(fine_h)["mean_ms"]) > 9.0,
@@ -224,7 +225,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(float(Weather.at(fine_h)["precip"]) == 0.0, "a fixed climate (tests) ignores held weather")
 	Climate.set_fixed(false)
 	a.debug_set_weather(1, "")
-	t.check(Weather.at(fine_h) == Weather.at(fine_h) and float(Weather.at(fine_h)["precip"]) == 0.0, "Natural gives the clock's own weather back")
+	t.check(Weather.at(fine_h) == natural and float(Weather.at(fine_h)["precip"]) == 0.0, "Natural gives the clock's own weather back")
 	var ok_seasons := true
 	for start in [0.0, 13.5, 30.0 * 24.0 + 7.0, 100.0 * 24.0]:
 		for i in 4:
