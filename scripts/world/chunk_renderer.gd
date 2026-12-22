@@ -643,6 +643,10 @@ func set_shadows(on: bool) -> void:
 			(c as GeometryInstance3D).cast_shadow = mode
 	for n in groups._nodes.values():
 		(n as MeshInstance3D).cast_shadow = mode
+	for g in groups._hidden_nodes:
+		var hmi: MeshInstance3D = groups._hidden_nodes[g]
+		if hmi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			hmi.cast_shadow = mode   # drawn normally until its group is joined again (_group_chunk_seen)
 
 
 ## Where the camera is (the engine measures visibility ranges from it), or
@@ -661,9 +665,14 @@ func _step_culling(cam: Vector3) -> void:
 	if not cull_hidden:
 		for cc in culling.clear():
 			_refresh_cast(cc)
+		for g in groups.hidden_in.keys():
+			for cc in groups.hidden_in[g]:
+				_group_chunk_seen(cc)
 		return
 	for cc in culling.step(cam, view_distance):
 		_refresh_cast(cc)
+		if groups.is_drawn(cc):
+			_group_chunk_seen(cc)
 
 
 func _cast(cc: Vector3i) -> GeometryInstance3D.ShadowCastingSetting:
@@ -714,6 +723,8 @@ func _step_groups(focus: Vector3) -> void:
 			break
 		var parts: Array = []
 		var members := {}
+		var hparts: Array = []   # chunks the camera can't see: the group's shadow-only mesh (question 1552)
+		var hidden := {}
 		var missing := false
 		for cc in groups._chunks[g]:
 			if not _arrays.has(cc):
@@ -726,12 +737,16 @@ func _step_groups(focus: Vector3) -> void:
 			var a: Array = _arrays[cc]
 			if (a[0] as Array).is_empty():
 				continue
-			parts.append([Vector3(cc * VoxelDefs.CHUNK), a[0]])
 			members[cc] = true
+			if cull_hidden and culling.hidden(cc, _cam_cc):
+				hparts.append([Vector3(cc * VoxelDefs.CHUNK), a[0]])
+				hidden[cc] = true
+			else:
+				parts.append([Vector3(cc * VoxelDefs.CHUNK), a[0]])
 		if not missing:
-			groups.start(g, parts, members)
+			groups.start(g, parts, members, hparts, hidden)
 	for r in groups.take_results():
-		_join(r[0], r[1], r[2])
+		_join(r[0], r[1], r[2], r[3], r[4])
 	# Let go of the arrays of chunks no group can join soon.
 	if groups.checked and cam.distance_to(_drop_cam) >= DROP_M:
 		_drop_cam = cam
@@ -740,33 +755,84 @@ func _step_groups(focus: Vector3) -> void:
 				_arrays.erase(cc)
 
 
-## A finished join: its node draws `members`, whose own nodes keep only water.
-func _join(g: Vector2i, arrays: Array, members: Dictionary) -> void:
+## A finished join: its node draws `members`, whose own nodes keep only water;
+## `arrays` are the chunks the camera could see, `harrays` the `hidden` ones,
+## drawn by a child node for shadows only (question 1552).
+func _join(g: Vector2i, arrays: Array, members: Dictionary, harrays: Array = [], hidden: Dictionary = {}) -> void:
 	_unjoin.erase(g)
 	var old: Dictionary = groups.drawn.get(g, {})
 	for cc in old:
 		if not members.has(cc):
 			_show_whole(cc, _whole_mesh(cc))
 	var mi: MeshInstance3D = groups._nodes.get(g)
-	if (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+	var seen := not (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty()
+	var unseen := not harrays.is_empty() and not (harrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty()
+	if not seen and not unseen:
 		if mi != null:
 			mi.queue_free()
 			groups._nodes.erase(g)
 		groups.drawn.erase(g)
+		groups.hidden_in.erase(g)
+		groups._hidden_nodes.erase(g)
 		return
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, opaque_material)
 	if mi == null:
 		mi = MeshInstance3D.new()
 		mi.position = Vector3(g.x * GroundGroups.GROUP * VoxelDefs.CHUNK, 0, g.y * GroundGroups.GROUP * VoxelDefs.CHUNK)
 		add_child(mi)
 		groups._nodes[g] = mi
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.mesh = mesh
+	mi.mesh = _group_mesh(arrays) if seen else null
+	var hmi: MeshInstance3D = groups._hidden_nodes.get(g)
+	if unseen:
+		if hmi == null:
+			hmi = MeshInstance3D.new()
+			hmi.name = "Hidden"
+			mi.add_child(hmi)
+			groups._hidden_nodes[g] = hmi
+		hmi.mesh = _group_mesh(harrays)
+		# A chunk may have come into sight while the join ran: then the
+		# whole shadow-only mesh is drawn until the group is joined again.
+		var still := true
+		for cc in hidden:
+			still = still and cull_hidden and culling.hidden(cc, _cam_cc)
+		if still:
+			hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		else:
+			hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			groups.changed(g)
+		groups.hidden_in[g] = hidden
+	else:
+		if hmi != null:
+			hmi.queue_free()
+			groups._hidden_nodes.erase(g)
+		groups.hidden_in.erase(g)
 	groups.drawn[g] = members
 	for cc in members:
 		_show_water_only(cc)
+
+
+func _group_mesh(arrays: Array) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, opaque_material)
+	return mesh
+
+
+## A chunk of a joined group was found seen or hidden again: if that no
+## longer matches the mesh it is in, the group is joined again, and a chunk
+## that came into sight while in the shadow-only mesh is drawn at once by
+## drawing that whole mesh normally until then (question 1552).
+func _group_chunk_seen(cc: Vector3i) -> void:
+	var g := GroundGroups.group_of(cc)
+	var in_hidden: bool = groups.hidden_in.has(g) and (groups.hidden_in[g] as Dictionary).has(cc)
+	var hidden_now := cull_hidden and culling.hidden(cc, _cam_cc)
+	if in_hidden == hidden_now:
+		return
+	groups.changed(g)
+	if in_hidden:
+		var hmi: MeshInstance3D = groups._hidden_nodes.get(g)
+		if hmi != null:
+			hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Back to single chunks: makes the chunks' own meshes again, at most `budget`
@@ -788,6 +854,8 @@ func _split(g: Vector2i, now: bool, budget := 0) -> int:
 			_show_whole(cc, ready[cc])
 	_unjoin.erase(g)
 	groups.drawn.erase(g)
+	groups.hidden_in.erase(g)
+	groups._hidden_nodes.erase(g)   # a child of the group's node
 	var mi: MeshInstance3D = groups._nodes.get(g)
 	if mi != null:
 		mi.queue_free()
