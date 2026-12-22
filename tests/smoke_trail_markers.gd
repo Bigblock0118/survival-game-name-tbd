@@ -3,7 +3,9 @@ extends RefCounted
 ## ways to mark a trail): a cairn started with C and built up stone by stone
 ## to its pointer, taken down again; a marker stick pushed in, tied and
 ## pulled up; a blaze cut into a tree, freshened, weathering and growing
-## over; the refusals; maps recording them; the hints, models and views.
+## over; the refusals; maps recording them; the hints, models and views;
+## a torch set in a cairn or tied to a stick for night, and the live minimap
+## pointing home to your camp (Block chose all five markers, question 2110).
 
 
 static func run(t, site: Vector3i) -> void:
@@ -19,6 +21,8 @@ static func run(t, site: Vector3i) -> void:
 	_cairn(t, a, site, spot)
 	_stick(t, a, site, spot + Vector3(1.0, 0, 0))
 	_blaze(t, a, site)
+	_torch(t, a, site, spot + Vector3(-1.0, 0, 0))
+	_home(t, a, site)
 	t._clear_inv()
 
 
@@ -171,3 +175,101 @@ static func _blaze(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(line is Array and str(line[1]).contains("blaze"), "the right-click line at a tree with a blade says it cuts a blaze (%s)" % [line])
 	v.free()
 	a.entities.remove(tid)
+
+
+static func _torch(t, a: GameAuthority, site: Vector3i, spot: Vector3) -> void:
+	t._clear_inv()
+	t._stand(spot + Vector3(0, 0, -1.2))
+	a.players[1]["yaw"] = PI
+	a.give(1, "granite_rubble", 3)
+	a.give(1, "pitch_torch", 1)
+	a.give(1, "stick", 1)
+	t._select("granite_rubble")
+	var r: Dictionary = a.request_place(1, "", _ground(site, spot, true))
+	var id := int(r.get("id", -1))
+	var e := a.entities.get_entity(id)
+	var on := {"kind": "entity", "id": id, "position": spot + Vector3(0, 0.1, 0)}
+	a.request_place(1, "", on)
+	t._select("pitch_torch")
+	var held = Inventory.held(a.inventory(1))
+	Lights._light_on(a, held)
+	var c := HintCtx.new()
+	c.bind(a, a.entities, a.world, a.clock, 1)
+	c.look(on, a.players[1]["pos"], false)
+	var line = MarkerHints.rmb(c, on, held, "pitch_torch", "torch")
+	t.check(line is Array and str(line[1]).contains("torch") and bool(line[2]), "a torch at a cairn says it sets it in (%s)" % [line])
+	r = a.request_place(1, "", on)
+	var lid := TrailMarkers.torch_of(a, e)
+	var light := a.entities.get_entity(lid)
+	t.check(r.get("action", "") == "marker_torch" and lid >= 0 and light.get("type", "") == Lights.PLACED and Lights.is_lit(a, light["stack"]) and a.count_item(1, "pitch_torch") == 0,
+		"a lit torch right-clicked onto a cairn is set in it, still burning (%s)" % [r])
+	var h0 := (light.get("pos", Vector3.ZERO) as Vector3).y - spot.y
+	t.check(h0 > 0.1 and absf(h0 - MarkerVoxels.cairn_height(2, false)) < 0.1, "it stands on top of the stones (%.2f m up)" % h0)
+	t.check(not Lights.glow_of(light["stack"]).is_empty(), "and gives light like any torch set down")
+	t._select("granite_rubble")
+	a.request_place(1, "", on)
+	t.check((light["pos"] as Vector3).y - spot.y > h0 + 0.05, "a stone added lifts the torch with the cairn's top")
+	a.give(1, "bark_torch", 1)
+	t._select("bark_torch")
+	r = a.request_place(1, "", on)
+	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("already"), "one torch a marker (%s)" % r.get("reason", ""))
+	c.look(on, a.players[1]["pos"], false)
+	var b := HintBox.new()
+	MarkerHints.fill(c, e, b)
+	t.check(b.info.contains("torch") and str(b.acts.back()[1]).contains("torch"), "the target box shows the torch and E takes it back (%s)" % b.info)
+	r = a.request_interact(1, {"kind": "entity", "id": id})
+	t.check(a.entities.get_entity(lid).is_empty() and a.count_item(1, "pitch_torch") == 1 and (e["stones"] as Array).size() == 3 and TrailMarkers.torch_of(a, e) < 0,
+		"E on the cairn takes the torch back first, stones left (%s)" % [r])
+	# Tied to a marker stick, unlit; taken back on its own, the stick forgets it.
+	t._select("stick")
+	r = a.request_place(1, "", _ground(site, spot + Vector3(0, 0, 0.8), true))
+	var sid := int(r.get("id", -1))
+	var se := a.entities.get_entity(sid)
+	t._select("bark_torch")
+	r = a.request_place(1, "", {"kind": "entity", "id": sid, "position": spot + Vector3(0, 1.0, 0.8)})
+	var slid := TrailMarkers.torch_of(a, se)
+	t.check(r.get("action", "") == "marker_torch" and slid >= 0 and (a.entities.get_entity(slid)["pos"] as Vector3).y - spot.y > 0.6,
+		"a torch is tied high on a marker stick (%s)" % [r])
+	if slid >= 0:
+		r = a.request_interact(1, {"kind": "entity", "id": slid})
+		t.check(r.get("action", "") == "take_light" and TrailMarkers.torch_of(a, se) < 0, "taking the torch itself leaves the stick without one")
+	a.request_interact(1, {"kind": "entity", "id": sid})
+	for i in 3:
+		a.request_interact(1, {"kind": "entity", "id": id})
+	t.check(a.entities.get_entity(id).is_empty() and a.entities.get_entity(sid).is_empty(), "both markers taken down again")
+
+
+static func _home(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	var me := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	t._stand(me)
+	var inv := a.inventory(1)
+	a.give_stack(1, Quality.make_stack("map_bark"))
+	t._select("map_bark")
+	a.request_offhand_swap(1)
+	a.players[1].erase("map_live_at")
+	Maps.step_live(a)
+	var had = a.players[1].get("camp")
+	a.players[1].erase("camp")
+	var v := Maps.minimap_view(a, 1)
+	t.check(not v.is_empty() and not v.has("home"), "with no camp the minimap points nowhere")
+	var far := me + Vector3(400.0, 0, 0)
+	a.players[1]["camp"] = {"bed": Vector3i(far), "pos": far}
+	v = Maps.minimap_view(a, 1)
+	t.check(v.has("home") and absf(float(v["home"]["d"]) - 400.0) < 1.0, "with a camp the live minimap knows where it is and how far (%s)" % [v.get("home")])
+	t.check(not Maps.view(a, 1, Hands.OFFHAND).is_empty() and Maps.view(a, 1, Hands.OFFHAND).has("home"), "the off-hand map's view carries it")
+	var r := Rect2(10, 10, 100, 100)
+	var east := MapCanvas.home_edge(r, Vector2(60, 60), Vector2(900, 60))
+	var nw := MapCanvas.home_edge(r, Vector2(60, 60), Vector2(-500, -500))
+	t.check(east.distance_to(Vector2(110, 60)) < 0.01 and nw.distance_to(Vector2(10, 10)) < 0.01, "the home arrow sits where the line to camp leaves the page (%s, %s)" % [east, nw])
+	var canvas := MapCanvas.new()
+	canvas.size = Vector2(210, 210)
+	canvas.show_view(v)
+	t.check(canvas.view.has("home"), "the minimap canvas takes the view with home in it")
+	canvas.free()
+	if had is Dictionary:
+		a.players[1]["camp"] = had
+	else:
+		a.players[1].erase("camp")
+	inv["offhand"][0] = null
+	a.inventory_changed.emit(1)

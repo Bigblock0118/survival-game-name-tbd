@@ -5,8 +5,8 @@ This is how the game works right now: an early draft that may change.
 When a branch changes this system, it updates this file in the same pull request.
 Open questions 2110 to 2115 (`docs/questions/q2110-trail-markers.md`).
 
-Three markers, each made in a moment on the first day from things already at hand.
-Each points the way the player faced when making it.
+Three markers, each made in a moment on the first day from things already at hand, a torch to set in one for night, and the live minimap pointing home (Block chose all five, question 2110).
+Each marker points the way the player faced when making it.
 Settings: `data/survival.json` "trail_markers"; logic in `TrailMarkers` (`scripts/gameplay/trail_markers.gd`), a registered placed system (`docs/design/system-registry.md`).
 
 ## Cairn (`cairn` entity)
@@ -38,12 +38,28 @@ Settings: `data/survival.json` "trail_markers"; logic in `TrailMarkers` (`script
 - `BlazeViews` (made in `main.gd` beside `SapViews`) draws them within `view_m`: it keeps the ids of blazed trees from the entity signals, so each half-second scan measures only those, never every tree near the camera.
   Each blaze is `MarkerVoxels.blaze(r, age)`: the outer shell of the trunk over the patch in pale wood with the bark's cut edge darker round it, built for the trunk's drawn radius (`TreeBark.surface_at`, else the tree's `radius`) and shared per radius and age step.
 
+## A torch for night (question 2113)
+
+- Right-click a torch (lit or not) onto a cairn or a marker stick: it is wedged between the cairn's top stones (beside the pointer) or tied along the top of the stick, its head just above the tip (`TrailMarkers.torch_pos`).
+- It becomes an ordinary light set down (`Lights`): entity `{"type": "light", "pos", "stack", "in": marker id}`, and the marker keeps `"torch": light id`.
+  So it burns its normal time (1 to 3 game hours), rain or snow puts it out, a lit torch relights it, it lights yours, and its light and flame are the usual ones (`FireMeshes._light_mesh`).
+- `TrailMarkers.torch_of(a, e)` is the live torch or -1: a torch that burned away or was taken back on its own leaves a stale `torch` id that it ignores.
+- One torch a marker; stones added to a cairn lift it with the top.
+- E on the marker takes the torch back first, then stones or the stick; E on the torch itself takes it too.
+
+## Home on the minimap (question 2114)
+
+- A live map in the off hand (bark or slab) whose page is marked carries `home` in its view (`Maps.view`: `{"x", "z", "d"}` from `players[pid]["camp"]`, `HomeCamp`) when the player has a camp.
+- `MapCanvas._draw_home`: the camp sign where the camp is when it is on the page; otherwise an ochre arrow just inside the page's edge where the line from the player's arrow to the camp leaves the page (`MapCanvas.home_edge`), with "Camp" and the distance through `Units`.
+- Only live maps point home (the full map screen of a held map doesn't), so it needs a map in the off hand.
+- Co-op: the camp is in the player dict, which clients already get.
+
 ## Maps, hints, guide
 
 - Maps that record marks (slab and bound) show cairns and marker sticks with the new `waymark` sign ("Trail marker"), which players can also put on a map by hand (`data/maps.json` "marks" and "signs").
 - `MarkerHints` (`scripts/ui/target_hints/marker_hints.gd`): the target box for a cairn or stick, and the right-click lines for starting one, building it up, tying a stick and cutting a blaze.
   `HintCtx.marker` carries the C choice; rubble's dry stone line steps aside while it is on.
-- Field guide: "Marking a trail" in the Maps chapter (no picture yet).
+- Field guide: "Marking a trail" in the Maps chapter (no picture yet), with the torch and the minimap's home arrow.
 
 ## Co-op
 

@@ -20,6 +20,12 @@ extends RefCounted
 ##   chop): a patch of bark cut away to the pale wood, facing you, kept on the
 ##   tree as `blazes` ([[angle, made_hour], ...], angle round from south as
 ##   sap taps). It weathers grey and grows over with time (BlazeViews).
+## - A torch for night (Block chose all five markers, question 2110): right-click
+##   a torch, lit or not, onto a cairn or a marker stick to wedge it between
+##   the top stones or tie it to the stick. It becomes an ordinary light set
+##   down (Lights, entity "light" with "in": the marker's id; the marker keeps
+##   "torch": its id), so it burns its normal time, rain puts it out, it lights
+##   from yours and E takes it back. E on the marker takes the torch first.
 ##
 ## Everything goes through request_place / request_interact, so co-op
 ## clients use them as they are (the C choice rides in the target as
@@ -136,6 +142,8 @@ static func use_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Str
 	var item := str(st["item"])
 	if not a._in_reach(pid, e["pos"]):
 		return a._fail(pid, "Too far away.")
+	if Lights.is_torch(item):
+		return _set_torch(a, pid, id, e, addr)
 	if e["type"] == CAIRN:
 		return _add_stone(a, pid, id, e, addr, item)
 	return _tie(a, pid, id, e, addr, item)
@@ -152,11 +160,13 @@ static func _add_stone(a: GameAuthority, pid: int, id: int, e: Dictionary, addr:
 	if stones.size() < int(cfg("cairn").get("max_stones", 5)):
 		stones.append(piece)
 		a.entities.changed(id)
+		_move_torch(a, e)
 		a.feedback.emit(pid, "The cairn stands %d stones high." % stones.size())
 		return {"ok": true, "action": "cairn_stone", "id": id, "position": e["pos"]}
 	e["pointer"] = piece
 	e["yaw"] = yaw_of(look_of(a, pid))
 	a.entities.changed(id)
+	_move_torch(a, e)
 	a.feedback.emit(pid, "You lay a long stone across the top, pointing the way you face.")
 	return {"ok": true, "action": "cairn_pointer", "id": id, "position": e["pos"]}
 
@@ -173,11 +183,68 @@ static func _tie(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	return {"ok": true, "action": "marker_tie", "id": id, "position": e["pos"]}
 
 
+## The id of the torch set in marker `e`, or -1 (it may have burned away or
+## been taken back on its own since).
+static func torch_of(a: GameAuthority, e: Dictionary) -> int:
+	var tid := int(e.get("torch", -1))
+	if tid < 0:
+		return -1
+	var t := a.entities.get_entity(tid)
+	if t.get("type", "") != Lights.PLACED or int(t.get("in", -1)) != int(e["id"]):
+		return -1
+	return tid
+
+
+## Where a torch set in marker `e` stands (a light's pos is the foot of its
+## model, which sinks 8 cm below it): between a cairn's top stones, beside
+## its pointer; tied along the top of a marker stick, its head above the tip.
+static func torch_pos(e: Dictionary) -> Vector3:
+	var p: Vector3 = e["pos"]
+	var yaw := float(e.get("yaw", 0.0))
+	var side := Vector3(cos(yaw), 0.0, -sin(yaw))
+	if e["type"] == CAIRN:
+		var h := MarkerVoxels.cairn_height((e["stones"] as Array).size(), false)
+		return p + Vector3(0.0, h - 0.04, 0.0) + side * (0.06 if e.has("pointer") else 0.0)
+	var top := MarkerVoxels.stick_top().rotated(Vector3.UP, yaw)
+	var y := top.y - 0.45
+	return p + Vector3(top.x, 0.0, top.z) * (y / top.y) + Vector3(0.0, y, 0.0) + side * 0.035
+
+
+## Keep a torch set in a cairn on top as stones go on.
+static func _move_torch(a: GameAuthority, e: Dictionary) -> void:
+	var tid := torch_of(a, e)
+	if tid >= 0:
+		a.entities.get_entity(tid)["pos"] = torch_pos(e)
+		a.entities.changed(tid)
+
+
+static func _set_torch(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	if torch_of(a, e) >= 0:
+		return a._fail(pid, "A torch is set in it already.")
+	var st := Inventory.remove(a.inventory(pid), addr, 1)
+	a.inventory_changed.emit(pid)
+	var lid := a.entities.add({"type": Lights.PLACED, "pos": torch_pos(e), "stack": st, "in": id}, true)
+	e["torch"] = lid
+	a.entities.changed(id)
+	var how := "wedge the torch between the cairn's top stones" if e["type"] == CAIRN else "tie the torch to the top of the stick"
+	var lit := Lights.is_lit(a, st)
+	a.feedback.emit(pid, "You %s%s. E takes it back." % [how, ": it burns there and shows the way at night" if lit else ". Light it from a lit torch to show the way at night"])
+	return {"ok": true, "action": "marker_torch", "id": id, "light": lid, "position": e["pos"]}
+
+
 ## E: the top stone back off a cairn (the last one takes it away), or pull
 ## a marker stick up with its tie.
 static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	if not a._in_reach(pid, e["pos"]):
 		return a._fail(pid, "Too far away.")
+	var tid := torch_of(a, e)
+	if tid >= 0:
+		var took := Lights.take(a, pid, tid, a.entities.get_entity(tid))
+		if bool(took.get("ok", false)):
+			e.erase("torch")
+			a.entities.changed(id)
+			a.feedback.emit(pid, "You take the torch back out.")
+		return took
 	if e["type"] == STICK:
 		var back: Array = [e["stack"]]
 		if e.has("tie"):

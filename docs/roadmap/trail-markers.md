@@ -5,10 +5,10 @@ Design: `docs/design/trail-markers.md`. Questions 2110 to 2115 (`docs/questions/
 
 ## Status
 
-- **Built (first draft), branch `claude/project-thread-1fyvbc`:** the cairn, the marker stick and the blaze, recorded on slab and bound maps, with the field guide page and smoke checks (`smoke_trail_markers`).
-  This is the recommended option on question 2110's card; Block's choice there decides whether anything is dropped or added.
-- **Proposed, not built:** a lit torch set into a cairn or stick for night (question 2113) and a minimap arrow toward your camp (question 2114).
-- **Waiting on:** Block's look at the preview (`/mnt/project-files/previews/trail-markers/trail_markers_v1.png`) before the art is final; a field guide picture once the look is agreed.
+- **Decided by Block (2026-12-22, question 2110): all five markers.**
+- **Built (first draft), branch `claude/project-thread-1fyvbc` (PR 477):** the cairn, the marker stick and the blaze, recorded on slab and bound maps; a torch set into a cairn or tied to a marker stick for night (question 2113); the live minimap's arrow toward your camp when it is off the page, with the distance (question 2114); the field guide page and smoke checks (`smoke_trail_markers`).
+- **Waiting on:** Block's look at the previews (`/mnt/project-files/previews/trail-markers/trail_markers_v1.png` and `trail_markers_night_v1.png`) before the art is final; a field guide picture once the look is agreed.
+- **Still open:** questions 2111 (pointing), 2112 (blaze days) and 2115 (blaze wear).
 
 ## Plan
 
