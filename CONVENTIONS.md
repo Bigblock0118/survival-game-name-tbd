@@ -155,6 +155,10 @@ when this file and they disagree, they win. Keep this file in step with them
 - CI's walk check (`tests/walk_test.gd`) fails on any frame over 300 ms while
   sprinting into new land, on High and again on Low with 2 threads
   (`-- --preset=0 --threads=2`): keep big jobs spread over frames.
+- CI also lints the .gd files you change (`gdlint`, settings in `tools/lint/gdlintrc`):
+  only problems you add fail it (unused variables, a value thrown away, bad names).
+  Check before pushing: `python3 tools/lint/gdlint_changed.py` (needs `pip install gdtoolkit==4.8.0`).
+  Never run `gdformat` on existing files: it rewrites almost every line.
 - CI also exports the Windows build (`export_presets.cfg`, `.github/workflows/export-windows.yml`).
   A data file the game reads with `FileAccess` must be `.json` or `.txt` (or be named in the preset's
   `include_filter`), or it is missing from the build.
