@@ -169,6 +169,14 @@ static func plan_to(a: GameAuthority, pid: int, item: String, start: Vector3i, l
 			states.append(BlockRegistry.state_of("rafter", {"facing": facing, "pitch": found, "part": piece_part(found, k)}))
 		out["pitch"] = found
 		length_m = sloped_m(found, n)
+	return _finish(a, pid, item, out, blocks, states, d, length_m, n)
+
+
+## The rest of a plan, shared by both ways of placing a run: the timbers it
+## pulls from the inventory, the space it needs and whether it bears.
+static func _finish(a: GameAuthority, pid: int, item: String, out: Dictionary, blocks: Array, states: Array, d: Vector3i, length_m: float, n: int) -> Dictionary:
+	var world := a.world
+	var search := int(GameData.beam_cfg()["search_m"])
 	out["blocks"] = blocks
 	out["states"] = states
 	out["dir"] = d
@@ -219,23 +227,93 @@ static func plan_to(a: GameAuthority, pid: int, item: String, start: Vector3i, l
 	return out
 
 
+## One click with a hewn beam and the pitch on automatic: a level beam from
+## the clicked spot to the next thing it can rest on (Block, question 2107).
+## Clicked on a block's side, it runs out from that side; on a top, along the
+## way the player faces. It ends at the first block whose far side is a post,
+## wall or block at its height, or, once it has crossed open space, at the
+## first block with a carrying piece under it. Started on a wall top with
+## the wall going on ahead, it runs along the wall top to the wall's end (a
+## wall plate). Returns plan_to's dictionary, with start and level.
+static func plan_level(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
+	var out := {"ok": false, "why": "", "kind": "beam", "blocks": [], "states": []}
+	if not can_level(item):
+		out["why"] = "A rafter pole only makes rafters: right-click its foot, then where it ends."
+		return out
+	var r := pick_start(a, pid, target)
+	if not r["ok"]:
+		out["why"] = str(r["why"])
+		return out
+	var world := a.world
+	var start: Vector3i = r["block"]
+	var level := str(r["level"])
+	var normal: Vector3i = target["normal"]
+	var d := Vector3i(normal.x, 0, normal.z)
+	if normal.y != 0:
+		d = _axis_dir(Vector3(start) + Vector3(0.5, 0.5, 0.5) - (a.players[pid]["pos"] as Vector3))
+	out["start"] = start
+	out["level"] = level
+	var search := int(GameData.beam_cfg()["search_m"])
+	var plate := _holds_below(world, start, true) and _holds_below(world, start + d, true) and _clear(world, start + d)
+	var n := 0
+	var gap := false
+	var ended := false
+	for k in search:
+		var b := start + d * k
+		if k > 0 and not _clear(world, b):
+			ended = true
+			break
+		n = k + 1
+		if plate:
+			if not (_holds_below(world, b + d, true) and _clear(world, b + d)):
+				ended = true
+				break
+			continue
+		if _holds(world, b + d, true) or (gap and _holds_below(world, b, true)):
+			ended = true
+			break
+		gap = gap or not _holds_below(world, b, true)
+	var s := BlockRegistry.state_of("beam", {"axis": "x" if d.x != 0 else "z", "level": level})
+	var blocks: Array = []
+	var states: Array = []
+	for i in n:
+		blocks.append(start + d * i)
+		states.append(s)
+	if not ended:
+		out["blocks"] = blocks
+		out["states"] = states
+		out["why"] = "Nothing within %s ahead for the beam to rest its far end on." % Units.length(float(search), 0)
+		return out
+	return _finish(a, pid, item, out, blocks, states, d, float(n), n)
+
+
+static func _clear(world: VoxelWorld, b: Vector3i) -> bool:
+	return world.in_bounds_block(b.x, b.y, b.z) and world.get_block(b.x, b.y, b.z) == VoxelDefs.AIR
+
+
 ## Second click: place the run from target["beam_start"] (with
 ## target["beam_level"] and target["beam_pitch"]) to the end aimed at.
 static func place(a: GameAuthority, pid: int, _addr: String, item: String, target: Dictionary) -> Dictionary:
 	if target.get("kind", "") != "voxel":
 		return a._fail(pid, "Aim at the ground or a block face.")
-	if typeof(target.get("beam_start")) != TYPE_VECTOR3I:
-		return a._fail(pid, "Right-click where it starts, then where it ends.")
-	var start: Vector3i = target["beam_start"]
-	var level := str(target.get("beam_level", "low"))
-	if not LEVELS.has(level):
-		level = "low"
 	var pitch := str(target.get("beam_pitch", ""))
 	if not RISE.has(pitch):
 		pitch = ""
-	if not a.world.in_bounds_block(start.x, start.y, start.z):
-		return a._fail(pid, "Out of bounds.")
-	var plan := plan_to(a, pid, item, start, level, pitch, target)
+	var plan := {}
+	var start := Vector3i.ZERO
+	if typeof(target.get("beam_start")) != TYPE_VECTOR3I:
+		if pitch != "" or not can_level(item):
+			return a._fail(pid, "Right-click where it starts, then where it ends.")
+		plan = plan_level(a, pid, item, target)   # one click (Block, question 2107)
+		start = plan.get("start", Vector3i.ZERO)
+	else:
+		start = target["beam_start"]
+		var level := str(target.get("beam_level", "low"))
+		if not LEVELS.has(level):
+			level = "low"
+		if not a.world.in_bounds_block(start.x, start.y, start.z):
+			return a._fail(pid, "Out of bounds.")
+		plan = plan_to(a, pid, item, start, level, pitch, target)
 	if not plan["ok"]:
 		return a._fail(pid, str(plan["why"]))
 	var blocks: Array = plan["blocks"]

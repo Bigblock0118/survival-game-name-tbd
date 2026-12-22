@@ -3,7 +3,8 @@ extends RefCounted
 ## option C on question 2100, 2026-12-22): a building piece or roof covering
 ## in hand shows where a right-click would put it, green or red with the
 ## reason, and the plan the preview shows is the one placing follows
-## (Shapes.plan, Roofs.plan_lay, PlaceGhost). Own file; run from
+## (Shapes.plan, Roofs.plan_lay, PlaceGhost), and a hewn beam lays level in
+## one click (Beams.plan_level; Block, question 2107). Own file; run from
 ## smoke_test.gd with `t` = the smoke test and `site` a flat grass site.
 
 
@@ -20,6 +21,7 @@ static func run(t, site: Vector3i) -> void:
 	_walls(t, a, w, site)
 	_wall_lines(t, a, w, site)
 	_roofs(t, a, w, site)
+	_level_beams(t, a, w, site)
 	_not_building(t, a, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
@@ -174,6 +176,63 @@ static func _roofs(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
 	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 	w.set_block(b.x + 1, b.y, b.z, VoxelDefs.AIR)
 	t._clear_inv()
+
+
+## One click with a hewn beam and the pitch on automatic lays a level beam to
+## the next thing it can rest on (Block, question 2107): from a pier's side
+## across to the far pier, or from one pier's top to the other's.
+static func _level_beams(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
+	var f0 := site.y + 1
+	for x in range(-2, 9):
+		for z in range(-2, 4):
+			for y in range(f0, f0 + 6):
+				w.set_block(site.x + x, y, site.z + z, VoxelDefs.AIR)
+			w.set_block(site.x + x, site.y, site.z + z, VoxelDefs.DIRT)
+	var pa := Vector3i(site.x, f0 + 1, site.z)
+	var pb := Vector3i(site.x + 4, f0 + 1, site.z)
+	for y in [f0, f0 + 1]:
+		w.set_block(pa.x, y, pa.z, VoxelDefs.CUT_DIRT)
+		w.set_block(pb.x, y, pb.z, VoxelDefs.CUT_DIRT)
+	a.settle_all()
+	t._clear_inv()
+	t._stand(Vector3(site.x + 2.5, f0, site.z + 2.5))
+	a.give_stack(1, t._beam_stack("hewn_beam", 8, "oak", "seasoned"))
+	t._select("hewn_beam")
+	var side: Dictionary = t._side_target(pa, Vector3i(1, 0, 0), 0.85)
+	side["beam_pitch"] = ""
+	var g := _ghost(a, side)
+	t.check(not g.is_empty() and g["kind"] == "beam" and g["ok"] and (g["boxes"] as Array).size() == 3,
+		"a hewn beam aimed at a pier's side previews a 3-block level beam to the far pier (%s)" % str(g.get("why", "")))
+	t.check(str(g.get("text", "")).begins_with("Lay a level beam") and str(g["text"]).contains("3 ×"),
+		"the right-click line says how long it is and what it takes (%s)" % str(g.get("text", "")))
+	var rafter := side.duplicate()
+	rafter["beam_pitch"] = "1_1"
+	t.check(_ghost(a, rafter).is_empty(), "with a pitch fixed by C there is no one-click preview: it is a two-click rafter")
+	var r := a.request_place(1, t._addr_of("hewn_beam"), side)
+	var hb := BlockRegistry.state_of("beam", {"axis": "x", "level": "high"})
+	var laid := true
+	for i in range(1, 4):
+		laid = laid and w.get_block(pa.x + i, pa.y, pa.z) == hb
+	t.check(r.get("ok", false) and laid and int(r.get("used", 0)) == 3 and t._have("hewn_beam") == 5,
+		"one click lays it high between the piers from 3 timbers (%s)" % str(r.get("reason", "")))
+	# From the top of one pier to the top of the other, along the way faced.
+	var top: Dictionary = t._top_target(pa)
+	top["beam_pitch"] = ""
+	t._stand(Vector3(site.x - 1.5, f0, site.z + 0.5))
+	var p := Beams.plan_level(a, 1, "hewn_beam", top)
+	var blocks: Array = p["blocks"]
+	t.check(p["ok"] and blocks.size() == 5 and blocks[0] == pa + Vector3i.UP and blocks[4] == pb + Vector3i.UP,
+		"clicked on a pier's top it runs the way you face to the far pier's top (%s, %d blocks)" % [str(p["why"]), blocks.size()])
+	# Nothing to rest on ahead: red, with the reason.
+	t._stand(Vector3(pb.x + 2.5, f0, pb.z + 1.5))
+	var lone: Dictionary = t._side_target(pb, Vector3i(1, 0, 0), 0.5)
+	lone["beam_pitch"] = ""
+	g = _ghost(a, lone)
+	t.check(not g.is_empty() and not g["ok"] and str(g["why"]).contains("far end"),
+		"with nothing ahead to rest on the preview is red and says why (%s)" % str(g.get("why", "")))
+	var tb := Beams.id_at(w, pa + Vector3i(1, 0, 0))
+	if tb >= 0:
+		Beams.take_down(a, 1, (pa + Vector3i(1, 0, 0)) * 2)
 
 
 static func _not_building(t, a: GameAuthority, site: Vector3i) -> void:

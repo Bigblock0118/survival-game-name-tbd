@@ -3,6 +3,9 @@
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
 - Beams and rafters (M5 PR 3, first draft): placed with two right-clicks, a start and an end (Block), with a preview between them drawn by the player (`Beams.pick_start`, `Beams.plan_to`; the second click sends `beam_start`, `beam_level` and `beam_pitch` in the target).
+  A hewn beam with the pitch on automatic is laid level in one right-click instead (Block, question 2107, 2026-12-22; `Beams.plan_level`): clicked on a block's side it runs out from that side, clicked on a top it runs the way the player faces, and it ends at the first block whose far side is a post, wall or block at its height, or, once it has crossed open space, at the first block with something under it to rest on.
+  Started on a wall top with the wall going on ahead, it runs along the top to the wall's end (a wall plate).
+  The place preview shows it green or red before the click (`PlaceGhost._level_beam`); with a pitch fixed by C a hewn beam is a two-click rafter, and rafter poles are always two clicks.
   A hewn beam ended level is a run of `beam` blocks (`axis`, `level` low/middle/high); a hewn beam or rafter pole ended higher up is a run of `rafter` blocks (`facing`, `pitch` 1_2/1_1/2_1, `part`), its pitch automatic or fixed with C.
   `shape_by` in `data/blocks.json` picks a shape by property values.
   A run is one piece: one saved record in the authority's `beams` (by beam id, also sent to co-op clients) and the id in each block's per-block data; it pulls one timber per `beam_length_m` from the whole inventory, comes down whole on a swing, and falls whole when it no longer bears (`Beams.why_not`; spans up to 8 m in `data/materials.json` "beams", the "beam" role).

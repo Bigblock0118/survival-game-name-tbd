@@ -9152,8 +9152,15 @@ func _test_beams(site: Vector3i) -> void:
 	var pick := Beams.pick_start(authority, 1, first)
 	check(pick["ok"] and pick["block"] == start and pick["level"] == "high" and w.get_block(start.x, start.y, start.z) == VoxelDefs.AIR,
 		"the first click picks the start, high on the face, and places nothing")
-	var r := authority.request_place(1, _addr_of("hewn_beam"), first)
-	check(not r.get("ok", false) and _have("hewn_beam") == 4, "a beam isn't placed by one click")
+	var fixed := first.duplicate()
+	fixed["beam_pitch"] = "1_1"
+	var r := authority.request_place(1, _addr_of("hewn_beam"), fixed)
+	check(not r.get("ok", false) and _have("hewn_beam") == 4, "with a pitch fixed by C a hewn beam isn't placed by one click")
+	# One click with the pitch on automatic plans a level beam to the far pier
+	# (Block, question 2107; smoke_place_ghost checks it further), and spruce can't span it.
+	r = authority.request_place(1, _addr_of("hewn_beam"), first)
+	check(not r.get("ok", false) and _have("hewn_beam") == 4 and str(r.get("reason", "")).contains("span"),
+		"one click aims a level spruce beam at the far pier, which it can't span (%s)" % str(r.get("reason", "")))
 	# The preview plan: four blocks to the far pier, but spruce can't span it.
 	var plan := Beams.plan_to(authority, 1, "hewn_beam", start, "high", "", second)
 	check(not plan["ok"] and (plan["blocks"] as Array).size() == 4 and int(plan["need"]) == 4,
