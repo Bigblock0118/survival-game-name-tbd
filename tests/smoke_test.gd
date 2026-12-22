@@ -6666,6 +6666,7 @@ func _test_m4_spoilage(site: Vector3i) -> void:
 	var st: Dictionary = _fish_stacks()[0][1]
 	var lbl := Inventory.label(st)
 	check(Spoilage.is_spoiling(st) and lbl.begins_with("Spoiled raw fish") and lbl.contains("%"), "a day and a half later it is spoiling: %s" % lbl)
+	check(Spoilage.display_name(st, "Boar hide (fresh)") == "Spoiled boar hide", "a spoiling hide drops its \"(fresh)\" mark: %s" % Spoilage.display_name(st, "Boar hide (fresh)"))
 	# Freshness decides stacking: a fresh fish doesn't join a spoiling stack on
 	# its own, but merges by hand, averaging.
 	authority.give(1, "fish_raw", 1)
