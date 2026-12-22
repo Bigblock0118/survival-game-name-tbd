@@ -2451,7 +2451,7 @@ func _test_walls(site: Vector3i) -> void:
 		if s2 != null and s2["item"] == "plank_door":
 			got = s2
 	check(r.get("ok", false) and world.get_block(d.x, d.y, d.z) == VoxelDefs.AIR and world.get_block(up.x, up.y, up.z) == VoxelDefs.AIR
-		and got != null and int(got["n"]) == 1 and is_equal_approx(float(got.get("q", 0.0)), 44.0),
+		and got != null and int(got["count"]) == 1 and is_equal_approx(float(got.get("q", 0.0)), 44.0),
 		"taking down either half takes down the door and gives it back once")
 	# A door with the ground dug from under it falls as one item.
 	authority.give(1, "hurdle_door", 1)
