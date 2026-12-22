@@ -14,6 +14,7 @@ extends Node
 
 signal status(text: String)
 ## Client: the host accepted us as `pid` and the world is loaded.
+signal connected   # a client reached its host, whose world is on its way
 signal joined(pid: int)
 ## Client: the connection is gone (refused, lost or closed).
 signal left(reason: String)
@@ -456,6 +457,7 @@ func _peer_of(pid: int) -> int:
 func _on_connected() -> void:
 	_patient(1)
 	_say("Connected. Loading the host's world...")
+	connected.emit()
 	_c_hello.rpc_id(1, player_name, PROTOCOL, SaveSystem.VERSION)
 
 

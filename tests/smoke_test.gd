@@ -194,6 +194,8 @@ func _shard_arg() -> Vector2i:
 	return Vector2i(0, 0)
 
 
+const SMOKE_SALT := preload("res://tests/smoke_salt.gd")   # salt springs, brine and salting (one load for its three steps)
+
 ## Every check after setup, in order: [name, callable]. Shards are contiguous
 ## runs of these, split at SHARD_STARTS.
 func _steps() -> Array:
@@ -444,6 +446,9 @@ func _steps() -> Array:
 		["smoke_bear_honey_pit", func() -> void: load("res://tests/smoke_bear_honey_pit.gd").run(self, _find_flat_site(200, 440))],
 		["smoke_jar_lids", func() -> void: load("res://tests/smoke_pickling.gd").run_lids(self)],
 		["smoke_pickling", func() -> void: load("res://tests/smoke_pickling.gd").run(self, _find_flat_site(300, 200))],
+		["smoke_salt_springs", func() -> void: SMOKE_SALT.run_springs(self)],
+		["smoke_salt_brine", func() -> void: SMOKE_SALT.run_brine(self)],
+		["smoke_salting", func() -> void: SMOKE_SALT.run_salting(self)],
 		["remesh_typical_chunk_ms", func() -> void: report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(main_site) + Vector3(40, 0, 40), 200)],
 		["test_heavy_digging", func() -> void: _test_heavy_digging(main_site)],
 		["test_async_remesh", func() -> void: _test_async_remesh(main_site)],
@@ -480,6 +485,7 @@ func _steps() -> Array:
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
 		["smoke_widescreen", func() -> void: load("res://tests/smoke_widescreen.gd").run(self)],
+		["smoke_loading_screen", func() -> void: load("res://tests/smoke_loading_screen.gd").run(self)],
 		["smoke_start_menu", func() -> void: load("res://tests/smoke_start_menu.gd").run(self)],
 		["smoke_text_size", func() -> void: load("res://tests/smoke_text_size.gd").run(self)],
 		["smoke_user_data_move", func() -> void: load("res://tests/smoke_user_data_move.gd").run(self)],

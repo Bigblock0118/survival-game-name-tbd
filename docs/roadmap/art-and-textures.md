@@ -263,7 +263,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Open: questions 1940 and 1941 (`docs/questions/q1940-flint-look.md`).
 - **Chert and flint told apart (Block, 2026-12-22: "chert stone and flint need different models"; built, branch `claude/project-thread-nlgilh`):** both stones had been the same knobbly nodule in the same cream rind, so on the ground only the small broken end told them apart.
   The chert stone is now a flat block broken out of its bed, tan-skinned, warm grey-brown and banded where it is broken, and the chert core takes the same warm banded tones; flint keeps the nodule Block approved; flakes and tools already differed (warm chert, black flint).
-  Previews: `/mnt/project-files/previews/chert-flint/`.
+  Previews: `/mnt/project-files/previews/chert-flint/`; Block approved the look (2026-12-22).
 - **Wild plants (built):** ramps, cattail and dandelion sprites join nettle, and each species has a `height_m` in `data/plants.json`.
 - Open questions: see 18–20 under "Open questions".
 

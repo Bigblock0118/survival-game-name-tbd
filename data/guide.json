@@ -53,7 +53,7 @@
 					"text": [
 						"[b]Off-hand.[/b] F swaps what you hold with your off-hand. It holds anything that isn't two-handed: a torch to see by, a {item:map_bark|birch bark} or {item:map_slab|wooden slab map} that marks itself as you walk, a spare tool. While the off-hand is full, two-handed work is refused: swinging a two-handed tool, knapping, hewing, splitting and felling, weaving, shooting a bow, marking a map. One-handed work, such as carving with a flake, still works.",
 						"[b]Belt.[/b] Wear a {item:cord_belt} or a {item:leather_belt} (Tab, drag it to the belt slot). Each loop holds one tool: drag tools onto the loops. X swaps what you hold with the next tool on the belt. Hung tools show at your hips, wear out with use as usual, and spill if the belt wears through.",
-						"[b]Pouch.[/b] A {item:bark_pouch}, {item:grass_pouch} or {item:leather_pouch} hangs on a belt loop and holds small things (flakes, tinder, seeds, a fungus), so they don't fill your basket. X skips it.",
+						"[b]Pouch.[/b] A {item:bark_pouch}, {item:grass_pouch} or {item:leather_pouch} needs a belt to be worn (a {recipe:cord_belt|cord belt} is braided from cordage): it hangs on a belt loop and holds small things (flakes, tinder, seeds, a fungus), so they don't fill your basket. X skips it.",
 						"[b]Your back.[/b] The worn back slot holds a container: a {item:bark_basket}, a {item:grass_basket}, a {item:withy_pack_basket} or a {item:pack_frame}. Its size is your main carrying limit. Worn containers wear by the hour, and a worn-out one spills what it holds.",
 						"[b]Clothes[/b] go in the eight wear slots around your body in the Tab panel. See {entry:clothing|clothing}."
 					]
@@ -901,6 +901,17 @@
 					]
 				},
 				{
+					"id": "salt",
+					"title": "Salt springs and salting",
+					"text": [
+						"Here and there brine wells up from salt held in the rock below: a small still pool ringed by ground crusted white with salt, easy to spot across open land. Salt springs rise where the rock beds are broken along a fault, over sandstone, shale or limestone, and never in a volcanic field. They are rare: there is none near where you first wake, and finding one can take a long walk, so a spring is a good place to settle near.",
+						"Brine is far too salty to drink. Fill a container at the pool to carry it away.",
+						"[b]Boiling salt.[/b] Pour brine into a fired clay pot and set it on a fire (see {entry:boiling|boiling}). The water steams off and the salt stays behind; keep pouring in more brine as it boils away. Once the last of it is gone, press E on the fire to scrape the {item:salt} out. A full pot gives a few portions; a little brine boiled on its own leaves too thin a film to scrape. A bark pot can't do it: it burns when the brine boils dry.",
+						"[b]Salting.[/b] With salt in hand, right-click at nothing to rub it into the first raw meat, raw fish or fresh hide you carry (the off-hand first). A whole stack is salted at once, and a big hide takes several portions. Salted meat and fish keep several times longer, and salted then dried or smoked on a {item:drying_rack} they keep longest of all. A salted hide won't rot for weeks, so it can wait until you have time to scrape and work it.",
+						"[b]Brine jars.[/b] Right-click brine onto a storage jar to pour it in. Put raw meat or fish in, enough brine to cover it, and the lid on: it keeps far longer while it soaks, and after two days in the brine it is salted, as if rubbed with salt. A jar holds brine or vinegar, not both."
+					]
+				},
+				{
 					"id": "painting",
 					"title": "Pigments and painting",
 					"text": [
@@ -1193,6 +1204,7 @@
 		}
 	],
 	"sources": {
+		"salt": "Boiled down from the brine of a salt spring in a fired clay pot on a fire: see {entry:salt|salt springs and salting}.",
 		"cast_axe_head": "Poured into a {item:axe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_chisel": "Poured into a {item:chisel_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_knife_blade": "Poured into a {item:knife_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
@@ -1205,11 +1217,11 @@
 		"copper_cake": "Broken out of the bottom of a shaft furnace after a smelt: see {entry:smelting|smelting and casting}.",
 		"copper_bar": "Drawn out from a copper ingot under a {item:trip_hammer}.",
 		"copper_sheet": "Beaten flat from a copper bar under a {item:trip_hammer}.",
-		"copper_nails": "Hammered from a {item:copper_bar} on a stone: {recipe:copper_nails}.",
+		"copper_nails": "Hammered from a {item:copper_bar} on a stone: {recipe:copper_nails}. Carried when you make a plank door, shutter or box, they nail it together in place of cordage, a little better.",
 		"copper_rivets": "Hammered from a {item:copper_bar} on a stone: {recipe:copper_rivets}.",
-		"copper_wire": "Hammered and rolled from a {item:copper_bar}: {recipe:copper_wire}.",
+		"copper_wire": "Hammered and rolled from a {item:copper_bar}: {recipe:copper_wire}. Carried when you haft an axe, adze, pick, hoe, knife or spear, a coil binds the head in place of cordage, a little better.",
 		"copper_pot": "Riveted from two {item:copper_sheet|copper sheets}: {recipe:copper_pot}. It boils over flames like a clay pot, holds twice as much, and never leaks or cracks.",
-		"copper_hinge_straps": "Cut and rolled from a {item:copper_sheet}: {recipe:copper_hinge_straps}.",
+		"copper_hinge_straps": "Cut and rolled from a {item:copper_sheet}: {recipe:copper_hinge_straps}. Carried when you make a plank door or shutter, it hangs on them in place of cordage hinge loops, a little better.",
 		"tuyere": "Rolled from fireclay as an {item:unfired_tuyere}, dried, then fired in a pit: see {entry:smelting|smelting and casting}.",
 		"clay_pot": "Pit-fire an {item:unfired_pot}: see {entry:pottery|pottery}.", "picked_ore": "Crush {item:copper_ore|copper ore} on a {item:crushing_stone}: the rich lumps are picked out as it breaks. See {entry:mining|mining}.",
 		"crushed_ore": "Crush {item:copper_ore|copper ore} on a {item:crushing_stone} with a maul: four lumps give three crushed and one picked. Wash it into grains in a pan or a sluice. See {entry:mining|mining}.",

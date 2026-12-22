@@ -34,7 +34,7 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
   A later rename adds the outgoing name to the front of `OLD_NAMES`.
   `SaveSlots.ROOT_META` moves the saves folder (the smoke test uses its own, so it never touches the player's worlds).
 - How the menu starts the game: it sets `SaveSlots.launch()` (`{"world", "load", "seed"}`, kept in `Engine` metadata like `NetSession.launch()`) and changes to `scenes/main.tscn`.
-  `main._start_world` generates the world from the launch's seed (`SaveSlots.DEFAULT_SEED` only without the start screen), then `_open_launched_world` loads the chosen save (and meshes around the loaded position behind the loading text) or, for a new world, saves it at once so Continue finds it.
+  `main._start_world` generates the world from the launch's seed (`SaveSlots.DEFAULT_SEED` only without the start screen), then `_open_launched_world` loads the chosen save (and meshes around the loaded position behind the loading screen, `docs/design/loading-screen.md`) or, for a new world, saves it at once so Continue finds it.
   A save that fails to load goes back to the start screen with the reason, so the world's folder is never written over by a fresh world.
   The first-day tips show only for a new world.
   Running `main.tscn` without the start screen (the editor's Run Current Scene, the boot test) has no launch: it plays a new default world and keeps the old `SaveSystem.QUICKSAVE` / `AUTOSAVE` paths.
