@@ -1,0 +1,19 @@
+# Questions 1900 to 1909: the trip hammer
+
+Raised while building the trip hammer (Block, question 1473: mill power drives a trip hammer; Block, 2026-12-22, on a card: it both crushes ore and hammers copper); design `docs/design/mechanical-power.md`, branch `claude/project-thread-roeg1z`.
+Answered questions stay, marked answered, so their numbers are never reused.
+See "Open questions" in `ROADMAP.md` for the rules.
+
+1900. **What should the trip hammer do, since the stamp mill already crushes ore?**
+      Options: (a) hammer copper; (b) crush ore; (c) both.
+      **Answered by Block (2026-12-22, on a card): (c) both.**
+      Built: it crushes what the crushing stone and stamp mill crush (`crushes_into`), and re-edges a worn copper tool put on its anvil as the tool's hand re-edge does (question 1901).
+1901. **What should "hammering copper" under the trip hammer make?** Built: it re-edges worn copper tools (each tool's `reedge_` recipe: durability back, the copper hammered harder by the hand re-edge's blows, brittle past the hand's limit until annealed), with no new items.
+      Options: (a) **re-edging only, as built** (recommended for now: it uses the copper tools that already exist); (b) also draw copper ingots out into new sheet and bar items for later recipes (new items and art); (c) also do the hammer steps of copper recipes, such as the saw blade, at the hammer.
+      **Answered by Block (2026-12-22, in a thread: "q1901 a b and c"): all three.** Built: (a) re-edging. Not built yet: (b) drawing ingots into new sheet and bar items for later recipes, and (c) the hammer steps of copper recipes done at the trip hammer; both need new items and art, with previews first.
+1902. **Should the trip hammer harden copper past what hand hammering can?** Built: no, it hammers the same blows as a hand re-edge, so the same annealing rules hold.
+      Options: (a) **the same as by hand, as built** (recommended); (b) more blows each time, so tools need annealing more often; (c) the machine anneals between blows too, so tools never grow brittle under it.
+      **Answered by Block (2026-12-22, on a card): (a) the same as by hand, as built.**
+1903. **How much power and work should the trip hammer take?** Built: 20 W to 1 kW, 12 kJ a kilogram for crushing (a little faster than the stamp mill's 15), and 30 kJ to re-edge one tool.
+      Options: (a) **as built** (recommended until a playtest); (b) other numbers.
+      **Answered by Block (2026-12-22, on a card): (a) as built.**

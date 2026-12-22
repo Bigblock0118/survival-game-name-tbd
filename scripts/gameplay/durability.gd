@@ -60,6 +60,7 @@ static func wear_cost(item_id: String, m: int) -> float:
 static func wear(st: Dictionary, cost: float) -> bool:
 	if not st.has("dur"):
 		return false
+	cost = WoodFinish.on_wear(st, cost)   # an oiled tool wears slower (linseed oil, question 1757)
 	var acc := float(st.get("wear_acc", 0.0)) + cost
 	var whole := int(floor(acc + 0.0001))
 	st["wear_acc"] = acc - whole
