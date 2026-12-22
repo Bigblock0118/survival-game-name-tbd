@@ -18,7 +18,7 @@ Settlements would have needs (food, fuel, tools, shelter) that players can suppl
 ## Proposed design (planning draft, 2026-12-22; nothing here is decided)
 
 This section is a proposal written for Block and Kyle to react to.
-Every choice in it is one of the open questions 2260 to 2269 (`docs/questions/q2260-settlements-and-trade.md`), and stays a proposal until one of them answers it.
+Every choice in it is one of the questions 2260 to 2275 (`docs/questions/q2260-settlements-and-trade.md`), and stays a proposal until one of them answers it.
 It follows the rules every system follows: realism first, lightweight simulation, co-op ready, and the Low hardware tier.
 
 ### What it is for
@@ -93,7 +93,7 @@ The proposal keeps it light, as the expansion direction asks, and pays nothing p
 ### Realism and tone
 
 - **Decided by Block (question 2265, 2026-12-22):** people can be hurt and fight back, and raids go both ways: a settlement can raid players, and players can raid a settlement.
-  Still to decide (follow-up questions): what makes a settlement raid (low standing, hunger in a hard winter, a player's stores within reach) and how often; what people fight with in each age and how strong they are next to a player; what a raid on a player's camp takes or breaks while the player is away or asleep; what raiding a settlement gives and costs (its stores, its standing with the other settlements nearby, the people it loses in the catch-up); whether standing still falls for theft short of fighting; how it fits one life worlds and co-op (the host runs the fight, as it runs wolves); and how much fighting costs a frame on the Low tier.
+  How fighting and raids work is questions 2270 to 2275 (`docs/questions/q2270-settlement-raids.md`): what makes a settlement raid, how people fight, raids while no player is near, what raiders are after, what raiding a settlement gives and costs, and one life worlds and co-op.
 - No shared language early (question 2267): people show what they want by gesturing with the emote gestures co-op players have, and the trade window puts their view in words.
 - Names, clothes and buildings follow the age and the land (longhouses on loess plains, tents in the north), never a fantasy race or a real modern people.
 
@@ -123,8 +123,10 @@ Questions 2260 to 2269 (`docs/questions/q2260-settlements-and-trade.md`), asked 
 - 2262: answered by Block (barter, learn, supply needs).
 - 2263: answered by Block (need and goodwill, in a trade window).
 - 2264: answered by Block (routines near players, catch-up).
-- 2265: answered by Block (can be hurt, raids both ways); follow-ups on how fighting and raids work are listed under "Realism and tone".
+- 2265: answered by Block (can be hurt, raids both ways).
 - 2266: whether co-op players share standing.
 - 2267: how people say what they want, and how the trade window shows their view of an offer.
 - 2268: answered by Block (after the M8 copper bridge).
 - 2269: whether settlements grow and shrink with supply.
+
+Questions 2270 to 2275 (`docs/questions/q2270-settlement-raids.md`) follow from question 2265: how fighting and raids work.
