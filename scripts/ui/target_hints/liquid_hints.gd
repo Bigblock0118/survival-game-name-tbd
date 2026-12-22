@@ -13,7 +13,10 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 	if WoodFinish.wants_tool(c.authority.inventory(c.pid), st, t):
 		return ["RMB", "Rub linseed oil into your %s: it wears slower" % ItemDefs.item_name(WoodFinish.first_unoiled(c.authority.inventory(c.pid))["item"]).to_lower(), true]
 	if Paint.wants_mix(c.authority, c.pid, item, t):
-		return ["RMB", "Stir the powder into water: water paint", true]
+		var makes := str(Paint.water_cfg(item).get("makes", ""))
+		if not Paint.paint_cfg(makes).is_empty():
+			return ["RMB", "Stir the powder into water: water paint", true]
+		return ["RMB", "Stir the %s into water: %s" % [ItemDefs.item_name(item).to_lower(), ItemDefs.item_name(makes).to_lower()], true]
 	if Paint.wants_scrape(c.authority, item, t):
 		return ["RMB", "Scrape the painted mark off", true]
 	if Paint.wants_tint(c.authority, item, t):

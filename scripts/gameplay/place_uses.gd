@@ -68,6 +68,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return Embers.catch_ember(a, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):
 				return Embers.light(a, pid, int(target["id"]), fe, addr)
+			if Kiln.wants(item, fe):
+				return Kiln.use(a, pid, int(target["id"]), fe, addr)   # updraft kiln: bricks, sealing clay, pots and limestone (2026-12-22)
 			if ShaftFurnace.wants(item, fe):
 				return ShaftFurnace.use(a, pid, int(target["id"]), fe, addr)   # shaft furnace: the shaft, ore straight in (M9)
 			if Furnace.wants(item, fe):

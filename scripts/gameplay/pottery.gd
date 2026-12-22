@@ -365,7 +365,7 @@ static func _pit_bare(e: Dictionary) -> bool:
 
 
 static func would_set(e: Dictionary, item_id: String) -> bool:
-	return is_greenware(item_id) and _pit_bare(e)
+	return is_greenware(item_id) and _pit_bare(e) and not Kiln.built(e)   # a kiln's pots go in its chamber
 
 
 static func would_pack(e: Dictionary, item_id: String) -> bool:
