@@ -51,7 +51,7 @@
 					"id": "hands_belt",
 					"title": "Hands, belt and pouch",
 					"text": [
-						"[b]Off-hand.[/b] F swaps what you hold with your off-hand. It holds anything that isn't two-handed: a torch to see by, a {item:map_bark|birch bark} or {item:map_slab|wooden slab map} that marks itself as you walk, a spare tool. While the off-hand is full, two-handed work is refused: swinging a two-handed tool, knapping, hewing, splitting and felling, weaving, shooting a bow, marking a map. One-handed work, such as carving with a flake, still works.",
+						"[b]Off-hand.[/b] F swaps what you hold with your off-hand. It holds anything that isn't two-handed: a torch to see by, a spare tool. Maps don't go there: a {item:map_bark|birch bark} or {item:map_slab|wooden slab map} has its own map slot. While the off-hand is full, two-handed work is refused: swinging a two-handed tool, knapping, hewing, splitting and felling, weaving, shooting a bow, marking a map. One-handed work, such as carving with a flake, still works.",
 						"[b]Belt.[/b] Wear a {item:cord_belt} or a {item:leather_belt} (Tab, drag it to the belt slot). Each loop holds one tool: drag tools onto the loops. X swaps what you hold with the next tool on the belt. Hung tools show at your hips, wear out with use as usual, and spill if the belt wears through.",
 						"[b]Pouch.[/b] A {item:bark_pouch}, {item:grass_pouch} or {item:leather_pouch} needs a belt to be worn (a {recipe:cord_belt|cord belt} is braided from cordage): it hangs on a belt loop and holds small things (flakes, tinder, seeds, a fungus), so they don't fill your basket. X skips it.",
 						"[b]Your back.[/b] The worn back slot holds a container: a {item:bark_basket}, a {item:grass_basket}, a {item:withy_pack_basket} or a {item:pack_frame}. Its size is your main carrying limit. Worn containers wear by the hour, and a worn-out one spills what it holds.",
@@ -1109,6 +1109,7 @@
 					"text": [
 						"A wall panel, door or shutter set beside or on top of a wall piece continues that wall: it faces the same way and sits in the same place in its block, whichever side you stand on. The first piece of a new wall faces away from you, so it spans across your view; press C before placing it to put it across the middle of the block or flush on its far side. A post beside it sets which way the wall runs.",
 						"[b]Pieces:[/b] a {recipe:wattle_panel|wattle panel} is woven: lay willow rods down and weave them on poles; one weave makes four panels. A {recipe:hurdle_door} is woven the same way. A {recipe:bark_panel} is birch bark on a pole frame; a {recipe:plank_door} and {recipe:plank_shutter} are boards on battens. Doors are two blocks tall. Press E on a door or shutter to open or shut it.",
+						"[b]Whole blocks.[/b] Thick walls go up a block at a time, placed like any block with no facing to set. Hold the stock in one hand and a part in the other and hold R: two {item:wall_log|wall logs} pegged one on the other make a {recipe:log_block}; two {item:wattle_panel|wattle panels} packed and plastered with four {item:daub} make a {recipe:wattle_daub_block}; four {item:mud_brick|mud bricks} make a {recipe:mud_brick_block}. Tread clay, sand and chopped grass into {recipe:wet_mud_brick|mud bricks} and leave them out to dry for a day or so: rain soaks them and water slumps them back into clay. A {item:sod_block} is a turf wall block already. Each block holds a roof laid on it and comes back whole when taken down.",
 						"[b]Double doors:[/b] place two doors side by side in the same wall, facing the same way, and they hang as a pair, hinged on their outer sides: E on either opens or shuts both. Two shutters side by side pair the same way. A third beside a pair hangs on its own.",
 						"Full solid blocks (dirt, sod, rubble) make walls too. Every wall piece keeps out air and heat; an open door or shutter doesn't. Better-made pieces insulate better, and green wood less well. A wall two blocks thick insulates better."
 					]
@@ -1119,7 +1120,7 @@
 					"text": [
 						"Lay raw timber down and hew it square with an axe into a {recipe:hewn_beam}, or trim a pole into a {recipe:rafter|rafter}. Right-click a post, wall or block with a hewn beam and it is laid level, in one click, across to the next thing it can rest on: the outline shows where before you click, green when it can go and red with the reason when it can't.",
 						"{img:beams}",
-						"Clicked high, in the middle or low on a side, the [b]beam[/b] lies high, in the middle or low in its block; clicked on a top, it runs the way you face. For a [b]rafter[/b] climbing at a pitch, press C to pick 1:2, 1:1 or 2:1, then right-click its foot and then where it ends: a preview follows your aim between the two clicks. A rafter pole is always placed that way, at a pitch set automatically or fixed with C.",
+						"Clicked high, in the middle or low on a side, the [b]beam[/b] lies high, in the middle or low in its block; clicked on a top, it runs the way you face. For a [b]rafter[/b] climbing at a pitch, press C to pick 1:2, 1:1 or 2:1, then right-click its foot and then where it ends: a preview follows your aim between the two clicks. A rafter pole is always placed that way, at a pitch set automatically or fixed with C. An end level with the start always makes a level beam, whatever the pitch. The right-click line ends with what C is set to for whatever you hold, such as (C: rafter 1:1) or (C: flush).",
 						"A run takes one timber per metre from your whole inventory. It's one piece: a swing takes the whole run down, and it falls whole when its ends lose support. A run spans at most {m:8}.",
 						"Right-click {item:cordage} onto a beam to hang a cord for drying and smoking food."
 					]
@@ -1207,7 +1208,7 @@
 						"A map is an item that remembers the land. Hold R with a map in hand to mark what's around you onto it: water, rock, hills and, on better maps, forest, your marks and worn trails. It needs a marking tool carried and your off-hand empty. M reads the map in hand.",
 						"{auto:map_tiers}",
 						"Each page is anchored where you first mark it, and better quality covers more ground. Your fires, storage and traps show as marks, and every player's last position shows as an arrow in their colour.",
-						"A stone or bark map wears with age: hold Shift+R to touch it up. A {item:map_bark|birch bark map} or {item:map_slab|wooden slab} held in the off-hand marks itself as you walk and shows as a minimap; the bark one still fades and cracks. The {item:map_bound|bound map}'s four pages turn by hand.",
+						"A stone or bark map wears with age: hold Shift+R to touch it up. A {item:map_bark|birch bark map} or {item:map_slab|wooden slab} in your map slot (F with it in hand, or drag it there on Tab) marks itself as you walk and shows as a minimap, with both hands free; the bark one still fades and cracks. The map slot stays with you when you die, and its map marks where you fell, so you can go back for your things; making camp marks your camp on it too. A wooden slab still loses some quality each time you die with it. A map you pick up or make goes in the empty map slot by itself. Old camps sometimes hold a worn bark map someone scratched of the land round them. The {item:map_bound|bound map}'s four pages turn by hand.",
 						"[b]Signs.[/b] On the map screen (M), click a spot and pick a sign (a camp, fire, water, fishing, game, food, wood, stone, a cave, danger, a cache, a trap or a meeting place), give it a name if you like and mark it. Click a sign to change it, or right-click it to scrape it off. Marking one takes the same tool as marking the map, or a daub of paint. A crude stone holds only a few signs a page, a bound map many; signs scratched on bark fade with its other marks."
 					]
 				}
@@ -1243,6 +1244,7 @@
 		}
 	],
 	"sources": {
+		"mud_brick": "Leave a {item:wet_mud_brick} out in the open to dry: see {entry:walls|walls and doors}.",
 		"salt": "Boiled down from the brine of a salt spring in a fired clay pot on a fire: see {entry:salt|salt springs and salting}.",
 		"cast_axe_head": "Poured into a {item:axe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_chisel": "Poured into a {item:chisel_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",

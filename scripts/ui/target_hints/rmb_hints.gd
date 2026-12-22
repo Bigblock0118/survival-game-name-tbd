@@ -12,6 +12,10 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	var st = c.held()
 	if st == null:
 		return []
+	return CKeyHints.add_to(_action(c, t, st), str(st["item"]), c.c_settings)   # ends with what C is set to (question 2104)
+
+
+static func _action(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 	var item: String = st["item"]
 	var name := ItemDefs.item_name(item).to_lower()
 	if not c.ghost.is_empty() and t.get("micro") == c.target.get("micro") and t.get("id") == c.target.get("id"):

@@ -181,3 +181,6 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   - Fixed there: `REPORT.md`'s save line named version 42 while the code was at 46; it now points at `SaveSystem.VERSION` instead.
   - Decided by Block (2026-12-22, questions 2200 to 2202: "all three, small PRs each"): a check for a data key used twice, a world generation fingerprint that fails until `SaveSystem.VERSION` is bumped, and moving world start and the co-op wiring out of `main.gd` once pull requests 468, 471 and 477 have merged.
   - Built: the data key check (`.github/scripts/data_keys.py`, branch `claude/data-key-check`), run by the `changes` job on every pull request.
+  - Built: the world generation fingerprint (`tests/smoke_gen_fingerprint.gd`, `tests/golden/generation.txt`, branch `claude/gen-fingerprint`): the smoke test fails when the seed generates something else than at the save version in the file, until the branch bumps `SaveSystem.VERSION` and writes the file again.
+  - Next: world start and the co-op wiring out of `main.gd`, once pull requests 468, 471 and 477 have merged.
+  - Open: whether CI should also watch the size of the shared scripts (question 2203, from the review's follow-up).

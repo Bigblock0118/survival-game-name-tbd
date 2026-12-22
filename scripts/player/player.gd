@@ -445,7 +445,7 @@ func _cycle_pitch() -> void:
 	_beam_start = {}
 	_last_hl_key = ""
 	if _beam_pitch != "":
-		authority.feedback.emit(player_id, "Rafter at %s: right-click its foot, then where it ends." % _beam_pitch.replace("_", ":"))
+		authority.feedback.emit(player_id, "Rafter at %s: right-click its foot, then where it ends (a level end still makes a beam)." % _beam_pitch.replace("_", ":"))
 	elif Beams.can_level(str(st["item"])):
 		authority.feedback.emit(player_id, "Level beam: one right-click lays it to the next thing it can rest on.")
 	else:
@@ -469,6 +469,13 @@ func _toggle_roof_corner() -> bool:
 ## C with rubble: fitted as dry stone, or tipped loose (DryStone).
 func fitted() -> bool:
 	return _fitted
+
+
+## What C and Shift+C are set to, for the right-click line (CKeyHints;
+## Block, question 2104).
+func c_settings() -> Dictionary:
+	return {"inset": _inset, "roof_pitch": _roof_pitch, "roof_corner": _roof_corner,
+		"fitted": _fitted, "mark": _mark, "beam_pitch": _beam_pitch}
 
 
 func _holds_light() -> bool:
@@ -699,8 +706,11 @@ func _process_step(delta: float) -> void:
 		and not target.is_empty() and not authority.vitals(player_id).get("asleep", false)
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 and Input.is_key_pressed(KEY_R) \
 			and not authority.vitals(player_id).get("asleep", false):
-		# Hold R: mark the map in hand, stroke by stroke (Maps).
-		if held != null and Maps.is_map(str(held["item"])):
+		# Hold R: mark the map in hand, stroke by stroke (Maps). Shift+R with
+		# no map in hand touches up a worn map in the map slot.
+		var slot_map = Inventory.get_slot(authority.inventory(player_id), Inventory.MAP_SLOT)
+		var touch_slot: bool = Input.is_key_pressed(KEY_SHIFT) and slot_map != null and Maps.tier_cfg(str(slot_map["item"])).has("touch")
+		if (held != null and Maps.is_map(str(held["item"]))) or touch_slot:
 			var rm: Dictionary
 			if Input.is_key_pressed(KEY_SHIFT):
 				rm = authority.request_map_touch(player_id)   # Shift+R: touch up a worn map

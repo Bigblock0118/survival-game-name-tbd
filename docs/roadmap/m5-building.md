@@ -319,8 +319,8 @@ It is modelled on Vintage Story–style building and includes shelter, because s
   Built with the early building materials (2026-12-20, see above).
 - **Flint sickle:** flint blades set in a wooden haft with pitch.
   It cuts grass and cereal stands faster and loses less seed (question 22's "a sickle later"; both games have sickles or scythes).
-  **Chosen by Block (2026-12-22)** from the ranking of missing survival systems; first draft built on branch `claude/project-thread-af2csy` (draft pull request), decided by Block (2026-12-22, questions 2040 to 2042): a sweep of stands a stroke, ripe ears that shatter by hand or flake and are kept by the sickle, three flakes set in pitch in a grooved stick (`Reaping`, `docs/design/farming.md`).
-  Block approved the art preview (`previews/sickle/sickle_preview_v1.png`) on 2026-12-22 ("Go ahead"), so the pull request is ready for review.
+  **Chosen by Block (2026-12-22)** from the ranking of missing survival systems; first draft on main (pull request 450, branch `claude/project-thread-af2csy`), decided by Block (2026-12-22, questions 2040 to 2042): a sweep of stands a stroke, ripe ears that shatter by hand or flake and are kept by the sickle, three flakes set in pitch in a grooved stick (`Reaping`, `docs/design/farming.md`).
+  Block approved the art preview (`previews/sickle/sickle_preview_v1.png`) on 2026-12-22 ("Go ahead"), and the pull request merged.
   Decided by Block (2026-12-22, on cards, questions 2043 to 2046): any knappable stone's flakes make a sickle, named and drawn by its stone, as built; next to build: the sickle also sweeps reeds and rushes (flax stays pulled), a worn sickle's edges are retouched with a pressure flaker or hammerstone, and the reaping page gets a picture of the haft, groove and flakes and a sweep across three stands (preview to Block first).
 - **Saddle quern:** a sandstone slab and a handstone grind grain and acorns faster than the mortar (both games have querns).
   Sandstone slabs already lie on the fords.

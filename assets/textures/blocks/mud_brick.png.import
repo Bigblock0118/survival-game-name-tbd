@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://br42gb5i0kefu"
+path="res://.godot/imported/mud_brick.png-7bf2230120b2fe6d0c8f1c4816b83e8d.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/mud_brick.png"
+dest_files=["res://.godot/imported/mud_brick.png-7bf2230120b2fe6d0c8f1c4816b83e8d.image"]
+
+[params]
+

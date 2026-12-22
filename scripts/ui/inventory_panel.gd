@@ -164,6 +164,14 @@ func setup(a: GameAuthority, p: Player) -> void:
 	back_row.add_child(off_col)
 	off_col.add_child(_caption("Off-hand (F)"))
 	off_col.add_child(_new_slot("offhand:0"))
+	# The map slot (Block, 2026-12-22): a bark or slab map here is the
+	# minimap and stays with you when you die.
+	var map_col := VBoxContainer.new()
+	back_row.add_child(map_col)
+	map_col.add_child(_caption("Map"))
+	var map_slot := _new_slot(Inventory.MAP_SLOT)
+	map_slot.tooltip_text = "Map slot: a birch bark or wooden slab map here marks itself as you walk and shows as a minimap. It stays with you when you die."
+	map_col.add_child(map_slot)
 	var pack_col := VBoxContainer.new()
 	back_row.add_child(pack_col)
 	_pack_title = _caption("Basket")

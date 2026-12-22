@@ -20,6 +20,12 @@ static func ids() -> Array:
 	return all().keys()
 
 
+## A sign only a map marks by itself (auto_signs: where you fell), not
+## offered on the map screen.
+static func auto_only(id: String) -> bool:
+	return bool(all().get(id, {}).get("auto_only", false))
+
+
 static func sign_name(id: String) -> String:
 	return str(all().get(id, {}).get("name", id.capitalize()))
 

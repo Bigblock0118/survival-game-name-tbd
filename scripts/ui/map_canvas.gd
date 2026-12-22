@@ -1,6 +1,6 @@
 class_name MapCanvas
 extends Control
-## Draws one map page from Maps.view (the full map screen and the off-hand
+## Draws one map page from Maps.view (the full map screen and the map slot's
 ## minimap). Reworked for a better look (asked for by Block, 2026-12-20),
 ## after his concept art (docs/concepts/map_tiers_stone_age.jpg): the page
 ## sits on its material (MapSurface: pecked stone, birch bark, a carved board,

@@ -57,13 +57,13 @@ func _init(load_settings := true) -> void:
 # --- facts -------------------------------------------------------------------
 
 ## Every item id the player carries, with counts: hotbar, back container, pack,
-## pouches, the off-hand and tools hung on the belt (worn clothes aside).
+## pouches, the off-hand, the map slot and tools hung on the belt (worn clothes aside).
 static func carried(inv: Dictionary) -> Dictionary:
 	var out := {}
 	var sts: Array = []
 	for pair in Inventory.stacks(inv):
 		sts.append(pair[1])
-	for st in inv.get("offhand", []):
+	for st in inv.get("offhand", []) + inv.get("map", []):
 		sts.append(st)
 	for st in Belt.hangs(inv):
 		sts.append(st)
@@ -276,6 +276,21 @@ static func held_hint(f: Dictionary) -> Array:
 	return []
 
 
+## A first map (asked for by Block, 2026-12-22: maps useful early): once the
+## first fire is lit, a player who carries birch bark and a sharp edge but no
+## map is told a bark map can be made, and what the map slot does with it.
+static func map_hint(f: Dictionary, done: Dictionary) -> Array:
+	if not bool(done.get("fire", false)):
+		return []
+	var have: Dictionary = f.get("have", {})
+	for id in have:
+		if Maps.is_map(str(id)):
+			return []
+	if int(have.get("birch_bark", 0)) <= 0 or not _has_action(have, "carve"):
+		return []
+	return ["map_first", "Birch bark and a sharp edge make a map: lay the bark (Shift+RMB) and scratch it. In your map slot it maps the land as you walk."]
+
+
 # --- per frame -----------------------------------------------------------------
 
 ## Facts for player `pid` from the authority (also a client's replica).
@@ -313,6 +328,9 @@ func hint(f: Dictionary) -> Dictionary:
 	if not night.is_empty() and not dismissed.has(night[0]):
 		return {"id": night[0], "text": night[1]}
 	var step := next_step(done)
+	var first_map := map_hint(f, done)
+	if not first_map.is_empty() and not dismissed.has(first_map[0]) and not before_fire(step):
+		return {"id": first_map[0], "text": first_map[1]}
 	var id := step
 	if step == "shelter":
 		id = str(shelter_hint(f.get("have", {}))[0])

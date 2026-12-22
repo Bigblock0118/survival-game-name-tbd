@@ -6,10 +6,13 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 - **Maps** (moved from the status table in `ROADMAP.md`, 2026-12-18): Four tiers (crude stone, birch bark, wooden slab, bound wooden map), marking with R, live slab minimap in the off-hand, hand-turned pages: first draft on main (PR 74). Block's answers to questions 50, 70, 71, 73 and 74 (sight scaling, wear and touch-ups, death damage, carving one-handed, bow two-handed) on main (PR 81); question 72 (worn trails on the better maps) answered and built (PR 97)
 
-- **Map look, bark in the off hand, named signs** (asked for by Block, 2026-12-20): partly built on branch `claude/project-thread-vmqmav`.
+- **Map look, bark in the off hand, named signs** (asked for by Block, 2026-12-20): first draft on main (pull request 328, branch `claude/project-thread-vmqmav`).
   Built: the new page drawing in both looks (carved and chunky pixel), the bark map as a live off-hand minimap, and named signs marked from the map screen (13 signs, co-op forwarded, saved on the map item, fading on bark).
-  Block picked the carved look (question 1240, 2026-12-20); ready for review.
+  Block picked the carved look (question 1240, 2026-12-20).
   Open questions 1241 to 1244 (`docs/questions/q1240-map-look-and-signs.md`).
+
+- **Map slot** (asked for by Block, 2026-12-22): built on branch `claude/project-thread-2lswng`: the `map:0` slot for bark and slab maps, kept on death (a slab still loses quality, question 2140), F and pick-ups putting minimap maps there, "Where I fell" and "My camp" marked on it, an old bark map at abandoned camps (new generated entities: save version 47) and a first-map hint.
+  Decided by Block (2026-12-22, on cards): a new map fills the empty slot by itself (question 2141) and marks where you fell and your camp (2142), as built; the map in the slot hangs at the hip like a belt tool (2145; built on PR 471, `PlayerModel._hip_map`).
 
 ## Plan
 
@@ -57,6 +60,12 @@ From Block's features document. Maps are physical items the player makes and imp
   Optional later: wetness and fire can damage any map.
 - **Off-hand use (decided by Block, 2026-12-16, Q74):** set by tier, size and weight: crude stone and birch bark are too heavy or brittle (two-handed, not in the off-hand); the thin slab is light and durable enough (off-hand); larger bound maps are too big and heavy (two-handed).
   **Changed by Block, 2026-12-20:** "birch bark should be usable in the off hand"; built as a live minimap from the off-hand, still fading and cracking (question 1241 asks whether it should only be held there to read).
+- **A map slot instead of the off-hand (decided by Block, 2026-12-22, reversing the off-hand part of his question 74 answer and the 2026-12-20 bark change):** "Make maps more useful for early game players, minimap capable maps should go in a designated map slot instead of the off hand and will stay with you when you die."
+  Minimap maps (birch bark, wooden slab) go in their own map slot, not the off-hand, which is left for other things; the map slot is kept on death.
+  **A kept map still takes its death damage (decided by Block, 2026-12-22, question 2140):** a wooden slab in the map slot loses its 15 quality when you die, as question 73 says; bark has no death loss.
+- **Maps useful early (asked for by Block, 2026-12-22):** first steps built with the map slot: a bark map you make or pick up goes in the empty map slot by itself, so the first map is a minimap at once; the map in the slot marks where you fell and your camp.
+  **Found maps and a first-map hint (decided by Block, 2026-12-22, questions 2143 and 2144: build both):** an old bark map lies at the first abandoned camp (others by chance), marked round the camp when first carried, and a next-step hint suggests a first bark map after the first fire.
+  Decided by Block (2026-12-22, on cards): a new map fills the empty slot by itself (question 2141) and marks where you fell and your camp (2142), as built; the map in the slot hangs at the hip like a belt tool (2145; built on PR 471, `PlayerModel._hip_map`).
 - **Better-looking early maps (asked for by Block, 2026-12-20):** "Early game maps need to be better visual quality."
   The page is drawn on its material, after the concept art, with marks cut in as smooth carved lines (decided by Block, 2026-12-20, question 1240; a chunky pixel look was offered).
 - **Named map signs (asked for by Block, 2026-12-20):** "players should be able to mark specific locations with name and small icons that match the styling."

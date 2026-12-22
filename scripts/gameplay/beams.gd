@@ -116,7 +116,7 @@ static func plan_to(a: GameAuthority, pid: int, item: String, start: Vector3i, l
 	var d := Vector3i.ZERO
 	var length_m := 0.0
 	var n := 0
-	if can_level(item) and pitch == "" and e.y == start.y:
+	if can_level(item) and e.y == start.y:   # a level end is always a beam, whatever pitch C fixed (Block, question 2104)
 		d = _axis_dir(Vector3(e - start)) if e != start else _axis_dir(Vector3(start) + Vector3(0.5, 0.5, 0.5) - (a.players[pid]["pos"] as Vector3))
 		n = (absi(e.x - start.x) if d.x != 0 else absi(e.z - start.z)) + 1
 		var s := BlockRegistry.state_of("beam", {"axis": "x" if d.x != 0 else "z", "level": level})
