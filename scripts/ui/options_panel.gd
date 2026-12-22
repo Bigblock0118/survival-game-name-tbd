@@ -7,6 +7,11 @@ extends PanelContainer
 ## under Accessibility, with text size (TextSize) just below HUD size, which
 ## this panel applies itself when the slider is let go. Centred on the screen
 ## whatever its size, the HUD size or the text size.
+## Graphics changes wait until Apply is pressed or the menu is left (asked
+## for by Kyle, 2026-12-22), so dragging a slider or stepping through a
+## drop-down rebuilds the world once, not on every step; GameSettings.stage
+## holds them. Sound, accessibility and gameplay still change at once, since
+## they cost nothing and a volume is set by ear.
 
 signal changed(section: String, key: String)
 signal closed
@@ -21,6 +26,8 @@ var _rows := {}           # "section/key" -> [control, value Label or null]
 var _units: Button
 var _hud_size: Button
 var _dragging := false    # a slider is held: text size waits until it's let go
+var _apply: Button        # puts staged graphics changes in effect
+var _note: Label          # "Graphics changes wait for Apply" while some do
 
 
 func _init() -> void:
@@ -61,6 +68,11 @@ func _init() -> void:
 		for o in GameSettings.OPTIONS:
 			if o[0] == t[0] and AFTER_BUTTONS.has("%s/%s" % [o[0], o[1]]):
 				_add_row(grid, o)
+	_note = Label.new()
+	_note.text = "Graphics changes take effect when you press Apply or leave Options."
+	_note.add_theme_color_override("font_color", Color(0.95, 0.8, 0.45))
+	_note.visible = false
+	box.add_child(_note)
 	var brow := HBoxContainer.new()
 	brow.add_theme_constant_override("separation", 8)
 	box.add_child(brow)
@@ -71,6 +83,11 @@ func _init() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	brow.add_child(spacer)
+	_apply = Button.new()
+	_apply.text = "Apply"
+	_apply.disabled = true
+	_apply.pressed.connect(apply_pending)
+	brow.add_child(_apply)
 	var back := Button.new()
 	back.text = "Back"
 	back.pressed.connect(close)
@@ -131,11 +148,12 @@ var _refreshing := false
 func _apply_option(o: Array, v: Variant) -> void:
 	if _refreshing:
 		return
-	if o[0] == "graphics" and o[1] == "preset":
-		if int(v) >= 0:
-			GameSettings.use_preset(int(v), persist)
-	else:
-		GameSettings.set_value(o[0], o[1], v, persist)
+	if o[0] == "graphics":
+		if o[1] != "preset" or int(v) >= 0:
+			GameSettings.stage(o[0], o[1], v)
+		refresh()
+		return
+	GameSettings.set_value(o[0], o[1], v, persist)
 	if o[0] == "accessibility" and o[1] == "text_size" and not _dragging:
 		_apply_text_size()
 	if o[0] == "accessibility" and o[1] == "hud_auto":
@@ -161,7 +179,7 @@ func refresh() -> void:
 	_refreshing = true
 	for o in GameSettings.OPTIONS:
 		var row: Array = _rows["%s/%s" % [o[0], o[1]]]
-		var v: Variant = GameSettings.get_value(o[0], o[1])
+		var v: Variant = GameSettings.shown_value(o[0], o[1])
 		var ctl: Control = row[0]
 		if ctl is CheckButton:
 			(ctl as CheckButton).set_pressed_no_signal(bool(v))
@@ -174,7 +192,10 @@ func refresh() -> void:
 			ob.select(idx)
 		elif ctl is HSlider:
 			(ctl as HSlider).set_value_no_signal(float(v))
-		(row[1] as Label).text = "" if ctl is OptionButton else GameSettings.value_text(o[0], o[1])
+		(row[1] as Label).text = "" if ctl is OptionButton else GameSettings.value_text(o[0], o[1], true)
+	var waiting := GameSettings.has_staged()
+	_apply.disabled = not waiting
+	_note.visible = waiting
 	_units.text = Units.setting_name()
 	_hud_size.text = UiScale.setting_name()
 	_refreshing = false
@@ -204,6 +225,20 @@ static func _choice_text(o: Array, c: Variant) -> String:
 	return str(c)
 
 
+## Put the staged graphics changes in effect: main applies them once.
+func apply_pending() -> void:
+	var keys := GameSettings.apply_staged(persist)
+	refresh()
+	if not keys.is_empty():
+		# One signal: main puts every graphics value in effect at once.
+		changed.emit("graphics", String(keys[0]).get_slice("/", 1))
+
+
+## Whether graphics changes wait for Apply.
+func has_pending() -> bool:
+	return GameSettings.has_staged()
+
+
 func reset_all() -> void:
 	GameSettings.reset(persist)
 	_apply_text_size()
@@ -214,12 +249,15 @@ func reset_all() -> void:
 
 
 func open() -> void:
+	GameSettings.discard_staged()
 	refresh()
 	visible = true
 	_center()
 
 
+## Leaving Options is being done with it: waiting graphics changes apply.
 func close() -> void:
+	apply_pending()
 	visible = false
 	closed.emit()
 

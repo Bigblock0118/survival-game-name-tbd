@@ -14,6 +14,8 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 		return []
 	var item: String = st["item"]
 	var name := ItemDefs.item_name(item).to_lower()
+	if not c.ghost.is_empty() and t.get("micro") == c.target.get("micro") and t.get("id") == c.target.get("id"):
+		return ["RMB", str(c.ghost["text"]), bool(c.ghost["ok"])]   # a building piece: where it goes, or why it can't (PlaceGhost)
 	var liq := LiquidHints.rmb(c, t, st)
 	if not liq.is_empty():
 		return liq

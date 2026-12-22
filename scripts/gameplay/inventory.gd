@@ -278,6 +278,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # stained and dyed cloth stays apart (Dyes)
 	if Pickling.is_pickled(a) != Pickling.is_pickled(b):
 		return false   # pickled food stays apart from fresh (Pickling)
+	if not Stews.same(a, b):
+		return false   # stews of different pots stay apart (Stews)
 	if Salting.is_salted(a) != Salting.is_salted(b):
 		return false   # salted meat, fish and hides stay apart from fresh (Salting)
 	if str(a.get("hammered", "")) != str(b.get("hammered", "")):

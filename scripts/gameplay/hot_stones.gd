@@ -381,6 +381,8 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 	for v in a.entities.typed("vessel"):
 		var before := boiling(v)
 		var texts := []
+		if Liming.step(v, dt):
+			texts.append("The hair has slipped on a hide in the limewater: press E on the tub to lift it out.")
 		if in_stream(v):
 			texts.append_array(_leach(v, dt))
 		if boiling(v):

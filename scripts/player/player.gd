@@ -52,6 +52,7 @@ var _roof_corner := false   # roof coverings: laid straight, or as a hip or vall
 var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint.MARKS)
 var _beam_why := ""
 var _place_why := ""   # the place outline's last message (PlaceClues)
+var _ghost := {}   # where a right-click would place the held building piece (PlaceGhost)
 var _held_key := ""
 ## The outline of the recipe highlighted in the pick list, drawn on the stone
 ## while the list is open (CraftPicker.preview; question 780).
@@ -425,7 +426,7 @@ func _cycle_pitch() -> void:
 	if st != null and DryStone.fits(str(st["item"])):
 		_fitted = not _fitted
 		_last_hl_key = ""
-		authority.feedback.emit(player_id, "Stones: fitted by hand as dry stone (stays where it's set)." if _fitted else "Stones: tipped loose (slumps like any rubble).")
+		authority.feedback.emit(player_id, DryStone.mode_text(str(st["item"]), _fitted))
 		return
 	if st != null and Paint.is_paint(str(st["item"])):
 		_mark = Paint.next_mark(_mark)
@@ -849,6 +850,11 @@ func _update_target() -> void:
 		key += ":" + str(Tamping.patch(authority, player_id, t))   # the rammer's patch moves with the look line
 	target = t
 	var st = Inventory.held(authority.inventory(player_id))
+	_ghost = {}
+	if st != null and _beam_start.is_empty() and not t.is_empty():
+		_ghost = PlaceGhost.plan(authority, player_id, st, place_target(st))
+		if not _ghost.is_empty():
+			key += ":" + str(_ghost["sig"])   # redrawn when where it goes, or whether it can, changes
 	var hk := "" if st == null else str(st["item"]) + ":" + str(Inventory.count_item(authority.inventory(player_id), str(st["item"])))
 	if key != _last_hl_key or hk != _held_key:
 		var moved := key != _last_hl_key
@@ -890,6 +896,7 @@ func _draw_highlight() -> void:
 		_hl_mesh.surface_end()
 		return
 	_draw_place_clue()
+	_draw_ghost()
 	# Yellow -> red as work on the target accumulates.
 	var prog := authority.work_progress(player_id, target)
 	var col := Color(1, 0.9, 0.4, 0.95).lerp(Color(1, 0.25, 0.15, 1.0), clampf(prog, 0.0, 1.0))
@@ -1028,6 +1035,17 @@ func _draw_run_preview() -> void:
 			authority.feedback.emit(player_id, why)
 
 
+## The building piece a right-click would place, outlined where it would
+## go: green when it can, red when it can't (the reason is in the crosshair
+## box's right-click line; PlaceGhost).
+func _draw_ghost() -> void:
+	if _ghost.is_empty():
+		return
+	var col: Color = PlaceGhost.OK_COLOR if _ghost["ok"] else PlaceGhost.NO_COLOR
+	for bx in _ghost["boxes"]:
+		_box((bx as AABB).grow(0.01), col)
+
+
 ## The outline of a piece you hold part of the makings for, on the ground
 ## you aim at, grey with a red edge, and what is still missing (Block's
 ## progression aid 5, PlaceClues).
@@ -1087,6 +1105,31 @@ func _wheel_target() -> int:
 	return int(target["id"]) if SpinningWheels.is_wheel(entities.get_entity(int(target["id"]))) else -1
 
 
+## The target a right-click with stack `st` sends: the aimed target with
+## the settings C chose for the held item (panel inset, roof corners, paint
+## mark, fitted stones) and Shift's lay. The place preview (PlaceGhost)
+## plans with the same target.
+func place_target(st: Dictionary) -> Dictionary:
+	var pt := target.duplicate()
+	if _takes_inset(str(st["item"])):
+		pt["inset"] = _inset
+	if Paint.is_paint(str(st["item"])):
+		pt["mark"] = _mark
+	if Roofs.is_cover_item(str(st["item"])):
+		pt["roof_corner"] = _roof_corner
+	if _fitted and DryStone.fits(str(st["item"])) and not Input.is_key_pressed(KEY_SHIFT):
+		pt["fitted"] = true
+	if Input.is_key_pressed(KEY_SHIFT):
+		pt["lay"] = true   # clay or rubble: lay it down to craft with (Workpieces.wants)
+	return pt
+
+
+## The see-through preview of the building piece a right-click would place,
+## green or red with the reason (PlaceGhost; {} when none).
+func place_ghost() -> Dictionary:
+	return _ghost
+
+
 func _place() -> void:
 	if _work_cell(false) or _move_outline():
 		return
@@ -1117,17 +1160,7 @@ func _place() -> void:
 	if Beams.is_run_item(st["item"]):
 		_place_run(st["item"])
 		return
-	var pt := target.duplicate()
-	if _takes_inset(str(st["item"])):
-		pt["inset"] = _inset
-	if Paint.is_paint(str(st["item"])):
-		pt["mark"] = _mark
-	if Roofs.is_cover_item(str(st["item"])):
-		pt["roof_corner"] = _roof_corner
-	if _fitted and DryStone.fits(str(st["item"])) and not Input.is_key_pressed(KEY_SHIFT):
-		pt["fitted"] = true
-	if Input.is_key_pressed(KEY_SHIFT):
-		pt["lay"] = true   # clay or rubble: lay it down to craft with (Workpieces.wants)
+	var pt := place_target(st)
 	var res := authority.request_place(player_id, "", pt)
 	if res.get("ok", false):
 		# Not every right-click use says where it happened (storing, treating,

@@ -16,6 +16,10 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     The rest of the trails state (when fading last ran, which land has its game trails laid) still goes to everyone.
     Trails sent whole (the first send, and once after a player joins) carry every column and clear what was kept; a joining player gets every column in the snapshot.
     A client's map shows the wear near where its player has been as of the last time they were near; the trail looks themselves are in the chunks, held back by place as before.
+  - The host's trails check is built from the columns that changed, not from the whole state (question 2091, Block, 2026-12-22: the old check copied, hashed and compared the whole trails state every 4 s, about 43 ms each time on Block's long-played co-op world).
+    While hosting, `Trails` notes every column of "wear", "tracks", "was" and "seeded_cells" it sets or drops (`Trails.put`, `Trails.drop`, `Trails.note`) in the state's "_net" log (`Trails.track_changes`, from `NetSync.start`; never saved); `NetSync._trails_check` takes the log every 4 s and sends just those columns in the same `StateDelta` form as before, with "fade_h" and "seeded" when they changed, so clients and `NetInterest` read it as before.
+    The state still goes whole when no client has a copy to change (just after hosting starts or a player joins) and when a load replaced it (its log is gone).
+    Code that changes those parts of the trails state goes through `Trails.put` and `Trails.drop` (or calls `Trails.note`), or clients miss the change.
   - Starting to host hashes no entities; the first player to join does (`NetSync.baseline`, before the snapshot), and the sweep for changes made without a signal starts then.
   A load on the host that changes only the entities that differ (`EntityManager.entities_reloaded`) rebases `NetSync` like `entities_reset` does.
   Other players are drawn by `RemotePlayers` (their held item in the right hand; `NetSession.acted` plays the action's motion on their body, `RemotePlayers.act`, and the hit's sounds for the others).

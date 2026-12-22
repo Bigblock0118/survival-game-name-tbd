@@ -17,6 +17,9 @@ var pid := 1
 var target: Dictionary = {}
 var pos := Vector3.ZERO
 var fitted := false
+## The see-through place preview the player has worked out for the held
+## building piece (Player.place_ghost, PlaceGhost; {} when none).
+var ghost: Dictionary = {}
 
 ## The tool in hand and its quality (-1 when bare-handed), read by
 ## TargetHints once it knows the target isn't water.
@@ -34,10 +37,11 @@ func bind(p_authority: GameAuthority, p_entities: EntityManager, p_world: VoxelW
 	pid = p_pid
 
 
-func look(p_target: Dictionary, p_pos: Vector3, p_fitted: bool) -> void:
+func look(p_target: Dictionary, p_pos: Vector3, p_fitted: bool, p_ghost: Dictionary = {}) -> void:
 	target = p_target
 	pos = p_pos
 	fitted = p_fitted
+	ghost = p_ghost
 
 
 ## The stack in the selected hotbar slot (null when empty).

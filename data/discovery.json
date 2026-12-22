@@ -88,6 +88,7 @@
     "wet_m": 3.0,
     "glint_max": 24,
     "needs": "%s needs %s.",
+    "needs_many": "%d %s take %s.",
     "missing": "Still to find: %s."
   },
   "journal": {
@@ -102,6 +103,7 @@
       "kill": "Brought down a %s",
       "fire": "First fire",
       "charcoal": "Lit a charcoal mound",
+      "kiln": "Built an updraft kiln",
       "shelter": "First time in a real shelter",
       "camp": "Came upon an old camp",
       "carving": "Copied a rock drawing: %s"

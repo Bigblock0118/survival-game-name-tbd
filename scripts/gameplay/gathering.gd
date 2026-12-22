@@ -137,9 +137,10 @@ static func dig_plant(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_i
 
 ## E on a wild plant patch: gather everything on it. The patch stays, picked,
 ## and regrows over game days; what didn't fit stays on it.
-static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+## quiet: no message on success (a sickle's sweep, Reaping, sums up the stroke).
+static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet := false) -> Dictionary:
 	if bool(e.get("crop", false)):
-		return Farming.harvest(a, pid, id, e)
+		return Farming.harvest(a, pid, id, e, quiet)
 	var d := GameData.plant(e["species"])
 	var name := str(d.get("name", e["species"]))
 	if plant_picked(e) and not e.has("left"):
@@ -155,7 +156,7 @@ static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary) -> 
 		if dig_action(e) == "cut":
 			return a._fail(pid, "%s: cut the shoots: hold the left mouse button with an axe or a sharp flake." % name)
 		return a._fail(pid, "%s: the roots are deep in the mud. Dig them out: hold the left mouse button with a digging stick." % name)
-	return _gather(a, pid, id, e)
+	return _gather(a, pid, id, e, quiet)
 
 
 ## A young patch of greens (nettle tops, dandelion leaves, ramps) gives a
@@ -180,11 +181,14 @@ static func _gather_young(a: GameAuthority, pid: int, id: int, e: Dictionary) ->
 	return {"ok": true, "action": "gather", "count": total, "young": true}
 
 
-static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet := false) -> Dictionary:
 	var left := []
 	var got := PackedStringArray()
 	var total := 0
 	var gives := plant_gives(e, a.clock.hours)
+	# Ripe wild cereal ears shatter by hand or flake; a sickle saves them
+	# (Block, question 2041). Not for what was left on the plant before.
+	var lost := 0 if e.has("left") else Reaping.shatter(str(e["species"]), str(a.held_tool(pid)[0]), gives)
 	for g in gives:
 		var st := _give_stack(g)
 		var n := a.give_stack(pid, st)
@@ -221,8 +225,9 @@ static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dicti
 		tip = "  Dead winter stalks: the weather has retted them already, so they're ready to twist into cordage."
 	elif e["species"] == "nettle":
 		tip = "  Spread the stalks on the ground for a day to ret before twisting cordage; boil the tops to eat them."
-	a.feedback.emit(pid, "Gathered %s.%s%s" % [", ".join(got), "  No room for the rest: it's still on the plant." if not left.is_empty() else "", tip])
-	return {"ok": true, "action": "gather", "count": total}
+	if not quiet:
+		a.feedback.emit(pid, "Gathered %s.%s%s%s" % [", ".join(got), "  No room for the rest: it's still on the plant." if not left.is_empty() else "", Reaping.lost_note(lost), tip])
+	return {"ok": true, "action": "gather", "count": total, "lost": lost}
 
 
 ## Picked patches whose regrow_days have passed come back. Called with curing.
@@ -568,7 +573,7 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 			# Cut grass dries lying out, but not while rain falls on it (Q24).
 			var gh := hours * Weather.dry_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours) \
 				if bool(GameData.item(str(e.get("item", ""))).get("rain_delays", false)) else hours
-			var cured := Curing.advance(e, gh, Curing.GROUND) or Pottery.dry_item(a, e, hours)
+			var cured := Curing.advance(e, gh, Curing.GROUND) or Pottery.dry_item(a, e, hours) or Liming.step_paste(e, hours)
 			var spoiled := Spoilage.step_item(a, e, hours, a.clock.hours)
 			if Sealing.leak(e, hours) or cured or spoiled:
 				a.entities.changed(id)

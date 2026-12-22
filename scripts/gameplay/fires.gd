@@ -197,6 +197,8 @@ static func clear_ash(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_i
 	var res := {"ok": true, "action": "clear_ash", "completed": true}
 	if ash_kg(e) <= 0.0001 and not (FireHardening.list(e).is_empty() and (e.get("stones", []) as Array).is_empty() and HeatTreating.buried(e).is_empty() and Pottery.pieces(e).is_empty()):
 		return a._fail(pid, "Take the stones and pots out first (press E, or use tongs while it burns).")
+	if ash_kg(e) <= 0.0001 and Kiln.built(e):
+		return a._fail(pid, "A kiln stands over this pit: take it down first (hold E).")
 	if ash_kg(e) <= 0.0001:
 		a.entities.remove(id)
 		res["action"] = "fill_pit"
@@ -813,6 +815,9 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var pf := Pottery.describe(e)
 	if pf != "":
 		out.append(pf)
+	var kd := Kiln.describe(e)
+	if kd != "":
+		out.append(kd)
 	var fu := Furnace.describe(e)
 	if fu != "":
 		out.append(fu)
@@ -886,6 +891,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var stones := [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]
 		var fan := fan_mult(a, e) if str(e["stage"]) in ["kindling", "fuel"] else 1.0
 		fan *= Smelting.burn_mult(a, e)   # bellows burn the fuel faster (M9)
+		fan *= Kiln.burn_mult(e)   # a kiln's draught draws the fire hard
 		var texts := step(e, dt, fan)
 		var drowned := Weather.rain_on_fire(a, e, dt)   # rain puts fires out (Block)
 		if drowned != "":
@@ -895,6 +901,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		texts.append_array(HeatTreating.step(e, dt))
 		var fired_n := _fired_count(e)
 		texts.append_array(Pottery.step(e, dt))
+		texts.append_array(Kiln.step(e, dt))   # pots and limestone in an updraft kiln's chamber
 		texts.append_array(Charcoal.fire_beside(a, e, dt))   # a fire against a clamp's mound lights it (Q285)
 		texts.append_array(Mining.fire_set(a, e, dt))
 		texts.append_array(ShaftFurnace.step(a, e, dt))   # ore smelting straight down in a shaft furnace (M9)
@@ -916,7 +923,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 ## Pots in the pit that have had their firing (so a view redraws them).
 static func _fired_count(e: Dictionary) -> int:
 	var n := 0
-	for p in Pottery.pieces(e):
+	for p in Pottery.pieces(e) + Kiln.chamber(e):
 		if str(p.get("fired", "")) != "":
 			n += 1
 	return n

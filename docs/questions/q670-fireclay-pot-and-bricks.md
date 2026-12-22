@@ -12,3 +12,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options: (a) keep one brick a square; (b) a square takes 4 bricks, so a hearth is real work; (c) as (a), and bricks also stack into a full brick block for walls now, ready for the kiln of question 331.
      Recommended: (a) now, and settle walls when the updraft kiln is built.
      **Answered by Block (2026-12-18): (a), one brick lays one square for now;** brick walls are settled when the updraft kiln (question 331) is built.
+     Brick walls settled by Block (2026-12-22, question 2031): laid in lime mortar now (`docs/questions/q2030-kiln-and-lime.md`).

@@ -70,6 +70,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return Embers.catch_ember(a, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):
 				return Embers.light(a, pid, int(target["id"]), fe, addr)
+			if Kiln.wants(item, fe):
+				return Kiln.use(a, pid, int(target["id"]), fe, addr)   # updraft kiln: bricks, sealing clay, pots and limestone (2026-12-22)
 			if ShaftFurnace.wants(item, fe):
 				return ShaftFurnace.use(a, pid, int(target["id"]), fe, addr)   # shaft furnace: the shaft, ore straight in (M9)
 			if Furnace.wants(item, fe):
@@ -93,7 +95,13 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			if Charcoal.wants(item, fe):
 				return Charcoal.use(a, pid, int(target["id"]), fe, addr)
 			return Woodpiles.add(a, pid, int(target["id"]), fe, addr)
+		if Liming.wants_paste(item, fe):
+			return Liming.paste(a, pid, int(target["id"]), fe, addr)   # lime paste rolled into a scraped hide (question 2033)
 		if fe.get("type", "") == "vessel":
+			if Liming.wants_stir(item, fe):
+				return Liming.stir(a, pid, int(target["id"]), fe, addr)   # lime putty into water: limewater
+			if Liming.wants_soak(item, fe):
+				return Liming.soak(a, pid, int(target["id"]), fe, addr)   # a scraped hide soaked to dehair it
 			if BeeNests.wants_crush(item, fe):
 				return BeeNests.crush(a, pid, int(target["id"]), fe, addr)   # honey drained from the comb (Q1043)
 			if Dairy.wants(item, fe):
@@ -173,14 +181,14 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return a.request_eat(pid, addr)
 	if Workpieces.wants(item, target):
 		return Workpieces.place(a, pid, addr, target)
+	if DryStone.wants(item, target):
+		return DryStone.place(a, pid, addr, item, target)   # rubble fitted as dry stone (Block, 2026-12-20), bricks laid in mortar (question 2031)
 	if Shapes.is_shape_item(item):
 		return Shapes.place(a, pid, addr, item, target)
 	if target.get("kind", "") != "voxel":
 		return a._fail(pid, "Aim at the ground or a block face.")
 	if ItemDefs.places_block(item) >= 0:
 		return Digging.place_block(a, pid, addr, item, target)
-	if DryStone.wants(item, target):
-		return DryStone.place(a, pid, addr, item, target)   # rubble fitted as dry stone (Block, 2026-12-20)
 	if ItemDefs.places_cell(item) >= 0:
 		return Digging.place_cell(a, pid, addr, item, target)
 	return a._fail(pid, "%s can't be placed." % ItemDefs.item_name(item))
