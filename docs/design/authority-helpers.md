@@ -28,7 +28,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Doors`
 - `DriveTrain` (shafts, gear boxes, pulleys and rope belts carrying mill power: placing, belting, networks, sharing the power)
 - `DryingRacks`
-- `DryStone` (rubble fitted by hand as dry stone cells that don't slump)
+- `DryStone` (rubble fitted by hand as dry stone cells that don't slump; fireclay bricks laid in lime mortar as brick wall)
 - `Emotes`
 - `Felling`
 - `FireBurns`
@@ -57,6 +57,9 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Lights`
 - `JuicePress` (the hand-cranked screw press: filling its basket, turning the crank, drawing the juice off)
 - `Juicing` (berry juice: straining mash into a set-down vessel, fermenting juice into berry wine)
+- `Kiln` (the updraft kiln built brick by brick round a cold fire pit: loading, firing pots and burning limestone, taking out, taking down)
+- `LimeWash` (how clean a closed room walled in limewash is: food keeps longer, fewer raiders)
+- `Liming` (dehairing hides: limewater in a set-down tub, or lime paste rolled up in a hide on the ground)
 - `Liquids`
 - `Looms`
 - `Machines` (machines driven by mill power: the stamp mill, threshing drum and rope walk)
@@ -102,7 +105,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Traps`
 - `Uprooting` (hold LMB on a wild plant: pull it up, roots and all, for good)
 - `WalkIns`
-- `WallFinishes` (daub on wattle, moss or daub chinking a log wall)
+- `WallFinishes` (daub on wattle, moss or daub chinking a log wall, lime plaster and limewash)
 - `WaterContainers`
 - `Weather`
 - `Weaving`
