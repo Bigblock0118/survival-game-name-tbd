@@ -25,6 +25,8 @@ extends RefCounted
 ##   ("crushes_into"), and re-edges a worn copper tool put on its anvil as the
 ##   tool's hand re-edge does (its "reedge_" repair recipe: durability back,
 ##   the copper hammered harder, brittle past brittle_over; `_reedged`);
+##   it draws a copper ingot into a bar and beats a bar into sheet (each
+##   item's "draws_into"; Block, question 1901 (b); `drawn`);
 ## - the mill bellows (Block, question 1473: bellows for furnaces): cams on
 ##   its shaft work two leather bellows in turn, and while it turns it keeps
 ##   the fire or furnace in front of its nozzles blasting as hand pumping
@@ -124,6 +126,8 @@ static func entry(kind: String, item_id: String) -> Dictionary:
 		"trip_hammer":
 			if d.has("crushes_into"):
 				return d["crushes_into"]
+			if d.has("draws_into"):
+				return d["draws_into"]
 			var rid := reedge_recipe(item_id)
 			return {} if rid == "" else {"item": item_id, "count": 1, "takes": 1, "reedge": rid}
 	return {}
@@ -177,6 +181,8 @@ static func batch(e: Dictionary) -> Dictionary:
 	var j := kg * float(c.get("kj_per_kg", 50.0)) * 1000.0 * share + float(c.get("lay_kj", 0.0)) * 1000.0
 	if en.has("reedge"):
 		j = float(c.get("reedge_kj", 30.0)) * 1000.0
+	elif kind == "trip_hammer" and GameData.item(str(load["item"])).has("draws_into"):
+		j = float(c.get("draw_kj", 40.0)) * 1000.0 * sets
 	return {"takes": takes * sets, "sets": sets, "joules": maxf(1.0, j), "entry": en}
 
 
@@ -219,6 +225,15 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 			e["w"] = 0.0
 			shown = true
 	return shown or made > 0
+
+
+## Copper stock drawn under the trip hammer (Block, question 1901 (b): an
+## ingot into a bar, a bar into sheet): the same metal at the same quality,
+## hammered work-hardened.
+static func drawn(st: Dictionary, item_id: String) -> Dictionary:
+	var mp := ColdWork.metal_part(st)
+	var mat := str(mp.get("material", "copper"))
+	return Quality.make_stack(item_id, 1, [{"material": "copper" if mat == "" else mat, "condition": "work_hardened", "q": clampf(float(st.get("q", 1.0)), 1.0, 100.0)}])
 
 
 ## A copper tool re-edged under the trip hammer as by hand (recipe `rid`):
@@ -298,6 +313,9 @@ static func _do_batch(e: Dictionary, b: Dictionary) -> void:
 	var out := {}
 	if en.has("reedge"):
 		Mortars._put_done(e, _reedged(one, str(en["reedge"])))
+		return
+	if kind == "trip_hammer" and GameData.item(str(one["item"])).has("draws_into"):
+		Mortars._put_done(e, drawn(one, str(en["item"])))
 		return
 	if kind == "rope_walk":
 		out = Quality.make_stack(str(en["item"]), n, [{"material": _fibre(one), "condition": _fibre_condition(one)}])

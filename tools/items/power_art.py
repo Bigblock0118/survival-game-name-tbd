@@ -26,7 +26,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import voxel_icons  # noqa: E402
 from mill_art import (Grid, PLANK, PLANK_D, POST, AXLE, STONE, STONE_D, GRAIN,  # noqa: E402
-                      part_entry, merge_cells, centred, toned)
+                      part_entry, merge_cells, centred, toned, pick)
 
 SHAFT_Y = 0.5   # survival.json power.shaft_m
 ROPE = [(176, 150, 102), (166, 141, 95), (184, 158, 108)]
@@ -756,6 +756,89 @@ def write_lines(path, d):
         f.write("}\n")
 
 
+# --- copper bar and sheet (the trip hammer's drawn stock) -----------------------
+
+BAR_V = 0.005
+SHEET_V = 0.008
+
+
+def copper_bar():
+    """A copper ingot drawn out under the trip hammer into a square bar,
+    about 1.5 cm across and 22 cm long (0.5 kg), along Z: facets of the
+    hammer's blows along it, its ends rounded off (Block, question 1901 (b))."""
+    g = Grid(BAR_V)
+    n = 44
+    for k in range(n):
+        end = k in (0, n - 1)
+        for i in range(3):
+            for j in range(3):
+                corner = i != 1 and j != 1
+                if end and corner:
+                    continue
+                if j == 2 and i == 1:
+                    col = CU_L if (k // 3) % 2 else CU   # the hammered top face, blow by blow
+                elif corner:
+                    col = CU_D
+                else:
+                    col = CU
+                g.c[(i, j, k)] = pick(col, (i, j, k))
+    return g
+
+
+def copper_sheet():
+    """A copper bar beaten flat into a sheet about 22 cm square (0.5 kg, a
+    millimetre or so thick), its edges ragged where the metal spread, the
+    face mottled by the hammer (Block, question 1901 (b): bar to sheet)."""
+    g = Grid(SHEET_V)
+    n = 28
+    for i in range(n):
+        for k in range(n):
+            ei = min(i, n - 1 - i)
+            ek = min(k, n - 1 - k)
+            h = abs((i * 73856093) ^ (k * 19349663)) % 13
+            if ei + ek < 3 or (min(ei, ek) == 0 and h < 4):
+                continue   # rounded corners and a ragged spread edge
+            if min(ei, ek) == 0:
+                col = CU_D
+            elif h == 0:
+                col = CU_L    # a bright hammer mark
+            elif h == 1:
+                col = CU_D
+            else:
+                col = CU
+            g.c[(i, 0, k)] = pick(col, (i, 0, k))
+    return g
+
+
+def stock_preview(parts, preview):
+    """An ingot, the bar the trip hammer draws from it and the sheet it beats
+    the bar into, and a bar on the hammer's anvil."""
+    ingot = Grid(0.005)
+    for (x0, y0, x1, y1, col) in [(-0.05, 0.0, 0.05, 0.015, CU_D), (-0.04, 0.015, 0.04, 0.028, CU), (-0.025, 0.028, 0.025, 0.035, CU_L)]:
+        ingot.box((x0, y0, x0), (x1, y1, x1), col)
+    sheet = Image.new("RGBA", (1600, 1000), (226, 220, 206, 255))
+    dr = ImageDraw.Draw(sheet)
+    shots = [(ingot, "A copper ingot goes under the hammer..."), (copper_bar(), "...and is drawn out into a bar"), (copper_sheet(), "A bar put back is beaten into sheet")]
+    for n, (g, label) in enumerate(shots):
+        im = voxel_icons.render(centred(g), size=480, ss=2, yaw=math.radians(35), pitch=math.radians(30), lay=False, margin=0.12)
+        sheet.alpha_composite(im, (20 + n * 520, 40))
+        dr.text((30 + n * 520, 18), label, fill=(40, 32, 24, 255))
+    fr, cams, helve = trip_frame(), trip_cams(), trip_helve()
+    px, py, pz = TRIP_PIVOT
+    bar = scaled(copper_bar(), 1.0, 0.01)
+    on = [(fr, (0, 0, 0)), (tilted_x(cams, 1.2), (0, SHAFT_Y, TRIP_CAM_Z)), (tilted_x(helve, -0.6 * TRIP_LIFT), (px, py, pz)),
+          (bar, (-0.01, 0.35, 0.51))]
+    im = voxel_icons.render(centred(merge_cells(on)), size=560, ss=2, yaw=math.radians(300), pitch=math.radians(26), lay=False, margin=0.05)
+    sheet.alpha_composite(im, (120, 500))
+    dr.text((130, 480), "A bar on the trip hammer's anvil", fill=(40, 32, 24, 255))
+    for n, k in enumerate(["copper_bar", "copper_sheet"]):
+        icon = Image.open("assets/textures/items/%s.png" % k).resize((112, 112), Image.NEAREST)
+        sheet.alpha_composite(icon, (900 + n * 250, 640))
+        dr.text((900 + n * 250, 760), k + " icon", fill=(40, 32, 24, 255))
+    sheet.save(os.path.join(preview, "copper_bar_sheet_v1.png"))
+    print("preview", os.path.join(preview, "copper_bar_sheet_v1.png"))
+
+
 def main():
     preview = None
     if "--preview" in sys.argv:
@@ -812,6 +895,9 @@ def main():
     # scaled-down kit, so a dropped one reads as the thing it makes.
     sizes = {"line_shaft": 0.6, "gear_box": 0.5, "copper_shaft": 0.6, "copper_gear_box": 0.5, "belt_pulley": 0.6, "copper_belt_pulley": 0.6, "drive_clutch": 0.6, "copper_clutch": 0.6, "stamp_mill": 0.3, "saw_mill": 0.28, "mill_bellows": 0.35, "trip_hammer": 0.4, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
     kits = {k: centred(scaled(g, sizes[k])) for k, g in whole.items()}
+    # The trip hammer's drawn stock lies at its own size, in finer cells.
+    kits["copper_bar"] = centred(copper_bar())
+    kits["copper_sheet"] = centred(copper_sheet())
     ground = {"_about": "Cell models of the mechanical power items lying on the ground, in voxelized.json's format (standing, no lie), merged by VoxelItems. Colours toned as VoxelShapes tones placed pieces. Made by tools/items/power_art.py; regenerate, don't hand-edit."}
     for k, d in kits.items():
         ground[k] = {"v": d["v"], "o": [round(x, 4) for x in d["o"]], "c": [c[:3] + list(toned(c[3:6])) for c in d["c"]], "src": "tools/items/power_art.py"}
@@ -858,6 +944,7 @@ def main():
         bellows_preview(preview)
         trip_preview(preview)
         copper_clutch_preview(parts, preview)
+        stock_preview(parts, preview)
 
 
 

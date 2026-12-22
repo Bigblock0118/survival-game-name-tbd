@@ -439,8 +439,45 @@ static func _trip_hammer(t, a: GameAuthority, site: Vector3i) -> void:
 	var back: Dictionary = (e["done"] as Array)[0] if not (e["done"] as Array).is_empty() else {}
 	t.check(str(back.get("item", "")) == "copper_axe" and int(back.get("dur", 0)) == full and int(back.get("work", 0)) == 3
 		and str(ColdWork.metal_part(back).get("condition", "")) == "work_hardened", "the trip hammer re-edges the axe and hammers its copper hard (%s)" % str(back.get("dur", "")))
+	_draws(t, a, ids, e)
 	t.check(Machines.describe(e)[0] == "Trip hammer", "the target box names the trip hammer")
 	_clear_beside(t, a, ids)
+
+
+## Block, question 1901 (b), and on a card: an ingot under the trip hammer is
+## drawn into a bar, a bar put back is beaten into sheet, the copper keeping
+## its quality, work-hardened; both melt down again like an ingot.
+static func _draws(t, a: GameAuthority, ids: Array, e: Dictionary) -> void:
+	for _i in 20:
+		if (e["done"] as Array).is_empty():
+			break
+		a.request_interact(1, {"kind": "entity", "id": ids[1]})
+		t._clear_inv()
+	t.check(Machines.accepts("trip_hammer", "copper_cake") and Machines.accepts("trip_hammer", "copper_bar") and not Machines.accepts("trip_hammer", "copper_sheet"),
+		"the trip hammer takes ingots and bars, and sheet no further")
+	t._clear_inv()
+	a.give_stack(1, Quality.make_stack("copper_cake", 2, [{"material": "copper", "condition": "cast", "q": 55.0}]))
+	t._select("copper_cake")
+	a.request_place(1, "", {"kind": "entity", "id": ids[1]})
+	t.check(Machines.loaded(e) == 2, "copper ingots go on the anvil")
+	t.check(is_equal_approx(float(Machines.batch(e).get("joules", 0.0)), float(Machines.cfg("trip_hammer").get("draw_kj", 0.0)) * 1000.0), "drawing an ingot takes draw_kj")
+	_run(a, ids, e, 0.5)
+	var bar: Dictionary = (e["done"] as Array)[0] if not (e["done"] as Array).is_empty() else {}
+	t.check(Machines.loaded(e) == 0 and str(bar.get("item", "")) == "copper_bar" and int(bar.get("count", 0)) == 2, "the trip hammer draws ingots into bars (%s)" % str(bar.get("item", "")))
+	t.check(absf(float(bar.get("q", 0.0)) - 55.0) < 0.6 and str(ColdWork.metal_part(bar).get("condition", "")) == "work_hardened", "a drawn bar keeps the ingot's quality, work-hardened (%s)" % str(bar.get("q", "")))
+	var bar_q := float(bar.get("q", 0.0))
+	a.request_interact(1, {"kind": "entity", "id": ids[1]})
+	t._clear_inv()
+	a.give_stack(1, Quality.make_stack("copper_bar", 2, [{"material": "copper", "condition": "work_hardened", "q": bar_q}]))
+	t._select("copper_bar")
+	a.request_place(1, "", {"kind": "entity", "id": ids[1]})
+	_run(a, ids, e, 0.5)
+	var sh: Dictionary = (e["done"] as Array)[0] if not (e["done"] as Array).is_empty() else {}
+	t.check(str(sh.get("item", "")) == "copper_sheet" and int(sh.get("count", 0)) == 2 and absf(float(sh.get("q", 0.0)) - 55.0) < 0.6, "a bar put back is beaten into sheet (%s)" % str(sh.get("item", "")))
+	var ch: Dictionary = Smelting.cfg().get("charge", {})
+	t.check(is_equal_approx(float(ch.get("copper_bar", 0.0)), 0.5) and is_equal_approx(float(ch.get("copper_sheet", 0.0)), 0.5), "copper bar and sheet melt down again like an ingot")
+	a.request_interact(1, {"kind": "entity", "id": ids[1]})
+	t._clear_inv()
 
 
 ## Mill bellows beside a mill (Block, question 1473: bellows for furnaces):
