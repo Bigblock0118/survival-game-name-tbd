@@ -13,7 +13,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Compression softens fine detail a little, most visible on bark up close.
       Options: (a) **render before and after pictures up close first, then decide** (recommended, as for question 1601); (b) compress them now; (c) leave them.
       **Answered by Block (2026-12-21, on a card): (a), render close-up before and after pictures first, then decide; pictures not made yet.**
-      Pictures made (2026-12-22, `/mnt/project-files/previews/tree-textures-close/`, report `docs/report/2026-12-22-grass-ground-animal-answers.md`): now, the far views' S3TC (about 6 MB instead of about 46 MB of video memory; faint grey-green blotches on bark up close) and high-quality BPTC (about 12 MB; no pixel off by more than 9 of 255). Waiting on Block's choice.
+      Pictures made (2026-12-22, `/mnt/project-files/previews/tree-textures-close/`, report `docs/report/2026-12-22-grass-ground-animal-answers.md`): now, the far views' S3TC (about 6 MB instead of about 46 MB of video memory; faint grey-green blotches on bark up close) and high-quality BPTC (about 12 MB; no pixel off by more than 9 of 255).
+      **Answered by Block (2026-12-22, on a card): compress them with high-quality compression (BPTC).** Built on branch `claude/project-thread-gdkn74`: the 14 `assets/models/trees/*.jpg` import VRAM compressed, high quality, with mipmaps.
 
 1682. **Keep the merged tree and plant models only in main memory?** `ModelMeshes` keeps each merged pack model (about 30 MB: the full and lighter birch and oak, the pack plants and items) on the graphics card although the game draws its faded copies and only reads the merged ones back for the cut, the fall and the bark.
       Keeping them in main memory instead saves those 30 MB of video memory for about the same in main memory.

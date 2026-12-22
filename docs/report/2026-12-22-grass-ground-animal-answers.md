@@ -2,7 +2,7 @@
 
 Block answered questions 1711, 1712 and 1552 on cards (2026-12-21, recorded in docs PR 420) and asked for them to be built.
 Questions 1710 and 1713 were answered "keep as built" and need no code.
-Question 1681 (compress the pack tree textures) was answered "pictures first": the pictures are made and wait for Block's choice; nothing about the textures changed here.
+Question 1681 (compress the pack tree textures) was answered "pictures first": the pictures were made, and Block then chose high-quality compression (BPTC), built here.
 Branch `claude/project-thread-gdkn74`.
 
 ## Low's near grass (question 1711)
@@ -38,4 +38,4 @@ Branch `claude/project-thread-gdkn74`.
 - The 14 birch and oak model textures rendered with the game's light, before (uncompressed) and after two compressed imports: the far views' setting (S3TC, about 6 MB on disk for all 14) and high-quality BPTC (about 12 MB); uncompressed they are about 46 MB of video memory with mipmaps.
 - Pictures: `/mnt/project-files/previews/tree-textures-close/`.
 - Against the uncompressed picture, S3TC pixels differ by up to 14 of 255 (mean 0.3 to 1.2) and its bark shows faint grey-green blotches up close; BPTC differs by up to 9 (mean 0.1 to 0.3) and looks the same.
-  Waiting on Block's choice (card sent 2026-12-22, high quality BPTC recommended).
+  Block chose BPTC on a card (2026-12-22): the 14 textures now import VRAM compressed, high quality, with mipmaps (their `.import` files), about 46 MB of video memory down to about 12 MB.
