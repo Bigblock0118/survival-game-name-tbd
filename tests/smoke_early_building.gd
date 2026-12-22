@@ -36,7 +36,7 @@ static func _data(t) -> void:
 		t.check(recipes.has(rid), "recipe %s exists" % rid)
 	for item in ["boughs", "brush_wall", "pole_upright", "daub", "wall_log", "cob", "tamping_rammer"]:
 		t.check(ResourceLoader.exists("res://assets/textures/items/%s.png" % item), "%s has an inventory icon" % item)
-	for ty in ["bough_roof", "bough_cap", "brush_wall", "pole_post", "daubed_wall", "log_wall", "chinked_log_wall",
+	for ty in ["bough_roof", "bough_cap", "brush_wall", "pole_post", "daubed_wall", "log_wall", "moss_packed_log_wall", "clay_packed_log_wall",
 			"dry_stone_granite", "dry_stone_limestone", "dry_stone_sandstone", "dry_stone_shale", "dry_stone_basalt",
 			"dry_stone_obsidian", "packed_gravel", "cob"]:
 		t.check(not BlockRegistry.states_of_type(ty).is_empty(), "block type %s is registered" % ty)
@@ -182,7 +182,9 @@ static func _finishes(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> voi
 	t.check(r.get("ok", false) and t._have("wattle_panel") == 1, "taking daubed wattle down gives the panel back")
 	t._clear_inv()
 
-	# Chinking a log wall with moss or daub.
+	# Packing a log wall with moss or daub: two looks (Block, question 1772).
+	t.check(BlockRegistry.id_of_saved("chinked_log_wall[facing=east,inset=flush]") == BlockRegistry.id("moss_packed_log_wall[facing=east,inset=flush]")
+		and BlockRegistry.id_of_saved("chinked_log_wall[facing=east,inset=flush]") >= 0, "a log wall packed before the two looks loads as moss-packed")
 	for item in ["sphagnum", "daub"]:
 		var lb := site + Vector3i(3, 1, 1)
 		for y in range(lb.y, lb.y + 3):
@@ -196,9 +198,10 @@ static func _finishes(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> voi
 		a.give(1, item, per)
 		r = a.request_place(1, t._addr_of(item), t._side_target(lb, Vector3i(0, 0, 1)))
 		s = w.get_block(lb.x, lb.y, lb.z)
-		t.check(r.get("ok", false) and BlockRegistry.type_name(s) == "chinked_log_wall" and t._have(item) == 0
+		var want := "moss_packed_log_wall" if item == "sphagnum" else "clay_packed_log_wall"
+		t.check(r.get("ok", false) and BlockRegistry.type_name(s) == want and t._have(item) == 0
 			and VoxelDefs.insulation(s) > VoxelDefs.insulation(logs),
-			"%d × %s chinks a log wall, which keeps more heat in (%s)" % [per, item, str(r.get("reason", ""))])
+			"%d × %s packs a log wall (%s), which keeps more heat in (%s)" % [per, item, want, str(r.get("reason", ""))])
 		t.tick(5000)
 		r = Shapes.take_down(a, 1, lb * 2)
 		t.check(r.get("ok", false) and t._have("wall_log") == 1, "a packed log wall gives its wall log back")
