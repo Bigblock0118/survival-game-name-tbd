@@ -267,9 +267,9 @@ func _new_slot(addr: String, hint := "") -> ItemSlot:
 
 
 func _on_inventory_changed(id: int) -> void:
-	if id != pid:
-		return
-	_basket_tip()
+	if id == pid:
+		_basket_tip()
+	# Another player may have changed the store we are looking at.
 	if visible:
 		refresh()
 
