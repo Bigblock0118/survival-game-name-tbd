@@ -25,6 +25,7 @@ The design is in `docs/design/kiln-and-lime.md`.
 2035. **First-draft numbers:** the kiln fires pots in 3 game hours of steady fire (embers count half), cracks them 0.35 times as often as a pit, and burns limestone in 6 hours at full heat; limewash cuts food spoiling by 15% and raiders to 0.4 times; limewater dehairs in 48 hours, paste in 24, with the grain a little better (quality × 1.08) than scraping.
       Options: (a) keep until a playtest; (b) change some now.
       Recommended: (a).
+      **Answered by Block (2026-12-22, on a card): (a), keep these numbers until a playtest.**
 2036. **More walls that take limewash:** as built, limewash goes onto plastered wattle, plastered log walls and brick wall cells.
       Options: (a) keep as built; (b) also clay-packed dry stone and cob cells; (c) as (b), and lime plaster over a brick or dry stone wall as well.
       Recommended: (b), cheap and true to how cottages were whitened.
