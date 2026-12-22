@@ -11,7 +11,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Block picked the carved look (question 1240, 2026-12-20); ready for review.
   Open questions 1241 to 1244 (`docs/questions/q1240-map-look-and-signs.md`).
 
-- **Map slot** (asked for by Block, 2026-12-22): built on branch `claude/project-thread-2lswng`: the `map:0` slot for bark and slab maps, kept on death (a slab still loses quality, question 2140), F and pick-ups putting minimap maps there, "Where I fell" and "My camp" marked on it, old saves filled in on load with no save version change, an old bark map at abandoned camps and a first-map hint.
+- **Map slot** (asked for by Block, 2026-12-22): built on branch `claude/project-thread-2lswng`: the `map:0` slot for bark and slab maps, kept on death (a slab still loses quality, question 2140), F and pick-ups putting minimap maps there, "Where I fell" and "My camp" marked on it, an old bark map at abandoned camps (new generated entities: save version 47) and a first-map hint.
   Decided by Block (2026-12-22, on cards): a new map fills the empty slot by itself (question 2141) and marks where you fell and your camp (2142), as built; the map in the slot hangs at the hip like a belt tool (2145; built on PR 471, `PlayerModel._hip_map`).
 
 ## Plan
