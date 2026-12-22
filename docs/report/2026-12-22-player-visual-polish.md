@@ -17,13 +17,16 @@ No gameplay, authority, input, networking, save or world generation changes.
 ## Player materials
 
 Block chose to retain the chunky voxel style and improve natural skin, hair, fibre, leather and fur.
-New procedural material candidates are 64×64, deterministic, periodically sampled and use the existing six texture keys and pixel shader.
-A raw before/after texture preview was shown to Block; the generator writes candidates outside the runtime asset tree, so the approved existing textures remain active until Block reviews the proposed ones.
+New procedural material tiles are 64×64, deterministic, periodically sampled and use the existing six texture keys and pixel shader.
+Block approved the six raw tiles on 2026-12-22; the exact reviewed PNGs replace the runtime assets, with no model, UV, shader or import changes.
+The [before/after preview](../previews/player/player-textures-before-after.png) is retained for review.
+The generator still writes to a separate review directory by default.
 An in-game lighting preview requires a Vulkan-capable machine (not available in the executor).
 
 ## Verification
 
 Local Godot 4.8 import and motion-pack bake succeeded.
-The focused player motion, motion-pack and player look checks passed (80 checks, 0 failed) in a standalone SceneTree harness.
+The focused player motion, motion-pack and player look checks passed (80 checks, 0 failed) in a standalone SceneTree harness, including after importing the approved textures.
+The earlier world-based targeted run passed with 201 checks, 0 failed; a repeat including the texture-array checks was started after integration.
 New coverage includes swim transition and exit, network position correction, action endpoints and the eat forearm's worst sampled turn.
 The full smoke suite was started locally; its result and CI remain required before merge; no gameplay screenshot or live co-op playtest claimed.

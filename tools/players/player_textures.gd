@@ -2,7 +2,8 @@ extends SceneTree
 ## Original, deterministic 64x64 player material tiles. Generates new art,
 ## not a recolour of the old tiles. Default output is a review directory
 ## under user://; -- --out=/absolute/path writes to a specific directory.
-## The generator deliberately leaves the game's assets alone until approved.
+## The generator writes to a review directory by default, never over the
+## runtime assets unless an explicit output path is supplied.
 
 const SIZE := 64
 const KINDS := ["skin", "hair", "fibre", "hide", "fur", "cord"]
