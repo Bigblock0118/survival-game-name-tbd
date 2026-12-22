@@ -260,6 +260,7 @@ Systems, one file each:
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, stands drawn as scattered tufts (`GrassTufts`), pulling and cutting, regrowth, detail levels sent cell by cell, distant tufts out to 92 m, the grass distance option, its tone, giving way round low plants.
 - [Target box and right-click hints](docs/design/target-hints.md): the crosshair box and its right-click line, one small helper per system in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), where to add a hint.
 - [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models, ground item models and size (`GroundLook`), voxel placed pieces (`VoxelShapes`).
+- [The Update button](docs/design/updates.md): the start screen's Update button, which copies can update themselves (from GitHub's main, from an unlisted link for exported builds, or a clone told to git pull), the playtest launcher (`GameUpdate`, `UpdateCheck`).
 - [Torches and lamps](docs/design/lights.md): torches and fat lamps, held light, snuffing, relighting.
 - [Trees, tree shapes and felling](docs/design/trees-and-felling.md): species, tree models and far views, notch-and-back-cut felling, logs and raw timber.
 - [Updraft kiln and lime](docs/design/kiln-and-lime.md): the kiln built brick by brick round a fire pit, firing pots and burning limestone (`Kiln`, `KilnModels`), quicklime, putty, mortar, plaster and limewash, limewashed rooms (`LimeWash`), brick walls in lime mortar, dehairing hides with lime (`Liming`).
