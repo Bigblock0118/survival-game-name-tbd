@@ -49,6 +49,7 @@ When a branch changes this system, it updates this file in the same pull request
 
 ## Art
 
+- Block approved the crust and icon previews (2026-12-22).
 - `salt_crust_1`/`_2` top textures (`tools/ground/salt_crust_textures.py`, built on the game's dirt), sides plain dirt.
 - The `salt` icon and ground model, a conical heap of salt (`tools/items/salt_art.py`).
 - Field guide entry "Salt springs and salting" in the food stores chapter, and a source line for `salt`.
