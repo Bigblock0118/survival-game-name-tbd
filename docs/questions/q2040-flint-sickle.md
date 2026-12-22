@@ -22,5 +22,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-22, on a card): (b), the sickle also sweeps reeds and rushes; flax stays pulled.** Not built yet.
 2045. **Should a worn sickle take new flakes?** Built: no repair recipe; when it breaks the haft is often left (a stick, 60%).
      Options: (a) **as built** (recommended: a new sickle is a stick, 3 flakes and pitch); (b) a repair that swaps in 3 new flakes and pitch, like re-flaking the stone knife; (c) a retouch of the edges with a pressure flaker or hammerstone.
+     **Answered by Block (2026-12-22, on a card): (c), a retouch of the edges with a pressure flaker or hammerstone.** Not built yet.
 2046. **Field guide picture for the sickle page?** Built: text only (`reaping` page in "Working the land").
      Options: (a) **a picture of the haft, groove and flakes, and a sweep across three stands** (recommended; preview first); (b) text only.
