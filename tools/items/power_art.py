@@ -26,7 +26,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import voxel_icons  # noqa: E402
 from mill_art import (Grid, PLANK, PLANK_D, POST, AXLE, STONE, STONE_D, GRAIN,  # noqa: E402
-                      part_entry, merge_cells, centred, toned)
+                      part_entry, merge_cells, centred, toned, pick)
 
 SHAFT_Y = 0.5   # survival.json power.shaft_m
 ROPE = [(176, 150, 102), (166, 141, 95), (184, 158, 108)]
@@ -59,6 +59,8 @@ def shaft_rod():
 # and a raised band (so its turning shows); a copper gear box keeps the
 # wooden frame round a cast copper cog wheel and pinion.
 CU = [(186, 112, 62), (176, 104, 56), (194, 120, 68)]
+CU_L = [(222, 164, 108), (214, 156, 100)]   # filed bright: a copper clutch's sliding half
+CU_LD = [(196, 136, 84)]
 CU_D = [(146, 84, 46)]
 
 
@@ -133,9 +135,10 @@ def gear_cog():
     return g
 
 
-def pulley_wheel():
+def pulley_wheel(wheel=None, rim=None, axle=None):
     """A grooved wheel on a short shaft about its hub (origin), turning about
-    the X axis."""
+    the X axis (copper colours for the cast copper pulley)."""
+    wheel, rim, axle = wheel or PLANK, rim or PLANK_D, axle or AXLE
     g = Grid()
     r = 0.3
     for x in (-0.1, 0.0):
@@ -144,8 +147,8 @@ def pulley_wheel():
                 y, z = (j + 0.5) * 0.1, (k + 0.5) * 0.1
                 d = math.hypot(y, z)
                 if d <= r and not (x == -0.1 and d > r - 0.1 and False):
-                    g.put_pt((x + 0.05, y, z), PLANK if d < r - 0.08 else PLANK_D)
-    g.box((-0.5, -0.06, -0.06), (0.5, 0.06, 0.06), AXLE)
+                    g.put_pt((x + 0.05, y, z), wheel if d < r - 0.08 else rim)
+    g.box((-0.5, -0.06, -0.06), (0.5, 0.06, 0.06), axle)
     return g
 
 
@@ -241,34 +244,36 @@ def clutch_frame():
     return g
 
 
-def clutch_rod():
+def clutch_rod(col=None, rim=None, axle=None):
     """The driving half about the shaft's centre line (along X): its shaft
     up to the meeting point, a hub, the round reddish flange and its four
     curved dogs reaching to the meeting point."""
+    col, rim, axle = col or WOOD_R, rim or WOOD_RD, axle or AXLE
     g = Grid(FV)
-    _round(g, -0.5, GAP_X - DOG_L, SHAFT_R, AXLE)
-    _round(g, GAP_X - 0.24, GAP_X - 0.12, 0.09, WOOD_R, WOOD_RD)            # the hub
-    _round(g, GAP_X - 0.125, GAP_X - DOG_L, FLANGE_R, WOOD_R, WOOD_RD)      # the flange
-    _dogs(g, GAP_X - DOG_L, GAP_X, 0, WOOD_R, WOOD_RD)
+    _round(g, -0.5, GAP_X - DOG_L, SHAFT_R, axle)
+    _round(g, GAP_X - 0.24, GAP_X - 0.12, 0.09, col, rim)            # the hub
+    _round(g, GAP_X - 0.125, GAP_X - DOG_L, FLANGE_R, col, rim)      # the flange
+    _dogs(g, GAP_X - DOG_L, GAP_X, 0, col, rim)
     return g
 
 
-def clutch_shaft():
+def clutch_shaft(axle=None):
     """The driven shaft from the meeting point on (origin on the shaft's
     centre line): it turns with the sliding half, which rides along it."""
     g = Grid(FV)
-    _round(g, GAP_X - DOG_L, 0.5, SHAFT_R, AXLE)
+    _round(g, GAP_X - DOG_L, 0.5, SHAFT_R, axle or AXLE)
     return g
 
 
-def clutch_collar():
+def clutch_collar(col=None, rim=None):
     """The sliding half about the meeting point (origin at GAP_X on the shaft):
     four pale curved dogs pointing back between the driving half's, its round
     flange, and a hub with an iron-ringed groove the lever's fork rides in."""
+    col, rim = col or WOOD_L, rim or WOOD_LD
     g = Grid(FV)
-    _dogs(g, 0.0, -DOG_L, 45, WOOD_L, WOOD_LD)
-    _round(g, 0.0, 0.05, FLANGE_R, WOOD_L, WOOD_LD)
-    _round(g, 0.05, 0.2, 0.1, WOOD_L, r0=SHAFT_R)
+    _dogs(g, 0.0, -DOG_L, 45, col, rim)
+    _round(g, 0.0, 0.05, FLANGE_R, col, rim)
+    _round(g, 0.05, 0.2, 0.1, col, r0=SHAFT_R)
     _round(g, 0.1, 0.15, 0.115, IRON, r0=SHAFT_R)                        # the groove's iron ring
     return g
 
@@ -751,12 +756,235 @@ def write_lines(path, d):
         f.write("}\n")
 
 
+# --- copper bar and sheet (the trip hammer's drawn stock) -----------------------
+
+BAR_V = 0.005
+SHEET_V = 0.008
+
+
+def copper_bar():
+    """A copper ingot drawn out under the trip hammer into a square bar,
+    about 1.5 cm across and 22 cm long (0.5 kg), along Z: facets of the
+    hammer's blows along it, its ends rounded off (Block, question 1901 (b))."""
+    g = Grid(BAR_V)
+    n = 44
+    for k in range(n):
+        end = k in (0, n - 1)
+        for i in range(3):
+            for j in range(3):
+                corner = i != 1 and j != 1
+                if end and corner:
+                    continue
+                if j == 2 and i == 1:
+                    col = CU_L if (k // 3) % 2 else CU   # the hammered top face, blow by blow
+                elif corner:
+                    col = CU_D
+                else:
+                    col = CU
+                g.c[(i, j, k)] = pick(col, (i, j, k))
+    return g
+
+
+def copper_sheet():
+    """A copper bar beaten flat into a sheet about 22 cm square (0.5 kg, a
+    millimetre or so thick), its edges ragged where the metal spread, the
+    face mottled by the hammer (Block, question 1901 (b): bar to sheet)."""
+    g = Grid(SHEET_V)
+    n = 28
+    for i in range(n):
+        for k in range(n):
+            ei = min(i, n - 1 - i)
+            ek = min(k, n - 1 - k)
+            h = abs((i * 73856093) ^ (k * 19349663)) % 13
+            if ei + ek < 3 or (min(ei, ek) == 0 and h < 4):
+                continue   # rounded corners and a ragged spread edge
+            if min(ei, ek) == 0:
+                col = CU_D
+            elif h == 0:
+                col = CU_L    # a bright hammer mark
+            elif h == 1:
+                col = CU_D
+            else:
+                col = CU
+            g.c[(i, 0, k)] = pick(col, (i, 0, k))
+    return g
+
+
+def stock_preview(parts, preview):
+    """An ingot, the bar the trip hammer draws from it and the sheet it beats
+    the bar into, and a bar on the hammer's anvil."""
+    ingot = Grid(0.005)
+    for (x0, y0, x1, y1, col) in [(-0.05, 0.0, 0.05, 0.015, CU_D), (-0.04, 0.015, 0.04, 0.028, CU), (-0.025, 0.028, 0.025, 0.035, CU_L)]:
+        ingot.box((x0, y0, x0), (x1, y1, x1), col)
+    sheet = Image.new("RGBA", (1600, 1000), (226, 220, 206, 255))
+    dr = ImageDraw.Draw(sheet)
+    shots = [(ingot, "A copper ingot goes under the hammer..."), (copper_bar(), "...and is drawn out into a bar"), (copper_sheet(), "A bar put back is beaten into sheet")]
+    for n, (g, label) in enumerate(shots):
+        im = voxel_icons.render(centred(g), size=480, ss=2, yaw=math.radians(35), pitch=math.radians(30), lay=False, margin=0.12)
+        sheet.alpha_composite(im, (20 + n * 520, 40))
+        dr.text((30 + n * 520, 18), label, fill=(40, 32, 24, 255))
+    fr, cams, helve = trip_frame(), trip_cams(), trip_helve()
+    px, py, pz = TRIP_PIVOT
+    bar = scaled(copper_bar(), 1.0, 0.01)
+    on = [(fr, (0, 0, 0)), (tilted_x(cams, 1.2), (0, SHAFT_Y, TRIP_CAM_Z)), (tilted_x(helve, -0.6 * TRIP_LIFT), (px, py, pz)),
+          (bar, (-0.01, 0.35, 0.51))]
+    im = voxel_icons.render(centred(merge_cells(on)), size=560, ss=2, yaw=math.radians(300), pitch=math.radians(26), lay=False, margin=0.05)
+    sheet.alpha_composite(im, (120, 500))
+    dr.text((130, 480), "A bar on the trip hammer's anvil", fill=(40, 32, 24, 255))
+    for n, k in enumerate(["copper_bar", "copper_sheet"]):
+        icon = Image.open("assets/textures/items/%s.png" % k).resize((112, 112), Image.NEAREST)
+        sheet.alpha_composite(icon, (900 + n * 250, 640))
+        dr.text((900 + n * 250, 760), k + " icon", fill=(40, 32, 24, 255))
+    sheet.save(os.path.join(preview, "copper_bar_sheet_v1.png"))
+    print("preview", os.path.join(preview, "copper_bar_sheet_v1.png"))
+
+
+def cast_head(hammered):
+    """A cast copper axe head (CopperModels' boxes, in centimetres), lying
+    flat, its edge along +Z: rough as cast, or with its edge hammered out
+    thin and bright under the trip hammer (Block, question 1901 (c))."""
+    g = Grid(0.005)
+    g.box((-0.02, 0.0, -0.06), (0.02, 0.012, 0.02), CU_D)          # the butt
+    if hammered:
+        g.box((-0.035, 0.0, 0.02), (0.035, 0.01, 0.055), CU)       # the blade, drawn thinner toward the edge
+        g.box((-0.0375, 0.0, 0.055), (0.0375, 0.005, 0.065), CU)
+        g.box((-0.04, 0.0, 0.065), (0.04, 0.005, 0.075), CU_L)     # the edge, flared, thin and bright
+    else:
+        g.box((-0.035, 0.0, 0.02), (0.035, 0.01, 0.07), CU)        # the blade, thick and blunt as cast
+        g.box((-0.035, 0.0, 0.06), (0.035, 0.01, 0.07), CU_D)
+    return g
+
+
+def hammer_steps_preview(preview):
+    """A cast axe head on the trip hammer's anvil, and the head before and
+    after the hammer has drawn its edge (Block, question 1901 (c): the
+    hammer steps of copper recipes done at the trip hammer)."""
+    sheet = Image.new("RGBA", (1600, 1000), (226, 220, 206, 255))
+    dr = ImageDraw.Draw(sheet)
+    for n, (g, label) in enumerate([(cast_head(False), "A cast axe head, blunt as it comes from the mould"), (cast_head(True), "After the trip hammer: its edge drawn thin and hard")]):
+        im = voxel_icons.render(centred(g), size=480, ss=2, yaw=math.radians(35), pitch=math.radians(40), lay=False, margin=0.12)
+        sheet.alpha_composite(im, (40 + n * 520, 40))
+        dr.text((50 + n * 520, 18), label, fill=(40, 32, 24, 255))
+    fr, cams, helve = trip_frame(), trip_cams(), trip_helve()
+    px, py, pz = TRIP_PIVOT
+    head = scaled(cast_head(False), 1.0, 0.01)
+    on = [(fr, (0, 0, 0)), (tilted_x(cams, 1.2), (0, SHAFT_Y, TRIP_CAM_Z)), (tilted_x(helve, -0.6 * TRIP_LIFT), (px, py, pz)), (head, (-0.01, 0.35, 0.6))]
+    im = voxel_icons.render(centred(merge_cells(on)), size=560, ss=2, yaw=math.radians(300), pitch=math.radians(26), lay=False, margin=0.05)
+    sheet.alpha_composite(im, (1040, 300))
+    dr.text((1050, 280), "On the anvil, under the head", fill=(40, 32, 24, 255))
+    sheet.save(os.path.join(preview, "trip_hammer_steps_v1.png"))
+    print("preview", os.path.join(preview, "trip_hammer_steps_v1.png"))
+
+
+# --- what copper bar and sheet make (Block, question 1904) ----------------------
+
+def copper_nails():
+    """A small heap of square-shanked copper nails with flat heads."""
+    g = Grid(0.004)
+    lay = [(0.0, 0.0, 0.0, 1), (0.004, 0.0, 0.012, 1), (-0.004, 0.0, -0.012, 1), (0.002, 0.004, 0.006, 1), (0.0, 0.0, 0.03, 0)]
+    for (x, y, z, along_x) in lay:
+        for t in range(15):    # 6 cm shank, tapering to a point
+            w = 0.004 if t < 12 else 0.0
+            a = t * 0.004 - 0.03
+            p0 = (x + a, y, z) if along_x else (x, y, z + a)
+            g.box(p0, (p0[0] + 0.004, y + 0.004, p0[2] + 0.004), CU if t < 13 else CU_D)
+        e = -0.034
+        h0 = (x + e, y - 0.002, z - 0.004) if along_x else (x - 0.004, y - 0.002, z + e)
+        g.box(h0, (h0[0] + (0.004 if along_x else 0.012), y + 0.008, h0[2] + (0.012 if along_x else 0.004)), CU_L)   # the head
+    return g
+
+
+def copper_rivets():
+    """A pinch of short copper rivets, domed heads up."""
+    g = Grid(0.003)
+    for (x, z) in [(0, 0), (0.021, 0.006), (-0.018, 0.012), (0.006, -0.021), (-0.015, -0.015), (0.024, -0.018)]:
+        g.box((x, 0.0, z), (x + 0.003, 0.009, z + 0.003), CU)            # the shank
+        g.box((x - 0.003, 0.009, z - 0.003), (x + 0.006, 0.012, z + 0.006), CU_L)   # the domed head
+    return g
+
+
+def copper_wire():
+    """A coil of drawn copper wire, about 10 cm across."""
+    g = Grid(0.003)
+    for turn in range(3):
+        r = 0.045 - turn * 0.003
+        for n in range(160):
+            a = n / 160 * 2 * math.pi
+            col = CU_L if (n + turn * 7) % 23 == 0 else CU
+            g.put_pt((r * math.cos(a), 0.0015 + turn * 0.003, r * math.sin(a)), col)
+    return g
+
+
+def copper_pot():
+    """A pot of copper sheet riveted along a side seam and round the base,
+    with a wire bail to hang it over a fire (about 22 cm across)."""
+    v = 0.015
+    g = Grid(v)
+    R, H = 0.11, 0.165
+    nj = int(round(H / v))
+    n = int(R / v) + 2
+    wall = []
+    for i in range(-n, n):
+        for k in range(-n, n):
+            x, z = (i + 0.5) * v, (k + 0.5) * v
+            d = math.hypot(x, z)
+            if d > R:
+                continue
+            g.c[(i, 0, k)] = pick(CU_D, (i, 0, k))     # the base
+            if d > R - v:
+                wall.append((math.atan2(z, x), i, k))
+    wall.sort()
+    seam = min(wall, key=lambda w: abs(w[0] - 0.7))
+    for m, (ang, i, k) in enumerate(wall):
+        for j in range(1, nj):
+            rivet = (j == 1 and m % 3 == 0) or ((i, k) == seam[1:] and j % 2 == 0)
+            g.c[(i, j, k)] = pick(CU_L if rivet or j == nj - 1 else CU, (i, j, k))
+    for n in range(41):     # the bail
+        a = n / 40 * math.pi
+        g.put_pt((-R * math.cos(a), H + 0.06 * math.sin(a) + 0.005, 0.0), CU_D)
+    return g
+
+
+def copper_hinge_strap():
+    """A pair of copper strap hinges: a strap each with a rolled knuckle and
+    nail holes, about 30 cm long."""
+    g = Grid(0.005)
+    for z0 in (0.0, 0.05):
+        g.box((0.0, 0.0, z0), (0.3, 0.005, z0 + 0.03), CU)
+        g.box((0.0, 0.0, z0 - 0.003), (0.02, 0.02, z0 + 0.033), CU_L)      # the rolled knuckle
+        for x in (0.08, 0.16, 0.24):
+            g.c.pop((int(x / 0.005), 0, int((z0 + 0.015) / 0.005)), None)   # nail holes
+        g.box((0.27, 0.0, z0 + 0.005), (0.3, 0.005, z0 + 0.025), CU_D)    # the tapered end
+    return g
+
+
+def made_from_stock_preview(preview):
+    """What copper bar and sheet make (Block, question 1904: drawn pieces
+    and riveted vessels)."""
+    sheet = Image.new("RGBA", (1600, 1000), (226, 220, 206, 255))
+    dr = ImageDraw.Draw(sheet)
+    shots = [(copper_nails(), "Copper nails (from a bar)"), (copper_rivets(), "Copper rivets (from a bar)"), (copper_wire(), "Copper wire (from a bar)"),
+             (copper_pot(), "Riveted copper pot (two sheets and rivets)"), (copper_hinge_strap(), "Copper strap hinges (from sheet)")]
+    for n, (g, label) in enumerate(shots):
+        x, y = 20 + (n % 3) * 520, 40 + (n // 3) * 480
+        im = voxel_icons.render(centred(g), size=420, ss=2, yaw=math.radians(35), pitch=math.radians(32), lay=False, margin=0.1)
+        sheet.alpha_composite(im, (x, y))
+        dr.text((x + 10, y - 22), label, fill=(40, 32, 24, 255))
+    for n, k in enumerate(["copper_awl", "copper_fishhook"]):
+        icon = Image.open("assets/textures/items/%s.png" % k).resize((128, 128), Image.NEAREST)
+        sheet.alpha_composite(icon, (1120 + n * 220, 640))
+        dr.text((1120 + n * 220, 780), k + " (as now, also from a bar)", fill=(40, 32, 24, 255))
+    sheet.save(os.path.join(preview, "copper_from_stock_v1.png"))
+    print("preview", os.path.join(preview, "copper_from_stock_v1.png"))
+
+
 def main():
     preview = None
     if "--preview" in sys.argv:
         preview = sys.argv[sys.argv.index("--preview") + 1]
     parts = {
-        "bearings": bearings(), "shaft": shaft_rod(), "shaft.copper": copper_shaft_rod(), "gear.cog.copper": copper_gear_cog(), "gear.frame": gear_frame(), "gear.cog": gear_cog(),
+        "bearings": bearings(), "shaft": shaft_rod(), "shaft.copper": copper_shaft_rod(), "gear.cog.copper": copper_gear_cog(),
+        "pulley.wheel.copper": pulley_wheel(CU, CU_D, CU), "clutch.rod.copper": clutch_rod(CU, CU_D, CU), "clutch.shaft.copper": clutch_shaft(CU), "clutch.collar.copper": clutch_collar(CU_L, CU_LD), "gear.frame": gear_frame(), "gear.cog": gear_cog(),
         "pulley.wheel": pulley_wheel(), "rope": rope_segment(),
         "clutch.frame": clutch_frame(), "clutch.rod": clutch_rod(), "clutch.shaft": clutch_shaft(), "clutch.collar": clutch_collar(), "clutch.lever": clutch_lever(),
         "saw.frame": saw_frame(), "saw.crank": saw_crank(), "saw.sash": saw_sash(), "saw.log": saw_log(0.0),
@@ -770,8 +998,8 @@ def main():
     for k, g in parts.items():
         models[k] = part_entry(g)
     # Where the moving parts' pivots sit on their piece (metres, local axes).
-    models["_pivots"] = {"shaft": [0, SHAFT_Y, 0], "shaft.copper": [0, SHAFT_Y, 0], "gear.cog": [0, SHAFT_Y, 0], "gear.cog.copper": [0, SHAFT_Y, 0], "pulley.wheel": [0, SHAFT_Y, 0],
-                         "clutch.rod": [0, SHAFT_Y, 0], "clutch.shaft": [0, SHAFT_Y, 0], "clutch.collar": [GAP_X + COLLAR_IN, SHAFT_Y, 0], "clutch.lever": list(LEVER_AT),
+    models["_pivots"] = {"shaft": [0, SHAFT_Y, 0], "shaft.copper": [0, SHAFT_Y, 0], "gear.cog": [0, SHAFT_Y, 0], "gear.cog.copper": [0, SHAFT_Y, 0], "pulley.wheel": [0, SHAFT_Y, 0], "pulley.wheel.copper": [0, SHAFT_Y, 0],
+                         "clutch.rod": [0, SHAFT_Y, 0], "clutch.shaft": [0, SHAFT_Y, 0], "clutch.collar": [GAP_X + COLLAR_IN, SHAFT_Y, 0], "clutch.rod.copper": [0, SHAFT_Y, 0], "clutch.shaft.copper": [0, SHAFT_Y, 0], "clutch.collar.copper": [GAP_X + COLLAR_IN, SHAFT_Y, 0], "clutch.lever": list(LEVER_AT),
                          "saw.crank": [0, SHAFT_Y, 0], "saw.sash": [0, SAW_SASH_Y, 0], "saw.log": [0, SAW_CARRIAGE_Y, 0],
                          "bellows.cams": [0, BELLOWS_CAM_Y, -0.4], "bellows.top": [0, BELLOWS_TOP_Y, 0],
                          "trip.cams": [0, SHAFT_Y, TRIP_CAM_Z], "trip.helve": list(TRIP_PIVOT),
@@ -788,6 +1016,9 @@ def main():
         "copper_shaft": merge_cells([(scaled(parts["bearings"], 1.0, 0.05), (0, 0, 0)), (parts["shaft.copper"], (0, SHAFT_Y, 0))]),
         "copper_gear_box": merge_cells([(scaled(parts["gear.frame"], 1.0, 0.05), (0, 0, 0)), (parts["gear.cog.copper"], (0, SHAFT_Y, 0))]),
         "belt_pulley": place(("bearings", (0, 0, 0)), ("pulley.wheel", (0, SHAFT_Y, 0))),
+        "copper_belt_pulley": place(("bearings", (0, 0, 0)), ("pulley.wheel.copper", (0, SHAFT_Y, 0))),
+        "copper_clutch": merge_cells([(parts["clutch.frame"], (0, 0, 0)), (parts["clutch.rod.copper"], (0, SHAFT_Y, 0)), (parts["clutch.shaft.copper"], (0, SHAFT_Y, 0)),
+                                      (parts["clutch.collar.copper"], (GAP_X + COLLAR_IN, SHAFT_Y, 0)), (tilted(parts["clutch.lever"], LEVER_TILT), LEVER_AT)]),
         "drive_clutch": merge_cells([(parts["clutch.frame"], (0, 0, 0)), (parts["clutch.rod"], (0, SHAFT_Y, 0)), (parts["clutch.shaft"], (0, SHAFT_Y, 0)),
                                      (parts["clutch.collar"], (GAP_X + COLLAR_IN, SHAFT_Y, 0)), (tilted(parts["clutch.lever"], LEVER_TILT), LEVER_AT)]),
         "stamp_mill": place(("stamp.frame", (0, 0, 0)), ("stamp.cams", (0, CAM_Y, -0.32)),
@@ -801,8 +1032,14 @@ def main():
     }
     # On the ground the small pieces lie as they are, the machines as a
     # scaled-down kit, so a dropped one reads as the thing it makes.
-    sizes = {"line_shaft": 0.6, "gear_box": 0.5, "copper_shaft": 0.6, "copper_gear_box": 0.5, "belt_pulley": 0.6, "drive_clutch": 0.6, "stamp_mill": 0.3, "saw_mill": 0.28, "mill_bellows": 0.35, "trip_hammer": 0.4, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
+    sizes = {"line_shaft": 0.6, "gear_box": 0.5, "copper_shaft": 0.6, "copper_gear_box": 0.5, "belt_pulley": 0.6, "copper_belt_pulley": 0.6, "drive_clutch": 0.6, "copper_clutch": 0.6, "stamp_mill": 0.3, "saw_mill": 0.28, "mill_bellows": 0.35, "trip_hammer": 0.4, "threshing_drum": 0.4, "rope_walk_jack": 0.45}
     kits = {k: centred(scaled(g, sizes[k])) for k, g in whole.items()}
+    # The trip hammer's drawn stock lies at its own size, in finer cells.
+    kits["copper_bar"] = centred(copper_bar())
+    kits["copper_sheet"] = centred(copper_sheet())
+    # What bar and sheet make (Block, question 1904).
+    for k, f in [("copper_nails", copper_nails), ("copper_rivets", copper_rivets), ("copper_wire", copper_wire), ("copper_pot", copper_pot), ("copper_hinge_straps", copper_hinge_strap)]:
+        kits[k] = centred(f())
     ground = {"_about": "Cell models of the mechanical power items lying on the ground, in voxelized.json's format (standing, no lie), merged by VoxelItems. Colours toned as VoxelShapes tones placed pieces. Made by tools/items/power_art.py; regenerate, don't hand-edit."}
     for k, d in kits.items():
         ground[k] = {"v": d["v"], "o": [round(x, 4) for x in d["o"]], "c": [c[:3] + list(toned(c[3:6])) for c in d["c"]], "src": "tools/items/power_art.py"}
@@ -848,6 +1085,10 @@ def main():
         copper_preview(parts, preview)
         bellows_preview(preview)
         trip_preview(preview)
+        copper_clutch_preview(parts, preview)
+        stock_preview(parts, preview)
+        hammer_steps_preview(preview)
+        made_from_stock_preview(preview)
 
 
 
@@ -957,6 +1198,41 @@ def saw_preview(preview):
     dr.text((810, 545), "Driven from a waterwheel mill along a shaft", fill=(40, 32, 24, 255))
     sheet.save(os.path.join(preview, "saw_v1.png"))
     print("preview", os.path.join(preview, "saw_v1.png"))
+
+
+def copper_clutch_preview(parts, preview):
+    """The copper clutch, thrown in and out, and the copper pulley beside the
+    wooden ones (Block, question 1737 (d): copper clutches and pulleys too,
+    so a whole run carries 15 kW)."""
+    def clutch(sfx, out=0.0, at=(0, 0, 0)):
+        x, y, z = at
+        lx, ly, lz = LEVER_AT
+        return [(parts["clutch.frame"], at), (parts["clutch.rod" + sfx], (x, y + SHAFT_Y, z)), (parts["clutch.shaft" + sfx], (x, y + SHAFT_Y, z)),
+                (parts["clutch.collar" + sfx], (x + GAP_X + COLLAR_IN + COLLAR_OUT * out, y + SHAFT_Y, z)),
+                (tilted(parts["clutch.lever"], LEVER_TILT - 2 * LEVER_TILT * out), (x + lx, y + ly, z + lz))]
+
+    def pulley(sfx, at=(0, 0, 0)):
+        x, y, z = at
+        return [(parts["bearings"], at), (parts["pulley.wheel" + sfx], (x, y + SHAFT_Y, z))]
+
+    sheet = Image.new("RGBA", (1600, 1000), (226, 220, 206, 255))
+    dr = ImageDraw.Draw(sheet)
+    shots = [(clutch(".copper", 0.0), "Copper clutch, thrown in"), (clutch(".copper", 1.0), "Thrown out: the bright half slid back"),
+             (clutch("", 0.0), "The wooden clutch, for comparison")]
+    for n, (cells, label) in enumerate(shots):
+        im = voxel_icons.render(centred(merge_cells(cells)), size=480, ss=2, yaw=math.radians(30), pitch=math.radians(24), lay=False, margin=0.05)
+        sheet.alpha_composite(im, (20 + n * 520, 40))
+        dr.text((30 + n * 520, 18), label, fill=(40, 32, 24, 255))
+    for n, (cells, label) in enumerate([(pulley(".copper"), "Copper belt pulley"), (pulley(""), "Wooden belt pulley")]):
+        im = voxel_icons.render(centred(merge_cells(cells)), size=420, ss=2, yaw=math.radians(55), pitch=math.radians(20), lay=False, margin=0.05)
+        sheet.alpha_composite(im, (60 + n * 460, 540))
+        dr.text((70 + n * 460, 518), label, fill=(40, 32, 24, 255))
+    for n, k in enumerate(["copper_clutch", "copper_belt_pulley"]):
+        icon = Image.open("assets/textures/items/%s.png" % k).resize((112, 112), Image.NEAREST)
+        sheet.alpha_composite(icon, (1060 + n * 250, 640))
+        dr.text((1060 + n * 250, 760), k + " icon", fill=(40, 32, 24, 255))
+    sheet.save(os.path.join(preview, "copper_clutch_pulley_v1.png"))
+    print("preview", os.path.join(preview, "copper_clutch_pulley_v1.png"))
 
 
 def copper_preview(parts, preview):

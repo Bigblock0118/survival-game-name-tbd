@@ -1071,6 +1071,11 @@ func request_eat(pid: int, addr: String) -> Dictionary:
 	return PlayerSurvival.eat(self, pid, addr)
 
 
+## Study the raw mushroom in hand (I) and know its kind from then on (Mushrooms).
+func request_study_mushroom(pid: int) -> Dictionary:
+	return Mushrooms.study(self, pid)
+
+
 ## Lie down and sleep where you are (Z). Time runs faster once every player
 ## is asleep. You wake when rested, when too cold, or on request_wake.
 func request_sleep(pid: int) -> Dictionary:

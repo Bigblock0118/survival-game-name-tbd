@@ -130,6 +130,12 @@ static func _diagonal(t, pad: PackedInt32Array, coff: PackedInt32Array, cells: P
 	for k in 3:
 		t.check(shift[k + 1] != 0.0 and BlockTextures.entity_layer(keys[k]) + 1 - (top.call(stages[k]) + 1) == int(shift[k + 1]),
 			"%s's second variant is the same number of layers on as its first" % keys[k])
+	# The shader picks the turn and the diagonal layer with selects, never by
+	# branching on a whole number worked out from the code: that form reset
+	# the AMD RX 5600 XT's driver within minutes (Kyle's PC, question 2070).
+	var code: String = (load("res://scripts/world/blocks.gdshader") as Shader).code
+	t.check(code.contains("worn_diag_shift") and not code.contains("int mode") and not code.contains("worn_diag_shift["),
+		"the ground shader picks diagonal layers with selects (question 2070)")
 
 
 ## Lay a short trail across a flat grass site and mesh its chunk: count top

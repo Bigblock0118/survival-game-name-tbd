@@ -88,6 +88,8 @@ static func choose(wp: Dictionary, rid: String) -> String:
 	if r["kind"] == "repair" and Durability.fraction(wp["src"]) >= 0.999:
 		return "The %s is still sharp: there's nothing to re-edge yet." % ItemDefs.item_name(wp["src"]["item"]).to_lower()
 	wp["recipe"] = rid
+	if not started(wp) and str(wp["src"].get("hammered", "")) == rid:
+		Machines.start_hammered(wp, rid)   # the trip hammer did its hammer stages (question 1901 (c))
 	if Weaving.is_weave(r) and not started(wp):
 		Weaving.start(wp, r)
 	if Coiling.is_coil(r) and not started(wp):

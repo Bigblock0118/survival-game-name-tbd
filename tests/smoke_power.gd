@@ -35,7 +35,7 @@ static func run(t, site: Vector3i) -> void:
 
 
 static func _numbers(t) -> void:
-	for rid in ["line_shaft", "gear_box", "belt_pulley", "drive_clutch", "stamp_mill", "saw_mill", "mill_bellows", "trip_hammer", "threshing_drum", "rope_walk_jack", "copper_shaft", "copper_gear_box"]:
+	for rid in ["line_shaft", "gear_box", "belt_pulley", "drive_clutch", "stamp_mill", "saw_mill", "mill_bellows", "trip_hammer", "threshing_drum", "rope_walk_jack", "copper_shaft", "copper_gear_box", "copper_clutch", "copper_belt_pulley"]:
 		var r := GameData.recipe(rid)
 		t.check(not r.is_empty() and str(r["output"]) == rid, "%s has a recipe" % rid)
 		if r.is_empty():
@@ -63,6 +63,12 @@ static func _numbers(t) -> void:
 	t.check(DriveTrain.carries_w(cs) >= 4.0 * DriveTrain.carries_w(ws) and DriveTrain.carries_w(cg) == DriveTrain.carries_w(cs),
 		"cast copper shafts and gears carry far more than wooden ones (%.0f W against %.0f W)" % [DriveTrain.carries_w(cs), DriveTrain.carries_w(ws)])
 	t.check(DriveViews._metal(cs) == ".copper" and DriveViews._metal(cg) == ".copper" and DriveViews._metal(ws) == "", "copper pieces draw their copper parts")
+	# Block, question 1737 (d): copper clutches and pulleys too, so a whole run carries 15 kW.
+	var cc := {"type": DriveTrain.TYPE, "kind": DriveTrain.kind_of_item("copper_clutch"), "stack": Quality.make_stack("copper_clutch")}
+	var cp := {"type": DriveTrain.TYPE, "kind": DriveTrain.kind_of_item("copper_belt_pulley"), "stack": Quality.make_stack("copper_belt_pulley")}
+	t.check(DriveTrain.is_drive_item("copper_clutch") and DriveTrain.is_drive_item("copper_belt_pulley") and str(cc["kind"]) == "clutch" and str(cp["kind"]) == "pulley"
+		and DriveTrain.carries_w(cc) == DriveTrain.carries_w(cs) and DriveTrain.carries_w(cp) == DriveTrain.carries_w(cs), "copper clutches and pulleys carry as much as copper shafts")
+	t.check(DriveViews._metal(cc) == ".copper" and DriveViews._metal(cp) == ".copper", "copper clutches and pulleys draw their copper parts")
 	t.check(Machines.lays_at_once(4.0) == 1 and Machines.lays_at_once(12.0) == 3 and Machines.lays_at_once(13.9) == 3,
 		"a rope walk lays one rope for every 4 m of walk")
 
@@ -433,8 +439,81 @@ static func _trip_hammer(t, a: GameAuthority, site: Vector3i) -> void:
 	var back: Dictionary = (e["done"] as Array)[0] if not (e["done"] as Array).is_empty() else {}
 	t.check(str(back.get("item", "")) == "copper_axe" and int(back.get("dur", 0)) == full and int(back.get("work", 0)) == 3
 		and str(ColdWork.metal_part(back).get("condition", "")) == "work_hardened", "the trip hammer re-edges the axe and hammers its copper hard (%s)" % str(back.get("dur", "")))
+	_draws(t, a, ids, e)
+	_hammer_steps(t, a, ids, e)
 	t.check(Machines.describe(e)[0] == "Trip hammer", "the target box names the trip hammer")
 	_clear_beside(t, a, ids)
+
+
+## Block, question 1901 (c): a cast copper head on the trip hammer comes
+## back with its recipe's hammer stage done, and finishing it by hand starts
+## past that stage, with the blows counted as by hand.
+static func _hammer_steps(t, a: GameAuthority, ids: Array, e: Dictionary) -> void:
+	for _i in 20:
+		if (e["done"] as Array).is_empty():
+			break
+		a.request_interact(1, {"kind": "entity", "id": ids[1]})
+		t._clear_inv()
+	t.check(Machines.hammer_recipe("cast_axe_head") == "copper_axe" and Machines.accepts("trip_hammer", "cast_knife_blade") and Machines.hammer_recipe("native_copper") == ""
+		and Machines.hammer_recipe("billet") == "", "the trip hammer takes cast copper heads, not native copper (four things to make) or timber")
+	t._clear_inv()
+	a.give_stack(1, Quality.make_stack("cast_axe_head", 1))
+	t._select("cast_axe_head")
+	a.request_place(1, "", {"kind": "entity", "id": ids[1]})
+	t.check(Machines.loaded(e) == 1, "a cast axe head goes on the anvil")
+	_run(a, ids, e, 0.5)
+	var back: Dictionary = (e["done"] as Array)[0] if not (e["done"] as Array).is_empty() else {}
+	var blows := int(Machines.hammer_stages("copper_axe")[1])
+	t.check(str(back.get("hammered", "")) == "copper_axe" and int(back.get("work", 0)) == blows and blows > 0 and ItemDefs.stack_name(back).ends_with("(edge hammered)"),
+		"the trip hammer hammers the cast head's edge (%s, %d blows)" % [ItemDefs.stack_name(back), int(back.get("work", 0))])
+	t.check(not Inventory.same_kind(back, Quality.make_stack("cast_axe_head", 1)), "a hammered head doesn't stack with a plain cast one")
+	if back.is_empty():
+		return
+	var wp := Crafting.make_workpiece(back, Vector3.ZERO, "stone")
+	var why := Crafting.choose(wp, "copper_axe")
+	t.check(why == "" and int(wp["stage"]) == int(Machines.hammer_stages("copper_axe")[0]) and int(wp.get("work", 0)) == blows and (wp["stage_tq"] as Array).size() == int(wp["stage"]),
+		"finishing a hammered head by hand starts past the hammer stage (%s, stage %d)" % [why, int(wp["stage"])])
+	var plain := Crafting.make_workpiece(Quality.make_stack("cast_axe_head", 1), Vector3.ZERO, "stone")
+	Crafting.choose(plain, "copper_axe")
+	t.check(int(plain["stage"]) == 0, "a plain cast head starts at the hammer stage")
+	a.request_interact(1, {"kind": "entity", "id": ids[1]})
+	t._clear_inv()
+
+
+## Block, question 1901 (b), and on a card: an ingot under the trip hammer is
+## drawn into a bar, a bar put back is beaten into sheet, the copper keeping
+## its quality, work-hardened; both melt down again like an ingot.
+static func _draws(t, a: GameAuthority, ids: Array, e: Dictionary) -> void:
+	for _i in 20:
+		if (e["done"] as Array).is_empty():
+			break
+		a.request_interact(1, {"kind": "entity", "id": ids[1]})
+		t._clear_inv()
+	t.check(Machines.accepts("trip_hammer", "copper_cake") and Machines.accepts("trip_hammer", "copper_bar") and not Machines.accepts("trip_hammer", "copper_sheet"),
+		"the trip hammer takes ingots and bars, and sheet no further")
+	t._clear_inv()
+	a.give_stack(1, Quality.make_stack("copper_cake", 2, [{"material": "copper", "condition": "cast", "q": 55.0}]))
+	t._select("copper_cake")
+	a.request_place(1, "", {"kind": "entity", "id": ids[1]})
+	t.check(Machines.loaded(e) == 2, "copper ingots go on the anvil")
+	t.check(is_equal_approx(float(Machines.batch(e).get("joules", 0.0)), float(Machines.cfg("trip_hammer").get("draw_kj", 0.0)) * 1000.0), "drawing an ingot takes draw_kj")
+	_run(a, ids, e, 0.5)
+	var bar: Dictionary = (e["done"] as Array)[0] if not (e["done"] as Array).is_empty() else {}
+	t.check(Machines.loaded(e) == 0 and str(bar.get("item", "")) == "copper_bar" and int(bar.get("count", 0)) == 2, "the trip hammer draws ingots into bars (%s)" % str(bar.get("item", "")))
+	t.check(absf(float(bar.get("q", 0.0)) - 55.0) < 0.6 and str(ColdWork.metal_part(bar).get("condition", "")) == "work_hardened", "a drawn bar keeps the ingot's quality, work-hardened (%s)" % str(bar.get("q", "")))
+	var bar_q := float(bar.get("q", 0.0))
+	a.request_interact(1, {"kind": "entity", "id": ids[1]})
+	t._clear_inv()
+	a.give_stack(1, Quality.make_stack("copper_bar", 2, [{"material": "copper", "condition": "work_hardened", "q": bar_q}]))
+	t._select("copper_bar")
+	a.request_place(1, "", {"kind": "entity", "id": ids[1]})
+	_run(a, ids, e, 0.5)
+	var sh: Dictionary = (e["done"] as Array)[0] if not (e["done"] as Array).is_empty() else {}
+	t.check(str(sh.get("item", "")) == "copper_sheet" and int(sh.get("count", 0)) == 2 and absf(float(sh.get("q", 0.0)) - 55.0) < 0.6, "a bar put back is beaten into sheet (%s)" % str(sh.get("item", "")))
+	var ch: Dictionary = Smelting.cfg().get("charge", {})
+	t.check(is_equal_approx(float(ch.get("copper_bar", 0.0)), 0.5) and is_equal_approx(float(ch.get("copper_sheet", 0.0)), 0.5), "copper bar and sheet melt down again like an ingot")
+	a.request_interact(1, {"kind": "entity", "id": ids[1]})
+	t._clear_inv()
 
 
 ## Mill bellows beside a mill (Block, question 1473: bellows for furnaces):
@@ -573,7 +652,7 @@ static func _clear_clutch(t, a: GameAuthority, mid: int, cid: int, sid: int) -> 
 static func _views(t) -> void:
 	DriveViews.prewarm()
 	for key in ["bearings", "shaft", "gear.frame", "gear.cog", "pulley.wheel", "rope", "stamp.frame", "stamp.cams", "stamp.stem",
-			"shaft.copper", "gear.cog.copper", "thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "saw.frame", "saw.crank", "saw.sash", "saw.log", "bellows.frame", "bellows.cams", "bellows.top", "trip.frame", "trip.cams", "trip.helve", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
+			"shaft.copper", "gear.cog.copper", "pulley.wheel.copper", "clutch.rod.copper", "clutch.shaft.copper", "clutch.collar.copper", "thresher.case", "thresher.drum", "jack.frame", "jack.whirls", "walk.top", "saw.frame", "saw.crank", "saw.sash", "saw.log", "bellows.frame", "bellows.cams", "bellows.top", "trip.frame", "trip.cams", "trip.helve", "clutch.frame", "clutch.rod", "clutch.shaft", "clutch.collar", "clutch.lever"]:
 		var m := DriveViews.part_mesh(key)
 		t.check(m != null and m.get_surface_count() == 1, "the power part %s is one voxel mesh" % key)
 	t.check(DriveViews.part_mesh("shaft") == DriveViews.part_mesh("shaft"), "power parts are built once and shared")

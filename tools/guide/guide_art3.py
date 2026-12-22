@@ -280,4 +280,92 @@ def pictures(g):
         caption(d, bx, "4. Fire it hard", "it waits for", "melting copper")
         return im
 
-    return {"remedy_plants": remedy_plants, "water_carriers": water_carriers, "sap_tapping": sap_tapping, "fireclay": fireclay}
+
+    # --- mushrooms: what tells the look-alikes apart (Block, 2026-12-22) ------
+    def mushroom_lookalikes():
+        im, d = g.paper(37)
+        label(d, (W // 2, 40), "Look-alike mushrooms: look underneath", 34, bold=True)
+        gy = 330
+        WHITE = (244, 240, 228)
+        PINK = (176, 112, 104)
+        BROWNG = (120, 80, 64)
+        OLIVE = (186, 192, 136)
+        YOLK = (232, 172, 44)
+        ORANGE = (224, 112, 30)
+        DARKOR = (160, 72, 24)
+        MOREL = (176, 146, 100)
+        PIT = (100, 78, 52)
+        FALSE = (140, 64, 46)
+        FOLD = (96, 40, 30)
+        for x0 in (30, 430, 830):
+            d.line([(x0 + 10, gy), (x0 + 330, gy)], fill=SOFT, width=3)
+            d.line([(x0 + 175, gy - 230), (x0 + 175, gy + 10)], fill=SOFT, width=1)
+
+        def gilled(cx, cap, gill, stem_h, ring=None, cup=False, bulb=False):
+            top = gy - stem_h
+            d.polygon([(cx - 12, gy - 6), (cx - 10, top), (cx + 10, top), (cx + 12, gy - 6)], fill=WHITE, outline=INK)
+            if bulb:
+                d.ellipse([cx - 26, gy - 40, cx + 26, gy - 2], fill=WHITE, outline=INK)
+            if cup:   # the torn sac round the foot
+                d.polygon([(cx - 32, gy), (cx - 30, gy - 34), (cx - 18, gy - 20), (cx + 18, gy - 20), (cx + 30, gy - 34), (cx + 32, gy)], fill=WHITE, outline=INK)
+            if ring:   # a skirt hanging from the stem
+                ry = top + 18
+                d.polygon([(cx - 10, ry), (cx + 10, ry), (cx + 26, ry + ring), (cx - 26, ry + ring)], fill=WHITE, outline=INK)
+            # the cap, cut away to show the gills under it
+            d.pieslice([cx - 70, top - 64, cx + 70, top + 40], 180, 360, fill=cap, outline=INK, width=3)
+            d.rectangle([cx - 66, top - 13, cx + 66, top - 1], fill=gill, outline=INK)
+            for k in range(-60, 61, 8):
+                d.line([(cx + k, top - 12), (cx + k, top - 2)], fill=INK, width=1)
+
+        def funnel(cx, cap, under, ridges, mid=None):
+            top = gy - 70
+            d.polygon([(cx - 70, top - 30), (cx + 70, top - 30), (cx + 10, top + 10), (cx + 8, gy - 4), (cx - 8, gy - 4), (cx - 10, top + 10)], fill=under, outline=INK)
+            d.ellipse([cx - 72, top - 44, cx + 72, top - 16], fill=cap, outline=INK, width=3)
+            if mid:
+                d.ellipse([cx - 22, top - 36, cx + 22, top - 24], fill=mid)
+            for k in range(-5, 6):
+                x1 = cx + k * 12
+                if ridges:   # blunt, forked folds running down the stem
+                    d.line([(x1, top - 28), (cx + k * 2, top + 30)], fill=INK, width=3)
+                    if k % 2 == 0:
+                        d.line([(x1 + (k * 12 - k * 2) * 0.3, top - 10), (x1 + 6, top - 26)], fill=INK, width=2)
+                else:   # thin, crowded true gills that stop short
+                    for j in (-3, 0, 3):
+                        d.line([(x1 + j, top - 28), (cx + k * 5 + j * 0.5, top + 2)], fill=INK, width=1)
+
+        def cone(cx, cap, mark, folded):
+            d.rectangle([cx - 16, gy - 70, cx + 16, gy - 4], fill=WHITE, outline=INK)
+            if folded:
+                for (dx, dy, r) in ((-30, -110, 34), (28, -112, 34), (0, -140, 34), (-14, -88, 28), (18, -86, 28)):
+                    d.ellipse([cx + dx - r, gy + dy - r, cx + dx + r, gy + dy + r], fill=cap, outline=INK, width=2)
+                    d.arc([cx + dx - r * 0.6, gy + dy - r * 0.5, cx + dx + r * 0.6, gy + dy + r * 0.5], 200, 340, fill=mark, width=3)
+            else:
+                d.polygon([(cx - 40, gy - 66), (cx, gy - 220), (cx + 40, gy - 66)], fill=cap, outline=INK)
+                for row in range(6):
+                    y = gy - 80 - row * 22
+                    half = 34 - row * 6
+                    for k in range(-2, 3):
+                        x = cx + k * half * 0.4
+                        d.ellipse([x - 6, y - 7, x + 6, y + 7], fill=mark)
+
+        # pair 1: field mushroom and death cap
+        gilled(115, WHITE, PINK, 90, ring=8)
+        gilled(285, OLIVE, WHITE, 140, ring=26, cup=True, bulb=True)
+        caption2 = [(115, "Field mushroom", "pink-brown gills", "plain foot"), (285, "Death cap", "white gills, skirt", "bulb in a cup")]
+        # pair 2: chanterelle and false chanterelle
+        funnel(515, YOLK, YOLK, True)
+        funnel(685, ORANGE, ORANGE, False, mid=DARKOR)
+        caption2 += [(515, "Chanterelle", "blunt forked folds", "down the stem"), (685, "False chanterelle", "thin crowded gills", "darker middle")]
+        # pair 3: morel and false morel
+        cone(915, MOREL, PIT, False)
+        cone(1085, FALSE, FOLD, True)
+        caption2 += [(915, "Morel", "honeycomb pits", "hollow inside"), (1085, "False morel", "brain-like folds", "cottony inside")]
+        for cx, t, a, b in caption2:
+            label(d, (cx, 370), t, 19, bold=True)
+            label(d, (cx, 402), a, 16, SOFT)
+            label(d, (cx, 426), b, 16, SOFT)
+        for cx, t in ((200, "safe  |  deadly"), (600, "safe  |  upsets the stomach"), (1000, "safe cooked  |  poisonous")):
+            label(d, (cx, 478), t, 19, RED)
+        return im
+
+    return {"remedy_plants": remedy_plants, "water_carriers": water_carriers, "sap_tapping": sap_tapping, "fireclay": fireclay, "mushroom_lookalikes": mushroom_lookalikes}

@@ -25,6 +25,10 @@ extends RefCounted
 ##   ("crushes_into"), and re-edges a worn copper tool put on its anvil as the
 ##   tool's hand re-edge does (its "reedge_" repair recipe: durability back,
 ##   the copper hammered harder, brittle past brittle_over; `_reedged`);
+##   it draws a copper ingot into a bar and beats a bar into sheet (each
+##   item's "draws_into"; Block, question 1901 (b); `drawn`); and it does
+##   the opening hammer stages of a cast piece's recipe, so its maker starts
+##   past them (Block, question 1901 (c); `hammered`, `start_hammered`);
 ## - the mill bellows (Block, question 1473: bellows for furnaces): cams on
 ##   its shaft work two leather bellows in turn, and while it turns it keeps
 ##   the fire or furnace in front of its nozzles blasting as hand pumping
@@ -124,8 +128,13 @@ static func entry(kind: String, item_id: String) -> Dictionary:
 		"trip_hammer":
 			if d.has("crushes_into"):
 				return d["crushes_into"]
+			if d.has("draws_into"):
+				return d["draws_into"]
 			var rid := reedge_recipe(item_id)
-			return {} if rid == "" else {"item": item_id, "count": 1, "takes": 1, "reedge": rid}
+			if rid != "":
+				return {"item": item_id, "count": 1, "takes": 1, "reedge": rid}
+			var hr := hammer_recipe(item_id)
+			return {} if hr == "" else {"item": item_id, "count": 1, "takes": 1, "hammer": hr}
 	return {}
 
 
@@ -137,6 +146,67 @@ static func reedge_recipe(item_id: String) -> String:
 	if r.is_empty() or str(r.get("kind", "")) != "repair" or str(r.get("input", "")) != item_id or str(r.get("skill", "")) != "hammer":
 		return ""
 	return rid
+
+
+## The recipe whose opening hammer stages the trip hammer can do for a cast
+## copper piece `item_id` (Block, question 1901 (c)): the one thing made from
+## it (repairs aside), when that begins with hammering and nothing added; "".
+static func hammer_recipe(item_id: String) -> String:
+	if not ColdWork._has_metal(item_id):
+		return ""
+	var found := ""
+	for rid in GameData.recipes_for_input(item_id):
+		if str(GameData.recipe(rid).get("kind", "")) == "repair":
+			continue
+		if found != "":
+			return ""   # more than one thing to make from it: the smith chooses by hand
+		found = rid
+	if found == "" or int(hammer_stages(found)[0]) == 0:
+		return ""
+	return found
+
+
+## The opening stages of recipe `rid` that are only hammering:
+## [how many, the blows among them that work the copper harder].
+static func hammer_stages(rid: String) -> Array:
+	var n := 0
+	var blows := 0
+	for sg: Dictionary in Crafting.stages(GameData.recipe(rid)):
+		if str(sg.get("tool", "")) != "hammer" or not (sg.get("uses", {}) as Dictionary).is_empty() or bool(sg.get("optional", false)):
+			break
+		n += 1
+		if bool(sg.get("work", false)):
+			blows += int(sg.get("hits", 1))
+	return [n, blows]
+
+
+## A cast piece back from the trip hammer with its recipe's hammer stages
+## done (`hammered`: the recipe; `hammer_tq`: the machine's quality, as a
+## hammer's would count; `work`: the blows, as by hand).
+static func hammered(st: Dictionary, rid: String, tq: float) -> Dictionary:
+	var out := st.duplicate(true)
+	if str(out.get("hammered", "")) == rid:
+		return out
+	out["hammered"] = rid
+	out["hammer_tq"] = tq
+	out["work"] = int(out.get("work", 0)) + int(hammer_stages(rid)[1])
+	return out
+
+
+## A workpiece made from a hammered piece starts past the stages the trip
+## hammer did (Crafting.choose, before any work).
+static func start_hammered(wp: Dictionary, rid: String) -> void:
+	var src: Dictionary = wp.get("src", {})
+	if str(src.get("hammered", "")) != rid:
+		return
+	var n := int(hammer_stages(rid)[0])
+	wp["stage"] = n
+	wp["hits"] = 0
+	wp["work"] = int(src.get("work", 0))
+	var tq := []
+	for _i in n:
+		tq.append(float(src.get("hammer_tq", 50.0)))
+	wp["stage_tq"] = tq
 
 
 static func accepts(kind: String, item_id: String) -> bool:
@@ -175,8 +245,10 @@ static func batch(e: Dictionary) -> Dictionary:
 	if kind == "thresher" and not GameData.item(str(load["item"])).has("threshes_into"):
 		share = float(c.get("fan_share", 0.2))   # already threshed: only the fan works
 	var j := kg * float(c.get("kj_per_kg", 50.0)) * 1000.0 * share + float(c.get("lay_kj", 0.0)) * 1000.0
-	if en.has("reedge"):
+	if en.has("reedge") or en.has("hammer"):
 		j = float(c.get("reedge_kj", 30.0)) * 1000.0
+	elif kind == "trip_hammer" and GameData.item(str(load["item"])).has("draws_into"):
+		j = float(c.get("draw_kj", 40.0)) * 1000.0 * sets
 	return {"takes": takes * sets, "sets": sets, "joules": maxf(1.0, j), "entry": en}
 
 
@@ -219,6 +291,15 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 			e["w"] = 0.0
 			shown = true
 	return shown or made > 0
+
+
+## Copper stock drawn under the trip hammer (Block, question 1901 (b): an
+## ingot into a bar, a bar into sheet): the same metal at the same quality,
+## hammered work-hardened.
+static func drawn(st: Dictionary, item_id: String) -> Dictionary:
+	var mp := ColdWork.metal_part(st)
+	var mat := str(mp.get("material", "copper"))
+	return Quality.make_stack(item_id, 1, [{"material": "copper" if mat == "" else mat, "condition": "work_hardened", "q": clampf(float(st.get("q", 1.0)), 1.0, 100.0)}])
 
 
 ## A copper tool re-edged under the trip hammer as by hand (recipe `rid`):
@@ -298,6 +379,12 @@ static func _do_batch(e: Dictionary, b: Dictionary) -> void:
 	var out := {}
 	if en.has("reedge"):
 		Mortars._put_done(e, _reedged(one, str(en["reedge"])))
+		return
+	if en.has("hammer"):
+		Mortars._put_done(e, hammered(one, str(en["hammer"]), float((e.get("stack", {}) as Dictionary).get("q", 50.0))))
+		return
+	if kind == "trip_hammer" and GameData.item(str(one["item"])).has("draws_into"):
+		Mortars._put_done(e, drawn(one, str(en["item"])))
 		return
 	if kind == "rope_walk":
 		out = Quality.make_stack(str(en["item"]), n, [{"material": _fibre(one), "condition": _fibre_condition(one)}])

@@ -3,7 +3,7 @@ extends RefCounted
 ## only"): yarrow and plantain poultices, the moss dressing and resin salve
 ## give health back fast (leaves in a moment, dressings and salves over
 ## 30 s to a minute; Block); willow bark eases the Unwell and Sick
-## penalties; charcoal powder settles an upset stomach.
+## penalties; charcoal powder settles an upset stomach (a FoodPoisoning course).
 ## Own file; run from smoke_test.gd with `t` = the smoke test.
 
 
@@ -105,11 +105,16 @@ static func run(t) -> void:
 	v["water"] = 100.0
 	t.check(Remedies.refusal(v, "willow_tea") != "", "a well, watered player has no use for the tea")
 
-	# Charcoal settles an upset stomach, and is laid to craft otherwise.
-	t.check(not Remedies.wants(v, "charcoal_powder"), "with a settled stomach, charcoal powder isn't swallowed")
-	v["gut_h"] = 5.0
+	# Charcoal settles an upset stomach, and is laid to craft otherwise
+	# (with food in the stomach it is swallowed too: question 2021).
+	v["stomach"] = 0.0
+	v.erase("ill")
+	t.check(not Remedies.wants(v, "charcoal_powder"), "with a settled, empty stomach, charcoal powder isn't swallowed")
+	FoodPoisoning.start(v, "pond_water", 1.0)
+	v["ill"][0]["t"] = float(FoodPoisoning.kind_cfg("pond_water")["onset_h"]) + 0.5   # the sickness has started
 	t.check(Remedies.wants(v, "charcoal_powder") and RightClick.eats(a, 1, "charcoal_powder", {}), "with an upset stomach, right-clicking charcoal swallows it")
 	Remedies.use(v, "charcoal_powder")
-	t.check(float(v["gut_h"]) <= 1.0, "charcoal settles the stomach within the hour (%.1f h left)" % float(v["gut_h"]))
-	v.erase("gut_h")
+	var pend := float(FoodPoisoning.kind_cfg("pond_water")["onset_h"]) + float(FoodPoisoning.kind_cfg("pond_water")["phases"][0]["h"])
+	t.check(pend - float(v["ill"][0]["t"]) <= 1.0, "charcoal settles the stomach within the hour (%.1f h left)" % (pend - float(v["ill"][0]["t"])))
+	v.erase("ill")
 	a.debug_refill(1)
