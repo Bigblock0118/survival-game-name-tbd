@@ -1,7 +1,7 @@
 # Milk souring, curds and cheese (`Dairy`)
 
 Block's answer to question 420 (a), 2026-12-18: milk sours over a day or two into soured milk, then curds and cheese are the way to keep it.
-First draft, built 2026-12-22 on branch `claude/project-thread-xodqsd`; the way curds are made and kept follows the recommended options of questions 2050 and 2051, still waiting on Block (`docs/questions/q2050-milk-and-cheese.md`).
+First draft, built 2026-12-22 on branch `claude/project-thread-xodqsd`; curds come from soured milk warmed to the boil and strained (Block, question 2050 (a)); how they are kept follows the recommended option of question 2051, still waiting on Block (`docs/questions/q2050-milk-and-cheese.md`).
 Milk itself comes from kept goats and sheep (`docs/design/husbandry.md`).
 
 - Liquids in `data/survival.json` hydration "liquids" with a `dairy` block age (`Dairy`, `scripts/gameplay/dairy.gd`): `milk`, `soured_milk`, `curds_whey` (curds and whey) and `whey`; at the end they turn into `spoiled_milk` ("milk gone off", not drinkable).

@@ -6,7 +6,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2050. **How soured milk turns into curds:** asked of Block on a card (2026-12-22).
       Options: (a) warm it in a pot on the fire or with hot stones until it splits into curds and whey, then strain through a cloth or grass basket; (b) it splits by itself if left a few more days, strain only; (c) as (a), and later a kid's or lamb's stomach (rennet) sets fresh milk into curds without souring.
       Recommended: (a), how acid-set cheese was made before rennet, using the pot, hot stones and strainers already in the game.
-      Built as the first draft while waiting (`Dairy.on_heated`, `Dairy.strain`).
+      **Answered by Block (2026-12-22): (a), warm it, then strain it.**
+      Built (first draft, `Dairy.on_heated`, `Dairy.strain`).
 2051. **How curds become a cheese that keeps:** asked of Block on a card (2026-12-22).
       Options: (a) four curds pressed into young cheese (keeps about two weeks), aged on the drying rack into hard cheese (months), or smoked beside a fire or in a smokehouse (longest); (b) curds rolled into balls and dried hard on the rack, no pressing; (c) cheese keeps long only once salted, so it waits for salt.
       Recommended: (a), which uses the rack and smoking already in the game and works before salt.
