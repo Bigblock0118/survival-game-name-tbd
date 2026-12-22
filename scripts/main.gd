@@ -999,6 +999,9 @@ var goals := ProgressGoals.new()   # the local player's early goals (Tab, under 
 ## if one fits what they carry (Thoughts; Block, question 141), or a line
 ## saying nothing comes to mind.
 func _on_inspected(target: Dictionary) -> void:
+	if Mushrooms.wants_study(authority, local_pid, target):
+		authority.request_study_mushroom(local_pid)   # I on a mushroom in hand studies it (question 2022)
+		return
 	var th := Thoughts.remark(authority, local_pid, target)
 	if not th.is_empty():
 		hud.thought(Thoughts.quoted(th))
@@ -1016,6 +1019,8 @@ func _process(delta: float) -> void:
 	if not _ready_done:
 		return
 	var t := Time.get_ticks_usec()   # FrameTimes laps: the F10 report's breakdown
+	# Item names on this screen follow what this player knows of mushrooms.
+	Mushrooms.set_viewer(authority.players.get(local_pid, {}).get("fungi", {}))
 	if not get_tree().paused:
 		authority.tick(delta)
 		t = FrameTimes.lap("game tick (GameAuthority.tick)", t)

@@ -795,6 +795,225 @@ def milkweed(stage, var):
     return g
 
 
+# --- mushrooms (Block, 2026-12-22: mushrooms with dangerous look-alikes) ----------
+# A stand is a little group of fruiting bodies on the ground, shown only in
+# its season ("fruiting"); out of season nothing shows. Look-alikes share a
+# silhouette and differ in the details a careful look finds: the field
+# mushroom's pink-brown gills and plain foot against the death cap's white
+# gills, skirt and cupped bulb; the chanterelle's blunt ridges and solid
+# yolk colour against the false chanterelle's thin orange gills and darker
+# middle; the cep's brown bun and fat netted stem against the fly agaric's
+# red, warted cap; the morel's honeycomb cone against the false morel's
+# brain-folded lumps.
+
+def _stem(g, base, h, r, cols, lean=(0.0, 0.0), bulb=0.0, top_r=None):
+    """A round stem from base up h metres, radius r (top_r at the top), leaning
+    by lean (dx, dz at the top); bulb swells its foot by that many metres."""
+    top_r = r if top_r is None else top_r
+    n = max(2, int(h / g.v))
+    for s in range(n + 1):
+        t = s / n
+        rr = r + (top_r - r) * t + bulb * max(0.0, 1.0 - t * 3.0) ** 1.5
+        c = (base[0] + lean[0] * t, base[1] + h * t, base[2] + lean[1] * t)
+        m = int(rr / g.v) + 1
+        for a in range(-m, m + 1):
+            for b in range(-m, m + 1):
+                if math.hypot(a, b) * g.v <= rr + g.v * 0.3:
+                    g.put(c[0] + a * g.v, c[1], c[2] + b * g.v, g.pick(cols))
+    return (base[0] + lean[0], base[1] + h, base[2] + lean[1])
+
+
+def _cap(g, top, r, cols, under, dome=0.5, funnel=0.0, spots=None, gills_r=0.85, lip=0.0):
+    """A round cap centred over top, radius r. dome: height as a share of r
+    (a bun or a flat plate); funnel > 0 dips the middle instead (a trumpet).
+    under: the gill or pore colour seen from below; spots: white warts."""
+    m = int(r / g.v) + 1
+    for a in range(-m, m + 1):
+        for b in range(-m, m + 1):
+            d = math.hypot(a, b) * g.v
+            if d > r:
+                continue
+            k = d / r
+            if funnel > 0.0:
+                y = top[1] + r * funnel * (k ** 1.4) - lip * max(0.0, k - 0.85) * 4.0 * r
+            else:
+                y = top[1] + r * dome * (1.0 - k ** 2) ** 0.6
+            x, z = top[0] + a * g.v, top[2] + b * g.v
+            col = g.pick(cols)
+            if spots and g.r.random() < 0.16 and k < 0.9:
+                col = g.pick(spots)
+            g.put(x, y, z, col)
+            # the cap's flesh down to its underside, which shows the gills or pores
+            # a trumpet's underside runs down into the stem; a cap's is flat
+            base_y = (y - g.v - (1.0 - k) * r * 0.9) if funnel > 0.0 else top[1]
+            yy = y - g.v
+            while yy >= base_y - g.v * 0.5:
+                g.put(x, yy, z, g.pick(under) if (yy < base_y + g.v * 0.5 and k < gills_r + 0.1) else col, keep=True)
+                yy -= g.v
+
+
+def _ring(g, at, r, cols):
+    """A skirt or ring round the stem at `at`, hanging a cell."""
+    m = int(r / g.v) + 1
+    for a in range(-m, m + 1):
+        for b in range(-m, m + 1):
+            d = math.hypot(a, b) * g.v
+            if r * 0.55 <= d <= r:
+                g.put(at[0] + a * g.v, at[1], at[2] + b * g.v, g.pick(cols))
+                if d > r * 0.8:
+                    g.put(at[0] + a * g.v, at[1] - g.v, at[2] + b * g.v, g.pick(cols))
+
+
+def _cup(g, base, r, h, cols):
+    """The torn sac round a death cap's bulb (the volva), open at the top."""
+    n = max(1, int(h / g.v))
+    for s in range(n + 1):
+        y = base[1] + s * g.v
+        m = int(r / g.v) + 1
+        for a in range(-m, m + 1):
+            for b in range(-m, m + 1):
+                d = math.hypot(a, b) * g.v
+                if r - g.v * 1.1 <= d <= r and (s < n or g.r.random() < 0.6):
+                    g.put(base[0] + a * g.v, y, base[2] + b * g.v, g.pick(cols))
+
+
+SINGLE = False
+CELL = 0.008   # mushroom cell size (m)
+
+
+def _group(g, var, count, spread):
+    """Where the bodies of a stand stand: [(base, size 0.6-1.1)], the first
+    the biggest, the rest round it."""
+    out = [((0.0, 0.0, 0.0), 1.0)]
+    if SINGLE:   # one body alone (tools/items/mushrooms_art.py: the picked mushroom)
+        return out
+    for a in ring(g, count - 1, 0.8)[: count - 1]:
+        rr = g.r.uniform(spread * 0.5, spread)
+        out.append(((math.cos(a) * rr, 0.0, math.sin(a) * rr), g.r.uniform(0.55, 0.95)))
+    return out
+
+
+FIELD_CAP = [(246, 240, 226), (238, 232, 216), (250, 246, 236)]
+FIELD_GILL = [(176, 108, 104), (150, 86, 80), (120, 78, 64)]   # pink going chocolate
+FIELD_STEM = [(240, 236, 224), (230, 226, 212)]
+DEATH_CAP = [(188, 196, 136), (176, 186, 124), (204, 208, 156)]   # pale olive-green
+DEATH_GILL = [(248, 248, 240), (240, 240, 232)]
+DEATH_STEM = [(244, 244, 234), (234, 236, 224)]
+CHANT_CAP = [(240, 178, 40), (232, 168, 34), (246, 188, 54)]   # egg-yolk
+CHANT_RIDGE = [(226, 160, 36), (236, 172, 48)]
+FALSE_CHANT_CAP = [(236, 120, 26), (224, 108, 20), (210, 96, 22)]   # orange, darker middle
+FALSE_CHANT_MID = [(168, 76, 22), (156, 68, 20)]
+FALSE_CHANT_GILL = [(244, 136, 38), (232, 124, 30)]
+CEP_CAP = [(140, 92, 56), (128, 82, 48), (152, 102, 62)]
+CEP_RIM = [(206, 178, 132)]
+CEP_PORE = [(226, 214, 150), (214, 202, 136)]
+CEP_STEM = [(232, 220, 192), (222, 208, 178), (212, 198, 168)]
+FLY_CAP = [(214, 40, 30), (200, 32, 26), (226, 58, 38)]
+FLY_SPOT = [(248, 244, 232), (240, 236, 222)]
+FLY_GILL = [(248, 246, 236)]
+FLY_STEM = [(246, 244, 234), (236, 234, 222)]
+MOREL_CAP = [(170, 140, 96), (150, 122, 82), (188, 160, 112)]
+MOREL_PIT = [(98, 76, 50), (84, 64, 42)]
+MOREL_STEM = [(238, 228, 200), (228, 218, 188)]
+FALSE_MOREL_CAP = [(138, 62, 44), (122, 52, 36), (150, 74, 52)]
+FALSE_MOREL_FOLD = [(92, 38, 28), (80, 32, 24)]
+FALSE_MOREL_STEM = [(232, 222, 206), (220, 210, 192)]
+
+
+def _bodies(fn, stage, var, seed, count, spread):
+    g = Grid(CELL, seed + var)
+    if stage != "fruiting":
+        return g
+    n = count[var - 1]
+    for k, (base, size) in enumerate(_group(g, var, n, spread)):
+        fn(g, base, size, k)
+    return g
+
+
+def field_mushroom(stage, var):
+    def one(g, base, s, k):
+        top = _stem(g, base, 0.045 * s, 0.011 * s, FIELD_STEM, lean=(g.r.uniform(-0.006, 0.006), g.r.uniform(-0.006, 0.006)))
+        _ring(g, (top[0], top[1] - 0.012 * s, top[2]), 0.017 * s, FIELD_STEM)
+        _cap(g, top, 0.045 * s, FIELD_CAP, FIELD_GILL, dome=0.5)
+    return _bodies(one, stage, var, 2000, (3, 5), 0.14)
+
+
+def death_cap(stage, var):
+    def one(g, base, s, k):
+        _cup(g, base, 0.02 * s, 0.022 * s, DEATH_GILL)
+        top = _stem(g, base, 0.085 * s, 0.01 * s, DEATH_STEM, bulb=0.01 * s, lean=(g.r.uniform(-0.008, 0.008), g.r.uniform(-0.008, 0.008)))
+        _ring(g, (top[0], top[1] - 0.016 * s, top[2]), 0.022 * s, DEATH_STEM)
+        _cap(g, top, 0.05 * s, DEATH_CAP, DEATH_GILL, dome=0.42)
+    return _bodies(one, stage, var, 2100, (2, 4), 0.16)
+
+
+def chanterelle(stage, var):
+    def one(g, base, s, k):
+        top = _stem(g, base, 0.03 * s, 0.008 * s, CHANT_CAP, top_r=0.01 * s, lean=(g.r.uniform(-0.01, 0.01), g.r.uniform(-0.01, 0.01)))
+        _cap(g, top, 0.035 * s, CHANT_CAP, CHANT_RIDGE, funnel=0.45, lip=0.08, gills_r=1.0)
+    return _bodies(one, stage, var, 2200, (5, 7), 0.13)
+
+
+def false_chanterelle(stage, var):
+    def one(g, base, s, k):
+        top = _stem(g, base, 0.035 * s, 0.005 * s, FALSE_CHANT_GILL, lean=(g.r.uniform(-0.008, 0.008), g.r.uniform(-0.008, 0.008)))
+        _cap(g, top, 0.03 * s, FALSE_CHANT_CAP, FALSE_CHANT_GILL, funnel=0.3, lip=0.12)
+        _cap(g, (top[0], top[1] + 0.03 * s * 0.3 * 0.1, top[2]), 0.01 * s, FALSE_CHANT_MID, FALSE_CHANT_MID, funnel=0.0, dome=0.05)
+    return _bodies(one, stage, var, 2300, (5, 7), 0.13)
+
+
+def cep(stage, var):
+    def one(g, base, s, k):
+        top = _stem(g, base, 0.06 * s, 0.016 * s, CEP_STEM, bulb=0.012 * s, top_r=0.013 * s)
+        _cap(g, top, 0.06 * s, CEP_CAP, CEP_PORE, dome=0.62, gills_r=0.9)
+        _ring(g, (top[0], top[1] + 0.001, top[2]), 0.061 * s, CEP_RIM)
+    return _bodies(one, stage, var, 2400, (2, 3), 0.16)
+
+
+def fly_agaric(stage, var):
+    def one(g, base, s, k):
+        _stem(g, base, 0.02 * s, 0.018 * s, FLY_SPOT, top_r=0.012 * s)
+        top = _stem(g, base, 0.1 * s, 0.011 * s, FLY_STEM, bulb=0.012 * s)
+        _ring(g, (top[0], top[1] - 0.018 * s, top[2]), 0.022 * s, FLY_STEM)
+        _cap(g, top, 0.06 * s, FLY_CAP, FLY_GILL, dome=0.38 if k == 0 else 0.7, spots=FLY_SPOT)
+    return _bodies(one, stage, var, 2500, (2, 3), 0.18)
+
+
+def _honeycomb(g, base, h, r, cols, pits, fold=False):
+    """A morel's tall cone of ridges and pits (fold: a false morel's brain lumps)."""
+    n = max(2, int(h / g.v))
+    for s in range(n + 1):
+        t = s / n
+        if fold:
+            rr = r * (0.75 + 0.35 * math.sin(t * math.pi)) * (1.0 + 0.2 * math.sin(s * 1.7))
+        else:
+            rr = r * (1.0 - t ** 1.6 * 0.85)
+        y = base[1] + h * t
+        m = int(rr / g.v) + 1
+        for a in range(-m, m + 1):
+            for b in range(-m, m + 1):
+                d = math.hypot(a, b) * g.v
+                if d <= rr and d >= rr - g.v * 2.2:
+                    pit = ((a + s // 2) % 3 == 0 and (b + s) % 3 == 0) if not fold else ((a * 2 + b + s) % 5 == 0)
+                    g.put(base[0] + a * g.v, y, base[2] + b * g.v, g.pick(pits if pit else cols))
+                elif d < rr - g.v * 2.2:
+                    g.put(base[0] + a * g.v, y, base[2] + b * g.v, g.pick(pits), keep=True)
+
+
+def morel(stage, var):
+    def one(g, base, s, k):
+        top = _stem(g, base, 0.035 * s, 0.012 * s, MOREL_STEM)
+        _honeycomb(g, (top[0], top[1] - g.v, top[2]), 0.065 * s, 0.022 * s, MOREL_CAP, MOREL_PIT)
+    return _bodies(one, stage, var, 2600, (3, 4), 0.14)
+
+
+def false_morel(stage, var):
+    def one(g, base, s, k):
+        top = _stem(g, base, 0.03 * s, 0.013 * s, FALSE_MOREL_STEM)
+        _honeycomb(g, (top[0], top[1] - g.v, top[2]), 0.045 * s, 0.03 * s, FALSE_MOREL_CAP, FALSE_MOREL_FOLD, fold=True)
+    return _bodies(one, stage, var, 2700, (2, 4), 0.14)
+
+
 SPECIES = {
     "nettle": (nettle, ["young", "mature", "flowering", "dormant"]),
     "ramps": (ramps, ["young", "mature", "flowering"]),
@@ -812,6 +1031,14 @@ SPECIES = {
     "elderberry": (elderberry, ["young", "mature", "flowering", "fruiting", "dormant"]),
     "wild_flax": (wild_flax, ["young", "mature", "flowering", "seeding", "dormant"]),
     "milkweed": (milkweed, ["young", "mature", "flowering", "seeding", "dormant"]),
+    "field_mushroom": (field_mushroom, ["fruiting"]),
+    "death_cap": (death_cap, ["fruiting"]),
+    "chanterelle": (chanterelle, ["fruiting"]),
+    "false_chanterelle": (false_chanterelle, ["fruiting"]),
+    "cep": (cep, ["fruiting"]),
+    "fly_agaric": (fly_agaric, ["fruiting"]),
+    "morel": (morel, ["fruiting"]),
+    "false_morel": (false_morel, ["fruiting"]),
 }
 
 

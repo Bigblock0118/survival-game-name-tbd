@@ -2,9 +2,11 @@ class_name UnsafeWater
 extends RefCounted
 ## Unsafe water (decided by Block, 2026-12-16): still pond water can make you
 ## ill. Each sip from a pond (or from a container filled at one) has a small
-## chance to upset your stomach for some game hours, draining health, water
-## and food. Springs, the river and streams are safe, and boiling a pot or
-## tub of pond water makes it safe. Numbers in survival.json water.unsafe.
+## chance to upset your stomach some hours later (a "pond_water" course of
+## FoodPoisoning, Block, question 2024; its hours and costs are in
+## survival.json "poisoning"). Springs, the river and streams are safe, and
+## boiling a pot or tub of pond water makes it safe. The chance and where
+## water counts as still are in survival.json water.unsafe.
 
 
 static func cfg() -> Dictionary:
@@ -29,42 +31,24 @@ static func is_unsafe(world: VoxelWorld, x: int, z: int) -> bool:
 
 
 ## One sip of water: unsafe sips may make you ill. Deterministic from the
-## player's sip count (no client randomness). Returns a message or "".
-static func sip(v: Dictionary, unsafe: bool) -> String:
+## player's sip count (no client randomness). An unsafe sip that makes you
+## ill starts a pond water course (FoodPoisoning, Block, question 2024): you
+## feel it some hours later. Returns true when this sip started one.
+static func sip(v: Dictionary, unsafe: bool) -> bool:
 	var n := int(v.get("sips", 0)) + 1
 	v["sips"] = n
 	if not unsafe:
-		return ""
+		return false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = n * 7919 + 104729
 	if rng.randf() >= float(cfg()["chance"]):
-		return ""
-	var already := float(v.get("gut_h", 0.0)) > 0.0
-	v["gut_h"] = float(cfg()["hours"])
-	if already:
-		return ""
-	return "Your stomach turns: that pond water was bad. Boil water from ponds, or drink from springs and running water."
+		return false
+	return FoodPoisoning.start(v, "pond_water", 1.0)
 
 
+## True while a pond water course is running (before its sickness shows too).
 static func is_ill(v: Dictionary) -> bool:
-	return float(v.get("gut_h", 0.0)) > 0.0
-
-
-## Called from Survival.step: an upset stomach drains health, water and food.
-static func step(v: Dictionary, dt: float) -> Array:
-	var g := float(v.get("gut_h", 0.0))
-	if g <= 0.0:
-		return []
-	var c := cfg()
-	var t := minf(dt, g)
-	Survival.hurt(v, float(c["health_per_hour"]) * t)
-	v["water"] = maxf(0.0, float(v["water"]) - float(c["water_per_hour"]) * t)
-	v["kcal"] = maxf(0.0, float(v["kcal"]) - float(c["kcal_per_hour"]) * t)
-	v["gut_h"] = g - dt
-	if g - dt <= 0.0:
-		v.erase("gut_h")
-		return [{"kind": "gut", "text": "Your stomach has settled."}]
-	return []
+	return FoodPoisoning.has(v, "pond_water")
 
 
 ## A container's water: mark it as pond water (or keep it marked when

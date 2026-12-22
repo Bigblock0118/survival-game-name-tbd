@@ -582,7 +582,7 @@ static func auto(name: String) -> String:
 				var gives := PackedStringArray()
 				for g in pd.get("gives", []):
 					gives.append(link("item:" + str(g["item"])))
-				lines.append("  •  [b]%s[/b] (%s): %s" % [pd.get("name", sp), WHERE_NAMES.get(str(pd.get("where", "")), str(pd.get("where", ""))), ", ".join(gives)])
+				lines.append("  •  [b]%s[/b] (%s): %s" % [Mushrooms.stand_name(sp), WHERE_NAMES.get(str(pd.get("where", "")), str(pd.get("where", ""))), ", ".join(gives)])
 		"animals":
 			var spc: Dictionary = Animals.cfg("species")
 			for sp in spc:
@@ -651,7 +651,7 @@ static func auto(name: String) -> String:
 	return "\n".join(lines)
 
 
-const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and river shallows", "under_oak": "under oaks",
+const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and river shallows", "under_oak": "under oaks", "under_birch": "under birches",
 	"outcrop_edge": "around the foot of limestone outcrops", "meadow": "open meadows", "forest": "in the forest", "bank": "on river and stream banks",
 	"marsh": "around ponds"}
 const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",

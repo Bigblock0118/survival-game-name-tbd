@@ -176,8 +176,8 @@
 		"water_c": 8.0,
 		"skin_c": 33.0,
 		"cool_per_c_hour": 0.15,
-		"unsafe": {"_about": "Unsafe water (decided by Block): each sip of still pond water (no flowing water within safe_flow_within blocks, no spring within spring_within) has chance to upset your stomach for hours game hours, losing health_per_hour health, water_per_hour water and kcal_per_hour food each hour. Springs, the river, streams and boiled water are safe.",
-			"chance": 0.03, "hours": 6.0, "health_per_hour": 5.0, "water_per_hour": 3.0, "kcal_per_hour": 60.0, "safe_flow_within": 4, "spring_within": 5.0}
+		"unsafe": {"_about": "Unsafe water (decided by Block): each sip of still pond water (no flowing water within safe_flow_within blocks, no spring within spring_within) has chance to upset your stomach some hours later (a pond_water course in poisoning, Block, question 2024, with its hours and costs). Springs, the river, streams and boiled water are safe.",
+			"chance": 0.03, "safe_flow_within": 4, "spring_within": 5.0}
 	},
 
 	"mills": {
@@ -329,6 +329,33 @@
 		"mark_max": 4
 	},
 
+	"poisoning": {
+		"_about": "Food poisoning (Block, 2026-12-22, questions 2021-2024): one illness system for spoiled food, raw shellfish, snails and elderberries, pond water and mushrooms (FoodPoisoning). Each thing eaten or drunk that makes you ill starts a course of its kind with a dose: nothing shows for onset_h game hours, then its phases run in turn, each for h hours, costing health, water and kcal per hour times the dose (vomit: the stomach empties at the phase's start). A phase with quiet true has no symptoms (the death cap's false recovery). While a course is in a phase with symptoms, health does not recover. Charcoal powder swallowed before a course's sickness starts multiplies its dose by charcoal (only kinds that have it); settles: an upset stomach of this kind ends within the remedy's settles_h. A raw_risk item's health is the health its course costs in all (dose = health / the kind's health per dose). once: a kind that can't run twice at a time (pond water). max_courses: courses kept at once. First-draft numbers.",
+		"max_courses": 12,
+		"kinds": {
+			"gut": {"name": "Upset stomach", "onset_h": 1.5, "settles": true, "charcoal": 0.5,
+				"phases": [{"h": 6.0, "health": 2.0, "water": 2.0, "kcal": 30.0, "vomit": true, "badge": "Upset stomach",
+					"text": "Your stomach cramps and you retch: something you ate was bad."}]},
+			"spoiled": {"name": "Food poisoning", "onset_h": 2.0, "settles": true, "charcoal": 0.5,
+				"phases": [{"h": 10.0, "health": 4.0, "water": 3.0, "kcal": 15.0, "vomit": true, "badge": "Food poisoning",
+					"text": "Cramps and sickness: food that was going off has poisoned you. Boil spoiling food to make it safe."}]},
+			"pond_water": {"name": "Upset stomach", "onset_h": 4.0, "settles": true, "once": true,
+				"phases": [{"h": 6.0, "health": 5.0, "water": 3.0, "kcal": 60.0, "badge": "Upset stomach",
+					"text": "Your stomach turns: that pond water was bad. Boil water from ponds, or drink from springs and running water."}]},
+			"amatoxin": {"name": "Death cap poisoning", "onset_h": 8.0, "charcoal": 0.5,
+				"phases": [{"h": 16.0, "health": 0.8, "water": 4.0, "kcal": 60.0, "vomit": true, "badge": "Violently sick",
+						"text": "Violent cramps and sickness come on all at once, hours after you ate."},
+					{"h": 16.0, "quiet": true, "text": "The sickness eases. You feel almost well again."},
+					{"h": 48.0, "health": 2.5, "badge": "Failing",
+						"text": "A deep weakness sets in and your skin has a yellow tinge: the poison is at work inside you. Rest, eat and drink, and hope."}]},
+			"muscimol": {"name": "Fly agaric poisoning", "onset_h": 1.0, "charcoal": 0.5,
+				"phases": [{"h": 8.0, "health": 1.5, "water": 2.0, "kcal": 20.0, "vomit": true, "badge": "Dizzy and sick",
+					"text": "The ground sways under you, your vision swims and you retch: that mushroom was poisonous."}]},
+			"gyromitrin": {"name": "False morel poisoning", "onset_h": 6.0, "charcoal": 0.5,
+				"phases": [{"h": 24.0, "health": 1.5, "water": 3.0, "kcal": 50.0, "vomit": true, "badge": "Poisoned",
+					"text": "Sickness, a pounding head and cramps: those cone mushrooms were poisonous."}]}
+		}
+	},
 	"remedies": {
 		"_about": "Early healing items (asked for by Block, 'remedies only': no new injuries). An item's remedy block in items.json gives heal health over minutes game minutes (Block: quick remedies give less over 1-2 real seconds, slow ones more over 30 s to 1 min; a game minute is 2 real seconds) (scaled by the item's quality from quality_low at 0 to quality_high at 100), eases_h hours in which the stages named in eases stop slowing you and spoiling your work, or settles_h: an upset stomach ends within that many hours. At most max_mend health can be waiting to come back at once; several remedies flow at the fastest rate among them. First-draft numbers (Remedies).",
 		"max_mend": 50.0,
@@ -338,7 +365,7 @@
 	},
 
 	"spoilage": {
-		"_about": "M4 spoilage (decided by Block). Food spoils over game time (data/items.json spoil: keeps_h fresh, then rots_h until completely spoiled, at ref_c). Warmth speeds it up: the rate doubles every double_per_c degrees above ref_c and halves every double_per_c below, clamped to min_mult..max_mult; at or below freeze_c it almost stops (frozen_mult). Carried food feels the air plus any fire you stand by; food lying in the world feels the air plus nearby fires, and in daylight (sun_from_hour to sun_to_hour) under open sky it spoils sun_mult times faster. Stacks merge on their own only within auto_stack_within of each other's freshness (1.0 = a whole fresh life); by hand they always merge, averaging. Eating partly spoiled food that wasn't boiled costs up to health_loss health and kcal_loss kcal (at 100% spoiled) and gives less food. Boiling partly spoiled food makes it safe, but its quality drops by up to boiled_q_loss (food value scales with quality). Completely spoiled food becomes rotten_item. First-draft numbers.",
+		"_about": "M4 spoilage (decided by Block). Food spoils over game time (data/items.json spoil: keeps_h fresh, then rots_h until completely spoiled, at ref_c). Warmth speeds it up: the rate doubles every double_per_c degrees above ref_c and halves every double_per_c below, clamped to min_mult..max_mult; at or below freeze_c it almost stops (frozen_mult). Carried food feels the air plus any fire you stand by; food lying in the world feels the air plus nearby fires, and in daylight (sun_from_hour to sun_to_hour) under open sky it spoils sun_mult times faster. Stacks merge on their own only within auto_stack_within of each other's freshness (1.0 = a whole fresh life); by hand they always merge, averaging. Eating partly spoiled food that wasn't boiled gives less food and, some hours later, food poisoning (poisoning kind 'spoiled', its dose the share spoiled; Block, question 2024), tuned to cost health_loss health and kcal_loss kcal at 100% spoiled. Boiling partly spoiled food makes it safe, but its quality drops by up to boiled_q_loss (food value scales with quality). Completely spoiled food becomes rotten_item. First-draft numbers.",
 		"ref_c": 10.0,
 		"double_per_c": 10.0,
 		"freeze_c": 0.0,
