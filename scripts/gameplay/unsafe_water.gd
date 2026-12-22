@@ -76,6 +76,8 @@ static func on_fill(st: Dictionary, unsafe: bool) -> void:
 		st.erase("unsafe")
 
 
-## Boiling makes the water in a pot or tub safe.
+## Boiling makes the water in a pot or tub safe, starts milk's age again and
+## splits soured milk into curds and whey (Dairy, question 420).
 static func on_boil(st: Dictionary) -> void:
 	st.erase("unsafe")
+	Dairy.on_heated(st)

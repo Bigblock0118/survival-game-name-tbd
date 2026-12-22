@@ -436,6 +436,7 @@ func _steps() -> Array:
 		["smoke_sap", func() -> void: load("res://tests/smoke_sap.gd").run(self, _find_flat_site(150, 200))],
 		["smoke_liquids_paint", func() -> void: load("res://tests/smoke_liquids_paint.gd").run(self, _find_flat_site(180, 230))],
 		["smoke_souring", func() -> void: load("res://tests/smoke_souring.gd").run(self)],
+		["smoke_dairy", func() -> void: load("res://tests/smoke_dairy.gd").run(self, _find_flat_site(316, 256))],
 		["smoke_bee_nests", func() -> void: load("res://tests/smoke_bee_nests.gd").run(self)],
 		["smoke_bear_honey_pit", func() -> void: load("res://tests/smoke_bear_honey_pit.gd").run(self, _find_flat_site(200, 440))],
 		["smoke_jar_lids", func() -> void: load("res://tests/smoke_pickling.gd").run_lids(self)],

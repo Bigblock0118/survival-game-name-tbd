@@ -72,7 +72,10 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
       Aurochs tamed over generations come later, once aurochs exist.
       **Driving grown goats and sheep (Block, question 421, 2026-12-18; first draft, branch `claude/project-thread-d7t0ds`):** drive fences now turn goats and sheep; a wild grown one shut in a closed pen (6 or more cells, 6 or more fence, hurdle or wall pieces round it) becomes your kept animal, and so does the rest of its herd in there; a pit with two fence arms meeting at it can catch one, and E hauls it out alive (`Herding`).
       **A pit takes one or two herd members, not a whole herd (Block, question 1324, 2026-12-21; branch `claude/project-thread-6kltav`):** `pit_take` [1, 2], and E hauls them all out alive.
-      Open: question 420 and the follow-ups 1320 to 1323.
+      **Milk keeping (Block, question 420 (a), 2026-12-18): milk sours over a day or two into soured milk, then curds and cheese keep it.**
+      First draft on branch `claude/project-thread-xodqsd` (`Dairy`; `docs/design/dairy.md`): milk sours by temperature (a lid doesn't stop it, a pit or cellar slows it), soured milk brought to the boil splits into curds and whey, a cloth or grass basket strains out fresh curds, four curds press into young cheese, which ages on the rack into hard cheese or smokes.
+      How curds are made and kept follows the recommended options of questions 2050 and 2051, asked of Block 2026-12-22; salt (question 2052) waits for the salt thread (`docs/questions/q2050-milk-and-cheese.md`).
+      Open: the follow-ups 1320 to 1323 and 2050 to 2053.
   - Animals have needs (food, water, shelter). Meeting them improves health and output; neglect loses animals.
   - It becomes the reliable source of leather, hides and other animal materials, instead of hunting alone.
   - Quality and condition rules apply to the animals and to what is taken from them.

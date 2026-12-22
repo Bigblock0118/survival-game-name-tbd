@@ -1489,6 +1489,14 @@
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
 			"parts": []},
 
+		"young_cheese": {"name": "Young cheese (4 fresh curds pressed under a hammerstone; curds in both hands, hold R)", "input": "fresh_curds", "output": "young_cheese", "count": 3,
+			"kind": "steps", "tool": "",
+			"_about": "Curds packed together and pressed so the whey runs out (Dairy; Block, question 420, first draft of question 2051): four handfuls make three young cheeses, which age on a drying rack into hard cheese.",
+			"stages": [{"verb": "Pack the curds together", "tool": "", "hits": 3, "seconds": 0.8, "uses": {"fresh_curds": 3}},
+				{"verb": "Press the whey out under a stone", "tool": "hammer", "hits": 4, "seconds": 1.0}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.9},
+			"parts": []},
+
 		"honeyed_meat": {"name": "Meat sealed in honey (cooked meat, 1 honeycomb or honey)", "input": "meat_cooked", "output": "honeyed_meat", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [{"verb": "Pack the meat in crushed honeycomb so no air reaches it", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"honeycomb": 1}, "alt": [{"uses": {"honey": 1}}]}],
