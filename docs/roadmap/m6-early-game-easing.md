@@ -33,4 +33,15 @@ Every number below is tuning that can change after the next playtest.
   - Six hours of sleep reset it fully, from any amount: the pace is set when you lie down (`full_rest_hours` 6, never slower than a 16-hour day, `full_rest_floor_h`), and Kyle's better beds still shorten it (mat 4.8 h, bedroll 4 h).
     Before, each hour asleep took away 2 hours, so a 16-hour day took 8 hours and a collapse at 48 hours took 24.
   - Open: questions 1170 and 1171 (whether the six hours count on the bare ground or on a bed, and the pace of a broken sleep).
+- **M6 fire maintenance follow-up (Block, 2026-12-22; planned):** fire burns out too quickly in actual play, and upkeep interferes with exploration, crafting and shelter.
+  Reduce maintenance tedium and make the remaining fuel and what to do next understandable; this is a tuning pass on the existing fire system, not a replacement.
+  Baseline on main: `data/fire.json` uses 0.5 game hours/kg scaled by wood burn rate, 16 pieces maximum, one game hour of embers before hearth modifiers, and two real minutes per game hour.
+  `Fires.describe` already reports burn/ember time and ash; `FireHints` already shows fuel and kindling actions.
+  Verify whether these displays are understood, including the effect of wind, short-lived sticks and the difference between flames and embers, before changing them.
+  Measure fuel gathered, real time spent gathering and feeding, and how long a normal first-day fire lasts during crafting and sleep.
+  Test improved fuel duration and practical refuelling, but confirm exact numbers and interaction changes before implementation.
+  Preserve wood species and condition differences, deterministic ignition, fire safety, rain and ash behaviour, and the existing decision that sleeping does not slow the fire (question 762).
+  Check that changes do not accidentally retune kilns, pottery, smoking, charcoal or smelting.
+  Use the same co-op first-night test as [storage](storage-and-carrying.md); the target is a prepared player sustaining a useful fire rather than repeatedly relighting it.
+
 - **Next step:** Block plays the first day again, then meat and fish energy is raised part way (question 760).

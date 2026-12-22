@@ -4,6 +4,15 @@ Stone and Embers (named by Block, 2026-12-19) is a hardcore, realism-focused sur
 Read `REPORT.md` first: it describes the current milestone, what changed and what is still open.
 Then read `ROADMAP.md`: it has the full plan, with every milestone, feature and open decision discussed so far.
 
+## M6 playtest priorities (Block, 2026-12-22)
+
+Survival and building are rough; co-op is working in Block's current testing, which has been co-op rather than a solo completion check.
+Block reports unclear survival needs, repetitive upkeep, fast fire burnout and messy early material storage, and chose a combination of containers and organized material piles/racks.
+Start the storage usability pass first: Block reports that baskets are used only as player inventory storage in play, even though main has code for placed containers, so reproduce and resolve that gap before adding duplicate systems.
+The agreed scope and follow-up tasks are in [M6](docs/roadmap/m6-stone-age-playtest.md), [storage](docs/roadmap/storage-and-carrying.md) and [early-game easing](docs/roadmap/m6-early-game-easing.md).
+These are planned improvements, not implemented changes; exact recipes, capacities, fuel tuning and controls remain to be confirmed before changing mechanics.
+Keep the existing night-3 goal and verify improvements in co-op, with save/reload and host/guest checks.
+
 ## Docs layout (changed 2026-12-18, asked for by Block): read this first
 
 The plan, the design notes and the open questions used to live in three very long files, and nearly every pull request edited the same lines in them, so merging one PR made the others conflict.

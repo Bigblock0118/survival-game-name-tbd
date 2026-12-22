@@ -6,6 +6,36 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 - **Storage** (moved from the status table in `ROADMAP.md`, 2026-12-18): Grid storage, set-down baskets, woven grass basket, coiled storage basket, wedges, mallet, split planks, plank box and pack frame: first draft built
 
+## M6 storage usability pass (Block, 2026-12-22; planned, not implemented)
+
+Block reports that storing collected items during early progression is difficult and ground storage is messy; in actual play baskets are currently used as player inventory storage.
+**Decided by Block:** the early camp should use a combination of containers and organized material piles/racks, not rely solely on loose ground storage.
+
+Repository baseline (main, 2026-12-22; not a new playtest):
+- GroundSpots already has four spots per block, four inventory stacks per pile, visible growing piles and Q / Ctrl+Q deposit, E / Shift+E / hold E pickup.
+- The existing Storage code and item data support placing bark and woven grass baskets (6 slots each), a coiled grass storage basket (16 slots) and a split-plank box (20 slots), but Block's reported use differs from this intended behaviour.
+  Verify the actual worn-to-placed and placed-only basket paths, including hotbar transfer, reach, placement and the hints, rather than assuming that the first draft is usable.
+  The 6-slot grass basket costs 10 cut grass and 3 twine; the 16-slot coiled basket costs 24 cut grass and 6 twine plus a carving step; these are existing recipes, not new targets.
+- Woodpiles already store mixed wood up to 36 kg and season it; their selection list supports Take 1 / Take all, but Woodpiles.add deposits one piece per action.
+- Tool and clothes pole racks already exist as category-filtered Storage, along with a drying rack for bark and food.
+  Do not add competing rack types for the same purpose.
+
+Work to do, starting with storage (implementation to be scoped separately):
+1. Reproduce Block's basket experience in a fresh co-op camp as host and guest; establish whether the obstacle is crafting, equipping, setting down, accessing contents or discoverability.
+   Make a practical placed container available during early progression, with clear placement and access feedback, without making players rely on dropping everything on the ground.
+2. Make organized bulk material storage practical alongside containers.
+   Review existing piles and woodpiles first, measuring clicks, capacity, footprint, visual clutter and how easily a player can retrieve needed materials.
+   Woodpile one-piece deposits are a concrete bottleneck to address; keep the established pickup and wood-seasoning rules.
+3. Check which early materials still lack convenient bulk storage after the above (stones, sticks, poles, clay and similar resources are candidates), then decide whether existing piles suffice or dedicated stockpiles/racks are warranted.
+   Keep small varied items in containers and tools on the existing tool rack; preserve the current category filters and food risks.
+4. Playtest a new camp with two players: collect materials, unload, locate and retrieve crafting stock, refill the fire, then save/reload and rejoin.
+   Compare time, number of repeated inputs, ground clutter, and whether both players understand where their stock is.
+   Check full stores, partial transfers, preservation of item metadata, simultaneous access and no loss or duplication through host authority.
+
+Open implementation choices: exact day-one recipes and capacities, whether specialized material stockpiles are needed, the bulk-deposit gesture for woodpiles, and what extra feedback is needed.
+No new recipe, capacity, control mapping or change to another developer's decisions is approved by this planning note.
+See [M6 playtest](m6-stone-age-playtest.md) and [early-game easing](m6-early-game-easing.md) for the related survival work.
+
 ## Plan
 
 Block asked for proper item storage: early backpacks and placed storage such as baskets and chests, made the way each era made them, and asked for them and the systems needed to craft them to be built (2026-12-16).
@@ -21,11 +51,11 @@ Design: [proposal](https://claude.ai/artifact/YTaR1eESKiYwuouYjUdsjq).
     Kindling, firewood and wood scraps bundle the same way (decided by Block, 2026-12-19, question 821).
     Decided by Kyle (2026-12-19): fires and woodpiles take the worst stick off a bundle first, keeping the good ones for crafting, while laying a stick to carve still brings the best one (question 822; built 2026-12-20, `Bundles.worst_to_front`); punky sticks keep a bundle of their own (823).
   - **Setting things down on the ground (asked for by Block, playtest 2026-12-20: "ground placement of items needs work", "being able to place/store items on the ground"; built, first draft):** Block chose **aimed, tidy spots, piles grow** (2026-12-20, on a card): Q sets a thing where you aim, each block top has 4 spots, like things pile up on a spot, long things take 2 spots and wide ones the whole block, and E takes the pile (`GroundSpots`; see `docs/design/inventory.md`).
-    Open: how much a pile holds, food on the ground and raiders, rain on piles (questions 970 to 972).
+    **Decided by Block (2026-12-21, questions 970 to 972):** four inventory stacks per pile, ground food raided first (built), and rain does not wet ground piles for now.
   - **Single and bulk pickup, bulk placing from the inventory (asked for by Block, 2026-12-20: "all placed item piles should allow single item pickup and bulk item pickup, bulk placing items should pull from inventory"; built, first draft):** a tap of E takes one thing off a pile, hold E takes the whole pile, and Ctrl+Q sets down all of the held thing you carry from every slot, or tops up an aimed pile with all you carry like it (see `docs/design/inventory.md`).
     The keys follow hold E to pick placed things up whole (question 770) and Q / Ctrl+Q to set down; they are a first draft (question 1160).
     **Decided by Block (2026-12-21):** tap E takes one thing, Shift+E takes one inventory stack's worth of the pile (built, `Interactions.take_count`), hold E takes the aimed pile only (1161), and Ctrl+Q at a pile tops it up as built (1162).
-    Block hasn't said what hold E does now, so it still takes the whole pile (question 1394).
+    **Confirmed by Block (2026-12-21, question 1394):** hold E takes the whole aimed pile as far as it fits.
   - **Hotbar first on pick-up (asked for by Kyle, 2026-12-20: "make the new items you pick appear in the hot bar first till it is filled"; built, first draft):** anything picked up, gathered or crafted that needs a new slot goes to the first empty hotbar slot until the hotbar is full, then to the back container, then to belt pouches (`Inventory._auto_order`; see `docs/design/inventory.md`).
     Before this, only tools went to the hotbar first and materials went to the basket first.
     A basket or other back container still goes on the back first, and a stack already carried is still topped up first wherever it is.
