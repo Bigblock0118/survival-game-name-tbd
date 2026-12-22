@@ -26,6 +26,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) All of these (recommended): the wood drawn in the fire shrinks as it burns (three looks, well loaded, half burned and nearly gone); the flames and light drop for its last 15 game minutes; a "The fire is burning low" message to players within 12 m at 15 game minutes left; the box text counts wood laid on but not yet caught, says when wind is burning it faster, shows the wood's weight through `Units.mass`, and gives the right embers time on a hearth.
       (b) Text only: the warning message and the box fixes, no change to the look.
       (c) As (a), plus a HUD badge ("Fire low") while you are within the fire's warmth and it has less than 15 game minutes left.
+      **Answered by Block (2026-12-22, on a card): (a), the wood drawn shrinks as it burns, flames and light drop for the last 15 game minutes, a "burning low" warning, and the box text fixed (wood waiting, wind, weight through `Units.mass`, hearth embers time); no HUD badge. NEEDS CODE.**
 2303. **Should a whole stack go on a fire at once?**
       Now wood goes on one piece per right-click (charcoal 6 at a time), so 4 raw timber are 4 clicks but an evening of sticks or firewood is 30 to 60.
       Options:
