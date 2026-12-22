@@ -85,6 +85,8 @@ when this file and they disagree, they win. Keep this file in step with them
 - Game numbers live in `data/*.json`, validated at startup by `GameData`
   (`scripts/data/game_data.gd`). Renaming a key, item id or recipe id means
   updating every use and the validation in the same change.
+  Never use a key twice in one JSON object (Godot keeps the last without a
+  word): CI checks it, and so does `python3 .github/scripts/data_keys.py`.
 
 ## Keep frames short (no hitches)
 

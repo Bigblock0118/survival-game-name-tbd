@@ -47,6 +47,9 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Runs the Godot jobs: $code"
 
+      - name: No JSON key used twice (every change; question 2200)
+        run: python3 .github/scripts/data_keys.py
+
       - name: Question numbers (docs-only changes; the smoke test checks the rest)
         if: steps.files.outputs.code == 'false'
         run: |
