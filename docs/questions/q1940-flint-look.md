@@ -1,6 +1,6 @@
 # Questions 1940 to 1941
 
-Raised while fixing the flint look (Block, 2026-12-22: "flint textures need to be fixed"; Block chose black glass with its facets kept, which matches Kyle's PR 436 asking for black flint).
+Raised while fixing the flint look (Block, 2026-12-22: "flint textures need to be fixed"; Block chose black glass with its facets kept, which matches Kyle's PR 436 asking for black flint; Block approved the built look: "that art is good").
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
