@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bcvi4y2dibjqb"
+path="res://.godot/imported/log_wall_moss.png-5cb63b5da235933888dbb61e6890904d.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/log_wall_moss.png"
+dest_files=["res://.godot/imported/log_wall_moss.png-5cb63b5da235933888dbb61e6890904d.image"]
+
+[params]
+

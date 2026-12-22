@@ -168,6 +168,7 @@ when this file and they disagree, they win. Keep this file in step with them
   `-- --only=NAME,NAME` runs just those steps, to check one system quickly.
   Run a new step alone with `--only` before pushing: it must pass that way.
   The smoke test fails if a question number in `docs/questions/` is used twice.
+  A PR that changes only `docs/` and top-level `.md` files skips the Godot jobs in CI.
   Any SCRIPT ERROR in a run fails the smoke test.
 - New behaviour gets new checks in `tests/smoke_test.gd`. Never weaken or
   delete a check to make it pass.

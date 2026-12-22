@@ -9,6 +9,12 @@ signal finished(report_path: String, summary: String)
 const SWEEP_SECONDS := 20.0
 const EDIT_SAMPLES := 100
 const SCALING_CHUNKS := 96
+## Before measuring, F10 waits until land is no longer loading (Block,
+## question 1921: the ASUS and M8 High runs started while land for the
+## longer view was still loading, so they measured the loading, not High):
+## loading has to stay idle for LOAD_IDLE_S, and it waits LOAD_MAX_S at most.
+const LOAD_IDLE_S := 3.0
+const LOAD_MAX_S := 120.0
 
 var main: Node
 var running := false
@@ -35,6 +41,8 @@ func run(m: Node) -> void:
 	lines.append("Renderer: %s   Window: %s   Quality preset: %s" % [
 		ProjectSettings.get_setting("rendering/renderer/rendering_method"),
 		str(get_viewport().get_visible_rect().size), main.quality_name()])
+	lines.append("GPU kind: %s" % gpu_kind())
+	lines.append(BuildInfo.line())
 	if was_paused:
 		lines.append("The game was paused when F10 was pressed; the benchmark ran it unpaused.")
 	if WorkerThreads.debugger_attached():
@@ -43,6 +51,7 @@ func run(m: Node) -> void:
 		lines.append("  Launch without the debugger for real multi-thread figures (see REPORT.md).")
 	else:
 		lines.append("Godot debugger: not attached (normal threaded figures)")
+	lines.append_array(await wait_for_loading())
 	lines.append("")
 	lines.append("World generation: %s" % str(main.world.gen_stats))
 	lines.append("Initial meshing: %s" % str(main.startup_mesh_stats))
@@ -59,8 +68,11 @@ func run(m: Node) -> void:
 	lines.append("Single-chunk remesh after a micro edit (%d samples, one thread):" % edit["samples"])
 	lines.append("  avg %.2f ms   p95 %.2f ms   max %.2f ms" % [edit["avg"], edit["p95"], edit["max"]])
 	lines.append("")
+	var sky0 := sky_line()
 	var fps := await _sweep()
 	lines.append("Frame rate during %.0f s camera sweep (vsync off):" % SWEEP_SECONDS)
+	lines.append("  game time at the start: %s" % sky0)
+	lines.append("  game time at the end:   %s" % sky_line())
 	lines.append("  avg %.1f FPS   1%% low %.1f FPS   worst frame %.1f ms" % [fps["avg_fps"], fps["low1_fps"], fps["worst_ms"]])
 	lines.append("  draw calls %d   primitives %d" % [fps["draw_calls"], fps["primitives"]])
 	if fps["render_gpu_ms"] > 0.0:
@@ -68,13 +80,16 @@ func run(m: Node) -> void:
 			fps["render_cpu_ms"], fps["render_gpu_ms"], 1000.0 / fps["render_gpu_ms"]])
 	else:
 		lines.append("  render time per frame: not available on this renderer")
+	lines.append(shadow_pass_line(fps))
 	lines.append_array(breakdown_lines(fps))
+	lines.append_array(slowest_lines(fps))
 	var hz := DisplayServer.screen_get_refresh_rate()
 	if hz > 0.0 and absf(fps["avg_fps"] - hz) < 2.0:
 		lines.append("  NOTE: average FPS matches the monitor refresh rate (%.0f Hz). A driver setting" % hz)
 		lines.append("  (forced vsync, G-Sync or a frame cap) is probably limiting it; use the GPU time above.")
 	lines.append("")
 	lines.append_array(await settings_sweep())
+	lines.append("  game time at the end of the settings rows: %s" % sky_line())
 	lines.append("")
 	lines.append("Memory: static %.1f MB   video %.1f MB" % [
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
@@ -196,10 +211,11 @@ func _sweep(seconds := SWEEP_SECONDS) -> Dictionary:
 	FrameTimes.start()
 	var marks := {"proc": 0, "pre": 0, "post": 0}
 	var on_proc := func() -> void:   # a new frame's _process starts: the last frame is complete
+		var last := int(marks["proc"])
 		marks["proc"] = Time.get_ticks_usec()
 		if int(marks["post"]) > 0:
 			FrameTimes.add(SPAN_BETWEEN, int(marks["post"]))
-		FrameTimes.next_frame()
+		FrameTimes.next_frame(int(marks["proc"]) - last if last > 0 else 0)
 	var on_pre := func() -> void:
 		marks["pre"] = Time.get_ticks_usec()
 		if int(marks["proc"]) > 0:
@@ -213,6 +229,10 @@ func _sweep(seconds := SWEEP_SECONDS) -> Dictionary:
 	RenderingServer.frame_post_draw.connect(on_post)
 	var phys_s := 0.0
 	var mon_n := 0
+	# The sun's (or moon's) shadow pass on its own (question 1911): the
+	# viewport counts its draws and triangles apart from the camera's.
+	var sh_calls := 0.0
+	var sh_prims := 0.0
 	while elapsed < seconds:
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
@@ -228,6 +248,10 @@ func _sweep(seconds := SWEEP_SECONDS) -> Dictionary:
 		if elapsed > 0.5:
 			rcpu += RenderingServer.viewport_get_measured_render_time_cpu(vp_rid) + RenderingServer.get_frame_setup_time_cpu()
 			rgpu += RenderingServer.viewport_get_measured_render_time_gpu(vp_rid)
+			sh_calls += RenderingServer.viewport_get_render_info(vp_rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW,
+				RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+			sh_prims += RenderingServer.viewport_get_render_info(vp_rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW,
+				RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
 			rn += 1
 	get_tree().process_frame.disconnect(on_proc)
 	RenderingServer.frame_pre_draw.disconnect(on_pre)
@@ -254,7 +278,8 @@ func _sweep(seconds := SWEEP_SECONDS) -> Dictionary:
 		"worst_ms": sorted[-1], "draw_calls": draw, "primitives": prims,
 		"render_cpu_ms": rcpu / maxf(1.0, rn), "render_gpu_ms": rgpu / maxf(1.0, rn),
 		"frame_ms": total / frames.size(), "parts": parts,
-		"physics_ms": phys_s * 1000.0 / maxf(1.0, mon_n)}
+		"physics_ms": phys_s * 1000.0 / maxf(1.0, mon_n),
+		"shadow_calls": sh_calls / maxf(1.0, rn), "shadow_prims": sh_prims / maxf(1.0, rn)}
 
 
 const SPAN_PROCESS := "= every node's _process"
@@ -290,13 +315,152 @@ func breakdown_lines(fps: Dictionary) -> Array[String]:
 			named += float(p[1])
 		if k.begins_with("game tick"):
 			for q in parts:
-				if String(q[0]).begins_with(TICK_PREFIX):
-					out.append("      %-42s %6.2f / %.1f" % [String(q[0]).trim_prefix(TICK_PREFIX), q[1], q[2]])
+				var qk := String(q[0])
+				if not qk.begins_with(TICK_PREFIX) or _tick_parent(qk) != "":
+					continue
+				out.append("      %-42s %6.2f / %.1f" % [qk.trim_prefix(TICK_PREFIX), q[1], q[2]])
+				# Its own parts ("tick: animals: senses" under "tick: animals"; question 1920).
+				for r in parts:
+					if _tick_parent(String(r[0])) == qk:
+						out.append("        %-40s %6.2f / %.1f" % [String(r[0]).trim_prefix(qk + ": "), r[1], r[2]])
 	if by.has(SPAN_PROCESS):
 		out.append("    %-44s %6.2f" % ["not named above (other nodes, the engine)", maxf(0.0, float(by[SPAN_PROCESS][1]) - named)])
 	out.append("  (player physics step runs in the physics part, between frames.)")
 	out.append(counts_line())
 	out.append(settings_line())
+	return out
+
+
+## The tick part a "tick: A: B" part belongs to ("tick: A"), or "".
+static func _tick_parent(key: String) -> String:
+	if not key.begins_with(TICK_PREFIX):
+		return ""
+	var i := key.find(": ", TICK_PREFIX.length())
+	return key.left(i) if i >= 0 else ""
+
+
+## The sweep's slowest frames whole, with every part's time in each (Block,
+## question 1850): which parts made the same slow frame.
+func slowest_lines(fps: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var pd: Dictionary = fps.get("parts", {})
+	var slow: Array = pd.get("slowest", [])
+	if slow.is_empty():
+		return out
+	out.append("")
+	out.append("The %d slowest frames of the sweep, every part's time in ms (spans first; the parts are inside _process):" % slow.size())
+	for f in slow:
+		out.append("  frame %d of %d: %.1f ms" % [int(f["frame"]), int(pd.get("frames", 0)), float(f["ms"])])
+		var fparts: Array = f["parts"]
+		for p in fparts:
+			if String(p[0]).begins_with("= "):
+				out.append("    %-60s %7.2f" % [String(p[0]).trim_prefix("= "), float(p[1])])
+		for row in _part_tree(fparts):
+			if float(row[2]) >= 0.005:
+				out.append("%s%-*s %7.2f" % ["      " + "  ".repeat(int(row[0])), 58 - 2 * int(row[0]), row[1], float(row[2])])
+	return out
+
+
+## Parts as the breakdown shows them: [depth, label, ms], the main parts
+## most time first, the game tick's parts under it and their own parts
+## under those ("tick: animals: senses" under "tick: animals").
+static func _part_tree(parts: Array) -> Array:
+	var rows: Array = []
+	for p in parts:
+		var k := String(p[0])
+		if k.begins_with("= ") or k.begins_with(TICK_PREFIX):
+			continue
+		rows.append([0, k, float(p[1])])
+		if not k.begins_with("game tick"):
+			continue
+		for q in parts:
+			var qk := String(q[0])
+			if not qk.begins_with(TICK_PREFIX) or _tick_parent(qk) != "":
+				continue
+			rows.append([1, qk.trim_prefix(TICK_PREFIX), float(q[1])])
+			for r in parts:
+				if _tick_parent(String(r[0])) == qk:
+					rows.append([2, String(r[0]).trim_prefix(qk + ": "), float(r[1])])
+	return rows
+
+
+## The sun's shadow pass during the sweep (question 1911).
+static func shadow_pass_line(fps: Dictionary) -> String:
+	return "  sun shadow pass alone: %d draw calls   %.2f M triangles a frame (average; in the counts above)" % [
+		int(fps.get("shadow_calls", 0.0)), float(fps.get("shadow_prims", 0.0)) / 1000000.0]
+
+
+## The game time and the light that casts the shadows (question 1911: a low
+## sun draws about 1.7 times the shadow triangles of a high one).
+func sky_line() -> String:
+	var txt: String = main.clock.label() if main.clock != null else "no clock"
+	var last: Dictionary = {}
+	if main.lighting != null:
+		last = main.lighting.last
+	if last.is_empty():
+		return txt
+	var elev := float(last.get("elev", 0.0))
+	var by := "the moon casts the shadows" if bool(last.get("light_is_moon", false)) else "the sun casts the shadows"
+	return "%s, sun %.1f degrees above the horizon (%s)" % [txt, elev, by]
+
+
+## Is the graphics card integrated or a card of its own (question 1912)?
+static func gpu_kind() -> String:
+	match RenderingServer.get_video_adapter_type():
+		RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
+			return "integrated"
+		RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
+			return "discrete"
+		RenderingDevice.DEVICE_TYPE_VIRTUAL_GPU:
+			return "virtual"
+		RenderingDevice.DEVICE_TYPE_CPU:
+			return "software (drawn on the processor)"
+	return "unknown"
+
+
+## What is still loading: new land (regions made in the background, their
+## carvings, their entities joining), chunk meshes and tree tiles. Empty
+## when all of it is idle.
+func loading_now() -> Array[String]:
+	var out: Array[String] = []
+	var w: VoxelWorld = main.world
+	if not w._region_queue.is_empty() or not w._carve_todo.is_empty() or (w.gen != null and w.gen.job_region() != null):
+		out.append("new land (%d regions queued)" % w._region_queue.size())
+	var joining: Array = w.get_meta(GeneratedEntities.QUEUE) if w.has_meta(GeneratedEntities.QUEUE) else []
+	if not joining.is_empty():
+		out.append("new land's entities joining")
+	if main.renderer.pending_count() > 0:
+		out.append("chunk meshes (%d queued)" % main.renderer.pending_count())
+	if not main.views._dirty_tiles.is_empty():
+		out.append("tree tiles (%d)" % main.views._dirty_tiles.size())
+	return out
+
+
+## Wait until loading has been idle for LOAD_IDLE_S (LOAD_MAX_S at most),
+## and say how long that took (Block, question 1921).
+func wait_for_loading() -> Array[String]:
+	var t0 := Time.get_ticks_msec()
+	var idle_since := -1
+	var busy: Array[String] = loading_now()
+	while true:
+		var now := Time.get_ticks_msec()
+		busy = loading_now()
+		if busy.is_empty():
+			if idle_since < 0:
+				idle_since = now
+			elif now - idle_since >= int(LOAD_IDLE_S * 1000.0):
+				break
+		else:
+			idle_since = -1
+		if now - t0 >= int(LOAD_MAX_S * 1000.0):
+			break
+		await get_tree().process_frame
+	var waited := float(Time.get_ticks_msec() - t0) / 1000.0
+	var out: Array[String] = []
+	if busy.is_empty():
+		out.append("Waited %.1f s for loading to finish (new land, chunk meshes, tree tiles idle for %.0f s) before measuring" % [waited, LOAD_IDLE_S])
+	else:
+		out.append("Waited %.0f s and land was still loading, measured anyway: %s" % [waited, ", ".join(busy)])
 	return out
 
 
@@ -356,15 +520,20 @@ func settings_sweep() -> Array[String]:
 		saved[k] = GameSettings.get_value("graphics", k)
 	out.append("")
 	out.append("One setting changed at a time (%.0f s sweeps after %.0f s to settle; ms per frame):" % [SETTING_SWEEP_S, SETTING_SETTLE_S])
-	out.append("  %-26s %7s %6s %8s %8s %6s %7s %6s" % ["", "frame", "FPS", "drawing", "rendCPU", "GPU", "calls", "Mtris"])
-	out.append(_setting_row("as set (short sweep)", await _short_sweep()))
+	out.append("  %-26s %7s %6s %8s %8s %6s %7s %6s %7s %6s" % ["", "frame", "FPS", "drawing", "rendCPU", "GPU", "calls", "Mtris", "shCalls", "shMtri"])
+	var as_set := await _short_sweep()
+	var no_shadows := {}
+	out.append(_setting_row("as set (short sweep)", as_set))
 	for st in SETTING_STEPS:
 		var k := String(st[1])
 		if GameSettings.get_value("graphics", k) == st[2]:
 			continue
 		GameSettings.set_value("graphics", k, st[2], false)
 		main.apply_graphics()
-		out.append(_setting_row(String(st[0]), await _short_sweep()))
+		var row := await _short_sweep()
+		if k == "shadows":
+			no_shadows = row
+		out.append(_setting_row(String(st[0]), row))
 		GameSettings.set_value("graphics", k, saved[k], false)
 		main.apply_graphics()
 	for k in keys:
@@ -372,8 +541,30 @@ func settings_sweep() -> Array[String]:
 			GameSettings.set_value("graphics", k, saved[k], false)
 	GameSettings.set_value("graphics", "preset", saved["preset"], false)
 	main.apply_graphics()
-	out.append("  (drawing = the engine's whole draw step on the main thread; rendCPU = the renderer's own measured part of it.)")
+	out.append("  (drawing = the engine's whole draw step on the main thread; rendCPU = the renderer's own measured part of it;")
+	out.append("   shCalls and shMtri = the sun's shadow pass alone, already counted in calls and Mtris.)")
+	out.append(shadow_cost_line(as_set, no_shadows))
 	return out
+
+
+## What the sun's shadows cost (question 1911): the "as set" row minus the
+## "shadows off" row, measured a few seconds apart in the same place.
+static func shadow_cost_line(on: Dictionary, off: Dictionary) -> String:
+	if off.is_empty():
+		return "  Shadow cost: shadows are off in these settings, so there is no shadows-off row to compare."
+	var draw_on := 0.0
+	var draw_off := 0.0
+	for p in on.get("parts", {}).get("parts", []):
+		if String(p[0]) == SPAN_DRAW:
+			draw_on = float(p[1])
+	for p in off.get("parts", {}).get("parts", []):
+		if String(p[0]) == SPAN_DRAW:
+			draw_off = float(p[1])
+	return "  Shadow cost (as set minus shadows off): frame %.2f ms, drawing %.2f ms, GPU %.2f ms, %d draw calls, %.2f M triangles" % [
+		float(on.get("frame_ms", 0.0)) - float(off.get("frame_ms", 0.0)), draw_on - draw_off,
+		float(on.get("render_gpu_ms", 0.0)) - float(off.get("render_gpu_ms", 0.0)),
+		int(on.get("draw_calls", 0)) - int(off.get("draw_calls", 0)),
+		(float(on.get("primitives", 0)) - float(off.get("primitives", 0))) / 1000000.0]
 
 
 func _short_sweep() -> Dictionary:
@@ -389,5 +580,6 @@ func _setting_row(label: String, fps: Dictionary) -> String:
 	for p in fps.get("parts", {}).get("parts", []):
 		if String(p[0]) == SPAN_DRAW:
 			draw_ms = float(p[1])
-	return "  %-26s %7.2f %6.1f %8.2f %8.2f %6.2f %7d %6.2f" % [label, float(fps.get("frame_ms", 0.0)), float(fps["avg_fps"]),
-		draw_ms, float(fps["render_cpu_ms"]), float(fps["render_gpu_ms"]), int(fps["draw_calls"]), float(fps["primitives"]) / 1000000.0]
+	return "  %-26s %7.2f %6.1f %8.2f %8.2f %6.2f %7d %6.2f %7d %6.2f" % [label, float(fps.get("frame_ms", 0.0)), float(fps["avg_fps"]),
+		draw_ms, float(fps["render_cpu_ms"]), float(fps["render_gpu_ms"]), int(fps["draw_calls"]), float(fps["primitives"]) / 1000000.0,
+		int(fps.get("shadow_calls", 0.0)), float(fps.get("shadow_prims", 0.0)) / 1000000.0]
