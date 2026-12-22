@@ -21,6 +21,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Banked embers keep for 8 game hours (a whole night asleep), give about a tenth of a fire's warmth and almost no light, and dry wood put on brings the fire back with no drilling.
       (b) Embers last 3 game hours, no banking.
       (c) Keep 1 game hour.
+      **Answered by Block (2026-12-22, on a card): (a), embers last 3 game hours (4.5 on shale, 6 on bricks), and the wooden spade banks a fire's embers under its ash: banked they keep 8 game hours with a little warmth, and dry wood brings the fire back. NEEDS CODE.**
 2302. **How should a fire show how much wood it has left?**
       Now only the target box says it ("1 h 30 min of wood left"); the fire looks and lights the same until it falls to embers, and the only message comes then.
       Options:
