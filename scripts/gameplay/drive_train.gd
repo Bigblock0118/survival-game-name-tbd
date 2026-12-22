@@ -500,9 +500,8 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 			for dz in 2:
 				if a.world.get_micro(c.x * 2 + dx, my, c.z * 2 + dz) != VoxelDefs.AIR:
 					return a._fail(pid, "No room for it here.")
-	for t in ["fire", "woodpile", "vessel", "rack", "mortar", "storage", "sluice", "beehive", "compost"]:
-		if not a.entities.near(pos, 0.7, t).is_empty():
-			return a._fail(pid, "There's something there already.")
+	if not PlacedThings.is_free(a, pos, 0.7):   # one list for every placed thing (Block, question 1651)
+		return a._fail(pid, "There's something there already.")
 	var kind := kind_of_item(item)
 	var e := {"type": TYPE, "kind": kind, "pos": pos}
 	if kind != "gear":

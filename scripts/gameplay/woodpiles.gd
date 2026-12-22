@@ -70,9 +70,8 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 		return a._fail(pid, "Too far away.")
 	for p in a.entities.near(pos, 0.9, "woodpile"):
 		return add(a, pid, int(p["id"]), p, addr)
-	for t in ["fire", "workpiece", "storage"]:
-		for _x in a.entities.near(pos, 0.8, t):
-			return a._fail(pid, "There's a %s there." % t)
+	if not PlacedThings.is_free(a, pos, 0.8):   # one list for every placed thing (Block, question 1651)
+		return a._fail(pid, "There's something there already.")
 	var id := a.entities.add(make_pile(pos), true)
 	var res := add(a, pid, id, a.entities.get_entity(id), addr)
 	if not res.get("ok", false):

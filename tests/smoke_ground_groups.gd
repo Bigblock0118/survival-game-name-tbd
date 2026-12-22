@@ -53,7 +53,9 @@ static func run(t) -> void:
 				own_ok = own_ok and mi.visible and mi.mesh.get_surface_count() == 1 \
 					and mi.mesh.surface_get_material(0) == r.water_material and mi.custom_aabb == r._bounds[cc]
 		var gm: ArrayMesh = (r.groups._nodes[g] as MeshInstance3D).mesh
-		sums_ok = sums_ok and gm.surface_get_array_index_len(0) == idx
+		var hn: MeshInstance3D = r.groups._hidden_nodes.get(g)
+		var have: int = (gm.surface_get_array_index_len(0) if gm != null else 0) + (hn.mesh.surface_get_array_index_len(0) if hn != null else 0)
+		sums_ok = sums_ok and have == idx
 		var x0 := float(g.x * GroundGroups.GROUP * VoxelDefs.CHUNK)
 		var z0 := float(g.y * GroundGroups.GROUP * VoxelDefs.CHUNK)
 		var w := float(GroundGroups.GROUP * VoxelDefs.CHUNK)
@@ -63,6 +65,8 @@ static func run(t) -> void:
 	t.check(sums_ok, "a group's mesh holds exactly its chunks' ground")
 	t.check(own_ok, "a joined chunk's own node keeps only its water, with the whole chunk's bounds")
 	t.check(near_ok, "groups near the player stay single chunks, so edits there show at once")
+
+	_hidden_part(t, r, focus)
 
 	# An edit in a joined chunk: the chunk is meshed again and its group joined again.
 	var found := false
@@ -161,11 +165,69 @@ static func run(t) -> void:
 	focus.queue_free()
 
 
+## Question 1552: a joined chunk the camera can't see moves to its group's
+## shadow-only mesh, and one coming back into sight is drawn at once.
+static func _hidden_part(t, r: ChunkRenderer, focus: Node3D) -> void:
+	var g := Vector2i.ZERO
+	var cc := Vector3i.ZERO
+	var found := false
+	for gg in r.groups.drawn:
+		if (r.groups.drawn[gg] as Dictionary).size() >= 2 and not r.groups.hidden_in.has(gg):
+			g = gg
+			cc = (r.groups.drawn[gg] as Dictionary).keys()[0]
+			found = true
+			break
+	if not found:
+		t.check(false, "a joined group with two chunks to hide one of")
+		return
+	var cam_cc := r._cam_cc
+	r._cam_cc = ChunkCulling.cam_chunk(focus.global_position)
+	var total := 0
+	for c in r.groups.drawn[g]:
+		total += ((r._arrays[c][0] as Array)[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+	var own := ((r._arrays[cc][0] as Array)[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+	r.groups.hidden_settle_ms = 0
+	r.culling._hidden[cc] = true
+	r._group_chunk_seen(cc)
+	var marked := r.groups._seen_dirty.has(g)
+	_settle(r, focus)
+	var hn: MeshInstance3D = r.groups._hidden_nodes.get(g)
+	var gm: ArrayMesh = (r.groups._nodes[g] as MeshInstance3D).mesh
+	t.check(marked and hn != null and hn.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and (r.groups.hidden_in[g] as Dictionary).has(cc)
+		and (r.groups.hidden_in[g] as Dictionary).size() == 1 and hn.mesh.surface_get_array_index_len(0) == own and gm.surface_get_array_index_len(0) == total - own
+		and r.groups.hidden_joined_count() >= 1,
+		"a joined chunk the camera can't see is drawn by its group's shadow-only mesh, the rest by the group's own (%d + %d of %d)" % [own, total - own, total])
+	r.culling._hidden.erase(cc)
+	r._group_chunk_seen(cc)
+	var shown_now := hn.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_settle(r, focus)
+	var gm2: ArrayMesh = (r.groups._nodes[g] as MeshInstance3D).mesh
+	t.check(shown_now and not r.groups.hidden_in.has(g) and not r.groups._hidden_nodes.has(g) and gm2.surface_get_array_index_len(0) == total,
+		"when it comes into sight it is drawn at once, and the group is joined again with it seen")
+	# A change in which chunks are hidden waits until such changes stop for
+	# HIDDEN_SETTLE_MS (a walk changes them at every chunk crossed).
+	r.groups.hidden_settle_ms = GroundGroups.HIDDEN_SETTLE_MS
+	r.culling._hidden[cc] = true
+	r._group_chunk_seen(cc)
+	var waits: bool = not r.groups.to_build().has(g) and r.groups._seen_dirty.has(g)
+	r.groups._seen_dirty[g] = Time.get_ticks_msec() - GroundGroups.HIDDEN_SETTLE_MS
+	var then: bool = r.groups.to_build().has(g)
+	r.groups.hidden_settle_ms = 0
+	_settle(r, focus)
+	r.culling._hidden.erase(cc)
+	r._group_chunk_seen(cc)
+	_settle(r, focus)
+	r.groups.hidden_settle_ms = GroundGroups.HIDDEN_SETTLE_MS
+	t.check(waits and then and GroundGroups.HIDDEN_SETTLE_MS > GroundGroups.SETTLE_MS,
+		"a group waits for the hidden chunks to settle before it joins again")
+	r._cam_cc = cam_cc
+
+
 ## Step the groups until no join is left running or waiting.
 static func _settle(r: ChunkRenderer, focus: Node3D) -> void:
 	for i in 400:
 		r._step_groups(focus.global_position)
-		if r.groups._building.is_empty() and r.groups._dirty.is_empty() and r.groups._results.is_empty():
+		if r.groups._building.is_empty() and r.groups._dirty.is_empty() and r.groups._seen_dirty.is_empty() and r.groups._results.is_empty():
 			return
 		OS.delay_msec(5)
 
