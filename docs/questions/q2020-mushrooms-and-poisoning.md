@@ -28,6 +28,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-22, on a card): (a), a player who knows a kind tells a nearby player when either studies it.** Not built yet.
 2027. **Should fly agaric do more than make you sick?** Built: sickness only ("Dizzy and sick" badge, health, water and food lost for some hours).
      Options: (a) **the view sways and blurs a little while it lasts** (recommended: true to life and tells the player what happened); (b) also slows you and stops sprinting; (c) sickness only, as built.
+     **Answered by Block (2026-12-22, on a card): (a), the view sways and blurs a little while it lasts, on top of the sickness.** Not built yet.
 2028. **Should a hidden mushroom stand keep tall grass off its block all year?** Built: yes; every plant stand keeps its own block clear of tall grass, so a mushroom stand out of season leaves a small bare spot in a meadow.
      Options: (a) **let tall grass grow on a mushroom's block while nothing shows** (recommended: hides where they come up); (b) keep the spot clear, as built (like a fairy ring, a clue to where they grow).
 2029. **More mushrooms later?** Built: the four pairs of question 2020 only.
