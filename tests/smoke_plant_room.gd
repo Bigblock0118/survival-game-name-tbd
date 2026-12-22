@@ -171,6 +171,17 @@ static func _placing_on_grass(t) -> void:
 		"laying a fire on tall grass is refused until it is pulled (%s)" % refused.get("reason", ""))
 	t.check(TallGrass.placing_blocked(a, "tinder_bundle", tgt) and (shape_item == "" or TallGrass.placing_blocked(a, shape_item, tgt))
 		and not TallGrass.placing_blocked(a, "stick", tgt), "fires and building pieces wait for the grass to be pulled; other things don't")
+	var original_back = a.inventory(1)["back"][0]
+	var basket := Quality.make_stack("grass_basket")
+	a.inventory(1)["back"][0] = basket
+	var basket_refusal := a.request_place(1, "back:0", tgt)
+	var c := HintCtx.new()
+	c.bind(a, a.entities, a.world, a.clock, 1)
+	var hint: Array = StorageHints.rmb_set_down(c, tgt, basket, "grass_basket", "basket")
+	t.check(not basket_refusal.get("ok", false) and str(basket_refusal.get("reason", "")).contains("grass")
+		and a.inventory(1)["back"][0] == basket and not hint[2] and hint[1] == basket_refusal.get("reason"),
+		"tall grass refuses back placement and the held basket hint explains why")
+	a.inventory(1)["back"][0] = original_back
 	TallGrass.gather(a, 1, spot)
 	t._hold_last("tinder_bundle")
 	var laid := a.request_place(1, "", tgt)
