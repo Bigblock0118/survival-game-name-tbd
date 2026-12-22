@@ -211,6 +211,7 @@ Systems, one file each:
 - [Drying, retting, seasoning and smoking](docs/design/drying-and-curing.md): woodpiles, retting, drying racks, smoking.
 - [Dyes: stained and dyed cloth](docs/design/dyes.md): straining mash stains a cloth, dipping cloth in berry juice dyes it, the dyed look on icons, ground models and worn garments (`Dyes`).
 - [Early building materials](docs/design/early-building.md): boughs and brush walls (`Boughs`), pole uprights, tamping (`Tamping`), dry stone (`DryStone`), daub and packed log wall seams (`WallFinishes`), cob, gravel paths.
+- [F10 benchmark report](docs/design/benchmark.md): what F10 measures, waiting for loading, the build's commit, game hour and sun, the shadow pass's cost, the animals line in parts, the five slowest frames (`Benchmark`, `FrameTimes`, `BuildInfo`).
 - [Farming](docs/design/farming.md): tilling, plots, sowing, crop growth, frost, overwintering grains.
 - [Fire](docs/design/fire.md): laying, lighting, fuel, ash, embers, sparks, heat-treating, fire models, food drawn on the spit and stones (`CookViews`).
 - [Footsteps](docs/design/footsteps.md): player footsteps by surface and gait, landings, other players' steps in co-op (`Footsteps`).
@@ -296,6 +297,12 @@ Two people work on this repository, each possibly with their own Claude session.
   - The `walk` job runs twice with the same limits (Block, 2026-12-21, question 1617): on High with every thread, and on Low held to 2 threads (`-- --preset=0 --threads=2` under `taskset -c 0,1`), a stand-in for the Minimum hardware tier that catches script work only a slow processor shows.
     `WorkerThreads.limit_processors(n)` is how a test makes the game count fewer threads; the game itself never calls it.
     Run it locally the same way: `taskset -c 0,1 godot --headless --path . -s res://tests/walk_test.gd -- --preset=0 --threads=2`.
+  - CI also lints the GDScript a pull request changes (`.github/workflows/lint.yml`, the `gdlint (changed files)` check; asked for by Block, 2026-12-22): GDScript Toolkit's `gdlint` 4.8 with the settings in `tools/lint/gdlintrc`, run by `tools/lint/gdlint_changed.py`.
+    Only problems a branch adds fail it (unused variables, an expression whose result is thrown away, a thing compared with itself, a file loaded twice, names that break snake_case, PascalCase or UPPER_CASE); problems already on main never do, and style rules the code doesn't follow (line length, member order, return counts) are off.
+    Run it before pushing with `pip install gdtoolkit==4.8.0` and `python3 tools/lint/gdlint_changed.py` (against `origin/main`); `--all` lists every problem already on main.
+    A line that is meant can opt out with `# gdlint:ignore = RULE` on it or on the line before.
+    gdtoolkit can't parse a few files Godot can (a one-line lambda with an `if` in it): those are reported as warnings and skipped.
+    `gdformat` is not run and files are not reformatted with it: it would rewrap 326 of 339 game scripts and conflict with every open pull request (question 1930).
   - CI also builds the game for Windows (`.github/workflows/export-windows.yml`, preset "Windows Desktop" in `export_presets.cfg`; Block, 2026-12-21, question 1616) and keeps it as the `StoneAndEmbers-windows` artifact.
     A new data file that the game reads with `FileAccess` (not `load()`) must be a `.json` or `.txt` file, or the preset's `include_filter` must name it, or it is missing from the build; a new top-level folder of tests, tools or docs goes in the preset's `exclude_filter`.
     The build is made on Linux and CI checks only the exported files; Block ran it on his Windows PC on 2026-12-22 and it starts and plays (question 1720, `docs/roadmap/hardware-targets.md`).
@@ -348,6 +355,6 @@ Two people work on this repository, each possibly with their own Claude session.
   Keep the hook's list of allowed top-level files current when you add one.
 - Ask before rendering screenshots; prefer headless checks.
   A picture that shows colour (a tint, a texture against the ground, light) is rendered with the game's own renderer and light: `--rendering-driver vulkan` (lavapipe on a machine without a graphics card) and `WorldLighting`, not `opengl3`, which drew the grass block much lighter than the game does (found 2026-12-21, tall grass tone).
-- Real graphics card numbers and screenshots come from a thread on Block's PC (through Remote Control), not from lavapipe: follow `docs/benchmarks/block/README.md` (a clean clone, F10 after standing still a minute, settings put back, Block approves access to the game window).
+- Real graphics card numbers and screenshots come from a thread on Block's PC (through Remote Control), not from lavapipe: follow `docs/benchmarks/block/README.md` (a clean clone, F10 (it waits for loading itself, up to 2 minutes), settings put back, Block approves access to the game window).
 - Hardware targets are Vintage Story's three tiers (decided by Block, 2026-12-21; `docs/roadmap/hardware-targets.md`): Minimum is about 25 FPS on Low on a 2nd generation Core i3 with 8 GB and a GTX 600 or Radeon HD 7000 class card (2012 on, with Vulkan) or 2016 integrated graphics (HD 620), so keep performance in mind on Low as well as High.
   An RTX 2060 class card (the Optimum tier) should run Medium to High, and Kyle's PC (Radeon RX 5600 XT 6 GB, 2560 x 1440) is the measure for it, so judge a performance change by his F10 runs as well as Block's (decided by Block, 2026-12-21).

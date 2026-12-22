@@ -1,0 +1,34 @@
+# F10 benchmark report
+
+How the in-game benchmark (F10, `Benchmark` in `scripts/bench/benchmark.gd`) measures a machine and what its report says.
+Raw reports from the developers' machines are in `docs/benchmarks/`; the reviews of them are in `docs/report/`.
+
+## What a run does
+
+- F10 turns the player's controls off for the whole run and runs the game unpaused, so every row is measured from the same spot with the game's own work going on.
+- **It waits for loading first (Block, question 1921, 2026-12-22).**
+  New land (regions made in the background, their carvings and their entities joining), chunk meshes and tree tiles have to stay idle for 3 s (`LOAD_IDLE_S`); it waits 120 s at most (`LOAD_MAX_S`).
+  The report says how long it waited, or that land was still loading when it gave up and what was still loading (`Benchmark.loading_now`).
+  The ASUS and M8 High runs of 2026-12-22 started right after a preset change and measured the loading of the longer view instead of High.
+- Then meshing thread scaling, the single-chunk remesh time, a 20 s camera sweep (one full turn) and a short sweep for each setting changed on its own; every setting is put back afterwards.
+
+## What the report says
+
+- **The machine:** OS, processor, graphics card and whether it is integrated or a card of its own (`Benchmark.gpu_kind`, from `RenderingServer.get_video_adapter_type`), window, preset, and whether the Godot debugger is attached.
+- **The build (question 1921):** the commit and branch the game was run from, read from the clone's `.git` files without running git (`BuildInfo.commit`, which follows packed refs and worktrees); an exported build says it has no commit.
+- **The game time and the sun (question 1911):** the game day and hour and the sun's height at the start and end of the sweep and after the settings rows, and whether the sun or the moon casts the shadows (`Benchmark.sky_line`, from `WorldLighting.last`).
+  A low sun draws about 1.7 times the shadow triangles of a high one, so two runs are only comparable at a similar sun.
+- **The sweep's frame rate:** average, 1% low and worst frame, draw calls and triangles, the renderer's CPU and GPU time.
+- **The shadow pass on its own (question 1911):** the sun's shadow pass's draw calls and triangles a frame, from the viewport's own count (`VIEWPORT_RENDER_INFO_TYPE_SHADOW`); they are part of the totals above.
+  The settings table has them for every row (`shCalls`, `shMtri`), and the line under it gives the shadow cost as the "as set" row minus the "shadows off" row (frame, drawing, GPU, draws, triangles).
+- **Where the frame time goes:** each part of `_process` that marks itself with `FrameTimes.add` or `lap`, average and worst, the game tick's parts under it.
+  **The animals line is split (Block, question 1920):** spawning (population checks), the players' speed and sneaking, near steps (every frame) and far and calm steps (ten a second); and inside those steps, senses (alarm distance and cover), herds, wolves and packs, and predators stalking.
+  Those last four are part of the near and far steps' time, not added to it (`Animals.FT_*`).
+  A part named `tick: A: B` is printed under `tick: A`.
+- **The five slowest frames whole (Block, question 1850):** each with the frame's length, the three spans (every node's `_process`, drawing, between frames) and every part's time in that frame, as a tree like the breakdown (`FrameTimes.SLOWEST`; a part's own worst frame can't say which parts made the same slow frame).
+- **Counts, settings, memory and video memory by kind,** as before.
+
+## Notes for new code
+
+- A system that does real work every frame marks it with `FrameTimes.add(name, t0)` or `lap`, so it shows in the breakdown and in the slow frames; a part of a tick part is named `tick: <part>: <piece>`.
+- `FrameTimes` records only while F10 sweeps; otherwise a mark costs one `Engine` metadata lookup.
