@@ -49,6 +49,9 @@ uniform vec4 worn_diag_shift = vec4(0.0);
 // Half the width (m) of the band a path runs on in across a corner where two
 // of its tops meet only at that corner (question 2060).
 const float BRIDGE_HW = 0.42;
+// How far (m, from the corner along its diagonal) a path cuts across the
+// inside corner of a bend or a staircase (question 2061).
+const float BEND_CUT = 0.55;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -120,27 +123,38 @@ vec4 wear_pick(float w) {
 // A corner joint (question 2060): where two tops of a path meet only at a
 // corner, the path runs on across it in a band BRIDGE_HW either side of the
 // line between them, so a path one block wide along a diagonal reads as one
-// band, not patches touching at points. At corner `cn` (0 or 1 in x and z) of
-// a top of wear `o`, with its two sides there worn `a` and `b` and the top
-// across the corner `cv`: a less worn top whose two sides are the path (and
-// the top across is its own ground) lets the band in (`own_d` its distance
-// into the band, `band` the path's distance, `dc` the far top kept out of
-// it); a path top whose corner neighbour is the path and two sides the other
-// ground keeps that ground out of the band (`d1`, `d2`). Both sides of an
-// edge work out the same. Selects only, as in fragment() (question 2070).
+// band, not patches touching at points; and where a path bends round a
+// corner (the inside corner of an L-bend or a staircase, the top across the
+// corner the path too), it cuts across that corner by BEND_CUT (question
+// 2061). At corner `cn` (0 or 1 in x and z) of a top of wear `o`, with its
+// two sides there worn `a` and `b` and the top across the corner `cv`:
+// - a less worn top whose two sides are the path lets the band or the cut in
+//   over its corner (`own_d` its distance into it, `band` the path's);
+// - a path top beside such a corner keeps the less worn ground out of the
+//   band or the cut: across the corner (`dc`) or on a side (`d1`, `d2`).
+// Both sides of an edge work out the same. Selects only, as in fragment()
+// (question 2070).
 void corner_joint(vec2 f, vec2 cn, float o, float a, float b, float cv,
 		inout float d1, inout float d2, inout float dc, inout float own_d, inout vec4 band) {
 	vec2 d = (cn * 2.0 - 1.0) * 0.70710678;
-	bool joint = abs(cv - o) < 0.5 && abs(a - b) < 0.5 && a > 0.5;
-	bool bridge = joint && a > o + 0.5 && a > 1.5;
-	bool keep_out = joint && a < o - 0.5 && o > 1.5;
+	bool path_sides = abs(a - b) < 0.5 && a > 1.5 && a > o + 0.5;
+	bool bridge = path_sides && abs(cv - o) < 0.5;
+	bool notch = path_sides && abs(cv - a) < 0.5;
+	bool worn = o > 1.5;
+	bool keep_out = worn && abs(cv - o) < 0.5 && abs(a - b) < 0.5 && a > 0.5 && a < o - 0.5;
+	bool cut_a = worn && abs(cv - o) < 0.5 && abs(b - o) < 0.5 && a > 0.5 && a < o - 0.5;
+	bool cut_b = worn && abs(cv - o) < 0.5 && abs(a - o) < 0.5 && b > 0.5 && b < o - 0.5;
+	bool cut_c = worn && abs(a - o) < 0.5 && abs(b - o) < 0.5 && cv > 0.5 && cv < o - 0.5;
 	float perp = dot(cn - f, d);
-	float inner = BRIDGE_HW - perp;
-	own_d = bridge ? max(own_d, inner) : own_d;
-	band = bridge ? min(band, mix(vec4(9.0), vec4(max(0.0, -inner)), wear_pick(a))) : band;
-	dc = bridge ? max(dc, perp + BRIDGE_HW) : dc;
-	d1 = keep_out ? max(d1, BRIDGE_HW - dot(f - cn, vec2(d.x, -d.y))) : d1;
-	d2 = keep_out ? max(d2, BRIDGE_HW - dot(f - cn, vec2(-d.x, d.y))) : d2;
+	float inner = (bridge ? BRIDGE_HW : BEND_CUT) - perp;
+	bool lets_in = bridge || notch;
+	own_d = lets_in ? max(own_d, inner) : own_d;
+	band = lets_in ? min(band, mix(vec4(9.0), vec4(max(0.0, -inner)), wear_pick(a))) : band;
+	dc = bridge ? max(dc, perp + BRIDGE_HW) : (cut_c ? max(dc, perp + BEND_CUT) : dc);
+	float pa = dot(f - cn, vec2(d.x, -d.y));
+	float pb = dot(f - cn, vec2(-d.x, d.y));
+	d1 = keep_out ? max(d1, BRIDGE_HW - pa) : (cut_a ? max(d1, BEND_CUT - pa) : d1);
+	d2 = keep_out ? max(d2, BRIDGE_HW - pb) : (cut_b ? max(d2, BEND_CUT - pb) : d2);
 }
 
 vec3 path_edge(vec3 own, vec2 uv, vec2 gx, vec2 gy, float code, vec3 turn) {
