@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://be00kty4varml"
+path="res://.godot/imported/log_wall_clay.png-60c0783a9888adb3c6ce4bfa5c650332.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/log_wall_clay.png"
+dest_files=["res://.godot/imported/log_wall_clay.png-60c0783a9888adb3c6ce4bfa5c650332.image"]
+
+[params]
+

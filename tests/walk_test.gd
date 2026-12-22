@@ -14,7 +14,8 @@ extends SceneTree
 ## (`WorkerThreads.limit_processors`; none when left out). CI runs it twice:
 ## on High with every thread, and on Low with 2 threads under `taskset` to two
 ## cores, as a stand-in for the Minimum tier (Block, question 1617).
-## Prints the worst frames, and on a failure the parts of the frame
+## Prints the worst frames, each frame over SLOW_MS with its biggest parts,
+## and on a failure the parts of the frame
 ## (FrameTimes, as in the F10 report) with their worst frame, to name the
 ## culprit. Ends with "WALK TEST: 0 failed" (or the count) and exits 1 on a
 ## failure. CI runs it beside the smoke shards (.github/workflows/smoke-test.yml).
@@ -97,6 +98,22 @@ func _run() -> void:
 	quit(1 if failed > 0 else 0)
 
 
+## A frame over SLOW_MS: print its biggest parts (FrameTimes), so a failure
+## names what each slow frame spent its time on, not only each part's worst.
+func _slow_frame(label: String, ms: float, at: Vector3) -> void:
+	if not Engine.has_meta(FrameTimes.META):
+		return
+	var cur: Dictionary = Engine.get_meta(FrameTimes.META)["cur"]
+	var parts: Array = []
+	for k in cur:
+		parts.append([String(k), int(cur[k]) / 1000.0])
+	parts.sort_custom(func(a: Array, b: Array) -> bool: return float(a[1]) > float(b[1]))
+	var bits: Array[String] = []
+	for i in mini(4, parts.size()):
+		bits.append("%s %.0f" % [parts[i][0], float(parts[i][1])])
+	print("  slow frame (%s) %.0f ms at %s: %s" % [label, ms, at.round(), ", ".join(bits)])
+
+
 ## One phase: `secs` of game time at `speed` m/s (0 stands still), moving
 ## the player straight east-north-east over the ground. Returns each frame's
 ## real length in ms.
@@ -108,10 +125,12 @@ func _phase(label: String, secs: float, speed: float) -> Array:
 	var last := Time.get_ticks_usec()
 	while el < secs:
 		await process_frame
-		FrameTimes.next_frame()
 		var now := Time.get_ticks_usec()
 		var ms := (now - last) / 1000.0
 		last = now
+		if ms > SLOW_MS:
+			_slow_frame(label, ms, p.position)
+		FrameTimes.next_frame()
 		out.append(ms)
 		# Real time, but at least a 60 fps step, so a slow machine still
 		# covers the distance.
