@@ -53,6 +53,11 @@ static func _walls(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
 	ctx.look(on, a.players[1]["pos"], false, g)
 	var rmb := RmbHints.action(ctx, on)
 	t.check(rmb.size() == 3 and rmb[1] == g["text"] and rmb[2] == true, "the crosshair box shows the preview's line (%s)" % str(rmb))
+	ctx.look(on, a.players[1]["pos"], false, g, {"inset": "flush"})
+	rmb = RmbHints.action(ctx, on)
+	t.check(rmb.size() == 3 and str(rmb[1]) == str(g["text"]) + "  (C: flush)",
+		"the right-click line ends with what C is set to for the held panel (question 2104; %s)" % str(rmb))
+	ctx.look(on, a.players[1]["pos"], false, g)
 	var pl := Shapes.plan(a, 1, "wattle_panel", on)
 	var r := a.request_place(1, t._addr_of("wattle_panel"), on)
 	t.check(r.get("ok", false) and w.get_block(b.x, b.y, b.z) == int(pl["state"]),
@@ -210,6 +215,21 @@ static func _level_beams(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> 
 	var rafter := side.duplicate()
 	rafter["beam_pitch"] = "1_1"
 	t.check(_ghost(a, rafter).is_empty(), "with a pitch fixed by C there is no one-click preview: it is a two-click rafter")
+	# A level end makes a beam whatever pitch C fixed (Block, question 2104).
+	var far_side: Dictionary = t._side_target(pb, Vector3i(-1, 0, 0), 0.5)
+	var fp := Beams.plan_to(a, 1, "hewn_beam", pa + Vector3i(1, 0, 0), "high", "1_1", far_side)
+	t.check(fp["kind"] == "beam" and fp["ok"] and (fp["blocks"] as Array).size() == 3,
+		"with the pitch fixed at 1:1 a run ended level is still a level beam (%s)" % str(fp["why"]))
+	var cs := {"beam_pitch": "1_1"}
+	t.check(CKeyHints.text("hewn_beam", cs) == "rafter 1:1" and CKeyHints.text("hewn_beam", {"beam_pitch": ""}) == "level beam"
+		and CKeyHints.text("rafter", {"beam_pitch": ""}) == "pitch automatic" and CKeyHints.text("stick", cs) == "",
+		"C's setting reads as a rafter pitch or a level beam, and nothing for items C doesn't set")
+	var ctx := HintCtx.new()
+	ctx.bind(a, t.entities, w, t.clock, 1)
+	ctx.look(side, a.players[1]["pos"], false, _ghost(a, side), {"beam_pitch": ""})
+	var rmb := RmbHints.action(ctx, side)
+	t.check(rmb.size() == 3 and str(rmb[1]).begins_with("Lay a level beam") and str(rmb[1]).ends_with("(C: level beam)"),
+		"the one-click beam's right-click line ends with C's setting (%s)" % str(rmb))
 	var r := a.request_place(1, t._addr_of("hewn_beam"), side)
 	var hb := BlockRegistry.state_of("beam", {"axis": "x", "level": "high"})
 	var laid := true

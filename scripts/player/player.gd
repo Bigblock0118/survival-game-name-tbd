@@ -445,7 +445,7 @@ func _cycle_pitch() -> void:
 	_beam_start = {}
 	_last_hl_key = ""
 	if _beam_pitch != "":
-		authority.feedback.emit(player_id, "Rafter at %s: right-click its foot, then where it ends." % _beam_pitch.replace("_", ":"))
+		authority.feedback.emit(player_id, "Rafter at %s: right-click its foot, then where it ends (a level end still makes a beam)." % _beam_pitch.replace("_", ":"))
 	elif Beams.can_level(str(st["item"])):
 		authority.feedback.emit(player_id, "Level beam: one right-click lays it to the next thing it can rest on.")
 	else:
@@ -469,6 +469,13 @@ func _toggle_roof_corner() -> bool:
 ## C with rubble: fitted as dry stone, or tipped loose (DryStone).
 func fitted() -> bool:
 	return _fitted
+
+
+## What C and Shift+C are set to, for the right-click line (CKeyHints;
+## Block, question 2104).
+func c_settings() -> Dictionary:
+	return {"inset": _inset, "roof_pitch": _roof_pitch, "roof_corner": _roof_corner,
+		"fitted": _fitted, "mark": _mark, "beam_pitch": _beam_pitch}
 
 
 func _holds_light() -> bool:
