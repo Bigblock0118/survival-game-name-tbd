@@ -1,0 +1,25 @@
+# Questions 2100 to 2105: simpler building
+
+Raised by the building review asked for by Block (2026-12-22: building is "overly complicated compared to other voxel games"; walls, roofs and beams "were very difficult to place well"; "lean into Vintage Story inspiration while keeping our realism").
+The review is `docs/roadmap/building-simplification.md`.
+Answered questions stay, marked answered, so their numbers are never reused.
+See "Open questions" in `ROADMAP.md` for the rules.
+
+2100. **How far should building be simplified?**
+      Options: (a) placement aids only: a green or red see-through copy of every wall piece, door and covering with the reason before the click, wall pieces continuing the line beside them, roofs swept along a row, every rule kept; (b) **(a), plus coverings placed directly like Vintage Story roofing on walls, posts, beams or the roof beside them, held within each covering's reach, with rafters kept for wide rooms and steep pitches** (recommended: it removes the rafter-every-other-block step, which Vintage Story doesn't have, and keeps materials, insulation, support and spans); (c) (b), plus full-block wall materials and level beams in one click; (d) something else.
+2101. **Which way should a wall panel, door or shutter face?**
+      Today it faces away from where the player stands.
+      Options: (a) **it continues the wall line it is placed beside, copying the direction and middle or flush of the panel, door or post next to it; where you stand decides only a lone first panel** (recommended: like Minecraft and Vintage Story fences, which join their neighbours); (b) keep it as it is, with a preview; (c) by which side of the block face you aim at, like stairs in both games.
+2102. **Should roof corners come by themselves?**
+      Today C switches a covering between straight pieces and corners, straight by default (Block, question 210; Kyle, question 400, Block agreeing).
+      Options: (a) **a covering beside two rows rising different ways becomes a hip or valley by itself, and a gable's overhang stays straight because only one row is beside it** (recommended: Minecraft stairs corner by themselves); (b) keep C.
+      Changing it reverses Kyle's answer to question 400, so it needs both Block and Kyle.
+2103. **Should a wattle panel stay a 48-click weave?**
+      Each panel is 12 rods, 3 poles and a 6 by 8 weave; the review's hut takes about 1,050 weaving clicks before a wall goes up (Vintage Story: 5 sticks make 5 wattle blocks in one craft).
+      Options: (a) **one weave makes a stack of 4 panels from 4 times the rods and poles** (recommended: the same materials a panel and the same skill, a quarter of the clicks); (b) a shorter weave (2 rows) for each panel; (c) panels made by holding the left mouse button like steps recipes, weaving kept for mats, baskets and cloth; (d) keep it.
+2104. **What should C do?**
+      It has six meanings by what is in hand (panel middle or flush, rafter pitch, roof corners, fitting stones, paint mark, snuffing a torch), and a fixed rafter pitch silently stops level beams until it is cycled back.
+      Options: (a) **keep C, but show its current setting for the held item in the right-click line, and let a level end always make a beam whatever pitch is fixed** (recommended); (b) give building its own key for its settings; (c) keep it as it is.
+2105. **When should full-block wall materials come?**
+      The M5 plan (decided by Block) lists logs, cut timber, sod, packed earth and rough stone placed as full blocks; today walls are mostly thin panels, and only cut sod, cut dirt and cells (dry stone, cob, loose earth) fill a whole block.
+      Options: (a) **their own branch after the placement aids, starting with wattle-and-daub blocks and wall logs** (recommended); (b) with option (c) of question 2100 only; (c) later, after the copper age.

@@ -1,0 +1,125 @@
+# Simpler building: a review of walls, roofs and beams (proposal, nothing decided yet)
+
+Asked for by Block (2026-12-22): "Building mechanics are overly complicated compared to other voxel games."
+He added: "Walls roofs and beams were very difficult to place well", and "I want to lean into Vintage Story inspiration while keeping our realism."
+This file reviews how building works on main (`a68dd30`) and offers three ways to make it simpler.
+Nothing here is decided: the choices are open questions 2100 to 2105 (`docs/questions/q2100-building-simplification.md`).
+No game code changes until Block (or Kyle) picks.
+
+## 1. What a player has to know to put up a hut today
+
+The example hut: a room 3 by 3 blocks inside, wattle walls two blocks high, a hurdle door, and a thatched gable roof on rafters with a ridge beam.
+The amounts below are rough estimates from `data/recipes.json` and `data/items.json`, not measured in play.
+
+Making the parts (before anything is placed):
+
+- About 22 wattle panels and a hurdle door: about 290 willow rods and 70 poles, cut from about 35 to 50 hazel and willow shrubs (a hazel gives 2 poles and 4 rods, a willow 1 pole and 6 rods).
+- Each wattle panel is a weave of 6 rows of 8 crossings, each crossing a left or right click in the right order: about 1,050 clicks for the walls and 64 more for the door, which also needs 2 cordage twisted from nettles.
+- About 25 roof blocks at 2 thatch bundles each: about 50 bundles, so about 600 reeds and 50 rushes.
+- About 12 rafter poles, and a 5 m ridge beam hewn from 5 raw timber (a felled tree, bucked, then hewn 10 swings a metre).
+
+Placing it: about 70 right-clicks, under these rules.
+
+1. A piece goes into the block in front of the face you aim at, and needs a solid block top, a post, a panel or a beam under it.
+2. A panel, door or shutter faces away from where you stand, so you must stand to one side of the wall line and look across it.
+   Standing at the end of the line, or near a corner on the diagonal, turns the panel the other way.
+3. C sets "middle" or "flush", and flush means against the side of the block away from you, so a wall placed half from inside and half from outside comes out jagged.
+4. A door needs 2 blocks of clear height; two doors side by side pair up.
+5. A beam or rafter is two right-clicks: where it starts, then where it ends, with a green or red preview between them.
+6. The first click's height on the face (lower, middle or upper third) sets a beam low, middle or high in its block.
+7. If the end is level with the start it becomes a beam; if higher, a rafter, and the end has to line up exactly with a 1:2, 1:1 or 2:1 slope.
+8. C fixes a rafter's pitch; while it is fixed, a level beam can't be placed until C is cycled back to automatic.
+9. A beam needs a bearing at both ends and can only span as far as its weakest timber allows (green or rotten wood spans less, the best about 6 m).
+10. A rafter needs its foot on something and its top on a ridge, wall or another rafter, unless it is short.
+11. A run takes 1 hewn beam a metre or 1 rafter pole for 2 m from anywhere in the inventory, and a swing takes the whole run down.
+12. A covering goes first onto a rafter piece; the next block is laid by aiming at the side of a covered piece, across the slope only, and only within 1 m of a rafter, so rafters stand every other block.
+13. The next block can't be laid from a corner piece, only from a straight one.
+14. Hips and valleys need C pressed with the covering in hand first, or the piece goes straight.
+15. A covering on a beam makes a ridge cap; two slopes meeting over a bare beam also close the ridge.
+16. Sod goes only over bark, and not on a roof whose frame stands on pole uprights.
+
+That is 16 rules for walls, beams and roofs, and C means six different things by what is in hand (panel inset, rafter pitch, roof corners, fitting stones, the paint mark, snuffing a torch).
+
+How a player learns them: the field guide pages "Building basics", "Walls and doors", "Beams and rafters" and "Roofs" state most of them.
+In play, the crosshair's right-click line for every building piece says only "Place the wattle panel" (`ItemHints.rmb_place`), even where it will be refused, and the reason comes as a message after the click.
+The guide's "Building basics" page says "the box under the crosshair says why a spot won't take it", which the code doesn't do for walls or roofs.
+Only beams and rafters show where the piece will go before it is placed.
+
+## 2. Where it is harder than other voxel games
+
+- **Wall panels:** in Vintage Story a wattle fence is 5 sticks for 5 blocks in one craft, and it joins its neighbours by itself; daub is smeared on after (8 raw daub a block) ([wiki](https://wiki.vintagestory.at/Wattle_and_daub)).
+  Here one panel is 12 rods, 3 poles and a 48-click weave, and its direction comes from where the player stands.
+  Minecraft fences, walls and panes also join whatever is beside them, so the player never turns them.
+- **Roofs:** in Vintage Story 2 hay make 4 thatch roofing blocks, and roofing is placed like any block, with its own corner, ridge and tip pieces; nothing has to be under it ([wiki](https://wiki.vintagestory.at/Roofing)).
+  Minecraft stairs turn into inner and outer corners by themselves when placed beside each other.
+  Here a roof needs a rafter frame first, coverings spread only sideways from it, about 24 reeds a block, and corners only with C.
+- **Beams:** Vintage Story has no beams that hold anything up; logs and planks are full blocks placed in one click.
+  Here a beam is a two-click run that must line up, with a level set by where on the face the first click lands.
+- **Feedback:** Valheim, the best-known building game with real support rules, shows a see-through copy of the piece before it is placed, green or red, snaps it to the piece beside it, and colours placed pieces by how well they are held up.
+  Here only beams get a preview.
+- **Rooms:** Vintage Story's room is simpler and stricter: any closed space up to 14 by 14 by 14, no gaps at all ([wiki](https://wiki.vintagestory.at/Room)).
+  Ours is more forgiving (up to 3 openings, five classes); it isn't what makes building hard, so this review leaves it alone.
+
+## 3. Which complexity is realism Block asked for, and which is accidental
+
+Realism that was decided (keep, unless its decider changes it):
+
+- Freeform building from components, with no blueprints, judged by what was built (Block, 2026-12-16).
+- Shelter classes and openings (Block, question 51; a gap of 2 is one opening, question 81); insulation by material, quality and green wood (question 90).
+- Placed parts need support and fall without it (Block, question 35).
+- Beams and roofs as shapes on the grid (Block, questions 10 and 11); spans by species and condition, up to 8 m (Block, question 96).
+- Beams set a roof's angle and peak, "but they are never the only way" to carry a span (Block, M5 plan).
+- Two clicks with a preview for a run (Block, question 95); automatic pitch with C to fix it (Block, question 97); a hewn beam or a rafter pole as rafters (question 98).
+- Middle or flush panels (Block, question 82).
+- Corners only on C, straight by default (Block, question 210; kept by Kyle, question 400, Block agreeing).
+- Extra roof layers and weaker grass thatch (Block, questions 105 and 106); 2 coverings a block (Block, question 105).
+- Pole uprights carry only light roofs (Block, question 1143); pieces on half steps (Block, 2026-12-20); smoke without a chimney (Block, question 107).
+- Wattle and bark panels, hurdle and plank doors and shutters as the first walls (Block, 2026-12-16); weaving as a mechanic (Block, M4.1).
+
+Accidental (chosen by Claude sessions in first drafts; nobody decided them):
+
+- A panel's direction taken from where the player stands, not from the wall it continues (M5 pull request 1).
+- "Flush" meaning the far side from the player.
+- No preview for panels, doors or coverings, and a right-click line that never says a spot will be refused (it contradicts the field guide).
+- A beam's height picked by which third of the face is clicked.
+- A fixed rafter pitch silently stopping level beams.
+- Coverings that spread only sideways, within 1 m of a rafter, and never from a corner piece (`reach` 1 in `data/items.json`).
+- Every wattle panel woven crossing by crossing (the recipe kind chosen when M5 began; weaving itself was Block's, its use for every wall panel wasn't), and 12 rods and 3 poles a panel.
+- C carrying six meanings.
+- Walls are mostly thin panels because full-block wall materials aren't built yet, though the M5 plan already lists "logs, cut timber, sod, packed earth and rough stone, placed as full blocks or as 0.5 m cells" (decided by Block).
+
+## 4. Three ways to make it simpler
+
+### Option A: placement aids, every rule kept
+
+- A see-through copy of every wall piece, door and covering where it would go, green or red, with the reason in the crosshair box before the click (as beams have now).
+- Wall pieces continue the line they're placed beside: direction and middle or flush are copied from the panel, door or post next to them, and where you stand decides only a first lone panel.
+- The right-click line says what C will do with the held item, and where the piece will land ("Wattle panel, flush, facing east").
+- Roofs: hold right-click and sweep along a row to cover it block by block; a covering beside two rows rising different ways becomes a hip or valley by itself (this changes question 210 and question 400, so it needs Block and Kyle).
+- Keeps: every rule in section 3.
+- Loses: nothing of the game's rules; some C presses go away.
+- Size: two or three small pull requests in `Shapes`, `Roofs`, the player's preview drawing and the hint helpers.
+
+### Option B (recommended): A, plus roofs placed the Vintage Story way
+
+- Everything in A.
+- A covering is placed directly as a sloped roof block, like Vintage Story roofing, onto a wall top, post, beam or the roof piece below or beside it, without a rafter under every other block.
+  Its slope comes from the roof piece it joins or from C, and corners and ridges from its neighbours.
+- Realism stays through support: each covering reaches only so far from what holds it (thatch and bark a little, sod less and only on heavy frames), and a roof still falls when what holds it goes.
+- Rafters and beams stay, as the way to carry a roof across a wide room or set a steep pitch, which matches Block's rule that beams are "never the only way" to carry a span.
+- Keeps: materials, insulation, layers, sod over bark, spans, gravity, shelter classes.
+- Loses: the rule that every roof starts as a rafter frame.
+
+### Option C: B, plus full-block walls and one-click beams
+
+- Everything in B.
+- Full-block wall materials from the M5 plan placed like any block, with no direction or inset: wattle-and-daub blocks, wall logs, mud brick, turf; panels stay for doors, shutters, fences, weirs and thin walls.
+- A level beam in one click: it runs from the clicked spot in the direction you face to the next thing it can rest on, within its span; two clicks stay for rafters.
+- Keeps: everything B keeps.
+- Loses: some of the thin-panel look, and the most work of the three (new blocks need their art, and room checks, `BuildingJoins` and saves need care).
+
+### Recommendation
+
+Option B, built in order: A's previews and wall-line snapping first (the biggest felt change, with no rule changed), then roofing placed directly.
+Full-block walls (C's first half) are already in the M5 plan and can follow as their own branch whichever option is picked.
+Separately, the 48-click weave for every panel is the largest share of the work before anything is placed (question 2103).

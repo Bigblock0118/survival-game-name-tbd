@@ -8,6 +8,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Building pieces join their neighbours (asked for by Block, 2026-12-18; first draft, branch `claude/project-thread-ff28v5`):** wall, door and fence models fill their block, wall panels are stretched to posts and crossing walls and narrowed at outside corners so their frames line up, wall copies fill the eave and gable gaps under roofs (also under the eave piece at a gable's corner, and up to a ridge cap's slab), and ridge caps set below the roof edges get a saddle that closes the ridge, closed at its ends. Visual only. Block's answers to questions 580 to 582 are built: a wall strip between a door and a post beside it, fills under hip and valley corners, and stacked fills under steep roofs (fills also close post tops under the eaves)
 - **Roofs run on up to a bare ridge beam (asked for by Kyle, 2026-12-21; first draft):** the covering no longer stops a gap short of the beam, and two slopes that meet over it close the ridge without a cap (question 1810; `docs/design/beams-and-roofs.md`).
   Next (decided by Block, 2026-12-21, question 1810 (c); not built yet): the bare ridge stays closed, and a ridge cap adds a little on top, such as a little more insulation or slower wear.
+- **Simpler building (asked for by Block, 2026-12-22; review only, nothing decided):** Block finds building "overly complicated compared to other voxel games": walls, roofs and beams "were very difficult to place well".
+  He wants to "lean into Vintage Story inspiration while keeping our realism".
+  The review, with three options (placement aids; plus roofs placed the Vintage Story way; plus full-block walls and one-click beams), is [building-simplification](building-simplification.md); open questions 2100 to 2105.
 
 ## Plan
 
