@@ -31,5 +31,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-22, on a card): (a), the view sways and blurs a little while it lasts, on top of the sickness.** Not built yet.
 2028. **Should a hidden mushroom stand keep tall grass off its block all year?** Built: yes; every plant stand keeps its own block clear of tall grass, so a mushroom stand out of season leaves a small bare spot in a meadow.
      Options: (a) **let tall grass grow on a mushroom's block while nothing shows** (recommended: hides where they come up); (b) keep the spot clear, as built (like a fairy ring, a clue to where they grow).
+     **Answered by Block (2026-12-22, on a card): (a), tall grass grows on a mushroom's block while nothing shows.** Not built yet.
 2029. **More mushrooms later?** Built: the four pairs of question 2020 only.
      Options: (a) **honey fungus on stumps and dead logs, safe only cooked, beside the deadly funeral bell, with the tree regrowth work** (recommended); (b) puffballs and parasols on the meadow; (c) none for now.
