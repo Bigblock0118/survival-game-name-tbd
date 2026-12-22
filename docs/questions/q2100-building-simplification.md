@@ -23,6 +23,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2104. **What should C do?**
       It has six meanings by what is in hand (panel middle or flush, rafter pitch, roof corners, fitting stones, paint mark, snuffing a torch), and a fixed rafter pitch silently stops level beams until it is cycled back.
       Options: (a) **keep C, but show its current setting for the held item in the right-click line, and let a level end always make a beam whatever pitch is fixed** (recommended); (b) give building its own key for its settings; (c) keep it as it is.
+      **Answered by Block (2026-12-22, on a card): (a), keep C, show its current setting for the held item in the right-click line, and let a level end always make a beam whatever pitch is fixed.**
+      Built on 2026-12-22 (`CKeyHints`, `Beams.plan_to`; `docs/design/target-hints.md`, `docs/design/beams-and-roofs.md`).
 2105. **When should full-block wall materials come?**
       The M5 plan (decided by Block) lists logs, cut timber, sod, packed earth and rough stone placed as full blocks; today walls are mostly thin panels, and only cut sod, cut dirt and cells (dry stone, cob, loose earth) fill a whole block.
       Options: (a) **their own branch after the placement aids, starting with wattle-and-daub blocks and wall logs** (recommended); (b) with option (c) of question 2100 only; (c) later, after the copper age.
