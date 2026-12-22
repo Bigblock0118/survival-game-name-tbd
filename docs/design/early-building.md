@@ -67,7 +67,7 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 
 - Step 5 of the simpler building plan (Block, 2026-12-22, question 2100 option C; recipes decided by Block, 2026-12-22, question 2109 (a)): three wall blocks placed like any block, one right-click each, with no facing or inset (`docs/roadmap/building-simplification.md`).
 - Each is an item that places the shape `full_block` (a box filling the block): it seals and covers, carries what is set or laid on it (so `Roofs.is_wall_top` takes a roof on it), and comes back whole with hold E or taken down.
-- `log_block` (insulation 0.55): two wall logs, pegged one on the other; its own faces `log_block` and `log_block_top`, three round bark logs to a block (Block asked for a better face than the log wall's, 2026-12-22; versions a to c shown, a in for now).
+- `log_block` (insulation 0.55): two wall logs, pegged one on the other; its own faces `log_block` and `log_block_top`, three round bark logs to a block (Block asked for a better face than the log wall's, 2026-12-22; Block chose version a of three, 2026-12-22).
 - `wattle_daub_block` (0.65): two wattle panels a hand apart, packed and plastered with four daub; the daub face.
 - `mud_brick_block` (0.6): four mud bricks in two courses; faces `mud_brick` and `mud_brick_top`.
 - All three are steps recipes with no tool, so they are made in the hands (`HandAssembly`, hold R): the stock in one hand and a part it uses in the other.
