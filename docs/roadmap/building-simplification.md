@@ -129,11 +129,13 @@ Planned order, one pull request each:
    First draft built and merged with step 1 (pull request 474, `Shapes.line_from_neighbours`).
 3. Roofs placed directly, Vintage Story style, with rafters kept for wide rooms and steep pitches; automatic corners only if Block and Kyle agree (question 2102).
    Pieces go on at any pitch, C picking it (decided by Block, 2026-12-22, question 2106); until Kyle answers question 2102, Shift+C switches straight and corner (decided by Block, 2026-12-22, question 2108).
-   First draft built on branch `claude/project-thread-1sjgjy` (`Roofs.is_wall_top`, `slope_step`, `held`): a covering on a wall top starts a roof rising away from you, the top of a row takes the next piece up, and a piece holds within its covering's reach of a wall, post, beam or rafter.
+   First draft built and merged (pull request 483; `Roofs.is_wall_top`, `slope_step`, `held`): a covering on a wall top starts a roof rising away from you, the top of a row takes the next piece up, and a piece holds within its covering's reach of a wall, post, beam or rafter.
 4. Level beams in one click; two clicks stay for rafters.
    With the pitch on automatic, one right-click with a hewn beam lays it level to the next thing it can rest on; with a pitch fixed by C it is a two-click rafter, and rafter poles stay two clicks (decided by Block, 2026-12-22, question 2107).
    First draft built and merged (pull request 482, `Beams.plan_level`, shown by the place preview).
 5. Full-block wall materials (wattle-and-daub blocks, wall logs, mud brick, turf), each with its art (question 2105).
+   First draft built (recipes decided by Block, 2026-12-22, question 2109 (a); pull request 484): log, wattle-and-daub and mud-brick blocks made in the hands from wall logs, panels and daub, and sun-dried mud bricks, each placed in one click with no facing; turf is the sod block.
+   Art approved by Block (2026-12-22; the log block's face is version a of three he was shown).
 
 ### Recommendation given before the decision
 
