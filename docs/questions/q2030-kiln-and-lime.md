@@ -28,6 +28,7 @@ The design is in `docs/design/kiln-and-lime.md`.
 2036. **More walls that take limewash:** as built, limewash goes onto plastered wattle, plastered log walls and brick wall cells.
       Options: (a) keep as built; (b) also clay-packed dry stone and cob cells; (c) as (b), and lime plaster over a brick or dry stone wall as well.
       Recommended: (b), cheap and true to how cottages were whitened.
+      **Answered by Block (2026-12-22, on a card): (b), limewash also goes onto clay-packed dry stone and cob cells.** Not built yet.
 2037. **Bricks a wall takes:** one fired brick and one lime mortar lay one 0.5 m cell, so a whole 1 m block takes 8 bricks (24 fireclay) and 8 mortar.
       Options: (a) keep; (b) two cells a brick, as a cheaper first wall; (c) one mortar for every two cells.
       Recommended: (a) until a playtest.
