@@ -62,4 +62,6 @@ Add a target to `_targets` when you add a hint for something it doesn't cover ye
 
 A building piece or roof covering in hand answers the right-click line from the place preview before any other helper (`RmbHints.action` asks `HintCtx.ghost` first; the building review, Block, question 2100, 2026-12-22): "Place the wattle panel, flush, running east to west" when it can go, or the reason it can't, greyed.
 `Main._target_info` passes `Player.place_ghost()` to `HintCtx.look`; with no preview (the golden looks, or anything that isn't a building piece) the line is worked out as before.
+Whatever answers, the right-click line ends with what C is set to for the held item, such as "(C: flush)", "(C: rafter 1:1)", "(C: level beam)", "(C: 1:1 pitch)", "(C: fitted)" or the paint mark (Block, question 2104, 2026-12-22).
+`Main._target_info` passes `Player.c_settings()` to `HintCtx.look`, and `RmbHints.action` adds it through `CKeyHints.add_to`; `CKeyHints.text` follows the order of `Player._cycle_pitch`, so a new meaning of C goes in both.
 See `docs/design/walls-and-openings.md`.

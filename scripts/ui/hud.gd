@@ -39,7 +39,8 @@ Belt        tools hang on a worn belt (drag them onto its loops in
             or leather pouch on a loop holds small things
 Maps        hold R with a map in hand to mark what's around you;
             M reads it (click it to mark a named sign); a bark or
-            wooden slab map in the off-hand is a minimap;
+            wooden slab map in the map slot (F, or Tab) is a
+            minimap and stays with you when you die;
             Shift+R touches up a worn stone or bark map
 Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
@@ -522,7 +523,7 @@ func _build_messages() -> void:
 	_root.add_child(_msg_box)
 
 
-## The minimap, top right: a live map held in the off-hand (Maps).
+## The minimap, top right: a live map in the map slot (Maps).
 func _build_minimap() -> void:
 	_minimap = _panel(_root)
 	_minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -540,7 +541,7 @@ func _build_minimap() -> void:
 	_minimap.visible = false
 
 
-## Show the off-hand map ({} hides the minimap).
+## Show the map slot's map ({} hides the minimap).
 func set_minimap(v: Dictionary) -> void:
 	_minimap.visible = not v.is_empty()
 	if v.is_empty():

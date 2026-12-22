@@ -174,6 +174,9 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male") 
 			"hat":
 				if id == "fur_hat":
 					_fur_hat(torso, mat, fur_look(str(mats.get(slot, "")), FUR_LOOKS["beaver_hide"]))
+	# The map in the map slot hangs at the hip (Block, question 2145).
+	if str(worn.get("map", "")) != "":
+		_hip_map(hips, mat, str(worn["map"]))
 	return root
 
 
@@ -651,6 +654,39 @@ static func _belt(hips: Node3D, mat: Callable, id := "belt", hung: Array = []) -
 			var c: Array = GameData.item(tid).get("look", {}).get("color", [0.5, 0.45, 0.4])
 			var box := _box(hp, Vector3(0, -0.09, 0), Vector3(0.04, 0.16, 0.03), mat.call(["", Color(c[0], c[1], c[2]), Color(1, 1, 1)]))
 			box.name = "tool"
+
+
+## Where the map in the map slot hangs: the outside of the right hip, behind
+## the belt's right hang point, and how much smaller than in the hand.
+const HIP_MAP_AT := Vector3(-0.258, -0.03, -0.07)
+const HIP_MAP_SCALE := 0.72
+
+
+## The item id of the map in inv's map slot, or "" (what `worn["map"]` takes).
+static func hip_map_id(inv: Dictionary) -> String:
+	var st = Inventory.get_slot(inv, Inventory.MAP_SLOT)
+	return "" if st == null else str(st["item"])
+
+
+## The map in the map slot (Inventory.MAP_SLOT) hung at the right hip like a
+## belt tool, face out, on a short cord from the waist (Block, question 2145).
+## Drawn with or without a belt; the map's own model (MapModels) turned flat
+## against the thigh.
+static func _hip_map(hips: Node3D, mat: Callable, item_id: String) -> void:
+	var holder := _pivot(hips, "hip_map", HIP_MAP_AT)
+	_box(holder, Vector3(0.004, 0.047, 0), Vector3(0.008, 0.11, 0.012), mat.call(CORD)).name = "cord"
+	var m := MapModels.build(item_id, mat)
+	if m == null:
+		var c: Array = GameData.item(item_id).get("look", {}).get("color", [0.8, 0.75, 0.65])
+		_box(holder, Vector3(0, -0.08, 0), Vector3(0.008, 0.13, 0.17), mat.call(["", Color(c[0], c[1], c[2]), Color(1, 1, 1)])).name = "map"
+		return
+	# The model's face is +Z, tilted back to be read: stand it up and turn
+	# its face out to the right (-X), hanging a little forward.
+	m.rotation = Vector3(0, -PI * 0.5, 0.06)
+	m.scale = Vector3.ONE * HIP_MAP_SCALE
+	m.position = Vector3(0, -0.075, 0)
+	m.name = "map"
+	holder.add_child(m)
 
 
 # --- clothing (M4.1 hide work) ------------------------------------------------------

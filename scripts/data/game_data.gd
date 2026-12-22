@@ -1110,6 +1110,17 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for it in ((db.get("soil", {}) as Dictionary).get("farming", {}) as Dictionary).get("fertilizers", {}):
 		if not items.has(it):
 			errors.append("soil.json farming fertilizers: unknown item '%s'" % it)
+	# Three soil nutrients (Block, question 2211): every crop feeds on one of them.
+	var nkeys: Array = ((db.get("soil", {}) as Dictionary).get("nutrients", {}) as Dictionary).get("keys", [])
+	if nkeys.size() != 3:
+		errors.append("soil.json nutrients: keys must name three nutrients")
+	for sp in (db.get("plants", {}) as Dictionary).get("species", {}):
+		var crop: Dictionary = db["plants"]["species"][sp].get("crop", {})
+		if not crop.is_empty() and not nkeys.has(str(crop.get("feeds", ""))):
+			errors.append("plants.json %s crop: feeds must be one of %s" % [sp, str(nkeys)])
+		for nk in crop.get("fixes", {}):
+			if not nkeys.has(str(nk)):
+				errors.append("plants.json %s crop: fixes names an unknown nutrient '%s'" % [sp, nk])
 	for tk in an.get("traps", {}):
 		for sp in an["traps"][tk].get("live_young", []):
 			if not hb.get("young", {}).has(sp):
@@ -1236,6 +1247,10 @@ static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 	for kind in mp.get("marks", {}):
 		if not (mp.get("signs", {}) as Dictionary).has(str(mp["marks"][kind])):
 			errors.append("maps.json marks %s: '%s' is not a sign" % [kind, mp["marks"][kind]])
+	var autos: Dictionary = (mp.get("settings", {}) as Dictionary).get("auto_signs", {})
+	for kind in autos:
+		if not (mp.get("signs", {}) as Dictionary).has(str(autos[kind].get("icon", ""))) or str(autos[kind].get("name", "")) == "":
+			errors.append("maps.json settings auto_signs %s: needs a name and an icon that is a sign" % kind)
 
 
 ## Ambient sound (data/sound.json): every named sound file exists and the
@@ -1735,6 +1750,11 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		_err.call(w, "leaches_into must name an item, with leach_h > 0 (game hours in a tub set in the stream)")
 	if d.has("boil_minutes") and float(d["boil_minutes"]) <= 0.0:
 		_err.call(w, "boil_minutes must be above 0")
+	if d.has("greenware"):
+		var g: Dictionary = d["greenware"]
+		var to := str(g.get("fires_into", g.get("dries_into", "")))
+		if not (db["items"] as Dictionary).has(to):
+			_err.call(w, "greenware needs fires_into (fired in a pit or kiln) or dries_into (sun-dried), naming an item")
 	if d.has("dries_into") and (not (db["items"] as Dictionary).has(d["dries_into"]) or float(d.get("dry_h", 0.0)) <= 0.0):
 		_err.call(w, "dries_into must name an item, with dry_h > 0 (game hours on a drying rack)")
 	if d.has("smokes_into") and (not (db["items"] as Dictionary).has(d["smokes_into"]) or float(d.get("smoke_h", 0.0)) <= 0.0 or not (d.has("dries_into") or d.has("spoil"))):

@@ -90,6 +90,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world.on_filled = func(cc: Vector2i) -> void: Trails.restamp(self, cc)
 	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
 	warmth_sources["cave"] = func(pid: int) -> float: return Caves.warmth_for(self, pid)
+	inventory_changed.connect(func(pid: int) -> void: Maps.fill_found(self, pid))   # old maps found at camps
 
 
 func add_player(id: int, pos: Vector3) -> void:
@@ -1004,6 +1005,9 @@ func from_save(d: Dictionary) -> void:
 	OneLife.from_save(self, d.get("one_life"))
 	world.take_edits()
 	_settle_next = {}
+	for p in players.values() + away.values():
+		if p is Dictionary and (p as Dictionary).get("inv") is Dictionary:
+			Inventory.ensure_areas(p["inv"])   # the map slot, in saves from before it (no save version bump)
 	for pid in players:
 		players[pid]["last_swing"] = -100000
 		players[pid]["last_sip"] = -100000

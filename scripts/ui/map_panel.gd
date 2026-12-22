@@ -1,6 +1,6 @@
 class_name MapPanel
 extends PanelContainer
-## The map screen (M): the map in hand, or else the one in the off-hand,
+## The map screen (M): the map in hand, or else the one in the map slot,
 ## drawn large by MapCanvas. Pages turn by hand (buttons, or [ and ]), and a
 ## page can be named. A map not held as a live minimap shows where you were
 ## when you last marked it (hold R). Click a spot to mark a named sign there
@@ -80,7 +80,7 @@ func setup(a: GameAuthority) -> void:
 	_info.custom_minimum_size = Vector2(520, 0)
 	box.add_child(_info)
 	var hint := Label.new()
-	hint.text = "Hold R with the map in hand to mark it (Shift+R touches it up)  ·  click the map to mark a sign  ·  F holds it in the off-hand  ·  [ ] turn pages  ·  M / Esc closes"
+	hint.text = "Hold R with the map in hand to mark it (Shift+R touches it up)  ·  click the map to mark a sign  ·  F puts a bark or slab map in the map slot  ·  [ ] turn pages  ·  M / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	box.add_child(hint)
@@ -102,6 +102,8 @@ func _build_sign_row(box: VBoxContainer) -> void:
 	var ink: Color = MapCanvas.INK[2]
 	var surf := MapSurface.surf_color(2)
 	for sid in MapSigns.ids():
+		if MapSigns.auto_only(str(sid)):
+			continue   # only the map marks these itself (where you fell)
 		var b := Button.new()
 		b.toggle_mode = true
 		b.button_group = group
@@ -250,7 +252,7 @@ func refresh() -> void:
 	_canvas.show_view(v)
 	_show_sign_row()
 	var st = Inventory.get_slot(authority.inventory(pid), addr)
-	_title.text = "%s%s" % [Inventory.label(st), "  (off-hand)" if addr == Hands.OFFHAND else ""]
+	_title.text = "%s%s" % [Inventory.label(st), "  (map slot)" if addr == Inventory.MAP_SLOT else ""]
 	_pages.visible = int(v["pages"]) > 1
 	_page_label.text = "Page %d of %d" % [int(v["page"]) + 1, int(v["pages"])]
 	if not _name.has_focus():
@@ -262,14 +264,14 @@ func refresh() -> void:
 			(", %d faded away" % int(v["faded"])) if int(v["faded"]) > 0 else ""])
 		for ar in v["arrows"]:
 			if int(ar["pid"]) == pid:
-				lines.append("Your arrow: %s." % ("live, held in the off-hand" if bool(ar["now"]) else "where you were %s ago (hold R to mark where you are now)" % Fires.game_time(float(ar["age_h"]))))
+				lines.append("Your arrow: %s." % ("live, from your map slot" if bool(ar["now"]) else "where you were %s ago (hold R to mark where you are now)" % Fires.game_time(float(ar["age_h"]))))
 	var recs: Array = v["records"]
 	var shows := PackedStringArray()
 	for r in recs:
 		shows.append({"water": "water", "rock": "bare rock", "hills": "hills", "forest": "forest", "marks": "your fires, storage and traps", "trails": "worn trails"}[r])
 	lines.append("Shows " + ", ".join(shows) + ".")
 	if float(v.get("wear", 0.0)) > 0.01:
-		lines.append("Worn with age: quality %d of the %d it was made at. Hold Shift+R with it in hand to touch it up." % [roundi(float(v["q"])), roundi(float(v["q_made"]))])
+		lines.append("Worn with age: quality %d of the %d it was made at. Hold Shift+R (with it in hand or in your map slot) to touch it up." % [roundi(float(v["q"])), roundi(float(v["q_made"]))])
 	_info.text = "\n".join(lines)
 
 
@@ -279,7 +281,7 @@ func _process(delta: float) -> void:
 	_accum += delta
 	if _accum >= 0.25:
 		_accum = 0.0
-		if addr == Hands.OFFHAND:
+		if addr == Inventory.MAP_SLOT:
 			refresh()
 
 

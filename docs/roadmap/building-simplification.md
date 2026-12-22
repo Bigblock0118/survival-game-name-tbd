@@ -4,7 +4,7 @@ Asked for by Block (2026-12-22): "Building mechanics are overly complicated comp
 He added: "Walls roofs and beams were very difficult to place well", and "I want to lean into Vintage Story inspiration while keeping our realism."
 This file reviews how building works on main (`a68dd30`) and offers three ways to make it simpler.
 **Decided by Block (2026-12-22, question 2100): option C**, placement aids, roofs placed the Vintage Story way, full-block wall materials and level beams in one click (section 4).
-Block also answered question 2101 (walls continue their line) and question 2103 (one weave makes 4 wattle panels, built); the other choices are open questions 2102, 2104 and 2105 (`docs/questions/q2100-building-simplification.md`).
+Block also answered question 2101 (walls continue their line) and question 2103 (one weave makes 4 wattle panels, built); question 2104 (keep C, show its setting in the right-click line, a level end always a beam) was answered (a) by Block and built; the other choices are open questions 2102 and 2105 (`docs/questions/q2100-building-simplification.md`).
 
 ## 1. What a player has to know to put up a hut today
 
@@ -124,12 +124,19 @@ Block chose option C (2026-12-22, question 2100).
 Planned order, one pull request each:
 
 1. Previews and reasons: a green or red see-through copy of every wall piece, door and covering, with the reason in the crosshair box before the click.
-   First draft built on branch `claude/project-thread-1sjgjy` (second pull request; `PlaceGhost`, `Shapes.plan`, `Roofs.plan_lay`): an outline of the piece's boxes rather than a solid see-through model.
+   First draft built and merged (pull request 474; `PlaceGhost`, `Shapes.plan`, `Roofs.plan_lay`): an outline of the piece's boxes rather than a solid see-through model.
 2. Wall pieces continuing the line beside them, copying the direction and middle or flush of the panel, door or post next to it; where you stand decides only a lone first panel (decided by Block, 2026-12-22, question 2101).
-   First draft built on the same branch and pull request as step 1 (`Shapes.line_from_neighbours`).
+   First draft built and merged with step 1 (pull request 474, `Shapes.line_from_neighbours`).
 3. Roofs placed directly, Vintage Story style, with rafters kept for wide rooms and steep pitches; automatic corners only if Block and Kyle agree (question 2102).
+   Pieces go on at any pitch, C picking it (decided by Block, 2026-12-22, question 2106); until Kyle answers question 2102, Shift+C switches straight and corner (decided by Block, 2026-12-22, question 2108).
+   First draft built and merged (pull request 483; `Roofs.is_wall_top`, `slope_step`, `held`): a covering on a wall top starts a roof rising away from you, the top of a row takes the next piece up, and a piece holds within its covering's reach of a wall, post, beam or rafter.
 4. Level beams in one click; two clicks stay for rafters.
+   With the pitch on automatic, one right-click with a hewn beam lays it level to the next thing it can rest on; with a pitch fixed by C it is a two-click rafter, and rafter poles stay two clicks (decided by Block, 2026-12-22, question 2107).
+   A run ended level with its start is a beam whatever pitch C fixed, and the right-click line ends with what C is set to for the held item, such as "(C: rafter 1:1)" or "(C: flush)" (decided by Block, 2026-12-22, question 2104; built).
+   First draft built and merged (pull request 482, `Beams.plan_level`, shown by the place preview).
 5. Full-block wall materials (wattle-and-daub blocks, wall logs, mud brick, turf), each with its art (question 2105).
+   First draft built (recipes decided by Block, 2026-12-22, question 2109 (a); pull request 484): log, wattle-and-daub and mud-brick blocks made in the hands from wall logs, panels and daub, and sun-dried mud bricks, each placed in one click with no facing; turf is the sod block.
+   Art approved by Block (2026-12-22; the log block's face is version a of three he was shown).
 
 ### Recommendation given before the decision
 

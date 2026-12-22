@@ -85,6 +85,14 @@ when this file and they disagree, they win. Keep this file in step with them
 - Game numbers live in `data/*.json`, validated at startup by `GameData`
   (`scripts/data/game_data.gd`). Renaming a key, item id or recipe id means
   updating every use and the validation in the same change.
+  Never use a key twice in one JSON object (Godot keeps the last without a
+  word): CI checks it, and so does `python3 .github/scripts/data_keys.py`.
+- If you change what the world generates (terrain, water, rock, where plants,
+  trees or items are placed, a new generated species), the smoke step
+  `smoke_gen_fingerprint` fails: bump `SaveSystem.VERSION`, then write
+  `tests/golden/generation.txt` again with
+  `-- --only=smoke_gen_fingerprint --write-generation-golden` and commit it.
+  Do the same after any other `SaveSystem.VERSION` bump.
 
 ## Keep frames short (no hitches)
 
@@ -138,6 +146,10 @@ when this file and they disagree, they win. Keep this file in step with them
   branch, merged by pull request after review. The git hooks in `.githooks`
   refuse these; never get round them (`--no-verify`, `git -c`, changing
   `core.hooksPath`) and never change `git config --global`.
+- Claude Code and Codex both work here (`AGENTS.md`). Before starting, list
+  the open pull requests: they are the list of who is working on what. Don't
+  touch another agent's open branch or its lines. Call something built only
+  once it is on `main`; a branch is "partly built" with its next step.
 - Before fixing a bug, confirm the cause: grep for the function you think is
   missing or wrong (`git grep -n "func color" -- scripts`). A fix built on a
   wrong guess broke `main` once (a duplicate `GameData.color` with a parse
