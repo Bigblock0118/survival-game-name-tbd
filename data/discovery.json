@@ -81,6 +81,7 @@
     "wet_m": 3.0,
     "glint_max": 24,
     "needs": "%s needs %s.",
+    "needs_many": "%d %s take %s.",
     "missing": "Still to find: %s."
   },
   "journal": {
