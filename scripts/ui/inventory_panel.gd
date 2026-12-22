@@ -16,6 +16,9 @@ var pid := 1
 var hovered := ""
 var _slots := {}            # addr -> ItemSlot
 var _back: ItemSlot
+var _set_back_down: Button
+var _back_placement: Label
+var _basket_tip_seen := false
 var _pack_grid: GridContainer
 var _pack_title: Label
 var _pouch_grid: GridContainer   # slots of the pouches on the belt (Block, Q45)
@@ -160,6 +163,17 @@ func setup(a: GameAuthority, p: Player) -> void:
 	back_col.add_child(_caption("Back"))
 	_back = _new_slot("back:0")
 	back_col.add_child(_back)
+	_set_back_down = Button.new()
+	_set_back_down.text = "Set it down"
+	_set_back_down.tooltip_text = "Aim at clear ground before opening inventory. Place your back container there with everything inside."
+	_set_back_down.focus_mode = Control.FOCUS_NONE
+	_set_back_down.pressed.connect(_on_set_back_down)
+	back_col.add_child(_set_back_down)
+	_back_placement = Label.new()
+	_back_placement.add_theme_font_size_override("font_size", 12)
+	_back_placement.custom_minimum_size.x = 108
+	_back_placement.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	back_col.add_child(_back_placement)
 	var off_col := VBoxContainer.new()
 	back_row.add_child(off_col)
 	off_col.add_child(_caption("Off-hand (F)"))
@@ -252,12 +266,36 @@ func _new_slot(addr: String, hint := "") -> ItemSlot:
 	return s
 
 
-func _on_inventory_changed(_id: int) -> void:
+func _on_inventory_changed(id: int) -> void:
+	if id == pid:
+		_basket_tip()
+	# Another player may have changed the store we are looking at.
 	if visible:
 		refresh()
 
 
+func _basket_tip() -> void:
+	if _basket_tip_seen or not is_instance_valid(player) or not authority.players.has(pid):
+		return
+	var st = Inventory.get_slot(authority.inventory(pid), "back:0")
+	if st != null and Storage.is_placeable(str(st["item"])):
+		_basket_tip_seen = true
+		authority.feedback.emit(pid, "Your back container can be camp storage: aim at clear ground, open Tab and press Set it down.")
+
+
+func _on_set_back_down() -> void:
+	if not is_instance_valid(player):
+		return   # An inventory can be inspected without a world camera.
+	# The aim stays in the world while Tab is open. The same request already
+	# forwards to the host; only the source address is different.
+	var res := authority.request_place(pid, "back:0", player.target.duplicate())
+	if not res.get("ok", false) and not res.get("pending", false):
+		_back_placement.text = str(res.get("reason", "Cannot set it down here."))
+	refresh()
+
+
 func open() -> void:
+	_basket_tip()
 	refresh()
 	visible = true
 	size = get_combined_minimum_size()
@@ -295,6 +333,14 @@ func _on_take_up() -> void:
 func refresh() -> void:
 	var inv := authority.inventory_view(pid)
 	_refresh_store(inv)
+	var worn = Inventory.get_slot(inv, "back:0")
+	var can_place: bool = is_instance_valid(player) and worn != null and Storage.is_placeable(str(worn["item"]))
+	_set_back_down.visible = can_place
+	_back_placement.visible = can_place
+	if can_place:
+		var why := Storage.placement_refusal(authority, pid, str(worn["item"]), player.target)
+		_back_placement.text = "Places at your aim" if why == "" else why
+		_set_back_down.tooltip_text = "Place your back container at your aim with everything inside." if why == "" else why
 	# Basket slots depend on what is worn.
 	var n := Inventory.pack(inv).size()
 	var have := _pack_grid.get_child_count()

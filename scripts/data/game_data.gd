@@ -1028,6 +1028,22 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("%s: unknown carcass '%s'" % [w, d.get("carcass", "")])
 		if (d.get("active", []) as Array).size() != 2 or (d.get("size", []) as Array).size() != 3:
 			errors.append("%s: needs active [from, to] and size [l, h, w]" % w)
+	# Game and fish stocks (WildStocks, question 2210): each species in one group at most.
+	var stocks: Dictionary = an.get("stocks", {})
+	if float(stocks.get("cell_m", 0.0)) <= 0.0:
+		errors.append("animals.json stocks: cell_m must be above 0")
+	var grouped := {}
+	for g in stocks.get("groups", {}):
+		var gd: Dictionary = stocks["groups"][g]
+		var w := "animals.json stocks %s" % g
+		if float(gd.get("take", 0.0)) <= 0.0 or float(gd.get("recover_days", 0.0)) <= 0.0:
+			errors.append("%s: take and recover_days must be above 0" % w)
+		for sp in gd.get("species", []):
+			if not an.get("species", {}).has(sp):
+				errors.append("%s: unknown species '%s'" % [w, sp])
+			elif grouped.has(sp):
+				errors.append("%s: '%s' is already in group %s" % [w, sp, grouped[sp]])
+			grouped[sp] = g
 	for c in carc:
 		var w := "animals.json carcass %s" % c
 		if not items.has(carc[c].get("spoils_as", "")):

@@ -197,7 +197,7 @@ Rain comes with weather.)
   **Decided (Block, 2026-12-22, question 2301):** embers last 3 game hours (4.5 on shale paving, 6 on fireclay bricks), and holding left mouse with the wooden spade on embers with ash in the pit banks them: banked embers keep 8 game hours, give about a tenth of a fire's warmth and almost no light, and dry wood put on brings the fire back with no drilling.
   **Decided (Block, 2026-12-22, question 2302):** the fire shows its fuel: the wood drawn in it shrinks as it burns (three looks), its flames and light drop for the last 15 game minutes, players within 12 m are told "The fire is burning low" at 15 game minutes left, and the target box counts wood waiting, says when wind burns it faster, gives the wood's weight and the right embers time on a hearth.
   **Decided (Block, 2026-12-22, question 2303):** Shift with right-click puts the whole stack in hand on a fire; a plain right-click still adds one piece.
-  **Built (first draft) on branch `claude/project-thread-7f3d19`, pull request 495:** all four, with smoke checks in `tests/smoke_fire_upkeep.gd`; design in `docs/design/fire.md`.
+  **Built (first draft on main, pull request 495):** all four, with smoke checks in `tests/smoke_fire_upkeep.gd`; design in `docs/design/fire.md`.
   Questions 2300 to 2303 (`docs/questions/q2300-fire-upkeep.md`) are all answered.
 - **Flint and pyrite sparks (decided by Block, 2026-12-16):** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou.
   Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops).

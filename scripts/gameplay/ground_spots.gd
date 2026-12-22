@@ -214,8 +214,12 @@ static func set_down(a: GameAuthority, pid: int, addr: String, count: int, at: V
 	if placed <= 0:
 		return a._fail(pid, "No room to set it down there.")
 	a.inventory_changed.emit(pid)
-	if left > 0:
-		a.feedback.emit(pid, "Set down %d; the rest doesn't fit there." % placed)
+	var message := "Set down %d; the rest doesn't fit there." % placed if left > 0 else ""
+	var dropped := a.entities.get_entity(first)
+	if not dropped.is_empty() and Storage.is_placeable(str(dropped.get("item", ""))):
+		message = (message + " " if message != "" else "") + "Dropped as an item. For openable storage, pick it up, then use right mouse on clear ground (or Tab: Set it down if worn)."
+	if message != "":
+		a.feedback.emit(pid, message)
 	return {"ok": true, "action": "drop", "id": first, "count": placed, "partial": left > 0}
 
 

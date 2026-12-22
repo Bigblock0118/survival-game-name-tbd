@@ -214,7 +214,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		if in_water(e["kind"]) and Ice.trap_frozen(a, e, float(e["rolled_h"])):
 			continue   # frozen in: no catch this hour (question 126)
 		var k := 0
-		var odds := odds_now(e, catch)
+		var odds := WildStocks.scaled_odds(a, odds_now(e, catch), e["pos"])   # fished or trapped out (question 2210)
 		for sp in odds:
 			k += 1
 			if not Animals.active(sp, fmod(float(hour), 24.0)) or not lives_here(a, sp, e["pos"]):
@@ -648,6 +648,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		e["catch"] = ""
 		e["rolled_h"] = a.clock.hours
 		a.entities.changed(id)
+		WildStocks.take(a, lsp, e["pos"], 1, young, pid)
 		Ownership.tell_owner(a, e, pid, "took the live %s out of your %s." % [ItemDefs.item_name(got["item"]).to_lower(), nm])
 		a.feedback.emit(pid, "The %s holds a %s, alive. Let it out in a pen (right-click the ground inside it).  It's set again." % [nm, ItemDefs.item_name(got["item"]).to_lower()])
 		return {"ok": true, "action": "take_live", "species": lsp, "item": got["item"]}
@@ -667,6 +668,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 			cids.append(a.entities.add(c, true))
 		e["catch"] = ""
 		e["rolled_h"] = a.clock.hours
+		WildStocks.take(a, sp, e["pos"], n)
 		var res := {"ok": true, "action": "take_catch", "species": sp, "carcass": cids[0], "carcasses": cids}
 		var msg := "The %s caught a %s. Butcher it with a sharp edge." % [nm, Animals.name_of({"species": sp}).to_lower()]
 		if n > 1:
@@ -691,6 +693,9 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 			msg += "  It's set again."
 			a.entities.changed(id)
 		a.feedback.emit(pid, msg)
+		var thin := WildStocks.band_text(WildStocks.group_of(sp), WildStocks.level_for(a, sp, e["pos"]))
+		if thin != "":
+			a.feedback.emit(pid, thin)   # a place trapped or fished hard (question 2210)
 		Ownership.tell_owner(a, e, pid, "emptied your %s: %s." % [nm, Animals.name_of({"species": sp}).to_lower() if n == 1 else "%d %s" % [n, Animals.name_of({"species": sp}).to_lower()]])
 		return res
 	if is_sprung(e):

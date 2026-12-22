@@ -15,7 +15,9 @@ const SCENE := "res://scenes/start_menu.tscn"
 var change_scene := true
 var started := {}          # the last launch asked for: {"world", "load", "seed"} or {"join": ...}
 var options: OptionsPanel
-var page := ""             # "main", "new", "load", "join" or "options"
+var page := ""             # "main", "new", "load", "join", "update" or "options"
+var updates: UpdateCheck   # the Update button's check and download (GameUpdate)
+var _update_line: Label = null   # the download's progress on the Update page
 
 var _title: Control   # the logo picture, or the name as text without it
 var _panel: PanelContainer
@@ -73,6 +75,9 @@ func _ready() -> void:
 		_notice.text = str(nl["notice"])
 		NetSession.set_launch(nl.merged({"notice": ""}, true))
 	show_page("main")
+	# A copy that can update itself looks once when the start screen opens.
+	if change_scene and DisplayServer.get_name() != "headless" and GameUpdate.current_mode() in ["source", "release"]:
+		updates.check()
 	# `-- --join=ADDRESS` on the command line goes straight into the game.
 	if nl["mode"] == "join" and not Engine.has_meta("net_launch") and change_scene:
 		_start({"join": nl})
@@ -145,6 +150,9 @@ func _place_pan() -> void:
 
 
 func _process(delta: float) -> void:
+	if _update_line != null and is_instance_valid(_update_line) and updates.state == "downloading":
+		var p := updates.progress_mb()
+		_update_line.text = "Downloading: %.0f MB%s" % [p.x, " of %.0f MB" % p.y if p.y > 0.0 else ""]
 	if _pan != null:
 		_pan_t += delta
 		_place_pan()
@@ -220,6 +228,10 @@ func _build() -> void:
 	options = OptionsPanel.new()
 	options.closed.connect(func(): show_page("main"))
 	add_child(options)
+	updates = UpdateCheck.new()
+	updates.name = "Updates"
+	updates.changed.connect(_on_update_changed)
+	add_child(updates)
 
 
 ## The game's name, from the project settings (also the window title).
@@ -257,6 +269,8 @@ func show_page(p: String) -> void:
 			_load_page()
 		"join":
 			_join_page()
+		"update":
+			_update_page()
 
 
 func _main_page() -> void:
@@ -271,7 +285,48 @@ func _main_page() -> void:
 	ld.disabled = SaveSlots.list().is_empty()
 	_button("Join a co-op game", func(): show_page("join"))
 	_button("Options", func(): show_page("options"))
+	_button(update_button_text(updates.state), func(): show_page("update")).name = "Update"
 	_button("Quit", func(): get_tree().quit())
+
+
+## The main page's Update button, which says when a newer version is found.
+static func update_button_text(state: String) -> String:
+	match state:
+		"available":
+			return "Update: a new version is out"
+		"downloading":
+			return "Update: downloading ..."
+		"ready":
+			return "Update: ready to install"
+	return "Update"
+
+
+## The Update page (Kyle, 2026-12-22): what this copy is, whether a newer one
+## is out and what it changes, and the buttons to get it (GameUpdate).
+func _update_page() -> void:
+	_heading("Update")
+	if updates.state == "idle":
+		updates.check.call_deferred()   # it redraws this page when it starts
+	_update_line = null
+	for t in updates.describe(SaveSystem.VERSION):
+		var l := _note(t)
+		if t.begins_with("Downloading"):
+			_update_line = l
+	var row := _row()
+	match updates.state:
+		"available":
+			if updates.can_install():
+				_button("Download update", func(): updates.download(), row).name = "Download"
+		"ready":
+			_button("Restart and install", func(): updates.install(get_tree()), row).name = "Install"
+	if not updates.busy() and updates.state != "ready":
+		_button("Check again", func(): updates.check(), row).name = "CheckAgain"
+	_button("Back", func(): show_page("main"), row)
+
+
+func _on_update_changed() -> void:
+	if page == "update" or page == "main":
+		show_page(page)
 
 
 func _new_page() -> void:
