@@ -14,6 +14,7 @@ The messages now say what to check (`JoinHelp`, `docs/design/coop.md`); these ar
 2081. **The Host address box starts at `127.0.0.1`**, which is the joining player's own computer, so a player who doesn't change it can't join anyone.
      (a) Start it empty, or with the last address joined, and say "type the host's address" if Join is pressed with it empty (recommended).
      (b) Leave it: the failed join now says that address is this computer.
+     **Answered by Block (2026-12-22, on a card): (a), the box starts empty or with the last address joined, and Join with it empty says to type the host's address.** Not built yet.
 2082. **An address typed with its port (`81.2.69.160:7777`)** fails now, with a message to put the port in the Port box.
      (a) Read the port from the address when it has one (recommended).
      (b) Leave it to the message.
