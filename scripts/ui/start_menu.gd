@@ -424,7 +424,10 @@ func _join_page() -> void:
 	var nl := NetSession.launch()
 	var nm := _field("Your name", str(nl.get("name", "Player")))
 	nm.max_length = 24
-	var addr := _field("Host address", str(nl.get("address", "127.0.0.1")))
+	# Starts with the last address joined, never 127.0.0.1 (Block, question 2081).
+	var addr := _field("Host address", str(nl.get("address", CoopPrefs.last_address())))
+	addr.name = "Address"
+	addr.placeholder_text = "the host's IP address"
 	var prow := _row()
 	var pl := Label.new()
 	pl.text = "Port"
@@ -436,11 +439,20 @@ func _join_page() -> void:
 	port.value = int(nl.get("port", NetSession.DEFAULT_PORT))
 	prow.add_child(port)
 	_note("The host plays and saves the world; you join it as you are in their save.")
-	_note("Host address: the host's public IP over the internet, or their home network address (like 192.168.1.20) in the same house. 127.0.0.1 is this computer. The host forwards UDP port %d on their router." % NetSession.DEFAULT_PORT)
+	_note("Host address: the host's public IP over the internet, or their home network address (like 192.168.1.20) in the same house. A port typed after it (81.2.69.160:7777) is used instead of the Port box. The host's game opens UDP port %d on their router itself when the router allows it (UPnP); otherwise the host forwards it there." % NetSession.DEFAULT_PORT)
+	var ask := _note("")
+	ask.name = "JoinAsk"
+	ask.add_theme_color_override("font_color", UiStyle.TEXT)
 	var row := _row()
 	var go := func() -> void:
+		var a := addr.text.strip_edges()
+		if a == "":   # Join with no address asks for one (question 2081)
+			ask.text = JoinHelp.failed("", int(port.value))
+			if addr.is_inside_tree():
+				addr.grab_focus()
+			return
 		var n := nm.text.strip_edges()
-		join_game(addr.text.strip_edges(), int(port.value), n if n != "" else "Player")
+		join_game(a, int(port.value), n if n != "" else "Player")
 	_button("Join", go, row).name = "Join"
 	_button("Back", func(): show_page("main"), row)
 
@@ -485,7 +497,7 @@ func _start(l: Dictionary) -> void:
 		SaveSlots.set_launch(l)
 		var nl := NetSession.launch()
 		if host_on:
-			NetSession.set_launch(nl.merged({"mode": "host", "port": host_port, "name": host_name}, true))
+			NetSession.set_launch(nl.merged({"mode": "host", "port": host_port, "name": host_name, "upnp": CoopPrefs.upnp()}, true))
 		elif nl["mode"] != "":
 			NetSession.set_launch(nl.merged({"mode": ""}, true))
 	if not change_scene:
@@ -560,9 +572,19 @@ func _host_rows() -> void:
 	port.value = host_port
 	port.value_changed.connect(func(v: float): host_port = int(v))
 	r.add_child(port)
+	# Ask the router to open the port while hosting (UPnP; Block, question 2080).
+	var up := CheckBox.new()
+	up.name = "Upnp"
+	up.text = "Open the port on my router (UPnP)"
+	up.tooltip_text = "Ask your home router to forward the port to this PC while you host, so players over the internet can join without router settings."
+	up.button_pressed = CoopPrefs.upnp()
+	up.visible = host_on
+	up.toggled.connect(func(on: bool): CoopPrefs.set_upnp(on, change_scene))   # the smoke test leaves the settings file alone
+	_box.add_child(up)
 	sw.toggled.connect(func(on: bool):
 		host_on = on
-		r.visible = on)
+		r.visible = on
+		up.visible = on)
 
 ## Focus a field once it is on screen (not if its page was already left).
 func _focus_later(c: Control) -> void:
