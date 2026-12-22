@@ -19,7 +19,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
   **Crop rotation and weeds (decided by Block, question 2211, 2026-12-22: three nutrients plus weeds):** a plot's one nutrient number becomes three soil nutrients, after Vintage Story.
   Each crop draws mostly on one of them; fallow and manure put them back, and peas or other legumes restore one when they come.
   Weeds sprout on a sown plot over days, seeded from wild ground nearby, and slow the crop until pulled by hand or hoed.
-  Not built yet: it needs its own branch (from the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`).
+  First draft built (PR 494, merged 2026-12-22): see "Three soil nutrients, crop rotation and weeds" below and `docs/design/farming.md`.
   **Wild grains domesticated by saving seed (decided by Block, question 2215, 2026-12-22: over generations):** seed kept from the best-grown plots carries a line value that rises a little with each sowing.
   As it rises, fewer ears fall off and yields go up; past a threshold the seed becomes the domestic crop (wild einkorn to emmer, wild barley to domestic barley).
   Not built yet: it needs its own branch.
@@ -58,7 +58,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
     Fertilizers can now each fade at their own pace (`data/soil.json` "fertilizers": a number, or `add` and `half_h`): wood ash adds 0.15 fading by half in 20 game days, manure 0.25 in 50, compost 0.2 in 40; a plot keeps the mix (`fert_half`).
     Still not built: rain watering plots.
     Open: questions 127, 422 and 423.
-  - **Three soil nutrients, crop rotation and weeds, first draft built (Block, question 2211, 2026-12-22: three nutrients plus weeds), branch `claude/project-thread-azk1da`:** a plot keeps nitrogen, phosphorus and potassium; each crop feeds mostly on one (grain and nettles nitrogen, flax and dandelions potassium, ramps phosphorus) and its harvest takes most from that one; they come back toward the soil's own level, fastest while the plot lies fallow; fertilizers feed them in their own mix (wood ash potassium, manure nitrogen, bone meal phosphorus, compost all three).
+  - **Three soil nutrients, crop rotation and weeds, first draft built (Block, question 2211, 2026-12-22: three nutrients plus weeds), PR 494, merged 2026-12-22:** a plot keeps nitrogen, phosphorus and potassium; each crop feeds mostly on one (grain and nettles nitrogen, flax and dandelions potassium, ramps phosphorus) and its harvest takes most from that one; they come back toward the soil's own level, fastest while the plot lies fallow; fertilizers feed them in their own mix (wood ash potassium, manure nitrogen, bone meal phosphorus, compost all three).
     Weeds come up on a sown plot over days, faster with wild grass round it, slow the crop, and are pulled with E or hoed with a till tool.
     Design: `docs/design/farming.md` (`SoilNutrients`, `Weeds`).
     Legumes (peas) give a nutrient back through a `fixes` hook when they come; no species uses it yet.
