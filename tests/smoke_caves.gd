@@ -217,7 +217,6 @@ static func _water(t, w: VoxelWorld, gen: WorldGenerator) -> void:
 	var pools := 0
 	var leaks := 0
 	var mismatch := 0
-	var filled_ok := 0
 	var sample := Vector3i(0, -1, 0)
 	for cc in w.columns:
 		var col: Array = w.columns[cc]

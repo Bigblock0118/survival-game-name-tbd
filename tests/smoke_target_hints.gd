@@ -92,6 +92,13 @@ static func render(t, site: Vector3i, info_fn: Callable) -> Array:
 	# The same meters whichever steps ran before (water and exhaustion show in the box).
 	var saved_vitals: Dictionary = t.authority.players[1]["vitals"]
 	t.authority.players[1]["vitals"] = Survival.new_vitals()
+	# The "(likely: ...)" guess on the right-click line follows the player's last
+	# craft choice per item, so start with none, whatever earlier steps crafted
+	# (a crude stone map chosen earlier in its shard made the step pass only
+	# after its neighbours once the rubbing stone recipe came in).
+	var p1: Dictionary = t.authority.players[1]
+	var saved_picks = p1[CraftChoices.LAST_KEY] if p1.has(CraftChoices.LAST_KEY) else null
+	p1.erase(CraftChoices.LAST_KEY)
 	t.clock.hours = 100.0
 	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
 	var made: Array[int] = []
@@ -134,6 +141,9 @@ static func render(t, site: Vector3i, info_fn: Callable) -> Array:
 	t.clock.hours = saved_hours
 	t.authority.survival_frozen = saved_survival
 	t.authority.players[1]["vitals"] = saved_vitals
+	p1.erase(CraftChoices.LAST_KEY)
+	if saved_picks != null:
+		p1[CraftChoices.LAST_KEY] = saved_picks
 	t._stand(saved_pos)
 	return out
 

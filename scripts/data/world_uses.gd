@@ -69,6 +69,11 @@ static func leads(iid: String, linker := Callable()) -> Array[Dictionary]:
 			if not also.is_empty():
 				what += " and " + " and ".join(also)
 			out.append({"name": ItemDefs.item_name(mk).to_lower(), "text": str(pk[1]) % what})
+	# Drawn out under a trip hammer (Machines; Block, question 1901 (b)).
+	var draws := str(d.get("draws_into", {}).get("item", ""))
+	if draws != "":
+		out.append({"name": ItemDefs.item_name(draws).to_lower(), "text": "drawn out under a %s into %s" % [
+			ln.call("item:trip_hammer", "trip hammer"), ln.call("item:" + draws, ItemDefs.item_name(draws).to_lower())]})
 	# Mash squeezed through a strainer into juice (Juicing).
 	var strains: Dictionary = d.get("strains_into", {})
 	if not strains.is_empty():

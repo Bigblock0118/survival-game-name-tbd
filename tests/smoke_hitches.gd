@@ -141,6 +141,25 @@ static func run(t, site: Vector3i) -> void:
 				fill_only += 1
 		t.check(most <= maxi(1, WorkerThreads.count()) and fill_only > 0 and done.size() >= n0 + 3,
 			"new ground's trails fill a few columns a frame, then lay the cell (at most %d columns a frame, %d fill-only frames, %d cells laid)" % [most, fill_only, done.size() - n0])
+		# The curing pass's catch-up (`fade` with FADE_SEED_CELLS) is spread the
+		# same way: it starts fills and lays the cells on a later call, never
+		# filling round after round and waiting (120-160 ms on CI's Low walk).
+		w.unload_far(keep_pts)
+		var n1 := done.size()
+		var most_f := 0
+		var fill_only_f := 0
+		var calls_f := 0
+		while calls_f < 400 and done.size() < n1 + Trails.FADE_SEED_CELLS:
+			var f0 := w.filled.size()
+			var d0 := done.size()
+			Trails.fade(a, Trails.FADE_SEED_CELLS)
+			calls_f += 1
+			OS.delay_msec(2)
+			most_f = maxi(most_f, w.filled.size() - f0)
+			if done.size() == d0 and w.filled.size() > f0:
+				fill_only_f += 1
+		t.check(most_f <= maxi(1, WorkerThreads.count()) and fill_only_f > 0 and done.size() >= n1 + Trails.FADE_SEED_CELLS,
+			"the curing pass's trail catch-up fills a few columns a call too, then lays its cells (at most %d columns a call, %d fill-only calls, %d cells laid)" % [most_f, fill_only_f, done.size() - n1])
 		a.players[1]["pos"] = saved_pos
 		for k in set_aside:
 			done.erase(k)

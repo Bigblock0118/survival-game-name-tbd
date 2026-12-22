@@ -62,6 +62,13 @@ static func _water(c: HintCtx, t: Dictionary) -> Array:
 	var wacts: Array = [["Hold E", "Drink: a sip about every second", true]]
 	var held = Inventory.held(c.authority.inventory(c.pid))
 	var wrmb: Array = RmbHints.action(c, t) if held != null and WaterContainers.holds_water(held["item"]) else []
+	var mc: Vector3i = t.get("micro", Vector3i.ZERO)
+	if Salt.is_brine_water(c.world, mc.x >> 1, mc.z >> 1):
+		# A salt spring (question 2010): brine, no drinking it.
+		wacts = [["Hold E", "Too salty to drink", false]]
+		if not wrmb.is_empty():
+			wacts.append(wrmb)
+		return ["Salt spring", "Brine: boil it down in a clay pot for salt", wacts]
 	if not wrmb.is_empty():
 		wacts.append(wrmb)
 	return ["Water", "You're at %d%% water" % w, wacts]

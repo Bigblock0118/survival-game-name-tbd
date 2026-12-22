@@ -70,8 +70,8 @@ static func set_pot(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: St
 	var when := "  It will heat once the fire is down to embers." if e["stage"] != "embers" else ""
 	if fireproof(piece):
 		when = "" if e["stage"] in ["kindling", "fuel", "embers"] else "  It will heat once the fire is lit."
-	a.feedback.emit(pid, "You set the %s on the coals (%s of water). Add raw food to boil it.%s" % [
-		ItemDefs.item_name(piece["item"]).to_lower(), Units.volume(WaterContainers.water_l(piece)), when])
+	a.feedback.emit(pid, "You set the %s on the coals (%s of %s). Add raw food to boil it.%s" % [
+		ItemDefs.item_name(piece["item"]).to_lower(), Units.volume(WaterContainers.water_l(piece)), Liquids.name_of(piece), when])
 	return {"ok": true, "action": "pot", "id": id, "position": e["pos"]}
 
 
@@ -209,6 +209,9 @@ static func _step_fired(e: Dictionary, dt: float) -> Array:
 		return out
 	if SapTaps.holds_sap(st):
 		SapTaps.boil_down(st, boil_off(e) * heat * dt, pot["food"], out)
+		return out
+	if Salt.holds_brine(st):
+		Salt.boil_down(st, boil_off(e) * heat * dt, pot["food"], out)   # brine leaves salt (question 2011)
 		return out
 	st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - boil_off(e) * heat * dt)
 	if WaterContainers.water_l(st) <= 0.0001:

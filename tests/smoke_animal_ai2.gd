@@ -107,7 +107,7 @@ static func run(t, site: Vector3i) -> void:
 	a.clock.hours = 48.0 + 20.0
 	t._stand(far)
 	var fox := Animals.make("fox", at)
-	var fid := a.entities.add(fox)
+	a.entities.add(fox)
 	var prey := Animals.make("hare", at + Vector3(10, 0, 0))
 	var pid := a.entities.add(prey)
 	Animals.step(a, fox, 0.1)

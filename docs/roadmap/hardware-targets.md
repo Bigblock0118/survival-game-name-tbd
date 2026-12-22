@@ -22,7 +22,7 @@ Record decisions, status and partly built work for what the game should run on h
   ground and models well past the shadow distance stop casting into the sun's shadow map, on every preset, so nearby shadows look the same and only long low-sun shadows from far away go (question 1910);
   the F10 report prints the game hour, the sun's height and what the shadow pass costs (question 1911);
   on the first start, a computer with an integrated graphics card starts on Low and any other on Medium, and the player can still change it (question 1912).
-  None of the three is built yet.
+  The F10 lines (1911) and Low on integrated graphics (1912) are built (PRs 440 and 445); the far shadow cut (1910) was built and measured but saves almost nothing once it keeps the shadows near the player right, so it is not merged (question 1950, below).
 - "Mods" in the tiers is Vintage Story's wording; this game has no mod support, and none is planned yet.
 
 ## Status (2026-12-21, main `a939800`)
@@ -44,10 +44,22 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   The F10 report now splits video memory by kind.
   Left: 4x MSAA on High at 1440p stays, and the Anti-aliasing option can drop it on a 6 GB card, until Kyle's next F10 run (question 1680); pack tree textures are compressed with high-quality BPTC after Block saw close-up pictures, about 46 MB down to about 12 MB (question 1681; decided by Block, 2026-12-22; branch `claude/project-thread-gdkn74`); merged models stay on the card unless a 6 GB card still runs short after those two (question 1682); ground chunk meshes (question 1550). All three decided by Block, 2026-12-21.
 - **Disk:** the project is about 200 MB; nothing near the 3 GB limit yet.
-  There are no export presets: no Windows, macOS or Linux build has been made, so the game has only been played from the editor; question 1616.
+  A Windows build is made by CI on every pull request and push to main and runs on Block's PC (see "Builds and CI checks" below); macOS and Linux builds wait (question 1616).
+- **Recommended tier, first measure (ASUS VivoBook, GTX 1050, Ryzen 5 3500U, 2026-12-22 01:19 to 01:31 UTC, a `main` after PR 417, no debugger, 1600 x 900 window):** Medium 31.1 FPS on average, so the tier's 30 FPS is just met in that window and about at the line at 1080p, but the 1% low is 13.2 FPS and the worst frame 121 ms.
+  The graphics card is the first limit on Medium (23.5 ms a frame, 6.3 ms of it shadows) with the game's scripts close behind (15.8 ms, 5 times Block's PC; animals 4 ms and up to 39 ms in one frame).
+  The High run (17.2 FPS) was taken while land for the 300 m view was still loading after the switch from Medium, which used about 24 ms a frame against `FrameBudget`'s 3 to 8 ms; steady High there is probably 25 to 29 FPS.
+  See `docs/report/2026-12-22-asus-f10-review.md` and questions 1920 and 1921.
+  Decided by Block (2026-12-22, questions 1920 and 1921), not built yet: F10 splits its "animals" line into parts (senses, near steps, far steps, spawning, herds and predators), to be run on the ASUS before animal behaviour changes; and F10 waits for loading land to go idle for a few seconds (at most two minutes) before its sweep, prints how long it waited, and prints the build's commit.
 - **Optimum tier, first measure (Kyle's PC, High, 2560 x 1440, 2026-12-21 21:46 UTC, before PRs 410, 411, 416 and 417):** 80.5 FPS on average, but a 1% low of 25.9 FPS and a worst frame of 122 ms; 2,049 draws, 5.6 M triangles, 1.6 GB of video memory of 6 GB.
   The frame was held by the main thread (12.4 ms, 7.5 of it the engine's draw step), not the graphics card (9.5 ms).
   So the average meets the tier and the stutter does not; see `docs/report/2026-12-21-kyle-f10-review.md` and questions 1850 and 1851.
+  F10 is to list its five slowest frames with every part's time in each (question 1850, decided by Block, 2026-12-22; not built yet).
+  The shadow pass's draws on High wait for an F10 run on today's `main` before anything is cut (question 1851, decided by Block, 2026-12-22).
+- **A co-op host, first measure (Block's PC hosting Kyle, High, 2026-12-22 06:45 UTC, an exported build after PR 440, night):** 71.9 FPS on average, but a 1% low of 26.8 FPS (Block's solo High run: 50.9), from a hitch of about 43 ms every 4 seconds that F10 doesn't name.
+  It is very likely the host's trails check for co-op (`NetSync`, every 4 s, a whole copy, hash and comparison of the trails state, which grows with the land covered; measured at 5 to 15 ms for 4,018 worn columns on a slower processor).
+  F10 records nothing about co-op yet; see `docs/report/2026-12-22-coop-host-f10-review.md` and questions 2090 to 2092.
+  Decided by Block (2026-12-22, question 2091), not built yet: `Trails` notes which columns it changes as it changes them, and the host sends just those, with no whole copy, hash or comparison of the trails state.
+  Also decided (question 2090): F10 prints a co-op line (solo, host or client; players connected; round trip; kilobytes a second each way) and names co-op's parts in its frame breakdown; not built yet.
 - **Between Minimum and Recommended, first measure (GMKtec M8, Radeon 660M, 2026-12-22 00:24 to 00:39 UTC, a `main` after PR 417, debugger attached, small windows):** Medium 22.7 FPS and High 17.2 FPS, held by the graphics card (36 and 47.5 ms a frame), not by the processor.
   The shadow pass is half of the card's work (about 8 million triangles); shadows off took Medium to 30.9 FPS, and the Shadow distance option saved nothing.
   So Medium misses the Recommended tier's 30 FPS on a card of about that tier's class; see `docs/report/2026-12-22-m8-f10-review.md` and questions 1910 to 1912 (answered by Block, 2026-12-22, not built yet).
@@ -66,17 +78,44 @@ Block answered questions 1611 to 1614 and 903 on cards (2026-12-21); built on `c
 - Decided by Block (2026-12-21): Tree detail distance stays a Graphics option as built (question 1710); far bedded animals keep the standing joined mesh (question 1713).
 - Built (decided by Block, 2026-12-21; branch `claude/project-thread-gdkn74`, report `docs/report/2026-12-22-grass-ground-animal-answers.md`): on Low the near grass is drawn whole only to about 6 m and at half detail to about 12 m, a new Graphics option "Full grass detail to" (6 or 12 m), cutting Low's grass triangles in a view by 33 to 39 % (question 1711); a far animal's parts that differ only by colour share one surface, their colours on the vertices, so a far animal is 3 surfaces (a goose was 10) with the picture the same (question 1712).
 
+## Built: the F10 report's additions (2026-12-22)
+
+Block answered questions 1850, 1911, 1920 and 1921 on cards (2026-12-22); built on `claude/project-thread-7tsbfp`, design in `docs/design/benchmark.md`, report `docs/report/2026-12-22-f10-report-additions.md`.
+
+- **F10 waits for loading (1921):** new land, chunk meshes and tree tiles idle for 3 s, 2 minutes at most, and the report says how long it waited; it also prints the build's commit when run from a git clone.
+- **Game hour, sun height and shadow cost (1911):** printed at the start and end of the sweep; the shadow pass's own draws and triangles for the sweep and every settings row, and the cost of shadows (as set minus shadows off).
+- **The five slowest frames whole (1850):** every part's time in each.
+- **The animals line in parts (1920):** spawning, near steps, far and calm steps, and inside the steps senses, herds, wolves and predators; the next step is an F10 run on the ASUS, then Block chooses how to make animals cheaper.
+- The report also says whether the graphics card is integrated (for question 1912).
+- Question 1851 (shadow draws on High) still waits for an F10 run on today's `main`, as Block chose; nothing in this branch changes what is drawn.
+
+## Built: Low on integrated graphics (2026-12-22)
+
+- **A new player on integrated graphics starts on Low (Block, question 1912, 2026-12-22); any other card starts on Medium as before.**
+  Built on `claude/project-thread-7tsbfp-low-igpu` (`GameSettings.first_preset`); a preset the player has saved is kept, and F2 and the options menu change it as before.
+  Godot names the card's kind; a software renderer, a virtual card or one it can't name starts on Medium.
+
+## Tried: far things cast no sun shadow (2026-12-22, question 1910)
+
+- Built on `claude/project-thread-7tsbfp-shadows` (`ShadowReach`, not merged): ground, pieces and tree batches further than the shadow distance plus 32 m go on a visual layer the sun's shadows leave out.
+- Measured on lavapipe (`docs/report/2026-12-22-far-shadows.md`): cutting everything past the reach took 6 to 35 % of the shadow pass's draws but only 0.5 to 13 % of its triangles, and on High a 7 a.m. sun lost a far hill's shadow on ground about 30 m from the player.
+  Keeping things toward the sun casting while their shadow can reach the player's area put that shadow back, and then the cut saved 0 to 6 % of the shadow draws and under 1 % of the triangles, while the split tree batches added up to 28 camera draws.
+- Godot already leaves out casters that can't shadow what the shadow map covers; what it still draws is mostly toward the sun, and at a low sun those shadows are real.
+- Decided by Block (2026-12-22, question 1950): wait for the M8's F10 run on `main` (its new "Shadow cost" and sun height lines) before choosing the next shadow change; the cut stays unmerged.
+
 ## Test machines
 
 The machines Block has, and the tier each one stands for:
 
 - **GMKtec K10 (Intel Iris Xe, i9-13900HK, 32 GB):** the Minimum tier's integrated graphics, but Iris Xe is about twice an HD 620, so run Low at 1280 x 720 or with render scale 50 to stand in for an HD 620.
 - **ASUS VivoBook M570DD (GTX 1050 4 GB, Ryzen 5 3500U, 4 cores 8 threads):** the Recommended tier (a little faster than a GT 1030 or RX 560); run Medium.
+  First runs (Medium and High, no debugger) in `docs/benchmarks/block-asus/`; after changing preset, stand still on the new one for two minutes before F10, so land for the new view distance has finished loading.
 - **GMKtec M8 (Radeon 660M, Ryzen 5 PRO 6650H, 16 GB):** between the Minimum and Recommended tiers; run Low and Medium.
   First runs (Medium and High, debugger attached) in `docs/benchmarks/block-m8/`; run it with `run_without_debugger.bat` so the processor's share is real.
 - **Kyle's PC (RX 5600 XT 6 GB, Ryzen 7 5800X3D, 2560 x 1440):** the Optimum tier; run High.
 - **Block's PC (RTX 4070, i7-12700F):** above every tier; useful for comparing builds, not for judging a tier.
   A thread on it can run F10 itself through Remote Control (first done 2026-12-21, asked for by Block; steps in `docs/benchmarks/block/README.md`, results in `docs/report/2026-12-21-block-pc-f10-run.md`: 85 FPS on High and 135 on Medium at `d552935f`).
+  Block's folder was tidied on 2026-12-21 (asked for by Block): the Godot exes are now in `B:\gmae dev engine\engine\`, and the pc-run clone and Git did not move; `B:\gmae dev engine\README.txt` maps the folder.
 
 Each F10 run is done after standing still for a minute, so new land has finished loading.
 
@@ -86,7 +125,8 @@ Each F10 run is done after standing still for a minute, so new land has finished
   `export_presets.cfg` has one preset, "Windows Desktop" (x86_64, the `.pck` beside the `.exe`, no console window, no signing, no resource editing), and `.github/workflows/export-windows.yml` exports it on every pull request and every push to main and keeps `StoneAndEmbers-windows.zip` as a build artifact for 14 days.
   The job fails if the export logs an error, if the `.exe` is under 50 MB or the `.pck` under 100 MB (today about 105 MB and 208 MB), if `data/items.json`, `data/blocks.json` or `assets/models/voxel_items.json` is missing, or if `tests/`, `tools/` or `docs/` went into the export.
   Data the game reads with `FileAccess` is not a resource, so `include_filter` names `*.json` and `*.txt`; tests, tools, docs and scripts for the art tools are in `exclude_filter`.
-  **Not tried on Windows:** the build was made on Linux (here and in CI) and never run on a Windows machine.
+  **Runs on Windows (Block, 2026-12-22):** the CI build of main (2026-12-22), downloaded and unzipped, starts and plays on Block's PC (RTX 4070); his F10 runs from it, without the debugger, gave 91.6 FPS on High and 124.4 FPS on Medium (question 1720).
+  Which graphics path it picked (Direct3D 12 or Vulkan) was not recorded.
   `project.godot` asks for Direct3D 12 on Windows; the export has no Direct3D 12 helper libraries beside the `.exe`, so what Godot does on a PC without them (it may use Vulkan instead, `fallback_to_vulkan`) is the first thing to look at when Block or Kyle tries it; question 1720.
   Decided by Block (2026-12-21, question 1720): Block or Kyle runs the CI build once on a Windows PC and says what happens; if it does not start, Windows is set to Vulkan or the helper libraries are added.
   The build stays a CI artifact for now (question 1721) and stays two files, the `.exe` and the `.pck`, in one zip (question 1722); both decided by Block, 2026-12-21.
@@ -100,6 +140,9 @@ Each F10 run is done after standing still for a minute, so new land has finished
   Not one merge: the chunk queue's sort in `ChunkRenderer.stream_around` took 40 to 70 ms each time the player crossed a chunk column, and slow GitHub machines tipped over the limit; it is a packed sort now (`docs/report/2026-12-22-walk-check-stream-sort.md`).
   The walk test prints every frame over 100 ms with its biggest parts.
   The limits stay as they are (decided by Block, 2026-12-22, question 1890 in `docs/questions/q1890-walk-check-runners.md`): watch a few days of runs, and look again if slow CI machines still fail it.
+- **Low walk check red on main: water and dam ponds in new land (2026-12-22, branch `claude/project-thread-aku296`).**
+  Every failure was one frame of 400 to 740 ms at the same spot on the walk path, about (200, 31, 160): a beaver dam laid in a column just filled 200 m ahead woke water flow and its pond, and both filled the land round it on the main thread, where a fill can wait behind a background region's workers.
+  Water flow and dam ponds now leave land not filled yet to the worker threads and carry on once it is filled (`docs/report/2026-12-22-water-dam-wait.md`); what the water does is unchanged.
 
 ## Plan
 

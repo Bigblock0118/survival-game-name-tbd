@@ -26,6 +26,8 @@ const STONE_R := 0.38      # food on the ring sits this far from the middle
 const ARC_FROM := 25.0     # each arc of stones runs from this angle (deg)...
 const ARC_TO := 155.0      # ...to this one, clear of the spit's posts
 const DRAW_M := 40.0       # food on a fire is drawn up to this far away
+const LIGHT_Y := 0.5       # the firelight's height over the pit floor...
+const LIGHT_Y_SPIT := 0.3  # ...and under the spit while food hangs on it
 ## Colours food browns toward, and raw dough's pale cream.
 const SEAR := Color8(122, 70, 34)
 const SEAR_AMOUNT := 0.4
@@ -225,6 +227,16 @@ static func ring_heights(file: String) -> Dictionary:
 	return out
 
 
+## Height of fire `e`'s light over its pit floor: below the spit while
+## fish or meat hangs on it, so the food is lit from the flames under it
+## instead of hiding the light inside itself (Kyle, 2026-12-22).
+static func light_y(e: Dictionary) -> float:
+	for ck in e.get("cook", []):
+		if ck is Dictionary and on_spit(str(ck.get("item", ""))):
+			return LIGHT_Y_SPIT
+	return LIGHT_Y
+
+
 ## Draws the food on fire `e` (and the spit when anything hangs on it)
 ## under root. `file` is the campfire model drawn ("" for the built ring).
 static func build(e: Dictionary, root: Node3D, file: String) -> void:
@@ -244,12 +256,14 @@ static func build(e: Dictionary, root: Node3D, file: String) -> void:
 			mi.mesh = m
 		mi.transform = p["xf"]
 		mi.visibility_range_end = DRAW_M
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # sat in the firelight: its shadow would black out the room
 		root.add_child(mi)
 		spit = spit or p["spot"] == "spit"
 	if spit:
 		var s := VoxelShapes.cached_node("cook.spit", _spit_mesh)
 		s.name = "Spit"
 		s.visibility_range_end = DRAW_M
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(s)
 
 

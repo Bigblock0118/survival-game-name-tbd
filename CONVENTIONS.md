@@ -155,6 +155,10 @@ when this file and they disagree, they win. Keep this file in step with them
 - CI's walk check (`tests/walk_test.gd`) fails on any frame over 300 ms while
   sprinting into new land, on High and again on Low with 2 threads
   (`-- --preset=0 --threads=2`): keep big jobs spread over frames.
+- CI also lints the .gd files you change (`gdlint`, settings in `tools/lint/gdlintrc`):
+  only problems you add fail it (unused variables, a value thrown away, bad names).
+  Check before pushing: `python3 tools/lint/gdlint_changed.py` (needs `pip install gdtoolkit==4.8.0`).
+  Never run `gdformat` on existing files: it rewrites almost every line.
 - CI also exports the Windows build (`export_presets.cfg`, `.github/workflows/export-windows.yml`).
   A data file the game reads with `FileAccess` must be `.json` or `.txt` (or be named in the preset's
   `include_filter`), or it is missing from the build.
@@ -164,6 +168,7 @@ when this file and they disagree, they win. Keep this file in step with them
   `-- --only=NAME,NAME` runs just those steps, to check one system quickly.
   Run a new step alone with `--only` before pushing: it must pass that way.
   The smoke test fails if a question number in `docs/questions/` is used twice.
+  A PR that changes only `docs/` and top-level `.md` files skips the Godot jobs in CI.
   Any SCRIPT ERROR in a run fails the smoke test.
 - New behaviour gets new checks in `tests/smoke_test.gd`. Never weaken or
   delete a check to make it pass.
