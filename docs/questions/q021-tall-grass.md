@@ -10,6 +10,7 @@ Raised by tall grass (asked for by Block; the first draft uses the provisional a
     Spreading to bare dirt and placed sod: answered by Block (2026-12-16): yes, built (see "Plant growth stages and natural spread" under M4).
 22. **Grass yield and tools:** answered by Block (2026-12-17): **a cutting tool gives more, faster.** By hand a stand gives 3 cut grass (as built); a sharp flake or knife gives about 5 and cuts quicker, and a sickle later does better still.
     Built for the flake and knife (first draft, `TallGrass`); the sickle comes later; the numbers are tuning.
+    The sickle is built since 2026-12-22 (branch `claude/project-thread-af2csy`): it cuts for the same 5 and takes the stands beside it in the same stroke (questions 2040 to 2046).
 23. **What grass crafts into:** answered by Block: every use from the brainstorm, each in its milestone (see "Tall grass" under M4).
     How each one works is decided when it is built.
 24. **Where tall grass grows:** patchier meadows answered by Block (2026-12-16): grass grows in swaths, thick in places and thin in others, in four clump shapes (see "Plant growth stages and natural spread" under M4).

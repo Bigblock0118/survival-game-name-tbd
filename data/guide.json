@@ -177,7 +177,23 @@
 						"[b]3. Dry it and fire it.[/b] Like any unfired clay: keep it out of the rain, let it dry pale, then pit-fire it. Seasoned wood or {item:charcoal} fires it hard. Soaked before firing, it slumps back into fireclay.",
 						"A fired {item:crucible} is ready for copper: set it deep in a fire of {item:charcoal} and charge it with ore or native copper (see {entry:smelting|smelting and casting}). Charcoal alone melts copper; bellows only make it quicker.",
 						"[b]A cooking pot that lasts.[/b] Lay a lump of fireclay and choose {recipe:unfired_fireclay_pot} (3 lumps in all). A {item:fireclay_pot} boils over the flames like a {item:clay_pot}, but a clay pot crazes and at last cracks after long use over open flames, and the fireclay pot lasts about four times as long. A hard-fired pot lasts longer than a soft-fired one. The pot's line in your pack says when the fire has begun to wear it.",
-						"[b]Bricks for a hearth.[/b] Knead 3 lumps of fireclay into a {recipe:unfired_fireclay_brick}, then dry and fire it like a pot. Lay {item:fireclay_brick|fireclay bricks} flat on the ground: a fire laid on them is a hearth, like shale paving, whose embers last longer still; pots fired on a brick hearth fire hotter and crack less. A brick floor keeps a room's heat in like paving. Later the bricks build a kiln."
+						"[b]Bricks for a hearth.[/b] Knead 3 lumps of fireclay into a {recipe:unfired_fireclay_brick}, then dry and fire it like a pot. Lay {item:fireclay_brick|fireclay bricks} flat on the ground: a fire laid on them is a hearth, like shale paving, whose embers last longer still; pots fired on a brick hearth fire hotter and crack less. A brick floor keeps a room's heat in like paving. Twelve bricks build an {entry:kiln|updraft kiln}."
+					]
+				},
+				{
+					"id": "kiln",
+					"title": "The updraft kiln and lime",
+					"text": [
+						"A fire pit fires pots, but the heat comes and goes and some pots crack. An [b]updraft kiln[/b] holds the heat round them: the fire burns in a firebox below, and the heat rises through a pierced floor into a closed chamber above.",
+						"[b]1. Build it.[/b] Let a fire pit go out and cool, with open ground round it and headroom above. Right-click {item:fireclay_brick|fireclay bricks} onto the pit: 12 in all raise the firebox walls with a stoke hole at the front, the pierced floor, the chamber walls with a loading hole, and a stepped dome with a flue. Then right-click 2 lumps of {item:fireclay} onto it to daub the joints shut.",
+						"[b]2. Load it cold.[/b] Right-click dry unfired pots or lumps of {item:limestone_rubble} onto the kiln to set them in the chamber, up to 10 pieces. Then lay tinder and wood in the firebox, light it and keep it fed: the draught eats wood faster than an open fire.",
+						"[b]3. Fire it.[/b] Pots need about 3 hours of fire. The kiln fires hotter than a pit, so even ordinary seasoned wood fires them hard, and far fewer crack. Limestone needs a strong heat for about 6 hours: seasoned hardwood or {item:charcoal}. In a cool fire it doesn't burn at all, and inspecting the kiln says so.",
+						"[b]4. Let it cool.[/b] Let the fire die and the kiln cool for about 3 hours, then press E to take the pieces out one by one. Hold E on a cold, empty kiln to take it down: the bricks come back.",
+						"[b]Lime.[/b] Burned limestone comes out as {item:quicklime}: light, white and crumbly. Right-click it at open water, or with water in a container, and it slakes, hot and hissing, into {item:lime_putty}.",
+						"Lime putty kneaded with {item:sand} makes {recipe:lime_mortar}; with sand and chopped grass it makes {recipe:lime_plaster}. Stirred into more water it thins to {item:limewash}.",
+						"[b]Plaster and limewash.[/b] Right-click lime plaster onto daubed wattle (2 a panel) or a daub-packed log wall (1) to plaster it: it seals and keeps a little more heat in. Brush limewash over plaster, or over brick, and it dries white. A closed room walled and roofed mostly in limewash is clean: food stored in it keeps a little longer, and raiders seldom get in. Check {entry:shelter|your surroundings} to see how clean a room is.",
+						"[b]Brick walls.[/b] With fireclay bricks in hand, press C to lay them in mortar instead of flat as a hearth. Each brick then sets one half-metre cell of brick wall and takes one {item:lime_mortar} you carry. A brick wall stands, keeps heat in better than dry stone, and has to be broken like rock; the broken bricks can be gathered up and laid again.",
+						"[b]Dehairing hides with lime.[/b] Stir lime putty into a set-down tub or trough of water to make limewater, then right-click a scraped hide into it. After about two days, press E to lift it out: the hair pushes off by hand and the grain comes out better than scraping. Or right-click lime putty onto a scraped hide lying on the ground: it rolls the hide up, and after about a day the hair has slipped."
 					]
 				},
 				{
@@ -403,11 +419,21 @@
 					"id": "tall_grass",
 					"title": "Tall grass",
 					"text": [
-						"Tall grass grows on open grass in swaths, clumps and lone tufts, thicker by the water and thinner under trees. Where it is thick it stands tall and close; toward bare ground it gets shorter and sparser, though a thin stand gives as much as a thick one. Press E on it to pull it by hand into {item:cut_grass}; with a sharp flake or knife in hand you cut it and get more.",
+						"Tall grass grows on open grass in swaths, clumps and lone tufts, thicker by the water and thinner under trees. Where it is thick it stands tall and close; toward bare ground it gets shorter and sparser, though a thin stand gives as much as a thick one. Press E on it to pull it by hand into {item:cut_grass}; with a sharp flake or knife in hand you cut it and get more, and with a {entry:reaping|sickle} you cut the stands beside it in the same stroke.",
 						"A pulled stand grows back over game time. Pull it again too early and it comes back slower; pulled too often, it dies back to bare dirt.",
 						"Cut grass makes {recipe:grass_twine}, {recipe:tinder_from_grass|tinder}, {recipe:thatch_bundle_grass|thatch}, baskets and stuffing for clothes. Green grass on a fire makes a smoky smudge.",
 						"Bare dirt next to grass turns back into grass over time, and so does laid cut sod.",
 						"[b]Clearing ground:[/b] pull or cut the tall grass before you lay a fire, set a trap, put down a box, basket, rack or woodpile, or build there: nothing is set up in standing grass. Grass doesn't grow under what you set up, or where a wild plant stands, and it stands short and thin round low plants, so look for a dip in the grass. Things you drop just lie in the grass, pressed flat."
+					]
+				},
+				{
+					"id": "reaping",
+					"title": "Reaping with a sickle",
+					"text": [
+						"A {recipe:sickle} is three sharp flakes set in a row along a stick: carve the stick into a straight haft, cut a groove along one edge, fill it with warm pitch or birch tar, and press the flakes in one after another. The pitch is what holds them, so it can't be left out. It is named for its flakes' stone: a flint sickle, a chert sickle.",
+						"[b]Faster:[/b] with the sickle in hand, E on tall grass cuts that stand and the ones on either side of it, across the way you face, for as much as a flake cuts. On wild einkorn or barley, or a sown plot of them, one stroke takes that stand and the ripe stands of the same grain within about {m:1} of it.",
+						"[b]Less seed lost:[/b] ripe wild grain shatters. Pulled by hand or sawn with a flake, a quarter of the ears break up and the grain falls; the sickle cuts the stalks cleanly and keeps every ear. Take the ears to a {entry:threshing|threshing floor}.",
+						"The sickle wears once a stroke, however many stands it takes. Swap in fresh flakes by making a new one: the haft often survives a broken sickle."
 					]
 				},
 				{
@@ -691,6 +717,18 @@
 						"[b]Careful:[/b] if you put wood on the embers and the fire flares up, the bark catches and the pot burns, with anything in it. If it boils dry, it burns through. Embers only last about an hour, so don't wait too long.",
 						"Boiled food is about as filling as roasted, keeps more water, and greens lose a little. For more at once, boil with hot stones in a {item:bark_tub} (see {entry:hot_stones|hot-stone boiling}).",
 						"[b]Broth.[/b] Meat, fish, bones or fat boiled in the water leave some of their goodness in it: the water turns to broth. Drink it from the pot, or pour it into another container; boiling it down makes it richer."
+					]
+				},
+				{
+					"id": "stews",
+					"title": "One-pot stews",
+					"text": [
+						"[b]What you need:[/b] a fired {item:clay_pot} (or a fireclay one) of water on a {entry:fire|fire}, two or more different foods, and a bowl to eat from.",
+						"[b]1. Put them in together.[/b] Right-click each raw food onto the fire with the pot on it, as for {entry:boiling|boiling}. Two or more different foods in a clay pot cook into one stew; one kind on its own just boils.",
+						"[b]2. Let it all cook.[/b] The stew comes together once everything in the pot is done. Until then E won't take the parts out one by one.",
+						"[b]3. Ladle it out.[/b] E on the fire ladles out one portion of stew for each food that went in. Each portion shares out everything in the pot, so a stew of fish and wild leek gives protein and greens in every bowl, and cooking them together gives more food than boiling them apart: a tenth more energy for each different food past the first, up to three tenths more for four or more.",
+						"[b]Thicken it.[/b] Stir in meal or flour ({item:grain_flour}, {item:cattail_flour} or {item:acorn_meal}) and the stew takes up some of the pot's water, and the broth's goodness with it, into its portions. A thin stew leaves its broth in the pot to drink.",
+						"Stew doesn't keep: eat it within a day, from a {item:wooden_bowl}, {item:bark_bowl} or {item:clay_bowl}. A bark pot or tub still boils each food on its own."
 					]
 				},
 				{
@@ -1070,7 +1108,7 @@
 					"title": "Walls and doors",
 					"text": [
 						"Wall panels, doors and shutters face away from you when you place them, so a panel spans across your view. Press C before placing to put it across the middle of the block or flush on its far side.",
-						"[b]Pieces:[/b] a {recipe:wattle_panel} is woven: lay willow rods down and weave them on poles. A {recipe:hurdle_door} is woven the same way. A {recipe:bark_panel} is birch bark on a pole frame; a {recipe:plank_door} and {recipe:plank_shutter} are boards on battens. Doors are two blocks tall. Press E on a door or shutter to open or shut it.",
+						"[b]Pieces:[/b] a {recipe:wattle_panel|wattle panel} is woven: lay willow rods down and weave them on poles; one weave makes four panels. A {recipe:hurdle_door} is woven the same way. A {recipe:bark_panel} is birch bark on a pole frame; a {recipe:plank_door} and {recipe:plank_shutter} are boards on battens. Doors are two blocks tall. Press E on a door or shutter to open or shut it.",
 						"[b]Double doors:[/b] place two doors side by side in the same wall, facing the same way, and they hang as a pair, hinged on their outer sides: E on either opens or shuts both. Two shutters side by side pair the same way. A third beside a pair hangs on its own.",
 						"Full solid blocks (dirt, sod, rubble) make walls too. Every wall piece keeps out air and heat; an open door or shutter doesn't. Better-made pieces insulate better, and green wood less well. A wall two blocks thick insulates better."
 					]
@@ -1255,6 +1293,9 @@
 		"crucible": "Pit-fire an {item:unfired_crucible}: see {entry:fireclay|fireclay and the crucible}.",
 		"fireclay_pot": "Pit-fire an {item:unfired_fireclay_pot}: see {entry:fireclay|fireclay and the crucible}.",
 		"fireclay_brick": "Pit-fire an {item:unfired_fireclay_brick}: see {entry:fireclay|fireclay and the crucible}.",
+		"quicklime": "Burn {item:limestone_rubble} in an {entry:kiln|updraft kiln} with a hot fire.",
+		"lime_putty": "Stir {item:quicklime} into water (open water, or water you carry): see {entry:kiln|the kiln and lime}.",
+		"limewash": "Stir {item:lime_putty} into water (open water, or water you carry): see {entry:kiln|the kiln and lime}.",
 		"birch_syrup": "Boil birch sap down in a pot or tub: see {entry:birch_sap|birch sap and syrup}.",
 		"propolis": "Bees seal their hive with this resin. Each honeycomb you take comes with a lump. Chew it (eat it) to help your health recover, or work it into seams like pitch to seal a container.",
 		"crayfish_cooked": "Cook {item:crayfish_raw} on a {entry:fire|fire}.",
@@ -1352,6 +1393,7 @@
 		"cattail_flour": "Pound {item:cattail_root_dried} in a {item:mortar_stone}. The flour keeps for months; bake it into flatbread on a fire or boil it into porridge.",
 		"cattail_flatbread": "Right-click {item:cattail_flour} onto a fire to bake it on the hot stones and embers.",
 		"cattail_gruel": "Boil {item:cattail_flour} in a pot or tub. Filling and wet, but it doesn't keep.",
+		"stew": "Boil two or more different foods together in a fired clay pot: see {entry:stews|one-pot stews}.",
 		"nettle_seed": "Gather a nettle patch while it is flowering (E) and some seed comes with the stalks. Right-click it onto a tilled plot to sow nettles. Frost kills the young crop, so sow it in spring or summer.",
 		"dandelion_seed": "Gather dandelions while they are seeding (the white clocks) and you get their seed too. Right-click it onto a tilled plot to sow dandelions. Frost kills the young crop, so sow it in spring or summer.",
 		"flax_seed": "Gather wild flax while it is seeding (the round bolls) and you get its seed too. Right-click it onto a tilled plot to sow flax; the grown stand gives stalks to ret, and seed for the next sowing. Frost kills the young crop, so sow it in spring or summer.",

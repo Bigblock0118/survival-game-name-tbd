@@ -426,6 +426,11 @@ func _cycle_pitch() -> void:
 	if st != null and TrailMarkers.marks_with(str(st["item"])):
 		_cycle_marker(str(st["item"]))
 		return
+	if st != null and DryStone.fits(str(st["item"])):
+		_fitted = not _fitted
+		_last_hl_key = ""
+		authority.feedback.emit(player_id, DryStone.mode_text(str(st["item"]), _fitted))
+		return
 	if st != null and Paint.is_paint(str(st["item"])):
 		_mark = Paint.next_mark(_mark)
 		_last_hl_key = ""
@@ -452,10 +457,8 @@ func _cycle_marker(item: String) -> void:
 			_marker = true
 		else:
 			_marker = false
-		var text := "Stones: tipped loose (slumps like any rubble)."
-		if _fitted:
-			text = "Stones: fitted by hand as dry stone (stays where it's set)."
-		elif _marker:
+		var text := DryStone.mode_text(item, _fitted)
+		if _marker:
 			text = "Stones: stacked into a trail cairn (right-click the ground, then more stones onto it)."
 		authority.feedback.emit(player_id, text)
 		return

@@ -35,10 +35,13 @@ static func cfg(part: String) -> Dictionary:
 
 # --- what marks ---------------------------------------------------------------
 
-## A stone that can go on a cairn: rubble (anything fitted as dry stone) or
-## an item listed in cairn "stones" (the knapping stone).
+## A stone that can go on a cairn: rubble (anything fitted as dry stone
+## without mortar; bricks aren't stones) or an item listed in cairn
+## "stones" (the knapping stone).
 static func is_stone(item_id: String) -> bool:
-	return DryStone.fits(item_id) or (cfg("cairn").get("stones", []) as Array).has(item_id)
+	if DryStone.fits(item_id):
+		return DryStone.mortar_of(item_id) == ""
+	return (cfg("cairn").get("stones", []) as Array).has(item_id)
 
 
 static func is_stick(item_id: String) -> bool:
