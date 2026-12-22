@@ -96,7 +96,7 @@ Block answered questions 1850, 1911, 1920 and 1921 on cards (2026-12-22); built 
 - Measured on lavapipe (`docs/report/2026-12-22-far-shadows.md`): cutting everything past the reach took 6 to 35 % of the shadow pass's draws but only 0.5 to 13 % of its triangles, and on High a 7 a.m. sun lost a far hill's shadow on ground about 30 m from the player.
   Keeping things toward the sun casting while their shadow can reach the player's area put that shadow back, and then the cut saved 0 to 6 % of the shadow draws and under 1 % of the triangles, while the split tree batches added up to 28 camera draws.
 - Godot already leaves out casters that can't shadow what the shadow map covers; what it still draws is mostly toward the sun, and at a low sun those shadows are real.
-- Question 1950 asks Block what to try next; the M8's F10 run on today's `main` (its new "Shadow cost" and sun height lines) is the measure.
+- Decided by Block (2026-12-22, question 1950): wait for the M8's F10 run on `main` (its new "Shadow cost" and sun height lines) before choosing the next shadow change; the cut stays unmerged.
 
 ## Test machines
 

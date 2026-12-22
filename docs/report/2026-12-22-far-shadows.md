@@ -54,5 +54,5 @@ Most of the shadow pass's triangles are trees within about 60 m (95 % of them ar
 
 ## Next
 
-- Question 1950: wait for the M8's F10 run on today's `main` (recommended), or try one shadow split on Medium, or shadows off on Medium for integrated graphics.
+- Question 1950, answered by Block (2026-12-22): wait for the M8's F10 run on `main` before choosing the next shadow change.
 - To measure on a real card: on today's `main`, press F10 as `docs/benchmarks/block/README.md` says; the report now prints the game hour, the sun's height, the shadow pass's draws and triangles (`shCalls`, `shMtri`) and a "Shadow cost" line (as set minus shadows off). Run it once in the morning (before 08:00 game time) and once near noon to see what a low sun costs.
