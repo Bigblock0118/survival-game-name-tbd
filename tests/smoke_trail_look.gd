@@ -84,6 +84,7 @@ static func run(t) -> void:
 	_diagonal(t, pad, coff, cells, halfp, op, worn, te, wl)
 	# A real chunk mesh: the trail and the grass beside it carry codes in UV.y.
 	_spring_back(t, tg)
+	_chunk_corner(t, te)
 	var mesh_codes := _mesh_codes(t, te)
 	t.check(mesh_codes > 0, "a meshed chunk carries path edge codes on the tops beside a trail (%d faces)" % mesh_codes)
 
@@ -118,6 +119,7 @@ static func _diagonal(t, pad: PackedInt32Array, coff: PackedInt32Array, cells: P
 			pad[x + z * P + 5 * P2] = te if (x >= 5 and x <= 11 and z >= 5 and z <= 11) else VoxelDefs.GRASS
 	var c_wide := ChunkMesher._edge_code(pad, coff, cells, halfp, op, worn, 8 + 8 * P + 5 * P2, te, false)
 	t.check(c_wide < ChunkMesher.TURN_CODE, "the middle of a wide patch has no direction (%s)" % c_wide)
+	_corner_joins(t, pad, coff, cells, halfp, op, worn, te)
 	var keys := ["pathdiag.trodden_grass", "pathdiag.trail_earth", "pathdiag.packed_earth"]
 	var layers := []
 	for k in keys:
@@ -130,6 +132,77 @@ static func _diagonal(t, pad: PackedInt32Array, coff: PackedInt32Array, cells: P
 	for k in 3:
 		t.check(shift[k + 1] != 0.0 and BlockTextures.entity_layer(keys[k]) + 1 - (top.call(stages[k]) + 1) == int(shift[k + 1]),
 			"%s's second variant is the same number of layers on as its first" % keys[k])
+
+
+## Corner joints (Block, question 2060): the grass beside a one-wide diagonal,
+## whose two sides at a corner are the path and whose top across the corner is
+## grass, is marked for the band's diagonal drawing, so the shader lays the
+## path on across that corner; grass away from the joints, and grass beside a
+## straight path, is not.
+static func _corner_joins(t, pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array, halfp: PackedByteArray,
+		op: PackedByteArray, worn: PackedByteArray, te: int) -> void:
+	var P := ChunkMesher.P
+	var P2 := ChunkMesher.P2
+	var mode := func(x: int, z: int) -> int:
+		var c := ChunkMesher._edge_code(pad, coff, cells, halfp, op, worn, x + z * P + 5 * P2, pad[x + z * P + 5 * P2], false)
+		return int(floor(c / ChunkMesher.TURN_CODE + 0.001))
+	for z in P:
+		for x in P:
+			pad[x + z * P + 5 * P2] = VoxelDefs.GRASS
+	for i in range(3, 14):
+		pad[i + i * P + 5 * P2] = te
+	t.check(mode.call(9, 8) == 2 and mode.call(8, 9) == 2,
+		"the grass either side of a south-east joint carries the band across its corner (%d, %d)" % [mode.call(9, 8), mode.call(8, 9)])
+	t.check(mode.call(10, 8) == 0 and mode.call(11, 8) == 0, "grass a block further off carries nothing (%d)" % mode.call(10, 8))
+	for z in P:
+		for x in P:
+			pad[x + z * P + 5 * P2] = VoxelDefs.GRASS
+	for i in range(3, 14):
+		pad[i + (16 - i) * P + 5 * P2] = te
+	t.check(mode.call(9, 8) == 3 and mode.call(8, 7) == 3,
+		"and either side of a north-east joint, mirrored (%d, %d)" % [mode.call(9, 8), mode.call(8, 7)])
+	for z in P:
+		for x in P:
+			pad[x + z * P + 5 * P2] = te if x == 8 else VoxelDefs.GRASS
+	t.check(mode.call(9, 8) == 0 and mode.call(7, 8) == 0, "grass beside a straight path has no corner joint")
+
+
+## A top at a chunk's corner sees its diagonal neighbour (question 2060): the
+## snapshot carries the diagonal chunks' columns at its vertical edges, the
+## mesher pads them in, and an edit there redraws the chunk across the corner.
+static func _chunk_corner(t, te: int) -> void:
+	var w: VoxelWorld = t.world
+	var gs: Vector3i = t._find_flat_site(360, 360)
+	if gs == Vector3i(-1, -1, -1):
+		return
+	var cc := Vector3i(gs.x >> 4, gs.y >> 4, gs.z >> 4)
+	var bx := cc.x * 16 - 1
+	var bz := cc.z * 16 - 1
+	var by := cc.y * 16 + 3
+	w.prefill([Vector2i(cc.x - 1, cc.z - 1), Vector2i(cc.x, cc.z), Vector2i(cc.x - 1, cc.z), Vector2i(cc.x, cc.z - 1)])
+	var was := w.get_block(bx, by, bz)
+	if was == VoxelDefs.SUBDIV:
+		by -= 1
+		was = w.get_block(bx, by, bz)
+	t.check(was != VoxelDefs.SUBDIV, "found a whole block at a chunk corner")
+	w._dirty.erase(cc)
+	w.set_block(bx, by, bz, te)
+	t.check(w._dirty.has(cc), "an edit at a chunk's corner column redraws the chunk across that corner too")
+	var snap := w.snapshot_for_mesh(cc)
+	var ne: Array = snap.get("nedge", [])
+	t.check(ne.size() == 4 and ne[3] != null and (ne[3][0] as PackedInt32Array)[by & 15] == te,
+		"the snapshot carries the diagonal chunk's column at the shared edge")
+	var P := ChunkMesher.P
+	var pad := PackedInt32Array()
+	pad.resize(P * P * P)
+	var coff := PackedInt32Array()
+	coff.resize(pad.size())
+	coff.fill(-1)
+	var halfp := PackedByteArray()
+	halfp.resize(pad.size())
+	ChunkMesher._pad(snap, pad, coff, PackedInt32Array(), halfp)
+	t.check(pad[((by & 15) + 1) * ChunkMesher.P2] == te, "the mesher pads it in at the chunk's corner (was air)")
+	w.set_block(bx, by, bz, was)
 
 
 ## Lay a short trail across a flat grass site and mesh its chunk: count top

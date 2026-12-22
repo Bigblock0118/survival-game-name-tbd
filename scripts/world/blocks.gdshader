@@ -46,6 +46,9 @@ const float EDGE_FRAY = 0.3;
 // each wear's layer, mirrored for north-east (question 1404).
 const float TURN_CODE = 3906250.0;
 uniform vec4 worn_diag_shift = vec4(0.0);
+// Half the width (m) of the band a path runs on in across a corner where two
+// of its tops meet only at that corner (question 2060).
+const float BRIDGE_HW = 0.42;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -104,22 +107,56 @@ vec3 layer_sample(int k, vec2 uv, vec2 gx, vec2 gy, int mode) {
 vec3 path_edge(vec3 own, vec2 uv, vec2 gx, vec2 gy, float code, int mode) {
 	float c = code - 1.0;
 	float q = floor(c / 5.0 + 0.01);
-	float own_lv = c - q * 5.0;
+	int own_w = int(c - q * 5.0 + 0.5);
 	c = q;
+	int lv[8];
+	for (int i = 0; i < 8; i++) {
+		q = floor(c / 5.0 + 0.01);
+		lv[i] = int(c - q * 5.0 + 0.5);
+		c = q;
+	}
 	vec2 f = fract(world_pos.xz);
 	vec2 g = 1.0 - f;
 	float dist[8] = float[8](g.x, f.x, g.y, f.y, length(g), length(vec2(f.x, g.y)), length(vec2(g.x, f.y)), length(f));
-	vec4 dl = vec4(9.0);
-	dl[int(own_lv + 0.5) - 1] = 0.0;
+	// Corner joints (question 2060): where two tops of a path meet only at a
+	// corner, the path runs on across the corner in a band BRIDGE_HW either
+	// side of the line between them, so a path one block wide along a
+	// diagonal reads as one band, not patches touching at points. A less worn
+	// top whose two sides at a corner are the path (and the top across the
+	// corner is its own ground) lets the band in; a path top whose corner
+	// neighbour is the path and two sides there the other ground keeps that
+	// ground out of the band. Both sides of a block's edge work out the same.
+	float own_d = 0.0;
+	vec4 band = vec4(9.0);
+	for (int ci = 0; ci < 4; ci++) {
+		int i = 4 + ci;
+		int s1 = (ci == 0 || ci == 2) ? 0 : 1;
+		int s2 = ci < 2 ? 2 : 3;
+		int k = lv[s1];
+		if (lv[i] != own_w || lv[s2] != k || k == 0) {
+			continue;
+		}
+		vec2 cn = vec2(s1 == 0 ? 1.0 : 0.0, s2 == 2 ? 1.0 : 0.0);
+		vec2 d = (cn * 2.0 - 1.0) * 0.70710678;
+		if (k > own_w && k >= 2) {
+			float b = BRIDGE_HW - dot(cn - f, d);
+			own_d = max(own_d, b);
+			band[k - 1] = min(band[k - 1], max(0.0, -b));
+			dist[i] = max(dist[i], dot(cn - f, d) + BRIDGE_HW);
+		} else if (k < own_w && own_w >= 2) {
+			dist[s1] = max(dist[s1], BRIDGE_HW - dot(f - cn, vec2(d.x, -d.y)));
+			dist[s2] = max(dist[s2], BRIDGE_HW - dot(f - cn, vec2(-d.x, d.y)));
+		}
+	}
+	vec4 dl = band;
+	dl[own_w - 1] = min(dl[own_w - 1], own_d);
 	for (int i = 0; i < 8; i++) {
-		q = floor(c / 5.0 + 0.01);
-		float lv = c - q * 5.0;
-		c = q;
-		if (lv > 0.5) {
-			int k = int(lv + 0.5) - 1;
+		if (lv[i] > 0) {
+			int k = lv[i] - 1;
 			dl[k] = min(dl[k], dist[i]);
 		}
 	}
+	float own_lv = float(own_w);
 	float nz = edge_noise(world_pos.xz) * 2.0 - 1.0;
 	vec4 score = dl - EDGE_FRAY * nz * vec4(1.0, 2.0, 3.0, 4.0);
 	int best = 0;
@@ -169,9 +206,11 @@ void fragment() {
 		tuv_dy = vec2(uv_dy.y, -uv_dy.x);
 	} else if (mode >= 2) {
 		// The own wear's diagonal layer: the shift of the wear this top is.
+		// Grass has none, and keeps its texture as drawn: a grass top only
+		// carries a diagonal for the band of path across its corner.
 		float own_wear = floor(mod(edge_code - 1.0, 5.0) + 0.5);
 		tlayer = layer + worn_diag_shift[int(own_wear) - 1];
-		if (mode == 3) {
+		if (mode == 3 && own_wear > 1.5) {
 			tuv.y = -uv.y;
 			tuv_dx.y = -uv_dx.y;
 			tuv_dy.y = -uv_dy.y;

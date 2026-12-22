@@ -464,6 +464,8 @@ Block asked for ground that packs down into trails where the player or animals p
   Textures from `tools/ground/trail_textures.py`, previews in `trail-look/` in the project files; open questions 1221 to 1223.
   Block answered on 2026-12-21: edges also fray across half-metre steps (question 1221, built on branch `claude/project-thread-ei7t0d`) and trail tops turn along the path (question 1223, accepting seams at bends).
   The turning is built in the mesher and block shader (`ChunkMesher.TURN_CODE`); the directional art (prints, streaks and blades along east-west, drawn by `tools/ground/trail_textures.py`) was approved by Block on 2026-12-21 from `previews/trail-direction/` and is in.
+  Corner joints (decided by Block, 2026-12-22, question 2060, from the diagonal path check): a path one block wide whose tops meet only at a corner (every diagonal stretch of a game trail) drew as patches touching at points, so the path now runs on across such a corner in a band about 0.84 m wide, worked out in the block shader (`BRIDGE_HW`); built on branch `claude/project-thread-ga6uoq`, previews in `diagonal-paths/` in the project files.
+  The same branch lets a top at a chunk's corner see its diagonal neighbour (the mesh snapshot carries the diagonal chunks' edge columns), which the path edges and the diagonal drawing missed there before.
 - **Status for whoever picks this up:** built on branch `claude/project-thread-765j5h`, on top of the plant spread branch (PR 71), so PR 71 merges first.
   Smoke checks under "trails from packed ground".
   Not done: the answers to questions 75 to 78, and an in-game look at a real trail (only the texture sheet was previewed).
