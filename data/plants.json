@@ -104,7 +104,7 @@
 			"cycle": 2.0, "young_share": 0.2, "bee_forage": true,
 			"cluster": [3, 7, 2.0], "patch_m": 30, "patch_cover": 0.35, "spread": {"per_day": 0.06, "radius_m": 3.0, "crowd_m": 2.5, "crowd": 6},
 			"tip": "Leave the flax lying on the ground for a day to ret, then twist it into cord or spin it: it makes the finest thread, linen.",
-			"crop": {"seed": "flax_seed", "seed_per_plot": 1, "seed_back": 2, "grow_days": 5, "water": 0.55, "draw": 0.06}, "seeds": {"item": "flax_seed", "count": 2, "stages": ["seeding"]},
+			"crop": {"seed": "flax_seed", "seed_per_plot": 1, "seed_back": 10, "_seed_back": "Block, question 1758 (b): a plot of flax gives enough seed for a lamp of linseed oil (9 pressed, 3 a pressing) and one to sow again.", "grow_days": 5, "water": 0.55, "draw": 0.06}, "seeds": {"item": "flax_seed", "count": 2, "stages": ["seeding"]},
 			"gives": [{"item": "flax_stalks", "count": 4, "material": "flax", "condition": "fresh"}],
 			"dormant_gives": [{"item": "flax_stalks", "count": 3, "material": "flax", "condition": "retted"}]},
 		"milkweed": {"uproot": {"work": 3}, "name": "Milkweed", "where": "meadow", "place_salt": 10000, "density": 0.04, "regrow_days": 6, "color": [0.46, 0.56, 0.4], "height_m": 1.2,

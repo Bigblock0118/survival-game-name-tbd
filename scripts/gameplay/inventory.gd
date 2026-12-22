@@ -564,6 +564,7 @@ static func label(st: Variant) -> String:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
 	if bool(st.get("hardened", false)):
 		s += " [fire-hardened]"
+	s += WoodFinish.tag(st)
 	if st.has("dur"):
 		s += " %d/%d" % [int(st["dur"]), Durability.max_of(st)]
 	if st.has("contents"):

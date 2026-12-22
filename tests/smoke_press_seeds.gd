@@ -47,6 +47,8 @@ static func run(t, site: Vector3i) -> void:
 	for i in n:
 		t.tick(int(JuicePress.turn_seconds() * 1000.0) + 50)
 		r = a.request_swing(1, tgt)
+		if r.get("completed", false):
+			break   # the last turn can come a turn early (run alone, the clock's start differs)
 	var one := float(h["litres"]) * float(JuicePress.cfg()["share"])
 	var tr: Dictionary = e["trough"]
 	t.check(r.get("completed", false) and absf(Liquids.amount(tr) - one) < 0.001 and Liquids.kind(tr) == "linseed_oil", "%d turns press 3 seeds into %s of linseed oil" % [n, Units.volume(one)])
