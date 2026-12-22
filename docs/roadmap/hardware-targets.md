@@ -44,6 +44,7 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   The graphics card is the first limit on Medium (23.5 ms a frame, 6.3 ms of it shadows) with the game's scripts close behind (15.8 ms, 5 times Block's PC; animals 4 ms and up to 39 ms in one frame).
   The High run (17.2 FPS) was taken while land for the 300 m view was still loading after the switch from Medium, which used about 24 ms a frame against `FrameBudget`'s 3 to 8 ms; steady High there is probably 25 to 29 FPS.
   See `docs/report/2026-12-22-asus-f10-review.md` and questions 1920 and 1921.
+  Decided by Block (2026-12-22, questions 1920 and 1921), not built yet: F10 splits its "animals" line into parts (senses, near steps, far steps, spawning, herds and predators), to be run on the ASUS before animal behaviour changes; and F10 waits for loading land to go idle for a few seconds (at most two minutes) before its sweep, prints how long it waited, and prints the build's commit.
 - **Optimum tier, first measure (Kyle's PC, High, 2560 x 1440, 2026-12-21 21:46 UTC, before PRs 410, 411, 416 and 417):** 80.5 FPS on average, but a 1% low of 25.9 FPS and a worst frame of 122 ms; 2,049 draws, 5.6 M triangles, 1.6 GB of video memory of 6 GB.
   The frame was held by the main thread (12.4 ms, 7.5 of it the engine's draw step), not the graphics card (9.5 ms).
   So the average meets the tier and the stutter does not; see `docs/report/2026-12-21-kyle-f10-review.md` and questions 1850 and 1851.
