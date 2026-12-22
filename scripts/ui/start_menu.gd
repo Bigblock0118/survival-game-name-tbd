@@ -436,6 +436,7 @@ func _join_page() -> void:
 	port.value = int(nl.get("port", NetSession.DEFAULT_PORT))
 	prow.add_child(port)
 	_note("The host plays and saves the world; you join it as you are in their save.")
+	_note("Host address: the host's public IP over the internet, or their home network address (like 192.168.1.20) in the same house. 127.0.0.1 is this computer. The host forwards UDP port %d on their router." % NetSession.DEFAULT_PORT)
 	var row := _row()
 	var go := func() -> void:
 		var n := nm.text.strip_edges()
