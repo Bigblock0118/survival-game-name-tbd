@@ -37,10 +37,11 @@ Everything else the thread does by itself.
    The window is titled "Stone and Embers (DEBUG)"; that is the engine build's name, not the debugger (the report says "Godot debugger: not attached").
 5. **Start a new world** from the start screen (New game, name it `pc_bench` or similar, Start).
    It takes about a minute to generate, and adds one save folder next to Block's own worlds; don't load or change his worlds.
-6. **Stand still for a minute** so new land finishes loading, then press **F10**.
+6. **Press F10** once the world has loaded.
+   Since 2026-12-22 F10 waits by itself until new land, chunk meshes and tree tiles have been idle for 3 s (2 minutes at most) and prints how long it waited, so standing still first is no longer needed (Block, question 1921).
    The report takes about three minutes (the 20 s sweep, then a short sweep for each setting) and is written to `%APPDATA%\Godot\app_userdata\Stone and Embers\benchmark_<date>T<time>.txt`; wait for that file rather than a set time.
    The game's own settings are put back when it finishes.
-7. **For Medium, press F2 twice** (it goes High, Low, Medium), wait another minute, then F10 again.
+7. **For Medium, press F2 twice** (it goes High, Low, Medium), then F10 again (it waits for the new view's land itself).
    F2 once more returns to High.
 8. **Screenshots:** V turns flying on (Space up, Ctrl down); F6, then Player, then "Back to the spawn point" returns to spawn, where the first abandoned camp and a stream are.
    Mouse look works through computer use, but it is fast: small moves.

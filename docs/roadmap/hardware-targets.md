@@ -58,6 +58,17 @@ Block answered questions 1611 to 1614 and 903 on cards (2026-12-21); built on `c
 - Decided by Block (2026-12-21): Tree detail distance stays a Graphics option as built (question 1710); far bedded animals keep the standing joined mesh (question 1713).
 - Built (decided by Block, 2026-12-21; branch `claude/project-thread-gdkn74`, report `docs/report/2026-12-22-grass-ground-animal-answers.md`): on Low the near grass is drawn whole only to about 6 m and at half detail to about 12 m, a new Graphics option "Full grass detail to" (6 or 12 m), cutting Low's grass triangles in a view by 33 to 39 % (question 1711); a far animal's parts that differ only by colour share one surface, their colours on the vertices, so a far animal is 3 surfaces (a goose was 10) with the picture the same (question 1712).
 
+## Built: the F10 report's additions (2026-12-22)
+
+Block answered questions 1850, 1911, 1920 and 1921 on cards (2026-12-22); built on `claude/project-thread-7tsbfp`, design in `docs/design/benchmark.md`, report `docs/report/2026-12-22-f10-report-additions.md`.
+
+- **F10 waits for loading (1921):** new land, chunk meshes and tree tiles idle for 3 s, 2 minutes at most, and the report says how long it waited; it also prints the build's commit when run from a git clone.
+- **Game hour, sun height and shadow cost (1911):** printed at the start and end of the sweep; the shadow pass's own draws and triangles for the sweep and every settings row, and the cost of shadows (as set minus shadows off).
+- **The five slowest frames whole (1850):** every part's time in each.
+- **The animals line in parts (1920):** spawning, near steps, far and calm steps, and inside the steps senses, herds, wolves and predators; the next step is an F10 run on the ASUS, then Block chooses how to make animals cheaper.
+- The report also says whether the graphics card is integrated (for question 1912).
+- Question 1851 (shadow draws on High) still waits for an F10 run on today's `main`, as Block chose; nothing in this branch changes what is drawn.
+
 ## Test machines
 
 The machines Block has, and the tier each one stands for:
