@@ -7,22 +7,19 @@ extends RefCounted
 
 ## Where the springs rise, the pool and its salt crust, brine there.
 static func run_springs(t) -> void:
-	print("-- Salt springs: on region faults, a brine pool ringed by salt crust (question 2010)")
+	print("-- Salt springs: very rare, on region faults, a brine pool ringed by salt crust (question 2010)")
 	var w: VoxelWorld = t.world
 	var gen := w.gen
 	var seed: int = gen.seed
-	t.check(SaltSprings.of_region(gen, Vector2i.ZERO).is_empty(), "the start's own region has no salt spring")
 	var first := 0
-	var spring := PackedFloat32Array()
-	for r in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
-		var s := SaltSprings.of_region(gen, r)
-		if not s.is_empty():
+	for r in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+		if not SaltSprings.of_region(gen, r).is_empty():
 			first += 1
-			spring = s
-	t.check(first == 1, "exactly one region of the first map round the start has a salt spring (%d)" % first)
-	# About half the regions further out have one, each on its region's fault,
-	# over bedded rock, out of volcanic fields and clear of rivers and streams.
-	# (a world of its own with room for them: the test world is the first map)
+	t.check(first == 0, "the first map has no salt spring: finding one takes a journey (%d)" % first)
+	# About one region in four or five further out has one, each on its
+	# region's fault, over bedded rock, out of volcanic fields and clear of
+	# rivers and streams, and the ring just round the first map always has
+	# one (a world of its own with room for them: the test world is the first map).
 	var wide := VoxelWorld.new()
 	wide.set_span(2, 2, 4, 4)
 	wide.generate(seed, true, [Vector3(500, 0, 500)])
@@ -30,6 +27,8 @@ static func run_springs(t) -> void:
 	var n := 0
 	var regions := 0
 	var placed_ok := 0
+	var ring := 0
+	var spring := PackedFloat32Array()
 	var geo := Geology.noises(seed)
 	var nz := wg._net_noises()
 	for rz in range(-2, 4):
@@ -42,6 +41,10 @@ static func run_springs(t) -> void:
 			if s.is_empty():
 				continue
 			n += 1
+			if SaltSprings._in_ring(r):
+				ring += 1
+				if spring.is_empty():
+					spring = s
 			var f := Geology.fault_of(rx, rz, seed)
 			var rel := Vector2(s[0] - f[0], s[1] - f[1])
 			var along := absf(rel.x * f[2] + rel.y * f[3])
@@ -52,19 +55,22 @@ static func run_springs(t) -> void:
 					and Geology.volcanic(s[0], s[1], seed, geo[0]) <= 0.0 and fh - col.x >= SaltSprings.MIN_BEDS \
 					and wg._channel_dist(s[0], s[1], nz["river"], nz["stream"]) >= s[2] + SaltSprings.CHANNEL_CLEAR:
 				placed_ok += 1
-	t.check(regions > 10 and n >= regions * 0.2 and n <= regions * 0.75, "about half the regions further out have a salt spring (%d of %d)" % [n, regions])
+	t.check(regions > 10 and n >= regions * 0.08 and n <= regions * 0.4, "about one region in four or five further out has a salt spring (%d of %d)" % [n, regions])
 	t.check(n > 0 and placed_ok == n, "every salt spring rises on its region's fault over bedded rock, out of volcanic fields and clear of running water (%d of %d)" % [placed_ok, n])
-	wide.free()
+	t.check(ring >= 1, "at least one region just round the first map has a salt spring, so every world has one within reach (%d)" % ring)
 	# Laid out from the seed alone: the same again after the cache is cleared.
-	var again: PackedFloat32Array = gen._net_salt.get(Vector2i(0, 1), PackedFloat32Array())
-	gen._net_salt.clear()
-	var redo := SaltSprings.of_region(gen, Vector2i(0, 1))
+	var any_r := WorldGenerator.region_of_column(Vector2i(floori(spring[0]) >> 4, floori(spring[1]) >> 4)) if not spring.is_empty() else Vector2i(2, 0)
+	var again: PackedFloat32Array = wg._net_salt.get(any_r, PackedFloat32Array())
+	wg._net_salt.clear()
+	var redo := SaltSprings.of_region(wg, any_r)
 	t.check(redo == again, "a region's salt spring comes out the same when laid out again")
-	SaltSprings.of_region(gen, Vector2i(1, 0))
-	SaltSprings.of_region(gen, Vector2i(1, 1))
-	if spring.is_empty():
-		return
-	# The pool and its crust (the columns are filled from the generator).
+	if not spring.is_empty():
+		_check_pool(t, wide, spring)
+	wide.free()
+
+
+## The pool and its crust in world `w` (its columns are filled from the generator).
+static func _check_pool(t, w: VoxelWorld, spring: PackedFloat32Array) -> void:
 	var cx := floori(spring[0])
 	var cz := floori(spring[1])
 	var crust := BlockRegistry.id("salt_crust")
@@ -108,14 +114,16 @@ static func run_brine(t) -> void:
 	print("-- Brine: drawn at a salt spring, boiled down in a clay pot into salt (question 2011)")
 	var a: GameAuthority = t.authority
 	var w: VoxelWorld = t.world
-	var spring := PackedFloat32Array()
-	for r in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
-		var s := SaltSprings.of_region(w.gen, r)
-		if not s.is_empty():
-			spring = s
-	t.check(not spring.is_empty(), "the first map has a salt spring to draw brine from")
-	if spring.is_empty():
+	# The first map has no salt spring, so the test lays one over a fresh
+	# spring's pool there for this step (put back at the end).
+	t.check(not w.springs.is_empty(), "the test world has a spring pool to stand in for a salt spring")
+	if w.springs.is_empty():
 		return
+	var sp: Vector3 = w.springs[0]
+	var spring := PackedFloat32Array([sp.x, sp.z, 1.5, sp.y - 1.0])
+	var sr := WorldGenerator.region_of_column(Vector2i(floori(sp.x) >> 4, floori(sp.z) >> 4))
+	var had: PackedFloat32Array = w.gen._net_salt.get(sr, PackedFloat32Array())
+	w.gen._net_salt[sr] = spring
 	var cx := floori(spring[0])
 	var cz := floori(spring[1])
 	var top_y := -1
@@ -199,6 +207,7 @@ static func run_brine(t) -> void:
 	a.entities.remove(fid)
 	a.players[1]["pos"] = saved_pos
 	a.survival_frozen = false
+	w.gen._net_salt[sr] = had
 	t._clear_inv()
 
 
@@ -253,6 +262,60 @@ static func run_salting(t) -> void:
 	a.give_stack(1, Quality.make_stack("red_deer_hide", 1))
 	var hneed := Salting.portions_for(Inventory.get_slot(inv, _addr_of(a, "red_deer_hide")))
 	t.check(hneed > need, "a big hide takes more salt than a few pieces of meat (%d)" % hneed)
+	t._clear_inv()
+	_brine_jar(t)
+
+
+## Brine poured into a lidded storage jar salts the meat and fish in it
+## (Block, question 2012 (b)).
+static func _brine_jar(t) -> void:
+	print("-- Brine jars: meat and fish salted in brine under a lid (question 2012)")
+	var a: GameAuthority = t.authority
+	var c := BrineJars.cfg()
+	var pos: Vector3 = a.players[1]["pos"] + Vector3(1.0, 0.0, 0.0)
+	var jar := Quality.make_stack("storage_jar")
+	var slots := []
+	slots.resize(int(Storage.cdef("storage_jar").get("slots", 6)))
+	jar["contents"] = slots
+	var id := a.entities.add({"type": "storage", "pos": pos, "item": jar, "by": 1}, true)
+	var e := a.entities.get_entity(id)
+	var meat := Quality.make_stack("meat_raw", 4)
+	slots[0] = meat
+	var plain_mult := Storage.spoil_mult(e)
+	t._clear_inv()
+	var skin := Quality.make_stack("waterskin")
+	Liquids.add(skin, Salt.BRINE, 2.0)
+	skin[Salt.KEY] = 2.0 * Salt.g_per_l()
+	a.give_stack(1, skin)
+	var addr := _addr_of(a, "waterskin")
+	t.check(BrineJars.wants_pour(Inventory.get_slot(a.inventory(1), addr), e) and not Pickling.wants_pour(Inventory.get_slot(a.inventory(1), addr), e),
+		"brine pours into a storage jar for salting, not as vinegar")
+	var r := PlaceUses.route(a, 1, addr, Inventory.get_slot(a.inventory(1), addr), {"kind": "entity", "id": id})
+	t.check(bool(r.get("ok", false)) and str(r.get("action", "")) == "pour_brine_jar" and absf(BrineJars.brine_l(e) - 2.0) < 0.001,
+		"right-clicking brine onto the jar pours it in (%s)" % str(r.get("action", r)))
+	var vin := Quality.make_stack("waterskin")
+	Liquids.add(vin, "vinegar", 1.0)
+	a.give_stack(1, vin)
+	var vaddr := _addr_of(a, "waterskin")
+	r = Pickling.pour(a, 1, id, e, vaddr)
+	t.check(not bool(r.get("ok", false)) and Pickling.vinegar_l(e) <= 0.0001, "a jar of brine takes no vinegar")
+	t.check(not BrineJars.covered(e) and is_equal_approx(Storage.spoil_mult(e), plain_mult), "without its lid on the jar doesn't salt")
+	e["item"]["lid"] = Quality.make_stack("pot_lid")
+	t.check(BrineJars.covered(e) and is_equal_approx(Storage.spoil_mult(e), float(c["jar_mult"])), "lidded with brine over the meat, it keeps far longer")
+	t.check(BrineJars.describe(e).find("salting") >= 0, "the jar says it is salting")
+	slots[1] = Quality.make_stack("fish_raw", 16)
+	t.check(not BrineJars.covered(e), "too little brine for the meat and fish in it: no salting")
+	slots[1] = null
+	t.check(not BrineJars.soak(e, float(c["soak_h"]) * 0.5) and not Salting.is_salted(meat), "half a soak: not salted yet")
+	t.check(Inventory.label(meat).find("salting") >= 0, "meat soaking in brine says so")
+	var b0 := BrineJars.brine_l(e)
+	t.check(BrineJars.soak(e, float(c["soak_h"]) * 0.6) and Salting.is_salted(meat), "after its soak the meat is salted")
+	t.check(BrineJars.brine_l(e) < b0 and Inventory.label(meat).find("salting") < 0, "salting drinks up some of the brine, and the meat says salted")
+	# The storage step soaks it too.
+	slots[1] = Quality.make_stack("fish_raw", 2)
+	Storage.step(a, e, float(c["soak_h"]) + 1.0, float(c["soak_h"]) + 1.0)
+	t.check(Salting.is_salted(slots[1]), "left in the jar over time, fish salts too")
+	a.entities.remove(id)
 	t._clear_inv()
 
 

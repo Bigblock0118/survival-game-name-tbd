@@ -4,8 +4,11 @@ extends RefCounted
 ## TerraFirmaCraft comparison's first copper-bridge suggestion, question
 ## 331). Brine rises from salt held in the bedded rock where a fault breaks
 ## it, so a spring sits on its region's fault (Geology.fault_of), over
-## sandstone, shale or limestone and never in a volcanic field: about one
-## region in CHANCE has one. It is a small still pool (a pond the generator
+## sandstone, shale or limestone and never in a volcanic field. Springs are
+## very rare, about one region in four or five, and none in the first map,
+## so one is worth a journey and a place to settle near (Block, 2026-12-22,
+## question 2010 (b)); one of the regions just round the first map always
+## has one, so every world has a spring within reach. It is a small still pool (a pond the generator
 ## carves like any other) ringed by ground crusted white with salt (the
 ## `salt_crust` block, CRUST_M wide), so it can be told from afar.
 ##
@@ -15,7 +18,7 @@ extends RefCounted
 ## (`_net_salt`); WorldGenerator._ponds_of adds the pool and the column fill
 ## reads the cache for the crust, so nothing runs while playing.
 
-const CHANCE := 0.5                # regions with a spring, away from the first map
+const CHANCE := 0.27               # regions picked for a spring (about 1 in 4.5 gets one once some fail to fit)
 const RADIUS := [1.8, 2.8]         # the brine pool's radius, metres
 const CRUST_M := 3.0               # salt crust round the pool, metres from its edge
 const CRUST_WOBBLE := 1.2          # how far the crust's edge wanders, metres
@@ -26,6 +29,7 @@ const MIN_BEDS := 2.0              # metres of bedded rock under the ground at l
 const CHANNEL_CLEAR := 26.0        # metres from a river or stream's centre line
 const POND_CLEAR := 14.0           # metres between the pool's edge and another pool
 const SALT := 211                  # hash salt for this layer
+const NO_PICK := Vector2i(1 << 20, 1 << 20)
 
 
 ## The salt spring of region r: [x, z, radius, water level], or empty when
@@ -42,26 +46,50 @@ static func of_region(gen: WorldGenerator, r: Vector2i) -> PackedFloat32Array:
 	return out
 
 
-## Does region r get a spring? Never the start's region; in the first map
-## exactly one of the three regions round it (the first, in hash order, where
-## one fits); elsewhere CHANCE of regions.
+## Does region r get a spring? Never in the first map; CHANCE of regions
+## elsewhere, and in the ring of regions just round the first map, if none
+## of the ring's picks fits one, the first region in hash order that does.
 static func _has_spring(gen: WorldGenerator, r: Vector2i) -> bool:
-	if r == Vector2i.ZERO:
-		return false
 	if WorldGenerator.in_first_map(r):
-		var cands: Array = []
-		for c in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
-			if WorldGenerator.in_first_map(c) and gen.region_in_map(c):
-				cands.append(c)
-		cands.sort_custom(func(p: Vector2i, q: Vector2i) -> bool:
-			return WorldGenerator.hash3(p.x, SALT, p.y, gen.seed) < WorldGenerator.hash3(q.x, SALT, q.y, gen.seed))
-		for c in cands:
-			if c == r:
-				return true
-			if not _place(gen, c).is_empty():
-				return false   # an earlier region in the order has it
 		return false
-	return WorldGenerator.hash3(r.x, SALT, r.y, gen.seed) < CHANCE
+	if WorldGenerator.hash3(r.x, SALT, r.y, gen.seed) < CHANCE:
+		return true
+	return _in_ring(r) and _ring_pick(gen) == r
+
+
+## One of the regions just round the first map (it spans regions 0 and 1).
+static func _in_ring(r: Vector2i) -> bool:
+	return r.x >= -1 and r.x <= 2 and r.y >= -1 and r.y <= 2 and not WorldGenerator.in_first_map(r)
+
+
+## The ring region given a spring because none of the ring's own picks fits
+## one, or NO_PICK. Laid out once per world, cached under "ring".
+static func _ring_pick(gen: WorldGenerator) -> Vector2i:
+	if gen._net_salt.has("ring"):
+		var v: PackedFloat32Array = gen._net_salt["ring"]
+		return Vector2i(int(v[0]), int(v[1]))
+	var cands: Array = []
+	for rz in range(-1, 3):
+		for rx in range(-1, 3):
+			var c := Vector2i(rx, rz)
+			if _in_ring(c) and gen.region_in_map(c):
+				cands.append(c)
+	cands.sort_custom(func(p: Vector2i, q: Vector2i) -> bool:
+		return WorldGenerator.hash3(p.x, SALT, p.y, gen.seed) < WorldGenerator.hash3(q.x, SALT, q.y, gen.seed))
+	var pick := NO_PICK
+	gen._net_salt["ring"] = PackedFloat32Array([pick.x, pick.y])
+	var found := false
+	for c in cands:
+		if WorldGenerator.hash3(c.x, SALT, c.y, gen.seed) < CHANCE and not of_region(gen, c).is_empty():
+			found = true
+			break
+	if not found:
+		for c in cands:
+			if not _place(gen, c).is_empty():
+				pick = c
+				break
+	gen._net_salt["ring"] = PackedFloat32Array([pick.x, pick.y])
+	return pick
 
 
 ## Where on region r's fault the spring rises: the first of ATTEMPTS spots
@@ -180,6 +208,8 @@ static func brine_at(world: VoxelWorld, x: int, z: int) -> bool:
 static func known(gen: WorldGenerator) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for r in gen._net_salt:
+		if not (r is Vector2i):
+			continue
 		var s: PackedFloat32Array = gen._net_salt[r]
 		if not s.is_empty():
 			out.append(Vector3(s[0], s[3] + 1.0, s[1]))

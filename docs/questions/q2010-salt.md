@@ -6,18 +6,17 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2010. **How rare should salt springs be, and where should they rise?**
       Options: (a) **about one in every second 512 m region, only where shale, limestone or sandstone lie below, on the region's fault, ringed by a white salt crust** (recommended: brine comes from salt in bedded rock and rises where a fault breaks it, so it stays logical and a find without a long trek); (b) very rare, one in four or five regions, so a spring is worth a journey and a place to settle near; (c) one or two in every region, so salt is everyday early on.
-      Asked on a card (2026-12-22).
-      Built as (a) while waiting: 14 of 32 regions round the first map have one in the smoke test's seed, and exactly one of the three first-map regions round the start.
+      **Answered (b) by Block (2026-12-22): very rare, worth a journey.**
+      Built: about one region in four or five (`SaltSprings.CHANCE`), none in the first 1024 m map; if none of the regions just round the first map is picked, the first of them (in hash order) where one fits gets one, so every world has a spring within reach (9 of 32 regions round the first map in the smoke test's seed, 2 of them in that ring).
 
 2011. **How should brine be boiled down into salt?**
       Options: (a) **in fired clay or fireclay pots on a fire, leaving salt in the pot like sap leaves syrup** (recommended: matches the roadmap's clay pots and reuses the sap path); (b) in any vessel that boils sap, bark pots and hot-stone tubs too, so salt comes before pottery; (c) clay pots that sometimes crack as the salt cake is knocked out, as Neolithic salt pots were broken.
-      Asked on a card (2026-12-22).
-      Built as (a) while waiting.
+      **Answered (a) by Block (2026-12-22): clay pots on the fire.** Built.
 
 2012. **How should players salt meat, fish and hides?**
       Options: (a) **rub dry salt in by hand: salt in hand, right-click at nothing salts the first raw meat, fish or fresh hide carried, like linseed oil on tools** (recommended: quick, covers all three, reuses a pattern players know); (b) that, and spring brine poured into a lidded storage jar also salts the food in it, the way vinegar pickles now; (c) brine jars only, hides salted the same way in a jar or tub.
-      Asked on a card (2026-12-22).
-      Built as (a) while waiting.
+      **Answered (b) by Block (2026-12-22): dry salt and brine jars.**
+      Built: rubbing dry salt stays, and spring brine poured into a lidded storage jar (the pickling jar) salts the raw meat and fish in it after a two-day soak (`BrineJars`); a jar holds brine or vinegar, never both.
 
 2013. **Should drinking brine do something worse than be refused?**
       Now brine can't be drunk at all ("far too salty to drink").

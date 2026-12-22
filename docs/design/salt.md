@@ -1,7 +1,7 @@
 # Salt springs, brine and salting (current design)
 
 Block chose salt on 2026-12-22 (the first copper-bridge suggestion of question 331, from the Vintage Story and TerraFirmaCraft comparison).
-This is how it works now: a first draft built to the recommended options of questions 2010 to 2012 while Block's answers are pending (`docs/questions/q2010-salt.md`).
+This is how it works now, built to Block's answers to questions 2010 (b), 2011 (a) and 2012 (b) (`docs/questions/q2010-salt.md`).
 When a branch changes this system, it updates this file in the same pull request.
 
 ## Salt springs (world generation)
@@ -9,7 +9,9 @@ When a branch changes this system, it updates this file in the same pull request
 - `SaltSprings` (`scripts/world/salt_springs.gd`) lays out at most one salt spring per 512 m region, from the seed and the region alone, on the main thread, cached on the generator (`WorldGenerator._net_salt`, cleared with the rest of the network).
 - Brine rises where a fault breaks the bedded rock, so a spring sits on its region's fault (`Geology.fault_of`), within `ALONG` of the fault's reach along it and `ACROSS_M` off its plane.
 - The spot must be level ground (`hill_mask` at most 0.35), off limestone outcrops, outside a volcanic field (`Geology.volcanic`), with at least `MIN_BEDS` metres of bedded rock under the ground, `CHANNEL_CLEAR` from any river, stream or lake, and clear of stream spring pools; the first of `ATTEMPTS` spots that fits wins.
-- `CHANCE` (half) of regions get one, never the start's own region; the first 1024 m map has exactly one, in the first of the three regions round the start (in hash order) where one fits.
+- Springs are very rare, so one is worth a journey and a place to settle near (Block, question 2010 (b)): `CHANCE` (0.27) of regions are picked, and with the spots that don't fit about one region in four or five has one.
+  The first 1024 m map has none.
+  The ring of twelve regions just round it always has at least one: if none of them is picked, the first in hash order where one fits gets it (`_ring_pick`, cached under "ring"), so every world has a spring within reach.
 - `WorldGenerator._ponds_of` adds the spring as a small pond (`RADIUS` 1.8 to 2.8 m, its level a block under the ground), so the generator carves its pool like any pond and other ponds keep clear of it.
 - The column fill reads the cache (`SaltSprings.cached_near`, filled by `_ensure_nets` before workers run) and lays the `salt_crust` block (with `salt_crust_half` for half steps) as the top soil out to `CRUST_M` from the pool's edge, its edge wandering by `CRUST_WOBBLE`; dirt below.
   Grass plants and trees don't grow on it, since they need grass.
@@ -39,6 +41,10 @@ When a branch changes this system, it updates this file in the same pull request
   The whole stack is salted at once, using whole portions of salt rounded up; with too little salt carried nothing happens and the player is told how much it takes.
 - A salted stack carries `salted`: it spoils at `food_mult` (food) or `hide_mult` (hides) wherever it is (`Spoilage.advance`), stays apart from unsalted stacks (`Inventory.same_kind`) and says "(salted)".
 - Drying or smoking on a rack keeps the mark (`ItemDefs.retype` keeps the stack's keys), so salted then dried meat keeps longest of all; cooking makes a new stack without it.
+- Brine jars (Block, question 2012 (b); `BrineJars`, numbers in spoilage "salting" "jar"): spring brine right-clicked onto a placed pickling jar (`pickling.jar_items`) pours in, up to `brine_l`, kept on the jar as `brine_l`.
+  A jar holds brine or vinegar, never both: each pour refuses the other.
+  While its lid is on and it holds at least `l_per_portion` litres for each portion of raw meat and fish in it, the jar's food spoils at `jar_mult` (`Storage.spoil_mult`) and its meat and fish soak (`brine_h`, "(salting)"); after `soak_h` (48) game hours a stack is `salted`, as if rubbed with salt, and the brine drops by `soak_l` a portion (`Storage.step` calls `BrineJars.soak`).
+  The jar's HUD lines say how much brine it holds and whether it is salting; the right-click line offers to pour brine in.
 - No new `request_*`: salting and pouring go through `request_place` (`PlaceUses`), filling through the existing fill path, so co-op clients use them as they are.
 
 ## Art

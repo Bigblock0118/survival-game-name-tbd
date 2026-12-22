@@ -1424,6 +1424,10 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	for k in ["food_items", "hides_rot_into", "food_g_per_kg", "hide_g_per_kg", "food_mult", "hide_mult", "seconds"]:
 		if not sk.has(k):
 			errors.append("survival spoilage.salting: missing '%s'" % k)
+	var bj: Dictionary = sk.get("jar", {})   # BrineJars (question 2012 (b))
+	for k in ["brine_l", "l_per_portion", "jar_mult", "soak_h", "soak_l"]:
+		if not bj.has(k):
+			errors.append("survival spoilage.salting.jar: missing '%s'" % k)
 	for sub in sub_need:
 		var sd: Dictionary = (sv["shelter"] as Dictionary).get(sub, {})
 		for k in sub_need[sub]:

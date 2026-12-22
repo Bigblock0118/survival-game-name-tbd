@@ -578,7 +578,7 @@ static func label(st: Variant) -> String:
 	if st.has("lid"):
 		s += " (lidded)"
 	s += FirePots.tag(st)
-	s += Souring.tag(st) + Pickling.tag(st) + Salting.tag(st)
+	s += Souring.tag(st) + Pickling.tag(st) + Salting.tag(st) + BrineJars.tag(st)
 	return s
 
 

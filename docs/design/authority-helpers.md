@@ -76,6 +76,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Raiders`
 - `Resin`
 - `Roofs`
+- `BrineJars` (spring brine in a lidded storage jar salting the meat and fish in it)
 - `Salt` (brine drawn at salt springs, boiled down into salt in clay pots)
 - `Salting` (salt rubbed into meat, fish and hides)
 - `SapTaps`
