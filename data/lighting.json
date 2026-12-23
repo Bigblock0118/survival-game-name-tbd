@@ -5,7 +5,7 @@
 		"declination_deg": 2.8,
 		"noon_hour": 12.5,
 		"disc_size": 1.0,
-		"_one_split_about": "Below this height (degrees) the sun or moon draws its shadows in one split instead of two: a grazing light fills the shadow map many layers deep, so the far split about doubled the shadow pass's time (Block, question 3300, 2026-12-23).",
+		"_one_split_about": "Below this height (degrees) the sun or moon draws its shadows in one split instead of two: a grazing light fills the shadow map many layers deep, so the far split about doubled the shadow pass's time (Block, question 3310, 2026-12-23).",
 		"one_split_below_deg": 5.0
 	},
 	"moon": {

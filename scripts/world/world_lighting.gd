@@ -112,7 +112,7 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	# the same either way.
 	sun.shadow_enabled = shadows_on and sun.light_energy > 0.0
 	# A light within a few degrees of the horizon fills the shadow map many
-	# layers deep: one split instead of two then (Block, question 3300).
+	# layers deep: one split instead of two then (Block, question 3310).
 	var low := ld.y < sin(deg_to_rad(float(SkyLight.cfg()["sun"].get("one_split_below_deg", 5.0))))
 	var mode := DirectionalLight3D.SHADOW_ORTHOGONAL if low else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	if sun.directional_shadow_mode != mode:

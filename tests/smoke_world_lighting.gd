@@ -80,7 +80,7 @@ static func run(t) -> void:
 		dark_unshadowed += int(not wl.sun.shadow_enabled)
 	t.check(mismatch == 0 and lit_shadows > 0 and dark_unshadowed > 0,
 		"the sun or moon casts shadows exactly while it gives light (%d lit, %d dark samples)" % [lit_shadows, dark_unshadowed])
-	# One shadow split while the light is low (Block, question 3300).
+	# One shadow split while the light is low (Block, question 3310).
 	var below := float(c["sun"]["one_split_below_deg"])
 	var low_n := 0
 	var high_n := 0

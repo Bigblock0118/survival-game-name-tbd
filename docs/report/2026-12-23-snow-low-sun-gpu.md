@@ -2,7 +2,7 @@
 
 Block's F10 runs on `main` 4a48370 (High, co-op host) showed two graphics card costs: a snowy night at 15.35 ms a frame against 4.4 to 4.7 ms at noon and on a snowless night, and a sunset storm whose shadow pass drew 15.5 M triangles a frame against 1.7 to 2.3 M at noon, with about twice the graphics card time (8.3 ms).
 The thread "Cut snow and low-sun GPU cost" measured both on lavapipe and built the cuts that keep the picture the same.
-Block chose the low-sun cut on a card (question 3300): one shadow split while the light is below 5°, built in the same pull request.
+Block chose the low-sun cut on a card (question 3310): one shadow split while the light is below 5°, built in the same pull request.
 
 ## How it was measured
 
@@ -33,7 +33,7 @@ It was set to update always, so Godot drew the scene again from above into it ev
 Now `WeatherView._collide` keeps it updating only while rain or snow falls, and for the flakes' lifetime after (the last flakes still land on roofs); in dry weather it stands still and is not drawn.
 It changes nothing on screen: nothing collides with it when no drops fall.
 
-## The low sun (question 3300)
+## The low sun (question 3310)
 
 At the start spot, sweeping the camera round, a low sun drew only a little more in the shadow pass than noon: 1.1 to 2.4 M triangles at noon, 1.3 to 3.1 M at a 3.9° sun.
 But at a 2.1° sun the shadow pass took about twice the time with the same triangles (yaw 0: 4.2 s at noon, 9.0 s at 2.1°, 2.27 and 2.04 M triangles).
@@ -46,7 +46,7 @@ Ways to cut it, at the same spot and a 2.1° sun (shadow pass time on lavapipe):
 |---|---|---|
 | 7.1 s | 1.5 s | 1.85 s |
 
-Both change how shadows look (one split: blurrier shadows near the player; a smaller map: blurrier shadows everywhere), so they went to Block with preview pictures (question 3300).
+Both change how shadows look (one split: blurrier shadows near the player; a smaller map: blurrier shadows everywhere), so they went to Block with preview pictures (question 3310).
 In the previews at a 2° and a 4° sun the three looked nearly the same.
 Block chose one split (2026-12-23): below `sun.one_split_below_deg` (5°, `data/lighting.json`) the sun or moon casts its shadows in one split, and two splits come back above it.
 The low sun lasts about a minute of real time at each sunrise and sunset (a game day is 48 minutes).
