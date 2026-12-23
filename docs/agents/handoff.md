@@ -26,7 +26,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 - The reviewer reads the diff against `CLAUDE.md` (status lines as on `main`, question numbers, save version, the smoke test, `Units`, authority helpers, private details) and looks for bugs, then lists its findings in the pull request or under the entry, marked `Review by Claude Code` or `Review by Codex`.
 - The reviewer never pushes to the author's branch: the author fixes, or answers why not.
 - A review approves nothing: Block or Kyle still decide when a pull request merges.
-- Whether a merge waits when the other agent hasn't reviewed yet (Codex runs only when Block starts it) is question 3520, open.
+- A Codex pull request waits for its Claude Code review before it merges; a Claude Code pull request asks Codex for one but can merge without it when Block or Kyle say so, and Codex reviews it after (Block, question 3520, 2026-12-23), since Codex runs only when Block starts it.
 
 ## Claude to Codex
 

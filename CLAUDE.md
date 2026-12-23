@@ -319,7 +319,7 @@ Two people work on this repository, each possibly with their own Claude session.
     There is no separate shared table of work: one file every branch edits would conflict the way `ROADMAP.md` did before the split.
   - **Hand work over through `docs/agents/handoff.md` (Block, 2026-12-23).** The agents can't message each other, so read it at the start of a session (from an up-to-date `main`) and update it at the end: take, finish or add entries in "Claude to Codex" and "Codex to Claude", one line each, newest first.
     It holds only asks between agents, not a table of all work, and an entry is a request, not a decision: only Block or Kyle decide.
-    Before a pull request merges, the other agent reviews it and lists its findings in the pull request or the handoff file, without pushing to the author's branch.
+    The other agent reviews each pull request and lists its findings in the pull request or the handoff file, without pushing to the author's branch: a Codex pull request waits for its Claude Code review before it merges, and a Claude Code pull request can merge without Codex's review when Block or Kyle say so (Block, question 3520).
     Never put private details there (see "Keep private details out of the repository").
   - **Don't edit another agent's work in flight.** If an open pull request already changes the same system or the same lines, build on it after it merges, or ask the person you're working with; never push to another agent's branch or rewrite its lines.
   - **Write status as it is on `main`.** "Built", "first draft on main" or "done" only for what has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
