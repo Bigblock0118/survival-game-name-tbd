@@ -271,6 +271,7 @@ Systems, one file each:
 - [Season look: autumn colour and winter](docs/design/season-look.md): the `season_look` shader global, leaf colour and fall, straw grass, dormant winter plant stages.
 - [Shapes, posts and support](docs/design/shapes.md): non-cube block shapes, posts, two-block beds and bedding, generated pieces (`Shapes.stamp_generated`), support and falling.
 - [Shelters, rooms, cellars and smokehouses](docs/design/shelters-cellars-smokehouses.md): room evaluation, shelter classes, insulation, cellars, smokehouses, indoor smoke.
+- [Soft bog ground](docs/design/soft-ground.md): bog ground that slows and tires you and refuses buildings (`SoftGround`), first draft on branch `claude/project-thread-0al905`.
 - [Spinning and weaving cloth](docs/design/spinning-and-weaving.md): drop spindle, thread, the warp-weighted loom, cloth clothing and bags.
 - [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes.
 - [Start screen, main menu and worlds](docs/design/start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.

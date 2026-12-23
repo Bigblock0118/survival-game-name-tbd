@@ -6,14 +6,17 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
 
 ## Status
 
-- First art draft on branch `claude/project-thread-0al905`, not generated yet: the plants and the ground exist as art and data, and nothing places them in the world.
-- Previews are with Kyle first (plants in each stage, the ground, a wide view in summer, autumn and winter); next step after his yes: a draft pull request, then generation.
-- The branch carries the moor's art commit (branch `claude/project-thread-s7iess`: peat, peat half blocks, cotton grass) and reuses them; it merges after the moor's branch.
-- Block had no branch or pull request for this biome when it was started (checked 2026-12-23).
-- Not done on the branch: the in-game previews (one rough early summer view only; autumn, winter and the close views were not rendered), Kyle's yes on the look, generation, items and icons for what the plants give, the bog ground's slowing, the trackway, the field guide page, smoke checks.
-  The smoke, boot and walk tests have not been run on it.
-- The branch must be rebuilt on the moor's pull request 535 before it can merge: it carries the moor's first art commit, where heath and peat sit at the end of `data/blocks.json`, and `bog_moss_half` there breaks the first-64 rule (question 3109); the game starts with a warning about it.
-- Known look problems from the rough view: the bog moss texture is too red and noisy, a pool close to the camera drew with a white rim, and the dark pool water is set by hand in the preview script (question 3103).
+- Partly built on branch `claude/project-thread-0al905` (draft pull request 556); nothing is generated yet, so no bog appears in the world.
+- **Who makes the art (decided by Kyle, 2026-12-23):** ChatGPT makes every visual asset of this biome (the cranberry, bog myrtle, bogbean, tussock sedge and dead bog pine voxel models, their growth stages and far sprites).
+  Kyle approves ChatGPT's previews and hands over the finished assets before they go in; Claude sessions don't make, redesign, replace or overwrite them, and work only on game rules, generation and wiring that doesn't clash with the art.
+  The plant models, far sprites and bog moss textures a Claude session drew on this branch before that are placeholders, to be replaced by ChatGPT's.
+- First draft on the branch: the soft ground rules of question 2504 (`SoftGround`, `docs/design/soft-ground.md`): slowing, tiring and refusing buildings. The trackway is not built (question 3108).
+- The branch carries the moor's first art commit (peat, cotton grass) from the branch of pull request 535, which has changed since; it is rebuilt on the moor once that merges.
+  Until then its smoke run fails in setup on data warnings: the moor's and the bog's plants give nothing yet (question 3104), and the moor's old half blocks sit past the first 64 block states.
+- `bog_moss` has no half block on the branch (the first of question 3109's options, not decided).
+- Not done: Kyle's yes on the look, generation, what the plants give (items and icons), the trackway, the field guide page.
+  The full smoke, boot and walk tests have not been run; `--only=smoke_soft_ground` passes its own checks.
+- Block had no branch or pull request for this biome (checked 2026-12-23, again after main at pull request 536).
 - Cloudberry for northern bogs is a proposal for later, with the northern forests.
 
 ## Decided
