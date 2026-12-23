@@ -69,13 +69,23 @@ static func snapshot(world: VoxelWorld, entities: EntityManager, authority: Game
 	}
 
 
+## The file the loader can open for a save slot.
+## If the swap was cut off between renames, the last good file is its backup.
+static func recoverable_path(path: String) -> String:
+	if FileAccess.file_exists(path):
+		return path
+	if FileAccess.file_exists(path + ".bak"):
+		return path + ".bak"
+	return ""
+
+
 static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
 		authority: GameAuthority, clock: GameClock) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
-	if not FileAccess.file_exists(path) and FileAccess.file_exists(path + ".bak"):
-		path += ".bak"   # a save was cut off between swapping the files
-	if not FileAccess.file_exists(path):
+	var actual := recoverable_path(path)
+	if actual == "":
 		return {"ok": false, "error": "No save at %s" % path}
+	path = actual
 	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
 		return {"ok": false, "error": "Could not read %s" % path}

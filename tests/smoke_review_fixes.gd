@@ -150,16 +150,27 @@ static func run(t) -> void:
 		"a pit with stones, embers or wood laid in it is still stepped")
 
 	# Saves are written beside the old one and swapped in whole.
-	var path := "user://saves/smoke_review.sav"
+	var old_root = Engine.get_meta(SaveSlots.ROOT_META) if Engine.has_meta(SaveSlots.ROOT_META) else null
+	Engine.set_meta(SaveSlots.ROOT_META, "user://smoke_review_saves")
+	var slot := SaveSlots.create("Interrupted save", w.world_seed)
+	var slot_id: String = slot["id"]
+	var path := SaveSlots.save_path(slot_id)
 	var r1 := SaveSystem.save_game(path, w, a.entities, a, a.clock, {"pos": saved_pos})
 	var r2 := SaveSystem.save_game(path, w, a.entities, a, a.clock, {"pos": saved_pos})
 	t.check(r1.get("ok", false) and r2.get("ok", false) and FileAccess.file_exists(path)
 		and not FileAccess.file_exists(path + ".tmp") and not FileAccess.file_exists(path + ".bak"),
 		"saving twice leaves only the save, no temp or backup file")
 	DirAccess.rename_absolute(path, path + ".bak")
-	var lr := SaveSystem.load_game(path, w, a.entities, a, a.clock)
-	t.check(lr.get("ok", false), "a save cut off while swapping loads from its backup (%s)" % lr.get("error", ""))
-	DirAccess.remove_absolute(path + ".bak")
+	var selected := SaveSlots.newest_save(slot_id)
+	t.check(selected == path and bool(SaveSlots.info(slot_id)["loadable"]), "the world menu finds the real backup left by the interrupted swap")
+	var lr := SaveSystem.load_game(selected, w, a.entities, a, a.clock)
+	t.check(lr.get("ok", false) and lr.get("player_view", {}).get("pos") == saved_pos,
+		"a save cut off while swapping loads its saved view from the menu-selected backup (%s)" % lr.get("error", ""))
+	SaveSlots.delete(slot_id)
+	if old_root != null:
+		Engine.set_meta(SaveSlots.ROOT_META, old_root)
+	else:
+		Engine.remove_meta(SaveSlots.ROOT_META)
 
 	# Co-op: animal updates are packed, near the player and under the MTU.
 	var ids: Array[int] = []
