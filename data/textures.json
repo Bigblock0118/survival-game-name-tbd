@@ -15,7 +15,6 @@
 		"PACKED_EARTH": {"top": ["packed_earth_1", "packed_earth_2"], "side": ["packed_earth_side_1", "packed_earth_side_2"], "bottom": ["dirt_1", "dirt_2"]},
 		"TRODDEN_GRASS": {"top": ["trodden_grass_1", "trodden_grass_2"], "side": ["grass_side"], "bottom": ["dirt_1", "dirt_2"]},
 		"TRAIL_EARTH": {"top": ["trail_earth_1", "trail_earth_2"], "side": ["trail_earth_side_1", "trail_earth_side_2"], "bottom": ["dirt_1", "dirt_2"]},
-		"HEATH": {"top": ["heath_top_1", "heath_top_2"], "side": ["heath_side"], "bottom": ["dirt_1", "dirt_2"]},
 		"PEAT": {"top": ["peat_top_1", "peat_top_2"], "side": ["peat_side"], "bottom": ["peat_side"]},
 		"BOG_MOSS": {"top": ["bog_moss_top_1", "bog_moss_top_2"], "side": ["bog_moss_side"], "bottom": ["peat_side"]},
 		"SALT_CRUST": {"top": ["salt_crust_1", "salt_crust_2"], "side": ["dirt_1", "dirt_2"], "bottom": ["dirt_1", "dirt_2"]},

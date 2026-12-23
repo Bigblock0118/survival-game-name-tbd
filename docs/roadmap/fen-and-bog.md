@@ -12,7 +12,8 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
   The plant models, far sprites and bog moss textures a Claude session drew on this branch before that are placeholders, to be replaced by ChatGPT's.
 - First draft on the branch: the soft ground rules of question 2504 (`SoftGround`, `docs/design/soft-ground.md`): slowing, tiring and refusing buildings. The trackway is not built (question 3108).
 - The branch carries the moor's first art commit (peat, cotton grass) from the branch of pull request 535, which has changed since; it is rebuilt on the moor once that merges.
-  Until then its smoke run fails in setup on data warnings: the moor's and the bog's plants give nothing yet (question 3104), and the moor's old half blocks sit past the first 64 block states.
+  The moor's heath blocks, its peat half block and its five plant entries are left out of this branch's data so its checks pass; they come back with the moor's own pull request.
+- The bog's five plant entries are out of `data/plants.json` for now, because every plant must give something and what they give is question 3104 (their items need ChatGPT's icons); the entries are in this branch's history (commit faf3075c) and go back in with the items.
 - `bog_moss` has no half block on the branch (the first of question 3109's options, not decided).
 - Not done: Kyle's yes on the look, generation, what the plants give (items and icons), the trackway, the field guide page.
   The full smoke, boot and walk tests have not been run; `--only=smoke_soft_ground` passes its own checks.
@@ -25,6 +26,7 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
 - The biome brings only the animals it needs (decided by Block, question 2507 (a)); ducks, geese and beavers already live on such ground.
 - Its edges blend into the land round it over tens of metres (decided by Block, question 2508 (a)).
 - None in the first 1024 m map (decided by Block, question 2502 (a)).
+- Fens and bogs form on flat low ground round lakes and on basin floors beyond the first map: small ones are all fen, the larger ones have a raised bog in the middle (decided by Kyle, 2026-12-23, question 3101 (a)).
 - Peat is the moor's peat: cut with the spade, dried in a peat stack (decided by Block, questions 2514 (b) and 2517 (a)); it is built with the moor, not twice.
 
 ## The draft (open until questions 3100 to 3109 are answered)

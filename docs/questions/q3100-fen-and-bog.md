@@ -15,7 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) On flat low ground round lakes and on basin floors beyond the first map: small ones are all fen, the larger ones have a raised bog in the middle (recommended: the basins' lakes already give the places, and it matches how real bogs grow out of fens).
       (b) Fen and bog as two separate places, each on its own ground.
       (c) Only round lakes, as a wider form of today's marsh ring.
-      Not answered yet.
+      **Answered by Kyle (2026-12-23, on a card): (a), round lakes and on basin floors; small ones all fen, the larger ones with a raised bog in the middle.**
 3102. **How big and how common?**
       Options:
       (a) Most 60 to 150 m across, a few up to 400 m, about one basin floor in three north of the start and fewer south (recommended: big enough to need a way across or round, not so common that they block travel).
