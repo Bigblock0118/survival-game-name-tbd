@@ -121,7 +121,7 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 		t.add_child(MiningModels.build(tool_id))   # the voxel mining tools
 		return t
 	if CopperModels.has_held(tool_id):
-		t.add_child(CopperModels.build(tool_id))   # the voxel copper tools and bellows
+		t.add_child(CopperModels.build(tool_id, StoneLooks.split(key)[1]))   # the voxel copper tools and bellows (bronze ones recoloured)
 		return t
 	var packed := pack_model(key)
 	if packed != null:

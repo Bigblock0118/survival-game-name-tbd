@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ci5nhrpt7ocng"
+path="res://.godot/imported/cut_peat.png-f89bb60e20562212de74af09d8cc215b.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/cut_peat.png"
+dest_files=["res://.godot/imported/cut_peat.png-f89bb60e20562212de74af09d8cc215b.image"]
+
+[params]
+

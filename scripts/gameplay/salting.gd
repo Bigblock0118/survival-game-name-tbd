@@ -33,9 +33,14 @@ static func is_hide(item_id: String) -> bool:
 	return (cfg().get("hides_rot_into", []) as Array).has(str(sp.get("rots_into", "")))
 
 
+## Cheese has its own approved keeping times (Q2053); salt is the hardening step.
+static func is_cheese(item_id: String) -> bool:
+	return item_id in (cfg().get("cheese_items", []) as Array)
+
+
 ## Does this item take salt?
 static func saltable(item_id: String) -> bool:
-	return (cfg().get("food_items", []) as Array).has(item_id) or is_hide(item_id)
+	return (cfg().get("food_items", []) as Array).has(item_id) or is_hide(item_id) or item_id == "young_cheese"
 
 
 static func is_salted(st: Variant) -> bool:
@@ -118,7 +123,7 @@ static func rub(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, "")
 	var st := first_unsalted(inv)
 	if st.is_empty():
-		return a._fail(pid, "Nothing to salt: salt keeps raw meat, raw fish and fresh hides.")
+		return a._fail(pid, "Nothing to salt: carry raw meat, raw fish, young cheese or a fresh hide.")
 	var need := portions_for(st)
 	var nm := ItemDefs.item_name(str(st["item"])).to_lower()
 	if salt_carried(inv) < need:
@@ -130,13 +135,15 @@ static func rub(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	st[KEY] = true
 	a.inventory_changed.emit(pid)
 	var keeps := "keeps far longer now" if not is_hide(str(st["item"])) else "won't rot for weeks now; work it when you're ready"
+	if is_cheese(str(st["item"])):
+		keeps = "can harden on a drying rack now"
 	a.feedback.emit(pid, "You rub %d portion%s of salt into the %s: it %s." % [need, "" if need == 1 else "s", nm, keeps])
 	return {"ok": true, "action": "salt", "item": st["item"], "used": need}
 
 
 ## The spoiling rate of a stack, times this (1 when it isn't salted).
 static func stack_mult(st: Dictionary) -> float:
-	if not is_salted(st):
+	if not is_salted(st) or is_cheese(str(st.get("item", ""))):
 		return 1.0
 	return float(cfg().get("hide_mult" if is_hide(str(st.get("item", ""))) else "food_mult", 1.0))
 

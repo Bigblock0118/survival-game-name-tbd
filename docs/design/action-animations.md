@@ -22,4 +22,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Walking and running add a small pelvis/torso counter-turn, head counter-turn, arm flex and lateral weight shift (`stances.gait` in `data/motions.json`).
   Action motions retain the base stance at their start and end without changing mid-clip authored keys, game timing or network state.
   The v03 eat clip's two abrupt third-person forearm turns are smoothed in the bake (question 473); the local held pivot is compensated to keep its authored world rotation.
+  Action-to-action transitions blend from the last displayed pose for up to 0.12 s (at most one fifth of the new clip), on the render clock; the baked data, action duration and impact times stay unchanged.
+  First-person arm endpoints ease to the selected grip at both ends, and the hands use the same pixel-textured skin and fur material as the body.
+  Rebuilding a remote body for clothing or character appearance retains its motion phase, stance state, joint offsets, facing and emote, with the new body's own scale.
   All five other baked clips and the first-person eat clip are unchanged.

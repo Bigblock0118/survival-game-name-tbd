@@ -27,10 +27,15 @@ static func leak(st: Dictionary, hours: float) -> bool:
 		return false
 	var rate := leak_rate(st["item"])
 	rate *= Pottery.leak_mult(st)   # burnished clay seeps less, soft-fired more
-	var left := float(st["water_l"]) - rate * hours
+	var before := Liquids.amount(st)
+	var left := before - rate * hours
 	if left <= 0.0001:
-		st.erase("water_l")
+		Liquids.empty(st)   # no stale salt, calories or fermentation keys
 	else:
+		# A leak spills liquid, not just water vapour: dissolved amounts go with it.
+		for key in Liquids.SHARED_KEYS:
+			if st.has(key):
+				st[key] = float(st[key]) * left / before
 		st["water_l"] = left
 	return true
 

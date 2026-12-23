@@ -56,6 +56,7 @@ static func place_region(gen: WorldGenerator, r: Vector2i, trees: Array) -> Arra
 		leans.append_array(lean_tos(s))
 		var pit := Fires.make_fire(s["pos"])
 		pit["ash"] = 0.3
+		pit["band"] = str(s["id"])   # the band keeps it burning while its people are out (Block, question 3423)
 		out.append(pit)
 	gen.world.set_meta(LEAN_META, leans)
 	return out
@@ -68,7 +69,7 @@ static func lean_tos(s: Dictionary) -> Array:
 
 
 ## The band camps of region r: at most per_region, each with its chance;
-## the start region's first one is placed first_m from first_near.
+## the start region's first one is placed first_m from the first old camp.
 static func find_region(gen: WorldGenerator, r: Vector2i, trees: Array) -> Array:
 	var c := cfg()
 	if c.is_empty():
@@ -89,12 +90,14 @@ static func find_region(gen: WorldGenerator, r: Vector2i, trees: Array) -> Array
 			var x: float
 			var z: float
 			if first:
-				var near: Array = c.get("first_near", [108, 128])
+				# A short walk from the first old camp, so the old bark map
+				# found there reaches it (Block, question 3420).
+				var near := _first_anchor(gen, c)
 				var fm: Array = c.get("first_m", [150, 240])
 				var ang := WorldGenerator.hash3(k, 2, i, sd) * TAU
 				var dist := lerpf(float(fm[0]), float(fm[1]), WorldGenerator.hash3(k, 3, i, sd))
-				x = float(near[0]) + cos(ang) * dist
-				z = float(near[1]) + sin(ang) * dist
+				x = near.x + cos(ang) * dist
+				z = near.y + sin(ang) * dist
 			else:
 				var x0 := r.x * Camps.REGION_M
 				var z0 := r.y * Camps.REGION_M
@@ -112,6 +115,42 @@ static func find_region(gen: WorldGenerator, r: Vector2i, trees: Array) -> Array
 			s["first"] = first
 			out.append(s)
 			break
+	return out
+
+
+## Where the first band camp is measured from: the first old camp (whose bark
+## map marks the band), or first_near when the world has none.
+static func _first_anchor(gen: WorldGenerator, c: Dictionary) -> Vector2:
+	for s in _in_region(Camps.sites_of(gen.world), Vector2i.ZERO):   # made with region 0, before its band
+		if bool(s.get("first", false)):
+			return Vector2((s["pos"] as Vector3).x, (s["pos"] as Vector3).z)
+	var near: Array = c.get("first_near", [108, 128])
+	return Vector2(float(near[0]), float(near[1]))
+
+
+## The band camp nearest to p (in the ground plane) within max_m, or {}.
+static func nearest(world: VoxelWorld, p: Vector3, max_m := INF) -> Dictionary:
+	var best := {}
+	var bd := max_m
+	for s in sites_of(world):
+		var g: Vector3 = s["pos"]
+		var d := Vector2(g.x - p.x, g.z - p.z).length()
+		if d <= bd:
+			bd = d
+			best = s
+	return best
+
+
+## The block positions of a band camp's lean-tos (their pieces and beds), for
+## telling a theft (Settlements.took_piece) and putting the camp right.
+static func piece_blocks(s: Dictionary) -> Array:
+	var out: Array = []
+	for lean in lean_tos(s):
+		for piece in Camps.whole_blocks(lean):
+			out.append(piece[0])
+		var bed := Camps.bed_block(lean)
+		out.append(bed)
+		out.append(bed + (lean["fwd"] as Vector3i))   # a bed is two blocks long
 	return out
 
 

@@ -21,10 +21,11 @@ Agent for all of these: Claude Code. Owner: Kyle.
 
 ## Biomes (from Block's list in `docs/roadmap/biomes.md`)
 
-- **Granite tin moor, pull request 535 (draft).**
-  Done: domes, tors, heath, peat, five moor plants, peat turves and stacks, heather and gorse fuel, beds, guide page; Kyle approved the look.
-  Left: one old smoke check that expects every plant near the start, stream tin (needs question 3234), tin smelting in the shaft furnace (its own branch, not started).
-  Questions 3230 to 3235 are builder suggestions.
+- **Granite tin moor, pull request 535 (first draft on main).**
+  Done: domes, tors, heath, peat, five moor plants, peat turves and stacks, heather and gorse fuel, beds, guide page, stream tin by pan and sluice, a stream of its own for each dome, the moor as open hill ground; Kyle approved the look from previews.
+  Tin smelting in the shaft furnace followed it onto main (pull request 574).
+  Left: a look at the moor on Kyle's graphics card, which had not happened when Block merged 535 (2026-12-23), so anything it shows is a follow-up fix; heather thatch, dyes, peat smoke and a guide picture for later.
+  Questions 3330 to 3335 were answered by Kyle on 2026-12-23 (`docs/questions/q3330-granite-moor-build.md`).
 - **Beech and lime wildwood, pull request 554 (unfinished draft, do not merge).**
   Done: beech and linden trees in every season, leaf-litter ground, beech nuts, linden bast cord, generation from 4 degrees south.
   Left: no tests run yet, save bump, previews for Kyle, then Block. Questions 3110 to 3118.

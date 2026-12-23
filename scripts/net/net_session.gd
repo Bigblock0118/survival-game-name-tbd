@@ -28,7 +28,7 @@ signal world_pause_changed(paused: bool, by: String)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 3          # 2-4 players with the host
-const PROTOCOL := 3             # 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
+const PROTOCOL := 4             # 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
 const TICK_S := 0.1             # reliable deltas, 10 per second
 const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
@@ -385,14 +385,19 @@ func _on_peer_disconnected(peer: int) -> void:
 	flush(false)
 
 
-## Host: a client says who it is.
+## Host: a client says who it is, and which build it runs (`CoopBuild`,
+## question 3025): a different build is refused before the world is sent.
+## `build` has a default so an older client's three-argument hello still
+## arrives and gets the refusal instead of an error.
 @rpc("any_peer", "call_remote", "reliable")
-func _c_hello(p_name: String, protocol: int, save_version: int) -> void:
+func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionary = {}) -> void:
 	if mode != "host":
 		return
 	var peer := multiplayer.get_remote_sender_id()
-	if protocol != PROTOCOL or save_version != SaveSystem.VERSION:
-		_h_refused.rpc_id(peer, "The host runs a different version of the game.")
+	var build_why := CoopBuild.refusal(protocol, save_version, build)
+	if build_why != "":
+		print("[co-op] Refused a join from another build: %s" % build_why)
+		_h_refused.rpc_id(peer, build_why)
 		return
 	var player_name_clean := p_name.strip_edges().left(24)
 	if player_name_clean == "":
@@ -549,7 +554,7 @@ func _on_connected() -> void:
 	_patient(1, true)
 	_say("Connected. Loading the host's world...")
 	connected.emit()
-	_c_hello.rpc_id(1, player_name, PROTOCOL, SaveSystem.VERSION)
+	_c_hello.rpc_id(1, player_name, PROTOCOL, SaveSystem.VERSION, CoopBuild.info())
 
 
 func _forward(method: String, args: Array) -> void:

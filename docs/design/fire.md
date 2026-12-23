@@ -26,6 +26,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Firewood and raw timber are fuel; split kindling and dry wood scraps get it going faster than whole sticks, and dry scraps are tinder.
   Laid tinder keeps the item it came from (`e["tinder"]["item"]`), so E on a laid fire gives back what was laid, wood scraps as wood scraps (`Fires.tinder_item`; before 2026-12-23 every tinder came back as a tinder bundle, which turned scraps into bundles).
   Splitting and kindling are swings at wood lying on the ground (`Firewood`).
+  Mixed wood is shaved from the front of the bundle; the remaining pile retains exactly the unworked species and condition, and any output that does not fit drops beside it.
   A digging stick laid on embers fire-hardens (more durability) in about 10 game minutes and chars if left too long (`FireHardening`).
   Fungus tinder (from hoof fungus on birches) catches an ember from a lit fire and carries it for a few game hours, to light laid tinder without a drill (`Embers`).
   A pyrite nodule (dug at the foot of the limestone hill) struck with a carried flake, knapping stone, core or hand axe of flint, chert, quartzite or quartz (basalt and obsidian strike no useful sparks, `spark.stones`; Block, 2026-12-21, question 1041) lights very dry tinder in fewer strokes than a drill, or any tinder when amadou is carried to catch the sparks (`Sparks`).
