@@ -17,13 +17,13 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) About 4 degrees south of the start, some 290 m past the first map's south edge, its edge wandering 90 m either way (recommended, and as built: close enough to find on a first long walk south).
       (b) About 8 degrees south, a little over 1 km past the edge, so it is a real journey.
       (c) Wait for a wetness layer and place it by warmth and rain together (question 2501's layout in full).
-3302. **Which wildwood animals come, and when?**
+3302. **Which wildwood animals come, and when?** Answered in part by Kyle, 2026-12-23: the aurochs is built now, with the rest of the wildwood's trees (he asked for "all of them" of the jobs put to him: ash, maple, hornbeam, fruit trees and aurochs). The wild cat and raised boar and red deer stocks stay open. The aurochs' own open choices are questions 3432 to 3434.
       Each biome brings only the animals it needs (Block, question 2507); the plan names aurochs (already decided to come) and wild cat, with boar and red deer in numbers.
       Options:
       (a) Aurochs in its own branch next, wild cat later; boar and red deer stocks raised in the wildwood with it (recommended: the aurochs needs a model, herd behaviour and its own danger, too much for the tree branch).
       (b) Aurochs and wild cat both in the next branch.
       (c) No new animals: only more boar and red deer.
-3303. **Which of the plan's other trees come next?**
+3303. **Which of the plan's other trees come next?** Answered by Kyle, 2026-12-23: (b) all three in one pass, and the fruit trees (crab apple and wild cherry) with them. Their mix and the fruit's uses are questions 3430 and 3431.
       The plan lists ash, maple and hornbeam with the beech and linden; fruit trees (wild cherry, crab apple) are question 1462.
       Options:
       (a) Ash first, then the others in one later tree pass (recommended: ash is the tool-handle and spear-shaft wood, so it adds a choice; maple and hornbeam mostly add looks).

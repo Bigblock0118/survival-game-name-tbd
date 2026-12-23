@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bqbvo54x0nl1g"
+path="res://.godot/imported/card_crab_apple.png-810153ddf62b6b74dcdf837639913290.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/card_crab_apple.png"
+dest_files=["res://.godot/imported/card_crab_apple.png-810153ddf62b6b74dcdf837639913290.image"]
+
+[params]
+

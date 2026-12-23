@@ -199,7 +199,23 @@ void fragment() {
 				// data/climate.json "season_look").
 				vec3 acol = decid < 1.5 ? vec3(0.86, 0.66, 0.12) : (decid < 2.5 ? vec3(0.58, 0.34, 0.12) : vec3(0.8, 0.62, 0.18));
 				vec4 turn = decid < 1.5 ? vec4(0.05, 0.4, 0.3, 0.8) : (decid < 2.5 ? vec4(0.2, 0.6, 0.55, 1.0) : vec4(0.12, 0.45, 0.4, 0.9));
-				if (decid > 7.5) {
+				// Ash, maple, hornbeam, crab apple and wild cherry (9 to 13).
+				if (decid > 12.5) {
+					acol = vec3(0.9, 0.3, 0.1);
+					turn = vec4(0.08, 0.42, 0.38, 0.82);
+				} else if (decid > 11.5) {
+					acol = vec3(0.84, 0.7, 0.16);
+					turn = vec4(0.1, 0.45, 0.42, 0.86);
+				} else if (decid > 10.5) {
+					acol = vec3(0.88, 0.68, 0.14);
+					turn = vec4(0.15, 0.55, 0.52, 0.95);
+				} else if (decid > 9.5) {
+					acol = vec3(0.95, 0.6, 0.06);
+					turn = vec4(0.12, 0.5, 0.45, 0.9);
+				} else if (decid > 8.5) {
+					acol = vec3(0.72, 0.7, 0.2);
+					turn = vec4(0.05, 0.3, 0.25, 0.7);
+				} else if (decid > 7.5) {
 					acol = vec3(0.95, 0.75, 0.08);
 					turn = vec4(0.08, 0.4, 0.35, 0.85);
 				} else if (decid > 6.5) {

@@ -263,6 +263,11 @@ static func _settled(gen: WorldGenerator, cc: Vector2i) -> bool:
 ## Share of the lowland wood's tree cells the wildwood keeps: its beeches and
 ## lindens are bigger trees standing further apart, their crowns still closing.
 const WILDWOOD_KEEP := 0.55
+## Below this share of wildwood (its blending edge) and round its glades the
+## fruit trees stand, this share of the trees there (half crab apple, half wild cherry).
+const WILDWOOD_EDGE := 0.85
+const WILDWOOD_GLADE := 0.4   # the lowland wood's own canopy below this: a glade's rim
+const WILDWOOD_FRUIT := 0.3
 
 
 static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array:
@@ -331,22 +336,45 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			# Pines and spruces off the hills give way too (the hills keep
 			# theirs: question 3306).
 			var big := false
+			var small := false
 			if sp == "oak" or sp == "birch" or ((sp == "pine" or sp == "spruce") and ww > 0.0 and WorldGenerator.hill_mask(x, z, hills) <= 0.5):
-				if ww > 0.0 and WorldGenerator.hash3(gx, 19, gz, gen.seed) < ww:
+				var open_c := WorldGenerator.canopy(x, z, forest, plains)
+				var h01 := WorldGenerator.hash3(gx, 14, gz, gen.seed)
+				# Where the wildwood thins out (its blending edge, and the
+				# rims of its glades) the fruit trees stand, in the light
+				# (asked for by Kyle, 2026-12-23; the shares are open,
+				# question 3430).
+				if ww > 0.02 and (ww < WILDWOOD_EDGE or open_c < WILDWOOD_GLADE) and WorldGenerator.hash3(gx, 21, gz, gen.seed) < WILDWOOD_FRUIT:
+					if roll > open_c * share:
+						continue
+					sp = "crab_apple" if WorldGenerator.hash3(gx, 22, gz, gen.seed) < 0.5 else "wild_cherry"
+					height = 5.0 + h01 * 3.0 if sp == "crab_apple" else 10.0 + h01 * 5.0
+					small = true
+				elif ww > 0.0 and WorldGenerator.hash3(gx, 19, gz, gen.seed) < ww:
 					if roll > p * WILDWOOD_KEEP:
 						continue
 					var hw := WorldGenerator.hash3(gx, 20, gz, gen.seed)
-					if hw < 0.58:
+					if hw < 0.46:
 						sp = "beech"
-						height = 15.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 6.0
+						height = 15.0 + h01 * 6.0
 						big = true
-					elif hw < 0.9:
+					elif hw < 0.7:
 						sp = "linden"
-						height = 14.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 5.0
+						height = 14.0 + h01 * 5.0
 						big = true
+					elif hw < 0.8:
+						sp = "hornbeam"   # the understorey tree, in the big trees' shade
+						height = 9.0 + h01 * 5.0
+					elif hw < 0.88:
+						sp = "ash"
+						height = 16.0 + h01 * 6.0
+						big = true
+					elif hw < 0.94:
+						sp = "maple"
+						height = 12.0 + h01 * 5.0
 					else:
 						sp = "oak"
-				elif roll > WorldGenerator.canopy(x, z, forest, plains) * share:
+				elif roll > open_c * share:
 					continue   # only the wildwood's own trees close its canopy
 			elif ww > 0.0 and roll > WorldGenerator.canopy(x, z, forest, plains) * share:
 				continue   # (hill conifers, elms and yews keep their own spacing)
@@ -355,6 +383,8 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			var radius := 0.2 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.25
 			if big:
 				radius = 0.3 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.15   # old trees, still within question 91's 0.45 m
+			elif small:
+				radius = 0.2 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.08   # fruit trees stay slight
 			if share < 1.0:
 				height *= lerpf(0.45, 1.0, share)   # stunted near the tree line
 				radius *= lerpf(0.7, 1.0, share)
@@ -693,7 +723,7 @@ static func _habitat(gen: WorldGenerator, where: String, x: int, z: int) -> floa
 			return 1.0 if dist >= WorldGenerator.STREAM_HALF_WIDTH and dist < 6.0 else 0.0
 		"stream_edge":
 			return 1.0 if dist >= 1.3 and dist < WorldGenerator.STREAM_HALF_WIDTH - 0.2 else 0.0
-		"forest", "under_oak", "under_birch", "under_beech":
+		"forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry":
 			return 1.0
 		"outcrop_edge":
 			var orr := WorldGenerator.outcrop_r(x, z, gen._outcrop_noise, gen._hab_oc)
@@ -702,7 +732,7 @@ static func _habitat(gen: WorldGenerator, where: String, x: int, z: int) -> floa
 
 
 ## The habitats whose plants grow on the wildwood's leaf litter.
-const FLOOR_WHERES := ["forest", "under_oak", "under_birch", "under_beech"]
+const FLOOR_WHERES := ["forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry"]
 
 
 ## Where a stand of this `where` goes at column (x, z), or Vector3.INF: the
@@ -727,6 +757,10 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 		return Vector3.INF
 	if where == "under_beech" and _trees_around(gen, g, 4.0, false, "beech") == 0:
 		return Vector3.INF   # beech mast (the wildwood)
+	if where == "under_crab_apple" and _trees_around(gen, g, 3.0, false, "crab_apple") == 0:
+		return Vector3.INF   # fallen fruit (the wildwood's edges)
+	if where == "under_wild_cherry" and _trees_around(gen, g, 3.0, false, "wild_cherry") == 0:
+		return Vector3.INF
 	if where == "under_birch" and _trees_around(gen, g, 3.0, false, "birch") == 0:
 		return Vector3.INF   # ceps and fly agarics (Block, question 2020)
 	return g

@@ -20,9 +20,10 @@ extends SceneTree
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 -s res://tools/trees/bake_built_impostors.gd [-- --only=beech,linden]
 ## then `godot --headless --path . --import`.
 
-const SPECIES := ["pine", "spruce", "elm", "yew", "beech", "linden"]
+const SPECIES := ["pine", "spruce", "elm", "yew", "beech", "linden", "ash", "maple", "hornbeam", "crab_apple", "wild_cherry"]
 ## The height each is baked at (metres); a standing tree's quad is scaled to its own height.
-const HEIGHT := {"pine": 16.0, "spruce": 18.0, "elm": 17.0, "yew": 8.0, "beech": 18.0, "linden": 17.0}
+const HEIGHT := {"pine": 16.0, "spruce": 18.0, "elm": 17.0, "yew": 8.0, "beech": 18.0, "linden": 17.0,
+	"ash": 19.0, "maple": 14.0, "hornbeam": 12.0, "crab_apple": 6.5, "wild_cherry": 12.5}
 const IDS := [29, 2, 31]    # TreeModels spread 0.933, 1.001, 1.077
 const FRAMES := 16
 const COLS := 4

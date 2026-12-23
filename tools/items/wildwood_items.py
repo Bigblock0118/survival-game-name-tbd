@@ -5,6 +5,8 @@ place of the first draft's recoloured acorns and elm bark):
 
   beech_nuts   a handful of small three-sided nuts, glossy chestnut brown,
                with two bristly husks split open in four
+  crab_apples  five small wild apples, yellow-green with a red cheek
+  wild_cherries  small dark cherries in pairs on their long stalks
   linden_bast  a hank of long pale inner-bark strips wound into a loose coil
                and tied, as lime bast was kept
 
@@ -138,6 +140,54 @@ def linden_bast():
     return cells, 0.006   # the hank is about 22 cm across
 
 
+APPLE = [(176, 186, 70), (190, 196, 84), (162, 172, 60)]
+APPLE_FLUSH = [(196, 96, 52), (206, 122, 58)]
+CHERRY = [(128, 18, 30), (150, 26, 36), (108, 14, 28)]
+CHERRY_SHINE = (214, 96, 96)
+STALK = [(96, 110, 52), (84, 96, 46)]
+
+
+def ball(cells, r, cx, cz, rad, cols, flush=None, shine=None, y0=0):
+    """A round fruit sitting on the ground, `rad` voxels in radius."""
+    n = int(math.ceil(rad))
+    for y in range(0, 2 * n + 1):
+        for x in range(-n, n + 1):
+            for z in range(-n, n + 1):
+                if x * x + (y - rad + 0.5) ** 2 + z * z <= rad * rad:
+                    col = r.choice(cols)
+                    if flush and x + z > 0.6 * rad and y >= rad * 0.5:
+                        col = r.choice(flush)   # the cheek the sun reddened
+                    put(cells, cx + x, y0 + y, cz + z, col)
+    if shine:
+        put(cells, cx - 1, y0 + int(2 * rad - 1), cz - 1, shine)
+    return y0 + int(round(2 * rad))
+
+
+def crab_apples():
+    """Five small wild apples, yellow-green with a red cheek, each with its short stalk."""
+    r = random.Random(41)
+    cells = {}
+    for cx, cz, rad in ((4, 4, 3.2), (12, 5, 2.9), (8, 11, 3.2), (16, 12, 2.7), (2, 13, 2.6)):
+        top = ball(cells, r, cx, cz, rad, APPLE, APPLE_FLUSH)
+        put(cells, cx, top - 1, cz, (92, 70, 40))
+        put(cells, cx, top, cz, (92, 70, 40))
+    return cells, 0.005
+
+
+def wild_cherries():
+    """Small dark cherries in pairs, their long stalks joined."""
+    r = random.Random(43)
+    cells = {}
+    for ax, az, bx, bz in ((3, 3, 9, 5), (14, 3, 17, 9), (4, 11, 10, 13), (15, 15, 9, 18)):
+        ball(cells, r, ax, az, 2.0, CHERRY, None, CHERRY_SHINE)
+        ball(cells, r, bx, bz, 2.0, CHERRY, None, CHERRY_SHINE)
+        steps = max(abs(bx - ax), abs(bz - az))
+        for i in range(steps + 1):   # the stalks arch over between the two
+            f = i / float(steps)
+            put(cells, int(round(ax + (bx - ax) * f)), 4 + int(round(2.5 * math.sin(math.pi * f))), int(round(az + (bz - az) * f)), r.choice(STALK))
+    return cells, 0.004
+
+
 def to_cells(cells, v):
     return {"v": v, "o": [0.0, 0.0, 0.0], "c": [[x, y, z, c[0], c[1], c[2]] for (x, y, z), c in sorted(cells.items())]}
 
@@ -187,7 +237,8 @@ def write_more(models):
 def main():
     icons = {}
     models = {}
-    for name, (cells, v) in (("beech_nuts", beech_nuts()), ("linden_bast", linden_bast())):
+    for name, (cells, v) in (("beech_nuts", beech_nuts()), ("linden_bast", linden_bast()),
+                             ("crab_apples", crab_apples()), ("wild_cherries", wild_cherries())):
         icons[name] = voxel_icons.render(to_cells(cells, v), lay=False, pitch=math.radians(38))
         icons[name].save(os.path.join(TEX, "items", name + ".png"))
         models[name] = to_boxes(cells, v)
@@ -196,6 +247,11 @@ def main():
     recolour("entities/plant_oak_acorns", "entities/plant_beech_mast", (1.0, 0.74, 0.6))
     for i in (1, 2):
         recolour("entities/plant_oak_acorns_mature_%d" % i, "entities/plant_beech_mast_mature_%d" % i, (1.0, 0.74, 0.6))
+    # Fallen fruit under the fruit trees, first draft: the acorn pictures recoloured.
+    for plant, mul in (("crab_apple_fall", (1.5, 1.75, 0.6)), ("cherry_fall", (1.2, 0.3, 0.45))):
+        recolour("entities/plant_oak_acorns", "entities/plant_%s" % plant, mul)
+        for i in (1, 2):
+            recolour("entities/plant_oak_acorns_mature_%d" % i, "entities/plant_%s_fruiting_%d" % (plant, i), mul)
     if len(sys.argv) > 1:
         cell = 320
         sheet = Image.new("RGBA", (cell * len(icons), cell + 30), (44, 38, 34, 255))

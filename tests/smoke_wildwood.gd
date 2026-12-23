@@ -16,6 +16,7 @@ static func run(t, site: Vector3i) -> void:
 	_trees(t)
 	_data(t)
 	_generated(t)
+	_aurochs(t, a)
 	t.check(site != Vector3i(-1, -1, -1), "found a flat site for the wildwood tests")
 	var saved_pos: Vector3 = a.players[1]["pos"]
 	a.survival_frozen = true
@@ -60,7 +61,7 @@ static func _where(t) -> void:
 
 
 static func _trees(t) -> void:
-	for sp in ["beech", "linden"]:
+	for sp in ["beech", "linden", "ash", "maple", "hornbeam", "crab_apple", "wild_cherry"]:
 		t.check(TreeLogic.SPECIES.has(sp) and not bool(TreeLogic.SPECIES[sp]["conifer"]), "%s is a broadleaf species" % sp)
 		t.check(not GameData.material(sp).is_empty(), "%s has a wood material" % sp)
 		for key in ["bark.", "foliage.", "card.", "endgrain."]:
@@ -94,6 +95,12 @@ static func _data(t) -> void:
 	t.check(not GameData.item("beech_nuts").is_empty() and GameData.item("beech_nuts").has("food"), "beech nuts are a food")
 	var mast: Dictionary = GameData.plant("beech_mast")
 	t.check(str(mast.get("where", "")) == "under_beech" and str(mast["gives"][0]["item"]) == "beech_nuts", "beech mast lies under beeches and gives beech nuts")
+	for fr in [["crab_apple_fall", "crab_apples", "under_crab_apple"], ["cherry_fall", "wild_cherries", "under_wild_cherry"]]:
+		var fp: Dictionary = GameData.plant(fr[0])
+		t.check(str(fp.get("where", "")) == fr[2] and str(fp["gives"][0]["item"]) == fr[1] and GameData.item(fr[1]).has("food"), "%s lie under their tree and are a food" % fr[1])
+		t.check(str(fp.get("hidden_stage", "")) == "hidden" and str(fp.get("gives_stage", "")) == "fruiting", "%s show only in their season" % fr[1])
+	t.check(float(GameData.item("crab_apples")["spoil"]["keeps_h"]) > 10.0 * float(GameData.item("wild_cherries")["spoil"]["keeps_h"]), "crab apples keep, cherries don't")
+	t.check(float(GameData.material("hornbeam")["traits"]["hardness"]) > float(GameData.material("oak")["traits"]["hardness"]), "hornbeam is the hardest wood")
 	t.check(not GameData.item("linden_bast").is_empty() and float(GameData.material("linden_bast")["traits"]["tensile"]) > float(GameData.material("elm_bast")["traits"]["tensile"]),
 		"linden inner bark is a stronger fibre than elm's")
 	for rid in ["linden_bast_cord", "linden_bast_rope"]:
@@ -140,6 +147,29 @@ static func _generated(t) -> void:
 	t.check(on_floor * 10 > wild * 7, "most stand on leaf litter (%d of %d)" % [on_floor, wild])
 	t.check(widest <= 0.45 + 0.001, "their trunks stay within question 91's 0.45 m (%.2f)" % widest)
 	t.check(mast > 0, "beech nuts lie under some of the beeches (%d)" % mast)
+	# The rest of the wildwood's trees (asked for by Kyle, 2026-12-23).
+	for sp in ["hornbeam", "ash", "maple"]:
+		t.check(int(count.get(sp, 0)) > 20 and int(count.get(sp, 0)) < int(count.get("linden", 0)), "%s grows among them, fewer than the lindens (%d)" % [sp, int(count.get(sp, 0))])
+	# The fruit trees stand where the wildwood thins out at its edge, their fruit under them.
+	var edge_z := 0.0
+	for z in range(1024, 2400, 16):
+		if w.gen.biome_at(200.0, float(z)) == "wildwood":
+			edge_z = float(z)
+			break
+	t.check(edge_z > 1024.0, "the wildwood's edge lies south of the first map (z %d)" % int(edge_z))
+	w.ensure_regions_near([Vector3(200, 0, edge_z)], 10.0)
+	var fruit := {}
+	var slight := true
+	for e in w.generated_entities:
+		if e["type"] == "tree" and (e["species"] == "crab_apple" or e["species"] == "wild_cherry"):
+			fruit[e["species"]] = int(fruit.get(e["species"], 0)) + 1
+			if float(e["radius"]) > 0.28 + 0.001:
+				slight = false
+		elif e["type"] == "plant" and str(e.get("species", "")) in ["crab_apple_fall", "cherry_fall"]:
+			fruit[e["species"]] = int(fruit.get(e["species"], 0)) + 1
+	t.check(slight, "the fruit trees are slight")
+	for sp in ["crab_apple", "wild_cherry", "crab_apple_fall", "cherry_fall"]:
+		t.check(int(fruit.get(sp, 0)) > 3, "%s is found at the wildwood's edge (%d)" % [sp, int(fruit.get(sp, 0))])
 	w.free()
 
 
@@ -163,3 +193,34 @@ static func _bast(t, a: GameAuthority, ents: EntityManager, site: Vector3i) -> v
 	var bid := ents.add({"type": "log", "species": "beech", "pos": at, "dir": Vector3(1, 0, 0), "length": 2.0, "radius": 0.2, "condition": "green"}, true)
 	t.check(not Gathering.strips(ents.get_entity(bid)), "a beech's bark is not peeled")
 	ents.remove(bid)
+
+
+## The aurochs (asked for by Kyle, 2026-12-23): only in the wildwood.
+static func _aurochs(t, a: GameAuthority) -> void:
+	var s: Dictionary = Animals.spec("aurochs")
+	t.check(not s.is_empty() and str(s.get("biome", "")) == "wildwood" and str(s["habitat"]) == "forest", "the aurochs is a wildwood animal")
+	t.check(float(s["hp"]) > 3.0 * float(Animals.spec("red_deer")["hp"]) and bool(s.get("charge", false)), "it is far tougher than a red deer and turns on a hunter")
+	var site: Vector3 = a.players[1]["pos"]
+	var none := true
+	for i in 40:
+		var ang := float(i) * 0.7
+		if Animals.habitat_spot(a, "aurochs", site.x + cos(ang) * (10.0 + i), site.z + sin(ang) * (10.0 + i)) != null:
+			none = false
+	t.check(none, "no ground on the first map suits an aurochs")
+	var wild := 0
+	for x in range(-400, 1400, 100):
+		if Wind.biome_at(a.world, float(x), 2500.0) == "wildwood":
+			wild += 1
+	t.check(wild > 4, "far south is wildwood, where it may live (%d of 18 places)" % wild)
+	var alive := AnimalModels.build({"type": "animal", "species": "aurochs", "id": 3})
+	t.check(alive is AnimalRig and alive.get_node("Body").get_child_count() > 10, "it has its model")
+	alive.free()
+	var steps: Array = Animals.cfg("carcass")["aurochs"]["steps"]
+	var deer_steps: Array = Animals.cfg("carcass")["red_deer"]["steps"]
+	t.check(str(steps[0]["gives"][0][0]) == "aurochs_hide" and int(steps[2]["gives"][0][1]) >= 2 * int(deer_steps[2]["gives"][0][1]), "its carcass gives an aurochs hide and far more meat than a deer")
+	for id in ["aurochs_hide", "aurochs_hide_scraped", "aurochs_hide_bare", "aurochs_rawhide"]:
+		t.check(not GameData.item(id).is_empty(), "%s is an item" % id)
+	for rid in ["scrape_aurochs", "dehair_aurochs", "brain_tan_bare_aurochs", "thong_aurochs"]:
+		t.check(not GameData.recipe(rid).is_empty(), "%s is a recipe" % rid)
+	t.check(int(GameData.recipe("thong_aurochs")["count"]) > int(GameData.recipe("thong_red_deer")["count"]), "its rawhide cuts into more cord than a deer's")
+	t.check(WildStocks.group_of("aurochs") == "wild_cattle", "the aurochs has a stock that hunting thins")

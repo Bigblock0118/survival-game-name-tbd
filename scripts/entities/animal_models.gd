@@ -25,7 +25,7 @@ const PIX_MEAN := 0.87
 ## shows a surface about this much brighter, so tints are scaled by it.
 const SEEN := 0.66
 const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "duck", "goose", "beaver",
-	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep", "badger", "bear"]
+	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep", "badger", "bear", "aurochs"]
 
 ## Per species: the size of one coat pixel in metres (bigger animals have
 ## bigger pixels, like the reference models), the flat colour shown when the
@@ -74,6 +74,10 @@ const LOOK := {
 		"pale": Color(0.93, 0.92, 0.88), "dark": Color(0.09, 0.08, 0.08)},
 	"bear": {"px": 0.05, "flat": Color(0.36, 0.25, 0.16),
 		"pale": Color(0.6, 0.46, 0.32), "dark": Color(0.16, 0.11, 0.08)},
+	# The aurochs (asked for by Kyle, 2026-12-23): black-brown, a pale stripe
+	# down the spine, a pale ring round the muzzle, long pale horns, dark tips.
+	"aurochs": {"px": 0.06, "flat": Color(0.16, 0.12, 0.1),
+		"pale": Color(0.78, 0.7, 0.56), "dark": Color(0.08, 0.07, 0.06), "horn": Color(0.86, 0.8, 0.66)},
 }
 const EYE := Color(0.05, 0.04, 0.03)
 const NOSE := Color(0.1, 0.09, 0.08)
@@ -161,6 +165,8 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_badger(body, ctx, rig)
 		"bear":
 			_bear(body, ctx, rig)
+		"aurochs":
+			_aurochs(body, ctx, rig)
 	if dead:
 		_lay_down(body, sp, ctx)
 		root.scale = Vector3.ONE * Husbandry.scale_of(e)   # as the live one was drawn
@@ -175,7 +181,8 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"duck": Vector3(0.25, 0.35, 0.5), "goose": Vector3(0.35, 0.65, 0.8), "beaver": Vector3(0.35, 0.35, 0.9),
 		"red_deer": Vector3(0.5, 1.3, 1.9), "roe_deer": Vector3(0.3, 0.8, 1.1), "boar": Vector3(0.5, 0.9, 1.4),
 		"fox": Vector3(0.2, 0.4, 0.7), "goat": Vector3(0.3, 0.8, 1.0), "sheep": Vector3(0.36, 0.8, 1.0),
-		"badger": Vector3(0.3, 0.32, 0.75), "bear": Vector3(0.8, 1.1, 1.8)}[sp]
+		"badger": Vector3(0.3, 0.32, 0.75), "bear": Vector3(0.8, 1.1, 1.8),
+		"aurochs": Vector3(0.8, 1.75, 2.9)}[sp]
 	if bool(ctx["young"]) and sp in ["duck", "goose"]:
 		var k := 1.4 if sp == "goose" else 1.0   # the duckling or gosling (_chick)
 		size = Vector3(0.16, 0.3, 0.2) * k
@@ -1150,6 +1157,68 @@ static func _bear(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 			var front := z > 0.0
 			legs.append(_leg(b, Vector3(W * 0.32 * sx, leg_l + 0.06, z), "LegF" if front else "LegH",
 				leg_l + 0.06, 0.24, 0.2, fur, dark, claw, 0.06, 0.24, 0.5))
+	_legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 1.5, "quad")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+		rig.ears = ears
+
+
+## Aurochs, the wild ox: far bigger than a red deer, 1.75 m at the shoulder.
+## A deep chest and high shoulders sloping to lighter hindquarters, long
+## legs, a long head carried level, and long horns that sweep out, forward
+## and up, pale with dark tips. Black-brown with a pale stripe down the
+## spine and a pale ring round the muzzle.
+static func _aurochs(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var hoof := _part(ctx, LOOK["aurochs"]["dark"])
+	var L := 2.1
+	var H := 0.85
+	var W := 0.7
+	var leg_l := 0.92
+	var mid := leg_l + H * 0.5
+	box(b, Vector3(0, mid + 0.04, L * 0.24), Vector3(W, H + 0.1, L * 0.5), fur)            # chest and shoulders
+	box(b, Vector3(0, mid - 0.02, -L * 0.24), Vector3(W * 0.9, H * 0.86, L * 0.5), fur)     # barrel and hindquarters
+	box(b, Vector3(0, mid + H * 0.5 + 0.13, L * 0.3), Vector3(W * 0.5, 0.12, L * 0.3), fur)  # withers
+	if not bool(ctx["skinned"]):
+		box(b, Vector3(0, mid + H * 0.5 + 0.196, L * 0.3), Vector3(0.09, 0.014, L * 0.3), pale)   # the stripe down the spine
+		box(b, Vector3(0, mid + H * 0.41 + 0.004, -L * 0.2), Vector3(0.09, 0.014, L * 0.58), pale)
+	var neck := _pivot(b, Vector3(0, mid + H * 0.22, L * 0.47), "Neck")
+	neck.rotation.x = 0.4
+	box(neck, Vector3(0, 0.06, 0.2), Vector3(W * 0.6, H * 0.66, 0.52), fur)
+	box(neck, Vector3(0, -H * 0.36, 0.14), Vector3(W * 0.18, 0.16, 0.4), fur)                # dewlap
+	var head := _pivot(b, Vector3(0, mid + H * 0.44, L * 0.47 + 0.44), "Head")
+	head.rotation.x = 0.4
+	box(head, Vector3(0, 0.0, 0.14), Vector3(0.34, 0.34, 0.34), fur)
+	box(head, Vector3(0, -0.04, 0.42), Vector3(0.26, 0.24, 0.3), fur)
+	box(head, Vector3(0, -0.05, 0.585), Vector3(0.27, 0.22, 0.05), pale)                    # the pale muzzle ring
+	box(head, Vector3(0, -0.03, 0.616), Vector3(0.2, 0.12, 0.014), _flat(NOSE * ctx["mul"], true))
+	box(head, Vector3(0, 0.19, 0.08), Vector3(0.3, 0.06, 0.2), dark)                        # the curly forelock
+	_box_eyes(head, 0.172, 0.05, 0.24, 0.03)
+	var ears: Array[Node3D] = []
+	for s: float in [-1.0, 1.0]:
+		var ear := _pivot(head, Vector3(0.17 * s, 0.06, 0.0), "Ear")
+		ear.rotation = Vector3(0, 0, -1.3 * s)
+		box(ear, Vector3(0, 0.09, 0), Vector3(0.1, 0.18, 0.035), fur)
+		ears.append(ear)
+		# Horns: out from the poll, then forward, then the tips up and in.
+		var hm := _part(ctx, LOOK["aurochs"]["horn"])
+		var horn := _pivot(head, Vector3(0.13 * s, 0.17, 0.02), "Horn")
+		box(horn, Vector3(0.15 * s, 0.03, 0.02), Vector3(0.32, 0.11, 0.11), hm, Vector3(0, 0, 0.2 * s))
+		box(horn, Vector3(0.31 * s, 0.1, 0.17), Vector3(0.095, 0.095, 0.36), hm, Vector3(-0.25, -0.25 * s, 0))
+		box(horn, Vector3(0.27 * s, 0.23, 0.37), Vector3(0.075, 0.24, 0.075), hm, Vector3(0.5, 0, 0.3 * s))
+		box(horn, Vector3(0.23 * s, 0.36, 0.43), Vector3(0.055, 0.1, 0.055), _part(ctx, LOOK["aurochs"]["dark"]), Vector3(0.5, 0, 0.3 * s))
+	var tail := _pivot(b, Vector3(0, mid + H * 0.36, -L * 0.49), "Tail")
+	box(tail, Vector3(0, -0.36, -0.03), Vector3(0.05, 0.72, 0.05), fur)
+	box(tail, Vector3(0, -0.8, -0.03), Vector3(0.09, 0.18, 0.09), dark)
+	var legs: Array[Node3D] = []
+	for z: float in [L * 0.36, -L * 0.4]:
+		for s: float in [-1.0, 1.0]:
+			var front := z > 0.0
+			legs.append(_leg(b, Vector3(W * 0.31 * s, leg_l + 0.05, z), "LegF" if front else "LegH",
+				leg_l + 0.05, 0.2 if front else 0.22, 0.11, fur, fur, hoof, 0.1, 0.15))
 	_legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 1.5, "quad")
 	if rig != null:
 		rig.head = head
