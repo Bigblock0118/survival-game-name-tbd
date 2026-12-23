@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c0vjspoxb3c45"
+path="res://.godot/imported/plant_gorse_mature_2.png-2bc9235b2a34c997c5d16fee5f52c0df.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_gorse_mature_2.png"
+dest_files=["res://.godot/imported/plant_gorse_mature_2.png-2bc9235b2a34c997c5d16fee5f52c0df.image"]
+
+[params]
+
