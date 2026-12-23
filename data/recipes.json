@@ -614,6 +614,22 @@
 				".######.",
 				"..####.."]},
 
+		"paddle": {"name": "Paddle (1 raw timber)", "input": "billet", "output": "paddle", "count": 1,
+			"kind": "pattern", "blank": "billet", "tool": "carve", "seconds": 0.45, "max_mistakes": 3,
+			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
+			"parts": [{"from": "input"}],
+			"pattern": [
+				"...##...",
+				"...##...",
+				"...##...",
+				"...##...",
+				"..####..",
+				".######.",
+				".######.",
+				".######.",
+				"..####..",
+				"...##..."]},
+
 		"wooden_hoe": {"name": "Wooden hoe", "input": "billet", "output": "wooden_hoe", "count": 1,
 			"kind": "pattern", "blank": "billet", "tool": "carve", "seconds": 0.45, "max_mistakes": 3,
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
