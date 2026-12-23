@@ -72,6 +72,8 @@ Performance target (decided by Block, 2026-12-21; now the Optimum tier): a card 
 
 ## Status
 
+The top priorities for the next playtest, with who owns and drives each, are on one short page: [`STATUS.md`](STATUS.md).
+
 | Milestone | What | Status | Details |
 |---|---|---|---|
 | M0 – M0.2.1 | Voxel technical spike | First draft built | [built-so-far](docs/roadmap/built-so-far.md) |

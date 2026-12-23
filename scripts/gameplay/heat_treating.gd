@@ -122,7 +122,7 @@ static func dig_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dicti
 	var cond := _cond(st)
 	var text := "You dig out the %s: glossy and reddened, it will flake cleanly." % ItemDefs.stack_name(st).to_lower()
 	if cond == "flawed" and float(s["heat_h"]) > 0.0 and treated(s):
-		text = "You dig out the %s: it crazed in the heat and is cracked through." % ItemDefs.stack_name(st).to_lower()
+		text = "You dig out the %s: it cracked in the heat, right through." % ItemDefs.stack_name(st).to_lower()
 	elif not treated(s):
 		text = "You dig out the %s. It wasn't heated long enough to change." % ItemDefs.stack_name(st).to_lower()
 	a.feedback.emit(pid, text)
