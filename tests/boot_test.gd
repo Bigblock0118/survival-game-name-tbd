@@ -37,7 +37,7 @@ func _run() -> void:
 	print("booted: ", main._ready_done, " after ", guard, " frames")
 	await _frames(30)
 	var player: Player = main.player
-	# A new world opens the character creator first (question 3101): the world
+	# A new world opens the character creator first (question 3201): the world
 	# waits and the keys do nothing until Start.
 	var cc: CharacterCreator = main.hud.get_node_or_null(CharacterCreator.NODE)
 	_expect(cc != null and not player.input_enabled and main.get_tree().paused, "a new world opens the character creator, the world waiting")

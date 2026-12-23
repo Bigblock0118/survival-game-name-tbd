@@ -25,7 +25,7 @@ var _drag := false
 
 ## new_slot: the inventory panel's slot factory (addr, hint) -> ItemSlot.
 ## The body and its look are chosen once per world on the character creator
-## (PlayerLook, CharacterCreator; question 3101), so there is no picker here.
+## (PlayerLook, CharacterCreator; question 3201), so there is no picker here.
 func build(new_slot: Callable) -> void:
 	add_theme_constant_override("separation", 8)
 	add_child(_slot_column(LEFT, new_slot))

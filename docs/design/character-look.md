@@ -1,9 +1,9 @@
 # Character customization (first draft)
 
 Asked for by Block (2026-12-23): "we need to add character customization".
-Block chose the look's contents (question 3100 b: the look plus height and build) and when it is set (question 3101 b: once per world, then locked).
+Block chose the look's contents (question 3200 b: the look plus height and build) and when it is set (question 3201 b: once per world, then locked).
 Block asked for the creator to be "easy to understand and follow the style in place", and for more beards and hair styles, "especially a long shaggy beard" (2026-12-23).
-Open questions: `docs/questions/q3100-character-look.md`.
+Open questions: `docs/questions/q3200-character-look.md`.
 
 ## What a look is
 
@@ -13,7 +13,7 @@ Open questions: `docs/questions/q3100-character-look.md`.
   - `beard`: `none`, `stubble`, `moustache`, `goatee`, `short`, `full`, `shaggy` (the long shaggy beard);
   - `eyes` (0 to 3: Dark brown, Brown, Blue, Green);
   - `height` (0 to 4, Short to Tall, a scale of 0.94 to 1.06 on the whole body; 2 is the old height) and `build` (`slim`, `average`, `stocky`, how broad the body and limbs are).
-- Height and build are looks only for now: eye height, reach, speed and carrying stay the same (question 3103).
+- Height and build are looks only for now: eye height, reach, speed and carrying stay the same (question 3203).
 - The body (male or female, Block, Q62) stays in `players[pid]["body"]`; the creator sets it with the look.
 - `PlayerLook.sanitize` cleans any look (numbers clamped, unknown names dropped); `PlayerLook.of(player)` folds the body in and fills the style from the body (short for male, long for female, the old hair).
 - With no look the body keeps the old look: medium skin, brown hair, dark brown eyes, no beard, average height and build.

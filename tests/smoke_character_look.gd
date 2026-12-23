@@ -3,7 +3,7 @@ extends RefCounted
 ## PlayerLook, PlayerHair, PlayerFace, LookPicker, CharacterCreator): a clean
 ## look from any input, the old look by default, height and build, hair
 ## styles, beards, eyes and tints on the body, the authority gateway with the
-## look chosen once per world (question 3101), co-op forwarding, the look
+## look chosen once per world (question 3201), co-op forwarding, the look
 ## saved with the player, the last look remembered for the next creator, and
 ## the creator itself. Own file so parallel branches don't collide in
 ## smoke_test.gd; run from there with `t` = the smoke test.

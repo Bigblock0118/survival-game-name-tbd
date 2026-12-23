@@ -47,10 +47,9 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     Preview: /mnt/project-files/previews/player_female_v1.png.
   - Character customization (asked for by Block, 2026-12-23): first draft on branch `claude/project-thread-hl2tg9` (pull request 536), design in `docs/design/character-look.md`.
     Built: 6 skin tones, 6 hair colours, 8 hair styles, 7 beards (the long shaggy beard too, asked for by Block), 4 eye colours, 5 heights and 3 builds beside the body, shown to others in co-op and in your first-person hands.
-    Chosen once per world on a character creator, then locked (decided by Block, questions 3100 b and 3101 b); the creator is laid out as labelled buttons and colour swatches in the leather style (asked for by Block).
+    Chosen once per world on a character creator, then locked (decided by Block, questions 3200 b and 3201 b); the creator is laid out as labelled buttons and colour swatches in the leather style (asked for by Block).
     Next step: Block's review of the creator and the previews, then classes on the creator (asked for by Block, 2026-12-23; a pull request of their own after this one).
-    Open: questions 3100 (what the first version includes) and 3101 (where it is set) are on cards with Block; the draft builds the recommended options. Question 3102 lists ideas for later.
-    Next step: Block's answers and a look at the preview, then mark the pull request ready.
+    Open: questions 3202 (ideas for later) and 3203 (whether height and build change play; looks only for now).
   - Art: body and clothing surfaces come from `body.py`, the starting-clothes icons from `icons_clothes.py` (Python generators kept outside the repo, like the other art).
     New worn items need a `PlayerModel` builder for their slot (`MODELS`; the smoke test checks every back-wear item has one).
   - Belts (Block, Q41-42, first draft, `Belt`): a cord belt (2 loops, 1.5 kg) and a leather belt (3 loops, 2 kg) go in the belt wear slot; each loop holds one tool (`belt:N` inventory addresses, shown under the body on the Tab screen).

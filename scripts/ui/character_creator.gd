@@ -6,7 +6,7 @@ extends Control
 ## eyes). It opens the first time a player is in a world (a new world, a first
 ## co-op join, or a save from before looks: PlayerLook.needs_choice), and
 ## Start chooses the look through GameAuthority.request_set_look, after which
-## it is locked for that world (Block, question 3101 b).
+## it is locked for that world (Block, question 3201 b).
 ##
 ## While it is open the player can't move and, in a game on your own, the
 ## world waits (a co-op world goes on: the host can't be paused by a joiner).

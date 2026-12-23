@@ -144,7 +144,7 @@ func _start_world() -> void:
 	_start_net(launch)
 	var loaded := _open_launched_world(launch)
 	if launch["mode"] != "join":
-		CharacterCreator.open_if_needed(self)   # the look is chosen once per world (question 3101)
+		CharacterCreator.open_if_needed(self)   # the look is chosen once per world (question 3201)
 	_resume_one_life(launch)
 	apply_graphics()
 	if not loaded:
@@ -315,7 +315,7 @@ func _on_net_joined(pid: int) -> void:
 	renderer.build_all_now()
 	views.build_near_now()
 	player.input_enabled = true
-	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3101)
+	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3201)
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
 	# The first frames make the land around where the host has us, which can
 	# take seconds: they still belong to the loading screen.

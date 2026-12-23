@@ -3,13 +3,13 @@ extends RefCounted
 ## Character customization, first draft (asked for by Block, 2026-12-23):
 ## how a player's body looks: the male or female body (Block, Q62), height,
 ## build, skin tone, hair colour, hair style, beard and eye colour (Block,
-## question 3100 b). Kept per player in players[pid]["look"] and ["body"]
+## question 3200 b). Kept per player in players[pid]["look"] and ["body"]
 ## (saved with the player, sent to co-op clients with the rest of the player
 ## dict) and set only through GameAuthority.request_set_look. PlayerModel.build
 ## draws it; PlayerHair builds the hair and beard; FpHands tints the
 ## first-person hands.
 ##
-## Chosen once per world, then locked (Block, question 3101 b): a player with
+## Chosen once per world, then locked (Block, question 3201 b): a player with
 ## no "look" in a world (a new world, a first join, a save from before looks)
 ## chooses one on CharacterCreator, and the authority refuses any later change.
 ##
@@ -63,7 +63,7 @@ const BEARD_NAMES := {"none": "None", "stubble": "Stubble", "moustache": "Mousta
 	"short": "Short", "full": "Full", "shaggy": "Long shaggy"}
 ## Height: [name, scale of the whole body]; index 2 is the old height (about
 ## 1.75 m, 1.65 m for the female body). Looks only: eye height, reach and
-## speed stay the same (question 3103).
+## speed stay the same (question 3203).
 const HEIGHTS := [["Short", 0.94], ["A little short", 0.97], ["Average", 1.0], ["A little tall", 1.03], ["Tall", 1.06]]
 ## Build: how broad the body and limbs are (the head keeps its size), so every
 ## garment fits by being scaled with the body.

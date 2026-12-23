@@ -66,7 +66,7 @@ func _run() -> void:
 		guard += 1
 	print("booted in %d ms" % (Time.get_ticks_msec() - t0))
 	var cc: CharacterCreator = main.hud.get_node_or_null(CharacterCreator.NODE)
-	if cc != null:   # a new world asks for a look first (question 3101)
+	if cc != null:   # a new world asks for a look first (question 3201)
 		cc.persist = false
 		cc.choose()
 	# High unless told otherwise (as Block plays it); not saved to the settings file.
