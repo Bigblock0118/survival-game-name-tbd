@@ -165,14 +165,81 @@ static func announce_status(a: GameAuthority, pid: int, before: String, after: S
 	var labels := ["Body", "Water", "Food", "Exhaustion", "Clothes"]
 	for i in mini(af.size(), labels.size()):
 		if i < b.size() and af[i] != b[i] and af[i] != "Asleep" and b[i] != "Asleep":
-			a.feedback.emit(pid, "%s: %s." % [labels[i], af[i]])
+			var tip := recovery_tip(a.vitals(pid), labels[i])
+			a.feedback.emit(pid, "%s: %s.%s" % [labels[i], af[i], "" if tip.is_empty() else " " + tip[1]])
 	if af.size() > 6 and b.size() > 6 and af[6] != b[6]:
-		a.feedback.emit(pid, "Health: %s." % af[6])
+		var tip := recovery_tip(a.vitals(pid), "Health")
+		a.feedback.emit(pid, "Health: %s.%s" % [af[6], "" if tip.is_empty() else " " + tip[1]])
 	if af.size() > 5 and b.size() > 5 and af[5] != b[5] and af[5] != "":
 		var groups: Dictionary = Survival.cfg("nutrition")["groups"]
 		for g in af[5].split(","):
 			if not b[5].split(",").has(g):
 				a.feedback.emit(pid, "%s." % groups[g]["low_name"])
+
+
+## [action, explanation] for the current stage of a meter. Both the host's
+## stage-change messages and the persistent HUD action use these same hints.
+## Normal/recovered stages need no advice. No rates or thresholds are changed.
+static func recovery_tip(v: Dictionary, meter: String) -> Array:
+	match meter:
+		"Body":
+			if not Survival.temp_stage(v).is_empty():
+				return ["Warm up", "Your body is cold. Get out of water, shelter by a fire and dry off."]
+		"Water":
+			if not Survival.water_stage(v).is_empty():
+				return ["Drink fresh water", "Your water reserves are low. Hold E at fresh water or drink from a filled container."]
+		"Food":
+			if not Survival.food_stage(v).is_empty():
+				if float(v["stomach"]) >= float(Survival.cfg("nutrition")["stomach_size"]) - 10.0:
+					return ["Wait for digestion", "Your energy is low but your stomach is full. Wait before eating more."]
+				return ["Eat food", "Your energy is low. Forage for edible plants or cook food; right-click to eat."]
+		"Exhaustion":
+			if not Survival.rest_stage(v).is_empty() and not bool(v.get("asleep", false)):
+				return ["Sleep somewhere warm", "Too many hours awake. Find a warm, sheltered spot and press Z to sleep."]
+		"Clothes":
+			if not Survival.wet_stage(v).is_empty():
+				return ["Dry off", "Wet clothes make you need more warmth. Leave the water or rain and dry by a fire."]
+		"Health":
+			if not Survival.health_stage(v).is_empty():
+				var blocked := PackedStringArray()
+				if FoodPoisoning.is_ill(v):
+					blocked.append("illness")
+				if not Survival.water_stage(v).is_empty():
+					blocked.append("thirst")
+				var food := Survival.food_stage(v)
+				if not food.is_empty() and not bool(food.get("heals", false)):
+					blocked.append("very low food")
+				if float(v["core"]) < float(Survival.cfg("body")["shiver_below"]):
+					blocked.append("cold")
+				if not Survival.rest_stage(v).is_empty() and not bool(v.get("asleep", false)):
+					blocked.append("exhaustion")
+				if not blocked.is_empty():
+					return ["Treat illness" if blocked.has("illness") else "Meet survival needs", "Natural healing is blocked by " + ", ".join(blocked) + ". Treat those needs first."]
+				return ["Recover health", "Health returns slowly while warm, fed, hydrated and rested. Avoid further harm."]
+	return []
+
+
+## Show a single persistent next action. Urgent stages that prevent sprinting
+## come before early warnings; temperature, water, food and sleep are checked
+## in that order within a tier. Other active meters remain visible.
+static func next_recovery(v: Dictionary) -> Array:
+	var meters := [["Body", Survival.temp_stage(v)], ["Water", Survival.water_stage(v)],
+		["Food", Survival.food_stage(v)], ["Exhaustion", Survival.rest_stage(v)]]
+	for urgent in [true, false]:
+		for pair in meters:
+			var stage: Dictionary = pair[1]
+			if stage.is_empty() or (not bool(stage.get("sprint", true))) != urgent:
+				continue
+			var tip := recovery_tip(v, pair[0])
+			if not tip.is_empty():
+				return [tip[0], tip[1], urgent]
+	var health := recovery_tip(v, "Health")
+	if not health.is_empty():
+		return [health[0], health[1], not bool(Survival.health_stage(v).get("sprint", true))]
+	var wet := recovery_tip(v, "Clothes")
+	if not wet.is_empty():
+		return [wet[0], wet[1], false]
+	return []
 
 
 ## While every player sleeps, time runs faster.
@@ -418,7 +485,7 @@ static func body_summary(a: GameAuthority, pid: int) -> String:
 	var v := a.vitals(pid)
 	var parts := PackedStringArray()
 	for pair in [[Survival.rest_stage(v), "craft"], [Survival.temp_stage(v), "craft"], [Survival.water_stage(v), "craft"],
-			[Survival.food_stage(v), "craft"]]:
+			[Survival.food_stage(v), "craft"], [Remedies.acting_health_stage(v), "craft"]]:
 		var st: Dictionary = pair[0]
 		if not st.is_empty() and float(st.get("craft", 1.0)) < 0.999:
 			parts.append(st["name"])
