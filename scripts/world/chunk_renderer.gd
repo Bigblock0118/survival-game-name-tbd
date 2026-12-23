@@ -50,6 +50,8 @@ var _pieces := {}                # Vector3i -> Node3D of building pieces drawn f
 var _in_flight := {}             # Vector3i -> true
 var _pending: Array = []         # coords waiting for a worker
 var _results: Array = []
+var _made := 0                   # the world's `made` these meshes were built from
+var _old_flight := {}            # Vector3i -> true: being meshed from a world since made again
 var _mutex := Mutex.new()
 var _tasks: Array[int] = []      # worker tasks not yet waited for (freed with them on exit)
 
@@ -129,9 +131,10 @@ func _start_flow(center: Vector3) -> void:
 	_fj_phase = -1
 	if not world.has_column_data():
 		return
-	_fj_bytes = PackedByteArray()
-	_fj_bytes.resize(FLOW_WIN * FLOW_WIN * 3)
-	_fj_bytes.fill(128)   # still water where no column is loaded
+	# Still fresh water where no column is loaded (128, 128, 128, 255).
+	_fj_bytes = PackedByteArray([128, 128, 128, 255])
+	while _fj_bytes.size() < FLOW_WIN * FLOW_WIN * 4:
+		_fj_bytes.append_array(_fj_bytes)
 	_fj_tops = PackedInt32Array()
 	_fj_tops.resize(FLOW_WIN * FLOW_WIN)
 	_fj_tops.fill(-1)     # water surface y per column, -1 where dry
@@ -183,12 +186,12 @@ func _flow_step(budget_us: int) -> bool:
 					var b := _fj_white[k]
 					if spill:
 						b = maxf(b, float(world.call("spill_at", _flow_origin.x + k % FLOW_WIN, _flow_origin.y + k / FLOW_WIN)))
-					_fj_bytes[k * 3 + 2] = clampi(int(round(b * 255.0)), 0, 255)
+					_fj_bytes[k * 4 + 2] = clampi(int(round(b * 255.0)), 0, 255)
 				_fj_i = to
 				if _fj_i >= _fj_wet.size():
 					_fj_phase = 4
 			4:
-				var img := Image.create_from_data(FLOW_WIN, FLOW_WIN, false, Image.FORMAT_RGB8, _fj_bytes)
+				var img := Image.create_from_data(FLOW_WIN, FLOW_WIN, false, Image.FORMAT_RGBA8, _fj_bytes)
 				water_material.set_shader_parameter("flow", ImageTexture.create_from_image(img))
 				water_material.set_shader_parameter("world_size", Vector2(FLOW_WIN, FLOW_WIN))
 				water_material.set_shader_parameter("flow_origin", Vector2(_flow_origin))
@@ -215,12 +218,32 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 	var ts: PackedInt32Array = col[4]
 	var x0: int = cx * 16 - ox
 	var z0: int = cz * 16 - oz
+	# The sea near this column (Basins.seas_for; empty inland): its water
+	# takes no ice (alpha 0), or the sea's own by the shore in the far north
+	# (alpha half; Sea.open_at_dist, question 2455).
+	# One look at the column's middle settles most columns (all land, or all
+	# open sea); only those on a shore line ask cell by cell.
+	var seas := Basins.seas_for(Rect2(cx * 16, cz * 16, 16, 16), world.world_seed, 0.0)
+	var whole := 255
+	var by_cell := false
+	if not seas.is_empty():
+		var mid_d := Basins.sea_dist(seas, cx * 16 + 8.0, cz * 16 + 8.0, world.world_seed)
+		var edge := float(Snow.cfg().get("sea_ice_shore_m", 40.0))
+		if mid_d < -(edge + 32.0):
+			whole = 0
+		elif mid_d < 32.0:
+			by_cell = true
 	for lz in 16:
 		for lx in 16:
 			var ci := lx + lz * 16
 			var f := fl[ci]
 			var k := (x0 + lx) + (z0 + lz) * w
-			var bi := k * 3
+			var bi := k * 4
+			_fj_bytes[bi + 3] = whole
+			if by_cell:
+				var sdist := Basins.sea_dist(seas, cx * 16 + lx + 0.5, cz * 16 + lz + 0.5, world.world_seed)
+				if sdist < 0.0:
+					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(sdist, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
 			_fj_bytes[bi] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 			_fj_bytes[bi + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 			_fj_bytes[bi + 2] = 0
@@ -307,7 +330,26 @@ func _process(delta: float) -> void:
 	FrameTimes.add("chunk meshes (ChunkRenderer)", t0)   # F10 report: where frame time goes
 
 
+## The world was made again from a seed (a client joining a host): nothing
+## drawn belongs to it. Every mesh goes, and what is in range is queued again;
+## a chunk still with the mesh workers is meshed again when it comes back.
+func _check_world() -> void:
+	if world.times_made == _made:
+		return
+	_made = world.times_made
+	for cc in _instances.keys():
+		_set_mesh(cc, null)
+	for cc in _pieces.keys():
+		_set_pieces(cc, PackedInt32Array())
+	_meshed.clear()
+	_pending.clear()
+	_dirty_time.clear()
+	_old_flight = _in_flight.duplicate()
+	_focus_col = Vector2i(-99999, -99999)
+
+
 func _process_step(_delta: float) -> void:
+	_check_world()
 	var fp := Vector3(512.0, 0.0, 512.0)   # no focus (tests): the first 1024 m map
 	if focus_node != null and is_instance_valid(focus_node):
 		fp = focus_node.global_position
@@ -547,7 +589,8 @@ func _upload(budget: int) -> void:
 		var cc: Vector3i = res["coord"]
 		_in_flight.erase(cc)
 		var c := world.chunk_at(cc)
-		if res["version"] != c.version:
+		var old := _old_flight.erase(cc)   # meshed from the world before it was made again
+		if old or res["version"] != c.version:
 			if not _pending.has(cc):
 				_pending.append(cc)
 			continue
@@ -950,6 +993,7 @@ func chunk_mesh_count() -> int:
 ## benchmark): with a focus node, the chunks in range of it; without one,
 ## every chunk. Uses all worker threads and blocks until done.
 func build_all_now() -> Dictionary:
+	_check_world()
 	if focus_node != null and is_instance_valid(focus_node):
 		_focus_col = Vector2i(-99999, -99999)
 		stream_around(focus_node.global_position)
@@ -991,6 +1035,7 @@ func build_all_now() -> Dictionary:
 
 ## Block until everything queued is uploaded (used after load).
 func flush() -> void:
+	_check_world()
 	while pending_count() > 0:
 		_collect_dirty()
 		_dispatch(true)

@@ -21,7 +21,9 @@ static func surface_at(world: VoxelWorld, pos: Vector3) -> float:
 	var top := y
 	while top - y < 64 and world.get_micro(x, top + 1, z) == VoxelDefs.WATER:
 		top += 1
-	return (top + 1) * 0.5
+	# The sea's surface stands below its blocks' top when the tide is out.
+	var s := (top + 1) * 0.5 + Sea.surface_shift(world, pos.x, pos.z)
+	return s if s > pos.y + 0.05 else -INF
 
 
 ## The current (m/s, x and z) in the column at `pos`; zero on dry ground.

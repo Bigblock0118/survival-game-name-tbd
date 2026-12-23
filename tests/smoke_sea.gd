@@ -164,4 +164,101 @@ static func run(t) -> void:
 	t.check(litres > 0.0 and Salt.holds_brine(skin) and absf(Salt.grams(skin) - litres * Salt.sea_g_per_l()) < 0.01,
 		"a skin filled from the sea holds brine with the sea's salt (%.0f g in %.1f L)" % [Salt.grams(skin), litres])
 	t.check(Salt.refuse_drink(true).find("sea water") >= 0, "drinking it is refused as sea water")
+	# The sea stays open in the cold, but for a strip by the shore in the far north (question 2455).
+	var north_z := 512.0 - 4000.0
+	t.check(WorldGenerator.latitude_deg(north_z) >= float(Snow.cfg().get("sea_ice_lat_deg", 15.0)), "4 km north of the start is far north for sea ice")
+	t.check(Sea.ice_free(w, out_x, out_z) and not Sea.ice_free(w, in_x, in_z), "the sea near the start's latitude never freezes over; water inland still can")
+	# Salt water freezes at about -1.9, later and thinner than fresh water (Kyle, 2026-12-23).
+	var was_fixed := Climate.is_fixed()
+	Climate.set_fixed(false)
+	var first_fresh := -1
+	var first_sea := -1
+	var sea_max := 0.0
+	var fresh_max := 0.0
+	var sea_over := 0
+	for day in range(0, int(Calendar.year_days())):
+		var hh := day * 24.0 + 6.0
+		var fc := Ice.still_cm(hh, 20.0)
+		var sc := Ice.sea_cm(hh, 20.0)
+		if fc > 0.0 and first_fresh < 0:
+			first_fresh = day
+		if sc > 0.0 and first_sea < 0:
+			first_sea = day
+		if sc > fc + 0.01:
+			sea_over += 1
+		sea_max = maxf(sea_max, sc)
+		fresh_max = maxf(fresh_max, fc)
+	var out_of_winter := 0
+	for day in range(0, int(Calendar.year_days())):
+		if Calendar.season(day * 24.0 + 6.0) != "winter" and Ice.sea_cm(day * 24.0 + 6.0, 20.0) > 0.0:
+			out_of_winter += 1
+	Climate.set_fixed(was_fixed)
+	t.check(out_of_winter == 0, "sea ice is there only in winter")
+	var frz := 0
+	for i in range(0, 400):
+		if not Sea.open_at_dist(-10.0, north_z, 3000.0 + i * 5.0):
+			frz += 1
+	t.check(frz > 100 and frz < 300, "and only along parts of the far north's shore (%d of 400 places)" % frz)
+	t.check(first_fresh >= 0 and first_sea >= first_fresh and sea_max > 0.0 and sea_max < fresh_max and sea_over == 0,
+		"in the far north sea water freezes later and thinner than fresh water (first ice day %d and %d, thickest %.1f and %.1f cm)" % [first_fresh, first_sea, fresh_max, sea_max])
+	# The tide (Kyle, questions 2505 and 2456): 1 m at full and new moon, half that at the half moons, twice a day.
+	var cyc := float(SkyLight.cfg()["moon"]["cycle_days"]) * 24.0
+	var hi := -9.0
+	var lo := 9.0
+	var day_lo := {}
+	var day_hi := {}
+	var highs := 0
+	var prev := Sea.tide_m(0.0)
+	var rising := false
+	for i in range(1, int(cyc * 4.0) + 1):
+		var th := i * 0.25
+		var tv := Sea.tide_m(th)
+		hi = maxf(hi, tv)
+		lo = minf(lo, tv)
+		var dk := int(th / 24.0)
+		day_lo[dk] = minf(float(day_lo.get(dk, 9.0)), tv)
+		day_hi[dk] = maxf(float(day_hi.get(dk, -9.0)), tv)
+		if rising and tv < prev:
+			highs += 1
+		rising = tv > prev
+		prev = tv
+	var least := 9.0
+	for dk in day_lo:
+		least = minf(least, float(day_hi[dk]) - float(day_lo[dk]))
+	var per_day := highs / (cyc / 24.0)
+	t.check(absf(hi) < 0.02 and absf(lo + 1.0) < 0.02 and least > 0.4 and least < 0.65 and per_day > 1.7 and per_day < 2.1,
+		"the tide falls up to 1 m below the sea's level, about half that at the half moons, twice a day (high %.2f, low %.2f, least day %.2f m, %.2f highs a day)" % [hi, lo, least, per_day])
+	w.tide_m = -1.0
+	var sea_pos := Vector3(out_x + 0.5, Basins.SEA_LEVEL - 1.0, out_z + 0.5)
+	var full_top := Basins.SEA_LEVEL + 1.0
+	t.check(absf(Sea.surface_shift(w, out_x + 0.5, out_z + 0.5) + 1.0) < 0.001 and Sea.surface_shift(w, in_x + 0.5, in_z + 0.5) == 0.0,
+		"the tide moves the sea's surface and leaves fresh water alone")
+	t.check(absf(Swimming.surface_at(w, sea_pos) - (full_top - 1.0)) < 0.001 and Swimming.surface_at(w, sea_pos + Vector3(0, 1.1, 0)) == -INF,
+		"at low water the sea's surface for swimming stands 1 m lower, and its top metre is air")
+	w.tide_m = 0.0
+	t.check(absf(Swimming.surface_at(w, sea_pos) - full_top) < 0.001, "at high water it stands at the sea's level")
+	Sea.refresh(w, 100.0)
+	t.check(w.tide_m == 0.0 or not Climate.is_fixed(), "a fixed climate has no tide")
+	# Deeps far out from the shore (Kyle, 2026-12-23).
+	var far := Vector2(out_x + 0.5, out_z + 0.5)
+	var dirv := (far - shore).normalized()
+	var deepest := 0
+	var bed_low := 999
+	var best := far
+	for step in range(0, 60):
+		var q := shore + dirv * (150.0 + step * 20.0)
+		var qd := Basins.sea_dist_at(q.x, q.y, seed)
+		if qd < Basins.sea_dist_at(best.x, best.y, seed):
+			best = q
+	w.ensure_regions_near([Vector3(best.x, 0, best.y)], 200.0)
+	for dz in range(-180, 181, 3):
+		for dx in range(-180, 181, 3):
+			var qx := floori(best.x) + dx
+			var qz := floori(best.y) + dz
+			if Basins.sea_dist_at(qx + 0.5, qz + 0.5, seed) < -2.0:
+				deepest = maxi(deepest, w.water_surface(qx, qz) - w.gen_height(qx, qz))
+				bed_low = mini(bed_low, w.gen_height(qx, qz))
+	t.check(deepest >= 9 and deepest <= 12 and bed_low >= 2, "far out the sea has deeps (deepest %d m, lowest bed at %d)" % [deepest, bed_low])
+	t.check(Sea.open_at_dist(-100.0, north_z) and not Sea.open_at_dist(-10.0, north_z) and Sea.open_at_dist(-10.0, 512.0) and not Sea.open_at_dist(5.0, 512.0),
+		"in the far north only a strip by the shore can freeze")
 	w.free()

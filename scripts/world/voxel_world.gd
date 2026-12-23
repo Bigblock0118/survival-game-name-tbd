@@ -92,6 +92,12 @@ var edit_log: Array[Vector3i] = []
 var growth_log: Array[Vector3i] = []   # the same edits, for grass creeping back (PlantSpread)
 ## Bumped on every block or cell edit: room checks (Shelters) cache on it.
 var edit_count := 0
+## How many times this world was made from a seed (`generate`). What is drawn
+## from the world (ChunkRenderer, TallGrassView) lets go of everything when it
+## changes: a client joining a host makes the host's world over its own, and
+## the first world's ground stayed drawn wherever the new one had no chunk
+## yet (Kyle, 2026-12-22: slabs of the old ground hanging in the host's world).
+var times_made := 0
 ## True while natural ground changes are written (`Trails.lay_generated`:
 ## worn trails, grass creeping back). They still remesh and reach co-op
 ## clients, but aren't logged for water, dams or regrowth and leave
@@ -101,6 +107,9 @@ var quiet_edits := false
 ## Game hour the ice is read at (Ice.refresh); -1 turns ice off (tests, a
 ## fixed climate). Frozen water cells then block movement (Ice.holds).
 var ice_hours := -1.0
+## How far the sea's surface stands below its generated level now, as a
+## height (0 or less, metres; the tide, Sea.refresh). 0 in a fixed climate.
+var tide_m := 0.0
 ## Co-op host (NetSync): chunks whose blocks or per-block data changed since the
 ## host last sent them. Only kept while `net_track` is on.
 var net_track := false
@@ -136,6 +145,8 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	prefill_poll(true)
 	if gen != null and gen.job_region() != null:
 		gen.step_job(-1.0)   # let a background region's workers finish (its data is cleared next)
+	times_made += 1
+	edit_count += 1   # caches keyed on it (snow cover) look again
 	world_seed = p_seed
 	Climate.set_seed(p_seed)   # the weather follows the world seed
 	refresh_tables()

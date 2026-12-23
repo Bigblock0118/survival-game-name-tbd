@@ -6,6 +6,8 @@ extends PanelContainer
 ## when you last marked it (hold R). Click a spot to mark a named sign there
 ## (a camp, water, a cave...; MapSigns), click a sign to change or scrape it
 ## off, right-click a sign to scrape it off (asked for by Block, 2026-12-20).
+## The mouse wheel zooms and a drag moves round the page (pages became 4
+## times as wide: Block, 2026-12-23, questions 2800 and 2801).
 ## Every change goes through the authority.
 
 var authority: GameAuthority
@@ -80,7 +82,7 @@ func setup(a: GameAuthority) -> void:
 	_info.custom_minimum_size = Vector2(520, 0)
 	box.add_child(_info)
 	var hint := Label.new()
-	hint.text = "Hold R with the map in hand to mark it (Shift+R touches it up)  ·  click the map to mark a sign  ·  F puts a bark or slab map in the map slot  ·  [ ] turn pages  ·  M / Esc closes"
+	hint.text = "Hold R with the map in hand to mark it (Shift+R touches it up)  ·  click the map to mark a sign  ·  wheel zooms, drag moves  ·  F puts a bark or slab map in the map slot  ·  [ ] turn pages  ·  M / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	box.add_child(hint)
@@ -216,6 +218,7 @@ func open() -> bool:
 	if addr == "":
 		return false
 	_clear_sign()
+	_canvas.reset_window()
 	refresh()
 	visible = true
 	size = get_combined_minimum_size()
@@ -234,6 +237,7 @@ func close() -> void:
 func turn(delta: int) -> void:
 	if addr != "":
 		authority.request_map_page(pid, addr, delta)
+		_canvas.reset_window()
 		refresh()
 
 
@@ -249,12 +253,15 @@ func refresh() -> void:
 	if v.is_empty():
 		close()
 		return
+	if int(v.get("page", 0)) != int(_canvas.view.get("page", -1)):
+		_canvas.reset_window()   # a self-paging map turned to the page you walked onto
 	_canvas.show_view(v)
 	_show_sign_row()
 	var st = Inventory.get_slot(authority.inventory(pid), addr)
 	_title.text = "%s%s" % [Inventory.label(st), "  (map slot)" if addr == Inventory.MAP_SLOT else ""]
-	_pages.visible = int(v["pages"]) > 1
-	_page_label.text = "Page %d of %d" % [int(v["page"]) + 1, int(v["pages"])]
+	var cap := Maps.auto_cap(str(v["item"]))
+	_pages.visible = int(v["pages"]) > 1 or cap > 1
+	_page_label.text = "Page %d of %d%s" % [int(v["page"]) + 1, int(v["pages"]), (" (room for %d)" % cap) if cap > 1 else ""]
 	if not _name.has_focus():
 		_name.text = str(v["name"])
 	var lines := PackedStringArray()

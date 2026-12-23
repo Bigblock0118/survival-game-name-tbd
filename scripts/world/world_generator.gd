@@ -67,6 +67,9 @@ const PLUNGE_R := 3.5
 const MARSH_M := 6.0
 const SEA_DEEP := 6.0             # the sea's depth away from the shore, metres
 const SEA_SHELF := 220.0          # and how far out it reaches that
+const SEA_HOLE := 6.0             # deeps: this much deeper again in places far out (Kyle, 2026-12-23; the bed stays 2 m over bedrock)
+const SEA_HOLE_FROM := 140.0      # deeps start this far from the shore
+const SEA_HOLE_FULL := 320.0      # and can reach their full depth from here
 const BEACH_M := 11.0             # a sand beach this wide along the shore
 const BEACH_VARY := 6.0           # give or take this
 const BEACH_RISE := 3.0           # and only on ground this far above the sea or less
@@ -1459,6 +1462,8 @@ func _column_data(i: int) -> void:
 					fh = maxf(maxf(lerpf(sfl, fh, st * st), sfl), keep)
 					if sdist < 0.0:
 						var sdeep := lerpf(1.0, SEA_DEEP, smoothstep(0.0, SEA_SHELF, -sdist))
+						if -sdist > SEA_HOLE_FROM:
+							sdeep += SEA_HOLE * smoothstep(0.05, 0.45, bedn.get_noise_2d(x * 0.04 + 300.0, z * 0.04)) * smoothstep(SEA_HOLE_FROM, SEA_HOLE_FULL, -sdist)
 						if -sdist <= SHALLOW_RING:
 							sdeep = SHALLOW_DEPTH
 						if ch_kind == 0 or (ch_level <= Basins.SEA_LEVEL and sdeep > ch_depth):
@@ -1488,7 +1493,7 @@ func _column_data(i: int) -> void:
 				# Half-metre steps on the bed too (Block, question 192): a depth
 				# of k + 0.5 m ends on a half block with water in its upper half.
 				# A fall's plunge pool goes deeper than the usual 3 m at most.
-				var d2 := clampi(int(round(ch_depth * 2.0)), 1, int(SEA_DEEP * 2.0) if ch_kind == 4 else 6) + int(round(pool_extra * 2.0))
+				var d2 := clampi(int(round(ch_depth * 2.0)), 1, int((SEA_DEEP + SEA_HOLE) * 2.0) if ch_kind == 4 else 6) + int(round(pool_extra * 2.0))
 				h = ch_level - (d2 >> 1)
 				bed_half = (d2 & 1) == 1
 				water_top = maxi(ch_level, curtain)
