@@ -3299,6 +3299,13 @@
 		"wild_cherries": "wild_cherries",
 		"linden_bast": "linden_bast",
 		"cranberries": "raspberries",
-		"bog_myrtle_leaves": "yarrow_leaves"
+		"bog_myrtle_leaves": "yarrow_leaves",
+		"ingot_mould": "ingot_mould",
+		"unfired_ingot_mould": "unfired_ingot_mould",
+		"sickle_mould": "sickle_mould",
+		"unfired_sickle_mould": "unfired_sickle_mould",
+		"cast_sickle_blade": "cast_sickle_blade",
+		"bronze_sickle": "bronze_sickle",
+		"bronze_saw": "bronze_saw"
 	}
 }
