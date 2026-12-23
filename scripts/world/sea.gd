@@ -109,3 +109,64 @@ static func surface_shift(world: VoxelWorld, x: float, z: float) -> float:
 		return 0.0
 	var d := Basins.sea_dist_at(x, z, world.world_seed)
 	return world.tide_m * clampf(-d, 0.0, 1.0) if d < 0.0 else 0.0
+
+
+## Is the water cell (micro mx, my, mz) still under the sea's surface at
+## the tide now? Only the top metre of the sea can stand empty when the
+## tide is out: above that its blocks are still water in the world, but
+## nothing treats them as water (aiming, animals, plants; Kyle,
+## 2026-12-23: crabs and seaweed were left sitting on the dry flats).
+## True for fresh water and whenever the tide is in. The caller has seen
+## that the cell is water.
+static func water_left(world: VoxelWorld, mx: int, my: int, mz: int) -> bool:
+	if world == null or world.tide_m >= -0.001:
+		return true
+	var top := my
+	while top - my < 2 and world.get_micro(mx, top + 1, mz) == VoxelDefs.WATER:
+		top += 1
+	if top - my >= 2:
+		return true   # more than the tide's metre over it
+	var shift := surface_shift(world, (mx + 0.5) * 0.5, (mz + 0.5) * 0.5)
+	return (my + 0.5) * 0.5 < (top + 1) * 0.5 + shift
+
+
+## The water over `pos` (metres): [at high water (its blocks), now (the
+## tide)]. [0, 0] where no water stands over it.
+static func depth_over(world: VoxelWorld, pos: Vector3) -> Vector2:
+	var mx := floori(pos.x * 2.0)
+	var mz := floori(pos.z * 2.0)
+	var my := floori(pos.y * 2.0 + 0.1)
+	if world == null or world.get_micro(mx, my, mz) != VoxelDefs.WATER:
+		return Vector2.ZERO
+	var top := my
+	while top - my < 16 and world.get_micro(mx, top + 1, mz) == VoxelDefs.WATER:
+		top += 1
+	var high := (top + 1) * 0.5 - pos.y
+	return Vector2(high, maxf(0.0, high + surface_shift(world, pos.x, pos.z)))
+
+
+## How far a sea plant with "low_tide_lies" (data/plants.json) lies over
+## when the tide has left it (0 standing, 1 flat on the bed; asked for by
+## Kyle, 2026-12-23: "make the plants lay down that are not in the water
+## anymore, like real life"). Seaweed stands only while the water holds it
+## up: as the water over it falls below its height it bends over, and out
+## of the water it lies flat. At high water it stands as it grows.
+static func plant_lean(world: VoxelWorld, e: Dictionary, height_m: float) -> float:
+	if world == null or world.tide_m >= -0.001 or height_m <= 0.01:
+		return 0.0
+	if not bool(GameData.plant(str(e.get("species", ""))).get("low_tide_lies", false)):
+		return 0.0
+	var d := depth_over(world, e["pos"])
+	var h := minf(height_m, d.x)   # what the high water holds up
+	if h <= 0.01:
+		return 0.0
+	return clampf((h - d.y) / h, 0.0, 1.0)
+
+
+## The basis of a plant drawn leaning over by `lean` (plant_lean), about
+## its foot: it tips over along `yaw` and lies a little flatter.
+static func lean_basis(b: Basis, yaw: float, lean: float) -> Basis:
+	if lean <= 0.0:
+		return b
+	var axis := Vector3(cos(yaw), 0.0, -sin(yaw))
+	return Basis(axis, lean * 1.35) * Basis().scaled(Vector3(1.0, lerpf(1.0, 0.6, lean), 1.0)) * b

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cp3j5jfnby2j2"
+path="res://.godot/imported/surface_coat_herring.png-000a22278fe15b4f3b2e242ab39d7b14.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_herring.png"
+dest_files=["res://.godot/imported/surface_coat_herring.png-000a22278fe15b4f3b2e242ab39d7b14.image"]
+
+[params]
+
