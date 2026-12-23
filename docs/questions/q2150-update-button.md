@@ -1,4 +1,4 @@
-# Questions 2150 to 2152: the Update button
+# Questions 2150 to 2153: the Update button
 
 Raised by the start screen's Update button (asked for by Kyle, 2026-12-22; `docs/design/updates.md`, `docs/roadmap/hardware-targets.md`).
 Answered questions stay, marked answered, so their numbers are never reused.
@@ -16,3 +16,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2152. **Should the playtest launcher in the repository (`tools/playtest/play_game.bat`) be how source copies are shared?**
       It downloads Godot 4.8 and the newest main the first time, and installs what the Update button downloads; Kyle's PC copy moves to it.
       Options: (a) **yes, keep it in the repository and point testers who run from source at it** (recommended: one file to give someone, and it stays in step with the button); (b) keep it only on Kyle's PC.
+2153. **Should copies run from the launcher follow `main`, or a branch Block moves by hand?**
+      Today the Update button offers every new commit on `main`, so each merge reaches these players at once (`docs/design/updates.md`, "How to push an update").
+      Kyle chose that exported builds for friends go out only when Block chooses (question 2150), so untested builds don't reach them; this asks the same for launcher copies.
+      Options: (a) **follow `main`, as built** (recommended while only Block, Kyle and a few testers play: no extra step for Block, and testers see fixes at once); (b) follow a `playtest` branch that Block moves to a commit he has played (one line to change, `GameUpdate.BRANCH`; testers update less often); (c) follow the newest published build once question 2150 is answered.

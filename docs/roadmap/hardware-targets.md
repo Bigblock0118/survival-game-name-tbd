@@ -136,7 +136,8 @@ Each F10 run is done after standing still for a minute, so new land has finished
   Exported builds for friends update from an unlisted link that only the game knows, and a build goes out only when Block chooses, not on every merge (decided by Kyle, 2026-12-22); the link is never in the public repository.
   Tried on Kyle's PC (2026-12-22): a source copy updated itself to main and restarted in about a minute.
   The game's side is built; where the builds are kept and who publishes them waits on Block (question 2150), and until then exported builds say they can't update themselves.
-  Open: question 2151 (the start screen checks by itself) and 2152 (the launcher in the repository).
+  Open: question 2151 (the start screen checks by itself), 2152 (the launcher in the repository) and 2153 (launcher copies follow `main` or a branch Block moves).
+  How Block pushes an update out is in `docs/design/updates.md` ("How to push an update").
 - **Walk check on Low with 2 threads (Block, question 1617).**
   `tests/walk_test.gd` takes `--preset=N` and `--threads=N`; the `walk` job runs it on High as before and on Low with `taskset -c 0,1` and `--threads=2`, with the same limits (no frame over 300 ms, at most 6 over 100 ms).
   `--threads=2` calls `WorkerThreads.limit_processors(2)`, so the game's own thread counts (`count`, `background_count`) see 2 threads, since `OS.get_processor_count()` ignores `taskset`; Godot's own worker pool sizes itself from the machine too, so CI writes an `override.cfg` with `threading/worker_pool/max_threads=2` for the Low run (not committed).
