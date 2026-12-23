@@ -439,6 +439,7 @@ func _steps() -> Array:
 		["smoke_hoists", func() -> void: load("res://tests/smoke_hoists.gd").run(self, _find_flat_site(330, 300))],
 		["smoke_trail_markers", func() -> void: load("res://tests/smoke_trail_markers.gd").run(self, _find_flat_site(340, 310))],
 		["smoke_jimbo", func() -> void: load("res://tests/smoke_jimbo.gd").run(self, _find_flat_site(345, 320))],
+		["smoke_bug_report", func() -> void: load("res://tests/smoke_bug_report.gd").run(self)],
 		["smoke_long_beds", func() -> void: load("res://tests/smoke_long_beds.gd").run(self, _find_flat_site(250, 280))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_mining", func() -> void: load("res://tests/smoke_mining.gd").run(self, _find_flat_site(320, 140))],
@@ -457,6 +458,7 @@ func _steps() -> Array:
 		["smoke_fire_spread", func() -> void: load("res://tests/smoke_fire_spread.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_fire_embers", func() -> void: load("res://tests/smoke_fire_embers.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_fire_burns", func() -> void: load("res://tests/smoke_fire_burns.gd").run(self, _find_flat_site(370, 150))],
+		["smoke_fall_damage", func() -> void: load("res://tests/smoke_fall_damage.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_fire_upkeep", func() -> void: load("res://tests/smoke_fire_upkeep.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_torch_lighting", func() -> void: load("res://tests/smoke_torch_lighting.gd").run(self, _find_flat_site(380, 140))],
 		["smoke_woodpile_bulk", func() -> void: load("res://tests/smoke_woodpile_bulk.gd").run(self, _find_flat_site(372, 156))],
@@ -8887,6 +8889,15 @@ func _test_coop(site: Vector3i) -> void:
 	var start_src := FileAccess.get_file_as_string("res://scripts/core/world_start.gd")   # what main._start_world built (WorldStart, question 2202)
 	check(not start_src.is_empty() and not start_src.contains("authority.players[1]"), "WorldStart reads main's own player (local_pid), never a literal player 1")
 	print("-- co-op (M6 playtest)")
+	# A game started to join makes only the start's region of the world the
+	# host's replaces, and draws none of it (Kyle, 2026-12-23: a 74 s join).
+	var wstart_src := FileAccess.get_file_as_string("res://scripts/core/world_start.gd")
+	var joined_src := main_src.get_slice("func _on_net_joined", 1).get_slice("\nfunc ", 0)
+	check(wstart_src.contains("if joining:\n\t\tw.keep_m = 1.0") and wstart_src.contains("if not joining:\n\t\tready_regions(w, spawn)")
+		and wstart_src.contains("if joining:\n\t\trenderer.set_process(false)") and wstart_src.contains("if not joining:\n\t\tviews.build_near_now()"),
+		"co-op: a joining game makes only the start's region of its own world and draws none of it")
+	check(joined_src.contains("renderer.set_process(true)") and joined_src.contains("renderer.build_all_now()") and not joined_src.contains("_ready_regions("),
+		"co-op: once joined the host's land is drawn, without the ring of regions a host makes ahead")
 	_coop_remade_meshes()
 	check(ReplicaAuthority.args_ok("request_swing", [{}]), "co-op: the host accepts a forwarded swing")
 	var unforwarded := []
