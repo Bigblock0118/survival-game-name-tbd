@@ -1,0 +1,45 @@
+# The sea (current design)
+
+Asked for by Kyle (2026-12-23): rivers that lead to the ocean.
+This is how it works now, a first draft built to Kyle's answers to questions 2450 (seas placed by the seed) and 2452 (a coast with beaches, widening river mouths, salt water) in `docs/questions/q2450-ocean-and-coasts.md`.
+When a branch changes this system, it updates this file in the same pull request.
+
+- **Sea basins.** Some of the 2 km drainage basins are sea (`Basins.is_sea`, from the seed alone, static so workers call it).
+  Never the start basin or the eight round it (`SEA_FREE`); one basin two out from the start is always sea (`_near_sea`, its direction from the seed); the rest by a chance shared by groups of 3 by 3 basins (`SEA_GROUP`, `SEA_CUT`), so seas are several basins wide.
+  About a sixth of the basins are sea (question 2453).
+- **Its shape.** A sea basin has no lake: `Basins.lake` gives its sheet of sea (centre at the basin's low point, 700 to 860 m radius).
+  Two sea basins side by side are joined by a strait (a sheet of `SEA_LINK_R` between their centres).
+  `Basins.seas_for(rect, seed)` lists the sheets near a chunk column and `Basins.sea_dist(sheets, x, z, seed)` gives the metres to the shore, below 0 out at sea: a smooth minimum over the sheets plus a wobble from the place and the seed (`SEA_WOBBLE`, up to 140 m) that makes bays and headlands.
+  `Basins.sea_dist_at` is the same for one place on the main thread; the smoke test checks both agree.
+- **The coast** (`WorldGenerator._column_data`, after the ponds).
+  Within `SEA_COAST` (160 m) of the shore the land comes down to a block above the sea, never below the banks of a river or pond there (`keep`).
+  A sand beach about 11 m wide (`BEACH_M`, `BEACH_VARY`) lies along it where the ground is within 3 blocks of the sea and isn't bare rock.
+  Out from the shore the column is sea: water at `Basins.SEA_LEVEL` (14, below every lake), 0.5 m deep in the edge ring, then 1 m deepening to 6 m (`SEA_DEEP`) over 220 m (`SEA_SHELF`), on a bed of sand with gravel patches, with no current.
+  Small ponds keep clear of the coast.
+  Trees and the other generated things keep off the water as they do at a lake; no marsh plants are placed along the sea.
+- **Rivers into the sea.** A lake beside a sea basin spills into it before any other neighbour (`Basins.drains_to`), and stands two blocks above it (`Basins.level_of`: `SEA_LEVEL` + 1 + its place in the chain).
+  Its outflow, and the sea basin's own rivers, are cut off 80 m out from the shore (`_end_at_sea`, `SEA_IN`), come down to sea level before the shore (`_shore_index`), and carry `"mouth"`: the channel widens to 2.5 times its width over its last 120 m (`MOUTH_M`, `MOUTH_WIDE`; a half width per segment in the column generator).
+  Where the sea is deeper than the river's bed the column is sea, so the channel fades out under the water.
+  No ford is laid where a river widens.
+  Other lakes are as before: chains that don't reach a sea end in closed lakes (Block, question 640; Kyle's wish that most drain is open question 2451).
+- **Salt water** (`Sea`, `scripts/world/sea.gd`; `Salt`).
+  `Sea.at(world, x, z)` says a column is out at sea and `Sea.shore_dist` gives the distance to the shore, both from the seed alone, so clients agree.
+  Sea water can't be drunk (`Salt.refuse_drink(true)`); a container filled from it holds brine at `sea_salt_g_per_l` (35 g a litre, `data/survival.json` hydration liquids "brine"; a spring's is 80), which boils down to salt in a fired clay pot like any brine (question 2454).
+  The crosshair box names it "Sea".
+  `Sea.nearest_shore(world, from)` finds a place on the nearest beach; the F6 panel's "To the nearest sea shore" goes there (new worlds have random seeds, so the coast is somewhere else in each).
+- **Ice** (decided by Kyle, question 2455, 2026-12-23): the sea stays open water in the cold, but for a strip within 40 m of the shore from 15 degrees north (`Sea.open_at_dist`, `Sea.ice_free`; `data/climate.json` winter `sea_ice_lat_deg`, `sea_ice_shore_m`).
+  `Ice.thick_cm` gives no ice on open sea, and the water shader draws none there: the flow map is RGBA now, its alpha 0 over open sea and a half over the strip that can freeze (`ChunkRenderer._flow_column`).
+  Kyle (2026-12-23): "sea water rarely completely freezes over, so make sure it does not do that".
+  In that strip the ice is salt water's own (asked for by Kyle, 2026-12-23: the real freezing point, slow at -2 and faster the colder it is): `Snow`'s `sea_ice` series cools the sea to `sea_freeze_c` (-1.9) and grows ice by the degrees the air is below that, so it starts later and stays thinner than a pond's (`Ice.sea_cm`; the shader's `sea_ice_cm`).
+  It follows fresh water's rule (`Snow._water_hour`: a cold spell before ice forms, melted by the sun and rain; Kyle, 2026-12-23, question 3150), counted from `sea_freeze_c` instead of 0.
+  Kyle (2026-12-23): "only a chance for parts to freeze in the winter": sea ice is there only in winter (`Ice.sea_cm`, fading over the season's first and last tenth), and only along patches of that strip, about half its length (`sea_ice_share`).
+  The water shader draws no ice where the flow map doesn't reach (a new one is still being made after a long jump): in Kyle's second try the sea looked frozen on arriving by the F6 jump, because the old map read as fresh water there.
+- **Deeps** (asked for by Kyle, 2026-12-23): from 140 m out the bed drops up to 6 m more in places, 12 m at most (`SEA_HOLE`, `SEA_HOLE_FROM`, `SEA_HOLE_FULL`), which leaves the bed 2 m over bedrock; a deeper sea needs a lower world floor or a higher sea level.
+- **Tides** (decided by Kyle, questions 2505 and 2456, 2026-12-23; first draft): the sea's surface falls and rises twice each time the moon goes round the sky, following the moon (`Sea.tide_m`, from `SkyLight.moon_phase`; `data/climate.json` "tides").
+  The generated sea level is the highest tide; the surface stands up to 1 m below it at low water at full and new moon, and moves only 0.5 m about the middle at the half moons.
+  The water's blocks don't change: `Sea.refresh` (with `Ice.refresh`) sets `VoxelWorld.tide_m`, the water shader lowers the sea's surface by it (the flow map's alpha marks the sea), and `Sea.surface_shift` lowers the surface that swimming, wading, wetness and breath read (`Swimming.surface_at`, `PlayerSurvival.water_depth`, `head_under`).
+  So the shallow edge and the first metres of sea bed fall dry at low water.
+  Still read from the blocks, as at high water: filling containers and drinking, traps and weirs, items floating, animals, footstep sounds, the map (question 2457).
+  Off in a fixed climate (tests).
+- **Not built:** sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52.

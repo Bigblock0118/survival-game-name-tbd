@@ -33,6 +33,8 @@ uniform float ice_cm = 0.0;
 uniform float deep_ice_cm = 0.0;  // ice on deep water (Ice.deep_cm): shallow water freezes first
 uniform float ice_shallow_m = 2.0;
 uniform float ice_deep_m = 5.0;
+uniform float tide_m = 0.0;       // the sea's surface off its blocks' top (Sea.tide_m, 0 or less)
+uniform float sea_ice_cm = 0.0;   // ice on still sea water (Ice.sea_cm)
 uniform float ice_walk_cm = 6.0;
 uniform float ice_open_mps = 0.5;
 uniform float snow_cm = 0.0;
@@ -47,6 +49,10 @@ varying vec2 water;   // depth, bank share
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// The tide: the sea (the flow map's alpha under 1) stands tide_m lower.
+	float sea = 1.0 - smoothstep(0.55, 0.95, textureLod(flow, (world_pos.xz - flow_origin) / world_size, 0.0).a);
+	VERTEX.y += tide_m * sea;
+	world_pos.y += tide_m * sea;
 	world_normal = NORMAL;
 	water = UV;
 }
@@ -91,7 +97,11 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.0;
 	ROUGHNESS = 0.12;
 	SPECULAR = 0.3;
-	vec4 fm = texture(flow, (world_pos.xz - flow_origin) / world_size);
+	vec2 flow_uv = (world_pos.xz - flow_origin) / world_size;
+	vec4 fm = texture(flow, flow_uv);
+	// Outside the flow map (a new one is still being made after a long
+	// jump) nothing is known of the water: no ice is drawn there.
+	float in_map = step(0.0, min(min(flow_uv.x, flow_uv.y), min(1.0 - flow_uv.x, 1.0 - flow_uv.y)));
 	vec2 f = (fm.rg - 0.5) * 2.0 * flow_max;
 	float speed = length(f);
 	if (world_normal.y > 0.5) {
@@ -155,8 +165,11 @@ void fragment() {
 		ROUGHNESS = mix(0.12, 0.7, foam);
 		// Ice (question 200): over still water, thinner where it runs, solid
 		// and snow-covered from ice_walk_cm.
-		float ice = mix(ice_cm, deep_ice_cm, clamp((water.x - ice_shallow_m) / max(0.01, ice_deep_m - ice_shallow_m), 0.0, 1.0))
-			* max(0.0, 1.0 - speed / ice_open_mps);
+		// (the flow map's alpha: 1 fresh water, a half sea that can freeze,
+		// with its own ice, 0 sea that stays open: Sea.open_at_dist; fresh
+		// water's ice goes from the shallows' to the deep water's by depth)
+		float fresh = mix(ice_cm, deep_ice_cm, clamp((water.x - ice_shallow_m) / max(0.01, ice_deep_m - ice_shallow_m), 0.0, 1.0));
+		float ice = (fm.a > 0.75 ? fresh : (fm.a > 0.25 ? sea_ice_cm : 0.0)) * max(0.0, 1.0 - speed / ice_open_mps) * in_map;
 		if (ice > 0.3) {
 			float k = clamp(ice / ice_walk_cm, 0.0, 1.0);
 			vec3 ice_col = mix(vec3(0.55, 0.66, 0.72), vec3(0.78, 0.84, 0.88), k);

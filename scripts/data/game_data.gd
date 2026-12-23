@@ -126,6 +126,8 @@ static func reload_data() -> bool:
 	MusicPlayer.validate(db["sound"], errors)
 	Footsteps.validate(db["sound"], errors)
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
+	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
+	errors.append_array(FallDamage.validate((db["survival"] as Dictionary).get("falls", {})))   # falls and sprains (question 3290)
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
@@ -1303,7 +1305,7 @@ static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
 		for k in d:
 			if String(k).ends_with("file"):
 				files.append(d[k])
-			elif String(k) == "files":
+			elif String(k).ends_with("files"):
 				files.append_array(d[k])
 	var cv: Dictionary = sd.get("cave", {})
 	if cv.is_empty():
@@ -1342,8 +1344,10 @@ static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
 		if v < 0.0 or v > 1.0:
 			errors.append("sound.json rain: roof share for '%s' must be 0 to 1" % cls)
 	var th: Dictionary = sd.get("thunder", {})
-	if float(th.get("speed_ms", 0.0)) <= 0.0 or float(th.get("near_m", 0.0)) <= 0.0:
-		errors.append("sound.json thunder: speed_ms and near_m must be above 0")
+	if float(th.get("speed_ms", 0.0)) <= 0.0 or float(th.get("near_m", 0.0)) <= 0.0 or float(th.get("full_m", 0.0)) <= 0.0:
+		errors.append("sound.json thunder: speed_ms, near_m and full_m must be above 0")
+	if (th.get("near_files", []) as Array).is_empty() or (th.get("far_files", []) as Array).is_empty():
+		errors.append("sound.json thunder: near_files and far_files need at least one sound each")
 	if float(sd.get("leaves", {}).get("full_ms", 0.0)) <= 0.0:
 		errors.append("sound.json leaves: full_ms must be above 0")
 	var wt: Dictionary = sd.get("water", {})
@@ -1987,6 +1991,7 @@ const CLIMATE_KEYS := {
 	"storms": ["min_precip", "min_air_c", "strike_chance", "near_m", "far_m", "ground"],
 	"debug_weather": ["order", "presets"],
 	"season_look": ["lat_days_per_deg", "leaf_out", "dry", "deciduous", "evergreen", "spring"],
+	"tides": ["spring_range_m", "neap_range_m"],
 	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
 }
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
