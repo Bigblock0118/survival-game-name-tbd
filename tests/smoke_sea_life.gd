@@ -195,6 +195,20 @@ static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void
 	t.check(lean_lo > 0.95 and lean_hi == 0.0 and Sea.plant_lean(w, crabs, 1.0) == 0.0,
 		"seaweed the tide leaves lies flat (%.2f) and stands at high water (%.2f); shore crabs don't" % [lean_lo, lean_hi])
 	var b := Sea.lean_basis(Basis(), 0.0, 1.0)
-	t.check((b * Vector3.UP).y < 0.3, "a plant lying over is drawn near flat on the bed")
+	t.check((b * Vector3.UP).y < 0.3 and absf((b * Vector3.RIGHT).y) < 0.001, "a far seaweed sprite lying over is drawn near flat on the bed, its breadth flat")
+	# Near, its model droops: fronds fall outward from the holdfast (Kyle).
+	var tip := SeaweedDroop.bend(Vector3(0.1, 0.5, 0.0), 0.5, 1.0)
+	var foot := SeaweedDroop.bend(Vector3(0.1, 0.0, 0.0), 0.5, 1.0)
+	var other := SeaweedDroop.bend(Vector3(-0.1, 0.5, 0.0), 0.5, 1.0)
+	t.check(tip.y < 0.06 and tip.x > 0.5 and other.x < -0.5 and foot == Vector3(0.1, 0.0, 0.0),
+		"a drooping seaweed's fronds slump outward each its own way, its holdfast stays put (tip %s)" % [tip])
+	var am := ArrayMesh.new()
+	var bx := BoxMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, bx.get_mesh_arrays())
+	var dm := SeaweedDroop.droop(am, 1.0)
+	t.check(dm != null and dm.get_surface_count() == 1 and dm.get_aabb().size.y < am.get_aabb().size.y * 0.8
+		and SeaweedDroop.split(SeaweedDroop.path("voxel:plant.kelp_mature_1", 0.6)) == ["voxel:plant.kelp_mature_1", 3]
+		and SeaweedDroop.path("voxel:plant.kelp_mature_1", 0.0) == "voxel:plant.kelp_mature_1",
+		"a drooped model is built from the plant's own mesh, lower, one for each step of the lean")
 	w.tide_m = 0.0
 	a.world = was

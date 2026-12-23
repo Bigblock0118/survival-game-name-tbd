@@ -855,11 +855,16 @@ func _rebuild_models() -> void:
 			var xfs: Array[Transform3D] = [_scatter_model_xf(e, pair)]
 			if e["type"] == "item":
 				xfs = _pile_xfs(e, pair)   # a pile is drawn growing
-			for mp in shown:
+			var lean := 0.0
+			if e["type"] == "plant":
+				# Seaweed the tide has left droops onto the bed (SeaweedDroop).
+				lean = Sea.plant_lean(world, e, PlantGrowth.height(e, clock.hours if clock != null else GameClock.START_HOUR))
+			for mp0 in shown:
+				var mp := SeaweedDroop.path(mp0, lean)
 				if not models.has(mp):
 					models[mp] = []
 				for xf in xfs:
-					(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp)])
+					(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp0)])
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
 		for e in entities.within_xz(_focus, TREE_MODEL_M + MODEL_REFOCUS_M, ["tree"]):
@@ -922,10 +927,6 @@ func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 			hs = clampf(PlantGrowth.height(e, hours) / maxf(PlantGrowth.full_height(e), 0.01), 0.3, 1.0)
 	var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms * hs, ms))
 	var at := p
-	if e["type"] == "plant":
-		# Seaweed the tide has left lies over on the bed (Sea.plant_lean).
-		var hours_now := clock.hours if clock != null else GameClock.START_HOUR
-		b = Sea.lean_basis(b, yaw, Sea.plant_lean(world, e, PlantGrowth.height(e, hours_now)))
 	if e["type"] == "item":
 		var md := BlockTextures.model("item." + str(e.get("item", "")))
 		var look := ItemDefs.look_id(e)   # a flint nodule, an obsidian hand axe (StoneLooks)
@@ -1493,15 +1494,19 @@ static func is_tree_path(path: String) -> bool:
 func _model_mmi(path: String) -> MultiMeshInstance3D:
 	if _model_mmis.has(path):
 		return _model_mmis[path]
-	var is_tree := is_tree_path(path)
-	var mesh := _faded_tree_mesh(path) if is_tree else ModelMeshes.mesh(path)
-	if path.begins_with(VesselModels.PATH):
-		mesh = VesselModels.mesh(path.trim_prefix(VesselModels.PATH))
-	elif path.begins_with(VoxelItems.PATH) and not is_tree:
-		mesh = VoxelItems.mesh(path.trim_prefix(VoxelItems.PATH))
+	var dp := SeaweedDroop.split(path)   # seaweed drooped on the bed: its own model, bent
+	var src: String = dp[0]
+	var is_tree := is_tree_path(src)
+	var mesh := _faded_tree_mesh(src) if is_tree else ModelMeshes.mesh(src)
+	if src.begins_with(VesselModels.PATH):
+		mesh = VesselModels.mesh(src.trim_prefix(VesselModels.PATH))
+	elif src.begins_with(VoxelItems.PATH) and not is_tree:
+		mesh = VoxelItems.mesh(src.trim_prefix(VoxelItems.PATH))
 	if mesh == null:
 		_model_mmis[path] = null
 		return null
+	if int(dp[1]) > 0:
+		mesh = SeaweedDroop.droop(mesh, float(dp[1]) / SeaweedDroop.LEVELS)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	if not is_tree:
