@@ -60,7 +60,7 @@ His order: connection and player ids, the request bridge, remote player models, 
   - Copy invite button (asked for by Block, 2026-12-23): first draft on main (pull request 522); next step a real paste to a friend.
     While hosting, the Co-op panel's Copy invite puts a short invite on the clipboard: the address and port to type, where to type it, and the save version both need (`CoopInvite`).
     It uses the router's public address when UPnP opened the port, else this PC's Tailscale address, else its home network address with a note on swapping in the public IP.
-  - Invite follow-ups (decided by Block, 2026-12-23, questions 2600 and 2601): first draft on main (pull request 523).
+  - Invite follow-ups (decided by Block, 2026-12-23, questions 2600 and 2601): first draft on main (pull request 529).
     When the router gives no public address and there is no Tailscale address, the game looks the public IP up online (api.ipify.org) and invites with it (question 2600).
     Hosting copies the invite once by itself when the router's answer is in, and a message says so (question 2601).
   - Other players' walk, run, swim and idle motions are built (`PlayerRig`); their off-hand item isn't drawn yet (only the light from a lit torch or lamp in it).

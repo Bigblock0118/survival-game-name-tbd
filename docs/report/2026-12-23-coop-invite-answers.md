@@ -1,7 +1,7 @@
 # 2026-12-23: invite follow-ups (questions 2600 and 2601)
 
 Block answered both questions raised by the Copy invite button (pull request 522) with (b).
-Branch `claude/project-thread-oj0nxh`, pull request 523.
+Branch `claude/project-thread-oj0nxh`, pull request 529.
 
 - Question 2600: when the router gives no public address and the PC has no Tailscale address, the game looks the public IP up online (api.ipify.org, once per hosting session, 6 s limit) and invites with it.
   The panel's line says it was looked up, and to forward the UDP port when the router didn't open it.
