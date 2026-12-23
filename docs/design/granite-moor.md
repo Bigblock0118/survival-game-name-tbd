@@ -10,7 +10,7 @@ When a branch changes this system, it updates this file in the same pull request
 - **Rock (question 2510 (a)):** inside a dome the granite stands up through the beds (`Geology.rock`, `DOME_LIFT`): `Geology.column` gives the dome's strength as a negative third number (a volcanic field's is positive; a region has one or the other).
 - **Ground:** `WorldGenerator._column_data` raises a rolling upland about 10 m above the land round it (`MOOR_RISE`, `MOOR_ROLL`).
   Its top is the `heath` block on two blocks of soil over the granite (one block showed the rock at every half step), and hills under a dome are worn down to a broad swell (`MOOR_HILL`); `heath` digs like grass (loose dirt) and shows dirt on its sides.
-  The heath is turf one block deep, like grass: the soil under it is dirt (`fill_column` and `gen_block` in `WorldGenerator`), since with heath under heath every block down a step showed its green edge again (reported by Kyle from his PC, 2026-12-23; save version 65).
+  The heath is turf one block deep, like grass: the soil under it is dirt (`fill_column` and `gen_block` in `WorldGenerator`), since with heath under heath every block down a step showed its green edge again (reported by Kyle from his PC, 2026-12-23; save version 67).
   The edge is a ragged band where heath and grass mix (question 2508 (a); `MOOR_EDGE`, `MOOR_EDGE_BAND`).
 - **Biome (decided by Kyle, question 3333 (a), 2026-12-23):** the heath and peat of a dome are the biome "moor" (`WorldGenerator.on_moor`, `biome_at`, `Wind.biome_at`), shown as "Granite moor" on the Surroundings panel.
   It is open hill ground: the wind takes it as open, like the plains (`Wind.OPEN_BIOMES`), and animals of the `hills` habitat (wild goats and sheep) live on it (`Animals.on_hills`).
