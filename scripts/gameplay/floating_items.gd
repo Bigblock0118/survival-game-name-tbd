@@ -147,6 +147,7 @@ static func _scan(a: GameAuthority, sc: Dictionary, budget_us: int) -> void:
 	sc["t"] = now
 	var seen: Dictionary = sc["seen"]
 	var done := 0
+	var walked := 0   # cells gone through this call
 	while done < quota:
 		var ids: Array = sc["ids"]
 		var i := int(sc["i"])
@@ -156,6 +157,13 @@ static func _scan(a: GameAuthority, sc: Dictionary, budget_us: int) -> void:
 			var cells: Array = sc["cells"]
 			var ci := int(sc["ci"])
 			if ci >= cells.size():
+				# No item anywhere in the active area (far out at sea): a
+				# round found nothing to count, so stop here rather than go
+				# round the empty cells for ever.
+				if walked > 0 and done == 0 and seen.is_empty():
+					sc["ci"] = 0
+					wet.clear()
+					break
 				# A round ends: what it didn't see has left the active area.
 				for id in wet.keys():
 					if not seen.has(id):
@@ -169,6 +177,7 @@ static func _scan(a: GameAuthority, sc: Dictionary, budget_us: int) -> void:
 					break
 			var cell: Vector2i = cells[ci]
 			sc["ci"] = ci + 1
+			walked += 1
 			sc["ids"] = a.entities.item_ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL)
 			sc["i"] = 0
 			continue
