@@ -68,6 +68,10 @@ static func _ingot(t, a: GameAuthority, site: Vector3i) -> void:
 	var out: Dictionary = r.get("output", {})
 	t.check(r.get("action", "") == "pour" and str(out.get("item", "")) == "copper_cake" and ItemDefs.stack_name(out) == "Bronze ingot",
 		"bronze poured into the ingot mould sets as a bronze ingot (%s)" % r.get("reason", ""))
+	t.check(absf(Smelting.tin_in(out) - 0.1) < 0.0001, "the ingot keeps the tin share it was poured at (%.3f)" % Smelting.tin_in(out))
+	var other := out.duplicate(true)
+	other["tin"] = 0.05
+	t.check(Inventory.same_kind(out, out.duplicate(true)) and not Inventory.same_kind(out, other), "ingots of the same pour stack; of different tin shares they stay apart")
 	t.entities.remove(fid)
 	t._clear_inv()
 	BW._clear_site(t, a, site, -1)
@@ -83,26 +87,29 @@ static func _remelt(t, a: GameAuthority, site: Vector3i) -> void:
 	a.give(1, "crucible", 1)
 	CT._click(t, a, "crucible", fid)
 	var cr := Smelting.crucible_of(e)
-	a.give_stack(1, _bz("copper_cake"))
+	var ingot := _bz("copper_cake")
+	ingot["q"] = 57.3
+	a.give_stack(1, ingot.duplicate(true))
 	var r := CT._click(t, a, "copper_cake", fid)
 	var ch: Dictionary = (cr["charge"] as Array)[0] if (cr["charge"] as Array).size() == 1 else {}
-	var tin := Smelting.remelt_tin()
+	var tin := Smelting.tin_in(ingot)
 	t.check(r.get("action", "") == "charge" and absf(float(ch.get("sn", 0.0)) - 0.5 * tin) < 0.0001 and absf(float(ch.get("cu", 0.0)) - 0.5 * (1.0 - tin)) < 0.0001,
 		"a bronze ingot goes in as copper and its tin (%s)" % r.get("reason", ""))
 	# Lifted out before it melts, it is still a bronze ingot.
 	e["stage"] = "out"
 	cr["t"] = 20.0
 	a.request_interact(1, {"kind": "entity", "id": fid})
-	var back := 0
+	var back := []
 	for it in a.entities.near(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5), 4.0, "item"):
 		var st: Dictionary = it.get("stack", {})
-		if str(st.get("item", "")) == "copper_cake" and ItemDefs.stone_of(st) == "bronze":
-			back += 1
+		if str(st.get("item", "")) == "copper_cake":
+			back.append(st)
 	for ad in Inventory.addresses(a.inventory(1)):
 		var s = Inventory.get_slot(a.inventory(1), ad)
-		if s != null and str(s["item"]) == "copper_cake" and ItemDefs.stone_of(s) == "bronze":
-			back += 1
-	t.check(back == 1, "lifted out unmelted, the bronze ingot comes back bronze")
+		if s != null and str(s["item"]) == "copper_cake":
+			back.append(s)
+	t.check(back.size() == 1 and Inventory.same_kind(back[0], ingot) and absf(float(back[0]["q"]) - 57.3) < 0.0001 and int(back[0]["count"]) == 1,
+		"lifted out unmelted, the bronze ingot comes back just as it went in")
 	t.entities.remove(fid)
 	t._clear_inv()
 	BW._clear_site(t, a, site, -1)
@@ -123,6 +130,23 @@ static func _remelt(t, a: GameAuthority, site: Vector3i) -> void:
 	t.entities.remove(fid)
 	t._clear_inv()
 	BW._clear_site(t, a, site, -1)
+	# Low- and high-tin bronze melts back with exactly its own tin: no tin made or lost.
+	for share in [0.03, 0.25]:
+		fid = CT._fire(t, site, "fuel")
+		e = a.entities.get_entity(fid)
+		a.give(1, "crucible", 1)
+		CT._click(t, a, "crucible", fid)
+		cr = Smelting.crucible_of(e)
+		var piece := _bz("copper_bar", "work_hardened")
+		piece["tin"] = share
+		a.give_stack(1, piece)
+		CT._click(t, a, "copper_bar", fid)
+		CT._hours_to_melt(a, fid)
+		t.check(absf(float(cr.get("sn_kg", 0.0)) - 0.5 * share) < 0.00001 and absf(float(cr.get("cu_kg", 0.0)) - 0.5 * (1.0 - share)) < 0.00001,
+			"a bar of %d%% tin bronze melts back with just its own tin (%.4f kg)" % [roundi(share * 100.0), float(cr.get("sn_kg", 0.0))])
+		t.entities.remove(fid)
+		t._clear_inv()
+		BW._clear_site(t, a, site, -1)
 
 
 static func _lay(t, a: GameAuthority, site: Vector3i, st: Dictionary) -> int:
@@ -137,11 +161,14 @@ static func _lay(t, a: GameAuthority, site: Vector3i, st: Dictionary) -> int:
 static func _forge_bronze(t, a: GameAuthority, site: Vector3i) -> void:
 	var fid := COLD._fire(t, site)
 	t._clear_inv()
-	var wid := _lay(t, a, site, _bz("copper_cake"))
+	var lot := _bz("copper_cake")
+	lot["tin"] = 0.07
+	var wid := _lay(t, a, site, lot)
 	a.request_craft_choose(1, wid, "forge_copper_bar")
 	var r: Dictionary = t._work_with(wid, {"forge": "copper_hammer", "": ToolDefs.HAND})
 	var bar: Dictionary = r.get("output", {})
 	t.check(r.get("completed", false) and ItemDefs.stack_name(bar) == "Bronze bar", "a bronze ingot forges into a bronze bar (%s %s)" % [ItemDefs.stack_name(bar), r.get("reason", "")])
+	t.check(absf(float(bar.get("tin", -1.0)) - 0.07) < 0.00001, "and the bar keeps the ingot's tin share")
 	BW._clear_site(t, a, site, wid)
 	t._clear_inv()
 	wid = _lay(t, a, site, bar if not bar.is_empty() else _bz("copper_bar"))

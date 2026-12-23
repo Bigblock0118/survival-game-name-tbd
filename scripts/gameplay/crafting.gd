@@ -743,6 +743,8 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 	var out := Quality.make_stack(r["output"], int(r.get("count", 1)), choices, mods_for(wp, tool_id, tool_q, skill) + body_mods)
 	if r.has("state"):
 		(out["state"] as Dictionary).merge(r["state"], true)   # a snare tied from twine keeps its plies (Cords)
+	if (wp["src"] as Dictionary).has("tin"):
+		out["tin"] = wp["src"]["tin"]   # forged bronze keeps its tin share (Smelting.tin_in, question 3467)
 	return out
 
 
