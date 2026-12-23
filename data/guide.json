@@ -1710,6 +1710,8 @@
 		"morel_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
 		"false_morel": "Grows in the forest in spring. Brain-like folds and cottony flesh inside; poisonous raw, and still not safe cooked. See {entry:mushrooms|mushrooms}.",
 		"false_morel_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
+		"cranberries": "Picked with E from the creeping cranberry of a raised bog's moss in autumn. Sour, and they keep far longer than other berries; dry or mash them like the rest.",
+		"bog_myrtle_leaves": "Picked with E from the bog myrtle bushes of a fen. Scented leaves; their uses are still to come.",
 		"bilberries": "Picked with E from the low bilberry bushes of a {entry:granite_moor|granite moor} in mid and late summer. Eat them soon, or dry them on a rack into {item:berries_dried}.",
 		"heather": "Pulled with E from the heather that covers a {entry:granite_moor|granite moor}. It is green when pulled: dry it in a woodpile for kindling, or make a bed of it.",
 		"gorse": "Broken with E out of the gorse bushes of a {entry:granite_moor|granite moor}: the dead, dry stems inside. A hot, fast fuel.",

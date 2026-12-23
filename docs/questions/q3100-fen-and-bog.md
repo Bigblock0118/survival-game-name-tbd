@@ -32,7 +32,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Cranberries: a sour food from autumn through winter that keeps well; bog myrtle leaves: a flavouring for mead and, once biting flies exist, a repellent; sedge: thatch and bedding like tall grass; bogbean nothing yet (recommended).
       (b) Cranberries only; the rest are look only for now.
       (c) Also a cranberry dye and a bog myrtle yellow dye from the first draft.
-      Not answered yet.
+      **Answered by Kyle (2026-12-23, on a card): (a), cranberries, bog myrtle leaves and sedge; bogbean nothing yet.**
+      Built on the branch: `cranberries` (a food that keeps), `bog_myrtle_leaves` (no use built yet), sedge gives cut grass, bogbean is `look_only`.
 3105. **When does bog iron come in?**
       Options:
       (a) Place the ore under the fen now and leave smelting to the iron age (recommended: worlds made now have it when iron arrives, with no second change to generation).

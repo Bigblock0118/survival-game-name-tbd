@@ -30,7 +30,7 @@ const BOG_EDGE := 8.0       # the bog's moss gives way to the fen over this, met
 const BOG_RISE := 1.0       # a raised bog stands this far above the fen
 const PEAT_FROM := 0.38     # fen hollows this wet (noise) are bare peat
 const TREES_LOST := 0.92    # this share of the trees a fen's ground would have don't grow
-const POOL_EDGE := 3.0      # bogbean stands this close to the fen lake's water
+const POOL_EDGE := 7.0      # bogbean stands this close to the fen lake's water
 
 
 ## The fen of basin b's lake, or empty. Never the start basin or a sea.

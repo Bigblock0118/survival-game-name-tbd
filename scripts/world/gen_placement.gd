@@ -701,7 +701,8 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 		on = gen._peat
 	elif where == "bog":
 		on = gen._bog_moss
-	if g == Vector3.INF or gen.gen_ground(x, gen._surface(x, z), z) != on:
+	var gg := gen.gen_ground(x, gen._surface(x, z), z) if g != Vector3.INF else -1
+	if g == Vector3.INF or (gg != on and not (where == "bog_pool" and gg == VoxelDefs.CLAY)):
 		return Vector3.INF
 	if where == "forest" and _trees_around(gen, g, 4.0, false) == 0:
 		return Vector3.INF

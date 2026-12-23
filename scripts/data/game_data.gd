@@ -735,7 +735,7 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 				errors.append("%s: gives_stage must be one of its stages and have months" % w)
 		if d.has("picked_keeps") and (float(d["picked_keeps"]) <= 0.0 or float(d["picked_keeps"]) >= 1.0):
 			errors.append("%s: picked_keeps must be a growth between 0 and 1" % w)
-		if (d.get("gives", []) as Array).is_empty():
+		if (d.get("gives", []) as Array).is_empty() and not bool(d.get("look_only", false)):
 			errors.append("%s: gives nothing" % w)
 		for g in d.get("young_gives", []):
 			if not items.has(g.get("item", "")) or int(g.get("count", 0)) < 1 or items[g["item"]].get("category", "") != "food":

@@ -10,7 +10,7 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
 - First draft of generation on the branch (`Fens`, `docs/design/fen-and-bog.md`): some basin lakes beyond the first map lie in a fen, a ring of flat wet grass with bare peat in its hollows, and the wider fens hold a raised bog of bog moss over deep peat on one side.
   Trees stay off the moss and the peat, and the fen keeps only a few small birches.
   How wide and how common they are is a first draft (30 to 110 m out from the shore; about 4 lakes in 10 north of the start and 1 in 4 south), not decided: question 3102.
-  The fen's own plants are not placed yet (see below), so today a fen shows the marsh plants every lake has.
+  Tussock sedge and bog myrtle grow on the fen's grass, cranberry on the bog's moss and bogbean at the fen lake's edge; the dead bog pine is not placed (question 3107).
   Save version 70 on the branch (64 to 69 are held by other open pull requests).
 - **Who makes the art (decided by Kyle, 2026-12-23):** ChatGPT makes every visual asset of this biome (the cranberry, bog myrtle, bogbean, tussock sedge and dead bog pine voxel models, their growth stages and far sprites).
   Kyle approves ChatGPT's previews and hands over the finished assets before they go in; Claude sessions don't make, redesign, replace or overwrite them, and work only on game rules, generation and wiring that doesn't clash with the art.
@@ -19,8 +19,10 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
   The bog moss ground textures a Claude session drew before that are still placeholders.
 - First draft on the branch: the soft ground rules of question 2504 (`SoftGround`, `docs/design/soft-ground.md`): slowing, tiring and refusing buildings. The trackway is not built (question 3108).
 - The branch is built on the moor as merged to `main` (pull request 535, 2026-12-23): its peat, heath and moor plants are the moor's own, and the copies this branch carried before are gone.
-- The bog's five plant entries are out of `data/plants.json` for now, because every plant must give something and what they give is question 3104 (their items need ChatGPT's icons); the entries are in this branch's history (commit faf3075c) and go back in with the items.
-- Not done: Kyle's yes on the look, what the plants give (items and icons) and placing them, dark pool water, the trackway, the field guide page, a look at a generated fen on a real graphics card.
+- What the plants give is on the branch (Kyle, question 3104 (a)): cranberries, bog myrtle leaves and, from sedge, cut grass; bogbean gives nothing yet (`look_only` in `data/plants.json`).
+  **The two new items show stand-in icons** (`cranberries` shows the raspberries icon, `bog_myrtle_leaves` the yarrow leaves icon, in `data/textures.json`) until ChatGPT's icons arrive: icons are ChatGPT's to make, like the rest of this biome's art.
+  The mead flavouring and the fly repellent are not built.
+- Not done: Kyle's yes on the look, the two item icons, the dead bog pine, dark pool water, the trackway, the field guide page, a look at a generated fen on a real graphics card.
 - Block had no branch or pull request for this biome (checked 2026-12-23, again after main at pull request 536).
 - Cloudberry for northern bogs is a proposal for later, with the northern forests.
 
@@ -33,6 +35,7 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
 - Fens and bogs form on flat low ground round lakes and on basin floors beyond the first map: small ones are all fen, the larger ones have a raised bog in the middle (decided by Kyle, 2026-12-23, question 3101 (a)).
 - The raised bog's ground is one full bog moss block with no half block: bogs are flat, and their edges step down on peat or grass (decided by Kyle, 2026-12-23, question 3109 (a)).
   It takes the last free state among the generator's first 64 beside the wildwood's two.
+- What the plants give (decided by Kyle, 2026-12-23, question 3104 (a)): cranberries are a sour food from autumn that keeps well; bog myrtle leaves are a flavouring for mead and, once biting flies exist, a repellent; sedge gives thatch and bedding like tall grass; bogbean nothing yet.
 - Peat is the moor's peat: cut with the spade, dried in a peat stack (decided by Block, questions 2514 (b) and 2517 (a)); it is built with the moor, not twice.
 
 ## The draft (open until questions 3100 to 3109 are answered)
@@ -56,4 +59,4 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
 
 - Plant models and far sprites: `tools/plants/plants_voxel.py` (cranberry, bog_myrtle, bogbean, sedge, bog_pine_snag) and `tools/plants/far_sprites.py`.
 - Ground textures: `tools/ground/bog_textures.py` (bog_moss_top_1, bog_moss_top_2, bog_moss_side), built on the moor's peat_side.
-- Plant places `fen` (a fen's wet grass), `bog` (the bog's moss) and `bog_pool` (the fen lake's edge) are read by `GenPlacement`, but no plant in `data/plants.json` uses them yet, so the five bog plants appear nowhere.
+- Plant places `fen` (a fen's wet grass), `bog` (the bog's moss) and `bog_pool` (the fen lake's edge) are read by `GenPlacement` for the four plants placed; winter picking of cranberries (the berries stay on) is not built.
