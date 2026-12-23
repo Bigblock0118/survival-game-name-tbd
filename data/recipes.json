@@ -1102,7 +1102,7 @@
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
 			"parts": [{"from": "input"}]},
 
-		"map_stone": {"name": "Crude stone map (a flat fieldstone)", "input": "hammerstone", "output": "map_stone", "count": 1,
+		"map_stone": {"name": "Scratched stone map (a flat fieldstone)", "input": "hammerstone", "output": "map_stone", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
 				{"verb": "Rub one face of the stone flat on a coarser stone", "tool": "", "hits": 4, "seconds": 1.0},

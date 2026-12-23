@@ -14,12 +14,17 @@ extends PanelContainer
 ##
 ## Copy invite (Block, 2026-12-23): while hosting, a button puts a ready to
 ## send invite on the clipboard (CoopInvite: the address and port to type and
-## how to join), and the panel says which address it used.
+## how to join), and the panel says which address it used. Hosting copies it
+## once by itself and says so in a message (`invite_status`; question 2601),
+## and the public IP is looked up online when the router gave none
+## (InviteMaker, question 2600).
 
 signal host_requested(port: int, player_name: String, open_port: bool)
 signal join_requested(address: String, port: int, player_name: String)
 signal leave_requested
 signal closed
+## Hosting copied the invite by itself: the line for the HUD's messages.
+signal invite_status(text: String)
 
 var net: NetSession
 var _name: LineEdit
@@ -33,6 +38,8 @@ var _invite_btn: Button
 var _invite_note := ""   # what the last Copy invite used, shown while hosting
 ## The last invite copied (tests read it; the clipboard has none headless).
 var invite_text := ""
+## Makes the invite once the router's answer and the public IP are in.
+var maker: InviteMaker
 var _who: Label
 var _state: Label
 var _accum := 0.0
@@ -43,6 +50,11 @@ var persist := true
 
 func setup(n: NetSession, launch: Dictionary) -> void:
 	net = n
+	maker = InviteMaker.new()
+	maker.process_mode = Node.PROCESS_MODE_ALWAYS
+	maker.setup(n)
+	maker.made.connect(_on_invite)
+	add_child(maker)
 	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.94)))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
@@ -134,13 +146,29 @@ func _join() -> void:
 	join_requested.emit(a, int(_port.value), _clean_name())
 
 
-## Copy invite: the invite for this hosting session onto the clipboard.
+## Copy invite: the invite for this hosting session onto the clipboard, as
+## soon as the router has answered and the public IP is known.
 func _copy_invite() -> void:
 	if net.mode != "host":
 		return
-	var inv := CoopInvite.for_session(net)
+	maker.ask()
+	match maker.waiting_for():
+		"router":
+			_invite_note = "Making the invite: waiting for your router's answer..."
+		"lookup":
+			_invite_note = "Making the invite: looking up your public IP online..."
+	refresh()
+
+
+func _on_invite(inv: Dictionary, by_itself: bool) -> void:
 	invite_text = str(inv["text"])
-	if CoopInvite.copy(invite_text):
+	var copied := CoopInvite.copy(invite_text)
+	if by_itself:
+		if copied:   # none in headless runs: nothing to say then
+			_invite_note = str(inv["note"])
+			invite_status.emit("Hosting at %s. %s Esc → Co-op... → Copy invite copies it again." % [inv["address"], inv["note"]])
+		return
+	if copied:
 		_invite_note = str(inv["note"])
 	else:
 		_invite_note = "This computer has no clipboard. The invite:\n" + invite_text

@@ -1,9 +1,11 @@
 extends RefCounted
 ## Smoke checks for the Co-op panel's Copy invite button (asked for by Block,
 ## 2026-12-23): the invite names the best address the host knows (the
-## router's public address, else Tailscale, else the home network one), puts
-## the port after it unless it is 7777, says how to join, and the button
-## shows only while hosting. Documentation addresses only (203.0.113.x,
+## router's public address, else Tailscale, else the public IP looked up
+## online (question 2600), else the home network one), puts the port after
+## it unless it is 7777, says how to join, and the button shows only while
+## hosting; hosting makes one by itself once (question 2601). No network:
+## the lookup's answer is made up. Documentation addresses only (203.0.113.x,
 ## 192.168.1.x, 100.100.x.x): never a real one. Own file so parallel
 ## branches don't collide in smoke_test.gd; run from there with `t` = the
 ## smoke test.
@@ -12,6 +14,8 @@ extends RefCounted
 static func run(t) -> void:
 	print("-- Co-op: invite")
 	_build(t)
+	_lookup(t)
+	_maker(t)
 	_panel(t)
 
 
@@ -39,6 +43,74 @@ static func _build(t) -> void:
 	t.check(bare["kind"] == "none" and bare["address"] == "YOUR-IP" and str(bare["note"]).contains("YOUR-IP"),
 		"invite: no address known leaves a place for it and says so")
 	t.check(CoopInvite.with_port("2001:db8::1", 7800) == "[2001:db8::1]:7800", "invite: an IPv6 address goes in brackets before its port")
+
+
+## Question 2600: when the public IP is looked up, and what is taken from
+## the answer.
+static func _lookup(t) -> void:
+	var lan := PackedStringArray(["192.168.1.20"])
+	var tail := PackedStringArray(["100.100.1.2"])
+	var none := PackedStringArray()
+	var pub := {"external": "203.0.113.5"}
+	t.check(not CoopInvite.needs_lookup("open", pub, none) and not CoopInvite.needs_lookup("none", {}, tail)
+		and not CoopInvite.needs_lookup("open", {"external": "100.70.0.9"}, none),
+		"invite lookup: not when the router gave a public address, a Tailscale address is there, or the router sits behind a shared one")
+	t.check(CoopInvite.needs_lookup("none", {}, none) and CoopInvite.needs_lookup("refused", {"result": 1}, none)
+		and CoopInvite.needs_lookup("", {}, none) and CoopInvite.needs_lookup("open", {}, none),
+		"invite lookup: when no router answered, it refused, UPnP is off or it gave no address")
+	t.check(CoopInvite.read_lookup(200, "203.0.113.9\n") == "203.0.113.9" and CoopInvite.read_lookup(500, "203.0.113.9") == ""
+		and CoopInvite.read_lookup(200, "<html>busy</html>") == "" and CoopInvite.read_lookup(200, "192.168.1.1") == "",
+		"invite lookup: only a public address answered with 200 is taken")
+	var got := CoopInvite.build(7777, "none", {}, lan, none, "203.0.113.9")
+	t.check(got["kind"] == "looked_up" and got["address"] == "203.0.113.9" and str(got["note"]).contains("forwarded"),
+		"invite lookup: the address looked up comes before the home one, and the note says to forward the port (%s)" % got["note"])
+	var opened := CoopInvite.build(7777, "open", {}, lan, none, "203.0.113.9")
+	t.check(opened["kind"] == "looked_up" and not str(opened["note"]).contains("forwarded"),
+		"invite lookup: no forwarding line when the router opened the port but didn't give its address")
+	t.check(CoopInvite.build(7777, "none", {}, lan, tail, "203.0.113.9")["kind"] == "tailscale"
+		and CoopInvite.build(7777, "open", pub, lan, none, "203.0.113.9")["address"] == "203.0.113.5",
+		"invite lookup: the router's address and a Tailscale one still come first")
+
+
+## InviteMaker waits for the router, looks up once, and makes one invite by
+## itself when hosting starts (question 2601).
+static func _maker(t) -> void:
+	var net := NetSession.new()
+	var m := InviteMaker.new()
+	m.setup(net)
+	m.use_network = false
+	m.fake_lookup = "203.0.113.9"
+	m.by_itself_needs_clipboard = false
+	var made := []
+	m.made.connect(func(inv, itself): made.append([inv, itself]))
+	net.net_port = 7777
+	net.lan_addresses = PackedStringArray(["192.168.1.20"])
+	net.router.state = "asking"
+	m._process(0.0)
+	t.check(made.is_empty(), "invite maker: nothing while playing solo")
+	net.mode = "host"
+	m._process(0.0)
+	t.check(made.is_empty() and m.waiting_for() == "router", "invite maker: hosting waits while the router is being asked")
+	net.router.state = "none"
+	m._process(0.0)
+	var ok: bool = made.size() == 1 and made[0][1] == true
+	if ok and CoopInvite.tailnet_addresses().is_empty():   # a test machine on Tailscale invites with that
+		ok = str(made[0][0]["address"]) == "203.0.113.9"
+	t.check(ok, "invite maker: once the router answered, hosting makes one invite by itself with the address looked up (%s)" % str(made))
+	m._process(0.0)
+	m.fake_lookup = "203.0.113.10"
+	m.ask()
+	t.check(made.size() == 2 and made[1][1] == false and made[1][0]["address"] == made[0][0]["address"],
+		"invite maker: one by itself only, and the button makes another without looking up again")
+	net.mode = ""
+	m._process(0.0)
+	net.mode = "host"
+	m.by_itself = false
+	m._process(0.0)
+	t.check(made.size() == 2 and m.looked_up == "", "invite maker: a new hosting session forgets the address looked up")
+	net.router.state = ""
+	m.free()
+	net.free()
 
 
 ## The button: hidden solo and joined, shown hosting; pressing it builds the

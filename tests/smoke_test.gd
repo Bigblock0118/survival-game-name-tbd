@@ -314,6 +314,7 @@ func _steps() -> Array:
 		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
 		["smoke_map_signs", func() -> void: load("res://tests/smoke_map_signs.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_map_slot", func() -> void: load("res://tests/smoke_map_slot.gd").run(self, _find_flat_site(340, 300))],
+		["smoke_map_coverage", func() -> void: load("res://tests/smoke_map_coverage.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
 		["smoke_lag_pass", func() -> void: load("res://tests/smoke_lag_pass.gd").run(self, _find_flat_site(420, 300))],
@@ -6411,16 +6412,31 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 	var arrows: Array = v.get("arrows", [])
 	check(arrows.size() == 1 and _approx(float(arrows[0]["yaw"]), 0.7) and arrows[0]["color"] == Maps.player_color(1) and not bool(arrows[0]["now"]),
 		"your arrow is recorded where you stood, facing your way, in your colour")
-	check(int(v.get("known", 0)) == int(r.get("cells", -1)) and (v["grid"] as PackedByteArray).size() == 16 * 16, "the view shows every marked cell on a 16 x 16 page")
-	# Moving more than a step restarts the action; off the page it fails.
+	var bark_n := int(Maps.tier_cfg("map_bark")["cells"])
+	check(int(v.get("known", 0)) == int(r.get("cells", -1)) and (v["grid"] as PackedByteArray).size() == bark_n * bark_n,
+		"the view shows every marked cell on a %d x %d page" % [bark_n, bark_n])
+	# Moving more than a step restarts the action; off the page a bark map
+	# lays its next page by itself (Block, question 2802); a stone map fails.
 	r = authority.request_map_stroke(1)
 	_stand(me + Vector3(400, 0, 0))
 	tick(1000)
 	r = authority.request_map_stroke(1)
 	check(r.get("action", "") == "map_stroke" and _approx(Maps.work_progress(authority, 1), 1.0 / float(Maps.tier_cfg("map_bark")["strokes"])), "walking off mid-way starts the marking again")
+	var bark_side := float(Maps.current_page(Inventory.held(inv))["side"])
+	_stand(me + Vector3(bark_side * 0.5 + 40.0, 0, 0))
+	tick(1000)
 	r = _mark_map()
-	check(not r.get("ok", true) and str(r.get("reason", "")).contains("edge"), "far away you're off the page's edge (%s)" % r.get("reason", ""))
+	var bst: Dictionary = Inventory.held(inv)
+	var pg2 := Maps.current_page(bst)
+	check(r.get("action", "") == "map_update" and Maps.page_count(bst) == 2 and int(Maps.data(bst)["page"]) == 1
+		and _approx(float(pg2["c"][0]), float(Maps.page(bst, 0)["c"][0]) + bark_side) and _approx(float(pg2["c"][1]), float(Maps.page(bst, 0)["c"][1])),
+		"off the edge the bark map lays its next page beside the first and turns to it (%s)" % r.get("reason", ""))
+	var stone := Quality.make_stack("map_stone")
+	Maps.record(authority, 1, stone, me, 0.0)
+	check(Maps.record(authority, 1, stone, me + Vector3(2000, 0, 0), 0.0) == -1, "a stone map's one page ends at its edge")
 	_stand(me)
+	r = _mark_map()
+	check(int(Maps.data(Inventory.held(inv))["page"]) == 0, "back where you started, marking turns it back to the first page")
 	# Bark fades; stone doesn't.
 	var hours0 := clock.hours
 	clock.hours += 21.0 * 24.0
