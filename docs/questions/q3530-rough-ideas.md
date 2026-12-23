@@ -13,7 +13,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
       The dugout canoe is decided (Block) for crossing water and fishing deeper, and it waits for larger bodies of water (`docs/roadmap/deferred-features.md`).
       Options: (a) paddled in deep water, carrying one player and a small load; (b) poled in shallow water only, never in deep water; (c) dragged along the bank like a sledge, and it never floats.
       Claude's suggestion, not decided: (a), since it is the decided purpose.
-
+      **Answered by Block (2026-12-23): (a), paddled in deep water, carrying one player and a small load.** Not built yet.
 3532. **After a tree is felled, does its stump grow back?**
       The feature list asks for tree regeneration as regional state (`docs/roadmap/feature-expansion.md`), and hazel coppice already regrows as built.
       Options: (a) the stump sends up shoots after a few game seasons, and they can be cut again as coppice; (b) a sapling seeded by a nearby tree shows up after a while; (c) nothing: trees come back only through the world's seed, as built.
