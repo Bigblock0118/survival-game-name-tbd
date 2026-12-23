@@ -15,6 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Not saved, switched on again each session (recommended: it is a joke for a playtest, not part of the game).
       (b) Saved with the world, so it stays on after loading.
+      **Answered by Block (2026-12-23): (b), saved with the world.** Not built yet: the first draft doesn't save the switch.
 2902. **Should a game on your own count the name you use in co-op?**
       A player's name comes from co-op (the name typed when hosting or joining), so in a game on your own that was never hosted the debuff finds no name and does nothing.
       Options:
