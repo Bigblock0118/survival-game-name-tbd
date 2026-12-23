@@ -176,4 +176,22 @@ static func _dome(t, sd: int, d: PackedFloat32Array, strata: FastNoiseLite) -> v
 	t.check(int(count.get("heather", 0)) > 3000 and int(count.get("heather", 0)) < 16000, "heather covers the upland without flooding it with entities (%d)" % int(count.get("heather", 0)))
 	t.check(wrong == 0, "moor plants stand on heath, cotton grass on peat (%d wrong)" % wrong)
 	t.check(trees_on == 0, "no trees grow on the heath or the peat (%d)" % trees_on)
+	# Stream tin (question 2511): the water that crosses the dome's edge carries tin into its bed; far from it there is none.
+	var best := 0.0
+	var rich := 0
+	var flowing := 0
+	var reach := int(d[2] * 2.0)
+	for z in range(cz - reach, cz + reach, 3):
+		for x in range(cx - reach, cx + reach, 3):
+			if w.water_surface(x, z) < 0 or w.flow_at(x, z).length() < 0.02:
+				continue
+			flowing += 1
+			var tr := Panning.tin_richness(w, x, z)
+			best = maxf(best, tr)
+			if tr >= 0.15:
+				rich += 1
+	print("   stream tin: %d flowing water columns sampled round the dome, %d with a clear show of tin, best %.2f" % [flowing, rich, best])
+	t.check(flowing > 0 and rich >= 5 and best >= 0.45, "streams below the dome carry tin in their beds (%d of %d sampled, best %.2f)" % [rich, flowing, best])
+	t.check(Panning.tin_vein(d, cx, cz, strata) == 0.0 and Panning.tin_vein(d, cx + int(d[2] * 3.0), cz, strata) == 0.0, "the veins lie in a band inside the dome's edge, not in its middle or outside it")
+	t.check(Panning.tin_reading(0.5).contains("black") and Panning.tin_reading(0.0) == "", "a panful with tin shows heavy black grains; one without says nothing of it")
 	w.free()

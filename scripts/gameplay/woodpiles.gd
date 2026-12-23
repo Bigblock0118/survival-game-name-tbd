@@ -41,7 +41,7 @@ static func _category(st: Dictionary) -> String:
 
 ## Dry enough to burn well: dry wood, or peat that has dried.
 static func stack_dry(st: Dictionary) -> bool:
-	if _category(st) == "peat":
+	if not _category(st) in ["wood", ""]:   # peat, and the moor's brushwood (heather, gorse)
 		return Fires.piece_dry(st["state"]["parts"][0])
 	return Fires.stack_dry(st)
 

@@ -1,6 +1,6 @@
 """Voxel art for what the granite moor gives (the moor's first draft, 2026-12-23):
 heather, bilberries, gorse, bracken, cotton grass, the heather and bracken
-beds and the peat turf.
+beds the peat turf, black tin sand and washed tin stone.
 
 Each model is a grid of small cells, y up, lying on the ground. From them this
 script writes
@@ -249,9 +249,27 @@ def peat_turf():
     return g
 
 
+TIN = [(34, 32, 34), (48, 44, 46), (24, 22, 24), (70, 62, 58)]
+SAND = [(186, 170, 132), (170, 154, 118), (200, 186, 150)]
+
+
+def tin_sand():
+    rnd = random.Random(4109)
+    g = Grid(0.012)
+    _heap(rnd, g, 6, 5, 3, lambda r, top: _pick(r, TIN) if r.random() < 0.55 else _pick(r, SAND))
+    return g
+
+
+def tin_stone():
+    rnd = random.Random(4110)
+    g = Grid(0.012)
+    _heap(rnd, g, 5, 4, 3, lambda r, top: (150, 140, 136) if (top and r.random() < 0.08) else _pick(r, TIN))
+    return g
+
+
 MODELS = {
     "heather": heather, "gorse": gorse, "bilberries": bilberries, "bracken": bracken, "cotton_grass": cotton_grass,
-    "heather_bedding": heather_bedding, "bracken_bedding": bracken_bedding, "peat_turf": peat_turf,
+    "heather_bedding": heather_bedding, "bracken_bedding": bracken_bedding, "peat_turf": peat_turf, "tin_sand": tin_sand, "tin_stone": tin_stone,
 }
 
 

@@ -113,4 +113,41 @@ static func run(t, site: Vector3i) -> void:
 	var on_pile := Woodpiles.piece_count(pile)
 	Woodpiles.take(a, 1, pid, pile, 0, -1)
 	t.check(a.count_item(1, "peat_turf") == had + on_pile, "taking the stack back gives the turves that went on it (%d)" % on_pile)
+	# Tin: none in the first map's streams; black tin sand washes down to tin stone in the pan.
+	for id in ["tin_sand", "tin_stone"]:
+		t.check(not GameData.item(id).is_empty() and BlockTextures.icon(id) != null and VoxelItems.has_model(id), "%s has an icon and a ground model" % id)
+	var tin_here := 0.0
+	for z in range(64, 960, 16):
+		for x in range(64, 960, 16):
+			if w.water_surface(x, z) >= 0:
+				tin_here = maxf(tin_here, Panning.tin_richness(w, x, z))
+	t.check(tin_here == 0.0, "no stream in the first map carries tin (%.2f)" % tin_here)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var sum := 0
+	for i in 200:
+		sum += Panning.tin_roll(0.5, rng)
+	t.check(sum > 150 and sum < 250 and Panning.tin_roll(0.0, rng) == 0, "a panful at half richness leaves about one handful of black tin sand (%d in 200); none where there is no tin" % sum)
+	t._clear_inv()
+	var takes := int(Panning.tcfg()["wash_takes"])
+	var wc := (site + Vector3i(1, 1, 1)) * 2
+	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z + 2.0))
+	w.set_micro(wc.x, wc.y, wc.z, VoxelDefs.WATER)
+	a.give(1, Panning.ITEM, 1)
+	a.give(1, "tin_sand", takes * 2 + 1)
+	t._select(Panning.ITEM)
+	for i in int(Panning.cfg()["swirls"]) * 2:
+		a.request_place(1, "", {"kind": "water", "micro": wc})
+	t.check(a.count_item(1, "tin_stone") == 2 and a.count_item(1, "tin_sand") == 1, "two panfuls wash %d handfuls of black sand down to 2 tin stone, and the odd handful is left (%d stone, %d sand)" % [takes * 2, a.count_item(1, "tin_stone"), a.count_item(1, "tin_sand")])
+	var r3: Dictionary = a.request_place(1, "", {"kind": "water", "micro": wc})
+	t.check(not r3.get("washed_tin", false) and a.count_item(1, "tin_sand") == 1, "with less than a panful of black sand the dish pans the bed instead")
+	w.set_micro(wc.x, wc.y, wc.z, VoxelDefs.AIR)
+	# Leave the site as it was found.
+	for bx in [1, 3]:
+		for bz in [2, 3]:
+			w.set_block(site.x + bx, site.y + 1, site.z + bz, VoxelDefs.AIR)
+	w.set_block(pb.x, pb.y, pb.z, VoxelDefs.GRASS)
+	# A sluice keeps the tin sand it catches for whoever empties it.
+	var sl := {"type": "sluice", "pos": Vector3(site.x, site.y + 1, site.z), "grains": 0, "nuggets": 0, "tin": 3}
+	t.check(" ".join(Sluices.describe(sl)).contains("black tin sand"), "a sluice shows the black tin sand behind its riffles")
 	t.check(not GuideBook.title("granite_moor").is_empty(), "the field guide has a page on the granite moor")

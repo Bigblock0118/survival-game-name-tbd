@@ -535,6 +535,7 @@
 						"[b]Fuel with no trees.[/b] Wood is scarce up here, so fuel is what grows. The dead stems broken out of a gorse bush ({item:gorse}) catch like a stick and burn hot and fast, good for an oven or a kiln. {item:heather} is green when pulled: dried in a woodpile it is quick kindling. Two heads of {item:cotton_grass} rub into a tinder bundle ({recipe:tinder_from_cotton_grass}).",
 						"[b]Peat.[/b] The wettest hollows hold dark peat. Loosen it with a digging stick or a spade and gather the cut turves ({item:peat_turf}). A wet turf hardly burns. Right-click one onto the ground to start a peat stack and right-click more onto it: they dry there over about three game days, slower when rain falls on them, like wood in a {entry:woodpile|woodpile}. A dry turf burns low and slow, about a game hour each: a fire to sleep by, not one to smelt on.",
 						"[b]Beds.[/b] Eight handfuls of heather ({recipe:heather_bedding}) or eight bracken fronds ({recipe:bracken_bedding}) make a bed as good as straw.",
+						"[b]Tin.[/b] Thin veins of tin stone run through the granite just inside the moor's edge, and the streams that cross it carry the heavy black grains down into their sand and gravel. Pan there as you would for copper ({entry:panning|panning}), or set a sluice: a panful that shows heavy black grains leaves {item:tin_sand}. Follow the black upstream to the richest gravel. With two handfuls in your pack, the next panful in any water washes them down to {item:tin_stone}. Smelting it needs the shaft furnace.",
 						"The moor is open to the wind and has little shelter: bring warm clothes, and build out of the weather."
 					]
 				},
@@ -1570,6 +1571,8 @@
 		"red_water_paint": "Right-click {item:ochre_powder} at open water, or while carrying water: see {entry:painting|pigments and painting}.",
 		"black_water_paint": "Right-click {item:charcoal_powder} at open water, or while carrying water: see {entry:painting|pigments and painting}.",
 		"charcoal": "Left in the cold ashes of a burned-out fire: press E on the fire pit to pick it out. The more wood burned, the more charcoal. For a lot of it, char a woodpile under earth: heap loose dirt, sand or sod over it, light it through the earth with an ember or a lit torch, and open it once it has charred and cooled.",
+		"tin_sand": "Pan the sand and gravel of a stream that runs off a {entry:granite_moor|granite moor} with a {item:panning_dish}, or set a sluice there: heavy black grains stay behind with the sand.",
+		"tin_stone": "Carry two handfuls of {item:tin_sand} and swirl the {item:panning_dish} in any water: the sand washes away and the tin stone stays.",
 		"malachite_grains": "Pan the sand and gravel of a stream bed with a {item:panning_dish}. The green grains settle out where a stream has run past copper ore.",
 		"native_copper": "Now and then in a pan where the stream carries copper, and sometimes freed whole when copper ore rock is broken.",
 		"charcoal_powder": "Pound {item:charcoal} in a {item:mortar_stone} with a hammerstone.",

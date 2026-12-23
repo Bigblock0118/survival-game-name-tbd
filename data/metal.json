@@ -37,6 +37,13 @@
 		"nugget": 0.03
 	},
 
+	"_tin_about": "Stream tin (Block, question 2511 (a): tin stone found by panning and the sluice below a granite dome; Panning.tin_richness, first draft numbers). Thin veins of tin stone lie in a band just inside a dome's edge: vein_band is the dome strength (0 at the edge, 1 in the middle) where the band fades in (first two) and out (last two), in streaks. From a bed the current is followed upstream in step_m steps for up to steps steps and the veins passed are summed, each counting exp(-distance / decay_m); richness = 1 - exp(-sum / scale), less in still water (placer still_mult), and worked out with the bed like copper. A panful leaves about sand x richness handfuls of black tin sand (item), a sluice load catch_share of that. Carrying wash_takes or more, the next panful in any water washes that many down to one washed tin stone (washed). Readings are added to the copper reading, from the top; the last is empty so a bed with no tin says nothing.",
+	"tin": {"item": "tin_sand", "washed": "tin_stone", "wash_takes": 2, "sand": 2.0, "step_m": 8.0, "steps": 40, "decay_m": 120.0, "scale": 2.5, "vein_band": [0.03, 0.12, 0.35, 0.55],
+		"readings": [{"min": 0.45, "text": "Heavy black grains lie thick in the bottom of the pan. Tin stone: the granite close upstream is shedding it."},
+			{"min": 0.15, "text": "A dark line of heavy black grains stays behind the sand. Tin stone, from granite upstream."},
+			{"min": 0.03, "text": "A few heavy black grains among the sand."},
+			{"min": 0.0, "text": ""}]},
+
 	"_sluice_about": "A plank sluice (Sluices) set in running water at least min_flow m/s, the bed within max_depth_m. Right-click gravel, sand or crushed ore into it (up to max_loads); it washes loads_per_hour x clamp(current / ref_flow, flow_min_mult, flow_max_mult) loads each game hour. A gravel or sand load gives about grains x richness malachite grains, catch_share of what a pan would keep, and a nugget with chance nugget x richness; a crushed ore load gives catch_share of a crushed panful. E takes the catch, then the sluice itself once it's empty. Held until mining and crushing (Block, question 280).",
 	"sluice": {
 		"min_flow": 0.1,

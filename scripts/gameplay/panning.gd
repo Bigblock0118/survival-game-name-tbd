@@ -106,6 +106,95 @@ static func richness(w: VoxelWorld, x: int, z: int) -> float:
 	return clampf(r, 0.0, 1.0)
 
 
+## The stream tin settings (data/metal.json "tin").
+static func tcfg() -> Dictionary:
+	return GameData.metal_cfg("tin")
+
+
+## 0-1: how much tin stone lies in the granite under column (x, z): thin
+## veins in a band inside a granite dome's edge (Geology.moor_in), in streaks.
+static func tin_vein(d: PackedFloat32Array, x: int, z: int, strata: FastNoiseLite) -> float:
+	var mt := Geology.moor_in(d, x, z, strata)
+	if mt <= 0.0:
+		return 0.0
+	var band: Array = tcfg().get("vein_band", [0.03, 0.12, 0.35, 0.55])
+	var ring := smoothstep(float(band[0]), float(band[1]), mt) * (1.0 - smoothstep(float(band[2]), float(band[3]), mt))
+	var streak := clampf(0.55 + strata.get_noise_2d(x * 2.4 + 900.0, z * 2.4 - 700.0) * 0.9, 0.0, 1.0)
+	return ring * streak
+
+
+## 0-1: how much tin stone the stream bed at column (x, z) holds before any
+## working (Block, question 2511: stream tin below a granite dome). Like
+## `richness`, the current is followed upstream and the tin veins it passes
+## are counted, nearer ones more. Reads only the generator's data.
+static func tin_richness(w: VoxelWorld, x: int, z: int) -> float:
+	if w.gen == null:
+		return 0.0
+	var c := tcfg()
+	var pc := pcfg()
+	var sd: int = w.world_seed
+	var min_flow := float(pc.get("min_flow", 0.02))
+	var step := float(c.get("step_m", 8.0))
+	var decay := maxf(1.0, float(c.get("decay_m", 120.0)))
+	var steps := int(c.get("steps", 40))
+	# No dome within the walk's reach: no tin (the common case, and cheap).
+	var far := step * steps + Geology.REGION
+	var near := false
+	for d in _domes(sd):
+		if absf(d.x - x) < far and absf(d.y - z) < far:
+			near = true
+	if not near:
+		return 0.0
+	var strata: FastNoiseLite = Geology.noises(sd)[0]
+	var p := Vector2(x + 0.5, z + 0.5)
+	var dist := 0.0
+	var total := 0.0
+	var still := w.flow_at(x, z).length() < min_flow
+	for i in steps:
+		var cx := floori(p.x)
+		var cz := floori(p.y)
+		var dome := Geology.dome_of(floori(float(cx) / Geology.REGION), floori(float(cz) / Geology.REGION), sd)
+		if not dome.is_empty():
+			total += tin_vein(dome, cx, cz, strata) * exp(-dist / decay)
+		var f := w.flow_at(cx, cz)
+		if f.length() < min_flow:
+			break
+		p -= f.normalized() * step
+		dist += step
+	var r := 1.0 - exp(-total / maxf(0.001, float(c.get("scale", 2.5))))
+	if still:
+		r *= float(pc.get("still_mult", 0.3))
+	return clampf(r, 0.0, 1.0)
+
+
+## The world's dome middles, as [x, z] each.
+static func _domes(world_seed: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var d := Geology.domes(world_seed)
+	for i in range(0, d.size(), 3):
+		out.append(Vector2(d[i], d[i + 1]))
+	return out
+
+
+## Tin richness left after the loads already washed from this bed cell.
+static func tin_left(a: GameAuthority, x: int, z: int) -> float:
+	var n := float(a.work.get(cell_key(x, z), 0.0))
+	return tin_richness(a.world, x, z) * exp(-n / maxf(1.0, float(pcfg().get("worked_loads", 60.0))))
+
+
+## What a panful from a bed with this much tin shows ("" below the faintest).
+static func tin_reading(r: float) -> String:
+	for rd in tcfg().get("readings", []):
+		if r >= float(rd.get("min", 0.0)):
+			return str(rd.get("text", ""))
+	return ""
+
+
+## Black tin sand a load at tin richness r leaves (a fraction is rolled).
+static func tin_roll(r: float, rng: RandomNumberGenerator) -> int:
+	return roll(r, float(tcfg().get("sand", 2.0)), 0.0, rng).x
+
+
 ## The work key of the bed cell holding column (x, z).
 static func cell_key(x: int, z: int) -> String:
 	var m := maxi(1, int(pcfg().get("cell_m", 4)))
@@ -181,6 +270,9 @@ static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 	var ore := str(GameData.metal_cfg("crushed").get("item", "crushed_ore"))
 	if Inventory.count_item(a.inventory(pid), ore) > 0:
 		return wash_crushed(a, pid, st, mc, ore)   # crushed ore is washed first (Block, question 601)
+	var tin_sand := str(tcfg().get("item", "tin_sand"))
+	if Inventory.count_item(a.inventory(pid), tin_sand) >= maxi(1, int(tcfg().get("wash_takes", 2))):
+		return wash_tin(a, pid, st, mc, tin_sand)   # enough black sand for a panful: wash it clean
 	var bd := bed_under(a.world, mc)
 	var bed: Vector3i = bd[0]
 	if bed.y < 0 or float(bd[1]) > float(c.get("max_depth_m", 1.5)) + 0.001:
@@ -201,11 +293,15 @@ static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 		return {"ok": true, "action": "pan", "progress": float(p["n"]) / need}
 	st.erase("pan")
 	var r := pay_left(a, x, z)
+	var tr0 := tin_left(a, x, z)
 	var got := roll(r, float(c.get("grains", 2.5)), float(c.get("nugget", 0.06)), rng_for(a, x, z, pid))
 	work_bed(a, x, z)
 	var pos := GameAuthority.micro_center(mc)
 	give_or_drop(a, pid, "malachite_grains", got.x, pos)
 	give_or_drop(a, pid, "native_copper", got.y, pos)
+	var rt := tr0
+	var tin := tin_roll(rt, rng_for(a, x, z, pid * 7 + 3))
+	give_or_drop(a, pid, tin_sand, tin, pos)
 	a._wear_held(pid, ITEM, -1, {"ok": true})
 	var found := ""
 	if got.y > 0:
@@ -213,8 +309,36 @@ static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 		found += " and %d malachite grain%s." % [got.x, "" if got.x == 1 else "s"] if got.x > 0 else "."
 	elif got.x > 0:
 		found = " You pick out %d malachite grain%s." % [got.x, "" if got.x == 1 else "s"]
-	a.feedback.emit(pid, reading(r) + found)
-	return {"ok": true, "action": "pan", "progress": 1.0, "completed": true, "grains": got.x, "nuggets": got.y, "richness": r}
+	var tin_text := tin_reading(rt)
+	if tin > 0:
+		tin_text += " You keep %d handful%s of black tin sand." % [tin, "" if tin == 1 else "s"]
+	a.feedback.emit(pid, reading(r) + found + ((" " + tin_text) if tin_text != "" else ""))
+	return {"ok": true, "action": "pan", "progress": 1.0, "completed": true, "grains": got.x, "nuggets": got.y, "richness": r, "tin": tin, "tin_richness": rt}
+
+
+## One swirl of a panful of black tin sand (carried) in any water: a full
+## panful washes `wash_takes` of it down to one washed tin stone
+## (data/metal.json "tin"; the moor's tin draft: grains come out mixed with
+## sand and are washed before smelting).
+static func wash_tin(a: GameAuthority, pid: int, st: Dictionary, mc: Vector3i, sand: String) -> Dictionary:
+	var c := cfg()
+	var p: Dictionary = st.get("pan", {})
+	if str(p.get("at", "")) != sand:
+		p = {"at": sand, "n": 0}
+	p["n"] = int(p["n"]) + 1
+	var need := maxi(1, int(c.get("swirls", 5)))
+	if int(p["n"]) < need:
+		st["pan"] = p
+		a.inventory_changed.emit(pid)
+		return {"ok": true, "action": "pan", "progress": float(p["n"]) / need}
+	st.erase("pan")
+	var takes := maxi(1, int(tcfg().get("wash_takes", 2)))
+	Inventory.take_item(a.inventory(pid), sand, takes)
+	give_or_drop(a, pid, str(tcfg().get("washed", "tin_stone")), 1, GameAuthority.micro_center(mc))
+	a._wear_held(pid, ITEM, -1, {"ok": true})
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "You wash the black sand: the light sand swirls away and the heavy tin stone stays in the pan.")
+	return {"ok": true, "action": "pan", "progress": 1.0, "completed": true, "tin_stone": 1, "washed_tin": true}
 
 
 ## One swirl of a panful of crushed ore (carried) in any water: the bed doesn't

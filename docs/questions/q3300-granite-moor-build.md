@@ -32,6 +32,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Give each dome a stream of its own that rises near a peat hollow and runs off it to the nearest channel, built with stream tin (recommended).
       (b) Put tin grains in whatever channels pass within reach of the dome.
+      The first draft works like (b), since it needed no new stream: tin shows where the basin's own water crosses the dome's vein band, which both seeds tried have; (a) would guarantee it for every seed.
 3305. **What is cotton grass for?**
       Block's plan names a use for the other four moor plants but not for cotton grass.
       The first draft lets two heads rub into a tinder bundle, so the plant gives something.
