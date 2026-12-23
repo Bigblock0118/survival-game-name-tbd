@@ -139,6 +139,13 @@
 		"normal_name": "Rested"
 	},
 
+	"soft_ground": {
+		"_about": "Soft bog ground (decided by Block, 2026-12-23, question 2504: it slows and tires you and refuses buildings, no sinking; SoftGround; first-draft numbers). blocks: the block types that are soft. walk_mult: walking and sprinting speed on them. Moving faster than move_above_mps over them counts as activity (0-1, like sprint in 'activity'), so crossing a bog tires you even at its slow pace. Building pieces, whole blocks, dry stone and placed systems' kits can't be placed on them.",
+		"blocks": ["bog_moss"],
+		"walk_mult": 0.6,
+		"move_above_mps": 0.3,
+		"activity": 0.8
+	},
 	"activity": {
 		"_about": "How hard you are working, 0-1, read by the authority from what you do: a swing counts as work for work_minutes game minutes; walking and sprinting are judged from how far you moved.",
 		"work": 1.0,

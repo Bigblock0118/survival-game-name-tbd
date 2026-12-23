@@ -861,6 +861,18 @@
 				"dirt_1",
 				"dirt_2"
 			]
+		},
+		"BOG_MOSS": {
+			"top": [
+				"bog_moss_top_1",
+				"bog_moss_top_2"
+			],
+			"side": [
+				"bog_moss_side"
+			],
+			"bottom": [
+				"peat_side"
+			]
 		}
 	},
 	"_entities_note": "Trees and plants, drawn by EntityViews: bark.<species> on trunks, branches, stumps and logs; foliage.<species> on crowns (needles or leaves); card.<species> is a cut-out leaf spray (RGBA) on the crossed cards that make up crown clumps; plant.<species> is a cut-out sprite (RGBA) on crossed quads, and plant.<species>_<stage> a list of look variants for one growth stage (PlantGrowth; drawn instead when present); endgrain.<species> is the cut face of logs and stumps (a disc filling the tile, bark rim at the edge); surface.<name> is a coloured surface for built pieces (fire pits, racks, woodpiles, vessels, workpieces), and detail.<name> a neutral grey (mean about 0.8) that the item colour tints on items lying on the ground.",
@@ -1523,6 +1535,83 @@
 		"plant.beech_mast_mature": [
 			"plant_beech_mast_mature_1",
 			"plant_beech_mast_mature_2"
+		],
+		"plant.cranberry": "plant_cranberry_mature_1",
+		"plant.cranberry_young": [
+			"plant_cranberry_young_1",
+			"plant_cranberry_young_2"
+		],
+		"plant.cranberry_mature": [
+			"plant_cranberry_mature_1",
+			"plant_cranberry_mature_2"
+		],
+		"plant.cranberry_flowering": [
+			"plant_cranberry_flowering_1",
+			"plant_cranberry_flowering_2"
+		],
+		"plant.cranberry_fruiting": [
+			"plant_cranberry_fruiting_1",
+			"plant_cranberry_fruiting_2"
+		],
+		"plant.cranberry_dormant": [
+			"plant_cranberry_dormant_1",
+			"plant_cranberry_dormant_2"
+		],
+		"plant.bog_myrtle": "plant_bog_myrtle_mature_1",
+		"plant.bog_myrtle_young": [
+			"plant_bog_myrtle_young_1",
+			"plant_bog_myrtle_young_2"
+		],
+		"plant.bog_myrtle_mature": [
+			"plant_bog_myrtle_mature_1",
+			"plant_bog_myrtle_mature_2"
+		],
+		"plant.bog_myrtle_flowering": [
+			"plant_bog_myrtle_flowering_1",
+			"plant_bog_myrtle_flowering_2"
+		],
+		"plant.bog_myrtle_dormant": [
+			"plant_bog_myrtle_dormant_1",
+			"plant_bog_myrtle_dormant_2"
+		],
+		"plant.bogbean": "plant_bogbean_mature_1",
+		"plant.bogbean_young": [
+			"plant_bogbean_young_1",
+			"plant_bogbean_young_2"
+		],
+		"plant.bogbean_mature": [
+			"plant_bogbean_mature_1",
+			"plant_bogbean_mature_2"
+		],
+		"plant.bogbean_flowering": [
+			"plant_bogbean_flowering_1",
+			"plant_bogbean_flowering_2"
+		],
+		"plant.bogbean_dormant": [
+			"plant_bogbean_dormant_1",
+			"plant_bogbean_dormant_2"
+		],
+		"plant.sedge": "plant_sedge_mature_1",
+		"plant.sedge_young": [
+			"plant_sedge_young_1",
+			"plant_sedge_young_2"
+		],
+		"plant.sedge_mature": [
+			"plant_sedge_mature_1",
+			"plant_sedge_mature_2"
+		],
+		"plant.sedge_flowering": [
+			"plant_sedge_flowering_1",
+			"plant_sedge_flowering_2"
+		],
+		"plant.sedge_dormant": [
+			"plant_sedge_dormant_1",
+			"plant_sedge_dormant_2"
+		],
+		"plant.bog_pine_snag": "plant_bog_pine_snag_mature_1",
+		"plant.bog_pine_snag_mature": [
+			"plant_bog_pine_snag_mature_1",
+			"plant_bog_pine_snag_mature_2"
 		]
 	},
 	"model_dir": "res://assets/models/",
@@ -2370,7 +2459,115 @@
 		"held.wooden_hoe": "voxel:wooden_hoe",
 		"held.hafted_ground_axe": "voxel:held.hafted_ground_axe",
 		"held.hafted_stone_adze": "voxel:held.hafted_stone_adze",
-		"held.panning_dish": "voxel:held.panning_dish"
+		"held.panning_dish": "voxel:held.panning_dish",
+		"plant.cranberry_young": {
+			"near": [
+				"voxel:plant.cranberry_young_1",
+				"voxel:plant.cranberry_young_2"
+			]
+		},
+		"plant.cranberry_mature": {
+			"near": [
+				"voxel:plant.cranberry_mature_1",
+				"voxel:plant.cranberry_mature_2"
+			]
+		},
+		"plant.cranberry_flowering": {
+			"near": [
+				"voxel:plant.cranberry_flowering_1",
+				"voxel:plant.cranberry_flowering_2"
+			]
+		},
+		"plant.cranberry_fruiting": {
+			"near": [
+				"voxel:plant.cranberry_fruiting_1",
+				"voxel:plant.cranberry_fruiting_2"
+			]
+		},
+		"plant.cranberry_dormant": {
+			"near": [
+				"voxel:plant.cranberry_dormant_1",
+				"voxel:plant.cranberry_dormant_2"
+			]
+		},
+		"plant.bog_myrtle_young": {
+			"near": [
+				"voxel:plant.bog_myrtle_young_1",
+				"voxel:plant.bog_myrtle_young_2"
+			]
+		},
+		"plant.bog_myrtle_mature": {
+			"near": [
+				"voxel:plant.bog_myrtle_mature_1",
+				"voxel:plant.bog_myrtle_mature_2"
+			]
+		},
+		"plant.bog_myrtle_flowering": {
+			"near": [
+				"voxel:plant.bog_myrtle_flowering_1",
+				"voxel:plant.bog_myrtle_flowering_2"
+			]
+		},
+		"plant.bog_myrtle_dormant": {
+			"near": [
+				"voxel:plant.bog_myrtle_dormant_1",
+				"voxel:plant.bog_myrtle_dormant_2"
+			]
+		},
+		"plant.bogbean_young": {
+			"near": [
+				"voxel:plant.bogbean_young_1",
+				"voxel:plant.bogbean_young_2"
+			]
+		},
+		"plant.bogbean_mature": {
+			"near": [
+				"voxel:plant.bogbean_mature_1",
+				"voxel:plant.bogbean_mature_2"
+			]
+		},
+		"plant.bogbean_flowering": {
+			"near": [
+				"voxel:plant.bogbean_flowering_1",
+				"voxel:plant.bogbean_flowering_2"
+			]
+		},
+		"plant.bogbean_dormant": {
+			"near": [
+				"voxel:plant.bogbean_dormant_1",
+				"voxel:plant.bogbean_dormant_2"
+			]
+		},
+		"plant.sedge_young": {
+			"near": [
+				"voxel:plant.sedge_young_1",
+				"voxel:plant.sedge_young_2"
+			]
+		},
+		"plant.sedge_mature": {
+			"near": [
+				"voxel:plant.sedge_mature_1",
+				"voxel:plant.sedge_mature_2"
+			]
+		},
+		"plant.sedge_flowering": {
+			"near": [
+				"voxel:plant.sedge_flowering_1",
+				"voxel:plant.sedge_flowering_2"
+			]
+		},
+		"plant.sedge_dormant": {
+			"near": [
+				"voxel:plant.sedge_dormant_1",
+				"voxel:plant.sedge_dormant_2"
+			]
+		},
+		"plant.bog_pine_snag_mature": {
+			"near": [
+				"voxel:plant.bog_pine_snag_mature_1",
+				"voxel:plant.bog_pine_snag_mature_2"
+			]
+		}
 	},
 	"items": {
 		"bark_hive": "bark_hive",

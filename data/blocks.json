@@ -255,6 +255,8 @@
 		{"name": "limewashed_brick_wall", "label": "Limewashed brick wall", "solid": true, "harvest": "stone", "breaks_to": "loose_bricks", "toughness": 3.0, "insulation": 0.55, "color": [0.93, 0.92, 0.88]},
 		{"name": "wattle_daub_block", "label": "Wattle-and-daub block", "shape": "full_block", "drops": "wattle_daub_block", "carries": true, "seals": true, "covers": true, "insulation": 0.65, "color": [0.6, 0.51, 0.41]},
 		{"name": "log_block", "label": "Log block", "shape": "full_block", "drops": "log_block", "carries": true, "seals": true, "covers": true, "insulation": 0.55, "color": [0.42, 0.33, 0.24]},
-		{"name": "mud_brick_block", "label": "Mud-brick block", "shape": "full_block", "drops": "mud_brick_block", "carries": true, "seals": true, "covers": true, "insulation": 0.6, "color": [0.55, 0.43, 0.31]}
+		{"name": "mud_brick_block", "label": "Mud-brick block", "shape": "full_block", "drops": "mud_brick_block", "carries": true, "seals": true, "covers": true, "insulation": 0.6, "color": [0.55, 0.43, 0.31]},
+		{"name": "peat", "label": "Peat", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 1.1, "insulation": 0.75, "color": [0.19, 0.14, 0.11]},
+		{"name": "bog_moss", "label": "Bog moss", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 0.9, "side_as": "peat", "insulation": 0.75, "color": [0.42, 0.44, 0.23], "subdivides": {"top": "bog_moss", "bottom": "peat"}}
 	]
 }
