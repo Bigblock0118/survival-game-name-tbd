@@ -14,10 +14,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-23, on a card): (c), nothing: time heals it.**
       Built: the remedies give back the health a fall costs, as for any harm, and leave the sprain alone.
 3292. **Should lying snow, leaf bedding or boughs soften a fall, as water does?**
-      Not built: only water softens a fall now.
+      Before this follow-up, only water softened a fall.
       Options: (a) deep lying snow softens it a little (about a metre of fall for each 30 cm of snow), bedding and boughs not; (b) snow, bedding, boughs and thatch all soften it a little; (c) only water (as built).
       Recommended: (a), since snow is the one soft landing the world makes by itself.
-      **Answered by Block (2026-12-23): (b), snow, bedding, boughs and thatch all soften a fall a little.** Not built yet: as built, only water softens a fall.
+      **Answered by Block (2026-12-23): (b), snow, bedding, boughs and thatch all soften a fall a little.** First draft on branch `codex/soft-landings`: snow depth, placed bedding, bough and thatch roof pieces; review and playtest the initial tuning.
 3293. **Should animals take fall damage too?**
       Not built: animals don't fall far now, since their AI keeps to walkable ground.
       Driving game over a cliff was a real Stone Age hunt, and would sit beside the drive fences (`docs/design/herding.md`).
