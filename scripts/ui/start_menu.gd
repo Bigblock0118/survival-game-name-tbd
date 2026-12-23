@@ -75,8 +75,8 @@ func _ready() -> void:
 		_notice.text = str(nl["notice"])
 		NetSession.set_launch(nl.merged({"notice": ""}, true))
 	show_page("main")
-	# A copy that can update itself looks once when the start screen opens.
-	if change_scene and DisplayServer.get_name() != "headless" and GameUpdate.current_mode() in ["source", "release"]:
+	# A copy that can update itself (a clone too) looks once when the start screen opens.
+	if change_scene and DisplayServer.get_name() != "headless" and GameUpdate.current_mode() in ["source", "release", "clone"]:
 		updates.check()
 	# `-- --join=ADDRESS` on the command line goes straight into the game.
 	if nl["mode"] == "join" and not Engine.has_meta("net_launch") and change_scene:
@@ -285,8 +285,15 @@ func _main_page() -> void:
 	ld.disabled = SaveSlots.list().is_empty()
 	_button("Join a co-op game", func(): show_page("join"))
 	_button("Options", func(): show_page("options"))
-	_button(update_button_text(updates.state), func(): show_page("update")).name = "Update"
+	if shows_update(GameUpdate.current_mode()):
+		_button(update_button_text(updates.state), func(): show_page("update")).name = "Update"
 	_button("Quit", func(): get_tree().quit())
+
+
+## The Update button is for the developers' own copies (Block, 2026-12-23):
+## a copy that can't update itself doesn't show it.
+static func shows_update(mode: String) -> bool:
+	return mode != "none"
 
 
 ## The main page's Update button, which says when a newer version is found.
@@ -316,9 +323,11 @@ func _update_page() -> void:
 	match updates.state:
 		"available":
 			if updates.can_install():
-				_button("Download update", func(): updates.download(), row).name = "Download"
+				var get_it: String = "Pull update" if updates.mode == "clone" else "Download update"
+				_button(get_it, func(): updates.download(), row).name = "Download"
 		"ready":
-			_button("Restart and install", func(): updates.install(get_tree()), row).name = "Install"
+			if updates.mode != "clone" or not UpdateCheck.in_editor():
+				_button("Restart and install", func(): updates.install(get_tree()), row).name = "Install"
 	if not updates.busy() and updates.state != "ready":
 		_button("Check again", func(): updates.check(), row).name = "CheckAgain"
 	_button("Back", func(): show_page("main"), row)
