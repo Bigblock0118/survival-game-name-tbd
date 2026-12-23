@@ -145,3 +145,5 @@ Option B, built in order: A's previews and wall-line snapping first (the biggest
 Full-block walls (C's first half) are already in the M5 plan and can follow as their own branch whichever option is picked.
 Separately, the 48-click weave for every panel is the largest share of the work before anything is placed (question 2103).
 Block chose one weave for 4 panels (2026-12-22, question 2103); it is built.
+
+M6 material recovery follow-up (Block, 2026-12-23): first draft on branch `codex/building-recovery` (pull request 619), rejecting failed world writes without losing materials or refunding a still-standing roof; review and verify in play.
