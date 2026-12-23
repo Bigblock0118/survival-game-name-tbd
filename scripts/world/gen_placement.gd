@@ -591,6 +591,9 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 		if where == "marsh":
 			out.append_array(_place_marsh(gen, sp, dens, salt, taken, r, near_ponds, logs))
 			continue
+		if where.begins_with("sea_"):
+			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r))
+			continue
 		# Parents whose clumps can reach r (CLUMP_REACH); stands are kept
 		# only inside r, after every earlier claim on the same block.
 		var pr := r.grow(WorldGenerator.CLUMP_REACH)
@@ -813,6 +816,61 @@ static func _place_pond_shallows(gen: WorldGenerator, sp: String, dens: float, s
 					taken[Vector2i(x, z)] = true
 					out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, gb), x, z, salt, gen.seed))
 	return out
+
+
+## Sea life (asked for by Kyle, 2026-12-23; docs/design/sea-life.md): where
+## each sea `where` grows, as [nearest, furthest] metres out from the shore
+## (Basins.sea_dist below 0 at sea), [least, most] metres of water over the
+## bed, and the bed it needs (-1: any).
+const SEA_WHERE := {
+	"sea_edge": {"out": [0.0, 5.0], "deep": [0.4, 1.1], "bed": -1},
+	"sea_sand": {"out": [2.0, 90.0], "deep": [0.4, 2.6], "bed": VoxelDefs.SAND},
+	"sea_gravel": {"out": [3.0, 200.0], "deep": [0.9, 6.1], "bed": VoxelDefs.GRAVEL},
+}
+
+
+## The sea plants and shore crabs of one sea `where` in r: a grid point every
+## 2 blocks inside its band, kept by density and the species' patches
+## (PlantPlacement.parent_weight), standing on the bed under the water.
+static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: float, salt: int, taken: Dictionary, r: Rect2i) -> Array:
+	var out: Array = []
+	var seas := Basins.seas_for(Rect2(r), gen.seed)
+	if seas.is_empty():
+		return out
+	var wh: Dictionary = SEA_WHERE[pd["where"]]
+	var band: Array = wh["out"]
+	var deep: Array = wh["deep"]
+	var w := dens * PlantPlacement.mean_clump(pd)
+	for z in range(r.position.y + posmod(-r.position.y, 2), r.end.y, 2):
+		for x in range(r.position.x + posmod(-r.position.x, 2), r.end.x, 2):
+			if taken.has(Vector2i(x, z)) or not gen._inside(x, z, 1):
+				continue
+			if WorldGenerator.hash3(x, 69 + salt, z, gen.seed) > w * PlantPlacement.parent_weight(pd, x, z, salt + 7, gen.seed):
+				continue
+			var out_m := -Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed)
+			if out_m < float(band[0]) or out_m > float(band[1]):
+				continue
+			var bed := _sea_bed(gen, x, z)
+			if bed.w < float(deep[0]) or bed.w > float(deep[1]):
+				continue
+			if int(wh["bed"]) >= 0 and gen.gen_ground(x, gen._surface(x, z), z) != int(wh["bed"]):
+				continue
+			taken[Vector2i(x, z)] = true
+			out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, Vector3(bed.x, bed.y, bed.z)), x, z, salt, gen.seed))
+	return out
+
+
+## The top of the bed at column (x, z) and the depth of water over it
+## (w, metres; 0 on dry ground).
+static func _sea_bed(gen: WorldGenerator, x: int, z: int) -> Vector4:
+	var h := gen._surface(x, z)
+	var top := float(h) + (0.5 if gen.gen_is_half(x, h, z) else 1.0)
+	var depth := 0.5 if gen.gen_is_wet_half(x, h, z) else 0.0
+	var y := h + 1
+	while depth < 8.0 and gen.gen_block(x, y, z) == VoxelDefs.WATER:
+		depth += 1.0
+		y += 1
+	return Vector4(x + 0.5, top, z + 0.5, depth)
 
 
 ## Top of the bed at column (x, z) under shallow water (half a block deep,

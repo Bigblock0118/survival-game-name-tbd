@@ -1,6 +1,6 @@
 # Build report: river floodplains, first draft (2026-12-23)
 
-Asked for by Kyle (Block's biome list, number 6). Branch `claude/project-thread-n92nqt`, draft pull request.
+Asked for by Kyle (Block's biome list, number 6). Pull request 582.
 
 - Basin rivers outside the first map get wide, flat flood plains of deep silt where the land round them lies low, with oxbow ponds at the river's level (`WorldGenerator`, `FLOOD_*`, `OXBOW_*`).
 - Silt farms better (`Soil.traits`, `silt_nutrients`, `silt_moisture`).

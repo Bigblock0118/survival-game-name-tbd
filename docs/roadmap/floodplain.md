@@ -6,11 +6,11 @@ How it works: `docs/design/floodplain.md`.
 
 ## Status
 
-- First draft on branch `claude/project-thread-n92nqt` (draft pull request; not merged).
+- First draft on main (pull request 582).
 - Built there: the flat plain along basin rivers, oxbow ponds, deep silt that farms better, clay banks, alder carr (a new tree with far views), flood meadows with meadowsweet (a new plant, its tops and tea), the field guide page, a smoke step.
-- Save version 66 on the branch (main is at 63; the numbers between are claimed by other open branches); take the next free number at merge.
+- Save version 66 (main is at 64; 65 is held by another open pull request).
 - Kyle saw the previews (map, meadowsweet stages, plain, oxbow bank, alder carr) and approved the look on 2026-12-23 ("yes").
-- It stays a draft until he has tried it on his graphics card.
+- Kyle tried it in the game on his graphics card (2026-12-23) before it went out of draft.
 
 ## Not built (each waits on a question)
 
