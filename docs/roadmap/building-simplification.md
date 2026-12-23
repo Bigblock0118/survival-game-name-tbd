@@ -125,6 +125,7 @@ Planned order, one pull request each:
 
 1. Previews and reasons: a green or red see-through copy of every wall piece, door and covering, with the reason in the crosshair box before the click.
    First draft built and merged (pull request 474; `PlaceGhost`, `Shapes.plan`, `Roofs.plan_lay`): an outline of the piece's boxes rather than a solid see-through model.
+   Since the aim outline clean-up (asked for by Block, 2026-12-23; `docs/design/aim-outlines.md`) the preview is one box round the whole piece, not a box round each of its posts and rails.
 2. Wall pieces continuing the line beside them, copying the direction and middle or flush of the panel, door or post next to it; where you stand decides only a lone first panel (decided by Block, 2026-12-22, question 2101).
    First draft built and merged with step 1 (pull request 474, `Shapes.line_from_neighbours`).
 3. Roofs placed directly, Vintage Story style, with rafters kept for wide rooms and steep pitches; automatic corners only if Block and Kyle agree (question 2102).
