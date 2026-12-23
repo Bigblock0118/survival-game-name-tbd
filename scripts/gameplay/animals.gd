@@ -127,7 +127,11 @@ static func _rand(e: Dictionary, a: GameAuthority, salt: int) -> float:
 # --- where an animal can be ----------------------------------------------
 
 static func _water_at(a: GameAuthority, p: Vector3) -> bool:
-	return a.world.get_micro(floori(p.x * 2.0), floori(p.y * 2.0), floori(p.z * 2.0)) == VoxelDefs.WATER
+	var mx := floori(p.x * 2.0)
+	var my := floori(p.y * 2.0)
+	var mz := floori(p.z * 2.0)
+	# The sea's top cells that the tide has left are dry (Sea.water_left).
+	return a.world.get_micro(mx, my, mz) == VoxelDefs.WATER and Sea.water_left(a.world, mx, my, mz)
 
 
 static func _in_world(a: GameAuthority, p: Vector3) -> bool:
@@ -196,9 +200,14 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	var s := spec(species)
 	var hab: String = s["habitat"]
 	if hab == "water":
+		if not in_waters(a, species, x, z):
+			return null   # sea fish at sea, lake and river fish inland (sea life)
 		if bool(s.get("wide_water", false)) and not wide_water(a, x, z):
 			return null
-		return water_spot(a, x, z, float(cfg("spawn")["min_water_depth_m"]))
+		var w = water_spot(a, x, z, float(cfg("spawn")["min_water_depth_m"]))
+		if w != null and bool(s.get("bottom", false)):
+			return bed_spot(a, species, w)
+		return w
 	var top := float(a.world.size_blocks.y) - 1.0
 	var g := a.world.ground_height_at(x, z, top)
 	var p = land_spot(a, x, z, g)
@@ -214,6 +223,24 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	if hab == "forest" and trees < 2:
 		return null
 	return p
+
+
+## Does a water species live in the water at (x, z)? Its "waters": fresh
+## (the default: lakes, rivers and streams), sea (out at sea) or both
+## (sea life, asked for by Kyle, 2026-12-23).
+static func in_waters(a: GameAuthority, species: String, x: float, z: float) -> bool:
+	var ws := str(spec(species).get("waters", "fresh"))
+	if ws == "both":
+		return true
+	return Sea.at(a.world, floori(x), floori(z)) == (ws == "sea")
+
+
+## Where a bottom species (flounder, crabs, lobster) rests in the water over
+## (w.x, w.z): a hand above the bed, still in the water, or null.
+static func bed_spot(a: GameAuthority, species: String, w: Vector3) -> Variant:
+	var bed := a.world.ground_height_at(w.x, w.z, w.y + 1.0)
+	var p := Vector3(w.x, bed + maxf(0.04, float(spec(species)["size"][1]) * 0.5), w.z)
+	return p if _water_at(a, p) else null
 
 
 ## Hill ground (the conifer hills biome, wild goats and sheep: Q333): the
@@ -317,6 +344,8 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 				cx = (lodge as Vector3).x + cos(ang) * lm
 				cz = (lodge as Vector3).z + sin(ang) * lm
 		var p = habitat_spot(a, sp, cx, cz)
+		if p != null and WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 4) >= float(spec(sp).get("spawn_chance", 1.0)):
+			break   # a rare kind (the lobster) shows up only now and then
 		if p != null and WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 3) >= WildStocks.level_for(a, sp, p):
 			break   # a thinned stock spawns less often (WildStocks)
 		if p != null:
@@ -481,6 +510,8 @@ static func flee_distance(a: GameAuthority, e: Dictionary) -> float:
 static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	if Wounds.step(a, e):
 		return   # bled out: a carcass now
+	if TideStrand.step(a, e, dt):
+		return   # left by the tide: back to the water (TideStrand)
 	var lay_s := spec(e["species"])
 	if lay_s.has("lays") and Husbandry.can_lay(e):
 		lay(a, e, lay_s["lays"])
@@ -840,7 +871,11 @@ static func _step_spot(a: GameAuthority, e: Dictionary, pos: Vector3, v: Vector3
 		return null
 	if spec(e["species"])["habitat"] == "water":
 		var w := Vector3(pos.x + v.x, pos.y, pos.z + v.z)
-		return w if _in_world(a, w) and _water_at(a, w) else null
+		if not _in_world(a, w):
+			return null
+		if bool(spec(e["species"]).get("bottom", false)):
+			return bed_spot(a, e["species"], w)   # it follows the bed up and down
+		return w if _water_at(a, w) else null
 	var p = land_spot(a, pos.x + v.x, pos.z + v.z, pos.y)
 	if p != null and fenced_off(a, e["species"], p):
 		return null

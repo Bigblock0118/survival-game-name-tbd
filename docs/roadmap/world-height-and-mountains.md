@@ -43,5 +43,5 @@ Record decisions, status and partly built work for this part of the plan here.
 - **A more natural look (asked for by Kyle, 2026-12-23):** "the mountains need more work maybe snow on the top sometimes", "make the look more realistic", from a screenshot of a peak drawn as stacked rings in one plain colour.
   Partly built on branch `claude/project-thread-402h17` (draft pull request; see its description): ranges break into ridges and valleys instead of one dome, cliff ledges follow tilted rock beds with scree at their foot instead of ringing a peak, and above the tree line the slope decides between bare rock, scree and meadow (`docs/design/world.md`).
   Block's decisions stand: peaks near 200 m (on the test seed now about 213 m), the tree line, mostly walkable slopes (61% of mountain ground in half-metre steps, 89% by at most a block a metre, 2.2% cliff faces) and the snow on the tops, which already comes and goes with season and weather (step 3).
-  Save version 67.
+  Save version 70.
   Next step: Kyle's look at before and after pictures, then the pull request.

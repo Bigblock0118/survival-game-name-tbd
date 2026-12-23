@@ -90,7 +90,7 @@
 					"title": "Hands, belt and pouch",
 					"text": [
 						"[b]Off-hand.[/b] F swaps what you hold with your off-hand. It holds anything that isn't two-handed: a torch to see by, a spare tool. Maps don't go there: a {item:map_bark|birch bark} or {item:map_slab|wooden slab map} has its own map slot. While the off-hand is full, two-handed work is refused: swinging a two-handed tool, knapping, hewing, splitting and felling, weaving, shooting a bow, marking a map. One-handed work, such as carving with a flake, still works.",
-						"[b]Belt.[/b] Wear a {item:cord_belt} or a {item:leather_belt} (Tab, drag it to the belt slot). Each loop holds one tool: drag tools onto the loops. X swaps what you hold with the next tool on the belt. Hung tools show at your hips, wear out with use as usual, and spill if the belt wears through.",
+						"[b]Belt.[/b] Wear a {item:cord_belt} or a {item:leather_belt} (Tab, drag it to the belt slot). Each loop holds one tool: drag tools onto the loops. X swaps what you hold with the next tool on the belt. Hung tools show at your hips, wear out with use as usual, and spill if the belt wears through. To take the belt off, drag it to the hotbar or basket; its tools and pouches come with it.",
 						"[b]Pouch.[/b] A {item:bark_pouch}, {item:grass_pouch} or {item:leather_pouch} needs a belt to be worn (a {recipe:cord_belt|cord belt} is braided from cordage): it hangs on a belt loop and holds small things (flakes, tinder, seeds, a fungus), so they don't fill your basket. X skips it.",
 						"[b]Your back.[/b] The worn back slot holds a container: a {item:bark_basket}, a {item:grass_basket}, a {item:withy_pack_basket} or a {item:pack_frame}. Its size is your main carrying limit. Worn containers wear by the hour, and a worn-out one spills what it holds.",
 						"[b]Clothes[/b] go in the eight wear slots around your body in the Tab panel. See {entry:clothing|clothing}."
@@ -197,6 +197,7 @@
 						"{img:weaving}",
 						"The row you are working is framed in gold, and each crossing still to weave in it shows the pattern: a gold bar across the stake means the weft passes [b]over[/b] it (left click), a blue mark along the stake means [b]under[/b] (right click). The crossing you aim at is boxed in the colour it wants. One click weaves one crossing, and each takes a moment.",
 						"A wrong crossing is a mistake and lowers the quality. Too many and the weave falls apart: you unpick it and get your materials back. Abandoning a weave also gives back everything it used.",
+						"If you spend some of the remaining materials after starting, gather them again and resume from the same crossing.",
 						"Woven things: {recipe:fish_trap}, {recipe:fishing_net}, {recipe:woven_mat}, {recipe:withy_pack_basket}, {recipe:grass_basket}, {recipe:storage_basket}."
 					]
 				},
@@ -997,6 +998,16 @@
 						"[b]Bronze.[/b] Melt tin into copper in a crucible and it becomes bronze: harder than copper, keener, and its edge lasts longer. Right-click a {item:tin_cake} into a crucible with copper, or cut an ingot into five {item:tin_piece|pieces of tin} with a blade ({recipe:tin_pieces}) to measure smaller melts. The best bronze is one part tin to nine of copper: nine copper ingots to one tin ingot, or a piece of tin to every two copper ingots. Less tin makes a softer bronze, more a harder but brittle one, and a crucible's look tells you the mix. A {item:large_crucible} ({recipe:unfired_large_crucible}) takes a whole charge of nine copper ingots and one of tin. Bronze melts a little cooler than copper and pours into the same moulds, and the tools made from it are bronze tools.",
 						"[b]Wear and mending.[/b] Each firing to melting heat wears the lining and the shaft a little. Right-click a lump of {item:fireclay} onto the cold furnace to daub fresh clay into its cracks; left unmended, they crack apart in time."
 					]
+				},
+				{
+					"id": "bronze_working",
+					"title": "Metal hammers, forging and whetting",
+					"text": [
+						"With metal to spare, the smith's own tools come next: a metal hammer, hot work at the anvil stone, and a stone to keep bronze keen.",
+						"[b]The metal hammer.[/b] Cast a {item:cast_hammer_head|hammer head} in a {item:hammer_mould} (carved from a {item:sandstone_slab}, {recipe:hammer_mould}, or shaped in clay, {recipe:unfired_hammer_mould}), hammer its face hard with a hammerstone, grind it true and bind it on a haft ({recipe:copper_hammer}). Cast in bronze it is a bronze hammer. At every hammering step it takes fewer blows than a hammerstone and works the metal just as hard, and an edge hammered hard with it comes out better.",
+						"[b]Hot forging.[/b] Lay a {item:copper_cake|copper ingot} on an anvil stone (worked on stone ground) with a fire burning right beside it. Heat it glowing, then draw it out hot with the metal hammer into a {item:copper_bar} ({recipe:forge_copper_bar}); a bar beats out into a {item:copper_sheet} ({recipe:forge_copper_sheet}) or draws into {item:copper_wire} ({recipe:forge_copper_wire}). Hot metal moves easily and never grows brittle: it comes out soft. A hammerstone can't do this work.",
+						"[b]Whetting bronze.[/b] Split a sandstone slab into four {item:whetstone|whetstones} ({recipe:whetstone}). Hold one in your off hand (F) and a worn bronze tool in your hand, and right-click at nothing: the edge comes back keen, at the cost of a little of the tool's quality each time, and the whetstone wears. Copper is too soft to hold a whetted edge: re-edge it with a hammer instead, annealing it first when it has grown brittle."
+					]
 				}
 			]
 		},
@@ -1152,6 +1163,22 @@
 					]
 				},
 				{
+					"id": "sea_life",
+					"title": "Sea life",
+					"text": [
+						"The sea feeds those who know where to look. Its fish are not the lake's: cod, herring and flounder live only out in the salt water, and trout, pike and perch only inland; eels go between the two.",
+						"[b]Cod[/b] are big, heavy fish in the deeper water, a meal for several from one fish. Take them with a baited hook and line (see {entry:traps|traps and fishing}) or a {item:leister|fish spear}. Dried, a cod keeps through the winter.",
+						"[b]Herring[/b] swim in schools of a dozen or more, turning together and scattering together when one is struck. A {item:fishing_net} set at sea fills with them; each is small, but they come many at a time.",
+						"[b]Flounder[/b] lie flat on the sandy bed, mottled like the sand, both eyes on the upper side. Wade the shallows with a fish spear and look down.",
+						"[b]Crabs and lobster.[/b] Small shore crabs hide under the weed at the water's edge: reach in with E for {item:crab_raw|a few}. The big edible crab and the lobster walk the sea bed further out, and a lobster is a rare find. Spear one, or set a {item:fish_trap|basket trap} in the sea and come back for what crawls in. Cook or boil all of them: raw shellfish can make you ill.",
+						"[b]Seaweed.[/b] {item:dulse} is a red weed on gravel out in the sea, chewy and salty, eaten raw or dried. {item:sea_lettuce} is a thin green sheet on the sandy shallows. {item:kelp} stands in tall brown beds on the gravel further out: little food on its own, better in the pot or dried. All of them give greens.",
+						"[b]Through the year.[/b] Seaweed has its seasons like the plants on land. Young weed is too small to take. In winter kelp, dulse and sea lettuce die back to a worn scrap and give little; eelgrass browns and flowers with pale spikes in summer; bladderwrack swells yellow at its tips in spring.",
+						"[b]At low water.[/b] When the tide goes out, seaweed it leaves lies down flat on the bared sand and stones, and stands again when the water comes back. Crabs and lobsters walk back into the water and fish go out with it, so look for them where the water still stands.",
+						"[b]Weed that isn't food.[/b] {item:eelgrass} grows in meadows on sandy shallows; its long dry ribbons make bedding and thatch like straw ({recipe:eelgrass_bedding}, {recipe:thatch_bundle_eelgrass}). {item:bladderwrack} covers the stones at the sea's edge. Worked into a tilled plot, bladderwrack and kelp feed the soil (see {entry:composting|compost and manure}), and both rot down on the compost.",
+						"Take too much from one stretch of coast and it thins out like any fishing water, and grows back if you leave it be (see {entry:game_stocks|game and fish stocks})."
+					]
+				},
+				{
 					"id": "painting",
 					"title": "Pigments and painting",
 					"text": [
@@ -1167,6 +1194,7 @@
 					"id": "storage",
 					"title": "Storage",
 					"text": [
+						"If a co-op player changes a chosen slot while you move something in or out, the move is refused; choose the item again from the refreshed store.",
 						"Every container is a grid of slots. Wearable baskets can also be placed as storage: aim at clear ground before opening Tab and press Set it down beside the Back slot, or move the basket to the hotbar and right-click the ground. Pull or cut tall grass first. Q only drops a loose item, not an openable store. The placed container keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty). Quicker: hold E on it. A big one empties into your hotbar and basket and comes up with it; a small one comes up with everything still inside.",
 						"[b]First camp store:[/b] the {recipe:bark_box|lidded bark box} (6 slots, 3 bark and 2 root lashings; optional pitch makes food keep longer). Later upgrade to a {item:storage_basket} (16 slots), a {item:plank_box} (20 slots; split planks from raw timber with wedges and a mallet) or a {recipe:raised_cache} on a pole tripod that no animal can reach.",
 						"[b]Racks:[/b] a {recipe:clothes_rack} (two stakes with a pole lashed across) holds clothing, belt pouches and empty baskets: garments and baskets hang over the bar and small pieces and pouches on the stakes' pegs, and wet fur and leather dry there, faster with a fire beside it. A {recipe:tool_rack} holds only tools, weapons and arrows, leaning against its high bar with their feet in the pegged low bar. Each faces you when you set it up and shows what is on it.",
@@ -1356,6 +1384,7 @@
 					"text": [
 						"Right-click a covering onto the top of a wall or a post and it starts a roof there, rising away from you at an even pitch (1:1); press C to pick steep (2:1) or low (1:2) first. Right-click the top of the highest piece of a row for the next piece up the slope. A piece holds while it is no more than {m:1} along the ground from a wall, post or beam it rests on, or from a rafter, so a narrow hut needs no rafters and a wide one does. A covering also goes onto a rafter, onto the piece beside one across the slope, or onto a beam for a ridge cap. The roof runs on by itself to a bare beam beside its top row, and two slopes that meet over the beam close the ridge without a cap. Coverings: a {recipe:thatch_bundle} (reeds tied with rushes) or {recipe:thatch_bundle_grass|grass thatch} (cut grass tied with cordage), {recipe:bark_shingles} (flattened birch bark), and cut sod laid over bark.",
 						"Sod goes over bark. Right-click the same covering onto the top of a covered piece with a piece above it, or with no room above it for another, to lay it thicker: each extra layer keeps more heat in, up to three more. A swing takes off the top layer. A covered roof keeps rain off and keeps air and heat in.",
+						"If a placement or taking down a covering is refused because a block could not be changed, your materials stay where they were.",
 						"Thatch tied from grass keeps less heat in than reed thatch, and it will rot sooner once roofs weather.",
 						"{img:roof_corners}",
 						"[b]Corners.[/b] A covering is laid as a straight piece unless you press Shift+C while holding it, which switches to corners (press again for straight). Where two rows rising different ways meet, a corner piece round the outside becomes a hip, in an inside angle a valley. Either row it joins holds it up. Keep it on straight for a gable's overhang.",
@@ -1504,6 +1533,7 @@
 		"cast_knife_blade": "Poured into a {item:knife_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_hoe_blade": "Poured into a {item:hoe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_pick_head": "Poured into a {item:pick_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
+		"cast_hammer_head": "Poured into a {item:hammer_mould} from a crucible of molten copper or bronze: see {entry:bronze_working|metal hammers, forging and whetting}.",
 		"cast_adze_head": "Poured into a {item:adze_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_tong_jaws": "Poured into a {item:tong_jaws_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"furnace_lining": "Shaped from fireclay and cut grass as an {item:unfired_furnace_lining}, dried, then fired in a pit: see {entry:smelting|smelting and casting}.",
@@ -1554,6 +1584,19 @@
 		"beetle_grubs_roasted": "Cook {item:beetle_grubs} on a {entry:fire|fire}.",
 		"bird_egg_roasted": "Cook {item:bird_egg} on a {entry:fire|fire}.",
 		"bird_egg_boiled": "Boil {item:bird_egg} in a bark pot (see {entry:boiling|boiling}).",
+		"crab_raw": "Shore crabs hide under the weed at the sea's edge: reach in with E. An edible crab, speared on the sea bed or caught in a basket trap set in the sea, cracks open for more. Roast or boil them: raw shellfish can make you ill.",
+		"crab_cooked": "Roast raw crab by a fire.",
+		"crab_boiled": "Boil raw crab in water.",
+		"lobster_raw": "Crack open a lobster: they walk the sea bed further out, rare, speared or caught in a basket trap set in the sea.",
+		"lobster_cooked": "Roast raw lobster by a fire.",
+		"lobster_boiled": "Boil raw lobster in water.",
+		"dulse": "A red seaweed on gravel out in the sea: pick it with E.",
+		"dulse_dried": "Dry dulse on a drying rack.",
+		"sea_lettuce": "A thin green seaweed on the sandy sea shallows: pick it with E.",
+		"kelp": "Tall brown weed in beds on the gravel out in the sea: cut it with E.",
+		"kelp_dried": "Dry kelp on a drying rack.",
+		"eelgrass": "Meadows of it grow on the sandy sea shallows: pull it with E.",
+		"bladderwrack": "The brown wrack on the stones at the sea's edge: pull it with E.",
 		"crayfish_raw": "Crayfish hide under stones in the shallows where cattails grow (water about a block deep). Reach in with E. Roast or boil them: raw shellfish can make you ill.",
 		"mussels_raw": "Mussel beds lie in the shallows of streams, the river and ponds. Reach in with E for a handful and an empty shell. Cook or boil them before eating.",
 		"mussel_shell": "Empty shells lie in every mussel bed. A shell scrapes resin and peels bark, slower than a flake, and scoops ash from a fire pit.",

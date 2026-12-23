@@ -914,13 +914,13 @@ func _update_target() -> void:
 	var et := entities.raycast(origin, dir, reach)
 	if not et.is_empty() and Mushrooms.hidden(entities.get_entity(et["id"]), authority.clock.hours):
 		et = {}   # a mushroom stand out of season: nothing there to aim at
-	var wt := VoxelRaycast.cast(world, origin, dir, reach, true)
+	# (the sea's top cells that the tide has left are no water to aim at)
+	var wt := VoxelRaycast.cast(world, origin, dir, reach, true, true)
 	var t := {}
-	# Fish under the surface stay targetable (M4.1 spearing).
-	var et_animal: bool = not et.is_empty() and entities.get_entity(et["id"]).get("type", "") in ["animal", "carcass"]
 	var water_first: bool = wt.get("hit", false) and wt["material"] == VoxelDefs.WATER \
 		and (not vt.get("hit", false) or wt["distance"] < vt["distance"]) \
-		and (et.is_empty() or (wt["distance"] < et["distance"] and not et_animal))
+		and (et.is_empty() or wt["distance"] < et["distance"]) \
+		and not _reach_under_water(et, vt)
 	if water_first:
 		t = {"kind": "water", "micro": wt["micro"], "normal": wt["normal"], "distance": wt["distance"],
 			"position": wt["position"]}
@@ -966,6 +966,24 @@ func _update_target() -> void:
 		_draw_highlight()
 		if moved:
 			target_changed.emit(t)
+
+
+## True when the aim goes through the water's surface to a thing in the water
+## (a plant growing in it, an item lying on the bed, a fish) instead of
+## stopping at the water (asked for by Kyle, 2026-12-23): fish and carcasses
+## always, anything else unless the hand holds something that works the water
+## itself (a container to fill, a pan or a sluice). The thing must be nearer
+## than the bed, so nothing beyond the ground is reached.
+func _reach_under_water(et: Dictionary, vt: Dictionary) -> bool:
+	if et.is_empty() or (vt.get("hit", false) and float(et["distance"]) >= float(vt["distance"])):
+		return false
+	if entities.get_entity(et["id"]).get("type", "") in ["animal", "carcass"]:
+		return true   # fish under the surface stay targetable (M4.1 spearing)
+	var st = Inventory.held(authority.inventory(player_id))
+	if st == null:
+		return true
+	var item := str(st["item"])
+	return not (WaterContainers.holds_water(item) or Panning.is_pan(item) or Sluices.is_sluice_item(item))
 
 
 ## True when a coil pot is aimed at or previewed: its outline stands on a

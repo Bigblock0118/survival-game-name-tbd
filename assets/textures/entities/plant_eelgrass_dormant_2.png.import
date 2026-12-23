@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dn7uqpd0gl7ki"
+path="res://.godot/imported/plant_eelgrass_dormant_2.png-fe0e43f1bc6ae72d9dbc82c63bda3a5b.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_eelgrass_dormant_2.png"
+dest_files=["res://.godot/imported/plant_eelgrass_dormant_2.png-fe0e43f1bc6ae72d9dbc82c63bda3a5b.image"]
+
+[params]
+
