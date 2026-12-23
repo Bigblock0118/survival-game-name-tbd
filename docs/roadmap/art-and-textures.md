@@ -300,3 +300,5 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   **Decided (Block, 2026-12-23, question 2706):** guide lines that describe the game as it was ("later in M4.1", flour later, sent back to the start, the one limestone hill) are brought up to date.
   **Decided (Block, 2026-12-23, question 2707):** the co-op network words stay but come after plain words ("Let my router open the way in for players (UPnP)"), with one guide line on public IP and port forwarding.
   **Decided (Block, 2026-12-23, question 2708):** every graphics option has a one-line tooltip, the hard option labels are reworded, and "MSAA" and "F6 debug" are no longer shown (F6 still opens the debug menu, listed in F1).
+  **Decided (Block, 2026-12-23, question 2709):** the small spelling and style slips are fixed (draught, feeds, potsherds, three odd sentences).
+  **Decided (Block, 2026-12-23, question 2710):** the two longest guide pages are split (Lighting a fire and Keeping a fire; Shafts, gears and belts and Machines), the inventory and Join help keep only their first lines, and recipe names keep their parts in brackets.

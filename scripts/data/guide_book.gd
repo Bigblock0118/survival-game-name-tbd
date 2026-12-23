@@ -972,10 +972,10 @@ static func _item_text(iid: String) -> String:
 		lines.append("[b]One portion:[/b] %s. Select it on the hotbar and right-click to eat. See %s." % [_portion(iid), link("entry:food")])
 		var cooks: String = d.get("cooks_into", "")
 		if cooks != "":
-			lines.append("[b]Cooked:[/b] becomes %s, %d kcal. Right-click it onto a burning %s to cook it." % [link("item:" + cooks), int(Survival.food_of(cooks).get("kcal", 0)), link("entry:fire", "fire")])
+			lines.append("[b]Cooked:[/b] becomes %s, %d kcal. Right-click it onto a burning %s to cook it." % [link("item:" + cooks), int(Survival.food_of(cooks).get("kcal", 0)), link("entry:fire_keeping", "fire")])
 		for other in GameData.items():
 			if GameData.item(other).get("cooks_into", "") == iid:
-				lines.append("[b]Made by cooking:[/b] %s over a %s." % [link("item:" + other), link("entry:fire", "fire")])
+				lines.append("[b]Made by cooking:[/b] %s over a %s." % [link("item:" + other), link("entry:fire_keeping", "fire")])
 		var boils: String = d.get("boils_into", "")
 		if boils != "":
 			lines.append("[b]Boiled:[/b] becomes %s, %d kcal. Put it in a bark pot of water on the embers (see %s)." % [link("item:" + boils), int(Survival.food_of(boils).get("kcal", 0)), link("entry:boiling", "boiling")])

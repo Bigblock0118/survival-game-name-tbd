@@ -43,11 +43,11 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Graphics options such as Ambient occlusion, V-Sync, Render scale and Eye adaptation have no explanation; "Frame target for loading" and "Full grass detail to" are hard to read; anti-aliasing shows "2x MSAA"; the HUD key line advertises "F6 debug" (the item-spawning panel); the guide window is titled "Field Guide" while everything else says "field guide"; the co-op panel says "Co-op (playtest)".
       Options: (a) **add a one-line tooltip to each graphics option (a small change in `options_panel.gd` and `game_settings.gd`), reword the hard labels, drop "MSAA" and "F6 debug" from what is shown, and write "Field guide"** (recommended); (b) the same but keep "F6 debug" in the HUD line while the game is in playtest; (c) leave them.
 
-2709. **Spelling, style and small fixes?**
+2709. **Spelling, style and small fixes?** Answered (Block, 2026-12-23): (a), fix them all (the curly quotes and the "Keeping animals" cross-reference were already fixed on main).
       "draft" for draught, "Fertilizers", one page with curly quotes, "Fire spreading" capitalised mid-sentence, three sentences that read oddly (the bark map, the bears, three cords laid), a cross-reference that isn't a link, and "sherds" beside "potsherds".
       Options: (a) **fix them all as the report lists** (recommended); (b) leave them.
 
-2710. **Shorten the longest text?**
+2710. **Shorten the longest text?** Answered (Block, 2026-12-23): (a), the Fire page split into "Lighting a fire" and "Keeping a fire" (heat-treating moved to the knapping stones page), the machines page into "Shafts, gears and belts" and "Machines", the inventory and Join help trimmed; recipe names keep their parts in brackets.
       The Fire page is 1,017 words and the machines page 849; the inventory help line and the Join screen's help repeat what the guide has.
       Recipe names carry their whole parts list in brackets (329 of them); the report recommends keeping those, since the craft list shows the parts nowhere else.
       Options: (a) **split the Fire page into "Lighting a fire" and "Keeping a fire" (heat-treating moves to the knapping stones page), split the machines page in two, and trim the inventory and Join help to their first line** (recommended); (b) only split the two guide pages; (c) leave them.

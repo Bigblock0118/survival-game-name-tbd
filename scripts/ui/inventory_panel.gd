@@ -443,9 +443,11 @@ func _on_hover(addr: String) -> void:
 	_show_details()
 
 
-## The details text with nothing hovered. The cell size goes through Units.
+## The details text with nothing hovered: kept short, since it shows every
+## time the inventory opens; stack sizes and wear are in the field guide's
+## carrying page (Block, question 2710).
 static func empty_help() -> String:
-	return "Hover over an item to see its details.\n\nQuality tiers: Poor <25, Crude 25-45, Fair 45-65, Good 65-85, Fine 85+.\n\nFull blocks stack to 16, loose material (%s cells) to 64, tools don't stack. Tools wear with every use; the bar under the slot shows what's left." % Units.length(VoxelDefs.MICRO_SIZE, 1)
+	return "Hover over an item to see its details.\n\nQuality tiers: Poor <25, Crude 25-45, Fair 45-65, Good 65-85, Fine 85+."
 
 
 func _show_details() -> void:

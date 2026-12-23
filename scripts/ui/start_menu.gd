@@ -503,7 +503,7 @@ func _join_page() -> void:
 	port.value = int(nl.get("port", NetSession.DEFAULT_PORT))
 	prow.add_child(port)
 	_note("The host plays and saves the world; you join it as you are in their save.")
-	_note("Host address: the host's public IP over the internet, or their home network address (like 192.168.1.20) in the same house. A port typed after it (203.0.113.5:7777) is used instead of the Port box. The host's game opens UDP port %d on their router itself when the router allows it (UPnP); otherwise the host forwards it there." % NetSession.DEFAULT_PORT)
+	_note("Host address: the host's public IP over the internet, or their home network address in the same house. If a join finds no host, the message says what to check (and the field guide's co-op page explains ports).")
 	var ask := _note("")
 	ask.name = "JoinAsk"
 	ask.add_theme_color_override("font_color", UiStyle.TEXT)
