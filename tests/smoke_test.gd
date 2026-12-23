@@ -8816,6 +8816,8 @@ func _test_coop(site: Vector3i) -> void:
 	# main.gd draws the HUD for the local player, never a literal player 1 (a client would see the host's shelter).
 	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
 	check(not main_src.is_empty() and not main_src.contains("authority.players[1]"), "main.gd reads its own player (local_pid), never a literal player 1")
+	var start_src := FileAccess.get_file_as_string("res://scripts/core/world_start.gd")   # what main._start_world built (WorldStart, question 2202)
+	check(not start_src.is_empty() and not start_src.contains("authority.players[1]"), "WorldStart reads main's own player (local_pid), never a literal player 1")
 	print("-- co-op (M6 playtest)")
 	check(ReplicaAuthority.args_ok("request_swing", [{}]), "co-op: the host accepts a forwarded swing")
 	var unforwarded := []

@@ -61,7 +61,9 @@ static func world(m: Node, launch: Dictionary) -> void:
 	m.authority = authority
 	authority.setup(w, ents, m.clock)
 	authority.far_entities = launch["mode"] != "join"   # a client keeps its own copy of everything (FarEntities)
-	authority.feedback.connect(func(pid, text): if pid == m.local_pid: m.hud.message(text, 6.0))
+	authority.feedback.connect(func(pid, text):
+		if pid == m.local_pid:
+			m.hud.message(text, 6.0))
 	authority.player_respawned.connect(m._on_respawned)
 	authority.player_died.connect(m._on_died)
 	var spawn := find_spawn(w, ents)
@@ -180,7 +182,9 @@ static func panels(m: Node) -> void:
 	craft_picker.take_back.connect(func(id): m.authority.request_craft_take_back(m.local_pid, id))
 	var open_guide: Callable = m._open_guide
 	craft_picker.guide_requested.connect(func(page): open_guide.call(page, m.craft_picker.wp_id))
-	craft_picker.closed.connect(func(): if not m._menu_open: m.player.input_enabled = true)
+	craft_picker.closed.connect(func():
+		if not m._menu_open:
+			m.player.input_enabled = true)
 	craft_picker.preview_changed.connect(func(): m.player.set_outline_preview(m.craft_picker.preview()))
 	# Hold B: the emote wheel (co-op emotes, Emotes; Block).
 	var emote_wheel := EmoteWheel.new()
