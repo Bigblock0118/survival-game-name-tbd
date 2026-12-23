@@ -30,11 +30,11 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2015. **Should animals come to salt springs to lick the salt?**
       Deer, goats and sheep seek out salt licks, so springs could be good hunting spots.
       Options: (a) not now (recommended: it touches the animal AI, a branch of its own); (b) grazing animals drift toward a salt spring within a few hundred metres now and then.
-      Claude's suggestion, not decided.
+      **Answered by Block (2026-12-23, on a card): (b), grazing animals (deer, goats and sheep) within a few hundred metres sometimes drift to a salt spring, making it a hunting spot.** Not built yet (animal AI).
 
 2016. **Should salt be part of the diet?**
       Options: (a) no salt need (recommended: the meters already cover food, water and warmth); (b) salted food gives a small bonus to how filling or healing a meal is; (c) a salt need that drops with sweating and work.
-      Claude's suggestion, not decided.
+      **Answered by Block (2026-12-23, on a card): (b), salted food gives a small bonus to how filling or healing a meal is; no salt need.** Not built yet.
 
 2017. **Should brine also dry into salt in the sun?**
       Options: (a) no, boiling only (recommended: inland Neolithic salt was boiled, and it keeps one path); (b) a shallow clay dish of brine left in the sun in warm dry weather slowly leaves salt, with no fire.

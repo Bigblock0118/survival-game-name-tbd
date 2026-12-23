@@ -187,6 +187,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     Block approved the salt crust and salt icon previews (2026-12-22), and the pull request merged.
     Question 2014 answered (Block, 2026-12-23): the crust gives a little salt before pottery.
     First draft on main (pull request 604): scrape the crust with a flake or knife, with one portion per spring per game day; next step the playtest.
+    Decided by Block (2026-12-23), not built yet: grazing animals within a few hundred metres sometimes drift to a salt spring (question 2015), and salted food is a little more filling or healing, with no salt need (question 2016).
     See the remaining questions in `docs/questions/q2010-salt.md`.
 - **Casting moulds:** casting comes first, but no mould is planned.
   Open moulds carved in sandstone, then clay moulds fired in the pit; the mould's quality feeds the cast head's quality (both games cast into fired clay moulds).
