@@ -68,6 +68,8 @@ static func _water(c: HintCtx, t: Dictionary) -> Array:
 		wacts = [["Hold E", "Too salty to drink", false]]
 		if not wrmb.is_empty():
 			wacts.append(wrmb)
+		if not SaltSprings.brine_at(c.world, mc.x >> 1, mc.z >> 1):
+			return ["Sea", "Salt water: boil it down in a clay pot for salt", wacts]   # (question 2452)
 		return ["Salt spring", "Brine: boil it down in a clay pot for salt", wacts]
 	if not wrmb.is_empty():
 		wacts.append(wrmb)

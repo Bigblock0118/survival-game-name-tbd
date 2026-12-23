@@ -13,7 +13,11 @@ Open questions: `docs/questions/q3200-character-look.md`.
   - `beard`: `none`, `stubble`, `moustache`, `goatee`, `short`, `full`, `shaggy` (the long shaggy beard);
   - `eyes` (0 to 3: Dark brown, Brown, Blue, Green);
   - `height` (0 to 4, Short to Tall, a scale of 0.94 to 1.06 on the whole body; 2 is the old height) and `build` (`slim`, `average`, `stocky`, how broad the body and limbs are).
-- Height and build are looks only for now: eye height, reach, speed and carrying stay the same (question 3203).
+- Face shapes (Block, question 3202): four brows (straight, heavy, arched, thin), four noses (straight, small, broad, hooked) and four jaws (average, square, long chin, pointed chin), drawn by `PlayerFace` (`BROWS`, `NOSES`, `build_nose`, `build_jaw`); a square jaw or long chin moves the stubble and beard pieces that sit on it (`PlayerHair.build`'s `jaw_out` and `chin_down`).
+  Preview: `/mnt/project-files/previews/player/customization/face_shapes_v1.png`.
+- Height and build change play a little (Block, question 3203; `BodyBuild`, numbers in `data/classes.json` "body"): each height step from average reaches and sees from 4% further and higher or less, and gets hungry 2% faster or slower; stocky carries 8% more before a load slows it and is 5% hungrier, slim the reverse.
+  Reach is read by the player's aim (`Player._update_target`) and the authority's reach checks (`_in_reach`, setting things down), the eye by the camera and `GameAuthority._eye`, carrying by `load_speed_factor`, hunger by `PlayerSurvival`.
+  The creator spells it out under the Build row (`BodyBuild.lines`).
 - The body (male or female, Block, Q62) stays in `players[pid]["body"]`; the creator sets it with the look.
 - `PlayerLook.sanitize` cleans any look (numbers clamped, unknown names dropped); `PlayerLook.of(player)` folds the body in and fills the style from the body (short for male, long for female, the old hair).
 - With no look the body keeps the old look: medium skin, brown hair, dark brown eyes, no beard, average height and build.
@@ -38,6 +42,7 @@ Open questions: `docs/questions/q3200-character-look.md`.
 - `CharacterCreator` opens over the HUD the first time a player is in a world: a new world, a first co-op join, or a save from before looks (`PlayerLook.needs_choice`; `main.gd` after opening a world and after joining).
   It doesn't open for a one-life world that is over or a player who is out.
 - While it is open the player can't move and main ignores the game's keys; a game on your own waits (the tree is paused), a co-op world goes on.
+- While it is open the mouse is free for its buttons: start-up asks `main.mouse_for_play()`, which is visible while the creator is up, and the creator keeps the mouse visible each frame (Kyle, 2026-12-23: start-up's last line captured the mouse after the creator opened, so nothing on it could be clicked).
 - Layout (in the leather panel of the inventory, `HUD.panel_style`, with the heading font): the heading "Your character", one line saying the look stays for the rest of the world, the body in its starting clothes on the left (drag to turn), and the choices on the right (`LookPicker`):
   - **Figure**: Body (Male, Female), Height (arrows, with the name and the height through `Units.length`), Build (Slim, Average, Stocky);
   - **Face and hair**: Skin, Hair and Eyes as colour swatches with the chosen colour's name, Style and Beard as buttons.

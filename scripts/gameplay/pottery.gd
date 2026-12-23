@@ -398,7 +398,10 @@ static func set_in(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Str
 	if list.size() >= int(cfg()["max_in_pit"]):
 		return a._fail(pid, "There's no room for more pots in this pit (%d)." % int(cfg()["max_in_pit"]))
 	var piece := Inventory.remove(inv, addr, 1)
-	list.append({"stack": piece, "heat_h": 0.0, "cool_h": 0.0, "packed": false, "fired": ""})
+	var entry := {"stack": piece, "heat_h": 0.0, "cool_h": 0.0, "packed": false, "fired": ""}
+	if Classes.mult(a, pid, "firing_crack") != 1.0:
+		entry["crack_mult"] = Classes.mult(a, pid, "firing_crack")   # set in by a potter (Classes)
+	list.append(entry)
 	e["firing"] = list
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
@@ -438,6 +441,7 @@ static func crack_chance(p: Dictionary) -> float:
 	if bool(p.get("packed", false)):
 		ch *= float(c["packed_mult"])
 	ch *= BrickHearths.crack_mult(p)
+	ch *= float(p.get("crack_mult", 1.0))   # set in by a potter (Classes)
 	ch *= 1.0 - float(c["quality_cut"]) * clampf(float(st.get("q", 50.0)), 0.0, 100.0) / 100.0
 	return clampf(ch, float(c["min_crack"]), float(c["max_crack"]))
 

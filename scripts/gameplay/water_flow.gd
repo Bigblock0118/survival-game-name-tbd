@@ -18,6 +18,23 @@ extends RefCounted
 ## Numbers: data/survival.json "water" (fill_minutes, max_fills_per_step).
 
 const SIDES: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
+## Time a frame spends looking at edited blocks (`note_edits`). A beaver
+## pond filling (a hundred blocks of water at once) took 10 to 18 ms in one
+## frame on the cloud machine; the rest waits, in order, for the next frame
+## (the spike pass, asked for by Block, 2026-12-23).
+const EDIT_BUDGET_US := 1500
+## Edits looked at between clock checks.
+const EDIT_SLICE := 16
+## Edited blocks still to look at: [[edits, game hour they fill], ...] in
+## authority meta (never saved, like the edit log they come from).
+const PENDING_META := "flow_pending_edits"
+const BUDGET_META := "flow_edit_budget_us"
+
+
+## Set the authority's budget for `note_edits` (below 0: every edit at once,
+## as the smoke test's shared world wants).
+static func set_budget_us(a: GameAuthority, us: int) -> void:
+	a.set_meta(BUDGET_META, us)
 
 
 ## True when water would flow into block `b`: some of it is open (a whole
@@ -87,16 +104,42 @@ static func wet_cells(world: VoxelWorld, b: Vector3i) -> int:
 
 
 ## Look at every block edited since the last step (and its neighbours) and
-## queue the ones water will flow into.
-static func note_edits(a: GameAuthority) -> void:
-	var due := a.clock.hours + float(GameData.survival_cfg("water")["fill_minutes"]) / 60.0
+## queue the ones water will flow into, until `budget_us` has gone (below 0:
+## all of them; left out, the authority's budget, else EDIT_BUDGET_US). The
+## rest wait in order for the next call, keeping the game hour they fill at.
+static func note_edits(a: GameAuthority, budget_us: int = -2) -> void:
+	if budget_us == -2:
+		budget_us = int(a.get_meta(BUDGET_META)) if a.has_meta(BUDGET_META) else EDIT_BUDGET_US
+	var q: Array = a.get_meta(PENDING_META) if a.has_meta(PENDING_META) else []
 	var edits := a.world.take_edits()
-	Dams.note(a, edits)   # dams across running water (Block chose real pools)
-	for b in edits:
-		_consider(a, b, due)
-		_consider(a, b + Vector3i(0, -1, 0), due)
-		for d in SIDES:
-			_consider(a, b + d, due)
+	if not edits.is_empty():
+		q.append([edits, a.clock.hours + float(GameData.survival_cfg("water")["fill_minutes"]) / 60.0, 0])
+	if q.is_empty():
+		return
+	var t0 := Time.get_ticks_usec()
+	while not q.is_empty():
+		var batch: Array = q[0]
+		var list: Array = batch[0]
+		var due := float(batch[1])
+		var i := int(batch[2])
+		var j := list.size() if budget_us < 0 else mini(list.size(), i + EDIT_SLICE)
+		var part := list.slice(i, j)
+		Dams.note(a, part)   # dams across running water (Block chose real pools)
+		for b in part:
+			_consider(a, b, due)
+			_consider(a, b + Vector3i(0, -1, 0), due)
+			for d in SIDES:
+				_consider(a, b + d, due)
+		if j >= list.size():
+			q.remove_at(0)
+		else:
+			batch[2] = j
+		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
+			break
+	if q.is_empty():
+		a.remove_meta(PENDING_META)
+	else:
+		a.set_meta(PENDING_META, q)
 
 
 ## A block whose look would read a chunk column not filled yet is queued
@@ -195,6 +238,12 @@ static func drain_stranded(world: VoxelWorld, chunk_coords: Array) -> int:
 	if not world.has_column_data():
 		return 0
 	var done := {}
+	# Blocks of patches kept: a later patch that reaches one joins it and is
+	# kept too. A kept patch stops looking once it finds fed water, so blocks
+	# it had queued are in `done` without being followed; without this a
+	# bank half block beside one of them was cut off from the pond and
+	# drained (a new beaver pond's edge, at every load).
+	var kept := {}
 	var changed := 0
 	for cc in chunk_coords:
 		var cv: Vector3i = cc
@@ -224,6 +273,9 @@ static func drain_stranded(world: VoxelWorld, chunk_coords: Array) -> int:
 					if d.y == 0 and not banked:
 						var qs := world.water_surface(q.x, q.z)
 						banked = qs >= 0 and qs < p.y
+					if kept.has(q):
+						keep = true
+						break
 					if done.has(q) or not world.in_map_xz(q.x, q.z):
 						continue
 					if not world.filled.has(Vector2i(q.x >> 4, q.z >> 4)):
@@ -234,7 +286,11 @@ static func drain_stranded(world: VoxelWorld, chunk_coords: Array) -> int:
 						patch.append(q)
 				if keep:
 					break
-			if keep or not banked:
+			if keep:
+				for p in patch:
+					kept[p] = true
+				continue
+			if not banked:
 				continue   # a pond the player dug and closed off keeps its water
 			for p in patch:
 				if world.get_block(p.x, p.y, p.z) == VoxelDefs.WATER:

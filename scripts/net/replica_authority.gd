@@ -16,6 +16,7 @@ const FORWARDED := {
 	"request_climb": [TYPE_BOOL],
 	"request_land": [TYPE_FLOAT, TYPE_VECTOR3],
 	"request_emote": [TYPE_STRING],
+	"request_chat": [TYPE_STRING],
 	"request_swing": [TYPE_DICTIONARY],
 	"request_throw": [TYPE_VECTOR3],
 	"request_thrust": [TYPE_VECTOR3],
@@ -24,6 +25,7 @@ const FORWARDED := {
 	"request_take_up": [TYPE_DICTIONARY],
 	"request_make_camp": [TYPE_VECTOR3I],
 	"request_woodpile_take": [TYPE_INT, TYPE_INT, TYPE_STRING, TYPE_INT],
+	"request_trade": [TYPE_INT, TYPE_ARRAY, TYPE_ARRAY],
 	"request_place": [TYPE_STRING, TYPE_DICTIONARY],
 	"request_drop": [TYPE_STRING, TYPE_INT, TYPE_VECTOR3],
 	"request_move": [TYPE_STRING, TYPE_STRING, TYPE_INT],
@@ -133,6 +135,12 @@ func request_emote(_pid: int, emote: String) -> Dictionary:
 	return _send("request_emote", [emote], {"action": "emote", "emote": emote})
 
 
+## The line is shown when the host sends it back to everyone (Chat), so
+## every player sees the lines in the same order.
+func request_chat(_pid: int, text: String) -> Dictionary:
+	return _send("request_chat", [text])
+
+
 func request_set_body(_pid: int, body: String) -> Dictionary:
 	return _send("request_set_body", [body])
 
@@ -167,6 +175,10 @@ func request_take_up(_pid: int, target: Dictionary) -> Dictionary:
 
 func request_woodpile_take(_pid: int, id: int, index: int, selection: String, count: int) -> Dictionary:
 	return _send("request_woodpile_take", [id, index, selection, count])
+
+
+func request_trade(_pid: int, id: int, give: Array, take: Array) -> Dictionary:
+	return _send("request_trade", [id, give, take])
 
 
 func request_place(_pid: int, addr: String, target: Dictionary) -> Dictionary:

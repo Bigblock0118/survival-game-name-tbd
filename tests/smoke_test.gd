@@ -281,6 +281,7 @@ func _steps() -> Array:
 		["smoke_teaching", func() -> void: load("res://tests/smoke_teaching.gd").run(self)],
 		["smoke_carvings_clues", func() -> void: load("res://tests/smoke_carvings_clues.gd").run(self)],
 		["smoke_cave_camps", func() -> void: load("res://tests/smoke_cave_camps.gd").run(self)],
+		["smoke_old_sites", func() -> void: load("res://tests/smoke_old_sites.gd").run(self)],
 		["test_m41_hides", func() -> void: _test_m41_hides(_find_flat_site(330, 240))],
 		["test_m41_tool_forms", func() -> void: _test_m41_tool_forms(_find_flat_site(334, 232))],
 		["test_m41_bone_working", func() -> void: _test_m41_bone_working(_find_flat_site(346, 244))],
@@ -319,6 +320,7 @@ func _steps() -> Array:
 		["smoke_map_slot", func() -> void: load("res://tests/smoke_map_slot.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_map_coverage", func() -> void: load("res://tests/smoke_map_coverage.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
+		["smoke_sea", func() -> void: load("res://tests/smoke_sea.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
 		["smoke_lag_pass", func() -> void: load("res://tests/smoke_lag_pass.gd").run(self, _find_flat_site(420, 300))],
 		["smoke_frame_budget", func() -> void: load("res://tests/smoke_frame_budget.gd").run(self)],
@@ -359,6 +361,7 @@ func _steps() -> Array:
 		["smoke_typed_shared", func() -> void: load("res://tests/smoke_typed_shared.gd").run(self)],
 		["smoke_animal_ai2", func() -> void: load("res://tests/smoke_animal_ai2.gd").run(self, _find_flat_site(100, 470))],
 		["smoke_wild_stocks", func() -> void: load("res://tests/smoke_wild_stocks.gd").run(self, _find_flat_site(160, 470))],
+		["smoke_settlements", func() -> void: load("res://tests/smoke_settlements.gd").run(self)],
 		["smoke_lights", func() -> void: load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))],
 		["smoke_held_light_shadows", func() -> void: load("res://tests/smoke_held_light_shadows.gd").run(self)],
 		["smoke_guide", func() -> void: load("res://tests/smoke_guide.gd").run(self)],
@@ -416,6 +419,7 @@ func _steps() -> Array:
 		["smoke_wind", func() -> void: load("res://tests/smoke_wind.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_local_weather", func() -> void: load("res://tests/smoke_local_weather.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_winter", func() -> void: load("res://tests/smoke_winter.gd").run(self, _find_flat_site(460, 320))],
+		["smoke_mountain_snow", func() -> void: load("res://tests/smoke_mountain_snow.gd").run(self)],
 		["smoke_season_look", func() -> void: load("res://tests/smoke_season_look.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_pottery", func() -> void: load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))],
 		["smoke_pottery_answers", func() -> void: load("res://tests/smoke_pottery_answers.gd").run(self, _find_flat_site(280, 200))],
@@ -466,6 +470,7 @@ func _steps() -> Array:
 		["smoke_woodpile_bulk", func() -> void: load("res://tests/smoke_woodpile_bulk.gd").run(self, _find_flat_site(372, 156))],
 		["smoke_lightning", func() -> void: load("res://tests/smoke_lightning.gd").run(self, _find_flat_site(380, 180))],
 		["smoke_lightning_fires", func() -> void: load("res://tests/smoke_lightning.gd").run_fires(self, _find_flat_site(380, 180))],
+		["smoke_spike_pass", func() -> void: load("res://tests/smoke_spike_pass.gd").run(self, main_site)],
 		["smoke_water_carriers", func() -> void: load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))],
 		["smoke_sap", func() -> void: load("res://tests/smoke_sap.gd").run(self, _find_flat_site(150, 200))],
 		["smoke_liquids_paint", func() -> void: load("res://tests/smoke_liquids_paint.gd").run(self, _find_flat_site(180, 230))],
@@ -519,6 +524,7 @@ func _steps() -> Array:
 		["smoke_coop_invite", func() -> void: load("res://tests/smoke_coop_invite.gd").run(self)],
 		["smoke_craft_choices", func() -> void: load("res://tests/smoke_craft_choices.gd").run(self, _find_flat_site(430, 160))],
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
+		["smoke_chat", func() -> void: load("res://tests/smoke_chat.gd").run(self)],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
 		["smoke_widescreen", func() -> void: load("res://tests/smoke_widescreen.gd").run(self)],
 		["smoke_loading_screen", func() -> void: load("res://tests/smoke_loading_screen.gd").run(self)],
@@ -534,6 +540,7 @@ func _steps() -> Array:
 		["smoke_review_answers", func() -> void: load("res://tests/smoke_review_answers.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_player_look", func() -> void: load("res://tests/smoke_player_look.gd").run(self)],
 		["smoke_character_look", func() -> void: load("res://tests/smoke_character_look.gd").run(self)],
+		["smoke_classes", func() -> void: load("res://tests/smoke_classes.gd").run(self)],
 		["smoke_hitches", func() -> void: load("res://tests/smoke_hitches.gd").run(self, _find_flat_site(420, 300))],
 		["smoke_gen_fingerprint", func() -> void: load("res://tests/smoke_gen_fingerprint.gd").run(self)],
 	]
@@ -1025,9 +1032,12 @@ func _setup_authority() -> void:
 	root.add_child(authority)
 	authority.setup(world, entities, clock)
 	authority.wildlife = false   # animals spawn only where a test asks (M4.1)
+	authority.people = false   # the bands' people come out only where a test asks (tests/smoke_settlements.gd)
 	authority.fire_spread = false   # fires spread only where a test asks (tests/smoke_fire_spread.gd)
 	FireSpread.set_budget_us(authority, 0)   # a minute's spread rolls at once here; smoke_review_answers checks the frame budget
 	Dams.set_budget_us(authority, -1)   # beaver ponds fill at once here; smoke_beaver_dams checks the frame budget
+	FloatingItems.set_budget_us(authority, -1)   # every item looked at, at each step, here
+	WaterFlow.set_budget_us(authority, -1)   # every edit looked at once here; smoke_spike_pass checks the budget
 	Climate.set_fixed(true)   # seasons and weather only where a test asks (tests/smoke_weather.gd)
 	authority.now_ms = func() -> int: return fake_ms[0]
 	authority.add_player(1, Vector3.ZERO)

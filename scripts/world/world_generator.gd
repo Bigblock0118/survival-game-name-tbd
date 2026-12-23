@@ -41,6 +41,15 @@ const RIVER_VALLEY := 26.0
 # so the ground ends on a half block at the water before the full bank.
 const BANK_TAPER := 2.5
 const BANK_DIP := 0.5
+# Where the land beside water lies lower than the water (a pond or reach on a
+# slope), the bank is a low earth rise: level for BANK_FLAT metres from the
+# water's edge, then falling BANK_FALL metres a metre until it meets the
+# slope, at most BANK_REACH metres beyond the valley (asked for by Kyle,
+# 2026-12-23: the bank stood level to the valley's edge and ended in a sheer
+# dirt wall).
+const BANK_FLAT := 3.0
+const BANK_FALL := 1.0 / 3.0
+const BANK_REACH := 24.0
 # The outermost ring of every river, stream, pond and lake, columns whose
 # centre is within SHALLOW_RING metres of the water's edge, is only
 # SHALLOW_DEPTH deep: a half block on the bed with water over it, so the bank
@@ -77,6 +86,14 @@ const PLUNGE_MAX := 2.5
 const PLUNGE_OFF := 2.5
 const PLUNGE_R := 3.5
 const MARSH_M := 6.0
+const SEA_DEEP := 6.0             # the sea's depth away from the shore, metres
+const SEA_SHELF := 220.0          # and how far out it reaches that
+const SEA_HOLE := 6.0             # deeps: this much deeper again in places far out (Kyle, 2026-12-23; the bed stays 2 m over bedrock)
+const SEA_HOLE_FROM := 140.0      # deeps start this far from the shore
+const SEA_HOLE_FULL := 320.0      # and can reach their full depth from here
+const BEACH_M := 11.0             # a sand beach this wide along the shore
+const BEACH_VARY := 6.0           # give or take this
+const BEACH_RISE := 3.0           # and only on ground this far above the sea or less
 const LAKE_MIN := 20.0            # ponds wider than this are lakes (pond_r)
 const LAKE_LOBE := 0.25             # marsh plants grow this far beyond a pond's edge
 ## The first outcrop is the original one (tests and saves know it). These are
@@ -279,6 +296,12 @@ static func hill_mask(x: float, z: float, hills: FastNoiseLite) -> float:
 	return smoothstep(0.08, 0.42, hills.get_noise_2d(x, z))
 
 
+## The lowest the ground may lie `d` metres from the edge of water whose
+## full bank stands at `fl` (see BANK_FLAT).
+static func bank_floor(fl: float, d: float) -> float:
+	return fl - maxf(0.0, d - BANK_FLAT) * BANK_FALL
+
+
 ## Ground height before valleys, ponds and outcrops are cut in. t: how far
 ## the land is raised there (`Basins.tilt_at`, 0 over the first map). The
 ## mountain ranges (`Mountains`, Block, question 3220) are in it, whole:
@@ -369,6 +392,9 @@ func run(threaded: bool, all_regions := true) -> void:
 	world.generated_cols = {}
 	world.set_meta(Camps.META, [])
 	world.set_meta(CaveCamps.META, [])
+	OldSites.reset(world)
+	world.set_meta(SettlementSites.META, [])
+	world.set_meta(SettlementSites.LEAN_META, [])
 	_reset_network()
 	_place_noises = _noises()
 	_stats = {"terrain_ms": 0.0, "features_ms": (Time.get_ticks_usec() - t0) / 1000.0}
@@ -646,6 +672,19 @@ func _finish_job() -> Array:
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
 			(by_col[cc] as Array).append(e)
+	# Old work sites that teach a technique (Block, question 2212), after those.
+	for e in OldSites.place_region(self, r, _job["trees"]):
+		var p: Vector3 = e["pos"]
+		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
+		if by_col.has(cc):
+			(by_col[cc] as Array).append(e)
+	# Stone Age band camps (settlements, first test version; Block,
+	# 2026-12-23): their fire pits, after every other camp.
+	for e in SettlementSites.place_region(self, r, _job["trees"]):
+		var p: Vector3 = e["pos"]
+		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
+		if by_col.has(cc):
+			(by_col[cc] as Array).append(e)
 	var out: Array = []
 	var base := world.generated_entities.size()
 	for cc in order:
@@ -855,7 +894,7 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 			springs.append(p0)
 	for b in _basins_near(r):
 		var lk: Vector4 = _basin(b)["lake"]
-		if rr.has_point(Vector2(lk.x, lk.y)):
+		if rr.has_point(Vector2(lk.x, lk.y)) and not _basin(b)["sea"]:   # a sea basin has no lake (its sea is no pond)
 			out.append(lk)
 			springs.append(Vector2(lk.x, lk.y))
 	# The region's salt spring (SaltSprings): a small pool on its fault.
@@ -885,7 +924,7 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 				for sp in springs:
 					if sp.distance_to(Vector2(px, pz)) < rad + 20.0:
 						clash = true
-				if _lake_dist(px, pz) < rad + 24.0:
+				if _lake_dist(px, pz) < rad + 24.0 or Basins.sea_dist_at(px, pz, seed) < rad + Basins.SEA_COAST:
 					clash = true
 				for p in out:
 					if Vector2(p.x, p.y).distance_to(Vector2(px, pz)) < p.z + rad + 12.0:
@@ -1296,6 +1335,7 @@ func _column_data(i: int) -> void:
 	var seg_b := PackedVector2Array()
 	var seg_la := PackedInt32Array()
 	var seg_lb := PackedInt32Array()
+	var seg_hw := PackedFloat32Array()   # half width per segment: a river widens into the sea (Basins "mouth")
 	var bf_pos := PackedVector2Array()
 	var bf_dir := PackedVector2Array()
 	var bf_hw := PackedFloat32Array()
@@ -1309,10 +1349,10 @@ func _column_data(i: int) -> void:
 		for ch in _net_chan.get(reg, []):
 			var vw0 := float(ch["valley"])
 			var gap_r := Mountains.RIVER_GAP if int(ch["kind"]) == Basins.RIVER else Mountains.STREAM_GAP
-			var cr := crect.grow(vw0 + 1.0 + (Mountains.RIVER_GAP if mtn_col else 0.0))
+			var cr := crect.grow(vw0 + 1.0 + maxf(BANK_REACH, Mountains.RIVER_GAP if mtn_col else 0.0))
 			if not (ch["rect"] as Rect2).intersects(cr):
 				continue
-			var crn := crect.grow(vw0 + 1.0)
+			var crn := crect.grow(vw0 + BANK_REACH + 1.0)
 			var pts: PackedVector2Array = ch["pts"]
 			var lev: PackedInt32Array = ch["lev"]
 			var first := seg_a.size()
@@ -1332,6 +1372,11 @@ func _column_data(i: int) -> void:
 				seg_b.append(b)
 				seg_la.append(lev[pi])
 				seg_lb.append(lev[pi + 1])
+				var shw: float = float(ch["hw"])
+				if ch.has("mouth"):
+					var left := float(pts.size() - 2 - pi) * Basins.STEP
+					shw *= lerpf(Basins.MOUTH_WIDE, 1.0, smoothstep(0.0, Basins.MOUTH_M, left))
+				seg_hw.append(shw)
 			# Of the far segments, only those that can be nearest to some
 			# spot of this chunk column (within its half diagonal, twice).
 			for pi in far:
@@ -1354,6 +1399,10 @@ func _column_data(i: int) -> void:
 				bf_hw.append(float(f["hw"]))
 	var nch := c_seg0.size()
 	c_seg0.append(seg_a.size())
+	# The sea near this chunk column (Basins.seas_for; empty inland).
+	var seas := PackedVector4Array()
+	if not strip:
+		seas = Basins.seas_for(crect, sd)
 	# The volcanic field of this column's geology region (a chunk column never
 	# straddles one), with its own strata noise (Geology.volcanic).
 	var vent := Geology.vent_of(floori(cx * 16.0 / Geology.REGION), floori(cz * 16.0 / Geology.REGION), sd)
@@ -1444,10 +1493,10 @@ func _column_data(i: int) -> void:
 			# How much of the mountains' rise is left here: they fall away
 			# toward every river, stream and pond (Mountains.gap).
 			var gap := Mountains.gap(dr, RIVER_VALLEY, Mountains.RIVER_GAP)
-			if dr < RIVER_VALLEY:
+			if dr < RIVER_VALLEY + BANK_REACH:
 				var t := smoothstep(RIVER_HALF_WIDTH, RIVER_VALLEY, dr)
 				var fl := rl + 1.0 - BANK_DIP * (1.0 - smoothstep(RIVER_HALF_WIDTH, RIVER_HALF_WIDTH + BANK_TAPER, dr))
-				fh = maxf(lerpf(fl, fh, t), fl)
+				fh = maxf(lerpf(fl, fh, t), WorldGenerator.bank_floor(fl, dr - RIVER_HALF_WIDTH))
 			wd = dr - RIVER_HALF_WIDTH + STREAM_HALF_WIDTH
 			if dr < RIVER_HALF_WIDTH:
 				ch_kind = 1
@@ -1472,10 +1521,10 @@ func _column_data(i: int) -> void:
 				var sl: int = s_lv[si][x - s_lo[si]]
 				var ds := absf(float(z) - stream_z(x, s_z0[si], s_ph[si], streamn))
 				gap = minf(gap, Mountains.gap(ds, VALLEY_HALF_WIDTH, Mountains.STREAM_GAP))
-				if ds < VALLEY_HALF_WIDTH:
+				if ds < VALLEY_HALF_WIDTH + BANK_REACH:
 					var t := smoothstep(STREAM_HALF_WIDTH, VALLEY_HALF_WIDTH, ds)
 					var fl := sl + 1.0 - BANK_DIP * (1.0 - smoothstep(STREAM_HALF_WIDTH, STREAM_HALF_WIDTH + BANK_TAPER, ds))
-					fh = maxf(lerpf(fl, fh, t), fl)
+					fh = maxf(lerpf(fl, fh, t), WorldGenerator.bank_floor(fl, ds - STREAM_HALF_WIDTH))
 				wd = minf(wd, ds)
 				if ds < STREAM_HALF_WIDTH and ch_kind == 0:
 					ch_kind = 2
@@ -1495,11 +1544,13 @@ func _column_data(i: int) -> void:
 			var pc := Vector2(x + 0.5, z + 0.5)
 			var curtain := -1   # a waterfall's sheet: water up to the fall's top just below its lip
 			var pool_extra := 0.0   # a waterfall's plunge pool: metres deeper than the channel's own bed
+			var keep := -INF   # the banks of the channels and ponds here: the coast doesn't pull the ground below them
 			for ci in nch:
 				var best := INF
 				var bl := 0
 				var bdir := Vector2.ZERO
 				var bcurt := -1
+				var bhw := c_hw[ci]
 				var fall_bank := -1   # the fall's top, for banks beside a waterfall's sheet
 				var plunge := 0.0     # metres the bed is scoured deeper here, in a fall's plunge pool
 				for si in range(c_seg0[ci], c_seg0[ci + 1]):
@@ -1518,16 +1569,19 @@ func _column_data(i: int) -> void:
 						best = dd
 						bl = seg_la[si] if t < 0.5 else seg_lb[si]
 						bdir = ab
+						bhw = seg_hw[si]
 						# Just below a waterfall's lip (Basins "falls"), the water
 						# stands to the top of the fall, a sheet over the drop.
 						bcurt = seg_la[si] if seg_la[si] - seg_lb[si] >= 3 and t >= 0.5 and (t - 0.5) * ab.length() <= 1.0 else -1
-				var hw := c_hw[ci]
+				var hw := bhw
 				var vw := c_valley[ci]
 				gap = minf(gap, Mountains.gap(best, vw, Mountains.RIVER_GAP if c_kind[ci] == 1 else Mountains.STREAM_GAP))
-				if best < vw:
+				if best < vw + BANK_REACH:
 					var t := smoothstep(hw, vw, best)
 					var fl := maxi(bl, fall_bank) + 1.0 - BANK_DIP * (1.0 - smoothstep(hw, hw + BANK_TAPER, best))
-					fh = maxf(lerpf(fl, fh, t), fl)
+					var low := WorldGenerator.bank_floor(fl, best - hw)
+					fh = maxf(lerpf(fl, fh, t), low)
+					keep = maxf(keep, low)
 				wd = minf(wd, best - hw + STREAM_HALF_WIDTH)
 				var ford_here := false
 				if c_kind[ci] == 1:
@@ -1566,12 +1620,14 @@ func _column_data(i: int) -> void:
 				# pools too), so marsh and other placement read it right.
 				wd = minf(wd, (dp - 1.0) * pr + STREAM_HALF_WIDTH)
 				gap = minf(gap, Mountains.gap(dp * pr, 2.0 * pr, Mountains.pond_gap(pr)))
-				if dp > 2.0:
+				if (dp - 2.0) * pr > BANK_REACH:
 					continue
 				var pl := int(p.w)
 				var t := smoothstep(1.0, 2.0, dp)
 				var fl := pl + 1.0 - BANK_DIP * (1.0 - smoothstep(0.0, BANK_TAPER, (dp - 1.0) * pr))
-				fh = maxf(lerpf(fl, fh, t), fl)
+				var low := WorldGenerator.bank_floor(fl, (dp - 1.0) * pr)
+				fh = maxf(lerpf(fl, fh, t), low)
+				keep = maxf(keep, low)
 				if dp < 1.0 and ch_kind == 0:
 					ch_kind = 3
 					ch_level = pl
@@ -1591,6 +1647,31 @@ func _column_data(i: int) -> void:
 						soil = 0
 					elif Mountains.above_tree_line(fh, wob):
 						soil = mini(soil, 1)
+			# The sea (Kyle, questions 2450 and 2452): the land comes down to
+			# its shore, a beach along it, salt water out from it, deepening.
+			var beach := false
+			if not seas.is_empty():
+				var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, sd)
+				wd = minf(wd, sdist + STREAM_HALF_WIDTH)
+				if sdist < Basins.SEA_COAST:
+					var st := smoothstep(0.0, Basins.SEA_COAST, sdist)
+					var sfl := Basins.SEA_LEVEL + 1.0 - BANK_DIP * (1.0 - smoothstep(0.0, BANK_TAPER, sdist))
+					fh = maxf(maxf(lerpf(sfl, fh, st * st), sfl), keep)
+					if sdist < 0.0:
+						var sdeep := lerpf(1.0, SEA_DEEP, smoothstep(0.0, SEA_SHELF, -sdist))
+						if -sdist > SEA_HOLE_FROM:
+							sdeep += SEA_HOLE * smoothstep(0.05, 0.45, bedn.get_noise_2d(x * 0.04 + 300.0, z * 0.04)) * smoothstep(SEA_HOLE_FROM, SEA_HOLE_FULL, -sdist)
+						if -sdist <= SHALLOW_RING:
+							sdeep = SHALLOW_DEPTH
+						if ch_kind == 0 or (ch_level <= Basins.SEA_LEVEL and sdeep > ch_depth):
+							ch_kind = 4
+							ch_level = Basins.SEA_LEVEL
+							ch_depth = sdeep
+							flow = Vector2.ZERO
+							curtain = -1
+							pool_extra = 0.0
+					elif ch_kind == 0 and sdist < BEACH_M + bedn.get_noise_2d(x * 0.3, z * 0.3) * BEACH_VARY and fh < Basins.SEA_LEVEL + BEACH_RISE:
+						beach = true
 			var h := int(round(fh))
 			var water_top := -1
 			var bed_half := false
@@ -1609,12 +1690,14 @@ func _column_data(i: int) -> void:
 				# Half-metre steps on the bed too (Block, question 192): a depth
 				# of k + 0.5 m ends on a half block with water in its upper half.
 				# A fall's plunge pool goes deeper than the usual 3 m at most.
-				var d2 := clampi(int(round(ch_depth * 2.0)), 1, 6) + int(round(pool_extra * 2.0))
+				var d2 := clampi(int(round(ch_depth * 2.0)), 1, int((SEA_DEEP + SEA_HOLE) * 2.0) if ch_kind == 4 else 6) + int(round(pool_extra * 2.0))
 				h = ch_level - (d2 >> 1)
 				bed_half = (d2 & 1) == 1
 				water_top = maxi(ch_level, curtain)
 				if ch_kind == 3:
 					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > -0.1 else VoxelDefs.SAND
+				elif ch_kind == 4:
+					surface = VoxelDefs.SAND if bedn.get_noise_2d(x * 0.5, z * 0.5) > -0.45 else VoxelDefs.GRAVEL
 				elif ch_kind == 1 and (at_ford or bford or pool_extra >= 0.5):
 					surface = VoxelDefs.GRAVEL   # (a plunge pool's bed is scoured to gravel)
 				else:
@@ -1623,6 +1706,11 @@ func _column_data(i: int) -> void:
 				soil = 2
 			elif bar:
 				pass
+			elif beach:
+				if soil > 0:
+					surface = VoxelDefs.SAND
+					sub = VoxelDefs.SAND
+					soil = 3
 			elif wd < 6.0 and clayn.get_noise_2d(x, z) > -0.25:
 				surface = VoxelDefs.CLAY
 				sub = VoxelDefs.CLAY

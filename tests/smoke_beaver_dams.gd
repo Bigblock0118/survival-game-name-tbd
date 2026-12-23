@@ -48,6 +48,7 @@ static func run(t) -> void:
 	t.check(pool >= 0 and int(a.dams[pool]["level"]) == top and w.get_block(seed.x, top, seed.y) == VoxelDefs.WATER,
 		"the pond behind it stands at the dam's top (%d -> %d)" % [level, int(a.dams[pool]["level"]) if pool >= 0 else -1])
 	t.check(pool >= 0 and not (a.dams[pool]["spill"] as Array).is_empty(), "and spills over it")
+	_pond_edges_kept(t, a, w)
 	t.check(BeaverDams.lodge_near(w, lodge + Vector3(20, 0, 0), 40.0) != null and BeaverDams.lodge_near(w, lodge + Vector3(500, 0, 0), 40.0) == null,
 		"beavers find a lodge only near it")
 	t.check(bool(Animals.spec("beaver").get("near_lodge", false)), "beavers spawn around their lodge")
@@ -157,3 +158,53 @@ static func run(t) -> void:
 	t.check(pending and frames > 0 and pool2 >= 0 and int(a.dams[pool2]["level"]) == top and not (a.dams[pool2]["spill"] as Array).is_empty(),
 		"a new beaver pond fills a step a frame and stands at the dam's top as when filled at once (%d frames)" % frames)
 	w.dam_seeds.append_array(seeds_now)
+
+
+## A beaver pond standing a layer over its stream fills the open upper half
+## of the bank's half blocks at its edge (WaterFlow, as a fresh world does in
+## its first game minutes). Loading a save must keep that water: the pond
+## feeds it. Before, `WaterFlow.drain_stranded` cut some of those blocks off
+## from the pond and took them at every load, so a save never loaded back as
+## it was (code review, 2026-12-23, question 3410).
+static func _pond_edges_kept(t, a: GameAuthority, w: VoxelWorld) -> void:
+	var filled: Array[Vector3i] = []
+	var wet: Array[Vector3i] = []
+	var chunks := {}
+	for id in a.dams:
+		var d: Dictionary = a.dams[id]
+		var y := int(d["level"])
+		var cols: Dictionary = d["cols"]
+		var near: Array[Vector3i] = []
+		for c in cols:
+			var cv: Vector2i = c
+			for dx in range(-6, 7):
+				for dz in range(-6, 7):
+					var b := Vector3i(cv.x + dx, y, cv.y + dz)
+					if not near.has(b) and w.filled.has(Vector2i(b.x >> 4, b.z >> 4)) and w.is_half_block(b.x, b.y, b.z):
+						near.append(b)
+		# A few passes, so water runs along a row of half blocks as it does in play.
+		for i in 12:
+			var any := false
+			for b in near:
+				var before := WaterFlow._wet(w, b)
+				if WaterFlow.fill(w, b) and not before:
+					filled.append(b)
+					any = true
+			if not any:
+				break
+		# Wet already (an earlier step's water flow filled it) counts too.
+		for b in near:
+			if WaterFlow._wet(w, b):
+				wet.append(b)
+				chunks[Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)] = true
+	var n := WaterFlow.drain_stranded(w, chunks.keys())
+	t.check(not wet.is_empty() and n == 0,
+		"water a beaver pond lets into the bank's half blocks stays when the world loads (%d blocks wet, %d taken)" % [wet.size(), n])
+	for b in filled:
+		for ci in 8:
+			var mx := b.x * 2 + (ci & 1)
+			var my := b.y * 2 + (ci >> 2)
+			var mz := b.z * 2 + ((ci >> 1) & 1)
+			if w.get_micro(mx, my, mz) == VoxelDefs.WATER:
+				w.set_micro(mx, my, mz, VoxelDefs.AIR)
+	w.take_edits()
