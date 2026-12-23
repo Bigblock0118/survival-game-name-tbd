@@ -82,6 +82,6 @@ Finding one writes its step in the journal and unlocks its hint.
   Question 3401 answered (c): the hints stay as they are, and a site is also marked on a map you carry.
 - **Old work sites on the map (Block, question 3401 c): first draft on branch `claude/project-thread-h7ptw3` (pull request 650).**
   Walking up to a site marks it on every map you carry whose marked page covers it, once per map, with an "Old work site" sign named for the kind ("Old charcoal mound"), not counted against the page's sign cap (`Maps.mark_place`, `OldSites.step`).
-  Open questions 3590 and 3591 (`docs/questions/q3590-old-sites-on-maps.md`): one sign for every kind or one each, and whether a blank map gets a page laid for the site.
+  Open questions 3790 and 3791 (`docs/questions/q3790-old-sites-on-maps.md`): one sign for every kind or one each, and whether a blank map gets a page laid for the site.
   Waits on: review and CI.
 (From the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`.)
