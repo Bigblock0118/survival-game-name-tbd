@@ -179,6 +179,14 @@
 		"spring_range_m": 1.0,
 		"neap_range_m": 0.5
 	},
+	"summer_heat": {
+		"_about": "Summer heat (Block, question 3533 (b), 2026-12-23: summer only spoils food faster and dries wet things, using systems already built; SummerHeat). No heat meter: the body is untouched. sun_c is how many degrees the sun adds to a thing lying out in it at solar noon under a clear sky, sun_winter_c at midwinter rising to sun_summer_c at midsummer, scaled by the height of the day's sun (Calendar.daylight) and cut by cloud (times 1 - cloud). Food lying out in the open spoils at the air plus that heat (Spoilage.temp_mult), in place of the old flat sun_mult. Things set out to dry (woodpiles, peat stacks, cut grass, drying racks, greenware and mud bricks, clothes racks, a clay oven's cob, a wet player in the open) dry faster in warm air: 1 + dry_per_c for each degree of the air (plus the sun, out in it) above dry_from_c, at most 1 + dry_max_add; cooler than dry_from_c changes nothing. A wet player in the open also counts the sun's heat as felt warmth for drying. Off in a fixed climate (tests). First-draft numbers.",
+		"sun_winter_c": 3.0,
+		"sun_summer_c": 12.0,
+		"dry_from_c": 15.0,
+		"dry_per_c": 0.06,
+		"dry_max_add": 1.0
+	},
 	"winter": {
 		"_about": "Lying snow and ice (Block, question 200; first draft). Worked out hour by hour from the weather and air temperature since the last midsummer (no snow or ice then), per degree of latitude, so nothing is saved and co-op clients agree. Snow: snow falling (air below weather.snow_below_c) adds snow_cm_per_h times the intensity; above freezing it melts melt_cm_per_deg_h per degree, and rain on it melts rain_melt_cm_per_h more at full intensity; never deeper than max_cm. It lies only where nothing covers overhead. Walking in it costs walk_cut_per_cm of your speed per cm, at most walk_cut_max; it shows (and counts for dragging, show_cm) from show_cm. Water: still water cools toward the air (never below 0) by water_cool_per_h of the gap each hour; once it is at 0 and the air below freezing, ice grows by freeze_k times the frost (degrees below 0) divided by the ice's thickness in cm (ice insulates the water under it, Stefan's law), and melts thaw_cm_per_deg_h per degree above freezing. Running water freezes less: the ice is thinner in proportion to the current up to open_mps, where it stays open. Ice from walk_cm holds a person. The ground counts as frozen (for dragging) once still water has frozen_ground_cm of ice. Fish traps in frozen water catch nothing and lose trap_wear_per_frozen_h of their quality each frozen hour (Block, question 126), at most trap_wear_max.",
 		"snow_cm_per_h": 1.5,

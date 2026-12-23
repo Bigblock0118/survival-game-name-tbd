@@ -398,12 +398,13 @@ static func rain_on_lights(a: GameAuthority, pid: int) -> void:
 
 ## Share of the hours from `from_h` to `to_h` that things set out at `pos`
 ## keep drying: 1 under cover, more in dry weather with wind (Wind.dry_mult),
-## less while it rains on them.
+## less while it rains on them; warm air (and the sun, out in it) speeds it
+## too (summer heat, SummerHeat.dry_mult; Block, question 3533).
 static func dry_share(world: VoxelWorld, pos: Vector3, from_h: float, to_h: float) -> float:
 	if to_h <= from_h or Climate.is_fixed():
 		return 1.0
 	if not exposed(world, pos):
-		return 1.0
+		return SummerHeat.dry_over_at(SummerHeat.place(world, pos), false, from_h, to_h)   # warm air dries under a roof too
 	var stop := maxf(0.01, float(fx()["rain_dry_stop"]))
 	var where := place(world, pos)
 	var span := to_h - from_h
@@ -412,6 +413,22 @@ static func dry_share(world: VoxelWorld, pos: Vector3, from_h: float, to_h: floa
 	for i in n:
 		var t := from_h + (float(i) + 0.5) * span / float(n)
 		var p := precip(t, where)
-		# Rain stops it; in dry weather the wind speeds it (Wind.dry_mult).
-		sum += (1.0 - clampf(p / stop, 0.0, 1.0)) * (Wind.dry_mult(t, where) if p <= 0.0 else 1.0)
+		# Rain stops it; in dry weather the wind and the heat speed it.
+		sum += (1.0 - clampf(p / stop, 0.0, 1.0)) * (Wind.dry_mult(t, where) * SummerHeat.dry_mult(t, where, true) if p <= 0.0 else 1.0)
+	return sum / float(n)
+
+
+## Share of the hours from `from_h` to `to_h` that rain or snow falls on a
+## thing set out at `pos` (0 under cover and in a fixed climate), as a share
+## of the rain that stops drying (effects.rain_dry_stop).
+static func wet_share(world: VoxelWorld, pos: Vector3, from_h: float, to_h: float) -> float:
+	if to_h <= from_h or Climate.is_fixed() or not exposed(world, pos):
+		return 0.0
+	var stop := maxf(0.01, float(fx()["rain_dry_stop"]))
+	var where := place(world, pos)
+	var span := to_h - from_h
+	var n := clampi(int(ceil(span)), 1, 96)
+	var sum := 0.0
+	for i in n:
+		sum += clampf(precip(from_h + (float(i) + 0.5) * span / float(n), where) / stop, 0.0, 1.0)
 	return sum / float(n)

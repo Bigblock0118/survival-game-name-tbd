@@ -1049,7 +1049,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var fired_n := _fired_count(e)
 		texts.append_array(Pottery.step(e, dt))
 		texts.append_array(Kiln.step(e, dt))   # pots and limestone in an updraft kiln's chamber
-		texts.append_array(Oven.step(e, dt))   # a clay oven's heat, drying and bread (question 2213)
+		texts.append_array(Oven.step(e, dt, Oven.dry_heat(a, e)))   # a clay oven's heat, drying (faster in summer heat, question 3533) and bread (question 2213)
 		texts.append_array(Charcoal.fire_beside(a, e, dt))   # a fire against a clamp's mound lights it (Q285)
 		texts.append_array(Mining.fire_set(a, e, dt))
 		texts.append_array(ShaftFurnace.step(a, e, dt))   # ore smelting straight down in a shaft furnace (M9)

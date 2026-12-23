@@ -1,0 +1,119 @@
+extends RefCounted
+## Smoke checks for summer heat (Block, question 3533 (b): summer only spoils
+## food faster and dries wet things, using systems already built):
+## SummerHeat, Spoilage.step_item's sun, Weather.dry_share's heat, drying
+## greenware, a wet player drying in the sun. Own file so parallel branches
+## don't collide in smoke_test.gd; run from there with `t` = the smoke test.
+## Turns seasons on and puts the fixed climate back at the end.
+
+
+## The first hour from `from_h` (stepping `step`) where pred holds, or -1.
+static func _find(from_h: float, pred: Callable, step := 24.0, limit := 112.0 * 24.0) -> float:
+	var h := from_h
+	while h < from_h + limit:
+		if pred.call(h):
+			return h
+		h += step
+	return -1.0
+
+
+static func run(t, site: Vector3i) -> void:
+	print("-- summer heat: food in the sun, drying in warm weather")
+	var a: GameAuthority = t.authority
+	t.check(site != Vector3i(-1, -1, -1), "found a flat site for the summer heat tests")
+	var saved_h: float = a.clock.hours
+	a.survival_frozen = true
+	var where := {"x": 0.0, "z": 0.0, "lat": 0.0, "cool": 0.0}
+
+	# --- a fixed climate (tests) changes nothing ------------------------------------
+	t.check(SummerHeat.sun_c(12.0, where) == 0.0, "in a fixed climate the sun adds no heat")
+	t.check(SummerHeat.dry_mult(12.0, where, true) == 1.0 and SummerHeat.dry_over(a.world, Vector3(site) + Vector3(0.5, 1.0, 0.5), 0.0, 24.0) == 1.0,
+		"in a fixed climate nothing dries faster")
+	t.check(Weather.wet_share(a.world, Vector3(site) + Vector3(0.5, 1.0, 0.5), 0.0, 24.0) == 0.0, "in a fixed climate no rain falls on things set out")
+
+	# --- the drying curve -------------------------------------------------------------
+	var c := SummerHeat.cfg()
+	var from_c := float(c["dry_from_c"])
+	t.check(SummerHeat.dry_mult_c(from_c - 10.0) == 1.0 and SummerHeat.dry_mult_c(from_c) == 1.0, "cool air dries things as before")
+	t.check(is_equal_approx(SummerHeat.dry_mult_c(from_c + 10.0), 1.0 + 10.0 * float(c["dry_per_c"])), "warm air dries things faster by each degree")
+	t.check(is_equal_approx(SummerHeat.dry_mult_c(200.0), 1.0 + float(c["dry_max_add"])), "drying speeds up only to its cap")
+
+	Climate.set_fixed(false)
+	var day := 24.0
+	var spring_left := (28.0 - Calendar.day_of_year(0.0)) * day
+	var summer0 := spring_left + 7.0 * day
+	var winter0 := spring_left + 56.0 * day + 7.0 * day
+	var noon := float(Calendar.cfg()["solar_noon_h"])
+	var clear := func(h: float) -> bool: return float(Weather.at(h, where)["cloud"]) < 0.1
+	var s_noon := _find(summer0 + noon, clear)
+	var w_noon := _find(winter0 + noon, clear)
+	t.check(s_noon > 0.0 and w_noon > 0.0, "found a clear summer noon and a clear winter noon")
+	if s_noon < 0.0 or w_noon < 0.0:
+		Climate.set_fixed(true)
+		a.survival_frozen = false
+		return
+
+	# --- the sun's heat -----------------------------------------------------------------
+	var s_sun := SummerHeat.sun_c(s_noon, where)
+	var w_sun := SummerHeat.sun_c(w_noon, where)
+	t.check(s_sun > 8.0, "the clear summer sun at noon warms things out in it a lot (%s)" % Units.temp_diff(s_sun))
+	t.check(w_sun > 0.0 and w_sun < s_sun * 0.5, "the winter sun at noon warms them much less (%s vs %s)" % [Units.temp_diff(w_sun), Units.temp_diff(s_sun)])
+	t.check(SummerHeat.sun_c(s_noon + 12.0, where) == 0.0, "no sun heat at midnight")
+	var cloudy := _find(summer0 + noon, func(h: float) -> bool: return float(Weather.at(h, where)["cloud"]) > 0.9)
+	t.check(cloudy < 0.0 or SummerHeat.sun_c(cloudy, where) < s_sun * 0.2, "thick cloud keeps the sun's heat off")
+
+	# --- drying: a summer day vs a winter day ------------------------------------------
+	var s_day := SummerHeat.dry_over_at(where, true, s_noon - 12.0, s_noon + 12.0)
+	var w_day := SummerHeat.dry_over_at(where, true, w_noon - 12.0, w_noon + 12.0)
+	var s_shade := SummerHeat.dry_over_at(where, false, s_noon - 12.0, s_noon + 12.0)
+	t.check(s_day > 1.05, "things out in a summer day's sun dry faster (x%.2f)" % s_day)
+	t.check(s_shade >= 1.0 and s_shade < s_day, "under a roof the warm summer air still dries them, less than in the sun (x%.2f)" % s_shade)
+	t.check(is_equal_approx(w_day, 1.0), "a winter day dries things as before (x%.2f)" % w_day)
+	t.check(SummerHeat.dry_mult(s_noon, where, true) > SummerHeat.dry_mult(s_noon + 12.0, where, true), "midday dries faster than midnight in summer")
+
+	# Weather.dry_share carries the heat to woodpiles, peat, cut grass and racks.
+	var spot := Vector3(site) + Vector3(0.5, float(a.world.ground_height_at(site.x + 0.5, site.z + 0.5, 64.0)) + 0.1, 0.5)
+	var dry_noon := _find(summer0 + noon, func(h: float) -> bool:
+		return Weather.precip(h, Weather.place(a.world, spot)) <= 0.0 and SummerHeat.heat_c(h, SummerHeat.place(a.world, spot), true) > from_c + 5.0)
+	t.check(dry_noon > 0.0, "found a dry, hot summer noon at the test site")
+	if dry_noon > 0.0 and Weather.exposed(a.world, spot):
+		var share := Weather.dry_share(a.world, spot, dry_noon - 0.5, dry_noon + 0.5)
+		var wind_only := Wind.dry_mult(dry_noon, Weather.place(a.world, spot))
+		t.check(share > wind_only * 1.05, "a woodpile out in the summer noon dries faster than the wind alone dries it (x%.2f vs x%.2f)" % [share, wind_only])
+
+	# --- greenware and mud bricks -----------------------------------------------------
+	var slow := {"item": "wet_mud_brick", "count": 1}
+	var fast := {"item": "wet_mud_brick", "count": 1}
+	if Pottery.is_greenware("wet_mud_brick"):
+		Pottery.dry_stack(slow, 4.0)
+		Pottery.dry_stack(fast, 4.0, false, 1.5)
+		t.check(is_equal_approx(Pottery.dryness(fast), Pottery.dryness(slow) * 1.5), "summer heat dries a mud brick faster (%.2f vs %.2f)" % [Pottery.dryness(fast), Pottery.dryness(slow)])
+	else:
+		t.check(false, "wet_mud_brick is greenware that dries")
+
+	# --- a wet player out in the sun -----------------------------------------------------
+	var v1 := Survival.new_vitals()
+	var v2 := Survival.new_vitals()
+	v1["wet"] = 60.0
+	v2["wet"] = 60.0
+	var ctx := {"air_c": 18.0, "warmth_c": 0.0, "activity": 0.0, "worn": []}
+	Survival.step(v1, 0.5, ctx)
+	var sunny := ctx.duplicate()
+	sunny["sun_c"] = s_sun
+	Survival.step(v2, 0.5, sunny)
+	t.check(float(v2["wet"]) < float(v1["wet"]), "a wet player dries faster out in the summer sun (%.0f vs %.0f)" % [float(v2["wet"]), float(v1["wet"])])
+	t.check(is_equal_approx(float(v2["core"]), float(v1["core"])), "the sun's heat doesn't change body warmth (no heat meter)")
+
+	# --- food lying out in the sun spoils faster in summer -------------------------------
+	var top := spot
+	var air_s := Climate.air_c(dry_noon, Climate.latitude_at(a.world, top), Climate.cool_at(a.world, top))
+	var meat := {"type": "item", "item": "meat_raw", "count": 1, "q": 50, "state": {}, "pos": top, "spoil": 0.0}
+	Spoilage.step_item(a, meat, 0.25, dry_noon + 0.125)
+	var keeps := float(Spoilage.def_of("meat_raw")["keeps_h"])
+	var shade_gain := 0.25 * Spoilage.temp_mult(air_s) / keeps
+	var open_sky := a.world.ground_height_at(top.x, top.z, 64.0) <= top.y + 0.3
+	t.check(not open_sky or Spoilage.frac(meat) > shade_gain * 1.2, "meat left in the summer noon sun spoils faster than in the air's warmth alone (%.4f vs %.4f)" % [Spoilage.frac(meat), shade_gain])
+
+	Climate.set_fixed(true)
+	a.clock.hours = saved_h
+	a.survival_frozen = false

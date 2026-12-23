@@ -23,7 +23,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Summer heat is on the later list without a choice, and seasons are a first draft on main (`docs/roadmap/seasons-and-weather.md`).
       Options: (a) in midday summer, a player in the open without water or shade gains a heat level that shade and water lower; (b) summer only spoils food faster and dries wet things, using systems already built; (c) no summer heat, as built.
       Claude's suggestion, not decided: (b), since it adds no new meter.
-      **Answered by Block (2026-12-23): (b), summer only spoils food faster and dries wet things, using systems already built.** Not built yet.
+      **Answered by Block (2026-12-23): (b), summer only spoils food faster and dries wet things, using systems already built.** First draft on branch `claude/project-thread-sxj12z` (pull request PRNUM; `docs/design/summer-heat.md`, `SummerHeat`), questions 3630 to 3632.
 3534. **How should soaking vessels be used first?**
       Later ages lists soaking vessels for oak-bark tanning, brining and lime, with barrels coming with metal tools (`docs/roadmap/later-ages.md`).
       Options: (a) a lined pit dug in the ground, the Stone Age form; (b) a lidded clay jar, which pickling already uses; (c) a log trough, which the water carriers already have.
