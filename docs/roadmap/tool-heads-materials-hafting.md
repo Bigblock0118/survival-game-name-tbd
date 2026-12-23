@@ -44,6 +44,10 @@ History supports it: Ötzi's copper axe (about 3300 BC) was a copper blade in a 
   - Not yet: fewer fractures when pressure flaking.
   - **Built, burin and groove and splinter (Block's plan of 2026-12-16, first draft 2026-12-21):** form `burin` (`groove` tool action, a chert flake with a chisel corner), antler blanks, bone fishhooks, the bone hook and line and blank barbed points; see `docs/design/crafting.md`.
   - **Built, antler awls and needles (question 1311, Block 2026-12-21: clearly better, in quality and speed):** an antler blank makes an antler awl or eyed antler needle (`antler_awl`, `antler_needle`, own names), about 25% faster to stitch; the bone-splinter route stays.
+- **Best materials shown (asked for by Block, 2026-12-23: "we need clearer indication of which material work best for which tools"; first draft on branch `claude/project-thread-mkln1r`):**
+  Every tool part ranks the materials it can really be made of, with edge life on edge parts: on each field guide item page (multi-part tools too), on a new "Choosing materials" page, in the inventory details (a tool's parts, and where a stone, stick or fibre ranks) and in the knapping and carving list.
+  Design in `docs/design/material-advice.md`.
+  The guide's stone text and the scores disagree about axe heads (quartzite and basalt are called the best axe stones, but score below flint and chert): question 3030; a crosshair-box line is question 3031.
 - **Built, third step (M4.1 batch 4, bows and spear-throwers, first draft):**
   - **Elm and yew trees** (question 26, Block: species added when an item needs them): elms along the lowland waters, the odd yew under the forest canopy and in the hills, with their own bark, crown, leaf-card and end-grain art and shapes (a vase-shaped elm, a low dark dome of yew).
     Felled, they give elm and yew raw timber.

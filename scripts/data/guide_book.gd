@@ -634,6 +634,8 @@ static func auto(name: String) -> String:
 						Fires.game_time(float(lt["fuel_h"])), Fires.game_time(float(lt["fuel_max_h"]))])
 				else:
 					lines.append("  •  %s: burns %s, lights about %s around you" % [link("item:" + iid), Fires.game_time(float(lt["burn_h"])), Units.length(float(lt["range_m"]), 0)])
+		"materials":
+			lines.append(MaterialAdvice.guide_table())
 		"map_tiers":
 			var tiers: Dictionary = GameData.maps_cfg("tiers")
 			for iid in tiers:
@@ -1016,85 +1018,13 @@ static func _item_text(iid: String) -> String:
 	var world := WorldUses.sentence(iid)
 	if world != "":
 		lines.append("[b]Leads to:[/b] " + world)
-	var best := _best_materials(iid)
+	var best := MaterialAdvice.guide_lines(iid)   # every part, ranked (Block, 2026-12-23)
 	if best != "":
 		lines.append("[b]Best materials:[/b] " + best)
 	var more := ItemUses.guide_line(iid)
 	if more != "":
 		lines.append(more)
 	return "\n\n".join(lines)
-
-
-## A material scoring below this for the part is no real choice (soil for a clay body).
-const BEST_MIN_Q := 10.0
-
-
-## The materials item `iid` can be made of, traced back through how it is
-## made (its "material", a part's "materials" list, the greenware it is fired
-## from, the recipe stock it is made from), or null when any material fit
-## for its part can be.
-static func _possible_materials(iid: String, depth: int):
-	var d := GameData.item(iid)
-	if d.has("material"):
-		return [str(d["material"])]
-	var parts: Array = d.get("parts", [])
-	if parts.size() == 1 and (parts[0] as Dictionary).has("materials"):
-		return (parts[0] as Dictionary)["materials"]
-	if depth > 4:
-		return null
-	var out := []
-	var traced := false
-	for other in GameData.items():
-		if str(GameData.item(other).get("greenware", {}).get("fires_into", "")) == iid:
-			var m = _possible_materials(other, depth + 1)
-			if m == null:
-				return null
-			out.append_array(m)
-			traced = true
-	for rid in GameData.recipes_making(iid):
-		var r := GameData.recipe(rid)
-		var from_input := str(r.get("input", "")) != ""
-		for pt in r.get("parts", []):
-			if str((pt as Dictionary).get("from", "")) != "input":
-				from_input = false
-		if not from_input:
-			return null
-		var m = _possible_materials(str(r["input"]), depth + 1)
-		if m == null:
-			return null
-		out.append_array(m)
-		traced = true
-	return out if traced else null
-
-
-## For single-part items: each possible material's quality in the default
-## condition, best first. Shows which wood or stone to look for.
-static func _best_materials(iid: String) -> String:
-	var parts: Array = GameData.item(iid).get("parts", [])
-	if parts.size() != 1:
-		return ""
-	var p: Dictionary = parts[0]
-	var cond: String = p.get("default_condition", "")
-	var can = _possible_materials(iid, 0)
-	var scored := []
-	for mid in GameData.materials_for_role(p["role"]):
-		# Only materials the item can really be made of (copper path check, 2026-12-18):
-		# ones this condition applies to, fit for the role, and that its sources can give.
-		var cat := str(GameData.material(mid).get("category", ""))
-		if not GameData.condition(cat, cond).is_empty() and (can == null or (can as Array).has(mid)):
-			var st := Quality.make_stack(iid, 1, [{"material": mid, "condition": cond}])
-			if float(st.get("q", 0.0)) >= BEST_MIN_Q:
-				scored.append([float(st.get("q", 0.0)), str(GameData.material(mid).get("name", mid))])
-	if scored.size() < 2:
-		return ""
-	scored.sort_custom(func(a, b): return a[0] > b[0])
-	if roundf(scored[0][0]) == roundf(scored[scored.size() - 1][0]):
-		return ""   # all the same (usually the stage ceiling caps them)
-	var ls := PackedStringArray()
-	for s in scored:
-		ls.append("%s %d" % [s[1], int(roundf(s[0]))])
-	var cat: String = GameData.role(p["role"]).get("category", "")
-	return "%s  (%s condition)." % ["  ·  ".join(ls), str(GameData.condition(cat, cond).get("name", cond)).to_lower()]
 
 
 ## Pattern preview for a pattern recipe page: {"blank": rows, "pattern": rows}.

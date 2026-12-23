@@ -155,6 +155,9 @@ static func row_detail(e: Dictionary, row: Dictionary) -> PackedStringArray:
 		var dl := Crafting.describe(e)
 		for i in range(2, dl.size()):
 			out.append(dl[i])   # every step, the one you're on marked
+	var pick := MaterialAdvice.pick_line(str(row["id"]), e["src"])   # how good this stone or wood is for it
+	if pick != "":
+		out.append(pick)
 	var lt := GuideBook.leads_to(str(row["id"]))
 	if lt != "":
 		out.append(lt)

@@ -285,6 +285,18 @@
 					]
 				},
 				{
+					"id": "materials",
+					"title": "Choosing materials",
+					"text": [
+						"Which stone, wood or fibre you pick sets how good a tool can be. Each part of a tool has a job (an edge, a haft, a binding), and each job wants different things from its material: an edge wants stone that is hard and breaks cleanly, a haft wants wood that is tough and springy, a binding wants fibre that is strong. The score below is the quality a part gets from its material, from 0 to 100; see {entry:quality|how quality works} for how the parts add up.",
+						"[b]Where to see it.[/b] Every item's own page lists the best materials for each of its parts. Hover over a stone, stick or fibre in your inventory to see what it is good for and how it ranks, and over a tool to see how its parts rank. The knapping and carving list says how good the stone or wood in front of you is for the piece you have picked.",
+						"[b]Edges wear differently.[/b] How long a stone or bone edge lasts is its own thing: obsidian takes the keenest edge but it chips away fast, quartzite is duller but lasts. Edge life is given against chert, which counts as 100%.",
+						"[b]Stage ceilings.[/b] A simple tool can only be so good (see {entry:progression|tool stages}): a stone hand axe tops out at 70, so flint and quartzite make it equally good, and only the edge life sets them apart.",
+						"{auto:materials}",
+						"Scores are for seasoned wood, sound stone and retted fibre. Green wood, weathered or flawed stone and fresh fibre score lower: see {entry:curing|seasoning and retting}."
+					]
+				},
+				{
 					"id": "bone_work",
 					"title": "Bone and antler",
 					"text": [
