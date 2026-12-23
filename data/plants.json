@@ -168,7 +168,13 @@
 			"cluster": [2, 5, 2.5], "patch_m": 30, "patch_cover": 0.3, "spread": {"per_day": 0.04, "radius_m": 3.5, "crowd_m": 3.0, "crowd": 4},
 			"tip": "Milkweed's inner bark makes the strongest plant cord. Dead winter stalks are ready to twist; green ones need a day on the ground first.",
 			"gives": [{"item": "milkweed_stalks", "count": 3, "material": "milkweed", "condition": "fresh"}],
-			"dormant_gives": [{"item": "milkweed_stalks", "count": 3, "material": "milkweed", "condition": "retted"}]}
+			"dormant_gives": [{"item": "milkweed_stalks", "count": 3, "material": "milkweed", "condition": "retted"}]},
+		"meadowsweet": {"uproot": {"work": 2}, "name": "Meadowsweet", "where": "floodplain", "place_salt": 14100, "density": 0.3, "regrow_days": 4, "color": [0.5, 0.58, 0.38], "height_m": 1.0,
+			"_about": "The flood meadow's tall herb (Block's biome list, number 6): red-tinged stems, dark leaves and frothy cream flower heads in summer, smelling of almonds and honey. Its tops ease aches like willow bark (both carry the same salicylates), chewed or boiled into a tea.",
+			"months": {"flowering": [3, 5], "seeding": [6, 7], "dormant": [8, 11]}, "stages": [["young", 0], ["mature", 0.5], ["flowering", 1.3], ["seeding", 1.6], ["dormant", 99.0]], "cycle": 2.0, "young_share": 0.2, "bee_forage": true,
+			"cluster": [3, 8, 2.5], "patch_m": 25, "patch_cover": 0.5, "spread": {"per_day": 0.06, "radius_m": 3.0, "crowd_m": 2.5, "crowd": 6},
+			"tip": "Meadowsweet tops ease aches like willow bark. Boil them in water for a stronger tea.",
+			"gives": [{"item": "meadowsweet_tops", "count": 3}]}
 	},
 	"_about": "Wild plants: 'species' are patch entities (M4 foraging); 'tall_grass' grows on blocks rather than as entities (asked for by Block). First draft: every number here is a starting value, and the open questions about grass in ROADMAP.md may change them.",
 	"_tall_grass_about": "Tall grass grows on top of every exposed grass block, except a seeded share of bare turf (density = the share of grass blocks that carry it). E on the block pulls it by hand: a full stand gives 'yield' cut grass. A stand you pulled grows back over 'regrow_hours' of game time; it can be gathered again once it is at least 'min_growth' grown, giving yield x growth (rounded down, at least 1). height_m is how tall a full stand is drawn.",
