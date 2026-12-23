@@ -17,5 +17,6 @@ Step 3 of the 320-block world (`docs/roadmap/world-height-and-mountains.md`), bu
 
 ## Not changed
 
-- No save or generation change: `SaveSystem.VERSION` stays 51 and the generation fingerprint is the same.
+- No save or generation change: `SaveSystem.VERSION` stays main's (52) and the generation fingerprint is the same.
+- The sea (question 2455) keeps one value an hour for its ice and water: it lies at sea level, with no cooling for height.
 - Tests run in a fixed climate, where the cooling is 0.
