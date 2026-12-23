@@ -13,6 +13,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   `Wind.biome_at` is a cached `WorldGenerator.biome_at` for hot paths.
   A dry first day (Block, 2026-12-19): `Weather.dry_start_share(hours)` holds back all rain and snow before `weather.dry_start.dry_until_h` (30, so 06:00 on day 2) and lets it back in over `fade_h` (6); cloud is capped at `cloud_cap` (0.5) while it is held back.
   It applies in `Weather.at`, so every reader (wetness, fires, snow, lightning, ground wetness, the sky) sees the same dry start; a fixed climate and the F6 presets ignore it.
+  Less rain (asked for by Kyle, 2026-12-23: "it rains too much"): the seasons' wet shares went from 0.30 / 0.22 / 0.34 / 0.30 (spring, summer, autumn, winter) to 0.20 / 0.14 / 0.23 / 0.20, about a third less of the time raining or snowing.
   Nothing is saved: everything is a function of the clock and seed, so co-op clients agree.
   Effects: rain soaks a player with nothing overhead slowly (`rain_wet_per_hour` in the survival step ctx; `Weather.rain_shed` from clothing `rain_shed` or a fur treatment), wind is a negative warmth source ("wind"), rain puts out fires (`Weather.rain_on_fire` from `Fires.step_all`) and lights (`rain_on_lights`, `puts_out_light`), and `Weather.dry_share` slows woodpiles, racks and items marked `rain_delays` (cut grass).
   Shelters even out the inside air (`Shelters.even_c`, `bonus_share`; Block, question 89).
