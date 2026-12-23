@@ -26,4 +26,17 @@ When a branch changes this system, it updates this file in the same pull request
 - **Landing:** the landing thud is the footsteps' landing sound (`Footsteps`, louder and lower the further the fall), and the view dips by `dip_per_m` for each metre over half the report height, at most `dip_max_m` (0.4 m), and rises back (`FallDamage.dip_m`).
 - Numbers in `data/survival.json` "falls", checked at startup (`FallDamage.validate`); field guide page "Falls and sprains" (Survival chapter).
 - Checks in `tests/smoke_fall_damage.gd`.
-- Not built yet: snow, bedding or boughs softening a fall (question 3292), animals falling and herds driven over an edge (question 3293, decided by Block: a step after falls have been played), broken bones.
+- **Animals falling, and herds driven over an edge** (Block, question 3293: the same table, and herds can be driven over an edge; `AnimalFalls`, `scripts/gameplay/animal_falls.gd`; numbers in `data/animals.json` "falls"; first draft on branch `claude/project-thread-zz0v0n`).
+  - A land animal's step down of more than `edge_m` (a walkable step, 1.05 m) is an edge, and an animal walking, grazing or fleeing at ease turns along it as before (`Animals.path_end`).
+  - Panic takes one over (`AnimalFalls.goes_over`): a lone animal fleeing with its threat within `press_m` (12 m) leaps down a bank no higher than `leap_m` (3 m, no harm by the table); one fleeing in a herd of at least `herd_min` (2) living members with its threat within `press_m` runs straight on over an edge of any height; and once one of a herd has gone over, the rest of the herd that is fleeing follow it over for `follow_s` (6 real seconds), the hunter further back or not.
+    Fish, the flying birds (`fliers`: grouse, duck, goose), kept animals and young ones never go over.
+  - The fleeing animal's flight goal (`Animals.flee_goal`) takes a way over such an edge as a clear run, so a herd runs straight away from a hunter close behind it, over an edge that lies that way; drive fences still turn the kinds they turn, so fence arms keep a herd from turning aside.
+    `Animals._flee` asks `AnimalFalls.try_over` before each step: a straight step that is an edge it goes over starts the fall.
+  - The fall: state "fall", carrying its running speed and dropping under `gravity` (stopped straight down by a face), stepped by `AnimalFalls.step` at the top of `Animals.step`; something that scares it in the air only lengthens its scare.
+    Its drop counts as a player's would with no load (`FallDamage.effective_m`; water under it softens it the same way), and the players' table gives its harm as a share of 100 health: `FallDamage.harm_for` x the species' hp / 100 x `harm_mult`, so 6 m takes about a quarter of any animal's health and about 13 m or more kills any.
+  - One that dies becomes a carcass where it landed ("killed in a fall"), a kill in the journal and the wild stocks for the player who drove it (the nearest player within twice `press_m` when it, or the first of its herd, went over: "driven_by").
+    One that lives is hurt (its hurt cry plays, and it runs slower hurt, as `Wounds.speed_mult` does for any hurt animal) and runs on while still scared.
+    One that lands in water swims at `swim_mult` of its walking speed to the nearest dry ground it can climb onto within `swim_m` ("swim_to"), or drowns when there is none.
+  - Kept on the animal as optional keys ("fall_top", "fall_v", "driven_by", "swim_to", "over_h", "last_fall_m"), so the save version didn't change.
+  - Checks in `tests/smoke_animal_falls.gd` (a pit dug beside a flat site).
+- Not built yet: snow, bedding or boughs softening a fall (question 3292; Codex's pull request 635), broken bones.

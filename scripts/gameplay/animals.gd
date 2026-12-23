@@ -510,6 +510,8 @@ static func flee_distance(a: GameAuthority, e: Dictionary) -> float:
 static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	if Wounds.step(a, e):
 		return   # bled out: a carcass now
+	if AnimalFalls.step(a, e, dt):
+		return   # falling off an edge, or swimming out after (question 3293)
 	if TideStrand.step(a, e, dt):
 		return   # left by the tide: back to the water (TideStrand)
 	var lay_s := spec(e["species"])
@@ -625,6 +627,9 @@ static func scare_hours(e: Dictionary) -> float:
 
 ## Set an animal fleeing from `threat` for `hours` game hours.
 static func scare(a: GameAuthority, e: Dictionary, threat: Vector3, hours: float) -> void:
+	if AnimalFalls.falling(e):
+		e["scared_h"] = maxf(float(e.get("scared_h", 0.0)), a.clock.hours + hours)
+		return   # in the air: it runs on once it lands
 	if AnimalBeds.bedded(e):
 		AnimalBeds.flush(a, e)   # bursts from its bed, scared for longer
 		hours *= AnimalBeds.scare_mult(true)
@@ -643,7 +648,10 @@ static func _flee(a: GameAuthority, e: Dictionary, s: Dictionary, dt: float) -> 
 	if a.clock.hours >= float(e.get("flee_pick_h", -1.0)) or Vector2(pos.x - g.x, pos.z - g.z).length() < 1.5:
 		e["goal"] = flee_goal(a, e, e.get("threat", pos))
 		e["flee_pick_h"] = a.clock.hours + 24.0 / GameClock.REAL_SECONDS_PER_DAY
-	if not _move(a, e, float(s["run"]) * AnimalBeds.burst(a, e), dt):
+	var speed := float(s["run"]) * AnimalBeds.burst(a, e)
+	if AnimalFalls.try_over(a, e, speed, dt):
+		return   # ran over an edge (question 3293)
+	if not _move(a, e, speed, dt):
 		e["flee_pick_h"] = -1.0   # blocked: pick another way next step
 
 
@@ -666,6 +674,9 @@ static func flee_goal(a: GameAuthority, e: Dictionary, threat: Vector3) -> Vecto
 		was = was.normalized() if was.length() > 0.5 else Vector3.ZERO
 	var best := pos + away * step_m
 	var best_score := -INF
+	# Panic (its threat close behind, or its herd going over) takes it over
+	# an edge it would otherwise turn from (AnimalFalls; question 3293).
+	var over_ok := AnimalFalls.may_go_over(a, e)
 	for ang in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, 2.7, -2.7, PI]:
 		if best_score > -INF and absf(float(ang)) > 2.3:
 			break   # cornered only: then even back past the threat
@@ -673,10 +684,15 @@ static func flee_goal(a: GameAuthority, e: Dictionary, threat: Vector3) -> Vecto
 		# Walk the way out in small steps (as _move will), so a cliff, a
 		# bank or a wall partway along isn't taken for open ground.
 		var end = path_end(a, e, pos, dir * step_m)
-		if end == null:
-			continue
-		var frac := Vector2((end as Vector3).x - pos.x, (end as Vector3).z - pos.z).length() / step_m
-		if frac < 0.4:
+		var frac := 0.0
+		if end != null:
+			frac = Vector2((end as Vector3).x - pos.x, (end as Vector3).z - pos.z).length() / step_m
+		if over_ok and frac < 0.99:
+			var edge_from: Vector3 = end if end != null else pos
+			if AnimalFalls.goes_over(a, e, AnimalFalls.edge_drop(a, e, edge_from, dir * 0.5)):
+				frac = 1.0   # it doesn't see the edge in time: runs straight on
+				end = Vector3(pos.x + dir.x * step_m, edge_from.y, pos.z + dir.z * step_m)
+		if end == null or frac < 0.4:
 			continue
 		# Prefer a clear run, and keep to the way it was already going rather
 		# than turning back and forth as the threat moves.
