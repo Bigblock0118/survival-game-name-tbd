@@ -30,11 +30,9 @@ extends RefCounted
 ## in a valley (the inside corner of an L). A corner piece's facing is the
 ## one whose left side is its other slope, so it rises toward that facing and
 ## its left; it is held by either straight neighbour it joins (see
-## `corner_neighbours`). At the end of a hip's ridge the two corners meet
-## each other: the first is picked from the opposite row running on beside
-## the empty block where the second goes. A corner is only made when the
-## target asks for one (`roof_corner`: C toggles it while a covering is held,
-## Block, question 210); otherwise the piece stays straight.
+## `corner_neighbours`). A compatible perpendicular row or existing corner
+## must be present; opposite-facing parallel rows alone do not turn gable
+## overhangs into hips (Block and Kyle, question 2102).
 ##
 ## Thicker roofs (Block, question 105): one block still takes `per_block`
 ## coverings, and the same covering right-clicked onto the top of a covered
@@ -50,7 +48,6 @@ extends RefCounted
 const SOD_KEY := "sod"   # per-block data: the sod laid over a bark covering
 const LAYERS_KEY := "layers"   # per-block data: extra layers laid on a covered piece (an Array of stacks)
 const DIRS := {"north": Vector3i(0, 0, -1), "east": Vector3i(1, 0, 0), "south": Vector3i(0, 0, 1), "west": Vector3i(-1, 0, 0)}
-const OPPOSITE := {"north": "south", "east": "west", "south": "north", "west": "east"}
 const LEFT := {"north": "west", "east": "north", "south": "east", "west": "south"}
 
 
@@ -253,10 +250,8 @@ static func plan_lay(a: GameAuthority, pid: int, item: String, target: Dictionar
 			out["why"] = "That space isn't clear."
 			return out
 		ns = BlockRegistry.state_of(roof + "_roof", _geometry(s, "none"))
-		# Corners only when asked for (C toggles straight or corner while a
-		# covering is held; Block, question 210), so a gable's overhang beside
-		# a hip end doesn't turn into a corner by surprise.
-		var corner := pick_corner(world, at, s) if bool(target.get("roof_corner", false)) else {}
+		# A real meeting of two roof rows forms a corner by itself (Q2102).
+		var corner := pick_corner(world, at, s)
 		if not corner.is_empty():
 			corner["frame"] = "none"
 			ns = BlockRegistry.state_of(roof + "_roof", corner)
@@ -611,11 +606,6 @@ static func pick_corner(world: VoxelWorld, b: Vector3i, s: int) -> Dictionary:
 				continue
 			var q_at: Vector3i = b + (DIRS[f1] if kind == "outer" else -DIRS[f1])
 			var found := _slope_at(world, q_at, f2, s) or _corner_with(world, q_at, f2, s)
-			# The end of a hip's ridge: the two corners there meet each other,
-			# so the first one goes in where the opposite row runs on beside it.
-			if not found and kind == "outer" and world.in_bounds_block(q_at.x, q_at.y, q_at.z) \
-					and world.get_block(q_at.x, q_at.y, q_at.z) == VoxelDefs.AIR:
-				found = _slope_at(world, q_at + s_side, OPPOSITE[f1], s) and not _slope_at(world, b - s_side, f1, s)
 			if found:
 				var facing: String = f1 if LEFT[f1] == f2 else f2
 				return {"facing": facing, "pitch": BlockRegistry.property(s, "pitch"),

@@ -34,7 +34,9 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
-(none open)
+- 2026-12-23 · review automatic roof corners (Q2102) · branch `codex/automatic-roof-corners` · Owner: Block · open
+- 2026-12-23 · review PR 639 (Q2217 tool materials in inspect) · PR 639 · Owner: Block · open
+- 2026-12-23 · review PR 635 (Q3292 soft landings) · PR 635 · Owner: Block · open
 
 ## Done
 
