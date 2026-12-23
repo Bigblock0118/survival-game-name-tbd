@@ -17,4 +17,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Remember the last name used for joining and hosting, beside the address (recommended: a player who forgets to type it again joins as a new character).
       (b) Leave it as it is.
-      **Answered by Block (2026-12-23, on a card): (a), remember the last name used for joining and hosting, beside the address.** Not built yet (`CoopPrefs`).
+      **Answered by Block (2026-12-23, on a card): (a), remember the last name used for joining and hosting, beside the address.** First draft on branch `claude/project-thread-ovo86p` (pull request 649; `CoopPrefs.last_name`).
