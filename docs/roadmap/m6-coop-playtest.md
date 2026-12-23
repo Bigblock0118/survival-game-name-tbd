@@ -57,6 +57,10 @@ His order: connection and player ids, the request bridge, remote player models, 
     Hosting has an "Open the port on my router (UPnP)" switch, on by default and remembered, and the Co-op panel and a message say whether the router agreed (`RouterPort`).
     The Host address box starts empty or with the last address joined (`CoopPrefs`), and Join with it empty asks for the host's address; an address typed with its port (`203.0.113.5:7777`) uses that port (`JoinHelp.split_address`).
     Next step: a real join over the internet through a router that allows UPnP; open questions 2430 and 2431.
+  - Copy invite button (asked for by Block, 2026-12-23): first draft on main (pull request 522); next step a real paste to a friend.
+    While hosting, the Co-op panel's Copy invite puts a short invite on the clipboard: the address and port to type, where to type it, and the save version both need (`CoopInvite`).
+    It uses the router's public address when UPnP opened the port, else this PC's Tailscale address, else its home network address with a note on swapping in the public IP; the game never asks an outside service for it.
+    Open questions 2600 and 2601.
   - Other players' walk, run, swim and idle motions are built (`PlayerRig`); their off-hand item isn't drawn yet (only the light from a lit torch or lamp in it).
   - Animals on clients ease toward each update (the entity views already smooth them), with up to a tenth of a second of lag.
   - The whole 512 m world is sent as edits only, so a big save makes a big join snapshot; chunk streaming (world generation phase 2) changes this.

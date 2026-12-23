@@ -11,6 +11,10 @@ extends PanelContainer
 ## that port (NetSession.join); the "Open the port on my router (UPnP)" switch
 ## (on by default, remembered) makes hosting ask the router (RouterPort), and
 ## the panel says what the router answered.
+##
+## Copy invite (Block, 2026-12-23): while hosting, a button puts a ready to
+## send invite on the clipboard (CoopInvite: the address and port to type and
+## how to join), and the panel says which address it used.
 
 signal host_requested(port: int, player_name: String, open_port: bool)
 signal join_requested(address: String, port: int, player_name: String)
@@ -25,6 +29,10 @@ var _upnp: CheckBox
 var _host_btn: Button
 var _join_btn: Button
 var _leave_btn: Button
+var _invite_btn: Button
+var _invite_note := ""   # what the last Copy invite used, shown while hosting
+## The last invite copied (tests read it; the clipboard has none headless).
+var invite_text := ""
 var _who: Label
 var _state: Label
 var _accum := 0.0
@@ -76,6 +84,11 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	_join_btn.text = "Join"
 	_join_btn.pressed.connect(_join)
 	brow.add_child(_join_btn)
+	_invite_btn = Button.new()
+	_invite_btn.text = "Copy invite"
+	_invite_btn.tooltip_text = "Copy a message with your address and how to join, to paste to your friends."
+	_invite_btn.pressed.connect(_copy_invite)
+	brow.add_child(_invite_btn)
 	_leave_btn = Button.new()
 	_leave_btn.pressed.connect(func(): leave_requested.emit())
 	brow.add_child(_leave_btn)
@@ -121,6 +134,19 @@ func _join() -> void:
 	join_requested.emit(a, int(_port.value), _clean_name())
 
 
+## Copy invite: the invite for this hosting session onto the clipboard.
+func _copy_invite() -> void:
+	if net.mode != "host":
+		return
+	var inv := CoopInvite.for_session(net)
+	invite_text = str(inv["text"])
+	if CoopInvite.copy(invite_text):
+		_invite_note = str(inv["note"])
+	else:
+		_invite_note = "This computer has no clipboard. The invite:\n" + invite_text
+	refresh()
+
+
 func _clean_name() -> String:
 	var n := _name.text.strip_edges()
 	return n if n != "" else "Player"
@@ -160,6 +186,9 @@ func refresh() -> void:
 	_join_btn.disabled = online
 	_upnp.disabled = online
 	_leave_btn.visible = online
+	_invite_btn.visible = net.mode == "host"
+	if not _invite_btn.visible:
+		_invite_note = ""
 	_leave_btn.text = "Leave" if net.is_client() else "Stop hosting"
 	if not online:
 		if not _asked or _address.text.strip_edges() != "":   # else keep asking for the address
@@ -176,6 +205,8 @@ func refresh() -> void:
 			_state.text += "\n" + rt
 		else:
 			_state.text += "\nOver the internet, players use your public IP and UDP port %d must be forwarded on your router to this PC." % net.net_port
+		if _invite_note != "":
+			_state.text += "\n" + _invite_note
 	var names := PackedStringArray()
 	if online:
 		for r in net.roster():
