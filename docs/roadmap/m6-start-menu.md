@@ -31,4 +31,6 @@ It isn't tied to a milestone; it serves the M6 playtest, like the options menu.
   - **Rolling autosaves (decided by Block, 2026-12-19, question 753):** built; each world keeps its last 3 autosaves, listed under Load game's Older saves.
   - **Host from the menu (decided by Block, 2026-12-19, question 754):** built; New game and Load game have a "Host for co-op" switch (name and port); hosting from Esc → Co-op stays too.
   - **A loading screen like the main menu (asked for by Kyle, 2026-12-22):** built, first draft; the campfire, the logo, the world's name, a glowing progress bar and tips while a world is made, loaded or joined (`docs/design/loading-screen.md`).
-- **Next:** nothing planned; Block may send a sharper picture or video (the first is 736 by 384) or his own logo art, which replace the files in `assets/ui/` by name.
+- **First draft on branch `codex/save-menu-backup-recovery`:** worlds whose last save or autosave survives only as its backup after an interrupted file swap appear in Continue and Load game again, with a backup label and the usual save version and one-life restrictions.
+  Next: Claude Code review and CI before Block or Kyle decides on merge.
+- **Next:** nothing else planned; Block may send a sharper picture or video (the first is 736 by 384) or his own logo art, which replace the files in `assets/ui/` by name.
