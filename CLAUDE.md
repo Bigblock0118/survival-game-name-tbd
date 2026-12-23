@@ -214,6 +214,7 @@ Systems, one file each:
 - [Berry juice and berry wine](docs/design/juicing.md): berries mashed in the mortar and strained through cloth or a grass basket into juice, fermenting into berry wine, raw elderberry juice (`Juicing`), the press and linseed oil, its wood finish for wooden tools (`WoodFinish`).
 - [Birch sap and syrup](docs/design/sap-and-syrup.md): tapping birches, sap, syrup, birch wine, tap scars.
 - [Block states, palettes and per-block data](docs/design/block-states.md): 16-bit block states from `data/blocks.json`, chunk palettes, per-block data.
+- [Bug reports](docs/design/bug-reports.md): F8, Esc → Report a bug... and the start screen's button, the report saved in the user folder with a screenshot, private details scrubbed out, nothing sent by itself, Block's "If Agent showed up" line (`BugReport`, `BugReportPanel`).
 - [Building on half-height steps](docs/design/half-steps.md): pieces reaching down to or lying on a half step, door thresholds, whole blocks set into a step (`HalfSteps`).
 - [Camps as respawn points](docs/design/camp-respawn.md): what makes a camp (bed, fire pit, roof), hold E on the bed to make camp, waking there after death (`HomeCamp`).
 - [Cave camps and cave paintings](docs/design/cave-camps.md): rare old camps under rock shelters and deep in karst chambers, their hearth, leaf bed and things left, paintings on the rock copied into the journal (`CaveCamps`).

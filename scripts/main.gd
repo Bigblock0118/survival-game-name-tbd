@@ -80,6 +80,7 @@ func _ready() -> void:
 	hud.quit_pressed.connect(func(): _leave_game(true))
 	hud.menu_pressed.connect(func(): _leave_game(false))
 	hud.coop_pressed.connect(_open_coop)
+	hud.bug_report.context = bug_context
 	hud.world_pause_pressed.connect(func(): net.set_world_paused(not net.world_paused))
 	hud.death.wake_pressed.connect(_close_death)
 	hud.death.load_pressed.connect(func(): if _quickload(): _close_death())
@@ -591,6 +592,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			if hud.options_open():
 				hud.options.close()
+			elif hud.bug_report_open():
+				hud.bug_report.close()
 			elif guide_panel.visible:
 				_close_guide()
 			elif inv_panel.visible or debug_menu.visible or woodpile_panel.visible or map_panel.visible or coop_panel.visible:
@@ -622,6 +625,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_debug_action("save")
 		KEY_F9:
 			_debug_action("load")
+		KEY_F8:
+			_open_bug_report()
 		KEY_F10:
 			_debug_action("benchmark")
 		KEY_T:
@@ -629,6 +634,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_H:
 			if not _menu_open and _hint_id != "":
 				hints.dismiss(_hint_id)
+
+
+## F8: Esc → Report a bug... from anywhere in play (Block, 2026-12-23).
+func _open_bug_report() -> void:
+	if hud.bug_report_open() or hud.options_open() or benchmark.running:
+		return
+	_close_panels()
+	if not _menu_open:
+		_set_paused(true)
+	hud.open_bug_report()
+
+
+## What a bug report says about where the player is (BugReport.build).
+## Nothing private: no address, no world name (the player named it), and
+## players' names are passed only to be taken out of the log lines.
+func bug_context() -> Dictionary:
+	var role := "alone"
+	if net.is_client():
+		role = "co-op, joined a host"
+	elif net.online():
+		role = "co-op, hosting (%d joined)" % net.client_count()
+	var names := []
+	for pid in authority.players:
+		names.append(str(authority.players[pid].get("name", "")))
+	var held = Inventory.held(authority.inventory(local_pid))
+	var pos := player.position
+	return {"where": "playing", "role": role, "seed": world.world_seed, "game_time": clock.label(),
+		"pos": "%d, %d, %d" % [floori(pos.x), floori(pos.y), floori(pos.z)],
+		"held": str(held["item"]) if held != null else "nothing", "quality": quality_name(),
+		"one_life": "yes" if OneLife.is_on(authority) else "no",
+		"fps": "%d" % Engine.get_frames_per_second(), "names": names}
 
 
 ## Debug and game actions shared by the hotkeys and the debug menu.
