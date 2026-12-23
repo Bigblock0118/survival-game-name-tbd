@@ -12,6 +12,7 @@ static func run(t) -> void:
 	print("-- Co-op: easier joining")
 	_split(t)
 	_prefs(t)
+	_name(t)
 	_router_words(t)
 	_router_thread(t)
 	_panel(t)
@@ -57,6 +58,41 @@ static func _prefs(t) -> void:
 	t.check(not no_file or CoopPrefs.upnp(), "joining: the router switch (UPnP) is on by default (question 2080)")
 	CoopPrefs.remember_join(before, 7777, false)
 	CoopPrefs.set_upnp(was_upnp, false)
+	if saved_launch != null:
+		Engine.set_meta("net_launch", saved_launch)
+	elif Engine.has_meta("net_launch"):
+		Engine.remove_meta("net_launch")
+
+
+## Question 2431: "Your name" starts with the last name used for joining or
+## hosting. Nothing is written to the player's settings.
+static func _name(t) -> void:
+	var saved_launch: Variant = Engine.get_meta("net_launch") if Engine.has_meta("net_launch") else null
+	if Engine.has_meta("net_launch"):
+		Engine.remove_meta("net_launch")
+	var vals: Dictionary = CoopPrefs._values()
+	var before := str(vals["name"])
+	vals["name"] = ""
+	t.check(CoopPrefs.last_name() == "Player" and str(NetSession.launch()["name"]) == "Player",
+		"co-op name: before any join or host, Your name starts as Player (question 2431)")
+	CoopPrefs.remember_name("  Ada  ", false)
+	t.check(CoopPrefs.last_name() == "Ada" and str(NetSession.launch()["name"]) == "Ada",
+		"co-op name: the last name used starts Your name next time, trimmed")
+	CoopPrefs.remember_name("   ", false)
+	t.check(CoopPrefs.last_name() == "Ada", "co-op name: an empty name doesn't wipe the remembered one")
+	CoopPrefs.remember_name("A".repeat(40), false)
+	t.check(CoopPrefs.last_name().length() == CoopPrefs.NAME_MAX, "co-op name: a long name is kept as the host keeps it, 24 letters")
+	CoopPrefs.remember_name("Kyle", false)
+	var m := StartMenu.new()
+	m.change_scene = false
+	t.get_root().add_child(m)
+	m.options.persist = false
+	t.check(m.host_name == "Kyle", "co-op name: the start screen's Host name starts with the remembered name")
+	m.show_page("join")
+	var jn := m._box.find_child("JoinName", true, false) as LineEdit
+	t.check(jn != null and jn.text == "Kyle", "co-op name: and so does the Join page's Your name")
+	m.queue_free()
+	vals["name"] = before
 	if saved_launch != null:
 		Engine.set_meta("net_launch", saved_launch)
 	elif Engine.has_meta("net_launch"):

@@ -738,8 +738,9 @@ static func launch() -> Dictionary:
 	if Engine.has_meta("net_launch"):
 		return Engine.get_meta("net_launch")
 	# The address starts as the last one joined, not 127.0.0.1, which is
-	# this computer (Block, question 2081).
-	var out := {"mode": "", "address": CoopPrefs.last_address(), "port": DEFAULT_PORT, "name": "Player", "upnp": CoopPrefs.upnp()}
+	# this computer (Block, question 2081), and the name as the last one used
+	# for joining or hosting, not "Player" (Block, question 2431).
+	var out := {"mode": "", "address": CoopPrefs.last_address(), "port": DEFAULT_PORT, "name": CoopPrefs.last_name(), "upnp": CoopPrefs.upnp()}
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--host":
 			out["mode"] = "host"
