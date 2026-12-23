@@ -51,6 +51,25 @@ static func run(t) -> void:
 	t.check(BeaverDams.lodge_near(w, lodge + Vector3(20, 0, 0), 40.0) != null and BeaverDams.lodge_near(w, lodge + Vector3(500, 0, 0), 40.0) == null,
 		"beavers find a lodge only near it")
 	t.check(bool(Animals.spec("beaver").get("near_lodge", false)), "beavers spawn around their lodge")
+	# A bank block beside the pond dug down to its lower half: the pond's water
+	# fills the open half (WaterFlow), as it does a half block on the bank.
+	var bank := Vector3i(-1, -1, -1)
+	var bank_raw := 0
+	for c in (a.dams[pool]["cols"] as Dictionary) if pool >= 0 else {}:
+		for sd in Dams.SIDES:
+			var q: Vector2i = c + sd
+			if bank.x < 0 and not (a.dams[pool]["cols"] as Dictionary).has(q) and w.water_surface(q.x, q.y) < top \
+					and w.gen_height(q.x, q.y) >= top and VoxelDefs.solid(w.get_block(q.x, top, q.y)) and w.get_block(q.x, top, q.y) != dam:
+				bank = Vector3i(q.x, top, q.y)
+	t.check(bank.x >= 0, "the pond has a bank at its own height")
+	var bank_fed := false
+	if bank.x >= 0:
+		bank_raw = w.get_block_raw(bank.x, bank.y, bank.z)
+		for ci in 4:
+			w.set_micro(bank.x * 2 + (ci & 1), bank.y * 2 + 1, bank.z * 2 + (ci >> 1), VoxelDefs.AIR)
+		WaterFlow.fill(w, bank)
+		bank_fed = w.get_micro(bank.x * 2, bank.y * 2 + 1, bank.z * 2) == VoxelDefs.WATER
+	t.check(bank_fed, "the pond's water fills a dug-down bank block beside it")
 	# Pull the dam apart in the channel: the pond drains.
 	var saved := {}
 	for b in s0["blocks"]:
@@ -66,6 +85,14 @@ static func run(t) -> void:
 		Dams.note(a, w.take_edits())
 		Dams.step(a)
 	t.check(not a.dams.has(pool) and w.get_block(seed.x, top, seed.y) != VoxelDefs.WATER, "a breached beaver dam drains its pond")
+	# Its water goes from the bank too (Block, 2026-12-23: it stood as raised
+	# slabs of water along both banks of the drained pond).
+	var bank_dry := bank.x >= 0
+	if bank.x >= 0:
+		for ci in 4:
+			bank_dry = bank_dry and w.get_micro(bank.x * 2 + (ci & 1), bank.y * 2 + 1, bank.z * 2 + (ci >> 1)) == VoxelDefs.AIR
+		w.set_block(bank.x, bank.y, bank.z, bank_raw)
+	t.check(bank_dry, "and takes the water it let into the bank beside it")
 	# The stream runs through the gap again (Block, 2026-12-23: the water stood
 	# as a wall either side of it): the blocks the dam stood in that were the
 	# stream's water fill from the water beside them, the one above stays open.

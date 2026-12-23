@@ -251,7 +251,8 @@ static func _drain_top(a: GameAuthority, id: int) -> void:
 	var cols: Dictionary = d["cols"]
 	var level := int(d["level"])
 	var r := Rect2i()
-	for c in cols.keys():
+	var before: Array = cols.keys()
+	for c in before:
 		var rec: Array = cols[c]
 		if w.get_block(c.x, level, c.y) == VoxelDefs.WATER and level >= int(rec[2]):
 			w.set_block(c.x, level, c.y, VoxelDefs.AIR)
@@ -263,6 +264,7 @@ static func _drain_top(a: GameAuthority, id: int) -> void:
 		r = Rect2i(c, Vector2i.ONE) if r.size == Vector2i.ZERO else r.expand(c).expand(c + Vector2i.ONE)
 	d["level"] = level - 1
 	_clear_spill(a, id)
+	r = _drain_fed(w, before, level, r)
 	if r.size != Vector2i.ZERO:
 		w.mark_flow_changed(r)
 	if int(d["level"]) <= int(d["base"]):
@@ -270,6 +272,53 @@ static func _drain_top(a: GameAuthority, id: int) -> void:
 			var rec: Array = cols[c]
 			w.clear_water_over(c.x, c.y, int(rec[0]), rec[1])
 		a.dams.erase(id)
+
+
+## Most columns a draining layer takes its fed water from (one pool's edge).
+const FED_MAX_COLS := 4096
+
+
+## Take away the water the pool's layer at `y` let in beside it (WaterFlow
+## fills the open upper half of a half block on the bank, or a dug hole,
+## from water standing beside it): above its column's water surface, with
+## the pool gone from that height it would run off. Left, it stood as raised
+## slabs of water along both banks of a drained beaver pond (Block's report,
+## 2026-12-23). Spreads from the pool's columns (`cols`) through the water it
+## takes; returns `r` grown by the columns changed.
+static func _drain_fed(w: VoxelWorld, cols: Array, y: int, r: Rect2i) -> Rect2i:
+	var seen := {}
+	var pool := {}
+	var todo: Array[Vector2i] = []
+	for c in cols:
+		seen[c] = true
+		pool[c] = true
+		todo.append(c)
+	var n := 0
+	while not todo.is_empty() and n < FED_MAX_COLS:
+		var c: Vector2i = todo.pop_back()
+		n += 1
+		var took := false
+		if y > w.water_surface(c.x, c.y):
+			var m := w.get_block(c.x, y, c.y)
+			if m == VoxelDefs.WATER:
+				took = w.set_block(c.x, y, c.y, VoxelDefs.AIR)
+			elif m == VoxelDefs.SUBDIV:
+				for ci in 8:
+					var mx := c.x * 2 + (ci & 1)
+					var my := y * 2 + (ci >> 2)
+					var mz := c.y * 2 + ((ci >> 1) & 1)
+					if w.get_micro(mx, my, mz) == VoxelDefs.WATER:
+						took = w.set_micro(mx, my, mz, VoxelDefs.AIR) or took
+		if took:
+			r = Rect2i(c, Vector2i.ONE) if r.size == Vector2i.ZERO else r.expand(c).expand(c + Vector2i.ONE)
+		# Spread from the pool's own columns, and from any column water was taken from.
+		if took or pool.has(c):
+			for s in SIDES:
+				var q: Vector2i = c + s
+				if not seen.has(q) and w.in_map_xz(q.x, q.y) and w.filled.has(Vector2i(q.x >> 4, q.y >> 4)):
+					seen[q] = true
+					todo.append(q)
+	return r
 
 
 ## The pool is full: it spills where the flood at the next height leaked.
