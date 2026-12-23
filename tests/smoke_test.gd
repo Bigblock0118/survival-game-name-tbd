@@ -7428,12 +7428,15 @@ func _test_wild_foods() -> void:
 	var green := {"type": "log", "id": 1, "condition": "green"}
 	check(WildFoods.grubs_left(green) == 0, "green logs have no grubs")
 	# Wild bees: unsmoked they sting, smoked they don't; combs come back.
+	# Just after a late-spring swarm, so the colonies stay put (BeeForecast).
+	var bee_h0 := clock.hours
+	clock.hours = BeeForecast.hours_of(Calendar.year(bee_h0) + 1, float(BeeForecast.cfg()["swarm_day"])) + 1.0
 	var hive: Dictionary = {}
 	var oaks := 0
 	for e in entities.of_type("tree"):
 		if e["species"] == "oak":
 			oaks += 1
-			if hive.is_empty() and Bees.has_hive(e):
+			if hive.is_empty() and Bees.has_hive(e) and Bees.bees_in(authority, e):
 				hive = e
 	check(not hive.is_empty(), "some oaks hold wild bees (%d oaks)" % oaks)
 	if not hive.is_empty():
@@ -7466,7 +7469,7 @@ func _test_wild_foods() -> void:
 		clock.hours += float(Bees.cfg()["abscond_hours"]) + 0.1
 		check(Bees.bees_in(authority, hive) and Bees.combs(authority, hive) == 0, "a wild colony comes back after a while, starting with no comb")
 		_test_beekeeping(hive)
-		clock.hours -= float(Bees.cfg()["regrow_hours"]) + float(Bees.cfg()["abscond_hours"]) + 0.2
+	clock.hours = bee_h0
 	_clear_inv()
 	authority.survival_frozen = false
 
