@@ -120,7 +120,7 @@
 		"gravel": {"name": "Gravel", "category": "bulk", "traits": {}},
 		"clay": {"name": "Clay", "category": "bulk", "traits": {"workability": 70, "toughness": 50}},
 		"charcoal": {"name": "Charcoal", "category": "bulk", "traits": {"heat_value": 115, "burn_rate": 22, "density": 250}},
-		"cotton_grass": {"name": "Cotton grass down", "category": "fibre", "_about": "The white down of cotton grass heads, rubbed into a tinder nest (first draft, question 3305). Tinder only.", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 20, "workability": 90}},
+		"cotton_grass": {"name": "Cotton grass down", "category": "fibre", "_about": "The white down of cotton grass heads, rubbed into a tinder nest (first draft, question 3335). Tinder only.", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 20, "workability": 90}},
 		"peat": {"name": "Peat", "category": "peat", "_about": "Cut peat as fuel (Block, questions 2514 and 2517; first draft numbers): a slow, low heat, about two thirds of birch, each turf lasting a game hour.", "traits": {"heat_value": 50, "burn_rate": 30, "density": 400}}
 	},
 

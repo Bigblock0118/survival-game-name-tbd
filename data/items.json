@@ -1372,7 +1372,7 @@
 			"_about": "Pulled from the moor's bracken (Block, question 2513: bedding). Eight make a bed (bracken_bedding). Its ash for potash comes later.",
 			"look": {"shape": "bundle", "color": [0.36, 0.52, 0.24]}},
 		"cotton_grass": {"name": "Cotton grass", "category": "material", "weight": 0.02, "stack": 32,
-			"_about": "The white seed heads of the cotton grass in the moor's peat hollows. Its use is a first draft (question 3305): two rub into a tinder bundle.",
+			"_about": "The white seed heads of the cotton grass in the moor's peat hollows. Its use is a first draft (question 3335): two rub into a tinder bundle.",
 			"look": {"shape": "bundle", "color": [0.9, 0.9, 0.84]}},
 		"heather_bedding": {"name": "Heather bedding", "category": "material", "weight": 0.6, "stack": 16, "places_shape": "HEATHER_BED", "bedding": true, "bedding_c": 1.0, "bed_rest": 1.1,
 			"_about": "A heap of heather laid tips up as a bed two blocks long (Block, question 2513: heather is bedding). As good as a straw bed in this first draft.",

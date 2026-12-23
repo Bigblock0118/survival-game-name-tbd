@@ -186,7 +186,7 @@ Also built there: what the plants give (heather, bilberries, gorse, bracken, cot
 Kyle approved the look from previews on 2026-12-23 ("looks right"); the previews in `docs/previews/moor/` wait for Block's view.
 Stream tin is built there too: streams that cross a dome carry black tin sand, found by pan and sluice and washed in the pan to tin stone (question 2511 (a)).
 Not built yet: tin smelting, on its own branch; heather thatch, the heather and bilberry dyes, peat smoke for the smokehouse and a field guide picture are left for later.
-Open questions from building it: 3300 to 3305 (`docs/questions/q3300-granite-moor-build.md`).
+Questions from building it, 3330 to 3335, were answered by Kyle on 2026-12-23 (`docs/questions/q3330-granite-moor-build.md`): heather at about a tenth of the ground, firm peat, birch and rowan later, the moor as open hill ground (built), a stream of its own for each dome (built), cotton grass as tinder.
 
 - **The ground (decided by Block, question 2510 (a)):** a granite dome is a region feature like a volcanic field: `Geology` pushes granite up through the beds in a broad, ragged round area a few hundred metres across, and `WorldGenerator._column_data` raises the land over it into a rolling upland some 10 to 15 m above the land round it.
   Soil there is thin and sandy (one block, low nutrients, well drained), tors of bare granite blocks stand on the highest points, and boulders lie scattered on the slopes.
