@@ -9,7 +9,7 @@ Design: `docs/design/sea.md`; plan: `docs/roadmap/ocean-and-coasts.md`.
 
 3811. **Should seabirds nest on skerries and stacks?** Real seabird colonies favour stacks and skerries; today the eider, gull and puffin keep to the islands out at sea (pull request 638).
       Options: (a) **yes, gulls and puffins on stacks and skerries too, once 638 merges** (recommended); (b) keep them to the far islands, so boats have more reason.
-      Open.
+      Answered 2026-12-23: yes, decided by Kyle ("yes they sould"); the eider, gull and puffin spawn on skerries and stacks too (`Animals.on_island`).
 
 3812. **What rock are skerries and stacks?** First draft: whatever rock the generator lays under the sea there, bare.
       Options: (a) **keep the local rock** (recommended); (b) always a hard rock (granite or basalt), as real skerries are what the sea couldn't wear away.
