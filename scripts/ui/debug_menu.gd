@@ -21,6 +21,8 @@ var _status: Label
 var _clock_stop: CheckButton
 var _weather_now: Label
 var _weather_buttons := {}
+var _jimbo: CheckButton
+var _jimbo_who: Label
 
 
 func setup(a: GameAuthority, c: GameClock) -> void:
@@ -166,7 +168,40 @@ func _player_page() -> VBoxContainer:
 	var r1 := _row(p, "Move")
 	_button(r1, "Fly on / off (V)", func(): action.emit("fly"))
 	_button(r1, "Back to the spawn point", func(): action.emit("to_spawn"))
+	_jimbo_row(p)
 	return p
+
+
+## The Jimbo debuff (Block, 2026-12-23, a playtest joke; Jimbo): off by
+## default, the host's switch in co-op, not saved.
+func _jimbo_row(p: VBoxContainer) -> void:
+	var r := _row(p, "Jimbo")
+	_jimbo = CheckButton.new()
+	_jimbo.text = "Jimbo debuff (a playtest joke, off by default)"
+	_jimbo.focus_mode = Control.FOCUS_NONE
+	_jimbo.toggled.connect(func(on: bool):
+		authority.debug_set_jimbo(pid, on)
+		_jimbo_refresh())
+	r.add_child(_jimbo)
+	var l := Label.new()
+	l.text = "When it's on, anyone with \"jimbo\" in their player name (any capitals) %s. " % Jimbo.effects_text() \
+		+ "It never takes items or health away by itself. In co-op only the host can switch it, and it counts for everyone. " \
+		+ "It isn't saved: every world starts with it off."
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(860, 0)
+	l.modulate = Color(1, 1, 1, 0.75)
+	p.add_child(l)
+	_jimbo_who = Label.new()
+	p.add_child(_jimbo_who)
+
+
+func _jimbo_refresh() -> void:
+	if _jimbo == null:
+		return
+	var client := authority is ReplicaAuthority
+	_jimbo.set_pressed_no_signal(Jimbo.is_on(authority))
+	_jimbo.disabled = client
+	_jimbo_who.text = Jimbo.affected_text(authority) + ("   (Only the host can switch it.)" if client else "")
 
 
 func _game_page() -> VBoxContainer:
@@ -215,6 +250,7 @@ func _process(_delta: float) -> void:
 func open() -> void:
 	spawn.refresh()
 	_clock_stop.set_pressed_no_signal(clock.paused)
+	_jimbo_refresh()
 	_update_status()
 	visible = true
 	size = get_combined_minimum_size()
