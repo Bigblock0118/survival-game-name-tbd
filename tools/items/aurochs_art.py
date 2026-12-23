@@ -21,6 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bee_raider_art as art  # noqa: E402
 
 AUROCHS = [(20, 16, 14), (52, 40, 32), (96, 76, 58)]
+# The hide as an item: lighter, so its icon shows on the dark inventory.
+HIDE = [(44, 32, 26), (92, 70, 54), (150, 120, 94)]
 BIGGER = 1.33
 
 
@@ -32,8 +34,8 @@ def main():
         src, dst = "red_deer" + suf, "aurochs" + suf
         boxes = ground[src]
         if suf in ("_hide", "_hide_scraped"):
-            art.recolour_image(art.ITEMS + src + ".png", art.ITEMS + dst + ".png", AUROCHS)
-            boxes = art.recolour_boxes(boxes, AUROCHS)
+            art.recolour_image(art.ITEMS + src + ".png", art.ITEMS + dst + ".png", HIDE)
+            boxes = art.recolour_boxes(boxes, HIDE)
         else:
             Image.open(art.ITEMS + src + ".png").save(art.ITEMS + dst + ".png")
         more[dst] = [[round(v * BIGGER, 4) for v in b[:6]] + list(b[6:9]) for b in boxes]
