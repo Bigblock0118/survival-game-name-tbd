@@ -756,3 +756,12 @@ static func launch() -> Dictionary:
 
 static func set_launch(d: Dictionary) -> void:
 	Engine.set_meta("net_launch", d)
+
+
+## A join the host took or hosting that started under this name: remember it
+## for the next run (CoopPrefs, question 2431) and in this run's launch, which
+## the start screen reads when the game goes back to it.
+static func remember_name(n: String, persist := true) -> void:
+	CoopPrefs.remember_name(n, persist)
+	if CoopPrefs.clean_name(n) != "" and Engine.has_meta("net_launch"):
+		set_launch(launch().merged({"name": CoopPrefs.clean_name(n)}, true))

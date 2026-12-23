@@ -82,7 +82,13 @@ static func _name(t) -> void:
 	t.check(CoopPrefs.last_name() == "Ada", "co-op name: an empty name doesn't wipe the remembered one")
 	CoopPrefs.remember_name("A".repeat(40), false)
 	t.check(CoopPrefs.last_name().length() == CoopPrefs.NAME_MAX, "co-op name: a long name is kept as the host keeps it, 24 letters")
-	CoopPrefs.remember_name("Kyle", false)
+	# A run already holding a launch (hosted as Ada from the start screen) that
+	# then hosts again as Kyle from Esc → Co-op: going back to the start
+	# screen shows Kyle, not the stale Ada (Codex's review of pull request 649).
+	NetSession.set_launch({"mode": "", "address": "", "port": NetSession.DEFAULT_PORT, "name": "Ada"})
+	NetSession.remember_name("Kyle", false)
+	t.check(CoopPrefs.last_name() == "Kyle" and str(NetSession.launch()["name"]) == "Kyle",
+		"co-op name: a name remembered mid-run replaces the one in this run's launch too")
 	var m := StartMenu.new()
 	m.change_scene = false
 	t.get_root().add_child(m)
@@ -92,6 +98,8 @@ static func _name(t) -> void:
 	var jn := m._box.find_child("JoinName", true, false) as LineEdit
 	t.check(jn != null and jn.text == "Kyle", "co-op name: and so does the Join page's Your name")
 	m.queue_free()
+	NetSession.remember_name("", false)
+	t.check(str(NetSession.launch()["name"]) == "Kyle", "co-op name: an empty name leaves this run's launch alone too")
 	vals["name"] = before
 	if saved_launch != null:
 		Engine.set_meta("net_launch", saved_launch)

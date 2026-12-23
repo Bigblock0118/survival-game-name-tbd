@@ -267,7 +267,7 @@ func _start_net(launch: Dictionary) -> void:
 		if OneLife.is_over(authority):   # an ended one-life world is only looked around (question 1391)
 			hud.message("This one-life world has ended: it can't be hosted.")
 		elif net.host(port, nm, open_port) == OK:
-			CoopPrefs.remember_name(nm))   # "Your name" starts with it next time (question 2431)
+			NetSession.remember_name(nm))   # "Your name" starts with it next time (question 2431)
 	coop_panel.join_requested.connect(func(addr, port, nm):
 		NetSession.set_launch({"mode": "join", "address": addr, "port": port, "name": nm})
 		get_tree().paused = false
@@ -293,7 +293,7 @@ func _start_net(launch: Dictionary) -> void:
 	match launch["mode"]:
 		"host":
 			if net.host(int(launch["port"]), str(launch["name"]), bool(launch.get("upnp", CoopPrefs.upnp()))) == OK:
-				CoopPrefs.remember_name(str(launch["name"]))   # question 2431
+				NetSession.remember_name(str(launch["name"]))   # question 2431
 		"join":
 			player.input_enabled = false
 			loading.title = "Joining %s" % launch["address"]
@@ -304,10 +304,12 @@ func _start_net(launch: Dictionary) -> void:
 					loading.note = t.trim_suffix("...").trim_suffix("."))
 			net.connected.connect(func():
 				CoopPrefs.remember_join(str(launch["address"]), int(launch["port"]))   # the box starts with it next time (question 2081)
-				CoopPrefs.remember_name(str(launch["name"]))   # and "Your name" with the name (question 2431)
 				if is_instance_valid(loading):
 					loading.follow(["host", "ground", "views"])
 					LoadProgress.stage("host"))
+			# The name only once the host has taken the join (question 2431): a
+			# refused join (another build, the name in use) leaves it as it was.
+			net.joined.connect(func(_pid: int): NetSession.remember_name(str(launch["name"])))
 			net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]))
 
 
