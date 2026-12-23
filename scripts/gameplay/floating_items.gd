@@ -35,8 +35,42 @@ static func surface_over(world: VoxelWorld, p: Vector3) -> float:
 	return (my + 1) * 0.5
 
 
-## Step every floating item up to the clock's time, in fixed steps.
-static func step_all(a: GameAuthority) -> void:
+## The look through the active area's items for ones in water (`step_all`).
+## Looking at every item at each step held single frames 6 to 7 ms in
+## Block's F10 runs and up to 65 ms on the cloud machine while sprinting
+## (about a thousand items in reach). Now the look goes a cell of the active
+## area at a time, paced to go round every item about once in SCAN_PERIOD_S
+## (no more work than before, when every item was looked at each half-second
+## step), at most SCAN_BUDGET_US a frame; each step moves only the items
+## found in water (the spike pass, asked for by Block, 2026-12-23).
+const SCAN_PERIOD_S := 1.0
+const SCAN_BUDGET_US := 1000
+const SCAN_MIN := 8   # items looked at a call at least, when any are due
+## The look: {"cells", "ci": the active area's cells and the next one; "ids",
+## "i": the items of the cell being looked through and the next one; "wet":
+## id -> true for those found in water and floating; "seen": ids looked at
+## this time round; "n": items looked at last time round; "t": when the look
+## last ran (usec)}, in authority meta (never saved: made again from the items).
+const SCAN_META := "floating_scan"
+const BUDGET_META := "floating_scan_budget_us"
+
+
+## Set the authority's budget for the look (below 0: every item is looked at
+## at each step, as the smoke test's shared world wants).
+static func set_budget_us(a: GameAuthority, us: int) -> void:
+	a.set_meta(BUDGET_META, us)
+
+
+## Step every floating item up to the clock's time, in fixed steps. Items
+## are found in water by `_scan`, a little each frame (all at once at each
+## step with a budget below 0).
+static func step_all(a: GameAuthority, budget_us: int = -2) -> void:
+	if budget_us == -2:
+		budget_us = int(a.get_meta(BUDGET_META)) if a.has_meta(BUDGET_META) else SCAN_BUDGET_US
+	var sc: Dictionary = a.get_meta(SCAN_META) if a.has_meta(SCAN_META) else _new_scan()
+	a.set_meta(SCAN_META, sc)
+	if budget_us >= 0:
+		_scan(a, sc, budget_us)
 	var wc := GameData.survival_cfg("water")
 	var step_h := float(wc["float_step_minutes"]) / 60.0
 	if a.floated_until < 0.0 or a.clock.hours < a.floated_until:
@@ -46,27 +80,19 @@ static func step_all(a: GameAuthority) -> void:
 		return
 	steps = mini(steps, 8)   # after long skips, items just stop where they reach
 	a.floated_until = a.clock.hours
+	if budget_us < 0:
+		_scan(a, sc, -1)
 	var real_s := step_h * GameClock.REAL_SECONDS_PER_DAY / 24.0
-	# Only items in the active area drift (chunk streaming, ActiveArea);
-	# scanning every entity of a 1024 m map took about 60 ms a step.
-	var ids: Array = []
-	for cell in ActiveArea.cells(a):
-		ids.append_array(a.entities.item_ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL))
-	for id in ids:
+	var wet: Dictionary = sc["wet"]
+	for id in wet.keys():
 		var e: Dictionary = a.entities.get_entity(id)
 		if e.is_empty() or e["type"] != "item":
+			wet.erase(id)
 			continue
 		var p: Vector3 = e["pos"]
-		# A column not filled yet is the generator's: dry there means dry,
-		# and reading its cells would fill it on this frame (a hitch).
-		if not a.world.filled.has(Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)) \
-				and a.world.water_surface(floori(p.x), floori(p.z)) < 0:
-			continue
-		# Is it in water, before what it is made of: most items lie on dry
-		# ground, and looking up every part's material for each of them cost
-		# 15-35 ms a step in a full area (the frame hitches pass, 2026-12-19).
 		var surf := surface_over(a.world, p)
-		if surf == -INF or not floats(e):
+		if surf == -INF:
+			wet.erase(id)   # it came ashore, or was picked up and set down on land
 			continue
 		var q := Vector3(p.x, surf - SINK, p.z)
 		for i in steps:
@@ -84,3 +110,97 @@ static func step_all(a: GameAuthority) -> void:
 		if q.distance_to(p) > 0.001:
 			e["pos"] = q
 			a.entities.changed(id)
+
+
+## The items in the active area (chunk streaming, ActiveArea): only they
+## drift. Scanning every entity of a 1024 m map took about 60 ms a step.
+static func _active_ids(a: GameAuthority) -> Array:
+	var ids: Array = []
+	for cell in ActiveArea.cells(a):
+		ids.append_array(a.entities.item_ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL))
+	return ids
+
+
+static func _new_scan() -> Dictionary:
+	return {"cells": [], "ci": 0, "ids": [], "i": 0, "wet": {}, "seen": {}, "n": 0, "t": -1}
+
+
+## Look through the active area's items for ones lying in water that float,
+## cell by cell: with `budget_us` below 0, every item now (the cells, then
+## the items, made again); otherwise as many as keep the round to
+## SCAN_PERIOD_S, until `budget_us` has gone. A round ends by dropping the
+## items it didn't see (out of the active area now) from the wet list.
+static func _scan(a: GameAuthority, sc: Dictionary, budget_us: int) -> void:
+	var wet: Dictionary = sc["wet"]
+	var now := Time.get_ticks_usec()
+	var quota := 1 << 30
+	if budget_us < 0:
+		sc["cells"] = []
+		sc["ci"] = 0
+		sc["ids"] = _active_ids(a)
+		sc["i"] = 0
+		sc["seen"] = {}
+	else:
+		var last := int(sc["t"])
+		var dt_s := 0.0 if last < 0 else float(now - last) / 1000000.0
+		quota = maxi(SCAN_MIN, ceili(float(maxi(int(sc["n"]), 1)) * minf(dt_s, 0.25) / SCAN_PERIOD_S))
+	sc["t"] = now
+	var seen: Dictionary = sc["seen"]
+	var done := 0
+	while done < quota:
+		var ids: Array = sc["ids"]
+		var i := int(sc["i"])
+		if i >= ids.size():
+			if budget_us < 0:
+				break
+			var cells: Array = sc["cells"]
+			var ci := int(sc["ci"])
+			if ci >= cells.size():
+				# A round ends: what it didn't see has left the active area.
+				for id in wet.keys():
+					if not seen.has(id):
+						wet.erase(id)
+				sc["n"] = seen.size()
+				seen.clear()
+				cells = ActiveArea.cells(a)
+				sc["cells"] = cells
+				ci = 0
+				if cells.is_empty():
+					break
+			var cell: Vector2i = cells[ci]
+			sc["ci"] = ci + 1
+			sc["ids"] = a.entities.item_ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL)
+			sc["i"] = 0
+			continue
+		var id: int = ids[i]
+		sc["i"] = i + 1
+		done += 1
+		seen[id] = true
+		var e: Dictionary = a.entities.get_entity(id)
+		if e.is_empty() or e["type"] != "item":
+			wet.erase(id)
+		elif _in_water(a, e) and floats(e):
+			wet[id] = true
+		else:
+			wet.erase(id)
+		if budget_us >= 0 and (done & 7) == 0 and Time.get_ticks_usec() - now >= budget_us:
+			break
+	if budget_us < 0:
+		for id in wet.keys():
+			if not seen.has(id):
+				wet.erase(id)
+		seen.clear()
+
+
+## True when item entity `e` lies in water. Asked before what it is made of:
+## most items lie on dry ground, and looking up every part's material for
+## each of them cost 15-35 ms a step in a full area (the frame hitches pass,
+## 2026-12-19).
+static func _in_water(a: GameAuthority, e: Dictionary) -> bool:
+	var p: Vector3 = e["pos"]
+	# A column not filled yet is the generator's: dry there means dry, and
+	# reading its cells would fill it on this frame (a hitch).
+	if not a.world.filled.has(Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)) \
+			and a.world.water_surface(floori(p.x), floori(p.z)) < 0:
+		return false
+	return surface_over(a.world, p) != -INF

@@ -1,0 +1,55 @@
+# The ocean and coasts: rivers that lead to the sea (asked for by Kyle, 2026-12-23)
+
+Part of the plan in `ROADMAP.md`.
+Record decisions, status and partly built work for this part of the plan here.
+
+Kyle asked (2026-12-23): "can we work on a big project to make the lakes lead to the ocean", then "rivers lead to the ocean I mean".
+Stage 1 and the tides are first drafts on main (pull request 519); questions 2451, 2453, 2454 and 2457 in `docs/questions/q2450-ocean-and-coasts.md` are open.
+Agent: Claude Code, branch `claude/project-thread-ntstqf`.
+
+## Where the game stands (main, 2026-12-23)
+
+- There was no ocean, sea or coast in the generator, the data or the plan before this work.
+- Past the first 1024 m the land is drainage basins 2 km across, each with a lake that its rivers and streams run into (`Basins`, `docs/design/world.md`).
+- A lake spills into a lower side neighbour through an outflow river, and each chain of lakes ends in a closed lake at level 16 (`Basins.SINK_LEVEL`); about a third of lakes are closed (decided by Block, question 640).
+- The start basin's lake neither spills nor receives (decided by Block, question 642).
+- The map opens about 8 km on every side of the start and then stops (`WorldGenerator.SPAN_REGIONS`).
+
+## What Kyle asked for
+
+- **Rivers lead to the ocean (asked for by Kyle, 2026-12-23):** following a river downstream should end at the sea, so the water system joins up.
+- **Most lakes drain, a few stay closed (Kyle's view, 2026-12-23: "most drain"):** most chains of lakes run on to the sea, and a few lakes far inland stay closed.
+  This changes Block's answer to question 640 (keep closed lakes, about a third of them), so it is open question 2451 with both views until Block agrees; until then the recorded decision stands.
+
+- **Where the sea lies (decided by Kyle, 2026-12-23, question 2450):** seas and bays placed by the seed, so each world has its own coastline.
+- **The sea's first stage (decided by Kyle, 2026-12-23, question 2452):** a coast with beaches, river mouths that widen into the sea, and salt water that can't be drunk and boils down to salt.
+  Sea fish, tides and boats come as later stages.
+
+- **Sea ice (decided by Kyle, 2026-12-23, question 2455):** the sea stays open in the cold, and freezes only in the far north, by the shore.
+  Where it freezes it does so at salt water's freezing point, slowly just under it and faster the colder it gets (asked for by Kyle, 2026-12-23).
+- **Deeps (asked for by Kyle, 2026-12-23):** the sea is deeper in some spots, up to 12 m (the most the world's floor allows with the sea at level 14).
+- **Tides (decided by Kyle, 2026-12-23, question 2505):** the sea is one surface that rises and falls on the game clock, tied to the moon's cycle as in real life.
+  Range (decided by Kyle, 2026-12-23): about 1 m at full and new moon, half that at half moon, twice a day; Block agreed to tides as passed on by Kyle. First draft on main (pull request 519): the surface drawn and what swimming, wading and breath read follow the tide; the rest still reads the sea at high water (question 2457).
+  Block's recommendation there was no tides and he had not answered; how and when it is built is open question 2456.
+
+## Stages
+
+1. **A sea and a coast, river mouths and salt water: first draft on main (pull request 519).**
+   Sea basins placed by the seed, the land coming down to a beach, lakes beside the sea spilling into it, rivers widening into it, sea water too salty to drink and boiling down to salt.
+   How it works is in `docs/design/sea.md`; what was built and measured is in `docs/report/2026-12-23-the-sea.md`.
+   Its numbers are drafts with open questions: how common and how near (2453), how salty (2454).
+2. **More lakes drain (needs question 2451).** The drainage potential falls toward the coast, so most chains end in the sea.
+3. **Tides (Kyle, question 2505; question 2456).**
+4. **Later:** sea fish and shore food, waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
+
+## What it costs
+
+- Generation changes, so `SaveSystem.VERSION` goes up and worlds made before it are refused; `tests/golden/generation.txt` is written again.
+- Maps, the water shader, swimming, currents, ambience and the field guide each need a look for the sea.
+- The sea is a large flat area of water: its meshing and the walk test on Low need measuring before it merges.
+
+## Status
+
+- Stage 1 and the tides are first drafts on main (pull request 519): the smoke test passes, and Kyle saw the sea and the tide on his graphics card (2026-12-23: the sea is water, "the tide looked good").
+  Next step: a look at the coast in the game on Kyle's PC, then Block's review.
+- Open: questions 2451 (needs Block), 2453, 2454 and 2456.

@@ -63,7 +63,8 @@ static func series(hours: float, lat_b: int) -> Dictionary:
 	if s.is_empty() or int(s["start"]) != start:
 		var c0 := cfg()
 		s = {"start": start, "snow": PackedFloat32Array([0.0]), "ice": PackedFloat32Array([0.0]),
-			"water": PackedFloat32Array([float(c0["water_start_c"])])}
+			"water": PackedFloat32Array([float(c0["water_start_c"])]),
+			"sea_ice": PackedFloat32Array([0.0]), "sea": PackedFloat32Array([float(c0["water_start_c"])])}
 		bs[lat_b] = s
 	var need := floori(hours) - start + 2
 	var have := (s["snow"] as PackedFloat32Array).size()
@@ -88,7 +89,8 @@ static func warm_near(hours: float, lat: float, steps := 24) -> void:
 		if s.is_empty() or int(s["start"]) != start:
 			var c0 := cfg()
 			s = {"start": start, "snow": PackedFloat32Array([0.0]), "ice": PackedFloat32Array([0.0]),
-				"water": PackedFloat32Array([float(c0["water_start_c"])])}
+				"water": PackedFloat32Array([float(c0["water_start_c"])]),
+				"sea_ice": PackedFloat32Array([0.0]), "sea": PackedFloat32Array([float(c0["water_start_c"])])}
 			bs[lat_b] = s
 		var need := floori(hours) - start + 2
 		var have := (s["snow"] as PackedFloat32Array).size()
@@ -111,12 +113,22 @@ static func _run(s: Dictionary, start: int, from: int, to: int, lat: float) -> v
 	var sn: PackedFloat32Array = s["snow"]
 	var ic: PackedFloat32Array = s["ice"]
 	var wa: PackedFloat32Array = s["water"]
+	# Sea water (Kyle, question 2455): salt water freezes at sea_freeze_c,
+	# not 0, so its ice starts later, grows slowly just under that and
+	# faster the colder the air gets.
+	var sfz := float(c.get("sea_freeze_c", -1.9))
+	var si: PackedFloat32Array = s["sea_ice"]
+	var sw: PackedFloat32Array = s["sea"]
 	sn.resize(to)
 	ic.resize(to)
 	wa.resize(to)
+	si.resize(to)
+	sw.resize(to)
 	var snow := sn[from - 1]
 	var ice := ic[from - 1]
 	var water := wa[from - 1]
+	var sea_ice := si[from - 1]
+	var sea := sw[from - 1]
 	for i in range(from, to):
 		var t := float(start + i - 1) + 0.5
 		var w := Weather.at(t, where)
@@ -141,12 +153,27 @@ static func _run(s: Dictionary, start: int, from: int, to: int, lat: float) -> v
 			if ice <= 0.0:
 				ice = 0.0
 				water = 0.0
+		if sea_ice <= 0.0:
+			sea = maxf(sfz, sea + (air - sea) * cool)
+			if sea < sfz + 0.5 and air < sfz:
+				sea_ice = fk * (sfz - air)
+		elif air < sfz:
+			sea_ice += fk * (sfz - air) / maxf(sea_ice, 1.0)
+		else:
+			sea_ice -= thaw * (air - sfz)
+			if sea_ice <= 0.0:
+				sea_ice = 0.0
+				sea = sfz
 		sn[i] = snow
 		ic[i] = ice
 		wa[i] = water
+		si[i] = sea_ice
+		sw[i] = sea
 	s["snow"] = sn
 	s["ice"] = ic
 	s["water"] = wa
+	s["sea_ice"] = si
+	s["sea"] = sw
 
 
 ## A series value at a game time, between its hours.

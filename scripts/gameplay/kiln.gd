@@ -179,6 +179,8 @@ static func _set_in(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: St
 	var entry := {"stack": piece, "heat_h": 0.0, "cool_h": 0.0, "fired": ""}
 	if lime:
 		entry["lime"] = true
+	elif Classes.mult(a, pid, "firing_crack") != 1.0:
+		entry["crack_mult"] = Classes.mult(a, pid, "firing_crack")   # set in by a potter (Classes)
 	list.append(entry)
 	of(e)["chamber"] = list
 	a.inventory_changed.emit(pid)

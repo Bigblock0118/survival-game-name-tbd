@@ -113,8 +113,13 @@ func tool_id() -> String:
 	return authority.held_tool(player_id)[0]
 
 
+## Eye height standing: taller players see from higher (BodyBuild, question 3203).
+func eye_m() -> float:
+	return EYE * BodyBuild.reach_mult(authority, player_id)
+
+
 func eye_position() -> Vector3:
-	return global_position + Vector3(0, camera.position.y if camera != null else EYE, 0)
+	return global_position + Vector3(0, camera.position.y if camera != null else eye_m(), 0)
 
 
 func look_dir() -> Vector3:
@@ -689,7 +694,7 @@ func _physics_process_step(delta: float) -> void:
 		_climb_sent = int(climbing)   # the first frame also clears a "climbing" left in a save
 		authority.request_climb(player_id, climbing)   # meters and others' view (questions 1744, 1745)
 	# The eye drops while sneaking and rises again after.
-	var eye := AnimalSenses.sneak_eye_m() if sneaking else EYE
+	var eye := (AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
 	camera.position.y = move_toward(camera.position.y, eye, delta * 3.0)
 	authority.update_player_position(player_id, position)
 
@@ -904,11 +909,12 @@ func _thrust(held) -> void:
 func _update_target() -> void:
 	var origin := eye_position()
 	var dir := look_dir()
-	var vt := VoxelRaycast.cast(world, origin, dir, ToolDefs.REACH)
-	var et := entities.raycast(origin, dir, ToolDefs.REACH)
+	var reach := BodyBuild.reach_m(authority, player_id)   # taller, further (BodyBuild)
+	var vt := VoxelRaycast.cast(world, origin, dir, reach)
+	var et := entities.raycast(origin, dir, reach)
 	if not et.is_empty() and Mushrooms.hidden(entities.get_entity(et["id"]), authority.clock.hours):
 		et = {}   # a mushroom stand out of season: nothing there to aim at
-	var wt := VoxelRaycast.cast(world, origin, dir, ToolDefs.REACH, true)
+	var wt := VoxelRaycast.cast(world, origin, dir, reach, true)
 	var t := {}
 	# Fish under the surface stay targetable (M4.1 spearing).
 	var et_animal: bool = not et.is_empty() and entities.get_entity(et["id"]).get("type", "") in ["animal", "carcass"]
