@@ -95,6 +95,7 @@ func update(hours: float, cam: Vector3) -> void:
 	water_mat.set_shader_parameter("ice_levels", ic)
 	water_mat.set_shader_parameter("sea_ice_cm", Ice.sea_cm(hours, lat))
 	water_mat.set_shader_parameter("tide_m", world.tide_m if world != null else 0.0)
+	SeaWaves.to_shader(water_mat, world, cam, hours)
 	if snow_any < 0.05:
 		_build_row = -1
 		return

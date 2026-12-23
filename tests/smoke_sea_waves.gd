@@ -1,0 +1,144 @@
+extends RefCounted
+## Smoke checks for the waves on the deep sea (asked for by Kyle,
+## 2026-12-23): the sea's surface rises and falls with wave trains that grow
+## with the wind into a storm sea, stand full height only over deep water,
+## and can be read by game code at any spot (swimming, breath, boats
+## later). Own file so parallel branches don't collide in smoke_sea.gd;
+## run from smoke_test.gd with `t` = the smoke test. Makes its own world.
+
+
+static func run(t) -> void:
+	print("-- sea waves: storm seas over deep water, read by swimming")
+	var seed: int = t.world.world_seed
+	var lk := Basins.lake(Basins._near_sea(seed), seed)
+	# From the sea's middle toward the start: the shore, then spots out from it.
+	var toward := (Vector2(512.0, 512.0) - Vector2(lk.x, lk.y)).normalized()
+	var shore := Vector2(lk.x, lk.y)
+	for i in 400:
+		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
+		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
+			break
+	var mid := shore - toward * 150.0
+	var w := VoxelWorld.new()
+	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
+	w.generate(seed, true, [Vector3(mid.x, 0, mid.y)])
+	w.ensure_regions_near([Vector3(mid.x, 0, mid.y)], 260.0)
+	# The shape of the sea state, from the numbers alone.
+	var tr := SeaWaves.trains()
+	var c := SeaWaves.cfg()
+	var shortest := 1e9
+	for l in tr["len"]:
+		shortest = minf(shortest, l)
+	t.check((tr["kx"] as PackedFloat32Array).size() == SeaWaves.N and shortest >= 8.0,
+		"the sea has %d wave trains, none shorter than the water's mesh can show (shortest %.0f m)" % [SeaWaves.N, shortest])
+	var calm := SeaWaves.total_m(0.0)
+	var gale := SeaWaves.total_m(1.0)
+	var storm := SeaWaves.total_m(0.8)
+	t.check(calm < 0.15 and gale >= 1.0 and storm > calm * 5.0 and storm < gale and SeaWaves.total_m(0.4) < storm,
+		"crests grow with the wind: %.2f m in calm weather, %.2f m in a thunderstorm's wind, %.2f m in a gale" % [calm, storm, gale])
+	var steep := 0.0
+	var sums_ok := true
+	var with_wind := true
+	for deg in range(0, 360, 15):
+		var dir := Vector2(cos(deg_to_rad(deg)), sin(deg_to_rad(deg)))
+		var a := SeaWaves.amps(tr, 1.0, dir)
+		var sum := 0.0
+		var along := Vector2.ZERO
+		for i in SeaWaves.N:
+			sum += a[i]
+			var k := Vector2(tr["kx"][i], tr["kz"][i])
+			steep = maxf(steep, a[i] * k.length())
+			along += k.normalized() * a[i]
+		if absf(sum - gale) > 0.001:
+			sums_ok = false
+		if along.dot(dir) < 0.6 * sum:
+			with_wind = false
+	t.check(sums_ok and with_wind, "whichever way the wind blows the trains running with it carry the whole height")
+	t.check(steep < 0.4, "no train stands steeper than a wave can (steepest %.2f)" % steep)
+	t.check(SeaWaves.deep_share(float(c["deep_from_m"])) == 0.0 and SeaWaves.deep_share(float(c["deep_full_m"])) == 1.0
+		and float(c["deep_full_m"]) <= ChunkMesher.WATER_DEEP and SeaWaves.deep_share(4.0) > 0.0 and SeaWaves.deep_share(4.0) < 1.0,
+		"waves stand full height over deep water and fade to none in the shallows")
+	# A fixed climate (tests) has a flat sea.
+	var deep_at := Vector2.ZERO
+	var deep_d := 0.0
+	var shallow_at := Vector2.ZERO
+	for i in range(1, 60):
+		var q := shore - toward * (i * 5.0)
+		var d := SeaWaves.sea_depth(w, q.x, q.y)
+		if d > deep_d:
+			deep_d = d
+			deep_at = q
+		if shallow_at == Vector2.ZERO and d > 0.2 and d <= float(c["deep_from_m"]):
+			shallow_at = q
+	t.check(deep_d >= float(c["deep_full_m"]) - 0.01 and shallow_at != Vector2.ZERO,
+		"the sea shelves from shallows to deep water out from the shore (deepest read %.1f blocks)" % deep_d)
+	var inland := shore + toward * 200.0
+	t.check(SeaWaves.sea_depth(w, inland.x, inland.y) == 0.0 and SeaWaves.sea_depth(t.world, 500.5, 500.5) == 0.0, "land and fresh water read as no sea depth")
+	Sea.refresh(w, 100.0)
+	t.check(not Climate.is_fixed() or (w.wave_hours < 0.0 and SeaWaves.height(w, deep_at.x, deep_at.y) == 0.0), "a fixed climate has no waves")
+	# A storm against calm weather, by the F6 weather presets.
+	var was_fixed := Climate.is_fixed()
+	var was_override := Climate.weather_override()
+	Climate.set_fixed(false)
+	var top := {}
+	var low := {}
+	var shallow_top := 0.0
+	var inland_any := false
+	var moved := 0.0
+	for kind in ["clear", "storm", "gale"]:
+		Climate.set_weather_override(kind)
+		var hi := -9.0
+		var lo := 9.0
+		var prev := 0.0
+		for i in 600:
+			var hours := 200.0 + i * 0.0005   # a 16th of a real second a step
+			Sea.refresh(w, hours)
+			var h := SeaWaves.height(w, deep_at.x, deep_at.y)
+			hi = maxf(hi, h)
+			lo = minf(lo, h)
+			if i > 0 and kind == "gale":
+				moved = maxf(moved, absf(h - prev))
+			prev = h
+			shallow_top = maxf(shallow_top, absf(SeaWaves.height(w, shallow_at.x, shallow_at.y)))
+			if SeaWaves.height(w, inland.x, inland.y) != 0.0:
+				inland_any = true
+		top[kind] = hi
+		low[kind] = lo
+	var rough := SeaWaves.roughness(w, deep_at.x, deep_at.y)
+	t.check(float(top["clear"]) < 0.12 and float(top["storm"]) > 0.3 and float(top["gale"]) > float(top["storm"]) and float(top["gale"]) <= gale + 0.001
+		and float(low["gale"]) < -0.4,
+		"over deep water a storm's waves stand far higher than a calm day's (crests %.2f m clear, %.2f m thunderstorm, %.2f m gale; gale troughs %.2f m)" % [top["clear"], top["storm"], top["gale"], low["gale"]])
+	t.check(shallow_top == 0.0 and not inland_any, "the shallows by the shore and the land have no waves, storm or not")
+	t.check(moved > 0.0 and moved < 0.2, "the surface moves smoothly from moment to moment (%.3f m at most in a 16th of a second)" % moved)
+	t.check(absf(rough - gale) < 0.001, "the sea's roughness over deep water in a gale is the gale's crest height")
+	# Swimming and breath follow the waves (still Climate gale).
+	var flat := Basins.SEA_LEVEL + 1.0
+	var crest_h := -9.0
+	var crest_hours := 0.0
+	var trough_h := 9.0
+	var trough_hours := 0.0
+	for i in 600:
+		var hours := 200.0 + i * 0.0005
+		Sea.refresh(w, hours)
+		var h := SeaWaves.height(w, deep_at.x, deep_at.y)
+		if h > crest_h:
+			crest_h = h
+			crest_hours = hours
+		if h < trough_h:
+			trough_h = h
+			trough_hours = hours
+	var feet := Vector3(deep_at.x, flat - 2.5, deep_at.y)   # under the deepest trough
+	Sea.refresh(w, crest_hours)
+	var at_crest := Swimming.surface_at(w, feet)
+	var over_blocks := Swimming.surface_at(w, Vector3(deep_at.x, flat + crest_h * 0.5, deep_at.y))
+	var over_crest := Swimming.surface_at(w, Vector3(deep_at.x, flat + crest_h + 0.1, deep_at.y))
+	Sea.refresh(w, trough_hours)
+	var at_trough := Swimming.surface_at(w, feet)
+	t.check(absf(at_crest - (flat + crest_h)) < 0.001 and absf(at_trough - (flat + trough_h)) < 0.001 and at_crest - at_trough > 0.8,
+		"a swimmer's water surface rises on a crest and drops in a trough (%.2f m between them)" % (at_crest - at_trough))
+	t.check(absf(over_blocks - (flat + crest_h)) < 0.001 and over_crest == -INF,
+		"inside a crest standing over the sea's blocks you are still in the water, and above it you aren't")
+	Climate.set_weather_override(was_override)
+	Climate.set_fixed(was_fixed)
+	Sea.refresh(w, 100.0)
+	w.free()

@@ -698,6 +698,7 @@ func _set_mesh(cc: Vector3i, mesh: ArrayMesh, keep_pieces := false) -> void:
 		mi = MeshInstance3D.new()
 		mi.position = Vector3(cc * VoxelDefs.CHUNK)
 		mi.visibility_range_end = view_distance
+		mi.extra_cull_margin = 2.0   # the sea's waves stand over its mesh (SeaWaves)
 		add_child(mi)
 		_instances[cc] = mi
 	mi.mesh = mesh
