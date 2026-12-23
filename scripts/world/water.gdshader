@@ -105,7 +105,10 @@ void vertex() {
 	VERTEX.y += tide_m * sea;
 	world_pos.y += tide_m * sea;
 	world_normal = NORMAL;
-	water = UV;
+	// With the tide out less water lies over the bed: the depth tint goes by
+	// what is left, so a film over the flats is clear, not deep water's
+	// colour laid on the sand (Kyle, 2026-12-23: "weird water texture").
+	water = vec2(max(UV.x + tide_m * sea, 0.0), UV.y);
 	tide_left = tide_m * sea < -0.001 ? UV.x + tide_m * sea : 1.0;
 	// Waves: the sea's top faces over deep water rise and fall.
 	wave = vec3(0.0);
