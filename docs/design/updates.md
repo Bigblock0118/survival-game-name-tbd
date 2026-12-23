@@ -21,4 +21,17 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
   - "none": anything else (an export without a link, project files without the launcher); the page says it can't update itself.
 - Which commit this copy is (`GameUpdate.local_commit`): `scripts/update/build_commit.txt` holds `$Format:%H$` in the repository and is marked `export-subst` in `.gitattributes`, so `git archive` and GitHub's zip downloads write the commit into it; the Windows export writes it before exporting; a clone reads its own `.git` (`BuildInfo`).
 - `UpdateCheck` is the node that does the requests (one at a time, an `HTTPRequest` on its own thread, 20 s timeout for checks and none for the download); the start screen checks once by itself when it opens for a copy that can install updates (question 2151), never in a headless run.
+- **How to push an update (for Block; asked for by Kyle, 2026-12-23).**
+  - Copies run through the playtest launcher: merging a pull request to `main` is the update. Nothing else to do.
+    The next time such a copy's start screen opens it sees the new commit, and its Update button reads "Update: a new version is out".
+    So every merge reaches these players, and `main` should stay playable; whether they should follow a branch Block moves by hand instead is question 2153.
+  - When a merge bumps `SaveSystem.VERSION`, the Update page warns the player that worlds saved by their copy won't load after the update (they stay on disk); nothing extra is needed from the merge.
+  - Co-op needs every player on the same version, and the page says so.
+  - To give someone a copy: send them `tools/playtest/play_game.bat` and have them put it in an empty folder and double-click it.
+    It downloads Godot 4.8 and the newest `main` (about 160 MB), imports and starts the game; afterwards they start the game with the same file.
+    Windows only: the launcher is a `.bat`.
+  - A git clone (Block's and Kyle's own copies): `git pull`; the page only says whether `main` has moved.
+  - Exported builds (the CI's `StoneAndEmbers.exe`): not yet. They update only from an unlisted link that a published build carries, and nothing publishes one until Block answers question 2150 (where builds are kept and who publishes them).
+    Once that is chosen, publishing a build means: export it, write its commit into `scripts/update/build_commit.txt` and the link into `scripts/update/build_feed.txt` before exporting, upload the zip, then upload the link's JSON file (`{"commit", "save_version", "zip", "date", "title"}`, `GameUpdate.read_feed`) last, so no player sees the link before the zip is there.
+    Never commit the link: the repository is public, and the CI artifacts of pull requests can be downloaded by anyone signed in to GitHub.
 - Checks in `tests/smoke_updates.gd` (step `smoke_updates`): the kinds of copy, commits, save versions, the link's answer, the swap script and the Update page, with no network.

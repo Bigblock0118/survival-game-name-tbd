@@ -59,18 +59,55 @@ static func step(st: Dictionary, pos: Vector3, delta: float, near_fire: bool, de
 	st["t"] = float(st["t"]) + delta
 	if st["last"] != null and delta > 0.0:
 		var last: Vector3 = st["last"]
-		st["rise"] = float(st.get("rise", 0.0)) + absf(pos.y - last.y)
-		var v := Vector2(pos.x - last.x, pos.z - last.z).length() / delta
-		st["speed"] = lerpf(float(st["speed"]), minf(v, 12.0), clampf(delta * 8.0, 0.0, 1.0))
+		# A respawn or large network correction is not a sprint or climb.
+		if pos.distance_to(last) > 4.0:
+			st["speed"] = 0.0
+			st["phase"] = 0.0
+			st["rise"] = 0.0
+			st.erase("displayed")
+			st.erase("blend_from")
+		else:
+			st["rise"] = float(st.get("rise", 0.0)) + absf(pos.y - last.y)
+			var v := Vector2(pos.x - last.x, pos.z - last.z).length() / delta
+			st["speed"] = lerpf(float(st["speed"]), minf(v, 12.0), 1.0 - exp(-8.0 * delta))
 	st["last"] = pos
 	var speed: float = st["speed"]
 	st["still_s"] = 0.0 if speed > 0.4 else float(st["still_s"]) + delta
 	st["worked_s"] = float(st["worked_s"]) + delta
 	var stance := stance_of(st, near_fire, deep, sneak, climb)
+	var previous := str(st["stance"])
 	st["stance"] = stance
 	var g: Dictionary = c.get("gait", {})
 	st["phase"] = fmod(float(st["phase"]) + delta * speed / maxf(0.2, float(g.get("stride_m", 1.5))) * TAU, TAU * 64.0)
 	var p: float = st["phase"]
+	var target := _stance_pose(c, st, stance, g, p, speed)
+	# Transition from the last displayed pose, even when a second change
+	# interrupts a blend. A newly visible player starts in the correct stance.
+	if st.has("displayed") and previous != stance:
+		st["blend_from"] = st["displayed"]
+		st["blend_s"] = 0.0
+	if st.has("blend_from"):
+		var duration := maxf(0.01, float(c.get("transition_s", 0.24)))
+		st["blend_s"] = float(st["blend_s"]) + delta
+		var w := clampf(float(st["blend_s"]) / duration, 0.0, 1.0)
+		if w >= 1.0:
+			st.erase("blend_from")
+		else:
+			target = _blend_stance(st["blend_from"], target, smoothstep(0.0, 1.0, w))
+	st["displayed"] = target
+	return target
+
+
+static func _blend_stance(from: Dictionary, to: Dictionary, w: float) -> Dictionary:
+	var a: Dictionary = from["pose"]
+	var b: Dictionary = to["pose"]
+	var pose := {}
+	for j in a.keys() + b.keys():
+		pose[j] = (a.get(j, Vector3.ZERO) as Vector3).lerp(b.get(j, Vector3.ZERO), w)
+	return {"pose": pose, "tilt": lerpf(float(from["tilt"]), float(to["tilt"]), w)}
+
+
+static func _stance_pose(c: Dictionary, st: Dictionary, stance: String, g: Dictionary, p: float, speed: float) -> Dictionary:
 	match stance:
 		"swim":
 			var sw: Dictionary = c.get("swim", {})
@@ -107,14 +144,18 @@ static func _gait(g: Dictionary, p: float, speed: float) -> Dictionary:
 	var elbow := lerpf(-10.0, float(g.get("run_elbow", -70.0)), run) * w
 	var lean := lerpf(float(g.get("walk_lean", 3.0)), float(g.get("run_lean", 12.0)), run) * w
 	var s := sin(p)
+	var twist := lerpf(float(g.get("walk_twist", 5.0)), float(g.get("run_twist", 9.0)), run) * w * s
+	var sway := float(g.get("sway_m", 0.018)) * w * cos(p)
 	return {
 		"hip_l": Vector3(-hip * s, 0, 0), "hip_r": Vector3(hip * s, 0, 0),
 		# A knee bends as its leg swings through, forward of the body.
 		"knee_l": Vector3(knee * maxf(0.0, sin(p + 1.2)), 0, 0), "knee_r": Vector3(knee * maxf(0.0, -sin(p + 1.2)), 0, 0),
 		"shoulder_l": Vector3(arm * s, 0, 0), "shoulder_r": Vector3(-arm * s, 0, 0),
-		"elbow_l": Vector3(elbow, 0, 0), "elbow_r": Vector3(elbow, 0, 0),
-		"torso": Vector3(lean, 0, 0),
-		"hips_pos": Vector3(0, -float(g.get("bob_m", 0.03)) * w * (1.0 + run) * absf(s), 0),
+		"elbow_l": Vector3(elbow - 8.0 * w * maxf(0, -s), 0, 0), "elbow_r": Vector3(elbow - 8.0 * w * maxf(0, s), 0, 0),
+		"hips": Vector3(0, twist * 0.6, 0),
+		"torso": Vector3(lean, -twist, -sway * 90.0),
+		"neck": Vector3(-lean * 0.65, twist * 0.4, sway * 90.0),
+		"hips_pos": Vector3(sway, -float(g.get("bob_m", 0.03)) * w * (1.0 + run) * absf(s), 0),
 	}
 
 
