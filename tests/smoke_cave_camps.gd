@@ -76,7 +76,9 @@ static func run(t) -> void:
 	var c0: Dictionary = faces[0]
 	p1["pos"] = Carvings.centre(c0) + Vector3(c0["dir"]) * 2.5 - Vector3(0, 1.0, 0)
 	var msgs := []
-	var cb := func(pid, text): if pid == 1: msgs.append(text)
+	var cb := func(pid, text) -> void:
+		if pid == 1:
+			msgs.append(text)
 	a.feedback.connect(cb)
 	Journal.step(a, 1)
 	a.feedback.disconnect(cb)
