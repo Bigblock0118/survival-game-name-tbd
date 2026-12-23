@@ -20,7 +20,7 @@ const RUNS := {"north": "east to west", "south": "east to west", "east": "north 
 ## {} when the held stack `st` at `target` isn't placed as a building piece;
 ## else {kind ("shape" or "roof"), ok, why, boxes: [AABB], text, sig}.
 ## `target` is the place target the player would send (with inset and
-## roof_corner).
+## roof_pitch).
 static func plan(a: GameAuthority, pid: int, st: Variant, target: Dictionary) -> Dictionary:
 	if st == null or target.is_empty() or bool(target.get("lay", false)):
 		return {}

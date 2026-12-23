@@ -50,7 +50,6 @@ var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
 var _inset := "middle"  # wall panels, doors, shutters: "middle" or "flush" (C toggles)
 var _fitted := false   # rubble: tipped loose, or fitted by hand as dry stone (C toggles; Block, 2026-12-20)
 var _marker := false   # a stone or stick: set as a trail marker (C; TrailMarkers, Block, 2026-12-22)
-var _roof_corner := false   # roof coverings: laid straight, or as a hip or valley corner where rows meet (Shift+C toggles; Block, questions 210 and 2108)
 var _roof_pitch := "1_1"   # roof coverings laid straight onto a wall rise at this pitch (C cycles; Block, question 2106)
 var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint.MARKS)
 var _beam_why := ""
@@ -188,8 +187,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_C:
 			if _holds_light():
 				authority.request_snuff(player_id)
-			elif event.shift_pressed and _toggle_roof_corner():
-				pass   # Shift+C with a covering: straight or corner (Block, question 2108)
 			else:
 				_cycle_pitch()
 		elif event.keycode == KEY_R and _turn_outline(event.shift_pressed):
@@ -435,7 +432,7 @@ func _cycle_pitch() -> void:
 		var pitches := ["1_1", "2_1", "1_2"]
 		_roof_pitch = pitches[(pitches.find(_roof_pitch) + 1) % pitches.size()]
 		_last_hl_key = ""
-		authority.feedback.emit(player_id, "Roofing pitch %s: a roof laid on a wall rises at that (Shift+C: corners)." % Beams.pitch_words(_roof_pitch))
+		authority.feedback.emit(player_id, "Roofing pitch %s: a roof laid on a wall rises at that." % Beams.pitch_words(_roof_pitch))
 		return
 	if st != null and TrailMarkers.marks_with(str(st["item"])):
 		_cycle_marker(str(st["item"]))
@@ -462,19 +459,6 @@ func _cycle_pitch() -> void:
 		authority.feedback.emit(player_id, "Level beam: one right-click lays it to the next thing it can rest on.")
 	else:
 		authority.feedback.emit(player_id, "Pitch: automatic (from where you click).")
-
-
-## Shift+C with a roof covering in hand: laid straight, or as a hip or
-## valley corner where two roof rows meet (Block, questions 210 and 2108;
-## straight first, Kyle, question 400). False when no covering is held.
-func _toggle_roof_corner() -> bool:
-	var st = Inventory.held(authority.inventory(player_id))
-	if st == null or not Roofs.is_cover_item(str(st["item"])) or Roofs.cover_of(str(st["item"])).has("over"):
-		return false
-	_roof_corner = not _roof_corner
-	_last_hl_key = ""
-	authority.feedback.emit(player_id, "Roofing: a hip or valley corner where two roof rows meet." if _roof_corner else "Roofing: straight pieces (a gable's overhang stays straight).")
-	return true
 
 
 ## C with rubble: tipped loose, fitted as dry stone (DryStone), then stacked
@@ -522,10 +506,10 @@ func _with_marker(st: Dictionary, t: Dictionary) -> Dictionary:
 	return out
 
 
-## What C and Shift+C are set to, for the right-click line (CKeyHints;
+## What C is set to, for the right-click line (CKeyHints;
 ## Block, question 2104).
 func c_settings() -> Dictionary:
-	return {"inset": _inset, "roof_pitch": _roof_pitch, "roof_corner": _roof_corner,
+	return {"inset": _inset, "roof_pitch": _roof_pitch,
 		"fitted": _fitted, "marker": _marker, "mark": _mark, "beam_pitch": _beam_pitch}
 
 
@@ -1219,7 +1203,6 @@ func place_target(st: Dictionary) -> Dictionary:
 	if Paint.is_paint(str(st["item"])):
 		pt["mark"] = _mark
 	if Roofs.is_cover_item(str(st["item"])):
-		pt["roof_corner"] = _roof_corner
 		pt["roof_pitch"] = _roof_pitch
 	if _fitted and DryStone.fits(str(st["item"])) and not Input.is_key_pressed(KEY_SHIFT):
 		pt["fitted"] = true
