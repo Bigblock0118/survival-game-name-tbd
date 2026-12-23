@@ -5,7 +5,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
 3240. **Where does a report go once it is saved?**
-      Asked on a card in the thread (2026-12-23).
+      Answered by Block (2026-12-23): (a), as built.
       Options:
       (a) A text file and screenshot in the game's user folder, with buttons to open that folder and to copy a GitHub issue link with the report filled in; nothing leaves the PC by itself (recommended, built in the first draft).
       (b) The file and the Open folder button only.
