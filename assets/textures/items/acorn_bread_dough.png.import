@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dlqvqbftk2lpf"
-path="res://.godot/imported/starter_mix.png-3cf4adfae4dd103578fb7769809c1c82.ctex"
+uid="uid://chum7tnu7whed"
+path="res://.godot/imported/acorn_bread_dough.png-cb525cc618ee154a93988a645946ab59.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/items/starter_mix.png"
-dest_files=["res://.godot/imported/starter_mix.png-3cf4adfae4dd103578fb7769809c1c82.ctex"]
+source_file="res://assets/textures/items/acorn_bread_dough.png"
+dest_files=["res://.godot/imported/acorn_bread_dough.png-cb525cc618ee154a93988a645946ab59.ctex"]
 
 [params]
 

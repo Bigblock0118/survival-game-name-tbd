@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpi1203sdgsjq"
-path="res://.godot/imported/sourdough_starter.png-63c062a237d623fca9a5bb39b4e8f80e.ctex"
+uid="uid://j2l0sdmqpmov"
+path="res://.godot/imported/cattail_loaf.png-687bcdb7406d64298401a72232b67553.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/items/sourdough_starter.png"
-dest_files=["res://.godot/imported/sourdough_starter.png-63c062a237d623fca9a5bb39b4e8f80e.ctex"]
+source_file="res://assets/textures/items/cattail_loaf.png"
+dest_files=["res://.godot/imported/cattail_loaf.png-687bcdb7406d64298401a72232b67553.ctex"]
 
 [params]
 
