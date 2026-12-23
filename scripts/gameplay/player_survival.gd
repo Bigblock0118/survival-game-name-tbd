@@ -70,6 +70,9 @@ static func move_activity(a: GameAuthority, pid: int, real_s: float) -> float:
 	var climb := Climbing.activity(a, pid, mps)   # a ladder climb works like sprinting (question 1744)
 	if climb >= 0.0:
 		return climb
+	var soft := SoftGround.activity(a, pid, mps)   # bog ground tires you (Block, question 2504)
+	if soft >= 0.0:
+		return soft
 	if mps > float(act["sprint_above_mps"]):
 		return float(act["sprint"])
 	if mps > float(act["walk_above_mps"]):
