@@ -1789,6 +1789,7 @@
 			"impostor": {
 				"albedo": "trees/impostors/birch_albedo.png",
 				"normal": "trees/impostors/birch_normal.png",
+				"bare": "trees/impostors/birch_bare.png",
 				"frames": 16,
 				"cols": 4,
 				"half_w": 3.46,
@@ -1810,6 +1811,7 @@
 			"impostor": {
 				"albedo": "trees/impostors/oak_albedo.png",
 				"normal": "trees/impostors/oak_normal.png",
+				"bare": "trees/impostors/oak_bare.png",
 				"frames": 16,
 				"cols": 4,
 				"half_w": 5.977,

@@ -8,6 +8,10 @@ extends SceneTree
 ## colours at any distance (Block: "trees shouldn't change as you get
 ## closer"). The numbers each atlas needs (half_w, y0, y1, frames, cols) are
 ## printed for data/textures.json "models" "tree.<species>" "impostor".
+## A third pass draws the albedo again without the leaf surfaces (the ones
+## EntityViews marks `leafy`) into `<species>_bare.png`, the same frames: the
+## far view shows it as the leaves fall (tree_impostor.gdshader `bare_tex`;
+## Kyle, 2026-12-23). `-- bare` writes only the bare atlases.
 ##
 ## Run (needs a display; the container uses xvfb):
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 -s res://tools/trees/bake_impostors.gd
@@ -55,6 +59,7 @@ var _mi: MeshInstance3D
 var _step := 0
 var _wait := 0
 var _cur: Dictionary = {}
+var _bare_only := false
 
 
 func _initialize() -> void:
@@ -81,6 +86,7 @@ func _initialize() -> void:
 	_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_vp.add_child(_mi)
 	root.add_child(_vp)
+	_bare_only = OS.get_cmdline_user_args().has("bare")
 	for sp in SPECIES:
 		_jobs.append(sp)
 
@@ -96,7 +102,7 @@ func _process(_dt: float) -> bool:
 		_wait -= 1
 		return false
 	# Read the frame just drawn, then set up the next one.
-	var pass_i := _step / FRAMES   # 0 albedo, 1 normal
+	var pass_i := _step / FRAMES   # 0 albedo, 1 normal, 2 bare albedo
 	var f := _step % FRAMES
 	var img := _vp.get_texture().get_image()
 	img.convert(Image.FORMAT_RGBA8)
@@ -105,7 +111,7 @@ func _process(_dt: float) -> bool:
 	var fh: int = _cur["fh"]
 	atlas.blit_rect(img, Rect2i(0, 0, fw, fh), Vector2i((f % COLS) * fw, (f / COLS) * fh))
 	_step += 1
-	if _step >= FRAMES * 2:
+	if _step >= FRAMES * 3:
 		_finish()
 		return false
 	_shoot()
@@ -150,7 +156,8 @@ func _start(sp: String) -> void:
 	half_w = (y1 - y0) * float(fw) / float(fh) * 0.5
 	var rows := int(ceil(float(FRAMES) / COLS))
 	_cur = {"sp": sp, "mesh": mesh, "crown": crown, "half_w": half_w, "y0": y0, "y1": y1, "fw": fw, "fh": fh,
-		"atlas": [Image.create(fw * COLS, fh * rows, false, Image.FORMAT_RGBA8), Image.create(fw * COLS, fh * rows, false, Image.FORMAT_RGBA8)]}
+		"atlas": [Image.create(fw * COLS, fh * rows, false, Image.FORMAT_RGBA8), Image.create(fw * COLS, fh * rows, false, Image.FORMAT_RGBA8),
+			Image.create(fw * COLS, fh * rows, false, Image.FORMAT_RGBA8)]}
 	_vp.size = Vector2i(fw, fh)
 	_cam.size = y1 - y0
 	_mi.mesh = mesh
@@ -166,10 +173,15 @@ func _shoot() -> void:
 	if f == 0:
 		for s in mesh.get_surface_count():
 			var src := mesh.surface_get_material(s) as BaseMaterial3D
-			if pass_i == 0:
+			if pass_i == 0 or pass_i == 2:
 				var m := src.duplicate() as BaseMaterial3D
 				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+				# The bare pass leaves the leaves out (EntityViews' `leafy` test).
+				if pass_i == 2 and (src.resource_name == "leaf" or (src.albedo_texture != null and src.albedo_texture.resource_path.contains("_leaf"))):
+					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					m.albedo_color = Color(0, 0, 0, 0)
+					m.albedo_texture = null
 				_mi.set_surface_override_material(s, m)
 			else:
 				var sm := ShaderMaterial.new()
@@ -199,8 +211,10 @@ func _finish() -> void:
 		for x in normal.get_width():
 			if albedo.get_pixel(x, y).a < 0.5:
 				normal.set_pixel(x, y, Color(0, 0, 0, 0))
-	albedo.save_png(OUT + "%s_albedo.png" % sp)
-	normal.save_png(OUT + "%s_normal.png" % sp)
-	print("impostor %s: {\"albedo\": \"trees/impostors/%s_albedo.png\", \"normal\": \"trees/impostors/%s_normal.png\", \"frames\": %d, \"cols\": %d, \"half_w\": %.3f, \"y0\": %.3f, \"y1\": %.3f}" % [
-		sp, sp, sp, FRAMES, COLS, float(_cur["half_w"]), float(_cur["y0"]), float(_cur["y1"])])
+	if not _bare_only:
+		albedo.save_png(OUT + "%s_albedo.png" % sp)
+		normal.save_png(OUT + "%s_normal.png" % sp)
+	(_cur["atlas"][2] as Image).save_png(OUT + "%s_bare.png" % sp)
+	print("impostor %s: {\"albedo\": \"trees/impostors/%s_albedo.png\", \"normal\": \"trees/impostors/%s_normal.png\", \"bare\": \"trees/impostors/%s_bare.png\", \"frames\": %d, \"cols\": %d, \"half_w\": %.3f, \"y0\": %.3f, \"y1\": %.3f}" % [
+		sp, sp, sp, sp, FRAMES, COLS, float(_cur["half_w"]), float(_cur["y0"]), float(_cur["y1"])])
 	_cur = {}
