@@ -1,6 +1,6 @@
 # Save menu backup recovery (2026-12-23, Block)
 
-**Status:** First draft on branch `codex/save-menu-backup-recovery`, awaiting Claude Code review and CI.
+**Status:** First draft on branch `codex/save-menu-backup-recovery` (pull request 646), awaiting Claude Code review and CI.
 
 ## Why
 
@@ -23,4 +23,7 @@ If the game stops between the two renames, `SaveSystem.load_game` can read the b
 - The start menu smoke test exercises manual and rolling autosave backups, selection, timestamps, primary preference, read-only discovery, version restrictions and one-life restrictions.
 - The review-fixes smoke test now writes a real save, simulates the interrupted swap and loads the backup through the canonical path selected by the world menu, checking the saved camera position.
 - JSON data and question-number checks passed.
-- Targeted smoke and boot tests running locally; full smoke shards and lint are the CI gate.
+- Targeted Godot smoke test (`test_save_load,smoke_start_menu,smoke_review_fixes`): 132 passed, 0 failed, exit 0.
+- The boot test flagged a HUD timing check (meters refreshed 13 of 30 frames, expected 1 to 10) during the concurrent local run.
+  No HUD timing code changed here; the cause is not established and the boot test needs a clean rerun before merge.
+- GDScript lint passed on the initial PR commit; full smoke shards and the final PR checks remain the CI gate.
