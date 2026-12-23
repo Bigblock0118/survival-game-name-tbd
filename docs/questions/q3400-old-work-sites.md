@@ -39,3 +39,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3406. **Which later sites come next?**
       The four built are the Stone Age to copper path.
       Options: (a) **wait until the next age's systems are built** (recommended: a quarry, a bloomery with iron slag and a smithy come with iron); (b) add a quarry and a fish weir ruin now.
+      **Answered by Block (2026-12-23): (a), wait until the next age's systems are built.** Built as the first draft already is: no later sites yet.
