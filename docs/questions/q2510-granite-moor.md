@@ -20,14 +20,25 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Nothing yet: it is gathered and kept, and smelting it waits for the bronze stage (recommended: the bronze stage is its own work in `docs/roadmap/later-ages.md`).
       (b) Build tin smelting together with the moor, so bronze can start right after.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (b) build tin smelting together with the moor, so bronze can start right after.**
+      Its draft is under "Tin smelting: design draft" in `docs/roadmap/biomes.md`, with questions 2515 and 2516.
 2513. **Which moor plants come in the first draft?**
       Options:
       (a) All five: heather, bilberry, gorse, bracken and cotton grass, each with a use (recommended: the moor would feel empty with fewer).
       (b) Heather and gorse only at first, the rest later.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (a) all five: heather, bilberry, gorse, bracken and cotton grass.**
 2514. **Should the moor have peat too?**
       Options:
       (a) No: peat comes with the fen and bog biome, so the two don't overlap (recommended).
       (b) Blanket peat in the moor's wettest hollows as well.
+      Not answered yet.
+2515. **How should tin stone be smelted?**
+      Options:
+      (a) Like copper: washed tin grains charged into a crucible on a charcoal fire or in the bowl or shaft furnace, with the bellows needed to get hot enough; tin comes out in 0.5 kg lots and is cast into a tin ingot in a mould (recommended: reuses `Smelting` and the furnaces, and reducing tin stone needs the strong charcoal heat the bellows give).
+      (b) Only in the shaft furnace, so tin needs the bigger furnace built first.
+      Not answered yet.
+2516. **What is tin metal good for on its own?**
+      Options:
+      (a) Nothing but bronze: tin ingots are kept for alloying, since tin alone is too soft for tools (recommended).
+      (b) Small soft things too, such as beads and a plate, cast from tin.
       Not answered yet.

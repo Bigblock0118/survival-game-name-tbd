@@ -3,7 +3,7 @@
 Part of the plan in `ROADMAP.md`.
 Block asked to brainstorm more biomes while Kyle works on rivers running to the sea (2026-12-23).
 Nothing here is built.
-Every biome below is a proposal; the choices are questions 2500 to 2509 (`docs/questions/q2500-biomes.md`) and 2510 to 2519 for the moor (`docs/questions/q2510-granite-moor.md`).
+Every biome below is a proposal; the choices are questions 2500 to 2509 (`docs/questions/q2500-biomes.md`) and 2510 to 2519 for the moor and tin smelting (`docs/questions/q2510-granite-moor.md`).
 Build only what Block or Kyle selects, after the questions it needs are answered.
 
 ## Decided
@@ -13,6 +13,8 @@ Build only what Block or Kyle selects, after the questions it needs are answered
 - **The moor's ground is a granite dome, a region feature like the volcanic fields** (decided by Block, 2026-12-23, question 2510 (a)).
 - **Tin comes from the moor's streams first** (decided by Block, 2026-12-23, question 2511 (a)): its grains are found by panning and the sluice below the dome, and digging the veins in the granite comes with deeper mining later.
 - **Tin moors are rare: one or two within the 8 km each way, none in the first map** (decided by Block, 2026-12-23, question 2506 (a)).
+- **Tin smelting is built with the moor, so bronze can start right after** (decided by Block, 2026-12-23, question 2512 (b)); its draft is below.
+- **All five moor plants come in the first draft:** heather, bilberry, gorse, bracken and cotton grass (decided by Block, 2026-12-23, question 2513 (a)).
 - **The first 1024 m map keeps the biomes it has** (lowland forest, open plains, conifer hills); new biomes appear only beyond it (decided by Block, 2026-12-23, question 2502 (a)).
 
 ## What the world has now (main, 2026-12-23)
@@ -179,15 +181,28 @@ A first sketch for Block to shape through questions 2510 to 2519; nothing here i
   `Panning.richness` already follows a stream upstream and counts copper ore under the ground; it would count tin veins the same way, so a pan shows "heavy black grains" below a tin-bearing dome.
   The sluice washes more gravel at once, as for copper.
   Digging the veins themselves waits for deeper mining.
-  What tin is for before bronze is question 2512.
-- **Plants (question 2513):** heather (bedding, thatch, a yellow dye), bilberry (a summer fruit and a blue dye), gorse (a hot, fast fuel), bracken (bedding) and cotton grass in the wet hollows, with few trees: wind-bent birch and rowan in the gullies only.
+  Tin stone is smelted to tin metal from the first draft (question 2512 (b)); see "Tin smelting: design draft".
+- **Plants (decided by Block, question 2513 (a): all five):** heather (bedding, thatch, a yellow dye), bilberry (a summer fruit and a blue dye), gorse (a hot, fast fuel), bracken (bedding) and cotton grass in the wet hollows, with few trees: wind-bent birch and rowan in the gullies only.
   Tall grass gives way to heather, so the moor reads differently from the plains at a distance.
 - **Animals:** the hill game already living on hill ground (wild goats and sheep, grouse); nothing new needed for a first draft.
 - **What makes it hard:** open to the wind (the local wind already rises on high ground), cold and wet, mist, and little wood, so fuel is gorse, heather or what you carry up.
 - **Art and data:** a heath ground look, heather, gorse, bilberry, bracken and cotton grass plant models and icons, tin stone grains and their item, tor boulders from the existing granite, a field guide page; previews go to Block before they go in.
 - **Cost:** generation reads the dome once per column on the workers (like `Geology.vent_of`), so playing costs nothing new; it changes generation, so it bumps `SaveSystem.VERSION` and rewrites the generation golden file.
 
+## Tin smelting: design draft (not built)
+
+Block chose to build tin smelting with the moor (question 2512 (b)), so the bronze stage can start right after; alloying copper and tin into bronze stays the later-ages work (`docs/roadmap/later-ages.md`).
+
+- **Washing:** tin grains from the pan or sluice come out mixed with sand; like crushed copper ore, they are washed before smelting.
+- **Smelting (question 2515):** washed tin stone is a charge item for the existing crucible, bowl furnace and shaft furnace (`Smelting`, `Furnace`, `ShaftFurnace`).
+  Tin metal melts at a low heat, but freeing it from tin stone needs a strong charcoal fire, so in the draft only charcoal with the bellows reaches the reducing heat.
+  The crucible keeps one metal at a time, so a crucible holds copper or tin, not both, until bronze.
+- **Casting:** tin comes out in the same 0.5 kg lots as copper and is poured into a tin ingot in an ingot mould (carved sandstone or fired clay, as for copper).
+- **Use:** tin ingots wait for bronze (question 2516).
+- **Branches:** the moor (world generation) and tin smelting (metal) are two systems, so they go on two branches, the moor first; smelting needs the tin stone item the moor branch adds.
+- **Art and data:** washed tin stone and tin ingot icons and ground models, an ingot mould if none fits, a field guide section on the smelting page; numbers in `data/metal.json`.
+
 ## Next step
 
-Block answers the moor's last questions (2512 to 2514 on cards, 2026-12-23; 2506, 2510 and 2511 answered).
+Block answers questions 2514 to 2516 (on cards, 2026-12-23); the rest of the moor's questions are answered.
 Then the moor gets its art previews and a build branch; the shore types wait for Kyle's sea.
