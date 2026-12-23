@@ -236,6 +236,7 @@ Systems, one file each:
 - [Herding goats and sheep with drive fences](docs/design/herding.md): drive fences turn goats and sheep, pits take them alive, a closed pen keeps a driven herd (`Herding`).
 - [Husbandry: young animals, pens, manure, milk and wool](docs/design/husbandry.md): young animals, live traps, kept animals, pens, manure, carrying, milk, wool.
 - [Inventory, off-hand and carrying](docs/design/inventory.md): hotbar, back container, wear slots, off-hand, the map slot kept on death (`map:0`), stack sizes, stick bundles (`Bundles`), weight, setting things down on the ground and picking piles up, one or all (`GroundSpots`).
+- [Jimbo debuff (a playtest joke)](docs/design/jimbo-debuff.md): the F6 switch, off by default and not saved, that holds back every player with "jimbo" in their name, the host's switch in co-op (`Jimbo`).
 - [Loading screen](docs/design/loading-screen.md): the campfire screen while a world is made, loaded or joined, its bar and tips, how it draws from inside the loading loops (`LoadingScreen`, `LoadProgress`).
 - [Lying snow and ice](docs/design/snow-and-ice.md): lying snow, pond ice, frozen traps, snow and ice views.
 - [Maps](docs/design/maps.md): map tiers, marking, reading, the live bark and slab minimaps in the map slot, signs the map marks itself (where you fell, your camp), wear, how a page is drawn (`MapSurface`, `MapCanvas`), named signs (`MapSigns`).
@@ -315,6 +316,8 @@ Two people work on this repository, each possibly with their own Claude session.
     Any other save version bump writes the file again the same way (only its version line changes); when two branches both change it, merge main and write it again rather than picking a side.
     New block states and data that generation doesn't use leave it alone; it fails only on Linux, since other platforms' maths may differ in the last digit (there it prints a note).
     Any other file, `.md` files under `assets/` included, runs every job.
+  - **No free items (asked for by Kyle, 2026-12-23).** Placing a thing and taking it back, breaking it, letting it fall or taking it apart must never give back more than went in (Block found placed pieces giving back their whole stack, pull request 475; wood scraps laid as tinder came back as tinder bundles).
+    `tests/smoke_no_free_items.gd` checks every placeable item on flat ground on its own; a branch that adds another way of giving things back (a placed system's take-down, parts coming back out, a piece that needs a frame or a wall to stand on) adds a round there, and watches for a stack's whole count being kept where one was meant.
   - Never merge a red check.
     Never weaken or delete a check just to make it pass.
     When a mechanic changes on purpose, update its checks in the same branch and say so in the pull request.
