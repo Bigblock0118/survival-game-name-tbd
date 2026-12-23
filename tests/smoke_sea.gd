@@ -1,0 +1,163 @@
+extends RefCounted
+## Smoke checks for the sea (asked for by Kyle, 2026-12-23; questions 2450
+## and 2452): some drainage basins are sea, placed by the seed, never round
+## the start and always one within two basins of it; the sea is a sheet of
+## water at one level with a beach along its shore; the lakes beside it
+## spill into it through rivers that end in it; its water is salt water.
+## Own file so parallel branches don't collide in smoke_test.gd; run from
+## there with `t` = the smoke test. Makes its own world.
+
+
+static func run(t) -> void:
+	print("-- the sea: where it lies, its shore, rivers into it, salt water")
+	var seed: int = t.world.world_seed
+	# Where the sea lies, from the seed alone.
+	var near_ok := true
+	var start_clear := true
+	var total := 0
+	var seas := 0
+	for sd in [seed, 1, 777, 424242, 9001]:
+		var ns := Basins._near_sea(sd)
+		if maxi(absi(ns.x), absi(ns.y)) != Basins.SEA_NEAR or not Basins.is_sea(ns, sd):
+			near_ok = false
+		for bz in range(-8, 9):
+			for bx in range(-8, 9):
+				var b := Vector2i(bx, bz)
+				var sea := Basins.is_sea(b, sd)
+				if sea and maxi(absi(bx), absi(bz)) <= Basins.SEA_FREE:
+					start_clear = false
+				total += 1
+				if sea:
+					seas += 1
+	var share := float(seas) / total
+	t.check(near_ok, "every seed has a sea basin two basins from the start")
+	t.check(start_clear, "the start basin and the basins beside it are never sea")
+	t.check(share > 0.08 and share < 0.3, "about a sixth of the basins are sea (%.0f%%)" % (share * 100.0))
+	var sb := Basins._near_sea(seed)
+	var lk := Basins.lake(sb, seed)
+	# The shore is the same whether a chunk column works it out or one place does.
+	var worst := 0.0
+	for i in 400:
+		var ang := i * 0.61
+		var rad := lk.z + (float(i % 40) - 20.0) * 12.0
+		var x := lk.x + cos(ang) * rad
+		var z := lk.y + sin(ang) * rad
+		var rect := Rect2(floorf(x / 16.0) * 16.0, floorf(z / 16.0) * 16.0, 16.0, 16.0)
+		var by_col := Basins.sea_dist(Basins.seas_for(rect, seed), x, z, seed)
+		var by_place := Basins.sea_dist_at(x, z, seed)
+		if absf(by_place) < Basins.SEA_COAST:
+			worst = maxf(worst, absf(by_col - by_place))
+	t.check(worst < 0.01, "a chunk column and a single place agree on where the shore is (off by %.3f m at most)" % worst)
+	# A way from out at sea to the land, toward the start.
+	var toward := (Vector2(512.0, 512.0) - Vector2(lk.x, lk.y)).normalized()
+	var shore := Vector2(lk.x, lk.y)
+	for i in 400:
+		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
+		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
+			break
+	t.check(Basins.sea_dist_at(lk.x, lk.y, seed) < -300.0 and shore.distance_to(Vector2(lk.x, lk.y)) > 400.0,
+		"the sea basin's low point lies well out at sea (shore %.0f m off)" % shore.distance_to(Vector2(lk.x, lk.y)))
+	var w := VoxelWorld.new()
+	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
+	w.generate(seed, true, [Vector3(shore.x, 0, shore.y)])
+	w.ensure_regions_near([Vector3(shore.x, 0, shore.y)], 200.0)
+	var gen := w.gen
+	# The sea's water and its shore, in a square across the shore.
+	var sea_cols := 0
+	var sea_wrong := 0
+	var deep := 0
+	var land_cols := 0
+	var land_low := 0
+	var beach := 0
+	var sx := floori(shore.x)
+	var sz := floori(shore.y)
+	for dz in range(-160, 161, 2):
+		for dx in range(-160, 161, 2):
+			var x := sx + dx
+			var z := sz + dz
+			var d := Basins.sea_dist_at(x + 0.5, z + 0.5, seed)
+			var top := w.water_surface(x, z)
+			var h := w.gen_height(x, z)
+			if d < -2.0:
+				sea_cols += 1
+				if top < Basins.SEA_LEVEL or top > Basins.SEA_LEVEL + 2 or h >= top:
+					sea_wrong += 1
+				if d < -150.0 and top - h >= 4:
+					deep += 1
+			elif d > 2.0:
+				land_cols += 1
+				if top < 0 and h < Basins.SEA_LEVEL + 1:
+					land_low += 1
+				if top < 0 and d < 8.0 and w.soil_at(x, z).x == VoxelDefs.SAND:
+					beach += 1
+	t.check(sea_cols > 2000 and sea_wrong == 0, "out from the shore the sea stands at its level over its bed (%d columns, %d wrong)" % [sea_cols, sea_wrong])
+	t.check(deep > 0, "it deepens away from the shore (%d columns 4 m deep or more)" % deep)
+	t.check(land_cols > 2000 and land_low == 0, "the land beside it stands above the sea (%d columns, %d too low)" % [land_cols, land_low])
+	t.check(beach > 40, "a sand beach runs along the shore (%d columns)" % beach)
+	# Nothing the generator places stands out at sea.
+	var drowned := 0
+	for e in w.generated_entities:
+		var p: Vector3 = (e as Dictionary).get("pos", Vector3.ZERO)
+		if str((e as Dictionary).get("type", "")) == "tree" and Basins.sea_dist_at(p.x, p.z, seed) < -3.0:
+			drowned += 1
+	t.check(drowned == 0, "no tree grows out at sea (%d)" % drowned)
+	# The sea lies below every lake, and the lakes beside it spill into it.
+	var bas: Dictionary = gen._basin(sb)
+	t.check(bool(bas["sea"]) and int((bas["lake"] as Vector4).w) == Basins.SEA_LEVEL and Basins.SEA_LEVEL < Basins.SINK_LEVEL,
+		"a sea basin's water is at sea level, below every lake")
+	var spills := 0
+	var mouths := 0
+	var mouths_ok := 0
+	for sd2 in [seed, 1, 777]:
+		var g2 := gen
+		var w2: VoxelWorld = null
+		if sd2 != seed:
+			w2 = VoxelWorld.new()
+			w2.generate(sd2, true, [Vector3(500, 0, 500)])
+			g2 = w2.gen
+		var s2 := Basins._near_sea(sd2)
+		for d in Basins.SIDES4:
+			var nb: Vector2i = s2 + d
+			if Basins.is_sea(nb, sd2) or nb == Vector2i.ZERO:
+				continue
+			t.check(Basins.drains_to(nb, sd2) == s2 or Basins.is_sea(Basins.drains_to(nb, sd2), sd2), "a lake beside the sea drains toward it")
+			if Basins.spills_to(g2, nb) != s2:
+				continue
+			spills += 1
+			t.check(Basins.level_of(g2, nb) == Basins.SEA_LEVEL + 2, "a lake spilling into the sea lies two blocks above it")
+			for ch in Basins.layout(g2, nb)["chans"]:
+				if not (ch as Dictionary).has("mouth"):
+					continue
+				mouths += 1
+				var pts: PackedVector2Array = ch["pts"]
+				var lev: PackedInt32Array = ch["lev"]
+				var end := pts[pts.size() - 1]
+				var good := lev[lev.size() - 1] == Basins.SEA_LEVEL and Basins.sea_dist_at(end.x, end.y, sd2) <= -Basins.SEA_IN + 0.01 \
+					and Basins.sea_dist_at(pts[0].x, pts[0].y, sd2) > 0.0
+				for i in lev.size() - 1:
+					if lev[i + 1] > lev[i]:
+						good = false
+				# Down to the sea's level before the shore.
+				var si := Basins._shore_index(pts, sd2)
+				if lev[si] != Basins.SEA_LEVEL:
+					good = false
+				if good:
+					mouths_ok += 1
+		if w2 != null:
+			w2.free()
+	t.check(spills > 0 and mouths == spills and mouths_ok == mouths,
+		"each of those lakes' outflows runs downhill, reaches sea level before the shore and ends out in the sea (%d of %d, %d lakes)" % [mouths_ok, mouths, spills])
+	# Salt water (question 2452): too salty to drink, drawn as weak brine.
+	var out_x := floori(lk.x + toward.x * 300.0)
+	var out_z := floori(lk.y + toward.y * 300.0)
+	var in_x := floori(shore.x + toward.x * 200.0)
+	var in_z := floori(shore.y + toward.y * 200.0)
+	t.check(Sea.at(w, out_x, out_z) and not Sea.at(w, in_x, in_z) and not Sea.at(t.world, 500, 500), "Sea.at tells the sea from the land")
+	t.check(Salt.is_brine_water(w, out_x, out_z) and not Salt.is_brine_water(w, in_x, in_z), "sea water is salt water, water inland isn't")
+	t.check(Salt.strength_at(w, out_x, out_z) > 0.0 and Salt.strength_at(w, out_x, out_z) < Salt.g_per_l(), "it is weaker than a salt spring's brine")
+	var skin := Quality.make_stack("waterskin")
+	var litres := Salt.fill(skin, Salt.sea_g_per_l())
+	t.check(litres > 0.0 and Salt.holds_brine(skin) and absf(Salt.grams(skin) - litres * Salt.sea_g_per_l()) < 0.01,
+		"a skin filled from the sea holds brine with the sea's salt (%.0f g in %.1f L)" % [Salt.grams(skin), litres])
+	t.check(Salt.refuse_drink(true).find("sea water") >= 0, "drinking it is refused as sea water")
+	w.free()
