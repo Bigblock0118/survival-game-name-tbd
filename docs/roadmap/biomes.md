@@ -210,7 +210,7 @@ Questions from building it, 3330 to 3335, were answered by Kyle on 2026-12-23 (`
 
 ## Tin smelting: design draft
 
-Partly built: first draft on main (pull request 574, built on the moor's pull request 535 for its `tin_stone` item; asked for by Kyle, 2026-12-23).
+Built: first draft on main (pull request 574, built on the moor's pull request 535 for its `tin_stone` item; asked for by Kyle, 2026-12-23).
 Built: tin stone smelting in the shaft furnace alone, tin ingots (`tin_cake`), one metal per shaft, the crucible refusing tin, the guide's smelting page and smoke checks (`tests/smoke_tin_smelting.gd`).
 Next step: Block's look at the tin ingot icon and ground model.
 
