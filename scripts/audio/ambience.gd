@@ -16,7 +16,11 @@ extends Node
 ## crossfades into its own loop, rain patters on a roof overhead, the wind
 ## swells with Wind's gusts, leaves rustle near trees in wind, and thunder
 ## follows each lightning flash after its distance / the speed of sound
-## (`thunder`, connected by main to WeatherView.lightning_struck).
+## (`thunder`, connected by WorldStart to WeatherView.lightning_struck).
+## Thunder you can hear (Block, 2026-12-23, "thunder needs sound"): the
+## sounds are CC0 recordings, a crack and roll close by and a rumble far off,
+## two of each, louder than heavy rain, fading with the square root of
+## distance (a bolt is a line), and up to `voices` roll over each other.
 ## Cave sounds (asked for by Block, 2026-12-18): underground (by the eye's
 ## daylight share, `Caves.eye_sky`) the sky's sounds fade, a low still-air
 ## loop plays, water drips steadily from a few spots in the roof (into a cave
@@ -98,7 +102,7 @@ func setup(a: GameAuthority, player_id: int) -> void:
 		f.max_distance = float(cfg("fire")["radius_m"]) + 4.0
 		add_child(f)
 		_fires.append(f)
-	for i in 2:
+	for i in int(cfg("thunder").get("voices", 4)):
 		var t := AudioStreamPlayer.new()
 		t.bus = GameSettings.BUS_AMBIENT
 		add_child(t)
@@ -230,19 +234,24 @@ func _step_thunder(delta: float) -> void:
 
 
 ## When and how loud a strike's thunder is heard: {"delay_s" (distance /
-## the speed of sound), "file" (near clap or far rumble), "gain"}.
+## the speed of sound), "file" (a near clap or a far rumble, picked by the
+## strike's time so everyone hears the same one), "gain"}. Thunder comes from
+## the whole bolt, a line, so it fades with the square root of distance.
 static func thunder_for(strike: Dictionary, structure: String, under: bool) -> Dictionary:
 	if strike.is_empty():
 		return {}
 	var c := cfg("thunder")
 	var dist := float(strike["dist_m"])
 	var near := float(c["near_m"])
-	var gain := clampf(float(strike.get("power", 1.0)) * near / maxf(dist, near * 0.5) * 0.5, float(c["min_gain"]), 1.0)
+	var gain := clampf(float(strike.get("power", 1.0)) * sqrt(float(c["full_m"]) / maxf(dist, float(c["full_m"]))),
+		float(c["min_gain"]), 1.0)
 	if structure == "shelter" or structure == "solid_shelter":
 		gain *= float(c["inside_share"])
 	if under:
 		gain *= float(cfg("settings").get("muffle_under_water", 0.15))
-	return {"delay_s": dist / float(c["speed_ms"]), "file": c["near_file"] if dist < near else c["far_file"], "gain": gain}
+	var files: Array = c["near_files"] if dist < near else c["far_files"]
+	var pick := int(absf(float(strike.get("t", 0.0))) * 3600.0 * 7.0) % files.size()
+	return {"delay_s": dist / float(c["speed_ms"]), "file": str(files[pick]), "gain": gain}
 
 
 ## One fire loop per nearby burning fire, its level by stage.
