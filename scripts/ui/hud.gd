@@ -931,7 +931,7 @@ func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary, 
 
 ## The structure class where the player stands (Shelters.evaluate result).
 func set_structure(st: Dictionary) -> void:
-	_shelter.text = "Shelter: %s" % st.get("name", "Open air")
+	_shelter.text = "Here: %s" % st.get("name", "Open air")
 	_shelter.modulate = Color(1, 1, 1, 0.6) if st.get("class", "none") == "none" else Color(1, 1, 1)
 
 

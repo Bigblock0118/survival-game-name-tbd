@@ -559,7 +559,7 @@ func _test_generation() -> void:
 	report["block_counts"] = counts
 	for name in ["Granite", "Limestone", "Chert", "Dirt", "Grass", "Sand", "Gravel", "Clay", "Water"]:
 		check(counts[name] > 0, "world contains %s" % name)
-	check(counts["Loose dirt"] + counts["Cut sod"] == 0, "no harvested materials in a fresh world")
+	check(counts["Loose dirt"] + counts["Sod block"] == 0, "no harvested materials in a fresh world")
 	var species := {}
 	var kinds := {}
 	for e in world.generated_entities:
