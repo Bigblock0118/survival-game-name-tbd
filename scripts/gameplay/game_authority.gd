@@ -505,7 +505,10 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 				return _fail(pid, busy_v)
 			var mc: Vector3i = target["micro"]
 			if world.is_shape_state(world.get_micro(mc.x, mc.y, mc.z)):
-				return Shapes.take_down(self, pid, mc)
+				var took := Shapes.take_down(self, pid, mc)
+				if bool(took.get("ok", false)):
+					Settlements.took_piece(self, pid, took.get("block", Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1)), took)   # a band's lean-to: theft (question 3422)
+				return took
 			if Tamping.wants(self, pid, mc):
 				return Tamping.tamp(self, pid, mc, target)   # loose earth rammed into packed earth (Block, 2026-12-20)
 			return Digging.swing_voxel(self, pid, ht[0], ht[1], mc)

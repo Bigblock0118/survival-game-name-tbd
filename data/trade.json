@@ -1,13 +1,14 @@
 {
   "_doc": "Settlements and trade, first test version (Block, 2026-12-23: 'a simple test version of settlements for the Stone Age into copper'; design in docs/roadmap/settlements-and-trade.md, docs/design/settlements.md). 'sites': where world generation puts Stone Age band camps (SettlementSites). 'band': who lives there, what they keep to trade and what they want (Settlements). 'items': what each thing is worth to the people, as [kind, hours of work]; things not listed are no use to them. 'needs': how much they want each kind, by season. 'goodwill': standing per player. 'people': how many are drawn near a player and how they walk.",
   "sites": {
-    "_doc": "One band camp per 512 m region at most (per_region, with chance); the start region's band lies first_m from first_near (the spawn search centre), so a new player can find it. Bands keep spacing_m from old camps and from each other.",
+    "_doc": "One band camp per 512 m region at most (per_region, with chance); the start region's band lies first_m from the first old camp (or from first_near, the spawn search centre, in a world without one), so the old bark map found there marks it (Block, question 3420: first_m stays under half the smallest bark page, 256 m). Bands keep spacing_m from their region's old camps and old work sites.",
     "per_region": 1,
     "chance": 0.85,
     "first_near": [108, 128],
-    "first_m": [130, 320],
+    "first_m": [120, 230],
     "spacing_m": 110.0,
-    "tries": 400
+    "tries": 400,
+    "map_sign": "Band camp"
   },
   "band": {
     "_doc": "A Stone Age band: people (count from [lo, hi]) with a name and a role each; 'goods' is what they hold to trade at the start of each season (count from [lo, hi], chance to have it at all), 'copper_goods' joins it once any player has smelted copper (traders passing through; walking traders come later).",
@@ -117,5 +118,23 @@
     "rest_s": [8.0, 24.0],
     "spot_m": [2.0, 7.0],
     "reach_m": 3.5
+  },
+  "camp": {
+    "_doc": "The band's camp (Block, 2026-12-23). Fire (question 3423): while its people are out the band keeps its fire burning, fed by them so it uses no one's fuel: lit with keep_h game hours of `wood`, topped up to keep_h when under top_up_h, lit again at most every relight_h after rain or water put it out, and put out when they go in. Theft (question 3422): taking down a piece of a band's lean-tos costs the player standing with that band by its worth (at least theft_min_h hours a piece), and the band puts its camp right when its people next come out, at most once a season (mend_per_season). Season (question 3421): at the season's turn the goods players brought that are `used_kinds` are used up and keep_share of the rest are kept beside the new season's goods.",
+    "keep_h": 3.0,
+    "top_up_h": 1.0,
+    "relight_h": 1.0,
+    "wood": {"material": "birch", "condition": "seasoned"},
+    "theft_min_h": 1.0,
+    "mend_per_season": 1,
+    "used_kinds": ["food", "fuel"],
+    "keep_share": 0.5
+  },
+  "smoke": {
+    "_doc": "Smoke rising from a band's fire, seen from far off (Block, question 3420; BandSmoke, drawn on every machine): a tall column over each band camp within show_m of the camera (the nearest max_shown), fading out within hide_near_m where the fire's own smoke shows. height_m: how high it rises before it thins away.",
+    "show_m": 640.0,
+    "hide_near_m": 70.0,
+    "max_shown": 4,
+    "height_m": 32.0
   }
 }

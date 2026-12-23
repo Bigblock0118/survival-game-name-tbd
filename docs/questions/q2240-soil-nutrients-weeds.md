@@ -7,6 +7,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2240. **What should the plot call its three nutrients?** The first draft shows "nitrogen, phosphorus, potassium", as Vintage Story does (N, P, K).
       Stone Age people had no such words.
       Options: (a) **keep nitrogen, phosphorus and potassium** (recommended: clear, what players of farming games know, and the guide can explain them); (b) folk names that say what each does, such as "leaf", "root" and "ash" strength; (c) letters only (N, P, K).
+      **Answered by Block (2026-12-23): (b), folk names that say what each does: leaf, root and ash strength.** Not built yet: the first draft still shows nitrogen, phosphorus and potassium.
 
 2241. **Which nutrient does each crop feed on, and what does each fertilizer give?** The first draft (`feeds` in each crop in `data/plants.json`, `mix` in `data/soil.json` farming fertilizers): einkorn wheat, barley and nettles feed on nitrogen, flax and dandelions on potassium, ramps on phosphorus; wood ash is mostly potassium (no nitrogen), manure mostly nitrogen, bone meal phosphorus, compost a little of all three.
       Each crop's draw went up about half (einkorn 0.08 to 0.12), since it now falls mostly on one nutrient.

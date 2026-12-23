@@ -999,7 +999,7 @@ static func felt_warmth(air_warmth: float) -> float:
 
 ## Keys a fire pit can hold and still have nothing to step (Fires.make_fire
 ## plus the ashes and charcoal left in it).
-const IDLE_KEYS := ["type", "pos", "stage", "tinder", "lay", "burn_h", "heat_v", "stage_h", "drill", "cook", "id", "ash", "char"]
+const IDLE_KEYS := ["type", "pos", "stage", "tinder", "lay", "burn_h", "heat_v", "stage_h", "drill", "cook", "id", "ash", "char", "band", "band_lit_h"]   # band: a band camp's pit (Settlements)
 
 
 ## A cold, empty fire pit (the generated camps' pits, burned-out fires with
