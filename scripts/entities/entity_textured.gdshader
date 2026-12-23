@@ -171,7 +171,7 @@ void fragment() {
 				discard;
 			}
 			vec3 c = t.rgb;
-			if (decid > 3.5) {
+			if (decid > 3.5 && decid < 6.5) {
 				// Pine, spruce, yew (SeasonLook codes 4-6): lime new shoots in
 				// spring (Kyle, 2026-12-19). On a cut-out spray the shoots are
 				// the tips, near its edge, in patches; a solid crown is flecked.
@@ -195,9 +195,17 @@ void fragment() {
 				c *= bright;
 			} else if (decid > 0.5) {
 				c = season_spring_leaf(c, SPRING_LIFT_CARDS) * bright;
-				// Birch, oak, elm (SeasonLook codes 1-3; data/climate.json "season_look").
+				// Birch, oak, elm (SeasonLook codes 1-3), beech and linden (7, 8;
+				// data/climate.json "season_look").
 				vec3 acol = decid < 1.5 ? vec3(0.86, 0.66, 0.12) : (decid < 2.5 ? vec3(0.58, 0.34, 0.12) : vec3(0.8, 0.62, 0.18));
 				vec4 turn = decid < 1.5 ? vec4(0.05, 0.4, 0.3, 0.8) : (decid < 2.5 ? vec4(0.2, 0.6, 0.55, 1.0) : vec4(0.12, 0.45, 0.4, 0.9));
+				if (decid > 7.5) {
+					acol = vec3(0.95, 0.75, 0.08);
+					turn = vec4(0.08, 0.4, 0.35, 0.85);
+				} else if (decid > 6.5) {
+					acol = vec3(0.85, 0.38, 0.06);
+					turn = vec4(0.18, 0.55, 0.6, 1.0);
+				}
 				if (clump_n < season_leaf_drop(turn) * 1.02) {
 					discard;
 				}

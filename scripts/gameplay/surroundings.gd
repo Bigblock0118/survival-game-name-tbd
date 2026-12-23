@@ -13,6 +13,7 @@ const BIOME_NAMES := {
 	"open_plains": "Open plains",
 	"conifer_hills": "Conifer hills",
 	"moor": "Granite moor",
+	"wildwood": "Beech and linden wildwood",
 }
 ## Region names by latitude (degrees north of the start band): the first
 ## band whose `min_deg` the latitude reaches, from data/climate.json

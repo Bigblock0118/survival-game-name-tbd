@@ -20,7 +20,7 @@ const UNTEXTURED := Color(-1.0, 0.0, 1.0, 0.0)
 ## Foliage colour when there is no texture art (flat colour fallback).
 const GREEN := {"spruce": Color(0.17, 0.29, 0.19), "pine": Color(0.25, 0.36, 0.27),
 	"oak": Color(0.30, 0.40, 0.20), "birch": Color(0.36, 0.45, 0.23), "elm": Color(0.29, 0.38, 0.19),
-	"yew": Color(0.13, 0.22, 0.14)}
+	"yew": Color(0.13, 0.22, 0.14), "beech": Color(0.22, 0.35, 0.17), "linden": Color(0.32, 0.42, 0.19)}
 
 
 static func build(e: Dictionary) -> Dictionary:
@@ -60,6 +60,10 @@ static func build(e: Dictionary) -> Dictionary:
 			_elm(t)
 		"yew":
 			_yew(t)
+		"beech":
+			_beech(t)
+		"linden":
+			_linden(t)
 		_:
 			_birch(t)
 	(t["local"] as Dictionary)["core"] = [{"birch": 0.3, "yew": 0.6}.get(species, 0.45)]
@@ -662,3 +666,106 @@ static func _yew(t: Dictionary) -> void:
 	shell(t, centre, rad, 54, h * 0.095 * spread, 0.85, -0.95, 0.0, 0.5)
 	var cap := h * 0.07
 	clump(t, centre + Vector3(0, rad.y * 0.95, 0), Vector3(cap * 0.8, cap * 1.1, cap * 0.8), rng.randf() * TAU, 1.0)
+
+
+## European beech (Fagus sylvatica), grown in a closed wood. A tall, clean,
+## smooth grey bole with a buttressed foot, bare of branches for about half
+## the tree's height; then limbs that leave steeply and arch out, their ends
+## carrying flat, layered sprays. The crown is a tall, dense dome that lets
+## very little light through.
+static func _beech(t: Dictionary) -> void:
+	var rng: RandomNumberGenerator = t["rng"]
+	var h: float = t["h"]
+	var r: float = t["r"]
+	var spread: float = t["spread"]
+	var lop: Vector3 = t["lop"]
+	var bole_h := h * rng.randf_range(0.4, 0.52)
+	var lead_top := Vector3(rng.randf_range(-0.3, 0.3), h * 0.92, rng.randf_range(-0.3, 0.3)) + lop * 0.6
+	var line := wavy_line(t, Vector3.ZERO, lead_top, 5, r * 0.25)
+	stem(t, line, r, r * 0.3, null, 1.5)
+	var y0 := bole_h * 0.85
+	var crown_w := h * 0.3 * spread
+	var centre := Vector3(0, (y0 + h) * 0.5, 0) + lop
+	var n := rng.randi_range(6, 8)
+	var start := rng.randf() * TAU
+	var tips: Array = []
+	for k in n:
+		# Limbs leave the stem all the way up the crown, the lowest longest.
+		var f := float(k) / float(n - 1)
+		var at := along(line, lerpf(bole_h / (h * 0.92), 0.88, f))
+		var yaw := start + float(k) * 2.4 + rng.randf_range(-0.3, 0.3)
+		var length := (h - bole_h) * lerpf(0.62, 0.3, f) * rng.randf_range(0.9, 1.1) * spread
+		# Steeply up at first, bending out toward level along its length.
+		var pts := bough(t, at, tilted(yaw, rng.randf_range(0.45, 0.7)), length, r * lerpf(0.5, 0.25, f), 4, 0.12, -0.14)
+		for j in range(2, pts.size()):
+			var p: Vector3 = pts[j]
+			tips.append(p)
+			for s in 2:
+				var syaw := yaw + rng.randf_range(0.7, 1.5) * (1.0 if s == 0 else -1.0)
+				var sp := bough(t, p, tilted(syaw, rng.randf_range(1.2, 1.5)), length * rng.randf_range(0.3, 0.42), r * 0.14, 2, 0.2, -0.04)
+				tips.append(sp[sp.size() - 1])
+	tips.append(lead_top)
+	# Flat sprays in layers at every branch end.
+	for tip in tips:
+		var c: Vector3 = tip
+		var s := h * rng.randf_range(0.075, 0.095) * spread
+		clump(t, c, Vector3(s, s * rng.randf_range(0.42, 0.55), s), rng.randf() * TAU, shade_at(c, centre, crown_w, y0, h))
+	shell(t, centre + Vector3(0, h * 0.02, 0), Vector3(crown_w, (h - y0) * 0.52, crown_w * rng.randf_range(0.88, 1.0)),
+		26, h * 0.085 * spread, 0.6, -0.6, 0.06, 0.25)
+
+
+## Small-leaved lime or linden (Tilia cordata; `linden` in the data, so it
+## is not taken for burnt lime). A tall trunk, often with a ring of
+## leafy shoots round its foot, dividing into many limbs that arch out and
+## down, their ends turning up again; a tall, dense, rounded dome, narrower
+## than an oak's, of small heart-shaped leaves.
+static func _linden(t: Dictionary) -> void:
+	var rng: RandomNumberGenerator = t["rng"]
+	var h: float = t["h"]
+	var r: float = t["r"]
+	var spread: float = t["spread"]
+	var lop: Vector3 = t["lop"]
+	var fork_h := h * rng.randf_range(0.28, 0.38)
+	var lead_top := Vector3(rng.randf_range(-0.4, 0.4), h * 0.9, rng.randf_range(-0.4, 0.4)) + lop * 0.6
+	var line := wavy_line(t, Vector3.ZERO, lead_top, 4, r * 0.3)
+	stem(t, line, r, r * 0.32, null, 1.35)
+	var y0 := fork_h * 0.8
+	var crown_w := h * 0.24 * spread
+	var centre := Vector3(0, (y0 + h) * 0.5, 0) + lop
+	var n := rng.randi_range(6, 9)
+	var start := rng.randf() * TAU
+	var tips: Array = []
+	for k in n:
+		var f := float(k) / float(n - 1)
+		var at := along(line, lerpf(fork_h / (h * 0.9), 0.86, f))
+		var yaw := start + float(k) * 2.4 + rng.randf_range(-0.35, 0.35)
+		var length := (h - fork_h) * lerpf(0.5, 0.26, f) * rng.randf_range(0.9, 1.1) * spread
+		# Out and arching down...
+		var pts := bough(t, at, tilted(yaw, rng.randf_range(0.85, 1.1)), length * 0.65, r * lerpf(0.42, 0.22, f), 3, 0.14, -0.2)
+		# ...then the end sweeps up again.
+		var end: Vector3 = pts[pts.size() - 1]
+		var up := bough(t, end, tilted(yaw, 0.75), length * 0.4, r * lerpf(0.42, 0.22, f) * 0.45, 2, 0.15, 0.3)
+		for j in range(1, pts.size()):
+			tips.append((pts[j] as Vector3) + Vector3(0, h * 0.02, 0))
+			for s in 2:
+				var syaw := yaw + rng.randf_range(0.7, 1.5) * (1.0 if s == 0 else -1.0)
+				var sp := bough(t, pts[j], tilted(syaw, rng.randf_range(0.9, 1.3)), length * rng.randf_range(0.25, 0.38), r * 0.13, 2, 0.25, 0.05)
+				if (j + s) % 2 == 0:
+					tips.append(sp[sp.size() - 1])
+		tips.append(up[up.size() - 1])
+	tips.append(lead_top)
+	for tip in tips:
+		var c: Vector3 = tip
+		var s := h * rng.randf_range(0.075, 0.1) * spread
+		clump(t, c, Vector3(s, s * rng.randf_range(0.7, 0.9), s), rng.randf() * TAU, shade_at(c, centre, crown_w, y0, h))
+	shell(t, centre + Vector3(0, h * 0.03, 0), Vector3(crown_w, (h - y0) * 0.53, crown_w * rng.randf_range(0.88, 1.0)),
+		20, h * 0.085 * spread, 0.8, -0.6, 0.08, 0.2)
+	# The shoots round the foot that mark a lime from a distance.
+	var shoots := rng.randi_range(3, 6)
+	for k in shoots:
+		var a := rng.randf() * TAU
+		var foot := flat_dir(a) * r * 1.1
+		var top := foot + flat_dir(a) * rng.randf_range(0.2, 0.5) + Vector3(0, rng.randf_range(0.8, 1.6), 0)
+		seg(t, foot, top, 0.03, false)
+		var s := rng.randf_range(0.3, 0.45)
+		clump(t, top, Vector3(s, s, s), rng.randf() * TAU, 0.35)

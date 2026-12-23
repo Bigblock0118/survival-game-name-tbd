@@ -5,121 +5,879 @@
 	"item_dir": "res://assets/textures/items/",
 	"entity_dir": "res://assets/textures/entities/",
 	"blocks": {
-		"DIRT": {"all": ["dirt_1", "dirt_2"]},
-		"GRASS": {"top": ["grass_top_1", "grass_top_2"], "side": ["grass_side"], "bottom": ["dirt_1", "dirt_2"]},
-		"GRANITE": {"all": ["granite_1", "granite_2"]},
-		"LOOSE_DIRT": {"all": ["loose_dirt"]},
-		"GRANITE_RUBBLE": {"all": ["granite_rubble"]},
-		"CUT_SOD": {"top": ["grass_top_1", "grass_top_2"], "side": ["dirt_1", "dirt_2"], "bottom": ["dirt_1", "dirt_2"]},
-		"CUT_DIRT": {"all": ["dirt_1", "dirt_2"]},
-		"PACKED_EARTH": {"top": ["packed_earth_1", "packed_earth_2"], "side": ["packed_earth_side_1", "packed_earth_side_2"], "bottom": ["dirt_1", "dirt_2"]},
-		"TRODDEN_GRASS": {"top": ["trodden_grass_1", "trodden_grass_2"], "side": ["grass_side"], "bottom": ["dirt_1", "dirt_2"]},
-		"TRAIL_EARTH": {"top": ["trail_earth_1", "trail_earth_2"], "side": ["trail_earth_side_1", "trail_earth_side_2"], "bottom": ["dirt_1", "dirt_2"]},
-		"HEATH": {"top": ["heath_top_1", "heath_top_2"], "side": ["heath_side"], "bottom": ["dirt_1", "dirt_2"]},
-		"PEAT": {"top": ["peat_top_1", "peat_top_2"], "side": ["peat_side"], "bottom": ["peat_side"]},
-		"SALT_CRUST": {"top": ["salt_crust_1", "salt_crust_2"], "side": ["dirt_1", "dirt_2"], "bottom": ["dirt_1", "dirt_2"]},
-		"POST": {"top": ["post_top"], "side": ["post_side"], "bottom": ["post_top"]},
-		"LEAF_BEDDING": {"all": ["leaf_litter_1", "leaf_litter_2"]},
-		"LEAF_BED": {"all": ["leaf_litter_1", "leaf_litter_2"]},
-		"STRAW_BED": {"all": ["thatch"]},
-		"HEATHER_BED": {"all": ["heather_bed"]},
-		"BRACKEN_BED": {"all": ["bracken_bed"]},
-		"CUT_PEAT": {"all": ["cut_peat"]},
-		"WOVEN_MAT": {"all": ["woven_mat_1"]},
-		"DOWN_BEDROLL": {"all": ["down_bedroll_1"]},
-		"DRIVE_FENCE": {"side": ["brush_fence_1"], "top": ["post_side"], "bottom": ["post_side"]},
-		"TILLED_SOIL": {"top": ["tilled_soil_1", "tilled_soil_2"], "side": ["dirt_1", "dirt_2"], "bottom": ["dirt_1", "dirt_2"]},
-		"PEN_HURDLE": {"side": ["wattle"], "top": ["post_side"], "bottom": ["post_side"]},
-		"WATTLE_WALL": {"side": ["wattle"], "top": ["post_side"], "bottom": ["post_side"]},
-		"BARK_WALL": {"side": ["bark_panel"], "top": ["post_side"], "bottom": ["post_side"]},
-		"HURDLE_DOOR": {"side": ["hurdle"], "top": ["post_side"], "bottom": ["post_side"]},
-		"PLANK_DOOR": {"side": ["planks"], "top": ["post_side"], "bottom": ["post_side"]},
-		"BEAM": {"all": ["beam_side"]},
-		"RAFTER": {"all": ["beam_side"]},
-		"THATCH_ROOF": {"top": ["thatch"], "side": ["thatch_end"], "bottom": ["thatch"]},
-		"THATCH_CAP": {"top": ["thatch"], "side": ["thatch_end"], "bottom": ["beam_side"]},
-		"BARK_ROOF": {"top": ["bark_panel"], "side": ["bark_panel"], "bottom": ["bark_panel"]},
-		"BARK_CAP": {"top": ["bark_panel"], "side": ["bark_panel"], "bottom": ["beam_side"]},
-		"SOD_ROOF": {"top": ["grass_top_1", "grass_top_2"], "side": ["dirt_1", "dirt_2"], "bottom": ["bark_panel"]},
-		"SOD_CAP": {"top": ["grass_top_1", "grass_top_2"], "side": ["dirt_1", "dirt_2"], "bottom": ["beam_side"]},
-		"PLANK_SHUTTER": {"side": ["planks"], "top": ["post_side"], "bottom": ["post_side"]},
-		"CHIMNEY": {"all": ["chimney_stone"]},
-		"SANDSTONE_SLAB": {"all": ["sandstone"]},
-		"GRANITE_SLAB": {"all": ["granite_1", "granite_2"]},
-		"BASALT_SLAB": {"top": ["basalt_top"], "side": ["basalt_side"], "bottom": ["basalt_top"]},
-		"BEDROCK": {"all": ["bedrock"]},
-		"LIMESTONE": {"top": ["limestone_top"], "side": ["limestone_side"], "bottom": ["limestone_top"]},
-		"CHERT": {"all": ["chert_rock"]},
-		"SAND": {"all": ["sand_1", "sand_2"]},
-		"GRAVEL": {"all": ["gravel"]},
-		"CLAY": {"all": ["clay"]},
-		"LOOSE_SAND": {"all": ["loose_sand"]},
-		"LOOSE_GRAVEL": {"all": ["loose_gravel"]},
-		"LOOSE_CLAY": {"all": ["loose_clay"]},
-		"LIMESTONE_RUBBLE": {"all": ["limestone_rubble"]},
-		"SANDSTONE": {"top": ["sandstone_top"], "side": ["sandstone_side"], "bottom": ["sandstone_top"]},
-		"SHALE": {"top": ["shale_top"], "side": ["shale_side"], "bottom": ["shale_top"]},
-		"SHALE_PAVING": {"top": ["shale_top"], "side": ["shale_side"], "bottom": ["shale_top"]},
-		"FIRECLAY_PAVING": {"top": ["fireclay_brick_top"], "side": ["fireclay_brick_side"], "bottom": ["fireclay_brick_top"]},
-		"CLOTH_BLANKET": {"all": ["cloth_blanket_1"]},
-		"COPPER_ORE": {"top": ["copper_ore_top"], "side": ["copper_ore_side"], "bottom": ["copper_ore_top"]},
-		"SANDSTONE_RUBBLE": {"all": ["sandstone_rubble"]},
-		"SHALE_RUBBLE": {"all": ["shale_rubble"]},
-		"COPPER_ORE_RUBBLE": {"all": ["copper_ore_rubble"]},
-		"STALAGMITE": {"all": ["speleothem"]},
-		"STALACTITE": {"all": ["speleothem"]},
-		"CHERT_RUBBLE": {"all": ["chert_rubble"]},
-		"BASALT": {"top": ["basalt_top"], "side": ["basalt_side"], "bottom": ["basalt_top"]},
-		"OBSIDIAN": {"top": ["obsidian_top"], "side": ["obsidian_side"], "bottom": ["obsidian_top"]},
-		"BASALT_RUBBLE": {"all": ["basalt_rubble"]},
-		"OBSIDIAN_RUBBLE": {"all": ["obsidian_rubble"]},
-		"BEAVER_DAM": {"top": ["beaver_dam_top"], "side": ["beaver_dam_side", "beaver_dam_side_b"], "bottom": ["beaver_dam_top"]},
-		"BEAVER_DAM_DEBRIS": {"all": ["beaver_dam_debris"]},
-		"BOUGH_ROOF": {"top": ["bough"], "side": ["bough_end"], "bottom": ["bough"]},
-		"BOUGH_CAP": {"top": ["bough"], "side": ["bough_end"], "bottom": ["beam_side"]},
-		"BRUSH_WALL": {"all": ["brush_wall"]},
-		"POLE_POST": {"top": ["post_top"], "side": ["pole_side"], "bottom": ["post_top"]},
-		"DAUBED_WALL": {"all": ["daub"]},
-		"LOG_WALL": {"top": ["log_wall_top"], "side": ["log_wall"], "bottom": ["log_wall_top"]},
-		"MOSS_PACKED_LOG_WALL": {"top": ["log_wall_top"], "side": ["log_wall_moss"], "bottom": ["log_wall_top"]},
-		"CLAY_PACKED_LOG_WALL": {"top": ["log_wall_top"], "side": ["log_wall_clay"], "bottom": ["log_wall_top"]},
-		"LOG_BLOCK": {"top": ["log_block_top"], "side": ["log_block"], "bottom": ["log_block_top"]},
-		"WATTLE_DAUB_BLOCK": {"all": ["daub"]},
-		"MUD_BRICK_BLOCK": {"top": ["mud_brick_top"], "side": ["mud_brick"], "bottom": ["mud_brick_top"]},
-		"DRY_STONE_GRANITE": {"all": ["dry_stone_granite"]},
-		"DRY_STONE_LIMESTONE": {"all": ["dry_stone_limestone"]},
-		"DRY_STONE_SANDSTONE": {"all": ["dry_stone_sandstone"]},
-		"DRY_STONE_SHALE": {"all": ["dry_stone_shale"]},
-		"DRY_STONE_BASALT": {"all": ["dry_stone_basalt"]},
-		"DRY_STONE_OBSIDIAN": {"all": ["dry_stone_obsidian"]},
-		"MOSS_PACKED_DRY_STONE_GRANITE": {"all": ["dry_stone_moss_granite"]},
-		"MOSS_PACKED_DRY_STONE_LIMESTONE": {"all": ["dry_stone_moss_limestone"]},
-		"MOSS_PACKED_DRY_STONE_SANDSTONE": {"all": ["dry_stone_moss_sandstone"]},
-		"MOSS_PACKED_DRY_STONE_SHALE": {"all": ["dry_stone_moss_shale"]},
-		"MOSS_PACKED_DRY_STONE_BASALT": {"all": ["dry_stone_moss_basalt"]},
-		"MOSS_PACKED_DRY_STONE_OBSIDIAN": {"all": ["dry_stone_moss_obsidian"]},
-		"CLAY_PACKED_DRY_STONE_GRANITE": {"all": ["dry_stone_clay_granite"]},
-		"CLAY_PACKED_DRY_STONE_LIMESTONE": {"all": ["dry_stone_clay_limestone"]},
-		"CLAY_PACKED_DRY_STONE_SANDSTONE": {"all": ["dry_stone_clay_sandstone"]},
-		"CLAY_PACKED_DRY_STONE_SHALE": {"all": ["dry_stone_clay_shale"]},
-		"CLAY_PACKED_DRY_STONE_BASALT": {"all": ["dry_stone_clay_basalt"]},
-		"CLAY_PACKED_DRY_STONE_OBSIDIAN": {"all": ["dry_stone_clay_obsidian"]},
-		"PACKED_GRAVEL": {"top": ["packed_gravel"], "side": ["loose_gravel"], "bottom": ["loose_gravel"]},
-		"COB": {"all": ["cob"]},
-		"PLASTERED_WALL": {"all": ["lime_plaster"]},
-		"LIMEWASHED_WALL": {"all": ["limewash"]},
-		"PLASTERED_LOG_WALL": {"top": ["log_wall_top"], "side": ["lime_plaster"], "bottom": ["log_wall_top"]},
-		"LIMEWASHED_LOG_WALL": {"top": ["log_wall_top"], "side": ["limewash"], "bottom": ["log_wall_top"]},
-		"BRICK_WALL": {"top": ["brick_wall_top"], "side": ["brick_wall_side"], "bottom": ["brick_wall_top"]},
-		"LOOSE_BRICKS": {"all": ["loose_bricks"]},
-		"LIMEWASHED_BRICK_WALL": {"all": ["brick_wall_limewashed"]}
+		"DIRT": {
+			"all": [
+				"dirt_1",
+				"dirt_2"
+			]
+		},
+		"GRASS": {
+			"top": [
+				"grass_top_1",
+				"grass_top_2"
+			],
+			"side": [
+				"grass_side"
+			],
+			"bottom": [
+				"dirt_1",
+				"dirt_2"
+			]
+		},
+		"GRANITE": {
+			"all": [
+				"granite_1",
+				"granite_2"
+			]
+		},
+		"LOOSE_DIRT": {
+			"all": [
+				"loose_dirt"
+			]
+		},
+		"GRANITE_RUBBLE": {
+			"all": [
+				"granite_rubble"
+			]
+		},
+		"CUT_SOD": {
+			"top": [
+				"grass_top_1",
+				"grass_top_2"
+			],
+			"side": [
+				"dirt_1",
+				"dirt_2"
+			],
+			"bottom": [
+				"dirt_1",
+				"dirt_2"
+			]
+		},
+		"CUT_DIRT": {
+			"all": [
+				"dirt_1",
+				"dirt_2"
+			]
+		},
+		"PACKED_EARTH": {
+			"top": [
+				"packed_earth_1",
+				"packed_earth_2"
+			],
+			"side": [
+				"packed_earth_side_1",
+				"packed_earth_side_2"
+			],
+			"bottom": [
+				"dirt_1",
+				"dirt_2"
+			]
+		},
+		"TRODDEN_GRASS": {
+			"top": [
+				"trodden_grass_1",
+				"trodden_grass_2"
+			],
+			"side": [
+				"grass_side"
+			],
+			"bottom": [
+				"dirt_1",
+				"dirt_2"
+			]
+		},
+		"TRAIL_EARTH": {
+			"top": [
+				"trail_earth_1",
+				"trail_earth_2"
+			],
+			"side": [
+				"trail_earth_side_1",
+				"trail_earth_side_2"
+			],
+			"bottom": [
+				"dirt_1",
+				"dirt_2"
+			]
+		},
+		"HEATH": {
+			"top": [
+				"heath_top_1",
+				"heath_top_2"
+			],
+			"side": [
+				"heath_side"
+			],
+			"bottom": [
+				"dirt_1",
+				"dirt_2"
+			]
+		},
+		"PEAT": {
+			"top": [
+				"peat_top_1",
+				"peat_top_2"
+			],
+			"side": [
+				"peat_side"
+			],
+			"bottom": [
+				"peat_side"
+			]
+		},
+		"SALT_CRUST": {
+			"top": [
+				"salt_crust_1",
+				"salt_crust_2"
+			],
+			"side": [
+				"dirt_1",
+				"dirt_2"
+			],
+			"bottom": [
+				"dirt_1",
+				"dirt_2"
+			]
+		},
+		"POST": {
+			"top": [
+				"post_top"
+			],
+			"side": [
+				"post_side"
+			],
+			"bottom": [
+				"post_top"
+			]
+		},
+		"LEAF_BEDDING": {
+			"all": [
+				"leaf_litter_1",
+				"leaf_litter_2"
+			]
+		},
+		"LEAF_BED": {
+			"all": [
+				"leaf_litter_1",
+				"leaf_litter_2"
+			]
+		},
+		"STRAW_BED": {
+			"all": [
+				"thatch"
+			]
+		},
+		"HEATHER_BED": {
+			"all": [
+				"heather_bed"
+			]
+		},
+		"BRACKEN_BED": {
+			"all": [
+				"bracken_bed"
+			]
+		},
+		"CUT_PEAT": {
+			"all": [
+				"cut_peat"
+			]
+		},
+		"WOVEN_MAT": {
+			"all": [
+				"woven_mat_1"
+			]
+		},
+		"DOWN_BEDROLL": {
+			"all": [
+				"down_bedroll_1"
+			]
+		},
+		"DRIVE_FENCE": {
+			"side": [
+				"brush_fence_1"
+			],
+			"top": [
+				"post_side"
+			],
+			"bottom": [
+				"post_side"
+			]
+		},
+		"TILLED_SOIL": {
+			"top": [
+				"tilled_soil_1",
+				"tilled_soil_2"
+			],
+			"side": [
+				"dirt_1",
+				"dirt_2"
+			],
+			"bottom": [
+				"dirt_1",
+				"dirt_2"
+			]
+		},
+		"PEN_HURDLE": {
+			"side": [
+				"wattle"
+			],
+			"top": [
+				"post_side"
+			],
+			"bottom": [
+				"post_side"
+			]
+		},
+		"WATTLE_WALL": {
+			"side": [
+				"wattle"
+			],
+			"top": [
+				"post_side"
+			],
+			"bottom": [
+				"post_side"
+			]
+		},
+		"BARK_WALL": {
+			"side": [
+				"bark_panel"
+			],
+			"top": [
+				"post_side"
+			],
+			"bottom": [
+				"post_side"
+			]
+		},
+		"HURDLE_DOOR": {
+			"side": [
+				"hurdle"
+			],
+			"top": [
+				"post_side"
+			],
+			"bottom": [
+				"post_side"
+			]
+		},
+		"PLANK_DOOR": {
+			"side": [
+				"planks"
+			],
+			"top": [
+				"post_side"
+			],
+			"bottom": [
+				"post_side"
+			]
+		},
+		"BEAM": {
+			"all": [
+				"beam_side"
+			]
+		},
+		"RAFTER": {
+			"all": [
+				"beam_side"
+			]
+		},
+		"THATCH_ROOF": {
+			"top": [
+				"thatch"
+			],
+			"side": [
+				"thatch_end"
+			],
+			"bottom": [
+				"thatch"
+			]
+		},
+		"THATCH_CAP": {
+			"top": [
+				"thatch"
+			],
+			"side": [
+				"thatch_end"
+			],
+			"bottom": [
+				"beam_side"
+			]
+		},
+		"BARK_ROOF": {
+			"top": [
+				"bark_panel"
+			],
+			"side": [
+				"bark_panel"
+			],
+			"bottom": [
+				"bark_panel"
+			]
+		},
+		"BARK_CAP": {
+			"top": [
+				"bark_panel"
+			],
+			"side": [
+				"bark_panel"
+			],
+			"bottom": [
+				"beam_side"
+			]
+		},
+		"SOD_ROOF": {
+			"top": [
+				"grass_top_1",
+				"grass_top_2"
+			],
+			"side": [
+				"dirt_1",
+				"dirt_2"
+			],
+			"bottom": [
+				"bark_panel"
+			]
+		},
+		"SOD_CAP": {
+			"top": [
+				"grass_top_1",
+				"grass_top_2"
+			],
+			"side": [
+				"dirt_1",
+				"dirt_2"
+			],
+			"bottom": [
+				"beam_side"
+			]
+		},
+		"PLANK_SHUTTER": {
+			"side": [
+				"planks"
+			],
+			"top": [
+				"post_side"
+			],
+			"bottom": [
+				"post_side"
+			]
+		},
+		"CHIMNEY": {
+			"all": [
+				"chimney_stone"
+			]
+		},
+		"SANDSTONE_SLAB": {
+			"all": [
+				"sandstone"
+			]
+		},
+		"GRANITE_SLAB": {
+			"all": [
+				"granite_1",
+				"granite_2"
+			]
+		},
+		"BASALT_SLAB": {
+			"top": [
+				"basalt_top"
+			],
+			"side": [
+				"basalt_side"
+			],
+			"bottom": [
+				"basalt_top"
+			]
+		},
+		"BEDROCK": {
+			"all": [
+				"bedrock"
+			]
+		},
+		"LIMESTONE": {
+			"top": [
+				"limestone_top"
+			],
+			"side": [
+				"limestone_side"
+			],
+			"bottom": [
+				"limestone_top"
+			]
+		},
+		"CHERT": {
+			"all": [
+				"chert_rock"
+			]
+		},
+		"SAND": {
+			"all": [
+				"sand_1",
+				"sand_2"
+			]
+		},
+		"GRAVEL": {
+			"all": [
+				"gravel"
+			]
+		},
+		"CLAY": {
+			"all": [
+				"clay"
+			]
+		},
+		"LOOSE_SAND": {
+			"all": [
+				"loose_sand"
+			]
+		},
+		"LOOSE_GRAVEL": {
+			"all": [
+				"loose_gravel"
+			]
+		},
+		"LOOSE_CLAY": {
+			"all": [
+				"loose_clay"
+			]
+		},
+		"LIMESTONE_RUBBLE": {
+			"all": [
+				"limestone_rubble"
+			]
+		},
+		"SANDSTONE": {
+			"top": [
+				"sandstone_top"
+			],
+			"side": [
+				"sandstone_side"
+			],
+			"bottom": [
+				"sandstone_top"
+			]
+		},
+		"SHALE": {
+			"top": [
+				"shale_top"
+			],
+			"side": [
+				"shale_side"
+			],
+			"bottom": [
+				"shale_top"
+			]
+		},
+		"SHALE_PAVING": {
+			"top": [
+				"shale_top"
+			],
+			"side": [
+				"shale_side"
+			],
+			"bottom": [
+				"shale_top"
+			]
+		},
+		"FIRECLAY_PAVING": {
+			"top": [
+				"fireclay_brick_top"
+			],
+			"side": [
+				"fireclay_brick_side"
+			],
+			"bottom": [
+				"fireclay_brick_top"
+			]
+		},
+		"CLOTH_BLANKET": {
+			"all": [
+				"cloth_blanket_1"
+			]
+		},
+		"COPPER_ORE": {
+			"top": [
+				"copper_ore_top"
+			],
+			"side": [
+				"copper_ore_side"
+			],
+			"bottom": [
+				"copper_ore_top"
+			]
+		},
+		"SANDSTONE_RUBBLE": {
+			"all": [
+				"sandstone_rubble"
+			]
+		},
+		"SHALE_RUBBLE": {
+			"all": [
+				"shale_rubble"
+			]
+		},
+		"COPPER_ORE_RUBBLE": {
+			"all": [
+				"copper_ore_rubble"
+			]
+		},
+		"STALAGMITE": {
+			"all": [
+				"speleothem"
+			]
+		},
+		"STALACTITE": {
+			"all": [
+				"speleothem"
+			]
+		},
+		"CHERT_RUBBLE": {
+			"all": [
+				"chert_rubble"
+			]
+		},
+		"BASALT": {
+			"top": [
+				"basalt_top"
+			],
+			"side": [
+				"basalt_side"
+			],
+			"bottom": [
+				"basalt_top"
+			]
+		},
+		"OBSIDIAN": {
+			"top": [
+				"obsidian_top"
+			],
+			"side": [
+				"obsidian_side"
+			],
+			"bottom": [
+				"obsidian_top"
+			]
+		},
+		"BASALT_RUBBLE": {
+			"all": [
+				"basalt_rubble"
+			]
+		},
+		"OBSIDIAN_RUBBLE": {
+			"all": [
+				"obsidian_rubble"
+			]
+		},
+		"BEAVER_DAM": {
+			"top": [
+				"beaver_dam_top"
+			],
+			"side": [
+				"beaver_dam_side",
+				"beaver_dam_side_b"
+			],
+			"bottom": [
+				"beaver_dam_top"
+			]
+		},
+		"BEAVER_DAM_DEBRIS": {
+			"all": [
+				"beaver_dam_debris"
+			]
+		},
+		"BOUGH_ROOF": {
+			"top": [
+				"bough"
+			],
+			"side": [
+				"bough_end"
+			],
+			"bottom": [
+				"bough"
+			]
+		},
+		"BOUGH_CAP": {
+			"top": [
+				"bough"
+			],
+			"side": [
+				"bough_end"
+			],
+			"bottom": [
+				"beam_side"
+			]
+		},
+		"BRUSH_WALL": {
+			"all": [
+				"brush_wall"
+			]
+		},
+		"POLE_POST": {
+			"top": [
+				"post_top"
+			],
+			"side": [
+				"pole_side"
+			],
+			"bottom": [
+				"post_top"
+			]
+		},
+		"DAUBED_WALL": {
+			"all": [
+				"daub"
+			]
+		},
+		"LOG_WALL": {
+			"top": [
+				"log_wall_top"
+			],
+			"side": [
+				"log_wall"
+			],
+			"bottom": [
+				"log_wall_top"
+			]
+		},
+		"MOSS_PACKED_LOG_WALL": {
+			"top": [
+				"log_wall_top"
+			],
+			"side": [
+				"log_wall_moss"
+			],
+			"bottom": [
+				"log_wall_top"
+			]
+		},
+		"CLAY_PACKED_LOG_WALL": {
+			"top": [
+				"log_wall_top"
+			],
+			"side": [
+				"log_wall_clay"
+			],
+			"bottom": [
+				"log_wall_top"
+			]
+		},
+		"LOG_BLOCK": {
+			"top": [
+				"log_block_top"
+			],
+			"side": [
+				"log_block"
+			],
+			"bottom": [
+				"log_block_top"
+			]
+		},
+		"WATTLE_DAUB_BLOCK": {
+			"all": [
+				"daub"
+			]
+		},
+		"MUD_BRICK_BLOCK": {
+			"top": [
+				"mud_brick_top"
+			],
+			"side": [
+				"mud_brick"
+			],
+			"bottom": [
+				"mud_brick_top"
+			]
+		},
+		"DRY_STONE_GRANITE": {
+			"all": [
+				"dry_stone_granite"
+			]
+		},
+		"DRY_STONE_LIMESTONE": {
+			"all": [
+				"dry_stone_limestone"
+			]
+		},
+		"DRY_STONE_SANDSTONE": {
+			"all": [
+				"dry_stone_sandstone"
+			]
+		},
+		"DRY_STONE_SHALE": {
+			"all": [
+				"dry_stone_shale"
+			]
+		},
+		"DRY_STONE_BASALT": {
+			"all": [
+				"dry_stone_basalt"
+			]
+		},
+		"DRY_STONE_OBSIDIAN": {
+			"all": [
+				"dry_stone_obsidian"
+			]
+		},
+		"MOSS_PACKED_DRY_STONE_GRANITE": {
+			"all": [
+				"dry_stone_moss_granite"
+			]
+		},
+		"MOSS_PACKED_DRY_STONE_LIMESTONE": {
+			"all": [
+				"dry_stone_moss_limestone"
+			]
+		},
+		"MOSS_PACKED_DRY_STONE_SANDSTONE": {
+			"all": [
+				"dry_stone_moss_sandstone"
+			]
+		},
+		"MOSS_PACKED_DRY_STONE_SHALE": {
+			"all": [
+				"dry_stone_moss_shale"
+			]
+		},
+		"MOSS_PACKED_DRY_STONE_BASALT": {
+			"all": [
+				"dry_stone_moss_basalt"
+			]
+		},
+		"MOSS_PACKED_DRY_STONE_OBSIDIAN": {
+			"all": [
+				"dry_stone_moss_obsidian"
+			]
+		},
+		"CLAY_PACKED_DRY_STONE_GRANITE": {
+			"all": [
+				"dry_stone_clay_granite"
+			]
+		},
+		"CLAY_PACKED_DRY_STONE_LIMESTONE": {
+			"all": [
+				"dry_stone_clay_limestone"
+			]
+		},
+		"CLAY_PACKED_DRY_STONE_SANDSTONE": {
+			"all": [
+				"dry_stone_clay_sandstone"
+			]
+		},
+		"CLAY_PACKED_DRY_STONE_SHALE": {
+			"all": [
+				"dry_stone_clay_shale"
+			]
+		},
+		"CLAY_PACKED_DRY_STONE_BASALT": {
+			"all": [
+				"dry_stone_clay_basalt"
+			]
+		},
+		"CLAY_PACKED_DRY_STONE_OBSIDIAN": {
+			"all": [
+				"dry_stone_clay_obsidian"
+			]
+		},
+		"PACKED_GRAVEL": {
+			"top": [
+				"packed_gravel"
+			],
+			"side": [
+				"loose_gravel"
+			],
+			"bottom": [
+				"loose_gravel"
+			]
+		},
+		"COB": {
+			"all": [
+				"cob"
+			]
+		},
+		"PLASTERED_WALL": {
+			"all": [
+				"lime_plaster"
+			]
+		},
+		"LIMEWASHED_WALL": {
+			"all": [
+				"limewash"
+			]
+		},
+		"PLASTERED_LOG_WALL": {
+			"top": [
+				"log_wall_top"
+			],
+			"side": [
+				"lime_plaster"
+			],
+			"bottom": [
+				"log_wall_top"
+			]
+		},
+		"LIMEWASHED_LOG_WALL": {
+			"top": [
+				"log_wall_top"
+			],
+			"side": [
+				"limewash"
+			],
+			"bottom": [
+				"log_wall_top"
+			]
+		},
+		"BRICK_WALL": {
+			"top": [
+				"brick_wall_top"
+			],
+			"side": [
+				"brick_wall_side"
+			],
+			"bottom": [
+				"brick_wall_top"
+			]
+		},
+		"LOOSE_BRICKS": {
+			"all": [
+				"loose_bricks"
+			]
+		},
+		"LIMEWASHED_BRICK_WALL": {
+			"all": [
+				"brick_wall_limewashed"
+			]
+		},
+		"FOREST_FLOOR": {
+			"top": [
+				"forest_floor_top_1",
+				"forest_floor_top_2"
+			],
+			"side": [
+				"forest_floor_side"
+			],
+			"bottom": [
+				"dirt_1",
+				"dirt_2"
+			]
+		}
 	},
 	"_entities_note": "Trees and plants, drawn by EntityViews: bark.<species> on trunks, branches, stumps and logs; foliage.<species> on crowns (needles or leaves); card.<species> is a cut-out leaf spray (RGBA) on the crossed cards that make up crown clumps; plant.<species> is a cut-out sprite (RGBA) on crossed quads, and plant.<species>_<stage> a list of look variants for one growth stage (PlantGrowth; drawn instead when present); endgrain.<species> is the cut face of logs and stumps (a disc filling the tile, bark rim at the edge); surface.<name> is a coloured surface for built pieces (fire pits, racks, woodpiles, vessels, workpieces), and detail.<name> a neutral grey (mean about 0.8) that the item colour tints on items lying on the ground.",
 	"entities": {
 		"bark.oak": "bark_oak",
-		"pathdiag.trodden_grass": ["trodden_grass_1_diag", "trodden_grass_2_diag"],
-		"pathdiag.trail_earth": ["trail_earth_1_diag", "trail_earth_2_diag"],
-		"pathdiag.packed_earth": ["packed_earth_1_diag", "packed_earth_2_diag"],
+		"pathdiag.trodden_grass": [
+			"trodden_grass_1_diag",
+			"trodden_grass_2_diag"
+		],
+		"pathdiag.trail_earth": [
+			"trail_earth_1_diag",
+			"trail_earth_2_diag"
+		],
+		"pathdiag.packed_earth": [
+			"packed_earth_1_diag",
+			"packed_earth_2_diag"
+		],
 		"bark.birch": "bark_birch",
 		"bark.pine": "bark_pine",
 		"bark.spruce": "bark_spruce",
@@ -207,95 +965,647 @@
 		"plant.pyrite_nodules": "plant_pyrite_nodules",
 		"plant.hazel_coppice": "plant_hazel_coppice",
 		"plant.willow": "plant_willow",
-		"plant.wild_einkorn": "plant_wild_einkorn", "plant.wild_barley": "plant_wild_barley",
-		"plant.wild_einkorn_young": ["plant_wild_einkorn_young_1", "plant_wild_einkorn_young_2"], "plant.wild_einkorn_mature": ["plant_wild_einkorn_mature_1", "plant_wild_einkorn_mature_2"], "plant.wild_einkorn_ripe": ["plant_wild_einkorn_ripe_1", "plant_wild_einkorn_ripe_2"],
-		"plant.wild_barley_young": ["plant_wild_barley_young_1", "plant_wild_barley_young_2"], "plant.wild_barley_mature": ["plant_wild_barley_mature_1", "plant_wild_barley_mature_2"], "plant.wild_barley_ripe": ["plant_wild_barley_ripe_1", "plant_wild_barley_ripe_2"],
-		"plant.reeds": "plant_reeds", "plant.mullein": "plant_mullein", "plant.yarrow": "plant_yarrow", "plant.plantain": "plant_plantain", "plant.rushes": "plant_rushes", "plant.sphagnum": "plant_sphagnum",
-		"plant.nettle_young": ["plant_nettle_young_1", "plant_nettle_young_2"], "plant.nettle_mature": ["plant_nettle_mature_1", "plant_nettle_mature_2"], "plant.nettle_dormant": ["plant_nettle_dormant_1", "plant_nettle_dormant_2"], "plant.nettle_flowering": ["plant_nettle_flowering_1", "plant_nettle_flowering_2"],
-		"plant.ramps_young": ["plant_ramps_young_1", "plant_ramps_young_2"], "plant.ramps_mature": ["plant_ramps_mature_1", "plant_ramps_mature_2"], "plant.ramps_flowering": ["plant_ramps_flowering_1", "plant_ramps_flowering_2"],
-		"plant.dandelion_young": ["plant_dandelion_young_1", "plant_dandelion_young_2"], "plant.dandelion_mature": ["plant_dandelion_mature_1", "plant_dandelion_mature_2"], "plant.dandelion_flowering": ["plant_dandelion_flowering_1", "plant_dandelion_flowering_2"], "plant.dandelion_seeding": ["plant_dandelion_seeding_1", "plant_dandelion_seeding_2"],
-		"plant.cattail_shoot": ["plant_cattail_shoot_1", "plant_cattail_shoot_2"], "plant.cattail_young": ["plant_cattail_young_1", "plant_cattail_young_2"], "plant.cattail_mature": ["plant_cattail_mature_1", "plant_cattail_mature_2"], "plant.cattail_dormant": ["plant_cattail_dormant_1", "plant_cattail_dormant_2"], "plant.cattail_flowering": ["plant_cattail_flowering_1", "plant_cattail_flowering_2"],
-		"plant.mullein_young": ["plant_mullein_young_1", "plant_mullein_young_2"], "plant.mullein_mature": ["plant_mullein_mature_1", "plant_mullein_mature_2"], "plant.mullein_flowering": ["plant_mullein_flowering_1", "plant_mullein_flowering_2"], "plant.mullein_seeding": ["plant_mullein_seeding_1", "plant_mullein_seeding_2"], "plant.yarrow_young": ["plant_yarrow_young_1", "plant_yarrow_young_2"], "plant.yarrow_mature": ["plant_yarrow_mature_1", "plant_yarrow_mature_2"], "plant.yarrow_flowering": ["plant_yarrow_flowering_1", "plant_yarrow_flowering_2"], "plant.plantain_young": ["plant_plantain_young_1", "plant_plantain_young_2"], "plant.plantain_mature": ["plant_plantain_mature_1", "plant_plantain_mature_2"], "plant.plantain_flowering": ["plant_plantain_flowering_1", "plant_plantain_flowering_2"],
-		"plant.reeds_young": ["plant_reeds_young_1", "plant_reeds_young_2"], "plant.reeds_mature": ["plant_reeds_mature_1", "plant_reeds_mature_2"], "plant.reeds_dormant": ["plant_reeds_dormant_1", "plant_reeds_dormant_2"], "plant.reeds_flowering": ["plant_reeds_flowering_1", "plant_reeds_flowering_2"],
-		"plant.rushes_young": ["plant_rushes_young_1", "plant_rushes_young_2"], "plant.rushes_mature": ["plant_rushes_mature_1", "plant_rushes_mature_2"], "plant.rushes_dormant": ["plant_rushes_dormant_1", "plant_rushes_dormant_2"], "plant.rushes_flowering": ["plant_rushes_flowering_1", "plant_rushes_flowering_2"],
-		"plant.sphagnum_mature": ["plant_sphagnum_mature_1", "plant_sphagnum_mature_2"],
-		"plant.hazel_coppice_cut": ["plant_hazel_coppice_cut_1", "plant_hazel_coppice_cut_2"], "plant.hazel_coppice_young": ["plant_hazel_coppice_young_1", "plant_hazel_coppice_young_2"], "plant.hazel_coppice_mature": ["plant_hazel_coppice_mature_1", "plant_hazel_coppice_mature_2"], "plant.hazel_coppice_dormant": ["plant_hazel_coppice_dormant_1", "plant_hazel_coppice_dormant_2"],
-		"plant.willow_cut": ["plant_willow_cut_1", "plant_willow_cut_2"], "plant.willow_young": ["plant_willow_young_1", "plant_willow_young_2"], "plant.willow_mature": ["plant_willow_mature_1", "plant_willow_mature_2"], "plant.willow_dormant": ["plant_willow_dormant_1", "plant_willow_dormant_2"],
-		"plant.field_mushroom": "plant_field_mushroom_fruiting_1", "plant.field_mushroom_fruiting": ["plant_field_mushroom_fruiting_1", "plant_field_mushroom_fruiting_2"],
-		"plant.death_cap": "plant_death_cap_fruiting_1", "plant.death_cap_fruiting": ["plant_death_cap_fruiting_1", "plant_death_cap_fruiting_2"],
-		"plant.chanterelle": "plant_chanterelle_fruiting_1", "plant.chanterelle_fruiting": ["plant_chanterelle_fruiting_1", "plant_chanterelle_fruiting_2"],
-		"plant.false_chanterelle": "plant_false_chanterelle_fruiting_1", "plant.false_chanterelle_fruiting": ["plant_false_chanterelle_fruiting_1", "plant_false_chanterelle_fruiting_2"],
-		"plant.cep": "plant_cep_fruiting_1", "plant.cep_fruiting": ["plant_cep_fruiting_1", "plant_cep_fruiting_2"],
-		"plant.fly_agaric": "plant_fly_agaric_fruiting_1", "plant.fly_agaric_fruiting": ["plant_fly_agaric_fruiting_1", "plant_fly_agaric_fruiting_2"],
-		"plant.morel": "plant_morel_fruiting_1", "plant.morel_fruiting": ["plant_morel_fruiting_1", "plant_morel_fruiting_2"],
-		"plant.false_morel": "plant_false_morel_fruiting_1", "plant.false_morel_fruiting": ["plant_false_morel_fruiting_1", "plant_false_morel_fruiting_2"],
-		"plant.raspberry": "plant_raspberry", "plant.raspberry_young": ["plant_raspberry_young_1", "plant_raspberry_young_2"], "plant.raspberry_mature": ["plant_raspberry_mature_1", "plant_raspberry_mature_2"], "plant.raspberry_flowering": ["plant_raspberry_flowering_1", "plant_raspberry_flowering_2"], "plant.raspberry_fruiting": ["plant_raspberry_fruiting_1", "plant_raspberry_fruiting_2"], "plant.raspberry_dormant": ["plant_raspberry_dormant_1", "plant_raspberry_dormant_2"],
-		"plant.blackberry": "plant_blackberry", "plant.blackberry_young": ["plant_blackberry_young_1", "plant_blackberry_young_2"], "plant.blackberry_mature": ["plant_blackberry_mature_1", "plant_blackberry_mature_2"], "plant.blackberry_flowering": ["plant_blackberry_flowering_1", "plant_blackberry_flowering_2"], "plant.blackberry_fruiting": ["plant_blackberry_fruiting_1", "plant_blackberry_fruiting_2"], "plant.blackberry_dormant": ["plant_blackberry_dormant_1", "plant_blackberry_dormant_2"],
-		"plant.elderberry": "plant_elderberry", "plant.elderberry_young": ["plant_elderberry_young_1", "plant_elderberry_young_2"], "plant.elderberry_mature": ["plant_elderberry_mature_1", "plant_elderberry_mature_2"], "plant.elderberry_flowering": ["plant_elderberry_flowering_1", "plant_elderberry_flowering_2"], "plant.elderberry_fruiting": ["plant_elderberry_fruiting_1", "plant_elderberry_fruiting_2"], "plant.elderberry_dormant": ["plant_elderberry_dormant_1", "plant_elderberry_dormant_2"],
-		"plant.wild_flax": "plant_wild_flax", "plant.wild_flax_young": ["plant_wild_flax_young_1", "plant_wild_flax_young_2"], "plant.wild_flax_mature": ["plant_wild_flax_mature_1", "plant_wild_flax_mature_2"], "plant.wild_flax_flowering": ["plant_wild_flax_flowering_1", "plant_wild_flax_flowering_2"], "plant.wild_flax_seeding": ["plant_wild_flax_seeding_1", "plant_wild_flax_seeding_2"], "plant.wild_flax_dormant": ["plant_wild_flax_dormant_1", "plant_wild_flax_dormant_2"],
-		"plant.milkweed": "plant_milkweed", "plant.milkweed_young": ["plant_milkweed_young_1", "plant_milkweed_young_2"], "plant.milkweed_mature": ["plant_milkweed_mature_1", "plant_milkweed_mature_2"], "plant.milkweed_flowering": ["plant_milkweed_flowering_1", "plant_milkweed_flowering_2"], "plant.milkweed_seeding": ["plant_milkweed_seeding_1", "plant_milkweed_seeding_2"], "plant.milkweed_dormant": ["plant_milkweed_dormant_1", "plant_milkweed_dormant_2"],
-		"plant.heather": "plant_heather_mature_1", "plant.heather_young": ["plant_heather_young_1", "plant_heather_young_2"], "plant.heather_mature": ["plant_heather_mature_1", "plant_heather_mature_2"], "plant.heather_flowering": ["plant_heather_flowering_1", "plant_heather_flowering_2"], "plant.heather_dormant": ["plant_heather_dormant_1", "plant_heather_dormant_2"],
-		"plant.bilberry": "plant_bilberry_mature_1", "plant.bilberry_young": ["plant_bilberry_young_1", "plant_bilberry_young_2"], "plant.bilberry_mature": ["plant_bilberry_mature_1", "plant_bilberry_mature_2"], "plant.bilberry_flowering": ["plant_bilberry_flowering_1", "plant_bilberry_flowering_2"], "plant.bilberry_fruiting": ["plant_bilberry_fruiting_1", "plant_bilberry_fruiting_2"], "plant.bilberry_dormant": ["plant_bilberry_dormant_1", "plant_bilberry_dormant_2"],
-		"plant.gorse": "plant_gorse_mature_1", "plant.gorse_young": ["plant_gorse_young_1", "plant_gorse_young_2"], "plant.gorse_mature": ["plant_gorse_mature_1", "plant_gorse_mature_2"], "plant.gorse_flowering": ["plant_gorse_flowering_1", "plant_gorse_flowering_2"],
-		"plant.bracken": "plant_bracken_mature_1", "plant.bracken_young": ["plant_bracken_young_1", "plant_bracken_young_2"], "plant.bracken_mature": ["plant_bracken_mature_1", "plant_bracken_mature_2"], "plant.bracken_dormant": ["plant_bracken_dormant_1", "plant_bracken_dormant_2"],
-		"plant.cotton_grass": "plant_cotton_grass_mature_1", "plant.cotton_grass_young": ["plant_cotton_grass_young_1", "plant_cotton_grass_young_2"], "plant.cotton_grass_mature": ["plant_cotton_grass_mature_1", "plant_cotton_grass_mature_2"], "plant.cotton_grass_seeding": ["plant_cotton_grass_seeding_1", "plant_cotton_grass_seeding_2"], "plant.cotton_grass_dormant": ["plant_cotton_grass_dormant_1", "plant_cotton_grass_dormant_2"],
-		"plant.oak_acorns_mature": ["plant_oak_acorns_mature_1", "plant_oak_acorns_mature_2"],
-		"plant.ochre_seam_mature": ["plant_ochre_seam_mature_1", "plant_ochre_seam_mature_2"],
-		"plant.pyrite_nodules_mature": ["plant_pyrite_nodules_mature_1", "plant_pyrite_nodules_mature_2"],
+		"plant.wild_einkorn": "plant_wild_einkorn",
+		"plant.wild_barley": "plant_wild_barley",
+		"plant.wild_einkorn_young": [
+			"plant_wild_einkorn_young_1",
+			"plant_wild_einkorn_young_2"
+		],
+		"plant.wild_einkorn_mature": [
+			"plant_wild_einkorn_mature_1",
+			"plant_wild_einkorn_mature_2"
+		],
+		"plant.wild_einkorn_ripe": [
+			"plant_wild_einkorn_ripe_1",
+			"plant_wild_einkorn_ripe_2"
+		],
+		"plant.wild_barley_young": [
+			"plant_wild_barley_young_1",
+			"plant_wild_barley_young_2"
+		],
+		"plant.wild_barley_mature": [
+			"plant_wild_barley_mature_1",
+			"plant_wild_barley_mature_2"
+		],
+		"plant.wild_barley_ripe": [
+			"plant_wild_barley_ripe_1",
+			"plant_wild_barley_ripe_2"
+		],
+		"plant.reeds": "plant_reeds",
+		"plant.mullein": "plant_mullein",
+		"plant.yarrow": "plant_yarrow",
+		"plant.plantain": "plant_plantain",
+		"plant.rushes": "plant_rushes",
+		"plant.sphagnum": "plant_sphagnum",
+		"plant.nettle_young": [
+			"plant_nettle_young_1",
+			"plant_nettle_young_2"
+		],
+		"plant.nettle_mature": [
+			"plant_nettle_mature_1",
+			"plant_nettle_mature_2"
+		],
+		"plant.nettle_dormant": [
+			"plant_nettle_dormant_1",
+			"plant_nettle_dormant_2"
+		],
+		"plant.nettle_flowering": [
+			"plant_nettle_flowering_1",
+			"plant_nettle_flowering_2"
+		],
+		"plant.ramps_young": [
+			"plant_ramps_young_1",
+			"plant_ramps_young_2"
+		],
+		"plant.ramps_mature": [
+			"plant_ramps_mature_1",
+			"plant_ramps_mature_2"
+		],
+		"plant.ramps_flowering": [
+			"plant_ramps_flowering_1",
+			"plant_ramps_flowering_2"
+		],
+		"plant.dandelion_young": [
+			"plant_dandelion_young_1",
+			"plant_dandelion_young_2"
+		],
+		"plant.dandelion_mature": [
+			"plant_dandelion_mature_1",
+			"plant_dandelion_mature_2"
+		],
+		"plant.dandelion_flowering": [
+			"plant_dandelion_flowering_1",
+			"plant_dandelion_flowering_2"
+		],
+		"plant.dandelion_seeding": [
+			"plant_dandelion_seeding_1",
+			"plant_dandelion_seeding_2"
+		],
+		"plant.cattail_shoot": [
+			"plant_cattail_shoot_1",
+			"plant_cattail_shoot_2"
+		],
+		"plant.cattail_young": [
+			"plant_cattail_young_1",
+			"plant_cattail_young_2"
+		],
+		"plant.cattail_mature": [
+			"plant_cattail_mature_1",
+			"plant_cattail_mature_2"
+		],
+		"plant.cattail_dormant": [
+			"plant_cattail_dormant_1",
+			"plant_cattail_dormant_2"
+		],
+		"plant.cattail_flowering": [
+			"plant_cattail_flowering_1",
+			"plant_cattail_flowering_2"
+		],
+		"plant.mullein_young": [
+			"plant_mullein_young_1",
+			"plant_mullein_young_2"
+		],
+		"plant.mullein_mature": [
+			"plant_mullein_mature_1",
+			"plant_mullein_mature_2"
+		],
+		"plant.mullein_flowering": [
+			"plant_mullein_flowering_1",
+			"plant_mullein_flowering_2"
+		],
+		"plant.mullein_seeding": [
+			"plant_mullein_seeding_1",
+			"plant_mullein_seeding_2"
+		],
+		"plant.yarrow_young": [
+			"plant_yarrow_young_1",
+			"plant_yarrow_young_2"
+		],
+		"plant.yarrow_mature": [
+			"plant_yarrow_mature_1",
+			"plant_yarrow_mature_2"
+		],
+		"plant.yarrow_flowering": [
+			"plant_yarrow_flowering_1",
+			"plant_yarrow_flowering_2"
+		],
+		"plant.plantain_young": [
+			"plant_plantain_young_1",
+			"plant_plantain_young_2"
+		],
+		"plant.plantain_mature": [
+			"plant_plantain_mature_1",
+			"plant_plantain_mature_2"
+		],
+		"plant.plantain_flowering": [
+			"plant_plantain_flowering_1",
+			"plant_plantain_flowering_2"
+		],
+		"plant.reeds_young": [
+			"plant_reeds_young_1",
+			"plant_reeds_young_2"
+		],
+		"plant.reeds_mature": [
+			"plant_reeds_mature_1",
+			"plant_reeds_mature_2"
+		],
+		"plant.reeds_dormant": [
+			"plant_reeds_dormant_1",
+			"plant_reeds_dormant_2"
+		],
+		"plant.reeds_flowering": [
+			"plant_reeds_flowering_1",
+			"plant_reeds_flowering_2"
+		],
+		"plant.rushes_young": [
+			"plant_rushes_young_1",
+			"plant_rushes_young_2"
+		],
+		"plant.rushes_mature": [
+			"plant_rushes_mature_1",
+			"plant_rushes_mature_2"
+		],
+		"plant.rushes_dormant": [
+			"plant_rushes_dormant_1",
+			"plant_rushes_dormant_2"
+		],
+		"plant.rushes_flowering": [
+			"plant_rushes_flowering_1",
+			"plant_rushes_flowering_2"
+		],
+		"plant.sphagnum_mature": [
+			"plant_sphagnum_mature_1",
+			"plant_sphagnum_mature_2"
+		],
+		"plant.hazel_coppice_cut": [
+			"plant_hazel_coppice_cut_1",
+			"plant_hazel_coppice_cut_2"
+		],
+		"plant.hazel_coppice_young": [
+			"plant_hazel_coppice_young_1",
+			"plant_hazel_coppice_young_2"
+		],
+		"plant.hazel_coppice_mature": [
+			"plant_hazel_coppice_mature_1",
+			"plant_hazel_coppice_mature_2"
+		],
+		"plant.hazel_coppice_dormant": [
+			"plant_hazel_coppice_dormant_1",
+			"plant_hazel_coppice_dormant_2"
+		],
+		"plant.willow_cut": [
+			"plant_willow_cut_1",
+			"plant_willow_cut_2"
+		],
+		"plant.willow_young": [
+			"plant_willow_young_1",
+			"plant_willow_young_2"
+		],
+		"plant.willow_mature": [
+			"plant_willow_mature_1",
+			"plant_willow_mature_2"
+		],
+		"plant.willow_dormant": [
+			"plant_willow_dormant_1",
+			"plant_willow_dormant_2"
+		],
+		"plant.field_mushroom": "plant_field_mushroom_fruiting_1",
+		"plant.field_mushroom_fruiting": [
+			"plant_field_mushroom_fruiting_1",
+			"plant_field_mushroom_fruiting_2"
+		],
+		"plant.death_cap": "plant_death_cap_fruiting_1",
+		"plant.death_cap_fruiting": [
+			"plant_death_cap_fruiting_1",
+			"plant_death_cap_fruiting_2"
+		],
+		"plant.chanterelle": "plant_chanterelle_fruiting_1",
+		"plant.chanterelle_fruiting": [
+			"plant_chanterelle_fruiting_1",
+			"plant_chanterelle_fruiting_2"
+		],
+		"plant.false_chanterelle": "plant_false_chanterelle_fruiting_1",
+		"plant.false_chanterelle_fruiting": [
+			"plant_false_chanterelle_fruiting_1",
+			"plant_false_chanterelle_fruiting_2"
+		],
+		"plant.cep": "plant_cep_fruiting_1",
+		"plant.cep_fruiting": [
+			"plant_cep_fruiting_1",
+			"plant_cep_fruiting_2"
+		],
+		"plant.fly_agaric": "plant_fly_agaric_fruiting_1",
+		"plant.fly_agaric_fruiting": [
+			"plant_fly_agaric_fruiting_1",
+			"plant_fly_agaric_fruiting_2"
+		],
+		"plant.morel": "plant_morel_fruiting_1",
+		"plant.morel_fruiting": [
+			"plant_morel_fruiting_1",
+			"plant_morel_fruiting_2"
+		],
+		"plant.false_morel": "plant_false_morel_fruiting_1",
+		"plant.false_morel_fruiting": [
+			"plant_false_morel_fruiting_1",
+			"plant_false_morel_fruiting_2"
+		],
+		"plant.raspberry": "plant_raspberry",
+		"plant.raspberry_young": [
+			"plant_raspberry_young_1",
+			"plant_raspberry_young_2"
+		],
+		"plant.raspberry_mature": [
+			"plant_raspberry_mature_1",
+			"plant_raspberry_mature_2"
+		],
+		"plant.raspberry_flowering": [
+			"plant_raspberry_flowering_1",
+			"plant_raspberry_flowering_2"
+		],
+		"plant.raspberry_fruiting": [
+			"plant_raspberry_fruiting_1",
+			"plant_raspberry_fruiting_2"
+		],
+		"plant.raspberry_dormant": [
+			"plant_raspberry_dormant_1",
+			"plant_raspberry_dormant_2"
+		],
+		"plant.blackberry": "plant_blackberry",
+		"plant.blackberry_young": [
+			"plant_blackberry_young_1",
+			"plant_blackberry_young_2"
+		],
+		"plant.blackberry_mature": [
+			"plant_blackberry_mature_1",
+			"plant_blackberry_mature_2"
+		],
+		"plant.blackberry_flowering": [
+			"plant_blackberry_flowering_1",
+			"plant_blackberry_flowering_2"
+		],
+		"plant.blackberry_fruiting": [
+			"plant_blackberry_fruiting_1",
+			"plant_blackberry_fruiting_2"
+		],
+		"plant.blackberry_dormant": [
+			"plant_blackberry_dormant_1",
+			"plant_blackberry_dormant_2"
+		],
+		"plant.elderberry": "plant_elderberry",
+		"plant.elderberry_young": [
+			"plant_elderberry_young_1",
+			"plant_elderberry_young_2"
+		],
+		"plant.elderberry_mature": [
+			"plant_elderberry_mature_1",
+			"plant_elderberry_mature_2"
+		],
+		"plant.elderberry_flowering": [
+			"plant_elderberry_flowering_1",
+			"plant_elderberry_flowering_2"
+		],
+		"plant.elderberry_fruiting": [
+			"plant_elderberry_fruiting_1",
+			"plant_elderberry_fruiting_2"
+		],
+		"plant.elderberry_dormant": [
+			"plant_elderberry_dormant_1",
+			"plant_elderberry_dormant_2"
+		],
+		"plant.wild_flax": "plant_wild_flax",
+		"plant.wild_flax_young": [
+			"plant_wild_flax_young_1",
+			"plant_wild_flax_young_2"
+		],
+		"plant.wild_flax_mature": [
+			"plant_wild_flax_mature_1",
+			"plant_wild_flax_mature_2"
+		],
+		"plant.wild_flax_flowering": [
+			"plant_wild_flax_flowering_1",
+			"plant_wild_flax_flowering_2"
+		],
+		"plant.wild_flax_seeding": [
+			"plant_wild_flax_seeding_1",
+			"plant_wild_flax_seeding_2"
+		],
+		"plant.wild_flax_dormant": [
+			"plant_wild_flax_dormant_1",
+			"plant_wild_flax_dormant_2"
+		],
+		"plant.milkweed": "plant_milkweed",
+		"plant.milkweed_young": [
+			"plant_milkweed_young_1",
+			"plant_milkweed_young_2"
+		],
+		"plant.milkweed_mature": [
+			"plant_milkweed_mature_1",
+			"plant_milkweed_mature_2"
+		],
+		"plant.milkweed_flowering": [
+			"plant_milkweed_flowering_1",
+			"plant_milkweed_flowering_2"
+		],
+		"plant.milkweed_seeding": [
+			"plant_milkweed_seeding_1",
+			"plant_milkweed_seeding_2"
+		],
+		"plant.milkweed_dormant": [
+			"plant_milkweed_dormant_1",
+			"plant_milkweed_dormant_2"
+		],
+		"plant.heather": "plant_heather_mature_1",
+		"plant.heather_young": [
+			"plant_heather_young_1",
+			"plant_heather_young_2"
+		],
+		"plant.heather_mature": [
+			"plant_heather_mature_1",
+			"plant_heather_mature_2"
+		],
+		"plant.heather_flowering": [
+			"plant_heather_flowering_1",
+			"plant_heather_flowering_2"
+		],
+		"plant.heather_dormant": [
+			"plant_heather_dormant_1",
+			"plant_heather_dormant_2"
+		],
+		"plant.bilberry": "plant_bilberry_mature_1",
+		"plant.bilberry_young": [
+			"plant_bilberry_young_1",
+			"plant_bilberry_young_2"
+		],
+		"plant.bilberry_mature": [
+			"plant_bilberry_mature_1",
+			"plant_bilberry_mature_2"
+		],
+		"plant.bilberry_flowering": [
+			"plant_bilberry_flowering_1",
+			"plant_bilberry_flowering_2"
+		],
+		"plant.bilberry_fruiting": [
+			"plant_bilberry_fruiting_1",
+			"plant_bilberry_fruiting_2"
+		],
+		"plant.bilberry_dormant": [
+			"plant_bilberry_dormant_1",
+			"plant_bilberry_dormant_2"
+		],
+		"plant.gorse": "plant_gorse_mature_1",
+		"plant.gorse_young": [
+			"plant_gorse_young_1",
+			"plant_gorse_young_2"
+		],
+		"plant.gorse_mature": [
+			"plant_gorse_mature_1",
+			"plant_gorse_mature_2"
+		],
+		"plant.gorse_flowering": [
+			"plant_gorse_flowering_1",
+			"plant_gorse_flowering_2"
+		],
+		"plant.bracken": "plant_bracken_mature_1",
+		"plant.bracken_young": [
+			"plant_bracken_young_1",
+			"plant_bracken_young_2"
+		],
+		"plant.bracken_mature": [
+			"plant_bracken_mature_1",
+			"plant_bracken_mature_2"
+		],
+		"plant.bracken_dormant": [
+			"plant_bracken_dormant_1",
+			"plant_bracken_dormant_2"
+		],
+		"plant.cotton_grass": "plant_cotton_grass_mature_1",
+		"plant.cotton_grass_young": [
+			"plant_cotton_grass_young_1",
+			"plant_cotton_grass_young_2"
+		],
+		"plant.cotton_grass_mature": [
+			"plant_cotton_grass_mature_1",
+			"plant_cotton_grass_mature_2"
+		],
+		"plant.cotton_grass_seeding": [
+			"plant_cotton_grass_seeding_1",
+			"plant_cotton_grass_seeding_2"
+		],
+		"plant.cotton_grass_dormant": [
+			"plant_cotton_grass_dormant_1",
+			"plant_cotton_grass_dormant_2"
+		],
+		"plant.oak_acorns_mature": [
+			"plant_oak_acorns_mature_1",
+			"plant_oak_acorns_mature_2"
+		],
+		"plant.ochre_seam_mature": [
+			"plant_ochre_seam_mature_1",
+			"plant_ochre_seam_mature_2"
+		],
+		"plant.pyrite_nodules_mature": [
+			"plant_pyrite_nodules_mature_1",
+			"plant_pyrite_nodules_mature_2"
+		],
 		"plant.crayfish": "plant_crayfish",
 		"plant.mussel_bed": "plant_mussel_bed",
 		"plant.snails": "plant_snails",
 		"plant.duck_nest": "plant_duck_nest",
 		"plant.goose_nest": "plant_goose_nest",
 		"plant.grouse_nest": "plant_grouse_nest",
-		"plant.crayfish_mature": ["plant_crayfish_mature_1", "plant_crayfish_mature_2"],
+		"plant.crayfish_mature": [
+			"plant_crayfish_mature_1",
+			"plant_crayfish_mature_2"
+		],
 		"plant.bladderwrack": "plant_bladderwrack_mature_1",
-		"plant.bladderwrack_young": ["plant_bladderwrack_young_1", "plant_bladderwrack_young_2"],
-		"plant.bladderwrack_mature": ["plant_bladderwrack_mature_1", "plant_bladderwrack_mature_2"],
-		"plant.bladderwrack_flowering": ["plant_bladderwrack_flowering_1", "plant_bladderwrack_flowering_2"],
+		"plant.bladderwrack_young": [
+			"plant_bladderwrack_young_1",
+			"plant_bladderwrack_young_2"
+		],
+		"plant.bladderwrack_mature": [
+			"plant_bladderwrack_mature_1",
+			"plant_bladderwrack_mature_2"
+		],
+		"plant.bladderwrack_flowering": [
+			"plant_bladderwrack_flowering_1",
+			"plant_bladderwrack_flowering_2"
+		],
 		"plant.dulse": "plant_dulse_mature_1",
-		"plant.dulse_young": ["plant_dulse_young_1", "plant_dulse_young_2"],
-		"plant.dulse_mature": ["plant_dulse_mature_1", "plant_dulse_mature_2"],
-		"plant.dulse_dormant": ["plant_dulse_dormant_1", "plant_dulse_dormant_2"],
+		"plant.dulse_young": [
+			"plant_dulse_young_1",
+			"plant_dulse_young_2"
+		],
+		"plant.dulse_mature": [
+			"plant_dulse_mature_1",
+			"plant_dulse_mature_2"
+		],
+		"plant.dulse_dormant": [
+			"plant_dulse_dormant_1",
+			"plant_dulse_dormant_2"
+		],
 		"plant.eelgrass": "plant_eelgrass_mature_1",
-		"plant.eelgrass_young": ["plant_eelgrass_young_1", "plant_eelgrass_young_2"],
-		"plant.eelgrass_mature": ["plant_eelgrass_mature_1", "plant_eelgrass_mature_2"],
-		"plant.eelgrass_flowering": ["plant_eelgrass_flowering_1", "plant_eelgrass_flowering_2"],
-		"plant.eelgrass_dormant": ["plant_eelgrass_dormant_1", "plant_eelgrass_dormant_2"],
+		"plant.eelgrass_young": [
+			"plant_eelgrass_young_1",
+			"plant_eelgrass_young_2"
+		],
+		"plant.eelgrass_mature": [
+			"plant_eelgrass_mature_1",
+			"plant_eelgrass_mature_2"
+		],
+		"plant.eelgrass_flowering": [
+			"plant_eelgrass_flowering_1",
+			"plant_eelgrass_flowering_2"
+		],
+		"plant.eelgrass_dormant": [
+			"plant_eelgrass_dormant_1",
+			"plant_eelgrass_dormant_2"
+		],
 		"plant.kelp": "plant_kelp_mature_1",
-		"plant.kelp_young": ["plant_kelp_young_1", "plant_kelp_young_2"],
-		"plant.kelp_mature": ["plant_kelp_mature_1", "plant_kelp_mature_2"],
-		"plant.kelp_dormant": ["plant_kelp_dormant_1", "plant_kelp_dormant_2"],
+		"plant.kelp_young": [
+			"plant_kelp_young_1",
+			"plant_kelp_young_2"
+		],
+		"plant.kelp_mature": [
+			"plant_kelp_mature_1",
+			"plant_kelp_mature_2"
+		],
+		"plant.kelp_dormant": [
+			"plant_kelp_dormant_1",
+			"plant_kelp_dormant_2"
+		],
 		"plant.sea_lettuce": "plant_sea_lettuce_mature_1",
-		"plant.sea_lettuce_young": ["plant_sea_lettuce_young_1", "plant_sea_lettuce_young_2"],
-		"plant.sea_lettuce_mature": ["plant_sea_lettuce_mature_1", "plant_sea_lettuce_mature_2"],
-		"plant.sea_lettuce_dormant": ["plant_sea_lettuce_dormant_1", "plant_sea_lettuce_dormant_2"],
+		"plant.sea_lettuce_young": [
+			"plant_sea_lettuce_young_1",
+			"plant_sea_lettuce_young_2"
+		],
+		"plant.sea_lettuce_mature": [
+			"plant_sea_lettuce_mature_1",
+			"plant_sea_lettuce_mature_2"
+		],
+		"plant.sea_lettuce_dormant": [
+			"plant_sea_lettuce_dormant_1",
+			"plant_sea_lettuce_dormant_2"
+		],
 		"plant.shore_crabs": "plant_shore_crabs_mature_1",
-		"plant.shore_crabs_mature": ["plant_shore_crabs_mature_1", "plant_shore_crabs_mature_2"],
-		"plant.mussel_bed_mature": ["plant_mussel_bed_mature_1", "plant_mussel_bed_mature_2"],
-		"plant.snails_mature": ["plant_snails_mature_1", "plant_snails_mature_2"],
-		"plant.duck_nest_mature": ["plant_duck_nest_mature_1", "plant_duck_nest_mature_2"],
-		"plant.goose_nest_mature": ["plant_goose_nest_mature_1", "plant_goose_nest_mature_2"],
-		"plant.grouse_nest_mature": ["plant_grouse_nest_mature_1", "plant_grouse_nest_mature_2"]
+		"plant.shore_crabs_mature": [
+			"plant_shore_crabs_mature_1",
+			"plant_shore_crabs_mature_2"
+		],
+		"plant.mussel_bed_mature": [
+			"plant_mussel_bed_mature_1",
+			"plant_mussel_bed_mature_2"
+		],
+		"plant.snails_mature": [
+			"plant_snails_mature_1",
+			"plant_snails_mature_2"
+		],
+		"plant.duck_nest_mature": [
+			"plant_duck_nest_mature_1",
+			"plant_duck_nest_mature_2"
+		],
+		"plant.goose_nest_mature": [
+			"plant_goose_nest_mature_1",
+			"plant_goose_nest_mature_2"
+		],
+		"plant.grouse_nest_mature": [
+			"plant_grouse_nest_mature_1",
+			"plant_grouse_nest_mature_2"
+		],
+		"bark.beech": "bark_beech",
+		"bark.linden": "bark_linden",
+		"foliage.beech": "leaves_beech",
+		"foliage.linden": "leaves_linden",
+		"card.beech": "card_beech",
+		"card.linden": "card_linden",
+		"endgrain.beech": "endgrain_beech",
+		"endgrain.linden": "endgrain_linden",
+		"plant.beech_mast": "plant_beech_mast",
+		"plant.beech_mast_mature": [
+			"plant_beech_mast_mature_1",
+			"plant_beech_mast_mature_2"
+		]
 	},
 	"model_dir": "res://assets/models/",
 	"_models_note": "3D models (.glb) from art packs, drawn instead of a sprite or shape near the camera (BlockTextures.model, ModelMeshes, EntityViews). plant.<species>_<stage>: near (full detail) and far (lighter) lists, one file per look variant. item.<id>: lying on the ground. held.<id>: in the hand (HeldModels). Farming pack by Block (farming_assets_v01).",
 	"models": {
-		"tree.birch": {"near": ["trees/silver_birch_attached_v04.glb"], "girth": [2.5, 6.0], "far": ["trees/silver_birch_attached_v04_lod1.glb"],
-			"impostor": {"albedo": "trees/impostors/birch_albedo.png", "normal": "trees/impostors/birch_normal.png", "frames": 16, "cols": 4, "half_w": 3.460, "y0": -0.266, "y1": 11.870}},
-		"tree.oak": {"near": ["trees/pedunculate_oak_attached_v04.glb"], "girth": [1.8, 3.2], "far": ["trees/pedunculate_oak_attached_v04_lod1.glb"],
-			"impostor": {"albedo": "trees/impostors/oak_albedo.png", "normal": "trees/impostors/oak_normal.png", "frames": 16, "cols": 4, "half_w": 5.977, "y0": -0.383, "y1": 9.703, "shade": 0.8}},
+		"tree.birch": {
+			"near": [
+				"trees/silver_birch_attached_v04.glb"
+			],
+			"girth": [
+				2.5,
+				6.0
+			],
+			"far": [
+				"trees/silver_birch_attached_v04_lod1.glb"
+			],
+			"impostor": {
+				"albedo": "trees/impostors/birch_albedo.png",
+				"normal": "trees/impostors/birch_normal.png",
+				"frames": 16,
+				"cols": 4,
+				"half_w": 3.46,
+				"y0": -0.266,
+				"y1": 11.87
+			}
+		},
+		"tree.oak": {
+			"near": [
+				"trees/pedunculate_oak_attached_v04.glb"
+			],
+			"girth": [
+				1.8,
+				3.2
+			],
+			"far": [
+				"trees/pedunculate_oak_attached_v04_lod1.glb"
+			],
+			"impostor": {
+				"albedo": "trees/impostors/oak_albedo.png",
+				"normal": "trees/impostors/oak_normal.png",
+				"frames": 16,
+				"cols": 4,
+				"half_w": 5.977,
+				"y0": -0.383,
+				"y1": 9.703,
+				"shade": 0.8
+			}
+		},
 		"item.rafter": "items/rafter.glb",
 		"item.thatch_bundle": "items/thatch_bundle.glb",
 		"item.bark_shingles": "items/bark_shingles.glb",
-		"item.wattle_panel": {"file": "items/wattle_panel.glb", "lie": 0.03},
-		"item.bark_panel": {"file": "items/bark_panel.glb", "lie": 0.03},
-		"item.hurdle_door": {"file": "items/hurdle_door.glb", "lie": 0.09},
-		"item.plank_door": {"file": "items/plank_door.glb", "lie": 0.09},
-		"item.plank_shutter": {"file": "items/plank_shutter.glb", "lie": 0.09},
-		"item.stake": {"file": "items/stake.glb", "lie": 0.02},
-		"item.pen_hurdle": {"file": "items/pen_hurdle.glb", "lie": 0.04},
-		"item.drive_fence": {"file": "items/drive_fence.glb", "lie": 0.04},
+		"item.wattle_panel": {
+			"file": "items/wattle_panel.glb",
+			"lie": 0.03
+		},
+		"item.bark_panel": {
+			"file": "items/bark_panel.glb",
+			"lie": 0.03
+		},
+		"item.hurdle_door": {
+			"file": "items/hurdle_door.glb",
+			"lie": 0.09
+		},
+		"item.plank_door": {
+			"file": "items/plank_door.glb",
+			"lie": 0.09
+		},
+		"item.plank_shutter": {
+			"file": "items/plank_shutter.glb",
+			"lie": 0.09
+		},
+		"item.stake": {
+			"file": "items/stake.glb",
+			"lie": 0.02
+		},
+		"item.pen_hurdle": {
+			"file": "items/pen_hurdle.glb",
+			"lie": 0.04
+		},
+		"item.drive_fence": {
+			"file": "items/drive_fence.glb",
+			"lie": 0.04
+		},
 		"item.woven_mat": "items/woven_mat.glb",
 		"item.chimney": "items/chimney.glb",
 		"item.leaf_litter": "items/leaf_litter.glb",
@@ -307,138 +1617,755 @@
 		"item.plank": "items/plank.glb",
 		"item.plank_box": "items/plank_box.glb",
 		"item.raised_cache": "items/raised_cache.glb",
-		"item.rough_fibre_tunic": {"file": "items/rough_fibre_tunic.glb", "lie": 0.16},
-		"item.rough_fibre_leggings": {"file": "items/rough_fibre_leggings.glb", "lie": 0.15},
+		"item.rough_fibre_tunic": {
+			"file": "items/rough_fibre_tunic.glb",
+			"lie": 0.16
+		},
+		"item.rough_fibre_leggings": {
+			"file": "items/rough_fibre_leggings.glb",
+			"lie": 0.15
+		},
 		"item.rough_fibre_wraps": "items/rough_fibre_wraps.glb",
-		"item.pack_frame": {"file": "items/pack_frame.glb", "lie": 0.13},
+		"item.pack_frame": {
+			"file": "items/pack_frame.glb",
+			"lie": 0.13
+		},
 		"item.stick": "items/stick.glb",
 		"item.billet": "items/billet.glb",
-		"item.wooden_post": {"file": "items/wooden_post.glb", "lie": 0.08},
+		"item.wooden_post": {
+			"file": "items/wooden_post.glb",
+			"lie": 0.08
+		},
 		"item.hewn_beam": "items/hewn_beam.glb",
-		"held.bark_torch": {"file": "voxel:bark_torch", "grip": 0.26},
-		"held.mullein_torch": {"file": "voxel:mullein_torch", "grip": 0.26},
-		"held.pitch_torch": {"file": "voxel:pitch_torch", "grip": 0.26},
-		"held.tallow_torch": {"file": "voxel:tallow_torch", "grip": 0.26},
+		"held.bark_torch": {
+			"file": "voxel:bark_torch",
+			"grip": 0.26
+		},
+		"held.mullein_torch": {
+			"file": "voxel:mullein_torch",
+			"grip": 0.26
+		},
+		"held.pitch_torch": {
+			"file": "voxel:pitch_torch",
+			"grip": 0.26
+		},
+		"held.tallow_torch": {
+			"file": "voxel:tallow_torch",
+			"grip": 0.26
+		},
 		"held.fat_lamp": "voxel:fat_lamp",
-		"held.incisor_chisel": {"file": "voxel:incisor_chisel", "grip": 0.08},
-		"plant.wild_einkorn_young": {"near": ["voxel:plant.wild_einkorn_young_1", "voxel:plant.wild_einkorn_young_2"]},
-		"plant.wild_einkorn_mature": {"near": ["voxel:plant.wild_einkorn_mature_1", "voxel:plant.wild_einkorn_mature_2"]},
-		"plant.wild_einkorn_ripe": {"near": ["voxel:plant.wild_einkorn_ripe_1", "voxel:plant.wild_einkorn_ripe_2"]},
-		"plant.wild_barley_young": {"near": ["voxel:plant.wild_barley_young_1", "voxel:plant.wild_barley_young_2"]},
-		"plant.wild_barley_mature": {"near": ["voxel:plant.wild_barley_mature_1", "voxel:plant.wild_barley_mature_2"]},
-		"plant.wild_barley_ripe": {"near": ["voxel:plant.wild_barley_ripe_1", "voxel:plant.wild_barley_ripe_2"]},
-		"plant.sphagnum_mature": {"near": ["voxel:plant.sphagnum_mature_1", "voxel:plant.sphagnum_mature_2"]},
-		"plant.bladderwrack_young": {"near": ["voxel:plant.bladderwrack_young_1", "voxel:plant.bladderwrack_young_2"]},
-		"plant.bladderwrack_mature": {"near": ["voxel:plant.bladderwrack_mature_1", "voxel:plant.bladderwrack_mature_2"]},
-		"plant.bladderwrack_flowering": {"near": ["voxel:plant.bladderwrack_flowering_1", "voxel:plant.bladderwrack_flowering_2"]},
-		"plant.dulse_young": {"near": ["voxel:plant.dulse_young_1", "voxel:plant.dulse_young_2"]},
-		"plant.dulse_mature": {"near": ["voxel:plant.dulse_mature_1", "voxel:plant.dulse_mature_2"]},
-		"plant.dulse_dormant": {"near": ["voxel:plant.dulse_dormant_1", "voxel:plant.dulse_dormant_2"]},
-		"plant.eelgrass_young": {"near": ["voxel:plant.eelgrass_young_1", "voxel:plant.eelgrass_young_2"]},
-		"plant.eelgrass_mature": {"near": ["voxel:plant.eelgrass_mature_1", "voxel:plant.eelgrass_mature_2"]},
-		"plant.eelgrass_flowering": {"near": ["voxel:plant.eelgrass_flowering_1", "voxel:plant.eelgrass_flowering_2"]},
-		"plant.eelgrass_dormant": {"near": ["voxel:plant.eelgrass_dormant_1", "voxel:plant.eelgrass_dormant_2"]},
-		"plant.kelp_young": {"near": ["voxel:plant.kelp_young_1", "voxel:plant.kelp_young_2"]},
-		"plant.kelp_mature": {"near": ["voxel:plant.kelp_mature_1", "voxel:plant.kelp_mature_2"]},
-		"plant.kelp_dormant": {"near": ["voxel:plant.kelp_dormant_1", "voxel:plant.kelp_dormant_2"]},
-		"plant.sea_lettuce_young": {"near": ["voxel:plant.sea_lettuce_young_1", "voxel:plant.sea_lettuce_young_2"]},
-		"plant.sea_lettuce_mature": {"near": ["voxel:plant.sea_lettuce_mature_1", "voxel:plant.sea_lettuce_mature_2"]},
-		"plant.sea_lettuce_dormant": {"near": ["voxel:plant.sea_lettuce_dormant_1", "voxel:plant.sea_lettuce_dormant_2"]},
-		"plant.shore_crabs_mature": {"near": ["voxel:plant.shore_crabs_mature_1", "voxel:plant.shore_crabs_mature_2"]},
-		"plant.nettle_young": {"near": ["voxel:plant.nettle_young_1", "voxel:plant.nettle_young_2"]},
-		"plant.nettle_mature": {"near": ["voxel:plant.nettle_mature_1", "voxel:plant.nettle_mature_2"]},
-		"plant.nettle_flowering": {"near": ["voxel:plant.nettle_flowering_1", "voxel:plant.nettle_flowering_2"]},
-		"plant.nettle_dormant": {"near": ["voxel:plant.nettle_dormant_1", "voxel:plant.nettle_dormant_2"]},
-		"plant.ramps_young": {"near": ["voxel:plant.ramps_young_1", "voxel:plant.ramps_young_2"]},
-		"plant.ramps_mature": {"near": ["voxel:plant.ramps_mature_1", "voxel:plant.ramps_mature_2"]},
-		"plant.ramps_flowering": {"near": ["voxel:plant.ramps_flowering_1", "voxel:plant.ramps_flowering_2"]},
-		"plant.dandelion_young": {"near": ["voxel:plant.dandelion_young_1", "voxel:plant.dandelion_young_2"]},
-		"plant.dandelion_mature": {"near": ["voxel:plant.dandelion_mature_1", "voxel:plant.dandelion_mature_2"]},
-		"plant.dandelion_flowering": {"near": ["voxel:plant.dandelion_flowering_1", "voxel:plant.dandelion_flowering_2"]},
-		"plant.dandelion_seeding": {"near": ["voxel:plant.dandelion_seeding_1", "voxel:plant.dandelion_seeding_2"]},
-		"plant.plantain_young": {"near": ["voxel:plant.plantain_young_1", "voxel:plant.plantain_young_2"]},
-		"plant.plantain_mature": {"near": ["voxel:plant.plantain_mature_1", "voxel:plant.plantain_mature_2"]},
-		"plant.plantain_flowering": {"near": ["voxel:plant.plantain_flowering_1", "voxel:plant.plantain_flowering_2"]},
-		"plant.yarrow_young": {"near": ["voxel:plant.yarrow_young_1", "voxel:plant.yarrow_young_2"]},
-		"plant.yarrow_mature": {"near": ["voxel:plant.yarrow_mature_1", "voxel:plant.yarrow_mature_2"]},
-		"plant.yarrow_flowering": {"near": ["voxel:plant.yarrow_flowering_1", "voxel:plant.yarrow_flowering_2"]},
-		"plant.mullein_young": {"near": ["voxel:plant.mullein_young_1", "voxel:plant.mullein_young_2"]},
-		"plant.mullein_mature": {"near": ["voxel:plant.mullein_mature_1", "voxel:plant.mullein_mature_2"]},
-		"plant.mullein_flowering": {"near": ["voxel:plant.mullein_flowering_1", "voxel:plant.mullein_flowering_2"]},
-		"plant.mullein_seeding": {"near": ["voxel:plant.mullein_seeding_1", "voxel:plant.mullein_seeding_2"]},
-		"plant.rushes_young": {"near": ["voxel:plant.rushes_young_1", "voxel:plant.rushes_young_2"]},
-		"plant.rushes_mature": {"near": ["voxel:plant.rushes_mature_1", "voxel:plant.rushes_mature_2"]},
-		"plant.rushes_flowering": {"near": ["voxel:plant.rushes_flowering_1", "voxel:plant.rushes_flowering_2"]},
-		"plant.rushes_dormant": {"near": ["voxel:plant.rushes_dormant_1", "voxel:plant.rushes_dormant_2"]},
-		"plant.reeds_young": {"near": ["voxel:plant.reeds_young_1", "voxel:plant.reeds_young_2"]},
-		"plant.reeds_mature": {"near": ["voxel:plant.reeds_mature_1", "voxel:plant.reeds_mature_2"]},
-		"plant.reeds_flowering": {"near": ["voxel:plant.reeds_flowering_1", "voxel:plant.reeds_flowering_2"]},
-		"plant.reeds_dormant": {"near": ["voxel:plant.reeds_dormant_1", "voxel:plant.reeds_dormant_2"]},
-		"plant.cattail_shoot": {"near": ["voxel:plant.cattail_shoot_1", "voxel:plant.cattail_shoot_2"]},
-		"plant.cattail_young": {"near": ["voxel:plant.cattail_young_1", "voxel:plant.cattail_young_2"]},
-		"plant.cattail_mature": {"near": ["voxel:plant.cattail_mature_1", "voxel:plant.cattail_mature_2"]},
-		"plant.cattail_flowering": {"near": ["voxel:plant.cattail_flowering_1", "voxel:plant.cattail_flowering_2"]},
-		"plant.cattail_dormant": {"near": ["voxel:plant.cattail_dormant_1", "voxel:plant.cattail_dormant_2"]},
-		"plant.hazel_coppice_cut": {"near": ["voxel:plant.hazel_coppice_cut_1", "voxel:plant.hazel_coppice_cut_2"]},
-		"plant.hazel_coppice_young": {"near": ["voxel:plant.hazel_coppice_young_1", "voxel:plant.hazel_coppice_young_2"]},
-		"plant.hazel_coppice_mature": {"near": ["voxel:plant.hazel_coppice_mature_1", "voxel:plant.hazel_coppice_mature_2"]},
-		"plant.hazel_coppice_dormant": {"near": ["voxel:plant.hazel_coppice_dormant_1", "voxel:plant.hazel_coppice_dormant_2"]},
-		"plant.willow_cut": {"near": ["voxel:plant.willow_cut_1", "voxel:plant.willow_cut_2"]},
-		"plant.willow_young": {"near": ["voxel:plant.willow_young_1", "voxel:plant.willow_young_2"]},
-		"plant.willow_mature": {"near": ["voxel:plant.willow_mature_1", "voxel:plant.willow_mature_2"]},
-		"plant.willow_dormant": {"near": ["voxel:plant.willow_dormant_1", "voxel:plant.willow_dormant_2"]},
-		"plant.field_mushroom_fruiting": {"near": ["voxel:plant.field_mushroom_fruiting_1", "voxel:plant.field_mushroom_fruiting_2"]},
-		"plant.death_cap_fruiting": {"near": ["voxel:plant.death_cap_fruiting_1", "voxel:plant.death_cap_fruiting_2"]},
-		"plant.chanterelle_fruiting": {"near": ["voxel:plant.chanterelle_fruiting_1", "voxel:plant.chanterelle_fruiting_2"]},
-		"plant.false_chanterelle_fruiting": {"near": ["voxel:plant.false_chanterelle_fruiting_1", "voxel:plant.false_chanterelle_fruiting_2"]},
-		"plant.cep_fruiting": {"near": ["voxel:plant.cep_fruiting_1", "voxel:plant.cep_fruiting_2"]},
-		"plant.fly_agaric_fruiting": {"near": ["voxel:plant.fly_agaric_fruiting_1", "voxel:plant.fly_agaric_fruiting_2"]},
-		"plant.morel_fruiting": {"near": ["voxel:plant.morel_fruiting_1", "voxel:plant.morel_fruiting_2"]},
-		"plant.false_morel_fruiting": {"near": ["voxel:plant.false_morel_fruiting_1", "voxel:plant.false_morel_fruiting_2"]},
-		"plant.raspberry_young": {"near": ["voxel:plant.raspberry_young_1", "voxel:plant.raspberry_young_2"]},
-		"plant.raspberry_mature": {"near": ["voxel:plant.raspberry_mature_1", "voxel:plant.raspberry_mature_2"]},
-		"plant.raspberry_flowering": {"near": ["voxel:plant.raspberry_flowering_1", "voxel:plant.raspberry_flowering_2"]},
-		"plant.raspberry_fruiting": {"near": ["voxel:plant.raspberry_fruiting_1", "voxel:plant.raspberry_fruiting_2"]},
-		"plant.raspberry_dormant": {"near": ["voxel:plant.raspberry_dormant_1", "voxel:plant.raspberry_dormant_2"]},
-		"plant.blackberry_young": {"near": ["voxel:plant.blackberry_young_1", "voxel:plant.blackberry_young_2"]},
-		"plant.blackberry_mature": {"near": ["voxel:plant.blackberry_mature_1", "voxel:plant.blackberry_mature_2"]},
-		"plant.blackberry_flowering": {"near": ["voxel:plant.blackberry_flowering_1", "voxel:plant.blackberry_flowering_2"]},
-		"plant.blackberry_fruiting": {"near": ["voxel:plant.blackberry_fruiting_1", "voxel:plant.blackberry_fruiting_2"]},
-		"plant.blackberry_dormant": {"near": ["voxel:plant.blackberry_dormant_1", "voxel:plant.blackberry_dormant_2"]},
-		"plant.elderberry_young": {"near": ["voxel:plant.elderberry_young_1", "voxel:plant.elderberry_young_2"]},
-		"plant.elderberry_mature": {"near": ["voxel:plant.elderberry_mature_1", "voxel:plant.elderberry_mature_2"]},
-		"plant.elderberry_flowering": {"near": ["voxel:plant.elderberry_flowering_1", "voxel:plant.elderberry_flowering_2"]},
-		"plant.elderberry_fruiting": {"near": ["voxel:plant.elderberry_fruiting_1", "voxel:plant.elderberry_fruiting_2"]},
-		"plant.elderberry_dormant": {"near": ["voxel:plant.elderberry_dormant_1", "voxel:plant.elderberry_dormant_2"]},
-		"plant.wild_flax_young": {"near": ["voxel:plant.wild_flax_young_1", "voxel:plant.wild_flax_young_2"]},
-		"plant.wild_flax_mature": {"near": ["voxel:plant.wild_flax_mature_1", "voxel:plant.wild_flax_mature_2"]},
-		"plant.wild_flax_flowering": {"near": ["voxel:plant.wild_flax_flowering_1", "voxel:plant.wild_flax_flowering_2"]},
-		"plant.wild_flax_seeding": {"near": ["voxel:plant.wild_flax_seeding_1", "voxel:plant.wild_flax_seeding_2"]},
-		"plant.wild_flax_dormant": {"near": ["voxel:plant.wild_flax_dormant_1", "voxel:plant.wild_flax_dormant_2"]},
-		"plant.milkweed_young": {"near": ["voxel:plant.milkweed_young_1", "voxel:plant.milkweed_young_2"]},
-		"plant.milkweed_mature": {"near": ["voxel:plant.milkweed_mature_1", "voxel:plant.milkweed_mature_2"]},
-		"plant.milkweed_flowering": {"near": ["voxel:plant.milkweed_flowering_1", "voxel:plant.milkweed_flowering_2"]},
-		"plant.milkweed_seeding": {"near": ["voxel:plant.milkweed_seeding_1", "voxel:plant.milkweed_seeding_2"]},
-		"plant.milkweed_dormant": {"near": ["voxel:plant.milkweed_dormant_1", "voxel:plant.milkweed_dormant_2"]},
-		"plant.heather_young": {"near": ["voxel:plant.heather_young_1", "voxel:plant.heather_young_2"]},
-		"plant.heather_mature": {"near": ["voxel:plant.heather_mature_1", "voxel:plant.heather_mature_2"]},
-		"plant.heather_flowering": {"near": ["voxel:plant.heather_flowering_1", "voxel:plant.heather_flowering_2"]},
-		"plant.heather_dormant": {"near": ["voxel:plant.heather_dormant_1", "voxel:plant.heather_dormant_2"]},
-		"plant.bilberry_young": {"near": ["voxel:plant.bilberry_young_1", "voxel:plant.bilberry_young_2"]},
-		"plant.bilberry_mature": {"near": ["voxel:plant.bilberry_mature_1", "voxel:plant.bilberry_mature_2"]},
-		"plant.bilberry_flowering": {"near": ["voxel:plant.bilberry_flowering_1", "voxel:plant.bilberry_flowering_2"]},
-		"plant.bilberry_fruiting": {"near": ["voxel:plant.bilberry_fruiting_1", "voxel:plant.bilberry_fruiting_2"]},
-		"plant.bilberry_dormant": {"near": ["voxel:plant.bilberry_dormant_1", "voxel:plant.bilberry_dormant_2"]},
-		"plant.gorse_young": {"near": ["voxel:plant.gorse_young_1", "voxel:plant.gorse_young_2"]},
-		"plant.gorse_mature": {"near": ["voxel:plant.gorse_mature_1", "voxel:plant.gorse_mature_2"]},
-		"plant.gorse_flowering": {"near": ["voxel:plant.gorse_flowering_1", "voxel:plant.gorse_flowering_2"]},
-		"plant.bracken_young": {"near": ["voxel:plant.bracken_young_1", "voxel:plant.bracken_young_2"]},
-		"plant.bracken_mature": {"near": ["voxel:plant.bracken_mature_1", "voxel:plant.bracken_mature_2"]},
-		"plant.bracken_dormant": {"near": ["voxel:plant.bracken_dormant_1", "voxel:plant.bracken_dormant_2"]},
-		"plant.cotton_grass_young": {"near": ["voxel:plant.cotton_grass_young_1", "voxel:plant.cotton_grass_young_2"]},
-		"plant.cotton_grass_mature": {"near": ["voxel:plant.cotton_grass_mature_1", "voxel:plant.cotton_grass_mature_2"]},
-		"plant.cotton_grass_seeding": {"near": ["voxel:plant.cotton_grass_seeding_1", "voxel:plant.cotton_grass_seeding_2"]},
-		"plant.cotton_grass_dormant": {"near": ["voxel:plant.cotton_grass_dormant_1", "voxel:plant.cotton_grass_dormant_2"]},
+		"held.incisor_chisel": {
+			"file": "voxel:incisor_chisel",
+			"grip": 0.08
+		},
+		"plant.wild_einkorn_young": {
+			"near": [
+				"voxel:plant.wild_einkorn_young_1",
+				"voxel:plant.wild_einkorn_young_2"
+			]
+		},
+		"plant.wild_einkorn_mature": {
+			"near": [
+				"voxel:plant.wild_einkorn_mature_1",
+				"voxel:plant.wild_einkorn_mature_2"
+			]
+		},
+		"plant.wild_einkorn_ripe": {
+			"near": [
+				"voxel:plant.wild_einkorn_ripe_1",
+				"voxel:plant.wild_einkorn_ripe_2"
+			]
+		},
+		"plant.wild_barley_young": {
+			"near": [
+				"voxel:plant.wild_barley_young_1",
+				"voxel:plant.wild_barley_young_2"
+			]
+		},
+		"plant.wild_barley_mature": {
+			"near": [
+				"voxel:plant.wild_barley_mature_1",
+				"voxel:plant.wild_barley_mature_2"
+			]
+		},
+		"plant.wild_barley_ripe": {
+			"near": [
+				"voxel:plant.wild_barley_ripe_1",
+				"voxel:plant.wild_barley_ripe_2"
+			]
+		},
+		"plant.sphagnum_mature": {
+			"near": [
+				"voxel:plant.sphagnum_mature_1",
+				"voxel:plant.sphagnum_mature_2"
+			]
+		},
+		"plant.bladderwrack_young": {
+			"near": [
+				"voxel:plant.bladderwrack_young_1",
+				"voxel:plant.bladderwrack_young_2"
+			]
+		},
+		"plant.bladderwrack_mature": {
+			"near": [
+				"voxel:plant.bladderwrack_mature_1",
+				"voxel:plant.bladderwrack_mature_2"
+			]
+		},
+		"plant.bladderwrack_flowering": {
+			"near": [
+				"voxel:plant.bladderwrack_flowering_1",
+				"voxel:plant.bladderwrack_flowering_2"
+			]
+		},
+		"plant.dulse_young": {
+			"near": [
+				"voxel:plant.dulse_young_1",
+				"voxel:plant.dulse_young_2"
+			]
+		},
+		"plant.dulse_mature": {
+			"near": [
+				"voxel:plant.dulse_mature_1",
+				"voxel:plant.dulse_mature_2"
+			]
+		},
+		"plant.dulse_dormant": {
+			"near": [
+				"voxel:plant.dulse_dormant_1",
+				"voxel:plant.dulse_dormant_2"
+			]
+		},
+		"plant.eelgrass_young": {
+			"near": [
+				"voxel:plant.eelgrass_young_1",
+				"voxel:plant.eelgrass_young_2"
+			]
+		},
+		"plant.eelgrass_mature": {
+			"near": [
+				"voxel:plant.eelgrass_mature_1",
+				"voxel:plant.eelgrass_mature_2"
+			]
+		},
+		"plant.eelgrass_flowering": {
+			"near": [
+				"voxel:plant.eelgrass_flowering_1",
+				"voxel:plant.eelgrass_flowering_2"
+			]
+		},
+		"plant.eelgrass_dormant": {
+			"near": [
+				"voxel:plant.eelgrass_dormant_1",
+				"voxel:plant.eelgrass_dormant_2"
+			]
+		},
+		"plant.kelp_young": {
+			"near": [
+				"voxel:plant.kelp_young_1",
+				"voxel:plant.kelp_young_2"
+			]
+		},
+		"plant.kelp_mature": {
+			"near": [
+				"voxel:plant.kelp_mature_1",
+				"voxel:plant.kelp_mature_2"
+			]
+		},
+		"plant.kelp_dormant": {
+			"near": [
+				"voxel:plant.kelp_dormant_1",
+				"voxel:plant.kelp_dormant_2"
+			]
+		},
+		"plant.sea_lettuce_young": {
+			"near": [
+				"voxel:plant.sea_lettuce_young_1",
+				"voxel:plant.sea_lettuce_young_2"
+			]
+		},
+		"plant.sea_lettuce_mature": {
+			"near": [
+				"voxel:plant.sea_lettuce_mature_1",
+				"voxel:plant.sea_lettuce_mature_2"
+			]
+		},
+		"plant.sea_lettuce_dormant": {
+			"near": [
+				"voxel:plant.sea_lettuce_dormant_1",
+				"voxel:plant.sea_lettuce_dormant_2"
+			]
+		},
+		"plant.shore_crabs_mature": {
+			"near": [
+				"voxel:plant.shore_crabs_mature_1",
+				"voxel:plant.shore_crabs_mature_2"
+			]
+		},
+		"plant.nettle_young": {
+			"near": [
+				"voxel:plant.nettle_young_1",
+				"voxel:plant.nettle_young_2"
+			]
+		},
+		"plant.nettle_mature": {
+			"near": [
+				"voxel:plant.nettle_mature_1",
+				"voxel:plant.nettle_mature_2"
+			]
+		},
+		"plant.nettle_flowering": {
+			"near": [
+				"voxel:plant.nettle_flowering_1",
+				"voxel:plant.nettle_flowering_2"
+			]
+		},
+		"plant.nettle_dormant": {
+			"near": [
+				"voxel:plant.nettle_dormant_1",
+				"voxel:plant.nettle_dormant_2"
+			]
+		},
+		"plant.ramps_young": {
+			"near": [
+				"voxel:plant.ramps_young_1",
+				"voxel:plant.ramps_young_2"
+			]
+		},
+		"plant.ramps_mature": {
+			"near": [
+				"voxel:plant.ramps_mature_1",
+				"voxel:plant.ramps_mature_2"
+			]
+		},
+		"plant.ramps_flowering": {
+			"near": [
+				"voxel:plant.ramps_flowering_1",
+				"voxel:plant.ramps_flowering_2"
+			]
+		},
+		"plant.dandelion_young": {
+			"near": [
+				"voxel:plant.dandelion_young_1",
+				"voxel:plant.dandelion_young_2"
+			]
+		},
+		"plant.dandelion_mature": {
+			"near": [
+				"voxel:plant.dandelion_mature_1",
+				"voxel:plant.dandelion_mature_2"
+			]
+		},
+		"plant.dandelion_flowering": {
+			"near": [
+				"voxel:plant.dandelion_flowering_1",
+				"voxel:plant.dandelion_flowering_2"
+			]
+		},
+		"plant.dandelion_seeding": {
+			"near": [
+				"voxel:plant.dandelion_seeding_1",
+				"voxel:plant.dandelion_seeding_2"
+			]
+		},
+		"plant.plantain_young": {
+			"near": [
+				"voxel:plant.plantain_young_1",
+				"voxel:plant.plantain_young_2"
+			]
+		},
+		"plant.plantain_mature": {
+			"near": [
+				"voxel:plant.plantain_mature_1",
+				"voxel:plant.plantain_mature_2"
+			]
+		},
+		"plant.plantain_flowering": {
+			"near": [
+				"voxel:plant.plantain_flowering_1",
+				"voxel:plant.plantain_flowering_2"
+			]
+		},
+		"plant.yarrow_young": {
+			"near": [
+				"voxel:plant.yarrow_young_1",
+				"voxel:plant.yarrow_young_2"
+			]
+		},
+		"plant.yarrow_mature": {
+			"near": [
+				"voxel:plant.yarrow_mature_1",
+				"voxel:plant.yarrow_mature_2"
+			]
+		},
+		"plant.yarrow_flowering": {
+			"near": [
+				"voxel:plant.yarrow_flowering_1",
+				"voxel:plant.yarrow_flowering_2"
+			]
+		},
+		"plant.mullein_young": {
+			"near": [
+				"voxel:plant.mullein_young_1",
+				"voxel:plant.mullein_young_2"
+			]
+		},
+		"plant.mullein_mature": {
+			"near": [
+				"voxel:plant.mullein_mature_1",
+				"voxel:plant.mullein_mature_2"
+			]
+		},
+		"plant.mullein_flowering": {
+			"near": [
+				"voxel:plant.mullein_flowering_1",
+				"voxel:plant.mullein_flowering_2"
+			]
+		},
+		"plant.mullein_seeding": {
+			"near": [
+				"voxel:plant.mullein_seeding_1",
+				"voxel:plant.mullein_seeding_2"
+			]
+		},
+		"plant.rushes_young": {
+			"near": [
+				"voxel:plant.rushes_young_1",
+				"voxel:plant.rushes_young_2"
+			]
+		},
+		"plant.rushes_mature": {
+			"near": [
+				"voxel:plant.rushes_mature_1",
+				"voxel:plant.rushes_mature_2"
+			]
+		},
+		"plant.rushes_flowering": {
+			"near": [
+				"voxel:plant.rushes_flowering_1",
+				"voxel:plant.rushes_flowering_2"
+			]
+		},
+		"plant.rushes_dormant": {
+			"near": [
+				"voxel:plant.rushes_dormant_1",
+				"voxel:plant.rushes_dormant_2"
+			]
+		},
+		"plant.reeds_young": {
+			"near": [
+				"voxel:plant.reeds_young_1",
+				"voxel:plant.reeds_young_2"
+			]
+		},
+		"plant.reeds_mature": {
+			"near": [
+				"voxel:plant.reeds_mature_1",
+				"voxel:plant.reeds_mature_2"
+			]
+		},
+		"plant.reeds_flowering": {
+			"near": [
+				"voxel:plant.reeds_flowering_1",
+				"voxel:plant.reeds_flowering_2"
+			]
+		},
+		"plant.reeds_dormant": {
+			"near": [
+				"voxel:plant.reeds_dormant_1",
+				"voxel:plant.reeds_dormant_2"
+			]
+		},
+		"plant.cattail_shoot": {
+			"near": [
+				"voxel:plant.cattail_shoot_1",
+				"voxel:plant.cattail_shoot_2"
+			]
+		},
+		"plant.cattail_young": {
+			"near": [
+				"voxel:plant.cattail_young_1",
+				"voxel:plant.cattail_young_2"
+			]
+		},
+		"plant.cattail_mature": {
+			"near": [
+				"voxel:plant.cattail_mature_1",
+				"voxel:plant.cattail_mature_2"
+			]
+		},
+		"plant.cattail_flowering": {
+			"near": [
+				"voxel:plant.cattail_flowering_1",
+				"voxel:plant.cattail_flowering_2"
+			]
+		},
+		"plant.cattail_dormant": {
+			"near": [
+				"voxel:plant.cattail_dormant_1",
+				"voxel:plant.cattail_dormant_2"
+			]
+		},
+		"plant.hazel_coppice_cut": {
+			"near": [
+				"voxel:plant.hazel_coppice_cut_1",
+				"voxel:plant.hazel_coppice_cut_2"
+			]
+		},
+		"plant.hazel_coppice_young": {
+			"near": [
+				"voxel:plant.hazel_coppice_young_1",
+				"voxel:plant.hazel_coppice_young_2"
+			]
+		},
+		"plant.hazel_coppice_mature": {
+			"near": [
+				"voxel:plant.hazel_coppice_mature_1",
+				"voxel:plant.hazel_coppice_mature_2"
+			]
+		},
+		"plant.hazel_coppice_dormant": {
+			"near": [
+				"voxel:plant.hazel_coppice_dormant_1",
+				"voxel:plant.hazel_coppice_dormant_2"
+			]
+		},
+		"plant.willow_cut": {
+			"near": [
+				"voxel:plant.willow_cut_1",
+				"voxel:plant.willow_cut_2"
+			]
+		},
+		"plant.willow_young": {
+			"near": [
+				"voxel:plant.willow_young_1",
+				"voxel:plant.willow_young_2"
+			]
+		},
+		"plant.willow_mature": {
+			"near": [
+				"voxel:plant.willow_mature_1",
+				"voxel:plant.willow_mature_2"
+			]
+		},
+		"plant.willow_dormant": {
+			"near": [
+				"voxel:plant.willow_dormant_1",
+				"voxel:plant.willow_dormant_2"
+			]
+		},
+		"plant.field_mushroom_fruiting": {
+			"near": [
+				"voxel:plant.field_mushroom_fruiting_1",
+				"voxel:plant.field_mushroom_fruiting_2"
+			]
+		},
+		"plant.death_cap_fruiting": {
+			"near": [
+				"voxel:plant.death_cap_fruiting_1",
+				"voxel:plant.death_cap_fruiting_2"
+			]
+		},
+		"plant.chanterelle_fruiting": {
+			"near": [
+				"voxel:plant.chanterelle_fruiting_1",
+				"voxel:plant.chanterelle_fruiting_2"
+			]
+		},
+		"plant.false_chanterelle_fruiting": {
+			"near": [
+				"voxel:plant.false_chanterelle_fruiting_1",
+				"voxel:plant.false_chanterelle_fruiting_2"
+			]
+		},
+		"plant.cep_fruiting": {
+			"near": [
+				"voxel:plant.cep_fruiting_1",
+				"voxel:plant.cep_fruiting_2"
+			]
+		},
+		"plant.fly_agaric_fruiting": {
+			"near": [
+				"voxel:plant.fly_agaric_fruiting_1",
+				"voxel:plant.fly_agaric_fruiting_2"
+			]
+		},
+		"plant.morel_fruiting": {
+			"near": [
+				"voxel:plant.morel_fruiting_1",
+				"voxel:plant.morel_fruiting_2"
+			]
+		},
+		"plant.false_morel_fruiting": {
+			"near": [
+				"voxel:plant.false_morel_fruiting_1",
+				"voxel:plant.false_morel_fruiting_2"
+			]
+		},
+		"plant.raspberry_young": {
+			"near": [
+				"voxel:plant.raspberry_young_1",
+				"voxel:plant.raspberry_young_2"
+			]
+		},
+		"plant.raspberry_mature": {
+			"near": [
+				"voxel:plant.raspberry_mature_1",
+				"voxel:plant.raspberry_mature_2"
+			]
+		},
+		"plant.raspberry_flowering": {
+			"near": [
+				"voxel:plant.raspberry_flowering_1",
+				"voxel:plant.raspberry_flowering_2"
+			]
+		},
+		"plant.raspberry_fruiting": {
+			"near": [
+				"voxel:plant.raspberry_fruiting_1",
+				"voxel:plant.raspberry_fruiting_2"
+			]
+		},
+		"plant.raspberry_dormant": {
+			"near": [
+				"voxel:plant.raspberry_dormant_1",
+				"voxel:plant.raspberry_dormant_2"
+			]
+		},
+		"plant.blackberry_young": {
+			"near": [
+				"voxel:plant.blackberry_young_1",
+				"voxel:plant.blackberry_young_2"
+			]
+		},
+		"plant.blackberry_mature": {
+			"near": [
+				"voxel:plant.blackberry_mature_1",
+				"voxel:plant.blackberry_mature_2"
+			]
+		},
+		"plant.blackberry_flowering": {
+			"near": [
+				"voxel:plant.blackberry_flowering_1",
+				"voxel:plant.blackberry_flowering_2"
+			]
+		},
+		"plant.blackberry_fruiting": {
+			"near": [
+				"voxel:plant.blackberry_fruiting_1",
+				"voxel:plant.blackberry_fruiting_2"
+			]
+		},
+		"plant.blackberry_dormant": {
+			"near": [
+				"voxel:plant.blackberry_dormant_1",
+				"voxel:plant.blackberry_dormant_2"
+			]
+		},
+		"plant.elderberry_young": {
+			"near": [
+				"voxel:plant.elderberry_young_1",
+				"voxel:plant.elderberry_young_2"
+			]
+		},
+		"plant.elderberry_mature": {
+			"near": [
+				"voxel:plant.elderberry_mature_1",
+				"voxel:plant.elderberry_mature_2"
+			]
+		},
+		"plant.elderberry_flowering": {
+			"near": [
+				"voxel:plant.elderberry_flowering_1",
+				"voxel:plant.elderberry_flowering_2"
+			]
+		},
+		"plant.elderberry_fruiting": {
+			"near": [
+				"voxel:plant.elderberry_fruiting_1",
+				"voxel:plant.elderberry_fruiting_2"
+			]
+		},
+		"plant.elderberry_dormant": {
+			"near": [
+				"voxel:plant.elderberry_dormant_1",
+				"voxel:plant.elderberry_dormant_2"
+			]
+		},
+		"plant.wild_flax_young": {
+			"near": [
+				"voxel:plant.wild_flax_young_1",
+				"voxel:plant.wild_flax_young_2"
+			]
+		},
+		"plant.wild_flax_mature": {
+			"near": [
+				"voxel:plant.wild_flax_mature_1",
+				"voxel:plant.wild_flax_mature_2"
+			]
+		},
+		"plant.wild_flax_flowering": {
+			"near": [
+				"voxel:plant.wild_flax_flowering_1",
+				"voxel:plant.wild_flax_flowering_2"
+			]
+		},
+		"plant.wild_flax_seeding": {
+			"near": [
+				"voxel:plant.wild_flax_seeding_1",
+				"voxel:plant.wild_flax_seeding_2"
+			]
+		},
+		"plant.wild_flax_dormant": {
+			"near": [
+				"voxel:plant.wild_flax_dormant_1",
+				"voxel:plant.wild_flax_dormant_2"
+			]
+		},
+		"plant.milkweed_young": {
+			"near": [
+				"voxel:plant.milkweed_young_1",
+				"voxel:plant.milkweed_young_2"
+			]
+		},
+		"plant.milkweed_mature": {
+			"near": [
+				"voxel:plant.milkweed_mature_1",
+				"voxel:plant.milkweed_mature_2"
+			]
+		},
+		"plant.milkweed_flowering": {
+			"near": [
+				"voxel:plant.milkweed_flowering_1",
+				"voxel:plant.milkweed_flowering_2"
+			]
+		},
+		"plant.milkweed_seeding": {
+			"near": [
+				"voxel:plant.milkweed_seeding_1",
+				"voxel:plant.milkweed_seeding_2"
+			]
+		},
+		"plant.milkweed_dormant": {
+			"near": [
+				"voxel:plant.milkweed_dormant_1",
+				"voxel:plant.milkweed_dormant_2"
+			]
+		},
+		"plant.heather_young": {
+			"near": [
+				"voxel:plant.heather_young_1",
+				"voxel:plant.heather_young_2"
+			]
+		},
+		"plant.heather_mature": {
+			"near": [
+				"voxel:plant.heather_mature_1",
+				"voxel:plant.heather_mature_2"
+			]
+		},
+		"plant.heather_flowering": {
+			"near": [
+				"voxel:plant.heather_flowering_1",
+				"voxel:plant.heather_flowering_2"
+			]
+		},
+		"plant.heather_dormant": {
+			"near": [
+				"voxel:plant.heather_dormant_1",
+				"voxel:plant.heather_dormant_2"
+			]
+		},
+		"plant.bilberry_young": {
+			"near": [
+				"voxel:plant.bilberry_young_1",
+				"voxel:plant.bilberry_young_2"
+			]
+		},
+		"plant.bilberry_mature": {
+			"near": [
+				"voxel:plant.bilberry_mature_1",
+				"voxel:plant.bilberry_mature_2"
+			]
+		},
+		"plant.bilberry_flowering": {
+			"near": [
+				"voxel:plant.bilberry_flowering_1",
+				"voxel:plant.bilberry_flowering_2"
+			]
+		},
+		"plant.bilberry_fruiting": {
+			"near": [
+				"voxel:plant.bilberry_fruiting_1",
+				"voxel:plant.bilberry_fruiting_2"
+			]
+		},
+		"plant.bilberry_dormant": {
+			"near": [
+				"voxel:plant.bilberry_dormant_1",
+				"voxel:plant.bilberry_dormant_2"
+			]
+		},
+		"plant.gorse_young": {
+			"near": [
+				"voxel:plant.gorse_young_1",
+				"voxel:plant.gorse_young_2"
+			]
+		},
+		"plant.gorse_mature": {
+			"near": [
+				"voxel:plant.gorse_mature_1",
+				"voxel:plant.gorse_mature_2"
+			]
+		},
+		"plant.gorse_flowering": {
+			"near": [
+				"voxel:plant.gorse_flowering_1",
+				"voxel:plant.gorse_flowering_2"
+			]
+		},
+		"plant.bracken_young": {
+			"near": [
+				"voxel:plant.bracken_young_1",
+				"voxel:plant.bracken_young_2"
+			]
+		},
+		"plant.bracken_mature": {
+			"near": [
+				"voxel:plant.bracken_mature_1",
+				"voxel:plant.bracken_mature_2"
+			]
+		},
+		"plant.bracken_dormant": {
+			"near": [
+				"voxel:plant.bracken_dormant_1",
+				"voxel:plant.bracken_dormant_2"
+			]
+		},
+		"plant.cotton_grass_young": {
+			"near": [
+				"voxel:plant.cotton_grass_young_1",
+				"voxel:plant.cotton_grass_young_2"
+			]
+		},
+		"plant.cotton_grass_mature": {
+			"near": [
+				"voxel:plant.cotton_grass_mature_1",
+				"voxel:plant.cotton_grass_mature_2"
+			]
+		},
+		"plant.cotton_grass_seeding": {
+			"near": [
+				"voxel:plant.cotton_grass_seeding_1",
+				"voxel:plant.cotton_grass_seeding_2"
+			]
+		},
+		"plant.cotton_grass_dormant": {
+			"near": [
+				"voxel:plant.cotton_grass_dormant_1",
+				"voxel:plant.cotton_grass_dormant_2"
+			]
+		},
 		"item.mussel_shell": "foraged/mussel_shell.glb",
 		"held.wooden_hoe": "voxel:wooden_hoe",
 		"held.hafted_ground_axe": "voxel:held.hafted_ground_axe",
@@ -484,26 +2411,53 @@
 		"snails_boiled": "snails_boiled",
 		"snails_cooked": "snails_cooked",
 		"snails_raw": "snails_raw",
-		"mortar_stone": "mortar_stone", "map_stone": "map_stone", "map_bark": "map_bark", "map_slab": "map_slab", "map_bound": "map_bound",
+		"mortar_stone": "mortar_stone",
+		"map_stone": "map_stone",
+		"map_bark": "map_bark",
+		"map_slab": "map_slab",
+		"map_bound": "map_bound",
 		"acorn_grits": "acorn_grits",
 		"cattail_flour": "cattail_flour",
 		"cattail_flatbread": "cattail_flatbread",
 		"cattail_gruel": "cattail_gruel",
 		"stew": "stew",
-		"wooden_hoe": "wooden_hoe", "nettle_seed": "nettle_seed", "dandelion_seed": "dandelion_seed", "flax_seed": "flax_seed", "linseed_cake": "linseed_cake",
-		"einkorn_ears": "einkorn_ears", "barley_ears": "barley_ears", "einkorn_grain": "einkorn_grain", "barley_grain": "barley_grain",
-		"einkorn_threshed": "einkorn_threshed", "barley_threshed": "barley_threshed", "straw": "straw", "chaff": "chaff", "winnowing_basket": "winnowing_basket",
-		"crushing_stone": "crushing_stone", "bone_meal": "bone_meal", "shell_grit": "shell_grit",
-		"grain_flour": "grain_flour", "grain_flatbread": "grain_flatbread", "grain_gruel": "grain_gruel",
-		"bread_dough": "bread_dough", "risen_dough": "risen_dough", "sourdough_loaf": "sourdough_loaf",
-		"acorn_bread_dough": "acorn_bread_dough", "acorn_risen_dough": "acorn_risen_dough", "acorn_loaf": "acorn_loaf", "cattail_bread_dough": "cattail_bread_dough", "cattail_risen_dough": "cattail_risen_dough", "cattail_loaf": "cattail_loaf",
+		"wooden_hoe": "wooden_hoe",
+		"nettle_seed": "nettle_seed",
+		"dandelion_seed": "dandelion_seed",
+		"flax_seed": "flax_seed",
+		"linseed_cake": "linseed_cake",
+		"einkorn_ears": "einkorn_ears",
+		"barley_ears": "barley_ears",
+		"einkorn_grain": "einkorn_grain",
+		"barley_grain": "barley_grain",
+		"einkorn_threshed": "einkorn_threshed",
+		"barley_threshed": "barley_threshed",
+		"straw": "straw",
+		"chaff": "chaff",
+		"winnowing_basket": "winnowing_basket",
+		"crushing_stone": "crushing_stone",
+		"bone_meal": "bone_meal",
+		"shell_grit": "shell_grit",
+		"grain_flour": "grain_flour",
+		"grain_flatbread": "grain_flatbread",
+		"grain_gruel": "grain_gruel",
+		"bread_dough": "bread_dough",
+		"risen_dough": "risen_dough",
+		"sourdough_loaf": "sourdough_loaf",
+		"acorn_bread_dough": "acorn_bread_dough",
+		"acorn_risen_dough": "acorn_risen_dough",
+		"acorn_loaf": "acorn_loaf",
+		"cattail_bread_dough": "cattail_bread_dough",
+		"cattail_risen_dough": "cattail_risen_dough",
+		"cattail_loaf": "cattail_loaf",
 		"acorn_flatbread": "acorn_flatbread",
 		"acorn_gruel": "acorn_gruel",
 		"red_ochre": "red_ochre",
 		"ochre_powder": "ochre_powder",
 		"ochre_pitch": "ochre_pitch",
 		"pyrite": "pyrite",
-		"club": "club", "flail": "flail",
+		"club": "club",
+		"flail": "flail",
 		"snare": "snare",
 		"deadfall": "deadfall",
 		"box_trap": "box_trap",
@@ -588,14 +2542,83 @@
 		"bone_fishhook": "bone_fishhook",
 		"bone_hook_line": "bone_hook_line",
 		"burin": "burin",
-		"bone_needle": "bone_needle", "antler_awl": "antler_awl", "antler_needle": "antler_needle",
+		"bone_needle": "bone_needle",
+		"antler_awl": "antler_awl",
+		"antler_needle": "antler_needle",
 		"pressure_flaker": "pressure_flaker",
 		"bone_marrow": "bone_marrow",
 		"tallow": "tallow",
-		"raised_cache": "raised_cache", "clothes_rack": "clothes_rack", "tool_rack": "tool_rack", "travois": "travois", "plank_sledge": "plank_sledge", "charcoal": "charcoal", "panning_dish": "panning_dish", "antler_pick": "antler_pick", "stone_maul": "stone_maul", "plank_sluice": "plank_sluice", "crushed_ore": "crushed_ore", "picked_ore": "picked_ore", "malachite_grains": "malachite_grains", "native_copper": "native_copper", "axe_mould": "axe_mould", "cast_axe_head": "cast_axe_head", "cast_chisel": "cast_chisel", "cast_hoe_blade": "cast_hoe_blade", "cast_knife_blade": "cast_knife_blade", "chisel_mould": "chisel_mould", "copper_awl": "copper_awl", "copper_axe": "copper_axe", "copper_bead": "copper_bead", "copper_blade": "copper_blade", "copper_chisel": "copper_chisel", "copper_fishhook": "copper_fishhook", "copper_hoe": "copper_hoe", "pick_mould": "pick_mould", "unfired_pick_mould": "unfired_pick_mould", "cast_pick_head": "cast_pick_head", "copper_pick": "copper_pick", "adze_mould": "adze_mould", "unfired_adze_mould": "unfired_adze_mould", "cast_adze_head": "cast_adze_head", "copper_adze": "copper_adze", "tong_jaws_mould": "tong_jaws_mould", "unfired_tong_jaws_mould": "unfired_tong_jaws_mould", "cast_tong_jaws": "cast_tong_jaws", "copper_tongs": "copper_tongs", "unfired_furnace_lining": "unfired_furnace_lining", "furnace_lining": "furnace_lining", "unfired_tuyere": "unfired_tuyere", "tuyere": "tuyere", "unfired_furnace_shaft": "unfired_furnace_shaft", "furnace_shaft": "furnace_shaft", "copper_cake": "copper_cake", "tin_cake": "tin_cake", "copper_hook_line": "copper_hook_line", "copper_knife": "copper_knife", "hoe_mould": "hoe_mould", "knife_mould": "knife_mould", "leather_bellows": "leather_bellows", "unfired_axe_mould": "unfired_axe_mould", "unfired_chisel_mould": "unfired_chisel_mould", "unfired_hoe_mould": "unfired_hoe_mould", "unfired_knife_mould": "unfired_knife_mould", "charcoal_powder": "charcoal_powder", "red_paint": "red_paint", "black_paint": "black_paint", "red_water_paint": "red_water_paint", "black_water_paint": "black_water_paint",
+		"raised_cache": "raised_cache",
+		"clothes_rack": "clothes_rack",
+		"tool_rack": "tool_rack",
+		"travois": "travois",
+		"plank_sledge": "plank_sledge",
+		"charcoal": "charcoal",
+		"panning_dish": "panning_dish",
+		"antler_pick": "antler_pick",
+		"stone_maul": "stone_maul",
+		"plank_sluice": "plank_sluice",
+		"crushed_ore": "crushed_ore",
+		"picked_ore": "picked_ore",
+		"malachite_grains": "malachite_grains",
+		"native_copper": "native_copper",
+		"axe_mould": "axe_mould",
+		"cast_axe_head": "cast_axe_head",
+		"cast_chisel": "cast_chisel",
+		"cast_hoe_blade": "cast_hoe_blade",
+		"cast_knife_blade": "cast_knife_blade",
+		"chisel_mould": "chisel_mould",
+		"copper_awl": "copper_awl",
+		"copper_axe": "copper_axe",
+		"copper_bead": "copper_bead",
+		"copper_blade": "copper_blade",
+		"copper_chisel": "copper_chisel",
+		"copper_fishhook": "copper_fishhook",
+		"copper_hoe": "copper_hoe",
+		"pick_mould": "pick_mould",
+		"unfired_pick_mould": "unfired_pick_mould",
+		"cast_pick_head": "cast_pick_head",
+		"copper_pick": "copper_pick",
+		"adze_mould": "adze_mould",
+		"unfired_adze_mould": "unfired_adze_mould",
+		"cast_adze_head": "cast_adze_head",
+		"copper_adze": "copper_adze",
+		"tong_jaws_mould": "tong_jaws_mould",
+		"unfired_tong_jaws_mould": "unfired_tong_jaws_mould",
+		"cast_tong_jaws": "cast_tong_jaws",
+		"copper_tongs": "copper_tongs",
+		"unfired_furnace_lining": "unfired_furnace_lining",
+		"furnace_lining": "furnace_lining",
+		"unfired_tuyere": "unfired_tuyere",
+		"tuyere": "tuyere",
+		"unfired_furnace_shaft": "unfired_furnace_shaft",
+		"furnace_shaft": "furnace_shaft",
+		"copper_cake": "copper_cake",
+		"tin_cake": "tin_cake",
+		"copper_hook_line": "copper_hook_line",
+		"copper_knife": "copper_knife",
+		"hoe_mould": "hoe_mould",
+		"knife_mould": "knife_mould",
+		"leather_bellows": "leather_bellows",
+		"unfired_axe_mould": "unfired_axe_mould",
+		"unfired_chisel_mould": "unfired_chisel_mould",
+		"unfired_hoe_mould": "unfired_hoe_mould",
+		"unfired_knife_mould": "unfired_knife_mould",
+		"charcoal_powder": "charcoal_powder",
+		"red_paint": "red_paint",
+		"black_paint": "black_paint",
+		"red_water_paint": "red_water_paint",
+		"black_water_paint": "black_water_paint",
 		"bow_stave": "bow_stave",
 		"unstrung_bow": "unstrung_bow",
-		"bowstring": "bowstring", "cord_belt": "cord_belt", "leather_belt": "leather_belt", "bark_pouch": "bark_pouch", "grass_pouch": "grass_pouch", "leather_pouch": "leather_pouch", "cloth_pouch": "cloth_pouch", "cloth_sack": "cloth_sack",
+		"bowstring": "bowstring",
+		"cord_belt": "cord_belt",
+		"leather_belt": "leather_belt",
+		"bark_pouch": "bark_pouch",
+		"grass_pouch": "grass_pouch",
+		"leather_pouch": "leather_pouch",
+		"cloth_pouch": "cloth_pouch",
+		"cloth_sack": "cloth_sack",
 		"bow": "bow",
 		"arrowhead": "arrowhead",
 		"arrow": "arrow",
@@ -663,8 +2686,30 @@
 		"cloth": "cloth",
 		"warp_loom": "warp_loom",
 		"spinning_wheel": "spinning_wheel",
-		"millstones": "millstones", "waterwheel_mill": "waterwheel_mill", "post_windmill": "post_windmill",
-		"line_shaft": "line_shaft", "gear_box": "gear_box", "copper_shaft": "copper_shaft", "copper_gear_box": "copper_gear_box", "belt_pulley": "belt_pulley", "copper_belt_pulley": "copper_belt_pulley", "drive_clutch": "drive_clutch", "copper_clutch": "copper_clutch", "copper_bar": "copper_bar", "copper_sheet": "copper_sheet", "copper_nails": "copper_nails", "copper_rivets": "copper_rivets", "copper_wire": "copper_wire", "copper_pot": "copper_pot", "copper_hinge_straps": "copper_hinge_straps", "stamp_mill": "stamp_mill", "saw_mill": "saw_mill", "mill_bellows": "mill_bellows", "trip_hammer": "trip_hammer", "threshing_drum": "threshing_drum", "rope_walk_jack": "rope_walk_jack",
+		"millstones": "millstones",
+		"waterwheel_mill": "waterwheel_mill",
+		"post_windmill": "post_windmill",
+		"line_shaft": "line_shaft",
+		"gear_box": "gear_box",
+		"copper_shaft": "copper_shaft",
+		"copper_gear_box": "copper_gear_box",
+		"belt_pulley": "belt_pulley",
+		"copper_belt_pulley": "copper_belt_pulley",
+		"drive_clutch": "drive_clutch",
+		"copper_clutch": "copper_clutch",
+		"copper_bar": "copper_bar",
+		"copper_sheet": "copper_sheet",
+		"copper_nails": "copper_nails",
+		"copper_rivets": "copper_rivets",
+		"copper_wire": "copper_wire",
+		"copper_pot": "copper_pot",
+		"copper_hinge_straps": "copper_hinge_straps",
+		"stamp_mill": "stamp_mill",
+		"saw_mill": "saw_mill",
+		"mill_bellows": "mill_bellows",
+		"trip_hammer": "trip_hammer",
+		"threshing_drum": "threshing_drum",
+		"rope_walk_jack": "rope_walk_jack",
 		"cloth_tunic": "cloth_tunic",
 		"cloth_leggings": "cloth_leggings",
 		"cloth_cloak": "cloth_cloak",
@@ -767,14 +2812,41 @@
 		"plank_shutter": "plank_shutter",
 		"chimney": "chimney",
 		"bark_torch": "bark_torch",
-		"pitch_torch": "pitch_torch", "mullein_torch": "mullein_torch", "mullein_stalk": "mullein_stalk", "mullein_leaves": "mullein_leaves", "yarrow_leaves": "yarrow_leaves", "plantain_leaves": "plantain_leaves", "willow_bark": "willow_bark", "willow_tea": "willow_tea", "moss_dressing": "moss_dressing", "resin_salve": "resin_salve",
+		"pitch_torch": "pitch_torch",
+		"mullein_torch": "mullein_torch",
+		"mullein_stalk": "mullein_stalk",
+		"mullein_leaves": "mullein_leaves",
+		"yarrow_leaves": "yarrow_leaves",
+		"plantain_leaves": "plantain_leaves",
+		"willow_bark": "willow_bark",
+		"willow_tea": "willow_tea",
+		"moss_dressing": "moss_dressing",
+		"resin_salve": "resin_salve",
 		"tallow_torch": "tallow_torch",
 		"fat_lamp": "fat_lamp",
 		"hammerstone": "hammerstone",
 		"stone_hand_axe": "stone_hand_axe",
 		"hafted_stone_axe": "hafted_stone_axe",
-		"bark_basket": "bark_basket", "grass_basket": "grass_basket", "storage_basket": "storage_basket", "wooden_wedge": "wooden_wedge", "wooden_mallet": "wooden_mallet", "plank": "plank", "plank_box": "plank_box", "pack_frame": "pack_frame",
-		"rough_fibre_tunic": "rough_fibre_tunic", "hunter_vest": "hunter_vest", "forager_tunic": "forager_tunic", "toolmaker_tunic": "toolmaker_tunic", "firekeeper_tunic": "firekeeper_tunic", "herder_vest": "herder_vest", "potter_tunic": "potter_tunic", "smith_tunic": "smith_tunic", "miller_tunic": "miller_tunic", "carpenter_tunic": "carpenter_tunic", "rough_fibre_leggings": "rough_fibre_leggings", "rough_fibre_wraps": "rough_fibre_wraps",
+		"bark_basket": "bark_basket",
+		"grass_basket": "grass_basket",
+		"storage_basket": "storage_basket",
+		"wooden_wedge": "wooden_wedge",
+		"wooden_mallet": "wooden_mallet",
+		"plank": "plank",
+		"plank_box": "plank_box",
+		"pack_frame": "pack_frame",
+		"rough_fibre_tunic": "rough_fibre_tunic",
+		"hunter_vest": "hunter_vest",
+		"forager_tunic": "forager_tunic",
+		"toolmaker_tunic": "toolmaker_tunic",
+		"firekeeper_tunic": "firekeeper_tunic",
+		"herder_vest": "herder_vest",
+		"potter_tunic": "potter_tunic",
+		"smith_tunic": "smith_tunic",
+		"miller_tunic": "miller_tunic",
+		"carpenter_tunic": "carpenter_tunic",
+		"rough_fibre_leggings": "rough_fibre_leggings",
+		"rough_fibre_wraps": "rough_fibre_wraps",
 		"stick": "stick",
 		"billet": "billet",
 		"spruce_resin": "spruce_resin",
@@ -793,7 +2865,10 @@
 		"chert_nodule": "chert_nodule",
 		"chert_core": "chert_core",
 		"nettle_stalks": "nettle_stalks",
-		"cut_grass": "cut_grass", "reeds": "reeds", "rushes": "rushes", "sphagnum": "sphagnum",
+		"cut_grass": "cut_grass",
+		"reeds": "reeds",
+		"rushes": "rushes",
+		"sphagnum": "sphagnum",
 		"birch_bark": "birch_bark",
 		"tinder_bundle": "tinder_bundle",
 		"fire_drill": "fire_drill",
@@ -802,11 +2877,32 @@
 		"stone_knife": "stone_knife",
 		"sickle": "sickle",
 		"stone_axe_head": "stone_axe_head",
-		"stone_adze_head": "stone_adze_head", "ground_axe_head": "ground_axe_head", "ground_adze_head": "ground_adze_head",
-		"hafted_ground_axe": "hafted_ground_axe", "hafted_stone_adze": "hafted_stone_adze", "sandstone_slab": "sandstone_slab", "granite_slab": "granite_slab", "straw_bedding": "straw_bedding", "heather": "heather", "gorse": "gorse", "bilberries": "bilberries", "bracken": "bracken", "cotton_grass": "cotton_grass", "heather_bedding": "heather_bedding", "bracken_bedding": "bracken_bedding", "peat_turf": "peat_turf", "tin_sand": "tin_sand", "tin_stone": "tin_stone", "saddle_quern": "saddle_quern", "rubbing_stone": "rubbing_stone", "basalt_slab": "basalt_slab",
+		"stone_adze_head": "stone_adze_head",
+		"ground_axe_head": "ground_axe_head",
+		"ground_adze_head": "ground_adze_head",
+		"hafted_ground_axe": "hafted_ground_axe",
+		"hafted_stone_adze": "hafted_stone_adze",
+		"sandstone_slab": "sandstone_slab",
+		"granite_slab": "granite_slab",
+		"straw_bedding": "straw_bedding",
+		"heather": "heather",
+		"gorse": "gorse",
+		"bilberries": "bilberries",
+		"bracken": "bracken",
+		"cotton_grass": "cotton_grass",
+		"heather_bedding": "heather_bedding",
+		"bracken_bedding": "bracken_bedding",
+		"peat_turf": "peat_turf",
+		"tin_sand": "tin_sand",
+		"tin_stone": "tin_stone",
+		"saddle_quern": "saddle_quern",
+		"rubbing_stone": "rubbing_stone",
+		"basalt_slab": "basalt_slab",
 		"haft": "haft",
 		"cordage": "cordage",
-		"flax_stalks": "flax_stalks", "milkweed_stalks": "milkweed_stalks", "elm_bast": "elm_bast",
+		"flax_stalks": "flax_stalks",
+		"milkweed_stalks": "milkweed_stalks",
+		"elm_bast": "elm_bast",
 		"spruce_root": "spruce_root",
 		"root_lashing": "root_lashing",
 		"drying_rack": "drying_rack",
@@ -819,7 +2915,40 @@
 		"nettle_tops": "nettle_tops",
 		"nettle_tops_boiled": "nettle_tops_boiled",
 		"dandelion_greens": "dandelion_greens",
-		"field_mushroom": "field_mushroom", "field_mushroom_cooked": "field_mushroom_cooked", "death_cap": "death_cap", "death_cap_cooked": "death_cap_cooked", "chanterelle": "chanterelle", "chanterelle_cooked": "chanterelle_cooked", "false_chanterelle": "false_chanterelle", "false_chanterelle_cooked": "false_chanterelle_cooked", "cep": "cep", "cep_cooked": "cep_cooked", "fly_agaric": "fly_agaric", "fly_agaric_cooked": "fly_agaric_cooked", "morel": "morel", "morel_cooked": "morel_cooked", "false_morel": "false_morel", "false_morel_cooked": "false_morel_cooked", "raspberries": "raspberries", "blackberries": "blackberries", "elderberries": "elderberries", "berries_dried": "berries_dried", "berry_jam": "berry_jam", "salt": "salt", "elderberry_jam": "elderberry_jam", "elderberries_dried": "elderberries_dried", "elderberries_boiled": "elderberries_boiled", "berry_mash": "berry_mash", "elderberry_mash": "elderberry_mash", "berry_pulp": "berry_pulp", "elderberry_pulp": "elderberry_pulp", "juice_press": "juice_press", "fresh_curds": "fresh_curds", "young_cheese": "young_cheese", "hard_cheese": "hard_cheese", "smoked_cheese": "smoked_cheese",
+		"field_mushroom": "field_mushroom",
+		"field_mushroom_cooked": "field_mushroom_cooked",
+		"death_cap": "death_cap",
+		"death_cap_cooked": "death_cap_cooked",
+		"chanterelle": "chanterelle",
+		"chanterelle_cooked": "chanterelle_cooked",
+		"false_chanterelle": "false_chanterelle",
+		"false_chanterelle_cooked": "false_chanterelle_cooked",
+		"cep": "cep",
+		"cep_cooked": "cep_cooked",
+		"fly_agaric": "fly_agaric",
+		"fly_agaric_cooked": "fly_agaric_cooked",
+		"morel": "morel",
+		"morel_cooked": "morel_cooked",
+		"false_morel": "false_morel",
+		"false_morel_cooked": "false_morel_cooked",
+		"raspberries": "raspberries",
+		"blackberries": "blackberries",
+		"elderberries": "elderberries",
+		"berries_dried": "berries_dried",
+		"berry_jam": "berry_jam",
+		"salt": "salt",
+		"elderberry_jam": "elderberry_jam",
+		"elderberries_dried": "elderberries_dried",
+		"elderberries_boiled": "elderberries_boiled",
+		"berry_mash": "berry_mash",
+		"elderberry_mash": "elderberry_mash",
+		"berry_pulp": "berry_pulp",
+		"elderberry_pulp": "elderberry_pulp",
+		"juice_press": "juice_press",
+		"fresh_curds": "fresh_curds",
+		"young_cheese": "young_cheese",
+		"hard_cheese": "hard_cheese",
+		"smoked_cheese": "smoked_cheese",
 		"dandelion_greens_boiled": "dandelion_greens_boiled",
 		"fish_raw": "fish_raw",
 		"fish_cooked": "fish_cooked",
@@ -827,6 +2956,8 @@
 		"meat_raw": "meat_raw",
 		"meat_cooked": "meat_cooked",
 		"meat_boiled": "meat_boiled",
-		"acorn_meal": "acorn_meal"
+		"acorn_meal": "acorn_meal",
+		"beech_nuts": "beech_nuts",
+		"linden_bast": "linden_bast"
 	}
 }

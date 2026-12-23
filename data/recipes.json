@@ -14898,6 +14898,67 @@
 					"condition": "fresh"
 				}
 			]
+		},
+		"linden_bast_cord": {
+			"name": "Linden inner bark cord (3 linden inner bark)",
+			"input": "linden_bast",
+			"output": "cordage",
+			"count": 1,
+			"kind": "weave",
+			"twist": true,
+			"tool": "",
+			"skill": "spin",
+			"verb": "Split the inner bark into ribbons and twist them into two strands, wrapping one over the other",
+			"seconds": 0.4,
+			"max_mistakes": 3,
+			"extras": {
+				"linden_bast": 2
+			},
+			"weave": [
+				"XOXOXO",
+				"XOXOXO"
+			],
+			"surfaces": {
+				"stone": 1.0,
+				"wood": 1.0,
+				"ground": 1.0
+			},
+			"parts": [
+				{
+					"from": "input"
+				}
+			]
+		},
+		"linden_bast_rope": {
+			"name": "Linden bast rope (9 linden inner bark)",
+			"input": "linden_bast",
+			"output": "rope",
+			"count": 1,
+			"kind": "weave",
+			"twist": true,
+			"tool": "",
+			"skill": "spin",
+			"verb": "Twist the inner bark into three strands and lay them together into rope",
+			"seconds": 0.45,
+			"max_mistakes": 4,
+			"extras": {
+				"linden_bast": 8
+			},
+			"weave": [
+				"XOXOXO",
+				"XOXOXO",
+				"XOXOXO"
+			],
+			"surfaces": {
+				"stone": 1.0,
+				"wood": 1.0,
+				"ground": 1.0
+			},
+			"parts": [
+				{
+					"from": "input"
+				}
+			]
 		}
 	}
 }

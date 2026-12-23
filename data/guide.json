@@ -3,40 +3,111 @@
 	"_sources_about": "How to get each item that no recipe makes. Every item needs either a recipe that outputs it or a line here.",
 	"_search_words_about": "Other words the field guide's search also tries (question 3000, Block 2026-12-23): a word a player might type, and the words the guide uses for it. Each entry is a list; an entry with two words needs both on the page. Keys and words are matched by their stems, so plurals need no entry of their own.",
 	"search_words": {
-		"backpack": ["basket", "pouch"],
-		"bag": ["basket", "pouch"],
-		"bandage": ["remedy"],
-		"bonfire": ["fire"],
-		"campfire": ["fire"],
-		"chest": ["box"],
-		"coop": ["co op"],
-		"cook": ["fire"],
-		"die": ["death"],
-		"drink": ["water"],
-		"eat": ["food"],
-		"firestarter": ["fire drill"],
-		"friend": ["co op"],
-		"hammer": ["hammerstone", "maul"],
-		"heal": ["remedy"],
-		"health": ["remedy"],
-		"home": ["shelter"],
-		"house": ["shelter"],
-		"hungry": ["food"],
-		"hut": ["shelter"],
-		"lantern": ["lamp"],
-		"lighter": ["fire drill"],
-		"medicine": ["remedy"],
-		"message": ["chat"],
-		"multiplayer": ["co op"],
-		"pickaxe": ["pick"],
-		"respawn": ["camp"],
-		"rock": ["stone"],
-		"shovel": ["spade"],
-		"sleep": ["exhaustion"],
-		"string": ["cord"],
-		"talk": ["chat"],
-		"thirsty": ["water"],
-		"tired": ["exhaustion"]
+		"backpack": [
+			"basket",
+			"pouch"
+		],
+		"bag": [
+			"basket",
+			"pouch"
+		],
+		"bandage": [
+			"remedy"
+		],
+		"bonfire": [
+			"fire"
+		],
+		"campfire": [
+			"fire"
+		],
+		"chest": [
+			"box"
+		],
+		"coop": [
+			"co op"
+		],
+		"cook": [
+			"fire"
+		],
+		"die": [
+			"death"
+		],
+		"drink": [
+			"water"
+		],
+		"eat": [
+			"food"
+		],
+		"firestarter": [
+			"fire drill"
+		],
+		"friend": [
+			"co op"
+		],
+		"hammer": [
+			"hammerstone",
+			"maul"
+		],
+		"heal": [
+			"remedy"
+		],
+		"health": [
+			"remedy"
+		],
+		"home": [
+			"shelter"
+		],
+		"house": [
+			"shelter"
+		],
+		"hungry": [
+			"food"
+		],
+		"hut": [
+			"shelter"
+		],
+		"lantern": [
+			"lamp"
+		],
+		"lighter": [
+			"fire drill"
+		],
+		"medicine": [
+			"remedy"
+		],
+		"message": [
+			"chat"
+		],
+		"multiplayer": [
+			"co op"
+		],
+		"pickaxe": [
+			"pick"
+		],
+		"respawn": [
+			"camp"
+		],
+		"rock": [
+			"stone"
+		],
+		"shovel": [
+			"spade"
+		],
+		"sleep": [
+			"exhaustion"
+		],
+		"string": [
+			"cord"
+		],
+		"talk": [
+			"chat"
+		],
+		"thirsty": [
+			"water"
+		],
+		"tired": [
+			"exhaustion"
+		]
 	},
 	"chapters": [
 		{
@@ -1493,6 +1564,233 @@
 					]
 				}
 			]
+		},
+		{
+			"id": "land",
+			"title": "Working the land",
+			"entries": [
+				{
+					"id": "digging",
+					"title": "Digging",
+					"text": [
+						"Digging takes two steps. Each block breaks into eight pieces, half a block on each side. First loosen soil (or break rock with a {item:hammerstone|hammerstone}) piece by piece; then scoop up the loose material, by hand (hold E) or with a {item:wooden_spade|wooden spade}.",
+						"{img:digging}",
+						"Better digging tools loosen ground faster: the refined digging stick and the spade do twice the work per swing. Loose material slumps into a slope if it's piled too steep, and water fills holes you open beside it.",
+						"A spade can also cut out a whole intact block (sod or dirt) in one go, which is quicker than digging it piece by piece.",
+						"Breaking chert rock sometimes frees a sound {item:chert_nodule}. Packed earth on well-worn trails is harder to dig (see {entry:trails|trails}).",
+						"Holes are useful: a lined {entry:storage|storage pit}, a {item:pit_cover|pit trap}, a hide-lined boiling pit, or a dug-out {entry:cellars|cellar}.",
+						"[b]Half steps.[/b] Where the ground is halfway up a block, its top is a half-height grass or dirt block, so slopes rise in steps you walk up. Dig one and it breaks into pieces like any block. You can build on a half step: posts and walls reach down to it, beds and slabs lie on it, a door stands on a threshold you step over, and a cut block is set into it. Fill or dig it level before tilling it. Bare rock and the beds of rivers, streams and ponds rise in half steps too.",
+						"{img:half_steps}"
+					]
+				},
+				{
+					"id": "felling",
+					"title": "Felling trees",
+					"text": [
+						"Trees need an axe: a {item:stone_hand_axe|stone hand axe} or a {item:hafted_stone_axe|hafted stone axe}.",
+						"{img:felling}",
+						"First cut a [b]notch[/b] on the side you want the tree to fall toward. Then make the [b]back cut[/b] from the opposite side. The box under the crosshair shows which side you're on and how far each cut is.",
+						"The tree comes down as a log. Its crown drops {item:stick|sticks}. Hold left click on the log with an axe to cut {item:billet|raw timber}, and peel bark off birch logs with a flake. The stump that's left is a good work surface."
+					]
+				},
+				{
+					"id": "carrying",
+					"title": "Carrying",
+					"text": [
+						"You have a 6-slot hotbar, a container on your back (a basket or pack frame), an off-hand slot, and with a belt, tool loops and a pouch (see {entry:hands_belt|hands, belt and pouch}). Full blocks stack to 16, loose pieces and small items to 64 or less, and tools don't stack. New things you pick up fill the hotbar first, then your back container once the hotbar is full.",
+						"{item:stick|Sticks}, {item:firewood}, {item:kindling} and {item:wood_scraps|wood scraps} of any tree bundle together, one stack each for green, dry and rotten wood. The bundle remembers each stick: inspect it to see them. Laying one down to carve takes the best stick for the job, and a fire or a woodpile takes the worst one first, so the good wood is kept for tools.",
+						"{auto:carry}",
+						"[b]Setting things down.[/b] Q sets one of what you hold down where you look, Ctrl+Q all of it you carry, from every slot: on the ground, up on a block, or onto a pile. Ctrl+Q at a pile adds everything you carry like it, whatever you hold. Each block top has four spots. Like things set on the same spot make one pile, which grows as you add to it; something different takes another spot. Long things such as spears and planks take two spots, and big hides the whole block. E takes one thing off a pile, Shift+E as many as one inventory stack holds, and hold E takes the whole pile, as much as you can carry.",
+						"Q drops loose items, useful for piling materials, splitting timber and retting nettles. Right-click on a suitable work surface lays a crafting material as a workpiece; E chooses a recipe. Use Shift+right-click with dual-use building material (such as clay or rubble) to craft instead of placing it. Always check the action under the crosshair.",
+						"Place a box, basket or cache with right-click on clear ground (not Q), or use Set it down next to your back slot in Tab. See {entry:storage|storage}."
+					]
+				},
+				{
+					"id": "swimming",
+					"title": "Water, swimming and drowning",
+					"text": [
+						"The river and streams flow: the current carries you, and floating wood and fibre drift downstream. Water fills holes you dig beside it, piece by piece too: it runs into a dug step or over a half block at its level, but never rises above its own level. Banks step down to the water on a half block.",
+						"Every river, stream, pond and lake is shallow at its very edge, about {cm:50} deep, so you can wade in, drink and fill a container there before the bed drops away. In deep water you swim: you float, Space rises, Ctrl sinks, and you pull yourself out at a bank. Under water you hold your breath; when it runs out you start to drown.",
+						"Cold water cools you faster the deeper you stand in it, and wading soaks your clothes. A torch goes out under water. Cross at the fords: knee-deep with gravel bars.",
+						"Still pond water can make you ill unless you boil it first. Running water is safe. See {entry:water|water}."
+					]
+				},
+				{
+					"id": "wild_plants",
+					"title": "Wild plants",
+					"text": [
+						"Plants grow in patches and clumps. Press E on a grown patch to gather it by hand; some must be dug or cut (the box under the crosshair says which tool). Hazel thicket and willow shoots are cut into {item:pole|poles} and {item:withies}. To clear a plant away for good, hold the left mouse button on it and pull it up, roots and all; cattail roots and cut hazel or willow stumps need a digging stick.",
+						"{img:wild_grains}",
+						"[b]Growth.[/b] Every patch grows through stages over game days, from when it was last picked: young, grown, flowering and seeding. Young greens give a little food early. Picked patches grow back, and grown patches seed young ones nearby, up to a crowding limit. Bees near a flowering patch help it come back sooner.",
+						"[b]Autumn and winter.[/b] Birches turn yellow first, oaks orange-brown later, and they stand bare from late autumn until the leaves come back in early spring, a fresh bright yellow-green at first that darkens into summer; pines, spruces and yews stay green, with pale lime new shoots at their tips in spring. Grass dries to straw, and greens again in early spring, fresh and bright at first like the new leaves. Nettles, cattails, reeds, rushes, hazel and willow die back for the winter: a dead nettle gives only its stalks, already retted by the weather and ready for cordage, with nothing to eat until spring.",
+						"{auto:wild_plants}",
+						"Cattails grow 2-3 m tall per stand and only flower when tall. Acorns are bitter until leached (see {entry:acorns|acorns and flour}).",
+						"[b]Berry bushes.[/b] {item:raspberries|Raspberry} canes grow where grass meets the trees, {item:blackberries|blackberry} brambles on the damp ground of the valley, and the tall elder shrub on the banks of the stream. Each flowers in early summer (the white flowers feed bees) and bears fruit in its own months: raspberries in mid and late summer, blackberries from late summer into autumn, elderberries in autumn. E takes the ripe fruit and nothing else: out of season the box under the crosshair says when the fruit comes. A picked bush keeps its size and ripens again within a few days while its season lasts, and stands bare in winter. Berries spoil within a couple of days: eat them, or dry them on a rack into {item:berries_dried|dried berries}, which keep for months. Raw {item:elderberries|elderberries} upset the stomach: boil them first (see {entry:boiling|boiling}).",
+						"[b]Fibre plants.[/b] {item:flax_stalks|Wild flax} grows in open meadows: slender wiry stems with sky-blue flowers in early summer, round seed bolls later. {item:milkweed_stalks|Milkweed} stands taller, with big broad leaves in pairs, dusky pink flower balls and warty pods that split into white silk. Both give fibre stalks to ret and twist; standing dead in winter they are retted already (see {entry:cordage|cordage, twine and rope})."
+					]
+				},
+				{
+					"id": "tall_grass",
+					"title": "Tall grass",
+					"text": [
+						"Tall grass grows on open grass in swaths, clumps and lone tufts, thicker by the water and thinner under trees. Where it is thick it stands tall and close; toward bare ground it gets shorter and sparser, though a thin stand gives as much as a thick one. Press E on it to pull it by hand into {item:cut_grass}; with a sharp flake or knife in hand you cut it and get more, and with a {entry:reaping|sickle} you cut the stands beside it in the same stroke.",
+						"A pulled stand grows back over game time. Pull it again too early and it comes back slower; pulled too often, it dies back to bare dirt.",
+						"Cut grass makes {recipe:grass_twine}, {recipe:tinder_from_grass|tinder}, {recipe:thatch_bundle_grass|thatch}, baskets and stuffing for clothes. Green grass on a fire makes a smoky smudge.",
+						"Bare dirt next to grass turns back into grass over time, and so does laid cut sod.",
+						"[b]Clearing ground:[/b] pull or cut the tall grass before you lay a fire, set a trap, put down a box, basket, rack or woodpile, or build there: nothing is set up in standing grass. Grass doesn't grow under what you set up, or where a wild plant stands, and it stands short and thin round low plants, so look for a dip in the grass. Things you drop just lie in the grass, pressed flat."
+					]
+				},
+				{
+					"id": "reaping",
+					"title": "Reaping with a sickle",
+					"text": [
+						"{img:sickle}",
+						"A {recipe:sickle} is three sharp flakes set in a row along a stick: carve the stick into a straight haft, cut a groove along one edge, fill it with warm pitch or birch tar, and press the flakes in one after another. The pitch is what holds them, so it can't be left out. It is named for its flakes' stone: a flint sickle, a chert sickle.",
+						"[b]Faster:[/b] with the sickle in hand, E on tall grass cuts that stand and the ones on either side of it, across the way you face, for as much as a flake cuts. On wild einkorn or barley, or a sown plot of them, one stroke takes that stand and the ripe stands of the same grain within about {m:1} of it. It sweeps {item:reeds} and {item:rushes} round the marshes the same way; flax is still pulled by hand, to keep its long fibre.",
+						"[b]Less seed lost:[/b] ripe wild grain shatters. Pulled by hand or sawn with a flake, a quarter of the ears break up and the grain falls; the sickle cuts the stalks cleanly and keeps every ear. Take the ears to a {entry:threshing|threshing floor}.",
+						"The sickle wears once a stroke, however many stands it takes. When the blades go dull, lay it on a stone and re-edge them in their groove with a {item:pressure_flaker} or a {item:hammerstone}: it comes back sharp, a little poorer each time. A broken sickle often leaves its haft."
+					]
+				},
+				{
+					"id": "trails",
+					"title": "Trails",
+					"text": [
+						"Walking wears the ground. Each time you or an animal steps onto another block of soil, that column wears a little; wear fades again over game time.",
+						"The stages come quickly at first, then each takes far more walking: [b]trodden[/b] (the grass is pressed flat and the tall grass doesn't grow back), [b]bare[/b] (the grass is worn off to dusty trail earth, with tracks in it) and [b]packed[/b] (pale, hard packed earth that's slower to dig and grows nothing). A path's edge frays into the grass beside it, across half-block steps too, and on a path the tracks and blades lie along the way it runs.",
+						"{img:trail_stages}",
+						"Trails are quicker to walk than open ground, and tall grass slows you. The world starts with game trails between water and cover, which animals keep to: follow one to find game, or set a snare on it.",
+						"Sand takes tracks, clay packs hard, and walkers trample plant patches. The better {entry:maps|maps} draw the trails you've worn."
+					]
+				},
+				{
+					"id": "wider_land",
+					"title": "The wider land",
+					"text": [
+						"The land has no edge you will reach on foot: it runs on for about {m:8000} in every direction from where you start, and new country is made as you travel toward it.",
+						"Each stretch of country has its own river running south, its own streams from springs in the hills, limestone outcrops with chert, and fords with gravel bars.",
+						"[b]North is colder, south is warmer.[/b] The further north you go, the colder the air and the shorter the winter days; the south is milder. Tab's Surroundings names the region you are in by how far north or south it lies. See {entry:climate|seasons and weather}.",
+						"[b]Rock.[/b] Under the soil lie beds of sandstone, shale and limestone over granite, folded and in places broken along a fault. Green-stained {item:copper_ore|copper ore} shows near faults and where sandstone meets shale. Sandstone slabs on the fords grind stone {entry:tool_forms|axe and adze heads}.",
+						"[b]Volcanic country.[/b] Here and there an old volcano has left a low, broad rise of dark basalt over the beds, bare rock at its middle, with black obsidian round its old vent. Basalt cobbles and obsidian lumps lie on it for the taking (see {entry:knapping_stones|knapping stones})."
+					]
+				},
+				{
+					"id": "wildwood",
+					"title": "The wildwood",
+					"text": [
+						"Far to the south, about {m:1300} past where you start, the birch and oak woods give way to an older, darker forest of [b]beech[/b] and [b]linden[/b]. The change comes over a few dozen paces, with the odd oak still among them. Pines and spruces keep to the hills, elms to the water.",
+						"[b]Beeches[/b] are tall, with a smooth grey trunk bare of branches well above your head. They turn copper late in autumn and hold their leaves longer than any other tree. [b]Lindens[/b] fork low, with shoots round the foot; they turn yellow early and are the first to stand bare.",
+						"[b]The floor[/b] is brown leaf litter, not grass: little grows in the shade of the closed crowns, and you can see a long way between the trunks. Dug, it comes up as loose dirt.",
+						"[b]Beech nuts[/b] lie under the beeches: press E to gather {item:beech_nuts}. They are good raw and keep for months.",
+						"[b]Linden inner bark[/b] makes the best cord of any bark. Peel a linden with a sharp flake for {item:linden_bast}, as you would an elm (see {entry:cordage|cordage})."
+					]
+				},
+				{
+					"id": "mountains",
+					"title": "Mountains",
+					"text": [
+						"Here and there the land rises into a range of mountains, its highest tops about {m:200} up, where the hills reach their highest. Rivers, streams and ponds keep to broad valleys between them, so following water downhill always leads you out.",
+						"[b]Climbing.[/b] Most mountain slopes go up in half-metre steps you can walk, a little steeper toward the tops. Some faces are cut into ledges with a cliff of a few metres between them: walk along a ledge to find a way round, or hang a {entry:rope_works|rope ladder} over the edge.",
+						"[b]The tree line.[/b] Pine and spruce climb the lower slopes, growing fewer and more stunted as you go up, until about {m:60} below the peaks they stop. Above them lies thin alpine meadow, and the highest tops are bare rock.",
+						"[b]Mountain rock.[/b] A mountain is made of the same beds as the land under it, so most of one is limestone with chert, the stone for {entry:knapping_stones|knapping}. Caves may run through it (see {entry:caves|caves})."
+					]
+				},
+				{
+					"id": "panning",
+					"title": "Panning for copper",
+					"text": [
+						"Copper ore weathers out of the rock where it shows at the surface, and streams carry its green grains down into their sand and gravel. A {item:panning_dish}, carved from {item:billet|raw timber} ({recipe:panning_dish}), finds it.",
+						"{img:panning}",
+						"[b]Swirling a panful.[/b] Stand in a stream over a sand or gravel bed in water no deeper than your chest and right-click the water with the dish in hand, a few times over, to wash a panful. Each panful may leave {item:malachite_grains|green malachite grains} and now and then a {item:native_copper} nugget, and always shows you its colour.",
+						"[b]Reading the colour.[/b] A thick green streak means copper ore lies close upstream; a few specks mean it is far off, or to one side; grey sand means none at all. Work your way up the stream toward the richest pans to find the green-stained {item:copper_ore|copper ore} it comes from, often near a fault or where sandstone meets shale (see {entry:wider_land|the wider land}).",
+						"[b]A bed works out.[/b] Every panful takes a little from that patch of the bed, so its pans grow poorer; move along the stream to fresh gravel.",
+						"Breaking copper ore rock sometimes frees a nugget of native copper too."
+					]
+				},
+				{
+					"id": "mining",
+					"title": "Mining and crushing ore",
+					"text": [
+						"Copper ore lies in the rock itself. Stone Age miners broke it out with antler picks, heavy stone mauls and fire, and crushed and washed it by hand.",
+						"{img:mining}",
+						"[b]Tools.[/b] An {item:antler_pick} ({recipe:antler_pick}) is a red deer antler with its upper tines cut off: it digs soil and breaks soft rock such as shale, sandstone and copper ore quickly, but sound granite, chert and limestone are too hard for it. A {item:stone_maul} ({recipe:stone_maul}) is a heavy cobble with a groove chipped round it and a bent willow rod twisted in as a handle: it breaks any rock faster than a {item:hammerstone}.",
+						"[b]Fire-setting.[/b] Lay a fire hard against a rock face and keep it burning strongly for a few hours. When it dies down, the rock beside it cracks: cracked rock breaks faster, and an antler pick can work even hard rock once it is cracked enough. While the rock is still hot, right-click it with water in a container to crack it deeper still. Firing the same face again cracks it further.",
+						"[b]The roof.[/b] Rock overhead holds itself up only so wide: granite spans furthest, shale and copper ore least, and cracked rock less. Dig wider than that and the roof creaks and drops grit; get out from under it, because a moment later it falls in as rubble. To mine wider, set a beam frame: hewn beams run level under the roof, resting on posts or the rock walls on both sides. A frame holds the roof for a few blocks forward and back of it, further the stronger and better its timber. Taking a frame down leaves the roof to hold itself again, so get clear first. Earth holds far less than rock: a tunnel in dirt or clay wider than a narrow slot needs a frame, or it slumps in as loose dirt.",
+						"{img:crushing}",
+						"[b]Crushing.[/b] Chip a {item:sandstone_slab} flat into a {item:crushing_stone} ({recipe:crushing_stone}) and right-click it onto the ground. A {item:granite_slab} ({recipe:crushing_stone_granite|chipped the same way}) or {item:basalt_slab} ({recipe:crushing_stone_basalt|chipped the same way}) makes a harder one: every blow wears the stone, sandstone fastest, and a worn-out stone crumbles into rubble. Right-click {item:copper_ore|copper ore} onto it and hold the left mouse button with a maul (a hammerstone works, at half the speed); the rich green lumps are picked out as you go: four lumps of ore give three of {item:crushed_ore} and one of {item:picked_ore}, kept for smelting. Press E to take what lies on the stone.",
+						"[b]Other things to crush.[/b] The same stone crushes a {item:bone} into {item:bone_meal}, which feeds a tilled plot slowly for a long time, a {item:mussel_shell} into two {item:shell_grit|shell grit} for clay filler, and rubble into {item:gravel}.",
+						"[b]Washing.[/b] With crushed ore in your pack, right-click any water with a {item:panning_dish}: a few swirls wash a panful into {item:malachite_grains|malachite grains}, the grey grit carried away. A {item:plank_sluice} ({recipe:plank_sluice}) set in running water washes crushed ore, gravel or sand by the load while you work: shovel it in, and take the catch from behind its riffles with E."
+					]
+				},
+				{
+					"id": "dams",
+					"title": "Dams and beaver ponds",
+					"text": [
+						"Running water can be held back. Build a wall of earth, sod, stone or any solid block right across a stream, from one bank to the other. Once it closes the channel, the water behind it starts to rise, a block at a time over game time, until it stands level with the lowest point of the wall or of the banks. There the pond spills over.",
+						"[b]Where it spills.[/b] The overflow pours down as white water. That fall is what a {entry:mills|waterwheel} set below it uses: the higher the pond stands above the water below, the more work the falling water can do.",
+						"[b]Breaking a dam.[/b] Take a block out of the wall and the pond drains back through the gap, a block at a time, until the stream runs at its old level again. A wall that doesn't reach both banks holds nothing back: the water goes round.",
+						"[b]Beaver ponds.[/b] Beavers dam the narrow streams of the lowland forest with sticks and mud, and build their lodge, a mound of the same, on the bank above the pond. Their dams hold ponds just like yours. Pull one apart and it breaks into sticks and mud, which give {item:stick|sticks}. The {entry:animals|beavers} themselves keep to the water near their lodge, coming out at dusk.",
+						"Streams run faster in spring, with the melt and after rain, and slower in summer, though their level stays the same."
+					]
+				},
+				{
+					"id": "mills",
+					"title": "Waterwheels and windmills",
+					"text": [
+						"[b]Saddle quern.[/b] A {item:saddle_quern} is a long slab dished in the middle ({recipe:saddle_quern}; granite and basalt slabs make harder ones). Set it down, right-click grain, dried cattail root or acorns into the dish (up to 8) and hold the left mouse button with a {item:rubbing_stone} ({recipe:rubbing_stone}) to rub them into flour: quicker than the mortar, and it holds more.",
+						"Grain pounded in a {item:mortar_stone|mortar} only grinds while you pound it. A mill grinds by itself, as long as water runs or the wind blows. Both kinds turn a pair of {item:millstones}, chipped round from two {item:sandstone_slab|sandstone slabs}: see {recipe:millstones}.",
+						"[b]The waterwheel mill.[/b] Build it with {recipe:waterwheel_mill} (its axle wants a copper adze or axe), then right-click it onto a river or stream bank. The little mill house stands on the bank and the wheel hangs in the water beside it, axle across the current. Its paddles dip into running water, so a slow stream turns it slowly and a fast river briskly; still water turns nothing. Streams run faster in spring and after rain, slower in summer, and the wheel with them.",
+						"[b]Below a dam.[/b] Set the wheel just below the spill of a {entry:dams|dam} and the falling water strikes it half way up, as a breastshot wheel. A fall of even a block gives many times the work of a wheel in the current: dam the stream first.",
+						"[b]The post windmill.[/b] Build it with {recipe:post_windmill} (its post wants a copper adze or axe) and raise it on open ground, with no trees within reach of its sails. The whole body turns on one stout post, so the sails always face the wind. Open hilltops get the most wind, woods and hollows the least. In still air the sails stand idle, and in a storm they are furled.",
+						"[b]Grinding.[/b] Right-click grain, acorns or dried cattail roots into the hopper. The mill grinds them into the same flour or meal the mortar makes, faster the harder it turns. Look at a mill to see how much power reaches the stones and how many portions an hour it grinds. Press E to take the flour, then any grain left, and E on an empty mill (or hold E) picks it up again.",
+						"A mill nobody is near still works: when you come back it has ground what the water or wind would have given it while you were away."
+					]
+				},
+				{
+					"id": "power",
+					"title": "Shafts, gears and belts",
+					"text": [
+						"A {entry:mills|mill} can do more than grind. Its turning can be carried off along shafts to machines that crush, hammer, saw, blow a furnace, thresh and lay rope while you do something else.",
+						"[b]Shafts.[/b] A {item:line_shaft} is a block-long hewn pole on two bearings, made with stone tools: see {recipe:line_shaft}. Right-click one onto the ground beside a mill house or a windmill's post, then lay the next against its end (or right-click a shaft onto the end of the run). Every block of shaft loses a little to friction, so keep runs short.",
+						"[b]Turning corners.[/b] A {item:gear_box} passes the turning to all four sides, so a run can turn a corner or split to two machines. Its cogs lose more than a plain shaft.",
+						"[b]Rope belts.[/b] Set a {item:belt_pulley} at the end of a run and another beside the machine, their axles the same way and the second straight across from the first, up to {m:8} away and even up on a floor. Right-click a rope onto one pulley, then onto the other, to tie a belt round both. E on a pulley takes the belt off again.",
+						"[b]Grinding comes first.[/b] While a mill grinds grain its millstones take all its power, and nothing goes down the shafts. A mill with nothing in its hopper sends all its power to the shafts.",
+						"[b]The clutch.[/b] Lay a {item:drive_clutch} ({recipe:drive_clutch}) in a run like a shaft, and press E to throw its lever in or out. Thrown in right beside a mill, it lifts the millstones out of gear, so the grain waits and the power goes down the shaft. Thrown out, the stones grind again. Anywhere else in a run it joins or parts the run, to stop one machine while the others work. Hold E picks it up.",
+						"[b]Sharing.[/b] The machines on one mill's shafts share its power, each by how much it takes. If too little reaches a machine it stalls, and the rest get its share. Wooden shafts and gears only carry so much power, however much the mill gives. A {item:copper_shaft}, {item:copper_gear_box}, {item:copper_clutch} or {item:copper_belt_pulley}, cast from copper ingots, carries about five times as much, but a run carries only what its weakest piece does. Look at any shaft to see how much power is on it.",
+						"What each machine does is on {entry:machines|machines}."
+					]
+				},
+				{
+					"id": "machines",
+					"title": "Machines",
+					"text": [
+						"Each machine takes its turning from a {entry:power|shaft, gear box or belt} and does one job.",
+						"[b]The stamp mill.[/b] {recipe:stamp_mill}. Cams on its shaft lift three heavy stamps shod with stone and let them fall. Right-click ore, rubble, bones or shells into it and it crushes them as the crushing stone would, without you swinging.",
+						"[b]The saw mill.[/b] {recipe:saw_mill}. A crank on its shaft works a wooden sash up and down, with a copper blade standing in it. Right-click raw timber onto its carriage and it saws each piece into four planks of the same wood, twice what splitting with wedges gives.",
+						"[b]The mill bellows.[/b] {recipe:mill_bellows}. Cams on a shaft lift two leather bellows in turn, so the blast never stops. Set them down with their nozzles to a fire or furnace, and while the mill turns them they keep it blasting as pumping by hand does, so a furnace holds its heat with no one at the bellows. They take power only while the fire in front of them burns.",
+						"[b]The trip hammer.[/b] {recipe:trip_hammer}. Cams on the drive press down the tail of a long helve and let its stone head fall on an anvil. Right-click ore, rubble, bones or shells onto the anvil and it crushes them as the crushing stone would. Put a worn copper tool on it and it hammers the edge thin and true again, as re-edging by hand does, and like hand hammering it works the copper harder each time, so anneal the tool in a fire before it grows brittle. A {item:copper_cake} on the anvil is drawn out into a {item:copper_bar}, and a bar put back is beaten into a {item:copper_sheet}, material for later work that melts down again like an ingot. A cast copper head comes back with its edge hammered, so finishing the tool by hand starts past the hammering. On a stone, with a hammer, a bar makes nails, rivets, wire, a dozen awls or two dozen fishhooks, and a sheet makes a pair of strap hinges or, with a second sheet, rivets and wire, a {item:copper_pot}.",
+						"[b]The threshing drum.[/b] {recipe:threshing_drum}. A drum of beater bars knocks the grain out of the ears, and a fan on the same drive blows the chaff away, so clean grain, straw and chaff come out the bottom. Grain you threshed by hand only goes through the fan.",
+						"[b]The rope-making frame.[/b] {recipe:rope_walk_jack}. Set the frame at the head of a clear, level walk at least {m:4} long. Its hooks twist the strands as they are walked out and close them into twine from thread, or rope from cordage. Every {m:4} of walk lays one more at a time, so a long walk wastes less work.",
+						"Like a mill, machines nobody is near keep working, and have caught up when you come back. E takes what a machine made, then what is left in it, then the machine itself."
+					]
+				},
+				{
+					"id": "caves",
+					"title": "Caves, fissures and rock shelters",
+					"text": [
+						"Water seeping through limestone slowly dissolves it, and over ages it hollows out caves. Look for a dark mouth in a limestone hillside: the passage behind it winds on into the hill along the rock beds, with side passages and here and there a wider chamber.",
+						"{img:caves}",
+						"[b]Bring a light.[/b] Daylight reaches only a few steps in from an opening; past that it is black, and only a {item:bark_torch|torch}, a lamp or a fire shows the rock. Light one before you go deep.",
+						"[b]What lies inside.[/b] Stalactites hang from the roofs and stalagmites stand on the floors; break one off for limestone rubble. The floors hold patches of clay, old bones, seams of red ochre and chert stones washed out of the limestone.",
+						"[b]Cave water.[/b] Still pools gather in low spots of some cave floors; like any still water, boil it before you drink. Some cave mouths let out a spring, a small cold stream running down the hill to the valley's water, and the water from a spring is safe to drink.",
+						"[b]Cave air.[/b] Deep in a cave the air stays close to the warmth of the deep ground: cool in summer and above freezing in winter, out of the wind and the rain. Food kept in a store deep inside keeps as it would in a cellar.",
+						"[b]Cave sounds.[/b] Underground the wind, rain and birds fall away behind you, and the still air hums low. Water drips steadily from the roof, faster after rain, and a deeper plink means a pool is near. Every blow rings off the rock: the longer the echo, the bigger the chamber you are in.",
+						"[b]Fissures and rock shelters.[/b] Along a fault the rock is cracked: narrow fissures open to the sky, a few blocks deep. On steep rocky slopes, shallow overhangs make rock shelters, a dry spot under a stone roof.",
+						"[b]Old camps in the caves.[/b] Rarely, people long ago lived under a deep rock shelter, and more rarely still far into a cave, in a wide chamber. Their cold hearth still holds charcoal for paint, their leaf bed lies under the rock, and a few of their things lie about: ochre, bone and stone tools, a lamp deep in. They painted the rock in red ochre and charcoal: animals, hunts, their own hands. Stand in front of a painting to copy it into your journal; each one points to something worth knowing.",
+						"{img:carving_cave_deer}",
+						"[b]Mind the roof.[/b] A natural cave has stood for ages, but digging into its walls or floor follows the same rule as {entry:mining|a mine}: where the open span under the rock is too wide for it, the roof creaks, drops grit and then falls."
+					]
+				}
+			]
 		}
 	],
 	"sources": {
@@ -1815,6 +2113,8 @@
 		"fish_boiled": "Boil {item:fish_raw} in a bark pot (see {entry:boiling|boiling}).",
 		"meat_boiled": "Boil {item:meat_raw} in a bark pot (see {entry:boiling|boiling}).",
 		"meat_cooked": "Cook {item:meat_raw} on a {entry:fire|fire}.",
-		"chert_core": "Left over when knapping a stone goes wrong with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it."
+		"chert_core": "Left over when knapping a stone goes wrong with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it.",
+		"linden_bast": "Lindens (lime trees) grow with the beeches in the wildwood far south of the start. Hold left mouse on a standing linden or a linden log with a sharp flake: each strip of bark gives its inner bark. Ret it on the ground for a day, then twist it into {recipe:linden_bast_cord|cord} or lay nine into {recipe:linden_bast_rope|rope}. It makes the strongest and most supple inner-bark cord.",
+		"beech_nuts": "They lie on the ground under beeches, in the wildwood far south of the start: press E to gather 6, and more fall in about 10 game days. Small three-sided nuts, rich in oil, good to eat as they are, and they keep for months."
 	}
 }
