@@ -20,7 +20,7 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
 - First draft on the branch: the soft ground rules of question 2504 (`SoftGround`, `docs/design/soft-ground.md`): slowing, tiring and refusing buildings. The trackway is not built (question 3108).
 - The branch is built on the moor as merged to `main` (pull request 535, 2026-12-23): its peat, heath and moor plants are the moor's own, and the copies this branch carried before are gone.
 - What the plants give is on the branch (Kyle, question 3104 (a)): cranberries, bog myrtle leaves and, from sedge, cut grass; bogbean gives nothing yet (`look_only` in `data/plants.json`).
-  **The two new items show stand-in icons** (`cranberries` shows the raspberries icon, `bog_myrtle_leaves` the yarrow leaves icon, in `data/textures.json`) until ChatGPT's icons arrive: icons are ChatGPT's to make, like the rest of this biome's art.
+  **The two new items show stand-in icons** (`cranberries` shows the raspberries icon, `bog_myrtle_leaves` the yarrow leaves icon, in `data/textures.json`, and their ground models are copies of those two items' models in `assets/models/voxel_items_bog.json`) until ChatGPT's icons arrive: icons are ChatGPT's to make, like the rest of this biome's art.
   The mead flavouring and the fly repellent are not built.
 - Not done: Kyle's yes on the look, the two item icons, the dead bog pine, dark pool water, the trackway, the field guide page, a look at a generated fen on a real graphics card.
 - Block had no branch or pull request for this biome (checked 2026-12-23, again after main at pull request 536).
