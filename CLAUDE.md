@@ -215,7 +215,7 @@ Systems, one file each:
 - [Building on half-height steps](docs/design/half-steps.md): pieces reaching down to or lying on a half step, door thresholds, whole blocks set into a step (`HalfSteps`).
 - [Camps as respawn points](docs/design/camp-respawn.md): what makes a camp (bed, fire pit, roof), hold E on the bed to make camp, waking there after death (`HomeCamp`).
 - [Caves, fissures and rock shelters](docs/design/caves.md): karst systems, fissures, rock shelters, formations, finds, darkness underground, cave air.
-- [Character customization](docs/design/character-look.md): skin tone, hair colour and style, beard and eye colour beside the body (`PlayerLook`, `PlayerHair`), set on the start screen's Character page and in Tab → Change look (`LookPicker`, `CharacterPage`).
+- [Character customization](docs/design/character-look.md): skin tone, hair colour and style, beard, eyes, height and build beside the body (`PlayerLook`, `PlayerHair`, `PlayerFace`), chosen once per world on the character creator, then locked (`CharacterCreator`, `LookPicker`).
 - [Chunk streaming and active areas](docs/design/chunk-streaming.md): meshing near players, entity tiles, active areas, cure catch-up, quiet edits.
 - [Clay oven and sourdough bread](docs/design/clay-oven-and-bread.md): the clay oven built in cob over a fire pit, heated by a fire inside and baking on its hot floor (`Oven`, `OvenModels`), dough from any flour rising on its own, stacks that ripen into the next thing (`Spoilage` `ripens_into`).
 - [Co-op and emotes](docs/design/coop.md): listen server, replica authority, sync, remote players, joining (the router's port opened by UPnP, `RouterPort`; the last address joined, `CoopPrefs`), emotes.
