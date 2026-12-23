@@ -9,6 +9,23 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	b.title = ItemDefs.item_name(str(ls["item"]))
 	b.info = Lights.describe(c.authority, ls)
 	b.acts.append(["E", "Take it (it stays %s)" % ("lit" if Lights.is_lit(c.authority, ls) else "as it is"), true])
+	if not Lights.is_lit(c.authority, ls):
+		b.acts.append(starter_act(c, e))
+
+
+## The hold-LMB line for lighting a torch or lamp set down with a fire starter
+## (TorchLighting).
+static func starter_act(c: HintCtx, e: Dictionary) -> Array:
+	if not Fires.can_ignite(c.tool):
+		return ["Hold LMB", "Light it with a fire drill, bow drill or pyrite (and tinder)", false]
+	var p := TorchLighting.plan(c.authority, c.pid, e, c.tool, c.tool_q)
+	if str(p["why"]) != "":
+		return ["Hold LMB", str(p["why"]).trim_suffix("."), false]
+	var need := int(p["need"])
+	var secs := need * Fires.stroke_seconds(c.tool, c.tool_q)
+	if p["spark"]:
+		return ["Hold LMB", "Strike sparks to light it: %d strikes (~%.0f s, uses one tinder)" % [need, secs], true]
+	return ["Hold LMB", "Drill an ember to light it: %d strokes (~%.0f s, uses one tinder)" % [need, secs], true]
 
 
 static func hint(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:

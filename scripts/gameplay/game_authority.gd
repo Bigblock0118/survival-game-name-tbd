@@ -210,9 +210,25 @@ func request_emote(pid: int, emote: String) -> Dictionary:
 func request_set_body(pid: int, body: String) -> Dictionary:
 	if not players.has(pid) or not body in PlayerModel.BODIES:
 		return _fail(pid, "Unknown body.")
+	if PlayerLook.locked(players[pid]):   # chosen once per world with the look (question 3201)
+		return _fail(pid, "Your look was chosen when you came into this world.")
 	players[pid]["body"] = body
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "body"}
+
+
+## The player's look: skin, hair, beard, eyes and the body (PlayerLook.of;
+## character customization, Block 2026-12-23).
+func look_of(pid: int) -> Dictionary:
+	return PlayerLook.of(players.get(pid, {}))
+
+
+## Choose body, height, build, skin tone, hair, beard and eyes (PlayerLook),
+## once per world (question 3201): seen on the equipment screen, in your
+## first-person hands and by others in co-op.
+func request_set_look(pid: int, look: Dictionary) -> Dictionary:
+	var r := PlayerLook.request(self, pid, look)
+	return r if bool(r["ok"]) else _fail(pid, str(r["reason"]))
 
 
 func can_sprint_load(pid: int) -> bool:
@@ -392,6 +408,8 @@ func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 				return Gathering.dig_plant_seconds(tool_id, ht[1], e) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id, e) else 0.0
 			"mortar":
 				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
+			Lights.PLACED:
+				return Fires.stroke_seconds(tool_id, ht[1]) if Fires.can_ignite(tool_id) else 0.0
 			"animal":
 				return Hunting.swing_seconds(tool_id, ht[1])
 			"carcass":
@@ -442,6 +460,8 @@ func work_progress(pid: int, target: Dictionary) -> float:
 					var ht := held_tool(pid)
 					var need := Fires.strokes_needed(e, ht[0], ht[1], Survival.craft_mult(vitals(pid)))
 					return float(e.get("drill", 0)) / need if need > 0 else 0.0
+				Lights.PLACED:
+					return TorchLighting.progress(self, pid, e, tool_id)
 				"plant":
 					if Uprooting.wants(e, tool_id):
 						return Uprooting.progress(e)
@@ -682,6 +702,8 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return _fail(pid, "Move hot stones into the tub with tongs.")
 	if e["type"] == "mortar":
 		return Mortars.grind(self, pid, id, e, tool_id, q)
+	if TorchLighting.can_try(e, tool_id):
+		return TorchLighting.drill(self, pid, id, e, tool_id, q)   # a torch set in the ground, lit with a fire starter
 	if Systems.hook(e["type"], "work").is_valid():
 		return Systems.work(self, pid, id, e, tool_id, q)   # a registered system's left-click work (the press's crank)
 	if e["type"] == "animal":
