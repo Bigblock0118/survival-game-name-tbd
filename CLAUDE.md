@@ -399,6 +399,8 @@ Two people work on this repository, each possibly with their own Claude session.
   Never put IP addresses (real or a player's), email addresses, PC or Windows user names, home folder paths, unlisted download links, keys or passwords into commits, pull request text, comments, docs, logs or benchmark files.
   Name a person or their PC with a plain label such as block, cody or kyle, and use the documentation address `203.0.113.5` for an example address.
 - **Pull before starting** (`git pull` on `main`), then branch from it.
+  A local copy on a developer's PC (Codex's, or a Remote Control session's) starts every session with `git fetch origin`; on `main` with a clean working tree it runs `git pull --ff-only origin main`, and on its own branch it merges `origin/main` in (asked for by Block, 2026-12-23).
+  It never stashes, resets, rebases or force-pushes to get there: a copy with uncommitted changes or on another agent's branch is left as it is and reported to the person.
 - **One system per branch.** For example: inventory UI on one branch, survival meters on another.
   Don't mix unrelated systems.
   Shared files such as `game_authority.gd`, `main.gd` and `data/items.json` change in small, focused edits so parallel branches merge cleanly.
