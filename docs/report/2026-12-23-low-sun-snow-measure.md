@@ -49,7 +49,7 @@ Nothing here changes how the game looks or plays.
 
 ## Cheap fixes that keep the look, ranked
 
-1. **One MeshInstance3D per close-up pack tree instead of one MultiMesh per model** (question 3500).
+1. **One MeshInstance3D per close-up pack tree instead of one MultiMesh per model** (question 3500; Block chose it with fix 2, built in this pull request, see "Built" below).
    The renderer still draws trees with the same mesh as one instanced draw, but it can cull each tree on its own, from each shadow split and from the camera.
    Tried on lavapipe in the forest, averaged over four directions: shadow pass 7.44 to 5.08 M triangles at noon (-32 %), 7.39 to 5.70 M at 10° (-23 %), 4.17 to 3.52 M at 3° (-16 %); the camera's 5.78 to 4.54 M (-21 %); draw calls the same or slightly fewer.
    The meshes, places and per-tree trunk step are the same, so the picture is the same; a build would check that pixel by pixel.
@@ -61,6 +61,25 @@ Nothing here changes how the game looks or plays.
 
 Not worth doing for cost: a shorter shadow distance for land (under 0.25 M triangles past 64 m), anything for snow, and more for the low sun (one split already halves it).
 A lighter shadow-only tree model would cut most, but its shadows would differ a little, so it is a change to the look and is not proposed here.
+
+## Built: close-up models culled one by one (question 3500)
+
+Block chose (a), trees and small things.
+`ModelNodes` draws what `EntityViews`' near models show: a pack tree is one MeshInstance3D each, sharing its model's mesh and trunk step, and a plant or ground item stays in a MultiMesh, which carries each one's fade band, but one per 16 m square instead of one per model.
+The model's own MultiMesh keeps the mesh and settings and draws nothing.
+One node per plant would need the fade band moved from the MultiMesh's custom data into an instance uniform in three shaders shared with held and placed things; the squares saved about as much on lavapipe (shadow pass 4.60 M against 4.55 M, camera 4.34 M against 4.31 M) for 23 more draws a pass.
+
+Lavapipe, the forest at noon, averaged over four directions (shadow pass, camera):
+
+| | Shadow triangles | Shadow draws | Camera triangles | Camera draws |
+|---|---|---|---|---|
+| One MultiMesh per model (main) | 7.44 M | 367 | 5.78 M | 733 |
+| A node per tree | 5.08 M | 360 | 4.54 M | 711 |
+| ... and plants and items per 16 m square (built) | 4.60 M | 383 | 4.34 M | 734 |
+
+The picture is the same: a field of birch, oak and the other trees, plants and ground items drawn by `EntityViews` with sun shadows, shot from four camera spots at a fixed frame rate on lavapipe (Forward+), was pixel for pixel the same on `main` and on this branch (0 of 384,000 pixels differing in each).
+
+Checks: `smoke_tree_pack` (a close-up pack tree is its own node with the model's mesh and trunk step, the model's MultiMesh empty, the nodes follow the Shadows option and go when the camera is far; plants and items in a MultiMesh per 16 m square, reused and dropped when empty) and `smoke_plant_fade` (counts what is drawn through `ModelNodes`).
 
 ## The bench
 

@@ -89,7 +89,8 @@ var _near_trees := {}            # part key -> MultiMeshInstance3D of the built 
 var _built_near_m := BUILT_NEAR_M   # where built trees hand over to their far view now (set_tree_distance)
 var _animal_draw_m := 160.0   # animals further than this from the camera aren't drawn (set_animal_distance)
 var _impostors := {}             # pack species -> {"mesh", "material"} of its far view
-var _model_mmis := {}            # model path -> MultiMeshInstance3D (art-pack crops and items)
+var _model_mmis := {}            # model path -> MultiMeshInstance3D holding a near model's mesh and settings (art-pack trees, crops and items), drawn by _model_nodes
+var _model_nodes: ModelNodes      # what the near models draw: a node per pack tree, a MultiMesh per 16 m square of plants and items (question 3500)
 var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built around
 var _models_dirty := false
 const MODEL_NEAR_M := 14.0       # full-detail models within this, lighter ones out to MODEL_FAR_M
@@ -189,6 +190,7 @@ func _init(e: EntityManager) -> void:
 	for shape in SCATTER_SHAPES:
 		_part_mesh[shape] = _shape_mesh(shape)
 	_batches = TileBatches.new(self)
+	_model_nodes = ModelNodes.new(self)
 	_log_batches = LogBatches.new(self, null, marks_material())
 	_batches.set_range(view_distance + TILE * 0.75)
 	for key in TREE_PARTS:
@@ -858,6 +860,10 @@ func _rebuild_models() -> void:
 	for mp in _model_mmis:
 		if not models.has(mp) and _model_mmis[mp] != null:
 			(_model_mmis[mp] as MultiMeshInstance3D).multimesh.instance_count = 0
+			if (_model_mmis[mp] as MultiMeshInstance3D).multimesh.use_custom_data:
+				_model_nodes.place_cells(mp, _model_mmis[mp], [])
+			else:
+				_model_nodes.place(mp, _model_mmis[mp], [])
 	# A model not drawn before has its mesh built first (a tree's trunk at a
 	# new girth, a pack model's parts merged: up to ~80 ms for several in one
 	# frame). While streaming, MODEL_BUDGET_US of them a frame (always one);
@@ -875,12 +881,14 @@ func _rebuild_models() -> void:
 		if mi == null:
 			continue
 		var xs: Array = models[mp]
-		mi.multimesh.instance_count = xs.size()
-		if mi.multimesh.use_custom_data:   # a plant or item: transform, white, band in one go
-			mi.multimesh.buffer = _pack(xs)
-			continue
-		for i in xs.size():
-			mi.multimesh.set_instance_transform(i, xs[i])
+		# Drawn so each tree, or each 16 m square of plants and items, is
+		# culled on its own (ModelNodes, question 3500); the model's own
+		# MultiMesh holds its mesh and settings and draws nothing.
+		mi.multimesh.instance_count = 0
+		if mi.multimesh.use_custom_data:   # a plant or item: transform, white, band
+			_model_nodes.place_cells(mp, mi, xs)
+		else:
+			_model_nodes.place(mp, mi, xs)
 	FrameBudget.spend(t0)
 	_rebuild_near_trees()
 
@@ -1590,6 +1598,7 @@ func set_shadows(on: bool) -> void:
 	for mp in _model_mmis:   # pack trees follow the setting (the other models keep theirs)
 		if _model_mmis[mp] != null and is_tree_path(String(mp)):
 			(_model_mmis[mp] as MultiMeshInstance3D).cast_shadow = mode
+			_model_nodes.set_shadow(mp, mode)
 
 
 func _on_added(id: int, animate: bool) -> void:

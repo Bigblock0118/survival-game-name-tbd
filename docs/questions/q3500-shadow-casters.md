@@ -11,6 +11,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Build it, with a pixel-by-pixel check that the picture is unchanged, and the same for close-up plants, stones and sticks if it helps them too (recommended: it keeps the look and cuts the biggest caster).
       (b) Build it for trees only.
       (c) Leave it: the frame rate on Block's PC is held by the processor, not the graphics card.
+      **Answered by Block (2026-12-23, on a card): (a), build it for trees and small things.**
+      Built in pull request 613 (`ModelNodes`): a pack tree is one node each; plants, stones and sticks keep a MultiMesh for their fade bands, one per 16 m square, which on lavapipe saved about as much as one node each for 23 more draws a pass.
 3501. **Merge flat faces of one colour in the voxel stone and plant models?**
       A chert or flint stone on the ground is about 9,500 triangles and a hazel coppice 14,000; faces of the same colour lying flat side by side could be drawn as one, with the same picture.
       Options:
