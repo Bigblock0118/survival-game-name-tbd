@@ -205,6 +205,7 @@ func _noises() -> Dictionary:
 		"ridge": mk.call(0.018, 103, 3),
 		"plains": mk.call(0.005, 107, 2),
 		"river": mk.call(0.008, 109, 2),
+		"mount": Mountains.noise(seed),   # mountain ranges (Block, question 3220)
 	}
 
 
@@ -279,8 +280,17 @@ static func hill_mask(x: float, z: float, hills: FastNoiseLite) -> float:
 
 
 ## Ground height before valleys, ponds and outcrops are cut in. t: how far
-## the land is raised there (`Basins.tilt_at`, 0 over the first map).
+## the land is raised there (`Basins.tilt_at`, 0 over the first map). The
+## mountain ranges (`Mountains`, Block, question 3220) are in it, whole:
+## `_column_data` fades them by the first map's fixed river and streams and
+## by lakes, from `base_height` and `Mountains.rise`.
 static func natural_height(x: float, z: float, large: FastNoiseLite, detail: FastNoiseLite,
+		hills: FastNoiseLite, ridge: FastNoiseLite, t: float, mount: FastNoiseLite) -> float:
+	return Mountains.soften(base_height(x, z, large, detail, hills, ridge, t) + Mountains.rise(x, z, mount, large, ridge, hills))
+
+
+## `natural_height` without the mountains: the hills and the land's tilt.
+static func base_height(x: float, z: float, large: FastNoiseLite, detail: FastNoiseLite,
 		hills: FastNoiseLite, ridge: FastNoiseLite, t: float) -> float:
 	var hm := hill_mask(x, z, hills)
 	var rg := 1.0 - absf(ridge.get_noise_2d(x, z)) * 2.0
@@ -746,7 +756,8 @@ func _streams_of(r: Vector2i) -> Array:
 		while (side < 0 and x >= x_src) or (side > 0 and x <= x_src):
 			var zc := stream_z(x, z0, phase, stream)
 			run_len += 1
-			if run_len >= STREAM_RISE and natural_height(x, zc, large, detail, hills, ridge, Basins.tilt_at(x, zc, seed)) - 3.0 > lev:
+			# The mountains fade out round the first map's streams (`_column_data`), so the stream reads the land without them.
+			if run_len >= STREAM_RISE and base_height(x, zc, large, detail, hills, ridge, Basins.tilt_at(x, zc, seed)) - 3.0 > lev:
 				lev += 1
 				run_len = 0
 			levels[x - lo] = lev
@@ -799,6 +810,7 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 	var river: FastNoiseLite = n["river"]
 	var stream: FastNoiseLite = n["stream"]
 	var outcrop: FastNoiseLite = n["outcrop"]
+	var mount: FastNoiseLite = n["mount"]
 	var springs: Array[Vector2] = []
 	for st in _streams_of(r):
 		var sp: Vector3 = st["spring"]
@@ -835,6 +847,8 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 				var rad := 5.0 + hash3(gx, 86 + k, gz, seed) * 6.0
 				if hill_mask(px, pz, hills) > 0.35 or outcrop_r(px, pz, outcrop, near_oc) < 1.6:
 					continue
+				if Mountains.rise(px, pz, mount, large, ridge, hills) > 1.0:
+					continue   # ponds lie in the low land, not on a mountain's slopes
 				if _channel_dist(px, pz, river, stream) < rad + 24.0:
 					continue
 				var clash := false
@@ -848,7 +862,7 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 						clash = true
 				if clash:
 					continue
-				var lev := int(floor(natural_height(px, pz, large, detail, hills, ridge, Basins.tilt_at(px, pz, seed)))) - 1
+				var lev := int(floor(natural_height(px, pz, large, detail, hills, ridge, Basins.tilt_at(px, pz, seed), mount))) - 1
 				out.append(Vector4(px, pz, rad, lev))
 				_ponds.append(Vector4(px, pz, rad, lev))
 	return out
@@ -947,7 +961,9 @@ func _basins_near(r: Vector2i) -> Array:
 func _chans_of(r: Vector2i) -> Array:
 	if _net_chan.has(r):
 		return _net_chan[r]
-	var rr := Rect2(r.x * REGION, r.y * REGION, REGION, REGION).grow(8.0)
+	# Channels whose valleys reach the region, and those near enough to keep
+	# its mountains back (Mountains.RIVER_GAP, `_column_data`).
+	var rr := Rect2(r.x * REGION, r.y * REGION, REGION, REGION).grow(8.0 + Mountains.RIVER_GAP)
 	var rivers: Array = []
 	var streams: Array = []
 	var fords: Array = []
@@ -1173,6 +1189,7 @@ func _column_data(i: int) -> void:
 	var hillsn: FastNoiseLite = n["hills"]
 	var ridgen: FastNoiseLite = n["ridge"]
 	var rivern: FastNoiseLite = n["river"]
+	var mountn: FastNoiseLite = n["mount"]
 	var sd := seed
 	# Thread-local packed copies of the water network (see ChunkMesher's rule).
 	# A chunk column never straddles a region edge, so one river serves it.
@@ -1213,9 +1230,14 @@ func _column_data(i: int) -> void:
 	# within placement range (CULL_M) are looked at; further ones can't
 	# change anything placement reads.
 	var centre := Vector2(cx * 16 + 8, cz * 16 + 8)
+	# Mountain ranges (Block, question 3220) can rise somewhere in this chunk
+	# column: the waters near enough to keep them back (Mountains.*_GAP) are
+	# looked at too.
+	var mtn_col := Mountains.may_rise(mountn, centre.x, centre.y)
+	var pond_reach := CULL_M + (Mountains.POND_GAP if mtn_col else 0.0)
 	var ponds := PackedVector4Array()
 	for p in near_ponds:
-		if centre.distance_to(Vector2(p.x, p.y)) < p.z * (2.0 + 2.0 * LAKE_LOBE) + CULL_M:
+		if centre.distance_to(Vector2(p.x, p.y)) < p.z * (2.0 + 2.0 * LAKE_LOBE) + pond_reach:
 			ponds.append(p)
 	# Salt springs whose crust can reach this chunk column (SaltSprings).
 	var salts := PackedVector4Array()
@@ -1247,24 +1269,47 @@ func _column_data(i: int) -> void:
 	var bf_pos := PackedVector2Array()
 	var bf_dir := PackedVector2Array()
 	var bf_hw := PackedFloat32Array()
+	# Segments further than a channel's valley that only keep the mountains
+	# back (Mountains.gap): ends, the valley width and the gap's reach.
+	var g_a := PackedVector2Array()
+	var g_b := PackedVector2Array()
+	var g_v := PackedFloat32Array()
+	var g_r := PackedFloat32Array()
 	if not strip:
 		for ch in _net_chan.get(reg, []):
-			var reach: float = float(ch["valley"]) + 1.0
-			var cr := crect.grow(reach)
+			var vw0 := float(ch["valley"])
+			var gap_r := Mountains.RIVER_GAP if int(ch["kind"]) == Basins.RIVER else Mountains.STREAM_GAP
+			var cr := crect.grow(vw0 + 1.0 + (Mountains.RIVER_GAP if mtn_col else 0.0))
 			if not (ch["rect"] as Rect2).intersects(cr):
 				continue
+			var crn := crect.grow(vw0 + 1.0)
 			var pts: PackedVector2Array = ch["pts"]
 			var lev: PackedInt32Array = ch["lev"]
 			var first := seg_a.size()
+			var far := PackedInt32Array()
+			var near_d := INF
 			for pi in pts.size() - 1:
 				var a := pts[pi]
 				var b := pts[pi + 1]
 				if minf(a.x, b.x) > cr.end.x or maxf(a.x, b.x) < cr.position.x or minf(a.y, b.y) > cr.end.y or maxf(a.y, b.y) < cr.position.y:
 					continue
+				if mtn_col:
+					near_d = minf(near_d, Basins.seg_dist(centre, a, b))
+				if minf(a.x, b.x) > crn.end.x or maxf(a.x, b.x) < crn.position.x or minf(a.y, b.y) > crn.end.y or maxf(a.y, b.y) < crn.position.y:
+					far.append(pi)
+					continue
 				seg_a.append(a)
 				seg_b.append(b)
 				seg_la.append(lev[pi])
 				seg_lb.append(lev[pi + 1])
+			# Of the far segments, only those that can be nearest to some
+			# spot of this chunk column (within its half diagonal, twice).
+			for pi in far:
+				if Basins.seg_dist(centre, pts[pi], pts[pi + 1]) <= near_d + 22.7:
+					g_a.append(pts[pi])
+					g_b.append(pts[pi + 1])
+					g_v.append(vw0)
+					g_r.append(gap_r)
 			if seg_a.size() == first:
 				continue
 			c_seg0.append(first)
@@ -1304,7 +1349,7 @@ func _column_data(i: int) -> void:
 				at_ford = true
 		for lx in 16:
 			var x := cx * 16 + lx
-			var fh := natural_height(x, z, large, detail, hillsn, ridgen, Basins.tilt_from(cones, x, z))
+			var fh := base_height(x, z, large, detail, hillsn, ridgen, Basins.tilt_from(cones, x, z))
 			var hm := hill_mask(x, z, hillsn)
 			var surface := VoxelDefs.GRASS
 			var sub := VoxelDefs.DIRT
@@ -1372,6 +1417,9 @@ func _column_data(i: int) -> void:
 			var ch_kind := 0   # 1 river, 2 stream, 3 pond
 			var flow := Vector2.ZERO
 			var dr := absf(float(x) - rc) if strip else INF
+			# How much of the mountains' rise is left here: they fall away
+			# toward every river, stream and pond (Mountains.gap).
+			var gap := Mountains.gap(dr, RIVER_VALLEY, Mountains.RIVER_GAP)
 			if dr < RIVER_VALLEY:
 				var t := smoothstep(RIVER_HALF_WIDTH, RIVER_VALLEY, dr)
 				var fl := rl + 1.0 - BANK_DIP * (1.0 - smoothstep(RIVER_HALF_WIDTH, RIVER_HALF_WIDTH + BANK_TAPER, dr))
@@ -1391,9 +1439,15 @@ func _column_data(i: int) -> void:
 				flow = rdir * river_mps * (1.0 - 0.6 * e * e)
 			for si in ns:
 				if x < s_x0[si] or x > s_x1[si]:
+					if mtn_col:
+						# Round the stream's spring end too.
+						var xe := clampi(x, s_x0[si], s_x1[si])
+						var de := Vector2(x - xe, float(z) - stream_z(xe, s_z0[si], s_ph[si], streamn)).length()
+						gap = minf(gap, Mountains.gap(de, VALLEY_HALF_WIDTH, Mountains.STREAM_GAP))
 					continue
 				var sl: int = s_lv[si][x - s_lo[si]]
 				var ds := absf(float(z) - stream_z(x, s_z0[si], s_ph[si], streamn))
+				gap = minf(gap, Mountains.gap(ds, VALLEY_HALF_WIDTH, Mountains.STREAM_GAP))
 				if ds < VALLEY_HALF_WIDTH:
 					var t := smoothstep(STREAM_HALF_WIDTH, VALLEY_HALF_WIDTH, ds)
 					var fl := sl + 1.0 - BANK_DIP * (1.0 - smoothstep(STREAM_HALF_WIDTH, STREAM_HALF_WIDTH + BANK_TAPER, ds))
@@ -1445,6 +1499,7 @@ func _column_data(i: int) -> void:
 						bcurt = seg_la[si] if seg_la[si] - seg_lb[si] >= 3 and t >= 0.5 and (t - 0.5) * ab.length() <= 1.0 else -1
 				var hw := c_hw[ci]
 				var vw := c_valley[ci]
+				gap = minf(gap, Mountains.gap(best, vw, Mountains.RIVER_GAP if c_kind[ci] == 1 else Mountains.STREAM_GAP))
 				if best < vw:
 					var t := smoothstep(hw, vw, best)
 					var fl := maxi(bl, fall_bank) + 1.0 - BANK_DIP * (1.0 - smoothstep(hw, hw + BANK_TAPER, best))
@@ -1478,12 +1533,15 @@ func _column_data(i: int) -> void:
 						flow = bdir.normalized() * stream_mps * (1.0 - 0.6 * e * e)
 					if best >= hw - SHALLOW_RING:
 						ch_depth = SHALLOW_DEPTH
+			for gi in g_a.size():
+				gap = minf(gap, Mountains.gap(Basins.seg_dist(pc, g_a[gi], g_b[gi]), g_v[gi], g_r[gi]))
 			for p in ponds:
 				var pr := pond_r(p, x, z)
 				var dp := Vector2(x, z).distance_to(Vector2(p.x, p.y)) / pr
 				# Distance to water counts every pond, near or far (small spring
 				# pools too), so marsh and other placement read it right.
 				wd = minf(wd, (dp - 1.0) * pr + STREAM_HALF_WIDTH)
+				gap = minf(gap, Mountains.gap(dp * pr, 2.0 * pr, Mountains.pond_gap(pr)))
 				if dp > 2.0:
 					continue
 				var pl := int(p.w)
@@ -1496,6 +1554,19 @@ func _column_data(i: int) -> void:
 					ch_depth = lerpf(3.0, 1.0, smoothstep(0.3, 0.8, dp))
 					if (1.0 - dp) * pr <= SHALLOW_RING:
 						ch_depth = SHALLOW_DEPTH
+			# The mountains on top (questions 3220 to 3224): thinning soil
+			# toward the tree line, alpine meadow above it, bare rock tops.
+			if mtn_col and gap > 0.0:
+				var rf := Mountains.rise_face(x, z, mountn, large, ridgen, hillsn)
+				var mt := rf.x * gap
+				fh = Mountains.soften(fh + mt)   # (a little below 0 where it calms the hills' ridges first)
+				if mt > 0.0:
+					hm = maxf(hm, Mountains.hill_share(mt))
+					var wob := Mountains.wobble(detail, x, z)
+					if Mountains.bare_rock(fh, wob) or rf.y > 0.0:
+						soil = 0
+					elif Mountains.above_tree_line(fh, wob):
+						soil = mini(soil, 1)
 			var h := int(round(fh))
 			var water_top := -1
 			var bed_half := false
@@ -1619,7 +1690,40 @@ func fill_column(cc: Vector2i) -> void:
 			var half := int(halves[ci])
 			var beds := Geology.column(x, z, sd, strata, fold)
 			var top := maxi(h, water_top)
-			for y in range(0, mini(top + 1, max_y)):
+			var y_from := 0
+			if cave.is_empty() and beds.z <= 0.0:
+				# The limestone under a tall column (a mountain's is most of its
+				# height) in one quick run: the same blocks Geology.rock gives
+				# (limestone with its chert), without a call per block.
+				var lim0 := maxi(1, ceili(beds.x + Geology.LIMESTONE_FROM))
+				var lim1 := mini(h - soil, max_y - 1)
+				if soil == 0 and half == ROCK_HALF:
+					lim1 = mini(lim1, h - 1)   # the half block on top goes the usual way
+				if lim1 - lim0 >= 4:
+					var base := (x * 374761393 + z * 1442695041 + sd * 144665)
+					for y in range(lim0, lim1 + 1):
+						var hh := (base + y * 668265263) & 0xFFFFFFFF
+						hh = ((hh ^ (hh >> 13)) * 1274126177) & 0xFFFFFFFF
+						hh = hh ^ (hh >> 16)
+						bufs[y >> 4][ci + (y & 15) * 256] = VoxelDefs.CHERT if (hh & 0xFFFF) < CHERT_BELOW else VoxelDefs.LIMESTONE
+					var c0 := lim0 >> 4
+					var c1 := lim1 >> 4
+					for cy in range(c0, c1 + 1):
+						var n_in := mini(lim1, cy * 16 + 15) - maxi(lim0, cy * 16) + 1
+						non_air[cy] += n_in
+						opaque[cy] += n_in   # limestone and chert are both solid
+					# The rest of the column round that run, block by block.
+					for y in range(0, mini(top + 1, max_y)):
+						if y >= lim0 and y <= lim1:
+							continue
+						var m := _fill_block(x, y, z, sd, h, soil, half, surface, sub, beds, geo_ids, half_of)
+						var cy := y >> 4
+						bufs[cy][ci + (y & 15) * 256] = m
+						non_air[cy] += 1
+						if solid[m] == 1:
+							opaque[cy] += 1
+					y_from = max_y
+			for y in range(y_from, mini(top + 1, max_y)):
 				var m: int
 				if y == 0:
 					m = VoxelDefs.BEDROCK
@@ -1665,6 +1769,27 @@ func fill_column(cc: Vector2i) -> void:
 		cols[k].version += 1
 		cols[k].non_air = non_air[k]
 		cols[k].opaque_full = opaque[k]
+
+
+## Chert in the limestone: hash3's low 16 bits below this (the same test as
+## hash3(...) < Geology.CHERT_CHANCE, which Geology.rock makes).
+const CHERT_BELOW := 2294
+
+
+## One block of a column without caves or a volcanic field, as fill_column's
+## own loop makes it (the blocks round the quick limestone run).
+static func _fill_block(x: int, y: int, z: int, sd: int, h: int, soil: int, half: int, surface: int, sub: int,
+		beds: Vector3, geo_ids: PackedInt32Array, half_of: PackedInt32Array) -> int:
+	if y == 0:
+		return VoxelDefs.BEDROCK
+	if y > h:
+		return VoxelDefs.WATER
+	if y > h - soil:
+		return (half if half != 0 else surface) if y == h else sub
+	var m := Geology.rock(x, y, z, sd, beds, geo_ids, h)
+	if y == h and half == ROCK_HALF and half_of[m] != 0:
+		m = half_of[m]
+	return m
 
 
 ## The ground gen_block's block is made of: a half-height top gives its full
