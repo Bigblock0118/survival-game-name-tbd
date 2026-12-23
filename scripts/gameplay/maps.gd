@@ -348,7 +348,7 @@ static func marking_tool(a: GameAuthority, pid: int, item_id: String) -> String:
 static func needs_text(item_id: String) -> String:
 	var needs: Array = tier_cfg(item_id).get("needs", [])
 	if needs.has("knap"):
-		return "a hammerstone to peck it or a sharp flake to scratch it"
+		return "a hammerstone to chip it or a sharp flake to scratch it"
 	return "a sharp edge to cut the marks (a flake, stone knife or hand axe)"
 
 
@@ -499,7 +499,7 @@ static func add_sign(a: GameAuthority, pid: int, addr: String, idx: int, x: floa
 		signs.append(sg)
 	pg["signs"] = signs
 	a.inventory_changed.emit(pid)
-	a.feedback.emit(pid, "You %s a %s sign onto the %s%s." % ["daub" if Paint.is_paint(mtool) else ("peck" if ToolDefs.tool_data(mtool).has("knap") and not ToolDefs.tool_data(mtool).has("carve") else "scratch"),
+	a.feedback.emit(pid, "You %s a %s sign onto the %s%s." % ["daub" if Paint.is_paint(mtool) else ("chip" if ToolDefs.tool_data(mtool).has("knap") and not ToolDefs.tool_data(mtool).has("carve") else "scratch"),
 		MapSigns.sign_name(icon).to_lower(), ItemDefs.item_name(item).to_lower(), (": " + str(sg["name"])) if str(sg["name"]) != "" else ""])
 	return {"ok": true, "action": "map_sign", "index": idx if idx >= 0 else signs.size() - 1}
 

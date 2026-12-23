@@ -300,7 +300,7 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	var text := ""
 	match fired:
 		"lime":
-			text = "You lift out a lump of quicklime: white, light and crumbly. Keep it dry; stirred into water it slakes into lime putty."
+			text = "You lift out a lump of quicklime: white, light and crumbly. Keep it dry; stirred into water it bubbles hot into lime putty."
 			Journal.made(a, pid, str(cfg()["lime_makes"]))
 		"fired":
 			text = "You lift the %s out of the kiln: it rings when tapped." % ItemDefs.item_name(got[0]["item"]).to_lower()

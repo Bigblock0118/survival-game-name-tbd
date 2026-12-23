@@ -65,3 +65,4 @@ A building piece or roof covering in hand answers the right-click line from the 
 Whatever answers, the right-click line ends with what C is set to for the held item, such as "(C: flush)", "(C: rafter 1:1)", "(C: level beam)", "(C: 1:1 pitch)", "(C: fitted)" or the paint mark (Block, question 2104, 2026-12-22).
 `Main._target_info` passes `Player.c_settings()` to `HintCtx.look`, and `RmbHints.action` adds it through `CKeyHints.add_to`; `CKeyHints.text` follows the order of `Player._cycle_pitch`, so a new meaning of C goes in both.
 See `docs/design/walls-and-openings.md`.
+- Key badges: helpers name the mouse buttons "LMB" and "RMB" ("Hold LMB", "Shift+RMB"), and the HUD spells them out when it draws the badge (`UiStyle.key_words`: "Hold left click", "Right-click"; Block, question 2704, 2026-12-23), so the golden file and the checks that compare badges keep the short names.

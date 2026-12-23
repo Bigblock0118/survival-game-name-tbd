@@ -63,7 +63,7 @@ static func knead_temper(a: GameAuthority, pid: int, e: Dictionary) -> void:
 		var fl0: Array = e.get("flags", [])
 		fl0.append(flag)
 		e["flags"] = fl0
-		a.feedback.emit(pid, "The grog is already kneaded through the fireclay: it needs no other filler.")
+		a.feedback.emit(pid, "The crushed pottery is already kneaded through the fireclay: it needs no other filler.")
 		return
 	var inv := a.inventory(pid)
 	for t in cfg().get("tempers", []):
@@ -81,7 +81,7 @@ static func knead_temper(a: GameAuthority, pid: int, e: Dictionary) -> void:
 		a.inventory_changed.emit(pid)
 		a.feedback.emit(pid, "You knead %s into the clay as filler, so it stands the heat of the firing better." % temper_name(str(t["flag"])))
 		return
-	a.feedback.emit(pid, "You have no filler (grog, a mussel shell, sand or cut grass): clay without filler often cracks in the firing.")
+	a.feedback.emit(pid, "You have no filler (crushed pottery, a mussel shell, sand or cut grass): clay without filler often cracks in the firing.")
 
 
 ## Bodies that carry their own temper: a piece coiled from one gets the flag
@@ -159,7 +159,7 @@ static func temper_of(st: Dictionary) -> Dictionary:
 
 
 static func temper_name(flag: String) -> String:
-	return {"temper_grog": "grog", "temper_shell": "crushed mussel shell", "temper_sand": "sand", "temper_grass": "chopped grass",
+	return {"temper_grog": "crushed pottery", "temper_shell": "crushed mussel shell", "temper_sand": "sand", "temper_grass": "chopped grass",
 		"temper_chaff": "chaff", "temper_straw": "chopped straw"}.get(flag, "temper")
 
 
@@ -567,7 +567,7 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 				text = "You lift out the %s: it rings clear when tapped, fired hard in a hot fire." % ItemDefs.item_name(got[0]["item"]).to_lower()
 			Journal.made(a, pid, str(got[0]["item"]))
 		"cracked":
-			text = "The %s cracked in the fire: you pick out %d potsherds. Ground in a mortar they make grog, the best filler." % [nm, int(got[0]["count"])]
+			text = "The %s cracked in the fire: you pick out %d potsherds. Ground in a mortar they make crushed pottery, the best filler." % [nm, int(got[0]["count"])]
 		_:
 			text = "You take the %s back out, unfired." % nm if float(p["heat_h"]) <= 0.0 else \
 				"You take the %s out half-fired: set it back in and give it a longer fire." % nm

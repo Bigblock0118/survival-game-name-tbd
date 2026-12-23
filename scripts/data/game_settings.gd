@@ -30,8 +30,8 @@ const OPTIONS := [
 	["graphics", "preset", 1, "choice", [0, 1, 2, -1], "Preset"],
 	["graphics", "view_m", 160, "range", [64, 400, 16], "View distance"],
 	["graphics", "grass_m", 92, "range", [0, 256, 2], "Grass distance"],   # how far tall grass is drawn (Block, question 1274; 128 m added by Kyle, 2026-12-21, out to 256 m for fast cards and a slider instead of a drop-down, Kyle, 2026-12-22 and 23; under TallGrassView.MIN_REACH_M it snaps to Off or 24 m, _fit; TallGrassView.reach_for)
-	["graphics", "grass_detail_m", 12, "choice", [6, 12], "Full grass detail to"],   # where near grass hands over to its lighter copies (Low 6 m; Block, question 1711; TallGrassView.bands_for)
-	["graphics", "tree_m", 60, "choice", [30, 45, 60], "Tree detail distance"],   # where built trees hand over to their far view (Block, question 1612; EntityViews.set_tree_distance)
+	["graphics", "grass_detail_m", 12, "choice", [6, 12], "Full grass detail distance"],   # where near grass hands over to its lighter copies (Low 6 m; Block, question 1711; TallGrassView.bands_for)
+	["graphics", "tree_m", 60, "choice", [30, 45, 60], "Full tree detail distance"],   # where built trees hand over to their far view (Block, question 1612; EntityViews.set_tree_distance)
 	["graphics", "shadows", true, "bool", [], "Shadows"],
 	["graphics", "shadow_m", 60, "range", [20, 160, 10], "Shadow distance"],
 	["graphics", "msaa", 2, "choice", [0, 2, 4, 8], "Anti-aliasing"],
@@ -44,7 +44,7 @@ const OPTIONS := [
 	["graphics", "fov", 75, "range", [60, 100, 5], "Field of view"],
 	["graphics", "window", "windowed", "choice", ["windowed", "fullscreen", "borderless"], "Window"],
 	["graphics", "vsync", true, "bool", [], "V-Sync"],
-	["graphics", "frame_target", 60, "choice", [30, 45, 60, 90, 120, 144], "Frame target for loading"],   # the frame rate new land, models and grass fill up to when there is no frame limit (Block, question 903; FrameBudget.target_us)
+	["graphics", "frame_target", 60, "choice", [30, 45, 60, 90, 120, 144], "Loading speed (frame rate kept while loading)"],   # the frame rate new land, models and grass fill up to when there is no frame limit (Block, question 903; FrameBudget.target_us)
 	["graphics", "max_fps", 0, "choice", [0, 30, 60, 90, 120, 144, 165, 240], "Frame limit"],
 	["sound", "master", 80, "range", [0, 100, 5], "Master volume"],
 	["sound", "effects", 100, "range", [0, 100, 5], "Effects"],
@@ -57,7 +57,7 @@ const OPTIONS := [
 	["accessibility", "mouse_sens", 100, "range", [20, 300, 10], "Mouse sensitivity"],
 	["accessibility", "invert_y", false, "bool", [], "Invert mouse Y"],
 	["accessibility", "captions", false, "bool", [], "Sound captions"],
-	["accessibility", "message_s", 100, "range", [50, 300, 25], "Message time"],
+	["accessibility", "message_s", 100, "range", [50, 300, 25], "Message time on screen"],
 	["accessibility", "hud_auto", true, "bool", [], "Bigger HUD on big screens"],
 	["accessibility", "hud_width", "full", "choice", ["full", "21:9", "16:9"], "HUD width"],
 	["accessibility", "text_size", 100, "range", [75, 150, 5], "Text size"],
@@ -65,6 +65,30 @@ const OPTIONS := [
 	["gameplay", "start_tips", true, "bool", [], "Tips at the start"],
 	["gameplay", "hints", true, "bool", [], "Next-step hints"],
 ]
+
+## One line on what a graphics option does, shown as its tooltip in the
+## options menu (Block, question 2708, 2026-12-23).
+const TIPS := {
+	"graphics/preset": "Sets every graphics option at once: Low for older computers, High for strong graphics cards",
+	"graphics/view_m": "How far the land is drawn (further costs speed)",
+	"graphics/grass_m": "How far tall grass is drawn (further costs speed)",
+	"graphics/grass_detail_m": "How far grass keeps every blade before it thins out",
+	"graphics/tree_m": "How far trees are drawn in full before they turn into simpler far trees",
+	"graphics/shadows": "Shadows from the sun and moon (costs speed)",
+	"graphics/shadow_m": "How far sun shadows reach (further costs speed)",
+	"graphics/msaa": "Smooths jagged edges (higher costs speed)",
+	"graphics/render_scale": "Draws fewer pixels and stretches them to fit the screen (lower is faster but blurrier)",
+	"graphics/ssao": "Darker corners and creases where things meet (costs speed)",
+	"graphics/bloom": "A soft glow round bright things such as fire and the sun",
+	"graphics/light_shadows": "Torches and fires cast shadows too (costs speed)",
+	"graphics/night_brightness": "How dark nights are (lower is darker and more real)",
+	"graphics/eye_adaptation": "Your eyes slowly get used to the dark and to bright light",
+	"graphics/fov": "How wide you see",
+	"graphics/vsync": "Waits for the screen so pictures don't tear across (can add a little delay)",
+	"graphics/frame_target": "While new land and trees load, the game keeps at least this frame rate; lower loads faster",
+	"graphics/max_fps": "The most frames a second the game draws (lower saves power and heat)",
+}
+
 
 ## Audio buses made at startup (under Master): effects (swings, hits),
 ## footsteps (their own slider; question 1301, decided by Block), ambient,

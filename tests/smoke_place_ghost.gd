@@ -221,7 +221,7 @@ static func _level_beams(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> 
 	t.check(fp["kind"] == "beam" and fp["ok"] and (fp["blocks"] as Array).size() == 3,
 		"with the pitch fixed at 1:1 a run ended level is still a level beam (%s)" % str(fp["why"]))
 	var cs := {"beam_pitch": "1_1"}
-	t.check(CKeyHints.text("hewn_beam", cs) == "rafter 1:1" and CKeyHints.text("hewn_beam", {"beam_pitch": ""}) == "level beam"
+	t.check(CKeyHints.text("hewn_beam", cs) == "rafter, even (1:1)" and CKeyHints.text("hewn_beam", {"beam_pitch": ""}) == "level beam"
 		and CKeyHints.text("rafter", {"beam_pitch": ""}) == "pitch automatic" and CKeyHints.text("stick", cs) == "",
 		"C's setting reads as a rafter pitch or a level beam, and nothing for items C doesn't set")
 	var ctx := HintCtx.new()
