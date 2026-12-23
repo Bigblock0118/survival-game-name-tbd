@@ -13,6 +13,9 @@ When a branch changes this system, it updates this file in the same pull request
   The landing place sent is used only when it is within 4 m of where the host last heard the player was.
 - **How high it counts:** each kilogram carried over `load_free_kg` (10 kg) adds `load_per_kg` (0.6%) to the height (the plan's "by height and load"), and the water you land in takes `water_m_per_m` (6 m) of fall off for each metre of depth, at most `water_max_m` (18 m): two metres of water take a 10 m fall entirely, a very high fall into a lake still hurts.
   The water is the whole column under the landing, its top down to its bed (`FallDamage.water_below`).
+- **Soft landings (Block, question 3292):** the host reads lying snow at the landing (1 m of effective fall per 30 cm, capped at 1 m), or bedding, bough or thatch roof/cap collision surfaces under the feet (0.5 m).
+  These are initial tuning values in `data/survival.json`; the strongest cushion counts once, not added to water or other soft surfaces.
+  Both damage and sprain duration use the reduced height, and the landing message names the cushion.
 - **Harm:** `harm_m`, a table of [height it counts as, health lost] read between its rows and on past the last: nothing up to 3 m (walking off three blocks, jumping off one and a half), about 8 at 4 m, 27 at 6 m, 48 at 8 m, 70 at 10 m and 100 (death from full health) at about 13 m.
   A fall that takes the last of your health kills at once, cause "fall" ("You died of a fall", with its own tip on the death screen).
   Otherwise the player is told "Hurt by a fall of 6.0 m (health 73)." (lengths through `Units`), and the hurt look (red flash, flinch, thud; `HurtEffects`) plays as for any quick harm.
@@ -26,4 +29,4 @@ When a branch changes this system, it updates this file in the same pull request
 - **Landing:** the landing thud is the footsteps' landing sound (`Footsteps`, louder and lower the further the fall), and the view dips by `dip_per_m` for each metre over half the report height, at most `dip_max_m` (0.4 m), and rises back (`FallDamage.dip_m`).
 - Numbers in `data/survival.json` "falls", checked at startup (`FallDamage.validate`); field guide page "Falls and sprains" (Survival chapter).
 - Checks in `tests/smoke_fall_damage.gd`.
-- Not built yet: snow, bedding or boughs softening a fall (question 3292), animals falling and herds driven over an edge (question 3293, decided by Block: a step after falls have been played), broken bones.
+- Not built yet: animals falling and herds driven over an edge (question 3293, decided by Block: a step after falls have been played), broken bones.

@@ -70,10 +70,13 @@ static func run(t, site: Vector3i) -> void:
 	var d := Snow.lying_cm(w, feet, deep)
 	t.check(d > 0.0, "snow lies on open ground (%s)" % Units.small(d))
 	if d > 0.0:
+		var cushion := FallDamage.soft_landing(w, feet, deep)
+		t.check(cushion["kind"] == "snow" and is_equal_approx(float(cushion["m"]), minf(d * float(FallDamage.cfg()["snow_m_per_cm"]), float(FallDamage.cfg()["snow_max_m"]))), "snow on open ground softens a fall according to depth")
 		t.check(Snow.walk_mult(w, feet, deep) < 1.0, "snow slows walking (x%.2f)" % Snow.walk_mult(w, feet, deep))
 		var roof := Vector3i(site.x, site.y + 4, site.z)
 		var old_roof := w.get_block(roof.x, roof.y, roof.z)
 		w.set_block(roof.x, roof.y, roof.z, VoxelDefs.GRANITE)
+		t.check(float(FallDamage.soft_landing(w, feet, deep)["m"]) == 0.0, "no snow cushion under cover")
 		t.check(Snow.lying_cm(w, feet, deep) == 0.0 and Snow.walk_mult(w, feet, deep) == 1.0, "no snow lies under cover")
 		t.check(SnowView.cover_height(w, site.x, site.z) >= float(roof.y + 1) - 0.01,
 			"the snow view's cover map sees the roof over the column")
