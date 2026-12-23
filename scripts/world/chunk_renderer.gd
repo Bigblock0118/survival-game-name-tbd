@@ -219,18 +219,29 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 	# The sea near this column (Basins.seas_for; empty inland): its water
 	# takes no ice (alpha 0), or the sea's own by the shore in the far north
 	# (alpha half; Sea.open_at_dist, question 2455).
+	# One look at the column's middle settles most columns (all land, or all
+	# open sea); only those on a shore line ask cell by cell.
 	var seas := Basins.seas_for(Rect2(cx * 16, cz * 16, 16, 16), world.world_seed, 0.0)
+	var whole := 255
+	var by_cell := false
+	if not seas.is_empty():
+		var mid_d := Basins.sea_dist(seas, cx * 16 + 8.0, cz * 16 + 8.0, world.world_seed)
+		var edge := float(Snow.cfg().get("sea_ice_shore_m", 40.0))
+		if mid_d < -(edge + 32.0):
+			whole = 0
+		elif mid_d < 32.0:
+			by_cell = true
 	for lz in 16:
 		for lx in 16:
 			var ci := lx + lz * 16
 			var f := fl[ci]
 			var k := (x0 + lx) + (z0 + lz) * w
 			var bi := k * 4
-			_fj_bytes[bi + 3] = 255
-			if not seas.is_empty():
+			_fj_bytes[bi + 3] = whole
+			if by_cell:
 				var sdist := Basins.sea_dist(seas, cx * 16 + lx + 0.5, cz * 16 + lz + 0.5, world.world_seed)
 				if sdist < 0.0:
-					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(sdist, cz * 16 + lz + 0.5) else 128
+					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(sdist, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
 			_fj_bytes[bi] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 			_fj_bytes[bi + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 			_fj_bytes[bi + 2] = 0

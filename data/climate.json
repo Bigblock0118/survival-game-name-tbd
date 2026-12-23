@@ -193,6 +193,7 @@
 		"sea_freeze_c": -1.9,
 		"sea_ice_lat_deg": 15.0,
 		"sea_ice_shore_m": 40.0,
+		"sea_ice_share": 0.5,
 		"frozen_ground_cm": 3.0,
 		"trap_wear_per_frozen_h": 0.15,
 		"trap_wear_max": 30.0

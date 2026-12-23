@@ -94,7 +94,11 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.0;
 	ROUGHNESS = 0.12;
 	SPECULAR = 0.3;
-	vec4 fm = texture(flow, (world_pos.xz - flow_origin) / world_size);
+	vec2 flow_uv = (world_pos.xz - flow_origin) / world_size;
+	vec4 fm = texture(flow, flow_uv);
+	// Outside the flow map (a new one is still being made after a long
+	// jump) nothing is known of the water: no ice is drawn there.
+	float in_map = step(0.0, min(min(flow_uv.x, flow_uv.y), min(1.0 - flow_uv.x, 1.0 - flow_uv.y)));
 	vec2 f = (fm.rg - 0.5) * 2.0 * flow_max;
 	float speed = length(f);
 	if (world_normal.y > 0.5) {
@@ -160,7 +164,7 @@ void fragment() {
 		// and snow-covered from ice_walk_cm.
 		// (the flow map's alpha: 1 fresh water, a half sea that can freeze,
 		// with its own ice, 0 sea that stays open: Sea.open_at_dist)
-		float ice = (fm.a > 0.75 ? ice_cm : (fm.a > 0.25 ? sea_ice_cm : 0.0)) * max(0.0, 1.0 - speed / ice_open_mps);
+		float ice = (fm.a > 0.75 ? ice_cm : (fm.a > 0.25 ? sea_ice_cm : 0.0)) * max(0.0, 1.0 - speed / ice_open_mps) * in_map;
 		if (ice > 0.3) {
 			float k = clamp(ice / ice_walk_cm, 0.0, 1.0);
 			vec3 ice_col = mix(vec3(0.55, 0.66, 0.72), vec3(0.78, 0.84, 0.88), k);

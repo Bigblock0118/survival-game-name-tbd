@@ -39,8 +39,13 @@ static func still_cm(hours: float, lat := 0.0) -> float:
 ## Ice on still sea water at a time and latitude (cm), where the sea can
 ## freeze at all (Sea.open_at_dist): it starts at data/climate.json winter
 ## "sea_freeze_c", slowly, and grows faster the colder it gets.
+## Only in winter (Kyle, 2026-12-23): it comes and goes over the season's
+## first and last tenth, so no sea ice is left in spring.
 static func sea_cm(hours: float, lat := 0.0) -> float:
-	return Snow.value(hours, lat, "sea_ice")
+	if Climate.is_fixed() or Calendar.season(hours) != "winter":
+		return 0.0
+	var f := Calendar.season_frac(hours)
+	return Snow.value(hours, lat, "sea_ice") * smoothstep(0.0, 0.1, f) * (1.0 - smoothstep(0.9, 1.0, f))
 
 
 ## Ice on the water in column (x, z) (cm): thinner where it runs.
@@ -55,7 +60,7 @@ static func thick_cm(world: VoxelWorld, x: int, z: int, hours: float) -> float:
 	# north, and there its ice is salt water's (Snow's "sea_ice").
 	var sdist := Basins.sea_dist_at(x + 0.5, z + 0.5, world.world_seed) if world != null else 1.0
 	if sdist < 0.0:
-		if Sea.open_at_dist(sdist, z + 0.5):
+		if Sea.open_at_dist(sdist, z + 0.5, x + 0.5):
 			return 0.0
 		cm = sea_cm(hours, lat)
 	var speed := world.flow_at(x, z).length() if world != null else 0.0

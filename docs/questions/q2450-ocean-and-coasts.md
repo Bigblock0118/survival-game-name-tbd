@@ -31,6 +31,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Found in Kyle's first try of the test build (2026-12-23): a new world starts in early spring, the whole sea was frozen and could be walked on ("the sea is solid, I can't swim in it").
       **Answered by Kyle (2026-12-23, on a card): (b), only in the far north, by the shore.**
       Kyle added (2026-12-23): the open sea must never freeze right over, and where sea ice forms it uses salt water's real freezing point (about -1.9 degrees), slowly just below it and faster the colder it gets (`Snow`'s `sea_ice`, `data/climate.json` winter `sea_freeze_c`).
+      Kyle again (2026-12-23): "only a chance for parts to freeze in the winter": built as winter only, and only patches of the far north's shore strip.
       Built: open sea everywhere but within 40 m of the shore from 15 degrees north (`Sea.open_at_dist`; `data/climate.json` winter `sea_ice_lat_deg`, `sea_ice_shore_m`); no ice holds or is drawn on open sea.
 
 2456. **How are tides built, and when?** Kyle answered question 2505 (2026-12-23): tides in the simple form, the sea one surface that rises and falls on the game clock, tied to the moon's cycle (`SkyLight.moon_phase` already runs one cycle a month).

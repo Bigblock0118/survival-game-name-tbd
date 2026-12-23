@@ -188,7 +188,17 @@ static func run(t) -> void:
 			sea_over += 1
 		sea_max = maxf(sea_max, sc)
 		fresh_max = maxf(fresh_max, fc)
+	var out_of_winter := 0
+	for day in range(0, int(Calendar.year_days())):
+		if Calendar.season(day * 24.0 + 6.0) != "winter" and Ice.sea_cm(day * 24.0 + 6.0, 20.0) > 0.0:
+			out_of_winter += 1
 	Climate.set_fixed(was_fixed)
+	t.check(out_of_winter == 0, "sea ice is there only in winter")
+	var frz := 0
+	for i in range(0, 400):
+		if not Sea.open_at_dist(-10.0, north_z, 3000.0 + i * 5.0):
+			frz += 1
+	t.check(frz > 100 and frz < 300, "and only along parts of the far north's shore (%d of 400 places)" % frz)
 	t.check(first_fresh >= 0 and first_sea >= first_fresh and sea_max > 0.0 and sea_max < fresh_max and sea_over == 0,
 		"in the far north sea water freezes later and thinner than fresh water (first ice day %d and %d, thickest %.1f and %.1f cm)" % [first_fresh, first_sea, fresh_max, sea_max])
 	# The tide (Kyle, questions 2505 and 2456): 1 m at full and new moon, half that at the half moons, twice a day.
