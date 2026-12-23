@@ -929,6 +929,14 @@ func _test_quality() -> void:
 		"rotting pine haft + bad work: %s %d vs default %s %d" % [Quality.tier(poor["q"]), roundi(poor["q"]), Quality.tier(good["q"]), roundi(good["q"])])
 	var lines := Quality.describe(poor)
 	check(lines.size() >= 5 and "\n".join(lines).to_lower().contains("rotting"), "inspect text explains parts, cap and modifiers (%d lines)" % lines.size())
+	var axe := Quality.make_stack("hafted_stone_axe", 1, [{"material": "flint", "condition": "sound"}, {"material": "oak", "condition": "seasoned"}, {"material": "sinew", "condition": "retted"}])
+	var made := Quality.made_from(axe)
+	check(made == "Made from: flint head, oak haft, sinew binding" and Quality.describe(axe).has(made), "inspect shows the actual stone, haft and binding, not the recipe defaults")
+	var bronze := Quality.make_stack("copper_axe", 1, [{"material": "bronze", "condition": "work_hardened"}])
+	check(Quality.made_from(bronze).begins_with("Made from: bronze head") and not Quality.made_from(bronze).contains("malachite"), "a bronze tool shows bronze without inventing its ore origin")
+	check(Quality.made_from(Quality.make_stack("hammerstone")) == "Made from: granite", "a single-part tool names the material alone")
+	check(Quality.made_from(Quality.make_stack("arrow")).is_empty() and Quality.made_from(Quality.make_stack("haft")).is_empty(), "stock, parts and ammo do not gain tool summary lines")
+	check(Quality.made_from({"item": "copper_axe", "state": {}}).is_empty(), "an item without recorded parts does not invent a material")
 	report["default_tool_quality"] = {}
 	for id in GameData.items():
 		if ToolDefs.is_tool_item(id):
