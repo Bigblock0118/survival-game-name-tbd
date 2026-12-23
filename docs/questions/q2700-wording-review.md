@@ -27,7 +27,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Key badges read "Hold LMB" and "RMB" (63 lines); speeds and quality read as multipliers ("slowed x0.85", "Process modifiers x0.92 (clamped from x0.55)"); roof and rafter pitch reads "1:2, 1:1 or 2:1" with no word for which is steep; the HUD's shelter tooltip says "Structure class" and "tier".
       Options: (a) **spell the keys out ("Hold left click"), show percentages ("85% speed"), add low, even and steep to the pitch, and reword the tooltip** (recommended); (b) the same, but keep LMB and RMB and explain them once in F1 and the guide; (c) leave them.
 
-2705. **Units written into guide text?**
+2705. **Units written into guide text?** Answered (Block, 2026-12-23): (a), the existing unit tags, and the litre and horsepower lines reworded without a number.
       Eleven guide lines write metres, litres or kilometres as words, one writes "0.15 L" and one "about four horsepower", so the US setting doesn't apply to them (the `Units` rule in `CLAUDE.md`).
       Options: (a) **use the existing `{m:}` and `{cm:}` tags, and reword the litre and horsepower lines without a number** (recommended: no code change); (b) the same, but add `{l:}` and `{w:}` tags to `GuideBook` (a small change in `guide_book.gd`) to keep those numbers; (c) leave them.
 
@@ -35,11 +35,11 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Two lines still say "later in M4.1", the dried cattail root says "Later it can be ground into flour", rotten food "will go into compost later", "Starving to death sends you back to the start" (camps exist now), and pyrite and ochre lie at "the limestone hill" (there are many outcrops).
       Options: (a) **fix them all as the report lists** (recommended: they describe the game as it was); (b) leave them.
 
-2707. **Co-op network words?**
+2707. **Co-op network words?** Answered (Block, 2026-12-23): (a), plain words first, one guide line on public IP and port forwarding, Tailscale named as a free private network app.
       "Open the port on my router (UPnP)", public IP, UDP port, forwarding, firewall and "use Tailscale".
       Options: (a) **put the plain words first ("Let my router open the way in for players (UPnP)"), add one guide line on what a public IP and port forwarding are, and call Tailscale "a free private network app such as Tailscale"** (recommended: players have to match these words to their router, so they stay, explained); (b) only add the guide line; (c) leave them.
 
-2708. **Options and HUD labels?**
+2708. **Options and HUD labels?** Answered (Block, 2026-12-23): (a), a tooltip for each graphics option, hard labels reworded, "MSAA" and "F6 debug" off the screen (the F6 menu itself stays, listed in F1), "Field guide".
       Graphics options such as Ambient occlusion, V-Sync, Render scale and Eye adaptation have no explanation; "Frame target for loading" and "Full grass detail to" are hard to read; anti-aliasing shows "2x MSAA"; the HUD key line advertises "F6 debug" (the item-spawning panel); the guide window is titled "Field Guide" while everything else says "field guide"; the co-op panel says "Co-op (playtest)".
       Options: (a) **add a one-line tooltip to each graphics option (a small change in `options_panel.gd` and `game_settings.gd`), reword the hard labels, drop "MSAA" and "F6 debug" from what is shown, and write "Field guide"** (recommended); (b) the same but keep "F6 debug" in the HUD line while the game is in playtest; (c) leave them.
 

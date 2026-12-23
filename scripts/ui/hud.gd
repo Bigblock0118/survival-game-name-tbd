@@ -320,7 +320,7 @@ func _build_clock() -> void:
 	_shelter = _label(box, 13, false)
 	_shelter.tooltip_text = "How sheltered you are here (Tab shows what would make it better)"
 	var hint := _label(box, 12, false)
-	hint.text = "F1 controls   Tab inventory   G field guide   F6 debug"
+	hint.text = "F1 controls   Tab inventory   G field guide"
 	hint.modulate = Color(1, 1, 1, 0.6)
 
 

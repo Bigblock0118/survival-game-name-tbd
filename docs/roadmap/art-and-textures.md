@@ -296,4 +296,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   **Decided (Block, 2026-12-23, question 2701):** one name for one thing, with the bark container item renamed "Bark pot".
   **Decided (Block, 2026-12-23, question 2703):** the machine and building words (breastshot, helve, battens, "flush" and the rest) stay as they are.
   **Decided (Block, 2026-12-23, question 2704):** keys spelled out ("Hold left click", "Right click"), percentages instead of multipliers, pitch named low, even or steep.
+  **Decided (Block, 2026-12-23, question 2705):** guide distances use the unit tags so the US setting applies, and lines with litres or horsepower are reworded without a number.
   **Decided (Block, 2026-12-23, question 2706):** guide lines that describe the game as it was ("later in M4.1", flour later, sent back to the start, the one limestone hill) are brought up to date.
+  **Decided (Block, 2026-12-23, question 2707):** the co-op network words stay but come after plain words ("Let my router open the way in for players (UPnP)"), with one guide line on public IP and port forwarding.
+  **Decided (Block, 2026-12-23, question 2708):** every graphics option has a one-line tooltip, the hard option labels are reworded, and "MSAA" and "F6 debug" are no longer shown (F6 still opens the debug menu, listed in F1).
