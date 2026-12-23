@@ -496,6 +496,7 @@ func _steps() -> Array:
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
 		["smoke_coop_workpieces", func() -> void: load("res://tests/smoke_coop_workpieces.gd").run(self, _find_flat_site(390, 140))],
 		["smoke_coop_sync", func() -> void: load("res://tests/smoke_coop_sync.gd").run(self)],
+		["smoke_no_free_items", func() -> void: load("res://tests/smoke_no_free_items.gd").run(self, _find_flat_site(150, 390))],
 		["smoke_piece_stacks", func() -> void: load("res://tests/smoke_piece_stacks.gd").run(self, _find_flat_site(150, 390))],
 		["smoke_join_help", func() -> void: load("res://tests/smoke_join_help.gd").run(self)],
 		["smoke_coop_joining", func() -> void: load("res://tests/smoke_coop_joining.gd").run(self)],
