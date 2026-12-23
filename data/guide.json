@@ -197,6 +197,7 @@
 						"{img:weaving}",
 						"The row you are working is framed in gold, and each crossing still to weave in it shows the pattern: a gold bar across the stake means the weft passes [b]over[/b] it (left click), a blue mark along the stake means [b]under[/b] (right click). The crossing you aim at is boxed in the colour it wants. One click weaves one crossing, and each takes a moment.",
 						"A wrong crossing is a mistake and lowers the quality. Too many and the weave falls apart: you unpick it and get your materials back. Abandoning a weave also gives back everything it used.",
+						"If you spend some of the remaining materials after starting, gather them again and resume from the same crossing.",
 						"Woven things: {recipe:fish_trap}, {recipe:fishing_net}, {recipe:woven_mat}, {recipe:withy_pack_basket}, {recipe:grass_basket}, {recipe:storage_basket}."
 					]
 				},
