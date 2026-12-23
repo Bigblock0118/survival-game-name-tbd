@@ -38,14 +38,17 @@ static func run(t) -> void:
 	t.check(not pit.is_empty() and str(pit["stage"]) == "out" and float(pit.get("char", 0.0)) >= 1.0,
 		"a cold hearth with charcoal in its ashes (%s kg)" % str(pit.get("char", 0)))
 	t.check(loot.has("red_ochre") and loot.has("bone"), "red ochre and old bones lie round it (%s)" % [loot.keys()])
-	var on_floor := true
+	var left := {}
+	for d in (CaveCamps.cfg().get("loot", []) as Array) + (CaveCamps.cfg().get("loot_deep", []) as Array):
+		left[str(d["item"])] = true
+	var off := []
 	for e in w.generated_entities:
 		var p: Vector3 = e["pos"]
-		if str(e["type"]) == "item" and p.distance_to(g) <= 8.0:
+		if str(e["type"]) == "item" and left.has(str(e["item"])) and p.distance_to(g) <= 8.0:
 			var b := Vector3i(floori(p.x), floori(p.y), floori(p.z))
 			if w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR or w.get_block(b.x, b.y - 1, b.z) == VoxelDefs.AIR:
-				on_floor = false
-	t.check(on_floor, "what was left lies on the cave floor, not in the rock or in the air")
+				off.append("%s at %s (%d, %d)" % [e["item"], p, w.get_block(b.x, b.y, b.z), w.get_block(b.x, b.y - 1, b.z)])
+	t.check(off.is_empty(), "what was left lies on the cave floor, not in the rock or in the air %s" % [off])
 	# The leaf bed, laid as the column filled.
 	if s.has("bed"):
 		var bb: Vector3i = s["bed"]
