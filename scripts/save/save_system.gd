@@ -157,6 +157,8 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 	authority.from_save(data["authority"])
 	if not mirror:
 		Workpieces.drop_unknown(authority)   # a recipe that was taken out (question 1485)
+		WaterFlow.drain_stranded(world, saved.keys())   # slabs a drained dam pool left (2026-12-23)
+		world.take_edits()
 	if not unknown.is_empty():
 		push_warning("SaveSystem: blocks this game doesn't know were loaded as placeholders: %s" % ", ".join(unknown))
 	return {"ok": true, "unknown_blocks": unknown}

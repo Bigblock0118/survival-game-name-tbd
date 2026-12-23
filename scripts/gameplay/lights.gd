@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## - A torch (rolled bark, pitch, tallow: weak to strong) is lit by
 ##   right-clicking it onto a burning or glowing fire, or onto another lit
-##   torch or lamp set in the ground. It burns its `burn_h` game hours, held
+##   torch or lamp set in the ground, or set in the ground and lit with a fire
+##   starter and tinder (TorchLighting). It burns its `burn_h` game hours, held
 ##   in the hand, the off-hand or pushed into the ground (right-click the
 ##   ground with it). C snuffs a held one and keeps what is left, to relight
 ##   later. Going under water puts every carried light out. A lit torch
@@ -184,12 +185,12 @@ static func snuff(a: GameAuthority, pid: int) -> Dictionary:
 		if is_lit(a, st):
 			_light_off(a, st)
 			a.inventory_changed.emit(pid)
-			a.feedback.emit(pid, "You snuff the %s (%s left). Light it again at a fire." % [_name(st["item"]), Fires.game_time(hours_left(a, st))])
+			a.feedback.emit(pid, "You snuff the %s (%s left). Light it again at a fire, or set it in the ground and light it with a fire starter." % [_name(st["item"]), Fires.game_time(hours_left(a, st))])
 			return {"ok": true, "action": "snuff", "left_h": hours_left(a, st)}
 	for addr in [Inventory.selected_addr(inv), "offhand:0"]:
 		var st = Inventory.get_slot(inv, addr)
 		if st != null and is_light(str(st["item"])):
-			return a._fail(pid, "It isn't lit (%s left). Light it at a fire." % Fires.game_time(hours_left(a, st)))
+			return a._fail(pid, "It isn't lit (%s left). Light it at a fire, or set it in the ground and light it with a fire starter." % Fires.game_time(hours_left(a, st)))
 	return a._fail(pid, "")
 
 

@@ -63,6 +63,24 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Measured at six spots on High (headless count of what is sent, all round the player): at 92 m, 1,212 grass draw calls where there were 1,321 and 24.7 million triangles where there were 24.9; at 128 m, 1,290 draw calls and 25.9 million triangles, so 39% more reach for 2% fewer draw calls and 4% more triangles than 92 m cost before.
   Not measured on a real graphics card yet: Kyle's F10 run at 92 m and 128 m is owed.
   Open: the numbers and whether High should use 128 m (questions 1630 to 1632).
+- Grass distance out to 256 m for fast cards (asked for by Kyle, 2026-12-22: "for higher end cards we should make the grass spawn out farther").
+  The Grass distance option gained 160, 192 and 256 m (`MAX_DRAW_M` is 256 m); 92 m stays the default and the High preset's value, and no preset uses the new choices.
+  It is a slider since (Kyle, 2026-12-23: "lets add a slider to the settings for the grass ... make it apply at the end so it does not lag the whole time"): Off, then 24 to 256 m in 2 m steps (`GameSettings` `grass_m`, a "range"; under `GRASS_MIN_M`, 24 m, a value snaps to Off or 24 m in `_fit`), and like every graphics option it takes effect only on Apply or on leaving the menu, so dragging it doesn't make the grass find and drop columns at every step.
+  Past `THIN_M.y` (128 m) the distant tufts keep the `THIN_KEEP` share, so each step out adds a ring of tufts at a quarter of the stands.
+  The reach still stays `VIEW_MARGIN_M` inside the view distance (`reach_for`), so 192 m needs a 208 m view and 256 m a 272 m view; on Medium's 160 m view every choice past 128 m gives 144 m.
+  Measured headless at three spots on High (distant and detail-level MultiMeshes shown, their sent tufts times triangles, all round the player):
+
+  | Grass distance | Draw calls | Tufts sent | Triangles | Columns drawn |
+  |---|---|---|---|---|
+  | 92 m | 194 | 26,300 | 3.11 M | 140 |
+  | 128 m | 205 | 34,200 | 3.33 M | 240 |
+  | 160 m | 221 | 40,000 | 3.46 M | 360 |
+  | 192 m | 241 | 45,400 | 3.60 M | 507 |
+  | 256 m | 285 | 58,400 | 3.92 M | 877 |
+
+  The near grass is most of the triangles, so 256 m costs 26% more grass triangles and 47% more grass draw calls than 92 m, and about 90 MB more main memory for the columns kept.
+  Walking (the walk test on High, 4-core CI machine), the grass step took 2.0 ms a frame on average at 256 m against 1.3 ms at 92 m, its worst frame 15 ms against 7, and the test passed: going over every drawn column when the camera moves grows with the columns.
+  Not measured on a real graphics card yet (question 1634).
 - Sending less to the graphics card (asked for by Block, 2026-12-21: grass was the biggest triangle load in the census).
   Measured at six spots on a 160 m view: 1.25 million grass triangles were drawn, but 5.41 million (13.7 million vertices) were sent, because each detail level's MultiMesh held every tuft of its 16 m column and the shader folded away the tufts drawn at another level only after the card had worked on them.
   The distant tufts were 0.26 million of what was drawn, so a lighter far version would have saved little; grass casts no shadows, so there is no shadow pass to pay for.

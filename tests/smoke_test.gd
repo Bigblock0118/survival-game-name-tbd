@@ -448,6 +448,7 @@ func _steps() -> Array:
 		["smoke_copper_tools", func() -> void: load("res://tests/smoke_copper_tools.gd").run(self, _find_flat_site(350, 190))],
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
+		["smoke_material_advice", func() -> void: load("res://tests/smoke_material_advice.gd").run(self)],
 		["smoke_ground_items", func() -> void: load("res://tests/smoke_ground_items.gd").run(self)],
 		["smoke_item_pick", func() -> void: load("res://tests/smoke_item_pick.gd").run(self)],
 		["smoke_plant_room", func() -> void: load("res://tests/smoke_plant_room.gd").run(self)],
@@ -456,6 +457,7 @@ func _steps() -> Array:
 		["smoke_fire_embers", func() -> void: load("res://tests/smoke_fire_embers.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_fire_burns", func() -> void: load("res://tests/smoke_fire_burns.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_fire_upkeep", func() -> void: load("res://tests/smoke_fire_upkeep.gd").run(self, _find_flat_site(370, 150))],
+		["smoke_torch_lighting", func() -> void: load("res://tests/smoke_torch_lighting.gd").run(self, _find_flat_site(380, 140))],
 		["smoke_woodpile_bulk", func() -> void: load("res://tests/smoke_woodpile_bulk.gd").run(self, _find_flat_site(372, 156))],
 		["smoke_lightning", func() -> void: load("res://tests/smoke_lightning.gd").run(self, _find_flat_site(380, 180))],
 		["smoke_lightning_fires", func() -> void: load("res://tests/smoke_lightning.gd").run_fires(self, _find_flat_site(380, 180))],
@@ -526,6 +528,7 @@ func _steps() -> Array:
 		["smoke_review_two", func() -> void: load("res://tests/smoke_review_two.gd").run(self, _find_flat_site(420, 300))],
 		["smoke_review_answers", func() -> void: load("res://tests/smoke_review_answers.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_player_look", func() -> void: load("res://tests/smoke_player_look.gd").run(self)],
+		["smoke_character_look", func() -> void: load("res://tests/smoke_character_look.gd").run(self)],
 		["smoke_hitches", func() -> void: load("res://tests/smoke_hitches.gd").run(self, _find_flat_site(420, 300))],
 		["smoke_gen_fingerprint", func() -> void: load("res://tests/smoke_gen_fingerprint.gd").run(self)],
 	]
@@ -3859,7 +3862,7 @@ func _test_wear_slots() -> void:
 	check(ev.belt_slots_shown() == 0, "with no belt on, no belt loops show")
 	check(ev.totals().contains("Mobility") and ev.totals().contains("warmth"), "the equipment view shows the clothing totals (%s)" % ev.totals().replace("\n", " / "))
 	ev.refresh(Inventory.create(), "female")
-	check(ev.model() != null and str(ev.model().get_meta("body", "")) == "female" and ev.body_pick().selected == 1, "picking the female body redraws it")
+	check(ev.model() != null and str(ev.model().get_meta("body", "")) == "female", "the female body is drawn when it is the player's (chosen on the character creator)")
 	ev.free()
 	# The female body (Block, Q62): loincloth, bra and long hair, a little shorter.
 	var fem := PlayerModel.build({}, Callable(), "female")

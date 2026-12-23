@@ -651,7 +651,7 @@ static func _give_or_drop(a: GameAuthority, pid: int, st: Dictionary, pos: Vecto
 	var n := a.give_stack(pid, st)
 	if n < int(st["count"]):
 		var rest := st.duplicate(true)
-		rest["count"] = int(st["count"]) - n
+		Inventory.drop_front(rest, n)
 		return a._spawn_item(rest, pos)
 	return -1
 
