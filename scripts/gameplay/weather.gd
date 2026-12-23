@@ -59,7 +59,8 @@ static func noise(hours: float, period_h: float, layer: int) -> float:
 
 
 ## Where the weather is asked for (Block, question 203): {"x", "z" (metres),
-## "hill" 0-1 (the generator's hill share there), "lat" (degrees)}. Cheap:
+## "hill" 0-1 (the generator's hill share there), "lat" (degrees), "cool"
+## (degrees colder for the height, Climate.cool_at; question 3225)}. Cheap:
 ## one column lookup, nothing filled.
 static func place(world, pos: Vector3) -> Dictionary:
 	var hill := 0.0
@@ -67,7 +68,7 @@ static func place(world, pos: Vector3) -> Dictionary:
 		var s: Vector3i = world.soil_at(floori(pos.x), floori(pos.z))
 		if s.z > 0:
 			hill = float(s.z) / 255.0
-	var out := {"x": pos.x, "z": pos.z, "hill": hill, "lat": Climate.latitude_at(world, pos)}
+	var out := {"x": pos.x, "z": pos.z, "hill": hill, "lat": Climate.latitude_at(world, pos), "cool": Climate.cool_at(world, pos)}
 	out.merge(Wind.terrain(world, pos))   # the ground that turns the wind here (question 354)
 	return out
 
@@ -76,7 +77,7 @@ static func place(world, pos: Vector3) -> Dictionary:
 ## weather a whole latitude band gets on average (lying snow, Snow).
 static func place_lat(lat: float) -> Dictionary:
 	var z := float(WorldGenerator.TILT_SOUTH) * 0.5 - lat * 1000.0 / WorldGenerator.LAT_DEG_PER_KM
-	return {"x": 0.0, "z": z, "hill": 0.0, "lat": lat}
+	return {"x": 0.0, "z": z, "hill": 0.0, "lat": lat, "cool": 0.0}
 
 
 ## The game hours of the front (big systems and wind) and of the showers at a
@@ -183,7 +184,7 @@ static func _preset(hours: float, kind: String) -> Dictionary:
 ## "snow"), "air_c" and "name" ("Light rain, windy").
 static func report(hours: float, lat := 0.0, where: Dictionary = {}) -> Dictionary:
 	var w := at(hours, where).duplicate()
-	var air := Climate.air_c(hours, lat)
+	var air := Climate.air_c(hours, lat, float(where.get("cool", 0.0)))   # snow, not rain, up high
 	w["air_c"] = air
 	w["kind"] = "none"
 	if float(w["precip"]) > 0.0:

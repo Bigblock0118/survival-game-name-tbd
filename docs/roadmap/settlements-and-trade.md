@@ -130,7 +130,7 @@ Built in the slice:
   Worth is hours of work times quality; what they give is worth times their need for that kind (by season, less when they already hold plenty); their own goods cost 15% more.
 - **Goodwill:** giving more than you take builds it, credit uses it; up to half of what they ask can be covered by it; others get a quarter of each change (question 2266).
 - **Copper:** once any player has smelted or cast copper (the journal, or carrying a cake, bar or casting), bands have copper awls, beads, fishhooks and now and then a knife, as copper reached Stone Age peoples by trade.
-- Save version 54 (the sea took 52; sea life and bank slopes hold 53 and 55); co-op: records in the shared state, trades forwarded from clients; field guide page "People and trade".
+- Save version 57 (main is at 55; 53, 54 and 56 are held by other open pull requests); co-op: records in the shared state, trades forwarded from clients; field guide page "People and trade".
 
 Left for later steps (each with its age, as before):
 - Learning techniques from bands (step 2), farming villages (step 3), walking traders and smiths (step 4), towns and standard goods (step 5).

@@ -1370,6 +1370,9 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["latitude_deg", "declination_deg", "noon_hour"]:
 		if not lt["sun"].has(k):
 			errors.append("lighting.json sun: missing '%s'" % k)
+	var split_deg := float(lt["sun"].get("one_split_below_deg", 5.0))
+	if split_deg < 0.0 or split_deg > 90.0:
+		errors.append("lighting.json sun: one_split_below_deg must be 0 to 90")
 	if float(lt["moon"].get("cycle_days", 0.0)) <= 0.0:
 		errors.append("lighting.json moon: cycle_days must be above 0")
 	var keys: Array = lt["keys"]
@@ -1944,6 +1947,17 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 	for m in cave.get("motifs", []):
 		if typeof(m) != TYPE_DICTIONARY or str(m.get("id", "")) == "" or not str(m.get("page", "")).begins_with("entry:"):
 			errors.append("discovery.json: a cave_camps motif needs an id and an entry: page")
+	var sites: Dictionary = dc.get("old_sites", {})
+	for kind in OldSites.KINDS if not sites.is_empty() else []:
+		var kc: Dictionary = (sites.get("kinds", {}) as Dictionary).get(kind, {})
+		if kc.is_empty():
+			errors.append("discovery.json: old_sites needs a '%s' kind" % kind)
+			continue
+		for d in kc.get("loot", []):
+			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+				errors.append("discovery.json: old_sites '%s' loot names an unknown item" % kind)
+		if not str(kc.get("page", "")).begins_with("entry:") or str(kc.get("note", "")) == "" or str(kc.get("found", "")) == "":
+			errors.append("discovery.json: old_sites '%s' needs a note, found text and an entry: page" % kind)
 	var ids := {}
 	for th in dc.get("thoughts", []):
 		if typeof(th) != TYPE_DICTIONARY or not th.has("id") or str(th.get("text", "")) == "" or not th.has("on"):
@@ -1979,7 +1993,7 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 ## calendar, climate and weather code reads, and sane ranges.
 const CLIMATE_KEYS := {
 	"calendar": ["season_days", "months_per_season", "seasons", "season_names", "month_parts", "start_day", "solar_noon_h", "mean_day_h", "longest_day_h", "longest_day", "day_h_per_lat_deg"],
-	"temperature": ["mean_c", "amplitude_c", "warmest_day", "range_c", "range_season_c", "cloud_range_cut", "anomaly_c", "anomaly_period_h", "c_per_lat_deg", "amp_per_lat_deg"],
+	"temperature": ["mean_c", "amplitude_c", "warmest_day", "range_c", "range_season_c", "cloud_range_cut", "anomaly_c", "anomaly_period_h", "c_per_lat_deg", "amp_per_lat_deg", "cool_from_m", "c_per_m_up", "cool_max_c"],
 	"ground": ["mean_c", "amplitude_c", "lag_days"],
 	"weather": ["front_period_h", "spell_period_h", "front_share", "wind_period_h", "wet", "cloud_lead", "intensity_span", "snow_below_c", "wind_from_precip", "front_kmh", "band_m", "band_shift_h", "hill_wet", "lat_wet", "dry_start", "names"],
 	"effects": ["rain_wet_per_hour", "rain_wet_cap", "snow_wet_mult", "treated_rain_shed", "wind_chill_c", "shelter_wind", "fire_out_h", "small_fire_out_h", "fire_dry_per_hour", "light_out_intensity", "rain_dry_stop"],

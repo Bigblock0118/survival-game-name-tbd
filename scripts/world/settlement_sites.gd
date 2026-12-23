@@ -76,7 +76,9 @@ static func find_region(gen: WorldGenerator, r: Vector2i, trees: Array) -> Array
 	var sd: int = gen.seed + SALT
 	var rk := r.x * 1013 + r.y * 919
 	var out: Array = []
-	var others: Array = Camps.sites_of(gen.world) + sites_of(gen.world)
+	# Only this region's old camps and old work sites count, so a region comes
+	# out the same whichever regions were made before it.
+	var others: Array = _in_region(Camps.sites_of(gen.world), r) + _in_region(OldSites.sites_of(gen.world), r)
 	var tries := int(c.get("tries", 80))
 	var count := int(c.get("per_region", 1))
 	for i in count:
@@ -110,6 +112,15 @@ static func find_region(gen: WorldGenerator, r: Vector2i, trees: Array) -> Array
 			s["first"] = first
 			out.append(s)
 			break
+	return out
+
+
+static func _in_region(sites: Array, r: Vector2i) -> Array:
+	var out: Array = []
+	for s in sites:
+		var p: Vector3 = s["pos"]
+		if Vector2i(floori(p.x / Camps.REGION_M), floori(p.z / Camps.REGION_M)) == r:
+			out.append(s)
 	return out
 
 

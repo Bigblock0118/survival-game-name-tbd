@@ -333,6 +333,7 @@ func run(threaded: bool, all_regions := true) -> void:
 	world.generated_cols = {}
 	world.set_meta(Camps.META, [])
 	world.set_meta(CaveCamps.META, [])
+	OldSites.reset(world)
 	world.set_meta(SettlementSites.META, [])
 	world.set_meta(SettlementSites.LEAN_META, [])
 	_reset_network()
@@ -608,6 +609,12 @@ func _finish_job() -> Array:
 	# Cave camps (Kyle, 2026-12-23), rare, after the camps.
 	var cave_camps: Array = _job["cave_camps"] if _job.has("cave_camps") else CaveCamps.place_region(self, r, _job.get("cave_rooms", []))
 	for e in cave_camps:
+		var p: Vector3 = e["pos"]
+		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
+		if by_col.has(cc):
+			(by_col[cc] as Array).append(e)
+	# Old work sites that teach a technique (Block, question 2212), after those.
+	for e in OldSites.place_region(self, r, _job["trees"]):
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):

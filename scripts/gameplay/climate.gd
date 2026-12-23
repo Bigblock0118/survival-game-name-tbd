@@ -13,6 +13,11 @@ extends RefCounted
 ## band, from world generation; temperature, the year's swing and day length
 ## scale with it.
 ##
+## Height hook (Block, question 3225: colder for everything): `cool_at(world,
+## pos)` gives how many degrees colder the air is at that height, and the
+## temperature functions take it as `cool`, so the snow on the mountain tops,
+## a climber's warmth, food keeping and frost all follow it.
+##
 ## Fixed climate: tests can pin the calendar to the first day of the game
 ## with no weather (`set_fixed(true)`): the early-spring day from before
 ## seasons (data/survival.json "climate", night_min_c to day_max_c), the way
@@ -80,14 +85,29 @@ static func latitude_at(_world: VoxelWorld, pos: Vector3) -> float:
 	return WorldGenerator.latitude_deg(pos.z)
 
 
+## Degrees colder at height `y` (m) than in the lowland: c_per_m_up for each
+## metre above cool_from_m, up to cool_max_c (data/climate.json
+## "temperature"; Block, question 3225). 0 in a fixed climate (tests).
+static func cool_c(y: float) -> float:
+	if is_fixed():
+		return 0.0
+	var t := cfg("temperature")
+	return clampf((y - float(t["cool_from_m"])) * float(t["c_per_m_up"]), 0.0, float(t["cool_max_c"]))
+
+
+## Degrees colder at a position for its height (`cool_c` of its y).
+static func cool_at(_world: VoxelWorld, pos: Vector3) -> float:
+	return cool_c(pos.y)
+
+
 ## The day's mean air temperature (no weather) at a game time.
-static func seasonal_mean_c(hours: float, lat := 0.0) -> float:
+static func seasonal_mean_c(hours: float, lat := 0.0, cool := 0.0) -> float:
 	var t := cfg("temperature")
 	var h := season_hours(hours)
 	var yd := Calendar.year_days()
 	var amp := float(t["amplitude_c"]) + float(t["amp_per_lat_deg"]) * lat
 	var d := Calendar.day_of_year(h)
-	var mean := float(t["mean_c"]) - float(t["c_per_lat_deg"]) * lat
+	var mean := float(t["mean_c"]) - float(t["c_per_lat_deg"]) * lat - cool
 	return mean + amp * sin(TAU * (d - (float(t["warmest_day"]) - yd * 0.25)) / yd)
 
 
@@ -112,35 +132,36 @@ static func day_curve(hours: float) -> float:
 	return (1.0 + cos(PI * (since_cold - rise) / (24.0 - rise))) * 0.5
 
 
-## Air temperature (degrees C) at a game time and latitude, weather included.
-static func air_c(hours: float, lat := 0.0) -> float:
+## Air temperature (degrees C) at a game time and latitude, weather included;
+## `cool`: degrees colder for the height (`cool_at`).
+static func air_c(hours: float, lat := 0.0, cool := 0.0) -> float:
 	if is_fixed():
 		var f := GameData.survival_cfg("climate")
-		return lerpf(float(f["night_min_c"]), float(f["day_max_c"]), day_curve(hours)) - float(cfg("temperature")["c_per_lat_deg"]) * lat
+		return lerpf(float(f["night_min_c"]), float(f["day_max_c"]), day_curve(hours)) - float(cfg("temperature")["c_per_lat_deg"]) * lat - cool
 	var w := Weather.at(hours)
-	var mean := seasonal_mean_c(hours, lat) + float(w["anomaly_c"])
+	var mean := seasonal_mean_c(hours, lat, cool) + float(w["anomaly_c"])
 	var r := day_range_c(hours, float(w["cloud"]), lat)
 	return mean + (day_curve(hours) - 0.5) * r
 
 
 ## The day's mean air temperature, weather included (shelters even out
 ## toward it).
-static func day_mean_c(hours: float, lat := 0.0) -> float:
+static func day_mean_c(hours: float, lat := 0.0, cool := 0.0) -> float:
 	if is_fixed():
 		var f := GameData.survival_cfg("climate")
-		return (float(f["night_min_c"]) + float(f["day_max_c"])) * 0.5 - float(cfg("temperature")["c_per_lat_deg"]) * lat
-	return seasonal_mean_c(hours, lat) + float(Weather.at(hours)["anomaly_c"])
+		return (float(f["night_min_c"]) + float(f["day_max_c"])) * 0.5 - float(cfg("temperature")["c_per_lat_deg"]) * lat - cool
+	return seasonal_mean_c(hours, lat, cool) + float(Weather.at(hours)["anomaly_c"])
 
 
 ## The deep ground's temperature (cellars): the year's mean air temperature,
-## a smaller swing, lagging behind the air.
-static func ground_c(hours: float, lat := 0.0) -> float:
+## a smaller swing, lagging behind the air; colder up high like the air.
+static func ground_c(hours: float, lat := 0.0, cool := 0.0) -> float:
 	var g := cfg("ground")
 	var t := cfg("temperature")
 	var yd := Calendar.year_days()
 	var d := Calendar.day_of_year(season_hours(hours))
 	var peak := float(t["warmest_day"]) + float(g["lag_days"])
-	return float(g["mean_c"]) - float(t["c_per_lat_deg"]) * lat + float(g["amplitude_c"]) * sin(TAU * (d - (peak - yd * 0.25)) / yd)
+	return float(g["mean_c"]) - float(t["c_per_lat_deg"]) * lat - cool + float(g["amplitude_c"]) * sin(TAU * (d - (peak - yd * 0.25)) / yd)
 
 
 ## How fast wild plants and crops grow in this season (0 in winter).

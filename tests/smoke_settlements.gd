@@ -66,11 +66,19 @@ static func _sites(t, a: GameAuthority) -> Dictionary:
 	var fm: Array = c["first_m"]
 	var d := Vector2((first["pos"] as Vector3).x - float(near[0]), (first["pos"] as Vector3).z - float(near[1])).length()
 	t.check(d >= float(fm[0]) - 1.0 and d <= float(fm[1]) + 1.0, "the first band camps a short walk from the start (%.0f m)" % d)
-	for i in sites.size():
-		for j in range(i + 1, sites.size()):
-			var p: Vector3 = sites[i]["pos"]
-			var q: Vector3 = sites[j]["pos"]
-			t.check(Vector2(p.x - q.x, p.z - q.z).length() >= float(c["spacing_m"]) - 0.01, "band camps keep apart")
+	# Each band camp keeps clear of its own region's old camps and old work
+	# sites (only its own region counts, so generation order doesn't matter).
+	var others: Array = Camps.sites_of(t.world) + OldSites.sites_of(t.world)
+	var near_other := 0
+	for s in sites:
+		var p: Vector3 = s["pos"]
+		var rp := Vector2i(floori(p.x / Camps.REGION_M), floori(p.z / Camps.REGION_M))
+		for o in others:
+			var q: Vector3 = o["pos"]
+			if Vector2i(floori(q.x / Camps.REGION_M), floori(q.z / Camps.REGION_M)) == rp \
+					and Vector2(p.x - q.x, p.z - q.z).length() < float(c["spacing_m"]) - 0.01:
+				near_other += 1
+	t.check(near_other == 0, "band camps keep clear of their region's old camps and old work sites (%d too near)" % near_other)
 	var posts := 0
 	var want := 0
 	for lean in SettlementSites.lean_tos(first):

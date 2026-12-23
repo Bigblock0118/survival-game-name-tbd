@@ -15,7 +15,7 @@ Branch `claude/project-thread-e2juj7`.
 
 ## Save and generation
 
-`SaveSystem.VERSION` 54 (the sea took 52; sea life and bank slopes hold 53 and 55): band camps change generated chunks and add a generated fire pit per camp (last in its region), and the authority state has `"settlements"`.
+`SaveSystem.VERSION` 57 (main is at 55; 53, 54 and 56 are held by other open pull requests): band camps change generated chunks and add a generated fire pit per camp (last in its region), and the authority state has `"settlements"`.
 `tests/golden/generation.txt` written again: three more entities in the test world's first 1024 m (three band camps), blocks changed by their lean-tos.
 
 ## Tests
