@@ -56,6 +56,28 @@ static func run(t) -> void:
 		var rect := Rect2(floorf(x / 16.0) * 16.0, floorf(z / 16.0) * 16.0, 16.0, 16.0)
 		worst = maxf(worst, absf(Basins.sea_dist(Basins.seas_for(rect, seed), x, z, seed) - Basins.sea_dist_at(x, z, seed)))
 	t.check(worst < 0.01, "a chunk column and a single place agree on an island's shore (off by %.3f m at most)" % worst)
+	# Its beach lies level (Kyle, 2026-12-23: steps up a sloping beach threw
+	# zigzag shadows at low sun): no rise within the beach strip, a rise behind.
+	var cseas := PackedVector4Array([closest])
+	var strip := minf(Basins.ISLE_BEACH, closest.z * Basins.ISLE_BEACH_SHARE)
+	var level := true
+	var beach_pts := 0
+	var climbs := false
+	for i in 400:
+		var ang2 := i * 0.37
+		var rad2 := closest.z * (0.2 + float(i % 40) * 0.03)
+		var x2 := closest.x + cos(ang2) * rad2
+		var z2 := closest.y + sin(ang2) * rad2
+		var d2 := Basins.isle_inside(closest, x2, z2)
+		var rise2 := Basins.isle_rise(cseas, x2, z2)
+		if d2 > 0.0 and d2 <= strip:
+			beach_pts += 1
+			if rise2 != 0.0:
+				level = false
+		elif d2 > strip + 4.0 and rise2 > 0.0:
+			climbs = true
+	t.check(beach_pts > 10 and level, "an island's beach strip lies level (%d places within %.0f m of its shore)" % [beach_pts, strip])
+	t.check(climbs, "and the island climbs behind its beach")
 	# The generated land: dry and above the sea on the island, a beach round
 	# it, sea all round it.
 	var mid := Vector3(closest.x, 0.0, closest.y)
