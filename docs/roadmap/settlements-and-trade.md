@@ -117,7 +117,7 @@ That gives players' trade a lasting mark on the world without simulating anyone 
 ## Test version (Block, 2026-12-23)
 
 Status: first draft on branch `claude/project-thread-e2juj7` (pull request 580), not on main yet.
-Its design is in `docs/design/settlements.md`; its new questions are 3320 to 3324 (`docs/questions/q3320-settlements-test.md`).
+Its design is in `docs/design/settlements.md`; its new questions are 3410 to 3414 (`docs/questions/q3410-settlements-test.md`).
 
 Built in the slice:
 - **Band camps:** world generation puts at most one Stone Age band camp in each 512 m region (most regions have one), beside water on open flat ground: a fire pit with two whole camp lean-tos facing each other across it (`SettlementSites`).
