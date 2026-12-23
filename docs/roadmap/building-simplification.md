@@ -128,7 +128,7 @@ Planned order, one pull request each:
    Since the aim outline clean-up (asked for by Block, 2026-12-23; `docs/design/aim-outlines.md`) the preview is one box round the whole piece, not a box round each of its posts and rails.
 2. Wall pieces continuing the line beside them, copying the direction and middle or flush of the panel, door or post next to it; where you stand decides only a lone first panel (decided by Block, 2026-12-22, question 2101).
    First draft built and merged with step 1 (pull request 474, `Shapes.line_from_neighbours`).
-3. Roofs placed directly, Vintage Story style, with rafters kept for wide rooms and steep pitches; automatic corners only if Block and Kyle agree (question 2102).
+3. Roofs placed directly, Vintage Story style, with rafters kept for wide rooms and steep pitches; automatic corners, which Block and Kyle both chose (question 2102, Block and Kyle, 2026-12-23; not built yet).
    Pieces go on at any pitch, C picking it (decided by Block, 2026-12-22, question 2106); until Kyle answers question 2102, Shift+C switches straight and corner (decided by Block, 2026-12-22, question 2108).
    First draft built and merged (pull request 483; `Roofs.is_wall_top`, `slope_step`, `held`): a covering on a wall top starts a roof rising away from you, the top of a row takes the next piece up, and a piece holds within its covering's reach of a wall, post, beam or rafter.
 4. Level beams in one click; two clicks stay for rafters.
