@@ -388,17 +388,23 @@ static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable, fema
 		_box(neck, Vector3(sx * 0.06, hy + 0.025, hf + 0.002), Vector3(0.032, 0.032, 0.006), eye)
 		_box(neck, Vector3(sx * (HEAD.x * 0.5 + 0.012), hy - 0.005, 0.0), Vector3(0.024, 0.065, 0.045), skin)   # ears
 	# Hair: a cap over the crown, down the back, a lock before each ear and
-	# a short fringe over the brow.
+	# a short fringe over the brow. No hair face lies in the plane of a face
+	# of the head, another hair box or the fur hat, or the two flicker where
+	# they overlap (z-fighting; Block saw it on the brow, 2026-12-23): the
+	# cap's front stands 5 mm off the face, the fringe 3 mm before the cap
+	# (and 2 mm behind the fur hat's front), its uneven locks 3 mm before the
+	# fringe, and the fringe and back are a little narrower than the cap, the
+	# back reaching up into it and 2 mm inside the hat's back.
 	var hair: Material = mat.call(HAIR)
 	var top := hy + HEAD.y * 0.5
 	var hb: Array = []
-	hb.append([Vector3(0, top + 0.012, 0.0), Vector3(HEAD.x + 0.02, 0.05, HEAD.z + 0.02)])
-	hb.append([Vector3(0, hy + 0.01, -HEAD.z * 0.5 - 0.0), Vector3(HEAD.x + 0.02, HEAD.y * 0.82, 0.04)])
-	hb.append([Vector3(0, top - 0.025, hf - 0.005), Vector3(HEAD.x + 0.02, 0.035, 0.03)])
+	hb.append([Vector3(0, top + 0.012, 0.005), Vector3(HEAD.x + 0.02, 0.05, HEAD.z + 0.02)])
+	hb.append([Vector3(0, hy + 0.013, -HEAD.z * 0.5 + 0.002), Vector3(HEAD.x + 0.016, HEAD.y * 0.82, 0.04)])
+	hb.append([Vector3(0, top - 0.025, hf - 0.007), Vector3(HEAD.x + 0.016, 0.035, 0.03)])
 	for sx: float in [-1.0, 1.0]:
 		hb.append([Vector3(sx * (HEAD.x * 0.5 + 0.006), hy + 0.05, -0.05), Vector3(0.022, HEAD.y * 0.6, 0.18)])
 		hb.append([Vector3(sx * (HEAD.x * 0.5 + 0.006), hy + 0.035, 0.065), Vector3(0.022, 0.13, 0.04)])   # lock before the ear
-		hb.append([Vector3(sx * 0.1, top - 0.05, hf - 0.005), Vector3(0.06, 0.03, 0.03)])   # uneven fringe
+		hb.append([Vector3(sx * 0.1, top - 0.05, hf - 0.004), Vector3(0.06, 0.03, 0.03)])   # uneven fringe
 	_merged(neck, "hair", hb, hair)
 	if female:
 		# Long hair: falls behind the neck to between the shoulder blades.
