@@ -17,7 +17,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3452. **One tree in about 65,000 tree cells ignores the tree line and the plains.** `GenPlacement._place_trees` skips a cell when its roll is above the chance (`hash > p * share`); a roll of exactly 0 passes even when the chance is 0, so a lone stunted spruce stood at 181 m, 42 m above the tree line, in one of nine regions looked at.
       Fixing it (`>=`) changes what the seed generates, so it needs a save version bump and the generation golden written again.
       Options: (a) **fix it with the next branch that bumps the save version for generation anyway** (recommended: harmless meanwhile); (b) fix it now in a branch of its own; (c) leave it: a lone tree above the line is no harm.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (a), fix it with the next branch that bumps the save version for generation anyway.** Not built yet.
 
 3453. **Two smoke checks fail whenever the machine is busy.** Run as four shards side by side on a 4-core machine (as a developer does locally), shard 4 fails "worst-case (heavily dug) chunk remesh avg" (66 to 85 ms against a 50 ms limit) and "trees ahead of the camera are built a few a frame, 300 of 300 left" (`tests/smoke_low_trims.gd`: `EntityViews._rebuild_near_trees` has used its time budget before the first tree ahead, so none is built in that call); both pass run alone, and CI's shards each have a machine to themselves.
       The second is the failure seen on the combined build of every open pull request.
