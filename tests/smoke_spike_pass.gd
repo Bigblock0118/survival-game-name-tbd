@@ -119,7 +119,8 @@ static func _floating(t, a: GameAuthority, w: VoxelWorld) -> void:
 		t.check(true, "(no running water near the test player: floating look not checked)")
 		return
 	var id := a._spawn_item(Quality.make_stack("stick", 1), spot)
-	var sc := {"ids": [id], "i": 0, "wet": {}}
+	var sc := FloatingItems._new_scan()
+	sc["ids"] = [id]
 	FloatingItems._scan(a, sc, 0)
 	t.check((sc["wet"] as Dictionary).has(id), "the look finds a stick lying in the river")
 	a.set_meta(FloatingItems.SCAN_META, sc)
@@ -131,6 +132,14 @@ static func _floating(t, a: GameAuthority, w: VoxelWorld) -> void:
 	a.floated_until = a.clock.hours - 2.0 * float(GameData.survival_cfg("water")["float_step_minutes"]) / 60.0
 	FloatingItems.step_all(a, 100000)
 	t.check(not (sc["wet"] as Dictionary).has(id), "a stick no longer there is dropped from the list")
+	# Paced: a call looks at about the share of last round's items its time is
+	# of SCAN_PERIOD_S, never fewer than SCAN_MIN.
+	var paced := FloatingItems._new_scan()
+	paced["ids"] = range(1000000, 1000400)
+	paced["n"] = 400
+	paced["t"] = Time.get_ticks_usec() - 100000
+	FloatingItems._scan(a, paced, 100000)
+	t.check(int(paced["i"]) >= 30 and int(paced["i"]) <= 60, "a tenth of a second looks at about a tenth of the items (%d of 400)" % int(paced["i"]))
 	a.remove_meta(FloatingItems.SCAN_META)
 
 
