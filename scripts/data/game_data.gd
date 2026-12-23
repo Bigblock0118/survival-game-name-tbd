@@ -19,7 +19,7 @@ const RECIPES_PATH := "res://data/recipes.json"
 const GUIDE_PATH := "res://data/guide.json"
 ## Generated sections the field guide text may insert with {auto:NAME}.
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
-	"flaws", "salvage", "repair", "skill",
+	"flaws", "salvage", "repair", "skill", "materials",
 	"climate", "seasons", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
 	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening",
 	"wild_plants", "animals", "traps", "shelter_classes", "lights", "map_tiers"]
@@ -438,6 +438,15 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 				wsum += float(rd["weights_for"][wc][t])
 			if absf(wsum - 1.0) > 0.001:
 				_err.call("role " + rid, "weights_for %s add up to %.3f, not 1" % [wc, wsum])
+		# Optional "wear": the traits a tool's edge of this role wears by, against wear_ref (ToolDefs.edge_mult).
+		if rd.has("wear"):
+			var wear_sum := 0.0
+			for t in rd["wear"]:
+				if not traits.has(t):
+					_err.call("role " + rid, "unknown wear trait '%s'" % t)
+				wear_sum += float(rd["wear"][t])
+			if absf(wear_sum - 1.0) > 0.001 or float(rd.get("wear_ref", 0.0)) <= 0.0:
+				_err.call("role " + rid, "wear must add up to 1 and wear_ref be above 0")
 	for k in ["tiers", "cap_above_weakest", "modifier_min", "modifier_max", "min", "max", "tool_speed_at_0", "tool_speed_at_100"]:
 		if not quality.has(k):
 			_err.call("quality", "missing '%s'" % k)

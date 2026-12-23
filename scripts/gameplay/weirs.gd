@@ -80,7 +80,7 @@ static func step(a: GameAuthority) -> void:
 		var cz := floori(p.z / 16.0)
 		for z in range(cz - r, cz + r + 1):
 			for x in range(cx - r, cx + r + 1):
-				for y in a.world.size_chunks.y:
+				for y in a.world.levels(x, z):
 					var cc := Vector3i(x, y, z)
 					if seen.has(cc):
 						continue

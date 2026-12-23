@@ -106,12 +106,15 @@ static func take(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 	if why != "":
 		return a._fail(pid, why)
 	var got := 0
+	var left_item := ""
 	for i in range(food.size() - 1, -1, -1):
 		if not bool(food[i].get("boiled", false)):
 			continue
 		if Stews.give(a, pid, food[i]) > 0:
 			food.remove_at(i)
 			got += 1
+		else:
+			left_item = str(food[i]["item"])
 	if got > 0:
 		a.entities.changed(id)
 		if stew:
@@ -119,8 +122,10 @@ static func take(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 			a.feedback.emit(pid, "You ladle %d portion%s of stew into your bowl%s.%s" % [got, "" if got == 1 else "s", "" if got == 1 else "s",
 				"" if left == 0 else "  %d more %s in the pot: bring another bowl for each." % [left, "is" if left == 1 else "are"]])
 		else:
-			a.feedback.emit(pid, "You take %d boiled portion%s out of the pot." % [got, "" if got == 1 else "s"])
+			a.feedback.emit(pid, "You take %d boiled portion%s out of the pot.%s" % [got, "" if got == 1 else "s", "" if left_item == "" else " No room for the rest: it stays in the pot."])
 		return {"ok": true, "action": "take_stew" if stew else "take_boiled", "count": got}
+	if left_item != "":
+		return a._fail(pid, a._room_for(pid, left_item) + " It stays in the pot.")
 	if not food.is_empty():
 		return {}
 	var st: Dictionary = e["pot"]["stack"]

@@ -1,7 +1,7 @@
 {
 	"_about": "Materials, traits, conditions and part roles. Traits are 0-100 unless noted. Edit freely: the game validates this file at startup and lists problems on screen.",
 
-	"_knap_stones_about": "Knappable stones besides chert (asked for by Block, 2026-12-20; card: those three plus volcanic rock). All are the same knapping stone item (chert_nodule) with the stone in its part, so whatever is knapped from one takes its traits: the cutting-edge role weighs fracture and hardness, edge_retention scales how long an edge lasts. Ranked from published knapping and use-wear work: flint knaps a little more cleanly than chert; quartzite is tough and grainy, a duller but lasting edge; vein quartz is hard but shatters unpredictably; fine basalt is tough and dull, better for choppers and axe heads than blades; obsidian breaks the most predictably of all and is the sharpest, but is soft and brittle, so its edge chips away fast. Its glassy edge also cuts faster (cut_speed 1.25: butchery, hide scraping and carving, cutting cord included; Block, question 1040, 2026-12-21). look.color is the stone's middle colour: tools knapped from it are drawn in it (StoneLooks).",
+	"_knap_stones_about": "Knappable stones besides chert (asked for by Block, 2026-12-20; card: those three plus volcanic rock). All are the same knapping stone item (chert_nodule) with the stone in its part, so whatever is knapped from one takes its traits: the cutting-edge role weighs fracture and hardness, edge_retention scales how long an edge lasts. Ranked from published knapping and use-wear work: flint knaps a little more cleanly than chert; quartzite is tough and grainy, a duller but lasting edge; vein quartz is hard but shatters unpredictably; fine basalt is tough and dull, better for choppers and axe heads than blades (axe, adze and hand axe heads score by the chopping_edge role, which counts toughness, so quartzite and basalt rank best there: Block, question 3130); obsidian breaks the most predictably of all and is the sharpest, but is soft and brittle, so its edge chips away fast. Its glassy edge also cuts faster (cut_speed 1.25: butchery, hide scraping and carving, cutting cord included; Block, question 1040, 2026-12-21). look.color is the stone's middle colour: tools knapped from it are drawn in it (StoneLooks).",
 
 	"traits": {
 		"hardness": "Resists denting and wear; holds a point or edge.",
@@ -118,7 +118,7 @@
 		"gravel": {"name": "Gravel", "category": "bulk", "traits": {}},
 		"clay": {"name": "Clay", "category": "bulk", "traits": {"workability": 70, "toughness": 50}},
 		"charcoal": {"name": "Charcoal", "category": "bulk", "traits": {"heat_value": 115, "burn_rate": 22, "density": 250}},
-		"cotton_grass": {"name": "Cotton grass down", "category": "fibre", "_about": "The white down of cotton grass heads, rubbed into a tinder nest (first draft, question 3235). Tinder only.", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 20, "workability": 90}},
+		"cotton_grass": {"name": "Cotton grass down", "category": "fibre", "_about": "The white down of cotton grass heads, rubbed into a tinder nest (first draft, question 3305). Tinder only.", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 20, "workability": 90}},
 		"peat": {"name": "Peat", "category": "peat", "_about": "Cut peat as fuel (Block, questions 2514 and 2517; first draft numbers): a slow, low heat, about two thirds of birch, each turf lasting a game hour.", "traits": {"heat_value": 50, "burn_rate": 30, "density": 400}}
 	},
 
@@ -186,6 +186,10 @@
 		"cutting_edge": {"name": "Cutting edge", "category": "stone", "also": ["bone", "metal"], "weights": {"fracture": 0.55, "hardness": 0.45},
 			"_weights_for_about": "A material of another category is scored by its own weights here: copper takes an edge by being hammered hard, not by fracturing (Quality.suitability).",
 			"weights_for": {"metal": {"hardness": 0.6, "toughness": 0.4}}},
+		"chopping_edge": {"name": "Chopping edge", "category": "stone", "also": ["metal"], "weights": {"toughness": 0.45, "hardness": 0.3, "fracture": 0.25},
+			"_about": "Axe, adze and hand axe heads (Block, question 3130, 2026-12-23: chopping heads count toughness). A chopping edge takes hard blows, so a tough stone that knaps less cleanly (quartzite, basalt) beats a glassy one (flint, obsidian) here, while flint stays best for blades (cutting_edge). wear: the traits its wear goes by, against chert's (wear_ref), so a tough head lasts longer (ToolDefs.edge_mult).",
+			"weights_for": {"metal": {"hardness": 0.6, "toughness": 0.4}},
+			"wear": {"edge_retention": 0.5, "toughness": 0.5}, "wear_ref": 52.5},
 		"bone_tool": {"name": "Bone tool", "category": "bone", "also": ["metal"], "weights": {"hardness": 0.5, "toughness": 0.5}},
 		"mould_body": {"name": "Mould", "category": "stone", "also": ["bulk"], "weights": {"hardness": 0.3, "toughness": 0.3, "workability": 0.4},
 			"weights_for": {"bulk": {"toughness": 0.5, "workability": 0.5}}},

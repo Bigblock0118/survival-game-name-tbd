@@ -6,6 +6,7 @@ Record decisions, status and partly built work for this part of the plan here.
 ## Plan
 
 - **Placed by Block (2026-12-17, question 34):** caves come with M8 mining and cave-ins, using the lighting built in M5; true mountains need a taller world and are not part of this step.
+  The taller world (320 blocks) and mountain ranges are their own part of the plan since 2026-12-23: `world-height-and-mountains.md`.
 - **Started by Block (2026-12-18):** "Start on caves", after mining and crushing (PR 233, now on main).
 - **Which caves (decided by Block, 2026-12-18, question 660):** karst plus small fissure caves: solution caves in the limestone, plus narrow cracks and shallow rock shelters in sandstone and granite.
 - **Fissures and shelters in other rock (decided by Block, 2026-12-18, question 665):** they prefer sandstone and granite, and otherwise form in any natural rock.

@@ -167,7 +167,8 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 
 ### Waiting on other work
 
-- **Mountains and alpine meadows** need a taller world, which Block placed later (question 34); not on this list until then.
+- **Mountains and alpine meadows** needed a taller world, which Block placed later (question 34).
+  Block asked for a 320-block-tall world on 2026-12-23 and chose mountain ranges with peaks near 200 m (question 3220); the plan is in `world-height-and-mountains.md`.
 - **Karst plateau** (sinkholes, streams that vanish underground) is mostly built already as limestone outcrops and caves; sinkholes could be a small addition.
 
 ### Small features that could come with any biome
@@ -184,7 +185,7 @@ Built there: the granite dome in world generation (one or two a world, none in t
 Also built there: what the plants give (heather, bilberries, gorse, bracken, cotton grass) with icons and ground models, gorse and heather as fuel, heather and bracken beds, peat cut into turves that dry in a peat stack and burn slow and low (question 2517 (a)), and a field guide page.
 Kyle approved the look from previews on 2026-12-23 ("looks right"); the previews in `docs/previews/moor/` wait for Block's view.
 Not built yet, in order: stream tin by pan and sluice; then tin smelting on its own branch; heather thatch, the heather and bilberry dyes, peat smoke for the smokehouse and a field guide picture are left for later.
-Open questions from building it: 3230 to 3235 (`docs/questions/q3230-granite-moor-build.md`).
+Open questions from building it: 3300 to 3305 (`docs/questions/q3300-granite-moor-build.md`).
 
 - **The ground (decided by Block, question 2510 (a)):** a granite dome is a region feature like a volcanic field: `Geology` pushes granite up through the beds in a broad, ragged round area a few hundred metres across, and `WorldGenerator._column_data` raises the land over it into a rolling upland some 10 to 15 m above the land round it.
   Soil there is thin and sandy (one block, low nutrients, well drained), tors of bare granite blocks stand on the highest points, and boulders lie scattered on the slopes.

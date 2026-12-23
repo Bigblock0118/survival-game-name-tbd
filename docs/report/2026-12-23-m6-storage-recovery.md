@@ -1,7 +1,7 @@
 # M6: recover placed storage without losing materials (2026-12-23)
 
 Block asked Codex to continue the M6 bug fixes after the storage and woodpile audit.
-First draft on branch `codex/m6-ground-storage-integrity`; separate from the woodpile integrity pull request (537) and the interaction wording work (524).
+First draft on main (PR 544, merged 2026-12-23); separate from the woodpile integrity pull request (537) and the interaction wording work (524).
 These enforce the existing take-up and hauling rules rather than changing the controls or adding new storage mechanics.
 
 - A partly emptied big basket or lined pit now removes exactly the sticks put into the inventory, in order, rather than counting down a mixed bundle and proportionally scaling its remaining species and quality (`Inventory.drop_front`).
