@@ -60,6 +60,7 @@ var cure_total := 0.0
 ## One life only (OneLife; Block, question 1062): {"on", "ended"}, empty for an ordinary world.
 var one_life := {}
 var stocks := {}   # game and fish stocks by land square (WildStocks, question 2210)
+var settlements := {}   # Stone Age bands' records: people, goods, goodwill (Settlements, first test version)
 var survived_until := -1.0  # game hour that survival meters have been stepped to
 var survive_base := -1.0    # where a meter catch-up cut short by its budget started (PlayerSurvival.step_all)
 var survive_k := 0          # and how many game-minute steps of it are done
@@ -70,6 +71,7 @@ var debug_warmth_c := 0.0   # F6 stand-in for fire and shelter
 var survival_frozen := false   # F6 / tests: meters don't change
 ## Animals (M4.1): spawn and move them each frame (tests turn this off).
 var wildlife := true
+var people := true   # the bands' people come out near players (Settlements); tests switch it off
 ## Untouched generated entities of regions far from every player are let go
 ## and taken back on return (FarEntities, question 1602). Main turns it on
 ## for a game alone or a host; tests leave it off unless they ask.
@@ -596,6 +598,8 @@ func tick(delta: float) -> void:
 		FrameTimes.add(Animals.FT_SPAWN, ta)   # the F10 animals line in parts (Block, question 1920)
 		Animals.step_all(self, delta)
 	t = FrameTimes.lap("tick: animals", t)
+	if people:
+		Settlements.step(self, delta)   # the bands' people near players (settlements, first test version)
 	_cure_accum += delta
 	if _cure_accum >= Gathering.CURE_INTERVAL:
 		_cure_accum = 0.0
@@ -744,6 +748,12 @@ func request_take_up(pid: int, target: Dictionary) -> Dictionary:
 ## wood off pile `id` (Woodpiles).
 func request_woodpile_take(pid: int, id: int, index: int, selection: String, count: int) -> Dictionary:
 	return Woodpiles.take_chosen(self, pid, id, index, selection, count)
+
+
+## Trade with one of a band's people (the trade window; Settlements): give
+## [[inventory address, count], ...], take [[their store index, count], ...].
+func request_trade(pid: int, id: int, give: Array, take: Array) -> Dictionary:
+	return Settlements.trade(self, pid, id, give, take)
 
 
 ## Place one unit from inventory slot `addr` ("" = the selected hotbar slot)
@@ -1023,7 +1033,7 @@ func to_save() -> Dictionary:
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
-		"stocks": WildStocks.to_save(self)}
+		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self)}
 
 
 func from_save(d: Dictionary) -> void:
@@ -1043,6 +1053,7 @@ func from_save(d: Dictionary) -> void:
 	cure_total = float(d.get("cure_total", 0.0))
 	OneLife.from_save(self, d.get("one_life"))
 	WildStocks.from_save(self, d.get("stocks"))
+	Settlements.from_save(self, d.get("settlements"))
 	world.take_edits()
 	_settle_next = {}
 	for p in players.values() + away.values():

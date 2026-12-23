@@ -88,6 +88,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Salt` (brine drawn at salt springs, boiled down into salt in clay pots)
 - `Salting` (salt rubbed into meat, fish and hides)
 - `SapTaps`
+- `Settlements` (the Stone Age bands' records, seasonal goods, goodwill and `request_trade`; their people near players)
 - `Settling`
 - `ShaftFurnace`
 - `Shapes`

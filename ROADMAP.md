@@ -173,7 +173,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Trail markers: cairns, marker sticks, blazes, night torches and the minimap home arrow (asked for by Block, 2026-12-22)](docs/roadmap/trail-markers.md)
 - [M8: Copper bridge](docs/roadmap/m8-copper-bridge.md)
 - [Later ages](docs/roadmap/later-ages.md)
-- [Settlements, NPC people and trade (planning; Block, question 2216, 2026-12-22; first step after M8, question 2268)](docs/roadmap/settlements-and-trade.md)
+- [Settlements, NPC people and trade (Block, question 2216, 2026-12-22; a simple test version for the Stone Age into copper built now, Block, 2026-12-23)](docs/roadmap/settlements-and-trade.md)
 - [Co-op (moved to the end of the plan; decided by Block)](docs/roadmap/coop-full.md)
 
 ### Not yet in a milestone

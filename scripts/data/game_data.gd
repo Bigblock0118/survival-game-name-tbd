@@ -125,6 +125,7 @@ static func reload_data() -> bool:
 	AnimalSounds.validate(db["sound"], db["animals"], errors)
 	MusicPlayer.validate(db["sound"], errors)
 	Footsteps.validate(db["sound"], errors)
+	Settlements.validate(errors)   # data/trade.json (settlements, first test version)
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)

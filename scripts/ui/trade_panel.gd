@@ -1,0 +1,352 @@
+class_name TradePanel
+extends PanelContainer
+## The trade window (settlements, first test version; Block, question 2263:
+## a trade window listing both sides; question 2267: a balance bar for how
+## fair they find the offer). E on one of a band's people opens it. Left:
+## what you carry that they have a use for; right: what they hold. Click
+## "+1" or "All" to put things on the mat between you, "-" to take them off;
+## the bar shows how they see it, and Trade goes to the host
+## (GameAuthority.request_trade), which decides. The world keeps running;
+## E or Esc closes.
+
+signal finished
+
+const ROW_FONT := 14
+
+var authority: GameAuthority
+var pid := 1
+var person_id := -1
+var _give := {}   # inventory address -> count offered
+var _take := {}   # their store index -> count asked
+var _title: Label
+var _standing: Label
+var _mine: VBoxContainer
+var _theirs: VBoxContainer
+var _give_list: VBoxContainer
+var _take_list: VBoxContainer
+var _bar: ProgressBar
+var _bar_fill: StyleBoxFlat
+var _words: Label
+var _trade_btn: Button
+var _shown := ""
+var _accum := 0.0
+
+
+func setup(a: GameAuthority) -> void:
+	authority = a
+	authority.inventory_changed.connect(func(_p: int) -> void:
+		if visible:
+			refresh())
+	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.94)))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	box.custom_minimum_size = Vector2(880, 0)
+	add_child(box)
+	_title = Label.new()
+	_title.add_theme_font_size_override("font_size", 20)
+	_title.add_theme_font_override("font", UiStyle.heading_font())
+	box.add_child(_title)
+	_standing = Label.new()
+	_standing.add_theme_font_size_override("font_size", 14)
+	box.add_child(_standing)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 14)
+	box.add_child(cols)
+	_mine = _column(cols, "What you carry that they want")
+	var mid := VBoxContainer.new()
+	mid.custom_minimum_size = Vector2(240, 0)
+	mid.add_theme_constant_override("separation", 6)
+	cols.add_child(mid)
+	_give_list = _list(mid, "You give")
+	_take_list = _list(mid, "You get")
+	_theirs = _column(cols, "What they have")
+	_bar = ProgressBar.new()
+	_bar.min_value = 0.0
+	_bar.max_value = 1.0
+	_bar.show_percentage = false
+	_bar.custom_minimum_size = Vector2(0, 18)
+	_bar_fill = StyleBoxFlat.new()
+	_bar.add_theme_stylebox_override("fill", _bar_fill)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.16, 0.13, 0.1, 0.9)
+	_bar.add_theme_stylebox_override("background", bg)
+	box.add_child(_bar)
+	var marks := Label.new()
+	marks.text = "they want more                                fair                                you give more"
+	marks.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	marks.add_theme_font_size_override("font_size", 11)
+	marks.modulate = Color(1, 1, 1, 0.6)
+	box.add_child(marks)
+	_words = Label.new()
+	_words.add_theme_font_size_override("font_size", 15)
+	_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_words)
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 12)
+	box.add_child(btns)
+	_trade_btn = Button.new()
+	_trade_btn.text = "Trade"
+	_trade_btn.focus_mode = Control.FOCUS_NONE
+	_trade_btn.pressed.connect(_do_trade)
+	btns.add_child(_trade_btn)
+	var clear := Button.new()
+	clear.text = "Clear"
+	clear.focus_mode = Control.FOCUS_NONE
+	clear.pressed.connect(func() -> void:
+		_give.clear()
+		_take.clear()
+		_shown = "?"
+		refresh())
+	btns.add_child(clear)
+	var hint := Label.new()
+	hint.text = "Things are worth the work in them, by quality and how much they need that kind now. Giving more than you take earns their goodwill, which counts in later trades.  ·  E / Esc closes"
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_font_size_override("font_size", 12)
+	hint.modulate = Color(1, 1, 1, 0.65)
+	box.add_child(hint)
+	visible = false
+
+
+func _column(parent: Control, heading: String) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.custom_minimum_size = Vector2(300, 0)
+	col.add_theme_constant_override("separation", 4)
+	parent.add_child(col)
+	var h := Label.new()
+	h.text = heading
+	h.add_theme_font_size_override("font_size", 15)
+	col.add_child(h)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(300, 320)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", 4)
+	scroll.add_child(rows)
+	return rows
+
+
+func _list(parent: Control, heading: String) -> VBoxContainer:
+	var h := Label.new()
+	h.text = heading
+	h.add_theme_font_size_override("font_size", 15)
+	parent.add_child(h)
+	var rows := VBoxContainer.new()
+	rows.custom_minimum_size = Vector2(240, 140)
+	rows.add_theme_constant_override("separation", 2)
+	parent.add_child(rows)
+	return rows
+
+
+func open_on(id: int) -> void:
+	person_id = id
+	_give.clear()
+	_take.clear()
+	_shown = "?"
+	visible = true
+	refresh()
+	if not visible:
+		return
+	size = get_combined_minimum_size()
+	position = ((get_viewport_rect().size - size) * 0.5).round()
+
+
+func close() -> void:
+	visible = false
+	person_id = -1
+
+
+func _record() -> Dictionary:
+	return Settlements.record_of_person(authority, authority.entities.get_entity(person_id))
+
+
+## Both sides and the bar, rebuilt when what either holds changes. Closes when
+## the person has gone or you have walked away.
+func refresh() -> void:
+	var e := authority.entities.get_entity(person_id)
+	var rec := _record()
+	if str(e.get("type", "")) != Settlements.TYPE or rec.is_empty() or not authority.players.has(pid) \
+			or (authority.players[pid]["pos"] as Vector3).distance_to(Settlements.pos_at(e, authority.clock.hours)) > float(Settlements.cfg("people").get("reach_m", 3.5)) + 2.5:
+		finished.emit()
+		return
+	var inv := authority.inventory(pid)
+	var stores: Array = rec.get("stores", [])
+	_prune(inv, stores)
+	_title.text = "%s, %s  ·  %s" % [str(e.get("name", "")), str(e.get("role", "")), str(rec.get("name", ""))]
+	_standing.text = Settlements.standing_words(rec, pid)
+	var key := JSON.stringify([Inventory.stacks(inv).size(), _inv_key(inv), stores, _give, _take], "", true, true)
+	if key != _shown:
+		_shown = key
+		_rebuild(inv, stores, rec)
+	_show_balance(inv, stores, rec)
+
+
+static func _inv_key(inv: Dictionary) -> Array:
+	var out: Array = []
+	for addr in Inventory.addresses(inv):
+		var st = Inventory.get_slot(inv, addr)
+		if st != null:
+			out.append([addr, st["item"], st["count"]])
+	return out
+
+
+## Drop offered things that are no longer there (used, moved, traded).
+func _prune(inv: Dictionary, stores: Array) -> void:
+	for addr in _give.keys():
+		var st = Inventory.get_slot(inv, addr)
+		if st == null or Settlements.unit_worth(st) <= 0.0:
+			_give.erase(addr)
+		else:
+			_give[addr] = mini(int(_give[addr]), int(st["count"]))
+	for i in _take.keys():
+		if int(i) >= stores.size():
+			_take.erase(i)
+		else:
+			_take[i] = mini(int(_take[i]), int(stores[int(i)]["count"]))
+
+
+func _rebuild(inv: Dictionary, stores: Array, rec: Dictionary) -> void:
+	for list in [_mine, _theirs, _give_list, _take_list]:
+		for c in (list as Control).get_children():
+			c.free()
+	var h := authority.clock.hours
+	for addr in Inventory.addresses(inv):
+		var st = Inventory.get_slot(inv, addr)
+		if st == null or Settlements.unit_worth(st) <= 0.0 or not Inventory.area_of(addr) in Settlements.TRADE_AREAS:
+			continue
+		var left := int(st["count"]) - int(_give.get(addr, 0))
+		if left <= 0:
+			continue
+		var nd := Settlements.need(rec, Settlements.kind_of(str(st["item"])), h)
+		var note := "they need this" if nd >= 1.2 else ("they have plenty" if nd < 0.6 else "")
+		_row(_mine, st, left, note, func(n: int) -> void:
+			_give[addr] = int(_give.get(addr, 0)) + n
+			refresh())
+	for i in stores.size():
+		var st: Dictionary = stores[i]
+		var left := int(st["count"]) - int(_take.get(i, 0))
+		if left <= 0:
+			continue
+		_row(_theirs, st, left, "", func(n: int) -> void:
+			_take[i] = int(_take.get(i, 0)) + n
+			refresh())
+	if _mine.get_child_count() == 0:
+		_note(_mine, "Nothing you carry is of use to them.")
+	if _theirs.get_child_count() == 0:
+		_note(_theirs, "They have nothing left to trade this season.")
+	for addr in _give:
+		var st = Inventory.get_slot(inv, addr)
+		if st != null:
+			_back_row(_give_list, st, int(_give[addr]), func() -> void:
+				_give.erase(addr)
+				refresh())
+	for i in _take:
+		_back_row(_take_list, stores[int(i)], int(_take[i]), func() -> void:
+			_take.erase(i)
+			refresh())
+
+
+## A row on one side: icon, "3 Dried fish" and its note, +1 and All.
+func _row(list: VBoxContainer, st: Dictionary, left: int, note: String, add: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	list.add_child(row)
+	var icon := ItemSlot.new().setup("trade", false)
+	icon.show_stack(st)
+	row.add_child(icon)
+	var l := Label.new()
+	l.text = "%d %s%s" % [left, ItemDefs.stack_name(st), ("\n" + note) if note != "" else ""]
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", ROW_FONT)
+	row.add_child(l)
+	for n in [1, left]:
+		var b := Button.new()
+		b.text = "+1" if n == 1 else "All"
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(add.bind(n))
+		row.add_child(b)
+		if left == 1:
+			break
+
+
+## A row on the mat: "2 Dried fish" and "-" to take it back off.
+func _back_row(list: VBoxContainer, st: Dictionary, n: int, back: Callable) -> void:
+	var row := HBoxContainer.new()
+	list.add_child(row)
+	var l := Label.new()
+	l.text = "%d %s" % [n, ItemDefs.stack_name(st)]
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_theme_font_size_override("font_size", ROW_FONT)
+	row.add_child(l)
+	var b := Button.new()
+	b.text = "-"
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(back)
+	row.add_child(b)
+
+
+func _note(list: VBoxContainer, text: String) -> void:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", ROW_FONT)
+	l.modulate = Color(1, 1, 1, 0.65)
+	list.add_child(l)
+
+
+## The offer as stacks, for Settlements.balance.
+func offer(inv: Dictionary, stores: Array) -> Array:
+	var give: Array = []
+	var take: Array = []
+	for addr in _give:
+		var st = Inventory.get_slot(inv, addr)
+		if st != null:
+			give.append(Inventory.piece_of(st, int(_give[addr])))
+	for i in _take:
+		take.append(Inventory.piece_of(stores[int(i)], int(_take[i])))
+	return [give, take]
+
+
+## The bar: half way is fair; fuller, they think you give more.
+func _show_balance(inv: Dictionary, stores: Array, rec: Dictionary) -> void:
+	var o := offer(inv, stores)
+	var b := Settlements.balance(rec, pid, o[0], o[1], authority.clock.hours)
+	var empty: bool = (o[0] as Array).is_empty() and (o[1] as Array).is_empty()
+	_bar.value = 0.5 if empty else clampf(float(b["ratio"]) * 0.5, 0.0, 1.0)
+	_bar_fill.bg_color = Color(0.45, 0.62, 0.3) if b["ok"] else Color(0.7, 0.32, 0.22)
+	_words.text = "Put things on either side to see what they think." if empty else str(b["words"])
+	_trade_btn.disabled = empty or not b["ok"]
+
+
+func _do_trade() -> void:
+	var give: Array = []
+	var take: Array = []
+	for addr in _give:
+		give.append([str(addr), int(_give[addr])])
+	for i in _take:
+		take.append([int(i), int(_take[i])])
+	var res := authority.request_trade(pid, person_id, give, take)
+	if res.get("ok", false):
+		_give.clear()
+		_take.clear()
+		_shown = "?"
+	refresh()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+		finished.emit()
+		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_accum += delta
+	if _accum >= 0.5:   # the season, their goods and other players change things
+		_accum = 0.0
+		refresh()

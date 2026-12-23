@@ -13,6 +13,7 @@ signal acted(method: String, result: Dictionary, target: Dictionary)
 signal workpiece_opened(id: int)
 signal storage_opened(id: int)
 signal woodpile_opened(id: int)
+signal trade_opened(id: int)
 
 const WALK := 4.3
 const SPRINT := 6.8
@@ -301,6 +302,8 @@ func _tap_e(stack := false) -> void:
 		storage_opened.emit(int(r["id"]))
 	elif r.get("action", "") == "open_woodpile":
 		woodpile_opened.emit(int(r["id"]))
+	elif r.get("action", "") == "open_trade":
+		trade_opened.emit(int(r["id"]))
 	elif r.has("lie_at"):
 		lie_at(r["lie_at"])
 	_tool_changed()

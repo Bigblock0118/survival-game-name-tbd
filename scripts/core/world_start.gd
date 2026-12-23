@@ -163,6 +163,11 @@ static func panels(m: Node) -> void:
 	hud.add_child(woodpile_panel)
 	woodpile_panel.setup(authority)
 	woodpile_panel.finished.connect(m._close_panels)
+	var trade_panel := TradePanel.new()   # E on one of a band's people (Settlements)
+	m.trade_panel = trade_panel
+	hud.add_child(trade_panel)
+	trade_panel.setup(authority)
+	trade_panel.finished.connect(m._close_panels)
 	var map_panel := MapPanel.new()
 	m.map_panel = map_panel
 	hud.add_child(map_panel)
@@ -203,6 +208,7 @@ static func panels(m: Node) -> void:
 	player.inspected.connect(m._on_inspected)
 	player.storage_opened.connect(m._open_storage)
 	player.woodpile_opened.connect(m._open_woodpile)
+	player.trade_opened.connect(m._open_trade)
 	var spectator: Spectator = pausable(m, Spectator.new())
 	m.spectator = spectator
 	spectator.setup(authority, player)

@@ -6,9 +6,13 @@ Record decisions, status and partly built work for this part of the plan here.
 ## Decision
 
 Block chose to **start planning NPC villages, settlements and trade now** (question 2216, 2026-12-22, from the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`).
-Planning first: nothing is built, and no milestone or build order is set yet.
+Planning came first; a simple test version of the first step is now being built (Block, 2026-12-23; see "Test version").
 The feature expansion direction (`docs/roadmap/feature-expansion.md`, Block, 2026-12-22) listed settlements last among its proposals; question 2216 started the planning now.
 **Decided by Block (question 2268, 2026-12-22):** building starts after the M8 copper bridge with the first step (Stone Age bands and barter), and each later step comes with its age.
+That timing is superseded:
+**Decided by Block (2026-12-23):** "Let's begin a simple test version of settlements for the storage into copper, add more and refine as the next ages come in" (read as the Stone Age into copper).
+On a card the same day he chose the slice: band camps in most regions, a few people near players, the trade window with its balance bar, goodwill, seasonal goods, and copper goods once a player has smelted copper; fighting, raids, learning, villages and walking traders come later.
+See "Test version" below.
 
 ## The idea as raised
 
@@ -110,11 +114,35 @@ The proposal keeps it light, as the expansion direction asks, and pays nothing p
 **Decided by Block (question 2269, 2026-12-22):** a settlement that is supplied through hard times grows over the years (a new family, a new longhouse, a specialist such as a potter or a smith), and one left short through a hard winter, or raided, loses people or moves away; the change is worked out in the catch-up and stamped between visits.
 That gives players' trade a lasting mark on the world without simulating anyone in detail.
 
-## Proposed build order (when: decided by Block, question 2268; the steps themselves are a proposal)
+## Test version (Block, 2026-12-23)
 
-Step 1 starts after the M8 copper bridge; each later step comes with its age.
+Status: first draft on branch `claude/project-thread-e2juj7` (pull request PRNUM), not on main yet.
+Its design is in `docs/design/settlements.md`; its new questions are 3320 to 3324 (`docs/questions/q3320-settlements-test.md`).
 
-1. **Bands and barter:** a Stone Age band camp or two per region, people drawn near players with routines, barter in a trade window, needs and goodwill, catch-up by season, save and co-op.
+Built in the slice:
+- **Band camps:** world generation puts at most one Stone Age band camp in each 512 m region (most regions have one), beside water on open flat ground: a fire pit with two whole camp lean-tos facing each other across it (`SettlementSites`).
+  The start region's band camps a few minutes' walk from the spawn.
+- **Records:** each band is a small record on the host (people with names, roles and looks, goods, each player's goodwill), made from the seed when first needed and caught up only when a player comes near or trades: a new season brings new goods (`Settlements`).
+- **People near players:** when a player comes within about 96 m, the band's people (3 to 5, at most 6 drawn) come out and walk between work spots round the fire, keeping to the fire at night; they go in when everyone has left.
+  Each walk is one entity change, and every machine works out where they are on it from the clock.
+  They wear hides, with furs in autumn and winter, on the player body.
+- **Trade window:** E on any of a band's people opens it (Block, questions 2263 and 2267): what you carry that they want, what they have, the mat between, and a balance bar; the host decides (`request_trade`).
+  Worth is hours of work times quality; what they give is worth times their need for that kind (by season, less when they already hold plenty); their own goods cost 15% more.
+- **Goodwill:** giving more than you take builds it, credit uses it; up to half of what they ask can be covered by it; others get a quarter of each change (question 2266).
+- **Copper:** once any player has smelted or cast copper (the journal, or carrying a cake, bar or casting), bands have copper awls, beads, fishhooks and now and then a knife, as copper reached Stone Age peoples by trade.
+- Save version 52; co-op: records in the shared state, trades forwarded from clients; field guide page "People and trade".
+
+Left for later steps (each with its age, as before):
+- Learning techniques from bands (step 2), farming villages (step 3), walking traders and smiths (step 4), towns and standard goods (step 5).
+- People being hurt, fighting back and raids both ways (questions 2265, 2270 to 2275): people can't be struck yet.
+- Growing and shrinking with supply (question 2269), founding a settlement (question 2261), gestures or speech beside the bar (question 2267).
+- Their own art: tents, drying racks and work motions at the camp; people use the player body and camp lean-tos for now.
+
+## Proposed build order (when: decided by Block, question 2268, then 2026-12-23; the steps themselves are a proposal)
+
+Step 1 is being built now as a test version (Block, 2026-12-23; see "Test version"); each later step comes with its age.
+
+1. **Bands and barter** (test version on branch, see above): a Stone Age band camp or two per region, people drawn near players with routines, barter in a trade window, needs and goodwill, catch-up by season, save and co-op.
 2. **Learning:** techniques taught by bands, joined with the journal and the old work sites.
 3. **Farming villages:** longhouses, fields and pens stamped by world generation, grain and seed in trade, growth and decline.
 4. **Traders and smiths:** a trader walking a route between settlements, metal in trade, tool mending.

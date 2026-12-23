@@ -164,34 +164,41 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 	for s in _sites_near(w, cols):
 		if not (s["parts"] as Array).has("lean_to"):
 			continue
-		var ground_y := _base(s).y
-		for piece in lean_to_blocks(s):
-			var b: Vector3i = piece[0]
-			if not cols.is_empty() and not cols.has(Vector2i(b.x >> 4, b.z >> 4)):
-				continue
-			if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR:
-				continue
-			var st: int = piece[2]
-			if st < 0:
-				continue
-			# The campers levelled the ground: a half-height block under a piece
-			# (quarter-block terrain) is filled up to its whole block.
-			if b.y == ground_y and w.is_half_block(b.x, b.y - 1, b.z):
-				w.set_block(b.x, b.y - 1, b.z, w.ground_block(b.x, b.y - 1, b.z))
-				w.chunk_at(Vector3i(b.x >> 4, (b.y - 1) >> 4, b.z >> 4)).modified = false
-			w.set_block(b.x, b.y, b.z, st)
-			var d: Dictionary = kinds.get(str(piece[1]), {})
-			if not d.is_empty():
-				w.set_block_data(b, Shapes.DATA_KEY, _loot(d), 0.0)
-			# Generator output, not a player edit.
-			w.chunk_at(Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)).modified = false
-		# The leaf bed lies two blocks long under the roof (Block, 2026-12-20:
-		# every bed is two blocks): its foot in the open front, its head under
-		# the middle of the roof, laid whole by Shapes.stamp_generated.
-		# (a ruin's bed has rotted away.)
-		if decay_of(s) < 4:
-			var bed := str((kinds.get("bed", {}) as Dictionary).get("item", "leaf_litter"))
-			Shapes.stamp_generated(w, bed_block(s), bed, Vector3(s["fwd"]), cols)
+		stamp_lean_to(w, s, cols, kinds)
+
+
+## Lay one site's lean-to (as it stands now) and its bed; with `cols`, only
+## the pieces in those chunk columns. Shared with the band camps
+## (SettlementSites), whose lean-tos are whole camp lean-tos.
+static func stamp_lean_to(w: VoxelWorld, s: Dictionary, cols: Array, kinds: Dictionary) -> void:
+	var ground_y := _base(s).y
+	for piece in lean_to_blocks(s):
+		var b: Vector3i = piece[0]
+		if not cols.is_empty() and not cols.has(Vector2i(b.x >> 4, b.z >> 4)):
+			continue
+		if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR:
+			continue
+		var st: int = piece[2]
+		if st < 0:
+			continue
+		# The campers levelled the ground: a half-height block under a piece
+		# (quarter-block terrain) is filled up to its whole block.
+		if b.y == ground_y and w.is_half_block(b.x, b.y - 1, b.z):
+			w.set_block(b.x, b.y - 1, b.z, w.ground_block(b.x, b.y - 1, b.z))
+			w.chunk_at(Vector3i(b.x >> 4, (b.y - 1) >> 4, b.z >> 4)).modified = false
+		w.set_block(b.x, b.y, b.z, st)
+		var d: Dictionary = kinds.get(str(piece[1]), {})
+		if not d.is_empty():
+			w.set_block_data(b, Shapes.DATA_KEY, _loot(d), 0.0)
+		# Generator output, not a player edit.
+		w.chunk_at(Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)).modified = false
+	# The leaf bed lies two blocks long under the roof (Block, 2026-12-20:
+	# every bed is two blocks): its foot in the open front, its head under
+	# the middle of the roof, laid whole by Shapes.stamp_generated.
+	# (a ruin's bed has rotted away.)
+	if decay_of(s) < 4:
+		var bed := str((kinds.get("bed", {}) as Dictionary).get("item", "leaf_litter"))
+		Shapes.stamp_generated(w, bed_block(s), bed, Vector3(s["fwd"]), cols)
 
 
 ## How far a lean-to's blocks (and its bed) reach from the fire, in blocks.
@@ -207,11 +214,11 @@ const COL_META := "camp_site_cols"
 ## world fills, and looking through every camp there held frames 0.1 to 0.6 s
 ## on High once a few hundred camps were known (Block's F10 run, 2026-12-20):
 ## the index finds a column's few camps at once, and grows as regions add sites.
-static func _sites_near(w: VoxelWorld, cols: Array) -> Array:
-	var all := sites_of(w)
+static func _sites_near(w: VoxelWorld, cols: Array, meta := META, col_meta := COL_META) -> Array:
+	var all: Array = w.get_meta(meta, [])
 	if cols.is_empty():
 		return all
-	var ix: Dictionary = w.get_meta(COL_META) if w.has_meta(COL_META) else {}
+	var ix: Dictionary = w.get_meta(col_meta) if w.has_meta(col_meta) else {}
 	if not ix.has("sites") or not is_same(ix["sites"], all) or int(ix["n"]) > all.size():
 		ix = {"sites": all, "n": 0, "map": {}}
 	var m: Dictionary = ix["map"]
@@ -227,7 +234,7 @@ static func _sites_near(w: VoxelWorld, cols: Array) -> Array:
 					m[k] = []
 				(m[k] as Array).append(i)
 	ix["n"] = all.size()
-	w.set_meta(COL_META, ix)
+	w.set_meta(col_meta, ix)
 	var ids := {}
 	for c in cols:
 		for i in m.get(c, []):
@@ -378,25 +385,35 @@ static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz
 	for s in sites:
 		if (s["pos"] as Vector3).distance_to(g) < spacing:
 			return {}
-	var clear := float(c.get("tree_clear_m", 3.5))
 	var fwds := [Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0), Vector3i(0, 0, -1)]
 	var fwd: Vector3i = fwds[int(WorldGenerator.hash3(k, 6, 0, gen.seed + SALT) * 4.0) % 4]
 	var s2 := {"pos": g, "fwd": fwd, "parts": []}
+	return s2 if lean_to_fits(gen, trees, s2) else {}
+
+
+## True when a whole lean-to fits at site `s` ("pos" the fire's ground point,
+## "fwd" toward the lean-to): its footprint on the fire's ground level with
+## open air above, nothing in the way of its pieces, and clear of trees.
+## Also used for the band camps' second lean-to (SettlementSites).
+static func lean_to_fits(gen: WorldGenerator, trees: Array, s: Dictionary) -> bool:
+	var g: Vector3 = s["pos"]
+	var y := gen._surface(floori(g.x), floori(g.z))
+	var clear := float(cfg().get("tree_clear_m", 3.5))
 	var spots: Array = [g]
-	for b in lean_to_footprint(s2):
+	for b in lean_to_footprint(s):
 		# Same ground level as the fire, open air above it.
 		if gen._surface(b.x, b.z) != y or gen.gen_block(b.x, b.y, b.z) != VoxelDefs.AIR \
 				or not (VoxelDefs.solid(gen.gen_block(b.x, b.y - 1, b.z)) or gen.gen_is_half(b.x, b.y - 1, b.z)):
-			return {}
+			return false
 		spots.append(Vector3(b) + Vector3(0.5, 0, 0.5))
-	for piece in whole_blocks(s2):
+	for piece in whole_blocks(s):
 		var pb: Vector3i = piece[0]
 		if gen.gen_block(pb.x, pb.y, pb.z) != VoxelDefs.AIR:
-			return {}
+			return false
 	for p in spots:
 		if GenPlacement._near_trees(gen, trees, p, clear, false) > 0:
-			return {}
-	return s2
+			return false
+	return true
 
 
 # --- entities -----------------------------------------------------------------
