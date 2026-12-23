@@ -26,6 +26,7 @@ The design is in `docs/design/clay-oven-and-bread.md`.
 2255. **More to bake in the oven:** as built, only risen dough goes in.
       Options: (a) bread only for now; (b) also roast meat and fish, and flatbread, on its floor; (c) as (b), and a clay pot of stew set in a cooling oven to simmer for hours.
       Recommended: (b).
+      **Answered by Block (2026-12-23): (b), roasts and flatbread too.** Not built yet: as built, only risen dough goes in.
 2256. **An oven's warmth:** as built, a hot oven warms the air round it only while its fire burns, like any fire.
       Options: (a) keep as built; (b) a hot oven's walls give off warmth while they cool, warming a room or anyone beside it.
       Recommended: (a) for now: it is lightweight, and rooms have their own warmth rules.
