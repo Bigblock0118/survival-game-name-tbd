@@ -22,6 +22,7 @@ The design is in `docs/design/clay-oven-and-bread.md`.
 2254. **Too hot an oven:** as built, bread set in at full heat (320 °C) bakes like bread set in at 200 °C.
       Options: (a) keep as built; (b) bread set in over about 280 °C scorches (lower quality), so the baker lets the oven settle first; (c) as (b), and bread bakes faster the hotter the oven is.
       Recommended: (b), the real reason bakers wait after raking out the fire.
+      **Answered by Block (2026-12-23): (a), keep as built.** Bread set in at full heat bakes as built.
 2255. **More to bake in the oven:** as built, only risen dough goes in.
       Options: (a) bread only for now; (b) also roast meat and fish, and flatbread, on its floor; (c) as (b), and a clay pot of stew set in a cooling oven to simmer for hours.
       Recommended: (b).
