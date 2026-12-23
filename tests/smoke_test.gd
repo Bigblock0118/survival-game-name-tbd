@@ -361,6 +361,7 @@ func _steps() -> Array:
 		["smoke_typed_shared", func() -> void: load("res://tests/smoke_typed_shared.gd").run(self)],
 		["smoke_animal_ai2", func() -> void: load("res://tests/smoke_animal_ai2.gd").run(self, _find_flat_site(100, 470))],
 		["smoke_wild_stocks", func() -> void: load("res://tests/smoke_wild_stocks.gd").run(self, _find_flat_site(160, 470))],
+		["smoke_settlements", func() -> void: load("res://tests/smoke_settlements.gd").run(self)],
 		["smoke_lights", func() -> void: load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))],
 		["smoke_held_light_shadows", func() -> void: load("res://tests/smoke_held_light_shadows.gd").run(self)],
 		["smoke_guide", func() -> void: load("res://tests/smoke_guide.gd").run(self)],
@@ -1028,6 +1029,7 @@ func _setup_authority() -> void:
 	root.add_child(authority)
 	authority.setup(world, entities, clock)
 	authority.wildlife = false   # animals spawn only where a test asks (M4.1)
+	authority.people = false   # the bands' people come out only where a test asks (tests/smoke_settlements.gd)
 	authority.fire_spread = false   # fires spread only where a test asks (tests/smoke_fire_spread.gd)
 	FireSpread.set_budget_us(authority, 0)   # a minute's spread rolls at once here; smoke_review_answers checks the frame budget
 	Dams.set_budget_us(authority, -1)   # beaver ponds fill at once here; smoke_beaver_dams checks the frame budget
