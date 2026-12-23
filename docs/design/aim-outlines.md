@@ -1,6 +1,6 @@
 # Aim outlines
 
-The lines the player draws round what the crosshair is on (`Player._draw_highlight`), cleaned up after Block found them confusing ("the outlines look bad and dont make sense", 2026-12-23; first draft on branch `claude/project-thread-7bn2az`).
+The lines the player draws round what the crosshair is on (`Player._draw_highlight`), cleaned up after Block found them confusing ("the outlines look bad and dont make sense", 2026-12-23; first draft on main (pull request 548)).
 Rule: one outline per thing, and each colour means one thing.
 
 - **Yellow, deepening to orange as work goes on: what a left click works on.**

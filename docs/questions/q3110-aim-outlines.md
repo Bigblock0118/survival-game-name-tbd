@@ -10,4 +10,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Once you carry at least half of what the piece takes (recommended: the clue stays for a player clearly working toward a piece).
       (b) Whenever you hold any part of it, as before.
       (c) Never on the ground; the field guide and hints still say what a piece takes.
-      **Answered by Block (2026-12-23, on a card): (c).** The outline and its message are removed (`PlaceClues` deleted; first draft on branch `claude/project-thread-7bn2az`).
+      **Answered by Block (2026-12-23, on a card): (c).** The outline and its message are removed (`PlaceClues` deleted; first draft on main (pull request 548)).
