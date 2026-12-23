@@ -22,4 +22,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3453. **Two smoke checks fail whenever the machine is busy.** Run as four shards side by side on a 4-core machine (as a developer does locally), shard 4 fails "worst-case (heavily dug) chunk remesh avg" (66 to 85 ms against a 50 ms limit) and "trees ahead of the camera are built a few a frame, 300 of 300 left" (`tests/smoke_low_trims.gd`: `EntityViews._rebuild_near_trees` has used its time budget before the first tree ahead, so none is built in that call); both pass run alone, and CI's shards each have a machine to themselves.
       The second is the failure seen on the combined build of every open pull request.
       Options: (a) **build at least one tree ahead in `_rebuild_near_trees` as `_step_warm_trees` already does, and judge the remesh by its median** (recommended: the checks then say the same on a busy machine); (b) leave them: CI is the gate.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (a), build a tree ahead in `_rebuild_near_trees` and judge the remesh by its median.** Not built yet.
