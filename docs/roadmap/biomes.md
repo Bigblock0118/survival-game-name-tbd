@@ -138,7 +138,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 - **Climate:** hot dry summers, cold winters, little rain.
 - **Plants:** feather grass, wild grains in natural stands (einkorn and barley, already in the game and decided to be domesticated, question 2215), wild onion, sage.
 - **Animals:** wild horse, aurochs or bison, great bustard, saiga.
-- **Hazards:** grass fires spreading in the wind (fire spread already burns grass), thirst far from rivers, summer heat (body heat runs hot too: decided by Block, 2026-12-23, question 2503 (a)).
+- **Hazards:** grass fires spreading in the wind (fire spread already burns grass), thirst far from rivers, summer heat (body heat runs hot too: decided by Block, 2026-12-23, question 2503 (a), and in any hot summer weather, question 3630 (c); first draft on branch `claude/project-thread-sxj12z`, pull request 652, `docs/design/summer-heat.md`).
 - **Ties into:** tall grass, fire spread, wind, farming and seed keeping, drive fences and herding, water containers.
 - **Art and data:** steppe grass looks, a horse and bison model, a few plants.
 

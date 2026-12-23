@@ -1514,7 +1514,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	var need := {
 		"climate": ["night_min_c", "day_max_c", "coldest_hour", "warmest_hour"],
 		"body": ["normal_c", "comfort_c", "cool_per_c_hour", "warm_per_hour", "warm_per_c_hour", "warm_max_per_hour", "exertion_heat_per_hour", "shiver_below",
-			"shiver_heat_per_hour", "sleep_comfort_penalty_c", "fatal_below", "stages"],
+			"shiver_heat_per_hour", "sleep_comfort_penalty_c", "fatal_below", "stages", "hot"],
 		"wetness": ["soaked_depth_m", "soak_per_hour", "dry_base_per_hour", "dry_per_c_hour", "comfort_penalty_c", "stages"],
 		"hydration": ["start", "drain_per_hour", "exertion_drain_per_hour", "sleep_mult", "sip_amount", "sip_seconds",
 			"fatal_hours_at_zero", "stages"],
@@ -2048,6 +2048,7 @@ const CLIMATE_KEYS := {
 	"storms": ["min_precip", "min_air_c", "strike_chance", "near_m", "far_m", "ground"],
 	"debug_weather": ["order", "presets"],
 	"season_look": ["lat_days_per_deg", "leaf_out", "dry", "deciduous", "evergreen", "spring"],
+	"summer_heat": ["sun_winter_c", "sun_summer_c", "dry_from_c", "dry_per_c", "dry_max_add"],
 	"tides": ["spring_range_m", "neap_range_m"],
 	"waves": ["calm_m", "storm_m", "curve", "build_h", "spread", "lengths_m", "deep_from_m", "deep_full_m", "caps_from_m", "caps_full_m"],
 	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],

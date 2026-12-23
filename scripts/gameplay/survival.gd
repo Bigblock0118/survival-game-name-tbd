@@ -75,6 +75,8 @@ static func _stage_above(stages: Array, value: float) -> Dictionary:
 
 
 static func temp_stage(v: Dictionary) -> Dictionary:
+	if float(v["core"]) > float(cfg("body")["normal_c"]):
+		return SummerHeat.hot_stage(v)   # body heat running hot (Block, questions 2503 and 3630)
 	return _stage_below(cfg("body")["stages"], float(v["core"]))
 
 
@@ -193,7 +195,10 @@ static func _low_group_defs(v: Dictionary) -> Array:
 ## water is where the player stands, 0 when dry), "worn" (worn clothing
 ## stacks, Inventory.worn_stacks), "rain_wet_per_hour" (rain or snow falling
 ## on the player, Weather.wet_per_hour; 0 under cover), "dry_mult" (the wind
-## drying a player out in it faster, Wind.dry_mult; 1 under cover)}.
+## drying a player out in it faster, Wind.dry_mult; 1 under cover), "sun_c"
+## (the sun's heat on a player out in it, SummerHeat.sun_c: it counts as felt
+## warmth for drying, and in the heat load that runs body heat hot,
+## SummerHeat.heat_load_c; 0 under cover)}.
 ## Returns events: {"kind": "wake"|"collapse"|"death", "text", "cause"}.
 static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	var events := []
@@ -223,7 +228,8 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 		if float(v["wet"]) < rcap:
 			v["wet"] = minf(rcap, float(v["wet"]) + rain * dt)
 	elif depth <= 0.0 or float(v["wet"]) > wet_cap(depth):
-		var dry := (float(we["dry_base_per_hour"]) + float(we["dry_per_c_hour"]) * maxf(0.0, felt)) * float(ctx.get("dry_mult", 1.0))
+		var dry_felt := felt + float(ctx.get("sun_c", 0.0))   # the summer sun dries you out in it (question 3533)
+		var dry := (float(we["dry_base_per_hour"]) + float(we["dry_per_c_hour"]) * maxf(0.0, dry_felt)) * float(ctx.get("dry_mult", 1.0))
 		v["wet"] = maxf(0.0, float(v["wet"]) - dry * dt)
 
 	# Body temperature.
@@ -239,13 +245,17 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 		# Warmer air brings you back faster (a big fire close by), up to a cap.
 		d = minf(float(b["warm_max_per_hour"]), float(b["warm_per_hour"]) + float(b["warm_per_c_hour"]) * (felt - comfort)) + heat
 	d -= water_chill_per_hour(depth)
-	v["core"] = minf(normal, float(v["core"]) + d * dt)
+	if float(v["core"]) <= normal:
+		v["core"] = minf(normal, float(v["core"]) + d * dt)
+	# Body heat runs hot in hot weather (Block, questions 2503 (a) and 3630 (c)).
+	SummerHeat.step_body(v, dt, SummerHeat.heat_load_c(v, ctx), water_chill_per_hour(depth))
 
 	# Hydration.
 	var drain := float(hy["drain_per_hour"]) + act * float(hy["exertion_drain_per_hour"])
 	if asleep:
 		drain *= float(hy["sleep_mult"])
 	drain *= float(ctx.get("drain_mult", 1.0))   # the class (Classes "thirst")
+	drain *= _product(v, "thirst")   # hot and overheating make you thirsty (body heat, question 2503)
 	v["water"] = maxf(0.0, float(v["water"]) - drain * dt)
 	v["zero_water_h"] = float(v["zero_water_h"]) + dt if float(v["water"]) <= 0.0 else 0.0
 
@@ -296,19 +306,23 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	events.append_array(FoodPoisoning.step(v, dt))   # spoiled food, raw shellfish, pond water, mushrooms
 	events.append_array(Remedies.step(v, dt))   # yarrow, moss, salve, willow bark
 	events.append_array(FallDamage.step(v, dt))   # a sprained ankle heals with time (question 3291)
+	# Heatstroke costs health (body heat, question 2503).
+	var hot := SummerHeat.hot_stage(v)
+	if hot.has("health_per_hour"):
+		hurt(v, float(hot["health_per_hour"]) * dt)
 	# Health recovers slowly while fed, watered, warm and rested.
 	# Mild hunger (a food stage with "heals") doesn't stop healing (Block, 2026-12-19).
 	# Burned this minute (FireBurns): no healing while you stand in the fire.
 	var burned := bool(v.get(FireBurns.MARK, false))
 	v.erase(FireBurns.MARK)
 	if not burned and not FoodPoisoning.is_ill(v) and (food_stage(v).is_empty() or bool(food_stage(v).get("heals", false))) and water_stage(v).is_empty() and float(v["core"]) >= float(b["shiver_below"]) \
-			and (asleep or rest_stage(v).is_empty()):
+			and (asleep or rest_stage(v).is_empty()) and bool(hot.get("heals", true)):
 		v["health"] = minf(100.0, health(v) + float(cfg("health")["recover_per_hour"]) * dt)
 
 	# Death.
 	var cause := ""
 	if health(v) <= 0.0:
-		cause = "burns" if burned else "illness"
+		cause = "burns" if burned else ("heatstroke" if float(v["core"]) >= float(b["hot"]["heatstroke_c"]) else "illness")
 	elif float(v["core"]) <= float(b["fatal_below"]):
 		cause = "hypothermia"
 	elif float(v["zero_water_h"]) >= float(hy["fatal_hours_at_zero"]):

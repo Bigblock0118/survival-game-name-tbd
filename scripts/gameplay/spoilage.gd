@@ -8,7 +8,9 @@ extends RefCounted
 ## A fraction (not hours) so it carries over when food is roasted, and so
 ## merging stacks averages it like curing progress.
 ## Warmth speeds it up and cold slows it; food lying in the world spoils
-## faster in direct sunlight. Numbers live in data/survival.json "spoilage".
+## faster in direct sunlight, which warms it more in summer than in winter
+## (summer heat, SummerHeat.sun_c; Block, question 3533). Numbers live in
+## data/survival.json "spoilage" and data/climate.json "summer_heat".
 ## Deterministic: the authority advances it from game time only.
 
 const STEP_H := 0.25   # longest slice of game time with one temperature
@@ -166,7 +168,7 @@ static func step_players(a: GameAuthority, hours: float, now_h: float) -> void:
 
 
 ## Step a dropped item lying in the world: the air plus nearby fires, and
-## faster in daylight under open sky. Returns true if what shows of it on
+## under open sky the sun's heat (SummerHeat.sun_c, highest at midsummer noon). Returns true if what shows of it on
 ## the ground changed (it started spoiling or rotted).
 static func step_item(a: GameAuthority, e: Dictionary, hours: float, now_h: float) -> bool:
 	if hours <= 0.0 or not _has_food(e):
@@ -182,11 +184,18 @@ static func step_item(a: GameAuthority, e: Dictionary, hours: float, now_h: floa
 	var where := sky_place(pos, lat) if open_sky else {}
 	var before := is_spoiling(e)
 	var rotted := false
+	var seasons := not Climate.is_fixed()
 	for i in slices:
 		var t := now_h - hours + (i + 0.5) * dt
-		var m := temp_mult(Survival.air_c(t, lat, cool) + warm)
-		if open_sky and daylight(t, where):
-			m *= sun
+		var m: float
+		if open_sky and seasons:
+			# Summer heat (Block, question 3533): the sun warms food lying out
+			# in it by the season and the time of day (SummerHeat.sun_c).
+			m = temp_mult(Survival.air_c(t, lat, cool) + warm + SummerHeat.sun_c(t, where))
+		else:
+			m = temp_mult(Survival.air_c(t, lat, cool) + warm)
+			if open_sky and daylight(t, where):
+				m *= sun   # a fixed climate (tests) keeps the flat sun_mult
 		if advance(e, dt, m):
 			rotted = true
 	# Only what shows on the ground counts (spoiling or not, rotten), so the

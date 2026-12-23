@@ -33,6 +33,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (b) No heat effects: the warm south changes only what grows and lives there.
       (c) Leave the warm south biomes (scrub, steppe, semi-desert) for later.
       **Answered by Block (2026-12-23, on a card): (a), body heat runs hot too; no new meter.**
+      Block widened it to any hot summer weather, not only the warm south (question 3630 (c), 2026-12-23); first draft on branch `claude/project-thread-sxj12z` (pull request 652; `docs/design/summer-heat.md`).
 2504. **What should soft bog ground do?**
       Options:
       (a) Slow and tire you, refuse buildings on it, and let you lay a trackway of hurdles or planks across it; no sinking (recommended).
