@@ -1,6 +1,6 @@
 # M6 inventory move conservation (Block)
 
-First draft on branch `codex/storage-move-guard`, separate from the contextual interactions and animation branches.
+First draft on branch `codex/storage-move-guard` (pull request 611), separate from the contextual interactions and animation branches.
 Dragging a worn cord belt into an empty slot of its own bark pouch reproduced an out-of-bounds slot write after the belt had already been removed, losing the belt, pouch and carried tools.
 `Inventory.move` now refuses moves or swaps in either direction between the worn belt and its own loops or pouches, before changing a stack.
 The same check covers leather belts, while taking a belt off into an ordinary inventory slot and putting it back on still preserves all nested stacks and tool condition.
