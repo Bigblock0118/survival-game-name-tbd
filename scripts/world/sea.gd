@@ -68,3 +68,35 @@ static func open_at_dist(d: float, z: float) -> bool:
 ## Is the water of block column (x, z) sea that never freezes over?
 static func ice_free(world: VoxelWorld, x: int, z: int) -> bool:
 	return world != null and open_at_dist(Basins.sea_dist_at(x + 0.5, z + 0.5, world.world_seed), z + 0.5)
+
+
+## The tide (decided by Kyle, questions 2505 and 2456; data/climate.json
+## "tides"): how far the sea's surface stands below its generated level at
+## a game time (0 or less, metres). High water comes twice each time the
+## moon goes round the sky, when the moon is highest and lowest
+## (SkyLight.moon_phase: the moon trails the sun by its phase). At full and
+## new moon it moves the whole spring range, at the half moons only the
+## neap range, about the middle. The same for every player: only the clock.
+static func tide_m(hours: float) -> float:
+	var c := GameData.climate("tides")
+	var spring := float(c.get("spring_range_m", 1.0))
+	var neap := float(c.get("neap_range_m", 0.5))
+	var phase := SkyLight.moon_phase(hours)
+	var moon_angle := (hours / 24.0 - phase) * TAU   # the moon's hour angle
+	var r := lerpf(neap, spring, 0.5 + 0.5 * cos(phase * 2.0 * TAU))
+	return -0.5 * spring + 0.5 * r * cos(2.0 * moon_angle)
+
+
+## Tell the world the tide (each frame, with Ice.refresh).
+static func refresh(world: VoxelWorld, hours: float) -> void:
+	world.tide_m = 0.0 if Climate.is_fixed() else tide_m(hours)
+
+
+## How far the water's surface at (x, z) (metres) stands off its blocks'
+## top: the tide out at sea, fading to nothing over the last metre to the
+## shore line and in fresh water. Cheap when the tide is at its top.
+static func surface_shift(world: VoxelWorld, x: float, z: float) -> float:
+	if world == null or world.tide_m >= -0.001:
+		return 0.0
+	var d := Basins.sea_dist_at(x, z, world.world_seed)
+	return world.tide_m * clampf(-d, 0.0, 1.0) if d < 0.0 else 0.0

@@ -28,6 +28,7 @@ static func refresh(world: VoxelWorld, hours: float) -> void:
 	if world == null:
 		return
 	world.ice_hours = -1.0 if Climate.is_fixed() else hours
+	Sea.refresh(world, hours)   # and the tide
 
 
 ## Ice on still water at a time and latitude (cm).

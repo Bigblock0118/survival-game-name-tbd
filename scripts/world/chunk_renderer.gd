@@ -129,9 +129,10 @@ func _start_flow(center: Vector3) -> void:
 	_fj_phase = -1
 	if not world.has_column_data():
 		return
-	_fj_bytes = PackedByteArray()
-	_fj_bytes.resize(FLOW_WIN * FLOW_WIN * 4)
-	_fj_bytes.fill(128)   # still water where no column is loaded
+	# Still fresh water where no column is loaded (128, 128, 128, 255).
+	_fj_bytes = PackedByteArray([128, 128, 128, 255])
+	while _fj_bytes.size() < FLOW_WIN * FLOW_WIN * 4:
+		_fj_bytes.append_array(_fj_bytes)
 	_fj_tops = PackedInt32Array()
 	_fj_tops.resize(FLOW_WIN * FLOW_WIN)
 	_fj_tops.fill(-1)     # water surface y per column, -1 where dry

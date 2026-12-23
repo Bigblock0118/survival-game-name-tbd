@@ -191,6 +191,44 @@ static func run(t) -> void:
 	Climate.set_fixed(was_fixed)
 	t.check(first_fresh >= 0 and first_sea >= first_fresh and sea_max > 0.0 and sea_max < fresh_max and sea_over == 0,
 		"in the far north sea water freezes later and thinner than fresh water (first ice day %d and %d, thickest %.1f and %.1f cm)" % [first_fresh, first_sea, fresh_max, sea_max])
+	# The tide (Kyle, questions 2505 and 2456): 1 m at full and new moon, half that at the half moons, twice a day.
+	var cyc := float(SkyLight.cfg()["moon"]["cycle_days"]) * 24.0
+	var hi := -9.0
+	var lo := 9.0
+	var day_lo := {}
+	var day_hi := {}
+	var highs := 0
+	var prev := Sea.tide_m(0.0)
+	var rising := false
+	for i in range(1, int(cyc * 4.0) + 1):
+		var th := i * 0.25
+		var tv := Sea.tide_m(th)
+		hi = maxf(hi, tv)
+		lo = minf(lo, tv)
+		var dk := int(th / 24.0)
+		day_lo[dk] = minf(float(day_lo.get(dk, 9.0)), tv)
+		day_hi[dk] = maxf(float(day_hi.get(dk, -9.0)), tv)
+		if rising and tv < prev:
+			highs += 1
+		rising = tv > prev
+		prev = tv
+	var least := 9.0
+	for dk in day_lo:
+		least = minf(least, float(day_hi[dk]) - float(day_lo[dk]))
+	var per_day := highs / (cyc / 24.0)
+	t.check(absf(hi) < 0.02 and absf(lo + 1.0) < 0.02 and least > 0.4 and least < 0.65 and per_day > 1.7 and per_day < 2.1,
+		"the tide falls up to 1 m below the sea's level, about half that at the half moons, twice a day (high %.2f, low %.2f, least day %.2f m, %.2f highs a day)" % [hi, lo, least, per_day])
+	w.tide_m = -1.0
+	var sea_pos := Vector3(out_x + 0.5, Basins.SEA_LEVEL - 1.0, out_z + 0.5)
+	var full_top := Basins.SEA_LEVEL + 1.0
+	t.check(absf(Sea.surface_shift(w, out_x + 0.5, out_z + 0.5) + 1.0) < 0.001 and Sea.surface_shift(w, in_x + 0.5, in_z + 0.5) == 0.0,
+		"the tide moves the sea's surface and leaves fresh water alone")
+	t.check(absf(Swimming.surface_at(w, sea_pos) - (full_top - 1.0)) < 0.001 and Swimming.surface_at(w, sea_pos + Vector3(0, 1.1, 0)) == -INF,
+		"at low water the sea's surface for swimming stands 1 m lower, and its top metre is air")
+	w.tide_m = 0.0
+	t.check(absf(Swimming.surface_at(w, sea_pos) - full_top) < 0.001, "at high water it stands at the sea's level")
+	Sea.refresh(w, 100.0)
+	t.check(w.tide_m == 0.0 or not Climate.is_fixed(), "a fixed climate has no tide")
 	# Deeps far out from the shore (Kyle, 2026-12-23).
 	var far := Vector2(out_x + 0.5, out_z + 0.5)
 	var dirv := (far - shore).normalized()

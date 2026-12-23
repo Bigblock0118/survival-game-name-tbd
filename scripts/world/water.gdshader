@@ -30,6 +30,7 @@ global uniform float rain_rate;
 // and stays open from ice_open_mps. From ice_walk_cm it is solid ice; snow
 // lies on it like on the ground.
 uniform float ice_cm = 0.0;
+uniform float tide_m = 0.0;       // the sea's surface off its blocks' top (Sea.tide_m, 0 or less)
 uniform float sea_ice_cm = 0.0;   // ice on still sea water (Ice.sea_cm)
 uniform float ice_walk_cm = 6.0;
 uniform float ice_open_mps = 0.5;
@@ -45,6 +46,10 @@ varying vec2 water;   // depth, bank share
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// The tide: the sea (the flow map's alpha under 1) stands tide_m lower.
+	float sea = 1.0 - smoothstep(0.55, 0.95, textureLod(flow, (world_pos.xz - flow_origin) / world_size, 0.0).a);
+	VERTEX.y += tide_m * sea;
+	world_pos.y += tide_m * sea;
 	world_normal = NORMAL;
 	water = UV;
 }

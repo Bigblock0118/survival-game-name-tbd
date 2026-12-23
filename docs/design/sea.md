@@ -32,5 +32,11 @@ When a branch changes this system, it updates this file in the same pull request
   Kyle (2026-12-23): "sea water rarely completely freezes over, so make sure it does not do that".
   In that strip the ice is salt water's own (asked for by Kyle, 2026-12-23: the real freezing point, slow at -2 and faster the colder it is): `Snow`'s `sea_ice` series cools the sea to `sea_freeze_c` (-1.9) and grows ice by the degrees the air is below that, so it starts later and stays thinner than a pond's (`Ice.sea_cm`; the shader's `sea_ice_cm`).
 - **Deeps** (asked for by Kyle, 2026-12-23): from 140 m out the bed drops up to 6 m more in places, 12 m at most (`SEA_HOLE`, `SEA_HOLE_FROM`, `SEA_HOLE_FULL`), which leaves the bed 2 m over bedrock; a deeper sea needs a lower world floor or a higher sea level.
-- **Not built:** tides (Kyle, question 2505; how is question 2456), sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
+- **Tides** (decided by Kyle, questions 2505 and 2456, 2026-12-23; first draft): the sea's surface falls and rises twice each time the moon goes round the sky, following the moon (`Sea.tide_m`, from `SkyLight.moon_phase`; `data/climate.json` "tides").
+  The generated sea level is the highest tide; the surface stands up to 1 m below it at low water at full and new moon, and moves only 0.5 m about the middle at the half moons.
+  The water's blocks don't change: `Sea.refresh` (with `Ice.refresh`) sets `VoxelWorld.tide_m`, the water shader lowers the sea's surface by it (the flow map's alpha marks the sea), and `Sea.surface_shift` lowers the surface that swimming, wading, wetness and breath read (`Swimming.surface_at`, `PlayerSurvival.water_depth`, `head_under`).
+  So the shallow edge and the first metres of sea bed fall dry at low water.
+  Still read from the blocks, as at high water: filling containers and drinking, traps and weirs, items floating, animals, footstep sounds, the map (question 2457).
+  Off in a fixed climate (tests).
+- **Not built:** sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 49.

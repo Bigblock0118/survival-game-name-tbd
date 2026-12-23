@@ -38,4 +38,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **a stage of its own after the first sea merges: the level worked out from the clock and the moon (the same for every player), the generator's sea filled to low tide, and the band between low and high tide drawn and counted as water by the systems that read water** (recommended: the coast is laid out so the level can move, and the first sea is not held up); (b) in the first pull request; (c) look only (wet sand and a foam line), which is option (b) of question 2505.
       How far the tide rises (a block, or half a block at neap tides) is part of this.
       Kyle (2026-12-23): "let's go with tides, Block said we can go with tides", so tides are the next stage of the sea.
-      **How far, answered by Kyle (2026-12-23, on a card): about 1 m between low and high water at full and new moon, about half that at half moon, twice a day.** Not built yet.
+      **How far, answered by Kyle (2026-12-23, on a card): about 1 m between low and high water at full and new moon, about half that at half moon, twice a day.** First draft built: `Sea.tide_m` (`docs/design/sea.md`).
+2457. **What else should follow the tide?** The first draft moves the sea's drawn surface and what swimming, wading, wetness and breath read; the water's blocks stay at high water.
+      So at low water you can still fill a pot or set a fish trap on the bared sand, and items there float.
+      Options: (a) **filling, drinking, traps and floating items follow the tide next, shellfish beds on the bared flats with the shore biomes** (recommended); (b) leave it as it is; (c) move the water's blocks themselves with the tide (much heavier: every coastal chunk is rebuilt several times a day).
