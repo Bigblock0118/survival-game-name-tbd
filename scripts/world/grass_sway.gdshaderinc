@@ -38,6 +38,26 @@ uniform vec3 grass_thin = vec3(100000.0, 100001.0, 1.0);
 uniform float grass_thin_soft = 0.08;
 uniform float grass_widen = 0.7;
 
+// Every tuft bent into its own shape (Kyle, 2026-12-23: "the grass on top of
+// the grass blocks need more models, they look all the same"). A chunk
+// column draws each clump shape as one tuft mesh, so without this every tuft
+// of a shape in 16 m was the same blades turned and sized. Here each tuft,
+// by a hash of where it stands (so it keeps its shape at every detail level
+// and when its column is drawn again), curls its blades round by up to
+// grass_vary.x radians at grass_vary_h metres up, spreads them out or draws
+// them in by grass_splay (in, out: shares at grass_vary_h), squashes into a
+// flatter fan by up to grass_vary.y each way, and bows its outer blades over
+// by up to grass_vary.z metres per metre out. Only the vertex shader: no
+// more meshes, draws or triangles (TallGrassView.vary; data/plants.json
+// tall_grass "tufts" "vary"). grass_vary_h 0 turns it off.
+uniform vec3 grass_vary = vec3(0.0);
+uniform vec2 grass_splay = vec2(0.0);
+uniform float grass_vary_h = 0.0;
+// And its own green: by up to grass_vary_tint.x warmer (yellow) or cooler
+// (blue-green), and its tips paler toward straw by up to grass_vary_tint.y.
+uniform vec2 grass_vary_tint = vec2(0.0);
+varying vec3 grass_tint;
+
 varying flat float grass_show;
 // Which of a clump's detail levels this is drawn as (TallGrassView's
 // LOD_*): the full clump near the camera hands over to lighter copies
@@ -47,6 +67,7 @@ varying flat float grass_show;
 varying flat vec2 grass_lod;
 
 void vertex() {
+	grass_tint = vec3(1.0);
 	float gd = distance(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	// A distant tuft whose column has no nearer tufts to hand over to yet
 	// (TallGrassView lays those out once the column is near) comes with a
@@ -68,6 +89,24 @@ void vertex() {
 		float wide = pow(max(keep, 0.05), -grass_widen);
 		VERTEX *= vec3(wide * stay, stay, wide * stay);
 	}
+	if (grass_vary_h > 0.0) {
+		vec2 at = floor(MODEL_MATRIX[3].xz * 64.0);
+		vec4 q = fract(at.xyxy * vec4(0.1031, 0.1030, 0.0973, 0.1099));
+		q += dot(q, q.wzxy + 33.33);
+		vec4 r = fract((q.xxyz + q.yzzw) * q.zywx);
+		float t = clamp(VERTEX.y / grass_vary_h, 0.0, 1.6);
+		float curl = (r.x - 0.5) * 2.0 * grass_vary.x * t;
+		float sq = (r.z - 0.5) * 2.0 * grass_vary.y;
+		vec2 xz = VERTEX.xz * (1.0 + mix(-grass_splay.x, grass_splay.y, r.y) * t) * vec2(1.0 + sq, 1.0 - sq);
+		float c = cos(curl);
+		float s = sin(curl);
+		VERTEX.xz = vec2(c * xz.x - s * xz.y, s * xz.x + c * xz.y);
+		VERTEX.y -= grass_vary.z * r.w * t * length(xz);
+		NORMAL.xz = vec2(c * NORMAL.x - s * NORMAL.z, s * NORMAL.x + c * NORMAL.z);
+		float warm = (fract(r.x * 7.13 + r.y * 3.7) - 0.5) * 2.0 * grass_vary_tint.x;
+		float tip = fract(r.z * 5.31 + r.w * 2.9) * grass_vary_tint.y * clamp(t - 0.4, 0.0, 1.0);
+		grass_tint = mix(vec3(1.0 + warm * 0.6, 1.0, 1.0 - warm), vec3(1.25, 1.12, 0.7), tip);
+	}
 	// Height above the clump's base in metres (pack meshes come in their
 	// own units, scaled by the instance transform).
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -88,6 +127,6 @@ void fragment() {
 	if (fade_hidden(grass_lod, FRAGCOORD.xy)) {
 		discard;
 	}
-	ALBEDO = season_dry(season_spring_grass(COLOR.rgb * grass_tone));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
+	ALBEDO = season_dry(season_spring_grass(COLOR.rgb * grass_tint * grass_tone));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
 	ROUGHNESS = 1.0;
 }

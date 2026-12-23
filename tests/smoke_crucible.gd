@@ -28,8 +28,8 @@ static func run(t, site: Vector3i) -> void:
 ## The recipes, items and art.
 static func _data(t) -> void:
 	var r := GameData.recipe("fireclay")
-	t.check(str(r.get("input", "")) == "clay" and str(r.get("output", "")) == "fireclay" and str(r.get("name", "")).contains("2 clay : 1 grog"),
-		"the fireclay recipe starts from clay and names its ratio, 2 clay : 1 grog (Q282)")
+	t.check(str(r.get("input", "")) == "clay" and str(r.get("output", "")) == "fireclay" and str(r.get("name", "")).contains("2 clay : 1 crushed pottery"),
+		"the fireclay recipe starts from clay and names its ratio, 2 clay : 1 crushed pottery (Q282)")
 	var grog := 0
 	var clay := 1   # the input lump
 	for sg in r.get("stages", []):

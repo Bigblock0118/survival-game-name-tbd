@@ -30,8 +30,22 @@ static func run(t) -> void:
 		if not ResourceLoader.exists(Carvings.sketch_path(str(m["id"]))) or not GuideBook.exists(str(m["page"])):
 			sketches = false
 	t.check(sketches, "every drawing has its guide sketch and a guide page it points to")
-	if not sites.is_empty():
-		var s: Dictionary = sites[0]
+	# A carving with no other drawing (a cave camp's painting) or cave camp
+	# near it, so the journal steps below copy only this one.
+	var lone := -1
+	for i in sites.size():
+		var alone := true
+		for j in sites.size():
+			if j != i and Carvings.centre(sites[j]).distance_to(Carvings.centre(sites[i])) < 16.0:
+				alone = false
+		for cs in CaveCamps.sites_of(w):
+			if (cs["pos"] as Vector3).distance_to(Carvings.centre(sites[i])) < 16.0:
+				alone = false
+		if alone:
+			lone = i
+			break
+	if lone >= 0:
+		var s: Dictionary = sites[lone]
 		var tr := WorldClues.decal_transform(s)
 		t.check(tr.basis.z.is_equal_approx(Vector3(s["dir"])) and tr.origin.distance_to(Carvings.centre(s)) < 0.05,
 			"the drawing is laid on the rock face, facing out")

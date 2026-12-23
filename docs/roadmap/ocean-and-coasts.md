@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`.
 Record decisions, status and partly built work for this part of the plan here.
 
 Kyle asked (2026-12-23): "can we work on a big project to make the lakes lead to the ocean", then "rivers lead to the ocean I mean".
-Stage 1 is a first draft on a branch; questions 2451 and 2453 to 2456 in `docs/questions/q2450-ocean-and-coasts.md` are open.
+Stage 1 and the tides are first drafts on main (pull request 519); questions 2451, 2453, 2454 and 2457 in `docs/questions/q2450-ocean-and-coasts.md` are open.
 Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 ## Where the game stands (main, 2026-12-23)
@@ -29,12 +29,12 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
   Where it freezes it does so at salt water's freezing point, slowly just under it and faster the colder it gets (asked for by Kyle, 2026-12-23).
 - **Deeps (asked for by Kyle, 2026-12-23):** the sea is deeper in some spots, up to 12 m (the most the world's floor allows with the sea at level 14).
 - **Tides (decided by Kyle, 2026-12-23, question 2505):** the sea is one surface that rises and falls on the game clock, tied to the moon's cycle as in real life.
-  Range (decided by Kyle, 2026-12-23): about 1 m at full and new moon, half that at half moon, twice a day; Block agreed to tides as passed on by Kyle. First draft on branch `claude/project-thread-ntstqf` (pull request 519): the surface drawn and what swimming, wading and breath read follow the tide; the rest still reads the sea at high water (question 2457).
+  Range (decided by Kyle, 2026-12-23): about 1 m at full and new moon, half that at half moon, twice a day; Block agreed to tides as passed on by Kyle. First draft on main (pull request 519): the surface drawn and what swimming, wading and breath read follow the tide; the rest still reads the sea at high water (question 2457).
   Block's recommendation there was no tides and he had not answered; how and when it is built is open question 2456.
 
 ## Stages
 
-1. **A sea and a coast, river mouths and salt water: first draft on branch `claude/project-thread-ntstqf` (pull request 519).**
+1. **A sea and a coast, river mouths and salt water: first draft on main (pull request 519).**
    Sea basins placed by the seed, the land coming down to a beach, lakes beside the sea spilling into it, rivers widening into it, sea water too salty to drink and boiling down to salt.
    How it works is in `docs/design/sea.md`; what was built and measured is in `docs/report/2026-12-23-the-sea.md`.
    Its numbers are drafts with open questions: how common and how near (2453), how salty (2454).
@@ -55,6 +55,6 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 ## Status
 
-- Stage 1 is a first draft on branch `claude/project-thread-ntstqf` (pull request 519, draft): the smoke test passes; not yet seen on a real graphics card.
+- Stage 1 and the tides are first drafts on main (pull request 519): the smoke test passes, and Kyle saw the sea and the tide on his graphics card (2026-12-23: the sea is water, "the tide looked good").
   Next step: a look at the coast in the game on Kyle's PC, then Block's review.
 - Open: questions 2451 (needs Block), 2453, 2454 and 2456.

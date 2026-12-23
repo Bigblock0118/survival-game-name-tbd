@@ -44,7 +44,7 @@ static func build(port: int, st: String, res: Dictionary, lan: PackedStringArray
 	lines.append("In the game: Join a co-op game on the start screen (or Esc, Co-op...), type the address in Host address and press Join.")
 	match k:
 		"tailscale":
-			lines.append("This is a Tailscale address: you need Tailscale on, signed in to my network.")
+			lines.append("This is a Tailscale address (Tailscale is a free private network app): you need it on, signed in to my network.")
 		"lan":
 			lines.append("This is my home network address: it works only on my network.")
 	lines.append("We both need the same build of the game (save version %d)." % SaveSystem.VERSION)
