@@ -26,6 +26,7 @@
 		"lantern": ["lamp"],
 		"lighter": ["fire drill"],
 		"medicine": ["remedy"],
+		"message": ["chat"],
 		"multiplayer": ["co op"],
 		"pickaxe": ["pick"],
 		"respawn": ["camp"],
@@ -33,6 +34,7 @@
 		"shovel": ["spade"],
 		"sleep": ["exhaustion"],
 		"string": ["cord"],
+		"talk": ["chat"],
 		"thirsty": ["water"],
 		"tired": ["exhaustion"]
 	},
@@ -1425,6 +1427,17 @@
 						"Hold B and a wheel of gestures opens round the crosshair: wave, come here, yes, look there, cheer, stop, no and shrug. Move the mouse toward one and let go of B, or press its number. Letting go in the middle, right-clicking or Esc does nothing.",
 						"The others see your body make the gesture, and what you do written under your name while it lasts. In your own view only what you hold moves. Nodding and shaking your head show mostly to the others.",
 						"Emotes say what words can't across a valley: wave to be seen, point at game or a good stone, call someone over, warn them to stop."
+					]
+				},
+				{
+					"id": "text_chat",
+					"title": "Text chat",
+					"text": [
+						"In a co-op game, press T to open the chat line at the bottom left. Type, then Enter sends it to everyone in the world, wherever they are; Esc closes it without sending. You stand still while you type, and the keys you type don't work your tools.",
+						"Lines show beside the hotbar with who said them, and fade after a few seconds. While the chat line is open, the last hundred lines show on a plate: Page Up and Page Down or the mouse wheel scroll back through them. Players joining and leaving show there too.",
+						"[b]Limits.[/b] A line holds up to 200 letters. Send a few lines in a row too fast, or the same line again straight away, and it isn't sent: the chat says why.",
+						"[b]Muting.[/b] Type /mute and a player's name to hide their lines on your own screen until you leave the game; /unmute and the name shows them again. /help says how the chat works. Nothing anyone says is saved with the world.",
+						"Playing alone, T says it opens the chat in a co-op game. Shift+T skips an hour on the debug keys."
 					]
 				}
 			]

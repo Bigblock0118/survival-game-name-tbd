@@ -37,6 +37,7 @@ var _spawn_point := Vector3.ZERO
 var net: NetSession
 var remote_players: RemotePlayers
 var emote_wheel: EmoteWheel
+var chat_box: ChatBox
 var hit_marks: HitMarks   # red marks at the screen edge toward what threw you (Block, question 1112)
 var spectator: Spectator   # out of a one-life world: watch the others, or look round an ended one (questions 1700, 1391)
 var one_life_hud: OneLifeHud   # the one-life badge and the watching line (question 1392)
@@ -274,6 +275,7 @@ func _start_net(launch: Dictionary) -> void:
 	net.joined.connect(_on_net_joined)
 	net.left.connect(_back_to_menu)
 	net.result_arrived.connect(_on_net_result)
+	net.result_arrived.connect(func(method, _args, res): chat_box.on_result(method, res))
 	net.acted.connect(_on_net_acted)
 	net.world_pause_changed.connect(_on_world_pause)
 	player.swing_result.connect(func(res, t): net.host_action(local_pid, "request_swing", res, t))
@@ -307,6 +309,7 @@ func _on_net_joined(pid: int) -> void:
 	for panel in [inv_panel, debug_menu, woodpile_panel, map_panel, craft_picker]:
 		panel.set("pid", pid)
 	debug_menu.spawn.pid = pid
+	chat_box.pid = pid
 	player.position = authority.players[pid]["pos"]
 	player.velocity = Vector3.ZERO
 	# The host's world is in, made over the one this game started with: make
@@ -638,10 +641,29 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F10:
 			_debug_action("benchmark")
 		KEY_T:
-			debug_menu.skip_hours(1.0)
+			# T opens the co-op chat line (Block, question 3230); Shift+T
+			# is the debug hour skip that T used to be.
+			if event.shift_pressed:
+				debug_menu.skip_hours(1.0)
+			else:
+				_open_chat()
 		KEY_H:
 			if not _menu_open and _hint_id != "":
 				hints.dismiss(_hint_id)
+
+
+## T: the text chat line (Chat, ChatBox), in a co-op game only. The player
+## stands still while typing, as with a panel open.
+func _open_chat() -> void:
+	if _menu_open:
+		return
+	if net == null or not net.online():
+		hud.message("T opens the chat in a co-op game (Esc → Co-op...). Shift+T skips an hour (debug).")
+		return
+	if not chat_box.is_open():
+		_close_panels()
+		player.input_enabled = false
+	chat_box.open()
 
 
 ## F8: Esc → Report a bug... from anywhere in play (Block, 2026-12-23).
@@ -762,6 +784,8 @@ func _close_panels() -> void:
 	for panel in [inv_panel, debug_menu, woodpile_panel, guide_panel, map_panel, coop_panel, craft_picker]:
 		if panel.visible:
 			panel.call("close")
+	if chat_box != null:
+		chat_box.close()
 	player.input_enabled = true
 	if not _menu_open:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
