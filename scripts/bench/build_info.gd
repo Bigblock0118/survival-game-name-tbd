@@ -6,8 +6,12 @@ extends RefCounted
 ##
 ## Read from the git clone the game runs from (`.git` beside project.godot),
 ## without running git: HEAD names a branch or a commit, and a branch's commit
-## is in its ref file or in packed-refs. An exported build has no clone, so
-## it says so.
+## is in its ref file or in packed-refs. When there is no clone (an exported
+## build or zip download), `line()` falls back to the commit stamped into
+## `scripts/update/build_commit.txt` (Block, question 2092).
+
+
+const COMMIT_FILE := "res://scripts/update/build_commit.txt"
 
 
 ## "abc1234def (branch name)", "abc1234def (detached)", or "" with no clone.
@@ -26,12 +30,26 @@ static func commit() -> String:
 	return "%s (%s)" % [sha.left(10), branch] if sha != "" else "unknown commit (%s)" % branch
 
 
+## Short commit stamped into `build_commit.txt` by the export workflow or
+## `git archive` (`export-subst`), or "" if missing or unexpanded (`$Format:%H$`).
+static func stamped_commit(path: String = COMMIT_FILE) -> String:
+	var t := _read(path).strip_edges()
+	if t.length() >= 7 and t.length() <= 40 and t.is_valid_hex_number():
+		return t.left(10)
+	return ""
+
+
 ## The report's line about the build.
 static func line() -> String:
-	var c := commit()
-	if c == "":
-		return "Build: not run from a git clone (an exported build), so no commit is known"
-	return "Build: commit %s" % c
+	return line_for(commit(), stamped_commit())
+
+
+static func line_for(clone_commit: String, stamped: String) -> String:
+	if clone_commit != "":
+		return "Build: commit %s" % clone_commit
+	if stamped != "":
+		return "Build: commit %s (exported)" % stamped
+	return "Build: not run from a git clone (an exported build), so no commit is known"
 
 
 ## The clone's git folder: `.git` itself, or the folder a `.git` file points
