@@ -33,7 +33,7 @@ Branch `claude/project-thread-wxlxwa`.
 - **Banks fall away to meet a slope (asked for by Kyle, 2026-12-23; first draft on main (pull request 553)).**
   A pond, lake, stream or river on a slope held the ground on its downhill side level with its bank out to the edge of its shaped ground, where it ended in a sheer wall of bare dirt one to several blocks high, so the water looked perched on a ledge.
   The bank is now level for 3 m from the water and then falls 1 m in 3 m until it meets the hillside.
-  Generated terrain beside water on slopes changes, so save version 55.
+  Generated terrain beside water on slopes changes, so save version 56 (old work sites took 55).
   Not changed: a pond's own level (still the ground's height at its middle, less one), and two waters at different heights close together still step between them, more gently.
 - Tests in `tests/smoke_water_edges.gd` (banks, banks on slopes, the mesher's faces, flow into cells), `tests/smoke_basins.gd` (the banks beside a fall's sheet) and `tests/smoke_shallow_edges.gd` (the shallow ring, what reads it, the slanted sheet).
 - Before and after previews in `previews/water-edges/` and `previews/spring-water/` (project files).

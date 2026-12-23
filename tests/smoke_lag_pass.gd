@@ -255,7 +255,7 @@ static func _small(t) -> void:
 		Snow.warm_near(hours, lat, 24)
 		calls += 1
 		bands = Snow._state()["b"]
-		if bands.has(roundi(lat) + 1) and (bands[roundi(lat) + 1]["snow"] as PackedFloat32Array).size() >= floori(hours) - Snow.anchor_hour(hours) + 2:
+		if bands.has(roundi(lat) + 1) and Snow.hours_run(bands[roundi(lat) + 1]) >= floori(hours) - Snow.anchor_hour(hours) + 2:
 			break
 	var warmed := [Snow.value(hours, next, "snow"), Snow.value(hours, next, "water"), Snow.value(hours, next, "ice")]
 	t.check(calls > 3 and calls < 2000 and bands.has(roundi(lat) - 1) and str(plain) == str(warmed),

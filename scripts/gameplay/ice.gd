@@ -31,9 +31,9 @@ static func refresh(world: VoxelWorld, hours: float) -> void:
 	Sea.refresh(world, hours)   # and the tide
 
 
-## Ice on still water at a time and latitude (cm).
-static func still_cm(hours: float, lat := 0.0) -> float:
-	return Snow.value(hours, lat, "ice")
+## Ice on still water at a time, latitude and height cooling (cm).
+static func still_cm(hours: float, lat := 0.0, cool := 0.0) -> float:
+	return Snow.value(hours, lat, "ice", cool)
 
 
 ## Ice on still sea water at a time and latitude (cm), where the sea can
@@ -48,12 +48,16 @@ static func sea_cm(hours: float, lat := 0.0) -> float:
 	return Snow.value(hours, lat, "sea_ice") * smoothstep(0.0, 0.1, f) * (1.0 - smoothstep(0.9, 1.0, f))
 
 
-## Ice on the water in column (x, z) (cm): thinner where it runs.
-static func thick_cm(world: VoxelWorld, x: int, z: int, hours: float) -> float:
+## Ice on the water in column (x, z) (cm): thinner where it runs, thicker up
+## high (question 3225). `y`: the water's height (m); below 0, the ground
+## the generator made there.
+static func thick_cm(world: VoxelWorld, x: int, z: int, hours: float, y := -1.0) -> float:
 	if Climate.is_fixed() or hours < 0.0:
 		return 0.0
+	if y < 0.0:
+		y = float(world.gen_height(x, z)) if world != null else 0.0
 	var lat := Climate.latitude_at(world, Vector3(x, 0, z))
-	var cm := still_cm(hours, lat)
+	var cm := still_cm(hours, lat, Climate.cool_c(y))
 	if cm <= 0.0:
 		return 0.0   # (sea ice is never there without ice on fresh water)
 	# The sea (question 2455): open, but for a strip by the shore in the far
@@ -68,8 +72,8 @@ static func thick_cm(world: VoxelWorld, x: int, z: int, hours: float) -> float:
 
 
 ## Is the water in column (x, z) frozen hard enough to walk on?
-static func frozen_at(world: VoxelWorld, x: int, z: int, hours: float) -> bool:
-	return thick_cm(world, x, z, hours) >= float(cfg()["walk_cm"])
+static func frozen_at(world: VoxelWorld, x: int, z: int, hours: float, y := -1.0) -> bool:
+	return thick_cm(world, x, z, hours, y) >= float(cfg()["walk_cm"])
 
 
 ## Does the water cell (micro coordinates) hold like a solid? Only the top
@@ -79,12 +83,12 @@ static func holds(world: VoxelWorld, mx: int, my: int, mz: int) -> bool:
 		return false
 	if world.get_micro(mx, my + 1, mz) == VoxelDefs.WATER:
 		return false
-	return frozen_at(world, mx >> 1, mz >> 1, world.ice_hours)
+	return frozen_at(world, mx >> 1, mz >> 1, world.ice_hours, my * 0.5)
 
 
 ## Is the ground frozen (for dragging)?
 static func ground_frozen(world: VoxelWorld, pos: Vector3, hours: float) -> bool:
-	return still_cm(hours, Climate.latitude_at(world, pos)) >= float(cfg()["frozen_ground_cm"])
+	return still_cm(hours, Climate.latitude_at(world, pos), Climate.cool_at(world, pos)) >= float(cfg()["frozen_ground_cm"])
 
 
 ## Why water at a micro cell can't be reached through the ice ("" when it
