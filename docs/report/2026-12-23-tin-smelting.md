@@ -1,7 +1,7 @@
 # Tin smelting in the shaft furnace (2026-12-23)
 
 Asked for by Kyle (2026-12-23, restarting parked work); built to Block's design draft in `docs/roadmap/biomes.md`, "Tin smelting" (questions 2512 (b), 2515 (b), 2516 (a)).
-First draft on branch `claude/project-thread-mwwjjb`, built on the granite moor's branch (pull request 535), which adds `tin_sand`, `tin_stone` and washing in the pan.
+First draft on main (pull request 574), built on the granite moor (pull request 535), which adds `tin_sand`, `tin_stone` and washing in the pan.
 
 - Washed tin stone goes into a shaft furnace with the charcoal like copper ore and smelts down with the bellows through the tuyere.
 - Each stone gives 0.1 kg of tin, so five stones (ten handfuls of black tin sand) make one 0.5 kg tin ingot (`tin_cake`, material `tin`); first draft numbers in `data/metal.json`.

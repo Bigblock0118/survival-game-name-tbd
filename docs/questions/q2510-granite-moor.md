@@ -21,7 +21,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Nothing yet: it is gathered and kept, and smelting it waits for the bronze stage (recommended: the bronze stage is its own work in `docs/roadmap/later-ages.md`).
       (b) Build tin smelting together with the moor, so bronze can start right after.
       **Answered by Block (2026-12-23): (b) build tin smelting together with the moor, so bronze can start right after.**
-      Its draft is under "Tin smelting: design draft" in `docs/roadmap/biomes.md`, with questions 2515 and 2516.
+      Its draft is under "Tin smelting" in `docs/roadmap/biomes.md`, with questions 2515 and 2516.
 2513. **Which moor plants come in the first draft?**
       Options:
       (a) All five: heather, bilberry, gorse, bracken and cotton grass, each with a use (recommended: the moor would feel empty with fewer).

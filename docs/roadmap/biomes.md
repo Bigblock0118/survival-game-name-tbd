@@ -196,7 +196,7 @@ Questions from building it, 3330 to 3335, were answered by Kyle on 2026-12-23 (`
   `Panning.richness` already follows a stream upstream and counts copper ore under the ground; it would count tin veins the same way, so a pan shows "heavy black grains" below a tin-bearing dome.
   The sluice washes more gravel at once, as for copper.
   Digging the veins themselves waits for deeper mining.
-  Tin stone is smelted to tin metal from the first draft (question 2512 (b)); see "Tin smelting: design draft".
+  Tin stone is smelted to tin metal from the first draft (question 2512 (b)); see "Tin smelting".
 - **Plants (decided by Block, question 2513 (a): all five):** heather (bedding, thatch, a yellow dye), bilberry (a summer fruit and a blue dye), gorse (a hot, fast fuel), bracken (bedding) and cotton grass in the wet hollows, with few trees: wind-bent birch and rowan in the gullies only.
   Tall grass gives way to heather, so the moor reads differently from the plains at a distance.
 - **Peat (decided by Block, question 2514 (b)):** blanket peat a block or two deep lies in the moor's wettest hollows, under cotton grass and sphagnum.
@@ -207,11 +207,11 @@ Questions from building it, 3330 to 3335, were answered by Kyle on 2026-12-23 (`
 - **Art and data:** a heath ground look, heather, gorse, bilberry, bracken and cotton grass plant models and icons, tin stone grains and their item, tor boulders from the existing granite, a field guide page; previews go to Block before they go in.
 - **Cost:** generation reads the dome once per column on the workers (like `Geology.vent_of`), so playing costs nothing new; it changes generation, so it bumps `SaveSystem.VERSION` and rewrites the generation golden file.
 
-## Tin smelting: design draft
+## Tin smelting
 
-Partly built: first draft on branch `claude/project-thread-mwwjjb` (draft pull request 574, built on the moor's pull request 535 for its `tin_stone` item; asked for by Kyle, 2026-12-23).
-Built there: tin stone smelting in the shaft furnace alone, tin ingots (`tin_cake`), one metal per shaft, the crucible refusing tin, the guide's smelting page and smoke checks (`tests/smoke_tin_smelting.gd`).
-Next step: merge after pull request 535, then Block's look at the tin ingot icon and ground model.
+Built: first draft on main (pull request 574, built on the moor's pull request 535 for its `tin_stone` item; asked for by Kyle, 2026-12-23).
+What it has: tin stone smelting in the shaft furnace alone, tin ingots (`tin_cake`), one metal per shaft, the crucible refusing tin, the guide's smelting page and smoke checks (`tests/smoke_tin_smelting.gd`).
+Next step: alloying copper and tin into bronze (`docs/roadmap/later-ages.md`).
 
 Block chose to build tin smelting with the moor (question 2512 (b)), so the bronze stage can start right after; alloying copper and tin into bronze stays the later-ages work (`docs/roadmap/later-ages.md`).
 
