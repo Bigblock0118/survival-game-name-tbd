@@ -18,7 +18,8 @@ Branch `claude/project-thread-iccgwc`.
 ## Tested
 
 - `tests/smoke_old_sites.gd` (new step `smoke_old_sites`).
-- See the pull request for the full smoke, boot and walk results.
+- Smoke test in CI's four shards (2064, 708, 2112 and 3337 checks, 0 failed), the boot test and both walk tests (High, and Low on 2 threads) all pass locally.
+- A full unsharded smoke run also fails four checks in `test_save_load` and the spinning wheel step; each passes alone and in its CI shard, so it is an order effect between shards, not the sites (not checked on `main`).
 
 ## Left
 
