@@ -360,7 +360,7 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
   - **Every tuft its own shape and green (asked for by Kyle, 2026-12-23):** "the grass on top of the grass blocks need more models, they look all the same".
     A chunk column drew each of the four clump shapes as one tuft mesh, so every tuft of a shape within 16 m was the same blades turned and sized.
     **Decided by Kyle (2026-12-23, from previews in the project files under `grass-tufts/`):** look B, each tuft curled, fanned, squashed and bowed its own way in the shader, with its own warmer or cooler green and some paler tips; no new meshes or draw calls.
-    First draft on branch `claude/project-thread-4ec76y` (draft pull request); next: CI, then a try on Kyle's PC.
+    First draft on main (pull request 540); not tried on a real graphics card yet.
     Drawing two or three different tuft meshes per column as well was offered and not picked, because it costs draw calls.
   - **Grass distance option (decided by Block, 2026-12-21, question 1274):** a Graphics option, 46, 70 or 92 m, so a weaker card can pull the grass in; 92 m stays the High default.
     **Built** on `claude/project-thread-wobyem` (`GameSettings` `grass_m`, `TallGrassView.reach_for`); Low uses 24 m and Medium 92 m since the Low preset trims (Block, question 1611, 2026-12-21; the option gained an Off step).
