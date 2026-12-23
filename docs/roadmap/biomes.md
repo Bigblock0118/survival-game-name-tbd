@@ -16,7 +16,9 @@ Build only what Block or Kyle selects, after the questions it needs are answered
 - **Tin smelting is built with the moor, so bronze can start right after** (decided by Block, 2026-12-23, question 2512 (b)); its draft is below.
 - **All five moor plants come in the first draft:** heather, bilberry, gorse, bracken and cotton grass (decided by Block, 2026-12-23, question 2513 (a)).
 - **The moor has blanket peat in its wettest hollows, built with the moor** (decided by Block, 2026-12-23, question 2514 (b)); the fen and bog biome would have peat too.
-- **Tin metal is only for bronze:** tin ingots are kept for alloying, with no tin objects of their own (decided by Block, 2026-12-23, question 2516 (a)).
+- **Tin metal is only for bronze:** tin is kept for alloying, with no tin objects of their own (decided by Block, 2026-12-23, question 2516 (a)).
+- **Tin stone smelts only in the shaft furnace** (decided by Block, 2026-12-23, question 2515 (b)), so tin needs the bigger furnace built first.
+- **Cut peat dries in a peat stack on the ground**, over a few game days and slower in rain, like a woodpile (decided by Block, 2026-12-23, question 2517 (a)).
 - **The first 1024 m map keeps the biomes it has** (lowland forest, open plains, conifer hills); new biomes appear only beyond it (decided by Block, 2026-12-23, question 2502 (a)).
 
 ## What the world has now (main, 2026-12-23)
@@ -187,7 +189,7 @@ A first sketch for Block to shape through questions 2510 to 2519; nothing here i
 - **Plants (decided by Block, question 2513 (a): all five):** heather (bedding, thatch, a yellow dye), bilberry (a summer fruit and a blue dye), gorse (a hot, fast fuel), bracken (bedding) and cotton grass in the wet hollows, with few trees: wind-bent birch and rowan in the gullies only.
   Tall grass gives way to heather, so the moor reads differently from the plains at a distance.
 - **Peat (decided by Block, question 2514 (b)):** blanket peat a block or two deep lies in the moor's wettest hollows, under cotton grass and sphagnum.
-  It is cut with the spade into turves of wet peat, dried (question 2517) and burnt as a slow, low, smoky fuel that suits a hearth and the smokehouse more than a smelting fire.
+  It is cut with the spade into turves of wet peat, stacked on the ground in a peat stack to dry like a woodpile (question 2517 (a)) and burnt as a slow, low, smoky fuel that suits a hearth and the smokehouse more than a smelting fire.
   It needs peat and peat half blocks, wet and dry peat items, and a fuel entry in `data/fire.json`.
 - **Animals:** the hill game already living on hill ground (wild goats and sheep, grouse); nothing new needed for a first draft.
 - **What makes it hard:** open to the wind (the local wind already rises on high ground), cold and wet, mist, and little wood, so fuel is gorse, heather, dried peat or what you carry up.
@@ -199,15 +201,16 @@ A first sketch for Block to shape through questions 2510 to 2519; nothing here i
 Block chose to build tin smelting with the moor (question 2512 (b)), so the bronze stage can start right after; alloying copper and tin into bronze stays the later-ages work (`docs/roadmap/later-ages.md`).
 
 - **Washing:** tin grains from the pan or sluice come out mixed with sand; like crushed copper ore, they are washed before smelting.
-- **Smelting (question 2515):** washed tin stone is a charge item for the existing crucible, bowl furnace and shaft furnace (`Smelting`, `Furnace`, `ShaftFurnace`).
-  Tin metal melts at a low heat, but freeing it from tin stone needs a strong charcoal fire, so in the draft only charcoal with the bellows reaches the reducing heat.
-  The crucible keeps one metal at a time, so a crucible holds copper or tin, not both, until bronze.
-- **Casting:** tin comes out in the same 0.5 kg lots as copper and is poured into a tin ingot in an ingot mould (carved sandstone or fired clay, as for copper).
-- **Use (decided by Block, question 2516 (a)):** tin ingots wait for bronze; nothing is cast from tin alone.
+- **Smelting (decided by Block, question 2515 (b): shaft furnace only):** washed tin stone is a charge item for the shaft furnace alone (`ShaftFurnace`), which already needs the bellows through its tuyere to reach smelting heat.
+  The crucible and the open bowl furnace refuse it, with a line saying it needs the shaft furnace's heat.
+  A shaft holds one metal at a time, so it smelts copper or tin, not both, until bronze.
+- **Casting:** tin comes out in the same 0.5 kg lots as copper and, as the shaft furnace does now, is broken out cool as tin cakes (the copper cake's twin), kept for bronze.
+- **Use (decided by Block, question 2516 (a)):** tin cakes wait for bronze; nothing is cast from tin alone.
 - **Branches:** the moor (world generation) and tin smelting (metal) are two systems, so they go on two branches, the moor first; smelting needs the tin stone item the moor branch adds.
-- **Art and data:** washed tin stone and tin ingot icons and ground models, an ingot mould if none fits, a field guide section on the smelting page; numbers in `data/metal.json`.
+- **Art and data:** washed tin stone and tin cake icons and ground models, a field guide section on the smelting page; numbers in `data/metal.json`.
 
 ## Next step
 
-Block answers questions 2515 and 2517 (on cards, 2026-12-23); the rest of the moor's questions are answered.
-Then the moor gets its art previews and a build branch; the shore types wait for Kyle's sea.
+Every question the moor and tin smelting need is answered (2500 to 2502, 2506, 2510 to 2517).
+Next, once Block says to start: art previews of the moor plants, heath ground, peat and tin stone for Block, then a world generation branch for the granite moor (dome, tors, soil, plants, peat, stream tin), then a metal branch for tin smelting in the shaft furnace.
+Still open for later biomes: questions 2503 to 2505, 2507 and 2508; the shore types wait for Kyle's sea.

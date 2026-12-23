@@ -36,7 +36,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Like copper: washed tin grains charged into a crucible on a charcoal fire or in the bowl or shaft furnace, with the bellows needed to get hot enough; tin comes out in 0.5 kg lots and is cast into a tin ingot in a mould (recommended: reuses `Smelting` and the furnaces, and reducing tin stone needs the strong charcoal heat the bellows give).
       (b) Only in the shaft furnace, so tin needs the bigger furnace built first.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (b) only in the shaft furnace, so tin needs the bigger furnace built first.**
 2516. **What is tin metal good for on its own?**
       Options:
       (a) Nothing but bronze: tin ingots are kept for alloying, since tin alone is too soft for tools (recommended).
@@ -47,4 +47,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Cut turves stacked on the ground in a small peat stack that dries over a few game days and slower in rain, like a woodpile (recommended: reuses the woodpile's drying and rain rules).
       (b) Laid on a drying rack.
       (c) Both.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (a) cut turves stacked on the ground in a peat stack that dries over a few game days, slower in rain, like a woodpile.**
