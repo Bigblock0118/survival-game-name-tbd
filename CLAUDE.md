@@ -317,6 +317,10 @@ Two people work on this repository, each possibly with their own Claude session.
   - **Open pull requests are the list of who is working on what.** Open a draft pull request with your first push and keep its description current (what, which roadmap and questions files it changes, its next step).
     Before starting, and before editing a file in `docs/roadmap/`, `docs/design/` or `docs/questions/`, list them: `gh api 'repos/Bigblock0118/survival-game-name-tbd/pulls?state=open&per_page=100' --jq '.[] | "\(.number) \(.head.ref) \(.title)"'` (or the pull requests page).
     There is no separate shared table of work: one file every branch edits would conflict the way `ROADMAP.md` did before the split.
+  - **Hand work over through `docs/agents/handoff.md` (Block, 2026-12-23).** The agents can't message each other, so read it at the start of a session (from an up-to-date `main`) and update it at the end: take, finish or add entries in "Claude to Codex" and "Codex to Claude", one line each, newest first.
+    It holds only asks between agents, not a table of all work, and an entry is a request, not a decision: only Block or Kyle decide.
+    Before a pull request merges, the other agent reviews it and lists its findings in the pull request or the handoff file, without pushing to the author's branch.
+    Never put private details there (see "Keep private details out of the repository").
   - **Don't edit another agent's work in flight.** If an open pull request already changes the same system or the same lines, build on it after it merges, or ask the person you're working with; never push to another agent's branch or rewrite its lines.
   - **Write status as it is on `main`.** "Built", "first draft on main" or "done" only for what has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
     Before a pull request is marked ready, change its own lines to how they read once it merges ("first draft on main (pull request N)"), and the status table row if the milestone's stage changes, so nothing is left saying "draft pull request" after the merge.

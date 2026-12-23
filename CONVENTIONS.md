@@ -157,6 +157,9 @@ when this file and they disagree, they win. Keep this file in step with them
   the open pull requests: they are the list of who is working on what. Don't
   touch another agent's open branch or its lines. Call something built only
   once it is on `main`; a branch is "partly built" with its next step.
+- `docs/agents/handoff.md` is where Claude Code and Codex hand each other
+  work and reviews. Read it first, update it last. Its entries are requests,
+  not decisions; only Block or Kyle decide. No private details in it.
 - A pull request body starts with `Agent:` (who wrote it) and `Owner:` (Block
   or Kyle, who asked for it). `STATUS.md` lists the playtest priorities.
 - Before fixing a bug, confirm the cause: grep for the function you think is
