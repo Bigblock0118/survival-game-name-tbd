@@ -46,7 +46,13 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    How it works is in `docs/design/sea-life.md`; open questions 3040 to 3043 in `docs/questions/q3040-sea-life.md` (how common, a creel of its own, mackerel, seals and shellfish beds left to Block's shore biomes).
    Kyle looked at the first pictures (2026-12-23): "sea life looks good", asked for more work on the crabs and for growth stages on the sea plants ("we should add dif stages to the sea plant life"); both built, and Kyle OK'd them ("that is way better for the crabs").
    Kyle tried it in the game on his graphics card (2026-12-23) and the low-tide fixes followed; next: questions 3040 to 3043.
-5. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
+5. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on branch `claude/project-thread-x5sfsy`.**
+   Most sea basins hold one to three islands out in the open sea, each a beach climbing to a low top; how it works is in `docs/design/sea.md`.
+   Next: Kyle's look at a picture and in the game, then Block's review.
+   What makes islands worth a boat (decided by Kyle, 2026-12-23, question 3510): both seabird colonies (nesting seabirds with eggs, feathers and down in spring, only on islands), built first, and untouched game and old sites (full game stocks, a likelier old camp or work site); not built yet.
+   How many, how far out and what grows are questions 3511 to 3513 (`docs/questions/q3510-islands.md`).
+   Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"): first draft on the same branch, a wade-deep sandbank from the mainland's beach out to one to three small sandy islets; how common is question 3517.
+6. **Later:** waves, boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 
