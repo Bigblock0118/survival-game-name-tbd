@@ -66,7 +66,7 @@ Extend the existing spoilage-and-preservation, farming-and-husbandry, and M5 cel
 Extend the existing M6 progression aids and world-generation plans.
 
 - Add abandoned work sites, old mines, kilns, quarries or workshops that reveal how a process was performed.
-  **Decided by Block (2026-12-22, question 2212 (a)):** four kinds placed like the decayed camps (a collapsed charcoal mound, an old fire-set adit, a slag heap with crucible sherds, a ring of kiln bricks), each teaching its step; first draft on branch `claude/project-thread-iccgwc` (`docs/roadmap/m6-progression-aids.md`, `docs/design/old-work-sites.md`).
+  **Decided by Block (2026-12-22, question 2212 (a)):** four kinds placed like the decayed camps (a collapsed charcoal mound, an old fire-set adit, a slag heap with crucible sherds, a ring of kiln bricks), each teaching its step; first draft on main, pull request 578 (`docs/roadmap/m6-progression-aids.md`, `docs/design/old-work-sites.md`).
 - Let selected discoveries teach or hint at practical techniques, recipes or material uses through inspection and the journal.
 - Use authored or seeded site templates and lightweight placement rather than expensive persistent simulation.
 - Make discoveries useful throughout progression, not only as loot containers.
