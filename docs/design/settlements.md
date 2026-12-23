@@ -3,7 +3,7 @@
 Part of "Current design" in `CLAUDE.md`.
 This is how the game works right now: an early draft that may change.
 When a branch changes this system, it updates this file in the same pull request.
-The plan, the decisions and what is left are in `docs/roadmap/settlements-and-trade.md`; open questions 3420 to 3424 are in `docs/questions/q3420-settlements-test.md`.
+The plan, the decisions and what is left are in `docs/roadmap/settlements-and-trade.md`; its questions 3420 to 3425 are in `docs/questions/q3420-settlements-test.md` (all answered by Block, 2026-12-23).
 
 First built as a simple test version (Block, 2026-12-23: "a simple test version of settlements for the Stone Age into copper, add more and refine as the next ages come in"; he chose the slice on a card the same day).
 Numbers are in `data/trade.json`, read and checked by `Settlements` (`Settlements.validate`, called by `GameData`).
@@ -12,8 +12,8 @@ Numbers are in `data/trade.json`, read and checked by `Settlements` (`Settlement
 
 - World generation finds at most `per_region` band camps in each 512 m region, each with its `chance`, as it makes the region (`SettlementSites.place_region`, from `WorldGenerator._finish_job` after the old camps and cave camps; their fire pits are the last generated entities of the region).
 - A band camp uses an old camp's site rules (`Camps._site`: open, nearly flat grass or dirt, 8 to 60 m from water, clear of trees) and needs room for a whole lean-to on both sides of the fire (`Camps.lean_to_fits`), `spacing_m` from the old camps and old work sites of its own region (only its own region counts, so a region comes out the same whichever regions were made before it; band camps come after old work sites in each region).
-- The start region's first band lies `first_m` (130 to 320 m) from `first_near` (the spawn search centre), so a new player can find it.
-- Each camp is a cold fire pit with two whole camp lean-tos facing each other across it (`SettlementSites.lean_tos`): the old camps' lean-to with its leaf bed, stamped by `VoxelWorld._finish_fill` through `SettlementSites.stamp`, which shares `Camps.stamp_lean_to` and Camps' index of sites by chunk column (`Camps._sites_near` with the band metas).
+- The start region's first band lies `first_m` (120 to 230 m) from the start region's first old camp (`first_near`, the spawn search centre, in a world without one), so the old bark map found there marks it (Block, question 3420: `first_m` stays under half the smallest bark page, 256 m).
+- Each camp is a fire pit marked with its band (`"band"`: the site id) with two whole camp lean-tos facing each other across it (`SettlementSites.lean_tos`): the old camps' lean-to with its leaf bed, stamped by `VoxelWorld._finish_fill` through `SettlementSites.stamp`, which shares `Camps.stamp_lean_to` and Camps' index of sites by chunk column (`Camps._sites_near` with the band metas).
 - Sites are kept in the world's meta (`band_sites`, `band_lean_tos`), from the seed and the terrain, so co-op and saves agree. Each has an id `"rx,rz,i"`.
 - `SettlementSites.work_spots` are the six spots round the fire where people stand and walk.
 
@@ -22,7 +22,8 @@ Numbers are in `data/trade.json`, read and checked by `Settlements` (`Settlement
 - `GameAuthority.settlements` is `{"bands": {sid: record}, "copper": bool}`, saved with the authority (`Settlements.to_save`, `from_save`) and sent to co-op clients as the shared state key `"settlements"` (`NetSync`, every second when it changes; `Settlements.mirror`).
 - A record is made from the world seed and the site id the first time it is needed (`Settlements.record`, `make_record`): its people (3 to 5, the first an elder; each with a made-up name, a role, a body and a look for `PlayerLook`, and a fur for winter), the band's name ("Alan's band"), no goods, no goodwill.
 - A record moves on only when looked at: when its people come out near a player, on E and on a trade (`Settlements.catch_up`).
-  A new season since the last catch-up gives the band that season's goods (`season_goods`, from the seed, the site and the season number: each entry of `band.goods` with its chance and count range, some only in some seasons); what players brought it has been used or traded on by then (question 3421 asks about keeping some).
+  A new season since the last catch-up gives the band that season's goods (`season_goods`, from the seed, the site and the season number: each entry of `band.goods` with its chance and count range, some only in some seasons); of what players brought it, food and fuel (`camp.used_kinds`) have been used up and it keeps `camp.keep_share` (half, rounded up) of everything else beside the new goods (Block, question 3421; `Settlements.kept_at_turn`).
+  The record's `brought` counts by item what players brought (`Settlements.trade` adds to it), so only players' goods are kept, never the band's own last-season goods; what is kept stays in `brought`, so it halves again at the next turn.
 - Copper: once any player's journal holds a key starting with one of `band.copper_journal` (smelted or cast copper picked up, a copper thing made) or a player carries an item starting with one of `band.copper_carried`, `copper` is set for good and `band.copper_goods` join each season's goods (a stand-in for walking traders, question 3424).
 
 ## Worth, need and goodwill
@@ -57,6 +58,21 @@ Numbers are in `data/trade.json`, read and checked by `Settlements` (`Settlement
 - `PeopleViews` (`scripts/entities/people_views.gd`, a registered system view) builds the player body (`PlayerModel`) for each person near the camera and each frame sets its place from the clock, turns it, and poses it with `PlayerRig` (walking, standing, or sitting when resting by the fire).
 - The target box (`PeopleHints`) shows the name and role, the band and how it feels about you, and E to trade.
 - People can't be struck or hurt yet; fighting and raids are later steps (questions 2265, 2270 to 2275).
+
+## The camp: its fire, smoke, theft and mending (Block, 2026-12-23)
+
+- **Fire (question 3423):** while a band's people are out (`Settlements.step`, after they walk) the band keeps its fire pit burning (`Settlements.keep_fire`): lit to `fuel` with `camp.keep_h` (3) game hours of `camp.wood` (seasoned birch), topped up to that whenever under `camp.top_up_h`, so it never burns low and uses no one's fuel.
+  Rain or water put it out like any fire; the band lights it again at most every `camp.relight_h` (`band_lit_h` on the fire).
+  When its people go in it goes cold (`Settlements.put_out`): `out`, no wood, no heat, as world generation left it, so it is idle again (`Fires.IDLE_KEYS` know `band` and `band_lit_h`).
+  It is the fire's own entity, so its light, warmth, smoke and sparks are the ordinary fire's, and a player may cook on it.
+- **Smoke from far off (question 3420):** `BandSmoke` (`scripts/world/band_smoke.gd`, made in `WorldStart.surroundings`, drawn on every machine from the world's band sites) puts a tall, slow column of grey puffs over each band camp within `smoke.show_m` (640 m) of the player, the nearest `smoke.max_shown` (4), rising about `smoke.height_m` (32 m) and leaning downwind (`Wind.at`).
+  Within `smoke.hide_near_m` (70 m) the column stops puffing and the camp's own fire draws its smoke (its people are out within 96 m).
+  A band lives there the whole time, so the column shows whether or not its people are drawn near a player.
+  One shared puff mesh and material for all columns (the fire smoke's puff sheet).
+- **The old bark map (question 3420):** when the old bark map found at an old camp is first carried (`Maps.fill_found`), the nearest band camp's fire is marked on its page as a fire sign named `sites.map_sign` ("Band camp"), when it lies on the page.
+- **Theft (question 3422):** taking down a piece of a band's lean-tos (`GameAuthority.request_swing` → `Shapes.take_down`, then `Settlements.took_piece`) is theft when the block is one of the band's (`SettlementSites.piece_blocks`: its lean-tos' pieces and beds): the player's goodwill with that band falls by the piece's worth (its `items` hours, at least `camp.theft_min_h`), shared with other players as any change is, and they are told.
+- **Mending (question 3422):** when a band's people come out, before they appear, the band puts back every missing piece of its lean-tos where nothing else stands, and the leaf beds, in columns already made (`Settlements.mend`), at most `camp.mend_per_season` times a season (`mend_season`, `mends` in the record), so a camp can't be stripped for thatch and posts again and again (Block, question 3425).
+  Mended pieces are player-edit blocks (kept in saves), not generator output.
 
 ## Registry
 

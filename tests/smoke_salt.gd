@@ -79,6 +79,7 @@ static func _check_pool(t, w: VoxelWorld, spring: PackedFloat32Array) -> void:
 	var water := 0
 	var crusted := 0
 	var crust_in_pool := 0
+	var targets: Array[Dictionary] = []
 	var rr := ceili(spring[2] + SaltSprings.CRUST_M + SaltSprings.CRUST_WOBBLE + 1.0)
 	for dz in range(-rr, rr + 1):
 		for dx in range(-rr, rr + 1):
@@ -94,10 +95,77 @@ static func _check_pool(t, w: VoxelWorld, spring: PackedFloat32Array) -> void:
 					crust_in_pool += 1
 				else:
 					crusted += 1
+					if targets.size() < 2 and Salt.is_crust(top):
+						for y in range(160, 0, -1):
+							var mc := Vector3i(x * 2, y, z * 2)
+							if w.get_micro(mc.x, mc.y, mc.z) == top:
+								targets.append({"kind": "voxel", "micro": mc, "material": top, "normal": Vector3i.UP, "position": GameAuthority.micro_center(mc) + Vector3(0, 0.25, 0)})
+								break
 	t.check(water >= 6, "a salt spring is a small pool of still water (%d columns)" % water)
 	t.check(crusted >= 20 and crust_in_pool == 0, "white salt crust rings the pool, none of it under the water (%d crusted)" % crusted)
 	t.check(SaltSprings.brine_at(w, cx, cz) and not SaltSprings.brine_at(w, cx + 12, cz + 12), "the pool's water is brine, the ground a little way off isn't")
 	t.check(not w.springs.has(Vector3(spring[0], spring[3] + 1.0, spring[1])), "a salt spring isn't counted as a fresh spring for safe drinking water")
+	t.check(targets.size() == 2, "found two actual salt crust cells to scrape")
+	if targets.size() == 2:
+		_check_scraping(t, w, targets)
+
+
+## Scrape the actual generated crust through the same gateway as a co-op
+## swing. Use a local authority and clock so this doesn't disturb later tests.
+static func _check_scraping(t, w: VoxelWorld, targets: Array[Dictionary]) -> void:
+	print("-- Primitive salt gathering (question 2014)")
+	var a := GameAuthority.new()
+	var em := EntityManager.new()
+	var clock := GameClock.new()
+	a.setup(w, em, clock)
+	var first := targets[0]
+	var second := targets[1]
+	var mc: Vector3i = first["micro"]
+	var mc2: Vector3i = second["micro"]
+	var pos := GameAuthority.micro_center(mc) + Vector3(0, 0.5, 0)
+	a.add_player(1, pos)
+	a.add_player(2, GameAuthority.micro_center(mc2) + Vector3(0, 0.5, 0))
+	var knife := Quality.make_stack("stone_knife")
+	var flake := Quality.make_stack("chert_flake")
+	var inv := a.inventory(1)
+	var inv2 := a.inventory(2)
+	inv["hotbar"][0] = flake
+	inv2["hotbar"][0] = knife
+	var key := Salt.scrape_key(w, mc)
+	t.check(key != "" and key == Salt.scrape_key(w, mc2), "crust cells on one spring share a single saved cooldown")
+	t.check(not Salt.can_scrape(ToolDefs.HAND) and not Salt.can_scrape("hammerstone") and Salt.can_scrape("stone_knife") and Salt.can_scrape("chert_flake"), "only a sharp flake or knife can scrape salt")
+	var durability := int(flake["dur"])
+	# A distant request and a full hotbar both leave the spring untouched.
+	a.players[1]["pos"] = pos + Vector3(20, 0, 0)
+	t.check(not a.request_swing(1, first).get("ok", false) and not a.work.has(key), "out-of-reach scraping cannot use the spring")
+	a.players[1]["pos"] = pos
+	for i in range(1, Inventory.hotbar_size(inv)):
+		inv["hotbar"][i] = Quality.make_stack("chert_flake")
+	t.check(not a.request_swing(1, first).get("ok", false) and not a.work.has(key) and int(flake["dur"]) == durability, "a full inventory refuses the scrape without wear or cooldown")
+	inv["hotbar"][1] = null
+	var c := HintCtx.new()
+	c.bind(a, em, w, clock, 1)
+	c.look(first, pos, false)
+	t.check(TargetHints.text(TargetHints.info(c)).contains("Scrape one portion of salt") and a.swing_seconds(1, first) > 0.0, "the crosshair and swing pacing offer scraping with a flake")
+	var res := a.request_swing(1, first)
+	t.check(res.get("ok", false) and res.get("action", "") == "scrape" and a.count_item(1, Salt.SALT_ITEM) == 1 and int(flake["dur"]) < durability, "one flake swing yields one portion and wears the tool")
+	t.check(w.get_micro(mc.x, mc.y, mc.z) == int(first["material"]), "scraping does not destroy the crust")
+	var knife_dur := int(knife["dur"])
+	t.check(not a.request_swing(2, second).get("ok", false) and a.count_item(2, Salt.SALT_ITEM) == 0 and int(knife["dur"]) == knife_dur, "another player cannot scrape a different cell during the cooldown")
+	t.check(TargetHints.text(TargetHints.info(c)).contains("Crust replenishes"), "the crosshair reports the spring's recovery time")
+	var saved := a.to_save()
+	a.work.clear()
+	a.from_save(saved)
+	t.check(Salt.scrape_wait(a, key) > 0.0 and not a.request_swing(2, second).get("ok", false), "saving and restoring preserves the spring's cooldown")
+	var before := float(Salt.cfg()["crust_regrow_h"])
+	clock.hours += before - 0.01
+	t.check(not a.request_swing(2, second).get("ok", false), "the crust is not ready just before the recovery interval")
+	clock.hours += 0.01
+	t.check(a.request_swing(2, second).get("ok", false) and a.count_item(2, Salt.SALT_ITEM) == 1, "a knife scrapes exactly one more portion after replenishment")
+	a.free()
+	em.free()
+	clock.free()
+
 
 
 ## The top cell's material at block column (x, z).

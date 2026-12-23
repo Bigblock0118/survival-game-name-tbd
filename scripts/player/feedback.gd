@@ -25,6 +25,9 @@ var _motion := ""          # ActionMotions motion playing on the held tool
 var _motion_t := 0.0
 var _motion_len := 0.5
 var _arms_aimed := false  # a baked motion has turned the FpHands forearms
+var _blend_from := Transform3D.IDENTITY
+var _blend_arms := {}
+var _blending := false
 var _textures: Texture2DArray   # built once, on the first textured held part
 
 
@@ -188,13 +191,18 @@ func set_lights(main_g: Dictionary, off_g: Dictionary) -> void:
 func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN) -> void:
 	if tool_id == _tool_id and hands_look == _hands_look:
 		return
+	var same_grip := tool_id == _tool_id
+	var arm_pose := _arm_points() if same_grip else {}
 	_tool_id = tool_id
 	_hands_look = hands_look
 	for c in _tool_pivot.get_children():
+		_tool_pivot.remove_child(c)
 		c.queue_free()
 	_build_tool(tool_id)
 	if show_hands:
-		FpHands.build(_tool_pivot, StoneLooks.split(tool_id)[0], hands_look, _material)
+		FpHands.build(_tool_pivot, StoneLooks.split(tool_id)[0], hands_look, PlayerModel.body_material)
+		if not arm_pose.is_empty():
+			_aim_arms(arm_pose)
 	LightViews.mark_holder(_tool_pivot, LightViews.HOLDER_LAYERS[0])
 	_tool_pivot.remove_meta(WetLook.META)   # new meshes: WetLook puts its film back on
 
@@ -339,6 +347,10 @@ func _material(look: Array) -> Material:
 func play_motion(motion: String, seconds: float) -> void:
 	if not ActionMotions.has_motion(motion):
 		return
+	_blending = _motion != "" and _tool_pivot != null
+	if _blending:
+		_blend_from = _tool_pivot.transform
+		_blend_arms = _arm_points()
 	_motion = motion
 	_motion_len = ActionMotions.duration(motion, seconds)
 	_motion_t = 0.0
@@ -355,14 +367,39 @@ func _process(delta: float) -> void:
 	_motion_t += delta / maxf(0.05, _motion_len)
 	if _motion_t >= 1.0:
 		_motion = ""
+		_blending = false
+		_blend_arms.clear()
 		_tool_pivot.position = Vector3.ZERO
 		_tool_pivot.rotation = Vector3.ZERO
 		_aim_arms({})
 		return
 	var fp := ActionMotions.fp_sample(_motion, _motion_t)
-	_tool_pivot.position = fp[0]
-	_tool_pivot.rotation_degrees = fp[1]
-	_aim_arms(ActionMotions.fp_arms(_motion, _motion_t))
+	var target := Transform3D(Basis.from_euler((fp[1] as Vector3) * PI / 180.0), fp[0])
+	var w := ActionMotions.transition_weight(_motion_t * _motion_len, _motion_len) if _blending else 1.0
+	_tool_pivot.transform = _blend_from.interpolate_with(target, w) if _blending else target
+	# The baked endpoints are from the pack's grip, not necessarily ours.
+	# Ease elbows and the left hand to the actual selected grip at each end.
+	var rest := _arm_points(true, target)
+	var authored := ActionMotions.fp_arms(_motion, _motion_t)
+	var clip_w := smoothstep(0.0, 0.1, minf(_motion_t, 1.0 - _motion_t))
+	var arms := {}
+	for k in rest:
+		var desired: Vector3 = (rest[k] as Vector3).lerp(authored.get(k, rest[k]), clip_w)
+		arms[k] = (_blend_arms.get(k, rest[k]) as Vector3).lerp(desired, w) if _blending else desired
+	_aim_arms(arms)
+	if w >= 1.0:
+		_blending = false
+		_blend_arms.clear()
+
+
+func _arm_points(rest := false, pivot: Transform3D = Transform3D.IDENTITY) -> Dictionary:
+	if _tool_pivot == null:
+		return {}
+	var points := FpHands.points(_tool_pivot.get_node_or_null("FpHands"), rest)
+	var xf := pivot if rest else _tool_pivot.transform
+	for k in points:
+		points[k] = xf * (points[k] as Vector3)
+	return points
 
 
 ## Baked motions (the motion pack) reach the forearms to the pack's shoulders

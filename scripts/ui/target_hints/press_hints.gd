@@ -9,11 +9,11 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	b.title = "Juice press"
 	b.info = JuicePress.describe(e)
 	if JuicePress.loaded(e) > 0:
-		var full := Liquids.amount(e.get("trough", {})) >= JuicePress.trough_l() - 0.0001
 		if not JuicePress.ready(e):
 			b.acts.append(["RMB", "Add more to the basket: a pressing takes %d" % Juicing.takes(str(e["load"]["item"])), true])
 		else:
-			b.acts.append(["Hold LMB", "Turn the crank" if not full else "The trough is full: draw the juice off", not full])
+			var why := JuicePress.refuse_turn(e)
+			b.acts.append(["Hold LMB", "Turn the crank" if why == "" else why, why == ""])
 	var np := 0
 	for it in (e.get("pulp", {}) as Dictionary):
 		np += int(e["pulp"][it])
@@ -32,7 +32,8 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	if c.entity_type(t) == JuicePress.TYPE:
 		var e := c.entities.get_entity(t["id"])
 		if WaterContainers.holds_water(item):
-			return ["RMB", "Draw the juice off into the %s" % name, Liquids.amount(e.get("trough", {})) > 0.0001 and Liquids.room(st) > 0.0001]
+			var why := JuicePress.refuse_draw(e, st)
+			return ["RMB", "Draw the juice off into the %s" % name if why == "" else why, why == ""]
 		var why := JuicePress.refuse_load(e, item)
 		if why == "":
 			return ["RMB", "Tip the %s into the press basket" % name, true]

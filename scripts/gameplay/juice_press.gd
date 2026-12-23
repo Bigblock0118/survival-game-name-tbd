@@ -130,16 +130,35 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	return {"ok": true, "action": "fill_press", "id": id, "position": e["pos"]}
 
 
-## Hold LMB on the press: one turn of the crank.
-static func turn(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+## Why the complete output of a pressing cannot fit in the trough.
+## Check the liquid again when turning: while the basket waits the juice
+## can ferment, so a check only when loading the basket is not enough.
+static func refuse_output(tr: Dictionary, liquid: String, litres: float) -> String:
+	var kind := Liquids.kind(tr)
+	if kind != "" and kind != liquid:
+		return "The trough holds %s: draw it off first." % Liquids.name_of(tr)
+	if Liquids.amount(tr) + litres > trough_l() + 0.0000001:
+		return "Not enough room for a pressing: draw the juice off with a container."
+	return ""
+
+
+## The crank's refusal is also the crosshair's reason, without changing e.
+static func refuse_turn(e: Dictionary) -> String:
 	if loaded(e) <= 0:
-		return a._fail(pid, "The basket is empty: right-click berry mash or oil seeds into it.")
-	var tr := trough(e)
+		return "The basket is empty: right-click berry mash or oil seeds into it."
 	var mash := str(e["load"]["item"])
 	if not ready(e):
-		return a._fail(pid, "It takes %d %s for a pressing: add more." % [Juicing.takes(mash), ItemDefs.item_name(mash).to_lower()])
-	if Liquids.amount(tr) >= trough_l() - 0.0001:
-		return a._fail(pid, "The trough is full: draw the juice off with a container (right-click).")
+		return "It takes %d %s for a pressing: add more." % [Juicing.takes(mash), ItemDefs.item_name(mash).to_lower()]
+	return refuse_output(e.get("trough", {}), str(Juicing.how(mash)["liquid"]), litres_of(mash))
+
+
+## Hold LMB on the press: one turn of the crank.
+static func turn(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var why := refuse_turn(e)
+	if why != "":
+		return a._fail(pid, why)
+	var tr := trough(e)
+	var mash := str(e["load"]["item"])
 	if not a._rate_ok(pid, turn_seconds()):
 		return {"ok": false, "reason": "rate"}
 	e["work"] = float(e.get("work", 0.0)) + 1.0
@@ -165,8 +184,10 @@ static func turn(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 
 
 ## Pour `litres` of fresh juice into a trough, dating it and keeping its
-## rawness. Returns the litres that fit.
+## rawness. Returns the full output, or zero if the trough cannot take it.
 static func run_out(a: GameAuthority, tr: Dictionary, liquid: String, litres: float, unsafe: bool) -> float:
+	if refuse_output(tr, liquid, litres) != "":
+		return 0.0
 	var had := Liquids.amount(tr)
 	var moved := minf(litres, maxf(0.0, trough_l() - had))
 	if moved <= 0.0:
@@ -179,6 +200,20 @@ static func run_out(a: GameAuthority, tr: Dictionary, liquid: String, litres: fl
 	return moved
 
 
+## Why the held vessel cannot take the trough's liquid (also the RMB hint).
+static func refuse_draw(e: Dictionary, st: Dictionary) -> String:
+	if JarLids.has_lid(st):
+		return JarLids.refuse(st)
+	var tr: Dictionary = e.get("trough", {})
+	if Liquids.amount(tr) <= 0.0001:
+		return "There's no juice in the trough yet."
+	if Liquids.room(st) <= 0.0001:
+		return "Yours is full."
+	if not Liquids.can_mix(tr, st):
+		return "Yours holds %s: empty it first (Shift+right-click)." % Liquids.name_of(st)
+	return ""
+
+
 ## Right-click a container on the press: draw the juice off into it.
 static func draw(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
 	var st = Inventory.get_slot(a.inventory(pid), addr)
@@ -186,15 +221,10 @@ static func draw(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 		return a._fail(pid, "")
 	if not a._in_reach(pid, e["pos"]):
 		return a._fail(pid, "Too far away.")
-	if JarLids.has_lid(st):
-		return a._fail(pid, JarLids.refuse(st))
+	var why := refuse_draw(e, st)
+	if why != "":
+		return a._fail(pid, why)
 	var tr := trough(e)
-	if Liquids.amount(tr) <= 0.0001:
-		return a._fail(pid, "There's no juice in the trough yet.")
-	if Liquids.room(st) <= 0.0001:
-		return a._fail(pid, "Yours is full.")
-	if not Liquids.can_mix(tr, st):
-		return a._fail(pid, "Yours holds %s: empty it first (Shift+right-click)." % Liquids.name_of(st))
 	var liquid := Liquids.name_of(tr)
 	var moved := Liquids.transfer(tr, st)
 	if Liquids.amount(tr) <= 0.0001:
@@ -223,7 +253,9 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		var st: Dictionary = e["load"]
 		e["load"] = {}
 		e["work"] = 0.0
-		if a.give_stack(pid, st) < int(st["count"]):
+		var taken := a.give_stack(pid, st)
+		Inventory.drop_front(st, taken)
+		if int(st["count"]) > 0:
 			a._spawn_item(st, e["pos"])
 		a.inventory_changed.emit(pid)
 		a.entities.changed(id)

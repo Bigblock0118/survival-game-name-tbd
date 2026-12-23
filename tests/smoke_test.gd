@@ -407,6 +407,8 @@ func _steps() -> Array:
 		["smoke_placed_tone", func() -> void: load("res://tests/smoke_placed_tone.gd").run(self)],
 		["smoke_voxel_pieces", func() -> void: load("res://tests/smoke_voxel_pieces.gd").run(self)],
 		["smoke_knap_stones", func() -> void: load("res://tests/smoke_knap_stones.gd").run(self, _find_flat_site(244, 206))],
+		["smoke_moor", func() -> void: load("res://tests/smoke_moor.gd").run(self)],
+		["smoke_moor_gives", func() -> void: load("res://tests/smoke_moor_gives.gd").run(self, _find_flat_site(150, 236))],
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_spear_thrust", func() -> void: load("res://tests/smoke_spear_thrust.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_strikes", func() -> void: load("res://tests/smoke_strikes.gd").run(self, _find_flat_site(360, 300))],
@@ -451,6 +453,8 @@ func _steps() -> Array:
 		["smoke_antler_working", func() -> void: load("res://tests/smoke_antler_working.gd").run(self, _find_flat_site(335, 160))],
 		["smoke_smelting", func() -> void: load("res://tests/smoke_smelting.gd").run(self, _find_flat_site(340, 170))],
 		["smoke_copper_tools", func() -> void: load("res://tests/smoke_copper_tools.gd").run(self, _find_flat_site(350, 190))],
+		["smoke_tin_smelting", func() -> void: load("res://tests/smoke_tin_smelting.gd").run(self, _find_flat_site(350, 190))],
+		["smoke_bronze", func() -> void: load("res://tests/smoke_bronze.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
 		["smoke_material_advice", func() -> void: load("res://tests/smoke_material_advice.gd").run(self)],
@@ -5593,6 +5597,8 @@ func _test_m4_foraging_plants() -> void:
 		if PlantGrowth.ready(pe, clock.hours):
 			by[pe["species"]] = (by.get(pe["species"], []) as Array) + [pe]
 	for sp in GameData.plants_cfg("species"):
+		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet"]:
+			continue   # grow only on a granite dome, beyond the test world's first map: tests/smoke_moor.gd counts them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
 	if not by.has("ramps"):
 		return
