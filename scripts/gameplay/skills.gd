@@ -28,6 +28,8 @@ static func kind_of(r: Dictionary) -> String:
 			return "carve"    # grooving bone and antler with a burin is carving
 		"hew":
 			return "chop"     # hewing with an axe or adze is one skill (Hewing)
+		"forge":
+			return "hammer"   # hot forging is metalwork, as cold hammering is (question 3465)
 	return t
 
 
