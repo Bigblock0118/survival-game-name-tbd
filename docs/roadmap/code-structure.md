@@ -66,6 +66,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     The same trails come out.
     After this, a re-measured walk on today's main: about 12 ms a frame, 44 frames over 50 ms, worst about 0.29 s (a new region's entities).
   - Still there (next step, question 540): a new region's entities joining the world (~100 ms once a region), one tile full of trees (~20-60 ms now and then), chunk columns filled on the main thread when something first touches one (~5-20 ms each), and a region built at once when walking faster than the background builds them.
+    Measured 2026-12-23 (Kyle's speed pass, first draft on main, pull request 587): after a jump across the map the regions queued round the old place were made first and the land ahead landed in one frame (8 to 14 s); the queue is now rebuilt nearest first each check. A plain 1 km sprint still stops 1 to 3 s at a region border on a 4-core machine (`docs/report/2026-12-23-region-queue-order.md`).
     GPU cost (draw calls, shadows, grass and tree counts) wasn't measured here: it needs a run on Block's machine (F10 benchmark).
 
 - **Stutter pass (asked for by Block, 2026-12-19: "what can we do to reduce lag"; Block chose "stutter and per-frame costs" from a ranked list; branch `claude/project-thread-hjo8hk`):** measured the same way as the frame hitches pass, on main after it (walking 5 m/s for a minute, a 4-core cloud machine, headless).
@@ -186,3 +187,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     What `main._start_world` built is now in `WorldStart` (`scripts/core/world_start.gd`): the world and the player (`world`), the views round the player (`surroundings`), the HUD's panels and their signals (`panels`), the spawn search and `ready_regions`; `main.gd` went from 1,205 to 1,040 lines, behaviour unchanged.
   - Next: the co-op wiring (`_start_net` and its callbacks, about 140 lines) out of `main.gd` the same way, once pull request 468 has merged or closed (it adds lines in `_on_net_joined`).
   - Decided by Block (2026-12-22, question 2203): CI doesn't watch the size of the shared scripts; the rules in `CLAUDE.md` and the reviews do.
+- **Code review of main (asked for by Block, 2026-12-23: "Review all the code for errors and bugs"; branch `claude/project-thread-yvqcih`, report `docs/report/2026-12-23-code-review.md`):** the last day's merges were read first, then co-op, saves, world generation threading and the per-frame paths; the boot test, the Low walk test and the whole smoke test in one process were run on main.
+  - Found: beaver pond banks get raised water slabs in a fresh world that every load takes away again, so a save no longer loads back exactly (question 3410).
+    The cause was a bug in `WaterFlow.drain_stranded`, which cut the pond's own edge water off from the pond; fixed by pull request 585 (Block chose to keep the load-time drain with the fix, question 3410).
+  - Found, already being fixed by open pull requests: the character creator keeps the mouse captured (571) and random looks never give a full beard (568).
+  - Open: question 3411 (`docs/questions/q3410-code-review.md`).

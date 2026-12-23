@@ -19,6 +19,9 @@ signal player_died(player_id: int, cause: String, at: Vector3)
 signal player_respawned(player_id: int, pos: Vector3)
 ## Getting hurt throws the player a little away from what hurt them (Knockback; Kyle).
 signal player_pushed(player_id: int, push: Vector3)
+## A chat line said (Chat; co-op text chat): pid 0 with no name is a system
+## line (a join, a leave). The host's NetSession passes it to every client.
+signal chat_said(player_id: int, player_name: String, text: String)
 
 const EYE_HEIGHT := 1.62
 
@@ -60,6 +63,7 @@ var cure_total := 0.0
 ## One life only (OneLife; Block, question 1062): {"on", "ended"}, empty for an ordinary world.
 var one_life := {}
 var stocks := {}   # game and fish stocks by land square (WildStocks, question 2210)
+var settlements := {}   # Stone Age bands' records: people, goods, goodwill (Settlements, first test version)
 var survived_until := -1.0  # game hour that survival meters have been stepped to
 var survive_base := -1.0    # where a meter catch-up cut short by its budget started (PlayerSurvival.step_all)
 var survive_k := 0          # and how many game-minute steps of it are done
@@ -70,6 +74,7 @@ var debug_warmth_c := 0.0   # F6 stand-in for fire and shelter
 var survival_frozen := false   # F6 / tests: meters don't change
 ## Animals (M4.1): spawn and move them each frame (tests turn this off).
 var wildlife := true
+var people := true   # the bands' people come out near players (Settlements); tests switch it off
 ## Untouched generated entities of regions far from every player are let go
 ## and taken back on return (FarEntities, question 1602). Main turns it on
 ## for a game alone or a host; tests leave it off unless they ask.
@@ -86,7 +91,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	entities = e
 	clock = c
 	world.log_edits = true
-	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid)
+	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid) * Classes.mult(self, pid, "fire_warmth")
 	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
 	world.on_filled = func(cc: Vector2i) -> void: Trails.restamp(self, cc)
 	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
@@ -157,7 +162,7 @@ func heavy_kg() -> float:
 ## Movement speed multiplier from carried weight (1 = unhindered).
 func load_speed_factor(pid: int) -> float:
 	var c := GameData.carry_cfg()
-	var w := carry_kg(pid)
+	var w := carry_kg(pid) / (Classes.mult(self, pid, "carry") * BodyBuild.carry_mult(self, pid))   # the class (Classes) and build (BodyBuild)
 	var lo := float(c["comfortable_kg"])
 	var hi := float(c["heavy_kg"])
 	if w <= lo:
@@ -205,6 +210,12 @@ func request_sneak(pid: int, on: bool) -> Dictionary:
 ## wave, come here, yes, no... Changes nothing in the world.
 func request_emote(pid: int, emote: String) -> Dictionary:
 	return Emotes.request(self, pid, emote)
+
+
+## A line of text chat everyone sees (Chat; asked for by Block, 2026-12-23).
+## Changes nothing in the world and nothing is saved.
+func request_chat(pid: int, text: String) -> Dictionary:
+	return Chat.request(self, pid, text)
 
 
 ## Choose the body shown on the equipment screen (and to others in co-op).
@@ -333,11 +344,11 @@ func _fail(pid: int, text: String) -> Dictionary:
 
 
 func _eye(pid: int) -> Vector3:
-	return (players[pid]["pos"] as Vector3) + Vector3(0, EYE_HEIGHT, 0)
+	return (players[pid]["pos"] as Vector3) + Vector3(0, EYE_HEIGHT * BodyBuild.reach_mult(self, pid), 0)   # taller, higher (BodyBuild)
 
 
 func _in_reach(pid: int, point: Vector3) -> bool:
-	return _eye(pid).distance_to(point) <= ToolDefs.REACH + 0.75
+	return _eye(pid).distance_to(point) <= BodyBuild.reach_m(self, pid) + 0.75
 
 
 ## Swing-rate check: the client paces swings, the authority refuses ones
@@ -535,7 +546,7 @@ func _wear_held(pid: int, tool_id: String, m: int, res: Dictionary) -> void:
 	var st = Inventory.held(inv)
 	if st == null or st["item"] != tool_id:
 		return
-	if Durability.wear(st, Durability.wear_cost(tool_id, m)):
+	if Durability.wear(st, Durability.wear_cost(tool_id, m) * Classes.mult(self, pid, "tool_wear")):
 		var left := Salvage.broken_tool(self, st)
 		inv["hotbar"][Inventory.selected(inv)] = null if left.is_empty() else left
 		res["broke"] = tool_id
@@ -603,6 +614,8 @@ func tick(delta: float) -> void:
 		FrameTimes.add(Animals.FT_SPAWN, ta)   # the F10 animals line in parts (Block, question 1920)
 		Animals.step_all(self, delta)
 	t = FrameTimes.lap("tick: animals", t)
+	if people:
+		Settlements.step(self, delta)   # the bands' people near players (settlements, first test version)
 	_cure_accum += delta
 	if _cure_accum >= Gathering.CURE_INTERVAL:
 		_cure_accum = 0.0
@@ -753,6 +766,12 @@ func request_woodpile_take(pid: int, id: int, index: int, selection: String, cou
 	return Woodpiles.take_chosen(self, pid, id, index, selection, count)
 
 
+## Trade with one of a band's people (the trade window; Settlements): give
+## [[inventory address, count], ...], take [[their store index, count], ...].
+func request_trade(pid: int, id: int, give: Array, take: Array) -> Dictionary:
+	return Settlements.trade(self, pid, id, give, take)
+
+
 ## Place one unit from inventory slot `addr` ("" = the selected hotbar slot)
 ## at the aimed face.
 func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
@@ -775,7 +794,7 @@ func request_drop(pid: int, addr: String, count: int, at: Vector3) -> Dictionary
 	var st = Inventory.get_slot(inventory(pid), addr)
 	if st == null and count != GroundSpots.ALL_CARRIED:
 		return _fail(pid, "Nothing to drop.")
-	if (players[pid]["pos"] as Vector3).distance_to(at) > ToolDefs.REACH + 0.5:
+	if (players[pid]["pos"] as Vector3).distance_to(at) > BodyBuild.reach_m(self, pid) + 0.5:
 		return _fail(pid, "Too far away.")
 	return GroundSpots.set_down(self, pid, addr, count, at)   # onto a tidy spot or pile (Block, 2026-12-20)
 
@@ -1030,7 +1049,7 @@ func to_save() -> Dictionary:
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
-		"stocks": WildStocks.to_save(self)}
+		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self)}
 
 
 func from_save(d: Dictionary) -> void:
@@ -1050,6 +1069,7 @@ func from_save(d: Dictionary) -> void:
 	cure_total = float(d.get("cure_total", 0.0))
 	OneLife.from_save(self, d.get("one_life"))
 	WildStocks.from_save(self, d.get("stocks"))
+	Settlements.from_save(self, d.get("settlements"))
 	world.take_edits()
 	_settle_next = {}
 	for p in players.values() + away.values():
@@ -1080,9 +1100,11 @@ func warmth_c(pid: int) -> float:
 ## Air temperature now; with a player id, at that player's latitude.
 func air_c(pid := 0) -> float:
 	var lat := 0.0
+	var cool := 0.0
 	if players.has(pid):
 		lat = Climate.latitude_at(world, players[pid]["pos"])
-	return Survival.air_c(clock.hours, lat)
+		cool = Climate.cool_at(world, players[pid]["pos"])   # colder up high (question 3225)
+	return Survival.air_c(clock.hours, lat, cool)
 
 
 ## Air plus warmth sources: what the player's body feels now.

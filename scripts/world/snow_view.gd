@@ -8,9 +8,15 @@ extends Node
 ## see what is overhead, so this builds a small cover map around the camera
 ## (`WIN` metres, one texel a metre, R = the height of the highest thing
 ## that covers the column) a few columns a frame, and only while snow lies.
-## A top face at or above its column's cover height gets the snow. Water
-## freezes in the water shader by the current (the flow map it already
-## reads) and the still-water ice thickness at the camera's latitude.
+## A top face at or above its column's cover height gets the snow; beyond the
+## map every top face counts as open. Water freezes in the water shader by
+## the current (the flow map it already reads) and the still-water ice
+## thickness at the camera's latitude.
+##
+## Colder up high (Block, question 3225): the snow and ice are handed over
+## at each of Snow's height levels (`Snow.levels`) with the cooling per
+## metre (Climate.cool_c), and the shaders pick them by the face's height,
+## so the mountain tops stay white while the valleys thaw.
 
 const WIN := 96
 const STEP := 16                # the window moves in whole steps
@@ -31,8 +37,9 @@ var _reuse := Rect2i()                # world columns copied from the shown map
 var _build_edit := -1
 var _shown_edit := -1
 var _next: Image
-var snow_cm := 0.0
+var snow_cm := 0.0                    # at the camera
 var ice_cm := 0.0
+var snow_any := 0.0                   # the most at any height
 
 
 func _init(w: VoxelWorld, blocks: ShaderMaterial, water: ShaderMaterial) -> void:
@@ -47,8 +54,19 @@ func _init(w: VoxelWorld, blocks: ShaderMaterial, water: ShaderMaterial) -> void
 	block_mat.set_shader_parameter("cover_size", float(WIN))
 	_set_origin(Vector2i.ZERO)
 	var c := Snow.cfg()
-	block_mat.set_shader_parameter("snow_cm", 0.0)
-	water_mat.set_shader_parameter("ice_cm", 0.0)
+	var t := Climate.cfg("temperature")
+	var none := PackedFloat32Array()
+	none.resize(Snow.LEVELS)
+	none.fill(0.0)
+	for m in [block_mat, water_mat]:
+		m.set_shader_parameter("snow_levels", none)
+		m.set_shader_parameter("ice_levels", none)
+		m.set_shader_parameter("cool_from_m", float(t["cool_from_m"]))
+		m.set_shader_parameter("cool_per_m", float(t["c_per_m_up"]))
+		m.set_shader_parameter("cool_max_c", float(t["cool_max_c"]))
+		m.set_shader_parameter("level_c", Snow.LEVEL_C)
+	block_mat.set_shader_parameter("snow_any", 0.0)
+	block_mat.set_shader_parameter("cover_far", WIN * 0.5 - float(STEP))
 	water_mat.set_shader_parameter("ice_walk_cm", float(c["walk_cm"]))
 	water_mat.set_shader_parameter("ice_open_mps", float(c["open_mps"]))
 
@@ -62,12 +80,22 @@ func _set_origin(o: Vector2i) -> void:
 func update(hours: float, cam: Vector3) -> void:
 	var lat := Climate.latitude_at(world, cam)
 	Snow.warm_near(hours, lat)   # the next latitudes' snow, a little each frame
-	snow_cm = Snow.depth_cm(hours, lat)
-	ice_cm = Ice.still_cm(hours, lat)
-	block_mat.set_shader_parameter("snow_cm", snow_cm)
-	water_mat.set_shader_parameter("ice_cm", ice_cm)
-	water_mat.set_shader_parameter("snow_cm", snow_cm)
-	if snow_cm < 0.05:
+	var cool := Climate.cool_at(world, cam)
+	snow_cm = Snow.depth_cm(hours, lat, cool)
+	ice_cm = Ice.still_cm(hours, lat, cool)
+	var sn := Snow.levels(hours, lat, "snow")
+	var ic := Snow.levels(hours, lat, "ice")
+	snow_any = 0.0
+	for v in sn:
+		snow_any = maxf(snow_any, v)
+	block_mat.set_shader_parameter("snow_levels", sn)
+	block_mat.set_shader_parameter("snow_any", snow_any)
+	block_mat.set_shader_parameter("cover_centre", Vector2(cam.x, cam.z))
+	water_mat.set_shader_parameter("snow_levels", sn)
+	water_mat.set_shader_parameter("ice_levels", ic)
+	water_mat.set_shader_parameter("sea_ice_cm", Ice.sea_cm(hours, lat))
+	water_mat.set_shader_parameter("tide_m", world.tide_m if world != null else 0.0)
+	if snow_any < 0.05:
 		_build_row = -1
 		return
 	var want := Vector2i(floori((cam.x - WIN * 0.5) / STEP) * STEP, floori((cam.z - WIN * 0.5) / STEP) * STEP)

@@ -26,6 +26,7 @@ var inv_panel: InventoryPanel
 var debug_menu: DebugMenu
 var craft_picker: CraftPicker   # what to make, by the crosshair (knapping and carving in the world)
 var woodpile_panel: WoodpilePanel   # E on a woodpile of mixed wood: pick what to take
+var trade_panel: TradePanel   # E on one of a band's people: the trade window (Settlements)
 var map_panel: MapPanel
 var guide_panel: GuidePanel
 var _guide_return_wp := -1   # workpiece to reopen when the guide closes
@@ -37,6 +38,7 @@ var _spawn_point := Vector3.ZERO
 var net: NetSession
 var remote_players: RemotePlayers
 var emote_wheel: EmoteWheel
+var chat_box: ChatBox
 var hit_marks: HitMarks   # red marks at the screen edge toward what threw you (Block, question 1112)
 var spectator: Spectator   # out of a one-life world: watch the others, or look round an ended one (questions 1700, 1391)
 var one_life_hud: OneLifeHud   # the one-life badge and the watching line (question 1392)
@@ -154,7 +156,14 @@ func _start_world() -> void:
 			_start_tips()
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	Input.set_mouse_mode(mouse_for_play())
+
+
+## The mouse mode play starts in: captured to look round, but free while the
+## character creator is up, or its buttons can't be clicked (Kyle, 2026-12-23:
+## the creator opened above, then this line captured the mouse again).
+func mouse_for_play() -> Input.MouseMode:
+	return Input.MOUSE_MODE_VISIBLE if CharacterCreator.is_open(self) else Input.MOUSE_MODE_CAPTURED
 
 
 ## The world the start screen chose (SaveSlots.launch): load its save, or save
@@ -226,7 +235,7 @@ func _back_to_menu(notice: String) -> void:
 func _can_emote() -> bool:
 	if _menu_open or not player.input_enabled or Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
 		return false
-	for panel in [inv_panel, debug_menu, woodpile_panel, map_panel, guide_panel, coop_panel, craft_picker]:
+	for panel in [inv_panel, debug_menu, woodpile_panel, trade_panel, map_panel, guide_panel, coop_panel, craft_picker]:
 		if panel != null and panel.visible:
 			return false
 	return not bool(authority.vitals(local_pid).get("asleep", false))
@@ -274,6 +283,7 @@ func _start_net(launch: Dictionary) -> void:
 	net.joined.connect(_on_net_joined)
 	net.left.connect(_back_to_menu)
 	net.result_arrived.connect(_on_net_result)
+	net.result_arrived.connect(func(method, _args, res): chat_box.on_result(method, res))
 	net.acted.connect(_on_net_acted)
 	net.world_pause_changed.connect(_on_world_pause)
 	player.swing_result.connect(func(res, t): net.host_action(local_pid, "request_swing", res, t))
@@ -304,9 +314,10 @@ func _on_net_joined(pid: int) -> void:
 	local_pid = pid
 	player.player_id = pid
 	remote_players.local_pid = pid
-	for panel in [inv_panel, debug_menu, woodpile_panel, map_panel, craft_picker]:
+	for panel in [inv_panel, debug_menu, woodpile_panel, trade_panel, map_panel, craft_picker]:
 		panel.set("pid", pid)
 	debug_menu.spawn.pid = pid
+	chat_box.pid = pid
 	player.position = authority.players[pid]["pos"]
 	player.velocity = Vector3.ZERO
 	# The host's world is in, made over the one this game started with: make
@@ -346,6 +357,8 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 				_open_storage(int(res["id"]))
 			elif res.get("action", "") == "open_woodpile":
 				_open_woodpile(int(res["id"]))
+			elif res.get("action", "") == "open_trade":
+				_open_trade(int(res["id"]))
 			elif res.has("lie_at"):
 				player.lie_at(res["lie_at"])
 
@@ -521,6 +534,7 @@ func apply_graphics() -> void:
 	renderer.set_view_distance(view)
 	views.set_view_distance(view)
 	views.set_tree_distance(float(GameSettings.get_value("graphics", "tree_m")))
+	views.set_animal_distance(float(GameSettings.get_value("graphics", "animal_m")))
 	# Untouched far terrain is dropped beyond what the renderer may still draw.
 	var keep := keep_m_for(view)
 	var grew := keep > world.keep_m
@@ -604,7 +618,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				hud.bug_report.close()
 			elif guide_panel.visible:
 				_close_guide()
-			elif inv_panel.visible or debug_menu.visible or woodpile_panel.visible or map_panel.visible or coop_panel.visible:
+			elif inv_panel.visible or debug_menu.visible or woodpile_panel.visible or trade_panel.visible or map_panel.visible or coop_panel.visible:
 				_close_panels()
 			else:
 				_set_paused(not _menu_open)
@@ -637,10 +651,29 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F10:
 			_debug_action("benchmark")
 		KEY_T:
-			debug_menu.skip_hours(1.0)
+			# T opens the co-op chat line (Block, question 3230); Shift+T
+			# is the debug hour skip that T used to be.
+			if event.shift_pressed:
+				debug_menu.skip_hours(1.0)
+			else:
+				_open_chat()
 		KEY_H:
 			if not _menu_open and _hint_id != "":
 				hints.dismiss(_hint_id)
+
+
+## T: the text chat line (Chat, ChatBox), in a co-op game only. The player
+## stands still while typing, as with a panel open.
+func _open_chat() -> void:
+	if _menu_open:
+		return
+	if net == null or not net.online():
+		hud.message("T opens the chat in a co-op game (Esc → Co-op...). Shift+T skips an hour (debug).")
+		return
+	if not chat_box.is_open():
+		_close_panels()
+		player.input_enabled = false
+	chat_box.open()
 
 
 ## F8: Esc → Report a bug... from anywhere in play (Block, 2026-12-23).
@@ -691,7 +724,7 @@ func _debug_action(what: String) -> void:
 		"benchmark":
 			if not benchmark.running and not _menu_open:
 				_close_panels()
-				hud.message("Benchmark running (about 25 s)...", 6.0)
+				hud.message("Benchmark running (about 3 to 5 minutes; each step shows here)...", 8.0)
 				benchmark.run(self)
 		"fly":
 			player.flying = not player.flying
@@ -702,6 +735,19 @@ func _debug_action(what: String) -> void:
 			player.velocity = Vector3.ZERO
 			authority.update_player_position(local_pid, _spawn_point)
 			hud.message("Back at the spawn point.")
+		"to_sea":
+			# The beach nearest the player (testing the sea, question 2450).
+			var shore := Sea.nearest_shore(world, Vector2(player.position.x, player.position.z))
+			if shore.x == INF:
+				hud.message("No sea within reach of here.")
+			else:
+				var at := Vector3(shore.x, 0.0, shore.y)
+				world.ensure_regions_near([at], 96.0)
+				at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
+				player.position = at
+				player.velocity = Vector3.ZERO
+				authority.update_player_position(local_pid, at)
+				hud.message("On the nearest sea shore.")
 		"coop":
 			_open_coop()
 
@@ -758,9 +804,11 @@ func _guide_from_inventory(page: String) -> void:
 func _close_panels() -> void:
 	_guide_return_wp = -1
 	_guide_return_inv = false
-	for panel in [inv_panel, debug_menu, woodpile_panel, guide_panel, map_panel, coop_panel, craft_picker]:
+	for panel in [inv_panel, debug_menu, woodpile_panel, trade_panel, guide_panel, map_panel, coop_panel, craft_picker]:
 		if panel.visible:
 			panel.call("close")
+	if chat_box != null:
+		chat_box.close()
 	player.input_enabled = true
 	if not _menu_open:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -809,6 +857,17 @@ func _open_woodpile(id: int) -> void:
 	_close_panels()
 	woodpile_panel.open_on(id)
 	if woodpile_panel.visible:
+		player.input_enabled = false
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+## E on one of a band's people: the trade window (Settlements).
+func _open_trade(id: int) -> void:
+	if _menu_open:
+		return
+	_close_panels()
+	trade_panel.open_on(id)
+	if trade_panel.visible:
 		player.input_enabled = false
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 

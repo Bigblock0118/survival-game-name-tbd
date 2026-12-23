@@ -28,6 +28,8 @@ Measured on main bba259f0 in this container (Godot 4.8 headless, a fully marked 
      Options were: (a) **stop marking, as now** (recommended: pages that follow you are planned for the later ages in `docs/roadmap/maps.md`, and a 1 km slab page rarely runs out); (b) start the next page by itself: bark and slab maps get several pages, the next laid beside the last, the minimap showing the page you are on; (c) slide the page along with you, forgetting the land that slides off its far side.
 2803. **Sight and strokes stay as Block set them (question 71: stone 24 m up to bound 64 m)** unless Block says otherwise: with bigger pages a live map fills a strip as wide as twice its sight as you walk.
      Seeing further from high ground is a possible later addition, not proposed here; it would read far land from the generator's data rather than filling chunks, to avoid hitches.
+      **Answered by Block (2026-12-23): (c), keep the sight as set now; seeing further from high ground is a later addition.** Not built: the live sight stays as it was set.
+
 2804. **How many pages should bark and slab maps hold before they're full?** (Raised by the answer to 2802.)
      **Answered by Block (2026-12-23): (a) bark 4, slab 9**, as built (`auto_pages` in `data/maps.json`); a full map marks no new land and the stroke says to make another map.
      Options were: (a) **bark 4, slab 9** (recommended: the better map holds more, and a limit keeps a map something you make and carry); (b) bark 2, slab 4; (c) no limit (each full page adds about 4 KB to the save).

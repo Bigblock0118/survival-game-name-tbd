@@ -207,6 +207,23 @@ static func run(t, site: Vector3i) -> void:
 		deck_far = maxf(deck_far, (wv.clouds.global_transform * v).distance_to(wv.clouds.global_position))
 	t.check(wv.clouds.visible and deck_far > 90.0 and deck_far < 180.0,
 		"the whole cloud deck is inside the camera's far plane (%.0f of 180 m)" % deck_far)
+	# The drops' ground map (the scene drawn again from above) is drawn only
+	# while drops or flakes fall (snow and low sun GPU pass, 2026-12-23).
+	var held := Climate.weather_override()
+	Climate.set_weather_override("clear")
+	wv.update(windy_h, here, 0.5, 180.0)
+	t.check(not wv.collider.visible and wv.collider.update_mode == GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
+		and not wv.collider.follow_camera_enabled, "in dry weather the drops' ground map is not drawn again each frame")
+	Climate.set_weather_override("snow")
+	wv.update(windy_h, here + Vector3(3, 0, 0), 0.5, 180.0)
+	t.check(wv.snow.emitting and wv.collider.visible and wv.collider.update_mode == GPUParticlesCollisionHeightField3D.UPDATE_MODE_ALWAYS
+		and wv.collider.global_position.is_equal_approx(here + Vector3(3, 0, 0)), "while snow falls the ground map follows the camera and is drawn every frame")
+	Climate.set_weather_override("clear")
+	wv.update(windy_h, here, 0.5, 180.0)
+	t.check(not wv.snow.emitting and wv.collider.visible, "the last flakes still land on roofs after the snow stops")
+	wv.update(windy_h, here, wv.snow.lifetime + 1.0, 180.0)
+	t.check(not wv.collider.visible, "once they have all landed the ground map stops")
+	Climate.set_weather_override(held)
 	wv.queue_free()
 
 	# --- F6 weather and season controls (Block, 2026-12-18) --------------------
