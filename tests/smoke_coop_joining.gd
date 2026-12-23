@@ -21,10 +21,10 @@ static func run(t) -> void:
 ## Question 2082: the port after the address.
 static func _split(t) -> void:
 	var cases := {
-		"81.2.69.160:7800": ["81.2.69.160", 7800], " 81.2.69.160 ": ["81.2.69.160", 7777],
+		"203.0.113.5:7800": ["203.0.113.5", 7800], " 203.0.113.5 ": ["203.0.113.5", 7777],
 		"host.example:7801": ["host.example", 7801], "[::1]:7802": ["::1", 7802], "[fe80::1]": ["fe80::1", 7777],
-		"fe80::1": ["fe80::1", 7777], "81.2.69.160:99999": ["81.2.69.160:99999", 7777],
-		"81.2.69.160:abc": ["81.2.69.160:abc", 7777], ":7800": [":7800", 7777], "": ["", 7777]}
+		"fe80::1": ["fe80::1", 7777], "203.0.113.5:99999": ["203.0.113.5:99999", 7777],
+		"203.0.113.5:abc": ["203.0.113.5:abc", 7777], ":7800": [":7800", 7777], "": ["", 7777]}
 	var wrong := []
 	for typed in cases:
 		var got := JoinHelp.split_address(typed, 7777)
@@ -45,12 +45,12 @@ static func _prefs(t) -> void:
 	var l := NetSession.launch()
 	t.check(str(l["address"]) == "" and str(l["address"]) != "127.0.0.1",
 		"joining: with no join yet the Host address starts empty, not 127.0.0.1 (question 2081)")
-	CoopPrefs.remember_join("81.2.69.160", 7777, false)
-	t.check(str(NetSession.launch()["address"]) == "81.2.69.160", "joining: it starts with the last address joined")
-	CoopPrefs.remember_join("81.2.69.160", 7800, false)
-	t.check(CoopPrefs.last_address() == "81.2.69.160:7800", "joining: a join on another port is remembered with its port after the address")
-	CoopPrefs.remember_join("81.2.69.160:7801", 7777, false)
-	t.check(CoopPrefs.last_address() == "81.2.69.160:7801", "joining: an address typed with its port is kept as typed")
+	CoopPrefs.remember_join("203.0.113.5", 7777, false)
+	t.check(str(NetSession.launch()["address"]) == "203.0.113.5", "joining: it starts with the last address joined")
+	CoopPrefs.remember_join("203.0.113.5", 7800, false)
+	t.check(CoopPrefs.last_address() == "203.0.113.5:7800", "joining: a join on another port is remembered with its port after the address")
+	CoopPrefs.remember_join("203.0.113.5:7801", 7777, false)
+	t.check(CoopPrefs.last_address() == "203.0.113.5:7801", "joining: an address typed with its port is kept as typed")
 	CoopPrefs.reset_cache()
 	var cf := ConfigFile.new()
 	var no_file := cf.load(Units.SETTINGS_PATH) != OK or not cf.has_section_key(CoopPrefs.SECTION, "upnp")
@@ -67,8 +67,8 @@ static func _prefs(t) -> void:
 static func _router_words(t) -> void:
 	t.check(RouterPort.words("", 7777, {}) == "", "router: nothing is said when the port wasn't asked for")
 	t.check(RouterPort.words("asking", 7777, {}).contains("UDP port 7777"), "router: asking names the UDP port")
-	var open := RouterPort.words("open", 7777, {"external": "81.2.69.160"})
-	t.check(open.contains("opened") and open.contains("81.2.69.160:7777"), "router: an opened port gives the address players type (%s)" % open)
+	var open := RouterPort.words("open", 7777, {"external": "203.0.113.5"})
+	t.check(open.contains("opened") and open.contains("203.0.113.5:7777"), "router: an opened port gives the address players type (%s)" % open)
 	var shared := RouterPort.words("open", 7777, {"external": "100.72.1.9"})
 	t.check(shared.contains("not a public one") and shared.contains("Tailscale"),
 		"router: an opened port behind a shared provider address says players still can't reach it")
@@ -81,7 +81,7 @@ static func _router_words(t) -> void:
 	t.check(RouterPort.words("none", 7777, {}).contains("No router answered"), "router: no answer says the router may have UPnP off")
 	var rp := RouterPort.new()
 	rp.port = 7777
-	rp.take({"result": UPNP.UPNP_RESULT_SUCCESS, "step": "map", "external": "81.2.69.160"})
+	rp.take({"result": UPNP.UPNP_RESULT_SUCCESS, "step": "map", "external": "203.0.113.5"})
 	t.check(rp.state == "open", "router: a forward that was made is open")
 	rp.take({"result": UPNP.UPNP_RESULT_NOT_AUTHORIZED, "step": "map"})
 	t.check(rp.state == "refused", "router: a forward the router refused is refused")
@@ -131,9 +131,9 @@ static func _panel(t) -> void:
 	t.check(not got.has("join") and p._state.text.contains("Type the host's address"), "co-op panel: Join with no address asks for it")
 	p.refresh()
 	t.check(p._state.text.contains("Type the host's address"), "co-op panel: and keeps asking until one is typed")
-	p._address.text = "81.2.69.160:7800"
+	p._address.text = "203.0.113.5:7800"
 	p._join_btn.pressed.emit()
-	t.check(got.get("join", []) == ["81.2.69.160:7800", 7790, "Ada"], "co-op panel: Join passes the address as typed and the Port box (%s)" % str(got.get("join")))
+	t.check(got.get("join", []) == ["203.0.113.5:7800", 7790, "Ada"], "co-op panel: Join passes the address as typed and the Port box (%s)" % str(got.get("join")))
 	p._upnp.button_pressed = false
 	p._host_btn.pressed.emit()
 	t.check(got.get("host", []) == [7790, "Ada", false], "co-op panel: Host uses the Port box and the router switch (%s)" % str(got.get("host")))

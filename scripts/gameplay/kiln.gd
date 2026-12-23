@@ -89,6 +89,8 @@ static func refusal(a: GameAuthority, id: int, e: Dictionary) -> String:
 		return "Let the fire die and the pit cool before you build round it."
 	if built(e):
 		return ""
+	if Oven.built(e):
+		return "A clay oven stands over this pit already."
 	if Furnace.lined(e) or not Pottery.pieces(e).is_empty() or Boiling.has_pot(e) or not (e.get("stones", []) as Array).is_empty():
 		return "Clear the pit first: take out what is in it (E)."
 	var c := cfg()

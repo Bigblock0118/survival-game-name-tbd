@@ -6,10 +6,10 @@ Branch `claude/project-thread-4izrmm`, pull request 508.
 ## What the player sees
 
 - Hosting (Esc → Co-op... → Host this game, or "Host for co-op" on New game and Load game) has an "Open the port on my router (UPnP)" switch, on by default and remembered between runs.
-  With it on, a message says the game is asking the router, then what the router answered, and the Co-op panel keeps that line while hosting: the port was opened and players over the internet join with the router's address and port (`81.2.69.160:7777`); it was opened but the router's own internet address isn't a public one, so they still can't reach the host (use Tailscale or ask the provider); the router refused, and why; or no router answered, so forward the port by hand.
+  With it on, a message says the game is asking the router, then what the router answered, and the Co-op panel keeps that line while hosting: the port was opened and players over the internet join with the router's address and port (`203.0.113.5:7777`); it was opened but the router's own internet address isn't a public one, so they still can't reach the host (use Tailscale or ask the provider); the router refused, and why; or no router answered, so forward the port by hand.
 - The Host address box (the Join page and the Co-op panel) starts with the last address that reached its host, never `127.0.0.1`; before the first join it is empty, with "the host's IP address" greyed in it.
   Join with it empty asks for the host's address instead of trying to connect.
-- An address typed with its port (`81.2.69.160:7800`) joins on that port.
+- An address typed with its port (`203.0.113.5:7800`) joins on that port.
 - The Co-op panel's Port box now counts: before, the panel always passed the port last used (7777), whatever the box said.
 - The field guide's "Getting connected" says all this.
 

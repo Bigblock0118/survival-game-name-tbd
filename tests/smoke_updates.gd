@@ -13,7 +13,7 @@ static func run(t) -> void:
 		and GameUpdate.mode_for(none, true, false, false, true) == "none",
 		"an exported Windows build published with an update link updates from it; other exports can't update themselves")
 	t.check(GameUpdate.mode_for(with_launcher, false, true, true, false) == "clone",
-		"a git clone only says whether main has moved (git pull updates it)")
+		"a git clone is a developer's copy, updated with git pull")
 	t.check(GameUpdate.mode_for(with_launcher, false, false, true, false) == "source" and GameUpdate.mode_for(none, false, false, true, false) == "none",
 		"project files started by the playtest launcher update through it; without the launcher they can't")
 	t.check(GameUpdate.launcher_in(with_launcher) == "C:/Games/Stone/play_game.bat", "the launcher's path is read from --launcher=")
@@ -42,7 +42,34 @@ static func run(t) -> void:
 	t.check(bat.contains("PID eq 4242") and bat.contains("tar -xf \"C:\\u\\StoneAndEmbers-windows.zip\" -C \"C:\\Games\\SE\"")
 		and bat.contains("start \"\" \"C:\\Games\\SE\\StoneAndEmbers.exe\"") and bat.contains("\r\n"),
 		"the swap script waits for the game to close, unpacks the build over it and starts it again")
+	_clone(t)
 	_page(t)
+
+
+static func _clone(t) -> void:
+	t.check(GameUpdate.branch_of("0123456789 (main)") == "main" and GameUpdate.branch_of("0123456789 (claude/x-y)") == "claude/x-y"
+		and GameUpdate.branch_of("0123456789 (detached)") == "" and GameUpdate.branch_of("") == "",
+		"a clone's branch is read from its build line; a detached HEAD has none")
+	var gits := GameUpdate.git_candidates(true, {"LOCALAPPDATA": "C:\\Users\\b\\AppData\\Local"}, PackedStringArray(["app-3.4.1", "app-3.5.0"]))
+	t.check(gits[0] == "git" and gits.has("C:/Program Files/Git/cmd/git.exe")
+		and gits.find("C:/Users/b/AppData/Local/GitHubDesktop/app-3.5.0/resources/app/git/cmd/git.exe") < gits.find("C:/Users/b/AppData/Local/GitHubDesktop/app-3.4.1/resources/app/git/cmd/git.exe")
+		and GameUpdate.git_candidates(false, {}, PackedStringArray()) == ["git"],
+		"git is looked for on the PATH, in Git for Windows' folders, then in GitHub Desktop's newest copy")
+	t.check(GameUpdate.last_lines("a\n\nb\nc\nd\ne\n", 3) == "c\nd\ne", "only git's last lines are shown")
+	var cmd := PackedStringArray(["--remote-debug", "tcp://127.0.0.1:6007", "--rendering-driver", "d3d12", "--editor-pid", "99", "--fullscreen", "--", "--host"])
+	var args := GameUpdate.restart_args(cmd, PackedStringArray(["--host"]), "B:/games/se")
+	t.check(args == PackedStringArray(["--path", "B:/games/se", "--rendering-driver", "d3d12", "--fullscreen", "--", "--host"]),
+		"the game starts again with its driver and window choices and its own arguments, never the editor's debugger ones")
+	var bat := GameUpdate.restart_script(true, 4242, "C:/Godot/Godot_v4.8-stable_win64.exe", args)
+	t.check(bat.contains("PID eq 4242") and bat.contains("Godot_v4.8-stable_win64_console.exe")
+		and bat.contains("--headless --path \"B:/games/se\" --import")
+		and bat.contains("start \"\" \"C:\\Godot\\Godot_v4.8-stable_win64.exe\" \"--path\" \"B:/games/se\"") and bat.contains("\r\n"),
+		"after a pull the restart script waits for the game to close, imports the new files and starts it again")
+	var sh := GameUpdate.restart_script(false, 7, "/opt/godot", args)
+	t.check(sh.begins_with("while kill -0 7") and sh.contains("'/opt/godot' --headless --path 'B:/games/se' --import"),
+		"elsewhere the same steps run in sh")
+	t.check(not StartMenu.shows_update("none") and StartMenu.shows_update("clone") and StartMenu.shows_update("source"),
+		"the Update button is for developers' copies: one that can't update itself leaves it out")
 
 
 static func _page(t) -> void:
@@ -50,8 +77,8 @@ static func _page(t) -> void:
 	m.change_scene = false
 	t.get_root().add_child(m)
 	m.options.persist = false
-	t.check(m._box.get_node_or_null("Update") != null and m.updates.state == "idle",
-		"the main menu has an Update button, and a run without a window doesn't check by itself")
+	t.check((m._box.get_node_or_null("Update") != null) == StartMenu.shows_update(GameUpdate.current_mode()) and m.updates.state == "idle",
+		"the main menu has an Update button on a copy that can update itself, and a run without a window doesn't check by itself")
 	var u := m.updates
 	u.mode = "source"
 	u.local = "0123456789"
@@ -69,13 +96,20 @@ static func _page(t) -> void:
 		"a newer version shows its commit, warns when old worlds won't load and that co-op needs the same version, and offers the download")
 	u.remote_save = SaveSystem.VERSION
 	u.mode = "clone"
+	u.branch = "claude/some-work"
 	m.show_page("update")
-	text = ""
-	for c in m._box.get_children():
-		if c is Label:
-			text += (c as Label).text + "\n"
-	t.check(text.contains("will still load") and text.contains("git pull") and m._box.find_child("Download", true, false) == null,
-		"a clone is told to git pull instead of downloading")
+	text = _text(m)
+	t.check(text.contains("will still load") and text.contains("claude/some-work") and m._box.find_child("Download", true, false) == null,
+		"a clone on a branch of its own is told to switch to main, and never moved by the button")
+	u.branch = "main"
+	m.show_page("update")
+	var pull := m._box.find_child("Download", true, false) as Button
+	t.check(pull != null and pull.text == "Pull update", "a clone on main offers to pull the update")
+	u.state = "ready"
+	m.show_page("update")
+	text = _text(m)
+	t.check(text.contains("Pulled") and (m._box.find_child("Install", true, false) != null) == not UpdateCheck.in_editor(),
+		"once pulled, the clone offers to restart (from the editor it says to run it again there)")
 	u.state = "ready"
 	u.mode = "source"
 	m.show_page("main")
@@ -83,3 +117,11 @@ static func _page(t) -> void:
 		and (m._box.get_node("Update") as Button).text == "Update: ready to install",
 		"the main page's button says when an update is waiting")
 	m.queue_free()
+
+
+static func _text(m: StartMenu) -> String:
+	var text := ""
+	for c in m._box.get_children():
+		if c is Label:
+			text += (c as Label).text + "\n"
+	return text

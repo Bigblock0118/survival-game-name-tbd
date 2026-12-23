@@ -203,5 +203,8 @@ when this file and they disagree, they win. Keep this file in step with them
   the system's file in `docs/design/`. A build report is a new file in
   `docs/report/`. Write one sentence per line in these files, and add list
   lines in their sorted place, not at the end, so branches merge cleanly.
+- The repository is public: no IP addresses, emails, PC or Windows user
+  names, home folder paths, unlisted links, keys or passwords anywhere in
+  it. Use labels like block, cody, kyle and the example address 203.0.113.5.
 - Don't delete or rename `.uid` / `.import` files; don't reformat or move
   whole files.

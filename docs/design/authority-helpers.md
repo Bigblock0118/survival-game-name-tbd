@@ -68,6 +68,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Mills` (waterwheel mills and post windmills: placing, grinding grain by water or wind power)
 - `Mining`
 - `Mortars`
+- `Oven` (the clay bread oven built in cob over a cold fire pit: drying, heating, baking risen dough on its floor, taking out, knocking down)
 - `Ownership`
 - `Panning`
 - `Pounding` (threshing floors and crushing stones: laying, beating, tossing grain in the wind, crushing, the mill hook)

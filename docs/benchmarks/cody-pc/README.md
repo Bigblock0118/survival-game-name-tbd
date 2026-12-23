@@ -1,6 +1,6 @@
-# F10 benchmark from coodyyy's PC
+# F10 benchmark from cody's PC
 
-One F10 report from coodyyy's PC (not Kyle's), added so Block can compare (asked for by Kyle, 2026-12-22).
+One F10 report from cody's PC (not Kyle's), added so Block can compare (asked for by Kyle, 2026-12-22).
 Machine: Intel Core i5-12600K (16 threads), NVIDIA GeForce RTX 4070, 2048 x 1095 window, Windows, exported build, `forward_plus`.
 Settings: Medium preset, view 160 m, shadows 60 m, grass 92 m, no ambient occlusion, no light shadows, msaa 2x.
 

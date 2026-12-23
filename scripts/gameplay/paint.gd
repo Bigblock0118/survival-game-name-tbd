@@ -106,6 +106,10 @@ static func mix(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 	if st == null:
 		return a._fail(pid, "")
 	var wc := water_cfg(str(st["item"]))
+	var uses: Dictionary = wc.get("uses", {})   # what else it takes (flour to feed a sourdough starter, question 2213)
+	for u in uses:
+		if a.count_item(pid, str(u)) < int(uses[u]):
+			return a._fail(pid, "You need %d %s as well." % [int(uses[u]), ItemDefs.item_name(str(u)).to_lower()])
 	var how := "a splash of water from the stream"
 	if str(target.get("kind", "")) != "water":
 		var w := water_carried(a, pid, float(wc["water_l"]))
@@ -118,6 +122,8 @@ static func mix(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 	elif not a._in_reach(pid, target.get("position", a.players[pid]["pos"])):
 		return a._fail(pid, "Too far away.")
 	Inventory.remove(a.inventory(pid), addr, 1)
+	for u in uses:
+		Inventory.take_item(a.inventory(pid), str(u), int(uses[u]))
 	var made := Quality.make_stack(str(wc["makes"]), int(wc.get("count", 4)))
 	if a.give_stack(pid, made) <= 0:
 		a._spawn_item(made, a.players[pid]["pos"])
