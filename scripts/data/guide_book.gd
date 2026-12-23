@@ -8,6 +8,7 @@ extends RefCounted
 ## [url=PAGE_ID]...[/url].
 
 const RECIPES_CHAPTER := "Recipes"
+const CONTROLS_CHAPTER := "Controls"
 const UNIT_KINDS := ["c", "dc", "m", "cm"]
 ## Pictures that show a mechanic: {img:NAME} in an entry's text draws
 ## res://assets/guide/NAME.png across the page.
@@ -63,6 +64,12 @@ static func _build_chapters() -> Array:
 		for en in ch.get("entries", []):
 			pages.append("entry:" + str(en["id"]))
 		out.append({"title": ch["title"], "pages": pages})
+	# The controls (question 3006, Block 2026-12-23): F1's help pages, so search
+	# finds keys too; F1 itself stays.
+	var cp: Array[String] = []
+	for i in HUD.help_pages().size():
+		cp.append("controls:%d" % i)
+	out.append({"title": CONTROLS_CHAPTER, "pages": cp})
 	# The generated chapters come in folders (question 3005, Block 2026-12-23):
 	# recipes by how they're made, items by category, each folder A to Z.
 	var rfolders := {}
@@ -164,6 +171,9 @@ static func title(page: String) -> String:
 			return str(GameData.recipe(id).get("name", id))
 		"item":
 			return ItemDefs.item_name(id)
+		"controls":
+			var hp := HUD.help_pages()
+			return str(hp[int(id)][0]) if int(id) < hp.size() else page
 	return page
 
 
@@ -198,6 +208,8 @@ static func text(page: String, full := true) -> String:
 			return _recipe_text(id, full)
 		"item":
 			return _item_text(id, full)
+		"controls":
+			return _controls_text(int(id))
 	return ""
 
 
@@ -207,7 +219,9 @@ static func plain(page: String) -> String:
 	img.compile("\\[img[^\\]]*\\][^\\[]*\\[/img\\]")
 	var re := RegEx.new()
 	re.compile("\\[[^\\]]*\\]")
-	return re.sub(img.sub(text(page), "", true), "", true)
+	# A table cell's end becomes a space, so the words of neighbouring cells
+	# don't run together for search.
+	return re.sub(img.sub(text(page).replace("[/cell]", " [/cell]"), "", true), "", true)
 
 
 static func image_path(name: String) -> String:
@@ -521,6 +535,13 @@ static func find(query: String) -> Dictionary:
 	return {"groups": got, "query": " ".join(ws), "fixed": false}
 
 
+## Which result group a page goes in: "entry" for written pages and the
+## controls pages, else "item" or "recipe".
+static func _group_kind(page: String) -> String:
+	var kind := page.get_slice(":", 0)
+	return "entry" if kind == "controls" else kind
+
+
 static func _count(groups: Array) -> int:
 	var n := 0
 	for g in groups:
@@ -567,7 +588,7 @@ static func _find(idx: Dictionary, ws: PackedStringArray) -> Array:
 		if p.begins_with("entry:"):
 			score += 15.0
 		var row := [score, i, p, ts == q, lead, inside]
-		groups[p.get_slice(":", 0)].append(row)
+		groups[_group_kind(p)].append(row)
 	# Best match: the pages titled exactly what was typed, else those whose
 	# titles start with it, else those whose titles hold it.
 	var col := 3 if any_equal else (4 if any_lead else 5)
@@ -582,14 +603,14 @@ static func _find(idx: Dictionary, ws: PackedStringArray) -> Array:
 	var by := func(a, b): return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1])
 	var kind_rank := {"entry": 0, "item": 1, "recipe": 2}
 	best.sort_custom(func(a, b):
-		var ka: int = kind_rank[str(a[2]).get_slice(":", 0)]
-		var kb: int = kind_rank[str(b[2]).get_slice(":", 0)]
+		var ka: int = kind_rank[_group_kind(str(a[2]))]
+		var kb: int = kind_rank[_group_kind(str(b[2]))]
 		return ka < kb or (ka == kb and by.call(a, b)))
 	if best.size() > BEST_MAX:
 		var spill := best.slice(BEST_MAX)
 		best = best.slice(0, BEST_MAX)
 		for row in spill:
-			groups[str(row[2]).get_slice(":", 0)].append(row)
+			groups[_group_kind(str(row[2]))].append(row)
 	var out := []
 	for g in [[BEST_GROUP, best], [ENTRY_GROUP, groups["entry"]], [ITEMS_CHAPTER, groups["item"]], [RECIPES_CHAPTER, groups["recipe"]]]:
 		var rows: Array = g[1]
@@ -1238,6 +1259,35 @@ static func _used_in(iid: String, full := true) -> String:
 		if r.get("kind", "") != "repair" and (r.get("input", "") == iid or Crafting.all_uses(r).has(iid)):
 			ls.append(rid)
 	return link_list(ls, full)
+
+
+## One of F1's help pages as a guide page: each "Name   keys" line a row of
+## a table (lines indented under it join it), other lines as they are.
+static func _controls_text(i: int) -> String:
+	var hp := HUD.help_pages()
+	if i < 0 or i >= hp.size():
+		return ""
+	var rows := []
+	var loose := PackedStringArray()
+	for raw in str(hp[i][1]).split("\n"):
+		var ln := raw.replace("[", "[lb]")
+		if ln.strip_edges() == "":
+			continue
+		if ln.begins_with(" ") and not rows.is_empty():
+			rows[-1][1] += " " + ln.strip_edges()
+		elif ln.length() > 12 and ln[0] != " " and ln[11] == " " and ln[10] != ".":
+			rows.append([ln.substr(0, 12).strip_edges(), ln.substr(12).strip_edges()])
+		else:
+			loose.append(ln.strip_edges())
+	var out := "F1 shows these keys over the game too (press it again for the next page).\n\n"
+	if not rows.is_empty():
+		out += "[table=2]"
+		for r in rows:
+			out += "[cell][b]%s[/b]   [/cell][cell]%s[/cell]" % [r[0], r[1]]
+		out += "[/table]"
+	if not loose.is_empty():
+		out += "\n\n" + "\n\n".join(loose)
+	return out
 
 
 ## Long recipe lists on generated pages (question 3002, Block 2026-12-23):

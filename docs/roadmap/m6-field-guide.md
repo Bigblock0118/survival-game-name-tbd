@@ -36,4 +36,7 @@ Contextual hints and "Leads to" lines in the craft panel are a separate item (2)
   - **Decided (Block, 2026-12-23, question 3002 a):** recipes sharing a name are joined into one entry named by what sets each apart, and a long list shows its first 8 entries with "and N more" that opens the rest.
   - **Decided (Block, 2026-12-23, question 3004 a):** the chapter above the page title, Previous and Next pages in reading order, "On this page" links to a long page's sections, Forward beside Back, the mouse's back and forward buttons and Alt+Left and Alt+Right, Up and Down through the list and search results, and the search cleared when the guide closes.
   - **Decided (Block, 2026-12-23, question 3005 a):** Materials and tools in folders by category, Recipes in folders by how they're made (the large hand work and assembly group split by what it makes), each folder A to Z.
-  - First draft of all six on branch `claude/project-thread-ks5him` (pull request 530; `GuideBook.find`, `link_list`, `chapters` folders, `GuideTarget`, `GuidePanel.fit_screen` and its navigation, checks in `tests/smoke_guide.gd`); questions 3006 and 3007 are still open.
+  - **Decided (Block, 2026-12-23, question 3006 a):** a Controls chapter in the guide made from F1's pages, so search finds keys; F1 stays as it is.
+  - **Decided (Block, 2026-12-23, question 3007 a):** a batch of preview pictures for the most-used pages without one, shown to Block before any goes in.
+  - First draft of 3000 to 3006 on branch `claude/project-thread-ks5him` (pull request 530; `GuideBook.find`, `link_list`, `chapters` folders and the Controls chapter, `GuideTarget`, `GuidePanel.fit_screen` and its navigation, checks in `tests/smoke_guide.gd`).
+    Next: the question 3007 picture previews.

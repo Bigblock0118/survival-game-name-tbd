@@ -40,13 +40,13 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Fold Materials and tools into folders by category (raw materials, parts, tools, containers, clothing, food...) and Recipes into folders by how they're made (knapping, carving, hand work and assembly, weaving, coiling...) (recommended: small, and links keep working).
       (b) Put each item's recipes on the item's own page under "Ways to make it" and drop the Recipes chapter, so one page answers "how do I make a stone knife" (a bigger change: every recipe link in the guide, journal and crafting list has to point to the item).
       (c) Leave them.
-3006. **Should the controls be in the guide?**
+3006. **Should the controls be in the guide?** Answered (Block, 2026-12-23): (a).
       F1 shows the controls on its own pages, which the guide's search can't find.
       Options:
       (a) Add a Controls chapter to the guide made from the same text, so search finds keys, and keep F1 as it is (recommended).
       (b) Move the controls into the guide and make F1 open the guide on that chapter.
       (c) Leave them apart.
-3007. **Should more pages get pictures?**
+3007. **Should more pages get pictures?** Answered (Block, 2026-12-23): (a).
       66 of the 102 written pages have none, among them long pages added since the last pictures (bees, juicing, rope works, the kiln, storage, where to find things, first shelters).
       Options:
       (a) Draw a preview batch for the most-used pages without a picture, shown to Block before any goes in (recommended).

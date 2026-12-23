@@ -194,6 +194,15 @@ static func run(t) -> void:
 	t.check(GuideBook.folder_of("recipe:sharp_flakes") == "Knapping" and GuideBook.chapter_of("recipe:sharp_flakes") == GuideBook.RECIPES_CHAPTER,
 		"a recipe knows its folder and chapter")
 
+	# The controls are in the guide too (question 3006), made from F1's pages.
+	var ctl := []
+	for ch in GuideBook.chapters():
+		if ch["title"] == GuideBook.CONTROLS_CHAPTER:
+			ctl = ch["pages"]
+	t.check(ctl.size() == HUD.help_pages().size() and GuideBook.title(ctl[0]) == str(HUD.help_pages()[0][0])
+		and GuideBook.text(ctl[0]).contains("[table=2]") and GuideBook.search("emote").has(ctl[0]),
+		"the guide has a Controls chapter of F1's pages, and search finds keys there")
+
 	# Moving around the guide (question 3004).
 	var nb := GuideBook.neighbours("entry:first_day")
 	t.check(nb[0] == "" and nb[1] == GuideBook.all_pages()[1], "the first page has no previous page and the second as its next")
