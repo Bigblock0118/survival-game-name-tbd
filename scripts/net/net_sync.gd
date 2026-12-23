@@ -464,6 +464,12 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 	for e in d.get("put", []):
 		entities.put(e)
 	for id in d.get("del", []):
+		if GeneratedEntities.is_generated_id(int(id)):
+			# Removed on the host in land this client hasn't made yet (removals
+			# go to everyone at once, NetInterest), or whose things are still
+			# joining: remembered, so the seed's copy doesn't appear when the
+			# land is made here (the 2026-12-23 bug test, Kyle).
+			GeneratedEntities.note_removed(world, int(id))
 		entities.remove(int(id))
 	var chunks: Dictionary = d.get("chunks", {})
 	for cc in chunks:
