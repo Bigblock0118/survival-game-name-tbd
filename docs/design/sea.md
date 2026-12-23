@@ -38,7 +38,10 @@ When a branch changes this system, it updates this file in the same pull request
   The generated sea level is the highest tide; the surface stands up to 1 m below it at low water at full and new moon, and moves only 0.5 m about the middle at the half moons.
   The water's blocks don't change: `Sea.refresh` (with `Ice.refresh`) sets `VoxelWorld.tide_m`, the water shader lowers the sea's surface by it (the flow map's alpha marks the sea), and `Sea.surface_shift` lowers the surface that swimming, wading, wetness and breath read (`Swimming.surface_at`, `PlayerSurvival.water_depth`, `head_under`).
   So the shallow edge and the first metres of sea bed fall dry at low water.
-  Still read from the blocks, as at high water: filling containers and drinking, traps and weirs, items floating, animals, footstep sounds, the map; Block chose that filling, drinking, traps and floating items follow the tide next (question 2457, not built yet).
+  The top metre's cells that the tide has left count as dry for aiming (`VoxelRaycast.cast` with `tide`, so you aim at the bed, not at "Sea", and can't fill or drink there) and for animals (`Animals._water_at`): `Sea.water_left` (Kyle's report, 2026-12-23: crabs and seaweed sat on the dry flats and the aim still read "Sea").
+  Where the sea is shallower than the tide's fall, the water shader draws no surface (`tide_left`), so no film of water lies on the dry flats.
+  Sea animals the tide leaves go back to the water (`TideStrand`), and seaweed droops on the bed (`Sea.plant_lean`, `SeaweedDroop`; both in `docs/design/sea-life.md`).
+  Still read from the blocks, as at high water: traps and weirs, items floating, footstep sounds, the map; Block chose that filling, drinking, traps and floating items follow the tide next (question 2457: filling and drinking follow it through aiming, traps and floating items are not built yet).
   Off in a fixed climate (tests).
 - **Islands** (asked for by Kyle, 2026-12-23: "add islands", so boats have a reason later; first draft, questions 3510 to 3513 open).
   Most sea basins hold one to three islands (`Basins.islands_of`, from the seed alone): each 40 to 200 m round its middle (`ISLE_R_LO`, `ISLE_R_HI`), with bays and points (`isle_inside`, `ISLE_WOBBLE`), set well inside its basin's sheet so its shore keeps at least `ISLE_SHORE` (120 m) out from the mainland's.

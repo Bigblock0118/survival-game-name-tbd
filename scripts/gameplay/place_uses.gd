@@ -17,6 +17,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return WoodFinish.use(a, pid, addr, target)   # linseed oil into a wooden tool or a weir hurdle (Block, question 1757)
 	if Salting.wants(a, pid, st, target):
 		return Salting.use(a, pid, addr, target)   # salt rubbed into meat, fish or a hide (question 2012)
+	if Whetting.wants(a, pid, st, target):
+		return Whetting.use(a, pid, addr, target)   # a bronze edge whetted on the stone in the off hand (question 3466)
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
 		return Sealing.seal(a, pid, addr, target)
 	if Roofs.wants(a, pid, item, target):

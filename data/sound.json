@@ -98,7 +98,7 @@
 				"calls": [{"sound": "boar_grunt_1", "per_min": 1.2}, {"sound": "boar_grunt_2", "per_min": 0.4}]},
 			"duck": {"gait": "", "alarm": ["duck_alarm", "wings_flap"], "hurt": "duck_alarm",
 				"calls": [{"sound": "duck_quack", "per_min": 0.8}]},
-			"eel": {"gait": "", "alarm": "fish_splash", "pitch": 0.9},
+			"eel": {"gait": "", "alarm": "fish_splash", "pitch": 0.9}, "cod": {"gait": "", "alarm": "fish_splash", "pitch": 0.7}, "herring": {"gait": "", "alarm": "fish_splash", "pitch": 1.4}, "flounder": {"gait": "", "alarm": "fish_splash", "pitch": 1.1}, "edible_crab": {"gait": "", "alarm": "fish_splash", "pitch": 1.6}, "lobster": {"gait": "", "alarm": "fish_splash", "pitch": 1.5},
 			"eider": {"gait": "", "alarm": ["duck_alarm", "wings_flap"], "hurt": "duck_alarm", "pitch": 0.8,
 				"calls": [{"sound": "duck_quack", "per_min": 0.6}]},
 			"fox": {"gait": "paws", "pitch": 1.25, "hurt": "fox_yelp", "death": "fox_yelp",

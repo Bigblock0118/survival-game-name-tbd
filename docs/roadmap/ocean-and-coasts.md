@@ -30,6 +30,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - **Deeps (asked for by Kyle, 2026-12-23):** the sea is deeper in some spots, up to 12 m (the most the world's floor allows with the sea at level 14).
 - **Tides (decided by Kyle, 2026-12-23, question 2505):** the sea is one surface that rises and falls on the game clock, tied to the moon's cycle as in real life.
   Range (decided by Kyle, 2026-12-23): about 1 m at full and new moon, half that at half moon, twice a day; Block agreed to tides as passed on by Kyle. First draft on main (pull request 519): the surface drawn and what swimming, wading and breath read follow the tide; the rest still reads the sea at high water (question 2457).
+  Kyle (2026-12-23, after trying it): sea animals must not stay on the bared flats, and seaweed the tide leaves lies down, like real life (Kyle then asked that it droop rather than tip over, and said of the droop "looks way better"); first draft on main (pull request 547), with aiming following the tide and no water drawn on the dry flats (`docs/design/sea-life.md`, "At low water").
   Block's recommendation there was no tides and he had not answered; how and when it is built is open question 2456.
 
 ## Stages
@@ -40,14 +41,19 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Its numbers are drafts: how common and how near is kept until a playtest (Block, question 2453, 2026-12-23), and sea water stays weaker brine (Block, question 2454, 2026-12-23).
 2. **More lakes drain (decided by Block and Kyle, question 2451; not built yet).** The drainage potential falls toward the coast, so most chains end in the sea.
 3. **Tides (Kyle, question 2505; question 2456).**
-4. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on branch `claude/project-thread-x5sfsy`.**
+4. **Sea life (asked for by Kyle, 2026-12-23): first draft on main (pull request 547), built on stage 1.**
+   Kyle asked for sea fish, crabs and lobsters, edible seaweed, plants that aren't food, and fish that school swimming in schools, and chose the recommended list ("all recommended"): cod, herring in schools, flounder, shore crabs, edible crab and lobster, dulse, sea lettuce and kelp, with eelgrass and bladderwrack as the plants that aren't food.
+   How it works is in `docs/design/sea-life.md`; open questions 3040 to 3043 in `docs/questions/q3040-sea-life.md` (how common, a creel of its own, mackerel, seals and shellfish beds left to Block's shore biomes).
+   Kyle looked at the first pictures (2026-12-23): "sea life looks good", asked for more work on the crabs and for growth stages on the sea plants ("we should add dif stages to the sea plant life"); both built, and Kyle OK'd them ("that is way better for the crabs").
+   Kyle tried it in the game on his graphics card (2026-12-23) and the low-tide fixes followed; next: questions 3040 to 3043.
+5. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on branch `claude/project-thread-x5sfsy`.**
    Most sea basins hold one to three islands out in the open sea, each a beach climbing to a low top; how it works is in `docs/design/sea.md`.
    Next: Kyle's look at a picture and in the game, then Block's review.
    What makes islands worth a boat (decided by Kyle, 2026-12-23, question 3510): both seabird colonies (nesting seabirds with eggs, feathers and down in spring, only on islands), built first, and untouched game and old sites (full game stocks, a likelier old camp or work site).
    The seabirds are the common eider, the herring gull and the puffin (decided by Kyle, 2026-12-23, on a card): first draft on branch `claude/island-seabirds-1798059209`; their sounds and butchery are questions 3514 and 3515.
    Untouched game and old sites: first draft on the same branch: more game on islands, deer and boar only on the larger islands (decided by Kyle, 2026-12-23: "lets keep it for larger islands"), and an old camp on most bigger islands.
    How many, how far out and what grows are questions 3511 to 3513 (`docs/questions/q3510-islands.md`).
-5. **Later:** sea fish and shore food, waves, boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
+6. **Later:** waves, boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 
