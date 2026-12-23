@@ -38,9 +38,9 @@ A line's progress lives in its pull request and its roadmap file, not here.
 5. **A field guide and inspect that show the next step without digging.**
    Owner: Block (field guide, questions 3000 to 3007; wording, questions 2700 to 2710; 2026-12-23).
    Driven by: Claude Code.
-   State: first draft on branch `claude/project-thread-ks5him` (draft pull request 530): better search, G opens the page for what you look at, a bigger window, folders and navigation, a controls chapter; its new pictures wait for Block's approval.
-   The plain-wording review is draft pull request 524.
-   Next: merge 530 and 524 ([field guide](docs/roadmap/m6-field-guide.md)).
+   State: first draft on main (pull request 530): better search, G opens the page for what you look at, a bigger window, folders and navigation, a controls chapter; its new pictures wait for Block's approval.
+   The plain-wording review is on main (pull request 524).
+   Next: check it in the playtest ([field guide](docs/roadmap/m6-field-guide.md)).
 
 ## The playtest itself
 
