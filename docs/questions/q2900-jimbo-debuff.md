@@ -10,6 +10,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Keep them (recommended: heavy enough to notice in a minute, and it never stops anyone moving, working or hitting).
       (b) Heavier, for example walking at half speed and work taking twice as long.
       (c) Lighter, for example 20% slower and 25% longer.
+      **Answered by Block (2026-12-23): (a), keep the numbers.** Built as the first draft has them.
+
 2901. **Should the switch be saved with the world?**
       The first draft doesn't save it: every world starts with it off, so it can't be left on by mistake.
       Options:
