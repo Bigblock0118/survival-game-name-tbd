@@ -18,6 +18,8 @@ This script writes
   - the paddle's cell model, merged into `assets/models/voxelized.json` as
     "paddle" (with "lie", so it lies flat on the ground, and a "src" under
     tools/, so HeldModels.pack_model draws it in the hand),
+  - the canoe's cell model as it lies on the ground, merged in the same way
+    as "dugout_canoe" (a hollowed canoe itself is drawn by CanoeMeshes);
   - the 64x64 inventory icons `assets/textures/items/paddle.png` and
     `assets/textures/items/dugout_canoe.png`, drawn with the art generator's
     isometric box renderer (`pottery_icons_voxel.py`), and
@@ -131,12 +133,24 @@ def canoe_boxes(length=4.0, r=0.32, cell=0.05):
     return out
 
 
+def canoe_grid(length=3.0, r=0.3, cell=0.05):
+    """The hull as a cell model for the canoe's ground look (an item must
+    have one; a hollowed canoe is placed storage drawn by CanoeMeshes)."""
+    g = Grid(cell)
+    for (x0, y0, z0, _x1, _y1, _z1), col in canoe_boxes(length, r, cell):
+        g.cell(int(round(x0 / (cell * 100.0))), int(round(y0 / (cell * 100.0))), int(round(z0 / (cell * 100.0))), col)
+    return g
+
+
 def main():
     g = paddle()
     with open(CELLS) as f:
         data = json.load(f)
     data[NAME] = tv.entry(NAME, g)
     data[NAME]["src"] = "tools/items/canoe_art.py"
+    data["dugout_canoe"] = tv.entry("dugout_canoe", canoe_grid())
+    data["dugout_canoe"].pop("lie")   # made lying: it rests on its keel
+    data["dugout_canoe"]["src"] = "tools/items/canoe_art.py"
     res = {"_about": data.pop("_about", "")}
     for k in sorted(data):
         res[k] = data[k]
