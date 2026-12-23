@@ -69,6 +69,7 @@ static func step(a: GameAuthority, pid: int) -> void:
 		if (s["pos"] as Vector3).distance_to(pos) <= near:
 			note(a, pid, "camp")
 			break
+	CaveCamps.step(a, pid)
 	Carvings.step(a, pid)
 
 

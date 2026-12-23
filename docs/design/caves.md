@@ -9,6 +9,7 @@ When a branch changes this system, it updates this file in the same pull request
 - Karst systems (Block, question 660): each starts at a mouth on a limestone hillside (enough limestone under it, away from water) and winds uphill into the hill in 3 m steps, staying `roof_min` blocks under the ground and above the bottom of the limestone, with side passages and the odd chamber.
   Passages have flat floors and rough walls.
 - Fissures follow each region's fault line (`Geology.fault_of`), open to the sky and a few blocks deep; rock shelters are short wide overhangs cut into steep hillsides.
+- Cave camps (Kyle, 2026-12-23; `docs/design/cave-camps.md`): a region whose roll comes under `CaveCamps`' "shelter_chance" cuts its first rock shelter bigger for a camp, and `layout` lists it and the chambers far enough along a main passage in `rooms`, for `CaveCamps.place_region`.
   Both look for sandstone or granite first and otherwise form in any rock (Block, question 665).
 - Carving: each chunk column's data gets its cave's open spans per block column (`VoxelWorld.columns[cc][6]`: column index to `[bottom, top]` pairs).
   Where a span reaches within `roof_min` of the ground, the column's height is lowered to the cave floor (bare rock): the mouth, read by `gen_height`, placement and everything else.
