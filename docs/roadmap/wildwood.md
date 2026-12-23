@@ -3,7 +3,7 @@
 Part of the plan in `ROADMAP.md`.
 Number 5 on Block's ranked biome list (`docs/roadmap/biomes.md`, "Southern broadleaf wildwood: beech and lime").
 Kyle asked to start it on 2026-12-23; Block has no branch for it.
-Its open choices are questions 3300 to 3309 (`docs/questions/q3300-wildwood.md`) and 3430 to 3439 (`docs/questions/q3430-wildwood-more.md`).
+Its open choices are questions 3300 to 3309 (`docs/questions/q3300-wildwood.md`) and 3440 to 3449 (`docs/questions/q3440-wildwood-more.md`).
 
 ## Decided
 
@@ -25,14 +25,14 @@ Built to each open question's recommended option; previews go to Kyle, then Bloc
 - **Forest floor:** leaf litter ground (`forest_floor` block) under the closed canopy, with no tall grass and only woodland plants, breaking into grass toward clearings and the wildwood's edge.
 - **Uses:** beech nuts lie under beeches (question 3305); a linden's bark strips into linden inner bark, which twists into the strongest inner-bark cord and rope; beech is a first-rate fuel and charcoal wood, linden a soft carving wood and a poor fuel.
 - **The other trees (asked for by Kyle, 2026-12-23):** ash (16 to 22 m, a tall clean trunk and an open high crown, the first to drop its leaves), maple (12 to 17 m, a broad round dome, orange in autumn), hornbeam (9 to 14 m, a smaller tree under the others, holding its leaves late), each with its own bark, leaves, end grain, wood numbers and autumn colour.
-  Their shares are question 3430.
+  Their shares are question 3440.
 - **Fruit trees (asked for by Kyle, 2026-12-23):** crab apple (5 to 8 m, low and wide) and wild cherry (10 to 15 m, red bark with pale bands, red in autumn) where the wildwood thins out at its edge and round its glades.
-  Crab apples lie under their tree in autumn and keep for weeks; wild cherries in early and mid summer and are gone in a day or two (question 3431).
+  Crab apples lie under their tree in autumn and keep for weeks; wild cherries in early and mid summer and are gone in a day or two (question 3441).
   The fallen fruit's pictures are the acorns' recoloured, a first draft.
-- **Aurochs (asked for by Kyle, 2026-12-23):** the wild ox, only in the wildwood (`biome` in `data/animals.json`), in herds of 2 to 4 by day; it turns on anyone who hurts it or comes close (question 3432).
+- **Aurochs (asked for by Kyle, 2026-12-23):** the wild ox, only in the wildwood (`biome` in `data/animals.json`), in herds of 2 to 4 by day; it turns on anyone who hurts it or comes close (question 3442).
   Its carcass gives three times a red deer's meat and an aurochs hide with its own scraped, dehaired and rawhide forms; hunting thins its own stock (`wild_cattle`).
-  Its coat, hide pictures and sounds are borrowed and recoloured or pitched down, a first draft (questions 3433 and 3434).
-- **Not built yet:** the wild cat and raised boar and red deer stocks (question 3302), a spring carpet (3304), beech nut oil (3305), trails and regrowth on litter (3307), uses for the fruit beyond eating (3431), aurochs horns, calves and its own sounds (3433, 3434).
+  Its coat, hide pictures and sounds are borrowed and recoloured or pitched down, a first draft (questions 3443 and 3444).
+- **Not built yet:** the wild cat and raised boar and red deer stocks (question 3302), a spring carpet (3304), beech nut oil (3305), trails and regrowth on litter (3307), uses for the fruit beyond eating (3441), aurochs horns, calves and its own sounds (3443, 3444).
 
 ## Clashes to line up
 

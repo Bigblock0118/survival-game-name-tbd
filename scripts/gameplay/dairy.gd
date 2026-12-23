@@ -99,9 +99,10 @@ static func step_all(a: GameAuthority, hours: float) -> void:
 		if held.is_empty():
 			continue
 		var lat := Climate.latitude_at(a.world, a.players[pid]["pos"])   # the air where the carrier is
+		var cool := Climate.cool_at(a.world, a.players[pid]["pos"])
 		var warm := PlayerSurvival.warmth_c(a, pid)
 		var kinds := _kinds(held)
-		if _step(held, hours, now, func(t: float) -> float: return Survival.air_c(t, lat) + warm):
+		if _step(held, hours, now, func(t: float) -> float: return Survival.air_c(t, lat, cool) + warm):
 			a.inventory_changed.emit(pid)
 			a.feedback.emit(pid, _turned_text(kinds, held))
 	for v in a.entities.typed("vessel"):
@@ -125,8 +126,9 @@ static func step_all(a: GameAuthority, hours: float) -> void:
 ## A set-down container at `pos`: the air there plus any fire's warmth.
 static func _step_at(a: GameAuthority, stacks: Array, pos: Vector3, hours: float, now: float) -> bool:
 	var lat := Climate.latitude_at(a.world, pos)
+	var cool := Climate.cool_at(a.world, pos)
 	var warm := Fires.warmth_near(a.entities, pos)
-	return _step(stacks, hours, now, func(t: float) -> float: return Survival.air_c(t, lat) + warm)
+	return _step(stacks, hours, now, func(t: float) -> float: return Survival.air_c(t, lat, cool) + warm)
 
 
 static func _kinds(stacks: Array) -> Array:

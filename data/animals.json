@@ -62,7 +62,7 @@
 			"day_chance": 0.3, "first_day": 4, "sleeps_in": ["winter"],
 			"charge": true, "charge_m": 6.0, "bite_m": 1.6, "bite_s": 2.0, "bite_damage": 30.0, "flee_after_hits": 3, "flee_hp": 0.5, "fire_fear_m": 6.0},
 		"aurochs": {"name": "Aurochs", "habitat": "forest", "biome": "wildwood", "max_near": 4, "group": [2, 4], "hp": 240, "walk": 1.0, "run": 7.0, "flee_m": 16.0, "rest_flee_mult": 0.6,
-			"_about": "The wild ox of the southern wildwood (asked for by Kyle, 2026-12-23; later wild animals, Block, 2026-12-16; only in the wildwood: Block, question 2507). 'biome' keeps a species to one biome (Animals.habitat_spot). It grazes by day in small herds and turns on anyone who hurts it or comes too close, like the boar, far harder; how dangerous it should be is open (question 3432).",
+			"_about": "The wild ox of the southern wildwood (asked for by Kyle, 2026-12-23; later wild animals, Block, 2026-12-16; only in the wildwood: Block, question 2507). 'biome' keeps a species to one biome (Animals.habitat_spot). It grazes by day in small herds and turns on anyone who hurts it or comes too close, like the boar, far harder; how dangerous it should be is open (question 3442).",
 			"active": [5, 21], "size": [2.9, 1.75, 0.8], "color": [0.14, 0.11, 0.09], "carcass": "aurochs", "charge": true, "charge_m": 6.0, "bite_m": 1.9, "bite_s": 2.4, "bite_damage": 34.0, "flee_after_hits": 4, "flee_hp": 0.3},
 		"red_deer": {"name": "Red deer", "habitat": "forest", "max_near": 5, "group": [2, 5], "hp": 60, "walk": 1.2, "run": 7.5, "flee_m": 35.0, "rest_flee_mult": 0.6,
 			"active": [16, 9], "size": [1.9, 1.3, 0.5], "color": [0.52, 0.36, 0.24], "carcass": "red_deer"},

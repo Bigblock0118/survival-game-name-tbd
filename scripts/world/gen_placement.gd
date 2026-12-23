@@ -343,7 +343,7 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 				# Where the wildwood thins out (its blending edge, and the
 				# rims of its glades) the fruit trees stand, in the light
 				# (asked for by Kyle, 2026-12-23; the shares are open,
-				# question 3430).
+				# question 3440).
 				if ww > 0.02 and (ww < WILDWOOD_EDGE or open_c < WILDWOOD_GLADE) and WorldGenerator.hash3(gx, 21, gz, gen.seed) < WILDWOOD_FRUIT:
 					if roll > open_c * share:
 						continue

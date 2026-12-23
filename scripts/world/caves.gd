@@ -1110,4 +1110,5 @@ static func warmth_for(a: GameAuthority, pid: int) -> float:
 	if share <= 0.0:
 		return 0.0
 	var lat := Climate.latitude_at(a.world, a.players[pid]["pos"])
-	return (Cellars.earth_c(a.clock.hours, lat) - Survival.air_c(a.clock.hours, lat)) * share
+	var cool := Climate.cool_at(a.world, a.players[pid]["pos"])
+	return (Cellars.earth_c(a.clock.hours, lat, cool) - Survival.air_c(a.clock.hours, lat, cool)) * share

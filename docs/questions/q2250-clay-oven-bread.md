@@ -18,18 +18,23 @@ The design is in `docs/design/clay-oven-and-bread.md`.
 2253. **Rain on the oven's fire:** as built, rain puts out a fire inside the oven as it does an open fire.
       Options: (a) keep as built; (b) the dome keeps the rain off its fire, so an oven can be fired in the rain.
       Recommended: (b).
+      **Answered by Block (2026-12-23): (b), the dome keeps the rain off its fire.** Not built yet: as built, rain still puts out the oven's fire.
 2254. **Too hot an oven:** as built, bread set in at full heat (320 °C) bakes like bread set in at 200 °C.
       Options: (a) keep as built; (b) bread set in over about 280 °C scorches (lower quality), so the baker lets the oven settle first; (c) as (b), and bread bakes faster the hotter the oven is.
       Recommended: (b), the real reason bakers wait after raking out the fire.
+      **Answered by Block (2026-12-23): (a), keep as built.** Bread set in at full heat bakes as built.
 2255. **More to bake in the oven:** as built, only risen dough goes in.
       Options: (a) bread only for now; (b) also roast meat and fish, and flatbread, on its floor; (c) as (b), and a clay pot of stew set in a cooling oven to simmer for hours.
       Recommended: (b).
+      **Answered by Block (2026-12-23): (b), roasts and flatbread too.** Not built yet: as built, only risen dough goes in.
 2256. **An oven's warmth:** as built, a hot oven warms the air round it only while its fire burns, like any fire.
       Options: (a) keep as built; (b) a hot oven's walls give off warmth while they cool, warming a room or anyone beside it.
       Recommended: (a) for now: it is lightweight, and rooms have their own warmth rules.
+      **Answered by Block (2026-12-23): (b), a hot oven's walls give off warmth while they cool.** Not built yet: as built, the warmth stops when the fire does.
 2257. **First-draft numbers:** 12 cob; dries in 24 game hours (4 times faster with a fire inside); heats to full in 1.5 hours of fire; full 320 °C; cools in 6 hours (embers slow it to 0.3); bakes from about 196 °C in 45 minutes; 6 loaves; starter sours in 72 hours at 10 °C and keeps 5 days unfed; dough rises in 8 hours at 10 °C; a loaf is 250 kcal and keeps 14 days.
       Options: (a) keep until a playtest; (b) change some now.
       Recommended: (a).
+      **Answered by Block (2026-12-23): (a), keep until a playtest.** The numbers stay as drafted until Block has played the bread.
 2258. **Pies:** asked by Block (2026-12-23: "do we have pies included as well?"); nothing in the plan had them.
       Options: (a) later, after a bread playtest; (b) now, berry and meat pies in a crust of flour and fat; (c) no pies.
       **Answered by Block (2026-12-23): (a), later, after a bread playtest.** Not built; it comes back after Block has played the bread.

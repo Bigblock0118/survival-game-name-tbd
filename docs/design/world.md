@@ -32,4 +32,4 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Up high (question 3222): trees thin out and grow smaller over the 30 m below the tree line (`TREE_LINE`, 140 m, about 60 m under the peaks; `tree_share` in `GenPlacement._place_trees`) and none grow above it; above the tree line the soil is thin (alpine meadow), and above `ROCK_LINE` (182 m) the ground is bare rock; both lines wobble a few metres (`wobble`).
   The rock is the geology already under them (question 3224): above the beds it is limestone with chert, so most of a mountain is limestone.
   The column fill writes that limestone run in one quick loop (`fill_column`, the same blocks `Geology.rock` gives, `CHERT_BELOW`), so a mountain column fills in about 15 ms instead of 38 ms on one thread.
-  Lying snow on the highest tops (question 3222) is not built yet: it needs the air to get colder with height.
+  Snow lies on the highest tops most of the year because the air cools with height (question 3225; `Climate.cool_c`, `docs/design/snow-and-ice.md`).
