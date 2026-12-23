@@ -250,54 +250,54 @@ voxel bedding | withies	2704547276
 voxel bedding | birch_bark	2496466835
 voxel bedding | chert_nodule	1401159479
 voxel bedding | bark_bowl	946777082
-tree birch | 	1249033176
-tree birch | wooden_spade	1249033176
-tree birch | hammerstone	1249033176
-tree birch | stone_hand_axe	893784045
-tree birch | stone_knife	2228114115
-tree birch | chert_flake	2228114115
-tree birch | fire_drill	1249033176
-tree birch | pyrite	1249033176
-tree birch | tinder_bundle	1551640273
-tree birch | stick	1249033176
-tree birch | billet	1249033176
-tree birch | bark_bucket:water	42416245
-tree birch | meat_raw	712636413
-tree birch | bark_torch	1249033176
-tree birch | tongs	1249033176
-tree birch | ochre_powder	1249033176
-tree oak notched | 	2694507215
-tree oak notched | wooden_spade	2694507215
-tree oak notched | hammerstone	2694507215
-tree oak notched | stone_hand_axe	2874566881
-tree oak notched | stone_knife	847557281
-tree oak notched | chert_flake	847557281
-tree oak notched | fire_drill	2694507215
-tree oak notched | pyrite	2694507215
-tree oak notched | tinder_bundle	3952681800
-tree oak notched | stick	2694507215
-tree oak notched | billet	2694507215
-tree oak notched | bark_bucket:water	2565417676
-tree oak notched | meat_raw	3439305652
-tree oak notched | bark_torch	2694507215
-tree oak notched | tongs	2694507215
-tree oak notched | ochre_powder	2694507215
-tree spruce | 	3859408802
-tree spruce | wooden_spade	3859408802
-tree spruce | hammerstone	3859408802
-tree spruce | stone_hand_axe	1824891924
-tree spruce | stone_knife	864428078
-tree spruce | chert_flake	864428078
-tree spruce | fire_drill	3859408802
-tree spruce | pyrite	3859408802
-tree spruce | tinder_bundle	3728024475
-tree spruce | stick	3859408802
-tree spruce | billet	3859408802
-tree spruce | bark_bucket:water	2322741375
-tree spruce | meat_raw	2051575879
-tree spruce | bark_torch	3859408802
-tree spruce | tongs	3859408802
-tree spruce | ochre_powder	3859408802
+tree birch | 	31109070
+tree birch | wooden_spade	31109070
+tree birch | hammerstone	31109070
+tree birch | stone_hand_axe	2060492643
+tree birch | stone_knife	1600219961
+tree birch | chert_flake	1600219961
+tree birch | fire_drill	31109070
+tree birch | pyrite	31109070
+tree birch | tinder_bundle	3814894023
+tree birch | stick	31109070
+tree birch | billet	31109070
+tree birch | bark_bucket:water	3959910443
+tree birch | meat_raw	489959283
+tree birch | bark_torch	31109070
+tree birch | tongs	31109070
+tree birch | ochre_powder	31109070
+tree oak notched | 	1338957228
+tree oak notched | wooden_spade	1338957228
+tree oak notched | hammerstone	1338957228
+tree oak notched | stone_hand_axe	453583646
+tree oak notched | stone_knife	970838718
+tree oak notched | chert_flake	970838718
+tree oak notched | fire_drill	1338957228
+tree oak notched | pyrite	1338957228
+tree oak notched | tinder_bundle	815565477
+tree oak notched | stick	1338957228
+tree oak notched | billet	1338957228
+tree oak notched | bark_bucket:water	3917949641
+tree oak notched | meat_raw	143639249
+tree oak notched | bark_torch	1338957228
+tree oak notched | tongs	1338957228
+tree oak notched | ochre_powder	1338957228
+tree spruce | 	3723666208
+tree spruce | wooden_spade	3723666208
+tree spruce | hammerstone	3723666208
+tree spruce | stone_hand_axe	1736143314
+tree spruce | stone_knife	206658220
+tree spruce | chert_flake	206658220
+tree spruce | fire_drill	3723666208
+tree spruce | pyrite	3723666208
+tree spruce | tinder_bundle	3213304345
+tree spruce | stick	3723666208
+tree spruce | billet	3723666208
+tree spruce | bark_bucket:water	4027933885
+tree spruce | meat_raw	944552261
+tree spruce | bark_torch	3723666208
+tree spruce | tongs	3723666208
+tree spruce | ochre_powder	3723666208
 log birch green | 	1357326834
 log birch green | wooden_spade	1357326834
 log birch green | hammerstone	2170676305
@@ -750,22 +750,22 @@ fire embers pot | withies	3234888326
 fire embers pot | birch_bark	521761976
 fire embers pot | chert_nodule	2588227007
 fire embers pot | bark_bowl	464399666
-item many | 	711067377
-item many | wooden_spade	711067377
-item many | hammerstone	711067377
-item many | stone_hand_axe	4198415168
-item many | stone_knife	711067377
-item many | chert_flake	711067377
-item many | fire_drill	711067377
-item many | pyrite	711067377
-item many | tinder_bundle	1621855338
-item many | stick	711067377
-item many | billet	711067377
-item many | bark_bucket:water	3240688174
-item many | meat_raw	1747704406
-item many | bark_torch	711067377
-item many | tongs	711067377
-item many | ochre_powder	711067377
+item many | 	3380506778
+item many | wooden_spade	3380506778
+item many | hammerstone	3380506778
+item many | stone_hand_axe	1403716457
+item many | stone_knife	3380506778
+item many | chert_flake	3380506778
+item many | fire_drill	3380506778
+item many | pyrite	3380506778
+item many | tinder_bundle	3676715155
+item many | stick	3380506778
+item many | billet	3380506778
+item many | bark_bucket:water	1679189111
+item many | meat_raw	2681507647
+item many | bark_torch	3380506778
+item many | tongs	3380506778
+item many | ochre_powder	3380506778
 item one | 	1669708883
 item one | wooden_spade	1669708883
 item one | hammerstone	1669708883
@@ -1282,94 +1282,94 @@ beehive bees | withies	2904081853
 beehive bees | birch_bark	2904081853
 beehive bees | chert_nodule	2904081853
 beehive bees | bark_bowl	2904081853
-tree bee hollow shut | 	891810813
-tree bee hollow shut | digging_stick_basic	891810813
-tree bee hollow shut | wooden_spade	891810813
-tree bee hollow shut | hammerstone	891810813
-tree bee hollow shut | stone_hand_axe	1391483666
-tree bee hollow shut | hafted_stone_axe	1391483666
-tree bee hollow shut | stone_knife	3364892818
-tree bee hollow shut | chert_flake	3364892818
-tree bee hollow shut | fire_drill	891810813
-tree bee hollow shut | pyrite	891810813
-tree bee hollow shut | tinder_bundle	3573475190
-tree bee hollow shut | stick	891810813
-tree bee hollow shut | billet	891810813
-tree bee hollow shut | firewood	4074605729
-tree bee hollow shut | bark_bucket	3890580226
-tree bee hollow shut | bark_bucket:water	3035726522
-tree bee hollow shut | clay_pot:water	917358797
-tree bee hollow shut | bark_tub	3404301594
-tree bee hollow shut | mortar_stone	1458523467
-tree bee hollow shut | drying_rack	78107921
-tree bee hollow shut | storage_basket	2331891921
-tree bee hollow shut | meat_raw	4020483682
-tree bee hollow shut | acorns	2567471932
-tree bee hollow shut | willow_tea	2896774440
-tree bee hollow shut | ochre_powder	891810813
-tree bee hollow shut | red_paint	891810813
-tree bee hollow shut | red_water_paint	891810813
-tree bee hollow shut | bark_torch	891810813
-tree bee hollow shut | fat_lamp	891810813
-tree bee hollow shut | tallow	1367212132
-tree bee hollow shut | smouldering_amadou	2384073234
-tree bee hollow shut | plank_sluice	891810813
-tree bee hollow shut | panning_dish	891810813
-tree bee hollow shut | tongs	891810813
-tree bee hollow shut | wooden_spear	891810813
-tree bee hollow shut | club	891810813
-tree bee hollow shut | dirt_block	891810813
-tree bee hollow shut | limestone_rubble	891810813
-tree bee hollow shut | daub	891810813
-tree bee hollow shut | einkorn_grain	891810813
-tree bee hollow shut | withies	891810813
-tree bee hollow shut | birch_bark	891810813
-tree bee hollow shut | chert_nodule	891810813
-tree bee hollow shut | bark_bowl	891810813
-tree bee hollow open | 	2479464244
-tree bee hollow open | digging_stick_basic	2479464244
-tree bee hollow open | wooden_spade	2479464244
-tree bee hollow open | hammerstone	2479464244
-tree bee hollow open | stone_hand_axe	3085983785
-tree bee hollow open | hafted_stone_axe	3085983785
-tree bee hollow open | stone_knife	2434903593
-tree bee hollow open | chert_flake	2434903593
-tree bee hollow open | fire_drill	2479464244
-tree bee hollow open | pyrite	2479464244
-tree bee hollow open | tinder_bundle	2131427373
-tree bee hollow open | stick	2479464244
-tree bee hollow open | billet	2479464244
-tree bee hollow open | firewood	3449732376
-tree bee hollow open | bark_bucket	3854685465
-tree bee hollow open | bark_bucket:water	1302747473
-tree bee hollow open | clay_pot:water	3058519748
-tree bee hollow open | bark_tub	1513169233
-tree bee hollow open | mortar_stone	3129811554
-tree bee hollow open | drying_rack	335423176
-tree bee hollow open | storage_basket	1995331528
-tree bee hollow open | meat_raw	3338415705
-tree bee hollow open | acorns	3610980883
-tree bee hollow open | willow_tea	2815486079
-tree bee hollow open | ochre_powder	2479464244
-tree bee hollow open | red_paint	2479464244
-tree bee hollow open | red_water_paint	2479464244
-tree bee hollow open | bark_torch	2479464244
-tree bee hollow open | fat_lamp	2479464244
-tree bee hollow open | tallow	3771047067
-tree bee hollow open | smouldering_amadou	3473388137
-tree bee hollow open | plank_sluice	2479464244
-tree bee hollow open | panning_dish	2479464244
-tree bee hollow open | tongs	2479464244
-tree bee hollow open | wooden_spear	2479464244
-tree bee hollow open | club	2479464244
-tree bee hollow open | dirt_block	2479464244
-tree bee hollow open | limestone_rubble	2479464244
-tree bee hollow open | daub	2479464244
-tree bee hollow open | einkorn_grain	2479464244
-tree bee hollow open | withies	2479464244
-tree bee hollow open | birch_bark	2479464244
-tree bee hollow open | chert_nodule	2479464244
-tree bee hollow open | bark_bowl	2479464244
+tree bee hollow shut | 	2314816506
+tree bee hollow shut | digging_stick_basic	2314816506
+tree bee hollow shut | wooden_spade	2314816506
+tree bee hollow shut | hammerstone	2314816506
+tree bee hollow shut | stone_hand_axe	3765922191
+tree bee hollow shut | hafted_stone_axe	3765922191
+tree bee hollow shut | stone_knife	492533423
+tree bee hollow shut | chert_flake	492533423
+tree bee hollow shut | fire_drill	2314816506
+tree bee hollow shut | pyrite	2314816506
+tree bee hollow shut | tinder_bundle	3609199603
+tree bee hollow shut | stick	2314816506
+tree bee hollow shut | billet	2314816506
+tree bee hollow shut | firewood	3776026206
+tree bee hollow shut | bark_bucket	2354072223
+tree bee hollow shut | bark_bucket:water	3443194839
+tree bee hollow shut | clay_pot:water	2187562762
+tree bee hollow shut | bark_tub	4178483223
+tree bee hollow shut | mortar_stone	1432823272
+tree bee hollow shut | drying_rack	4203136142
+tree bee hollow shut | storage_basket	608416270
+tree bee hollow shut | meat_raw	3172377247
+tree bee hollow shut | acorns	2097766169
+tree bee hollow shut | willow_tea	254300805
+tree bee hollow shut | ochre_powder	2314816506
+tree bee hollow shut | red_paint	2314816506
+tree bee hollow shut | red_water_paint	2314816506
+tree bee hollow shut | bark_torch	2314816506
+tree bee hollow shut | fat_lamp	2314816506
+tree bee hollow shut | tallow	2141393761
+tree bee hollow shut | smouldering_amadou	2817646191
+tree bee hollow shut | plank_sluice	2314816506
+tree bee hollow shut | panning_dish	2314816506
+tree bee hollow shut | tongs	2314816506
+tree bee hollow shut | wooden_spear	2314816506
+tree bee hollow shut | club	2314816506
+tree bee hollow shut | dirt_block	2314816506
+tree bee hollow shut | limestone_rubble	2314816506
+tree bee hollow shut | daub	2314816506
+tree bee hollow shut | einkorn_grain	2314816506
+tree bee hollow shut | withies	2314816506
+tree bee hollow shut | birch_bark	2314816506
+tree bee hollow shut | chert_nodule	2314816506
+tree bee hollow shut | bark_bowl	2314816506
+tree bee hollow open | 	848924465
+tree bee hollow open | digging_stick_basic	848924465
+tree bee hollow open | wooden_spade	848924465
+tree bee hollow open | hammerstone	848924465
+tree bee hollow open | stone_hand_axe	1413060710
+tree bee hollow open | hafted_stone_axe	1413060710
+tree bee hollow open | stone_knife	3481963590
+tree bee hollow open | chert_flake	3481963590
+tree bee hollow open | fire_drill	848924465
+tree bee hollow open | pyrite	848924465
+tree bee hollow open | tinder_bundle	256292010
+tree bee hollow open | stick	848924465
+tree bee hollow open | billet	848924465
+tree bee hollow open | firewood	3642973909
+tree bee hollow open | bark_bucket	3569233078
+tree bee hollow open | bark_bucket:water	3077925486
+tree bee hollow open | clay_pot:water	3484396801
+tree bee hollow open | bark_tub	1375521870
+tree bee hollow open | mortar_stone	3880686335
+tree bee hollow open | drying_rack	3537874501
+tree bee hollow open | storage_basket	2798176517
+tree bee hollow open | meat_raw	2347479702
+tree bee hollow open | acorns	1393272304
+tree bee hollow open | willow_tea	1767083484
+tree bee hollow open | ochre_powder	848924465
+tree bee hollow open | red_paint	848924465
+tree bee hollow open | red_water_paint	848924465
+tree bee hollow open | bark_torch	848924465
+tree bee hollow open | fat_lamp	848924465
+tree bee hollow open | tallow	3633399704
+tree bee hollow open | smouldering_amadou	560666310
+tree bee hollow open | plank_sluice	848924465
+tree bee hollow open | panning_dish	848924465
+tree bee hollow open | tongs	848924465
+tree bee hollow open | wooden_spear	848924465
+tree bee hollow open | club	848924465
+tree bee hollow open | dirt_block	848924465
+tree bee hollow open | limestone_rubble	848924465
+tree bee hollow open | daub	848924465
+tree bee hollow open | einkorn_grain	848924465
+tree bee hollow open | withies	848924465
+tree bee hollow open | birch_bark	848924465
+tree bee hollow open | chert_nodule	848924465
+tree bee hollow open | bark_bowl	848924465
 log bee nest | 	2225529327
 log bee nest | digging_stick_basic	2225529327
 log bee nest | wooden_spade	2225529327

@@ -31,6 +31,16 @@ const TOOL_CATEGORIES := ["tool", "ammo"]
 const PLURALS := {"stone": "stones", "wood": "woods", "fibre": "fibres", "bone": "bone and antler kinds",
 	"metal": "metals", "hide": "hides", "bulk": "materials"}
 const CACHE := "material_advice_cache"
+## What each role's tools are, for the crosshair box's short line
+## ("Yew: the best wood for bows and hafts"); other roles use their name.
+const ROLE_USES := {"cutting_edge": "blades", "chopping_edge": "axes", "haft": "hafts",
+	"digging_point": "digging sticks", "spade_blade": "spades", "club": "clubs",
+	"bow_limb": "bows", "shaft": "arrows", "friction": "fire drills", "binding": "bindings",
+	"percussor": "hammerstones", "bone_tool": "awls and needles", "withy": "maul handles", "vessel_wall": "panning dishes"}
+## Uses named in that line at most ("... and more" past them).
+const SHORT_USES := 3
+## How one material of a category is called in that line.
+const SINGULARS := {"stone": "stone", "wood": "wood", "fibre": "fibre", "bone": "bone", "metal": "metal", "hide": "hide"}
 ## Raw stock nobody makes whose material still varies besides wood, and what
 ## it can be: a hammerstone is a cobble of the rock that lies there
 ## (GenPlacement.cobble_stone). Keep in step with world generation.
@@ -189,6 +199,17 @@ static func ranked(iid: String, idx: int) -> Array:
 				"edge": edge, "cut": float(md.get("cut_speed", 1.0))})
 		out.sort_custom(func(a, b): return float(a["q"]) > float(b["q"]) or (float(a["q"]) == float(b["q"]) and str(a["name"]) < str(b["name"])))
 	cache[key] = out
+	return out
+
+
+## A ranking cut to the materials of `mid`'s own category (a knapping stone
+## ranks among stones, not against copper).
+static func same_kind(r: Array, mid: String) -> Array:
+	var cat := str(GameData.material(mid).get("category", ""))
+	var out := []
+	for e in r:
+		if str(GameData.material(str(e["mat"])).get("category", "")) == cat:
+			out.append(e)
 	return out
 
 
@@ -394,7 +415,7 @@ static func describe(st: Dictionary) -> PackedStringArray:
 		(by_role[role] as Array).append(t)
 	var rows := []
 	for role in by_role:
-		var r := role_ranking(str(role), by_role[role])
+		var r := same_kind(role_ranking(str(role), by_role[role]), mid)
 		var n := rank_of(r, mid)
 		if n == 0 or not is_choice(r):
 			continue
@@ -449,30 +470,108 @@ static func pick_line(rid: String, src: Dictionary) -> String:
 	return ""
 
 
+## Every role a tool or ammunition part has: {role: [[tool, part index], ...]}.
+static func tool_roles() -> Dictionary:
+	var cache := _cache()
+	if not cache.has("roles"):
+		var by_role := {}
+		for tid in GameData.items():
+			if not TOOL_CATEGORIES.has(str(GameData.item(tid).get("category", ""))):
+				continue
+			var parts: Array = GameData.item(tid).get("parts", [])
+			for i in parts.size():
+				var role := str((parts[i] as Dictionary)["role"])
+				if not by_role.has(role):
+					by_role[role] = []
+				(by_role[role] as Array).append([tid, i])
+		cache["roles"] = by_role
+	return cache["roles"]
+
+
+## The crosshair box's one line for a material (Block, question 3031): what
+## it is the best of its kind for, or where it ranks for its best use.
+## by_role: {role: [[tool, part], ...]} the material could go into.
+static func short_line(mid: String, by_role: Dictionary) -> String:
+	var firsts := []   # [tools using the role, its use]
+	var best_role := ""
+	var best_n := 0
+	var best_r := []
+	for role in by_role:
+		var r := same_kind(role_ranking(str(role), by_role[role]), mid)
+		var n := rank_of(r, mid)
+		if n == 0 or not is_choice(r):
+			continue
+		if n == 1:
+			firsts.append([(by_role[role] as Array).size(), str(ROLE_USES.get(role, str(GameData.role(str(role)).get("name", role)).to_lower()))])
+		if best_n == 0 or n < best_n:
+			best_n = n
+			best_role = str(role)
+			best_r = r
+	if best_n == 0:
+		return ""
+	var md := GameData.material(mid)
+	var kind := str(SINGULARS.get(str(md.get("category", "")), "material"))
+	var name := str(md.get("name", mid))
+	if not firsts.is_empty():
+		firsts.sort_custom(func(a, b): return int(a[0]) > int(b[0]))   # the uses most tools share first
+		var ls := PackedStringArray()
+		for f in firsts.slice(0, SHORT_USES):
+			ls.append(str(f[1]))
+		var uses := ls[0]
+		if firsts.size() > SHORT_USES:
+			uses = ", ".join(ls) + " and more"
+		elif ls.size() > 1:
+			uses = ", ".join(ls.slice(0, ls.size() - 1)) + " and " + ls[ls.size() - 1]
+		return "%s: the best %s for %s" % [name, kind, uses]
+	return "%s: %s for %s (%s is best)" % [name, standing(best_r, mid), str(ROLE_USES.get(best_role, best_role)),
+		str(best_r[0]["name"]).to_lower()]
+
+
+## The crosshair line for a standing tree of `species` (its wood), or "".
+static func tree_line(species: String) -> String:
+	var mid := species
+	if str(GameData.material(mid).get("category", "")) != "wood":
+		return ""
+	var by_role := {}
+	var all := tool_roles()
+	for role in all:
+		if GameData.role_takes(str(role), "wood"):
+			by_role[role] = all[role]
+	return short_line(mid, by_role)
+
+
+## The crosshair line for stock lying on the ground (a knapping stone, a
+## hammerstone, a stick), or "" when it feeds no tool or has no choice.
+static func stock_line(st: Dictionary) -> String:
+	var iid := str(st.get("item", ""))
+	var sparts: Array = st.get("state", {}).get("parts", [])
+	if sparts.size() != 1:
+		return ""
+	if TOOL_CATEGORIES.has(str(GameData.item(iid).get("category", ""))) and not VARIES.has(iid):
+		return ""   # a finished tool: its own page and details rank it; a hammerstone is still a found cobble
+	var by_role := {}
+	var ts := targets(iid)
+	for t in ts:
+		var role := str(((GameData.item(str(t[0]))["parts"] as Array)[int(t[1])] as Dictionary)["role"])
+		if not by_role.has(role):
+			by_role[role] = []
+		(by_role[role] as Array).append(t)
+	return short_line(str((sparts[0] as Dictionary).get("material", "")), by_role)
+
+
 ## The field guide's "Choosing materials" table ({auto:materials}): every
 ## role a tool part has, its materials best first, and the tools that use it.
 static func guide_table() -> String:
-	var by_role := {}
-	var order: Array[String] = []
-	for tid in GameData.items():
-		if not TOOL_CATEGORIES.has(str(GameData.item(tid).get("category", ""))):
-			continue
-		var parts: Array = GameData.item(tid).get("parts", [])
-		for i in parts.size():
-			var role := str((parts[i] as Dictionary)["role"])
-			if not by_role.has(role):
-				by_role[role] = []
-				order.append(role)
-			(by_role[role] as Array).append([tid, i])
+	var by_role := tool_roles()
 	var lines := PackedStringArray()
-	for role in order:
-		var r := role_ranking(role, by_role[role])
+	for role in by_role:
+		var r := role_ranking(str(role), by_role[role])
 		if not is_choice(r):
 			continue
 		var ls := PackedStringArray()
 		for e in r:
 			ls.append("%s %d" % [str(e["name"]), roundi(float(e["q"]))])
-		lines.append("[b]%s[/b] (%s): %s." % [str(GameData.role(role).get("name", role)), _tool_names(by_role[role], 4), "  ·  ".join(ls)])
+		lines.append("[b]%s[/b] (%s): %s." % [str(GameData.role(str(role)).get("name", role)), _tool_names(by_role[role], 4), "  ·  ".join(ls)])
 		var edge := _edge_text(r)
 		if edge != "":
 			lines.append("      %s." % edge)

@@ -49,28 +49,50 @@ static func form_of(item_id: String) -> String:
 
 
 ## Durability multiplier from the material of the form's edge part:
-## edge_retention / edge_ref (chert = 1.0). 1.0 without an edge part.
+## edge_retention / edge_ref (chert = 1.0). 1.0 without an edge part. A
+## role with "wear" weighs those traits instead, against its "wear_ref"
+## (a chopping edge counts toughness too; Block, question 3030).
 static func edge_mult(st: Dictionary) -> float:
 	var mat := edge_material(st)
 	if mat == "":
 		return 1.0
-	var er := float(GameData.material(mat).get("traits", {}).get("edge_retention", -1.0))
-	if er < 0.0:
+	var traits: Dictionary = GameData.material(mat).get("traits", {})
+	if not traits.has("edge_retention"):
 		return 1.0
 	var cfg := GameData.form("")
-	return clampf(er / float(cfg["edge_ref"]), float(cfg.get("edge_mult_min", 0.3)), float(cfg.get("edge_mult_max", 2.0)))
+	var rd := GameData.role(str(GameData.form(form_of(st.get("item", ""))).get("edge_role", "")))
+	var er := float(traits["edge_retention"])
+	var ref := float(cfg["edge_ref"])
+	var wear: Dictionary = rd.get("wear", {})
+	if not wear.is_empty():
+		er = 0.0
+		for t in wear:
+			er += float(wear[t]) * float(traits.get(t, 0.0))
+		ref = float(rd["wear_ref"])
+	return clampf(er / ref, float(cfg.get("edge_mult_min", 0.3)), float(cfg.get("edge_mult_max", 2.0)))
+
+
+## Whether a part role is a tool's edge: a blade's or a chopping head's.
+static func is_edge_role(role: String) -> bool:
+	return role == "cutting_edge" or role == "chopping_edge"
 
 
 ## The material of the form's edge part ("" without one): the stone of a
-## flake or knife, the bone of an awl.
+## flake or knife, the bone of an awl. A tool saved before its head's role
+## changed (axes were cutting edges until question 3030) still finds its edge.
 static func edge_material(st: Dictionary) -> String:
 	var fm := GameData.form(form_of(st.get("item", "")))
 	var role := str(fm.get("edge_role", ""))
 	if role == "":
 		return ""
-	for p in st.get("state", {}).get("parts", []):
+	var parts: Array = st.get("state", {}).get("parts", [])
+	for p in parts:
 		if p.get("role", "") == role:
 			return str(p.get("material", ""))
+	if is_edge_role(role):
+		for p in parts:
+			if is_edge_role(str(p.get("role", ""))):
+				return str(p.get("material", ""))
 	for p in GameData.item(st["item"]).get("parts", []):
 		if p.get("role", "") == role:
 			return str(p.get("default", ""))

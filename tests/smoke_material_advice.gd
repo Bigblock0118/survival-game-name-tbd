@@ -29,12 +29,28 @@ static func run(t) -> void:
 	var want: Array = (GameData.item("chert_nodule")["by_material"] as Dictionary).keys()
 	want.sort()
 	t.check(stones == want, "a stone axe head ranks exactly the knapping stones (got %s)" % [stones])
-	t.check(str(head[0]["mat"]) == "flint", "flint ranks best for a stone axe head")
+	# Chopping heads count toughness (Block, question 3030): quartzite and
+	# basalt beat flint and chert for an axe, flint stays best for a blade.
+	t.check(str(head[0]["mat"]) == "quartzite" and str(head[1]["mat"]) == "basalt", "quartzite then basalt rank best for a stone axe head (got %s)" % [_mats(head)])
+	t.check(MaterialAdvice.rank_of(head, "flint") > 2 and MaterialAdvice.rank_of(head, "obsidian") == head.size(), "flint ranks below them for an axe, obsidian last")
+	var blade := MaterialAdvice.ranked("stone_knife", 0)
+	t.check(str(blade[0]["mat"]) == "flint", "flint still ranks best for a knife's blade")
+	for id in ["stone_hand_axe", "hafted_stone_axe", "hafted_stone_adze", "stone_axe_head", "ground_adze_head", "copper_axe"]:
+		t.check(str((GameData.item(id)["parts"] as Array)[0]["role"]) == "chopping_edge", "%s's head is a chopping edge" % id)
+	var tough := Quality.make_stack("hafted_stone_axe", 1, [{"material": "quartzite", "condition": "sound"}])
+	var chert_axe := Quality.make_stack("hafted_stone_axe", 1)
+	t.check(ToolDefs.edge_mult(tough) > 1.2 and absf(ToolDefs.edge_mult(chert_axe) - 1.0) < 0.001, "a quartzite axe head outlasts chert's, which stays the measure")
+	t.check(Durability.max_of(tough) > Durability.max_of(chert_axe), "a quartzite axe lasts more uses than a chert one")
+	# An axe saved before the role changed still finds its edge.
+	var old_axe := Quality.make_stack("hafted_stone_axe", 1, [{"material": "obsidian", "condition": "sound"}])
+	old_axe["state"]["parts"][0]["role"] = "cutting_edge"
+	t.check(ToolDefs.edge_material(old_axe) == "obsidian", "an axe saved with a cutting-edge head still wears by its stone")
+	t.check(Crafting.edge_category("copper_axe") == "metal" and StoneLooks.recolours("stone_hand_axe", "flint"), "chopping heads still count as edges for metal recipes and stone looks")
 	for i in head.size() - 1:
 		t.check(float(head[i]["q"]) >= float(head[i + 1]["q"]), "head ranking is best first (%s)" % head[i]["mat"])
 	# The ranking matches what Quality really gives a part of that material.
 	for e in head:
-		t.check(absf(float(e["q"]) - Quality.suitability(str(e["mat"]), "sound", "cutting_edge")) < 0.01, "%s scores as Quality does" % e["mat"])
+		t.check(absf(float(e["q"]) - Quality.suitability(str(e["mat"]), "sound", "chopping_edge")) < 0.01, "%s scores as Quality does" % e["mat"])
 	# Edge life follows the tool's real durability factor.
 	var obs: Dictionary = head[MaterialAdvice.rank_of(head, "obsidian") - 1]
 	var obs_axe := Quality.make_stack("hafted_stone_axe", 1, [{"material": "obsidian", "condition": "sound"}])
@@ -64,7 +80,7 @@ static func run(t) -> void:
 	var yew := "\n".join(MaterialAdvice.describe(Quality.make_stack("stick", 1, [{"material": "yew", "condition": "seasoned"}])))
 	t.check(yew.contains("haft") and yew.contains("the best of 8 woods"), "a yew stick says it is the best wood for hafts (got %s)" % yew)
 	var basalt := "\n".join(MaterialAdvice.describe(Quality.make_stack("chert_nodule", 1, [{"material": "basalt", "condition": "sound"}])))
-	t.check(basalt.contains("cutting edge") and basalt.contains("flint is best"), "a basalt knapping stone says flint is the best edge (got %s)" % basalt)
+	t.check(basalt.contains("chopping edge") and basalt.contains("quartzite is best") and basalt.contains("flint is best"), "a basalt knapping stone ranks for axes and blades (got %s)" % basalt)
 	var axe := "\n".join(MaterialAdvice.describe(Quality.make_stack("hafted_stone_axe", 1)))
 	t.check(axe.contains("Haft: birch") and axe.contains("yew is best"), "a birch-hafted axe says yew is the best haft (got %s)" % axe)
 	var plain_id := ""
@@ -74,6 +90,13 @@ static func run(t) -> void:
 			break
 	t.check(MaterialAdvice.describe(Quality.make_stack(plain_id, 1)).is_empty(), "an item without parts says nothing about materials (%s)" % plain_id)
 	# The knapping list: how good this stone is for the picked piece.
-	var line := MaterialAdvice.pick_line("hand_axe", Quality.make_stack("chert_nodule", 1, [{"material": "basalt", "condition": "sound"}]))
-	t.check(line.begins_with("This basalt:") and line.contains("flint is best"), "the knapping list says how a basalt hand axe ranks (got %s)" % line)
-	t.check(MaterialAdvice.pick_line("hand_axe", Quality.make_stack("chert_nodule", 1, [{"material": "flint", "condition": "sound"}])).contains("the best of"), "the knapping list says flint is the best stone")
+	var line := MaterialAdvice.pick_line("hand_axe", Quality.make_stack("chert_nodule", 1, [{"material": "flint", "condition": "sound"}]))
+	t.check(line.begins_with("This flint:") and line.contains("quartzite is best"), "the knapping list says a flint hand axe isn't the best (got %s)" % line)
+	t.check(MaterialAdvice.pick_line("hand_axe", Quality.make_stack("chert_nodule", 1, [{"material": "quartzite", "condition": "sound"}])).contains("the best of"), "the knapping list says quartzite is the best stone for a hand axe")
+	# The crosshair box's one line (Block, question 3031).
+	t.check(MaterialAdvice.tree_line("yew").begins_with("Yew: the best wood for"), "looking at a yew says it is the best wood (got %s)" % MaterialAdvice.tree_line("yew"))
+	t.check(MaterialAdvice.tree_line("birch").contains("yew is best"), "looking at a birch names the better wood (got %s)" % MaterialAdvice.tree_line("birch"))
+	var q_line := MaterialAdvice.stock_line(Quality.make_stack("chert_nodule", 1, [{"material": "quartzite", "condition": "sound"}]))
+	t.check(q_line == "Quartzite: the best stone for axes", "a quartzite stone on the ground says it is the best for axes (got %s)" % q_line)
+	t.check(MaterialAdvice.stock_line(Quality.make_stack("chert_nodule", 1, [{"material": "obsidian", "condition": "sound"}])).contains("of 6 stones"), "obsidian ranks among the knapping stones only")
+	t.check(MaterialAdvice.stock_line(Quality.make_stack("stone_hand_axe", 1)) == "", "a finished tool on the ground gets no stock line")

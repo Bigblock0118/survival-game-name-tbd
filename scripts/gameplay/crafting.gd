@@ -154,10 +154,10 @@ static func tool_ok(r: Dictionary, tool_id: String) -> bool:
 
 
 ## The material category ("stone", "metal", ...) of a tool's cutting edge as
-## the item is made (its cutting_edge part's default), or "" without one.
+## the item is made (its cutting or chopping edge part's default), or "" without one.
 static func edge_category(tool_id: String) -> String:
 	for p in GameData.item(tool_id).get("parts", []):
-		if str(p.get("role", "")) == "cutting_edge":
+		if ToolDefs.is_edge_role(str(p.get("role", ""))):
 			return str(GameData.material(str(p.get("default", ""))).get("category", ""))
 	return ""
 

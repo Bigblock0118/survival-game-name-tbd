@@ -12,10 +12,11 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Axe, adze and hand axe heads get their own role that counts toughness (and a wear factor that counts it too), so quartzite and basalt rank best for them and flint and chert stay best for blades (recommended: it makes the choice of stone matter, and matches what the guide already says).
       (b) Keep one edge score: flint and chert are best for every edge, axes included, and the guide's text about basalt and quartzite axes is changed to match.
-      Asked on a card 2026-12-23; open.
+      **Answered (a) by Block, 2026-12-23:** chopping heads count toughness.
+      Built: a `chopping_edge` role (toughness 0.45, hardness 0.3, fracture 0.25) for axe, adze and hand axe heads, and a wear that weighs edge retention and toughness evenly against chert's (`wear`, `wear_ref`).
 3031. **Should the crosshair box say what a wood or stone is best for?**
       The first draft shows the rankings in the field guide, the inventory details and the knapping and carving list, but not in the crosshair box.
       Options:
       (a) Yes, one short line when you look at a tree or a loose stone ("Yew: the best wood for bows and hafts"), so you can choose before you fell or pick up (recommended: felling is where the wood choice is made).
       (b) No, keep the crosshair box short; the details and the guide carry it.
-      Asked on a card 2026-12-23; open.
+      **Answered (a) by Block, 2026-12-23:** one short line; built (`MaterialAdvice.tree_line`, `stock_line`).
