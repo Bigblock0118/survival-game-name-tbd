@@ -1,7 +1,7 @@
 # Cave camps with paintings (2026-12-23)
 
 Asked for by Kyle (2026-12-23: "can we add little camps in the caves? with cave paintings", "make them rare").
-Branch `claude/project-thread-3nn6ec`.
+Branch `claude/project-thread-3nn6ec`, pull request 534.
 
 ## What the player sees
 
