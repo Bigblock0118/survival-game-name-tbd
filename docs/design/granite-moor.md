@@ -1,7 +1,7 @@
 # The granite moor (current design)
 
 Part of "Current design" in `CLAUDE.md`. This is how the game works right now: an early draft that may change.
-Planned by Block (2026-12-23, `docs/roadmap/biomes.md`, questions 2500 to 2517) and built by Kyle (Block, 2026-12-23: "kyle is building these for now"); first draft on branch `claude/project-thread-s7iess` (pull request 535).
+Planned by Block (2026-12-23, `docs/roadmap/biomes.md`, questions 2500 to 2517) and built by Kyle (Block, 2026-12-23: "kyle is building these for now"); first draft on main (pull request 535).
 When a branch changes this system, it updates this file in the same pull request.
 
 - **Where:** a world has one granite dome, or two (`Geology.domes`, from the seed alone): the first 2 to 5 km from the middle of the first map, the second (half of all worlds) 3.5 to 7 km away on roughly the other side.
@@ -32,7 +32,7 @@ When a branch changes this system, it updates this file in the same pull request
   No stream is added where water already crosses the dome's middle (a channel within three tenths of its radius), or when no clear course under 1,100 m is found.
   Its water level follows the dome's own rise (`WorldGenerator.moor_lift`) and never stands above the lowest ground upstream of a point or 16 m to its sides (`DOME_BANK`), so it cuts a gully where a rise lies below a hollow.
   Over six seeds, four domes got a stream and four already had water across them.
-  Tin stone has no use until tin smelting is built.
+  Tin stone is smelted in the shaft furnace into tin ingots (`docs/design/copper-working.md`, pull request 574).
 - **What the plants give (first draft numbers):** heather gives `heather`, green when pulled, which dries in a woodpile (12 game hours) into fast kindling; gorse gives `gorse`, its dead dry stems, kindling that burns as fuel once the fire is going, hotter than any tree here and gone in a quarter of a game hour; bilberry gives `bilberries` in fruit, a berry like the others (dried, mashed); bracken gives `bracken`; cotton grass gives `cotton_grass` while in seed, two of which rub into a tinder bundle (the builder's suggestion, open question 3335).
   Heather and gorse are materials of their own category, `brush` (green, dried, dead and dry), so they season in a woodpile and burn by their own moisture but are never ranked as a wood for tools.
   Eight heather or eight bracken make `heather_bedding` or `bracken_bedding`, laid as a two-block bed (`heather_bed`, `bracken_bed`) as good as straw in this draft.
@@ -43,4 +43,4 @@ When a branch changes this system, it updates this file in the same pull request
   Save version 63 (main is at 62; the open sea life, wildwood and floodplain branches hold 59 to 61): four new block states sit among the generator's first 64 (`BlockRegistry.IDENTITY_MAX`), shifting the later states, and ground and plants beyond the first map change; the first map's generation fingerprint is unchanged.
 - **Getting there for testing:** the F6 panel's Player page has "To the nearest granite moor (flying)", which sets you above the middle of the nearest dome with flying on (`main.gd` "to_moor").
 - **Checks:** `tests/smoke_moor.gd` (generation) and `tests/smoke_moor_gives.gd` (items, fuel, beds, peat cutting and the peat stack).
-- **Not built** (next steps in `docs/roadmap/biomes.md`): heather thatch, dyes, peat smoke, a field guide picture, tin smelting, birch and rowan in the gullies (question 3332 (a): later, with a rowan model); Kyle's answers to questions 3330 to 3335 are in `docs/questions/q3330-granite-moor-build.md`.
+- **Not built** (next steps in `docs/roadmap/biomes.md`): heather thatch, dyes, peat smoke, a field guide picture, birch and rowan in the gullies (question 3332 (a): later, with a rowan model); Kyle's answers to questions 3330 to 3335 are in `docs/questions/q3330-granite-moor-build.md`.
