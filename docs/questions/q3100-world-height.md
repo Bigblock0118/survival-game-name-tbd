@@ -9,11 +9,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (b) Mountain ranges with peaks near 290 m, nearly at the ceiling.
       (c) The taller ceiling only for now; the land stays up to about 75 m.
       (d) All land lifted about 60 m for deeper rock below; every river, lake and the sea level change.
-3101. **Where do the mountain ranges go, and how common are they?**
-      Options:
-      (a) Along some basins' ridges, never in the start basin or the eight round it, about one basin in four (recommended: rivers and lakes stay in the low middles of basins, and a range is a day's walk from the start).
+3101. **Where do the mountain ranges go, and how common are they?** (answered by Block, 2026-12-23, on a card: (c))
+      (a) Along some basins' ridges, never in the start basin or the eight round it, about one basin in four.
       (b) One long chain every few kilometres, crossing several basins.
-      (c) Anywhere the hills noise is highest, near the start too.
+      (c) Anywhere the hills noise is highest, near the start too (chosen).
 3102. **What grows on a mountain, and is there lying snow on the peaks?**
       Options:
       (a) Conifers thinning out to a tree line about 60 m below the peaks, alpine meadow above it, bare rock and lying snow on the highest tops through most of the year (recommended).
