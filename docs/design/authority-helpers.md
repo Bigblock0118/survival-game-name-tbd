@@ -76,6 +76,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Pickling`
 - `PlaceUses`
 - `PlantSpread`
+- `PlayerLook` (character customization: a player's skin, hair, beard, eyes, height and build, `request_set_look`, locked once chosen; the creator's last look)
 - `PlayerSurvival`
 - `Pottery`
 - `Predators`
