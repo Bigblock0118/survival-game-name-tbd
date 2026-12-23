@@ -2206,11 +2206,14 @@ func _woodpile_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> voi
 	var total := 0
 	for st in e.get("stacks", []):
 		total += int(st["count"])
-		if Fires.stack_dry(st):
+		if Woodpiles.stack_dry(st):
 			dry += int(st["count"])
 	var seasoned := snappedf(float(dry) / maxf(1.0, total), 0.25)   # few shared materials
 	var flat := Color(0.66, 0.52, 0.34).lerp(Color(0.5, 0.42, 0.33), seasoned)
 	var wm := _surf("surface.wood", flat, Color(0.85, 0.82, 0.78).lerp(Color(0.66, 0.64, 0.63), seasoned))
+	if Woodpiles.is_peat_stack(e):   # a peat stack: dark turves, paler as they dry
+		flat = Color(0.17, 0.12, 0.1).lerp(Color(0.3, 0.23, 0.17), seasoned)
+		wm = _surf("surface.wood", flat, Color(0.36, 0.3, 0.27).lerp(Color(0.5, 0.44, 0.4), seasoned))
 	var rod := _shape_mesh("bundle")
 	for r in rows:
 		for k in 5:

@@ -32,3 +32,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Give each dome a stream of its own that rises near a peat hollow and runs off it to the nearest channel, built with stream tin (recommended).
       (b) Put tin grains in whatever channels pass within reach of the dome.
+3035. **What is cotton grass for?**
+      Block's plan names a use for the other four moor plants but not for cotton grass.
+      The first draft lets two heads rub into a tinder bundle, so the plant gives something.
+      Options:
+      (a) Tinder, as built (recommended: its down was used as tinder and wick, and the moor has little else to light a fire with).
+      (b) Tinder now and stuffing or lamp wick later.
+      (c) Nothing: it only marks wet peat.

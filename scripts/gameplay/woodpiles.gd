@@ -27,8 +27,34 @@ static func stackable(item_id: String) -> bool:
 
 ## Firewood starts a pile when right-clicked onto the ground (raw timber and
 ## sticks are craft stock, so right-click lays them as a workpiece instead).
+## A peat turf starts one too: a peat stack is a woodpile of turves (Block,
+## question 2517: cut peat dries stacked on the ground like a woodpile).
 static func starts_pile(item_id: String) -> bool:
-	return item_id == "firewood"
+	return item_id == "firewood" or bool(GameData.item(item_id).get("starts_pile", false))
+
+
+## The category of a stack's first part ("wood", "peat"), "" with no parts.
+static func _category(st: Dictionary) -> String:
+	var parts: Array = st.get("state", {}).get("parts", [])
+	return str(GameData.material(str(parts[0]["material"])).get("category", "")) if not parts.is_empty() else ""
+
+
+## Dry enough to burn well: dry wood, or peat that has dried.
+static func stack_dry(st: Dictionary) -> bool:
+	if _category(st) == "peat":
+		return Fires.piece_dry(st["state"]["parts"][0])
+	return Fires.stack_dry(st)
+
+
+## True when the pile holds only peat turves: it is called and drawn as a peat stack.
+static func is_peat_stack(e: Dictionary) -> bool:
+	var stacks: Array = e.get("stacks", [])
+	if stacks.is_empty():
+		return false
+	for st in stacks:
+		if _category(st) != "peat":
+			return false
+	return true
 
 
 static func max_kg() -> float:
@@ -147,7 +173,7 @@ static func driest(e: Dictionary) -> int:
 
 
 static func _dryness(st: Dictionary) -> float:
-	return 1000.0 if Fires.stack_dry(st) else float(st.get("cure", 0.0))
+	return 1000.0 if stack_dry(st) else float(st.get("cure", 0.0))
 
 
 ## The pile's stacks, driest first (the order the woodpile list shows).
@@ -237,10 +263,10 @@ static func cure(e: Dictionary, hours: float) -> bool:
 ## Player-facing lines: what's in the pile and how dry it is.
 static func describe(e: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
-	out.append("Woodpile: %d pieces, %s of %s." % [piece_count(e), Units.mass(weight(e)), Units.mass(max_kg())])
+	out.append("%s: %d pieces, %s of %s." % ["Peat stack" if is_peat_stack(e) else "Woodpile", piece_count(e), Units.mass(weight(e)), Units.mass(max_kg())])
 	for st in e["stacks"]:
 		var line := Curing.describe_line(st)
 		var cond: String = st["state"]["parts"][0]["condition"] if not (st.get("state", {}).get("parts", []) as Array).is_empty() else ""
-		out.append("%d %s %s%s" % [int(st["count"]), GameData.condition("wood", cond).get("name", cond).to_lower(),
+		out.append("%d %s %s%s" % [int(st["count"]), GameData.condition(_category(st) if _category(st) != "" else "wood", cond).get("name", cond).to_lower(),
 			ItemDefs.item_name(st["item"]).to_lower(), (": " + line) if line != "" else " (dry)"])
 	return out

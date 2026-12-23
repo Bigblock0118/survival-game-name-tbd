@@ -28,7 +28,7 @@ const MOOR_FULL := 0.4       # dome strength from which the upland is at its ful
 const MOOR_ROLL := 2.5       # how far the upland rolls up and down, metres
 const MOOR_EDGE := 0.07      # dome strength at which heath takes over from grass...
 const MOOR_EDGE_BAND := 0.09 # ...give or take this, by noise, so the edge is a ragged band (question 2508)
-const MOOR_BOULDERS := 0.012 # share of the upland's columns with a boulder on them
+const MOOR_BOULDERS := 0.006 # share of the upland's columns with a boulder on them
 const MOOR_PEAT_FROM := 0.2  # dome strength from which hollows hold peat
 const MOOR_PEAT_DIP := 1.5   # how far a peat hollow lies below the ground round it, metres
 const RIVER_HALF_WIDTH := 5.0
@@ -1343,7 +1343,7 @@ func _column_data(i: int) -> void:
 								soil = 3
 						elif hash3(x, 93, z, sd) < MOOR_BOULDERS * up:
 							soil = 0
-							fh += 0.5 + floorf(hash3(x, 94, z, sd) * 2.5) * 0.5
+							fh += 0.5 + floorf(hash3(x, 94, z, sd) * 2.0) * 0.5
 						for tp in dtors:
 							var th := Geology.tor_height(tp, x, z, sd)
 							if th > 0.0:

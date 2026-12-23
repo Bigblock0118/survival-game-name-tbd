@@ -14,13 +14,20 @@ When a branch changes this system, it updates this file in the same pull request
 - **Tors and boulders:** three to five tors stand on the high ground round the dome's middle (`Geology.tors`), each a few stacks of rounded granite slabs laid a little off each other, in half-metre steps (`Geology.tor_height`); they are bare rock columns, so they have no overhangs.
   Single boulders of bare granite lie scattered over the upland (`MOOR_BOULDERS`).
 - **Peat (question 2514 (b)):** wet hollows on the dome dip a little and hold `peat` two blocks deep (`MOOR_PEAT_FROM`, `MOOR_PEAT_DIP`).
-  Cutting, stacking and burning peat are not built yet.
+  Peat is cut like other soil: loosened cell by cell (digging stick or spade) into `cut_peat`, a loose block, and each cell scooped up as a wet `peat_turf`.
+- **Peat turves and the peat stack (question 2517 (a)):** peat is its own material category with two conditions, wet and dry (`data/materials.json`), and a curing rule: 72 game hours, only stacked.
+  A peat stack is a woodpile of turves: a turf starts one (`starts_pile` on the item, `Woodpiles.starts_pile`), more go on it, rain on it pauses the drying as it does for wood, and it reads and draws as a peat stack while it holds only peat (`Woodpiles.is_peat_stack`: dark turves, paler as they dry).
+  On a fire a turf is a fuel piece: wet it has under a third of its heat and counts as damp (`Fires.piece_dry` goes by the material's own category); dry it burns about a game hour at about two thirds of birch's heat (first draft numbers).
+  Its smoke for the smokehouse is not built.
 - **Plants (question 2513 (a)):** heather, bilberry, gorse and bracken grow on heath (`where: moor`) and cotton grass on peat (`where: moor_wet`), placed by `GenPlacement` like other wild plants; no trees grow on heath or peat.
   Each has voxel models in two looks a stage and far sprites (`tools/plants/plants_voxel.py`, `tools/plants/far_sprites.py`): heather flowers mauve in late summer and early autumn and is bronze in winter, bilberry flowers in spring and fruits in mid and late summer, gorse flowers in spring with a few flowers all year and stays green, bracken is green in summer and rust from autumn, cotton grass carries its white tufts from late spring to mid summer.
   A plant's `density` may now be above 1 (up to 8) for plants that cover their ground: heather stands at about a tenth of the dome's ground (open question 3030).
-  The plants give nothing yet.
+- **What the plants give (first draft numbers):** heather gives `heather`, green when pulled, which dries in a woodpile (12 game hours) into fast kindling; gorse gives `gorse`, its dead dry stems, kindling that burns as fuel once the fire is going, hotter than any tree here and gone in a quarter of a game hour; bilberry gives `bilberries` in fruit, a berry like the others (dried, mashed); bracken gives `bracken`; cotton grass gives `cotton_grass` while in seed, two of which rub into a tinder bundle (the builder's suggestion, open question 3035).
+  Eight heather or eight bracken make `heather_bedding` or `bracken_bedding`, laid as a two-block bed (`heather_bed`, `bracken_bed`) as good as straw in this draft.
+  Heather thatch, the heather and bilberry dyes and bracken ash are not built.
+  Icons and ground models: `tools/items/moor_art.py` (`assets/models/voxel_items_moor.json`, `VoxelItems.VOXEL_MOOR`); the bed and cut peat textures come from `tools/ground/moor_textures.py`.
 - **Textures:** `heath_top`, `heath_side`, `peat_top` and `peat_side` (`tools/ground/moor_textures.py`), built on the game's grass and dirt drawings.
 - **Cost:** the dome is read once per column on the generator's workers; playing costs nothing new.
   Save version 49: four new block states sit among the generator's first 64 (`BlockRegistry.IDENTITY_MAX`), shifting the later states, and ground and plants beyond the first map change; the first map's generation fingerprint is unchanged.
-- **Checks:** `tests/smoke_moor.gd`.
-- **Not built** (next steps in `docs/roadmap/biomes.md`): what the plants give and their items, peat cutting, the peat stack and peat fuel, the field guide page, stream tin, tin smelting; open questions 3030 to 3034 (`docs/questions/q3030-granite-moor-build.md`).
+- **Checks:** `tests/smoke_moor.gd` (generation) and `tests/smoke_moor_gives.gd` (items, fuel, beds, peat cutting and the peat stack).
+- **Not built** (next steps in `docs/roadmap/biomes.md`): heather thatch, dyes, peat smoke, a field guide picture, stream tin, tin smelting; open questions 3030 to 3035 (`docs/questions/q3030-granite-moor-build.md`).
