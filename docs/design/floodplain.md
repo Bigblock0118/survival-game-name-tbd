@@ -37,6 +37,11 @@ First draft; this is how it works now and it may change.
 - Meadowsweet (`data/plants.json`, where `floodplain`: on the plain 4 or more from water): a clump of leafy stems with frothy cream flowers in summer; voxel model in `tools/plants/plants_voxel.py`.
   It gives `meadowsweet_tops`, a remedy that eases aches for 6 game hours and boils into `meadowsweet_tea` (12 hours), milder than willow bark.
 
+## Finding one
+
+The F6 panel's Player page has "To the nearest floodplain" (`Floodplains.nearest`): it walks the basin rivers within three regions of the player, nearest first, makes the land at up to 14 places along them and stands the player on the first spot whose soil is floodplain silt.
+It is a testing aid: each place it tries makes that land at once, so it can take a few seconds.
+
 ## Checks
 
-`tests/smoke_floodplain.gd` (step `smoke_floodplain`): none in the first map, alder's shape and wood, meadowsweet's data, and a generated region beside a river (region (2, 0) of the test seed) with a wide flat plain, oxbows that hold their water, richer silt, alders and meadowsweet only on the plain.
+`tests/smoke_floodplain.gd` (step `smoke_floodplain`): none in the first map, alder's shape and wood, meadowsweet's data, and a generated region beside a river (region (2, 0) of the test seed) with a wide flat plain, oxbows that hold their water, richer silt, alders and meadowsweet only on the plain, and the F6 jump finding that plain from the region's middle.

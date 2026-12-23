@@ -154,4 +154,8 @@ static func _generated(t) -> void:
 	t.check(alders > 40 and alders_off == 0, "alder carr grows on the floodplain and nowhere else (%d alders, %d off it)" % [alders, alders_off])
 	t.check(alders * 2 > trees_on, "most of the floodplain's trees are alders (%d of %d)" % [alders, trees_on])
 	t.check(sweet > 40 and sweet_off == 0, "meadowsweet grows on the flood meadows and nowhere else (%d, %d off it)" % [sweet, sweet_off])
+	# The F6 panel's "To the nearest floodplain" finds this one from its middle.
+	var found := Floodplains.nearest(w, Vector2(at.x, at.z))
+	t.check(found.x != INF and WorldGenerator.on_floodplain(w, floori(found.x), floori(found.y)),
+		"the F6 jump finds a floodplain from the region's middle (%s)" % found)
 	w.queue_free()
