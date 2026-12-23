@@ -1435,6 +1435,14 @@
 			"surfaces": {"stone": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 
+		"whetstone": {"name": "Whetstones (split a sandstone slab into 4)", "input": "sandstone_slab", "output": "whetstone", "count": 4,
+			"kind": "steps", "tool": "", "skill": "hammer",
+			"stages": [
+				{"verb": "Split the slab into four hand-sized bars", "tool": "knap", "hits": 6, "seconds": 0.9},
+				{"verb": "Rub each bar flat and smooth on wet sand", "tool": "", "hits": 6, "seconds": 1.0}],
+			"surfaces": {"stone": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
+
 		"saddle_quern": {"name": "Saddle quern (chip a dish into a sandstone slab)", "input": "sandstone_slab", "output": "saddle_quern", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
