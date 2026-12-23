@@ -191,10 +191,19 @@ static func piece(st: Dictionary, n: int) -> Dictionary:
 	return p
 
 
-## Take n sticks off the front of a bundle in place.
-static func drop_front(st: Dictionary, n: int) -> void:
+## Take n sticks off the front of a bundle in place. While transferring one
+## prefix into several inventory slots, keep its original order, even if a
+## partially transferred kind is no longer the most common in the rest.
+static func drop_front(st: Dictionary, n: int, keep_order := false) -> void:
 	var t := kinds(st)
-	apply(st, minus(t, take(t, front_key(st), n)))
+	var front := front_key(st)
+	var rest := minus(t, take(t, front, n))
+	if keep_order:
+		for k in order(t, front):
+			if rest.has(k):
+				apply(st, rest, str(k))
+				return
+	apply(st, rest)
 
 
 ## Add n sticks from the front of src to dst (src unchanged).

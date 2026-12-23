@@ -121,7 +121,7 @@ static func _strength(t, a: GameAuthority) -> void:
 		"grass cord holds less than nettle, milkweed most (%.0f, %.0f, %.0f kg)" % [Cords.holds_kg(grass), Cords.holds_kg(nettle), Cords.holds_kg(milk)])
 	t.check(Cords.holds_kg(rp) > 3.0 * Cords.holds_kg(nettle) and Cords.holds_kg(tw) > Cords.holds_kg(nettle),
 		"rope holds several times a cord; twine more than a cord")
-	t.check(Cords.describe(rp).contains("3 plies") and Cords.describe(Quality.make_stack("stick")) == "", "a cord's details say what it holds and its plies")
+	t.check(Cords.describe(rp).contains("3 strands") and Cords.describe(Quality.make_stack("stick")) == "", "a cord's details say what it holds and its plies")
 	# A snare tied from twine snaps half as often as one from cordage.
 	var s_cord := Crafting.output_stack({"src": nettle, "recipe": "snare", "taken": {}, "surface": "ground"}, {}, "", 50.0)
 	var s_twine := Crafting.output_stack({"src": tw, "recipe": "snare_twine", "taken": {}, "surface": "ground"}, {}, "", 50.0)

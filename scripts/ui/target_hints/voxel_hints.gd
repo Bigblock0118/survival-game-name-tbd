@@ -73,7 +73,7 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 static func step_text(c: HintCtx, tool: String, m: int) -> String:
 	var hits := ToolDefs.hits_per_cell(tool, m)
 	var per_cell: float = hits * ToolDefs.swing_time(tool, m, false, c.tool_q if tool != ToolDefs.HAND else -1.0)
-	return "%d swing%s per cell (%.1f s)" % [hits, "" if hits == 1 else "s", per_cell]
+	return "%d swing%s per piece (%.1f s)" % [hits, "" if hits == 1 else "s", per_cell]
 
 
 ## Right-click a stone at the ground: fit it as dry stone or tip it loose.

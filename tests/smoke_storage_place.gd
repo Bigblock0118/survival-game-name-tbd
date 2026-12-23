@@ -33,6 +33,7 @@ static func run(t, site: Vector3i) -> void:
 	# A different local player can place a full worn basket without a hotbar
 	# transfer. On any refusal, the back slot and its contents stay intact.
 	_back_slot(t, a, top)
+	_recovery(t, a, site)
 
 	# Set a bark basket down from the hotbar.
 	a.inventory(1)["hotbar"][0] = Quality.make_stack("bark_basket")
@@ -143,3 +144,162 @@ static func _back_slot(t, a: GameAuthority, top: Dictionary) -> void:
 	if did >= 0:
 		a.entities.remove(did)
 	a.players.erase(pid)
+
+
+## Recover storage through the same requests co-op players send to the host.
+## Isolated players and placed entities keep the main placement test's site
+## and inventory unchanged.
+static func _recovery(t, a: GameAuthority, site: Vector3i) -> void:
+	var pid := 7202
+	var other := 7203
+	var pos := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	a.add_player(pid, pos + Vector3(0, 0, -1.0))
+	a.add_player(other, pos + Vector3(0, 0, -1.0))
+	var inv := a.inventory(pid)
+	var bar: Array = inv["hotbar"]
+	var limit := Inventory.stack_limit("stick")
+	# The first two pieces must leave in order, even when they go into
+	# separate almost-full stacks. Test both forms of large storage.
+	for pit in [false, true]:
+		_fill_bar(bar)
+		for i in 2:
+			bar[i] = Quality.make_stack("stick", limit - 1, [{"material": "hazel", "condition": "seasoned"}])
+		var bundle := Quality.make_stack("stick", 1, [{"material": "birch", "condition": "seasoned"}])
+		Bundles.apply(bundle, {"birch/seasoned": 1, "oak/seasoned": 3})
+		var id := _recovery_store(a, pos, "storage_basket", pit, [bundle])
+		var e := a.entities.get_entity(id)
+		var at := {"kind": "entity", "id": id}
+		var r := a.request_take_up(pid, at)
+		t.check(r.get("ok", false) and r.get("partial", false) and not a.entities.get_entity(id).is_empty(),
+			"hold E leaves a partly emptied %s standing" % Storage.name_of(e))
+		t.check(Bundles.kinds(bar[0]) == {"hazel/seasoned": limit - 1, "birch/seasoned": 1}
+			and Bundles.kinds(bar[1]) == {"hazel/seasoned": limit - 1, "oak/seasoned": 1},
+			"two available slots receive the first two different sticks")
+		var left = Storage.contents(e)[0]
+		t.check(left != null and Bundles.kinds(left) == {"oak/seasoned": 2},
+			"partial pickup leaves exactly the two remaining oak sticks in the store")
+		var unchanged := e.duplicate(true)
+		var no_room := a.request_take_up(pid, at)
+		t.check(not no_room.get("ok", true) and e == unchanged and not a.players[pid].has("open_store"),
+			"retrying with no room does not mutate the store or secretly open it")
+		bar.fill(null)
+		r = a.request_take_up(pid, at)
+		t.check(r.get("ok", false) and a.entities.get_entity(id).is_empty() and a.count_item(pid, "stick") == 2
+			and a.count_item(pid, "birch_bark" if pit else "storage_basket") == 1,
+			"after making room the remaining sticks and container or lining are recovered")
+		a.entities.remove(id)
+
+	# A lined pit can't disappear unless the player actually gets its lining.
+	_fill_bar(bar)
+	var pit_id := _recovery_store(a, pos, "", true, [])
+	var pit_at := {"kind": "entity", "id": pit_id}
+	var pit_before := a.entities.get_entity(pit_id).duplicate(true)
+	var refused := a.request_take_up(pid, pit_at)
+	t.check(not refused.get("ok", true) and a.entities.get_entity(pit_id) == pit_before
+		and not a.players[pid].has("open_store"), "full-inventory hold E leaves the empty lined pit intact and closed")
+	a.request_interact(pid, pit_at)
+	refused = a.request_store_take_up(pid)
+	t.check(not refused.get("ok", true) and a.entities.get_entity(pit_id) == pit_before
+		and Storage.open_id(a, pid) == pit_id, "full-inventory panel pickup leaves the empty lined pit intact and open")
+	bar[0] = null
+	var r2 := a.request_store_take_up(pid)
+	t.check(r2.get("ok", false) and a.entities.get_entity(pit_id).is_empty()
+		and a.count_item(pid, "birch_bark") == 1 and Storage.open_id(a, pid) == -1,
+		"panel pickup returns the pit lining once room is made and closes the panel")
+	a.entities.remove(pit_id)
+
+	# Empty storage which doesn't fit must not change the panel context;
+	# even a successful world pickup must not close a different store.
+	_fill_bar(bar)
+	var open_id := _recovery_store(a, pos + Vector3(1, 0, 0), "storage_basket", false, [])
+	var take_id := _recovery_store(a, pos, "storage_basket", false, [])
+	var take_at := {"kind": "entity", "id": take_id}
+	refused = a.request_take_up(pid, take_at)
+	t.check(not refused.get("ok", true) and not a.entities.get_entity(take_id).is_empty()
+		and not a.players[pid].has("open_store"), "failed container pickup cannot open a hidden storage inventory")
+	a.request_interact(pid, {"kind": "entity", "id": open_id})
+	refused = a.request_take_up(pid, take_at)
+	t.check(not refused.get("ok", true) and Storage.open_id(a, pid) == open_id,
+		"failed world pickup preserves a different open storage inventory")
+	bar[0] = null
+	r2 = a.request_take_up(pid, take_at)
+	t.check(r2.get("ok", false) and a.entities.get_entity(take_id).is_empty() and Storage.open_id(a, pid) == open_id,
+		"successful world pickup preserves a different open storage inventory")
+	a.request_store_close(pid)
+	a.entities.remove(take_id)
+	a.entities.remove(open_id)
+
+	# Both hauler types carry a log and its rope outside of the slot grid.
+	# Another player's panel must not be able to pick up a hitched hauler.
+	for item in ["travois", "plank_sledge"]:
+		bar.fill(null)
+		var hid := _recovery_store(a, pos, item, false, [])
+		var at := {"kind": "entity", "id": hid}
+		var h := a.entities.get_entity(hid)
+		a.request_interact(pid, at)
+		var hitch := a.request_hitch(pid)
+		t.check(hitch.get("action") == "hitch", "recovery fixture hitches the %s" % item)
+		a.request_interact(other, at)
+		var block := a.request_store_take_up(other)
+		t.check(not block.get("ok", true) and block.get("reason", "").contains("Unhitch")
+			and not a.entities.get_entity(hid).is_empty() and Haulers.hitched_to(a, pid) == h
+			and a.count_item(other, item) == 0, "another player cannot pick up a hitched %s through its panel" % item)
+		if a.entities.get_entity(hid).is_empty():
+			Haulers.unhitch(a, pid)
+			a.inventory(other)["hotbar"].fill(null)
+			continue
+		block = a.request_take_up(pid, at)
+		t.check(not TakeUp.holds(h) and not block.get("ok", true) and block.get("reason", "").contains("Unhitch"),
+			"hold E refuses a hitched %s with actionable feedback" % item)
+		a.request_hitch(pid)
+		# The saved form of a rope-lashed log, as written by Haulers.lash.
+		var rope := Quality.make_stack("rope")
+		h["log"] = {"species": "oak", "condition": "green", "length": 2.0, "radius": 0.2,
+			"rope": rope.duplicate(true)}
+		var log_before: Dictionary = h["log"].duplicate(true)
+		block = a.request_take_up(pid, at)
+		t.check(not TakeUp.holds(h) and not block.get("ok", true) and block.get("reason", "").contains("Cut")
+			and not a.entities.get_entity(hid).is_empty() and h.get("log") == log_before,
+			"hold E refuses a lashed %s without losing its log or rope" % item)
+		a.request_interact(pid, at)
+		block = a.request_store_take_up(pid)
+		t.check(not block.get("ok", true) and block.get("reason", "").contains("Cut")
+			and not a.entities.get_entity(hid).is_empty() and h.get("log") == log_before,
+			"panel pickup also preserves the lashed log and rope")
+		if not a.entities.get_entity(hid).is_empty():
+			var cut := a.request_cut_loose(pid)
+			var lid := int(cut.get("id", -1))
+			var log_back := a.entities.get_entity(lid)
+			t.check(cut.get("action") == "unlash" and not h.has("log") and log_back.get("species") == "oak"
+				and log_back.get("length") == 2.0 and a.count_item(pid, "rope") == 1,
+				"Cut loose recovers the original log and rope")
+			r2 = a.request_take_up(pid, at)
+			t.check(r2.get("ok", false) and a.entities.get_entity(hid).is_empty() and a.count_item(pid, item) == 1,
+				"the unhitched, unlashed %s can be recovered normally" % item)
+			a.entities.remove(lid)
+		a.entities.remove(hid)
+		a.request_store_close(pid)
+		a.request_store_close(other)
+	a.players.erase(pid)
+	a.players.erase(other)
+
+
+static func _fill_bar(bar: Array) -> void:
+	for i in bar.size():
+		bar[i] = Quality.make_stack("stick", Inventory.stack_limit("stick"), [{"material": "hazel", "condition": "seasoned"}])
+
+
+static func _recovery_store(a: GameAuthority, pos: Vector3, item: String, pit: bool, filled: Array) -> int:
+	var ent := {"type": "storage", "pos": pos}
+	if pit:
+		ent["pit"] = "birch_bark"
+		var slots := filled.duplicate()
+		slots.resize(12)
+		ent["contents"] = slots
+	else:
+		var st := Quality.make_stack(item)
+		var slots := filled.duplicate()
+		slots.resize(Storage.grid(item).x * Storage.grid(item).y)
+		st["contents"] = slots
+		ent["item"] = st
+	return a.entities.add(ent, true)

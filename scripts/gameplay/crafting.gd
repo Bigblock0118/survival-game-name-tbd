@@ -336,7 +336,7 @@ static func orient(wp: Dictionary, op: String) -> String:
 		_:
 			return "Unknown move."
 	if not _fits(wp, r, ox, oy, rot, fx, fy):
-		return "The outline doesn't fit on the stock that way."
+		return "The outline doesn't fit on the material that way."
 	wp["ox"] = ox
 	wp["oy"] = oy
 	wp["rot"] = rot
@@ -363,7 +363,7 @@ static func _orient_fit(wp: Dictionary, r: Dictionary, op: String) -> String:
 		mid = Vector2(int(xy[0]), int(xy[1]))
 	var at = _nearest_fit(wp, r, mid, rot, fx, fy)
 	if at == null:
-		return "The outline doesn't fit on the stock that way."
+		return "The outline doesn't fit on the material that way."
 	var o: Vector2i = at
 	if o == Vector2i(int(wp.get("ox", 0)), int(wp.get("oy", 0))) and rot == int(wp.get("rot", 0)) and fx == bool(wp.get("fx", false)):
 		return "The outline can't go any nearer there."
@@ -445,7 +445,7 @@ static func refuse_strike(wp: Dictionary, i: int) -> String:
 	if r.is_empty():
 		return "Choose what to make first (E)."
 	if r["kind"] != "pattern":
-		return "This is worked by holding LMB on it."
+		return "This is worked by holding left click on it."
 	if i < 0 or i >= (wp["grid"] as String).length() or (wp["grid"] as String)[i] != "#":
 		return "Nothing left there."
 	if not on_edge(wp, i % int(wp["w"]), i / int(wp["w"])):
@@ -842,8 +842,8 @@ static func describe(wp: Dictionary) -> PackedStringArray:
 			int(wp["mistakes"]), int(r.get("max_mistakes", 3))])
 		var fl := flaws_present(wp).size()
 		if fl > 0:
-			lines.append("Flaws: %d in the stock, %d inside the outline." % [fl, flaws_in_outline(wp)])
-		lines.append("Needs %s.  Surface x%.2f." % [tool_word(r), float(r["surfaces"].get(wp["surface"], 1.0))])
+			lines.append("Flaws: %d in the material, %d inside the outline." % [fl, flaws_in_outline(wp)])
+		lines.append("Needs %s.  Surface %s." % [tool_word(r), Percent.of(float(r["surfaces"].get(wp["surface"], 1.0)))])
 		return lines
 	var ss := stages(r)
 	var cur := int(wp.get("stage", 0))
@@ -857,5 +857,5 @@ static func describe(wp: Dictionary) -> PackedStringArray:
 		var st: Dictionary = wp["src"]
 		lines.append("Edge now %d%%. Re-edged it comes back at full, quality %d -> %d." % [roundi(100.0 * maxf(Durability.fraction(st), 0.0)),
 			roundi(float(st["q"])), roundi(float(st["q"]) * (1.0 - float(r["quality_loss"])))])
-	lines.append("Surface x%.2f." % float(r["surfaces"].get(wp["surface"], 1.0)))
+	lines.append("Surface %s." % Percent.of(float(r["surfaces"].get(wp["surface"], 1.0))))
 	return lines

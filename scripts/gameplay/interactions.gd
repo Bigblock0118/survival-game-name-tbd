@@ -125,7 +125,7 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 			extra += Mining.note(a, mc)
 			if a.work.has(a.work_key("cut", b)):
 				extra += "  Spade cut in progress."
-			a.feedback.emit(pid, "%s. Block has %d/8 cells.%s" % [VoxelDefs.material_name(m), left, extra])
+			a.feedback.emit(pid, "%s. Block has %d/8 pieces.%s" % [VoxelDefs.material_name(m), left, extra])
 			return {"ok": true, "action": "inspect"}
 		"":
 			var lid := JarLids.lift(a, pid)   # E aiming at nothing: lift the held jar's lid (question 611)

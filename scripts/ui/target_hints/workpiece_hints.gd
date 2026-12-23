@@ -49,7 +49,7 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if not GameData.recipes_for_input(item).is_empty() and Crafting.refuse_lay(st) == "" and ItemDefs.placeable(item) and not Input.is_key_pressed(KEY_SHIFT):
 		if t.get("kind", "") == "voxel":
-			return ["RMB", "Place the %s (Shift+RMB lays it down to craft with)" % name, true]
+			return ["RMB", "Place the %s (Shift+right-click lays it down to craft with)" % name, true]
 		return []
 	if not GameData.recipes_for_input(item).is_empty() and Crafting.refuse_lay(st) == "":
 		var spot := Workpieces.surface_at(c.authority, t)
