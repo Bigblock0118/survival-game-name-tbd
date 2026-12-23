@@ -10,6 +10,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The crafting quality explanation includes health only when the health stage actually applies its penalty (willow bark can ease it).
   Below the temperature you need you cool by `cool_per_c_hour` for each degree short; above it you warm back by `warm_per_hour` plus `warm_per_c_hour` for each degree over, up to `warm_max_per_hour` (Block, 2026-12-20: a fire's warmth felt too small), so a big fire close by brings you back faster.
   Water wets you in proportion to its depth where you stand (soaked at chest height).
+  A fall from more than 3 m costs health, and from 4 m sprains the ankle (`FallDamage`, see `docs/design/falls.md`); a fall that takes the last of your health kills at once, as "fall".
   Standing in a lit fire burns you (`FireBurns`, see `docs/design/fire.md`): no healing while you burn, and a death at 0 health is "burns" (Kyle, 2026-12-20).
   Death drops everything carried where you died, apart from worn clothes and the map in the map slot (asked for by Block, 2026-12-22: the map slot stays with you; a wooden slab there still loses its `death_q_loss`, question 2140), and that map marks where you fell (`Maps.mark_auto`); it respawns you on your camp's bed, if you made camp and it still stands, else at the spawn point (`HomeCamp`, see `docs/design/camp-respawn.md`; Block, 2026-12-20).
   One life only (`OneLife`, asked for by Block, 2026-12-21, question 1062): New game has a switch "One life only"; in such a world the first death ends it.
