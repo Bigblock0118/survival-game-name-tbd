@@ -2,7 +2,7 @@
 
 Owner: Block.
 Agent: Codex.
-State: first draft on branch `codex/m6-survival-clarity-and-recovery`.
+State: first draft on main (Codex's PR 551, merged through PR 559, which fixed a test pot missing its heat that failed smoke shard 4).
 
 Block's priorities were survival explanations, crafting consumption, building placement and material recovery (high), then item loss from drying racks, vessels and other storage (medium).
 This pass addresses concrete failures rather than changing balance, recipes or input controls.
