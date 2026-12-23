@@ -17,12 +17,12 @@ extends SceneTree
 ## the same light (see docs/design/trees-and-felling.md).
 ##
 ## Run (needs a display; the container uses xvfb):
-##   xvfb-run -a godot --path . --rendering-driver opengl3 -s res://tools/trees/bake_built_impostors.gd [-- --only=beech,linden]
+##   xvfb-run -a godot --path . --rendering-driver opengl3 -s res://tools/trees/bake_built_impostors.gd [-- species,...]
 ## then `godot --headless --path . --import`.
 
-const SPECIES := ["pine", "spruce", "elm", "yew", "beech", "linden"]
+const SPECIES := ["pine", "spruce", "elm", "yew", "alder"]
 ## The height each is baked at (metres); a standing tree's quad is scaled to its own height.
-const HEIGHT := {"pine": 16.0, "spruce": 18.0, "elm": 17.0, "yew": 8.0, "beech": 18.0, "linden": 17.0}
+const HEIGHT := {"pine": 16.0, "spruce": 18.0, "elm": 17.0, "yew": 8.0, "alder": 16.0}
 const IDS := [29, 2, 31]    # TreeModels spread 0.933, 1.001, 1.077
 const FRAMES := 16
 const COLS := 4
@@ -88,12 +88,10 @@ func _initialize() -> void:
 	_root3d = Node3D.new()
 	_vp.add_child(_root3d)
 	root.add_child(_vp)
-	# `-- --only=beech,linden` bakes just those species and leaves the others'
-	# files and far_art.json entries as they are.
+	# `-- alder,elm` bakes only those species and keeps the others' far views.
 	var only := PackedStringArray()
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--only="):
-			only = arg.trim_prefix("--only=").split(",")
+	if OS.get_cmdline_user_args().size() > 0:
+		only = OS.get_cmdline_user_args()[0].split(",")
 	for sp in SPECIES:
 		if not only.is_empty() and not only.has(sp):
 			continue
@@ -301,7 +299,7 @@ func _write_far_art() -> void:
 		if typeof(parsed) == TYPE_DICTIONARY:
 			art = parsed
 	var old: Dictionary = art.get("far_trees", {})
-	var trees := old.duplicate()   # species not baked this run keep their entries
+	var trees := old.duplicate()
 	for sp in _done:
 		var keep: Dictionary = {}
 		if old.has(sp) and (old[sp] as Array).size() > 0:

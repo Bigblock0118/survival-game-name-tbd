@@ -258,6 +258,16 @@ static func _settled(gen: WorldGenerator, cc: Vector2i) -> bool:
 	return true
 
 
+## Floodplains (WorldGenerator.FLOOD_W): within CARR_M of water (water_dist
+## units) the carr's canopy is at least CARR_CANOPY and CARR_ALDER of its
+## trees are alders; further out the flood meadow keeps MEADOW_TREES of the
+## trees it would have had.
+const CARR_M := 24.0
+const CARR_CANOPY := 0.55
+const CARR_ALDER := 0.8
+const MEADOW_TREES := 0.15
+
+
 ## Trees standing in the block rectangle r (one chance per 5 m cell, the
 ## tree's cell kept in its position: floor(pos / 5)).
 ## Share of the lowland wood's tree cells the wildwood keeps: its beeches and
@@ -296,7 +306,14 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			# Fewer and smaller trees up toward the mountains' tree line, none
 			# above it (Block, question 3222).
 			var share := Mountains.tree_share(y, Mountains.wobble(n["detail"], x, z))
-			var p := WorldGenerator.wild_canopy(x, z, forest, plains, ww) * share
+			var p := WorldGenerator.wild_canopy(x, z, forest, plains, ww)
+			# A floodplain (WorldGenerator.FLOOD_W): alder carr along its
+			# waters, open flood meadow further out with the odd lone tree.
+			var flood_wd := -1.0
+			if WorldGenerator.on_floodplain(gen.world, x, z):
+				flood_wd = gen._wdist(x, z)
+				p = maxf(p, CARR_CANOPY) if flood_wd < CARR_M else p * MEADOW_TREES
+			p *= share
 			var roll := WorldGenerator.hash3(gx, 12, gz, gen.seed)
 			if roll > p:
 				continue
@@ -350,6 +367,10 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 					continue   # only the wildwood's own trees close its canopy
 			elif ww > 0.0 and roll > WorldGenerator.canopy(x, z, forest, plains) * share:
 				continue   # (hill conifers, elms and yews keep their own spacing)
+			# Black alder in the carr (and now and then out on the meadow).
+			if flood_wd >= 0.0 and (flood_wd < CARR_M or hb < 0.4) and WorldGenerator.hash3(gx, 21, gz, gen.seed) < CARR_ALDER:
+				sp = "alder"
+				height = 13.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 6.0
 			# Thicker trunks for real (suggested by Kyle, decided by Block, Q91):
 			# 0.2-0.45 m radius, so big trees take more chops and give more timber.
 			var radius := 0.2 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.25
@@ -705,6 +726,9 @@ static func _habitat(gen: WorldGenerator, where: String, x: int, z: int) -> floa
 			# The granite moor (Block's biome plan): its heath, and the peat
 			# of its wet hollows (_plant_site checks the ground itself).
 			return 0.0 if Geology.dome_of(floori(x / float(Geology.REGION)), floori(z / float(Geology.REGION)), gen.seed).is_empty() else 1.0
+		"floodplain":
+			# The flood meadows (WorldGenerator.FLOOD_W), off the water's edge.
+			return 1.0 if dist >= 4.0 and WorldGenerator.on_floodplain(gen.world, x, z) else 0.0
 	return 0.0
 
 

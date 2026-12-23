@@ -1,5 +1,5 @@
 {
-	"_about": "Soil traits per column (Block, Q54: defined now and generated with the world, ready for M5 farming). Every value is 0-1. The world generator records each column's generated top soil block, its depth and how far into the hills it lies (VoxelWorld.soil_ground); Soil.traits reads the base values of that ground here, then: within damp_within of water (water_dist units, 2.5 = the bank) moisture rises by up to damp_moisture and drainage falls by up to damp_drainage; hill ground (by its hill share) loses up to hill_nutrients and gains up to hill_drainage; thin soil (depth 1) loses thin_nutrients; under tree crowns leaf mould adds canopy_nutrients; a smooth field varies nutrients by up to +-variation over about variation_m. Quality comes from nutrients, from moisture close to ideal_moisture and from drainage close to ideal_drainage, by quality_weights. Not used by any mechanic yet: farming (M5) will read it.",
+	"_about": "Soil traits per column (Block, Q54: defined now and generated with the world, ready for M5 farming). Every value is 0-1. The world generator records each column's generated top soil block, its depth and how far into the hills it lies (VoxelWorld.soil_ground); Soil.traits reads the base values of that ground here, then: within damp_within of water (water_dist units, 2.5 = the bank) moisture rises by up to damp_moisture and drainage falls by up to damp_drainage; hill ground (by its hill share) loses up to hill_nutrients and gains up to hill_drainage; thin soil (depth 1) loses thin_nutrients; a floodplain's deep alluvial silt (depth WorldGenerator.FLOOD_SOIL or more) gains silt_nutrients and silt_moisture; under tree crowns leaf mould adds canopy_nutrients; a smooth field varies nutrients by up to +-variation over about variation_m. Quality comes from nutrients, from moisture close to ideal_moisture and from drainage close to ideal_drainage, by quality_weights. Not used by any mechanic yet: farming (M5) will read it.",
 	"grounds": {
 		"grass":  {"hardness": 0.35, "nutrients": 0.55, "moisture": 0.45, "drainage": 0.55},
 		"dirt":   {"hardness": 0.35, "nutrients": 0.5, "moisture": 0.45, "drainage": 0.55},
@@ -14,6 +14,8 @@
 	"hill_nutrients": 0.2,
 	"hill_drainage": 0.2,
 	"thin_nutrients": 0.1,
+	"silt_nutrients": 0.25,
+	"silt_moisture": 0.1,
 	"canopy_nutrients": 0.1,
 	"variation": 0.1,
 	"variation_m": 30.0,

@@ -227,6 +227,44 @@
 				"y0": -0.017,
 				"y1": 8.438
 			}
+		],
+		"alder": [
+			{
+				"albedo": "trees/impostors/built/alder_29_albedo.png",
+				"cols": 4,
+				"frames": 16,
+				"h": 16.0,
+				"half_w": 4.841,
+				"normal": "trees/impostors/built/alder_29_normal.png",
+				"scissor": 0.4,
+				"shade": 0.93,
+				"y0": 0.017,
+				"y1": 16.994
+			},
+			{
+				"albedo": "trees/impostors/built/alder_2_albedo.png",
+				"cols": 4,
+				"frames": 16,
+				"h": 16.0,
+				"half_w": 5.336,
+				"normal": "trees/impostors/built/alder_2_normal.png",
+				"scissor": 0.4,
+				"shade": 0.93,
+				"y0": 0.017,
+				"y1": 17.092
+			},
+			{
+				"albedo": "trees/impostors/built/alder_31_albedo.png",
+				"cols": 4,
+				"frames": 16,
+				"h": 16.0,
+				"half_w": 5.433,
+				"normal": "trees/impostors/built/alder_31_normal.png",
+				"scissor": 0.4,
+				"shade": 0.93,
+				"y0": 0.017,
+				"y1": 16.978
+			}
 		]
 	},
 	"sprite_frames": {
@@ -499,6 +537,16 @@
 		"plant_sedge_mature_1": 0.98,
 		"plant_sedge_mature_2": 1.02,
 		"plant_sedge_young_1": 0.52,
-		"plant_sedge_young_2": 0.46
+		"plant_sedge_young_2": 0.46,
+		"plant_meadowsweet_dormant_1": 1.1,
+		"plant_meadowsweet_dormant_2": 1.03,
+		"plant_meadowsweet_flowering_1": 1.1,
+		"plant_meadowsweet_flowering_2": 1.1,
+		"plant_meadowsweet_mature_1": 0.83,
+		"plant_meadowsweet_mature_2": 0.87,
+		"plant_meadowsweet_seeding_1": 1.06,
+		"plant_meadowsweet_seeding_2": 1.06,
+		"plant_meadowsweet_young_1": 0.41,
+		"plant_meadowsweet_young_2": 0.4
 	}
 }

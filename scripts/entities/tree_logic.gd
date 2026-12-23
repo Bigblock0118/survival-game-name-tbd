@@ -21,6 +21,8 @@ const SPECIES := {
 	# The southern wildwood's trees (Block's biome list, number 5; questions 1561 and 1756).
 	"beech": {"name": "Beech", "wood": "hardwood", "bark": Color(0.54, 0.55, 0.52), "conifer": false},
 	"linden": {"name": "Linden", "wood": "hardwood", "bark": Color(0.4, 0.37, 0.31), "conifer": false},
+	# The floodplain's carr (Block's biome list, number 6): a wood that lasts under water.
+	"alder": {"name": "Alder", "wood": "hardwood", "bark": Color(0.27, 0.25, 0.23), "conifer": false},
 }
 const SIDES := ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]   # +x = east, -z = north
 const NOTCH_SHARE := 0.3

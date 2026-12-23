@@ -1,8 +1,6 @@
 {
 	"_about": "Materials, traits, conditions and part roles. Traits are 0-100 unless noted. Edit freely: the game validates this file at startup and lists problems on screen.",
-
 	"_knap_stones_about": "Knappable stones besides chert (asked for by Block, 2026-12-20; card: those three plus volcanic rock). All are the same knapping stone item (chert_nodule) with the stone in its part, so whatever is knapped from one takes its traits: the cutting-edge role weighs fracture and hardness, edge_retention scales how long an edge lasts. Ranked from published knapping and use-wear work: flint knaps a little more cleanly than chert; quartzite is tough and grainy, a duller but lasting edge; vein quartz is hard but shatters unpredictably; fine basalt is tough and dull, better for choppers and axe heads than blades (axe, adze and hand axe heads score by the chopping_edge role, which counts toughness, so quartzite and basalt rank best there: Block, question 3130); obsidian breaks the most predictably of all and is the sharpest, but is soft and brittle, so its edge chips away fast. Its glassy edge also cuts faster (cut_speed 1.25: butchery, hide scraping and carving, cutting cord included; Block, question 1040, 2026-12-21). look.color is the stone's middle colour: tools knapped from it are drawn in it (StoneLooks).",
-
 	"traits": {
 		"hardness": "Resists denting and wear; holds a point or edge.",
 		"toughness": "Absorbs impacts without breaking.",
@@ -17,215 +15,1331 @@
 		"warmth": "Hide: how warm its fur keeps you (0 for bare hide).",
 		"edge_retention": "Stone (later bone and metal): how long an edge or point stays sharp; scales the durability of tools with that edge (tool_forms.json)."
 	},
-
 	"materials": {
-		"oak": {"name": "Oak", "category": "wood", "group": "hardwood",
-			"traits": {"hardness": 70, "toughness": 72, "flexibility": 50, "workability": 40, "decay_resistance": 75, "heat_value": 80, "burn_rate": 35, "density": 750}},
-		"birch": {"name": "Birch", "category": "wood", "group": "hardwood",
-			"traits": {"hardness": 58, "toughness": 62, "flexibility": 62, "workability": 55, "decay_resistance": 30, "heat_value": 72, "burn_rate": 50, "density": 650}},
-		"hazel": {"name": "Hazel", "category": "wood", "group": "hardwood",
-			"traits": {"hardness": 50, "toughness": 70, "flexibility": 80, "workability": 70, "decay_resistance": 30, "heat_value": 70, "burn_rate": 55, "density": 600}},
-		"willow": {"name": "Willow", "category": "wood", "group": "hardwood",
-			"traits": {"hardness": 35, "toughness": 55, "flexibility": 90, "workability": 75, "decay_resistance": 20, "heat_value": 55, "burn_rate": 65, "density": 450}},
-		"elm": {"name": "Elm", "category": "wood", "group": "hardwood",
-			"traits": {"hardness": 60, "toughness": 78, "flexibility": 72, "workability": 45, "decay_resistance": 55, "heat_value": 70, "burn_rate": 45, "density": 650}},
-		"beech": {"name": "Beech", "category": "wood", "group": "hardwood",
+		"oak": {
+			"name": "Oak",
+			"category": "wood",
+			"group": "hardwood",
+			"traits": {
+				"hardness": 70,
+				"toughness": 72,
+				"flexibility": 50,
+				"workability": 40,
+				"decay_resistance": 75,
+				"heat_value": 80,
+				"burn_rate": 35,
+				"density": 750
+			}
+		},
+		"birch": {
+			"name": "Birch",
+			"category": "wood",
+			"group": "hardwood",
+			"traits": {
+				"hardness": 58,
+				"toughness": 62,
+				"flexibility": 62,
+				"workability": 55,
+				"decay_resistance": 30,
+				"heat_value": 72,
+				"burn_rate": 50,
+				"density": 650
+			}
+		},
+		"hazel": {
+			"name": "Hazel",
+			"category": "wood",
+			"group": "hardwood",
+			"traits": {
+				"hardness": 50,
+				"toughness": 70,
+				"flexibility": 80,
+				"workability": 70,
+				"decay_resistance": 30,
+				"heat_value": 70,
+				"burn_rate": 55,
+				"density": 600
+			}
+		},
+		"willow": {
+			"name": "Willow",
+			"category": "wood",
+			"group": "hardwood",
+			"traits": {
+				"hardness": 35,
+				"toughness": 55,
+				"flexibility": 90,
+				"workability": 75,
+				"decay_resistance": 20,
+				"heat_value": 55,
+				"burn_rate": 65,
+				"density": 450
+			}
+		},
+		"elm": {
+			"name": "Elm",
+			"category": "wood",
+			"group": "hardwood",
+			"traits": {
+				"hardness": 60,
+				"toughness": 78,
+				"flexibility": 72,
+				"workability": 45,
+				"decay_resistance": 55,
+				"heat_value": 70,
+				"burn_rate": 45,
+				"density": 650
+			}
+		},
+		"beech": {
+			"name": "Beech",
+			"category": "wood",
+			"group": "hardwood",
 			"_about": "Beech (the wildwood's tree; Block, question 1756): hard, even and easy to work, a first-rate fuel and charcoal wood, but it rots fast outdoors.",
-			"traits": {"hardness": 66, "toughness": 60, "flexibility": 50, "workability": 68, "decay_resistance": 15, "heat_value": 80, "burn_rate": 42, "density": 720}},
-		"linden": {"name": "Linden", "category": "wood", "group": "hardwood",
+			"traits": {
+				"hardness": 66,
+				"toughness": 60,
+				"flexibility": 50,
+				"workability": 68,
+				"decay_resistance": 15,
+				"heat_value": 80,
+				"burn_rate": 42,
+				"density": 720
+			}
+		},
+		"linden": {
+			"name": "Linden",
+			"category": "wood",
+			"group": "hardwood",
 			"_about": "Small-leaved lime, called linden here so it is not taken for burnt lime (Block, question 1561): soft, light and even, the carver's wood, a poor fuel.",
-			"traits": {"hardness": 30, "toughness": 45, "flexibility": 60, "workability": 90, "decay_resistance": 20, "heat_value": 52, "burn_rate": 62, "density": 530}},
-		"yew": {"name": "Yew", "category": "wood", "group": "softwood",
-			"traits": {"hardness": 65, "toughness": 80, "flexibility": 88, "workability": 50, "decay_resistance": 85, "heat_value": 70, "burn_rate": 45, "density": 670}},
-		"pine": {"name": "Pine", "category": "wood", "group": "softwood",
-			"traits": {"hardness": 35, "toughness": 48, "flexibility": 55, "workability": 75, "decay_resistance": 50, "heat_value": 60, "burn_rate": 70, "density": 520}},
-		"spruce": {"name": "Spruce", "category": "wood", "group": "softwood",
-			"traits": {"hardness": 32, "toughness": 42, "flexibility": 58, "workability": 78, "decay_resistance": 35, "heat_value": 55, "burn_rate": 75, "density": 450}},
-		"heather": {"name": "Heather", "category": "brush", "_about": "The moor's heather as fuel (first draft numbers): thin woody stems that flare up and are gone. Kindling only.",
-			"traits": {"hardness": 30, "toughness": 35, "flexibility": 60, "workability": 50, "decay_resistance": 40, "heat_value": 70, "burn_rate": 110, "density": 400}},
-		"gorse": {"name": "Gorse", "category": "brush", "_about": "Gorse as fuel (Block, question 2513: a hot, fast fuel; first draft numbers): hotter than any tree here and burnt out in half the time of birch.",
-			"traits": {"hardness": 45, "toughness": 40, "flexibility": 35, "workability": 40, "decay_resistance": 45, "heat_value": 100, "burn_rate": 100, "density": 600}},
-
-		"chert": {"name": "Chert", "category": "stone",
-			"traits": {"hardness": 88, "toughness": 35, "fracture": 90, "workability": 30, "edge_retention": 70, "density": 2600},
-			"look": {"color": [150, 144, 146]}},
-		"flint": {"name": "Flint", "category": "stone",
-			"traits": {"hardness": 90, "toughness": 35, "fracture": 95, "workability": 30, "edge_retention": 72, "density": 2600},
+			"traits": {
+				"hardness": 30,
+				"toughness": 45,
+				"flexibility": 60,
+				"workability": 90,
+				"decay_resistance": 20,
+				"heat_value": 52,
+				"burn_rate": 62,
+				"density": 530
+			}
+		},
+		"yew": {
+			"name": "Yew",
+			"category": "wood",
+			"group": "softwood",
+			"traits": {
+				"hardness": 65,
+				"toughness": 80,
+				"flexibility": 88,
+				"workability": 50,
+				"decay_resistance": 85,
+				"heat_value": 70,
+				"burn_rate": 45,
+				"density": 670
+			}
+		},
+		"pine": {
+			"name": "Pine",
+			"category": "wood",
+			"group": "softwood",
+			"traits": {
+				"hardness": 35,
+				"toughness": 48,
+				"flexibility": 55,
+				"workability": 75,
+				"decay_resistance": 50,
+				"heat_value": 60,
+				"burn_rate": 70,
+				"density": 520
+			}
+		},
+		"spruce": {
+			"name": "Spruce",
+			"category": "wood",
+			"group": "softwood",
+			"traits": {
+				"hardness": 32,
+				"toughness": 42,
+				"flexibility": 58,
+				"workability": 78,
+				"decay_resistance": 35,
+				"heat_value": 55,
+				"burn_rate": 75,
+				"density": 450
+			}
+		},
+		"heather": {
+			"name": "Heather",
+			"category": "brush",
+			"_about": "The moor's heather as fuel (first draft numbers): thin woody stems that flare up and are gone. Kindling only.",
+			"traits": {
+				"hardness": 30,
+				"toughness": 35,
+				"flexibility": 60,
+				"workability": 50,
+				"decay_resistance": 40,
+				"heat_value": 70,
+				"burn_rate": 110,
+				"density": 400
+			}
+		},
+		"gorse": {
+			"name": "Gorse",
+			"category": "brush",
+			"_about": "Gorse as fuel (Block, question 2513: a hot, fast fuel; first draft numbers): hotter than any tree here and burnt out in half the time of birch.",
+			"traits": {
+				"hardness": 45,
+				"toughness": 40,
+				"flexibility": 35,
+				"workability": 40,
+				"decay_resistance": 45,
+				"heat_value": 100,
+				"burn_rate": 100,
+				"density": 600
+			}
+		},
+		"chert": {
+			"name": "Chert",
+			"category": "stone",
+			"traits": {
+				"hardness": 88,
+				"toughness": 35,
+				"fracture": 90,
+				"workability": 30,
+				"edge_retention": 70,
+				"density": 2600
+			},
+			"look": {
+				"color": [
+					150,
+					144,
+					146
+				]
+			}
+		},
+		"flint": {
+			"name": "Flint",
+			"category": "stone",
+			"traits": {
+				"hardness": 90,
+				"toughness": 35,
+				"fracture": 95,
+				"workability": 30,
+				"edge_retention": 72,
+				"density": 2600
+			},
 			"_look_about": "Flint (Block, 2026-12-22: flint textures fixed): black glass (as Kyle asked the same day), not the old cold blue-grey that read as slate. ramp: the dark, middle and light tones a tool knapped from it is drawn in (StoneLooks), so its facets keep their light and shade and its ridges go grey-brown instead of flat black; color is the middle tone.",
-			"look": {"color": [38, 35, 36], "ramp": [[14, 13, 15], [38, 35, 36], [104, 94, 86]]}},
-		"quartzite": {"name": "Quartzite", "category": "stone",
-			"traits": {"hardness": 85, "toughness": 70, "fracture": 60, "workability": 20, "edge_retention": 62, "density": 2650},
-			"look": {"color": [196, 176, 158]}},
-		"quartz": {"name": "Vein quartz", "category": "stone",
-			"traits": {"hardness": 95, "toughness": 25, "fracture": 35, "workability": 10, "edge_retention": 65, "density": 2650},
-			"look": {"color": [218, 216, 210]}},
-		"basalt": {"name": "Basalt", "category": "stone",
-			"traits": {"hardness": 72, "toughness": 80, "fracture": 50, "workability": 15, "edge_retention": 50, "density": 2900},
-			"look": {"color": [86, 86, 90]}},
-		"obsidian": {"name": "Obsidian", "category": "stone",
-			"traits": {"hardness": 55, "toughness": 10, "fracture": 100, "workability": 35, "edge_retention": 30, "density": 2400},
+			"look": {
+				"color": [
+					38,
+					35,
+					36
+				],
+				"ramp": [
+					[
+						14,
+						13,
+						15
+					],
+					[
+						38,
+						35,
+						36
+					],
+					[
+						104,
+						94,
+						86
+					]
+				]
+			}
+		},
+		"quartzite": {
+			"name": "Quartzite",
+			"category": "stone",
+			"traits": {
+				"hardness": 85,
+				"toughness": 70,
+				"fracture": 60,
+				"workability": 20,
+				"edge_retention": 62,
+				"density": 2650
+			},
+			"look": {
+				"color": [
+					196,
+					176,
+					158
+				]
+			}
+		},
+		"quartz": {
+			"name": "Vein quartz",
+			"category": "stone",
+			"traits": {
+				"hardness": 95,
+				"toughness": 25,
+				"fracture": 35,
+				"workability": 10,
+				"edge_retention": 65,
+				"density": 2650
+			},
+			"look": {
+				"color": [
+					218,
+					216,
+					210
+				]
+			}
+		},
+		"basalt": {
+			"name": "Basalt",
+			"category": "stone",
+			"traits": {
+				"hardness": 72,
+				"toughness": 80,
+				"fracture": 50,
+				"workability": 15,
+				"edge_retention": 50,
+				"density": 2900
+			},
+			"look": {
+				"color": [
+					86,
+					86,
+					90
+				]
+			}
+		},
+		"obsidian": {
+			"name": "Obsidian",
+			"category": "stone",
+			"traits": {
+				"hardness": 55,
+				"toughness": 10,
+				"fracture": 100,
+				"workability": 35,
+				"edge_retention": 30,
+				"density": 2400
+			},
 			"cut_speed": 1.25,
-			"look": {"color": [40, 36, 46]}},
-		"limestone": {"name": "Limestone", "category": "stone",
-			"traits": {"hardness": 40, "toughness": 45, "fracture": 25, "workability": 55, "density": 2500}},
-		"pyrite": {"name": "Pyrite", "category": "stone",
-			"traits": {"hardness": 65, "toughness": 40, "fracture": 30, "workability": 10, "density": 5000}},
-		"granite": {"name": "Granite", "category": "stone",
-			"traits": {"hardness": 75, "toughness": 82, "fracture": 10, "workability": 15, "density": 2700}},
-		"sandstone": {"name": "Sandstone", "category": "stone",
-			"traits": {"hardness": 45, "toughness": 40, "fracture": 30, "workability": 40, "density": 2300}},
-		"shale": {"name": "Shale", "category": "stone",
-			"traits": {"hardness": 25, "toughness": 20, "fracture": 30, "workability": 60, "density": 2400}},
-		"malachite": {"name": "Copper ore (malachite)", "category": "stone",
-			"traits": {"hardness": 30, "toughness": 30, "fracture": 30, "workability": 45, "density": 3200}},
-		"copper": {"name": "Copper", "category": "metal",
-			"traits": {"hardness": 30, "toughness": 85, "workability": 85, "edge_retention": 45, "density": 8900}},
-		"tin": {"name": "Tin", "category": "metal", "_about": "Smelted from tin stone in the shaft furnace and kept for bronze (Block, question 2516 (a)): too soft for an edge on its own.",
-			"traits": {"hardness": 10, "toughness": 50, "workability": 90, "edge_retention": 5, "density": 7300}},
-
-		"nettle": {"name": "Nettle fibre", "category": "fibre",
-			"traits": {"tensile": 72, "flexibility": 85, "decay_resistance": 40, "workability": 60}},
-		"willow_bast": {"name": "Willow inner bark", "category": "fibre", "traits": {"tensile": 60, "flexibility": 80, "decay_resistance": 45, "workability": 65}},
-		"flax": {"name": "Flax (linen)", "category": "fibre", "_about": "Wild flax stalks retted on the ground (Block, question 1492): long, fine and strong, the finest thread (linen) and good twine.", "traits": {"tensile": 82, "flexibility": 80, "decay_resistance": 50, "workability": 85}},
-		"milkweed": {"name": "Milkweed fibre", "category": "fibre", "_about": "The inner bark of dead milkweed stalks (Block, question 1492): the strongest plant cord, best hand-twisted.", "traits": {"tensile": 88, "flexibility": 82, "decay_resistance": 45, "workability": 70}},
-		"elm_bast": {"name": "Elm inner bark", "category": "fibre", "_about": "Inner bark peeled from an elm and retted (Block, question 1492): coarse, stiff and lasting, a rope fibre.", "traits": {"tensile": 78, "flexibility": 62, "decay_resistance": 62, "workability": 50}},
-		"linden_bast": {"name": "Linden inner bark", "category": "fibre", "_about": "Inner bark peeled from a linden (lime tree) and retted (Block, question 1561): long, soft and strong, the best of the inner barks for cord.", "traits": {"tensile": 86, "flexibility": 80, "decay_resistance": 55, "workability": 72}},
-		"wool": {"name": "Sheep's wool", "category": "fibre", "_about": "Raw wool plucked from a moulting kept sheep (Husbandry), spun on the drop spindle (Spinning, question 332).", "traits": {"tensile": 50, "flexibility": 92, "decay_resistance": 55, "workability": 88}},
-		"sinew": {"name": "Sinew", "category": "fibre", "traits": {"tensile": 90, "flexibility": 80, "decay_resistance": 35, "workability": 55}},
-		"spruce_root": {"name": "Spruce root", "category": "fibre",
-			"traits": {"tensile": 62, "flexibility": 70, "decay_resistance": 60, "workability": 50}},
-		"birch_bark": {"name": "Birch bark strip", "category": "fibre",
-			"traits": {"tensile": 35, "flexibility": 45, "decay_resistance": 85, "workability": 70}},
-		"mullein": {"name": "Mullein fluff", "category": "fibre", "_about": "The woolly hairs of mullein leaves, rubbed into a tinder nest (Block, 2026-12-19: easing the first fire). Tinder only.", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 20, "workability": 90}},
-		"grass": {"name": "Grass", "category": "fibre",
-			"traits": {"tensile": 30, "flexibility": 75, "decay_resistance": 15, "workability": 85}},
-		"mussel_shell": {"name": "Mussel shell", "category": "stone",
-			"traits": {"hardness": 35, "toughness": 20, "fracture": 40, "workability": 20, "density": 2700}},
-		"reed": {"name": "Reed", "category": "fibre", "traits": {"tensile": 40, "flexibility": 45, "decay_resistance": 55, "workability": 70}},
-		"rush": {"name": "Rush", "category": "fibre", "traits": {"tensile": 35, "flexibility": 80, "decay_resistance": 30, "workability": 85}},
-		"rawhide": {"name": "Rawhide strip", "category": "fibre", "traits": {"tensile": 85, "flexibility": 45, "decay_resistance": 50, "workability": 50}},
-		"sphagnum": {"name": "Bog moss (sphagnum)", "category": "fibre", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 80, "workability": 90}},
-
-		"hare_hide": {"name": "Hare pelt", "category": "hide", "traits": {"toughness": 25, "flexibility": 85, "tensile": 30, "decay_resistance": 30, "warmth": 70}},
-		"wolf_hide": {"name": "Wolf pelt", "category": "hide", "traits": {"toughness": 70, "flexibility": 70, "tensile": 70, "decay_resistance": 40, "warmth": 85}},
-		"beaver_hide": {"name": "Beaver pelt", "category": "hide", "traits": {"toughness": 60, "flexibility": 75, "tensile": 55, "decay_resistance": 50, "warmth": 95}},
-		"fox_hide": {"name": "Fox pelt", "category": "hide", "traits": {"toughness": 40, "flexibility": 85, "tensile": 45, "decay_resistance": 35, "warmth": 85}},
-		"badger_hide": {"name": "Badger pelt", "category": "hide", "traits": {"toughness": 60, "flexibility": 70, "tensile": 55, "decay_resistance": 45, "warmth": 75}},
-		"bear_hide": {"name": "Bear pelt", "category": "hide", "traits": {"toughness": 80, "flexibility": 65, "tensile": 75, "decay_resistance": 45, "warmth": 100}},
-		"goat_hide": {"name": "Goat hide", "category": "hide", "traits": {"toughness": 65, "flexibility": 75, "tensile": 70, "decay_resistance": 40, "warmth": 55}},
-		"sheep_hide": {"name": "Sheepskin", "category": "hide", "traits": {"toughness": 40, "flexibility": 80, "tensile": 45, "decay_resistance": 35, "warmth": 92}},
-		"deer_hide": {"name": "Deer hide", "category": "hide", "traits": {"toughness": 70, "flexibility": 80, "tensile": 75, "decay_resistance": 40, "warmth": 60}},
-		"boar_hide": {"name": "Boar hide", "category": "hide", "traits": {"toughness": 90, "flexibility": 50, "tensile": 80, "decay_resistance": 45, "warmth": 50}},
-
-		"bone": {"name": "Bone", "category": "bone", "traits": {"hardness": 55, "toughness": 60, "flexibility": 25, "fracture": 15, "workability": 45, "decay_resistance": 70, "edge_retention": 35, "density": 1900}},
-		"beaver_tooth": {"name": "Beaver incisor", "category": "bone", "traits": {"hardness": 80, "toughness": 50, "flexibility": 10, "fracture": 25, "workability": 25, "decay_resistance": 85, "edge_retention": 70, "density": 2200}},
-		"antler": {"name": "Antler", "category": "bone", "traits": {"hardness": 50, "toughness": 85, "flexibility": 35, "fracture": 10, "workability": 50, "decay_resistance": 75, "edge_retention": 40, "density": 1700}},
-		"tusk": {"name": "Boar tusk", "category": "bone", "traits": {"hardness": 75, "toughness": 55, "flexibility": 15, "fracture": 25, "workability": 30, "decay_resistance": 85, "edge_retention": 60, "density": 2100}},
-
-		"soil": {"name": "Soil", "category": "bulk", "traits": {}},
-		"sand": {"name": "Sand", "category": "bulk", "traits": {}},
-		"gravel": {"name": "Gravel", "category": "bulk", "traits": {}},
-		"clay": {"name": "Clay", "category": "bulk", "traits": {"workability": 70, "toughness": 50}},
-		"charcoal": {"name": "Charcoal", "category": "bulk", "traits": {"heat_value": 115, "burn_rate": 22, "density": 250}},
-		"cotton_grass": {"name": "Cotton grass down", "category": "fibre", "_about": "The white down of cotton grass heads, rubbed into a tinder nest (first draft, question 3335). Tinder only.", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 20, "workability": 90}},
-		"peat": {"name": "Peat", "category": "peat", "_about": "Cut peat as fuel (Block, questions 2514 and 2517; first draft numbers): a slow, low heat, about two thirds of birch, each turf lasting a game hour.", "traits": {"heat_value": 50, "burn_rate": 30, "density": 400}}
+			"look": {
+				"color": [
+					40,
+					36,
+					46
+				]
+			}
+		},
+		"limestone": {
+			"name": "Limestone",
+			"category": "stone",
+			"traits": {
+				"hardness": 40,
+				"toughness": 45,
+				"fracture": 25,
+				"workability": 55,
+				"density": 2500
+			}
+		},
+		"pyrite": {
+			"name": "Pyrite",
+			"category": "stone",
+			"traits": {
+				"hardness": 65,
+				"toughness": 40,
+				"fracture": 30,
+				"workability": 10,
+				"density": 5000
+			}
+		},
+		"granite": {
+			"name": "Granite",
+			"category": "stone",
+			"traits": {
+				"hardness": 75,
+				"toughness": 82,
+				"fracture": 10,
+				"workability": 15,
+				"density": 2700
+			}
+		},
+		"sandstone": {
+			"name": "Sandstone",
+			"category": "stone",
+			"traits": {
+				"hardness": 45,
+				"toughness": 40,
+				"fracture": 30,
+				"workability": 40,
+				"density": 2300
+			}
+		},
+		"shale": {
+			"name": "Shale",
+			"category": "stone",
+			"traits": {
+				"hardness": 25,
+				"toughness": 20,
+				"fracture": 30,
+				"workability": 60,
+				"density": 2400
+			}
+		},
+		"malachite": {
+			"name": "Copper ore (malachite)",
+			"category": "stone",
+			"traits": {
+				"hardness": 30,
+				"toughness": 30,
+				"fracture": 30,
+				"workability": 45,
+				"density": 3200
+			}
+		},
+		"copper": {
+			"name": "Copper",
+			"category": "metal",
+			"traits": {
+				"hardness": 30,
+				"toughness": 85,
+				"workability": 85,
+				"edge_retention": 45,
+				"density": 8900
+			}
+		},
+		"tin": {
+			"name": "Tin",
+			"category": "metal",
+			"_about": "Smelted from tin stone in the shaft furnace and kept for bronze (Block, question 2516 (a)): too soft for an edge on its own.",
+			"traits": {
+				"hardness": 10,
+				"toughness": 50,
+				"workability": 90,
+				"edge_retention": 5,
+				"density": 7300
+			}
+		},
+		"nettle": {
+			"name": "Nettle fibre",
+			"category": "fibre",
+			"traits": {
+				"tensile": 72,
+				"flexibility": 85,
+				"decay_resistance": 40,
+				"workability": 60
+			}
+		},
+		"willow_bast": {
+			"name": "Willow inner bark",
+			"category": "fibre",
+			"traits": {
+				"tensile": 60,
+				"flexibility": 80,
+				"decay_resistance": 45,
+				"workability": 65
+			}
+		},
+		"flax": {
+			"name": "Flax (linen)",
+			"category": "fibre",
+			"_about": "Wild flax stalks retted on the ground (Block, question 1492): long, fine and strong, the finest thread (linen) and good twine.",
+			"traits": {
+				"tensile": 82,
+				"flexibility": 80,
+				"decay_resistance": 50,
+				"workability": 85
+			}
+		},
+		"milkweed": {
+			"name": "Milkweed fibre",
+			"category": "fibre",
+			"_about": "The inner bark of dead milkweed stalks (Block, question 1492): the strongest plant cord, best hand-twisted.",
+			"traits": {
+				"tensile": 88,
+				"flexibility": 82,
+				"decay_resistance": 45,
+				"workability": 70
+			}
+		},
+		"elm_bast": {
+			"name": "Elm inner bark",
+			"category": "fibre",
+			"_about": "Inner bark peeled from an elm and retted (Block, question 1492): coarse, stiff and lasting, a rope fibre.",
+			"traits": {
+				"tensile": 78,
+				"flexibility": 62,
+				"decay_resistance": 62,
+				"workability": 50
+			}
+		},
+		"linden_bast": {
+			"name": "Linden inner bark",
+			"category": "fibre",
+			"_about": "Inner bark peeled from a linden (lime tree) and retted (Block, question 1561): long, soft and strong, the best of the inner barks for cord.",
+			"traits": {
+				"tensile": 86,
+				"flexibility": 80,
+				"decay_resistance": 55,
+				"workability": 72
+			}
+		},
+		"wool": {
+			"name": "Sheep's wool",
+			"category": "fibre",
+			"_about": "Raw wool plucked from a moulting kept sheep (Husbandry), spun on the drop spindle (Spinning, question 332).",
+			"traits": {
+				"tensile": 50,
+				"flexibility": 92,
+				"decay_resistance": 55,
+				"workability": 88
+			}
+		},
+		"sinew": {
+			"name": "Sinew",
+			"category": "fibre",
+			"traits": {
+				"tensile": 90,
+				"flexibility": 80,
+				"decay_resistance": 35,
+				"workability": 55
+			}
+		},
+		"spruce_root": {
+			"name": "Spruce root",
+			"category": "fibre",
+			"traits": {
+				"tensile": 62,
+				"flexibility": 70,
+				"decay_resistance": 60,
+				"workability": 50
+			}
+		},
+		"birch_bark": {
+			"name": "Birch bark strip",
+			"category": "fibre",
+			"traits": {
+				"tensile": 35,
+				"flexibility": 45,
+				"decay_resistance": 85,
+				"workability": 70
+			}
+		},
+		"mullein": {
+			"name": "Mullein fluff",
+			"category": "fibre",
+			"_about": "The woolly hairs of mullein leaves, rubbed into a tinder nest (Block, 2026-12-19: easing the first fire). Tinder only.",
+			"traits": {
+				"tensile": 5,
+				"flexibility": 90,
+				"decay_resistance": 20,
+				"workability": 90
+			}
+		},
+		"grass": {
+			"name": "Grass",
+			"category": "fibre",
+			"traits": {
+				"tensile": 30,
+				"flexibility": 75,
+				"decay_resistance": 15,
+				"workability": 85
+			}
+		},
+		"mussel_shell": {
+			"name": "Mussel shell",
+			"category": "stone",
+			"traits": {
+				"hardness": 35,
+				"toughness": 20,
+				"fracture": 40,
+				"workability": 20,
+				"density": 2700
+			}
+		},
+		"reed": {
+			"name": "Reed",
+			"category": "fibre",
+			"traits": {
+				"tensile": 40,
+				"flexibility": 45,
+				"decay_resistance": 55,
+				"workability": 70
+			}
+		},
+		"rush": {
+			"name": "Rush",
+			"category": "fibre",
+			"traits": {
+				"tensile": 35,
+				"flexibility": 80,
+				"decay_resistance": 30,
+				"workability": 85
+			}
+		},
+		"rawhide": {
+			"name": "Rawhide strip",
+			"category": "fibre",
+			"traits": {
+				"tensile": 85,
+				"flexibility": 45,
+				"decay_resistance": 50,
+				"workability": 50
+			}
+		},
+		"sphagnum": {
+			"name": "Bog moss (sphagnum)",
+			"category": "fibre",
+			"traits": {
+				"tensile": 5,
+				"flexibility": 90,
+				"decay_resistance": 80,
+				"workability": 90
+			}
+		},
+		"hare_hide": {
+			"name": "Hare pelt",
+			"category": "hide",
+			"traits": {
+				"toughness": 25,
+				"flexibility": 85,
+				"tensile": 30,
+				"decay_resistance": 30,
+				"warmth": 70
+			}
+		},
+		"wolf_hide": {
+			"name": "Wolf pelt",
+			"category": "hide",
+			"traits": {
+				"toughness": 70,
+				"flexibility": 70,
+				"tensile": 70,
+				"decay_resistance": 40,
+				"warmth": 85
+			}
+		},
+		"beaver_hide": {
+			"name": "Beaver pelt",
+			"category": "hide",
+			"traits": {
+				"toughness": 60,
+				"flexibility": 75,
+				"tensile": 55,
+				"decay_resistance": 50,
+				"warmth": 95
+			}
+		},
+		"fox_hide": {
+			"name": "Fox pelt",
+			"category": "hide",
+			"traits": {
+				"toughness": 40,
+				"flexibility": 85,
+				"tensile": 45,
+				"decay_resistance": 35,
+				"warmth": 85
+			}
+		},
+		"badger_hide": {
+			"name": "Badger pelt",
+			"category": "hide",
+			"traits": {
+				"toughness": 60,
+				"flexibility": 70,
+				"tensile": 55,
+				"decay_resistance": 45,
+				"warmth": 75
+			}
+		},
+		"bear_hide": {
+			"name": "Bear pelt",
+			"category": "hide",
+			"traits": {
+				"toughness": 80,
+				"flexibility": 65,
+				"tensile": 75,
+				"decay_resistance": 45,
+				"warmth": 100
+			}
+		},
+		"goat_hide": {
+			"name": "Goat hide",
+			"category": "hide",
+			"traits": {
+				"toughness": 65,
+				"flexibility": 75,
+				"tensile": 70,
+				"decay_resistance": 40,
+				"warmth": 55
+			}
+		},
+		"sheep_hide": {
+			"name": "Sheepskin",
+			"category": "hide",
+			"traits": {
+				"toughness": 40,
+				"flexibility": 80,
+				"tensile": 45,
+				"decay_resistance": 35,
+				"warmth": 92
+			}
+		},
+		"deer_hide": {
+			"name": "Deer hide",
+			"category": "hide",
+			"traits": {
+				"toughness": 70,
+				"flexibility": 80,
+				"tensile": 75,
+				"decay_resistance": 40,
+				"warmth": 60
+			}
+		},
+		"boar_hide": {
+			"name": "Boar hide",
+			"category": "hide",
+			"traits": {
+				"toughness": 90,
+				"flexibility": 50,
+				"tensile": 80,
+				"decay_resistance": 45,
+				"warmth": 50
+			}
+		},
+		"bone": {
+			"name": "Bone",
+			"category": "bone",
+			"traits": {
+				"hardness": 55,
+				"toughness": 60,
+				"flexibility": 25,
+				"fracture": 15,
+				"workability": 45,
+				"decay_resistance": 70,
+				"edge_retention": 35,
+				"density": 1900
+			}
+		},
+		"beaver_tooth": {
+			"name": "Beaver incisor",
+			"category": "bone",
+			"traits": {
+				"hardness": 80,
+				"toughness": 50,
+				"flexibility": 10,
+				"fracture": 25,
+				"workability": 25,
+				"decay_resistance": 85,
+				"edge_retention": 70,
+				"density": 2200
+			}
+		},
+		"antler": {
+			"name": "Antler",
+			"category": "bone",
+			"traits": {
+				"hardness": 50,
+				"toughness": 85,
+				"flexibility": 35,
+				"fracture": 10,
+				"workability": 50,
+				"decay_resistance": 75,
+				"edge_retention": 40,
+				"density": 1700
+			}
+		},
+		"tusk": {
+			"name": "Boar tusk",
+			"category": "bone",
+			"traits": {
+				"hardness": 75,
+				"toughness": 55,
+				"flexibility": 15,
+				"fracture": 25,
+				"workability": 30,
+				"decay_resistance": 85,
+				"edge_retention": 60,
+				"density": 2100
+			}
+		},
+		"soil": {
+			"name": "Soil",
+			"category": "bulk",
+			"traits": {}
+		},
+		"sand": {
+			"name": "Sand",
+			"category": "bulk",
+			"traits": {}
+		},
+		"gravel": {
+			"name": "Gravel",
+			"category": "bulk",
+			"traits": {}
+		},
+		"clay": {
+			"name": "Clay",
+			"category": "bulk",
+			"traits": {
+				"workability": 70,
+				"toughness": 50
+			}
+		},
+		"charcoal": {
+			"name": "Charcoal",
+			"category": "bulk",
+			"traits": {
+				"heat_value": 115,
+				"burn_rate": 22,
+				"density": 250
+			}
+		},
+		"cotton_grass": {
+			"name": "Cotton grass down",
+			"category": "fibre",
+			"_about": "The white down of cotton grass heads, rubbed into a tinder nest (first draft, question 3335). Tinder only.",
+			"traits": {
+				"tensile": 5,
+				"flexibility": 90,
+				"decay_resistance": 20,
+				"workability": 90
+			}
+		},
+		"peat": {
+			"name": "Peat",
+			"category": "peat",
+			"_about": "Cut peat as fuel (Block, questions 2514 and 2517; first draft numbers): a slow, low heat, about two thirds of birch, each turf lasting a game hour.",
+			"traits": {
+				"heat_value": 50,
+				"burn_rate": 30,
+				"density": 400
+			}
+		},
+		"alder": {
+			"name": "Alder",
+			"category": "wood",
+			"group": "hardwood",
+			"_about": "Black alder (the floodplain's carr; Block's biome list, number 6): soft, light and easy to work, its cut wood turning orange in the air; it rots fast in the open but lasts for centuries kept wet (piles, trackways, sluices), and makes a fine charcoal.",
+			"traits": {
+				"hardness": 38,
+				"toughness": 48,
+				"flexibility": 55,
+				"workability": 82,
+				"decay_resistance": 40,
+				"heat_value": 58,
+				"burn_rate": 58,
+				"density": 530
+			}
+		}
 	},
-
 	"_conditions_about": "Condition multiplies traits. Metal conditions are copper's working state (cold-hammering, decided by Block: hammering hardens copper, over-hammering makes it brittle until it is annealed in a fire); ColdWork sets them from the hammer blows a piece took since it was last annealed (data/metal.json cold_work). 'moisture' is the typical moisture % shown to the player for wood.",
 	"conditions": {
 		"wood": {
-			"green": {"name": "Green", "moisture": 60, "mult": {"hardness": 0.85, "toughness": 0.9, "flexibility": 1.15, "workability": 1.25, "heat_value": 0.5}},
-			"seasoned": {"name": "Seasoned (dry)", "moisture": 15, "mult": {}},
-			"deadwood": {"name": "Dead and dry", "moisture": 20, "mult": {"toughness": 0.85, "flexibility": 0.8}},
-			"punky": {"name": "Rotting", "moisture": 45, "mult": {"hardness": 0.4, "toughness": 0.35, "flexibility": 0.5, "heat_value": 0.4}}
+			"green": {
+				"name": "Green",
+				"moisture": 60,
+				"mult": {
+					"hardness": 0.85,
+					"toughness": 0.9,
+					"flexibility": 1.15,
+					"workability": 1.25,
+					"heat_value": 0.5
+				}
+			},
+			"seasoned": {
+				"name": "Seasoned (dry)",
+				"moisture": 15,
+				"mult": {}
+			},
+			"deadwood": {
+				"name": "Dead and dry",
+				"moisture": 20,
+				"mult": {
+					"toughness": 0.85,
+					"flexibility": 0.8
+				}
+			},
+			"punky": {
+				"name": "Rotting",
+				"moisture": 45,
+				"mult": {
+					"hardness": 0.4,
+					"toughness": 0.35,
+					"flexibility": 0.5,
+					"heat_value": 0.4
+				}
+			}
 		},
 		"stone": {
-			"sound": {"name": "Sound (no cracks)", "mult": {}},
-			"weathered": {"name": "Weathered", "mult": {"hardness": 0.9, "toughness": 0.8, "fracture": 0.75}},
-			"flawed": {"name": "Flawed (cracked)", "mult": {"toughness": 0.55, "fracture": 0.5}},
-			"heat_treated": {"name": "Heat-treated", "mult": {"fracture": 1.1, "toughness": 0.9}}
+			"sound": {
+				"name": "Sound (no cracks)",
+				"mult": {}
+			},
+			"weathered": {
+				"name": "Weathered",
+				"mult": {
+					"hardness": 0.9,
+					"toughness": 0.8,
+					"fracture": 0.75
+				}
+			},
+			"flawed": {
+				"name": "Flawed (cracked)",
+				"mult": {
+					"toughness": 0.55,
+					"fracture": 0.5
+				}
+			},
+			"heat_treated": {
+				"name": "Heat-treated",
+				"mult": {
+					"fracture": 1.1,
+					"toughness": 0.9
+				}
+			}
 		},
 		"fibre": {
-			"fresh": {"name": "Fresh", "mult": {"tensile": 0.8, "decay_resistance": 0.7}},
-			"retted": {"name": "Soaked and dried (retted)", "mult": {}},
-			"rotten": {"name": "Rotten", "mult": {"tensile": 0.4, "flexibility": 0.6}}
+			"fresh": {
+				"name": "Fresh",
+				"mult": {
+					"tensile": 0.8,
+					"decay_resistance": 0.7
+				}
+			},
+			"retted": {
+				"name": "Soaked and dried (retted)",
+				"mult": {}
+			},
+			"rotten": {
+				"name": "Rotten",
+				"mult": {
+					"tensile": 0.4,
+					"flexibility": 0.6
+				}
+			}
 		},
 		"hide": {
-			"fresh": {"name": "Fresh", "mult": {"decay_resistance": 0.3, "flexibility": 0.9}},
-			"scraped": {"name": "Scraped", "mult": {"decay_resistance": 0.4}},
-			"rawhide": {"name": "Rawhide (dried stiff)", "mult": {"flexibility": 0.3, "toughness": 1.15, "decay_resistance": 1.2}},
-			"tanned": {"name": "Tanned and smoked", "mult": {"flexibility": 1.1, "decay_resistance": 1.5}},
-			"rotten": {"name": "Rotten", "mult": {"toughness": 0.3, "tensile": 0.3, "warmth": 0.4}}
+			"fresh": {
+				"name": "Fresh",
+				"mult": {
+					"decay_resistance": 0.3,
+					"flexibility": 0.9
+				}
+			},
+			"scraped": {
+				"name": "Scraped",
+				"mult": {
+					"decay_resistance": 0.4
+				}
+			},
+			"rawhide": {
+				"name": "Rawhide (dried stiff)",
+				"mult": {
+					"flexibility": 0.3,
+					"toughness": 1.15,
+					"decay_resistance": 1.2
+				}
+			},
+			"tanned": {
+				"name": "Tanned and smoked",
+				"mult": {
+					"flexibility": 1.1,
+					"decay_resistance": 1.5
+				}
+			},
+			"rotten": {
+				"name": "Rotten",
+				"mult": {
+					"toughness": 0.3,
+					"tensile": 0.3,
+					"warmth": 0.4
+				}
+			}
 		},
 		"bone": {
-			"sound": {"name": "Sound (no cracks)", "mult": {}}
+			"sound": {
+				"name": "Sound (no cracks)",
+				"mult": {}
+			}
 		},
 		"bulk": {
-			"normal": {"name": "Normal", "mult": {}}
+			"normal": {
+				"name": "Normal",
+				"mult": {}
+			}
 		},
 		"brush": {
-			"green": {"name": "Green", "moisture": 60, "mult": {"heat_value": 0.5}},
-			"seasoned": {"name": "Dried", "moisture": 15, "mult": {}},
-			"deadwood": {"name": "Dead, dry", "moisture": 20, "mult": {}}
+			"green": {
+				"name": "Green",
+				"moisture": 60,
+				"mult": {
+					"heat_value": 0.5
+				}
+			},
+			"seasoned": {
+				"name": "Dried",
+				"moisture": 15,
+				"mult": {}
+			},
+			"deadwood": {
+				"name": "Dead, dry",
+				"moisture": 20,
+				"mult": {}
+			}
 		},
 		"peat": {
-			"wet": {"name": "Wet", "moisture": 85, "mult": {"heat_value": 0.3}},
-			"dry": {"name": "Dry", "moisture": 20, "mult": {}}
+			"wet": {
+				"name": "Wet",
+				"moisture": 85,
+				"mult": {
+					"heat_value": 0.3
+				}
+			},
+			"dry": {
+				"name": "Dry",
+				"moisture": 20,
+				"mult": {}
+			}
 		},
 		"metal": {
-			"native": {"name": "Native (soft)", "mult": {}},
-			"cast": {"name": "As cast (soft)", "mult": {"hardness": 0.95, "toughness": 0.9}},
-			"annealed": {"name": "Annealed (soft)", "mult": {"hardness": 0.9}},
-			"work_hardened": {"name": "Work-hardened", "mult": {"hardness": 1.8, "toughness": 0.92, "edge_retention": 1.5}},
-			"brittle": {"name": "Brittle (over-hammered)", "mult": {"hardness": 1.9, "toughness": 0.45, "edge_retention": 1.1}}
+			"native": {
+				"name": "Native (soft)",
+				"mult": {}
+			},
+			"cast": {
+				"name": "As cast (soft)",
+				"mult": {
+					"hardness": 0.95,
+					"toughness": 0.9
+				}
+			},
+			"annealed": {
+				"name": "Annealed (soft)",
+				"mult": {
+					"hardness": 0.9
+				}
+			},
+			"work_hardened": {
+				"name": "Work-hardened",
+				"mult": {
+					"hardness": 1.8,
+					"toughness": 0.92,
+					"edge_retention": 1.5
+				}
+			},
+			"brittle": {
+				"name": "Brittle (over-hammered)",
+				"mult": {
+					"hardness": 1.9,
+					"toughness": 0.45,
+					"edge_retention": 1.1
+				}
+			}
 		}
 	},
-
 	"_curing_about": "Raw stock changes condition over game time (48 real minutes = 1 game day). where: any (in the inventory or lying out), ground (only while lying on the ground, e.g. retting needs dew) or woodpile (only while stacked in a woodpile: wood dries only there, decided by Block; carried wood and logs lying out don't season). An item's cure_speed (data/items.json, default 1) divides the hours: split firewood seasons faster than whole raw timber. Crafted items keep the quality they were made with.",
 	"curing": {
-		"wood": {"from": "green", "to": "seasoned", "hours": 48, "where": "woodpile", "verb": "Seasoning"},
-		"fibre": {"from": "fresh", "to": "retted", "hours": 24, "where": "ground", "verb": "Retting"},
-		"brush": {"from": "green", "to": "seasoned", "hours": 48, "where": "woodpile", "verb": "Drying"},
-		"peat": {"from": "wet", "to": "dry", "hours": 72, "where": "woodpile", "verb": "Drying"}
+		"wood": {
+			"from": "green",
+			"to": "seasoned",
+			"hours": 48,
+			"where": "woodpile",
+			"verb": "Seasoning"
+		},
+		"fibre": {
+			"from": "fresh",
+			"to": "retted",
+			"hours": 24,
+			"where": "ground",
+			"verb": "Retting"
+		},
+		"brush": {
+			"from": "green",
+			"to": "seasoned",
+			"hours": 48,
+			"where": "woodpile",
+			"verb": "Drying"
+		},
+		"peat": {
+			"from": "wet",
+			"to": "dry",
+			"hours": 72,
+			"where": "woodpile",
+			"verb": "Drying"
+		}
 	},
-
 	"_roles_about": "A part role scores a material 0-100 as the weighted sum of its traits (after condition). The weights of a role add up to 1.",
 	"roles": {
-		"digging_point": {"name": "Digging point", "category": "wood", "weights": {"hardness": 0.55, "toughness": 0.45}},
-		"spade_blade": {"name": "Spade blade", "category": "wood", "weights": {"hardness": 0.45, "toughness": 0.55}},
-		"haft": {"name": "Haft", "category": "wood", "weights": {"toughness": 0.55, "flexibility": 0.45}},
-		"club": {"name": "Club wood", "category": "wood", "weights": {"hardness": 0.4, "toughness": 0.6}},
-		"withy": {"name": "Willow rod", "category": "wood", "weights": {"flexibility": 0.7, "toughness": 0.3}},
-		"bow_limb": {"name": "Bow limb", "category": "wood", "weights": {"flexibility": 0.5, "toughness": 0.35, "hardness": 0.15}},
-		"shaft": {"name": "Shaft", "category": "wood", "weights": {"toughness": 0.5, "flexibility": 0.3, "hardness": 0.2}},
-		"cutting_edge": {"name": "Cutting edge", "category": "stone", "also": ["bone", "metal"], "weights": {"fracture": 0.55, "hardness": 0.45},
+		"digging_point": {
+			"name": "Digging point",
+			"category": "wood",
+			"weights": {
+				"hardness": 0.55,
+				"toughness": 0.45
+			}
+		},
+		"spade_blade": {
+			"name": "Spade blade",
+			"category": "wood",
+			"weights": {
+				"hardness": 0.45,
+				"toughness": 0.55
+			}
+		},
+		"haft": {
+			"name": "Haft",
+			"category": "wood",
+			"weights": {
+				"toughness": 0.55,
+				"flexibility": 0.45
+			}
+		},
+		"club": {
+			"name": "Club wood",
+			"category": "wood",
+			"weights": {
+				"hardness": 0.4,
+				"toughness": 0.6
+			}
+		},
+		"withy": {
+			"name": "Willow rod",
+			"category": "wood",
+			"weights": {
+				"flexibility": 0.7,
+				"toughness": 0.3
+			}
+		},
+		"bow_limb": {
+			"name": "Bow limb",
+			"category": "wood",
+			"weights": {
+				"flexibility": 0.5,
+				"toughness": 0.35,
+				"hardness": 0.15
+			}
+		},
+		"shaft": {
+			"name": "Shaft",
+			"category": "wood",
+			"weights": {
+				"toughness": 0.5,
+				"flexibility": 0.3,
+				"hardness": 0.2
+			}
+		},
+		"cutting_edge": {
+			"name": "Cutting edge",
+			"category": "stone",
+			"also": [
+				"bone",
+				"metal"
+			],
+			"weights": {
+				"fracture": 0.55,
+				"hardness": 0.45
+			},
 			"_weights_for_about": "A material of another category is scored by its own weights here: copper takes an edge by being hammered hard, not by fracturing (Quality.suitability).",
-			"weights_for": {"metal": {"hardness": 0.6, "toughness": 0.4}}},
-		"chopping_edge": {"name": "Chopping edge", "category": "stone", "also": ["metal"], "weights": {"toughness": 0.45, "hardness": 0.3, "fracture": 0.25},
+			"weights_for": {
+				"metal": {
+					"hardness": 0.6,
+					"toughness": 0.4
+				}
+			}
+		},
+		"chopping_edge": {
+			"name": "Chopping edge",
+			"category": "stone",
+			"also": [
+				"metal"
+			],
+			"weights": {
+				"toughness": 0.45,
+				"hardness": 0.3,
+				"fracture": 0.25
+			},
 			"_about": "Axe, adze and hand axe heads (Block, question 3130, 2026-12-23: chopping heads count toughness). A chopping edge takes hard blows, so a tough stone that knaps less cleanly (quartzite, basalt) beats a glassy one (flint, obsidian) here, while flint stays best for blades (cutting_edge). wear: the traits its wear goes by, against chert's (wear_ref), so a tough head lasts longer (ToolDefs.edge_mult).",
-			"weights_for": {"metal": {"hardness": 0.6, "toughness": 0.4}},
-			"wear": {"edge_retention": 0.5, "toughness": 0.5}, "wear_ref": 52.5},
-		"bone_tool": {"name": "Bone tool", "category": "bone", "also": ["metal"], "weights": {"hardness": 0.5, "toughness": 0.5}},
-		"mould_body": {"name": "Mould", "category": "stone", "also": ["bulk"], "weights": {"hardness": 0.3, "toughness": 0.3, "workability": 0.4},
-			"weights_for": {"bulk": {"toughness": 0.5, "workability": 0.5}}},
-		"metal_stock": {"name": "Metal", "category": "metal", "weights": {"toughness": 0.5, "workability": 0.5}},
-		"percussor": {"name": "Striking stone", "category": "stone", "weights": {"toughness": 0.65, "hardness": 0.35}},
-		"binding": {"name": "Binding", "category": "fibre", "weights": {"tensile": 0.7, "flexibility": 0.3}},
-		"clay_body": {"name": "Clay body", "category": "bulk", "weights": {"workability": 0.6, "toughness": 0.4}},
-		"yarn": {"name": "Spun thread", "category": "fibre", "weights": {"tensile": 0.4, "flexibility": 0.3, "workability": 0.3}},
-		"weave": {"name": "Woven body", "category": "fibre", "weights": {"flexibility": 0.4, "tensile": 0.2, "decay_resistance": 0.4}},
-		"vessel_wall": {"name": "Vessel wall", "category": "wood", "weights": {"toughness": 0.5, "decay_resistance": 0.5}},
-		"fuel": {"name": "Fuel", "category": "wood", "weights": {"heat_value": 1.0}},
-		"turf": {"name": "Peat turf", "category": "peat", "weights": {"heat_value": 1.0}},
-		"brush_fuel": {"name": "Brushwood", "category": "brush", "weights": {"heat_value": 1.0}},
-		"friction": {"name": "Fire drill wood", "category": "wood", "weights": {"workability": 0.7, "toughness": 0.3}},
-		"hide": {"name": "Hide", "category": "hide", "weights": {"toughness": 0.4, "flexibility": 0.35, "decay_resistance": 0.25}},
-		"fur": {"name": "Fur", "category": "hide", "weights": {"warmth": 0.6, "flexibility": 0.25, "decay_resistance": 0.15}},
-		"hide_wall": {"name": "Hide wall", "category": "hide", "weights": {"toughness": 0.5, "tensile": 0.2, "decay_resistance": 0.3}},
-		"tinder": {"name": "Tinder", "category": "fibre", "weights": {"flexibility": 0.5, "decay_resistance": 0.5}},
-		"beam": {"name": "Beam timber", "category": "wood", "weights": {"toughness": 0.5, "hardness": 0.35, "flexibility": 0.15}}
+			"weights_for": {
+				"metal": {
+					"hardness": 0.6,
+					"toughness": 0.4
+				}
+			},
+			"wear": {
+				"edge_retention": 0.5,
+				"toughness": 0.5
+			},
+			"wear_ref": 52.5
+		},
+		"bone_tool": {
+			"name": "Bone tool",
+			"category": "bone",
+			"also": [
+				"metal"
+			],
+			"weights": {
+				"hardness": 0.5,
+				"toughness": 0.5
+			}
+		},
+		"mould_body": {
+			"name": "Mould",
+			"category": "stone",
+			"also": [
+				"bulk"
+			],
+			"weights": {
+				"hardness": 0.3,
+				"toughness": 0.3,
+				"workability": 0.4
+			},
+			"weights_for": {
+				"bulk": {
+					"toughness": 0.5,
+					"workability": 0.5
+				}
+			}
+		},
+		"metal_stock": {
+			"name": "Metal",
+			"category": "metal",
+			"weights": {
+				"toughness": 0.5,
+				"workability": 0.5
+			}
+		},
+		"percussor": {
+			"name": "Striking stone",
+			"category": "stone",
+			"weights": {
+				"toughness": 0.65,
+				"hardness": 0.35
+			}
+		},
+		"binding": {
+			"name": "Binding",
+			"category": "fibre",
+			"weights": {
+				"tensile": 0.7,
+				"flexibility": 0.3
+			}
+		},
+		"clay_body": {
+			"name": "Clay body",
+			"category": "bulk",
+			"weights": {
+				"workability": 0.6,
+				"toughness": 0.4
+			}
+		},
+		"yarn": {
+			"name": "Spun thread",
+			"category": "fibre",
+			"weights": {
+				"tensile": 0.4,
+				"flexibility": 0.3,
+				"workability": 0.3
+			}
+		},
+		"weave": {
+			"name": "Woven body",
+			"category": "fibre",
+			"weights": {
+				"flexibility": 0.4,
+				"tensile": 0.2,
+				"decay_resistance": 0.4
+			}
+		},
+		"vessel_wall": {
+			"name": "Vessel wall",
+			"category": "wood",
+			"weights": {
+				"toughness": 0.5,
+				"decay_resistance": 0.5
+			}
+		},
+		"fuel": {
+			"name": "Fuel",
+			"category": "wood",
+			"weights": {
+				"heat_value": 1.0
+			}
+		},
+		"turf": {
+			"name": "Peat turf",
+			"category": "peat",
+			"weights": {
+				"heat_value": 1.0
+			}
+		},
+		"brush_fuel": {
+			"name": "Brushwood",
+			"category": "brush",
+			"weights": {
+				"heat_value": 1.0
+			}
+		},
+		"friction": {
+			"name": "Fire drill wood",
+			"category": "wood",
+			"weights": {
+				"workability": 0.7,
+				"toughness": 0.3
+			}
+		},
+		"hide": {
+			"name": "Hide",
+			"category": "hide",
+			"weights": {
+				"toughness": 0.4,
+				"flexibility": 0.35,
+				"decay_resistance": 0.25
+			}
+		},
+		"fur": {
+			"name": "Fur",
+			"category": "hide",
+			"weights": {
+				"warmth": 0.6,
+				"flexibility": 0.25,
+				"decay_resistance": 0.15
+			}
+		},
+		"hide_wall": {
+			"name": "Hide wall",
+			"category": "hide",
+			"weights": {
+				"toughness": 0.5,
+				"tensile": 0.2,
+				"decay_resistance": 0.3
+			}
+		},
+		"tinder": {
+			"name": "Tinder",
+			"category": "fibre",
+			"weights": {
+				"flexibility": 0.5,
+				"decay_resistance": 0.5
+			}
+		},
+		"beam": {
+			"name": "Beam timber",
+			"category": "wood",
+			"weights": {
+				"toughness": 0.5,
+				"hardness": 0.35,
+				"flexibility": 0.15
+			}
+		}
 	},
-
 	"_beams_about": "Beams and rafters (M5, Beams): how far one can span between the things it rests on. span = span_min_m + (span_max_m - span_min_m) x the 'beam' role score of its wood after condition (0-100), times a quality factor from quality_mult_min (quality 0) to quality_mult_max (quality 100); spans up to 8 m were decided by Block. A rafter's span is its sloped length; one up to free_top of its span stands on its foot alone. search_m: the longest run that can be placed.",
-	"beams": {"span_min_m": 1.0, "span_max_m": 8.0, "quality_mult_min": 0.9, "quality_mult_max": 1.1, "search_m": 12, "free_top": 0.6}
+	"beams": {
+		"span_min_m": 1.0,
+		"span_max_m": 8.0,
+		"quality_mult_min": 0.9,
+		"quality_mult_max": 1.1,
+		"search_m": 12,
+		"free_top": 0.6
+	}
 }

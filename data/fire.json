@@ -1,40 +1,106 @@
 {
 	"_about": "M4 fire. All times are GAME hours (1 game hour = 2 real minutes) unless the key says minutes. The authority steps every fire in the same fixed 1-game-minute steps as the survival meters, so the same inputs always give the same result. Validated at startup by GameData.",
-
 	"_stages_about": "A fire goes laid (tinder and whatever you put on it, not lit) -> tinder (lit) -> kindling -> fuel -> embers -> out. Tinder burns for tinder_minutes: dry kindling on it catches straight away; without kindling the tinder burns out. Kindling must burn for catch_minutes before fuel (raw timber, item ID billet) catches. Once the fire is on fuel, everything put on it catches, green wood included. When the fuel is gone it falls to embers for embers_hours: dry kindling or fuel put on the embers brings it back without drilling again. After that it is out: a fire pit you can lay a new fire in (see _ash_about).",
 	"tinder_minutes": 4.0,
 	"catch_minutes": 6.0,
 	"_embers_about": "Embers last embers_hours game hours before the fire is out (Block, 2026-12-22, question 2301: 3 hours, was 1, so a fire left a while costs warmth rather than the whole lighting); a hearth multiplies it (hearth_embers_mult, brick_hearth.embers_mult). Banked embers (bank) last longer.",
 	"embers_hours": 3.0,
-	"bank": {"_about": "Banking a fire (Block, 2026-12-22, question 2301): hold left mouse with a wooden spade (its tool ash entry) on a fire down to embers with at least min_ash_kg of ash in the pit, and nothing cooking, boiling or hardening on it: the ash is raked over the coals. Banked embers keep for hours game hours from then, give stage_heat x the embers warmth and light_m of light, and dry wood put on brings the fire back with no drilling, as on any embers.", "min_ash_kg": 0.05, "hours": 8.0, "heat": 0.1, "light_m": 0.6},
+	"bank": {
+		"_about": "Banking a fire (Block, 2026-12-22, question 2301): hold left mouse with a wooden spade (its tool ash entry) on a fire down to embers with at least min_ash_kg of ash in the pit, and nothing cooking, boiling or hardening on it: the ash is raked over the coals. Banked embers keep for hours game hours from then, give stage_heat x the embers warmth and light_m of light, and dry wood put on brings the fire back with no drilling, as on any embers.",
+		"min_ash_kg": 0.05,
+		"hours": 8.0,
+		"heat": 0.1,
+		"light_m": 0.6
+	},
 	"max_pieces": 16,
-
 	"_dry_about": "Wood counts as dry when its condition's moisture (data/materials.json conditions) is at most max_moisture: seasoned (15) and deadwood (20) are dry; green (60) and rotting (45) are not. Only dry wood catches from tinder or kindling, makes kindling, or makes a fire drill.",
 	"max_moisture": 25,
-
 	"_damp_about": "Damp wood on a lively fire (Block, 2026-12-19: fires failed on wood moisture): green or rotting kindling and fuel laid on a fire whose kindling is burning catch once the kindling has burned damp_catch_mult times catch_minutes, hissing and smoking, and burn cool (green wood has half the heat value). They still never catch from tinder or embers alone.",
 	"damp_catch_mult": 2.0,
-
 	"_fuel_once_going_about": "Thick dry sticks as fuel (decided by Block, 2026-12-19, question 761): an item listed here is kindling on tinder, but once the fire is going (its kindling has burned catch_minutes, or it is already on fuel) a dry one put on it burns as fuel, so a fire fed only sticks reaches the fuel stage and full heat. Each still burns only as long as its weight gives.",
-	"fuel_once_going": ["stick", "gorse"],
-
+	"fuel_once_going": [
+		"stick",
+		"gorse"
+	],
 	"_tinder_about": "Tinder dryness 0-100 by material and condition. Mullein down (from mullein leaves; Block, 2026-12-19) is the driest tinder on day 1. Lighting always works; damp tinder just needs more drilling: the strokes needed are divided by dryness/100 (never more than max_drill_factor times as many).",
 	"tinder": {
-		"birch_bark": {"fresh": 75, "retted": 95, "rotten": 30},
-		"cotton_grass": {"fresh": 85, "retted": 95, "rotten": 30},
-		"pine": {"green": 0, "seasoned": 95, "deadwood": 90, "punky": 40},
-		"spruce": {"green": 0, "seasoned": 90, "deadwood": 85, "punky": 40},
-		"birch": {"green": 0, "seasoned": 90, "deadwood": 85, "punky": 40},
-		"oak": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
-		"elm": {"green": 0, "seasoned": 70, "deadwood": 65, "punky": 35},
-		"yew": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
-		"beech": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
-		"linden": {"green": 0, "seasoned": 85, "deadwood": 80, "punky": 40},
-		"grass": {"fresh": 30, "retted": 90, "rotten": 25}, "mullein": {"fresh": 90, "retted": 95, "rotten": 30}
+		"birch_bark": {
+			"fresh": 75,
+			"retted": 95,
+			"rotten": 30
+		},
+		"cotton_grass": {
+			"fresh": 85,
+			"retted": 95,
+			"rotten": 30
+		},
+		"pine": {
+			"green": 0,
+			"seasoned": 95,
+			"deadwood": 90,
+			"punky": 40
+		},
+		"spruce": {
+			"green": 0,
+			"seasoned": 90,
+			"deadwood": 85,
+			"punky": 40
+		},
+		"birch": {
+			"green": 0,
+			"seasoned": 90,
+			"deadwood": 85,
+			"punky": 40
+		},
+		"oak": {
+			"green": 0,
+			"seasoned": 75,
+			"deadwood": 70,
+			"punky": 35
+		},
+		"elm": {
+			"green": 0,
+			"seasoned": 70,
+			"deadwood": 65,
+			"punky": 35
+		},
+		"yew": {
+			"green": 0,
+			"seasoned": 75,
+			"deadwood": 70,
+			"punky": 35
+		},
+		"beech": {
+			"green": 0,
+			"seasoned": 75,
+			"deadwood": 70,
+			"punky": 35
+		},
+		"linden": {
+			"green": 0,
+			"seasoned": 85,
+			"deadwood": 80,
+			"punky": 40
+		},
+		"grass": {
+			"fresh": 30,
+			"retted": 90,
+			"rotten": 25
+		},
+		"mullein": {
+			"fresh": 90,
+			"retted": 95,
+			"rotten": 30
+		},
+		"alder": {
+			"green": 0,
+			"seasoned": 80,
+			"deadwood": 75,
+			"punky": 40
+		}
 	},
 	"_wood_tinder_about": "Wood scraps (shavings and splinters from splitting) are tinder by their wood. Green scraps won't take a spark at all (0): season them in a woodpile first. Resinous pine catches best.",
 	"max_drill_factor": 4.0,
-
 	"_pieces_about": "What each item does on a fire. kindling: catches from tinder (if dry). fuel: catches once the kindling is going. Burn time = item weight (kg) x hours_per_kg x (ref_burn_rate / the wood's burn_rate trait), so dense slow woods (oak) last longest. hours_per_kg is 1.0 since Block's answer to question 2300 (2026-12-22: all wood burns twice as long; it was 0.5): a birch stick or piece of firewood about 24 game minutes, raw timber 3 game hours.",
 	"_fuel_split_about": "Firewood is split from raw timber (Firewood helper): it keeps the timber's species and condition and seasons faster. Raw timber still burns as fuel. Kindling (split or shaved) and wood scraps are processed kindling; a whole stick still works as kindling, but less well (decided by Block).",
 	"pieces": {
@@ -53,15 +119,77 @@
 	"coal_smoke_cut": 0.8,
 	"_hearth_about": "A hearth (Block, question 163: shale split into flat slabs for hearths and paving): a fire laid on shale paving keeps its embers hearth_embers_mult times longer, the stone holding the heat (first draft).",
 	"hearth_embers_mult": 1.5,
-	"brick_hearth": {"_about": "A hearth of fired fireclay bricks (asked for by Block, 2026-12-18, question 633; BrickHearths; first-draft numbers): a fire laid on fireclay paving is a hearth whose embers last embers_mult times longer (instead of hearth_embers_mult), and pots fired on it get level_add on the firing heat level and crack_mult times the crack chance.", "embers_mult": 2.0, "level_add": 0.15, "crack_mult": 0.75},
-	"oven": {"_about": "The clay bread oven (Block, question 2213, 2026-12-22; Oven; first-draft numbers, questions 2250 to 2259). Built on a cold fire pit from cob cob_item (stages: floor rim, walls and door, dome). Its walls dry over dry_hours (fire_dry_mult times faster with a fire burning in it). A fire with flames in a dry oven heats it from cold to full in heat_hours (capped by the wood's heat level, Pottery.heat_level); full is full_c on the floor. Without flames it cools from full to cold in cool_hours (embers_cool_mult as fast on embers). Risen dough set on its floor once the flames are down bakes while the oven is at least bake_min hot, in bake_hours; up to loaves_max loaves. A loaf in the oven while flames burn chars (the fire's char_food_minutes and char_food_q_mult). Fuel burns burn_mult as fast (the small door draws less air). clear_m and clear_h: open ground and headroom it needs.", "cob": 12, "stages": [4, 8, 12], "cob_item": "cob", "dry_hours": 24.0, "fire_dry_mult": 4.0, "full_c": 320.0, "heat_hours": 1.5, "cool_hours": 6.0, "embers_cool_mult": 0.3, "bake_min": 0.6, "bake_hours": 0.75, "loaves_max": 6, "burn_mult": 0.85, "clear_m": 0.6, "clear_h": 1.0},
-	"kiln": {"_about": "The updraft kiln (asked for by Block, 2026-12-22; Kiln; first-draft numbers). Built brick by brick on a cold fire pit: bricks fired fireclay bricks (stages: firebox, floor, chamber, dome), then seal lumps of fireclay daubed into the joints. The pit is its firebox; the chamber above holds up to chamber_max pieces of greenware or limestone. Pots fired in it get level_add on the firing heat level (brick hearth's is not added again), crack_mult times the crack chance and need fire_hours of heat (embers count embers_mult) and cool_hours to cool. Limestone needs lime_level heat level or more (seasoned hardwood, charcoal, or spruce in the kiln) for lime_hours of heat to burn into quicklime (lime_per_rubble each); below it the lime doesn't burn. Fuel burns burn_mult as fast in the kiln (its draught).", "bricks": 12, "stages": [4, 6, 10, 12], "seal": 2, "seal_item": "fireclay", "brick_item": "fireclay_brick", "chamber_max": 10, "level_add": 0.35, "crack_mult": 0.35, "fire_hours": 3.0, "embers_mult": 0.5, "cool_hours": 3.0, "lime_item": "limestone_rubble", "lime_makes": "quicklime", "lime_per_rubble": 1, "lime_level": 1.0, "lime_hours": 6.0, "burn_mult": 1.25, "clear_m": 0.6, "clear_h": 1.6},
-	"pot_wear": {"_about": "Clay cooking pots crack after flame_life_h game hours over open flames (items.json; Block, question 633: the fireclay pot lasts longer). A hard-fired pot lasts hard_mult as long, a soft-fired one soft_mult. From warn_from of its life it says it will crack soon (FirePots; first-draft numbers).", "hard_mult": 1.25, "soft_mult": 0.6, "warn_from": 0.85},
+	"brick_hearth": {
+		"_about": "A hearth of fired fireclay bricks (asked for by Block, 2026-12-18, question 633; BrickHearths; first-draft numbers): a fire laid on fireclay paving is a hearth whose embers last embers_mult times longer (instead of hearth_embers_mult), and pots fired on it get level_add on the firing heat level and crack_mult times the crack chance.",
+		"embers_mult": 2.0,
+		"level_add": 0.15,
+		"crack_mult": 0.75
+	},
+	"oven": {
+		"_about": "The clay bread oven (Block, question 2213, 2026-12-22; Oven; first-draft numbers, questions 2250 to 2259). Built on a cold fire pit from cob cob_item (stages: floor rim, walls and door, dome). Its walls dry over dry_hours (fire_dry_mult times faster with a fire burning in it). A fire with flames in a dry oven heats it from cold to full in heat_hours (capped by the wood's heat level, Pottery.heat_level); full is full_c on the floor. Without flames it cools from full to cold in cool_hours (embers_cool_mult as fast on embers). Risen dough set on its floor once the flames are down bakes while the oven is at least bake_min hot, in bake_hours; up to loaves_max loaves. A loaf in the oven while flames burn chars (the fire's char_food_minutes and char_food_q_mult). Fuel burns burn_mult as fast (the small door draws less air). clear_m and clear_h: open ground and headroom it needs.",
+		"cob": 12,
+		"stages": [
+			4,
+			8,
+			12
+		],
+		"cob_item": "cob",
+		"dry_hours": 24.0,
+		"fire_dry_mult": 4.0,
+		"full_c": 320.0,
+		"heat_hours": 1.5,
+		"cool_hours": 6.0,
+		"embers_cool_mult": 0.3,
+		"bake_min": 0.6,
+		"bake_hours": 0.75,
+		"loaves_max": 6,
+		"burn_mult": 0.85,
+		"clear_m": 0.6,
+		"clear_h": 1.0
+	},
+	"kiln": {
+		"_about": "The updraft kiln (asked for by Block, 2026-12-22; Kiln; first-draft numbers). Built brick by brick on a cold fire pit: bricks fired fireclay bricks (stages: firebox, floor, chamber, dome), then seal lumps of fireclay daubed into the joints. The pit is its firebox; the chamber above holds up to chamber_max pieces of greenware or limestone. Pots fired in it get level_add on the firing heat level (brick hearth's is not added again), crack_mult times the crack chance and need fire_hours of heat (embers count embers_mult) and cool_hours to cool. Limestone needs lime_level heat level or more (seasoned hardwood, charcoal, or spruce in the kiln) for lime_hours of heat to burn into quicklime (lime_per_rubble each); below it the lime doesn't burn. Fuel burns burn_mult as fast in the kiln (its draught).",
+		"bricks": 12,
+		"stages": [
+			4,
+			6,
+			10,
+			12
+		],
+		"seal": 2,
+		"seal_item": "fireclay",
+		"brick_item": "fireclay_brick",
+		"chamber_max": 10,
+		"level_add": 0.35,
+		"crack_mult": 0.35,
+		"fire_hours": 3.0,
+		"embers_mult": 0.5,
+		"cool_hours": 3.0,
+		"lime_item": "limestone_rubble",
+		"lime_makes": "quicklime",
+		"lime_per_rubble": 1,
+		"lime_level": 1.0,
+		"lime_hours": 6.0,
+		"burn_mult": 1.25,
+		"clear_m": 0.6,
+		"clear_h": 1.6
+	},
+	"pot_wear": {
+		"_about": "Clay cooking pots crack after flame_life_h game hours over open flames (items.json; Block, question 633: the fireclay pot lasts longer). A hard-fired pot lasts hard_mult as long, a soft-fired one soft_mult. From warn_from of its life it says it will crack soon (FirePots; first-draft numbers).",
+		"hard_mult": 1.25,
+		"soft_mult": 0.6,
+		"warn_from": 0.85
+	},
 	"_kindling_about": "How well each kindling piece gets the fuel going: the kindling has to burn catch_minutes / efficiency (mean of the kindling that caught) before fuel catches. Missing = 1.",
-	"kindling_efficiency": {"stick": 0.5, "kindling": 1.0, "wood_scraps": 1.0, "heather": 0.8, "gorse": 0.8},
+	"kindling_efficiency": {
+		"stick": 0.5,
+		"kindling": 1.0,
+		"wood_scraps": 1.0,
+		"heather": 0.8,
+		"gorse": 0.8
+	},
 	"hours_per_kg": 1.0,
 	"ref_burn_rate": 50.0,
-
 	"_heat_about": "Warmth added to the air a player feels: peak_c within full_radius_m of the fire, falling to 0 at radius_m. It is scaled by the stage (stage_heat) and by the mean heat value of the wood burning (the heat_value trait after condition, so green wood gives half) over ref_heat_value, clamped to heat_min..heat_max. The nearest, hottest fire counts; fires don't add up.",
 	"peak_c": 14.0,
 	"_felt_about": "A fire warms a person far more than it warms the air (asked for by Block, 2026-12-20: the warmth from a fire was too small; first-draft number, question 1100). Its heat reaches you mostly as radiant heat on the side facing it, so the warmth a player feels from a fire (Fires.warmth_for, the HUD's fire badge) is the air warmth above times felt_mult. Only players feel this: food spoiling, drying racks and rooms still use the air warmth (peak_c).",
@@ -71,26 +199,64 @@
 	"ref_heat_value": 72.0,
 	"heat_min": 0.3,
 	"heat_max": 1.15,
-	"stage_heat": {"tinder": 0.15, "kindling": 0.5, "fuel": 1.0, "embers": 0.35},
-
+	"stage_heat": {
+		"tinder": 0.15,
+		"kindling": 0.5,
+		"fuel": 1.0,
+		"embers": 0.35
+	},
 	"_burns_about": "Standing in a fire burns you (asked for by Kyle, 2026-12-20; FireBurns; first-draft numbers, question 1050). A lit fire costs a player whose feet are within radius_m of it across the ground (and from below_m under its base to above_m over it, so stepping over a fire pit doesn't count) per_hour health a game hour by its stage, times how hot its wood burns (heat_v over ref_heat_value, clamped to heat_min..heat_max, like the warmth). A wild fire (spread) burns within spread.hurt_m at the fuel rate. Health is 0-100 and a game minute is 2 real seconds: in a fire on fuel you are dead in about 20 real seconds. Health lost this way kills as burns, and you heal from it as from any other harm.",
-	"burns": {"radius_m": 0.55, "below_m": 0.4, "above_m": 1.0, "per_hour": {"tinder": 120.0, "kindling": 420.0, "fuel": 600.0, "embers": 240.0}},
-
+	"burns": {
+		"radius_m": 0.55,
+		"below_m": 0.4,
+		"above_m": 1.0,
+		"per_hour": {
+			"tinder": 120.0,
+			"kindling": 420.0,
+			"fuel": 600.0,
+			"embers": 240.0
+		}
+	},
 	"_fuel_look_about": "How a burning fire shows the wood it has left (Block, 2026-12-22, question 2302; FireMeshes, Fires.fuel_band): with at least full_h game hours of wood burning it is drawn well loaded (a teepee of charred wood on the logs), below low_h it is nearly gone (no logs, flames low_flame as tall, light low_light as far), in between half burned. At low_h left, players within 12 m are told it is burning low.",
-	"fuel_look": {"low_h": 0.25, "full_h": 2.0, "low_flame": 0.5, "low_light": 0.6},
+	"fuel_look": {
+		"low_h": 0.25,
+		"full_h": 2.0,
+		"low_flame": 0.5,
+		"low_light": 0.6
+	},
 	"_light_about": "Light radius in metres by stage (visual only).",
-	"light_m": {"tinder": 3.0, "kindling": 6.0, "fuel": 10.0, "embers": 2.5},
-
+	"light_m": {
+		"tinder": 3.0,
+		"kindling": 6.0,
+		"fuel": 10.0,
+		"embers": 2.5
+	},
 	"_split_about": "Splitting (decided by Block): swing an axe at raw timber lying on the ground. The tool's split.yield (data/items.json: hand axe 0.6, hafted axe 0.8; wedges and a mallet will be 0.9) is the share that comes out as firewood, moved by quality_spread either way between tool quality 0 and 100. One raw timber is pieces_per_billet pieces of firewood by weight; every piece that isn't firewood comes out as offcut (one kindling and one wood scraps: the same weight). Kindling: swing an axe (split) or a sharp flake (shave) at firewood or a stick on the ground: each gives kindle_out.",
 	"pieces_per_billet": 8,
 	"quality_spread": 0.05,
-	"offcut": {"kindling": 1, "wood_scraps": 1},
-	"kindle_out": {"firewood": {"kindling": 1, "wood_scraps": 1}, "stick": {"kindling": 1, "wood_scraps": 1}},
-
+	"offcut": {
+		"kindling": 1,
+		"wood_scraps": 1
+	},
+	"kindle_out": {
+		"firewood": {
+			"kindling": 1,
+			"wood_scraps": 1
+		},
+		"stick": {
+			"kindling": 1,
+			"wood_scraps": 1
+		}
+	},
 	"_woodpile_about": "Wood dries only stacked in a woodpile (decided by Block). Right-click firewood onto the ground to start one; right-click any wood (raw timber, firewood, kindling, scraps, sticks) onto it to stack it; E takes back the driest piece. A pile holds up to woodpile_max_kg. Rain doesn't exist yet: when weather comes, a pile has to be out of the rain.",
 	"woodpile_max_kg": 36.0,
 	"_harden_about": "Fire-hardening (decided by Block): right-click a digging stick (harden_items) onto a fire's embers to lay its point in them (up to max_hardening at once; refused on an open flame). After harden_minutes on the embers it is hardened: quality + harden_q_bonus (up to its stage ceiling) and harden_dur_mult times the durability. Past char_minutes it chars instead: quality x (1 - char_q_loss). If the fire flares up, it heats harden_flame_rate times as fast. E takes it off; unfinished progress is kept on the stick. Re-edging carves the hardened wood away.",
-	"harden_items": ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spear"],
+	"harden_items": [
+		"digging_stick_improvised",
+		"digging_stick_basic",
+		"digging_stick_refined",
+		"wooden_spear"
+	],
 	"harden_minutes": 10,
 	"char_minutes": 25,
 	"harden_flame_rate": 3.0,
@@ -102,7 +268,9 @@
 	"work_fire_m": 2.0,
 	"_rack_about": "Bark dries only hung on a drying rack (decided by Block; items with cure_where rack in items.json). Right-click a drying rack onto the ground to set it up; right-click rack_items onto it to hang them, up to rack_max pieces; E takes back the driest piece, then the empty rack. Food drying joins the rack when spoilage comes (decided by Block). Rain doesn't exist yet: when weather comes, a rack has to be out of the rain.",
 	"rack_max": 12,
-	"rack_items": ["birch_bark"],
+	"rack_items": [
+		"birch_bark"
+	],
 	"_rack_food_about": "Food drying on the rack (M4). Food with dries_into in items.json hangs one portion at a time and dries in its dry_h game hours, rack_food_sun_mult faster in daylight under open sky and rack_food_fire_mult faster within the fire's warmth radius (smoking proper comes later). While it dries it still spoils, at rack_food_spoil_mult of the usual rate, since air moves all round it; on a rack sunlight dries food rather than spoiling it. Dried while still fresh it comes off fresh; dried after it started spoiling it stays spoiled.",
 	"rack_food_sun_mult": 1.5,
 	"rack_food_fire_mult": 1.5,
@@ -110,39 +278,111 @@
 	"_clamp_about": "Charcoal clamp (M8, asked for by Block 2026-12-18; Charcoal). Cover a woodpile with earth: right-click loose dirt or sand (1 load each) or a dirt or sod block (block_loads) onto it until it holds cover_need loads (kg_per_load kg of wood per load, at least min_loads; pit_mult as many when the pile stands in a pit 1 m deep on at least 3 sides). Then light it through the cover with a carried ember or a lit torch. It chars for base_h + h_per_kg per kg, times the slowest condition's time, then needs cool_h to cool before E opens it. A clamp fails only when made wrong (Block): lit with less than cover_need, it burns away in thin_time of the time and leaves only wood ash. Charcoal = kg of wood x yield_per_kg x species and condition yield (x pit_yield in a pit), in pieces of the charcoal item's weight; quality from species and condition q. E on a pile that's being covered takes the top load back; nothing comes off while it chars.",
 	"_clamp_more_about": "Q286 and Q285 (Block, 2026-12-18). A wider pit holds several woodpiles as one clamp: woodpiles within join_m of each other (and within join_dy in height) whose pit walls, counting each other as walls, close them in on 3 sides join into one clamp. Earth heaped on any of them counts for all; it needs loads for their total weight. Lit, they all char together and one E opens them all. A clamp also lights from a fire laid against the mound: a fire burning (kindling or fuel) within fire_light_m of a covered pile lights it after fire_light_h of burning beside it.",
 	"charcoal_clamp": {
-		"join_m": 1.6, "join_dy": 0.6, "fire_light_m": 1.5, "fire_light_h": 0.5,
+		"join_m": 1.6,
+		"join_dy": 0.6,
+		"fire_light_m": 1.5,
+		"fire_light_h": 0.5,
 		"kg_per_load": 3.0,
 		"min_loads": 2,
 		"pit_mult": 0.5,
 		"pit_yield": 1.1,
-		"cover_items": {"dirt": 1, "sand": 1, "dirt_block": 4, "sod_block": 4},
+		"cover_items": {
+			"dirt": 1,
+			"sand": 1,
+			"dirt_block": 4,
+			"sod_block": 4
+		},
 		"base_h": 12.0,
 		"h_per_kg": 0.6,
 		"cool_h": 6.0,
 		"thin_time": 0.4,
 		"yield_per_kg": 1.32,
 		"species": {
-			"oak": {"yield": 1.05, "q": 90}, "elm": {"yield": 1.0, "q": 82}, "yew": {"yield": 1.0, "q": 82},
-			"beech": {"yield": 1.05, "q": 88}, "linden": {"yield": 0.85, "q": 60},
-			"birch": {"yield": 1.0, "q": 78}, "hazel": {"yield": 0.95, "q": 75}, "willow": {"yield": 0.9, "q": 62},
-			"pine": {"yield": 0.9, "q": 60}, "spruce": {"yield": 0.88, "q": 58}
+			"oak": {
+				"yield": 1.05,
+				"q": 90
+			},
+			"elm": {
+				"yield": 1.0,
+				"q": 82
+			},
+			"yew": {
+				"yield": 1.0,
+				"q": 82
+			},
+			"beech": {
+				"yield": 1.05,
+				"q": 88
+			},
+			"linden": {
+				"yield": 0.85,
+				"q": 60
+			},
+			"birch": {
+				"yield": 1.0,
+				"q": 78
+			},
+			"hazel": {
+				"yield": 0.95,
+				"q": 75
+			},
+			"willow": {
+				"yield": 0.9,
+				"q": 62
+			},
+			"pine": {
+				"yield": 0.9,
+				"q": 60
+			},
+			"spruce": {
+				"yield": 0.88,
+				"q": 58
+			},
+			"alder": {
+				"yield": 0.95,
+				"q": 84
+			}
 		},
 		"conditions": {
-			"seasoned": {"yield": 1.0, "q": 1.0, "time": 1.0},
-			"deadwood": {"yield": 0.95, "q": 0.95, "time": 1.0},
-			"green": {"yield": 0.75, "q": 0.8, "time": 1.5},
-			"punky": {"yield": 0.5, "q": 0.6, "time": 0.9}
+			"seasoned": {
+				"yield": 1.0,
+				"q": 1.0,
+				"time": 1.0
+			},
+			"deadwood": {
+				"yield": 0.95,
+				"q": 0.95,
+				"time": 1.0
+			},
+			"green": {
+				"yield": 0.75,
+				"q": 0.8,
+				"time": 1.5
+			},
+			"punky": {
+				"yield": 0.5,
+				"q": 0.6,
+				"time": 0.9
+			}
 		}
 	},
-	"woodpile_items": ["billet", "firewood", "kindling", "wood_scraps", "stick", "plank", "heather", "gorse", "peat_turf"],
-
+	"woodpile_items": [
+		"billet",
+		"firewood",
+		"kindling",
+		"wood_scraps",
+		"stick",
+		"plank",
+		"heather",
+		"gorse",
+		"peat_turf"
+	],
 	"_ash_about": "Fire pit and ash (decided by Block). A burned-out fire leaves its pit (cold ashes), so it's easy to relight. Every piece that burns leaves ash_per_kg kg of ash per kg of wood. At ash_max_kg the fire is choked: nothing new catches and it can't be lit until the ash is cleared. Swing a wooden spade (its tool 'ash' entry) at a cold pit: each swing takes up to ash_per_scoop kg, given as one wood ash (fertilizer later). A swing at a pit with no ash left fills it in (the pit is removed).",
 	"ash_per_kg": 0.05,
 	"_char_about": "Charcoal (pigments, M5): every piece that burns leaves char_per_kg pieces of charcoal per kg of wood in the ashes; E on the cold pit picks whole pieces out (Paint.take_charcoal).",
 	"char_per_kg": 0.25,
 	"ash_max_kg": 2.0,
 	"ash_per_scoop": 0.25,
-
 	"_boil_about": "Bark pot boiling (decided by Block): a filled watertight bark container set on a fire's embers (coals, not open flame). It refuses a burning fire; if the fire flares up under it, or it boils dry, the bark burns and the pot and anything in it are lost. The water takes heat_minutes_per_l per litre to come to the boil, only while the fire is embers; then raw food with a boils_into item cooks in boil_minutes, at most portions_per_l per litre the container holds, while boil_off_l_per_hour of water steams away. E takes boiled food out, then the pot (with what water is left). Hot-stone boiling comes next.",
 	"heat_minutes_per_l": 20.0,
 	"boil_minutes": 15.0,
@@ -151,19 +391,72 @@
 	"_flame_heat_about": "A fired clay pot (item fireproof) also heats over open flame, flame_heat_mult times as fast as on embers, and boils off that much faster too (Boiling._step_fired).",
 	"flame_heat_mult": 1.5,
 	"_stew_about": "One-pot stews (Vintage Story and TerraFirmaCraft comparison, question 330; Block's choices questions 2000-2002, first draft). Two or more different foods (min_kinds, counted by what they boil into) boiled together in a fired clay or fireclay pot (fireproof; any_pot false keeps bark pots and tubs boiling each food on its own) become one stew once all of them are done: one portion of stew (item) for each portion that went in, sharing the boiled foods' values added up, plus kcal_bonus_per_kind more energy for each kind past the first, up to kcal_bonus_max (Block, question 2001: two kinds +10%, three +20%, four or more +30%). Meal or flour (thickeners) thickens it: the stew takes up to thicken_l_per_portion litres of the pot's liquid into each portion, with that share of any broth's energy (broth_kcal) and water_per_l hydration a litre; a thin stew leaves its broth in the pot to sip (Stews).",
-	"stew": {"item": "stew", "min_kinds": 2, "any_pot": false, "kcal_bonus_per_kind": 0.1, "kcal_bonus_max": 0.3, "thickeners": ["cattail_flour", "grain_flour", "acorn_meal"], "thicken_l_per_portion": 0.2, "water_per_l": 40.0, "kept_hot_mult": 0.25},
-
+	"stew": {
+		"item": "stew",
+		"min_kinds": 2,
+		"any_pot": false,
+		"kcal_bonus_per_kind": 0.1,
+		"kcal_bonus_max": 0.3,
+		"thickeners": [
+			"cattail_flour",
+			"grain_flour",
+			"acorn_meal"
+		],
+		"thicken_l_per_portion": 0.2,
+		"water_per_l": 40.0,
+		"kept_hot_mult": 0.25
+	},
 	"_stones_about": "Hot-stone boiling (decided by Block). Right-click a stone (stone_items: stream hammerstones of granite or limestone, chert nodules) onto a burning or glowing fire: it is hot after stone_heat_minutes. Every heating can crack it: chance = (base + per_use x earlier heatings) x the condition's factor, from crack (granite best, limestone fair, chert worst; ranked from published heating studies at Block's request). A cracked stone falls apart and is lost. Hot stones are moved with tongs (hold LMB with tongs on the fire to take one, on a bark tub to drop it in); a held stone cools after stone_hot_minutes. A set-down tub of water comes to the boil after stones_per_l hot stones per litre; each further stone keeps it boiling for keep_minutes_l / litres minutes; between stones it cools by cool_per_hour (share of the way to boiling). Food boils in the pot's boil_minutes of boiling time. Spent stones stay in the tub: take them out with tongs to reheat them.",
-	"stone_items": ["hammerstone", "chert_nodule"],
+	"stone_items": [
+		"hammerstone",
+		"chert_nodule"
+	],
 	"stone_heat_minutes": 30.0,
 	"stone_hot_minutes": 10.0,
 	"max_stones": 6,
-	"crack": {"granite": [0.03, 0.02], "limestone": [0.12, 0.1], "chert": [0.3, 0.15], "flint": [0.3, 0.15], "quartzite": [0.08, 0.05], "quartz": [0.4, 0.2], "basalt": [0.04, 0.03], "obsidian": [0.5, 0.25]},
-	"crack_condition": {"sound": 1.0, "weathered": 1.6, "flawed": 2.5, "heat_treated": 1.3},
+	"crack": {
+		"granite": [
+			0.03,
+			0.02
+		],
+		"limestone": [
+			0.12,
+			0.1
+		],
+		"chert": [
+			0.3,
+			0.15
+		],
+		"flint": [
+			0.3,
+			0.15
+		],
+		"quartzite": [
+			0.08,
+			0.05
+		],
+		"quartz": [
+			0.4,
+			0.2
+		],
+		"basalt": [
+			0.04,
+			0.03
+		],
+		"obsidian": [
+			0.5,
+			0.25
+		]
+	},
+	"crack_condition": {
+		"sound": 1.0,
+		"weathered": 1.6,
+		"flawed": 2.5,
+		"heat_treated": 1.3
+	},
 	"stones_per_l": 1.5,
 	"keep_minutes_l": 10.0,
 	"cool_per_hour": 1.0,
-
 	"_cook_about": "Raw food with a cooks_into item cooks on a fire that is burning or glowing (kindling, fuel or embers) in cook_minutes; at most max_cooking portions at once. Cooking pauses while the fire is out.",
 	"cook_minutes": 12.0,
 	"max_cooking": 4,
@@ -171,62 +464,345 @@
 	"char_food_minutes": 15.0,
 	"char_food_q_mult": 0.4,
 	"_cook_on_spit_about": "Raw foods drawn hanging on a spit over the flames while they cook (CookViews; asked for by Block, 2026-12-20). Every other cookable food is drawn lying on the ring stones. Look only.",
-	"cook_on_spit": ["fish_raw", "meat_raw"],
+	"cook_on_spit": [
+		"fish_raw",
+		"meat_raw"
+	],
 	"_heat_treat_about": "Heat-treating chert (placed by Block): right-click a stone in 'items' of one of the 'materials' (flint and quartzite flake better for it too; quartz, basalt and obsidian don't, 2026-12-20) onto a bare fire pit (out, or laid with nothing on it) to bury it, up to max_buried. Each game hour a fire burns over it (kindling or fuel) adds 1 to its heat, embers add embers_mult. At treat_hours it is treated (heat_treated condition), or with crack_chance it crazes and comes out flawed. Dig it out with E on the bare pit after cool_hours with no fire.",
-	"heat_treat": {"items": ["chert_nodule", "chert_core"], "materials": ["chert", "flint", "quartzite"], "max_buried": 4, "treat_hours": 3.0, "embers_mult": 0.5, "crack_chance": 0.1, "cool_hours": 8.0},
+	"heat_treat": {
+		"items": [
+			"chert_nodule",
+			"chert_core"
+		],
+		"materials": [
+			"chert",
+			"flint",
+			"quartzite"
+		],
+		"max_buried": 4,
+		"treat_hours": 3.0,
+		"embers_mult": 0.5,
+		"crack_chance": 0.1,
+		"cool_hours": 8.0
+	},
 	"_pottery_about": "Pottery (asked for by Block, 2026-12-17; Pottery). Unfired clay (an item with 'greenware') dries over game time: dry goes 0 to 1 over its dry_h; within fire_dry_m of a burning fire it dries fire_dry_mult times faster but gains fire_stress_per_h stress (up to max_stress). Filler is kneaded in with the first coil: the first of 'tempers' carried (count of item), with its crack_mult and q_mult; none uses 'untempered'. A hammerstone (burnish_tool) carried when the last coil is smoothed burnishes it: the fired pot seeps burnish_leak_mult as much. Firing: right-click unfired clay onto a bare fire pit (max_in_pit), optionally pack it with pack_count cut grass (crack x packed_mult), then lay and burn a fire over it: fire_hours of burning (embers count embers_mult) fires it, then it must cool for cool_hours before E takes it out. Crack chance = (crack_base x filler crack_mult + damp_crack x (1 - dry) + seam_crack x seams + stress) x packing x (1 - quality_cut x quality/100), within min_crack..max_crack; a cracked piece comes out as its greenware.sherds potsherds. Fired quality = unfired clay quality x the filler's q_mult.",
-	"pottery": {"tempers": [{"item": "grog", "count": 1, "flag": "temper_grog", "crack_mult": 0.55, "q_mult": 1.06},
-			{"item": "shell_grit", "count": 1, "flag": "temper_shell", "crack_mult": 0.7, "q_mult": 1.0},
-			{"item": "mussel_shell", "count": 1, "flag": "temper_shell", "crack_mult": 0.7, "q_mult": 1.0},
-			{"item": "sand", "count": 1, "flag": "temper_sand", "crack_mult": 0.8, "q_mult": 1.0},
-			{"item": "chaff", "count": 2, "flag": "temper_chaff", "crack_mult": 0.88, "q_mult": 0.95},
-			{"item": "straw", "count": 2, "flag": "temper_straw", "crack_mult": 0.9, "q_mult": 0.95},
-			{"item": "cut_grass", "count": 2, "flag": "temper_grass", "crack_mult": 0.9, "q_mult": 0.95}],
-		"untempered": {"crack_mult": 2.0, "q_mult": 0.9},
-		"burnish_tool": "hammerstone", "burnish_leak_mult": 0.25,
+	"pottery": {
+		"tempers": [
+			{
+				"item": "grog",
+				"count": 1,
+				"flag": "temper_grog",
+				"crack_mult": 0.55,
+				"q_mult": 1.06
+			},
+			{
+				"item": "shell_grit",
+				"count": 1,
+				"flag": "temper_shell",
+				"crack_mult": 0.7,
+				"q_mult": 1.0
+			},
+			{
+				"item": "mussel_shell",
+				"count": 1,
+				"flag": "temper_shell",
+				"crack_mult": 0.7,
+				"q_mult": 1.0
+			},
+			{
+				"item": "sand",
+				"count": 1,
+				"flag": "temper_sand",
+				"crack_mult": 0.8,
+				"q_mult": 1.0
+			},
+			{
+				"item": "chaff",
+				"count": 2,
+				"flag": "temper_chaff",
+				"crack_mult": 0.88,
+				"q_mult": 0.95
+			},
+			{
+				"item": "straw",
+				"count": 2,
+				"flag": "temper_straw",
+				"crack_mult": 0.9,
+				"q_mult": 0.95
+			},
+			{
+				"item": "cut_grass",
+				"count": 2,
+				"flag": "temper_grass",
+				"crack_mult": 0.9,
+				"q_mult": 0.95
+			}
+		],
+		"untempered": {
+			"crack_mult": 2.0,
+			"q_mult": 0.9
+		},
+		"burnish_tool": "hammerstone",
+		"burnish_leak_mult": 0.25,
 		"_burnish_about": "Q240 (Block, 2026-12-18): both ways. The light burnish above happens on its own when the pot is finished with a hammerstone carried. The better one is a separate step: right-click the hammerstone (a smooth river cobble) onto unfired clay lying on the ground while it is leather-hard (dry between leather_min and leather_max), burnish_strokes times. Too wet and the stone smears it, too dry and it only scratches. A fine burnish (stack flag burnished_fine) seeps fine_leak_mult as much once fired and adds fine_q_mult to the fired quality.",
-		"leather_min": 0.3, "leather_max": 0.7, "burnish_strokes": 3, "fine_leak_mult": 0.08, "fine_q_mult": 1.05,
+		"leather_min": 0.3,
+		"leather_max": 0.7,
+		"burnish_strokes": 3,
+		"fine_leak_mult": 0.08,
+		"fine_q_mult": 1.05,
 		"_slump_about": "Q241 (Block, 2026-12-18): unfired clay left out in the rain or dropped in water slumps back into clay. Lying in water it slumps at once; out in the open, rain soaks it (stack 'soak', in game hours of rain, from Weather.dry_share) and at slump_rain_h it slumps; while dry it loses soak again at dry_soak_per_h. It gives back its clay (slump_clay share of the clay it was made with, at least 1).",
-		"slump_rain_h": 1.5, "dry_soak_per_h": 0.5, "slump_clay": 1.0,
+		"slump_rain_h": 1.5,
+		"dry_soak_per_h": 0.5,
+		"slump_clay": 1.0,
 		"_carried_soak_about": "Q444 (Block, 2026-12-18): unfired clay you carry slumps back into clay when you wade or swim into water at least carried_soak_m deep at your feet (deep enough to soak what you carry; first-draft number).",
 		"carried_soak_m": 1.0,
 		"_heat_about": "Q242 (Block, 2026-12-18): the fuel sets the heat. While it fires, each piece adds up the fire's heat level (its heat_v over fire.json ref_heat_value, up to max_level: the wood's species and dryness; charcoal is hottest). The mean level sets the result: below soft_below the pots come out soft-fired (soft_q_mult quality, seep soft_leak_mult as much, flag fire_soft); from hard_from up they come out hard-fired (hard_q_mult, hard_leak_mult, flag fire_hard). Block, question 443: softwoods pass, so seasoned spruce alone (about 0.76) fires hard; only green, damp or rotten wood fires soft.",
-		"heat": {"max_level": 1.6, "soft_below": 0.6, "soft_q_mult": 0.75, "soft_leak_mult": 2.5, "hard_from": 0.75, "hard_q_mult": 1.08, "hard_leak_mult": 0.6},
-		"fire_dry_m": 2.5, "fire_dry_mult": 3.0, "fire_stress_per_h": 0.05, "max_stress": 0.3,
-		"max_in_pit": 4, "fire_hours": 2.0, "embers_mult": 0.5, "cool_hours": 2.0,
-		"pack_item": "cut_grass", "pack_count": 2, "packed_mult": 0.6,
-		"crack_base": 0.12, "damp_crack": 0.9, "seam_crack": 0.06, "quality_cut": 0.3, "min_crack": 0.02, "max_crack": 0.97},
+		"heat": {
+			"max_level": 1.6,
+			"soft_below": 0.6,
+			"soft_q_mult": 0.75,
+			"soft_leak_mult": 2.5,
+			"hard_from": 0.75,
+			"hard_q_mult": 1.08,
+			"hard_leak_mult": 0.6
+		},
+		"fire_dry_m": 2.5,
+		"fire_dry_mult": 3.0,
+		"fire_stress_per_h": 0.05,
+		"max_stress": 0.3,
+		"max_in_pit": 4,
+		"fire_hours": 2.0,
+		"embers_mult": 0.5,
+		"cool_hours": 2.0,
+		"pack_item": "cut_grass",
+		"pack_count": 2,
+		"packed_mult": 0.6,
+		"crack_base": 0.12,
+		"damp_crack": 0.9,
+		"seam_crack": 0.06,
+		"quality_cut": 0.3,
+		"min_crack": 0.02,
+		"max_crack": 0.97
+	},
 	"_smoke_about": "Smoking (decided by Block: over a campfire, with racks and suitable fuel). A drying rack within radius_m of a fire burning or glowing (kindling, fuel or embers) smokes food that has smokes_into, in place of drying it, over the item's smoke_h game hours of smoke; it spoils at spoil_mult meanwhile. The smoked food's quality (its food value) comes from the fire's last wood group: wood_quality (resinous softwood gives bitter, sooty smoke).",
-	"smoke": {"radius_m": 1.6, "spoil_mult": 0.15, "wood_quality": {"hardwood": 100, "softwood": 75, "default": 80},
+	"smoke": {
+		"radius_m": 1.6,
+		"spoil_mult": 0.15,
+		"wood_quality": {
+			"hardwood": 100,
+			"softwood": 75,
+			"default": 80
+		},
 		"_smudge_about": "M4.1 grass uses (decided by Block): fresh (green) cut grass right-clicked onto a burning or glowing fire smoulders into a thick smudge for hours_per_grass game hours a bundle (up to max_h ahead). While it lasts, racks in that fire's smoke smoke rate_mult times faster, at least at quality (cool, clean smoke). Smudge smoke will keep biting insects off once they exist. First-draft numbers.",
-		"smudge": {"hours_per_grass": 0.5, "max_h": 4.0, "rate_mult": 1.5, "quality": 90}},
+		"smudge": {
+			"hours_per_grass": 0.5,
+			"max_h": 4.0,
+			"rate_mult": 1.5,
+			"quality": 90
+		}
+	},
 	"_spread_about": "Fire spread (asked for by Kyle, 2026-12-18; FireSpread). Only things listed here can ever burn (Kyle): tall grass stands, the block types in blocks (built pieces, thatch and bark roofs, bedding), woodpiles, standing trees and dropped items whose main material's category is in items.categories. A campfire in its pit never spreads (Kyle, question 521). Wind-blown embers (Block, question 1132; FireEmbers): in a wind of at least embers.min_wind strength, a burning tree, woodpile or built piece (embers.sources, its mult) throws embers per_hour x mult x (wind - min_wind) / (1 - min_wind) times a game hour; each lands min_m to max_m x wind downwind (up to side_frac of that to either side) and lights the flammable thing nearest where it lands, within land_m (not a tree), with chance its catch x the dryness there x catch_mult. Players within tell_m are told, at most once each tell_minutes. Grass fires and campfires never throw embers. A spot already burning (a wild fire: a fire entity with wild) can light a flammable thing within its reach_m, reached further downwind (downwind_reach share of the reach at full wind) and less upwind. Chance per game hour = base_per_hour x the source's mult x the target's catch x dryness x falloff by distance x (1 + wind_rate x downwind share x wind); checked every game minute with a seeded roll. Dryness: fixed_dryness in a fixed climate; otherwise the season's value x (1 - ground wetness), 0 while it rains or snow lies. A wild fire burns hours game hours (trees: tree.hours x radius / 0.3), then whatever it was is gone: grass is burned short and grows back regrow_mult times as long (faster; Kyle, question 522), and ground tilled there within ash_hours starts with fert like wood ash, built pieces and roof coverings burn away, a tree leaves a burned stump, a woodpile and dropped items are lost. Standing within hurt_m of a wild fire burns you (see _burns_about: the fuel rate, times its heat). A water container right-clicked onto a wild fire puts out every wild fire within douse_m for douse_l litres; rain puts them out as it does campfires. Laying a fire on a grass stand flattens it. Animals within animal_flee_m of a wild fire run from it (Kyle, question 523). max_burning caps how many spots burn at once (performance). First-draft numbers.",
 	"spread": {
-		"base_per_hour": 9.0, "wind_rate": 2.0, "downwind_reach": 1.5, "upwind_cut": 0.6, "max_burning": 300,
-		"fixed_dryness": 0.5, "season_dryness": {"spring": 0.6, "summer": 1.0, "autumn": 0.8, "winter": 0.3},
-		"hurt_m": 0.8, "douse_m": 1.2, "douse_l": 1.0,
-		"embers": {"sources": {"tree": 1.0, "woodpile": 0.6, "block": 0.5}, "min_wind": 0.4, "per_hour": 6.0,
-			"min_m": 3.0, "max_m": 12.0, "side_frac": 0.25, "land_m": 0.8, "catch_mult": 1.0, "tell_m": 40.0, "tell_minutes": 10},
-		"animal_flee_m": 18.0, "ground": {"regrow_mult": 0.5, "fert": 0.15, "ash_hours": 480.0},
-		"sources": {"grass": {"reach_m": 1.6, "mult": 1.0},
-			"block": {"reach_m": 1.8, "mult": 1.0}, "woodpile": {"reach_m": 1.8, "mult": 1.0},
-			"item": {"reach_m": 1.2, "mult": 0.5}, "tree": {"reach_m": 4.5, "mult": 0.7}},
-		"grass": {"catch": 0.9, "hours": 0.1, "heat": 0.5, "flame_m": 0.8},
+		"base_per_hour": 9.0,
+		"wind_rate": 2.0,
+		"downwind_reach": 1.5,
+		"upwind_cut": 0.6,
+		"max_burning": 300,
+		"fixed_dryness": 0.5,
+		"season_dryness": {
+			"spring": 0.6,
+			"summer": 1.0,
+			"autumn": 0.8,
+			"winter": 0.3
+		},
+		"hurt_m": 0.8,
+		"douse_m": 1.2,
+		"douse_l": 1.0,
+		"embers": {
+			"sources": {
+				"tree": 1.0,
+				"woodpile": 0.6,
+				"block": 0.5
+			},
+			"min_wind": 0.4,
+			"per_hour": 6.0,
+			"min_m": 3.0,
+			"max_m": 12.0,
+			"side_frac": 0.25,
+			"land_m": 0.8,
+			"catch_mult": 1.0,
+			"tell_m": 40.0,
+			"tell_minutes": 10
+		},
+		"animal_flee_m": 18.0,
+		"ground": {
+			"regrow_mult": 0.5,
+			"fert": 0.15,
+			"ash_hours": 480.0
+		},
+		"sources": {
+			"grass": {
+				"reach_m": 1.6,
+				"mult": 1.0
+			},
+			"block": {
+				"reach_m": 1.8,
+				"mult": 1.0
+			},
+			"woodpile": {
+				"reach_m": 1.8,
+				"mult": 1.0
+			},
+			"item": {
+				"reach_m": 1.2,
+				"mult": 0.5
+			},
+			"tree": {
+				"reach_m": 4.5,
+				"mult": 0.7
+			}
+		},
+		"grass": {
+			"catch": 0.9,
+			"hours": 0.1,
+			"heat": 0.5,
+			"flame_m": 0.8
+		},
 		"blocks": {
-			"leaf_bedding": {"catch": 0.9, "hours": 0.15}, "leaf_bed": {"catch": 0.9, "hours": 0.15}, "straw_bed": {"catch": 1.0, "hours": 0.15}, "woven_mat": {"catch": 0.7, "hours": 0.3},
-			"thatch_roof": {"catch": 1.0, "hours": 0.5}, "thatch_cap": {"catch": 1.0, "hours": 0.5},
-			"bark_roof": {"catch": 0.6, "hours": 0.6}, "bark_cap": {"catch": 0.6, "hours": 0.6},
-			"wattle_wall": {"catch": 0.5, "hours": 0.8}, "bark_wall": {"catch": 0.6, "hours": 0.7},
-			"hurdle_door": {"catch": 0.5, "hours": 0.7}, "pen_hurdle": {"catch": 0.5, "hours": 0.7},
-			"drive_fence": {"catch": 0.4, "hours": 0.8},
-			"plank_door": {"catch": 0.25, "hours": 1.5}, "plank_shutter": {"catch": 0.25, "hours": 1.2},
-			"post": {"catch": 0.15, "hours": 2.0}, "beam": {"catch": 0.15, "hours": 2.0}, "rafter": {"catch": 0.2, "hours": 1.5},
-			"bough_roof": {"catch": 0.7, "hours": 0.3}, "bough_cap": {"catch": 0.7, "hours": 0.3}, "brush_wall": {"catch": 0.7, "hours": 0.4},
-			"pole_post": {"catch": 0.2, "hours": 1.0}, "daubed_wall": {"catch": 0.1, "hours": 1.0},
-			"log_wall": {"catch": 0.12, "hours": 3.0}, "moss_packed_log_wall": {"catch": 0.1, "hours": 3.0}, "clay_packed_log_wall": {"catch": 0.08, "hours": 3.0}},
-		"woodpile": {"catch": 0.5, "green_catch": 0.1, "max_hours": 6.0},
-		"items": {"categories": ["wood", "fibre"], "catch": 0.6, "green_catch": 0.15, "hours": 0.2},
-		"tree": {"catch": 0.12, "hours": 1.5, "flame_m": 3.0,
-			"species": {"pine": 1.6, "spruce": 1.8, "birch": 1.1, "yew": 0.8, "oak": 0.5, "elm": 0.5, "beech": 0.5, "linden": 0.6}}
+			"leaf_bedding": {
+				"catch": 0.9,
+				"hours": 0.15
+			},
+			"leaf_bed": {
+				"catch": 0.9,
+				"hours": 0.15
+			},
+			"straw_bed": {
+				"catch": 1.0,
+				"hours": 0.15
+			},
+			"woven_mat": {
+				"catch": 0.7,
+				"hours": 0.3
+			},
+			"thatch_roof": {
+				"catch": 1.0,
+				"hours": 0.5
+			},
+			"thatch_cap": {
+				"catch": 1.0,
+				"hours": 0.5
+			},
+			"bark_roof": {
+				"catch": 0.6,
+				"hours": 0.6
+			},
+			"bark_cap": {
+				"catch": 0.6,
+				"hours": 0.6
+			},
+			"wattle_wall": {
+				"catch": 0.5,
+				"hours": 0.8
+			},
+			"bark_wall": {
+				"catch": 0.6,
+				"hours": 0.7
+			},
+			"hurdle_door": {
+				"catch": 0.5,
+				"hours": 0.7
+			},
+			"pen_hurdle": {
+				"catch": 0.5,
+				"hours": 0.7
+			},
+			"drive_fence": {
+				"catch": 0.4,
+				"hours": 0.8
+			},
+			"plank_door": {
+				"catch": 0.25,
+				"hours": 1.5
+			},
+			"plank_shutter": {
+				"catch": 0.25,
+				"hours": 1.2
+			},
+			"post": {
+				"catch": 0.15,
+				"hours": 2.0
+			},
+			"beam": {
+				"catch": 0.15,
+				"hours": 2.0
+			},
+			"rafter": {
+				"catch": 0.2,
+				"hours": 1.5
+			},
+			"bough_roof": {
+				"catch": 0.7,
+				"hours": 0.3
+			},
+			"bough_cap": {
+				"catch": 0.7,
+				"hours": 0.3
+			},
+			"brush_wall": {
+				"catch": 0.7,
+				"hours": 0.4
+			},
+			"pole_post": {
+				"catch": 0.2,
+				"hours": 1.0
+			},
+			"daubed_wall": {
+				"catch": 0.1,
+				"hours": 1.0
+			},
+			"log_wall": {
+				"catch": 0.12,
+				"hours": 3.0
+			},
+			"moss_packed_log_wall": {
+				"catch": 0.1,
+				"hours": 3.0
+			},
+			"clay_packed_log_wall": {
+				"catch": 0.08,
+				"hours": 3.0
+			}
+		},
+		"woodpile": {
+			"catch": 0.5,
+			"green_catch": 0.1,
+			"max_hours": 6.0
+		},
+		"items": {
+			"categories": [
+				"wood",
+				"fibre"
+			],
+			"catch": 0.6,
+			"green_catch": 0.15,
+			"hours": 0.2
+		},
+		"tree": {
+			"catch": 0.12,
+			"hours": 1.5,
+			"flame_m": 3.0,
+			"species": {
+				"pine": 1.6,
+				"spruce": 1.8,
+				"birch": 1.1,
+				"yew": 0.8,
+				"oak": 0.5,
+				"elm": 0.5,
+				"beech": 0.5,
+				"linden": 0.6,
+				"alder": 0.6
+			}
+		}
 	}
 }

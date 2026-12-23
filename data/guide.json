@@ -663,6 +663,17 @@
 					]
 				},
 				{
+					"id": "floodplains",
+					"title": "River floodplains",
+					"text": [
+						"Away from the land where you start, the big rivers wander across wide, flat valley floors: floodplains, laid down by the river's floods over thousands of years. The ground lies just above the water, open meadow with a fringe of trees along the river.",
+						"[b]Deep silt.[/b] A floodplain's soil is alluvial silt many blocks deep, the richest ground there is: a field tilled on it starts with more nutrients and holds its water better (see {entry:farming|fields and crops}). Its banks are often clay, for {entry:pottery|pottery}.",
+						"[b]Oxbow ponds.[/b] Old loops the river cut off as it changed course lie on the plain as long, curved ponds at the river's own level. Their still water is like any pond's: boil it before drinking.",
+						"[b]Alder carr.[/b] Black alder grows thickly along the water, with dark, fissured bark and a narrow crown of round, dark leaves; several stems often rise from one old stump. Its wood is soft and easy to work, turns orange where it is cut and makes good charcoal.",
+						"[b]Meadowsweet.[/b] On the open flood meadows grows meadowsweet, tall, with red-tinged stems and frothy cream flowers in summer. Press E on a patch for {item:meadowsweet_tops}: chewed, they ease aches like willow bark, and boiled into {item:meadowsweet_tea} they ease them longer."
+					]
+				},
+				{
 					"id": "panning",
 					"title": "Panning for copper",
 					"text": [
@@ -1901,6 +1912,8 @@
 		"sandstone_slab": "Flat slabs of fine sandstone lying on the gravel bars at the river fords, or now and then split whole from sandstone rock you break. Set one down and grind axe and adze heads on it.",
 		"yarrow_leaves": "Picked with E from yarrow, the feathery plants with flat white flower heads on open meadow.",
 		"plantain_leaves": "Picked with E from plantain weed, the low rosettes of broad ribbed leaves on damp grass near the water.",
+		"meadowsweet_tops": "Picked with E from meadowsweet, the tall cream-flowered herb of the flood meadows along the big rivers (see {entry:floodplains|river floodplains}). Chewed, they ease aches for a while.",
+		"meadowsweet_tea": "Boil {item:meadowsweet_tops} in a pot or tub of water on the embers (or with hot stones) for about ten game minutes, then take the tea out with E.",
 		"willow_tea": "Boil willow bark in a pot or tub of water on the embers (or with hot stones) for about ten game minutes, then take the tea out with E.",
 		"willow_bark": "Comes with the poles and willow rods when you cut a willow at the water's edge.",
 		"mullein_leaves": "Picked with E from great mullein, the woolly grey-green rosettes on open meadow. Rubbed into a nest, they make tinder.",

@@ -14,6 +14,7 @@ const BIOME_NAMES := {
 	"conifer_hills": "Conifer hills",
 	"moor": "Granite moor",
 	"wildwood": "Beech and linden wildwood",
+	"floodplain": "River floodplain",
 }
 ## Region names by latitude (degrees north of the start band): the first
 ## band whose `min_deg` the latitude reaches, from data/climate.json
@@ -31,6 +32,8 @@ static func region_name(lat: float) -> String:
 static func report(a: GameAuthority, pid: int) -> Dictionary:
 	var pos: Vector3 = a.players[pid]["pos"]
 	var biome := WorldGenerator.new(a.world, a.world.world_seed).biome_at(pos.x, pos.z)
+	if WorldGenerator.on_floodplain(a.world, floori(pos.x), floori(pos.z)):
+		biome = "floodplain"
 	var h := a.clock.hour_of_day()
 	var st := Shelters.evaluate(a.world, pos, true)
 	var lat := Climate.latitude_at(a.world, pos)
