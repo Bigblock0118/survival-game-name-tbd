@@ -41,7 +41,18 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 			b.acts.append(["E", "Pull the grass by hand (%d cut grass)" % n_grass, true])
 		else:
 			b.acts.append(["E", "Pull the grass: still growing back (%d%%)" % roundi(grass_g * 100.0), false])
-	if ToolDefs.can_cut(tool, bm):
+	if Salt.is_crust(m):
+		var key := Salt.scrape_key(c.world, mc)
+		if key != "":
+			var wait := Salt.scrape_wait(c.authority, key)
+			var ready := wait <= 0.0 and Salt.can_scrape(tool)
+			var msg := "Scrape one portion of salt" if ready else ("Crust replenishes in %d game hours" % ceili(wait) if wait > 0.0 else "Scraping salt needs a sharp flake or knife")
+			b.acts.append(["Hold LMB", msg, ready])
+		elif Salt.can_scrape(tool):
+			b.acts.append(["Hold LMB", "No salt spring feeding this crust", false])
+	if Salt.is_crust(m) and Salt.can_scrape(tool):
+		pass   # scraping, not digging, with a flake or knife
+	elif ToolDefs.can_cut(tool, bm):
 		var n := ToolDefs.cut_swings(tool, bm)
 		var secs: float = n * ToolDefs.swing_time(tool, bm, true, c.tool_q)
 		b.title = VoxelDefs.material_name(bm)
