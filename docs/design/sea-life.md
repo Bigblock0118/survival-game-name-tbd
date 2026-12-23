@@ -1,0 +1,38 @@
+# Sea life (current design)
+
+Asked for by Kyle (2026-12-23): fish for the sea, crabs and lobsters, edible seaweed, plants that aren't food, and fish that school in real life swimming in schools.
+Kyle chose the recommended list ("all recommended", 2026-12-23); mackerel, an optional extra, was left out.
+This is how it works now, a first draft built on the sea (`docs/design/sea.md`).
+When a branch changes this system, it updates this file in the same pull request.
+
+## Fish and shellfish
+
+- Five sea species in `data/animals.json`: cod, herring, flounder, edible crab and lobster, all habitat `water`.
+- `waters` says which water a fish lives in: `fresh` (lakes, rivers, streams; the default), `sea` (out at sea, `Sea.at`) or `both` (the eel).
+  `Animals.in_waters` checks it for spawning (`Animals.habitat_spot`) and for trap catches (`Traps.lives_here`), so trout, pike and perch no longer spawn or bite in the sea, and the sea kinds only there.
+- `bottom` species (flounder, crabs, lobster) rest a hand above the bed (`Animals.bed_spot`) and follow it up and down as they move (`Animals._step_spot`), instead of keeping one depth.
+- `spawn_chance` is the share of spawn attempts that go ahead: the edible crab 0.5, the lobster 0.25, so a lobster is a rare find.
+- Herring come in schools of 10 to 14 (`group`); a species' `school` {`herd_m`, `spread_m`} overrides the herd numbers (`AnimalGroups.herd_num`), so a school keeps within 2.5 m of its leader where a deer herd keeps within 7 m, and bolts together like a herd.
+  Cod come in twos and threes; flounder, crabs and lobster alone.
+- Catching: the fish spear and harpoon as for any fish; hook and gorge lines catch cod and flounder; a net catches herring and flounder; the basket fish trap set in the sea catches edible crab, lobster and flounder (all scaled by the fish stock, which now includes the sea kinds).
+- Butchery: cod gives 3 raw fish, fat, a bone and skins; herring 1 raw fish; flounder 1 raw fish and a skin; an edible crab is cracked into 3 raw crab, a lobster into 2 raw lobster.
+  Raw crab and lobster carry the raw shellfish risk (`raw_risk`, `FoodPoisoning`) and roast or boil.
+- Models in `AnimalModels` (`_cod`, `_herring`, `_flounder`, `_crab`, `_lobster`) with coats made by `tools/items/sea_life_art.py`; crabs and the lobster scuttle with the rig's `crab` gait, and their carcasses lie flat (`LIE_FLAT`).
+
+## Seaweed and shore plants
+
+- Six patch species in `data/plants.json`, placed along every sea coast by `GenPlacement._place_sea` on three new `where`s (`SEA_WHERE`: metres out from the shore, depth over the bed, the bed it needs):
+  - `sea_edge` (the first 5 m out, 0.4 to 1.1 m deep): bladderwrack and shore crabs under the weed.
+  - `sea_sand` (sandy bed, up to 2.6 m deep, within 90 m): eelgrass meadows and sea lettuce.
+  - `sea_gravel` (gravel bed, 0.9 to 6 m deep, within 200 m): kelp beds and dulse.
+- E gathers them like any patch; they grow back after `regrow_days`.
+- Dulse (dries on the rack), sea lettuce and kelp (dries on the rack) are food with greens; shore crabs give raw crab.
+- Not food (Kyle, 2026-12-23: "lets add unedible plants as well"): eelgrass makes bedding (`eelgrass_bedding`, giving straw bedding) and thatch bundles (`thatch_bundle_eelgrass`) like straw and lines storage pits; bladderwrack and kelp are fertilisers for tilled plots (`data/soil.json`, potassium-rich) and go on the compost.
+- Near models (voxel, `assets/models/voxel_plants.json`) and far sprites come from `tools/items/sea_life_art.py` and `tools/plants/far_sprites.py`; item ground models are in `assets/models/voxel_items_sea.json`.
+
+## Not built
+
+- Mackerel; tides and low-tide gathering (questions 2505 and 2456); a crab creel of its own (the basket fish trap does the job); seals, mussels, oysters, limpets and cockles, which Block's shore biomes plan keeps for the rocky shore and salt marsh (`docs/roadmap/biomes.md`); underwater looks of their own.
+- Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`.
+
+Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 50.

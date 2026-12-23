@@ -36,7 +36,11 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Its numbers are drafts with open questions: how common and how near (2453), how salty (2454), freezing (2455).
 2. **More lakes drain (needs question 2451).** The drainage potential falls toward the coast, so most chains end in the sea.
 3. **Tides (Kyle, question 2505; question 2456).**
-4. **Later:** sea fish and shore food, waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
+4. **Sea life (asked for by Kyle, 2026-12-23): first draft on branch `claude/project-thread-s8p6ip`, built on stage 1.**
+   Kyle asked for sea fish, crabs and lobsters, edible seaweed, plants that aren't food, and fish that school swimming in schools, and chose the recommended list ("all recommended"): cod, herring in schools, flounder, shore crabs, edible crab and lobster, dulse, sea lettuce and kelp, with eelgrass and bladderwrack as the plants that aren't food.
+   How it works is in `docs/design/sea-life.md`; open questions 3040 to 3043 in `docs/questions/q3040-sea-life.md` (how common, a creel of its own, mackerel, seals and shellfish beds left to Block's shore biomes).
+   Next step: Kyle looks at the model pictures, then a draft pull request for Block.
+5. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 

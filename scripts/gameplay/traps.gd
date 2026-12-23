@@ -183,7 +183,9 @@ static func pit_refuse(a: GameAuthority, mc: Vector3i, depth: float) -> String:
 ## Does this species live where the trap is set?
 static func lives_here(a: GameAuthority, species: String, pos: Vector3) -> bool:
 	var hab: String = Animals.spec(species)["habitat"]
-	if hab == "water" or hab == "any":
+	if hab == "water":
+		return Animals.in_waters(a, species, pos.x, pos.z)   # sea kinds in a trap set at sea only
+	if hab == "any":
 		return true
 	var trees := a.entities.near(pos, 6.0, "tree").size()
 	if hab == "open":

@@ -597,7 +597,12 @@ static func auto(name: String) -> String:
 					note = "; turns on you if hurt or crowded"
 				elif sp == "wolf":
 					note = "; some nights, hunts you"
-				lines.append("  •  [b]%s[/b]: %s, active %s%s" % [s.get("name", sp), HABITAT_NAMES.get(str(s.get("habitat", "")), str(s.get("habitat", ""))), when, note])
+				var hab_name: String = HABITAT_NAMES.get(str(s.get("habitat", "")), str(s.get("habitat", "")))
+				if str(s.get("waters", "fresh")) == "sea":
+					hab_name = "the sea" + (", on the bed" if bool(s.get("bottom", false)) else "")
+				elif str(s.get("waters", "fresh")) == "both":
+					hab_name += " and the sea"
+				lines.append("  •  [b]%s[/b]: %s, active %s%s" % [s.get("name", sp), hab_name, when, note])
 		"traps":
 			var tc: Dictionary = Animals.cfg("traps")
 			for kind in tc:
@@ -656,7 +661,7 @@ static func auto(name: String) -> String:
 
 const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and river shallows", "under_oak": "under oaks", "under_birch": "under birches",
 	"outcrop_edge": "around the foot of limestone outcrops", "meadow": "open meadows", "forest": "in the forest", "bank": "on river and stream banks",
-	"marsh": "around ponds"}
+	"marsh": "around ponds", "sea_edge": "at the sea's edge", "sea_sand": "on sandy sea shallows", "sea_gravel": "on gravel out in the sea"}
 const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",
 	"hills": "the hills", "any": "anywhere"}
 

@@ -25,7 +25,13 @@ const PIX_MEAN := 0.87
 ## shows a surface about this much brighter, so tints are scaled by it.
 const SEEN := 0.66
 const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "duck", "goose", "beaver",
-	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep", "badger", "bear"]
+	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep", "badger", "bear",
+	"cod", "herring", "flounder", "edible_crab", "lobster"]
+## Drawn centred on y 0 at their swimming depth (or a hand over the sea bed:
+## bottom species), like the fish; the crabs, lobster and flounder lie flat
+## as carcasses instead of on their side.
+const SWIMMERS := ["trout", "pike", "perch", "eel", "cod", "herring", "flounder", "edible_crab", "lobster"]
+const LIE_FLAT := ["flounder", "edible_crab", "lobster"]
 
 ## Per species: the size of one coat pixel in metres (bigger animals have
 ## bigger pixels, like the reference models), the flat colour shown when the
@@ -74,6 +80,21 @@ const LOOK := {
 		"pale": Color(0.93, 0.92, 0.88), "dark": Color(0.09, 0.08, 0.08)},
 	"bear": {"px": 0.05, "flat": Color(0.36, 0.25, 0.16),
 		"pale": Color(0.6, 0.46, 0.32), "dark": Color(0.16, 0.11, 0.08)},
+	# Sea life (asked for by Kyle, 2026-12-23): cod (olive-brown, speckled,
+	# a pale lateral line and white belly), herring (blue-green back, silver
+	# sides), flounder (mottled brown on top), the edible crab (red-brown
+	# "pie crust" shell, black-tipped claws) and the lobster (blue-black,
+	# rust-red antennae, cream underside).
+	"cod": {"px": 0.014, "flat": Color(0.52, 0.48, 0.32),
+		"pale": Color(0.88, 0.86, 0.76), "dark": Color(0.34, 0.32, 0.2)},
+	"herring": {"px": 0.006, "flat": Color(0.72, 0.76, 0.78),
+		"pale": Color(0.9, 0.92, 0.92), "dark": Color(0.2, 0.32, 0.38)},
+	"flounder": {"px": 0.008, "flat": Color(0.5, 0.44, 0.32),
+		"pale": Color(0.9, 0.88, 0.82), "dark": Color(0.32, 0.27, 0.18), "spot": Color(0.72, 0.42, 0.18)},
+	"edible_crab": {"px": 0.006, "flat": Color(0.68, 0.4, 0.24),
+		"pale": Color(0.9, 0.78, 0.58), "dark": Color(0.08, 0.07, 0.06)},
+	"lobster": {"px": 0.008, "flat": Color(0.14, 0.18, 0.32),
+		"pale": Color(0.78, 0.7, 0.5), "dark": Color(0.06, 0.08, 0.14), "red": Color(0.62, 0.26, 0.12)},
 }
 const EYE := Color(0.05, 0.04, 0.03)
 const NOSE := Color(0.1, 0.09, 0.08)
@@ -161,6 +182,16 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_badger(body, ctx, rig)
 		"bear":
 			_bear(body, ctx, rig)
+		"cod":
+			_cod(body, ctx, rig)
+		"herring":
+			_herring(body, ctx, rig)
+		"flounder":
+			_flounder(body, ctx, rig)
+		"edible_crab":
+			_crab(body, ctx, rig)
+		"lobster":
+			_lobster(body, ctx, rig)
 	if dead:
 		_lay_down(body, sp, ctx)
 		root.scale = Vector3.ONE * Husbandry.scale_of(e)   # as the live one was drawn
@@ -175,12 +206,17 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"duck": Vector3(0.25, 0.35, 0.5), "goose": Vector3(0.35, 0.65, 0.8), "beaver": Vector3(0.35, 0.35, 0.9),
 		"red_deer": Vector3(0.5, 1.3, 1.9), "roe_deer": Vector3(0.3, 0.8, 1.1), "boar": Vector3(0.5, 0.9, 1.4),
 		"fox": Vector3(0.2, 0.4, 0.7), "goat": Vector3(0.3, 0.8, 1.0), "sheep": Vector3(0.36, 0.8, 1.0),
-		"badger": Vector3(0.3, 0.32, 0.75), "bear": Vector3(0.8, 1.1, 1.8)}[sp]
+		"badger": Vector3(0.3, 0.32, 0.75), "bear": Vector3(0.8, 1.1, 1.8),
+		"cod": Vector3(0.12, 0.16, 0.7), "herring": Vector3(0.035, 0.06, 0.28), "flounder": Vector3(0.22, 0.03, 0.34),
+		"edible_crab": Vector3(0.22, 0.08, 0.16), "lobster": Vector3(0.12, 0.08, 0.42)}[sp]
 	if bool(ctx["young"]) and sp in ["duck", "goose"]:
 		var k := 1.4 if sp == "goose" else 1.0   # the duckling or gosling (_chick)
 		size = Vector3(0.16, 0.3, 0.2) * k
 	var sc := Vector3(0.85, 0.85, 1.0) if bool(ctx["gutted"]) else Vector3.ONE
-	var centre_y := 0.0 if sp in ["trout", "pike", "perch", "eel"] else size.y * 0.5
+	if sp in LIE_FLAT:
+		body.transform = Transform3D(Basis.from_scale(sc), Vector3(0.0, size.y * 0.5, 0.0))   # flat on the ground, the right way up
+		return
+	var centre_y := 0.0 if sp in SWIMMERS else size.y * 0.5
 	var b := Basis(Vector3.BACK, PI * 0.5) * Basis.from_scale(sc)
 	# Rotating about Z puts the old +Y along -X: shift the body's middle back
 	# over the entity position and rest its side on the ground.
@@ -648,6 +684,149 @@ static func _eel(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 	_box_eyes(head, 0.02, 0.008, 0.005, 0.009)
 	if rig != null:
 		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Cod (sea life, Kyle, 2026-12-23): a long heavy body, speckled olive-brown
+## above, a pale lateral line and white belly, a chin barbel, three dorsal
+## fins and two anal fins, a square tail.
+static func _cod(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var fin := _coat(ctx, Color(0.86, 0.84, 0.8))
+	var pale := _m(ctx, "pale")
+	box(b, Vector3(0, 0.0, 0.03), Vector3(0.11, 0.15, 0.36), fur)
+	box(b, Vector3(0, -0.062, 0.04), Vector3(0.102, 0.028, 0.34), pale)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.0555 * s, 0.022, 0.03), Vector3(0.002, 0.007, 0.34), pale)
+	box(b, Vector3(0, -0.005, 0.25), Vector3(0.1, 0.13, 0.1), fur)
+	box(b, Vector3(0, -0.02, 0.315), Vector3(0.08, 0.085, 0.04), fur)
+	box(b, Vector3(0, -0.05, 0.3365), Vector3(0.05, 0.006, 0.003), _flat(EYE))
+	box(b, Vector3(0, -0.08, 0.295), Vector3(0.007, 0.03, 0.007), pale)
+	_box_eyes(b, 0.05, 0.025, 0.275, 0.018)
+	for z: float in [0.13, 0.01, -0.1]:
+		box(b, Vector3(0, 0.09, z), Vector3(0.008, 0.035, 0.08), fin)
+	for z: float in [0.0, -0.1]:
+		box(b, Vector3(0, -0.085, z), Vector3(0.008, 0.03, 0.08), fin)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.062 * s, -0.025, 0.17), Vector3(0.04, 0.008, 0.05), fin, Vector3(0, 0, 0.4 * s))
+	var tail := _pivot(b, Vector3(0, 0, -0.15), "Tail")
+	box(tail, Vector3(0, 0.0, -0.06), Vector3(0.06, 0.09, 0.12), fur)
+	box(tail, Vector3(0, 0.0, -0.14), Vector3(0.01, 0.15, 0.05), fin)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Herring: small and slim, a blue-green back over silver sides, one dorsal
+## fin and a forked tail. Few boxes: they come in schools.
+static func _herring(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var dark := _m(ctx, "dark")
+	box(b, Vector3(0, 0.0, 0.02), Vector3(0.034, 0.058, 0.16), fur)
+	box(b, Vector3(0, 0.024, 0.02), Vector3(0.036, 0.014, 0.16), dark)
+	box(b, Vector3(0, -0.004, 0.115), Vector3(0.03, 0.046, 0.04), fur)
+	_box_eyes(b, 0.016, 0.004, 0.12, 0.01)
+	box(b, Vector3(0, 0.04, 0.025), Vector3(0.004, 0.02, 0.035), dark)
+	var tail := _pivot(b, Vector3(0, 0, -0.06), "Tail")
+	box(tail, Vector3(0, 0.0, -0.025), Vector3(0.02, 0.03, 0.05), fur)
+	for s: float in [-1.0, 1.0]:
+		box(tail, Vector3(0, 0.016 * s, -0.062), Vector3(0.004, 0.024, 0.026), dark, Vector3(0.45 * s, 0, 0))
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Flounder: a flatfish lying on the bed, mottled brown on top with a few
+## orange spots, a fringe of fin all round, both eyes on its upper side.
+static func _flounder(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var fin := _coat(ctx, Color(0.8, 0.78, 0.74))
+	var spot := _m(ctx, "spot")
+	box(b, Vector3(0, 0.0, 0.01), Vector3(0.15, 0.03, 0.24), fur)
+	box(b, Vector3(0, 0.0, 0.01), Vector3(0.19, 0.026, 0.17), fur)
+	box(b, Vector3(0, -0.004, 0.01), Vector3(0.22, 0.012, 0.2), fin)
+	box(b, Vector3(0, -0.004, 0.01), Vector3(0.17, 0.012, 0.27), fin)
+	for p: Vector2 in [Vector2(0.04, 0.03), Vector2(-0.05, -0.02), Vector2(0.03, -0.06), Vector2(-0.02, 0.07), Vector2(0.06, -0.01)]:
+		box(b, Vector3(p.x, 0.0155, p.y), Vector3(0.016, 0.002, 0.016), spot)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.012 * s + 0.01, 0.019, 0.105), Vector3(0.01, 0.01, 0.01), _flat(EYE, true))
+	var tail := _pivot(b, Vector3(0, 0, -0.11), "Tail")
+	box(tail, Vector3(0, 0.0, -0.025), Vector3(0.04, 0.02, 0.05), fur)
+	box(tail, Vector3(0, -0.002, -0.06), Vector3(0.09, 0.01, 0.035), fin)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Edible crab: a broad red-brown shell with a pale "pie crust" rim, four
+## legs a side and two heavy claws tipped black, walking on the sea bed.
+static func _crab(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	box(b, Vector3(0, -0.014, 0.0), Vector3(0.21, 0.014, 0.135), pale)
+	box(b, Vector3(0, 0.005, 0.0), Vector3(0.2, 0.04, 0.12), fur)
+	box(b, Vector3(0, 0.005, 0.0), Vector3(0.16, 0.04, 0.15), fur)
+	box(b, Vector3(0, 0.03, 0.0), Vector3(0.14, 0.014, 0.1), fur)
+	_box_eyes(b, 0.018, 0.02, 0.075, 0.008)
+	var legs: Array[Node3D] = []
+	var phases: Array[float] = []
+	for s: float in [-1.0, 1.0]:
+		for i in 4:
+			var z := 0.03 - i * 0.025
+			var leg := _pivot(b, Vector3(0.085 * s, -0.01, z), "Leg%d%s" % [i, "L" if s < 0.0 else "R"])
+			box(leg, Vector3(0.035 * s, -0.008, -0.004 * i), Vector3(0.07, 0.012, 0.014), fur, Vector3(0, 0.25 * s * (i - 1.5), -0.45 * s))
+			box(leg, Vector3(0.074 * s, -0.03, -0.006 * i), Vector3(0.012, 0.03, 0.012), pale)
+			legs.append(leg)
+			phases.append(PI * float((i + (0 if s < 0.0 else 1)) % 2))
+	var claws := _pivot(b, Vector3(0, -0.005, 0.07), "Head")
+	for s: float in [-1.0, 1.0]:
+		box(claws, Vector3(0.05 * s, 0.0, 0.02), Vector3(0.03, 0.024, 0.045), fur, Vector3(0, -0.4 * s, 0))
+		box(claws, Vector3(0.055 * s, 0.002, 0.06), Vector3(0.05, 0.034, 0.05), fur)
+		box(claws, Vector3(0.055 * s, 0.002, 0.092), Vector3(0.034, 0.02, 0.016), dark)
+	var tail := _pivot(b, Vector3(0, -0.022, -0.04), "Tail")
+	box(tail, Vector3(0, 0.0, 0.0), Vector3(0.07, 0.008, 0.05), pale)
+	_legs(rig, legs, phases, 0.12, "crab")
+	if rig != null:
+		rig.head = claws
+		rig.tail = tail
+
+
+## Lobster: blue-black, a jointed tail ending in a fan, two big claws (one
+## heavier, the crusher), long rust-red feelers and four small legs a side.
+static func _lobster(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var red := _m(ctx, "red")
+	box(b, Vector3(0, 0.0, 0.04), Vector3(0.075, 0.07, 0.14), fur)
+	box(b, Vector3(0, -0.03, 0.04), Vector3(0.07, 0.012, 0.13), pale)
+	box(b, Vector3(0, 0.005, 0.125), Vector3(0.04, 0.04, 0.04), fur)
+	_box_eyes(b, 0.016, 0.022, 0.13, 0.008)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.012 * s, 0.02, 0.24), Vector3(0.004, 0.004, 0.2), red, Vector3(0, 0.12 * s, 0))
+	var legs: Array[Node3D] = []
+	var phases: Array[float] = []
+	for s: float in [-1.0, 1.0]:
+		for i in 4:
+			var leg := _pivot(b, Vector3(0.035 * s, -0.025, 0.07 - i * 0.03), "Leg%d%s" % [i, "L" if s < 0.0 else "R"])
+			box(leg, Vector3(0.025 * s, -0.012, 0.0), Vector3(0.05, 0.008, 0.008), red, Vector3(0, 0, -0.5 * s))
+			legs.append(leg)
+			phases.append(PI * float((i + (0 if s < 0.0 else 1)) % 2))
+	var claws := _pivot(b, Vector3(0, -0.005, 0.12), "Head")
+	for s: float in [-1.0, 1.0]:
+		var k := 1.2 if s > 0.0 else 0.95   # the crusher claw is the heavier one
+		box(claws, Vector3(0.045 * s, 0.0, 0.04), Vector3(0.022, 0.022, 0.07), fur, Vector3(0, -0.35 * s, 0))
+		box(claws, Vector3(0.07 * s, 0.0, 0.12), Vector3(0.045 * k, 0.03 * k, 0.09 * k), fur)
+		box(claws, Vector3(0.07 * s, 0.0, 0.175), Vector3(0.02, 0.016, 0.03), red)
+	var tail := _pivot(b, Vector3(0, -0.005, -0.03), "Tail")
+	for i in 4:
+		var w := 0.068 - i * 0.008
+		box(tail, Vector3(0, 0.0, -0.025 - i * 0.04), Vector3(w, 0.05 - i * 0.004, 0.04), fur)
+		box(tail, Vector3(0, -0.026 + i * 0.002, -0.025 - i * 0.04), Vector3(w - 0.006, 0.006, 0.036), pale)
+	box(tail, Vector3(0, -0.01, -0.19), Vector3(0.09, 0.008, 0.04), fur)
+	_legs(rig, legs, phases, 0.1, "crab")
+	if rig != null:
+		rig.head = claws
 		rig.tail = tail
 
 
