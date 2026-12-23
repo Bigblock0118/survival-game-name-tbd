@@ -193,7 +193,9 @@ static func tool_word(r: Dictionary) -> String:
 		"crush":
 			return "a stone maul or hammerstone"
 		"hammer":
-			return "a hammerstone"
+			return "a hammerstone or metal hammer"
+		"forge":
+			return "a metal hammer"
 	return "your hands"
 
 

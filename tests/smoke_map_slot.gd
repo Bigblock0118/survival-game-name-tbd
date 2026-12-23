@@ -60,7 +60,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(r.get("ok", false) and inv["map"][0] == null and t._addr_of("map_slab").begins_with("hotbar"), "shift-click takes the map out of the slot")
 	r = a.request_quick_move(1, t._addr_of("map_bark"))
 	t.check(r.get("ok", false) and inv["map"][0] != null and str(inv["map"][0]["item"]) == "map_bark", "shift-click on a minimap map puts it in the empty map slot")
-	t.check(ReplicaAuthority.args_ok("request_move", [Inventory.MAP_SLOT, "hotbar:0", -1]) and ReplicaAuthority.args_ok("request_quick_move", [Inventory.MAP_SLOT]),
+	t.check(ReplicaAuthority.args_ok("request_move", [Inventory.MAP_SLOT, "hotbar:0", -1, Storage.move_selection(a, 1, Inventory.MAP_SLOT, "hotbar:0")]) and ReplicaAuthority.args_ok("request_quick_move", [Inventory.MAP_SLOT, Storage.move_selection(a, 1, Inventory.MAP_SLOT)]),
 		"co-op clients move maps in and out of the slot through the forwarded moves")
 
 	# --- signs and touch-ups work on the map in the slot

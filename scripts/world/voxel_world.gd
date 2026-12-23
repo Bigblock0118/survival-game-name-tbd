@@ -79,6 +79,8 @@ const GEN_STAMP_UP := 8
 var _async_fill := {}
 var _async_jobs: Array = []
 const CARVE_BUDGET_US := 2000   # time a frame spends looking for a carving's rock face (_carve_next)
+const REGION_LATER_M := 100000.0   # added to the order of a queued region no player's way comes within `need` of
+const REGION_WAY_STEP_M := 64.0   # queue_regions_near looks along a moving player's way in steps of this
 const KEEP_M := 384.0
 var keep_m := KEEP_M
 var _air := PackedByteArray()            # shared by every chunk not generated yet
@@ -940,23 +942,43 @@ func ensure_regions_near(points: Array, reach: float, threaded := true) -> int:
 ## respawn at a far camp, an F6 jump) the regions queued round the old place
 ## used to be made first, and the land ahead of the player was then made at
 ## once, a freeze of 6 to 14 s a region. Returns how many regions joined.
-func queue_regions_near(points: Array, reach: float) -> int:
+## `ahead` gives each player's point some seconds on at the speed they are
+## moving (GameAuthority.region_ahead): flying at 14 to 35 m/s reached land
+## before its region was begun, and it was then made in one frame (Kyle,
+## 2026-12-23).
+func queue_regions_near(points: Array, reach: float, ahead: Array = [], need: float = 0.0) -> int:
 	if gen == null:
 		return 0
 	var R := float(WorldGenerator.REGION)
-	var near: Dictionary = {}   # region -> metres to the nearest player
-	for p in points:
-		var v: Vector3 = p
-		for rz in range(floori((v.z - reach) / R), floori((v.z + reach) / R) + 1):
-			for rx in range(floori((v.x - reach) / R), floori((v.x + reach) / R) + 1):
-				var r := Vector2i(rx, rz)
-				if not gen.region_in_map(r) or gen.is_built(r):
-					continue
-				var dx := maxf(0.0, maxf(rx * R - v.x, v.x - (rx + 1) * R))
-				var dz := maxf(0.0, maxf(rz * R - v.z, v.z - (rz + 1) * R))
-				var d := sqrt(dx * dx + dz * dz)
-				if d <= reach and d < float(near.get(r, INF)):
-					near[r] = d
+	var near: Dictionary = {}   # region -> metres a player goes before it is needed
+	for i in points.size():
+		var v: Vector3 = points[i]
+		# Along the way from the player to where they are heading (`ahead`,
+		# a point per player; the player's own place when standing), a
+		# region within reach of the way joins. First come the regions the
+		# player gets within `need` of, soonest first (those would be made
+		# at once), then the rest by how far they are.
+		var to := v
+		if i < ahead.size():
+			to = ahead[i]
+		var way := Vector2(to.x - v.x, to.z - v.z)
+		var steps := ceili(way.length() / REGION_WAY_STEP_M)
+		for k in steps + 1:
+			var s := Vector2(v.x, v.z) + (way * (float(k) / float(steps)) if steps > 0 else Vector2.ZERO)
+			var gone := way.length() * float(k) / float(maxi(1, steps))
+			for rz in range(floori((s.y - reach) / R), floori((s.y + reach) / R) + 1):
+				for rx in range(floori((s.x - reach) / R), floori((s.x + reach) / R) + 1):
+					var r := Vector2i(rx, rz)
+					if not gen.region_in_map(r) or gen.is_built(r):
+						continue
+					var dx := maxf(0.0, maxf(rx * R - s.x, s.x - (rx + 1) * R))
+					var dz := maxf(0.0, maxf(rz * R - s.y, s.y - (rz + 1) * R))
+					var d := sqrt(dx * dx + dz * dz)
+					if d > reach:
+						continue
+					var key := gone + d * 0.001 if d <= need else REGION_LATER_M + gone + d
+					if key < float(near.get(r, INF)):
+						near[r] = key
 	var found: Array = []
 	var joined := 0
 	for r in near:

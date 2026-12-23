@@ -180,6 +180,21 @@ func _run() -> void:
 			stick_addr = a2
 	print("stick to hotbar:4: ", main.authority.request_move(1, stick_addr, "hotbar:4").get("ok", false))
 	player.select_slot(4)
+	# The aim reaches through water to a plant in it (Kyle, 2026-12-23), but
+	# not past the bed, and not with a water container in hand.
+	var plants: Array = main.entities.typed("plant")
+	if not plants.is_empty():
+		var pid_e: int = plants[0]["id"]
+		var bed := {"hit": true, "distance": 3.0}
+		_expect(player._reach_under_water({"id": pid_e, "distance": 2.0}, bed),
+			"a plant in the water, nearer than the bed, is aimed at through the surface")
+		_expect(not player._reach_under_water({"id": pid_e, "distance": 4.0}, bed),
+			"a plant beyond the water's bed is not aimed at through it")
+		var keep_hb = inv["hotbar"][4]
+		inv["hotbar"][4] = {"item": "bark_container", "count": 1}
+		_expect(not player._reach_under_water({"id": pid_e, "distance": 2.0}, bed),
+			"holding a water container still aims at the water")
+		inv["hotbar"][4] = keep_hb
 	# Aim at the top of a block: the digging above (and the half-metre steps
 	# of quarter-block terrain) can leave a pit wall where a fixed pitch lands.
 	for look in [-1.2, -1.3, -1.4, -1.1, -1.5, -1.0]:

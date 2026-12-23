@@ -46,7 +46,7 @@
 		"spell_period_h": 9.0,
 		"front_share": 0.65,
 		"wind_period_h": 14.0,
-		"wet": {"spring": 0.3, "summer": 0.22, "autumn": 0.34, "winter": 0.3},
+		"wet": {"spring": 0.2, "summer": 0.14, "autumn": 0.23, "winter": 0.2},
 		"cloud_lead": 0.3,
 		"intensity_span": 0.18,
 		"snow_below_c": 0.5,
@@ -162,7 +162,8 @@
 		"deciduous": {
 			"birch": {"code": 1, "colour": [0.86, 0.66, 0.12], "turn": [0.05, 0.4, 0.3, 0.8]},
 			"oak": {"code": 2, "colour": [0.58, 0.34, 0.12], "turn": [0.2, 0.6, 0.55, 1.0]},
-			"elm": {"code": 3, "colour": [0.8, 0.62, 0.18], "turn": [0.12, 0.45, 0.4, 0.9]}
+			"elm": {"code": 3, "colour": [0.8, 0.62, 0.18], "turn": [0.12, 0.45, 0.4, 0.9]},
+			"alder": {"code": 2, "colour": [0.58, 0.34, 0.12], "turn": [0.2, 0.6, 0.55, 1.0]}
 		},
 		"evergreen": {"pine": {"code": 4}, "spruce": {"code": 5}, "yew": {"code": 6}},
 		"spring": {

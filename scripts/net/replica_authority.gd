@@ -28,7 +28,7 @@ const FORWARDED := {
 	"request_trade": [TYPE_INT, TYPE_ARRAY, TYPE_ARRAY],
 	"request_place": [TYPE_STRING, TYPE_DICTIONARY],
 	"request_drop": [TYPE_STRING, TYPE_INT, TYPE_VECTOR3],
-	"request_move": [TYPE_STRING, TYPE_STRING, TYPE_INT],
+	"request_move": [TYPE_STRING, TYPE_STRING, TYPE_INT, TYPE_DICTIONARY],
 	"request_select": [TYPE_INT],
 	"request_offhand_swap": [],
 	"request_snuff": [],
@@ -41,7 +41,7 @@ const FORWARDED := {
 	"request_map_name": [TYPE_STRING, TYPE_STRING],
 	"request_map_sign": [TYPE_STRING, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING],
 	"request_map_unsign": [TYPE_STRING, TYPE_INT],
-	"request_quick_move": [TYPE_STRING],
+	"request_quick_move": [TYPE_STRING, TYPE_DICTIONARY],
 	"request_store_close": [],
 	"request_store_take_up": [],
 	"request_hitch": [],
@@ -81,6 +81,8 @@ static func args_ok(method: String, args: Array) -> bool:
 	for i in want.size():
 		if typeof(args[i]) != int(want[i]):
 			return false
+	if method in ["request_move", "request_quick_move"]:
+		return Storage.selection_valid(args[-1])
 	return true
 
 
@@ -189,8 +191,9 @@ func request_drop(_pid: int, addr: String, count: int, at: Vector3) -> Dictionar
 	return _send("request_drop", [addr, count, at])
 
 
-func request_move(_pid: int, from: String, to: String, count := -1) -> Dictionary:
-	return _send("request_move", [from, to, count])
+func request_move(pid: int, from: String, to: String, count := -1, selection := {}) -> Dictionary:
+	var chosen := Storage.move_selection(self, pid, from, to) if selection.is_empty() else selection
+	return _send("request_move", [from, to, count, chosen])
 
 
 func request_select(pid: int, index: int) -> Dictionary:
@@ -246,8 +249,9 @@ func request_map_unsign(_pid: int, addr: String, idx: int) -> Dictionary:
 	return _send("request_map_unsign", [addr, idx])
 
 
-func request_quick_move(_pid: int, addr: String) -> Dictionary:
-	return _send("request_quick_move", [addr])
+func request_quick_move(pid: int, addr: String, selection := {}) -> Dictionary:
+	var chosen := Storage.move_selection(self, pid, addr) if selection.is_empty() else selection
+	return _send("request_quick_move", [addr, chosen])
 
 
 func request_store_close(_pid: int) -> Dictionary:

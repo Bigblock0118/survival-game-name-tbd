@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://jucvll6x8kox"
+path="res://.godot/imported/plant_meadowsweet.png-d2081c7be2eb35639c17f11729c7bf8e.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_meadowsweet.png"
+dest_files=["res://.godot/imported/plant_meadowsweet.png-d2081c7be2eb35639c17f11729c7bf8e.image"]
+
+[params]
+
