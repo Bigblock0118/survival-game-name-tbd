@@ -38,4 +38,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2017. **Should brine also dry into salt in the sun?**
       Options: (a) no, boiling only (recommended: inland Neolithic salt was boiled, and it keeps one path); (b) a shallow clay dish of brine left in the sun in warm dry weather slowly leaves salt, with no fire.
-      Claude's suggestion, not decided.
+      **Answered by Block (2026-12-23, on a card): (a), no, boiling only (and scraping the crust, question 2014).**
