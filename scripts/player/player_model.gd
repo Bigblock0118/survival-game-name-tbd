@@ -423,7 +423,7 @@ static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable, fema
 		_box(neck, Vector3(sx * (HEAD.x * 0.5 + 0.012), hy - 0.005, 0.0), Vector3(0.024, 0.065, 0.045), skin)   # ears
 	# Hair and beard by the player's look (PlayerHair).
 	PlayerHair.build(neck, mat.call(HAIR), mat.call(CORD), str(look.get("style", "long" if female else "short")),
-		str(look.get("beard", "none")), hy, HEAD, hatted)
+		str(look.get("beard", "none")), hy, HEAD, hatted, mat.call(PlayerLook.stubble_look(look)))
 	# Arms: shoulder pivots, elbows below.
 	for side in [["l", 1.0], ["r", -1.0]]:
 		var sx: float = side[1]

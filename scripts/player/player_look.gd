@@ -53,10 +53,14 @@ const EYE_COLOURS := [
 	["Green", Color(0.32, 0.48, 0.26)],
 ]
 ## Hair styles (PlayerHair): short and long are the old male and female hair.
-const STYLES := ["short", "long", "tied", "cropped"]
-const STYLE_NAMES := {"short": "Short", "long": "Long", "tied": "Tied back", "cropped": "Cropped"}
-const BEARDS := ["none", "short", "full"]
-const BEARD_NAMES := {"none": "No beard", "short": "Short beard", "full": "Full beard"}
+const STYLES := ["short", "long", "tied", "cropped", "shaggy", "braids", "topknot", "shaved"]
+const STYLE_NAMES := {"short": "Short", "long": "Long", "tied": "Tied back", "cropped": "Cropped",
+	"shaggy": "Shaggy", "braids": "Braids", "topknot": "Top knot", "shaved": "Shaved"}
+## Beards, from none to the long shaggy beard (more beards and styles asked
+## for by Block, 2026-12-23: "especially a long shaggy beard").
+const BEARDS := ["none", "stubble", "moustache", "goatee", "short", "full", "shaggy"]
+const BEARD_NAMES := {"none": "None", "stubble": "Stubble", "moustache": "Moustache", "goatee": "Goatee",
+	"short": "Short", "full": "Full", "shaggy": "Long shaggy"}
 ## Height: [name, scale of the whole body]; index 2 is the old height (about
 ## 1.75 m, 1.65 m for the female body). Looks only: eye height, reach and
 ## speed stay the same (question 3103).
@@ -127,6 +131,14 @@ static func skin_look(look: Dictionary) -> Array:
 
 static func hair_look(look: Dictionary) -> Array:
 	var c: Color = HAIR_COLOURS[clampi(int(look.get("hair", 2)), 0, HAIR_COLOURS.size() - 1)][1]
+	return [PlayerModel.HAIR[0], c, _tint(c, HAIR_BASE)]
+
+
+## Stubble: the hair's grain, in a colour between the skin and the hair.
+static func stubble_look(look: Dictionary) -> Array:
+	var s: Color = SKIN_TONES[clampi(int(look.get("skin", 2)), 0, SKIN_TONES.size() - 1)][1]
+	var h: Color = HAIR_COLOURS[clampi(int(look.get("hair", 2)), 0, HAIR_COLOURS.size() - 1)][1]
+	var c := s.lerp(h, 0.55)
 	return [PlayerModel.HAIR[0], c, _tint(c, HAIR_BASE)]
 
 

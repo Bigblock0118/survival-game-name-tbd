@@ -33,7 +33,7 @@ func setup(on_body: Callable = Callable(), on_look: Callable = Callable()) -> Lo
 	_swatches("skin", "Skin", PlayerLook.SKIN_TONES)
 	_swatches("hair", "Hair", PlayerLook.HAIR_COLOURS)
 	_words("style", "Style", _named(PlayerLook.STYLES, PlayerLook.STYLE_NAMES))
-	_words("beard", "Beard", ["None", "Short", "Full"])
+	_words("beard", "Beard", _named(PlayerLook.BEARDS, PlayerLook.BEARD_NAMES))
 	_swatches("eyes", "Eyes", PlayerLook.EYE_COLOURS)
 	_refresh()
 	return self

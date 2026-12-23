@@ -34,7 +34,7 @@ static func run(t) -> void:
 
 
 static func _clean(t) -> void:
-	var c := PlayerLook.sanitize({"skin": 99, "hair": -3, "eyes": "2", "style": "mohawk", "beard": "goatee", "wings": true,
+	var c := PlayerLook.sanitize({"skin": 99, "hair": -3, "eyes": "2", "style": "mohawk", "beard": "wizard", "wings": true,
 		"height": 40, "build": "huge"})
 	t.check(c["skin"] == PlayerLook.SKIN_TONES.size() - 1 and c["hair"] == 0 and c["eyes"] == 2 and c["style"] == ""
 		and c["beard"] == "none" and c["height"] == PlayerLook.HEIGHTS.size() - 1 and c["build"] == "average" and not c.has("wings"),
@@ -116,6 +116,25 @@ static func _model(t) -> void:
 		and cropped.has_node("hips/torso/bra"), "model: a cropped female body has no long hair; a tail still shows under a hat")
 	hatted.free()
 	cropped.free()
+	# More beards and styles (Block, 2026-12-23: "especially a long shaggy beard").
+	t.check(PlayerLook.BEARDS.size() >= 7 and PlayerLook.STYLES.size() >= 8 and PlayerLook.sanitize({"beard": "shaggy", "style": "braids"})["beard"] == "shaggy",
+		"look: seven beards (the long shaggy one too) and eight hair styles")
+	var lowest := {}
+	for be: String in ["full", "shaggy"]:
+		var bm := PlayerModel.build({}, Callable(), "male", {"beard": be})
+		var mi := bm.get_node("hips/torso/neck/beard") as MeshInstance3D
+		lowest[be] = mi.get_aabb().position.y
+		bm.free()
+	t.check(float(lowest["shaggy"]) < float(lowest["full"]) - 0.1, "model: the long shaggy beard hangs well below a full beard")
+	var braided := PlayerModel.build({}, Callable(), "female", {"style": "braids"})
+	var knotted := PlayerModel.build({}, Callable(), "male", {"style": "topknot"})
+	var knot_hat := PlayerModel.build({"hat": "fur_hat"}, Callable(), "male", {"style": "topknot"})
+	var shaved := PlayerModel.build({}, Callable(), "male", {"style": "shaved", "beard": "stubble"})
+	t.check(braided.has_node("hips/torso/neck/braids") and knotted.has_node("hips/torso/neck/knot")
+		and not knot_hat.has_node("hips/torso/neck/knot") and shaved.has_node("hips/torso/neck/hair") and shaved.has_node("hips/torso/neck/beard"),
+		"model: braids, a top knot (none under a hat), a shaved head and stubble are drawn")
+	for m: Node in [braided, knotted, knot_hat, shaved]:
+		m.free()
 	var bare := FpHands.look_of(Inventory.create(), PlayerLook.skin_look({"skin": 4}))
 	t.check(bare == PlayerLook.skin_look({"skin": 4}) and FpHands.look_of(Inventory.create()) == PlayerModel.SKIN,
 		"first person: bare hands are drawn in your skin tone")
