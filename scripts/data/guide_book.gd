@@ -1092,8 +1092,10 @@ static func auto(name: String) -> String:
 				var extra := PackedStringArray()
 				if int(t.get("pages", 1)) > 1:
 					extra.append("%d pages" % int(t["pages"]))
+				if int(t.get("auto_pages", 0)) > 1:
+					extra.append("lays up to %d pages by itself as you walk off one" % int(t["auto_pages"]))
 				if bool(t.get("live", false)):
-					extra.append("marks itself in the off-hand")
+					extra.append("marks itself in the map slot")
 				if int(t.get("fade_days", 0)) > 0:
 					extra.append("fades over about %d days" % int(t["fade_days"]))
 				if float(t.get("death_q_loss", 0)) > 0.0:
