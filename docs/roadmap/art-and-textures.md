@@ -73,6 +73,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Ease visual locomotion stance changes, add restrained walk/run weight shift and torso counter-turn, and smooth the approved eat-clip forearm correction (question 473).
   Block approved the six raw 64×64 texture tiles (skin, hair, fibre, hide, fur and cord) on 2026-12-22; the exact previewed tiles now replace the runtime assets on this branch ([before/after](../previews/player/player-textures-before-after.png)).
   Block merged it on 2026-12-23; next: tune it after his next co-op playtest if the motion or the textures look off in the game.
+  Follow-up first draft on branch `codex/m6-animation-transitions` (Block, 2026-12-23): blend interrupted action poses in both views and preserve remote pose on appearance rebuild; hand materials match the approved player texture style.
+  Next: visual check on a real first-person and co-op playtest.
 - **Wildlife (first draft):** `AnimalModels` builds the hare, grouse, brown trout and wolf from boxes in real metres (chunky shapes in the spirit of Vintage Story's animals, asked for by Block), textured with fur, feather and skin layers (`surface.fur_hare`, `fur_wolf`, `feathers_grouse`, `skin_trout`).
   An `AnimalRig` swings the legs (bounding hare, trotting wolf, stepping grouse), bobs the head, flicks the ears and beats the fish's tail from how fast the animal moves, and looks about when idle; render clock only, no game state.
   Carcasses lie on their side, show bare flesh (`surface.flesh`) once skinned or plucked, shrink once gutted and turn dull green-grey as they spoil.

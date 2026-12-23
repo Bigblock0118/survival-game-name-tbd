@@ -44,15 +44,7 @@ func _process(delta: float) -> void:
 		var key := PlayerLook.key(look) + str(Inventory.worn_ids(inv)) + str(Clothing.worn_materials(inv)) + PlayerModel.hip_map_id(inv)
 		var s: Dictionary = _shown.get(pid, {})
 		if s.is_empty() or s["key"] != key:
-			var at: Vector3 = p["pos"]
-			if not s.is_empty():
-				at = (s["node"] as Node3D).position
-				(s["node"] as Node3D).queue_free()
-			var slot: int = s["slot"] if s.has("slot") else _free_slot()
-			s = {"node": _build(pid, p, inv, body, look), "key": key, "pid": pid, "slot": slot}
-			(s["node"] as Node3D).position = at
-			_shown[pid] = s
-			LightViews.mark_holder(s["node"], _layer(s))
+			s = _refresh_body(s, pid, p, inv, body, look, key)
 		var held = Inventory.held(inv)
 		var held_id: String = "" if held == null else str(held["item"])
 		if held_id != str(s.get("held", "-")):
@@ -87,6 +79,49 @@ func _process(delta: float) -> void:
 		var swim_tilt := deg_to_rad(maxf(1.0, float(swim.get("tilt", 70.0))))
 		model.position.y = 0.15 if asleep else 0.55 * clampf(tilt / swim_tilt, 0.0, 1.0)
 	FrameTimes.add(CoopBench.FT_BODIES, t0)
+
+
+## Equipment or appearance changes rebuild the meshes, not the player's
+## render clock, pose, yaw, or emote. Keep the new body's own scale.
+func _refresh_body(s: Dictionary, pid: int, p: Dictionary, inv: Dictionary, body: String, look: Dictionary, key: String) -> Dictionary:
+	var at: Vector3 = p["pos"]
+	var pose := {}
+	var rot := Vector3.ZERO
+	var lift := Vector3.ZERO
+	var says := ""
+	var says_left := 0.0
+	if not s.is_empty():
+		var old: Node3D = s["node"]
+		at = old.position
+		var old_model: Node3D = old.get_node("PlayerModel")
+		pose = ActionMotions.capture_pose(old_model)
+		rot = old_model.rotation
+		lift = old_model.position
+		var tag: Label3D = old.get_node("says")
+		if tag.visible:
+			says = tag.text
+			says_left = float(tag.get_meta("until_s", 0.0))
+		remove_child(old)
+		old.queue_free()
+	else:
+		s = {"pid": pid, "slot": _free_slot()}
+	s["node"] = _build(pid, p, inv, body, look)
+	s["key"] = key
+	s.erase("held")
+	var root: Node3D = s["node"]
+	root.position = at
+	var model: Node3D = root.get_node("PlayerModel")
+	model.rotation = rot
+	model.position = lift
+	ActionMotions.pose(model, "", 0.0, {}, pose, 0.0)
+	if says_left > 0.0:
+		var tag: Label3D = root.get_node("says")
+		tag.text = says
+		tag.visible = true
+		tag.set_meta("until_s", says_left)
+	_shown[pid] = s
+	LightViews.mark_holder(root, _layer(s))
+	return s
 
 
 ## Which way a shown player's body faces: where they look, or toward the
@@ -135,6 +170,7 @@ func _set_held(root: Node3D, item_id: String) -> void:
 	if hand == null:
 		return
 	for c in hand.get_children():
+		hand.remove_child(c)
 		c.queue_free()
 	if item_id == "":
 		return
@@ -157,13 +193,22 @@ func act(pid: int, method: String, res: Dictionary = {}) -> void:
 	if kind == "throw":
 		kind = "shoot" if Hunting.can_shoot(held) else "throw"
 	var motion := ActionMotions.pick(held if held != "" else "hands", kind, str(res.get("action", "")))
-	s["motion"] = motion
-	s["motion_t"] = 0.0
+	_begin_motion(s, motion)
 	if method in ["request_craft_strike", "request_craft_weave"]:
 		if not s.has("rig"):
 			s["rig"] = PlayerRig.new_state()
 		(s["rig"] as Dictionary)["worked_s"] = 0.0   # working a workpiece: crouch
 	s["motion_len"] = ActionMotions.duration(motion, REMOTE_S)
+
+
+func _begin_motion(s: Dictionary, motion: String) -> void:
+	var model := (s["node"] as Node3D).get_node_or_null("PlayerModel") as Node3D
+	if str(s.get("motion", "")) != "":
+		s["motion_from"] = ActionMotions.capture_pose(model)
+	else:
+		s.erase("motion_from")
+	s["motion"] = motion
+	s["motion_t"] = 0.0
 
 
 ## An emote (Emotes): its motion on their body for its own time, and what
@@ -172,8 +217,7 @@ func _emote(s: Dictionary, id: String) -> void:
 	var motion := Emotes.motion_of(id)
 	if motion == "":
 		return
-	s["motion"] = motion
-	s["motion_t"] = 0.0
+	_begin_motion(s, motion)
 	s["motion_len"] = Emotes.seconds(id)
 	var says := (s["node"] as Node3D).get_node_or_null("says") as Label3D
 	if says != null:
@@ -226,7 +270,11 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 		if t >= 1.0:
 			s["motion"] = ""
 			motion = ""
-	ActionMotions.pose(model, motion, float(s.get("motion_t", 0.0)), base)
+	var length := float(s.get("motion_len", 0.5))
+	var w := ActionMotions.transition_weight(float(s.get("motion_t", 0.0)) * length, length) if motion != "" else 1.0
+	ActionMotions.pose(model, motion, float(s.get("motion_t", 0.0)), base, s.get("motion_from", {}), w)
+	if w >= 1.0:
+		s.erase("motion_from")
 	return tilt
 
 
