@@ -20,10 +20,10 @@ extends SceneTree
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 -s res://tools/trees/bake_built_impostors.gd [-- --only=beech,linden]
 ## then `godot --headless --path . --import`.
 
-const SPECIES := ["pine", "spruce", "elm", "yew", "beech", "linden", "ash", "maple", "hornbeam", "crab_apple", "wild_cherry"]
+const SPECIES := ["pine", "spruce", "elm", "yew", "beech", "linden", "ash", "maple", "hornbeam", "crab_apple", "wild_cherry", "alder"]
 ## The height each is baked at (metres); a standing tree's quad is scaled to its own height.
 const HEIGHT := {"pine": 16.0, "spruce": 18.0, "elm": 17.0, "yew": 8.0, "beech": 18.0, "linden": 17.0,
-	"ash": 19.0, "maple": 14.0, "hornbeam": 12.0, "crab_apple": 6.5, "wild_cherry": 12.5}
+	"ash": 19.0, "maple": 14.0, "hornbeam": 12.0, "crab_apple": 6.5, "wild_cherry": 12.5, "alder": 16.0}
 const IDS := [29, 2, 31]    # TreeModels spread 0.933, 1.001, 1.077
 const FRAMES := 16
 const COLS := 4
@@ -95,6 +95,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=").split(",")
+		elif not arg.begins_with("--"):
+			only = arg.split(",")   # `-- alder,elm` works too
 	for sp in SPECIES:
 		if not only.is_empty() and not only.has(sp):
 			continue

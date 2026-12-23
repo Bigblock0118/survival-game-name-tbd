@@ -46,7 +46,7 @@
 		"spell_period_h": 9.0,
 		"front_share": 0.65,
 		"wind_period_h": 14.0,
-		"wet": {"spring": 0.3, "summer": 0.22, "autumn": 0.34, "winter": 0.3},
+		"wet": {"spring": 0.2, "summer": 0.14, "autumn": 0.23, "winter": 0.2},
 		"cloud_lead": 0.3,
 		"intensity_span": 0.18,
 		"snow_below_c": 0.5,
@@ -169,7 +169,8 @@
 			"maple": {"code": 10, "colour": [0.95, 0.6, 0.06], "turn": [0.12, 0.5, 0.45, 0.9]},
 			"hornbeam": {"code": 11, "colour": [0.88, 0.68, 0.14], "turn": [0.15, 0.55, 0.52, 0.95]},
 			"crab_apple": {"code": 12, "colour": [0.84, 0.7, 0.16], "turn": [0.1, 0.45, 0.42, 0.86]},
-			"wild_cherry": {"code": 13, "colour": [0.9, 0.3, 0.1], "turn": [0.08, 0.42, 0.38, 0.82]}
+			"wild_cherry": {"code": 13, "colour": [0.9, 0.3, 0.1], "turn": [0.08, 0.42, 0.38, 0.82]},
+			"alder": {"code": 2, "colour": [0.58, 0.34, 0.12], "turn": [0.2, 0.6, 0.55, 1.0]}
 		},
 		"evergreen": {"pine": {"code": 4}, "spruce": {"code": 5}, "yew": {"code": 6}},
 		"spring": {

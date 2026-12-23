@@ -21,3 +21,6 @@ desktop.ini
 # Personal Claude Code files (shared rules live in CLAUDE.md and CONVENTIONS.md)
 CLAUDE.local.md
 .claude/settings.local.json
+
+# Movie Maker video size for the trailer capture tool (docs/design/capture-tool.md)
+override.cfg

@@ -35,6 +35,7 @@
 		"hornbeam": {"green": 0, "seasoned": 70, "deadwood": 65, "punky": 30},
 		"crab_apple": {"green": 0, "seasoned": 70, "deadwood": 65, "punky": 30},
 		"wild_cherry": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
+		"alder": {"green": 0, "seasoned": 80, "deadwood": 75, "punky": 40},
 		"grass": {"fresh": 30, "retted": 90, "rotten": 25}, "mullein": {"fresh": 90, "retted": 95, "rotten": 30}
 	},
 	"_wood_tinder_about": "Wood scraps (shavings and splinters from splitting) are tinder by their wood. Green scraps won't take a spark at all (0): season them in a woodpile first. Resinous pine catches best.",
@@ -128,7 +129,7 @@
 		"yield_per_kg": 1.32,
 		"species": {
 			"oak": {"yield": 1.05, "q": 90}, "elm": {"yield": 1.0, "q": 82}, "yew": {"yield": 1.0, "q": 82},
-			"beech": {"yield": 1.05, "q": 88}, "linden": {"yield": 0.85, "q": 60},
+			"beech": {"yield": 1.05, "q": 88}, "linden": {"yield": 0.85, "q": 60}, "alder": {"yield": 0.95, "q": 84},
 			"ash": {"yield": 1.0, "q": 84}, "maple": {"yield": 1.0, "q": 82}, "hornbeam": {"yield": 1.1, "q": 92}, "crab_apple": {"yield": 1.05, "q": 88}, "wild_cherry": {"yield": 0.95, "q": 76},
 			"birch": {"yield": 1.0, "q": 78}, "hazel": {"yield": 0.95, "q": 75}, "willow": {"yield": 0.9, "q": 62},
 			"pine": {"yield": 0.9, "q": 60}, "spruce": {"yield": 0.88, "q": 58}
@@ -233,6 +234,6 @@
 		"woodpile": {"catch": 0.5, "green_catch": 0.1, "max_hours": 6.0},
 		"items": {"categories": ["wood", "fibre"], "catch": 0.6, "green_catch": 0.15, "hours": 0.2},
 		"tree": {"catch": 0.12, "hours": 1.5, "flame_m": 3.0,
-			"species": {"pine": 1.6, "spruce": 1.8, "birch": 1.1, "yew": 0.8, "oak": 0.5, "elm": 0.5, "beech": 0.5, "linden": 0.6, "ash": 0.5, "maple": 0.5, "hornbeam": 0.45, "crab_apple": 0.5, "wild_cherry": 0.55}}
+			"species": {"pine": 1.6, "spruce": 1.8, "birch": 1.1, "yew": 0.8, "oak": 0.5, "elm": 0.5, "beech": 0.5, "linden": 0.6, "ash": 0.5, "maple": 0.5, "hornbeam": 0.45, "crab_apple": 0.5, "wild_cherry": 0.55, "alder": 0.6}}
 	}
 }

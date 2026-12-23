@@ -1,5 +1,43 @@
 {
 	"far_trees": {
+		"alder": [
+			{
+				"albedo": "trees/impostors/built/alder_29_albedo.png",
+				"cols": 4,
+				"frames": 16,
+				"h": 16.0,
+				"half_w": 4.841,
+				"normal": "trees/impostors/built/alder_29_normal.png",
+				"scissor": 0.4,
+				"shade": 0.93,
+				"y0": 0.017,
+				"y1": 16.994
+			},
+			{
+				"albedo": "trees/impostors/built/alder_2_albedo.png",
+				"cols": 4,
+				"frames": 16,
+				"h": 16.0,
+				"half_w": 5.336,
+				"normal": "trees/impostors/built/alder_2_normal.png",
+				"scissor": 0.4,
+				"shade": 0.93,
+				"y0": 0.017,
+				"y1": 17.092
+			},
+			{
+				"albedo": "trees/impostors/built/alder_31_albedo.png",
+				"cols": 4,
+				"frames": 16,
+				"h": 16.0,
+				"half_w": 5.433,
+				"normal": "trees/impostors/built/alder_31_normal.png",
+				"scissor": 0.4,
+				"shade": 0.93,
+				"y0": 0.017,
+				"y1": 16.978
+			}
+		],
 		"ash": [
 			{
 				"albedo": "trees/impostors/built/ash_29_albedo.png",

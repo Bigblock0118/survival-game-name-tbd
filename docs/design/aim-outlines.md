@@ -8,6 +8,8 @@ Rule: one outline per thing, and each colour means one thing.
   It deepens to orange, not red, so red always means "can't".
   The faint white box round the whole block that used to stand behind an aimed cell is gone.
   Water is pale blue, as before.
+- **The aim reaches through water to things in it** (`Player._reach_under_water`; asked for by Kyle, 2026-12-23): a plant growing in the water, an item on the bed or a fish is aimed at instead of the water's surface, as long as it is nearer than the bed.
+  Holding something that works the water itself (a container to fill, a pan or a sluice) still aims at the water; open water with nothing in it is aimed at as before, so drinking by hand (hold E) is unchanged.
 - **Green or red: where a right click puts the held building piece, and whether it can** (`PlaceGhost`, `Player._draw_ghost`).
   One box round the whole space the piece takes (`PlaceGhost.merged`), instead of a box round every post, rail and panel in it: a two-block door or a level beam several blocks long is one box.
   The reason it can't go is in the crosshair box's right-click line.

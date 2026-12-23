@@ -258,6 +258,16 @@ static func _settled(gen: WorldGenerator, cc: Vector2i) -> bool:
 	return true
 
 
+## Floodplains (WorldGenerator.FLOOD_W): within CARR_M of water (water_dist
+## units) the carr's canopy is at least CARR_CANOPY and CARR_ALDER of its
+## trees are alders; further out the flood meadow keeps MEADOW_TREES of the
+## trees it would have had.
+const CARR_M := 24.0
+const CARR_CANOPY := 0.55
+const CARR_ALDER := 0.8
+const MEADOW_TREES := 0.15
+
+
 ## Trees standing in the block rectangle r (one chance per 5 m cell, the
 ## tree's cell kept in its position: floor(pos / 5)).
 ## Share of the lowland wood's tree cells the wildwood keeps: its beeches and
@@ -301,7 +311,17 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			# Fewer and smaller trees up toward the mountains' tree line, none
 			# above it (Block, question 3222).
 			var share := Mountains.tree_share(y, Mountains.wobble(n["detail"], x, z))
-			var p := WorldGenerator.wild_canopy(x, z, forest, plains, ww) * share
+			# A floodplain (WorldGenerator.FLOOD_W): alder carr along its
+			# waters, open flood meadow further out with the odd lone tree.
+			# It keeps its own trees where it runs through the wildwood.
+			var flood_wd := -1.0
+			if WorldGenerator.on_floodplain(gen.world, x, z):
+				flood_wd = gen._wdist(x, z)
+				ww = 0.0
+			var p := WorldGenerator.wild_canopy(x, z, forest, plains, ww)
+			if flood_wd >= 0.0:
+				p = maxf(p, CARR_CANOPY) if flood_wd < CARR_M else p * MEADOW_TREES
+			p *= share
 			var roll := WorldGenerator.hash3(gx, 12, gz, gen.seed)
 			if roll > p:
 				continue
@@ -374,10 +394,14 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 						height = 12.0 + h01 * 5.0
 					else:
 						sp = "oak"
-				elif roll > open_c * share:
+				elif ww > 0.0 and roll > open_c * share:
 					continue   # only the wildwood's own trees close its canopy
 			elif ww > 0.0 and roll > WorldGenerator.canopy(x, z, forest, plains) * share:
 				continue   # (hill conifers, elms and yews keep their own spacing)
+			# Black alder in the carr (and now and then out on the meadow).
+			if flood_wd >= 0.0 and (flood_wd < CARR_M or hb < 0.4) and WorldGenerator.hash3(gx, 21, gz, gen.seed) < CARR_ALDER:
+				sp = "alder"
+				height = 13.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 6.0
 			# Thicker trunks for real (suggested by Kyle, decided by Block, Q91):
 			# 0.2-0.45 m radius, so big trees take more chops and give more timber.
 			var radius := 0.2 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.25
@@ -640,6 +664,9 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 		if where == "marsh":
 			out.append_array(_place_marsh(gen, sp, dens, salt, taken, r, near_ponds, logs))
 			continue
+		if where.begins_with("sea_"):
+			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r))
+			continue
 		# Parents whose clumps can reach r (CLUMP_REACH); stands are kept
 		# only inside r, after every earlier claim on the same block.
 		var pr := r.grow(WorldGenerator.CLUMP_REACH)
@@ -728,6 +755,9 @@ static func _habitat(gen: WorldGenerator, where: String, x: int, z: int) -> floa
 		"outcrop_edge":
 			var orr := WorldGenerator.outcrop_r(x, z, gen._outcrop_noise, gen._hab_oc)
 			return 1.0 if orr >= 0.95 and orr < 1.4 else 0.0
+		"floodplain":
+			# The flood meadows (WorldGenerator.FLOOD_W), off the water's edge.
+			return 1.0 if dist >= 4.0 and WorldGenerator.on_floodplain(gen.world, x, z) else 0.0
 		"moor", "moor_wet":
 			# The granite moor (Block's biome plan): its heath, and the peat
 			# of its wet hollows (_plant_site checks the ground itself).
@@ -874,6 +904,61 @@ static func _place_pond_shallows(gen: WorldGenerator, sp: String, dens: float, s
 					taken[Vector2i(x, z)] = true
 					out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, gb), x, z, salt, gen.seed))
 	return out
+
+
+## Sea life (asked for by Kyle, 2026-12-23; docs/design/sea-life.md): where
+## each sea `where` grows, as [nearest, furthest] metres out from the shore
+## (Basins.sea_dist below 0 at sea), [least, most] metres of water over the
+## bed, and the bed it needs (-1: any).
+const SEA_WHERE := {
+	"sea_edge": {"out": [0.0, 5.0], "deep": [0.4, 1.1], "bed": -1},
+	"sea_sand": {"out": [2.0, 90.0], "deep": [0.4, 2.6], "bed": VoxelDefs.SAND},
+	"sea_gravel": {"out": [3.0, 200.0], "deep": [0.9, 6.1], "bed": VoxelDefs.GRAVEL},
+}
+
+
+## The sea plants and shore crabs of one sea `where` in r: a grid point every
+## 2 blocks inside its band, kept by density and the species' patches
+## (PlantPlacement.parent_weight), standing on the bed under the water.
+static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: float, salt: int, taken: Dictionary, r: Rect2i) -> Array:
+	var out: Array = []
+	var seas := Basins.seas_for(Rect2(r), gen.seed)
+	if seas.is_empty():
+		return out
+	var wh: Dictionary = SEA_WHERE[pd["where"]]
+	var band: Array = wh["out"]
+	var deep: Array = wh["deep"]
+	var w := dens * PlantPlacement.mean_clump(pd)
+	for z in range(r.position.y + posmod(-r.position.y, 2), r.end.y, 2):
+		for x in range(r.position.x + posmod(-r.position.x, 2), r.end.x, 2):
+			if taken.has(Vector2i(x, z)) or not gen._inside(x, z, 1):
+				continue
+			if WorldGenerator.hash3(x, 69 + salt, z, gen.seed) > w * PlantPlacement.parent_weight(pd, x, z, salt + 7, gen.seed):
+				continue
+			var out_m := -Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed)
+			if out_m < float(band[0]) or out_m > float(band[1]):
+				continue
+			var bed := _sea_bed(gen, x, z)
+			if bed.w < float(deep[0]) or bed.w > float(deep[1]):
+				continue
+			if int(wh["bed"]) >= 0 and gen.gen_ground(x, gen._surface(x, z), z) != int(wh["bed"]):
+				continue
+			taken[Vector2i(x, z)] = true
+			out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, Vector3(bed.x, bed.y, bed.z)), x, z, salt, gen.seed))
+	return out
+
+
+## The top of the bed at column (x, z) and the depth of water over it
+## (w, metres; 0 on dry ground).
+static func _sea_bed(gen: WorldGenerator, x: int, z: int) -> Vector4:
+	var h := gen._surface(x, z)
+	var top := float(h) + (0.5 if gen.gen_is_half(x, h, z) else 1.0)
+	var depth := 0.5 if gen.gen_is_wet_half(x, h, z) else 0.0
+	var y := h + 1
+	while depth < 8.0 and gen.gen_block(x, y, z) == VoxelDefs.WATER:
+		depth += 1.0
+		y += 1
+	return Vector4(x + 0.5, top, z + 0.5, depth)
 
 
 ## Top of the bed at column (x, z) under shallow water (half a block deep,

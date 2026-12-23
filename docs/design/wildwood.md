@@ -25,6 +25,7 @@ The plan and what is still to come are in `docs/roadmap/wildwood.md`; the open c
   A linden's bark strips like an elm's (`Gathering.BAST`, `Gathering.strips`) into `linden_bast`, which rets and twists into cord and rope (`linden_bast_cord`, `linden_bast_rope`) of the strongest inner bark (tensile 86 against elm's 78).
   Beech is a hard, hot-burning wood and a good charcoal wood; linden is soft, easy to work and a poor fuel (`data/materials.json`, `data/fire.json`).
 - Beaver dams are built in the wildwood's streams as in the lowland forest.
+- Where a floodplain (`docs/design/floodplain.md`) runs through the wildwood it keeps its own trees and ground: `GenPlacement._place_trees` sets the wildwood share to 0 on it, and no leaf litter is laid where the flood share is over 0.6.
 - **The other trees (asked for by Kyle, 2026-12-23; shares open, question 3440):** of the wildwood's own trees 46% are beech, 24% linden, 10% hornbeam (9 to 14 m), 8% ash (16 to 22 m), 6% maple (12 to 17 m) and 6% oak (hash 20 picks).
   Ash, maple, hornbeam, crab apple and wild cherry are built trees too, all shaped by one function, `TreeModels._broadleaf`, from a row of numbers each in `TreeModels.BROADLEAF` (where the limbs start, crown width, limb count, lean, reach and droop, leaf clump size and flatness).
   Season look codes 9 to 13: ash drops its leaves first, still half green; maple turns orange; hornbeam yellow and latest of these; crab apple yellow; wild cherry red.

@@ -128,14 +128,14 @@ Planned order, one pull request each:
    Since the aim outline clean-up (asked for by Block, 2026-12-23; `docs/design/aim-outlines.md`) the preview is one box round the whole piece, not a box round each of its posts and rails.
 2. Wall pieces continuing the line beside them, copying the direction and middle or flush of the panel, door or post next to it; where you stand decides only a lone first panel (decided by Block, 2026-12-22, question 2101).
    First draft built and merged with step 1 (pull request 474, `Shapes.line_from_neighbours`).
-3. Roofs placed directly, Vintage Story style, with rafters kept for wide rooms and steep pitches; automatic corners only if Block and Kyle agree (question 2102).
-   Pieces go on at any pitch, C picking it (decided by Block, 2026-12-22, question 2106); until Kyle answers question 2102, Shift+C switches straight and corner (decided by Block, 2026-12-22, question 2108).
+3. Roofs placed directly, Vintage Story style, with rafters kept for wide rooms and steep pitches; automatic corners, which Block and Kyle both chose (question 2102, Block and Kyle, 2026-12-23; first draft on main (pull request 642): a covering where two rows really meet is a hip or valley by itself, as is the first piece at a hip's ridge end when the hip's end slope runs down from it (Block, question 3540), and a gable's overhang stays straight).
+   Pieces go on at any pitch, C picking it (decided by Block, 2026-12-22, question 2106); the temporary Shift+C corner key (question 2108) is gone with pull request 642.
    First draft built and merged (pull request 483; `Roofs.is_wall_top`, `slope_step`, `held`): a covering on a wall top starts a roof rising away from you, the top of a row takes the next piece up, and a piece holds within its covering's reach of a wall, post, beam or rafter.
 4. Level beams in one click; two clicks stay for rafters.
    With the pitch on automatic, one right-click with a hewn beam lays it level to the next thing it can rest on; with a pitch fixed by C it is a two-click rafter, and rafter poles stay two clicks (decided by Block, 2026-12-22, question 2107).
    A run ended level with its start is a beam whatever pitch C fixed, and the right-click line ends with what C is set to for the held item, such as "(C: rafter 1:1)" or "(C: flush)" (decided by Block, 2026-12-22, question 2104; built).
    First draft built and merged (pull request 482, `Beams.plan_level`, shown by the place preview).
-5. Full-block wall materials (wattle-and-daub blocks, wall logs, mud brick, turf), each with its art (question 2105).
+5. Full-block wall materials (wattle-and-daub blocks, wall logs, mud brick, turf), each with its art, as their own branch after the placement aids (decided by Block, question 2105, 2026-12-23).
    First draft built (recipes decided by Block, 2026-12-22, question 2109 (a); pull request 484): log, wattle-and-daub and mud-brick blocks made in the hands from wall logs, panels and daub, and sun-dried mud bricks, each placed in one click with no facing; turf is the sod block.
    Art approved by Block (2026-12-22; the log block's face is version a of three he was shown).
 
@@ -145,3 +145,5 @@ Option B, built in order: A's previews and wall-line snapping first (the biggest
 Full-block walls (C's first half) are already in the M5 plan and can follow as their own branch whichever option is picked.
 Separately, the 48-click weave for every panel is the largest share of the work before anything is placed (question 2103).
 Block chose one weave for 4 panels (2026-12-22, question 2103); it is built.
+
+M6 material recovery follow-up (Block, 2026-12-23): first draft on branch `codex/building-recovery` (pull request 619), rejecting failed world writes without losing materials or refunding a still-standing roof; review and verify in play.

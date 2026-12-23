@@ -14,9 +14,10 @@ Its open choices are questions 3300 to 3309 (`docs/questions/q3300-wildwood.md`)
 - The rest is built now, in the same branch: ash, maple, hornbeam, the fruit trees and the aurochs (asked for by Kyle, 2026-12-23: "all of them" of the jobs put to him; questions 3302 and 3303).
   Block had decided the aurochs comes "later" (later wild animals, 2026-12-16) and that each biome brings only the animals it needs (question 2507); the aurochs lives only in the wildwood.
 
-## First draft on branch `claude/project-thread-dw8nhk` (not merged)
+## First draft on main (pull request 554)
 
-Built to each open question's recommended option; previews go to Kyle, then Block, before it is marked ready.
+Built to each open question's recommended option.
+Kyle saw the previews, played it in the test copy on his PC and had the leaf litter redrawn as a thin layer of leaves on dirt ("keep them", 2026-12-23).
 
 - **Trees:** beech and linden (the lime tree, question 3300) as built trees with their own bark, leaves, leaf cards and end grain, spring green, autumn colour (beech copper and holding its leaves late, linden clear yellow and bare early) and bare winter crowns.
   Beech 15 to 21 m with a clean grey bole and a tall dense dome; linden 14 to 19 m with arching limbs and shoots round its foot.
@@ -36,6 +37,7 @@ Built to each open question's recommended option; previews go to Kyle, then Bloc
 
 ## Clashes to line up
 
+- Where a floodplain runs through the wildwood it keeps its own alder carr, flood meadow and silt: no wildwood trees or leaf litter on it (first draft, chosen when the two were merged).
 - The sea (pull request 519), the granite moor (pull request 535) and the fen and bog also change world generation and `SaveSystem.VERSION`; whichever merges later takes the next number and writes `tests/golden/generation.txt` again.
 - Blocks the generator writes must be among the first 64 block states (`BlockRegistry.IDENTITY_MAX`); 7 were free before this branch, which takes 2 (`forest_floor`, `forest_floor_half`).
   The moor's heath and peat and the fen's ground need theirs from the same 5 left.

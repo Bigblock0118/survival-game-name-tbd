@@ -89,7 +89,8 @@ var _near_trees := {}            # part key -> MultiMeshInstance3D of the built 
 var _built_near_m := BUILT_NEAR_M   # where built trees hand over to their far view now (set_tree_distance)
 var _animal_draw_m := 160.0   # animals further than this from the camera aren't drawn (set_animal_distance)
 var _impostors := {}             # pack species -> {"mesh", "material"} of its far view
-var _model_mmis := {}            # model path -> MultiMeshInstance3D (art-pack crops and items)
+var _model_mmis := {}            # model path -> MultiMeshInstance3D holding a near model's mesh and settings (art-pack trees, crops and items), drawn by _model_nodes
+var _model_nodes: ModelNodes      # what the near models draw: a node per pack tree, a MultiMesh per 16 m square of plants and items (question 3500)
 var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built around
 var _models_dirty := false
 const MODEL_NEAR_M := 14.0       # full-detail models within this, lighter ones out to MODEL_FAR_M
@@ -129,6 +130,12 @@ var _clipped := {}               # "model path|cut" -> the tree model above the 
 ## a game hour so stands move through their stages. Set by main.
 var clock: GameClock
 var _plant_hour := -1
+## The world, for the tide (Sea.plant_lean: seaweed lies over when the tide
+## leaves it). Set by WorldStart; null in tests that draw no tide.
+var world: VoxelWorld
+var _tide_drawn := 0.0           # the tide the sea plants were last drawn at
+var _tide_tiles := {}            # tile key -> true: built tiles holding seaweed the tide moves
+var _tide_seen := false          # the tile being built holds such seaweed (_tide_leaned)
 const SCATTER_TYPES := ["item", "plant"]
 const ENTITY_SHADER := "res://scripts/entities/entity_textured.gdshader"
 const LOG_SHADER := "res://scripts/entities/log_textured.gdshader"
@@ -189,6 +196,7 @@ func _init(e: EntityManager) -> void:
 	for shape in SCATTER_SHAPES:
 		_part_mesh[shape] = _shape_mesh(shape)
 	_batches = TileBatches.new(self)
+	_model_nodes = ModelNodes.new(self)
 	_log_batches = LogBatches.new(self, null, marks_material())
 	_batches.set_range(view_distance + TILE * 0.75)
 	for key in TREE_PARTS:
@@ -292,6 +300,7 @@ func _free_tile(k: Vector2i) -> void:
 	if _tiles.has(k):
 		_batches.drop_tile(k)
 	_tiles.erase(k)
+	_tide_tiles.erase(k)
 
 
 ## Free tiles left far behind and mark the ones that came into range.
@@ -499,7 +508,12 @@ func _build_tile(k: Vector2i) -> void:
 	for key in TREE_PARTS:
 		_set_part(k, key, bufs[key])
 	_set_impostors(k, imps)
+	_tide_seen = false
 	var lists := _scatter_lists(scatter)
+	if _tide_seen:
+		_tide_tiles[k] = true
+	else:
+		_tide_tiles.erase(k)
 	for shape in SCATTER_SHAPES:
 		for key in [shape, FADE_PREFIX + shape]:
 			var list: Array = lists.get(key, [])
@@ -592,6 +606,15 @@ func _process_step(delta: float) -> void:
 		_far.spawn_some(entities, FrameBudget.take(FarNodes.SPAWN_BUDGET_US), _spawn_parked)
 		FrameBudget.spend(tf)
 	_process_system_views(delta)
+	# The tide moves seaweed (Sea.plant_lean): redrawn each tenth of a metre.
+	# Only the tiles that hold such seaweed: every built tile, inland too,
+	# was drawn again each time (the coast stutter, Kyle, 2026-12-23).
+	if world != null and absf(world.tide_m - _tide_drawn) >= 0.1:
+		_tide_drawn = world.tide_m
+		if not _tide_tiles.is_empty():
+			_models_dirty = true
+		for k in _tide_tiles:
+			_dirty_tiles[k] = true
 	if clock != null and floori(clock.hours) != _plant_hour:
 		_plant_hour = floori(clock.hours)
 		_blood.refresh(_bloods, entities, clock.hours)   # drops dry darker as they age
@@ -727,13 +750,13 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 		if frame > 0.0:
 			var ms := 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
 			var k := frame * ms / 0.6   # sprite quads are 0.6 m
-			return [Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(k, k, k)), p + Vector3(0, frame * ms * 0.5, 0)),
+			return [_tide_leaned(e, Basis(Vector3.UP, yaw).scaled(Vector3(k, k, k)), p, frame * ms * 0.5, yaw, frame * ms),
 				Color(col.r, col.g, col.b), Color(float(layer0), 1.0, 1.0, 0.0)]
 		var hm := PlantGrowth.height(e, hours)   # sprite quads are 0.6 m
 		var w := sqrt(hm / 0.6) * (0.9 + 0.2 * PlantGrowth.stand_hash(e, 9))
 		var pb := Basis(Vector3.UP, yaw).scaled(Vector3(w, hm / 0.6, w))
 		var tint := 0.92 + 0.16 * PlantGrowth.stand_hash(e, 11)
-		return [Transform3D(pb, p + Vector3(0, hm * 0.5, 0)), Color(col.r * tint, col.g * tint, col.b * tint),
+		return [_tide_leaned(e, pb, p, hm * 0.5, yaw, hm), Color(col.r * tint, col.g * tint, col.b * tint),
 			Color(float(layer0), 1.0, 1.0, 0.0)]
 	var hm0 := PlantGrowth.full_height(e)
 	var pb0 := Basis(Vector3.UP, yaw).scaled(Vector3(sqrt(hm0 / 0.6), hm0 / 0.6, sqrt(hm0 / 0.6)))
@@ -742,6 +765,18 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 		pb0 = pb0.scaled(Vector3(0.8, 0.35, 0.8))
 		col = col.lerp(Color(0.45, 0.4, 0.28), 0.5)
 	return [Transform3D(pb0, p + Vector3(0, hm0 * (0.175 if picked else 0.5), 0)), col, tex_data("plant." + sp, 1)]
+
+
+## A plant's transform with its foot at p and its middle `half` above it,
+## leaning over as far as the tide has left it (Sea.plant_lean).
+func _tide_leaned(e: Dictionary, b: Basis, p: Vector3, half: float, yaw: float, height_m: float) -> Transform3D:
+	if not Sea.tide_plant(e):
+		return Transform3D(b, p + Vector3(0, half, 0))
+	_tide_seen = true
+	var lean := Sea.plant_lean(world, e, height_m)
+	if lean <= 0.0:
+		return Transform3D(b, p + Vector3(0, half, 0))
+	return Transform3D(Sea.lean_basis(b, yaw, lean), p + Sea.lean_basis(Basis(), yaw, lean) * Vector3(0, half, 0))
 
 
 static func shape_of(item_id: String) -> String:
@@ -837,11 +872,16 @@ func _rebuild_models() -> void:
 			var xfs: Array[Transform3D] = [_scatter_model_xf(e, pair)]
 			if e["type"] == "item":
 				xfs = _pile_xfs(e, pair)   # a pile is drawn growing
-			for mp in shown:
+			var lean := 0.0
+			if e["type"] == "plant":
+				# Seaweed the tide has left droops onto the bed (SeaweedDroop).
+				lean = Sea.plant_lean(world, e, PlantGrowth.height(e, clock.hours if clock != null else GameClock.START_HOUR))
+			for mp0 in shown:
+				var mp := SeaweedDroop.path(mp0, lean)
 				if not models.has(mp):
 					models[mp] = []
 				for xf in xfs:
-					(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp)])
+					(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp0)])
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
 		for e in entities.within_xz(_focus, TREE_MODEL_M + MODEL_REFOCUS_M, ["tree"]):
@@ -858,6 +898,10 @@ func _rebuild_models() -> void:
 	for mp in _model_mmis:
 		if not models.has(mp) and _model_mmis[mp] != null:
 			(_model_mmis[mp] as MultiMeshInstance3D).multimesh.instance_count = 0
+			if (_model_mmis[mp] as MultiMeshInstance3D).multimesh.use_custom_data:
+				_model_nodes.place_cells(mp, _model_mmis[mp], [])
+			else:
+				_model_nodes.place(mp, _model_mmis[mp], [])
 	# A model not drawn before has its mesh built first (a tree's trunk at a
 	# new girth, a pack model's parts merged: up to ~80 ms for several in one
 	# frame). While streaming, MODEL_BUDGET_US of them a frame (always one);
@@ -875,12 +919,14 @@ func _rebuild_models() -> void:
 		if mi == null:
 			continue
 		var xs: Array = models[mp]
-		mi.multimesh.instance_count = xs.size()
-		if mi.multimesh.use_custom_data:   # a plant or item: transform, white, band in one go
-			mi.multimesh.buffer = _pack(xs)
-			continue
-		for i in xs.size():
-			mi.multimesh.set_instance_transform(i, xs[i])
+		# Drawn so each tree, or each 16 m square of plants and items, is
+		# culled on its own (ModelNodes, question 3500); the model's own
+		# MultiMesh holds its mesh and settings and draws nothing.
+		mi.multimesh.instance_count = 0
+		if mi.multimesh.use_custom_data:   # a plant or item: transform, white, band
+			_model_nodes.place_cells(mp, mi, xs)
+		else:
+			_model_nodes.place(mp, mi, xs)
 	FrameBudget.spend(t0)
 	_rebuild_near_trees()
 
@@ -1344,12 +1390,16 @@ func _rebuild_near_trees() -> void:
 	# finding every model and tree around the camera again, which this used
 	# to ask for each frame while any were left (about 10 ms a frame, for as
 	# long as a few thousand took; question 1614).
+	# The nearest one is always built, as `_step_warm_trees` does, so each
+	# call moves on however long finding the trees took.
 	_warm_left.clear()
+	var warmed := 0
 	for w in warm:
-		if streaming and (not _warm_left.is_empty() or Time.get_ticks_usec() - t0 >= budget):
+		if streaming and (not _warm_left.is_empty() or (warmed > 0 and Time.get_ticks_usec() - t0 >= budget)):
 			_warm_left.append(int((w[1] as Dictionary)["id"]))
 			continue
 		_tree_packed(w[1])
+		warmed += 1
 	FrameBudget.spend(t0)
 	if pending:
 		_models_dirty = true
@@ -1471,15 +1521,19 @@ static func is_tree_path(path: String) -> bool:
 func _model_mmi(path: String) -> MultiMeshInstance3D:
 	if _model_mmis.has(path):
 		return _model_mmis[path]
-	var is_tree := is_tree_path(path)
-	var mesh := _faded_tree_mesh(path) if is_tree else ModelMeshes.mesh(path)
-	if path.begins_with(VesselModels.PATH):
-		mesh = VesselModels.mesh(path.trim_prefix(VesselModels.PATH))
-	elif path.begins_with(VoxelItems.PATH) and not is_tree:
-		mesh = VoxelItems.mesh(path.trim_prefix(VoxelItems.PATH))
+	var dp := SeaweedDroop.split(path)   # seaweed drooped on the bed: its own model, bent
+	var src: String = dp[0]
+	var is_tree := is_tree_path(src)
+	var mesh := _faded_tree_mesh(src) if is_tree else ModelMeshes.mesh(src)
+	if src.begins_with(VesselModels.PATH):
+		mesh = VesselModels.mesh(src.trim_prefix(VesselModels.PATH))
+	elif src.begins_with(VoxelItems.PATH) and not is_tree:
+		mesh = VoxelItems.mesh(src.trim_prefix(VoxelItems.PATH))
 	if mesh == null:
 		_model_mmis[path] = null
 		return null
+	if int(dp[1]) > 0:
+		mesh = SeaweedDroop.droop(mesh, float(dp[1]) / SeaweedDroop.LEVELS)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	if not is_tree:
@@ -1590,6 +1644,7 @@ func set_shadows(on: bool) -> void:
 	for mp in _model_mmis:   # pack trees follow the setting (the other models keep theirs)
 		if _model_mmis[mp] != null and is_tree_path(String(mp)):
 			(_model_mmis[mp] as MultiMeshInstance3D).cast_shadow = mode
+			_model_nodes.set_shadow(mp, mode)
 
 
 func _on_added(id: int, animate: bool) -> void:

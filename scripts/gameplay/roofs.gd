@@ -32,9 +32,14 @@ extends RefCounted
 ## its left; it is held by either straight neighbour it joins (see
 ## `corner_neighbours`). At the end of a hip's ridge the two corners meet
 ## each other: the first is picked from the opposite row running on beside
-## the empty block where the second goes. A corner is only made when the
-## target asks for one (`roof_corner`: C toggles it while a covering is held,
-## Block, question 210); otherwise the piece stays straight.
+## the empty block where the second goes. Corners come by themselves where two
+## rows really meet (Block and Kyle, question 2102): a covering beside a row,
+## with a row rising the other way already beside that spot, is a hip or
+## valley. A gable's overhang has only one row beside it, so it stays straight.
+## The first piece at a hip's ridge end has only one row beside it too, but
+## the hip's end slope runs down from it: the piece one slope step down along
+## the end slope (`slope_step`, so any pitch) is a row rising toward it, and
+## that is what a gable's overhang lacks (Block, 2026-12-23, question 3540).
 ##
 ## Thicker roofs (Block, question 105): one block still takes `per_block`
 ## coverings, and the same covering right-clicked onto the top of a covered
@@ -151,13 +156,15 @@ static func lay(a: GameAuthority, pid: int, addr: String, item: String, target: 
 	var at: Vector3i = pl["block"]
 	var ns := int(pl["state"])
 	var key := SOD_KEY if rc.has("over") else Shapes.DATA_KEY
+	if at == b:
+		if not _swap(a, b, ns):
+			return a._fail(pid, Shapes.WRITE_REFUSAL)
+	else:
+		if not Shapes.can_write(world, [[at, ns]]) or not world.set_block(at.x, at.y, at.z, ns):
+			return a._fail(pid, Shapes.WRITE_REFUSAL)
+		world.redraw_above_sides(at)
 	var used := Inventory.remove(a.inventory(pid), addr, int(rc.get("per_block", 1)))
 	a.inventory_changed.emit(pid)
-	if at == b:
-		_swap(a, b, ns)
-	else:
-		world.set_block(at.x, at.y, at.z, ns)
-		world.redraw_above_sides(at)
 	world.set_block_data(at, key, used, a.clock.hours)
 	return {"ok": true, "action": "place", "block": at, "position": Vector3(at) + Vector3(0.5, 0.5, 0.5), "shape": ns, "roof": str(rc["roof"])}
 
@@ -251,10 +258,10 @@ static func plan_lay(a: GameAuthority, pid: int, item: String, target: Dictionar
 			out["why"] = "That space isn't clear."
 			return out
 		ns = BlockRegistry.state_of(roof + "_roof", _geometry(s, "none"))
-		# Corners only when asked for (C toggles straight or corner while a
-		# covering is held; Block, question 210), so a gable's overhang beside
-		# a hip end doesn't turn into a corner by surprise.
-		var corner := pick_corner(world, at, s) if bool(target.get("roof_corner", false)) else {}
+		# A corner comes by itself where two rows really meet, or at a hip's
+		# ridge end where its end slope runs down from the piece (questions
+		# 2102 and 3540); a gable's overhang stays straight.
+		var corner := pick_corner(world, at, s)
 		if not corner.is_empty():
 			corner["frame"] = "none"
 			ns = BlockRegistry.state_of(roof + "_roof", corner)
@@ -379,17 +386,20 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 			world.set_block_data(b, LAYERS_KEY, layers, a.clock.hours)
 	elif tn.begins_with("sod_") and not sod.is_empty():
 		got.append(sod[0])
-		_swap(a, b, _restyle(s, "bark"), [SOD_KEY])
+		if not _swap(a, b, _restyle(s, "bark"), [SOD_KEY]):
+			return a._fail(pid, Shapes.WRITE_REFUSAL)
 	else:
 		var cov := world.get_block_data(b, Shapes.DATA_KEY)
 		if not cov.is_empty():
 			got.append(cov[0])
 		if tn.ends_with("_cap"):
-			_swap(a, b, BlockRegistry.state_of("beam", {"axis": BlockRegistry.property(s, "axis"), "level": BlockRegistry.property(s, "level")}), [Shapes.DATA_KEY, SOD_KEY, LAYERS_KEY])
+			if not _swap(a, b, BlockRegistry.state_of("beam", {"axis": BlockRegistry.property(s, "axis"), "level": BlockRegistry.property(s, "level")}), [Shapes.DATA_KEY, SOD_KEY, LAYERS_KEY]):
+				return a._fail(pid, Shapes.WRITE_REFUSAL)
 		elif BlockRegistry.property(s, "frame") == "rafter":
 			var g := _geometry(s, "")
 			g.erase("frame")
-			_swap(a, b, BlockRegistry.state_of("rafter", g), [Shapes.DATA_KEY, SOD_KEY, LAYERS_KEY])
+			if not _swap(a, b, BlockRegistry.state_of("rafter", g), [Shapes.DATA_KEY, SOD_KEY, LAYERS_KEY]):
+				return a._fail(pid, Shapes.WRITE_REFUSAL)
 		else:
 			Shapes._remove_one(a, b)
 	var res := {"ok": true, "action": "take_down", "block": b, "material": s, "completed": true}
@@ -590,7 +600,9 @@ static func is_corner(s: int) -> bool:
 ## block b beside straight roof piece s, or {} when no roof row of the other
 ## direction meets it there. Outer (a hip): the other row's piece is on the
 ## side s rises toward, rising toward s's side of b. Inner (a valley): it is
-## on the side s falls away from, rising away from s's side.
+## on the side s falls away from, rising away from s's side. The first corner
+## at a hip's ridge end is picked too, when the hip's end slope runs down from
+## it (`_hip_end_below`).
 static func pick_corner(world: VoxelWorld, b: Vector3i, s: int) -> Dictionary:
 	var f1 := BlockRegistry.property(s, "facing")
 	if not DIRS.has(f1):
@@ -610,12 +622,33 @@ static func pick_corner(world: VoxelWorld, b: Vector3i, s: int) -> Dictionary:
 			# so the first one goes in where the opposite row runs on beside it.
 			if not found and kind == "outer" and world.in_bounds_block(q_at.x, q_at.y, q_at.z) \
 					and world.get_block(q_at.x, q_at.y, q_at.z) == VoxelDefs.AIR:
-				found = _slope_at(world, q_at + s_side, OPPOSITE[f1], s) and not _slope_at(world, b - s_side, f1, s)
+				found = _slope_at(world, q_at + s_side, OPPOSITE[f1], s) and not _slope_at(world, b - s_side, f1, s) \
+						and _hip_end_below(world, b, f2, s)
 			if found:
 				var facing: String = f1 if LEFT[f1] == f2 else f2
 				return {"facing": facing, "pitch": BlockRegistry.property(s, "pitch"),
 					"part": BlockRegistry.property(s, "part"), "corner": kind}
 	return {}
+
+
+## Does the hip's end slope run down from block b? The end slope rises toward
+## `facing` (the way s lies from b); its row one slope step down from b, at the
+## pitch of `like`, rises toward `facing` too. A gable's overhang has no such
+## row, which is how the two are told apart (Block, 2026-12-23, question 3540).
+static func _hip_end_below(world: VoxelWorld, b: Vector3i, facing: String, like: int) -> bool:
+	var down := slope_step(b, DIRS[facing], BlockRegistry.property(like, "pitch"), BlockRegistry.property(like, "part"), -1)
+	var at: Vector3i = down[0]
+	if not world.in_bounds_block(at.x, at.y, at.z):
+		return false
+	var n := world.get_block(at.x, at.y, at.z)
+	var tn := BlockRegistry.type_name(n)
+	if not (tn == "rafter" or tn.ends_with("_roof")):
+		return false
+	var f := BlockRegistry.property(n, "facing")
+	if is_corner(n):
+		return f == facing or LEFT.get(f, "") == facing
+	return f == facing and BlockRegistry.property(n, "pitch") == BlockRegistry.property(like, "pitch") \
+			and BlockRegistry.property(n, "part") == str(down[1])
 
 
 ## The two straight pieces a corner piece at b joins: [block, facing] each.
@@ -692,7 +725,7 @@ static func _restyle(s: int, roof: String) -> int:
 
 ## Change block b's state, keeping its per-block data (its beam id and
 ## coverings) except the keys in `drop`.
-static func _swap(a: GameAuthority, b: Vector3i, ns: int, drop: Array = []) -> void:
+static func _swap(a: GameAuthority, b: Vector3i, ns: int, drop: Array = []) -> bool:
 	var keep := {}
 	for k in [Beams.DATA_KEY, Shapes.DATA_KEY, SOD_KEY, LAYERS_KEY]:
 		if drop.has(k):
@@ -700,9 +733,11 @@ static func _swap(a: GameAuthority, b: Vector3i, ns: int, drop: Array = []) -> v
 		var v := a.world.get_block_data(b, k)
 		if not v.is_empty():
 			keep[k] = v
-	a.world.set_block(b.x, b.y, b.z, ns)
+	if not Shapes.can_write(a.world, [[b, ns]]) or not a.world.set_block(b.x, b.y, b.z, ns):
+		return false
 	a.world.redraw_above_sides(b)
 	for k in keep:
 		a.world.set_block_data(b, k, keep[k][0], float(keep[k][1]))
 	for ci in VoxelDefs.MICRO_CELLS:
 		a.disturb(b * 2 + VoxelDefs.cell_coords(ci))
+	return true

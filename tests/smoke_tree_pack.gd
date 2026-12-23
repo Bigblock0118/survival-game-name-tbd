@@ -97,5 +97,50 @@ static func run(t) -> void:
 		and String(girths[1][0]).get_slice("#girth=", 1) == String(girths[1][1]).get_slice("#girth=", 1)
 		and thick_r > thin_r * 1.6 and absf(thick_r - 0.45) < 0.12 and crown_same,
 		"oak and birch trunks follow the tree's radius (birch 0.2 m drawn %.2f m, 0.45 m drawn %.2f m), near and far models alike" % [thin_r, thick_r])
+	# Close-up pack trees are drawn one node each, so the camera and each
+	# shadow split leave out each tree on its own (Block, question 3500): the
+	# model's MultiMesh keeps no instances, its node sits where the tree
+	# stands with the model's mesh and trunk step, and they follow the
+	# Shadows option, and go when the camera moves away.
+	ents.add(thick_e, false)   # 32 m out: past the close-up models
+	views._focus = Vector3(2, 0, 2)
+	views._rebuild_models()
+	var near_path := views._girth_path(be, views._tree_pack(be), paths_near[0], xf)
+	var holder: MultiMeshInstance3D = views._model_mmis.get(near_path)
+	var nodes: Array = views._model_nodes._pools.get(near_path, [])
+	var node: MeshInstance3D = nodes[0] if nodes.size() == 1 else null
+	t.check(holder != null and holder.multimesh.instance_count == 0 and node != null and node.mesh == holder.multimesh.mesh
+		and node.transform.is_equal_approx(xf) and node.get_instance_shader_parameter("girth_k") == holder.get_instance_shader_parameter("girth_k")
+		and node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and views._model_nodes.total() == 1,
+		"a close-up pack tree is its own node: the model's mesh and trunk step where the tree stands, the model's MultiMesh empty, a tree out of reach not drawn (%d trees drawn)" % views._model_nodes.total())
+	views.set_shadows(false)
+	var shadow_off := node != null and node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	views.set_shadows(true)
+	views._focus = Vector3(500, 0, 500)
+	views._rebuild_models()
+	t.check(shadow_off and views._model_nodes.total() == 0, "the trees' nodes follow the Shadows option, and go when the camera is far away")
+	# Plants and ground items keep a MultiMesh (it carries their fade bands),
+	# one per 16 m square, reused while the camera moves.
+	var cells := ModelNodes.new(views)
+	var hmm := MultiMesh.new()
+	hmm.transform_format = MultiMesh.TRANSFORM_3D
+	hmm.use_custom_data = true
+	hmm.use_colors = true
+	hmm.mesh = BoxMesh.new()
+	var hold := MultiMeshInstance3D.new()
+	hold.multimesh = hmm
+	var band := ModelFade.band(ModelFade.NO_FADE_IN, Vector2(30, 32))
+	var at := func(x: float) -> Array: return [Transform3D(Basis(), Vector3(x, 0, 3)), Color.WHITE, band]
+	cells.place_cells("p", hold, [at.call(1.0), at.call(5.0), at.call(21.0)])
+	var first: Array = cells.nodes_of("p")
+	var kept := first.size() == 2 and cells.count("p") == 3
+	cells.place_cells("p", hold, [at.call(2.0), at.call(22.0), at.call(23.0)])
+	var again: Array = cells.nodes_of("p")
+	var mm0 := (again[0] as MultiMeshInstance3D).multimesh if again.size() == 2 else null
+	kept = kept and again.size() == 2 and first.has(again[0]) and first.has(again[1]) and mm0 != null and mm0.use_custom_data \
+		and mm0.use_colors and cells.count("p") == 3   # (the bands can't be read back without a renderer)
+	cells.place_cells("p", hold, [])
+	t.check(kept and cells.total() == 0, "plants and ground items are drawn in a MultiMesh per 16 m square, set up for their bands, the squares reused and dropped when empty")
+	hold.free()
 	views.queue_free()
 	ents.queue_free()

@@ -3,9 +3,11 @@ extends RefCounted
 ## Grid traversal (Amanatides & Woo) at cell (0.5 m) resolution. Returns the first
 ## solid micro cell, the face normal it was entered through, and distance.
 ## With hit_water, a water cell also stops the ray (aiming to drink).
+## With tide too, the sea's top cells that the tide has left (Sea.water_left)
+## let it through, as air.
 
 
-static func cast(world: VoxelWorld, origin: Vector3, dir: Vector3, max_dist: float, hit_water := false) -> Dictionary:
+static func cast(world: VoxelWorld, origin: Vector3, dir: Vector3, max_dist: float, hit_water := false, tide := false) -> Dictionary:
 	var d := dir.normalized()
 	var o := origin * 2.0
 	var cell := Vector3i(floori(o.x), floori(o.y), floori(o.z))
@@ -21,7 +23,8 @@ static func cast(world: VoxelWorld, origin: Vector3, dir: Vector3, max_dist: flo
 	var t := 0.0
 	for _i in 512:
 		var m := world.get_micro(cell.x, cell.y, cell.z)
-		if world.is_solid_state(m) or (hit_water and m == VoxelDefs.WATER):
+		if world.is_solid_state(m) or (hit_water and m == VoxelDefs.WATER \
+				and (not tide or Sea.water_left(world, cell.x, cell.y, cell.z))):
 			return {"hit": true, "micro": cell, "normal": normal, "distance": t / 2.0,
 				"material": m, "position": origin + d * (t / 2.0)}
 		if world.is_shape_state(m):
