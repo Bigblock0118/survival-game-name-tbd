@@ -66,3 +66,32 @@ static func run(t) -> void:
 	var top := d.surface_block_y(700, 200)
 	t.check(not d.gen.is_building(r) and d.gen.is_built(r) and top == a.surface_block_y(700, 200),
 		"touching a column of a region being made finishes it first")
+	# The queue follows the players: after a jump across the map the regions
+	# round the new place come first, and those queued round the old place
+	# that no one is near any more leave it (they were made first before, and
+	# the land ahead then had to be made at once).
+	var e := _world(seed)
+	e.queue_regions_near([Vector3(700, 0, 100)], 600.0)
+	var old_first: Vector2i = e._region_queue[0]
+	var there := Vector3(100, 0, 900)
+	var joined := e.queue_regions_near([there], 300.0)
+	var in_order := not e._region_queue.is_empty()
+	var last := -1.0
+	for q in e._region_queue:
+		var dist := _region_m(q, there)
+		if dist > 300.0 or dist < last:
+			in_order = false
+		last = dist
+	t.check(in_order and joined >= 0 and not e._region_queue.has(old_first),
+		"after a jump the queue holds the regions round the new place, nearest first (%s), and drops those left behind (%s)" % [str(e._region_queue), str(old_first)])
+	e.queue_regions_near([there, Vector3(700, 0, 100)], 600.0)
+	t.check(e._region_queue.has(old_first) and e._region_queue.find(old_first) == e._region_queue.rfind(old_first),
+		"a region two players are near is queued once, by the nearer of them")
+
+
+## Metres from `v` to the nearest point of region `r`.
+static func _region_m(r: Vector2i, v: Vector3) -> float:
+	var size := float(WorldGenerator.REGION)
+	var dx := maxf(0.0, maxf(r.x * size - v.x, v.x - (r.x + 1) * size))
+	var dz := maxf(0.0, maxf(r.y * size - v.z, v.z - (r.y + 1) * size))
+	return sqrt(dx * dx + dz * dz)
