@@ -8,7 +8,9 @@ Part of the plan in [ROADMAP.md](../../ROADMAP.md).
 The Steam release date and any future launch stream date remain undetermined.
 This is a side workstream, not a replacement for the [M6 stabilization and playtest](m6-stone-age-playtest.md) priorities or a decision to release in Early Access.
 Owner: Block; Codex and Claude Code have coordinated their research proposals through PR 607.
-Status: comparison and three narrator-ready development-preview edits prepared for review; no publication, advertising spend, account setup or release authorized.
+Status: comparison and six narrator-ready development-preview edits prepared for review; no social publication, advertising spend, account setup or release authorized.
+Block asked for the actual draft files and scripts on Git for Claude Code to review and for idea-direction briefs and rough videos covering lightning and wildfire, first-night shelter, foraging and cooking, a developer introduction, and a longer cinematic teaser (2026-12-23).
+The review-only media and narration notes are indexed in [the promotion draft review](../promotion/README.md).
 Questions [3490 to 3499](../questions/q3490-prelaunch-promotion.md) are reserved for decisions.
 
 ## Repository comparison and handoff
