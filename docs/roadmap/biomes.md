@@ -16,6 +16,7 @@ Build only what Block or Kyle selects, after the questions it needs are answered
 - **Tin smelting is built with the moor, so bronze can start right after** (decided by Block, 2026-12-23, question 2512 (b)); its draft is below.
 - **All five moor plants come in the first draft:** heather, bilberry, gorse, bracken and cotton grass (decided by Block, 2026-12-23, question 2513 (a)).
 - **The moor has blanket peat in its wettest hollows, built with the moor** (decided by Block, 2026-12-23, question 2514 (b)); the fen and bog biome would have peat too.
+- **Tin metal is only for bronze:** tin ingots are kept for alloying, with no tin objects of their own (decided by Block, 2026-12-23, question 2516 (a)).
 - **The first 1024 m map keeps the biomes it has** (lowland forest, open plains, conifer hills); new biomes appear only beyond it (decided by Block, 2026-12-23, question 2502 (a)).
 
 ## What the world has now (main, 2026-12-23)
@@ -202,11 +203,11 @@ Block chose to build tin smelting with the moor (question 2512 (b)), so the bron
   Tin metal melts at a low heat, but freeing it from tin stone needs a strong charcoal fire, so in the draft only charcoal with the bellows reaches the reducing heat.
   The crucible keeps one metal at a time, so a crucible holds copper or tin, not both, until bronze.
 - **Casting:** tin comes out in the same 0.5 kg lots as copper and is poured into a tin ingot in an ingot mould (carved sandstone or fired clay, as for copper).
-- **Use:** tin ingots wait for bronze (question 2516).
+- **Use (decided by Block, question 2516 (a)):** tin ingots wait for bronze; nothing is cast from tin alone.
 - **Branches:** the moor (world generation) and tin smelting (metal) are two systems, so they go on two branches, the moor first; smelting needs the tin stone item the moor branch adds.
 - **Art and data:** washed tin stone and tin ingot icons and ground models, an ingot mould if none fits, a field guide section on the smelting page; numbers in `data/metal.json`.
 
 ## Next step
 
-Block answers questions 2515 to 2517 (on cards, 2026-12-23); the rest of the moor's questions are answered.
+Block answers questions 2515 and 2517 (on cards, 2026-12-23); the rest of the moor's questions are answered.
 Then the moor gets its art previews and a build branch; the shore types wait for Kyle's sea.

@@ -41,7 +41,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Nothing but bronze: tin ingots are kept for alloying, since tin alone is too soft for tools (recommended).
       (b) Small soft things too, such as beads and a plate, cast from tin.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (a) nothing but bronze: tin ingots are kept for alloying.**
 2517. **How should cut peat be dried?**
       Options:
       (a) Cut turves stacked on the ground in a small peat stack that dries over a few game days and slower in rain, like a woodpile (recommended: reuses the woodpile's drying and rain rules).
