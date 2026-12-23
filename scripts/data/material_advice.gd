@@ -527,17 +527,41 @@ static func short_line(mid: String, by_role: Dictionary) -> String:
 		str(best_r[0]["name"]).to_lower()]
 
 
+## Work out every ranking now, so the first look at a tree or a stone while
+## playing doesn't build them in one frame (60 to 120 ms on the Low walk
+## check's slow machine). Called behind the loading screen (`WorldStart`).
+static func warm() -> void:
+	for tid in GameData.items():
+		if not TOOL_CATEGORIES.has(str(GameData.item(tid).get("category", ""))):
+			continue
+		var parts: Array = GameData.item(tid).get("parts", [])
+		for i in parts.size():
+			ranked(tid, i)
+	var by_role := tool_roles()
+	for role in by_role:
+		role_ranking(str(role), by_role[role])
+	for mid in GameData.materials():
+		if str(GameData.material(str(mid)).get("category", "")) == "wood":
+			tree_line(str(mid))
+
+
 ## The crosshair line for a standing tree of `species` (its wood), or "".
 static func tree_line(species: String) -> String:
+	var key := "tree|" + species
+	var cache := _cache()
+	if cache.has(key):
+		return cache[key]
 	var mid := species
-	if str(GameData.material(mid).get("category", "")) != "wood":
-		return ""
-	var by_role := {}
-	var all := tool_roles()
-	for role in all:
-		if GameData.role_takes(str(role), "wood"):
-			by_role[role] = all[role]
-	return short_line(mid, by_role)
+	var line := ""
+	if str(GameData.material(mid).get("category", "")) == "wood":
+		var by_role := {}
+		var all := tool_roles()
+		for role in all:
+			if GameData.role_takes(str(role), "wood"):
+				by_role[role] = all[role]
+		line = short_line(mid, by_role)
+	cache[key] = line
+	return line
 
 
 ## The crosshair line for stock lying on the ground (a knapping stone, a
@@ -547,6 +571,16 @@ static func stock_line(st: Dictionary) -> String:
 	var sparts: Array = st.get("state", {}).get("parts", [])
 	if sparts.size() != 1:
 		return ""
+	# The crosshair asks every frame it looks at the same thing: answer from
+	# the cache after the first time (the line depends on the item and its one material).
+	var key := "stock|%s|%s" % [iid, str((sparts[0] as Dictionary).get("material", ""))]
+	var cache := _cache()
+	if not cache.has(key):
+		cache[key] = _stock_line(iid, sparts)
+	return cache[key]
+
+
+static func _stock_line(iid: String, sparts: Array) -> String:
 	if TOOL_CATEGORIES.has(str(GameData.item(iid).get("category", ""))) and not VARIES.has(iid):
 		return ""   # a finished tool: its own page and details rank it; a hammerstone is still a found cobble
 	var by_role := {}

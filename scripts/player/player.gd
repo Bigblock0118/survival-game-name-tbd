@@ -72,6 +72,7 @@ var climbing := false   # holding on to a rope ladder (Climbing; Block, question
 var _let_go_t := 0.0     # just let go of a ladder: don't take hold again at once
 var _climb_sent := -1    # climbing as last told the authority (-1: not yet)
 var _climb_why_t := 0.0  # the last "can't climb" message, so it isn't repeated every frame
+var _fall := {}   # the fall going on now (FallDamage.track; Block, question 330)
 var sneaking := false   # Ctrl held on land (Block, question 216): slow, low, nearly still to animals
 var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
 var _wind_t := 0.0
@@ -615,6 +616,7 @@ func _physics_process_step(delta: float) -> void:
 		wish = wish.normalized()
 	_sprinting = false
 	var on_land := false
+	var in_water := false
 	var ladder := {} if flying else _ladder_hold(wish, delta)
 	climbing = not ladder.is_empty()
 	if flying:
@@ -636,6 +638,7 @@ func _physics_process_step(delta: float) -> void:
 		# Moving water and swimming (asked for by Block): float, Space swims up,
 		# Ctrl dives, the current carries you, and Space at a bank pulls you out.
 		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
+		in_water = true
 		var sr := Swimming.step(mover, world, position, velocity, on_floor, wish,
 			keys and Input.is_key_pressed(KEY_SPACE), keys and Input.is_key_pressed(KEY_CTRL),
 			authority.speed_factor(player_id), delta)
@@ -674,6 +677,12 @@ func _physics_process_step(delta: float) -> void:
 			velocity.y = 0.0
 		if r["hit_ceiling"] and velocity.y > 0.0:
 			velocity.y = 0.0
+	# Falls (FallDamage): the drop from the top of the time in the air to the
+	# ground or the water goes to the authority, which works out the harm.
+	var drop := FallDamage.track(_fall, position, not (flying or climbing or in_water or on_floor), flying or climbing, velocity.length(), delta)
+	if drop >= FallDamage.report_min_m():
+		camera.position.y -= FallDamage.dip_m(drop)   # the view dips on a hard landing and rises back
+		authority.request_land(player_id, drop, position)
 	if not on_land:
 		_set_sneak(false)   # no sneaking while flying, climbing or swimming
 	if int(climbing) != _climb_sent:
