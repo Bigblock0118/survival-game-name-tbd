@@ -273,9 +273,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Item names
 
-- **Name check (asked for by Block, 2026-12-21; branch `claude/project-thread-nkodaw`, docs only):** uncommon, regional or ambiguous names are listed with plain suggestions in `docs/report/2026-12-21-item-name-check.md`, grouped as questions 1780 to 1793 (`docs/questions/q1780-item-names.md`).
-  Nothing is renamed until Block answers.
-  The renames will be display names only (item, block and plant IDs stay, so saves keep loading), with the guide, recipes, design pages and name checks in the tests updated in the same pull request.
+- **Name check (asked for by Block, 2026-12-21; pull request 390):** uncommon, regional or ambiguous names are listed with plain suggestions in `docs/report/2026-12-21-item-name-check.md`, grouped as questions 1780 to 1793 (`docs/questions/q1780-item-names.md`), all answered.
+  The renames are built on main (pull request 408, `docs/report/2026-12-21-item-renames.md`): display names only (item, block and plant IDs stay, so saves keep loading), with the guide, recipes, design pages and name checks in the tests updated.
   Earlier renames of this kind: the knapping stone and the charcoal mound.
   **Decided (Block, 2026-12-21, question 1780):** only "Leister (fish spear)" is renamed, to "Fish spear"; the other handle and tool words stay.
   **Decided (Block, 2026-12-21, question 1781):** Withies becomes "Willow rods" and Pole travois becomes "Pole drag sled"; Block's own building words (wattle, daub, cob, boughs, pole upright, tamping rammer) stay.
@@ -290,3 +289,6 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   **Decided (Block, 2026-12-21, question 1789):** British spellings stay; names put the plain word first with the old word in brackets.
   **Decided (Block, 2026-12-21, question 1792):** "winnowing" goes: Grain-tossing basket, toss, Tossed.
   **Decided (Block, 2026-12-21, question 1793):** Roughed-out adze head becomes "Rough adze head".
+- **Wording review (asked for by Block, 2026-12-23; branch `claude/project-thread-ifexj1`, docs only for now):** every name and line the player reads (recipes, hints, HUD, menus, options, field guide) checked for jargon, one thing with two names, spelling, units written as words and over-long text, in `docs/report/2026-12-23-wording-review.md`.
+  The changes are grouped as questions 2700 to 2710 (`docs/questions/q2700-wording-review.md`), and nothing changes in the game until Block answers.
+  Each group Block approves is applied in its own small pull request, display text only (IDs stay).
