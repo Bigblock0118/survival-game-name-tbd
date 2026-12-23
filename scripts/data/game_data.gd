@@ -1304,7 +1304,7 @@ static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
 		for k in d:
 			if String(k).ends_with("file"):
 				files.append(d[k])
-			elif String(k) == "files":
+			elif String(k).ends_with("files"):
 				files.append_array(d[k])
 	var cv: Dictionary = sd.get("cave", {})
 	if cv.is_empty():
@@ -1343,8 +1343,10 @@ static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
 		if v < 0.0 or v > 1.0:
 			errors.append("sound.json rain: roof share for '%s' must be 0 to 1" % cls)
 	var th: Dictionary = sd.get("thunder", {})
-	if float(th.get("speed_ms", 0.0)) <= 0.0 or float(th.get("near_m", 0.0)) <= 0.0:
-		errors.append("sound.json thunder: speed_ms and near_m must be above 0")
+	if float(th.get("speed_ms", 0.0)) <= 0.0 or float(th.get("near_m", 0.0)) <= 0.0 or float(th.get("full_m", 0.0)) <= 0.0:
+		errors.append("sound.json thunder: speed_ms, near_m and full_m must be above 0")
+	if (th.get("near_files", []) as Array).is_empty() or (th.get("far_files", []) as Array).is_empty():
+		errors.append("sound.json thunder: near_files and far_files need at least one sound each")
 	if float(sd.get("leaves", {}).get("full_ms", 0.0)) <= 0.0:
 		errors.append("sound.json leaves: full_ms must be above 0")
 	var wt: Dictionary = sd.get("water", {})

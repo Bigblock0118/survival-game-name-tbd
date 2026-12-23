@@ -323,7 +323,7 @@ static func _outflow_search(gen: WorldGenerator, b: Vector2i, to: Vector2i) -> P
 			elif p.distance_to(cs) < ls.z * 0.8 or p.distance_to(cd) < ld.z * 0.8:
 				hgt[ix + iz * nx] = float(ll)
 			else:
-				hgt[ix + iz * nx] = WorldGenerator.natural_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], tilt_from(cones, p.x, p.y))
+				hgt[ix + iz * nx] = WorldGenerator.natural_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], tilt_from(cones, p.x, p.y), n["mount"])
 	var start := _grid_of(cs, lo, nx, nz)
 	var goal := _grid_of(cd, lo, nx, nz)
 	if start < 0 or goal < 0:
@@ -700,7 +700,7 @@ static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, ba
 		if target > lv:
 			lv = target
 			run = 0.0
-		elif run >= rise and WorldGenerator.natural_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], t) - 3.0 > lv:
+		elif run >= rise and WorldGenerator.base_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], t) - 3.0 > lv:
 			lv += 1
 			run = 0.0
 		if fall > 0 and i >= FALL_RUN and i < k - 1 - k / 5 and i > k / 5 and lv == lev[i + 1] \
@@ -716,7 +716,7 @@ static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, ba
 static func _banks_above(pts: PackedVector2Array, i: int, top: int, s: int, n: Dictionary) -> bool:
 	for j in range(i, i - FALL_RUN - 1, -1):
 		var p := pts[j]
-		if WorldGenerator.natural_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], tilt_at(p.x, p.y, s)) < top:
+		if WorldGenerator.base_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], tilt_at(p.x, p.y, s)) < top:
 			return false
 	return true
 
@@ -741,6 +741,14 @@ static func _add(bas: Dictionary, kind: int, key: int, pts: PackedVector2Array, 
 
 
 ## Distance from p to channel ch's centre line.
+## Distance from p to the segment a-b. Static and plain arithmetic, for the
+## generator's worker threads.
+static func seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
 static func dist_to(ch: Dictionary, p: Vector2) -> float:
 	var pts: PackedVector2Array = ch["pts"]
 	var best := INF
