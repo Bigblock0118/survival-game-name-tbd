@@ -15,7 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Built (first draft, recipe `young_cheese`, items `hard_cheese` and `smoked_cheese`).
 2052. **Salt and cheese:** once salt exists (its own thread), should salting young cheese make it keep longer still, or be needed for hard cheese at all?
       Recommended: salt as an optional step that makes it keep longer, so cheese still works without it.
-      **Answered by Block (2026-12-22, on a card): salt is needed for hard cheese: young cheese must be salted before it can harden on the rack.** First draft on branch `codex/food-preservation`: rub salt into young cheese before drying; smoking is unchanged.
+      **Answered by Block (2026-12-22, on a card): salt is needed for hard cheese: young cheese must be salted before it can harden on the rack.** First draft on branch `codex/food-preservation` (pull request 600): rub salt into young cheese before drying; smoking is unchanged.
 2053. **First-draft numbers:** milk sours in 72 game hours at the spoilage reference of 10 °C (about 36 hours on a 20 °C day, near a week in a cellar, almost never frozen); soured milk, curds and whey go off after 10 more days, whey after 14; a litre strains into 2 handfuls of curds through a cloth (1.4 through a grass basket) and 0.85 l of whey; four curds press into three young cheeses; young cheese hardens after 10 days on the rack or smokes in 3.
       Keep these, or change them after a playtest?
       **Answered by Block (2026-12-22, on a card): keep these numbers until a playtest.**

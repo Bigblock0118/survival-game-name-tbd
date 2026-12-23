@@ -1,6 +1,6 @@
 # Broth keeping, salted cheese and liquid conservation (Block, Q450, Q2052)
 
-First draft on branch `codex/food-preservation`; next review and the Stone Age playtest.
+First draft on branch `codex/food-preservation` (pull request 600); next review and the Stone Age playtest.
 Block asked Codex to keep developing approved systems while the playtest waits (2026-12-23).
 
 - Broth uses the existing temperature-based liquid aging pass: 48 game hours at the 10 °C spoilage reference, faster warm, slower cool.
@@ -22,6 +22,7 @@ The first combined run exposed two test setup issues: the dropped clay pot was n
 The test now isolates the intended liquid aging with a sealed pot and explicitly selects a held basket.
 The changed cheese check intentionally replaces unsalted hardening with salt-required hardening, following Q2052.
 The JSON duplicate-key check and question number check found no new problems.
+Headless boot test including the benchmark: 0 failed, 0 script errors.
 Full CI and the manual Stone Age playtest remain outstanding.
 
 ## Handoff
