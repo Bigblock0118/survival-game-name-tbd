@@ -45,6 +45,25 @@ const OBSIDIAN_CHANCE := 0.3
 ## soil is thin (the generator reads these).
 const BARE_FROM := 0.78
 const THIN_FROM := 0.5
+## Granite domes (Block's biome plan, 2026-12-23, questions 2506 and 2510: the
+## granite moor): granite pushed up through the beds in a broad, ragged round
+## area, a region feature like a volcanic field. One, or two, in the whole
+## map and none in the first map; never in a region with a volcanic field.
+const DOME_R := [140.0, 185.0]     # dome radius, metres (with its wandering edge it must fit inside one region)
+const DOME_WARP := 0.3             # how far its edge wanders, share of its radius
+const DOME_FAR := [2000.0, 5000.0] # the first dome's distance from the first map's middle, metres
+const DOME_FAR_2 := [3500.0, 7000.0]
+const DOME_SECOND := 0.5           # chance of a second dome
+const DOME_LIFT := 80.0            # blocks the granite stands higher inside a dome
+const DOME_LIFT_FULL := 0.3        # dome strength from which the granite is fully up
+## Tors: stacks of weathered granite slabs on a dome's high ground.
+const TORS := [3, 5]               # tors a dome
+const TOR_WITHIN := 0.42           # of the dome's radius from its middle
+const TOR_STACKS := [3, 5]         # stacks of slabs a tor
+const TOR_SPREAD := 4.5            # stacks lie within this of the tor's middle, metres
+const TOR_REACH := 9.0             # no slab reaches further from the tor's middle than this
+const TOR_SLABS := [2, 5]          # slabs a stack
+const TOR_HALF := [1.4, 3.0]       # a foot slab's half width, metres
 
 
 ## [strata wobble, fold warp] noises for this seed. Make a pair per thread.
@@ -111,6 +130,110 @@ static func volcanic(x: float, z: float, world_seed: int, strata: FastNoiseLite)
 	return clampf(1.0 - d / r, 0.0, 1.0)
 
 
+## The granite domes of this world: [x, z, radius] for each (one or two).
+## Each sits inside one 512 m region with its wandering edge, like a volcanic
+## field, in a region that has no field.
+static func domes(world_seed: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var mid := Basins.FIRST * 0.5
+	var ang := WorldGenerator.hash3(3, SALT + 40, 5, world_seed) * TAU
+	for k in 2:
+		if k == 1:
+			if WorldGenerator.hash3(4, SALT + 41, 6, world_seed) >= DOME_SECOND:
+				break
+			ang += PI + (WorldGenerator.hash3(5, SALT + 42, 7, world_seed) - 0.5) * 2.0
+		var far: Array = DOME_FAR if k == 0 else DOME_FAR_2
+		var dist: float = float(far[0]) + WorldGenerator.hash3(6 + k, SALT + 43, 8, world_seed) * (float(far[1]) - float(far[0]))
+		var rx := floori((mid + cos(ang) * dist) / REGION)
+		var rz := floori((mid + sin(ang) * dist) / REGION)
+		for _try in 6:
+			if vent_of(rx, rz, world_seed).is_empty():
+				break
+			rx += 1 if cos(ang) >= 0.0 else -1
+		var rad: float = float(DOME_R[0]) + WorldGenerator.hash3(rx, SALT + 44, rz, world_seed) * (float(DOME_R[1]) - float(DOME_R[0]))
+		var margin := rad * (1.0 + DOME_WARP) + 8.0
+		out.append(rx * REGION + margin + WorldGenerator.hash3(rx, SALT + 45, rz, world_seed) * (REGION - 2.0 * margin))
+		out.append(rz * REGION + margin + WorldGenerator.hash3(rx, SALT + 46, rz, world_seed) * (REGION - 2.0 * margin))
+		out.append(rad)
+	return out
+
+
+## The granite dome of region (rx, rz): [x, z, radius], or empty.
+static func dome_of(rx: int, rz: int, world_seed: int) -> PackedFloat32Array:
+	var d := domes(world_seed)
+	for i in range(0, d.size(), 3):
+		if floori(d[i] / REGION) == rx and floori(d[i + 1] / REGION) == rz:
+			return d.slice(i, i + 3)
+	return PackedFloat32Array()
+
+
+## How deep into dome d (from dome_of) column (x, z) lies: 0 outside, 1 at
+## its middle. Its edge wanders with the strata noise.
+static func moor_in(d: PackedFloat32Array, x: float, z: float, strata: FastNoiseLite) -> float:
+	if d.is_empty():
+		return 0.0
+	var dist := Vector2(x + 0.5 - d[0], z + 0.5 - d[1]).length()
+	if dist > d[2] * (1.0 + DOME_WARP):
+		return 0.0
+	var wob := strata.get_noise_2d(x * 0.35 - 1300.0, z * 0.35) * 0.7 + strata.get_noise_2d(x * 1.6 + 2100.0, z * 1.6) * 0.3
+	return clampf(1.0 - dist / (d[2] * (1.0 + wob * DOME_WARP)), 0.0, 1.0)
+
+
+## moor_in for the dome of the column's own region.
+static func moor(x: float, z: float, world_seed: int, strata: FastNoiseLite) -> float:
+	return moor_in(dome_of(floori(x / REGION), floori(z / REGION), world_seed), x, z, strata)
+
+
+## The tors of dome d: [x, z] for each, on the high ground round its middle.
+static func tors(d: PackedFloat32Array, world_seed: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if d.is_empty():
+		return out
+	var cx := floori(d[0])
+	var cz := floori(d[1])
+	var n: int = int(TORS[0]) + int(WorldGenerator.hash3(cx, SALT + 50, cz, world_seed) * float(int(TORS[1]) - int(TORS[0]) + 1))
+	for i in n:
+		var a := (float(i) + WorldGenerator.hash3(cx + i, SALT + 51, cz, world_seed)) * TAU / float(n)
+		var r := d[2] * TOR_WITHIN * (0.15 + 0.85 * WorldGenerator.hash3(cx + i, SALT + 52, cz, world_seed))
+		out.append(Vector2(floorf(d[0] + cos(a) * r) + 0.5, floorf(d[1] + sin(a) * r) + 0.5))
+	return out
+
+
+## How high the slabs of the tor at t stand over the ground at column (x, z),
+## metres in half-metre steps (0 off the tor). A tor is a few stacks; a stack
+## is slabs lying on each other, each a rounded block a little smaller than,
+## and a little off, the one below.
+static func tor_height(t: Vector2, x: int, z: int, world_seed: int) -> float:
+	var px := float(x) + 0.5
+	var pz := float(z) + 0.5
+	if absf(px - t.x) > TOR_REACH or absf(pz - t.y) > TOR_REACH:
+		return 0.0
+	var tx := floori(t.x)
+	var tz := floori(t.y)
+	var best := 0.0
+	var stacks: int = int(TOR_STACKS[0]) + int(WorldGenerator.hash3(tx, SALT + 53, tz, world_seed) * float(int(TOR_STACKS[1]) - int(TOR_STACKS[0]) + 1))
+	for s in stacks:
+		var sx := t.x + (WorldGenerator.hash3(tx + s, SALT + 54, tz, world_seed) - 0.5) * 2.0 * TOR_SPREAD
+		var sz := t.y + (WorldGenerator.hash3(tx + s, SALT + 55, tz, world_seed) - 0.5) * 2.0 * TOR_SPREAD
+		var hw: float = float(TOR_HALF[0]) + WorldGenerator.hash3(tx + s, SALT + 56, tz, world_seed) * (float(TOR_HALF[1]) - float(TOR_HALF[0]))
+		var hd: float = float(TOR_HALF[0]) + WorldGenerator.hash3(tx + s, SALT + 57, tz, world_seed) * (float(TOR_HALF[1]) - float(TOR_HALF[0]))
+		var slabs: int = int(TOR_SLABS[0]) + int(WorldGenerator.hash3(tx + s, SALT + 58, tz, world_seed) * float(int(TOR_SLABS[1]) - int(TOR_SLABS[0]) + 1))
+		var h := 0.0
+		for l in slabs:
+			var hl := WorldGenerator.hash3(tx + s, SALT + 60 + l, tz, world_seed)
+			var ox := sx + (WorldGenerator.hash3(tx + s, SALT + 70 + l, tz, world_seed) - 0.5) * 1.2
+			var oz := sz + (WorldGenerator.hash3(tx + s, SALT + 80 + l, tz, world_seed) - 0.5) * 1.2
+			var shrink := (1.0 - 0.1 * float(l)) * (0.85 + 0.3 * hl)
+			var ux := absf(px - ox) / maxf(0.5, hw * shrink)
+			var uz := absf(pz - oz) / maxf(0.5, hd * shrink)
+			# A rounded block: its corners are worn off.
+			if ux * ux * ux + uz * uz * uz > 1.0:
+				break
+			h += 1.0 if hl < 0.35 else (1.5 if hl < 0.8 else 2.0)
+		best = maxf(best, h)
+	return best
+
+
 ## Height of the fold at column (x, z), blocks.
 static func fold_offset(x: float, z: float, fold: FastNoiseLite) -> float:
 	var u := x * 0.8 + z * 0.6 + fold.get_noise_2d(x, z) * FOLD_WARP
@@ -134,7 +257,8 @@ static func fault_of(rx: int, rz: int, world_seed: int) -> PackedFloat32Array:
 ## The beds at column (x, z): x = the height of the bottom of the beds
 ## (BASE_Y with wobble, fold and fault), y = how close the column is to a
 ## fault plane (1 on it, 0 from FAULT_ZONE away or outside its reach), z =
-## how deep into a volcanic field it lies (volcanic()).
+## how deep into a volcanic field it lies (volcanic()), or, negative, how deep
+## into a granite dome (moor()): a region has one or the other.
 static func column(x: int, z: int, world_seed: int, strata: FastNoiseLite, fold: FastNoiseLite) -> Vector3:
 	var base := BASE_Y + int(strata.get_noise_2d(x, z) * BASE_NOISE) + fold_offset(x, z, fold) + roundi(Basins.tilt_at(x, z, world_seed))
 	var f := fault_of(floori(x / float(REGION)), floori(z / float(REGION)), world_seed)
@@ -148,7 +272,10 @@ static func column(x: int, z: int, world_seed: int, strata: FastNoiseLite, fold:
 		if across > 0.0:
 			base += f[4] * w
 		close = clampf(1.0 - absf(across) / FAULT_ZONE, 0.0, 1.0) * minf(1.0, w * 4.0)
-	return Vector3(base, close, volcanic(x, z, world_seed, strata))
+	var vol := volcanic(x, z, world_seed, strata)
+	if vol <= 0.0:
+		vol = -moor(x, z, world_seed, strata)
+	return Vector3(base, close, vol)
 
 
 ## The rock at (x, y, z) in a column whose beds are col (from column()) and
@@ -163,6 +290,9 @@ static func rock(x: int, y: int, z: int, world_seed: int, col: Vector3, ore_ids:
 				return ore_ids[4]
 			return ore_ids[3]
 	var s := y - col.x
+	if col.z < 0.0:
+		# A granite dome: the granite stands far higher, up through the beds.
+		s -= DOME_LIFT * smoothstep(0.0, DOME_LIFT_FULL, -col.z)
 	if s < 0.0:
 		return VoxelDefs.GRANITE
 	if s >= LIMESTONE_FROM:

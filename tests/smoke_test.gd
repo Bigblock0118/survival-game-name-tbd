@@ -401,6 +401,7 @@ func _steps() -> Array:
 		["smoke_placed_tone", func() -> void: load("res://tests/smoke_placed_tone.gd").run(self)],
 		["smoke_voxel_pieces", func() -> void: load("res://tests/smoke_voxel_pieces.gd").run(self)],
 		["smoke_knap_stones", func() -> void: load("res://tests/smoke_knap_stones.gd").run(self, _find_flat_site(244, 206))],
+		["smoke_moor", func() -> void: load("res://tests/smoke_moor.gd").run(self)],
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_spear_thrust", func() -> void: load("res://tests/smoke_spear_thrust.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_strikes", func() -> void: load("res://tests/smoke_strikes.gd").run(self, _find_flat_site(360, 300))],

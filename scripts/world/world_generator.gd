@@ -19,6 +19,17 @@ const REGION := 512
 const STREAM_HALF_WIDTH := 2.5  # streams; also the bank in water_dist terms
 const VALLEY_HALF_WIDTH := 14.0
 const VOLCANO_RISE := 7.0   # metres a volcanic field's vent stands above the land round it
+## The granite moor (Block's biome plan, 2026-12-23, question 2510): a granite
+## dome's ground is a rolling upland this far above the land round it, under
+## heath on one block of thin soil, with tors, boulders and peat hollows.
+const MOOR_RISE := 10.0
+const MOOR_FULL := 0.4       # dome strength from which the upland is at its full height
+const MOOR_ROLL := 2.5       # how far the upland rolls up and down, metres
+const MOOR_EDGE := 0.07      # dome strength at which heath takes over from grass...
+const MOOR_EDGE_BAND := 0.09 # ...give or take this, by noise, so the edge is a ragged band (question 2508)
+const MOOR_BOULDERS := 0.012 # share of the upland's columns with a boulder on them
+const MOOR_PEAT_FROM := 0.2  # dome strength from which hollows hold peat
+const MOOR_PEAT_DIP := 1.5   # how far a peat hollow lies below the ground round it, metres
 const RIVER_HALF_WIDTH := 5.0
 ## Column half marker for a bare rock top that ends halfway up its block: the
 ## rock itself comes from Geology (fill_column, gen_block). 255 is never a state.
@@ -123,6 +134,8 @@ var _tree_grid := {}      # Vector2i cell -> trees in it (see _near_trees)
 var _tree_grid_of = null  # the tree list the grid was built from
 var _geo_main: Array[FastNoiseLite] = []   # gen_block's Geology.noises (main thread only)
 var _salt_crust: int = BlockRegistry.id("salt_crust")   # the ground round a salt spring (SaltSprings)
+var _heath: int = BlockRegistry.id("heath")   # the granite moor's turf
+var _peat: int = BlockRegistry.id("peat")     # blanket peat in the moor's wet hollows
 var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian]
 ## Each built region's cave passages as laid out (Caves.layout, before the
 ## carving lowered the mouths; Caves.STRIDE floats each), for tools and tests.
@@ -1194,6 +1207,8 @@ func _column_data(i: int) -> void:
 		if centre.distance_to(Vector2(s.x, s.y)) < s.z + SaltSprings.CRUST_M + SaltSprings.CRUST_WOBBLE + 12.0:
 			salts.append(s)
 	var salt_crust := _salt_crust
+	var heath := _heath
+	var peat := _peat
 	var outcrops := PackedVector2Array()
 	for o in near_oc:
 		if centre.distance_to(o) < OUTCROP_RADIUS * 1.6 + 24.0:
@@ -1254,6 +1269,13 @@ func _column_data(i: int) -> void:
 	var vstrata: FastNoiseLite = null
 	if not vent.is_empty():
 		vstrata = Geology.noises(sd)[0]
+	# The granite dome of this column's geology region, and its tors.
+	var dome := Geology.dome_of(floori(cx * 16.0 / Geology.REGION), floori(cz * 16.0 / Geology.REGION), sd)
+	var dstrata: FastNoiseLite = null
+	var dtors := PackedVector2Array()
+	if not dome.is_empty():
+		dstrata = Geology.noises(sd)[0]
+		dtors = Geology.tors(dome, sd)
 	for lz in 16:
 		var z := cz * 16 + lz
 		var rc := river_center(z, sd, rivern, rx)
@@ -1295,6 +1317,31 @@ func _column_data(i: int) -> void:
 						soil = 0
 					elif vt > Geology.THIN_FROM:
 						soil = mini(soil, 1)
+			# Granite moor: a rolling upland over the dome, heath on one block
+			# of soil, tors and boulders of bare granite, peat in its hollows.
+			if not dome.is_empty():
+				var mt := Geology.moor_in(dome, x, z, dstrata)
+				if mt > 0.0:
+					var up := smoothstep(0.0, MOOR_FULL, mt)
+					fh += up * (MOOR_RISE + dstrata.get_noise_2d(x * 0.8 + 5200.0, z * 0.8) * MOOR_ROLL)
+					if mt + dstrata.get_noise_2d(x * 3.0 - 4100.0, z * 3.0) * MOOR_EDGE_BAND > MOOR_EDGE:
+						surface = heath
+						soil = 1
+						var wet := dstrata.get_noise_2d(x * 1.1 + 7300.0, z * 1.1)
+						if mt > MOOR_PEAT_FROM and wet > 0.42:
+							var dip := smoothstep(0.42, 0.62, wet)
+							fh -= dip * MOOR_PEAT_DIP
+							if dip > 0.35:
+								surface = peat
+								soil = 2
+						elif hash3(x, 93, z, sd) < MOOR_BOULDERS * up:
+							soil = 0
+							fh += 0.5 + floorf(hash3(x, 94, z, sd) * 2.5) * 0.5
+						for tp in dtors:
+							var th := Geology.tor_height(tp, x, z, sd)
+							if th > 0.0:
+								soil = 0
+								fh += th
 			# Valleys: each river reach, stream and pond pulls the ground down
 			# to just above its own water level and keeps it from dipping below.
 			var wd := 1e9
