@@ -294,9 +294,9 @@
 	"_models_note": "3D models (.glb) from art packs, drawn instead of a sprite or shape near the camera (BlockTextures.model, ModelMeshes, EntityViews). plant.<species>_<stage>: near (full detail) and far (lighter) lists, one file per look variant. item.<id>: lying on the ground. held.<id>: in the hand (HeldModels). Farming pack by Block (farming_assets_v01).",
 	"models": {
 		"tree.birch": {"near": ["trees/silver_birch_attached_v04.glb"], "girth": [2.5, 6.0], "far": ["trees/silver_birch_attached_v04_lod1.glb"],
-			"impostor": {"albedo": "trees/impostors/birch_albedo.png", "normal": "trees/impostors/birch_normal.png", "frames": 16, "cols": 4, "half_w": 3.460, "y0": -0.266, "y1": 11.870}},
+			"impostor": {"albedo": "trees/impostors/birch_albedo.png", "normal": "trees/impostors/birch_normal.png", "bare": "trees/impostors/birch_bare.png", "frames": 16, "cols": 4, "half_w": 3.460, "y0": -0.266, "y1": 11.870}},
 		"tree.oak": {"near": ["trees/pedunculate_oak_attached_v04.glb"], "girth": [1.8, 3.2], "far": ["trees/pedunculate_oak_attached_v04_lod1.glb"],
-			"impostor": {"albedo": "trees/impostors/oak_albedo.png", "normal": "trees/impostors/oak_normal.png", "frames": 16, "cols": 4, "half_w": 5.977, "y0": -0.383, "y1": 9.703, "shade": 0.8}},
+			"impostor": {"albedo": "trees/impostors/oak_albedo.png", "normal": "trees/impostors/oak_normal.png", "bare": "trees/impostors/oak_bare.png", "frames": 16, "cols": 4, "half_w": 5.977, "y0": -0.383, "y1": 9.703, "shade": 0.8}},
 		"item.rafter": "items/rafter.glb",
 		"item.thatch_bundle": "items/thatch_bundle.glb",
 		"item.bark_shingles": "items/bark_shingles.glb",

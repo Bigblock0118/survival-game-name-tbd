@@ -74,6 +74,9 @@ Numbers in `data/climate.json`; rules in `Calendar` (`scripts/core/calendar.gd`)
   Nettles, cattails, reeds, rushes, hazel and willow show a `dormant` winter stage (dead stalks, bleached cattails bursting into fluff, golden reeds, bare hazel with catkins, red willow rods).
   A dead winter nettle gives only stalks, already retted, and nothing to eat (Block, question 411).
   Look only otherwise: worked out from the clock, nothing saved. Design in `docs/design/season-look.md`; tests `tests/smoke_season_look.gd`.
+- **Far bare trees show their branches (asked for by Kyle, 2026-12-23: "fix the bare trees"; first draft on branch `claude/project-thread-xei2ai`, next step: Kyle's look on his graphics card):** a far oak, birch, elm or alder with its leaves down was its leafy far picture with about one crown pixel in five kept as "twigs", a see-through speckle.
+  Each now has a bare picture baked in the same frames, and the far view goes over to it as the leaves fall and back as they come out in spring (`docs/design/trees-and-felling.md`).
+  Trees added later that drop their leaves (the wildwood's, pull request 554) need their bare pictures baked the same way.
 - **Spring growth (asked for by Kyle, 2026-12-19; decided by Kyle from his approved previews, `docs/previews/trees/`; first draft, branch `claude/project-thread-dh6jsj`):** through the early spring, fresh oak, birch and elm leaves are a brighter, yellower green that fades into the summer colour by early summer (built crowns and cards, Block's pack models and their far views).
   The evergreens show it as real ones do: pale lime new shoots in patches at the tips of pine, spruce and yew sprays, and lime flecks on their solid crowns.
   It is `season_look.w` (`SeasonLook._fresh`), with numbers in `data/climate.json` "season_look" "spring"; built crowns carry `SeasonLook.crown_code` (evergreens 4 to 6).
