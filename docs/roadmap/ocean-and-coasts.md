@@ -46,7 +46,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    How it works is in `docs/design/sea-life.md`; open questions 3040 to 3043 in `docs/questions/q3040-sea-life.md` (how common, a creel of its own, mackerel, seals and shellfish beds left to Block's shore biomes).
    Kyle looked at the first pictures (2026-12-23): "sea life looks good", asked for more work on the crabs and for growth stages on the sea plants ("we should add dif stages to the sea plant life"); both built, and Kyle OK'd them ("that is way better for the crabs").
    Kyle tried it in the game on his graphics card (2026-12-23) and the low-tide fixes followed; next: questions 3040 to 3043.
-5. **A deep open sea (asked for by Kyle, 2026-12-23: "make the open sea way deeper"): first draft on branch `claude/deep-sea-17980671104686` (pull request PRNUM).**
+5. **A deep open sea (asked for by Kyle, 2026-12-23: "make the open sea way deeper"): first draft on branch `claude/deep-sea-17980671104686` (pull request 663).**
    The sea was 14 blocks over the world's floor, so it could be 12 m deep at most.
    Kyle chose "about 75 m deep (lift the world 64)" on a card: every height the world is made at stands 64 blocks higher (`Basins.LIFT`), the open sea falls to about 50 m past the shelf and its deeps reach 74 m.
    Save version 67; new worlds only.
