@@ -67,6 +67,42 @@ static func run(t) -> void:
 		"WorldLighting points its light down from the moon at night")
 	wl.update(floorf(t_full / 24.0) * 24.0 + 9.0, Vector3(0, 40, 0), 0.016)
 	t.check(wl.sun.light_energy > 1.0 and wl.sun.basis.z.x > 0.0, "and from the eastern sun in the morning")
+	# A light that gives no light draws no shadow pass (snow and low sun GPU
+	# pass, 2026-12-23): same picture, half the graphics card's time on lavapipe.
+	var lit_shadows := 0
+	var dark_unshadowed := 0
+	var mismatch := 0
+	for q in 24 * 8:
+		wl.update(new_midnight - 12.0 + q / 8.0, Vector3(0, 40, 0), 0.016)
+		if wl.sun.shadow_enabled != (wl.sun.light_energy > 0.0):
+			mismatch += 1
+		lit_shadows += int(wl.sun.shadow_enabled)
+		dark_unshadowed += int(not wl.sun.shadow_enabled)
+	t.check(mismatch == 0 and lit_shadows > 0 and dark_unshadowed > 0,
+		"the sun or moon casts shadows exactly while it gives light (%d lit, %d dark samples)" % [lit_shadows, dark_unshadowed])
+	# One shadow split while the light is low (Block, question 3310).
+	var below := float(c["sun"]["one_split_below_deg"])
+	var low_n := 0
+	var high_n := 0
+	var wrong := 0
+	for q in 24 * 8:
+		var hh := floorf(t_full / 24.0) * 24.0 + q / 8.0
+		wl.update(hh, Vector3(0, 40, 0), 0.016)
+		var ly: float = (wl.last["light_dir"] as Vector3).y
+		var want := DirectionalLight3D.SHADOW_ORTHOGONAL if ly < sin(deg_to_rad(below)) else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		if wl.sun.directional_shadow_mode != want:
+			wrong += 1
+		if wl.sun.shadow_enabled and want == DirectionalLight3D.SHADOW_ORTHOGONAL:
+			low_n += 1
+		elif wl.sun.shadow_enabled:
+			high_n += 1
+	t.check(wrong == 0 and low_n > 0 and high_n > 0,
+		"a light below %.0f degrees casts its shadows in one split, higher in two (%d low, %d high lit samples)" % [below, low_n, high_n])
+	wl.apply_graphics(160.0, false, 60.0, true, 50.0)
+	wl.update(floorf(t_full / 24.0) * 24.0 + 12.0, Vector3(0, 40, 0), 0.016)
+	t.check(not wl.sun.shadow_enabled and wl.sun.light_energy > 1.0, "with the Shadows option off the noon sun casts none")
+	wl.apply_graphics(160.0, true, 60.0, true, 50.0)
+	t.check(wl.sun.shadow_enabled, "and turning it back on brings them back at once")
 	# Eye adaptation (Block, question 152): eyes adjust, but a dark night still needs a light.
 	var mx := float(c["eyes"]["max_boost"])
 	t.check(t._approx(SkyLight.eye_target(day), 1.0), "by day the eye doesn't open up (the tuned look)")

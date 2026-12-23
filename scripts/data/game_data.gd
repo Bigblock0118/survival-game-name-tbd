@@ -1369,6 +1369,9 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["latitude_deg", "declination_deg", "noon_hour"]:
 		if not lt["sun"].has(k):
 			errors.append("lighting.json sun: missing '%s'" % k)
+	var split_deg := float(lt["sun"].get("one_split_below_deg", 5.0))
+	if split_deg < 0.0 or split_deg > 90.0:
+		errors.append("lighting.json sun: one_split_below_deg must be 0 to 90")
 	if float(lt["moon"].get("cycle_days", 0.0)) <= 0.0:
 		errors.append("lighting.json moon: cycle_days must be above 0")
 	var keys: Array = lt["keys"]
