@@ -82,6 +82,45 @@
       {"id": "shelter", "title": "The thatched shelter", "page": "entry:building", "tells": "Poles lean together, laid over with courses of thatch."}
     ]
   },
+  "cave_camps": {
+    "_doc": "Cave camps (asked for by Kyle, 2026-12-23: little camps in the caves with cave paintings, made rare; CaveCamps). A region whose roll comes under `shelter_chance` cuts its first rock shelter bigger by `shelter_grow` (half width, half height, depth) for a camp; a region with a karst chamber at least `deep_steps` steps along a main passage gets a camp there by `deep_chance`. A camp needs `min_cells` floor cells under rock within `reach` blocks: its cold hearth (with `ash`, and `char` kg of charcoal in it) sits `hearth_in_m` in from a shelter's mouth or in the middle of a chamber, a `bed` (two blocks) lies a little way in, and up to `paintings_shelter` or `paintings_deep` painted faces (2 x 2 rock blocks) show `motifs`, copied into the journal like rock carvings within `find_m` (Carvings, style cave; decals assets/textures/carvings/carving_<id>_cave.png, sketches assets/guide/carving_<id>.png, drawn by tools/caves/cave_paintings.py). `loot` lies round the hearth (an entry with `chance` only sometimes), and `loot_deep` too in a chamber; the same item fields as the camps' loot.",
+    "shelter_chance": 0.3,
+    "shelter_grow": [1.2, 1.75, 1.4],
+    "deep_chance": 0.12,
+    "deep_steps": 8,
+    "reach": 7,
+    "min_cells": 8,
+    "hearth_in_m": 2.5,
+    "ash": 0.8,
+    "char": 2.0,
+    "find_m": 6.0,
+    "bed": "leaf_litter",
+    "paintings_shelter": 2,
+    "paintings_deep": 3,
+    "found": "You copy the painting on the cave wall into your journal.",
+    "loot": [
+      {"item": "red_ochre", "count": 2},
+      {"item": "red_paint", "count": 1, "chance": 0.6},
+      {"item": "black_paint", "count": 1, "chance": 0.5},
+      {"item": "chert_flake", "dur": 0.5},
+      {"item": "chert_flake", "dur": 0.3, "chance": 0.5},
+      {"item": "scraper", "dur": 0.4, "chance": 0.5},
+      {"item": "bone_awl", "dur": 0.5, "chance": 0.5},
+      {"item": "bone", "count": 2}
+    ],
+    "loot_deep": [
+      {"item": "fat_lamp", "chance": 0.8},
+      {"item": "bone_needle", "dur": 0.5, "chance": 0.4},
+      {"item": "antler_tine", "count": 1}
+    ],
+    "motifs": [
+      {"id": "cave_hands", "title": "Hands on the rock", "page": "entry:painting", "tells": "Hands held flat to the rock with red ochre blown round them, and a few pressed on in black."},
+      {"id": "cave_deer", "title": "The red deer herd", "page": "entry:animals", "tells": "Stags and hinds walk one behind the other, drawn in charcoal and filled with red."},
+      {"id": "cave_boar", "title": "The wounded boar", "page": "entry:hunting", "tells": "A boar with spears in its flank turns on the hunters."},
+      {"id": "cave_bear", "title": "The great bear", "page": "entry:hive_raiders", "tells": "A bear rears up, huge beside the small figures, drawn where it once slept."},
+      {"id": "cave_torch", "title": "Light into the dark", "page": "entry:lighting", "tells": "A figure carries a burning torch into the cave, its flames drawn in red."}
+    ]
+  },
   "clues": {
     "_doc": "Clues in the world (Block's aid 5; WorldClues, EntityViews, Player). Chert nodules within glint_m of the player and within wet_m of water twinkle (at most glint_max). Stumps keep the notch and back cut of their felling and logs show the lines they split along; the place outline shows a piece you hold part of the makings for, and what is still missing.",
     "glint_m": 18.0,
@@ -107,6 +146,7 @@
       "kiln": "Built an updraft kiln",
       "shelter": "First time in a real shelter",
       "camp": "Came upon an old camp",
+      "cave_camp": "Came upon an old camp in a cave",
       "carving": "Copied a rock drawing: %s"
     },
     "drawings": "Rock drawings copied"
