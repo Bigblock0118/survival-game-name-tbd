@@ -135,6 +135,7 @@ Each F10 run is done after standing still for a minute, so new land has finished
   The start screen has an Update button: a copy run from its project files through the playtest launcher (`tools/playtest/play_game.bat`) downloads Block's newest main from GitHub and installs it on restart, warning when old worlds won't load and that co-op needs the same version; a git clone is told to `git pull`.
   Exported builds for friends update from an unlisted link that only the game knows, and a build goes out only when Block chooses, not on every merge (decided by Kyle, 2026-12-22); the link is never in the public repository.
   Tried on Kyle's PC (2026-12-22): a source copy updated itself to main and restarted in about a minute.
+  The button is for the developers' own use, Block's and Kyle's (Block, 2026-12-23): a git clone on `main` pulls the newest main itself and restarts, importing first, and a copy that can't update itself leaves the button out (first draft on branch `claude/project-thread-ays2mg`; question 2440).
   The game's side is built; where the builds are kept and who publishes them waits on Block (question 2150), and until then exported builds say they can't update themselves.
   Open: question 2151 (the start screen checks by itself), 2152 (the launcher in the repository) and 2153 (launcher copies follow `main` or a branch Block moves).
   How Block pushes an update out is in `docs/design/updates.md` ("How to push an update").

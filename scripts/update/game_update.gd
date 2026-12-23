@@ -17,9 +17,12 @@ extends RefCounted
 ##   only the publishing run writes it into the build. A small script swaps the
 ##   files once the game has closed. Where the builds are kept and who publishes
 ##   them waits on Block (question 2150).
-## - "clone": a git clone, a developer's copy. It only says whether main has moved;
-##   `git pull` updates it.
-## Anything else ("none") can't update itself.
+## - "clone": a git clone, a developer's copy (Block, 2026-12-23: the button is
+##   for the developers' own use). On main it pulls the new commits itself
+##   (`git pull --ff-only`) and starts the game again, importing first; on
+##   another branch it only says main has moved.
+## Anything else ("none") can't update itself, and the start screen leaves the
+## button out.
 
 const REPO := "Bigblock0118/survival-game-name-tbd"
 const BRANCH := "main"
@@ -138,6 +141,146 @@ static func download_path(mode: String) -> String:
 	if mode == "release":
 		return ProjectSettings.globalize_path(RELEASE_DIR).path_join(ASSET)
 	return ""
+
+
+## The branch in BuildInfo's line ("abc1234def (main)"), or "" when the
+## clone's HEAD is detached or there's no clone.
+static func branch_of(build_line: String) -> String:
+	var i := build_line.find(" (")
+	if i < 0 or not build_line.ends_with(")"):
+		return ""
+	var b := build_line.substr(i + 2, build_line.length() - i - 3)
+	return "" if b == "detached" else b
+
+
+## Where git may be, in the order tried: on the PATH, then Git for Windows'
+## usual folders, then the git GitHub Desktop carries with it (newest first).
+## `env` holds LOCALAPPDATA and PROGRAMFILES; `desktop_apps` the app-* folders
+## found in GitHub Desktop's folder.
+static func git_candidates(windows: bool, env: Dictionary, desktop_apps: PackedStringArray) -> Array[String]:
+	var out: Array[String] = ["git"]
+	if not windows:
+		return out
+	var pf := str(env.get("PROGRAMFILES", "C:/Program Files")).replace("\\", "/")
+	out.append(pf.path_join("Git/cmd/git.exe"))
+	var local := str(env.get("LOCALAPPDATA", "")).replace("\\", "/")
+	if local != "":
+		out.append(local.path_join("Programs/Git/cmd/git.exe"))
+		var apps := Array(desktop_apps)
+		apps.sort()
+		apps.reverse()
+		for a in apps:
+			out.append(local.path_join("GitHubDesktop").path_join(str(a)).path_join("resources/app/git/cmd/git.exe"))
+	return out
+
+
+## The first git that answers `git --version`, or "". Runs programs: call it
+## off the main thread.
+static func find_git() -> String:
+	var windows := OS.get_name() == "Windows"
+	var env := {"PROGRAMFILES": OS.get_environment("PROGRAMFILES"), "LOCALAPPDATA": OS.get_environment("LOCALAPPDATA")}
+	if str(env["PROGRAMFILES"]) == "":
+		env.erase("PROGRAMFILES")
+	var apps := PackedStringArray()
+	if windows and str(env["LOCALAPPDATA"]) != "":
+		var dir := DirAccess.open(str(env["LOCALAPPDATA"]).path_join("GitHubDesktop"))
+		if dir != null:
+			for d in dir.get_directories():
+				if d.begins_with("app-"):
+					apps.append(d)
+	for g in git_candidates(windows, env, apps):
+		if g != "git" and not FileAccess.file_exists(g):
+			continue
+		var out: Array = []
+		if OS.execute(g, PackedStringArray(["--version"]), out, true) == 0:
+			return g
+	return ""
+
+
+## Pulls the newest main into the clone at `root` (fast-forward only, so local
+## commits or edits that clash are left alone and git says why). Runs
+## programs: call it off the main thread. {"ok": bool, "out": git's last lines}.
+static func pull_clone(root: String) -> Dictionary:
+	var git := find_git()
+	if git == "":
+		return {"ok": false, "out": "Couldn't find git. Install Git for Windows (git-scm.com) or put git on the PATH, or pull in GitHub Desktop."}
+	var out: Array = []
+	var code := OS.execute(git, PackedStringArray(["-C", root, "pull", "--ff-only", "--quiet", "origin", BRANCH]), out, true)
+	var text := ""
+	for o in out:
+		text += str(o)
+	return {"ok": code == 0, "out": last_lines(text, 4)}
+
+
+static func last_lines(text: String, n: int) -> String:
+	var lines := PackedStringArray()
+	for l in text.strip_edges().split("\n"):
+		if l.strip_edges() != "":
+			lines.append(l.strip_edges())
+	return "\n".join(lines.slice(maxi(lines.size() - n, 0)))
+
+
+## The arguments that start the game again from the clone at `project`: the
+## window and driver choices it was started with, never the editor's debugger
+## ones, then its own `--` arguments.
+static func restart_args(cmdline: PackedStringArray, user_args: PackedStringArray, project: String) -> PackedStringArray:
+	const PAIRS := ["--rendering-driver", "--rendering-method", "--display-driver", "--audio-driver", "--log-file"]
+	const FLAGS := ["--fullscreen", "--maximized", "--windowed"]
+	var out := PackedStringArray(["--path", project])
+	var i := 0
+	while i < cmdline.size():
+		var a := cmdline[i]
+		if a == "--":
+			break
+		if a in PAIRS and i + 1 < cmdline.size():
+			out.append(a)
+			out.append(cmdline[i + 1])
+			i += 1
+		elif a in FLAGS:
+			out.append(a)
+		i += 1
+	if not user_args.is_empty():
+		out.append("--")
+		out.append_array(user_args)
+	return out
+
+
+## The script that starts a pulled clone again: it waits for the game (process
+## `pid`) to close, imports the new files (a new class_name needs it) and
+## starts the game. A .bat on Windows, sh elsewhere.
+static func restart_script(windows: bool, pid: int, godot: String, args: PackedStringArray) -> String:
+	if windows:
+		var exe := godot.replace("/", "\\")
+		var console: String = exe
+		if not exe.ends_with("_console.exe"):
+			console = exe.trim_suffix(".exe") + "_console.exe"
+		var q := PackedStringArray()
+		for a in args:
+			q.append("\"%s\"" % a)
+		var project := "."
+		if args.has("--path"):
+			project = args[args.find("--path") + 1]
+		var lines: Array[String] = [
+			"@echo off",
+			"rem Written by Stone and Embers' Update button after git pull. It waits for",
+			"rem the game to close, imports the new files and starts the game again.",
+			"echo Importing the update, the game will start again in a moment ...",
+			":wait",
+			"tasklist /fi \"PID eq %d\" 2>nul | find \"%d\" >nul && (timeout /t 1 /nobreak >nul & goto wait)" % [pid, pid],
+			"set GODOTC=\"%s\"" % console,
+			"if not exist %%GODOTC%% set GODOTC=\"%s\"" % exe,
+			"%%GODOTC%% --headless --path \"%s\" --import" % project,
+			"start \"\" \"%s\" %s" % [exe, " ".join(q)],
+			"exit /b 0",
+		]
+		return "\r\n".join(lines) + "\r\n"
+	var sh := PackedStringArray()
+	for a in args:
+		sh.append("'%s'" % a.replace("'", "'\\''"))
+	var project_sh := "."
+	if args.has("--path"):
+		project_sh = args[args.find("--path") + 1]
+	return "while kill -0 %d 2>/dev/null; do sleep 1; done; '%s' --headless --path '%s' --import; '%s' %s &" % [pid, godot, project_sh, godot, " ".join(sh)]
 
 
 ## The script that puts an exported build's update in place: it waits for the

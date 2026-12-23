@@ -4,6 +4,8 @@ extends Node
 ## `docs/design/updates.md`): asks GitHub whether main (or the update link,
 ## for an exported build) is newer than this copy, which save version
 ## it has, downloads it and hands it to the launcher or the swap script.
+## A developer's git clone on main pulls it instead (Block, 2026-12-23), on a
+## thread of its own, and starts again through a small script that imports first.
 ## One request at a time, on an HTTPRequest with its own thread.
 
 signal changed
@@ -17,10 +19,13 @@ var remote_title := ""    # its first line, or the release's name
 var remote_date := ""     # yyyy-mm-dd
 var remote_save := 0      # its SaveSystem.VERSION, 0 when not known
 var message := ""         # why it failed or can't update
+var branch := ""          # a clone's branch ("" when detached)
+var pulled := ""          # what git said after a clone's pull
 var _url := ""            # what to download
 var _path := ""           # where it goes
 var _step := ""
 var _http: HTTPRequest
+var _pull: Thread = null
 
 
 func _ready() -> void:
@@ -30,13 +35,26 @@ func _ready() -> void:
 	_http.request_completed.connect(_on_done)
 
 
+func _exit_tree() -> void:
+	if _pull != null:
+		_pull.wait_to_finish()
+		_pull = null
+
+
 func busy() -> bool:
 	return state == "checking" or state == "downloading"
 
 
-## True when this copy can download and install the update itself.
+## True when this copy can download and install the update itself: a clone
+## only on main, so a developer's own branch is never moved.
 func can_install() -> bool:
-	return mode == "source" or mode == "release"
+	return mode == "source" or mode == "release" or (mode == "clone" and branch == GameUpdate.BRANCH)
+
+
+## True when the game was started from the editor (F5): it can pull, but the
+## editor has to start it again.
+static func in_editor() -> bool:
+	return EngineDebugger.is_active()
 
 
 func check() -> void:
@@ -44,6 +62,8 @@ func check() -> void:
 		return
 	mode = GameUpdate.current_mode()
 	local = GameUpdate.local_commit()
+	branch = GameUpdate.branch_of(BuildInfo.commit())
+	pulled = ""
 	remote = ""
 	remote_save = 0
 	message = ""
@@ -60,6 +80,11 @@ func check() -> void:
 
 func download() -> void:
 	if state != "available" or not can_install():
+		return
+	if mode == "clone":
+		_pull = Thread.new()
+		_pull.start(_pull_clone.bind(ProjectSettings.globalize_path("res://").trim_suffix("/"), _pulled))
+		_to("downloading", "")
 		return
 	_path = GameUpdate.download_path(mode)
 	if _path == "" or _url == "":
@@ -89,7 +114,26 @@ func progress_mb() -> Vector2:
 func install(tree: SceneTree) -> void:
 	if state != "ready":
 		return
-	if mode == "source":
+	if mode == "clone":
+		if in_editor():
+			return
+		var windows := OS.get_name() == "Windows"
+		var args := GameUpdate.restart_args(OS.get_cmdline_args(), OS.get_cmdline_user_args(),
+				ProjectSettings.globalize_path("res://").trim_suffix("/"))
+		var script := GameUpdate.restart_script(windows, OS.get_process_id(), OS.get_executable_path(), args)
+		if windows:
+			var bat := ProjectSettings.globalize_path(GameUpdate.RELEASE_DIR).path_join("restart_clone.bat")
+			DirAccess.make_dir_recursive_absolute(bat.get_base_dir())
+			var f := FileAccess.open(bat, FileAccess.WRITE)
+			if f == null:
+				_to("failed", "Couldn't write the restart script. Close the game and start it again.")
+				return
+			f.store_string(script)
+			f.close()
+			OS.shell_open(bat)
+		else:
+			OS.create_process("sh", PackedStringArray(["-c", script]))
+	elif mode == "source":
 		var note := FileAccess.open(_path.get_base_dir().path_join(GameUpdate.SOURCE_NOTE), FileAccess.WRITE)
 		if note != null:
 			note.store_string(remote + "\n")
@@ -106,6 +150,26 @@ func install(tree: SceneTree) -> void:
 		f.close()
 		OS.shell_open(bat)
 	tree.quit()
+
+
+## On the pull's own thread: only GameUpdate's static helpers and locals.
+static func _pull_clone(root: String, done: Callable) -> void:
+	var r := GameUpdate.pull_clone(root)
+	done.call_deferred(r)
+
+
+func _pulled(r: Dictionary) -> void:
+	if _pull != null:
+		_pull.wait_to_finish()
+		_pull = null
+	pulled = str(r.get("out", ""))
+	if not bool(r.get("ok", false)):
+		_to("failed", "git pull didn't finish:\n" + pulled)
+		return
+	var now := GameUpdate.local_commit()
+	if now != "":
+		local = now
+	_to("ready", "")
 
 
 func _headers() -> PackedStringArray:
@@ -223,9 +287,16 @@ func describe(save_now: int) -> Array[String]:
 			elif remote_save == save_now:
 				out.append("Your worlds will still load after it.")
 			out.append("Everyone in a co-op game needs the same version, so tell the others to update too.")
-			if mode == "clone":
-				out.append("This copy is a git clone: update it with git pull.")
-			if state == "downloading":
+			if mode == "clone" and not can_install():
+				out.append("This copy is a git clone on %s: switch it to main (GitHub Desktop, or git switch main) to update it here, or merge main into your branch." % ("branch " + branch if branch != "" else "no branch"))
+			if state == "downloading" and mode == "clone":
+				out.append("Pulling from GitHub ...")
+			elif state == "ready" and mode == "clone":
+				if in_editor():
+					out.append("Pulled. Stop the game and run it again from the editor (F5); the editor imports the new files.")
+				else:
+					out.append("Pulled. Restart to load it: the game closes, imports the new files and starts again.")
+			elif state == "downloading":
 				var p := progress_mb()
 				out.append("Downloading: %.0f MB%s" % [p.x, " of %.0f MB" % p.y if p.y > 0.0 else ""])
 			elif state == "ready":
