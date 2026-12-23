@@ -2,8 +2,9 @@
 
     python3 tools/ground/wildwood_ground.py
 
-Made from the leaf-litter bedding textures (darker, browner and quieter, as
-litter lies once it has wintered) and the dirt texture for the block's side.
+Dirt with a thin scatter of single fallen leaves drawn over it (asked for by
+Kyle, 2026-12-23: "a thin layer of leafs ontop of the dirt"), and the dirt
+texture for the block's side with a leaf hanging over the edge here and there.
 Writes assets/textures/blocks/forest_floor_top_{1,2}.png and forest_floor_side.png.
 """
 import os
@@ -22,26 +23,54 @@ def save(arr, name):
     Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).save(os.path.join(BLOCKS, name + ".png"))
 
 
-def floor_top(src):
-    a = load(src)
-    mean = a.mean(axis=(0, 1))
-    a = mean + (a - mean) * 0.6                       # quieter
-    a = a * np.array([0.5, 0.47, 0.46])                # darker and less yellow
-    earth = np.array([70.0, 54.0, 40.0])
-    return a * 0.7 + earth * 0.3
+LEAF_TONES = [(133, 92, 48), (118, 78, 42), (150, 108, 58), (104, 66, 38), (141, 84, 44), (92, 62, 36)]
+
+
+def floor_top(src, seed):
+    """Bare dirt with a thin scatter of fallen leaves lying on it (Kyle, 2026-12-23):
+    single leaves, each with a midrib and a shadow, and the earth showing between."""
+    rng = np.random.default_rng(seed)
+    a = load(src) * np.array([0.8, 0.78, 0.76])        # damp, shaded earth
+    yy, xx = np.mgrid[0:64, 0:64].astype(np.float32)
+    for _ in range(LEAVES):
+        cx, cy = rng.uniform(0, 64, 2)
+        ang = rng.uniform(0, np.pi)
+        ln, wd = rng.uniform(3.4, 5.4), rng.uniform(1.7, 2.6)
+        tone = np.array(LEAF_TONES[rng.integers(len(LEAF_TONES))], np.float32) * rng.uniform(0.74, 0.94)
+        ca, sa = np.cos(ang), np.sin(ang)
+
+        def shape(ox, oy):
+            dx = (xx - cx - ox + 32) % 64 - 32          # wraps, so the texture tiles
+            dy = (yy - cy - oy + 32) % 64 - 32
+            u = dx * ca + dy * sa
+            v = -dx * sa + dy * ca
+            w = wd * (1.0 - (np.abs(u) / ln) ** 1.6)     # pointed at both ends
+            return (np.abs(u) < ln) & (np.abs(v) < w), u, v
+
+        shadow, _, _ = shape(1, 1)
+        a[shadow] *= 0.72
+        leaf, u, v = shape(0, 0)
+        a[leaf] = tone
+        a[leaf & (np.abs(v) < 0.5)] = tone * 0.8         # midrib
+        a[leaf & (v > 0.5)] = tone * 0.93                # one half a shade darker
+    return a
+
+
+LEAVES = 78
 
 
 if __name__ == "__main__":
-    tops = [floor_top("leaf_litter_1"), floor_top("leaf_litter_2")]
+    tops = [floor_top("dirt_1", 5), floor_top("dirt_2", 6)]
     save(tops[0], "forest_floor_top_1")
     save(tops[1], "forest_floor_top_2")
-    # The side: dirt, with the litter lapping raggedly over its top edge.
+    # The side: dirt, with single leaves hanging over its top edge here and there.
     side = load("dirt_1")
     rng = np.random.default_rng(5)
-    depth = 5
+    side[0] = tops[0][0]
     for x in range(64):
-        depth = int(np.clip(depth + rng.integers(-1, 2), 3, 8))
-        side[:depth, x] = tops[0][:depth, x]
-        side[depth, x] = side[depth, x] * 0.8          # a thin shadow under the litter
+        if (tops[0][0, x] != load("dirt_1")[0, x] * np.array([0.8, 0.78, 0.76])).any():
+            d = int(rng.integers(1, 3))
+            side[:d, x] = tops[0][0, x]
+            side[d, x] = side[d, x] * 0.82             # a thin shadow under the leaf
     save(side, "forest_floor_side")
     print("wrote forest floor textures")

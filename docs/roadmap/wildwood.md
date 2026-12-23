@@ -22,7 +22,7 @@ Built to each open question's recommended option; previews go to Kyle, then Bloc
   Beech 15 to 21 m with a clean grey bole and a tall dense dome; linden 14 to 19 m with arching limbs and shoots round its foot.
 - **Where:** from about 4 degrees south of the start (question 3301), in place of the lowland wood's oak and birch; one tree in ten stays an oak, and the elms by water and the yews stay.
   The canopy is closed off the plains, with the trees standing further apart than oak and birch do.
-- **Forest floor:** leaf litter ground (`forest_floor` block) under the closed canopy, with no tall grass and only woodland plants, breaking into grass toward clearings and the wildwood's edge.
+- **Forest floor:** dirt under a thin layer of fallen leaves (`forest_floor` block; drawn as single leaves lying on the dirt, asked for by Kyle, 2026-12-23) under the closed canopy, with no tall grass and only woodland plants, breaking into grass toward clearings and the wildwood's edge.
 - **Uses:** beech nuts lie under beeches (question 3305); a linden's bark strips into linden inner bark, which twists into the strongest inner-bark cord and rope; beech is a first-rate fuel and charcoal wood, linden a soft carving wood and a poor fuel.
 - **The other trees (asked for by Kyle, 2026-12-23):** ash (16 to 22 m, a tall clean trunk and an open high crown, the first to drop its leaves), maple (12 to 17 m, a broad round dome, orange in autumn), hornbeam (9 to 14 m, a smaller tree under the others, holding its leaves late), each with its own bark, leaves, end grain, wood numbers and autumn colour.
   Their shares are question 3440.

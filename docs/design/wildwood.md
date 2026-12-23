@@ -17,6 +17,7 @@ The plan and what is still to come are in `docs/roadmap/wildwood.md`; the open c
   Season look codes 7 and 8 (`data/climate.json` "season_look" "deciduous"; `entity_textured.gdshader` keeps a copy the smoke test checks): beech turns copper and holds its leaves latest, linden turns clear yellow and is bare early.
   They have no baked far view yet, so they are drawn from their parts at every distance like any built species without one.
 - **Forest floor:** the `forest_floor` block ("Leaf litter", with `forest_floor_half`), dirt beneath like grass, generated where the wildwood's canopy is closed and breaking into grass in ragged patches toward clearings and the edge (`WorldGenerator._column_data`).
+  It is drawn as dirt with a thin scatter of single fallen leaves lying on it, the earth showing between them, and its sides are plain dirt with a leaf hanging over the edge here and there (asked for by Kyle, 2026-12-23: "a thin layer of leafs ontop of the dirt"; `tools/ground/wildwood_ground.py`).
   Tall grass doesn't grow on it, and of the wild plants only woodland ones do (`GenPlacement.FLOOR_WHERES`: forest, under oak, under birch, under beech), so there is little undergrowth.
   It loosens to loose dirt, has its own soil traits (rich and moist: `data/soil.json`), sounds soft underfoot, and is not tilled, worn into trails or grown back yet (question 3307).
   Blocks the generator writes must be among the first 64 states (`BlockRegistry.IDENTITY_MAX`), so it sits after `salt_crust_half` in `data/blocks.json`.
