@@ -12,7 +12,7 @@ extends RefCounted
 ## Players near each other see no difference: nothing is held back.
 ##
 ## Trail wear (question 1661, Block: split it by place now) goes the same way:
-## a change to a worn column ("wear", "tracks", "was" in the trails state,
+## a change to a worn column (`TRAIL_PARTS`: "wear", "tracks"... in the trails state,
 ## sent as changes by `NetSync`) far from a player is kept for it by place,
 ## and sent as the host has it now when the player comes near. Trails sent
 ## whole (the first time, and once after a player joins) go to everyone.
@@ -23,7 +23,7 @@ const NEAR_M := 448.0
 const CELL_M := 64.0      # owed changes are kept in squares of this size
 ## Parts of the trails state keyed by column (Vector2i x, z of a 1 m block),
 ## held back by place; its other keys go to everyone.
-const TRAIL_PARTS := ["wear", "tracks", "was"]
+const TRAIL_PARTS := ["wear", "tracks", "was", "prints"]
 
 ## pid -> {"e": {cell: {id: true}}, "at": {id: cell}, "m": {id: true},
 ## "c": {cell: {chunk coord: saved chunk}}, "t": {cell: {part: {column: true}}}}.

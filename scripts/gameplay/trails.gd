@@ -24,7 +24,8 @@ extends RefCounted
 ## animals keep to habitual routes (Animals); sand shows tracks that fade
 ## (the top turns to loose sand, "tracks"), clay packs hard and loosens back
 ## into clay ("was"), gravel doesn't wear, and walkers trample wild plant
-## patches and seedlings (Q78). Snow and mud wait for weather.
+## patches and seedlings (Q78). Footprints in snow, sand and mud are in
+## `Footprints` ("prints").
 ##
 ## Each stage has its own look (Block, 2026-12-20: a trampled path is not
 ## plain dirt): trodden grass is the `trodden_grass` block (blades pressed
@@ -46,17 +47,17 @@ static func cfg() -> Dictionary:
 
 
 static func new_state() -> Dictionary:
-	return {"wear": {}, "fade_h": -1.0, "tracks": {}, "was": {}, "seeded": false, "seeded_cells": {}}
+	return {"wear": {}, "fade_h": -1.0, "tracks": {}, "was": {}, "seeded": false, "seeded_cells": {}, "prints": {}}
 
 
 ## Co-op (question 2091, Block, 2026-12-22): while a host tracks changes
 ## (`track_changes`, from `NetSync.start`), every column of "wear", "tracks",
-## "was" or "seeded_cells" set or dropped here is noted in the state's "_net"
+## "was", "seeded_cells" or "prints" (Footprints) set or dropped here is noted in the state's "_net"
 ## log, so the host sends just those columns instead of copying, hashing and
 ## comparing the whole state every 4 s (about 43 ms each time on Block's
 ## long-played co-op world). Change those parts only through `put` and
 ## `drop`, or note the column with `note`, or clients miss the change.
-const NET_PARTS := ["wear", "tracks", "was", "seeded_cells"]
+const NET_PARTS := ["wear", "tracks", "was", "seeded_cells", "prints"]
 
 
 ## Start noting changed columns in `state` (a trails state). Clears any notes.
@@ -138,13 +139,16 @@ static func holds(a: GameAuthority, k: Vector2i) -> bool:
 
 ## A walker moved from `from` to `to` (feet positions). When it crossed onto
 ## another block column, that column gains the walker's wear. `walker` is
-## "player" or an animal species.
-static func step(a: GameAuthority, walker: String, from: Vector3, to: Vector3) -> void:
+## "player" or an animal species. It leaves its print there too (Footprints),
+## unless `prints` is off (a dragged load).
+static func step(a: GameAuthority, walker: String, from: Vector3, to: Vector3, prints := true) -> void:
 	if floori(from.x) == floori(to.x) and floori(from.z) == floori(to.z):
 		return
 	var add := float(cfg()["walkers"].get(walker, 0.0))
 	if add > 0.0:
 		tread(a, Vector3i(floori(to.x), floori(to.y - 0.05), floori(to.z)), add)
+	if prints:
+		Footprints.lay(a, walker, from, to)
 
 
 ## One footfall of weight `add` on block b (the block under the feet). Soil
@@ -456,6 +460,7 @@ static func fade(a: GameAuthority, seed_cells := -1) -> int:
 	if last >= 0.0 and a.clock.hours - last < 1.0:
 		return 0
 	a.trails["fade_h"] = a.clock.hours
+	Footprints.fade(a)
 	var w := a.world
 	var pk := packed()
 	var tg := trodden()
@@ -501,7 +506,8 @@ static func fade(a: GameAuthority, seed_cells := -1) -> int:
 static func to_save(state: Dictionary) -> Dictionary:
 	return {"wear": (state["wear"] as Dictionary).duplicate(true), "fade_h": float(state["fade_h"]),
 		"tracks": (state.get("tracks", {}) as Dictionary).duplicate(), "was": (state.get("was", {}) as Dictionary).duplicate(),
-		"seeded": bool(state.get("seeded", false)), "seeded_cells": (state.get("seeded_cells", {}) as Dictionary).duplicate()}
+		"seeded": bool(state.get("seeded", false)), "seeded_cells": (state.get("seeded_cells", {}) as Dictionary).duplicate(),
+		"prints": (state.get("prints", {}) as Dictionary).duplicate(true)}
 
 
 ## Saves from before game trails get them laid on the next fade.
@@ -510,7 +516,8 @@ static func from_save(d) -> Dictionary:
 		return new_state()
 	return {"wear": (d.get("wear", {}) as Dictionary).duplicate(true), "fade_h": float(d.get("fade_h", -1.0)),
 		"tracks": (d.get("tracks", {}) as Dictionary).duplicate(), "was": (d.get("was", {}) as Dictionary).duplicate(),
-		"seeded": bool(d.get("seeded", false)), "seeded_cells": (d.get("seeded_cells", {}) as Dictionary).duplicate()}
+		"seeded": bool(d.get("seeded", false)), "seeded_cells": (d.get("seeded_cells", {}) as Dictionary).duplicate(),
+		"prints": (d.get("prints", {}) as Dictionary).duplicate(true)}
 
 
 ## The game trails starting in `only` (ActiveArea cells; empty: the whole
