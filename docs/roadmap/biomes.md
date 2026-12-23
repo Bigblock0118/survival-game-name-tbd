@@ -213,4 +213,6 @@ Block chose to build tin smelting with the moor (question 2512 (b)), so the bron
 
 Every question the moor and tin smelting need is answered (2500 to 2502, 2506, 2510 to 2517).
 Next, once Block says to start: art previews of the moor plants, heath ground, peat and tin stone for Block, then a world generation branch for the granite moor (dome, tors, soil, plants, peat, stream tin), then a metal branch for tin smelting in the shaft furnace.
-Still open for later biomes: questions 2503 to 2505, 2507 and 2508; the shore types wait for Kyle's sea.
+Still open for later biomes: questions 2503, 2504, 2507 and 2508; the shore types wait for Kyle's sea.
+Question 2505 was answered by Kyle (2026-12-23): tides, the sea one surface rising and falling with the moon's cycle; not built yet (`docs/roadmap/ocean-and-coasts.md`).
+The hooks a shore biome needs are on branch `claude/project-thread-ntstqf` (pull request 519): `Basins.SEA_LEVEL`, the distance to the shore (`Sea.shore_dist`, `Basins.sea_dist`), and sea water drawn as weak brine (`Salt.strength_at`).

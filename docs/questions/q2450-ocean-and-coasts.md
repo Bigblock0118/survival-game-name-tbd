@@ -19,3 +19,17 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) only a coast and river mouths, the water like lake water; (b) **a coast with beaches, widening river mouths, and salt water that can't be drunk and boils down to salt** (recommended: it gives the sea a use through the salt already built); (c) (b) plus sea fish and shore food at once.
       Tides, waves and boats would be later stages either way.
       **Answered by Kyle (2026-12-23): (b), a coast with beaches, widening river mouths and salt water that can't be drunk and boils down to salt;** sea fish, tides and boats come as later stages.
+
+2453. **How common is the sea, and how near the start?** Built as a first draft: about a sixth of the 2 km basins are sea, in groups several basins wide, never the start basin or the eight round it, and one basin two out from the start (2 to 5 km away, its direction from the seed) is always sea, so every world has a coast within a long walk.
+      Options: (a) **keep it** (recommended, and tune after a playtest); (b) rarer seas, with the one near the start kept; (c) no sea promised near the start; (d) more sea, so the land is broken into large islands.
+
+2454. **How salty is sea water?** Built as a first draft: a container filled from the sea holds the same liquid as a salt spring's brine but weaker (35 g of salt a litre against 80), so a pot of it leaves less than half the salt; it pickles in a brine jar as spring brine does.
+      Options: (a) **keep it** (recommended: the coast is a sure source of salt, a spring a richer one); (b) the same strength as a spring; (c) sea water as a liquid of its own that can't go in a brine jar.
+
+2455. **Does the sea freeze in winter?** Still water freezes over in the cold, and nothing yet tells the sea from a pond, so it freezes like a lake.
+      Options: (a) the sea never freezes; (b) **only in the far north, and only near the shore** (recommended, built with the climate biomes); (c) leave it freezing like a lake.
+
+2456. **How are tides built, and when?** Kyle answered question 2505 (2026-12-23): tides in the simple form, the sea one surface that rises and falls on the game clock, tied to the moon's cycle (`SkyLight.moon_phase` already runs one cycle a month).
+      The sea's water is blocks filled to one level by the generator, and wading, swimming, wetness, drinking, fishing and the mesher all read those blocks, so a moving level is not only a look.
+      Options: (a) **a stage of its own after the first sea merges: the level worked out from the clock and the moon (the same for every player), the generator's sea filled to low tide, and the band between low and high tide drawn and counted as water by the systems that read water** (recommended: the coast is laid out so the level can move, and the first sea is not held up); (b) in the first pull request; (c) look only (wet sand and a foam line), which is option (b) of question 2505.
+      How far the tide rises (a block, or half a block at neap tides) is part of this.
