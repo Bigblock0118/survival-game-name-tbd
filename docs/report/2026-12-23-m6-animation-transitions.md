@@ -1,6 +1,6 @@
 # M6 animation transitions (Block, 2026-12-23)
 
-First draft on `codex/m6-animation-transitions`; not on main.
+First draft on main (pull request 596).
 The approved voxel texture tiles, proportions, authored clip keys, gameplay timing, and network actions are unchanged.
 First-person interrupted pivot and arm poses blend from their displayed transform into the next clip; arms ease to the actual held grip at each endpoint.
 The hands use the same material shader as the player body and rebuild without losing their pose when skin or mitts change.
