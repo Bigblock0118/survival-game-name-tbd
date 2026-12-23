@@ -1042,226 +1042,17 @@ def cotton_grass(stage, var):
 # --- fen and bog (Block's biome plan, number 2; Kyle, 2026-12-23) ---------------
 # Cotton grass above and sphagnum (tools/items) are shared with the moor.
 
-CRAN_STEM = [(126, 74, 58), (112, 64, 52)]
-CRAN_LEAF = [(52, 96, 62), (60, 108, 68), (46, 86, 56)]
-CRAN_WINTER = [(112, 62, 58), (96, 58, 52), (74, 84, 58)]
-CRAN_FLOWER = [(236, 150, 178), (226, 128, 164)]
-CRAN_BERRY = [(196, 30, 44), (176, 22, 38), (214, 52, 60)]
+# The five bog plants' models are ChatGPT's (Codex), approved by Kyle
+# (2026-12-23, pull request 577): they are made by tools/plants/bog_models.py,
+# which this file only calls. Don't redraw them here.
+
+def _bog(name):
+    def make(stage, var):
+        import bog_models
+        return getattr(bog_models, name)(stage, var)
+    return make
 
 
-def cranberry(stage, var):
-    """Cranberry: thread-thin red stems creeping flat over the moss with tiny
-    dark evergreen leaves; small pink turned-back flowers on hair stalks; big
-    red berries lying on the moss from autumn, kept through winter while the
-    leaves go wine-red."""
-    g = Grid(0.02, 2500 + var)
-    n = 4 if stage == "young" else 9
-    reach = 0.16 if stage == "young" else 0.34
-    leaf = CRAN_WINTER if stage == "dormant" else CRAN_LEAF
-    for a in ring(g, n):
-        p = (0.0, 0.02, 0.0)
-        ya = a
-        segs = 5
-        for s in range(segs):
-            ln = reach / segs * g.r.uniform(0.8, 1.2)
-            q = (p[0] + math.cos(ya) * ln, 0.02 + (0.02 if s % 2 else 0.0), p[2] + math.sin(ya) * ln)
-            g.line(p, q, CRAN_STEM)
-            for side in (-1, 1):
-                m = ((p[0] + q[0]) / 2 + math.cos(ya + side * 1.57) * 0.02, q[1] + 0.02, (p[2] + q[2]) / 2 + math.sin(ya + side * 1.57) * 0.02)
-                g.put(m[0], m[1], m[2], g.pick(leaf))
-                if g.r.random() < 0.5:
-                    g.put(m[0] + math.cos(ya) * 0.02, m[1], m[2] + math.sin(ya) * 0.02, g.pick(leaf))
-            if s >= 2 and stage == "flowering" and g.r.random() < 0.55:
-                g.line((q[0], q[1], q[2]), (q[0], q[1] + 0.07, q[2]), CRAN_STEM)
-                g.put(q[0], q[1] + 0.08, q[2], g.pick(CRAN_FLOWER))
-                g.put(q[0] + 0.02, q[1] + 0.06, q[2], g.pick(CRAN_FLOWER))
-            if s >= 1 and stage in ("fruiting", "dormant") and g.r.random() < (0.6 if stage == "fruiting" else 0.3):
-                b = (q[0] + g.r.uniform(-0.03, 0.03), 0.03, q[2] + g.r.uniform(-0.03, 0.03))
-                g.ball(b, 0.024, CRAN_BERRY)
-            p = q
-            ya += g.r.uniform(-0.7, 0.7)
-    return g
-
-
-MYRTLE_WOOD = [(122, 70, 50), (106, 60, 44), (138, 82, 56)]
-MYRTLE_LEAF = [(108, 132, 96), (120, 144, 104), (96, 122, 88)]
-MYRTLE_TIP = [(140, 158, 110), (150, 166, 116)]
-MYRTLE_CATKIN = [(212, 132, 48), (196, 110, 40), (226, 152, 66)]
-MYRTLE_BUD = [(150, 84, 52), (166, 98, 58)]
-
-
-def bog_myrtle(stage, var):
-    """Bog myrtle (sweet gale): a waist-high bush of straight red-brown twigs;
-    orange-brown catkins on the bare twig ends in spring; then narrow
-    grey-green leaves, wider toward the tip, held upright; bare red twigs with
-    fat buds in winter."""
-    g = Grid(0.03, 2600 + var)
-    grow = {"young": 0.45, "mature": 1.0, "flowering": 1.0, "dormant": 1.0}[stage]
-    n = 4 if stage == "young" else 9
-    for a in ring(g, n):
-        r0 = g.r.uniform(0.0, 0.08)
-        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
-        h = 0.95 * grow * g.r.uniform(0.75, 1.08)
-        d = dirv(a, math.radians(g.r.uniform(62, 84)))
-        bend = h * 0.06
-        g.curve(base, d, h, bend, MYRTLE_WOOD)
-        shoots = [(base, d, h, bend, 0.35)]
-        if stage != "young":
-            for t in (0.45, 0.65, 0.8):
-                p = _on_cane(base, d, h, bend, t)
-                ya = a + g.r.choice((-1, 1)) * g.r.uniform(0.7, 1.6)
-                d2 = dirv(ya, math.radians(g.r.uniform(48, 72)))
-                l2 = h * (1.0 - t) * g.r.uniform(0.8, 1.2) + 0.08
-                g.curve(p, d2, l2, 0.0, MYRTLE_WOOD)
-                shoots.append((p, d2, l2, 0.0, 0.2))
-        for (sb, sd, sl, sbend, bare) in shoots:
-            steps = max(2, int(sl * (1.0 - bare) / 0.06))
-            for k in range(steps + 1):
-                t = bare + (1.0 - bare) * k / steps
-                p = _on_cane(sb, sd, sl, sbend, t)
-                la = a + k * 2.4
-                if stage in ("young", "mature"):
-                    g.blade(p, dirv(la, math.radians(48)), 0.09, 0.045, 0.0, MYRTLE_TIP if t > 0.85 else MYRTLE_LEAF, shape="oval")
-                elif stage == "flowering" and t > 0.55:
-                    q = (p[0] + math.cos(la) * 0.03, p[1], p[2] + math.sin(la) * 0.03)
-                    g.line(q, (q[0], q[1] + 0.05, q[2]), MYRTLE_CATKIN, w=0.03 if k % 2 else 0)
-                elif stage == "dormant" and t > 0.6 and k % 2 == 0:
-                    g.put(p[0] + math.cos(la) * 0.03, p[1], p[2] + math.sin(la) * 0.03, g.pick(MYRTLE_BUD))
-    return g
-
-
-BEAN_STALK = [(96, 140, 74), (86, 128, 66)]
-BEAN_LEAF = [(84, 150, 76), (96, 162, 84), (76, 138, 68)]
-BEAN_BUD = [(232, 150, 168), (220, 132, 154)]
-BEAN_FLOWER = [(248, 244, 240), (238, 230, 232), (252, 250, 246)]
-BEAN_DEAD = [(108, 84, 52), (92, 72, 46), (124, 98, 60)]
-
-
-def bogbean(stage, var):
-    """Bogbean: three broad smooth leaflets held clear of the water on thick
-    stalks, like a broad bean's; a spike of frilly white stars, pink in bud;
-    brown rotted stubs in winter. Stands in the pools' edges."""
-    g = Grid(0.025, 2700 + var)
-    if stage == "dormant":
-        for a in ring(g, 5):
-            r0 = g.r.uniform(0.04, 0.16)
-            base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
-            g.curve(base, dirv(a, math.radians(g.r.uniform(30, 70))), g.r.uniform(0.08, 0.2), 0.05, BEAN_DEAD, w=0.03)
-        return g
-    grow = 0.55 if stage == "young" else 1.0
-    n = 3 if stage == "young" else 6
-    for a in ring(g, n):
-        r0 = g.r.uniform(0.05, 0.2)
-        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
-        h = g.r.uniform(0.14, 0.34) * grow
-        top = g.curve(base, dirv(a, math.radians(g.r.uniform(58, 80))), h, 0.01, BEAN_STALK)
-        size = 0.13 * grow
-        for off in (-2.1, 0.0, 2.1):
-            g.blade(top, dirv(a + off, math.radians(12)), size, size * 0.62, size * 0.15, BEAN_LEAF, shape="oval", flat=True)
-    if stage == "flowering":
-        for k in range(1 + var):
-            a = g.r.uniform(0, math.tau)
-            base = (math.cos(a) * 0.05, 0.0, math.sin(a) * 0.05)
-            h = g.r.uniform(0.48, 0.58)
-            top = g.curve(base, dirv(a, math.radians(84)), h, 0.0, BEAN_STALK)
-            for s in range(7):
-                y = top[1] - 0.16 + s * 0.028
-                la = s * 2.4
-                r = 0.05 * (1.0 - s / 9.0)
-                cols = BEAN_BUD if s >= 5 else BEAN_FLOWER
-                g.put(top[0] + math.cos(la) * r, y, top[2] + math.sin(la) * r, g.pick(cols))
-                g.put(top[0] + math.cos(la) * (r - 0.025), y, top[2] + math.sin(la) * (r - 0.025), g.pick(cols))
-                g.put(top[0] + math.cos(la + 2.0) * r * 0.8, y + 0.01, top[2] + math.sin(la + 2.0) * r * 0.8, g.pick(cols))
-            g.put(top[0], top[1] + 0.02, top[2], g.pick(BEAN_BUD))
-    return g
-
-
-SEDGE_LEAF = [(146, 172, 82), (132, 160, 72), (160, 184, 92), (122, 150, 68)]
-SEDGE_OLD = [(170, 150, 92), (154, 134, 80), (186, 166, 104)]
-SEDGE_FOOT = [(84, 66, 46), (72, 58, 42), (96, 76, 52)]
-SEDGE_SPIKE = [(86, 60, 40), (70, 50, 36), (104, 74, 46)]
-SEDGE_DEAD = [(184, 162, 100), (168, 146, 88), (198, 178, 116), (150, 128, 78)]
-
-
-def sedge(stage, var):
-    """Tussock sedge: a fountain of sharp-edged yellow-green leaves arching
-    out from a dark fibrous stool that stands clear of the wet, last year's
-    straw hanging round it like a skirt; dark brown spikes on stiff stalks in
-    early summer; all straw in winter."""
-    g = Grid(0.025, 2800 + var)
-    grow = {"young": 0.5, "mature": 1.0, "flowering": 1.0, "dormant": 0.9}[stage]
-    dead = stage == "dormant"
-    foot = 0.0 if stage == "young" else g.r.uniform(0.16, 0.24)
-    fr = 0.09
-    if foot > 0:
-        m = int(fr / g.v) + 1
-        for yy in range(int(foot / g.v) + 1):
-            for xx in range(-m, m + 1):
-                for zz in range(-m, m + 1):
-                    if math.hypot(xx, zz) * g.v <= fr * (1.0 - 0.25 * yy * g.v / foot):
-                        g.put(xx * g.v, yy * g.v, zz * g.v, g.pick(SEDGE_FOOT))
-        for a in ring(g, 16):   # the skirt of old leaves
-            base = (math.cos(a) * fr * 0.8, foot, math.sin(a) * fr * 0.8)
-            g.curve(base, dirv(a, math.radians(g.r.uniform(-5, 20))), g.r.uniform(0.2, 0.32), g.r.uniform(0.14, 0.24), SEDGE_OLD)
-    n = 12 if stage == "young" else 30
-    for a in ring(g, n):
-        r0 = g.r.uniform(0.0, fr * 0.8)
-        base = (math.cos(a + 0.7) * r0, foot, math.sin(a + 0.7) * r0)
-        ln = g.r.uniform(0.45, 0.75) * grow
-        g.curve(base, dirv(a, math.radians(g.r.uniform(48, 84))), ln, ln * g.r.uniform(0.2, 0.5), SEDGE_DEAD if dead else SEDGE_LEAF)
-    if stage == "flowering":
-        for a in ring(g, 4 + var):
-            base = (math.cos(a) * 0.03, foot, math.sin(a) * 0.03)
-            d = dirv(a, math.radians(g.r.uniform(64, 82)))
-            h = g.r.uniform(0.55, 0.78)
-            g.curve(base, d, h, 0.02, SEDGE_LEAF)
-            for t in (0.8, 1.0):
-                p = _on_cane(base, d, h, 0.02, t)
-                g.line(p, (p[0], p[1] + 0.07, p[2]), SEDGE_SPIKE)
-                g.put(p[0] + g.v, p[1] + 0.03, p[2], g.pick(SEDGE_SPIKE))
-    return g
-
-
-SNAG_WOOD = [(142, 138, 130), (128, 124, 116), (156, 152, 144), (116, 112, 104)]
-SNAG_DARK = [(84, 78, 70), (70, 66, 60)]
-SNAG_BARK = [(108, 84, 66), (96, 74, 58)]
-SNAG_LICHEN = [(150, 170, 140), (136, 158, 128)]
-
-
-def bog_pine_snag(stage, var):
-    """A bog pine that drowned as the moss rose round it: a thin, leaning,
-    silver-grey trunk three or four metres tall with the bark mostly gone, a
-    snapped top and a few bare broken branch stubs; grey-green lichen on the
-    weather side."""
-    g = Grid(0.08, 2900 + var)
-    h = 3.2 + 0.9 * var
-    lean_a = g.r.uniform(0, math.tau)
-    lean = 0.35 + 0.15 * var
-    n = int(h / (g.v * 0.5))
-    for s in range(n + 1):
-        t = s / n
-        c = (math.cos(lean_a) * lean * t * t, h * t, math.sin(lean_a) * lean * t * t)
-        r = 0.15 * (1.0 - 0.6 * t)
-        m = int(r / g.v) + 1
-        for xx in range(-m, m + 1):
-            for zz in range(-m, m + 1):
-                if math.hypot(xx, zz) * g.v <= r:
-                    col = g.pick(SNAG_BARK) if (t < 0.22 and g.r.random() < 0.6) else g.pick(SNAG_DARK if g.r.random() < 0.08 else SNAG_WOOD)
-                    if xx > 0 and g.r.random() < 0.12:
-                        col = g.pick(SNAG_LICHEN)
-                    g.put(c[0] + xx * g.v, c[1], c[2] + zz * g.v, col)
-    # a splintered top
-    top = (math.cos(lean_a) * lean, h, math.sin(lean_a) * lean)
-    g.line(top, (top[0] + 0.05, h + 0.3, top[2]), SNAG_WOOD)
-    for k in range(7 + var):
-        t = g.r.uniform(0.35, 0.95)
-        c = (math.cos(lean_a) * lean * t * t, h * t, math.sin(lean_a) * lean * t * t)
-        a = g.r.uniform(0, math.tau)
-        ln = g.r.uniform(0.3, 0.9) * (1.15 - t)
-        tip = g.curve(c, dirv(a, math.radians(g.r.uniform(-10, 30))), ln, ln * 0.25, SNAG_WOOD, w=0.1 if ln > 0.5 else 0)
-        if ln > 0.5:
-            g.curve(tip, dirv(a + g.r.uniform(-1, 1), math.radians(g.r.uniform(0, 40))), ln * 0.5, 0.05, SNAG_WOOD)
-    return g
 
 
 # --- mushrooms (Block, 2026-12-22: mushrooms with dangerous look-alikes) ----------
@@ -1505,11 +1296,11 @@ SPECIES = {
     "gorse": (gorse, ["young", "mature", "flowering"]),
     "bracken": (bracken, ["young", "mature", "dormant"]),
     "cotton_grass": (cotton_grass, ["young", "mature", "seeding", "dormant"]),
-    "cranberry": (cranberry, ["young", "mature", "flowering", "fruiting", "dormant"]),
-    "bog_myrtle": (bog_myrtle, ["young", "mature", "flowering", "dormant"]),
-    "bogbean": (bogbean, ["young", "mature", "flowering", "dormant"]),
-    "sedge": (sedge, ["young", "mature", "flowering", "dormant"]),
-    "bog_pine_snag": (bog_pine_snag, ["mature"]),
+    "cranberry": (_bog("cranberry"), ["young", "mature", "flowering", "fruiting", "dormant"]),
+    "bog_myrtle": (_bog("bog_myrtle"), ["young", "mature", "flowering", "dormant"]),
+    "bogbean": (_bog("bogbean"), ["young", "mature", "flowering", "dormant"]),
+    "sedge": (_bog("sedge"), ["young", "mature", "flowering", "dormant"]),
+    "bog_pine_snag": (_bog("bog_pine_snag"), ["mature"]),
     "field_mushroom": (field_mushroom, ["fruiting"]),
     "death_cap": (death_cap, ["fruiting"]),
     "chanterelle": (chanterelle, ["fruiting"]),

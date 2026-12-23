@@ -9,7 +9,9 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
 - Partly built on branch `claude/project-thread-0al905` (draft pull request 556); nothing is generated yet, so no bog appears in the world.
 - **Who makes the art (decided by Kyle, 2026-12-23):** ChatGPT makes every visual asset of this biome (the cranberry, bog myrtle, bogbean, tussock sedge and dead bog pine voxel models, their growth stages and far sprites).
   Kyle approves ChatGPT's previews and hands over the finished assets before they go in; Claude sessions don't make, redesign, replace or overwrite them, and work only on game rules, generation and wiring that doesn't clash with the art.
-  The plant models, far sprites and bog moss textures a Claude session drew on this branch before that are placeholders, to be replaced by ChatGPT's.
+  The five plants' models and far sprites on this branch are ChatGPT's (Codex's draft pull request 577 into this branch; Kyle said to fit them in, 2026-12-23): 36 models and 36 sprites, made by `tools/plants/bog_models.py`, which `tools/plants/plants_voxel.py` calls, with the approved files and preview sheets in `docs/previews/codex-fen-bog/`.
+  The far sprites are ChatGPT's own files, not drawn again by `tools/plants/far_sprites.py`: don't run it for these five plants.
+  The bog moss ground textures a Claude session drew before that are still placeholders.
 - First draft on the branch: the soft ground rules of question 2504 (`SoftGround`, `docs/design/soft-ground.md`): slowing, tiring and refusing buildings. The trackway is not built (question 3108).
 - The branch carries the moor's first art commit (peat, cotton grass) from the branch of pull request 535, which has changed since; it is rebuilt on the moor once that merges.
   The moor's heath blocks, its peat half block and its five plant entries are left out of this branch's data so its checks pass; they come back with the moor's own pull request.
