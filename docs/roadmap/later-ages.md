@@ -26,8 +26,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        An ingot mould takes copper or bronze from the crucible; bronze ingots, bars, sheet and wire are named and drawn in bronze, and bronze stock melts back down with its tin (Block, question 3467).
        The bronze sickle is a curved blade cast in its own mould (bronze only) and hafted: it reaps a wider sweep than the stone sickle, wears far slower and is whetted keen (Block, question 3468).
        The bronze saw is cut and toothed from bronze sheet and saws raw timber into 4 planks by hand with no wedge (Block, question 3469).
-       Built: all of it (`docs/design/copper-working.md`); the art waits for Block's look at its preview.
-       Next: Block's art check, then step 4.
+       Built: all of it (`docs/design/copper-working.md`).
+       Block OK'd the art (2026-12-23: "looks good"; `previews/bronze/sickle_saw_v1.png` in the project files).
+       Next: step 4.
     4. Socketed axes cast in two-piece moulds (bronze adds socketed hafting).
     5. The hand-cranked wooden blower for furnaces.
     Carts and wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.
