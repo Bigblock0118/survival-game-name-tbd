@@ -576,8 +576,8 @@
 			"_about": "A pair of curved copper jaws poured in one open mould (Block's copper tool order, step 3), riveted onto two wooden arms to make copper-jawed tongs.",
 			"parts": [{"role": "metal_stock", "weight": 1.0, "default": "copper", "default_condition": "cast"}],
 			"look": {"shape": "cast_tong_jaws", "color": [0.7, 0.43, 0.26]}},
-		"copper_pick": {"name": "Copper pick", "by_material": {"bronze": {"name": "Bronze pick"}}, "category": "tool", "stage": "refined", "weight": 1.6, "stack": 1, "two_handed": true, "durability": 900,
-			"_about": "A cast copper pick head on an oak haft (Block's copper tool order, step 3). It breaks rock up to max_toughness (everything but sound granite; fire-crack that first, Mining), faster than an antler pick, and digs soil.",
+		"copper_pick": {"name": "Copper pick", "by_material": {"bronze": {"name": "Bronze pick", "tool": {"break": {"max_toughness": 6.0, "hard_above": 5.0, "hard_mult": 0.5}}}}, "category": "tool", "stage": "refined", "weight": 1.6, "stack": 1, "two_handed": true, "durability": 900,
+			"_about": "A cast copper pick head on an oak haft (Block's copper tool order, step 3). It breaks rock up to max_toughness (everything but sound granite; fire-crack that first, Mining), faster than an antler pick, and digs soil. Cast in bronze it breaks sound granite too, slowly (by_material tool, Block, question 3462).",
 			"parts": [
 				{"role": "cutting_edge", "label": "Head", "weight": 0.55, "default": "copper", "default_condition": "work_hardened"},
 				{"role": "haft", "label": "Haft", "weight": 0.3, "default": "oak", "default_condition": "seasoned"},

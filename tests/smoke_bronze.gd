@@ -24,6 +24,7 @@ static func run(t, site: Vector3i) -> void:
 	_alloy(t, a, site)
 	_large(t, a, site)
 	_tool(t, a, site)
+	_granite(t, a, site)
 	_looks(t)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
@@ -200,6 +201,43 @@ static func _tool(t, a: GameAuthority, site: Vector3i) -> void:
 		for it in a.entities.near(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5), 3.0, "item"):
 			a.entities.remove(int(it["id"]))
 	t.check(float(qs.get("bronze", 0.0)) > float(qs.get("copper", 0.0)), "the bronze axe's edge lasts longer than the copper one's (wear x%.2f vs x%.2f)" % [float(qs.get("bronze", 0.0)), float(qs.get("copper", 0.0))])
+	t._clear_inv()
+
+
+## A bronze pick breaks sound granite, slowly; a copper one can't (Block,
+## question 3462).
+static func _granite(t, a: GameAuthority, site: Vector3i) -> void:
+	var w := a.world
+	var granite := BlockRegistry.id("granite")
+	var b := site + Vector3i(0, 30, 0)
+	var was := w.get_block(b.x, b.y, b.z)
+	w.set_block(b.x, b.y, b.z, granite)
+	t._stand(Vector3(b.x + 0.5, b.y + 1.0, b.z + 2.0))
+	var mc := b * 2 + Vector3i(0, 1, 1)
+	var target := {"kind": "voxel", "micro": mc, "normal": Vector3i(0, 1, 0)}
+	var r: Dictionary = t._swing("copper_pick", target)
+	t.check(not r.get("ok", true), "a copper pick can't break sound granite (%s)" % str(r))
+	var inv := a.inventory(1)
+	var st := Quality.make_stack("copper_pick", 1, [{"material": "bronze", "condition": "work_hardened", "q": 50.0}])
+	st["q"] = 50.0
+	Durability.init(st)
+	inv["sel"] = 0
+	inv["hotbar"][0] = st
+	t.check(Mining.refuse(a, "copper_pick", mc, granite, 1) == "" and Mining.refuse(a, "copper_pick", mc, granite) != "",
+		"the bronze pick's reach comes from the held stack's metal")
+	var swings := 0
+	var done := false
+	while swings < 30 and not done:
+		t.tick(5000)
+		r = a.request_swing(1, target)
+		if not r.get("ok", false):
+			break
+		swings += 1
+		done = r.get("completed", false)
+	var plain: float = Mining.profile(a, 1, "copper_pick", granite)["damage"]
+	t.check(done, "a bronze pick breaks sound granite (%d swings, %s)" % [swings, str(r)])
+	t.check(swings > int(ceil(VoxelDefs.toughness(granite) / plain)), "slowly: more swings than its damage alone would take (%d)" % swings)
+	w.set_block(b.x, b.y, b.z, was)
 	t._clear_inv()
 
 

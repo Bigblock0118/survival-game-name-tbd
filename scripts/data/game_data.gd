@@ -1851,6 +1851,9 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 				_err.call(w, "by_material '%s' is not a material" % mat)
 			if str(bm.get("name", "")) == "":
 				_err.call(w, "by_material '%s' needs a name" % mat)
+			for act in (bm.get("tool", {}) as Dictionary):
+				if not (d.get("tool", {}) as Dictionary).has(act):
+					_err.call(w, "by_material '%s' tool action '%s' is not one of the item's" % [mat, act])
 	if d.has("breaks_leave"):
 		var leave_sum := 0.0
 		for opt in d["breaks_leave"]:
