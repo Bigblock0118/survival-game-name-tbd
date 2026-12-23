@@ -41,7 +41,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 
 ## Stump coppice shoots
 
-Asked for by Block (question 3532, 2026-12-23: "after a few game seasons the stump sends up shoots that can be cut again, as coppice"); first draft on branch `claude/project-thread-x2ces8` (pull request 647).
+Asked for by Block (question 3532, 2026-12-23: "after a few game seasons the stump sends up shoots that can be cut again, as coppice"); first draft on main (pull request 647).
 
 - A felled stump keeps the game hour it was felled (`felled_h`, set by `Felling.chop`).
 - After `after_seasons` seasons (2, so 56 game days; `data/plants.json` "stump_shoots", question 3591), the stump sends up a stand of its tree's shoots species (`oak_shoots`, `birch_shoots`, `elm_shoots`, `yew_shoots`) on its cut top.

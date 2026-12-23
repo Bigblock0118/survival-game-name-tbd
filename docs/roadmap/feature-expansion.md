@@ -78,7 +78,7 @@ Extend the existing M6 progression aids and world-generation plans.
 - Consider regional population pressure for hunted game and fish, with local depletion and gradual recovery or migration.
   **Decided by Block (2026-12-22, question 2210 (a)):** a stock per region for game and fish, taken down by kills, catches and trap takes and growing back over game weeks (first draft on branch `claude/project-thread-cddz0g`, pull request 493).
 - Consider tree and plant regeneration, grazing pressure and habitat changes as regional state.
-  - Felled stumps send up coppice shoots a few seasons later, cut again for poles (Block, question 3532): first draft on branch `claude/project-thread-x2ces8` (pull request 647), `docs/design/trees-and-felling.md`.
+  - Felled stumps send up coppice shoots a few seasons later, cut again for poles (Block, question 3532): first draft on main (pull request 647), `docs/design/trees-and-felling.md`.
 - Make player actions produce visible, understandable consequences; avoid simulating individual distant animals continuously.
 - Use periodic or event-driven regional updates and coarse population/resource bands where possible.
 - Check existing trail, wildlife, tree-regrowth and beaver-dam plans before adding overlapping mechanics.
