@@ -21,3 +21,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3411. **Should the whole smoke test also run in one process somewhere, to catch steps that break later steps?**
       CI runs the suite as 4 shards, and each passes; run as one process, 4 checks fail (finding 5 of the report), one of them from question 3410's bug, the rest test leftovers.
       Options: (a) no: the rule stays that each step passes alone and in its shard, and reviews run the full one-process suite now and then (recommended: CI time stays as it is); (b) a nightly or weekly CI job runs the suite in one process and reports failures without blocking merges; (c) make the one-process run a required check.
+      **Answered by Block (2026-12-23): (a), no: shards only, with the one-process run done by hand now and then.** Nothing changes in CI.
