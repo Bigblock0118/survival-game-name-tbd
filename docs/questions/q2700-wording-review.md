@@ -19,7 +19,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       "Stock" and "craft stock" (to "material"), ply and plies (to strands), "dress its distaff", "charge" a crucible (to load), copper in "lots" (to pours), "flesh" a hide, "the grain comes out better", "opened with grog", "crazes", "slakes", "inclusions", "spall", "score lower" (to "make poorer things"), the condition "Dead, sound" (to "Dead and dry"), "stools", "understorey", "saddle", and "cell" outside the crafting grid; knap, weft and warp stay with a gloss the first time each appears.
       Options: (a) **change them as the report lists, and gloss knap, weft and warp once** (recommended); (b) only add glosses and change nothing; (c) leave them.
 
-2703. **Plain words for machines and building steps?**
+2703. **Plain words for machines and building steps?** Answered (Block, 2026-12-23): (c), leave them as they are.
       Breastshot, cams and tappets, helve, sash and pitman rod, clutch "dogs" and "the bright half", lantern pinion, cross-trees, windshaft, bedstone and runner, battens, "flush" (shown alone as "C: flush"), gable, courses, sheaf and butts, twill, bevel and bit, "upset a head".
       Options: (a) **change them as the report lists, keeping "cams" with a gloss once** (recommended: the steps still read as real work, in words a player knows); (b) change only what shows in the crosshair box and the guide ("C: flush", breastshot, helve, sash) and keep the recipe step lines as they are, for flavour; (c) leave them.
 
