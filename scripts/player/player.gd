@@ -71,6 +71,7 @@ var climbing := false   # holding on to a rope ladder (Climbing; Block, question
 var _let_go_t := 0.0     # just let go of a ladder: don't take hold again at once
 var _climb_sent := -1    # climbing as last told the authority (-1: not yet)
 var _climb_why_t := 0.0  # the last "can't climb" message, so it isn't repeated every frame
+var _fall := {}   # the fall going on now (FallDamage.track; Block, question 330)
 var sneaking := false   # Ctrl held on land (Block, question 216): slow, low, nearly still to animals
 var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
 var _wind_t := 0.0
@@ -111,8 +112,13 @@ func tool_id() -> String:
 	return authority.held_tool(player_id)[0]
 
 
+## Eye height standing: taller players see from higher (BodyBuild, question 3203).
+func eye_m() -> float:
+	return EYE * BodyBuild.reach_mult(authority, player_id)
+
+
 func eye_position() -> Vector3:
-	return global_position + Vector3(0, camera.position.y if camera != null else EYE, 0)
+	return global_position + Vector3(0, camera.position.y if camera != null else eye_m(), 0)
 
 
 func look_dir() -> Vector3:
@@ -612,6 +618,7 @@ func _physics_process_step(delta: float) -> void:
 		wish = wish.normalized()
 	_sprinting = false
 	var on_land := false
+	var in_water := false
 	var ladder := {} if flying else _ladder_hold(wish, delta)
 	climbing = not ladder.is_empty()
 	if flying:
@@ -633,6 +640,7 @@ func _physics_process_step(delta: float) -> void:
 		# Moving water and swimming (asked for by Block): float, Space swims up,
 		# Ctrl dives, the current carries you, and Space at a bank pulls you out.
 		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
+		in_water = true
 		var sr := Swimming.step(mover, world, position, velocity, on_floor, wish,
 			keys and Input.is_key_pressed(KEY_SPACE), keys and Input.is_key_pressed(KEY_CTRL),
 			authority.speed_factor(player_id), delta)
@@ -671,13 +679,19 @@ func _physics_process_step(delta: float) -> void:
 			velocity.y = 0.0
 		if r["hit_ceiling"] and velocity.y > 0.0:
 			velocity.y = 0.0
+	# Falls (FallDamage): the drop from the top of the time in the air to the
+	# ground or the water goes to the authority, which works out the harm.
+	var drop := FallDamage.track(_fall, position, not (flying or climbing or in_water or on_floor), flying or climbing, velocity.length(), delta)
+	if drop >= FallDamage.report_min_m():
+		camera.position.y -= FallDamage.dip_m(drop)   # the view dips on a hard landing and rises back
+		authority.request_land(player_id, drop, position)
 	if not on_land:
 		_set_sneak(false)   # no sneaking while flying, climbing or swimming
 	if int(climbing) != _climb_sent:
 		_climb_sent = int(climbing)   # the first frame also clears a "climbing" left in a save
 		authority.request_climb(player_id, climbing)   # meters and others' view (questions 1744, 1745)
 	# The eye drops while sneaking and rises again after.
-	var eye := AnimalSenses.sneak_eye_m() if sneaking else EYE
+	var eye := (AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
 	camera.position.y = move_toward(camera.position.y, eye, delta * 3.0)
 	authority.update_player_position(player_id, position)
 
@@ -892,11 +906,12 @@ func _thrust(held) -> void:
 func _update_target() -> void:
 	var origin := eye_position()
 	var dir := look_dir()
-	var vt := VoxelRaycast.cast(world, origin, dir, ToolDefs.REACH)
-	var et := entities.raycast(origin, dir, ToolDefs.REACH)
+	var reach := BodyBuild.reach_m(authority, player_id)   # taller, further (BodyBuild)
+	var vt := VoxelRaycast.cast(world, origin, dir, reach)
+	var et := entities.raycast(origin, dir, reach)
 	if not et.is_empty() and Mushrooms.hidden(entities.get_entity(et["id"]), authority.clock.hours):
 		et = {}   # a mushroom stand out of season: nothing there to aim at
-	var wt := VoxelRaycast.cast(world, origin, dir, ToolDefs.REACH, true)
+	var wt := VoxelRaycast.cast(world, origin, dir, reach, true)
 	var t := {}
 	# Fish under the surface stay targetable (M4.1 spearing).
 	var et_animal: bool = not et.is_empty() and entities.get_entity(et["id"]).get("type", "") in ["animal", "carcass"]

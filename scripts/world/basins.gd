@@ -53,6 +53,24 @@ const OUT_FREE := 8.0            # ground up to this above the water costs nothi
 const OUT_HIGH := 0.5            # each block above that makes a metre of course dearer by this
 const OUT_HW := 5.0              # an outflow's half width and valley
 const OUT_VALLEY := 26.0
+# The sea (asked for by Kyle, 2026-12-23, questions 2450 and 2452; first
+# draft): some basins are sea. A sea basin has no lake: a wide lobed sheet of
+# salt water at SEA_LEVEL round its low point, joined to the sea basins beside
+# it, and the lakes of the basins round it spill into it.
+const SEA_LEVEL := 14            # below every lake (SINK_LEVEL)
+const SEA_R_LO := 700.0          # a sea basin's water reaches this far from its low point, before the shore's bays
+const SEA_R_HI := 860.0
+const SEA_LINK_R := 600.0        # the strait joining two sea basins side by side
+const SEA_WOBBLE := 140.0        # bays and headlands move the shore at most this far
+const SEA_BLEND := 160.0         # how smoothly two sheets of sea join
+const SEA_COAST := 160.0         # the land comes down to the shore over this many metres
+const SEA_GROUP := 3             # sea basins come in groups: basins this many across share a chance
+const SEA_CUT := 0.74            # how rare sea basins are (see is_sea)
+const SEA_FREE := 1              # no sea within this many basins of the start basin
+const SEA_NEAR := 2              # one basin this many from the start is always sea
+const SEA_IN := 80.0             # a river ends this far out from the shore
+const MOUTH_M := 120.0           # a river widens over this far before it ends in the sea
+const MOUTH_WIDE := 2.5          # to this many times its width
 const SIDES4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 # Channel kinds (as WorldGenerator's ch_kind).
@@ -68,7 +86,95 @@ static func cell_of(x: float, z: float) -> Vector2i:
 	return Vector2i(floori((x - ORIGIN) / CELL), floori((z - ORIGIN) / CELL))
 
 
+## Is basin b sea? Never the start basin or one beside it; one basin
+## SEA_NEAR from the start always is (so every world has a sea within a few
+## kilometres, its direction from the seed); the rest by a chance shared by
+## groups of basins, so seas are several basins wide. Static: workers call it.
+static func is_sea(b: Vector2i, s: int) -> bool:
+	var ring := maxi(absi(b.x), absi(b.y))
+	if ring <= SEA_FREE:
+		return false
+	if ring == SEA_NEAR and b == _near_sea(s):
+		return true
+	var group := WorldGenerator.hash3(floori(float(b.x) / SEA_GROUP), SALT + 60, floori(float(b.y) / SEA_GROUP), s)
+	var own := WorldGenerator.hash3(b.x, SALT + 61, b.y, s)
+	return group * 0.65 + own * 0.35 > SEA_CUT
+
+
+## The basin SEA_NEAR from the start that is always sea.
+static func _near_sea(s: int) -> Vector2i:
+	var side := SEA_NEAR * 2
+	var k := int(WorldGenerator.hash3(0, SALT + 62, 0, s) * side * 4) % (side * 4)
+	var e := k / side
+	var i := k % side - SEA_NEAR
+	match e:
+		0:
+			return Vector2i(i, -SEA_NEAR)
+		1:
+			return Vector2i(SEA_NEAR, i)
+		2:
+			return Vector2i(-i, SEA_NEAR)
+	return Vector2i(-SEA_NEAR, -i)
+
+
+## The sheets of sea that can reach rect (a chunk column) or lie within
+## `reach` of it: Vector4(x, z, radius, 0) for each sea basin near and each
+## strait between two side by side. Empty far from every sea. Static: a
+## worker works these out once per chunk column, for `sea_dist`.
+static func seas_for(rect: Rect2, s: int, reach := SEA_COAST) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	var mid := rect.get_center()
+	var b0 := cell_of(mid.x, mid.y)
+	var far := reach + SEA_WOBBLE + SEA_BLEND + rect.size.length() * 0.5
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var b := b0 + Vector2i(dx, dz)
+			if not is_sea(b, s):
+				continue
+			var l := lake(b, s)
+			var c := Vector2(l.x, l.y)
+			if mid.distance_to(c) < l.z + far:
+				out.append(Vector4(l.x, l.y, l.z, 0.0))
+			for d in [Vector2i(1, 0), Vector2i(0, 1)]:
+				var nb: Vector2i = b + d
+				if absi(nb.x - b0.x) > 1 or absi(nb.y - b0.y) > 1 or not is_sea(nb, s):
+					continue
+				var l2 := lake(nb, s)
+				var m := (c + Vector2(l2.x, l2.y)) * 0.5
+				if mid.distance_to(m) < SEA_LINK_R + far:
+					out.append(Vector4(m.x, m.y, SEA_LINK_R, 0.0))
+	return out
+
+
+## Metres from (x, z) to the sea's shore, below 0 out at sea, from the
+## sheets `seas_for` gave (INF with none). The shore winds in bays and
+## headlands (a wobble from the place and the seed alone). Static.
+static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int) -> float:
+	if seas.is_empty():
+		return INF
+	var best := INF
+	for c in seas:
+		var d := Vector2(x, z).distance_to(Vector2(c.x, c.y)) - c.z
+		if best == INF:
+			best = d
+		else:
+			# A smooth minimum, so two sheets join in a rounded strait.
+			var h := clampf(0.5 + 0.5 * (best - d) / SEA_BLEND, 0.0, 1.0)
+			best = lerpf(best, d, h) - SEA_BLEND * h * (1.0 - h)
+	var p1 := float(s % 628) * 0.01
+	var p2 := float((s / 7) % 628) * 0.01
+	var wob := 0.5 * sin(x * 0.0073 + 2.0 * sin(z * 0.0031 + p1)) + 0.36 * sin(z * 0.0091 + 2.0 * sin(x * 0.0043 + p2)) \
+		+ 0.14 * sin((x + z) * 0.027 + p1 + p2)
+	return best + wob * SEA_WOBBLE
+
+
+## `sea_dist` for one place (main thread, layouts and tests).
+static func sea_dist_at(x: float, z: float, s: int) -> float:
+	return sea_dist(seas_for(Rect2(x, z, 0.0, 0.0), s), x, z, s)
+
+
 ## The lake of basin b: Vector4(x, z, radius, cone height at its centre).
+## A sea basin's is its sheet of sea (radius before the shore's bays).
 static func lake(b: Vector2i, s: int) -> Vector4:
 	var h1 := WorldGenerator.hash3(b.x, SALT, b.y, s)
 	var h2 := WorldGenerator.hash3(b.x, SALT + 1, b.y, s)
@@ -80,6 +186,9 @@ static func lake(b: Vector2i, s: int) -> Vector4:
 		return Vector4(lx, lz, 66.0 + h3 * 14.0, start_cone(lx, lz, lz))
 	var m := cell_min(b)
 	var h4 := WorldGenerator.hash3(b.x, SALT + 3, b.y, s)
+	if is_sea(b, s):
+		return Vector4(m.x + CELL * lerpf(INNER_LO, INNER_HI, h1), m.y + CELL * lerpf(INNER_LO, INNER_HI, h2),
+			lerpf(SEA_R_LO, SEA_R_HI, h3), lerpf(REL_LO, REL_HI, h4))
 	return Vector4(m.x + CELL * lerpf(INNER_LO, INNER_HI, h1), m.y + CELL * lerpf(INNER_LO, INNER_HI, h2),
 		60.0 + h3 * 50.0, lerpf(REL_LO, REL_HI, h4))
 
@@ -221,6 +330,8 @@ static func level_of(gen: WorldGenerator, b: Vector2i) -> int:
 	var s := gen.seed
 	if b == Vector2i.ZERO:
 		return lake_level(b, s)
+	if is_sea(b, s):
+		return SEA_LEVEL
 	var h := 0
 	var c := b
 	for i in CHAIN_MAX:
@@ -229,6 +340,9 @@ static func level_of(gen: WorldGenerator, b: Vector2i) -> int:
 			break
 		h += 1
 		c = nb
+		if is_sea(c, s):
+			# A chain that ends in the sea: its last lake two blocks above it.
+			return SEA_LEVEL + 1 + h
 	return SINK_LEVEL + h
 
 
@@ -261,7 +375,7 @@ static func potential(b: Vector2i, s: int) -> float:
 ## closed lake. The start basin neither spills nor takes another's water:
 ## its lake is the one the first map's rivers run into.
 static func drains_to(b: Vector2i, s: int) -> Vector2i:
-	if b == Vector2i.ZERO:
+	if b == Vector2i.ZERO or is_sea(b, s):
 		return b
 	var best := b
 	var bp := potential(b, s)
@@ -269,7 +383,8 @@ static func drains_to(b: Vector2i, s: int) -> Vector2i:
 		var nb := b + d
 		if nb == Vector2i.ZERO:
 			continue
-		var p := potential(nb, s)
+		# The sea lies lowest of all: a lake beside it spills into it.
+		var p := potential(nb, s) - (2.0 if is_sea(nb, s) else 0.0)
 		if p < bp:
 			bp = p
 			best = nb
@@ -323,7 +438,7 @@ static func _outflow_search(gen: WorldGenerator, b: Vector2i, to: Vector2i) -> P
 			elif p.distance_to(cs) < ls.z * 0.8 or p.distance_to(cd) < ld.z * 0.8:
 				hgt[ix + iz * nx] = float(ll)
 			else:
-				hgt[ix + iz * nx] = WorldGenerator.natural_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], tilt_from(cones, p.x, p.y))
+				hgt[ix + iz * nx] = WorldGenerator.natural_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], tilt_from(cones, p.x, p.y), n["mount"])
 	var start := _grid_of(cs, lo, nx, nz)
 	var goal := _grid_of(cd, lo, nx, nz)
 	if start < 0 or goal < 0:
@@ -480,7 +595,7 @@ static func layout(gen: WorldGenerator, b: Vector2i) -> Dictionary:
 	var l := lake(b, s)
 	var ll := level_of(gen, b)
 	var out := {"b": b, "lake": Vector4(l.x, l.y, l.z, ll), "chans": [], "fords": [], "rel": l.w, "ll": ll,
-		"drains_to": b, "inflows": [], "avoid": []}
+		"drains_to": b, "inflows": [], "avoid": [], "sea": is_sea(b, s)}
 	if b == Vector2i.ZERO:
 		_layout_start(gen, out)
 	else:
@@ -501,17 +616,25 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 	var to := spills_to(gen, b)
 	if to != b:
 		var op := outflow_path(gen, b, to)
+		var to_sea := is_sea(to, s)
+		if to_sea and not op.is_empty():
+			op = _end_at_sea(op, s)
 		if not op.is_empty():
 			# From this lake's level down to the next one's, a block at a time
-			# spread evenly along the way.
+			# spread evenly along the way (down to the sea's before its shore).
 			var ll: int = bas["ll"]
 			var ld := mini(ll, level_of(gen, to))
 			var lev := PackedInt32Array()
 			lev.resize(op.size())
+			var down := op.size() - 1
+			if to_sea:
+				down = maxi(1, _shore_index(op, s) - 2)
 			for i in op.size():
-				lev[i] = ll - floori(float(ll - ld) * i / (op.size() - 1))
+				lev[i] = ll - floori(float(ll - ld) * mini(i, down) / down)
 			lev[op.size() - 1] = ld
 			var oi := _add(bas, RIVER, _key(b, 0, 4), op, lev, OUT_HW, OUT_VALLEY, 2.5, -1, -1)
+			if to_sea:
+				(bas["chans"][oi] as Dictionary)["mouth"] = true
 			(bas["chans"][oi] as Dictionary)["outflow"] = to
 			(bas["chans"][oi] as Dictionary)["outflow_lake"] = lake(to, s)
 			bas["drains_to"] = to
@@ -559,12 +682,18 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 		var key := _key(b, i, 0)
 		var pts := _path(gen, [src, mouth], minf(70.0, (last - lk.z) * 0.1), key)
 		pts = _keep_in(pts, b, s)
+		if bas["sea"]:
+			pts = _end_at_sea(pts, s)
+			if pts.size() < 12:
+				continue
 		# Some rivers come down off high ground over a waterfall.
 		var fall := 0
 		if WorldGenerator.hash3(key, SALT + 50, 3, s) < FALL_CHANCE:
 			fall = FALL_MIN + int(WorldGenerator.hash3(key, SALT + 51, 3, s) * (FALL_MAX - FALL_MIN + 1))
 		var lev := _levels(gen, pts, int(lk.w), bas, RIVER_RISE, fall)
 		var ri := _add(bas, RIVER, key, pts, lev, 4.5, 22.0, 2.5, -1, -1)
+		if bas["sea"]:
+			(bas["chans"][ri] as Dictionary)["mouth"] = true
 		_add_streams(gen, bas, ri, 2 + int(WorldGenerator.hash3(b.x * 7 + i, SALT + 13, b.y, s) * 2.0))
 	_add_fords(bas)
 
@@ -637,6 +766,23 @@ static func _layout_start(gen: WorldGenerator, bas: Dictionary) -> void:
 	_add_fords(bas)
 
 
+## The first point of pts at or past the sea's shore (its last with none).
+static func _shore_index(pts: PackedVector2Array, s: int) -> int:
+	for i in pts.size():
+		if sea_dist_at(pts[i].x, pts[i].y, s) <= 0.0:
+			return i
+	return pts.size() - 1
+
+
+## pts cut off SEA_IN out from the shore: a river into the sea ends there.
+## Empty when it never reaches the sea.
+static func _end_at_sea(pts: PackedVector2Array, s: int) -> PackedVector2Array:
+	for i in pts.size():
+		if sea_dist_at(pts[i].x, pts[i].y, s) <= -SEA_IN:
+			return pts.slice(0, i + 1)
+	return PackedVector2Array()
+
+
 static func _key(b: Vector2i, i: int, kind: int) -> int:
 	return (b.x * 7919 + b.y * 104729 + i * 31 + kind * 1009 + 50000) & 0xFFFFF
 
@@ -700,7 +846,7 @@ static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, ba
 		if target > lv:
 			lv = target
 			run = 0.0
-		elif run >= rise and WorldGenerator.natural_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], t) - 3.0 > lv:
+		elif run >= rise and WorldGenerator.base_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], t) - 3.0 > lv:
 			lv += 1
 			run = 0.0
 		if fall > 0 and i >= FALL_RUN and i < k - 1 - k / 5 and i > k / 5 and lv == lev[i + 1] \
@@ -716,7 +862,7 @@ static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, ba
 static func _banks_above(pts: PackedVector2Array, i: int, top: int, s: int, n: Dictionary) -> bool:
 	for j in range(i, i - FALL_RUN - 1, -1):
 		var p := pts[j]
-		if WorldGenerator.natural_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], tilt_at(p.x, p.y, s)) < top:
+		if WorldGenerator.base_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], tilt_at(p.x, p.y, s)) < top:
 			return false
 	return true
 
@@ -741,6 +887,14 @@ static func _add(bas: Dictionary, kind: int, key: int, pts: PackedVector2Array, 
 
 
 ## Distance from p to channel ch's centre line.
+## Distance from p to the segment a-b. Static and plain arithmetic, for the
+## generator's worker threads.
+static func seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
 static func dist_to(ch: Dictionary, p: Vector2) -> float:
 	var pts: PackedVector2Array = ch["pts"]
 	var best := INF
@@ -839,6 +993,8 @@ static func _add_fords(bas: Dictionary) -> void:
 				if lev[vi + d] != lev[vi] or joins.has(Vector2i(ci, vi + d)):
 					ok = false
 			if not ok or Vector2(lk.x, lk.y).distance_to(pts[vi]) < lk.z * 1.25 + 30.0 or in_first(pts[vi], FIRST_MARGIN):
+				continue
+			if ch.has("mouth") and vi > k - 6 - ceili(MOUTH_M / STEP):   # nor where it widens into the sea
 				continue
 			if ch.has("outflow_lake"):   # nor near the lake an outflow runs into
 				var dl: Vector4 = ch["outflow_lake"]

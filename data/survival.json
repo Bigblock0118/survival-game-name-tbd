@@ -75,7 +75,7 @@
 			"broth": {"name": "broth", "drink": true, "taste": "savoury and warming", "_about": "Water that meat, fish or bones were boiled in (FoodLiquids, Block, question 254). Each boiled item's broth_kcal (data/items.json) goes into the stack's broth_kcal, shared out by litres as it is sipped or poured, so boiling it down makes it richer."},
 			"linseed_oil": {"name": "linseed oil", "drink": false, "fuel_l": 0.1, "finish": {"l": 0.02, "share": 0.5, "wear_mult": 0.7, "seconds": 1.5, "items": ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe", "stone_maul", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "wooden_mallet", "copper_axe", "copper_hoe", "copper_pick", "copper_adze", "copper_tongs", "panning_dish", "tongs", "fire_drill", "bow_drill", "drop_spindle", "leister", "club", "flail", "throwing_stick", "wooden_spear", "stone_tipped_spear", "bow", "spear_thrower", "harpoon"], "_about": "A wood finish (Block, question 1757 (c); WoodFinish): l litres rubbed into a wooden or hafted tool in items make it wear wear_mult as much for share of its full durability. Wooden tools only (Block, question 1880 (b)): nothing rots yet."}, "taste": "bitter and nutty", "_about": "Flax seed pressed in the screw press (JuicePress; Block, question 1501). Poured onto a lamp set down it fuels it like rendered fat (FoodLiquids, fuel_l per lamp fuel_h). Not for drinking."},
 			"rendered_fat": {"name": "rendered fat", "drink": false, "melt_l": 0.1, "melts": ["tallow", "animal_fat"], "fuel_l": 0.1, "_about": "Tallow or animal fat melted at a burning fire into a container (FoodLiquids, Block, question 254): melt_l per piece. Poured onto a fat lamp it fuels it (fuel_l per lamp fuel_h). Too rich to drink."},
-			"brine": {"name": "brine", "drink": false, "taste": "bitter with salt", "salt_g_per_l": 80.0, "_about": "Water from a salt spring (SaltSprings), salt_g_per_l grams of salt in each litre (salt_g on the stack). Too salty to drink. Boiled down in a fired clay pot on a fire it leaves salt (Salt.boil_down)."},
+			"brine": {"name": "brine", "drink": false, "taste": "bitter with salt", "salt_g_per_l": 80.0, "sea_salt_g_per_l": 35.0, "_about": "Water from a salt spring (SaltSprings), salt_g_per_l grams of salt in each litre (salt_g on the stack). Too salty to drink. Boiled down in a fired clay pot on a fire it leaves salt (Salt.boil_down)."},
 			"vinegar": {"name": "vinegar", "drink": true, "kcal_per_l": 15.0, "taste": "sharp and sour", "_about": "Mead or birch wine that stood open to the air too long (Souring): sour_h on a liquid counts hours in a container with an open mouth (no lid, not stoppered), then it turns into sours_into."},
 			"honey": {"name": "honey", "drink": true, "kcal_per_l": 1870.0, "use_l": 0.15, "taste": "thick and sweet", "_about": "Drained from crushed honeycomb (BeeNests; Kyle's question 1043, answered by Block 2026-12-21): honey_l per comb, so a litre holds about the energy of the combs it came from. Poured into a full container of water it starts mead by measure (Bees.pour_honey, Block, question 1332), and use_l of it (a comb's honey_l) stands in for one honeycomb in a recipe stage's alt uses (LiquidUses, the honeyed food recipes)."},
 			"comb_honey": {"name": "crushed comb, still draining", "drink": false, "_about": "Honeycomb just crushed into a container: it drains into honey after drain_h game hours (BeeNests.drain_all)."},
@@ -297,8 +297,28 @@
 		}
 	},
 
+	"falls": {
+		"_about": "Falls and sprains (Block put them first, questions 330 and 2400; FallDamage, first-draft tuning). A fall is measured from the highest point in the air to where you land, on the ground or in water; drops under report_min_m aren't reported (a jump, a step down). Each kilogram carried over load_free_kg makes the fall count load_per_kg higher, and each metre of water you land in takes water_m_per_m off it, at most water_max_m. harm_m is [height it counts as, health lost] read between rows (and on along the last slope past them): nothing up to 3 m, death from full health at about 13 m. From sprain_from_m the ankle sprains for sprain_h game hours by the same height (at most sprain_max_h; Block, question 3290: worse for higher falls). The limp slows you to limp_mild_speed with limp_mild_h hours or fewer left, down to limp_bad_speed with limp_bad_h or more, and stops sprinting; only time heals it (Block, question 3291). On landing the view dips dip_per_m for each metre over half the report height, at most dip_max_m. max_drop_m caps a reported drop.",
+		"report_min_m": 2.0,
+		"load_free_kg": 10.0,
+		"load_per_kg": 0.006,
+		"water_m_per_m": 6.0,
+		"water_max_m": 18.0,
+		"harm_m": [[3.0, 0.0], [4.0, 8.0], [5.0, 17.0], [6.0, 27.0], [8.0, 48.0], [10.0, 70.0], [12.0, 90.0], [14.0, 110.0]],
+		"sprain_from_m": 4.0,
+		"sprain_h": [[4.0, 3.0], [6.0, 8.0], [8.0, 18.0], [10.0, 36.0]],
+		"sprain_max_h": 48.0,
+		"limp_mild_h": 3.0,
+		"limp_bad_h": 24.0,
+		"limp_mild_speed": 0.85,
+		"limp_bad_speed": 0.55,
+		"dip_per_m": 0.06,
+		"dip_max_m": 0.4,
+		"max_drop_m": 400.0
+	},
+
 	"health": {
-		"_about": "M4 health (decided by Block): 0-100. Spoiled food lowers it now; animals, falls and injuries can later. It recovers by recover_per_hour while you are fed, watered, warm and rested (no hunger, thirst, cold or exhaustion stage). At 0 you die. Stage effects are first-draft tuning.",
+		"_about": "M4 health (decided by Block): 0-100. Spoiled food lowers it now; falls (FallDamage), animals, fire and smoke do too. It recovers by recover_per_hour while you are fed, watered, warm and rested (no hunger, thirst, cold or exhaustion stage). At 0 you die. Stage effects are first-draft tuning.",
 		"start": 100.0,
 		"recover_per_hour": 1.5,
 		"stages": [

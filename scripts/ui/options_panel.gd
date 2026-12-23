@@ -209,7 +209,7 @@ static func _choice_text(o: Array, c: Variant) -> String:
 	match "%s/%s" % [o[0], o[1]]:
 		"graphics/preset":
 			return GameSettings.PRESET_NAMES[int(c)] if int(c) >= 0 else "Custom"
-		"graphics/tree_m", "graphics/grass_detail_m":
+		"graphics/tree_m", "graphics/animal_m", "graphics/grass_detail_m":
 			return Units.length(float(c), 0)
 		"graphics/grass_m":
 			return "Off" if float(c) <= 0.0 else Units.length(float(c), 0)
