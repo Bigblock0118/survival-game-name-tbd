@@ -17,6 +17,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2522. **Which paintings, and what do they hint at?**
       Built as five motifs, each pointing to a guide page like the rock carvings: hands blown round with ochre (painting), a red deer herd (animals), a wounded boar (hunting), a great bear (bears and badgers), a figure carrying a torch into the dark (torches and lamps).
       Options: (a) **as built** (recommended); (b) other animals or scenes (say which); (c) paintings show only animals, with no hint pages.
+      **Answered by Block (2026-12-23): (b), other animals or scenes.** Which animals or scenes he wants is not yet named; the five motifs stay as built until he does.
 2523. **Should a player be able to paint whole scenes like these?**
       Not built: paint today daubs small marks on one block face (`docs/design/paint.md`).
       Options: (a) **not now** (recommended: the marks are enough for signs and claims); (b) a painting mode that lays one of the cave motifs over a 2 by 2 face, learnt by copying it into the journal first.
