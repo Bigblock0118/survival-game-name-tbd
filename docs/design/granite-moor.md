@@ -41,5 +41,6 @@ When a branch changes this system, it updates this file in the same pull request
 - **Textures:** `heath_top`, `heath_side`, `peat_top` and `peat_side` (`tools/ground/moor_textures.py`), built on the game's grass and dirt drawings.
 - **Cost:** the dome is read once per column on the generator's workers; playing costs nothing new.
   Save version 53: four new block states sit among the generator's first 64 (`BlockRegistry.IDENTITY_MAX`), shifting the later states, and ground and plants beyond the first map change; the first map's generation fingerprint is unchanged.
+- **Getting there for testing:** the F6 panel's Player page has "To the nearest granite moor (flying)", which sets you above the middle of the nearest dome with flying on (`main.gd` "to_moor").
 - **Checks:** `tests/smoke_moor.gd` (generation) and `tests/smoke_moor_gives.gd` (items, fuel, beds, peat cutting and the peat stack).
 - **Not built** (next steps in `docs/roadmap/biomes.md`): heather thatch, dyes, peat smoke, a field guide picture, tin smelting, birch and rowan in the gullies (question 3332 (a): later, with a rowan model); Kyle's answers to questions 3330 to 3335 are in `docs/questions/q3330-granite-moor-build.md`.
