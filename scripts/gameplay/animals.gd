@@ -204,6 +204,11 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	var p = land_spot(a, x, z, g)
 	if p == null:
 		return null
+	if (cfg("spawn").get("big_island_only", []) as Array).has(species) and on_island(a, x, z):
+		# Deer and boar keep herds only on the larger islands (Kyle, 2026-12-23).
+		var isle := Basins.island_at(Basins.seas_for(Rect2(x, z, 0.0, 0.0), a.world.world_seed), x, z)
+		if isle.z < float(cfg("spawn").get("big_island_r", 120.0)):
+			return null
 	var trees := a.entities.near(p, 6.0, "tree").size()
 	if hab == "shore":
 		return p if water_m(a, x, z) <= float(cfg("spawn").get("shore_m", 4.0)) else null
@@ -319,6 +324,9 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 	# Fewer where the species has been hunted or fished out (WildStocks,
 	# Block, question 2210).
 	var max_n := WildStocks.max_near(max_near_now(a, sp), WildStocks.level_for(a, sp, pp))
+	if spec(sp)["habitat"] != "island" and on_island(a, pp.x, pp.z):
+		# Untouched game (Kyle, question 3510): islands no one hunts teem.
+		max_n = ceili(max_n * float(cfg("spawn").get("island_mult", 1.0)))
 	if n >= max_n:
 		return
 	if not in_months(spec(sp).get("months"), Calendar.month(a.clock.hours)):

@@ -28,3 +28,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3515. **What do the seabirds give when butchered?** First draft: the eider and gull as the mallard (feathers, down, a little meat), the puffin as the grouse.
       Options: (a) **keep it** (recommended); (b) give each its own butchery (the gull tough and little worth eating, the puffin fat).
       Open.
+
+3516. **Which other animals keep off small islands?** Kyle decided (2026-12-23) that deer and boar live only on the larger islands (first draft: 120 m round or more); wolves, bears, foxes, badgers, hares and grouse still turn up on any island.
+      Options: (a) **wolves and bears also only on the larger islands; small game anywhere** (recommended: a pack or a bear can't live on a skerry); (b) keep it as it is; (c) only birds on small islands.
+      Open.

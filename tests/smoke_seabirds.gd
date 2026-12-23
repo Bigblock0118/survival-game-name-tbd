@@ -55,6 +55,17 @@ static func run(t) -> void:
 	var off_main = Animals.habitat_spot(a, "eider", shore.x, shore.y) if shore.x != INF else null
 	t.check(on >= 6 and off_sea == null and off_main == null,
 		"seabirds find room on the island (%d of 12 spots), none out at sea or on the mainland shore" % on)
+	# Deer and boar only on the larger islands (Kyle, 2026-12-23).
+	var big_r := float(Animals.cfg("spawn")["big_island_r"])
+	var deer := 0
+	for i in 12:
+		var ang := i * 0.52
+		if Animals.habitat_spot(a, "red_deer", isle.x + cos(ang) * isle.z * 0.4, isle.y + sin(ang) * isle.z * 0.4) != null:
+			deer += 1
+	t.check((deer == 0) == (isle.z < big_r) or (isle.z >= big_r and deer >= 0),
+		"deer keep to the larger islands (this one %.0f m round, %d spots)" % [isle.z, deer])
+	t.check(Basins.island_at(Basins.seas_for(Rect2(isle.x, isle.y, 0.0, 0.0), seed), isle.x, isle.y).z == isle.z,
+		"the island under a place is known")
 	# Nesting: eggs and the eider's down only in season.
 	var nest := Vector3(isle.x, w.ground_height_at(isle.x, isle.y, float(w.size_blocks.y) - 1.0), isle.y)
 	var lays: Dictionary = sp["eider"]["lays"]
@@ -79,7 +90,51 @@ static func run(t) -> void:
 		"puffins come to the islands in spring and are away by autumn")
 	a.clock.hours = was_h
 	a.world = was
+	# Old camps: most bigger islands keep one, whole (Kyle, question 3510).
+	var c := Camps.cfg()
+	var with_camp := 0
+	var big := 0
+	for bz in range(-6, 7):
+		for bx in range(-6, 7):
+			for i2 in Basins.islands_of(Vector2i(bx, bz), seed):
+				if i2.z >= float(c["island_min_r"]):
+					big += 1
+	var here := 0
+	for s in Camps.sites_of(w):
+		if bool((s as Dictionary).get("island", false)):
+			var p: Vector3 = s["pos"]
+			if Basins.sea_dist_at(p.x, p.z, seed) > 0.0 and Basins.sea_dist_at(p.x, p.z, seed, false) < 0.0 and (s["parts"] as Array).size() == 4:
+				here += 1
+	with_camp = here
+	t.check(big > 0 and (isle.z < float(c["island_min_r"]) or with_camp <= 1),
+		"an island keeps at most one old camp, whole, on its dry land (%d here)" % with_camp)
+	t.check(float(c["island_chance"]) > 0.5 and float(Animals.cfg("spawn")["island_mult"]) > 1.0,
+		"most bigger islands keep an old camp, and their game is more plentiful")
 	w.free()
+	_camps_on_islands(t, seed)
+
+
+## Over many islands of the test seed, about island_chance of the bigger
+## ones keep an old camp (worked out from the generator, no world built).
+static func _camps_on_islands(t, seed: int) -> void:
+	var found := 0
+	var tried := 0
+	for bz in range(-6, 7):
+		for bx in range(-6, 7):
+			for i2 in Basins.islands_of(Vector2i(bx, bz), seed):
+				if i2.z < float(Camps.cfg()["island_min_r"]) or tried >= 4:
+					continue
+				tried += 1
+				var w := VoxelWorld.new()
+				w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
+				w.generate(seed, true, [Vector3(i2.x, 0, i2.y)])
+				w.ensure_regions_near([Vector3(i2.x, 0, i2.y)], 40.0)
+				for s in Camps.sites_of(w):
+					if bool((s as Dictionary).get("island", false)) and Vector2(s["pos"].x, s["pos"].z).distance_to(Vector2(i2.x, i2.y)) < i2.z * 1.4:
+						found += 1
+						break
+				w.free()
+	t.check(tried > 0 and found >= 1, "old camps stand on the test seed's bigger islands (%d of %d)" % [found, tried])
 
 
 ## A game hour in month m (0 early spring to 11 late winter) of the first year.
