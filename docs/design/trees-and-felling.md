@@ -3,6 +3,7 @@
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
 - Trees: oak, birch, pine and spruce, plus elm (by lowland water) and yew (understorey), added for bow staves.
+  Beech, linden, ash, maple, hornbeam, crab apple and wild cherry grow in the southern wildwood (`docs/design/wildwood.md`).
   They are felled by technique: cut a notch on the side it should fall toward, then a back cut from the opposite side.
   The look of it (asked for by Block, first draft) is `FellingViews`: cuts and chips on the standing tree (`EntityViews._update_cuts`, from the tree's `cuts`), the whole tree going over on its hinge when felled (`EntityViews` keeps a tree's last state while it is being cut, `_chopping`, and starts the fall when its log is added with animation; the log shows once it lands), and stump and log details.
   `entity_textured.gdshader`'s `anchor` keeps bark still on a moving tree.

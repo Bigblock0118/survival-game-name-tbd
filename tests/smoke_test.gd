@@ -440,6 +440,7 @@ func _steps() -> Array:
 		["smoke_oven", func() -> void: load("res://tests/smoke_oven.gd").run(self, _find_flat_site(342, 276))],
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
 		["smoke_cordage", func() -> void: load("res://tests/smoke_cordage.gd").run(self, _find_flat_site(250, 270))],
+		["smoke_wildwood", func() -> void: load("res://tests/smoke_wildwood.gd").run(self, _find_flat_site(250, 270))],
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
 		["smoke_soil_nutrients", func() -> void: load("res://tests/smoke_soil_nutrients.gd").run(self, _find_flat_site(470, 400))],
 		["smoke_rope_ladders", func() -> void: load("res://tests/smoke_rope_ladders.gd").run(self, _find_flat_site(256, 290))],
@@ -599,7 +600,12 @@ func _test_generation() -> void:
 			species[e["species"]] = true
 	report["scatter"] = kinds
 	check(int(kinds.get("tree", 0)) > 300, "forest has trees (%d)" % int(kinds.get("tree", 0)))
-	check(species.size() == TreeLogic.SPECIES.size(), "every tree species is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
+	# Beech and linden grow only in the wildwood, south of the first map (smoke_wildwood).
+	var missing: Array[String] = []
+	for sp in ["pine", "spruce", "yew", "oak", "birch", "elm"]:
+		if not species.has(sp):
+			missing.append(sp)
+	check(missing.is_empty(), "every tree species of the first map is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
 	check(int(kinds.get("stick", 0)) > 100, "fallen sticks lie under the trees (%d)" % int(kinds.get("stick", 0)))
 	check(int(kinds.get("hammerstone", 0)) > 20, "cobbles (hammerstones) along the stream (%d)" % int(kinds.get("hammerstone", 0)))
 	check(int(kinds.get("chert_nodule", 0)) > 10, "chert nodules on the limestone hill (%d)" % int(kinds.get("chert_nodule", 0)))
@@ -5669,6 +5675,8 @@ func _test_m4_foraging_plants() -> void:
 	for sp in GameData.plants_cfg("species"):
 		if str(GameData.plant(sp)["where"]).begins_with("sea_"):
 			continue   # sea plants grow only on a sea coast, never in the test world: smoke_sea_life checks them
+		if str(GameData.plant(sp)["where"]) in ["under_beech", "under_crab_apple", "under_wild_cherry"]:
+			continue   # beeches grow only in the wildwood, south of the first map (smoke_wildwood counts these)
 		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet"]:
 			continue   # grow only on a granite dome, beyond the test world's first map: tests/smoke_moor.gd counts them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
