@@ -60,4 +60,5 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Bog moss as one full block with no half block: bogs are flat, and their edges step down on peat or grass half blocks (recommended: it takes the last free state and keeps the moss carpet).
       (b) No new ground block: the raised bog's ground is the moor's peat, with the moss shown only by bog moss plants.
       (c) Ask Block to raise the limit (it shifts every later block state, and is under "Leave alone").
-      Not answered yet.
+      **Answered by Kyle (2026-12-23, on a card): (a), a moss block, flat only.**
+      Built on the branch: `bog_moss` sits right after the moor's `peat_half`, with no half block.

@@ -237,6 +237,7 @@ Systems, one file each:
 - [F10 benchmark report](docs/design/benchmark.md): what F10 measures, waiting for loading, the build's commit, game hour and sun, the shadow pass's cost, the animals line in parts, the five slowest frames, co-op's line and parts (`Benchmark`, `FrameTimes`, `BuildInfo`, `CoopBench`).
 - [Falls and sprains](docs/design/falls.md): harm by fall height, load and water, sprained ankles that limp you longer the higher the fall, landings reported to the authority (`FallDamage`, `request_land`).
 - [Farming](docs/design/farming.md): tilling, plots, three soil nutrients and crop rotation (`SoilNutrients`), weeds (`Weeds`), sowing, crop growth, frost, overwintering grains, reaping with the sickle and shattering ears (`Reaping`).
+- [Fens and raised bogs](docs/design/fen-and-bog.md): fens round some basin lakes beyond the first map, bare peat in their hollows, a raised bog of bog moss on the wider ones (`Fens`), first draft on branch `claude/project-thread-0al905`.
 - [Fire](docs/design/fire.md): laying, lighting, fuel, ash, embers, sparks, heat-treating, fire models, food drawn on the spit and stones (`CookViews`).
 - [Footsteps](docs/design/footsteps.md): player footsteps by surface and gait, landings, other players' steps in co-op (`Footsteps`).
 - [Granite moor](docs/design/granite-moor.md): granite domes beyond the first map (`Geology.domes`), the heath upland, tors, peat hollows, heather, bilberry, gorse, bracken and cotton grass.

@@ -182,6 +182,7 @@
 		{"name": "heath_half", "label": "Heath", "half_of": "heath", "harvest": "none", "toughness": 1.3, "color": [0.33, 0.31, 0.2]},
 		{"name": "peat", "label": "Peat", "solid": true, "harvest": "soil", "breaks_to": "cut_peat", "toughness": 1.1, "insulation": 0.75, "color": [0.19, 0.14, 0.11]},
 		{"name": "peat_half", "label": "Peat", "half_of": "peat", "harvest": "none", "toughness": 1.1, "color": [0.19, 0.14, 0.11]},
+		{"name": "bog_moss", "label": "Bog moss", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 0.9, "side_as": "peat", "insulation": 0.75, "color": [0.42, 0.44, 0.23], "subdivides": {"top": "bog_moss", "bottom": "peat"}},
 		{"name": "wattle_wall", "model": "item.wattle_panel", "label": "Wattle panel", "shape": "panel", "properties": ["facing", "inset"], "shape_by": {"inset=flush": "panel_flush"}, "drops": "wattle_panel", "carries": true, "seals": true, "insulation": 0.2, "color": [0.55, 0.46, 0.3]},
 		{"name": "bark_wall", "model": "item.bark_panel", "label": "Bark wall panel", "shape": "panel", "properties": ["facing", "inset"], "shape_by": {"inset=flush": "panel_flush"}, "drops": "bark_panel", "carries": true, "seals": true, "insulation": 0.4, "color": [0.78, 0.74, 0.66]},
 		{"name": "hurdle_door", "model": "item.hurdle_door", "label": "Hurdle door", "shape": "panel", "open_shape": "swung_open", "properties": ["facing", "half", "open", "inset", "hinge"], "shape_by": {"inset=flush": "panel_flush"}, "drops": "hurdle_door", "carries": true, "seals": true, "insulation": 0.2, "color": [0.55, 0.46, 0.3]},
@@ -260,7 +261,6 @@
 		{"name": "limewashed_dry_stone_obsidian", "label": "Limewashed dry stone (obsidian)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "obsidian_rubble", "insulation": 0.6, "color": [0.94, 0.94, 0.91]},
 		{"name": "wattle_daub_block", "label": "Wattle-and-daub block", "shape": "full_block", "drops": "wattle_daub_block", "carries": true, "seals": true, "covers": true, "insulation": 0.65, "color": [0.6, 0.51, 0.41]},
 		{"name": "log_block", "label": "Log block", "shape": "full_block", "drops": "log_block", "carries": true, "seals": true, "covers": true, "insulation": 0.55, "color": [0.42, 0.33, 0.24]},
-		{"name": "mud_brick_block", "label": "Mud-brick block", "shape": "full_block", "drops": "mud_brick_block", "carries": true, "seals": true, "covers": true, "insulation": 0.6, "color": [0.55, 0.43, 0.31]},
-		{"name": "bog_moss", "label": "Bog moss", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 0.9, "side_as": "peat", "insulation": 0.75, "color": [0.42, 0.44, 0.23], "subdivides": {"top": "bog_moss", "bottom": "peat"}}
+		{"name": "mud_brick_block", "label": "Mud-brick block", "shape": "full_block", "drops": "mud_brick_block", "carries": true, "seals": true, "covers": true, "insulation": 0.6, "color": [0.55, 0.43, 0.31]}
 	]
 }

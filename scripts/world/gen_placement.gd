@@ -267,6 +267,7 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 	var species_n: FastNoiseLite = n["species"]
 	var plains: FastNoiseLite = n["plains"]
 	var tree_oc := gen._outcrops_at(float(r.get_center().x), float(r.get_center().y))
+	var fens := gen.fens_near(r.get_center().x, r.get_center().y)
 	for gz in range(floori(r.position.y / float(cell)), floori((r.end.y - 1) / float(cell)) + 1):
 		for gx in range(floori(r.position.x / float(cell)), floori((r.end.x - 1) / float(cell)) + 1):
 			var x := gx * cell + int(WorldGenerator.hash3(gx, 10, gz, gen.seed) * cell)
@@ -288,6 +289,11 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			# above it (Block, question 3222).
 			var share := Mountains.tree_share(y, Mountains.wobble(n["detail"], x, z))
 			if WorldGenerator.hash3(gx, 12, gz, gen.seed) > p * share:
+				continue
+			# A fen is open ground: the odd small birch on it, none on the
+			# bog's moss or the bare peat (neither is grass).
+			var fen := Fens.share_in(fens, x, z) if not fens.is_empty() else 0.0
+			if fen > 0.0 and WorldGenerator.hash3(gx, 19, gz, gen.seed) < fen * Fens.TREES_LOST:
 				continue
 			var hs := WorldGenerator.hash3(gx, 13, gz, gen.seed)
 			var sp: String
@@ -316,6 +322,10 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			# Thicker trunks for real (suggested by Kyle, decided by Block, Q91):
 			# 0.2-0.45 m radius, so big trees take more chops and give more timber.
 			var radius := 0.2 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.25
+			if fen > 0.5:
+				sp = "birch"
+				height = 5.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 3.0
+				radius = 0.2
 			if share < 1.0:
 				height *= lerpf(0.45, 1.0, share)   # stunted near the tree line
 				radius *= lerpf(0.7, 1.0, share)
@@ -663,6 +673,15 @@ static func _habitat(gen: WorldGenerator, where: String, x: int, z: int) -> floa
 			# The granite moor (Block's biome plan): its heath, and the peat
 			# of its wet hollows (_plant_site checks the ground itself).
 			return 0.0 if Geology.dome_of(floori(x / float(Geology.REGION)), floori(z / float(Geology.REGION)), gen.seed).is_empty() else 1.0
+		"fen", "bog", "bog_pool":
+			# Fens and raised bogs (Fens): the fen's wet grass, the bog's
+			# moss (_plant_site checks the ground), the fen lake's edge.
+			var fens := gen.fens_near(x, z)
+			if fens.is_empty():
+				return 0.0
+			if where == "bog_pool":
+				return 1.0 if Fens.shore_in(fens, x, z) < Fens.POOL_EDGE else 0.0
+			return 1.0 if Fens.share_in(fens, x, z) > 0.5 else 0.0
 	return 0.0
 
 
@@ -680,6 +699,8 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 		on = gen._heath
 	elif where == "moor_wet":
 		on = gen._peat
+	elif where == "bog":
+		on = gen._bog_moss
 	if g == Vector3.INF or gen.gen_ground(x, gen._surface(x, z), z) != on:
 		return Vector3.INF
 	if where == "forest" and _trees_around(gen, g, 4.0, false) == 0:
