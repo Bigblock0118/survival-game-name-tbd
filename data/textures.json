@@ -860,6 +860,19 @@
 			"all": [
 				"cut_peat"
 			]
+		},
+		"FOREST_FLOOR": {
+			"top": [
+				"forest_floor_top_1",
+				"forest_floor_top_2"
+			],
+			"side": [
+				"forest_floor_side"
+			],
+			"bottom": [
+				"dirt_1",
+				"dirt_2"
+			]
 		}
 	},
 	"_entities_note": "Trees and plants, drawn by EntityViews: bark.<species> on trunks, branches, stumps and logs; foliage.<species> on crowns (needles or leaves); card.<species> is a cut-out leaf spray (RGBA) on the crossed cards that make up crown clumps; plant.<species> is a cut-out sprite (RGBA) on crossed quads, and plant.<species>_<stage> a list of look variants for one growth stage (PlantGrowth; drawn instead when present); endgrain.<species> is the cut face of logs and stumps (a disc filling the tile, bark rim at the edge); surface.<name> is a coloured surface for built pieces (fire pits, racks, woodpiles, vessels, workpieces), and detail.<name> a neutral grey (mean about 0.8) that the item colour tints on items lying on the ground.",
@@ -1586,6 +1599,19 @@
 		"plant.grouse_nest_mature": [
 			"plant_grouse_nest_mature_1",
 			"plant_grouse_nest_mature_2"
+		],
+		"bark.beech": "bark_beech",
+		"bark.linden": "bark_linden",
+		"foliage.beech": "leaves_beech",
+		"foliage.linden": "leaves_linden",
+		"card.beech": "card_beech",
+		"card.linden": "card_linden",
+		"endgrain.beech": "endgrain_beech",
+		"endgrain.linden": "endgrain_linden",
+		"plant.beech_mast": "plant_beech_mast",
+		"plant.beech_mast_mature": [
+			"plant_beech_mast_mature_1",
+			"plant_beech_mast_mature_2"
 		]
 	},
 	"model_dir": "res://assets/models/",
@@ -3127,6 +3153,8 @@
 		"peat_turf": "peat_turf",
 		"tin_sand": "tin_sand",
 		"tin_stone": "tin_stone",
-		"tin_cake": "tin_cake"
+		"tin_cake": "tin_cake",
+		"beech_nuts": "beech_nuts",
+		"linden_bast": "linden_bast"
 	}
 }
