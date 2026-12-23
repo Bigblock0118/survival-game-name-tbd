@@ -101,15 +101,29 @@ static func wants_mix(a: GameAuthority, pid: int, item_id: String, target: Dicti
 	return k == "" and not water_carried(a, pid, float(wc.get("water_l", 0.1))).is_empty()
 
 
+## What a water mix still lacks (its "uses", counting the item stirred in
+## when it uses more of the same, and a bowl when "bowl" is set), or "".
+static func missing(a: GameAuthority, pid: int, item_id: String) -> String:
+	var wc := water_cfg(item_id)
+	if bool(wc.get("bowl", false)) and not Bowls.carried(a, pid):
+		return "You need a bowl to mix it in (a wooden or folded bark bowl)."
+	var uses: Dictionary = wc.get("uses", {})
+	for u in uses:
+		var need := int(uses[u]) + (1 if str(u) == item_id else 0)
+		if a.count_item(pid, str(u)) < need:
+			return "You need %d %s as well." % [int(uses[u]), ItemDefs.item_name(str(u)).to_lower()]
+	return ""
+
+
 static func mix(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
 	var st = Inventory.get_slot(a.inventory(pid), addr)
 	if st == null:
 		return a._fail(pid, "")
 	var wc := water_cfg(str(st["item"]))
-	var uses: Dictionary = wc.get("uses", {})   # what else it takes (flour to feed a sourdough starter, question 2213)
-	for u in uses:
-		if a.count_item(pid, str(u)) < int(uses[u]):
-			return a._fail(pid, "You need %d %s as well." % [int(uses[u]), ItemDefs.item_name(str(u)).to_lower()])
+	var uses: Dictionary = wc.get("uses", {})   # what else it takes (a second flour for bread dough, questions 2213, 2251)
+	var short := missing(a, pid, str(st["item"]))
+	if short != "":
+		return a._fail(pid, short)
 	var how := "a splash of water from the stream"
 	if str(target.get("kind", "")) != "water":
 		var w := water_carried(a, pid, float(wc["water_l"]))

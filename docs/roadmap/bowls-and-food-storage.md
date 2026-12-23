@@ -26,4 +26,4 @@ Hide bags still wait for M4.1 and pottery jars for M8.
 
 **Clay oven and raised bread (decided by Block, question 2213, 2026-12-22: the oven and bread first):** a domed clay oven, heated by burning wood inside it, then baking on its hot floor, and sourdough bread that keeps longer than flatbread.
 Butter churned from cream, vegetables soured in brine and sausages in gut casings were offered with it and wait until later.
-Not built yet: it needs its own branch (from the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`).
+Built (first draft, PR 496, merged 2026-12-23): see "Clay oven and sourdough bread" in `docs/roadmap/spoilage-and-preservation.md` and `docs/design/clay-oven-and-bread.md`.
