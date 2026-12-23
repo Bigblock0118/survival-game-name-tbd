@@ -30,6 +30,7 @@ global uniform float rain_rate;
 // and stays open from ice_open_mps. From ice_walk_cm it is solid ice; snow
 // lies on it like on the ground.
 uniform float ice_cm = 0.0;
+uniform float sea_ice_cm = 0.0;   // ice on still sea water (Ice.sea_cm)
 uniform float ice_walk_cm = 6.0;
 uniform float ice_open_mps = 0.5;
 uniform float snow_cm = 0.0;
@@ -152,7 +153,9 @@ void fragment() {
 		ROUGHNESS = mix(0.12, 0.7, foam);
 		// Ice (question 200): over still water, thinner where it runs, solid
 		// and snow-covered from ice_walk_cm.
-		float ice = ice_cm * max(0.0, 1.0 - speed / ice_open_mps);
+		// (the flow map's alpha: 1 fresh water, a half sea that can freeze,
+		// with its own ice, 0 sea that stays open: Sea.open_at_dist)
+		float ice = (fm.a > 0.75 ? ice_cm : (fm.a > 0.25 ? sea_ice_cm : 0.0)) * max(0.0, 1.0 - speed / ice_open_mps);
 		if (ice > 0.3) {
 			float k = clamp(ice / ice_walk_cm, 0.0, 1.0);
 			vec3 ice_col = mix(vec3(0.55, 0.66, 0.72), vec3(0.78, 0.84, 0.88), k);

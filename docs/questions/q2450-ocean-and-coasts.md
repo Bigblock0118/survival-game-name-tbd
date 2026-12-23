@@ -28,6 +28,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2455. **Does the sea freeze in winter?** Still water freezes over in the cold, and nothing yet tells the sea from a pond, so it freezes like a lake.
       Options: (a) the sea never freezes; (b) **only in the far north, and only near the shore** (recommended, built with the climate biomes); (c) leave it freezing like a lake.
+      Found in Kyle's first try of the test build (2026-12-23): a new world starts in early spring, the whole sea was frozen and could be walked on ("the sea is solid, I can't swim in it").
+      **Answered by Kyle (2026-12-23, on a card): (b), only in the far north, by the shore.**
+      Kyle added (2026-12-23): the open sea must never freeze right over, and where sea ice forms it uses salt water's real freezing point (about -1.9 degrees), slowly just below it and faster the colder it gets (`Snow`'s `sea_ice`, `data/climate.json` winter `sea_freeze_c`).
+      Built: open sea everywhere but within 40 m of the shore from 15 degrees north (`Sea.open_at_dist`; `data/climate.json` winter `sea_ice_lat_deg`, `sea_ice_shore_m`); no ice holds or is drawn on open sea.
 
 2456. **How are tides built, and when?** Kyle answered question 2505 (2026-12-23): tides in the simple form, the sea one surface that rises and falls on the game clock, tied to the moon's cycle (`SkyLight.moon_phase` already runs one cycle a month).
       The sea's water is blocks filled to one level by the generator, and wading, swimming, wetness, drinking, fishing and the mesher all read those blocks, so a moving level is not only a look.

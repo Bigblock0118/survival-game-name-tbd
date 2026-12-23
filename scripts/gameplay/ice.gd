@@ -35,13 +35,28 @@ static func still_cm(hours: float, lat := 0.0) -> float:
 	return Snow.value(hours, lat, "ice")
 
 
+## Ice on still sea water at a time and latitude (cm), where the sea can
+## freeze at all (Sea.open_at_dist): it starts at data/climate.json winter
+## "sea_freeze_c", slowly, and grows faster the colder it gets.
+static func sea_cm(hours: float, lat := 0.0) -> float:
+	return Snow.value(hours, lat, "sea_ice")
+
+
 ## Ice on the water in column (x, z) (cm): thinner where it runs.
 static func thick_cm(world: VoxelWorld, x: int, z: int, hours: float) -> float:
 	if Climate.is_fixed() or hours < 0.0:
 		return 0.0
-	var cm := still_cm(hours, Climate.latitude_at(world, Vector3(x, 0, z)))
+	var lat := Climate.latitude_at(world, Vector3(x, 0, z))
+	var cm := still_cm(hours, lat)
 	if cm <= 0.0:
-		return 0.0
+		return 0.0   # (sea ice is never there without ice on fresh water)
+	# The sea (question 2455): open, but for a strip by the shore in the far
+	# north, and there its ice is salt water's (Snow's "sea_ice").
+	var sdist := Basins.sea_dist_at(x + 0.5, z + 0.5, world.world_seed) if world != null else 1.0
+	if sdist < 0.0:
+		if Sea.open_at_dist(sdist, z + 0.5):
+			return 0.0
+		cm = sea_cm(hours, lat)
 	var speed := world.flow_at(x, z).length() if world != null else 0.0
 	return cm * maxf(0.0, 1.0 - speed / maxf(0.01, float(cfg()["open_mps"])))
 

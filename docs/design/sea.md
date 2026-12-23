@@ -27,5 +27,10 @@ When a branch changes this system, it updates this file in the same pull request
   Sea water can't be drunk (`Salt.refuse_drink(true)`); a container filled from it holds brine at `sea_salt_g_per_l` (35 g a litre, `data/survival.json` hydration liquids "brine"; a spring's is 80), which boils down to salt in a fired clay pot like any brine (question 2454).
   The crosshair box names it "Sea".
   `Sea.nearest_shore(world, from)` finds a place on the nearest beach; the F6 panel's "To the nearest sea shore" goes there (new worlds have random seeds, so the coast is somewhere else in each).
-- **Not built:** tides (Kyle, question 2505; how is question 2456), sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`), the sea not freezing (question 2455).
+- **Ice** (decided by Kyle, question 2455, 2026-12-23): the sea stays open water in the cold, but for a strip within 40 m of the shore from 15 degrees north (`Sea.open_at_dist`, `Sea.ice_free`; `data/climate.json` winter `sea_ice_lat_deg`, `sea_ice_shore_m`).
+  `Ice.thick_cm` gives no ice on open sea, and the water shader draws none there: the flow map is RGBA now, its alpha 0 over open sea and a half over the strip that can freeze (`ChunkRenderer._flow_column`).
+  Kyle (2026-12-23): "sea water rarely completely freezes over, so make sure it does not do that".
+  In that strip the ice is salt water's own (asked for by Kyle, 2026-12-23: the real freezing point, slow at -2 and faster the colder it is): `Snow`'s `sea_ice` series cools the sea to `sea_freeze_c` (-1.9) and grows ice by the degrees the air is below that, so it starts later and stays thinner than a pond's (`Ice.sea_cm`; the shader's `sea_ice_cm`).
+- **Deeps** (asked for by Kyle, 2026-12-23): from 140 m out the bed drops up to 6 m more in places, 12 m at most (`SEA_HOLE`, `SEA_HOLE_FROM`, `SEA_HOLE_FULL`), which leaves the bed 2 m over bedrock; a deeper sea needs a lower world floor or a higher sea level.
+- **Not built:** tides (Kyle, question 2505; how is question 2456), sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 49.

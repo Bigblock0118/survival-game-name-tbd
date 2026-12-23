@@ -25,6 +25,9 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - **The sea's first stage (decided by Kyle, 2026-12-23, question 2452):** a coast with beaches, river mouths that widen into the sea, and salt water that can't be drunk and boils down to salt.
   Sea fish, tides and boats come as later stages.
 
+- **Sea ice (decided by Kyle, 2026-12-23, question 2455):** the sea stays open in the cold, and freezes only in the far north, by the shore.
+  Where it freezes it does so at salt water's freezing point, slowly just under it and faster the colder it gets (asked for by Kyle, 2026-12-23).
+- **Deeps (asked for by Kyle, 2026-12-23):** the sea is deeper in some spots, up to 12 m (the most the world's floor allows with the sea at level 14).
 - **Tides (decided by Kyle, 2026-12-23, question 2505):** the sea is one surface that rises and falls on the game clock, tied to the moon's cycle as in real life.
   Block's recommendation there was no tides and he had not answered; how and when it is built is open question 2456.
 
@@ -33,7 +36,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 1. **A sea and a coast, river mouths and salt water: first draft on branch `claude/project-thread-ntstqf` (pull request 519).**
    Sea basins placed by the seed, the land coming down to a beach, lakes beside the sea spilling into it, rivers widening into it, sea water too salty to drink and boiling down to salt.
    How it works is in `docs/design/sea.md`; what was built and measured is in `docs/report/2026-12-23-the-sea.md`.
-   Its numbers are drafts with open questions: how common and how near (2453), how salty (2454), freezing (2455).
+   Its numbers are drafts with open questions: how common and how near (2453), how salty (2454).
 2. **More lakes drain (needs question 2451).** The drainage potential falls toward the coast, so most chains end in the sea.
 3. **Tides (Kyle, question 2505; question 2456).**
 4. **Later:** sea fish and shore food, waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
@@ -48,4 +51,4 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 - Stage 1 is a first draft on branch `claude/project-thread-ntstqf` (pull request 519, draft): the smoke test passes; not yet seen on a real graphics card.
   Next step: a look at the coast in the game on Kyle's PC, then Block's review.
-- Open: questions 2451 (needs Block), 2453 to 2456.
+- Open: questions 2451 (needs Block), 2453, 2454 and 2456.

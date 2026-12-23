@@ -164,4 +164,53 @@ static func run(t) -> void:
 	t.check(litres > 0.0 and Salt.holds_brine(skin) and absf(Salt.grams(skin) - litres * Salt.sea_g_per_l()) < 0.01,
 		"a skin filled from the sea holds brine with the sea's salt (%.0f g in %.1f L)" % [Salt.grams(skin), litres])
 	t.check(Salt.refuse_drink(true).find("sea water") >= 0, "drinking it is refused as sea water")
+	# The sea stays open in the cold, but for a strip by the shore in the far north (question 2455).
+	var north_z := 512.0 - 4000.0
+	t.check(WorldGenerator.latitude_deg(north_z) >= float(Snow.cfg().get("sea_ice_lat_deg", 15.0)), "4 km north of the start is far north for sea ice")
+	t.check(Sea.ice_free(w, out_x, out_z) and not Sea.ice_free(w, in_x, in_z), "the sea near the start's latitude never freezes over; water inland still can")
+	# Salt water freezes at about -1.9, later and thinner than fresh water (Kyle, 2026-12-23).
+	var was_fixed := Climate.is_fixed()
+	Climate.set_fixed(false)
+	var first_fresh := -1
+	var first_sea := -1
+	var sea_max := 0.0
+	var fresh_max := 0.0
+	var sea_over := 0
+	for day in range(0, int(Calendar.year_days())):
+		var hh := day * 24.0 + 6.0
+		var fc := Ice.still_cm(hh, 20.0)
+		var sc := Ice.sea_cm(hh, 20.0)
+		if fc > 0.0 and first_fresh < 0:
+			first_fresh = day
+		if sc > 0.0 and first_sea < 0:
+			first_sea = day
+		if sc > fc + 0.01:
+			sea_over += 1
+		sea_max = maxf(sea_max, sc)
+		fresh_max = maxf(fresh_max, fc)
+	Climate.set_fixed(was_fixed)
+	t.check(first_fresh >= 0 and first_sea >= first_fresh and sea_max > 0.0 and sea_max < fresh_max and sea_over == 0,
+		"in the far north sea water freezes later and thinner than fresh water (first ice day %d and %d, thickest %.1f and %.1f cm)" % [first_fresh, first_sea, fresh_max, sea_max])
+	# Deeps far out from the shore (Kyle, 2026-12-23).
+	var far := Vector2(out_x + 0.5, out_z + 0.5)
+	var dirv := (far - shore).normalized()
+	var deepest := 0
+	var bed_low := 999
+	var best := far
+	for step in range(0, 60):
+		var q := shore + dirv * (150.0 + step * 20.0)
+		var qd := Basins.sea_dist_at(q.x, q.y, seed)
+		if qd < Basins.sea_dist_at(best.x, best.y, seed):
+			best = q
+	w.ensure_regions_near([Vector3(best.x, 0, best.y)], 200.0)
+	for dz in range(-180, 181, 3):
+		for dx in range(-180, 181, 3):
+			var qx := floori(best.x) + dx
+			var qz := floori(best.y) + dz
+			if Basins.sea_dist_at(qx + 0.5, qz + 0.5, seed) < -2.0:
+				deepest = maxi(deepest, w.water_surface(qx, qz) - w.gen_height(qx, qz))
+				bed_low = mini(bed_low, w.gen_height(qx, qz))
+	t.check(deepest >= 9 and deepest <= 12 and bed_low >= 2, "far out the sea has deeps (deepest %d m, lowest bed at %d)" % [deepest, bed_low])
+	t.check(Sea.open_at_dist(-100.0, north_z) and not Sea.open_at_dist(-10.0, north_z) and Sea.open_at_dist(-10.0, 512.0) and not Sea.open_at_dist(5.0, 512.0),
+		"in the far north only a strip by the shore can freeze")
 	w.free()

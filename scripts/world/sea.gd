@@ -50,3 +50,21 @@ static func nearest_shore(world: VoxelWorld, from: Vector2, reach := 5) -> Vecto
 				best_d = p.distance_to(from)
 				best = p
 	return best
+
+
+## Does the sea at shore distance `d` (below 0 out at sea) and row z stay
+## open water in the cold (Kyle, question 2455)? Salt water freezes late:
+## everywhere but a strip by the shore in the far north
+## (data/climate.json winter "sea_ice_lat_deg", "sea_ice_shore_m"). False on
+## land and fresh water. Static, from the place alone.
+static func open_at_dist(d: float, z: float) -> bool:
+	if d >= 0.0:
+		return false
+	var c := Snow.cfg()
+	return WorldGenerator.latitude_deg(z) < float(c.get("sea_ice_lat_deg", 15.0)) \
+		or d < -float(c.get("sea_ice_shore_m", 40.0))
+
+
+## Is the water of block column (x, z) sea that never freezes over?
+static func ice_free(world: VoxelWorld, x: int, z: int) -> bool:
+	return world != null and open_at_dist(Basins.sea_dist_at(x + 0.5, z + 0.5, world.world_seed), z + 0.5)
