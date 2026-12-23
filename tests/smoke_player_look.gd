@@ -47,8 +47,16 @@ static func run(t) -> void:
 ## facing the same way, and overlap: the depth test can't pick one, and they
 ## flicker (z-fighting; Block saw the hair's cap through the brow, 2026-12-23).
 static func _check_head_faces(t) -> void:
-	for c: Array in [["male", {}], ["female", {}], ["male", {"hat": "fur_hat"}]]:
-		var body := PlayerModel.build(c[1], Callable(), str(c[0]))
+	# Every hair style and beard (character customization), each body, with
+	# and without the fur hat.
+	var cases: Array = []
+	for bd in PlayerModel.BODIES:
+		for st in PlayerLook.STYLES:
+			for be in PlayerLook.BEARDS:
+				for worn: Dictionary in [{}, {"hat": "fur_hat"}]:
+					cases.append([bd, worn, {"style": st, "beard": be}])
+	for c: Array in cases:
+		var body := PlayerModel.build(c[1], Callable(), str(c[0]), c[2])
 		var neck: Node3D = body.get_node("hips/torso/neck")
 		var tris: Array = []   # [name, axis, sign, plane, a, b, c (2D)]
 		var stack: Array = [neck]
@@ -84,7 +92,7 @@ static func _check_head_faces(t) -> void:
 				if _tri_in_tri(a, b) or _tri_in_tri(b, a):
 					bad["%s/%s" % [a[0], b[0]]] = true
 		t.check(bad.is_empty(), "no two faces of the %s head%s share a plane and flicker (%s)"
-			% [c[0], " under the fur hat" if not (c[1] as Dictionary).is_empty() else "", str(bad.keys())])
+			% [c[0], (" under the fur hat" if not (c[1] as Dictionary).is_empty() else "") + " (%s, %s)" % [c[2]["style"], c[2]["beard"]], str(bad.keys())])
 		body.free()
 
 

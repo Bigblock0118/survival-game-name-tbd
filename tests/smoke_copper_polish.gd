@@ -42,8 +42,16 @@ static func run(t) -> void:
 	t.check(_plain("\n".join(ItemUses.describe("picked_ore", "#000000"))).contains("Smelted to copper"), "picked ore's inventory details say it is smelted")
 	# Best materials: a cast head is always copper, a stone mould always sandstone,
 	# a crucible always clay, so none of them lists others.
-	for id in ["cast_axe_head", "cast_pick_head", "axe_mould", "crucible", "unfired_crucible", "furnace_lining"]:
+	for id in ["cast_axe_head", "cast_pick_head", "crucible", "unfired_crucible", "furnace_lining"]:
 		t.check(not GuideBook._item_text(id).contains("Best materials"), "%s lists no odd best materials" % id)
+	# A flat axe mould is carved sandstone or pit-fired clay (question 652), so
+	# since the 2026-12-23 best materials pass it ranks just those two.
+	var mould := MaterialAdvice.ranked("axe_mould", 0)
+	var mould_mats := []
+	for e in mould:
+		mould_mats.append(str(e["mat"]))
+	mould_mats.sort()
+	t.check(mould_mats == ["clay", "sandstone"], "the axe mould ranks only clay and sandstone (got %s)" % [mould_mats])
 	var stick := _plain(GuideBook._item_text("stick"))
 	t.check(stick.contains("Best materials") and stick.contains("Oak"), "a stick still lists the woods to look for")
 	t.check(not _plain(GuideBook._item_text("unfired_pot")).contains("Soil"), "a clay pot doesn't list soil as a material")

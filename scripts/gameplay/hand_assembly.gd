@@ -293,10 +293,12 @@ static func _wear_carried(a: GameAuthority, pid: int, addr: String, res: Diction
 	if Durability.wear(st, Durability.wear_cost(tid, -1)):
 		var left := Salvage.broken_tool(a, st)
 		Inventory.remove(inv, addr, 1)
+		var dropped := -1
 		if not left.is_empty():
-			a.give_stack(pid, left)
+			dropped = Workpieces._give_or_drop(a, pid, left, a.players[pid]["pos"])
 		res["broke"] = tid
-		a.feedback.emit(pid, "Your %s broke." % ToolDefs.label(tid).to_lower())
+		a.feedback.emit(pid, "Your %s broke.%s" % [ToolDefs.label(tid).to_lower(),
+			" The surviving part fell at your feet." if dropped >= 0 else ""])
 	a.inventory_changed.emit(pid)
 
 

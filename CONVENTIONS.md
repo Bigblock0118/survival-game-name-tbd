@@ -121,6 +121,8 @@ when this file and they disagree, they win. Keep this file in step with them
   `VoxelWorld.filled` / generator data first, or `prefill` an area on all
   threads (while playing: `prefill_start`, then `prefill_poll` later,
   so the frame never waits on workers). Non-player ground changes go through `Trails.lay_generated`.
+- The world is 320 blocks (20 chunks) tall, mostly sky: loop over a
+  column's chunks up to `VoxelWorld.levels(cx, cz)`, not `size_chunks.y`.
 - Never loop over every entity near the player: use an index
   (`item_ids_in_square`, `typed`, `within_xz`). Ask "is a fire near"
   through `Fires.fire_near` / `warmth_near` / `light_within`

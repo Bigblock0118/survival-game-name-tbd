@@ -44,6 +44,12 @@ History supports it: Ötzi's copper axe (about 3300 BC) was a copper blade in a 
   - Not yet: fewer fractures when pressure flaking.
   - **Built, burin and groove and splinter (Block's plan of 2026-12-16, first draft 2026-12-21):** form `burin` (`groove` tool action, a chert flake with a chisel corner), antler blanks, bone fishhooks, the bone hook and line and blank barbed points; see `docs/design/crafting.md`.
   - **Built, antler awls and needles (question 1311, Block 2026-12-21: clearly better, in quality and speed):** an antler blank makes an antler awl or eyed antler needle (`antler_awl`, `antler_needle`, own names), about 25% faster to stitch; the bone-splinter route stays.
+- **Best materials shown (asked for by Block, 2026-12-23: "we need clearer indication of which material work best for which tools"; first draft on main, pull request 538):**
+  Every tool part ranks the materials it can really be made of, with edge life on edge parts: on each field guide item page (multi-part tools too), on a new "Choosing materials" page, in the inventory details (a tool's parts, and where a stone, stick or fibre ranks) and in the knapping and carving list.
+  Design in `docs/design/material-advice.md`.
+  - **Chopping heads count toughness (decided by Block, question 3130, 2026-12-23).** Axe, adze and hand axe heads (forms `hand_axe`, `axe`, `axe_head`, `adze`, `adze_head`) score by a new `chopping_edge` role that counts toughness, and wear by edge retention and toughness together against chert's, so quartzite and basalt make the best and longest-lasting axes while flint and chert stay best for blades.
+    Before, every head used `cutting_edge`, so the guide called quartzite and basalt the best axe stones while the scores put them below flint and chert.
+  - **The crosshair box says what a tree's wood or a loose stone is best for (decided by Block, question 3131, 2026-12-23):** one short line, such as "Yew: the best wood for hafts, digging sticks, spades and more".
 - **Built, third step (M4.1 batch 4, bows and spear-throwers, first draft):**
   - **Elm and yew trees** (question 26, Block: species added when an item needs them): elms along the lowland waters, the odd yew under the forest canopy and in the hills, with their own bark, crown, leaf-card and end-grain art and shapes (a vase-shaped elm, a low dark dome of yew).
     Felled, they give elm and yew raw timber.

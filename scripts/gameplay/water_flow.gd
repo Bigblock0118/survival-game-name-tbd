@@ -6,9 +6,10 @@ extends RefCounted
 ## floods along its length and a pit beside a pond fills up. Water never
 ## rises: it spreads sideways at its own level and falls into gaps below.
 ## Only ground the player opened up can fill (at or below the generator's
-## surface), so water never climbs over a natural bank or spills down the
-## small falls between river reaches. Every rivers and ponds still has an
-## endless supply: nothing drains.
+## surface), or a block the river or pond's own water stood in (at or below
+## its water surface: a dam pulled out of the stream), so water never climbs
+## over a natural bank or spills down the small falls between river reaches.
+## Every river and pond still has an endless supply: nothing drains.
 ## Water flows cell by cell too (asked for by Block, 2026-12-19): the open
 ## cells of a partly dug block, or the open upper half of a half block,
 ## fill where water stands beside them at the same height or above them, so
@@ -35,7 +36,13 @@ static func wet_cells(world: VoxelWorld, b: Vector3i) -> int:
 	# so filling) their chunk column.
 	if not world.in_map_xz(b.x, b.z):
 		return 0
-	if not world.has_column_data() or b.y > world.gen_height(b.x, b.z):
+	if not world.has_column_data():
+		return 0
+	# Ground the player opened up, or where the stream or pond's own water
+	# stood (its surface, a dam pool's over it): a beaver dam pulled apart
+	# lets the stream back through its gap (Block, 2026-12-23: it stood as a
+	# wall of water either side).
+	if b.y > world.gen_height(b.x, b.z) and b.y > world.water_surface(b.x, b.z):
 		return 0
 	var m := world.get_block(b.x, b.y, b.z)
 	if m != VoxelDefs.AIR and m != VoxelDefs.SUBDIV:
@@ -111,7 +118,9 @@ static func _consider(a: GameAuthority, b: Vector3i, due: float) -> void:
 ## already answers (outside the map, above the generated ground).
 static func unfilled_near(world: VoxelWorld, b: Vector3i) -> Array:
 	var out: Array = []
-	if not world.in_map_xz(b.x, b.z) or not world.has_column_data() or b.y > world.gen_height(b.x, b.z):
+	if not world.in_map_xz(b.x, b.z) or not world.has_column_data():
+		return out
+	if b.y > world.gen_height(b.x, b.z) and b.y > world.water_surface(b.x, b.z):
 		return out
 	for d: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var cc := Vector2i((b.x + d.x) >> 4, (b.z + d.y) >> 4)
@@ -165,6 +174,105 @@ static func fill(world: VoxelWorld, b: Vector3i) -> bool:
 		if (wet & (1 << ci)) != 0:
 			changed = world.set_micro(b.x * 2 + (ci & 1), b.y * 2 + (ci >> 2), b.z * 2 + ((ci >> 1) & 1), VoxelDefs.WATER) or changed
 	return changed
+
+
+## Most blocks one patch of water `drain_stranded` follows before it leaves
+## the patch be (a patch this big is a pond the player dug, not a slab).
+const STRANDED_MAX_BLOCKS := 512
+
+
+## Take away water left standing with nothing to feed it, in the chunks
+## `chunk_coords` (Vector3i) of a loaded save: a patch of water cells (and
+## whole blocks joined to them) that touches no water the world made (the
+## river, a pond, a cave pool, a standing dam pool) and stands on the bank
+## of a stream or pond above its water.
+## A drained dam pool used to leave such slabs in the half blocks along both
+## banks (Block's report, 2026-12-23; `Dams._drain_fed` now takes them as
+## it drains); this clears those in worlds played before. A patch reaching
+## a chunk column not filled, or past STRANDED_MAX_BLOCKS, is left as it is.
+## Returns the number of blocks changed.
+static func drain_stranded(world: VoxelWorld, chunk_coords: Array) -> int:
+	if not world.has_column_data():
+		return 0
+	var done := {}
+	var changed := 0
+	for cc in chunk_coords:
+		var cv: Vector3i = cc
+		if not world.filled.has(Vector2i(cv.x, cv.z)):
+			continue
+		var c := world.chunk_at(cv)
+		if c == null:
+			continue
+		for bi in c.micro.keys():
+			var i := int(bi)
+			var b := Vector3i(cv.x * 16 + (i & 15), cv.y * 16 + (i >> 8), cv.z * 16 + ((i >> 4) & 15))
+			if done.has(b) or not _wet(world, b):
+				continue
+			var patch: Array[Vector3i] = [b]
+			done[b] = true
+			var keep := false
+			var banked := false   # stands beside lower water: on a stream or pond's bank
+			var k := 0
+			while k < patch.size():
+				var p: Vector3i = patch[k]
+				k += 1
+				if _natural(world, p) or patch.size() > STRANDED_MAX_BLOCKS:
+					keep = true
+					break
+				for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
+					var q := p + d
+					if d.y == 0 and not banked:
+						var qs := world.water_surface(q.x, q.z)
+						banked = qs >= 0 and qs < p.y
+					if done.has(q) or not world.in_map_xz(q.x, q.z):
+						continue
+					if not world.filled.has(Vector2i(q.x >> 4, q.z >> 4)):
+						keep = true
+						break
+					if _wet(world, q):
+						done[q] = true
+						patch.append(q)
+				if keep:
+					break
+			if keep or not banked:
+				continue   # a pond the player dug and closed off keeps its water
+			for p in patch:
+				if world.get_block(p.x, p.y, p.z) == VoxelDefs.WATER:
+					world.set_block(p.x, p.y, p.z, VoxelDefs.AIR)
+				else:
+					for ci in 8:
+						var mx := p.x * 2 + (ci & 1)
+						var my := p.y * 2 + (ci >> 2)
+						var mz := p.z * 2 + ((ci >> 1) & 1)
+						if world.get_micro(mx, my, mz) == VoxelDefs.WATER:
+							world.set_micro(mx, my, mz, VoxelDefs.AIR)
+				changed += 1
+	return changed
+
+
+## Block `b` holds water: a water block, or a part block with a water cell.
+static func _wet(world: VoxelWorld, b: Vector3i) -> bool:
+	var m := world.get_block(b.x, b.y, b.z)
+	if m == VoxelDefs.WATER:
+		return true
+	if m != VoxelDefs.SUBDIV:
+		return false
+	for ci in 8:
+		if world.get_micro(b.x * 2 + (ci & 1), b.y * 2 + (ci >> 2), b.z * 2 + ((ci >> 1) & 1)) == VoxelDefs.WATER:
+			return true
+	return false
+
+
+## Water the world keeps fed at block `b`: at or under its column's water
+## surface (the river, a pond, a standing dam pool), or the generator's own
+## water there (a cave pool, the wet half of a bank's shallow ring).
+static func _natural(world: VoxelWorld, b: Vector3i) -> bool:
+	if b.y <= world.water_surface(b.x, b.z):
+		return true
+	var gen := world.gen
+	if gen == null:
+		return true
+	return gen.gen_block(b.x, b.y, b.z) == VoxelDefs.WATER or gen.gen_is_wet_half(b.x, b.y, b.z)
 
 
 static func to_save(flow: Dictionary) -> Dictionary:
