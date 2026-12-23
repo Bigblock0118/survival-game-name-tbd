@@ -39,9 +39,12 @@ When a branch changes this system, it updates this file in the same pull request
   The generated sea level is the highest tide; the surface stands up to 1 m below it at low water at full and new moon, and moves only 0.5 m about the middle at the half moons.
   The water's blocks don't change: `Sea.refresh` (with `Ice.refresh`) sets `VoxelWorld.tide_m`, the water shader lowers the sea's surface by it (the flow map's alpha marks the sea), and `Sea.surface_shift` lowers the surface that swimming, wading, wetness and breath read (`Swimming.surface_at`, `PlayerSurvival.water_depth`, `head_under`).
   So the shallow edge and the first metres of sea bed fall dry at low water.
-  Still read from the blocks, as at high water: filling containers and drinking, traps and weirs, items floating, animals, footstep sounds, the map; Block chose that filling, drinking, traps and floating items follow the tide next (question 2457, not built yet).
+  The top metre's cells that the tide has left count as dry for aiming (`VoxelRaycast.cast` with `tide`, so you aim at the bed, not at "Sea", and can't fill or drink there) and for animals (`Animals._water_at`): `Sea.water_left` (Kyle's report, 2026-12-23: crabs and seaweed sat on the dry flats and the aim still read "Sea").
+  Where the sea is shallower than the tide's fall, the water shader draws no surface (`tide_left`), so no film of water lies on the dry flats.
+  Sea animals the tide leaves go back to the water (`TideStrand`), and seaweed droops on the bed (`Sea.plant_lean`, `SeaweedDroop`; both in `docs/design/sea-life.md`).
+  Still read from the blocks, as at high water: traps and weirs, items floating, footstep sounds, the map; Block chose that filling, drinking, traps and floating items follow the tide next (question 2457: filling and drinking follow it through aiming, traps and floating items are not built yet).
   Off in a fixed climate (tests).
   The tide runs up a river's last reach (Kyle's report, 2026-12-23: at low water the river stood a step above the sea and ended in a wall of bed blocks at the shore line): fresh water at the sea's level within `Sea.TIDE_REACH` (12 m) of the shore takes a share of the tide, all of it at the shore line and none at the reach's end, which lies below the river's first step up (`Sea.tide_share`), in the flow map's alpha (192 to 255, `Sea.tide_alpha`) for the shader and in `Sea.surface_shift`.
   With the tide out the water's colour and clearness go by the depth that is left over the bed, not the high-water depth (Kyle, 2026-12-23: a film of water on the flats was drawn in deep water's flat colour).
 - **Not built:** sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
-- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 64.
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 65.

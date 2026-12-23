@@ -73,6 +73,7 @@ uniform float depth_falloff = 0.55;   // per block of depth
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying vec2 water;   // depth, bank share
+varying float tide_left;   // the sea's water left over the bed with the tide out (1 elsewhere)
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -87,6 +88,7 @@ void vertex() {
 	// what is left, so a film over the flats is clear, not deep water's
 	// colour laid on the sand (Kyle, 2026-12-23: "weird water texture").
 	water = vec2(max(UV.x + tide_m * sea, 0.0), UV.y);
+	tide_left = tide_m * sea < -0.001 ? UV.x + tide_m * sea : 1.0;
 }
 
 vec3 srgb_to_linear(vec3 c) {
@@ -124,6 +126,12 @@ vec3 ripples(vec2 p) {
 }
 
 void fragment() {
+	// The tide out: where the sea is shallower than its fall, its lowered
+	// surface would lie on the bed or under it (a film of water over the dry
+	// flats; Kyle, 2026-12-23), so none is drawn there.
+	if (tide_left < 0.04) {
+		discard;
+	}
 	// Daylight share underground (cave pools, Caves.shade_vertices), as AO.
 	AO = COLOR.a;
 	AO_LIGHT_AFFECT = 0.0;
