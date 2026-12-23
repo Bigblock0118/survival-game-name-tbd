@@ -108,7 +108,7 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 			live[pid].append(lat)
 			live[pid].append(Weather.exposed(a.world, (p["pos"] as Vector3) + Vector3(0, 1.0, 0)))
 			live[pid].append(Weather.rain_shed(Inventory.worn_stacks(a.inventory(pid))))
-			live[pid].append([Jimbo.colder_c(a, pid), Jimbo.hunger_mult(a, pid) * Classes.mult(a, pid, "hunger"), Classes.mult(a, pid, "thirst")])   # the F6 Jimbo debuff (Block, 2026-12-23) and the class (Classes)
+			live[pid].append([Jimbo.colder_c(a, pid), Jimbo.hunger_mult(a, pid) * Classes.mult(a, pid, "hunger") * BodyBuild.hunger_mult(a, pid), Classes.mult(a, pid, "thirst")])   # the F6 Jimbo debuff (Block, 2026-12-23) and the class (Classes)
 	var t0 := Time.get_ticks_usec()
 	var done := 0
 	for i in steps:

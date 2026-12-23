@@ -50,10 +50,11 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     Chosen once per world on a character creator, then locked (decided by Block, questions 3200 b and 3201 b); the creator is laid out as labelled buttons and colour swatches in the leather style (asked for by Block).
     Next step: classes on the creator, below.
   - Classes (asked for by Block, 2026-12-23): first draft on branch `claude/project-thread-hl2tg9` (pull request 568), design in `docs/design/classes.md`; next step Block's look at it and questions 3211 to 3213.
-    Seven classes chosen on the creator with the look and locked with it: Wanderer, Hunter, Forager, Toolmaker, Firekeeper, Herder and Potter (decided by Block, question 3210).
+    Ten classes chosen on the creator with the look and locked with it: Wanderer, Hunter, Forager, Toolmaker, Firekeeper, Herder and Potter (decided by Block, question 3210), and Smith, Miller and Carpenter, open from the start (decided by Block, question 3212).
     Each starts two kinds of work about a third of the way up, has one or two small strengths and one small weakness (10 to 15%), and its own rough tunic and face paint; nothing is locked and the hands start empty (decided by Block).
-    Open: questions 3211 (a forager's poisoning milder or rarer), 3212 (later-age classes) and 3213 (whether herders drive animals more easily).
-    Open: questions 3202 (ideas for later) and 3203 (whether height and build change play; looks only for now).
+    A forager's poisonings are rarer, not milder (Block, question 3211); herders only make herd animals take fright later (Block, question 3213).
+    Height and build change play a little (decided by Block, question 3203): reach, eye height, hunger and carrying, on branch `claude/project-thread-hl2tg9` (pull request 568).
+    Next: more face shapes, brow, jaw and nose (chosen by Block, question 3202), picture first.
   - Art: body and clothing surfaces come from `body.py`, the starting-clothes icons from `icons_clothes.py` (Python generators kept outside the repo, like the other art).
     New worn items need a `PlayerModel` builder for their slot (`MODELS`; the smoke test checks every back-wear item has one).
   - Belts (Block, Q41-42, first draft, `Belt`): a cord belt (2 loops, 1.5 kg) and a leather belt (3 loops, 2 kg) go in the belt wear slot; each loop holds one tool (`belt:N` inventory addresses, shown under the body on the Tab screen).

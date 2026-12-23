@@ -24,13 +24,15 @@ const TRAITS := {
 	"hunger": ["You get hungry", false],   # PlayerSurvival (burn_mult)
 	"thirst": ["You get thirsty", false],   # PlayerSurvival (drain_mult)
 	"forage": ["Picking plants gives", true],   # Gathering._gather
-	"poison": ["Food poisoning is", false],   # FoodPoisoning.start (the vitals' class_poison)
+	"poison": ["Food poisoning takes you", false],   # FoodPoisoning.shrugs_off (the vitals' class_poison)
 	"tool_wear": ["Tools wear", false],   # GameAuthority._wear_held
 	"carry": ["You can carry before slowing", true],   # GameAuthority.load_speed_factor
 	"drill": ["Lighting a fire takes", false],   # Fires (strokes)
 	"fire_warmth": ["Warmth from a fire", true],   # GameAuthority.warmth_sources["fire"]
 	"firing_crack": ["Pots crack in the firing", false],   # Pottery.crack_chance (the piece's crack_mult)
 	"melee": ["Melee hits do", true],   # Hunting.land_strike
+	"cast_q": ["Castings come out", true],   # Smelting.pour (the cast's quality)
+	"pound_speed": ["Work on the threshing floor, crushing stone and quern takes", false],   # Pounding.swing_seconds
 }
 
 
@@ -127,12 +129,14 @@ static func trait_line(key: String, m: float) -> String:
 			how = "%d%% faster" if up else "%d%% slower"
 		"drill":
 			how = "%d%% more strokes" if up else "%d%% fewer strokes"
-		"firing_crack":
+		"firing_crack", "poison":
 			how = "%d%% more often" if up else "%d%% less often"
-		"poison":
-			how = "%d%% worse" if up else "%d%% milder"
 		"melee":
 			how = "%d%% more damage" if up else "%d%% less damage"
+		"cast_q":
+			how = "%d%% better" if up else "%d%% worse"
+		"pound_speed":
+			how = "%d%% longer" if up else "%d%% less time"
 		_:
 			how = "%d%% more" if up else "%d%% less"
 	return "%s %s %s" % ["+" if good else "-", str(t[0]), how % pct]

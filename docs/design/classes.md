@@ -1,7 +1,7 @@
 # Classes (trades)
 
 Asked for by Block (2026-12-23): "a class system to the character creation that gives buffs and debuffs depending class/occupation, all classes should be playable solo and have unique designs".
-Block chose seven classes with later-age trades kept for later, a skill head start with small traits, and each class's own starting clothes and face mark (decision cards, 2026-12-23), then approved the seven as listed ("Build as listed").
+Block chose seven classes with later-age trades kept for later, a skill head start with small traits, and each class's own starting clothes and face mark (decision cards, 2026-12-23), then approved the seven as listed ("Build as listed"); Block then chose to add the later-age Smith, Miller and Carpenter now, open from the start, and approved them as listed (question 3212).
 Questions: `docs/questions/q3210-classes.md`.
 
 ## What a class is
@@ -16,7 +16,7 @@ Questions: `docs/questions/q3210-classes.md`.
   - dresses the player in its own rough tunic (`shirt`, a `starting` item with `"class"`, as warm as the rough fibre tunic and not craftable) and face paint (`paint`, a pattern in `PlayerFace.PAINTS`).
 - The hands start empty, as for every new character.
 
-## The seven classes
+## The classes
 
 | Class | Head start | Strengths | Weakness | Tunic | Paint |
 |---|---|---|---|---|---|
@@ -27,6 +27,9 @@ Questions: `docs/questions/q3210-classes.md`.
 | Firekeeper | hewing, splitting | 15% fewer fire drill strokes; 15% more warmth from a fire | thirst 10% faster | soot-dark tunic, hide mantle | charcoal and chalk bands |
 | Herder | spinning, hide work | goats, sheep and other herd animals take fright 15% later | 10% more fire drill strokes | fibre tunic, open fleece vest | chalk cheek bands |
 | Potter | pottery, assembly | pots crack 15% less often in the firing | melee hits do 10% less damage | clay-stained tunic and apron | red ochre across the brow |
+| Smith | metalworking, mining | castings come out 10% better | hunger 10% faster | soot-dark tunic, heavy leather apron | charcoal smears on the cheeks |
+| Miller | weaving, assembly | threshing floor, crushing stone and quern work 15% quicker | melee hits do 10% less damage | pale flour-dusted tunic and apron | chalk dust on brow and cheeks |
+| Carpenter | hewing, carving | carries 10% more before slowing | thirst 10% faster | fibre tunic, leather strap and tool pouch | yellow ochre on chin and cheeks |
 
 ## Where each trait is read
 
@@ -35,11 +38,13 @@ Questions: `docs/questions/q3210-classes.md`.
 - `notice`: `AnimalSenses.alarm_distance`, every animal; `herd_notice` there too, for the species `Herding.herded` lists.
 - `hunger`: `PlayerSurvival`, multiplied into the energy burn beside the Jimbo debuff; `thirst`: the water drain (`ctx["drain_mult"]` in `Survival`).
 - `forage`: `Gathering._gather`, a fresh pick's counts (`Classes.scaled_count`, the part left over by a roll seeded from the plant, the minute and the player).
-- `poison`: `FoodPoisoning.start` scales the dose by `vitals["class_poison"]`, so poisoning is milder rather than rarer (question 3211).
+- `poison`: `FoodPoisoning.shrugs_off`, called by `FoodPoisoning.start`: `vitals["class_poison"]` is the share of poisonings that take hold, so a forager shrugs off 15% of them altogether and the rest come at full strength (Block, question 3211); each poisoning rolls once, in order (`ill_rolls`).
 - `tool_wear`: `GameAuthority._wear_held`, the wear of the held tool.
 - `carry`: `GameAuthority.load_speed_factor`, the load counted as heavier for a weaker carrier.
 - `drill`: `Fires`, the strokes a fire drill needs.
 - `fire_warmth`: the fire warmth source in `GameAuthority`.
+- `cast_q`: `Smelting.pour`, the cast's quality.
+- `pound_speed`: `Pounding.swing_seconds` and its rate check, every step on the threshing floor, crushing stone and quern.
 - `firing_crack`: a piece set into a firing pit or kiln by a potter carries `crack_mult`, read by `Pottery.crack_chance`.
 
 ## Clothes, death and older saves

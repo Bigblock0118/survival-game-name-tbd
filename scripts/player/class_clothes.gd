@@ -17,9 +17,12 @@ const SOOT := ["surface.player_fibre", Color(0.36, 0.33, 0.29), Color(0.6, 0.58,
 const SOOT_DARK := ["surface.player_fibre", Color(0.26, 0.24, 0.21), Color(0.44, 0.42, 0.4)]
 const CLAY := ["surface.player_fibre", Color(0.62, 0.5, 0.4), Color(1.04, 0.9, 0.78)]
 const CLAY_DARK := ["surface.player_fibre", Color(0.54, 0.4, 0.3), Color(0.92, 0.72, 0.58)]
+const FLOUR := ["surface.player_fibre", Color(0.8, 0.77, 0.7), Color(1.3, 1.26, 1.18)]
+const FLOUR_DARK := ["surface.player_fibre", Color(0.66, 0.62, 0.55), Color(1.06, 1.0, 0.92)]
 const FLEECE := ["surface.player_fur", Color(0.84, 0.8, 0.7), Color(1.3, 1.24, 1.12)]
 
-const SHIRTS := ["hunter_vest", "forager_tunic", "toolmaker_tunic", "firekeeper_tunic", "herder_vest", "potter_tunic"]
+const SHIRTS := ["hunter_vest", "forager_tunic", "toolmaker_tunic", "firekeeper_tunic", "herder_vest", "potter_tunic",
+	"smith_tunic", "miller_tunic", "carpenter_tunic"]
 
 
 static func build(id: String, hips: Node3D, torso: Node3D, mat: Callable, female: bool) -> void:
@@ -51,6 +54,20 @@ static func build(id: String, hips: Node3D, torso: Node3D, mat: Callable, female
 		"potter_tunic":
 			PlayerModel.tunic(hips, torso, mat.call(CLAY), mat.call(CLAY_DARK), female, false)
 			_apron(hips, torso, mat.call(CLAY_DARK), mat.call(PlayerModel.CORD), female, front)
+		"smith_tunic":
+			PlayerModel.tunic(hips, torso, mat.call(SOOT), mat.call(SOOT_DARK), female, false)
+			_apron(hips, torso, mat.call(PlayerModel.HIDE_DARK), mat.call(PlayerModel.HIDE_DARK), female, front)
+		"miller_tunic":
+			PlayerModel.tunic(hips, torso, mat.call(FLOUR), mat.call(FLOUR_DARK), female, false)
+			_apron(hips, torso, mat.call(FLOUR_DARK), mat.call(PlayerModel.CORD), female, front)
+		"carpenter_tunic":
+			PlayerModel.tunic(hips, torso, mat.call(PlayerModel.FIBRE), mat.call(PlayerModel.FIBRE_DARK), female, false)
+			var leather: Material = mat.call(PlayerModel.HIDE_DARK)
+			PlayerModel.box(torso, Vector3(0.09, 0.27, front + 0.011), Vector3(0.05, 0.42, 0.014), leather)   # strap over one shoulder
+			PlayerModel.box(torso, Vector3(0.09, 0.27, -0.137), Vector3(0.05, 0.42, 0.014), leather)
+			PlayerModel.box(torso, Vector3(0.09, 0.47, -0.005), Vector3(0.05, 0.016, 0.27), leather)
+			var p0: Vector3 = PlayerModel.dims(female)["pelvis"]
+			PlayerModel.box(hips, Vector3(-0.1, -0.03, (p0.z + 0.08) * 0.5 + 0.02), Vector3(0.07, 0.08, 0.03), leather)   # tool pouch
 	# The cord tie at the waist, as on the rough fibre tunic.
 	var p: Vector3 = PlayerModel.dims(female)["pelvis"]
 	PlayerModel.box(hips, Vector3(0, 0.08, 0), Vector3(p.x + 0.074, 0.02, p.z + 0.068), mat.call(PlayerModel.CORD))

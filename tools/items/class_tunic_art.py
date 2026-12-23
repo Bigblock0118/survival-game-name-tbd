@@ -23,6 +23,9 @@ TUNICS = {
     "firekeeper_tunic": ((92, 84, 74), (150, 104, 66), "mantle"),
     "herder_vest": ((150, 136, 104), (232, 224, 204), "fleece"),
     "potter_tunic": ((168, 134, 106), (140, 100, 76), "apron"),
+    "smith_tunic": ((92, 84, 74), (84, 60, 40), "apron"),
+    "miller_tunic": ((206, 198, 180), (172, 164, 146), "apron"),
+    "carpenter_tunic": ((170, 156, 124), (96, 66, 42), "strap"),
 }
 
 
@@ -40,6 +43,8 @@ def accent_at(kind, x, z):
         return z <= 3 or (z <= 6 and 4 <= x <= W - 5)
     if kind == "apron":
         return 5 <= x <= W - 6 and z >= 2
+    if kind == "strap":
+        return 9 <= x <= 10 or (z >= 9 and x <= 4)
     if kind == "fleece":
         return x <= 3 or x >= W - 4 or z <= 1
     return False

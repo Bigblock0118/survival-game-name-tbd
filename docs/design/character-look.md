@@ -13,7 +13,9 @@ Open questions: `docs/questions/q3200-character-look.md`.
   - `beard`: `none`, `stubble`, `moustache`, `goatee`, `short`, `full`, `shaggy` (the long shaggy beard);
   - `eyes` (0 to 3: Dark brown, Brown, Blue, Green);
   - `height` (0 to 4, Short to Tall, a scale of 0.94 to 1.06 on the whole body; 2 is the old height) and `build` (`slim`, `average`, `stocky`, how broad the body and limbs are).
-- Height and build are looks only for now: eye height, reach, speed and carrying stay the same (question 3203).
+- Height and build change play a little (Block, question 3203; `BodyBuild`, numbers in `data/classes.json` "body"): each height step from average reaches and sees from 4% further and higher or less, and gets hungry 2% faster or slower; stocky carries 8% more before a load slows it and is 5% hungrier, slim the reverse.
+  Reach is read by the player's aim (`Player._update_target`) and the authority's reach checks (`_in_reach`, setting things down), the eye by the camera and `GameAuthority._eye`, carrying by `load_speed_factor`, hunger by `PlayerSurvival`.
+  The creator spells it out under the Build row (`BodyBuild.lines`).
 - The body (male or female, Block, Q62) stays in `players[pid]["body"]`; the creator sets it with the look.
 - `PlayerLook.sanitize` cleans any look (numbers clamped, unknown names dropped); `PlayerLook.of(player)` folds the body in and fills the style from the body (short for male, long for female, the old hair).
 - With no look the body keeps the old look: medium skin, brown hair, dark brown eyes, no beard, average height and build.

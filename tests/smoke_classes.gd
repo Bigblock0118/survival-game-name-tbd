@@ -26,9 +26,9 @@ static func _data(t) -> void:
 	Classes.validate(errors)
 	t.check(errors.is_empty(), "classes: data/classes.json is valid (%s)" % ", ".join(errors))
 	var ids := Classes.ids()
-	t.check(ids.size() == 7 and ids[0] == Classes.DEFAULT
-		and ids == ["wanderer", "hunter", "forager", "toolmaker", "firekeeper", "herder", "potter"],
-		"classes: the seven classes in the creator's order, the wanderer first")
+	t.check(ids.size() == 10 and ids[0] == Classes.DEFAULT
+		and ids == ["wanderer", "hunter", "forager", "toolmaker", "firekeeper", "herder", "potter", "smith", "miller", "carpenter"],
+		"classes: the ten classes in the creator's order, the wanderer first, the later-age trades last (question 3212)")
 	t.check(Classes.sanitize("wizard") == "wanderer" and Classes.sanitize(null) == "wanderer" and Classes.sanitize("potter") == "potter",
 		"classes: an unknown class reads as the wanderer")
 	# Every class but the wanderer has two head starts, a strength and a weakness;
@@ -54,7 +54,7 @@ static func _data(t) -> void:
 	t.check(fair, "classes: each trade has two head starts, a strength or two and one weakness, all within 15%")
 	t.check(Classes.trait_line("throw_hit", 1.1) == "+ Throws and shots hit 10% more often"
 		and Classes.trait_line("hunger", 1.1) == "- You get hungry 10% faster"
-		and Classes.trait_line("poison", 0.85) == "+ Food poisoning is 15% milder"
+		and Classes.trait_line("poison", 0.85) == "+ Food poisoning takes you 15% less often"
 		and Classes.trait_line("carry", 0.9) == "- You can carry before slowing 10% less",
 		"classes: strengths read + and weaknesses -, in words")
 	var hl := Classes.lines("hunter")
@@ -134,7 +134,29 @@ static func _traits(t, a: GameAuthority) -> void:
 	p["class"] = "forager"
 	Classes.refit(a, PID)
 	var v: Dictionary = p["vitals"]
-	t.check(is_equal_approx(float(v.get("class_poison", 1.0)), 0.85), "classes: a forager's vitals carry the milder poisoning")
+	t.check(is_equal_approx(float(v.get("class_poison", 1.0)), 0.85), "classes: a forager's vitals carry the rarer poisoning")
+	# Rarer, not milder (Block, question 3211): about 15 in 100 poisonings pass
+	# a forager by, the rest come at full strength; others never shrug one off.
+	var fv := {"class_poison": 0.85}
+	var off := 0
+	for i in 400:
+		if FoodPoisoning.shrugs_off(fv, "spoiled"):
+			off += 1
+	var plain_v := {}
+	var plain_off := 0
+	for i in 50:
+		if FoodPoisoning.shrugs_off(plain_v, "spoiled"):
+			plain_off += 1
+	t.check(off > 35 and off < 90 and plain_off == 0 and not plain_v.has("ill_rolls"),
+		"classes: a forager shrugs off about 15% of poisonings (%d of 400), others none" % off)
+	var fv2 := {"class_poison": 0.85, "ill": []}
+	var started := 0
+	for i in 40:
+		fv2["ill"] = []
+		if FoodPoisoning.start(fv2, "spoiled", 1.0):
+			started += 1
+			t.check(is_equal_approx(float((fv2["ill"] as Array)[0]["d"]), 1.0) or i > 0, "classes: a poisoning that takes hold is at full strength")
+	t.check(started > 25 and started < 40, "classes: the rest of a forager's poisonings start as usual (%d of 40)" % started)
 	p["class"] = "wanderer"
 	Classes.refit(a, PID)
 	t.check(not v.has("class_poison"), "classes: other classes carry none")
@@ -148,7 +170,43 @@ static func _traits(t, a: GameAuthority) -> void:
 	p["class"] = "firekeeper"
 	t.check(is_equal_approx(Classes.mult(a, PID, "thirst"), 1.1) and is_equal_approx(Classes.mult(a, PID, "fire_warmth"), 1.15)
 		and is_equal_approx(Classes.mult(a, PID, "drill"), 0.85), "classes: a firekeeper's fire comes quicker and warms more, and thirst comes sooner")
+	# The later-age trades (question 3212).
+	p["class"] = "smith"
+	t.check(is_equal_approx(Classes.mult(a, PID, "cast_q"), 1.1) and Classes.trait_line("cast_q", 1.1) == "+ Castings come out 10% better",
+		"classes: a smith's castings come out better")
+	p["class"] = "miller"
+	var floor_e := {"kind": "crushing_stone", "heap": []}
+	t.check(is_equal_approx(Classes.mult(a, PID, "pound_speed"), 0.85) and Pounding.swing_seconds(a, PID, floor_e) == 0.0,
+		"classes: a miller's pounding swings are shorter (nothing on the stone: no swing)")
+	p["class"] = "carpenter"
+	t.check(is_equal_approx(Classes.mult(a, PID, "carry"), 1.1), "classes: a carpenter carries more before slowing")
 	p["class"] = "wanderer"
+	_body(t, a)
+
+
+## Height and build in play (BodyBuild, question 3203).
+static func _body(t, a: GameAuthority) -> void:
+	var p: Dictionary = a.players[PID]
+	var had = p.get("look")
+	p["look"] = {"height": 4, "build": "stocky"}
+	t.check(BodyBuild.steps(a, PID) == 2 and is_equal_approx(BodyBuild.reach_mult(a, PID), 1.08)
+		and is_equal_approx(BodyBuild.hunger_mult(a, PID), 1.04 * 1.05) and is_equal_approx(BodyBuild.carry_mult(a, PID), 1.08)
+		and is_equal_approx(BodyBuild.reach_m(a, PID), ToolDefs.REACH * 1.08),
+		"body: tall reaches and sees 8% further and higher, stocky carries 8% more, both hungrier")
+	var tall_eye := a._eye(PID).y - (p["pos"] as Vector3).y
+	p["look"] = {"height": 0, "build": "slim"}
+	t.check(is_equal_approx(BodyBuild.reach_mult(a, PID), 0.92) and is_equal_approx(BodyBuild.hunger_mult(a, PID), 0.96 * 0.95)
+		and is_equal_approx(BodyBuild.carry_mult(a, PID), 0.92) and tall_eye > a._eye(PID).y - (p["pos"] as Vector3).y,
+		"body: short reaches 8% less and sees from lower, slim carries 8% less, both less hungry")
+	p["look"] = {"height": 2, "build": "average"}
+	t.check(BodyBuild.reach_mult(a, PID) == 1.0 and BodyBuild.hunger_mult(a, PID) == 1.0 and BodyBuild.carry_mult(a, PID) == 1.0
+		and BodyBuild.lines(2, "average").is_empty(), "body: average height and build change nothing")
+	p.erase("look")
+	t.check(BodyBuild.reach_mult(a, PID) == 1.0 and BodyBuild.reach_mult(null, 1) == 1.0, "body: no look chosen yet counts as average")
+	t.check(BodyBuild.lines(4, "stocky").size() == 2 and BodyBuild.lines(4, "stocky")[0].contains("8% higher"),
+		"body: the creator spells out what height and build do")
+	if had != null:
+		p["look"] = had
 
 
 static func _any_greenware() -> String:

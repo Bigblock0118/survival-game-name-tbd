@@ -20,6 +20,7 @@ var _buttons := {}   # part -> Array of Buttons (not height)
 var _names := {}     # part -> Label with the chosen one's name
 var _height_label: Label
 var _class_text: Label
+var _body_text: Label
 
 
 func setup(on_body: Callable = Callable(), on_look: Callable = Callable()) -> LookPicker:
@@ -44,6 +45,13 @@ func setup(on_body: Callable = Callable(), on_look: Callable = Callable()) -> Lo
 	_words("body", "Body", ["Male", "Female"])
 	_height_row()
 	_words("build", "Build", _named(PlayerLook.BUILDS, PlayerLook.BUILD_NAMES))
+	# What height and build do in play (BodyBuild, question 3203).
+	_body_text = Label.new()
+	_body_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body_text.custom_minimum_size = Vector2(LABEL_W + 480, 0)
+	_body_text.add_theme_font_size_override("font_size", 13)
+	_body_text.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	add_child(_body_text)
 	_section("Face and hair")
 	_swatches("skin", "Skin", PlayerLook.SKIN_TONES)
 	_swatches("hair", "Hair", PlayerLook.HAIR_COLOURS)
@@ -193,6 +201,9 @@ func _refresh() -> void:
 	var table := {"skin": PlayerLook.SKIN_TONES, "hair": PlayerLook.HAIR_COLOURS, "eyes": PlayerLook.EYE_COLOURS}
 	for part in _names:
 		(_names[part] as Label).text = str((table[part] as Array)[int(_sel[part])][0])
+	if _body_text != null:
+		var bl := BodyBuild.lines(int(_sel["height"]), str(PlayerLook.BUILDS[int(_sel["build"])]))
+		_body_text.text = "\n".join(bl) if not bl.is_empty() else "Average height and build: no change in play."
 	if _class_text != null:
 		var id := str(Classes.ids()[int(_sel["class"])])
 		_class_text.text = "%s\n%s" % [str(Classes.spec(id).get("blurb", "")), "\n".join(Classes.lines(id))]

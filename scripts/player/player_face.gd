@@ -50,6 +50,9 @@ const PAINTS := {
 	"firekeeper": [[0.0, 0.08, 0.2, 0.02, CHARCOAL], [0.0, 0.065, 0.2, 0.008, CHALK]],
 	"herder": [[0.07, -0.035, 0.014, 0.05, CHALK]],
 	"potter": [[0.0, 0.08, 0.16, 0.025, RED_OCHRE]],
+	"smith": [[0.07, -0.045, 0.05, 0.03, CHARCOAL]],
+	"miller": [[0.05, 0.082, 0.08, 0.016, CHALK], [0.075, -0.02, 0.03, 0.02, CHALK]],
+	"carpenter": [[0.0, -0.06, 0.02, 0.012, YELLOW_OCHRE], [0.075, -0.04, 0.012, 0.04, YELLOW_OCHRE]],
 }
 
 

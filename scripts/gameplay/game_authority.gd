@@ -157,7 +157,7 @@ func heavy_kg() -> float:
 ## Movement speed multiplier from carried weight (1 = unhindered).
 func load_speed_factor(pid: int) -> float:
 	var c := GameData.carry_cfg()
-	var w := carry_kg(pid) / Classes.mult(self, pid, "carry")   # the class (Classes)
+	var w := carry_kg(pid) / (Classes.mult(self, pid, "carry") * BodyBuild.carry_mult(self, pid))   # the class (Classes) and build (BodyBuild)
 	var lo := float(c["comfortable_kg"])
 	var hi := float(c["heavy_kg"])
 	if w <= lo:
@@ -326,11 +326,11 @@ func _fail(pid: int, text: String) -> Dictionary:
 
 
 func _eye(pid: int) -> Vector3:
-	return (players[pid]["pos"] as Vector3) + Vector3(0, EYE_HEIGHT, 0)
+	return (players[pid]["pos"] as Vector3) + Vector3(0, EYE_HEIGHT * BodyBuild.reach_mult(self, pid), 0)   # taller, higher (BodyBuild)
 
 
 func _in_reach(pid: int, point: Vector3) -> bool:
-	return _eye(pid).distance_to(point) <= ToolDefs.REACH + 0.75
+	return _eye(pid).distance_to(point) <= BodyBuild.reach_m(self, pid) + 0.75
 
 
 ## Swing-rate check: the client paces swings, the authority refuses ones
@@ -768,7 +768,7 @@ func request_drop(pid: int, addr: String, count: int, at: Vector3) -> Dictionary
 	var st = Inventory.get_slot(inventory(pid), addr)
 	if st == null and count != GroundSpots.ALL_CARRIED:
 		return _fail(pid, "Nothing to drop.")
-	if (players[pid]["pos"] as Vector3).distance_to(at) > ToolDefs.REACH + 0.5:
+	if (players[pid]["pos"] as Vector3).distance_to(at) > BodyBuild.reach_m(self, pid) + 0.5:
 		return _fail(pid, "Too far away.")
 	return GroundSpots.set_down(self, pid, addr, count, at)   # onto a tidy spot or pile (Block, 2026-12-20)
 

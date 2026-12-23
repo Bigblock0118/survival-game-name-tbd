@@ -274,7 +274,7 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	if float(cr["cu_kg"]) + 0.0001 < need:
 		return a._fail(pid, "Not enough copper for that mould: it takes %s and the crucible holds %s. Smelt more into it." % [Units.mass(need), Units.mass(float(cr["cu_kg"]))])
 	var mq := float(ms.get("q", 50.0))
-	var q := lerpf(float(cr.get("cu_q", 50.0)), mq, float(c["mould_share"]))
+	var q := lerpf(float(cr.get("cu_q", 50.0)), mq, float(c["mould_share"])) * Classes.mult(a, pid, "cast_q")   # a smith's pour (Classes)
 	var cast := Quality.make_stack(str(md["casts"]), 1, [{"material": "copper", "condition": "cast", "q": clampf(q, 1.0, 100.0)}])
 	cr["cu_kg"] = float(cr["cu_kg"]) - need
 	if float(cr["cu_kg"]) < 0.001:

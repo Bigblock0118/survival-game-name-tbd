@@ -18,12 +18,14 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (b) Picked when a world starts or when you first join someone's world, then locked for that world.
       (c) Only in the inventory's You column, separately in each world; nothing on the start screen.
 3202. **What comes after the first version?**
-      Not built; ideas for later, none chosen: more faces (brow, jaw, nose shapes), face and body paint from ochre and charcoal (`docs/design/paint.md`), scars from wounds, hair that greys with game years.
+      Answered (b) by Block, 2026-12-23: more face shapes (brow, jaw and nose shapes on the creator); not built yet, next on branch `claude/project-thread-hl2tg9`, picture first.
+      The other ideas stay for later, none chosen: scars from wounds, hair that greys with game years, face paint made in the game (`docs/design/paint.md`).
       Options:
-      (a) Leave the look as it is until a playtest shows what is missing (recommended).
+      (a) Leave the look as it is until a playtest shows what is missing.
       (b) Pick one or more of the ideas above to build next.
 3203. **Do height and build change play?**
-      The first draft makes them looks only.
+      Answered (b) by Block, 2026-12-23: small effects, with the numbers as listed (`BodyBuild`, `data/classes.json` "body"):
+      each height step from average reaches and sees from 4% further and higher (tall) or less (short) and gets hungry 2% faster or slower; stocky carries 8% more before slowing and is 5% hungrier, slim the reverse.
       Options:
-      (a) Looks only: eye height, reach, speed and carrying stay the same for everyone (recommended: no choice on the creator is a trap, and co-op stays fair).
+      (a) Looks only: eye height, reach, speed and carrying stay the same for everyone.
       (b) Small effects, such as a taller body reaching and seeing a little further and a stocky one carrying a little more, each with a small cost.
