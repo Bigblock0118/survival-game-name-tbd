@@ -282,10 +282,7 @@ static func aabb_of(e: Dictionary) -> AABB:
 		"log":
 			return TreeLogic.log_aabb(e)
 		"item":
-			if bool(e.get("spot", false)):   # set down on its spots (GroundSpots)
-				var ex := GroundSpots.extent(e) * 0.5 - Vector2(0.05, 0.05)
-				return AABB(p - Vector3(ex.x, 0, ex.y), Vector3(2.0 * ex.x, 0.25, 2.0 * ex.y))
-			return AABB(p - Vector3(0.15, 0, 0.15), Vector3(0.3, 0.25, 0.3))
+			return ItemPick.aabb(e)   # its ground model's size and turn, or its spots (Kyle, 2026-12-23)
 		"workpiece":
 			if HandWorkModels.handles(e):
 				return HandWorkModels.aabb(e)   # a woven mat or a coil pot growing (questions 781, 782)
@@ -360,6 +357,7 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 	var best := {}
 	var best_d := max_dist
 	var seen := {}
+	var item_boxes := ItemPick.table()
 	var k := Vector2i(floori(origin.x / BUCKET), floori(origin.z / BUCKET))
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
@@ -369,13 +367,15 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 				seen[id] = true
 				if entities[id]["type"] == "blood":
 					continue   # blood drops (Wounds) are marks on the ground, never aimed at
-				var box := aabb_of(entities[id])
 				var hit = null
 				if entities[id]["type"] == "log":
 					hit = TreeLogic.log_ray_hit(entities[id], origin, dir)
-				elif box.has_point(origin):
-					continue
+				elif entities[id]["type"] == "item":
+					hit = ItemPick.ray_hit(entities[id], origin, dir, item_boxes)   # turned with its model
 				else:
+					var box := aabb_of(entities[id])
+					if box.has_point(origin):
+						continue
 					hit = box.intersects_ray(origin, dir)
 				if hit != null:
 					var d: float = (hit as Vector3).distance_to(origin)
@@ -495,14 +495,18 @@ func square_version(corner: Vector2, size: float) -> int:
 	return v
 
 
+## Ids of items within `radius` of `pos`, each once (an item whose box
+## crosses a bucket edge is in both buckets).
 func items_near(pos: Vector3, radius: float) -> Array:
 	var out := []
+	var seen := {}
 	var k := Vector2i(floori(pos.x / BUCKET), floori(pos.z / BUCKET))
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
 			for id in _buckets.get(k + Vector2i(dx, dz), []):
 				var e: Dictionary = entities[id]
-				if e["type"] == "item" and (e["pos"] as Vector3).distance_to(pos) <= radius:
+				if e["type"] == "item" and not seen.has(id) and (e["pos"] as Vector3).distance_to(pos) <= radius:
+					seen[id] = true
 					out.append(id)
 	return out
 
