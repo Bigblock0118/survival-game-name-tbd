@@ -24,6 +24,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3403. **The slag heap has no slag item.**
       Block decided there is no slag item (question 658), so the heap is a mound of dark basalt rubble beside an old hearth with potsherds of broken crucibles, charcoal, and sometimes a leftover bit of picked ore or a copper bead.
       Options: (a) **as built** (recommended); (b) a real slag block and item later, with the secondary outputs plan (`docs/roadmap/feature-expansion.md`); (c) no copper left lying, sherds and charcoal only.
+      **Answered by Block (2026-12-23): (a), as built, no slag item.** Built as the first draft already is (PR 578).
+
 3404. **How much is left lying?**
       Built: the mound holds six charcoal and some ash (more charcoal and sticks sometimes), the adit a worn-out antler pick, four charcoal and now and then a stone maul, the heap four to six potsherds, charcoal and sometimes ore or a bead, the kiln ring two or three fireclay bricks and three potsherds.
       Options: (a) **as built** (recommended: enough to show the step, too little to skip the work); (b) nothing but the signs, no loot; (c) more, so a site is a real find.
