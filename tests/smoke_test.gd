@@ -578,7 +578,9 @@ func _test_generation() -> void:
 			species[e["species"]] = true
 	report["scatter"] = kinds
 	check(int(kinds.get("tree", 0)) > 300, "forest has trees (%d)" % int(kinds.get("tree", 0)))
-	check(species.size() == TreeLogic.SPECIES.size(), "every tree species is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
+	# Beech and linden grow only in the wildwood, far south of the first map (question 2502).
+	var first_map_species := TreeLogic.SPECIES.size() - 2
+	check(species.size() == first_map_species and not species.has("beech") and not species.has("linden"), "every tree species of the first map is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
 	check(int(kinds.get("stick", 0)) > 100, "fallen sticks lie under the trees (%d)" % int(kinds.get("stick", 0)))
 	check(int(kinds.get("hammerstone", 0)) > 20, "cobbles (hammerstones) along the stream (%d)" % int(kinds.get("hammerstone", 0)))
 	check(int(kinds.get("chert_nodule", 0)) > 10, "chert nodules on the limestone hill (%d)" % int(kinds.get("chert_nodule", 0)))
