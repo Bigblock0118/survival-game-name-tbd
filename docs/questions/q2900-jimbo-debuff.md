@@ -21,3 +21,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Leave it to co-op (recommended: the joke is for playtests with other players).
       (b) Use the co-op name from the Co-op menu in a game on your own too.
+      **Answered by Block (2026-12-23): (a), leave it to co-op.** Built as the first draft already does.
