@@ -435,6 +435,8 @@ func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 		return 0.0
 	if target.get("kind", "") == "voxel":
 		var mc: Vector3i = target["micro"]
+		if not hand and Salt.wants_scrape(world, tool_id, mc):
+			return Salt.scrape_seconds(ht[1])
 		if not hand and Tamping.wants(self, pid, mc):
 			return Tamping.seconds(self, pid)
 		var b := block_of(mc)
@@ -451,6 +453,8 @@ func work_progress(pid: int, target: Dictionary) -> float:
 	match target.get("kind", ""):
 		"voxel":
 			var mc: Vector3i = target["micro"]
+			if Salt.wants_scrape(world, tool_id, mc):
+				return 0.0
 			if Tamping.wants(self, pid, mc):
 				return Tamping.progress(self, mc)
 			var b := block_of(mc)
@@ -509,6 +513,8 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 				if bool(took.get("ok", false)):
 					Settlements.took_piece(self, pid, took.get("block", Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1)), took)   # a band's lean-to: theft (question 3422)
 				return took
+			if Salt.wants_scrape(world, ht[0], mc):
+				return Salt.scrape(self, pid, ht[0], ht[1], mc)
 			if Tamping.wants(self, pid, mc):
 				return Tamping.tamp(self, pid, mc, target)   # loose earth rammed into packed earth (Block, 2026-12-20)
 			return Digging.swing_voxel(self, pid, ht[0], ht[1], mc)
