@@ -16,9 +16,11 @@ Branch `claude/bronze-hammers-179805972326132`, pull request 634.
 ## Open
 
 - Question 3467: bronze stock (ingots, bars, sheet) to forge, and remelting bronze with its tin kept.
-- A field guide picture for forging and whetting, after Block's look at the art.
+- A field guide picture for forging and whetting.
+
+Block OK'd the art on 2026-12-23 ("the art looks good").
 
 ## Tests
 
 - New smoke step `smoke_bronze_working` (whetting, blows and bonus on a real workpiece, forging with and without a fire and with the wrong hammer).
-- `smoke_bronze`, `smoke_cold_work`, `smoke_copper_stock` and `smoke_copper_tools` still pass.
+- The full smoke test passes in its four shards.
