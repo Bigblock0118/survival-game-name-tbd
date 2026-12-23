@@ -109,6 +109,7 @@ static func target(world, entities, x: float, z: float) -> Dictionary:
 	var r := ceili(attract)
 	var bx := floori(x)
 	var bz := floori(z)
+	var tops := {}   # chunk -> its highest layer that isn't all air (`_layer_top`)
 	for dz in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var cx := bx + dx
@@ -116,20 +117,38 @@ static func target(world, entities, x: float, z: float) -> Dictionary:
 			var d := Vector2(cx + 0.5 - x, cz + 0.5 - z).length()
 			if d > attract or not world.in_map_xz(cx, cz) or world.gen_height(cx, cz) < 0:
 				continue
+			# A chunk column no one has filled yet holds only what the
+			# generator lays, nothing that stands over min_h above the
+			# ground: reading its blocks would fill it on this thread. The
+			# look reads strikes up to 768 m away, so a storm filled whole
+			# columns there (and built regions) in one frame: 140 to 270 ms
+			# a strike in Block's storm F10 run (the spike pass, 2026-12-23).
+			if not world.filled.has(Vector2i(cx >> 4, cz >> 4)):
+				continue
 			var g := ground_y(world, cx, cz)
 			var lo := int(g + min_h)   # a block at this y has its top over min_h
-			# The highest block in the column within the scan.
-			for y in range(lo + scan, lo - 1, -1):
+			# The highest block in the column within the scan. Layers of a
+			# chunk over its highest block that isn't air are skipped whole:
+			# reading every block of the 41 by 41 columns took 100 to 170 ms
+			# a strike on the cloud machine, most of it air.
+			var y := lo + scan
+			while y >= lo:
+				var top_y := (y >> 4) * 16 + _layer_top(world, Vector3i(cx >> 4, y >> 4, cz >> 4), tops)
+				if y > top_y:
+					y = top_y
+					continue
 				if not world.in_bounds_block(cx, y, cz):
+					y -= 1
 					continue
 				var s: int = world.get_block(cx, y, cz)
+				y -= 1
 				if s == VoxelDefs.AIR or s == VoxelDefs.WATER:
 					continue
-				var top := float(y + 1)
+				var top := float(y + 2)
 				if top > best_top or (top == best_top and d < best_d):
 					best_top = top
 					best_d = d
-					best = {"kind": "block", "top": top, "at": Vector3i(cx, y, cz), "pos": Vector3(cx + 0.5, top, cz + 0.5)}
+					best = {"kind": "block", "top": top, "at": Vector3i(cx, y + 1, cz), "pos": Vector3(cx + 0.5, top, cz + 0.5)}
 				break
 	if entities != null:
 		for e in entities.within_xz(Vector3(x, 0.0, z), attract, OBJECT_TYPES):
@@ -143,6 +162,25 @@ static func target(world, entities, x: float, z: float) -> Dictionary:
 				best_d = d
 				best = {"kind": str(e["type"]), "top": top, "id": int(e["id"]), "pos": Vector3(ep.x, top, ep.z)}
 	return best
+
+
+## The highest layer (0 to 15) of chunk `cc` with a block that isn't air,
+## -1 when it is all air (or outside the world), 15 when its palette doesn't
+## start with air; kept in `tops` for the rest of one `target` call.
+static func _layer_top(world, cc: Vector3i, tops: Dictionary) -> int:
+	if tops.has(cc):
+		return int(tops[cc])
+	var top := -1
+	var ch: ChunkData = world.chunk_at(cc)
+	if ch != null and not ch.is_all_air():
+		top = 15
+		if ch.identity > VoxelDefs.AIR:   # palette index 0 is air
+			var air := PackedByteArray()
+			air.resize(256)
+			while top >= 0 and ch.blocks.slice(top * 256, top * 256 + 256) == air:
+				top -= 1
+	tops[cc] = top
+	return top
 
 
 ## A strike at (x, z) on the authority: what it hits, and whether that
@@ -202,6 +240,8 @@ static func may_light(a: GameAuthority, fire_roll: float) -> bool:
 static func grass_candidate(a: GameAuthority, x: float, z: float) -> Dictionary:
 	var bx := floori(x)
 	var bz := floori(z)
+	if not a.world.filled.has(Vector2i(bx >> 4, bz >> 4)):
+		return {}   # land no one has filled yet: reading it would fill it on this thread, a strike at a time
 	var gy := TallGrass.stand_y(a.world, bx, bz)
 	if gy < 0:
 		return {}

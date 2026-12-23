@@ -215,6 +215,18 @@ func shared_part(k: String) -> Dictionary:
 	return {}
 
 
+## Forget what changed since the last call, with no client to send it to
+## (`NetSession.flush`). A client that joins later has it all from the
+## snapshot, and `resend_whole` sends trails, the other shared state and the
+## players whole after it.
+func drop_changes() -> void:
+	_dirty.clear()
+	_removed.clear()
+	world.net_dirty.clear()
+	Trails.take_changes(authority.trails)
+	_trails_whole = true
+
+
 ## Everything that changed since the last call. `sweep` also checks the next
 ## slice of entities for changes made without a signal. Empty when nothing changed
 ## except the clock.

@@ -295,9 +295,14 @@ func poll(delta: float) -> void:
 ## for it that it has come near (NetInterest, question 1604). Clients that
 ## get the same share one packed message.
 func flush(sweep := true) -> void:
-	var d := sync.collect(Time.get_ticks_msec(), sweep)   # marks its own parts (CoopBench, question 2090)
 	if _peer_pid.is_empty():
+		# Nobody to send to: what changed is dropped, not gathered (a joining
+		# player gets the whole world in the snapshot). Gathering it anyway
+		# hashed changed entities and packed edited chunks for no one, up to
+		# 11 to 18 ms in a frame in Block's F10 runs as a host on his own.
+		sync.drop_changes()
 		return
+	var d := sync.collect(Time.get_ticks_msec(), sweep)   # marks its own parts (CoopBench, question 2090)
 	var t0 := Time.get_ticks_usec()
 	var shared := []
 	for peer in _peer_pid:
