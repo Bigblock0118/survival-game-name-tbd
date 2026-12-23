@@ -220,4 +220,4 @@ Kyle builds them (Block, 2026-12-23), alongside his rivers to the sea.
 Suggested order for whoever builds: art previews of the moor plants, heath ground, peat and tin stone for Block (field guide pictures and new art are shown to Block first, `CLAUDE.md`), then a world generation branch for the granite moor (dome, tors, soil, plants, peat, stream tin), then a metal branch for tin smelting in the shaft furnace.
 Still open for later biomes: questions 2503, 2504, 2507 and 2508; the shore types are Kyle's to plan with his sea.
 Question 2505 was answered by Kyle (2026-12-23): tides, the sea one surface rising and falling with the moon's cycle; not built yet (`docs/roadmap/ocean-and-coasts.md`).
-The hooks a shore biome needs are on branch `claude/project-thread-ntstqf` (pull request 519): `Basins.SEA_LEVEL`, the distance to the shore (`Sea.shore_dist`, `Basins.sea_dist`), and sea water drawn as weak brine (`Salt.strength_at`).
+The hooks a shore biome needs are on main (pull request 519): `Basins.SEA_LEVEL`, the distance to the shore (`Sea.shore_dist`, `Basins.sea_dist`), and sea water drawn as weak brine (`Salt.strength_at`).
