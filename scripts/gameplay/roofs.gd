@@ -383,8 +383,11 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	var res := {"ok": true, "action": "take_down", "block": b, "material": s, "completed": true}
 	for st in got:
 		res["item"] = (st as Dictionary)["item"]
-		if a.give_stack(pid, st) == 0:
-			res["item_entity"] = Shapes._drop(a, b, st)
+		var n := a.give_stack(pid, st)
+		if n < int(st["count"]):
+			var rest: Dictionary = st.duplicate(true)
+			Inventory.drop_front(rest, n)
+			res["item_entity"] = Shapes._drop(a, b, rest)
 	return res
 
 
