@@ -215,7 +215,7 @@ func _game_page() -> VBoxContainer:
 	_button(r2, "Performance overlay (F3)", func(): action.emit("perf"))
 	_button(r2, "Controls (F1)", func(): action.emit("help"))
 	var r3 := _row(p, "Benchmark")
-	_button(r3, "Run benchmark (F10, about 25 s)", func(): action.emit("benchmark"))
+	_button(r3, "Run benchmark (F10, about 3 to 5 minutes)", func(): action.emit("benchmark"))
 	return p
 
 

@@ -17,9 +17,9 @@ const META := "game_settings"
 ## value below; changing any one afterwards makes the settings "Custom".
 const PRESET_NAMES := ["Low", "Medium", "High"]
 const PRESETS := [
-	{"view_m": 96, "grass_m": 24, "grass_detail_m": 6, "tree_m": 30, "shadows": false, "msaa": 0, "render_scale": 75, "ssao": false, "shadow_m": 40, "bloom": false, "light_shadows": false},
-	{"view_m": 160, "grass_m": 92, "grass_detail_m": 12, "tree_m": 60, "shadows": true, "msaa": 2, "render_scale": 100, "ssao": false, "shadow_m": 60, "bloom": true, "light_shadows": false},
-	{"view_m": 300, "grass_m": 92, "grass_detail_m": 12, "tree_m": 60, "shadows": true, "msaa": 4, "render_scale": 100, "ssao": true, "shadow_m": 100, "bloom": true, "light_shadows": true},
+	{"view_m": 96, "grass_m": 24, "grass_detail_m": 6, "tree_m": 30, "animal_m": 96, "shadows": false, "msaa": 0, "render_scale": 75, "ssao": false, "shadow_m": 40, "bloom": false, "light_shadows": false},
+	{"view_m": 160, "grass_m": 92, "grass_detail_m": 12, "tree_m": 60, "animal_m": 128, "shadows": true, "msaa": 2, "render_scale": 100, "ssao": false, "shadow_m": 60, "bloom": true, "light_shadows": false},
+	{"view_m": 300, "grass_m": 92, "grass_detail_m": 12, "tree_m": 60, "animal_m": 160, "shadows": true, "msaa": 4, "render_scale": 100, "ssao": true, "shadow_m": 100, "bloom": true, "light_shadows": true},
 ]
 
 ## Every option: [section, key, default, kind, choices or [min, max, step], label].
@@ -30,6 +30,7 @@ const OPTIONS := [
 	["graphics", "grass_m", 92, "choice", [0, 24, 46, 70, 92, 128], "Grass distance"],   # how far tall grass is drawn (Block, question 1274; 128 m added by Kyle, 2026-12-21; TallGrassView.reach_for)
 	["graphics", "grass_detail_m", 12, "choice", [6, 12], "Full grass detail distance"],   # where near grass hands over to its lighter copies (Low 6 m; Block, question 1711; TallGrassView.bands_for)
 	["graphics", "tree_m", 60, "choice", [30, 45, 60], "Full tree detail distance"],   # where built trees hand over to their far view (Block, question 1612; EntityViews.set_tree_distance)
+	["graphics", "animal_m", 128, "choice", [64, 96, 128, 160, 224, 320], "Animal distance"],   # how far animals are drawn (Block, 2026-12-23: not too far, to save cost; EntityViews.set_animal_distance)
 	["graphics", "shadows", true, "bool", [], "Shadows"],
 	["graphics", "shadow_m", 60, "range", [20, 160, 10], "Shadow distance"],
 	["graphics", "msaa", 2, "choice", [0, 2, 4, 8], "Anti-aliasing"],
@@ -72,6 +73,7 @@ const TIPS := {
 	"graphics/grass_m": "How far tall grass is drawn (further costs speed)",
 	"graphics/grass_detail_m": "How far grass keeps every blade before it thins out",
 	"graphics/tree_m": "How far trees are drawn in full before they turn into simpler far trees",
+	"graphics/animal_m": "How far animals are drawn (further costs speed)",
 	"graphics/shadows": "Shadows from the sun and moon (costs speed)",
 	"graphics/shadow_m": "How far sun shadows reach (further costs speed)",
 	"graphics/msaa": "Smooths jagged edges (higher costs speed)",
@@ -319,7 +321,7 @@ static func value_text(section: String, key: String, shown := false) -> String:
 			return preset_name(shown)
 		"graphics/grass_m":
 			return "Off" if float(v) <= 0.0 else Units.length(float(v), 0)
-		"graphics/view_m", "graphics/shadow_m", "graphics/tree_m", "graphics/grass_detail_m":
+		"graphics/view_m", "graphics/shadow_m", "graphics/tree_m", "graphics/animal_m", "graphics/grass_detail_m":
 			return Units.length(float(v), 0)
 		"graphics/msaa":
 			return "Off" if int(v) == 0 else "%dx" % int(v)
