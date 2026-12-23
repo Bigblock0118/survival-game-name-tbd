@@ -51,6 +51,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Next: Kyle's look at a picture and in the game, then Block's review.
    What makes islands worth a boat (decided by Kyle, 2026-12-23, question 3510): both seabird colonies (nesting seabirds with eggs, feathers and down in spring, only on islands), built first, and untouched game and old sites (full game stocks, a likelier old camp or work site); not built yet.
    How many, how far out and what grows are questions 3511 to 3513 (`docs/questions/q3510-islands.md`).
+   Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"): first draft on the same branch, a wade-deep sandbank from the mainland's beach out to one to three small sandy islets; how common is question 3517.
 6. **Later:** waves, boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs

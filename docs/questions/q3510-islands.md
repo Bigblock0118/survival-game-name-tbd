@@ -20,3 +20,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3513. **What grows on an island?** First draft: the same as the mainland round it (its biome's trees and plants are placed as on any land), and no rivers, ponds or springs.
       Options: (a) **keep it for now; the shore biomes give islands their own look later** (recommended); (b) islands mostly grass and scrub, with few trees, wind-bent; (c) some islands bare rock.
       Open.
+
+3517. **How common are shoals, and how far out?** Kyle asked for shoals off the beach with small islets as a base spot (2026-12-23); first draft: none to three a sea basin (about 4 in 5 basins have one), the first islet 45 to 110 m out, 10 to 28 m round.
+      Options: (a) **keep the draft until a playtest** (recommended); (b) more of them, closer together; (c) fewer, so each is a find.
+      Open.

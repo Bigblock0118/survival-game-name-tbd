@@ -79,6 +79,17 @@ const ISLE_BLEND := 40.0         # how smoothly two islands, or an island and th
 const ISLE_PEAK_LO := 3.0        # an island's top stands this many metres over the sea
 const ISLE_PEAK_HI := 16.0
 const ISLE_STEEP := 0.12         # and never more than this share of its radius
+# Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller
+# islands", "shoals beaches as well"): a sandbank running out from the
+# mainland's beach, a wade deep, to one to three small sandy islets on it.
+const SHOAL_OUT_LO := 45.0       # the first islet's middle stands this far out from the shore
+const SHOAL_OUT_HI := 110.0
+const ISLET_R_LO := 10.0         # an islet's radius (always under ISLE_R_LO)
+const ISLET_R_HI := 28.0
+const ISLET_PEAK_LO := 1.0       # its top over the sea, metres
+const ISLET_PEAK_HI := 2.5
+const SHOAL_BAR_R := 16.0        # the bank's half width along the bar
+const SHOAL_RIM := 14.0          # the bank reaches this far round each islet
 const MOUTH_M := 120.0           # a river widens over this far before it ends in the sea
 const MOUTH_WIDE := 2.5          # to this many times its width
 const SIDES4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
@@ -149,6 +160,9 @@ static func seas_for(rect: Rect2, s: int, reach := SEA_COAST) -> PackedVector4Ar
 				for isle in islands_of(b, s):
 					if mid.distance_to(Vector2(isle.x, isle.y)) < isle.z * (1.0 + ISLE_WOBBLE) + far:
 						out.append(isle)
+				for sh in shoals_of(b, s):
+					if mid.distance_to(Vector2(sh.x, sh.y)) < absf(sh.z) * (1.0 + ISLE_WOBBLE) + far:
+						out.append(sh)
 			for d in [Vector2i(1, 0), Vector2i(0, 1)]:
 				var nb: Vector2i = b + d
 				if absi(nb.x - b0.x) > 1 or absi(nb.y - b0.y) > 1 or not is_sea(nb, s):
@@ -170,8 +184,8 @@ static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int, with_
 	var best := INF
 	var isles := false
 	for c in seas:
-		if c.w > 0.0:
-			isles = true
+		if c.w != 0.0:
+			isles = isles or c.w > 0.0   # (a shoal's bank, w below 0, is no sheet)
 			continue
 		var d := Vector2(x, z).distance_to(Vector2(c.x, c.y)) - c.z
 		if best == INF:
@@ -222,6 +236,92 @@ static func islands_of(b: Vector2i, s: int) -> PackedVector4Array:
 		var peak := minf(lerpf(ISLE_PEAK_LO, ISLE_PEAK_HI, h4), maxf(ISLE_PEAK_LO, r * ISLE_STEEP))
 		out.append(Vector4(l.x + cos(a) * d, l.y + sin(a) * d, r, peak))
 	return out
+
+
+## The shoals off sea basin b's beaches, from the seed alone: each a run of
+## bank discs Vector4(x, z, radius, -1) from the mainland's shore out to its
+## islets, and the islets themselves as small islands Vector4(x, z, radius,
+## peak), radius under ISLE_R_LO. None to three a basin, each on a stretch of
+## shore no other sheet of sea comes near. Static.
+static func shoals_of(b: Vector2i, s: int) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	if not is_sea(b, s):
+		return out
+	var l := lake(b, s)
+	var c := Vector2(l.x, l.y)
+	var hn := WorldGenerator.hash3(b.x, SALT + 90, b.y, s)
+	var n := 0 if hn < 0.15 else (1 if hn < 0.5 else (2 if hn < 0.8 else 3))
+	var p1 := float(s % 628) * 0.01
+	var p2 := float((s / 7) % 628) * 0.01
+	for i in n:
+		var a := (float(i) + WorldGenerator.hash3(b.x, SALT + 91 + i * 5, b.y, s) * 0.8) * TAU / float(n)
+		var dir := Vector2(cos(a), sin(a))
+		# The sheet's own shore on this bearing (its wobble, as in sea_dist).
+		var t := l.z
+		for k in 5:
+			var q := c + dir * t
+			var wob := 0.5 * sin(q.x * 0.0073 + 2.0 * sin(q.y * 0.0031 + p1)) + 0.36 * sin(q.y * 0.0091 + 2.0 * sin(q.x * 0.0043 + p2)) \
+				+ 0.14 * sin((q.x + q.y) * 0.027 + p1 + p2)
+			t = l.z - wob * SEA_WOBBLE
+		var shore := c + dir * t
+		var lonely := true
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				var nb := b + Vector2i(dx, dz)
+				if nb != b and is_sea(nb, s):
+					var l2 := lake(nb, s)
+					if shore.distance_to(Vector2(l2.x, l2.y)) < l2.z + SEA_WOBBLE + SEA_BLEND + 120.0:
+						lonely = false
+		if not lonely:
+			continue
+		var hs := [WorldGenerator.hash3(b.x, SALT + 92 + i * 5, b.y, s), WorldGenerator.hash3(b.x, SALT + 93 + i * 5, b.y, s),
+			WorldGenerator.hash3(b.x, SALT + 94 + i * 5, b.y, s), WorldGenerator.hash3(b.x, SALT + 95 + i * 5, b.y, s)]
+		var r := lerpf(ISLET_R_LO, ISLET_R_HI, float(hs[0]))
+		var out_m := lerpf(SHOAL_OUT_LO, SHOAL_OUT_HI, float(hs[1])) + r
+		var side := Vector2(-dir.y, dir.x)
+		var lean := (float(hs[2]) - 0.5) * 0.8   # the bar runs out at a slant
+		var tip := shore - (dir + side * lean).normalized() * out_m
+		var isles := [Vector4(tip.x, tip.y, r, lerpf(ISLET_PEAK_LO, ISLET_PEAK_HI, float(hs[3])))]
+		# One or two smaller islets further along the bank.
+		var more := int(float(hs[2]) * 7.0) % 3
+		var at := tip
+		for j in more:
+			var hj := WorldGenerator.hash3(b.x + j, SALT + 96 + i * 5, b.y, s)
+			var rj := lerpf(ISLET_R_LO, r, hj)
+			var step := (side * (1.0 if j == 0 else -1.0) * 0.9 - dir * 0.45).normalized()
+			at = (tip if j == 1 else at) + step * (r + rj + 18.0 + hj * 20.0)
+			isles.append(Vector4(at.x, at.y, rj, lerpf(ISLET_PEAK_LO, ISLET_PEAK_HI, hj) * 0.8))
+		# The bank: discs from the beach out to the first islet, and round each.
+		# It winds a little, broad by the beach and narrower out to the islet.
+		var from := shore + dir * 30.0
+		var steps := ceili(from.distance_to(tip) / (SHOAL_BAR_R * 0.6))
+		var ph := float(hs[1]) * TAU
+		for k in steps + 1:
+			var f := float(k) / float(maxi(1, steps))
+			var q := from.lerp(tip, f) + side * sin(f * PI) * sin(f * 5.0 + ph) * SHOAL_BAR_R * 1.2
+			var br := SHOAL_BAR_R * lerpf(1.5, 0.8, f) * (0.8 + 0.4 * absf(sin(f * 9.0 + ph * 2.0)))
+			out.append(Vector4(q.x, q.y, br, -1.0))
+		for isle in isles:
+			out.append(Vector4(isle.x, isle.y, isle.z + SHOAL_RIM, -1.0))
+		for k in isles.size() - 1:
+			var m := (Vector2(isles[k].x, isles[k].y) + Vector2(isles[k + 1].x, isles[k + 1].y)) * 0.5
+			out.append(Vector4(m.x, m.y, SHOAL_BAR_R, -1.0))
+		for isle in isles:
+			out.append(isle)
+	return out
+
+
+## How much a shoal's bank lifts the sea bed at (x, z), 0 to 1 (full: a wade
+## deep), from the banks in seas (`shoals_of`). Static.
+static func shoal_lift(seas: PackedVector4Array, x: float, z: float) -> float:
+	var lift := 0.0
+	for c in seas:
+		if c.w >= 0.0:
+			continue
+		var d := c.z - Vector2(x, z).distance_to(Vector2(c.x, c.y))
+		if d > 0.0:
+			lift = maxf(lift, smoothstep(0.0, c.z * 0.5, d))
+	return lift
 
 
 ## Metres inside island c's shore at (x, z), below 0 out at sea: its radius

@@ -101,3 +101,79 @@ static func run(t) -> void:
 	t.check(to_shore.x != INF and Basins.sea_dist_at(to_shore.x, to_shore.y, seed, false) > 0.0,
 		"the jump to the nearest sea shore lands on the mainland, never an island")
 	w.free()
+	_shoals(t, seed)
+
+
+## Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have
+## smaller islands", "shoals beaches as well"): a sandbank a wade deep from
+## the mainland's beach out to small sandy islets.
+static func _shoals(t, seed: int) -> void:
+	var seas := 0
+	var with := 0
+	var small := true
+	var best := Vector4.ZERO
+	var bank := PackedVector4Array()
+	var bd := INF
+	for bz in range(-6, 7):
+		for bx in range(-6, 7):
+			var b := Vector2i(bx, bz)
+			var list := Basins.shoals_of(b, seed)
+			if Basins.is_sea(b, seed):
+				seas += 1
+				if not list.is_empty():
+					with += 1
+			for c in list:
+				if c.w > 0.0:
+					if c.z >= Basins.ISLE_R_LO:
+						small = false
+					var d := Vector2(c.x, c.y).length()
+					if d < bd:
+						bd = d
+						best = c
+						bank = list
+	t.check(seas > 0 and with * 2 > seas, "most sea basins have a shoal off their beach (%d of %d)" % [with, seas])
+	t.check(small, "a shoal's islets are small, smaller than any island out at sea")
+	if bd == INF:
+		t.check(false, "the test seed has a shoal to look at")
+		return
+	# The bank disc nearest half way between the islet and the mainland.
+	var w := VoxelWorld.new()
+	var mid := Vector3(best.x, 0.0, best.y)
+	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
+	w.generate(seed, true, [mid])
+	w.ensure_regions_near([mid], 160.0)
+	var x0 := floori(best.x)
+	var z0 := floori(best.y)
+	t.check(w.water_surface(x0, z0) < 0 and w.gen_height(x0, z0) >= Basins.SEA_LEVEL + 1,
+		"a shoal's islet is dry land (%.0f m round)" % best.z)
+	var islet_sand := 0
+	for i in 24:
+		var ang := i * TAU / 24.0
+		var x := floori(best.x + cos(ang) * best.z * 0.8)
+		var z := floori(best.y + sin(ang) * best.z * 0.8)
+		if w.water_surface(x, z) < 0 and w.soil_at(x, z).x == VoxelDefs.SAND:
+			islet_sand += 1
+	t.check(islet_sand >= 6, "the islet has a sand beach (%d of 24 places)" % islet_sand)
+	# Along the bank: water a wade deep over sand, never a swim.
+	var wade := 0
+	var deep := 0
+	var sand := 0
+	for c in bank:
+		if c.w >= 0.0 or Vector2(c.x, c.y).distance_to(Vector2(best.x, best.y)) > 150.0:
+			continue
+		var x := floori(c.x)
+		var z := floori(c.y)
+		var water := w.water_surface(x, z)
+		if water < 0:
+			continue   # (the bank's first discs lie on the beach, or on the islet)
+		if Basins.sea_dist_at(x + 0.5, z + 0.5, seed) > -2.0:
+			continue
+		if water - w.gen_height(x, z) <= 0:
+			wade += 1
+		else:
+			deep += 1
+		if w.soil_at(x, z).x == VoxelDefs.SAND:
+			sand += 1
+	t.check(wade >= 3 and deep == 0, "the sandbank is a wade deep all along (%d places, %d deeper)" % [wade, deep])
+	t.check(sand == wade + deep, "and sandy (%d of %d)" % [sand, wade + deep])
+	w.free()
