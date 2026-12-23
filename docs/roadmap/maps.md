@@ -9,10 +9,15 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Map look, bark in the off hand, named signs** (asked for by Block, 2026-12-20): first draft on main (pull request 328, branch `claude/project-thread-vmqmav`).
   Built: the new page drawing in both looks (carved and chunky pixel), the bark map as a live off-hand minimap, and named signs marked from the map screen (13 signs, co-op forwarded, saved on the map item, fading on bark).
   Block picked the carved look (question 1240, 2026-12-20).
-  Open questions 1241 to 1244 (`docs/questions/q1240-map-look-and-signs.md`).
+  Questions 1241 to 1244 are answered (`docs/questions/q1240-map-look-and-signs.md`).
 
-- **Map slot** (asked for by Block, 2026-12-22): built on branch `claude/project-thread-2lswng`: the `map:0` slot for bark and slab maps, kept on death (a slab still loses quality, question 2140), F and pick-ups putting minimap maps there, "Where I fell" and "My camp" marked on it, an old bark map at abandoned camps (new generated entities: save version 47) and a first-map hint.
+- **Map slot** (asked for by Block, 2026-12-22): first draft on main (pull request 471): the `map:0` slot for bark and slab maps, kept on death (a slab still loses quality, question 2140), F and pick-ups putting minimap maps there, "Where I fell" and "My camp" marked on it, an old bark map at abandoned camps (new generated entities: save version 47) and a first-map hint.
   Decided by Block (2026-12-22, on cards): a new map fills the empty slot by itself (question 2141) and marks where you fell and your camp (2142), as built; the map in the slot hangs at the hip like a belt tool (2145; built on PR 471, `PlayerModel._hip_map`).
+
+- **Maps that cover much more ground** (asked for by Block, 2026-12-22: "make all maps much larger"): planning on branch `claude/project-thread-9d7i4t`; nothing built yet.
+  Read as the maps covering more ground; this changes Block's own question 70 answer (keep the Stone Age sizes).
+  Measured costs and the choices are questions 2800 to 2803 (`docs/questions/q2800-map-coverage.md`): how much wider a page gets, what the minimap shows, what a live map does at its page's edge.
+  Next step: build Block's picks (for the recommended ones: rework the page drawing so only changed squares redraw, then 4 times wider pages with the same square size, a minimap showing about 256 m round you and zoom on the map screen).
 
 ## Plan
 
