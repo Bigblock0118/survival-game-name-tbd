@@ -23,6 +23,7 @@ static func run(t, site: Vector3i) -> void:
 	_slake(t, a)
 	_walls(t, a, site)
 	_bricks(t, a, site)
+	_cell_walls(t, a, site)
 	_room(t, a, site)
 	t._stand(at + Vector3(0, 0, -1.0))
 	_soak(t, a, at)
@@ -140,6 +141,71 @@ static func _bricks(t, a: GameAuthority, site: Vector3i) -> void:
 	t._clear_inv()
 
 
+## Q2036: the same brushful works on cob and every clay-packed stone,
+## retaining their physical properties and the underlying material when dug.
+static func _cell_walls(t, a: GameAuthority, site: Vector3i) -> void:
+	var w := a.world
+	var b := site + Vector3i(7, 1, 1)
+	var saved := w.get_block_raw(b.x, b.y, b.z)
+	var mc := b * 2 + Vector3i(0, 1, 1)
+	var face := {"kind": "voxel", "micro": mc, "normal": Vector3i(0, 0, 1), "position": GameAuthority.micro_center(mc) + Vector3(0, 0, 0.25)}
+	var stand := Vector3(b.x + 0.5, b.y, b.z + 2.0)
+	t._stand(stand)
+	t._clear_inv()
+	a.give(1, "limewash", 12)
+	var addr: String = t._addr_of("limewash")
+	var materials := ["cob", "granite", "limestone", "sandstone", "shale", "basalt", "obsidian"]
+	var tex := BlockTextures.mesh_table()
+	var save_chunk := ChunkData.new()
+	for mat in materials:
+		var source := BlockRegistry.state_of("cob" if mat == "cob" else "clay_packed_dry_stone_" + mat)
+		var washed := BlockRegistry.state_of("limewashed_cob" if mat == "cob" else "limewashed_dry_stone_" + mat)
+		w.set_block(b.x, b.y, b.z, source)
+		var n0 := a.count_item(1, "limewash")
+		t.check(RightClick.sends(a, 1, "limewash", face) and WallFinishes.wants(a, "limewash", face)
+			and str(WallFinishes.hint(a, "limewash", face)[1]).contains("Brush limewash"), "RMB and its hint offer limewash on %s" % mat)
+		a.players[1]["pos"] = stand + Vector3(25, 0, 0)
+		t.check(not a.request_place(1, addr, face).get("ok", false) and a.count_item(1, "limewash") == n0 and w.get_micro(mc.x, mc.y, mc.z) == source, "a distant %s cell refuses limewash without consuming it" % mat)
+		a.players[1]["pos"] = stand
+		var r := a.request_place(1, addr, face)
+		t.check(r.get("ok", false) and w.get_micro(mc.x, mc.y, mc.z) == washed and a.count_item(1, "limewash") == n0 - 1
+			and w.get_micro(mc.x + 1, mc.y, mc.z) == source, "one brushful whitens only the aimed %s cell" % mat)
+		t.check(not a.request_place(1, addr, face).get("ok", false) and a.count_item(1, "limewash") == n0 - 1, "rewashing the %s cell consumes nothing" % mat)
+		t.check(LimeWash.is_washed(washed) and Roofs.is_wall_top(washed) and VoxelDefs.solid(washed)
+			and VoxelDefs.harvest_class(washed) == VoxelDefs.harvest_class(source) and VoxelDefs.cell_yield(washed) == VoxelDefs.cell_yield(source)
+			and VoxelDefs.breaks_to(washed) == VoxelDefs.breaks_to(source) and VoxelDefs.falls(washed) == VoxelDefs.falls(source)
+			and is_equal_approx(VoxelDefs.toughness(washed), VoxelDefs.toughness(source)) and is_equal_approx(VoxelDefs.insulation(washed), VoxelDefs.insulation(source)), "washed %s is still the same structural and harvest material" % mat)
+		t.check(Roofs._onto_wall(w, b, {"normal": Vector3i.UP}) and Roofs._rests(w, b + Vector3i.UP, VoxelDefs.AIR), "a fully occupied mixed %s wall still accepts and supports a roof" % mat)
+		var layer := tex[washed * BlockTextures.STRIDE]
+		t.check(layer > 0 and BlockTextures.layer_name(layer) == "limewash", "washed %s reuses the existing limewash texture" % mat)
+		save_chunk.set_state(materials.find(mat), washed)
+		if mat != "cob":
+			var material: String = mat + "_rubble"
+			var have := a.count_item(1, material)
+			for i in range(8):
+				if w.get_micro(mc.x, mc.y, mc.z) == VoxelDefs.AIR:
+					break
+				t._scoop(mc)
+			t.check(w.get_micro(mc.x, mc.y, mc.z) == VoxelDefs.AIR and a.count_item(1, material) == have + 1, "scooping washed %s recovers exactly one original rubble item" % mat)
+			t.check(not Roofs.wall_top_at(w, b), "a %s wall missing a cell does not support a roof" % mat)
+			a.take(1, material, 1)
+	# Unsupported dry stone, even packed with moss, isn't a limewash surface.
+	for ty in ["dry_stone_granite", "moss_packed_dry_stone_granite"]:
+		var state := BlockRegistry.state_of(ty)
+		w.set_block(b.x, b.y, b.z, state)
+		var before := a.count_item(1, "limewash")
+		t.check(not WallFinishes.wants(a, "limewash", face) and not a.request_place(1, addr, face).get("ok", false)
+			and a.count_item(1, "limewash") == before and w.get_micro(mc.x, mc.y, mc.z) == state, "%s refuses limewash without item loss" % ty)
+	var loaded := ChunkData.new()
+	var unknown := loaded.from_save(save_chunk.to_save())
+	var same := unknown.is_empty()
+	for i in materials.size():
+		same = same and loaded.state_at(i) == save_chunk.state_at(i)
+	t.check(same, "all seven washable states survive a named-palette save/load")
+	w.set_block(b.x, b.y, b.z, saved)
+	t._clear_inv()
+
+
 ## A pit room dug into the ground: walled in limewash it is clean; in earth not.
 static func _room(t, a: GameAuthority, site: Vector3i) -> void:
 	var w := a.world
@@ -168,6 +234,39 @@ static func _room(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(is_equal_approx(LimeWash.spoil_mult(w, pos), 1.0 - float(c["spoil_cut"])) and is_equal_approx(LimeWash.raid_mult(w, pos), float(c["raid_mult"])),
 		"food there spoils %.0f%% slower and raiders come %.1f times as often" % [float(c["spoil_cut"]) * 100.0, float(c["raid_mult"])])
 	t.check(LimeWash.status_text(room1) != "", "the surroundings panel names the limewashed room")
+	# A room built of ordinary cells can be whitened on just its interior
+	# face; the other half of each block stays the original material.
+	var cob := BlockRegistry.state_of("cob")
+	var stone := BlockRegistry.state_of("clay_packed_dry_stone_granite")
+	var wc := BlockRegistry.state_of("limewashed_cob")
+	var ws := BlockRegistry.state_of("limewashed_dry_stone_granite")
+	for d in sides:
+		var mask := 1 if d.x != 0 else 2
+		var near := 0 if d.x + d.z > 0 else mask
+		for y in [f, f + 1]:
+			var n: Vector3i = Vector3i(b.x, y, b.z) + d
+			w.set_block(n.x, n.y, n.z, cob if y == f else stone)
+			for ci in 8:
+				if (ci & mask) == near:
+					var cell := n * 2 + VoxelDefs.cell_coords(ci)
+					w.set_micro(cell.x, cell.y, cell.z, wc if y == f else ws)
+			t.check(is_equal_approx(LimeWash.face_share(w, n, d), 1.0) and is_zero_approx(LimeWash.face_share(w, n, -d)), "only the room-facing washed cells count, not hidden wash behind the opposite surface")
+	var mixed := Shelters.room_at(w, b)
+	t.check(bool(mixed["closed"]) and float(mixed["washed"]) >= float(c["full_share"]) and is_equal_approx(LimeWash.clean_of(mixed), 1.0), "a room with a limewashed inner face of cob and packed stone gets the existing clean-room benefit")
+	t.check(is_equal_approx(LimeWash.spoil_mult(w, pos), 1.0 - float(c["spoil_cut"])) and is_equal_approx(LimeWash.raid_mult(w, pos), float(c["raid_mult"])), "the mixed-cell room gives the same storage and raider multipliers")
+	# Strip wash from three of the four interior squares on one wall.
+	var n := b + Vector3i.RIGHT
+	for ci in [2, 4, 6]:
+		var cell := n * 2 + VoxelDefs.cell_coords(ci)
+		w.set_micro(cell.x, cell.y, cell.z, cob)
+	t.check(is_equal_approx(LimeWash.face_share(w, n, Vector3i.RIGHT), 0.25), "one washed square counts as a quarter of this wall face")
+	# A half-thickness wall may have its solid cells on the far half.
+	w.set_block(n.x, n.y, n.z, wc)
+	for ci in [0, 2, 4, 6]:
+		var cell := n * 2 + VoxelDefs.cell_coords(ci)
+		w.set_micro(cell.x, cell.y, cell.z, VoxelDefs.AIR)
+	t.check(is_equal_approx(LimeWash.face_share(w, n, Vector3i.RIGHT), 1.0), "a washed half-thickness wall counts its visible far cells through the empty near half")
+
 	changed.reverse()
 	for ch in changed:
 		var p: Vector3i = ch[0]
