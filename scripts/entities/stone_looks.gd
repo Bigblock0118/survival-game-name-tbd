@@ -9,6 +9,11 @@ extends RefCounted
 ## HeldModels). The raw stones themselves (the knapping stone and its core)
 ## have their own models instead (the item's by_material look).
 ## Look only. Main thread.
+##
+## Metal works the same way (the Bronze Age, 2026-12-23): the copper tool
+## models and icons are drawn in copper, and a tool cast in another metal
+## (bronze) is keyed "<item>~<metal>" and drawn with its copper recoloured
+## along that metal's look ramp (`is_copper`, `COPPER_MID`).
 
 const SEP := "~"
 ## The chert of the tool models: neutral greys, or (since question 962) the
@@ -19,6 +24,13 @@ const LUM_MIN := 70.0
 const LUM_MAX := 225.0
 ## The middle chert grey the stone's look colour stands for.
 const CHERT_MID := Color8(150, 144, 146)
+## The middle copper of the copper models (CopperModels "cu") a metal's look
+## colour stands for. A colour is copper when it is red-brown enough: red at
+## least COPPER_RG times its green and saturated at least COPPER_SAT (wood,
+## cord and fireclay are browner and greyer), between LUM_MIN and LUM_MAX.
+const COPPER_MID := Color8(193, 117, 68)
+const COPPER_RG := 1.4
+const COPPER_SAT := 0.5
 
 
 ## The key item_id is drawn by when knapped from stone: "<item>~<stone>",
@@ -33,12 +45,23 @@ static func key_for(item_id: String, stone: String) -> String:
 ## True when item_id's model is drawn recoloured for stone.
 static func recolours(item_id: String, stone: String) -> bool:
 	var md := GameData.material(stone)
-	if str(md.get("category", "")) != "stone" or not (md.get("look", {}) as Dictionary).has("color"):
+	if not (md.get("look", {}) as Dictionary).has("color"):
 		return false
 	var parts: Array = GameData.item(item_id).get("parts", [])
 	if parts.is_empty():
 		return false
-	return ToolDefs.is_edge_role(str((parts[0] as Dictionary).get("role", "")))
+	match str(md.get("category", "")):
+		"stone":
+			return ToolDefs.is_edge_role(str((parts[0] as Dictionary).get("role", "")))
+		"metal":
+			# A copper tool or casting cast in another metal (bronze).
+			return stone != "copper" and str((parts[0] as Dictionary).get("default", "")) == "copper"
+	return false
+
+
+## True when material m is a metal drawn by recolouring copper.
+static func is_metal(m: String) -> bool:
+	return m != "" and m != "copper" and str(GameData.material(m).get("category", "")) == "metal"
 
 
 ## [item id, stone] of a key ("" stone when it has none).
@@ -93,6 +116,17 @@ static func _grey(c: Color) -> bool:
 	return hi - lo <= TOLERANCE
 
 
+## True when colour c (as drawn, 0-1, at any light) is the models' copper:
+## red over green and saturation don't change with a face's light.
+static func is_copper(c: Color) -> bool:
+	var l := _lum(c)
+	if l < 30.0 or l > LUM_MAX or c.g <= 0.0:
+		return false
+	var hi := maxf(c.r, maxf(c.g, c.b))
+	var lo := minf(c.r, minf(c.g, c.b))
+	return c.r >= hi and c.r / c.g >= COPPER_RG and (hi - lo) / maxf(hi, 0.001) >= COPPER_SAT
+
+
 ## True when colour c (as drawn, 0-1) is the models' chert.
 static func is_chert(c: Color, light := 1.0) -> bool:
 	if light <= 0.0:
@@ -110,6 +144,12 @@ static func is_chert(c: Color, light := 1.0) -> bool:
 static func recolour(c: Color, stone: String) -> Color:
 	if Dyes.is_spec(stone):
 		return Dyes.recolour(c, stone)   # dyed cloth (Dyes)
+	if is_metal(stone):
+		if not is_copper(c):
+			return c
+		var m := tone(stone, _lum(c) / _lum(COPPER_MID))
+		m.a = c.a
+		return m
 	if stone == "" or stone == "chert" or not is_chert(c):
 		return c
 	var t := tone(stone, _lum(c) / _lum(CHERT_MID))
@@ -133,11 +173,18 @@ static func icon(key: String, base: Texture2D) -> Texture2D:
 	if img.is_compressed():
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
-	var mid := _lum(CHERT_MID)
+	var metal := is_metal(stone)
+	var mid := _lum(COPPER_MID if metal else CHERT_MID)
 	for y in img.get_height():
 		for x in img.get_width():
 			var p := img.get_pixel(x, y)
 			if p.a < 0.05:
+				continue
+			if metal:
+				if is_copper(p):
+					var m := tone(stone, _lum(p) / mid)
+					m.a = p.a
+					img.set_pixel(x, y, m)
 				continue
 			# Faces are lit 0.62-1.0 in the icons: try the pixel as lit by each.
 			var hit := false

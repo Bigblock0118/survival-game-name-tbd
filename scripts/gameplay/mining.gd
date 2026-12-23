@@ -46,15 +46,45 @@ static func toughness(a: GameAuthority, mc: Vector3i, m: int) -> float:
 
 
 ## Why tool_id can't break cell mc now ("" = it can): the antler pick only
-## works rock up to its max_toughness.
-static func refuse(a: GameAuthority, tool_id: String, mc: Vector3i, m: int) -> String:
+## works rock up to its max_toughness. With pid, the held stack's metal can
+## reach further (profile: a bronze pick breaks sound granite).
+static func refuse(a: GameAuthority, tool_id: String, mc: Vector3i, m: int, pid := -1) -> String:
 	if ToolDefs.action_for(m) != "break":
 		return ""
-	var p := ToolDefs.profile_for(tool_id, m)
+	var p := profile(a, pid, tool_id, m)
 	if not p.has("max_toughness") or toughness(a, mc, m) <= float(p["max_toughness"]) + 0.0001:
 		return ""
 	return "%s is too hard for an %s. Crack it with a fire against the face first, or break it with a maul or hammerstone." % [
 		VoxelDefs.material_name(m), ItemDefs.item_name(tool_id).to_lower()]
+
+
+## The tool profile pid swings at material m with: the item's profile, with
+## the held stack's by_material "tool" entry for that action laid over it.
+## A bronze pick's reaches sound granite and basalt, at its "hard_mult" of
+## the damage on rock tougher than "hard_above" (Block, question 3462).
+static func profile(a: GameAuthority, pid: int, tool_id: String, m: int) -> Dictionary:
+	var p := ToolDefs.profile_for(tool_id, m)
+	if pid < 0 or tool_id == ToolDefs.HAND or p.is_empty():
+		return p
+	var st = Inventory.held(a.inventory(pid))
+	if st == null or str(st["item"]) != tool_id:
+		return p
+	var tools: Dictionary = ItemDefs.by_material(st).get("tool", {})
+	var over: Dictionary = tools.get(ToolDefs.action_for(m), {})
+	if over.is_empty():
+		return p
+	var out := p.duplicate()
+	out.merge(over, true)
+	return out
+
+
+## The damage one swing of profile p does to cell mc of material m: less on
+## rock tougher than the profile's "hard_above" (a bronze pick on granite).
+static func damage(a: GameAuthority, p: Dictionary, mc: Vector3i, m: int) -> float:
+	var dmg := float(p.get("damage", 0.0))
+	if p.has("hard_above") and toughness(a, mc, m) > float(p["hard_above"]) + 0.0001:
+		dmg *= float(p.get("hard_mult", 1.0))
+	return dmg
 
 
 ## A cell changed: it is no longer the rock that was cracked.

@@ -32,7 +32,7 @@ const TREE_PARTS := ["trunks", "branches", "cones", "clusters", "cards", "sprays
 const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant", "pot", "bowl", "jar",
 	"lamp", "lid", "water_jar", "tube", "whorl", "loom_weight", "crucible", "brick", "antler_pick", "stone_maul", "plank_sluice",
 	"copper_awl", "copper_blade", "copper_bead", "copper_fishhook", "copper_hook_line", "leather_bellows", "axe_mould", "chisel_mould", "knife_mould", "hoe_mould", "clay_mould", "cast_axe_head", "cast_chisel", "cast_knife_blade", "cast_hoe_blade", "copper_axe", "copper_chisel", "copper_knife", "copper_hoe",
-	"pick_mould", "adze_mould", "tong_jaws_mould", "cast_pick_head", "cast_adze_head", "cast_tong_jaws", "copper_pick", "copper_adze", "copper_tongs", "furnace_lining", "tuyere", "furnace_shaft", "copper_cake", "tin_cake"]
+	"pick_mould", "adze_mould", "tong_jaws_mould", "cast_pick_head", "cast_adze_head", "cast_tong_jaws", "copper_pick", "copper_adze", "copper_tongs", "furnace_lining", "tuyere", "furnace_shaft", "copper_cake", "tin_cake", "tin_piece"]
 const TILE := 64.0               # metres per drawing tile
 const TILE_BUDGET_US := 4000     # time a frame spends rebuilding tiles while streaming
 const LOG_BUDGET_US := 2000      # time a frame spends joining the blocks of batched logs
@@ -807,7 +807,7 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 				lift = 0.015
 			"leather_bellows", "axe_mould", "chisel_mould", "knife_mould", "hoe_mould", "clay_mould", "copper_bead", "copper_hook_line", \
 					"cast_axe_head", "cast_chisel", "cast_knife_blade", "cast_hoe_blade", "pick_mould", "adze_mould", "tong_jaws_mould", \
-					"cast_pick_head", "cast_adze_head", "cast_tong_jaws", "furnace_lining", "tuyere", "furnace_shaft", "copper_cake", "tin_cake":
+					"cast_pick_head", "cast_adze_head", "cast_tong_jaws", "furnace_lining", "tuyere", "furnace_shaft", "copper_cake", "tin_cake", "tin_piece":
 				lift = 0.0
 		if not lists.has(pre + shape):
 			lists[pre + shape] = []
