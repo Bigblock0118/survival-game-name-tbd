@@ -76,7 +76,7 @@ Numbers live in `data/discovery.json`.
 - A ring of kiln bricks (the updraft kiln).
 
 Finding one writes its step in the journal and unlocks its hint.
-- **First draft on branch `claude/project-thread-iccgwc` (pull request to be linked in this line when opened):** `OldSites` (`docs/design/old-work-sites.md`).
+- **First draft on branch `claude/project-thread-iccgwc` (pull request 578):** `OldSites` (`docs/design/old-work-sites.md`).
   Each region rolls once per kind; a site is found by walking up to it, which writes a journal line with a link to the step's guide page ("Old work sites" page in the guide).
   The "unlock its hint" half is the journal line and guide link for now; whether it should also change the next-step hints is question 3401.
   Open questions 3400 to 3406 (`docs/questions/q3400-old-work-sites.md`): how common, hints, the kiln ring as a kiln to build on, loot, pictures, later sites.

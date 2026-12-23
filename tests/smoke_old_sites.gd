@@ -16,13 +16,16 @@ static func run(t) -> void:
 		(by_kind[str(s["kind"])] as Array).append(s)
 	for kind in OldSites.KINDS:
 		t.check(by_kind.has(kind), "the test world has an old %s site" % kind)
-	# Far enough apart.
+	# Far enough apart within a region (a region comes out the same whichever
+	# regions were made before it, so only its own sites count).
 	var near := false
+	var reg := func(s: Dictionary) -> Vector2i:
+		return Vector2i(floori((s["pos"] as Vector3).x / WorldGenerator.REGION), floori((s["pos"] as Vector3).z / WorldGenerator.REGION))
 	for i in sites.size():
 		for j in range(i + 1, sites.size()):
-			if ((sites[i]["pos"] as Vector3).distance_to(sites[j]["pos"]) < float(OldSites.cfg().get("spacing_m", 70.0))):
+			if reg.call(sites[i]) == reg.call(sites[j]) and (sites[i]["pos"] as Vector3).distance_to(sites[j]["pos"]) < float(OldSites.cfg().get("spacing_m", 70.0)):
 				near = true
-	t.check(not near, "old work sites keep their distance from each other")
+	t.check(not near, "old work sites in a region keep their distance from each other")
 	# What stands: every block of a site is laid, whichever kind it is.
 	var laid := true
 	var why := ""

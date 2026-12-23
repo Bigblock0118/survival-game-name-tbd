@@ -62,6 +62,7 @@ static func place_region(gen: WorldGenerator, r: Vector2i, trees: Array) -> Arra
 		return []
 	var w := gen.world
 	var all: Array = sites_of(w)
+	var mine: Array = []   # this region's own, the only ones a new site keeps clear of
 	var out: Array = []
 	var added := 0
 	for ki in KINDS.size():
@@ -72,13 +73,14 @@ static func place_region(gen: WorldGenerator, r: Vector2i, trees: Array) -> Arra
 		var k := (r.x * 131 + r.y * 7919) * 8 + ki
 		var s: Dictionary
 		if kind == "adit":
-			s = _find_adit(gen, r, all, kc, k)
+			s = _find_adit(gen, r, mine, kc, k)
 		else:
-			s = _find_open(gen, r, trees, all, kind, kc, k)
+			s = _find_open(gen, r, trees, mine, kind, kc, k)
 		if s.is_empty():
 			continue
 		s["k"] = k
 		out.append_array(_entities(gen, s, kc, k))
+		mine.append(s)
 		all.append(s)
 		_index(w, all.size() - 1, s)
 		added += 1
@@ -105,14 +107,17 @@ static func _roll(gen: WorldGenerator, k: int, a: int, b: int) -> float:
 	return WorldGenerator.hash3(k, a, b, gen.seed + SALT)
 
 
-static func _too_close(gen: WorldGenerator, all: Array, g: Vector3, kc: Dictionary) -> bool:
+static func _too_close(gen: WorldGenerator, r: Vector2i, mine: Array, g: Vector3) -> bool:
+	# Only this region's own sites and camps count, so a region comes out the
+	# same whichever regions were made before it.
 	var spacing := float(cfg().get("spacing_m", 70.0))
 	var camp_m := float(cfg().get("camp_m", 25.0))
-	for s in all:
+	for s in mine:
 		if (s["pos"] as Vector3).distance_to(g) < spacing:
 			return true
 	for s in Camps.sites_of(gen.world):
-		if (s["pos"] as Vector3).distance_to(g) < camp_m:
+		var cp: Vector3 = s["pos"]
+		if Vector2i(floori(cp.x / WorldGenerator.REGION), floori(cp.z / WorldGenerator.REGION)) == r and cp.distance_to(g) < camp_m:
 			return true
 	return false
 
@@ -132,13 +137,13 @@ static func _find_open(gen: WorldGenerator, r: Vector2i, trees: Array, all: Arra
 	for t in int(cfg().get("tries", 40)):
 		var x := x0 + 20 + int(_roll(gen, k, 1, t) * span_x)
 		var z := z0 + 20 + int(_roll(gen, k, 2, t) * span_z)
-		var s := _open_site(gen, trees, all, kind, kc, x, z, k)
+		var s := _open_site(gen, r, trees, all, kind, kc, x, z, k)
 		if not s.is_empty():
 			return s
 	return {}
 
 
-static func _open_site(gen: WorldGenerator, trees: Array, all: Array, kind: String, kc: Dictionary, x: int, z: int, k: int) -> Dictionary:
+static func _open_site(gen: WorldGenerator, r: Vector2i, trees: Array, all: Array, kind: String, kc: Dictionary, x: int, z: int, k: int) -> Dictionary:
 	if not gen._inside(x, z, 12):
 		return {}
 	var fw: Array = kc.get("from_water_m", [8.0, 90.0])
@@ -156,7 +161,7 @@ static func _open_site(gen: WorldGenerator, trees: Array, all: Array, kind: Stri
 	if top != VoxelDefs.GRASS and top != VoxelDefs.DIRT:
 		return {}
 	var g := gen._ground(x, z)
-	if g == Vector3.INF or _too_close(gen, all, g, kc):
+	if g == Vector3.INF or _too_close(gen, r, all, g):
 		return {}
 	for dz in range(-rad, rad + 1):
 		for dx in range(-rad, rad + 1):
@@ -223,20 +228,20 @@ static func _find_adit(gen: WorldGenerator, r: Vector2i, all: Array, kc: Diction
 					for d in DIRS:
 						if gen._surface(p.x + d.x, p.y + d.z) < hp + 2:
 							continue
-						var s := _adit_at(gen, all, kc, p, hp, d, k)
+						var s := _adit_at(gen, r, all, kc, p, hp, d, k)
 						if not s.is_empty():
 							return s
 	return {}
 
 
-static func _adit_at(gen: WorldGenerator, all: Array, kc: Dictionary, p: Vector2i, hp: int, d: Vector3i, k: int) -> Dictionary:
+static func _adit_at(gen: WorldGenerator, r: Vector2i, all: Array, kc: Dictionary, p: Vector2i, hp: int, d: Vector3i, k: int) -> Dictionary:
 	if not gen._inside(p.x, p.y, 14) or gen._wdist(p.x, p.y) < 4.0:
 		return {}
 	var y0 := hp + 1
 	var g := gen._ground(p.x, p.y)
 	if g == Vector3.INF or gen.gen_is_half(p.x, hp, p.y) or gen.gen_block(p.x, y0 + 1, p.y) != VoxelDefs.AIR:
 		return {}
-	if _too_close(gen, all, g, kc):
+	if _too_close(gen, r, all, g):
 		return {}
 	var depth := int(kc.get("depth", 5))
 	var cells: Array = []

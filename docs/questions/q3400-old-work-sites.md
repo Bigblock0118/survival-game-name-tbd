@@ -6,7 +6,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
 3400. **How common are old work sites?**
-      Numbers are a first guess: each 512 m region rolls once per kind (charcoal mound 60%, fire-set adit 50% when a rock face is found, slag heap 45%, kiln ring 40%), so about one site of each kind every two regions; a site keeps 70 m from the others and 25 m from a camp.
+      Numbers are a first guess: each 512 m region rolls once per kind (charcoal mound 60%, fire-set adit 50% when a rock face is found, slag heap 45%, kiln ring 40%), so about one site of each kind every two regions; a site keeps 70 m from the other old sites of its region and 25 m from its region's camps.
       Options: (a) **as built** (recommended: one every few hundred metres of walking, rarer than the five camps a region); (b) rarer, about a quarter of that; (c) commoner, every kind in every region.
 3401. **Does finding a site only write the journal, or also change the hints?**
       Block's decision says finding one writes its step in the journal and unlocks its hint.

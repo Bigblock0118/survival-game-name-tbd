@@ -11,7 +11,7 @@ Decided by Block (question 2212, 2026-12-22: all four kinds); first draft on bra
   - `kiln_ring`: a cold fire pit with the first courses of an updraft kiln still standing (4 bricks, `Kiln` stage one: the firebox walls), fallen fireclay bricks and potsherds round it; teaches the updraft kiln (`kiln`) and can be built on brick by brick.
 - Placement (`OldSites.place_region`, called from `WorldGenerator._finish_job` after the camps):
   - each region rolls once per kind against its `chance`, from the seed, then searches on the generator's column data (no chunk is filled);
-  - open-ground kinds try up to `tries` places: one level over their footprint, grass or dirt, 8 to 90 m from water, clear of trees, `spacing_m` from other old sites and `camp_m` from camps;
+  - open-ground kinds try up to `tries` places: one level over their footprint, grass or dirt, 8 to 90 m from water, clear of trees, `spacing_m` from the other old sites of its region and `camp_m` from its camps (only the region's own count, so a region comes out the same whichever regions were made before it);
   - an adit starts from the region's rock outcrops and goes ring by ring outward for a column whose neighbour rises at least two blocks, with rock (and a roof) for at least `min_depth` blocks behind it, and no cave in the way.
 - A site holds its standing blocks as a list; `OldSites.stamp` (from `VoxelWorld._finish_fill`) lays them as each chunk column fills, as generator output (no edit is recorded), filling a half-height block under a heap level.
   An adit's cells are air cut out of rock; a mound's earth is `dirt` (a fresh world holds no loose material, which `smoke_test` checks).
