@@ -3,7 +3,7 @@
 Part of "Current design" in `CLAUDE.md`.
 This is how the game works right now: an early draft that may change.
 When a branch changes this system, it updates this file in the same pull request.
-The plan, the decisions and what is left are in `docs/roadmap/settlements-and-trade.md`; open questions 3410 to 3414 are in `docs/questions/q3410-settlements-test.md`.
+The plan, the decisions and what is left are in `docs/roadmap/settlements-and-trade.md`; open questions 3420 to 3424 are in `docs/questions/q3420-settlements-test.md`.
 
 First built as a simple test version (Block, 2026-12-23: "a simple test version of settlements for the Stone Age into copper, add more and refine as the next ages come in"; he chose the slice on a card the same day).
 Numbers are in `data/trade.json`, read and checked by `Settlements` (`Settlements.validate`, called by `GameData`).
@@ -22,8 +22,8 @@ Numbers are in `data/trade.json`, read and checked by `Settlements` (`Settlement
 - `GameAuthority.settlements` is `{"bands": {sid: record}, "copper": bool}`, saved with the authority (`Settlements.to_save`, `from_save`) and sent to co-op clients as the shared state key `"settlements"` (`NetSync`, every second when it changes; `Settlements.mirror`).
 - A record is made from the world seed and the site id the first time it is needed (`Settlements.record`, `make_record`): its people (3 to 5, the first an elder; each with a made-up name, a role, a body and a look for `PlayerLook`, and a fur for winter), the band's name ("Alan's band"), no goods, no goodwill.
 - A record moves on only when looked at: when its people come out near a player, on E and on a trade (`Settlements.catch_up`).
-  A new season since the last catch-up gives the band that season's goods (`season_goods`, from the seed, the site and the season number: each entry of `band.goods` with its chance and count range, some only in some seasons); what players brought it has been used or traded on by then (question 3411 asks about keeping some).
-- Copper: once any player's journal holds a key starting with one of `band.copper_journal` (smelted or cast copper picked up, a copper thing made) or a player carries an item starting with one of `band.copper_carried`, `copper` is set for good and `band.copper_goods` join each season's goods (a stand-in for walking traders, question 3414).
+  A new season since the last catch-up gives the band that season's goods (`season_goods`, from the seed, the site and the season number: each entry of `band.goods` with its chance and count range, some only in some seasons); what players brought it has been used or traded on by then (question 3421 asks about keeping some).
+- Copper: once any player's journal holds a key starting with one of `band.copper_journal` (smelted or cast copper picked up, a copper thing made) or a player carries an item starting with one of `band.copper_carried`, `copper` is set for good and `band.copper_goods` join each season's goods (a stand-in for walking traders, question 3424).
 
 ## Worth, need and goodwill
 
