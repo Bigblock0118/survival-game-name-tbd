@@ -41,4 +41,4 @@ When a branch changes this system, it updates this file in the same pull request
 - Mackerel; tides and low-tide gathering (questions 2505 and 2456); a crab creel of its own (the basket fish trap does the job); seals, mussels, oysters, limpets and cockles, which Block's shore biomes plan keeps for the rocky shore and salt marsh (`docs/roadmap/biomes.md`); underwater looks of their own.
 - Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`.
 
-Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 51.
+Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 52.

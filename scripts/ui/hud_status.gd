@@ -49,6 +49,12 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 		out.append(["Mending", GOOD, "A remedy is working: about %d more health is coming back." % roundi(Remedies.mend_left(v))])
 	if Remedies.eased(v):
 		out.append(["Aches eased", GOOD, "Willow bark eases the aches: being Unwell or Sick doesn't slow you or spoil your work for about %d more game hours." % ceili(float(v["eased_h"]))])
+	# Keep an actionable reminder after the stage-change toast disappears.
+	# The smoke and breath warnings already give more immediate instructions.
+	if not smoky and float(v.get("breath", 100.0)) > 30.0:
+		var next := PlayerSurvival.next_recovery(v)
+		if not next.is_empty():
+			out.append([next[0], BAD if next[2] else WARN, next[1]])
 	if v.get("asleep", false):
 		out.append(["Asleep", GOOD, "Time runs faster while you sleep. Z gets you up."])
 	return out

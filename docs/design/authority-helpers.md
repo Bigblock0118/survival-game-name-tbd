@@ -76,6 +76,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Pickling`
 - `PlaceUses`
 - `PlantSpread`
+- `PlayerLook` (character customization: a player's skin, hair, beard, eyes, height and build, `request_set_look`, locked once chosen; the creator's last look)
 - `PlayerSurvival`
 - `Pottery`
 - `Predators`
@@ -108,6 +109,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `TakeUp` (hold E: pick a placed thing up whole)
 - `Tamping` (swing a pole or timber at loose earth or gravel: packed earth or a gravel path)
 - `Thrust` (left click with a spear, fish spear or harpoon: a jab along the look line)
+- `TorchLighting` (hold LMB with a fire starter on a torch or lamp set in the ground: light it from carried tinder)
 - `Trails`
 - `Traps`
 - `Uprooting` (hold LMB on a wild plant: pull it up, roots and all, for good)
