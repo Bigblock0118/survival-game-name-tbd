@@ -10,6 +10,7 @@ Record decisions, status and partly built work for this part of the plan here.
 - **Mountains waited on this:** Block placed true mountains after a taller world (question 34; `world-gen-phase-3.md`, "Waiting on other work" in `biomes.md`).
 - **How tall the land gets (decided by Block, 2026-12-23, question 3220):** mountain ranges with peaks near 200 m in some basins.
   Today's valleys, rivers, the start map and the sea stay as they are, with headroom left above the peaks for trees and building.
+  Open, question 3830: a deep sea asked for by Kyle (2026-12-23) lifts every height 64 blocks on branch `claude/deep-sea-17980671104686` (pull request PRNUM), which leaves about 36 m over the peaks under the 320 ceiling; Block has not answered yet.
 - **Where the mountains go (decided by Block, 2026-12-23, question 3221):** anywhere the hills are highest, near the start too, so the first map's land changes where a range rises in it.
 - **What grows up there (decided by Block, 2026-12-23, question 3222):** conifers thin out to a tree line about 60 m below the peaks, alpine meadow above it, and bare rock and lying snow on the highest tops through most of the year.
 - **How steep (decided by Block, 2026-12-23, question 3223):** mostly walkable in half-metre steps, with cliffs only on some faces.

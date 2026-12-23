@@ -687,7 +687,7 @@ func _test_meshing() -> void:
 	check(st["tris"] > 10000, "terrain meshed (%d triangles in %d chunks)" % [st["tris"], st["chunks_meshed"]])
 	var bad := 0
 	var total := 0
-	for cc in [Vector3i(6, 1, 8), Vector3i(10, 1, 10), Vector3i(4, 1, 4)]:
+	for cc in [Vector3i(6, 1 + (Basins.LIFT >> 4), 8), Vector3i(10, 1 + (Basins.LIFT >> 4), 10), Vector3i(4, 1 + (Basins.LIFT >> 4), 4)]:
 		var res := ChunkMesher.build(world.snapshot_for_mesh(cc))
 		var a: Array = res["opaque"]
 		if a.is_empty():
@@ -732,7 +732,7 @@ func _test_textures() -> void:
 	var verts := 0
 	var grass_up := 0
 	var grass_shades := {}
-	for cc in [Vector3i(6, 1, 8), Vector3i(10, 1, 10), Vector3i(4, 1, 4)]:
+	for cc in [Vector3i(6, 1 + (Basins.LIFT >> 4), 8), Vector3i(10, 1 + (Basins.LIFT >> 4), 10), Vector3i(4, 1 + (Basins.LIFT >> 4), 4)]:
 		var a: Array = ChunkMesher.build(world.snapshot_for_mesh(cc))["opaque"]
 		if a.is_empty():
 			continue
@@ -2221,7 +2221,7 @@ func _test_save_load(site: Vector3i) -> void:
 	report["save"] = r
 	for i in 3:
 		_swing(ToolDefs.HAND, _top_target(site + Vector3i(0, 0, 2)))
-	world.set_block(10, 40, 10, VoxelDefs.GRANITE)
+	world.set_block(10, 40 + Basins.LIFT, 10, VoxelDefs.GRANITE)
 	entities.remove(entities.of_type("tree")[5]["id"])
 	clock.hours += 5.0
 	check(world.checksum() != sum_before, "world changed after save")
@@ -2275,7 +2275,7 @@ func _test_save_load(site: Vector3i) -> void:
 	check(made_ok and entities.made_ids("plant").size() == made_before and made_before < entities.ids_of_type("plant").size() / 10,
 		"made_ids lists a type's entities that aren't generated, and forgets a removed one")
 	check(world.checksum() == sum_before, "edited chunks restored exactly")
-	check(world.get_block(10, 40, 10) == VoxelDefs.AIR, "chunk edited after the save was reverted to generator output")
+	check(world.get_block(10, 40 + Basins.LIFT, 10) == VoxelDefs.AIR, "chunk edited after the save was reverted to generator output")
 	check(var_to_str(entities.to_save()) == ents_before, "entities restored exactly (incl. tree cut state)")
 	check(var_to_str(authority.inventory(1)) == inv_before, "inventory restored")
 	check(var_to_str(authority.work) == work_before, "cell damage and cut progress restored")
