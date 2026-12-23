@@ -217,6 +217,12 @@ void fragment() {
 			ROUGHNESS = mix(0.2, 0.75, sn);
 			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, k));
 		}
+		// The tide out over the flats: the little water left thins to nothing
+		// towards where the bed comes dry, instead of a pale sheet with square
+		// holes in it (Kyle, 2026-12-23: "broken sea"). 1 away from the tide.
+		float thin = smoothstep(0.04, 0.6, tide_left);
+		ALPHA *= thin;
+		SPECULAR *= thin;
 	} else {
 		// Side faces: water pouring down a step, or the open side of a pool.
 		float fall = gnoise(vec2(world_pos.x * 4.0 + world_pos.z * 4.0, world_pos.y * 1.5 + TIME * 2.2)).x * 0.5 + 0.5;

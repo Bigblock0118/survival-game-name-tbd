@@ -41,6 +41,7 @@ When a branch changes this system, it updates this file in the same pull request
   So the shallow edge and the first metres of sea bed fall dry at low water.
   The top metre's cells that the tide has left count as dry for aiming (`VoxelRaycast.cast` with `tide`, so you aim at the bed, not at "Sea", and can't fill or drink there) and for animals (`Animals._water_at`): `Sea.water_left` (Kyle's report, 2026-12-23: crabs and seaweed sat on the dry flats and the aim still read "Sea").
   Where the sea is shallower than the tide's fall, the water shader draws no surface (`tide_left`), so no film of water lies on the dry flats.
+  The little water left near there thins to nothing (the surface's alpha and shine fade out from 0.6 m of water left down to that edge), so a shallow flat at low water shows its bed and not a pale sheet with square holes (Kyle, 2026-12-23: "broken sea", seen at night with the tide out).
   Sea animals the tide leaves go back to the water (`TideStrand`), and seaweed droops on the bed (`Sea.plant_lean`, `SeaweedDroop`; both in `docs/design/sea-life.md`).
   Still read from the blocks, as at high water: traps and weirs, items floating, footstep sounds, the map; Block chose that filling, drinking, traps and floating items follow the tide next (question 2457: filling and drinking follow it through aiming, traps and floating items are not built yet).
   Off in a fixed climate (tests).
