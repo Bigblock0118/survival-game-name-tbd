@@ -300,6 +300,7 @@ func _steps() -> Array:
 		["test_world_details", func() -> void: _test_world_details()],
 		["smoke_world_regions", func() -> void: load("res://tests/smoke_world_regions.gd").run(self)],
 		["smoke_world_fill", func() -> void: load("res://tests/smoke_world_fill.gd").run(self)],
+		["smoke_world_height", func() -> void: load("res://tests/smoke_world_height.gd").run(self)],
 		["smoke_quarter_terrain", func() -> void: load("res://tests/smoke_quarter_terrain.gd").run(self)],
 		["smoke_half_steps", func() -> void: load("res://tests/smoke_half_steps.gd").run(self)],
 		["smoke_geology", func() -> void: load("res://tests/smoke_geology.gd").run(self)],
@@ -595,7 +596,7 @@ func _test_generation() -> void:
 ## streams joining it and ponds, each at its own still water level.
 func _test_world_layout() -> void:
 	print("-- world layout (generation phase 1)")
-	check(world.size_blocks == Vector3i(1024, 128, 1024), "the map is 1024 x 128 x 1024 blocks (Block, Q32)")
+	check(world.size_blocks == Vector3i(1024, 320, 1024), "the map is 1024 x 320 x 1024 blocks (Block, Q32; 320 tall, Block, 2026-12-23)")
 	var gs: Dictionary = world.gen_stats
 	check(int(gs.get("streams", 0)) >= 3 and int(gs.get("ponds", 0)) >= 3,
 		"%d streams join the river and %d ponds lie in hollows" % [int(gs.get("streams", 0)), int(gs.get("ponds", 0))])

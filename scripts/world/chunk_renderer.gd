@@ -44,6 +44,7 @@ const STREAM_MARGIN := 32.0      # metres meshed beyond the view distance
 const UNLOAD_MARGIN := 48.0      # and kept a little further, so turning back doesn't remesh
 var _focus_col := Vector2i(-99999, -99999)   # chunk column of the last scan
 var _meshed := {}                # Vector3i -> true: meshed (with or without a mesh) and current
+var _col_done := {}              # Vector2i -> true: a filled column with every chunk up to its top in `_meshed`
 var _instances := {}             # Vector3i -> MeshInstance3D
 var _tris := {}                  # Vector3i -> int
 var _pieces := {}                # Vector3i -> Node3D of building pieces drawn from models (PieceModels)
@@ -365,6 +366,7 @@ func stream_around(p: Vector3) -> void:
 	for cc in _meshed.keys():
 		if _col_dist(cc, p) > keep:
 			_meshed.erase(cc)
+			_col_done.erase(Vector2i(cc.x, cc.z))
 			_set_mesh(cc, null)
 	# Queue what came into range and drop what fell out of it, nearest first.
 	# With thousands queued while walking, a script comparator in the sort
@@ -391,13 +393,25 @@ func stream_around(p: Vector3) -> void:
 			var d := _col_dist(Vector3i(cx, 0, cz), p)
 			if d > reach:
 				continue
-			for cy in world.size_chunks.y:
+			# A column meshed to its top already is passed whole, and the
+			# others only up to their top chunk: the sky above it (most of the
+			# 320 blocks) has nothing to draw (`VoxelWorld.levels_ahead`).
+			var c2 := Vector2i(cx, cz)
+			if _col_done.has(c2):
+				continue
+			var done := world.filled.has(c2)
+			for cy in world.levels_ahead(cx, cz):
 				var cc := Vector3i(cx, cy, cz)
-				if _meshed.has(cc) or _in_flight.has(cc) or queued.has(cc):
+				if _meshed.has(cc):
+					continue
+				done = false
+				if _in_flight.has(cc) or queued.has(cc):
 					continue
 				kept.append(cc)
 				dist.append(d)
 				queued[cc] = true
+			if done:
+				_col_done[c2] = true
 	_pending = nearest_first(kept, dist)
 
 
@@ -426,6 +440,7 @@ func _collect_dirty() -> void:
 	var now := Time.get_ticks_usec()
 	for cc in world.pop_dirty():
 		_meshed.erase(cc)
+		_col_done.erase(Vector2i(cc.x, cc.z))
 		if not _wanted(cc, UNLOAD_MARGIN):
 			# Out of range: drop its old mesh; it is meshed again on approach.
 			_set_mesh(cc, null)

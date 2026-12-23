@@ -166,7 +166,8 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 
 ### Waiting on other work
 
-- **Mountains and alpine meadows** need a taller world, which Block placed later (question 34); not on this list until then.
+- **Mountains and alpine meadows** needed a taller world, which Block placed later (question 34).
+  Block asked for a 320-block-tall world on 2026-12-23 and chose mountain ranges with peaks near 200 m (question 3100); the plan is in `world-height-and-mountains.md`.
 - **Karst plateau** (sinkholes, streams that vanish underground) is mostly built already as limestone outcrops and caves; sinkholes could be a small addition.
 
 ### Small features that could come with any biome
