@@ -237,7 +237,7 @@ static func _finish(a: GameAuthority, pid: int, item: String, out: Dictionary, b
 static func plan_level(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
 	var out := {"ok": false, "why": "", "kind": "beam", "blocks": [], "states": []}
 	if not can_level(item):
-		out["why"] = "A rafter pole only makes rafters: right-click its foot, then where it ends."
+		out["why"] = "A rafter only makes rafters: right-click its foot, then where it ends."
 		return out
 	var r := pick_start(a, pid, target)
 	if not r["ok"]:

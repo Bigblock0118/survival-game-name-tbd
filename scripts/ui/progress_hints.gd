@@ -203,7 +203,7 @@ static func text_for(step: String, f: Dictionary) -> String:
 			return "Copper wants more heat than wood gives: a woodpile smothered under earth chars into charcoal."
 		"crucible":
 			if not _has_any(have, ["potsherd", "grog", "fireclay"]):
-				return "A fired pot knocked into sherds and ground to grog, kneaded into clay, makes fireclay."
+				return "A fired pot knocked into potsherds and ground to crushed pottery, kneaded into clay, makes fireclay."
 			return "Fireclay coiled into a small, thick cup and pit-fired would make a crucible to melt copper in."
 		"mould":
 			return "A hollow chipped into a sandstone slab, or cut in clay and fired, would give molten copper a shape."

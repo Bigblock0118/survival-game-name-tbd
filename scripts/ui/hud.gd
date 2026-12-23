@@ -98,7 +98,7 @@ Harden      right mouse a digging stick onto embers to fire-harden its
 Beams       right mouse with a hewn beam where it starts, then where it
             ends: a preview follows your aim, and one beam per metre
             comes out of your inventory. End it higher up (or use a
-            rafter pole) for a rafter; C fixes the pitch
+            rafter) for a rafter; C fixes the pitch
 Panels      wall panels, doors and shutters face away from you; C puts
             them across the middle of the block or flush on its far side
 Cords       right mouse cordage on a beam hangs a cord; hang fish or

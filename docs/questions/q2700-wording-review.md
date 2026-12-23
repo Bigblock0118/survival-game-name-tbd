@@ -7,11 +7,11 @@ Words Block chose to keep on 2026-12-21 (questions 1780 to 1793) are not asked a
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
-2700. **Finish the renames already chosen on 2026-12-21?**
+2700. **Finish the renames already chosen on 2026-12-21?** Answered (Block, 2026-12-23): (b), apply them all but keep "ret" and "retted" in running text; applied in pull request 524.
       The rename pull request missed some places: "peck" (37 places, chosen "chip"), "grog" alone in text (19, chosen "crushed pottery"), "ret" and "retted" in running text (chosen "soaked and dried (retted)"), "cakes" for copper ingots, "Rope walk" for the rope-making frame once set down, "rafter pole", "sphagnum moss", "Ramps grow", and the digging stick recipes still called improvised and basic.
       Options: (a) **apply them all, with "soften (retting)" as the plain words for retting in running text** (recommended: these follow choices already made); (b) apply them all but keep "ret" and "retted" in running text; (c) leave them.
 
-2701. **One name for one thing?**
+2701. **One name for one thing?** Answered (Block, 2026-12-23): (a), each its one name as the report lists, the item renamed "Bark pot".
       The bark container is "Bark water container" as an item but "bark pot" in 18 guide lines; recipes named "Grass twine", "Flax cord" or "Rawhide strip" all make the item Cordage, while Twine is another item; Chert rubble and Chert fragments, Cut sod and Sod block, Chimney and Chimney block are each one thing; hide materials mix pelt, hide and skin; "Mullein down" beside "Soft feathers (down)"; "Malachite (copper ore)" puts the old word first; "Retouch" beside "Re-edge"; "Crude stone map" uses a quality word; "daub-packed log wall"; "husked grain"; "Shelter: Shelter"; and a copper shaft step uses "journals".
       Options: (a) **give each its one name as the report lists, with the item renamed "Bark pot"** (recommended: shortest, and what the guide already says); (b) the same, but the guide changed to "bark container" and the item kept; (c) leave them.
 
@@ -23,7 +23,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Breastshot, cams and tappets, helve, sash and pitman rod, clutch "dogs" and "the bright half", lantern pinion, cross-trees, windshaft, bedstone and runner, battens, "flush" (shown alone as "C: flush"), gable, courses, sheaf and butts, twill, bevel and bit, "upset a head".
       Options: (a) **change them as the report lists, keeping "cams" with a gloss once** (recommended: the steps still read as real work, in words a player knows); (b) change only what shows in the crosshair box and the guide ("C: flush", breastshot, helve, sash) and keep the recipe step lines as they are, for flavour; (c) leave them.
 
-2704. **Numbers, keys and notation?**
+2704. **Numbers, keys and notation?** Answered (Block, 2026-12-23): (a), keys spelled out ("Hold left click"), percentages, low, even and steep pitch, the shelter tooltip reworded.
       Key badges read "Hold LMB" and "RMB" (63 lines); speeds and quality read as multipliers ("slowed x0.85", "Process modifiers x0.92 (clamped from x0.55)"); roof and rafter pitch reads "1:2, 1:1 or 2:1" with no word for which is steep; the HUD's shelter tooltip says "Structure class" and "tier".
       Options: (a) **spell the keys out ("Hold left click"), show percentages ("85% speed"), add low, even and steep to the pitch, and reword the tooltip** (recommended); (b) the same, but keep LMB and RMB and explain them once in F1 and the guide; (c) leave them.
 

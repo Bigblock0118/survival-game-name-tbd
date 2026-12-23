@@ -96,7 +96,7 @@ static func _stack_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: 
 	e["furnace"]["shaft"] = {"st": ss, "charge": [], "pool": 0.0, "pool_q": 50.0, "cakes": 0, "cake_q": 50.0, "t": float(Smelting.cfg()["ambient_c"])}
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
-	a.feedback.emit(pid, "You stack the fireclay shaft on the bowl furnace. Light charcoal in it, right-click ore or native copper onto it, and work the bellows: the copper runs down into a cake at the bottom.")
+	a.feedback.emit(pid, "You stack the fireclay shaft on the bowl furnace. Light charcoal in it, right-click ore or native copper onto it, and work the bellows: the copper runs down into an ingot at the bottom.")
 	return {"ok": true, "action": "stack_shaft", "id": id}
 
 
@@ -214,7 +214,7 @@ static func _contents(sh: Dictionary) -> String:
 	if int(sh.get("cakes", 0)) > 0:
 		parts.append("%d copper ingot%s" % [int(sh["cakes"]), "" if int(sh["cakes"]) == 1 else "s"])
 	if float(sh.get("pool", 0.0)) > 0.0001:
-		parts.append("smelted ore for %d%% of the next cake" % roundi(100.0 * float(sh["pool"]) / Smelting.lot_kg()))
+		parts.append("smelted ore for %d%% of the next ingot" % roundi(100.0 * float(sh["pool"]) / Smelting.lot_kg()))
 	return "" if parts.is_empty() else "  It holds " + " and ".join(parts) + "."
 
 
