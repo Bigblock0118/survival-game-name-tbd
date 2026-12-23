@@ -1,0 +1,639 @@
+class_name Settlements
+extends RefCounted
+## Settlements and trade, first test version (Block, 2026-12-23: "a simple
+## test version of settlements for the Stone Age into copper, add more and
+## refine as the next ages come in"; design in docs/design/settlements.md and
+## docs/roadmap/settlements-and-trade.md).
+##
+## Stone Age bands camp where world generation put them (SettlementSites).
+## Each band is a small record on the host (`a.settlements["bands"][sid]`):
+## its people (name, role, look), the goods it holds to trade, and each
+## player's standing (goodwill). The record moves on only when it is looked
+## at: when a player comes near or trades, it catches up to the season, and a
+## new season brings new goods (`catch_up`). Nothing ticks while everyone is
+## far away.
+##
+## People are drawn only near players, like animals: entities of type
+## "person" made when a player comes within spawn_m of their camp and taken
+## away when everyone is beyond despawn_m. They walk between work spots round
+## the fire; each walk is one entity change (from, to, start and end hour),
+## and every machine works out where they are on the way from the clock, so
+## co-op sends little.
+##
+## Trade (Block, questions 2263 and 2267): E on any of a band's people opens
+## the trade window (TradePanel) with both sides and a balance bar; the host
+## runs the trade (`trade`, GameAuthority.request_trade). Things are worth
+## hours of work times quality, and what a band offers for a thing is its
+## worth times how much they need that kind now (by season and what they
+## hold); their own goods cost their worth a little marked up. Giving more
+## than you take builds goodwill, which can stand in for part of a later
+## trade; taking more on credit uses it up. Other players get a share of each
+## change (question 2266). Once a player has smelted copper, bands have copper
+## goods too. Numbers in data/trade.json.
+
+const TYPE := "person"
+const FILE := "res://data/trade.json"
+const META := "settlements_trade_data"
+const SALT := 9242
+## Hours of day the people keep to the fire (night).
+const NIGHT_FROM := 21.0
+const NIGHT_TO := 6.0
+const FT_STEP := "tick: settlements: people near players"
+## Inventory areas a player can trade from (not what they wear, the basket on
+## their back itself, the map slot or an open store).
+const TRADE_AREAS := ["hotbar", "pack", "pouch", "offhand"]
+
+
+# --- data ----------------------------------------------------------------------
+
+## data/trade.json (sites, band, item worths, needs, goodwill, people).
+static func data() -> Dictionary:
+	if not Engine.has_meta(META):
+		var f := FileAccess.get_file_as_string(FILE)
+		var parsed = JSON.parse_string(f) if f != "" else null
+		Engine.set_meta(META, parsed if parsed is Dictionary else {})
+	return Engine.get_meta(META)
+
+
+static func cfg(section: String) -> Dictionary:
+	return data().get(section, {})
+
+
+## Checked at startup by GameData: every item named exists, every kind is known.
+static func validate(errors: Array[String]) -> void:
+	if Engine.has_meta(META):
+		Engine.remove_meta(META)
+	var d := data()
+	if d.is_empty():
+		errors.append("trade.json is missing or not an object")
+		return
+	var kinds: Dictionary = cfg("needs").get("kinds", {})
+	for id in cfg("items"):
+		var en: Array = cfg("items")[id]
+		if GameData.item(str(id)).is_empty():
+			errors.append("trade.json items: unknown item '%s'" % id)
+		if en.size() != 2 or not kinds.has(str(en[0])) or float(en[1]) <= 0.0:
+			errors.append("trade.json items: '%s' needs [kind from needs.kinds, hours above 0]" % id)
+	var band := cfg("band")
+	for list_key in ["goods", "copper_goods"]:
+		for g in band.get(list_key, []):
+			var gid := str((g as Dictionary).get("item", ""))
+			if GameData.item(gid).is_empty():
+				errors.append("trade.json band %s: unknown item '%s'" % [list_key, gid])
+			elif not cfg("items").has(gid):
+				errors.append("trade.json band %s: '%s' has no worth in items" % [list_key, gid])
+			if ((g as Dictionary).get("count", []) as Array).size() != 2:
+				errors.append("trade.json band %s: '%s' count needs [lo, hi]" % [list_key, gid])
+	if (band.get("people", []) as Array).size() != 2 or (band.get("roles", []) as Array).is_empty():
+		errors.append("trade.json band: people needs [lo, hi] and roles at least one")
+	if (cfg("people").get("rest_s", []) as Array).size() != 2:
+		errors.append("trade.json people: rest_s needs [lo, hi]")
+
+
+# --- worth ---------------------------------------------------------------------
+
+## [kind, hours] of an item to the people, [] when it is no use to them.
+static func entry(item_id: String) -> Array:
+	return cfg("items").get(item_id, [])
+
+
+static func kind_of(item_id: String) -> String:
+	var en := entry(item_id)
+	return str(en[0]) if en.size() == 2 else ""
+
+
+## One unit's worth in hours of work, quality included (0 when no use).
+static func unit_worth(st: Dictionary) -> float:
+	var en := entry(str(st.get("item", "")))
+	if en.size() != 2:
+		return 0.0
+	var w := float(en[1])
+	var q := float(st.get("q", -1.0))
+	if q >= 0.0:
+		var qm: Array = data().get("quality_mult", [1.0, 1.0])
+		w *= lerpf(float(qm[0]), float(qm[1]), clampf(q / 100.0, 0.0, 1.0))
+	return w
+
+
+## How much band `rec` wants a kind now: its base want, times the season's,
+## less as it already holds more of it (half at full_h hours held).
+static func need(rec: Dictionary, kind: String, hours: float) -> float:
+	var nd := cfg("needs")
+	var base := float((nd.get("kinds", {}) as Dictionary).get(kind, 0.0))
+	var sea: Dictionary = (nd.get("seasons", {}) as Dictionary).get(Calendar.season(hours), {})
+	base *= float(sea.get(kind, 1.0))
+	var held := 0.0
+	for st in rec.get("stores", []):
+		if kind_of(str(st["item"])) == kind:
+			held += unit_worth(st) * int(st["count"])
+	return base / (1.0 + held / maxf(1.0, float(nd.get("full_h", 20.0))))
+
+
+## What `stacks` (with their counts) are worth to band `rec` offered by a player.
+static func offer_value(rec: Dictionary, stacks: Array, hours: float) -> float:
+	var v := 0.0
+	for st in stacks:
+		v += unit_worth(st) * int(st["count"]) * need(rec, kind_of(str(st["item"])), hours)
+	return v
+
+
+## What the band asks for `stacks` of its own goods.
+static func ask_value(stacks: Array) -> float:
+	var v := 0.0
+	var m := float(cfg("needs").get("their_mult", 1.0))
+	for st in stacks:
+		v += unit_worth(st) * int(st["count"]) * m
+	return v
+
+
+## Player pid's standing with band `rec` (hours of work they owe the player).
+static func goodwill(rec: Dictionary, pid: int) -> float:
+	return float((rec.get("goodwill", {}) as Dictionary).get(str(pid), 0.0))
+
+
+## How the band sees a proposed trade: {"offer", "ask", "credit", "ratio",
+## "ok", "words"}. ratio 1 is fair; goodwill stands in for up to
+## credit_share of the ask (and a debt counts against the offer).
+static func balance(rec: Dictionary, pid: int, give: Array, take: Array, hours: float) -> Dictionary:
+	var offer := offer_value(rec, give, hours)
+	var ask := ask_value(take)
+	var gw := cfg("goodwill")
+	var g := goodwill(rec, pid)
+	var credit := minf(g, ask * float(gw.get("credit_share", 0.5))) if g > 0.0 else g
+	var ratio := (offer + credit) / ask if ask > 0.0001 else (2.0 if offer > 0.0 else 1.0)
+	var ok := (not give.is_empty() or not take.is_empty()) and offer + credit >= ask - 0.0001
+	return {"offer": offer, "ask": ask, "credit": credit, "ratio": maxf(0.0, ratio), "ok": ok, "words": words_for(ratio)}
+
+
+static func words_for(ratio: float) -> String:
+	for w in data().get("balance_words", []):
+		if ratio >= float(w["at"]):
+			return str(w["text"])
+	return ""
+
+
+## How band `rec` feels about player pid, in words.
+static func standing_words(rec: Dictionary, pid: int) -> String:
+	var g := goodwill(rec, pid)
+	for w in cfg("goodwill").get("words", []):
+		if g >= float(w["at"]):
+			return str(w["text"])
+	return ""
+
+
+# --- records -------------------------------------------------------------------
+
+## The bands' records on the host (and mirrored on co-op clients).
+static func bands(a: GameAuthority) -> Dictionary:
+	if not a.settlements.has("bands"):
+		a.settlements["bands"] = {}
+	return a.settlements["bands"]
+
+
+## Band `sid`'s record, made from the seed the first time (host), or {}.
+static func record(a: GameAuthority, sid: String) -> Dictionary:
+	var b := bands(a)
+	if b.has(sid):
+		return b[sid]
+	var s := SettlementSites.site(a.world, sid)
+	if s.is_empty():
+		return {}
+	var rec := make_record(a.world.world_seed, sid)
+	b[sid] = rec
+	return rec
+
+
+## A new band from the seed: its people with names, roles and looks; no
+## goods until it first catches up.
+static func make_record(world_seed: int, sid: String) -> Dictionary:
+	var band := cfg("band")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([world_seed, sid, SALT])
+	var pr: Array = band.get("people", [3, 5])
+	var n := rng.randi_range(int(pr[0]), int(pr[1]))
+	var roles: Array = band.get("roles", ["hunter"])
+	var furs: Array = (band.get("wear", {}) as Dictionary).get("furs", ["wolf_hide"])
+	var people: Array = []
+	for i in n:
+		var role := "elder" if i == 0 and roles.has("elder") else str(roles[rng.randi() % roles.size()])
+		var body := "female" if rng.randf() < 0.5 else "male"
+		var look := {"skin": rng.randi_range(1, PlayerLook.SKIN_TONES.size() - 1), "hair": rng.randi() % PlayerLook.HAIR_COLOURS.size(),
+			"style": str(PlayerLook.STYLES[rng.randi() % 6]), "eyes": rng.randi() % PlayerLook.EYE_COLOURS.size(),
+			"beard": "none" if body == "female" else str(PlayerLook.BEARDS[rng.randi() % PlayerLook.BEARDS.size()]),
+			"height": rng.randi_range(1, 3), "build": str(PlayerLook.BUILDS[rng.randi() % PlayerLook.BUILDS.size()])}
+		people.append({"name": _name(rng), "role": role, "body": body, "look": look, "fur": str(furs[rng.randi() % furs.size()])})
+	return {"sid": sid, "name": "%s's band" % str(people[0]["name"]), "people": people, "stores": [], "season": -1, "goodwill": {}, "met": {}}
+
+
+static func _name(rng: RandomNumberGenerator) -> String:
+	var parts: Array = cfg("band").get("name_parts", [["Ar"], ["a"]])
+	var out := ""
+	for p in parts:
+		out += str((p as Array)[rng.randi() % (p as Array).size()])
+	return out
+
+
+## The season count since the world began (year * 4 + season).
+static func season_no(hours: float) -> int:
+	return (Calendar.year(hours) - 1) * 4 + Calendar.season_index(hours)
+
+
+## True once a player has smelted or cast copper (or carries some): bands
+## then have copper goods (traders passing through). Remembered for good.
+static func copper_known(a: GameAuthority) -> bool:
+	if bool(a.settlements.get("copper", false)):
+		return true
+	var band := cfg("band")
+	var keys: Array = band.get("copper_journal", [])
+	var carried: Array = band.get("copper_carried", [])
+	for pid in a.players:
+		for en in Journal.entries(a, pid):
+			for k in keys:
+				if str(en["k"]).begins_with(str(k)):
+					a.settlements["copper"] = true
+					return true
+		for pair in Inventory.stacks(a.inventory(pid)):
+			for k in carried:
+				if str(pair[1]["item"]).begins_with(str(k)):
+					a.settlements["copper"] = true
+					return true
+	return false
+
+
+## Bring band `rec` up to now (host): a new season since it was last looked
+## at brings that season's goods; what players brought it has been used or
+## traded on by then. True when it changed.
+static func catch_up(a: GameAuthority, rec: Dictionary) -> bool:
+	var sn := season_no(a.clock.hours)
+	if int(rec.get("season", -1)) == sn:
+		return false
+	rec["season"] = sn
+	rec["stores"] = season_goods(a.world.world_seed, str(rec["sid"]), sn, Calendar.season(a.clock.hours), copper_known(a))
+	return true
+
+
+## The goods a band holds at the start of season `sn` (from the seed).
+static func season_goods(world_seed: int, sid: String, sn: int, season: String, copper: bool) -> Array:
+	var band := cfg("band")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([world_seed, sid, sn, SALT + 1])
+	var list: Array = (band.get("goods", []) as Array).duplicate()
+	if copper:
+		list.append_array(band.get("copper_goods", []))
+	var out: Array = []
+	for g in list:
+		var gd: Dictionary = g
+		var roll := rng.randf()
+		var cr: Array = gd.get("count", [1, 1])
+		var n := rng.randi_range(int(cr[0]), int(cr[1]))
+		if roll >= float(gd.get("chance", 1.0)):
+			continue
+		if gd.has("seasons") and not (gd["seasons"] as Array).has(season):
+			continue
+		var st: Dictionary
+		if gd.has("material"):
+			st = Quality.make_stack(str(gd["item"]), n, [{"material": str(gd["material"]), "condition": "sound"}])
+		else:
+			st = Quality.make_stack(str(gd["item"]), n)
+		_store_add(out, st)
+	return out
+
+
+## Add a stack to a band's stores, merging with one of the same kind.
+static func _store_add(stores: Array, st: Dictionary) -> void:
+	for cur in stores:
+		if Inventory.same_kind(cur, st):
+			Inventory.merge_stack(cur, st, int(st["count"]))
+			return
+	stores.append(st)
+
+
+# --- trade ---------------------------------------------------------------------
+
+## The band a person entity belongs to.
+static func record_of_person(a: GameAuthority, e: Dictionary) -> Dictionary:
+	return bands(a).get(str(e.get("sid", "")), {})
+
+
+## E on one of a band's people (host): catch the band up and open the trade
+## window for this player.
+static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var rec := record(a, str(e.get("sid", "")))
+	if rec.is_empty():
+		return a._fail(pid, "")
+	catch_up(a, rec)
+	a.feedback.emit(pid, "%s, %s of %s. %s" % [str(e.get("name", "")), str(e.get("role", "")), str(rec["name"]), standing_words(rec, pid)])
+	return {"ok": true, "action": "open_trade", "id": id}
+
+
+## Player pid trades with person `id`'s band (host): `give` is [[inventory
+## address, count], ...] of theirs, `take` [[store index, count], ...] of the
+## band's. Refused unless the band finds it fair (with goodwill), everything
+## named is there, and what comes back fits in the player's inventory.
+static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array) -> Dictionary:
+	if not a.players.has(pid):
+		return {"ok": false}
+	var e := a.entities.get_entity(id)
+	if str(e.get("type", "")) != TYPE:
+		return a._fail(pid, "There is no one to trade with.")
+	var p_pos: Vector3 = a.players[pid]["pos"]
+	if p_pos.distance_to(e["pos"]) > float(cfg("people").get("reach_m", 3.5)) + 3.0:
+		return a._fail(pid, "Come closer to trade.")
+	var rec := record(a, str(e.get("sid", "")))
+	if rec.is_empty():
+		return a._fail(pid, "")
+	catch_up(a, rec)
+	var inv := a.inventory(pid)
+	var give_st: Array = []
+	var seen := {}
+	for g in give:
+		if not g is Array or (g as Array).size() != 2:
+			return a._fail(pid, "")
+		var addr := str(g[0])
+		var n := int(g[1])
+		var st = Inventory.get_slot(inv, addr)
+		if seen.has(addr) or st == null or n <= 0 or n > int(st["count"]) or not Inventory.area_of(addr) in TRADE_AREAS:
+			return a._fail(pid, "That is no longer in your hands.")
+		seen[addr] = true
+		if unit_worth(st) <= 0.0:
+			return a._fail(pid, "They have no use for %s." % ItemDefs.stack_name(st).to_lower())
+		give_st.append(Inventory.piece_of(st, n))
+	var stores: Array = rec["stores"]
+	var take_st: Array = []
+	var taken := {}
+	for t in take:
+		if not t is Array or (t as Array).size() != 2:
+			return a._fail(pid, "")
+		var i := int(t[0])
+		var n := int(t[1])
+		if taken.has(i) or i < 0 or i >= stores.size() or n <= 0 or n > int(stores[i]["count"]):
+			return a._fail(pid, "They no longer have that.")
+		taken[i] = true
+		take_st.append(Inventory.piece_of(stores[i], n))
+	var b := balance(rec, pid, give_st, take_st, a.clock.hours)
+	if not b["ok"]:
+		return a._fail(pid, str(b["words"]))
+	# What comes back must fit once what goes is gone (tried on a copy).
+	var trial: Dictionary = inv.duplicate(true)
+	for g in give:
+		Inventory.remove(trial, str(g[0]), int(g[1]))
+	for st in take_st:
+		if Inventory.add(trial, st.duplicate(true)) < int(st["count"]):
+			return a._fail(pid, "You have no room to carry that.")
+	for g in give:
+		Inventory.remove(inv, str(g[0]), int(g[1]))
+	for st in give_st:
+		_store_add(stores, st)
+	# Take from the highest index down, so the lower indices stay put.
+	var order: Array = take.duplicate()
+	order.sort_custom(func(x, y): return int(x[0]) > int(y[0]))
+	for t in order:
+		var i := int(t[0])
+		var piece := Inventory.piece_of(stores[i], int(t[1]))
+		Inventory.drop_front(stores[i], int(t[1]))
+		if int(stores[i]["count"]) <= 0:
+			stores.remove_at(i)
+		Inventory.add(inv, piece)
+	_goodwill_change(a, rec, pid, float(b["offer"]) - float(b["ask"]))
+	a.inventory_changed.emit(pid)
+	var said := "A gift: they are pleased." if take_st.is_empty() else ("Traded. " + str(b["words"]) if float(b["ratio"]) >= 1.25 else "Traded.")
+	a.feedback.emit(pid, said)
+	return {"ok": true, "action": "traded", "ratio": b["ratio"]}
+
+
+## Standing moves by `delta` hours for pid; every other player gets share of
+## it (Block, question 2266). Kept within [-cap, cap].
+static func _goodwill_change(a: GameAuthority, rec: Dictionary, pid: int, delta: float) -> void:
+	var gw := cfg("goodwill")
+	var cap := float(gw.get("cap", 40.0))
+	var share := float(gw.get("share", 0.25))
+	if not rec.has("goodwill"):
+		rec["goodwill"] = {}
+	var g: Dictionary = rec["goodwill"]
+	for other in a.players:
+		var d := delta if int(other) == pid else delta * share
+		g[str(other)] = clampf(float(g.get(str(other), 0.0)) + d, -cap, cap)
+
+
+# --- people near players --------------------------------------------------------
+
+## Once every check_s (host, from GameAuthority.tick): bands within spawn_m
+## of a player come out (their record caught up), bands everyone has left go
+## in, and each person drawn starts their next walk when the last is done.
+static func step(a: GameAuthority, delta: float) -> void:
+	var pc := cfg("people")
+	var acc := float(a.get_meta("settle_acc", 0.0)) + delta
+	if acc < float(pc.get("check_s", 1.0)):
+		a.set_meta("settle_acc", acc)
+		return
+	a.set_meta("settle_acc", 0.0)
+	var t0 := Time.get_ticks_usec()
+	var spawn_m := float(pc.get("spawn_m", 96.0))
+	var despawn_m := float(pc.get("despawn_m", 140.0))
+	var out := {}   # sid -> [person entities]
+	for e in a.entities.typed(TYPE):
+		var sid := str(e.get("sid", ""))
+		if not out.has(sid):
+			out[sid] = []
+		(out[sid] as Array).append(e)
+	for sid in out.keys():
+		var s := SettlementSites.site(a.world, sid)
+		if s.is_empty() or _nearest_player_m(a, s["pos"]) > despawn_m:
+			for e in out[sid]:
+				a.entities.remove(int(e["id"]))
+			out.erase(sid)
+	var drawn := 0
+	for sid in out:
+		drawn += (out[sid] as Array).size()
+	for s in SettlementSites.sites_of(a.world):
+		var sid := str(s["id"])
+		var near := _nearest_player(a, s["pos"], spawn_m)
+		if near < 0 or out.has(sid):
+			continue
+		var cc := Vector2i(floori((s["pos"] as Vector3).x) >> 4, floori((s["pos"] as Vector3).z) >> 4)
+		if not a.world.filled.has(cc):
+			continue   # its land isn't made yet: come out once it is
+		var rec := record(a, sid)
+		if rec.is_empty():
+			continue
+		catch_up(a, rec)
+		out[sid] = _come_out(a, s, rec, int(pc.get("max_near", 6)) - drawn)
+		drawn += (out[sid] as Array).size()
+		_greet(a, rec, near)
+	for sid in out:
+		var s := SettlementSites.site(a.world, sid)
+		for e in out[sid]:
+			_walk_on(a, s, e)
+	FrameTimes.add(FT_STEP, t0)
+
+
+static func _nearest_player_m(a: GameAuthority, p: Vector3) -> float:
+	var best := INF
+	for pid in a.players:
+		var q: Vector3 = a.players[pid]["pos"]
+		best = minf(best, Vector2(q.x - p.x, q.z - p.z).length())
+	return best
+
+
+## The nearest player within m of p, or -1.
+static func _nearest_player(a: GameAuthority, p: Vector3, m: float) -> int:
+	var best := -1
+	var bd := m
+	for pid in a.players:
+		var q: Vector3 = a.players[pid]["pos"]
+		var d := Vector2(q.x - p.x, q.z - p.z).length()
+		if d <= bd:
+			bd = d
+			best = int(pid)
+	return best
+
+
+## The first time a player comes near a band: a line saying who they are.
+static func _greet(a: GameAuthority, rec: Dictionary, pid: int) -> void:
+	if not rec.has("met"):
+		rec["met"] = {}
+	if (rec["met"] as Dictionary).has(str(pid)):
+		return
+	rec["met"][str(pid)] = true
+	a.feedback.emit(pid, "Smoke and voices: %s camps here. Press E by one of them to trade." % str(rec["name"]))
+
+
+## Draw up to `room` of band `rec`'s people at their work spots.
+static func _come_out(a: GameAuthority, s: Dictionary, rec: Dictionary, room: int) -> Array:
+	var out: Array = []
+	var spots := SettlementSites.work_spots(s)
+	var people: Array = rec["people"]
+	var cold := Calendar.season(a.clock.hours) in ["autumn", "winter"]
+	for i in mini(room, people.size()):
+		var pd: Dictionary = people[i]
+		var sp: Vector3 = spots[i % spots.size()]
+		var g = Animals.land_spot(a, sp.x, sp.z, (s["pos"] as Vector3).y)
+		var at: Vector3 = g if g != null else s["pos"]
+		var e := {"type": TYPE, "sid": str(s["id"]), "n": i, "name": str(pd["name"]), "role": str(pd["role"]),
+			"body": str(pd["body"]), "look": (pd["look"] as Dictionary).duplicate(), "worn": wear(pd, cold),
+			"pos": at, "to": at, "t0": a.clock.hours, "t1": a.clock.hours, "rest_h": a.clock.hours + _rest_h(a, i), "yaw": _face(at, s["pos"]),
+			"face": _face(at, s["pos"]), "fire": s["pos"]}
+		var id := a.entities.add(e)
+		out.append(a.entities.get_entity(id))
+	return out
+
+
+## What person `pd` wears (PlayerModel's worn form): hides all year, furs in the cold.
+static func wear(pd: Dictionary, cold: bool) -> Dictionary:
+	var w: Dictionary = cfg("band").get("wear", {})
+	var worn: Dictionary = (w.get("all", {}) as Dictionary).duplicate()
+	var mats: Dictionary = (w.get("mats", {}) as Dictionary).duplicate()
+	if cold:
+		for slot in (w.get("cold", {}) as Dictionary):
+			worn[slot] = w["cold"][slot]
+			mats[slot] = str(pd.get("fur", "wolf_hide"))
+	worn["mats"] = mats
+	return worn
+
+
+static func _rest_h(a: GameAuthority, salt: int) -> float:
+	var rs: Array = cfg("people").get("rest_s", [8.0, 24.0])
+	var f := WorldGenerator.hash3(salt, int(a.clock.hours * 60.0), 3, SALT)
+	return lerpf(float(rs[0]), float(rs[1]), f) * 24.0 / GameClock.REAL_SECONDS_PER_DAY
+
+
+static func _face(from: Vector3, to: Vector3) -> float:
+	var d := to - from
+	return atan2(d.x, d.z) if Vector2(d.x, d.z).length() > 0.05 else 0.0
+
+
+## Where person `e` stands at game hour h: on the way from "pos" to "to".
+static func pos_at(e: Dictionary, h: float) -> Vector3:
+	var from: Vector3 = e["pos"]
+	var to: Vector3 = e.get("to", from)
+	var t0 := float(e.get("t0", 0.0))
+	var t1 := float(e.get("t1", 0.0))
+	if t1 <= t0 + 0.000001:
+		return to
+	return from.lerp(to, clampf((h - t0) / (t1 - t0), 0.0, 1.0))
+
+
+## True while person `e` is walking at hour h.
+static func walking(e: Dictionary, h: float) -> bool:
+	return h < float(e.get("t1", 0.0)) and (e["pos"] as Vector3).distance_to(e.get("to", e["pos"])) > 0.05
+
+
+## A person who has rested long enough at a spot walks to another: one
+## entity change for the whole walk.
+static func _walk_on(a: GameAuthority, s: Dictionary, e: Dictionary) -> void:
+	var h := a.clock.hours
+	if h < float(e.get("t1", 0.0)):
+		return
+	if (e["pos"] as Vector3).distance_to(e.get("to", e["pos"])) > 0.05:
+		e["pos"] = e["to"]   # arrived: stands there now (its box and bucket follow)
+		e["yaw"] = float(e.get("face", e.get("yaw", 0.0)))
+		a.entities.changed(int(e["id"]))
+	if h < float(e.get("rest_h", 0.0)):
+		return
+	var spots := SettlementSites.work_spots(s)
+	var hod := fposmod(h, 24.0)
+	var night := hod >= NIGHT_FROM or hod < NIGHT_TO
+	var n := 2 if night else spots.size()   # at night they keep to the fire
+	var pick := int(WorldGenerator.hash3(int(e["id"]), int(h * 60.0), 5, SALT) * n) % n
+	var sp: Vector3 = spots[pick]
+	var j := WorldGenerator.hash3(int(e["id"]), int(h * 60.0), 6, SALT)
+	sp += Vector3(cos(j * TAU), 0, sin(j * TAU)) * 0.6
+	var from: Vector3 = e.get("to", e["pos"])
+	var g = Animals.land_spot(a, sp.x, sp.z, from.y)
+	if g == null:
+		e["rest_h"] = h + _rest_h(a, int(e["id"]))
+		return
+	var to: Vector3 = g
+	var dist := Vector2(to.x - from.x, to.z - from.z).length()
+	var walk_h := dist / maxf(0.1, float(cfg("people").get("walk_mps", 1.1))) * 24.0 / GameClock.REAL_SECONDS_PER_DAY
+	e["pos"] = from
+	e["to"] = to
+	e["t0"] = h
+	e["t1"] = h + walk_h
+	e["rest_h"] = h + walk_h + _rest_h(a, int(e["id"]))
+	e["yaw"] = _face(from, to)
+	e["face"] = _face(to, s["pos"])   # toward the fire once there
+	a.entities.changed(int(e["id"]))
+
+
+## The reach and aiming box of a person (as tall as a player): round where
+## they stand, or round the whole way while they walk ("pos" to "to").
+static func aabb_of(e: Dictionary) -> AABB:
+	var half := Vector3(0.35, 0.0, 0.35)
+	var size := Vector3(0.7, 1.8, 0.7)
+	var p: Vector3 = e["pos"]
+	var box := AABB(p - half, size)
+	var to: Vector3 = e.get("to", p)
+	if to.distance_to(p) > 0.05:
+		box = box.merge(AABB(to - half, size))
+	return box
+
+
+# --- save and co-op ------------------------------------------------------------
+
+static func to_save(a: GameAuthority) -> Dictionary:
+	return a.settlements.duplicate(true)
+
+
+static func from_save(a: GameAuthority, d: Variant) -> void:
+	a.settlements = (d as Dictionary).duplicate(true) if d is Dictionary else {}
+
+
+## Co-op client: the host's records (shared state "settlements").
+static func mirror(a: GameAuthority, d: Variant) -> void:
+	from_save(a, d)
+
+
+# --- registry ------------------------------------------------------------------
+
+static func system_hooks() -> Dictionary:
+	return {
+		"types": {TYPE: {
+			"aabb": aabb_of,
+			"interact": interact,
+			"hint": PeopleHints.fill,
+			"mesh": PeopleViews.mesh_for,
+			"spot": false,
+		}},
+		"views": [PeopleViews],
+	}
