@@ -9,7 +9,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) A granite dome as a region feature, like the volcanic fields: granite pushed up through the beds and the land raised into a rolling upland 10 to 15 m above its surroundings, with thin sandy soil and tors on top (recommended: real moors such as Dartmoor sit on a granite dome, and the tin comes from that granite).
       (b) Moor on any high conifer hill ground, with no new rock, and tin placed in its streams anyway.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (a) a granite dome as a region feature, like the volcanic fields.**
 2511. **Where does tin come from?**
       Options:
       (a) Thin veins in the dome's granite that the streams wear down: the black grains are found by panning and the sluice in the gravel below, the way copper is now; digging the veins themselves comes with deeper mining later (recommended).

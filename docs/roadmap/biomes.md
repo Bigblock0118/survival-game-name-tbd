@@ -10,6 +10,7 @@ Build only what Block or Kyle selects, after the questions it needs are answered
 
 - **The granite moor with tin in the streams is designed first** (decided by Block, 2026-12-23, question 2500 (a)); its design draft is below.
 - **Layout: climate biomes by latitude and wetness, local biomes by ground and water** (decided by Block, 2026-12-23, question 2501 (a)), as described under "How biomes could be laid out".
+- **The moor's ground is a granite dome, a region feature like the volcanic fields** (decided by Block, 2026-12-23, question 2510 (a)).
 - **The first 1024 m map keeps the biomes it has** (lowland forest, open plains, conifer hills); new biomes appear only beyond it (decided by Block, 2026-12-23, question 2502 (a)).
 
 ## What the world has now (main, 2026-12-23)
@@ -168,7 +169,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 
 A first sketch for Block to shape through questions 2510 to 2519; nothing here is decided beyond question 2500.
 
-- **The ground (question 2510):** a granite dome is a region feature like a volcanic field: `Geology` pushes granite up through the beds in a broad, ragged round area a few hundred metres across, and `WorldGenerator._column_data` raises the land over it into a rolling upland some 10 to 15 m above the land round it.
+- **The ground (decided by Block, question 2510 (a)):** a granite dome is a region feature like a volcanic field: `Geology` pushes granite up through the beds in a broad, ragged round area a few hundred metres across, and `WorldGenerator._column_data` raises the land over it into a rolling upland some 10 to 15 m above the land round it.
   Soil there is thin and sandy (one block, low nutrients, well drained), tors of bare granite blocks stand on the highest points, and boulders lie scattered on the slopes.
   None in the first map (question 2502); how many beyond it is question 2506.
 - **Water:** the dome's slopes are high ground, so the drainage basins' streams start on it and run off it; the streams' beds there are gravel and coarse sand.
@@ -185,5 +186,5 @@ A first sketch for Block to shape through questions 2510 to 2519; nothing here i
 
 ## Next step
 
-Block answers the moor's questions (2506, 2510 and 2511 on cards, 2026-12-23).
+Block answers the moor's questions (2506 and 2511 on cards, 2026-12-23; 2510 answered).
 Then the moor gets its art previews and a build branch; the shore types wait for Kyle's sea.
