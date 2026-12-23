@@ -26,6 +26,7 @@ var inv_panel: InventoryPanel
 var debug_menu: DebugMenu
 var craft_picker: CraftPicker   # what to make, by the crosshair (knapping and carving in the world)
 var woodpile_panel: WoodpilePanel   # E on a woodpile of mixed wood: pick what to take
+var trade_panel: TradePanel   # E on one of a band's people: the trade window (Settlements)
 var map_panel: MapPanel
 var guide_panel: GuidePanel
 var _guide_return_wp := -1   # workpiece to reopen when the guide closes
@@ -234,7 +235,7 @@ func _back_to_menu(notice: String) -> void:
 func _can_emote() -> bool:
 	if _menu_open or not player.input_enabled or Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
 		return false
-	for panel in [inv_panel, debug_menu, woodpile_panel, map_panel, guide_panel, coop_panel, craft_picker]:
+	for panel in [inv_panel, debug_menu, woodpile_panel, trade_panel, map_panel, guide_panel, coop_panel, craft_picker]:
 		if panel != null and panel.visible:
 			return false
 	return not bool(authority.vitals(local_pid).get("asleep", false))
@@ -313,7 +314,7 @@ func _on_net_joined(pid: int) -> void:
 	local_pid = pid
 	player.player_id = pid
 	remote_players.local_pid = pid
-	for panel in [inv_panel, debug_menu, woodpile_panel, map_panel, craft_picker]:
+	for panel in [inv_panel, debug_menu, woodpile_panel, trade_panel, map_panel, craft_picker]:
 		panel.set("pid", pid)
 	debug_menu.spawn.pid = pid
 	chat_box.pid = pid
@@ -356,6 +357,8 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 				_open_storage(int(res["id"]))
 			elif res.get("action", "") == "open_woodpile":
 				_open_woodpile(int(res["id"]))
+			elif res.get("action", "") == "open_trade":
+				_open_trade(int(res["id"]))
 			elif res.has("lie_at"):
 				player.lie_at(res["lie_at"])
 
@@ -615,7 +618,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				hud.bug_report.close()
 			elif guide_panel.visible:
 				_close_guide()
-			elif inv_panel.visible or debug_menu.visible or woodpile_panel.visible or map_panel.visible or coop_panel.visible:
+			elif inv_panel.visible or debug_menu.visible or woodpile_panel.visible or trade_panel.visible or map_panel.visible or coop_panel.visible:
 				_close_panels()
 			else:
 				_set_paused(not _menu_open)
@@ -819,7 +822,7 @@ func _guide_from_inventory(page: String) -> void:
 func _close_panels() -> void:
 	_guide_return_wp = -1
 	_guide_return_inv = false
-	for panel in [inv_panel, debug_menu, woodpile_panel, guide_panel, map_panel, coop_panel, craft_picker]:
+	for panel in [inv_panel, debug_menu, woodpile_panel, trade_panel, guide_panel, map_panel, coop_panel, craft_picker]:
 		if panel.visible:
 			panel.call("close")
 	if chat_box != null:
@@ -872,6 +875,17 @@ func _open_woodpile(id: int) -> void:
 	_close_panels()
 	woodpile_panel.open_on(id)
 	if woodpile_panel.visible:
+		player.input_enabled = false
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+## E on one of a band's people: the trade window (Settlements).
+func _open_trade(id: int) -> void:
+	if _menu_open:
+		return
+	_close_panels()
+	trade_panel.open_on(id)
+	if trade_panel.visible:
 		player.input_enabled = false
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 

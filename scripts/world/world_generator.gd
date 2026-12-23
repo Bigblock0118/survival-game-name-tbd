@@ -460,6 +460,8 @@ func run(threaded: bool, all_regions := true) -> void:
 	world.set_meta(Camps.META, [])
 	world.set_meta(CaveCamps.META, [])
 	OldSites.reset(world)
+	world.set_meta(SettlementSites.META, [])
+	world.set_meta(SettlementSites.LEAN_META, [])
 	_reset_network()
 	_place_noises = _noises()
 	_stats = {"terrain_ms": 0.0, "features_ms": (Time.get_ticks_usec() - t0) / 1000.0}
@@ -739,6 +741,13 @@ func _finish_job() -> Array:
 			(by_col[cc] as Array).append(e)
 	# Old work sites that teach a technique (Block, question 2212), after those.
 	for e in OldSites.place_region(self, r, _job["trees"]):
+		var p: Vector3 = e["pos"]
+		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
+		if by_col.has(cc):
+			(by_col[cc] as Array).append(e)
+	# Stone Age band camps (settlements, first test version; Block,
+	# 2026-12-23): their fire pits, after every other camp.
+	for e in SettlementSites.place_region(self, r, _job["trees"]):
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
