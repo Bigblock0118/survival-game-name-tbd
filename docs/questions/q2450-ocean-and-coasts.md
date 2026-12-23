@@ -22,6 +22,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2453. **How common is the sea, and how near the start?** Built as a first draft: about a sixth of the 2 km basins are sea, in groups several basins wide, never the start basin or the eight round it, and one basin two out from the start (2 to 5 km away, its direction from the seed) is always sea, so every world has a coast within a long walk.
       Options: (a) **keep it** (recommended, and tune after a playtest); (b) rarer seas, with the one near the start kept; (c) no sea promised near the start; (d) more sea, so the land is broken into large islands.
+      **Answered by Block (2026-12-23, on a card): (a), keep it, and tune after a playtest.**
 
 2454. **How salty is sea water?** Built as a first draft: a container filled from the sea holds the same liquid as a salt spring's brine but weaker (35 g of salt a litre against 80), so a pot of it leaves less than half the salt; it pickles in a brine jar as spring brine does.
       Options: (a) **keep it** (recommended: the coast is a sure source of salt, a spring a richer one); (b) the same strength as a spring; (c) sea water as a liquid of its own that can't go in a brine jar.
@@ -45,4 +46,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **filling, drinking, traps and floating items follow the tide next, shellfish beds on the bared flats with the shore biomes** (recommended); (b) leave it as it is; (c) move the water's blocks themselves with the tide (much heavier: every coastal chunk is rebuilt several times a day).
 2458. **How should mountains meet the sea?** Block's mountains (questions 3220 to 3224) say the sea stays as it is, and as merged the sea is laid over them: a range beside a sea comes down to the shore over the coast's 160 m, which can be steep.
   Options: keep that (sea cliffs where a range meets the water); or keep the mountains back from the shore the way they keep back from a river (`Mountains.gap`), so every coast stays gentle (suggested if steep coasts look wrong in play).
-  Open: needs Block or Kyle, and Block's agreement if it changes how his mountains rise.
+  **Answered by Block (2026-12-23, on a card): keep it as merged, with sea cliffs where a range meets the water.**

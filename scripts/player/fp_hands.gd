@@ -131,6 +131,24 @@ static func aim(hands: Node3D, side: String, to, hand = null) -> void:
 	mi.transform = Transform3D(Basis(x, y * (length / rest_len), x.cross(y)), a + y * length * 0.5)
 
 
+## Elbow and left-fist positions in pivot space, from the displayed
+## transforms (or the current grip's rest pose).
+static func points(hands: Node3D, rest := false) -> Dictionary:
+	var out := {}
+	if hands == null:
+		return out
+	for side in ["r", "l"]:
+		var arm := hands.get_node_or_null("arm_" + side) as Node3D
+		if arm == null:
+			continue
+		var half := float(arm.get_meta("len")) * 0.5
+		out["arm_" + side] = (arm.get_meta("wrist") as Vector3) + (arm.get_meta("rest_dir") as Vector3) * half * 2.0 if rest else arm.position + arm.basis.y * half
+	var left := hands.get_node_or_null("hand_l") as Node3D
+	if left != null:
+		out["hand_l"] = left.get_meta("rest") if rest else left.position
+	return out
+
+
 ## A fist: a box leaning with the shaft, and a thumb wrapped over the grip.
 static func _fist(parent: Node3D, at: Vector3, sz: Vector3, tilt: float, m: Material) -> void:
 	var rot := Vector3(deg_to_rad(tilt), 0, 0)   # radians, as PlayerModel._box takes
