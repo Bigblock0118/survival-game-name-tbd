@@ -43,7 +43,11 @@
 			"fox": {"print": "paw", "size_m": 0.34, "name": "Fox tracks"},
 			"goat": {"print": "hoof", "size_m": 0.4, "name": "Goat tracks"},
 			"sheep": {"print": "hoof", "size_m": 0.42, "name": "Sheep tracks"},
-			"wolf": {"print": "paw", "size_m": 0.55, "name": "Wolf tracks"}
+			"wolf": {"print": "paw", "size_m": 0.55, "name": "Wolf tracks"},
+			"eider": {"print": "web", "size_m": 0.42, "name": "Eider tracks"},
+			"gull": {"print": "web", "size_m": 0.4, "name": "Gull tracks"},
+			"puffin": {"print": "web", "size_m": 0.32, "name": "Puffin tracks"},
+			"aurochs": {"print": "ox", "size_m": 0.6, "name": "Aurochs tracks"}
 		}
 	},
 	"_stocks_about": "Game and fish stocks (Block, question 2210, 2026-12-22: game and fish both; WildStocks). The land is split into squares cell_m on a side; each square keeps a stock level per group (1 = full, 0 = hunted or fished out), only once something has been taken there. A kill by a player (strike, throw, shot, thrust, bleeding out), a catch taken from a trap, net or pit, a live animal taken from a box trap or pit and a wild young one grabbed take 'take' from its group's level (young ones young_mult of it). The level grows back toward full by itself, closing (1 - level) by about 63% every recover_days game days. Spawning near a player follows the level where the animal would appear: the species' max_near is scaled by it (none below empty_below) and a spawn goes ahead only on a roll under it; a trap's hourly catch chances are scaled by the level at the trap. Below few or scarce, the player's remarks (I) and the message when taking the catch say so (few_text, scarce_text). Species in no group (wolves, bears) are not counted.",
