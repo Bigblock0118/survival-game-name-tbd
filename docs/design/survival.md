@@ -5,6 +5,9 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 - Survival (M3): meters live per player in the authority and step in fixed game-minute steps; numbers live in `data/survival.json`.
   The tick catches a long jump up for `GameAuthority.SURVIVE_BUDGET_US` a frame (`PlayerSurvival.step_all(a, budget_us)`: a time skip's 48 hours is 2,880 steps, over a second in one frame; asked for by Kyle, 2026-12-20); `survive_now()` with no budget does it all at once (tests), and both end with the same meters.
   Fire and shelter warm players through `GameAuthority.warmth_sources`.
+  Stage-change messages explain the applicable recovery action, and one persistent HUD reminder shows what to do next, prioritising dangerous existing meter stages and the needs that prevent natural healing (`PlayerSurvival.recovery_tip`, `next_recovery`; Block, M6 clarity, 2026-12-23).
+  Full stomach and low energy advise waiting for digestion; ill health describes the active healing blockers without changing any rates.
+  The crafting quality explanation includes health only when the health stage actually applies its penalty (willow bark can ease it).
   Below the temperature you need you cool by `cool_per_c_hour` for each degree short; above it you warm back by `warm_per_hour` plus `warm_per_c_hour` for each degree over, up to `warm_max_per_hour` (Block, 2026-12-20: a fire's warmth felt too small), so a big fire close by brings you back faster.
   Water wets you in proportion to its depth where you stand (soaked at chest height).
   Standing in a lit fire burns you (`FireBurns`, see `docs/design/fire.md`): no healing while you burn, and a death at 0 health is "burns" (Kyle, 2026-12-20).

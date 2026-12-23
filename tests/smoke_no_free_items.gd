@@ -36,6 +36,7 @@ static func run(t, site: Vector3i) -> void:
 	_beams(t, a, site)
 	_roofs(t, a, site)
 	_workpiece(t, a, site)
+	_partial_recovery(t, a, site)
 	_kiln(t, a, site)
 	_drop_and_pick_up(t, a, site)
 	_move_and_split(t, a)
@@ -238,6 +239,7 @@ static func _beams(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(built == ROUNDS and fell == ROUNDS and more.is_empty() and a.count_item(1, "hewn_beam") == 5,
 		"a beam run built %d times and taken down, then %d times let fall, gives back its 5 timbers, no more (%d built, %d fell, %d back; %s)" % [
 			ROUNDS, ROUNDS, built, fell, a.count_item(1, "hewn_beam"), ", ".join(more)])
+	_partial_beam(t, a, site, start, pb, at)
 	_clear_site(t, a, site)
 	t._clear_inv()
 
@@ -430,3 +432,167 @@ static func _move_and_split(t, a: GameAuthority) -> void:
 		"moving, splitting, merging and shift-clicking stacks %d times keeps 30 sticks and 40 dirt (%d, %d; %s)" % [
 			ROUNDS, a.count_item(1, "stick"), a.count_item(1, "dirt"), ", ".join(more)])
 	t._clear_inv()
+
+
+## A beam run records multiple timbers in a single stack. Dismantling when
+## just one fits must drop precisely the rest, not delete them.
+static func _partial_beam(t, a: GameAuthority, site: Vector3i, start: Vector3i, pb: Vector3i, at: Vector3) -> void:
+	t._clear_inv()
+	var inv := a.inventory(1)
+	var saved_back = inv["back"][0]
+	var belt_idx := Inventory.WORN_SLOTS.find("belt")
+	var saved_belt = inv["worn"][belt_idx]
+	inv["back"][0] = null
+	inv["worn"][belt_idx] = null
+	var lim := Inventory.stack_limit("hewn_beam")
+	a.give_stack(1, t._beam_stack("hewn_beam", lim, "oak", "seasoned"))
+	t.tick(5000)
+	var built: Dictionary = t._run_to("hewn_beam", start, "high", "", t._side_target(pb, Vector3i(-1, 0, 0), 0.5))
+	var id := int(built.get("beam", -1))
+	var rec: Dictionary = a.beams.get(id, {})
+	t.check(built.get("ok", false) and not rec.is_empty() and int(rec["stacks"][0]["count"]) > 1, "partial recovery fixture builds a run from a multi-timber stack")
+	if not rec.is_empty():
+		var count := int(rec["stacks"][0]["count"])
+		var bar: Array = inv["hotbar"]
+		_fill_recovery_bar(bar)
+		bar[0] = t._beam_stack("hewn_beam", lim - 1, "oak", "seasoned")
+		var before := int(ledger(a, at).get("hewn_beam", 0))
+		a.players[1]["last_swing"] = -100000
+		var r := a.request_swing(1, {"kind": "voxel", "micro": (start + Vector3i(1, 0, 0)) * 2, "normal": Vector3i(0, 0, 1)})
+		var drop := a.entities.get_entity(int(r.get("item_entity", -1)))
+		t.check(r.get("ok", false) and not a.beams.has(id) and a.count_item(1, "hewn_beam") == lim, "dismantling a beam run fills the one available timber space")
+		t.check(int(ledger(a, at).get("hewn_beam", 0)) == before + count and int(drop.get("count", 0)) == count - 1,
+			"all remaining timbers fall at the dismantled run instead of vanishing")
+	t._clear_inv()
+	inv["back"][0] = saved_back
+	inv["worn"][belt_idx] = saved_belt
+
+
+## Isolated players exercise the host's real workpiece and storage requests.
+static func _partial_recovery(t, a: GameAuthority, site: Vector3i) -> void:
+	var pid := 7205
+	var at := Vector3(site) + Vector3(0.5, 1.0, 0.5)
+	a.add_player(pid, at + Vector3(0, 0, -1.0))
+	var bar: Array = a.inventory(pid)["hotbar"]
+	var lim := Inventory.stack_limit("stick")
+	var hazel := Quality.make_stack("stick", 1, [{"material": "hazel", "condition": "seasoned"}])
+	var birch := Quality.make_stack("stick", 1, [{"material": "birch", "condition": "seasoned"}])
+	Bundles.apply(birch, {"birch/seasoned": 1, "oak/seasoned": 2})
+	# The saved form of the first completed stage of a drying rack.
+	var wp := Crafting.make_workpiece(hazel, at, "ground")
+	wp["recipe"] = "drying_rack"
+	wp["stage"] = 1
+	wp["taken"] = {"stick": [birch]}
+	var wid := a.entities.add(wp, true)
+	_fill_recovery_bar(bar)
+	bar[0] = Quality.make_stack("stick", lim - 2, [{"material": "hazel", "condition": "seasoned"}])
+	var ids := a.entities.entities.keys()
+	var r := a.request_craft_take_back(pid, wid)
+	t.check(r.get("ok", false) and a.entities.get_entity(wid).is_empty()
+		and Bundles.kinds(bar[0]) == {"hazel/seasoned": lim - 1, "birch/seasoned": 1},
+		"abandoning a partly made rack returns the stock and first stick with their exact kinds")
+	var dropped := {}
+	for id in a.entities.items_near(at, 2.0):
+		if not ids.has(id):
+			dropped = a.entities.get_entity(id)
+			a.entities.remove(id)
+	t.check(not dropped.is_empty() and Bundles.kinds(dropped) == {"oak/seasoned": 2},
+		"the two sticks that did not fit are dropped with their original wood")
+
+	# A rack with two pieces of bark: a full inventory never loses the bark
+	# or the rack, and partially taking it up keeps the other piece hanging.
+	_fill_recovery_bar(bar)
+	var rack := {"type": "rack", "pos": at, "rack": Quality.make_stack("drying_rack"),
+		"stacks": [Quality.make_stack("birch_bark", 2)]}
+	var rid := a.entities.add(rack, true)
+	var target := {"kind": "entity", "id": rid}
+	r = a.request_take_up(pid, target)
+	t.check(not r.get("ok", true) and DryingRacks.piece_count(rack) == 2, "a full inventory cannot lose bark from the drying rack")
+	var bark_limit := Inventory.stack_limit("birch_bark")
+	bar[0] = Quality.make_stack("birch_bark", bark_limit - 1)
+	r = a.request_take_up(pid, target)
+	t.check(r.get("ok", false) and r.get("partial", false) and DryingRacks.piece_count(rack) == 1
+		and a.count_item(pid, "birch_bark") == bark_limit, "hold E leaves the remaining bark hanging when only one fits")
+	bar.fill(null)
+	r = a.request_take_up(pid, target)
+	t.check(r.get("ok", false) and a.entities.get_entity(rid).is_empty() and a.count_item(pid, "birch_bark") == 1
+		and a.count_item(pid, "drying_rack") == 1, "retry recovers the remaining bark and the rack")
+	a.entities.remove(rid)
+
+	# Both boiling paths must refuse full pickup before other interactions;
+	# a partial pickup preserves the contents and reports why they remain.
+	for pot in [false, true]:
+		_fill_recovery_bar(bar)
+		var food := [{"item": "fish_boiled", "boiled": true, "done_h": 1.0},
+			{"item": "fish_boiled", "boiled": true, "done_h": 1.0}]
+		var vessel := {"type": "vessel", "pos": at, "stack": Quality.make_stack("bark_tub"), "food": food, "stones": []}
+		if pot:
+			vessel = Fires.make_fire(at)
+			vessel["pot"] = {"stack": Quality.make_stack("clay_pot"), "food": food}
+		var vid := a.entities.add(vessel, true)
+		target = {"kind": "entity", "id": vid}
+		var before := vessel.duplicate(true)
+		r = a.request_interact(pid, target)
+		t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("No room") and vessel == before,
+			"full inventory leaves the cooked food intact in the %s and explains why" % ("pot" if pot else "tub"))
+		var fish_lim := Inventory.stack_limit("fish_boiled")
+		bar[0] = Quality.make_stack("fish_boiled", fish_lim - 1)
+		r = a.request_interact(pid, target)
+		t.check(r.get("action") == "take_boiled" and int(r.get("count", 0)) == 1 and food.size() == 1
+			and a.count_item(pid, "fish_boiled") == fish_lim, "partial collection transfers just one cooked portion")
+		bar.fill(null)
+		r = a.request_interact(pid, target)
+		t.check(r.get("action") == "take_boiled" and food.is_empty() and a.count_item(pid, "fish_boiled") == 1, "retry recovers the final portion")
+		r = a.request_interact(pid, target)
+		t.check(r.get("ok", false) and a.count_item(pid, "clay_pot" if pot else "bark_tub") == 1, "empty cooking vessel can be recovered")
+		a.entities.remove(vid)
+	a.players.erase(pid)
+	_broken_tool_recovery(t, a, site)
+
+
+## A light knife fits a bark pouch, but the surviving stick does not. A
+## tool can wear there during assembly without either hand becoming free.
+static func _broken_tool_recovery(t, a: GameAuthority, site: Vector3i) -> void:
+	var pid := 7206
+	var at := Vector3(site) + Vector3(0.5, 1.0, 0.5)
+	a.add_player(pid, at)
+	var inv := a.inventory(pid)
+	var bar: Array = inv["hotbar"]
+	for i in bar.size():
+		bar[i] = Quality.make_stack("dirt", 1)
+	bar[0] = Quality.make_stack("stone_axe_head")
+	bar[1] = Quality.make_stack("cordage")
+	inv["offhand"][0] = Quality.make_stack("haft")
+	inv["worn"][Inventory.WORN_SLOTS.find("belt")] = Quality.make_stack("leather_belt")
+	var knife := Quality.make_stack("stone_knife")
+	knife["dur"] = 1
+	var expected := {}
+	# Pick a deterministic surviving-handle roll, without changing the world clock.
+	for i in 20:
+		knife["q"] = 30.0 + float(i)
+		expected = Salvage.broken_tool(a, knife)
+		if not expected.is_empty():
+			break
+	var pouch := Quality.make_stack("bark_pouch")
+	pouch["contents"] = [knife, null]
+	Belt.hangs(inv)[0] = pouch
+	t.check(not expected.is_empty() and Inventory.refuse(inv, "pouch:0", knife) == ""
+		and Inventory.refuse(inv, "pouch:0", expected) != "",
+		"the worn knife fits the pouch, but its surviving handle cannot")
+	var ids := a.entities.entities.keys()
+	var r := a.request_hand_work(pid)
+	t.check(r.get("ok", false) and r.get("broke", "") == "stone_knife" and Inventory.get_slot(inv, "pouch:0") == null
+		and a.count_item(pid, "stone_axe_head") == 1 and a.count_item(pid, "cordage") == 1 and inv["offhand"][0] != null,
+		"hand assembly wears the pouch knife without consuming unfinished axe parts")
+	var found := {}
+	for id in a.entities.items_near(at, 2.0):
+		if not ids.has(id):
+			found = GameAuthority.entity_stack(a.entities.get_entity(id))
+			a.entities.remove(id)
+	t.check(not found.is_empty() and found == expected, "the surviving handle falls nearby instead of vanishing")
+	a.players.erase(pid)
+
+
+static func _fill_recovery_bar(bar: Array) -> void:
+	for i in bar.size():
+		bar[i] = Quality.make_stack("chert_flake", Inventory.stack_limit("chert_flake"))
