@@ -288,7 +288,8 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
       The game can know the winter ahead because the weather is noise from the world seed (`Weather.at`), so the coming winter's snowfall at the nest's latitude can be summed ahead at a coarse step when the bees pick their spot.
       **Decided (Kyle, 2026-12-23):** the bees move when a colony swarms in late spring, and the swarm's new hollow already reflects the winter ahead (question 3010); nests stay within reach, about 0.8 m up for a light winter to 2 m for a deep one, so Block's answer to question 1040 stands (question 3011).
       **Decided (Kyle, 2026-12-23):** the sign is usually right: nest height follows the real coming snowfall with some scatter, so one nest can mislead but several agree (question 3012); kept hives show it too, sealing their entrance narrower with propolis before a deep winter, shown by the hive's look and the inspect text (question 3013).
-      Open: question 3014 (`docs/questions/q3010-bee-snow-forecast.md`).
+      **Decided (Kyle, 2026-12-23):** the field guide's bee page tells the lore ("bees that nest high expect deep snow") and the player judges the height themselves; the inspect text doesn't name the forecast (question 3014).
+      All of questions 3010 to 3014 are answered (`docs/questions/q3010-bee-snow-forecast.md`); next step: build it.
 - **Birch sap and syrup (asked for by Block, 2026-12-17: "sap and birch syrup"; first draft built, `SapTaps`, `SapViews`).** Birch sap tapping is a recorded northern European practice (the Sami, Finns and Balts drank it every spring), and birch bark containers and spouts need nothing past Stone Age tools.
   **Built:** a **sap spout** is carved from a stick (cut, split, hollow a channel, taper the end).
   Right-click it onto a standing birch with an awl, sharp flake or knife carried: it bores the bark and drives the spout in (the tree keeps `tap`, saved with it).
