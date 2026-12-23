@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://2cphljmd202t"
+path="res://.godot/imported/surface_coat_flounder.png-3e1c94c576daf2d49ee6a179a5122fe8.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_flounder.png"
+dest_files=["res://.godot/imported/surface_coat_flounder.png-3e1c94c576daf2d49ee6a179a5122fe8.image"]
+
+[params]
+

@@ -1122,6 +1122,21 @@
 					]
 				},
 				{
+					"id": "sea_life",
+					"title": "Sea life",
+					"text": [
+						"The sea feeds those who know where to look. Its fish are not the lake's: cod, herring and flounder live only out in the salt water, and trout, pike and perch only inland; eels go between the two.",
+						"[b]Cod[/b] are big, heavy fish in the deeper water, a meal for several from one fish. Take them with a baited hook and line (see {entry:traps|traps and fishing}) or a {item:leister|fish spear}. Dried, a cod keeps through the winter.",
+						"[b]Herring[/b] swim in schools of a dozen or more, turning together and scattering together when one is struck. A {item:fishing_net} set at sea fills with them; each is small, but they come many at a time.",
+						"[b]Flounder[/b] lie flat on the sandy bed, mottled like the sand, both eyes on the upper side. Wade the shallows with a fish spear and look down.",
+						"[b]Crabs and lobster.[/b] Small shore crabs hide under the weed at the water's edge: reach in with E for {item:crab_raw|a few}. The big edible crab and the lobster walk the sea bed further out, and a lobster is a rare find. Spear one, or set a {item:fish_trap|basket trap} in the sea and come back for what crawls in. Cook or boil all of them: raw shellfish can make you ill.",
+						"[b]Seaweed.[/b] {item:dulse} is a red weed on gravel out in the sea, chewy and salty, eaten raw or dried. {item:sea_lettuce} is a thin green sheet on the sandy shallows. {item:kelp} stands in tall brown beds on the gravel further out: little food on its own, better in the pot or dried. All of them give greens.",
+						"[b]Through the year.[/b] Seaweed has its seasons like the plants on land. Young weed is too small to take. In winter kelp, dulse and sea lettuce die back to a worn scrap and give little; eelgrass browns and flowers with pale spikes in summer; bladderwrack swells yellow at its tips in spring.",
+						"[b]Weed that isn't food.[/b] {item:eelgrass} grows in meadows on sandy shallows; its long dry ribbons make bedding and thatch like straw ({recipe:eelgrass_bedding}, {recipe:thatch_bundle_eelgrass}). {item:bladderwrack} covers the stones at the sea's edge. Worked into a tilled plot, bladderwrack and kelp feed the soil (see {entry:composting|compost and manure}), and both rot down on the compost.",
+						"Take too much from one stretch of coast and it thins out like any fishing water, and grows back if you leave it be (see {entry:game_stocks|game and fish stocks})."
+					]
+				},
+				{
 					"id": "painting",
 					"title": "Pigments and painting",
 					"text": [
@@ -1522,6 +1537,19 @@
 		"beetle_grubs_roasted": "Cook {item:beetle_grubs} on a {entry:fire|fire}.",
 		"bird_egg_roasted": "Cook {item:bird_egg} on a {entry:fire|fire}.",
 		"bird_egg_boiled": "Boil {item:bird_egg} in a bark pot (see {entry:boiling|boiling}).",
+		"crab_raw": "Shore crabs hide under the weed at the sea's edge: reach in with E. An edible crab, speared on the sea bed or caught in a basket trap set in the sea, cracks open for more. Roast or boil them: raw shellfish can make you ill.",
+		"crab_cooked": "Roast raw crab by a fire.",
+		"crab_boiled": "Boil raw crab in water.",
+		"lobster_raw": "Crack open a lobster: they walk the sea bed further out, rare, speared or caught in a basket trap set in the sea.",
+		"lobster_cooked": "Roast raw lobster by a fire.",
+		"lobster_boiled": "Boil raw lobster in water.",
+		"dulse": "A red seaweed on gravel out in the sea: pick it with E.",
+		"dulse_dried": "Dry dulse on a drying rack.",
+		"sea_lettuce": "A thin green seaweed on the sandy sea shallows: pick it with E.",
+		"kelp": "Tall brown weed in beds on the gravel out in the sea: cut it with E.",
+		"kelp_dried": "Dry kelp on a drying rack.",
+		"eelgrass": "Meadows of it grow on the sandy sea shallows: pull it with E.",
+		"bladderwrack": "The brown wrack on the stones at the sea's edge: pull it with E.",
 		"crayfish_raw": "Crayfish hide under stones in the shallows where cattails grow (water about a block deep). Reach in with E. Roast or boil them: raw shellfish can make you ill.",
 		"mussels_raw": "Mussel beds lie in the shallows of streams, the river and ponds. Reach in with E for a handful and an empty shell. Cook or boil them before eating.",
 		"mussel_shell": "Empty shells lie in every mussel bed. A shell scrapes resin and peels bark, slower than a flake, and scoops ash from a fire pit.",
