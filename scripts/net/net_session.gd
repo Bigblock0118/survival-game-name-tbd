@@ -140,7 +140,7 @@ func host(port := DEFAULT_PORT, host_name := "Host", open_port := false) -> Erro
 	return OK
 
 
-## An address typed with its port (`81.2.69.160:7777`) joins on that port
+## An address typed with its port (`203.0.113.5:7777`) joins on that port
 ## (Block, question 2082); an empty one asks for the host's address.
 func join(address: String, port := DEFAULT_PORT, p_name := "Player") -> Error:
 	if online():

@@ -35,7 +35,7 @@ static func kind(address: String) -> String:
 
 
 ## [address, port] from what was typed in the Host address box (Block,
-## question 2082): `81.2.69.160:7777`, `host.example:7800` and `[::1]:7777`
+## question 2082): `203.0.113.5:7777`, `host.example:7800` and `[::1]:7777`
 ## give their port; a bare address, a bare IPv6 address or a port that is
 ## not a number from 1 to 65535 keep `port` and the text as typed.
 static func split_address(typed: String, port: int) -> Array:
