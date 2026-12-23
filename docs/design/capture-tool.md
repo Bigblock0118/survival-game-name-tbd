@@ -1,6 +1,6 @@
 # Capture tool for trailer shots
 
-A developer tool, not part of the game, that films smooth camera shots of the real game for trailers and short clips (asked for by Block, 2026-12-23: "Auto-capture tool on your PC", after the promotion research; first draft on branch `claude/project-thread-aj2uqt`).
+A developer tool, not part of the game, that films smooth camera shots of the real game for trailers and short clips (asked for by Block, 2026-12-23: "Auto-capture tool on your PC", after the promotion research; first draft on branch `claude/project-thread-aj2uqt`, pull request 614).
 It lives in `tests/capture/` because Godot can't load scripts under `tools/` (its `.gdignore`), and `tests/` is left out of the Windows export like `tools/`.
 
 ## What it does

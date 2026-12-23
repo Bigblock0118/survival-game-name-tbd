@@ -9,6 +9,6 @@ Part of the plan in [ROADMAP.md](../../ROADMAP.md).
 
 ## Status
 
-- First draft on branch `claude/project-thread-aj2uqt`: `tests/capture/capture_shots.gd`, its shot list and its smoke check; design in [capture tool](../design/capture-tool.md).
+- First draft on branch `claude/project-thread-aj2uqt` (pull request 614): `tests/capture/capture_shots.gd`, its shot list and its smoke check; design in [capture tool](../design/capture-tool.md).
 - Next step: run a first batch on Block's PC with Movie Maker (16:9 and vertical), cut the batch into clips, and adjust the shot list from what Block likes.
 - Later, if wanted: shots that stage actions (a strike placed on cue, a tree felled on cue), and a capture key inside the game; both are new scope and wait for Block or Kyle.
