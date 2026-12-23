@@ -12,6 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2231. **Are the numbers right?** Built: a deer takes 0.2 of a square's deer stock, a boar 0.25, a wild goat or sheep 0.15, a hare or grouse 0.1, a duck or goose 0.1, a fox, badger or beaver 0.3 and a fish 0.05; the gap to full closes by about two thirds in 6 days (small game), 8 (fish, waterfowl), 12 (boar), 14 (deer, goats and sheep) or 20 (furbearers).
       A fishing net left in one stream settles at about a fifth of the fish, a basket trap at about a third.
       Options: (a) **keep these and tune after a playtest** (recommended); (b) recover faster (about a week for everything); (c) take less per animal.
+      **Answered by Block (2026-12-23): (a), keep these and tune after a playtest.** Built as the first draft already is.
 
 2232. **Should a fox's or wolf's kill thin the stock too?** Built: only what players take counts, so predators keep the numbers they had.
       Options: (a) **only players' takes** (recommended, built: predators are part of the land's own balance); (b) predators' kills count as well, so wolves about make deer scarcer.
