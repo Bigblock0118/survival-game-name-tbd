@@ -5,7 +5,7 @@ Moved here from the "Open questions" section of `ROADMAP.md` on 2026-12-18 (aske
 Raised by building Block's 2026-12-18 liquids, sap, paint and weir answers (branch `claude/project-thread-izmrp6`):
 
 450. **Broth keeping:** answered by Block (2026-12-18): **(b), broth sours after a game day or two unless boiled again,** like food.
-     First draft on branch `codex/food-preservation` (pull request 600): broth age follows the existing temperature-based keeping pass; boiling again before it goes off resets the age.
+     First draft on main (pull request 600): broth age follows the existing temperature-based keeping pass; boiling again before it goes off resets the age.
 451. **Rendered fat setting:** answered by Block (2026-12-18): **(b), it sets back into tallow pieces once cool, unless kept warm by a fire.** Not built yet: rendered fat still stays liquid in its container (needs code).
 452. **Seeing tints:** answered by Block (2026-12-18): **yes, draw tints** on worn clothing and held tools (and hides), on the restyled player model, not only in the name.
      Not built yet (needs code).

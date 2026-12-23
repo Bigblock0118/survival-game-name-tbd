@@ -1,6 +1,6 @@
 # Broth keeping, salted cheese and liquid conservation (Block, Q450, Q2052)
 
-First draft on branch `codex/food-preservation` (pull request 600); next review and the Stone Age playtest.
+First draft on main (pull request 600); next and the Stone Age playtest.
 Block asked Codex to keep developing approved systems while the playtest waits (2026-12-23).
 
 - Broth uses the existing temperature-based liquid aging pass: 48 game hours at the 10 °C spoilage reference, faster warm, slower cool.

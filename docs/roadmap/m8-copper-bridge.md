@@ -186,7 +186,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - **First draft on main (pull request 449, branch `claude/project-thread-4lwzjr`):** all of the above (`docs/design/salt.md`).
     Block approved the salt crust and salt icon previews (2026-12-22), and the pull request merged.
     Question 2014 answered (Block, 2026-12-23): the crust gives a little salt before pottery.
-    First draft on branch `codex/primitive-salt` (pull request 604): scrape the crust with a flake or knife, with one portion per spring per game day; targeted smoke and boot tests pass; next step full CI and review.
+    First draft on main (pull request 604): scrape the crust with a flake or knife, with one portion per spring per game day; next step the playtest.
     See the remaining questions in `docs/questions/q2010-salt.md`.
 - **Casting moulds:** casting comes first, but no mould is planned.
   Open moulds carved in sandstone, then clay moulds fired in the pit; the mould's quality feeds the cast head's quality (both games cast into fired clay moulds).
@@ -200,7 +200,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - **Built (first draft, branch `claude/project-thread-1kuph0`; picked by Block, 2026-12-22):** built brick by brick round a cold fire pit, which stays its firebox (decided by Block, question 2030): 12 fireclay bricks and 2 fireclay to seal it.
     Its chamber holds 10 pots or lumps of limestone; pots fire hotter and crack about a third as often as in a pit, and limestone burns into quicklime in a hot fire.
     Design in `docs/design/kiln-and-lime.md`; questions 2034 to 2037 (`docs/questions/q2030-kiln-and-lime.md`) answered by Block (2026-12-22, on cards): quicklime stays as built, the first-draft numbers and 8 bricks a block stay until a playtest.
-    Limewash is also to go onto clay-packed dry stone and cob cells (decided by Block, 2026-12-22, question 2036; first draft on branch `codex/limewash-walls`, next step smoke tests and review).
+    Limewash is also to go onto clay-packed dry stone and cob cells (decided by Block, 2026-12-22, question 2036; first draft on main (pull request 606)).
     Block OK'd the art previews (2026-12-22); next: review.
 - **Lime:** limestone burned in the kiln into quicklime, for lime plaster, limewash and dehairing hides (TerraFirmaCraft's limewater).
   - **Built (first draft, same branch):** quicklime slakes in water into lime putty, which makes lime mortar, lime plaster and limewash.

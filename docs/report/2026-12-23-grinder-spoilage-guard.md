@@ -1,6 +1,6 @@
 # Mortars and mills: keep spoiled stock recoverable (Block)
 
-First draft in [PR #609](https://github.com/Bigblock0118/survival-game-name-tbd/pull/609) on branch `codex/grinder-spoilage-guard` (Block, 2026-12-23 material-loss audit).
+First draft on main (pull request 609; Block, 2026-12-23 material-loss audit).
 The existing curing pass can turn food in a loaded mill or mortar into rotten food with no grinding recipe.
 Previously both grinders could attempt to look up a missing `grinds_into` key after decrementing the input count.
 The powered mill now stops grinding a non-grindable load without spending stock or work; the hand mortar refuses before accepting the swing or wearing the hammerstone.

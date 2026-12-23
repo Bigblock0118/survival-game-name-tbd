@@ -293,7 +293,7 @@ Rain comes with weather.)
     Following Block's list of what flour and meal are for, cattail flour and acorn meal bake into flatbread on a fire and boil into gruel.
     Mixing dough with water waits for bowls.
     Grinding counts, times and food values are first-draft choices, open to change.
-    First draft on branch `codex/grinder-spoilage-guard` (Block, 2026-12-23 material-loss audit): refuse grinding fully rotten stock, leave it available to recover, and avoid wearing the tool; 366 focused checks passed; next automated boot and review.
+    First draft on main (pull request 609; Block, 2026-12-23 material-loss audit): refuse grinding fully rotten stock, leave it available to recover, and avoid wearing the tool; next the playtest.
   - **Built (first draft):** wild plants are data in `data/plants.json` ("species": name, where it grows, density, regrow days, what E gives), so more species plug in as entries.
     Ramps grow in the damp valley among the nettles (3 per patch), dandelions in the open meadows (3 greens), and nettle patches now give 2 nettle tops with their 4 stalks.
     Raw nettle tops sting and must be boiled (new item key `eat_refuse`).
@@ -515,7 +515,7 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
   Built on its own branch (`Juicing`; `docs/design/juicing.md`; report `docs/report/2026-12-21-juicing.md`); open questions 1496 to 1499 (`docs/questions/q1495-juicing.md`).
 - **Juice press (asked for by Block, 2026-12-21: "a mechanical juice press, not with water wheel or windmill just a screw press style that you turn the crank on"; Block chose after copper tools, question 1500):** a hand-cranked screw press that squeezes berry mash into its trough, giving more juice than a cloth.
   Built on the juicing branch (`JuicePress`, `PressVoxels`); open questions 1501 to 1503 (`docs/questions/q1500-juice-press.md`); Block approved the press and juicing art (2026-12-21: "That will work"), with the bark pail made darker at his ask; the press shows its icon's browns once the shared placed-piece colour fix lands.
-  First draft on branch `codex/juice-press-conservation` (Block, 2026-12-23 material-loss audit): refuse a pressing that cannot fit or would overwrite a different liquid, keep interrupted work and recover only the unpressed stock that does not already fit in the player's inventory; focused smoke passed (275 checks), next boot test and review.
+  First draft on main (pull request 608; Block, 2026-12-23 material-loss audit): refuse a pressing that cannot fit or would overwrite a different liquid, keep interrupted work and recover only the unpressed stock that does not already fit in the player's inventory; next the playtest.
 - **Oil seeds in the press (decided by Block, 2026-12-21: question 1501 (c), the press also squeezes apples and other fruit when they come, and oil seeds: flax into linseed oil, beech nuts):**
   Built on branch `claude/linseed-press`, stacked on the flax branch (`Juicing.takes`/`pressable`, `JuicePress`; `docs/design/juicing.md`): flax seed pressed in threes into linseed oil and a seed cake, the oil burning in a set-down lamp like rendered fat.
   Not built: apples and cider (no fruit trees yet; the press takes any item with `strains_into`), beech nuts (no beech trees yet), oil as a paint binder or wood finish.

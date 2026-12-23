@@ -1,6 +1,6 @@
 # Juice press: keep output and interrupted processing stock (Block)
 
-First draft in [PR #608](https://github.com/Bigblock0118/survival-game-name-tbd/pull/608) on branch `codex/juice-press-conservation` (Block, 2026-12-23, material-loss audit).
+First draft on main (pull request 608; Block, 2026-12-23, material-loss audit).
 Before turning the crank, check that the full liquid output fits and that the existing liquid still matches the recipe; juice can have become wine while mash waits.
 A refusal keeps the basket, crank work, pulp, liquid amount, type and age unchanged.
 After drawing off the existing liquid, the pressing resumes without lost work, and a pressing that fits exactly is still allowed.

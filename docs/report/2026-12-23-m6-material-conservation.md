@@ -1,6 +1,6 @@
 # M6 material conservation follow-up (Block, 2026-12-23)
 
-First draft on `codex/m6-material-conservation`; not on main.
+First draft on main (pull request 597).
 
 Audit findings and fixes:
 - Kindling shaving read a bundle's front stick but reduced only the count of the source pile; that could change the recorded species of the remaining sticks. Consume that exact front unit with Inventory.drop_front.

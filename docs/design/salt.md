@@ -48,7 +48,7 @@ When a branch changes this system, it updates this file in the same pull request
 
 - `Salting` (`scripts/gameplay/salting.gd`; numbers in `data/survival.json` spoilage "salting"): salt in hand, right-clicked at nothing, rubs into the first stack that takes it, the off-hand first and then every other slot (the same pattern as `WoodFinish`).
 - Raw meat and fish (`food_items`) take `food_g_per_kg` grams of salt for each kilogram of the stack; a fresh hide or pelt (anything whose `spoil.rots_into` is in `hides_rot_into`) takes `hide_g_per_kg`.
-  On branch `codex/food-preservation` young cheese also takes salt by the existing food rate (Block, Q2052), as a prerequisite for hardening but without extending its approved keeping times or changing the brine jar recipe.
+  Young cheese also takes salt by the existing food rate (Block, Q2052), as a prerequisite for hardening but without extending its approved keeping times or changing the brine jar recipe.
   The whole stack is salted at once, using whole portions of salt rounded up; with too little salt carried nothing happens and the player is told how much it takes.
 - A salted stack carries `salted`: it spoils at `food_mult` (food) or `hide_mult` (hides) wherever it is (`Spoilage.advance`), stays apart from unsalted stacks (`Inventory.same_kind`) and says "(salted)".
 - Drying or smoking on a rack keeps the mark (`ItemDefs.retype` keeps the stack's keys), so salted then dried meat keeps longest of all; cooking makes a new stack without it.

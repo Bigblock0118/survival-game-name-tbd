@@ -23,7 +23,7 @@ A line's progress lives in its pull request and its roadmap file, not here.
    Owner: Block (questions 2310 to 2317, 2026-12-22).
    Driven by: Codex.
    State: first draft on main (pull requests 497, 502 and 510); the woodpile mix-ups and stale co-op choices are fixed on main (pull request 537), as are placed storage contents, pit linings and hauler cargo recovery (pull request 544).
-   Next: check the merged storage changes in the playtest ([storage and carrying](docs/roadmap/storage-and-carrying.md)); live Q/RMB/E hints have a first draft on branch `codex/m6-contextual-interaction`.
+   Next: check the merged storage changes in the playtest ([storage and carrying](docs/roadmap/storage-and-carrying.md)); live Q/RMB/E hints are a first draft on main (pull request 595).
 3. **Fire that lasts and tells you when it needs fuel.**
    Owner: Block (questions 2300 to 2303, 2026-12-22).
    Driven by: Claude Code.
@@ -34,7 +34,7 @@ A line's progress lives in its pull request and its roadmap file, not here.
    Driven by: Claude Code.
    State: all five planned steps are first drafts on main (pull requests 474, 482, 483 and 484): placement previews with reasons, walls continuing their line, roofs placed straight onto walls, level beams in one click, and full-block log, wattle-and-daub and mud-brick walls.
    Open: question 2102 (automatic roof corners) waits for Kyle.
-   Next: check it in the playtest ([building simplification](docs/roadmap/building-simplification.md)); a partial roof-layer refund fix is a first draft on branch `codex/m6-material-conservation`.
+   Next: check it in the playtest ([building simplification](docs/roadmap/building-simplification.md)); the partial roof-layer refund fix is on main (pull request 597).
 5. **A field guide and inspect that show the next step without digging.**
    Owner: Block (field guide, questions 3000 to 3007; wording, questions 2700 to 2710; 2026-12-23).
    Driven by: Claude Code.

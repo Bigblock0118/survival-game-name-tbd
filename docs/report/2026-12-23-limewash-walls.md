@@ -1,6 +1,6 @@
 # Limewashing cob and packed dry stone (Block, question 2036)
 
-First draft in [PR #606](https://github.com/Bigblock0118/survival-game-name-tbd/pull/606) on branch `codex/limewash-walls`, extending the existing building and clean-room system.
+First draft on main (pull request 606), extending the existing building and clean-room system.
 Right-click one brushful of limewash onto an aimed cob or clay-packed dry stone cell, including all six existing stone types.
 The white finish reuses the existing approved limewash texture and leaves strength, insulation, roof support and material recovery unchanged.
 Roof placement and support checks accept fully occupied mixed wall blocks, so coating just one cell cannot invalidate a previously complete cob or dry stone wall; incomplete cell walls remain ineligible.
