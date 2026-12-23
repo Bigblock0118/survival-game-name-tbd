@@ -521,6 +521,7 @@ func apply_graphics() -> void:
 	renderer.set_view_distance(view)
 	views.set_view_distance(view)
 	views.set_tree_distance(float(GameSettings.get_value("graphics", "tree_m")))
+	views.set_animal_distance(float(GameSettings.get_value("graphics", "animal_m")))
 	# Untouched far terrain is dropped beyond what the renderer may still draw.
 	var keep := keep_m_for(view)
 	var grew := keep > world.keep_m
@@ -691,7 +692,7 @@ func _debug_action(what: String) -> void:
 		"benchmark":
 			if not benchmark.running and not _menu_open:
 				_close_panels()
-				hud.message("Benchmark running (about 25 s)...", 6.0)
+				hud.message("Benchmark running (about 3 to 5 minutes; each step shows here)...", 8.0)
 				benchmark.run(self)
 		"fly":
 			player.flying = not player.flying
