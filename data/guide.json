@@ -992,6 +992,7 @@
 						"[b]The shaft furnace.[/b] Stack a fired {item:furnace_shaft} ({recipe:unfired_furnace_shaft}) on a bowl furnace with a tuyere. No crucible: right-click ore or native copper straight in with the charcoal, twice what a crucible takes. The packed shaft chokes the draught, so it only reaches smelting heat while you work the bellows. The copper runs down into {item:copper_cake|copper ingots}, one pour each.",
 						"[b]Opening it.[/b] Let it cool, then press E: first the ingots come out, then the shaft lifts off, then the tuyere and the lining. Melt the ingots in a crucible to cast them.",
 						"[b]Tin.[/b] Washed {item:tin_stone} from a {entry:granite_moor|granite moor} smelts only in the shaft furnace: the crucible and the open bowl furnace never get it hot enough. Right-click it in with the charcoal as you would ore and work the bellows; five stones make one {item:tin_cake}. A shaft holds one metal at a time, so let a copper smelt finish and break it out before you load tin. Tin is too soft for any tool on its own: keep the ingots for bronze.",
+						"[b]Bronze.[/b] Melt tin into copper in a crucible and it becomes bronze: harder than copper, keener, and its edge lasts longer. Right-click a {item:tin_cake} into a crucible with copper, or cut an ingot into five {item:tin_piece|pieces of tin} with a blade ({recipe:tin_pieces}) to measure smaller melts. The best bronze is one part tin to nine of copper: nine copper ingots to one tin ingot, or a piece of tin to every two copper ingots. Less tin makes a softer bronze, more a harder but brittle one, and a crucible's look tells you the mix. A {item:large_crucible} ({recipe:unfired_large_crucible}) takes a whole charge of nine copper ingots and one of tin. Bronze melts a little cooler than copper and pours into the same moulds, and the tools made from it are bronze tools.",
 						"[b]Wear and mending.[/b] Each firing to melting heat wears the lining and the shaft a little. Right-click a lump of {item:fireclay} onto the cold furnace to daub fresh clay into its cracks; left unmended, they crack apart in time."
 					]
 				}
@@ -1533,6 +1534,7 @@
 		"potsherd": "A pot that cracks in the firing comes out as potsherds, and a fired pot or bowl knocked apart on a stone with a hammerstone breaks into them too: see {entry:pottery|pottery}.",
 		"grog": "Grind {item:potsherd|potsherds} in a {item:mortar_stone|mortar}, two to a measure. The best filler for pottery, and what opens the clay in {recipe:fireclay} (2 clay to 1 crushed pottery).",
 		"crucible": "Pit-fire an {item:unfired_crucible}: see {entry:fireclay|fireclay and the crucible}.",
+		"large_crucible": "Pit-fire an {item:unfired_large_crucible}, coiled from two lumps of fireclay: it takes a whole bronze charge, nine copper ingots and a tin ingot. See {entry:smelting|smelting and casting}.",
 		"fireclay_pot": "Pit-fire an {item:unfired_fireclay_pot}: see {entry:fireclay|fireclay and the crucible}.",
 		"fireclay_brick": "Pit-fire an {item:unfired_fireclay_brick}: see {entry:fireclay|fireclay and the crucible}.",
 		"quicklime": "Burn {item:limestone_rubble} in an {entry:kiln|updraft kiln} with a hot fire.",

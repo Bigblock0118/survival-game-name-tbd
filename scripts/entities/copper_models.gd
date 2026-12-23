@@ -53,6 +53,7 @@ const BOXES := {
 	"furnace_shaft": [[-14, 0, -14, 14, 40, -10, "fclay"], [-14, 0, 10, 14, 40, 14, "fclay"], [-14, 0, -10, -10, 40, 10, "fclay"], [10, 8, -10, 14, 40, 10, "fclay"], [10, 0, -10, 14, 8, -4, "fclay"], [10, 0, 4, 14, 8, 10, "fclay"], [-15, 38, -15, 15, 40, 15, "fclay_d"], [-10, 36, -10, 10, 37, 10, "soot"], [-15, 18, -15, 15, 20, 15, "fclay_d"]],
 	"copper_cake": [[-5, 0, -5, 5, 1.5, 5, "cu_d"], [-4, 1.5, -4, 4, 2.8, 4, "cu"], [-2.5, 2.8, -2.5, 2.5, 3.5, 2.5, "cu_l"]],
 	"tin_cake": [[-5, 0, -5, 5, 1.5, 5, "sn_d"], [-4, 1.5, -4, 4, 2.8, 4, "sn"], [-2.5, 2.8, -2.5, 2.5, 3.5, 2.5, "sn_l"]],
+	"tin_piece": [[-1.2, 0, -2.4, 1.2, 1.2, 2.4, "sn_d"], [-1, 1.2, -2.2, 1, 2, 1.6, "sn"], [-1, 1.2, 1.6, 1, 1.6, 2.4, "sn_l"]],
 	"tuyere": [[-2.5, 0, -9, 2.5, 5, 9, "fclay"], [-1, 1.5, -9.2, 1, 3.5, 9.2, "soot"], [-3, 0, 7, 3, 5.6, 9, "fclay_d"]]
 }
 # BOXES-END
@@ -81,7 +82,9 @@ static func mesh(id: String) -> ArrayMesh:
 
 
 ## The model as parts of its own colours (in the hand), grip at the origin.
-static func build(id: String) -> Node3D:
+## metal: drawn cast in that metal instead of copper ("bronze": its copper
+## parts recoloured, StoneLooks).
+static func build(id: String, metal := "") -> Node3D:
 	var root := Node3D.new()
 	var by := {}
 	for b in BOXES[id]:
@@ -94,6 +97,8 @@ static func build(id: String) -> Node3D:
 		mi.mesh = PotModels.build_boxes(by[k])
 		var m := StandardMaterial3D.new()
 		m.albedo_color = COLORS.get(k, Color.GRAY)
+		if metal != "" and str(k).begins_with("cu"):
+			m.albedo_color = StoneLooks.recolour(m.albedo_color, metal)
 		m.roughness = 0.6 if str(k).begins_with("cu") else 1.0
 		m.metallic = 0.5 if str(k).begins_with("cu") else 0.0
 		mi.material_override = m

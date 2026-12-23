@@ -34,13 +34,15 @@ static func _data(t) -> void:
 	t.check(absf(per - roundf(per)) < 0.001 and per >= 2.0, "a whole number of tin stones makes a tin ingot (%.2f)" % per)
 
 
-## The crucible on a plain fire refuses tin stone, black sand and tin ingots.
+## The crucible on a plain fire refuses tin stone and black sand. Tin
+## ingots go in since bronze (Block, question 3460: whole ingots or cut
+## pieces, 1 tin to 9 copper; tests/smoke_bronze.gd).
 static func _crucible(t, a: GameAuthority, site: Vector3i) -> void:
 	var fid := CT._fire(t, site, "fuel")
 	a.give(1, "crucible", 1)
 	var r := CT._click(t, a, "crucible", fid)
 	t.check(r.get("action", "") == "set_crucible", "a crucible sets into the fire")
-	for it in ["tin_stone", "tin_sand", "tin_cake"]:
+	for it in ["tin_stone", "tin_sand"]:
 		a.give(1, it, 1)
 		r = CT._click(t, a, it, fid)
 		t.check(not r.get("ok", false) and a.count_item(1, it) == 1, "the crucible refuses %s" % it)
@@ -75,7 +77,7 @@ static func _shaft(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(not r.get("ok", false) and a.count_item(1, "picked_ore") == 1, "copper ore is refused while the shaft holds tin")
 	a.give(1, "tin_cake", 1)
 	r = CT._click(t, a, "tin_cake", fid)
-	t.check(not r.get("ok", false) and a.count_item(1, "tin_cake") == 1, "a tin ingot is refused: nothing is cast from tin alone")
+	t.check(not r.get("ok", false) and a.count_item(1, "tin_cake") == 1, "a tin ingot is refused by the shaft: it goes into a crucible with copper")
 	t._clear_inv()
 	e["stage"] = "fuel"
 	for i in 120:

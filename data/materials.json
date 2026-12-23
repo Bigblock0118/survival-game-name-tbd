@@ -76,6 +76,9 @@
 			"traits": {"hardness": 30, "toughness": 85, "workability": 85, "edge_retention": 45, "density": 8900}},
 		"tin": {"name": "Tin", "category": "metal", "_about": "Smelted from tin stone in the shaft furnace and kept for bronze (Block, question 2516 (a)): too soft for an edge on its own.",
 			"traits": {"hardness": 10, "toughness": 50, "workability": 90, "edge_retention": 5, "density": 7300}},
+		"bronze": {"name": "Bronze", "category": "metal", "_about": "Tin bronze, copper with about a tenth of tin melted into it in the crucible (Smelting, metal.json smelting alloy; Block asked for the Bronze Age, 2026-12-23). Harder than copper and holds an edge longer, a little less tough (so an axe still wears slower: its wear counts both); it work-hardens under the hammer like copper (conditions). look: the colour tools cast in it are drawn in, recoloured from their copper models (StoneLooks).",
+			"traits": {"hardness": 50, "toughness": 70, "workability": 60, "edge_retention": 70, "density": 8800},
+			"look": {"color": [184, 146, 74], "ramp": [[118, 86, 40], [184, 146, 74], [236, 208, 140]]}},
 
 		"nettle": {"name": "Nettle fibre", "category": "fibre",
 			"traits": {"tensile": 72, "flexibility": 85, "decay_resistance": 40, "workability": 60}},
