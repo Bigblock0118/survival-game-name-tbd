@@ -23,6 +23,7 @@ const TIPS := {
 	"illness": "Bad water and spoiled food make you ill. Boil pond water, and don't eat food that has gone off.",
 	"drowning": "Watch your breath under water, and come up before it runs out.",
 	"burns": "Lit fires burn. Step out of the flames at once.",
+	"fall": "Climb down rather than drop from high places. A heavy load makes a fall worse, and deep water breaks one.",
 }
 
 var _shade: ColorRect

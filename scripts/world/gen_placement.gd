@@ -284,7 +284,10 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 				continue
 			# Open plains keep only a few lone trees.
 			var p := clampf(0.35 + forest.get_noise_2d(x, z) * 0.6, 0.0, 0.85) * (1.0 - 0.92 * WorldGenerator.plains_mask(x, z, plains))
-			if WorldGenerator.hash3(gx, 12, gz, gen.seed) > p:
+			# Fewer and smaller trees up toward the mountains' tree line, none
+			# above it (Block, question 3222).
+			var share := Mountains.tree_share(y, Mountains.wobble(n["detail"], x, z))
+			if WorldGenerator.hash3(gx, 12, gz, gen.seed) > p * share:
 				continue
 			var hs := WorldGenerator.hash3(gx, 13, gz, gen.seed)
 			var sp: String
@@ -313,6 +316,9 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			# Thicker trunks for real (suggested by Kyle, decided by Block, Q91):
 			# 0.2-0.45 m radius, so big trees take more chops and give more timber.
 			var radius := 0.2 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.25
+			if share < 1.0:
+				height *= lerpf(0.45, 1.0, share)   # stunted near the tree line
+				radius *= lerpf(0.7, 1.0, share)
 			var lean_dir := WorldGenerator.hash3(gx, 16, gz, gen.seed) * TAU
 			var lean := WorldGenerator.hash3(gx, 17, gz, gen.seed) * 8.0
 			out.append(TreeLogic.make_tree(sp, Vector3(x + 0.5, gen._top_of(x, y, z), z + 0.5), height, radius, lean_dir, lean))

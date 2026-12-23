@@ -120,7 +120,7 @@ static func low_groups(v: Dictionary) -> Array[String]:
 
 ## Every effect that applies now: [stage dict, ...] including nutrient groups.
 static func _effects(v: Dictionary) -> Array:
-	var out := [temp_stage(v), water_stage(v), food_stage(v), rest_stage(v), Remedies.acting_health_stage(v)]
+	var out := [temp_stage(v), water_stage(v), food_stage(v), rest_stage(v), Remedies.acting_health_stage(v), FallDamage.effect(v)]
 	var groups: Dictionary = cfg("nutrition")["groups"]
 	for g in low_groups(v):
 		out.append(groups[g])
@@ -294,6 +294,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 		events.append({"kind": "breath", "text": "You're running out of breath. Get to the surface!"})
 	events.append_array(FoodPoisoning.step(v, dt))   # spoiled food, raw shellfish, pond water, mushrooms
 	events.append_array(Remedies.step(v, dt))   # yarrow, moss, salve, willow bark
+	events.append_array(FallDamage.step(v, dt))   # a sprained ankle heals with time (question 3291)
 	# Health recovers slowly while fed, watered, warm and rested.
 	# Mild hunger (a food stage with "heals") doesn't stop healing (Block, 2026-12-19).
 	# Burned this minute (FireBurns): no healing while you stand in the fire.

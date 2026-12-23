@@ -103,6 +103,7 @@ static func _place(gen: WorldGenerator, r: Vector2i) -> PackedFloat32Array:
 	var river: FastNoiseLite = n["river"]
 	var stream: FastNoiseLite = n["stream"]
 	var outcrop: FastNoiseLite = n["outcrop"]
+	var mount: FastNoiseLite = n["mount"]
 	var geo := Geology.noises(gen.seed)
 	var f := Geology.fault_of(r.x, r.y, gen.seed)
 	var dir := Vector2(f[2], f[3])
@@ -123,9 +124,11 @@ static func _place(gen: WorldGenerator, r: Vector2i) -> PackedFloat32Array:
 			continue
 		if Geology.volcanic(p.x, p.y, gen.seed, geo[0]) > 0.0:
 			continue
+		if Mountains.rise(p.x, p.y, mount, large, ridge, hills) > 1.0:
+			continue   # the pool lies in low land, not on a mountain's slope
 		if gen._channel_dist(p.x, p.y, river, stream) < rad + CHANNEL_CLEAR or gen._lake_dist(p.x, p.y) < rad + CHANNEL_CLEAR:
 			continue
-		var fh := WorldGenerator.natural_height(p.x, p.y, large, detail, hills, ridge, Basins.tilt_at(p.x, p.y, gen.seed))
+		var fh := WorldGenerator.natural_height(p.x, p.y, large, detail, hills, ridge, Basins.tilt_at(p.x, p.y, gen.seed), mount)
 		var col := Geology.column(floori(p.x), floori(p.y), gen.seed, geo[0], geo[1])
 		if fh - col.x < MIN_BEDS:
 			continue   # granite comes up to the ground here: no salt beds below
