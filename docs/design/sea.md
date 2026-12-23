@@ -45,5 +45,6 @@ When a branch changes this system, it updates this file in the same pull request
   Sea animals the tide leaves go back to the water (`TideStrand`), and seaweed lies over on the bed (`Sea.plant_lean`; both in `docs/design/sea-life.md`).
   Still read from the blocks, as at high water: traps and weirs, items floating, footstep sounds, the map (question 2457).
   Off in a fixed climate (tests).
+  The tide runs up a river's last reach (Kyle's report, 2026-12-23: at low water the river stood a step above the sea and ended in a wall of bed blocks at the shore line): fresh water at the sea's level within `Sea.TIDE_REACH` (120 m) of the shore takes a share of the tide, all of it at the shore line and none at the reach's end (`Sea.tide_share`), in the flow map's alpha (192 to 255, `Sea.tide_alpha`) for the shader and in `Sea.surface_shift`.
 - **Not built:** sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52.

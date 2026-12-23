@@ -58,6 +58,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 - Stage 1 and the tides are first drafts on main (pull request 519): the smoke test passes, and Kyle saw the sea and the tide on his graphics card (2026-12-23: the sea is water, "the tide looked good").
   Next step: a look at the coast in the game on Kyle's PC, then Block's review.
+- The tide runs up a river's last reach, so river and sea meet level at low water (asked for by Kyle, 2026-12-23, who found the river ending in a wall at the shore line at low tide): first draft on branch `claude/tide-up-rivers-179805473229576` (pull request 626); next step, Kyle tries it on his graphics card.
 - Where a mountain range meets the sea it comes down to the shore as sea cliffs, as merged (decided by Block, question 2458, 2026-12-23).
 - Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
 - Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.

@@ -85,8 +85,10 @@ varying float tide_left;   // the sea's water left over the bed with the tide ou
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	// The tide: the sea (the flow map's alpha under 1) stands tide_m lower.
-	float sea = 1.0 - smoothstep(0.55, 0.95, textureLod(flow, (world_pos.xz - flow_origin) / world_size, 0.0).a);
+	// The tide: the sea (the flow map's alpha under 0.75) stands tide_m
+	// lower, and a river's last reach at the sea's level a share of it
+	// (alpha 0.75 for all of it up to 1 for none; Sea.tide_alpha).
+	float sea = clamp((1.0 - textureLod(flow, (world_pos.xz - flow_origin) / world_size, 0.0).a) / 0.247, 0.0, 1.0);
 	VERTEX.y += tide_m * sea;
 	world_pos.y += tide_m * sea;
 	world_normal = NORMAL;
