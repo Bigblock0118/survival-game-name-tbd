@@ -2,7 +2,7 @@
 
 Block's F10 runs on `main` 4a48370 (High, co-op host) showed two graphics card costs: a snowy night at 15.35 ms a frame against 4.4 to 4.7 ms at noon and on a snowless night, and a sunset storm whose shadow pass drew 15.5 M triangles a frame against 1.7 to 2.3 M at noon, with about twice the graphics card time (8.3 ms).
 The thread "Cut snow and low-sun GPU cost" measured both on lavapipe and built the cuts that keep the picture the same.
-Question 3300 asks Block about the low-sun cut that would change the look.
+Block chose the low-sun cut on a card (question 3300): one shadow split while the light is below 5°, built in the same pull request.
 
 ## How it was measured
 
@@ -46,10 +46,13 @@ Ways to cut it, at the same spot and a 2.1° sun (shadow pass time on lavapipe):
 |---|---|---|
 | 7.1 s | 1.5 s | 1.85 s |
 
-Both change how shadows look (one split: blurrier shadows near the player; a smaller map: blurrier shadows everywhere), so they wait for Block (question 3300).
+Both change how shadows look (one split: blurrier shadows near the player; a smaller map: blurrier shadows everywhere), so they went to Block with preview pictures (question 3300).
+In the previews at a 2° and a 4° sun the three looked nearly the same.
+Block chose one split (2026-12-23): below `sun.one_split_below_deg` (5°, `data/lighting.json`) the sun or moon casts its shadows in one split, and two splits come back above it.
 The low sun lasts about a minute of real time at each sunrise and sunset (a game day is 48 minutes).
 
 ## Checks
 
 - `smoke_world_lighting`: over a whole day the light casts shadows exactly while it gives light, the Shadows option off still turns them off at noon, and on again brings them back.
+- `smoke_world_lighting`: over a whole day a lit light below 5° casts its shadows in one split and a higher one in two.
 - `smoke_wind`: in dry weather the ground map stands still; while snow falls it follows the camera and updates every frame; it keeps going while the last flakes land and then stops.

@@ -111,6 +111,12 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	# moonless night (snow and low sun GPU pass, 2026-12-23). The picture is
 	# the same either way.
 	sun.shadow_enabled = shadows_on and sun.light_energy > 0.0
+	# A light within a few degrees of the horizon fills the shadow map many
+	# layers deep: one split instead of two then (Block, question 3300).
+	var low := ld.y < sin(deg_to_rad(float(SkyLight.cfg()["sun"].get("one_split_below_deg", 5.0))))
+	var mode := DirectionalLight3D.SHADOW_ORTHOGONAL if low else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	if sun.directional_shadow_mode != mode:
+		sun.directional_shadow_mode = mode
 	sun.light_color = s["light_color"]
 	# Moonlight shadows are softer and fainter.
 	sun.shadow_opacity = 0.6 if bool(s["light_is_moon"]) else 1.0

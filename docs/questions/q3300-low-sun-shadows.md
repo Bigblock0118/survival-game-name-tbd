@@ -9,3 +9,5 @@ See "Open questions" in `ROADMAP.md` for the rules.
       It lasts about a minute of real time at each sunrise and sunset.
       Options, while the sun is below about 5°: (a) **one shadow split instead of two** (shadow pass 7.1 s to 1.5 s on lavapipe; shadows near the player blurrier for that minute; recommended if the preview pictures look right to Block); (b) a shadow map half as wide (7.1 s to 1.85 s; every shadow blurrier for that minute); (c) shadows fade out over the last degrees before sunset and in after sunrise (no shadow pass at all then; the long sunset shadows go); (d) leave it, and first take an F10 run at noon and at sunset in the same place with one copy of the game, to see what a real card pays.
       Preview pictures of (a) and (b) at a 2° and a 4° sun are with the question on the thread.
+      **Answered by Block (2026-12-23, on a card): (a) one shadow split while the sun or moon is below about 5°.**
+      Built in pull request 570: `WorldLighting` switches the light to one split below `sun.one_split_below_deg` in `data/lighting.json` (5°) and back to two above it.
