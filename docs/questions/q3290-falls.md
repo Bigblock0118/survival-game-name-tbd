@@ -24,5 +24,5 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) yes, with the same table by height, and herds can be driven over an edge; (b) yes, but only an animal knocked off an edge; (c) no (as built).
       Recommended: (a) as its own step after the first draft has been played.
       **Answered by Block (2026-12-23, on a card): (a), animals take fall damage by the same table, and herds can be driven over an edge, as its own step after the first draft has been played.**
-      Block asked for it to be built on 2026-12-23 ("begin work on each of those"): first draft on branch `claude/project-thread-zz0v0n` (`AnimalFalls`, `docs/design/falls.md`, questions 3680 to 3689).
+      Block asked for it to be built on 2026-12-23 ("begin work on each of those"): first draft on main (pull request 654) (`AnimalFalls`, `docs/design/falls.md`, questions 3680 to 3689).
       Built: the players' table read as a share of each species' health; a herd running in panic with its hunter close behind goes over an edge of any height and the rest of the herd follow; a lone animal leaps only a bank of 3 m or less; water softens an animal's fall the same way.

@@ -2,7 +2,7 @@
 
 Block answered question 3293 on a card: animals take fall damage by the same table as players, and herds can be driven over an edge.
 On 2026-12-23 he asked for it to be built ("begin work on each of those").
-First draft on branch `claude/project-thread-zz0v0n`.
+First draft on main (pull request 654).
 
 - New helper `AnimalFalls` (`scripts/gameplay/animal_falls.gd`), numbers in `data/animals.json` "falls", design in `docs/design/falls.md`.
 - `Animals.flee_goal` takes a way over an edge as a clear run for a panicked animal, `Animals._flee` goes over it (`AnimalFalls.try_over`), and `Animals.step` steps a falling or swimming animal first; `Animals.scare` leaves an animal in the air falling.
