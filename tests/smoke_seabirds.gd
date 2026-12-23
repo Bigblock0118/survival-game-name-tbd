@@ -110,6 +110,16 @@ static func run(t) -> void:
 		"an island keeps at most one old camp, whole, on its dry land (%d here)" % with_camp)
 	t.check(float(c["island_chance"]) > 0.5 and float(Animals.cfg("spawn")["island_mult"]) > 1.0,
 		"most bigger islands keep an old camp, and their game is more plentiful")
+	# A shoal's islets, a wade from the beach, are no seabird islands, and
+	# keep no deer or boar either (Kyle).
+	var islet := Vector4.ZERO
+	for bz in range(-6, 7):
+		for bx in range(-6, 7):
+			for c2 in Basins.shoals_of(Vector2i(bx, bz), a.world.world_seed):
+				if c2.w > 0.0 and islet.z == 0.0:
+					islet = c2
+	t.check(islet.z > 0.0 and not Animals.on_island(a, islet.x, islet.y) and Animals.on_any_island(a, islet.x, islet.y),
+		"a shoal's small islet keeps no seabirds, nor deer or boar")
 	w.free()
 	_camps_on_islands(t, seed)
 

@@ -213,7 +213,7 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	var p = land_spot(a, x, z, g)
 	if p == null:
 		return null
-	if (cfg("spawn").get("big_island_only", []) as Array).has(species) and on_island(a, x, z):
+	if (cfg("spawn").get("big_island_only", []) as Array).has(species) and on_any_island(a, x, z):
 		# Deer and boar keep herds only on the larger islands (Kyle, 2026-12-23).
 		var isle := Basins.island_at(Basins.seas_for(Rect2(x, z, 0.0, 0.0), a.world.world_seed), x, z)
 		if isle.z < float(cfg("spawn").get("big_island_r", 120.0)):
@@ -233,8 +233,18 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 
 
 ## Dry land on an island out at sea (seabirds, Kyle, question 3510): land
-## by the sea's distance, sea by the mainland's alone (Basins).
+## by the sea's distance, sea by the mainland's alone (Basins), and not one
+## of a shoal's small islets a wade from the beach (Basins.shoals_of).
 static func on_island(a: GameAuthority, x: float, z: float) -> bool:
+	var s := a.world.world_seed
+	var seas := Basins.seas_for(Rect2(x, z, 0.0, 0.0), s)
+	if not (Basins.sea_dist(seas, x, z, s) > 0.0 and Basins.sea_dist(seas, x, z, s, false) < 0.0):
+		return false
+	return Basins.island_at(seas, x, z).z >= Basins.ISLE_R_LO
+
+
+## Dry land on any island, a shoal's islets too (deer and boar keep off them).
+static func on_any_island(a: GameAuthority, x: float, z: float) -> bool:
 	var s := a.world.world_seed
 	return Basins.sea_dist_at(x, z, s) > 0.0 and Basins.sea_dist_at(x, z, s, false) < 0.0
 

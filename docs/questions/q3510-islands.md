@@ -32,3 +32,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3516. **Which other animals keep off small islands?** Kyle decided (2026-12-23) that deer and boar live only on the larger islands (first draft: 120 m round or more); wolves, bears, foxes, badgers, hares and grouse still turn up on any island.
       Options: (a) **wolves and bears also only on the larger islands; small game anywhere** (recommended: a pack or a bear can't live on a skerry); (b) keep it as it is; (c) only birds on small islands.
       Answered 2026-12-23: (a), decided by Kyle ("keep them off"); wolves and bears added to `big_island_only`.
+
+3517. **How common are shoals, and how far out?** Kyle asked for shoals off the beach with small islets as a base spot (2026-12-23); first draft: none to three a sea basin (about 4 in 5 basins have one), the first islet 45 to 110 m out, 10 to 28 m round.
+      Options: (a) **keep the draft until a playtest** (recommended); (b) more of them, closer together; (c) fewer, so each is a find.
+      Open.
