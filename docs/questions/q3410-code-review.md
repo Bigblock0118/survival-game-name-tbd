@@ -13,8 +13,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Cause found since (2026-12-23, branch `claude/beaver-bank-slabs`):** the water is the new pond's own edge, not a stray slab.
       A beaver pond fills one layer over its stream, and water flow fills the open upper half of the bank's half blocks beside it at the pond's height, along the bank.
       The bug was in `drain_stranded`: once one patch of water found the pond it stopped looking, and the blocks it had queued but not followed were cut off from every later patch, so a bank half block beside one of them looked stranded and was drained.
-      Fixed on that branch: a patch that reaches a kept patch is kept too; the new smoke check (`tests/smoke_beaver_dams.gd`) took 26 blocks of pond edge on main and takes none with the fix.
-      With that, the options are now: (a) keep the load-time drain with the fix, as on the branch (recommended: the smallest change, and loads are exact again); (b) also drop the load-time drain, since saves from before the dam slab fix are refused anyway; (c) leave main as it is.
+      Fixed there: a patch that reaches a kept patch is kept too; the new smoke check (`tests/smoke_beaver_dams.gd`) took 26 blocks of pond edge before the fix and takes none with it.
+      With that, the options became: (a) keep the load-time drain with the fix (recommended: the smallest change, and loads are exact again); (b) also drop the load-time drain, since saves from before the dam slab fix are refused anyway; (c) leave main as it is.
+      **Answered by Block (2026-12-23, on a card): (a), keep the load-time drain with the fix.**
+      Built: first draft on main (pull request 585).
       Not changed: water in a half block's upper half doesn't spill into open air beside it, so a pond's edge water can run along a row of bank half blocks a little past the dam's end; that is how water flow works everywhere, not this bug.
 3411. **Should the whole smoke test also run in one process somewhere, to catch steps that break later steps?**
       CI runs the suite as 4 shards, and each passes; run as one process, 4 checks fail (finding 5 of the report), one of them from question 3410's bug, the rest test leftovers.

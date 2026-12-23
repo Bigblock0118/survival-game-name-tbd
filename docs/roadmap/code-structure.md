@@ -189,6 +189,6 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   - Decided by Block (2026-12-22, question 2203): CI doesn't watch the size of the shared scripts; the rules in `CLAUDE.md` and the reviews do.
 - **Code review of main (asked for by Block, 2026-12-23: "Review all the code for errors and bugs"; branch `claude/project-thread-yvqcih`, report `docs/report/2026-12-23-code-review.md`):** the last day's merges were read first, then co-op, saves, world generation threading and the per-frame paths; the boot test, the Low walk test and the whole smoke test in one process were run on main.
   - Found: beaver pond banks get raised water slabs in a fresh world that every load takes away again, so a save no longer loads back exactly (question 3410).
-    The cause was a bug in `WaterFlow.drain_stranded`, which cut the pond's own edge water off from the pond; fixed on branch `claude/beaver-bank-slabs`, waiting on Block's answer to question 3410.
+    The cause was a bug in `WaterFlow.drain_stranded`, which cut the pond's own edge water off from the pond; fixed by pull request 585 (Block chose to keep the load-time drain with the fix, question 3410).
   - Found, already being fixed by open pull requests: the character creator keeps the mouse captured (571) and random looks never give a full beard (568).
-  - Open: questions 3410 and 3411 (`docs/questions/q3410-code-review.md`).
+  - Open: question 3411 (`docs/questions/q3410-code-review.md`).
