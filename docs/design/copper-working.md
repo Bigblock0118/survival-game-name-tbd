@@ -62,7 +62,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     Copper is refused with a pointer to re-edging; copper and bronze both still re-edge with a hammer.
     Routed through `PlaceUses` and `RightClick`; the right-click hint is in `LiquidHints`.
   - Models: `CopperModels` boxes `hammer_mould`, `cast_hammer_head`, `copper_hammer` (held) and `whetstone`; icons and ground models from the same boxes.
-- Bronze step 3 (Block, 2026-12-23: "merge and star 3"; questions 3467 to 3469; first draft on branch `claude/bronze-step3-1798063573`):
+- Bronze step 3 (Block, 2026-12-23: "merge and star 3"; questions 3467 to 3469; first draft on branch `claude/bronze-step3-1798063573`, pull request 651):
   - **The ingot mould** (`ingot_mould`, carved from a sandstone slab, or a pit-fired `unfired_ingot_mould`; question 3467 (a)): its `mould.casts` is `copper_cake`, so copper or bronze poured into it sets as one 0.5 kg ingot.
   - **Bronze stock:** `copper_cake`, `copper_bar`, `copper_sheet`, `copper_wire`, `copper_nails` and `copper_rivets` carry bronze names (`by_material`: "Bronze ingot", "Bronze bar"...) and are drawn in bronze (`StoneLooks`), and forging keeps the metal, so a bronze ingot forges into a bronze bar and sheet.
   - **Remelting with the tin:** an ingot, bar or sheet whose metal is bronze (`Smelting.remelt_metal`) goes into the crucible as copper and tin, `remelt_tin` (0.1, `metal.json` smelting alloy) of its weight as tin (`ch.metal`); its first mix isn't kept on the stack, so it comes back as the one-to-nine bronze of question 3461.
