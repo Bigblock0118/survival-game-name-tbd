@@ -126,7 +126,7 @@ func update_player_position(id: int, pos: Vector3) -> void:
 	if d < 3.0:   # larger jumps are teleports (respawn, load), not walking
 		players[id]["move_m"] = float(players[id].get("move_m", 0.0)) + d
 		if not boating:
-			Trails.step(self, "player", players[id]["pos"], pos)
+			Trails.step(self, "player", players[id]["pos"], pos, true, id)
 	Haulers.follow(self, id, players[id]["pos"], pos)
 	players[id]["pos"] = pos
 

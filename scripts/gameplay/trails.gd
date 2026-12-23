@@ -141,14 +141,14 @@ static func holds(a: GameAuthority, k: Vector2i) -> bool:
 ## another block column, that column gains the walker's wear. `walker` is
 ## "player" or an animal species. It leaves its print there too (Footprints),
 ## unless `prints` is off (a dragged load).
-static func step(a: GameAuthority, walker: String, from: Vector3, to: Vector3, prints := true) -> void:
+static func step(a: GameAuthority, walker: String, from: Vector3, to: Vector3, prints := true, pid := 0) -> void:
 	if floori(from.x) == floori(to.x) and floori(from.z) == floori(to.z):
 		return
 	var add := float(cfg()["walkers"].get(walker, 0.0))
 	if add > 0.0:
 		tread(a, Vector3i(floori(to.x), floori(to.y - 0.05), floori(to.z)), add)
 	if prints:
-		Footprints.lay(a, walker, from, to)
+		Footprints.lay(a, Footprints.shod(a, pid) if pid > 0 else walker, from, to)
 
 
 ## One footfall of weight `add` on block b (the block under the feet). Soil
