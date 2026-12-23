@@ -207,6 +207,7 @@ Only the few rules every session needs stay in this file.
 Systems, one file each:
 
 - [Action animations](docs/design/action-animations.md): action motions, stances, first-person hands, the baked motion pack.
+- [Aim outlines](docs/design/aim-outlines.md): the boxes round what you aim at, one per thing: yellow to orange for what a left click works on, green or red for where a right click places a piece (`PlaceGhost.merged`).
 - [Animals, animal AI, hunting, butchery and traps](docs/design/animals-hunting-traps.md): species, animal AI, senses, herds, wounds, predators, hunting, butchery, traps.
 - [Beams, rafters and roofs](docs/design/beams-and-roofs.md): beams and rafters placed in runs, roof coverings, corners, layers.
 - [Berry bushes](docs/design/berry-bushes.md): raspberry, blackberry and elder bushes, fruit only in season (`gives_stage`, `picked_keeps`), dried and boiled berries.
