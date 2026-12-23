@@ -49,7 +49,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     Built: 6 skin tones, 6 hair colours, 8 hair styles, 7 beards (the long shaggy beard too, asked for by Block), 4 eye colours, 5 heights and 3 builds beside the body, shown to others in co-op and in your first-person hands.
     Chosen once per world on a character creator, then locked (decided by Block, questions 3200 b and 3201 b); the creator is laid out as labelled buttons and colour swatches in the leather style (asked for by Block).
     Next step: classes on the creator, below.
-  - Classes (asked for by Block, 2026-12-23): partly built on branch `claude/project-thread-hl2tg9` (a pull request of its own after 536), design in `docs/design/classes.md`.
+  - Classes (asked for by Block, 2026-12-23): first draft on branch `claude/project-thread-hl2tg9` (pull request 568), design in `docs/design/classes.md`; next step Block's look at it and questions 3211 to 3213.
     Seven classes chosen on the creator with the look and locked with it: Wanderer, Hunter, Forager, Toolmaker, Firekeeper, Herder and Potter (decided by Block, question 3210).
     Each starts two kinds of work about a third of the way up, has one or two small strengths and one small weakness (10 to 15%), and its own rough tunic and face paint; nothing is locked and the hands start empty (decided by Block).
     Open: questions 3211 (a forager's poisoning milder or rarer), 3212 (later-age classes) and 3213 (whether herders drive animals more easily).
