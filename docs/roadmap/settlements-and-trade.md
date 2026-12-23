@@ -117,11 +117,11 @@ That gives players' trade a lasting mark on the world without simulating anyone 
 ## Test version (Block, 2026-12-23)
 
 Status: first draft on main (pull request 580).
-Its design is in `docs/design/settlements.md`; its new questions are 3420 to 3424 (`docs/questions/q3420-settlements-test.md`).
+Its design is in `docs/design/settlements.md`; its questions are 3420 to 3425 (`docs/questions/q3420-settlements-test.md`).
 
 Built in the slice:
 - **Band camps:** world generation puts at most one Stone Age band camp in each 512 m region (most regions have one), beside water on open flat ground: a fire pit with two whole camp lean-tos facing each other across it (`SettlementSites`).
-  The start region's band camps a few minutes' walk from the spawn.
+  The start region's band camps a short walk (120 to 230 m) from the first old camp.
 - **Records:** each band is a small record on the host (people with names, roles and looks, goods, each player's goodwill), made from the seed when first needed and caught up only when a player comes near or trades: a new season brings new goods (`Settlements`).
 - **People near players:** when a player comes within about 96 m, the band's people (3 to 5, at most 6 drawn) come out and walk between work spots round the fire, keeping to the fire at night; they go in when everyone has left.
   Each walk is one entity change, and every machine works out where they are on it from the clock.
@@ -131,6 +131,13 @@ Built in the slice:
 - **Goodwill:** giving more than you take builds it, credit uses it; up to half of what they ask can be covered by it; others get a quarter of each change (question 2266).
 - **Copper:** once any player has smelted or cast copper (the journal, or carrying a cake, bar or casting), bands have copper awls, beads, fishhooks and now and then a knife, as copper reached Stone Age peoples by trade.
 - Save version 57 (main is at 55; 53, 54 and 56 are held by other open pull requests); co-op: records in the shared state, trades forwarded from clients; field guide page "People and trade".
+
+Block's answers to the test version's questions (2026-12-23), partly built on branch `claude/project-thread-e2juj7` (its pull request is named in the question file's report; next step: review and merge):
+- **Finding a band (decided by Block, question 3420 (a)):** smoke rises from each band's fire and is seen from far off (`BandSmoke`, about 640 m), and the old bark map at the first abandoned camp marks the nearest band's fire; the first band now camps 120 to 230 m from that old camp, so it is always on the map's page.
+- **The band's fire (decided by Block, question 3423 (a)):** it burns with its smoke and light while the band's people are out, kept fed by them so it uses no one's fuel, and goes cold when they go in.
+- **Theft (decided by Block, question 3422 (a)):** taking down a piece of a band's lean-tos lowers your standing with that band by what it was worth, and the band puts its camp right when its people next come out (once a season for now: question 3425).
+- **Goods at the season's turn (decided by Block, question 3421 (a)):** food and fuel players brought are used up, and the band keeps half of everything else (tools, pots, hides, stone) beside the new season's goods.
+- **Copper before traders (decided by Block, question 3424 (a)):** bands keep their copper goods until walking traders are built (step 4), then copper comes only with the traders.
 
 Left for later steps (each with its age, as before):
 - Learning techniques from bands (step 2), farming villages (step 3), walking traders and smiths (step 4), towns and standard goods (step 5).
@@ -142,7 +149,7 @@ Left for later steps (each with its age, as before):
 
 Step 1 is being built now as a test version (Block, 2026-12-23; see "Test version"); each later step comes with its age.
 
-1. **Bands and barter** (test version on branch, see above): a Stone Age band camp or two per region, people drawn near players with routines, barter in a trade window, needs and goodwill, catch-up by season, save and co-op.
+1. **Bands and barter** (test version first draft on main, pull request 580; Block's answers to its questions on branch, see above): a Stone Age band camp or two per region, people drawn near players with routines, barter in a trade window, needs and goodwill, catch-up by season, save and co-op.
 2. **Learning:** techniques taught by bands, joined with the journal and the old work sites.
 3. **Farming villages:** longhouses, fields and pens stamped by world generation, grain and seed in trade, growth and decline.
 4. **Traders and smiths:** a trader walking a route between settlements, metal in trade, tool mending.
