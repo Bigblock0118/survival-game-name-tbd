@@ -4,7 +4,8 @@ extends RefCounted
 ## line so a setting never works silently (Block, question 2104 (a)). The
 ## order follows Player._cycle_pitch: the first meaning that applies to the
 ## item is the one C changes. `s` is Player.c_settings(): inset, roof_pitch,
-## roof_corner, fitted, mark, beam_pitch. "" when C means nothing for it.
+## roof_corner, fitted, marker, mark, beam_pitch. "" when C means nothing
+## for it.
 
 
 static func text(item: String, s: Dictionary) -> String:
@@ -18,6 +19,8 @@ static func text(item: String, s: Dictionary) -> String:
 		if bool(s.get("roof_corner", false)):
 			t += ", hip or valley corner (Shift+C)"
 		return t
+	if bool(s.get("marker", false)) and TrailMarkers.marks_with(item):
+		return "trail cairn" if TrailMarkers.is_stone(item) else "trail marker"   # TrailMarkers (question 2110)
 	if DryStone.fits(item):
 		var fit := bool(s.get("fitted", false))
 		if DryStone.mortar_of(item) != "":

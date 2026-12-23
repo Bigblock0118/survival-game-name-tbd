@@ -65,6 +65,7 @@ A type no system registered costs one dictionary lookup in the `_` branches.
 - `RopeLadders` (`rope_ladder`, Block, question 1560): the first system written for the registry from the start; it sets only the hooks it needs (no `takes` or `redraw`), so `smoke_systems` checks those two flags only on the four systems moved in.
 - `RopeBridges` (`rope_bridge`, Block, question 1560): the first to use `place_on` (rope onto a post or tree) and `colliders` (its deck and hand ropes are walked on).
 - `Hoists` (`hoist`, Block, question 1740): hauled by holding the left button (`work_seconds`, `work`), and its hook moves without a redraw (`restyle`).
+- `TrailMarkers` (`cairn`, `marker_stick`; Block, 2026-12-22): its `place_on` sets a marker where C chose to mark the trail and cuts a blaze into a tree with a blade; its `use_on` builds a cairn up and ties a stick.
 - Not yet: the core placed things (fire, woodpile, storage, rack, mortar, vessel, trap, beehive, light), whose lines carry more special cases; each moves in when a branch next changes it (Block, question 1650).
 - Still named outside the registry: `TallGrass.CLEARS` (types that keep grass from growing back under them) and the lightning targets.
   What blocks a set-down is one shared list since question 1651 (`PlacedThings`).
