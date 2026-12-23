@@ -41,7 +41,7 @@ static func run(t) -> void:
 	t.check(Systems.kit_needs_clear_ground(str(Pounding.kind_cfg(Pounding.STONE).get("item", ""))) and not Systems.kit_needs_clear_ground(Sluices.ITEM),
 		"a crushing stone needs tall grass cleared first, a sluice (set in water) doesn't")
 	_order(t)
-	t.check(Systems.view_scripts() == [MillViews, DriveViews], "the mills' and the shafts' views, once each, in registry order")
+	t.check(Systems.view_scripts() == [MillViews, DriveViews, PeopleViews], "the mills', the shafts' and the bands' people's views, once each, in registry order")
 	_dispatch(t)
 	_views(t)
 

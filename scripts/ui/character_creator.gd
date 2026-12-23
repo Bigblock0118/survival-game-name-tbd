@@ -209,6 +209,13 @@ func model() -> Node3D:
 	return _model
 
 
+## While it is open the mouse stays free for its buttons, whatever else asks
+## for it captured (start-up's last line did, before the creator was shown).
+func _process(_delta: float) -> void:
+	if Input.get_mouse_mode() != Input.MOUSE_MODE_VISIBLE:
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
 func _on_view_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
 		_drag = ev.pressed
