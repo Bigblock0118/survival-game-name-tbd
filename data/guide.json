@@ -998,6 +998,16 @@
 						"[b]Bronze.[/b] Melt tin into copper in a crucible and it becomes bronze: harder than copper, keener, and its edge lasts longer. Right-click a {item:tin_cake} into a crucible with copper, or cut an ingot into five {item:tin_piece|pieces of tin} with a blade ({recipe:tin_pieces}) to measure smaller melts. The best bronze is one part tin to nine of copper: nine copper ingots to one tin ingot, or a piece of tin to every two copper ingots. Less tin makes a softer bronze, more a harder but brittle one, and a crucible's look tells you the mix. A {item:large_crucible} ({recipe:unfired_large_crucible}) takes a whole charge of nine copper ingots and one of tin. Bronze melts a little cooler than copper and pours into the same moulds, and the tools made from it are bronze tools.",
 						"[b]Wear and mending.[/b] Each firing to melting heat wears the lining and the shaft a little. Right-click a lump of {item:fireclay} onto the cold furnace to daub fresh clay into its cracks; left unmended, they crack apart in time."
 					]
+				},
+				{
+					"id": "bronze_working",
+					"title": "Metal hammers, forging and whetting",
+					"text": [
+						"With metal to spare, the smith's own tools come next: a metal hammer, hot work at the anvil stone, and a stone to keep bronze keen.",
+						"[b]The metal hammer.[/b] Cast a {item:cast_hammer_head|hammer head} in a {item:hammer_mould} (carved from a {item:sandstone_slab}, {recipe:hammer_mould}, or shaped in clay, {recipe:unfired_hammer_mould}), hammer its face hard with a hammerstone, grind it true and bind it on a haft ({recipe:copper_hammer}). Cast in bronze it is a bronze hammer. At every hammering step it takes fewer blows than a hammerstone and works the metal just as hard, and an edge hammered hard with it comes out better.",
+						"[b]Hot forging.[/b] Lay a {item:copper_cake|copper ingot} on an anvil stone (worked on stone ground) with a fire burning right beside it. Heat it glowing, then draw it out hot with the metal hammer into a {item:copper_bar} ({recipe:forge_copper_bar}); a bar beats out into a {item:copper_sheet} ({recipe:forge_copper_sheet}) or draws into {item:copper_wire} ({recipe:forge_copper_wire}). Hot metal moves easily and never grows brittle: it comes out soft. A hammerstone can't do this work.",
+						"[b]Whetting bronze.[/b] Split a sandstone slab into four {item:whetstone|whetstones} ({recipe:whetstone}). Hold one in your off hand (F) and a worn bronze tool in your hand, and right-click at nothing: the edge comes back keen, at the cost of a little of the tool's quality each time, and the whetstone wears. Copper is too soft to hold a whetted edge: re-edge it with a hammer instead, annealing it first when it has grown brittle."
+					]
 				}
 			]
 		},
@@ -1507,6 +1517,7 @@
 		"cast_knife_blade": "Poured into a {item:knife_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_hoe_blade": "Poured into a {item:hoe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_pick_head": "Poured into a {item:pick_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
+		"cast_hammer_head": "Poured into a {item:hammer_mould} from a crucible of molten copper or bronze: see {entry:bronze_working|metal hammers, forging and whetting}.",
 		"cast_adze_head": "Poured into a {item:adze_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_tong_jaws": "Poured into a {item:tong_jaws_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"furnace_lining": "Shaped from fireclay and cut grass as an {item:unfired_furnace_lining}, dried, then fired in a pit: see {entry:smelting|smelting and casting}.",
