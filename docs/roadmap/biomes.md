@@ -112,6 +112,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 
 ### 5. Southern broadleaf wildwood: beech and lime
 
+- **Partly built:** first draft on branch `claude/project-thread-dw8nhk` (Kyle, 2026-12-23), planned in `docs/roadmap/wildwood.md` with questions 3110 to 3119.
 - **Looks:** south of the start, tall shady beech and lime woods with ash, maple and hornbeam, little undergrowth under the closed canopy, mushrooms in autumn.
 - **Climate:** mild winters, warm summers.
 - **Plants:** beech mast (food for boar and pigs, and an oil), hazelnuts, wild garlic in spring, wild cherry and crab apple at the edges.

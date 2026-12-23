@@ -3,6 +3,7 @@
 	"grounds": {
 		"grass":  {"hardness": 0.35, "nutrients": 0.55, "moisture": 0.45, "drainage": 0.55},
 		"dirt":   {"hardness": 0.35, "nutrients": 0.5, "moisture": 0.45, "drainage": 0.55},
+		"forest_floor": {"hardness": 0.3, "nutrients": 0.7, "moisture": 0.5, "drainage": 0.55},
 		"clay":   {"hardness": 0.7, "nutrients": 0.6, "moisture": 0.7, "drainage": 0.15},
 		"sand":   {"hardness": 0.15, "nutrients": 0.2, "moisture": 0.25, "drainage": 0.9},
 		"gravel": {"hardness": 0.5, "nutrients": 0.15, "moisture": 0.2, "drainage": 0.95}

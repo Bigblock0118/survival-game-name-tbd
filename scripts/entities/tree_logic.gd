@@ -18,6 +18,9 @@ const SPECIES := {
 	# M4.1 bow woods (question 26, Block: add species when an item needs them).
 	"elm": {"name": "Elm", "wood": "hardwood", "bark": Color(0.36, 0.31, 0.26), "conifer": false},
 	"yew": {"name": "Yew", "wood": "softwood", "bark": Color(0.5, 0.31, 0.24), "conifer": true},
+	# The southern wildwood's trees (Block's biome list, number 5; questions 1561 and 1756).
+	"beech": {"name": "Beech", "wood": "hardwood", "bark": Color(0.54, 0.55, 0.52), "conifer": false},
+	"linden": {"name": "Linden", "wood": "hardwood", "bark": Color(0.4, 0.37, 0.31), "conifer": false},
 }
 const SIDES := ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]   # +x = east, -z = north
 const NOTCH_SHARE := 0.3
