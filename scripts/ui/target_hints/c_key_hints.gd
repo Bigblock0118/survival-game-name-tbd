@@ -17,7 +17,7 @@ static func text(item: String, s: Dictionary) -> String:
 	if Roofs.is_cover_item(item) and not Roofs.cover_of(item).has("over"):
 		var t := "%s pitch" % Beams.pitch_words(str(s.get("roof_pitch", "1_1")))
 		if bool(s.get("roof_corner", false)):
-			t += ", hip or valley corner (Shift+C)"
+			t += ", hip end corner (Shift+C)"
 		return t
 	if bool(s.get("marker", false)) and TrailMarkers.marks_with(item):
 		return "trail cairn" if TrailMarkers.is_stone(item) else "trail marker"   # TrailMarkers (question 2110)
