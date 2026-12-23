@@ -35,3 +35,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3026. **Should additional content and new stockpile types wait for the progression playtest findings?**
       Recommended: finish the agreed fire/storage/building usability pass and verify it together first; continue separate already-approved work only where it does not risk or duplicate the test.
       Use the results to choose the next storage and balance tasks.
+      **Answered by Block (2026-12-23): (b), build approved content alongside the playtest.** Keep separate already-approved work going where it does not duplicate the test.
