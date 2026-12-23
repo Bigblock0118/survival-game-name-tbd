@@ -50,7 +50,7 @@ static func run_springs(t) -> void:
 			var along := absf(rel.x * f[2] + rel.y * f[3])
 			var across := absf(-rel.x * f[3] + rel.y * f[2])
 			var col := Geology.column(floori(s[0]), floori(s[1]), seed, geo[0], geo[1])
-			var fh := WorldGenerator.natural_height(s[0], s[1], nz["large"], nz["detail"], nz["hills"], nz["ridge"], Basins.tilt_at(s[0], s[1], seed))
+			var fh := WorldGenerator.natural_height(s[0], s[1], nz["large"], nz["detail"], nz["hills"], nz["ridge"], Basins.tilt_at(s[0], s[1], seed), nz["mount"])
 			if along <= SaltSprings.ALONG * Geology.FAULT_REACH + 0.01 and across <= SaltSprings.ACROSS_M + 0.01 \
 					and Geology.volcanic(s[0], s[1], seed, geo[0]) <= 0.0 and fh - col.x >= SaltSprings.MIN_BEDS \
 					and wg._channel_dist(s[0], s[1], nz["river"], nz["stream"]) >= s[2] + SaltSprings.CHANNEL_CLEAR:
