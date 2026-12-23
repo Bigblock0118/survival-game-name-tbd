@@ -337,7 +337,7 @@ static func on_moor(d: PackedFloat32Array, x: float, z: float, strata: FastNoise
 
 
 ## The biome layer at a column, for the player's Surroundings panel:
-## "moor" on a granite dome's heath (Kyle, question 3303), else
+## "moor" on a granite dome's heath (Kyle, question 3333), else
 ## "conifer_hills", "open_plains" or "lowland_forest" (the same masks the
 ## terrain and tree placement use).
 func biome_at(x: float, z: float) -> String:

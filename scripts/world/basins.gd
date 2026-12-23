@@ -844,7 +844,7 @@ static func _clear(bas: Dictionary, p: Vector2, ri: int, own: float, s: int) -> 
 
 
 ## A stream of its own for each granite dome in this basin (Kyle, question
-## 3304 (a), 2026-12-23): it rises on the dome's high ground, by the wettest
+## 3334 (a), 2026-12-23): it rises on the dome's high ground, by the wettest
 ## hollow on the side it runs off, and runs down to the nearest river or
 ## stream of the basin, so every moor has water crossing its tin veins
 ## (Panning.tin_richness). None where a channel already runs through the

@@ -66,7 +66,7 @@ static var _biome_noises: Dictionary = {}
 
 
 ## Biomes with no woods to break the wind: the plains and the granite moor
-## (Kyle, question 3303: the moor is open hill ground).
+## (Kyle, question 3333: the moor is open hill ground).
 const OPEN_BIOMES := ["open_plains", "moor"]
 
 
