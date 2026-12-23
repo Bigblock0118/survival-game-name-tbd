@@ -1,0 +1,56 @@
+# Kyle's work in flight (a list for Block, 2026-12-23)
+
+Kyle asked for one place that tells Block everything his side has started, so nobody builds the same thing twice.
+This is a snapshot of open and just-merged pull requests as of `main` 211e769b, checked against GitHub.
+The pull requests are the source of truth: each says what is done and what is left, and this file only points to them.
+Nothing here is a decision; decisions are in the roadmap files each pull request links.
+Block had no similar list, and none of his open pull requests (562 bug reports, 563 thunder, 564 falls and sprains, 565 co-op text chat) touch the systems below.
+
+Agent for all of these: Claude Code. Owner: Kyle.
+
+## Sea and coast
+
+- **The sea, pull request 519 (ready for review).**
+  Done: sea basins by seed, a winding coast and beaches, rivers and lake outflows running into the sea, salt water that boils down to brine and salt, tides of about 1 m tied to the moon, deeps to 12 m, sea ice only in the far north.
+  Left: questions 2451 (do most lakes drain to the sea; needs Block), 2453 and 2454 (how common and how salty), then merge. Save version 50, take the next free number at merge.
+  Plan: `docs/roadmap/ocean-and-coasts.md`.
+- **Sea life, pull request 547 (draft, sits on 519).**
+  Done: cod, herring schools, flounder, crab, lobster, seaweeds and shore plants with growth stages, their art, items and guide page.
+  Left: move onto `main` once 519 merges, run CI, questions 3040 to 3043.
+  Block's shore biomes (seals, shellfish beds) are left to him.
+
+## Biomes (from Block's list in `docs/roadmap/biomes.md`)
+
+- **Granite tin moor, pull request 535 (draft).**
+  Done: domes, tors, heath, peat, five moor plants, peat turves and stacks, heather and gorse fuel, beds, guide page; Kyle approved the look.
+  Left: one old smoke check that expects every plant near the start, stream tin (needs question 3234), tin smelting in the shaft furnace (its own branch, not started).
+  Questions 3230 to 3235 are builder suggestions.
+- **Beech and lime wildwood, pull request 554 (unfinished draft, do not merge).**
+  Done: beech and linden trees in every season, leaf-litter ground, beech nuts, linden bast cord, generation from 4 degrees south.
+  Left: no tests run yet, save bump, previews for Kyle, then Block. Questions 3110 to 3118.
+- **Fen and bog, pull request 556 (unfinished draft, do not merge).**
+  Done: five plants and a bog moss ground as art, plan and questions 3100 to 3109.
+  Left: moss texture, generation, items, the slowing ground (question 2504), guide, tests. Must be rebuilt on the moor after 535 merges and reuses its peat.
+- Block's other ranked biomes (taiga, floodplain, steppe, tundra, maquis, semi-desert) are **not started** by Kyle's side.
+- Shared limits: the generator can write only 64 block states (the moor, wildwood and fen share the last few), and 519, 535, 547, 553 and 554 all bump the save version, so whoever merges later takes the next free number and rewrites `tests/golden/generation.txt`.
+
+## Water and weather
+
+- **Banks slope instead of ending in a dirt wall, pull request 553 (draft).**
+  Done: ponds, lakes, rivers and streams lie on ground that falls away to meet the hillside; tests pass. Left: Kyle's look on his PC, merge after the sea (both edit the same generator lines).
+- **Fresh water freezes mostly in winter, pull request 552 (draft).**
+  Done: ice only after a cold spell, spring sun and rain melt it, deep water freezes later. Question 3150 is Block's view. No save change. Overlaps 519 in `snow.gd`, `ice.gd` and the water shader.
+
+## Co-op and fixes
+
+- **Shorter co-op join, pull request 555 (draft).** Done: a joining game no longer makes a world it throws away (join about 97 s to 53 s here). Left: smoke and walk tests, a new check, Kyle's PC, loading the host's world in steps.
+- **Floating cave painting fix, pull request 557 (draft).** Done: carving decals are redrawn when the world is made again, with a check. Left: CI and a rejoin on a real card.
+
+## Merged already (do not rebuild)
+
+- Bee nest drawn round the combs in an opened hollow, pull request 541.
+- Grass distance slider out to 256 m, pull request 479.
+
+## Rule for adding to this file
+
+Kyle's sessions add or remove a line here in the same pull request that starts or finishes the work; Block and Codex can do the same for their own.
