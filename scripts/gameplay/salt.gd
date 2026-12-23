@@ -42,23 +42,38 @@ static func grams(st: Dictionary) -> float:
 	return float(st.get(KEY, Liquids.amount(st) * g_per_l()))
 
 
-## Fill `st` with brine up to its capacity (drawn at a salt spring).
-## Returns the litres that went in.
-static func fill(st: Dictionary) -> float:
+## Grams of salt in a litre of sea water (Kyle, question 2452): weaker than
+## a salt spring's brine, so a pot of it leaves less salt.
+static func sea_g_per_l() -> float:
+	return float(cfg().get("sea_salt_g_per_l", 35.0))
+
+
+## Fill `st` with brine up to its capacity (drawn at a salt spring, or from
+## the sea with `strength` = sea_g_per_l()). Returns the litres that went in.
+static func fill(st: Dictionary, strength := -1.0) -> float:
 	var before := grams(st)
 	var moved := Liquids.add(st, BRINE, Liquids.room(st))
 	if moved > 0.0:
-		st[KEY] = before + moved * g_per_l()
+		st[KEY] = before + moved * (strength if strength >= 0.0 else g_per_l())
 	return moved
 
 
-## Water drawn at block column (x, z): is it brine?
+## Water drawn at block column (x, z): is it brine (a salt spring's, or sea water)?
 static func is_brine_water(world: VoxelWorld, x: int, z: int) -> bool:
-	return SaltSprings.brine_at(world, x, z)
+	return SaltSprings.brine_at(world, x, z) or Sea.at(world, x, z)
 
 
-## A sip from a salt spring or a container of brine: refused.
-static func refuse_drink() -> String:
+## Grams of salt in a litre of the water at block column (x, z).
+static func strength_at(world: VoxelWorld, x: int, z: int) -> float:
+	if SaltSprings.brine_at(world, x, z):
+		return g_per_l()
+	return sea_g_per_l() if Sea.at(world, x, z) else 0.0
+
+
+## A sip from a salt spring, the sea or a container of brine: refused.
+static func refuse_drink(sea := false) -> String:
+	if sea:
+		return "It's sea water: too salty to drink, it would only make you thirstier. Boil it down in a clay pot for salt."
 	return "It's brine from a salt spring: far too salty to drink, it would only make you thirstier. Boil it down in a clay pot for salt."
 
 

@@ -100,7 +100,8 @@ static func _new_series(start: int) -> Dictionary:
 	var w0 := float(cfg()["water_start_c"])
 	return {"start": start, "snow": PackedFloat32Array([0.0]), "ice": PackedFloat32Array([0.0]),
 		"water": PackedFloat32Array([w0]), "deep_ice": PackedFloat32Array([0.0]),
-		"deep": PackedFloat32Array([w0]), "spell": PackedFloat32Array([w0])}
+		"deep": PackedFloat32Array([w0]), "spell": PackedFloat32Array([w0]),
+		"sea_ice": PackedFloat32Array([0.0]), "sea": PackedFloat32Array([w0])}
 
 
 ## Steps a series from index `from` (exclusive of its last value) to `to`.
@@ -121,6 +122,17 @@ static func _run(s: Dictionary, start: int, from: int, to: int, lat: float) -> v
 	var di: PackedFloat32Array = s["deep_ice"]
 	var dw: PackedFloat32Array = s["deep"]
 	var sp: PackedFloat32Array = s["spell"]
+	# Sea water (Kyle, question 2455): salt water freezes at sea_freeze_c,
+	# not 0, so its ice starts later.
+	var sfz := float(c.get("sea_freeze_c", -1.9))
+	var sea_fk := float(c["freeze_k"])
+	var sea_thaw := float(c["thaw_cm_per_deg_h"])
+	var si: PackedFloat32Array = s["sea_ice"]
+	var sw: PackedFloat32Array = s["sea"]
+	si.resize(to)
+	sw.resize(to)
+	var sea_ice := si[from - 1]
+	var sea := sw[from - 1]
 	sn.resize(to)
 	ic.resize(to)
 	wa.resize(to)
@@ -155,12 +167,27 @@ static func _run(s: Dictionary, start: int, from: int, to: int, lat: float) -> v
 		b = _water_hour(c, deep, deep_ice, air, spell, sun, deep_cool, p)
 		deep = b.x
 		deep_ice = b.y
+		if sea_ice <= 0.0:
+			sea = maxf(sfz, sea + (air - sea) * cool)
+			if sea < sfz + 0.5 and air < sfz:
+				sea_ice = sea_fk * (sfz - air)
+		elif air < sfz:
+			sea_ice += sea_fk * (sfz - air) / maxf(sea_ice, 1.0)
+		else:
+			sea_ice -= sea_thaw * (air - sfz)
+			if sea_ice <= 0.0:
+				sea_ice = 0.0
+				sea = sfz
+		si[i] = sea_ice
+		sw[i] = sea
 		sn[i] = snow
 		ic[i] = ice
 		wa[i] = water
 		di[i] = deep_ice
 		dw[i] = deep
 		sp[i] = spell
+	s["sea_ice"] = si
+	s["sea"] = sw
 	s["snow"] = sn
 	s["ice"] = ic
 	s["water"] = wa

@@ -116,6 +116,9 @@ var quiet_edits := false
 ## Game hour the ice is read at (Ice.refresh); -1 turns ice off (tests, a
 ## fixed climate). Frozen water cells then block movement (Ice.holds).
 var ice_hours := -1.0
+## How far the sea's surface stands below its generated level now, as a
+## height (0 or less, metres; the tide, Sea.refresh). 0 in a fixed climate.
+var tide_m := 0.0
 ## Co-op host (NetSync): chunks whose blocks or per-block data changed since the
 ## host last sent them. Only kept while `net_track` is on.
 var net_track := false

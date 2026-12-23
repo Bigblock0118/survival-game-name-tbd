@@ -42,13 +42,25 @@ static func water_depth(a: GameAuthority, pid: int) -> float:
 	var top := y
 	while top - y < 8 and a.world.get_micro(x, top + 1, z) == VoxelDefs.WATER:
 		top += 1
-	return maxf(0.0, (top + 1) * 0.5 - p.y)
+	return maxf(0.0, (top + 1) * 0.5 + Sea.surface_shift(a.world, p.x, p.z) - p.y)   # (the tide)
 
 
 ## True when the player's eyes are under water (they can't breathe).
 static func head_under(a: GameAuthority, pid: int) -> bool:
 	var p: Vector3 = a.players[pid]["pos"]
-	return a.world.get_micro(floori(p.x * 2.0), floori((p.y + Player.EYE) * 2.0), floori(p.z * 2.0)) == VoxelDefs.WATER
+	var ey := floori((p.y + Player.EYE) * 2.0)
+	var ex := floori(p.x * 2.0)
+	var ez := floori(p.z * 2.0)
+	if a.world.get_micro(ex, ey, ez) != VoxelDefs.WATER:
+		return false
+	# Only the sea's top metre can stand empty, when the tide is out.
+	var shift := Sea.surface_shift(a.world, p.x, p.z)
+	if shift == 0.0:
+		return true
+	var top := ey
+	while top - ey < 3 and a.world.get_micro(ex, top + 1, ez) == VoxelDefs.WATER:
+		top += 1
+	return p.y + Player.EYE < (top + 1) * 0.5 + shift
 
 
 ## Movement exertion over the last `real_s` real seconds, from distance moved.
@@ -359,7 +371,8 @@ static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	if iced != "":
 		return a._fail(pid, iced)
 	if Salt.is_brine_water(a.world, mc.x >> 1, mc.z >> 1):
-		return a._fail(pid, Salt.refuse_drink())   # a salt spring (question 2010)
+		# A salt spring (question 2010) or the sea (question 2452).
+		return a._fail(pid, Salt.refuse_drink(not SaltSprings.brine_at(a.world, mc.x >> 1, mc.z >> 1)))
 	var hy := Survival.cfg("hydration")
 	var now: int = a.now_ms.call()
 	if now - int(a.players[pid]["last_sip"]) < int(float(hy["sip_seconds"]) * 1000.0 * 0.9):

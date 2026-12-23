@@ -732,6 +732,19 @@ func _debug_action(what: String) -> void:
 			player.velocity = Vector3.ZERO
 			authority.update_player_position(local_pid, _spawn_point)
 			hud.message("Back at the spawn point.")
+		"to_sea":
+			# The beach nearest the player (testing the sea, question 2450).
+			var shore := Sea.nearest_shore(world, Vector2(player.position.x, player.position.z))
+			if shore.x == INF:
+				hud.message("No sea within reach of here.")
+			else:
+				var at := Vector3(shore.x, 0.0, shore.y)
+				world.ensure_regions_near([at], 96.0)
+				at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
+				player.position = at
+				player.velocity = Vector3.ZERO
+				authority.update_player_position(local_pid, at)
+				hud.message("On the nearest sea shore.")
 		"coop":
 			_open_coop()
 
