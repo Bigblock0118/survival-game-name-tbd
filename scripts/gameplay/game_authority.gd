@@ -651,7 +651,7 @@ func tick(delta: float) -> void:
 		pts_now.append(players[pid]["pos"])
 	FrameBudget.set_urgent(world.pending_region_m(pts_now) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M)
 	var tb := Time.get_ticks_usec()
-	world.step_regions(float(FrameBudget.take_region(int(REGION_BUDGET_MS * 1000.0))) / 1000.0, pts_now)
+	world.step_regions(float(FrameBudget.take_region(int(REGION_BUDGET_MS * 1000.0))) / 1000.0)
 	FrameBudget.spend(tb)
 	tb = Time.get_ticks_usec()
 	GeneratedEntities.join_some(world, entities, FrameBudget.take(GeneratedEntities.JOIN_BUDGET_US))   # a background region's entities, a few each frame

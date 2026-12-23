@@ -60,15 +60,6 @@ static func run(t) -> void:
 	c.ensure_regions_near([Vector3(700, 0, 100)], 10.0)
 	t.check(c.gen.is_built(r) and not c.gen.is_building(r) and c.generated_entities.size() == a.generated_entities.size(),
 		"a player coming close finishes it at once")
-	# The next region made is the one nearest the players now, not the first
-	# queued: a player who has walked on since is nearer to a later one (the
-	# 2026-12-23 bug test: land ahead was made late, at once, a freeze of seconds).
-	var e := _world(seed)
-	e.queue_regions_near([Vector3(100, 0, 700)], 600.0)   # queued round a player to the south
-	var south: Vector2i = e._region_queue[0]
-	e.step_regions(2.0, [Vector3(700, 0, 100)])   # who is in the east by the time a region is begun
-	t.check(south == Vector2i(0, 1) and e.gen.is_building(r) and e._region_queue.has(south),
-		"the background builder takes the queued region nearest the players now (%s first queued, %s begun)" % [south, e.gen.job_region()])
 	var d := _world(seed)
 	d.queue_regions_near([Vector3(700, 0, 100)], 10.0)
 	d.step_regions(2.0)
