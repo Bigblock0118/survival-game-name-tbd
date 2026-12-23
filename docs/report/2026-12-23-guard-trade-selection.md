@@ -1,6 +1,6 @@
 # Guard trade selections (2026-12-23, Block)
 
-**Status:** First draft on branch `codex/guard-trade-selection`, awaiting Claude Code review and CI.
+**Status:** First draft on branch `codex/guard-trade-selection` (pull request 655), awaiting Claude Code review and CI.
 
 ## Why
 
@@ -25,4 +25,6 @@ A same-kind gift could be merged into the band's stock before the requested piec
 - After the fix and five additional checks: 13 passed, 0 failed, no script or engine errors.
 - Checks include actual trade button selection, competing players, a replaced inventory slot and same-item material change, stale clicks, unchanged unrelated stock, legacy requests and same-kind quality preservation.
 - JSON key and question-number checks passed.
-- The settlement and co-op invite smoke steps are running locally; full smoke, boot and lint checks remain open.
+- Targeted Godot smoke test (`smoke_settlements,smoke_coop_invite`): 155 passed, 0 failed, exit 0.
+- Standalone boot test passed the HUD meter-refresh check (9 of 30 frames, within its expected range); benchmark portion still running when this report was updated.
+- Initial GDScript lint CI passed; full smoke and final checks remain CI gates.
