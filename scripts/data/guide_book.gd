@@ -22,11 +22,11 @@ const TOOL_VERBS := {"loosen": "loosens soil", "break": "breaks rock", "scoop": 
 	"cut": "cuts out whole blocks", "chop": "fells trees and cuts logs", "knap": "knaps stone",
 	"carve": "carves wood", "strip": "peels bark", "ignite": "lights fires", "tongs": "lifts a hot crucible to pour it"}
 ## How to use each tool action, for the HUD's held-item line.
-const HUD_HOW := {"loosen": "hold LMB on soil to loosen it", "break": "hold LMB on rock to break it",
-	"scoop": "hold LMB on loose ground to scoop it up", "cut": "hold LMB to cut out a whole block",
-	"chop": "hold LMB on a tree or log", "knap": "knaps stone on the craft grid",
-	"carve": "carves wood on the craft grid", "strip": "hold LMB on a birch to peel its bark",
-	"ignite": "hold LMB on laid tinder to drill an ember"}
+const HUD_HOW := {"loosen": "hold left click on soil to loosen it", "break": "hold left click on rock to break it",
+	"scoop": "hold left click on loose ground to scoop it up", "cut": "hold left click to cut out a whole block",
+	"chop": "hold left click on a tree or log", "knap": "knaps stone on the craft grid",
+	"carve": "carves wood on the craft grid", "strip": "hold left click on a birch to peel its bark",
+	"ignite": "hold left click on laid tinder to drill an ember"}
 const KIND_NAMES := {"knap": "Knapping (hammerstone)", "carve": "Carving (flake or hand axe)", "": "Hand work and assembly"}
 
 
@@ -342,7 +342,7 @@ static func auto(name: String) -> String:
 		"quality":
 			var qc := GameData.quality_cfg()
 			lines.append("  •  An item with several parts scores the weighted mean of its parts, but never more than its weakest part + %d." % int(qc["cap_above_weakest"]))
-			lines.append("  •  How it was made multiplies that: the surface, mistakes and your tool's quality. Together they stay between x%.1f and x%.1f." % [float(qc["modifier_min"]), float(qc["modifier_max"])])
+			lines.append("  •  How it was made multiplies that: the surface, mistakes and your tool's quality. Together they stay between %s and %s." % [Percent.of(float(qc["modifier_min"])), Percent.of(float(qc["modifier_max"]))])
 			lines.append("  •  Finally the tool's stage caps it (see %s)." % link("entry:progression"))
 		"curing":
 			for cat in ["wood", "fibre"]:
@@ -387,23 +387,23 @@ static func auto(name: String) -> String:
 				if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil":
 					lo = mini(lo, int(r.get("max_mistakes", 3)))
 					hi = maxi(hi, int(r.get("max_mistakes", 3)))
-			lines.append("Each one multiplies the result by x%.2f (less as your skill grows). A recipe allows %s; one more ruins the piece. Ruined stone leaves some %s." % [
-				1.0 - float(GameData.craft_cfg()["mistake_penalty"]), ("%d" % lo) if lo == hi else "%d to %d" % [lo, hi], link("entry:salvage", "salvage")])
+			lines.append("Each one leaves %s of the quality (less is lost as your skill grows). A recipe allows %s; one more ruins the piece. Ruined stone leaves some %s." % [
+				Percent.of(1.0 - float(GameData.craft_cfg()["mistake_penalty"])), ("%d" % lo) if lo == hi else "%d to %d" % [lo, hi], link("entry:salvage", "salvage")])
 		"fracture":
 			for cond in ["sound", "weathered", "flawed", "heat_treated"]:
 				var wp := {"src": Gathering.stack_of("chert_nodule", "chert", cond)}
 				lines.append("  •  %s chert: about %.0f%% per strike with an average hammerstone, %.0f%% with a fine one" % [
 					cond.capitalize(), 100.0 * Crafting.fracture_chance(wp, 50.0), 100.0 * Crafting.fracture_chance(wp, 90.0)])
 			lines.append("  •  each flaw on or next to the struck cell: +%.0f%%" % (100.0 * float(GameData.craft_cfg()["flaw_fracture"])))
-			lines.append("  •  knapping skill: down to x%.2f at 100" % Skills.fracture_mult(100.0))
+			lines.append("  •  knapping skill: down to %s as often at 100" % Percent.of(Skills.fracture_mult(100.0)))
 			lines.append("When a fracture happens, the extra cell breaks off along a flaw if one is next to it.")
 		"flaws":
 			var fl := PackedStringArray()
 			for cond in ["sound", "weathered", "flawed", "heat_treated"]:
 				var fr := GameData.flaw_range("stone", cond)
 				fl.append("%s %s" % [cond, ("%d" % int(fr[0])) if int(fr[0]) == int(fr[1]) else "%d-%d" % [int(fr[0]), int(fr[1])]])
-			lines.append("Flaws per stone: %s. A strike on or next to a flaw is %.0f%% more likely to fracture, per flaw. Each flaw left inside the finished outline costs x%.2f quality." % [
-				", ".join(fl), 100.0 * float(GameData.craft_cfg()["flaw_fracture"]), 1.0 - float(GameData.craft_cfg()["flaw_penalty"])])
+			lines.append("Flaws per stone: %s. A strike on or next to a flaw is %.0f%% more likely to fracture, per flaw. Each flaw left inside the finished outline leaves %s of the quality." % [
+				", ".join(fl), 100.0 * float(GameData.craft_cfg()["flaw_fracture"]), Percent.of(1.0 - float(GameData.craft_cfg()["flaw_penalty"]))])
 		"salvage":
 			for iid in GameData.items():
 				var sv := GameData.salvage(iid)
@@ -420,14 +420,14 @@ static func auto(name: String) -> String:
 				if r["kind"] != "repair":
 					continue
 				var sg: Dictionary = Crafting.stages(r)[0]
-				lines.append("  •  %s: %d swings %s, quality x%.2f each time" % [link("recipe:" + rid), int(sg["hits"]),
-					"by hand" if sg.get("tool", "") == "" else "with " + Crafting.tool_word(sg), 1.0 - float(r["quality_loss"])])
+				lines.append("  •  %s: %d swings %s, keeping %s of the quality each time" % [link("recipe:" + rid), int(sg["hits"]),
+					"by hand" if sg.get("tool", "") == "" else "with " + Crafting.tool_word(sg), Percent.of(1.0 - float(r["quality_loss"]))])
 		"skill":
 			var sk := Skills.cfg()
 			lines.append("Each strike or swing gives %s experience and each finished piece %s (half that for a ruined one). Level = 100 x experience / (experience + %d): level 50 at %d experience, 75 at %d." % [
 				String.num(float(sk["xp_per_action"])), String.num(float(sk["xp_per_finish"])), int(sk["half_xp"]), int(sk["half_xp"]), 3 * int(sk["half_xp"])])
-			lines.append("At level 100: knapping fractures x%.2f, each mistake costs x%.2f as much, and finished pieces get x%.2f quality (never above the stage's limit)." % [
-				Skills.fracture_mult(100.0), Skills.mistake_mult(100.0), Skills.quality_mod(100.0)])
+			lines.append("At level 100: knapping fractures %s as often, each mistake costs %s as much, and finished pieces get %s quality (never above the stage's limit)." % [
+				Percent.of(Skills.fracture_mult(100.0)), Percent.of(Skills.mistake_mult(100.0)), Percent.of(Skills.quality_mod(100.0))])
 		"climate":
 			var c := Survival.cfg("climate")
 			lines.append("On the first day it is coldest at about [b]%s[/b] around %s and warmest at about [b]%s[/b] around %s. Evenings cool slowly; mornings warm up faster." % [
@@ -575,8 +575,8 @@ static func auto(name: String) -> String:
 				Units.temp_diff(Fires.felt_warmth(float(fc3["peak_c"])), 0), Units.length(float(fc3["full_radius_m"]), 1), Units.length(float(fc3["radius_m"]), 0)])
 		"carry":
 			var cc := GameData.carry_cfg()
-			lines.append("Weight only slows you down: full speed up to %s, then slower, down to x%.1f speed at %s. No sprinting above %s." % [
-				Units.mass(float(cc["comfortable_kg"]), 0), float(cc["slowest_speed"]), Units.mass(float(cc["heavy_kg"]), 0), Units.mass(float(cc["no_sprint_above_kg"]), 0)])
+			lines.append("Weight only slows you down: full speed up to %s, then slower, down to %s speed at %s. No sprinting above %s." % [
+				Units.mass(float(cc["comfortable_kg"]), 0), Percent.of(float(cc["slowest_speed"])), Units.mass(float(cc["heavy_kg"]), 0), Units.mass(float(cc["no_sprint_above_kg"]), 0)])
 		"wild_plants":
 			var sps: Array = GameData.plants_cfg("species").keys()
 			sps.sort()
@@ -707,7 +707,7 @@ static func _surface_line(r: Dictionary) -> String:
 	var keys := surfs.keys()
 	keys.sort_custom(func(a, b): return float(surfs[a]) > float(surfs[b]))
 	for s in keys:
-		parts.append("%s x%.2f" % [str(GameData.surfaces().get(s, s)).get_slice(" ", 0), float(surfs[s])])
+		parts.append("%s %s" % [str(GameData.surfaces().get(s, s)).get_slice(" ", 0), Percent.of(float(surfs[s]))])
 	return "  ·  ".join(parts)
 
 
@@ -769,11 +769,11 @@ static func _recipe_text(rid: String) -> String:
 			if bool(sg.get("fire", false)):
 				sl[sl.size() - 1] += " Needs a burning fire or embers beside the workpiece."
 			if bool(sg.get("optional", false)):
-				sl[sl.size() - 1] += " Optional: skipped if you have none%s." % (", and it raises the quality (x%.2f)" % float(sg["glue"]) if sg.has("glue") else "")
+				sl[sl.size() - 1] += " Optional: skipped if you have none%s." % (", and it raises the quality (to %s)" % Percent.of(float(sg["glue"])) if sg.has("glue") else "")
 		lines.append("[b]Method:[/b] hold the left mouse button on the workpiece, %s. See %s.\n%s" % [
 			"one step after another" if ss.size() > 1 else "in one step", link("entry:timed_jobs"), "\n".join(sl)])
 	lines.append("[b]Surfaces:[/b] " + _surface_line(r))
-	var q_from := "the stock's own quality, the surface, your tool's quality"
+	var q_from := "the material's own quality, the surface, your tool's quality"
 	if r["kind"] == "repair":
 		q_from = "the tool's quality before, less %d%%" % roundi(100.0 * float(r["quality_loss"]))
 	elif r["kind"] == "pattern":
@@ -974,10 +974,10 @@ static func _item_text(iid: String) -> String:
 		lines.append("[b]One portion:[/b] %s. Select it on the hotbar and right-click to eat. See %s." % [_portion(iid), link("entry:food")])
 		var cooks: String = d.get("cooks_into", "")
 		if cooks != "":
-			lines.append("[b]Cooked:[/b] becomes %s, %d kcal. Right-click it onto a burning %s to cook it." % [link("item:" + cooks), int(Survival.food_of(cooks).get("kcal", 0)), link("entry:fire", "fire")])
+			lines.append("[b]Cooked:[/b] becomes %s, %d kcal. Right-click it onto a burning %s to cook it." % [link("item:" + cooks), int(Survival.food_of(cooks).get("kcal", 0)), link("entry:fire_keeping", "fire")])
 		for other in GameData.items():
 			if GameData.item(other).get("cooks_into", "") == iid:
-				lines.append("[b]Made by cooking:[/b] %s over a %s." % [link("item:" + other), link("entry:fire", "fire")])
+				lines.append("[b]Made by cooking:[/b] %s over a %s." % [link("item:" + other), link("entry:fire_keeping", "fire")])
 		var boils: String = d.get("boils_into", "")
 		if boils != "":
 			lines.append("[b]Boiled:[/b] becomes %s, %d kcal. Put it in a bark pot of water on the embers (see %s)." % [link("item:" + boils), int(Survival.food_of(boils).get("kcal", 0)), link("entry:boiling", "boiling")])
@@ -995,7 +995,7 @@ static func _item_text(iid: String) -> String:
 		else:
 			stock.append(link("recipe:" + rid))
 	if not stock.is_empty():
-		lines.append("[b]Craft stock for:[/b] %s. Right-click it onto a rock, stump, log or the ground, then press E on it." % ", ".join(stock))
+		lines.append("[b]Material for:[/b] %s. Right-click it onto a rock, stump, log or the ground, then press E on it." % ", ".join(stock))
 	if not fixes.is_empty():
 		lines.append("[b]When it wears:[/b] %s. Right-click the worn tool onto a surface, then hold the left mouse button on it. See %s." % [
 			", ".join(fixes), link("entry:repair")])
@@ -1124,7 +1124,7 @@ static func purpose(iid: String) -> String:
 		var s := "  ·  ".join(how)
 		return s.substr(0, 1).to_upper() + s.substr(1)
 	if not GameData.recipes_for_input(iid).is_empty() and not Crafting.repair_only(iid):
-		return "Craft stock: right-click it onto a surface, then E on it (G: what it makes)"
+		return "Material to craft: right-click it onto a surface, then E on it (G: what it makes)"
 	if d.get("category", "") == "container" and Belt.is_pouch(iid):
 		return "Needs a belt (a cord belt is braided from cordage): wear one, then hang the pouch from a loop (Tab)"
 	if d.get("category", "") == "container" and str(d.get("wear", "")) == "back":

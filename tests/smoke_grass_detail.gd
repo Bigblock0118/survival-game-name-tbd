@@ -1,5 +1,5 @@
 extends RefCounted
-## Smoke checks for the "Full grass detail to" Graphics option (Block,
+## Smoke checks for the "Full grass detail distance" Graphics option (Block,
 ## 2026-12-21, question 1711): on Low the near grass hands over to its
 ## lighter copies at about 6 m and 12 m instead of 12 m and 24 m, so only the
 ## grass at the player's feet is drawn whole. Own file so parallel branches
@@ -11,7 +11,7 @@ static func run(t) -> void:
 	GameSettings.reset(false)
 	var o := GameSettings.option("graphics", "grass_detail_m")
 	t.check(not o.is_empty() and (o[4] as Array) == [6, 12] and int(GameSettings.get_value("graphics", "grass_detail_m")) == 12,
-		"Graphics has a Full grass detail to option: 6 or 12 m, 12 unless changed")
+		"Graphics has a Full grass detail distance option: 6 or 12 m, 12 unless changed")
 	var got: Array[int] = []
 	for p in 3:
 		GameSettings.use_preset(p, false)

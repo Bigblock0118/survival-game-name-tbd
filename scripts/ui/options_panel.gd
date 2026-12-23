@@ -100,6 +100,8 @@ func _add_row(grid: GridContainer, o: Array) -> void:
 	var l := Label.new()
 	l.text = o[5]
 	l.custom_minimum_size = Vector2(190, 0)
+	l.tooltip_text = str(GameSettings.TIPS.get(k, ""))
+	l.mouse_filter = Control.MOUSE_FILTER_STOP if l.tooltip_text != "" else l.mouse_filter
 	grid.add_child(l)
 	var ctl: Control
 	var val: Label = null
@@ -124,6 +126,7 @@ func _add_row(grid: GridContainer, o: Array) -> void:
 			s.drag_ended.connect(func(_moved): _drag_ended(o))
 			ctl = s
 	ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ctl.tooltip_text = str(GameSettings.TIPS.get(k, ""))
 	grid.add_child(ctl)
 	val = Label.new()
 	val.custom_minimum_size = Vector2(90, 0)
@@ -211,7 +214,7 @@ static func _choice_text(o: Array, c: Variant) -> String:
 		"graphics/grass_m":
 			return "Off" if float(c) <= 0.0 else Units.length(float(c), 0)
 		"graphics/msaa":
-			return "Off" if int(c) == 0 else "%dx MSAA" % int(c)
+			return "Off" if int(c) == 0 else "%dx" % int(c)
 		"graphics/window":
 			return {"windowed": "Windowed", "fullscreen": "Fullscreen", "borderless": "Borderless fullscreen"}[c]
 		"graphics/max_fps":

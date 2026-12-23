@@ -232,7 +232,7 @@
 		"rope_walk": {"min_w": 10.0, "max_w": 400.0, "kj_per_kg": 80.0, "lay_kj": 8.0, "hopper": 64, "height_cells": 3,
 			"rope_m": 4.0, "walk_min_m": 4.0, "walk_max_m": 24.0,
 			"lays": {"thread": {"item": "twine", "takes": 2, "count": 1}, "cordage": {"item": "rope", "takes": 3, "count": 1}},
-			"takes_line": "The rope walk lays thread into twine and cordage into rope."}
+			"takes_line": "The rope-making frame lays thread into twine and cordage into rope."}
 	},
 
 	"juicing": {

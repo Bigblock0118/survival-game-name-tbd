@@ -50,7 +50,7 @@ const TIPS: Array[String] = [
 	"Boil pond water before you drink it. Springs and running streams are safer.",
 	"Press I at a thing to think about what it might be good for.",
 	"Press G for the field guide. Its first page is your own journal.",
-	"Lay a piece of stock on a rock or stump, then press E on it to choose what to make.",
+	"Lay a material on a rock or stump, then press E on it to choose what to make.",
 	"Stone is the best surface for knapping, and wood for carving.",
 	"Keep flaws outside the outline: right-click moves it, until your first strike.",
 	"Leave nettle stalks on the ground for a day before you twist them into cordage.",

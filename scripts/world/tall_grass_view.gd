@@ -103,7 +103,7 @@ var _budget_us := SCAN_BUDGET_US   # this frame's share (FrameBudget.take)
 const LOD_CUBES: Array[int] = [1, 2, 4]
 const LOD_NEAR_M := Vector2(11.0, 13.0)
 const LOD_FAR_M := Vector2(23.0, 26.0)
-## The near hand-overs when the Graphics option "Full grass detail to" is
+## The near hand-overs when the Graphics option "Full grass detail distance" is
 ## 6 m (Low; Block, question 1711: full detail to about 6 m, half to about
 ## 12 m, so only the grass at the player's feet is drawn whole). The full
 ## and half levels then end here instead of at LOD_NEAR_M and LOD_FAR_M; the
@@ -111,7 +111,7 @@ const LOD_FAR_M := Vector2(23.0, 26.0)
 ## bands in use through `lod_near` and `lod_far`, never the constants.
 const LOD_LIGHT_NEAR_M := Vector2(5.0, 7.0)
 const LOD_LIGHT_FAR_M := Vector2(11.5, 13.0)
-const LIGHT_DETAIL_M := 6.0   # a "Full grass detail to" value this short or shorter uses the LOD_LIGHT_* bands
+const LIGHT_DETAIL_M := 6.0   # a "Full grass detail distance" value this short or shorter uses the LOD_LIGHT_* bands
 const LOD_META := "tall_grass_lod"   # Engine metadata: [near, far] hand-over bands in use (set_detail)
 const LOD_DISTANT_M := Vector2(30.0, 34.0)
 const LOD_JITTER_M := 2.0
@@ -2222,7 +2222,7 @@ static func _set_level_bands(mat: ShaderMaterial, level: int) -> void:
 
 ## The near detail levels' hand-over bands in use, [full to half, half to
 ## quarter] (each a Vector2 of [from, to] metres): LOD_NEAR_M and LOD_FAR_M,
-## or the LOD_LIGHT_* pair when the Graphics option "Full grass detail to" is
+## or the LOD_LIGHT_* pair when the Graphics option "Full grass detail distance" is
 ## short (`set_detail`; Low, question 1711). Kept in Engine metadata, so the
 ## static helpers and tests read the same bands as the view.
 static func lod_bands() -> Array:
@@ -2239,7 +2239,7 @@ static func lod_far() -> Vector2:
 	return lod_bands()[1]
 
 
-## The bands for a "Full grass detail to" value in metres (GameSettings
+## The bands for a "Full grass detail distance" value in metres (GameSettings
 ## graphics/grass_detail_m): the light pair at LIGHT_DETAIL_M or less.
 static func bands_for(detail_m: float) -> Array:
 	if detail_m <= LIGHT_DETAIL_M:
