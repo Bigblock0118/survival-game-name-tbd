@@ -125,6 +125,7 @@ static func reload_data() -> bool:
 	AnimalSounds.validate(db["sound"], db["animals"], errors)
 	MusicPlayer.validate(db["sound"], errors)
 	Footsteps.validate(db["sound"], errors)
+	Settlements.validate(errors)   # data/trade.json (settlements, first test version)
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
 	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
 	errors.append_array(FallDamage.validate((db["survival"] as Dictionary).get("falls", {})))   # falls and sprains (question 3290)

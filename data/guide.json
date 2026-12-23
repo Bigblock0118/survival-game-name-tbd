@@ -136,6 +136,17 @@
 					]
 				},
 				{
+					"id": "people",
+					"title": "People and trade",
+					"text": [
+						"Bands of hunter-gatherers camp beside water here and there: two lean-tos facing each other across a fire pit. The first lies a few minutes' walk from where you start. When you come near, their people come out and go about their camp, walking between the fire and their work.",
+						"Press [b]E[/b] by any of them to open the trade window. On the left is what you carry that they have a use for, on the right what they have. Put things on either side with +1 or All, and take them off with -. The bar between shows how they see the offer, and Trade lights up once they find it fair.",
+						"Things are worth the work in them and their quality. What a band gives for something depends on how much they need that kind now: food and fuel most before and through winter, furs as it turns cold, pots, cloth, salt and metal always. A band that already holds plenty of a thing wants less of it, and they ask a little more for their own goods than they give for yours.",
+						"Giving more than you take earns their [b]goodwill[/b], which can stand in for part of a later trade; taking on credit uses it up. In co-op the others share some of the goodwill your trades earn. The box under the crosshair says how a band feels about you.",
+						"Each season a band has new goods: {item:fish_dried|dried fish} and meat, furs and {item:leather}, flint and obsidian, {item:red_ochre}, {item:birch_tar}, {item:cordage}, needles and spear points. Once anyone has smelted copper, a {item:copper_awl|copper awl}, beads, fishhooks and now and then a knife reach them by trade."
+					]
+				},
+				{
 					"id": "bug_reports",
 					"title": "Reporting a bug",
 					"text": [
