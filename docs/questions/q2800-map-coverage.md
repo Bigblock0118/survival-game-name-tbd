@@ -29,5 +29,5 @@ Measured on main bba259f0 in this container (Godot 4.8 headless, a fully marked 
 2803. **Sight and strokes stay as Block set them (question 71: stone 24 m up to bound 64 m)** unless Block says otherwise: with bigger pages a live map fills a strip as wide as twice its sight as you walk.
      Seeing further from high ground is a possible later addition, not proposed here; it would read far land from the generator's data rather than filling chunks, to avoid hitches.
 2804. **How many pages should bark and slab maps hold before they're full?** (Raised by the answer to 2802.)
-     Built as bark 4, slab 9 (`auto_pages` in `data/maps.json`) until Block answers; a full map marks no new land and the stroke says to make another map.
-     Options: (a) **bark 4, slab 9** (recommended: the better map holds more, and a limit keeps a map something you make and carry); (b) bark 2, slab 4; (c) no limit (each full page adds about 4 KB to the save).
+     **Answered by Block (2026-12-23): (a) bark 4, slab 9**, as built (`auto_pages` in `data/maps.json`); a full map marks no new land and the stroke says to make another map.
+     Options were: (a) **bark 4, slab 9** (recommended: the better map holds more, and a limit keeps a map something you make and carry); (b) bark 2, slab 4; (c) no limit (each full page adds about 4 KB to the save).
