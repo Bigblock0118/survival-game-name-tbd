@@ -1681,6 +1681,31 @@
 		"plant.bog_pine_snag_mature": [
 			"plant_bog_pine_snag_mature_1",
 			"plant_bog_pine_snag_mature_2"
+		],
+		"bark.alder": "bark_alder",
+		"foliage.alder": "leaves_alder",
+		"card.alder": "card_alder",
+		"endgrain.alder": "endgrain_alder",
+		"plant.meadowsweet": "plant_meadowsweet",
+		"plant.meadowsweet_young": [
+			"plant_meadowsweet_young_1",
+			"plant_meadowsweet_young_2"
+		],
+		"plant.meadowsweet_mature": [
+			"plant_meadowsweet_mature_1",
+			"plant_meadowsweet_mature_2"
+		],
+		"plant.meadowsweet_flowering": [
+			"plant_meadowsweet_flowering_1",
+			"plant_meadowsweet_flowering_2"
+		],
+		"plant.meadowsweet_seeding": [
+			"plant_meadowsweet_seeding_1",
+			"plant_meadowsweet_seeding_2"
+		],
+		"plant.meadowsweet_dormant": [
+			"plant_meadowsweet_dormant_1",
+			"plant_meadowsweet_dormant_2"
 		]
 	},
 	"model_dir": "res://assets/models/",
@@ -2636,6 +2661,36 @@
 				"voxel:plant.bog_pine_snag_mature_1",
 				"voxel:plant.bog_pine_snag_mature_2"
 			]
+		},
+		"plant.meadowsweet_young": {
+			"near": [
+				"voxel:plant.meadowsweet_young_1",
+				"voxel:plant.meadowsweet_young_2"
+			]
+		},
+		"plant.meadowsweet_mature": {
+			"near": [
+				"voxel:plant.meadowsweet_mature_1",
+				"voxel:plant.meadowsweet_mature_2"
+			]
+		},
+		"plant.meadowsweet_flowering": {
+			"near": [
+				"voxel:plant.meadowsweet_flowering_1",
+				"voxel:plant.meadowsweet_flowering_2"
+			]
+		},
+		"plant.meadowsweet_seeding": {
+			"near": [
+				"voxel:plant.meadowsweet_seeding_1",
+				"voxel:plant.meadowsweet_seeding_2"
+			]
+		},
+		"plant.meadowsweet_dormant": {
+			"near": [
+				"voxel:plant.meadowsweet_dormant_1",
+				"voxel:plant.meadowsweet_dormant_2"
+			]
 		}
 	},
 	"items": {
@@ -3238,6 +3293,8 @@
 		"meat_raw": "meat_raw",
 		"meat_cooked": "meat_cooked",
 		"meat_boiled": "meat_boiled",
-		"acorn_meal": "acorn_meal"
+		"acorn_meal": "acorn_meal",
+		"meadowsweet_tops": "meadowsweet_tops",
+		"meadowsweet_tea": "meadowsweet_tea"
 	}
 }

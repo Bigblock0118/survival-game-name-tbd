@@ -746,6 +746,19 @@ func _debug_action(what: String) -> void:
 				player.flying = true
 				_jump_far(Vector3(best.x, 110.0, best.y), "Crossing to the granite moor")
 				hud.message("Above the granite moor, flying (V to land once the ground shows). Its streams carry tin.", 8.0)
+		"to_floodplain":
+			# For testing the floodplain (pull request 582): the nearest plain
+			# beside a basin river (Floodplains.nearest makes the land it tries).
+			var fp := Floodplains.nearest(world, Vector2(player.position.x, player.position.z))
+			if fp.x == INF:
+				hud.message("No floodplain along the big rivers near here.")
+			else:
+				var at := Vector3(fp.x, 0.0, fp.y)
+				at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
+				player.position = at
+				player.velocity = Vector3.ZERO
+				authority.update_player_position(local_pid, at)
+				hud.message("On the nearest river floodplain.")
 		"to_spawn":
 			player.position = _spawn_point
 			player.velocity = Vector3.ZERO
