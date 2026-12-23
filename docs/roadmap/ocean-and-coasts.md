@@ -51,7 +51,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 5. **Waves on the deep sea (asked for by Kyle, 2026-12-23): first draft on branch `claude/project-thread-800tnq` (pull request 643).**
    Low swell in calm weather growing into a storm sea with the wind, only over deep water; swimmers ride it.
    Made so boats can ride it later: game code can ask the water's height at any spot (`SeaWaves.height`).
-   Open: how high (question 3550), rough seas and swimming (3551), boats in a storm (3552), surf and lakes (3553), floating things (3554), how fast the sea rises (3555).
+   Open: how high (question 3800), rough seas and swimming (3801), boats in a storm (3802), surf and lakes (3803), floating things (3804), how fast the sea rises (3805).
 6. **Later:** boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
@@ -68,4 +68,4 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
 - Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.
 - Waves on the deep sea (Kyle, 2026-12-23): first draft on branch `claude/project-thread-800tnq` (pull request 643); its new smoke checks pass; not yet seen on a graphics card.
-  Next step: Kyle looks at the pictures and tries it on his PC, then answers questions 3550 to 3555 (`docs/questions/q3550-sea-waves.md`).
+  Next step: Kyle looks at the pictures and tries it on his PC, then answers questions 3800 to 3805 (`docs/questions/q3800-sea-waves.md`).

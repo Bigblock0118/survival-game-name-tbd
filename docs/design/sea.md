@@ -53,7 +53,7 @@ When a branch changes this system, it updates this file in the same pull request
   Chunk nodes have a 2 m cull margin so a crest standing over its mesh isn't culled.
   Game code reads the same surface (Kyle, 2026-12-23: "keep in mind we have to add boats later"): `SeaWaves.height(world, x, z)` is the metres the waves lift or drop the water there now and `roughness` the highest crest there can be; `sea_depth` reads the depth from the generator's column data the way the mesh carries it.
   Swimming and breath follow it (`Swimming.surface_at`, `PlayerSurvival.water_depth`, `head_under`): a swimmer rides the waves and a crest over the eyes is under water.
-  Floating items, sea ice and animals stay at the still surface (question 3554); nothing else of swimming changes (3551); the heights are drafts (3550).
+  Floating items, sea ice and animals stay at the still surface (question 3804); nothing else of swimming changes (3801); the heights are drafts (3800).
   Off in a fixed climate (tests); tests in `tests/smoke_sea_waves.gd`.
 - **Not built:** surf on the beach, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52.
