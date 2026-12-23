@@ -22,12 +22,14 @@ Threshing and crushing are their own branch and design file (`docs/design/poundi
 - The juice press (asked for by Block, 2026-12-21: "a screw press style that you turn the crank on"; built after copper tools, question 1500): item and entity `juice_press` (`JuicePress`, `scripts/gameplay/juice_press.gd`), set down on top of the ground with three cells of air above, facing the player.
   Right-click mash into its basket (one kind at a time, up to `max_load`); hold the left mouse button on it with anything in hand to turn the crank (`request_swing`, `turn_s` a turn).
   Every `turns_per_mash` turns press one mash into the press's trough: its `strains_into` litres times `share` (1.3, more than a cloth), and one pulp kept in the press.
-  The trough is a liquid stack on the entity (`trough`, capped at `trough_l`); it refuses another juice and stops the crank when full.
+  The trough is a liquid stack on the entity (`trough`, capped at `trough_l`); the crank stops before pressing if the full output will not fit or if the liquid already there has fermented into another kind.
+  Drawing the liquid off lets the existing crank progress resume, including an exactly fitting pressing.
   Right-click a container on the press to draw the juice off (`Liquids.transfer`); E takes the pulp, then the mash back, then the press once its trough is empty.
+  On taking unpressed mash out, only the part that cannot fit in the inventory is dropped at the press; a second collection cannot return it again.
   Juice left in the trough ferments like juice anywhere (`JuicePress.ferment_all`, from `Juicing.ferment_all`).
   Settings in `data/survival.json` "juicing" "press"; recipe `juice_press` (two hewn beams, four planks, four stakes, two cordage; the frame and screw need a copper edge).
   Looks: `PressVoxels` builds the placed press from voxel cubes (trough and spout, slatted basket, mash, board, frame, screw, crank turned by eighths with `turns`, juice level), cached per look; icon and ground model from `tools/items/juicing_art.py`.
-  Hints: `PressHints` (target box, the right-click lines for mash, containers and setting it down).
+  Hints: `PressHints` (target box, the right-click lines for mash, containers and setting it down); crank and draw refusals use the same reasons as the authority.
 - Oil seeds in the press (asked for by Block, 2026-12-21, question 1501 (c): the press also squeezes fruit and oil seeds): an item's `strains_into` may carry `takes` (how many make a pressing, 1 for mash) and `press_only` (never strained through a cloth: `Juicing.is_mash` is false, `Juicing.pressable` true).
   `flax_seed` takes 3 for 0.03 l of `linseed_oil` (times the press's 1.3) and a `linseed_cake` (compost); right-clicking seed onto the press tips in a pressing's worth at a time (`JuicePress.capacity` is `max_load` pressings), and the crank turns only once the basket holds one (`JuicePress.ready`).
   Linseed oil is a liquid with `fuel_l` and no drinking, and `FoodLiquids.wants_lamp` pours any liquid with a `fuel_l` into a lamp set down, so the oil burns like rendered fat.

@@ -299,6 +299,24 @@ static func _validate_metal(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("metal.json sluice feed %s: not an item" % f)
 	if not items.has(str(mt.get("crushed", {}).get("item", ""))):
 		errors.append("metal.json crushed item: not an item")
+	var tin: Dictionary = mt.get("shaft_furnace", {}).get("tin", {})
+	for f in tin.get("charge", {}):
+		if not items.has(f) or float(tin["charge"][f]) <= 0.0:
+			errors.append("metal.json shaft_furnace tin charge %s: not an item, or no tin" % f)
+	if not tin.is_empty() and not items.has(str(tin.get("cake", ""))):
+		errors.append("metal.json shaft_furnace tin cake: not an item")
+	for f in mt.get("smelting", {}).get("refuse", {}):
+		if not items.has(f):
+			errors.append("metal.json smelting refuse %s: not an item" % f)
+	var alloy: Dictionary = mt.get("smelting", {}).get("alloy", {})
+	for f in alloy.get("charge", {}):
+		if not items.has(f) or float(alloy["charge"][f]) <= 0.0:
+			errors.append("metal.json smelting alloy charge %s: not an item, or no tin" % f)
+	if not alloy.is_empty() and str((db.get("materials", {}) as Dictionary).get(str(alloy.get("metal", "")), {}).get("category", "")) != "metal":
+		errors.append("metal.json smelting alloy metal %s: not a metal material" % str(alloy.get("metal", "")))
+	for pt in alloy.get("q_by_tin", []):
+		if not (pt is Array) or (pt as Array).size() != 2:
+			errors.append("metal.json smelting alloy q_by_tin: each point is [share, mult]")
 	for rock in mt.get("cave_in", {}).get("span_m", {}):
 		if BlockRegistry.id(str(rock)) < 0:
 			errors.append("metal.json cave_in span_m %s: not a block" % rock)
@@ -667,8 +685,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "outcrop_edge", "marsh"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|outcrop_edge|marsh" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "outcrop_edge", "marsh", "moor", "moor_wet"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|outcrop_edge|marsh|moor|moor_wet" % w)
 		if d.has("hidden_stage"):
 			var hs := []
 			for stg3 in d.get("stages", []):
@@ -677,8 +695,9 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 				errors.append("%s: hidden_stage must be one of its stages, one without months" % w)
 		if d.has("dig") and not ["loosen", "cut"].has(str(d["dig"].get("with", "loosen"))):
 			errors.append("%s: dig 'with' must be loosen (digging tools) or cut (axes, sharp edges)" % w)
-		if float(d.get("density", 0.0)) <= 0.0 or float(d.get("density", 0.0)) > 1.0 or float(d.get("regrow_days", 0.0)) <= 0.0:
-			errors.append("%s: density must be in (0, 1] and regrow_days above 0" % w)
+		if float(d.get("density", 0.0)) <= 0.0 or float(d.get("density", 0.0)) > 8.0 or float(d.get("regrow_days", 0.0)) <= 0.0:
+			# Above 1 for plants that cover their ground (the moor's heather): stands a scatter cell.
+			errors.append("%s: density must be in (0, 8] and regrow_days above 0" % w)
 		if d.has("uproot") and (int(d["uproot"].get("work", 0)) < 1 or not ["hand", "loosen"].has(str(d["uproot"].get("with", "hand")))):
 			errors.append("%s: uproot needs work of 1 or more, and 'with' hand or loosen" % w)
 		if d.has("dig") and float(d["dig"].get("work", 0.0)) <= 0.0:
@@ -1832,6 +1851,9 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 				_err.call(w, "by_material '%s' is not a material" % mat)
 			if str(bm.get("name", "")) == "":
 				_err.call(w, "by_material '%s' needs a name" % mat)
+			for act in (bm.get("tool", {}) as Dictionary):
+				if not (d.get("tool", {}) as Dictionary).has(act):
+					_err.call(w, "by_material '%s' tool action '%s' is not one of the item's" % [mat, act])
 	if d.has("breaks_leave"):
 		var leave_sum := 0.0
 		for opt in d["breaks_leave"]:

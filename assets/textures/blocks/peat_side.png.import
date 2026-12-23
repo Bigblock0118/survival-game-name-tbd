@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c0gnvqbx7208v"
+path="res://.godot/imported/peat_side.png-b0b94d152262dab04584e6f04def367e.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/peat_side.png"
+dest_files=["res://.godot/imported/peat_side.png-b0b94d152262dab04584e6f04def367e.image"]
+
+[params]
+

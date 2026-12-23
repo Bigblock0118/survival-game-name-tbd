@@ -180,6 +180,14 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 ## Granite moor: design draft (not built)
 
 A first sketch for Block to shape through questions 2510 to 2519; nothing here is decided beyond question 2500.
+Partly built, first draft on main (pull request 535, Kyle, 2026-12-23); its design is in `docs/design/granite-moor.md`.
+Built: the granite dome in world generation (one or two a world, none in the first map), the rolling upland of heath on thin soil, tors and boulders, peat hollows, the five plants with models for every season, and the ragged edge (question 2508).
+Also built: what the plants give (heather, bilberries, gorse, bracken, cotton grass) with icons and ground models, gorse and heather as fuel, heather and bracken beds, peat cut into turves that dry in a peat stack and burn slow and low (question 2517 (a)), and a field guide page.
+Kyle approved the look from previews on 2026-12-23 ("looks right"); the previews in `docs/previews/moor/` wait for Block's view.
+Stream tin is built too: streams that cross a dome carry black tin sand, found by pan and sluice and washed in the pan to tin stone (question 2511 (a)).
+Tin smelting in the shaft furnace is a first draft on main too (pull request 574; see "Tin smelting" below).
+Not built yet: heather thatch, the heather and bilberry dyes, peat smoke for the smokehouse and a field guide picture are left for later.
+Questions from building it, 3330 to 3335, were answered by Kyle on 2026-12-23 (`docs/questions/q3330-granite-moor-build.md`): heather at about a tenth of the ground, firm peat, birch and rowan later, the moor as open hill ground (built), a stream of its own for each dome (built), cotton grass as tinder.
 
 - **The ground (decided by Block, question 2510 (a)):** a granite dome is a region feature like a volcanic field: `Geology` pushes granite up through the beds in a broad, ragged round area a few hundred metres across, and `WorldGenerator._column_data` raises the land over it into a rolling upland some 10 to 15 m above the land round it.
   Soil there is thin and sandy (one block, low nutrients, well drained), tors of bare granite blocks stand on the highest points, and boulders lie scattered on the slopes.
@@ -200,7 +208,11 @@ A first sketch for Block to shape through questions 2510 to 2519; nothing here i
 - **Art and data:** a heath ground look, heather, gorse, bilberry, bracken and cotton grass plant models and icons, tin stone grains and their item, tor boulders from the existing granite, a field guide page; previews go to Block before they go in.
 - **Cost:** generation reads the dome once per column on the workers (like `Geology.vent_of`), so playing costs nothing new; it changes generation, so it bumps `SaveSystem.VERSION` and rewrites the generation golden file.
 
-## Tin smelting: design draft (not built)
+## Tin smelting: design draft
+
+Built: first draft on main (pull request 574, built on the moor's pull request 535 for its `tin_stone` item; asked for by Kyle, 2026-12-23).
+Built: tin stone smelting in the shaft furnace alone, tin ingots (`tin_cake`), one metal per shaft, the crucible refusing tin, the guide's smelting page and smoke checks (`tests/smoke_tin_smelting.gd`).
+Next step: Block's look at the tin ingot icon and ground model.
 
 Block chose to build tin smelting with the moor (question 2512 (b)), so the bronze stage can start right after; alloying copper and tin into bronze stays the later-ages work (`docs/roadmap/later-ages.md`).
 

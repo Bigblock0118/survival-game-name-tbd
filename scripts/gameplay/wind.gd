@@ -65,6 +65,11 @@ static var _biome_seed := -1
 static var _biome_noises: Dictionary = {}
 
 
+## Biomes with no woods to break the wind: the plains and the granite moor
+## (Kyle, question 3333: the moor is open hill ground).
+const OPEN_BIOMES := ["open_plains", "moor"]
+
+
 ## The biome layer at a column through cached noises (WorldGenerator.biome_at).
 static func biome_at(world, x: float, z: float) -> String:
 	if world == null:
@@ -72,7 +77,11 @@ static func biome_at(world, x: float, z: float) -> String:
 	var sd: int = world.world_seed
 	if sd != _biome_seed or _biome_noises.is_empty():
 		_biome_noises = WorldGenerator.new(world, sd)._noises()
+		_biome_noises["dome_strata"] = Geology.noises(sd)[0]
 		_biome_seed = sd
+	var dome := Geology.dome_of(floori(x / Geology.REGION), floori(z / Geology.REGION), sd)
+	if not dome.is_empty() and WorldGenerator.on_moor(dome, x, z, _biome_noises["dome_strata"]):
+		return "moor"
 	if WorldGenerator.hill_mask(x, z, _biome_noises["hills"]) > 0.5:
 		return "conifer_hills"
 	if WorldGenerator.plains_mask(x, z, _biome_noises["plains"]) > 0.5:
@@ -101,7 +110,7 @@ static func terrain(world, pos: Vector3) -> Dictionary:
 		var a := TAU * float(k) / float(RING)
 		var h: int = world.gen_height(floori(pos.x + cos(a) * r), floori(pos.z + sin(a) * r))
 		ring[k] = float(h - h0) if h >= 0 else 0.0
-	var woods: bool = world.wdist(x, z) > 0.5 and biome_at(world, pos.x, pos.z) != "open_plains"
+	var woods: bool = world.wdist(x, z) > 0.5 and not biome_at(world, pos.x, pos.z) in OPEN_BIOMES
 	return {"ring": ring, "woods": woods}
 
 
@@ -220,7 +229,7 @@ static func ground_kind(world, pos: Vector3) -> String:
 	var z := floori(pos.z)
 	if world.wdist(x, z) <= 0.5:
 		return "water"
-	return "open" if biome_at(world, pos.x, pos.z) == "open_plains" else "forest"
+	return "open" if biome_at(world, pos.x, pos.z) in OPEN_BIOMES else "forest"
 
 
 ## Power (watts) sails of `area_m2` swept area at `pos` take from the wind at

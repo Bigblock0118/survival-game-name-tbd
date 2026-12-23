@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b4nw1qvy4luql"
+path="res://.godot/imported/heath_side.png-d249e5f02a10999eb6bb6a3db3a1156b.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/heath_side.png"
+dest_files=["res://.godot/imported/heath_side.png-d249e5f02a10999eb6bb6a3db3a1156b.image"]
+
+[params]
+

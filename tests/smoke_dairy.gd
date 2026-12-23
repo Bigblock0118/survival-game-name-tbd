@@ -146,8 +146,10 @@ static func _strain(t, a: GameAuthority, at: Vector3) -> void:
 	# A grass basket lets more curd through; too little milk to strain is refused.
 	t._clear_inv()
 	vid = _vessel(a, at, "curds_whey", 2.0)
-	a.give(1, "grass_basket", 1)
-	t._select("grass_basket")
+	# The basket is the held strainer, not a back container (the auto-equip
+	# order can put it on an empty back slot after other smoke steps).
+	a.inventory(1)["hotbar"][0] = Quality.make_stack("grass_basket")
+	a.request_select(1, 0)
 	r = a.request_place(1, "", {"kind": "entity", "id": vid})
 	t.check(r.get("ok", false) and int(r.get("curds", 0)) < roundi(2.0 * per) and int(r.get("curds", 0)) >= 1, "a grass basket strains fewer curds (%d)" % int(r.get("curds", 0)))
 	a.entities.remove(vid)
@@ -181,8 +183,35 @@ static func _cheese(t, a: GameAuthority, _site: Vector3i, at: Vector3) -> void:
 	t.check(r.get("completed", false) and a.count_item(1, "young_cheese") == 3 and a.count_item(1, "fresh_curds") == 0,
 		"four curds pressed under a stone give three young cheeses (%s)" % str(r))
 	inv["offhand"][0] = null
-	# Aged on the rack, young cheese hardens.
-	var e := {"type": "rack", "pos": at, "stacks": [Quality.make_stack("young_cheese")]}
-	DryingRacks.dry_food(a, e, float(GameData.item("young_cheese")["dry_h"]) + 1.0, 13.0)
-	t.check(str(e["stacks"][0]["item"]) == "hard_cheese", "young cheese on a drying rack ages into hard cheese (%s)" % e["stacks"][0]["item"])
+	# Q2052: unsalted cheese cannot harden, though it can still be smoked.
+	var dry_h := float(GameData.item("young_cheese")["dry_h"])
+	var unsalted := Quality.make_stack("young_cheese")
+	var e := {"type": "rack", "pos": at, "stacks": [unsalted]}
+	t.check(DryingRacks.food_line(unsalted).contains("Needs salt"), "unsalted cheese explains what is missing")
+	DryingRacks.dry_food(a, e, dry_h + 1.0, 13.0)
+	t.check(str(unsalted["item"]) == "young_cheese" and float(unsalted.get("dry", 0.0)) == 0.0, "unsalted young cheese cannot harden on a dry rack")
+	# Salt the actual crafted cheese through the player's existing action.
+	var cheese: Dictionary = {}
+	for pair in Inventory.stacks(inv):
+		if pair[1]["item"] == "young_cheese":
+			cheese = pair[1]
+			break
+	var need := Salting.portions_for(cheese)
+	a.give(1, Salt.SALT_ITEM, need)
+	t._select(Salt.SALT_ITEM)
+	a.players[1]["last_swing"] = -100000
+	r = a.request_place(1, "", {})
+	t.check(r.get("action", "") == "salt" and int(r.get("used", 0)) == need and a.count_item(1, Salt.SALT_ITEM) == 0,
+		"salting the crafted cheese uses the required salt")
+	t.check(Salting.is_salted(cheese) and not Inventory.same_kind(cheese, unsalted) and Salting.stack_mult(cheese) == 1.0,
+		"salted cheese stays separate without changing approved keeping times")
+	var salted := cheese.duplicate(true)
+	salted["count"] = 1
+	e["stacks"] = [salted]
+	DryingRacks.dry_food(a, e, dry_h + 1.0, 13.0)
+	t.check(str(salted["item"]) == "hard_cheese" and Salting.is_salted(salted), "salted young cheese ages into hard cheese (%s)" % salted["item"])
+	t.check(Salting.stack_mult(salted) == 1.0, "hard cheese keeps for the approved time without a second salt multiplier")
+	var smoked := Quality.make_stack("young_cheese")
+	Smoking.advance(smoked, Smoking.smoke_hours("young_cheese") + 1.0, 70.0)
+	t.check(str(smoked["item"]) == "smoked_cheese", "the original smoking path still works")
 	t._clear_inv()

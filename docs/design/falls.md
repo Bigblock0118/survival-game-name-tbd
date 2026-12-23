@@ -26,4 +26,4 @@ When a branch changes this system, it updates this file in the same pull request
 - **Landing:** the landing thud is the footsteps' landing sound (`Footsteps`, louder and lower the further the fall), and the view dips by `dip_per_m` for each metre over half the report height, at most `dip_max_m` (0.4 m), and rises back (`FallDamage.dip_m`).
 - Numbers in `data/survival.json` "falls", checked at startup (`FallDamage.validate`); field guide page "Falls and sprains" (Survival chapter).
 - Checks in `tests/smoke_fall_damage.gd`.
-- Not built yet: snow, bedding or boughs softening a fall (question 3292), animals falling (question 3293), broken bones.
+- Not built yet: snow, bedding or boughs softening a fall (question 3292), animals falling and herds driven over an edge (question 3293, decided by Block: a step after falls have been played), broken bones.

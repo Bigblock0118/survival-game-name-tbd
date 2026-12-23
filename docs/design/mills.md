@@ -19,7 +19,9 @@ When a branch changes this system, it updates this file in the same pull request
 - **Grinding:** right-click a grindable stack onto a mill and as much as the hopper holds (`hopper` portions of one kind) pours in.
   A portion takes its weight times `kj_per_kg` of work (80 kJ a kilogram, faster than a hand quern, so a wheel in a plain stream clearly beats the mortar: Block, question 1472); the stones take nothing below `min_w` and at most `max_w`.
   E takes the ground stacks, then the grain left in the hopper, then the empty mill; hold E (`TakeUp`) does all of it.
-  What waits in the hopper or as flour keeps spoiling like food in a mortar (`Mortars.step_food`).
+  What waits in the hopper or as flour keeps spoiling like food in a mortar (`Mortars.step_food`); a stack that rots into a non-grindable item stops the grinding step and stays recoverable with E.
+  The spoilage helper announces changed food stacks even if the grinder stopped or the wind was calm, so the co-op entity reflects the new stock.
+  A blocked hopper refuses fresh stock until emptied and its hint gives that same reason.
   The target box (`MillHints`) shows the kind, the power at the stones (`Units.power`: W or kW, or hp in US units) and the portions an hour.
 - **Cost (Block worried about frame time, 2026-12-21):** a mill is stepped only in the curing pass through `ActiveArea` (`Gathering.cure_entity`), so mills far from every player cost nothing and catch up over the hours missed when one returns (the power read at up to `max_samples` points across them).
   Reading the power (50 to 170 µs on the test machine) happens at most once per `sample_h` game hours per mill; shorter steps reuse the last reading.

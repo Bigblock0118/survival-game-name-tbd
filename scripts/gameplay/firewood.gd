@@ -119,7 +119,7 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		a._wear_held(pid, tool_id, -1, res)
 		return res
 	e["split_work"] = 0
-	var src := GameAuthority.entity_stack(e)
+	var src := Inventory.piece_of(GameAuthority.entity_stack(e), 1)
 	var parts: Array = src.get("state", {}).get("parts", [])
 	var material: String = parts[0]["material"] if not parts.is_empty() else "birch"
 	var condition: String = parts[0]["condition"] if not parts.is_empty() else "seasoned"
@@ -132,11 +132,11 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		var got := a.give_stack(pid, st)
 		if got < int(st["count"]):
 			var rest := st.duplicate(true)
-			rest["count"] = int(st["count"]) - got
+			Inventory.drop_front(rest, got)
 			a._spawn_item(rest, e["pos"])
 			dropped += 1
 	if int(e.get("count", 1)) > 1:
-		e["count"] = int(e["count"]) - 1
+		Inventory.drop_front(e, 1)
 		a.entities.changed(id)
 	else:
 		a.entities.remove(id)
