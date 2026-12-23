@@ -28,6 +28,8 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - **Sea ice (decided by Kyle, 2026-12-23, question 2455):** the sea stays open in the cold, and freezes only in the far north, by the shore.
   Where it freezes it does so at salt water's freezing point, slowly just under it and faster the colder it gets (asked for by Kyle, 2026-12-23).
 - **Deeps (asked for by Kyle, 2026-12-23):** the sea is deeper in some spots, up to 12 m (the most the world's floor allows with the sea at level 14).
+- **Bigger waves in storms in the deep sea (asked for by Kyle, 2026-12-23):** "can we add bigger waves in storms in the deep seas".
+  Boats come later and must be able to use them (Kyle, 2026-12-23: "keep in mind we have to add boats later"), so the waves are something game code can read at any spot, not only a look.
 - **Tides (decided by Kyle, 2026-12-23, question 2505):** the sea is one surface that rises and falls on the game clock, tied to the moon's cycle as in real life.
   Range (decided by Kyle, 2026-12-23): about 1 m at full and new moon, half that at half moon, twice a day; Block agreed to tides as passed on by Kyle. First draft on main (pull request 519): the surface drawn and what swimming, wading and breath read follow the tide; the rest still reads the sea at high water (question 2457).
   Kyle (2026-12-23, after trying it): sea animals must not stay on the bared flats, and seaweed the tide leaves lies down, like real life (Kyle then asked that it droop rather than tip over, and said of the droop "looks way better"); first draft on main (pull request 547), with aiming following the tide and no water drawn on the dry flats (`docs/design/sea-life.md`, "At low water").
@@ -55,6 +57,11 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Untouched game and old sites: first draft on the same branch: more game on islands, deer and boar only on the larger islands (decided by Kyle, 2026-12-23: "lets keep it for larger islands"), and an old camp on most bigger islands.
    How many, how far out and what grows are questions 3511 to 3513 (`docs/questions/q3510-islands.md`).
 5. **Later:** sea fish and shore food, waves, boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
+4. **Waves on the deep sea (asked for by Kyle, 2026-12-23): first draft on branch `claude/project-thread-800tnq`.**
+   Low swell in calm weather growing into a storm sea with the wind, only over deep water; swimmers ride it.
+   Made so boats can ride it later: game code can ask the water's height at any spot (`SeaWaves.height`).
+   Open: how high (question 3520), rough seas and swimming (3521), boats in a storm (3522), surf and lakes (3523), floating things (3524), how fast the sea rises (3525).
+5. **Later:** sea fish and shore food, boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 
@@ -70,3 +77,5 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - Where a mountain range meets the sea it comes down to the shore as sea cliffs, as merged (decided by Block, question 2458, 2026-12-23).
 - Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
 - Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.
+- Waves on the deep sea (Kyle, 2026-12-23): first draft on branch `claude/project-thread-800tnq`; its new smoke checks pass; not yet seen on a graphics card.
+  Next step: Kyle looks at the pictures and tries it on his PC, then answers questions 3520 to 3525 (`docs/questions/q3520-sea-waves.md`).

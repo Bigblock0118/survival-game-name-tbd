@@ -127,6 +127,7 @@ static func tide_m(hours: float) -> float:
 ## Tell the world the tide (each frame, with Ice.refresh).
 static func refresh(world: VoxelWorld, hours: float) -> void:
 	world.tide_m = 0.0 if Climate.is_fixed() else tide_m(hours)
+	world.wave_hours = -1.0 if Climate.is_fixed() else hours   # and the waves (SeaWaves)
 
 
 ## How far the tide runs up a river from the shore line (metres): the

@@ -62,3 +62,17 @@ When a branch changes this system, it updates this file in the same pull request
   The tide runs up a river's last reach (Kyle's report, 2026-12-23: at low water the river stood a step above the sea and ended in a wall of bed blocks at the shore line): fresh water at the sea's level within `Sea.TIDE_REACH` (12 m) of the shore takes a share of the tide, all of it at the shore line and none at the reach's end, which lies below the river's first step up (`Sea.tide_share`), in the flow map's alpha (192 to 255, `Sea.tide_alpha`) for the shader and in `Sea.surface_shift`.
 - **Not built:** sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 64.
+- **Waves** (asked for by Kyle, 2026-12-23: "bigger waves in storms in the deep seas"; first draft on branch `claude/project-thread-800tnq`; `SeaWaves`, `scripts/world/sea_waves.gd`; `data/climate.json` "waves").
+  The sea's surface is the sum of 8 wave trains, each a sine running one fixed way round the compass, 11 to 41 m from crest to crest, at the speed deep water gives its length (`trains`).
+  The trains running with the wind share the height, the longer ones taking more (`amps`); the ways are fixed so a veering wind moves height from one train to the next instead of turning a train, which would make the far sea jump.
+  The biggest crests stand 0.06 m over still water in calm weather and 1.2 m at Weather's full wind (a gale; about 0.85 m in a thunderstorm), following the mean of the wind now and over the last 3 game hours (`total_m`, `wind_for`), so the sea rises and lies down behind the weather.
+  Waves stand full height only over water 6 blocks deep or more and fade to none at 2 (`deep_share`), so the beach and the shallows stay flat; fresh water has none.
+  Stateless like the tide: from the game clock, the seed and the place (the sea state is kept per 512 m square for a moment on the world, `state`), so nothing is saved and co-op players see the same sea.
+  The water shader lifts the sea's top faces by the same sum in its vertex step and tilts the light by its slope, with white caps on high crests in a rough sea (`SeaWaves.to_shader` from `SnowView.update`; the depth is the mesh's own UV.x, the sea the flow map's alpha); one sum of 8 sines per corner, no new mesh, texture or draw.
+  Chunk nodes have a 2 m cull margin so a crest standing over its mesh isn't culled.
+  Game code reads the same surface (Kyle, 2026-12-23: "keep in mind we have to add boats later"): `SeaWaves.height(world, x, z)` is the metres the waves lift or drop the water there now and `roughness` the highest crest there can be; `sea_depth` reads the depth from the generator's column data the way the mesh carries it.
+  Swimming and breath follow it (`Swimming.surface_at`, `PlayerSurvival.water_depth`, `head_under`): a swimmer rides the waves and a crest over the eyes is under water.
+  Floating items, sea ice and animals stay at the still surface (question 3524); nothing else of swimming changes (3521); the heights are drafts (3520).
+  Off in a fixed climate (tests); tests in `tests/smoke_sea_waves.gd`.
+- **Not built:** sea fish and shore food, surf on the beach, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52.
