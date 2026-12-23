@@ -30,6 +30,7 @@ The design is in `docs/design/clay-oven-and-bread.md`.
 2256. **An oven's warmth:** as built, a hot oven warms the air round it only while its fire burns, like any fire.
       Options: (a) keep as built; (b) a hot oven's walls give off warmth while they cool, warming a room or anyone beside it.
       Recommended: (a) for now: it is lightweight, and rooms have their own warmth rules.
+      **Answered by Block (2026-12-23): (b), a hot oven's walls give off warmth while they cool.** Not built yet: as built, the warmth stops when the fire does.
 2257. **First-draft numbers:** 12 cob; dries in 24 game hours (4 times faster with a fire inside); heats to full in 1.5 hours of fire; full 320 °C; cools in 6 hours (embers slow it to 0.3); bakes from about 196 °C in 45 minutes; 6 loaves; starter sours in 72 hours at 10 °C and keeps 5 days unfed; dough rises in 8 hours at 10 °C; a loaf is 250 kcal and keeps 14 days.
       Options: (a) keep until a playtest; (b) change some now.
       Recommended: (a).
