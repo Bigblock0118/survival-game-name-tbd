@@ -601,6 +601,41 @@ static func mark_auto(a: GameAuthority, pid: int, kind: String, pos: Vector3) ->
 	return true
 
 
+## A place the maps you carry mark by themselves when you come upon it (Block,
+## question 3401: an old work site is marked "on a map you carry"): every map
+## you carry with a marked page round `pos` gets the sign (`icon`, `name`) on
+## that page, once (`key` names the place, so a map holds one sign for it
+## whichever page or tier). Like the other signs a map marks itself ("auto"),
+## it doesn't count against the page's sign cap, and it fades on bark with the
+## page's other marks. Host only. Returns the names of the maps it marked.
+static func mark_place(a: GameAuthority, pid: int, key: String, pos: Vector3, icon: String, sign_name: String) -> Array:
+	var out := []
+	if a is ReplicaAuthority or not a.players.has(pid):
+		return out
+	for st in carried(a.inventory(pid)):
+		var at := -1
+		var has_it := false
+		var pages: Array = data(st)["pages"]
+		for i in pages.size():
+			var pg: Dictionary = pages[i]
+			for sg in pg.get("signs", []):
+				if str((sg as Dictionary).get("place", "")) == key:
+					has_it = true
+			if at < 0 and cell_of(pg, pos.x, pos.z).x >= 0:
+				at = i
+		if has_it or at < 0:
+			continue
+		var pg: Dictionary = pages[at]
+		var signs: Array = pg.get("signs", [])
+		signs.append({"x": pos.x, "z": pos.z, "icon": icon, "name": sign_name, "by": pid,
+			"t": a.clock.hours if a.clock != null else 0.0, "auto": "place", "place": key})
+		pg["signs"] = signs
+		out.append(ItemDefs.item_name(str(st["item"])).to_lower())
+	if not out.is_empty():
+		a.inventory_changed.emit(pid)
+	return out
+
+
 # --- reading a map (UI) -------------------------------------------------------
 
 ## Which slot M opens: the map in hand, else the one in the map slot, or "".
