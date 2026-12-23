@@ -34,6 +34,8 @@ const CORNERS := [
 	Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(1, 1, 0), Vector3(0, 1, 0),
 ]
 const WATER_DROP := 0.12
+const CURTAIN_MAX := 3     # cells (0.5 m) water may pour down a ledge beside its face
+const CURTAIN_OFF := 0.01  # metres a pouring face stands off the ledge it covers
 const WATER_DEEP := 6         # depth (blocks) past which water counts as deep
 const CS := 0.5   # cell size
 ## Neighbours of a block's top for path edges, in the bit order the block
@@ -318,6 +320,48 @@ static func _drop_below(pad: PackedInt32Array, coff: PackedInt32Array, cells: Pa
 	return false
 
 
+## How many 0.5 m cells water pours down past the side face d of water cell
+## (cx, cy, cz) of block p (cells counted from p's own, so a full water
+## block's face uses cy 0): the cells below the face that are air on the
+## open side, over a ledge of ground on the water's side, ending on water.
+## 0 when the face ends on water straight away, or the drop ends on dry
+## ground, or the water's own side holds water lower down (it draws its own
+## face). The water then hangs down over the ledge to the lower surface
+## instead of stopping short with the bed showing under it (Kyle,
+## 2026-12-23).
+static func _curtain_cells(pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array, p: int,
+		cx: int, cy: int, cz: int, d: int) -> int:
+	var nx: int = cx + DX[d]
+	var nz: int = cz + DZ[d]
+	for k in range(1, CURTAIN_MAX + 2):
+		var ncell := _cell_at(pad, coff, cells, p, nx, cy - k, nz)
+		if ncell == WATER:
+			return k - 1
+		if ncell != AIR:
+			return 0
+		var own := _cell_at(pad, coff, cells, p, cx, cy - k, cz)
+		if own == AIR or own == WATER:
+			return 0
+	return 0
+
+
+## Water pouring over a ledge: n quads of 0.5 m on side d, below water cell
+## (cx, cy, cz) of block p (at bpos), a little off the ledge's own face, the
+## last reaching WATER_DROP further down to the lowered surface below.
+static func _curtain(wv: PackedVector3Array, wn: PackedVector3Array, wc: PackedColorArray, wu: PackedVector2Array,
+		wi: PackedInt32Array, corners: PackedVector3Array, normals: PackedVector3Array, bpos: Vector3,
+		cx: int, cy: int, cz: int, d: int, n: int, water_col: Color) -> void:
+	var push: Vector3 = (normals[d] as Vector3) * CURTAIN_OFF
+	for k in range(1, n + 1):
+		var base := wv.size()
+		var origin := bpos + Vector3(cx, cy - k, cz) * CS + push
+		_quad(wv, wn, wc, wu, wi, corners, normals, origin, CS, d, water_col, 0.0)
+		if k == n:
+			for v in range(base, base + 4):
+				if wv[v].y < origin.y + 0.25:
+					wv[v] = wv[v] - Vector3(0, WATER_DROP, 0)
+
+
 ## Water faces of the water cells in subdivided block p (a half block with
 ## water over it on a bed, or a dug block water has flowed into): each open
 ## face against air, the top lowered like a water block's, sides reaching
@@ -355,6 +399,10 @@ static func _water_cells(wv: PackedVector3Array, wn: PackedVector3Array, wc: Pac
 						wv[k] = wv[k] - Vector3(0, WATER_DROP, 0)
 				elif low:
 					wv[k] = wv[k] - Vector3(0, WATER_DROP, 0)
+			if d != 2:
+				var fall := _curtain_cells(pad, coff, cells, p, cx, cy, cz, d)
+				if fall > 0:
+					_curtain(wv, wn, wc, wu, wi, corners, normals, bpos, cx, cy, cz, d, fall, water_col)
 
 
 static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array, ii: PackedInt32Array,
@@ -1190,6 +1238,10 @@ static func build(snap: Dictionary) -> Dictionary:
 											wv[k] = wv[k] - Vector3(0, WATER_DROP, 0)
 										elif sl and wv[k].y < bpos.y + 0.25:
 											wv[k] = wv[k] - Vector3(0, WATER_DROP, 0)
+									if d != 2 and fy == 0:
+										var fall := _curtain_cells(pad, coff, cells, p, fx, 0, fz, d)
+										if fall > 0:
+											_curtain(wv, wn, wc, wu, wi, corners, normals, bpos, fx, 0, fz, d, fall, water_col)
 							continue
 						if nmat != AIR:
 							continue
@@ -1211,6 +1263,14 @@ static func build(snap: Dictionary) -> Dictionary:
 									wv[k] = wv[k] - Vector3(0, WATER_DROP, 0)
 							elif low:
 								wv[k] = wv[k] - Vector3(0, WATER_DROP, 0)
+						if d != 2 and not low:
+							# Over a ledge down to lower water: pour down it.
+							for a in 2:
+								var hx: int = 1 if d == 0 else (0 if d == 1 else a)
+								var hz: int = 1 if d == 4 else (0 if d == 5 else a)
+								var fall := _curtain_cells(pad, coff, cells, p, hx, 0, hz, d)
+								if fall > 0:
+									_curtain(wv, wn, wc, wu, wi, corners, normals, bpos, hx, 0, hz, d, fall, water_col)
 					continue
 				# Fast reject: buried block (all six neighbours opaque full blocks).
 				if (op[pad[p + 1]] & op[pad[p - 1]] & op[pad[p + P2]] & op[pad[p - P2]] & op[pad[p + P]] & op[pad[p - P]]) == 1:
