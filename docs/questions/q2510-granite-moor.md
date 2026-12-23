@@ -15,7 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Thin veins in the dome's granite that the streams wear down: the black grains are found by panning and the sluice in the gravel below, the way copper is now; digging the veins themselves comes with deeper mining later (recommended).
       (b) Stream tin and minable veins, both now.
       (c) Stream tin only, with no veins in the rock.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (a) stream tin now, found by panning and the sluice; digging the veins comes with deeper mining later.**
 2512. **What can tin stone be used for before bronze?**
       Options:
       (a) Nothing yet: it is gathered and kept, and smelting it waits for the bronze stage (recommended: the bronze stage is its own work in `docs/roadmap/later-ages.md`).

@@ -11,6 +11,8 @@ Build only what Block or Kyle selects, after the questions it needs are answered
 - **The granite moor with tin in the streams is designed first** (decided by Block, 2026-12-23, question 2500 (a)); its design draft is below.
 - **Layout: climate biomes by latitude and wetness, local biomes by ground and water** (decided by Block, 2026-12-23, question 2501 (a)), as described under "How biomes could be laid out".
 - **The moor's ground is a granite dome, a region feature like the volcanic fields** (decided by Block, 2026-12-23, question 2510 (a)).
+- **Tin comes from the moor's streams first** (decided by Block, 2026-12-23, question 2511 (a)): its grains are found by panning and the sluice below the dome, and digging the veins in the granite comes with deeper mining later.
+- **Tin moors are rare: one or two within the 8 km each way, none in the first map** (decided by Block, 2026-12-23, question 2506 (a)).
 - **The first 1024 m map keeps the biomes it has** (lowland forest, open plains, conifer hills); new biomes appear only beyond it (decided by Block, 2026-12-23, question 2502 (a)).
 
 ## What the world has now (main, 2026-12-23)
@@ -171,11 +173,12 @@ A first sketch for Block to shape through questions 2510 to 2519; nothing here i
 
 - **The ground (decided by Block, question 2510 (a)):** a granite dome is a region feature like a volcanic field: `Geology` pushes granite up through the beds in a broad, ragged round area a few hundred metres across, and `WorldGenerator._column_data` raises the land over it into a rolling upland some 10 to 15 m above the land round it.
   Soil there is thin and sandy (one block, low nutrients, well drained), tors of bare granite blocks stand on the highest points, and boulders lie scattered on the slopes.
-  None in the first map (question 2502); how many beyond it is question 2506.
+  None in the first map (question 2502), and one or two in the whole map beyond it (question 2506 (a)).
 - **Water:** the dome's slopes are high ground, so the drainage basins' streams start on it and run off it; the streams' beds there are gravel and coarse sand.
-- **Tin (question 2511):** tin stone (cassiterite) lies in thin veins in the dome's granite near its edges; the streams wear it out and carry the heavy black grains down into their gravel.
+- **Tin (decided by Block, question 2511 (a): stream tin now, veins later):** tin stone (cassiterite) lies in thin veins in the dome's granite near its edges; the streams wear it out and carry the heavy black grains down into their gravel.
   `Panning.richness` already follows a stream upstream and counts copper ore under the ground; it would count tin veins the same way, so a pan shows "heavy black grains" below a tin-bearing dome.
   The sluice washes more gravel at once, as for copper.
+  Digging the veins themselves waits for deeper mining.
   What tin is for before bronze is question 2512.
 - **Plants (question 2513):** heather (bedding, thatch, a yellow dye), bilberry (a summer fruit and a blue dye), gorse (a hot, fast fuel), bracken (bedding) and cotton grass in the wet hollows, with few trees: wind-bent birch and rowan in the gullies only.
   Tall grass gives way to heather, so the moor reads differently from the plains at a distance.
@@ -186,5 +189,5 @@ A first sketch for Block to shape through questions 2510 to 2519; nothing here i
 
 ## Next step
 
-Block answers the moor's questions (2506 and 2511 on cards, 2026-12-23; 2510 answered).
+Block answers the moor's last questions (2512 to 2514 on cards, 2026-12-23; 2506, 2510 and 2511 answered).
 Then the moor gets its art previews and a build branch; the shore types wait for Kyle's sea.

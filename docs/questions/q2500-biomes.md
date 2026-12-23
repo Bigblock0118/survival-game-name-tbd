@@ -50,7 +50,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) One or two moor areas within the 8 km each way, none in the first map (recommended: worth an expedition, and a reason to trade later).
       (b) Tin in the streams of every granite upland.
       (c) Very rare: mostly got by trade once settlements exist.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (a) one or two moor areas within the 8 km each way, none in the first map.**
 2507. **When do the new animals come?**
       Lynx, elk and aurochs are already decided; the biomes would add reindeer, horse, bison, seal, otter, crane and others.
       Options:
