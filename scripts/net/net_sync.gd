@@ -14,7 +14,7 @@ extends RefCounted
 
 const SWEEP_PER_COLLECT := 700
 ## Shared authority state: key -> milliseconds between checks.
-const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000, "one_life": 1000, "stocks": 4000, "debug": 1000}
+const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000, "one_life": 1000, "stocks": 4000, "settlements": 1000, "debug": 1000}
 ## Shared state keys sent as changes (`StateDelta`) once every client has
 ## them whole: they grow with the land walked (question 1604).
 const DELTA_KEYS := ["trails", "grass", "dams"]
@@ -210,9 +210,23 @@ func shared_part(k: String) -> Dictionary:
 			return authority.one_life
 		"stocks":
 			return authority.stocks   # game and fish stocks, for clients' remarks (question 2210)
+		"settlements":
+			return authority.settlements   # the bands' goods and goodwill, for the trade window (Settlements)
 		"debug":
 			return {"jimbo": Jimbo.is_on(authority)}   # the F6 Jimbo debuff, the host's switch (Block, 2026-12-23)
 	return {}
+
+
+## Forget what changed since the last call, with no client to send it to
+## (`NetSession.flush`). A client that joins later has it all from the
+## snapshot, and `resend_whole` sends trails, the other shared state and the
+## players whole after it.
+func drop_changes() -> void:
+	_dirty.clear()
+	_removed.clear()
+	world.net_dirty.clear()
+	Trails.take_changes(authority.trails)
+	_trails_whole = true
 
 
 ## Everything that changed since the last call. `sweep` also checks the next
@@ -488,6 +502,8 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 		OneLife.mirror(authority, st["one_life"])   # the world ending for everyone (Block, question 1062)
 	if st.has("stocks"):
 		WildStocks.mirror(authority, st["stocks"])
+	if st.has("settlements"):
+		Settlements.mirror(authority, st["settlements"])
 	if st.has("climate"):
 		Climate.set_weather_override(str((st["climate"] as Dictionary).get("weather", "")))
 	if st.has("debug"):

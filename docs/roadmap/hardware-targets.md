@@ -64,6 +64,8 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
 - **Between Minimum and Recommended, first measure (GMKtec M8, Radeon 660M, 2026-12-22 00:24 to 00:39 UTC, a `main` after PR 417, debugger attached, small windows):** Medium 22.7 FPS and High 17.2 FPS, held by the graphics card (36 and 47.5 ms a frame), not by the processor.
   The shadow pass is half of the card's work (about 8 million triangles); shadows off took Medium to 30.9 FPS, and the Shadow distance option saved nothing.
   So Medium misses the Recommended tier's 30 FPS on a card of about that tier's class; see `docs/report/2026-12-22-m8-f10-review.md` and questions 1910 to 1912 (answered by Block, 2026-12-22, not built yet).
+- **Snow and a low sun on the graphics card (Block's F10 runs on `main` 4a48370, 2026-12-23; thread "Cut snow and low-sun GPU cost"):** snow costs nothing measurable on lavapipe (the 15 ms snowy night was a second game copy sharing the card); a light with no brightness no longer draws a shadow pass, and the drops' ground map is drawn only while rain or snow falls (both the same picture; first draft on main (pull request 570), report `docs/report/2026-12-23-snow-low-sun-gpu.md`).
+  A sun within a few degrees of the horizon about doubles the shadow pass's time by filling the shadow map, not by triangles; below 5° the light now casts its shadows in one split instead of two (decided by Block, question 3310, 2026-12-23; same pull request).
 - **Not measured:** real frame rates on the Minimum tier's cards, Low on the M8, any run on the M8 without the debugger, and Medium or Low on Kyle's; only Block's and Kyle's F10 runs can measure them (see "Test machines").
 
 ## Built: the Low preset trims (2026-12-21)
@@ -154,6 +156,11 @@ Each F10 run is done after standing still for a minute, so new land has finished
 - **Low walk check red on main: water and dam ponds in new land (2026-12-22, branch `claude/project-thread-aku296`).**
   Every failure was one frame of 400 to 740 ms at the same spot on the walk path, about (200, 31, 160): a beaver dam laid in a column just filled 200 m ahead woke water flow and its pond, and both filled the land round it on the main thread, where a fill can wait behind a background region's workers.
   Water flow and dam ponds now leave land not filled yet to the worker threads and carry on once it is filled (`docs/report/2026-12-22-water-dam-wait.md`); what the water does is unchanged.
+- **Spike pass after Block's F10 runs of 2026-12-23 (asked for by Block: "fix").**
+  First draft on main (pull request 572): storms no longer hold frames for 140 to 270 ms (lightning read land 768 m off and every block round each strike), water flow, floating items, far animal steps and a co-op host alone no longer burst in single frames, and the F10 run says it takes about 3 to 5 minutes and shows its step (`docs/report/2026-12-23-spike-pass.md`).
+  Animals aren't drawn past a new Animal distance option (asked for by Block, 2026-12-23: not too far from the player, to save cost); the distances per preset are question 3320, open on a card.
+  Questions 3321 (strikes in unfilled land light no grass) and 3322 (the low sun's shadow pass and a clean snow run, suggested as a separate thread) are open in `docs/questions/q3320-spike-pass.md`.
+  Next: Block's F10 runs on main, in a storm and as a co-op host, to check the 1% low.
 
 ## Plan
 

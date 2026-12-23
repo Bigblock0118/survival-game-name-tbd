@@ -79,7 +79,7 @@ static func starting_clothes() -> Array:
 	worn.resize(WORN_SLOTS.size())
 	for id in GameData.items():
 		var d := GameData.item(id)
-		if d.has("starting") and WORN_SLOTS.has(str(d.get("wear", ""))):
+		if d.has("starting") and not (d["starting"] as Dictionary).has("class") and WORN_SLOTS.has(str(d.get("wear", ""))):
 			var st := Quality.make_stack(id)
 			st["q"] = float(d["starting"].get("q", 5.0))
 			worn[WORN_SLOTS.find(str(d["wear"]))] = st

@@ -26,8 +26,8 @@ static func cfg(section: String) -> Dictionary:
 ## Air temperature (degrees C) at a game time: the season, the time of day
 ## and the weather (Climate; world generation phase 2). `lat` is degrees
 ## north of the start band (Climate.latitude_at).
-static func air_c(hours: float, lat := 0.0) -> float:
-	return Climate.air_c(hours, lat)
+static func air_c(hours: float, lat := 0.0, cool := 0.0) -> float:
+	return Climate.air_c(hours, lat, cool)
 
 
 # --- state -----------------------------------------------------------------------
@@ -245,6 +245,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	var drain := float(hy["drain_per_hour"]) + act * float(hy["exertion_drain_per_hour"])
 	if asleep:
 		drain *= float(hy["sleep_mult"])
+	drain *= float(ctx.get("drain_mult", 1.0))   # the class (Classes "thirst")
 	v["water"] = maxf(0.0, float(v["water"]) - drain * dt)
 	v["zero_water_h"] = float(v["zero_water_h"]) + dt if float(v["water"]) <= 0.0 else 0.0
 

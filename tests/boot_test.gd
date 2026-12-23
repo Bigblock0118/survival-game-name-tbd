@@ -41,6 +41,10 @@ func _run() -> void:
 	# waits and the keys do nothing until Start.
 	var cc: CharacterCreator = main.hud.get_node_or_null(CharacterCreator.NODE)
 	_expect(cc != null and not player.input_enabled and main.get_tree().paused, "a new world opens the character creator, the world waiting")
+	# Headless Godot always reports the mouse as visible, so check the mode
+	# start-up asks for instead (Kyle, 2026-12-23: the mouse was captured
+	# under the creator and its buttons couldn't be clicked).
+	_expect(cc == null or main.mouse_for_play() == Input.MOUSE_MODE_VISIBLE, "the mouse is free while the character creator is open")
 	if cc != null:
 		root.push_input(_key(KEY_TAB))
 		await _frames(2)
@@ -53,6 +57,7 @@ func _run() -> void:
 		await _frames(2)
 	_expect(not CharacterCreator.is_open(main) and player.input_enabled and not main.get_tree().paused
 		and PlayerLook.locked(main.authority.players[1]), "Start chooses the look, closes the creator and play begins")
+	_expect(main.mouse_for_play() == Input.MOUSE_MODE_CAPTURED, "after Start the mouse is captured for play")
 	print("spawn: ", player.position, " on_floor=", player.on_floor)
 	for q in [0, 1, 2, 1]:
 		main.apply_quality(q, false)

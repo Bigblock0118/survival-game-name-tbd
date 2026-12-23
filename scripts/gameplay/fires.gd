@@ -276,6 +276,7 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	var need := strokes_needed(e, tool_id, q, Survival.craft_mult(a.vitals(pid)))
 	if spark:
 		need = Sparks.strokes(a, pid, tool_id, need)
+	need = maxi(1, roundi(float(need) * Classes.mult(a, pid, "drill")))   # a firekeeper's knack (Classes)
 	e["drill"] = int(e.get("drill", 0)) + 1
 	var res := {"ok": true, "action": "drill", "progress": float(e["drill"]) / need}
 	a._wear_held(pid, tool_id, -1, res)

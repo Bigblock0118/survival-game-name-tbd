@@ -74,6 +74,7 @@ var _flicker := 0.0
 var _cloud_off := Vector2.ZERO
 var _slow := 0.0
 var _gust := 0.0
+var _drops_s := 0.0           # seconds the last drops or flakes may still be falling
 
 
 func _ready() -> void:
@@ -261,11 +262,12 @@ func update(hours: float, cam: Vector3, delta := 0.016, far_m := 180.0) -> void:
 	snow.global_position = top - Vector3(snow_back.x, 0, snow_back.y)
 	_aim(rain, Vector3(rain_h.x, -RAIN_FALL_MS, rain_h.y))
 	_aim(snow, Vector3(snow_h.x, -SNOW_FALL_MS, snow_h.y))
-	collider.global_position = cam
 	rain.amount_ratio = precip if kind == "rain" else 0.0
 	snow.amount_ratio = precip if kind == "snow" else 0.0
 	rain.emitting = kind == "rain" and precip > 0.0
 	snow.emitting = kind == "snow" and precip > 0.0
+	_drops_s = snow.lifetime + 1.0 if rain.emitting or snow.emitting else maxf(0.0, _drops_s - delta)
+	_collide(_drops_s > 0.0, cam)
 	# Heavier rain is drawn a little longer and denser looking.
 	rain_mat.set_shader_parameter("length_m", 0.6 + 0.5 * precip)
 	# Clouds.
@@ -277,6 +279,20 @@ func update(hours: float, cam: Vector3, delta := 0.016, far_m := 180.0) -> void:
 		cloud_mat.set_shader_parameter("cover", cloud)
 		cloud_mat.set_shader_parameter("offset", _cloud_off)
 		cloud_mat.set_shader_parameter("flash", flash)
+
+
+## The ground map the drops stop on is the scene drawn again from above,
+## every frame while it follows the camera (about 5 % of the graphics card's
+## time on lavapipe, whatever the weather). It is drawn only while drops or
+## flakes are falling, and left still (not drawn) in dry weather.
+func _collide(on: bool, cam: Vector3) -> void:
+	if on:
+		collider.global_position = cam
+	if on == collider.visible:
+		return
+	collider.visible = on
+	collider.follow_camera_enabled = on
+	collider.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_ALWAYS if on else GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
 
 
 func _aim(p: GPUParticles3D, vel: Vector3) -> void:

@@ -152,9 +152,10 @@ static func step_players(a: GameAuthority, hours: float, now_h: float) -> void:
 		var before := _tags(food)
 		var warm := PlayerSurvival.warmth_c(a, pid)
 		var lat := Climate.latitude_at(a.world, a.players[pid]["pos"])   # the air where the carrier is
+		var cool := Climate.cool_at(a.world, a.players[pid]["pos"])
 		var rotted := false
 		for i in slices:
-			var m := temp_mult(Survival.air_c(now_h - hours + (i + 0.5) * dt, lat) + warm)
+			var m := temp_mult(Survival.air_c(now_h - hours + (i + 0.5) * dt, lat, cool) + warm)
 			for st in food:
 				if advance(st, dt, m):
 					rotted = true
@@ -177,12 +178,13 @@ static func step_item(a: GameAuthority, e: Dictionary, hours: float, now_h: floa
 	var open_sky := a.world == null or a.world.ground_height_at(pos.x, pos.z, 64.0) <= pos.y + 0.3
 	var sun := float(cfg()["sun_mult"])
 	var lat := Climate.latitude_at(a.world, pos)   # the air and sun where it lies
+	var cool := Climate.cool_at(a.world, pos)
 	var where := sky_place(pos, lat) if open_sky else {}
 	var before := is_spoiling(e)
 	var rotted := false
 	for i in slices:
 		var t := now_h - hours + (i + 0.5) * dt
-		var m := temp_mult(Survival.air_c(t, lat) + warm)
+		var m := temp_mult(Survival.air_c(t, lat, cool) + warm)
 		if open_sky and daylight(t, where):
 			m *= sun
 		if advance(e, dt, m):
@@ -259,6 +261,7 @@ static func step_entries(a: GameAuthority, entries: Array, pos: Vector3, hours: 
 		warm = Fires.warmth_at(own_fire, pos)
 	warm = maxf(warm, Fires.warmth_near(a.entities, pos))
 	var lat := Climate.latitude_at(a.world, pos)
+	var cool := Climate.cool_at(a.world, pos)
 	var slices := maxi(1, ceili(hours / STEP_H))
 	var dt := hours / slices
 	for en in entries:
@@ -268,7 +271,7 @@ static func step_entries(a: GameAuthority, entries: Array, pos: Vector3, hours: 
 		var rotted := false
 		var hot := Stews.keep_mult(own_fire, en)   # stew kept hot under a lid keeps longer (question 2003)
 		for i in slices:
-			if advance(st, dt, hot if hot >= 0.0 else temp_mult(Survival.air_c(now_h - hours + (i + 0.5) * dt, lat) + warm)):
+			if advance(st, dt, hot if hot >= 0.0 else temp_mult(Survival.air_c(now_h - hours + (i + 0.5) * dt, lat, cool) + warm)):
 				rotted = true
 				break
 		if rotted:
