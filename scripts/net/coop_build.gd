@@ -16,7 +16,7 @@ extends RefCounted
 ##   but different items, recipes or blocks (a branch that adds an item) joined
 ##   before this and then disagreed about what things are. A different
 ##   fingerprint is refused.
-## What counts as incompatible beyond the data is question 3480.
+## Only the data must match, the commit is shown (Block, question 3480).
 
 const DATA_DIR := "res://data"
 const META := "coop_build_data_print"

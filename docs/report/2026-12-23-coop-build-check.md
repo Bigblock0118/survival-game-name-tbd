@@ -9,7 +9,7 @@ Asked for by Block ("work on the next implementation needed", building his answe
 - A client's hello carries its build; the host refuses it before sending its world when the protocol, the save version or the game data differ, with a message naming both builds, and logs the refusal.
   Before, the host's message was only "The host runs a different version of the game", and two copies with the same save version but different data (a branch that adds an item or a recipe) joined and then disagreed about what things were.
 - `NetSession.PROTOCOL` is 4. The hello's new argument has a default, so an older client's hello still reaches the host and gets the refusal message instead of an RPC error.
-- The commit is shown but not checked, as question 3025 asked: a developer's branch with the same data still joins main. Whether more should have to match is question 3480.
+- The commit is shown but not checked, as question 3025 asked: a developer's branch with the same data still joins main. Block decided that this is enough (question 3480, on a card).
 
 ## Also in this branch
 

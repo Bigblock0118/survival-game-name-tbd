@@ -76,7 +76,7 @@ His order: connection and player ids, the request bridge, remote player models, 
     Hosting copies the invite once by itself when the router's answer is in, and a message says so (question 2601).
   - Build check (decided by Block, question 3025, 2026-12-23): first draft on main (pull request 601).
     The invite names the build (commit and a fingerprint of the game data, `CoopBuild`), and the host refuses a player whose protocol, save version or game data differ before it sends its world, naming both builds.
-    Next step: a real join between two copies, one with a changed data file; open question 3480 (should the commit or the scripts have to match too).
+    Next step: a real join between two copies, one with a changed data file; question 3480 answered by Block: only the data must match, the commit is shown.
   - Other players' walk, run, swim and idle motions are built (`PlayerRig`); their off-hand item isn't drawn yet (only the light from a lit torch or lamp in it).
   - Animals on clients ease toward each update (the entity views already smooth them), with up to a tenth of a second of lag.
   - The whole 512 m world is sent as edits only, so a big save makes a big join snapshot; chunk streaming (world generation phase 2) changes this.
