@@ -156,9 +156,9 @@ static func run(t, site: Vector3i) -> void:
 	if not f.is_empty():
 		a.request_place(1, "", {"kind": "entity", "id": fid})
 		r = a.request_take_up(1, {"kind": "entity", "id": fid})
-		t.check(r.get("ok", false) and (f["lay"] as Array).is_empty() and (f["tinder"] as Dictionary).is_empty() and a.count_item(1, "wood_scraps") == 1
-			and a.count_item(1, "tinder_bundle") == 1,
-			"hold E on an unlit fire takes back all its tinder and wood (%s)" % r.get("reason", ""))
+		t.check(r.get("ok", false) and (f["lay"] as Array).is_empty() and (f["tinder"] as Dictionary).is_empty() and a.count_item(1, "wood_scraps") == 2
+			and a.count_item(1, "tinder_bundle") == 0,
+			"hold E on an unlit fire takes back all its tinder and wood: scraps laid as tinder come back as scraps (%s)" % r.get("reason", ""))
 		ents.remove(fid)
 	else:
 		t.check(false, "dry scraps lay a fire for the take-up test (%s)" % r.get("reason", ""))

@@ -1014,6 +1014,8 @@ func _draw_highlight() -> void:
 				_workpiece_cell(e, int(target["cell"]))
 		elif e.get("type", "") == "log":
 			_corners(TreeLogic.log_corners(e), col)
+		elif e.get("type", "") == "item":
+			_corners(ItemPick.corners(e, 0.02), col)   # turned with its model
 		elif not e.is_empty():
 			_box(EntityManager.aabb_of(e).grow(0.02), col)
 	_hl_mesh.surface_end()
