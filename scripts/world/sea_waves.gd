@@ -1,0 +1,222 @@
+class_name SeaWaves
+extends RefCounted
+## Waves on the deep sea (asked for by Kyle, 2026-12-23: "bigger waves in
+## storms in the deep seas", "keep in mind we have to add boats later";
+## first draft). Numbers in data/climate.json "waves".
+##
+## The sea's surface is a sum of a few wave trains, each a sine running one
+## fixed way across the map at the speed deep water gives its length. How
+## high each stands follows the wind: the trains running with the wind take
+## the height, which grows from a low swell in calm weather to a storm sea
+## when Weather's wind is strong, and follows the wind of the last hours, as
+## a sea takes time to rise and to lie down. Waves stand full height only
+## over deep water and fade to nothing toward the shore; fresh water has
+## none.
+##
+## Like the tide and the weather it is stateless: worked out from the game
+## clock, the seed and the place, so nothing is saved, co-op players see the
+## same sea, and game code can ask how high the water stands at any spot
+## (`height`: swimming and breath read it, and boats will ride it). The
+## water shader draws the same sum from the same numbers (`to_shader`).
+## Off in a fixed climate (tests), like the tide.
+
+## Wave trains (the water shader's arrays are this long).
+const N := 8
+## Real seconds in a game hour: the waves run at their real speed.
+const SECONDS_PER_HOUR := GameClock.REAL_SECONDS_PER_DAY / 24.0
+## The sea state is worked out once per square of this size (metres; the
+## weather moves across the map) and per BUCKET_H game hours.
+const CELL_M := 512.0
+const BUCKET_H := 0.005
+const GRAVITY := 9.81
+
+
+static func cfg() -> Dictionary:
+	return GameData.climate("waves")
+
+
+## The trains' fixed shape: {"kx", "kz" (radians a metre along x and z),
+## "omega" (radians a real second), "len" (metres)}, each N long. Their
+## ways are spread evenly round the compass, so whichever way the wind
+## blows a few of them run with it.
+static func trains() -> Dictionary:
+	var lens: Array = cfg()["lengths_m"]
+	var kx := PackedFloat32Array()
+	var kz := PackedFloat32Array()
+	var om := PackedFloat32Array()
+	var ln := PackedFloat32Array()
+	for i in N:
+		var l := float(lens[i % lens.size()])
+		var k := TAU / l
+		var ang := TAU * (i + 0.37) / N
+		kx.append(cos(ang) * k)
+		kz.append(sin(ang) * k)
+		om.append(sqrt(GRAVITY * k))   # deep water: longer waves run faster
+		ln.append(l)
+	return {"kx": kx, "kz": kz, "omega": om, "len": ln}
+
+
+## How high the biggest crests stand over still deep water (metres) at wind
+## `strength` (Weather's 0-1 wind).
+static func total_m(strength: float) -> float:
+	var c := cfg()
+	var calm := float(c["calm_m"])
+	return calm + (float(c["storm_m"]) - calm) * pow(clampf(strength, 0.0, 1.0), float(c["curve"]))
+
+
+## Each train's height (metres, N long) for wind `strength` blowing toward
+## `dir`: the trains running with the wind share total_m, the longer ones
+## taking more, and those across or against it lie flat.
+static func amps(tr: Dictionary, strength: float, dir: Vector2) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(N)
+	var spread := float(cfg()["spread"])
+	var kx: PackedFloat32Array = tr["kx"]
+	var kz: PackedFloat32Array = tr["kz"]
+	var ln: PackedFloat32Array = tr["len"]
+	var sum := 0.0
+	for i in N:
+		var along := (kx[i] * dir.x + kz[i] * dir.y) * ln[i] / TAU
+		out[i] = pow(maxf(along, 0.0), spread) * ln[i]
+		sum += out[i]
+	var total := total_m(strength)
+	for i in N:
+		out[i] = out[i] * total / sum if sum > 0.0 else 0.0
+	return out
+
+
+## The wind the sea answers to at a place and game time: the mean of the
+## wind now and over the last "build_h" game hours (0-1), and the way it
+## blows now.
+static func wind_for(hours: float, x: float, z: float) -> Dictionary:
+	var where := {"x": x, "z": z, "hill": 0.0, "lat": WorldGenerator.latitude_deg(z), "cool": 0.0}
+	var build := float(cfg()["build_h"])
+	var now := Wind.at(hours, where)
+	var s := 0.5 * float(now["strength"]) \
+		+ 0.3 * float(Weather.at(hours - build * 0.5, where)["wind"]) \
+		+ 0.2 * float(Weather.at(hours - build, where)["wind"])
+	return {"strength": s, "dir": now["dir"]}
+
+
+## The sea state round (x, z) at a game time: trains() plus "amp" (each
+## train's height now), "total" (their sum) and "strength". Kept per
+## CELL_M square for BUCKET_H game hours on the world (`wave_cache`), so
+## asking every frame costs a dictionary read. Main thread.
+static func state(world: VoxelWorld, x: float, z: float, hours: float) -> Dictionary:
+	var cell := Vector2i(floori(x / CELL_M), floori(z / CELL_M))
+	var bucket := floori(hours / BUCKET_H)
+	var hit = world.wave_cache.get(cell)
+	if hit != null and int(hit["bucket"]) == bucket and int(hit["override"]) == Climate.weather_override().hash():
+		return hit
+	var st := trains()
+	var w := wind_for(hours, (cell.x + 0.5) * CELL_M, (cell.y + 0.5) * CELL_M)
+	var a := amps(st, float(w["strength"]), w["dir"])
+	var total := 0.0
+	for v in a:
+		total += v
+	st["amp"] = a
+	st["total"] = total
+	st["strength"] = float(w["strength"])
+	st["bucket"] = bucket
+	st["override"] = Climate.weather_override().hash()
+	if world.wave_cache.size() > 64:
+		world.wave_cache.clear()
+	world.wave_cache[cell] = st
+	return st
+
+
+## Each train's phase at a game time (radians, wrapped, N long).
+static func phases(st: Dictionary, hours: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(N)
+	var om: PackedFloat32Array = st["omega"]
+	var t := hours * SECONDS_PER_HOUR
+	for i in N:
+		out[i] = fposmod(om[i] * t, TAU)
+	return out
+
+
+## The trains' sum at (x, z) at a game time, over deep water (metres above
+## or below the still surface).
+static func open_height(st: Dictionary, x: float, z: float, hours: float) -> float:
+	var kx: PackedFloat32Array = st["kx"]
+	var kz: PackedFloat32Array = st["kz"]
+	var om: PackedFloat32Array = st["omega"]
+	var a: PackedFloat32Array = st["amp"]
+	var t := hours * SECONDS_PER_HOUR
+	var h := 0.0
+	for i in N:
+		if a[i] > 0.0:
+			h += a[i] * sin(kx[i] * x + kz[i] * z - fposmod(om[i] * t, TAU))
+	return h
+
+
+## The share of the waves that water `depth` blocks deep carries: none in
+## the shallows, all of them over deep water (the shader's wave_deep).
+static func deep_share(depth: float) -> float:
+	var c := cfg()
+	return smoothstep(float(c["deep_from_m"]), float(c["deep_full_m"]), depth)
+
+
+## The sea's depth in blocks at (x, z) as the water mesh carries it (the
+## mean of the four columns meeting at each block corner, at most
+## ChunkMesher.WATER_DEEP, taken between the corners), from the generator's
+## column data; 0 on land, in fresh water and where no column is loaded.
+static func sea_depth(world: VoxelWorld, x: float, z: float) -> float:
+	var bx := floori(x)
+	var bz := floori(z)
+	if world.water_surface(bx, bz) != Basins.SEA_LEVEL:
+		return 0.0
+	var d := PackedFloat32Array()
+	d.resize(9)
+	for j in 3:
+		for i in 3:
+			var cx := bx - 1 + i
+			var cz := bz - 1 + j
+			if world.water_surface(cx, cz) == Basins.SEA_LEVEL:
+				d[i + j * 3] = clampf(float(Basins.SEA_LEVEL - world.gen_height(cx, cz)), 0.0, float(ChunkMesher.WATER_DEEP))
+	var c00 := (d[0] + d[1] + d[3] + d[4]) * 0.25
+	var c10 := (d[1] + d[2] + d[4] + d[5]) * 0.25
+	var c01 := (d[3] + d[4] + d[6] + d[7]) * 0.25
+	var c11 := (d[4] + d[5] + d[7] + d[8]) * 0.25
+	var fx := x - bx
+	var fz := z - bz
+	return lerpf(lerpf(c00, c10, fx), lerpf(c01, c11, fx), fz)
+
+
+## How far the waves lift or drop the water's surface at (x, z) now (metres
+## off the still surface, which the tide moves: Sea.surface_shift). 0 on
+## land, in fresh water, in the shallows and in a fixed climate; cheap
+## there. What swimming and breath read, and what a boat will ride.
+static func height(world: VoxelWorld, x: float, z: float) -> float:
+	if world == null or world.wave_hours < 0.0:
+		return 0.0
+	var share := deep_share(sea_depth(world, x, z))
+	if share <= 0.0:
+		return 0.0
+	return share * open_height(state(world, x, z, world.wave_hours), x, z, world.wave_hours)
+
+
+## How high the biggest crests can stand at (x, z) now (metres; 0 where
+## `height` is 0): for anything that must know how rough the sea is there.
+static func roughness(world: VoxelWorld, x: float, z: float) -> float:
+	if world == null or world.wave_hours < 0.0:
+		return 0.0
+	var share := deep_share(sea_depth(world, x, z))
+	return share * float(state(world, x, z, world.wave_hours)["total"]) if share > 0.0 else 0.0
+
+
+## Give the water shader the sea round the camera (each frame, SnowView).
+static func to_shader(mat: ShaderMaterial, world: VoxelWorld, cam: Vector3, hours: float) -> void:
+	if world == null or Climate.is_fixed():
+		mat.set_shader_parameter("wave_total", 0.0)
+		return
+	var c := cfg()
+	var st := state(world, cam.x, cam.z, hours)
+	mat.set_shader_parameter("wave_kx", st["kx"])
+	mat.set_shader_parameter("wave_kz", st["kz"])
+	mat.set_shader_parameter("wave_amp", st["amp"])
+	mat.set_shader_parameter("wave_phase", phases(st, hours))
+	mat.set_shader_parameter("wave_total", float(st["total"]))
+	mat.set_shader_parameter("wave_deep", Vector2(float(c["deep_from_m"]), float(c["deep_full_m"])))
+	mat.set_shader_parameter("wave_caps", clampf((float(st["total"]) - float(c["caps_from_m"])) / maxf(0.01, float(c["caps_full_m"]) - float(c["caps_from_m"])), 0.0, 1.0))

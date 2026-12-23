@@ -180,6 +180,19 @@
 		"spring_range_m": 1.0,
 		"neap_range_m": 0.5
 	},
+	"waves": {
+		"_about": "Waves on the deep sea (asked for by Kyle, 2026-12-23; first draft; SeaWaves). The sea's surface is the sum of 8 wave trains running fixed ways round the compass, of lengths_m (metres from crest to crest; at least 8, the water's mesh has a corner every metre), each at the speed deep water gives its length. The biggest crests stand calm_m over still water in calm weather and storm_m at Weather's full wind (a gale), by the power curve between; the sea follows the mean of the wind now and over the last build_h game hours, so it rises and lies down behind the weather. The trains running with the wind share that height by how nearly they run with it to the power spread, the longer ones taking more. Waves fade with the depth of the water: none where the sea is deep_from_m deep or less, full from deep_full_m (at most 6, the depth the water's mesh carries), and none on fresh water. White caps show from crests caps_from_m high, fully from caps_full_m. Off in a fixed climate (tests).",
+		"calm_m": 0.06,
+		"storm_m": 1.2,
+		"curve": 1.6,
+		"build_h": 3.0,
+		"spread": 2.0,
+		"lengths_m": [13.0, 31.0, 19.0, 41.0, 11.0, 27.0, 16.0, 36.0],
+		"deep_from_m": 2.0,
+		"deep_full_m": 6.0,
+		"caps_from_m": 0.45,
+		"caps_full_m": 1.0
+	},
 	"winter": {
 		"_about": "Lying snow and ice (Block, question 200; first draft). Worked out hour by hour from the weather and air temperature since the last midsummer (no snow or ice then), per degree of latitude, so nothing is saved and co-op clients agree. Snow: snow falling (air below weather.snow_below_c) adds snow_cm_per_h times the intensity; above freezing it melts melt_cm_per_deg_h per degree, and rain on it melts rain_melt_cm_per_h more at full intensity; never deeper than max_cm. It lies only where nothing covers overhead. Walking in it costs walk_cut_per_cm of your speed per cm, at most walk_cut_max; it shows (and counts for dragging, show_cm) from show_cm. Water: still water cools toward the air (never below 0) by water_cool_per_h of the gap each hour; once it is at 0, the air below freezing and the air's mean over about freeze_spell_h below freeze_spell_c (a cold spell, not one frosty night; Kyle, 2026-12-23: ice mostly in winter), ice grows by freeze_k times the frost (degrees below 0) divided by the ice's thickness in cm (ice insulates the water under it, Stefan's law), and melts thaw_cm_per_deg_h per degree above freezing, sun_melt_cm_per_h at full sun (the day's light times the season's sun height: weak in winter, strong from spring) and ice_rain_melt_cm_per_h in full rain. Deep water (from deep_m metres; a lake's middle) cools by deep_cool_per_h instead, so it freezes about a week after shallow water (to shallow_m: ponds, lake edges); between the two the ice is blended by depth. Running water freezes less: the ice is thinner in proportion to the current up to open_mps, where it stays open. Ice from walk_cm holds a person. The ground counts as frozen (for dragging) once still water has frozen_ground_cm of ice. Fish traps in frozen water catch nothing and lose trap_wear_per_frozen_h of their quality each frozen hour (Block, question 126), at most trap_wear_max.",
 		"snow_cm_per_h": 1.5,
