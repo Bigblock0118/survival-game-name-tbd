@@ -52,5 +52,6 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 - Stage 1 and the tides are first drafts on main (pull request 519): the smoke test passes, and Kyle saw the sea and the tide on his graphics card (2026-12-23: the sea is water, "the tide looked good").
   Next step: a look at the coast in the game on Kyle's PC, then Block's review.
+- The tide runs up a river's last reach, so river and sea meet level at low water (asked for by Kyle, 2026-12-23, who found the river ending in a wall at the shore line at low tide): first draft on branch `claude/project-thread-ntstqf`; next step, Kyle tries it on his graphics card.
 - Where a mountain range meets the sea it comes down to the shore as sea cliffs, as merged (decided by Block, question 2458, 2026-12-23).
 - Open: questions 2451 (needs Block), 2454 and 2457.
