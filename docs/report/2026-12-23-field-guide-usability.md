@@ -70,4 +70,5 @@ A screenshot of the current guide and of a larger layout can be rendered for Blo
 - **Moving around (question 3004 a):** chapter line, Previous and Next, "On this page", Forward, mouse buttons, Alt+arrows, Up and Down, search cleared on close.
 - **Folders (question 3005 a):** recipes in 15 folders (Knapping, Carving, Weaving, Spinning, Pottery, Metalworking, eight "Hand work" folders by what is made, Repairs), items in 10 by category, A to Z inside each.
 - **Controls (question 3006 a):** a Controls chapter made from F1's pages, so "emote", "minimap" and "sneak" find the keys; a table cell's end now counts as a space for search, so words in neighbouring cells no longer run together.
+- **Pictures (question 3007 a):** six new pictures, previewed and approved by Block, on the pages for where to find things, first shelters, the kiln and lime, rope works, bees, and berry juice; drawn by `tools/guide/guide_art12.py` (run through `guide_art.py`), in the same ink-on-parchment style and with no numbers with units.
 
