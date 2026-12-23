@@ -193,14 +193,17 @@
 		"roof": {"none": 0.0, "covered": 0.9, "partial": 0.85, "shelter": 0.8, "solid_shelter": 0.55}
 	},
 	"thunder": {
-		"_about": "Thunder after each lightning flash (Weather.lightning, seen by WeatherView): it arrives distance / speed_ms seconds after the light. Within near_m the near clap (a crack, then a roll), beyond it the far rumble. Gain = power x near_m / distance, at least min_gain; inside a closed room x inside_share. Under water x the settings' muffle.",
-		"near_file": "thunder_near",
-		"far_file": "thunder_far",
-		"db": -2.0,
+		"_about": "Thunder after each lightning flash (Weather.lightning, seen by WeatherView): it arrives distance / speed_ms seconds after the light. Within near_m one of near_files (a crack, then a roll), beyond it one of far_files (a rumble), picked by the strike's time so co-op players hear the same one. Thunder comes from the whole bolt, a line, so it fades with the square root of distance: gain = power x sqrt(full_m / distance), 1 within full_m, at least min_gain; inside a closed room x inside_share. Under water x the settings' muffle. voices: how many can roll at once (the oldest is cut for a new one).",
+		"_files_about": "Block, 2026-12-23 (\"thunder needs sound\"): the generated thunder sat 10-20 dB under the heavy rain and was mostly bass below 150 Hz that most speakers can't play, so it went unheard. These are cut from CC0 recordings on Freesound (assets/sounds/ambient/SOURCES.md), levelled louder than the heavy rain.",
+		"near_files": ["thunder_near", "thunder_near_b"],
+		"far_files": ["thunder_far", "thunder_far_b"],
+		"db": 0.0,
 		"near_m": 1500.0,
+		"full_m": 600.0,
 		"speed_ms": 343.0,
-		"min_gain": 0.12,
-		"inside_share": 0.6
+		"min_gain": 0.3,
+		"inside_share": 0.6,
+		"voices": 4
 	},
 	"leaves": {
 		"_about": "Leaves rustling in the wind near trees: gain = trees nearby (full at the birds' full_trees) x wind (full at full_ms mean wind, Wind), times the wind's structure share. Bare in winter: x winter_share.",

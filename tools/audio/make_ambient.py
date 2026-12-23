@@ -321,30 +321,6 @@ def rain_roof(seconds=10.0):
     write("rain_roof", buf, 0.7)
 
 
-def thunder(near, seconds):
-    """A thunderclap: near, a sharp tearing crack then a long rolling rumble;
-    far, only a low rumble swelling in slowly."""
-    r = np.random.default_rng(20261221 if near else 20261222)
-    n = int(seconds * RATE)
-    t = np.arange(n) / RATE
-    rumble = noise_r(r, n, band(25, 180 if near else 110, 2.0))
-    rolls = np.zeros(n)
-    for _ in range(9 if near else 6):   # rolling swells as the sound arrives from along the bolt
-        c = r.uniform(0.2, seconds * 0.7)
-        w = r.uniform(0.3, 1.2)
-        rolls += r.uniform(0.4, 1.0) * np.exp(-((t - c) / w) ** 2)
-    attack = 0.02 if near else 0.8
-    env = (1 - np.exp(-t / attack)) * np.exp(-t / (seconds * 0.35)) * (0.5 + rolls)
-    buf = rumble * env
-    if near:
-        m = int(0.35 * RATE)
-        tt = np.arange(m) / RATE
-        crack = noise_r(r, m, band(300, 6000, 1.0)) * np.exp(-tt * 14)
-        crack += noise_r(r, m, band(60, 800, 1.2)) * np.exp(-tt * 6) * 0.8
-        buf[:m] += crack * 2.5
-    write("thunder_near" if near else "thunder_far", fade(buf, 0.05), 0.9)
-
-
 def leaves(seconds=10.0):
     """Leaves rustling in the wind: bright noise in gusty bursts."""
     r = np.random.default_rng(20261223)
@@ -435,8 +411,6 @@ if __name__ == "__main__":
     rain()
     rain_heavy()
     rain_roof()
-    thunder(True, 7.0)
-    thunder(False, 8.0)
     leaves()
     waterfall()
     cave_air()

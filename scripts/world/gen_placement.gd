@@ -293,7 +293,10 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			var ww := 0.0
 			if z >= WorldGenerator.TILT_SOUTH:
 				ww = WorldGenerator.wildwood(x, z, forest)
-			var p := WorldGenerator.wild_canopy(x, z, forest, plains, ww)
+			# Fewer and smaller trees up toward the mountains' tree line, none
+			# above it (Block, question 3222).
+			var share := Mountains.tree_share(y, Mountains.wobble(n["detail"], x, z))
+			var p := WorldGenerator.wild_canopy(x, z, forest, plains, ww) * share
 			var roll := WorldGenerator.hash3(gx, 12, gz, gen.seed)
 			if roll > p:
 				continue
@@ -343,15 +346,18 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 						big = true
 					else:
 						sp = "oak"
-				elif roll > WorldGenerator.canopy(x, z, forest, plains):
+				elif roll > WorldGenerator.canopy(x, z, forest, plains) * share:
 					continue   # only the wildwood's own trees close its canopy
-			elif ww > 0.0 and roll > WorldGenerator.canopy(x, z, forest, plains):
+			elif ww > 0.0 and roll > WorldGenerator.canopy(x, z, forest, plains) * share:
 				continue   # (hill conifers, elms and yews keep their own spacing)
 			# Thicker trunks for real (suggested by Kyle, decided by Block, Q91):
 			# 0.2-0.45 m radius, so big trees take more chops and give more timber.
 			var radius := 0.2 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.25
 			if big:
 				radius = 0.3 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.15   # old trees, still within question 91's 0.45 m
+			if share < 1.0:
+				height *= lerpf(0.45, 1.0, share)   # stunted near the tree line
+				radius *= lerpf(0.7, 1.0, share)
 			var lean_dir := WorldGenerator.hash3(gx, 16, gz, gen.seed) * TAU
 			var lean := WorldGenerator.hash3(gx, 17, gz, gen.seed) * 8.0
 			out.append(TreeLogic.make_tree(sp, Vector3(x + 0.5, gen._top_of(x, y, z), z + 0.5), height, radius, lean_dir, lean))
