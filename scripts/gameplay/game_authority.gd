@@ -86,7 +86,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	entities = e
 	clock = c
 	world.log_edits = true
-	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid)
+	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid) * Classes.mult(self, pid, "fire_warmth")
 	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
 	world.on_filled = func(cc: Vector2i) -> void: Trails.restamp(self, cc)
 	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
@@ -157,7 +157,7 @@ func heavy_kg() -> float:
 ## Movement speed multiplier from carried weight (1 = unhindered).
 func load_speed_factor(pid: int) -> float:
 	var c := GameData.carry_cfg()
-	var w := carry_kg(pid)
+	var w := carry_kg(pid) / (Classes.mult(self, pid, "carry") * BodyBuild.carry_mult(self, pid))   # the class (Classes) and build (BodyBuild)
 	var lo := float(c["comfortable_kg"])
 	var hi := float(c["heavy_kg"])
 	if w <= lo:
@@ -332,11 +332,11 @@ func _fail(pid: int, text: String) -> Dictionary:
 
 
 func _eye(pid: int) -> Vector3:
-	return (players[pid]["pos"] as Vector3) + Vector3(0, EYE_HEIGHT, 0)
+	return (players[pid]["pos"] as Vector3) + Vector3(0, EYE_HEIGHT * BodyBuild.reach_mult(self, pid), 0)   # taller, higher (BodyBuild)
 
 
 func _in_reach(pid: int, point: Vector3) -> bool:
-	return _eye(pid).distance_to(point) <= ToolDefs.REACH + 0.75
+	return _eye(pid).distance_to(point) <= BodyBuild.reach_m(self, pid) + 0.75
 
 
 ## Swing-rate check: the client paces swings, the authority refuses ones
@@ -534,7 +534,7 @@ func _wear_held(pid: int, tool_id: String, m: int, res: Dictionary) -> void:
 	var st = Inventory.held(inv)
 	if st == null or st["item"] != tool_id:
 		return
-	if Durability.wear(st, Durability.wear_cost(tool_id, m)):
+	if Durability.wear(st, Durability.wear_cost(tool_id, m) * Classes.mult(self, pid, "tool_wear")):
 		var left := Salvage.broken_tool(self, st)
 		inv["hotbar"][Inventory.selected(inv)] = null if left.is_empty() else left
 		res["broke"] = tool_id
@@ -774,7 +774,7 @@ func request_drop(pid: int, addr: String, count: int, at: Vector3) -> Dictionary
 	var st = Inventory.get_slot(inventory(pid), addr)
 	if st == null and count != GroundSpots.ALL_CARRIED:
 		return _fail(pid, "Nothing to drop.")
-	if (players[pid]["pos"] as Vector3).distance_to(at) > ToolDefs.REACH + 0.5:
+	if (players[pid]["pos"] as Vector3).distance_to(at) > BodyBuild.reach_m(self, pid) + 0.5:
 		return _fail(pid, "Too far away.")
 	return GroundSpots.set_down(self, pid, addr, count, at)   # onto a tidy spot or pile (Block, 2026-12-20)
 
