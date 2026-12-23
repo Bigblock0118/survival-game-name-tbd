@@ -1361,7 +1361,7 @@
 						"If a placement or taking down a covering is refused because a block could not be changed, your materials stay where they were.",
 						"Thatch tied from grass keeps less heat in than reed thatch, and it will rot sooner once roofs weather.",
 						"{img:roof_corners}",
-						"[b]Corners.[/b] A covering is laid as a straight piece unless you press Shift+C while holding it, which switches to corners (press again for straight). Where two rows rising different ways meet, a corner piece round the outside becomes a hip, in an inside angle a valley. Either row it joins holds it up. Keep it on straight for a gable's overhang.",
+						"[b]Corners.[/b] Where two rows rising different ways meet, a covering laid there becomes a corner by itself: a hip round the outside, a valley in an inside angle. Either row it joins holds it up. A gable's overhang has only one row beside it, so it stays straight. The first piece at the end of a hip's ridge has only one row beside it too, so press Shift+C while holding the covering to make it a corner (press again for straight).",
 						"Under a roof you're [b]covered[/b]; with walls too you have a room (see {entry:shelter|rooms and shelter})."
 					]
 				},

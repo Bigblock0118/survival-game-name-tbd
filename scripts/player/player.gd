@@ -464,16 +464,17 @@ func _cycle_pitch() -> void:
 		authority.feedback.emit(player_id, "Pitch: automatic (from where you click).")
 
 
-## Shift+C with a roof covering in hand: laid straight, or as a hip or
-## valley corner where two roof rows meet (Block, questions 210 and 2108;
-## straight first, Kyle, question 400). False when no covering is held.
+## Shift+C with a roof covering in hand: also lay the first piece at a hip's
+## ridge end as a corner. Corners where two roof rows meet come by themselves
+## (Block and Kyle, question 2102; Block, questions 210 and 2108). False when
+## no covering is held.
 func _toggle_roof_corner() -> bool:
 	var st = Inventory.held(authority.inventory(player_id))
 	if st == null or not Roofs.is_cover_item(str(st["item"])) or Roofs.cover_of(str(st["item"])).has("over"):
 		return false
 	_roof_corner = not _roof_corner
 	_last_hl_key = ""
-	authority.feedback.emit(player_id, "Roofing: a hip or valley corner where two roof rows meet." if _roof_corner else "Roofing: straight pieces (a gable's overhang stays straight).")
+	authority.feedback.emit(player_id, "Roofing: the first piece at a hip's ridge end is a corner too." if _roof_corner else "Roofing: corners only where two roof rows meet (a gable's overhang stays straight).")
 	return true
 
 

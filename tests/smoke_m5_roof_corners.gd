@@ -47,17 +47,25 @@ static func run(t, site: Vector3i) -> void:
 	var roof_n := BlockRegistry.state_of("thatch_roof", {"facing": "north", "pitch": "1_1", "part": "low", "frame": "rafter"})
 	var roof_w := BlockRegistry.state_of("thatch_roof", {"facing": "west", "pitch": "1_1", "part": "low", "frame": "rafter"})
 
-	# Straight by default (Block, question 210): C asks for a corner.
+	# Corners come by themselves where two rows meet (Block and Kyle, question 2102).
 	var c0 := Vector3i(site.x + 2, f0, site.z + 2)
 	w.set_block(c0.x - 1, c0.y, c0.z, roof_n)
 	w.set_block(c0.x, c0.y, c0.z - 1, roof_w)
 	t._stand(Vector3(c0.x + 0.5, f0, c0.z + 3.5))
-	a.give(1, "thatch_bundle", 2)
+	a.give(1, "thatch_bundle", 6)
 	var r0 := a.request_place(1, t._addr_of("thatch_bundle"), t._side_target(c0 + Vector3i(-1, 0, 0), Vector3i(1, 0, 0)))
 	var s0 := w.get_block(c0.x, c0.y, c0.z)
-	t.check(r0.get("ok", false) and BlockRegistry.type_name(s0) == "thatch_roof" and not Roofs.is_corner(s0),
-		"without C a covering laid where two rows meet stays straight (question 210)")
+	t.check(r0.get("ok", false) and BlockRegistry.property(s0, "corner") == "outer",
+		"without C a covering laid where two rows meet becomes a hip by itself (question 2102)")
 	w.set_block(c0.x, c0.y, c0.z, VoxelDefs.AIR)
+	# One row beside the spot (a gable's overhang): it stays straight.
+	w.set_block(c0.x, c0.y, c0.z - 1, VoxelDefs.AIR)
+	r0 = a.request_place(1, t._addr_of("thatch_bundle"), t._side_target(c0 + Vector3i(-1, 0, 0), Vector3i(1, 0, 0)))
+	s0 = w.get_block(c0.x, c0.y, c0.z)
+	t.check(r0.get("ok", false) and BlockRegistry.type_name(s0) == "thatch_roof" and not Roofs.is_corner(s0),
+		"with only one row beside it a covering stays straight (%s, %s)" % [str(r0.get("reason", "")), BlockRegistry.state_name(s0) if s0 > 0 else "air"])
+	w.set_block(c0.x, c0.y, c0.z, VoxelDefs.AIR)
+	w.set_block(c0.x - 1, c0.y, c0.z, VoxelDefs.AIR)
 
 	# Outer corner (a hip): the north-rising row to the west, the west-rising row to the north.
 	var c := Vector3i(site.x + 2, f0, site.z + 2)
@@ -111,6 +119,11 @@ static func run(t, site: Vector3i) -> void:
 	w.set_block(e0.x + 1, f0, e0.z, roof_n)
 	w.set_block(e1.x + 1, f0, e1.z, roof_s)
 	t._stand(Vector3(e0.x + 0.5, f0, e0.z + 2.5))
+	r = a.request_place(1, t._addr_of("thatch_bundle"), t._side_target(e0 + Vector3i(1, 0, 0), Vector3i(-1, 0, 0)))
+	var es_plain := w.get_block(e0.x, e0.y, e0.z)
+	t.check(r.get("ok", false) and not Roofs.is_corner(es_plain),
+		"at a hip's ridge end the first piece stays straight unless Shift+C asks for a corner")
+	w.set_block(e0.x, e0.y, e0.z, VoxelDefs.AIR)
 	r = a.request_place(1, t._addr_of("thatch_bundle"), _corner_target(t, e0 + Vector3i(1, 0, 0), Vector3i(-1, 0, 0)))
 	var es := w.get_block(e0.x, e0.y, e0.z)
 	t.check(r.get("ok", false) and BlockRegistry.property(es, "corner") == "outer" and BlockRegistry.property(es, "facing") == "east",
