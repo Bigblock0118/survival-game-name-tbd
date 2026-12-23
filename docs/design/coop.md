@@ -64,6 +64,7 @@ Everything below runs on the host and reaches clients only through `NetSync`:
 - Wild goats and sheep shut in a closed pen become the nearest player's kept animals from the host's animal step (`Herding.pen_wild`); a pit's live catch is hauled out through the ordinary E on a trap (`Herding.haul_out`), so clients need nothing new.
 - Every cure pass (`GameAuthority._cure_pass`, every `CURE_INTERVAL`): plant growth and spread (`PlantSpread`), curing, souring and fermenting, sap, weirs, embers burning out, carried animals' needs, trail fading, mills grinding (`Mills.step`), powered machines working (`Machines.step`, their power shared by `DriveTrain`).
 - The clock, the weather and the climate (`Climate`, `Weather`, `Wind`) are read from the host's state (`NetSync.shared_state()`: `climate`, `weather`), so every player sees the same rain and season.
+- The F6 Jimbo debuff (Block, 2026-12-23; `docs/design/jimbo-debuff.md`) is the host's switch alone: `ReplicaAuthority.debug_set_jimbo` refuses it on a client and it isn't in `FORWARDED`; the host's switch reaches clients through the shared state key `debug` and the welcome snapshot's `jimbo`.
 
 ## Checklist for a new system (co-op)
 
