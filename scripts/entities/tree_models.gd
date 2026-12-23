@@ -22,7 +22,7 @@ const GREEN := {"spruce": Color(0.17, 0.29, 0.19), "pine": Color(0.25, 0.36, 0.2
 	"oak": Color(0.30, 0.40, 0.20), "birch": Color(0.36, 0.45, 0.23), "elm": Color(0.29, 0.38, 0.19),
 	"yew": Color(0.13, 0.22, 0.14), "beech": Color(0.22, 0.35, 0.17), "linden": Color(0.32, 0.42, 0.19),
 	"ash": Color(0.26, 0.41, 0.18), "maple": Color(0.28, 0.44, 0.17), "hornbeam": Color(0.24, 0.39, 0.16),
-	"crab_apple": Color(0.29, 0.42, 0.2), "wild_cherry": Color(0.23, 0.38, 0.16)}
+	"crab_apple": Color(0.29, 0.42, 0.2), "wild_cherry": Color(0.23, 0.38, 0.16), "alder": Color(0.2, 0.31, 0.15)}
 
 
 static func build(e: Dictionary) -> Dictionary:
@@ -66,6 +66,8 @@ static func build(e: Dictionary) -> Dictionary:
 			_beech(t)
 		"linden":
 			_linden(t)
+		"alder":
+			_alder(t)
 		"ash", "maple", "hornbeam", "crab_apple", "wild_cherry":
 			_broadleaf(t, BROADLEAF[t["species"]])
 		_:
@@ -670,6 +672,61 @@ static func _yew(t: Dictionary) -> void:
 	shell(t, centre, rad, 54, h * 0.095 * spread, 0.85, -0.95, 0.0, 0.5)
 	var cap := h * 0.07
 	clump(t, centre + Vector3(0, rad.y * 0.95, 0), Vector3(cap * 0.8, cap * 1.1, cap * 0.8), rng.randf() * TAU, 1.0)
+
+
+## Black alder (Alnus glutinosa), the tree of the floodplain's wet carr. A
+## straight stem with dark, fissured bark that runs on up to the top, short
+## branches leaving it all the way up, regularly and at about 45 degrees; a
+## narrow, conical to oval crown of dark, glossy, round leaves, open enough
+## to see the stem through. Many grow from an old stool as two or three
+## stems leaning a little apart (coppiced by beavers or floods).
+static func _alder(t: Dictionary) -> void:
+	var rng: RandomNumberGenerator = t["rng"]
+	var h: float = t["h"]
+	var r: float = t["r"]
+	var spread: float = t["spread"]
+	var lop: Vector3 = t["lop"]
+	var stems := 1
+	var roll := rng.randf()
+	if roll < 0.3:
+		stems = 2
+	elif roll < 0.45:
+		stems = 3
+	var start := rng.randf() * TAU
+	for si in stems:
+		var sh := h * (1.0 if si == 0 else rng.randf_range(0.75, 0.92))
+		var sr := r * (1.0 if stems == 1 else (0.75 if si == 0 else 0.6))
+		var foot := Vector3.ZERO
+		var lean := Vector3.ZERO
+		if stems > 1:
+			var a := start + float(si) * TAU / float(stems)
+			foot = flat_dir(a) * r * 0.55
+			lean = flat_dir(a) * sh * rng.randf_range(0.05, 0.1)
+		var top := foot + lean + Vector3(rng.randf_range(-0.2, 0.2), sh, rng.randf_range(-0.2, 0.2)) + lop * 0.4
+		var line := wavy_line(t, foot, top, 5, sr * 0.2)
+		stem(t, line, sr, sr * 0.18, null, 1.25)
+		var y0 := sh * rng.randf_range(0.25, 0.35)
+		var crown_w := sh * 0.17 * spread
+		var centre := Vector3(top.x, (y0 + sh) * 0.52, top.z)
+		# Tiers of short branches up the stem, longest low down (a cone).
+		var n := rng.randi_range(9, 12)
+		var tips: Array = []
+		for k in n:
+			var f := float(k) / float(n)
+			var at := along(line, lerpf(y0 / sh, 0.93, f))
+			var yaw := start + float(k) * 2.4 + float(si) * 1.1 + rng.randf_range(-0.3, 0.3)
+			var length := crown_w * lerpf(1.35, 0.45, f) * rng.randf_range(0.85, 1.1)
+			var pts := bough(t, at, tilted(yaw, rng.randf_range(0.7, 0.95)), length, sr * lerpf(0.3, 0.14, f), 2, 0.15, -0.06)
+			tips.append(pts[pts.size() - 1])
+			if f < 0.6:
+				tips.append(pts[1])
+		tips.append(top)
+		for tip in tips:
+			var c: Vector3 = tip
+			var s := sh * rng.randf_range(0.06, 0.08) * spread
+			clump(t, c, Vector3(s, s * rng.randf_range(0.7, 0.9), s), rng.randf() * TAU, shade_at(c, centre, crown_w, y0, sh))
+		# A narrow cone to oval of foliage, gaps left so the stem shows.
+		shell(t, centre, Vector3(crown_w * 1.05, (sh - y0) * 0.52, crown_w), 22, sh * 0.07 * spread, 0.85, -0.75, 0.2, 0.45)
 
 
 ## European beech (Fagus sylvatica), grown in a closed wood. A tall, clean,

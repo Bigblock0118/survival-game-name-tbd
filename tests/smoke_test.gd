@@ -305,6 +305,7 @@ func _steps() -> Array:
 		["smoke_world_fill", func() -> void: load("res://tests/smoke_world_fill.gd").run(self)],
 		["smoke_world_height", func() -> void: load("res://tests/smoke_world_height.gd").run(self)],
 		["smoke_mountains", func() -> void: load("res://tests/smoke_mountains.gd").run(self)],
+		["smoke_floodplain", func() -> void: load("res://tests/smoke_floodplain.gd").run(self)],
 		["smoke_quarter_terrain", func() -> void: load("res://tests/smoke_quarter_terrain.gd").run(self)],
 		["smoke_half_steps", func() -> void: load("res://tests/smoke_half_steps.gd").run(self)],
 		["smoke_geology", func() -> void: load("res://tests/smoke_geology.gd").run(self)],
@@ -607,6 +608,8 @@ func _test_generation() -> void:
 		if not species.has(sp):
 			missing.append(sp)
 	check(missing.is_empty(), "every tree species of the first map is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
+	# Alders grow only in the floodplains' carr, none of which is in the first map (smoke_floodplain).
+	check(species.size() == TreeLogic.SPECIES.size() - 1 and not species.has("alder"), "every tree species is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
 	check(int(kinds.get("stick", 0)) > 100, "fallen sticks lie under the trees (%d)" % int(kinds.get("stick", 0)))
 	check(int(kinds.get("hammerstone", 0)) > 20, "cobbles (hammerstones) along the stream (%d)" % int(kinds.get("hammerstone", 0)))
 	check(int(kinds.get("chert_nodule", 0)) > 10, "chert nodules on the limestone hill (%d)" % int(kinds.get("chert_nodule", 0)))
@@ -5678,6 +5681,8 @@ func _test_m4_foraging_plants() -> void:
 			continue   # sea plants grow only on a sea coast, never in the test world: smoke_sea_life checks them
 		if str(GameData.plant(sp)["where"]) in ["under_beech", "under_crab_apple", "under_wild_cherry"]:
 			continue   # beeches grow only in the wildwood, south of the first map (smoke_wildwood counts these)
+		if str(GameData.plant(sp)["where"]) == "floodplain":
+			continue   # the flood meadows lie outside the first map (smoke_floodplain counts these)
 		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet"]:
 			continue   # grow only on a granite dome, beyond the test world's first map: tests/smoke_moor.gd counts them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
