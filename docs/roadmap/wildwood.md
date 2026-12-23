@@ -3,7 +3,7 @@
 Part of the plan in `ROADMAP.md`.
 Number 5 on Block's ranked biome list (`docs/roadmap/biomes.md`, "Southern broadleaf wildwood: beech and lime").
 Kyle asked to start it on 2026-12-23; Block has no branch for it.
-Its open choices are questions 3110 to 3119 (`docs/questions/q3110-wildwood.md`).
+Its open choices are questions 3240 to 3249 (`docs/questions/q3240-wildwood.md`).
 
 ## Decided
 
@@ -15,13 +15,13 @@ Its open choices are questions 3110 to 3119 (`docs/questions/q3110-wildwood.md`)
 
 Built to each open question's recommended option; previews go to Kyle, then Block, before it is marked ready.
 
-- **Trees:** beech and linden (the lime tree, question 3110) as built trees with their own bark, leaves, leaf cards and end grain, spring green, autumn colour (beech copper and holding its leaves late, linden clear yellow and bare early) and bare winter crowns.
+- **Trees:** beech and linden (the lime tree, question 3240) as built trees with their own bark, leaves, leaf cards and end grain, spring green, autumn colour (beech copper and holding its leaves late, linden clear yellow and bare early) and bare winter crowns.
   Beech 15 to 21 m with a clean grey bole and a tall dense dome; linden 14 to 19 m with arching limbs and shoots round its foot.
-- **Where:** from about 4 degrees south of the start (question 3111), in place of the lowland wood's oak and birch; one tree in ten stays an oak, and the elms by water and the yews stay.
+- **Where:** from about 4 degrees south of the start (question 3241), in place of the lowland wood's oak and birch; one tree in ten stays an oak, and the elms by water and the yews stay.
   The canopy is closed off the plains, with the trees standing further apart than oak and birch do.
 - **Forest floor:** leaf litter ground (`forest_floor` block) under the closed canopy, with no tall grass and only woodland plants, breaking into grass toward clearings and the wildwood's edge.
-- **Uses:** beech nuts lie under beeches (question 3115); a linden's bark strips into linden inner bark, which twists into the strongest inner-bark cord and rope; beech is a first-rate fuel and charcoal wood, linden a soft carving wood and a poor fuel.
-- **Not built yet:** far views of the two trees beyond 60 m (baked after the shapes are approved), a field guide page, aurochs and wild cat (question 3112), ash, maple and hornbeam (3113), a spring carpet (3114), beech nut oil (3115), trails and regrowth on litter (3117), linden honey, pannage for kept pigs.
+- **Uses:** beech nuts lie under beeches (question 3245); a linden's bark strips into linden inner bark, which twists into the strongest inner-bark cord and rope; beech is a first-rate fuel and charcoal wood, linden a soft carving wood and a poor fuel.
+- **Not built yet:** far views of the two trees beyond 60 m (baked after the shapes are approved), a field guide page, aurochs and wild cat (question 3242), ash, maple and hornbeam (3243), a spring carpet (3244), beech nut oil (3245), trails and regrowth on litter (3247), linden honey, pannage for kept pigs.
 
 ## Clashes to line up
 

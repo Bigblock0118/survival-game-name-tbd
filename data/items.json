@@ -58,7 +58,7 @@
 		"shale_rubble": {"name": "Shale rubble", "category": "bulk", "material": "shale", "weight": 0.5, "stack": 64, "places_cell": "SHALE_RUBBLE", "dry_stone": "DRY_STONE_SHALE", "crushes_into": {"item": "gravel", "work": 5}},
 		"copper_ore": {"name": "Copper ore", "category": "bulk", "material": "malachite", "weight": 0.6, "stack": 64, "places_cell": "COPPER_ORE_RUBBLE", "grinds_into": "malachite_powder", "grind_work": 6,
 			"crushes_into": {"_about": "On a crushing stone with a maul (Block, questions 601 and 1485): crush, pick the rich lumps out by hand, then wash.", "item": "crushed_ore", "count": 3, "takes": 4, "work": 10, "also": {"picked_ore": 1}}},
-		"chert": {"name": "Chert fragments", "category": "bulk", "material": "chert", "weight": 0.55, "stack": 64, "places_cell": "CHERT_RUBBLE"},
+		"chert": {"name": "Chert rubble", "category": "bulk", "material": "chert", "weight": 0.55, "stack": 64, "places_cell": "CHERT_RUBBLE"},
 		"basalt_rubble": {"name": "Basalt rubble", "category": "bulk", "material": "basalt", "weight": 0.65, "stack": 64, "places_cell": "BASALT_RUBBLE", "dry_stone": "DRY_STONE_BASALT", "crushes_into": {"item": "gravel", "work": 5}},
 		"obsidian_rubble": {"name": "Obsidian fragments", "category": "bulk", "material": "obsidian", "weight": 0.5, "stack": 64, "places_cell": "OBSIDIAN_RUBBLE", "dry_stone": "DRY_STONE_OBSIDIAN"},
 
@@ -1054,13 +1054,13 @@
 				{"role": "weave", "label": "Bark", "weight": 0.7, "default": "birch_bark", "default_condition": "fresh"},
 				{"role": "binding", "label": "Stitching", "weight": 0.3, "default": "spruce_root", "default_condition": "fresh"}],
 			"look": {"shape": "bundle", "color": [0.84, 0.8, 0.7]}},
-		"bark_container": {"name": "Bark water container", "category": "part", "stage": "basic", "weight": 0.3, "stack": 1, "holds_water_l": 1.0, "leak_l_per_hour": 0.1, "seal_pitch": 1,
+		"bark_container": {"name": "Bark pot", "category": "part", "stage": "basic", "weight": 0.3, "stack": 1, "holds_water_l": 1.0, "leak_l_per_hour": 0.1, "seal_pitch": 1,
 			"parts": [
 				{"role": "weave", "label": "Bark", "weight": 0.7, "default": "birch_bark", "default_condition": "fresh"},
 				{"role": "binding", "label": "Stitching", "weight": 0.3, "default": "spruce_root", "default_condition": "fresh"}],
 			"look": {"shape": "bundle", "color": [0.86, 0.84, 0.76]}},
 
-		"map_stone": {"name": "Crude stone map", "category": "part", "stage": "improvised", "weight": 1.5, "stack": 1, "two_handed": true,
+		"map_stone": {"name": "Scratched stone map", "category": "part", "stage": "improvised", "weight": 1.5, "stack": 1, "two_handed": true,
 			"parts": [{"role": "percussor", "label": "Stone", "weight": 1.0, "default": "granite", "default_condition": "sound"}],
 			"look": {"shape": "sheet", "color": [0.62, 0.58, 0.5]}},
 		"map_bark": {"name": "Birch bark map", "category": "part", "stage": "basic", "weight": 0.15, "stack": 1,

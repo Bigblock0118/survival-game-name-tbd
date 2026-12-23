@@ -72,6 +72,8 @@ Performance target (decided by Block, 2026-12-21; now the Optimum tier): a card 
 
 ## Status
 
+The top priorities for the next playtest, with who owns and drives each, are on one short page: [`STATUS.md`](STATUS.md).
+
 | Milestone | What | Status | Details |
 |---|---|---|---|
 | M0 – M0.2.1 | Voxel technical spike | First draft built | [built-so-far](docs/roadmap/built-so-far.md) |
@@ -176,7 +178,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 ### Not yet in a milestone
 
 - [More biomes: brainstorm, granite moor with tin designed first (asked for by Block, 2026-12-23; question 2500)](docs/roadmap/biomes.md)
-- [The beech and linden wildwood (started by Kyle, 2026-12-23; questions 3110 to 3119)](docs/roadmap/wildwood.md)
+- [The beech and linden wildwood (started by Kyle, 2026-12-23; questions 3240 to 3249)](docs/roadmap/wildwood.md)
 - [Feature expansion direction and proposed priorities (Block, 2026-12-22)](docs/roadmap/feature-expansion.md)
 - [Stone Age slice features not yet placed in a milestone](docs/roadmap/unplaced-stone-age-features.md)
 - [Deferred features (wanted, no milestone yet)](docs/roadmap/deferred-features.md)

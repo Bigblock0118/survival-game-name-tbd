@@ -53,7 +53,6 @@ var _roof_corner := false   # roof coverings: laid straight, or as a hip or vall
 var _roof_pitch := "1_1"   # roof coverings laid straight onto a wall rise at this pitch (C cycles; Block, question 2106)
 var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint.MARKS)
 var _beam_why := ""
-var _place_why := ""   # the place outline's last message (PlaceClues)
 var _ghost := {}   # where a right-click would place the held building piece (PlaceGhost)
 var _held_key := ""
 ## The outline of the recipe highlighted in the pick list, drawn on the stone
@@ -427,7 +426,7 @@ func _cycle_pitch() -> void:
 		var pitches := ["1_1", "2_1", "1_2"]
 		_roof_pitch = pitches[(pitches.find(_roof_pitch) + 1) % pitches.size()]
 		_last_hl_key = ""
-		authority.feedback.emit(player_id, "Roofing pitch %s: a roof laid on a wall rises at that (Shift+C: corners)." % _roof_pitch.replace("_", ":"))
+		authority.feedback.emit(player_id, "Roofing pitch %s: a roof laid on a wall rises at that (Shift+C: corners)." % Beams.pitch_words(_roof_pitch))
 		return
 	if st != null and TrailMarkers.marks_with(str(st["item"])):
 		_cycle_marker(str(st["item"]))
@@ -449,7 +448,7 @@ func _cycle_pitch() -> void:
 	_beam_start = {}
 	_last_hl_key = ""
 	if _beam_pitch != "":
-		authority.feedback.emit(player_id, "Rafter at %s: right-click its foot, then where it ends (a level end still makes a beam)." % _beam_pitch.replace("_", ":"))
+		authority.feedback.emit(player_id, "Rafter at %s: right-click its foot, then where it ends (a level end still makes a beam)." % Beams.pitch_words(_beam_pitch))
 	elif Beams.can_level(str(st["item"])):
 		authority.feedback.emit(player_id, "Level beam: one right-click lays it to the next thing it can rest on.")
 	else:
@@ -981,18 +980,17 @@ func _draw_highlight() -> void:
 	if target.is_empty():
 		_hl_mesh.surface_end()
 		return
-	_draw_place_clue()
 	_draw_ghost()
-	# Yellow -> red as work on the target accumulates.
+	# What a left click works on: yellow, deepening to orange as work on it
+	# accumulates (not red: red means a piece can't go there; aim-outlines.md).
 	var prog := authority.work_progress(player_id, target)
-	var col := Color(1, 0.9, 0.4, 0.95).lerp(Color(1, 0.25, 0.15, 1.0), clampf(prog, 0.0, 1.0))
+	var col := Color(1, 0.9, 0.4, 0.95).lerp(Color(1.0, 0.55, 0.1, 1.0), clampf(prog, 0.0, 1.0))
 	if target["kind"] == "water":
 		var wc: Vector3i = target["micro"]
 		_box(AABB(Vector3(wc) * 0.5, Vector3.ONE * 0.5).grow(0.008), Color(0.5, 0.8, 1.0, 0.8))
 	elif target["kind"] == "voxel":
 		var mc: Vector3i = target["micro"]
 		var b := Vector3(mc.x >> 1, mc.y >> 1, mc.z >> 1)
-		_box(AABB(b, Vector3.ONE).grow(0.006), Color(1, 1, 1, 0.25))
 		if ToolDefs.can_cut(tool_id(), world.get_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)):
 			_box(AABB(b, Vector3.ONE).grow(0.012), col)
 		else:
@@ -1108,14 +1106,17 @@ func _outline(e: Dictionary, rim := false) -> void:
 func _draw_run_preview() -> void:
 	var start: Vector3i = _beam_start["block"]
 	var plan := Beams.plan_to(authority, player_id, str(_beam_start["item"]), start, str(_beam_start["level"]), _beam_pitch, target)
-	var col := Color(0.4, 1.0, 0.45, 1.0) if plan["ok"] else Color(1.0, 0.3, 0.25, 1.0)
+	var col: Color = PlaceGhost.OK_COLOR if plan["ok"] else PlaceGhost.NO_COLOR
 	var blocks: Array = plan["blocks"]
 	var states: Array = plan["states"]
 	if blocks.is_empty():
 		_box(AABB(Vector3(start), Vector3.ONE).grow(-0.3), col)
 	for i in blocks.size():
+		var parts: Array = []
 		for sb in VoxelDefs.shape_boxes(int(states[i])):
-			_box(AABB(Vector3(blocks[i]) + sb.position, sb.size).grow(0.01), col)
+			parts.append(AABB(Vector3(blocks[i]) + sb.position, sb.size))
+		for bx in PlaceGhost.merged(parts):   # one box a block: a sloping run isn't one box
+			_box((bx as AABB).grow(0.01), col)
 	var why := str(plan.get("why", ""))
 	if why != _beam_why:
 		_beam_why = why
@@ -1132,28 +1133,6 @@ func _draw_ghost() -> void:
 	var col: Color = PlaceGhost.OK_COLOR if _ghost["ok"] else PlaceGhost.NO_COLOR
 	for bx in _ghost["boxes"]:
 		_box((bx as AABB).grow(0.01), col)
-
-
-## The outline of a piece you hold part of the makings for, on the ground
-## you aim at, grey with a red edge, and what is still missing (Block's
-## progression aid 5, PlaceClues).
-func _draw_place_clue() -> void:
-	var why := ""
-	var st = Inventory.held(authority.inventory(player_id))
-	if st != null and _beam_start.is_empty() and _ghost.is_empty() and target.get("kind", "") == "voxel" and Vector3(target["normal"]).y > 0.5:
-		var pl := PlaceClues.plan(authority.inventory(player_id), str(st["item"]))
-		var b := HalfSteps.piece_block(world, target)   # above a half-height step, standing on it
-		if not pl.is_empty() and world.in_bounds_block(b.x, b.y, b.z) and world.get_block(b.x, b.y, b.z) == VoxelDefs.AIR:
-			var state := Shapes.state_for(ItemDefs.places_shape(str(pl["output"])), look_dir())
-			for sb in world.piece_boxes(b.x, b.y, b.z, state):
-				var a := AABB(Vector3(b) + sb.position, sb.size)
-				_box(a, Color(0.75, 0.75, 0.72, 0.55))
-				_box(a.grow(0.015), Color(0.85, 0.3, 0.22, 0.9))
-			why = str(pl["text"])
-	if why != _place_why:
-		_place_why = why
-		if why != "":
-			authority.feedback.emit(player_id, why)
 
 
 func _box(a: AABB, c: Color) -> void:
@@ -1248,7 +1227,7 @@ func _place() -> void:
 			_last_hl_key = ""
 		return
 	if st == null or not RightClick.sends(authority, player_id, st["item"], _with_marker(st, target)):
-		authority.feedback.emit(player_id, "Select a block, material, crafting stock or food on the hotbar (1-6) to use it.")
+		authority.feedback.emit(player_id, "Select a block, crafting material or food on the hotbar (1-6) to use it.")
 		return
 	if Beams.is_run_item(st["item"]):
 		_place_run(st["item"])

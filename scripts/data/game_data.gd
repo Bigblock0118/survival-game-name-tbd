@@ -99,7 +99,7 @@ static func reload_data() -> bool:
 		"recipes": rc.get("recipes", {}), "blanks": rc.get("blanks", {}), "surfaces": rc.get("surfaces", {}),
 		"craft": rc.get("settings", {}), "flaws": rc.get("flaws", {}), "salvage": rc.get("salvage", {}),
 		"skill": rc.get("skill", {}), "choices": rc.get("choices", {}),
-		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}),
+		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}), "search_words": gd.get("search_words", {}),
 		"survival": sv,
 		"fire": fr,
 		"plants": pl,
@@ -342,6 +342,12 @@ static func curing(category: String) -> Dictionary:
 ## Field guide chapters (written entries) from data/guide.json.
 static func guide_chapters() -> Array:
 	return _db()["guide"]
+
+
+## Other words the field guide's search also tries for a word players type
+## ("firestarter" -> ["fire drill"]; question 3000), from data/guide.json.
+static func guide_search_words() -> Dictionary:
+	return _db()["search_words"]
 
 
 ## How to get an item that no recipe makes ("" = none written).
@@ -589,6 +595,10 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 	var recipes: Dictionary = db["recipes"]
 	var entries := {}
 	var texts: Array[String] = []
+	for w in db["search_words"]:
+		var alts = db["search_words"][w]
+		if not (alts is Array) or (alts as Array).is_empty():
+			errors.append("guide search_words: '%s' needs a list of other words" % w)
 	for ch in db["guide"]:
 		if not (ch is Dictionary) or not ch.has("id") or not ch.has("title"):
 			errors.append("guide: every chapter needs an id and a title")
@@ -1910,6 +1920,16 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 	var rd = pieces.get("roof")
 	if typeof(rd) == TYPE_DICTIONARY and not (items.get(str(rd.get("item", "")), {}) as Dictionary).has("roof_cover"):
 		errors.append("discovery.json: camps lean_to_pieces 'roof' must be a roof covering")
+	var cave: Dictionary = dc.get("cave_camps", {})
+	for part in ["loot", "loot_deep"]:
+		for d in cave.get(part, []):
+			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+				errors.append("discovery.json: cave_camps %s names an unknown item" % part)
+	if not cave.is_empty() and not items.has(str(cave.get("bed", ""))):
+		errors.append("discovery.json: cave_camps bed must be a known item")
+	for m in cave.get("motifs", []):
+		if typeof(m) != TYPE_DICTIONARY or str(m.get("id", "")) == "" or not str(m.get("page", "")).begins_with("entry:"):
+			errors.append("discovery.json: a cave_camps motif needs an id and an entry: page")
 	var ids := {}
 	for th in dc.get("thoughts", []):
 		if typeof(th) != TYPE_DICTIONARY or not th.has("id") or str(th.get("text", "")) == "" or not th.has("on"):

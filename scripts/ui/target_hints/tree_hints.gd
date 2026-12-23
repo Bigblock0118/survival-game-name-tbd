@@ -51,7 +51,7 @@ static func fallen_log(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.acts.append(["Hold LMB", "Cutting raw timber needs an axe", false])
 	if Gathering.strips(e):
 		b.acts.append(TreeHints.strip_action(e, tool))
-	b.info = "A work surface: right-click craft stock onto it"
+	b.info = "A work surface: right-click a crafting material onto it"
 	if not BeeNests.log_nest(e).is_empty():
 		var ln := BeeNests.actions(c.authority, e, tool)   # a felled bee tree (Q1045)
 		b.info = str(ln[0])
@@ -66,7 +66,7 @@ static func fallen_log(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 
 static func stump(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	b.title = "%s stump" % TreeLogic.SPECIES[e["species"]]["name"]
-	b.info = "A good work surface, best for carving: right-click craft stock onto it"
+	b.info = "A good work surface, best for carving: right-click a crafting material onto it"
 
 
 static func strip_action(e: Dictionary, tool: String) -> Array:

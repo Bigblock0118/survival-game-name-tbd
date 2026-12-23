@@ -326,7 +326,7 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			# (WILDWOOD_KEEP of the cells), with the odd oak among them. Elms
 			# by the water and yews stay.
 			# Pines and spruces off the hills give way too (the hills keep
-			# theirs: question 3116).
+			# theirs: question 3246).
 			var big := false
 			if sp == "oak" or sp == "birch" or ((sp == "pine" or sp == "spruce") and ww > 0.0 and WorldGenerator.hill_mask(x, z, hills) <= 0.5):
 				if ww > 0.0 and WorldGenerator.hash3(gx, 19, gz, gen.seed) < ww:
