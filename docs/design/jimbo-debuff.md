@@ -1,0 +1,20 @@
+# Jimbo debuff (a playtest joke)
+
+Asked for by Block (2026-12-23). First draft; all of it may change.
+Plan and open questions: `docs/roadmap/m6-jimbo-debuff.md`, questions 2900 to 2902.
+
+- `Jimbo` (`scripts/gameplay/jimbo.gd`) holds it all; the switch is authority metadata (`Jimbo.META`), never saved, so every world starts with it off.
+- The F6 debug menu's Player page has the switch (`DebugMenu._jimbo_row`), what it does in percentages (`Jimbo.effects_text`, the temperature through `Units.temp_diff`) and who it holds back now (`Jimbo.affected_text`).
+- `GameAuthority.debug_set_jimbo` calls `Jimbo.switch`, which tells whoever switched it and each Jimbo in the game.
+- A player is held back when the switch is on and their player name (`players[pid]["name"]`) contains `name_has` from data/survival.json "jimbo", any capitals (`Jimbo.applies`).
+- Where each part bites:
+  - Speed: `GameAuthority.speed_factor` times `walk_mult` (walking, sprinting, swimming and climbing).
+  - Work: `GameAuthority.swing_seconds` times `work_time_mult` (the client's pace), and `_rate_ok` times the same (the host's check), so every swing of work takes longer.
+  - Strikes: `Hunting._hit` times `strike_mult` (strikes, thrusts, throws and shots that hit an animal).
+  - Hunger: `Survival.step`'s food burn times the context's `burn_mult` (`hunger_mult`, set in `PlayerSurvival.step_all`).
+  - Cold: `PlayerSurvival.step_all` takes `colder_c` off the player's warmth for the meters only; the HUD's warmth lines don't show it.
+- `Jimbo.validate` (called by `GameData`) refuses numbers that would stop a player moving, working or hitting.
+- Co-op: only the host can switch it; `ReplicaAuthority.debug_set_jimbo` refuses on a client and it isn't in `FORWARDED`.
+  The host's switch reaches clients through `NetSync`'s shared state key "debug" and the welcome snapshot's "jimbo", so a client's own walking and swing pacing follow it; the host applies the rest.
+- No field guide page and no HUD line, on purpose: it is a debug joke, not part of the game.
+- Smoke test: `tests/smoke_jimbo.gd` (step `smoke_jimbo`).

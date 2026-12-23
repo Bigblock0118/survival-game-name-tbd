@@ -263,3 +263,17 @@ static func _table(t) -> void:
 		if fp != Vector2i(int(w[0]), int(w[1])):
 			off.append("%s %s, model %s" % [id, str(fp), str(w)])
 	t.check(off.is_empty(), "every long or wide item's spots match its ground model (run tools/ground/write_ground_spots.gd: %s)" % ", ".join(off))
+	# The boxes items are aimed at by (ItemPick) match the models too.
+	var boxes: Dictionary = load("res://tools/ground/write_ground_spots.gd").measure_boxes(t.get_root())
+	var have: Dictionary = GroundSpots.config().get("boxes", {})
+	var boff: Array[String] = []
+	for id in GameData.items():
+		var w = boxes.get(id, [])
+		var h = have.get(id, [])
+		var same := (w as Array).size() == (h as Array).size()
+		for i in mini((w as Array).size(), (h as Array).size()):
+			if absf(float(w[i]) - float(h[i])) > 0.011:
+				same = false
+		if not same:
+			boff.append("%s %s, model %s" % [id, str(h), str(w)])
+	t.check(boff.is_empty(), "every item's aiming box matches its ground model (run tools/ground/write_ground_spots.gd: %s)" % ", ".join(boff.slice(0, 8)))

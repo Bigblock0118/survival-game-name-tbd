@@ -106,6 +106,8 @@ The things to leave alone:
       Keep it that way: put a new system's logic in a focused helper that the authority forwards to, and keep only the `request_*` gateway and the wiring in the authority.
     - The crosshair box (`_target_info`) and its right-click line (`_rmb_action`) were split out of `main.gd` into per-system helpers (planned by Block, 2026-12-21; `docs/design/target-hints.md`).
       A new hint goes in its system's helper in `scripts/ui/target_hints/`, not in `main.gd`.
+    - What starting a world builds was moved out of `main.gd` into `WorldStart` (`scripts/core/world_start.gd`; decided by Block, question 2202, 2026-12-22).
+      A new node that draws or sounds the world round the player goes in `WorldStart.surroundings`, and a new HUD panel in `WorldStart.panels`, not in `main.gd`.
     - A new placed system (its own entity type) plugs in through the system registry instead of adding lines to the shared dispatchers (E, hold E, right-click, kit placing, the reach box, curing, the target box, the views): a `system_hooks()` in its own helper and one line in `Systems._list()` (Block, question 1603, 2026-12-21; `docs/design/system-registry.md`).
       Its set-down asks `PlacedThings.is_free(a, pos, radius)` for "something there already", one list for every placed thing, instead of its own list of types (Block, question 1651, 2026-12-21).
   - Working on a system the other developer is already changing. Check the open branches and pull requests first.
@@ -215,7 +217,7 @@ Systems, one file each:
 - [Cave camps and cave paintings](docs/design/cave-camps.md): rare old camps under rock shelters and deep in karst chambers, their hearth, leaf bed and things left, paintings on the rock copied into the journal (`CaveCamps`).
 - [Caves, fissures and rock shelters](docs/design/caves.md): karst systems, fissures, rock shelters, formations, finds, darkness underground, cave air.
 - [Chunk streaming and active areas](docs/design/chunk-streaming.md): meshing near players, entity tiles, active areas, cure catch-up, quiet edits.
-- [Clay oven and sourdough bread](docs/design/clay-oven-and-bread.md): the clay oven built in cob over a fire pit, heated by a fire inside and baking on its hot floor (`Oven`, `OvenModels`), sourdough starter, rising dough, stacks that ripen into the next thing (`Spoilage` `ripens_into`).
+- [Clay oven and sourdough bread](docs/design/clay-oven-and-bread.md): the clay oven built in cob over a fire pit, heated by a fire inside and baking on its hot floor (`Oven`, `OvenModels`), dough from any flour rising on its own, stacks that ripen into the next thing (`Spoilage` `ripens_into`).
 - [Co-op and emotes](docs/design/coop.md): listen server, replica authority, sync, remote players, joining (the router's port opened by UPnP, `RouterPort`; the last address joined, `CoopPrefs`), emotes.
 - [Copper working, charcoal and stones](docs/design/copper-working.md): panning, the charcoal mound (`Charcoal`), charcoal fuel, slabs and paving, cold-hammering copper, crucible smelting, moulds and casting, the copper pick, adze and tongs, the bowl and shaft furnaces.
 - [Cordage, twine, rope and the great wheel](docs/design/cordage.md): cord twisted turn by turn (`Twisting`, `TwistModels`), cord strength (`Cords`), twine, rope, flax, milkweed and elm bast, the hand-turned great wheel (`SpinningWheels`, `SpinningWheelModel`).
@@ -235,6 +237,7 @@ Systems, one file each:
 - [Herding goats and sheep with drive fences](docs/design/herding.md): drive fences turn goats and sheep, pits take them alive, a closed pen keeps a driven herd (`Herding`).
 - [Husbandry: young animals, pens, manure, milk and wool](docs/design/husbandry.md): young animals, live traps, kept animals, pens, manure, carrying, milk, wool.
 - [Inventory, off-hand and carrying](docs/design/inventory.md): hotbar, back container, wear slots, off-hand, the map slot kept on death (`map:0`), stack sizes, stick bundles (`Bundles`), weight, setting things down on the ground and picking piles up, one or all (`GroundSpots`).
+- [Jimbo debuff (a playtest joke)](docs/design/jimbo-debuff.md): the F6 switch, off by default and not saved, that holds back every player with "jimbo" in their name, the host's switch in co-op (`Jimbo`).
 - [Loading screen](docs/design/loading-screen.md): the campfire screen while a world is made, loaded or joined, its bar and tips, how it draws from inside the loading loops (`LoadingScreen`, `LoadProgress`).
 - [Lying snow and ice](docs/design/snow-and-ice.md): lying snow, pond ice, frozen traps, snow and ice views.
 - [Maps](docs/design/maps.md): map tiers, marking, reading, the live bark and slab minimaps in the map slot, signs the map marks itself (where you fell, your camp), wear, how a page is drawn (`MapSurface`, `MapCanvas`), named signs (`MapSigns`).
@@ -314,6 +317,8 @@ Two people work on this repository, each possibly with their own Claude session.
     Any other save version bump writes the file again the same way (only its version line changes); when two branches both change it, merge main and write it again rather than picking a side.
     New block states and data that generation doesn't use leave it alone; it fails only on Linux, since other platforms' maths may differ in the last digit (there it prints a note).
     Any other file, `.md` files under `assets/` included, runs every job.
+  - **No free items (asked for by Kyle, 2026-12-23).** Placing a thing and taking it back, breaking it, letting it fall or taking it apart must never give back more than went in (Block found placed pieces giving back their whole stack, pull request 475; wood scraps laid as tinder came back as tinder bundles).
+    `tests/smoke_no_free_items.gd` checks every placeable item on flat ground on its own; a branch that adds another way of giving things back (a placed system's take-down, parts coming back out, a piece that needs a frame or a wall to stand on) adds a round there, and watches for a stack's whole count being kept where one was meant.
   - Never merge a red check.
     Never weaken or delete a check just to make it pass.
     When a mechanic changes on purpose, update its checks in the same branch and say so in the pull request.

@@ -166,6 +166,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Easing the early game: hunger, first fire, dry first day, first-night hints (Block's playtest, 2026-12-19)](docs/roadmap/m6-early-game-easing.md)
 - [Start screen and main menu (asked for by Block, 2026-12-19)](docs/roadmap/m6-start-menu.md)
 - [Camps as respawn points (asked for by Block, 2026-12-20)](docs/roadmap/m6-camp-respawn.md)
+- [The Jimbo debuff, a playtest joke (asked for by Block, 2026-12-23)](docs/roadmap/m6-jimbo-debuff.md)
 - [Trail markers: cairns, marker sticks, blazes, night torches and the minimap home arrow (asked for by Block, 2026-12-22)](docs/roadmap/trail-markers.md)
 - [M8: Copper bridge](docs/roadmap/m8-copper-bridge.md)
 - [Later ages](docs/roadmap/later-ages.md)
@@ -174,6 +175,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 
 ### Not yet in a milestone
 
+- [More biomes: brainstorm, granite moor with tin designed first (asked for by Block, 2026-12-23; question 2500)](docs/roadmap/biomes.md)
 - [Feature expansion direction and proposed priorities (Block, 2026-12-22)](docs/roadmap/feature-expansion.md)
 - [Stone Age slice features not yet placed in a milestone](docs/roadmap/unplaced-stone-age-features.md)
 - [Deferred features (wanted, no milestone yet)](docs/roadmap/deferred-features.md)

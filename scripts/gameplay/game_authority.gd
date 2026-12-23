@@ -171,7 +171,7 @@ func load_speed_factor(pid: int) -> float:
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
 		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) \
-		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0)
+		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid)
 
 
 ## The player took hold of a rope ladder or let go (Climbing; Block,
@@ -323,7 +323,7 @@ func _rate_ok(pid: int, swing_seconds: float) -> bool:
 	var now: int = now_ms.call()
 	var last: int = players[pid]["last_swing"]
 	# Co-op clients get more slack ("rate_slack"): their swings arrive with network jitter.
-	if now - last < int(swing_seconds * 1000.0 * float(players[pid].get("rate_slack", 0.9))):
+	if now - last < int(swing_seconds * Jimbo.work_mult(self, pid) * 1000.0 * float(players[pid].get("rate_slack", 0.9))):
 		return false
 	players[pid]["last_swing"] = now
 	# A swing is work: it counts as full exertion for a couple of game minutes.
@@ -356,6 +356,10 @@ static func block_of(mc: Vector3i) -> Vector3i:
 ## Seconds the client should wait between swings at this target, with the
 ## held tool (or bare hands when `hand` is true: the E scoop).
 func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
+	return _swing_seconds_base(pid, target, hand) * Jimbo.work_mult(self, pid)   # the F6 Jimbo debuff (Block, 2026-12-23)
+
+
+func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 	var ht := [ToolDefs.HAND, -1.0] if hand else held_tool(pid)
 	var tool_id: String = ht[0]
 	if target.get("kind", "") == "entity":
@@ -982,6 +986,13 @@ func debug_set_weather(pid: int, kind: String) -> void:
 		feedback.emit(pid, "Weather: natural again.")
 	else:
 		feedback.emit(pid, "Weather held at %s." % str(Climate.cfg("debug_weather")["presets"][o]["name"]))
+
+
+## Debug (F6, asked for by Block, 2026-12-23, a playtest joke): switch the
+## Jimbo debuff on or off for every player with "jimbo" in their name. Host
+## only; shared with co-op clients through NetSync's shared state; not saved.
+func debug_set_jimbo(pid: int, on: bool) -> void:
+	Jimbo.switch(self, pid, on)
 
 
 func to_save() -> Dictionary:

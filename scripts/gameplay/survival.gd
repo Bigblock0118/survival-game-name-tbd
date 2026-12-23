@@ -252,6 +252,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	var burn := float(nu["burn_per_hour"]) + act * float(nu["exertion_burn_per_hour"])
 	if shivering:
 		burn += float(nu["shiver_burn_per_hour"])
+	burn *= float(ctx.get("burn_mult", 1.0))   # the F6 Jimbo debuff (Jimbo.hunger_mult)
 	v["kcal"] = maxf(0.0, float(v["kcal"]) - burn * dt)
 	v["starving_h"] = float(v["starving_h"]) + dt if float(v["kcal"]) <= 0.0 else 0.0
 	for g in GROUPS:

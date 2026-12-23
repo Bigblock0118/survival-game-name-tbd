@@ -22,8 +22,8 @@ var _sys_views := {}             # view script -> its helper, one per registered
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
 var _warm_left: Array = []       # ids of built trees still to have their shapes built ahead of the camera (_step_warm_trees)
 
-## Most layers a pile on the ground is drawn in (_pile_xfs).
-const PILE_LAYERS := 3
+## Most layers a pile on the ground is drawn in (_pile_xfs; GroundSpots).
+const PILE_LAYERS := GroundSpots.PILE_LAYERS
 
 ## Tree parts: trunks, branches, cones, clusters (dark cores of leaf and
 ## needle clumps), cards (the clumps' leaf cards) and sprays (spruce branch
@@ -863,7 +863,7 @@ func _rebuild_models() -> void:
 ## when its model was made standing and drawn larger when small (GroundLook).
 func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 	var p: Vector3 = e["pos"]
-	var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
+	var yaw := GroundLook.turn(int(e["id"]))
 	if e.has("yaw"):   # set down on its spots: its long side the way it was set (GroundSpots)
 		yaw = float(e["yaw"]) + (PI * 0.5 if _long_on_x(str(e.get("item", "")), pair) else 0.0)
 	var ms := 1.0
@@ -956,8 +956,9 @@ func _pile_xfs(e: Dictionary, pair: Array[String]) -> Array[Transform3D]:
 	var size := Vector3(maxf(b.size.x, 0.02), maxf(b.size.y, 0.01), maxf(b.size.z, 0.02))
 	var area := GroundSpots.extent(e)
 	# Models a row holds, a little overlapped (a heap, not a shelf).
-	var cols := maxi(1 if size.x > area.x * 0.9 else 2, roundi(area.x / (size.x * 0.85)))
-	var rows := maxi(1 if size.z > area.y * 0.9 else 2, roundi(area.y / (size.z * 0.85)))
+	var grid := GroundSpots.pile_grid(size, area)
+	var cols := grid.x
+	var rows := grid.y
 	var step := Vector2(minf(area.x / cols, size.x * 0.85), minf(area.y / rows, size.z * 0.85))
 	out.clear()
 	var layer := 0
@@ -970,7 +971,7 @@ func _pile_xfs(e: Dictionary, pair: Array[String]) -> Array[Transform3D]:
 				if out.size() >= n:
 					break
 				var k := out.size()
-				var off := Vector3((c - (lc - 1) * 0.5) * step.x, layer * size.y * 0.8, (r - (lr - 1) * 0.5) * step.y)
+				var off := Vector3((c - (lc - 1) * 0.5) * step.x, layer * size.y * GroundSpots.PILE_RISE, (r - (lr - 1) * 0.5) * step.y)
 				var turn := (float((seed + k * 7919) % 1000) / 1000.0 - 0.5) * 0.2   # a little untidy
 				var bas := Basis(Vector3.UP, turn) * one.basis
 				out.append(Transform3D(bas, one.origin + off))
