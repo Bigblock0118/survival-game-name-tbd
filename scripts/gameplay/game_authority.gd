@@ -183,6 +183,12 @@ func request_climb(pid: int, on: bool) -> Dictionary:
 	return Climbing.set_climbing(self, pid, on)
 
 
+## The player landed at `at` after a drop of `drop_m` metres: the fall's harm
+## and any sprain (FallDamage; Block, questions 330 and 3290).
+func request_land(pid: int, drop_m: float, at: Vector3) -> Dictionary:
+	return FallDamage.land(self, pid, drop_m, at)
+
+
 ## The player's body ("male" or "female", PlayerModel.BODIES; Block, Q62).
 func body_of(pid: int) -> String:
 	return str(players[pid].get("body", "male")) if players.has(pid) else "male"

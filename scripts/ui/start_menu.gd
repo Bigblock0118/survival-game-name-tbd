@@ -15,7 +15,8 @@ const SCENE := "res://scenes/start_menu.tscn"
 var change_scene := true
 var started := {}          # the last launch asked for: {"world", "load", "seed"} or {"join": ...}
 var options: OptionsPanel
-var page := ""             # "main", "new", "load", "join", "update" or "options"
+var bug_report: BugReportPanel   # Report a bug (Block, 2026-12-23), saved on this PC only
+var page := ""             # "main", "new", "load", "join", "update", "options" or "bug"
 var updates: UpdateCheck   # the Update button's check and download (GameUpdate)
 var _update_line: Label = null   # the download's progress on the Update page
 
@@ -228,10 +229,19 @@ func _build() -> void:
 	options = OptionsPanel.new()
 	options.closed.connect(func(): show_page("main"))
 	add_child(options)
+	bug_report = BugReportPanel.new()
+	bug_report.context = func() -> Dictionary: return {"where": "start screen"}
+	bug_report.closed.connect(_bug_report_closed)
+	add_child(bug_report)
 	updates = UpdateCheck.new()
 	updates.name = "Updates"
 	updates.changed.connect(_on_update_changed)
 	add_child(updates)
+
+
+func _bug_report_closed() -> void:
+	if page == "bug":
+		show_page("main")
 
 
 ## The game's name, from the project settings (also the window title).
@@ -246,8 +256,8 @@ func show_page(p: String) -> void:
 	_confirm_delete = ""
 	_renaming = ""
 	_older = ""
-	_panel.visible = p != "options"
-	_title.visible = p != "options"
+	_panel.visible = p != "options" and p != "bug"
+	_title.visible = p != "options" and p != "bug"
 	if _title is TextureRect:
 		_title.custom_minimum_size.y = LOGO_H if p == "main" else LOGO_H_SMALL
 	# The main menu sits higher over the title picture, so the campfire shows below it;
@@ -256,6 +266,9 @@ func show_page(p: String) -> void:
 	_col.offset_bottom = 0.0
 	if p == "options":
 		options.open()
+		return
+	if p == "bug":
+		bug_report.open(null)   # no game to take a picture of
 		return
 	for c in _box.get_children():
 		_box.remove_child(c)
@@ -285,6 +298,7 @@ func _main_page() -> void:
 	ld.disabled = SaveSlots.list().is_empty()
 	_button("Join a co-op game", func(): show_page("join"))
 	_button("Options", func(): show_page("options"))
+	_button("Report a bug", func(): show_page("bug")).name = "ReportBug"
 	if shows_update(GameUpdate.current_mode()):
 		_button(update_button_text(updates.state), func(): show_page("update")).name = "Update"
 	_button("Quit", func(): get_tree().quit())
@@ -598,6 +612,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		if page == "options":
 			options.close()
+		elif page == "bug":
+			bug_report.close()
 		elif page != "main":
 			show_page("main")
 		get_viewport().set_input_as_handled()
