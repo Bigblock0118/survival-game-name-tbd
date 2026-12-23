@@ -16,6 +16,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Keep it so (recommended: no one is near to see it, and the fire's spread would fill the land too).
       (b) Have the column filled on the worker threads and look again a frame later.
+      **Answered by Block (2026-12-23, on a card): (a), keep it so, as built.**
 3322. **What about the GPU side of the 2026-12-23 F10 runs?**
       The low sun's shadow pass drew about 15 M triangles a frame against 1.7 to 2.3 M at noon, and the snow run's GPU time (15 ms) was taken with a second game copy on the same graphics card, so it isn't a clean measure.
       Options:
