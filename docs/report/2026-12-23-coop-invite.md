@@ -1,7 +1,7 @@
 # 2026-12-23: Copy invite button for co-op hosts
 
 Asked for by Block ("can we add an invite button?").
-Branch `claude/project-thread-oj0nxh`.
+Branch `claude/project-thread-oj0nxh`, pull request 522.
 
 - While hosting, Esc → Co-op... has a **Copy invite** button beside Stop hosting.
   It copies a short invite to the clipboard: the address to type (with the port when it isn't 7777), where to type it, and the save version both players need.
