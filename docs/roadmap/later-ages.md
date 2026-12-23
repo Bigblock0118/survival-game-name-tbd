@@ -14,13 +14,14 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        A bronze pick breaks sound granite slowly (Block, question 3462), and the bronze numbers stay as they are until the playtest (Block, question 3463).
        Block OK'd the bronze art for now (2026-12-23: "Those images will work for now we'll update them soon with discussion with Kyle"; `previews/bronze/bronze_icons_v1.png` and `axe_adze_v3.png` in the project files), so the bronze, flat axe and adze looks may change after Block and Kyle talk them over.
        Next: step 2.
-    2. **Partly built on branch `claude/bronze-hammers-179805972326132` (draft pull request 634).** Metal hammers and the first forging, and bronze edges whetted with little loss (`docs/roadmap/tool-heads-materials-hafting.md`).
+    2. **First draft on main (pull request 634).** Metal hammers and the first forging, and bronze edges whetted with little loss (`docs/roadmap/tool-heads-materials-hafting.md`).
        A metal hammer, its head cast in a new mould and hafted, is better than the hammerstone at every hammering step (fewer blows, better hardened edges) and is needed for forging and fine work (Block, question 3464).
        The first forging is hot hammering on a stone anvil: metal heated glowing in a fire and hammered with the metal hammer draws ingots into bars, sheet and wire by hand without going brittle (Block, question 3465).
        A sandstone whetstone held in the off hand whets a bronze tool's edge back with a small quality loss; copper keeps its anneal-and-hammer re-edge (Block, question 3466).
-       Built on that branch: the whetstone (`Whetting`), the cast hammer (`MetalHammer`; head mould, cast head, hafted hammer) and hot forging of copper ingots into bars, sheet and wire (`forge_copper_*` recipes), so bars and sheet no longer need a trip hammer (`docs/design/copper-working.md`).
+       Built: the whetstone (`Whetting`), the cast hammer (`MetalHammer`; head mould, cast head, hafted hammer) and hot forging of copper ingots into bars, sheet and wire (`forge_copper_*` recipes), so bars and sheet no longer need a trip hammer (`docs/design/copper-working.md`).
        Bronze stock to forge (ingots, bars, sheet) is open (question 3467).
-       Next: Block's look at the art preview, then mark the pull request ready.
+       Block OK'd the art (2026-12-23: "the art looks good"; `previews/bronze/hammer_whetstone_v1.png` in the project files).
+       Next: step 3.
     3. The bronze sickle and saw (specialised harvesting and finer cutting tools).
     4. Socketed axes cast in two-piece moulds (bronze adds socketed hafting).
     5. The hand-cranked wooden blower for furnaces.
