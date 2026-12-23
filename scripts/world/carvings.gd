@@ -28,8 +28,15 @@ static func motifs() -> Array:
 	return cfg().get("motifs", [])
 
 
+## Every drawing a site can show: the outcrops' carvings, then the cave
+## camps' paintings (CaveCamps, style "cave"; data/discovery.json
+## "cave_camps" "motifs").
+static func all_motifs() -> Array:
+	return motifs() + (CaveCamps.cfg().get("motifs", []) as Array)
+
+
 static func motif(id: String) -> Dictionary:
-	for m in motifs():
+	for m in all_motifs():
 		if str(m["id"]) == id:
 			return m
 	return {}
@@ -167,9 +174,15 @@ static func blocks(s: Dictionary) -> Array[Vector3i]:
 	return [b, b + r, b + Vector3i.UP, b + r + Vector3i.UP]
 
 
+## True while the drawing's rock is still there: limestone for a carving,
+## the rock each block was generated as for a cave painting ("rock").
 static func intact(w: VoxelWorld, s: Dictionary) -> bool:
-	for b in blocks(s):
-		if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y, b.z) != VoxelDefs.LIMESTONE:
+	var rock: Array = s.get("rock", [])
+	var bs := blocks(s)
+	for i in bs.size():
+		var b := bs[i]
+		var want: int = int(rock[i]) if i < rock.size() else VoxelDefs.LIMESTONE
+		if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y, b.z) != want:
 			return false
 	return true
 
@@ -210,7 +223,10 @@ static func step(a: GameAuthority, pid: int) -> bool:
 		if to.length() > near or to.dot(Vector3(s["dir"])) <= 0.5 or not intact(a.world, s):
 			continue
 		if Journal.note(a, pid, "carving:" + str(s["motif"])):
-			a.feedback.emit(pid, str(cfg().get("found", "You copy the drawing on the rock into your journal.")))
+			var said := str(cfg().get("found", "You copy the drawing on the rock into your journal."))
+			if str(s.get("style", "")) == "cave":
+				said = str(CaveCamps.cfg().get("found", said))
+			a.feedback.emit(pid, said)
 			return true
 	return false
 
@@ -227,7 +243,7 @@ static func sketch_path(id: String) -> String:
 ## sketch, what it shows and a link to the page it hints at.
 static func journal_section(a: GameAuthority, pid: int) -> String:
 	var out := ""
-	for m in motifs():
+	for m in all_motifs():
 		var id := str(m["id"])
 		if not Journal.has(a, pid, "carving:" + id):
 			continue
