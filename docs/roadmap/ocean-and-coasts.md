@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`.
 Record decisions, status and partly built work for this part of the plan here.
 
 Kyle asked (2026-12-23): "can we work on a big project to make the lakes lead to the ocean", then "rivers lead to the ocean I mean".
-This is a proposal: nothing is built, and the questions in `docs/questions/q2450-ocean-and-coasts.md` are open.
+This is a proposal: nothing is built, and questions 2450 and 2451 in `docs/questions/q2450-ocean-and-coasts.md` are open.
 Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 ## Where the game stands (main, 2026-12-23)
@@ -21,12 +21,15 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - **Most lakes drain, a few stay closed (Kyle's view, 2026-12-23: "most drain"):** most chains of lakes run on to the sea, and a few lakes far inland stay closed.
   This changes Block's answer to question 640 (keep closed lakes, about a third of them), so it is open question 2451 with both views until Block agrees; until then the recorded decision stands.
 
-## Proposed stages (suggestions, not decided)
+- **The sea's first stage (decided by Kyle, 2026-12-23, question 2452):** a coast with beaches, river mouths that widen into the sea, and salt water that can't be drunk and boils down to salt.
+  Sea fish, tides and boats come as later stages.
+
+## Proposed stages (the order is a suggestion; the first stage's content is Kyle's answer to question 2452)
 
 1. **A sea and a coast.** Sea level below the lowest lake, a shore with beaches, the sea filling the map beyond it (where it lies is question 2450).
 2. **River mouths.** The chains of lakes that reach the coast run on into the sea through a widening river mouth; basins near the coast drain to it.
 3. **More lakes drain (needs question 2451).** The drainage potential falls toward the coast, so most chains end in the sea.
-4. **Salt water.** Sea water can't be drunk and boils down to salt in clay pots as brine does (`docs/design/salt.md`); what else belongs in the first stage is question 2452.
+4. **Salt water.** Sea water can't be drunk and boils down to salt in clay pots as brine does (`docs/design/salt.md`).
 5. **Later:** sea fish and shore food, tides, waves, boats.
 
 ## What it costs
@@ -37,4 +40,4 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 ## Status
 
-- Proposal only, on branch `claude/project-thread-ntstqf`; next step: Kyle's and Block's answers to questions 2450 to 2452.
+- Proposal only, on branch `claude/project-thread-ntstqf`; next step: Kyle's answer to question 2450 and Block's view on question 2451, then stage 1.

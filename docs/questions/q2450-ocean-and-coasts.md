@@ -18,4 +18,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2452. **What is the sea in its first stage?**
       Options: (a) only a coast and river mouths, the water like lake water; (b) **a coast with beaches, widening river mouths, and salt water that can't be drunk and boils down to salt** (recommended: it gives the sea a use through the salt already built); (c) (b) plus sea fish and shore food at once.
       Tides, waves and boats would be later stages either way.
-      Put to Kyle (2026-12-23); not answered yet.
+      **Answered by Kyle (2026-12-23): (b), a coast with beaches, widening river mouths and salt water that can't be drunk and boils down to salt;** sea fish, tides and boats come as later stages.
