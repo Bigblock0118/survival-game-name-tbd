@@ -6,7 +6,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 3510. **What should islands have that the mainland doesn't, so boats are worth it?**
       Options: (a) **seabird colonies: nesting seabirds with eggs, feathers and down in spring, only on islands** (recommended: true to life, and eggs, feathers and down feed food, fletching and bedding that already exist); (b) untouched game and old sites: full game stocks and a likelier old camp or work site; (c) both, seabirds first; (d) nothing special yet, planned when boats come.
-      Asked of Kyle on a card (2026-12-23); open.
+      **Answered by Kyle (2026-12-23, on a card): (c), both, seabird colonies first, then untouched game and old sites.** Not built yet.
 
 3511. **How many islands, and how big?** First draft: four sea basins in five hold one to three islands (none 20%, one 35%, two 30%, three 15%), each 40 to 200 m across its middle (most nearer 40), rising 3 to 16 m, no steeper than an eighth of its size.
       Options: (a) **keep the first draft until a playtest** (recommended); (b) fewer, bigger islands (up to 400 m across, room for a valley or a pond); (c) more, smaller ones, scattered like skerries.

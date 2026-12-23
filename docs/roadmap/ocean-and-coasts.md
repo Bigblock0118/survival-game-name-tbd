@@ -43,7 +43,8 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 4. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on branch `claude/project-thread-x5sfsy`.**
    Most sea basins hold one to three islands out in the open sea, each a beach climbing to a low top; how it works is in `docs/design/sea.md`.
    Next: Kyle's look at a picture and in the game, then Block's review.
-   What makes islands worth a boat, how many and how far out are questions 3510 to 3513 (`docs/questions/q3510-islands.md`).
+   What makes islands worth a boat (decided by Kyle, 2026-12-23, question 3510): both seabird colonies (nesting seabirds with eggs, feathers and down in spring, only on islands), built first, and untouched game and old sites (full game stocks, a likelier old camp or work site); not built yet.
+   How many, how far out and what grows are questions 3511 to 3513 (`docs/questions/q3510-islands.md`).
 5. **Later:** sea fish and shore food, waves, boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs

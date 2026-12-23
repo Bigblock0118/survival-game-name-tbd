@@ -46,6 +46,6 @@ When a branch changes this system, it updates this file in the same pull request
   The generator gives an island's ground its own height, whatever the sea bed under it: a beach climbing to a lumpy top 3 to 16 m over the sea (`Basins.isle_rise`, `ISLE_PEAK_LO`, `ISLE_PEAK_HI`, never steeper than `ISLE_STEEP` of its radius); the sea round it shelves and deepens as off any shore.
   Trees and plants are placed as on the mainland round it; islands have no rivers, ponds or springs.
   The F6 panel's "To the nearest island" lands on the nearest island's beach (`Sea.nearest_island`); "To the nearest sea shore" keeps to the mainland (`sea_dist` with `with_isles` false).
-  What makes an island worth the trip is question 3510.
+  What makes an island worth the trip (Kyle, question 3510): seabird colonies first, then untouched game and old sites; not built yet.
 - **Not built:** sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52 (islands: 68).
