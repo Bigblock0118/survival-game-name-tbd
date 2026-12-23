@@ -239,11 +239,129 @@ static func _press(t, a: GameAuthority, site: Vector3i) -> void:
 	Juicing.ferment_all(a)
 	t.check(Liquids.kind(e["trough"]) == "berry_wine", "juice left in the trough ferments into berry wine")
 	e["trough"] = {"item": JuicePress.ITEM}
+	_press_conservation(t, a, pid, e)
 	# Empty again, E picks the press up.
 	t._clear_inv()
 	r = a.request_interact(1, tgt)
 	t.check(r.get("action", "") == "pick_up_press" and Inventory.count_item(a.inventory(1), "juice_press") == 1, "E picks up the empty press")
 	t._clear_inv()
+
+
+## A stopped pressing keeps its work, mash and output, and collection
+## gives each unit back only once (including a second host-side player).
+static func _press_conservation(t, a: GameAuthority, id: int, e: Dictionary) -> void:
+	var tgt := {"kind": "entity", "id": id}
+	t._clear_inv()
+	a.give(1, "berry_mash", 4)
+	t._select("berry_mash")
+	for i in 4:
+		a.request_place(1, "", tgt)
+	var n := ceili(JuicePress.turns_needed())
+	var one := JuicePress.litres_of("berry_mash")
+	t.tick(int(JuicePress.turn_seconds() * 1000.0) + 50)
+	var r: Dictionary = a.request_swing(1, tgt)
+	var work := float(e["work"])
+	t.check(r.get("ok", false) and not r.get("completed", false) and work > 0.0, "an interrupted pressing has unfinished work")
+	# Fill the trough to less than one pressing's remaining capacity.
+	var tr := JuicePress.trough(e)
+	var almost := JuicePress.trough_l() - one * 0.5
+	JuicePress.run_out(a, tr, "berry_juice", almost, false)
+	var before := e.duplicate(true)
+	var b := HintBox.new()
+	PressHints.fill(HintCtx.new(), e, b)
+	t.tick(int(JuicePress.turn_seconds() * 1000.0) + 50)
+	r = a.request_swing(1, tgt)
+	t.check(not r.get("ok", false) and str(r.get("reason", "")).contains("Not enough room") and e == before,
+		"a nearly full trough refuses the next turn without losing mash, juice, pulp or progress")
+	t.check(b.acts[0][0] == "Hold LMB" and not bool(b.acts[0][2]) and b.acts[0][1] == r.get("reason", ""),
+		"the crank hint gives the same insufficient-room refusal")
+	t.check(JuicePress.run_out(a, tr, "berry_juice", one, false) == 0.0 and e == before,
+		"the output helper refuses a partial pressing without changing the trough")
+	# A wrong liquid cannot draw the juice off.
+	t._clear_inv()
+	var wrong := Quality.make_stack("waterskin")
+	Liquids.add(wrong, "water", 1.0)
+	a.give_stack(1, wrong)
+	t._select("waterskin")
+	r = a.request_place(1, "", tgt)
+	t.check(not r.get("ok", false) and _rmb(t, a, id).contains("empty it first") and e == before,
+		"a mismatched carried liquid refuses drawing and its hint explains why")
+	# Draw the nearly full trough into an empty skin, leaving the saved work.
+	t._clear_inv()
+	a.give(1, "waterskin", 1)
+	t._select("waterskin")
+	r = a.request_place(1, "", tgt)
+	t.check(r.get("action", "") == "draw_press" and is_equal_approx(float(r.get("moved_l", 0.0)), almost)
+		and is_equal_approx(float(e["work"]), work), "drawing the juice off preserves unfinished crank work")
+	for i in range(n - int(work)):
+		t.tick(int(JuicePress.turn_seconds() * 1000.0) + 50)
+		r = a.request_swing(1, tgt)
+	t.check(r.get("completed", false) and JuicePress.loaded(e) == 3 and is_equal_approx(Liquids.amount(e["trough"]), one)
+		and int(e["pulp"].get("berry_pulp", 0)) == 1, "resuming completes exactly one whole pressing")
+	# While more mash waits, the output can ferment into a different liquid.
+	tr = JuicePress.trough(e)
+	tr[Juicing.AGE_KEY] = a.clock.hours - float(Liquids.defs()["berry_juice"]["ferment_h"]) - 1.0
+	JuicePress.ferment_all(a, a.clock.hours)
+	before = e.duplicate(true)
+	t.tick(int(JuicePress.turn_seconds() * 1000.0) + 50)
+	r = a.request_swing(1, tgt)
+	t.check(Liquids.kind(tr) == "berry_wine" and not r.get("ok", false) and e == before and str(r.get("reason", "")).contains("wine"),
+		"fermented wine blocks fresh juice without changing the existing liquid or mash")
+	t.check(JuicePress.run_out(a, tr, "berry_juice", one, false) == 0.0 and e == before,
+		"the output helper cannot relabel the wine as fresh juice")
+	# Take the wine out and prove an exactly fitting pressing still succeeds.
+	t._clear_inv()
+	a.give(1, "waterskin", 1)
+	t._select("waterskin")
+	r = a.request_place(1, "", tgt)
+	t.check(r.get("action", "") == "draw_press" and Liquids.kind(Inventory.held(a.inventory(1))) == "berry_wine",
+		"the wine remains recoverable in a separate vessel")
+	tr = JuicePress.trough(e)
+	JuicePress.run_out(a, tr, "berry_juice", JuicePress.trough_l() - one, false)
+	for i in n:
+		t.tick(int(JuicePress.turn_seconds() * 1000.0) + 50)
+		r = a.request_swing(1, tgt)
+	t.check(r.get("completed", false) and JuicePress.loaded(e) == 2 and is_equal_approx(Liquids.amount(tr), JuicePress.trough_l()),
+		"one pressing exactly filling the trough gives its complete output")
+	# Take the pulp, then collect the two unpressed mash with just one place
+	# free in a matching stack. Only the remainder should fall at the press.
+	t._clear_inv()
+	r = a.request_interact(1, tgt)
+	t.check(r.get("action", "") == "take_pulp" and a.count_item(1, "berry_pulp") == 2, "only the two completed pressings produced pulp")
+	var other := 76234
+	a.add_player(other, a.players[1]["pos"])
+	var bar: Array = a.inventory(other)["hotbar"]
+	for i in bar.size():
+		bar[i] = Quality.make_stack("chert_flake", Inventory.stack_limit("chert_flake"))
+	var lim := Inventory.stack_limit("berry_mash")
+	var orig: Dictionary = e["load"].duplicate(true)
+	bar[0] = Inventory.piece_of(orig, lim - 1)
+	var pos: Vector3 = e["pos"]
+	var ids := a.entities.items_near(pos, 2.0)
+	r = a.request_interact(other, tgt)
+	var drops := 0
+	var expected := Inventory.piece_of(orig, 1)
+	for drop_id in a.entities.items_near(pos, 2.0):
+		if not ids.has(drop_id):
+			var dropped := GameAuthority.entity_stack(a.entities.get_entity(drop_id))
+			if dropped.get("item", "") == "berry_mash":
+				drops += int(dropped["count"])
+				t.check(dropped == expected, "the overflow mash keeps its original stack state")
+				a.request_interact(1, {"kind": "entity", "id": drop_id})
+	t.check(r.get("action", "") == "take_back" and a.count_item(other, "berry_mash") == lim and drops == 1
+		and a.count_item(1, "berry_mash") == 1 and JuicePress.loaded(e) == 0 and is_zero_approx(float(e["work"])),
+		"two players recover exactly two unpressed mash, one carried and one dropped, without duplication")
+	r = a.request_interact(other, tgt)
+	t.check(not r.get("ok", false) and a.count_item(other, "berry_mash") == lim and not a.entities.get_entity(id).is_empty(),
+		"retrying the same interaction cannot grant the mash again or remove the filled press")
+	a.players.erase(other)
+	# Empty the full trough by the real interaction for the original teardown.
+	t._clear_inv()
+	a.give(1, "waterskin", 1)
+	t._select("waterskin")
+	r = a.request_place(1, "", tgt)
+	t.check(r.get("action", "") == "draw_press" and is_equal_approx(float(r.get("moved_l", 0.0)), JuicePress.trough_l()),
+		"the full final trough is recovered in its entirety")
 
 
 static func _rmb(t, a: GameAuthority, vid: int) -> String:

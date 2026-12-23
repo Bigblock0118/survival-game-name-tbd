@@ -35,6 +35,14 @@ static func loaded(e: Dictionary) -> int:
 	return int((e["load"] as Dictionary).get("count", 0))
 
 
+## Food in the hollow may have rotted since it was put in.
+static func blocked_stock(e: Dictionary) -> String:
+	var item := str((e.get("load", {}) as Dictionary).get("item", ""))
+	if loaded(e) > 0 and not grinds(item):
+		return "Take the %s out first (E): it cannot be ground." % ItemDefs.item_name(item).to_lower()
+	return ""
+
+
 ## Portions that grind together into one (grind_takes; two potsherds make
 ## one measure of grog: Block, question 630).
 static func takes(item_id: String) -> int:
@@ -78,6 +86,9 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	if not grinds(item):
 		return a._fail(pid, "That doesn't grind in the mortar. Acorns, dried cattail roots, grain, berries and red ochre do.")
 	var load: Dictionary = e["load"]
+	var why := blocked_stock(e)
+	if why != "":
+		return a._fail(pid, why)
 	if not load.is_empty() and load["item"] != item:
 		return a._fail(pid, "Grind the %s first, or take it out (E)." % ItemDefs.item_name(load["item"]).to_lower())
 	if loaded(e) >= MAX_LOAD:
@@ -102,6 +113,9 @@ static func grind(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	var load: Dictionary = e["load"]
 	if load.is_empty():
 		return a._fail(pid, "The mortar is empty. Put acorns, dried cattail roots or red ochre in it.")
+	var why := blocked_stock(e)
+	if why != "":
+		return a._fail(pid, why)
 	var n := takes(load["item"])
 	if loaded(e) < n:
 		var many := ItemDefs.item_name(load["item"]).to_lower()
@@ -178,16 +192,22 @@ static func step_food(a: GameAuthority, e: Dictionary, hours: float, now_h: floa
 	if not (e["load"] as Dictionary).is_empty():
 		stacks.append(e["load"])
 	stacks.append_array(e["done"])
+	var shown := false
 	for st in stacks:
 		var tmp := {"type": "item", "pos": e["pos"]}
 		for k in st:
 			tmp[k] = st[k]
-		Spoilage.step_item(a, tmp, hours, now_h)
+		var changed := Spoilage.step_item(a, tmp, hours, now_h)
+		shown = shown or changed or str(tmp["item"]) != str(st["item"])
 		for k in tmp:
 			if not k in ["type", "pos"]:
 				st[k] = tmp[k]
 		if not tmp.has("spoil"):
 			st.erase("spoil")
+	# Even a stopped or unattended grinder must announce a changed stack
+	# to views and peers; its normal grinding step may report no work done.
+	if shown and e.has("id"):
+		a.entities.changed(int(e["id"]))
 
 
 ## Player-facing lines.
@@ -196,6 +216,8 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var load: Dictionary = e["load"]
 	if load.is_empty():
 		out.append("Stone mortar: empty.")
+	elif blocked_stock(e) != "":
+		out.append("Stone mortar: %s. %s" % [Inventory.label(load).to_lower(), blocked_stock(e)])
 	else:
 		out.append("Stone mortar: %s, %d%% ground." % [Inventory.label(load).to_lower(),
 			roundi(100.0 * float(e["work"]) / work_needed(load["item"]))])

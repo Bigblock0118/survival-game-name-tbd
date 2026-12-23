@@ -1,6 +1,6 @@
 # Primitive salt gathering (Block, question 2014)
 
-First draft on branch `codex/primitive-salt` (pull request 604), separate from the salting and food preservation work.
+First draft on main (pull request 604), separate from the salting and food preservation work.
 Hold left mouse on the white crust round a salt spring with a sharp flake or knife; the target box shows the scrape action and when the spring will be ready again.
 One successful scrape gives a 50 g salt portion before pottery; the first-draft numbers are one portion per spring every 24 game hours and a two-second swing at quality 50.
 Dirty scraped salt uses the existing salt item for now, not a second item or purification recipe.

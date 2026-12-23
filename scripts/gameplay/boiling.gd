@@ -81,6 +81,8 @@ static func add_food(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: S
 	var st = Inventory.get_slot(inv, addr)
 	var item: String = st["item"]
 	var pot: Dictionary = e["pot"]
+	if Liquids.kind(pot["stack"]) == "spoiled_broth":
+		return a._fail(pid, "The broth has gone off: empty the pot before adding food.")
 	if (pot["food"] as Array).size() >= max_portions(e):
 		return a._fail(pid, "The pot is full (%d portions)." % max_portions(e))
 	(pot["food"] as Array).append(Spoilage.cook_entry(item, st))
@@ -273,6 +275,8 @@ static func describe(e: Dictionary) -> String:
 	var state := "boiling" if boiling(e) else ("heating, %d%%" % roundi(100.0 * float(pot["heat_h"]) / heat_needed_h(e)) if hot else (
 		"cold: light the fire under it" if fireproof(pot["stack"]) else "cold: set on embers to heat"))
 	var what := Liquids.name_of(pot["stack"]) if Liquids.kind(pot["stack"]) != "" else "water"
+	if Liquids.kind(pot["stack"]) == FoodLiquids.BROTH:
+		what += Dairy.tag(pot["stack"])
 	var line := "%s%s: %s of %s, %s." % [ItemDefs.item_name(pot["stack"]["item"]) + FirePots.tag(pot["stack"]), " (lidded)" if pot.has("lid") else "", Units.volume(water(e)), what, state]
 	var parts := PackedStringArray()
 	for f in pot["food"]:

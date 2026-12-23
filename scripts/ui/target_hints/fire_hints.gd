@@ -102,6 +102,8 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 			return ["RMB", "Set it on as a pot once the fire is down to embers", false]
 		return ["RMB", "Set the %s on as a pot" % name, WaterContainers.water_l(st) > 0.0001]
 	if Boiling.has_pot(fe) and Boiling.boils(item):
+		if Liquids.kind(fe["pot"]["stack"]) == "spoiled_broth":
+			return ["RMB", "Broth gone off: empty it before adding food", false]
 		return ["RMB", "Put the %s in the pot to boil" % name, true]
 	if GameData.item(item).has("cooks_into"):
 		return ["RMB", "Put the %s on to cook" % name, true]

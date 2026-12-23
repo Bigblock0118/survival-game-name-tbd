@@ -10,7 +10,8 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	b.title = ml[0].get_slice(":", 0)
 	b.info = "  ·  ".join([ml[0].get_slice(": ", 1)] + Array(ml.slice(1)))
 	if Mortars.loaded(e) > 0:
-		b.acts.append(["Hold LMB", "Pound with the hammerstone" if Mortars.is_pestle(tool) else "Pound it with a hammerstone", Mortars.is_pestle(tool)])
+		var why := Mortars.blocked_stock(e)
+		b.acts.append(["Hold LMB", why if why != "" else ("Pound with the hammerstone" if Mortars.is_pestle(tool) else "Pound it with a hammerstone"), why == "" and Mortars.is_pestle(tool)])
 	var nothing: bool = Mortars.loaded(e) == 0 and (e["done"] as Array).is_empty()
 	b.acts.append(["E", "Pick up the mortar" if nothing else "Take the food out", true])
 
@@ -19,7 +20,9 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 static func rmb_load(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if c.entity_type(t) == "mortar":
 		if Mortars.grinds(item):
-			return ["RMB", "Put the %s in the mortar" % name, Mortars.loaded(c.entities.get_entity(t["id"])) < Mortars.MAX_LOAD]
+			var e := c.entities.get_entity(t["id"])
+			var why := Mortars.blocked_stock(e)
+			return ["RMB", why if why != "" else "Put the %s in the mortar" % name, why == "" and Mortars.loaded(e) < Mortars.MAX_LOAD]
 		return ["RMB", "Only acorns, dried cattail roots, grain, berries and red ochre grind in the mortar", false]
 	return null
 
