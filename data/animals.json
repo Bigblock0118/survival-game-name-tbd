@@ -66,6 +66,7 @@
 			"goose": 20.0,
 			"beaver": 15.0,
 			"red_deer": 50.0,
+			"aurochs": 40.0,
 			"roe_deer": 40.0,
 			"boar": 30.0,
 			"fox": 40.0,
@@ -82,7 +83,8 @@
 			"red_deer": "forest",
 			"roe_deer": "forest",
 			"boar": "forest",
-			"fox": "forest"
+			"fox": "forest",
+			"aurochs": "forest"
 		},
 		"search_m": 16.0,
 		"tries": 12,
@@ -277,6 +279,15 @@
 				"recover_days": 10,
 				"few_text": "Fewer seabirds nesting on this island lately.",
 				"scarce_text": "The seabirds have all but left this island."
+			},
+			"wild_cattle": {
+				"species": [
+					"aurochs"
+				],
+				"take": 0.34,
+				"recover_days": 28,
+				"few_text": "Fewer aurochs tracks in this wood lately: the herd has been hunted.",
+				"scarce_text": "No fresh aurochs tracks here: the herd is gone from this wood for now."
 			}
 		}
 	},
@@ -1103,6 +1114,44 @@
 					3
 				]
 			}
+		},
+		"aurochs": {
+			"name": "Aurochs",
+			"habitat": "forest",
+			"biome": "wildwood",
+			"max_near": 4,
+			"group": [
+				2,
+				4
+			],
+			"hp": 240,
+			"walk": 1.0,
+			"run": 7.0,
+			"flee_m": 16.0,
+			"rest_flee_mult": 0.6,
+			"_about": "The wild ox of the southern wildwood (asked for by Kyle, 2026-12-23; later wild animals, Block, 2026-12-16; only in the wildwood: Block, question 2507). 'biome' keeps a species to one biome (Animals.habitat_spot). It grazes by day in small herds and turns on anyone who hurts it or comes too close, like the boar, far harder; how dangerous it should be is open (question 3442).",
+			"active": [
+				5,
+				21
+			],
+			"size": [
+				2.9,
+				1.75,
+				0.8
+			],
+			"color": [
+				0.14,
+				0.11,
+				0.09
+			],
+			"carcass": "aurochs",
+			"charge": true,
+			"charge_m": 6.0,
+			"bite_m": 1.9,
+			"bite_s": 2.4,
+			"bite_damage": 34.0,
+			"flee_after_hits": 4,
+			"flee_hp": 0.3
 		}
 	},
 	"_carcass_about": "Butchery (decided by Block: an ordered skin, gut, joint job on the sharp flake and hand axe). Each step takes 'swings' swings with a butcher tool (fewer with a better tool: swings / tool speed); 'gives' lists [item, count]. A carcass spoils like raw meat ('spoils_as'); meat and fat taken from it keep its freshness.",
@@ -2031,6 +2080,73 @@
 						[
 							"animal_fat",
 							1
+						],
+						[
+							"brains",
+							1
+						],
+						[
+							"hooves",
+							4
+						]
+					]
+				}
+			]
+		},
+		"aurochs": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Skin",
+					"swings": 24,
+					"gives": [
+						[
+							"aurochs_hide",
+							1
+						],
+						[
+							"hide_scraps",
+							4
+						]
+					]
+				},
+				{
+					"verb": "Gut",
+					"swings": 10,
+					"gives": [
+						[
+							"animal_fat",
+							3
+						],
+						[
+							"bladder",
+							1
+						],
+						[
+							"stomach",
+							1
+						]
+					]
+				},
+				{
+					"verb": "Joint",
+					"swings": 30,
+					"gives": [
+						[
+							"meat_raw",
+							36
+						],
+						[
+							"bone",
+							16
+						],
+						[
+							"sinew",
+							8
+						],
+						[
+							"animal_fat",
+							3
 						],
 						[
 							"brains",

@@ -821,6 +821,27 @@
 				],
 				"hurt": "grouse_flush",
 				"pitch": 1.2
+			},
+			"aurochs": {
+				"gait": "hooves",
+				"pitch": 0.6,
+				"alert": "boar_snort",
+				"alarm": "boar_snort",
+				"charge": "boar_grunt_2",
+				"hurt": "deer_roar",
+				"death": "deer_roar",
+				"_about": "First draft: the boar's snort and the stag's roar pitched down, until it has sounds of its own (question 3444).",
+				"calls": [
+					{
+						"sound": "deer_roar",
+						"per_min": 0.15,
+						"states": [
+							"idle",
+							"walk"
+						],
+						"wild_only": true
+					}
+				]
 			}
 		}
 	},
@@ -1111,6 +1132,7 @@
 			[
 				"soft",
 				[
+					"forest_floor",
 					"leaf_bed",
 					"bedding",
 					"woven_mat",
