@@ -14,15 +14,16 @@ A line's progress lives in its pull request and its roadmap file, not here.
 
 1. **Early survival clarity: why am I suffering, and what do I do next?**
    Owner: Block (M6 assessment, 2026-12-22).
-   Driven by: no one yet.
-   State: not started as its own pass.
-   Codex proposed one (show the most urgent cause and one useful next action, no new meters) as open question 3022 in draft pull request 533; it waits for Block's or Kyle's answer.
-   The out-of-date "fire and shelter come later; F6 has a stand-in" line on waking from cold is fixed in Codex's draft pull request 537.
+   Driven by: Codex.
+   State: first draft on main (pull requests 551 and 559; Block asked to tackle survival, crafting, building and storage, 2026-12-23).
+   Stage-change explanations and one persistent next action use the existing survival stages, including the needs preventing natural healing; no meter or balance changes.
+   Next: review and verify that new co-op players can act on the hints without coaching (Block's merges answered question 3022 with this pass).
+   The out-of-date "fire and shelter come later; F6 has a stand-in" line on waking from cold is fixed on main (pull request 537).
 2. **Camp storage that keeps gathered stock in order.**
    Owner: Block (questions 2310 to 2317, 2026-12-22).
    Driven by: Codex.
-   State: first draft on main (pull requests 497, 502 and 510); the woodpile mix-ups and stale co-op choices Codex found are fixed in draft pull request 537.
-   Next: merge 537, then check it in the playtest ([storage and carrying](docs/roadmap/storage-and-carrying.md)).
+   State: first draft on main (pull requests 497, 502 and 510); the woodpile mix-ups and stale co-op choices are fixed on main (pull request 537), as are placed storage contents, pit linings and hauler cargo recovery (pull request 544).
+   Next: check the merged storage changes in the playtest ([storage and carrying](docs/roadmap/storage-and-carrying.md)).
 3. **Fire that lasts and tells you when it needs fuel.**
    Owner: Block (questions 2300 to 2303, 2026-12-22).
    Driven by: Claude Code.
@@ -44,5 +45,5 @@ A line's progress lives in its pull request and its roadmap file, not here.
 ## The playtest itself
 
 - Goal (decided, M6): by night 3 a player can have a hafted tool, a fire that keeps going and an enclosed shelter, and night 1 is dangerous but fair.
-- Proposed, not decided: a first-night checkpoint, where the players can keep their stock in order and keep a fire going by the first night (recorded with Block's assessment in [M6 playtest](docs/roadmap/m6-stone-age-playtest.md)), and an uncoached fresh-seed two-player run through night 3 (Codex's open question 3024, draft pull request 533).
+- Proposed, not decided: a first-night checkpoint, where the players can keep their stock in order and keep a fire going by the first night (recorded with Block's assessment in [M6 playtest](docs/roadmap/m6-stone-age-playtest.md)), and an uncoached fresh-seed two-player run through night 3 (Codex's open question 3024, on main since pull request 533).
 - New systems can carry on beside this list; this page says what the playtest is waiting on, not what else may be built.
