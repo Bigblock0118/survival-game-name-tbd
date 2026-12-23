@@ -528,7 +528,7 @@ static func _partial_recovery(t, a: GameAuthority, site: Vector3i) -> void:
 		var vessel := {"type": "vessel", "pos": at, "stack": Quality.make_stack("bark_tub"), "food": food, "stones": []}
 		if pot:
 			vessel = Fires.make_fire(at)
-			vessel["pot"] = {"stack": Quality.make_stack("clay_pot"), "food": food}
+			vessel["pot"] = {"stack": Quality.make_stack("clay_pot"), "food": food, "heat_h": 0.0}
 		var vid := a.entities.add(vessel, true)
 		target = {"kind": "entity", "id": vid}
 		var before := vessel.duplicate(true)
