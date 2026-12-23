@@ -35,6 +35,7 @@ Base every decision about what to build, and how a feature should work, on it.
 Don't work from a general idea of what a survival game needs.
 
 - **Choose work from the roadmap.** Take the next milestone in its status table, or an item the person you're working with names.
+  `STATUS.md` lists the top priorities for the next playtest on one short page.
   Anything the roadmap doesn't list is new scope: propose it before building it.
   - Some planned systems carry detailed expectations from Block (2026-12-16): maps, freeform building and room evaluation (M5), seasons and latitude climates (world generation phase 2), food cleanliness, soil traits, husbandry and equipment depth.
     Build to those sections, and ask about their open questions (49–57) before choosing.
@@ -298,6 +299,8 @@ Two people work on this repository, each possibly with their own Claude session.
 - **Several AI agents work here: Claude Code and Codex (Block, 2026-12-22).** Block asked that every agent reports accurately what is being done, so the plan never says something is built, decided or in progress when it isn't.
   Codex reads `AGENTS.md`, which sends it to this file: every rule here binds every agent, and "a Claude session" means any agent's session.
   - **Mark your work.** Branches start with `claude/` for Claude Code and `codex/` for Codex, and every pull request body has a line `Agent: Claude Code` or `Agent: Codex`, so each knows whose work it is reading.
+    Below it goes a line `Owner: Block` or `Owner: Kyle`, naming the developer who asked for the work and decides how it goes, so it is clear who is driving a system and whom to ask (suggested by an outside review Block shared, 2026-12-23).
+    `.github/pull_request_template.md` starts with both lines and has headings for what and why, the plan files changed, how it was tested, and the next step and handoff; a pull request opened through the API fills in the same headings.
   - **Open pull requests are the list of who is working on what.** Open a draft pull request with your first push and keep its description current (what, which roadmap and questions files it changes, its next step).
     Before starting, and before editing a file in `docs/roadmap/`, `docs/design/` or `docs/questions/`, list them: `gh api 'repos/Bigblock0118/survival-game-name-tbd/pulls?state=open&per_page=100' --jq '.[] | "\(.number) \(.head.ref) \(.title)"'` (or the pull requests page).
     There is no separate shared table of work: one file every branch edits would conflict the way `ROADMAP.md` did before the split.
@@ -360,6 +363,10 @@ Two people work on this repository, each possibly with their own Claude session.
   New behaviour gets new smoke-test checks in the same branch.
 - **New items come with their art (decided by Block).** A branch that adds an item, placed piece or world object also adds its textures: an inventory icon in `data/textures.json` (the smoke test checks every item has one) and its look in the world, following `docs/texture_style.md`.
   Block has the Python generator scripts that made the current art.
+- **Keep `STATUS.md` current (suggested by an outside review Block shared, 2026-12-23).** It lists the top three to five priorities for the next playtest, each with its owner (the developer who asked for it), who is driving it, its state and its next step, linking into `docs/roadmap/`.
+  Only Block or Kyle choose, reorder, add or drop a priority; record their choice there with who made it.
+  A pull request that finishes a priority, starts one, changes who drives it or merges its pull request updates that priority's lines in the same branch.
+  Per-branch progress stays in the pull request and the roadmap file: `STATUS.md` is not a table of all work, which would conflict the way `ROADMAP.md` did before the split.
 - **Keep `ROADMAP.md` and this file current in every pull request (asked for by Block)**, so Kyle (or any session) can pick up where work stopped, including half-finished systems.
   Since 2026-12-18 that means the small files they link to (see "Docs layout" at the top):
   - The part's file in `docs/roadmap/` gets what's built, what's partly built (with its branch and next step) and what's waiting on what.

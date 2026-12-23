@@ -7,6 +7,7 @@ The world is built from voxels. 1 m blocks break into 2×2×2 cells of 0.5 m, wh
 **Status:** first drafts of the Stone Age are in the game: digging, gathering and crafting (M0 to M3.2), fire and foraging (M4), animals, hunting, trapping and fishing (M4.1), a large generated world with rivers, caves, seasons and weather, and most of building (M5). The Stone Age playtest (M6) is under way, with a minimal co-op for 2 to 4 players, and the copper age has started (M8 and M9: pottery, charcoal, mining, smelting and casting). Every system is a first draft that will be updated as development continues. The status table in [`ROADMAP.md`](ROADMAP.md) says where each milestone stands.
 
 - [`REPORT.md`](REPORT.md) covers the current milestone: what changed, how to try it, and the questions still open.
+- [`STATUS.md`](STATUS.md) lists the top priorities for the next playtest, with who owns and drives each.
 - [`ROADMAP.md`](ROADMAP.md) has the full plan: every milestone, feature and open decision. Since 2026-12-18 it is a short index into `docs/roadmap/` (the plan for each part), `docs/questions/` (open questions) and `docs/design/` (how each system works now); see `docs/MOVED.md`.
 - [`CLAUDE.md`](CLAUDE.md) holds the rules for code and workflow. Every contributor, human or Claude, should read it.
 - [`docs/`](docs) keeps the earlier milestone reports.
