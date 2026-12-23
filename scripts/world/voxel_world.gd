@@ -962,7 +962,7 @@ func queue_regions_near(points: Array, reach: float) -> int:
 ## authority every frame): the region in progress (column data on worker
 ## threads, then entities a few columns at a time), then its carvings one
 ## outcrop at a time, then the next region in the queue.
-func step_regions(budget_ms: float) -> void:
+func step_regions(budget_ms: float, near: Array = []) -> void:
 	if gen == null:
 		return
 	if not gen._cache_check.is_empty():   # placement caches no region still to be made reads (question 1602)
@@ -972,7 +972,7 @@ func step_regions(budget_ms: float) -> void:
 		return
 	if gen.job_region() == null:
 		while not _region_queue.is_empty():
-			var r: Vector2i = _region_queue.pop_front()
+			var r: Vector2i = _take_queued(near)
 			prefill_poll(true)   # fill workers read what a new region lays out
 			if gen.start_region(r):
 				return   # its workers run from now on
@@ -983,6 +983,38 @@ func step_regions(budget_ms: float) -> void:
 		_after_region(r, list, true)
 
 
+## Take the next region off the queue: the one nearest any of `near` (the
+## players), or the first with no points given. The queue is in the order
+## regions came into reach, which was nearest first when they were queued;
+## a player who has walked on since is now nearer to a later one, and making
+## the earlier ones first left the land ahead to be made at once, a freeze
+## of seconds (the 2026-12-23 bug test, Kyle).
+func _take_queued(near: Array) -> Vector2i:
+	var at := 0
+	if not near.is_empty():
+		var best := INF
+		for i in _region_queue.size():
+			var d := _region_m(_region_queue[i], near)
+			if d < best:
+				best = d
+				at = i
+	var r: Vector2i = _region_queue[at]
+	_region_queue.remove_at(at)
+	return r
+
+
+## Metres from the nearest of `points` to region `r`'s nearest edge (0 inside it).
+static func _region_m(r: Vector2i, points: Array) -> float:
+	var best := INF
+	var R := float(WorldGenerator.REGION)
+	for p in points:
+		var v: Vector3 = p
+		var dx := maxf(0.0, maxf(r.x * R - v.x, v.x - (r.x + 1) * R))
+		var dz := maxf(0.0, maxf(r.y * R - v.z, v.z - (r.y + 1) * R))
+		best = minf(best, sqrt(dx * dx + dz * dz))
+	return best
+
+
 ## Metres from the nearest of `points` to the nearest region still to be
 ## made in the background (queued or in progress; INF with none). The
 ## authority asks every frame: land a player is about to walk into makes the
@@ -991,17 +1023,11 @@ func pending_region_m(points: Array) -> float:
 	if gen == null:
 		return INF
 	var best := INF
-	var R := float(WorldGenerator.REGION)
 	var rs: Array = _region_queue.duplicate()
 	if gen.job_region() != null:
 		rs.append(gen.job_region())
 	for r in rs:
-		var rv: Vector2i = r
-		for p in points:
-			var v: Vector3 = p
-			var dx := maxf(0.0, maxf(rv.x * R - v.x, v.x - (rv.x + 1) * R))
-			var dz := maxf(0.0, maxf(rv.y * R - v.z, v.z - (rv.y + 1) * R))
-			best = minf(best, sqrt(dx * dx + dz * dz))
+		best = minf(best, _region_m(r, points))
 	return best
 
 
