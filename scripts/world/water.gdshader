@@ -30,6 +30,9 @@ global uniform float rain_rate;
 // and stays open from ice_open_mps. From ice_walk_cm it is solid ice; snow
 // lies on it like on the ground.
 uniform float ice_cm = 0.0;
+uniform float deep_ice_cm = 0.0;  // ice on deep water (Ice.deep_cm): shallow water freezes first
+uniform float ice_shallow_m = 2.0;
+uniform float ice_deep_m = 5.0;
 uniform float tide_m = 0.0;       // the sea's surface off its blocks' top (Sea.tide_m, 0 or less)
 uniform float sea_ice_cm = 0.0;   // ice on still sea water (Ice.sea_cm)
 uniform float ice_walk_cm = 6.0;
@@ -163,8 +166,10 @@ void fragment() {
 		// Ice (question 200): over still water, thinner where it runs, solid
 		// and snow-covered from ice_walk_cm.
 		// (the flow map's alpha: 1 fresh water, a half sea that can freeze,
-		// with its own ice, 0 sea that stays open: Sea.open_at_dist)
-		float ice = (fm.a > 0.75 ? ice_cm : (fm.a > 0.25 ? sea_ice_cm : 0.0)) * max(0.0, 1.0 - speed / ice_open_mps) * in_map;
+		// with its own ice, 0 sea that stays open: Sea.open_at_dist; fresh
+		// water's ice goes from the shallows' to the deep water's by depth)
+		float fresh = mix(ice_cm, deep_ice_cm, clamp((water.x - ice_shallow_m) / max(0.01, ice_deep_m - ice_shallow_m), 0.0, 1.0));
+		float ice = (fm.a > 0.75 ? fresh : (fm.a > 0.25 ? sea_ice_cm : 0.0)) * max(0.0, 1.0 - speed / ice_open_mps) * in_map;
 		if (ice > 0.3) {
 			float k = clamp(ice / ice_walk_cm, 0.0, 1.0);
 			vec3 ice_col = mix(vec3(0.55, 0.66, 0.72), vec3(0.78, 0.84, 0.88), k);
