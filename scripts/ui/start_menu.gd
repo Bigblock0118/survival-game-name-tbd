@@ -231,12 +231,17 @@ func _build() -> void:
 	add_child(options)
 	bug_report = BugReportPanel.new()
 	bug_report.context = func() -> Dictionary: return {"where": "start screen"}
-	bug_report.closed.connect(func(): if page == "bug": show_page("main"))
+	bug_report.closed.connect(_bug_report_closed)
 	add_child(bug_report)
 	updates = UpdateCheck.new()
 	updates.name = "Updates"
 	updates.changed.connect(_on_update_changed)
 	add_child(updates)
+
+
+func _bug_report_closed() -> void:
+	if page == "bug":
+		show_page("main")
 
 
 ## The game's name, from the project settings (also the window title).
