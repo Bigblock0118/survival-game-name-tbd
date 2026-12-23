@@ -71,7 +71,7 @@ static func run(t, site: Vector3i) -> void:
 	var lake_first := _find(winter0 - 28.0 * day, func(h: float) -> bool: return Ice.deep_cm(h, mid) >= float(wc["walk_cm"]), 3.0)
 	t.check(pond_first > 0.0 and lake_first > pond_first,
 		"shallow ponds freeze hard before deep lakes (%s, then %s)" % [Calendar.date_text(maxf(pond_first, 0.0)), Calendar.date_text(maxf(lake_first, 0.0))])
-	t.check(Ice.still_cm(winter0, mid, 1.0) == Ice.still_cm(winter0, mid) and Ice.still_cm(winter0, mid, 10.0) == Ice.deep_cm(winter0, mid),
+	t.check(Ice.still_cm(winter0, mid, 0.0, 1.0) == Ice.still_cm(winter0, mid) and Ice.still_cm(winter0, mid, 0.0, 10.0) == Ice.deep_cm(winter0, mid),
 		"a column's ice goes from the shallow water's to the deep water's by its depth")
 	var start_ice := 0.0
 	for i in 48:
@@ -118,7 +118,7 @@ static func run(t, site: Vector3i) -> void:
 	if pond.x >= 0:
 		var plat := Climate.latitude_at(w, Vector3(pond.x, pond.y, pond.z))
 		var pdepth := Ice.depth_at(w, pond.x, pond.z)
-		var cold := _find(winter0, func(h: float) -> bool: return Ice.still_cm(h, plat, pdepth) >= float(Snow.cfg()["walk_cm"]) + 0.5, 6.0, 112.0 * 24.0 * 3.0)
+		var cold := _find(winter0, func(h: float) -> bool: return Ice.still_cm(h, plat, 0.0, pdepth) >= float(Snow.cfg()["walk_cm"]) + 0.5, 6.0, 112.0 * 24.0 * 3.0)
 		t.check(cold > 0.0, "the pond freezes hard in winter (lat %.1f, %s)" % [plat, Calendar.date_text(maxf(cold, 0.0))])
 		if cold > 0.0:
 			a.clock.hours = cold
@@ -163,7 +163,7 @@ static func run(t, site: Vector3i) -> void:
 		# Running water stays open where it runs fast.
 		var fast := _find_running(w)
 		if fast.x >= 0 and cold > 0.0:
-			t.check(Ice.thick_cm(w, fast.x, fast.z, cold) < Ice.still_cm(cold, Climate.latitude_at(w, Vector3(fast)), Ice.depth_at(w, fast.x, fast.z)),
+			t.check(Ice.thick_cm(w, fast.x, fast.z, cold) < Ice.still_cm(cold, Climate.latitude_at(w, Vector3(fast)), Climate.cool_c(float(w.gen_height(fast.x, fast.z))), Ice.depth_at(w, fast.x, fast.z)),
 				"running water freezes thinner than a pond")
 
 	Climate.set_fixed(true)

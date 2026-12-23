@@ -257,6 +257,7 @@ Systems, one file each:
 - [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow (cell by cell too), the water shader, water at its edges (half blocks, steps, falls, smooth slanted falls), tapered banks and the shallow ring, chert on the banks.
 - [Mushrooms and food poisoning](docs/design/mushrooms-and-poisoning.md): eight mushrooms in look-alike pairs shown only in season, look names until studied (I) or eaten (`Mushrooms`), one delayed illness system for mushrooms, spoiled food, raw shellfish and pond water, charcoal before the sickness (`FoodPoisoning`).
 - [Nearby lookups: distance, reach and fire heat](docs/design/near-checks.md): `EntityManager.near` and `within_xz`, the shared fire-near helpers, reach, players near a spot.
+- [Old work sites that teach a technique](docs/design/old-work-sites.md): a fallen-in charcoal mound, a fire-set adit, a slag heap and a ruined kiln left by earlier people, found by walking up to them and written in the journal with a link to the step's guide page (`OldSites`).
 - [One-pot stews](docs/design/stews.md): several foods boiled together in a clay pot become stew portions with their own food values (`Stews`), meal thickens them with the broth, a portion carried in each bowl, stew kept hot under a lid, what a pot on a fire holds (`PotContents`).
 - [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience, cave sounds, animal sounds, background music.
 - [Pigments and painting](docs/design/paint.md): charcoal and ochre paint, painted marks, water paint, tint, scraping.
@@ -274,6 +275,7 @@ Systems, one file each:
 - [The sea](docs/design/sea.md): sea basins placed by the seed (`Basins.is_sea`, `sea_dist`), the coast and beaches, rivers and lake outflows widening into it, salt water drawn as weak brine (`Sea`).
 - [Seasons, climate and local weather](docs/design/seasons-and-weather.md): calendar, climate by latitude, local weather and wind, rain effects, fixed climate in tests.
 - [Season look: autumn colour and winter](docs/design/season-look.md): the `season_look` shader global, leaf colour and fall, straw grass, dormant winter plant stages.
+- [Settlements and trade](docs/design/settlements.md): Stone Age band camps placed by world generation (`SettlementSites`), the bands' records, seasonal goods and goodwill (`Settlements`), people drawn near players walking by the clock (`PeopleViews`), the trade window with its balance bar (`TradePanel`, `request_trade`), copper goods once copper is smelted.
 - [Shapes, posts and support](docs/design/shapes.md): non-cube block shapes, posts, two-block beds and bedding, generated pieces (`Shapes.stamp_generated`), support and falling.
 - [Shelters, rooms, cellars and smokehouses](docs/design/shelters-cellars-smokehouses.md): room evaluation, shelter classes, insulation, cellars, smokehouses, indoor smoke.
 - [Spinning and weaving cloth](docs/design/spinning-and-weaving.md): drop spindle, thread, the warp-weighted loom, cloth clothing and bags.

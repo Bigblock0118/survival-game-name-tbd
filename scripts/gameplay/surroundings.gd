@@ -32,8 +32,9 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 	var h := a.clock.hour_of_day()
 	var st := Shelters.evaluate(a.world, pos, true)
 	var lat := Climate.latitude_at(a.world, pos)
+	var cool := Climate.cool_at(a.world, pos)   # colder up high (question 3225)
 	if st.has("interior"):   # a closed room: is it a cellar or a smokehouse?
-		st["cellar"] = Cellars.status_text(a.world, st["room"], a.air_c(pid), a.clock.hours, lat)
+		st["cellar"] = Cellars.status_text(a.world, st["room"], a.air_c(pid), a.clock.hours, lat, cool)
 		st["smokehouse"] = Smokehouses.status_text(a, st["room"], st["interior"])
 		st["limewash"] = LimeWash.status_text(st["room"])
 	var sh := Climate.season_hours(a.clock.hours)
@@ -52,23 +53,23 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 		"region": region_name(lat),
 		"biome": biome,
 		"structure": st,
-		"ground": ground_text(a, pos, lat),
+		"ground": ground_text(a, pos, lat, cool),
 		"camp": HomeCamp.status_text(a, pid),
 	}
 
 
 ## Lying snow and ice where you stand ("" without either; question 200).
-static func ground_text(a: GameAuthority, pos: Vector3, lat: float) -> String:
+static func ground_text(a: GameAuthority, pos: Vector3, lat: float, cool := 0.0) -> String:
 	var parts := PackedStringArray()
-	var sn := Snow.describe(Snow.depth_cm(a.clock.hours, lat))
+	var sn := Snow.describe(Snow.depth_cm(a.clock.hours, lat, cool))
 	if sn != "":
 		parts.append(sn)
-	var ice := Ice.still_cm(a.clock.hours, lat)
+	var ice := Ice.still_cm(a.clock.hours, lat, cool)
 	if ice >= float(Snow.cfg()["walk_cm"]):
 		parts.append("ponds frozen hard (%s of ice)" % Units.small(ice))
 	elif ice > 0.0:
 		parts.append("thin ice on the ponds")
-	var deep := Ice.deep_cm(a.clock.hours, lat)
+	var deep := Ice.deep_cm(a.clock.hours, lat, cool)
 	if deep >= float(Snow.cfg()["walk_cm"]):
 		parts.append("lakes frozen over")
 	elif ice > 0.0 and deep <= 0.0:

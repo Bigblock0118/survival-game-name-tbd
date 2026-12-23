@@ -308,8 +308,9 @@ static func even_c(a: GameAuthority, pid: int, ins: float) -> float:
 	if a.clock == null or Climate.is_fixed():
 		return 0.0
 	var lat := Climate.latitude_at(a.world, a.players[pid]["pos"])
-	var air := Climate.air_c(a.clock.hours, lat)
-	var mean := Climate.day_mean_c(a.clock.hours, lat)
+	var cool := Climate.cool_at(a.world, a.players[pid]["pos"])
+	var air := Climate.air_c(a.clock.hours, lat, cool)
+	var mean := Climate.day_mean_c(a.clock.hours, lat, cool)
 	var share := clampf(float(Climate.cfg("shelter")["even_share"]) * ins, 0.0, 1.0)
 	return (mean - air) * share
 
@@ -321,7 +322,7 @@ static func bonus_share(a: GameAuthority, pid: int) -> float:
 	if a.clock == null or Climate.is_fixed():
 		return 1.0
 	var sc := Climate.cfg("shelter")
-	var air := Climate.air_c(a.clock.hours, Climate.latitude_at(a.world, a.players[pid]["pos"]))
+	var air := Climate.air_c(a.clock.hours, Climate.latitude_at(a.world, a.players[pid]["pos"]), Climate.cool_at(a.world, a.players[pid]["pos"]))
 	var lo := float(sc["bonus_full_below_c"])
 	var hi := float(sc["bonus_none_above_c"])
 	return clampf((hi - air) / maxf(0.01, hi - lo), 0.0, 1.0)

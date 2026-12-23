@@ -475,16 +475,17 @@ static func keep_place(a: GameAuthority, e: Dictionary) -> Dictionary:
 	var cellar := Cellars.share_at(a.world, Cellars.block_of(e["pos"])) if a.world != null else 0.0
 	cellar = maxf(cellar, Caves.air_pull(a.world, e["pos"]))   # deep in a cave too (question 664)
 	return {"cool": float(pit_cfg().get("pit_cool_c", 0.0)) if is_pit(e) else 0.0, "cellar": cellar,
-		"lat": Climate.latitude_at(a.world, e["pos"])}   # the air and ground where it stands
+		"lat": Climate.latitude_at(a.world, e["pos"]), "up_c": Climate.cool_at(a.world, e["pos"])}   # the air and ground where it stands
 
 
 ## The temperature (°C) things in placed storage feel at game hour `t`.
 static func keep_air_c(place: Dictionary, t: float) -> float:
 	var lat := float(place["lat"])
-	var air := Survival.air_c(t, lat)
+	var up := float(place.get("up_c", 0.0))   # colder up high (question 3225)
+	var air := Survival.air_c(t, lat, up)
 	var cellar := float(place["cellar"])
 	if cellar > 0.0:   # a cellar holds food near the deep ground's temperature (Cellars)
-		air = lerpf(air, Cellars.earth_c(t, lat), cellar)
+		air = lerpf(air, Cellars.earth_c(t, lat, up), cellar)
 	return air - float(place["cool"])
 
 
