@@ -79,8 +79,10 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 	return res
 
 
-## Right-click wood onto a pile: one piece goes on.
-static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+## Right-click wood onto a pile: one piece goes on. `whole` (Shift held): as
+## much of the stack in hand as fits under the pile's weight (Block, question
+## 2316, matching question 2303's fires); what doesn't fit stays in the hand.
+static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String, whole := false) -> Dictionary:
 	var inv := a.inventory(pid)
 	var st = Inventory.get_slot(inv, addr)
 	if st == null:
@@ -90,17 +92,33 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var item: String = st["item"]
 	if not stackable(item):
 		return a._fail(pid, "Only wood goes on a woodpile (raw timber, firewood, kindling, scraps or sticks).")
-	if weight(e) + Inventory.unit_weight(item) > max_kg() + 0.0001:
+	var unit := Inventory.unit_weight(item)
+	if weight(e) + unit > max_kg() + 0.0001:
 		return a._fail(pid, "The woodpile is full (%s). Start another one." % Units.mass(max_kg()))
-	Bundles.worst_to_front(st)   # the worst stick for carving is stacked first (Kyle, question 822)
-	var piece := Inventory.remove(inv, addr, 1)
+	var n := 0
+	var last := {}
+	while true:
+		Bundles.worst_to_front(st)   # the worst stick for carving is stacked first (Kyle, question 822)
+		last = Inventory.remove(inv, addr, 1)
+		_put(e, last)
+		n += 1
+		if not whole:
+			break
+		st = Inventory.get_slot(inv, addr)
+		if st == null or str(st["item"]) != item or weight(e) + unit > max_kg() + 0.0001:
+			break
 	a.inventory_changed.emit(pid)
-	_put(e, piece)
 	a.entities.changed(id)
-	var line := Curing.describe_line(piece)
-	a.feedback.emit(pid, "Stacked the %s on the woodpile (%d pieces).%s" % [ItemDefs.item_name(item).to_lower(), piece_count(e),
+	var line := Curing.describe_line(last)
+	var nm := ItemDefs.item_name(item).to_lower()
+	if n > 1:
+		nm = "%s (x%d)" % [nm, n]
+	var left = Inventory.get_slot(inv, addr)
+	var full := whole and left != null and str(left["item"]) == item
+	a.feedback.emit(pid, "Stacked the %s on the woodpile (%d pieces).%s%s" % [nm, piece_count(e),
+		"  The pile is full (%s): the rest stays in your hand." % Units.mass(max_kg()) if full else "",
 		"  It dries here: %s." % line if line != "" else ""])
-	return {"ok": true, "action": "stack", "id": id, "position": e["pos"]}
+	return {"ok": true, "action": "stack", "id": id, "position": e["pos"], "count": n}
 
 
 ## Merge a piece into the pile's stacks (same item, wood and condition merge,

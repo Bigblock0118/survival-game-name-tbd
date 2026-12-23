@@ -366,6 +366,8 @@ static func rain_on_fire(a: GameAuthority, e: Dictionary, dt: float) -> String:
 	e["stage_h"] = 0.0
 	e["burn_h"] = 0.0
 	e["heat_v"] = 0.0
+	for k in ["burn_kg", "banked", "low_told"]:   # Fires: wood weight, banked embers, the low warning
+		e.erase(k)
 	e.erase("kindle_eff")
 	e.erase("kindle_n")
 	return "The %s puts the fire out." % ("snow" if w["kind"] == "snow" else "rain")

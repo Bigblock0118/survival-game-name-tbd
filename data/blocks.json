@@ -39,6 +39,7 @@
 		"panel_daub_flush": {"boxes": [[0, 0, 0, 16, 16, 4]]},
 		"log_wall": {"boxes": [[0, 0, 4, 16, 16, 12]]},
 		"log_wall_flush": {"boxes": [[0, 0, 0, 16, 16, 8]]},
+		"full_block": {"boxes": [[0, 0, 0, 16, 16, 16]]},
 		"chimney": {"boxes": [[0, 0, 0, 16, 16, 3], [0, 0, 13, 16, 16, 16], [0, 0, 3, 3, 16, 13], [13, 0, 3, 16, 16, 13]]},
 		"swung_open": {"boxes": [[0, 0, 0, 2, 16, 14]]},
 		"beam_low": {"boxes": [[6, 0, 0, 10, 4, 16]]},
@@ -242,6 +243,9 @@
 		{"name": "limewashed_log_wall", "label": "Limewashed log wall", "shape": "log_wall", "properties": ["facing", "inset"], "shape_by": {"inset=flush": "log_wall_flush"}, "drops": "wall_log", "carries": true, "seals": true, "insulation": 0.78, "color": [0.94, 0.94, 0.91]},
 		{"name": "brick_wall", "label": "Brick wall (lime mortar)", "solid": true, "harvest": "stone", "breaks_to": "loose_bricks", "toughness": 3.0, "insulation": 0.55, "color": [0.8, 0.66, 0.5]},
 		{"name": "loose_bricks", "label": "Loose bricks", "solid": true, "harvest": "loose", "toughness": 1.0, "yields": "fireclay_brick", "falls": true, "repose": 1, "insulation": 0.35, "color": [0.78, 0.64, 0.5]},
-		{"name": "limewashed_brick_wall", "label": "Limewashed brick wall", "solid": true, "harvest": "stone", "breaks_to": "loose_bricks", "toughness": 3.0, "insulation": 0.55, "color": [0.93, 0.92, 0.88]}
+		{"name": "limewashed_brick_wall", "label": "Limewashed brick wall", "solid": true, "harvest": "stone", "breaks_to": "loose_bricks", "toughness": 3.0, "insulation": 0.55, "color": [0.93, 0.92, 0.88]},
+		{"name": "wattle_daub_block", "label": "Wattle-and-daub block", "shape": "full_block", "drops": "wattle_daub_block", "carries": true, "seals": true, "covers": true, "insulation": 0.65, "color": [0.6, 0.51, 0.41]},
+		{"name": "log_block", "label": "Log block", "shape": "full_block", "drops": "log_block", "carries": true, "seals": true, "covers": true, "insulation": 0.55, "color": [0.42, 0.33, 0.24]},
+		{"name": "mud_brick_block", "label": "Mud-brick block", "shape": "full_block", "drops": "mud_brick_block", "carries": true, "seals": true, "covers": true, "insulation": 0.6, "color": [0.55, 0.43, 0.31]}
 	]
 }

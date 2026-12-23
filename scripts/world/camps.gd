@@ -56,7 +56,31 @@ static func place_region(gen: WorldGenerator, r: Vector2i, trees: Array) -> Arra
 	var out: Array = []
 	for i in sites.size():
 		out.append_array(_entities(gen, sites[i], _site_key(r, i)))
+	# Old bark maps go after every other camp entity, so each lands last in
+	# its column and no generated id moves (Block, 2026-12-22).
+	for i in sites.size():
+		var fm := _found_map(gen, sites[i], _site_key(r, i))
+		if not fm.is_empty():
+			out.append(fm)
 	return out
+
+
+## An old birch bark map lying by the fire (data/discovery.json "camps"
+## "found_map"; asked for by Block, 2026-12-22: maps useful early): always at
+## the first camp, at others with its chance. It carries "found" (where the
+## camp is) and is marked when first carried (Maps.fill_found).
+static func _found_map(gen: WorldGenerator, s: Dictionary, k: int) -> Dictionary:
+	var fm: Dictionary = cfg().get("found_map", {})
+	if fm.is_empty():
+		return {}
+	if not s.get("first", false) and WorldGenerator.hash3(k, 61, 1, gen.seed + SALT) >= float(fm.get("chance", 0.0)):
+		return {}
+	var st := _loot(fm)
+	var g: Vector3 = s["pos"]
+	st["found"] = {"x": g.x, "z": g.z, "name": str(fm.get("sign_name", ""))}
+	var f := Vector3(s["fwd"])
+	var r := Vector3(-f.z, 0, f.x)
+	return WorldGenerator._item(st, _at(gen, g - r * 1.2 - f * 0.9))
 
 
 ## A salt per region and site, for the site's own rolls (its snare spot).

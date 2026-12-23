@@ -16,4 +16,5 @@ Raised by Block's motion pack v03:
 473. **The pack's eat clip:** the right forearm turns about 43 degrees in one 1/120 s frame near 0.43 s (in the pack's own data, `RightLowerArm`), which shows as a quick twist of the forearm box.
      Fix in the pack (v04) or leave it?
      Answered by Block (2026-12-18): **smooth it in the bake:** `tools/animation/bake_motion_pack.gd` evens out that one jump, so no new pack is needed.
-     Not built yet (needs code and a re-bake).
+     First draft on main (pull request 511, carried on from Codex's PR 500): smooth the two abrupt third-person forearm turns in the bake, compensate the held grip rotation and re-bake; first-person keys and the other five clips stay unchanged.
+     Merged by Block (2026-12-23); the in-game co-op look is checked in the next playtest.

@@ -175,6 +175,7 @@ var _levels_dirty := true
 var _cells_i := 0             # where in `_near_list` the next frame's look at the cells begins
 var _cells_rest := Vector3(INF, INF, INF)   # where the camera was when no near column's cells were due
 var _seen_grass := -1
+var _made := 0                # the world's `made` the drawn grass belongs to
 var _regrow_timer := 0.0
 var _job := {}                # column being scanned (_new_job)
 var _appearing := {}          # Vector2i chunk column -> how far in it is (0 to 1), while under 1
@@ -253,6 +254,14 @@ func _process_step(delta: float) -> void:
 	if world == null or target == null:
 		return
 	var p := target.global_position if target.is_inside_tree() else target.position
+	if world.times_made != _made:   # the world was made again (joining a host): none of this grass is its
+		_made = world.times_made
+		for cc: Vector2i in _cols.keys():
+			_drop(cc)
+		_job = {}
+		_redraw.clear()
+		_redraw_has.clear()
+		_want_at = Vector3(INF, INF, INF)
 	_step_appearing(delta)
 	_want_timer += delta
 	var again := p.distance_squared_to(_want_at) > WANT_STEP_M * WANT_STEP_M

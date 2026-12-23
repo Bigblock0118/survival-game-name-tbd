@@ -143,6 +143,7 @@ static func grab(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 		return a._fail(pid, a._room_for(pid, item))
 	var m := a.entities.get_entity(int(e.get("mother", -1)))
 	a.entities.remove(id)
+	WildStocks.take(a, str(e["species"]), e["pos"], 1, true, pid)   # a wild young one taken (question 2210)
 	var msg := "You grab the %s. Let it out in a pen (right-click the ground inside it)." % ItemDefs.item_name(item).to_lower()
 	if not m.is_empty():
 		var ms := Animals.spec(m["species"])

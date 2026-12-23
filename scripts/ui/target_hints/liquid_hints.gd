@@ -22,6 +22,8 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 		var makes := str(Paint.water_cfg(item).get("makes", ""))
 		if not Paint.paint_cfg(makes).is_empty():
 			return ["RMB", "Stir the powder into water: water paint", true]
+		if Paint.water_cfg(item).has("verb"):   # bread dough (questions 2213, 2251)
+			return ["RMB", "%s: %s" % [str(Paint.water_cfg(item)["verb"]), ItemDefs.item_name(makes).to_lower()], Paint.missing(c.authority, c.pid, item) == ""]
 		return ["RMB", "Stir the %s into water: %s" % [ItemDefs.item_name(item).to_lower(), ItemDefs.item_name(makes).to_lower()], true]
 	if Paint.wants_scrape(c.authority, item, t):
 		return ["RMB", "Scrape the painted mark off", true]

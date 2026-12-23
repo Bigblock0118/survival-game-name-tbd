@@ -90,11 +90,32 @@ static func _menu(t) -> void:
 	(op.control("accessibility", "invert_y") as CheckButton).button_pressed = true
 	t.check(GameSettings.invert_y(), "the invert-Y switch inverts mouse look")
 	var ob := op.control("graphics", "preset") as OptionButton
+	# Graphics changes wait for Apply or leaving the menu (asked for by Kyle,
+	# 2026-12-22), so a slider drag rebuilds the world once.
+	var before := GameSettings.preset_name()
+	var n_seen := seen.size()
 	ob.select(0)
 	ob.item_selected.emit(0)
-	t.check(GameSettings.preset_name() == "Low" and int(GameSettings.get_value("graphics", "view_m")) == 96, "the preset drop-down applies a preset")
-	(op.control("graphics", "view_m") as HSlider).value = 240
-	t.check(ob.get_item_text(ob.selected) == "Custom", "then moving a graphics slider shows Custom")
+	t.check(GameSettings.preset_name() == before and GameSettings.preset_name(true) == "Low" and seen.size() == n_seen
+		and op.has_pending() and not op._apply.disabled and op._note.visible,
+		"choosing a preset only stages it: the menu shows Low, nothing is applied yet and Apply lights up")
+	for v in [176, 208, 240]:
+		(op.control("graphics", "view_m") as HSlider).value = v
+	t.check(ob.get_item_text(ob.selected) == "Custom" and int(GameSettings.shown_value("graphics", "view_m")) == 240
+		and int(GameSettings.get_value("graphics", "view_m")) != 240 and seen.size() == n_seen,
+		"moving a graphics slider shows Custom and its value, still without applying anything")
+	(op.control("sound", "music") as HSlider).value = 15
+	t.check(int(GameSettings.get_value("sound", "music")) == 15 and seen.has("sound/music"), "a sound slider still changes at once while graphics wait")
+	op._apply.pressed.emit()
+	var g_signals := seen.slice(n_seen).filter(func(x): return String(x).begins_with("graphics/"))
+	t.check(GameSettings.preset_name() == "Custom" and int(GameSettings.get_value("graphics", "view_m")) == 240 and g_signals.size() == 1
+		and not op.has_pending() and op._apply.disabled and not op._note.visible and int(GameSettings.get_value("sound", "music")) == 15,
+		"Apply puts the graphics changes in effect with one change for main, keeping the sound change")
+	ob.select(1)
+	ob.item_selected.emit(1)
+	op.close()
+	t.check(GameSettings.preset_name() == "Medium" and not op.has_pending(), "leaving Options applies graphics changes still waiting")
+	op.open()
 	var imp := Units.imperial()
 	op._units.pressed.emit()
 	t.check(Units.imperial() != imp and op._units.text == Units.setting_name(), "the Units button (now under Accessibility) switches units")

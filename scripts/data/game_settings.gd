@@ -153,18 +153,94 @@ static func get_value(section: String, key: String) -> Variant:
 
 
 static func set_value(section: String, key: String, v: Variant, persist := true) -> void:
-	var o := option(section, key)
-	if o.is_empty():
+	if option(section, key).is_empty():
 		return
-	var vals := _values()
+	_set_in(_values(), section, key, v)
+	if persist:
+		save()
+
+
+## set_value's work on any table of values (the stored one or the staged one).
+static func _set_in(vals: Dictionary, section: String, key: String, v: Variant) -> void:
+	var o := option(section, key)
 	vals["%s/%s" % [section, key]] = _fit(o, v)
 	# Changing a graphics value by hand makes the preset "Custom".
 	if section == "graphics" and key != "preset" and PRESETS[0].has(key):
 		var p := int(vals["graphics/preset"])
 		if p >= 0 and PRESETS[p].get(key) != vals["graphics/%s" % key]:
 			vals["graphics/preset"] = -1
-	if persist:
+
+
+# --- staged graphics changes (asked for by Kyle, 2026-12-22) -----------------
+# Graphics options changed in the menu wait here until the player presses
+# Apply or leaves the menu, so dragging the view distance or stepping through
+# grass distances doesn't rebuild the world on every step. The game keeps
+# reading get_value (what is in effect); the menu shows shown_value.
+
+const STAGED_META := "game_settings_staged"
+
+
+## The staged table (a whole copy of the values), or {} when nothing waits.
+static func _staged() -> Dictionary:
+	return Engine.get_meta(STAGED_META) if Engine.has_meta(STAGED_META) else {}
+
+
+## Change a graphics option without putting it in effect yet (graphics/preset
+## takes a preset number, as use_preset does).
+static func stage(section: String, key: String, v: Variant) -> void:
+	if section != "graphics" or option(section, key).is_empty():
+		return
+	var st := _staged()
+	if st.is_empty():
+		st = _values().duplicate()
+		Engine.set_meta(STAGED_META, st)
+	if section == "graphics" and key == "preset":
+		_preset_in(st, int(v))
+	else:
+		_set_in(st, section, key, v)
+
+
+## Whether a staged value differs from the one in effect.
+static func has_staged() -> bool:
+	return not staged_keys().is_empty()
+
+
+## The "section/key" names whose staged value differs from the one in effect.
+static func staged_keys() -> Array:
+	var st := _staged()
+	var vals := _values()
+	var out := []
+	for k in st:
+		# Only graphics are staged; other options change at once and the copy's
+		# old values for them must never be put back.
+		if String(k).begins_with("graphics/") and st[k] != vals.get(k):
+			out.append(k)
+	return out
+
+
+## Put every staged value in effect; returns the "section/key" names that changed.
+static func apply_staged(persist := true) -> Array:
+	var keys := staged_keys()
+	var st := _staged()
+	var vals := _values()
+	for k in keys:
+		vals[k] = st[k]
+	discard_staged()
+	if persist and not keys.is_empty():
 		save()
+	return keys
+
+
+static func discard_staged() -> void:
+	if Engine.has_meta(STAGED_META):
+		Engine.remove_meta(STAGED_META)
+
+
+## What the menu shows: the staged value if one waits, else the one in effect.
+static func shown_value(section: String, key: String) -> Variant:
+	var st := _staged()
+	var k := "%s/%s" % [section, key]
+	return st[k] if section == "graphics" and st.has(k) else get_value(section, key)
 
 
 ## Write every option to the settings file (keeping Units and HUD size).
@@ -181,21 +257,28 @@ static func save() -> void:
 static func use_preset(p: int, persist := true) -> void:
 	if p < 0 or p >= PRESETS.size():
 		return
-	var vals := _values()
-	for k in PRESETS[p]:
-		vals["graphics/%s" % k] = PRESETS[p][k]
-	vals["graphics/preset"] = p
+	_preset_in(_values(), p)
 	if persist:
 		save()
 
 
-static func preset_name() -> String:
-	var p := int(get_value("graphics", "preset"))
+static func _preset_in(vals: Dictionary, p: int) -> void:
+	if p < 0 or p >= PRESETS.size():
+		return
+	for k in PRESETS[p]:
+		vals["graphics/%s" % k] = PRESETS[p][k]
+	vals["graphics/preset"] = p
+
+
+## The preset in effect (shown: the one the menu shows, staged changes included).
+static func preset_name(shown := false) -> String:
+	var p := int(shown_value("graphics", "preset") if shown else get_value("graphics", "preset"))
 	return PRESET_NAMES[p] if p >= 0 and p < PRESET_NAMES.size() else "Custom"
 
 
 ## Back to every default (tests use this with persist = false).
 static func reset(persist := true) -> void:
+	discard_staged()
 	var vals := _values()
 	for o in OPTIONS:
 		vals["%s/%s" % [o[0], o[1]]] = o[2]
@@ -204,11 +287,12 @@ static func reset(persist := true) -> void:
 
 
 ## The text a value shows in the menu: "80%", "160 m", "On", "4x".
-static func value_text(section: String, key: String) -> String:
-	var v: Variant = get_value(section, key)
+## shown: the value the menu shows, staged changes included.
+static func value_text(section: String, key: String, shown := false) -> String:
+	var v: Variant = shown_value(section, key) if shown else get_value(section, key)
 	match "%s/%s" % [section, key]:
 		"graphics/preset":
-			return preset_name()
+			return preset_name(shown)
 		"graphics/grass_m":
 			return "Off" if float(v) <= 0.0 else Units.length(float(v), 0)
 		"graphics/view_m", "graphics/shadow_m", "graphics/tree_m", "graphics/grass_detail_m":

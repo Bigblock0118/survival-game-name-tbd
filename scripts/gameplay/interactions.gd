@@ -28,7 +28,7 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 					return a._pickup(pid, int(target["id"]), e, take_count(e, target))   # one (Shift+E: a stack's worth); hold E takes the pile (TakeUp)
 				"plant":
 					if Reaping.sweeps_plant(a, pid, e):
-						return Reaping.reap_plants(a, pid, int(target["id"]), e)   # a sickle on grain (Block, 2026-12-22)
+						return Reaping.reap_plants(a, pid, int(target["id"]), e)   # a sickle on grain, reeds or rushes (Block, 2026-12-22)
 					return Gathering.gather_plant(a, pid, int(target["id"]), e)
 				"workpiece":
 					return {"ok": true, "action": "workpiece", "id": int(target["id"])}
@@ -36,6 +36,9 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 					var kil := Kiln.take_out(a, pid, int(target["id"]), e)
 					if not kil.is_empty():
 						return kil   # pots and quicklime out of the kiln's chamber
+					var ovn := Oven.take_out(a, pid, int(target["id"]), e)
+					if not ovn.is_empty():
+						return ovn   # bread out of the clay oven (question 2213)
 					var cru := Smelting.interact(a, pid, int(target["id"]), e)
 					if not cru.is_empty():
 						return cru
@@ -99,6 +102,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 			if Shapes.is_bedding(a.world.get_block(b.x, b.y, b.z)):
 				return PlayerSurvival.sleep_in_bed(a, pid, b)   # lie down on it (Kyle, 2026-12-20)
 			if Farming.is_tilled(a.world.get_block(b.x, b.y, b.z)):
+				if Weeds.shows(Weeds.at(a, b)) and a._in_reach(pid, a.micro_center(mc)):
+					return Weeds.pull(a, pid, b, "")   # pull the weeds by hand (question 2211)
 				a.feedback.emit(pid, "Tilled soil. %s" % Farming.reading(a, b))
 				return {"ok": true, "action": "inspect"}
 			var grass := TallGrass.at_block(a, b)

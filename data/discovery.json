@@ -49,6 +49,13 @@
         [{"item": "thatch_bundle", "material": "grass", "condition": "fresh", "count": 8}, {"item": "pole", "count": 3, "material": "hazel", "condition": "seasoned"}, {"item": "wattle_panel"}, {"item": "wooden_post", "count": 2, "material": "oak", "condition": "seasoned"}, {"item": "hewn_beam", "material": "oak", "condition": "seasoned"}, {"item": "leaf_litter"}]
       ]
     },
+    "found_map": {
+      "_doc": "An old birch bark map left at a camp (asked for by Block, 2026-12-22: maps useful early): the first camp always has one, the others with `chance`. It lies by the fire, worn (`q_mult`), and is marked the first time someone carries it (Maps.fill_found): the land within the bark map's sight round the fire, and a camp sign named `sign_name`. Placed after every other camp entity in a region, so no generated id moves.",
+      "item": "map_bark",
+      "q_mult": 0.7,
+      "chance": 0.25,
+      "sign_name": "Old camp"
+    },
     "loot_vary": {
       "_doc": "Every camp but the first rolls its loot against the baseline in `loot` (Block, 2026-12-21: the current items are the baseline, some camps have more, some less). Entries marked `vary` can grow or shrink; the others (tools) are `lost` with that chance. `less` (plus `decay_less` per decay state) and `more` are the chances of a smaller or bigger stack, by up to `less_max` or `more_max`. `pool_chance` of camps also have 1 to `pool_max` extras from `pool` by the fire.",
       "less": 0.2, "decay_less": 0.05, "less_max": 2, "more": 0.25, "more_max": 2, "lost": 0.15,
@@ -96,6 +103,7 @@
       "kill": "Brought down a %s",
       "fire": "First fire",
       "charcoal": "Lit a charcoal mound",
+      "clay_oven": "Built a clay oven",
       "kiln": "Built an updraft kiln",
       "shelter": "First time in a real shelter",
       "camp": "Came upon an old camp",

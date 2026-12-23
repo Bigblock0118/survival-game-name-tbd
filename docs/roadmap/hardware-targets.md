@@ -60,6 +60,7 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   F10 records nothing about co-op yet; see `docs/report/2026-12-22-coop-host-f10-review.md` and questions 2090 to 2092.
   Decided by Block (2026-12-22, question 2091) and built in PR 472: `Trails` notes which columns it changes as it changes them, and the host sends just those, with no whole copy, hash or comparison of the trails state.
   Also decided (question 2090) and built on branch `claude/project-thread-bi63hr-f10coop`: F10 prints a co-op line (solo, host or client; players connected; round trip; kilobytes a second each way) and names co-op's parts in its frame breakdown (`CoopBench`).
+  An exported build is to name its commit in the F10 report: CI's Windows export packs a small file with the commit, read by `BuildInfo` when there is no clone (decided by Block, 2026-12-22, question 2092; not built yet).
 - **Between Minimum and Recommended, first measure (GMKtec M8, Radeon 660M, 2026-12-22 00:24 to 00:39 UTC, a `main` after PR 417, debugger attached, small windows):** Medium 22.7 FPS and High 17.2 FPS, held by the graphics card (36 and 47.5 ms a frame), not by the processor.
   The shadow pass is half of the card's work (about 8 million triangles); shadows off took Medium to 30.9 FPS, and the Shadow distance option saved nothing.
   So Medium misses the Recommended tier's 30 FPS on a card of about that tier's class; see `docs/report/2026-12-22-m8-f10-review.md` and questions 1910 to 1912 (answered by Block, 2026-12-22, not built yet).
@@ -130,6 +131,16 @@ Each F10 run is done after standing still for a minute, so new land has finished
   `project.godot` asks for Direct3D 12 on Windows; the export has no Direct3D 12 helper libraries beside the `.exe`, so what Godot does on a PC without them (it may use Vulkan instead, `fallback_to_vulkan`) is the first thing to look at when Block or Kyle tries it; question 1720.
   Decided by Block (2026-12-21, question 1720): Block or Kyle runs the CI build once on a Windows PC and says what happens; if it does not start, Windows is set to Vulkan or the helper libraries are added.
   The build stays a CI artifact for now (question 1721) and stays two files, the `.exe` and the `.pck`, in one zip (question 1722); both decided by Block, 2026-12-21.
+- **Update button (asked for by Kyle, 2026-12-22; first draft on main (pull request 480); `docs/design/updates.md`).**
+  The start screen has an Update button: a copy run from its project files through the playtest launcher (`tools/playtest/play_game.bat`) downloads Block's newest main from GitHub and installs it on restart, warning when old worlds won't load and that co-op needs the same version; a git clone is told to `git pull`.
+  Exported builds for friends update from an unlisted link that only the game knows, and a build goes out only when Block chooses, not on every merge (decided by Kyle, 2026-12-22); the link is never in the public repository.
+  Tried on Kyle's PC (2026-12-22): a source copy updated itself to main and restarted in about a minute.
+  The button is for the developers' own use, Block's and Kyle's (Block, 2026-12-23): a git clone on `main` pulls the newest main itself and restarts, importing first, and a copy that can't update itself leaves the button out (first draft on main, pull request 517); on any other branch it never moves the clone (decided by Block, 2026-12-23, question 2440).
+  The game's side is built; where the builds are kept and who publishes them waits on Block (question 2150), and until then exported builds say they can't update themselves.
+  The start screen checks for an update by itself, in every copy that can update (decided by Block, 2026-12-23, questions 2151 and 2441).
+  The playtest launcher (`tools/playtest/play_game.bat`) stays in the repository, and testers who run from source are pointed at it (decided by Block, 2026-12-23, question 2152).
+  Launcher copies follow `main`, so every merge reaches them (decided by Block, 2026-12-23, question 2153).
+  How Block pushes an update out is in `docs/design/updates.md` ("How to push an update").
 - **Walk check on Low with 2 threads (Block, question 1617).**
   `tests/walk_test.gd` takes `--preset=N` and `--threads=N`; the `walk` job runs it on High as before and on Low with `taskset -c 0,1` and `--threads=2`, with the same limits (no frame over 300 ms, at most 6 over 100 ms).
   `--threads=2` calls `WorkerThreads.limit_processors(2)`, so the game's own thread counts (`count`, `background_count`) see 2 threads, since `OS.get_processor_count()` ignores `taskset`; Godot's own worker pool sizes itself from the machine too, so CI writes an `override.cfg` with `threading/worker_pool/max_threads=2` for the Low run (not committed).

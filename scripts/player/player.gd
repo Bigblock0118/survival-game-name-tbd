@@ -48,10 +48,13 @@ var _beam_start := {}   # first click of a beam or rafter run: {block, level, it
 var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
 var _inset := "middle"  # wall panels, doors, shutters: "middle" or "flush" (C toggles)
 var _fitted := false   # rubble: tipped loose, or fitted by hand as dry stone (C toggles; Block, 2026-12-20)
-var _roof_corner := false   # roof coverings: laid straight, or as a hip or valley corner where rows meet (C toggles; Block, question 210)
+var _marker := false   # a stone or stick: set as a trail marker (C; TrailMarkers, Block, 2026-12-22)
+var _roof_corner := false   # roof coverings: laid straight, or as a hip or valley corner where rows meet (Shift+C toggles; Block, questions 210 and 2108)
+var _roof_pitch := "1_1"   # roof coverings laid straight onto a wall rise at this pitch (C cycles; Block, question 2106)
 var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint.MARKS)
 var _beam_why := ""
 var _place_why := ""   # the place outline's last message (PlaceClues)
+var _ghost := {}   # where a right-click would place the held building piece (PlaceGhost)
 var _held_key := ""
 ## The outline of the recipe highlighted in the pick list, drawn on the stone
 ## while the list is open (CraftPicker.preview; question 780).
@@ -179,6 +182,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_C:
 			if _holds_light():
 				authority.request_snuff(player_id)
+			elif event.shift_pressed and _toggle_roof_corner():
+				pass   # Shift+C with a covering: straight or corner (Block, question 2108)
 			else:
 				_cycle_pitch()
 		elif event.keycode == KEY_R and _turn_outline(event.shift_pressed):
@@ -418,9 +423,14 @@ func _cycle_pitch() -> void:
 		_toggle_inset()
 		return
 	if st != null and Roofs.is_cover_item(str(st["item"])) and not Roofs.cover_of(str(st["item"])).has("over"):
-		_roof_corner = not _roof_corner
+		# C picks the pitch a roof starts at on a wall (Block, question 2106).
+		var pitches := ["1_1", "2_1", "1_2"]
+		_roof_pitch = pitches[(pitches.find(_roof_pitch) + 1) % pitches.size()]
 		_last_hl_key = ""
-		authority.feedback.emit(player_id, "Roofing: a hip or valley corner where two roof rows meet." if _roof_corner else "Roofing: straight pieces (a gable's overhang stays straight).")
+		authority.feedback.emit(player_id, "Roofing pitch %s: a roof laid on a wall rises at that (Shift+C: corners)." % _roof_pitch.replace("_", ":"))
+		return
+	if st != null and TrailMarkers.marks_with(str(st["item"])):
+		_cycle_marker(str(st["item"]))
 		return
 	if st != null and DryStone.fits(str(st["item"])):
 		_fitted = not _fitted
@@ -436,14 +446,79 @@ func _cycle_pitch() -> void:
 		return
 	var order := ["", "1_2", "1_1", "2_1"]
 	_beam_pitch = order[(order.find(_beam_pitch) + 1) % order.size()]
+	_beam_start = {}
 	_last_hl_key = ""
-	authority.feedback.emit(player_id, "Pitch: automatic (from where you click)." if _beam_pitch == "" else "Pitch: fixed at %s." % _beam_pitch.replace("_", ":"))
+	if _beam_pitch != "":
+		authority.feedback.emit(player_id, "Rafter at %s: right-click its foot, then where it ends (a level end still makes a beam)." % _beam_pitch.replace("_", ":"))
+	elif Beams.can_level(str(st["item"])):
+		authority.feedback.emit(player_id, "Level beam: one right-click lays it to the next thing it can rest on.")
+	else:
+		authority.feedback.emit(player_id, "Pitch: automatic (from where you click).")
+
+
+## Shift+C with a roof covering in hand: laid straight, or as a hip or
+## valley corner where two roof rows meet (Block, questions 210 and 2108;
+## straight first, Kyle, question 400). False when no covering is held.
+func _toggle_roof_corner() -> bool:
+	var st = Inventory.held(authority.inventory(player_id))
+	if st == null or not Roofs.is_cover_item(str(st["item"])) or Roofs.cover_of(str(st["item"])).has("over"):
+		return false
+	_roof_corner = not _roof_corner
+	_last_hl_key = ""
+	authority.feedback.emit(player_id, "Roofing: a hip or valley corner where two roof rows meet." if _roof_corner else "Roofing: straight pieces (a gable's overhang stays straight).")
+	return true
+
+
+## C with rubble: tipped loose, fitted as dry stone (DryStone), then stacked
+## as a trail cairn; with a knapping stone or a stick: as a trail marker or
+## not (TrailMarkers).
+func _cycle_marker(item: String) -> void:
+	_last_hl_key = ""
+	if DryStone.fits(item):
+		if not _fitted and not _marker:
+			_fitted = true
+		elif _fitted:
+			_fitted = false
+			_marker = true
+		else:
+			_marker = false
+		var text := DryStone.mode_text(item, _fitted)
+		if _marker:
+			text = "Stones: stacked into a trail cairn (right-click the ground, then more stones onto it)."
+		authority.feedback.emit(player_id, text)
+		return
+	_marker = not _marker
+	if TrailMarkers.is_stick(item):
+		authority.feedback.emit(player_id, "Stick: pushed into the ground as a trail marker." if _marker else "Stick: used as usual.")
+	else:
+		authority.feedback.emit(player_id, "Stones: stacked into a trail cairn." if _marker else "Stones: used as usual.")
 
 
 ## A torch or lamp in the hand or off-hand: C snuffs it (Lights).
 ## C with rubble: fitted as dry stone, or tipped loose (DryStone).
 func fitted() -> bool:
 	return _fitted
+
+
+## C with a stone or stick: set as a trail marker (TrailMarkers).
+func marking() -> bool:
+	return _marker
+
+
+## The target with the trail marker choice in it, when it applies.
+func _with_marker(st: Dictionary, t: Dictionary) -> Dictionary:
+	if not _marker or not TrailMarkers.marks_with(str(st["item"])) or Input.is_key_pressed(KEY_SHIFT):
+		return t
+	var out := t.duplicate()
+	out["marker"] = true
+	return out
+
+
+## What C and Shift+C are set to, for the right-click line (CKeyHints;
+## Block, question 2104).
+func c_settings() -> Dictionary:
+	return {"inset": _inset, "roof_pitch": _roof_pitch, "roof_corner": _roof_corner,
+		"fitted": _fitted, "marker": _marker, "mark": _mark, "beam_pitch": _beam_pitch}
 
 
 func _holds_light() -> bool:
@@ -468,10 +543,22 @@ func _toggle_inset() -> void:
 	authority.feedback.emit(player_id, "Panels go flush against the far side of the block (lines up with a full wall)." if _inset == "flush" else "Panels go across the middle of the block.")
 
 
-## Right click with a hewn beam or rafter pole: the first click picks the
-## start, the second places the run to where you aim (Block's two clicks).
-## Aiming at nothing on the second click cancels.
+## Right click with a hewn beam or rafter pole. With a hewn beam and the
+## pitch on automatic, one click lays a level beam (Block, question 2107).
+## Otherwise the first click picks the start and the second places the run
+## to where you aim (Block's two clicks); aiming at nothing cancels.
 func _place_run(item: String) -> void:
+	if _beam_start.is_empty() and _beam_pitch == "" and Beams.can_level(item):
+		# One click: a level beam to the next thing it can rest on (Block, question 2107).
+		var lt := target.duplicate()
+		lt["beam_pitch"] = ""
+		var lr := authority.request_place(player_id, "", lt)
+		if lr.get("ok", false):
+			feedback.play("place", place_sound_at(lr, lt, position), -4.0)
+			feedback.play_motion("place", 0.3)
+			acted.emit("request_place", lr, lt)
+		_last_hl_key = ""
+		return
 	if _beam_start.is_empty():
 		var r := Beams.pick_start(authority, player_id, target)
 		if not r["ok"]:
@@ -662,8 +749,11 @@ func _process_step(delta: float) -> void:
 		and not target.is_empty() and not authority.vitals(player_id).get("asleep", false)
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 and Input.is_key_pressed(KEY_R) \
 			and not authority.vitals(player_id).get("asleep", false):
-		# Hold R: mark the map in hand, stroke by stroke (Maps).
-		if held != null and Maps.is_map(str(held["item"])):
+		# Hold R: mark the map in hand, stroke by stroke (Maps). Shift+R with
+		# no map in hand touches up a worn map in the map slot.
+		var slot_map = Inventory.get_slot(authority.inventory(player_id), Inventory.MAP_SLOT)
+		var touch_slot: bool = Input.is_key_pressed(KEY_SHIFT) and slot_map != null and Maps.tier_cfg(str(slot_map["item"])).has("touch")
+		if (held != null and Maps.is_map(str(held["item"]))) or touch_slot:
 			var rm: Dictionary
 			if Input.is_key_pressed(KEY_SHIFT):
 				rm = authority.request_map_touch(player_id)   # Shift+R: touch up a worn map
@@ -846,6 +936,11 @@ func _update_target() -> void:
 		key += ":" + str(Tamping.patch(authority, player_id, t))   # the rammer's patch moves with the look line
 	target = t
 	var st = Inventory.held(authority.inventory(player_id))
+	_ghost = {}
+	if st != null and _beam_start.is_empty() and not t.is_empty():
+		_ghost = PlaceGhost.plan(authority, player_id, st, place_target(st))
+		if not _ghost.is_empty():
+			key += ":" + str(_ghost["sig"])   # redrawn when where it goes, or whether it can, changes
 	var hk := "" if st == null else str(st["item"]) + ":" + str(Inventory.count_item(authority.inventory(player_id), str(st["item"])))
 	if key != _last_hl_key or hk != _held_key:
 		var moved := key != _last_hl_key
@@ -887,6 +982,7 @@ func _draw_highlight() -> void:
 		_hl_mesh.surface_end()
 		return
 	_draw_place_clue()
+	_draw_ghost()
 	# Yellow -> red as work on the target accumulates.
 	var prog := authority.work_progress(player_id, target)
 	var col := Color(1, 0.9, 0.4, 0.95).lerp(Color(1, 0.25, 0.15, 1.0), clampf(prog, 0.0, 1.0))
@@ -918,6 +1014,8 @@ func _draw_highlight() -> void:
 				_workpiece_cell(e, int(target["cell"]))
 		elif e.get("type", "") == "log":
 			_corners(TreeLogic.log_corners(e), col)
+		elif e.get("type", "") == "item":
+			_corners(ItemPick.corners(e, 0.02), col)   # turned with its model
 		elif not e.is_empty():
 			_box(EntityManager.aabb_of(e).grow(0.02), col)
 	_hl_mesh.surface_end()
@@ -1025,13 +1123,24 @@ func _draw_run_preview() -> void:
 			authority.feedback.emit(player_id, why)
 
 
+## The building piece a right-click would place, outlined where it would
+## go: green when it can, red when it can't (the reason is in the crosshair
+## box's right-click line; PlaceGhost).
+func _draw_ghost() -> void:
+	if _ghost.is_empty():
+		return
+	var col: Color = PlaceGhost.OK_COLOR if _ghost["ok"] else PlaceGhost.NO_COLOR
+	for bx in _ghost["boxes"]:
+		_box((bx as AABB).grow(0.01), col)
+
+
 ## The outline of a piece you hold part of the makings for, on the ground
 ## you aim at, grey with a red edge, and what is still missing (Block's
 ## progression aid 5, PlaceClues).
 func _draw_place_clue() -> void:
 	var why := ""
 	var st = Inventory.held(authority.inventory(player_id))
-	if st != null and _beam_start.is_empty() and target.get("kind", "") == "voxel" and Vector3(target["normal"]).y > 0.5:
+	if st != null and _beam_start.is_empty() and _ghost.is_empty() and target.get("kind", "") == "voxel" and Vector3(target["normal"]).y > 0.5:
 		var pl := PlaceClues.plan(authority.inventory(player_id), str(st["item"]))
 		var b := HalfSteps.piece_block(world, target)   # above a half-height step, standing on it
 		if not pl.is_empty() and world.in_bounds_block(b.x, b.y, b.z) and world.get_block(b.x, b.y, b.z) == VoxelDefs.AIR:
@@ -1084,6 +1193,36 @@ func _wheel_target() -> int:
 	return int(target["id"]) if SpinningWheels.is_wheel(entities.get_entity(int(target["id"]))) else -1
 
 
+## The target a right-click with stack `st` sends: the aimed target with
+## the settings C chose for the held item (panel inset, roof corners, paint
+## mark, fitted stones) and Shift's lay. The place preview (PlaceGhost)
+## plans with the same target.
+func place_target(st: Dictionary) -> Dictionary:
+	var pt := target.duplicate()
+	if _takes_inset(str(st["item"])):
+		pt["inset"] = _inset
+	if Paint.is_paint(str(st["item"])):
+		pt["mark"] = _mark
+	if Roofs.is_cover_item(str(st["item"])):
+		pt["roof_corner"] = _roof_corner
+		pt["roof_pitch"] = _roof_pitch
+	if _fitted and DryStone.fits(str(st["item"])) and not Input.is_key_pressed(KEY_SHIFT):
+		pt["fitted"] = true
+	if _marker and TrailMarkers.marks_with(str(st["item"])) and not Input.is_key_pressed(KEY_SHIFT):
+		pt["marker"] = true   # a trail cairn or marker stick (TrailMarkers)
+	if Beams.is_run_item(str(st["item"])):
+		pt["beam_pitch"] = _beam_pitch   # "" with a hewn beam: one click lays it level (PlaceGhost)
+	if Input.is_key_pressed(KEY_SHIFT):
+		pt["lay"] = true   # clay or rubble: lay it down to craft with (Workpieces.wants)
+	return pt
+
+
+## The see-through preview of the building piece a right-click would place,
+## green or red with the reason (PlaceGhost; {} when none).
+func place_ghost() -> Dictionary:
+	return _ghost
+
+
 func _place() -> void:
 	if _work_cell(false) or _move_outline():
 		return
@@ -1108,23 +1247,13 @@ func _place() -> void:
 			acted.emit("request_throw", rt, {})
 			_last_hl_key = ""
 		return
-	if st == null or not RightClick.sends(authority, player_id, st["item"], target):
+	if st == null or not RightClick.sends(authority, player_id, st["item"], _with_marker(st, target)):
 		authority.feedback.emit(player_id, "Select a block, material, crafting stock or food on the hotbar (1-6) to use it.")
 		return
 	if Beams.is_run_item(st["item"]):
 		_place_run(st["item"])
 		return
-	var pt := target.duplicate()
-	if _takes_inset(str(st["item"])):
-		pt["inset"] = _inset
-	if Paint.is_paint(str(st["item"])):
-		pt["mark"] = _mark
-	if Roofs.is_cover_item(str(st["item"])):
-		pt["roof_corner"] = _roof_corner
-	if _fitted and DryStone.fits(str(st["item"])) and not Input.is_key_pressed(KEY_SHIFT):
-		pt["fitted"] = true
-	if Input.is_key_pressed(KEY_SHIFT):
-		pt["lay"] = true   # clay or rubble: lay it down to craft with (Workpieces.wants)
+	var pt := place_target(st)
 	var res := authority.request_place(player_id, "", pt)
 	if res.get("ok", false):
 		# Not every right-click use says where it happened (storing, treating,

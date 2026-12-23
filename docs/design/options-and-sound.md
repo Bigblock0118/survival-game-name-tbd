@@ -8,6 +8,9 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Tree detail distance (30, 45 or 60 m; Block, question 1612) is where built trees hand over from their parts to their far view; Low uses 30 m, Medium and High 60 m (`EntityViews.set_tree_distance`; `docs/design/trees-and-felling.md`).
   Frame target for loading (30, 45, 60, 90, 120 or 144 fps, 60 unless changed; Block, question 903) is the frame rate the shared background budget fills up to when no frame limit is set (`FrameBudget.target_us`; a frame limit still wins).
   It is not a preset value, so changing it leaves the preset as it is.
+  Graphics changes wait until the player presses Apply or leaves Options (asked for by Kyle, 2026-12-22): the panel stages them with `GameSettings.stage` (a copy of the values in Engine metadata), shows them with `shown_value` and `value_text(..., true)`, and `apply_staged` puts them in effect and in the settings file, with one `changed` signal so main runs `apply_graphics` once; the game keeps reading `get_value`, so nothing (tall grass reach, the frame budget) sees a value before it is applied.
+  A note under the tabs says changes are waiting, and opening Options drops anything left staged.
+  Sound, accessibility and gameplay options still change at once.
   Every option is a row in `GameSettings.OPTIONS` (section, key, default, kind, range or choices, label), kept in `user://settings.cfg`, never in the save; a new option is a new row (the menu builds itself from the table) and main applies it in `_option_changed` / `apply_graphics`.
   F2 still cycles the presets (`apply_quality`).
   On the first start (no preset in the settings file yet) a computer with integrated graphics starts on Low and any other on Medium (`GameSettings.first_preset`, from `RenderingServer.get_video_adapter_type`; Block, question 1912, 2026-12-22: the M8's Radeon 660M ran Medium at about 22 FPS, held by the card).

@@ -52,6 +52,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Hunting`
 - `Interactions`
 - `JarLids`
+- `Jimbo` (the F6 Jimbo debuff, a playtest joke; `debug_set_jimbo`)
 - `Knockback`
 - `LeafLitter`
 - `Lightning`
@@ -68,6 +69,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Mills` (waterwheel mills and post windmills: placing, grinding grain by water or wind power)
 - `Mining`
 - `Mortars`
+- `Oven` (the clay bread oven built in cob over a cold fire pit: drying, heating, baking risen dough on its floor, taking out, knocking down)
 - `Ownership`
 - `Panning`
 - `Pounding` (threshing floors and crushing stones: laying, beating, tossing grain in the wind, crushing, the mill hook)
@@ -114,6 +116,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `WaterContainers`
 - `Weather`
 - `Weaving`
+- `WildStocks` (game and fish stocks by land square: kills, catches and live takes thin them, they grow back over game weeks; question 2210)
 - `Wind`
 - `Woodpiles`
 - `Workpieces`

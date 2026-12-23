@@ -32,6 +32,17 @@ const SAME_Y := 0.25
 const ENTITY_KEYS := ["type", "pos", "id", "spot", "yaw"]
 
 
+## Most layers a pile on the ground is drawn in (EntityViews._pile_xfs).
+const PILE_LAYERS := 3
+## How far up each layer of a pile lies, a share of one thing's height.
+const PILE_RISE := 0.8
+
+
+## The settings of data/ground_spots.json (footprints, boxes for ItemPick).
+static func config() -> Dictionary:
+	return _cfg()
+
+
 static func _cfg() -> Dictionary:
 	if not Engine.has_meta(META):
 		var f := FileAccess.get_file_as_string(FILE)
@@ -113,6 +124,31 @@ static func cells_of(e: Dictionary) -> Array[Vector2i]:
 	var size := Vector2i(fp.y, fp.x) if along_x(yaw) else Vector2i(fp.x, fp.y)
 	var first := cell_of(p - Vector3((size.x - 1) * SPOT * 0.5, 0.0, (size.y - 1) * SPOT * 0.5))
 	return cells_for(first, fp, yaw)
+
+
+## How many things a row and a column of a pile hold (EntityViews._pile_xfs):
+## one thing is `size` (as turned on the ground), its spots `area` across.
+## A little overlapped where it is smaller than its spots (a heap, not a shelf).
+static func pile_grid(size: Vector3, area: Vector2) -> Vector2i:
+	var cols := maxi(1 if size.x > area.x * 0.9 else 2, roundi(area.x / (size.x * 0.85)))
+	var rows := maxi(1 if size.z > area.y * 0.9 else 2, roundi(area.y / (size.z * 0.85)))
+	return Vector2i(cols, rows)
+
+
+## How many layers a pile of `count` things of `size` on spots `area` across
+## is drawn in (each layer above holds a row and a column fewer).
+static func pile_layers(size: Vector3, area: Vector2, count: int) -> int:
+	var n := mini(count, max_shown())
+	if n <= 1:
+		return 1
+	var s := Vector3(maxf(size.x, 0.02), maxf(size.y, 0.01), maxf(size.z, 0.02))
+	var grid := pile_grid(s, area)
+	var left := n
+	var layer := 0
+	while left > 0 and layer < PILE_LAYERS:
+		left -= maxi(1, grid.x - layer) * maxi(1, grid.y - layer)
+		layer += 1
+	return maxi(1, layer)
 
 
 ## The ground size (x, z metres) of the spots a ground item takes.
@@ -214,8 +250,12 @@ static func set_down(a: GameAuthority, pid: int, addr: String, count: int, at: V
 	if placed <= 0:
 		return a._fail(pid, "No room to set it down there.")
 	a.inventory_changed.emit(pid)
-	if left > 0:
-		a.feedback.emit(pid, "Set down %d; the rest doesn't fit there." % placed)
+	var message := "Set down %d; the rest doesn't fit there." % placed if left > 0 else ""
+	var dropped := a.entities.get_entity(first)
+	if not dropped.is_empty() and Storage.is_placeable(str(dropped.get("item", ""))):
+		message = (message + " " if message != "" else "") + "Dropped as an item. For openable storage, pick it up, then use right mouse on clear ground (or Tab: Set it down if worn)."
+	if message != "":
+		a.feedback.emit(pid, message)
 	return {"ok": true, "action": "drop", "id": first, "count": placed, "partial": left > 0}
 
 

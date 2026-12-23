@@ -72,6 +72,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return Embers.light(a, pid, int(target["id"]), fe, addr)
 			if Kiln.wants(item, fe):
 				return Kiln.use(a, pid, int(target["id"]), fe, addr)   # updraft kiln: bricks, sealing clay, pots and limestone (2026-12-22)
+			if Oven.wants(item, fe):
+				return Oven.use(a, pid, int(target["id"]), fe, addr)   # clay oven: cob, then risen dough on its floor (question 2213)
 			if ShaftFurnace.wants(item, fe):
 				return ShaftFurnace.use(a, pid, int(target["id"]), fe, addr)   # shaft furnace: the shaft, ore straight in (M9)
 			if Furnace.wants(item, fe):
@@ -88,13 +90,13 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return Salt.pour_into_pot(a, pid, int(target["id"]), fe, addr)   # brine to boil down for salt (question 2011)
 			if FoodLiquids.wants_melt(a, pid, item, fe):
 				return FoodLiquids.melt(a, pid, int(target["id"]), fe, addr)
-			return Fires.add(a, pid, int(target["id"]), fe, addr)
+			return Fires.add(a, pid, int(target["id"]), fe, addr, bool(target.get("lay", false)))   # Shift: the whole stack (question 2303)
 		if Embers.is_ember(item) and Bees.is_home(fe):
 			return Bees.smoke(a, pid, int(target["id"]), fe)
 		if fe.get("type", "") == "woodpile":
 			if Charcoal.wants(item, fe):
 				return Charcoal.use(a, pid, int(target["id"]), fe, addr)
-			return Woodpiles.add(a, pid, int(target["id"]), fe, addr)
+			return Woodpiles.add(a, pid, int(target["id"]), fe, addr, bool(target.get("lay", false)))   # Shift: as much as fits (question 2316)
 		if Liming.wants_paste(item, fe):
 			return Liming.paste(a, pid, int(target["id"]), fe, addr)   # lime paste rolled into a scraped hide (question 2033)
 		if fe.get("type", "") == "vessel":

@@ -225,10 +225,18 @@ static func tp_sample(motion: String, t: float) -> Dictionary:
 ## each joint the first time it is touched.
 static func pose(model: Node3D, motion: String, t: float, base: Dictionary = {}) -> void:
 	var offs := base.duplicate()
-	if motion != "":
+	if motion != "" and t > 0.0 and t < 1.0:
 		var m := tp_sample(motion, t)
+		# Keys already ease in from rest. Keep the underlying stance's
+		# contribution at the two ends so walk/crouch -> action -> stance
+		# doesn't snap; the authored motion is unchanged in mid-clip.
+		var stance_weight := 1.0 - smoothstep(0.0, 0.1, minf(t, 1.0 - t))
 		for j in m:
-			offs[j] = m[j]
+			var stance_offset: Vector3 = base.get(j, Vector3.ZERO)
+			if m[j] is Quaternion:
+				offs[j] = Quaternion.from_euler(stance_offset * (stance_weight * PI / 180.0)) * (m[j] as Quaternion)
+			else:
+				offs[j] = (m[j] as Vector3) + stance_offset * stance_weight
 	for j in JOINTS:
 		var n := _joint(model, j)
 		if n == null:

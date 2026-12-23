@@ -63,10 +63,25 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
   Right-clicked down like loose earth, a cob cell (`cob`, insulation 0.6) stands where it is set, so thick walls go up cell by cell.
   It digs like soil and breaks to loose clay.
 
+## Whole wall blocks (`full_block` shape)
+
+- Step 5 of the simpler building plan (Block, 2026-12-22, question 2100 option C; recipes decided by Block, 2026-12-22, question 2109 (a)): three wall blocks placed like any block, one right-click each, with no facing or inset (`docs/roadmap/building-simplification.md`).
+- Each is an item that places the shape `full_block` (a box filling the block): it seals and covers, carries what is set or laid on it (so `Roofs.is_wall_top` takes a roof on it), and comes back whole with hold E or taken down.
+- `log_block` (insulation 0.55): two wall logs, pegged one on the other; its own faces `log_block` and `log_block_top`, three round bark logs to a block (Block asked for a better face than the log wall's, 2026-12-22; Block chose version a of three, 2026-12-22).
+- `wattle_daub_block` (0.65): two wattle panels a hand apart, packed and plastered with four daub; the daub face.
+- `mud_brick_block` (0.6): four mud bricks in two courses; faces `mud_brick` and `mud_brick_top`.
+- All three are steps recipes with no tool, so they are made in the hands (`HandAssembly`, hold R): the stock in one hand and a part it uses in the other.
+- Mud bricks: recipe `wet_mud_brick` (2 clay, 1 sand, 2 chopped grass make 2) gives greenware with `greenware.dries_into` instead of `fires_into`.
+  It dries in the open like unfired clay (rain soaks it, water or a long soaking slumps it back into clay; `Pottery.dry_item`), and when dry `Pottery.dry_stack` retypes it into `mud_brick`.
+  It never goes into a pit or a kiln (`Pottery.fires`); `GameData` refuses greenware with neither key.
+- A turf wall block is the `sod_block` already cut with a spade (`CUT_SOD`).
+
 ## Art
 
 - Block faces: `assets/textures/blocks/` bough, bough_end, brush_wall, pole_side, daub, log_wall, log_wall_top, dry_stone_<rock>, packed_gravel, cob; made by `early_building_tex.py` in the art generator folder; log_wall_moss and log_wall_clay by `log_wall_packed_tex.py` (the same logs as log_wall).
 - Icons and ground models: boughs, brush wall, pole upright, daub, cob, wall log, tamping rammer (`rammer_voxel.py`), from `early_building_voxel.py` (exported into `assets/models/voxel_items.json` by `export_voxel_items.py`).
+- Whole wall blocks: faces `mud_brick`, `mud_brick_top`, `log_block` and `log_block_top` by `wall_blocks_tex.py` (`LOGS=1` also writes the three log versions); icons and ground models of the wet and dried mud brick and the three blocks by `wall_blocks_voxel.py`.
+  Previews `previews/simpler-building/full_block_walls_v1.png` and `log_block_faces_v2.png` (approved by Block, 2026-12-22).
 - Previews shown to Block: `previews/log-wall-seams/log_wall_seams_v2.png` (approved 2026-12-21, after v1's green moss was aged at his ask) and `dry_stone_moss_aged_v1.png`, `previews/tamping-rammer/tamping_rammer_v1.png` (the rammer, approved 2026-12-21), `previews/early-building/early_building_v1.png` and `early_building_v2_sand_gravel_obsidian.png` in the project files.
 
 ## Not built yet

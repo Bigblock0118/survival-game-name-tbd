@@ -102,17 +102,22 @@ static func take(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 		return a._fail(pid, why)
 	var food: Array = e["pot"]["food"]
 	var stew := not food.is_empty() and Stews.is_stew(food[0])
+	why = Stews.bowl_refusal(a, pid, food)   # each stew portion carried needs a bowl (question 2004)
+	if why != "":
+		return a._fail(pid, why)
 	var got := 0
 	for i in range(food.size() - 1, -1, -1):
 		if not bool(food[i].get("boiled", false)):
 			continue
-		if a.give_stack(pid, Spoilage.entry_stack(food[i])) > 0:
+		if Stews.give(a, pid, food[i]) > 0:
 			food.remove_at(i)
 			got += 1
 	if got > 0:
 		a.entities.changed(id)
 		if stew:
-			a.feedback.emit(pid, "You ladle %d portion%s of stew out of the pot. Eat it from a bowl." % [got, "" if got == 1 else "s"])
+			var left := Boiling.boiled_count(e)
+			a.feedback.emit(pid, "You ladle %d portion%s of stew into your bowl%s.%s" % [got, "" if got == 1 else "s", "" if got == 1 else "s",
+				"" if left == 0 else "  %d more %s in the pot: bring another bowl for each." % [left, "is" if left == 1 else "are"]])
 		else:
 			a.feedback.emit(pid, "You take %d boiled portion%s out of the pot." % [got, "" if got == 1 else "s"])
 		return {"ok": true, "action": "take_stew" if stew else "take_boiled", "count": got}
@@ -270,4 +275,4 @@ static func describe(e: Dictionary) -> String:
 		parts.append(fn + (" (ready)" if bool(f.get("boiled", false)) else " (%d%%)" % roundi(100.0 * float(f["done_h"]) * 60.0 / boil_minutes(f["item"]))))
 	if not parts.is_empty():
 		line += " In it: %s." % ", ".join(parts)
-	return line
+	return line + Stews.hot_note(e)

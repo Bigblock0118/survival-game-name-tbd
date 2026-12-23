@@ -15,7 +15,14 @@ extends RefCounted
 ##   offhand:0   what the other hand holds (Hands): any one-handed item, such
 ##               as a wooden slab map read as a minimap. Not in AREAS, so
 ##               crafting, counting and auto-pickup leave it alone; it still
-##               weighs and drops on death.
+##               weighs and drops on death. Maps don't go here: a map that
+##               works as a minimap has its own slot (below).
+##   map:0       the map slot (asked for by Block, 2026-12-22): one map that
+##               works as a minimap (live in data/maps.json: the bark and
+##               wooden slab maps). It marks itself as you walk and shows as
+##               the minimap without taking a hand, and it stays with you
+##               when you die. Not in AREAS; it weighs. Saves from before it
+##               get the slot on load (ensure_areas).
 ##   belt:N      the hang points of the worn belt (Belt; Block, Q41): one
 ##               tool each, kept on the belt stack under "hangs". Not in
 ##               AREAS; X quick-draws from it (Belt.quick_draw).
@@ -42,7 +49,27 @@ static func create() -> Dictionary:
 	GameData.ensure_loaded()
 	var bar := []
 	bar.resize(int(GameData.inventory_cfg().get("hotbar", 6)))
-	return {"hotbar": bar, "back": [null], "worn": starting_clothes(), "offhand": [null], "sel": 0}
+	return {"hotbar": bar, "back": [null], "worn": starting_clothes(), "offhand": [null], "map": [null], "sel": 0}
+
+
+const MAP_SLOT := "map:0"
+
+
+## Fill in areas an inventory from an older save lacks (the map slot), and
+## move a minimap map held in the off-hand into the map slot (before the map
+## slot, the off-hand was where a minimap map was held). Returns whether it
+## changed anything.
+static func ensure_areas(inv: Dictionary) -> bool:
+	var changed := false
+	if not inv.has("map"):
+		inv["map"] = [null]
+		changed = true
+	var off = (inv.get("offhand", [null]) as Array)[0]
+	if off != null and Maps.is_map(str(off["item"])) and inv["map"][0] == null and Maps.is_live(str(off["item"])):
+		inv["map"][0] = off
+		inv["offhand"][0] = null
+		changed = true
+	return changed
 
 
 ## The rough fibre clothes every player starts in (decided by Block): items
@@ -126,7 +153,7 @@ static func valid_address(inv: Dictionary, addr: String) -> bool:
 	var a := area_of(addr)
 	var i := index_of(addr)
 	match a:
-		"hotbar", "back", "offhand":
+		"hotbar", "back", "offhand", "map":
 			return inv.has(a) and i >= 0 and i < (inv[a] as Array).size()
 		"worn":
 			return inv.has("worn") and i >= 0 and i < (inv["worn"] as Array).size()
@@ -199,10 +226,17 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 			if str(d.get("wear", "")) != slot:
 				return "%s isn't worn there (%s)." % [name, WORN_NAMES[slot].to_lower()]
 		"offhand":
+			if Maps.is_live(str(st["item"])):
+				return "A %s goes in the map slot (Tab), where it works as a minimap without taking a hand." % name.to_lower()
 			if bool(d.get("two_handed", false)):
 				return "%s takes both hands: it can't be held in the off-hand." % name
 			if d.has("container"):
 				return "Wear a basket on your back, not in your hand."
+		"map":
+			if not Maps.is_live(str(st["item"])):
+				if Maps.is_map(str(st["item"])):
+					return "The %s doesn't work as a minimap: only a birch bark or wooden slab map goes in the map slot." % name.to_lower()
+				return "Only a map goes in the map slot."
 		"pack":
 			if d.has("container"):
 				return "A container doesn't go inside a container."
@@ -273,12 +307,13 @@ static func stack_weight(st: Variant) -> float:
 		w += stack_weight(c)
 	for c in st.get("hangs", []):
 		w += stack_weight(c)
+	w += Stews.bowl_weight(st)   # a portion of stew carries its bowl (question 2004)
 	return w
 
 
 static func weight(inv: Dictionary) -> float:
 	var w := 0.0
-	for a in AREAS + ["offhand"]:
+	for a in AREAS + ["offhand", "map"]:
 		for st in inv.get(a, []):
 			w += stack_weight(st)
 	for st in inv.get("worn", []):
@@ -330,6 +365,8 @@ static func _auto_order(inv: Dictionary, item_id: String) -> Array[String]:
 	var order: Array[String] = []
 	if GameData.item(item_id).get("category", "") == "container":
 		order.append("back:0")
+	if Maps.is_live(item_id) and inv.has("map"):
+		order.append(MAP_SLOT)   # a minimap map picked up goes in the empty map slot first
 	order.append_array(_area_addrs(inv, "hotbar"))
 	order.append_array(_area_addrs(inv, "pack"))
 	order.append_array(_area_addrs(inv, "pouch"))
@@ -519,14 +556,16 @@ static func quick_move(inv: Dictionary, from: String) -> String:
 				var wa := worn_addr(st["item"])
 				if GameData.item(st["item"]).get("wear", "") == "back" and inv["back"][0] == null:
 					targets = ["back:0"]
+				elif Maps.is_live(str(st["item"])) and valid_address(inv, MAP_SLOT) and get_slot(inv, MAP_SLOT) == null:
+					targets = [MAP_SLOT]   # put the map in the map slot
 				elif wa != "" and get_slot(inv, wa) == null:
 					targets = [wa]   # put clothing on
 				elif area_of(from) == "hotbar":
 					targets = _area_addrs(inv, "pack")
 				else:
 					targets = _area_addrs(inv, "hotbar")
-			"back", "offhand":
-				targets = _area_addrs(inv, "hotbar")
+			"back", "offhand", "map":
+				targets = _area_addrs(inv, "hotbar") + _area_addrs(inv, "pack")
 			"pouch":
 				targets = _area_addrs(inv, "pack") + _area_addrs(inv, "hotbar")
 			"worn":
@@ -582,7 +621,7 @@ static func label(st: Variant) -> String:
 	if st.has("lid"):
 		s += " (lidded)"
 	s += FirePots.tag(st)
-	s += Souring.tag(st) + Pickling.tag(st) + Salting.tag(st) + BrineJars.tag(st) + Dairy.tag(st)
+	s += Souring.tag(st) + Pickling.tag(st) + Salting.tag(st) + BrineJars.tag(st) + Dairy.tag(st) + Stews.tag(st)
 	return s
 
 

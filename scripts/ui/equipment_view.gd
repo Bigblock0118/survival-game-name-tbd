@@ -120,6 +120,7 @@ func refresh(inv: Dictionary, body := "male", totals := "") -> void:
 	var worn := Inventory.worn_ids(inv)
 	worn["hangs"] = Belt.hung_ids(inv)
 	worn["mats"] = Clothing.worn_materials(inv)
+	worn["map"] = PlayerModel.hip_map_id(inv)
 	var key := str(worn) + body
 	if key == _worn_key:
 		return

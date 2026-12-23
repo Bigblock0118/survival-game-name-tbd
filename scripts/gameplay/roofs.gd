@@ -76,48 +76,168 @@ static func wants(a: GameAuthority, _pid: int, item: String, target: Dictionary)
 	var tn := BlockRegistry.type_name(a.world.get_block(b.x, b.y, b.z))
 	if rc.has("over"):
 		return tn == str(rc["over"]) + "_roof" or tn == str(rc["over"]) + "_cap"
-	return tn == "rafter" or tn == "beam" or tn.ends_with("_roof")
+	if tn == "rafter" or tn == "beam" or tn.ends_with("_roof"):
+		return true
+	return _onto_wall(a.world, b, target)   # laid straight onto a wall (question 2106)
+
+
+## Is `target` (at block b) the top or a side of the top piece of a wall,
+## with clear space above it? A wattle panel's top is a thin edge, so its
+## side near the top does too.
+static func _onto_wall(world: VoxelWorld, b: Vector3i, target: Dictionary) -> bool:
+	var n: Vector3i = target["normal"]
+	if n.y < 0 or not is_wall_top(world.get_block(b.x, b.y, b.z)) or not world.in_bounds_block(b.x, b.y + 1, b.z):
+		return false
+	return n.y > 0 or world.get_block(b.x, b.y + 1, b.z) == VoxelDefs.AIR
+
+
+## Can a roof piece be laid straight onto the top of state s (Block chose
+## option C on question 2100, any pitch on question 2106)? A wall piece, a
+## post or a built stone, cob or brick wall; not a door, a chimney, a beam
+## (which takes a ridge cap) or the roof itself.
+static func is_wall_top(s: int) -> bool:
+	var tn := BlockRegistry.type_name(s)
+	if tn in ["beam", "rafter", "hurdle_door", "plank_door", "plank_shutter", "chimney"] or tn.ends_with("_roof") or tn.ends_with("_cap"):
+		return false
+	return VoxelDefs.carries(s) or tn.contains("dry_stone") or tn == "cob" or tn.contains("brick")
+
+
+## The pitch a covering is laid at when it starts a roof on a wall: "1_1"
+## unless the target names another (C cycles it; question 2106).
+static func pitch_of(target: Dictionary) -> String:
+	var p := str(target.get("roof_pitch", "1_1"))
+	return p if p in Beams.PITCHES else "1_1"
+
+
+## The next piece up (dir 1) or down (dir -1) the slope from a piece at b
+## rising toward d at `pitch` with `part`: [block, part] (Beams.piece_block's
+## order: a 1:2 roof climbs a block every two pieces, a 2:1 roof two pieces
+## every block).
+static func slope_step(b: Vector3i, d: Vector3i, pitch: String, part: String, dir: int) -> Array:
+	match pitch:
+		"1_2":
+			if dir > 0:
+				return [b + d, "high"] if part == "low" else [b + d + Vector3i.UP, "low"]
+			return [b - d - Vector3i.UP, "high"] if part == "low" else [b - d, "low"]
+		"2_1":
+			if dir > 0:
+				return [b + Vector3i.UP, "high"] if part == "low" else [b + d + Vector3i.UP, "low"]
+			return [b - d - Vector3i.UP, "high"] if part == "low" else [b - Vector3i.UP, "low"]
+	return [b + (d + Vector3i.UP) * dir, "low"]
 
 
 ## Lay one block of covering from the stack at addr (see the header).
 static func lay(a: GameAuthority, pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
 	var world := a.world
+	var pl := plan_lay(a, pid, item, target, addr)
+	if not pl["ok"]:
+		return a._fail(pid, str(pl["why"]))
+	if bool(pl.get("layer", false)):
+		return add_layer(a, pid, addr, item, pl["block"])
 	var rc := cover_of(item)
+	var b: Vector3i = pl["from"]
+	var at: Vector3i = pl["block"]
+	var ns := int(pl["state"])
+	var key := SOD_KEY if rc.has("over") else Shapes.DATA_KEY
+	var used := Inventory.remove(a.inventory(pid), addr, int(rc.get("per_block", 1)))
+	a.inventory_changed.emit(pid)
+	if at == b:
+		_swap(a, b, ns)
+	else:
+		world.set_block(at.x, at.y, at.z, ns)
+		world.redraw_above_sides(at)
+	world.set_block_data(at, key, used, a.clock.hours)
+	return {"ok": true, "action": "place", "block": at, "position": Vector3(at) + Vector3(0.5, 0.5, 0.5), "shape": ns, "roof": str(rc["roof"])}
+
+
+## Where right-clicking covering `item` at `target` would lay it, without
+## changing anything: the laying and the see-through preview both use it
+## (the building review, Block, question 2100, 2026-12-22). `addr` is the
+## stack it comes from ("" for the held one). Returns {ok, why, block (where
+## the covering goes), from (the block aimed at), state, layer (true: an
+## extra layer on a covered piece)}; block and state are filled as far as
+## they can be when it can't go.
+static func plan_lay(a: GameAuthority, pid: int, item: String, target: Dictionary, addr := "") -> Dictionary:
+	var out := {"ok": false, "why": "", "layer": false}
+	var world := a.world
+	var rc := cover_of(item)
+	if rc.is_empty() or target.get("kind", "") != "voxel":
+		out["why"] = "Aim at a wall top, a rafter, a beam or a roof piece."
+		return out
 	var roof := str(rc["roof"])
 	var per := int(rc.get("per_block", 1))
-	var st = Inventory.get_slot(a.inventory(pid), addr)
-	if st == null:
-		return a._fail(pid, "")
-	if int(st["count"]) < per:
-		return a._fail(pid, "One block of %s roof takes %d × %s." % [roof, per, ItemDefs.item_name(item)])
+	var st = Inventory.get_slot(a.inventory(pid), addr) if addr != "" else Inventory.held(a.inventory(pid))
 	var b := GameAuthority.block_of(target["micro"])
 	var s := world.get_block(b.x, b.y, b.z)
 	var tn := BlockRegistry.type_name(s)
 	var at := b
 	var ns := -1
 	var key := Shapes.DATA_KEY
+	out["from"] = b
+	out["block"] = b
 	if rc.has("over"):
 		var rid := Beams.id_at(world, b)
-		if a.beams.has(rid) and Beams.on_light_bearing(world, a.beams[rid]):
-			return a._fail(pid, "A pole upright is too slight to carry a sod roof: rest the roof on wooden posts or walls.")
 		ns = _restyle(s, roof)
 		key = SOD_KEY
+		out["state"] = ns
+		if a.beams.has(rid) and Beams.on_light_bearing(world, a.beams[rid]):
+			out["why"] = "A pole upright is too slight to carry a sod roof: rest the roof on wooden posts or walls."
+			return out
 	elif tn == "rafter":
 		ns = BlockRegistry.state_of(roof + "_roof", _geometry(s, "rafter"))
 	elif tn == "beam":
 		ns = BlockRegistry.state_of(roof + "_cap", {"axis": BlockRegistry.property(s, "axis"), "level": BlockRegistry.property(s, "level")})
+	elif _onto_wall(world, b, target):
+		# Straight onto a wall, rising away from you at the pitch C picks
+		# (Block, questions 2100 and 2106).
+		at = b + Vector3i.UP
+		out["block"] = at
+		var look := Vector3(at) + Vector3(0.5, 0.5, 0.5) - (a.players[pid]["pos"] as Vector3)
+		ns = BlockRegistry.state_of(roof + "_roof", {"facing": Shapes.facing_of_look(look), "pitch": pitch_of(target), "part": "low", "frame": "none"})
+		out["state"] = ns
+		out["direct"] = true
+		var why := _space_for(a, at, ns, b)
+		if why != "":
+			out["why"] = why
+			return out
+	elif tn.ends_with("_roof") and _next_up(world, b, s, target) >= 0:
+		# The top of a roof row: the next piece up the slope (question 2106).
+		var up := slope_step(b, DIRS[BlockRegistry.property(s, "facing")], BlockRegistry.property(s, "pitch"), BlockRegistry.property(s, "part"), 1)
+		at = up[0]
+		out["block"] = at
+		ns = _next_up(world, b, s, target)
+		ns = BlockRegistry.state_of(roof + "_roof", _geometry(ns, "none"))
+		out["state"] = ns
+		out["up"] = true
+		var why := _space_for(a, at, ns, b)
+		if why != "":
+			out["why"] = why
+			return out
 	elif tn.ends_with("_roof"):
 		var normal: Vector3i = target["normal"]
 		var lat := _lateral(s)
 		if normal != lat and normal != -lat:
-			if normal == Vector3i(0, 1, 0) and tn == roof + "_roof" and not world.get_block_data(b, Shapes.DATA_KEY).is_empty():
-				return add_layer(a, pid, addr, item, b)
-			return a._fail(pid, "Aim at the side of a roof piece (across the slope) to cover the next block.")
+			if _on_top(target, s) and tn == roof + "_roof" and not world.get_block_data(b, Shapes.DATA_KEY).is_empty():
+				out["layer"] = true
+				out["state"] = s
+				if st == null or int(st["count"]) < per:
+					out["why"] = "One block of %s roof takes %d × %s." % [roof, per, ItemDefs.item_name(item)]
+					return out
+				if layers_at(world, b).size() >= int(layers_cfg().get("max_layers", 3)):
+					out["why"] = "That roof is as thick as it is worth making it."
+					return out
+				if not a._in_reach(pid, Vector3(b) + Vector3(0.5, 0.5, 0.5)):
+					out["why"] = "Too far away."
+					return out
+				out["ok"] = true
+				return out
+			out["why"] = "Aim at the side of a roof piece (across the slope) to cover the next block."
+			return out
 		at = b + normal
-		if not world.in_bounds_block(at.x, at.y, at.z) or world.get_block(at.x, at.y, at.z) != VoxelDefs.AIR:
-			return a._fail(pid, "That space isn't clear.")
-		if is_corner(s):
-			return a._fail(pid, "Lay the next piece from a straight roof piece.")
+		out["block"] = at
+		if not world.in_bounds_block(at.x, at.y, at.z):
+			out["why"] = "That space isn't clear."
+			return out
 		ns = BlockRegistry.state_of(roof + "_roof", _geometry(s, "none"))
 		# Corners only when asked for (C toggles straight or corner while a
 		# covering is held; Block, question 210), so a gable's overhang beside
@@ -126,27 +246,36 @@ static func lay(a: GameAuthority, pid: int, addr: String, item: String, target: 
 		if not corner.is_empty():
 			corner["frame"] = "none"
 			ns = BlockRegistry.state_of(roof + "_roof", corner)
+		out["state"] = ns
+		if world.get_block(at.x, at.y, at.z) != VoxelDefs.AIR:
+			out["why"] = "That space isn't clear."
+			return out
+		if is_corner(s):
+			out["why"] = "Lay the next piece from a straight roof piece."
+			return out
 		if not held(world, at, ns, b):
-			return a._fail(pid, "A %s roof reaches only %s from a rafter." % [roof, Units.length(float(rc.get("reach", 1)), 0)])
+			out["why"] = "A %s roof reaches only %s from a rafter, a wall or a post." % [roof, Units.length(float(rc.get("reach", 1)), 0)]
+			return out
 		for sb in VoxelDefs.shape_boxes(ns):
 			var why := Digging.blocked_by_bodies(a, AABB(Vector3(at) + sb.position, sb.size))
 			if why != "":
-				return a._fail(pid, why)
+				out["why"] = why
+				return out
+	out["state"] = ns
 	if ns < 0:
-		return a._fail(pid, "That can't take a %s covering." % roof)
+		out["why"] = "That can't take a %s covering." % roof
+		return out
+	if st == null or int(st["count"]) < per:
+		out["why"] = "One block of %s roof takes %d × %s." % [roof, per, ItemDefs.item_name(item)]
+		return out
 	if world.get_block_data(at, key).size() > 0 and at == b:
-		return a._fail(pid, "That is covered already.")
+		out["why"] = "That is covered already."
+		return out
 	if not a._in_reach(pid, Vector3(at) + Vector3(0.5, 0.5, 0.5)):
-		return a._fail(pid, "Too far away.")
-	var used := Inventory.remove(a.inventory(pid), addr, per)
-	a.inventory_changed.emit(pid)
-	if at == b:
-		_swap(a, b, ns)
-	else:
-		world.set_block(at.x, at.y, at.z, ns)
-		world.redraw_above_sides(at)
-	world.set_block_data(at, key, used, a.clock.hours)
-	return {"ok": true, "action": "place", "block": at, "position": Vector3(at) + Vector3(0.5, 0.5, 0.5), "shape": ns, "roof": roof}
+		out["why"] = "Too far away."
+		return out
+	out["ok"] = true
+	return out
 
 
 ## The roof_layers numbers (data/survival.json "shelter").
@@ -285,9 +414,12 @@ static func coverings_at(world: VoxelWorld, b: Vector3i) -> Array:
 	return out
 
 
-## Is a covering in state s at block b held by a rafter piece within its
-## reach along its row? `extra` counts as a matching piece (the one aimed at
-## while placing).
+## Is a covering in state s at block b held? By a rafter piece within its
+## reach along its row, or by something it rests on: a wall, a post or a
+## beam under it or under a piece within reach along its row or up and down
+## its slope, or a ridge beam, wall or post its top leans on (Block,
+## question 2106). `extra` counts as a matching piece for a corner (the one
+## aimed at while placing).
 static func held(world: VoxelWorld, b: Vector3i, s: int, extra: Vector3i) -> bool:
 	if BlockRegistry.property(s, "frame") == "rafter" or BlockRegistry.type_name(s).ends_with("_cap"):
 		return true
@@ -307,9 +439,103 @@ static func held(world: VoxelWorld, b: Vector3i, s: int, extra: Vector3i) -> boo
 			var ntn := BlockRegistry.type_name(ns)
 			if not (ntn == "rafter" or ntn.ends_with("_roof")) or not _same_slope(ns, s) or is_corner(ns):
 				break
-			if ntn == "rafter" or BlockRegistry.property(ns, "frame") == "rafter":
+			if ntn == "rafter" or BlockRegistry.property(ns, "frame") == "rafter" or _rests(world, n, ns):
 				return true
+	if _rests(world, b, s):
+		return true
+	# Up and down its slope: a piece within reach (in blocks across the
+	# ground) that rests on a wall, a post, a beam or a rafter (question 2106).
+	var d: Vector3i = DIRS[BlockRegistry.property(s, "facing")]
+	var pitch := BlockRegistry.property(s, "pitch")
+	if Beams._holds(world, b + d) and not _is_slope(world, b + d, s, BlockRegistry.property(s, "part")) \
+			and not _is_slope(world, b + d, s, "high" if BlockRegistry.property(s, "part") == "low" else "low"):
+		return true   # its high edge leans on a ridge beam, a wall or a post beside it
+	for dir in [1, -1]:
+		var at := b
+		var part := BlockRegistry.property(s, "part")
+		var run := 0
+		while run <= reach:
+			var nx := slope_step(at, d, pitch, part, dir)
+			var n: Vector3i = nx[0]
+			if n.x != at.x or n.z != at.z:
+				run += 1
+			if run > reach:
+				break
+			if dir > 0 and (Beams._holds(world, n) and not _is_slope(world, n, s, str(nx[1]))):
+				return true   # its top rests on a ridge beam, a wall or a post
+			if not world.in_bounds_block(n.x, n.y, n.z):
+				break
+			if not _is_slope(world, n, s, str(nx[1])):
+				break
+			var ns := world.get_block(n.x, n.y, n.z)
+			if BlockRegistry.property(ns, "frame") == "rafter" or BlockRegistry.type_name(ns) == "rafter" or _rests(world, n, ns):
+				return true
+			at = n
+			part = str(nx[1])
 	return false
+
+
+## Does the roof or rafter piece ns at block n rest on a wall top, a post or
+## a beam under it? The ground or another roof piece under it doesn't count:
+## a roof is held by what it is built on.
+static func _rests(world: VoxelWorld, n: Vector3i, _ns: int) -> bool:
+	if n.y <= 0 or not world.in_bounds_block(n.x, n.y - 1, n.z):
+		return false
+	var below := world.get_block(n.x, n.y - 1, n.z)
+	return is_wall_top(below) or BlockRegistry.type_name(below) == "beam"
+
+
+## Is block n a roof or rafter piece on the same slope as s, with `part`?
+static func _is_slope(world: VoxelWorld, n: Vector3i, s: int, part: String) -> bool:
+	if not world.in_bounds_block(n.x, n.y, n.z):
+		return false
+	var ns := world.get_block(n.x, n.y, n.z)
+	var ntn := BlockRegistry.type_name(ns)
+	if not (ntn == "rafter" or ntn.ends_with("_roof")) or is_corner(ns):
+		return false
+	return BlockRegistry.property(ns, "facing") == BlockRegistry.property(s, "facing") \
+		and BlockRegistry.property(ns, "pitch") == BlockRegistry.property(s, "pitch") and BlockRegistry.property(ns, "part") == part
+
+
+## The state of the next piece up the slope from roof piece s at b (one with
+## no rafter under it) when its top is aimed at, the space is free and the
+## piece would be held; else -1 (then the top takes another layer, Block's
+## question 105).
+static func _next_up(world: VoxelWorld, b: Vector3i, s: int, target: Dictionary) -> int:
+	if not _on_top(target, s) or is_corner(s) or BlockRegistry.property(s, "frame") != "none":
+		return -1   # on rafters the next piece goes on the next rafter piece
+	var up := slope_step(b, DIRS[BlockRegistry.property(s, "facing")], BlockRegistry.property(s, "pitch"), BlockRegistry.property(s, "part"), 1)
+	var at: Vector3i = up[0]
+	if not world.in_bounds_block(at.x, at.y, at.z) or world.get_block(at.x, at.y, at.z) != VoxelDefs.AIR:
+		return -1
+	var ns := BlockRegistry.state_of(BlockRegistry.type_name(s), {"facing": BlockRegistry.property(s, "facing"),
+		"pitch": BlockRegistry.property(s, "pitch"), "part": str(up[1]), "frame": "none"})
+	if ns < 0 or not held(world, at, ns, b):
+		return -1
+	return ns
+
+
+## Is `target` on the top of roof piece s: its upper face, or the riser of a
+## step of its slope that faces down the slope (a slope is struck on either)?
+static func _on_top(target: Dictionary, s: int) -> bool:
+	var n: Vector3i = target["normal"]
+	return n == Vector3i(0, 1, 0) or n == -(DIRS[BlockRegistry.property(s, "facing")] as Vector3i)
+
+
+## Why a roof piece ns can't go in the block at (from the block aimed at), or "".
+static func _space_for(a: GameAuthority, at: Vector3i, ns: int, from: Vector3i) -> String:
+	var world := a.world
+	if ns < 0:
+		return "That can't take a roof piece."
+	if not world.in_bounds_block(at.x, at.y, at.z) or world.get_block(at.x, at.y, at.z) != VoxelDefs.AIR:
+		return "That space isn't clear."
+	if not held(world, at, ns, from):
+		return "Nothing there to hold it up."
+	for sb in VoxelDefs.shape_boxes(ns):
+		var why := Digging.blocked_by_bodies(a, AABB(Vector3(at) + sb.position, sb.size))
+		if why != "":
+			return why
+	return ""
 
 
 ## The two coverings that run on to a bare ridge beam (state m at block b) from

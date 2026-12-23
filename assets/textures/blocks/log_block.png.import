@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://i3p50yrvvyrn"
+path="res://.godot/imported/log_block.png-1b1a1f4b5c0f86365d22ae8ad0d1a6a9.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/log_block.png"
+dest_files=["res://.godot/imported/log_block.png-1b1a1f4b5c0f86365d22ae8ad0d1a6a9.image"]
+
+[params]
+

@@ -95,6 +95,8 @@ static func bleed_out(a: GameAuthority, e: Dictionary) -> int:
 	var cid := a.entities.add(carc)
 	if e.has("wounded_by") and a.players.has(int(e["wounded_by"])):
 		Journal.note(a, int(e["wounded_by"]), "kill:" + str(e["species"]))
+	if not Husbandry.is_kept(e):
+		WildStocks.take(a, str(e["species"]), e["pos"], 1, Husbandry.is_young(e), int(e.get("wounded_by", -1)))   # question 2210
 	return cid
 
 
