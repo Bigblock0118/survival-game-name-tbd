@@ -334,7 +334,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 ## What a death's cause reads as after "You died of ".
 static func cause_text(cause: String) -> String:
 	return {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
-		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)"}.get(cause, cause)
+		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall"}.get(cause, cause)
 
 
 static func hotbar_addrs(inv: Dictionary) -> Array:
