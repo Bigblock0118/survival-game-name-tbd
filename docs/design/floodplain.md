@@ -15,7 +15,7 @@ First draft; this is how it works now and it may change.
 
 - The floor is pulled toward one block above the river's level at its nearest point, rising up to `FLOOD_RISE` (1 m) toward its edge, with low swells of up to half a block (old levees and bars).
 - It never drops below the floor any other water's valley keeps there (`wet_floor`), so streams and lakes beside it keep their water.
-- Its soil is alluvial silt `FLOOD_SOIL` (6) blocks deep (elsewhere soil is at most 4), under grass; there is no silt block (question 3411).
+- Its soil is alluvial silt `FLOOD_SOIL` (6) blocks deep (elsewhere soil is at most 4), under grass; there is no silt block (question 3431).
   `WorldGenerator.on_floodplain(world, x, z)` reads that depth from `VoxelWorld.soil_at`, so it costs one lookup.
 - `Soil.traits` gives the silt `silt_nutrients` and `silt_moisture` more (`data/soil.json`), so a field tilled there starts richer (Farming reads it).
 - Clay banks by its waters as by any water (`wd < 6`).
@@ -32,7 +32,7 @@ First draft; this is how it works now and it may change.
 - `GenPlacement._place_trees`: within `CARR_M` (24, water distance) of water on a floodplain the canopy is at least `CARR_CANOPY` and `CARR_ALDER` of the trees are alders; further out the flood meadow keeps `MEADOW_TREES` of its trees, now and then an alder.
 - Alder (`TreeLogic.SPECIES`, `TreeModels._alder`): a straight stem to the top, short regular branches, a narrow cone-to-oval crown of dark round leaves; 30 percent grow as two stems and 15 percent as three from one stool.
   13 to 19 m tall. Textures from `tools/trees/alder_textures.py` (recoloured from elm), far views baked by `tools/trees/bake_built_impostors.gd -- alder`.
-  Its autumn uses oak's season code (2): late, dull brown (question 3413).
+  Its autumn uses oak's season code (2): late, dull brown (question 3433).
   Wood (`data/materials.json` "alder"): soft and easy to work, rots in the open; fuel, tinder and charcoal numbers in `data/fire.json`.
 - Meadowsweet (`data/plants.json`, where `floodplain`: on the plain 4 or more from water): a clump of leafy stems with frothy cream flowers in summer; voxel model in `tools/plants/plants_voxel.py`.
   It gives `meadowsweet_tops`, a remedy that eases aches for 6 game hours and boils into `meadowsweet_tea` (12 hours), milder than willow bark.

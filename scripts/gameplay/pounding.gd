@@ -271,7 +271,7 @@ static func swing_seconds(a: GameAuthority, pid: int, e: Dictionary) -> float:
 	var step := step_of_tool(str(e["kind"]), held_item(a, pid))
 	if step == "" or _next(e, step).is_empty():
 		return 0.0
-	return float(steps_of(str(e["kind"]))[step].get("swing_s", 1.0))
+	return float(steps_of(str(e["kind"]))[step].get("swing_s", 1.0)) * Classes.mult(a, pid, "pound_speed")   # a miller's quicker hands (Classes)
 
 
 ## The first heap stack the step works, or {}.
@@ -332,7 +332,7 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	var takes := maxi(1, int(hw.get("takes", 1)))
 	if int(st["count"]) < takes:
 		return a._fail(pid, "%d %s are worked together: put %d more on." % [takes, ItemDefs.item_name(str(st["item"])).to_lower(), takes - int(st["count"])])
-	if not a._rate_ok(pid, float(sc.get("swing_s", 1.0))):
+	if not a._rate_ok(pid, float(sc.get("swing_s", 1.0)) * Classes.mult(a, pid, "pound_speed")):
 		return {"ok": false, "reason": "rate"}
 	var amount := float((sc["tools"] as Dictionary)[held])
 	if q >= 0.0 and tool_id != ToolDefs.HAND:
