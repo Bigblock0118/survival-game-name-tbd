@@ -76,7 +76,7 @@ Design: [proposal](https://claude.ai/artifact/YTaR1eESKiYwuouYjUdsjq).
   Shift with right-click stacks as much of the held wood on a woodpile as fits under its 36 kg, and the rest stays in the hand (question 2316, `Woodpiles.add`).
   No recipe, capacity, load or key binding changes: four stacks per pile, four spots per block and 36 kg per woodpile stay; check pile usability in co-op before changing them.
   Repository review follow-up (Block asked Codex to begin fixing bugs, 2026-12-22): preserve exact mixed-bundle tallies on partial woodpile withdrawal, reject stale co-op list selections instead of taking a different kind, and prevent nearby ground placement from adding wood to a charcoal clamp.
-  First draft on branch `codex/m6-storage-regressions`; regression tests and review are the next step.
+  First draft on branch `codex/m6-storage-regressions` (PR 537); targeted regression tests including loopback co-op and the full CI suite passed on the reviewed code, and the next step is merge review.
   Next: Block's co-op playtest (host and guest, save and rejoin with full stores).
 - **Stone Age woodworking for storage, built (first draft; brought forward from M5 because Block asked for the containers and the systems to craft them, 2026-12-16):** wooden wedges (4 carved from raw timber) and a wooden mallet (carved from raw timber; a new "drive" crafting tool with its own Splitting skill).
   Split planks: lay raw timber down, tap a wedge into the end grain and drive it down with the mallet (the wedge is used up), then hew the faces: 2 planks, which keep the timber's species and condition and season in a woodpile.

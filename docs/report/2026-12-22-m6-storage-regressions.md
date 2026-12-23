@@ -20,7 +20,9 @@ The branch rebased onto 28c6b0d, including those fixes without altering their wo
 
 - The first local targeted Godot 4.8 stable run on the reviewed base passed 296 checks, 0 failed, including new real authority regressions for mixed material/quality, partial multi-slot transfer, full inventory, stale row, ordinary seasoning progress, hold E and both charcoal placement paths.
 - Added a real loopback ENet regression to the existing co-op test, covering the guest's stale row and successful refreshed withdrawal on both peers.
-- Rebased targeted run and required full CI are pending as this draft is opened.
+- The rebased targeted run passed 356 checks, 0 failed, exit 0, including the real ENet guest stale-row regression.
+- GitHub CI on code commit `cb978b9` passed all four smoke shards, both walk tests, GDScript lint and Windows export.
+- Claude reviewed the changes against main and the open PRs and reported clean merges; PR 537 is still unmerged.
 - Real internet playtesting and a fresh camp's M6 progression remain to be done.
 
 See the storage roadmap and current inventory design for the updated, unchanged storage rules.
