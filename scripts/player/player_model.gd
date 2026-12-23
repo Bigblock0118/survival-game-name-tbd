@@ -427,15 +427,16 @@ static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable, fema
 	var hy := HEAD_Y
 	var hf := HEAD.z * 0.5 + 0.01   # the face's z
 	_box(neck, Vector3(0, hy, 0.01), HEAD, skin)
-	_box(neck, Vector3(0, hy - 0.025, hf + 0.02), Vector3(0.045, 0.065, 0.04), skin)   # nose
-	# Eyes (white, iris, pupil) and brows: PlayerFace.
-	PlayerFace.build(neck, mat, mat.call(EYES), mat.call(HAIR), hy, hf)
+	# The nose, jaw, eyes (white, iris, pupil) and brows by the look: PlayerFace.
+	PlayerFace.build_nose(neck, skin, hy, hf, str(look.get("nose", "straight")))
+	var jaw := PlayerFace.build_jaw(neck, skin, hy, HEAD, str(look.get("jaw", "average")))
+	PlayerFace.build(neck, mat, mat.call(EYES), mat.call(HAIR), hy, hf, str(look.get("brow", "straight")))
 	PlayerFace.build_paint(neck, mat, str(Classes.spec(Classes.sanitize(look.get("class", Classes.DEFAULT))).get("paint", "")), hy, hf)
 	for sx: float in [-1.0, 1.0]:
 		_box(neck, Vector3(sx * (HEAD.x * 0.5 + 0.012), hy - 0.005, 0.0), Vector3(0.024, 0.065, 0.045), skin)   # ears
 	# Hair and beard by the player's look (PlayerHair).
 	PlayerHair.build(neck, mat.call(HAIR), mat.call(CORD), str(look.get("style", "long" if female else "short")),
-		str(look.get("beard", "none")), hy, HEAD, hatted, mat.call(PlayerLook.stubble_look(look)))
+		str(look.get("beard", "none")), hy, HEAD, hatted, mat.call(PlayerLook.stubble_look(look)), float(jaw[0]), float(jaw[1]))
 	# Arms: shoulder pivots, elbows below.
 	for side in [["l", 1.0], ["r", -1.0]]:
 		var sx: float = side[1]

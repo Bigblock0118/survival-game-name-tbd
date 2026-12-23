@@ -25,7 +25,7 @@ extends RefCounted
 ## Build the hair and beard under neck. hair, cord and stubble are
 ## materials; hy is the head centre's height on the neck, head its size.
 static func build(neck: Node3D, hair: Material, cord: Material, style: String, beard: String,
-		hy: float, head: Vector3, hatted := false, stubble: Material = null) -> void:
+		hy: float, head: Vector3, hatted := false, stubble: Material = null, jaw_out := 0.0, chin_down := 0.0) -> void:
 	if stubble == null:
 		stubble = hair
 	var top := hy + head.y * 0.5
@@ -64,10 +64,10 @@ static func build(neck: Node3D, hair: Material, cord: Material, style: String, b
 		PlayerModel.merged(neck, "knot", [[Vector3(0, top + 0.055, -0.02), Vector3(0.085, 0.075, 0.085)]], hair)
 		PlayerModel.box(neck, Vector3(0, top + 0.03, -0.02), Vector3(0.095, 0.022, 0.095), cord)
 	if beard == "stubble":
-		_stubble(neck, stubble, hy, head, hf)
+		_stubble(neck, stubble, hy, head, hf, jaw_out, chin_down)
 	elif beard != "none" and beard in PlayerLook.BEARDS:
 		var bb: Array = []
-		_beard(bb, beard, hy, head, hf)
+		_beard(bb, beard, hy, head, hf, jaw_out, chin_down)
 		PlayerModel.merged(neck, "beard", bb, hair)
 
 
@@ -139,17 +139,17 @@ static func _braids(neck: Node3D, hair: Material, cord: Material, hy: float) -> 
 
 
 ## A close stubble on the lip, chin, jaw and under the chin.
-static func _stubble(neck: Node3D, stubble: Material, hy: float, head: Vector3, hf: float) -> void:
+static func _stubble(neck: Node3D, stubble: Material, hy: float, head: Vector3, hf: float, jaw_out := 0.0, chin_down := 0.0) -> void:
 	var sb: Array = []
 	sb.append([Vector3(0, hy - 0.07, hf + 0.003), Vector3(0.12, 0.02, 0.006)])   # lip
 	sb.append([Vector3(0, hy - 0.1155, hf + 0.002), Vector3(head.x * 0.8, 0.061, 0.006)])   # chin
-	sb.append([Vector3(0, hy - 0.146, 0.07), Vector3(head.x * 0.8, 0.006, 0.14)])   # under the chin
+	sb.append([Vector3(0, hy - 0.146 - chin_down, 0.07), Vector3(head.x * 0.8, 0.006, 0.14)])   # under the chin (a long chin's)
 	for sx: float in [-1.0, 1.0]:
-		sb.append([Vector3(sx * (head.x * 0.5 + 0.002), hy - 0.093, 0.06), Vector3(0.006, 0.1, 0.16)])   # jaw
+		sb.append([Vector3(sx * (head.x * 0.5 + 0.002 + jaw_out), hy - 0.093, 0.06), Vector3(0.006, 0.1, 0.16)])   # jaw (a square one's)
 	PlayerModel.merged(neck, "beard", sb, stubble)
 
 
-static func _beard(bb: Array, beard: String, hy: float, head: Vector3, hf: float) -> void:
+static func _beard(bb: Array, beard: String, hy: float, head: Vector3, hf: float, jaw_out := 0.0, chin_down := 0.0) -> void:
 	match beard:
 		"moustache":
 			bb.append([Vector3(0, hy - 0.07, hf + 0.012), Vector3(0.13, 0.022, 0.02)])
@@ -160,9 +160,9 @@ static func _beard(bb: Array, beard: String, hy: float, head: Vector3, hf: float
 			bb.append([Vector3(0, hy - 0.125, hf + 0.006), Vector3(0.09, 0.1, 0.026)])   # chin tuft
 		"short", "full":
 			bb.append([Vector3(0, hy - 0.07, hf + 0.012), Vector3(0.13, 0.022, 0.02)])   # moustache
-			bb.append([Vector3(0, hy - 0.11, hf + 0.006), Vector3(head.x * 0.78, 0.065, 0.024)])   # chin
+			bb.append([Vector3(0, hy - 0.11 - chin_down * 0.5, hf + 0.006), Vector3(head.x * 0.78, 0.065 + chin_down, 0.024)])   # chin (a long one's)
 			for sx: float in [-1.0, 1.0]:
-				bb.append([Vector3(sx * (head.x * 0.5 + 0.004), hy - 0.072, 0.05), Vector3(0.014, 0.13, 0.13)])   # along the jaw, clear of the side hair
+				bb.append([Vector3(sx * (head.x * 0.5 + 0.004 + jaw_out), hy - 0.072, 0.05), Vector3(0.014, 0.13, 0.13)])   # along the jaw, clear of the side hair
 			if beard == "full":
 				bb.append([Vector3(0, hy - 0.17, hf - 0.004), Vector3(head.x * 0.82, 0.08, 0.05)])
 				bb.append([Vector3(0, hy - 0.22, hf - 0.03), Vector3(head.x * 0.62, 0.07, 0.07)])
@@ -171,7 +171,7 @@ static func _beard(bb: Array, beard: String, hy: float, head: Vector3, hf: float
 			bb.append([Vector3(0, hy - 0.068, hf + 0.014), Vector3(0.15, 0.026, 0.022)])   # moustache
 			for sx: float in [-1.0, 1.0]:
 				bb.append([Vector3(sx * 0.075, hy - 0.1, hf + 0.012), Vector3(0.03, 0.06, 0.02)])   # its drooping ends
-				bb.append([Vector3(sx * (head.x * 0.5 + 0.006), hy - 0.08, 0.05), Vector3(0.018, 0.15, 0.13)])   # along the jaw
+				bb.append([Vector3(sx * (head.x * 0.5 + 0.006 + jaw_out), hy - 0.08, 0.05), Vector3(0.018, 0.15, 0.13)])   # along the jaw
 				bb.append([Vector3(sx * 0.105, hy - 0.29, hf - 0.02), Vector3(0.04, 0.11, 0.05)])   # side locks
 			bb.append([Vector3(0, hy - 0.12, hf + 0.008), Vector3(head.x * 0.86, 0.09, 0.03)])   # cheeks and chin
 			bb.append([Vector3(0, hy - 0.2, hf - 0.01), Vector3(head.x * 0.8, 0.11, 0.08)])   # under the chin

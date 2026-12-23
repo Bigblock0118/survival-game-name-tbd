@@ -172,6 +172,8 @@ func randomize_look(seed_n: int) -> void:
 		"eyes": rng.randi() % PlayerLook.EYE_COLOURS.size(), "height": rng.randi() % PlayerLook.HEIGHTS.size(),
 		"build": PlayerLook.BUILDS[rng.randi() % PlayerLook.BUILDS.size()], "style": PlayerLook.STYLES[rng.randi() % PlayerLook.STYLES.size()],
 		"beard": "none" if body == "female" or rng.randf() < 0.4 else PlayerLook.BEARDS[1 + rng.randi() % (PlayerLook.BEARDS.size() - 1)],
+		"brow": PlayerLook.BROWS[rng.randi() % PlayerLook.BROWS.size()], "nose": PlayerLook.NOSES[rng.randi() % PlayerLook.NOSES.size()],
+		"jaw": PlayerLook.JAWS[rng.randi() % PlayerLook.JAWS.size()],
 		"class": _picker.look()["class"]}   # the trade is a choice of play, not of looks: kept
 	_picker.show_look(lk)
 	_redraw()

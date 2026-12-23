@@ -54,7 +54,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     Each starts two kinds of work about a third of the way up, has one or two small strengths and one small weakness (10 to 15%), and its own rough tunic and face paint; nothing is locked and the hands start empty (decided by Block).
     A forager's poisonings are rarer, not milder (Block, question 3211); herders only make herd animals take fright later (Block, question 3213).
     Height and build change play a little (decided by Block, question 3203): reach, eye height, hunger and carrying, on branch `claude/project-thread-hl2tg9` (pull request 568).
-    Next: more face shapes, brow, jaw and nose (chosen by Block, question 3202), picture first.
+    Face shapes (chosen by Block, question 3202): four brows, noses and jaws on the creator, on the same branch.
   - Art: body and clothing surfaces come from `body.py`, the starting-clothes icons from `icons_clothes.py` (Python generators kept outside the repo, like the other art).
     New worn items need a `PlayerModel` builder for their slot (`MODELS`; the smoke test checks every back-wear item has one).
   - Belts (Block, Q41-42, first draft, `Belt`): a cord belt (2 loops, 1.5 kg) and a leather belt (3 loops, 2 kg) go in the belt wear slot; each loop holds one tool (`belt:N` inventory addresses, shown under the body on the Tab screen).

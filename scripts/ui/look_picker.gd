@@ -15,7 +15,8 @@ const SWATCH := Vector2(28, 28)
 
 var _on_body: Callable
 var _on_look: Callable
-var _sel := {"class": 0, "body": 0, "height": 2, "build": 1, "skin": 2, "hair": 2, "style": 0, "beard": 0, "eyes": 0}
+var _sel := {"class": 0, "body": 0, "height": 2, "build": 1, "skin": 2, "hair": 2, "style": 0, "beard": 0, "eyes": 0,
+	"brow": 0, "nose": 0, "jaw": 0}
 var _buttons := {}   # part -> Array of Buttons (not height)
 var _names := {}     # part -> Label with the chosen one's name
 var _height_label: Label
@@ -58,6 +59,10 @@ func setup(on_body: Callable = Callable(), on_look: Callable = Callable()) -> Lo
 	_words("style", "Style", _named(PlayerLook.STYLES, PlayerLook.STYLE_NAMES))
 	_words("beard", "Beard", _named(PlayerLook.BEARDS, PlayerLook.BEARD_NAMES))
 	_swatches("eyes", "Eyes", PlayerLook.EYE_COLOURS)
+	# Face shapes (question 3202).
+	_words("brow", "Brow", _named(PlayerLook.BROWS, PlayerLook.BROW_NAMES))
+	_words("nose", "Nose", _named(PlayerLook.NOSES, PlayerLook.NOSE_NAMES))
+	_words("jaw", "Jaw", _named(PlayerLook.JAWS, PlayerLook.JAW_NAMES))
 	_refresh()
 	return self
 
@@ -190,6 +195,9 @@ func show_look(lk: Dictionary) -> void:
 	_sel["style"] = maxi(0, PlayerLook.STYLES.find(str(lk.get("style", "short"))))
 	_sel["beard"] = maxi(0, PlayerLook.BEARDS.find(str(lk.get("beard", "none"))))
 	_sel["eyes"] = int(lk.get("eyes", 0))
+	_sel["brow"] = maxi(0, PlayerLook.BROWS.find(str(lk.get("brow", "straight"))))
+	_sel["nose"] = maxi(0, PlayerLook.NOSES.find(str(lk.get("nose", "straight"))))
+	_sel["jaw"] = maxi(0, PlayerLook.JAWS.find(str(lk.get("jaw", "average"))))
 	_refresh()
 
 
@@ -219,6 +227,9 @@ func look() -> Dictionary:
 		"style": PlayerLook.STYLES[int(_sel["style"])],
 		"beard": PlayerLook.BEARDS[int(_sel["beard"])],
 		"build": PlayerLook.BUILDS[int(_sel["build"])],
+		"brow": PlayerLook.BROWS[int(_sel["brow"])],
+		"nose": PlayerLook.NOSES[int(_sel["nose"])],
+		"jaw": PlayerLook.JAWS[int(_sel["jaw"])],
 	})
 	out["class"] = str(Classes.ids()[int(_sel["class"])])
 	return out

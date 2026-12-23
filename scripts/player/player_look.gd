@@ -71,8 +71,18 @@ const BUILDS := ["slim", "average", "stocky"]
 const BUILD_NAMES := {"slim": "Slim", "average": "Average", "stocky": "Stocky"}
 const BUILD_WIDTH := {"slim": 0.9, "average": 1.0, "stocky": 1.12}
 
+## Face shapes (Block chose more face shapes next, question 3202): the
+## brow, the nose and the jaw, drawn by PlayerFace.
+const BROWS := ["straight", "heavy", "arched", "thin"]
+const BROW_NAMES := {"straight": "Straight", "heavy": "Heavy", "arched": "Arched", "thin": "Thin"}
+const NOSES := ["straight", "small", "broad", "hooked"]
+const NOSE_NAMES := {"straight": "Straight", "small": "Small", "broad": "Broad", "hooked": "Hooked"}
+const JAWS := ["average", "square", "long", "pointed"]
+const JAW_NAMES := {"average": "Average", "square": "Square", "long": "Long chin", "pointed": "Pointed chin"}
+
 ## What a player looks like before choosing: the old look.
-const DEFAULT := {"skin": 2, "hair": 2, "style": "", "beard": "none", "eyes": 0, "height": 2, "build": "average"}
+const DEFAULT := {"skin": 2, "hair": 2, "style": "", "beard": "none", "eyes": 0, "height": 2, "build": "average",
+	"brow": "straight", "nose": "straight", "jaw": "average"}
 
 const META := "player_look_profile"
 const SECTION := "character"
@@ -93,6 +103,9 @@ static func sanitize(d: Dictionary) -> Dictionary:
 	out["height"] = clampi(int(d.get("height", out["height"])), 0, HEIGHTS.size() - 1)
 	var bu := str(d.get("build", "average"))
 	out["build"] = bu if bu in BUILDS else "average"
+	for part: Array in [["brow", BROWS], ["nose", NOSES], ["jaw", JAWS]]:
+		var v := str(d.get(part[0], (part[1] as Array)[0]))
+		out[part[0]] = v if v in (part[1] as Array) else (part[1] as Array)[0]
 	return out
 
 
@@ -152,8 +165,9 @@ static func eye_look(look: Dictionary) -> Array:
 
 ## A key that changes when anything drawn changes (remote players, the You view).
 static func key(look: Dictionary) -> String:
-	return "%s|%d|%d|%s|%s|%d|%d|%s|%s" % [look.get("body", ""), int(look.get("skin", 0)), int(look.get("hair", 0)),
-		look.get("style", ""), look.get("beard", ""), int(look.get("eyes", 0)), int(look.get("height", 2)), look.get("build", ""), look.get("class", "")]
+	return "%s|%d|%d|%s|%s|%d|%d|%s|%s|%s|%s|%s" % [look.get("body", ""), int(look.get("skin", 0)), int(look.get("hair", 0)),
+		look.get("style", ""), look.get("beard", ""), int(look.get("eyes", 0)), int(look.get("height", 2)), look.get("build", ""), look.get("class", ""),
+		look.get("brow", ""), look.get("nose", ""), look.get("jaw", "")]
 
 
 ## Whether player dict p has chosen its look in this world (then it's locked).
