@@ -155,7 +155,14 @@ func _start_world() -> void:
 			_start_tips()
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	Input.set_mouse_mode(mouse_for_play())
+
+
+## The mouse mode play starts in: captured to look round, but free while the
+## character creator is up, or its buttons can't be clicked (Kyle, 2026-12-23:
+## the creator opened above, then this line captured the mouse again).
+func mouse_for_play() -> Input.MouseMode:
+	return Input.MOUSE_MODE_VISIBLE if CharacterCreator.is_open(self) else Input.MOUSE_MODE_CAPTURED
 
 
 ## The world the start screen chose (SaveSlots.launch): load its save, or save
