@@ -237,6 +237,7 @@ Systems, one file each:
 - [F10 benchmark report](docs/design/benchmark.md): what F10 measures, waiting for loading, the build's commit, game hour and sun, the shadow pass's cost, the animals line in parts, the five slowest frames, co-op's line and parts (`Benchmark`, `FrameTimes`, `BuildInfo`, `CoopBench`).
 - [Falls and sprains](docs/design/falls.md): harm by fall height, load and water, sprained ankles that limp you longer the higher the fall, landings reported to the authority (`FallDamage`, `request_land`).
 - [Farming](docs/design/farming.md): tilling, plots, three soil nutrients and crop rotation (`SoilNutrients`), weeds (`Weeds`), sowing, crop growth, frost, overwintering grains, reaping with the sickle and shattering ears (`Reaping`).
+- [Fens and raised bogs](docs/design/fen-and-bog.md): fens round some basin lakes beyond the first map, bare peat in their hollows, a raised bog of bog moss on the wider ones (`Fens`), first draft on branch `claude/project-thread-0al905`.
 - [Fire](docs/design/fire.md): laying, lighting, fuel, ash, embers, sparks, heat-treating, fire models, food drawn on the spit and stones (`CookViews`).
 - [Floodplains along big rivers](docs/design/floodplain.md): flat valley floors of deep silt beside basin rivers, oxbow ponds, alder carr and meadowsweet, none in the first map (`WorldGenerator.FLOOD_W`, `on_floodplain`).
 - [Footsteps](docs/design/footsteps.md): player footsteps by surface and gait, landings, other players' steps in co-op (`Footsteps`).
@@ -283,6 +284,7 @@ Systems, one file each:
 - [Settlements and trade](docs/design/settlements.md): Stone Age band camps placed by world generation (`SettlementSites`), the bands' records, seasonal goods and goodwill (`Settlements`), people drawn near players walking by the clock (`PeopleViews`), the trade window with its balance bar (`TradePanel`, `request_trade`), copper goods once copper is smelted, the band's fire kept burning while its people are out, smoke over band camps seen from far off (`BandSmoke`), the band on the old bark map, taking a band's pieces as theft and the camp put right.
 - [Shapes, posts and support](docs/design/shapes.md): non-cube block shapes, posts, two-block beds and bedding, generated pieces (`Shapes.stamp_generated`), support and falling.
 - [Shelters, rooms, cellars and smokehouses](docs/design/shelters-cellars-smokehouses.md): room evaluation, shelter classes, insulation, cellars, smokehouses, indoor smoke.
+- [Soft bog ground](docs/design/soft-ground.md): bog ground that slows and tires you and refuses buildings (`SoftGround`), first draft on branch `claude/project-thread-0al905`.
 - [Spinning and weaving cloth](docs/design/spinning-and-weaving.md): drop spindle, thread, the warp-weighted loom, cloth clothing and bags.
 - [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes.
 - [Start screen, main menu and worlds](docs/design/start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.
