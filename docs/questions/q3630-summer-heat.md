@@ -11,6 +11,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Built so far: question 3533 only, with no body heat anywhere.
       Options: (a) both stand: body heat runs hot only in the warm south biomes (scrub, steppe, semi-desert) when they are built, and summer elsewhere only spoils food and dries things; (b) question 3533 replaces question 2503: no body heat anywhere, the south included; (c) question 2503 wins everywhere: body heat runs hot in any hot summer weather too.
       Claude's suggestion, not decided: (a), since the two answers were about different places.
+      **Answered by Block (2026-12-23, on a card): (c), body heat runs hot in any hot summer weather too.** First draft on branch `claude/project-thread-sxj12z` (pull request 652; `docs/design/summer-heat.md`).
 3631. **Should cold weather slow drying?**
       As built, heat above 15 °C speeds drying and cooler air changes nothing, so a winter woodpile seasons as fast as a spring one.
       Options: (a) no, as built: only summer heat changes drying; (b) yes: below about 5 °C drying slows, to about half at freezing.

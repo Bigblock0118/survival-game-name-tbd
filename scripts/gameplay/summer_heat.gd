@@ -80,3 +80,56 @@ static func dry_over_at(where: Dictionary, in_sun: bool, from_h: float, to_h: fl
 	for i in n:
 		sum += dry_mult(from_h + (float(i) + 0.5) * span / float(n), where, in_sun)
 	return sum / float(n)
+
+
+# --- body heat running hot ---------------------------------------------------------
+# Block, 2026-12-23: question 2503 (a), body heat runs hot too, and question
+# 3630 (c), in any hot summer weather. No new meter: the Body meter goes above
+# normal. Numbers in data/survival.json body "hot".
+
+static func hot_cfg() -> Dictionary:
+	return Survival.cfg("body")["hot"]
+
+
+## The heat load on a player's body (°C): the air, plus whatever cools the
+## air you feel (wind, a shelter keeping a hot day out; a fire's warmth
+## doesn't count), plus the sun out in it, plus a share of the worn clothes'
+## warmth, plus work, less wet skin. ctx is Survival.step's.
+static func heat_load_c(v: Dictionary, ctx: Dictionary) -> float:
+	var h := hot_cfg()
+	var wet := float(v.get("wet", 0.0))
+	var act := 0.0 if bool(v.get("asleep", false)) else clampf(float(ctx.get("activity", 0.0)), 0.0, 1.0)
+	var worn: Array = Inventory.starting_clothes() if ctx.get("worn") == null else ctx["worn"]
+	var clothes := -Clothing.comfort_shift(worn, wet)
+	return float(ctx.get("air_c", 10.0)) + minf(0.0, float(ctx.get("warmth_c", 0.0))) + float(ctx.get("sun_c", 0.0)) \
+		+ clothes * float(h["clothes_share"]) + act * float(h["work_c"]) - float(h["wet_cool_c"]) * wet / 100.0
+
+
+## Warm the core above normal under a heat load over from_c, or let a hot
+## core cool back toward normal (faster in water: `chill`, °C an hour).
+## Stores the load as v["heat_c"] for the HUD.
+static func step_body(v: Dictionary, dt: float, load_c: float, chill: float) -> void:
+	var h := hot_cfg()
+	var normal := float(Survival.cfg("body")["normal_c"])
+	var core := float(v["core"])
+	var over := load_c - float(h["from_c"])
+	v["heat_c"] = load_c
+	if over > 0.0 and core >= normal - 0.001:
+		core = minf(float(h["max_c"]), maxf(core, normal) + float(h["heat_per_c_hour"]) * over * dt)
+	elif core > normal:
+		core = maxf(normal, core - (float(h["cool_per_hour"]) + float(h["cool_per_c_hour"]) * maxf(0.0, -over) + chill) * dt)
+	v["core"] = core
+
+
+## The hot stage the body is in, or {} at or below normal.
+static func hot_stage(v: Dictionary) -> Dictionary:
+	var found := {}
+	for st in hot_cfg()["stages"]:
+		if float(v["core"]) > float(st["above"]):
+			found = st
+	return found
+
+
+## Is the body heating up now (the load is over from_c)?
+static func heating(v: Dictionary) -> bool:
+	return float(v.get("heat_c", 0.0)) > float(hot_cfg()["from_c"])

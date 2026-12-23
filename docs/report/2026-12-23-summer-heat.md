@@ -9,4 +9,4 @@ Design: `docs/design/summer-heat.md`. Plan: `docs/roadmap/seasons-and-weather.md
 - Greenware's rain now comes from the new `Weather.wet_share`; before, a windy dry hour could count as negative rain through one minus `dry_share`.
 - No save version change: nothing new is saved.
 - Tests: `tests/smoke_summer_heat.gd` (step `smoke_summer_heat`, after `smoke_winter`).
-- Question 3630 asks Block how this fits his question 2503 (a) answer, body heat running hot in the warm south biomes; nothing of body heat is built.
+- Body heat runs hot (Block, question 2503 (a), widened to any hot summer by question 3630 (c) on a card): a heat load (air, sun out in it, half the clothes' warmth, work, less wet skin; a fire doesn't count) over 30 °C heats the core above 37 °C; Hot, Overheating and Heatstroke stages make you thirstier and slower, and heatstroke costs health and can kill ("heatstroke" death with its own tip); shade, fewer clothes, rest and water cool you; HUD badges "Heating up" and "Cooling down".

@@ -29,6 +29,12 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 				Units.temp(felt_c, 0), Units.temp(need, 0)]])
 	elif core < normal - 0.05:
 		out.append(["Warming up", GOOD, "Warm enough here: your body is warming back toward %s." % Units.temp(normal, 0)])
+	# Body heat running hot (Block, questions 2503 and 3630).
+	if SummerHeat.heating(v):
+		out.append(["Heating up", BAD if not SummerHeat.hot_stage(v).is_empty() else WARN,
+			"The heat on you feels like %s: sun, clothes and work are heating your body. Get into shade, take off heavy clothes, rest or get wet." % Units.temp(float(v["heat_c"]), 0)])
+	elif core > normal + 0.05:
+		out.append(["Cooling down", GOOD, "Cool enough here: your body is cooling back toward %s." % Units.temp(normal, 0)])
 	for k in warmth:
 		var c := float(warmth[k])
 		if c > 0.0:

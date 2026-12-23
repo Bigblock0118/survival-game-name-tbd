@@ -197,6 +197,8 @@ static func recovery_tip(v: Dictionary, meter: String) -> Array:
 	match meter:
 		"Body":
 			if not Survival.temp_stage(v).is_empty():
+				if float(v["core"]) > float(Survival.cfg("body")["normal_c"]):
+					return ["Cool down", "Your body is too hot. Get into shade, take off heavy clothes, rest, drink, and wet yourself or wade into water."]
 				return ["Warm up", "Your body is cold. Get out of water, shelter by a fire and dry off."]
 		"Water":
 			if not Survival.water_stage(v).is_empty():
@@ -224,6 +226,8 @@ static func recovery_tip(v: Dictionary, meter: String) -> Array:
 					blocked.append("very low food")
 				if float(v["core"]) < float(Survival.cfg("body")["shiver_below"]):
 					blocked.append("cold")
+				if not bool(SummerHeat.hot_stage(v).get("heals", true)):
+					blocked.append("overheating")
 				if not Survival.rest_stage(v).is_empty() and not bool(v.get("asleep", false)):
 					blocked.append("exhaustion")
 				if not blocked.is_empty():
@@ -347,7 +351,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 ## What a death's cause reads as after "You died of ".
 static func cause_text(cause: String) -> String:
 	return {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
-		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall"}.get(cause, cause)
+		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall", "heatstroke": "heatstroke"}.get(cause, cause)
 
 
 static func hotbar_addrs(inv: Dictionary) -> Array:

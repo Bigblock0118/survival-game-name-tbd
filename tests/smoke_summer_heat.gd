@@ -102,7 +102,7 @@ static func run(t, site: Vector3i) -> void:
 	sunny["sun_c"] = s_sun
 	Survival.step(v2, 0.5, sunny)
 	t.check(float(v2["wet"]) < float(v1["wet"]), "a wet player dries faster out in the summer sun (%.0f vs %.0f)" % [float(v2["wet"]), float(v1["wet"])])
-	t.check(is_equal_approx(float(v2["core"]), float(v1["core"])), "the sun's heat doesn't change body warmth (no heat meter)")
+	t.check(is_equal_approx(float(v2["core"]), float(v1["core"])), "half an hour resting in mild sun at 18 degrees doesn't heat the body")
 
 	# --- food lying out in the sun spoils faster in summer -------------------------------
 	var top := spot
@@ -114,6 +114,79 @@ static func run(t, site: Vector3i) -> void:
 	var open_sky := a.world.ground_height_at(top.x, top.z, 64.0) <= top.y + 0.3
 	t.check(not open_sky or Spoilage.frac(meat) > shade_gain * 1.2, "meat left in the summer noon sun spoils faster than in the air's warmth alone (%.4f vs %.4f)" % [Spoilage.frac(meat), shade_gain])
 
+	_body_heat(t, s_sun)
+
 	Climate.set_fixed(true)
 	a.clock.hours = saved_h
 	a.survival_frozen = false
+
+
+## Body heat running hot (Block, questions 2503 (a) and 3630 (c)).
+static func _body_heat(t, sun: float) -> void:
+	var normal := float(Survival.cfg("body")["normal_c"])
+	var h := SummerHeat.hot_cfg()
+	var cool := {"air_c": 15.0, "warmth_c": 0.0, "activity": 1.0, "worn": []}
+	var v0 := Survival.new_vitals()
+	for i in 60:
+		Survival.step(v0, Survival.STEP_HOURS, cool)
+	t.check(is_equal_approx(float(v0["core"]), normal), "working on a mild day keeps the body at normal (%s)" % Units.temp(float(v0["core"]), 1))
+
+	var hot := {"air_c": 27.0, "warmth_c": 0.0, "activity": 0.0, "worn": [], "sun_c": sun}
+	var v := Survival.new_vitals()
+	var drain0 := Survival.new_vitals()
+	for i in 120:
+		Survival.step(v, Survival.STEP_HOURS, hot)
+		Survival.step(drain0, Survival.STEP_HOURS, {"air_c": 20.0, "warmth_c": 0.0, "activity": 0.0, "worn": []})
+	t.check(float(v["core"]) > normal + 0.5, "two hours out in the hot summer sun heat the body up (%s)" % Units.temp(float(v["core"]), 1))
+	t.check(Survival.temp_name(v) != str(Survival.cfg("body")["normal_name"]), "the Body meter names it (%s)" % Survival.temp_name(v))
+	t.check(float(v["water"]) < float(drain0["water"]), "a hot body gets thirsty faster (%.1f vs %.1f)" % [float(v["water"]), float(drain0["water"])])
+	t.check(SummerHeat.heating(v), "the HUD can tell the body is heating up")
+
+	var work := hot.duplicate()
+	work["activity"] = 1.0
+	var vw := Survival.new_vitals()
+	for i in 120:
+		Survival.step(vw, Survival.STEP_HOURS, work)
+	t.check(float(vw["core"]) > float(v["core"]), "work in the heat heats you faster than resting (%s vs %s)" % [Units.temp(float(vw["core"]), 1), Units.temp(float(v["core"]), 1)])
+
+	var shade := hot.duplicate()
+	shade["sun_c"] = 0.0
+	var vs := v.duplicate(true)
+	for i in 120:
+		Survival.step(vs, Survival.STEP_HOURS, shade)
+	t.check(float(vs["core"]) < float(v["core"]), "resting in the shade cools a hot body back down (%s)" % Units.temp(float(vs["core"]), 1))
+
+	var swim := hot.duplicate()
+	swim["water_depth_m"] = 1.5
+	var vd := v.duplicate(true)
+	var vsh := v.duplicate(true)
+	for i in 30:
+		Survival.step(vd, Survival.STEP_HOURS, swim)
+		Survival.step(vsh, Survival.STEP_HOURS, shade)
+	t.check(float(vd["core"]) < float(vsh["core"]), "a swim cools you faster than shade alone (%s vs %s)" % [Units.temp(float(vd["core"]), 1), Units.temp(float(vsh["core"]), 1)])
+
+	var cloak := [Quality.make_stack("fur_cloak", 1)] if not GameData.item("fur_cloak").is_empty() else []
+	if not cloak.is_empty():
+		var dressed := hot.duplicate()
+		dressed["worn"] = cloak
+		t.check(SummerHeat.heat_load_c(Survival.new_vitals(), dressed) > SummerHeat.heat_load_c(Survival.new_vitals(), hot), "a fur cloak adds to the heat on you in summer")
+	var wet := Survival.new_vitals()
+	wet["wet"] = 80.0
+	t.check(SummerHeat.heat_load_c(wet, hot) < SummerHeat.heat_load_c(Survival.new_vitals(), hot), "wet skin takes heat off")
+	var fire := hot.duplicate()
+	fire["warmth_c"] = 15.0
+	t.check(is_equal_approx(SummerHeat.heat_load_c(Survival.new_vitals(), fire), SummerHeat.heat_load_c(Survival.new_vitals(), hot)), "a fire's warmth doesn't count in the heat load")
+
+	var vh := Survival.new_vitals()
+	vh["core"] = float(h["heatstroke_c"]) + 0.5
+	var health0 := Survival.health(vh)
+	Survival.step(vh, 0.5, hot)
+	t.check(Survival.health(vh) < health0, "heatstroke costs health (%.1f to %.1f)" % [health0, Survival.health(vh)])
+	t.check(not Survival.can_sprint(vh) and Survival.speed_mult(vh) < 1.0, "heatstroke slows you and stops sprinting")
+	vh["health"] = 0.5
+	var died := ""
+	for ev in Survival.step(vh, 0.5, hot):
+		if ev["kind"] == "death":
+			died = str(ev["cause"])
+	t.check(died == "heatstroke", "dying of it is heatstroke (%s)" % died)
+	t.check(float(vh["core"]) <= float(h["max_c"]), "the body never heats past its cap")
