@@ -1657,6 +1657,13 @@ func _column_data(i: int) -> void:
 					var st := smoothstep(0.0, Basins.SEA_COAST, sdist)
 					var sfl := Basins.SEA_LEVEL + 1.0 - BANK_DIP * (1.0 - smoothstep(0.0, BANK_TAPER, sdist))
 					fh = maxf(maxf(lerpf(sfl, fh, st * st), sfl), keep)
+				# An island's ground is its own, whatever the sea bed under
+				# it: it climbs from its beach to its top (Basins.isle_rise).
+				if sdist >= 0.0:
+					var rise := Basins.isle_rise(seas, x + 0.5, z + 0.5)
+					if rise >= 0.0:
+						fh = maxf(Basins.SEA_LEVEL + 1.0 - BANK_DIP * (1.0 - smoothstep(0.0, BANK_TAPER, sdist)), Basins.SEA_LEVEL + 1.0 + rise)
+				if sdist < Basins.SEA_COAST:
 					if sdist < 0.0:
 						var sdeep := lerpf(1.0, SEA_DEEP, smoothstep(0.0, SEA_SHELF, -sdist))
 						if -sdist > SEA_HOLE_FROM:

@@ -69,6 +69,16 @@ const SEA_CUT := 0.74            # how rare sea basins are (see is_sea)
 const SEA_FREE := 1              # no sea within this many basins of the start basin
 const SEA_NEAR := 2              # one basin this many from the start is always sea
 const SEA_IN := 80.0             # a river ends this far out from the shore
+# Islands (asked for by Kyle, 2026-12-23: "add islands", so boats have a
+# reason later): most sea basins hold one to three, out in the open sea.
+const ISLE_R_LO := 40.0          # an island's radius, before its own bays
+const ISLE_R_HI := 200.0
+const ISLE_WOBBLE := 0.35        # its bays and points move its shore by this share of its radius
+const ISLE_SHORE := 120.0        # its shore keeps at least this far out from the mainland's
+const ISLE_BLEND := 40.0         # how smoothly two islands, or an island and the sea, join
+const ISLE_PEAK_LO := 3.0        # an island's top stands this many metres over the sea
+const ISLE_PEAK_HI := 16.0
+const ISLE_STEEP := 0.12         # and never more than this share of its radius
 const MOUTH_M := 120.0           # a river widens over this far before it ends in the sea
 const MOUTH_WIDE := 2.5          # to this many times its width
 const SIDES4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
@@ -119,7 +129,8 @@ static func _near_sea(s: int) -> Vector2i:
 
 ## The sheets of sea that can reach rect (a chunk column) or lie within
 ## `reach` of it: Vector4(x, z, radius, 0) for each sea basin near and each
-## strait between two side by side. Empty far from every sea. Static: a
+## strait between two side by side, and Vector4(x, z, radius, peak) for each
+## island near (`islands_of`; peak above 0 marks an island). Empty far from every sea. Static: a
 ## worker works these out once per chunk column, for `sea_dist`.
 static func seas_for(rect: Rect2, s: int, reach := SEA_COAST) -> PackedVector4Array:
 	var out := PackedVector4Array()
@@ -135,6 +146,9 @@ static func seas_for(rect: Rect2, s: int, reach := SEA_COAST) -> PackedVector4Ar
 			var c := Vector2(l.x, l.y)
 			if mid.distance_to(c) < l.z + far:
 				out.append(Vector4(l.x, l.y, l.z, 0.0))
+				for isle in islands_of(b, s):
+					if mid.distance_to(Vector2(isle.x, isle.y)) < isle.z * (1.0 + ISLE_WOBBLE) + far:
+						out.append(isle)
 			for d in [Vector2i(1, 0), Vector2i(0, 1)]:
 				var nb: Vector2i = b + d
 				if absi(nb.x - b0.x) > 1 or absi(nb.y - b0.y) > 1 or not is_sea(nb, s):
@@ -148,12 +162,17 @@ static func seas_for(rect: Rect2, s: int, reach := SEA_COAST) -> PackedVector4Ar
 
 ## Metres from (x, z) to the sea's shore, below 0 out at sea, from the
 ## sheets `seas_for` gave (INF with none). The shore winds in bays and
-## headlands (a wobble from the place and the seed alone). Static.
-static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int) -> float:
+## headlands (a wobble from the place and the seed alone); islands rise out
+## of it unless with_isles is false (the mainland's shore alone). Static.
+static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int, with_isles := true) -> float:
 	if seas.is_empty():
 		return INF
 	var best := INF
+	var isles := false
 	for c in seas:
+		if c.w > 0.0:
+			isles = true
+			continue
 		var d := Vector2(x, z).distance_to(Vector2(c.x, c.y)) - c.z
 		if best == INF:
 			best = d
@@ -165,12 +184,77 @@ static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int) -> fl
 	var p2 := float((s / 7) % 628) * 0.01
 	var wob := 0.5 * sin(x * 0.0073 + 2.0 * sin(z * 0.0031 + p1)) + 0.36 * sin(z * 0.0091 + 2.0 * sin(x * 0.0043 + p2)) \
 		+ 0.14 * sin((x + z) * 0.027 + p1 + p2)
-	return best + wob * SEA_WOBBLE
+	best += wob * SEA_WOBBLE
+	if not isles or not with_isles:
+		return best
+	# Islands: land rising out of the sea, joined to it by a smooth maximum.
+	for c in seas:
+		if c.w <= 0.0:
+			continue
+		var d := isle_inside(c, x, z)
+		var h := clampf(0.5 + 0.5 * (d - best) / ISLE_BLEND, 0.0, 1.0)
+		best = lerpf(best, d, h) + ISLE_BLEND * h * (1.0 - h)
+	return best
+
+
+## The islands of sea basin b: Vector4(x, z, radius, peak) each, from the
+## seed alone. None, one, two or three, set well inside the basin's sheet of
+## sea, so each shore stays ISLE_SHORE out from the mainland's (the shore's
+## bays never take it nearer than its sheet less SEA_WOBBLE). Static.
+static func islands_of(b: Vector2i, s: int) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	if not is_sea(b, s):
+		return out
+	var l := lake(b, s)
+	var hn := WorldGenerator.hash3(b.x, SALT + 70, b.y, s)
+	var n := 0 if hn < 0.2 else (1 if hn < 0.55 else (2 if hn < 0.85 else 3))
+	for i in n:
+		var h1 := WorldGenerator.hash3(b.x, SALT + 71 + i * 4, b.y, s)
+		var h2 := WorldGenerator.hash3(b.x, SALT + 72 + i * 4, b.y, s)
+		var h3 := WorldGenerator.hash3(b.x, SALT + 73 + i * 4, b.y, s)
+		var h4 := WorldGenerator.hash3(b.x, SALT + 74 + i * 4, b.y, s)
+		var r := lerpf(ISLE_R_LO, ISLE_R_HI, h1 * h1)
+		var room := l.z - SEA_WOBBLE - r * (1.0 + ISLE_WOBBLE) - ISLE_SHORE
+		if room <= 0.0:
+			continue
+		var a := h2 * TAU
+		var d := sqrt(h3) * room
+		var peak := minf(lerpf(ISLE_PEAK_LO, ISLE_PEAK_HI, h4), maxf(ISLE_PEAK_LO, r * ISLE_STEEP))
+		out.append(Vector4(l.x + cos(a) * d, l.y + sin(a) * d, r, peak))
+	return out
+
+
+## Metres inside island c's shore at (x, z), below 0 out at sea: its radius
+## less the distance to its middle, with bays and points round it. Static.
+static func isle_inside(c: Vector4, x: float, z: float) -> float:
+	var dx := x - c.x
+	var dz := z - c.y
+	var th := atan2(dz, dx)
+	var p := fmod(absf(c.x) * 0.37 + absf(c.y) * 0.11, TAU)
+	var wob := 0.45 * sin(3.0 * th + p) + 0.3 * sin(5.0 * th + 2.0 * p) + 0.25 * sin(x * 0.043 + 1.7 * sin(z * 0.031 + p))
+	return c.z * (1.0 + ISLE_WOBBLE * wob) - sqrt(dx * dx + dz * dz)
+
+
+## How far an island's ground rises over the sea at (x, z), from the islands
+## in seas (`seas_for`); below 0 off every island. It climbs from its shore to
+## the island's peak, lumpy, never steeper than its size allows. Static.
+static func isle_rise(seas: PackedVector4Array, x: float, z: float) -> float:
+	var top := -1.0
+	for c in seas:
+		if c.w <= 0.0:
+			continue
+		var d := isle_inside(c, x, z)
+		if d <= 0.0:
+			continue
+		var t := smoothstep(0.0, c.z * 0.85, d)
+		var lump := 0.75 + 0.25 * sin(x * 0.067 + 2.0 * sin(z * 0.051)) + 0.15 * sin(z * 0.11 + x * 0.023)
+		top = maxf(top, c.w * t * lump)
+	return top
 
 
 ## `sea_dist` for one place (main thread, layouts and tests).
-static func sea_dist_at(x: float, z: float, s: int) -> float:
-	return sea_dist(seas_for(Rect2(x, z, 0.0, 0.0), s), x, z, s)
+static func sea_dist_at(x: float, z: float, s: int, with_isles := true) -> float:
+	return sea_dist(seas_for(Rect2(x, z, 0.0, 0.0), s), x, z, s, with_isles)
 
 
 ## The lake of basin b: Vector4(x, z, radius, cone height at its centre).

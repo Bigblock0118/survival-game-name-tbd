@@ -46,5 +46,12 @@ When a branch changes this system, it updates this file in the same pull request
   Still read from the blocks, as at high water: traps and weirs, items floating, footstep sounds, the map (question 2457).
   Off in a fixed climate (tests).
   The tide runs up a river's last reach (Kyle's report, 2026-12-23: at low water the river stood a step above the sea and ended in a wall of bed blocks at the shore line): fresh water at the sea's level within `Sea.TIDE_REACH` (120 m) of the shore takes a share of the tide, all of it at the shore line and none at the reach's end (`Sea.tide_share`), in the flow map's alpha (192 to 255, `Sea.tide_alpha`) for the shader and in `Sea.surface_shift`.
+- **Islands** (asked for by Kyle, 2026-12-23: "add islands", so boats have a reason later; first draft, questions 3510 to 3513 open).
+  Most sea basins hold one to three islands (`Basins.islands_of`, from the seed alone): each 40 to 200 m round its middle (`ISLE_R_LO`, `ISLE_R_HI`), with bays and points (`isle_inside`, `ISLE_WOBBLE`), set well inside its basin's sheet so its shore keeps at least `ISLE_SHORE` (120 m) out from the mainland's.
+  `seas_for` lists them beside the sheets as Vector4(x, z, radius, peak), the peak above 0 marking an island, and `sea_dist` joins them to the sea with a smooth maximum, so everything that asks where the sea is (the generator, `Sea.at`, ice, tides, the flow map) sees the island as land.
+  The generator gives an island's ground its own height, whatever the sea bed under it: a beach climbing to a lumpy top 3 to 16 m over the sea (`Basins.isle_rise`, `ISLE_PEAK_LO`, `ISLE_PEAK_HI`, never steeper than `ISLE_STEEP` of its radius); the sea round it shelves and deepens as off any shore.
+  Trees and plants are placed as on the mainland round it; islands have no rivers, ponds or springs.
+  The F6 panel's "To the nearest island" lands on the nearest island's beach (`Sea.nearest_island`); "To the nearest sea shore" keeps to the mainland (`sea_dist` with `with_isles` false).
+  What makes an island worth the trip (Kyle, question 3510): seabird colonies first, then untouched game and old sites; not built yet.
 - **Not built:** sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
-- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52.
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52 (islands: 68).
