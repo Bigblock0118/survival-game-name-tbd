@@ -1088,9 +1088,11 @@ func warmth_c(pid: int) -> float:
 ## Air temperature now; with a player id, at that player's latitude.
 func air_c(pid := 0) -> float:
 	var lat := 0.0
+	var cool := 0.0
 	if players.has(pid):
 		lat = Climate.latitude_at(world, players[pid]["pos"])
-	return Survival.air_c(clock.hours, lat)
+		cool = Climate.cool_at(world, players[pid]["pos"])   # colder up high (question 3225)
+	return Survival.air_c(clock.hours, lat, cool)
 
 
 ## Air plus warmth sources: what the player's body feels now.

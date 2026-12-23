@@ -26,8 +26,8 @@ static func cfg(section: String) -> Dictionary:
 ## Air temperature (degrees C) at a game time: the season, the time of day
 ## and the weather (Climate; world generation phase 2). `lat` is degrees
 ## north of the start band (Climate.latitude_at).
-static func air_c(hours: float, lat := 0.0) -> float:
-	return Climate.air_c(hours, lat)
+static func air_c(hours: float, lat := 0.0, cool := 0.0) -> float:
+	return Climate.air_c(hours, lat, cool)
 
 
 # --- state -----------------------------------------------------------------------
