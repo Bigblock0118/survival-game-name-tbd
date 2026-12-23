@@ -151,13 +151,15 @@ static func lay(a: GameAuthority, pid: int, addr: String, item: String, target: 
 	var at: Vector3i = pl["block"]
 	var ns := int(pl["state"])
 	var key := SOD_KEY if rc.has("over") else Shapes.DATA_KEY
+	if at == b:
+		if not _swap(a, b, ns):
+			return a._fail(pid, Shapes.WRITE_REFUSAL)
+	else:
+		if not Shapes.can_write(world, [[at, ns]]) or not world.set_block(at.x, at.y, at.z, ns):
+			return a._fail(pid, Shapes.WRITE_REFUSAL)
+		world.redraw_above_sides(at)
 	var used := Inventory.remove(a.inventory(pid), addr, int(rc.get("per_block", 1)))
 	a.inventory_changed.emit(pid)
-	if at == b:
-		_swap(a, b, ns)
-	else:
-		world.set_block(at.x, at.y, at.z, ns)
-		world.redraw_above_sides(at)
 	world.set_block_data(at, key, used, a.clock.hours)
 	return {"ok": true, "action": "place", "block": at, "position": Vector3(at) + Vector3(0.5, 0.5, 0.5), "shape": ns, "roof": str(rc["roof"])}
 
@@ -379,17 +381,20 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 			world.set_block_data(b, LAYERS_KEY, layers, a.clock.hours)
 	elif tn.begins_with("sod_") and not sod.is_empty():
 		got.append(sod[0])
-		_swap(a, b, _restyle(s, "bark"), [SOD_KEY])
+		if not _swap(a, b, _restyle(s, "bark"), [SOD_KEY]):
+			return a._fail(pid, Shapes.WRITE_REFUSAL)
 	else:
 		var cov := world.get_block_data(b, Shapes.DATA_KEY)
 		if not cov.is_empty():
 			got.append(cov[0])
 		if tn.ends_with("_cap"):
-			_swap(a, b, BlockRegistry.state_of("beam", {"axis": BlockRegistry.property(s, "axis"), "level": BlockRegistry.property(s, "level")}), [Shapes.DATA_KEY, SOD_KEY, LAYERS_KEY])
+			if not _swap(a, b, BlockRegistry.state_of("beam", {"axis": BlockRegistry.property(s, "axis"), "level": BlockRegistry.property(s, "level")}), [Shapes.DATA_KEY, SOD_KEY, LAYERS_KEY]):
+				return a._fail(pid, Shapes.WRITE_REFUSAL)
 		elif BlockRegistry.property(s, "frame") == "rafter":
 			var g := _geometry(s, "")
 			g.erase("frame")
-			_swap(a, b, BlockRegistry.state_of("rafter", g), [Shapes.DATA_KEY, SOD_KEY, LAYERS_KEY])
+			if not _swap(a, b, BlockRegistry.state_of("rafter", g), [Shapes.DATA_KEY, SOD_KEY, LAYERS_KEY]):
+				return a._fail(pid, Shapes.WRITE_REFUSAL)
 		else:
 			Shapes._remove_one(a, b)
 	var res := {"ok": true, "action": "take_down", "block": b, "material": s, "completed": true}
@@ -692,7 +697,7 @@ static func _restyle(s: int, roof: String) -> int:
 
 ## Change block b's state, keeping its per-block data (its beam id and
 ## coverings) except the keys in `drop`.
-static func _swap(a: GameAuthority, b: Vector3i, ns: int, drop: Array = []) -> void:
+static func _swap(a: GameAuthority, b: Vector3i, ns: int, drop: Array = []) -> bool:
 	var keep := {}
 	for k in [Beams.DATA_KEY, Shapes.DATA_KEY, SOD_KEY, LAYERS_KEY]:
 		if drop.has(k):
@@ -700,9 +705,11 @@ static func _swap(a: GameAuthority, b: Vector3i, ns: int, drop: Array = []) -> v
 		var v := a.world.get_block_data(b, k)
 		if not v.is_empty():
 			keep[k] = v
-	a.world.set_block(b.x, b.y, b.z, ns)
+	if not Shapes.can_write(a.world, [[b, ns]]) or not a.world.set_block(b.x, b.y, b.z, ns):
+		return false
 	a.world.redraw_above_sides(b)
 	for k in keep:
 		a.world.set_block_data(b, k, keep[k][0], float(keep[k][1]))
 	for ci in VoxelDefs.MICRO_CELLS:
 		a.disturb(b * 2 + VoxelDefs.cell_coords(ci))
+	return true

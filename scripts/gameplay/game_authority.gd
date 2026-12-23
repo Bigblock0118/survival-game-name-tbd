@@ -833,7 +833,10 @@ func _pickup(pid: int, id: int, e: Dictionary, most := -1) -> Dictionary:
 # --------------------------------------------------------------------------
 
 ## Move units between slots (merge, move into an empty slot, or swap).
-func request_move(pid: int, from: String, to: String, count := -1) -> Dictionary:
+func request_move(pid: int, from: String, to: String, count := -1, selection := {}) -> Dictionary:
+	var refusal := Storage.move_refusal(self, pid, from, to, selection)
+	if not refusal.is_empty():
+		return _fail(pid, refusal)
 	var took := Storage.peek_take(self, pid, from, to)
 	var why := Inventory.move(Storage.view(self, pid), from, to, count)
 	if why != "":
@@ -930,7 +933,10 @@ func request_map_unsign(pid: int, addr: String, idx: int) -> Dictionary:
 
 
 ## Shift-click: send a stack between the hotbar and the basket.
-func request_quick_move(pid: int, addr: String) -> Dictionary:
+func request_quick_move(pid: int, addr: String, selection := {}) -> Dictionary:
+	var refusal := Storage.move_refusal(self, pid, addr, "", selection)
+	if not refusal.is_empty():
+		return _fail(pid, refusal)
 	var v := Storage.view(self, pid)
 	var took := Storage.peek_take(self, pid, addr, "")
 	var why := Inventory.quick_move(v, addr)

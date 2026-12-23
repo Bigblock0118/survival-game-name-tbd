@@ -87,6 +87,7 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 ## Not built yet
 
 - Daubed walls and log walls are drawn from their block shapes; `BuildingJoins` doesn't stretch them to posts or fill under roofs as it does wattle and bark panels.
+- First draft on branch `codex/building-recovery` (pull request 619): checked block writes before using building stock, a whole-run palette check for multi-block shapes and beams, and refusal of a roof removal when its underlying frame cannot be restored.
 - No drying time for daub or cob, no weathering of bough roofs.
 
 ## Data checks

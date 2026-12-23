@@ -25,6 +25,7 @@ static func run(t, site: Vector3i) -> void:
 	_rammer(t, a, w, site)
 	_dry_stone(t, a, w, site)
 	_gravel_and_cob(t, a, w, site)
+	_palette_refusals(t, a, w, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
 	a.survival_frozen = false
@@ -429,3 +430,55 @@ static func _gravel_and_cob(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) 
 	for y in range(ob.y, ob.y + 3):
 		w.set_block(ob.x, y, ob.z, VoxelDefs.AIR)
 	t._clear_inv()
+
+## A live full palette (not simply unused historical entries) is the
+## actual world-write failure. Use a temporary chunk to keep the fixture
+## away from the rest of the generated test site.
+static func _full_palette(cc: Vector3i, b: Vector3i, existing: int, excluded: Array) -> ChunkData:
+	var ch := ChunkData.new(cc)
+	var i := (b.x & 15) + (b.z & 15) * 16 + (b.y & 15) * 256
+	ch.set_state(i, existing)
+	var cell := 0
+	for state in BlockRegistry.count():
+		if state == ChunkData.SUBDIV or excluded.has(state) or ch.palette.has(state):
+			continue
+		ch.set_state(cell, state)
+		cell += 1
+		if ch.palette.size() == ChunkData.SUBDIV:
+			break
+	return ch
+
+
+static func _palette_refusals(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
+	t._clear_inv()
+	t.tick(5000)
+	var cc := Vector3i(site.x >> 4, site.y >> 4, site.z >> 4)
+	var b := cc * 16 + Vector3i(8, 8, 8)
+	var old := w.chunk_at(cc)
+	var raf := BlockRegistry.state_of("rafter", {"facing": "north", "pitch": "1_1", "part": "low"})
+	var roof := BlockRegistry.state_of("bough_roof", Roofs._geometry(raf, "rafter"))
+	var on := {"kind": "voxel", "micro": b * 2, "normal": Vector3i.UP}
+	t._stand(Vector3(b.x + 0.5, b.y, b.z + 2.5))
+	a.give(1, "boughs", 6)
+	var full := _full_palette(cc, b, raf, [roof])
+	w.chunks[cc] = full
+	t.check(full.palette.size() == ChunkData.SUBDIV and not full.palette.has(roof), "building refusal: full live palette excludes the roof state")
+	t.check(Roofs.plan_lay(a, 1, "boughs", on, t._addr_of("boughs")).get("ok", false), "building refusal: roof otherwise has a valid placement")
+	var res := Roofs.lay(a, 1, t._addr_of("boughs"), "boughs", on)
+	t.check(not res.get("ok", true) and t._have("boughs") == 6 and w.get_block(b.x, b.y, b.z) == raf
+		and w.get_block_data(b, Shapes.DATA_KEY).is_empty(), "building refusal: failed roof placement pays nothing and records no covering")
+	# Removing an occupied palette entry makes an otherwise valid write possible.
+	full.set_state(0, VoxelDefs.AIR)
+	t.check(Shapes.can_write(w, [[b, roof]]), "building refusal: unused palette entries can still make room")
+	w.chunks[cc] = old
+	t.tick(5000)
+	t._clear_inv()
+	full = _full_palette(cc, b, roof, [raf])
+	w.chunks[cc] = full
+	var covering := Quality.make_stack("boughs", 6)
+	w.set_block_data(b, Shapes.DATA_KEY, covering, a.clock.hours)
+	t.check(not full.palette.has(raf), "building refusal: the underlying rafter state is absent")
+	res = Roofs.take_down(a, 1, b * 2)
+	t.check(not res.get("ok", true) and t._have("boughs") == 0 and w.get_block(b.x, b.y, b.z) == roof
+		and w.get_block_data(b, Shapes.DATA_KEY)[0] == covering, "building refusal: failed dismantling preserves the roof and does not duplicate its covering")
+	w.chunks[cc] = old

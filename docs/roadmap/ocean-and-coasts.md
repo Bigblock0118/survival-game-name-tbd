@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`.
 Record decisions, status and partly built work for this part of the plan here.
 
 Kyle asked (2026-12-23): "can we work on a big project to make the lakes lead to the ocean", then "rivers lead to the ocean I mean".
-Stage 1 and the tides are first drafts on main (pull request 519); questions 2451, 2453, 2454 and 2457 in `docs/questions/q2450-ocean-and-coasts.md` are open.
+Stage 1 and the tides are first drafts on main (pull request 519); the questions in `docs/questions/q2450-ocean-and-coasts.md` are answered.
 Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 ## Where the game stands (main, 2026-12-23)
@@ -19,7 +19,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 - **Rivers lead to the ocean (asked for by Kyle, 2026-12-23):** following a river downstream should end at the sea, so the water system joins up.
 - **Most lakes drain, a few stay closed (Kyle's view, 2026-12-23: "most drain"):** most chains of lakes run on to the sea, and a few lakes far inland stay closed.
-  This changes Block's answer to question 640 (keep closed lakes, about a third of them), so it is open question 2451 with both views until Block agrees; until then the recorded decision stands.
+  Block agreed (question 2451, 2026-12-23), replacing his answer to question 640 (keep closed lakes, about a third of them); not built yet.
 
 - **Where the sea lies (decided by Kyle, 2026-12-23, question 2450):** seas and bays placed by the seed, so each world has its own coastline.
 - **The sea's first stage (decided by Kyle, 2026-12-23, question 2452):** a coast with beaches, river mouths that widen into the sea, and salt water that can't be drunk and boils down to salt.
@@ -30,7 +30,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - **Deeps (asked for by Kyle, 2026-12-23):** the sea is deeper in some spots, up to 12 m (the most the world's floor allows with the sea at level 14).
 - **Tides (decided by Kyle, 2026-12-23, question 2505):** the sea is one surface that rises and falls on the game clock, tied to the moon's cycle as in real life.
   Range (decided by Kyle, 2026-12-23): about 1 m at full and new moon, half that at half moon, twice a day; Block agreed to tides as passed on by Kyle. First draft on main (pull request 519): the surface drawn and what swimming, wading and breath read follow the tide; the rest still reads the sea at high water (question 2457).
-  Kyle (2026-12-23, after trying it): sea animals must not stay on the bared flats, and seaweed the tide leaves lies down, like real life; first draft on branch `claude/project-thread-s8p6ip` (pull request 547), with aiming following the tide and no water drawn on the dry flats (`docs/design/sea-life.md`, "At low water").
+  Kyle (2026-12-23, after trying it): sea animals must not stay on the bared flats, and seaweed the tide leaves lies down, like real life (Kyle then asked that it droop rather than tip over, and said of the droop "looks way better"); first draft on main (pull request 547), with aiming following the tide and no water drawn on the dry flats (`docs/design/sea-life.md`, "At low water").
   Block's recommendation there was no tides and he had not answered; how and when it is built is open question 2456.
 
 ## Stages
@@ -38,14 +38,14 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 1. **A sea and a coast, river mouths and salt water: first draft on main (pull request 519).**
    Sea basins placed by the seed, the land coming down to a beach, lakes beside the sea spilling into it, rivers widening into it, sea water too salty to drink and boiling down to salt.
    How it works is in `docs/design/sea.md`; what was built and measured is in `docs/report/2026-12-23-the-sea.md`.
-   Its numbers are drafts with open questions: how common and how near (2453), how salty (2454).
-2. **More lakes drain (needs question 2451).** The drainage potential falls toward the coast, so most chains end in the sea.
+   Its numbers are drafts: how common and how near is kept until a playtest (Block, question 2453, 2026-12-23), and sea water stays weaker brine (Block, question 2454, 2026-12-23).
+2. **More lakes drain (decided by Block and Kyle, question 2451; not built yet).** The drainage potential falls toward the coast, so most chains end in the sea.
 3. **Tides (Kyle, question 2505; question 2456).**
-4. **Sea life (asked for by Kyle, 2026-12-23): first draft on branch `claude/project-thread-s8p6ip`, built on stage 1.**
+4. **Sea life (asked for by Kyle, 2026-12-23): first draft on main (pull request 547), built on stage 1.**
    Kyle asked for sea fish, crabs and lobsters, edible seaweed, plants that aren't food, and fish that school swimming in schools, and chose the recommended list ("all recommended"): cod, herring in schools, flounder, shore crabs, edible crab and lobster, dulse, sea lettuce and kelp, with eelgrass and bladderwrack as the plants that aren't food.
    How it works is in `docs/design/sea-life.md`; open questions 3040 to 3043 in `docs/questions/q3040-sea-life.md` (how common, a creel of its own, mackerel, seals and shellfish beds left to Block's shore biomes).
-   Kyle looked at the first pictures (2026-12-23): "sea life looks good", asked for more work on the crabs and for growth stages on the sea plants ("we should add dif stages to the sea plant life"); both built.
-   Next step: Kyle looks at the new crab and stage pictures, then a draft pull request for Block.
+   Kyle looked at the first pictures (2026-12-23): "sea life looks good", asked for more work on the crabs and for growth stages on the sea plants ("we should add dif stages to the sea plant life"); both built, and Kyle OK'd them ("that is way better for the crabs").
+   Kyle tried it in the game on his graphics card (2026-12-23) and the low-tide fixes followed; next: questions 3040 to 3043.
 5. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
@@ -58,4 +58,6 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 - Stage 1 and the tides are first drafts on main (pull request 519): the smoke test passes, and Kyle saw the sea and the tide on his graphics card (2026-12-23: the sea is water, "the tide looked good").
   Next step: a look at the coast in the game on Kyle's PC, then Block's review.
-- Open: questions 2451 (needs Block), 2453, 2454 and 2456.
+- Where a mountain range meets the sea it comes down to the shore as sea cliffs, as merged (decided by Block, question 2458, 2026-12-23).
+- Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
+- Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.
