@@ -452,6 +452,7 @@ func _steps() -> Array:
 		["smoke_antler_working", func() -> void: load("res://tests/smoke_antler_working.gd").run(self, _find_flat_site(335, 160))],
 		["smoke_smelting", func() -> void: load("res://tests/smoke_smelting.gd").run(self, _find_flat_site(340, 170))],
 		["smoke_copper_tools", func() -> void: load("res://tests/smoke_copper_tools.gd").run(self, _find_flat_site(350, 190))],
+		["smoke_tin_smelting", func() -> void: load("res://tests/smoke_tin_smelting.gd").run(self, _find_flat_site(350, 190))],
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
 		["smoke_material_advice", func() -> void: load("res://tests/smoke_material_advice.gd").run(self)],
