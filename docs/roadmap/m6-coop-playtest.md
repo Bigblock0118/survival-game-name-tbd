@@ -47,7 +47,7 @@ His order: connection and player ids, the request bridge, remote player models, 
     Field guide page "Emotes" under "Playing together", F1 help line.
     Preview shown to Block: `previews/emotes/` in the project files.
     Open questions 560-562.
-  - **Text chat (asked for by Block, 2026-12-23: "we need in game text chat"; first draft on branch `claude/project-thread-q7y29b` (pull request PRNUM)):** T opens a chat line at the bottom left (decided by Block, question 3230); Enter sends to every player in the world (question 3232) and Esc closes it.
+  - **Text chat (asked for by Block, 2026-12-23: "we need in game text chat"; first draft on branch `claude/project-thread-q7y29b` (pull request 565)):** T opens a chat line at the bottom left (decided by Block, question 3230); Enter sends to every player in the world (question 3232) and Esc closes it.
     Lines show beside the hotbar with the sender's name and fade after 12 s; while the line is open the last 100 lines show on a leather plate and scroll back with Page Up/Down or the mouse wheel (`ChatBox`).
     The player stands still while typing, and the typed keys never reach the game's keys.
     A line goes through `GameAuthority.request_chat` (`Chat`; forwarded for clients), and the host sends it to everyone, its sender too, so all see the same order.
