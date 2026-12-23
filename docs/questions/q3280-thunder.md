@@ -12,3 +12,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) About one far flash every 10 real seconds (`strike_chance` 0.2) (recommended: a storm still flashes often, and each clap can roll out before the next).
       (b) Keep the first draft's rate, about every 4 seconds.
       (c) Fewer still, about one every 20 seconds (`strike_chance` 0.1).
+      **Answered by Block (2026-12-23, on a card): (a).** `strike_chance` is 0.2 (first draft on branch `claude/project-thread-huqxez`, pull request 563).

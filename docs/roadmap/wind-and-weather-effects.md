@@ -38,8 +38,8 @@ Still stateless from the clock and the world seed: nothing saved, co-op agrees.
   Following the project's free-asset rule, the thunder is now four CC0 recordings from Freesound (two cracks and rolls for strikes within 1.5 km, two rumbles low-passed for far ones; sources in `assets/sounds/ambient/SOURCES.md`), levelled louder than the heavy rain.
   It still comes distance over the speed of sound after the flash (about 3 s a km), fades with the square root of distance as a bolt is a line (full within 600 m, never under 0.3 so the farthest flash is still heard), is quieter in a closed room, muffled under water, faded in caves and on the Ambient volume slider, and up to four can roll over each other.
   In co-op each player hears the thunder of the flashes round them, after their own distance; a far flash picks the same sound for everyone.
-  Partly built on `claude/project-thread-huqxez` (draft pull request; next step: Block's listen in a storm, F6 Weather, Thunderstorm).
-  Open: question 3280 (how often flashes come).
+  **Decided by Block (question 3280, 2026-12-23): about one far flash every 10 real seconds in a full storm** (`strike_chance` 0.2 a game minute, was 0.55), so each clap can roll out before the next; the ground strikes that start fires (question 550) are unchanged.
+  Partly built on `claude/project-thread-huqxez` (draft pull request 563; next step: Block listens in a storm, F6 Weather, Thunderstorm).
 - **Wet look (asked for by Block, 2026-12-18: "wetness should have a visual effect on the character"):** a wet player looks wet: a dark, glossy film over body and clothes that grows with the wetness meter, drops falling from them above about a third wet, on co-op players, the Tab view's model and your own first-person hands (`WetLook`, `wet_look.gdshader`).
   Visual only.
   Previews shown to Block before merging.
