@@ -346,6 +346,28 @@ static func run(t) -> void:
 		var upd := Basins.sea_dist_at(floori(up.x) + 0.5, floori(up.y) + 0.5, seed)
 		t.check(w3.water_surface(floori(up.x), floori(up.y)) != Basins.SEA_LEVEL or upd < 0.0 or al == Sea.tide_alpha(upd),
 			"the flow map carries the tide's share for the river just above the shore line (alpha %d at %.0f m)" % [al, upd])
+		# Land not made yet when the map is built: the sea is marked from the
+		# seed alone, the same as when its columns are there.
+		var mcx := floori(mouth_pts[msi].x) >> 4
+		var mcz := floori(mouth_pts[msi].y) >> 4
+		cr._flow_column(mcx * 16, mcz * 16, 0, 0)
+		var with_cols := PackedByteArray()
+		for i in 256:
+			with_cols.append(cr._fj_bytes[((i & 15) + (i >> 4) * W) * 4 + 3])
+		for i in 256:
+			cr._fj_bytes[((i & 15) + (i >> 4) * W) * 4 + 3] = 255
+		cr._flow_sea_ahead(mcx * 16, mcz * 16, mcx, mcz)
+		var sea_cells := 0
+		var differ := 0
+		for i in 256:
+			var a0: int = with_cols[i]
+			var a1: int = cr._fj_bytes[((i & 15) + (i >> 4) * W) * 4 + 3]
+			if a0 < 192:
+				sea_cells += 1
+			if (a0 < 192 or a1 < 192) and a0 != a1:
+				differ += 1
+		t.check(sea_cells > 0 and differ == 0,
+			"the flow map marks the sea in land not made yet as it does once it is made (%d sea cells, %d differ)" % [sea_cells, differ])
 		cr.free()
 		w3.tide_m = 0.0
 		w3.free()
