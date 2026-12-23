@@ -11,7 +11,7 @@ extends RefCounted
 ## and `FootprintViews` draws them.
 ##
 ## One print a column, the newest: GameAuthority.trails "prints", Vector2i
-## column -> [walker, game hour, x, feet height, z, yaw, ground, snow depth
+## column -> [walker (a species, "player" or the shoes worn), game hour, x, feet height, z, yaw, ground, snow depth
 ## in cm]. It is a part of the trails state, set and dropped through
 ## `Trails.put` and `Trails.drop`, so co-op clients get it by place with the
 ## rest (question 2091, NetInterest). An entry is taken out and put in again
@@ -40,7 +40,16 @@ static func cfg() -> Dictionary:
 ## How a walker's prints look: {"print", "size_m", "name"}; empty for one that
 ## leaves none (fish, or a land animal `missing` its print).
 static func kind(walker: String) -> Dictionary:
-	return (cfg()["walkers"] as Dictionary).get(walker, {})
+	var c := cfg()
+	return (c["walkers"] as Dictionary).get(walker, (c["shoes"] as Dictionary).get(walker, {}))
+
+
+## What player `pid` leaves the prints of: the shoes they wear (an item id in
+## "shoes"), or "player", the bare foot (asked for by Kyle, 2026-12-23).
+static func shod(a: GameAuthority, pid: int) -> String:
+	var st = (a.players[pid]["inv"]["worn"] as Array)[Inventory.WORN_SLOTS.find("shoes")]
+	var id := "" if st == null else str(st["item"])
+	return id if (cfg()["shoes"] as Dictionary).has(id) else "player"
 
 
 ## Every print, oldest first.
@@ -202,6 +211,15 @@ static func missing(animals: Dictionary) -> Array[String]:
 	return out
 
 
+## The shoes that have no print yet: they leave a bare foot's (smoke test).
+static func shoes_missing(items: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in items:
+		if str((items[id] as Dictionary).get("wear", "")) == "shoes" and not (cfg()["shoes"] as Dictionary).has(id):
+			out.append(id)
+	return out
+
+
 static func validate(db: Dictionary, errors: Array[String]) -> void:
 	var c: Dictionary = db["animals"].get("footprints", {})
 	for n in ["max", "mud_water_m", "mud_wet", "bury_cm", "view_m"]:
@@ -217,7 +235,14 @@ static func validate(db: Dictionary, errors: Array[String]) -> void:
 	for wk in walkers:
 		if wk != "player" and not species.has(wk):
 			errors.append("animals.json footprints: unknown walker '%s'" % wk)
-		var d: Dictionary = walkers[wk]
+	var shoes: Dictionary = c.get("shoes", {})
+	for id in shoes:
+		if str((db["items"].get(id, {}) as Dictionary).get("wear", "")) != "shoes":
+			errors.append("animals.json footprints: '%s' in shoes is not something worn on the feet" % id)
+	var kinds := walkers.duplicate()
+	kinds.merge(shoes)
+	for wk in kinds:
+		var d: Dictionary = kinds[wk]
 		if not FootprintViews.PRINTS.has(d.get("print", "")) or float(d.get("size_m", 0.0)) <= 0.0 or str(d.get("name", "")) == "":
 			errors.append("animals.json footprints: '%s' needs a known print, a size_m and a name" % wk)
 	var none := missing(db["animals"])

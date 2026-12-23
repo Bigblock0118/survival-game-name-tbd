@@ -22,6 +22,7 @@ static func run(t, site: Vector3i) -> void:
 			w.set_block(b.x + dx, b.y + 1, b.z + dz, VoxelDefs.AIR)
 	_every_animal(t, a, b)
 	_sand(t, a, w, b)
+	_shoes(t, a, b)
 	_mud(t, a, w, b)
 	_sync(t, a, b)
 	_snow(t, a, b)
@@ -89,6 +90,24 @@ static func _sand(t, a: GameAuthority, w: VoxelWorld, b: Vector3i) -> void:
 	a.trails["fade_h"] = -1.0
 	Trails.fade(a)
 	t.check(Footprints.all(a).keys() == [Vector2i(b.x + 2, b.z)], "the hourly fade forgets old prints and keeps young ones")
+
+
+## A player's shoes show in the print, through the real position update.
+static func _shoes(t, a: GameAuthority, b: Vector3i) -> void:
+	var none := Footprints.shoes_missing(GameData.items())
+	t.check(none.is_empty(), "everything worn on the feet has a print (missing: %s)" % ", ".join(none))
+	var pl: Dictionary = a.players[1]
+	var worn: Array = pl["inv"]["worn"]
+	var slot := Inventory.WORN_SLOTS.find("shoes")
+	var saved = worn[slot]
+	var saved_pos: Vector3 = pl["pos"]
+	for want in [["", "Footprints"], ["rough_fibre_wraps", "Fibre-wrapped footprints"], ["foot_wraps", "Fur-wrapped footprints"], ["moccasins", "Moccasin footprints"]]:
+		worn[slot] = null if want[0] == "" else {"item": want[0], "count": 1}
+		pl["pos"] = Vector3(b.x - 0.05, b.y + 1.0, b.z + 0.5)
+		a.update_player_position(1, Vector3(b.x + 0.05, b.y + 1.0, b.z + 0.5))
+		t.check(Footprints.reading(a, b).begins_with(want[1] + " in the "), "wearing '%s' leaves its own print (%s)" % [want[0], Footprints.reading(a, b)])
+	worn[slot] = saved
+	pl["pos"] = saved_pos
 
 
 static func _mud(t, a: GameAuthority, w: VoxelWorld, b: Vector3i) -> void:

@@ -13,6 +13,7 @@ Kyle picked it to build on 2026-12-23.
 - Prints fade over game hours (`life_h` by ground).
   In snow they also go when it thaws, and pale as new snow falls on them (`bury_cm`).
 - A print goes when its ground is dug away or built on.
+- A player in shoes leaves the outline of the shoe instead of a bare foot (asked for by Kyle, 2026-12-23): moccasins, fur foot wraps and rough fibre foot wraps each have their own, and the crosshair names them ("Moccasin footprints in the snow, fresh, heading east").
 - Fish leave none, nor does a dragged load.
 
 ## How it works
@@ -25,7 +26,9 @@ Kyle picked it to build on 2026-12-23.
 - Saved with the trails state; a save from before loads with no prints, so the save version stays.
 - Co-op: a part of the trails state like "wear" (`Trails.put` and `drop`, `NetInterest.TRAIL_PARTS`), so clients get prints near them, up to 4 s after the step.
 - `FootprintViews` draws the prints within `view_m` as one MultiMesh with one material (one draw call), looking through the columns round the player a little each frame (`FrameBudget`; "footprints" in the F10 report).
-- The art is `assets/textures/fx/footprints_4x3.png`, drawn by `tools/fx/footprint_art.py`: eleven prints, tinted by the ground in `footprints.gdshader`.
+- The art is `assets/textures/fx/footprints_4x4.png`, drawn by `tools/fx/footprint_art.py`: fourteen prints, tinted by the ground in `footprints.gdshader`.
+- `Trails.step` is given the player's id, and `Footprints.shod` gives the shoes worn; the print keeps the shoe's item id as its walker ("shoes" in the data).
+  A new item worn on the feet needs a line there, or the smoke test fails (`Footprints.shoes_missing`); in the game it leaves a bare foot's print.
 - Numbers, each walker's print, size and name: `data/animals.json` "footprints", checked by `Footprints.validate`.
 - A new land animal needs its own line there: the smoke test fails without it (`Footprints.missing`).
   In the game such an animal only leaves no tracks, with a warning in the log and nothing on the screen.
