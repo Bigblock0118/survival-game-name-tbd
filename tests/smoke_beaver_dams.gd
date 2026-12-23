@@ -59,8 +59,15 @@ static func run(t) -> void:
 		for sd in Dams.SIDES:
 			var q: Vector2i = c + sd
 			if bank.x < 0 and not (a.dams[pool]["cols"] as Dictionary).has(q) and w.water_surface(q.x, q.y) < top \
-					and w.gen_height(q.x, q.y) >= top and VoxelDefs.solid(w.get_block(q.x, top, q.y)) and w.get_block(q.x, top, q.y) != dam:
-				bank = Vector3i(q.x, top, q.y)
+					and w.gen_height(q.x, q.y) >= top and w.get_block(q.x, top, q.y) != VoxelDefs.AIR \
+					and w.get_block(q.x, top, q.y) != VoxelDefs.WATER and w.get_block(q.x, top, q.y) != dam:
+				# Only the pond beside it at its height (not a higher reach of the stream).
+				var alone := true
+				for sd2 in Dams.SIDES:
+					var q2: Vector2i = q + sd2
+					alone = alone and ((a.dams[pool]["cols"] as Dictionary).has(q2) or w.water_surface(q2.x, q2.y) < top)
+				if alone:
+					bank = Vector3i(q.x, top, q.y)
 	t.check(bank.x >= 0, "the pond has a bank at its own height")
 	var bank_fed := false
 	if bank.x >= 0:
@@ -91,8 +98,20 @@ static func run(t) -> void:
 	if bank.x >= 0:
 		for ci in 4:
 			bank_dry = bank_dry and w.get_micro(bank.x * 2 + (ci & 1), bank.y * 2 + 1, bank.z * 2 + (ci >> 1)) == VoxelDefs.AIR
-		w.set_block(bank.x, bank.y, bank.z, bank_raw)
 	t.check(bank_dry, "and takes the water it let into the bank beside it")
+	# A world played before that left the slab there: loading it clears the slab
+	# and leaves the stream's own water.
+	var slab_gone := false
+	if bank.x >= 0:
+		for ci in 4:
+			w.set_micro(bank.x * 2 + (ci & 1), bank.y * 2 + 1, bank.z * 2 + (ci >> 1), VoxelDefs.WATER)
+		var cc := Vector3i(bank.x >> 4, bank.y >> 4, bank.z >> 4)
+		var n := WaterFlow.drain_stranded(w, [cc, cc + Vector3i(0, 1, 0), cc - Vector3i(0, 1, 0)])
+		slab_gone = n >= 1 and w.get_micro(bank.x * 2, bank.y * 2 + 1, bank.z * 2) == VoxelDefs.AIR
+		w.set_block(bank.x, bank.y, bank.z, bank_raw)
+		w.take_edits()
+	t.check(slab_gone and w.get_block(seed.x, level, seed.y) == VoxelDefs.WATER,
+		"a slab of water an old drained pond left on the bank is cleared when the world loads; the stream stays")
 	# The stream runs through the gap again (Block, 2026-12-23: the water stood
 	# as a wall either side of it): the blocks the dam stood in that were the
 	# stream's water fill from the water beside them, the one above stays open.
