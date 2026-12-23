@@ -20,6 +20,15 @@ const SPECIES := {
 	"yew": {"name": "Yew", "wood": "softwood", "bark": Color(0.5, 0.31, 0.24), "conifer": true},
 	# The floodplain's carr (Block's biome list, number 6): a wood that lasts under water.
 	"alder": {"name": "Alder", "wood": "hardwood", "bark": Color(0.27, 0.25, 0.23), "conifer": false},
+	# The southern wildwood's trees (Block's biome list, number 5; questions 1561 and 1756).
+	"beech": {"name": "Beech", "wood": "hardwood", "bark": Color(0.54, 0.55, 0.52), "conifer": false},
+	"linden": {"name": "Linden", "wood": "hardwood", "bark": Color(0.4, 0.37, 0.31), "conifer": false},
+	# The rest of the wildwood's trees (asked for by Kyle, 2026-12-23; questions 3302 and 3303).
+	"ash": {"name": "Ash", "wood": "hardwood", "bark": Color(0.44, 0.43, 0.39), "conifer": false},
+	"maple": {"name": "Maple", "wood": "hardwood", "bark": Color(0.41, 0.37, 0.31), "conifer": false},
+	"hornbeam": {"name": "Hornbeam", "wood": "hardwood", "bark": Color(0.36, 0.37, 0.35), "conifer": false},
+	"crab_apple": {"name": "Crab apple", "wood": "hardwood", "bark": Color(0.38, 0.32, 0.27), "conifer": false},
+	"wild_cherry": {"name": "Wild cherry", "wood": "hardwood", "bark": Color(0.45, 0.27, 0.22), "conifer": false},
 }
 const SIDES := ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]   # +x = east, -z = north
 const NOTCH_SHARE := 0.3

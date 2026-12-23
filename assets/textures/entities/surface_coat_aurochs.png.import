@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bcqotyswlos7r"
+path="res://.godot/imported/surface_coat_aurochs.png-20cb8aacbbed532c4c881d1d292f2926.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_aurochs.png"
+dest_files=["res://.godot/imported/surface_coat_aurochs.png-20cb8aacbbed532c4c881d1d292f2926.image"]
+
+[params]
+

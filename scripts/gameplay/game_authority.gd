@@ -406,7 +406,7 @@ func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 		var e := entities.get_entity(target["id"])
 		match e.get("type", ""):
 			"tree", "log":
-				if Gathering.can_strip(tool_id) and (e["species"] == "birch" or e["species"] == "elm" or Resin.scrapes(e)):
+				if Gathering.can_strip(tool_id) and (Gathering.strips(e) or Resin.scrapes(e)):
 					return Gathering.strip_seconds(tool_id, ht[1])
 				if ToolDefs.can_chop(tool_id):
 					return ToolDefs.chop_time(tool_id, ht[1])

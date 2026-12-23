@@ -13,6 +13,7 @@ const BIOME_NAMES := {
 	"open_plains": "Open plains",
 	"conifer_hills": "Conifer hills",
 	"floodplain": "River floodplain",
+	"wildwood": "Beech and linden wildwood",
 	"moor": "Granite moor",
 }
 ## Region names by latitude (degrees north of the start band): the first
