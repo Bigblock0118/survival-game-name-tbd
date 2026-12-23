@@ -68,9 +68,59 @@ static func run(t) -> void:
 	t.check(fb.current_motion() == "" and fb._tool_pivot.rotation.length() < 0.0001 and fb._tool_pivot.position.length() < 0.0001,
 		"the held tool is back at rest when the motion ends")
 	t.check(fb._tool_pivot.get_node_or_null("FpHands") != null, "your own hands hold the tool in first person (question 175)")
+	_transitions(t, fb)
 	cam.queue_free()
 	_hands(t)
 	_rig(t)
+
+
+## Rapidly interrupted actions and changed appearance preserve the render pose.
+static func _transitions(t, fb: ActionFeedback) -> void:
+	fb.set_tool("digging_stick_basic")
+	fb.play_motion("dig", 0.6)
+	fb._process(0.31)
+	var pivot := fb._tool_pivot.transform
+	var arm: Dictionary = fb._arm_points()
+	fb.play_motion("knap", 0.6)
+	fb._process(0.0)
+	t.check(fb._tool_pivot.transform.is_equal_approx(pivot), "a rapid first-person action starts at the displayed tool pose")
+	t.check((fb._arm_points()["arm_r"] as Vector3).distance_to(arm["arm_r"]) < 0.001, "the right forearm also starts from its displayed endpoint")
+	fb.set_tool("digging_stick_basic", PlayerLook.skin_look({"skin": 4}))
+	t.check((fb._arm_points()["arm_r"] as Vector3).distance_to(arm["arm_r"]) < 0.001, "changing the skin without changing the grip keeps the forearm pose")
+	var hands: Node3D = fb._tool_pivot.get_node("FpHands")
+	var mat := (hands.get_node("arm_r") as MeshInstance3D).material_override as ShaderMaterial
+	t.check(mat != null and mat.shader.resource_path == PlayerModel.PLAYER_SHADER, "first-person skin uses the approved pixel-textured body material")
+	fb._process(1.0)
+	var rest := fb._arm_points(true)
+	t.check(fb._tool_pivot.transform.is_equal_approx(Transform3D.IDENTITY) and (fb._arm_points()["arm_r"] as Vector3).distance_to(rest["arm_r"]) < 0.001, "the interrupted action ends at the actual grip")
+	var model := PlayerModel.build({})
+	var sh: Node3D = model.get_node("hips/torso/shoulder_r")
+	ActionMotions.pose(model, "chop", 0.5)
+	var previous := sh.quaternion
+	var capture := ActionMotions.capture_pose(model)
+	ActionMotions.pose(model, "knap", 0.0, {}, capture, 0.0)
+	t.check(sh.quaternion.angle_to(previous) < 0.001, "the next third-person motion starts exactly at the displayed pose")
+	ActionMotions.pose(model, "knap", 0.5, {}, capture, 1.0)
+	t.check(sh.quaternion.angle_to(previous) > 0.01, "the blend completes into the new third-person motion")
+	model.free()
+	var remote := RemotePlayers.new()
+	t.get_root().add_child(remote)
+	var inv := Inventory.create()
+	var p := {"pos": Vector3.ZERO, "name": "Test"}
+	var s := remote._refresh_body({}, 7, p, inv, "male", PlayerLook.of(p), "a")
+	remote.act(7, "request_swing", {"action": "chop"})
+	remote._step_motion(s, 0.25, Vector3.ZERO)
+	var old: Node3D = s["node"].get_node("PlayerModel")
+	old.rotation.y = 1.2
+	var prev: Dictionary = ActionMotions.capture_pose(old)
+	var phase := float(s["motion_t"])
+	var look := PlayerLook.of({"look": {"height": 4}})
+	s = remote._refresh_body(s, 7, p, inv, "male", look, "b")
+	var fresh: Node3D = s["node"].get_node("PlayerModel")
+	var refreshed := ActionMotions.capture_pose(fresh)
+	t.check(is_equal_approx(float(s["motion_t"]), phase) and is_equal_approx(fresh.rotation.y, 1.2) and (prev["shoulder_r"] as Quaternion).angle_to(refreshed["shoulder_r"]) < 0.001, "rebuilding a co-op body preserves motion phase, yaw and arm pose")
+	t.check(is_equal_approx(fresh.scale.y, PlayerLook.height_scale(look)), "appearance rebuild preserves the new body's scale")
+	remote.queue_free()
 
 
 ## Your own hands in first person (FpHands; Block, question 175).

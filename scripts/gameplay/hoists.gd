@@ -321,7 +321,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		var got := a.give_stack(pid, st)
 		if got < int(st["count"]):
 			var rest := st.duplicate(true)
-			rest["count"] = int(st["count"]) - got
+			Inventory.drop_front(rest, got)
 			a._spawn_item(rest, a.players[pid]["pos"] + Vector3(0, 0.1, 0))
 		a.inventory_changed.emit(pid)
 		a.entities.changed(id)
@@ -400,7 +400,7 @@ static func _take_down(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Di
 		var got := a.give_stack(pid, st)
 		if got < int(st["count"]):
 			var rest: Dictionary = (st as Dictionary).duplicate(true)
-			rest["count"] = int(st["count"]) - got
+			Inventory.drop_front(rest, got)
 			a._spawn_item(rest, at + Vector3(0, 0.1, 0))
 	a.entities.remove(id)
 	a.inventory_changed.emit(pid)

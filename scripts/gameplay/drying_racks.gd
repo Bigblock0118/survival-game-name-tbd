@@ -36,6 +36,11 @@ static func dries(item_id: String) -> bool:
 	return GameData.item(item_id).has("dries_into")
 
 
+## Young cheese can hang unsalted for smoking, but must be salted to harden (Q2052).
+static func needs_salt(st: Dictionary) -> bool:
+	return str(st.get("item", "")) == "young_cheese" and not Salting.is_salted(st)
+
+
 ## Pieces a rack holds; a cord hung from a beam (Smokehouses) holds fewer.
 static func max_pieces(e := {}) -> int:
 	if bool(e.get("hung", false)):
@@ -215,7 +220,7 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 				if Smoking.advance(st, dt * house_m * (Smudge.rate_mult() if sm else 1.0), maxf(smoke_q, Smudge.quality()) if sm else smoke_q):
 					changed = true
 				continue
-			if dries(st["item"]):
+			if dries(st["item"]) and not needs_salt(st):
 				st["dry"] = float(st.get("dry", 0.0)) + dt * dry_m
 				if float(st["dry"]) >= dry_hours(st["item"]):
 					_finish_drying(st)
@@ -236,6 +241,8 @@ static func _finish_drying(st: Dictionary) -> void:
 
 ## "Drying 40% (about 18 game hours left in shade, faster in sun or by a fire)"
 static func food_line(st: Dictionary) -> String:
+	if needs_salt(st):
+		return "Needs salt to harden: take it back and rub in salt, or smoke it beside a fire"
 	if not dries(st["item"]):
 		return ""
 	var done := float(st.get("dry", 0.0))

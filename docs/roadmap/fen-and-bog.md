@@ -13,8 +13,7 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
   The far sprites are ChatGPT's own files, not drawn again by `tools/plants/far_sprites.py`: don't run it for these five plants.
   The bog moss ground textures a Claude session drew before that are still placeholders.
 - First draft on the branch: the soft ground rules of question 2504 (`SoftGround`, `docs/design/soft-ground.md`): slowing, tiring and refusing buildings. The trackway is not built (question 3108).
-- The branch carries the moor's first art commit (peat, cotton grass) from the branch of pull request 535, which has changed since; it is rebuilt on the moor once that merges.
-  The moor's heath blocks, its peat half block and its five plant entries are left out of this branch's data so its checks pass; they come back with the moor's own pull request.
+- The branch is built on the moor as merged to `main` (pull request 535, 2026-12-23): its peat, heath and moor plants are the moor's own, and the copies this branch carried before are gone.
 - The bog's five plant entries are out of `data/plants.json` for now, because every plant must give something and what they give is question 3104 (their items need ChatGPT's icons); the entries are in this branch's history (commit faf3075c) and go back in with the items.
 - `bog_moss` has no half block on the branch (the first of question 3109's options, not decided).
 - Not done: Kyle's yes on the look, generation, what the plants give (items and icons), the trackway, the field guide page.

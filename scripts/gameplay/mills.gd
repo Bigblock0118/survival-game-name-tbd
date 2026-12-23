@@ -56,6 +56,14 @@ static func loaded(e: Dictionary) -> int:
 	return int((e.get("load", {}) as Dictionary).get("count", 0))
 
 
+## The hopper can contain food that rotted after it was loaded.
+static func blocked_stock(e: Dictionary) -> String:
+	var item := str((e.get("load", {}) as Dictionary).get("item", ""))
+	if loaded(e) > 0 and not grinds(item):
+		return "Take the %s out of the hopper first (E): it cannot be ground." % ItemDefs.item_name(item).to_lower()
+	return ""
+
+
 ## Joules to grind one portion of `item_id` (its weight times kj_per_kg).
 static func work_needed(item_id: String) -> float:
 	return maxf(1.0, float(GameData.item(item_id).get("weight", 0.05)) * float(cfg().get("kj_per_kg", 200.0)) * 1000.0)
@@ -168,7 +176,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 	if hours <= 0.0:
 		return false
 	Mortars.step_food(a, e, hours, a.clock.hours)   # what waits in the hopper keeps spoiling
-	if loaded(e) <= 0 or DriveTrain.clutched(a, id):
+	if loaded(e) <= 0 or blocked_stock(e) != "" or DriveTrain.clutched(a, id):
 		return refresh_power(a, e)
 	# The work done over the hours: the power read at up to max_samples
 	# points across them, or the last reading for a short step.
@@ -364,6 +372,9 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	if not grinds(item):
 		return a._fail(pid, "The millstones grind grain, acorns and dried cattail roots.")
 	var load: Dictionary = e["load"]
+	var why := blocked_stock(e)
+	if why != "":
+		return a._fail(pid, why)
 	if not load.is_empty() and (load["item"] != item or not Inventory.same_kind(load, st)):
 		return a._fail(pid, "Let the %s grind first, or take it out (E)." % ItemDefs.item_name(load["item"]).to_lower())
 	var room := int(cfg().get("hopper", 128)) - loaded(e)
@@ -437,6 +448,8 @@ static func describe(e: Dictionary, out_of_gear := false) -> PackedStringArray:
 	var load: Dictionary = e.get("load", {})
 	if load.is_empty():
 		out.append("hopper empty: right-click grain into it")
+	elif blocked_stock(e) != "":
+		out.append(blocked_stock(e))
 	else:
 		var rate := 0.0 if out_of_gear else per_hour(load["item"], w)
 		out.append("%s in the hopper%s" % [Inventory.label(load).to_lower(), ", about %d an hour" % roundi(rate) if rate > 0.0 else ""])

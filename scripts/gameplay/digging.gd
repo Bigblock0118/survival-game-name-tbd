@@ -32,7 +32,7 @@ static func swing_voxel(a: GameAuthority, pid: int, tool_id: String, q: float, m
 			"break":
 				return a._fail(pid, "%s is too hard to break with %s." % [VoxelDefs.material_name(m), tool_name])
 		return a._fail(pid, "You can't dig %s with %s." % [VoxelDefs.material_name(m).to_lower(), tool_name])
-	var too_hard := Mining.refuse(a, tool_id, mc, m) if not cutting else ""
+	var too_hard := Mining.refuse(a, tool_id, mc, m, pid) if not cutting else ""
 	if too_hard != "":
 		return a._fail(pid, too_hard)   # the antler pick needs soft or fire-cracked rock
 	if ToolDefs.action_for(m) == "scoop" and not cutting:
@@ -52,7 +52,7 @@ static func swing_voxel(a: GameAuthority, pid: int, tool_id: String, q: float, m
 ## stored on the cell (persists, saved).
 static func hit_cell(a: GameAuthority, pid: int, tool_id: String, mc: Vector3i, m: int) -> Dictionary:
 	var action := ToolDefs.action_for(m)
-	var dmg: float = ToolDefs.profile_for(tool_id, m)["damage"]
+	var dmg := Mining.damage(a, Mining.profile(a, pid, tool_id, m), mc, m)   # a bronze pick on granite: slower
 	var key := GameAuthority.work_key("cell", mc)
 	var total: float = float(a.work.get(key, 0.0)) + dmg
 	var tough: float = Mining.toughness(a, mc, m)   # fire-cracked rock is softer

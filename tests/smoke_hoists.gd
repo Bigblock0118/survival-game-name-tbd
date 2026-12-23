@@ -28,6 +28,7 @@ static func run(t, site: Vector3i) -> void:
 	var id := _hang(t, a, under, low, high, ground_y, site)
 	if id > 0:
 		_goods(t, a, id, ground_y)
+		_partial_goods(t, a, id)
 		_tackle_and_log(t, a, id, ground_y, site)
 		_hint_and_model(t, a, id, under)
 		_take_down(t, a, id)
@@ -134,6 +135,30 @@ static func _goods(t, a: GameAuthority, id: int, ground_y: float) -> void:
 	a.players[1]["sneak"] = true
 	_pulls(t, a, id, 30)
 	a.players[1]["sneak"] = false
+
+
+## With room for only one stick, the exact remaining species drop at
+## the player's feet; the hook is emptied only once.
+static func _partial_goods(t, a: GameAuthority, id: int) -> void:
+	t._clear_inv()
+	var mixed := Gathering.stack_of("stick", "pine", "seasoned", 1)
+	Bundles.merge(mixed, Gathering.stack_of("stick", "oak", "seasoned", 3), 3)
+	var inv := a.inventory(1)
+	for addr in Inventory.addresses(inv):
+		if Inventory.area_of(addr) in GroundSpots.PULL_AREAS:
+			Inventory._put(inv, addr, Quality.make_stack("bone", Inventory.stack_limit("bone")))
+	inv["hotbar"][0] = Gathering.stack_of("stick", "pine", "seasoned", Inventory.stack_limit("stick") - 1)
+	var e := a.entities.get_entity(id)
+	(e["goods"] as Array).append(mixed)
+	var before := a.entities.next_id
+	var r := a.request_interact(1, {"kind": "entity", "id": id})
+	var drop := a.entities.get_entity(before)
+	t.check(r.get("action", "") == "unhook_goods" and (e["goods"] as Array).is_empty() and int(drop.get("count", 0)) == 3,
+		"unhooking with only one free stick slot drops the other three")
+	t.check(not drop.is_empty() and Bundles.kinds(drop) == {"oak/seasoned": 3} and Bundles.kinds(inv["hotbar"][0]) == {"pine/seasoned": Inventory.stack_limit("stick")},
+		"partial hoist recovery preserves the exact wood species")
+	a.entities.remove(before)
+	t._clear_inv()
 
 
 static func _tackle_and_log(t, a: GameAuthority, id: int, ground_y: float, site: Vector3i) -> void:

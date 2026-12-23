@@ -11,10 +11,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Keep it as built: no time limit, taken away when hosting stops (recommended, works on the most routers).
       (b) Ask for a 2 hour forward and ask again every hour while hosting, falling back to no limit on routers that refuse a limit.
-      Not answered yet.
+      **Answered by Block (2026-12-23, on a card): (a), keep it as built: no time limit, taken away when hosting stops.**
 2431. **Remember the player's name too?**
       The Host address box now starts with the last address joined, but "Your name" still starts as "Player" each run, and the host gives a returning player their character back by name.
       Options:
       (a) Remember the last name used for joining and hosting, beside the address (recommended: a player who forgets to type it again joins as a new character).
       (b) Leave it as it is.
-      Not answered yet.
+      **Answered by Block (2026-12-23, on a card): (a), remember the last name used for joining and hosting, beside the address.** Not built yet (`CoopPrefs`).

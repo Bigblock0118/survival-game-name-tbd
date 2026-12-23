@@ -1314,7 +1314,12 @@ SPECIES = {
 
 def build(only=None):
     out = {"_about": "Voxel models of the wild plants, one per growth stage and look (plant.<species>_<stage>_<n>). Made by tools/plants/plants_voxel.py; do not edit by hand."}
-    for sp, (fn, stages) in SPECIES.items():
+    # The granite moor's five plants come from Codex's photo-informed
+    # models, approved by Kyle (pull request 576): tools/plants/moor_models.py.
+    import moor_models
+    species = dict(SPECIES)
+    species.update(moor_models.SPECIES)
+    for sp, (fn, stages) in species.items():
         if only and sp not in only:
             continue
         for st in stages:

@@ -77,6 +77,72 @@ static func refuse_drink(sea := false) -> String:
 	return "It's brine from a salt spring: far too salty to drink, it would only make you thirstier. Boil it down in a clay pot for salt."
 
 
+# --- scraping salt crust (question 2014) ------------------------------------
+
+## A sharp flake or knife, not a digging or chopping tool, scrapes the crust.
+static func can_scrape(tool: String) -> bool:
+	return ToolDefs.form_of(tool) in ["flake", "knife"]
+
+
+static func is_crust(m: int) -> bool:
+	return m == BlockRegistry.id("salt_crust") or m == BlockRegistry.id("salt_crust_half")
+
+
+static func wants_scrape(world: VoxelWorld, tool: String, mc: Vector3i) -> bool:
+	return can_scrape(tool) and is_crust(world.get_micro(mc.x, mc.y, mc.z))
+
+
+## The key is the spring's region, not a cell: moving to the next white
+## patch, digging its blocks or joining with another player cannot reset it.
+## The ordinary authority work map already persists and syncs with co-op.
+static func scrape_key(world: VoxelWorld, mc: Vector3i) -> String:
+	var b := GameAuthority.block_of(mc)
+	var r := WorldGenerator.region_of_column(Vector2i(b.x >> 4, b.z >> 4))
+	var spring := SaltSprings.of_region(world.gen, r) if world.gen != null else PackedFloat32Array()
+	if spring.is_empty():
+		return ""
+	var d := Vector2(b.x + 0.5 - spring[0], b.z + 0.5 - spring[1]).length() - spring[2]
+	if not SaltSprings.crusted(d, 1.0):
+		return ""
+	return GameAuthority.work_key("salt_scrape", Vector3i(r.x, 0, r.y))
+
+
+static func scrape_wait(a: GameAuthority, key: String) -> float:
+	if not a.work.has(key):
+		return 0.0
+	return maxf(0.0, float(a.work[key]) + float(cfg()["crust_regrow_h"]) - a.clock.hours)
+
+
+static func scrape_seconds(q: float) -> float:
+	return float(cfg()["crust_scrape_s"]) / Quality.tool_speed(q)
+
+
+static func scrape(a: GameAuthority, pid: int, tool: String, q: float, mc: Vector3i) -> Dictionary:
+	if not wants_scrape(a.world, tool, mc):
+		return a._fail(pid, "")
+	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
+		return a._fail(pid, "Too far away.")
+	var key := scrape_key(a.world, mc)
+	if key == "":
+		return a._fail(pid, "There is no salt spring feeding this crust.")
+	var wait := scrape_wait(a, key)
+	if wait > 0.0:
+		return a._fail(pid, "The spring's crust has been scraped. Give it another %d game hours to replenish." % ceili(wait))
+	var why := a._room_for(pid, SALT_ITEM)
+	if why != "":
+		return a._fail(pid, why)
+	if not a._rate_ok(pid, scrape_seconds(q)):
+		return {"ok": false, "reason": "rate"}
+	if a.give(pid, SALT_ITEM, 1) != 1:
+		return a._fail(pid, "No room for the scraped salt.")
+	a.work[key] = a.clock.hours
+	Journal.found(a, pid, SALT_ITEM)
+	var res := {"ok": true, "action": "scrape", "completed": true, "progress": 1.0}
+	a._wear_held(pid, tool, -1, res)
+	a.feedback.emit(pid, "You scrape a small portion of dirty salt from the spring's crust.")
+	return res
+
+
 # --- boiling brine down ---------------------------------------------------------
 
 ## Boiling has taken `st`'s water down by `off` litres. When the last of the

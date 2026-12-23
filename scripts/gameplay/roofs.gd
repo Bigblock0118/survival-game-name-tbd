@@ -86,7 +86,7 @@ static func wants(a: GameAuthority, _pid: int, item: String, target: Dictionary)
 ## side near the top does too.
 static func _onto_wall(world: VoxelWorld, b: Vector3i, target: Dictionary) -> bool:
 	var n: Vector3i = target["normal"]
-	if n.y < 0 or not is_wall_top(world.get_block(b.x, b.y, b.z)) or not world.in_bounds_block(b.x, b.y + 1, b.z):
+	if n.y < 0 or not wall_top_at(world, b) or not world.in_bounds_block(b.x, b.y + 1, b.z):
 		return false
 	return n.y > 0 or world.get_block(b.x, b.y + 1, b.z) == VoxelDefs.AIR
 
@@ -99,7 +99,19 @@ static func is_wall_top(s: int) -> bool:
 	var tn := BlockRegistry.type_name(s)
 	if tn in ["beam", "rafter", "hurdle_door", "plank_door", "plank_shutter", "chimney"] or tn.ends_with("_roof") or tn.ends_with("_cap"):
 		return false
-	return VoxelDefs.carries(s) or tn.contains("dry_stone") or tn == "cob" or tn.contains("brick")
+	return VoxelDefs.carries(s) or tn.contains("dry_stone") or tn in ["cob", "limewashed_cob"] or tn.contains("brick")
+
+
+## A complete cell wall still carries a roof when its surface is finished.
+## Missing or non-wall cells do not qualify as a complete wall.
+static func wall_top_at(world: VoxelWorld, b: Vector3i) -> bool:
+	var s := world.get_block(b.x, b.y, b.z)
+	if s != VoxelDefs.SUBDIV:
+		return is_wall_top(s)
+	for cell in world.get_cells(b.x, b.y, b.z):
+		if not VoxelDefs.solid(cell) or not is_wall_top(cell):
+			return false
+	return true
 
 
 ## The pitch a covering is laid at when it starts a roof on a wall: "1_1"
@@ -383,8 +395,11 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	var res := {"ok": true, "action": "take_down", "block": b, "material": s, "completed": true}
 	for st in got:
 		res["item"] = (st as Dictionary)["item"]
-		if a.give_stack(pid, st) == 0:
-			res["item_entity"] = Shapes._drop(a, b, st)
+		var n := a.give_stack(pid, st)
+		if n < int(st["count"]):
+			var rest: Dictionary = st.duplicate(true)
+			Inventory.drop_front(rest, n)
+			res["item_entity"] = Shapes._drop(a, b, rest)
 	return res
 
 
@@ -482,7 +497,7 @@ static func _rests(world: VoxelWorld, n: Vector3i, _ns: int) -> bool:
 	if n.y <= 0 or not world.in_bounds_block(n.x, n.y - 1, n.z):
 		return false
 	var below := world.get_block(n.x, n.y - 1, n.z)
-	return is_wall_top(below) or BlockRegistry.type_name(below) == "beam"
+	return wall_top_at(world, n + Vector3i.DOWN) or BlockRegistry.type_name(below) == "beam"
 
 
 ## Is block n a roof or rafter piece on the same slope as s, with `part`?
