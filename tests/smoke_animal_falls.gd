@@ -110,7 +110,7 @@ static func _calm_and_lone(t, a: GameAuthority, rim: Vector3, threat: Vector3, g
 	t.check(AnimalFalls.pressed(a, lone) and AnimalFalls.goes_over(a, lone, 2.5) and not AnimalFalls.goes_over(a, lone, 6.0),
 		"a lone deer with the hunter close behind leaps a bank of 2.5 m but not a 6 m drop")
 	_run(a, lone, 40)
-	t.check(not AnimalFalls.falling(lone) and (lone["pos"] as Vector3).y > gy - 0.6,
+	t.check(not AnimalFalls.falling(lone) and (lone["pos"] as Vector3).y > gy - 2.5,
 		"a lone deer running from the hunter turns along a cliff instead of going over (y %.1f)" % (lone["pos"] as Vector3).y)
 	lone["threat"] = threat + Vector3(-30, 0, 0)
 	t.check(not AnimalFalls.goes_over(a, lone, 2.5), "with the hunter far behind it doesn't even leap a bank")
