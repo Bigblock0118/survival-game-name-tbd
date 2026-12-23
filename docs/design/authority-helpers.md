@@ -69,6 +69,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Looms`
 - `Machines` (machines driven by mill power: the stamp mill, threshing drum and rope walk)
 - `Maps`
+- `MetalHammer` (the cast metal hammer's fewer blows and harder edge, from `Workpieces.swing`; question 3464)
 - `Mills` (waterwheel mills and post windmills: placing, grinding grain by water or wind power)
 - `Mining`
 - `Mortars`
@@ -123,6 +124,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Weather`
 - `Weaving`
 - `WildStocks` (game and fish stocks by land square: kills, catches and live takes thin them, they grow back over game weeks; question 2210)
+- `Whetting` (bronze edges whetted on a whetstone in the off hand; question 3466)
 - `Wind`
 - `Woodpiles`
 - `Workpieces`

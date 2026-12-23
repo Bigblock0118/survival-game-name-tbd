@@ -35,10 +35,11 @@ static func _work(e: Dictionary) -> int:
 	return int(e.get("src", {}).get("work", 0))   # a tool brought back to re-edge
 
 
-## One blow on the current stage.
-static func hit(e: Dictionary, sg: Dictionary) -> void:
+## One blow on the current stage, moving it on by `n` (a metal hammer's blow
+## moves it on by more than one, and works the copper as much: question 3464).
+static func hit(e: Dictionary, sg: Dictionary, n := 1) -> void:
 	if bool(sg.get("work", false)):
-		e["work"] = _work(e) + 1
+		e["work"] = _work(e) + n
 
 
 ## Before the finished stack is made: the condition the copper comes out in.
