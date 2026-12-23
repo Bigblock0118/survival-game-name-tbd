@@ -1914,7 +1914,8 @@ func fill_column(cc: Vector2i) -> void:
 					cave = cs
 			var soil := int(grounds[ci * 3 + 1])
 			var surface := int(grounds[ci * 3])
-			var sub := VoxelDefs.DIRT if surface == VoxelDefs.GRASS else surface
+			# Turf (grass, the moor's heath) is one block deep, on dirt.
+			var sub := VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath else surface
 			var water_top := tops[ci]
 			var half := int(halves[ci])
 			var beds := Geology.column(x, z, sd, strata, fold)
@@ -2078,7 +2079,7 @@ func gen_block(x: int, y: int, z: int) -> int:
 		if y == h:
 			var hv := int((col[5] as PackedByteArray)[ci])
 			return hv if hv != 0 else surface
-		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS else surface
+		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath else surface
 	if _geo_main.is_empty():
 		_geo_main = Geology.noises(seed)
 	var r := Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1]), _geo_ids, h)
