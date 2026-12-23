@@ -432,10 +432,11 @@
 					"id": "reaping",
 					"title": "Reaping with a sickle",
 					"text": [
+						"{img:sickle}",
 						"A {recipe:sickle} is three sharp flakes set in a row along a stick: carve the stick into a straight haft, cut a groove along one edge, fill it with warm pitch or birch tar, and press the flakes in one after another. The pitch is what holds them, so it can't be left out. It is named for its flakes' stone: a flint sickle, a chert sickle.",
-						"[b]Faster:[/b] with the sickle in hand, E on tall grass cuts that stand and the ones on either side of it, across the way you face, for as much as a flake cuts. On wild einkorn or barley, or a sown plot of them, one stroke takes that stand and the ripe stands of the same grain within about {m:1} of it.",
+						"[b]Faster:[/b] with the sickle in hand, E on tall grass cuts that stand and the ones on either side of it, across the way you face, for as much as a flake cuts. On wild einkorn or barley, or a sown plot of them, one stroke takes that stand and the ripe stands of the same grain within about {m:1} of it. It sweeps {item:reeds} and {item:rushes} round the marshes the same way; flax is still pulled by hand, to keep its long fibre.",
 						"[b]Less seed lost:[/b] ripe wild grain shatters. Pulled by hand or sawn with a flake, a quarter of the ears break up and the grain falls; the sickle cuts the stalks cleanly and keeps every ear. Take the ears to a {entry:threshing|threshing floor}.",
-						"The sickle wears once a stroke, however many stands it takes. Swap in fresh flakes by making a new one: the haft often survives a broken sickle."
+						"The sickle wears once a stroke, however many stands it takes. When the blades go dull, lay it on a stone and retouch them in their groove with a {item:pressure_flaker} or a {item:hammerstone}: it comes back sharp, a little poorer each time. A broken sickle often leaves its haft."
 					]
 				},
 				{
