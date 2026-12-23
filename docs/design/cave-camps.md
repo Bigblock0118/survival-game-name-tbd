@@ -1,7 +1,7 @@
 # Cave camps and cave paintings (current design)
 
 Asked for by Kyle (2026-12-23: "can we add little camps in the caves? with cave paintings", "make them rare").
-First draft on branch `claude/project-thread-3nn6ec` (pull request 534); open questions 2520 to 2523 (`docs/questions/q2520-cave-camps.md`).
+First draft on main (pull request 534); open questions 2520 to 2523 (`docs/questions/q2520-cave-camps.md`).
 
 - `CaveCamps` (`scripts/world/cave_camps.gd`, numbers, loot and motifs in `data/discovery.json` "cave_camps") makes a few rare camps where people once lived under the rock.
 - Where (question 2520, built as "both, mostly under shelters" until Kyle answers): a region whose roll (`CaveCamps.wants_shelter`, from the seed) comes under `shelter_chance` cuts its first rock shelter bigger (`shelter_grow`: wider, taller and deeper) in `Caves._shelters`; a chamber at least `deep_steps` steps along a karst system's main passage (`Caves._walk`) can hold one too, by `deep_chance` per region.
