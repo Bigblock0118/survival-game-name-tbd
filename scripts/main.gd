@@ -1123,7 +1123,7 @@ func _target_info() -> Array:
 		_hint_ctx = HintCtx.new()
 	_hint_ctx.bind(authority, entities, world, clock, local_pid)
 	_hint_ctx.look(player.target, player.position, player.fitted(), player.place_ghost(), player.c_settings(), player.marking())
-	return TargetHints.info(_hint_ctx)
+	return InteractionHints.with_context(_hint_ctx, TargetHints.info(_hint_ctx), player.look_dir())
 
 
 func _perf_text() -> String:
