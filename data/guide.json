@@ -80,7 +80,7 @@
 						"You learn by looking. Press [b]I[/b] at a tree, a log, a plant, a rock, a fire or a carcass, or at nothing to look at what you hold, and your character thinks about it: what it might be good for, more so when you carry the other things it goes with. Hovering an item in the inventory shows the same thought.",
 						"Your [b]journal[/b] is the first page of this guide. It notes the first time you make, find, light or kill something, and it suggests what to try next from what you have done.",
 						"{img:stump_marks}",
-						"[b]Signs in the world.[/b] A felled stump shows the notch and back cut that brought it down, and a log's end shows where it will split. Chert lying by the water glints when wet. Holding part of what a building piece takes shows its outline on the ground, with what is still missing.",
+						"[b]Signs in the world.[/b] A felled stump shows the notch and back cut that brought it down, and a log's end shows where it will split. Chert lying by the water glints when wet.",
 						"Old camps and rock drawings are described under {entry:finding|where to find things}; a drawing you stand in front of is copied into the journal."
 					]
 				}
@@ -1165,7 +1165,7 @@
 					"text": [
 						"Building parts are placed as whole blocks with the right mouse button. Swinging at a part (left mouse, with anything) takes it down whole, and you get it back as it was.",
 						"[b]Support.[/b] Placed parts need something under them: the top of a solid block, or a {item:wooden_post} below. Take that away and the part falls and lands as its item, and anything resting on it follows. Natural ground doesn't fall this way.",
-						"[b]Placing.[/b] Hold a piece and aim at the top of a block: an outline shows where it will go, green when it can and red when it can't, and the box under the crosshair says how it will stand or why the spot won't take it. Right-click to place it.",
+						"[b]Placing.[/b] Hold a piece and aim at the top of a block: an outline shows where it will go, green when it can and red when it can't, and the box under the crosshair says how it will stand or why the spot won't take it. Right-click to place it. The yellow box is what a left click works on; it deepens to orange as the work goes on.",
 						"[b]Posts[/b] are hewn from raw timber with an axe: lay the timber down, choose {recipe:wooden_post}, and hold the left mouse button with the axe. Stand them on the ground to carry beams and walls above. Posts, beams and planks hewn or dressed with an {item:hafted_stone_adze|adze} come out better finished than with an axe.",
 						"[b]Materials:[/b] cut {item:pole|poles} and {item:withies} from hazel thicket and willow shoots with a sharp edge; split {item:plank|planks} from raw timber with {item:wooden_wedge|wedges} and a {item:wooden_mallet}.",
 						"[b]Bedding.[/b] Press E on the ground under oaks and birches to gather {item:leaf_litter}, and right-click it down to sleep on: you don't need the extra warmth of sleeping on bare ground. A {item:woven_mat} is warmer still. Every bed is big enough to lie on: leaf litter, a mat, a {item:cloth_blanket} or a {item:down_bedroll} is laid {m:2} long, away from you, with its head at the far end, so it needs that much clear, level ground. Taking up either end takes up the whole bed. Press E on bedding to lie down on it and sleep. A real bed clears exhaustion faster than the floor or leaf litter (see {entry:fatigue|sleep and exhaustion}): the mat a quarter faster, a {item:down_bedroll} half again as fast.",
