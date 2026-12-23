@@ -156,7 +156,7 @@
 		"crack_mult": 0.75
 	},
 	"oven": {
-		"_about": "The clay bread oven (Block, question 2213, 2026-12-22; Oven; first-draft numbers, questions 2250 to 2259). Built on a cold fire pit from cob cob_item (stages: floor rim, walls and door, dome). Its walls dry over dry_hours (fire_dry_mult times faster with a fire burning in it). A fire with flames in a dry oven heats it from cold to full in heat_hours (capped by the wood's heat level, Pottery.heat_level); full is full_c on the floor. Without flames it cools from full to cold in cool_hours (embers_cool_mult as fast on embers). Risen dough set on its floor once the flames are down bakes while the oven is at least bake_min hot, in bake_hours; up to loaves_max loaves. A loaf in the oven while flames burn chars (the fire's char_food_minutes and char_food_q_mult). Fuel burns burn_mult as fast (the small door draws less air). clear_m and clear_h: open ground and headroom it needs.",
+		"_about": "The clay bread oven (Block, question 2213, 2026-12-22; Oven; first-draft numbers, questions 2250 to 2259). Built on a cold fire pit from cob cob_item (stages: floor rim, walls and door, dome). Its walls dry over dry_hours (fire_dry_mult times faster with a fire burning in it). A fire with flames in a dry oven heats it from cold to full in heat_hours (capped by the wood's heat level, Pottery.heat_level); full is full_c on the floor. Without flames it cools from full to cold in cool_hours (embers_cool_mult as fast on embers). Risen dough set on its floor once the flames are down bakes while the oven is at least bake_min hot, in bake_hours; meat and fish (roast_items) roast in roast_hours and flour (a cooks_into ending in flatbread) makes flatbread in flatbread_hours (Block, question 2255). Up to loaves_max portions on the floor. A portion in the oven while flames burn chars (the fire's char_food_minutes and char_food_q_mult). A complete oven's dome keeps rain off its fire (Block, question 2253). A hot oven's walls warm the air round it warmth_c at full heat, falling to 0 at warmth_radius_m, full within warmth_full_m, scaled by its heat while it cools (Block, question 2256). Fuel burns burn_mult as fast (the small door draws less air). clear_m and clear_h: open ground and headroom it needs.",
 		"cob": 12,
 		"stages": [
 			4,
@@ -172,7 +172,16 @@
 		"embers_cool_mult": 0.3,
 		"bake_min": 0.6,
 		"bake_hours": 0.75,
+		"roast_hours": 0.75,
+		"flatbread_hours": 0.25,
+		"roast_items": [
+			"meat_raw",
+			"fish_raw"
+		],
 		"loaves_max": 6,
+		"warmth_c": 12.0,
+		"warmth_full_m": 2.0,
+		"warmth_radius_m": 6.0,
 		"burn_mult": 0.85,
 		"clear_m": 0.6,
 		"clear_h": 1.0
