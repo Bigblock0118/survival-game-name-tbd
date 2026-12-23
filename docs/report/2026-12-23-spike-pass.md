@@ -1,7 +1,7 @@
 # Spike pass (2026-12-23)
 
 Asked for by Block ("fix") after his F10 runs of 2026-12-23 on main (High): the average cleared 60 FPS but the 1% low didn't, and single frames held 6 to 270 ms in a few parts.
-Branch `claude/project-thread-waiwe4`.
+Branch `claude/project-thread-waiwe4`, pull request 572.
 
 ## What held the frames, and what changed
 
