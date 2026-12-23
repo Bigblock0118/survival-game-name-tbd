@@ -52,7 +52,7 @@ Guide       G: field guide (recipes, materials, how things work),
 Hints       a note at the top right says what the next early step
             could be; H hides it, Esc → Options → Gameplay turns them off
 Goals       Tab: "Current goals" under Surroundings (click to fold)
-Units       Esc → Options... → Accessibility: metric (°C, kg, m) or US
+Units       Esc → Options... → Accessibility: metric (Celsius, kilograms, metres) or US
 Options     Esc → Options...: graphics, sound, HUD size, text size;
             for wide screens the HUD width (keeps the corner panels
             nearer the middle) and whether the HUD grows on big screens
