@@ -16,6 +16,9 @@ extends RefCounted
 const NEAR_M := 10.0
 ## Rounds of place and take back for each item: a stack bug grows each round.
 const ROUNDS := 3
+## Entity ids there before the step began: clearing the site never removes
+## these (generated items near by stay for the save checks after it).
+static var _kept := {}
 
 
 static func run(t, site: Vector3i) -> void:
@@ -26,6 +29,9 @@ static func run(t, site: Vector3i) -> void:
 	var a: GameAuthority = t.authority
 	var saved_pos: Vector3 = a.players[1]["pos"]
 	a.survival_frozen = true
+	_kept = {}
+	for id in a.entities.entities:
+		_kept[id] = true
 	_sweep(t, a, site)
 	_beams(t, a, site)
 	_roofs(t, a, site)
@@ -76,7 +82,8 @@ static func _clear_site(t, a: GameAuthority, site: Vector3i) -> void:
 			if w.get_block(b.x + dx, site.y, b.z + dz) == VoxelDefs.AIR:
 				w.set_block(b.x + dx, site.y, b.z + dz, VoxelDefs.DIRT)
 	for id in a.entities.items_near(Vector3(b) + Vector3(0.5, 0, 0.5), NEAR_M):
-		a.entities.remove(id)
+		if not _kept.has(id):
+			a.entities.remove(id)
 
 
 ## Take back whatever was set down near the site, every way a player can: a
