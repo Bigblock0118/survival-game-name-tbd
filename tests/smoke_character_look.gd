@@ -165,15 +165,12 @@ static func _views(t, a: GameAuthority) -> void:
 	var cc := CharacterCreator.new().setup(a, 1, false)
 	t.check(cc.model() != null and cc.picker().body() == "male" and cc.picker().look()["skin"] == 3 and cc.picker().look()["beard"] == "short",
 		"creator: starts from the last look chosen")
-	var skin := cc.picker().pick("skin")
-	skin.select(5)
-	skin.item_selected.emit(5)
-	var height := cc.picker().pick("height")
-	height.select(4)
-	height.item_selected.emit(4)
-	var body := cc.picker().pick("body")
-	body.select(1)
-	body.item_selected.emit(1)
+	(cc.find_child("skin_5", true, false) as Button).pressed.emit()
+	for i in 3:
+		(cc.find_child("height_more", true, false) as Button).pressed.emit()
+	(cc.find_child("body_1", true, false) as Button).pressed.emit()
+	t.check(cc.picker().selected("skin") == 5 and (cc.find_child("skin_5", true, false) as Button).button_pressed
+		and not (cc.find_child("skin_2", true, false) as Button).button_pressed, "creator: a clicked colour shows as chosen")
 	t.check(str(cc.model().get_meta("body", "")) == "female" and is_equal_approx(cc.model().scale.y, PlayerLook.HEIGHTS[4][1]),
 		"creator: the preview follows the picks")
 	cc.choose()
@@ -181,6 +178,12 @@ static func _views(t, a: GameAuthority) -> void:
 		and PlayerLook.profile_body() == "female" and PlayerLook.profile_look()["skin"] == 5,
 		"creator: Start chooses the look for this world and keeps it for the next")
 	cc.free()
+	var rc := CharacterCreator.new().setup(a, 1, false)
+	rc.randomize_look(7)
+	var r1 := rc.picker().look()
+	rc.randomize_look(7)
+	t.check(rc.picker().look() == r1 and PlayerLook.sanitize(r1) == r1, "creator: Random look picks a whole look, the same for the same seed")
+	rc.free()
 	p.erase("look")
 	p["body"] = "female"
 	PlayerLook.set_profile("male", {}, false)

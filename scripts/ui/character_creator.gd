@@ -59,47 +59,68 @@ func setup(a: GameAuthority, p_id: int, save_profile := true, done: Callable = C
 	persist = save_profile
 	_done = done
 	name = NODE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var shade := ColorRect.new()
 	shade.color = Color(0, 0, 0, 0.55)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(centre)
+	# Laid out like the inventory: the leather panel, a heading, the body on
+	# the left and the choices on the right, the buttons along the bottom.
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", HUD.panel_style())
+	panel.add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.92)))
 	centre.add_child(panel)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	panel.add_child(col)
 	var title := Label.new()
 	title.text = "Your character"
-	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_font_override("font", UiStyle.heading_font())
+	title.add_theme_font_size_override("font_size", 20)
 	col.add_child(title)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	col.add_child(row)
-	row.add_child(_preview())
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 8)
-	row.add_child(right)
 	var note := Label.new()
-	note.text = "Choose how you look. It stays this way for the rest of this world."
+	note.text = "Choose how you look in this world. Click a choice to see it on the left. Once you press Start, your look stays for the rest of this world."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(260, 0)
+	note.custom_minimum_size = Vector2(560, 0)
+	note.add_theme_font_size_override("font_size", 13)
 	note.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
-	right.add_child(note)
+	col.add_child(note)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	col.add_child(row)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 2)
+	row.add_child(left)
+	left.add_child(_preview())
+	var turn := Label.new()
+	turn.text = "Drag to turn"
+	turn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	turn.add_theme_font_size_override("font_size", 12)
+	turn.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	left.add_child(turn)
 	_picker = LookPicker.new().setup(func(_b: String) -> void: _redraw(), func(_l: Dictionary) -> void: _redraw())
-	_picker.custom_minimum_size = Vector2(260, 0)
-	right.add_child(_picker)
+	row.add_child(_picker)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 8)
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	col.add_child(buttons)
+	var rnd := Button.new()
+	rnd.name = "Random"
+	rnd.text = "Random look"
+	rnd.custom_minimum_size = Vector2(130, 38)
+	rnd.focus_mode = Control.FOCUS_NONE
+	rnd.pressed.connect(func() -> void: randomize_look(randi()))
+	buttons.add_child(rnd)
 	var start := Button.new()
 	start.name = "Start"
 	start.text = "Start"
-	start.custom_minimum_size = Vector2(0, 38)
+	start.custom_minimum_size = Vector2(130, 38)
+	start.focus_mode = Control.FOCUS_NONE
 	start.pressed.connect(choose)
-	right.add_child(start)
+	buttons.add_child(start)
 	var have := {"body": PlayerLook.profile_body(), "look": PlayerLook.profile_look()}
 	if (a.players.get(p_id, {}) as Dictionary).has("body"):
 		have["body"] = a.players[p_id]["body"]   # a body chosen before looks were added
@@ -140,6 +161,19 @@ func _preview() -> Control:
 	vp.add_child(cam)
 	cam.look_at_from_position(Vector3(0, 1.0, 3.9), Vector3(0, 0.92, 0))
 	return view
+
+
+## Random look: every choice picked at random from seed.
+func randomize_look(seed_n: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_n
+	var body: String = PlayerModel.BODIES[rng.randi() % PlayerModel.BODIES.size()]
+	var lk := {"body": body, "skin": rng.randi() % PlayerLook.SKIN_TONES.size(), "hair": rng.randi() % PlayerLook.HAIR_COLOURS.size(),
+		"eyes": rng.randi() % PlayerLook.EYE_COLOURS.size(), "height": rng.randi() % PlayerLook.HEIGHTS.size(),
+		"build": PlayerLook.BUILDS[rng.randi() % PlayerLook.BUILDS.size()], "style": PlayerLook.STYLES[rng.randi() % PlayerLook.STYLES.size()],
+		"beard": "none" if body == "female" or rng.randf() < 0.4 else PlayerLook.BEARDS[1 + rng.randi() % 2]}
+	_picker.show_look(lk)
+	_redraw()
 
 
 ## Start: choose the picked look for this world and close.
