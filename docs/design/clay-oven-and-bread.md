@@ -2,12 +2,12 @@
 
 Decided by Block (question 2213, 2026-12-22, from the Vintage Story comparison): a domed clay oven, heated by burning wood inside it, then baking on its hot floor, and sourdough bread that keeps longer than flatbread; the oven and bread first.
 Butter, vegetables soured in brine and sausages wait until later.
-The choices made while building are questions 2250 to 2252 (on cards), and the rest are open questions 2253 to 2257 (`docs/questions/q2250-clay-oven-bread.md`).
+Block answered questions 2250 to 2252 on 2026-12-23 (cob on a fire pit; dough rises on its own, with no starter; every flour makes bread) and put pies off until after a bread playtest (question 2258); questions 2253 to 2257 are open (`docs/questions/q2250-clay-oven-bread.md`).
 Built from public knowledge of Neolithic and later clay bread ovens and sourdough only.
 
 ## The oven (`Oven`, `OvenModels`)
 
-- Built on a cold fire pit, like the updraft kiln, from 12 cob (recommended in question 2250, pending Block's answer): the thick floor rim (4), the walls round a low door (8) and the dome (12).
+- Built on a cold fire pit, like the updraft kiln, from 12 cob (Block, question 2250): the thick floor rim (4), the walls round a low door (8) and the dome (12).
   Not round a burning pit, nor with a kiln, furnace, pot, stones, pots or food in it, nor with solid ground or blocks crowding it.
 - State on the fire entity: `e["oven"] = {"cob", "dry", "heat", "loaves", "fired_n", "sooted"}`.
   The pit stays the oven's floor and hearth: wood is laid, lit and fed through the door as in any fire, so lighting, fuel and ash use the fire code.
@@ -24,20 +24,18 @@ Built from public knowledge of Neolithic and later clay bread ovens and sourdoug
 - Look: `OvenModels` builds a beehive dome of cob from 5 cm cells (`VoxelShapes.cached_node`), one shared mesh per stage, damp or dry, and sooted (the inside and streaks up from the door, once it has been hot); loaves on its floor are pale dough, brown crust or black.
 - Numbers in `data/fire.json` "oven".
 
-## Sourdough (`Spoilage` ripening, `Paint.mix`)
+## Dough and bread (`Spoilage` ripening, `Paint.mix`)
 
-- A stack whose item has `spoil.ripens_into` turns into that item, fresh, when its `keeps_h` is up (`Spoilage.ripen`), instead of spoiling, so souring and rising go by warmth the way spoiling does (twice as fast for every 10 °C over 10 °C, in the pack, on the ground, in storage).
+- A stack whose item has `spoil.ripens_into` turns into that item, fresh, when its `keeps_h` is up (`Spoilage.ripen`), instead of spoiling, so rising goes by warmth the way spoiling does (twice as fast for every 10 °C over 10 °C, in the pack, on the ground, in storage).
   Its line reads "ready in" and "Becomes ..." instead of "fresh".
-- **Flour and water** (`starter_mix`): grain flour right-clicked at open water, or anywhere while carrying 0.1 l of water (its `water_paint`, `Paint.mix`).
-  It sours into a **sourdough starter** in 72 hours at 10 °C (recommended in question 2251, pending Block's answer).
-- **Feeding:** a starter right-clicked with 0.1 l of water carried and a grain flour in the pack doubles and is fresh again (`water_paint` with `uses`).
-  Unfed, a starter keeps 5 days at 10 °C and then goes off into rotten food.
-- **Sourdough** (`bread_dough`, recipe `sourdough_dough`): a starter kneaded with 2 grain flour.
-  Only grain flour makes raised bread; acorn and cattail flour stay flatbread (recommended in question 2252, pending Block's answer).
-  It rises in 8 hours at 10 °C (about 4 in a warm room) into **risen dough**, which bakes in the oven (`bakes_into`) and sours and slumps (spoils) if left 6 hours more.
-- **Sourdough loaf** (`sourdough_loaf`): 250 kcal, keeps 14 days at 10 °C against flatbread's 4.
+- **Dough** (`bread_dough`, `acorn_bread_dough`, `cattail_bread_dough`): 2 grain flour, acorn meal or cattail flour right-clicked at open water, or anywhere while carrying 0.2 l of water, with a bowl carried (the flour's `water_paint` with `uses` for the second flour and `bowl`; `Paint.missing` says what is lacking).
+  No starter: the dough rises by itself, as wild-yeast sourdough (Block, question 2251), in 48 hours at 10 °C, about a day in a warm room, into **risen dough**, which bakes in the oven (`bakes_into`) and sours and slumps (spoils) if left 24 hours more at 10 °C.
+- **Every flour makes bread** (Block, question 2252).
+  Acorn and cattail have no gluten to hold the rise, so their loaves are lower and denser and keep less long.
+- **Loaves:** grain `sourdough_loaf` 250 kcal, keeps 14 days at 10 °C; `acorn_loaf` 300 kcal with fat, keeps 8 days; `cattail_loaf` 230 kcal, keeps 7 days; flatbread keeps 4 to 5.
+- Pies wait until after a bread playtest (Block, question 2258).
 
 ## Art
 
-- Icons and ground models of the five items from `tools/items/bread_art.py` (wooden bowl of paste, bubbling starter, dough on a board, risen dough, scored loaf); preview `previews/bread/bread_icons_v1.png` in the project files.
+- Icons and ground models of the nine items from `tools/items/bread_art.py` (dough on a board, risen dough and a scored loaf, each in grain, darker acorn and paler cattail; the gluten-free loaves lower); preview `previews/bread/bread_icons_v2.png` in the project files, approved by Block (2026-12-23).
 - The oven is drawn in code (`OvenModels`); preview `previews/clay-oven/oven_row.png` and `oven_close.png` (shot script `_shot_oven.gd` beside them; rendered with OpenGL here, so colours read lighter than in the game).

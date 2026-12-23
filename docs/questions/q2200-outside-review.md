@@ -18,6 +18,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       What still grows is starting a world (`_start_world`, about 150 lines) and the co-op wiring (`_start_net` and its callbacks, about 140); `main.gd` was changed by 12 of the 135 pull requests merged since 2026-12-21 03:00 UTC, and three open pull requests touch it (first written as "24 of about 300 merges", a miscount; corrected 2026-12-22).
       Options: (a) **move those two into helpers, behaviour unchanged, after pull requests 468, 471 and 477 merge** (recommended); (b) leave it until it causes conflicts.
       **Answered by Block (2026-12-22, on a card: "all three, small PRs each"): (a), after pull requests 468, 471 and 477 merge.**
+      Partly built: world start is in `WorldStart` (`scripts/core/world_start.gd`; first draft on main, pull request 514, after 471 and 477 merged).
+      Next: the co-op wiring, once pull request 468 has merged or closed.
 
 2203. **Check script size or which scripts lean on which in CI?** The outside review's follow-up (pasted by Block, 2026-12-22) asked for CI checks that stop the architecture drifting back: duplicate data ids, missing data, save compatibility changed by accident, scripts taking on too much, and new circular dependencies.
       The first three are covered (questions 2200 and 2201, and `GameData`'s validation at startup); nothing checks the size of the shared scripts or their dependencies.
