@@ -7,6 +7,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2230. **How big is a place that keeps its own stock?** Question 2210 said "each region", but a region is 1024 m across, so one valley hunted hard would empty land a player hasn't been near.
       Options: (a) **squares 256 m on a side, about a valley or a stretch of stream** (recommended, built: walking on a few hundred metres finds fresh ground); (b) whole 1024 m regions; (c) for fish, each connected body of water rather than a square.
+      **Answered by Block (2026-12-23): (a), 256 m squares.** Built as the first draft already does (PR 493).
 
 2231. **Are the numbers right?** Built: a deer takes 0.2 of a square's deer stock, a boar 0.25, a wild goat or sheep 0.15, a hare or grouse 0.1, a duck or goose 0.1, a fox, badger or beaver 0.3 and a fish 0.05; the gap to full closes by about two thirds in 6 days (small game), 8 (fish, waterfowl), 12 (boar), 14 (deer, goats and sheep) or 20 (furbearers).
       A fishing net left in one stream settles at about a fifth of the fish, a basket trap at about a third.
