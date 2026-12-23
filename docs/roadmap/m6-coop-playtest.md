@@ -47,6 +47,17 @@ His order: connection and player ids, the request bridge, remote player models, 
     Field guide page "Emotes" under "Playing together", F1 help line.
     Preview shown to Block: `previews/emotes/` in the project files.
     Open questions 560-562.
+  - **Text chat (asked for by Block, 2026-12-23: "we need in game text chat"; first draft on branch `claude/project-thread-q7y29b` (pull request PRNUM)):** T opens a chat line at the bottom left (decided by Block, question 3230); Enter sends to every player in the world (question 3232) and Esc closes it.
+    Lines show beside the hotbar with the sender's name and fade after 12 s; while the line is open the last 100 lines show on a leather plate and scroll back with Page Up/Down or the mouse wheel (`ChatBox`).
+    The player stands still while typing, and the typed keys never reach the game's keys.
+    A line goes through `GameAuthority.request_chat` (`Chat`; forwarded for clients), and the host sends it to everyone, its sender too, so all see the same order.
+    The host keeps each line to 200 characters with no line breaks or control codes, and refuses lines closer than 0.6 s, more than 5 in 10 s, or the same line again within 20 s; the sender is told why.
+    Joins and leaves are system lines in the chat (they were HUD messages); players can talk while the host has paused the world, and when out of a one-life world.
+    /mute Name hides a player's lines on your own screen for the session, /unmute shows them again; no word filter (decided by Block, question 3233).
+    Live only: nothing is saved and nothing is written outside the game (decided by Block, question 3231).
+    The debug +1 hour moved from T to Shift+T.
+    Field guide page "Text chat" under "Playing together", F1 help line; checked over real ENet in `tests/smoke_chat.gd`.
+    Next step: a real playtest with 2 to 4 players.
 - **Tested:** the smoke test runs a host and a client over real ENet on loopback in one process, each with its own world: joining, matching worlds and entities, the client's position and swings reaching the host, dug cells, dropped items, added and removed entities, the sweep, inventories and meters, map arrows by player id, remote models, leaving, the save keeping a player who left, and rejoining.
   Two game processes (host and client, headless) also join on loopback.
 - **Not built yet / next steps:**

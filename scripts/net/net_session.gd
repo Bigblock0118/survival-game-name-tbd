@@ -89,6 +89,7 @@ func setup(w: VoxelWorld, e: EntityManager, a: GameAuthority, c: GameClock) -> v
 	authority = a
 	clock = c
 	sync = NetSync.new(w, e, a, c)
+	_connect_once(a.chat_said, _on_chat_said)
 
 
 func online() -> bool:
@@ -420,11 +421,20 @@ func _c_hello(p_name: String, protocol: int, save_version: int) -> void:
 	_announce("%s joined the game." % player_name_clean)
 
 
+## A join or a leave: a system line in everyone's chat (Chat).
 func _announce(text: String) -> void:
 	print("[co-op] ", text)
-	authority.feedback.emit(1, text)
+	Chat.system(authority, text)
+
+
+## Host: a chat line the authority said (Chat.request, or a system line)
+## goes to every client, its sender too, so all see the same order. Only
+## the line travels; nothing is kept.
+func _on_chat_said(pid: int, p_name: String, text: String) -> void:
+	if mode != "host":
+		return
 	for peer in _peer_pid:
-		_h_feedback.rpc_id(peer, text)
+		_h_chat.rpc_id(peer, pid, p_name, text)
 
 
 ## Host: a client's call to the authority. Only the calls ReplicaAuthority
@@ -437,13 +447,14 @@ func _c_request(method: String, args: Array) -> void:
 	if not _peer_pid.has(peer):
 		return
 	var pid: int = _peer_pid[peer]
-	if world_paused:
+	var talk := method == "request_chat"   # players can talk while paused, and when out of a one-life world
+	if world_paused and not talk:
 		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "paused"})
 		return
 	if not ReplicaAuthority.args_ok(method, args) or not authority.players.has(pid):
 		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "refused"})
 		return
-	if OneLife.request_refusal(authority, pid) != "":   # out of a one-life world: watching only
+	if not talk and OneLife.request_refusal(authority, pid) != "":   # out of a one-life world: watching only
 		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "out"})
 		return
 	var t0 := Time.get_ticks_usec()
@@ -622,6 +633,13 @@ func _h_paused(p: bool, by: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _h_feedback(text: String) -> void:
 	authority.feedback.emit(local_pid, text)
+
+
+## Client: a chat line from the host, said on this game's authority for the
+## chat box to show.
+@rpc("authority", "call_remote", "reliable")
+func _h_chat(pid: int, p_name: String, text: String) -> void:
+	authority.chat_said.emit(pid, p_name, Chat.clean(text))
 
 
 @rpc("authority", "call_remote", "reliable")

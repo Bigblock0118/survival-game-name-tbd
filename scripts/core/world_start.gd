@@ -141,7 +141,7 @@ static func surroundings(m: Node) -> void:
 
 
 ## The HUD's panels (inventory, F6 debug menu, woodpile, map, field guide,
-## craft picker, emote wheel), what getting hurt and the player's signals do,
+## craft picker, emote wheel, chat), what getting hurt and the player's signals do,
 ## and the one-life watcher and badge.
 static func panels(m: Node) -> void:
 	var hud: HUD = m.hud
@@ -192,6 +192,14 @@ static func panels(m: Node) -> void:
 	hud.add_child(emote_wheel)
 	emote_wheel.can_open = m._can_emote
 	emote_wheel.picked.connect(func(id): m.player.emote(id))
+	# T: the co-op text chat at the bottom left (Chat, ChatBox; Block).
+	var chat_box := ChatBox.new()
+	m.chat_box = chat_box
+	hud.add_child(chat_box)
+	chat_box.setup(authority, hud)
+	chat_box.closed.connect(func():
+		if not m._menu_open:
+			m.player.input_enabled = true)
 	authority.player_pushed.connect(func(pid, push):
 		if pid == m.player.player_id:
 			m.player.knockback(push)

@@ -60,8 +60,11 @@ Co-op       Esc menu → Co-op...: host this game, or join one by
             address (port 7777); the host saves for everyone
 Emotes      hold B, point at a gesture (wave, come here, yes, no...)
             and let go, or press its number; others see you do it
+Chat        T (in co-op) opens the chat line: Enter sends to everyone,
+            Esc closes; Page Up/Down or the wheel scroll back while it's
+            open. /mute Name hides a player's lines on your screen
 Debug       F6 debug menu (items, test kit, time, saves)
-            F3 performance   F2 graphics   T +1 hour
+            F3 performance   F2 graphics   Shift+T +1 hour
             F5 save   F9 load last save   F10 benchmark
 
 Digging is two steps: loosen or break the ground, then scoop it up.
@@ -210,6 +213,11 @@ var _load_label: Label
 var _load_bar: ProgressBar
 var _load_fill: StyleBoxFlat
 var _msg_box: VBoxContainer
+## The text chat's corner (ChatBox): x = the HUD's left edge, y = its bottom
+## line, w = the room beside the hotbar; set each frame. chat_height is what
+## the chat box takes there now, and lifts the messages above it.
+var chat_rect := Rect2()
+var chat_height := 0.0
 var _perf: Label
 var _help: PanelContainer
 var _pause: PanelContainer
@@ -648,7 +656,11 @@ func _process_step(delta: float) -> void:
 	_clock_panel.size = _clock_panel.get_combined_minimum_size()
 	_vitals_panel.position = Vector2(left, _clock_panel.position.y + _clock_panel.size.y + 6.0)
 	_msg_box.size = _msg_box.get_combined_minimum_size()
-	_msg_box.position = Vector2(left, _bottom.position.y - _msg_box.size.y - 16.0)
+	chat_rect = Rect2(left, vs.y - 12.0, _bottom.position.x - left - 16.0, 0.0)
+	var msg_floor := _bottom.position.y - 16.0
+	if chat_height > 0.0:
+		msg_floor = minf(msg_floor, vs.y - 12.0 - chat_height - 10.0)
+	_msg_box.position = Vector2(left, msg_floor - _msg_box.size.y)
 	_step_tips(delta)
 	_tips_box.size = _tips_box.get_combined_minimum_size()
 	var tips_y := 12.0

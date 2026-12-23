@@ -206,7 +206,7 @@ func _jimbo_refresh() -> void:
 
 func _game_page() -> VBoxContainer:
 	var p := _page("Game", "Hotkeys: F1 controls · F2 graphics · F3 performance · F5 save · "
-		+ "F9 load last save · F10 benchmark · T +1 hour · V fly")
+		+ "F9 load last save · F10 benchmark · Shift+T +1 hour · V fly")
 	var r1 := _row(p, "Save")
 	_button(r1, "Save (F5)", func(): action.emit("save"))
 	_button(r1, "Load last save (F9)", func(): action.emit("load"))
