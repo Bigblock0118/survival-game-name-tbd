@@ -7,15 +7,14 @@ Part of the plan in [ROADMAP.md](../../ROADMAP.md).
 **Asked for by Block (2026-12-23):** research promotional ideas for the project's TikTok account, compare them with Claude Code's ideas on GitHub, focus early promotions on trailers and development logs, and evaluate a potential Steam Early Access release once the Steamworks account is established.
 The Steam release date and any future launch stream date remain undetermined.
 This is a side workstream, not a replacement for the [M6 stabilization and playtest](m6-stone-age-playtest.md) priorities or a decision to release in Early Access.
-Owner: Block; driven by Codex for research, with Claude Code invited to compare its proposals.
-Status: research proposal for review; no publication, advertising spend, account setup or release authorized.
+Owner: Block; Codex and Claude Code have coordinated their research proposals through PR 607.
+Status: comparison and three narrator-ready development-preview edits prepared for review; no publication, advertising spend, account setup or release authorized.
 Questions [3490 to 3499](../questions/q3490-prelaunch-promotion.md) are reserved for decisions.
 
 ## Repository comparison and handoff
 
 Checked the default branch, the open pull requests, roadmap and question indexes, and searched for marketing, promotion, TikTok, devlog, trailer and Steam on 2026-12-23.
-There was no identifiable Claude Code marketing proposal yet.
-Do not attribute recommendations to Claude without a link to its actual proposal.
+Claude Code posted its research and video-script summary in [the PR 607 discussion](https://github.com/Bigblock0118/survival-game-name-tbd/pull/607#issuecomment-8002387775) on 2026-12-23; comparison below is based on that public summary, not a read of its private scripts.
 The existing project direction and promotion implications are:
 
 | Existing roadmap or Claude-recorded design | Codex promotional recommendation | Status |
@@ -25,14 +24,51 @@ The existing project direction and promotion implications are:
 | [Copper bridge](m8-copper-bridge.md): pottery, charcoal, ore processing and smelting | A stone-to-copper process reveal makes the game's progression visually distinctive. | Verify the entire depicted chain on main before use. |
 | [Co-op](m6-coop-playtest.md) and [later ages](later-ages.md): minimal co-op for M6; full co-op and later ages are long-term work | A two-player camp clip only after a clean host/join run; distinguish existing gameplay from future direction. | Do not imply that full co-op, iron or industry is available. |
 
-When Claude's marketing plan appears, read its actual file/PR, add the link, and compare hooks, clip subjects, trailer style, cadence, community funnel, workload and Early Access timing side by side.
-Mark each idea shared, complementary, conflicting or deferred, with a recommendation and the reasons; bring disagreements to Block/Kyle rather than settling them as an agent.
-Avoid duplicating Claude's work or editing its in-flight PR.
+### Direct comparison with Claude Code (2026-12-23; both proposals remain open)
+
+| Topic | Codex first draft | Claude Code's proposal | Assessment and recommendation |
+| --- | --- | --- | --- |
+| Main hook | Start with nothing; first-night survival | Start with nothing and advance from stone to copper to bronze | Shared premise, complementary payoff: recommend the survival hook for a short teaser and the technology chain as a distinctive recurring theme. |
+| Short-form cadence and workload | Two clips per week for four weeks, third optional | Three 15–45s narrated shorts each week; about four hours of shared work; monthly 6–12 minute YouTube devlog | Different workload: recommend a timeboxed two-per-week pilot, third only from easy reuse; expand if sustainable and results justify it (Q3491). |
+| Cross-platform and community | TikTok first; follow or wishlist CTA; review comments and performance | Repost to Shorts and Reels a day later; one shared game account per platform; suggested Discord and monthly long devlog | Complementary: keep a clean master with rights-cleared audio, reuse it without creating a new production burden, and consider community channels only when moderation is manageable. |
+| First Steam trailer | 45–75s gameplay-first | 90s gameplay-first, normal HUD, 19 proposed shots, no voice, stone/copper/bronze and co-op | Compatible goal, different length/coverage: recommend filming the 90s shot list and editing to the shortest cut that clearly demonstrates the current playable loop; retain a distinct short social teaser (Q3492). |
+| First clip subjects | Camp, crafting, fire, survival hints, world scenery, copper | Joint developer intro, axe, fire, lightning, bronze, felling; later seasons, beaver dams, machines, co-op and exploration | Complementary except building emphasis: defer unfinished building/HUD shots and avoid redundant crafting clips; use the six-script batch as the capture backlog. |
+| Capture | Clean verified build, 16:9 source and vertical reframe | OBS master at 1920×1080/60fps with vertical scene/replay buffer; Godot Movie Maker or existing F6 tools for controlled shots | Complementary: aim for genuine high-quality gameplay, retain game audio, use native vertical crops and maintain honest context for staged footage; a dedicated camera/HUD toggle is a proposal, not approved development scope. |
+| Steam timing | Coming Soon, free Playtest, demo/Next Fest, paid decision after gates | Suggested early-2027 store page, summer demo, October 2027 Next Fest then launch/EA | Different degree of scheduling: agree on readiness-based milestones, not dates; June and October are candidate events, not commitments (Q3493). |
+| Wishlists | Measure our own conversion; no inferred targets | Historical survey reference points of roughly 2k before Next Fest and 7k+ before launch | Context only, not prerequisites, guaranteed visibility or targets; keep our analytics comparison and review the actual results. |
+| Early Access, disclosure, streaming | Playtest first, go/no-go gates, own-product disclosure, launch stream TBD | Defers paid-release advice; disclosure and streams not covered | Complementary: retain these safeguards and apply TikTok disclosure to all promotional scripts; no release or stream date chosen. |
+
+Verified PRs [535](https://github.com/Bigblock0118/survival-game-name-tbd/pull/535), [574](https://github.com/Bigblock0118/survival-game-name-tbd/pull/574) and [599](https://github.com/Bigblock0118/survival-game-name-tbd/pull/599) merged into main, including tin and bronze crafting.
+That establishes merge state, not a guarantee that an end-to-end footage session is ready; check the actual build before recording the chain.
+Claude's summary lists other showable systems, including felling, fire and lightning, seasons, caves, beavers, bridges, machines and co-op emotes; record the intended scenes on a verified build and defer any that do not depict real current play.
+
+### Production handoff: coordinated first recording batch (recommendation)
+
+Claude has six detailed narrated short scripts in its private document, summarized in the linked PR comment; Block and Kyle can access those originals.
+Codex has rendered three silent, review-only vertical drafts from existing title-screen animation, historical game previews and original field-guide artwork: Survive the Night (20s), A Living World (24s) and Crafting From Nothing (24s).
+These are development-preview edits, not newly captured gameplay, and have timed narration suggestions and posting notes outside this public repository.
+Use these as visual/editing references and avoid posting duplicate crafting or fire stories; replace illustrations with new capture for the main promotional cut.
+
+| Proposed capture order | Subject | How to coordinate |
+| --- | --- | --- |
+| 1 | Co-developer introduction (45s, both developers) | Claude's script; faces or voice-only to be chosen. |
+| 2 | Stone to axe (20s) | Claude's script and actual knapping/hafting footage; reuse Codex's crafting edit concept instead of a second nearly identical post. |
+| 3 | First fire at dusk (25s, Block) | Claude's script; adapt Codex's first-night teaser and use real fire footage. |
+| 4 | Lightning-started fire (15s) | Capture a verified in-game event and original game sound; identify staged/debug capture if used. |
+| 5 | Felling a tree (25s, Kyle) | Show notch and back cut in actual gameplay; no manufactured action. |
+| 6 | Bronze progression (40s) | Film a representative stone-to-copper-to-bronze chain; confirm gameplay correctness and the actual materials before recording. |
+| 7 | A Living World (24s or later long-form) | Codex visual before/after concept; supplement with current grass, seasons and water footage. |
+
+Claude's remaining clip ideas (year-long camp time-lapse, breaking a beaver dam, machines, cooperative challenges, mushroom look-alikes, cave painting, sourdough and herding) form a follow-on backlog, not a commitment to post all of them.
+For existing script assets, prefer readable burned-in narration captions, a payoff in the first second, game sound beneath narration, a safe area above the bottom interface and a 2–3 second CTA card; the source recording should preserve full HUD where it helps explain play.
+Plans still await the developers' choices on cadence, accounts, use of faces versus voice only, Steam page/Next Fest timing, capsule art and capture tooling.
+Do not make a second marketing PR or edit Claude's work in flight.
 
 ## Proposed positioning
 
 Audience: players who enjoy deep survival crafting, hands-on construction, grounded material processing, exploration and co-operative camp life.
-Suggested lead: **Start with nothing. Make what you need. Survive the night.**
+Suggested introductory hook: **Start with nothing. Make what you need. Survive the night.**
+Suggested recurring progression theme after Claude's comparison: **Stone. Copper. Bronze. Earn every step.**
 Show Stone and Embers' own world and own original footage, not another game's assets, branding or music.
 Keep the tone earthy, grounded and player-focused; use game sound, clear captions and genuine before/after outcomes rather than a long logo intro or lists of systems.
 Use "in development" or "work in progress" where appropriate; no date, price, availability or future feature claims until approved and verified.
@@ -50,24 +86,26 @@ Use original or properly licensed game audio/music and verify commercial rights;
 
 | Week after approval | Short gameplay hook | Devlog or mini-trailer |
 | --- | --- | --- |
-| 1 | "You spawn with nothing. What can you make before dark?" — gather, knap, haft. | "From sticks and stone to a camp" — explain in-world crafting and show the first result. |
-| 2 | "Your fire is going out." — fuel, embers, nightfall, warmth. | "Making night one dangerous, not confusing" — verified survival guidance and visible recovery. |
-| 3 | "From boughs to a shelter" — actual placement and completed camp. | "Every piece matters" — place, dismantle and recover materials only once audited. |
-| 4 | "This is how copper begins" — ore, charcoal or pottery with visible payoff. | "From stone to metal" — real first-draft copper progression if verified; otherwise a focused pottery or exploration devlog. |
+| 1 | Two-developer introduction, voice-only or on camera after approval. | Stone to axe — gather, knap, haft; combine overlapping drafts. |
+| 2 | First fire at dusk — fuel, embers, nightfall, warmth. | Lightning-started fire — standalone clip if a verified event can be captured. |
+| 3 | Felling a tree — show a distinct notch and back cut. | From stone to bronze — actual stages and finished tool if independently verified. |
+| 4 | A Living World — landscape before/after or seasonal footage. | One of the follow-on mechanics or a viewer-question video, based on pilot results. |
+
+This revised pilot ordering is a recommendation derived from Claude's six-script batch, not an agreed posting schedule; keep building, inventory/HUD and survival-feedback showcases in reserve until the appropriate M6 issues have been reviewed and tested.
 
 Other proposed clips: processing clay into a fired pot; before/after player animations after review; food preservation; finding an old work site; two players building one camp; seasonal scenery; a bug-to-fix demonstration with the finished gameplay first.
 Avoid graphic hunting or butchery clips for the initial test and check the platform's content rules before using them.
 Use caption keywords naturally (Stone and Embers, survival crafting, Stone Age, indie game, devlog) and a small relevant hashtag mix rather than unrelated trending tags.
 Invite viewers to follow for the next devlog before a Steam page exists; after the Coming Soon page is public, switch to a verified wishlist link where permitted and keep the searchable full game title in the video.
 
-### First teaser storyboard (proposed)
+### First teaser storyboard (proposed; captured building only after M6 validation)
 
 - 0–3 seconds: hard cut into gathering or shaping a stone tool; overlay "Start with nothing."
 - 3–9 seconds: hand-work/hafting; show the material becoming a tool.
 - 9–16 seconds: gathering fuel, sparks and fire; show the pressure of approaching night.
 - 16–24 seconds: building a shelter, warm camp at dusk and optional brief cut to pottery or copper if independently verified.
 - 24–30 seconds: title, "In development", and "Follow for devlogs" (or "Wishlist on Steam" only once the page is live).
-- Extend to a 45–75-second Steam-friendly 16:9 gameplay trailer by allowing interactions to breathe, showing normal HUD where helpful and finishing with the same honest title/CTA.
+- Film Claude's proposed 90-second gameplay-first Steam trailer shot list in 16:9, then compare a shorter 45–75-second edit with the longer version before the developers choose the final cut; show the normal HUD where helpful and finish with the same honest title/CTA.
 - A cinematic atmosphere trailer can come later; do not make that the only or first Steam trailer.
 
 ### Dev streams and reuse
@@ -92,6 +130,10 @@ Record public-facing claims separately from private analytics; this public repo 
 4. Consider a polished, bounded demo and a suitable Steam Next Fest before any paid launch; check eligibility and event timing when ready, since participation is limited to one edition and the game must still be unreleased.
 5. Only after a readiness review choose paid Early Access versus continuing closed/free testing until 1.0, and set the release and stream dates separately.
 6. If Early Access is chosen, fill the store Q&A (motivation, approximate duration or why uncertain, current vs planned scope, pricing intentions, community involvement), disclose known limitations/save risks, obtain Valve's build and store approvals, and establish a sustainable update and feedback process.
+
+The official [February 2027 Next Fest page](https://partner.steamgames.com/doc/marketing/upcoming_events/nextfest/feb_2027) confirms its cancellation.
+The [June 2027 edition](https://partner.steamgames.com/doc/marketing/upcoming_events/nextfest/june_2027) runs June 14–21, with registration due April 25 and required review submissions due May 24; October 2027 is the subsequent planned edition.
+Since each title gets one participation, choose only once the demo, store and development team are ready; Claude suggests considering October if June is too early, but neither event nor a release date is agreed.
 
 Steam Direct currently lists a US $100 fee per product, recoupable after US $1,000 in adjusted gross revenue, identity/payment/tax checks, a 21-day app-fee wait for initial titles, a publicly visible Coming Soon page of at least two weeks, and store/build review.
 Allow extra time and recheck the [official Steam Direct onboarding page](https://partner.steamgames.com/steamdirect/) when the account is created; the minimum waiting periods are not a recommended marketing runway.
