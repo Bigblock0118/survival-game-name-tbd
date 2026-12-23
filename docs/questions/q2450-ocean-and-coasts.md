@@ -26,6 +26,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2454. **How salty is sea water?** Built as a first draft: a container filled from the sea holds the same liquid as a salt spring's brine but weaker (35 g of salt a litre against 80), so a pot of it leaves less than half the salt; it pickles in a brine jar as spring brine does.
       Options: (a) **keep it** (recommended: the coast is a sure source of salt, a spring a richer one); (b) the same strength as a spring; (c) sea water as a liquid of its own that can't go in a brine jar.
+      **Answered by Block (2026-12-23, on a card): (a), keep it: sea water is weaker brine (35 g a litre against a spring's 80) and pickles like spring brine.**
 
 2455. **Does the sea freeze in winter?** Still water freezes over in the cold, and nothing yet tells the sea from a pond, so it freezes like a lake.
       Options: (a) the sea never freezes; (b) **only in the far north, and only near the shore** (recommended, built with the climate biomes); (c) leave it freezing like a lake.
