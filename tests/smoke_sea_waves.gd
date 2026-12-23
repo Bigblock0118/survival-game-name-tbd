@@ -129,15 +129,17 @@ static func run(t) -> void:
 			trough_hours = hours
 	var feet := Vector3(deep_at.x, flat - 2.5, deep_at.y)   # under the deepest trough
 	Sea.refresh(w, crest_hours)
+	var crest_top := flat + Sea.surface_shift(w, deep_at.x, deep_at.y) + crest_h   # (the tide moves the still surface)
 	var at_crest := Swimming.surface_at(w, feet)
-	var over_blocks := Swimming.surface_at(w, Vector3(deep_at.x, flat + crest_h * 0.5, deep_at.y))
-	var over_crest := Swimming.surface_at(w, Vector3(deep_at.x, flat + crest_h + 0.1, deep_at.y))
+	var over_blocks := Swimming.surface_at(w, Vector3(deep_at.x, crest_top - crest_h * 0.5, deep_at.y))
+	var over_crest := Swimming.surface_at(w, Vector3(deep_at.x, crest_top + 0.1, deep_at.y))
 	Sea.refresh(w, trough_hours)
+	var trough_top := flat + Sea.surface_shift(w, deep_at.x, deep_at.y) + trough_h
 	var at_trough := Swimming.surface_at(w, feet)
-	t.check(absf(at_crest - (flat + crest_h)) < 0.001 and absf(at_trough - (flat + trough_h)) < 0.001 and at_crest - at_trough > 0.8,
+	t.check(absf(at_crest - crest_top) < 0.001 and absf(at_trough - trough_top) < 0.001 and at_crest - at_trough > 0.8,
 		"a swimmer's water surface rises on a crest and drops in a trough (%.2f m between them)" % (at_crest - at_trough))
-	t.check(absf(over_blocks - (flat + crest_h)) < 0.001 and over_crest == -INF,
-		"inside a crest standing over the sea's blocks you are still in the water, and above it you aren't")
+	t.check(absf(over_blocks - crest_top) < 0.001 and over_crest == -INF,
+		"inside a crest you are still in the water, and above it you aren't")
 	Climate.set_weather_override(was_override)
 	Climate.set_fixed(was_fixed)
 	Sea.refresh(w, 100.0)

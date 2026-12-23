@@ -7,7 +7,7 @@ extends Node3D
 ## beats the tail to match. Visual only: nothing here touches game state, and
 ## the clock is the render clock, never game time.
 
-var gait := "quad"           # quad (wolf), bound (hare), bird, fish
+var gait := "quad"           # quad (wolf), bound (hare), bird, fish, crab
 var legs: Array[Node3D] = []  # hip pivots; swing about X
 var leg_phase: PackedFloat32Array = PackedFloat32Array()
 var head: Node3D = null
@@ -65,6 +65,15 @@ func _process_step(delta: float) -> void:
 	var moving := clampf(_speed / 0.4, 0.0, 1.0)
 	_phase += delta * (_speed / stride_m) * TAU
 	match gait:
+		"crab":
+			# Crabs and the lobster (sea life): the legs scuttle to and fro
+			# about their hips, the claws lift and lower slowly.
+			for i in legs.size():
+				legs[i].rotation.y = sin(_phase + leg_phase[i]) * 0.35 * moving
+			if head != null:
+				head.rotation.x = sin(_t * 0.6 + jitter) * 0.08
+			if tail != null:
+				tail.rotation.x = sin(_t * 0.4 + jitter) * 0.05
 		"fish":
 			# The tail always beats; faster and wider when swimming.
 			if tail != null:

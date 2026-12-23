@@ -86,6 +86,7 @@ varying vec3 world_pos;
 varying vec3 world_normal;
 varying vec2 water;   // depth, bank share
 varying vec3 wave;    // the sea's waves here: height (m), slope along x and z
+varying float tide_left;   // the sea's water left over the bed with the tide out (1 elsewhere)
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -95,6 +96,7 @@ void vertex() {
 	world_pos.y += tide_m * sea;
 	world_normal = NORMAL;
 	water = UV;
+	tide_left = tide_m * sea < -0.001 ? UV.x + tide_m * sea : 1.0;
 	// Waves: the sea's top faces over deep water rise and fall.
 	wave = vec3(0.0);
 	float deep_sea = sea * smoothstep(wave_deep.x, wave_deep.y, UV.x) * step(0.5, NORMAL.y);
@@ -145,6 +147,12 @@ vec3 ripples(vec2 p) {
 }
 
 void fragment() {
+	// The tide out: where the sea is shallower than its fall, its lowered
+	// surface would lie on the bed or under it (a film of water over the dry
+	// flats; Kyle, 2026-12-23), so none is drawn there.
+	if (tide_left < 0.04) {
+		discard;
+	}
 	// Daylight share underground (cave pools, Caves.shade_vertices), as AO.
 	AO = COLOR.a;
 	AO_LIGHT_AFFECT = 0.0;
