@@ -67,7 +67,7 @@ His order: connection and player ids, the request bridge, remote player models, 
   - Easier joining (decided by Block, 2026-12-22, questions 2080 to 2082): first draft on main (pull request 508).
     Hosting has an "Open the port on my router (UPnP)" switch, on by default and remembered, and the Co-op panel and a message say whether the router agreed (`RouterPort`).
     The Host address box starts empty or with the last address joined (`CoopPrefs`), and Join with it empty asks for the host's address; an address typed with its port (`203.0.113.5:7777`) uses that port (`JoinHelp.split_address`).
-    Next step: a real join over the internet through a router that allows UPnP; the router keeps the port with no time limit (Block, question 2430, 2026-12-23); "Your name" starts with the last name used for joining or hosting, beside the address (Block, question 2431, 2026-12-23): first draft on branch `claude/project-thread-ovo86p` (pull request 649).
+    Next step: a real join over the internet through a router that allows UPnP; the router keeps the port with no time limit (Block, question 2430, 2026-12-23); "Your name" starts with the last name used for joining or hosting, beside the address (Block, question 2431, 2026-12-23): first draft on main (pull request 649).
   - Copy invite button (asked for by Block, 2026-12-23): first draft on main (pull request 522); next step a real paste to a friend.
     While hosting, the Co-op panel's Copy invite puts a short invite on the clipboard: the address and port to type, where to type it, and the save version both need (`CoopInvite`).
     It uses the router's public address when UPnP opened the port, else this PC's Tailscale address, else its home network address with a note on swapping in the public IP.
