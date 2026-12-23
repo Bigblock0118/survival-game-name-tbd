@@ -25,8 +25,11 @@ Kyle picked it to build on 2026-12-23.
 - Saved with the trails state; a save from before loads with no prints, so the save version stays.
 - Co-op: a part of the trails state like "wear" (`Trails.put` and `drop`, `NetInterest.TRAIL_PARTS`), so clients get prints near them, up to 4 s after the step.
 - `FootprintViews` draws the prints within `view_m` as one MultiMesh with one material (one draw call), looking through the columns round the player a little each frame (`FrameBudget`; "footprints" in the F10 report).
-- The art is `assets/textures/fx/footprints_4x3.png`, drawn by `tools/fx/footprint_art.py`: ten prints, tinted by the ground in `footprints.gdshader`.
-- Numbers, each walker's print, size and name: `data/animals.json` "footprints", checked by `Footprints.validate` (every land animal needs one).
+- The art is `assets/textures/fx/footprints_4x3.png`, drawn by `tools/fx/footprint_art.py`: eleven prints, tinted by the ground in `footprints.gdshader`.
+- Numbers, each walker's print, size and name: `data/animals.json` "footprints", checked by `Footprints.validate`.
+- A new land animal needs its own line there: the smoke test fails without it (`Footprints.missing`).
+  In the game such an animal only leaves no tracks, with a warning in the log and nothing on the screen.
+- The prints to pick from are `FootprintViews.PRINTS`: "web" fits any web-footed bird (ducks, gulls, puffins) and "ox" any cattle.
 - Sand still churns to loose sand when trodden, as before (`Trails`, question 78).
 
 Tests: `tests/smoke_footprints.gd`.

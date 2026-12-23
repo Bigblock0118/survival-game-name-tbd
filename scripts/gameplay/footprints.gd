@@ -38,7 +38,7 @@ static func cfg() -> Dictionary:
 
 
 ## How a walker's prints look: {"print", "size_m", "name"}; empty for one that
-## leaves none (fish).
+## leaves none (fish, or a land animal `missing` its print).
 static func kind(walker: String) -> Dictionary:
 	return (cfg()["walkers"] as Dictionary).get(walker, {})
 
@@ -150,7 +150,7 @@ static func age_h(a: GameAuthority, p: Array) -> float:
 ## What the crosshair says about block `b`'s top: "" with no print on it.
 static func reading(a: GameAuthority, b: Vector3i) -> String:
 	var p: Array = all(a).get(Vector2i(b.x, b.z), [])
-	if p.is_empty() or floori(float(p[Y]) - 0.05) != b.y or clearness(a, p) <= 0.0:
+	if p.is_empty() or kind(p[WALKER]).is_empty() or floori(float(p[Y]) - 0.05) != b.y or clearness(a, p) <= 0.0:
 		return ""
 	return "%s in the %s, %s, heading %s" % [kind(p[WALKER])["name"], p[GROUND], age_words(age_h(a, p)), heading(float(p[YAW]))]
 
@@ -189,6 +189,19 @@ static func fade(a: GameAuthority) -> int:
 	return gone.size()
 
 
+## The land animals that have no print yet: they walk without leaving one. The
+## smoke test fails on any, so a new animal gets its line in "walkers"; in the
+## game it is only a line in the log, not an error on the screen.
+static func missing(animals: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var walkers: Dictionary = (animals.get("footprints", {}) as Dictionary).get("walkers", {})
+	var species: Dictionary = animals.get("species", {})
+	for sp: String in species:
+		if species[sp].get("habitat", "") != "water" and not walkers.has(sp):
+			out.append(sp)
+	return out
+
+
 static func validate(db: Dictionary, errors: Array[String]) -> void:
 	var c: Dictionary = db["animals"].get("footprints", {})
 	for n in ["max", "mud_water_m", "mud_wet", "bury_cm", "view_m"]:
@@ -207,6 +220,6 @@ static func validate(db: Dictionary, errors: Array[String]) -> void:
 		var d: Dictionary = walkers[wk]
 		if not FootprintViews.PRINTS.has(d.get("print", "")) or float(d.get("size_m", 0.0)) <= 0.0 or str(d.get("name", "")) == "":
 			errors.append("animals.json footprints: '%s' needs a known print, a size_m and a name" % wk)
-	for sp in species:
-		if species[sp].get("habitat", "") != "water" and not walkers.has(sp):
-			errors.append("animals.json footprints: the land animal '%s' has no print" % sp)
+	var none := missing(db["animals"])
+	if not none.is_empty():
+		push_warning("animals.json footprints: no print for %s, so they leave no tracks" % ", ".join(none))

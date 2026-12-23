@@ -20,6 +20,7 @@ static func run(t, site: Vector3i) -> void:
 		for dz in range(-1, 3):
 			w.set_block(b.x + dx, b.y, b.z + dz, VoxelDefs.SAND)
 			w.set_block(b.x + dx, b.y + 1, b.z + dz, VoxelDefs.AIR)
+	_every_animal(t, a, b)
 	_sand(t, a, w, b)
 	_mud(t, a, w, b)
 	_sync(t, a, b)
@@ -33,6 +34,19 @@ static func _step(a: GameAuthority, walker: String, b: Vector3i, dx := 0) -> Vec
 	var z := b.z + 0.5
 	Trails.step(a, walker, Vector3(b.x + dx - 0.05, b.y + 1.0, z), Vector3(b.x + dx + 0.05, b.y + 1.0, z))
 	return Vector2i(b.x + dx, b.z)
+
+
+## Every land animal has a print; one without leaves none and reads as none.
+static func _every_animal(t, a: GameAuthority, b: Vector3i) -> void:
+	var none := Footprints.missing(GameData._db()["animals"])
+	t.check(none.is_empty(), "every land animal has a print in animals.json footprints (missing: %s)" % ", ".join(none))
+	var made_up := {"species": {"yeti": {"habitat": "open"}, "trout": {"habitat": "water"}}, "footprints": {"walkers": {}}}
+	t.check(Footprints.missing(made_up) == ["yeti"], "a land animal without one is named, a fish is not")
+	var k := _step(a, "yeti", b)
+	t.check(not Footprints.all(a).has(k), "and leaves no tracks")
+	Trails.put(a, "prints", k, ["yeti", a.clock.hours, b.x + 0.5, b.y + 1.0, b.z + 0.5, 0.0, "sand", 0.0])
+	t.check(Footprints.reading(a, b) == "", "tracks of an animal the game doesn't know read as nothing")
+	Trails.drop(a, "prints", k)
 
 
 static func _sand(t, a: GameAuthority, w: VoxelWorld, b: Vector3i) -> void:

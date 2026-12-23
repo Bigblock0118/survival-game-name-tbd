@@ -7,6 +7,7 @@ Blocky like the rest of the art: hard pixels, two tones. Dark is the pressed
 bottom, light the rim pushed up round it; the shader colours them by the
 ground (snow, mud, sand) and `size_m` in data/animals.json sizes the cell.
 The shapes follow the real tracks: cloven hooves for deer, goats and sheep,
+broad round halves for cattle,
 dew claws behind a boar's, four toes for a wolf or fox, five for a bear,
 badger or beaver, three spread toes for a grouse, webs for ducks and geese,
 and a hare's long hind feet landing ahead of its forefeet.
@@ -17,7 +18,7 @@ import sys
 from PIL import Image, ImageDraw
 
 C = 64
-NAMES = ["foot", "hoof", "boar", "paw", "bear", "badger", "hare", "bird", "web", "beaver"]
+NAMES = ["foot", "hoof", "boar", "paw", "bear", "badger", "hare", "bird", "web", "beaver", "ox"]
 
 
 def oval(d, x, y, rx, ry):
@@ -38,6 +39,12 @@ def hoof(d, x, y, m, dew=False):
         d.polygon([(x + s, y - 6), (x + s * 5, y - 5), (x + s * 5, y + 1), (x + s * 2, y + 8), (x + s, y + 6)], fill=255)
         if dew:
             oval(d, x + s * 6, y - 11, 1.5, 2)
+
+
+def ox(d, x, y, m):
+    for s in (-1, 1):
+        oval(d, x + s * 5, y - 2, 4, 7)
+        oval(d, x + s * 4, y + 4, 3, 5)
 
 
 def paw(d, x, y, m, toes=4, claws=False, pad=5):
@@ -75,7 +82,7 @@ def cell(name):
         oval(d, 35, 8, 3, 5)
         return im
     draw = {
-        "foot": foot, "hoof": hoof, "beaver": beaver, "bird": bird,
+        "foot": foot, "hoof": hoof, "ox": ox, "beaver": beaver, "bird": bird,
         "boar": lambda *a: hoof(*a, dew=True),
         "paw": lambda *a: paw(*a, claws=True, pad=6),
         "bear": lambda *a: paw(*a, toes=5, claws=True, pad=9),
