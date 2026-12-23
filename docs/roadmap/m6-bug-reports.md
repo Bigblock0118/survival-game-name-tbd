@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
 
 ## Status
 
-- First draft on branch `claude/project-thread-qwcfsy` (draft pull request 562); next step: Block's answers to questions 3241 and 3242 (F8).
+- First draft on main (pull request 562); next step: Block's answers to questions 3241 and 3242 (F8).
 
 ## Plan
 
