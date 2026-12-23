@@ -11,6 +11,9 @@ static func run(t) -> void:
 	var saved_hours: float = a.clock.hours
 	var was_frozen: bool = a.survival_frozen
 	a.survival_frozen = true
+	# Just after a late-spring swarm (BeeForecast), so the colonies stay put
+	# through the checks below.
+	a.clock.hours = BeeForecast.hours_of(Calendar.year(saved_hours) + 1, float(BeeForecast.cfg()["swarm_day"])) + 1.0
 	_data(t, a)
 	var tree := _bee_tree(t, a)
 	t.check(not tree.is_empty(), "found a wild bee tree")
@@ -24,6 +27,7 @@ static func run(t) -> void:
 		_restore(tree, keep)
 	_honey(t, a)
 	_views(t, a)
+	_forecast(t, a)
 	t._clear_inv()
 	a.clock.hours = saved_hours
 	a.survival_frozen = was_frozen
@@ -118,7 +122,7 @@ static func _wild_nest(t, a: GameAuthority, tree: Dictionary) -> void:
 	tree["combs_h"] = a.clock.hours
 	tree.erase("brood_h")
 	var np := BeeNests.nest_pos(tree)
-	t.check(np.y - (tree["pos"] as Vector3).y <= 1.6, "the nest is low enough to reach from the ground (question 1040)")
+	t.check(np.y - (tree["pos"] as Vector3).y <= float(BeeForecast.cfg()["h_max"]) + 0.001, "the nest is low enough to reach from the ground (questions 1040 and 3011)")
 	t._stand((tree["pos"] as Vector3) + Vector3(sin(BeeNests.nest_angle(tree)), 0.0, cos(BeeNests.nest_angle(tree))) * 0.9)
 	var r: Dictionary = a.request_interact(1, {"kind": "entity", "id": tree["id"]})
 	t.check(not r.get("ok", true) and a.count_item(1, "honeycomb") == 0, "E can't reach the comb through the narrow entrance")
@@ -282,6 +286,8 @@ static func _honey(t, a: GameAuthority) -> void:
 
 static func _views(t, a: GameAuthority) -> void:
 	var tree := {"type": "tree", "species": "oak", "id": 1, "pos": Vector3(0, 10, 0), "radius": 0.4, "height": 12.0}
+	while Bees.has_hive(tree):
+		tree["id"] = int(tree["id"]) + 1
 	var bees := {"type": "beehive", "id": 2, "pos": Vector3(2, 10, 0), "stack": Quality.make_stack("log_hive"), "bees": true, "combs": 2, "combs_h": a.clock.hours, "cap_h": a.clock.hours}
 	var lg := {"type": "log", "id": 3, "species": "oak", "pos": Vector3(4, 10, 0), "dir": Vector3(1, 0, 0), "length": 5.0, "radius": 0.3,
 		"nest": {"combs": 2, "brood": true, "felled_h": a.clock.hours, "angry": true, "at": 1.0}}
@@ -308,3 +314,149 @@ static func _views(t, a: GameAuthority) -> void:
 	var b1 := BeeNestViews._bee_at(1, 0.5, 2.0)
 	t.check(b0.distance_to(b1) > 0.01 and b1.length() < 1.0, "bees fly about a nest's entrance and stay near it")
 	t.check(counts[0] > 0 and shrinks, "an opened nest's skin is broken open wider as combs are taken (%s)" % str(counts))
+
+
+## Bee nests foretell the winter's snow (Kyle's answers to questions 3010 to
+## 3014, 2026-12-23).
+static func _forecast(t, a: GameAuthority) -> void:
+	var c := BeeForecast.cfg()
+	var swarm := float(c["swarm_day"])
+	var h_min := float(c["h_min"])
+	var h_max := float(c["h_max"])
+	t.check(BeeForecast.bee_year(BeeForecast.hours_of(3, swarm) - 1.0) == 2 and BeeForecast.bee_year(BeeForecast.hours_of(3, swarm) + 1.0) == 3,
+		"the bee year turns when the colonies swarm in late spring (question 3010)")
+	t.check(Calendar.season(BeeForecast.hours_of(3, swarm)) == "spring", "the swarm day is in spring")
+	# Hollows: each its own height, within reach.
+	var hollows: Array = []
+	var id := 1
+	while hollows.size() < 400:
+		var e := {"type": "tree", "species": "oak", "id": id, "pos": Vector3.ZERO, "radius": 0.3, "height": 12.0}
+		if Bees.has_hive(e):
+			hollows.append(e)
+		id += 1
+	var in_reach := true
+	for e in hollows:
+		var hh := BeeNests.nest_height(e)
+		in_reach = in_reach and hh >= h_min - 0.001 and hh <= h_max + 0.001
+	t.check(in_reach, "every hollow's entrance is %.1f to %.1f m up (question 3011)" % [h_min, h_max])
+	t.check(is_equal_approx(BeeForecast.depth(5, 0.0), 0.5), "under the tests' fixed climate every winter is middling")
+	Climate.set_fixed(false)
+	BeeForecast.reset()
+	# The winters vary, and where the swarms nest follows them.
+	var lat := 20.0
+	var depths: Array[float] = []
+	var mean_h: Array[float] = []
+	var near := 0
+	var far := 0
+	var moved := true
+	var prev := {}
+	for y in range(2, 14):
+		var d := BeeForecast.depth(y, lat)
+		var mark := BeeForecast.mark_m(y, lat)
+		var sum_h := 0.0
+		var n := 0
+		var now := {}
+		for e in hollows:
+			if BeeForecast.occupied(e, y, lat):
+				var hh := BeeNests.nest_height(e)
+				sum_h += hh
+				n += 1
+				now[int(e["id"])] = true
+				if absf(hh - mark) <= 0.3:
+					near += 1
+				elif absf(hh - mark) > 0.45:
+					far += 1
+		if not prev.is_empty():
+			var same := 0
+			for k in now:
+				if prev.has(k):
+					same += 1
+			moved = moved and same < now.size()
+		prev = now
+		depths.append(d)
+		mean_h.append(sum_h / maxf(1.0, float(n)))
+	var lo := 1.0
+	var hi := 0.0
+	for d in depths:
+		lo = minf(lo, d)
+		hi = maxf(hi, d)
+	t.check(lo <= 0.2 and hi >= 0.8, "some winters are light and some deep (%.2f to %.2f)" % [lo, hi])
+	t.check(_corr(depths, mean_h) > 0.85, "the nests sit higher before a deep winter, lower before a light one (r %.2f)" % _corr(depths, mean_h))
+	t.check(moved, "the colonies move to other hollows each year")
+	t.check(near > far * 2 and far > 0, "the sign is usually right, but one nest can mislead (%d near the mark, %d far off; question 3012)" % [near, far])
+	# A hollow cut open is passed over by the next year's swarms.
+	var opened: Dictionary = {}
+	for e in hollows:
+		if BeeForecast.occupied(e, 5, lat):
+			opened = e.duplicate()
+			break
+	opened["nest_open"] = true
+	opened["nest_open_h"] = BeeForecast.hours_of(5, swarm + 10.0)
+	t.check(BeeForecast.occupied(opened, 5, lat), "a hollow opened this year keeps its colony")
+	var never := true
+	for y in range(6, 14):
+		never = never and not BeeForecast.occupied(opened, y, lat)
+	t.check(never, "no swarm takes a hollow that was cut open in an earlier year")
+	# Spread over frames or all at once, the same winters.
+	BeeForecast.reset()
+	var hours := BeeForecast.hours_of(8, swarm + 1.0)
+	var guard := 0
+	while not BeeForecast.warm(hours, lat) and guard < 10000:
+		BeeForecast.warm_some(hours, lat, 300)
+		guard += 1
+	var spread_sum := BeeForecast.snow_sum(8, roundi(lat))
+	var spread_d := BeeForecast.depth(8, lat)
+	t.check(BeeForecast.warm(hours, lat) and guard > 3, "the winters are worked out a little each frame (%d frames)" % guard)
+	BeeForecast.reset()
+	t.check(is_equal_approx(BeeForecast.snow_sum(8, roundi(lat)), spread_sum) and is_equal_approx(BeeForecast.depth(8, lat), spread_d), "worked out at once they come out the same")
+	# Kept hives narrow their entrance before a deep winter (question 3013).
+	var deep := -1
+	var light := -1
+	for y in range(2, 14):
+		var d := BeeForecast.depth(y, lat)
+		if d >= 0.99 and deep < 0:
+			deep = y
+		if d <= 0.01 and light < 0:
+			light = y
+	var hive := {"type": "beehive", "id": 77, "pos": Vector3(0, 10, 0), "stack": Quality.make_stack("log_hive"), "bees": true,
+		"combs": 1, "combs_h": 0.0, "baited": false, "checked_day": 0, "forage_mult": 1.0}
+	t.check(deep > 0 and light > 0, "found a deep winter (year %d) and a light one (year %d)" % [deep, light])
+	if deep > 0 and light > 0:
+		var summer := BeeForecast.hours_of(deep, float(c["seal_from_day"]) - 5.0)
+		var autumn := BeeForecast.hours_of(deep, 80.0)
+		t.check(BeeForecast.seal(summer, hive, lat) == 0.0, "no seal before late in the year")
+		t.check(BeeForecast.seal(autumn, hive, lat) >= 0.8 and BeeForecast.seal(BeeForecast.hours_of(light, 80.0), hive, lat) <= 0.2,
+			"before a deep winter the hive walls its entrance down; before a light one it leaves it wide")
+		t.check(BeeForecast.seal(BeeForecast.hours_of(deep, 110.0), hive, lat) >= 0.8 and BeeForecast.seal(BeeForecast.hours_of(deep + 1, 2.0), hive, lat) == 0.0,
+			"the seal stays through the winter and is opened in spring")
+		t.check("slit" in BeeForecast.seal_text(BeeForecast.seal(autumn, hive, lat)) and "wide" in BeeForecast.seal_text(0.1), "the hive's inspect text tells the seal")
+		t.check(not ("snow" in BeeForecast.seal_text(1.0)) and not ("winter" in BeeForecast.seal_text(1.0)), "the inspect text doesn't name the forecast (question 3014)")
+		var n1 := BeeNestViews._seal_mesh(3, 0.064, 0.064)
+		t.check(n1 != null and n1.get_surface_count() > 0, "the propolis seal has a model")
+		var en := BeeNestViews.entrance("log_hive")
+		t.check(float(en["w"]) > 0.02 and float(en["w"]) < 0.15, "a kept hive's entrance is found on its model")
+	Climate.set_fixed(true)
+	BeeForecast.reset()
+	t.check(_guide_has("bees that nest high expect deep snow"), "the field guide tells the lore (question 3014)")
+
+
+static func _guide_has(s: String) -> bool:
+	var f := FileAccess.open("res://data/guide.json", FileAccess.READ)
+	return f != null and f.get_as_text().find(s) >= 0
+
+
+static func _corr(x: Array[float], y: Array[float]) -> float:
+	var n := float(x.size())
+	var mx := 0.0
+	var my := 0.0
+	for i in x.size():
+		mx += x[i] / n
+		my += y[i] / n
+	var sxy := 0.0
+	var sxx := 0.0
+	var syy := 0.0
+	for i in x.size():
+		sxy += (x[i] - mx) * (y[i] - my)
+		sxx += (x[i] - mx) * (x[i] - mx)
+		syy += (y[i] - my) * (y[i] - my)
+	return sxy / maxf(1e-9, sqrt(sxx * syy))
