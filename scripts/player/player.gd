@@ -72,6 +72,14 @@ var climbing := false   # holding on to a rope ladder (Climbing; Block, question
 var _let_go_t := 0.0     # just let go of a ladder: don't take hold again at once
 var _climb_sent := -1    # climbing as last told the authority (-1: not yet)
 var _climb_why_t := 0.0  # the last "can't climb" message, so it isn't repeated every frame
+var boating := false   # sitting in a dugout canoe (Canoes; Block, question 3531)
+var _boat_id := -1        # the canoe sat in, as last seen
+var _boat_heading := 0.0  # its bow's heading, stepped here and sent to the authority
+var _boat_speed := 0.0    # m/s along the heading (it glides on when you stop paddling)
+var _boat_left_t := 0.0   # just got out: don't sit down again before the authority hears
+var _boat_space := false  # Space was let go since sitting down (so the press that gets out is a new one)
+var _steer_sent := 0.0
+var _steer_t := 0.0
 var _fall := {}   # the fall going on now (FallDamage.track; Block, question 330)
 var sneaking := false   # Ctrl held on land (Block, question 216): slow, low, nearly still to animals
 var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
@@ -622,12 +630,18 @@ func _physics_process_step(delta: float) -> void:
 	_sprinting = false
 	var on_land := false
 	var in_water := false
-	var ladder := {} if flying else _ladder_hold(wish, delta)
+	var boat := {} if flying else _boat_seat(delta)
+	boating = not boat.is_empty()
+	var ladder := {} if flying or boating else _ladder_hold(wish, delta)
 	climbing = not ladder.is_empty()
 	if flying:
 		var vert := float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_CTRL))
 		velocity = (wish + Vector3(0, vert, 0)) * FLY * (2.5 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
 		position += velocity * delta
+	elif boating:
+		# Dugout canoes (Block, question 3531): W and S paddle, A and D turn, Space gets out.
+		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
+		_step_boat(boat, input if keys else Vector2.ZERO, keys and Input.is_key_pressed(KEY_SPACE), delta)
 	elif climbing:
 		# Rope ladders (Block, question 1560): W up, S down, Space lets go.
 		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
@@ -693,10 +707,66 @@ func _physics_process_step(delta: float) -> void:
 	if int(climbing) != _climb_sent:
 		_climb_sent = int(climbing)   # the first frame also clears a "climbing" left in a save
 		authority.request_climb(player_id, climbing)   # meters and others' view (questions 1744, 1745)
-	# The eye drops while sneaking and rises again after.
-	var eye := (AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
+	# The eye drops while sneaking or sitting in a canoe and rises again after.
+	var eye := (Canoes.eye_m() if boating else AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
 	camera.position.y = move_toward(camera.position.y, eye, delta * 3.0)
 	authority.update_player_position(player_id, position)
+
+
+## The canoe the player sits in this frame, or {} (Canoes). Sitting down
+## puts them on its seat, facing along it.
+func _boat_seat(delta: float) -> Dictionary:
+	_boat_left_t = maxf(_boat_left_t - delta, 0.0)
+	if _boat_left_t > 0.0:
+		return {}
+	var e := Canoes.riding(authority, player_id)
+	if e.is_empty():
+		_boat_id = -1
+		return {}
+	var seat: Vector3 = (e["pos"] as Vector3) + Vector3(0, Canoes.seat_m(), 0)
+	if int(e["id"]) != _boat_id:
+		_boat_id = int(e["id"])
+		_boat_heading = float(e.get("yaw", 0.0))
+		_steer_sent = _boat_heading
+		_boat_speed = 0.0
+		_boat_space = false
+		position = seat
+		velocity = Vector3.ZERO
+	elif Vector2(position.x - seat.x, position.z - seat.z).length() > 3.0:
+		# Moved away some other way (a respawn): leave the canoe behind.
+		authority.request_board(player_id, false)
+		_boat_left_t = 1.0
+		_boat_id = -1
+		return {}
+	return e
+
+
+## One step sitting in canoe `e` (Canoes.step), or getting out with Space.
+func _step_boat(e: Dictionary, input: Vector2, space: bool, delta: float) -> void:
+	if not space:
+		_boat_space = true
+	elif _boat_space:
+		var out := Canoes.exit_spot(world, mover, position, look_dir())
+		authority.request_board(player_id, false)
+		position = out["pos"]
+		velocity = Vector3.ZERO
+		on_floor = bool(out["bank"])
+		boating = false
+		_boat_left_t = 1.0
+		_boat_id = -1
+		return
+	var mult := Canoes.paddle_mult(Canoes.held_item(authority, player_id)) * Canoes.load_mult(e)
+	var r := Canoes.step(world, e, position, _boat_heading, _boat_speed, -input.y, -input.x, mult, delta)
+	position = r["pos"]
+	_boat_heading = r["heading"]
+	_boat_speed = r["speed"]
+	velocity = Vector3(sin(_boat_heading), 0.0, cos(_boat_heading)) * _boat_speed
+	on_floor = true
+	_steer_t = maxf(_steer_t - delta, 0.0)
+	if _steer_t <= 0.0 and absf(angle_difference(_steer_sent, _boat_heading)) > 0.02:
+		_steer_t = 0.2
+		_steer_sent = _boat_heading
+		authority.request_steer(player_id, _boat_heading)
 
 
 ## The rope ladder the player holds on to this frame, or {} (Climbing).
