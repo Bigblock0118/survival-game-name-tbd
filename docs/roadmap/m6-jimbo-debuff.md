@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
 
 ## Status
 
-- First draft on branch `claude/project-thread-q3p9o9` (see its pull request); next step: Block's review and questions 2900 to 2902.
+- First draft on main (pull request 528); next step: questions 2900 to 2902.
 
 ## Plan
 
