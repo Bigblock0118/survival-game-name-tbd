@@ -27,6 +27,12 @@ const CLIFF_STEP := 8.0
 const CLIFF_FROM := 0.05
 const CLIFF_TO := 0.3
 const CLIFF_FACE := 0.88       # the share of each step that is ledge; the rest is the face
+## The start's lowland: no rise within START_R of START (the land the first
+## days are spent on, and the smoke test's sites), fading in over START_FADE,
+## so ranges come into sight from the start without covering it.
+const START := Vector2(300.0, 250.0)
+const START_R := 560.0
+const START_FADE := 300.0
 ## Gaps kept round the waters, whose courses and levels are laid out
 ## before the mountains: the rise fades out over these metres beyond each
 ## river's, stream's and pond's own valley, so the waters run through broad
@@ -79,6 +85,9 @@ static func rise_face(x: float, z: float, mount: FastNoiseLite, large: FastNoise
 	var k := smoothstep(FROM, TO, n)
 	if k <= 0.0:
 		return Vector2.ZERO
+	var sc := smoothstep(START_R, START_R + START_FADE, Vector2(x, z).distance_to(START))
+	if sc <= 0.0:
+		return Vector2.ZERO
 	var m := _smooth_rise(x, z, k, n, ridge)
 	var face := 0.0
 	var c := _cliffs(x, z, k, large)
@@ -88,7 +97,7 @@ static func rise_face(x: float, z: float, mount: FastNoiseLite, large: FastNoise
 			face = 1.0
 		m = lerpf(m, terrace(m), c)
 	var rg := 1.0 - absf(ridge.get_noise_2d(x, z)) * 2.0
-	return Vector2(maxf(m, 0.0) - WorldGenerator.hill_mask(x, z, hills) * (rg + 1.0) * HILL_RIDGE * CALM * k, face)
+	return Vector2((maxf(m, 0.0) - WorldGenerator.hill_mask(x, z, hills) * (rg + 1.0) * HILL_RIDGE * CALM * k) * sc, face if sc >= 0.5 else 0.0)
 
 
 ## The rise before cliffs: RISE at the noise value TO, still climbing above

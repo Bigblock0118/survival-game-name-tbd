@@ -477,6 +477,16 @@
 					]
 				},
 				{
+					"id": "mountains",
+					"title": "Mountains",
+					"text": [
+						"Here and there the land rises into a range of mountains, its highest tops about {m:200} up, where the hills reach their highest. Rivers, streams and ponds keep to broad valleys between them, so following water downhill always leads you out.",
+						"[b]Climbing.[/b] Most mountain slopes go up in half-metre steps you can walk, a little steeper toward the tops. Some faces are cut into ledges with a cliff of a few metres between them: walk along a ledge to find a way round, or hang a {entry:rope_works|rope ladder} over the edge.",
+						"[b]The tree line.[/b] Pine and spruce climb the lower slopes, growing fewer and more stunted as you go up, until about {m:60} below the peaks they stop. Above them lies thin alpine meadow, and the highest tops are bare rock.",
+						"[b]Mountain rock.[/b] A mountain is made of the same beds as the land under it, so most of one is limestone with chert, the stone for {entry:knapping_stones|knapping}. Caves may run through it (see {entry:caves|caves})."
+					]
+				},
+				{
 					"id": "panning",
 					"title": "Panning for copper",
 					"text": [
