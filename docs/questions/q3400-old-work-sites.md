@@ -34,6 +34,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3405. **Should the sites have pictures in the guide?**
       The new guide page "Old work sites" is text only; a picture of each site needs a preview shown to Block first.
       Options: (a) **text now, pictures after Block sees previews** (recommended); (b) no pictures.
+      **Answered by Block (2026-12-23): (a), text now, pictures after Block sees previews.** The guide page stays text only for now.
+
 3406. **Which later sites come next?**
       The four built are the Stone Age to copper path.
       Options: (a) **wait until the next age's systems are built** (recommended: a quarry, a bloomery with iron slag and a smithy come with iron); (b) add a quarry and a fish weir ruin now.
