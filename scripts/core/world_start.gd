@@ -154,7 +154,7 @@ static func surroundings(m: Node) -> void:
 
 
 ## The HUD's panels (inventory, F6 debug menu, woodpile, map, field guide,
-## craft picker, emote wheel), what getting hurt and the player's signals do,
+## craft picker, emote wheel, chat), what getting hurt and the player's signals do,
 ## and the one-life watcher and badge.
 static func panels(m: Node) -> void:
 	var hud: HUD = m.hud
@@ -176,6 +176,11 @@ static func panels(m: Node) -> void:
 	hud.add_child(woodpile_panel)
 	woodpile_panel.setup(authority)
 	woodpile_panel.finished.connect(m._close_panels)
+	var trade_panel := TradePanel.new()   # E on one of a band's people (Settlements)
+	m.trade_panel = trade_panel
+	hud.add_child(trade_panel)
+	trade_panel.setup(authority)
+	trade_panel.finished.connect(m._close_panels)
 	var map_panel := MapPanel.new()
 	m.map_panel = map_panel
 	hud.add_child(map_panel)
@@ -206,6 +211,14 @@ static func panels(m: Node) -> void:
 	hud.add_child(emote_wheel)
 	emote_wheel.can_open = m._can_emote
 	emote_wheel.picked.connect(func(id): m.player.emote(id))
+	# T: the co-op text chat at the bottom left (Chat, ChatBox; Block).
+	var chat_box := ChatBox.new()
+	m.chat_box = chat_box
+	hud.add_child(chat_box)
+	chat_box.setup(authority, hud)
+	chat_box.closed.connect(func():
+		if not m._menu_open:
+			m.player.input_enabled = true)
 	authority.player_pushed.connect(func(pid, push):
 		if pid == m.player.player_id:
 			m.player.knockback(push)
@@ -217,6 +230,7 @@ static func panels(m: Node) -> void:
 	player.inspected.connect(m._on_inspected)
 	player.storage_opened.connect(m._open_storage)
 	player.woodpile_opened.connect(m._open_woodpile)
+	player.trade_opened.connect(m._open_trade)
 	var spectator: Spectator = pausable(m, Spectator.new())
 	m.spectator = spectator
 	spectator.setup(authority, player)

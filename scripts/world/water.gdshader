@@ -26,13 +26,45 @@ global uniform vec2 wind_dir;
 global uniform float wind_strength;
 global uniform float rain_rate;
 // Ice (Ice, SnowView; question 200): the ice on still water at the camera's
-// latitude (cm); running water freezes thinner in proportion to its current
-// and stays open from ice_open_mps. From ice_walk_cm it is solid ice; snow
-// lies on it like on the ground.
-uniform float ice_cm = 0.0;
+// latitude (cm), by height (ice_at); running water freezes thinner in
+// proportion to its current and stays open from ice_open_mps. From
+// ice_walk_cm it is solid ice; snow lies on it like on the ground.
+uniform float tide_m = 0.0;       // the sea's surface off its blocks' top (Sea.tide_m, 0 or less)
+uniform float sea_ice_cm = 0.0;   // ice on still sea water (Ice.sea_cm)
 uniform float ice_walk_cm = 6.0;
 uniform float ice_open_mps = 0.5;
-uniform float snow_cm = 0.0;
+// Colder up high (Climate.cool_c; question 3225): the lying snow and ice
+// at each height level, LEVEL_C degrees of cooling apart (Snow.levels), and
+// the cooling with height, so the snow line follows the ground's height.
+uniform float snow_levels[8];
+uniform float ice_levels[8];
+uniform float cool_from_m = 50.0;
+uniform float cool_per_m = 0.075;
+uniform float cool_max_c = 14.0;
+uniform float level_c = 2.0;
+
+float by_height(float lv0, float lv1, float lv2, float lv3, float lv4, float lv5, float lv6, float lv7, float y) {
+	float lv = clamp(clamp((y - cool_from_m) * cool_per_m, 0.0, cool_max_c) / level_c, 0.0, 7.0);
+	float a = lv0; float b = lv1; float f = lv;
+	if (lv >= 6.0) { a = lv6; b = lv7; f = lv - 6.0; }
+	else if (lv >= 5.0) { a = lv5; b = lv6; f = lv - 5.0; }
+	else if (lv >= 4.0) { a = lv4; b = lv5; f = lv - 4.0; }
+	else if (lv >= 3.0) { a = lv3; b = lv4; f = lv - 3.0; }
+	else if (lv >= 2.0) { a = lv2; b = lv3; f = lv - 2.0; }
+	else if (lv >= 1.0) { a = lv1; b = lv2; f = lv - 1.0; }
+	return mix(a, b, f);
+}
+
+float snow_at(float y) {
+	return by_height(snow_levels[0], snow_levels[1], snow_levels[2], snow_levels[3],
+		snow_levels[4], snow_levels[5], snow_levels[6], snow_levels[7], y);
+}
+
+float ice_at(float y) {
+	return by_height(ice_levels[0], ice_levels[1], ice_levels[2], ice_levels[3],
+		ice_levels[4], ice_levels[5], ice_levels[6], ice_levels[7], y);
+}
+
 uniform vec3 shallow_colour : source_color = vec3(0.36, 0.42, 0.30);
 uniform vec3 deep_colour : source_color = vec3(0.04, 0.13, 0.16);
 uniform vec3 foam_colour : source_color = vec3(0.86, 0.89, 0.88);
@@ -44,6 +76,10 @@ varying vec2 water;   // depth, bank share
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// The tide: the sea (the flow map's alpha under 1) stands tide_m lower.
+	float sea = 1.0 - smoothstep(0.55, 0.95, textureLod(flow, (world_pos.xz - flow_origin) / world_size, 0.0).a);
+	VERTEX.y += tide_m * sea;
+	world_pos.y += tide_m * sea;
 	world_normal = NORMAL;
 	water = UV;
 }
@@ -88,7 +124,11 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.0;
 	ROUGHNESS = 0.12;
 	SPECULAR = 0.3;
-	vec4 fm = texture(flow, (world_pos.xz - flow_origin) / world_size);
+	vec2 flow_uv = (world_pos.xz - flow_origin) / world_size;
+	vec4 fm = texture(flow, flow_uv);
+	// Outside the flow map (a new one is still being made after a long
+	// jump) nothing is known of the water: no ice is drawn there.
+	float in_map = step(0.0, min(min(flow_uv.x, flow_uv.y), min(1.0 - flow_uv.x, 1.0 - flow_uv.y)));
 	vec2 f = (fm.rg - 0.5) * 2.0 * flow_max;
 	float speed = length(f);
 	if (world_normal.y > 0.5) {
@@ -152,11 +192,13 @@ void fragment() {
 		ROUGHNESS = mix(0.12, 0.7, foam);
 		// Ice (question 200): over still water, thinner where it runs, solid
 		// and snow-covered from ice_walk_cm.
-		float ice = ice_cm * max(0.0, 1.0 - speed / ice_open_mps);
+		// (the flow map's alpha: 1 fresh water, a half sea that can freeze,
+		// with its own ice, 0 sea that stays open: Sea.open_at_dist)
+		float ice = (fm.a > 0.75 ? ice_at(world_pos.y) : (fm.a > 0.25 ? sea_ice_cm : 0.0)) * max(0.0, 1.0 - speed / ice_open_mps) * in_map;
 		if (ice > 0.3) {
 			float k = clamp(ice / ice_walk_cm, 0.0, 1.0);
 			vec3 ice_col = mix(vec3(0.55, 0.66, 0.72), vec3(0.78, 0.84, 0.88), k);
-			float sn = clamp(snow_cm / 4.0, 0.0, 1.0) * k;
+			float sn = clamp(snow_at(world_pos.y) / 4.0, 0.0, 1.0) * k;
 			ALBEDO = mix(ALBEDO, mix(ice_col, vec3(0.86, 0.89, 0.93), sn), 0.35 + 0.65 * k);
 			ALPHA = mix(ALPHA, 1.0, 0.4 + 0.6 * k);
 			ROUGHNESS = mix(0.2, 0.75, sn);

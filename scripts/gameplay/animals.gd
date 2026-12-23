@@ -355,6 +355,12 @@ const FAR_META := "animals_far_kept"
 ## steps a second keeps their walk smooth under EntityViews' easing.
 const FAR_WILD_M := 40.0
 const FAR_WILD_STEP_S := 0.1
+## Time a frame spends on far and calm steps. They are staggered over their
+## tenth of a second, but after a slow frame every one is due at once: 23 to
+## 47 ms in single frames of Block's F10 runs (the spike pass, 2026-12-23).
+## Those past the budget wait for the next frame, keeping their banked time
+## (up to two steps' worth).
+const FAR_BUDGET_US := 2000
 
 
 ## The F10 report's "animals" line in parts (Block, question 1920): the
@@ -382,6 +388,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 	var far: Dictionary = a.get_meta(FAR_META) if a.has_meta(FAR_META) else {}
 	var animals := a.entities.typed_shared("animal")
 	var timed := FrameTimes.recording()   # the F10 benchmark splits the steps by kind (question 1920)
+	var far_us := 0
 	for e in animals:
 		var id := int(e["id"])
 		if a.entities.get_entity(id).is_empty():
@@ -390,13 +397,13 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var step_s := FAR_STEP_S if kept else FAR_WILD_STEP_S
 		if step_s > dt and (far_from_players(a, e["pos"], FAR_KEPT_M if kept else FAR_WILD_M) or (not kept and calm_unseen(a, e))):
 			var acc: float = float(far.get(id, fposmod(float(id) * 0.618, 1.0) * step_s)) + dt
-			if acc < step_s:
-				far[id] = acc
+			if acc < step_s or far_us >= FAR_BUDGET_US:
+				far[id] = minf(acc, step_s * 2.0)
 				continue
 			far[id] = acc - step_s
-			if timed:
-				t = Time.get_ticks_usec()
+			t = Time.get_ticks_usec()
 			step(a, e, step_s)
+			far_us += Time.get_ticks_usec() - t
 			if timed:
 				FrameTimes.add(FT_FAR, t)
 			continue

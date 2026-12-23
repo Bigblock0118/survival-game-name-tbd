@@ -148,6 +148,165 @@
     },
     "drawings": "Rock drawings copied"
   },
+  "old_sites": {
+    "_doc": "Old work sites that teach a technique (decided by Block, question 2212, 2026-12-22: all four kinds; OldSites). World generation rolls each kind once per 512 m region against its `chance`, then tries up to `tries` places (an adit starts from the region's rock outcrops and searches `search_m` blocks round one for a rock face with `depth` blocks of rock behind it, `min_depth` at least). A site keeps `spacing_m` from the other old sites of its region and `camp_m` from its camps. Open ground sites (mound, heap, kiln ring) need one level over a `radius` footprint, `from_water_m` from water, `tree_clear_m` clear of trees. Walking within `find_m` writes `note` in the journal with a link (`link`) to the guide `page`, and says `found`. Per kind: `loot` lies about (the same item fields as the camps' loot; `chance` for some, `at` for an adit: end or mid of the tunnel); the charcoal mound's earth ring (`ring_m` radius from and to, `gap` chance a block has washed away, `earth` block); the slag heap's `rubble` block and `hearth_m` (its smelting hearth's distance); the kiln ring's `bricks` still laid (a kiln's first courses: 4 is the firebox) and `ash`.",
+    "tries": 40,
+    "spacing_m": 70.0,
+    "camp_m": 25.0,
+    "find_m": 7.0,
+    "kinds": {
+      "charcoal_mound": {
+        "chance": 0.6,
+        "radius": 3,
+        "from_water_m": [
+          8.0,
+          90.0
+        ],
+        "tree_clear_m": 4.0,
+        "ring_m": [
+          1.8,
+          2.7
+        ],
+        "gap": 0.25,
+        "earth": "dirt",
+        "loot": [
+          {
+            "item": "charcoal",
+            "count": 6
+          },
+          {
+            "item": "wood_ash",
+            "count": 2
+          },
+          {
+            "item": "charcoal",
+            "count": 3,
+            "chance": 0.5
+          },
+          {
+            "item": "stick",
+            "count": 3,
+            "chance": 0.4
+          }
+        ],
+        "found": "A ring of slumped earth round a burnt hollow, with charcoal left in it: someone burned wood under earth here to char it.",
+        "note": "Came upon an old charcoal mound, fallen in",
+        "page": "entry:charcoal_clamp",
+        "link": "charcoal mounds"
+      },
+      "adit": {
+        "chance": 0.5,
+        "depth": 5,
+        "min_depth": 3,
+        "search_m": 22,
+        "ash": 0.8,
+        "char": 0.5,
+        "loot": [
+          {
+            "item": "antler_pick",
+            "dur": 0.12,
+            "at": "mid"
+          },
+          {
+            "item": "charcoal",
+            "count": 4,
+            "at": "end"
+          },
+          {
+            "item": "stone_maul",
+            "dur": 0.3,
+            "chance": 0.5,
+            "at": "mid"
+          }
+        ],
+        "found": "A low tunnel cut into the rock, black at the mouth where a fire burned against the face: someone heated the rock and broke it with picks.",
+        "note": "Came upon an old fire-set tunnel in the rock",
+        "page": "entry:mining",
+        "link": "fire-setting and mining"
+      },
+      "slag_heap": {
+        "chance": 0.45,
+        "radius": 3,
+        "from_water_m": [
+          8.0,
+          90.0
+        ],
+        "tree_clear_m": 4.0,
+        "rubble": "basalt_rubble",
+        "hearth_m": 3.2,
+        "ash": 1.0,
+        "loot": [
+          {
+            "item": "potsherd",
+            "count": 4
+          },
+          {
+            "item": "charcoal",
+            "count": 3
+          },
+          {
+            "item": "potsherd",
+            "count": 2,
+            "chance": 0.6
+          },
+          {
+            "item": "picked_ore",
+            "count": 1,
+            "chance": 0.5
+          },
+          {
+            "item": "copper_bead",
+            "count": 1,
+            "chance": 0.3
+          }
+        ],
+        "found": "A heap of dark, glassy rubble beside an old hearth, with broken pot pieces in it: someone melted something here in clay crucibles.",
+        "note": "Came upon an old smelting place with a heap of waste",
+        "page": "entry:smelting",
+        "link": "smelting copper"
+      },
+      "kiln_ring": {
+        "chance": 0.4,
+        "radius": 3,
+        "from_water_m": [
+          8.0,
+          90.0
+        ],
+        "tree_clear_m": 4.0,
+        "bricks": 4,
+        "fired_n": 1,
+        "ash": 0.8,
+        "loot": [
+          {
+            "item": "fireclay_brick",
+            "count": 1
+          },
+          {
+            "item": "fireclay_brick",
+            "count": 1
+          },
+          {
+            "item": "fireclay_brick",
+            "count": 1,
+            "chance": 0.7
+          },
+          {
+            "item": "potsherd",
+            "count": 3
+          },
+          {
+            "item": "charcoal",
+            "count": 2,
+            "chance": 0.5
+          }
+        ],
+        "found": "The first courses of a brick kiln still stand round an old fire pit, with fallen bricks and broken pots beside it: someone fired pots here in a kiln.",
+        "note": "Came upon the remains of an updraft kiln",
+        "page": "entry:kiln",
+        "link": "the updraft kiln"
+      }
+    }
+  },
   "teaching": {
     "_doc": "Teaching in co-op (Block's aid 6; Teaching): practising beside another player (awake, within near_m) who is at least min_gap skill levels ahead multiplies your skill gain by up to 1 + max_bonus, reached at a lead of full_gap levels. The teacher gains teacher_share of the learner's practice (Block, question 171).",
     "near_m": 6.0,

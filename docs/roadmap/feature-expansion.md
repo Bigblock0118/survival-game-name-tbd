@@ -66,7 +66,7 @@ Extend the existing spoilage-and-preservation, farming-and-husbandry, and M5 cel
 Extend the existing M6 progression aids and world-generation plans.
 
 - Add abandoned work sites, old mines, kilns, quarries or workshops that reveal how a process was performed.
-  **Decided by Block (2026-12-22, question 2212 (a)):** four kinds placed like the decayed camps (a collapsed charcoal mound, an old fire-set adit, a slag heap with crucible sherds, a ring of kiln bricks), each teaching its step; not built yet (`docs/roadmap/m6-progression-aids.md`).
+  **Decided by Block (2026-12-22, question 2212 (a)):** four kinds placed like the decayed camps (a collapsed charcoal mound, an old fire-set adit, a slag heap with crucible sherds, a ring of kiln bricks), each teaching its step; first draft on main, pull request 578 (`docs/roadmap/m6-progression-aids.md`, `docs/design/old-work-sites.md`).
 - Let selected discoveries teach or hint at practical techniques, recipes or material uses through inspection and the journal.
 - Use authored or seeded site templates and lightweight placement rather than expensive persistent simulation.
 - Make discoveries useful throughout progression, not only as loot containers.
@@ -125,6 +125,7 @@ Extend the existing M6 progression aids and world-generation plans.
 
 - Consider small NPC communities, traders and specialized producers only after solo survival, crafting, logistics and industry are stable.
 - Superseded for settlements by Block's later answers (2026-12-22): planning started now (question 2216), and building starts after the M8 copper bridge (question 2268); see `docs/roadmap/settlements-and-trade.md`.
+  Superseded again by Block on 2026-12-23: a simple test version for the Stone Age into copper is built now, and refined as the later ages come in.
 - Potential gameplay includes settlement needs, exchange, professions, production and trade routes.
 - Keep NPC simulation lightweight and focused on useful services and world context, not full autonomous city simulation.
 - Full co-op remains in its existing late-plan position; do not move it as part of this proposal.
@@ -149,7 +150,7 @@ Extend the existing M6 progression aids and world-generation plans.
 6. Expand woodworking and transport to support larger homesteads and industry.
 7. Extend environmental engineering and animal husbandry where they support those loops.
 8. Continue the existing mechanical-power and later-age progression.
-9. Consider NPC settlements and trade last (superseded: Block put the first step after the M8 copper bridge, question 2268).
+9. Consider NPC settlements and trade last (superseded: Block put the first step after the M8 copper bridge, question 2268, then on 2026-12-23 asked for a simple test version now, for the Stone Age into copper).
 
 The order is a planning recommendation, not a fixed milestone schedule. Exact mechanics, scope, numbers and milestone placement remain open until Block or Kyle decides them.
 

@@ -52,7 +52,9 @@ func run(m: Node) -> void:
 	else:
 		lines.append("Godot debugger: not attached (normal threaded figures)")
 	lines.append(CoopBench.line(main.net))   # solo, host or client (Block, question 2090)
+	_show_step("waiting for the land to finish loading (up to %.0f s)" % LOAD_MAX_S, 8.0)
 	lines.append_array(await wait_for_loading())
+	_show_step("timing chunk meshing", 3.0)
 	lines.append("")
 	lines.append("World generation: %s" % str(main.world.gen_stats))
 	lines.append("Initial meshing: %s" % str(main.startup_mesh_stats))
@@ -70,6 +72,7 @@ func run(m: Node) -> void:
 	lines.append("  avg %.2f ms   p95 %.2f ms   max %.2f ms" % [edit["avg"], edit["p95"], edit["max"]])
 	lines.append("")
 	var sky0 := sky_line()
+	_show_step("camera sweep (%.0f s)" % SWEEP_SECONDS, SWEEP_SECONDS)
 	var fps := await _sweep()
 	lines.append("Frame rate during %.0f s camera sweep (vsync off):" % SWEEP_SECONDS)
 	lines.append("  game time at the start: %s" % sky0)
@@ -488,7 +491,7 @@ func counts_line() -> String:
 
 ## The graphics options the run used.
 func settings_line() -> String:
-	var keys := ["view_m", "grass_m", "grass_detail_m", "tree_m", "shadows", "shadow_m", "msaa", "render_scale", "ssao", "bloom", "light_shadows", "fov", "window"]
+	var keys := ["view_m", "grass_m", "grass_detail_m", "tree_m", "animal_m", "shadows", "shadow_m", "msaa", "render_scale", "ssao", "bloom", "light_shadows", "fov", "window"]
 	var bits: Array[String] = []
 	for k in keys:
 		bits.append("%s %s" % [k, GameSettings.value_text("graphics", k)])
@@ -512,6 +515,7 @@ const SETTING_STEPS := [
 	["render scale 75%", "render_scale", 75],
 	["bloom off", "bloom", false],
 	["tree detail 30 m", "tree_m", 30],
+	["animal distance 96 m", "animal_m", 96],   # Low's value (Block, 2026-12-23: animals not drawn too far)
 	["full grass detail to 6 m", "grass_detail_m", 6],   # Low's value (question 1711)
 	["grass distance 70 m", "grass_m", 70],   # last: grass coming back afterwards would blur the next row
 	["grass distance 46 m", "grass_m", 46],
@@ -534,13 +538,22 @@ func settings_sweep() -> Array[String]:
 	out.append("")
 	out.append("One setting changed at a time (%.0f s sweeps after %.0f s to settle; ms per frame):" % [SETTING_SWEEP_S, SETTING_SETTLE_S])
 	out.append("  %-26s %7s %6s %8s %8s %6s %7s %6s %7s %6s" % ["", "frame", "FPS", "drawing", "rendCPU", "GPU", "calls", "Mtris", "shCalls", "shMtri"])
+	var rows := 1
+	for st in SETTING_STEPS:
+		if GameSettings.get_value("graphics", String(st[1])) != st[2]:
+			rows += 1
+	var row_s := SETTING_SETTLE_S + SETTING_SWEEP_S
+	_show_step("settings row 1 of %d: as set (%.0f s)" % [rows, row_s], row_s)
 	var as_set := await _short_sweep()
 	var no_shadows := {}
 	out.append(_setting_row("as set (short sweep)", as_set))
+	var row_n := 1
 	for st in SETTING_STEPS:
 		var k := String(st[1])
 		if GameSettings.get_value("graphics", k) == st[2]:
 			continue
+		row_n += 1
+		_show_step("settings row %d of %d: %s (%.0f s)" % [row_n, rows, String(st[0]), row_s], row_s)
 		GameSettings.set_value("graphics", k, st[2], false)
 		main.apply_graphics()
 		var row := await _short_sweep()
@@ -578,6 +591,15 @@ static func shadow_cost_line(on: Dictionary, off: Dictionary) -> String:
 		float(on.get("render_gpu_ms", 0.0)) - float(off.get("render_gpu_ms", 0.0)),
 		int(on.get("draw_calls", 0)) - int(off.get("draw_calls", 0)),
 		(float(on.get("primitives", 0)) - float(off.get("primitives", 0))) / 1000000.0]
+
+
+## Say on screen which step the run is on (Block, 2026-12-23: the run takes
+## about 3 to 5 minutes, and the old message said about 25 s), shown for
+## about as long as the step takes.
+func _show_step(what: String, seconds: float) -> void:
+	if main == null or not ("hud" in main) or main.hud == null:
+		return
+	main.hud.message("Benchmark: %s..." % what, seconds)
 
 
 func _short_sweep() -> Dictionary:

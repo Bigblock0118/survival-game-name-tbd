@@ -144,6 +144,9 @@ static func sneak_eye_m() -> float:
 ## The distance at which this animal bolts from player `pid` at distance d.
 ## `base` is the species' flee distance (already scaled while resting).
 static func alarm_distance(a: GameAuthority, e: Dictionary, pid: int, base: float) -> float:
+	base *= Classes.mult(a, pid, "notice")   # a hunter's quiet (Classes)
+	if Herding.herded(str(e["species"])):
+		base *= Classes.mult(a, pid, "herd_notice")   # goats and sheep know a herder
 	var d := base * player_motion_mult(a, pid)
 	if str(Animals.spec(e["species"]).get("habitat", "")) == "water":
 		return d
