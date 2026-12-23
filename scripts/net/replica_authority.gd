@@ -14,6 +14,7 @@ const FORWARDED := {
 	"request_set_look": [TYPE_DICTIONARY],
 	"request_sneak": [TYPE_BOOL],
 	"request_climb": [TYPE_BOOL],
+	"request_land": [TYPE_FLOAT, TYPE_VECTOR3],
 	"request_emote": [TYPE_STRING],
 	"request_swing": [TYPE_DICTIONARY],
 	"request_throw": [TYPE_VECTOR3],
@@ -122,6 +123,10 @@ func request_sneak(_pid: int, on: bool) -> Dictionary:
 
 func request_climb(_pid: int, on: bool) -> Dictionary:
 	return _send("request_climb", [on])
+
+
+func request_land(_pid: int, drop_m: float, at: Vector3) -> Dictionary:
+	return _send("request_land", [drop_m, at])   # the host works out the harm (FallDamage)
 
 
 func request_emote(_pid: int, emote: String) -> Dictionary:

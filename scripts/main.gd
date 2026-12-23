@@ -80,6 +80,7 @@ func _ready() -> void:
 	hud.quit_pressed.connect(func(): _leave_game(true))
 	hud.menu_pressed.connect(func(): _leave_game(false))
 	hud.coop_pressed.connect(_open_coop)
+	hud.bug_report.context = bug_context
 	hud.world_pause_pressed.connect(func(): net.set_world_paused(not net.world_paused))
 	hud.death.wake_pressed.connect(_close_death)
 	hud.death.load_pressed.connect(func(): if _quickload(): _close_death())
@@ -293,7 +294,7 @@ func _start_net(launch: Dictionary) -> void:
 			net.connected.connect(func():
 				CoopPrefs.remember_join(str(launch["address"]), int(launch["port"]))   # the box starts with it next time (question 2081)
 				if is_instance_valid(loading):
-					loading.follow(["host"])
+					loading.follow(["host", "ground", "views"])
 					LoadProgress.stage("host"))
 			net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]))
 
@@ -311,8 +312,13 @@ func _on_net_joined(pid: int) -> void:
 	# The host's world is in, made over the one this game started with: make
 	# its land and draw it as a load does, behind the loading screen (Kyle,
 	# 2026-12-22: the first world's ground stayed on screen after joining).
-	_ready_regions(player.position)
-	renderer.build_all_now()
+	# The snapshot made the regions within the land kept round this player
+	# (`apply_snapshot`'s `near`); a client makes any other region when it
+	# first needs it, so the ring a host makes ahead isn't made here.
+	renderer.set_process(true)
+	LoadProgress.stage("ground")
+	startup_mesh_stats = renderer.build_all_now()
+	LoadProgress.stage("views")
 	views.build_near_now()
 	player.input_enabled = true
 	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3201)
@@ -594,6 +600,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			if hud.options_open():
 				hud.options.close()
+			elif hud.bug_report_open():
+				hud.bug_report.close()
 			elif guide_panel.visible:
 				_close_guide()
 			elif inv_panel.visible or debug_menu.visible or woodpile_panel.visible or map_panel.visible or coop_panel.visible:
@@ -624,6 +632,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_debug_action("save")
 		KEY_F9:
 			_debug_action("load")
+		KEY_F8:
+			_open_bug_report()
 		KEY_F10:
 			_debug_action("benchmark")
 		KEY_T:
@@ -631,6 +641,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_H:
 			if not _menu_open and _hint_id != "":
 				hints.dismiss(_hint_id)
+
+
+## F8: Esc → Report a bug... from anywhere in play (Block, 2026-12-23).
+func _open_bug_report() -> void:
+	if hud.bug_report_open() or hud.options_open() or benchmark.running:
+		return
+	_close_panels()
+	if not _menu_open:
+		_set_paused(true)
+	hud.open_bug_report()
+
+
+## What a bug report says about where the player is (BugReport.build).
+## Nothing private: no address, no world name (the player named it), and
+## players' names are passed only to be taken out of the log lines.
+func bug_context() -> Dictionary:
+	var role := "alone"
+	if net.is_client():
+		role = "co-op, joined a host"
+	elif net.online():
+		role = "co-op, hosting (%d joined)" % net.client_count()
+	var names := []
+	for pid in authority.players:
+		names.append(str(authority.players[pid].get("name", "")))
+	var held = Inventory.held(authority.inventory(local_pid))
+	var pos := player.position
+	return {"where": "playing", "role": role, "seed": world.world_seed, "game_time": clock.label(),
+		"pos": "%d, %d, %d" % [floori(pos.x), floori(pos.y), floori(pos.z)],
+		"held": str(held["item"]) if held != null else "nothing", "quality": quality_name(),
+		"one_life": "yes" if OneLife.is_on(authority) else "no",
+		"fps": "%d" % Engine.get_frames_per_second(), "names": names}
 
 
 ## Debug and game actions shared by the hotkeys and the debug menu.
