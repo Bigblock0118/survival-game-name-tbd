@@ -57,7 +57,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     Now worked out in whole years after the first midsummer (same values).
   - Game trails laid by `Trails.lay_generated` counted as player edits: they woke water flow and dam floods along the river (once 5 s), regrowth checks, and cleared the snow, shelter and cellar caches.
     They now write with `VoxelWorld.quiet_edits`.
-  - The regions the authority's first tick made on the spot (an 8 s freeze a few seconds in) are made behind the loading screen and after a quickload (`main._ready_regions`, `GameAuthority.ENSURE_AHEAD_M`).
+  - The regions the authority's first tick made on the spot (an 8 s freeze a few seconds in) are made behind the loading screen and after a quickload (`WorldStart.ready_regions`, `GameAuthority.ENSURE_AHEAD_M`).
   - The water flow map (~300 ms) was rebuilt whenever any region was made anywhere; now only for regions over its window, and built 2 ms a frame while the old one shows (byte for byte the same map).
   - Smaller ones: floating items look only at items (`EntityManager.item_ids_in_square`) and skip dry unfilled columns; `ground_height_at` passes empty sky chunks whole (animal spawns); `Animals.wide_water` stops once its answer is known; a new region adds its trees to the tall grass shade lookup instead of rebuilding it from every tree; refills, carving searches and game-trail cells fill their columns on all threads (`prefill`); tall grass scans, snow cover and entity tiles run against a time budget each frame; pack models load behind the loading screen (`EntityViews.prewarm_models`).
   - Game trails on new ground walked their paths through chunk columns no one had filled, filling them one by one on the main thread (40-230 ms a cell).
@@ -182,5 +182,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   - Decided by Block (2026-12-22, questions 2200 to 2202: "all three, small PRs each"): a check for a data key used twice, a world generation fingerprint that fails until `SaveSystem.VERSION` is bumped, and moving world start and the co-op wiring out of `main.gd` once pull requests 468, 471 and 477 have merged.
   - Built: the data key check (`.github/scripts/data_keys.py`, branch `claude/data-key-check`), run by the `changes` job on every pull request.
   - Built: the world generation fingerprint (`tests/smoke_gen_fingerprint.gd`, `tests/golden/generation.txt`, branch `claude/gen-fingerprint`): the smoke test fails when the seed generates something else than at the save version in the file, until the branch bumps `SaveSystem.VERSION` and writes the file again.
-  - Next: world start and the co-op wiring out of `main.gd`, once pull requests 468, 471 and 477 have merged.
-  - Open: whether CI should also watch the size of the shared scripts (question 2203, from the review's follow-up).
+  - Built: world start out of `main.gd` (question 2202's first half; first draft on main, pull request 514; report `docs/report/2026-12-23-main-world-start.md`).
+    What `main._start_world` built is now in `WorldStart` (`scripts/core/world_start.gd`): the world and the player (`world`), the views round the player (`surroundings`), the HUD's panels and their signals (`panels`), the spawn search and `ready_regions`; `main.gd` went from 1,205 to 1,040 lines, behaviour unchanged.
+  - Next: the co-op wiring (`_start_net` and its callbacks, about 140 lines) out of `main.gd` the same way, once pull request 468 has merged or closed (it adds lines in `_on_net_joined`).
+  - Decided by Block (2026-12-22, question 2203): CI doesn't watch the size of the shared scripts; the rules in `CLAUDE.md` and the reviews do.

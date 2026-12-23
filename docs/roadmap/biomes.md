@@ -8,6 +8,8 @@ Build only what Block or Kyle selects, after the questions it needs are answered
 
 ## Decided
 
+- **Kyle builds the biomes, alongside his rivers to the sea** (decided by Block, 2026-12-23: "kyle is building these for now not us"); Block asked for this plan to be on GitHub as soon as possible so Kyle can work from it.
+  Claude sessions don't build biomes unless Block or Kyle asks.
 - **The granite moor with tin in the streams is designed first** (decided by Block, 2026-12-23, question 2500 (a)); its design draft is below.
 - **Layout: climate biomes by latitude and wetness, local biomes by ground and water** (decided by Block, 2026-12-23, question 2501 (a)), as described under "How biomes could be laid out".
 - **The moor's ground is a granite dome, a region feature like the volcanic fields** (decided by Block, 2026-12-23, question 2510 (a)).
@@ -212,5 +214,6 @@ Block chose to build tin smelting with the moor (question 2512 (b)), so the bron
 ## Next step
 
 Every question the moor and tin smelting need is answered (2500 to 2502, 2506, 2510 to 2517).
-Next, once Block says to start: art previews of the moor plants, heath ground, peat and tin stone for Block, then a world generation branch for the granite moor (dome, tors, soil, plants, peat, stream tin), then a metal branch for tin smelting in the shaft furnace.
-Still open for later biomes: questions 2503 to 2505, 2507 and 2508; the shore types wait for Kyle's sea.
+Kyle builds them (Block, 2026-12-23), alongside his rivers to the sea.
+Suggested order for whoever builds: art previews of the moor plants, heath ground, peat and tin stone for Block (field guide pictures and new art are shown to Block first, `CLAUDE.md`), then a world generation branch for the granite moor (dome, tors, soil, plants, peat, stream tin), then a metal branch for tin smelting in the shaft furnace.
+Still open for later biomes: questions 2503 to 2505, 2507 and 2508; the shore types are Kyle's to plan with his sea.

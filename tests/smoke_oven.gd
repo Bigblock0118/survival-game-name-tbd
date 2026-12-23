@@ -1,7 +1,7 @@
 extends RefCounted
 ## Smoke checks for the clay oven and sourdough bread (Block, question 2213,
-## 2026-12-22; Oven): flour and water sour into a starter that is fed with
-## flour, a starter kneaded with flour rises into dough; an oven of cob goes
+## 2026-12-22; Oven): flour kneaded with water in a bowl rises by itself
+## (question 2251), from every flour (question 2252); an oven of cob goes
 ## up over a cold fire pit, dries, heats with a fire inside, and bakes risen
 ## dough on its floor once the flames are down; bread keeps longer than
 ## flatbread, chars in flames, and the oven comes down again. Own file; run
@@ -36,57 +36,56 @@ static func _water() -> Dictionary:
 	return water
 
 
-## The starter and the dough: Paint.mix with water, Spoilage ripening.
+## The dough: flour kneaded with water in a bowl (Paint.mix), rising by
+## itself (Spoilage ripening; Block, question 2251), from every flour (2252).
 static func _dough(t) -> void:
 	var a: GameAuthority = t.authority
 	t._clear_inv()
 	a.give(1, "grain_flour", 2)
 	a.give_stack(1, _water())
 	t._select("grain_flour")
-	t.check(Paint.wants_mix(a, 1, "grain_flour", {}), "flour right-clicked with water carried stirs into a paste")
+	t.check(Paint.wants_mix(a, 1, "grain_flour", {}), "flour right-clicked with water carried is kneaded into dough")
 	var r := a.request_place(1, "", {})
-	t.check(r.get("ok", false) and a.count_item(1, "starter_mix") == 1 and a.count_item(1, "grain_flour") == 1,
-		"flour and water make flour and water souring (%s)" % str(r.get("reason", "")))
-	var mix := Quality.make_stack("starter_mix")
-	t.check(Spoilage.tag(mix).contains("ready in") and Spoilage.describe_line(mix).contains("sourdough starter"),
-		"the paste says when it becomes a starter, not when it spoils")
-	Spoilage.advance(mix, 40.0, 1.0)
-	t.check(str(mix["item"]) == "starter_mix", "after 40 hours at the reference warmth it is still souring")
-	Spoilage.advance(mix, 40.0, 1.0)
-	t.check(str(mix["item"]) == "sourdough_starter" and Spoilage.frac(mix) == 0.0, "after about three days it has soured into a fresh starter")
-	var warm := Quality.make_stack("starter_mix")
-	Spoilage.advance(warm, 40.0, Spoilage.temp_mult(20.0))
-	t.check(str(warm["item"]) == "sourdough_starter", "kept warm it sours faster")
-	var unfed := Quality.make_stack("sourdough_starter")
-	Spoilage.advance(unfed, 400.0, 1.0)
-	t.check(str(unfed["item"]) == str(Spoilage.cfg()["rotten_item"]), "a starter left unfed goes off")
-	# Feeding: one starter, a flour and a splash of water make two fresh starters.
-	t._clear_inv()
-	var old := Quality.make_stack("sourdough_starter")
-	old["spoil"] = 0.8
-	a.give_stack(1, old)
-	a.give_stack(1, _water())
-	t._select("sourdough_starter")
+	t.check(not r.get("ok", false) and a.count_item(1, "grain_flour") == 2, "no bowl carried: no dough")
+	a.give(1, "wooden_bowl", 1)
+	t._select("grain_flour")
 	r = a.request_place(1, "", {})
-	t.check(not r.get("ok", false) and a.count_item(1, "sourdough_starter") == 1, "no flour carried: the starter can't be fed")
+	t.check(r.get("ok", false) and a.count_item(1, "bread_dough") == 1 and a.count_item(1, "grain_flour") == 0,
+		"two flour and water in a bowl make a bread dough (%s)" % str(r.get("reason", "")))
+	t.check(a.count_item(1, "sourdough_starter") == 0 and not GameData.items().has("sourdough_starter"), "no starter is needed (Block, question 2251)")
 	a.give(1, "grain_flour", 1)
-	t._select("sourdough_starter")
+	t._select("grain_flour")
 	r = a.request_place(1, "", {})
-	t.check(r.get("ok", false) and a.count_item(1, "sourdough_starter") == 2 and a.count_item(1, "grain_flour") == 0,
-		"fed flour and water, the starter doubles (%s)" % str(r.get("reason", "")))
-	# The dough recipe, and rising.
-	var rc: Dictionary = GameData.recipes().get("sourdough_dough", {})
-	t.check(str(rc.get("input", "")) == "sourdough_starter" and str(rc.get("output", "")) == "bread_dough"
-		and int((rc["stages"][0]["uses"] as Dictionary).get("grain_flour", 0)) == 2, "a starter kneaded with 2 grain flour makes sourdough")
+	t.check(not r.get("ok", false) and a.count_item(1, "grain_flour") == 1, "one flour alone is not enough for a dough")
 	var dough := Quality.make_stack("bread_dough")
-	Spoilage.advance(dough, 3.0, Spoilage.temp_mult(20.0))
-	t.check(str(dough["item"]) == "bread_dough", "the dough has not risen after a few hours")
-	Spoilage.advance(dough, 3.0, Spoilage.temp_mult(20.0))
-	t.check(str(dough["item"]) == "risen_dough", "in a warm room it has risen in about six hours")
+	t.check(Spoilage.tag(dough).contains("ready in") and Spoilage.describe_line(dough).contains("risen dough"),
+		"the dough says when it will have risen, not when it spoils")
+	Spoilage.advance(dough, 18.0, Spoilage.temp_mult(20.0))
+	t.check(str(dough["item"]) == "bread_dough", "the dough has not risen after most of a day")
+	Spoilage.advance(dough, 8.0, Spoilage.temp_mult(20.0))
+	t.check(str(dough["item"]) == "risen_dough" and Spoilage.frac(dough) == 0.0, "somewhere warm it has risen by itself in about a day")
+	var cold := Quality.make_stack("bread_dough")
+	Spoilage.advance(cold, 26.0, 1.0)
+	t.check(str(cold["item"]) == "bread_dough", "kept cool it rises slower")
 	t.check(Oven.bakes_into("risen_dough") == "sourdough_loaf" and Oven.still_rising("bread_dough"), "risen dough bakes into a loaf; fresh dough must rise first")
 	var loaf: Dictionary = Spoilage.def_of("sourdough_loaf")
 	var flat: Dictionary = Spoilage.def_of("grain_flatbread")
 	t.check(float(loaf["keeps_h"]) > 2.0 * float(flat["keeps_h"]), "a sourdough loaf keeps far longer than flatbread (Block, question 2213)")
+	# Every flour rises (Block, question 2252): acorn and cattail loaves are denser and keep less long.
+	for pair in [["acorn_meal", "acorn_bread_dough", "acorn_risen_dough", "acorn_loaf"], ["cattail_flour", "cattail_bread_dough", "cattail_risen_dough", "cattail_loaf"]]:
+		t._clear_inv()
+		a.give(1, "wooden_bowl", 1)
+		a.give(1, str(pair[0]), 2)
+		a.give_stack(1, _water())
+		t._select(str(pair[0]))
+		r = a.request_place(1, "", {})
+		t.check(r.get("ok", false) and a.count_item(1, str(pair[1])) == 1, "%s kneads into a dough too (%s)" % [pair[0], str(r.get("reason", ""))])
+		var d := Quality.make_stack(str(pair[1]))
+		Spoilage.advance(d, 30.0, Spoilage.temp_mult(20.0))
+		t.check(str(d["item"]) == str(pair[2]) and Oven.bakes_into(str(pair[2])) == str(pair[3]), "%s rises and bakes into a %s" % [pair[1], pair[3]])
+		var other: Dictionary = Spoilage.def_of(str(pair[3]))
+		t.check(float(other["keeps_h"]) < float(loaf["keeps_h"]) and float(other["keeps_h"]) > float(flat["keeps_h"]),
+			"a %s keeps less long than grain bread, longer than flatbread" % pair[3])
 	t._clear_inv()
 
 
