@@ -37,5 +37,5 @@ Built from public knowledge of Neolithic and later clay bread ovens and sourdoug
 
 ## Art
 
-- Icons and ground models of the nine items from `tools/items/bread_art.py` (dough on a board, risen dough and a scored loaf, each in grain, darker acorn and paler cattail; the gluten-free loaves lower); preview `previews/bread/bread_icons_v2.png` in the project files.
+- Icons and ground models of the nine items from `tools/items/bread_art.py` (dough on a board, risen dough and a scored loaf, each in grain, darker acorn and paler cattail; the gluten-free loaves lower); preview `previews/bread/bread_icons_v2.png` in the project files, approved by Block (2026-12-23).
 - The oven is drawn in code (`OvenModels`); preview `previews/clay-oven/oven_row.png` and `oven_close.png` (shot script `_shot_oven.gd` beside them; rendered with OpenGL here, so colours read lighter than in the game).
