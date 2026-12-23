@@ -29,7 +29,7 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
 - **How to push an update (for Block; asked for by Kyle, 2026-12-23).**
   - Copies run through the playtest launcher: merging a pull request to `main` is the update. Nothing else to do.
     The next time such a copy's start screen opens it sees the new commit, and its Update button reads "Update: a new version is out".
-    So every merge reaches these players, and `main` should stay playable; whether they should follow a branch Block moves by hand instead is question 2153.
+    So every merge reaches these players, and `main` should stay playable; Block decided they follow `main` (question 2153).
   - When a merge bumps `SaveSystem.VERSION`, the Update page warns the player that worlds saved by their copy won't load after the update (they stay on disk); nothing extra is needed from the merge.
   - Co-op needs every player on the same version, and the page says so.
   - To give someone a copy: send them `tools/playtest/play_game.bat` and have them put it in an empty folder and double-click it.
