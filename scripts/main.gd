@@ -309,8 +309,11 @@ func _on_net_joined(pid: int) -> void:
 	# The host's world is in, made over the one this game started with: make
 	# its land and draw it as a load does, behind the loading screen (Kyle,
 	# 2026-12-22: the first world's ground stayed on screen after joining).
-	_ready_regions(player.position)
-	renderer.build_all_now()
+	# The snapshot made the regions within the land kept round this player
+	# (`apply_snapshot`'s `near`); a client makes any other region when it
+	# first needs it, so the ring a host makes ahead isn't made here.
+	renderer.set_process(true)
+	startup_mesh_stats = renderer.build_all_now()
 	views.build_near_now()
 	player.input_enabled = true
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)

@@ -40,6 +40,14 @@ static func world(m: Node, launch: Dictionary) -> void:
 	# players come near (world generation phase 2, regions on demand).
 	m.world_id = str(SaveSlots.launch().get("world", ""))
 	LoadProgress.stage("land")
+	# A game that joins a host throws this world away when the host's arrives
+	# (`SaveSystem.apply_snapshot` makes it again from the host's seed): it
+	# makes only the start's own region, and none of the land, ground or
+	# views round it (Kyle, 2026-12-23: joining froze for 74 s after a start
+	# that had already made a whole world nobody saw).
+	var joining: bool = launch["mode"] == "join"
+	if joining:
+		w.keep_m = 1.0
 	w.generate(int(SaveSlots.launch().get("seed", m.WORLD_SEED)), true, [SPAWN_HINT])
 	# How far land is kept follows the view distance: set it before the first
 	# regions are made (`ready_regions`), or a larger view (High) made the
@@ -70,7 +78,8 @@ static func world(m: Node, launch: Dictionary) -> void:
 	m._spawn_point = spawn
 	authority.add_player(1, spawn)
 	LoadProgress.stage("around")
-	ready_regions(w, spawn)
+	if not joining:
+		ready_regions(w, spawn)
 	var player := Player.new()
 	m.player = player
 	player.setup(authority, w, ents)
@@ -83,12 +92,16 @@ static func world(m: Node, launch: Dictionary) -> void:
 	# player are meshed, nearest first.
 	renderer.focus_node = player
 	LoadProgress.stage("ground")
-	m.startup_mesh_stats = renderer.build_all_now()
+	if joining:
+		renderer.set_process(false)   # nothing of this world is drawn; main turns it on when the host's is in
+	else:
+		m.startup_mesh_stats = renderer.build_all_now()
 	views.focus_node = player
 	LoadProgress.stage("models")
 	EntityViews.prewarm_models()
 	LoadProgress.stage("views")
-	views.build_near_now()
+	if not joining:
+		views.build_near_now()
 
 
 ## Sound, weather, snow, mist and the small views of things in the world
