@@ -47,6 +47,11 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Kyle looked at the first pictures (2026-12-23): "sea life looks good", asked for more work on the crabs and for growth stages on the sea plants ("we should add dif stages to the sea plant life"); both built.
    Next step: Kyle looks at the new crab and stage pictures, then a draft pull request for Block.
 5. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
+4. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on branch `claude/project-thread-x5sfsy`.**
+   Most sea basins hold one to three islands out in the open sea, each a beach climbing to a low top; how it works is in `docs/design/sea.md`.
+   Next: Kyle's look at a picture and in the game, then Block's review.
+   What makes islands worth a boat, how many and how far out are questions 3510 to 3513 (`docs/questions/q3510-islands.md`).
+5. **Later:** sea fish and shore food, waves, boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 
