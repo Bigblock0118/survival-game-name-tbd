@@ -557,6 +557,15 @@ static func fill_found(a: GameAuthority, pid: int) -> void:
 			var signs: Array = pg.get("signs", [])
 			signs.append({"x": x, "z": z, "icon": "camp", "name": str(f["name"]), "by": 0, "t": a.clock.hours if a.clock != null else 0.0})
 			pg["signs"] = signs
+		var band := SettlementSites.nearest(a.world, pos)
+		if not band.is_empty():
+			var bp: Vector3 = band["pos"]
+			if cell_of(pg, bp.x, bp.z).x >= 0:   # the nearest band's fire, marked too (Block, question 3420)
+				var signs: Array = pg.get("signs", [])
+				signs.append({"x": bp.x, "z": bp.z, "icon": "fire", "name": str(Settlements.cfg("sites").get("map_sign", "Band camp")), "by": 0, "t": a.clock.hours if a.clock != null else 0.0})
+				pg["signs"] = signs
+				a.feedback.emit(pid, "Someone scratched a map of this land on the old bark: the camp, the ground round it and a fire where people live. M to look at it.")
+				continue
 		a.feedback.emit(pid, "Someone scratched a map of this land on the old bark: the camp and the ground round it. M to look at it.")
 
 
