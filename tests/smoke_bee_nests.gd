@@ -302,4 +302,9 @@ static func _views(t, a: GameAuthority) -> void:
 	var shrinks := true
 	for i in range(1, counts.size()):
 		shrinks = shrinks and counts[i] < counts[i - 1]
+	# The closed nest shows from outside (Kyle, 2026-12-23): bees fly in and
+	# out of the entrance, moving over time.
+	var b0 := BeeNestViews._bee_at(1, 0.5, 0.0)
+	var b1 := BeeNestViews._bee_at(1, 0.5, 2.0)
+	t.check(b0.distance_to(b1) > 0.01 and b1.length() < 1.0, "bees fly about a nest's entrance and stay near it")
 	t.check(counts[0] > 0 and shrinks, "an opened nest's skin is broken open wider as combs are taken (%s)" % str(counts))
