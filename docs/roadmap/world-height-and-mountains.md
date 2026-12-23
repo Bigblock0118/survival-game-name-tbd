@@ -19,7 +19,7 @@ Record decisions, status and partly built work for this part of the plan here.
 - Three steps, each its own pull request:
   1. The 320-block ceiling, with the sky above the land costing nothing (pull request 546).
   2. Mountain ranges with peaks near 200 m (pull request 567).
-  3. Lying snow on the highest tops, with the air colder higher up (question 3225; first draft on branch `claude/project-thread-n5emuq`).
+  3. Lying snow on the highest tops, with the air colder higher up (pull request 579).
 
 ## Status
 
@@ -35,7 +35,7 @@ Record decisions, status and partly built work for this part of the plan here.
   Measured on the test seed: about 65% of mountain ground rises in half-metre steps, 92% by at most a block a metre, 2% are cliff faces; walk tests from the start pass on High and on Low with 2 threads, and across a mountain top on High with no frame over 100 ms.
   Save version 51; the field guide has a "Mountains" page.
   Next step: lying snow on the tops (step 3).
-- **Step 3, snowy tops:** first draft on branch `claude/project-thread-n5emuq` (pull request to come).
+- **Step 3, snowy tops:** first draft on main (pull request 579).
   The air is colder with height (`Climate.cool_c`: 0.075 °C a metre above 50 m, capped at 14 °C, so about 12 °C at a 210 m peak; `data/climate.json` "temperature"), and every temperature reader takes it: a player's air and felt warmth, shelters, caves and cellars, food spoiling (carried, on the ground, in pots, on racks, in storage, carcasses), milk souring, frost on crops, sap runs, compost, and rain turning to snow (`Weather.place` carries "cool").
   The snow and ice series hold eight height levels, 2 °C apart, worked out in the same pass (about 6% more time than one level), and `SnowView` hands them to the block and water shaders, which pick a face's level by its height; beyond the cover map round the camera every top face counts as open, so far peaks show their snow.
   On the test seed at the start's latitude the peaks have snow about 78 days of a 112-day year, the lowland about 10.
