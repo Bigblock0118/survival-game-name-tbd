@@ -32,6 +32,9 @@ var flash := 0.0           # lightning light 0-1 (WeatherView.flash, set by main
 ## (those carry their own, question 661), and the sun or moon (whose
 ## shadows through thick rock can leak), by up to caves.json eye_dim.
 var cave_sky := 1.0
+## The graphics option "Shadows" (apply_graphics). The light draws its shadows
+## only while this is on and it gives some light (`update`).
+var shadows_on := true
 var last := {}
 var _view_m := 160.0
 var _mist_y := NAN
@@ -82,7 +85,8 @@ func apply_graphics(view_m: float, shadows: bool, shadow_m: float, bloom: bool, 
 	_view_m = view_m
 	env.fog_density = float(SkyLight.cfg()["fog"]["density_per_view"]) / view_m
 	env.glow_enabled = bloom
-	sun.shadow_enabled = shadows
+	shadows_on = shadows
+	sun.shadow_enabled = shadows and sun.light_energy > 0.0
 	sun.directional_shadow_max_distance = shadow_m
 	var span: Array = SkyLight.cfg()["night"]["brightness_span"]
 	night_mult = lerpf(float(span[0]), float(span[1]), clampf(night_pct / 100.0, 0.0, 1.0))
@@ -101,6 +105,12 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	# (their shadows through thick rock can leak; question 661).
 	var cave_mult := 1.0 - float(GameData.caves_cfg().get("eye_dim", 0.9)) * (1.0 - clampf(cave_sky, 0.0, 1.0))
 	sun.light_energy *= cave_mult
+	# A light that gives no light (the sun just under the horizon, the moon
+	# set or new) shadows nothing you can see, but its shadow pass still drew
+	# every caster in reach: about half the frame on the graphics card on a
+	# moonless night (snow and low sun GPU pass, 2026-12-23). The picture is
+	# the same either way.
+	sun.shadow_enabled = shadows_on and sun.light_energy > 0.0
 	sun.light_color = s["light_color"]
 	# Moonlight shadows are softer and fainter.
 	sun.shadow_opacity = 0.6 if bool(s["light_is_moon"]) else 1.0
