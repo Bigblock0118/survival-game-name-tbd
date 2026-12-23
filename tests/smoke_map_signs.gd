@@ -123,10 +123,10 @@ static func run(t, site: Vector3i) -> void:
 			c.size = Vector2(240, 240)
 			t.root.add_child(c)
 			c.show_view(vw)
-			if c.get_child_count() != (3 if px > 1 else 2) or c._ground_key == 0:
+			if c.get_child_count() != 4 or c.tile_count() == 0 or c.tiles_waiting() != c.tile_count():
 				built = false
 			c.queue_free()
-	t.check(built and (views[2]["signs"] as Array).size() == 1, "every map tier sets up in both looks (carved: ground and top; pixel: a small ground view, crisp terrain signs, top)")
+	t.check(built and (views[2]["signs"] as Array).size() == 1, "every map tier sets up in both looks (surface, land tiles waiting to be drawn, top)")
 	var cv := MapCanvas.new()
 	cv.size = Vector2(300, 300)
 	cv.view = views[1]
