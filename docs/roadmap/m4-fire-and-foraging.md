@@ -293,6 +293,7 @@ Rain comes with weather.)
     Following Block's list of what flour and meal are for, cattail flour and acorn meal bake into flatbread on a fire and boil into gruel.
     Mixing dough with water waits for bowls.
     Grinding counts, times and food values are first-draft choices, open to change.
+    First draft on branch `codex/grinder-spoilage-guard` (Block, 2026-12-23 material-loss audit): refuse grinding fully rotten stock, leave it available to recover, and avoid wearing the tool; 366 focused checks passed; next automated boot and review.
   - **Built (first draft):** wild plants are data in `data/plants.json` ("species": name, where it grows, density, regrow days, what E gives), so more species plug in as entries.
     Ramps grow in the damp valley among the nettles (3 per patch), dandelions in the open meadows (3 greens), and nettle patches now give 2 nettle tops with their 4 stalks.
     Raw nettle tops sting and must be boiled (new item key `eat_refuse`).

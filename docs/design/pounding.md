@@ -53,6 +53,7 @@ Juicing (mash then strain, question 1495) is its own branch and design file.
 - Grain, dried cattail root and acorns (`rubs_into`: 4, 3.5 and 4 work a portion, against the mortar's 6, 5 and 6) are rubbed into flour, cattail flour and acorn grits with a rubbing stone (`rubbing_stone`, chipped from a hammerstone; a hammerstone works at half speed).
   8 portions fit in the dish, against the mortar's 4.
 - The mortar still grinds all of these, only slower; the stamp mill and trip hammer on water power stay with the mechanical power work (question 1488's second half, already built).
+  Rotten food in the mortar is recoverable with E, but no longer counts as a grindable ingredient; the hammerstone neither works nor wears if the load cannot grind.
 
 ## Looks and hints
 

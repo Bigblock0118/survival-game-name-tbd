@@ -7,21 +7,23 @@ extends RefCounted
 static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var out := DriveTrain.clutched(c.authority, int(e["id"]))
 	var ml := Mills.describe(e, out)
-	if not out and Mills.loaded(e) > 0:
+	if not out and Mills.loaded(e) > 0 and Mills.blocked_stock(e) == "":
 		var net := DriveTrain.net_for(c.authority, int(e["id"]))
 		if not net.is_empty() and int(net.get("pieces", 0)) > 0:
 			ml.append("grinding takes all its power: throw a clutch in beside it to drive the shafts")
 	b.title = ml[0]
 	b.info = "  ·  ".join(ml.slice(1))
 	var nothing: bool = Mills.loaded(e) == 0 and (e.get("done", []) as Array).is_empty()
-	b.acts.append(["E", "Pick up the mill" if nothing else ("Take the flour" if not (e.get("done", []) as Array).is_empty() else "Take the grain back"), true])
+	b.acts.append(["E", "Pick up the mill" if nothing else ("Take the flour" if not (e.get("done", []) as Array).is_empty() else ("Take what is in the hopper out" if Mills.blocked_stock(e) != "" else "Take the grain back")), true])
 
 
 ## Right-click grain onto a mill, or set a held mill down.
 static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if c.entity_type(t) == Mills.TYPE:
 		if Mills.grinds(item):
-			return ["RMB", "Pour the %s into the hopper" % name, Mills.loaded(c.entities.get_entity(t["id"])) < int(Mills.cfg().get("hopper", 128))]
+			var e := c.entities.get_entity(t["id"])
+			var why := Mills.blocked_stock(e)
+			return ["RMB", why if why != "" else "Pour the %s into the hopper" % name, why == "" and Mills.loaded(e) < int(Mills.cfg().get("hopper", 128))]
 		return ["RMB", "The millstones grind grain, acorns and dried cattail roots", false]
 	if Mills.is_mill_item(item):
 		if item == Mills.WIND_ITEM:

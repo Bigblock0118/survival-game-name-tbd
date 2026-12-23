@@ -18,6 +18,7 @@ static func run(t, site: Vector3i) -> void:
 	_numbers(t)
 	_crafting(t, a, site)
 	_windmill(t, a, site)
+	_mortar_spoilage(t, a, site)
 	_waterwheel(t, a, w)
 	_views(t)
 	t._clear_inv()
@@ -185,9 +186,103 @@ static func _windmill(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(hint is Array and bool((hint as Array)[2]), "the right-click line offers to pour grain in")
 	var lines := Mills.describe(e)
 	t.check(lines[0] == "Post windmill" and lines.size() >= 3, "the target box names the windmill and its hopper")
+	_mill_spoilage(t, a, id, e)
 	r = a.request_interact(1, {"kind": "entity", "id": id})
 	t.check(str(r.get("action", "")) == "take_mill" and a.count_item(1, Mills.WIND_ITEM) == 1 and a.entities.get_entity(id).is_empty(),
 		"an empty windmill is taken back whole")
+
+
+## A loaded food can rot in a mill between curing steps. It is still stock
+## to collect, not a recipe; this exercises both the powered and stale
+## player interactions.
+static func _mill_spoilage(t, a: GameAuthority, id: int, e: Dictionary) -> void:
+	var tgt := {"kind": "entity", "id": id}
+	t._clear_inv()
+	var acorns := Quality.make_stack("acorns", 3)
+	acorns["spoil"] = 1.99999999
+	a.give_stack(1, acorns)
+	t._select("acorns")
+	var r := a.request_place(1, "", tgt)
+	t.check(r.get("ok", false) and Mills.loaded(e) == 3, "three nearly spoiled acorns are loaded into the mill")
+	var notified: Array[int] = []
+	var on_change := func(changed_id: int) -> void: notified.append(changed_id)
+	a.entities.entity_changed.connect(on_change)
+	e["w"] = 200.0
+	e["w_h"] = a.clock.hours
+	Mills.step(a, id, e, 0.1)
+	a.entities.entity_changed.disconnect(on_change)
+	t.check(e["load"].get("item", "") == "rotten_food" and Mills.loaded(e) == 3 and (e["done"] as Array).is_empty(),
+		"the curing step stops the mill on rotten stock without deleting a portion or producing flour")
+	t.check(notified.has(id), "the mill's spoiled stock is announced to the view and co-op peers")
+	var work := float(e["work"])
+	Mills.step(a, id, e, 0.1)
+	t.check(Mills.loaded(e) == 3 and is_equal_approx(float(e["work"]), work) and (e["done"] as Array).is_empty(),
+		"repeated powered steps cannot grind rotten stock or spend its work")
+	a.give(1, "einkorn_grain", 1)
+	t._select("einkorn_grain")
+	var hint: Variant = MillHints.rmb(_ctx(t), tgt, {}, "einkorn_grain", "einkorn wheat grain")
+	r = a.request_place(1, "", tgt)
+	t.check(not r.get("ok", false) and a.count_item(1, "einkorn_grain") == 1 and Mills.loaded(e) == 3
+		and hint is Array and not bool(hint[2]) and hint[1] == r.get("reason", ""),
+		"fresh grain waits until rotten stock is removed and the hint agrees")
+	r = a.request_interact(1, tgt)
+	t.check(r.get("action", "") == "take_back" and a.count_item(1, "rotten_food") == 3 and Mills.loaded(e) == 0 and is_zero_approx(float(e["work"])),
+		"all three rotten portions can be recovered for compost and the hopper's work resets")
+	t._select("einkorn_grain")
+	r = a.request_place(1, "", tgt)
+	e["w"] = 200.0
+	e["w_h"] = a.clock.hours
+	Mills.step(a, id, e, 0.1)
+	t.check(r.get("ok", false) and Mills.loaded(e) == 0 and (e["done"] as Array).size() == 1 and e["done"][0]["item"] == "grain_flour",
+		"once emptied, the same mill can grind fresh grain normally")
+	r = a.request_interact(1, tgt)
+	t.check(r.get("action", "") == "take_ground" and a.count_item(1, "grain_flour") == 1, "the recovered mill returns its new flour exactly once")
+
+
+## The mortar shares the same ageing helper; a spoiled recipe is refused
+## before the swing consumes a portion or wears the hammerstone.
+static func _mortar_spoilage(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	var b := site + Vector3i(2, 0, 1)
+	t._stand(Vector3(b) + Vector3(0.5, 1.0, 2.0))
+	a.give(1, "mortar_stone", 1)
+	t._select("mortar_stone")
+	var r := a.request_place(1, "", t._top_target(b))
+	t.check(r.get("action", "") == "set_down_mortar", "a mortar stands at the recovered mill site for the spoilage test")
+	if not r.get("ok", false):
+		return
+	var id := int(r["id"])
+	var e := a.entities.get_entity(id)
+	var tgt := {"kind": "entity", "id": id}
+	var acorns := Quality.make_stack("acorns", 2)
+	acorns["spoil"] = 1.99999999
+	a.give_stack(1, acorns)
+	t._select("acorns")
+	a.request_place(1, "", tgt)
+	a.request_place(1, "", tgt)
+	var notified: Array[int] = []
+	var on_change := func(changed_id: int) -> void: notified.append(changed_id)
+	a.entities.entity_changed.connect(on_change)
+	Gathering.cure_entity(a, id, e, 0.1)
+	a.entities.entity_changed.disconnect(on_change)
+	t.check(e["load"].get("item", "") == "rotten_food" and Mortars.loaded(e) == 2 and notified.has(id),
+		"the curing pass reports the two rotten acorns without consuming them")
+	t._hold("hammerstone")
+	var held: Dictionary = Inventory.held(a.inventory(1))
+	var before := held.duplicate(true)
+	var old := e.duplicate(true)
+	t.tick(5000)
+	r = a.request_swing(1, tgt)
+	var h := HintBox.new()
+	MortarHints.fill(_ctx(t), e, h)
+	t.check(not r.get("ok", false) and e == old and held == before and not bool(h.acts[0][2]) and h.acts[0][1] == r.get("reason", ""),
+		"the mortar refuses rotten stock without work, tool wear, output or a misleading hint")
+	r = a.request_interact(1, tgt)
+	t.check(r.get("action", "") == "take_back" and a.count_item(1, "rotten_food") == 2 and Mortars.loaded(e) == 0,
+		"both rotten portions come back intact")
+	r = a.request_interact(1, tgt)
+	t.check(r.get("action", "") == "pick_up_mortar" and a.count_item(1, "mortar_stone") == 1, "the empty mortar is recovered")
+	t._clear_inv()
 
 
 static func _ctx(t) -> HintCtx:
