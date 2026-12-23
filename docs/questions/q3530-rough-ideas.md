@@ -18,7 +18,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
       The feature list asks for tree regeneration as regional state (`docs/roadmap/feature-expansion.md`), and hazel coppice already regrows as built.
       Options: (a) the stump sends up shoots after a few game seasons, and they can be cut again as coppice; (b) a sapling seeded by a nearby tree shows up after a while; (c) nothing: trees come back only through the world's seed, as built.
       Claude's suggestion, not decided: (a), since it reuses the coppice that is already built.
-
+      **Answered by Block (2026-12-23): (a), after a few game seasons the stump sends up shoots that can be cut again, as coppice.** Not built yet.
 3533. **Should summer heat do anything?**
       Summer heat is on the later list without a choice, and seasons are a first draft on main (`docs/roadmap/seasons-and-weather.md`).
       Options: (a) in midday summer, a player in the open without water or shade gains a heat level that shade and water lower; (b) summer only spoils food faster and dries wet things, using systems already built; (c) no summer heat, as built.
