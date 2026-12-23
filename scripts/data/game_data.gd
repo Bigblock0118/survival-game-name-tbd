@@ -1976,7 +1976,7 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 ## calendar, climate and weather code reads, and sane ranges.
 const CLIMATE_KEYS := {
 	"calendar": ["season_days", "months_per_season", "seasons", "season_names", "month_parts", "start_day", "solar_noon_h", "mean_day_h", "longest_day_h", "longest_day", "day_h_per_lat_deg"],
-	"temperature": ["mean_c", "amplitude_c", "warmest_day", "range_c", "range_season_c", "cloud_range_cut", "anomaly_c", "anomaly_period_h", "c_per_lat_deg", "amp_per_lat_deg"],
+	"temperature": ["mean_c", "amplitude_c", "warmest_day", "range_c", "range_season_c", "cloud_range_cut", "anomaly_c", "anomaly_period_h", "c_per_lat_deg", "amp_per_lat_deg", "cool_from_m", "c_per_m_up", "cool_max_c"],
 	"ground": ["mean_c", "amplitude_c", "lag_days"],
 	"weather": ["front_period_h", "spell_period_h", "front_share", "wind_period_h", "wet", "cloud_lead", "intensity_span", "snow_below_c", "wind_from_precip", "front_kmh", "band_m", "band_shift_h", "hill_wet", "lat_wet", "dry_start", "names"],
 	"effects": ["rain_wet_per_hour", "rain_wet_cap", "snow_wet_mult", "treated_rain_shed", "wind_chill_c", "shelter_wind", "fire_out_h", "small_fire_out_h", "fire_dry_per_hour", "light_out_intensity", "rain_dry_stop"],

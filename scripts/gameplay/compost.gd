@@ -89,7 +89,7 @@ static func step(a: GameAuthority, e: Dictionary, hours: float) -> bool:
 		return false
 	var c := cfg()
 	var pace := 1.0
-	if Survival.air_c(a.clock.hours, Climate.latitude_at(a.world, e["pos"])) < float(c.get("cold_c", 5.0)):
+	if Survival.air_c(a.clock.hours, Climate.latitude_at(a.world, e["pos"]), Climate.cool_at(a.world, e["pos"])) < float(c.get("cold_c", 5.0)):
 		pace = float(c.get("cold_mult", 0.3))
 	var need := float(c.get("rot_days", 12.0)) * 24.0
 	var keep: Array = []

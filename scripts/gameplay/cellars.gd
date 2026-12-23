@@ -67,18 +67,19 @@ static func share_at(world: VoxelWorld, b: Vector3i) -> float:
 ## The deep ground's temperature at a game time: it follows the seasons,
 ## lagging behind the air (Climate.ground_c); a fixed climate (tests) keeps
 ## earth_c, the early-spring value from before seasons. hours < 0: the start.
-## `lat`: degrees north of the start band (Climate.latitude_at), colder north.
-static func earth_c(hours := -1.0, lat := 0.0) -> float:
+## `lat`: degrees north of the start band (Climate.latitude_at), colder north;
+## `cool`: degrees colder for the height (Climate.cool_at).
+static func earth_c(hours := -1.0, lat := 0.0, cool := 0.0) -> float:
 	if hours < 0.0 or Climate.is_fixed():
 		return float(cfg()["earth_c"])
-	return Climate.ground_c(hours, lat)
+	return Climate.ground_c(hours, lat, cool)
 
 
 ## The temperature food at block b keeps, given the air's (at game time
 ## `hours`, for the ground's season).
-static func temp_c(world: VoxelWorld, b: Vector3i, air_c: float, hours := -1.0, lat := 0.0) -> float:
+static func temp_c(world: VoxelWorld, b: Vector3i, air_c: float, hours := -1.0, lat := 0.0, cool := 0.0) -> float:
 	var share := share_at(world, b)
-	return air_c if share <= 0.0 else lerpf(air_c, earth_c(hours, lat), share)
+	return air_c if share <= 0.0 else lerpf(air_c, earth_c(hours, lat, cool), share)
 
 
 ## Block of an entity's feet (things set down on a floor).
@@ -88,9 +89,9 @@ static func block_of(pos: Vector3) -> Vector3i:
 
 ## One line for the Surroundings panel: the cellar status of a closed room,
 ## or what a cellar still needs.
-static func status_text(world: VoxelWorld, room: Dictionary, air_c: float, hours := -1.0, lat := 0.0) -> String:
+static func status_text(world: VoxelWorld, room: Dictionary, air_c: float, hours := -1.0, lat := 0.0, cool := 0.0) -> String:
 	var r := check(world, room)
 	if bool(r["ok"]):
 		return "Cellar: yes; food stored here keeps at about %s (outside %s)" % [
-			Units.temp(lerpf(air_c, earth_c(hours, lat), float(r["share"])), 0), Units.temp(air_c, 0)]
+			Units.temp(lerpf(air_c, earth_c(hours, lat, cool), float(r["share"])), 0), Units.temp(air_c, 0)]
 	return "Cellar: needs " + ", ".join(r["why"])
