@@ -74,6 +74,10 @@ His order: connection and player ids, the request bridge, remote player models, 
   - Invite follow-ups (decided by Block, 2026-12-23, questions 2600 and 2601): first draft on main (pull request 529).
     When the router gives no public address and there is no Tailscale address, the game looks the public IP up online (api.ipify.org) and invites with it (question 2600).
     Hosting copies the invite once by itself when the router's answer is in, and a message says so (question 2601).
+  - A joiner's land (found by the 2026-12-23 bug test, asked for by Kyle): first draft on branch `claude/coop-joiner-land-179802455732151` (pull request 589).
+    A joined game makes the land ahead of its own player in the background as the host does, instead of each region at once when first read (the joiner froze 8.5 s walking 180 m from where it joined, on a 4-core machine with no graphics card).
+    A generated thing the host removed in land a client hasn't made yet no longer stands again for that client when it makes the land.
+    Next step: CI, then Kyle's real two-PC or two-window join.
   - Other players' walk, run, swim and idle motions are built (`PlayerRig`); their off-hand item isn't drawn yet (only the light from a lit torch or lamp in it).
   - Animals on clients ease toward each update (the entity views already smooth them), with up to a tenth of a second of lag.
   - The whole 512 m world is sent as edits only, so a big save makes a big join snapshot; chunk streaming (world generation phase 2) changes this.
