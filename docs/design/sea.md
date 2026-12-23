@@ -40,5 +40,11 @@ When a branch changes this system, it updates this file in the same pull request
   So the shallow edge and the first metres of sea bed fall dry at low water.
   Still read from the blocks, as at high water: filling containers and drinking, traps and weirs, items floating, animals, footstep sounds, the map; Block chose that filling, drinking, traps and floating items follow the tide next (question 2457, not built yet).
   Off in a fixed climate (tests).
+- **Islands** (asked for by Kyle, 2026-12-23: "add islands", so boats have a reason later; first draft, questions 3510 to 3513 open).
+  Most sea basins hold one to three islands (`Basins.islands_of`, from the seed alone): each 40 to 200 m round its middle (`ISLE_R_LO`, `ISLE_R_HI`), with bays and points (`isle_inside`, `ISLE_WOBBLE`), set well inside its basin's sheet so its shore keeps at least `ISLE_SHORE` (120 m) out from the mainland's.
+  `seas_for` lists them beside the sheets as Vector4(x, z, radius, peak), the peak above 0 marking an island, and `sea_dist` joins them to the sea with a smooth maximum, so everything that asks where the sea is (the generator, `Sea.at`, ice, tides, the flow map) sees the island as land.
+  The generator gives an island's ground its own height, whatever the sea bed under it: a beach climbing to a lumpy top 3 to 16 m over the sea (`Basins.isle_rise`, `ISLE_PEAK_LO`, `ISLE_PEAK_HI`, never steeper than `ISLE_STEEP` of its radius); the sea round it shelves and deepens as off any shore.
+  Trees and plants are placed as on the mainland round it; islands have no rivers, ponds or springs.
+  What makes an island worth the trip is question 3510.
 - **Not built:** sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
-- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52.
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52 (islands: 68).

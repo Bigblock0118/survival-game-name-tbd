@@ -40,7 +40,11 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Its numbers are drafts: how common and how near is kept until a playtest (Block, question 2453, 2026-12-23), and sea water stays weaker brine (Block, question 2454, 2026-12-23).
 2. **More lakes drain (decided by Block and Kyle, question 2451; not built yet).** The drainage potential falls toward the coast, so most chains end in the sea.
 3. **Tides (Kyle, question 2505; question 2456).**
-4. **Later:** sea fish and shore food, waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
+4. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on branch `claude/project-thread-x5sfsy`.**
+   Most sea basins hold one to three islands out in the open sea, each a beach climbing to a low top; how it works is in `docs/design/sea.md`.
+   Next: Kyle's look at a picture and in the game, then Block's review.
+   What makes islands worth a boat, how many and how far out are questions 3510 to 3513 (`docs/questions/q3510-islands.md`).
+5. **Later:** sea fish and shore food, waves, boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 
