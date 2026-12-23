@@ -130,6 +130,10 @@ var _clipped := {}               # "model path|cut" -> the tree model above the 
 ## a game hour so stands move through their stages. Set by main.
 var clock: GameClock
 var _plant_hour := -1
+## The world, for the tide (Sea.plant_lean: seaweed lies over when the tide
+## leaves it). Set by WorldStart; null in tests that draw no tide.
+var world: VoxelWorld
+var _tide_drawn := 0.0           # the tide the sea plants were last drawn at
 const SCATTER_TYPES := ["item", "plant"]
 const ENTITY_SHADER := "res://scripts/entities/entity_textured.gdshader"
 const LOG_SHADER := "res://scripts/entities/log_textured.gdshader"
@@ -594,7 +598,12 @@ func _process_step(delta: float) -> void:
 		_far.spawn_some(entities, FrameBudget.take(FarNodes.SPAWN_BUDGET_US), _spawn_parked)
 		FrameBudget.spend(tf)
 	_process_system_views(delta)
-	if clock != null and floori(clock.hours) != _plant_hour:
+	# The tide moves seaweed (Sea.plant_lean): redrawn each tenth of a metre.
+	var tide_moved := world != null and absf(world.tide_m - _tide_drawn) >= 0.1
+	if tide_moved:
+		_tide_drawn = world.tide_m
+		_models_dirty = true
+	if clock != null and (floori(clock.hours) != _plant_hour or tide_moved):
 		_plant_hour = floori(clock.hours)
 		_blood.refresh(_bloods, entities, clock.hours)   # drops dry darker as they age
 		# Plants move through their growth stages: redraw the built tiles.
@@ -729,13 +738,13 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 		if frame > 0.0:
 			var ms := 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
 			var k := frame * ms / 0.6   # sprite quads are 0.6 m
-			return [Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(k, k, k)), p + Vector3(0, frame * ms * 0.5, 0)),
+			return [_tide_leaned(e, Basis(Vector3.UP, yaw).scaled(Vector3(k, k, k)), p, frame * ms * 0.5, yaw, frame * ms),
 				Color(col.r, col.g, col.b), Color(float(layer0), 1.0, 1.0, 0.0)]
 		var hm := PlantGrowth.height(e, hours)   # sprite quads are 0.6 m
 		var w := sqrt(hm / 0.6) * (0.9 + 0.2 * PlantGrowth.stand_hash(e, 9))
 		var pb := Basis(Vector3.UP, yaw).scaled(Vector3(w, hm / 0.6, w))
 		var tint := 0.92 + 0.16 * PlantGrowth.stand_hash(e, 11)
-		return [Transform3D(pb, p + Vector3(0, hm * 0.5, 0)), Color(col.r * tint, col.g * tint, col.b * tint),
+		return [_tide_leaned(e, pb, p, hm * 0.5, yaw, hm), Color(col.r * tint, col.g * tint, col.b * tint),
 			Color(float(layer0), 1.0, 1.0, 0.0)]
 	var hm0 := PlantGrowth.full_height(e)
 	var pb0 := Basis(Vector3.UP, yaw).scaled(Vector3(sqrt(hm0 / 0.6), hm0 / 0.6, sqrt(hm0 / 0.6)))
@@ -744,6 +753,15 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 		pb0 = pb0.scaled(Vector3(0.8, 0.35, 0.8))
 		col = col.lerp(Color(0.45, 0.4, 0.28), 0.5)
 	return [Transform3D(pb0, p + Vector3(0, hm0 * (0.175 if picked else 0.5), 0)), col, tex_data("plant." + sp, 1)]
+
+
+## A plant's transform with its foot at p and its middle `half` above it,
+## leaning over as far as the tide has left it (Sea.plant_lean).
+func _tide_leaned(e: Dictionary, b: Basis, p: Vector3, half: float, yaw: float, height_m: float) -> Transform3D:
+	var lean := Sea.plant_lean(world, e, height_m)
+	if lean <= 0.0:
+		return Transform3D(b, p + Vector3(0, half, 0))
+	return Transform3D(Sea.lean_basis(b, yaw, lean), p + Sea.lean_basis(Basis(), yaw, lean) * Vector3(0, half, 0))
 
 
 static func shape_of(item_id: String) -> String:
@@ -839,11 +857,16 @@ func _rebuild_models() -> void:
 			var xfs: Array[Transform3D] = [_scatter_model_xf(e, pair)]
 			if e["type"] == "item":
 				xfs = _pile_xfs(e, pair)   # a pile is drawn growing
-			for mp in shown:
+			var lean := 0.0
+			if e["type"] == "plant":
+				# Seaweed the tide has left droops onto the bed (SeaweedDroop).
+				lean = Sea.plant_lean(world, e, PlantGrowth.height(e, clock.hours if clock != null else GameClock.START_HOUR))
+			for mp0 in shown:
+				var mp := SeaweedDroop.path(mp0, lean)
 				if not models.has(mp):
 					models[mp] = []
 				for xf in xfs:
-					(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp)])
+					(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp0)])
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
 		for e in entities.within_xz(_focus, TREE_MODEL_M + MODEL_REFOCUS_M, ["tree"]):
@@ -1483,15 +1506,19 @@ static func is_tree_path(path: String) -> bool:
 func _model_mmi(path: String) -> MultiMeshInstance3D:
 	if _model_mmis.has(path):
 		return _model_mmis[path]
-	var is_tree := is_tree_path(path)
-	var mesh := _faded_tree_mesh(path) if is_tree else ModelMeshes.mesh(path)
-	if path.begins_with(VesselModels.PATH):
-		mesh = VesselModels.mesh(path.trim_prefix(VesselModels.PATH))
-	elif path.begins_with(VoxelItems.PATH) and not is_tree:
-		mesh = VoxelItems.mesh(path.trim_prefix(VoxelItems.PATH))
+	var dp := SeaweedDroop.split(path)   # seaweed drooped on the bed: its own model, bent
+	var src: String = dp[0]
+	var is_tree := is_tree_path(src)
+	var mesh := _faded_tree_mesh(src) if is_tree else ModelMeshes.mesh(src)
+	if src.begins_with(VesselModels.PATH):
+		mesh = VesselModels.mesh(src.trim_prefix(VesselModels.PATH))
+	elif src.begins_with(VoxelItems.PATH) and not is_tree:
+		mesh = VoxelItems.mesh(src.trim_prefix(VoxelItems.PATH))
 	if mesh == null:
 		_model_mmis[path] = null
 		return null
+	if int(dp[1]) > 0:
+		mesh = SeaweedDroop.droop(mesh, float(dp[1]) / SeaweedDroop.LEVELS)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	if not is_tree:

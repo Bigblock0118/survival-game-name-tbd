@@ -16,6 +16,14 @@ static func cfg() -> Dictionary:
 
 
 ## [min, max] animals spawned together, or [1, 1].
+## How far a herd member strays from its leader (`key` herd_m) or spawns and
+## gathers round it (spread_m): the species' "school" overrides the groups
+## numbers, so herring keep together as a school (sea life, Kyle, 2026-12-23).
+static func herd_num(species: String, key: String, fallback: float) -> float:
+	var sc: Dictionary = Animals.spec(species).get("school", {})
+	return float(sc.get(key, cfg().get(key, fallback)))
+
+
 static func group_range(species: String) -> Array:
 	var g: Array = Animals.spec(species).get("group", [1, 1])
 	return [int(g[0]), int(g[1])]
@@ -31,7 +39,7 @@ static func spawn_members(a: GameAuthority, lid: int, leader: Dictionary, size: 
 	leader["herd"] = lid
 	var sp: String = leader["species"]
 	var lp: Vector3 = leader["pos"]
-	var spread := float(cfg().get("spread_m", 3.0))
+	var spread := herd_num(sp, "spread_m", 3.0)
 	for i in range(1, size):
 		for t in 6:
 			var ang := WorldGenerator.hash3(lid, i, t, SALT_GROUP) * TAU
@@ -94,10 +102,10 @@ static func herd_goal(a: GameAuthority, e: Dictionary) -> Variant:
 		return null
 	var lp: Vector3 = l["pos"]
 	var pos: Vector3 = e["pos"]
-	if Vector2(pos.x - lp.x, pos.z - lp.z).length() <= float(cfg().get("herd_m", 7.0)):
+	if Vector2(pos.x - lp.x, pos.z - lp.z).length() <= herd_num(e["species"], "herd_m", 7.0):
 		return null
 	var ang := WorldGenerator.hash3(int(e.get("id", 0)), 0, 0, SALT_GROUP + 2) * TAU
-	var r := float(cfg().get("spread_m", 3.0))
+	var r := herd_num(e["species"], "spread_m", 3.0)
 	return lp + Vector3(cos(ang) * r, 0, sin(ang) * r)
 
 
@@ -108,7 +116,7 @@ static func clamp_to_herd(a: GameAuthority, e: Dictionary, goal: Vector3) -> Vec
 		return goal
 	var lp: Vector3 = l["pos"]
 	var off := Vector3(goal.x - lp.x, 0, goal.z - lp.z)
-	var hm := float(cfg().get("herd_m", 7.0)) * 0.8
+	var hm := herd_num(e["species"], "herd_m", 7.0) * 0.8
 	if off.length() <= hm:
 		return goal
 	return Vector3(lp.x, goal.y, lp.z) + off.normalized() * hm
