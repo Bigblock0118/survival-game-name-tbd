@@ -1,6 +1,6 @@
 # Old work sites that teach a technique (current design)
 
-Decided by Block (question 2212, 2026-12-22: all four kinds); first draft on branch `claude/project-thread-iccgwc`; open questions 3400 to 3406 (`docs/questions/q3400-old-work-sites.md`).
+Decided by Block (question 2212, 2026-12-22: all four kinds); first draft on main (pull request 578); open questions 3400 to 3406 (`docs/questions/q3400-old-work-sites.md`).
 
 - `OldSites` (`scripts/world/old_sites.gd`; numbers, loot and texts in `data/discovery.json` "old_sites") leaves a few places where earlier people did a job, each showing a later step on the way to metal.
 - Four kinds, each its own page in the field guide ("Old work sites"):

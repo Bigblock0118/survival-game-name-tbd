@@ -8,7 +8,7 @@ How it works: `docs/design/floodplain.md`.
 
 - First draft on branch `claude/project-thread-n92nqt` (draft pull request; not merged).
 - Built there: the flat plain along basin rivers, oxbow ponds, deep silt that farms better, clay banks, alder carr (a new tree with far views), flood meadows with meadowsweet (a new plant, its tops and tea), the field guide page, a smoke step.
-- Save version 57 on the branch (55 is old work sites on main; 53, 54 and 56 are claimed by other open branches); take the next free number at merge.
+- Save version 61 on the branch (58 is the bank slopes on main; 59 and 60 are claimed by sea life and the wildwood); take the next free number at merge.
 - Kyle has not seen it yet: previews are in the project files (`floodplain-previews/`), and it stays a draft until he has seen it on his graphics card.
 
 ## Not built (each waits on a question)

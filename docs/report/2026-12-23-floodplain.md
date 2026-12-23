@@ -7,5 +7,5 @@ Asked for by Kyle (Block's biome list, number 6). Branch `claude/project-thread-
 - New tree: black alder, in the carr along the plain's waters (`TreeModels._alder`, textures, far views, wood, fuel and charcoal data).
 - New plant: meadowsweet on the flood meadows, its tops and tea as remedies (voxel models, far sprites, icons, ground models).
 - Field guide page "River floodplains"; Surroundings shows "River floodplain".
-- Save version 57. The first map generates as before.
+- Save version 61. The first map generates as before.
 - Tests: `smoke_floodplain` passes alone; on the test seed region (2, 0) has about 26,000 plain columns, 99 percent flat, oxbows holding their water, 157 alders and 121 meadowsweet stands, all on the plain.

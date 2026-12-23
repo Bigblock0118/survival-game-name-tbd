@@ -43,6 +43,7 @@ static func _list() -> Array:
 		RopeBridges,
 		Hoists,
 		TrailMarkers,
+		Settlements,
 	]
 
 

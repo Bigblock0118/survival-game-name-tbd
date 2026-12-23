@@ -30,7 +30,12 @@ Branch `claude/project-thread-wxlxwa`.
   Where a river crosses a fall's lip at a slant to the grid, the water standing to the fall's top past the lip is drawn with its stepped faces moved onto one straight line across the river, so the sheet is one flat slanted face with a straight top edge (`FallSheet`).
   Only the drawing changes: the blocks, saves and every rule for water stay as they were.
   Generated falls only: water a player's dam spills over a slanting edge still steps (question 1021).
-- Tests in `tests/smoke_water_edges.gd` (banks, the mesher's faces, flow into cells), `tests/smoke_basins.gd` (the banks beside a fall's sheet) and `tests/smoke_shallow_edges.gd` (the shallow ring, what reads it, the slanted sheet).
+- **Banks fall away to meet a slope (asked for by Kyle, 2026-12-23; first draft on main (pull request 553)).**
+  A pond, lake, stream or river on a slope held the ground on its downhill side level with its bank out to the edge of its shaped ground, where it ended in a sheer wall of bare dirt one to several blocks high, so the water looked perched on a ledge.
+  The bank is now level for 3 m from the water and then falls 1 m in 3 m until it meets the hillside.
+  Generated terrain beside water on slopes changes, so save version 58 (old work sites took 55, band camps 57).
+  Not changed: a pond's own level (still the ground's height at its middle, less one), and two waters at different heights close together still step between them, more gently.
+- Tests in `tests/smoke_water_edges.gd` (banks, banks on slopes, the mesher's faces, flow into cells), `tests/smoke_basins.gd` (the banks beside a fall's sheet) and `tests/smoke_shallow_edges.gd` (the shallow ring, what reads it, the slanted sheet).
 - Before and after previews in `previews/water-edges/` and `previews/spring-water/` (project files).
 
 ## Not yet
