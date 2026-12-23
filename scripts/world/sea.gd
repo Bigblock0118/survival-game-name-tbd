@@ -18,3 +18,35 @@ static func at(world: VoxelWorld, x: int, z: int) -> bool:
 ## sea within a basin or so).
 static func shore_dist(world: VoxelWorld, x: float, z: float) -> float:
 	return Basins.sea_dist_at(x, z, world.world_seed)
+
+
+## A place on the beach of the sea nearest `from` (x, z), a few metres up
+## from the water, or Vector2(INF, INF) with no sea within `reach` basins
+## (the F6 panel's "To the nearest sea shore", tests).
+static func nearest_shore(world: VoxelWorld, from: Vector2, reach := 5) -> Vector2:
+	var s := world.world_seed
+	var b0 := Basins.cell_of(from.x, from.y)
+	var best := Vector2(INF, INF)
+	var best_d := INF
+	for dz in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			var b := b0 + Vector2i(dx, dz)
+			if not Basins.is_sea(b, s):
+				continue
+			var lk := Basins.lake(b, s)
+			var c := Vector2(lk.x, lk.y)
+			if c.distance_to(from) >= best_d + lk.z + Basins.SEA_WOBBLE:
+				continue
+			# Out from the sea's middle toward `from`, to the first dry land.
+			var dir := (from - c).normalized() if from.distance_to(c) > 1.0 else Vector2.RIGHT
+			var r := 0.0
+			var p := c
+			while r < Basins.CELL:
+				p = c + dir * r
+				if Basins.sea_dist_at(p.x, p.y, s) > 4.0:
+					break
+				r += 4.0
+			if r < Basins.CELL and world.in_map_xz(floori(p.x), floori(p.y)) and p.distance_to(from) < best_d:
+				best_d = p.distance_to(from)
+				best = p
+	return best

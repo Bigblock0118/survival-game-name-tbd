@@ -26,5 +26,6 @@ When a branch changes this system, it updates this file in the same pull request
   `Sea.at(world, x, z)` says a column is out at sea and `Sea.shore_dist` gives the distance to the shore, both from the seed alone, so clients agree.
   Sea water can't be drunk (`Salt.refuse_drink(true)`); a container filled from it holds brine at `sea_salt_g_per_l` (35 g a litre, `data/survival.json` hydration liquids "brine"; a spring's is 80), which boils down to salt in a fired clay pot like any brine (question 2454).
   The crosshair box names it "Sea".
+  `Sea.nearest_shore(world, from)` finds a place on the nearest beach; the F6 panel's "To the nearest sea shore" goes there (new worlds have random seeds, so the coast is somewhere else in each).
 - **Not built:** tides (Kyle, question 2505; how is question 2456), sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`), the sea not freezing (question 2455).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 49.

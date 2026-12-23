@@ -153,6 +153,10 @@ static func run(t) -> void:
 	var in_x := floori(shore.x + toward.x * 200.0)
 	var in_z := floori(shore.y + toward.y * 200.0)
 	t.check(Sea.at(w, out_x, out_z) and not Sea.at(w, in_x, in_z) and not Sea.at(t.world, 500, 500), "Sea.at tells the sea from the land")
+	var ns := Sea.nearest_shore(w, Vector2(512.0, 512.0))
+	var nd := Basins.sea_dist_at(ns.x, ns.y, seed) if ns.x != INF else -1.0
+	t.check(nd > 0.0 and nd < 12.0 and ns.distance_to(Vector2(512.0, 512.0)) < 6000.0,
+		"the nearest shore to the start is found, on dry land by the water (%.0f m from the start, %.0f m up the beach)" % [ns.distance_to(Vector2(512.0, 512.0)), nd])
 	t.check(Salt.is_brine_water(w, out_x, out_z) and not Salt.is_brine_water(w, in_x, in_z), "sea water is salt water, water inland isn't")
 	t.check(Salt.strength_at(w, out_x, out_z) > 0.0 and Salt.strength_at(w, out_x, out_z) < Salt.g_per_l(), "it is weaker than a salt spring's brine")
 	var skin := Quality.make_stack("waterskin")
