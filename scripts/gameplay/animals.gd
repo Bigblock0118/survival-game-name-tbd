@@ -220,7 +220,10 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 ## generator's hill share of the column is at least spawn.hill_share.
 static func on_hills(a: GameAuthority, x: float, z: float) -> bool:
 	var s := a.world.soil_at(floori(x), floori(z))
-	return s.z >= 0 and float(s.z) / 255.0 >= float(cfg("spawn").get("hill_share", 0.5))
+	if s.z >= 0 and float(s.z) / 255.0 >= float(cfg("spawn").get("hill_share", 0.5)):
+		return true
+	# The granite moor is open hill ground too (Kyle, question 3303).
+	return Wind.biome_at(a.world, x, z) == "moor"
 
 
 # --- population ------------------------------------------------------------

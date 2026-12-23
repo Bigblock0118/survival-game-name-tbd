@@ -310,11 +310,41 @@ static func plains_mask(x: float, z: float, plains: FastNoiseLite) -> float:
 	return smoothstep(0.0, 0.3, plains.get_noise_2d(x, z))
 
 
+## How far granite dome d (Geology.dome_of) moves the ground at (x, z), in
+## metres: its broad rise and roll, and the hills over it worn down to a
+## swell (no ridges, and only part of a hill's height). Without the peat
+## hollows, boulders and tors. Static: the column workers and the basins'
+## stream levels (Basins._levels) both use it.
+static func moor_lift(d: PackedFloat32Array, x: float, z: float, strata: FastNoiseLite,
+		hills: FastNoiseLite, ridge: FastNoiseLite) -> float:
+	var mt := Geology.moor_in(d, x, z, strata)
+	if mt <= 0.0:
+		return 0.0
+	var up := smoothstep(0.0, MOOR_FULL, mt)
+	var out := up * (MOOR_RISE + strata.get_noise_2d(x * 0.8 + 5200.0, z * 0.8) * MOOR_ROLL)
+	var hm := hill_mask(x, z, hills)
+	if hm > 0.0:
+		var rg := 1.0 - absf(ridge.get_noise_2d(x, z)) * 2.0
+		out -= up * hm * (20.0 + rg * 12.0 - MOOR_HILL)
+	return out
+
+
+## Is (x, z) heath or peat ground of dome d: inside its ragged edge band
+## (question 2508)?
+static func on_moor(d: PackedFloat32Array, x: float, z: float, strata: FastNoiseLite) -> bool:
+	var mt := Geology.moor_in(d, x, z, strata)
+	return mt > 0.0 and mt + strata.get_noise_2d(x * 3.0 - 4100.0, z * 3.0) * MOOR_EDGE_BAND > MOOR_EDGE
+
+
 ## The biome layer at a column, for the player's Surroundings panel:
+## "moor" on a granite dome's heath (Kyle, question 3303), else
 ## "conifer_hills", "open_plains" or "lowland_forest" (the same masks the
 ## terrain and tree placement use).
 func biome_at(x: float, z: float) -> String:
 	var n := _noises()
+	var dome := Geology.dome_of(floori(x / Geology.REGION), floori(z / Geology.REGION), seed)
+	if not dome.is_empty() and on_moor(dome, x, z, Geology.noises(seed)[0]):
+		return "moor"
 	if hill_mask(x, z, n["hills"]) > 0.5:
 		return "conifer_hills"
 	if plains_mask(x, z, n["plains"]) > 0.5:
@@ -1384,14 +1414,8 @@ func _column_data(i: int) -> void:
 				var mt := Geology.moor_in(dome, x, z, dstrata)
 				if mt > 0.0:
 					var up := smoothstep(0.0, MOOR_FULL, mt)
-					# The dome wears the hills over it down to a broad swell: no
-					# ridges, and only part of a hill's height.
-					var hm2 := hill_mask(x, z, hillsn)
-					if hm2 > 0.0:
-						var rg := 1.0 - absf(ridgen.get_noise_2d(x, z)) * 2.0
-						fh -= up * hm2 * (20.0 + rg * 12.0 - MOOR_HILL)
-					fh += up * (MOOR_RISE + dstrata.get_noise_2d(x * 0.8 + 5200.0, z * 0.8) * MOOR_ROLL)
-					if mt + dstrata.get_noise_2d(x * 3.0 - 4100.0, z * 3.0) * MOOR_EDGE_BAND > MOOR_EDGE:
+					fh += moor_lift(dome, x, z, dstrata, hillsn, ridgen)
+					if on_moor(dome, x, z, dstrata):
 						surface = heath
 						soil = 2
 						var wet := dstrata.get_noise_2d(x * 1.1 + 7300.0, z * 1.1)

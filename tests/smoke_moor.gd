@@ -192,6 +192,53 @@ static func _dome(t, sd: int, d: PackedFloat32Array, strata: FastNoiseLite) -> v
 				rich += 1
 	print("   stream tin: %d flowing water columns sampled round the dome, %d with a clear show of tin, best %.2f" % [flowing, rich, best])
 	t.check(flowing > 0 and rich >= 5 and best >= 0.45, "streams below the dome carry tin in their beds (%d of %d sampled, best %.2f)" % [rich, flowing, best])
+	# A stream of the dome's own (Kyle, question 3304 (a)): every dome whose
+	# middle no channel already crosses has one rising on it, on several seeds.
+	var own := 0
+	var crossed := 0
+	var none := 0
+	var bad := ""
+	for sd2 in [sd, 11, 4242, 90210, 77, 3]:
+		var g2 := WorldGenerator.new(w, sd2)
+		var ds := Geology.domes(sd2)
+		for di in range(0, ds.size(), 3):
+			var c2 := Vector2(ds[di], ds[di + 1])
+			var o := Basins.owner_at(c2.x, c2.y, sd2)
+			var bas := Basins.layout(g2, Vector2i(int(o.x), int(o.y)))
+			var found := false
+			var near := INF
+			for ch in bas["chans"]:
+				var pts: PackedVector2Array = ch["pts"]
+				if not ch.has("dome"):
+					for p in pts:
+						near = minf(near, c2.distance_to(p))
+					continue
+				found = true
+				var lev: PackedInt32Array = ch["lev"]
+				if c2.distance_to(pts[0]) > ds[di + 2] * 0.6:
+					bad += " seed %d: rises off the dome" % sd2
+				for i in lev.size() - 1:
+					if lev[i + 1] > lev[i]:
+						bad += " seed %d: runs uphill" % sd2
+						break
+			if found:
+				own += 1
+			elif near < ds[di + 2] * 0.6:
+				crossed += 1
+			else:
+				none += 1
+	print("   dome streams over 6 seeds: %d domes with a stream of their own, %d already crossed by water, %d with neither" % [own, crossed, none])
+	t.check(own >= 3 and none == 0 and bad == "", "each dome has a stream rising on it and running downhill, unless water already crosses its middle (%d own, %d crossed, %d neither;%s)" % [own, crossed, none, bad])
+	var has_own := false
+	for ch in gen._basin(Vector2i(int(Basins.owner_at(d[0], d[1], sd).x), int(Basins.owner_at(d[0], d[1], sd).y)))["chans"]:
+		if ch.has("dome"):
+			has_own = true
+			var p0: Vector2 = (ch["pts"] as PackedVector2Array)[4]
+			t.check(w.water_surface(floori(p0.x), floori(p0.y)) >= 0 or gen._wdist(floori(p0.x), floori(p0.y)) < 3.0, "the dome's stream is water in the generated world near its spring")
+	if not has_own:
+		print("   (this seed's dome has no stream of its own: water crosses it already)")
+	t.check(gen.biome_at(d[0], d[1]) == "moor" and Wind.biome_at(w, d[0], d[1]) == "moor" and gen.biome_at(d[0] + d[2] * 3.0, d[1]) != "moor", "the dome's heath is the moor biome; the land beside it is not (question 3303)")
+	t.check(Wind.ground_kind(w, Vector3(d[0], 60.0, d[1])) == "open" or w.wdist(cx, cz) <= 0.5, "the moor is open ground to the wind")
 	t.check(Panning.tin_vein(d, cx, cz, strata) == 0.0 and Panning.tin_vein(d, cx + int(d[2] * 3.0), cz, strata) == 0.0, "the veins lie in a band inside the dome's edge, not in its middle or outside it")
 	t.check(Panning.tin_reading(0.5).contains("black") and Panning.tin_reading(0.0) == "", "a panful with tin shows heavy black grains; one without says nothing of it")
 	w.free()

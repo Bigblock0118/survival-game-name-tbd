@@ -11,6 +11,9 @@ When a branch changes this system, it updates this file in the same pull request
 - **Ground:** `WorldGenerator._column_data` raises a rolling upland about 10 m above the land round it (`MOOR_RISE`, `MOOR_ROLL`).
   Its top is the `heath` block on two blocks of soil over the granite (one block showed the rock at every half step), and hills under a dome are worn down to a broad swell (`MOOR_HILL`); `heath` digs like grass (loose dirt) and shows dirt on its sides.
   The edge is a ragged band where heath and grass mix (question 2508 (a); `MOOR_EDGE`, `MOOR_EDGE_BAND`).
+- **Biome (decided by Kyle, question 3303 (a), 2026-12-23):** the heath and peat of a dome are the biome "moor" (`WorldGenerator.on_moor`, `biome_at`, `Wind.biome_at`), shown as "Granite moor" on the Surroundings panel.
+  It is open hill ground: the wind takes it as open, like the plains (`Wind.OPEN_BIOMES`), and animals of the `hills` habitat (wild goats and sheep) live on it (`Animals.on_hills`).
+  Its peat is firm ground, not bog ground (decided by Kyle, question 3301 (b)).
 - **Tors and boulders:** three to five tors stand on the high ground round the dome's middle (`Geology.tors`), each a few stacks of rounded granite slabs laid a little off each other, in half-metre steps (`Geology.tor_height`); they are bare rock columns, so they have no overhangs.
   Single boulders of bare granite lie scattered over the upland (`MOOR_BOULDERS`).
 - **Peat (question 2514 (b)):** wet hollows on the dome dip a little and hold `peat` two blocks deep (`MOOR_PEAT_FROM`, `MOOR_PEAT_DIP`).
@@ -21,11 +24,14 @@ When a branch changes this system, it updates this file in the same pull request
   Its smoke for the smokehouse is not built.
 - **Plants (question 2513 (a)):** heather, bilberry, gorse and bracken grow on heath (`where: moor`) and cotton grass on peat (`where: moor_wet`), placed by `GenPlacement` like other wild plants; no trees grow on heath or peat.
   Each has voxel models in two looks a stage and far sprites (`tools/plants/plants_voxel.py`, `tools/plants/far_sprites.py`): heather flowers mauve in late summer and early autumn and is bronze in winter, bilberry flowers in spring and fruits in mid and late summer, gorse flowers in spring with a few flowers all year and stays green, bracken is green in summer and rust from autumn, cotton grass carries its white tufts from late spring to mid summer.
-  A plant's `density` may now be above 1 (up to 8) for plants that cover their ground: heather stands at about a tenth of the dome's ground (open question 3300).
+  A plant's `density` may now be above 1 (up to 8) for plants that cover their ground: heather stands at about a tenth of the dome's ground (decided by Kyle, question 3300 (a), until it has been measured on Low).
 - **Stream tin (question 2511 (a); first draft numbers in `data/metal.json` "tin"):** thin veins of tin stone lie in a band just inside a dome's edge (`Panning.tin_vein`), and `Panning.tin_richness` follows the current upstream from a bed, as copper's `richness` does, summing the veins it passes; it reads only the generator's data and is 0 at once when no dome is near.
   A panful from such a bed adds a line about heavy black grains to its reading and leaves `tin_sand` (black tin sand); a sluice catches it too (its `tin` count, taken with the rest of the catch).
   Carrying two or more handfuls, the next panful in any water washes two down to one `tin_stone` (`Panning.wash_tin`); crushed ore is still washed first.
-  No stream is made for a dome: tin shows wherever the basin's own water crosses the vein band (in the test seed about half the flowing water within two radii), and a dome that no water touches would have none (open question 3304).
+- **The dome's own stream (decided by Kyle, question 3304 (a), 2026-12-23):** `Basins._add_dome_streams` gives each dome a stream of its own, laid with its basin's channels: it rises by the wettest hollow on the side it runs off, a quarter to half way out from the middle, and runs to the nearest point of the basin's nearest river or stream.
+  No stream is added where water already crosses the dome's middle (a channel within three tenths of its radius), or when no clear course under 1,100 m is found.
+  Its water level follows the dome's own rise (`WorldGenerator.moor_lift`) and never stands above the lowest ground upstream of a point or 16 m to its sides (`DOME_BANK`), so it cuts a gully where a rise lies below a hollow.
+  Over six seeds, four domes got a stream and four already had water across them.
   Tin stone has no use until tin smelting is built.
 - **What the plants give (first draft numbers):** heather gives `heather`, green when pulled, which dries in a woodpile (12 game hours) into fast kindling; gorse gives `gorse`, its dead dry stems, kindling that burns as fuel once the fire is going, hotter than any tree here and gone in a quarter of a game hour; bilberry gives `bilberries` in fruit, a berry like the others (dried, mashed); bracken gives `bracken`; cotton grass gives `cotton_grass` while in seed, two of which rub into a tinder bundle (the builder's suggestion, open question 3305).
   Heather and gorse are materials of their own category, `brush` (green, dried, dead and dry), so they season in a woodpile and burn by their own moisture but are never ranked as a wood for tools.
@@ -36,4 +42,4 @@ When a branch changes this system, it updates this file in the same pull request
 - **Cost:** the dome is read once per column on the generator's workers; playing costs nothing new.
   Save version 53: four new block states sit among the generator's first 64 (`BlockRegistry.IDENTITY_MAX`), shifting the later states, and ground and plants beyond the first map change; the first map's generation fingerprint is unchanged.
 - **Checks:** `tests/smoke_moor.gd` (generation) and `tests/smoke_moor_gives.gd` (items, fuel, beds, peat cutting and the peat stack).
-- **Not built** (next steps in `docs/roadmap/biomes.md`): heather thatch, dyes, peat smoke, a field guide picture, tin smelting; open questions 3300 to 3305 (`docs/questions/q3300-granite-moor-build.md`).
+- **Not built** (next steps in `docs/roadmap/biomes.md`): heather thatch, dyes, peat smoke, a field guide picture, tin smelting, birch and rowan in the gullies (question 3302 (a): later, with a rowan model); Kyle's answers to questions 3300 to 3305 are in `docs/questions/q3300-granite-moor-build.md`.
