@@ -1941,6 +1941,17 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 	for m in cave.get("motifs", []):
 		if typeof(m) != TYPE_DICTIONARY or str(m.get("id", "")) == "" or not str(m.get("page", "")).begins_with("entry:"):
 			errors.append("discovery.json: a cave_camps motif needs an id and an entry: page")
+	var sites: Dictionary = dc.get("old_sites", {})
+	for kind in OldSites.KINDS if not sites.is_empty() else []:
+		var kc: Dictionary = (sites.get("kinds", {}) as Dictionary).get(kind, {})
+		if kc.is_empty():
+			errors.append("discovery.json: old_sites needs a '%s' kind" % kind)
+			continue
+		for d in kc.get("loot", []):
+			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+				errors.append("discovery.json: old_sites '%s' loot names an unknown item" % kind)
+		if not str(kc.get("page", "")).begins_with("entry:") or str(kc.get("note", "")) == "" or str(kc.get("found", "")) == "":
+			errors.append("discovery.json: old_sites '%s' needs a note, found text and an entry: page" % kind)
 	var ids := {}
 	for th in dc.get("thoughts", []):
 		if typeof(th) != TYPE_DICTIONARY or not th.has("id") or str(th.get("text", "")) == "" or not th.has("on"):
