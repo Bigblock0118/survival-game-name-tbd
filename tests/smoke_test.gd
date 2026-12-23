@@ -281,6 +281,7 @@ func _steps() -> Array:
 		["smoke_teaching", func() -> void: load("res://tests/smoke_teaching.gd").run(self)],
 		["smoke_carvings_clues", func() -> void: load("res://tests/smoke_carvings_clues.gd").run(self)],
 		["smoke_cave_camps", func() -> void: load("res://tests/smoke_cave_camps.gd").run(self)],
+		["smoke_old_sites", func() -> void: load("res://tests/smoke_old_sites.gd").run(self)],
 		["test_m41_hides", func() -> void: _test_m41_hides(_find_flat_site(330, 240))],
 		["test_m41_tool_forms", func() -> void: _test_m41_tool_forms(_find_flat_site(334, 232))],
 		["test_m41_bone_working", func() -> void: _test_m41_bone_working(_find_flat_site(346, 244))],
