@@ -79,6 +79,8 @@ const ISLE_BLEND := 40.0         # how smoothly two islands, or an island and th
 const ISLE_PEAK_LO := 3.0        # an island's top stands this many metres over the sea
 const ISLE_PEAK_HI := 16.0
 const ISLE_STEEP := 0.12         # and never more than this share of its radius
+const SEA_FLAT := 24.0           # a river into the sea lies at the sea's level from this far inland of the shore line
+const SEA_CLIMB := 2             # and above that climbs a block at most every this many points
 const MOUTH_M := 120.0           # a river widens over this far before it ends in the sea
 const MOUTH_WIDE := 2.5          # to this many times its width
 const SIDES4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
@@ -727,7 +729,7 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 			lev.resize(op.size())
 			var down := op.size() - 1
 			if to_sea:
-				down = maxi(1, _shore_index(op, s) - 2)
+				down = maxi(1, _sea_flat_index(op, s))
 			for i in op.size():
 				lev[i] = ll - floori(float(ll - ld) * mini(i, down) / down)
 			lev[op.size() - 1] = ld
@@ -789,7 +791,8 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 		var fall := 0
 		if WorldGenerator.hash3(key, SALT + 50, 3, s) < FALL_CHANCE:
 			fall = FALL_MIN + int(WorldGenerator.hash3(key, SALT + 51, 3, s) * (FALL_MAX - FALL_MIN + 1))
-		var lev := _levels(gen, pts, int(lk.w), bas, RIVER_RISE, fall)
+		var lev := _levels(gen, pts, int(lk.w), bas, RIVER_RISE, fall, PackedFloat32Array(),
+			_sea_flat_index(pts, s) if bas["sea"] else -1)
 		var ri := _add(bas, RIVER, key, pts, lev, 4.5, 22.0, 2.5, -1, -1)
 		if bas["sea"]:
 			(bas["chans"][ri] as Dictionary)["mouth"] = true
@@ -875,6 +878,21 @@ static func _shore_index(pts: PackedVector2Array, s: int) -> int:
 	return pts.size() - 1
 
 
+## Where a river into the sea comes down to the sea's level: the first
+## point that lies within SEA_FLAT of the shore line or out at sea. From
+## there on its water is the sea's (and takes the tide near the shore line,
+## Sea.TIDE_REACH); above it the river climbs a block at most every
+## SEA_CLIMB points, so it never reaches the shore, or crosses a bay,
+## standing above the sea (Kyle, 2026-12-23: a sea basin's rivers ran out
+## into the sea two and three blocks above it, a raised sheet of water
+## held by walls).
+static func _sea_flat_index(pts: PackedVector2Array, s: int) -> int:
+	for i in pts.size():
+		if sea_dist_at(pts[i].x, pts[i].y, s) < SEA_FLAT:
+			return i
+	return pts.size() - 1
+
+
 ## pts cut off SEA_IN out from the shore: a river into the sea ends there.
 ## Empty when it never reaches the sea.
 static func _end_at_sea(pts: PackedVector2Array, s: int) -> PackedVector2Array:
@@ -928,7 +946,7 @@ static func _keep_in(pts: PackedVector2Array, b: Vector2i, s: int) -> PackedVect
 ## upstream (natural ledges at the edge of the hills); the water drops
 ## `fall` blocks at once there (`_add` lists it in "falls").
 static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, bas: Dictionary, rise: float,
-		fall := 0, dome := PackedFloat32Array()) -> PackedInt32Array:
+		fall := 0, dome := PackedFloat32Array(), sea_from := -1) -> PackedInt32Array:
 	var s := gen.seed
 	var n := gen._net_noises()
 	var dstrata: FastNoiseLite = null if dome.is_empty() else Geology.noises(s)[0]
@@ -969,7 +987,14 @@ static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, ba
 			if gh - 3.0 > lv:
 				lv += 1
 				run = 0.0
-		if fall > 0 and i >= FALL_RUN and i < k - 1 - k / 5 and i > k / 5 and lv == lev[i + 1] \
+		# A river into the sea (`sea_from`, _sea_flat_index): at the sea's
+		# level from there on, and climbing slowly above it.
+		if sea_from >= 0:
+			@warning_ignore("integer_division")
+			var most := mouth + (sea_from - i + SEA_CLIMB - 1) / SEA_CLIMB if i < sea_from else mouth
+			if lv > most:
+				lv = maxi(most, lev[i + 1])
+		if fall > 0 and (sea_from < 0 or i < sea_from) and i >= FALL_RUN and i < k - 1 - k / 5 and i > k / 5 and lv == lev[i + 1] \
 				and _banks_above(pts, i, lv + fall + 2, s, n):
 			lv += fall
 			run = 0.0
