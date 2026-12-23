@@ -79,7 +79,7 @@ const FADE_FROM_M := DRAW_M - FADE_BAND_M   # at the full reach, tufts start to 
 const FADE_TO_M := DRAW_M     # and none are left beyond this
 const KEEP_MARGIN_M := 8.0    # a drawn column is dropped once all of it is this far past the reach
 const KEEP_M := DRAW_M + KEEP_MARGIN_M
-const MAX_DRAW_M := 128.0     # the furthest the Grass distance option reaches (Kyle, 2026-12-21: grass further off without slowing the game; DRAW_M stays the default)
+const MAX_DRAW_M := 256.0     # the furthest the Grass distance option reaches (128 m, Kyle, 2026-12-21: grass further off without slowing the game; 256 m for fast cards, Kyle, 2026-12-22; DRAW_M stays the default)
 const THIN_M := Vector2(40.0, 128.0)   # the distant tufts thin out with distance from the camera over these metres,
 const THIN_KEEP := 0.25       # down to this share of the stands at the far end, the kept ones wider (the shader's grass_thin, grass_widen)
 const THIN_WIDEN := 0.7
@@ -211,11 +211,11 @@ func setup(w: VoxelWorld, a: GameAuthority, follow: Node3D) -> void:
 
 
 ## How far grass is drawn at a view distance and a grass distance (the
-## Graphics options): the grass distance (Off, 24, 46, 70, 92 or 128 m, so a weaker card
+## Graphics options): the grass distance (Off, 24, 46, 70, 92, 128, 160, 192 or 256 m, so a weaker card
 ## can pull the grass in; Block, question 1274) where the view reaches
 ## VIEW_MARGIN_M past it, less on a short view (the ground out there may not
-## be made), never under MIN_REACH_M or over MAX_DRAW_M (128 m, the
-## furthest choice; Kyle, 2026-12-21).
+## be made), never under MIN_REACH_M or over MAX_DRAW_M (256 m, the
+## furthest choice; 128 m Kyle, 2026-12-21, 256 m for fast cards, Kyle, 2026-12-22).
 static func reach_for(view_m: float, grass_m := DRAW_M) -> float:
 	if grass_m <= 0.0:
 		return 0.0   # the grass distance option's Off step: no grass drawn (Block, question 1611)
@@ -527,7 +527,8 @@ func _step_appearing(delta: float) -> void:
 ## Sum of the edit versions of the chunks in a chunk column.
 func _signature(cc: Vector2i) -> int:
 	var s := 0
-	for cy in world.size_chunks.y:
+	world.chunk_at(Vector3i(cc.x, 0, cc.y))   # filled first, so `levels` knows its top
+	for cy in world.levels(cc.x, cc.y):
 		s += world.chunk_at(Vector3i(cc.x, cy, cc.y)).version * (cy + 1)
 	return s
 

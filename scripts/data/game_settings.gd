@@ -22,12 +22,14 @@ const PRESETS := [
 	{"view_m": 300, "grass_m": 92, "grass_detail_m": 12, "tree_m": 60, "animal_m": 160, "shadows": true, "msaa": 4, "render_scale": 100, "ssao": true, "shadow_m": 100, "bloom": true, "light_shadows": true},
 ]
 
+const GRASS_MIN_M := 24.0   # the shortest Grass distance after Off (TallGrassView.MIN_REACH_M; Block, question 1611)
+
 ## Every option: [section, key, default, kind, choices or [min, max, step], label].
 ## kind: "bool", "choice" (one of the listed values) or "range".
 const OPTIONS := [
 	["graphics", "preset", 1, "choice", [0, 1, 2, -1], "Preset"],
 	["graphics", "view_m", 160, "range", [64, 400, 16], "View distance"],
-	["graphics", "grass_m", 92, "choice", [0, 24, 46, 70, 92, 128], "Grass distance"],   # how far tall grass is drawn (Block, question 1274; 128 m added by Kyle, 2026-12-21; TallGrassView.reach_for)
+	["graphics", "grass_m", 92, "range", [0, 256, 2], "Grass distance"],   # how far tall grass is drawn (Block, question 1274; 128 m added by Kyle, 2026-12-21, out to 256 m for fast cards and a slider instead of a drop-down, Kyle, 2026-12-22 and 23; under TallGrassView.MIN_REACH_M it snaps to Off or 24 m, _fit; TallGrassView.reach_for)
 	["graphics", "grass_detail_m", 12, "choice", [6, 12], "Full grass detail distance"],   # where near grass hands over to its lighter copies (Low 6 m; Block, question 1711; TallGrassView.bands_for)
 	["graphics", "tree_m", 60, "choice", [30, 45, 60], "Full tree detail distance"],   # where built trees hand over to their far view (Block, question 1612; EntityViews.set_tree_distance)
 	["graphics", "animal_m", 128, "choice", [64, 96, 128, 160, 224, 320], "Animal distance"],   # how far animals are drawn (Block, 2026-12-23: not too far, to save cost; EntityViews.set_animal_distance)
@@ -158,6 +160,8 @@ static func _fit(o: Array, v: Variant) -> Variant:
 			var r: Array = o[4]
 			var step := float(r[2])
 			var x := clampf(float(v), float(r[0]), float(r[1]))
+			if o[1] == "grass_m" and x > 0.0 and x < GRASS_MIN_M:
+				x = 0.0 if x < GRASS_MIN_M * 0.5 else GRASS_MIN_M   # the grass is Off or reaches at least 24 m (TallGrassView.MIN_REACH_M), so the slider shows nothing between
 			return int(roundf(x / step) * step) if step >= 1.0 else x
 		"choice":
 			for c in o[4]:
