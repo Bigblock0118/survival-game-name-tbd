@@ -11,6 +11,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2241. **Which nutrient does each crop feed on, and what does each fertilizer give?** The first draft (`feeds` in each crop in `data/plants.json`, `mix` in `data/soil.json` farming fertilizers): einkorn wheat, barley and nettles feed on nitrogen, flax and dandelions on potassium, ramps on phosphorus; wood ash is mostly potassium (no nitrogen), manure mostly nitrogen, bone meal phosphorus, compost a little of all three.
       Each crop's draw went up about half (einkorn 0.08 to 0.12), since it now falls mostly on one nutrient.
       Options: (a) **keep these** (recommended: grain needs nitrogen most, ash is potash, bones are phosphate, and it leaves a rotation of grain, flax and ramps); (b) change them (say which).
+      **Answered by Block (2026-12-23): (a), keep these matches.** Built as the first draft already is (PR 494).
 
 2242. **Should pulled weeds give an item?** Pulling and hoeing weeds gives nothing now.
       Options: (a) **pulled weeds give a "weeds" item (green waste: compost, or feed for kept goats and sheep), with its own icon** (recommended: it closes the loop with the compost bin); (b) nothing, they rot where they fall.
