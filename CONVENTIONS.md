@@ -48,6 +48,11 @@ when this file and they disagree, they win. Keep this file in step with them
 - Crosshair box lines (what you look at, what the keys do) go in the system's
   helper in `scripts/ui/target_hints/` (see `docs/design/target-hints.md`),
   never in `main.gd`.
+- What starting a world builds (the world, the player, the views round the
+  player, the HUD's panels) is in `WorldStart`
+  (`scripts/core/world_start.gd`): a new world view goes in
+  `WorldStart.surroundings`, a new HUD panel in `WorldStart.panels`, not in
+  `main.gd`.
 - A new placed thing (its own entity type) plugs in through the registry:
   a `system_hooks()` in its own helper and one line in `Systems._list()`
   (`scripts/gameplay/systems.gd`, `docs/design/system-registry.md`),

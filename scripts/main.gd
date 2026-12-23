@@ -121,17 +121,10 @@ func _exit_tree() -> void:
 	FrameBudget.uninstall()
 
 
-## Make the regions the authority would otherwise build at once in its first
-## frames (within keep_m + ENSURE_AHEAD_M of the player) now, behind the
-## loading screen or the load: building them on the spot froze the game for
-## seconds just after it started.
+## Make the regions round `at` now, behind the loading screen or the load
+## (WorldStart.ready_regions).
 func _ready_regions(at: Vector3) -> void:
-	world.ensure_regions_near([at], world.keep_m + GameAuthority.ENSURE_AHEAD_M)
-	# Start the next ring in the background now, not at the first region
-	# check 5 s in: a player who set off at once reached a diagonal region
-	# before it was begun, and it was made in one frame (0.6 s here; 2026-12-19
-	# bug test).
-	world.queue_regions_near([at], world.keep_m + GameAuthority.REGION_AHEAD_M)
+	WorldStart.ready_regions(world, at)
 
 
 func _pausable(n: Node) -> Node:
@@ -140,145 +133,14 @@ func _pausable(n: Node) -> Node:
 	return n
 
 
+## Build the world, the player and the HUD's panels (WorldStart, which holds
+## what used to be written out here), then start co-op and open the world the
+## start screen chose.
 func _start_world() -> void:
-	clock = _pausable(GameClock.new())
-	world = _pausable(VoxelWorld.new())
-	# The map past the first 1024 m (world generation phase 2): regions open
-	# on every side of the start (WorldGenerator.SPAN_REGIONS).
-	var span := WorldGenerator.SPAN_REGIONS
-	world.set_span(span, span, span, span)
-	# Only the regions around the start are made now; the rest are made as
-	# players come near (world generation phase 2, regions on demand).
-	world_id = str(SaveSlots.launch().get("world", ""))
-	LoadProgress.stage("land")
-	world.generate(int(SaveSlots.launch().get("seed", WORLD_SEED)), true, [SPAWN_HINT])
-	# How far land is kept follows the view distance: set it before the first
-	# regions are made (`_ready_regions`), or a larger view (High) made the
-	# first region check, a few seconds in, build the rest in one frame
-	# (2 to 3 s; Block's F10 runs, 2026-12-20).
-	world.keep_m = keep_m_for(float(GameSettings.get_value("graphics", "view_m")))
-	entities = _pausable(EntityManager.new())
-	views = _pausable(EntityViews.new(entities))
-	views.clock = clock
-	LoadProgress.stage("things")
-	GeneratedEntities.spawn_all(world, entities)
-	world.region_built.connect(func(_r: Vector2i, list: Array) -> void:
-		GeneratedEntities.add_region(world, entities, list, world.region_in_background))
-	renderer = _pausable(ChunkRenderer.new(world))
 	var launch := NetSession.launch()
-	authority = _pausable(ReplicaAuthority.new() if launch["mode"] == "join" else GameAuthority.new())
-	authority.setup(world, entities, clock)
-	authority.far_entities = launch["mode"] != "join"   # a client keeps its own copy of everything (FarEntities)
-	authority.feedback.connect(func(pid, text): if pid == local_pid: hud.message(text, 6.0))
-	authority.player_respawned.connect(_on_respawned)
-	authority.player_died.connect(_on_died)
-	var spawn := _find_spawn()
-	_spawn_point = spawn
-	authority.add_player(1, spawn)
-	LoadProgress.stage("around")
-	_ready_regions(spawn)
-	player = Player.new()
-	player.setup(authority, world, entities)
-	player.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(player)
-	player.position = spawn
-	player.yaw = PI * 0.5
-	player._apply_look()
-	# Chunk streaming (world generation phase 2): only the chunks around the
-	# player are meshed, nearest first.
-	renderer.focus_node = player
-	LoadProgress.stage("ground")
-	startup_mesh_stats = renderer.build_all_now()
-	views.focus_node = player
-	LoadProgress.stage("models")
-	EntityViews.prewarm_models()
-	LoadProgress.stage("views")
-	views.build_near_now()
-	ambience = Ambience.new()
-	add_child(ambience)
-	weather_view = WeatherView.new()
-	weather_view.world = world
-	weather_view.entities = entities
-	add_child(weather_view)
-	snow_view = SnowView.new(world, renderer.opaque_material, renderer.water_material)
-	add_child(snow_view)
-	fall_mist = FallMist.new(world)
-	add_child(fall_mist)
-	ambience.setup(authority, local_pid)
-	weather_view.lightning_struck.connect(ambience.thunder)
-	var clues := WorldClues.new()   # rock carvings and chert glints (Block's progression aids)
-	clues.setup(world, entities, player)
-	_pausable(clues)
-	var paint_views := PaintViews.new()
-	paint_views.setup(world, authority.clock)
-	_pausable(paint_views)
-	var sap_views := SapViews.new()   # spouts and hung containers on tapped birches
-	sap_views.setup(authority, player)
-	_pausable(sap_views)
-	var blaze_views := BlazeViews.new()   # blazes cut into trees to mark a trail (TrailMarkers)
-	blaze_views.setup(authority, player)
-	_pausable(blaze_views)
-	var bee_nests := BeeNestViews.new()   # bee nests, opened hollows and combs (Kyle's honeycomb plan)
-	bee_nests.setup(authority, player)
-	_pausable(bee_nests)
-	var grass_view := TallGrassView.new()
-	grass_view.setup(world, authority, player)
-	_pausable(grass_view)
-	benchmark = Benchmark.new()
-	add_child(benchmark)
-	benchmark.finished.connect(func(path, summary):
-		hud.message("Benchmark done: %s" % summary, 10.0)
-		hud.message("Report: %s" % path, 15.0))
-	inv_panel = InventoryPanel.new()
-	hud.add_child(inv_panel)
-	inv_panel.goals = goals
-	inv_panel.setup(authority, player)
-	inv_panel.guide_requested.connect(_guide_from_inventory)
-	debug_menu = DebugMenu.new()
-	hud.add_child(debug_menu)
-	debug_menu.setup(authority, clock)
-	debug_menu.action.connect(_debug_action)
-	woodpile_panel = WoodpilePanel.new()
-	hud.add_child(woodpile_panel)
-	woodpile_panel.setup(authority)
-	woodpile_panel.finished.connect(_close_panels)
-	map_panel = MapPanel.new()
-	hud.add_child(map_panel)
-	map_panel.setup(authority)
-	LoadProgress.stage("guide")
-	guide_panel = GuidePanel.new()
-	hud.add_child(guide_panel)
-	guide_panel.setup()
-	guide_panel.journal_text = func() -> String: return Journal.page_text(authority, local_pid)
-	# E on a workpiece: the short list by the crosshair (Block, question 780).
-	craft_picker = CraftPicker.new()
-	hud.add_child(craft_picker)
-	craft_picker.setup(authority)
-	craft_picker.chosen.connect(_on_pick_chosen)
-	craft_picker.take_back.connect(func(id): authority.request_craft_take_back(local_pid, id))
-	craft_picker.guide_requested.connect(func(page): _open_guide(page, craft_picker.wp_id))
-	craft_picker.closed.connect(func(): if not _menu_open: player.input_enabled = true)
-	craft_picker.preview_changed.connect(func(): player.set_outline_preview(craft_picker.preview()))
-	# Hold B: the emote wheel (co-op emotes, Emotes; Block).
-	emote_wheel = EmoteWheel.new()
-	hud.add_child(emote_wheel)
-	emote_wheel.can_open = _can_emote
-	emote_wheel.picked.connect(func(id): player.emote(id))
-	authority.player_pushed.connect(func(pid, push):
-		if pid == player.player_id:
-			player.knockback(push)
-			hit_marks.add_push(push))
-	hurt_fx.hurt.connect(func(lost): player.flinch(HurtEffects.kick_deg(lost), float(HurtEffects.cfg()["kick_s"])))
-	hurt_fx.heartbeat.connect(func(share): player.feedback.play("heartbeat", player.eye_position(), lerpf(-14.0, -3.0, share)))
-	player.workpiece_opened.connect(_open_workpiece)
-	player.inspected.connect(_on_inspected)
-	player.storage_opened.connect(_open_storage)
-	player.woodpile_opened.connect(_open_woodpile)
-	spectator = _pausable(Spectator.new())
-	spectator.setup(authority, player)
-	one_life_hud = OneLifeHud.new()
-	hud.add_child(one_life_hud)
-	one_life_hud.setup(hud)
+	WorldStart.world(self, launch)
+	WorldStart.surroundings(self)
+	WorldStart.panels(self)
 	_start_net(launch)
 	var loaded := _open_launched_world(launch)
 	_resume_one_life(launch)
@@ -608,33 +470,6 @@ func _close_death() -> void:
 		spectator.start(true, at + Vector3(0, 4, 0) if at != Vector3.INF and not spectator.active else Vector3.INF)
 	elif OneLife.is_on(authority):
 		spectator.start(false)
-
-
-## Where the spawn search starts (also where the first regions are made).
-const SPAWN_HINT := Vector3(108, 0, 128)
-
-
-func _find_spawn() -> Vector3:
-	var c := Vector2i(int(SPAWN_HINT.x), int(SPAWN_HINT.z))
-	for r in range(0, 60):
-		for dz in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				if maxi(absi(dx), absi(dz)) != r:
-					continue
-				var x := c.x + dx
-				var z := c.y + dz
-				var y := world.surface_block_y(x, z)
-				if world.ground_block(x, y, z) != VoxelDefs.GRASS:
-					continue
-				var p := Vector3(x + 0.5, y + (0.5 if world.is_half_block(x, y, z) else 1.0), z + 0.5)
-				var clear := true
-				for a in entities.colliders_near(p):
-					if (a as AABB).grow(1.5).has_point(p + Vector3(0, 0.5, 0)):
-						clear = false
-						break
-				if clear:
-					return p
-	return Vector3(c.x + 0.5, 40, c.y + 0.5)
 
 
 ## The world's light: sky, sun and moon, fog (WorldLighting).
