@@ -421,7 +421,7 @@ static func _drawn_smoke(ev: EntityViews, root: Node3D, big: float, seed: float)
 ## Heat haze over a fire hot enough (FireHeat.shimmer; question 3535): one
 ## shared quad mesh and material, how strong in an instance uniform, drawn
 ## only within shimmer.draw_m of the camera and while Bloom is on (question
-## 3590). It sits from just over the ring to above the flames.
+## 3740). It sits from just over the ring to above the flames.
 static func _shimmer(ev: EntityViews, root: Node3D, heat_c: float, big: float) -> void:
 	var amount := FireHeat.shimmer(heat_c)
 	if amount <= 0.0:

@@ -117,7 +117,7 @@ static func _views(t, at: Vector3) -> void:
 	t.check(not heats.is_empty() and heats.all(func(h: float) -> bool: return is_equal_approx(h, FireHeat.look(1150.0))),
 		"its flames and coals are coloured by its heat (%s)" % str(heats))
 	views.set_heat_shimmer(false)
-	t.check(not shim[0].visible if shim.size() > 0 else false, "with Bloom off the shimmer is hidden (question 3590)")
+	t.check(not shim[0].visible if shim.size() > 0 else false, "with Bloom off the shimmer is hidden (question 3740)")
 	views.set_heat_shimmer(true)
 	var g := ents.get_entity(id)
 	g["stage"] = "embers"

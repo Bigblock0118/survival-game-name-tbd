@@ -81,7 +81,7 @@ var _marks_mat: StandardMaterial3D
 var _cut_marks_mat: StandardMaterial3D
 var shadows := true
 var light_shadows := false   # Graphics "Firelight shadows"
-var heat_shimmer := true   # Graphics "Bloom and heat shimmer": heat haze over hot fires (question 3590)
+var heat_shimmer := true   # Graphics "Bloom and heat shimmer": heat haze over hot fires (question 3740)
 var _shimmer_mat: ShaderMaterial   # one heat haze material shared by every fire (FireMeshes._shimmer)
 const FIRELIGHT_GROUP := "firelight"
 const SHIMMER_GROUP := "fire_shimmer"   # heat haze quads over hot fires (set_heat_shimmer)
@@ -1631,7 +1631,7 @@ static func item_color(st: Dictionary) -> Color:
 
 
 ## Graphics "Bloom and heat shimmer": the heat haze over hot fires
-## (FireMeshes._shimmer; question 3590). Off on Low, which has no bloom.
+## (FireMeshes._shimmer; question 3740). Off on Low, which has no bloom.
 func set_heat_shimmer(on: bool) -> void:
 	heat_shimmer = on
 	for n in get_tree().get_nodes_in_group(SHIMMER_GROUP):

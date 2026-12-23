@@ -38,7 +38,7 @@ const OPTIONS := [
 	["graphics", "msaa", 2, "choice", [0, 2, 4, 8], "Anti-aliasing"],
 	["graphics", "render_scale", 100, "range", [50, 100, 5], "Render scale"],
 	["graphics", "ssao", false, "bool", [], "Ambient occlusion"],
-	["graphics", "bloom", true, "bool", [], "Bloom and heat shimmer (glow round fire and sun)"],   # the shimmer over a hot fire follows it (question 3590; FireHeat)
+	["graphics", "bloom", true, "bool", [], "Bloom and heat shimmer (glow round fire and sun)"],   # the shimmer over a hot fire follows it (question 3740; FireHeat)
 	["graphics", "light_shadows", false, "bool", [], "Firelight shadows"],
 	["graphics", "night_brightness", 50, "range", [0, 100, 10], "Night brightness"],
 	["graphics", "eye_adaptation", true, "bool", [], "Eye adaptation"],
