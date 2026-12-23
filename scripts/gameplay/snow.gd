@@ -61,9 +61,7 @@ static func series(hours: float, lat_b: int) -> Dictionary:
 	var start := anchor_hour(hours)
 	var s: Dictionary = bs.get(lat_b, {})
 	if s.is_empty() or int(s["start"]) != start:
-		var c0 := cfg()
-		s = {"start": start, "snow": PackedFloat32Array([0.0]), "ice": PackedFloat32Array([0.0]),
-			"water": PackedFloat32Array([float(c0["water_start_c"])])}
+		s = _new_series(start)
 		bs[lat_b] = s
 	var need := floori(hours) - start + 2
 	var have := (s["snow"] as PackedFloat32Array).size()
@@ -86,14 +84,23 @@ static func warm_near(hours: float, lat: float, steps := 24) -> void:
 	for lat_b in [roundi(lat) - 1, roundi(lat) + 1]:
 		var s: Dictionary = bs.get(lat_b, {})
 		if s.is_empty() or int(s["start"]) != start:
-			var c0 := cfg()
-			s = {"start": start, "snow": PackedFloat32Array([0.0]), "ice": PackedFloat32Array([0.0]),
-				"water": PackedFloat32Array([float(c0["water_start_c"])])}
+			s = _new_series(start)
 			bs[lat_b] = s
 		var need := floori(hours) - start + 2
 		var have := (s["snow"] as PackedFloat32Array).size()
 		if need > have:
 			_run(s, start, have, mini(need, have + steps), float(lat_b))
+
+
+## An empty series starting at midsummer: no snow or ice, the water warm.
+## "ice" and "water" are shallow water (a pond, a lake's edge), "deep_ice"
+## and "deep" deep water (a lake's middle), "spell" the air's mean over the
+## last day or so (Kyle, 2026-12-23: ice mostly in winter).
+static func _new_series(start: int) -> Dictionary:
+	var w0 := float(cfg()["water_start_c"])
+	return {"start": start, "snow": PackedFloat32Array([0.0]), "ice": PackedFloat32Array([0.0]),
+		"water": PackedFloat32Array([w0]), "deep_ice": PackedFloat32Array([0.0]),
+		"deep": PackedFloat32Array([w0]), "spell": PackedFloat32Array([w0])}
 
 
 ## Steps a series from index `from` (exclusive of its last value) to `to`.
@@ -106,21 +113,32 @@ static func _run(s: Dictionary, start: int, from: int, to: int, lat: float) -> v
 	var cap := float(c["max_cm"])
 	var cool := float(c["water_cool_per_h"])
 	var where := Weather.place_lat(lat)   # the band's weather (local weather, question 203)
-	var fk := float(c["freeze_k"])
-	var thaw := float(c["thaw_cm_per_deg_h"])
+	var deep_cool := float(c["deep_cool_per_h"])
+	var spell_k := 1.0 / maxf(1.0, float(c["freeze_spell_h"]))
 	var sn: PackedFloat32Array = s["snow"]
 	var ic: PackedFloat32Array = s["ice"]
 	var wa: PackedFloat32Array = s["water"]
+	var di: PackedFloat32Array = s["deep_ice"]
+	var dw: PackedFloat32Array = s["deep"]
+	var sp: PackedFloat32Array = s["spell"]
 	sn.resize(to)
 	ic.resize(to)
 	wa.resize(to)
+	di.resize(to)
+	dw.resize(to)
+	sp.resize(to)
 	var snow := sn[from - 1]
 	var ice := ic[from - 1]
 	var water := wa[from - 1]
+	var deep_ice := di[from - 1]
+	var deep := dw[from - 1]
+	var spell := sp[from - 1]
 	for i in range(from, to):
 		var t := float(start + i - 1) + 0.5
 		var w := Weather.at(t, where)
 		var air := Climate.air_c(t, lat)
+		spell += (air - spell) * spell_k
+		var sun := Calendar.daylight(t, lat) * clampf(0.5 + 0.5 * Calendar.light_phase(t), 0.0, 1.0)
 		var p := float(w["precip"])
 		if p > 0.0 and air < snow_below:
 			snow += fall * p
@@ -129,24 +147,51 @@ static func _run(s: Dictionary, start: int, from: int, to: int, lat: float) -> v
 		if air > 0.0:
 			snow -= melt * air
 		snow = clampf(snow, 0.0, cap)
-		# Still water: it cools to 0 before ice forms, and ice insulates.
-		if ice <= 0.0:
-			water = maxf(0.0, water + (air - water) * cool)
-			if water < 0.5 and air < 0.0:
-				ice = fk * -air
-		elif air < 0.0:
-			ice += fk * -air / maxf(ice, 1.0)
-		else:
-			ice -= thaw * air
-			if ice <= 0.0:
-				ice = 0.0
-				water = 0.0
+		# Still water, shallow and deep: it cools to 0 before ice forms, and
+		# ice insulates (`_water_hour`).
+		var b := _water_hour(c, water, ice, air, spell, sun, cool, p)
+		water = b.x
+		ice = b.y
+		b = _water_hour(c, deep, deep_ice, air, spell, sun, deep_cool, p)
+		deep = b.x
+		deep_ice = b.y
 		sn[i] = snow
 		ic[i] = ice
 		wa[i] = water
+		di[i] = deep_ice
+		dw[i] = deep
+		sp[i] = spell
 	s["snow"] = sn
 	s["ice"] = ic
 	s["water"] = wa
+	s["deep_ice"] = di
+	s["deep"] = dw
+	s["spell"] = sp
+
+
+## One hour of a body of still water: Vector2(its temperature, its ice in
+## cm). It cools toward the air by `cool` of the gap (never below 0); ice
+## starts only once it is at 0 and the air has stayed below freezing for a
+## spell (`spell`, the air's mean over about freeze_spell_h), not on one
+## frosty night (Kyle, 2026-12-23: ice mostly in winter). Ice grows by
+## Stefan's law, melts by the degrees above freezing, by the sun (`sun`,
+## 0-1, weak in winter and strong from spring) and by rain on it.
+static func _water_hour(c: Dictionary, water: float, ice: float, air: float, spell: float,
+		sun: float, cool: float, rain: float) -> Vector2:
+	var fk := float(c["freeze_k"])
+	if ice <= 0.0:
+		water = maxf(0.0, water + (air - water) * cool)
+		if water < 0.5 and air < 0.0 and spell < float(c["freeze_spell_c"]):
+			ice = fk * -air
+		return Vector2(water, ice)
+	if air < 0.0:
+		ice += fk * -air / maxf(ice, 1.0)
+	else:
+		ice -= float(c["thaw_cm_per_deg_h"]) * air + float(c["ice_rain_melt_cm_per_h"]) * rain
+	ice -= float(c["sun_melt_cm_per_h"]) * sun
+	if ice <= 0.0:
+		return Vector2(0.0, 0.0)
+	return Vector2(water, ice)
 
 
 ## A series value at a game time, between its hours.

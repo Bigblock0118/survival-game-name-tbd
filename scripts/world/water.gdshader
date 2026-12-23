@@ -30,6 +30,9 @@ global uniform float rain_rate;
 // and stays open from ice_open_mps. From ice_walk_cm it is solid ice; snow
 // lies on it like on the ground.
 uniform float ice_cm = 0.0;
+uniform float deep_ice_cm = 0.0;  // ice on deep water (Ice.deep_cm): shallow water freezes first
+uniform float ice_shallow_m = 2.0;
+uniform float ice_deep_m = 5.0;
 uniform float ice_walk_cm = 6.0;
 uniform float ice_open_mps = 0.5;
 uniform float snow_cm = 0.0;
@@ -152,7 +155,8 @@ void fragment() {
 		ROUGHNESS = mix(0.12, 0.7, foam);
 		// Ice (question 200): over still water, thinner where it runs, solid
 		// and snow-covered from ice_walk_cm.
-		float ice = ice_cm * max(0.0, 1.0 - speed / ice_open_mps);
+		float ice = mix(ice_cm, deep_ice_cm, clamp((water.x - ice_shallow_m) / max(0.01, ice_deep_m - ice_shallow_m), 0.0, 1.0))
+			* max(0.0, 1.0 - speed / ice_open_mps);
 		if (ice > 0.3) {
 			float k = clamp(ice / ice_walk_cm, 0.0, 1.0);
 			vec3 ice_col = mix(vec3(0.55, 0.66, 0.72), vec3(0.78, 0.84, 0.88), k);
