@@ -34,7 +34,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
-(none open)
+- 2026-12-23 · review PR 655: guarded settlement trades · PR 655 · Owner: Block · open
 
 ## Done
 

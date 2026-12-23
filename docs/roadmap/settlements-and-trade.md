@@ -128,9 +128,11 @@ Built in the slice:
   They wear hides, with furs in autumn and winter, on the player body.
 - **Trade window:** E on any of a band's people opens it (Block, questions 2263 and 2267): what you carry that they want, what they have, the mat between, and a balance bar; the host decides (`request_trade`).
   Worth is hours of work times quality; what they give is worth times their need for that kind (by season, less when they already hold plenty); their own goods cost 15% more.
+  First draft on branch `codex/guard-trade-selection` (pull request 655): the window and host guard both sides of a trade against changed row contents, resolve the quoted goods before merging same-kind gifts, and rebuild clicked rows safely.
+  Next: Claude Code review, settlement and co-op verification, and CI before the owners decide on merge.
 - **Goodwill:** giving more than you take builds it, credit uses it; up to half of what they ask can be covered by it; others get a quarter of each change (question 2266).
 - **Copper:** once any player has smelted or cast copper (the journal, or carrying a cake, bar or casting), bands have copper awls, beads, fishhooks and now and then a knife, as copper reached Stone Age peoples by trade.
-- Save version 57 (main is at 55; 53, 54 and 56 are held by other open pull requests); co-op: records in the shared state, trades forwarded from clients; field guide page "People and trade".
+- Save version 57 introduced the first band camps; co-op: records in the shared state, trades forwarded from clients; field guide page "People and trade".
 
 Block's answers to the test version's questions (2026-12-23), first draft on main (pull request 592):
 - **Finding a band (decided by Block, question 3420 (a)):** smoke rises from each band's fire and is seen from far off (`BandSmoke`, about 640 m), and the old bark map at the first abandoned camp marks the nearest band's fire; the first band now camps 120 to 230 m from that old camp, so it is always on the map's page.

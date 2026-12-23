@@ -16,8 +16,9 @@ const ROW_FONT := 14
 var authority: GameAuthority
 var pid := 1
 var person_id := -1
-var _give := {}   # inventory address -> count offered
-var _take := {}   # their store index -> count asked
+var _give := {}   # inventory address -> [count offered, row snapshot]
+var _take := {}   # their store index -> [count asked, row snapshot]
+var _notice := ""
 var _title: Label
 var _standing: Label
 var _mine: VBoxContainer
@@ -94,9 +95,7 @@ func setup(a: GameAuthority) -> void:
 	clear.text = "Clear"
 	clear.focus_mode = Control.FOCUS_NONE
 	clear.pressed.connect(func() -> void:
-		_give.clear()
-		_take.clear()
-		_shown = "?"
+		_clear_offer()
 		refresh())
 	btns.add_child(clear)
 	var hint := Label.new()
@@ -147,9 +146,7 @@ func _list(parent: Control, heading: String) -> VBoxContainer:
 
 func open_on(id: int) -> void:
 	person_id = id
-	_give.clear()
-	_take.clear()
-	_shown = "?"
+	_clear_offer()
 	visible = true
 	refresh()
 	if not visible:
@@ -187,7 +184,8 @@ func refresh() -> void:
 		return
 	var inv := authority.inventory(pid)
 	var stores: Array = rec.get("stores", [])
-	_prune(inv, stores)
+	if not _choices_current(inv, stores):
+		_clear_offer("The trade goods changed. Choose your offer again.")
 	_title.text = "%s, %s  ·  %s" % [str(e.get("name", "")), str(e.get("role", "")), str(rec.get("name", ""))]
 	_standing.text = Settlements.standing_words(rec, pid)
 	var key := JSON.stringify([Inventory.stacks(inv).size(), _inv_key(inv), stores, _give, _take], "", true, true)
@@ -202,50 +200,71 @@ static func _inv_key(inv: Dictionary) -> Array:
 	for addr in Inventory.addresses(inv):
 		var st = Inventory.get_slot(inv, addr)
 		if st != null:
-			out.append([addr, st["item"], st["count"]])
+			out.append([addr, Storage.selection_key(st)])
 	return out
 
 
-## Drop offered things that are no longer there (used, moved, traded).
-func _prune(inv: Dictionary, stores: Array) -> void:
-	for addr in _give.keys():
+## The entire offer is one choice: never silently turn a fair exchange into
+## a different exchange or a gift when one side changes.
+func _choices_current(inv: Dictionary, stores: Array) -> bool:
+	for addr in _give:
 		var st = Inventory.get_slot(inv, addr)
-		if st == null or Settlements.unit_worth(st) <= 0.0:
-			_give.erase(addr)
-		else:
-			_give[addr] = mini(int(_give[addr]), int(st["count"]))
-	for i in _take.keys():
-		if int(i) >= stores.size():
-			_take.erase(i)
-		else:
-			_take[i] = mini(int(_take[i]), int(stores[int(i)]["count"]))
+		var chosen: Array = _give[addr]
+		if st == null or not Inventory.area_of(addr) in Settlements.TRADE_AREAS or Storage.selection_key(st) != chosen[1] or int(chosen[0]) > int(st["count"]):
+			return false
+	for i in _take:
+		var chosen: Array = _take[i]
+		if int(i) < 0 or int(i) >= stores.size() or Storage.selection_key(stores[int(i)]) != chosen[1] or int(chosen[0]) > int(stores[int(i)]["count"]):
+			return false
+	return true
+
+
+func _clear_offer(notice := "") -> void:
+	_give.clear()
+	_take.clear()
+	_notice = notice
+	_shown = "?"
+
+
+static func _chosen_count(choices: Dictionary, row: Variant) -> int:
+	return int(choices.get(row, [0, ""])[0])
+
+
+## The row key is captured when the button is drawn, not when it is clicked.
+func _choose(choices: Dictionary, row: Variant, key: String, count: int) -> void:
+	if choices.has(row) and choices[row][1] != key:
+		_clear_offer("The trade goods changed. Choose your offer again.")
+	else:
+		_notice = ""
+		choices[row] = [_chosen_count(choices, row) + count, key]
+	refresh()
 
 
 func _rebuild(inv: Dictionary, stores: Array, rec: Dictionary) -> void:
 	for list in [_mine, _theirs, _give_list, _take_list]:
 		for c in (list as Control).get_children():
-			c.free()
+			# A pressed button can be in this row; do not free it mid-signal.
+			(list as Control).remove_child(c)
+			c.queue_free()
 	var h := authority.clock.hours
 	for addr in Inventory.addresses(inv):
 		var st = Inventory.get_slot(inv, addr)
 		if st == null or Settlements.unit_worth(st) <= 0.0 or not Inventory.area_of(addr) in Settlements.TRADE_AREAS:
 			continue
-		var left := int(st["count"]) - int(_give.get(addr, 0))
+		var left := int(st["count"]) - _chosen_count(_give, addr)
 		if left <= 0:
 			continue
 		var nd := Settlements.need(rec, Settlements.kind_of(str(st["item"])), h)
 		var note := "they need this" if nd >= 1.2 else ("they have plenty" if nd < 0.6 else "")
-		_row(_mine, st, left, note, func(n: int) -> void:
-			_give[addr] = int(_give.get(addr, 0)) + n
-			refresh())
+		var key := Storage.selection_key(st)
+		_row(_mine, st, left, note, func(n: int) -> void: _choose(_give, addr, key, n))
 	for i in stores.size():
 		var st: Dictionary = stores[i]
-		var left := int(st["count"]) - int(_take.get(i, 0))
+		var left := int(st["count"]) - _chosen_count(_take, i)
 		if left <= 0:
 			continue
-		_row(_theirs, st, left, "", func(n: int) -> void:
-			_take[i] = int(_take.get(i, 0)) + n
-			refresh())
+		var key := Storage.selection_key(st)
+		_row(_theirs, st, left, "", func(n: int) -> void: _choose(_take, i, key, n))
 	if _mine.get_child_count() == 0:
 		_note(_mine, "Nothing you carry is of use to them.")
 	if _theirs.get_child_count() == 0:
@@ -253,11 +272,11 @@ func _rebuild(inv: Dictionary, stores: Array, rec: Dictionary) -> void:
 	for addr in _give:
 		var st = Inventory.get_slot(inv, addr)
 		if st != null:
-			_back_row(_give_list, st, int(_give[addr]), func() -> void:
+			_back_row(_give_list, st, _chosen_count(_give, addr), func() -> void:
 				_give.erase(addr)
 				refresh())
 	for i in _take:
-		_back_row(_take_list, stores[int(i)], int(_take[i]), func() -> void:
+		_back_row(_take_list, stores[int(i)], _chosen_count(_take, i), func() -> void:
 			_take.erase(i)
 			refresh())
 
@@ -319,9 +338,9 @@ func offer(inv: Dictionary, stores: Array) -> Array:
 	for addr in _give:
 		var st = Inventory.get_slot(inv, addr)
 		if st != null:
-			give.append(Inventory.piece_of(st, int(_give[addr])))
+			give.append(Inventory.piece_of(st, _chosen_count(_give, addr)))
 	for i in _take:
-		take.append(Inventory.piece_of(stores[int(i)], int(_take[i])))
+		take.append(Inventory.piece_of(stores[int(i)], _chosen_count(_take, i)))
 	return [give, take]
 
 
@@ -332,22 +351,24 @@ func _show_balance(inv: Dictionary, stores: Array, rec: Dictionary) -> void:
 	var empty: bool = (o[0] as Array).is_empty() and (o[1] as Array).is_empty()
 	_bar.value = 0.5 if empty else clampf(float(b["ratio"]) * 0.5, 0.0, 1.0)
 	_bar_fill.bg_color = Color(0.45, 0.62, 0.3) if b["ok"] else Color(0.7, 0.32, 0.22)
-	_words.text = "Put things on either side to see what they think." if empty else str(b["words"])
+	_words.text = _notice if _notice != "" else ("Put things on either side to see what they think." if empty else str(b["words"]))
 	_trade_btn.disabled = empty or not b["ok"]
 
 
 func _do_trade() -> void:
+	# Recheck before dispatch, including changes since the last half-second refresh.
+	refresh()
+	if not visible or (_give.is_empty() and _take.is_empty()) or _trade_btn.disabled:
+		return
 	var give: Array = []
 	var take: Array = []
 	for addr in _give:
-		give.append([str(addr), int(_give[addr])])
+		give.append([str(addr), _chosen_count(_give, addr), _give[addr][1]])
 	for i in _take:
-		take.append([int(i), int(_take[i])])
+		take.append([int(i), _chosen_count(_take, i), _take[i][1]])
 	var res := authority.request_trade(pid, person_id, give, take)
 	if res.get("ok", false):
-		_give.clear()
-		_take.clear()
-		_shown = "?"
+		_clear_offer()
 	refresh()
 
 
