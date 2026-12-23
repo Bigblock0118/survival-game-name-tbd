@@ -32,6 +32,7 @@ global uniform float rain_rate;
 uniform float ice_shallow_m = 2.0;   // fresh ice goes from ice_levels to deep_ice_levels by depth
 uniform float ice_deep_m = 5.0;
 uniform float tide_m = 0.0;       // the sea's surface off its blocks' top (Sea.tide_m, 0 or less)
+uniform float river_keeps_m = 0.3;   // water a river's tidal reach keeps at low tide; thinner sea water fades out
 uniform float sea_ice_cm = 0.0;   // ice on still sea water (Ice.sea_cm)
 // Waves on the deep sea (SeaWaves; Kyle, 2026-12-23): 8 trains, each
 // wave_amp high with wave number (wave_kx, wave_kz) and phase wave_phase
@@ -101,15 +102,24 @@ void vertex() {
 	// The tide: the sea (the flow map's alpha under 0.75) stands tide_m
 	// lower, and a river's last reach at the sea's level a share of it
 	// (alpha 0.75 for all of it up to 1 for none; Sea.tide_alpha).
-	float sea = clamp((1.0 - textureLod(flow, (world_pos.xz - flow_origin) / world_size, 0.0).a) / 0.247, 0.0, 1.0);
-	VERTEX.y += tide_m * sea;
-	world_pos.y += tide_m * sea;
+	float tide_a = textureLod(flow, (world_pos.xz - flow_origin) / world_size, 0.0).a;
+	float sea = clamp((1.0 - tide_a) / 0.247, 0.0, 1.0);
+	float drop = tide_m * sea;
+	// A river keeps running down its channel with the tide out: its last
+	// reach (fresh water, alpha from 0.75) is never drawn down past
+	// river_keeps_m of water, or a narrow stream ended in a cut above a dry
+	// bed (Kyle, 2026-12-23: "broken when the tide goes out").
+	if (tide_a > 0.74 && NORMAL.y > 0.5) {
+		drop = max(drop, min(0.0, river_keeps_m - UV.x));
+	}
+	VERTEX.y += drop;
+	world_pos.y += drop;
 	world_normal = NORMAL;
 	// With the tide out less water lies over the bed: the depth tint goes by
 	// what is left, so a film over the flats is clear, not deep water's
 	// colour laid on the sand (Kyle, 2026-12-23: "weird water texture").
-	water = vec2(max(UV.x + tide_m * sea, 0.0), UV.y);
-	tide_left = tide_m * sea < -0.001 ? UV.x + tide_m * sea : 1.0;
+	water = vec2(max(UV.x + drop, 0.0), UV.y);
+	tide_left = drop < -0.001 ? UV.x + drop : 1.0;
 	// Waves: the sea's top faces over deep water rise and fall.
 	wave = vec3(0.0);
 	float deep_sea = sea * smoothstep(wave_deep.x, wave_deep.y, UV.x) * step(0.5, NORMAL.y);
@@ -261,9 +271,10 @@ void fragment() {
 			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, k));
 		}
 		// The tide out over the flats: the little water left thins to nothing
-		// towards where the bed comes dry, instead of a pale sheet with square
+		// towards where the bed comes dry (a river's last reach keeps enough to
+		// stay whole), instead of a pale sheet with square
 		// holes in it (Kyle, 2026-12-23: "broken sea"). 1 away from the tide.
-		float thin = smoothstep(0.04, 0.6, tide_left);
+		float thin = smoothstep(0.04, river_keeps_m, tide_left);
 		ALPHA *= thin;
 		SPECULAR *= thin;
 	} else {
