@@ -66,4 +66,7 @@ A screenshot of the current guide and of a larger layout can be rendered for Blo
   A search takes 1 to 6 ms; building the index behind the loading screen went from 3.5 s to 3.9 s on this machine.
 - **G (question 3001 a):** `GuideTarget.page` picks the page for whatever the crosshair is on; F1 and the Reading the screen page say so.
 - **Window (question 3003 a):** the guide fills 85% of the screen, with the page text kept to 760 px times the text size and spare width either side of it.
+- **Lists (question 3002 a):** Cordage's page went from about 970 words to under half that as shown: the eleven rawhide strips read "Rawhide strip (11 ways: beaver, fox...)", the fur garments one entry each, and each list stops after 8 entries with "and N more".
+- **Moving around (question 3004 a):** chapter line, Previous and Next, "On this page", Forward, mouse buttons, Alt+arrows, Up and Down, search cleared on close.
+- **Folders (question 3005 a):** recipes in 15 folders (Knapping, Carving, Weaving, Spinning, Pottery, Metalworking, eight "Hand work" folders by what is made, Repairs), items in 10 by category, A to Z inside each.
 

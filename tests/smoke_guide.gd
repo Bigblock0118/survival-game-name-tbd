@@ -172,6 +172,57 @@ static func run(t) -> void:
 	t.check(big.size.x <= 1280 and big.position.x >= 0, "the guide fits a 1280 x 720 screen too %s" % str(big.size))
 	svp.queue_free()
 
+	# Long lists on generated pages are joined and cut short (question 3002).
+	t.check(GuideBook._trim_common(["cut from beaver rawhide", "cut from fox rawhide"]) == ["beaver", "fox"],
+		"joined recipes are named by what sets them apart")
+	var short_cord := GuideBook.text("item:cordage", false)
+	var full_cord := GuideBook.text("item:cordage")
+	t.check(short_cord.contains("Rawhide strip (") and short_cord.contains(" ways: ") and short_cord.contains("[url=%s]" % GuideBook.MORE)
+		and not full_cord.contains("[url=%s]" % GuideBook.MORE) and short_cord.length() < full_cord.length() / 2,
+		"cordage's page joins the rawhide strips into one entry and shows the rest of a long list behind 'and N more'")
+
+	# The generated chapters come in folders (question 3005).
+	var in_folders := 0
+	var folder_names := []
+	for ch in GuideBook.chapters():
+		if ch.has("folders"):
+			for f in ch["folders"]:
+				in_folders += (f["pages"] as Array).size()
+				folder_names.append(f["title"])
+	t.check(in_folders == GameData.recipes().size() + GameData.items().size() and folder_names.has("Knapping") and folder_names.has("Tools")
+		and folder_names.has(GuideBook.REPAIR_FOLDER), "every recipe and item page is in one folder (by method and by category)")
+	t.check(GuideBook.folder_of("recipe:sharp_flakes") == "Knapping" and GuideBook.chapter_of("recipe:sharp_flakes") == GuideBook.RECIPES_CHAPTER,
+		"a recipe knows its folder and chapter")
+
+	# Moving around the guide (question 3004).
+	var nb := GuideBook.neighbours("entry:first_day")
+	t.check(nb[0] == "" and nb[1] == GuideBook.all_pages()[1], "the first page has no previous page and the second as its next")
+	var nav := GuidePanel.new()
+	nav.setup()
+	nav.open_page("entry:fire")
+	t.check(nav._crumb.text.begins_with(GuideBook.chapter_of("entry:fire")) and nav._next_btn.text.ends_with(">") and not nav._prev_btn.disabled,
+		"a page shows its chapter and its Previous and Next pages")
+	t.check(nav.shown_text().begins_with("[i]On this page:[/i]") and nav._sections.size() >= 3, "a long page starts with links to its sections")
+	nav.open_page("entry:water")
+	nav.go_back()
+	t.check(nav.current_page() == "entry:fire" and not nav._fwd.disabled, "Back goes back and Forward is ready")
+	nav.go_forward()
+	t.check(nav.current_page() == "entry:water", "Forward goes forward again")
+	nav.go_back()
+	nav.open_page("entry:food")
+	t.check(nav._fwd.disabled, "opening another page clears Forward")
+	var next_page := GuideBook.neighbours("entry:food")[1]
+	nav.step_page(1)
+	t.check(nav.current_page() == next_page, "Next opens the next page in reading order")
+	nav.open_page("item:cordage")
+	t.check(nav.shown_text().contains("[url=%s]" % GuideBook.MORE), "the guide shows a long list cut short")
+	nav.follow(GuideBook.MORE)
+	t.check(not nav.shown_text().contains("[url=%s]" % GuideBook.MORE), "'and N more' opens the rest of the page's lists")
+	nav.search_for("axe")
+	nav.close()
+	t.check(not nav.searching(), "closing the guide clears its search")
+	nav.free()
+
 	# Pictures: every {img:} a page uses exists (GameData also refuses a missing one).
 	var bad := []
 	for p in GuideBook.all_pages():

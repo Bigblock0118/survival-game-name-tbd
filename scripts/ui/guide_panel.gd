@@ -17,6 +17,16 @@ var _page_title: Label
 var _text: RichTextLabel
 var _preview: PatternPreview
 var _right: VBoxContainer   # the page column: title, text, pattern
+# Moving around (question 3004, Block 2026-12-23): Forward beside Back, the
+# chapter over the title, Previous and Next pages in reading order, "On this
+# page" links to a long page's sections.
+var _fwd: Button
+var _forward: Array[String] = []
+var _crumb: Label
+var _prev_btn: Button
+var _next_btn: Button
+var _sections: Array[int] = []   # paragraph of each "On this page" section, as shown
+var _full := false               # the page's long lists opened ("and N more" clicked)
 var _page := ""
 var _history: Array[String] = []
 var _hits := {}   # GuideBook.find for the search box's text ("for")
@@ -37,6 +47,9 @@ const LIST_MIN := 270.0
 const LIST_MAX := 440.0
 const READ_WIDTH := 760.0
 const PAGE_MIN := 420.0
+## "On this page" links appear on a page with this many bold-headed sections or more.
+const SECTIONS_MIN := 3
+const SECTION_CHARS := 28
 
 
 func setup() -> void:
@@ -73,13 +86,22 @@ func setup() -> void:
 	_back.text = "< Back"
 	_back.focus_mode = Control.FOCUS_NONE
 	_back.pressed.connect(go_back)
+	_back.tooltip_text = "Alt+Left or the mouse's back button"
 	top.add_child(_back)
+	_fwd = Button.new()
+	_fwd.text = "Forward >"
+	_fwd.focus_mode = Control.FOCUS_NONE
+	_fwd.pressed.connect(go_forward)
+	_fwd.tooltip_text = "Alt+Right or the mouse's forward button"
+	_fwd.disabled = true
+	top.add_child(_fwd)
 	_search = LineEdit.new()
 	_search.placeholder_text = "Search (e.g. bark, axe, retting)"
 	_search.custom_minimum_size = Vector2(260, 0)
 	_search.clear_button_enabled = true
 	_search.text_changed.connect(func(_t): _on_search_changed())
 	_search.text_submitted.connect(func(_t): open_first_result())
+	_search.gui_input.connect(_on_search_key)
 	top.add_child(_search)
 	_found = Label.new()
 	_found.add_theme_color_override("font_color", UiStyle.INK_DIM)
@@ -104,6 +126,9 @@ func setup() -> void:
 	right.custom_minimum_size = Vector2(PAGE_MIN, 0)
 	cols.add_child(right)
 	_right = right
+	_crumb = Label.new()
+	_crumb.add_theme_color_override("font_color", UiStyle.INK_DIM)
+	right.add_child(_crumb)
 	_page_title = Label.new()
 	_page_title.add_theme_font_size_override("font_size", 22)
 	_page_title.add_theme_font_override("font", UiStyle.heading_font())
@@ -115,10 +140,27 @@ func setup() -> void:
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_text.add_theme_color_override("default_color", UiStyle.INK)
 	_text.meta_underlined = true
-	_text.meta_clicked.connect(func(meta): open_page(str(meta)))
+	_text.meta_clicked.connect(func(meta): follow(str(meta)))
 	right.add_child(_text)
 	_preview = PatternPreview.new()
 	right.add_child(_preview)
+	var nav := HBoxContainer.new()
+	right.add_child(nav)
+	_prev_btn = Button.new()
+	_prev_btn.focus_mode = Control.FOCUS_NONE
+	_prev_btn.clip_text = true
+	_prev_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_prev_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_prev_btn.pressed.connect(func(): step_page(-1))
+	nav.add_child(_prev_btn)
+	_next_btn = Button.new()
+	_next_btn.focus_mode = Control.FOCUS_NONE
+	_next_btn.clip_text = true
+	_next_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_next_btn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_next_btn.pressed.connect(func(): step_page(1))
+	nav.add_child(_next_btn)
+	_update_nav()
 	visible = false
 	_fill_tree()
 
@@ -219,14 +261,29 @@ func _fill_tree() -> void:
 		ci.set_custom_color(0, UiStyle.INK_HEAD)
 		# The generated chapters are long: fold them unless searching.
 		ci.collapsed = ch["title"] == GuideBook.RECIPES_CHAPTER or ch["title"] == GuideBook.ITEMS_CHAPTER
+		if ch.has("folders"):
+			# Generated chapters come in folders (question 3005), folded.
+			for f in ch["folders"]:
+				var fi := _tree.create_item(ci)
+				fi.set_text(0, "%s (%d)" % [f["title"], (f["pages"] as Array).size()])
+				fi.set_selectable(0, false)
+				fi.set_custom_color(0, UiStyle.INK_HEAD)
+				fi.collapsed = true
+				for p in f["pages"]:
+					_page_item(fi, p)
+			continue
 		for p in shown:
-			var it := _tree.create_item(ci)
-			it.set_text(0, GuideBook.title(p) + ("  (planned)" if GuideBook.planned(p) else ""))
-			it.set_metadata(0, p)
-			if GuideBook.planned(p):
-				it.set_custom_color(0, UiStyle.INK_DIM)
-			if p == _page:
-				it.select(0)
+			_page_item(ci, p)
+
+
+func _page_item(parent: TreeItem, p: String) -> void:
+	var it := _tree.create_item(parent)
+	it.set_text(0, GuideBook.title(p) + ("  (planned)" if GuideBook.planned(p) else ""))
+	it.set_metadata(0, p)
+	if GuideBook.planned(p):
+		it.set_custom_color(0, UiStyle.INK_DIM)
+	if p == _page:
+		it.select(0)
 
 
 func _on_tree_selected() -> void:
@@ -242,33 +299,112 @@ func open_page(page: String, remember := true) -> void:
 	if page == JOURNAL and journal_text.is_valid():
 		if remember and _page != "" and _page != page:
 			_history.append(_page)
+			_forward.clear()
 		_page = page
+		_full = false
 		_page_title.text = "Your journal"
 		_show_text()
 		_text.scroll_to_line(0)
 		_preview.show_pattern({}, "")
-		_back.disabled = _history.is_empty()
+		_update_nav()
 		_select_in_tree(page)
 		return
 	if not GuideBook.exists(page):
 		return
 	if remember and _page != "" and _page != page:
 		_history.append(_page)
+		_forward.clear()
+	if page != _page:
+		_full = false
 	_page = page
 	_page_title.text = GuideBook.title(page)
 	_show_text()
 	_text.scroll_to_line(0)
 	var pat := GuideBook.pattern(page)
 	_preview.show_pattern(pat, GameData.recipe(page.get_slice(":", 1)).get("input", "") if not pat.is_empty() else "")
-	_back.disabled = _history.is_empty()
+	_update_nav()
 	_select_in_tree(page)
 
 
+## A link in the page: another page, a section of this one ("sec:N"), or the
+## rest of its long lists (GuideBook.MORE).
+func follow(meta: String) -> void:
+	if meta == GuideBook.MORE:
+		_full = true
+		var at := _text.get_v_scroll_bar().value
+		_show_text()
+		if is_inside_tree():
+			await get_tree().process_frame
+			_text.get_v_scroll_bar().value = at
+		return
+	if meta.begins_with("sec:"):
+		var k := int(meta.get_slice(":", 1))
+		if k >= 0 and k < _sections.size():
+			_text.scroll_to_paragraph(_sections[k])
+		return
+	open_page(meta)
+
+
 func _show_text() -> void:
+	_sections.clear()
 	if _page == JOURNAL and journal_text.is_valid():
 		_text.text = str(journal_text.call())
 		return
-	_text.text = GuideBook.highlight(GuideBook.text(_page), str(_found_now()["query"])) if searching() else GuideBook.text(_page)
+	var body := GuideBook.text(_page, _full)
+	body = _with_contents(body)
+	_text.text = GuideBook.highlight(body, str(_found_now()["query"])) if searching() else body
+
+
+## Put an "On this page" line of links to the page's sections (paragraphs
+## that open with a bold heading) at its top, when it has SECTIONS_MIN or
+## more, and note where each is shown.
+func _with_contents(body: String) -> String:
+	var lines := body.split("\n")
+	var names := PackedStringArray()
+	var at: Array[int] = []
+	var tags := RegEx.new()
+	tags.compile("\\[[^\\]]*\\]")
+	for i in lines.size():
+		var ln := lines[i]
+		if not ln.begins_with("[b]") or not ln.contains("[/b]"):
+			continue
+		var name := tags.sub(ln.substr(3, ln.find("[/b]") - 3), "", true).strip_edges().trim_suffix(":").trim_suffix(".").strip_edges()
+		if name == "":
+			continue
+		names.append(name if name.length() <= SECTION_CHARS else name.left(SECTION_CHARS - 1) + "…")
+		at.append(i)
+	if names.size() < SECTIONS_MIN:
+		return body
+	var links := PackedStringArray()
+	for k in names.size():
+		links.append("[color=%s][url=sec:%d]%s[/url][/color]" % [UiStyle.INK_LINK, k, names[k]])
+		_sections.append(at[k] + 2)   # the contents line and the blank line after it come first
+	return "[i]On this page:[/i] %s\n\n%s" % ["  ·  ".join(links), body]
+
+
+## The Back and Forward buttons, the chapter line and Previous and Next.
+func _update_nav() -> void:
+	_back.disabled = _history.is_empty()
+	_fwd.disabled = _forward.is_empty()
+	var nb: Array[String] = ["", ""]
+	if _page != JOURNAL:
+		nb = GuideBook.neighbours(_page)
+	_crumb.text = ""
+	if _page != "" and _page != JOURNAL:
+		var folder := GuideBook.folder_of(_page)
+		_crumb.text = GuideBook.chapter_of(_page) + ("  ›  " + folder if folder != "" else "")
+	_prev_btn.text = "< " + GuideBook.title(nb[0]) if nb[0] != "" else ""
+	_prev_btn.disabled = nb[0] == ""
+	_next_btn.text = GuideBook.title(nb[1]) + " >" if nb[1] != "" else ""
+	_next_btn.disabled = nb[1] == ""
+
+
+## Previous (-1) or Next (1) page in reading order.
+func step_page(dir: int) -> void:
+	var nb := GuideBook.neighbours(_page)
+	var to: String = nb[0] if dir < 0 else nb[1]
+	if to != "":
+		open_page(to)
 
 
 ## The page's text as shown (BBCode), for tests.
@@ -279,24 +415,67 @@ func shown_text() -> String:
 func _select_in_tree(page: String) -> void:
 	if _tree.get_root() == null:
 		return
-	var ch: TreeItem = _tree.get_root().get_first_child()
-	while ch != null:
-		var it := ch.get_first_child()
-		while it != null:
-			if str(it.get_metadata(0)) == page:
-				ch.collapsed = false
-				if not it.is_selected(0):
-					it.select(0)
-				_tree.scroll_to_item(it)
-				return
-			it = it.get_next()
-		ch = ch.get_next()
+	var it := _find_item(_tree.get_root(), page)
+	if it == null:
+		return
+	var up := it.get_parent()
+	while up != null:
+		up.collapsed = false
+		up = up.get_parent()
+	if not it.is_selected(0):
+		it.select(0)
+	_tree.scroll_to_item(it)
+
+
+func _find_item(under: TreeItem, page: String) -> TreeItem:
+	var it := under.get_first_child()
+	while it != null:
+		if it.get_metadata(0) != null and str(it.get_metadata(0)) == page:
+			return it
+		var deeper := _find_item(it, page)
+		if deeper != null:
+			return deeper
+		it = it.get_next()
+	return null
 
 
 func go_back() -> void:
 	if _history.is_empty():
 		return
+	if _page != "":
+		_forward.append(_page)
 	open_page(_history.pop_back(), false)
+
+
+func go_forward() -> void:
+	if _forward.is_empty():
+		return
+	if _page != "":
+		_history.append(_page)
+	open_page(_forward.pop_back(), false)
+
+
+## Up or Down: the page above or below the selected one in the list (search
+## results too), skipping headings and folded folders.
+func move_in_list(dir: int) -> void:
+	var it := _tree.get_selected()
+	if it == null:
+		it = _tree.get_root().get_first_child() if _tree.get_root() != null else null
+		if it != null and it.get_metadata(0) != null:
+			open_page(str(it.get_metadata(0)))
+			return
+	while it != null:
+		it = it.get_next_visible() if dir > 0 else it.get_prev_visible()
+		if it != null and it.is_selectable(0) and it.get_metadata(0) != null:
+			open_page(str(it.get_metadata(0)))
+			_tree.scroll_to_item(it)
+			return
+
+
+func _on_search_key(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and (event.keycode == KEY_UP or event.keycode == KEY_DOWN):
+		move_in_list(-1 if event.keycode == KEY_UP else 1)
+		_search.accept_event()
 
 
 func current_page() -> String:
@@ -343,18 +522,48 @@ func open() -> void:
 
 ## Ctrl+F or / jumps to the search box while the guide is open.
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not visible or not (event is InputEventKey) or not event.pressed or event.echo:
+	if not visible or not (event is InputEventKey) or not event.pressed:
 		return
 	var k := event as InputEventKey
+	if (k.keycode == KEY_UP or k.keycode == KEY_DOWN) and not k.alt_pressed:
+		move_in_list(-1 if k.keycode == KEY_UP else 1)
+		get_viewport().set_input_as_handled()
+		return
+	if k.echo:
+		return
 	if (k.keycode == KEY_F and k.ctrl_pressed) or k.keycode == KEY_SLASH:
 		_search.grab_focus()
 		_search.select_all()
+		get_viewport().set_input_as_handled()
+	elif k.alt_pressed and (k.keycode == KEY_LEFT or k.keycode == KEY_RIGHT):
+		if k.keycode == KEY_LEFT:
+			go_back()
+		else:
+			go_forward()
+		get_viewport().set_input_as_handled()
+
+
+## The mouse's back and forward buttons.
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or not (event is InputEventMouseButton) or not event.pressed:
+		return
+	var mb := event as InputEventMouseButton
+	if mb.button_index == MOUSE_BUTTON_XBUTTON1:
+		go_back()
+		get_viewport().set_input_as_handled()
+	elif mb.button_index == MOUSE_BUTTON_XBUTTON2:
+		go_forward()
 		get_viewport().set_input_as_handled()
 
 
 func close() -> void:
 	visible = false
-	_search.release_focus()
+	if _search.is_inside_tree():
+		_search.release_focus()
+	# The guide reopens on the full list at the last page, not on an old search (question 3004).
+	if searching():
+		_search.text = ""
+		_on_search_changed()
 	closed.emit()
 
 

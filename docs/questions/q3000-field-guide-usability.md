@@ -16,7 +16,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) G opens the page for whatever the crosshair box names (item, plant, animal, placed thing, block), and the guide where it was when nothing is aimed at; F1 and the Reading the screen page say so (recommended).
       (b) The same, plus a "G: field guide" line in the crosshair box.
       (c) Leave it.
-3002. **Should the long generated lists be shortened?**
+3002. **Should the long generated lists be shortened?** Answered (Block, 2026-12-23): (a).
       Made by, Leads to and Also needed for list every recipe in full: Cordage is made by "Rawhide strip" eleven times and goes into about 60 recipes.
       Options:
       (a) Join variants into one entry ("Rawhide strip, from any of 11 rawhides"; "Fur cloak: wolf, beaver, fox, bear or sheepskin") and show the first 8, with "and N more" that opens the rest (recommended).
@@ -28,13 +28,13 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Fill most of the screen (about 85% of its width and height), with the page text kept to a comfortable reading width and the list wider (recommended).
       (b) Keep the size, with a button that switches to full screen.
       (c) Leave it.
-3004. **Should it be easier to move around the guide?**
+3004. **Should it be easier to move around the guide?** Answered (Block, 2026-12-23): (a).
       There is only Back: no chapter name on a page, no next page, no Forward, no jump within a long page, no arrow keys, and the search stays filled in after closing.
       Options:
       (a) Show the chapter above the page title, add Previous and Next page buttons in reading order, an "On this page" line of links to a long page's sections, Forward beside Back, the mouse's back and forward buttons and Alt+Left and Alt+Right, Up and Down through the list and search results, and clear the search when the guide closes (recommended).
       (b) Only the chapter name and Previous and Next.
       (c) Leave it.
-3005. **How should the 900 generated pages be listed?**
+3005. **How should the 900 generated pages be listed?** Answered (Block, 2026-12-23): (a).
       Materials and tools is one list of 541 names and Recipes one of 362; a recipe and the item it makes are two pages.
       Options:
       (a) Fold Materials and tools into folders by category (raw materials, parts, tools, containers, clothing, food...) and Recipes into folders by how they're made (knapping, carving, hand work and assembly, weaving, coiling...) (recommended: small, and links keep working).
