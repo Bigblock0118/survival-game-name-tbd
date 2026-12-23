@@ -103,7 +103,7 @@ static func _data(t) -> void:
 ## A region far enough south to be wildwood, made on a world of its own.
 static func _generated(t) -> void:
 	var w := VoxelWorld.new()
-	w.set_span(0, 0, 2, 6)
+	w.set_span(16, 16, 16, 16)
 	w.generate((t.world as VoxelWorld).world_seed, true, [Vector3(100, 0, 100)])
 	var before := 0
 	for e in w.generated_entities:
