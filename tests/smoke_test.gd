@@ -319,6 +319,7 @@ func _steps() -> Array:
 		["smoke_map_slot", func() -> void: load("res://tests/smoke_map_slot.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_map_coverage", func() -> void: load("res://tests/smoke_map_coverage.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
+		["smoke_sea", func() -> void: load("res://tests/smoke_sea.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
 		["smoke_lag_pass", func() -> void: load("res://tests/smoke_lag_pass.gd").run(self, _find_flat_site(420, 300))],
 		["smoke_frame_budget", func() -> void: load("res://tests/smoke_frame_budget.gd").run(self)],
@@ -463,6 +464,7 @@ func _steps() -> Array:
 		["smoke_woodpile_bulk", func() -> void: load("res://tests/smoke_woodpile_bulk.gd").run(self, _find_flat_site(372, 156))],
 		["smoke_lightning", func() -> void: load("res://tests/smoke_lightning.gd").run(self, _find_flat_site(380, 180))],
 		["smoke_lightning_fires", func() -> void: load("res://tests/smoke_lightning.gd").run_fires(self, _find_flat_site(380, 180))],
+		["smoke_spike_pass", func() -> void: load("res://tests/smoke_spike_pass.gd").run(self, main_site)],
 		["smoke_water_carriers", func() -> void: load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))],
 		["smoke_sap", func() -> void: load("res://tests/smoke_sap.gd").run(self, _find_flat_site(150, 200))],
 		["smoke_liquids_paint", func() -> void: load("res://tests/smoke_liquids_paint.gd").run(self, _find_flat_site(180, 230))],
@@ -516,6 +518,7 @@ func _steps() -> Array:
 		["smoke_coop_invite", func() -> void: load("res://tests/smoke_coop_invite.gd").run(self)],
 		["smoke_craft_choices", func() -> void: load("res://tests/smoke_craft_choices.gd").run(self, _find_flat_site(430, 160))],
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
+		["smoke_chat", func() -> void: load("res://tests/smoke_chat.gd").run(self)],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
 		["smoke_widescreen", func() -> void: load("res://tests/smoke_widescreen.gd").run(self)],
 		["smoke_loading_screen", func() -> void: load("res://tests/smoke_loading_screen.gd").run(self)],
@@ -531,6 +534,7 @@ func _steps() -> Array:
 		["smoke_review_answers", func() -> void: load("res://tests/smoke_review_answers.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_player_look", func() -> void: load("res://tests/smoke_player_look.gd").run(self)],
 		["smoke_character_look", func() -> void: load("res://tests/smoke_character_look.gd").run(self)],
+		["smoke_classes", func() -> void: load("res://tests/smoke_classes.gd").run(self)],
 		["smoke_hitches", func() -> void: load("res://tests/smoke_hitches.gd").run(self, _find_flat_site(420, 300))],
 		["smoke_gen_fingerprint", func() -> void: load("res://tests/smoke_gen_fingerprint.gd").run(self)],
 	]
@@ -1025,6 +1029,8 @@ func _setup_authority() -> void:
 	authority.fire_spread = false   # fires spread only where a test asks (tests/smoke_fire_spread.gd)
 	FireSpread.set_budget_us(authority, 0)   # a minute's spread rolls at once here; smoke_review_answers checks the frame budget
 	Dams.set_budget_us(authority, -1)   # beaver ponds fill at once here; smoke_beaver_dams checks the frame budget
+	FloatingItems.set_budget_us(authority, -1)   # every item looked at, at each step, here
+	WaterFlow.set_budget_us(authority, -1)   # every edit looked at once here; smoke_spike_pass checks the budget
 	Climate.set_fixed(true)   # seasons and weather only where a test asks (tests/smoke_weather.gd)
 	authority.now_ms = func() -> int: return fake_ms[0]
 	authority.add_player(1, Vector3.ZERO)
@@ -8881,6 +8887,15 @@ func _test_coop(site: Vector3i) -> void:
 	var start_src := FileAccess.get_file_as_string("res://scripts/core/world_start.gd")   # what main._start_world built (WorldStart, question 2202)
 	check(not start_src.is_empty() and not start_src.contains("authority.players[1]"), "WorldStart reads main's own player (local_pid), never a literal player 1")
 	print("-- co-op (M6 playtest)")
+	# A game started to join makes only the start's region of the world the
+	# host's replaces, and draws none of it (Kyle, 2026-12-23: a 74 s join).
+	var wstart_src := FileAccess.get_file_as_string("res://scripts/core/world_start.gd")
+	var joined_src := main_src.get_slice("func _on_net_joined", 1).get_slice("\nfunc ", 0)
+	check(wstart_src.contains("if joining:\n\t\tw.keep_m = 1.0") and wstart_src.contains("if not joining:\n\t\tready_regions(w, spawn)")
+		and wstart_src.contains("if joining:\n\t\trenderer.set_process(false)") and wstart_src.contains("if not joining:\n\t\tviews.build_near_now()"),
+		"co-op: a joining game makes only the start's region of its own world and draws none of it")
+	check(joined_src.contains("renderer.set_process(true)") and joined_src.contains("renderer.build_all_now()") and not joined_src.contains("_ready_regions("),
+		"co-op: once joined the host's land is drawn, without the ring of regions a host makes ahead")
 	_coop_remade_meshes()
 	check(ReplicaAuthority.args_ok("request_swing", [{}]), "co-op: the host accepts a forwarded swing")
 	var unforwarded := []

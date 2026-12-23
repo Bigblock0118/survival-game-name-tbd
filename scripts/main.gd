@@ -37,6 +37,7 @@ var _spawn_point := Vector3.ZERO
 var net: NetSession
 var remote_players: RemotePlayers
 var emote_wheel: EmoteWheel
+var chat_box: ChatBox
 var hit_marks: HitMarks   # red marks at the screen edge toward what threw you (Block, question 1112)
 var spectator: Spectator   # out of a one-life world: watch the others, or look round an ended one (questions 1700, 1391)
 var one_life_hud: OneLifeHud   # the one-life badge and the watching line (question 1392)
@@ -274,6 +275,7 @@ func _start_net(launch: Dictionary) -> void:
 	net.joined.connect(_on_net_joined)
 	net.left.connect(_back_to_menu)
 	net.result_arrived.connect(_on_net_result)
+	net.result_arrived.connect(func(method, _args, res): chat_box.on_result(method, res))
 	net.acted.connect(_on_net_acted)
 	net.world_pause_changed.connect(_on_world_pause)
 	player.swing_result.connect(func(res, t): net.host_action(local_pid, "request_swing", res, t))
@@ -294,7 +296,7 @@ func _start_net(launch: Dictionary) -> void:
 			net.connected.connect(func():
 				CoopPrefs.remember_join(str(launch["address"]), int(launch["port"]))   # the box starts with it next time (question 2081)
 				if is_instance_valid(loading):
-					loading.follow(["host"])
+					loading.follow(["host", "ground", "views"])
 					LoadProgress.stage("host"))
 			net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]))
 
@@ -307,13 +309,19 @@ func _on_net_joined(pid: int) -> void:
 	for panel in [inv_panel, debug_menu, woodpile_panel, map_panel, craft_picker]:
 		panel.set("pid", pid)
 	debug_menu.spawn.pid = pid
+	chat_box.pid = pid
 	player.position = authority.players[pid]["pos"]
 	player.velocity = Vector3.ZERO
 	# The host's world is in, made over the one this game started with: make
 	# its land and draw it as a load does, behind the loading screen (Kyle,
 	# 2026-12-22: the first world's ground stayed on screen after joining).
-	_ready_regions(player.position)
-	renderer.build_all_now()
+	# The snapshot made the regions within the land kept round this player
+	# (`apply_snapshot`'s `near`); a client makes any other region when it
+	# first needs it, so the ring a host makes ahead isn't made here.
+	renderer.set_process(true)
+	LoadProgress.stage("ground")
+	startup_mesh_stats = renderer.build_all_now()
+	LoadProgress.stage("views")
 	views.build_near_now()
 	player.input_enabled = true
 	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3201)
@@ -516,6 +524,7 @@ func apply_graphics() -> void:
 	renderer.set_view_distance(view)
 	views.set_view_distance(view)
 	views.set_tree_distance(float(GameSettings.get_value("graphics", "tree_m")))
+	views.set_animal_distance(float(GameSettings.get_value("graphics", "animal_m")))
 	# Untouched far terrain is dropped beyond what the renderer may still draw.
 	var keep := keep_m_for(view)
 	var grew := keep > world.keep_m
@@ -632,10 +641,29 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F10:
 			_debug_action("benchmark")
 		KEY_T:
-			debug_menu.skip_hours(1.0)
+			# T opens the co-op chat line (Block, question 3230); Shift+T
+			# is the debug hour skip that T used to be.
+			if event.shift_pressed:
+				debug_menu.skip_hours(1.0)
+			else:
+				_open_chat()
 		KEY_H:
 			if not _menu_open and _hint_id != "":
 				hints.dismiss(_hint_id)
+
+
+## T: the text chat line (Chat, ChatBox), in a co-op game only. The player
+## stands still while typing, as with a panel open.
+func _open_chat() -> void:
+	if _menu_open:
+		return
+	if net == null or not net.online():
+		hud.message("T opens the chat in a co-op game (Esc → Co-op...). Shift+T skips an hour (debug).")
+		return
+	if not chat_box.is_open():
+		_close_panels()
+		player.input_enabled = false
+	chat_box.open()
 
 
 ## F8: Esc → Report a bug... from anywhere in play (Block, 2026-12-23).
@@ -686,7 +714,7 @@ func _debug_action(what: String) -> void:
 		"benchmark":
 			if not benchmark.running and not _menu_open:
 				_close_panels()
-				hud.message("Benchmark running (about 25 s)...", 6.0)
+				hud.message("Benchmark running (about 3 to 5 minutes; each step shows here)...", 8.0)
 				benchmark.run(self)
 		"fly":
 			player.flying = not player.flying
@@ -697,6 +725,19 @@ func _debug_action(what: String) -> void:
 			player.velocity = Vector3.ZERO
 			authority.update_player_position(local_pid, _spawn_point)
 			hud.message("Back at the spawn point.")
+		"to_sea":
+			# The beach nearest the player (testing the sea, question 2450).
+			var shore := Sea.nearest_shore(world, Vector2(player.position.x, player.position.z))
+			if shore.x == INF:
+				hud.message("No sea within reach of here.")
+			else:
+				var at := Vector3(shore.x, 0.0, shore.y)
+				world.ensure_regions_near([at], 96.0)
+				at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
+				player.position = at
+				player.velocity = Vector3.ZERO
+				authority.update_player_position(local_pid, at)
+				hud.message("On the nearest sea shore.")
 		"coop":
 			_open_coop()
 
@@ -756,6 +797,8 @@ func _close_panels() -> void:
 	for panel in [inv_panel, debug_menu, woodpile_panel, guide_panel, map_panel, coop_panel, craft_picker]:
 		if panel.visible:
 			panel.call("close")
+	if chat_box != null:
+		chat_box.close()
 	player.input_enabled = true
 	if not _menu_open:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)

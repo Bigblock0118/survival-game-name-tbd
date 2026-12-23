@@ -185,7 +185,7 @@ func _forward() -> Vector3:
 
 
 func _fly(delta: float) -> Vector3:
-	if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+	if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not (get_viewport().gui_get_focus_owner() is LineEdit):
 		var input := Vector3(
 			float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 			float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_CTRL)),
@@ -201,6 +201,8 @@ func _fly(delta: float) -> Vector3:
 func _input(event: InputEvent) -> void:
 	if not active or not (event is InputEventKey) or not event.pressed:
 		return
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		return   # typing in the chat line (ChatBox)
 	if (event as InputEventKey).keycode in BLOCKED:
 		if (event as InputEventKey).keycode == KEY_F and not event.echo:
 			if flying:

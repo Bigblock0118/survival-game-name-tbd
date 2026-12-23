@@ -201,7 +201,10 @@ static func _views(t, a: GameAuthority) -> void:
 	rc.randomize_look(7)
 	var r1 := rc.picker().look()
 	rc.randomize_look(7)
-	t.check(rc.picker().look() == r1 and PlayerLook.sanitize(r1) == r1, "creator: Random look picks a whole look, the same for the same seed")
+	var r1_look := r1.duplicate()
+	r1_look.erase("class")
+	t.check(rc.picker().look() == r1 and PlayerLook.sanitize(r1_look) == r1_look and Classes.ids().has(r1["class"]),
+		"creator: Random look picks a whole look (keeping the class), the same for the same seed")
 	rc.free()
 	p.erase("look")
 	p["body"] = "female"

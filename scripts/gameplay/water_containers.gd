@@ -52,7 +52,7 @@ static func fill(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 		return a._fail(pid, "Set the %s down and fill it from a bucket or skin." % ItemDefs.item_name(st["item"]).to_lower())
 	var held := Liquids.kind(st)
 	if Salt.is_brine_water(a.world, mc.x >> 1, mc.z >> 1):
-		return _fill_brine(a, pid, st, target)   # a salt spring (question 2010)
+		return _fill_brine(a, pid, st, target)   # a salt spring (question 2010) or the sea (question 2452)
 	if held != "" and held != Liquids.WATER and held != Liquids.MEAD:
 		return a._fail(pid, "It holds %s: pour it out first (Shift+right-click)." % Liquids.name_of(st))
 	var cap := capacity(st["item"])
@@ -66,16 +66,22 @@ static func fill(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 	return {"ok": true, "action": "fill", "position": target.get("position", Vector3.ZERO)}
 
 
-## Fill a container at a salt spring: it holds brine (Salt).
+## Fill a container at a salt spring or from the sea: it holds brine (Salt),
+## weaker from the sea.
 static func _fill_brine(a: GameAuthority, pid: int, st: Dictionary, target: Dictionary) -> Dictionary:
 	var held := Liquids.kind(st)
+	var mc: Vector3i = target.get("micro", Vector3i.ZERO)
+	var sea := not SaltSprings.brine_at(a.world, mc.x >> 1, mc.z >> 1)
 	if held != "" and held != Salt.BRINE:
-		return a._fail(pid, "This is a salt spring and the %s holds %s: pour it out first (Shift+right-click)." % [ItemDefs.item_name(st["item"]).to_lower(), Liquids.name_of(st)])
+		return a._fail(pid, "This is %s and the %s holds %s: pour it out first (Shift+right-click)." % ["sea water" if sea else "a salt spring", ItemDefs.item_name(st["item"]).to_lower(), Liquids.name_of(st)])
 	if Liquids.room(st) <= 0.0001:
 		return a._fail(pid, "It's already full.")
 	Bees.clear_brew(st)
-	Salt.fill(st)
+	Salt.fill(st, Salt.strength_at(a.world, mc.x >> 1, mc.z >> 1))
 	a.inventory_changed.emit(pid)
+	if sea:
+		a.feedback.emit(pid, "You fill the %s with sea water (%s): too salty to drink, but boiled down in a clay pot it leaves a little salt." % [ItemDefs.item_name(st["item"]).to_lower(), Units.volume(Liquids.amount(st))])
+		return {"ok": true, "action": "fill_brine", "position": target.get("position", Vector3.ZERO)}
 	a.feedback.emit(pid, "You fill the %s with brine from the salt spring (%s): too salty to drink, but boiled down in a clay pot it leaves salt." % [ItemDefs.item_name(st["item"]).to_lower(), Units.volume(Liquids.amount(st))])
 	return {"ok": true, "action": "fill_brine", "position": target.get("position", Vector3.ZERO)}
 
