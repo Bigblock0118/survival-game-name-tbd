@@ -23,13 +23,28 @@ static func courses(v: Dictionary) -> Array:
 	return v.get("ill", [])
 
 
+## Whether a poisoning of `kind` passes a player by: `vitals["class_poison"]`
+## is the share of poisonings that take hold (a forager's 0.85; none for
+## the other classes). Each poisoning rolls once, in order (`ill_rolls`), so
+## a save and a replay give the same result.
+static func shrugs_off(v: Dictionary, kind: String) -> bool:
+	var takes := float(v.get("class_poison", 1.0))
+	if takes >= 1.0:
+		return false
+	var n := int(v.get("ill_rolls", 0))
+	v["ill_rolls"] = n + 1
+	return WorldGenerator.hash3(n, kind.hash() & 0xFFFF, 3211, 7) >= takes
+
+
 ## Start a course of `kind` at `dose` (from: an item id or "" for the
 ## message at onset). Returns false when the kind runs only once at a time
-## and is already running.
+## and is already running, or when a forager shakes it off.
 static func start(v: Dictionary, kind: String, dose: float, from := "") -> bool:
 	var kc := kind_cfg(kind)
 	if kc.is_empty() or dose <= 0.0:
 		return false
+	if shrugs_off(v, kind):
+		return false   # a forager's stomach knows wild food (Classes; Block chose rarer, question 3211)
 	var list: Array = v.get("ill", [])
 	if bool(kc.get("once", false)):
 		for c in list:
