@@ -34,9 +34,7 @@ static func commit() -> String:
 ## `git archive` (`export-subst`), or "" if missing or unexpanded (`$Format:%H$`).
 static func stamped_commit(path: String = COMMIT_FILE) -> String:
 	var t := _read(path).strip_edges()
-	if t.length() >= 7 and t.length() <= 40 and t.is_valid_hex_number():
-		return t.left(10)
-	return ""
+	return t.left(10) if GameUpdate.is_commit(t) else ""
 
 
 ## The report's line about the build.
