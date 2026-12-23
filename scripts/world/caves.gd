@@ -933,7 +933,7 @@ static func sky_input(w: VoxelWorld, cc: Vector3i) -> Array:
 
 
 static func _column_modified(w: VoxelWorld, k: Vector2i) -> bool:
-	for cy in w.size_chunks.y:
+	for cy in w.levels(k.x, k.y):
 		var c = w.chunks.get(Vector3i(k.x, cy, k.y))
 		if c != null and (c as ChunkData).modified:
 			return true

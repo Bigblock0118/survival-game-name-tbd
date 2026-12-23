@@ -19,7 +19,7 @@ const RECIPES_PATH := "res://data/recipes.json"
 const GUIDE_PATH := "res://data/guide.json"
 ## Generated sections the field guide text may insert with {auto:NAME}.
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
-	"flaws", "salvage", "repair", "skill",
+	"flaws", "salvage", "repair", "skill", "materials",
 	"climate", "seasons", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
 	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening",
 	"wild_plants", "animals", "traps", "shelter_classes", "lights", "map_tiers"]
@@ -99,7 +99,7 @@ static func reload_data() -> bool:
 		"recipes": rc.get("recipes", {}), "blanks": rc.get("blanks", {}), "surfaces": rc.get("surfaces", {}),
 		"craft": rc.get("settings", {}), "flaws": rc.get("flaws", {}), "salvage": rc.get("salvage", {}),
 		"skill": rc.get("skill", {}), "choices": rc.get("choices", {}),
-		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}),
+		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}), "search_words": gd.get("search_words", {}),
 		"survival": sv,
 		"fire": fr,
 		"plants": pl,
@@ -344,6 +344,12 @@ static func guide_chapters() -> Array:
 	return _db()["guide"]
 
 
+## Other words the field guide's search also tries for a word players type
+## ("firestarter" -> ["fire drill"]; question 3000), from data/guide.json.
+static func guide_search_words() -> Dictionary:
+	return _db()["search_words"]
+
+
 ## How to get an item that no recipe makes ("" = none written).
 static func source(item_id: String) -> String:
 	return _db()["sources"].get(item_id, "")
@@ -432,6 +438,15 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 				wsum += float(rd["weights_for"][wc][t])
 			if absf(wsum - 1.0) > 0.001:
 				_err.call("role " + rid, "weights_for %s add up to %.3f, not 1" % [wc, wsum])
+		# Optional "wear": the traits a tool's edge of this role wears by, against wear_ref (ToolDefs.edge_mult).
+		if rd.has("wear"):
+			var wear_sum := 0.0
+			for t in rd["wear"]:
+				if not traits.has(t):
+					_err.call("role " + rid, "unknown wear trait '%s'" % t)
+				wear_sum += float(rd["wear"][t])
+			if absf(wear_sum - 1.0) > 0.001 or float(rd.get("wear_ref", 0.0)) <= 0.0:
+				_err.call("role " + rid, "wear must add up to 1 and wear_ref be above 0")
 	for k in ["tiers", "cap_above_weakest", "modifier_min", "modifier_max", "min", "max", "tool_speed_at_0", "tool_speed_at_100"]:
 		if not quality.has(k):
 			_err.call("quality", "missing '%s'" % k)
@@ -589,6 +604,10 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 	var recipes: Dictionary = db["recipes"]
 	var entries := {}
 	var texts: Array[String] = []
+	for w in db["search_words"]:
+		var alts = db["search_words"][w]
+		if not (alts is Array) or (alts as Array).is_empty():
+			errors.append("guide search_words: '%s' needs a list of other words" % w)
 	for ch in db["guide"]:
 		if not (ch is Dictionary) or not ch.has("id") or not ch.has("title"):
 			errors.append("guide: every chapter needs an id and a title")
