@@ -29,6 +29,15 @@ const RIVER_VALLEY := 26.0
 # so the ground ends on a half block at the water before the full bank.
 const BANK_TAPER := 2.5
 const BANK_DIP := 0.5
+# Where the land beside water lies lower than the water (a pond or reach on a
+# slope), the bank is a low earth rise: level for BANK_FLAT metres from the
+# water's edge, then falling BANK_FALL metres a metre until it meets the
+# slope, at most BANK_REACH metres beyond the valley (asked for by Kyle,
+# 2026-12-23: the bank stood level to the valley's edge and ended in a sheer
+# dirt wall).
+const BANK_FLAT := 3.0
+const BANK_FALL := 1.0 / 3.0
+const BANK_REACH := 24.0
 # The outermost ring of every river, stream, pond and lake, columns whose
 # centre is within SHALLOW_RING metres of the water's edge, is only
 # SHALLOW_DEPTH deep: a half block on the bed with water over it, so the bank
@@ -271,6 +280,12 @@ static func stream_z(x: float, z0: float, phase: float, stream: FastNoiseLite) -
 ## 0 on low ground, 1 in the hills.
 static func hill_mask(x: float, z: float, hills: FastNoiseLite) -> float:
 	return smoothstep(0.08, 0.42, hills.get_noise_2d(x, z))
+
+
+## The lowest the ground may lie `d` metres from the edge of water whose
+## full bank stands at `fl` (see BANK_FLAT).
+static func bank_floor(fl: float, d: float) -> float:
+	return fl - maxf(0.0, d - BANK_FLAT) * BANK_FALL
 
 
 ## Ground height before valleys, ponds and outcrops are cut in. t: how far
@@ -1288,10 +1303,10 @@ func _column_data(i: int) -> void:
 		for ch in _net_chan.get(reg, []):
 			var vw0 := float(ch["valley"])
 			var gap_r := Mountains.RIVER_GAP if int(ch["kind"]) == Basins.RIVER else Mountains.STREAM_GAP
-			var cr := crect.grow(vw0 + 1.0 + (Mountains.RIVER_GAP if mtn_col else 0.0))
+			var cr := crect.grow(vw0 + 1.0 + maxf(BANK_REACH, Mountains.RIVER_GAP if mtn_col else 0.0))
 			if not (ch["rect"] as Rect2).intersects(cr):
 				continue
-			var crn := crect.grow(vw0 + 1.0)
+			var crn := crect.grow(vw0 + BANK_REACH + 1.0)
 			var pts: PackedVector2Array = ch["pts"]
 			var lev: PackedInt32Array = ch["lev"]
 			var first := seg_a.size()
@@ -1400,10 +1415,10 @@ func _column_data(i: int) -> void:
 			# How much of the mountains' rise is left here: they fall away
 			# toward every river, stream and pond (Mountains.gap).
 			var gap := Mountains.gap(dr, RIVER_VALLEY, Mountains.RIVER_GAP)
-			if dr < RIVER_VALLEY:
+			if dr < RIVER_VALLEY + BANK_REACH:
 				var t := smoothstep(RIVER_HALF_WIDTH, RIVER_VALLEY, dr)
 				var fl := rl + 1.0 - BANK_DIP * (1.0 - smoothstep(RIVER_HALF_WIDTH, RIVER_HALF_WIDTH + BANK_TAPER, dr))
-				fh = maxf(lerpf(fl, fh, t), fl)
+				fh = maxf(lerpf(fl, fh, t), WorldGenerator.bank_floor(fl, dr - RIVER_HALF_WIDTH))
 			wd = dr - RIVER_HALF_WIDTH + STREAM_HALF_WIDTH
 			if dr < RIVER_HALF_WIDTH:
 				ch_kind = 1
@@ -1428,10 +1443,10 @@ func _column_data(i: int) -> void:
 				var sl: int = s_lv[si][x - s_lo[si]]
 				var ds := absf(float(z) - stream_z(x, s_z0[si], s_ph[si], streamn))
 				gap = minf(gap, Mountains.gap(ds, VALLEY_HALF_WIDTH, Mountains.STREAM_GAP))
-				if ds < VALLEY_HALF_WIDTH:
+				if ds < VALLEY_HALF_WIDTH + BANK_REACH:
 					var t := smoothstep(STREAM_HALF_WIDTH, VALLEY_HALF_WIDTH, ds)
 					var fl := sl + 1.0 - BANK_DIP * (1.0 - smoothstep(STREAM_HALF_WIDTH, STREAM_HALF_WIDTH + BANK_TAPER, ds))
-					fh = maxf(lerpf(fl, fh, t), fl)
+					fh = maxf(lerpf(fl, fh, t), WorldGenerator.bank_floor(fl, ds - STREAM_HALF_WIDTH))
 				wd = minf(wd, ds)
 				if ds < STREAM_HALF_WIDTH and ch_kind == 0:
 					ch_kind = 2
@@ -1483,11 +1498,12 @@ func _column_data(i: int) -> void:
 				var hw := bhw
 				var vw := c_valley[ci]
 				gap = minf(gap, Mountains.gap(best, vw, Mountains.RIVER_GAP if c_kind[ci] == 1 else Mountains.STREAM_GAP))
-				if best < vw:
+				if best < vw + BANK_REACH:
 					var t := smoothstep(hw, vw, best)
 					var fl := maxi(bl, fall_bank) + 1.0 - BANK_DIP * (1.0 - smoothstep(hw, hw + BANK_TAPER, best))
-					fh = maxf(lerpf(fl, fh, t), fl)
-					keep = maxf(keep, fl)
+					var low := WorldGenerator.bank_floor(fl, best - hw)
+					fh = maxf(lerpf(fl, fh, t), low)
+					keep = maxf(keep, low)
 				wd = minf(wd, best - hw + STREAM_HALF_WIDTH)
 				var ford_here := false
 				if c_kind[ci] == 1:
@@ -1526,13 +1542,14 @@ func _column_data(i: int) -> void:
 				# pools too), so marsh and other placement read it right.
 				wd = minf(wd, (dp - 1.0) * pr + STREAM_HALF_WIDTH)
 				gap = minf(gap, Mountains.gap(dp * pr, 2.0 * pr, Mountains.pond_gap(pr)))
-				if dp > 2.0:
+				if (dp - 2.0) * pr > BANK_REACH:
 					continue
 				var pl := int(p.w)
 				var t := smoothstep(1.0, 2.0, dp)
 				var fl := pl + 1.0 - BANK_DIP * (1.0 - smoothstep(0.0, BANK_TAPER, (dp - 1.0) * pr))
-				fh = maxf(lerpf(fl, fh, t), fl)
-				keep = maxf(keep, fl)
+				var low := WorldGenerator.bank_floor(fl, (dp - 1.0) * pr)
+				fh = maxf(lerpf(fl, fh, t), low)
+				keep = maxf(keep, low)
 				if dp < 1.0 and ch_kind == 0:
 					ch_kind = 3
 					ch_level = pl
