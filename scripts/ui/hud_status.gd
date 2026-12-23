@@ -49,6 +49,9 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 		out.append(["Mending", GOOD, "A remedy is working: about %d more health is coming back." % roundi(Remedies.mend_left(v))])
 	if Remedies.eased(v):
 		out.append(["Aches eased", GOOD, "Willow bark eases the aches: being Unwell or Sick doesn't slow you or spoil your work for about %d more game hours." % ceili(float(v["eased_h"]))])
+	if FallDamage.sprained(v):
+		out.append(["Sprained ankle", BAD, "You hurt your ankle in a fall: you limp (%s speed) and can't sprint for about %d more game hours. Only time heals it." % [
+			Percent.of(float(FallDamage.effect(v)["speed"])), ceili(FallDamage.sprain_left(v))]])
 	if v.get("asleep", false):
 		out.append(["Asleep", GOOD, "Time runs faster while you sleep. Z gets you up."])
 	return out

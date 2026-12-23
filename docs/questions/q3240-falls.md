@@ -1,0 +1,24 @@
+# Questions 3240 to 3249: falls and sprains
+
+Raised by building falls and sprains (`docs/design/falls.md`; Block put them first, questions 330 and 2400, and asked for fall damage on 2026-12-23).
+Answered questions stay, marked answered, so their numbers are never reused.
+See "Open questions" in `ROADMAP.md` for the rules.
+
+3240. **How bad can a bad fall get: sprains only, or broken legs too?**
+      Options: (a) sprains only, lasting longer the higher the fall, with broken bones and a splint as a later step (recommended: it matches the plan's sprain line and keeps the first draft small); (b) add a broken leg from about 7 m with a stick-and-cord splint now (a new item with art); (c) one fixed sprain of a few hours whatever the height.
+      **Answered by Block (2026-12-23, on a card): (a), sprains that are worse for higher falls.**
+      Built: a 4 m drop limps you about 3 game hours, a 10 m one about 36 (`falls.sprain_h`, at most `sprain_max_h`).
+      Broken bones and a splint are not built; they would come as their own step.
+3241. **What does willow bark do for a sprained ankle?**
+      Options: (a) halves the limp while it acts; (b) takes the limp away while it acts (still no sprinting); (c) nothing, time heals it.
+      **Answered by Block (2026-12-23, on a card): (c), nothing: time heals it.**
+      Built: the remedies give back the health a fall costs, as for any harm, and leave the sprain alone.
+3242. **Should lying snow, leaf bedding or boughs soften a fall, as water does?**
+      Not built: only water softens a fall now.
+      Options: (a) deep lying snow softens it a little (about a metre of fall for each 30 cm of snow), bedding and boughs not; (b) snow, bedding, boughs and thatch all soften it a little; (c) only water (as built).
+      Recommended: (a), since snow is the one soft landing the world makes by itself.
+3243. **Should animals take fall damage too?**
+      Not built: animals don't fall far now, since their AI keeps to walkable ground.
+      Driving game over a cliff was a real Stone Age hunt, and would sit beside the drive fences (`docs/design/herding.md`).
+      Options: (a) yes, with the same table by height, and herds can be driven over an edge; (b) yes, but only an animal knocked off an edge; (c) no (as built).
+      Recommended: (a) as its own step after the first draft has been played.
