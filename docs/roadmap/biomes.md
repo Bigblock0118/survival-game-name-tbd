@@ -207,7 +207,11 @@ Open questions from building it: 3300 to 3305 (`docs/questions/q3300-granite-moo
 - **Art and data:** a heath ground look, heather, gorse, bilberry, bracken and cotton grass plant models and icons, tin stone grains and their item, tor boulders from the existing granite, a field guide page; previews go to Block before they go in.
 - **Cost:** generation reads the dome once per column on the workers (like `Geology.vent_of`), so playing costs nothing new; it changes generation, so it bumps `SaveSystem.VERSION` and rewrites the generation golden file.
 
-## Tin smelting: design draft (not built)
+## Tin smelting: design draft
+
+Partly built: first draft on branch `claude/project-thread-mwwjjb` (draft pull request, built on the moor's pull request 535 for its `tin_stone` item; asked for by Kyle, 2026-12-23).
+Built there: tin stone smelting in the shaft furnace alone, tin ingots (`tin_cake`), one metal per shaft, the crucible refusing tin, the guide's smelting page and smoke checks (`tests/smoke_tin_smelting.gd`).
+Next step: merge after pull request 535, then Block's look at the tin ingot icon and ground model.
 
 Block chose to build tin smelting with the moor (question 2512 (b)), so the bronze stage can start right after; alloying copper and tin into bronze stays the later-ages work (`docs/roadmap/later-ages.md`).
 
