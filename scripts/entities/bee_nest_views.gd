@@ -65,8 +65,14 @@ func _fly_bees() -> void:
 		var swarm := n.find_child("Bees", true, false) as Node3D
 		if swarm == null:
 			continue
+		var spread := float(swarm.get_meta("spread"))
 		for b: Node3D in swarm.get_children():
-			b.position = _bee_at(int(b.get_meta("i")), float(swarm.get_meta("spread")), t)
+			var i := int(b.get_meta("i"))
+			var p := _bee_at(i, spread, t)
+			var ahead := _bee_at(i, spread, t + 0.05) - p
+			b.position = p
+			if ahead.length_squared() > 1e-8:
+				b.rotation.y = atan2(ahead.x, ahead.z)   # head the way it flies
 
 
 ## Where bee i is at time t: most fly out from the entrance and back on a
