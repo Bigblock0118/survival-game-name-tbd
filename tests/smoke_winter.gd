@@ -56,6 +56,32 @@ static func run(t, site: Vector3i) -> void:
 	var first_frost := _find(winter0 - 28.0 * day, func(h: float) -> bool: return Climate.air_c(h, north) < 0.0, 1.0)
 	t.check(first_frost > 0.0 and Ice.still_cm(first_frost + 2.0, north) < float(Snow.cfg()["walk_cm"]),
 		"one frosty night doesn't freeze a pond hard: the water must cool first")
+	# Ice mostly in winter (Kyle, 2026-12-23): a cold spell, not one frosty
+	# night; ponds before lakes; the spring sun takes it.
+	var wc := Snow.cfg()
+	var one_night := Snow._water_hour(wc, 0.0, 0.0, -4.0, 2.0, 0.0, 0.02, 0.0)
+	var spell := Snow._water_hour(wc, 0.0, 0.0, -4.0, float(wc["freeze_spell_c"]) - 1.0, 0.0, 0.02, 0.0)
+	t.check(one_night.y == 0.0 and spell.y > 0.0,
+		"water at 0 freezes only once the air has stayed below freezing for a spell, not on one frosty night")
+	var sunny := Snow._water_hour(wc, 0.0, 3.0, 1.0, 0.0, 1.0, 0.02, 0.0)
+	var dull := Snow._water_hour(wc, 0.0, 3.0, 1.0, 0.0, 0.0, 0.02, 0.0)
+	t.check(sunny.y < dull.y, "the sun melts ice faster (%.2f vs %.2f cm)" % [sunny.y, dull.y])
+	var mid := 8.0
+	var pond_first := _find(winter0 - 28.0 * day, func(h: float) -> bool: return Ice.still_cm(h, mid) >= float(wc["walk_cm"]), 3.0)
+	var lake_first := _find(winter0 - 28.0 * day, func(h: float) -> bool: return Ice.deep_cm(h, mid) >= float(wc["walk_cm"]), 3.0)
+	t.check(pond_first > 0.0 and lake_first > pond_first,
+		"shallow ponds freeze hard before deep lakes (%s, then %s)" % [Calendar.date_text(maxf(pond_first, 0.0)), Calendar.date_text(maxf(lake_first, 0.0))])
+	t.check(Ice.still_cm(winter0, mid, 1.0) == Ice.still_cm(winter0, mid) and Ice.still_cm(winter0, mid, 10.0) == Ice.deep_cm(winter0, mid),
+		"a column's ice goes from the shallow water's to the deep water's by its depth")
+	var start_ice := 0.0
+	for i in 48:
+		start_ice = maxf(start_ice, Ice.still_cm(float(i), 0.0))
+	t.check(start_ice == 0.0, "a new world's ponds near the start are open on its first two days (early spring)")
+	var next_spring := winter0 + 28.0 * day
+	var late_ice := 0.0
+	for i in range(12, 28):
+		late_ice = maxf(late_ice, Ice.still_cm(next_spring + float(i) * day + 6.0, mid))
+	t.check(late_ice == 0.0, "the spring sun has taken the ice by mid spring, 1.5 km north of the start")
 
 	# --- lying snow at a spot, walking ---------------------------------------------
 	var lat := Climate.latitude_at(w, Vector3(site.x, site.y, site.z))
@@ -91,7 +117,8 @@ static func run(t, site: Vector3i) -> void:
 	t.check(pond.x >= 0, "found still water for the ice tests")
 	if pond.x >= 0:
 		var plat := Climate.latitude_at(w, Vector3(pond.x, pond.y, pond.z))
-		var cold := _find(winter0, func(h: float) -> bool: return Ice.still_cm(h, plat) >= float(Snow.cfg()["walk_cm"]) + 0.5, 6.0, 112.0 * 24.0 * 3.0)
+		var pdepth := Ice.depth_at(w, pond.x, pond.z)
+		var cold := _find(winter0, func(h: float) -> bool: return Ice.still_cm(h, plat, pdepth) >= float(Snow.cfg()["walk_cm"]) + 0.5, 6.0, 112.0 * 24.0 * 3.0)
 		t.check(cold > 0.0, "the pond freezes hard in winter (lat %.1f, %s)" % [plat, Calendar.date_text(maxf(cold, 0.0))])
 		if cold > 0.0:
 			a.clock.hours = cold
@@ -136,7 +163,7 @@ static func run(t, site: Vector3i) -> void:
 		# Running water stays open where it runs fast.
 		var fast := _find_running(w)
 		if fast.x >= 0 and cold > 0.0:
-			t.check(Ice.thick_cm(w, fast.x, fast.z, cold) < Ice.still_cm(cold, Climate.latitude_at(w, Vector3(fast))),
+			t.check(Ice.thick_cm(w, fast.x, fast.z, cold) < Ice.still_cm(cold, Climate.latitude_at(w, Vector3(fast)), Ice.depth_at(w, fast.x, fast.z)),
 				"running water freezes thinner than a pond")
 
 	Climate.set_fixed(true)

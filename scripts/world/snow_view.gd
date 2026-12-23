@@ -51,6 +51,8 @@ func _init(w: VoxelWorld, blocks: ShaderMaterial, water: ShaderMaterial) -> void
 	water_mat.set_shader_parameter("ice_cm", 0.0)
 	water_mat.set_shader_parameter("ice_walk_cm", float(c["walk_cm"]))
 	water_mat.set_shader_parameter("ice_open_mps", float(c["open_mps"]))
+	water_mat.set_shader_parameter("ice_shallow_m", float(c["shallow_m"]))
+	water_mat.set_shader_parameter("ice_deep_m", float(c["deep_m"]))
 
 
 func _set_origin(o: Vector2i) -> void:
@@ -66,6 +68,7 @@ func update(hours: float, cam: Vector3) -> void:
 	ice_cm = Ice.still_cm(hours, lat)
 	block_mat.set_shader_parameter("snow_cm", snow_cm)
 	water_mat.set_shader_parameter("ice_cm", ice_cm)
+	water_mat.set_shader_parameter("deep_ice_cm", Ice.deep_cm(hours, lat))
 	water_mat.set_shader_parameter("snow_cm", snow_cm)
 	if snow_cm < 0.05:
 		_build_row = -1
