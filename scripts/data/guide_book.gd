@@ -1122,7 +1122,8 @@ static func auto(name: String) -> String:
 const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and river shallows", "under_oak": "under oaks", "under_birch": "under birches", "under_beech": "under beeches", "under_crab_apple": "under crab apple trees", "under_wild_cherry": "under wild cherry trees",
 	"outcrop_edge": "around the foot of limestone outcrops", "meadow": "open meadows", "forest": "in the forest", "bank": "on river and stream banks",
 	"marsh": "around ponds", "moor": "on granite moors", "moor_wet": "in the wet hollows of granite moors",
-	"sea_edge": "at the sea's edge", "sea_sand": "on sandy sea shallows", "sea_gravel": "on gravel out in the sea"}
+	"sea_edge": "at the sea's edge", "sea_sand": "on sandy sea shallows", "sea_gravel": "on gravel out in the sea",
+	"bog": "on the moss of raised bogs", "bog_pool": "at the edges of bog pools", "fen": "in sedge fens"}
 const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",
 	"hills": "the hills", "any": "anywhere"}
 
