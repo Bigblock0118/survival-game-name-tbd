@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`.
 Record decisions, status and partly built work for this part of the plan here.
 
 Kyle asked (2026-12-23): "can we work on a big project to make the lakes lead to the ocean", then "rivers lead to the ocean I mean".
-Stage 1 and the tides are first drafts on main (pull request 519); question 2451 in `docs/questions/q2450-ocean-and-coasts.md` is open.
+Stage 1 and the tides are first drafts on main (pull request 519); the questions in `docs/questions/q2450-ocean-and-coasts.md` are answered.
 Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 ## Where the game stands (main, 2026-12-23)
@@ -19,7 +19,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 - **Rivers lead to the ocean (asked for by Kyle, 2026-12-23):** following a river downstream should end at the sea, so the water system joins up.
 - **Most lakes drain, a few stay closed (Kyle's view, 2026-12-23: "most drain"):** most chains of lakes run on to the sea, and a few lakes far inland stay closed.
-  This changes Block's answer to question 640 (keep closed lakes, about a third of them), so it is open question 2451 with both views until Block agrees; until then the recorded decision stands.
+  Block agreed (question 2451, 2026-12-23), replacing his answer to question 640 (keep closed lakes, about a third of them); not built yet.
 
 - **Where the sea lies (decided by Kyle, 2026-12-23, question 2450):** seas and bays placed by the seed, so each world has its own coastline.
 - **The sea's first stage (decided by Kyle, 2026-12-23, question 2452):** a coast with beaches, river mouths that widen into the sea, and salt water that can't be drunk and boils down to salt.
@@ -38,7 +38,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Sea basins placed by the seed, the land coming down to a beach, lakes beside the sea spilling into it, rivers widening into it, sea water too salty to drink and boiling down to salt.
    How it works is in `docs/design/sea.md`; what was built and measured is in `docs/report/2026-12-23-the-sea.md`.
    Its numbers are drafts: how common and how near is kept until a playtest (Block, question 2453, 2026-12-23), and sea water stays weaker brine (Block, question 2454, 2026-12-23).
-2. **More lakes drain (needs question 2451).** The drainage potential falls toward the coast, so most chains end in the sea.
+2. **More lakes drain (decided by Block and Kyle, question 2451; not built yet).** The drainage potential falls toward the coast, so most chains end in the sea.
 3. **Tides (Kyle, question 2505; question 2456).**
 4. **Later:** sea fish and shore food, waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
 
@@ -54,4 +54,4 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
   Next step: a look at the coast in the game on Kyle's PC, then Block's review.
 - Where a mountain range meets the sea it comes down to the shore as sea cliffs, as merged (decided by Block, question 2458, 2026-12-23).
 - Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
-- Open: question 2451 (needs Block).
+- Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.

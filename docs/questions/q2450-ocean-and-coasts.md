@@ -14,6 +14,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Kyle's view (2026-12-23, "most drain"): most chains of lakes run on to the sea and a few lakes far inland stay closed.
       Block's recorded decision stands until both agree.
       Options: (a) keep question 640 as it is: only the chains that happen to reach the coast run into the sea; (b) **most drain, a few inland lakes stay closed** (Kyle's view; recommended); (c) every lake drains to the sea.
+      **Answered by Block (2026-12-23, on a card): (b), most drain and a few inland lakes stay closed, agreeing with Kyle; this replaces Block's answer to question 640.** Not built yet.
 
 2452. **What is the sea in its first stage?**
       Options: (a) only a coast and river mouths, the water like lake water; (b) **a coast with beaches, widening river mouths, and salt water that can't be drunk and boils down to salt** (recommended: it gives the sea a use through the salt already built); (c) (b) plus sea fish and shore food at once.

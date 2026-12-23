@@ -21,7 +21,7 @@ When a branch changes this system, it updates this file in the same pull request
   Its outflow, and the sea basin's own rivers, are cut off 80 m out from the shore (`_end_at_sea`, `SEA_IN`), come down to sea level before the shore (`_shore_index`), and carry `"mouth"`: the channel widens to 2.5 times its width over its last 120 m (`MOUTH_M`, `MOUTH_WIDE`; a half width per segment in the column generator).
   Where the sea is deeper than the river's bed the column is sea, so the channel fades out under the water.
   No ford is laid where a river widens.
-  Other lakes are as before: chains that don't reach a sea end in closed lakes (Block, question 640; Kyle's wish that most drain is open question 2451).
+  Other lakes are as before: chains that don't reach a sea end in closed lakes (Block, question 640); Block and Kyle have since agreed that most lakes should drain to the sea, with a few inland lakes staying closed (question 2451), not built yet.
 - **Salt water** (`Sea`, `scripts/world/sea.gd`; `Salt`).
   `Sea.at(world, x, z)` says a column is out at sea and `Sea.shore_dist` gives the distance to the shore, both from the seed alone, so clients agree.
   Sea water can't be drunk (`Salt.refuse_drink(true)`); a container filled from it holds brine at `sea_salt_g_per_l` (35 g a litre, `data/survival.json` hydration liquids "brine"; a spring's is 80), which boils down to salt in a fired clay pot like any brine (question 2454).
