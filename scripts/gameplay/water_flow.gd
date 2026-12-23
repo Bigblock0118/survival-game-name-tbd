@@ -238,6 +238,12 @@ static func drain_stranded(world: VoxelWorld, chunk_coords: Array) -> int:
 	if not world.has_column_data():
 		return 0
 	var done := {}
+	# Blocks of patches kept: a later patch that reaches one joins it and is
+	# kept too. A kept patch stops looking once it finds fed water, so blocks
+	# it had queued are in `done` without being followed; without this a
+	# bank half block beside one of them was cut off from the pond and
+	# drained (a new beaver pond's edge, at every load).
+	var kept := {}
 	var changed := 0
 	for cc in chunk_coords:
 		var cv: Vector3i = cc
@@ -267,6 +273,9 @@ static func drain_stranded(world: VoxelWorld, chunk_coords: Array) -> int:
 					if d.y == 0 and not banked:
 						var qs := world.water_surface(q.x, q.z)
 						banked = qs >= 0 and qs < p.y
+					if kept.has(q):
+						keep = true
+						break
 					if done.has(q) or not world.in_map_xz(q.x, q.z):
 						continue
 					if not world.filled.has(Vector2i(q.x >> 4, q.z >> 4)):
@@ -277,7 +286,11 @@ static func drain_stranded(world: VoxelWorld, chunk_coords: Array) -> int:
 						patch.append(q)
 				if keep:
 					break
-			if keep or not banked:
+			if keep:
+				for p in patch:
+					kept[p] = true
+				continue
+			if not banked:
 				continue   # a pond the player dug and closed off keeps its water
 			for p in patch:
 				if world.get_block(p.x, p.y, p.z) == VoxelDefs.WATER:
