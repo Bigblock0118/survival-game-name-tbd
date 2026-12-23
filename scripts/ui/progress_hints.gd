@@ -168,7 +168,7 @@ static func text_for(step: String, f: Dictionary) -> String:
 			return "Pick up fallen sticks under the trees (E): look for dry ones, not rotting or green."
 		"digging_stick":
 			if held == "stick" and str(f.get("aim", "")) == "voxel":
-				return "Lay this stick on the ground (RMB), press E on it and make a digging stick."
+				return "Lay this stick on the ground (right-click), press E on it and make a digging stick."
 			return "Right-click a stick onto the ground, press E on it and make a digging stick by hand."
 		"hammerstone":
 			return "Find a rounded hammerstone on a stream or river bank and pick it up (E)."
@@ -182,11 +182,11 @@ static func text_for(step: String, f: Dictionary) -> String:
 		"edge":
 			return "Right-click a knapping stone onto rock, press E, choose sharp flakes and strike it with the hammerstone."
 		"tinder":
-			return "Peel bark off a birch with a sharp flake (LMB), lay it down and press E to shred it into tinder."
+			return "Peel bark off a birch with a sharp flake (left click), lay it down and press E to shred it into tinder."
 		"drill":
 			return "Lay a dry stick down, press E, choose Fire drill (2 dry sticks) and carve it with a flake."
 		"fire":
-			return "Right-click tinder onto the ground, add 3 or 4 dry sticks, then hold LMB on it with the drill."
+			return "Right-click tinder onto the ground, add 3 or 4 dry sticks, then hold left click on it with the drill."
 		"timber":
 			if not _has_action(have, "chop"):
 				return "Sticks burn out in minutes. Knap a hand axe, cut dry raw timber from a dead fallen log: it burns for hours."
@@ -257,7 +257,7 @@ static func night_hint(f: Dictionary, done: Dictionary) -> Array:
 	if not bool(f.get("fire", false)):
 		return ["night_back", "Night is cold away from a fire: go back to yours, or light a new one, and stay beside it."]
 	if float(f.get("fire_h", 0.0)) < LOAD_FIRE_H:
-		return ["night_load", "Load the fire before you sleep: raw timber or a pile of dry sticks (RMB), so it lasts the night."]
+		return ["night_load", "Load the fire before you sleep: raw timber or a pile of dry sticks (right-click), so it lasts the night."]
 	return ["night_sleep", "The fire will last a while: lie down beside it and sleep (Z). Feed it again when you wake."]
 
 
@@ -270,9 +270,9 @@ static func held_hint(f: Dictionary) -> Array:
 		return []
 	match str(f.get("held", "")):
 		"clay":
-			return ["lay_clay", "Laid with Shift+RMB instead of placed, clay could become a chimney block."]
+			return ["lay_clay", "Laid with Shift+right-click instead of placed, clay could become a chimney block."]
 		"limestone_rubble":
-			return ["lay_limestone", "Laid with Shift+RMB instead of placed, limestone rubble could become a fat lamp."]
+			return ["lay_limestone", "Laid with Shift+right-click instead of placed, limestone rubble could become a fat lamp."]
 	return []
 
 
@@ -288,7 +288,7 @@ static func map_hint(f: Dictionary, done: Dictionary) -> Array:
 			return []
 	if int(have.get("birch_bark", 0)) <= 0 or not _has_action(have, "carve"):
 		return []
-	return ["map_first", "Birch bark and a sharp edge make a map: lay the bark (Shift+RMB) and scratch it. In your map slot it maps the land as you walk."]
+	return ["map_first", "Birch bark and a sharp edge make a map: lay the bark (Shift+right-click) and scratch it. In your map slot it maps the land as you walk."]
 
 
 # --- per frame -----------------------------------------------------------------

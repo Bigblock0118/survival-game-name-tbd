@@ -195,7 +195,7 @@ static func quality_line(a: GameAuthority, pid: int, e: Dictionary) -> String:
 	for l in pv.get("lines", []):
 		var f := float(l[1])
 		if absf(f - 1.0) >= 0.005:
-			bits.append("%s x%.2f" % [str(l[0]).to_lower(), f])
+			bits.append("%s %s" % [str(l[0]).to_lower(), Percent.of(f)])
 	var s := "If finished now: quality %d (stock %d" % [roundi(float(pv["final"])), roundi(float(pv["base"]))]
 	if not bits.is_empty():
 		s += "; " + ", ".join(bits)

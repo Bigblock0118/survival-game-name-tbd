@@ -981,7 +981,7 @@ func _update_hud(slow := true) -> void:
 		hud.set_vitals(v, authority.air_c(local_pid), felt, warmth, worn)
 		one_life_hud.set_state(OneLife.is_on(authority), OneLife.is_over(authority), spectator.status_text())
 		hud.set_status(HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
-	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs x%.0f.  %.0f h of exhaustion left.  Z to get up." % [
+	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs %.0f times as fast.  %.0f h of exhaustion left.  Z to get up." % [
 		clock.label(), clock.time_scale, float(v["awake"])])
 	hud.set_inventory(inv)
 	hud.set_load(authority.carry_kg(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), authority.heavy_kg())

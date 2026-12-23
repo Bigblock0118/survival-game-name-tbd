@@ -39,7 +39,7 @@
 					"id": "reading_hud",
 					"title": "Reading the screen",
 					"text": [
-						"[b]Under the crosshair:[/b] what you're looking at. Below that are the keys that work on it right now, each with a key badge, such as [b]Hold LMB[/b], [b]E[/b] or [b]RMB[/b]. A grey line is an action you can't do yet, and it says why (for example \"needs a hammerstone\").",
+						"[b]Under the crosshair:[/b] what you're looking at. Below that are the keys that work on it right now, each with a key badge, such as [b]Hold left click[/b], [b]E[/b] or [b]Right-click[/b]. A grey line is an action you can't do yet, and it says why (for example \"needs a hammerstone\").",
 						"[b]Above the hotbar:[/b] what you're holding and what it's for. 1-6 or the mouse wheel changes it. Beside the hotbar are your off-hand, your back container and any tools hanging from your belt (see {entry:hands_belt|hands, belt and pouch}).",
 						"[b]Right of the hotbar:[/b] your load, as the exact weight against the heaviest load you can move. Weight only slows you down; it never stops you picking things up.",
 						"[b]Top left:[/b] the day and time, the air temperature and the temperature you need, the kind of shelter you stand in (see {entry:shelter|rooms and shelter}), then your meters with their exact numbers: [b]Body[/b] (core temperature), [b]Water[/b], [b]Food[/b] (energy), [b]Exhaustion[/b] (hours awake), [b]Clothes[/b] (wetness) and [b]Health[/b], and a [b]Diet[/b] line with your four nutrient groups. A meter that's fine fades back; one that has reached a stage lights up, and a message appears whenever one changes stage.",
@@ -345,7 +345,7 @@
 						"Quality runs from 1 to 100. Every part of an item has a material and a condition. The part's [b]role[/b] (an edge, a haft, a binding) decides which material traits matter. Hard, even stone makes a good edge; tough, springy wood makes a good haft.",
 						"{auto:quality}",
 						"{auto:tiers}",
-						"Better tools work faster and last longer. Quality changes speed by x0.8 to x1.2 and scales durability."
+						"Better tools work faster and last longer. Quality changes speed from 80% to 120% and scales durability."
 					]
 				},
 				{
@@ -392,7 +392,7 @@
 						"Trees need an axe: a {item:stone_hand_axe|stone hand axe} or a {item:hafted_stone_axe|hafted stone axe}.",
 						"{img:felling}",
 						"First cut a [b]notch[/b] on the side you want the tree to fall toward. Then make the [b]back cut[/b] from the opposite side. The box under the crosshair shows which side you're on and how far each cut is.",
-						"The tree comes down as a log. Its crown drops {item:stick|sticks}. Hold LMB on the log with an axe to cut {item:billet|raw timber}, and peel bark off birch logs with a flake. The stump that's left is a good work surface."
+						"The tree comes down as a log. Its crown drops {item:stick|sticks}. Hold left click on the log with an axe to cut {item:billet|raw timber}, and peel bark off birch logs with a flake. The stump that's left is a good work surface."
 					]
 				},
 				{
@@ -1169,7 +1169,7 @@
 					"id": "roofs",
 					"title": "Roofs",
 					"text": [
-						"Right-click a covering onto the top of a wall or a post and it starts a roof there, rising away from you at 1:1; press C to pick 2:1 or 1:2 first. Right-click the top of the highest piece of a row for the next piece up the slope. A piece holds while it is no more than {m:1} along the ground from a wall, post or beam it rests on, or from a rafter, so a narrow hut needs no rafters and a wide one does. A covering also goes onto a rafter, onto the piece beside one across the slope, or onto a beam for a ridge cap. The roof runs on by itself to a bare beam beside its top row, and two slopes that meet over the beam close the ridge without a cap. Coverings: a {recipe:thatch_bundle} (reeds tied with rushes) or {recipe:thatch_bundle_grass|grass thatch} (cut grass tied with cordage), {recipe:bark_shingles} (flattened birch bark), and cut sod laid over bark.",
+						"Right-click a covering onto the top of a wall or a post and it starts a roof there, rising away from you at an even pitch (1:1); press C to pick steep (2:1) or low (1:2) first. Right-click the top of the highest piece of a row for the next piece up the slope. A piece holds while it is no more than {m:1} along the ground from a wall, post or beam it rests on, or from a rafter, so a narrow hut needs no rafters and a wide one does. A covering also goes onto a rafter, onto the piece beside one across the slope, or onto a beam for a ridge cap. The roof runs on by itself to a bare beam beside its top row, and two slopes that meet over the beam close the ridge without a cap. Coverings: a {recipe:thatch_bundle} (reeds tied with rushes) or {recipe:thatch_bundle_grass|grass thatch} (cut grass tied with cordage), {recipe:bark_shingles} (flattened birch bark), and cut sod laid over bark.",
 						"Sod goes over bark. Right-click the same covering onto the top of a covered piece with a piece above it, or with no room above it for another, to lay it thicker: each extra layer keeps more heat in, up to three more. A swing takes off the top layer. A covered roof keeps rain off and keeps air and heat in.", "Thatch tied from grass keeps less heat in than reed thatch, and it will rot sooner once roofs weather.",
 						"{img:roof_corners}",
 						"[b]Corners.[/b] A covering is laid as a straight piece unless you press Shift+C while holding it, which switches to corners (press again for straight). Where two rows rising different ways meet, a corner piece round the outside becomes a hip, in an inside angle a valley. Either row it joins holds it up. Keep it on straight for a gable's overhang.",

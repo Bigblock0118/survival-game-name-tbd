@@ -5,6 +5,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 - HUD (pass asked for by Block, first draft): exact numbers on every meter (Kyle, Q5); meters at their normal stage fade back.
   In a one-life world a small "One life" chip with an ember icon sits beside the clock and its day bar (`OneLifeHud`; Block, question 1392 (b)); while a player who is out watches, the meters and hotbar are hidden and a line at the bottom says whom they watch (see `docs/design/survival.md`).
   Status badges under the meters come from `HudStatus.badges` (losing heat, warmth sources, heavy load, low nutrients).
+  Factors are shown as percentages, not multipliers ("slowed to 85% speed", "Work speed 110% from quality"; `Percent.of`; Block, question 2704, 2026-12-23).
   The meters and status badges are worked out five times a second (`main.HUD_SLOW_S`, 0.2 s), not every frame: their warmth sums and text cost about 2 ms a frame (the stutter pass, asked for by Block, 2026-12-19; question 901 asks whether that beat is right).
   The crosshair, the target lines, the held item and everything else on the HUD still follow every frame, and a direct `main._update_hud()` refreshes all of it.
   F1 help is the `HELP` text split into pages at `## ` lines.

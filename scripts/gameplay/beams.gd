@@ -9,7 +9,7 @@ extends RefCounted
 ## - A hewn beam ended at its own height is a level run of `beam` blocks
 ##   along x or z, low, middle or high in the block.
 ## - A hewn beam or a rafter pole ended higher up is a rafter: a sloped run
-##   of `rafter` blocks at a 1:2, 1:1 or 2:1 pitch. The pitch is automatic,
+##   of `rafter` blocks at a low (1:2), even (1:1) or steep (2:1) pitch. The pitch is automatic,
 ##   the one that lines the foot up with the end aimed at (the block its top
 ##   rests on, or the space its top piece takes); a key cycles a fixed pitch
 ##   instead, and then the end only sets how far it runs.
@@ -35,7 +35,14 @@ extends RefCounted
 const DATA_KEY := "beam"
 const PITCHES: Array[String] = ["1_1", "1_2", "2_1"]
 const RISE := {"1_2": 0.5, "1_1": 1.0, "2_1": 2.0}
+## A pitch as the player reads it: which is steep, and its rise to run
+## (Block, question 2704).
+const PITCH_WORDS := {"1_2": "low (1:2)", "1_1": "even (1:1)", "2_1": "steep (2:1)"}
 const LEVELS: Array[String] = ["low", "middle", "high"]
+
+
+static func pitch_words(p: String) -> String:
+	return str(PITCH_WORDS.get(p, p.replace("_", ":")))
 
 
 ## Is block state s part of a beam or rafter run?
@@ -155,7 +162,7 @@ static func plan_to(a: GameAuthority, pid: int, item: String, start: Vector3i, l
 				break
 		if found == "":
 			if pitch == "" or not RISE.has(pitch):
-				out["why"] = "That end doesn't line up with the start at a 1:2, 1:1 or 2:1 pitch. Aim at another block, or press C to fix the pitch."
+				out["why"] = "That end doesn't line up with the start at a low (1:2), even (1:1) or steep (2:1) pitch. Aim at another block, or press C to fix the pitch."
 				return out
 			found = pitch
 			var run := (absi(e.x - start.x) if d.x != 0 else absi(e.z - start.z)) + 1

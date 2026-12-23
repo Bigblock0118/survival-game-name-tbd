@@ -427,7 +427,7 @@ func _cycle_pitch() -> void:
 		var pitches := ["1_1", "2_1", "1_2"]
 		_roof_pitch = pitches[(pitches.find(_roof_pitch) + 1) % pitches.size()]
 		_last_hl_key = ""
-		authority.feedback.emit(player_id, "Roofing pitch %s: a roof laid on a wall rises at that (Shift+C: corners)." % _roof_pitch.replace("_", ":"))
+		authority.feedback.emit(player_id, "Roofing pitch %s: a roof laid on a wall rises at that (Shift+C: corners)." % Beams.pitch_words(_roof_pitch))
 		return
 	if st != null and TrailMarkers.marks_with(str(st["item"])):
 		_cycle_marker(str(st["item"]))
@@ -449,7 +449,7 @@ func _cycle_pitch() -> void:
 	_beam_start = {}
 	_last_hl_key = ""
 	if _beam_pitch != "":
-		authority.feedback.emit(player_id, "Rafter at %s: right-click its foot, then where it ends (a level end still makes a beam)." % _beam_pitch.replace("_", ":"))
+		authority.feedback.emit(player_id, "Rafter at %s: right-click its foot, then where it ends (a level end still makes a beam)." % Beams.pitch_words(_beam_pitch))
 	elif Beams.can_level(str(st["item"])):
 		authority.feedback.emit(player_id, "Level beam: one right-click lays it to the next thing it can rest on.")
 	else:

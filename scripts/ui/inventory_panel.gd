@@ -369,7 +369,7 @@ func refresh() -> void:
 	for addr in _slots:
 		(_slots[addr] as ItemSlot).show_stack(Inventory.get_slot(inv, addr), addr == sel)
 	var w := authority.carry_kg(pid)
-	_load.text = "Load %s   speed x%.2f%s" % [Units.mass(w), authority.speed_factor(pid),
+	_load.text = "Load %s   speed %s%s" % [Units.mass(w), Percent.of(authority.speed_factor(pid)),
 		"" if authority.can_sprint(pid) else "   (too heavy to sprint)"]
 	_show_details()
 	size = get_combined_minimum_size()
