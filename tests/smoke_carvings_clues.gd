@@ -76,6 +76,23 @@ static func run(t) -> void:
 		w.set_block(b.x, b.y, b.z, was)
 		w.chunk_at(Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)).modified = mod
 	p["pos"] = saved_pos
+	# A world made again (joining a co-op game) has new sites: the old decals
+	# go, and each new one sits on its own site (Kyle, 2026-12-23: a carving
+	# hung in the sky after joining).
+	if sites.size() >= 2:
+		var wc := WorldClues.new()
+		wc.world = w
+		wc._build_carvings()
+		var kept: Array = sites.duplicate()
+		var moved: Array = [sites[1], sites[0]]
+		w.set_meta(Carvings.META, moved)
+		wc._update_carvings()
+		var on_site := wc._decals.size() == 2
+		for i in mini(2, wc._decals.size()):
+			on_site = on_site and wc._decals[i].transform.origin.distance_to(WorldClues.decal_transform(moved[i]).origin) < 0.01
+		t.check(on_site, "after the world's sites are made again, each drawing sits on its new site, none left where the old ones were")
+		w.set_meta(Carvings.META, kept)
+		wc.free()
 	# --- chert glints on wet gravel ---
 	var wet := -1
 	var dry := -1
