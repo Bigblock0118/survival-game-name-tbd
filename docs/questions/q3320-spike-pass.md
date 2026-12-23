@@ -11,6 +11,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) The presets at Low 96 m, Medium 128 m and High 160 m (recommended: it scales like tree detail, and 160 m on High still shows a herd well past bow range; built this way).
       (b) 160 m on every preset.
       (c) 96 m on every preset.
+      **Answered by Block (2026-12-23, on a card): (a), Low 96 m, Medium 128 m and High 160 m, as built.**
 3321. **Does a strike in land no one has filled light grass there?**
       To keep a lightning strike from filling a chunk column on the main thread, a strike with nothing tall to hit where the land isn't filled yet (beyond the loaded land) lights no tall grass; trees and other objects there can still be hit and burn.
       Options:
