@@ -30,7 +30,7 @@ Branch `claude/project-thread-wxlxwa`.
   Where a river crosses a fall's lip at a slant to the grid, the water standing to the fall's top past the lip is drawn with its stepped faces moved onto one straight line across the river, so the sheet is one flat slanted face with a straight top edge (`FallSheet`).
   Only the drawing changes: the blocks, saves and every rule for water stay as they were.
   Generated falls only: water a player's dam spills over a slanting edge still steps (question 1021).
-- **Banks fall away to meet a slope (asked for by Kyle, 2026-12-23; first draft on branch `claude/project-thread-a83c0m`).**
+- **Banks fall away to meet a slope (asked for by Kyle, 2026-12-23; first draft on branch `claude/project-thread-a83c0m` (pull request 553)).**
   A pond, lake, stream or river on a slope held the ground on its downhill side level with its bank out to the edge of its shaped ground, where it ended in a sheer wall of bare dirt one to several blocks high, so the water looked perched on a ledge.
   The bank is now level for 3 m from the water and then falls 1 m in 3 m until it meets the hillside.
   Generated terrain beside water on slopes changes, so the save version goes up (52 on the branch; the open sea and sea life branches hold 50 and 51, and whichever merges later takes the next free one).
