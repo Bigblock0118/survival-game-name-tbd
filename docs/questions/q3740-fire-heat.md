@@ -1,6 +1,6 @@
 # Questions 3740 to 3749: fire heat shown as colour and number
 
-Raised while building Block's answer to question 3535 (a fire's heat shown as colour and shimmer in the world and a number in degrees in the target box), branch `claude/project-thread-3tvvic`.
+Raised while building Block's answer to question 3535 (a fire's heat shown as colour and shimmer in the world and a number in degrees in the target box), pull request 656.
 These are suggestions, not decisions: each stays open until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.
 
