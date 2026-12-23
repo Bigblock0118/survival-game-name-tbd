@@ -126,10 +126,18 @@ static func chip(alpha := 0.92) -> StyleBox:
 	return sb
 
 
-## A key badge in the action list ("E", "Hold LMB"): light when it can be
+## A key badge in the action list ("E", "Hold left click"): light when it can be
 ## done now, dark when it can't.
 static func keycap(possible: bool) -> StyleBox:
 	return art_box("keycap" if possible else "keycap_disabled", Vector4(8, 1, 8, 1))
+
+
+## The words on a key badge. Hints name the mouse buttons "LMB" and "RMB";
+## the badge spells them out ("Hold left click", "Right-click", "Shift+right-click";
+## Block, question 2704).
+static func key_words(key: String) -> String:
+	var s := key.replace("LMB", "left click").replace("RMB", "right-click")
+	return s.substr(0, 1).to_upper() + s.substr(1) if s != "" else s
 
 
 ## A meter: the dark track and the meter's own coloured fill.

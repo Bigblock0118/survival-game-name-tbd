@@ -72,7 +72,7 @@ func setup() -> void:
 	book.custom_minimum_size = Vector2(26, 26)
 	top.add_child(book)
 	var title := Label.new()
-	title.text = "Field Guide"
+	title.text = "Field guide"
 	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_font_override("font", UiStyle.heading_font())
 	title.add_theme_color_override("font_color", UiStyle.INK_HEAD)

@@ -40,3 +40,70 @@ static func run(t) -> void:
 			seen[(n as MeshInstance3D).material_override.get_instance_id()] = true
 	t.check(seen.size() < 20 and meshes < 160, "a dressed body shares its materials (%d materials, %d meshes)" % [seen.size(), meshes])
 	body.free()
+	_check_head_faces(t)
+
+
+## No two faces on the head (skin, eyes, hair, the fur hat) lie in one plane,
+## facing the same way, and overlap: the depth test can't pick one, and they
+## flicker (z-fighting; Block saw the hair's cap through the brow, 2026-12-23).
+static func _check_head_faces(t) -> void:
+	for c: Array in [["male", {}], ["female", {}], ["male", {"hat": "fur_hat"}]]:
+		var body := PlayerModel.build(c[1], Callable(), str(c[0]))
+		var neck: Node3D = body.get_node("hips/torso/neck")
+		var tris: Array = []   # [name, axis, sign, plane, a, b, c (2D)]
+		var stack: Array = [neck]
+		while not stack.is_empty():
+			var n: Node = stack.pop_back()
+			stack.append_array(n.get_children())
+			if not (n is MeshInstance3D):
+				continue
+			var xf := Transform3D.IDENTITY
+			var p: Node = n
+			while p != neck:
+				xf = (p as Node3D).transform * xf
+				p = p.get_parent()
+			var f := (n as MeshInstance3D).mesh.get_faces()
+			for i in range(0, f.size(), 3):
+				var v0: Vector3 = xf * f[i]
+				var v1: Vector3 = xf * f[i + 1]
+				var v2: Vector3 = xf * f[i + 2]
+				var nrm := (v1 - v0).cross(v2 - v0)
+				var ax := nrm.abs().max_axis_index()
+				if nrm.length() < 1e-9 or absf(nrm[ax]) < nrm.length() * 0.999:
+					continue
+				var u := (ax + 1) % 3
+				var w := (ax + 2) % 3
+				tris.append([n.name, ax, signf(nrm[ax]), v0[ax], Vector2(v0[u], v0[w]), Vector2(v1[u], v1[w]), Vector2(v2[u], v2[w])])
+		var bad := {}
+		for i in tris.size():
+			for j in range(i + 1, tris.size()):
+				var a: Array = tris[i]
+				var b: Array = tris[j]
+				if a[1] != b[1] or a[2] != b[2] or absf(float(a[3]) - float(b[3])) > 0.0005:
+					continue
+				if _tri_in_tri(a, b) or _tri_in_tri(b, a):
+					bad["%s/%s" % [a[0], b[0]]] = true
+		t.check(bad.is_empty(), "no two faces of the %s head%s share a plane and flicker (%s)"
+			% [c[0], " under the fur hat" if not (c[1] as Dictionary).is_empty() else "", str(bad.keys())])
+		body.free()
+
+
+## Whether a point inside triangle a lies inside triangle b (both 2D): two
+## triangles of one quad only meet along their diagonal, so never count.
+static func _tri_in_tri(a: Array, b: Array) -> bool:
+	const N := 12
+	for i in range(1, N):
+		for j in range(1, N - i):
+			var k := N - i - j
+			var p: Vector2 = (a[4] * i + a[5] * j + a[6] * k) / float(N)
+			if _inside(p, b[4], b[5], b[6]):
+				return true
+	return false
+
+
+static func _inside(p: Vector2, a: Vector2, b: Vector2, c: Vector2) -> bool:
+	var d1 := (b - a).cross(p - a)
+	var d2 := (c - b).cross(p - b)
+	var d3 := (a - c).cross(p - c)
+	const E := 1e-7
+	return (d1 > E and d2 > E and d3 > E) or (d1 < -E and d2 < -E and d3 < -E)

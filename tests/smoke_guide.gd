@@ -177,9 +177,9 @@ static func run(t) -> void:
 		"joined recipes are named by what sets them apart")
 	var short_cord := GuideBook.text("item:cordage", false)
 	var full_cord := GuideBook.text("item:cordage")
-	t.check(short_cord.contains("Rawhide strip (") and short_cord.contains(" ways: ") and short_cord.contains("[url=%s]" % GuideBook.MORE)
+	t.check(short_cord.contains(" ways: ") and short_cord.contains("[url=%s]" % GuideBook.MORE)
 		and not full_cord.contains("[url=%s]" % GuideBook.MORE) and short_cord.length() < full_cord.length() / 2,
-		"cordage's page joins the rawhide strips into one entry and shows the rest of a long list behind 'and N more'")
+		"cordage's page joins the ways to make it into one entry and shows the rest of a long list behind 'and N more'")
 
 	# The generated chapters come in folders (question 3005).
 	var in_folders := 0

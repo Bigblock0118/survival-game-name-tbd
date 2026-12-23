@@ -38,7 +38,7 @@ static func holds(e: Dictionary) -> bool:
 		"beehive":
 			return not bool(e.get("bees", false))
 		"storage":
-			return not Haulers.is_hauler(e) or int(e.get("hitched", -1)) < 0
+			return Haulers.take_up_refusal(e).is_empty()
 	return true
 
 
@@ -70,7 +70,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 	if not a._in_reach(pid, a._closest_on(pid, EntityManager.aabb_of(e))):
 		return a._fail(pid, "Too far away.")
 	if not holds(e):
-		return a._fail(pid, "You can't pick that up whole.")
+		var why := Haulers.take_up_refusal(e)
+		return a._fail(pid, why if not why.is_empty() else "You can't pick that up whole.")
 	match str(e["type"]):
 		"item":
 			return a._pickup(pid, id, e)
@@ -157,7 +158,7 @@ static func _storage(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 			if n <= 0:
 				continue
 			moved += n
-			st["count"] = int(st["count"]) - n
+			Inventory.drop_front(st, n)
 			if int(st["count"]) <= 0:
 				slots[i] = null
 		if moved > 0:
@@ -166,8 +167,7 @@ static func _storage(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		if Storage.used(e) > 0:
 			a.feedback.emit(pid, "No room for the rest: it stays in the %s." % Storage.name_of(e).to_lower())
 			return {"ok": true, "action": "take_up", "partial": true} if moved > 0 else a._fail(pid, "No room in your hotbar or basket.")
-	a.players[pid]["open_store"] = id
-	var res := Storage.take_up(a, pid)
+	var res := Storage.take_entity(a, pid, e)
 	if bool(res.get("ok", false)):
 		res["action"] = "take_up"
 	elif moved > 0:

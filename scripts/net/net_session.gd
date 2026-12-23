@@ -28,7 +28,7 @@ signal world_pause_changed(paused: bool, by: String)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 3          # 2-4 players with the host
-const PROTOCOL := 2             # bump when the messages change (2: shared state sent as changes, question 1604)
+const PROTOCOL := 3             # 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
 const TICK_S := 0.1             # reliable deltas, 10 per second
 const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
@@ -74,7 +74,8 @@ const LINK_WAIT_MS := 60000     # no answer for this long drops a link (ENet's o
 const JOIN_WAIT_MS := 300000    # the same while a client makes the host's world: one frame of 40 s on Kyle's PC (2026-12-22), longer on a slow one
 const LONG_FRAME_MS := 1000     # a frame this long is logged while online
 const WORST_KEEP_MS := 30000    # how far back the drop report looks for long frames
-var _joining := {}              # ENet peer id -> true: making the host's world, its link waits JOIN_WAIT_MS
+var _joining := {}              # ENet peer id -> msec it began playing (0: still making the host's world): its link waits JOIN_WAIT_MS
+const SETTLE_MS := 30000        # playing this long before a link goes back to LINK_WAIT_MS
 var _heard_ms := {}             # host: ENet peer id -> msec; client: 1 -> msec
 var _link := {}                 # ENet peer id -> {"rtt": ms, "loss": %} (sampled)
 var _link_t := 0.0
@@ -341,9 +342,21 @@ func _patient(peer: int, joining := false) -> void:
 		var ms := link_wait_ms(joining)
 		pp.set_timeout(0, ms, ms)
 	if joining:
-		_joining[peer] = true
+		_joining[peer] = 0
 	else:
 		_joining.erase(peer)
+
+
+## A joined peer goes back to LINK_WAIT_MS only once it has played SETTLE_MS:
+## the frame that makes the host's world ends after the join itself, with
+## the land drawn (71 s on Kyle's PC, 2026-12-23), and going back to 60 s
+## when the world was in dropped the link as that frame ended.
+func _settle(peer: int, now: int) -> void:
+	var t0 := int(_joining[peer])
+	if t0 == 0:
+		_joining[peer] = now
+	elif now - t0 >= SETTLE_MS:
+		_patient(peer)
 
 
 static func link_wait_ms(joining: bool) -> int:
@@ -467,7 +480,7 @@ func _c_move(pos: Vector3, yaw: float) -> void:
 	var pid: int = _peer_pid[peer]
 	_heard_ms[peer] = Time.get_ticks_msec()
 	if _joining.has(peer):
-		_patient(peer)   # its world is made: it is playing
+		_settle(peer, Time.get_ticks_msec())   # its world is made: it is playing
 	if not authority.players.has(pid) or Time.get_ticks_msec() < int(_ignore_moves_until.get(pid, 0)):
 		return
 	if not pos.is_finite() or world_paused:
@@ -563,8 +576,7 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 		_drop(str(r["error"]))
 		return
 	(authority as ReplicaAuthority).local_pos = authority.players[pid]["pos"]
-	_joined = true
-	_patient(1)
+	_joined = true   # the link keeps JOIN_WAIT_MS until this game has run a while (`_settle`)
 	print("[co-op] Joined as player %d (%d bytes of world)." % [pid, data.size()])
 	joined.emit(pid)
 
@@ -648,6 +660,10 @@ func _watch_link(delta: float) -> void:
 		_frames.append([now, ms])
 		if ms >= LONG_FRAME_MS:
 			print("[co-op] Long frame: %.1f s (a link drops after %d s with no answer)." % [ms / 1000.0, LINK_WAIT_MS / 1000])
+	if mode == "client" and _joined and _joining.has(1):
+		if ms >= LONG_FRAME_MS:
+			_joining[1] = 0   # still drawing the host's land: count from the next frame
+		_settle(1, now)
 	while not _frames.is_empty() and now - int(_frames[0][0]) > WORST_KEEP_MS:
 		_frames.pop_front()
 	_link_t += delta

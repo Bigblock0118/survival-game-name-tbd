@@ -19,14 +19,14 @@ Move        WASD, Space jump, Shift sprint, Ctrl sneak, V fly
 Hotbar      1-6 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
 Use / place Right mouse: uses the held item on what you aim at.
-            On clear ground, it places equipment or lays craft stock.
+            On clear ground, it places equipment or lays crafting material.
             Read the crosshair action; Q only drops loose items.
 Scoop       hold E on loose material (by hand, whatever you hold)
 Pick up     E on a pile on the ground takes one, Shift+E a stack's
             worth; hold E takes the whole pile. E on nettles or tall
             grass gathers them.
             Hold E on anything you set down (a basket, rack, tub,
-            trap, laid stock, woodpile...) picks it up whole, with
+            trap, laid material, woodpile...) picks it up whole, with
             what's in it, as far as you have room
 Inspect     I at anything, or at nothing for what you hold: your own
             thoughts on it, given what you carry. Hover an item in
@@ -67,7 +67,7 @@ Debug       F6 debug menu (items, test kit, time, saves)
 Digging is two steps: loosen or break the ground, then scoop it up.
 Tools wear out with use; better quality lasts longer.
 ## Crafting
-Craft       right mouse with stock (stick, knapping stone, raw timber, stalks,
+Craft       right mouse with material (stick, knapping stone, raw timber, stalks,
             bark, axe head) lays it on a rock, stump, log or the ground;
             E on it: pick what to make from the list by the crosshair;
             knap/carve it where it lies: R turns the outline, right
@@ -83,7 +83,7 @@ Birch sap   right mouse a carved sap spout onto a birch (with an awl
             it down in a pot on the fire into birch syrup
 
 Felling: notch the side it should fall toward, then back-cut opposite.
-Logs: hold LMB with an axe to cut raw timber. Birch: peel bark with a flake.
+Logs: hold left mouse with an axe to cut raw timber. Birch: peel bark with a flake.
 ## Wood and drying
 Firewood    drop raw timber (Q) and hold left mouse on it with an axe
             to split it; an axe or sharp flake on firewood or a stick
@@ -99,7 +99,7 @@ Harden      right mouse a digging stick onto embers to fire-harden its
 Beams       right mouse with a hewn beam where it starts, then where it
             ends: a preview follows your aim, and one beam per metre
             comes out of your inventory. End it higher up (or use a
-            rafter pole) for a rafter; C fixes the pitch
+            rafter) for a rafter; C fixes the pitch
 Panels      wall panels, doors and shutters face away from you; C puts
             them across the middle of the block or flush on its far side
 Cords       right mouse cordage on a beam hangs a cord; hang fish or
@@ -111,8 +111,8 @@ Torches     right mouse a torch onto a burning fire to light it; hold it
             it goes out. A lit one lights laid tinder
 Lamps       set a fat lamp down, right mouse tallow, fat or beeswax onto
             it, then light it from a fire or a torch: small, steady light
-Shift+RMB   lays dual-use building stock such as clay or rubble down
-            to craft with instead of placing it as a block or cell.
+Laying      Shift+right mouse lays dual-use building material such as clay
+            or rubble down to craft with instead of placing it as a block or cell.
 
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
 ## Fire, water and food
@@ -319,9 +319,9 @@ func _build_clock() -> void:
 	box.add_child(_day_bar)
 	_air = _label(box, 13, false)
 	_shelter = _label(box, 13, false)
-	_shelter.tooltip_text = "Structure class where you stand (Tab shows what the next tier needs)"
+	_shelter.tooltip_text = "How sheltered you are here (Tab shows what would make it better)"
 	var hint := _label(box, 12, false)
-	hint.text = "F1 controls   Tab inventory   G field guide   F6 debug"
+	hint.text = "F1 controls   Tab inventory   G field guide"
 	hint.modulate = Color(1, 1, 1, 0.6)
 
 
@@ -933,7 +933,7 @@ func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary, 
 
 ## The structure class where the player stands (Shelters.evaluate result).
 func set_structure(st: Dictionary) -> void:
-	_shelter.text = "Shelter: %s" % st.get("name", "Open air")
+	_shelter.text = "Here: %s" % st.get("name", "Open air")
 	_shelter.modulate = Color(1, 1, 1, 0.6) if st.get("class", "none") == "none" else Color(1, 1, 1)
 
 
@@ -1005,7 +1005,7 @@ func hint_text() -> String:
 	return _hint.text if _hint_row.visible else ""
 
 
-## One prompt: a key badge ("E", "Hold LMB", "RMB") and what it does.
+## One prompt: a key badge ("E", "Hold left click", "Right-click") and what it does.
 func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -1015,7 +1015,7 @@ func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
 	badge.add_theme_stylebox_override("panel", UiStyle.keycap(possible))
 	badge.custom_minimum_size = Vector2(78, 0)
 	var kl := _label(badge, 12, false)
-	kl.text = key
+	kl.text = UiStyle.key_words(key)
 	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kl.add_theme_color_override("font_color", Color(0.08, 0.07, 0.05) if possible else UiStyle.TEXT_DIM)
 	row.add_child(badge)
@@ -1077,7 +1077,7 @@ func set_load(kg: float, speed: float, sprint_ok: bool, heavy_kg: float) -> void
 ## "Load 12.4 kg / 30 kg  (light)": the exact weight carried, the weight at
 ## which you are slowest, and what the load does to you.
 static func load_text(kg: float, speed: float, sprint_ok: bool, heavy_kg: float) -> String:
-	var state := "light" if speed >= 0.999 else ("slowed x%.2f" % speed)
+	var state := "light" if speed >= 0.999 else ("slowed to %s speed" % Percent.of(speed))
 	if not sprint_ok:
 		state += ", no sprint"
 	return "Load %s / %s  (%s)" % [Units.mass(kg, 1), Units.mass(heavy_kg, 0), state]
