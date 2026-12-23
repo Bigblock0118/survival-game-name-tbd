@@ -744,9 +744,7 @@ func _debug_action(what: String) -> void:
 				hud.message("This world has no granite moor.")
 			else:
 				player.flying = true
-				player.position = Vector3(best.x, 110.0, best.y)
-				player.velocity = Vector3.ZERO
-				authority.update_player_position(local_pid, player.position)
+				_jump_far(Vector3(best.x, 110.0, best.y), "Crossing to the granite moor")
 				hud.message("Above the granite moor, flying (V to land once the ground shows). Its streams carry tin.", 8.0)
 		"to_floodplain":
 			# For testing the floodplain (pull request 582): the nearest plain
@@ -775,12 +773,32 @@ func _debug_action(what: String) -> void:
 				var at := Vector3(shore.x, 0.0, shore.y)
 				world.ensure_regions_near([at], 96.0)
 				at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
-				player.position = at
-				player.velocity = Vector3.ZERO
-				authority.update_player_position(local_pid, at)
+				_jump_far(at, "Crossing to the sea")
 				hud.message("On the nearest sea shore.")
 		"coop":
 			_open_coop()
+
+
+## Put the local player at `at`, far from here (the F6 jumps): the land
+## there is made and drawn behind the loading screen, as a load does it.
+## Without that the first frames after the jump made it all at once (Kyle,
+## 2026-12-23: the game froze on the jump to the moor; 8 s in the chunk
+## meshes and 42 s in the region check here).
+func _jump_far(at: Vector3, title: String) -> void:
+	if is_instance_valid(loading):
+		loading.drop()   # still fading out from the last load
+	loading = LoadingScreen.open(self, title)
+	loading.follow(["around", "ground", "views"])
+	LoadProgress.stage("around")
+	_ready_regions(at)
+	player.position = at
+	player.velocity = Vector3.ZERO
+	authority.update_player_position(local_pid, at)
+	LoadProgress.stage("ground")
+	renderer.build_all_now()
+	LoadProgress.stage("views")
+	views.build_near_now()
+	loading.finish()
 
 
 ## M: read the map in hand (or in the map slot) full-screen (Maps).
