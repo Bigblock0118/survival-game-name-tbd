@@ -142,7 +142,7 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 			var where := Weather.place(a.world, p["pos"])   # local weather (question 203)
 			if live[pid][5]:
 				rain = Weather.wet_per_hour(Weather.report(t, live[pid][4], where), live[pid][6])
-			var ctx := {"air_c": Survival.air_c(t, live[pid][4]), "warmth_c": warmth_c(a, pid) - float(live[pid][7][0]), "burn_mult": live[pid][7][1], "drain_mult": live[pid][7][2], "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
+			var ctx := {"air_c": Survival.air_c(t, live[pid][4], float(where["cool"])), "warmth_c": warmth_c(a, pid) - float(live[pid][7][0]), "burn_mult": live[pid][7][1], "drain_mult": live[pid][7][2], "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
 				"worn": Inventory.worn_stacks(a.inventory(pid)), "rain_wet_per_hour": rain,
 				"dry_mult": Wind.dry_mult(t, where) if live[pid][5] else 1.0}
 			for ev in Survival.step(v, step, ctx):

@@ -19,14 +19,50 @@ uniform sampler2DArray blocks : source_color, filter_linear_mipmap_anisotropic, 
 // upward faces darken and turn glossier, sides a little.
 global uniform float rain_wet;
 #include "res://scripts/world/season.gdshaderinc"
-// Lying snow (Snow, SnowView; question 200): its depth in cm, and a cover map
-// around the camera (R = height of the highest thing covering each 1 m
-// column, from cover_origin over cover_size metres). A top face at or above
-// its column's cover height is open to the sky and gets the snow.
-uniform float snow_cm = 0.0;
+// Lying snow (Snow, SnowView; question 200): its depth in cm (snow_any: the
+// most at any height), and a cover map around the camera (R = height of the
+// highest thing covering each 1 m column, from cover_origin over cover_size
+// metres). A top face at or above its column's cover height is open to the
+// sky and gets the snow; beyond the map (cover_far metres from cover_centre)
+// every top face counts as open, so far mountain tops show their snow.
+uniform float snow_any = 0.0;
 uniform sampler2D cover : filter_nearest, repeat_disable;
 uniform vec2 cover_origin = vec2(0.0);
 uniform float cover_size = 96.0;
+uniform vec2 cover_centre = vec2(0.0);
+uniform float cover_far = 40.0;
+// Colder up high (Climate.cool_c; question 3225): the lying snow and ice
+// at each height level, LEVEL_C degrees of cooling apart (Snow.levels), and
+// the cooling with height, so the snow line follows the ground's height.
+uniform float snow_levels[8];
+uniform float ice_levels[8];
+uniform float cool_from_m = 50.0;
+uniform float cool_per_m = 0.075;
+uniform float cool_max_c = 14.0;
+uniform float level_c = 2.0;
+
+float by_height(float lv0, float lv1, float lv2, float lv3, float lv4, float lv5, float lv6, float lv7, float y) {
+	float lv = clamp(clamp((y - cool_from_m) * cool_per_m, 0.0, cool_max_c) / level_c, 0.0, 7.0);
+	float a = lv0; float b = lv1; float f = lv;
+	if (lv >= 6.0) { a = lv6; b = lv7; f = lv - 6.0; }
+	else if (lv >= 5.0) { a = lv5; b = lv6; f = lv - 5.0; }
+	else if (lv >= 4.0) { a = lv4; b = lv5; f = lv - 4.0; }
+	else if (lv >= 3.0) { a = lv3; b = lv4; f = lv - 3.0; }
+	else if (lv >= 2.0) { a = lv2; b = lv3; f = lv - 2.0; }
+	else if (lv >= 1.0) { a = lv1; b = lv2; f = lv - 1.0; }
+	return mix(a, b, f);
+}
+
+float snow_at(float y) {
+	return by_height(snow_levels[0], snow_levels[1], snow_levels[2], snow_levels[3],
+		snow_levels[4], snow_levels[5], snow_levels[6], snow_levels[7], y);
+}
+
+float ice_at(float y) {
+	return by_height(ice_levels[0], ice_levels[1], ice_levels[2], ice_levels[3],
+		ice_levels[4], ice_levels[5], ice_levels[6], ice_levels[7], y);
+}
+
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -262,10 +298,13 @@ void fragment() {
 	// still lights the rock fully.
 	AO = COLOR.a;
 	AO_LIGHT_AFFECT = 0.0;
-	if (snow_cm > 0.05 && n.y > 0.5) {
+	float snow_cm = snow_any > 0.05 && n.y > 0.5 ? snow_at(world_pos.y) : 0.0;
+	if (snow_cm > 0.05) {
 		vec2 cuv = (world_pos.xz - cover_origin) / cover_size;
-		if (cuv.x >= 0.0 && cuv.y >= 0.0 && cuv.x < 1.0 && cuv.y < 1.0
-				&& world_pos.y >= texture(cover, cuv).r - 0.02) {
+		bool in_map = cuv.x >= 0.0 && cuv.y >= 0.0 && cuv.x < 1.0 && cuv.y < 1.0;
+		vec2 off = abs(world_pos.xz - cover_centre);
+		bool far_out = max(off.x, off.y) > cover_far;
+		if ((in_map && world_pos.y >= texture(cover, cuv).r - 0.02) || (!in_map && far_out)) {
 			// Patchy at first, whole once it is a few cm deep.
 			float patch = snow_noise(world_pos.xz * 1.3) * 0.6 + snow_noise(world_pos.xz * 4.1) * 0.4;
 			float cover_share = smoothstep(0.0, 1.0, snow_cm / 6.0 - patch * 0.9 + 0.2);
