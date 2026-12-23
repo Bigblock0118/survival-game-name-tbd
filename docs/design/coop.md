@@ -49,6 +49,12 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - Hosting copies the invite once by itself, where there is a clipboard (decided by Block, question 2601, 2026-12-23): when the router has answered (and the lookup, if any), a message says the invite is on the clipboard, with its address and the panel's note, and that Copy invite copies it again (`CoopPanel.invite_status`, shown by `main`).
   - The panel shows which address the invite used; with no clipboard (a headless run) it shows the invite itself instead.
     The button shows only while hosting, never for a player who joined.
+  Which build a player runs (decided by Block, question 3025, 2026-12-23; first draft on branch `claude/project-thread-cblf6n`): the invite's last line names the save version and the build, "abc1234, game data 1a2b3c4d" (`CoopBuild.label`).
+  - The commit is the one the copy was made from (`GameUpdate.local_commit`: a clone's HEAD, or `build_commit.txt` in a downloaded zip or the Windows export), "unknown commit" when there is none; it is shown, not checked, since a developer's branch is often another commit that plays together fine.
+  - The game data fingerprint is every `data/*.json` file hashed in name order with carriage returns dropped, so a Windows checkout gives the same answer (`CoopBuild.data_print`, worked out once a run).
+  - A client's hello carries its build (`NetSession._c_hello`'s fourth argument, `CoopBuild.info`), and the host refuses it before sending its world when the protocol, the save version or the game data differ, with a message naming both builds (`CoopBuild.refusal`); before, two copies with the same save version but different items or recipes joined and then disagreed about what things were.
+    `NetSession.PROTOCOL` is 4 since this; the argument has a default, so an older client's hello still arrives and is refused with the message instead of an error.
+  - Whether more than the data must match (the same commit, or the scripts) is question 3480.
   Esc → Main menu or Quit game while hosting stops hosting first (the others are kept in `away`), then saves.
   When a link drops, each side logs why it may have (`NetSession.link_report`, asked for by Kyle, 2026-12-20): when it last heard from the other side, its longest frame in the last 30 s, and ENet's round trip and packet loss (sampled each second); a frame over a second while online is logged as it happens.
   The long-frame time is real time between polls (the engine caps the frame delta it reports).

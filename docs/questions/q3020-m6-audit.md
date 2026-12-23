@@ -32,7 +32,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3025. **Should co-op expose a build identifier in addition to protocol and save versions?**
       Recommended: identify whether same-version but incompatible builds can currently connect, then display a build identifier in the invite and, if needed, reject incompatible builds before applying the snapshot.
       Do not require exact commits for compatible development builds without agreement.
-      **Answered by Block (2026-12-23): (a), show a build identifier in the invite and reject incompatible builds before the snapshot.** Not built yet.
+      **Answered by Block (2026-12-23): (a), show a build identifier in the invite and reject incompatible builds before the snapshot.** First draft on branch `claude/project-thread-cblf6n`: the invite shows the commit and a game data fingerprint, and the host refuses different game data, protocol or save version before the snapshot (`CoopBuild`); same-version builds with the same data but other commits still join, and whether they should is question 3480.
 
 3026. **Should additional content and new stockpile types wait for the progression playtest findings?**
       Recommended: finish the agreed fire/storage/building usability pass and verify it together first; continue separate already-approved work only where it does not risk or duplicate the test.
