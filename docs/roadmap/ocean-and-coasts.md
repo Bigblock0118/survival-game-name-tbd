@@ -39,7 +39,8 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 4. **Sea life (asked for by Kyle, 2026-12-23): first draft on branch `claude/project-thread-s8p6ip`, built on stage 1.**
    Kyle asked for sea fish, crabs and lobsters, edible seaweed, plants that aren't food, and fish that school swimming in schools, and chose the recommended list ("all recommended"): cod, herring in schools, flounder, shore crabs, edible crab and lobster, dulse, sea lettuce and kelp, with eelgrass and bladderwrack as the plants that aren't food.
    How it works is in `docs/design/sea-life.md`; open questions 3040 to 3043 in `docs/questions/q3040-sea-life.md` (how common, a creel of its own, mackerel, seals and shellfish beds left to Block's shore biomes).
-   Next step: Kyle looks at the model pictures, then a draft pull request for Block.
+   Kyle looked at the first pictures (2026-12-23): "sea life looks good", asked for more work on the crabs and for growth stages on the sea plants ("we should add dif stages to the sea plant life"); both built.
+   Next step: Kyle looks at the new crab and stage pictures, then a draft pull request for Block.
 5. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs

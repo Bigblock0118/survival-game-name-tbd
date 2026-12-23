@@ -208,7 +208,7 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"fox": Vector3(0.2, 0.4, 0.7), "goat": Vector3(0.3, 0.8, 1.0), "sheep": Vector3(0.36, 0.8, 1.0),
 		"badger": Vector3(0.3, 0.32, 0.75), "bear": Vector3(0.8, 1.1, 1.8),
 		"cod": Vector3(0.12, 0.16, 0.7), "herring": Vector3(0.035, 0.06, 0.28), "flounder": Vector3(0.22, 0.03, 0.34),
-		"edible_crab": Vector3(0.22, 0.08, 0.16), "lobster": Vector3(0.12, 0.08, 0.42)}[sp]
+		"edible_crab": Vector3(0.24, 0.08, 0.18), "lobster": Vector3(0.12, 0.08, 0.42)}[sp]
 	if bool(ctx["young"]) and sp in ["duck", "goose"]:
 		var k := 1.4 if sp == "goose" else 1.0   # the duckling or gosling (_chick)
 		size = Vector3(0.16, 0.3, 0.2) * k
@@ -758,34 +758,52 @@ static func _flounder(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 		rig.tail = tail
 
 
-## Edible crab: a broad red-brown shell with a pale "pie crust" rim, four
-## legs a side and two heavy claws tipped black, walking on the sea bed.
+## Edible crab (Cancer pagurus): a broad oval red-brown shell domed in the
+## middle, its front edge scalloped like a pie crust, a pale underside, four
+## jointed legs a side bent down to the bed and fanned forward and back, and
+## two heavy claws held in front with black-tipped pincers.
 static func _crab(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 	var fur := _coat(ctx)
+	var rim := _coat(ctx, Color(1.18, 1.1, 1.0))
 	var pale := _m(ctx, "pale")
 	var dark := _m(ctx, "dark")
-	box(b, Vector3(0, -0.014, 0.0), Vector3(0.21, 0.014, 0.135), pale)
-	box(b, Vector3(0, 0.005, 0.0), Vector3(0.2, 0.04, 0.12), fur)
-	box(b, Vector3(0, 0.005, 0.0), Vector3(0.16, 0.04, 0.15), fur)
-	box(b, Vector3(0, 0.03, 0.0), Vector3(0.14, 0.014, 0.1), fur)
-	_box_eyes(b, 0.018, 0.02, 0.075, 0.008)
+	# The shell: stacked boxes rounding an oval, domed.
+	box(b, Vector3(0, -0.02, 0.0), Vector3(0.15, 0.01, 0.1), pale)
+	for r: Vector2 in [Vector2(0.22, 0.09), Vector2(0.2, 0.125), Vector2(0.17, 0.15), Vector2(0.12, 0.165)]:
+		box(b, Vector3(0, -0.008, 0.0), Vector3(r.x, 0.016, r.y), rim)
+	for r: Vector2 in [Vector2(0.19, 0.1), Vector2(0.165, 0.13), Vector2(0.12, 0.145)]:
+		box(b, Vector3(0, 0.008, -0.002), Vector3(r.x, 0.018, r.y), fur)
+	box(b, Vector3(0, 0.022, -0.004), Vector3(0.13, 0.014, 0.11), fur)
+	box(b, Vector3(0, 0.032, -0.006), Vector3(0.085, 0.01, 0.075), fur)
+	for i in 9:
+		var x := -0.08 + i * 0.02
+		var zf := 0.083 * sqrt(maxf(0.0, 1.0 - pow(x / 0.115, 2.0)))
+		box(b, Vector3(x, 0.0, zf), Vector3(0.012, 0.012, 0.012), rim)
+	_box_eyes(b, 0.014, 0.004, 0.083, 0.007)
 	var legs: Array[Node3D] = []
 	var phases: Array[float] = []
 	for s: float in [-1.0, 1.0]:
 		for i in 4:
-			var z := 0.03 - i * 0.025
-			var leg := _pivot(b, Vector3(0.085 * s, -0.01, z), "Leg%d%s" % [i, "L" if s < 0.0 else "R"])
-			box(leg, Vector3(0.035 * s, -0.008, -0.004 * i), Vector3(0.07, 0.012, 0.014), fur, Vector3(0, 0.25 * s * (i - 1.5), -0.45 * s))
-			box(leg, Vector3(0.074 * s, -0.03, -0.006 * i), Vector3(0.012, 0.03, 0.012), pale)
+			var leg := _pivot(b, Vector3(0.075 * s, -0.008, 0.035 - i * 0.026), "Leg%d%s" % [i, "L" if s < 0.0 else "R"])
+			var fan := _pivot(leg, Vector3.ZERO, "Fan")
+			fan.rotation.y = -(0.6 - i * 0.4) * s
+			box(fan, Vector3(0.045 * s, 0.016, 0.0), Vector3(0.095, 0.014, 0.016), fur, Vector3(0, 0, 0.32 * s))
+			box(fan, Vector3(0.104 * s, -0.008, 0.0), Vector3(0.07, 0.011, 0.012), fur, Vector3(0, 0, -1.1 * s))
+			box(fan, Vector3(0.118 * s, -0.04, 0.0), Vector3(0.007, 0.014, 0.007), dark)
 			legs.append(leg)
 			phases.append(PI * float((i + (0 if s < 0.0 else 1)) % 2))
-	var claws := _pivot(b, Vector3(0, -0.005, 0.07), "Head")
+	var claws := _pivot(b, Vector3(0, -0.004, 0.06), "Head")
 	for s: float in [-1.0, 1.0]:
-		box(claws, Vector3(0.05 * s, 0.0, 0.02), Vector3(0.03, 0.024, 0.045), fur, Vector3(0, -0.4 * s, 0))
-		box(claws, Vector3(0.055 * s, 0.002, 0.06), Vector3(0.05, 0.034, 0.05), fur)
-		box(claws, Vector3(0.055 * s, 0.002, 0.092), Vector3(0.034, 0.02, 0.016), dark)
-	var tail := _pivot(b, Vector3(0, -0.022, -0.04), "Tail")
-	box(tail, Vector3(0, 0.0, 0.0), Vector3(0.07, 0.008, 0.05), pale)
+		box(claws, Vector3(0.07 * s, 0.0, 0.0), Vector3(0.05, 0.02, 0.026), fur, Vector3(0, 0.5 * s, 0))
+		box(claws, Vector3(0.075 * s, 0.002, 0.035), Vector3(0.03, 0.024, 0.03), fur)
+		box(claws, Vector3(0.055 * s, 0.004, 0.062), Vector3(0.042, 0.036, 0.056), fur, Vector3(0, -0.3 * s, 0))
+		box(claws, Vector3(0.055 * s, 0.023, 0.062), Vector3(0.03, 0.006, 0.044), rim, Vector3(0, -0.3 * s, 0))
+		box(claws, Vector3(0.036 * s, -0.004, 0.104), Vector3(0.016, 0.014, 0.04), fur, Vector3(0, -0.55 * s, 0))
+		box(claws, Vector3(0.024 * s, -0.004, 0.122), Vector3(0.012, 0.012, 0.014), dark, Vector3(0, -0.55 * s, 0))
+		box(claws, Vector3(0.052 * s, 0.014, 0.104), Vector3(0.014, 0.012, 0.04), fur, Vector3(0, -0.1 * s, 0))
+		box(claws, Vector3(0.05 * s, 0.014, 0.124), Vector3(0.011, 0.01, 0.012), dark, Vector3(0, -0.1 * s, 0))
+	var tail := _pivot(b, Vector3(0, -0.024, -0.02), "Tail")
+	box(tail, Vector3(0, 0.0, 0.0), Vector3(0.05, 0.006, 0.06), pale)
 	_legs(rig, legs, phases, 0.12, "crab")
 	if rig != null:
 		rig.head = claws

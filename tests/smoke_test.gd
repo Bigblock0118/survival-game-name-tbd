@@ -5576,6 +5576,8 @@ func _test_m4_foraging_plants() -> void:
 		if PlantGrowth.ready(pe, clock.hours):
 			by[pe["species"]] = (by.get(pe["species"], []) as Array) + [pe]
 	for sp in GameData.plants_cfg("species"):
+		if str(GameData.plant(sp)["where"]).begins_with("sea_"):
+			continue   # sea plants grow only on a sea coast, never in the test world: smoke_sea_life checks them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
 	if not by.has("ramps"):
 		return

@@ -88,52 +88,75 @@ EELGRASS = [(58, 104, 50), (50, 94, 44), (68, 116, 58), (46, 86, 40)]
 WRACK = [(106, 88, 36), (96, 78, 30), (118, 98, 42), (88, 72, 28)]
 BLADDER = [(132, 110, 46), (124, 104, 42)]
 STONE = [(118, 114, 106), (104, 100, 94), (132, 128, 120)]
-SHORE_CRAB = [(72, 84, 44), (64, 76, 40), (82, 92, 50)]
-CRAB_BELLY = [(150, 140, 70)]
+SHORE_CRAB = [(86, 98, 48), (76, 88, 42), (98, 106, 56)]
+CRAB_BELLY = [(196, 170, 120)]
 EYE = (20, 18, 14)
 
 
-def kelp(var):
-    """A tall brown strap rising from a holdfast on the gravel, two or three
-    long blades streaming one way in the swell."""
+KELP_OLD = [(86, 72, 34), (76, 64, 30), (96, 80, 40)]
+KELP_NEW = [(132, 112, 48), (120, 102, 42)]
+EEL_DEAD = [(120, 112, 70), (108, 100, 62), (96, 92, 56)]
+EEL_FLOWER = [(196, 196, 150), (180, 184, 136)]
+DULSE_PALE = [(150, 66, 76), (136, 56, 66)]
+WRACK_TIP = [(186, 164, 70), (170, 150, 62), (198, 176, 82)]
+
+
+def kelp(stage, var):
+    """Young: one short strap. Grown: a tall stipe from a holdfast with two
+    long blades streaming in the swell. Winter (dormant): the old blade worn
+    to tatters, a pale new blade starting at its foot, as real kelp does."""
     g = Grid(0.04, 1500 + var)
     for a in range(6):
         aa = a * math.tau / 6 + g.r.uniform(-0.3, 0.3)
         g.line((0, 0, 0), (math.cos(aa) * 0.1, 0.02, math.sin(aa) * 0.1), KELP_STIPE)
     lean = g.r.uniform(0, math.tau)
-    for k in range(2 + var % 2):
-        h = g.r.uniform(1.6, 2.4)
+    n = 1 if stage == "young" else 2 + var % 2
+    for k in range(n):
+        h = g.r.uniform(1.6, 2.4) * (0.4 if stage == "young" else 1.0)
         a = lean + g.r.uniform(-0.5, 0.5)
         base = (g.r.uniform(-0.04, 0.04), 0.03, g.r.uniform(-0.04, 0.04))
         top = g.curve(base, dirv(a, math.radians(80)), h * 0.3, 0.0, KELP_STIPE)
+        if stage == "dormant":
+            g.blade(top, dirv(a, math.radians(70)), 0.3, 0.2, 0.0, KELP_NEW, shape="lance")
+            mid = (top[0] + math.cos(a) * 0.3, top[1] + 0.3, top[2] + math.sin(a) * 0.3)
+            for t in range(4):
+                g.blade((mid[0], mid[1] + t * 0.12, mid[2]), dirv(a + g.r.uniform(-0.6, 0.6), math.radians(60)), 0.18, 0.08, 0.04, KELP_OLD, shape="strap")
+            continue
         for turn in (0.0, 1.4):
-            g.blade(top, dirv(a + turn, math.radians(74)), h * 0.72, 0.26, -0.12, KELP, shape="strap")
+            g.blade(top, dirv(a + turn, math.radians(74)), h * 0.72, 0.26 * (0.7 if stage == "young" else 1.0), -0.12, KELP, shape="strap")
     return g
 
 
-def dulse(var):
-    """A tuft of flat red fronds, forked at the tips, on a gravel stone."""
+def dulse(stage, var):
+    """A tuft of flat red fronds, forked at the tips, on a gravel stone:
+    small when young, worn short and paler in winter."""
     g = Grid(0.02, 1600 + var)
     g.ball((0, 0.02, 0), 0.04, STONE, squash=0.6)
-    n = 6 + var
+    n = (3 if stage == "young" else 6) + var
+    size = {"young": 0.55, "dormant": 0.6}.get(stage, 1.0)
+    cols = DULSE_PALE if stage == "dormant" else DULSE
     for a in [i * math.tau / n + g.r.uniform(-0.3, 0.3) for i in range(n)]:
         p = (math.cos(a) * 0.02, 0.04, math.sin(a) * 0.02)
         d = dirv(a, math.radians(g.r.uniform(45, 70)))
-        tip = (p[0] + d[0] * 0.14, p[1] + d[1] * 0.14, p[2] + d[2] * 0.14)
-        g.blade(p, d, 0.16, 0.06, 0.02, DULSE, shape="oval")
-        for s in (-0.4, 0.4):
-            g.blade(tip, dirv(a + s, math.radians(55)), 0.09, 0.04, 0.02, DULSE, shape="oval")
+        tip = (p[0] + d[0] * 0.14 * size, p[1] + d[1] * 0.14 * size, p[2] + d[2] * 0.14 * size)
+        g.blade(p, d, 0.16 * size, 0.06, 0.02, cols, shape="oval")
+        if stage != "dormant":
+            for sd in (-0.4, 0.4):
+                g.blade(tip, dirv(a + sd, math.radians(55)), 0.09 * size, 0.04, 0.02, cols, shape="oval")
     return g
 
 
-def sea_lettuce(var):
-    """Low bright-green sheets, thin and ruffled, lying over each other."""
+def sea_lettuce(stage, var):
+    """Low bright-green sheets, thin and ruffled, lying over each other: one
+    small sheet when young, a few scraps in winter."""
     g = Grid(0.02, 1700 + var)
-    for k in range(4 + var):
+    n = {"young": 1, "dormant": 2}.get(stage, 4 + var)
+    k_size = {"young": 0.6, "dormant": 0.5}.get(stage, 1.0)
+    for k in range(n):
         a = g.r.uniform(0, math.tau)
         r0 = g.r.uniform(0.0, 0.06)
         c = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
-        rad = g.r.uniform(0.07, 0.11)
+        rad = g.r.uniform(0.07, 0.11) * k_size
         m = int(rad / g.v) + 1
         for i in range(-m, m + 1):
             for j in range(-m, m + 1):
@@ -145,24 +168,33 @@ def sea_lettuce(var):
     return g
 
 
-def eelgrass(var):
-    """A dense tuft of long thin green ribbons bending over in the water."""
+def eelgrass(stage, var):
+    """A dense tuft of long thin green ribbons bending over in the water;
+    young: a few short shoots; flowering (summer): pale seed spikes among the
+    leaves; dormant (winter): a few short leaves left, the rest worn brown."""
     g = Grid(0.02, 1800 + var)
     lean = g.r.uniform(0, math.tau)
-    for k in range(14 + 3 * var):
+    n = {"young": 6, "dormant": 7}.get(stage, 14 + 3 * var)
+    hk = {"young": 0.45, "dormant": 0.4}.get(stage, 1.0)
+    for k in range(n):
         a = g.r.uniform(0, math.tau)
         r0 = g.r.uniform(0.0, 0.12)
         base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
-        h = g.r.uniform(0.5, 0.85)
-        g.curve(base, dirv(lean + g.r.uniform(-0.6, 0.6), math.radians(g.r.uniform(62, 80))), h, h * 0.18, EELGRASS)
+        h = g.r.uniform(0.5, 0.85) * hk
+        cols = EEL_DEAD if stage == "dormant" and k % 2 == 0 else EELGRASS
+        tip = g.curve(base, dirv(lean + g.r.uniform(-0.6, 0.6), math.radians(g.r.uniform(62, 80))), h, h * 0.18, cols)
+        if stage == "flowering" and k % 4 == 0:
+            g.line((base[0], h * 0.45, base[2]), (base[0] + 0.03, h * 0.62, base[2]), EEL_FLOWER, w=0.03)
     return g
 
 
-def bladderwrack(var):
-    """A low clump of olive-brown fronds forking again and again, with paired
-    air bladders, over a stone at the sea's edge."""
+def bladderwrack(stage, var):
+    """A clump of olive-brown fronds forking again and again, with paired air
+    bladders, over a stone at the sea's edge; young: one short frond;
+    flowering (spring and early summer): swollen yellow-olive fruiting tips."""
     g = Grid(0.02, 1900 + var)
     g.ball((0, 0.04, 0), 0.07, STONE, squash=0.55)
+    depth0 = 1 if stage == "young" else 2
 
     def frond(p, a, pitch, length, depth):
         d = dirv(a, math.radians(pitch))
@@ -170,62 +202,93 @@ def bladderwrack(var):
         g.line(p, tip, WRACK)
         mid = tuple((p[q] + tip[q]) * 0.5 for q in range(3))
         side = (-d[2], 0, d[0])
-        for s in (-1, 1):
-            g.put(mid[0] + side[0] * 0.02 * s, mid[1], mid[2] + side[2] * 0.02 * s, g.pick(BLADDER))
+        for sd in (-1, 1):
+            g.put(mid[0] + side[0] * 0.02 * sd, mid[1], mid[2] + side[2] * 0.02 * sd, g.pick(BLADDER))
         if depth > 0:
-            for s in (-0.5, 0.5):
-                frond(tip, a + s * 1.1, pitch - 6, length * 0.8, depth - 1)
+            for sd in (-0.5, 0.5):
+                frond(tip, a + sd * 1.1, pitch - 6, length * 0.8, depth - 1)
+        elif stage == "flowering":
+            g.ball(tip, 0.022, WRACK_TIP)
 
-    for a in [i * math.tau / (3 + var) + g.r.uniform(-0.3, 0.3) for i in range(3 + var)]:
-        frond((math.cos(a) * 0.03, 0.06, math.sin(a) * 0.03), a, 68, 0.11, 2)
+    n = 1 if stage == "young" else 3 + var
+    for a in [i * math.tau / n + g.r.uniform(-0.3, 0.3) for i in range(n)]:
+        frond((math.cos(a) * 0.03, 0.06, math.sin(a) * 0.03), a, 68, 0.11, depth0)
     return g
 
 
-def _little_crab(g, c, yaw, size):
-    """A shore crab: a dark green-brown shell, legs out to the sides, claws."""
+SHORE_CRAB_LIGHT = [(96, 110, 58), (88, 100, 52)]
+
+
+def _little_crab(g, c, yaw, size, shell=None, light=None, belly=None):
+    """A shore crab (Carcinus): a broad green-brown shell, wider at the front
+    with three teeth each side of the eyes, four jointed legs a side bent
+    down to the ground, and two claws held in front."""
+    SHORE_CRAB = shell or globals()["SHORE_CRAB"]
+    SHORE_CRAB_LIGHT = light or globals()["SHORE_CRAB_LIGHT"]
+    CRAB_BELLY = belly or globals()["CRAB_BELLY"]
     fx, fz = math.cos(yaw), math.sin(yaw)       # forward
     sx, sz = -fz, fx                            # side
     v = g.v
 
     def at(f, s, y):
-        return (c[0] + fx * f + sx * s, c[1] + y, c[2] + fz * f + sz * s)
+        return (c[0] + fx * f * v * size + sx * s * v * size, c[1] + y * v * size, c[2] + fz * f * v * size + sz * s * v * size)
 
-    for f in range(-2, 3):
-        for s in range(-3, 4):
-            if abs(s) == 3 and abs(f) == 2:
-                continue
-            g.put(*at(f * v * size, s * v * size, v), g.pick(SHORE_CRAB))
-            if abs(s) < 2 and abs(f) < 2:
-                g.put(*at(f * v * size, s * v * size, 2 * v), g.pick(SHORE_CRAB))
-    for s in (-1, 1):
+    # the shell: a rounded trapezoid, domed
+    for f in range(-3, 4):
+        half = 4 if f >= 0 else 4 - (abs(f) + 1) // 2
+        for s in range(-half, half + 1):
+            g.put(*at(f, s, 1), g.pick(SHORE_CRAB))
+            if abs(s) < half - 1 and -2 < f < 3:
+                g.put(*at(f, s, 2), g.pick(SHORE_CRAB_LIGHT if (f + s) % 3 == 0 else SHORE_CRAB))
+    for s in range(-3, 4):
+        g.put(*at(-1, s, 0), CRAB_BELLY[0])
+    for sd in (-1, 1):
+        for t in range(3):
+            g.put(*at(3 - t, sd * (4 + (1 if t == 1 else 0)), 1), SHORE_CRAB[0])   # the teeth on the front edge
+        g.put(*at(4, sd * 1, 2), EYE)
+        # four legs a side: out and up to the knee, then down to the ground
         for k in range(4):
-            g.put(*at((-1.5 + k) * v * size, s * 4 * v * size, 0), g.pick(CRAB_BELLY))
-        g.put(*at(3 * v * size, s * 2 * v * size, v), g.pick(SHORE_CRAB))
-        g.put(*at(4 * v * size, s * 2 * v * size, v), SHORE_CRAB[0])
-        g.put(*at(2.5 * v * size, s * v * size, 3 * v), EYE)
+            f0 = 1.5 - k * 1.3
+            fa = f0 - k * 0.6
+            g.line(at(f0, sd * 3.5, 1), at(fa, sd * 6.5, 2.5), SHORE_CRAB)
+            g.line(at(fa, sd * 6.5, 2.5), at(fa - 0.5, sd * 8.0, 0), SHORE_CRAB)
+        # a claw: arm forward and in, then a heavy hand with paler fingers
+        g.line(at(3, sd * 3, 1), at(5, sd * 4.5, 1.5), SHORE_CRAB)
+        for f in (5, 6, 7):
+            for w in (4, 5):
+                g.put(*at(f, sd * w, 1.5), g.pick(SHORE_CRAB))
+                g.put(*at(f, sd * w, 2.5), g.pick(SHORE_CRAB))
+        g.put(*at(8, sd * 4, 1.5), CRAB_BELLY[0])
+        g.put(*at(8, sd * 4, 2.5), EYE)
 
 
-def shore_crabs(var):
+def shore_crabs(stage, var):
     """Two or three shore crabs among stones and a strand of wrack."""
-    g = Grid(0.012, 2000 + var)
-    for p in [(-0.07, 0.04), (0.06, -0.05), (0.02, 0.08)][: 2 + var % 2]:
-        g.ball((p[0], 0.015, p[1]), 0.04, STONE, squash=0.5)
-    g.line((-0.1, 0.0, -0.08), (0.1, 0.0, 0.02), WRACK, w=0.02)
-    for k, p in enumerate([(0.0, -0.01), (-0.09, -0.06), (0.09, 0.07)][: 1 + var]):
+    g = Grid(0.008, 2000 + var)
+    for p in [(-0.16, 0.1), (0.15, -0.12), (0.02, 0.17)][: 2 + var % 2]:
+        g.ball((p[0], 0.015, p[1]), 0.035, STONE, squash=0.5)
+    g.line((-0.2, 0.0, -0.18), (-0.05, 0.0, -0.2), WRACK, w=0.008)
+    for k, p in enumerate([(0.0, 0.0), (-0.15, -0.1), (0.14, 0.1)][: 1 + var]):
         _little_crab(g, (p[0], 0.0, p[1]), g.r.uniform(0, math.tau), 1.0)
     return g
 
 
-SEA_PLANTS = {"kelp": kelp, "dulse": dulse, "sea_lettuce": sea_lettuce, "eelgrass": eelgrass,
-              "bladderwrack": bladderwrack, "shore_crabs": shore_crabs}
+# Each species' growth stages (data/plants.json "stages"), as the models are drawn.
+SEA_PLANTS = {"kelp": (kelp, ["young", "mature", "dormant"]), "dulse": (dulse, ["young", "mature", "dormant"]),
+              "sea_lettuce": (sea_lettuce, ["young", "mature", "dormant"]),
+              "eelgrass": (eelgrass, ["young", "mature", "flowering", "dormant"]),
+              "bladderwrack": (bladderwrack, ["young", "mature", "flowering"]), "shore_crabs": (shore_crabs, ["mature"])}
 
 
 def write_plants():
     with open(PLANTS) as f:
         data = json.load(f)
-    for sp, fn in SEA_PLANTS.items():
-        for var in (1, 2):
-            data["plant.%s_mature_%d" % (sp, var)] = fn(var).entry()
+    for sp, (fn, stages) in SEA_PLANTS.items():
+        for k in [k for k in data if k.startswith("plant.%s_" % sp)]:
+            del data[k]
+        for st in stages:
+            for var in (1, 2):
+                data["plant.%s_%s_%d" % (sp, st, var)] = fn(st, var).entry()
     with open(PLANTS, "w") as f:
         f.write("{\n")
         keys = list(data.keys())
@@ -261,7 +324,7 @@ class Vox:
         return out
 
 
-CRAB_RAW = [(72, 84, 44), (64, 76, 40), (84, 94, 50)]
+CRAB_RAW = [(132, 76, 48), (118, 66, 42), (146, 88, 56)]
 CRAB_COOKED = [(206, 92, 44), (188, 80, 38), (222, 108, 54)]
 CRAB_BOILED = [(222, 104, 52), (210, 94, 46), (236, 122, 66)]
 LOB_RAW = [(36, 48, 82), (28, 38, 66), (46, 58, 96)]
@@ -273,24 +336,17 @@ BAND = [(150, 130, 90)]
 
 
 def crab_item(cols, belly):
-    m = Vox(0.01, 1)
-    for x in range(-4, 5):
-        for z in range(-3, 4):
-            if abs(x) == 4 and abs(z) == 3:
-                continue
-            m.put(x, 0, z, cols)
-            if abs(x) < 4 and abs(z) < 3:
-                m.put(x, 1, z, cols)
-            if abs(x) < 2 and abs(z) < 2:
-                m.put(x, 2, z, cols)
-    for s in (-1, 1):
-        for k in range(4):
-            m.put(s * (5 + k % 2), 0, -2 + k, belly)
-        m.put(s * 3, 1, 4, cols)
-        m.put(s * 3, 1, 5, cols)
-        m.put(s * 2, 1, 6, cols[0])
-        m.put(s * 1, 1, 3, EYE)
-    return m.boxes()
+    """The item: one crab, drawn as the shore crab patch draws them."""
+    g = Grid(0.008, 1)
+    _little_crab(g, (0.0, 0.0, 0.0), math.pi * 0.5, 1.0, shell=cols, light=[tuple(min(255, int(ch * 1.15)) for ch in cols[0])], belly=belly)
+    v = g.v
+    xs = [k[0] for k in g.c]; zs = [k[2] for k in g.c]; ys = [k[1] for k in g.c]
+    ox = (min(xs) + max(xs) + 1) / 2.0; oz = (min(zs) + max(zs) + 1) / 2.0; oy = min(ys)
+    out = []
+    for (x, y, z), c in sorted(g.c.items()):
+        out.append([round((x - ox) * v, 4), round((y - oy) * v, 4), round((z - oz) * v, 4),
+                    round((x - ox + 1) * v, 4), round((y - oy + 1) * v, 4), round((z - oz + 1) * v, 4)] + list(c))
+    return out
 
 
 def lobster_item(cols, red):

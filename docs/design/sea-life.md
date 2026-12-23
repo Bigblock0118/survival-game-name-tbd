@@ -17,7 +17,7 @@ When a branch changes this system, it updates this file in the same pull request
 - Catching: the fish spear and harpoon as for any fish; hook and gorge lines catch cod and flounder; a net catches herring and flounder; the basket fish trap set in the sea catches edible crab, lobster and flounder (all scaled by the fish stock, which now includes the sea kinds).
 - Butchery: cod gives 3 raw fish, fat, a bone and skins; herring 1 raw fish; flounder 1 raw fish and a skin; an edible crab is cracked into 3 raw crab, a lobster into 2 raw lobster.
   Raw crab and lobster carry the raw shellfish risk (`raw_risk`, `FoodPoisoning`) and roast or boil.
-- Models in `AnimalModels` (`_cod`, `_herring`, `_flounder`, `_crab`, `_lobster`) with coats made by `tools/items/sea_life_art.py`; crabs and the lobster scuttle with the rig's `crab` gait, and their carcasses lie flat (`LIE_FLAT`).
+- Models in `AnimalModels` (`_cod`, `_herring`, `_flounder`, `_crab`, `_lobster`) with coats made by `tools/items/sea_life_art.py`; crabs (oval domed shell with a scalloped front edge, four jointed legs a side fanned forward and back, heavy black-tipped claws; reworked after Kyle's look, 2026-12-23: "work on the crabs more") and the lobster scuttle with the rig's `crab` gait, and their carcasses lie flat (`LIE_FLAT`).
 
 ## Seaweed and shore plants
 
@@ -26,6 +26,12 @@ When a branch changes this system, it updates this file in the same pull request
   - `sea_sand` (sandy bed, up to 2.6 m deep, within 90 m): eelgrass meadows and sea lettuce.
   - `sea_gravel` (gravel bed, 0.9 to 6 m deep, within 200 m): kelp beds and dulse.
 - E gathers them like any patch; they grow back after `regrow_days`.
+- Growth stages, as land plants have them (asked for by Kyle, 2026-12-23: "we should add dif stages to the sea plant life"); months count from early spring (0) as in `PlantGrowth`:
+  - Kelp, dulse and sea lettuce: young, grown, then winter (`dormant`, months 9 to 11): kelp's old blade worn to tatters with a pale new one at its foot, dulse short and pale, sea lettuce a few scraps; a winter stand gives one of its item (`dormant_gives`).
+  - Eelgrass: young, grown, flowering with pale seed spikes (months 3 to 5), then winter, mostly brown, giving 2.
+  - Bladderwrack: young, grown, then fruiting with swollen yellow-olive tips (months 0 to 3, spring to early summer).
+  - A fifth of new patches start young (`young_share` 0.2); a young stand gives nothing yet ("too young").
+  - Shore crabs have one stage.
 - Dulse (dries on the rack), sea lettuce and kelp (dries on the rack) are food with greens; shore crabs give raw crab.
 - Not food (Kyle, 2026-12-23: "lets add unedible plants as well"): eelgrass makes bedding (`eelgrass_bedding`, giving straw bedding) and thatch bundles (`thatch_bundle_eelgrass`) like straw and lines storage pits; bladderwrack and kelp are fertilisers for tilled plots (`data/soil.json`, potassium-rich) and go on the compost.
 - Near models (voxel, `assets/models/voxel_plants.json`) and far sprites come from `tools/items/sea_life_art.py` and `tools/plants/far_sprites.py`; item ground models are in `assets/models/voxel_items_sea.json`.
