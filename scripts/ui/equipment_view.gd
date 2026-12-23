@@ -13,7 +13,8 @@ const LEFT := ["hat", "face", "shirt", "jacket"]
 const RIGHT := ["belt", "pants", "gloves", "shoes"]
 
 var _viewport: SubViewport
-var _body_pick: OptionButton
+var _look_pick: LookPicker
+var _look_button: Button
 var _totals: Label
 var _body := "male"
 var _belt_row: HBoxContainer
@@ -25,8 +26,9 @@ var _drag := false
 
 
 ## new_slot: the inventory panel's slot factory (addr, hint) -> ItemSlot.
-## on_body: called with "male" or "female" when the player picks a body.
-func build(new_slot: Callable, on_body: Callable = Callable()) -> void:
+## on_body: called with "male" or "female" when the player picks a body;
+## on_look: with the look (PlayerLook) when they change skin, hair, beard or eyes.
+func build(new_slot: Callable, on_body: Callable = Callable(), on_look: Callable = Callable()) -> void:
 	add_theme_constant_override("separation", 8)
 	add_child(_slot_column(LEFT, new_slot))
 	var mid := VBoxContainer.new()
@@ -39,14 +41,19 @@ func build(new_slot: Callable, on_body: Callable = Callable()) -> void:
 	view.tooltip_text = "Drag to turn"
 	view.gui_input.connect(_on_view_input)
 	mid.add_child(view)
-	_body_pick = OptionButton.new()
-	_body_pick.add_item("Male body")
-	_body_pick.add_item("Female body")
-	_body_pick.tooltip_text = "How your character looks"
-	_body_pick.focus_mode = Control.FOCUS_NONE
-	if on_body.is_valid():
-		_body_pick.item_selected.connect(func(i: int) -> void: on_body.call(PlayerModel.BODIES[i]))
-	mid.add_child(_body_pick)
+	# How you look (PlayerLook): folded away under a button, so the column
+	# stays short.
+	_look_button = Button.new()
+	_look_button.text = "Change look"
+	_look_button.toggle_mode = true
+	_look_button.tooltip_text = "Body, skin, hair, beard and eyes"
+	_look_button.focus_mode = Control.FOCUS_NONE
+	mid.add_child(_look_button)
+	_look_pick = LookPicker.new().setup(on_body, on_look)
+	_look_pick.visible = false
+	_look_pick.custom_minimum_size = Vector2(190, 0)
+	_look_button.toggled.connect(func(on: bool) -> void: _look_pick.visible = on)
+	mid.add_child(_look_pick)
 	# The worn belt's hang points (Belt): one tool each; X draws them.
 	_belt_row = HBoxContainer.new()
 	_belt_row.add_theme_constant_override("separation", 4)
@@ -106,29 +113,29 @@ func _slot_column(slots: Array, new_slot: Callable) -> VBoxContainer:
 	return col
 
 
-## Redraw the body when what is worn or the body changes (inv: the player's
-## inventory); totals: the clothing totals line under it.
-func refresh(inv: Dictionary, body := "male", totals := "") -> void:
+## Redraw the body when what is worn, the body or the look changes (inv: the
+## player's inventory); totals: the clothing totals line under it; look:
+## PlayerLook.of (the old look when empty).
+func refresh(inv: Dictionary, body := "male", totals := "", look: Dictionary = {}) -> void:
 	_totals.text = totals
 	var n := Belt.hangs(inv).size()
 	_belt_row.visible = n > 0
 	for i in _belt_slots.size():
 		(_belt_slots[i] as Control).visible = i < n
-	var bi := PlayerModel.BODIES.find(body)
-	if bi >= 0 and _body_pick.selected != bi:
-		_body_pick.select(bi)
+	var pl := PlayerLook.of({"body": body, "look": look})
+	_look_pick.show_look(pl)
 	var worn := Inventory.worn_ids(inv)
 	worn["hangs"] = Belt.hung_ids(inv)
 	worn["mats"] = Clothing.worn_materials(inv)
 	worn["map"] = PlayerModel.hip_map_id(inv)
-	var key := str(worn) + body
+	var key := str(worn) + PlayerLook.key(pl)
 	if key == _worn_key:
 		return
 	_worn_key = key
 	_body = body
 	if _model != null:
 		_model.queue_free()
-	_model = PlayerModel.build(worn, Callable(), body)
+	_model = PlayerModel.build(worn, Callable(), body, pl)
 	_turntable.add_child(_model)
 
 
@@ -158,8 +165,13 @@ func belt_slots_shown() -> int:
 	return n
 
 
+## The body's drop-down (in the look pickers).
 func body_pick() -> OptionButton:
-	return _body_pick
+	return _look_pick.pick("body")
+
+
+func look_pick() -> LookPicker:
+	return _look_pick
 
 
 func totals() -> String:

@@ -32,6 +32,8 @@ var host_on := false
 ## "One life only" on New game (OneLife; Block, question 1062).
 var one_life_on := false
 var host_name := "Player"
+## The Character page keeps what is picked in the settings file (tests: false).
+var save_profile := true
 var host_port := NetSession.DEFAULT_PORT
 
 ## Block's title picture (question 751), shown behind the menu when present:
@@ -269,6 +271,8 @@ func show_page(p: String) -> void:
 			_load_page()
 		"join":
 			_join_page()
+		"character":
+			_character_page()
 		"update":
 			_update_page()
 
@@ -284,6 +288,7 @@ func _main_page() -> void:
 	var ld := _button("Load game", func(): show_page("load"))
 	ld.disabled = SaveSlots.list().is_empty()
 	_button("Join a co-op game", func(): show_page("join"))
+	_button("Character", func(): show_page("character")).name = "Character"
 	_button("Options", func(): show_page("options"))
 	if shows_update(GameUpdate.current_mode()):
 		_button(update_button_text(updates.state), func(): show_page("update")).name = "Update"
@@ -519,6 +524,13 @@ func _join_page() -> void:
 		join_game(a, int(port.value), n if n != "" else "Player")
 	_button("Join", go, row).name = "Join"
 	_button("Back", func(): show_page("main"), row)
+
+
+## How you look in a new world or a first join (CharacterPage, PlayerLook).
+func _character_page() -> void:
+	_heading("Your character")
+	_box.add_child(CharacterPage.new().setup(save_profile))
+	_button("Back", func(): show_page("main"), _row())
 
 
 # --- starting the game ----------------------------------------------------------

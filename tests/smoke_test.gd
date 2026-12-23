@@ -522,6 +522,7 @@ func _steps() -> Array:
 		["smoke_review_two", func() -> void: load("res://tests/smoke_review_two.gd").run(self, _find_flat_site(420, 300))],
 		["smoke_review_answers", func() -> void: load("res://tests/smoke_review_answers.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_player_look", func() -> void: load("res://tests/smoke_player_look.gd").run(self)],
+		["smoke_character_look", func() -> void: load("res://tests/smoke_character_look.gd").run(self)],
 		["smoke_hitches", func() -> void: load("res://tests/smoke_hitches.gd").run(self, _find_flat_site(420, 300))],
 		["smoke_gen_fingerprint", func() -> void: load("res://tests/smoke_gen_fingerprint.gd").run(self)],
 	]

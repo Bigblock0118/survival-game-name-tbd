@@ -78,7 +78,8 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var you_col := VBoxContainer.new()
 	you_col.add_child(_caption("Worn (drag clothing onto a slot)"))
 	_you = EquipmentView.new()
-	_you.build(_new_slot, func(b: String) -> void: authority.request_set_body(pid, b))
+	_you.build(_new_slot, func(b: String) -> void: authority.request_set_body(pid, b),
+		func(lk: Dictionary) -> void: authority.request_set_look(pid, lk))
 	you_col.add_child(_you)
 	# Surroundings and goals run across the whole panel under the columns
 	# (Block, after the M6 playtest: the narrow column was hard to read).
@@ -362,7 +363,7 @@ func refresh() -> void:
 	_pouch_title.text = "Belt pouches (%d slots, small items)" % pn
 	_pouch_title.visible = pn > 0
 	_pouch_grid.visible = pn > 0
-	_you.refresh(inv, authority.body_of(pid), EquipmentView.totals_text(authority.vitals(pid), Inventory.worn_stacks(inv)))
+	_you.refresh(inv, authority.body_of(pid), EquipmentView.totals_text(authority.vitals(pid), Inventory.worn_stacks(inv)), authority.look_of(pid))
 	_you.set_wet(WetLook.share(authority.vitals(pid)))
 	refresh_surroundings()
 	var sel := Inventory.selected_addr(inv)

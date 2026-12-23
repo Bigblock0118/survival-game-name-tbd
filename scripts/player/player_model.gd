@@ -33,6 +33,11 @@ extends RefCounted
 ## body: "male" or "female" (Block, Q62). The female body is a little
 ## shorter (FEMALE_SCALE), with narrower shoulders, wider hips, a chest, long
 ## hair, and a fibre bra under everything as well as the loincloth.
+##
+## look (optional, PlayerLook.of; character customization, Block 2026-12-23):
+## skin tone, hair colour and style, beard and eye colour. The SKIN, HAIR and
+## EYES looks are swapped for the player's own wherever a part asks for them;
+## PlayerHair builds the hair and beard. Without it the body keeps the old look.
 
 const HEIGHT := 1.75
 const BODIES := ["male", "female"]
@@ -100,28 +105,34 @@ static func has_model(item_id: String) -> bool:
 
 
 ## The body with everything in `worn` on it.
-static func build(worn: Dictionary, mat: Callable = Callable(), body := "male") -> Node3D:
+static func build(worn: Dictionary, mat: Callable = Callable(), body := "male", look: Dictionary = {}) -> Node3D:
 	if not mat.is_valid():
 		mat = body_material
+	var female := body == "female"
+	var pl := look.duplicate()
+	pl["body"] = body
+	pl = PlayerLook.of({"body": body, "look": pl})
+	# The player's own skin, hair and eyes in place of the base looks.
+	var own := {str(SKIN): PlayerLook.skin_look(pl), str(HAIR): PlayerLook.hair_look(pl), str(EYES): PlayerLook.eye_look(pl)}
 	# One material per look in a model, however many boxes use it.
 	var made := {}
 	var base := mat
-	mat = func(look: Array) -> Material:
-		var key := str(look)
+	mat = func(lk: Array) -> Material:
+		var key := str(lk)
 		if not made.has(key):
-			made[key] = base.call(look)
+			made[key] = base.call(own[key] if own.has(key) else lk)
 		return made[key]
-	var female := body == "female"
 	var root := Node3D.new()
 	root.name = "PlayerModel"
 	root.set_meta("body", "female" if female else "male")
+	root.set_meta("look", PlayerLook.key(pl))
 	var hips := _pivot(root, "hips", Vector3(0, 0.94, 0))
 	if female:
 		# The same rig scaled down about the hips, feet kept on the ground.
 		hips.position.y = 0.94 * FEMALE_SCALE
 		hips.scale = Vector3.ONE * FEMALE_SCALE
 	var torso := _pivot(hips, "torso", Vector3.ZERO)
-	_body(root, hips, torso, mat, female)
+	_body(root, hips, torso, mat, female, pl, str(worn.get("hat", "")) != "")
 	_loincloth(hips, mat, female)
 	if female:
 		_bra(torso, mat, str(worn.get("shirt", "")) == "")
@@ -253,6 +264,19 @@ static func _textures() -> Texture2DArray:
 
 # --- body -----------------------------------------------------------------------
 
+## The box helpers below for the body's parts built in other files (PlayerHair).
+static func pivot(parent: Node3D, n: String, at: Vector3) -> Node3D:
+	return _pivot(parent, n, at)
+
+
+static func box(parent: Node3D, at: Vector3, sz: Vector3, m: Material) -> MeshInstance3D:
+	return _box(parent, at, sz, m)
+
+
+static func merged(parent: Node3D, n: String, boxes: Array, m: Material) -> MeshInstance3D:
+	return _merged(parent, n, boxes, m)
+
+
 static func _pivot(parent: Node3D, n: String, at: Vector3) -> Node3D:
 	var p := Node3D.new()
 	p.name = n
@@ -365,7 +389,8 @@ const HEAD := Vector3(0.27, 0.28, 0.27)
 const HEAD_Y := 0.21
 
 
-static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable, female := false) -> void:
+static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable, female := false,
+		look: Dictionary = {}, hatted := false) -> void:
 	var skin: Material = mat.call(SKIN)
 	var d := _dims(female)
 	# Pelvis and chest (hips pivot at 0.94 m).
@@ -387,27 +412,9 @@ static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable, fema
 	for sx: float in [-1.0, 1.0]:
 		_box(neck, Vector3(sx * 0.06, hy + 0.025, hf + 0.002), Vector3(0.032, 0.032, 0.006), eye)
 		_box(neck, Vector3(sx * (HEAD.x * 0.5 + 0.012), hy - 0.005, 0.0), Vector3(0.024, 0.065, 0.045), skin)   # ears
-	# Hair: a cap over the crown, down the back, a lock before each ear and
-	# a short fringe over the brow.
-	var hair: Material = mat.call(HAIR)
-	var top := hy + HEAD.y * 0.5
-	var hb: Array = []
-	hb.append([Vector3(0, top + 0.012, 0.0), Vector3(HEAD.x + 0.02, 0.05, HEAD.z + 0.02)])
-	hb.append([Vector3(0, hy + 0.01, -HEAD.z * 0.5 - 0.0), Vector3(HEAD.x + 0.02, HEAD.y * 0.82, 0.04)])
-	hb.append([Vector3(0, top - 0.025, hf - 0.005), Vector3(HEAD.x + 0.02, 0.035, 0.03)])
-	for sx: float in [-1.0, 1.0]:
-		hb.append([Vector3(sx * (HEAD.x * 0.5 + 0.006), hy + 0.05, -0.05), Vector3(0.022, HEAD.y * 0.6, 0.18)])
-		hb.append([Vector3(sx * (HEAD.x * 0.5 + 0.006), hy + 0.035, 0.065), Vector3(0.022, 0.13, 0.04)])   # lock before the ear
-		hb.append([Vector3(sx * 0.1, top - 0.05, hf - 0.005), Vector3(0.06, 0.03, 0.03)])   # uneven fringe
-	_merged(neck, "hair", hb, hair)
-	if female:
-		# Long hair: falls behind the neck to between the shoulder blades.
-		var long := _pivot(neck, "long_hair", Vector3.ZERO)
-		var lb: Array = []
-		lb.append([Vector3(0, hy - 0.2, -0.15), Vector3(0.26, 0.34, 0.05)])
-		for sx: float in [-1.0, 1.0]:
-			lb.append([Vector3(sx * (HEAD.x * 0.5 + 0.008), hy - 0.06, -0.03), Vector3(0.024, 0.2, 0.16)])
-		_merged(long, "long", lb, hair)
+	# Hair and beard by the player's look (PlayerHair).
+	PlayerHair.build(neck, mat.call(HAIR), mat.call(CORD), str(look.get("style", "long" if female else "short")),
+		str(look.get("beard", "none")), hy, HEAD, hatted)
 	# Arms: shoulder pivots, elbows below.
 	for side in [["l", 1.0], ["r", -1.0]]:
 		var sx: float = side[1]

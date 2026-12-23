@@ -209,6 +209,18 @@ func request_set_body(pid: int, body: String) -> Dictionary:
 	return {"ok": true, "action": "body"}
 
 
+## The player's look: skin, hair, beard, eyes and the body (PlayerLook.of;
+## character customization, Block 2026-12-23).
+func look_of(pid: int) -> Dictionary:
+	return PlayerLook.of(players.get(pid, {}))
+
+
+## Choose skin tone, hair, beard and eyes (PlayerLook), seen on the
+## equipment screen, in your first-person hands and by others in co-op.
+func request_set_look(pid: int, look: Dictionary) -> Dictionary:
+	return PlayerLook.request(self, pid, look)
+
+
 func can_sprint_load(pid: int) -> bool:
 	return carry_kg(pid) <= float(GameData.carry_cfg()["no_sprint_above_kg"])
 

@@ -143,6 +143,8 @@ func _start_world() -> void:
 	WorldStart.panels(self)
 	_start_net(launch)
 	var loaded := _open_launched_world(launch)
+	if launch["mode"] != "join":
+		PlayerLook.apply_profile(authority, local_pid)   # the start screen's look, for a player who never chose one here
 	_resume_one_life(launch)
 	apply_graphics()
 	if not loaded:
@@ -307,6 +309,7 @@ func _on_net_joined(pid: int) -> void:
 	player.position = authority.players[pid]["pos"]
 	player.velocity = Vector3.ZERO
 	player.input_enabled = true
+	PlayerLook.apply_profile(authority, pid)   # the start screen's look, the first time in this world
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
 	# The first frames make the land around where the host has us, which can
 	# take seconds: they still belong to the loading screen.
