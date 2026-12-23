@@ -112,6 +112,9 @@ static func of(p: Dictionary) -> Dictionary:
 	var look := sanitize(p.get("look", {}))
 	var body := str(p.get("body", "male"))
 	look["body"] = body if body in PlayerModel.BODIES else "male"
+	# The class (Classes), drawn as its face paint (PlayerFace): the player's,
+	# or one given with the look (the creator's preview, PlayerModel.build).
+	look["class"] = Classes.sanitize(p.get("class", (p.get("look", {}) as Dictionary).get("class", Classes.DEFAULT)))
 	if str(look["style"]) == "":
 		look["style"] = "long" if look["body"] == "female" else "short"
 	return look
@@ -149,8 +152,8 @@ static func eye_look(look: Dictionary) -> Array:
 
 ## A key that changes when anything drawn changes (remote players, the You view).
 static func key(look: Dictionary) -> String:
-	return "%s|%d|%d|%s|%s|%d|%d|%s" % [look.get("body", ""), int(look.get("skin", 0)), int(look.get("hair", 0)),
-		look.get("style", ""), look.get("beard", ""), int(look.get("eyes", 0)), int(look.get("height", 2)), look.get("build", "")]
+	return "%s|%d|%d|%s|%s|%d|%d|%s|%s" % [look.get("body", ""), int(look.get("skin", 0)), int(look.get("hair", 0)),
+		look.get("style", ""), look.get("beard", ""), int(look.get("eyes", 0)), int(look.get("height", 2)), look.get("build", ""), look.get("class", "")]
 
 
 ## Whether player dict p has chosen its look in this world (then it's locked).
@@ -174,6 +177,7 @@ static func request(a: GameAuthority, pid: int, look: Dictionary) -> Dictionary:
 	var body := str(look.get("body", p.get("body", "male")))
 	p["body"] = body if body in PlayerModel.BODIES else "male"
 	p["look"] = sanitize(look)
+	Classes.choose(a, pid, str(look.get("class", Classes.DEFAULT)))   # the class comes with the look (Block, 2026-12-23)
 	a.inventory_changed.emit(pid)
 	return {"ok": true, "action": "look"}
 
@@ -188,6 +192,7 @@ static func _values() -> Dictionary:
 			d["body"] = str(cf.get_value(SECTION, "body", "male"))
 			var l = cf.get_value(SECTION, "look", {})
 			d["look"] = sanitize(l if l is Dictionary else {})
+			d["look"]["class"] = Classes.sanitize((l as Dictionary).get("class", Classes.DEFAULT) if l is Dictionary else Classes.DEFAULT)
 		if not str(d["body"]) in PlayerModel.BODIES:
 			d["body"] = "male"
 		Engine.set_meta(META, d)
@@ -208,6 +213,7 @@ static func set_profile(body: String, look: Dictionary, persist := true) -> void
 	var v := _values()
 	v["body"] = body if body in PlayerModel.BODIES else "male"
 	v["look"] = sanitize(look)
+	v["look"]["class"] = Classes.sanitize(look.get("class", Classes.DEFAULT))   # the last class chosen too
 	if persist:
 		var cf := ConfigFile.new()
 		cf.load(Units.SETTINGS_PATH)

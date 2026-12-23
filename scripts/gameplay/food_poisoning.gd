@@ -28,6 +28,7 @@ static func courses(v: Dictionary) -> Array:
 ## and is already running.
 static func start(v: Dictionary, kind: String, dose: float, from := "") -> bool:
 	var kc := kind_cfg(kind)
+	dose *= float(v.get("class_poison", 1.0))   # a forager knows what to leave (Classes)
 	if kc.is_empty() or dose <= 0.0:
 		return false
 	var list: Array = v.get("ill", [])

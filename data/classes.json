@@ -1,0 +1,14 @@
+{
+	"_note": "Classes chosen on the character creator (asked for by Block, 2026-12-23; list approved by Block, 2026-12-23). skills: kinds of work (Skills, data/recipes.json skill names) that start head_start_xp up. traits: multipliers, read by Classes.mult(a, pid, key) where each system asks; 1 = no change. shirt: the class's starting tunic (an item with starting.class), worn instead of the rough fibre tunic. paint: the face paint drawn by PlayerFace (PlayerFace.PAINTS). Order is the creator's.",
+	"head_start_xp": 100,
+	"order": ["wanderer", "hunter", "forager", "toolmaker", "firekeeper", "herder", "potter"],
+	"classes": {
+		"wanderer": {"name": "Wanderer", "blurb": "No trade of your own: nothing comes easier, and nothing comes harder.", "skills": [], "traits": {}, "shirt": "rough_fibre_tunic", "paint": "ash"},
+		"hunter": {"name": "Hunter", "blurb": "You know how game moves and how to dress a hide.", "skills": ["scrape", "carve"], "traits": {"throw_hit": 1.1, "notice": 0.9, "hunger": 1.1}, "shirt": "hunter_vest", "paint": "hunter"},
+		"forager": {"name": "Forager", "blurb": "You know the plants, what to pick and what to leave.", "skills": ["weave", "spin"], "traits": {"forage": 1.15, "poison": 0.85, "throw_hit": 0.9}, "shirt": "forager_tunic", "paint": "forager"},
+		"toolmaker": {"name": "Toolmaker", "blurb": "You have shaped stone and wood since you were small.", "skills": ["knap", "carve"], "traits": {"tool_wear": 0.9, "carry": 0.9}, "shirt": "toolmaker_tunic", "paint": "toolmaker"},
+		"firekeeper": {"name": "Firekeeper", "blurb": "You were the one who kept the camp's fire alive.", "skills": ["chop", "drive"], "traits": {"drill": 0.85, "fire_warmth": 1.15, "thirst": 1.1}, "shirt": "firekeeper_tunic", "paint": "firekeeper"},
+		"herder": {"name": "Herder", "blurb": "You grew up among goats and sheep, and the beasts know it.", "skills": ["spin", "scrape"], "traits": {"herd_notice": 0.85, "drill": 1.1}, "shirt": "herder_vest", "paint": "herder"},
+		"potter": {"name": "Potter", "blurb": "Your hands know clay: how wet, how thin, how slowly to fire it.", "skills": ["pottery", ""], "traits": {"firing_crack": 0.85, "melee": 0.9}, "shirt": "potter_tunic", "paint": "potter"}
+	}
+}

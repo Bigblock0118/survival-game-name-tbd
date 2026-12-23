@@ -18,6 +18,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Butchery`
 - `Cellars`
 - `Charcoal`
+- `Classes` (classes chosen with the look: the head start, the class tunic and paint, the traits other systems read through `Classes.mult`)
 - `Climate`
 - `Clothing`
 - `Coiling`

@@ -15,16 +15,31 @@ const SWATCH := Vector2(28, 28)
 
 var _on_body: Callable
 var _on_look: Callable
-var _sel := {"body": 0, "height": 2, "build": 1, "skin": 2, "hair": 2, "style": 0, "beard": 0, "eyes": 0}
+var _sel := {"class": 0, "body": 0, "height": 2, "build": 1, "skin": 2, "hair": 2, "style": 0, "beard": 0, "eyes": 0}
 var _buttons := {}   # part -> Array of Buttons (not height)
 var _names := {}     # part -> Label with the chosen one's name
 var _height_label: Label
+var _class_text: Label
 
 
 func setup(on_body: Callable = Callable(), on_look: Callable = Callable()) -> LookPicker:
 	_on_body = on_body
 	_on_look = on_look
 	add_theme_constant_override("separation", 6)
+	# The class (Classes; Block, 2026-12-23): a trade with a head start in two
+	# kinds of work, small strengths and a small weakness, and its own tunic
+	# and face paint. What it does is spelled out under the buttons.
+	_section("Class (your trade)")
+	var names: Array = []
+	for id in Classes.ids():
+		names.append(Classes.name_of(str(id)))
+	_words("class", "Class", names)
+	_class_text = Label.new()
+	_class_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_class_text.custom_minimum_size = Vector2(LABEL_W + 480, 0)
+	_class_text.add_theme_font_size_override("font_size", 13)
+	_class_text.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	add_child(_class_text)
 	_section("Figure")
 	_words("body", "Body", ["Male", "Female"])
 	_height_row()
@@ -158,6 +173,7 @@ func choose(part: String, i: int) -> void:
 
 ## Show look (PlayerLook.of form, with "body") without calling back.
 func show_look(lk: Dictionary) -> void:
+	_sel["class"] = maxi(0, Classes.ids().find(Classes.sanitize(lk.get("class", Classes.DEFAULT))))
 	_sel["body"] = maxi(0, PlayerModel.BODIES.find(str(lk.get("body", "male"))))
 	_sel["height"] = int(lk.get("height", 2))
 	_sel["build"] = maxi(0, PlayerLook.BUILDS.find(str(lk.get("build", "average"))))
@@ -177,6 +193,9 @@ func _refresh() -> void:
 	var table := {"skin": PlayerLook.SKIN_TONES, "hair": PlayerLook.HAIR_COLOURS, "eyes": PlayerLook.EYE_COLOURS}
 	for part in _names:
 		(_names[part] as Label).text = str((table[part] as Array)[int(_sel[part])][0])
+	if _class_text != null:
+		var id := str(Classes.ids()[int(_sel["class"])])
+		_class_text.text = "%s\n%s" % [str(Classes.spec(id).get("blurb", "")), "\n".join(Classes.lines(id))]
 	if _height_label != null:
 		var tall := PlayerModel.HEIGHT * PlayerLook.height_scale(look()) * (PlayerModel.FEMALE_SCALE if body() == "female" else 1.0)
 		_height_label.text = "%s, %s" % [PlayerLook.HEIGHTS[int(_sel["height"])][0], Units.length(tall, 2)]
@@ -184,12 +203,14 @@ func _refresh() -> void:
 
 ## The look shown (PlayerLook.sanitize form, without the body).
 func look() -> Dictionary:
-	return PlayerLook.sanitize({
+	var out := PlayerLook.sanitize({
 		"skin": _sel["skin"], "hair": _sel["hair"], "eyes": _sel["eyes"], "height": _sel["height"],
 		"style": PlayerLook.STYLES[int(_sel["style"])],
 		"beard": PlayerLook.BEARDS[int(_sel["beard"])],
 		"build": PlayerLook.BUILDS[int(_sel["build"])],
 	})
+	out["class"] = str(Classes.ids()[int(_sel["class"])])
+	return out
 
 
 func body() -> String:

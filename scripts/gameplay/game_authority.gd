@@ -86,7 +86,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	entities = e
 	clock = c
 	world.log_edits = true
-	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid)
+	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid) * Classes.mult(self, pid, "fire_warmth")
 	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
 	world.on_filled = func(cc: Vector2i) -> void: Trails.restamp(self, cc)
 	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
@@ -157,7 +157,7 @@ func heavy_kg() -> float:
 ## Movement speed multiplier from carried weight (1 = unhindered).
 func load_speed_factor(pid: int) -> float:
 	var c := GameData.carry_cfg()
-	var w := carry_kg(pid)
+	var w := carry_kg(pid) / Classes.mult(self, pid, "carry")   # the class (Classes)
 	var lo := float(c["comfortable_kg"])
 	var hi := float(c["heavy_kg"])
 	if w <= lo:
@@ -528,7 +528,7 @@ func _wear_held(pid: int, tool_id: String, m: int, res: Dictionary) -> void:
 	var st = Inventory.held(inv)
 	if st == null or st["item"] != tool_id:
 		return
-	if Durability.wear(st, Durability.wear_cost(tool_id, m)):
+	if Durability.wear(st, Durability.wear_cost(tool_id, m) * Classes.mult(self, pid, "tool_wear")):
 		var left := Salvage.broken_tool(self, st)
 		inv["hotbar"][Inventory.selected(inv)] = null if left.is_empty() else left
 		res["broke"] = tool_id

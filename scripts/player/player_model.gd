@@ -91,7 +91,7 @@ const GRASS_COIL := ["detail.fibre", Color(0.66, 0.6, 0.38), Color(0.84, 0.76, 0
 const MODELS := {
 	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame", "withy_pack_basket", "cloth_sack"],
 	"belt": ["belt", "cord_belt", "leather_belt"],
-	"shirt": ["rough_fibre_tunic", "leather_tunic", "cloth_tunic"],
+	"shirt": ["rough_fibre_tunic", "leather_tunic", "cloth_tunic", "hunter_vest", "forager_tunic", "toolmaker_tunic", "firekeeper_tunic", "herder_vest", "potter_tunic"],
 	"pants": ["rough_fibre_leggings", "leather_leggings", "cloth_leggings"],
 	"jacket": ["fur_cloak", "grass_rain_cape", "bark_rain_cape", "cloth_cloak"],
 	"shoes": ["rough_fibre_wraps", "foot_wraps", "moccasins"],
@@ -162,6 +162,8 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male", 
 					_leather_tunic(hips, torso, mat, female, leather_look(str(mats.get(slot, ""))))
 				elif id == "cloth_tunic":
 					_cloth_tunic(hips, torso, mat, female, cloth_look(str(mats.get(slot, ""))))
+				elif ClassClothes.SHIRTS.has(id):
+					ClassClothes.build(id, hips, torso, mat, female)   # a class's starting tunic (Classes)
 			"pants":
 				if id == "rough_fibre_leggings":
 					_fibre_leggings(hips, mat)
@@ -276,6 +278,15 @@ static func _textures() -> Texture2DArray:
 ## The box helpers below for the body's parts built in other files (PlayerHair).
 static func pivot(parent: Node3D, n: String, at: Vector3) -> Node3D:
 	return _pivot(parent, n, at)
+
+
+## _tunic and _dims for the helpers that draw garments (ClassClothes).
+static func tunic(hips: Node3D, torso: Node3D, cloth: Material, edge: Material, female: bool, long_sleeves: bool) -> Node3D:
+	return _tunic(hips, torso, cloth, edge, female, long_sleeves)
+
+
+static func dims(female: bool) -> Dictionary:
+	return _dims(female)
 
 
 static func box(parent: Node3D, at: Vector3, sz: Vector3, m: Material) -> MeshInstance3D:
@@ -419,6 +430,7 @@ static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable, fema
 	_box(neck, Vector3(0, hy - 0.025, hf + 0.02), Vector3(0.045, 0.065, 0.04), skin)   # nose
 	# Eyes (white, iris, pupil) and brows: PlayerFace.
 	PlayerFace.build(neck, mat, mat.call(EYES), mat.call(HAIR), hy, hf)
+	PlayerFace.build_paint(neck, mat, str(Classes.spec(Classes.sanitize(look.get("class", Classes.DEFAULT))).get("paint", "")), hy, hf)
 	for sx: float in [-1.0, 1.0]:
 		_box(neck, Vector3(sx * (HEAD.x * 0.5 + 0.012), hy - 0.005, 0.0), Vector3(0.024, 0.065, 0.045), skin)   # ears
 	# Hair and beard by the player's look (PlayerHair).

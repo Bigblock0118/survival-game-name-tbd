@@ -390,6 +390,21 @@
 					]
 				},
 				{
+					"id": "class",
+					"title": "Your trade (class)",
+					"text": [
+						"The character creator asks for a [b]class[/b], your trade, beside your look. It is chosen once for the world, with the look. No trade locks anything: every one can make every tool and live on its own.",
+						"A trade starts two kinds of work about a third of the way up their {entry:skill|skill}, makes a thing or two a little easier and one thing a little harder, and dresses you in its own rough tunic and face paint. The tunic is no warmer than the rough fibre tunic, and you keep it when you die.",
+						"[b]Wanderer:[/b] no head start, no strengths and no weaknesses.",
+						"[b]Hunter:[/b] hide work and carving. Throws and shots hit more often and animals notice you later; you get hungry faster.",
+						"[b]Forager:[/b] weaving and spinning. Picking plants gives more and food poisoning is milder; throws and shots hit less often.",
+						"[b]Toolmaker:[/b] knapping and carving. Tools wear more slowly; a load slows you sooner.",
+						"[b]Firekeeper:[/b] hewing and splitting. A fire drill needs fewer strokes and a fire warms you more; you get thirsty faster.",
+						"[b]Herder:[/b] spinning and hide work. Goats, sheep and other herd animals take fright later; a fire drill needs more strokes.",
+						"[b]Potter:[/b] pottery and assembly. Fewer pots crack in the firing; melee hits do less damage."
+					]
+				},
+				{
 					"id": "quality",
 					"title": "How quality works",
 					"text": [
@@ -1456,6 +1471,12 @@
 		"gosling": "Grey geese lead their goslings along the shore: press E on one to grab it.",
 		"beeswax": "Eat a honeycomb and the wax is left over. Stir it into warm resin for pitch instead of wood ash.",
 		"rough_fibre_tunic": "You start in it. Coarse plant fibre that can't be made: anything you make to wear is better. Tab shows what you wear.",
+		"hunter_vest": "A Hunter starts in it: a rough hide tunic with a fur collar. It can't be made, and it is no warmer than the rough fibre tunic.",
+		"forager_tunic": "A Forager starts in it: a bast tunic under a grass cape. It can't be made, and it is no warmer than the rough fibre tunic.",
+		"toolmaker_tunic": "A Toolmaker starts in it: a fibre tunic with a leather apron. It can't be made, and it is no warmer than the rough fibre tunic.",
+		"firekeeper_tunic": "A Firekeeper starts in it: a soot-dark tunic with a hide mantle. It can't be made, and it is no warmer than the rough fibre tunic.",
+		"herder_vest": "A Herder starts in it: a fibre tunic with an open fleece vest. It can't be made, and it is no warmer than the rough fibre tunic.",
+		"potter_tunic": "A Potter starts in it: a clay-stained tunic and apron. It can't be made, and it is no warmer than the rough fibre tunic.",
 		"rough_fibre_leggings": "You start in them. Coarse plant fibre that can't be made: anything you make to wear is better. Tab shows what you wear.",
 		"rough_fibre_wraps": "You start in them. Coarse plant fibre that can't be made: anything you make to wear is better. Tab shows what you wear.",
 		"leaf_litter": "Dry leaves on the ground under oaks and birches (within {m:4} of the trunk). Press E on the ground to gather an armful; that spot builds up again over about 3 game days. Right-click to lay it as a bed {m:2} long, away from you: sleeping on it needs no extra warmth.",

@@ -82,7 +82,7 @@ func setup(a: GameAuthority, p_id: int, save_profile := true, done: Callable = C
 	title.add_theme_font_size_override("font_size", 20)
 	col.add_child(title)
 	var note := Label.new()
-	note.text = "Choose how you look in this world. Click a choice to see it on the left. Once you press Start, your look stays for the rest of this world."
+	note.text = "Choose your class and how you look in this world. Click a choice to see it on the left. Once you press Start, both stay for the rest of this world."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(560, 0)
 	note.add_theme_font_size_override("font_size", 13)
@@ -171,7 +171,8 @@ func randomize_look(seed_n: int) -> void:
 	var lk := {"body": body, "skin": rng.randi() % PlayerLook.SKIN_TONES.size(), "hair": rng.randi() % PlayerLook.HAIR_COLOURS.size(),
 		"eyes": rng.randi() % PlayerLook.EYE_COLOURS.size(), "height": rng.randi() % PlayerLook.HEIGHTS.size(),
 		"build": PlayerLook.BUILDS[rng.randi() % PlayerLook.BUILDS.size()], "style": PlayerLook.STYLES[rng.randi() % PlayerLook.STYLES.size()],
-		"beard": "none" if body == "female" or rng.randf() < 0.4 else PlayerLook.BEARDS[1 + rng.randi() % 2]}
+		"beard": "none" if body == "female" or rng.randf() < 0.4 else PlayerLook.BEARDS[1 + rng.randi() % (PlayerLook.BEARDS.size() - 1)],
+		"class": _picker.look()["class"]}   # the trade is a choice of play, not of looks: kept
 	_picker.show_look(lk)
 	_redraw()
 
@@ -193,6 +194,7 @@ func _redraw() -> void:
 	if _model != null:
 		_model.queue_free()
 	var worn := Inventory.worn_ids(Inventory.create())
+	worn["shirt"] = str(Classes.spec(str(_picker.look()["class"])).get("shirt", worn.get("shirt", "")))   # the class's own tunic
 	_model = PlayerModel.build(worn, Callable(), _picker.body(), _picker.look())
 	_turntable.add_child(_model)
 
