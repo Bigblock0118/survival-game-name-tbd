@@ -180,6 +180,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 
 ### Not yet in a milestone
 
+- [Trailer capture tool: scripted camera shots for trailers and clips (Block, 2026-12-23)](docs/roadmap/trailer-capture.md)
 - [More biomes: brainstorm, granite moor with tin designed first (asked for by Block, 2026-12-23; question 2500)](docs/roadmap/biomes.md)
 - [Kyle's work in flight: sea, biomes, water, co-op fixes, with their pull requests (asked for by Kyle, 2026-12-23)](docs/roadmap/kyle-work-in-flight.md)
 - [Feature expansion direction and proposed priorities (Block, 2026-12-22)](docs/roadmap/feature-expansion.md)
