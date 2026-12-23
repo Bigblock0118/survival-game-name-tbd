@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bd4upcdkti60q"
+path="res://.godot/imported/heather_bed.png-03e722db4bf28beec76124714a23da8f.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/heather_bed.png"
+dest_files=["res://.godot/imported/heather_bed.png-03e722db4bf28beec76124714a23da8f.image"]
+
+[params]
+

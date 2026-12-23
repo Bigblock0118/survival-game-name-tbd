@@ -695,6 +695,7 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 		if bas["sea"]:
 			(bas["chans"][ri] as Dictionary)["mouth"] = true
 		_add_streams(gen, bas, ri, 2 + int(WorldGenerator.hash3(b.x * 7 + i, SALT + 13, b.y, s) * 2.0))
+	_add_dome_streams(gen, bas)
 	_add_fords(bas)
 
 
@@ -763,6 +764,7 @@ static func _layout_start(gen: WorldGenerator, bas: Dictionary) -> void:
 		var lev := _levels(gen, pts, tl[at], bas, RIVER_RISE)
 		var ri := _add(bas, RIVER, key, pts, lev, 4.0, 22.0, 2.5, tails[side], at)
 		_add_streams(gen, bas, ri, 3)
+	_add_dome_streams(gen, bas)
 	_add_fords(bas)
 
 
@@ -827,15 +829,32 @@ static func _keep_in(pts: PackedVector2Array, b: Vector2i, s: int) -> PackedVect
 ## upstream (natural ledges at the edge of the hills); the water drops
 ## `fall` blocks at once there (`_add` lists it in "falls").
 static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, bas: Dictionary, rise: float,
-		fall := 0) -> PackedInt32Array:
+		fall := 0, dome := PackedFloat32Array()) -> PackedInt32Array:
 	var s := gen.seed
 	var n := gen._net_noises()
+	var dstrata: FastNoiseLite = null if dome.is_empty() else Geology.noises(s)[0]
 	var rel: float = bas["rel"]
 	var ll: int = bas["ll"]
 	var k := pts.size()
 	var lev := PackedInt32Array()
 	lev.resize(k)
 	lev[k - 1] = mouth
+	# A dome's stream crosses rolling ground instead of running straight down
+	# a slope, so its water at a point may stand no higher than the lowest
+	# ground at any point upstream of it (`cap`): the lowest of the ground on
+	# the line and DOME_BANK metres to each side, with the dome's own rise
+	# (which base_height doesn't know) less the depth of a peat hollow. Where
+	# a rise lies below a hollow the stream cuts a gully through it.
+	var cap := PackedFloat32Array()
+	if dstrata != null:
+		cap.resize(k)
+		var low := INF
+		for i in k:
+			for sd in [Vector2i.ZERO] + SIDES4:
+				var q: Vector2 = pts[i] + Vector2(sd) * DOME_BANK
+				low = minf(low, WorldGenerator.base_height(q.x, q.y, n["large"], n["detail"], n["hills"], n["ridge"], tilt_at(q.x, q.y, s))
+					+ WorldGenerator.moor_lift(dome, q.x, q.y, dstrata, n["hills"], n["ridge"]) - WorldGenerator.MOOR_PEAT_DIP)
+			cap[i] = low
 	var run := 0.0
 	for i in range(k - 2, -1, -1):
 		var p := pts[i]
@@ -846,9 +865,11 @@ static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, ba
 		if target > lv:
 			lv = target
 			run = 0.0
-		elif run >= rise and WorldGenerator.base_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], t) - 3.0 > lv:
-			lv += 1
-			run = 0.0
+		elif run >= rise:
+			var gh := cap[i] if dstrata != null else WorldGenerator.base_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], t)
+			if gh - 3.0 > lv:
+				lv += 1
+				run = 0.0
 		if fall > 0 and i >= FALL_RUN and i < k - 1 - k / 5 and i > k / 5 and lv == lev[i + 1] \
 				and _banks_above(pts, i, lv + fall + 2, s, n):
 			lv += fall
@@ -965,6 +986,101 @@ static func _clear(bas: Dictionary, p: Vector2, ri: int, own: float, s: int) -> 
 	for ch in bas.get("avoid", []):   # other basins' outflows running in here
 		if ((ch as Dictionary)["rect"] as Rect2).grow(60.0).has_point(p) and dist_to(ch, p) < 60.0:
 			return false
+	return true
+
+
+## A stream of its own for each granite dome in this basin (Kyle, question
+## 3334 (a), 2026-12-23): it rises on the dome's high ground, by the wettest
+## hollow on the side it runs off, and runs down to the nearest river or
+## stream of the basin, so every moor has water crossing its tin veins
+## (Panning.tin_richness). None where a channel already runs through the
+## dome's middle, or no clear way to one is found.
+const DOME_STREAM_KIND := 5       # its `_key` kind
+const DOME_STREAM_MIN := 70.0     # no stream shorter than this
+const DOME_STREAM_MAX := 1100.0   # nor longer
+const DOME_BANK := 16.0           # its water level goes by the lowest ground this far to each side
+static func _add_dome_streams(gen: WorldGenerator, bas: Dictionary) -> void:
+	var s := gen.seed
+	var b: Vector2i = bas["b"]
+	var domes := Geology.domes(s)
+	for di in range(0, domes.size(), 3):
+		var c := Vector2(domes[di], domes[di + 1])
+		var o := owner_at(c.x, c.y, s)
+		if Vector2i(int(o.x), int(o.y)) != b:
+			continue
+		var dome := domes.slice(di, di + 3)
+		var chans: Array = bas["chans"]
+		# The nearest point of each channel, nearest channel first.
+		var cands: Array = []
+		for ci in chans.size():
+			var ch: Dictionary = chans[ci]
+			if ch.has("outflow"):
+				continue
+			var cp: PackedVector2Array = ch["pts"]
+			var bi := -1
+			var bd := INF
+			for i in range(2, cp.size() - 2):
+				var d := c.distance_squared_to(cp[i])
+				if d < bd:
+					bd = d
+					bi = i
+			if bi >= 0:
+				cands.append([sqrt(bd), ci, bi])
+		cands.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+		var strata: FastNoiseLite = Geology.noises(s)[0]
+		for cand in cands:
+			var ci: int = cand[1]
+			var vi: int = cand[2]
+			var ch: Dictionary = chans[ci]
+			var mouth: Vector2 = (ch["pts"] as PackedVector2Array)[vi]
+			# The spring: the wettest of a fan of spots on the side the
+			# stream runs off, between a quarter and half way out.
+			var out_dir := (mouth - c).normalized()
+			var src := c + out_dir * dome[2] * 0.35
+			var wettest := -INF
+			for k in 15:
+				var ang := out_dir.angle() + (float(k % 5) - 2.0) * 0.4
+				var q := c + Vector2(cos(ang), sin(ang)) * dome[2] * (0.25 + 0.12 * float(k / 5))
+				var wet := strata.get_noise_2d(q.x * 1.1 + 7300.0, q.y * 1.1)
+				if wet > wettest:
+					wettest = wet
+					src = q
+			var length := src.distance_to(mouth)
+			if float(cand[0]) < dome[2] * 0.3 or length < DOME_STREAM_MIN:
+				break   # water already runs through the dome's middle
+			if length > DOME_STREAM_MAX:
+				break   # the rest are farther still
+			var key := _key(b, di / 3, DOME_STREAM_KIND)
+			var pts := _keep_in(_path(gen, [src, mouth], minf(14.0, length * 0.05), key), b, s)
+			if not _dome_stream_clear(bas, pts, ci):
+				continue
+			var lev := _levels(gen, pts, (ch["lev"] as PackedInt32Array)[vi], bas, STREAM_RISE, 0, dome)
+			var parent := ci if int(ch["kind"]) == RIVER else -1
+			var at := _add(bas, STREAM, key, pts, lev, WorldGenerator.STREAM_HALF_WIDTH, WorldGenerator.VALLEY_HALF_WIDTH, 2.0, parent, vi if parent >= 0 else -1)
+			(chans[at] as Dictionary)["dome"] = di / 3
+			break
+
+
+## Is a dome stream's course clear: off the first map and the lake, and off
+## every channel but the one it joins (`join`), which it meets only at its end?
+static func _dome_stream_clear(bas: Dictionary, pts: PackedVector2Array, join: int) -> bool:
+	var lk: Vector4 = bas["lake"]
+	var chans: Array = bas["chans"]
+	for i in range(0, pts.size(), 2):
+		var p := pts[i]
+		if in_first(p, FIRST_MARGIN) or Vector2(lk.x, lk.y).distance_to(p) < lk.z * 1.25 + 20.0:
+			return false
+		var near_end := i >= pts.size() - 6
+		for ci in chans.size():
+			if ci == join and near_end:
+				continue
+			var need := 30.0 if ci == join else 45.0
+			var ch: Dictionary = chans[ci]
+			if (ch["rect"] as Rect2).grow(need).has_point(p) and dist_to(ch, p) < need:
+				return false
+		for ch in bas.get("avoid", []):
+			if ((ch as Dictionary)["rect"] as Rect2).grow(60.0).has_point(p) and dist_to(ch, p) < 60.0:
+				return false
 	return true
 
 

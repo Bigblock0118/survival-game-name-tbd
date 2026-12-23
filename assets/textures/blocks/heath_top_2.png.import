@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cgmr4j8gqq3df"
+path="res://.godot/imported/heath_top_2.png-bc49a290716cfa2a17209b866477a3df.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/heath_top_2.png"
+dest_files=["res://.godot/imported/heath_top_2.png-bc49a290716cfa2a17209b866477a3df.image"]
+
+[params]
+

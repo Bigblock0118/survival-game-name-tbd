@@ -727,6 +727,24 @@ func _debug_action(what: String) -> void:
 			player.flying = not player.flying
 			player.velocity = Vector3.ZERO
 			hud.message("Flying: %s" % ("on (Space up, Ctrl down)" if player.flying else "off"))
+		"to_moor":
+			# For testing the moor (pull request 535): above the middle of the
+			# nearest granite dome, flying, since its land may not be made yet.
+			var domes := Geology.domes(world.world_seed)
+			var here := Vector2(player.position.x, player.position.z)
+			var best := Vector2.INF
+			for i in range(0, domes.size(), 3):
+				var c := Vector2(domes[i], domes[i + 1])
+				if here.distance_to(c) < here.distance_to(best):
+					best = c
+			if best == Vector2.INF:
+				hud.message("This world has no granite moor.")
+			else:
+				player.flying = true
+				player.position = Vector3(best.x, 110.0, best.y)
+				player.velocity = Vector3.ZERO
+				authority.update_player_position(local_pid, player.position)
+				hud.message("Above the granite moor, flying (V to land once the ground shows). Its streams carry tin.", 8.0)
 		"to_spawn":
 			player.position = _spawn_point
 			player.velocity = Vector3.ZERO
