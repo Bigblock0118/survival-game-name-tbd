@@ -1,0 +1,64 @@
+extends RefCounted
+## Smoke checks for the 320-block-tall world (Block, 2026-12-23: "height
+## 0-320"; it was 128). Most of a column is sky, so `VoxelWorld.levels` says
+## how many of its chunks can hold anything and loops over a column stop
+## there; `levels_ahead` guesses it from the generator data before a column
+## is filled. Own file so parallel branches don't collide in smoke_test.gd;
+## run from there with `t` = the smoke test.
+
+
+static func run(t) -> void:
+	print("-- world height 320: levels of a column")
+	var w: VoxelWorld = t.world
+	t.check(w.size_blocks.y == 320 and w.size_chunks.y == 20, "the world is 320 blocks (20 chunks) tall (%d)" % w.size_blocks.y)
+	# A filled column: every chunk from its levels up is untouched sky, the
+	# one under it holds something.
+	# Away from the test sites: the column is made again from the seed below.
+	var col := Vector2i((t.main_site.x >> 4) + 20, (t.main_site.z >> 4) + 20)
+	w.chunk_at(Vector3i(col.x, 0, col.y))
+	var lv := w.levels(col.x, col.y)
+	var sky_ok := lv > 0 and lv < w.size_chunks.y
+	for cy in range(lv, w.size_chunks.y):
+		var c := w.chunk_at(Vector3i(col.x, cy, col.y))
+		if c.non_air > 0 or c.modified or not c.data.is_empty():
+			sky_ok = false
+	var under := w.chunk_at(Vector3i(col.x, lv - 1, col.y))
+	t.check(sky_ok and (under.non_air > 0 or under.modified), "a filled column's chunks above its levels (%d) are untouched sky" % lv)
+	t.check(w.top_block_y(col.x * 16 + 3, col.y * 16 + 5) == lv * 16, "top_block_y is the column's levels in blocks")
+	t.check(w.levels(9999, 9999) == w.size_chunks.y, "a column not filled answers the whole height")
+	# The guess from generator data, before filling, holds what the fill makes.
+	var tried := 0
+	var low := 0
+	# Columns away from the test sites put back to not filled (their data kept).
+	for dz in 6:
+		for dx in 4:
+			var cc := col + Vector2i(dx * 3 - 4, dz * 3 - 9)
+			w.chunk_at(Vector3i(cc.x, 0, cc.y))
+			w._reset_column(cc)
+			if not (w.columns.get(cc) is Array):
+				continue
+			var guess := w.levels_ahead(cc.x, cc.y)
+			w.chunk_at(Vector3i(cc.x, 0, cc.y))
+			tried += 1
+			if w.levels(cc.x, cc.y) > guess:
+				low += 1
+	t.check(tried > 0 and low == 0, "levels_ahead from the generator data is never under the filled column's levels (%d of %d under)" % [low, tried])
+	# The ground under a point from the top of the world finds the surface.
+	var x := col.x * 16 + 7
+	var z := col.y * 16 + 9
+	var sy := w.surface_block_y(x, z)
+	t.check(sy > 0 and sy < lv * 16, "the surface is found under the column's top (%d)" % sy)
+	var gh := w.ground_height_at(x + 0.5, z + 0.5, float(w.size_blocks.y) - 1.0)
+	t.check(gh > float(sy) and gh <= float(sy) + 1.0, "ground_height_at from the top of the world lands on the surface (%.1f over block %d)" % [gh, sy])
+	# A block put high in the sky raises the column's levels, is found as its
+	# surface and covers the ground under it; the column comes back as made.
+	var hy := w.size_blocks.y - 6
+	w.set_block(x, hy, z, VoxelDefs.GRANITE)
+	t.check(w.levels(col.x, col.y) == (hy >> 4) + 1, "a block set at %d raises the column's levels to %d (%d)" % [hy, (hy >> 4) + 1, w.levels(col.x, col.y)])
+	t.check(w.surface_block_y(x, z) == hy, "a block high in the sky is the column's surface")
+	t.check(not Weather.exposed(w, Vector3(x + 0.5, sy + 1.0, z + 0.5)), "a block high in the sky keeps the rain off the ground under it")
+	t.check(w._dirty.has(Vector3i(col.x, hy >> 4, col.y)), "the chunk the block went into is marked for meshing")
+	w.regenerate_columns([col])
+	w.chunk_at(Vector3i(col.x, 0, col.y))
+	t.check(w.levels(col.x, col.y) == lv and w.surface_block_y(x, z) == sy, "the column made again has its levels (%d) and surface back" % w.levels(col.x, col.y))
+	t.check(Weather.exposed(w, Vector3(x + 0.5, w.size_blocks.y - 2.0, z + 0.5)), "the top of the world is open sky")

@@ -9,6 +9,9 @@ static func tree(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var sp: Dictionary = TreeLogic.SPECIES[e["species"]]
 	b.title = "%s tree (%s)" % [sp["name"], sp["wood"]]
 	b.info = TreeLogic.cut_status(e, c.pos)
+	var best := MaterialAdvice.tree_line(str(e["species"]))   # what its wood is best for (Block, question 3131)
+	if best != "":
+		b.info = best if b.info == "" else b.info + "\n" + best
 	if ToolDefs.can_chop(tool):
 		b.acts.append(["Hold LMB", "Chop: notch the side it should fall toward first, then back-cut", true])
 	else:

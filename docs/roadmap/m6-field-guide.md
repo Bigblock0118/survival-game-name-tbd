@@ -39,4 +39,4 @@ Contextual hints and "Leads to" lines in the craft panel are a separate item (2)
   - **Decided (Block, 2026-12-23, question 3006 a):** a Controls chapter in the guide made from F1's pages, so search finds keys; F1 stays as it is.
   - **Decided (Block, 2026-12-23, question 3007 a):** a batch of preview pictures for the most-used pages without one, shown to Block before any goes in.
   - Block approved the six previews (2026-12-23): where to find things, first shelters, the kiln and lime, rope works, bees, and berry juice (`tools/guide/guide_art12.py`).
-  - First draft of all eight on branch `claude/project-thread-ks5him` (pull request 530; `GuideBook.find`, `link_list`, `chapters` folders and the Controls chapter, `GuideTarget`, `GuidePanel.fit_screen` and its navigation, the six pictures, checks in `tests/smoke_guide.gd`).
+  - First draft of all eight on main (pull request 530; `GuideBook.find`, `link_list`, `chapters` folders and the Controls chapter, `GuideTarget`, `GuidePanel.fit_screen` and its navigation, the six pictures, checks in `tests/smoke_guide.gd`).

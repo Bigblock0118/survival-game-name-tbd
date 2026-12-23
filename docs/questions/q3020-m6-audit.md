@@ -8,14 +8,17 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3020. **Should the existing co-op terrain bug be the first M6 release blocker?**
       PR 468 is a draft addressing a real playtest report.
       Recommended: bring the existing branch up to date, test different host/guest seeds and rejoin, review it rather than duplicate it, and then run the fresh progression test.
+      **Answered by Block (2026-12-23): yes; he merged the terrain fix (PR 468), so it no longer blocks M6.**
 3021. **Should the three reproduced woodpile issues be fixed in one focused regression branch?**
       Mixed bundle tallies can lose tree kinds after partial withdrawal, a stale selection can substitute green for seasoned wood, and the shared stacking function accepts wood on covered charcoal clamps.
       Recommended: preserve exact material/condition tallies even with partial inventory room, reject stale selections and refresh, and enforce charcoal restrictions before mutating inventory or the pile.
       Retain storage capacities, inputs and existing rules.
+      **Answered by Block (2026-12-23): yes; he merged the focused woodpile fixes (PR 537) and the placed storage recovery fixes (PR 544).**
 3022. **Should survival warnings show the most urgent cause and one useful next action?**
       Existing status badges, meters, death messages and progress hints already exist; waking in the cold still shows obsolete F6 guidance.
       Recommended: extend the existing feedback to explain cold, wetness, exhaustion, thirst, illness and immediate danger, with situational remedies and rate-limited messages.
       No new meters, forced tutorial, or new balance numbers.
+      **Answered by Block (2026-12-23): yes, as recommended; he asked Codex for the survival clarity pass and merged it (PR 551, through PR 559).**
 3023. **Should the first pass of Q/RMB clarity add contextual examples without remapping inputs?**
       This follows Block's request in the storage roadmap and the decisions in questions 2310–2317.
       Recommended: audit sticks, raw timber, kindling, bark, fibre, clay, baskets and firewood; show both loose-drop work and targeted workpiece or storage use where they apply, and show whether placement is possible.

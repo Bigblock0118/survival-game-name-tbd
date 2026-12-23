@@ -323,6 +323,19 @@
 					]
 				},
 				{
+					"id": "materials",
+					"title": "Choosing materials",
+					"text": [
+						"Which stone, wood or fibre you pick sets how good a tool can be. Each part of a tool has a job (an edge, a haft, a binding), and each job wants different things from its material: a blade wants stone that is hard and breaks cleanly, an axe or adze head wants stone that is tough enough to take hard blows, a haft wants wood that is tough and springy, a binding wants fibre that is strong. The score below is the quality a part gets from its material, from 0 to 100; see {entry:quality|how quality works} for how the parts add up.",
+						"[b]Blades and axes want different stones.[/b] Flint and chert take the keenest edge and make the best knives, flakes and points, but they are brittle. Quartzite and basalt knap less cleanly, yet they take the blows of chopping and make the best axe, adze and hand axe heads, which last longer too. Obsidian is the sharpest of all and the worst for chopping.",
+						"[b]Where to see it.[/b] Every item's own page lists the best materials for each of its parts. Look at a tree or a loose stone to see what it is best for. Hover over a stone, stick or fibre in your inventory to see what it is good for and how it ranks, and over a tool to see how its parts rank. The knapping and carving list says how good the stone or wood in front of you is for the piece you have picked.",
+						"[b]Edges wear differently.[/b] How long a stone or bone edge lasts is its own thing: obsidian takes the keenest edge but it chips away fast, quartzite is duller but lasts, and an axe's edge lasts longer the tougher its stone. Edge life is given against chert, which counts as 100%.",
+						"[b]Stage ceilings.[/b] A simple tool can only be so good (see {entry:progression|tool stages}): a stone hand axe tops out at 70, so quartzite and basalt make it equally good, and only the edge life sets them apart.",
+						"{auto:materials}",
+						"Scores are for seasoned wood, sound stone and retted fibre. Green wood, weathered or flawed stone and fresh fibre score lower: see {entry:curing|seasoning and retting}."
+					]
+				},
+				{
 					"id": "bone_work",
 					"title": "Bone and antler",
 					"text": [
@@ -1301,6 +1314,7 @@
 					"title": "Torches and lamps",
 					"text": [
 						"Light a torch by right-clicking it onto a burning fire, or from another lit torch. Hold it, or put it in your off-hand (F) to keep both hands free. C snuffs it and keeps what's left; it burns by game time only while lit. Right-click the ground to push it in. Under water it goes out. A lit torch lights laid tinder.",
+						"[b]No fire going?[/b] Push the torch into the ground, hold your {item:fire_drill}, {item:bow_drill} or {item:pyrite} and hold left click on the torch while you carry a {item:tinder_bundle}. The ember (or spark) is caught in your driest tinder, blown into flame and held to the torch; it takes as many strokes as that tinder would on a fire, and the tinder is used up. Pyrite still needs a flint or chert edge and very dry tinder or fungus tinder. Not in the open in rain or snow: set the torch under a roof first. A lamp set down and filled lights the same way.",
 						"{auto:lights}",
 						"The {item:fat_lamp} is set down and filled by right-clicking {item:tallow}, {item:animal_fat} or {item:beeswax} onto it, then lit from a fire or torch: a small, steady light that needs no tending.",
 						"[b]Rendered fat.[/b] Right-click {item:tallow} or {item:animal_fat} onto a burning fire while you carry a container that doesn't leak (seal it with pitch first): it melts into the container as rendered fat. You can't drink it, but right-clicking the container onto a lamp pours fuel into it.",

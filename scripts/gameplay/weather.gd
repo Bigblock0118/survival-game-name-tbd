@@ -285,7 +285,8 @@ static func exposed(world: VoxelWorld, pos: Vector3) -> bool:
 	if world == null:
 		return true
 	var b := Vector3i(floori(pos.x), floori(pos.y + 0.05), floori(pos.z))
-	return not Shelters.roofed(world, b, world.size_blocks.y - b.y)
+	# Up to the column's top chunk: nothing covers above it (`VoxelWorld.levels`).
+	return not Shelters.roofed(world, b, mini(world.size_blocks.y, world.top_block_y(b.x, b.z)) - b.y)
 
 
 # --- effects ------------------------------------------------------------------------
