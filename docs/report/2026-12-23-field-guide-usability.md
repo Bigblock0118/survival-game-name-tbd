@@ -58,3 +58,12 @@ Measured on `main` at `ee7539b6` with a headless probe (not committed): every pa
 Each answered question becomes its own small pull request, in `GuidePanel`, `GuideBook` and `data/guide.json`, with checks in `tests/smoke_guide.gd`.
 None of them changes save data.
 A screenshot of the current guide and of a larger layout can be rendered for Block before question 3003 is built, if he wants one.
+
+## Built from the answers (pull request 530)
+
+- **Search (question 3000 a):** `GuideBook.find` cuts words to stems and matches word starts, skips filler words, tries `data/guide.json` "search_words", fixes a one-letter typo when that finds far more, and groups results (best match, guide pages, items, recipes) with the matching line under each.
+  On the searches above: "axes" and "knives" find the axe and knife pages, "bed" no longer finds Barbed harpoon, "how to make fire" opens Fire first, "firestarter" finds the fire drill, "fier" shows results for "fire", and "coop" finds the Co-op page.
+  A search takes 1 to 6 ms; building the index behind the loading screen went from 3.5 s to 3.9 s on this machine.
+- **G (question 3001 a):** `GuideTarget.page` picks the page for whatever the crosshair is on; F1 and the Reading the screen page say so.
+- **Window (question 3003 a):** the guide fills 85% of the screen, with the page text kept to 760 px times the text size and spare width either side of it.
+

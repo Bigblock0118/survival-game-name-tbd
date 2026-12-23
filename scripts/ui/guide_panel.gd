@@ -16,12 +16,27 @@ var _back: Button
 var _page_title: Label
 var _text: RichTextLabel
 var _preview: PatternPreview
+var _right: VBoxContainer   # the page column: title, text, pattern
 var _page := ""
 var _history: Array[String] = []
+var _hits := {}   # GuideBook.find for the search box's text ("for")
 ## The player's journal page (Block's progression aid 4), set by main:
 ## returns its BBCode (Journal.page_text for the local player).
 var journal_text := Callable()
 const JOURNAL := "journal"
+## A search result's line of matching text: how long, and its font size (base).
+const SNIPPET_CHARS := 70
+const SNIPPET_FONT := 13
+## The guide fills most of the screen (question 3003, Block 2026-12-23): this
+## share of it, with the page list taking LIST_SHARE of that (within
+## LIST_MIN..LIST_MAX) and the page text kept to READ_WIDTH (times the text
+## size) so lines stay easy to read; spare width goes either side of the page.
+const SCREEN_SHARE := 0.85
+const LIST_SHARE := 0.28
+const LIST_MIN := 270.0
+const LIST_MAX := 440.0
+const READ_WIDTH := 760.0
+const PAGE_MIN := 420.0
 
 
 func setup() -> void:
@@ -74,7 +89,7 @@ func setup() -> void:
 	outer.add_child(cols)
 	_tree = Tree.new()
 	_tree.hide_root = true
-	_tree.custom_minimum_size = Vector2(270, 560)
+	_tree.custom_minimum_size = Vector2(LIST_MIN, 300)
 	_tree.focus_mode = Control.FOCUS_NONE
 	_tree.item_selected.connect(_on_tree_selected)
 	_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -85,7 +100,10 @@ func setup() -> void:
 	left.add_child(_tree)
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 6)
+	right.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	right.custom_minimum_size = Vector2(PAGE_MIN, 0)
 	cols.add_child(right)
+	_right = right
 	_page_title = Label.new()
 	_page_title.add_theme_font_size_override("font_size", 22)
 	_page_title.add_theme_font_override("font", UiStyle.heading_font())
@@ -93,7 +111,7 @@ func setup() -> void:
 	right.add_child(_page_title)
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = true
-	_text.custom_minimum_size = Vector2(640, 400)
+	_text.custom_minimum_size = Vector2(0, 260)
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_text.add_theme_color_override("default_color", UiStyle.INK)
 	_text.meta_underlined = true
@@ -111,9 +129,21 @@ func _on_search_changed() -> void:
 		_show_text()
 
 
-## The pages matching the search, best first (every page when it's empty).
+## The pages matching the search, in the order shown (every page when it's empty).
 func results() -> Array[String]:
-	return GuideBook.search(_search.text)
+	var out: Array[String] = []
+	for g in _found_now()["groups"]:
+		out.append_array(g[1])
+	return out
+
+
+## The search's groups and the words searched for (GuideBook.find), worked out
+## once per change of the search box.
+func _found_now() -> Dictionary:
+	if _hits.is_empty() or _hits.get("for", "") != _search.text:
+		_hits = GuideBook.find(_search.text)
+		_hits["for"] = _search.text
+	return _hits
 
 
 func searching() -> bool:
@@ -139,20 +169,39 @@ func search_for(q: String) -> void:
 func _fill_tree() -> void:
 	_tree.clear()
 	var root := _tree.create_item()
-	var hits := results()
 	_found.visible = searching()
 	if searching():
-		_found.text = "No page matches" if hits.is_empty() else ("1 page matches (Enter opens it)" if hits.size() == 1 else "%d pages match, best first (Enter opens the first)" % hits.size())
-		for p in hits:
-			var it := _tree.create_item(root)
-			it.set_text(0, GuideBook.title(p) + ("  (planned)" if GuideBook.planned(p) else ""))
-			it.set_metadata(0, p)
-			var snip := GuideBook.snippet(p, _search.text)
-			it.set_tooltip_text(0, GuideBook.chapter_of(p) + ("" if snip == "" else "\n" + snip))
-			if GuideBook.planned(p):
-				it.set_custom_color(0, UiStyle.INK_DIM)
-			if p == _page:
-				it.select(0)
+		# Grouped results (question 3000): best match, guide pages, items,
+		# recipes; under each result the line its words were found in.
+		var fd := _found_now()
+		var hits := results()
+		var head := "No page matches" if hits.is_empty() else ("1 page matches (Enter opens it)" if hits.size() == 1 else "%d pages match (Enter opens the first)" % hits.size())
+		if bool(fd["fixed"]):
+			head = "Showing results for \"%s\"\n%s" % [fd["query"], head]
+		_found.text = head
+		for g in fd["groups"]:
+			var gi := _tree.create_item(root)
+			gi.set_text(0, "%s (%d)" % [g[0], (g[1] as Array).size()])
+			gi.set_selectable(0, false)
+			gi.set_custom_color(0, UiStyle.INK_HEAD)
+			for p in g[1]:
+				var it := _tree.create_item(gi)
+				# Under Best match an item and its recipe can share a name: say which is the recipe.
+				var tag := "  (recipe)" if g[0] == GuideBook.BEST_GROUP and p.begins_with("recipe:") else ""
+				it.set_text(0, GuideBook.title(p) + tag + ("  (planned)" if GuideBook.planned(p) else ""))
+				it.set_metadata(0, p)
+				it.set_tooltip_text(0, GuideBook.chapter_of(p))
+				if GuideBook.planned(p):
+					it.set_custom_color(0, UiStyle.INK_DIM)
+				if p == _page:
+					it.select(0)
+				var snip := GuideBook.snippet(p, str(fd["query"]), SNIPPET_CHARS)
+				if snip != "":
+					var si := _tree.create_item(gi)
+					si.set_text(0, "    " + snip)
+					si.set_selectable(0, false)
+					si.set_custom_color(0, UiStyle.INK_DIM)
+					si.set_custom_font_size(0, TextSize.px(SNIPPET_FONT))
 		return
 	if journal_text.is_valid():
 		var ji := _tree.create_item(root)
@@ -219,7 +268,7 @@ func _show_text() -> void:
 	if _page == JOURNAL and journal_text.is_valid():
 		_text.text = str(journal_text.call())
 		return
-	_text.text = GuideBook.highlight(GuideBook.text(_page), _search.text) if searching() else GuideBook.text(_page)
+	_text.text = GuideBook.highlight(GuideBook.text(_page), str(_found_now()["query"])) if searching() else GuideBook.text(_page)
 
 
 ## The page's text as shown (BBCode), for tests.
@@ -231,15 +280,6 @@ func _select_in_tree(page: String) -> void:
 	if _tree.get_root() == null:
 		return
 	var ch: TreeItem = _tree.get_root().get_first_child()
-	if searching():
-		while ch != null:
-			if str(ch.get_metadata(0)) == page:
-				if not ch.is_selected(0):
-					ch.select(0)
-				_tree.scroll_to_item(ch)
-				return
-			ch = ch.get_next()
-		return
 	while ch != null:
 		var it := ch.get_first_child()
 		while it != null:
@@ -269,8 +309,32 @@ func open_on(page := "") -> void:
 	visible = true
 	if page != "":
 		open_page(page)
-	size = get_combined_minimum_size()
-	position = ((get_viewport_rect().size - size) * 0.5).round()
+	fit_screen()
+
+
+func _ready() -> void:
+	get_viewport().size_changed.connect(_on_screen_resized)
+
+
+func _on_screen_resized() -> void:
+	if visible:
+		fit_screen()
+
+
+## Size the guide to most of the screen and centre it (question 3003).
+func fit_screen() -> void:
+	if not is_inside_tree():
+		return
+	var vp := get_viewport_rect().size
+	var want := (vp * SCREEN_SHARE).floor()
+	var list_w := clampf(want.x * LIST_SHARE, LIST_MIN, LIST_MAX)
+	_tree.custom_minimum_size.x = list_w
+	var room := want.x - list_w - 90.0   # the binding, page margins and column gap
+	_right.custom_minimum_size.x = maxf(PAGE_MIN, minf(room, READ_WIDTH * TextSize.factor()))
+	size = Vector2.ZERO
+	var least := get_combined_minimum_size()
+	size = Vector2(maxf(want.x, least.x), maxf(want.y, least.y))
+	position = ((vp - size) * 0.5).round()
 
 
 func open() -> void:

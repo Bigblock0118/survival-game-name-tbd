@@ -99,7 +99,7 @@ static func reload_data() -> bool:
 		"recipes": rc.get("recipes", {}), "blanks": rc.get("blanks", {}), "surfaces": rc.get("surfaces", {}),
 		"craft": rc.get("settings", {}), "flaws": rc.get("flaws", {}), "salvage": rc.get("salvage", {}),
 		"skill": rc.get("skill", {}), "choices": rc.get("choices", {}),
-		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}),
+		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}), "search_words": gd.get("search_words", {}),
 		"survival": sv,
 		"fire": fr,
 		"plants": pl,
@@ -342,6 +342,12 @@ static func curing(category: String) -> Dictionary:
 ## Field guide chapters (written entries) from data/guide.json.
 static func guide_chapters() -> Array:
 	return _db()["guide"]
+
+
+## Other words the field guide's search also tries for a word players type
+## ("firestarter" -> ["fire drill"]; question 3000), from data/guide.json.
+static func guide_search_words() -> Dictionary:
+	return _db()["search_words"]
 
 
 ## How to get an item that no recipe makes ("" = none written).
@@ -589,6 +595,10 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 	var recipes: Dictionary = db["recipes"]
 	var entries := {}
 	var texts: Array[String] = []
+	for w in db["search_words"]:
+		var alts = db["search_words"][w]
+		if not (alts is Array) or (alts as Array).is_empty():
+			errors.append("guide search_words: '%s' needs a list of other words" % w)
 	for ch in db["guide"]:
 		if not (ch is Dictionary) or not ch.has("id") or not ch.has("title"):
 			errors.append("guide: every chapter needs an id and a title")

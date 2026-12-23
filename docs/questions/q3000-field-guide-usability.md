@@ -4,13 +4,13 @@ Raised by the field guide usability review (asked for by Block, 2026-12-23: "can
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
-3000. **Should search find what players type?**
+3000. **Should search find what players type?** Answered (Block, 2026-12-23): (a).
       Search now needs each word inside a title or the text: "axes", "knives" and "firestarter" find nothing useful, "bed" finds Barbed harpoon, filler words like "how" and "to" push the right page down, and a recipe and its item show as two results with the same name.
       Options:
       (a) Match whole words and their starts, accept plurals and common endings (axes, knives, berries, tanning), skip filler words, add a short list of other words in `data/guide.json` (firestarter to fire drill, house to shelter, string to cord), try one-letter typos when nothing matches, and show results in groups (Guide pages, then Items, then Recipes) with the matching line under each (recommended).
       (b) The same without the other-words list and the typo try.
       (c) Leave search as it is.
-3001. **Should G open the page for what you're looking at?**
+3001. **Should G open the page for what you're looking at?** Answered (Block, 2026-12-23): (a).
       G opens a recipe page only when aimed at a workpiece; aimed at a plant, tree, animal, item on the ground or placed thing it opens the guide wherever it was last.
       Options:
       (a) G opens the page for whatever the crosshair box names (item, plant, animal, placed thing, block), and the guide where it was when nothing is aimed at; F1 and the Reading the screen page say so (recommended).
@@ -22,7 +22,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Join variants into one entry ("Rawhide strip, from any of 11 rawhides"; "Fur cloak: wolf, beaver, fox, bear or sheepskin") and show the first 8, with "and N more" that opens the rest (recommended).
       (b) Only show the first 8 with "and N more".
       (c) Leave them.
-3003. **Should the guide window be bigger?**
+3003. **Should the guide window be bigger?** Answered (Block, 2026-12-23): (a).
       It is a 1,026 × 663 box at every screen size (scaled by HUD size), with the page in a 640 px column.
       Options:
       (a) Fill most of the screen (about 85% of its width and height), with the page text kept to a comfortable reading width and the list wider (recommended).

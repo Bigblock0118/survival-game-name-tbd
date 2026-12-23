@@ -30,4 +30,7 @@ Contextual hints and "Leads to" lines in the craft panel are a separate item (2)
   Checks in `tests/smoke_item_uses.gd`.
 
 - **Usability review (asked for by Block, 2026-12-23: "can we make the handbook more user friendly"):** findings in `docs/report/2026-12-23-field-guide-usability.md`, choices in questions 3000 to 3007 (`docs/questions/q3000-field-guide-usability.md`).
-  Nothing is built yet: each answered question becomes its own small pull request.
+  - **Decided (Block, 2026-12-23, question 3000 a):** search matches whole words and their starts, takes plurals and common endings, skips filler words, knows a short list of other words (`data/guide.json` "search_words"), tries one-letter typos when nothing matches, and shows results grouped (best match, guide pages, items, recipes) with the matching line under each.
+  - **Decided (Block, 2026-12-23, question 3001 a):** G opens the page for whatever the crosshair box names, and the guide where it was when nothing is aimed at.
+  - **Decided (Block, 2026-12-23, question 3003 a):** the guide fills most of the screen, with the page text kept to a comfortable reading width.
+  - First draft of all three on branch `claude/project-thread-ks5him` (pull request 530; `GuideBook.find`, `GuideTarget`, `GuidePanel.fit_screen`, checks in `tests/smoke_guide.gd`); questions 3002 and 3004 to 3007 are still open.

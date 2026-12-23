@@ -143,9 +143,99 @@ static func images(page: String) -> Array[String]:
 	return out
 
 
-## Plain lower-case text of every page, built once per units setting (pages
-## are generated, so building them all on every key press would stutter).
-## Kept in Engine metadata like GameData's tables.
+## --- Search (question 3000, Block 2026-12-23: find what players type) -------
+## A page matches a typed word when one of its words starts with the typed
+## word, both cut down to a stem first (plurals and -ing/-ed endings come off,
+## so "axes" finds axe and "knives" knife, and "bed" no longer finds barbed).
+## Filler words ("how", "to", "make") are skipped when other words are left;
+## data/guide.json "search_words" gives other words to try ("firestarter"
+## also tries "fire drill"); when nothing matches, a word one letter away from
+## a word the guide uses is tried instead ("fier" -> "fire"). Results come in
+## groups: the pages titled what was typed, then written guide pages, items
+## and recipes, each best first.
+
+const WORD := "[\\p{L}\\p{N}°]+"
+const STOP_WORDS := ["a", "an", "and", "are", "can", "do", "does", "for", "get", "getting", "how", "i", "in", "is", "it", "make",
+	"making", "my", "of", "on", "or", "the", "to", "use", "using", "what", "when", "where", "which", "with", "you"]
+const BEST_GROUP := "Best match"
+const BEST_MAX := 6        # pages shown under Best match at most; the rest stay in their groups
+const PREFIX_MIN := 3      # a typed stem this long or more also finds longer words it starts
+const FEW_HITS := 3        # fewer results than this: try a one-letter fix too, and show it if it finds far more
+const ENTRY_GROUP := "Guide pages"
+
+
+## A word cut down to the stem search compares: lower case, a plural or an
+## -ing/-ed ending off, a final e off, a doubled last letter single, and a final
+## f read as v (so knife and knives, hive and hives, leaf and leaves meet). It
+## needn't be a real word: both sides are cut the same way.
+static func stem(word: String) -> String:
+	var s := word.to_lower()
+	if s.ends_with("'s"):
+		s = s.left(-2)
+	if s.length() <= 3:
+		return s
+	if s.ends_with("ies") and s.length() > 4:
+		s = s.left(-3) + "y"
+	elif s.ends_with("ing") and s.length() > 5 and _has_vowel(s.left(-3)):
+		s = s.left(-3)
+	elif s.ends_with("ed") and s.length() > 4 and _has_vowel(s.left(-2)):
+		s = s.left(-2)
+	elif s.ends_with("ses") or s.ends_with("zes") or s.ends_with("ches") or s.ends_with("shes"):
+		s = s.left(-2)
+	elif s.ends_with("s") and not (s.ends_with("ss") or s.ends_with("us") or s.ends_with("is")):
+		s = s.left(-1)
+	if s.length() > 3 and s.ends_with("e"):
+		s = s.left(-1)
+	var n := s.length()
+	if n > 3 and s[n - 1] == s[n - 2] and not "aeiouyls".contains(s[n - 1]):
+		s = s.left(-1)
+	if s.length() > 2 and s.ends_with("f"):
+		s = s.left(-1) + "v"
+	return s
+
+
+static func _has_vowel(s: String) -> bool:
+	for c in s:
+		if "aeiouy".contains(c):
+			return true
+	return false
+
+
+## The words of `text`, lower case, in order (`re`: WORD compiled, to reuse).
+static func words(text: String, re: RegEx = null) -> PackedStringArray:
+	if re == null:
+		re = RegEx.new()
+		re.compile(WORD)
+	var out := PackedStringArray()
+	for m in re.search_all(text.to_lower()):
+		out.append(m.get_string())
+	return out
+
+
+static func _stems(ws: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for w in ws:
+		out.append(stem(w))
+	return out
+
+
+## The words of a search, lower case, filler words left out (unless that
+## would leave none).
+static func terms(query: String) -> PackedStringArray:
+	var ws := words(query)
+	var kept := PackedStringArray()
+	for w in ws:
+		if not STOP_WORDS.has(w):
+			kept.append(w)
+	return ws if kept.is_empty() else kept
+
+
+## Every page's words, built once per units setting (pages are generated, so
+## building them on every key press would stutter), kept in Engine metadata
+## like GameData's tables: "pages" {page: {"title", "text", "tstems"}},
+## "order", "vocab" {stem: {page index: times}}, "tvocab" {stem: {page index:
+## true}}, "keys" (every stem, sorted, to find the ones a typed word starts),
+## "shown" {stem: a word on the pages with that stem}.
 static func _index() -> Dictionary:
 	var key := "imperial" if Units.imperial() else "metric"
 	var meta := "guide_search_index"
@@ -154,12 +244,38 @@ static func _index() -> Dictionary:
 		if cached.get("key", "") == key:
 			return cached
 	var pages := {}
+	var vocab := {}
+	var tvocab := {}
+	var shown := {}
 	var order := all_pages()
+	var re := RegEx.new()
+	re.compile(WORD)
+	var cut := {}   # word -> stem, so each word is cut once
 	for i in order.size():
 		var p: String = order[i]
 		LoadProgress.at(float(i) / order.size())
-		pages[p] = {"title": title(p).to_lower(), "text": plain(p).to_lower()}
-	var idx := {"key": key, "pages": pages, "order": order}
+		var t := title(p)
+		var body := plain(p)
+		var tw := words(t, re)
+		var ts := _stems(tw)
+		for j in ts.size():
+			var tper: Dictionary = tvocab.get_or_add(ts[j], {})
+			tper[i] = true
+			if not shown.has(ts[j]):
+				shown[ts[j]] = tw[j]
+		for w in words(body, re):
+			var s: String = cut.get(w, "")
+			if s == "":
+				s = stem(w)
+				cut[w] = s
+			var per: Dictionary = vocab.get_or_add(s, {})
+			per[i] = int(per.get(i, 0)) + 1
+			if not shown.has(s):
+				shown[s] = w
+		pages[p] = {"title": t.to_lower(), "text": body.to_lower(), "tstems": ts}
+	var keys := PackedStringArray(shown.keys())
+	keys.sort()
+	var idx := {"key": key, "pages": pages, "order": order, "vocab": vocab, "tvocab": tvocab, "keys": keys, "shown": shown}
 	Engine.set_meta(meta, idx)
 	return idx
 
@@ -170,53 +286,245 @@ static func reset_index() -> void:
 		Engine.remove_meta("guide_search_index")
 
 
-## The words of a search, lower case.
-static func terms(query: String) -> PackedStringArray:
-	return query.strip_edges().to_lower().split(" ", false)
-
-
-## Pages that contain every word of `query` in their title or text (case
-## ignored), best first: whole-title matches, then titles starting with or
-## containing the words, then written entries, then the rest by how often
-## the words appear. An empty query gives every page in reading order.
-static func search(query: String) -> Array[String]:
-	var ws := terms(query)
-	var idx := _index()
-	var out: Array[String] = []
-	if ws.is_empty():
-		out.assign(idx["order"])
+## The stems in the index that start with `s` (only `s` itself when it is
+## shorter than PREFIX_MIN, so "co" and "op" don't find every cord and opening).
+static func _stems_starting(idx: Dictionary, s: String) -> PackedStringArray:
+	var keys: PackedStringArray = idx["keys"]
+	var out := PackedStringArray()
+	if s.length() < PREFIX_MIN:
+		if (idx["shown"] as Dictionary).has(s):
+			out.append(s)
 		return out
-	var q := " ".join(ws)
-	var scored := []
-	var order: Array = idx["order"]
-	for i in order.size():
-		var p: String = order[i]
-		var pg: Dictionary = idx["pages"][p]
-		var t: String = pg["title"]
-		var body: String = pg["text"]
-		var score := 0.0
-		var ok := true
-		for w in ws:
-			if not (t.contains(w) or body.contains(w)):
-				ok = false
-				break
-			if t.contains(w):
-				score += 40.0
-			score += minf(float(body.count(w)), 10.0)
-		if not ok:
+	var at := keys.bsearch(s)
+	while at < keys.size() and keys[at].begins_with(s):
+		out.append(keys[at])
+		at += 1
+	return out
+
+
+## The ways a typed word can be met: itself, then its other words from
+## data/guide.json, each as a list of stems (all needed).
+static func _alternatives(w: String) -> Array:
+	var out := [PackedStringArray([stem(w)])]
+	var others: Dictionary = GameData.guide_search_words()
+	var sw := stem(w)
+	for k in others:
+		if stem(str(k)) == sw:
+			for alt in others[k]:
+				out.append(_stems(words(str(alt))))
+	return out
+
+
+## {page index: [score, in title]} for one stem: pages with a word starting
+## with it.
+static func _stem_hits(idx: Dictionary, s: String) -> Dictionary:
+	var out := {}
+	var vocab: Dictionary = idx["vocab"]
+	var tvocab: Dictionary = idx["tvocab"]
+	for k in _stems_starting(idx, s):
+		for i in vocab.get(k, {}):
+			var cur: Array = out.get_or_add(i, [0.0, false])
+			cur[0] = minf(float(cur[0]) + float(vocab[k][i]), 10.0)
+		for i in tvocab.get(k, {}):
+			var cur: Array = out.get_or_add(i, [0.0, false])
+			cur[1] = true
+	return out
+
+
+## {page index: score} for the pages one typed word matches, through any of
+## its alternatives (the best one counts).
+static func _word_hits(idx: Dictionary, w: String) -> Dictionary:
+	var out := {}
+	for alt in _alternatives(w):
+		var got := {}
+		var first := true
+		for s in alt:
+			var hits := _stem_hits(idx, s)
+			if first:
+				for i in hits:
+					got[i] = (40.0 if hits[i][1] else 0.0) + float(hits[i][0])
+				first = false
+			else:
+				for i in got.keys():
+					if hits.has(i):
+						got[i] += (40.0 if hits[i][1] else 0.0) + float(hits[i][0])
+					else:
+						got.erase(i)
+		for i in got:
+			out[i] = maxf(float(out.get(i, 0.0)), float(got[i]))
+	return out
+
+
+## Edit distance at most 1 (one letter added, dropped, changed or two swapped).
+static func _one_off(a: String, b: String) -> bool:
+	if a == b or absi(a.length() - b.length()) > 1:
+		return a == b
+	if a.length() == b.length():
+		var diff := []
+		for i in a.length():
+			if a[i] != b[i]:
+				diff.append(i)
+		return diff.size() == 1 or (diff.size() == 2 and diff[1] == diff[0] + 1 and a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]])
+	var lo := a if a.length() < b.length() else b
+	var hi := b if a.length() < b.length() else a
+	var i := 0
+	while i < lo.length() and lo[i] == hi[i]:
+		i += 1
+	return lo.substr(i) == hi.substr(i + 1)
+
+
+## The word the guide uses that is one letter away from `w`, found on the most
+## pages ("" if none, or `w` is too short to guess at).
+static func _nearest(idx: Dictionary, w: String) -> String:
+	if w.length() < 4:
+		return ""
+	var best := ""
+	var best_n := 0
+	var sw := stem(w)
+	var vocab: Dictionary = idx["vocab"]
+	for k in idx["keys"]:
+		var word: String = idx["shown"][k]
+		if not (_one_off(word, w) or _one_off(k, sw)):
 			continue
-		if t == q:
+		var n: int = (vocab.get(k, {}) as Dictionary).size()
+		if n > best_n:
+			best = word
+			best_n = n
+	return best
+
+
+## The search's groups: {"groups": [[title, [pages]]], "query": the words
+## searched for (the typed ones, or the one-letter fixes when nothing matched
+## as typed), "fixed": true when those are fixes}. An empty search gives one
+## group of every page in reading order.
+static func find(query: String) -> Dictionary:
+	var idx := _index()
+	var ws := terms(query)
+	if ws.is_empty():
+		var all: Array[String] = []
+		all.assign(idx["order"])
+		return {"groups": [["", all]], "query": "", "fixed": false}
+	var got := _find(idx, ws)
+	var n := _count(got)
+	if n >= FEW_HITS:
+		return {"groups": got, "query": " ".join(ws), "fixed": false}
+	# Nothing or nearly nothing: try each word one letter away from a word
+	# the guide uses on more pages ("fier" -> "fire"), and show that when it
+	# finds far more.
+	var fixed := PackedStringArray()
+	var changed := false
+	for w in ws:
+		# Only a word the guide never uses as it stands, and that has no other
+		# words listed, gets a fix.
+		if (idx["shown"] as Dictionary).has(stem(w)) or _alternatives(w).size() > 1:
+			fixed.append(w)
+			continue
+		var near := _nearest(idx, w)
+		var mine := 0
+		for alt in _alternatives(w):
+			for k in _stems_starting(idx, alt[0]):
+				mine += (idx["vocab"].get(k, {}) as Dictionary).size()
+		if near != "" and stem(near) != stem(w) and (idx["vocab"].get(stem(near), {}) as Dictionary).size() > mine:
+			fixed.append(near)
+			changed = true
+		else:
+			fixed.append(w)
+	if changed:
+		var alt_got := _find(idx, fixed)
+		if _count(alt_got) > maxi(n * 3, 0) and _count(alt_got) > 0:
+			return {"groups": alt_got, "query": " ".join(fixed), "fixed": true}
+	return {"groups": got, "query": " ".join(ws), "fixed": false}
+
+
+static func _count(groups: Array) -> int:
+	var n := 0
+	for g in groups:
+		n += (g[1] as Array).size()
+	return n
+
+
+static func _find(idx: Dictionary, ws: PackedStringArray) -> Array:
+	var scores := {}
+	var first := true
+	for w in ws:
+		var hits := _word_hits(idx, w)
+		if first:
+			scores = hits
+			first = false
+		else:
+			for i in scores.keys():
+				if hits.has(i):
+					scores[i] += hits[i]
+				else:
+					scores.erase(i)
+		if scores.is_empty():
+			return []
+	var q := _stems(ws)
+	var order: Array = idx["order"]
+	var best := []
+	var groups := {"entry": [], "item": [], "recipe": []}
+	var any_equal := false
+	var any_lead := false
+	for i in scores:
+		var p: String = order[i]
+		var ts: PackedStringArray = idx["pages"][p]["tstems"]
+		var score := float(scores[i])
+		var lead := ts.slice(0, q.size()) == q
+		var inside := (" " + " ".join(ts) + " ").contains(" " + " ".join(q) + " ")
+		if ts == q:
 			score += 200.0
-		elif t.begins_with(q):
+			any_equal = true
+		elif lead:
 			score += 80.0
-		elif t.contains(q):
+			any_lead = true
+		elif inside:
 			score += 30.0
 		if p.begins_with("entry:"):
 			score += 15.0
-		scored.append([score, i, p])
-	scored.sort_custom(func(a, b): return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1]))
-	for s in scored:
-		out.append(s[2])
+		var row := [score, i, p, ts == q, lead, inside]
+		groups[p.get_slice(":", 0)].append(row)
+	# Best match: the pages titled exactly what was typed, else those whose
+	# titles start with it, else those whose titles hold it.
+	var col := 3 if any_equal else (4 if any_lead else 5)
+	for kind in groups:
+		var keep := []
+		for row in groups[kind]:
+			if row[col]:
+				best.append(row)
+			else:
+				keep.append(row)
+		groups[kind] = keep
+	var by := func(a, b): return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1])
+	var kind_rank := {"entry": 0, "item": 1, "recipe": 2}
+	best.sort_custom(func(a, b):
+		var ka: int = kind_rank[str(a[2]).get_slice(":", 0)]
+		var kb: int = kind_rank[str(b[2]).get_slice(":", 0)]
+		return ka < kb or (ka == kb and by.call(a, b)))
+	if best.size() > BEST_MAX:
+		var spill := best.slice(BEST_MAX)
+		best = best.slice(0, BEST_MAX)
+		for row in spill:
+			groups[str(row[2]).get_slice(":", 0)].append(row)
+	var out := []
+	for g in [[BEST_GROUP, best], [ENTRY_GROUP, groups["entry"]], [ITEMS_CHAPTER, groups["item"]], [RECIPES_CHAPTER, groups["recipe"]]]:
+		var rows: Array = g[1]
+		if rows.is_empty():
+			continue
+		if g[0] != BEST_GROUP:
+			rows.sort_custom(by)
+		var pages: Array[String] = []
+		for row in rows:
+			pages.append(row[2])
+		out.append([g[0], pages])
+	return out
+
+
+## The matching pages, best first, in the order the groups show them (every
+## page in reading order for an empty search).
+static func search(query: String) -> Array[String]:
+	var out: Array[String] = []
+	for g in find(query)["groups"]:
+		out.append_array(g[1])
 	return out
 
 
@@ -228,18 +536,36 @@ static func chapter_of(page: String) -> String:
 	return ""
 
 
-## A short piece of a page's text around the first word of `query` found in
-## it, for search results ("" when only the title matches).
+## The stems a search highlights: every typed word's and its other words'.
+static func _mark_stems(query: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for w in terms(query):
+		for alt in _alternatives(w):
+			out.append_array(alt)
+	return out
+
+
+static func _marks(word: String, ms: PackedStringArray) -> bool:
+	var s := stem(word)
+	for m in ms:
+		if s.begins_with(m):
+			return true
+	return false
+
+
+## A short piece of a page's text around the first word the search matches,
+## for search results ("" when only the title matches).
 static func snippet(page: String, query: String, width := 90) -> String:
-	var ws := terms(query)
-	if ws.is_empty():
+	var ms := _mark_stems(query)
+	if ms.is_empty():
 		return ""
 	var body := plain(page).replace("\n", " ")
-	var low := body.to_lower()
-	for w in ws:
-		var at := low.find(w)
-		if at < 0:
+	var re := RegEx.new()
+	re.compile(WORD)
+	for m in re.search_all(body):
+		if not _marks(m.get_string(), ms):
 			continue
+		var at := m.get_start()
 		var start := maxi(0, at - width / 3)
 		var end := mini(body.length(), start + width)
 		var s := body.substr(start, end - start).strip_edges()
@@ -247,32 +573,32 @@ static func snippet(page: String, query: String, width := 90) -> String:
 	return ""
 
 
-## BBCode page text with every word of `query` highlighted, outside tags.
+## BBCode page text with every word the search matches highlighted, outside tags.
 static func highlight(bbcode: String, query: String) -> String:
-	var ws := terms(query)
-	if ws.is_empty():
+	var ms := _mark_stems(query)
+	if ms.is_empty():
 		return bbcode
-	var pat := PackedStringArray()
-	for w in ws:
-		pat.append(_re_escape(w))
-	var re := RegEx.new()
-	re.compile("(?i)(" + "|".join(pat) + ")")
 	var tag := RegEx.new()
 	tag.compile("\\[img[^\\]]*\\][^\\[]*\\[/img\\]|\\[[^\\]]*\\]")
 	var out := ""
 	var at := 0
 	for m in tag.search_all(bbcode):
-		out += re.sub(bbcode.substr(at, m.get_start() - at), "[bgcolor=%s]$1[/bgcolor]" % UiStyle.INK_MARK, true)
+		out += _mark_words(bbcode.substr(at, m.get_start() - at), ms)
 		out += m.get_string()
 		at = m.get_end()
-	return out + re.sub(bbcode.substr(at), "[bgcolor=%s]$1[/bgcolor]" % UiStyle.INK_MARK, true)
+	return out + _mark_words(bbcode.substr(at), ms)
 
 
-static func _re_escape(s: String) -> String:
+static func _mark_words(s: String, ms: PackedStringArray) -> String:
+	var re := RegEx.new()
+	re.compile(WORD)
 	var out := ""
-	for c in s:
-		out += ("\\" + c) if "\\^$.|?*+()[]{}".contains(c) else c
-	return out
+	var at := 0
+	for m in re.search_all(s):
+		if _marks(m.get_string(), ms):
+			out += s.substr(at, m.get_start() - at) + "[bgcolor=%s]%s[/bgcolor]" % [UiStyle.INK_MARK, m.get_string()]
+			at = m.get_end()
+	return out + s.substr(at)
 
 
 ## {item:ID}, {recipe:ID}, {entry:ID} -> links, named after the page or

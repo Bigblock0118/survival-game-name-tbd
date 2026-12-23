@@ -596,11 +596,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				pass
 			elif guide_panel.visible:
 				_close_guide()
-			elif _aimed_workpiece() >= 0:
-				# G at a piece being worked in the world: its recipe's page.
-				_open_guide(CraftInWorld.guide_page(entities.get_entity(_aimed_workpiece())))
 			else:
-				_open_guide("")
+				# G opens the page for what the crosshair is on (a workpiece:
+				# its recipe), or the guide where it was (question 3001).
+				_open_guide(GuideTarget.page(player.target, entities, _target_info()[0]))
 		KEY_F6:
 			if not _menu_open:
 				_toggle_panel(debug_menu)
