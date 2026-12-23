@@ -685,8 +685,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "outcrop_edge", "marsh", "moor", "moor_wet", "sea_edge", "sea_sand", "sea_gravel"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|outcrop_edge|marsh|moor|moor_wet|sea_edge|sea_sand|sea_gravel" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "outcrop_edge", "marsh", "moor", "moor_wet", "sea_edge", "sea_sand", "sea_gravel", "stump"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|outcrop_edge|marsh|moor|moor_wet|sea_edge|sea_sand|sea_gravel|stump" % w)
 		if d.has("hidden_stage"):
 			var hs := []
 			for stg3 in d.get("stages", []):
@@ -979,6 +979,19 @@ static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
 	for sp in ll.get("species", []):
 		if not TreeLogic.SPECIES.has(sp):
 			errors.append("plants.json leaf_litter: unknown tree species '%s'" % sp)
+	# Stump coppice shoots (Block, question 3532): each tree named sends up
+	# its own shoots species, one that only ever grows on a stump.
+	var ss: Dictionary = db["plants"].get("stump_shoots", {})
+	if float(ss.get("after_seasons", 0.0)) <= 0.0:
+		errors.append("plants.json stump_shoots: after_seasons must be above 0")
+	var shoot_trees: Dictionary = ss.get("trees", {})
+	for tr in shoot_trees:
+		var ssp := str(shoot_trees[tr])
+		if not TreeLogic.SPECIES.has(tr) or str(db["plants"]["species"].get(ssp, {}).get("where", "")) != "stump":
+			errors.append("plants.json stump_shoots: '%s' must be a tree whose shoots species grows where: stump" % tr)
+	for sp in db["plants"].get("species", {}):
+		if str(db["plants"]["species"][sp].get("where", "")) == "stump" and not shoot_trees.values().has(sp):
+			errors.append("plants.json %s: grows on a stump but no tree in stump_shoots names it" % sp)
 	var g: Dictionary = db["plants"].get("tall_grass", {})
 	for k in ["density", "yield", "regrow_hours", "min_growth", "height_m"]:
 		if not g.has(k) or float(g[k]) <= 0.0:
