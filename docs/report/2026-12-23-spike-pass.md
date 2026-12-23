@@ -19,7 +19,7 @@ Branch `claude/project-thread-waiwe4`, pull request 572.
 - **Far animals (23 to 47 ms "far and calm steps"):** after a slow frame every far animal's tenth-of-a-second step fell due at once.
   Far steps now stop at 2 ms a frame (`Animals.FAR_BUDGET_US`); the rest step next frame with their time kept.
   Cloud machine sprinting: "animals" worst 53 ms to 24 ms.
-- **Animals drawn far off (asked for by Block):** a new Graphics option, Animal distance (Low 96 m, Medium 128 m, High 160 m; question 3300 on a card), hides animals past it and stops their bodies' animation; they still live and move on the authority.
+- **Animals drawn far off (asked for by Block):** a new Graphics option, Animal distance (Low 96 m, Medium 128 m, High 160 m; question 3320 on a card), hides animals past it and stops their bodies' animation; they still live and move on the authority.
   The F10 settings rows gained "animal distance 96 m".
 - **F10 text:** the start message and the F6 button said "about 25 s"; a run takes about 3 to 5 minutes (up to 120 s waiting for loading, a 20 s sweep, up to 16 settings rows of 11 s).
   They say so now, and each step shows on screen as it starts.
@@ -38,5 +38,5 @@ The cloud machine is a 4-core CPU with no graphics card, so the numbers compare 
 
 ## Not done here
 
-- The low sun's shadow pass (about 15 M triangles a frame against 2 M at noon) and the snow run's GPU time (taken with a second game copy on the same card) are question 3302, suggested as a separate thread.
+- The low sun's shadow pass (about 15 M triangles a frame against 2 M at noon) and the snow run's GPU time (taken with a second game copy on the same card) are question 3322, suggested as a separate thread.
 - A co-op client's spikes when the host's changes arrive (applying them 21 ms, other players' bodies 21 ms, carvings 15 ms in the 01:39 client run) are left for a follow-up.

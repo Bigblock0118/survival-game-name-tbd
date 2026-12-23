@@ -156,8 +156,8 @@ Each F10 run is done after standing still for a minute, so new land has finished
   Water flow and dam ponds now leave land not filled yet to the worker threads and carry on once it is filled (`docs/report/2026-12-22-water-dam-wait.md`); what the water does is unchanged.
 - **Spike pass after Block's F10 runs of 2026-12-23 (asked for by Block: "fix").**
   First draft on main (pull request 572): storms no longer hold frames for 140 to 270 ms (lightning read land 768 m off and every block round each strike), water flow, floating items, far animal steps and a co-op host alone no longer burst in single frames, and the F10 run says it takes about 3 to 5 minutes and shows its step (`docs/report/2026-12-23-spike-pass.md`).
-  Animals aren't drawn past a new Animal distance option (asked for by Block, 2026-12-23: not too far from the player, to save cost); the distances per preset are question 3300, open on a card.
-  Questions 3301 (strikes in unfilled land light no grass) and 3302 (the low sun's shadow pass and a clean snow run, suggested as a separate thread) are open in `docs/questions/q3300-spike-pass.md`.
+  Animals aren't drawn past a new Animal distance option (asked for by Block, 2026-12-23: not too far from the player, to save cost); the distances per preset are question 3320, open on a card.
+  Questions 3321 (strikes in unfilled land light no grass) and 3322 (the low sun's shadow pass and a clean snow run, suggested as a separate thread) are open in `docs/questions/q3320-spike-pass.md`.
   Next: Block's F10 runs on main, in a storm and as a co-op host, to check the 1% low.
 
 ## Plan
