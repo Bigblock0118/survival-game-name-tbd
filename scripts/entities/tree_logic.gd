@@ -27,6 +27,8 @@ const SPECIES := {
 	"hornbeam": {"name": "Hornbeam", "wood": "hardwood", "bark": Color(0.36, 0.37, 0.35), "conifer": false},
 	"crab_apple": {"name": "Crab apple", "wood": "hardwood", "bark": Color(0.38, 0.32, 0.27), "conifer": false},
 	"wild_cherry": {"name": "Wild cherry", "wood": "hardwood", "bark": Color(0.45, 0.27, 0.22), "conifer": false},
+	# The floodplain's carr (Block's biome list, number 6): a wood that lasts under water.
+	"alder": {"name": "Alder", "wood": "hardwood", "bark": Color(0.27, 0.25, 0.23), "conifer": false},
 }
 const SIDES := ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]   # +x = east, -z = north
 const NOTCH_SHARE := 0.3

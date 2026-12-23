@@ -129,6 +129,8 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 - **Hazards:** wet ground, mosquitoes; spring floods only if water levels ever change with the seasons (today only the current does, Block, question 166).
 - **Ties into:** farming and soil nutrients, pottery clay, thatch, fishing, weirs, beaver dams, mills on a strong current.
 - **Art and data:** an alder tree, meadowsweet, a silt ground look; most of the rest exists.
+- **Status:** started by Kyle (2026-12-23); first draft on branch `claude/project-thread-n92nqt` (draft pull request, not merged): the plain, oxbow ponds, deep silt, alder carr and meadowsweet.
+  Plan and what is left: `docs/roadmap/floodplain.md`; questions 3430 to 3438 (`docs/questions/q3430-floodplain.md`).
 
 ### 7. Dry steppe with gallery forest
 
