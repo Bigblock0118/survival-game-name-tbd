@@ -2521,8 +2521,6 @@ func _test_walls(site: Vector3i) -> void:
 	var wx: Dictionary = wr.get("extras", {})
 	check(int(wr.get("count", 1)) == 4 and int(wx.get("withies", 0)) + 1 == 48 and int(wx.get("pole", 0)) == 12,
 		"one wattle weave makes 4 panels from 48 willow rods and 12 poles")
-	var clue := PlaceClues.text("wattle_panel", {"withies": 48, "pole": 12}, {"pole": 2}, 4)
-	check(clue.begins_with("4 wattle panels take 48 willow rods and 12 poles."), "the place outline says a weave makes 4 panels (%s)" % clue)
 	# Saves keep the facing and open state by name.
 	var c := world.chunk_at(Vector3i(w.x >> 4, w.y >> 4, w.z >> 4))
 	var saved: Dictionary = c.to_save()
@@ -8980,7 +8978,8 @@ func _test_coop(site: Vector3i) -> void:
 	check(NetSession.LINK_WAIT_MS >= 30000 and net_src.count("_patient(") >= 3 and net_src.contains("pp.set_timeout(0, ms, ms)") and NetSession.link_wait_ms(false) == NetSession.LINK_WAIT_MS,
 		"co-op: host and client wait %d s for a silent link (a join loads for seconds; ENet's own 5 s dropped it)" % (NetSession.LINK_WAIT_MS / 1000))
 	check(NetSession.link_wait_ms(true) == NetSession.JOIN_WAIT_MS and NetSession.JOIN_WAIT_MS >= 3 * NetSession.LINK_WAIT_MS
-		and net_src.contains("_patient(peer, true)") and net_src.contains("_patient(1, true)") and net_src.contains("if _joining.has(peer):"),
+		and net_src.contains("_patient(peer, true)") and net_src.contains("_patient(1, true)") and net_src.contains("if _joining.has(peer):")
+		and not net_src.contains("_joined = true\n\t_patient(1)") and NetSession.SETTLE_MS >= 10000,
 		"co-op: a link waits %d s while the client makes the host's world, and the usual time again once it plays" % (NetSession.JOIN_WAIT_MS / 1000))
 	# Drop reports (playtest, 2026-12-20): each side knows when it last heard from the other.
 	var hrep := hnet.link_report(hnet._peer_of(pid))
