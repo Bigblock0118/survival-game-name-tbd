@@ -2188,6 +2188,11 @@ static func _material(back_only := false, level := -1) -> ShaderMaterial:
 	mat.shader = load("res://scripts/world/tall_grass_back.gdshader" if back_only else "res://scripts/world/tall_grass.gdshader")
 	mat.set_shader_parameter("grass_fade", Vector2(FADE_FROM_M, FADE_TO_M))
 	mat.set_shader_parameter("grass_tone", tone())
+	var vary := vary()
+	mat.set_shader_parameter("grass_vary", vary["bend"])
+	mat.set_shader_parameter("grass_splay", vary["splay"])
+	mat.set_shader_parameter("grass_vary_h", vary["height_m"])
+	mat.set_shader_parameter("grass_vary_tint", vary["tint"])
 	if level >= 0:
 		mat.set_meta("lod_level", level)
 		mat.set_shader_parameter("fade_jitter", LOD_JITTER_M)
@@ -2264,6 +2269,23 @@ func set_detail(bands: Array) -> void:
 ## tall_grass "tone"; Block, 2026-12-21: "tall grass needs to be darker so
 ## the color matches the grass block better"). The shader applies it to near
 ## tufts and distant tufts alike, before the season's colours.
+## How each tuft is bent into its own shape in the shader (Kyle, 2026-12-23:
+## the tufts all looked alike; grass_sway.gdshaderinc's grass_vary): from
+## data/plants.json tall_grass "tufts" "vary": {"bend": [curl in radians,
+## squash share, bow per metre out], "splay": [in, out], "height_m": the
+## height they are reached at, "tint": [warm or cool share, paler tips]}. A missing "vary" turns it off.
+static func vary() -> Dictionary:
+	var v: Dictionary = GrassTufts.cfg().get("vary", {})
+	var curl := clampf(float(v.get("curl", 0.0)), 0.0, PI)
+	var squash := clampf(float(v.get("squash", 0.0)), 0.0, 0.6)
+	var bow := clampf(float(v.get("bow", 0.0)), 0.0, 2.0)
+	var splay: Array = v.get("splay", [0.0, 0.0])
+	return {"bend": Vector3(curl, squash, bow),
+		"splay": Vector2(clampf(float(splay[0]), 0.0, 0.8), clampf(float(splay[1]), 0.0, 1.5)),
+		"height_m": maxf(0.0, float(v.get("height_m", 0.0))),
+		"tint": Vector2(clampf(float(v.get("warm", 0.0)), 0.0, 0.5), clampf(float(v.get("tips", 0.0)), 0.0, 1.0))}
+
+
 static func tone() -> Vector3:
 	var t: Array = TallGrass.cfg().get("tone", [1.0, 1.0, 1.0])
 	if t.size() != 3:
