@@ -69,7 +69,7 @@ voxel Grass | chert_flake	2210430289
 voxel Grass | fire_drill	88338244
 voxel Grass | pyrite	2730555051
 voxel Grass | tinder_bundle	1752200385
-voxel Grass | stick	3857411579
+voxel Grass | stick	986924121
 voxel Grass | billet	4014242236
 voxel Grass | firewood	2218949132
 voxel Grass | bark_bucket	3659726676
@@ -117,7 +117,7 @@ voxel Limestone | chert_flake	2819116658
 voxel Limestone | fire_drill	2275659813
 voxel Limestone | pyrite	1482696844
 voxel Limestone | tinder_bundle	1886994923
-voxel Limestone | stick	3560786661
+voxel Limestone | stick	2437984131
 voxel Limestone | billet	3486388518
 voxel Limestone | firewood	2785103286
 voxel Limestone | bark_bucket	756242046
@@ -171,7 +171,7 @@ voxel tilled | chert_flake	4272684157
 voxel tilled | fire_drill	1962409404
 voxel tilled | pyrite	4009229603
 voxel tilled | tinder_bundle	4027014457
-voxel tilled | stick	3371369331
+voxel tilled | stick	453579985
 voxel tilled | billet	3914820916
 voxel tilled | firewood	2288210052
 voxel tilled | bark_bucket	4168540108
@@ -216,7 +216,7 @@ voxel bedding | chert_flake	4192249868
 voxel bedding | fire_drill	2556027019
 voxel bedding | pyrite	4022025970
 voxel bedding | tinder_bundle	3152960328
-voxel bedding | stick	1738831650
+voxel bedding | stick	2964778976
 voxel bedding | billet	3058338979
 voxel bedding | firewood	642131
 voxel bedding | bark_bucket	2512813275
@@ -307,7 +307,7 @@ log birch green | chert_flake	3344136985
 log birch green | fire_drill	1357326834
 log birch green | pyrite	1357326834
 log birch green | tinder_bundle	2806705643
-log birch green | stick	4107681562
+log birch green | stick	4154819288
 log birch green | billet	1530155675
 log birch green | bark_bucket:water	4109933775
 log birch green | meat_raw	1251882647
@@ -323,7 +323,7 @@ log oak dead | chert_flake	4023683039
 log oak dead | fire_drill	4153653762
 log oak dead | pyrite	4153653762
 log oak dead | tinder_bundle	3490407931
-log oak dead | stick	3472964394
+log oak dead | stick	2796972264
 log oak dead | billet	1620202155
 log oak dead | bark_bucket:water	711534303
 log oak dead | meat_raw	1578523303
@@ -339,7 +339,7 @@ stump oak | chert_flake	374375991
 stump oak | fire_drill	1826898054
 stump oak | pyrite	1826898054
 stump oak | tinder_bundle	916524371
-stump oak | stick	2969401474
+stump oak | stick	3933801792
 stump oak | billet	3722176003
 stump oak | bark_bucket:water	283939127
 stump oak | meat_raw	169505791
@@ -410,22 +410,22 @@ plant crop | meat_raw	3841657835
 plant crop | bark_torch	1387869766
 plant crop | tongs	1387869766
 plant crop | ochre_powder	1387869766
-workpiece blank | 	588188128
-workpiece blank | wooden_spade	588188128
-workpiece blank | hammerstone	588188128
-workpiece blank | stone_hand_axe	588188128
-workpiece blank | stone_knife	588188128
-workpiece blank | chert_flake	588188128
-workpiece blank | fire_drill	588188128
-workpiece blank | pyrite	588188128
-workpiece blank | tinder_bundle	3852036313
-workpiece blank | stick	588188128
-workpiece blank | billet	588188128
-workpiece blank | bark_bucket:water	4127409021
-workpiece blank | meat_raw	3117649925
-workpiece blank | bark_torch	588188128
-workpiece blank | tongs	588188128
-workpiece blank | ochre_powder	588188128
+workpiece blank | 	1104883838
+workpiece blank | wooden_spade	1104883838
+workpiece blank | hammerstone	1104883838
+workpiece blank | stone_hand_axe	1104883838
+workpiece blank | stone_knife	1104883838
+workpiece blank | chert_flake	1104883838
+workpiece blank | fire_drill	1104883838
+workpiece blank | pyrite	1104883838
+workpiece blank | tinder_bundle	4106625655
+workpiece blank | stick	1104883838
+workpiece blank | billet	1104883838
+workpiece blank | bark_bucket:water	4162170587
+workpiece blank | meat_raw	2337803299
+workpiece blank | bark_torch	1104883838
+workpiece blank | tongs	1104883838
+workpiece blank | ochre_powder	1104883838
 workpiece fire drill | 	1971868436
 workpiece fire drill | wooden_spade	1971868436
 workpiece fire drill | hammerstone	1971868436
@@ -1381,7 +1381,7 @@ log bee nest | chert_flake	752375916
 log bee nest | fire_drill	2225529327
 log bee nest | pyrite	2225529327
 log bee nest | tinder_bundle	717908584
-log bee nest | stick	1926136535
+log bee nest | stick	836274869
 log bee nest | billet	1390921112
 log bee nest | firewood	3016374291
 log bee nest | bark_bucket	2945107764
