@@ -66,6 +66,8 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   So Medium misses the Recommended tier's 30 FPS on a card of about that tier's class; see `docs/report/2026-12-22-m8-f10-review.md` and questions 1910 to 1912 (answered by Block, 2026-12-22, not built yet).
 - **Snow and a low sun on the graphics card (Block's F10 runs on `main` 4a48370, 2026-12-23; thread "Cut snow and low-sun GPU cost"):** snow costs nothing measurable on lavapipe (the 15 ms snowy night was a second game copy sharing the card); a light with no brightness no longer draws a shadow pass, and the drops' ground map is drawn only while rain or snow falls (both the same picture; first draft on main (pull request 570), report `docs/report/2026-12-23-snow-low-sun-gpu.md`).
   A sun within a few degrees of the horizon about doubles the shadow pass's time by filling the shadow map, not by triangles; below 5° the light now casts its shadows in one split instead of two (decided by Block, question 3310, 2026-12-23; same pull request).
+  Measured on one game copy on Block's PC (question 3322, `docs/report/2026-12-23-low-sun-snow-measure.md`): snow costs nothing on the card, shadows cost about 1.3 ms a frame in the open and 2.4 ms in thick forest, and the sun's height changes little now; his 15.5 M sunset was thick forest with two splits.
+  In thick forest the close-up pack trees are most of the shadow pass because each model's MultiMesh is drawn whole; each tree is now drawn on its own, and plants and ground items per 16 m square (decided by Block, question 3500; first draft on branch `claude/project-thread-jyuyg5`, pull request 613), and lighter voxel stones and plants are question 3501.
 - **Not measured:** real frame rates on the Minimum tier's cards, Low on the M8, any run on the M8 without the debugger, and Medium or Low on Kyle's; only Block's and Kyle's F10 runs can measure them (see "Test machines").
 
 ## Built: the Low preset trims (2026-12-21)
@@ -159,7 +161,7 @@ Each F10 run is done after standing still for a minute, so new land has finished
 - **Spike pass after Block's F10 runs of 2026-12-23 (asked for by Block: "fix").**
   First draft on main (pull request 572): storms no longer hold frames for 140 to 270 ms (lightning read land 768 m off and every block round each strike), water flow, floating items, far animal steps and a co-op host alone no longer burst in single frames, and the F10 run says it takes about 3 to 5 minutes and shows its step (`docs/report/2026-12-23-spike-pass.md`).
   Animals aren't drawn past a new Animal distance option (asked for by Block, 2026-12-23: not too far from the player, to save cost); the distances per preset (Low 96 m, Medium 128 m, High 160 m) are kept as built (Block, question 3320, 2026-12-23).
-  Block answered questions 3321 (strikes in unfilled land light no grass, kept as built) and 3322 (a separate thread measures the low sun's shadow pass and a clean snow run) on 2026-12-23 (`docs/questions/q3320-spike-pass.md`).
+  Block answered questions 3321 (strikes in unfilled land light no grass, kept as built) and 3322 (a separate thread measures the low sun's shadow pass and a clean snow run) on 2026-12-23 (`docs/questions/q3320-spike-pass.md`); 3322 is measured (see the snow and low sun line above).
   Next: Block's F10 runs on main, in a storm and as a co-op host, to check the 1% low.
 
 ## Plan
