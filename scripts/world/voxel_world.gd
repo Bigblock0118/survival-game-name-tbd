@@ -285,6 +285,7 @@ func _finish_fill(cc: Vector2i) -> void:
 	var track := net_track
 	net_track = false
 	Camps.stamp(self, [cc])
+	CaveCamps.stamp(self, [cc])
 	BeaverDams.stamp(self, [cc])
 	Caves.stamp(self, cc)
 	var lv := _levels_in(cc)

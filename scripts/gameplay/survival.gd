@@ -265,7 +265,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 		if float(v["core"]) < float(fa["wake_below_core_c"]):
 			v["asleep"] = false
 			v.erase("sleep_from")
-			events.append({"kind": "wake", "text": "You wake up shivering: too cold to sleep here. Find warmth (fire and shelter come later; F6 has a stand-in)."})
+			events.append({"kind": "wake", "text": "You wake up shivering: too cold to sleep here. Find a warm, sheltered spot near a fire and dry off if you're wet."})
 		elif float(v["awake"]) <= 0.0:
 			v["asleep"] = false
 			v.erase("sleep_from")

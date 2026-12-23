@@ -208,8 +208,9 @@ static func _level_beams(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> 
 	var side: Dictionary = t._side_target(pa, Vector3i(1, 0, 0), 0.85)
 	side["beam_pitch"] = ""
 	var g := _ghost(a, side)
-	t.check(not g.is_empty() and g["kind"] == "beam" and g["ok"] and (g["boxes"] as Array).size() == 3,
-		"a hewn beam aimed at a pier's side previews a 3-block level beam to the far pier (%s)" % str(g.get("why", "")))
+	t.check(not g.is_empty() and g["kind"] == "beam" and g["ok"] and (g["boxes"] as Array).size() == 1
+		and absf(maxf((g["boxes"][0] as AABB).size.x, (g["boxes"][0] as AABB).size.z) - 3.0) < 0.01,
+		"a hewn beam aimed at a pier's side previews a 3-block level beam to the far pier, outlined once (%s)" % str(g.get("why", "")))
 	t.check(str(g.get("text", "")).begins_with("Lay a level beam") and str(g["text"]).contains("3 ×"),
 		"the right-click line says how long it is and what it takes (%s)" % str(g.get("text", "")))
 	var rafter := side.duplicate()
@@ -221,7 +222,7 @@ static func _level_beams(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> 
 	t.check(fp["kind"] == "beam" and fp["ok"] and (fp["blocks"] as Array).size() == 3,
 		"with the pitch fixed at 1:1 a run ended level is still a level beam (%s)" % str(fp["why"]))
 	var cs := {"beam_pitch": "1_1"}
-	t.check(CKeyHints.text("hewn_beam", cs) == "rafter 1:1" and CKeyHints.text("hewn_beam", {"beam_pitch": ""}) == "level beam"
+	t.check(CKeyHints.text("hewn_beam", cs) == "rafter, even (1:1)" and CKeyHints.text("hewn_beam", {"beam_pitch": ""}) == "level beam"
 		and CKeyHints.text("rafter", {"beam_pitch": ""}) == "pitch automatic" and CKeyHints.text("stick", cs) == "",
 		"C's setting reads as a rafter pitch or a level beam, and nothing for items C doesn't set")
 	var ctx := HintCtx.new()

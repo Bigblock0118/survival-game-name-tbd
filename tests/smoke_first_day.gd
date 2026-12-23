@@ -66,6 +66,14 @@ static func _digestion(t) -> void:
 	var burn := float(n["burn_per_hour"]) + float(n["exertion_burn_per_hour"])
 	t.check(per_hour > burn, "eating only raw cattail roots can cover a working hour (%.0f kcal/h in, %.0f out)" % [per_hour, burn])
 	# Mild hunger doesn't stop healing; very hungry does.
+	var cold := Survival.new_vitals()
+	cold["asleep"] = true
+	cold["awake"] = 10.0
+	cold["core"] = float(Survival.cfg("fatigue")["wake_below_core_c"]) - 0.2
+	var wake := Survival.step(cold, 1.0 / 60.0, {"air_c": 0.0})
+	t.check(not cold["asleep"] and wake.any(func(e: Dictionary) -> bool:
+		return e.get("kind", "") == "wake" and e["text"].contains("fire") and not e["text"].contains("F6")),
+		"waking in the cold gives practical fire and shelter advice, not a debug shortcut")
 	var hv := Survival.new_vitals()
 	hv["health"] = 50.0
 	hv["kcal"] = 1000.0

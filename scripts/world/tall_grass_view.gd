@@ -103,7 +103,7 @@ var _budget_us := SCAN_BUDGET_US   # this frame's share (FrameBudget.take)
 const LOD_CUBES: Array[int] = [1, 2, 4]
 const LOD_NEAR_M := Vector2(11.0, 13.0)
 const LOD_FAR_M := Vector2(23.0, 26.0)
-## The near hand-overs when the Graphics option "Full grass detail to" is
+## The near hand-overs when the Graphics option "Full grass detail distance" is
 ## 6 m (Low; Block, question 1711: full detail to about 6 m, half to about
 ## 12 m, so only the grass at the player's feet is drawn whole). The full
 ## and half levels then end here instead of at LOD_NEAR_M and LOD_FAR_M; the
@@ -111,7 +111,7 @@ const LOD_FAR_M := Vector2(23.0, 26.0)
 ## bands in use through `lod_near` and `lod_far`, never the constants.
 const LOD_LIGHT_NEAR_M := Vector2(5.0, 7.0)
 const LOD_LIGHT_FAR_M := Vector2(11.5, 13.0)
-const LIGHT_DETAIL_M := 6.0   # a "Full grass detail to" value this short or shorter uses the LOD_LIGHT_* bands
+const LIGHT_DETAIL_M := 6.0   # a "Full grass detail distance" value this short or shorter uses the LOD_LIGHT_* bands
 const LOD_META := "tall_grass_lod"   # Engine metadata: [near, far] hand-over bands in use (set_detail)
 const LOD_DISTANT_M := Vector2(30.0, 34.0)
 const LOD_JITTER_M := 2.0
@@ -2198,6 +2198,11 @@ static func _material(back_only := false, level := -1) -> ShaderMaterial:
 	mat.shader = load("res://scripts/world/tall_grass_back.gdshader" if back_only else "res://scripts/world/tall_grass.gdshader")
 	mat.set_shader_parameter("grass_fade", Vector2(FADE_FROM_M, FADE_TO_M))
 	mat.set_shader_parameter("grass_tone", tone())
+	var vary := vary()
+	mat.set_shader_parameter("grass_vary", vary["bend"])
+	mat.set_shader_parameter("grass_splay", vary["splay"])
+	mat.set_shader_parameter("grass_vary_h", vary["height_m"])
+	mat.set_shader_parameter("grass_vary_tint", vary["tint"])
 	if level >= 0:
 		mat.set_meta("lod_level", level)
 		mat.set_shader_parameter("fade_jitter", LOD_JITTER_M)
@@ -2223,7 +2228,7 @@ static func _set_level_bands(mat: ShaderMaterial, level: int) -> void:
 
 ## The near detail levels' hand-over bands in use, [full to half, half to
 ## quarter] (each a Vector2 of [from, to] metres): LOD_NEAR_M and LOD_FAR_M,
-## or the LOD_LIGHT_* pair when the Graphics option "Full grass detail to" is
+## or the LOD_LIGHT_* pair when the Graphics option "Full grass detail distance" is
 ## short (`set_detail`; Low, question 1711). Kept in Engine metadata, so the
 ## static helpers and tests read the same bands as the view.
 static func lod_bands() -> Array:
@@ -2240,7 +2245,7 @@ static func lod_far() -> Vector2:
 	return lod_bands()[1]
 
 
-## The bands for a "Full grass detail to" value in metres (GameSettings
+## The bands for a "Full grass detail distance" value in metres (GameSettings
 ## graphics/grass_detail_m): the light pair at LIGHT_DETAIL_M or less.
 static func bands_for(detail_m: float) -> Array:
 	if detail_m <= LIGHT_DETAIL_M:
@@ -2274,6 +2279,23 @@ func set_detail(bands: Array) -> void:
 ## tall_grass "tone"; Block, 2026-12-21: "tall grass needs to be darker so
 ## the color matches the grass block better"). The shader applies it to near
 ## tufts and distant tufts alike, before the season's colours.
+## How each tuft is bent into its own shape in the shader (Kyle, 2026-12-23:
+## the tufts all looked alike; grass_sway.gdshaderinc's grass_vary): from
+## data/plants.json tall_grass "tufts" "vary": {"bend": [curl in radians,
+## squash share, bow per metre out], "splay": [in, out], "height_m": the
+## height they are reached at, "tint": [warm or cool share, paler tips]}. A missing "vary" turns it off.
+static func vary() -> Dictionary:
+	var v: Dictionary = GrassTufts.cfg().get("vary", {})
+	var curl := clampf(float(v.get("curl", 0.0)), 0.0, PI)
+	var squash := clampf(float(v.get("squash", 0.0)), 0.0, 0.6)
+	var bow := clampf(float(v.get("bow", 0.0)), 0.0, 2.0)
+	var splay: Array = v.get("splay", [0.0, 0.0])
+	return {"bend": Vector3(curl, squash, bow),
+		"splay": Vector2(clampf(float(splay[0]), 0.0, 0.8), clampf(float(splay[1]), 0.0, 1.5)),
+		"height_m": maxf(0.0, float(v.get("height_m", 0.0))),
+		"tint": Vector2(clampf(float(v.get("warm", 0.0)), 0.0, 0.5), clampf(float(v.get("tips", 0.0)), 0.0, 1.0))}
+
+
 static func tone() -> Vector3:
 	var t: Array = TallGrass.cfg().get("tone", [1.0, 1.0, 1.0])
 	if t.size() != 3:

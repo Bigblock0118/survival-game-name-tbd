@@ -15,7 +15,7 @@ static func text(item: String, s: Dictionary) -> String:
 	if first >= 0 and BlockRegistry.property(first, "inset") != "":
 		return "flush" if str(s.get("inset", "middle")) == "flush" else "middle"
 	if Roofs.is_cover_item(item) and not Roofs.cover_of(item).has("over"):
-		var t := "%s pitch" % str(s.get("roof_pitch", "1_1")).replace("_", ":")
+		var t := "%s pitch" % Beams.pitch_words(str(s.get("roof_pitch", "1_1")))
 		if bool(s.get("roof_corner", false)):
 			t += ", hip or valley corner (Shift+C)"
 		return t
@@ -32,7 +32,7 @@ static func text(item: String, s: Dictionary) -> String:
 	if Beams.is_run_item(item):
 		var p := str(s.get("beam_pitch", ""))
 		if p != "":
-			return "rafter %s" % p.replace("_", ":")
+			return "rafter, %s" % Beams.pitch_words(p)
 		return "level beam" if Beams.can_level(item) else "pitch automatic"
 	return ""
 

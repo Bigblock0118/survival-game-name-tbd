@@ -39,7 +39,7 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 				"%s takes %s off the air you feel." % [String(k).capitalize(), Units.temp_diff(-c, 0)]])
 	if load_speed < 0.999:
 		out.append(["Heavy load", WARN if sprint_ok else BAD,
-			"Your load slows you to x%.2f%s." % [load_speed, "" if sprint_ok else " and stops you sprinting"]])
+			"Your load slows you to %s speed%s." % [Percent.of(load_speed), "" if sprint_ok else " and stops you sprinting"]])
 	var groups: Dictionary = Survival.cfg("nutrition")["groups"]
 	for g in Survival.low_groups(v):
 		out.append(["Low %s" % String(groups[g]["name"]).to_lower(), WARN, String(groups[g]["low_name"])])

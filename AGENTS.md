@@ -8,7 +8,8 @@ Claude Code and Codex both work on this repository (Block, 2026-12-22), for two 
 Block asked that both agents report accurately what is being done.
 The rules for that are under "Several AI agents work here" in the Workflow section of `CLAUDE.md`; in short:
 
-- Branches you make start with `codex/`, and every pull request body has the line `Agent: Codex`.
+- Branches you make start with `codex/`, and every pull request body has the line `Agent: Codex`, then `Owner: Block` or `Owner: Kyle` for the developer who asked for the work (`.github/pull_request_template.md`).
+- `STATUS.md` lists the top priorities for the next playtest; keep a priority's lines there current when your branch changes its state.
 - Open pull requests are the list of who is working on what: list them before you start and before you edit `docs/roadmap/`, `docs/design/` or `docs/questions/`, and open a draft pull request with your first push.
 - Don't push to another agent's branch or rewrite the lines its open pull request changes.
 - Call something built, on main or done only once it has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
