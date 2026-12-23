@@ -8827,6 +8827,39 @@ func _coop_entity_mismatches(a: EntityManager, b: EntityManager) -> int:
 	return bad
 
 
+## A world made again from another seed (a client joining a host with its own
+## world open) leaves none of the first world's ground drawn (Kyle,
+## 2026-12-22: slabs of the old ground hung in the host's world).
+func _coop_remade_meshes() -> void:
+	var w := VoxelWorld.new()
+	root.add_child(w)
+	w.generate(SEED, true)
+	var r := ChunkRenderer.new(w)
+	root.add_child(r)
+	r.set_process(false)
+	r.set_view_distance(40.0)
+	var f := Node3D.new()
+	root.add_child(f)
+	f.position = Vector3(300.0, 40.0, 300.0)
+	r.focus_node = f
+	r.build_all_now()
+	var before := {}
+	for cc in r._instances:
+		before[cc] = (r._instances[cc] as MeshInstance3D).mesh
+	w.generate(SEED + 7, true)
+	r.build_all_now()
+	var left := 0
+	for cc in r._instances:
+		if before.has(cc) and before[cc] == (r._instances[cc] as MeshInstance3D).mesh:
+			left += 1
+	check(not before.is_empty() and not r._instances.is_empty() and left == 0,
+		"co-op: a world made again from another seed keeps none of the first world's ground drawn (%d of %d left)" % [left, before.size()])
+	r.focus_node = null
+	r.free()
+	f.free()
+	w.free()
+
+
 ## Fill the columns whose host edits a co-op client is still keeping, so its
 ## world can be compared with the host's.
 func _coop_fill_late(w: VoxelWorld) -> void:
@@ -8841,6 +8874,7 @@ func _test_coop(site: Vector3i) -> void:
 	var start_src := FileAccess.get_file_as_string("res://scripts/core/world_start.gd")   # what main._start_world built (WorldStart, question 2202)
 	check(not start_src.is_empty() and not start_src.contains("authority.players[1]"), "WorldStart reads main's own player (local_pid), never a literal player 1")
 	print("-- co-op (M6 playtest)")
+	_coop_remade_meshes()
 	check(ReplicaAuthority.args_ok("request_swing", [{}]), "co-op: the host accepts a forwarded swing")
 	var unforwarded := []
 	for m in (authority.get_script() as Script).get_script_method_list():
@@ -8941,8 +8975,11 @@ func _test_coop(site: Vector3i) -> void:
 			"co-op: the kept chunk is written when the client fills that land")
 	# ENet has no getter for a peer's timeouts, so this checks that both sides set them.
 	var net_src := FileAccess.get_file_as_string("res://scripts/net/net_session.gd")
-	check(NetSession.LINK_WAIT_MS >= 30000 and net_src.count("_patient(") >= 3 and net_src.contains("set_timeout(0, LINK_WAIT_MS, LINK_WAIT_MS)"),
+	check(NetSession.LINK_WAIT_MS >= 30000 and net_src.count("_patient(") >= 3 and net_src.contains("pp.set_timeout(0, ms, ms)") and NetSession.link_wait_ms(false) == NetSession.LINK_WAIT_MS,
 		"co-op: host and client wait %d s for a silent link (a join loads for seconds; ENet's own 5 s dropped it)" % (NetSession.LINK_WAIT_MS / 1000))
+	check(NetSession.link_wait_ms(true) == NetSession.JOIN_WAIT_MS and NetSession.JOIN_WAIT_MS >= 3 * NetSession.LINK_WAIT_MS
+		and net_src.contains("_patient(peer, true)") and net_src.contains("_patient(1, true)") and net_src.contains("if _joining.has(peer):"),
+		"co-op: a link waits %d s while the client makes the host's world, and the usual time again once it plays" % (NetSession.JOIN_WAIT_MS / 1000))
 	# Drop reports (playtest, 2026-12-20): each side knows when it last heard from the other.
 	var hrep := hnet.link_report(hnet._peer_of(pid))
 	var crep := cnet.link_report(1)
