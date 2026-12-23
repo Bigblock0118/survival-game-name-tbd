@@ -346,7 +346,11 @@ static func isle_rise(seas: PackedVector4Array, x: float, z: float) -> float:
 		var d := isle_inside(c, x, z)
 		if d <= 0.0:
 			continue
-		var t := smoothstep(0.0, c.z * 0.85, d)
+		# A level beach strip first, like the mainland's (asked for by Kyle,
+		# 2026-12-23: sand stepping up from the shore threw zigzag shadows at
+		# low sun), then the climb to the top.
+		var flat := minf(17.0, c.z * 0.3)
+		var t := smoothstep(flat, c.z * 0.85, d)
 		var lump := 0.75 + 0.25 * sin(x * 0.067 + 2.0 * sin(z * 0.051)) + 0.15 * sin(z * 0.11 + x * 0.023)
 		top = maxf(top, c.w * t * lump)
 	return top
