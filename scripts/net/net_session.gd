@@ -592,6 +592,7 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 		_drop(str(r["error"]))
 		return
 	(authority as ReplicaAuthority).local_pos = authority.players[pid]["pos"]
+	(authority as ReplicaAuthority).land_ahead = true   # the host's world is in: make the land ahead in the background from here on
 	_joined = true   # the link keeps JOIN_WAIT_MS until this game has run a while (`_settle`)
 	print("[co-op] Joined as player %d (%d bytes of world)." % [pid, data.size()])
 	joined.emit(pid)

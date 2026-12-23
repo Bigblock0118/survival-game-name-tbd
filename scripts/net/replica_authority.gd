@@ -69,6 +69,10 @@ var forward: Callable
 ## Where the local player is, sent to the host by NetSession every net tick.
 var local_pos := Vector3.ZERO
 var local_yaw := 0.0
+## True once this game has joined a host and holds its world (NetSession):
+## from then on the land ahead of the player is made in the background.
+var land_ahead := false
+var _land_accum := 0.0
 
 
 ## True when `args` fits what the host accepts for `method`.
@@ -94,9 +98,34 @@ func _send(method: String, args: Array, res := {}) -> Dictionary:
 
 # The client simulates nothing: the host steps the world, the meters, the
 # fires and the animals, and sends the results.
-func tick(_delta: float) -> void:
+func tick(delta: float) -> void:
 	world.take_edits()
 	world.take_growth_edits()
+	if land_ahead:
+		_make_land_ahead(delta)
+
+
+## Land this player is walking toward is made in the background, a little
+## each frame, as the host's tick makes it for every player
+## (`VoxelWorld.queue_regions_near`, `step_regions`), and its entities join
+## over the next frames (`GeneratedEntities.join_some`). A client used to
+## make a region only when it first read a column of it, at once: a freeze
+## of seconds at every 512 m of new land (the 2026-12-23 bug test, Kyle).
+## The land comes from the seed, the same on every machine; what the host
+## changed in it is sent as before.
+func _make_land_ahead(delta: float) -> void:
+	var at: Array = [local_pos]
+	_land_accum += delta
+	if _land_accum >= UNLOAD_INTERVAL:
+		_land_accum = 0.0
+		world.queue_regions_near(at, world.keep_m + REGION_AHEAD_M)
+	FrameBudget.set_urgent(world.pending_region_m(at) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M)
+	var t0 := Time.get_ticks_usec()
+	world.step_regions(float(FrameBudget.take_region(int(REGION_BUDGET_MS * 1000.0))) / 1000.0)
+	FrameBudget.spend(t0)
+	t0 = Time.get_ticks_usec()
+	GeneratedEntities.join_some(world, entities, FrameBudget.take(GeneratedEntities.JOIN_BUDGET_US))
+	FrameBudget.spend(t0)
 
 
 func cure_now() -> void:
