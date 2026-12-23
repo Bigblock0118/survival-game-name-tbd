@@ -527,7 +527,8 @@ func _step_appearing(delta: float) -> void:
 ## Sum of the edit versions of the chunks in a chunk column.
 func _signature(cc: Vector2i) -> int:
 	var s := 0
-	for cy in world.size_chunks.y:
+	world.chunk_at(Vector3i(cc.x, 0, cc.y))   # filled first, so `levels` knows its top
+	for cy in world.levels(cc.x, cc.y):
 		s += world.chunk_at(Vector3i(cc.x, cy, cc.y)).version * (cy + 1)
 	return s
 
