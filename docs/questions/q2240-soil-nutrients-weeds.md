@@ -15,6 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2242. **Should pulled weeds give an item?** Pulling and hoeing weeds gives nothing now.
       Options: (a) **pulled weeds give a "weeds" item (green waste: compost, or feed for kept goats and sheep), with its own icon** (recommended: it closes the loop with the compost bin); (b) nothing, they rot where they fall.
+      **Answered by Block (2026-12-23): (a), pulled weeds give a "weeds" item.** Not built yet: pulling and hoeing still give nothing.
 
 2243. **Should weeds show on the plot?** Weeds are read from the crosshair box and the plot reading now, but not drawn.
       Options: (a) **small weed tufts drawn on a weedy plot, more as the weeds grow, through the tall grass tufts' meshes** (recommended: the player sees a plot needs weeding without looking at it closely; art shown as a preview first); (b) only the reading.
