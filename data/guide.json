@@ -889,7 +889,7 @@
 						"[b]3. Take it out.[/b] E on the fire takes out the boiled food, then the pot itself with whatever water is left.",
 						"[b]Careful:[/b] if you put wood on the embers and the fire flares up, the bark catches and the pot burns, with anything in it. If it boils dry, it burns through. Embers only last a few hours, so don't wait too long.",
 						"Boiled food is about as filling as roasted, keeps more water, and greens lose a little. For more at once, boil with hot stones in a {item:bark_tub} (see {entry:hot_stones|hot-stone boiling}).",
-						"[b]Broth.[/b] Meat, fish, bones or fat boiled in the water leave some of their goodness in it: the water turns to broth. Drink it from the pot, or pour it into another container; boiling it down makes it richer."
+						"[b]Broth.[/b] Meat, fish, bones or fat boiled in the water leave some of their goodness in it: the water turns to broth. Drink it from the pot, or pour it into another container; boiling it down makes it richer. Broth keeps for a game day or two in mild weather, longer somewhere cool. Bring it back to the boil before it goes off; once sour, pour it away."
 					]
 				},
 				{
@@ -1067,7 +1067,7 @@
 						"[b]Curds and whey.[/b] Set a container of soured milk on a fire's embers as a pot (or boil it with hot stones in a tub) and when it comes to the boil it splits into curds and whey.",
 						"[b]Straining.[/b] Off the boil, right-click a {item:cloth} or a {item:grass_basket} onto the pot or the set-down container: the {item:fresh_curds|fresh curds} stay in your hands and the whey is left behind, a thin sour drink. A cloth keeps more of the curd than a basket does.",
 						"[b]Pressing.[/b] Hold {item:fresh_curds} in one hand and more in the other, carry a hammerstone, and hold R: four handfuls are packed together and the whey pressed out under the stone. They give three {item:young_cheese|young cheeses}, which keep a couple of weeks.",
-						"[b]Aging.[/b] Hang young cheese on a drying rack ({entry:curing|drying}) and over about ten days it hardens into {item:hard_cheese}, which keeps for months. Beside a fire, or in a smokehouse, it smokes into {item:smoked_cheese} in a few days and keeps longest of all.",
+						"[b]Aging.[/b] Hold {item:salt} and right-click at nothing to salt your young cheese (off-hand first). Hang salted young cheese on a drying rack ({entry:curing|drying}) and over about ten days it hardens into {item:hard_cheese}, which keeps for months. Beside a fire, or in a smokehouse, it smokes into {item:smoked_cheese} in a few days and keeps longest of all.",
 						"Soured milk, curds and whey left far too long go off: pour them out."
 					]
 				},
@@ -1121,7 +1121,7 @@
 						"Here and there brine wells up from salt held in the rock below: a small still pool ringed by ground crusted white with salt, easy to spot across open land. Salt springs rise where the rock beds are broken along a fault, over sandstone, shale or limestone, and never in a volcanic field. They are rare: there is none near where you first wake, and finding one can take a long walk, so a spring is a good place to settle near.",
 						"Brine is far too salty to drink. Fill a container at the pool to carry it away.",
 						"[b]Boiling salt.[/b] Pour brine into a fired clay pot and set it on a fire (see {entry:boiling|boiling}). The water steams off and the salt stays behind; keep pouring in more brine as it boils away. Once the last of it is gone, press E on the fire to scrape the {item:salt} out. A full pot gives a few portions; a little brine boiled on its own leaves too thin a film to scrape. A bark pot can't do it: it burns when the brine boils dry.",
-						"[b]Salting.[/b] With salt in hand, right-click at nothing to rub it into the first raw meat, raw fish or fresh hide you carry (the off-hand first). A whole stack is salted at once, and a big hide takes several portions. Salted meat and fish keep several times longer, and salted then dried or smoked on a {item:drying_rack} they keep longest of all. A salted hide won't rot for weeks, so it can wait until you have time to scrape and work it.",
+						"[b]Salting.[/b] With salt in hand, right-click at nothing to rub it into the first raw meat, raw fish, young cheese or fresh hide you carry (the off-hand first). A whole stack is salted at once, and a big hide takes several portions. Salted meat and fish keep several times longer, and salted then dried or smoked on a {item:drying_rack} they keep longest of all. Young cheese must be salted before it can harden on a rack. A salted hide won't rot for weeks, so it can wait until you have time to scrape and work it.",
 						"[b]Brine jars.[/b] Right-click brine onto a storage jar to pour it in. Put raw meat or fish in, enough brine to cover it, and the lid on: it keeps far longer while it soaks, and after two days in the brine it is salted, as if rubbed with salt. A jar holds brine or vinegar, not both."
 					]
 				},
@@ -1698,7 +1698,7 @@
 		"berry_pulp": "Left over when {item:berry_mash} is squeezed into juice (see {entry:juicing|berry juice}). Smeared on a block face it paints a crimson mark that fades and washes off.",
 		"elderberry_pulp": "Left over when {item:elderberry_mash} is squeezed into juice (see {entry:juicing|berry juice}). Smeared on a block face it paints a purple mark that fades and washes off.",
 		"fresh_curds": "Bring soured milk to the boil, then strain it through a {item:cloth} or {item:grass_basket} (see {entry:dairy|milk, curds and cheese}).",
-		"hard_cheese": "Hang {item:young_cheese} on a drying rack for about ten days (see {entry:dairy|milk, curds and cheese}). It keeps for months.",
+		"hard_cheese": "Rub {item:salt} into {item:young_cheese}, then hang it on a drying rack for about ten days (see {entry:dairy|milk, curds and cheese}). It keeps for months.",
 		"smoked_cheese": "Hang {item:young_cheese} on a drying rack beside a fire, or in a smokehouse (see {entry:dairy|milk, curds and cheese}). It keeps longest of all.",
 		"berry_jam": "Lay {item:berry_mash} on a surface beside a fire and work it with honey, a honeycomb or birch syrup. Honey keeps it for months.",
 		"elderberry_jam": "Lay {item:elderberry_mash} on a surface beside a fire and work it with honey, a honeycomb or birch syrup. The cooking makes the elderberries safe to eat; it keeps for months.",

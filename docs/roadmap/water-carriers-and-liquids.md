@@ -33,4 +33,5 @@ The small containers already built (bark container, bark tub, clay pot, bladder 
 - **Broth and rendered fat (decided by Block, 2026-12-18, question 254; first draft built on `claude/project-thread-izmrp6`, `FoodLiquids`):** meat, fish, bones, fat and marrow boiled in a pot or tub (`broth_kcal` on the raw item) turn the water into the liquid `broth`; the stack keeps `broth_kcal`, shared by litres when poured (`Liquids.SHARED_KEYS`) or sipped (`Liquids.sip_kcal`), so boiling it down makes it richer.
   Tallow or animal fat right-clicked onto a burning fire while carrying a container that doesn't leak melts into it as `rendered_fat` (`melt_l` a piece; it can't be drunk); a container of it right-clicked onto a fat lamp fuels the lamp (`fuel_l` per lamp `fuel_h`).
   Milk waits for kept goats or sheep (question 333).
-  Open: questions 450 and 451.
+  Broth keeping (Block, question 450): first draft on branch `codex/food-preservation`; ages at the same temperature-based rate as milk, boiling fresh broth resets its age, and spoiled broth is no longer drinkable.
+  Next: review and playtest the keeping time; rendered fat setting (question 451) still needs implementation.

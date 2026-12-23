@@ -22,6 +22,8 @@ static func run(t, site: Vector3i) -> void:
 	t._stand(base + Vector3(0, 0, 1.2))
 
 	_broth(t, a, base)
+	_broth_keeping(t, a, base)
+	_leaking(t)
 	_fat(t, a, base)
 	_sap(t, a, base)
 	_paint(t, a, w, site, base)
@@ -65,6 +67,73 @@ static func _broth(t, a: GameAuthority, base: Vector3) -> void:
 	t._clear_inv()
 
 
+static func _broth_keeping(t, a: GameAuthority, base: Vector3) -> void:
+	var pot := Quality.make_stack("clay_pot")
+	pot["sealed"] = true   # isolate spoilage from the intended consumption by leaks
+	Liquids.add(pot, FoodLiquids.BROTH, 1.0)
+	pot["broth_kcal"] = 80.0
+	var lim := float(Dairy.def_of(FoodLiquids.BROTH)["turns_h"])
+	t.check(lim >= 24.0 and lim <= 48.0, "broth keeps a day or two at the reference temperature")
+	t.check(not Dairy.advance(pot, lim * 0.8, 1.0) and Dairy.tag(pot).contains("boil again"), "old broth warns the carrier before it goes off")
+	var cup := Quality.make_stack("bark_container")
+	Liquids.transfer(pot, cup, 0.4)
+	t.check(is_equal_approx(float(cup[Dairy.AGE_KEY]), float(pot[Dairy.AGE_KEY])) and is_equal_approx(float(cup["broth_kcal"]) + float(pot["broth_kcal"]), 80.0),
+		"pouring old broth preserves its age and shares its food energy")
+	var fire := {"stage": "embers", "pot": {"stack": pot, "heat_h": 0.0, "food": []}}
+	Boiling.step(fire, Boiling.heat_needed_h(fire) + 0.01)
+	t.check(Liquids.kind(pot) == FoodLiquids.BROTH and not pot.has(Dairy.AGE_KEY) and is_equal_approx(float(pot["broth_kcal"]), 48.0),
+		"bringing broth back to the boil resets its age without creating or losing food")
+	t.check(Dairy.advance(cup, lim, 1.0) and Liquids.kind(cup) == "spoiled_broth" and not Liquids.drinkable(cup) and not cup.has("broth_kcal"),
+		"broth left too long goes off and is no longer drinkable")
+	t.check(is_equal_approx(Liquids.amount(cup), 0.4), "spoiled broth retains its volume until poured away")
+	UnsafeWater.on_boil(cup)
+	t.check(Liquids.kind(cup) == "spoiled_broth", "boiling spoiled broth does not make it fresh again")
+	Liquids.empty(cup)
+	t.check(not cup.has(Dairy.AGE_KEY) and Liquids.kind(cup) == "", "emptying the vessel discards its old age")
+	var cool := pot.duplicate(true)
+	t.check(not Dairy.advance(cool, lim, Spoilage.temp_mult(0.0)), "cool storage keeps broth longer")
+	# Carried, dropped and placed vessels age via their normal curing routes.
+	var held := pot.duplicate(true)
+	a.give_stack(1, held)
+	var vid := a.entities.add({"type": "vessel", "pos": base, "stack": pot, "heat": 0.0, "boil_h": 0.0, "food": [], "stones": []}, true)
+	var dropped := cool.duplicate(true)
+	dropped["type"] = "item"
+	dropped["pos"] = base + Vector3(0.5, 0, 0)
+	var did := a.entities.add(dropped)
+	Gathering.cure_entity(a, did, a.entities.get_entity(did), lim * 10.0)
+	Dairy.step_all(a, lim * 10.0)
+	var carried := ""
+	for pair in Inventory.stacks(a.inventory(1)):
+		if pair[1]["item"] == "clay_pot":
+			carried = Liquids.kind(pair[1])
+	t.check(carried == "spoiled_broth", "carried broth goes off (%s)" % carried)
+	var placed_kind := Liquids.kind(a.entities.get_entity(vid)["stack"])
+	t.check(placed_kind == "spoiled_broth", "broth in a placed vessel goes off (%s)" % placed_kind)
+	var ground_kind := Liquids.kind(a.entities.get_entity(did))
+	t.check(ground_kind == "spoiled_broth", "dropped broth goes off (%s)" % ground_kind)
+	a.entities.remove(vid)
+	a.entities.remove(did)
+	t._clear_inv()
+
+
+static func _leaking(t) -> void:
+	var pot := Quality.make_stack("bark_container")
+	pot.erase("sealed")
+	Liquids.add(pot, FoodLiquids.BROTH, 1.0)
+	pot["broth_kcal"] = 100.0
+	pot[Dairy.AGE_KEY] = 8.0
+	var rate := Sealing.leak_rate("bark_container") * Pottery.leak_mult(pot)
+	t.check(rate > 0.0 and Sealing.leak(pot, 0.5 / maxf(rate, 0.0001)), "unsealed container leaks half the broth")
+	t.check(is_equal_approx(Liquids.amount(pot), 0.5) and is_equal_approx(float(pot["broth_kcal"]), 50.0),
+		"spilled broth loses its proportional calories, not just water")
+	Sealing.leak(pot, 2.0 / maxf(rate, 0.0001))
+	t.check(Liquids.kind(pot) == "" and not pot.has("broth_kcal") and not pot.has(Dairy.AGE_KEY), "a completely leaked container forgets its old liquid")
+	Salt.fill(pot, Salt.g_per_l())
+	var before := float(pot["salt_g"])
+	Sealing.leak(pot, 0.5 / maxf(rate, 0.0001))
+	t.check(is_equal_approx(float(pot["salt_g"]), before * 0.5), "leaking brine spills dissolved salt proportionally")
+
+
 static func _fat(t, a: GameAuthority, base: Vector3) -> void:
 	var fid: int = t.entities.add({"type": "fire", "pos": base, "stage": "fuel", "stage_h": 0.0, "lay": [], "tinder": {}, "cook": [],
 		"burn_h": 1.0, "heat_v": 0.0, "ash": 0.0, "drill": 0})
@@ -73,6 +142,13 @@ static func _fat(t, a: GameAuthority, base: Vector3) -> void:
 	t._select("tallow")
 	var at := {"kind": "entity", "id": fid}
 	t.check(not FoodLiquids.wants_melt(a, 1, "tallow", t.entities.get_entity(fid)), "no melting fat without a container that doesn't leak")
+	# A sealed, but lidded, jar is not an open destination for the fat.
+	var jar := Quality.make_stack("water_jar")
+	jar["sealed"] = true
+	jar["lid"] = Quality.make_stack("pot_lid")
+	a.give_stack(1, jar)
+	t.check(FoodLiquids.melt_vessel(a, 1).is_empty() and a.count_item(1, "tallow") == 2,
+		"a closed jar is not a melt destination and no fat is consumed")
 	flask["sealed"] = true
 	a.give_stack(1, flask)
 	t._select("tallow")

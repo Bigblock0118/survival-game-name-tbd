@@ -60,12 +60,12 @@ static func melt_vessel(a: GameAuthority, pid: int) -> Dictionary:
 	var best: Dictionary = {}
 	for pair in Inventory.stacks(a.inventory(pid)):
 		var st: Dictionary = pair[1]
-		if not WaterContainers.holds_water(str(st["item"])) or Sealing.leaks(st):
+		if not WaterContainers.holds_water(str(st["item"])) or Sealing.leaks(st) or JarLids.has_lid(st):
 			continue
 		var k := Liquids.kind(st)
 		if k == FAT and Liquids.room(st) >= need - 0.0001:
 			return st
-		if k == "" and best.is_empty():
+		if k == "" and Liquids.room(st) >= need - 0.0001 and best.is_empty():
 			best = st
 	return best
 
@@ -80,7 +80,7 @@ static func melt(a: GameAuthority, pid: int, id: int, fire: Dictionary, addr: St
 		return a._fail(pid, "Too far away.")
 	var st := melt_vessel(a, pid)
 	if st.is_empty():
-		return a._fail(pid, "Carry a container that doesn't leak, empty or holding fat, to melt it into.")
+		return a._fail(pid, "Carry an open container that doesn't leak, with room for the melted fat.")
 	var piece := Inventory.remove(a.inventory(pid), addr, 1)
 	var got := Liquids.add(st, FAT, float(fat_cfg().get("melt_l", 0.1)))
 	a.inventory_changed.emit(pid)
