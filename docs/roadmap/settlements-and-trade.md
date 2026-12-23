@@ -116,7 +116,7 @@ That gives players' trade a lasting mark on the world without simulating anyone 
 
 ## Test version (Block, 2026-12-23)
 
-Status: first draft on branch `claude/project-thread-e2juj7` (pull request 580), not on main yet.
+Status: first draft on main (pull request 580).
 Its design is in `docs/design/settlements.md`; its new questions are 3420 to 3424 (`docs/questions/q3420-settlements-test.md`).
 
 Built in the slice:
