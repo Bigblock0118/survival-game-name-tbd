@@ -1,0 +1,16 @@
+# Questions 3810 to 3819: sea terrain (skerries, sea stacks and what comes after)
+
+Kyle asked for "diff sea terrain like the shoals" (2026-12-23) and chose skerries and sea stacks first on a card; he asked to "keep the rest for plans" (rock shelves with tide pools, sea cliffs with caves, salt marsh and mudflats).
+Design: `docs/design/sea.md`; plan: `docs/roadmap/ocean-and-coasts.md`.
+
+3810. **How common are skerries and sea stacks, and how big?** First draft: about 7 in 10 sea basins have one or two clusters of three to eight skerries 90 to 260 m out on a reef, and about half have one to three stacks 8 to 20 m tall, 18 to 55 m off the shore.
+      Options: (a) **keep the draft until a playtest** (recommended); (b) more stacks, fewer skerries; (c) rarer, so each is a landmark.
+      Open.
+
+3811. **Should seabirds nest on skerries and stacks?** Real seabird colonies favour stacks and skerries; today the eider, gull and puffin keep to the islands out at sea (pull request 638).
+      Options: (a) **yes, gulls and puffins on stacks and skerries too, once 638 merges** (recommended); (b) keep them to the far islands, so boats have more reason.
+      Open.
+
+3812. **What rock are skerries and stacks?** First draft: whatever rock the generator lays under the sea there, bare.
+      Options: (a) **keep the local rock** (recommended); (b) always a hard rock (granite or basalt), as real skerries are what the sea couldn't wear away.
+      Open.

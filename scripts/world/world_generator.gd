@@ -1651,6 +1651,7 @@ func _column_data(i: int) -> void:
 			# its shore, a beach along it, salt water out from it, deepening.
 			var beach := false
 			var shoal := 0.0
+			var reef := 0.0
 			if not seas.is_empty():
 				var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, sd)
 				wd = minf(wd, sdist + STREAM_HALF_WIDTH)
@@ -1662,6 +1663,8 @@ func _column_data(i: int) -> void:
 				# it: it climbs from its beach to its top (Basins.isle_rise).
 				if sdist >= 0.0:
 					var rise := Basins.isle_rise(seas, x + 0.5, z + 0.5)
+					if Basins.rocky_isle(seas, x + 0.5, z + 0.5):
+						soil = 0   # (a skerry or a sea stack is bare rock)
 					if rise >= 0.0:
 						fh = maxf(Basins.SEA_LEVEL + 1.0 - BANK_DIP * (1.0 - smoothstep(0.0, BANK_TAPER, sdist)), Basins.SEA_LEVEL + 1.0 + rise)
 				if sdist < Basins.SEA_COAST:
@@ -1673,6 +1676,12 @@ func _column_data(i: int) -> void:
 						shoal = Basins.shoal_lift(seas, x + 0.5, z + 0.5)
 						if shoal > 0.0:
 							sdeep = lerpf(sdeep, SHALLOW_DEPTH, shoal)
+						# A reef round the skerries: rock tops just under the sea.
+						reef = Basins.reef_lift(seas, x + 0.5, z + 0.5)
+						if reef > 0.0:
+							sdeep = minf(sdeep, lerpf(sdeep, Basins.REEF_DEPTH, reef))
+						if Basins.rocky_isle(seas, x + 0.5, z + 0.5):
+							reef = 1.0   # (the bed round a skerry's foot is rock too)
 						if -sdist <= SHALLOW_RING:
 							sdeep = SHALLOW_DEPTH
 						if ch_kind == 0 or (ch_level <= Basins.SEA_LEVEL and sdeep > ch_depth):
@@ -1682,7 +1691,7 @@ func _column_data(i: int) -> void:
 							flow = Vector2.ZERO
 							curtain = -1
 							pool_extra = 0.0
-					elif ch_kind == 0 and sdist < BEACH_M + bedn.get_noise_2d(x * 0.3, z * 0.3) * BEACH_VARY and fh < Basins.SEA_LEVEL + BEACH_RISE:
+					elif ch_kind == 0 and soil > 0 and sdist < BEACH_M + bedn.get_noise_2d(x * 0.3, z * 0.3) * BEACH_VARY and fh < Basins.SEA_LEVEL + BEACH_RISE:
 						beach = true
 			var h := int(round(fh))
 			var water_top := -1
@@ -1709,7 +1718,7 @@ func _column_data(i: int) -> void:
 				if ch_kind == 3:
 					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > -0.1 else VoxelDefs.SAND
 				elif ch_kind == 4:
-					surface = VoxelDefs.SAND if shoal > 0.2 or bedn.get_noise_2d(x * 0.5, z * 0.5) > -0.45 else VoxelDefs.GRAVEL
+					surface = VoxelDefs.GRAVEL if reef > 0.3 else VoxelDefs.SAND if shoal > 0.2 or bedn.get_noise_2d(x * 0.5, z * 0.5) > -0.45 else VoxelDefs.GRAVEL
 				elif ch_kind == 1 and (at_ford or bford or pool_extra >= 0.5):
 					surface = VoxelDefs.GRAVEL   # (a plunge pool's bed is scoured to gravel)
 				else:
@@ -1723,7 +1732,7 @@ func _column_data(i: int) -> void:
 					surface = VoxelDefs.SAND
 					sub = VoxelDefs.SAND
 					soil = 3
-			elif wd < 6.0 and clayn.get_noise_2d(x, z) > -0.25:
+			elif wd < 6.0 and soil > 0 and clayn.get_noise_2d(x, z) > -0.25:
 				surface = VoxelDefs.CLAY
 				sub = VoxelDefs.CLAY
 				soil = 3
