@@ -204,7 +204,16 @@ def cooked(col):
 def item_cells(kind):
     body=one(kind,1,SPECS[kind][2]*13+49,False,.006 if kind not in ('morel','false_morel') else .0045)
     out={(-y,x,z):c for (x,y,z),c in body.c.items()}
-    lo=min(k[1] for k in out);return {(k[0],k[1]-lo,k[2]):c for k,c in out.items()},body.v
+    lo=min(k[1] for k in out)
+    # Godot VoxelItems._boxes_mesh creates one surface per unique RGB colour.
+    # Its 256-surface cap can be exceeded by granular shading on picked items.
+    # Keep the exact approved voxel shape; consolidate only nearby RGB shades.
+    coordinates=list(out)
+    rgb=Image.new("RGB",(len(coordinates),1))
+    rgb.putdata([out[k] for k in coordinates])
+    pal=rgb.quantize(colors=32,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).convert("RGB")
+    shades=list(pal.getdata())
+    return {(k[0],k[1]-lo,k[2]):shades[i] for i,k in enumerate(coordinates)},body.v
 def item_boxes(cells,v,cook=False):
     # Same dimensions and cooking scale conventions as the existing art pipeline.
     rows={}

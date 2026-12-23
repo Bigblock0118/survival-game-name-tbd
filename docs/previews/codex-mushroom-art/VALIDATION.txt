@@ -22,3 +22,5 @@ World cells total: 13,462 → 35,495 (2.64x).
 16 far sprites and 16 matching inventory icons: validated RGBA 64×64 and non-empty.
 All world model cells face-connected to a grounded cell; no detached voxels.
 Runtime Godot visual and performance testing not performed.
+
+Palette follow-up: exact occupied cells preserved for all 16 picked models; all models at most 32 RGB shades. Maximum per-model mean channel change 0.84/255; largest single channel change 32/255. Icons regenerated from the corrected palette.
