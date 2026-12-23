@@ -859,5 +859,21 @@
 				"wild_cherry": 0.55
 			}
 		}
+	},
+	"_fire_heat_about": "A fire's own heat in degrees C, shown as colour and shimmer in the world and as a number in the target box (Block, question 3535: both). Kindling, fuel and embers read the heat a crucible moves toward in that fire (metal.json smelting: wood_c, charcoal_c by the fire's charcoal share, embers_c, a lined pit's bonus and the bellows' blast), so the fire and the metal in it never disagree; tinder_c is a tinder flame and banked_c embers raked over with ash. The number is shown rounded to round_c. look_c gives the flame colour: at cool_c and below the flames are deep red, at wood_c as drawn before, at hot_c and above yellow-white. shimmer: heat haze over a fire at least min_c hot, strongest at full_c, drawn within draw_m of the camera and only with Bloom on (question 3740).",
+	"fire_heat": {
+		"tinder_c": 600.0,
+		"banked_c": 450.0,
+		"round_c": 10.0,
+		"look_c": {
+			"cool_c": 600.0,
+			"wood_c": 900.0,
+			"hot_c": 1300.0
+		},
+		"shimmer": {
+			"min_c": 650.0,
+			"full_c": 1200.0,
+			"draw_m": 24.0
+		}
 	}
 }

@@ -143,7 +143,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - **Built (first draft, branch `claude/project-thread-al5pth`; `Smelting`, numbers in `data/metal.json` "smelting"):** a fired crucible right-clicked onto a fire beds down in it, and charge items right-clicked onto the fire go into it (up to 2.5 kg of copper).
     The crucible's heat moves toward the fire's: wood tops out short of copper's melting point, a fire mostly of charcoal just past it (a few game hours), and bellows far past it (under an hour and a half).
     Ore gives up its copper only in a fire mostly of charcoal; native copper simply melts.
-    Inspecting the fire reads the crucible's glow by colour (the "readable heat" suggestion, without numbers).
+    Inspecting the fire reads the crucible's glow by colour, and since question 3535 its heat in degrees beside it (`FireHeat.words`).
     A mould held and right-clicked onto the fire pours its piece when enough copper is molten; what is left stays in the crucible, and goes with it when it is lifted out cold.
   - **Crucible size and lots (decided by Block, 2026-12-18; question 631):** general tools take about 0.5 kg of copper, with exceptions for larger pieces if needed; a crucible holds 2.5 kg of melted copper at most; smelting works in 0.5 kg lots so the player is never left with an odd, unusable amount.
     Built: the flat axe, chisel, knife and hoe moulds each take one 0.5 kg lot; a malachite grain gives 0.01 kg of copper, a piece of picked ore 0.075 kg and a native nugget 0.03 kg (about 50 grains, 7 or 8 picked ore or 17 nuggets a lot).
@@ -196,6 +196,9 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   This was the earliest real use of copper.
   Built (`ColdWork`, Block, questions 289 and 654; see [copper working](../design/copper-working.md)).
 - **Readable fire heat:** fires and hot metal show heat stages by colour on inspect, needed before smelting and annealing ("every hidden value can be read"; both games show heat by colour).
+  - **Both colour and a number (decided by Block, 2026-12-23, question 3535):** colour and shimmer in the world, and a number in degrees in the target box, through `Units`.
+  - **Partly built (branch `claude/project-thread-3tvvic`, pull request 656; `FireHeat`, numbers in `data/fire.json` "fire_heat"):** a lit fire's heat in degrees (tinder, wood, charcoal, bellows, embers, banked embers; the same heat a crucible in it moves toward) is shown in the target box with its colour words, a crucible's and a shaft furnace's heat get their number beside their glow, the flames, coals and firelight are coloured by the heat, and the air shimmers over a hot fire while Bloom is on (question 3740).
+    Next step: Block's playtest look at the colours and shimmer; annealing and hot forging still read their glow from the recipe text, not a heat of the piece.
 - **Streak test:** rub a stone on an unglazed potsherd to tell ores apart (malachite streaks green, ochre red), in place of Vintage Story's prospecting pick readings.
 - **Updraft kiln:** clay and stone, for fewer cracks and the heat to fire crucibles. It can also burn limestone.
   - **Built (first draft, branch `claude/project-thread-1kuph0`; picked by Block, 2026-12-22):** built brick by brick round a cold fire pit, which stays its firebox (decided by Block, question 2030): 12 fireclay bricks and 2 fireclay to seal it.

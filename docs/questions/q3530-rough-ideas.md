@@ -33,4 +33,4 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Readable heat for fires and hot metal is not built; only the crucible's glow colour is (`docs/roadmap/built-so-far.md`), and the pillars say every hidden value must be readable.
       Options: (a) the colour and shimmer of the fire and the metal show heat, with no number; (b) a number in degrees in the target box, shown through `Units`; (c) both: colour in the world and a number in the target box.
       Claude's suggestion, not decided: (c), so a player can see it at a glance and check it.
-      **Answered by Block (2026-12-23): (c), both: colour and shimmer in the world, and a number in degrees in the target box, through `Units`.** Not built yet.
+      **Answered by Block (2026-12-23): (c), both: colour and shimmer in the world, and a number in degrees in the target box, through `Units`.** Partly built on branch `claude/project-thread-3tvvic` (pull request 656; `FireHeat`, `docs/design/fire.md`).
