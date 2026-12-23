@@ -14,6 +14,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Kyle's view (2026-12-23, "most drain"): most chains of lakes run on to the sea and a few lakes far inland stay closed.
       Block's recorded decision stands until both agree.
       Options: (a) keep question 640 as it is: only the chains that happen to reach the coast run into the sea; (b) **most drain, a few inland lakes stay closed** (Kyle's view; recommended); (c) every lake drains to the sea.
+      **Answered by Block (2026-12-23, on a card): (b), most drain and a few inland lakes stay closed, agreeing with Kyle; this replaces Block's answer to question 640.** Not built yet.
 
 2452. **What is the sea in its first stage?**
       Options: (a) only a coast and river mouths, the water like lake water; (b) **a coast with beaches, widening river mouths, and salt water that can't be drunk and boils down to salt** (recommended: it gives the sea a use through the salt already built); (c) (b) plus sea fish and shore food at once.
@@ -26,6 +27,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2454. **How salty is sea water?** Built as a first draft: a container filled from the sea holds the same liquid as a salt spring's brine but weaker (35 g of salt a litre against 80), so a pot of it leaves less than half the salt; it pickles in a brine jar as spring brine does.
       Options: (a) **keep it** (recommended: the coast is a sure source of salt, a spring a richer one); (b) the same strength as a spring; (c) sea water as a liquid of its own that can't go in a brine jar.
+      **Answered by Block (2026-12-23, on a card): (a), keep it: sea water is weaker brine (35 g a litre against a spring's 80) and pickles like spring brine.**
 
 2455. **Does the sea freeze in winter?** Still water freezes over in the cold, and nothing yet tells the sea from a pond, so it freezes like a lake.
       Options: (a) the sea never freezes; (b) **only in the far north, and only near the shore** (recommended, built with the climate biomes); (c) leave it freezing like a lake.
@@ -44,6 +46,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2457. **What else should follow the tide?** The first draft moves the sea's drawn surface and what swimming, wading, wetness and breath read; the water's blocks stay at high water.
       So at low water you can still fill a pot or set a fish trap on the bared sand, and items there float.
       Options: (a) **filling, drinking, traps and floating items follow the tide next, shellfish beds on the bared flats with the shore biomes** (recommended); (b) leave it as it is; (c) move the water's blocks themselves with the tide (much heavier: every coastal chunk is rebuilt several times a day).
+      **Answered by Block (2026-12-23, on a card): (a), filling, drinking, traps and floating items follow the tide next, with shellfish beds on the bared flats when the shore biomes come.** Not built yet.
 2458. **How should mountains meet the sea?** Block's mountains (questions 3220 to 3224) say the sea stays as it is, and as merged the sea is laid over them: a range beside a sea comes down to the shore over the coast's 160 m, which can be steep.
   Options: keep that (sea cliffs where a range meets the water); or keep the mountains back from the shore the way they keep back from a river (`Mountains.gap`), so every coast stays gentle (suggested if steep coasts look wrong in play).
   **Answered by Block (2026-12-23, on a card): keep it as merged, with sea cliffs where a range meets the water.**
