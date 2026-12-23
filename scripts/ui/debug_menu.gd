@@ -207,7 +207,7 @@ func _jimbo_refresh() -> void:
 
 func _game_page() -> VBoxContainer:
 	var p := _page("Game", "Hotkeys: F1 controls · F2 graphics · F3 performance · F5 save · "
-		+ "F9 load last save · F10 benchmark · T +1 hour · V fly")
+		+ "F9 load last save · F10 benchmark · Shift+T +1 hour · V fly")
 	var r1 := _row(p, "Save")
 	_button(r1, "Save (F5)", func(): action.emit("save"))
 	_button(r1, "Load last save (F9)", func(): action.emit("load"))
@@ -216,7 +216,7 @@ func _game_page() -> VBoxContainer:
 	_button(r2, "Performance overlay (F3)", func(): action.emit("perf"))
 	_button(r2, "Controls (F1)", func(): action.emit("help"))
 	var r3 := _row(p, "Benchmark")
-	_button(r3, "Run benchmark (F10, about 25 s)", func(): action.emit("benchmark"))
+	_button(r3, "Run benchmark (F10, about 3 to 5 minutes)", func(): action.emit("benchmark"))
 	return p
 
 

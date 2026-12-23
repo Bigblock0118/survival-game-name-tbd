@@ -55,6 +55,22 @@ static func _check_head_faces(t) -> void:
 			for be in PlayerLook.BEARDS:
 				for worn: Dictionary in [{}, {"hat": "fur_hat"}]:
 					cases.append([bd, worn, {"style": st, "beard": be}])
+	# Face shapes (question 3202): every jaw with every beard, every brow with
+	# every nose, every class's paint on a broad nose and long chin.
+	for bd in PlayerModel.BODIES:
+		for jw in PlayerLook.JAWS:
+			for be in PlayerLook.BEARDS:
+				cases.append([bd, {}, {"style": "short", "beard": be, "jaw": jw, "nose": "hooked", "brow": "heavy"}])
+		for br in PlayerLook.BROWS:
+			for no in PlayerLook.NOSES:
+				cases.append([bd, {}, {"style": "shaggy", "beard": "stubble", "jaw": "square", "nose": no, "brow": br}])
+		for cl in Classes.ids():
+			cases.append([bd, {}, {"style": "short", "beard": "none", "jaw": "long", "nose": "broad", "brow": "arched", "class": cl}])
+	# Each class's face paint (Classes) with every beard, no hat.
+	for bd in PlayerModel.BODIES:
+		for cl in Classes.ids():
+			for be in PlayerLook.BEARDS:
+				cases.append([bd, {}, {"style": "short", "beard": be, "class": cl}])
 	for c: Array in cases:
 		var body := PlayerModel.build(c[1], Callable(), str(c[0]), c[2])
 		var neck: Node3D = body.get_node("hips/torso/neck")

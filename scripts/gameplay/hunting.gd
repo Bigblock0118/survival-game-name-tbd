@@ -77,7 +77,7 @@ static func strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: 
 ## the damage (a sprinting thrust, question 911).
 static func land_strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float, mult := 1.0) -> Dictionary:
 	var res := {"ok": true, "action": "strike"}
-	var dmg := damage(tool_id, "strike", q) * mult
+	var dmg := damage(tool_id, "strike", q) * mult * Classes.mult(a, pid, "melee")
 	# A leister's prongs are made for fish.
 	if Animals.spec(e["species"]).get("habitat", "") == "water":
 		dmg *= float(strike_data(tool_id).get("fish_mult", 1.0))
@@ -232,7 +232,8 @@ static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id:
 	if not target.is_empty():
 		if roll < 0.0:
 			roll = WorldGenerator.hash3(int(target["id"]), int(a.clock.hours * 3600.0), pid, 9917)
-		if roll < hit_chance(tool_id, td, str(target["state"]) == "flee" or str(target["state"]) == "hunt"):
+		var ch := hit_chance(tool_id, td, str(target["state"]) == "flee" or str(target["state"]) == "hunt")
+		if roll < minf(1.0, ch * Classes.mult(a, pid, "throw_hit")):   # the hunter's eye, the forager's (Classes)
 			land = target["pos"]
 			_hit(a, pid, int(target["id"]), target, dmg, res)
 		else:
