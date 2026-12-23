@@ -28,3 +28,6 @@ Contextual hints and "Leads to" lines in the craft panel are a separate item (2)
   A click opens the field guide on that page, and closing the guide goes back to the inventory.
   The guide's own item page ends with a "Read more" line linking the same written pages.
   Checks in `tests/smoke_item_uses.gd`.
+
+- **Usability review (asked for by Block, 2026-12-23: "can we make the handbook more user friendly"):** findings in `docs/report/2026-12-23-field-guide-usability.md`, choices in questions 3000 to 3007 (`docs/questions/q3000-field-guide-usability.md`).
+  Nothing is built yet: each answered question becomes its own small pull request.
