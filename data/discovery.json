@@ -83,13 +83,10 @@
     ]
   },
   "clues": {
-    "_doc": "Clues in the world (Block's aid 5; WorldClues, EntityViews, Player). Chert nodules within glint_m of the player and within wet_m of water twinkle (at most glint_max). Stumps keep the notch and back cut of their felling and logs show the lines they split along; the place outline shows a piece you hold part of the makings for, and what is still missing.",
+    "_doc": "Clues in the world (Block's aid 5; WorldClues, EntityViews, Player). Chert nodules within glint_m of the player and within wet_m of water twinkle (at most glint_max). Stumps keep the notch and back cut of their felling and logs show the lines they split along.",
     "glint_m": 18.0,
     "wet_m": 3.0,
-    "glint_max": 24,
-    "needs": "%s needs %s.",
-    "needs_many": "%d %s take %s.",
-    "missing": "Still to find: %s."
+    "glint_max": 24
   },
   "journal": {
     "_doc": "The personal journal tab in the field guide (Block's aid 4; Journal). Entry texts by key; made, found and kill take the item or animal name.",
