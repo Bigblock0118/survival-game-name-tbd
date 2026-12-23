@@ -85,12 +85,17 @@ varying float tide_left;   // the sea's water left over the bed with the tide ou
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	// The tide: the sea (the flow map's alpha under 1) stands tide_m lower.
-	float sea = 1.0 - smoothstep(0.55, 0.95, textureLod(flow, (world_pos.xz - flow_origin) / world_size, 0.0).a);
+	// The tide: the sea (the flow map's alpha under 0.75) stands tide_m
+	// lower, and a river's last reach at the sea's level a share of it
+	// (alpha 0.75 for all of it up to 1 for none; Sea.tide_alpha).
+	float sea = clamp((1.0 - textureLod(flow, (world_pos.xz - flow_origin) / world_size, 0.0).a) / 0.247, 0.0, 1.0);
 	VERTEX.y += tide_m * sea;
 	world_pos.y += tide_m * sea;
 	world_normal = NORMAL;
-	water = UV;
+	// With the tide out less water lies over the bed: the depth tint goes by
+	// what is left, so a film over the flats is clear, not deep water's
+	// colour laid on the sand (Kyle, 2026-12-23: "weird water texture").
+	water = vec2(max(UV.x + tide_m * sea, 0.0), UV.y);
 	tide_left = tide_m * sea < -0.001 ? UV.x + tide_m * sea : 1.0;
 }
 
@@ -222,6 +227,12 @@ void fragment() {
 			ROUGHNESS = mix(0.2, 0.75, sn);
 			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, k));
 		}
+		// The tide out over the flats: the little water left thins to nothing
+		// towards where the bed comes dry, instead of a pale sheet with square
+		// holes in it (Kyle, 2026-12-23: "broken sea"). 1 away from the tide.
+		float thin = smoothstep(0.04, 0.6, tide_left);
+		ALPHA *= thin;
+		SPECULAR *= thin;
 	} else {
 		// Side faces: water pouring down a step, or the open side of a pool.
 		float fall = gnoise(vec2(world_pos.x * 4.0 + world_pos.z * 4.0, world_pos.y * 1.5 + TIME * 2.2)).x * 0.5 + 0.5;
