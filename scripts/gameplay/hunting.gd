@@ -87,6 +87,7 @@ static func land_strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool
 
 
 static func _hit(a: GameAuthority, pid: int, id: int, e: Dictionary, dmg: float, res: Dictionary) -> void:
+	dmg *= Jimbo.strike_mult(a, pid)   # the F6 Jimbo debuff (Block, 2026-12-23)
 	var nm := Animals.name_of(e).to_lower()
 	res["hit"] = true
 	if Animals.hurt(a, e, dmg, pid):

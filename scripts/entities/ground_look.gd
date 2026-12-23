@@ -30,6 +30,12 @@ static func scale_for(longest: float) -> float:
 	return lerpf(boost, 1.0, t * t * (3.0 - 2.0 * t))
 
 
+## The turn (radians) a loose ground item or a plant is drawn at, by its id
+## (EntityViews._scatter_model_xf; ItemPick aims at it the same way).
+static func turn(id: int) -> float:
+	return float(id * 2654435761 % 6283) / 1000.0
+
+
 ## The longest side of a mesh's bounds.
 static func longest_of(m: Mesh) -> float:
 	if m == null:

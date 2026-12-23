@@ -48,6 +48,13 @@ static func _part(st: Dictionary) -> Dictionary:
 	return {} if parts.is_empty() else parts[0]
 
 
+## The item a fire's laid tinder `t` came from. Tinder laid before the
+## item was kept (2026-12-23) reads as a tinder bundle.
+static func tinder_item(t: Dictionary) -> String:
+	var item := str(t.get("item", "tinder_bundle"))
+	return item if GameData.has_item(item) else "tinder_bundle"
+
+
 static func is_tinder(item_id: String) -> bool:
 	return bool(GameData.item(item_id).get("tinder", false))
 
@@ -410,7 +417,9 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 			a.entities.changed(id)
 			a.feedback.emit(pid, "The embers light the tinder.")
 			return {"ok": true, "action": "tinder", "id": id, "position": e["pos"], "lit": true}
-		e["tinder"] = {"material": part["material"], "condition": part["condition"]}
+		# The item is kept so taking it back gives back what was laid: wood
+		# scraps came back as a tinder bundle before (Kyle, 2026-12-23).
+		e["tinder"] = {"item": item, "material": part["material"], "condition": part["condition"]}
 		e["drill"] = 0
 		_set_stage(e, "laid")
 		a.entities.changed(id)
@@ -521,7 +530,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 			var pc: Dictionary = lay[lay.size() - 1]
 			st = Gathering.stack_of(pc["item"], pc["material"], pc["condition"])
 		elif not (e["tinder"] as Dictionary).is_empty():
-			st = Gathering.stack_of("tinder_bundle", e["tinder"]["material"], e["tinder"]["condition"])
+			st = Gathering.stack_of(tinder_item(e["tinder"]), e["tinder"]["material"], e["tinder"]["condition"])
 		elif not cook.is_empty():
 			st = Spoilage.entry_stack(cook[cook.size() - 1])
 		if not st.is_empty():

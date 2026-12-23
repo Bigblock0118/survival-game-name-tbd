@@ -8,6 +8,8 @@ Build only what Block or Kyle selects, after the questions it needs are answered
 
 ## Decided
 
+- **Kyle builds the biomes, alongside his rivers to the sea** (decided by Block, 2026-12-23: "kyle is building these for now not us"); Block asked for this plan to be on GitHub as soon as possible so Kyle can work from it.
+  Claude sessions don't build biomes unless Block or Kyle asks.
 - **The granite moor with tin in the streams is designed first** (decided by Block, 2026-12-23, question 2500 (a)); its design draft is below.
 - **Layout: climate biomes by latitude and wetness, local biomes by ground and water** (decided by Block, 2026-12-23, question 2501 (a)), as described under "How biomes could be laid out".
 - **The moor's ground is a granite dome, a region feature like the volcanic fields** (decided by Block, 2026-12-23, question 2510 (a)).
@@ -49,7 +51,8 @@ Two kinds of biome, chosen by different things.
 
 - **Climate biomes** follow the latitude's temperature and how wet the place is (the same numbers the weather already uses), so walking north goes from today's forest into mixed forest, taiga and tundra, and walking south into broadleaf wildwood, then scrub or steppe where it is dry.
 - **Local biomes** follow the ground and water inside any climate: fens and bogs on basin floors and lake margins, moor on high granite, floodplain along big rivers, shore types along Kyle's coast.
-- Edges blend over a band of tens of metres with noise (an ecotone), so trees thin out and mix rather than stopping at a line (question 2508).
+- Edges blend over a band of tens of metres with noise (an ecotone), so trees thin out and mix rather than stopping at a line (decided by Block, 2026-12-23, question 2508 (a)).
+- New animals come with the biome they live in and are built with it, not in a separate animal pass first (decided by Block, 2026-12-23, question 2507 (a)).
 - Cost: `biome_at` stays a static function of the seed, noise and latitude that workers can call, read once per column at generation, so playing costs nothing new.
   Changing generation bumps `SaveSystem.VERSION` and rewrites `tests/golden/generation.txt`.
 
@@ -78,7 +81,7 @@ Ranked by how much each one adds for what it costs: whether it fills a progressi
 - **Plants:** sphagnum (already in the game), cotton grass, cranberry (cloudberry further north), bog myrtle (an insect repellent, and a flavouring for mead), bogbean, reeds and rushes.
 - **Animals:** ducks, geese and beavers already; cranes, otters, frogs and elk could come later.
 - **Resources:** peat, cut with a spade and dried in stacks into a slow fuel that also smokes food; bog iron ore (limonite) under the fen where iron-rich water seeps, the ore Iron Age Scandinavia smelted; bog oak (blackened old trunks).
-- **Hazards:** soft ground that slows and tires you (question 2504), cold wet feet, unsafe standing water, biting flies in summer, easy to lose your way on flat ground.
+- **Hazards:** soft ground that slows and tires you and refuses buildings, crossed on a trackway of hurdles or planks, with no sinking (decided by Block, 2026-12-23, question 2504 (a)), cold wet feet, unsafe standing water, biting flies in summer, easy to lose your way on flat ground.
 - **Ties into:** spade digging, drying and curing (peat stacks), fire fuel and smoking, the iron age bloomery, unsafe water and food poisoning, wetness, snow and ice (winter crossings), hurdles and planks laid as trackways (like the Sweet Track, about 3800 BC), soil traits (wet, acid, poor).
 - **Art and data:** peat and peat half blocks, cut peat and bog iron items, cotton grass, cranberry and bog myrtle plants, a darker bog water tint, a field guide page.
 
@@ -132,7 +135,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 - **Climate:** hot dry summers, cold winters, little rain.
 - **Plants:** feather grass, wild grains in natural stands (einkorn and barley, already in the game and decided to be domesticated, question 2215), wild onion, sage.
 - **Animals:** wild horse, aurochs or bison, great bustard, saiga.
-- **Hazards:** grass fires spreading in the wind (fire spread already burns grass), thirst far from rivers, summer heat (question 2503).
+- **Hazards:** grass fires spreading in the wind (fire spread already burns grass), thirst far from rivers, summer heat (body heat runs hot too: decided by Block, 2026-12-23, question 2503 (a)).
 - **Ties into:** tall grass, fire spread, wind, farming and seed keeping, drive fences and herding, water containers.
 - **Art and data:** steppe grass looks, a horse and bison model, a few plants.
 
@@ -150,7 +153,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 - **Looks:** evergreen oak and juniper scrub on limestone, wild olive, fig and grapevine, aromatic herbs.
 - **Climate:** dry hot summers, mild wet winters.
 - **Resources:** olives for oil in the press, wild grapes for juice and wine (juicing and fermenting already work), herbs.
-- **Hazards:** summer fires, little water, heat (question 2503).
+- **Hazards:** summer fires, little water, heat (body heat runs hot: question 2503 (a)).
 - **Ties into:** the press, juicing and fermenting, limestone, lime burning, caves.
 - **Art and data:** holm oak, olive and juniper models (large cost), grapevine and herb plants.
 
@@ -158,7 +161,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 
 - **Looks:** sparse shrubs and bare ground, dry closed lakes turned to salt flats (the basins already end in closed lakes).
 - **Resources:** salt, gypsum for plaster, flint in desert pavement.
-- **Hazards:** heat and thirst above all, which the game can't yet model (question 2503).
+- **Hazards:** heat and thirst above all (body heat will run hot too, not built yet: question 2503 (a)).
 - **Ties into:** salt, drainage basins, water carriers, plaster and lime.
 - **Art and data:** dry ground looks, shrubs, a dry lake surface; needs heat first.
 
@@ -212,5 +215,6 @@ Block chose to build tin smelting with the moor (question 2512 (b)), so the bron
 ## Next step
 
 Every question the moor and tin smelting need is answered (2500 to 2502, 2506, 2510 to 2517).
-Next, once Block says to start: art previews of the moor plants, heath ground, peat and tin stone for Block, then a world generation branch for the granite moor (dome, tors, soil, plants, peat, stream tin), then a metal branch for tin smelting in the shaft furnace.
-Still open for later biomes: questions 2503 to 2505, 2507 and 2508; the shore types wait for Kyle's sea.
+Kyle builds them (Block, 2026-12-23), alongside his rivers to the sea.
+Suggested order for whoever builds: art previews of the moor plants, heath ground, peat and tin stone for Block (field guide pictures and new art are shown to Block first, `CLAUDE.md`), then a world generation branch for the granite moor (dome, tors, soil, plants, peat, stream tin), then a metal branch for tin smelting in the shaft furnace.
+Still open for later biomes: questions 2503 to 2505, 2507 and 2508; the shore types are Kyle's to plan with his sea.

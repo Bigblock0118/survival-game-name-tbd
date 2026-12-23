@@ -48,6 +48,11 @@ when this file and they disagree, they win. Keep this file in step with them
 - Crosshair box lines (what you look at, what the keys do) go in the system's
   helper in `scripts/ui/target_hints/` (see `docs/design/target-hints.md`),
   never in `main.gd`.
+- What starting a world builds (the world, the player, the views round the
+  player, the HUD's panels) is in `WorldStart`
+  (`scripts/core/world_start.gd`): a new world view goes in
+  `WorldStart.surroundings`, a new HUD panel in `WorldStart.panels`, not in
+  `main.gd`.
 - A new placed thing (its own entity type) plugs in through the registry:
   a `system_hooks()` in its own helper and one line in `Systems._list()`
   (`scripts/gameplay/systems.gd`, `docs/design/system-registry.md`),
@@ -186,6 +191,9 @@ when this file and they disagree, they win. Keep this file in step with them
   Any SCRIPT ERROR in a run fails the smoke test.
 - New behaviour gets new checks in `tests/smoke_test.gd`. Never weaken or
   delete a check to make it pass.
+- No free items: taking back, breaking or letting fall anything placed never
+  gives back more than went in. A new way of giving things back gets a round
+  in `tests/smoke_no_free_items.gd`.
 - New items need an icon in `data/textures.json` and a look in the world
   (`docs/texture_style.md`).
 - Pictures that show colour are rendered with the game's renderer

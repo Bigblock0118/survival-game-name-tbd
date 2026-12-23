@@ -314,6 +314,7 @@ func _steps() -> Array:
 		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
 		["smoke_map_signs", func() -> void: load("res://tests/smoke_map_signs.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_map_slot", func() -> void: load("res://tests/smoke_map_slot.gd").run(self, _find_flat_site(340, 300))],
+		["smoke_map_coverage", func() -> void: load("res://tests/smoke_map_coverage.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
 		["smoke_lag_pass", func() -> void: load("res://tests/smoke_lag_pass.gd").run(self, _find_flat_site(420, 300))],
@@ -387,6 +388,7 @@ func _steps() -> Array:
 		["smoke_pack_items", func() -> void: load("res://tests/smoke_pack_items.gd").run(self)],
 		["smoke_piece_models", func() -> void: load("res://tests/smoke_piece_models.gd").run(self)],
 		["smoke_building_joins", func() -> void: load("res://tests/smoke_building_joins.gd").run(self)],
+		["smoke_water_curtain", func() -> void: load("res://tests/smoke_water_curtain.gd").run(self)],
 		["smoke_craft_look", func() -> void: load("res://tests/smoke_craft_look.gd").run(self)],
 		["smoke_craft_world", func() -> void: load("res://tests/smoke_craft_world.gd").run(self)],
 		["smoke_hand_work", func() -> void: load("res://tests/smoke_hand_work.gd").run(self, _find_flat_site(170, 80))],
@@ -432,6 +434,7 @@ func _steps() -> Array:
 		["smoke_rope_bridges", func() -> void: load("res://tests/smoke_rope_bridges.gd").run(self, _find_flat_site(300, 330))],
 		["smoke_hoists", func() -> void: load("res://tests/smoke_hoists.gd").run(self, _find_flat_site(330, 300))],
 		["smoke_trail_markers", func() -> void: load("res://tests/smoke_trail_markers.gd").run(self, _find_flat_site(340, 310))],
+		["smoke_jimbo", func() -> void: load("res://tests/smoke_jimbo.gd").run(self, _find_flat_site(345, 320))],
 		["smoke_long_beds", func() -> void: load("res://tests/smoke_long_beds.gd").run(self, _find_flat_site(250, 280))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_mining", func() -> void: load("res://tests/smoke_mining.gd").run(self, _find_flat_site(320, 140))],
@@ -443,6 +446,7 @@ func _steps() -> Array:
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
 		["smoke_ground_items", func() -> void: load("res://tests/smoke_ground_items.gd").run(self)],
+		["smoke_item_pick", func() -> void: load("res://tests/smoke_item_pick.gd").run(self)],
 		["smoke_plant_room", func() -> void: load("res://tests/smoke_plant_room.gd").run(self)],
 		["smoke_ground_spots", func() -> void: load("res://tests/smoke_ground_spots.gd").run(self, _find_flat_site(410, 120))],
 		["smoke_fire_spread", func() -> void: load("res://tests/smoke_fire_spread.gd").run(self, _find_flat_site(360, 160))],
@@ -497,9 +501,11 @@ func _steps() -> Array:
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
 		["smoke_coop_workpieces", func() -> void: load("res://tests/smoke_coop_workpieces.gd").run(self, _find_flat_site(390, 140))],
 		["smoke_coop_sync", func() -> void: load("res://tests/smoke_coop_sync.gd").run(self)],
+		["smoke_no_free_items", func() -> void: load("res://tests/smoke_no_free_items.gd").run(self, _find_flat_site(150, 390))],
 		["smoke_piece_stacks", func() -> void: load("res://tests/smoke_piece_stacks.gd").run(self, _find_flat_site(150, 390))],
 		["smoke_join_help", func() -> void: load("res://tests/smoke_join_help.gd").run(self)],
 		["smoke_coop_joining", func() -> void: load("res://tests/smoke_coop_joining.gd").run(self)],
+		["smoke_coop_invite", func() -> void: load("res://tests/smoke_coop_invite.gd").run(self)],
 		["smoke_craft_choices", func() -> void: load("res://tests/smoke_craft_choices.gd").run(self, _find_flat_site(430, 160))],
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
@@ -6407,16 +6413,31 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 	var arrows: Array = v.get("arrows", [])
 	check(arrows.size() == 1 and _approx(float(arrows[0]["yaw"]), 0.7) and arrows[0]["color"] == Maps.player_color(1) and not bool(arrows[0]["now"]),
 		"your arrow is recorded where you stood, facing your way, in your colour")
-	check(int(v.get("known", 0)) == int(r.get("cells", -1)) and (v["grid"] as PackedByteArray).size() == 16 * 16, "the view shows every marked cell on a 16 x 16 page")
-	# Moving more than a step restarts the action; off the page it fails.
+	var bark_n := int(Maps.tier_cfg("map_bark")["cells"])
+	check(int(v.get("known", 0)) == int(r.get("cells", -1)) and (v["grid"] as PackedByteArray).size() == bark_n * bark_n,
+		"the view shows every marked cell on a %d x %d page" % [bark_n, bark_n])
+	# Moving more than a step restarts the action; off the page a bark map
+	# lays its next page by itself (Block, question 2802); a stone map fails.
 	r = authority.request_map_stroke(1)
 	_stand(me + Vector3(400, 0, 0))
 	tick(1000)
 	r = authority.request_map_stroke(1)
 	check(r.get("action", "") == "map_stroke" and _approx(Maps.work_progress(authority, 1), 1.0 / float(Maps.tier_cfg("map_bark")["strokes"])), "walking off mid-way starts the marking again")
+	var bark_side := float(Maps.current_page(Inventory.held(inv))["side"])
+	_stand(me + Vector3(bark_side * 0.5 + 40.0, 0, 0))
+	tick(1000)
 	r = _mark_map()
-	check(not r.get("ok", true) and str(r.get("reason", "")).contains("edge"), "far away you're off the page's edge (%s)" % r.get("reason", ""))
+	var bst: Dictionary = Inventory.held(inv)
+	var pg2 := Maps.current_page(bst)
+	check(r.get("action", "") == "map_update" and Maps.page_count(bst) == 2 and int(Maps.data(bst)["page"]) == 1
+		and _approx(float(pg2["c"][0]), float(Maps.page(bst, 0)["c"][0]) + bark_side) and _approx(float(pg2["c"][1]), float(Maps.page(bst, 0)["c"][1])),
+		"off the edge the bark map lays its next page beside the first and turns to it (%s)" % r.get("reason", ""))
+	var stone := Quality.make_stack("map_stone")
+	Maps.record(authority, 1, stone, me, 0.0)
+	check(Maps.record(authority, 1, stone, me + Vector3(2000, 0, 0), 0.0) == -1, "a stone map's one page ends at its edge")
 	_stand(me)
+	r = _mark_map()
+	check(int(Maps.data(Inventory.held(inv))["page"]) == 0, "back where you started, marking turns it back to the first page")
 	# Bark fades; stone doesn't.
 	var hours0 := clock.hours
 	clock.hours += 21.0 * 24.0
@@ -8817,6 +8838,8 @@ func _test_coop(site: Vector3i) -> void:
 	# main.gd draws the HUD for the local player, never a literal player 1 (a client would see the host's shelter).
 	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
 	check(not main_src.is_empty() and not main_src.contains("authority.players[1]"), "main.gd reads its own player (local_pid), never a literal player 1")
+	var start_src := FileAccess.get_file_as_string("res://scripts/core/world_start.gd")   # what main._start_world built (WorldStart, question 2202)
+	check(not start_src.is_empty() and not start_src.contains("authority.players[1]"), "WorldStart reads main's own player (local_pid), never a literal player 1")
 	print("-- co-op (M6 playtest)")
 	check(ReplicaAuthority.args_ok("request_swing", [{}]), "co-op: the host accepts a forwarded swing")
 	var unforwarded := []

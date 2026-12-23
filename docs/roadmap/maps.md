@@ -9,10 +9,13 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Map look, bark in the off hand, named signs** (asked for by Block, 2026-12-20): first draft on main (pull request 328, branch `claude/project-thread-vmqmav`).
   Built: the new page drawing in both looks (carved and chunky pixel), the bark map as a live off-hand minimap, and named signs marked from the map screen (13 signs, co-op forwarded, saved on the map item, fading on bark).
   Block picked the carved look (question 1240, 2026-12-20).
-  Open questions 1241 to 1244 (`docs/questions/q1240-map-look-and-signs.md`).
+  Questions 1241 to 1244 are answered (`docs/questions/q1240-map-look-and-signs.md`).
 
-- **Map slot** (asked for by Block, 2026-12-22): built on branch `claude/project-thread-2lswng`: the `map:0` slot for bark and slab maps, kept on death (a slab still loses quality, question 2140), F and pick-ups putting minimap maps there, "Where I fell" and "My camp" marked on it, an old bark map at abandoned camps (new generated entities: save version 47) and a first-map hint.
+- **Map slot** (asked for by Block, 2026-12-22): first draft on main (pull request 471): the `map:0` slot for bark and slab maps, kept on death (a slab still loses quality, question 2140), F and pick-ups putting minimap maps there, "Where I fell" and "My camp" marked on it, an old bark map at abandoned camps (new generated entities: save version 47) and a first-map hint.
   Decided by Block (2026-12-22, on cards): a new map fills the empty slot by itself (question 2141) and marks where you fell and your camp (2142), as built; the map in the slot hangs at the hip like a belt tool (2145; built on PR 471, `PlayerModel._hip_map`).
+
+- **Maps that cover much more ground** (asked for by Block, 2026-12-23: "make all maps much larger"): first draft on main (pull request 525).
+  Built: pages 4 times as wide with the same square size (Block, question 2800, changing his question 70 answer), a minimap showing about 256 m round you with zoom and drag on the map screen (2801), live bark and slab maps laying their next page by themselves (2802, changing the plan below that self-turning pages wait for later ages) up to bark 4 and slab 9 pages (2804), and the page drawn in kept tiles so only changed squares are drawn again.
 
 ## Plan
 
@@ -53,6 +56,10 @@ From Block's features document. Maps are physical items the player makes and imp
   One-handed actions stay open with the off-hand full: eating, drinking, using a flake or knife, placing small items.
 - **Coverage (decided by Block, 2026-12-16, Q70):** keep the Stone Age sizes: stone 96–160 m, bark 128–224 m, thin slab 192–320 m, bound 256–512 m per page (up to 4 pages).
   Future tiers follow the same pattern: each age roughly doubles useful coverage, while the early maps of an age stay smaller and less convenient.
+  **Changed by Block, 2026-12-23 (question 2800, "make all maps much larger"):** every page 4 times as wide with the same square size: stone 384–640 m, bark 512–896 m, slab 768–1280 m, bound 1024–2048 m a page.
+- **Pages that follow you (decided by Block, 2026-12-23, question 2802):** a bark or slab map in the map slot lays its next page by itself when you walk off one, edge to edge with the first, and shows the page you are on; this brings forward the plan above that only later maps stack their pages, for the live Stone Age maps.
+  They hold up to 4 pages (bark) and 9 (slab) (decided by Block, 2026-12-23, question 2804).
+- **The minimap (decided by Block, 2026-12-23, question 2801):** shows about 256 m round you and moves with you; the map screen shows the whole page, with mouse-wheel zoom and drag.
 - **Marking pace and sight (decided by Block, 2026-12-16, Q71):** strokes and update range scale with tier: low tiers see less and take more strokes, higher tiers see further in fewer.
   The range should be large enough that marking isn't tedious but within a believable visual distance for the era (roughly what a person could observe and remember from a vantage point).
 - **Damage and fading (decided by Block, 2026-12-16, Q73):** lower tiers lose quality over time (fade, crack, blur); the player can touch them up to restore quality (a short action with fitting tools or pigments).

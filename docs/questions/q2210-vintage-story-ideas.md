@@ -23,7 +23,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2213. **More food processing?** Grain, dairy, salting, pickling, smoking and stews are built.
       What is missing from the comparison's food list: a clay oven and raised bread, butter churned from cream, vegetables soured in brine (sauerkraut-like), and sausages in gut casings.
       Options: (a) **a clay bread oven (domed, fired by burning wood inside, then baking on the hot floor) and sourdough bread that keeps longer than flatbread, first** (recommended: Vintage Story's clay oven is one of its best-liked food steps, and a Neolithic oven is well attested); (b) all four in one branch; (c) butter and soured vegetables only; (d) none for now.
-      **Answered by Block (2026-12-22, on a card): (a), the clay oven and bread first.** Recorded in `docs/roadmap/bowls-and-food-storage.md`; not built yet.
+      **Answered by Block (2026-12-22, on a card): (a), the clay oven and bread first.** Recorded in `docs/roadmap/bowls-and-food-storage.md`; built in PR 496 (`docs/design/clay-oven-and-bread.md`, questions 2250 to 2257).
 
 2214. **Animal tracks to follow?** Sand and clay take player tracks, and Block decided snow footprints (question 78), not built yet.
       The comparison suggests tracks as a hunting aid.
