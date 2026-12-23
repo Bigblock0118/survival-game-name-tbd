@@ -102,10 +102,12 @@ static func refresh(world: VoxelWorld, hours: float) -> void:
 
 
 ## How far the tide runs up a river from the shore line (metres): the
-## river's last reach lies at the sea's level, and its water falls and
-## rises with the sea, less and less the farther up (Kyle, 2026-12-23: the
-## river stood a step above the sea at low water, ending in a wall).
-const TIDE_REACH := 120.0
+## river's last reach lies at the sea's level (Basins.SEA_FLAT, from at
+## least twice this far inland), and its water falls and rises with the
+## sea, less and less the farther up, to nothing before the river's first
+## step up (Kyle, 2026-12-23: the river stood a step above the sea at low
+## water, ending in a wall).
+const TIDE_REACH := 12.0
 
 
 ## The share of the tide that water at the sea's level takes at shore

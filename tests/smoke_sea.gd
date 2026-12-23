@@ -239,10 +239,52 @@ static func run(t) -> void:
 	t.check(absf(Swimming.surface_at(w, sea_pos) - full_top) < 0.001, "at high water it stands at the sea's level")
 	Sea.refresh(w, 100.0)
 	t.check(w.tide_m == 0.0 or not Climate.is_fixed(), "a fixed climate has no tide")
+	# Every river into the sea is down at the sea's level before the shore
+	# (Kyle, 2026-12-23: a sea basin's own rivers ran out into the sea two
+	# and three blocks above it, a raised sheet of water held by walls; his
+	# world's seed is among these).
+	var sea_rivers := 0
+	var sea_rivers_ok := 0
+	var worst_shore := 0
+	for sd3 in [seed, 1, 777, 312926062]:
+		var g3 := gen
+		var w4: VoxelWorld = null
+		if sd3 != seed:
+			w4 = VoxelWorld.new()
+			w4.generate(sd3, true, [Vector3(500, 0, 500)])
+			g3 = w4.gen
+		var sb3 := Basins._near_sea(sd3)
+		var around: Array[Vector2i] = [sb3]
+		for d in Basins.SIDES4:
+			around.append(sb3 + d)
+		for b3 in around:
+			if b3 == Vector2i.ZERO:
+				continue
+			for ch in Basins.layout(g3, b3)["chans"]:
+				if not (ch as Dictionary).has("mouth"):
+					continue
+				sea_rivers += 1
+				var pts3: PackedVector2Array = ch["pts"]
+				var lev3: PackedInt32Array = ch["lev"]
+				var good3 := true
+				for i in pts3.size():
+					var d3 := Basins.sea_dist_at(pts3[i].x, pts3[i].y, sd3)
+					if d3 <= 0.0:
+						worst_shore = maxi(worst_shore, lev3[i] - Basins.SEA_LEVEL)
+					if i >= Basins._sea_flat_index(pts3, sd3) and lev3[i] != Basins.SEA_LEVEL:
+						good3 = false
+					if i > 0 and (lev3[i] > lev3[i - 1] or (d3 < 100.0 and lev3[i - 1] - lev3[i] > 1 and not _is_fall(ch, i))):
+						good3 = false
+				if good3:
+					sea_rivers_ok += 1
+		if w4 != null:
+			w4.free()
+	t.check(sea_rivers >= 8 and sea_rivers_ok == sea_rivers and worst_shore == 0,
+		"every river into the sea is at the sea's level from before the shore line on, a block down at a time (%d of %d, highest out at sea +%d)" % [sea_rivers_ok, sea_rivers, worst_shore])
 	# The tide runs up a river's last reach (Kyle, 2026-12-23: at low water
 	# the river stood a step above the sea and ended in a wall).
 	t.check(Sea.tide_share(-5.0) == 1.0 and Sea.tide_share(0.0) == 1.0 and Sea.tide_share(Sea.TIDE_REACH) == 0.0
-		and Sea.tide_share(30.0) > Sea.tide_share(60.0) and Sea.tide_alpha(0.0) == 192 and Sea.tide_alpha(Sea.TIDE_REACH) == 255,
+		and Sea.tide_share(3.0) > Sea.tide_share(6.0) and Sea.tide_alpha(0.0) == 192 and Sea.tide_alpha(Sea.TIDE_REACH) == 255,
 		"the tide's share is whole at the shore line and fades to none up the river")
 	var mouth_pts := PackedVector2Array()
 	var s2n := Basins._near_sea(seed)
@@ -267,24 +309,27 @@ static func run(t) -> void:
 		var tidal_cells := 0
 		var worst_step := 0.0
 		var prev_shift := -1.0
-		var up_shift := -1.0
-		var bytes_ok := true
-		for i in range(msi, -1, -1):
-			var q := mouth_pts[i]
-			var qd := Basins.sea_dist_at(q.x, q.y, seed)
-			if qd > Sea.TIDE_REACH + 20.0:
+		var past_reach := 0.0
+		var step_at := INF
+		for i in range(msi, 0, -1):
+			for m in int(mouth_pts[i].distance_to(mouth_pts[i - 1])):
+				var q := mouth_pts[i].move_toward(mouth_pts[i - 1], float(m))
+				var qd := Basins.sea_dist_at(q.x, q.y, seed)
+				var qs := w3.water_surface(floori(q.x), floori(q.y))
+				if qs > Basins.SEA_LEVEL:
+					step_at = minf(step_at, qd)
+				if qs != Basins.SEA_LEVEL or step_at != INF:
+					continue
+				var sh := Sea.surface_shift(w3, q.x, q.y)
+				tidal_cells += 1
+				worst_step = maxf(worst_step, absf(sh - prev_shift))
+				prev_shift = sh
+				if qd >= Sea.TIDE_REACH:
+					past_reach = minf(past_reach, sh)
+			if step_at != INF:
 				break
-			if w3.water_surface(floori(q.x), floori(q.y)) != Basins.SEA_LEVEL:
-				continue
-			var sh := Sea.surface_shift(w3, q.x, q.y)
-			tidal_cells += 1
-			worst_step = maxf(worst_step, absf(sh - prev_shift))
-			prev_shift = sh
-			up_shift = sh
-			if qd > 0.0 and absf(sh + Sea.tide_share(qd)) > 0.001:
-				bytes_ok = false
-		t.check(tidal_cells >= 3 and worst_step < 0.35 and bytes_ok and up_shift > -1.0,
-			"at low water a river's last reach falls with the sea, fading upstream with no step (%d spots, biggest change %.2f m, farthest up %.2f m)" % [tidal_cells, worst_step, up_shift])
+		t.check(tidal_cells >= 12 and worst_step < 0.3 and past_reach == 0.0 and step_at >= Sea.TIDE_REACH,
+			"at low water a river's last reach falls with the sea, fading upstream with no step, to nothing before the river's first step up (%d spots, biggest change %.2f m a metre, first step up %.0f m inland)" % [tidal_cells, worst_step, step_at])
 		# The flow map marks it for the water shader the same way.
 		var cr := ChunkRenderer.new(w3)
 		var up := mouth_pts[maxi(msi - 1, 0)]
@@ -327,3 +372,11 @@ static func run(t) -> void:
 	t.check(Sea.open_at_dist(-100.0, north_z) and not Sea.open_at_dist(-10.0, north_z) and Sea.open_at_dist(-10.0, 512.0) and not Sea.open_at_dist(5.0, 512.0),
 		"in the far north only a strip by the shore can freeze")
 	w.free()
+
+
+## Is the drop into point i of a channel one of its waterfalls ("falls")?
+static func _is_fall(ch: Dictionary, i: int) -> bool:
+	for f in ch.get("falls", []):
+		if absi(int(f[0]) - i) <= 1:
+			return true
+	return false
