@@ -934,28 +934,40 @@ func ensure_regions_near(points: Array, reach: float, threaded := true) -> int:
 ## nearest first and made a little each frame by `step_regions`, so walking
 ## into new land doesn't stop the game. `ensure_regions_near` still makes a
 ## region at once if a player gets close before it is done.
+## The whole queue is put in order again each call, nearest to a player
+## first, and a region no player is within `reach` of any more leaves it
+## (it joins again when someone comes back): after a jump across the map (a
+## respawn at a far camp, an F6 jump) the regions queued round the old place
+## used to be made first, and the land ahead of the player was then made at
+## once, a freeze of 6 to 14 s a region. Returns how many regions joined.
 func queue_regions_near(points: Array, reach: float) -> int:
 	if gen == null:
 		return 0
 	var R := float(WorldGenerator.REGION)
-	var found: Array = []
+	var near: Dictionary = {}   # region -> metres to the nearest player
 	for p in points:
 		var v: Vector3 = p
 		for rz in range(floori((v.z - reach) / R), floori((v.z + reach) / R) + 1):
 			for rx in range(floori((v.x - reach) / R), floori((v.x + reach) / R) + 1):
 				var r := Vector2i(rx, rz)
-				if not gen.region_in_map(r) or gen.is_built(r) or _region_queue.has(r):
+				if not gen.region_in_map(r) or gen.is_built(r):
 					continue
 				var dx := maxf(0.0, maxf(rx * R - v.x, v.x - (rx + 1) * R))
 				var dz := maxf(0.0, maxf(rz * R - v.z, v.z - (rz + 1) * R))
 				var d := sqrt(dx * dx + dz * dz)
-				if d <= reach:
-					found.append([d, r])
+				if d <= reach and d < float(near.get(r, INF)):
+					near[r] = d
+	var found: Array = []
+	var joined := 0
+	for r in near:
+		found.append([near[r], r])
+		if not _region_queue.has(r):
+			joined += 1
 	found.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	_region_queue.clear()
 	for f in found:
-		if not _region_queue.has(f[1]):
-			_region_queue.append(f[1])
-	return found.size()
+		_region_queue.append(f[1])
+	return joined
 
 
 ## Work on queued regions for about `budget_ms` of this frame (from the
