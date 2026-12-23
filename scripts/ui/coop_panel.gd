@@ -8,7 +8,7 @@ extends PanelContainer
 ## Easier joining (Block, questions 2080 to 2082, 2026-12-22): the Host address
 ## box starts with the last address joined (CoopPrefs), never 127.0.0.1, and
 ## Join with it empty asks for it; an address typed with its port joins on
-## that port (NetSession.join); the "Open the port on my router (UPnP)" switch
+## that port (NetSession.join); the "Let my router open the way in for players (UPnP)" switch
 ## (on by default, remembered) makes hosting ask the router (RouterPort), and
 ## the panel says what the router answered.
 ##
@@ -68,7 +68,7 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	_port.value = int(launch.get("port", NetSession.DEFAULT_PORT))
 	prow.add_child(_port)
 	_upnp = CheckBox.new()
-	_upnp.text = "Open the port on my router (UPnP)"
+	_upnp.text = "Let my router open the way in for players (UPnP)"
 	_upnp.tooltip_text = "When you host, ask your home router to forward the port to this PC, so players over the internet can join without router settings. Many routers allow it; some have it turned off."
 	_upnp.button_pressed = bool(launch.get("upnp", CoopPrefs.upnp()))
 	_upnp.toggled.connect(func(on: bool): CoopPrefs.set_upnp(on, persist))

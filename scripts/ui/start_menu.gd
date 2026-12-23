@@ -639,7 +639,7 @@ func _host_rows() -> void:
 	# Ask the router to open the port while hosting (UPnP; Block, question 2080).
 	var up := CheckBox.new()
 	up.name = "Upnp"
-	up.text = "Open the port on my router (UPnP)"
+	up.text = "Let my router open the way in for players (UPnP)"
 	up.tooltip_text = "Ask your home router to forward the port to this PC while you host, so players over the internet can join without router settings."
 	up.button_pressed = CoopPrefs.upnp()
 	up.visible = host_on
