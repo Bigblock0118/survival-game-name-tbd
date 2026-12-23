@@ -80,7 +80,12 @@ Rain comes with weather.)
     Stews that combine several ingredients come later.
     (Built: boiled cattail root, ramps, dandelion greens, fish and meat, each about as filling as the roasted version, wetter, with greens losing a little.
     Acorn meal is already leached and cooked; acorn leaching comes with foraging.)
-    - **Suggested: one-pot stews (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330).** The fireproof clay pot now exists, so the "later" stews can be placed: several foods boiled together give their combined nutrients and a little more food value, and meal thickens them (Vintage Story's cooking-pot meals and TerraFirmaCraft's soups do the same).
+    - **One-pot stews (decided by Block, 2026-12-18, question 330: "one-pot stews first"; picked to build next by Block, 2026-12-22).** The fireproof clay pot now exists, so the "later" stews can be placed: several foods boiled together give their combined nutrients and a little more food value, and meal thickens them (Vintage Story's cooking-pot meals and TerraFirmaCraft's soups do the same).
+      First draft on main (pull request 447, branch `claude/project-thread-hjqnq6`; `docs/design/stews.md`): two or more different foods in a fired clay pot become stew portions with the parts' values, meal or flour thickens it with the pot's broth, portions are eaten from a bowl, and the pot shows what it holds.
+      **Fired clay pots only; +10% energy for each kind past the first, up to +30%; meal or flour thickens a stew and keeps the broth in it (decided by Block, 2026-12-22, questions 2000-2002 in `docs/questions/q2000-one-pot-stews.md`).**
+      Block OK'd the stew icon and the pot's contents look from the previews (2026-12-22; `previews/stews/` in the project files).
+      Stew left in a lidded pot by a warm fire keeps a few days longer than a day fresh (decided by Block, 2026-12-22, question 2003): first draft on main (pull request 509), kept hot it spoils at a quarter of the rate, so it stays fresh about four days.
+      Each stew portion carried needs a bowl, not only to be eaten (decided by Block, 2026-12-22, question 2004): first draft on main (pull request 509), E ladles one portion into each carried bowl, the bowl comes back empty when it is eaten or the stew rots in it.
   - **What boiling is for (decided by Block):** cooking, and making partly spoiled food usable again, at lower quality.
     Crafting uses are added as crafting ideas come, each mirroring a real-world use.
   - **Heating stones (decided by Block):** every heating can crack a stone, and the chance grows with each use.
@@ -186,6 +191,14 @@ Rain comes with weather.)
   - Warming back up is faster the warmer you feel: above the temperature you need, `warm_per_hour` (1.5 degrees a game hour) plus `warm_per_c_hour` (0.08) for each degree above it, up to `warm_max_per_hour` (4) (`data/survival.json` body, `Survival.step`).
     Beside a good fire on a cold night that is about 3 to 4 degrees a game hour, instead of 1.5 whatever the fire.
   - **Decided (Block, 2026-12-21):** keep the strength (`felt_mult` 2, Q1100) and the warm-back-up rate (Q1101); widen the reach (Q1102): full warmth to 2 m and fading to nothing at 6 m (`full_radius_m` 2, `radius_m` 6 in `data/fire.json`), embers unchanged; built on branch `claude/project-thread-3k891c`.
+- **Fire upkeep that doesn't feel like a chore (asked for by Block, 2026-12-22: "Fire doesn't last long enough"; not an endless fire).**
+  Investigated first (`docs/report/2026-12-22-fire-upkeep.md`): a stick or piece of firewood burned about 12 game minutes (24 real seconds) and raw timber 90 (3 real minutes) for birch; embers lasted 1 game hour, then the fire needed relighting from tinder; only the target box showed the wood left.
+  **Decided (Block, 2026-12-22, question 2300):** all wood burns twice as long (`hours_per_kg` 1.0 in `data/fire.json`): a birch stick or piece of firewood about 24 game minutes, raw timber 3 game hours.
+  **Decided (Block, 2026-12-22, question 2301):** embers last 3 game hours (4.5 on shale paving, 6 on fireclay bricks), and holding left mouse with the wooden spade on embers with ash in the pit banks them: banked embers keep 8 game hours, give about a tenth of a fire's warmth and almost no light, and dry wood put on brings the fire back with no drilling.
+  **Decided (Block, 2026-12-22, question 2302):** the fire shows its fuel: the wood drawn in it shrinks as it burns (three looks), its flames and light drop for the last 15 game minutes, players within 12 m are told "The fire is burning low" at 15 game minutes left, and the target box counts wood waiting, says when wind burns it faster, gives the wood's weight and the right embers time on a hearth.
+  **Decided (Block, 2026-12-22, question 2303):** Shift with right-click puts the whole stack in hand on a fire; a plain right-click still adds one piece.
+  **Built (first draft on main, pull request 495):** all four, with smoke checks in `tests/smoke_fire_upkeep.gd`; design in `docs/design/fire.md`.
+  Questions 2300 to 2303 (`docs/questions/q2300-fire-upkeep.md`) are all answered.
 - **Flint and pyrite sparks (decided by Block, 2026-12-16):** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou.
   Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops).
   It pairs with the amadou ember-catcher (tall grass, PR 19).
@@ -365,6 +378,7 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
   - **Cutting with a sharp edge (answered by Block, 2026-12-17, question 22):** holding a flake, knife or hand axe (any tool that carves) cuts the stand at the base for 5 and wears the tool.
     **First draft built** on `claude/answers-grass` (`cut` in `data/plants.json`, `TallGrass.cuts_with`).
     Gathering grass is instant either way, so the "quicker" part has nothing to shorten yet; a sickle comes later.
+    The sickle (chosen by Block, 2026-12-22; first draft on main, pull request 450) cuts like a flake and takes the stands on either side in the same stroke (question 2040).
 - **Growing back:** a pulled stand grows back over game time (provisionally 3 game days), drawn shorter while it does; it can be pulled again once half grown, for fewer handfuls.
   This is the first built case of the foraging "Regrowth" bullet above.
   - **Overuse (answered by Block, 2026-12-17, question 21):** each pull before a stand has fully grown back makes it 50% slower to come again, and the fourth such pull kills it back to bare dirt (grass can creep back over it, `PlantSpread`).
@@ -466,6 +480,9 @@ Block asked for ground that packs down into trails where the player or animals p
   The turning is built in the mesher and block shader (`ChunkMesher.TURN_CODE`); the directional art (prints, streaks and blades along east-west, drawn by `tools/ground/trail_textures.py`) was approved by Block on 2026-12-21 from `previews/trail-direction/` and is in.
   Path sides (asked for by Kyle, 2026-12-22: the side of a path block at a step was plain dark dirt with a hard edge, unlike grass with its fringe; Kyle picked the worn fringe from three options, in-game previews in `path-edges/` in the project files): trail earth's sides show a band of the path's paler earth along the top, a few roots and a sparse strip of dry, flattened grass over the lip, and packed earth's sides a thin pale crust with pebbles pressed in, no grass.
   Side textures only (`trail_earth_side_*`, `packed_earth_side_*`, drawn by `tools/ground/trail_side_textures.py`), no shader change; trodden grass keeps the grass side.
+  Corner joints (decided by Block, 2026-12-22, question 2060, from the diagonal path check): a path one block wide whose tops meet only at a corner (every diagonal stretch of a game trail) drew as patches touching at points, so the path now runs on across such a corner in a band about 0.84 m wide, worked out in the block shader (`BRIDGE_HW`); built on branch `claude/project-thread-ga6uoq`, previews in `diagonal-paths/` in the project files.
+  Inside corners of bends and staircases are cut too (decided by Block, 2026-12-22, question 2061 (b); `BEND_CUT` 0.55 m), and the band stays 0.42 m either side (question 2062 (a)).
+  The same branch lets a top at a chunk's corner see its diagonal neighbour (the mesh snapshot carries the diagonal chunks' edge columns), which the path edges and the diagonal drawing missed there before.
 - **Status for whoever picks this up:** built on branch `claude/project-thread-765j5h`, on top of the plant spread branch (PR 71), so PR 71 merges first.
   Smoke checks under "trails from packed ground".
   Not done: the answers to questions 75 to 78, and an in-game look at a real trail (only the texture sheet was previewed).
@@ -478,7 +495,7 @@ How each one works is decided when it is built.
 The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, and willow, hazel and basswood for cordage) are unchanged.
 
 - **M4, foraging food (wild berries built 2026-12-21, see the next bullet):** wild berries (raspberry, blackberry, elderberry) at forest edges, ripening by season once seasons exist and dried on the drying rack; hazelnuts and beechnuts, which keep well against spoilage; wild onion, wild garlic and burdock root, dug with a digging stick like cattail roots; cattail pollen and shoots as more uses of cattail; pine needle tea, brewed by boiling, for the greens nutrient.
-- **Wild berries (built as a first draft, asked for by Block, 2026-12-21: "Add berry bushes"; branch `claude/project-thread-fi8lx6`, draft pull request):** raspberry canes (grass near trees), blackberry brambles (damp valley ground) and elder shrubs (stream banks) as wild plant patches that ripen by season (`gives_stage`: E takes fruit only in the fruiting months, and a picked bush keeps its size, `picked_keeps`), their berries eaten fresh, dried on the rack (`berries_dried`) or, for elderberries, boiled (raw ones make you ill).
+- **Wild berries (built as a first draft, asked for by Block, 2026-12-21: "Add berry bushes"; first draft on main, pull request 365, branch `claude/project-thread-fi8lx6`):** raspberry canes (grass near trees), blackberry brambles (damp valley ground) and elder shrubs (stream banks) as wild plant patches that ripen by season (`gives_stage`: E takes fruit only in the fruiting months, and a picked bush keeps its size, `picked_keeps`), their berries eaten fresh, dried on the rack (`berries_dried`) or, for elderberries, boiled (raw ones make you ill).
   Voxel plant models for every stage (young, mature, flowering, fruiting, bare in winter), icons and ground models for the six new items, a field guide section.
   Design: `docs/design/berry-bushes.md`; report: `docs/report/2026-12-21-berry-bushes.md`; open questions 1460 to 1466 (`docs/questions/q1460-berry-bushes.md`): thorns, animals eating berries, next fruits, jam and dye, elderflower, replanting, numbers.
   Art looked at and approved by Block (2026-12-21), both looks of each stage in use (each stand picks one by where it grows).
@@ -514,7 +531,7 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
   Herbs don't wilt (Block, question 272).
   Still open: poisonous look-alikes (water hemlock beside wild carrot, death camas beside wild onion), and question 270.
 - **Suggested (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330):** crab apple and sloe beside the planned berries.
-- **Mushrooms and food poisoning (chosen by Block, 2026-12-22, from the Vintage Story comparison; first draft built on `claude/project-thread-d1vndz`, draft pull request; design in `docs/design/mushrooms-and-poisoning.md`).**
+- **Mushrooms and food poisoning (chosen by Block, 2026-12-22, from the Vintage Story comparison; first draft on main, pull request 452, branch `claude/project-thread-d1vndz`; design in `docs/design/mushrooms-and-poisoning.md`).**
   **Decided (Block, question 2020):** four look-alike pairs: field mushroom and death cap, chanterelle and false chanterelle, cep and fly agaric, morel and false morel (spring); stands show only in their season.
   **Decided (Block, question 2021):** fully realistic: one death cap can kill, unless charcoal powder is swallowed before the sickness starts; the sickness comes hours after eating, with a false recovery before the end.
   **Decided (Block, question 2022):** a mushroom goes by its look ("Pale gilled mushroom") until the player studies a raw one in hand (I) or eats one; each player learns for themselves.
@@ -522,4 +539,4 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
   **Decided (Block, question 2024):** one illness system for all: spoiled food, raw shellfish, snails and elderberries, pond water and mushrooms all make you ill some hours later, with vomiting, at the same totals as before.
   Built: all of the above, the field guide's "Mushrooms" and "Food poisoning" pages with a look-alike picture, voxel art for stands and items.
   Waiting on Block's OK of the art previews (project files `previews/mushrooms/`) before the pull request is marked ready.
-  Still open: questions 2025 to 2029 (drying, teaching in co-op, fly agaric's effects, tall grass over hidden stands, more mushrooms).
+  Decided by Block (2026-12-22, on cards, questions 2025 to 2029; none built yet): ceps, chanterelles and morels dry on a drying rack and keep for months; in co-op a player who knows a kind tells a nearby player when either studies it; fly agaric also makes the view sway and blur a little while it lasts; tall grass grows on a mushroom's block while nothing shows; puffballs and parasols come next on the meadow.

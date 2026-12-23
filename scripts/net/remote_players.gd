@@ -25,8 +25,9 @@ func setup(a: GameAuthority) -> void:
 
 
 func _process(delta: float) -> void:
-	if authority == null:
-		return
+	if authority == null or (authority.players.size() < 2 and _shown.is_empty()):
+		return   # alone: nobody else to draw
+	var t0 := Time.get_ticks_usec()
 	for pid in _shown.keys():
 		if pid == local_pid or not authority.players.has(pid) or (authority.players[pid] as Dictionary).has("out"):
 			(_shown[pid]["node"] as Node3D).queue_free()
@@ -39,7 +40,7 @@ func _process(delta: float) -> void:
 			continue   # out of a one-life world: only watching, no body (OneLife)
 		var inv: Dictionary = p["inv"]
 		var body := str(p.get("body", "male"))
-		var key := body + str(Inventory.worn_ids(inv)) + str(Clothing.worn_materials(inv))
+		var key := body + str(Inventory.worn_ids(inv)) + str(Clothing.worn_materials(inv)) + PlayerModel.hip_map_id(inv)
 		var s: Dictionary = _shown.get(pid, {})
 		if s.is_empty() or s["key"] != key:
 			var at: Vector3 = p["pos"]
@@ -81,7 +82,10 @@ func _process(delta: float) -> void:
 		var tilt := _step_motion(s, delta, n.position, asleep)
 		_step_says(s, delta)
 		model.rotation.x = -PI * 0.5 if asleep else tilt
-		model.position.y = 0.15 if asleep else (0.55 if tilt > 0.0 else 0.0)
+		var swim: Dictionary = PlayerRig.cfg().get("swim", {})
+		var swim_tilt := deg_to_rad(maxf(1.0, float(swim.get("tilt", 70.0))))
+		model.position.y = 0.15 if asleep else 0.55 * clampf(tilt / swim_tilt, 0.0, 1.0)
+	FrameTimes.add(CoopBench.FT_BODIES, t0)
 
 
 ## Which way a shown player's body faces: where they look, or toward the
@@ -248,6 +252,7 @@ func _build(pid: int, p: Dictionary, inv: Dictionary, body: String) -> Node3D:
 	root.name = "Player%d" % pid
 	var worn := Inventory.worn_ids(inv)
 	worn["mats"] = Clothing.worn_materials(inv)
+	worn["map"] = PlayerModel.hip_map_id(inv)   # the map slot's map at the hip (question 2145)
 	var model := PlayerModel.build(worn, Callable(), body)
 	root.add_child(model)
 	var el: Node3D = model.get_node_or_null("hips/torso/shoulder_r/elbow_r")

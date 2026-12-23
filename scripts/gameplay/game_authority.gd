@@ -59,6 +59,7 @@ var cell_cured := {}
 var cure_total := 0.0
 ## One life only (OneLife; Block, question 1062): {"on", "ended"}, empty for an ordinary world.
 var one_life := {}
+var stocks := {}   # game and fish stocks by land square (WildStocks, question 2210)
 var survived_until := -1.0  # game hour that survival meters have been stepped to
 var survive_base := -1.0    # where a meter catch-up cut short by its budget started (PlayerSurvival.step_all)
 var survive_k := 0          # and how many game-minute steps of it are done
@@ -90,6 +91,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world.on_filled = func(cc: Vector2i) -> void: Trails.restamp(self, cc)
 	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
 	warmth_sources["cave"] = func(pid: int) -> float: return Caves.warmth_for(self, pid)
+	inventory_changed.connect(func(pid: int) -> void: Maps.fill_found(self, pid))   # old maps found at camps
 
 
 func add_player(id: int, pos: Vector3) -> void:
@@ -169,7 +171,7 @@ func load_speed_factor(pid: int) -> float:
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
 		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) \
-		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0)
+		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid)
 
 
 ## The player took hold of a rope ladder or let go (Climbing; Block,
@@ -321,7 +323,7 @@ func _rate_ok(pid: int, swing_seconds: float) -> bool:
 	var now: int = now_ms.call()
 	var last: int = players[pid]["last_swing"]
 	# Co-op clients get more slack ("rate_slack"): their swings arrive with network jitter.
-	if now - last < int(swing_seconds * 1000.0 * float(players[pid].get("rate_slack", 0.9))):
+	if now - last < int(swing_seconds * Jimbo.work_mult(self, pid) * 1000.0 * float(players[pid].get("rate_slack", 0.9))):
 		return false
 	players[pid]["last_swing"] = now
 	# A swing is work: it counts as full exertion for a couple of game minutes.
@@ -354,6 +356,10 @@ static func block_of(mc: Vector3i) -> Vector3i:
 ## Seconds the client should wait between swings at this target, with the
 ## held tool (or bare hands when `hand` is true: the E scoop).
 func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
+	return _swing_seconds_base(pid, target, hand) * Jimbo.work_mult(self, pid)   # the F6 Jimbo debuff (Block, 2026-12-23)
+
+
+func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 	var ht := [ToolDefs.HAND, -1.0] if hand else held_tool(pid)
 	var tool_id: String = ht[0]
 	if target.get("kind", "") == "entity":
@@ -726,6 +732,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	var st = Inventory.get_slot(inventory(pid), addr)
 	if st == null:
 		return _fail(pid, "Nothing selected to place.")
+	# Explicit back-slot action: only set a worn container down as storage.
+	# An aimed entity must not silently receive, eat or otherwise use it.
+	if addr == "back:0":
+		return Storage.set_down(self, pid, addr, target)
 	return PlaceUses.route(self, pid, addr, st, target)
 
 
@@ -978,12 +988,20 @@ func debug_set_weather(pid: int, kind: String) -> void:
 		feedback.emit(pid, "Weather held at %s." % str(Climate.cfg("debug_weather")["presets"][o]["name"]))
 
 
+## Debug (F6, asked for by Block, 2026-12-23, a playtest joke): switch the
+## Jimbo debuff on or off for every player with "jimbo" in their name. Host
+## only; shared with co-op clients through NetSync's shared state; not saved.
+func debug_set_jimbo(pid: int, on: bool) -> void:
+	Jimbo.switch(self, pid, on)
+
+
 func to_save() -> Dictionary:
 	settle_all()
 	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
-		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self)}
+		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
+		"stocks": WildStocks.to_save(self)}
 
 
 func from_save(d: Dictionary) -> void:
@@ -1002,8 +1020,12 @@ func from_save(d: Dictionary) -> void:
 	cell_cured = (d.get("cell_cured", {}) as Dictionary).duplicate()
 	cure_total = float(d.get("cure_total", 0.0))
 	OneLife.from_save(self, d.get("one_life"))
+	WildStocks.from_save(self, d.get("stocks"))
 	world.take_edits()
 	_settle_next = {}
+	for p in players.values() + away.values():
+		if p is Dictionary and (p as Dictionary).get("inv") is Dictionary:
+			Inventory.ensure_areas(p["inv"])   # the map slot, in saves from before it (no save version bump)
 	for pid in players:
 		players[pid]["last_swing"] = -100000
 		players[pid]["last_sip"] = -100000

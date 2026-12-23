@@ -116,6 +116,9 @@ static func spoil_mult(e: Dictionary) -> float:
 	var pickle := Pickling.jar_mult(e)
 	if pickle >= 0.0:
 		return pickle   # food under vinegar in a lidded jar (Block, question 612)
+	var brine := BrineJars.jar_mult(e)
+	if brine >= 0.0:
+		return brine   # meat and fish under brine in a lidded jar (Block, question 2012)
 	var st: Dictionary = e["item"]
 	var c := cdef(st["item"])
 	if bool(st.get("sealed", false)) and c.has("sealed_mult"):
@@ -170,21 +173,41 @@ static func _top_pos(mc: Vector3i) -> Vector3:
 	return Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
 
 
-## Right-click a placeable container on top of the ground: set it down there.
-static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
-	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
-		return a._fail(pid, "Set it down on top of the ground.")
+## Same validation for the authority, the held-container hint and the back-slot
+## action. A failed set-down does not touch the container or its contents.
+static func placement_refusal(a: GameAuthority, pid: int, item: String, target: Dictionary) -> String:
+	if not is_placeable(item):
+		return "This container cannot be set down as storage."
+	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i.UP or not target.get("micro") is Vector3i:
+		return "Set it down on top of the ground."
 	var mc: Vector3i = target["micro"]
-	var above := mc + Vector3i(0, 1, 0)
-	if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
-		return a._fail(pid, "No room above.")
-	if a.world.get_micro(mc.x, mc.y, mc.z) == VoxelDefs.WATER:
-		return a._fail(pid, "Not in the water.")
 	var pos := _top_pos(mc)
 	if not a._in_reach(pid, pos):
-		return a._fail(pid, "Too far away.")
+		return "Too far away."
+	if TallGrass.placing_blocked(a, item, target):
+		return "Tall grass grows here: pull or cut it first."
+	var above := mc + Vector3i.UP
+	if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
+		return "No room above."
+	var ground := a.world.get_micro(mc.x, mc.y, mc.z)
+	if ground == VoxelDefs.WATER:
+		return "Not in the water."
+	if ground == VoxelDefs.AIR:
+		return "Set it down on top of the ground."
 	if not free_spot(a, pos):
-		return a._fail(pid, "There's something there already.")
+		return "There's something there already."
+	return ""
+
+
+## Place a container on the ground, directly from the back or from the hand.
+static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var held = Inventory.get_slot(a.inventory(pid), addr)
+	if held == null:
+		return a._fail(pid, "Nothing selected to place.")
+	var why := placement_refusal(a, pid, str(held["item"]), target)
+	if why != "":
+		return a._fail(pid, why)
+	var pos := _top_pos(target["micro"])
 	var st := Inventory.remove(a.inventory(pid), addr, 1)
 	if not st.has("contents"):
 		var slots := []
@@ -417,6 +440,8 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 	var dt := hours / slices
 	var before := Spoilage._tags(stacks)
 	var mult := spoil_mult(e)
+	if a.world != null:
+		mult *= LimeWash.spoil_mult(a.world, e["pos"])   # a limewashed room keeps food cleaner
 	for i in slices:
 		var t := now_h - hours + (i + 0.5) * dt
 		var m := Spoilage.temp_mult(keep_air_c(place, t)) * mult
@@ -424,6 +449,8 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 			if Spoilage.advance(st, dt, m):
 				changed = true
 	if Pickling.soak(e, hours):
+		changed = true
+	if BrineJars.soak(e, hours):
 		changed = true
 	return changed or Spoilage._tags(stacks) != before
 
@@ -460,4 +487,7 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var pk := Pickling.describe(e)
 	if pk != "":
 		out.append(pk)
+	var bj := BrineJars.describe(e)
+	if bj != "":
+		out.append(bj)
 	return out

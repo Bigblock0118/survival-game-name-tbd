@@ -198,6 +198,17 @@ func recheck() -> void:
 func to_build() -> Array:
 	var out: Array = []
 	var now := Time.get_ticks_msec()
+	# A group whose last chunk went (let go while far, or meshed again with
+	# no ground) has nothing to join: forget its marks until a chunk comes
+	# back, or it was read for chunks it no longer has every frame (a script
+	# error after jumping back to a place seen before, 2026-12-22). A group
+	# still drawn is split by the next `check`.
+	for g in _dirty.keys():
+		if not _chunks.has(g):
+			_dirty.erase(g)
+	for g in _seen_dirty.keys():
+		if not _chunks.has(g):
+			_seen_dirty.erase(g)
 	for g in _dirty:
 		if not _building.has(g) and now - int(_dirty[g]) >= SETTLE_MS:
 			out.append(g)

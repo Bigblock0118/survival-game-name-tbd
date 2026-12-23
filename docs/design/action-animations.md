@@ -12,3 +12,14 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Block's motion pack (v03, first draft): `tools/animation/bake_motion_pack.gd` bakes the GLB clips in `tools/animation/pack_v03/` onto these rigs into `data/motion_pack.json` (never edit it by hand: re-run `godot --headless --path . -s res://tools/animation/bake_motion_pack.gd`); its motions (chop, dig, knap, drill, throw, eat) replace motions.json's of the same name.
   Baked motions (`"baked": true`) hold quaternion keys from each joint's rest and slerp linearly (`ActionMotions.is_baked`); their first-person keys also carry `arm_r`/`arm_l` (where each forearm reaches) and `hand_l` (the left fist), read by `ActionMotions.fp_arms` and applied by `FpHands.aim` from `ActionFeedback._aim_arms`.
   The bake reads `RemotePlayers.HELD_POS`/`HELD_ROT`, `ActionFeedback.TOOL_ROOT`, `FpHands` and `HeldModels`' tilt: when those change, re-run the bake.
+  Held axes face forward in first person (Kyle, 2026-12-22: the axe was held with its head off to the left until it was swung).
+  The axe and mallet models hold their head out to the side (the copper axe's blade to the right, the others' to the left), and the baked chop turns the tool forward itself at its start and back at its end.
+  `ActionMotions.turn_head` turns the first-person model about its shaft by `data/motions.json` "fp_head_turn" degrees, so the head faces forward at rest; racks, fires and other players keep the model as built.
+  `ActionMotions.unturn` takes the pack's turn ("fp_turn", 90 degrees for chop) back out of the baked keys, fading it in with how far the pack has turned, so the chop still starts and ends at rest and mid-swing the axe sits exactly where the pack swings it.
+  A new axe-like tool whose head isn't forward at rest gets an "fp_head_turn" entry.
+
+- Player visual polish (Block, 2026-12-22; first draft on main, pull request 511, carried on from Codex's PR 500): `PlayerRig` uses a render-only 0.24 s smoothstep crossfade from the last displayed stance to the live target, including swim tilt and root lift; a large position correction resets its stride rather than playing a sprint.
+  Walking and running add a small pelvis/torso counter-turn, head counter-turn, arm flex and lateral weight shift (`stances.gait` in `data/motions.json`).
+  Action motions retain the base stance at their start and end without changing mid-clip authored keys, game timing or network state.
+  The v03 eat clip's two abrupt third-person forearm turns are smoothed in the bake (question 473); the local held pivot is compensated to keep its authored world rotation.
+  All five other baked clips and the first-person eat clip are unchanged.

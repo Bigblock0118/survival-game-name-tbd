@@ -97,8 +97,8 @@ Performance target (decided by Block, 2026-12-21; now the Optimum tier): a card 
 | Water carriers | Buckets and other liquid storage in Stone Age forms (asked for by Block, 2026-12-17; see "Water carriers and liquids") | First draft on main | [water-carriers-and-liquids](docs/roadmap/water-carriers-and-liquids.md) |
 | M8 | Copper bridge | In progress | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
 | M9 | Copper smelting (split from M8 by Block, 2026-12-18; question 284) | First draft on main | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
-| Mills | Simple waterwheel mills and post windmills grinding grain (asked for by Block, 2026-12-21; to main only after his playtest of the current fixes) | First draft on a branch | [mills](docs/roadmap/mills.md) |
-| Mechanical power | Shafts, gears and rope belts from the mills to a stamp mill, threshing drum and rope walk (asked for by Block, 2026-12-21) | First draft on a branch | [mechanical-power](docs/roadmap/mechanical-power.md) |
+| Mills | Simple waterwheel mills and post windmills grinding grain (asked for by Block, 2026-12-21) | First draft on main | [mills](docs/roadmap/mills.md) |
+| Mechanical power | Shafts, gears and rope belts from the mills to a stamp mill, threshing drum and rope walk (asked for by Block, 2026-12-21) | First draft on main | [mechanical-power](docs/roadmap/mechanical-power.md) |
 | Rope works | Rope ladders, rope bridges and hoist pulleys (Block, question 1560, 2026-12-21) | First drafts on main, every question (1740 to 1747) answered and built | [rope-works](docs/roadmap/rope-works.md) |
 | Later | Bronze, iron, kinetics, industry | Not started | [later-ages](docs/roadmap/later-ages.md) |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Ongoing: every current item textured | [art-and-textures](docs/roadmap/art-and-textures.md) |
@@ -151,6 +151,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [HUD and equipment screen (asked for by Block, 2026-12-16)](docs/roadmap/hud-and-equipment.md)
 - [M4.1: Fish and small game (decided by Block)](docs/roadmap/m4-1-fish-and-small-game.md)
 - [M5: Building (decided by Block)](docs/roadmap/m5-building.md)
+- [Simpler building: walls, roofs and beams (asked for by Block, 2026-12-22; option C chosen by Block)](docs/roadmap/building-simplification.md)
 - [M6: Stone Age playtest and tuning](docs/roadmap/m6-stone-age-playtest.md)
 - [Readable early progression (asked for by Block, 2026-12-17, from the M6 playtest)](docs/roadmap/m6-readable-progression.md)
 - [Quicker crafting choices (asked for by Block, 2026-12-19)](docs/roadmap/crafting-choices.md)
@@ -165,12 +166,17 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Easing the early game: hunger, first fire, dry first day, first-night hints (Block's playtest, 2026-12-19)](docs/roadmap/m6-early-game-easing.md)
 - [Start screen and main menu (asked for by Block, 2026-12-19)](docs/roadmap/m6-start-menu.md)
 - [Camps as respawn points (asked for by Block, 2026-12-20)](docs/roadmap/m6-camp-respawn.md)
+- [The Jimbo debuff, a playtest joke (asked for by Block, 2026-12-23)](docs/roadmap/m6-jimbo-debuff.md)
+- [Trail markers: cairns, marker sticks, blazes, night torches and the minimap home arrow (asked for by Block, 2026-12-22)](docs/roadmap/trail-markers.md)
 - [M8: Copper bridge](docs/roadmap/m8-copper-bridge.md)
 - [Later ages](docs/roadmap/later-ages.md)
+- [Settlements, NPC people and trade (planning; Block, question 2216, 2026-12-22; first step after M8, question 2268)](docs/roadmap/settlements-and-trade.md)
 - [Co-op (moved to the end of the plan; decided by Block)](docs/roadmap/coop-full.md)
 
 ### Not yet in a milestone
 
+- [More biomes: brainstorm, granite moor with tin designed first (asked for by Block, 2026-12-23; question 2500)](docs/roadmap/biomes.md)
+- [Feature expansion direction and proposed priorities (Block, 2026-12-22)](docs/roadmap/feature-expansion.md)
 - [Stone Age slice features not yet placed in a milestone](docs/roadmap/unplaced-stone-age-features.md)
 - [Deferred features (wanted, no milestone yet)](docs/roadmap/deferred-features.md)
 

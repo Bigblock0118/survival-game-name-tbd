@@ -15,7 +15,9 @@ const SCENE := "res://scenes/start_menu.tscn"
 var change_scene := true
 var started := {}          # the last launch asked for: {"world", "load", "seed"} or {"join": ...}
 var options: OptionsPanel
-var page := ""             # "main", "new", "load", "join" or "options"
+var page := ""             # "main", "new", "load", "join", "update" or "options"
+var updates: UpdateCheck   # the Update button's check and download (GameUpdate)
+var _update_line: Label = null   # the download's progress on the Update page
 
 var _title: Control   # the logo picture, or the name as text without it
 var _panel: PanelContainer
@@ -73,6 +75,9 @@ func _ready() -> void:
 		_notice.text = str(nl["notice"])
 		NetSession.set_launch(nl.merged({"notice": ""}, true))
 	show_page("main")
+	# A copy that can update itself (a clone too) looks once when the start screen opens.
+	if change_scene and DisplayServer.get_name() != "headless" and GameUpdate.current_mode() in ["source", "release", "clone"]:
+		updates.check()
 	# `-- --join=ADDRESS` on the command line goes straight into the game.
 	if nl["mode"] == "join" and not Engine.has_meta("net_launch") and change_scene:
 		_start({"join": nl})
@@ -145,6 +150,9 @@ func _place_pan() -> void:
 
 
 func _process(delta: float) -> void:
+	if _update_line != null and is_instance_valid(_update_line) and updates.state == "downloading":
+		var p := updates.progress_mb()
+		_update_line.text = "Downloading: %.0f MB%s" % [p.x, " of %.0f MB" % p.y if p.y > 0.0 else ""]
 	if _pan != null:
 		_pan_t += delta
 		_place_pan()
@@ -220,6 +228,10 @@ func _build() -> void:
 	options = OptionsPanel.new()
 	options.closed.connect(func(): show_page("main"))
 	add_child(options)
+	updates = UpdateCheck.new()
+	updates.name = "Updates"
+	updates.changed.connect(_on_update_changed)
+	add_child(updates)
 
 
 ## The game's name, from the project settings (also the window title).
@@ -257,6 +269,8 @@ func show_page(p: String) -> void:
 			_load_page()
 		"join":
 			_join_page()
+		"update":
+			_update_page()
 
 
 func _main_page() -> void:
@@ -271,7 +285,57 @@ func _main_page() -> void:
 	ld.disabled = SaveSlots.list().is_empty()
 	_button("Join a co-op game", func(): show_page("join"))
 	_button("Options", func(): show_page("options"))
+	if shows_update(GameUpdate.current_mode()):
+		_button(update_button_text(updates.state), func(): show_page("update")).name = "Update"
 	_button("Quit", func(): get_tree().quit())
+
+
+## The Update button is for the developers' own copies (Block, 2026-12-23):
+## a copy that can't update itself doesn't show it.
+static func shows_update(mode: String) -> bool:
+	return mode != "none"
+
+
+## The main page's Update button, which says when a newer version is found.
+static func update_button_text(state: String) -> String:
+	match state:
+		"available":
+			return "Update: a new version is out"
+		"downloading":
+			return "Update: downloading ..."
+		"ready":
+			return "Update: ready to install"
+	return "Update"
+
+
+## The Update page (Kyle, 2026-12-22): what this copy is, whether a newer one
+## is out and what it changes, and the buttons to get it (GameUpdate).
+func _update_page() -> void:
+	_heading("Update")
+	if updates.state == "idle":
+		updates.check.call_deferred()   # it redraws this page when it starts
+	_update_line = null
+	for t in updates.describe(SaveSystem.VERSION):
+		var l := _note(t)
+		if t.begins_with("Downloading"):
+			_update_line = l
+	var row := _row()
+	match updates.state:
+		"available":
+			if updates.can_install():
+				var get_it: String = "Pull update" if updates.mode == "clone" else "Download update"
+				_button(get_it, func(): updates.download(), row).name = "Download"
+		"ready":
+			if updates.mode != "clone" or not UpdateCheck.in_editor():
+				_button("Restart and install", func(): updates.install(get_tree()), row).name = "Install"
+	if not updates.busy() and updates.state != "ready":
+		_button("Check again", func(): updates.check(), row).name = "CheckAgain"
+	_button("Back", func(): show_page("main"), row)
+
+
+func _on_update_changed() -> void:
+	if page == "update" or page == "main":
+		show_page(page)
 
 
 func _new_page() -> void:
@@ -424,7 +488,10 @@ func _join_page() -> void:
 	var nl := NetSession.launch()
 	var nm := _field("Your name", str(nl.get("name", "Player")))
 	nm.max_length = 24
-	var addr := _field("Host address", str(nl.get("address", "127.0.0.1")))
+	# Starts with the last address joined, never 127.0.0.1 (Block, question 2081).
+	var addr := _field("Host address", str(nl.get("address", CoopPrefs.last_address())))
+	addr.name = "Address"
+	addr.placeholder_text = "the host's IP address"
 	var prow := _row()
 	var pl := Label.new()
 	pl.text = "Port"
@@ -436,10 +503,20 @@ func _join_page() -> void:
 	port.value = int(nl.get("port", NetSession.DEFAULT_PORT))
 	prow.add_child(port)
 	_note("The host plays and saves the world; you join it as you are in their save.")
+	_note("Host address: the host's public IP over the internet, or their home network address (like 192.168.1.20) in the same house. A port typed after it (203.0.113.5:7777) is used instead of the Port box. The host's game opens UDP port %d on their router itself when the router allows it (UPnP); otherwise the host forwards it there." % NetSession.DEFAULT_PORT)
+	var ask := _note("")
+	ask.name = "JoinAsk"
+	ask.add_theme_color_override("font_color", UiStyle.TEXT)
 	var row := _row()
 	var go := func() -> void:
+		var a := addr.text.strip_edges()
+		if a == "":   # Join with no address asks for one (question 2081)
+			ask.text = JoinHelp.failed("", int(port.value))
+			if addr.is_inside_tree():
+				addr.grab_focus()
+			return
 		var n := nm.text.strip_edges()
-		join_game(addr.text.strip_edges(), int(port.value), n if n != "" else "Player")
+		join_game(a, int(port.value), n if n != "" else "Player")
 	_button("Join", go, row).name = "Join"
 	_button("Back", func(): show_page("main"), row)
 
@@ -484,7 +561,7 @@ func _start(l: Dictionary) -> void:
 		SaveSlots.set_launch(l)
 		var nl := NetSession.launch()
 		if host_on:
-			NetSession.set_launch(nl.merged({"mode": "host", "port": host_port, "name": host_name}, true))
+			NetSession.set_launch(nl.merged({"mode": "host", "port": host_port, "name": host_name, "upnp": CoopPrefs.upnp()}, true))
 		elif nl["mode"] != "":
 			NetSession.set_launch(nl.merged({"mode": ""}, true))
 	if not change_scene:
@@ -559,9 +636,19 @@ func _host_rows() -> void:
 	port.value = host_port
 	port.value_changed.connect(func(v: float): host_port = int(v))
 	r.add_child(port)
+	# Ask the router to open the port while hosting (UPnP; Block, question 2080).
+	var up := CheckBox.new()
+	up.name = "Upnp"
+	up.text = "Open the port on my router (UPnP)"
+	up.tooltip_text = "Ask your home router to forward the port to this PC while you host, so players over the internet can join without router settings."
+	up.button_pressed = CoopPrefs.upnp()
+	up.visible = host_on
+	up.toggled.connect(func(on: bool): CoopPrefs.set_upnp(on, change_scene))   # the smoke test leaves the settings file alone
+	_box.add_child(up)
 	sw.toggled.connect(func(on: bool):
 		host_on = on
-		r.visible = on)
+		r.visible = on
+		up.visible = on)
 
 ## Focus a field once it is on screen (not if its page was already left).
 func _focus_later(c: Control) -> void:

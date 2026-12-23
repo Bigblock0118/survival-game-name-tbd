@@ -217,6 +217,7 @@ func _build_tool(tool_id: String) -> void:
 	var skin := ["detail.soft", Color(0.78, 0.60, 0.48), Color(0.98, 0.76, 0.62)]
 	var model := HeldModels.build(tool_id, _material)   # tools: jointed, textured models
 	if model != null:
+		ActionMotions.turn_head(model, StoneLooks.split(tool_id)[0])
 		_tool_pivot.add_child(model)
 		return
 	match StoneLooks.split(tool_id)[0]:

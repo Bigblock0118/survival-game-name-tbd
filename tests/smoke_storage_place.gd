@@ -30,6 +30,10 @@ static func run(t, site: Vector3i) -> void:
 				missed.append(item)
 	t.check(missed.is_empty(), "right-clicking any container, mortar, hive, rack or pit liner at the ground is sent to the authority (missed: %s)" % [missed])
 
+	# A different local player can place a full worn basket without a hotbar
+	# transfer. On any refusal, the back slot and its contents stay intact.
+	_back_slot(t, a, top)
+
 	# Set a bark basket down from the hotbar.
 	a.inventory(1)["hotbar"][0] = Quality.make_stack("bark_basket")
 	a.request_select(1, 0)
@@ -86,3 +90,56 @@ static func run(t, site: Vector3i) -> void:
 	t._clear_inv()
 	a.players[1]["pos"] = saved_pos
 	a.survival_frozen = false
+
+## The explicit back-slot address uses the same request that co-op forwards.
+static func _back_slot(t, a: GameAuthority, top: Dictionary) -> void:
+	var pid := 7201
+	var pos: Vector3 = a.players[1]["pos"]
+	a.add_player(pid, pos)
+	var inv := a.inventory(pid)
+	var basket := Quality.make_stack("grass_basket")
+	basket["contents"] = [Quality.make_stack("stick", 3), null, null, null, null, null]
+	inv["back"][0] = basket
+	var original: Dictionary = basket.duplicate(true)
+	var bad := top.duplicate()
+	bad["normal"] = Vector3i(1, 0, 0)
+	var refused := a.request_place(pid, "back:0", bad)
+	t.check(not refused.get("ok", true) and inv["back"][0] == original, "back-slot placement refuses a side face without losing any items")
+	var c := HintCtx.new()
+	c.bind(a, a.entities, a.world, a.clock, pid)
+	var hint: Array = StorageHints.rmb_set_down(c, bad, basket, "grass_basket", "basket")
+	t.check(not hint[2] and hint[1] == refused.get("reason"), "storage hint and authority agree on refusal")
+	var placed := a.request_place(pid, "back:0", top)
+	var sid := int(placed.get("id", -1))
+	var se := a.entities.get_entity(sid)
+	t.check(placed.get("ok", false) and inv["back"][0] == null and se.get("by") == pid and se.get("item") == original,
+		"guest can place a full worn basket without changing or losing its contents")
+	if not se.is_empty():
+		var occupied := Storage.placement_refusal(a, pid, "grass_basket", top)
+		t.check(occupied.contains("already"), "placed storage occupies its spot")
+		var at := {"kind": "entity", "id": sid}
+		var open := a.request_interact(pid, at)
+		t.check(open.get("ok", false) and Storage.open_id(a, pid) == sid, "guest can open a newly placed basket")
+		a.request_store_close(pid)
+		var take := a.request_take_up(pid, at)
+		t.check(take.get("ok", false) and a.entities.get_entity(sid).is_empty() and inv["back"][0] == original,
+			"guest can pick the full basket back up with all contents")
+		if not a.entities.get_entity(sid).is_empty():
+			a.entities.remove(sid)
+	# Q is still a loose drop, not a placed store; it preserves contents.
+	inv["hotbar"][0] = original.duplicate(true)
+	var heard: Array[String] = []
+	var listen := func(who: int, line: String) -> void:
+		if who == pid:
+			heard.append(line)
+	a.feedback.connect(listen)
+	var drop := a.request_drop(pid, "hotbar:0", 1, GameAuthority.micro_center(top["micro"]) + Vector3(0, 0.25, 0))
+	a.feedback.disconnect(listen)
+	var did := int(drop.get("id", -1))
+	var de := a.entities.get_entity(did)
+	t.check(drop.get("ok", false) and de.get("type") == "item" and de.get("contents") == original["contents"],
+		"Q drops the basket as an ordinary item without losing its contents")
+	t.check(not heard.is_empty() and heard[-1].contains("openable storage"), "a dropped container explains the difference between Q and placing")
+	if did >= 0:
+		a.entities.remove(did)
+	a.players.erase(pid)

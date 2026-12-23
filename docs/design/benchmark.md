@@ -15,6 +15,8 @@ Raw reports from the developers' machines are in `docs/benchmarks/`; the reviews
 ## What the report says
 
 - **The machine:** OS, processor, graphics card and whether it is integrated or a card of its own (`Benchmark.gpu_kind`, from `RenderingServer.get_video_adapter_type`), window, preset, and whether the Godot debugger is attached.
+- **Co-op (Block, question 2090, 2026-12-22):** a line saying the game was solo, a host (how many other players were connected) or a client, with each link's round trip and packet loss (`CoopBench.line`, from what `NetSession` samples once a second); his co-op host run showed a 43 ms frame every 4 s and nothing in the report said it was a co-op run.
+  Under the sweep's frame rate, a co-op run also gives the kilobytes a second ENet sent and received during the sweep, over every link (`CoopBench.traffic`, ENet's own count).
 - **The build (question 1921):** the commit and branch the game was run from, read from the clone's `.git` files without running git (`BuildInfo.commit`, which follows packed refs and worktrees); an exported build says it has no commit.
 - **The game time and the sun (question 1911):** the game day and hour and the sun's height at the start and end of the sweep and after the settings rows, and whether the sun or the moon casts the shadows (`Benchmark.sky_line`, from `WorldLighting.last`).
   A low sun draws about 1.7 times the shadow triangles of a high one, so two runs are only comparable at a similar sun.
@@ -25,6 +27,9 @@ Raw reports from the developers' machines are in `docs/benchmarks/`; the reviews
   **The animals line is split (Block, question 1920):** spawning (population checks), the players' speed and sneaking, near steps (every frame) and far and calm steps (ten a second); and inside those steps, senses (alarm distance and cover), herds, wolves and packs, and predators stalking.
   Those last four are part of the near and far steps' time, not added to it (`Animals.FT_*`).
   A part named `tick: A: B` is printed under `tick: A`.
+  **Co-op's work is named (question 2090):** changes gathered (entities, chunks, players), the shared state checks (trails, grass, dams...), sending (who gets what, packing), positions and animals (15 a second), and other players' bodies (`RemotePlayers`); the names are `CoopBench.FT_*`.
+  What ENet hands over arrives between frames (the engine polls the connection before any node's `_process`), so a client applying the host's changes and a host running other players' requests and moves are printed under the between-frames span as "of which ...", not as parts of `_process` (their names start `between: `).
+  A host's send right after a client's request runs between frames too, but is counted in the co-op parts of `_process`.
 - **The five slowest frames whole (Block, question 1850):** each with the frame's length, the three spans (every node's `_process`, drawing, between frames) and every part's time in that frame, as a tree like the breakdown (`FrameTimes.SLOWEST`; a part's own worst frame can't say which parts made the same slow frame).
 - **Counts, settings, memory and video memory by kind,** as before.
 

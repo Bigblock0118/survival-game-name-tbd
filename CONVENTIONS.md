@@ -48,6 +48,11 @@ when this file and they disagree, they win. Keep this file in step with them
 - Crosshair box lines (what you look at, what the keys do) go in the system's
   helper in `scripts/ui/target_hints/` (see `docs/design/target-hints.md`),
   never in `main.gd`.
+- What starting a world builds (the world, the player, the views round the
+  player, the HUD's panels) is in `WorldStart`
+  (`scripts/core/world_start.gd`): a new world view goes in
+  `WorldStart.surroundings`, a new HUD panel in `WorldStart.panels`, not in
+  `main.gd`.
 - A new placed thing (its own entity type) plugs in through the registry:
   a `system_hooks()` in its own helper and one line in `Systems._list()`
   (`scripts/gameplay/systems.gd`, `docs/design/system-registry.md`),
@@ -61,6 +66,8 @@ when this file and they disagree, they win. Keep this file in step with them
   (`scripts/net/replica_authority.gd`) and an entry in its `FORWARDED`, or
   clients can't use it. UI and player code use the local player's id
   (`main.local_pid`, a panel's `pid`), never a literal `1`.
+  Trail columns change only through `Trails.put` / `Trails.drop`, or
+  clients never get the change.
 - Numbers shown to the player go through `Units` (`Units.temp`, `mass`,
   `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m".
 - UI colours and fonts come from `UiStyle` (leather HUD, parchment guide);
@@ -83,6 +90,14 @@ when this file and they disagree, they win. Keep this file in step with them
 - Game numbers live in `data/*.json`, validated at startup by `GameData`
   (`scripts/data/game_data.gd`). Renaming a key, item id or recipe id means
   updating every use and the validation in the same change.
+  Never use a key twice in one JSON object (Godot keeps the last without a
+  word): CI checks it, and so does `python3 .github/scripts/data_keys.py`.
+- If you change what the world generates (terrain, water, rock, where plants,
+  trees or items are placed, a new generated species), the smoke step
+  `smoke_gen_fingerprint` fails: bump `SaveSystem.VERSION`, then write
+  `tests/golden/generation.txt` again with
+  `-- --only=smoke_gen_fingerprint --write-generation-golden` and commit it.
+  Do the same after any other `SaveSystem.VERSION` bump.
 
 ## Keep frames short (no hitches)
 
@@ -136,6 +151,10 @@ when this file and they disagree, they win. Keep this file in step with them
   branch, merged by pull request after review. The git hooks in `.githooks`
   refuse these; never get round them (`--no-verify`, `git -c`, changing
   `core.hooksPath`) and never change `git config --global`.
+- Claude Code and Codex both work here (`AGENTS.md`). Before starting, list
+  the open pull requests: they are the list of who is working on what. Don't
+  touch another agent's open branch or its lines. Call something built only
+  once it is on `main`; a branch is "partly built" with its next step.
 - Before fixing a bug, confirm the cause: grep for the function you think is
   missing or wrong (`git grep -n "func color" -- scripts`). A fix built on a
   wrong guess broke `main` once (a duplicate `GameData.color` with a parse
@@ -172,6 +191,9 @@ when this file and they disagree, they win. Keep this file in step with them
   Any SCRIPT ERROR in a run fails the smoke test.
 - New behaviour gets new checks in `tests/smoke_test.gd`. Never weaken or
   delete a check to make it pass.
+- No free items: taking back, breaking or letting fall anything placed never
+  gives back more than went in. A new way of giving things back gets a round
+  in `tests/smoke_no_free_items.gd`.
 - New items need an icon in `data/textures.json` and a look in the world
   (`docs/texture_style.md`).
 - Pictures that show colour are rendered with the game's renderer
@@ -184,5 +206,8 @@ when this file and they disagree, they win. Keep this file in step with them
   the system's file in `docs/design/`. A build report is a new file in
   `docs/report/`. Write one sentence per line in these files, and add list
   lines in their sorted place, not at the end, so branches merge cleanly.
+- The repository is public: no IP addresses, emails, PC or Windows user
+  names, home folder paths, unlisted links, keys or passwords anywhere in
+  it. Use labels like block, cody, kyle and the example address 203.0.113.5.
 - Don't delete or rename `.uid` / `.import` files; don't reformat or move
   whole files.

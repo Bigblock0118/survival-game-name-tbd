@@ -15,6 +15,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Clothing.treat(a, pid, addr)
 	if WoodFinish.wants(a, pid, st, target):
 		return WoodFinish.use(a, pid, addr, target)   # linseed oil into a wooden tool or a weir hurdle (Block, question 1757)
+	if Salting.wants(a, pid, st, target):
+		return Salting.use(a, pid, addr, target)   # salt rubbed into meat, fish or a hide (question 2012)
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
 		return Sealing.seal(a, pid, addr, target)
 	if Roofs.wants(a, pid, item, target):
@@ -68,6 +70,10 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return Embers.catch_ember(a, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):
 				return Embers.light(a, pid, int(target["id"]), fe, addr)
+			if Kiln.wants(item, fe):
+				return Kiln.use(a, pid, int(target["id"]), fe, addr)   # updraft kiln: bricks, sealing clay, pots and limestone (2026-12-22)
+			if Oven.wants(item, fe):
+				return Oven.use(a, pid, int(target["id"]), fe, addr)   # clay oven: cob, then risen dough on its floor (question 2213)
 			if ShaftFurnace.wants(item, fe):
 				return ShaftFurnace.use(a, pid, int(target["id"]), fe, addr)   # shaft furnace: the shaft, ore straight in (M9)
 			if Furnace.wants(item, fe):
@@ -80,16 +86,24 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return Dairy.strain(a, pid, int(target["id"]), fe, addr)   # curds strained out of the pot (question 420)
 			if SapTaps.wants_pour(fe, st):
 				return SapTaps.pour_into_pot(a, pid, int(target["id"]), fe, addr)
+			if Salt.wants_pour(fe, st):
+				return Salt.pour_into_pot(a, pid, int(target["id"]), fe, addr)   # brine to boil down for salt (question 2011)
 			if FoodLiquids.wants_melt(a, pid, item, fe):
 				return FoodLiquids.melt(a, pid, int(target["id"]), fe, addr)
-			return Fires.add(a, pid, int(target["id"]), fe, addr)
+			return Fires.add(a, pid, int(target["id"]), fe, addr, bool(target.get("lay", false)))   # Shift: the whole stack (question 2303)
 		if Embers.is_ember(item) and Bees.is_home(fe):
 			return Bees.smoke(a, pid, int(target["id"]), fe)
 		if fe.get("type", "") == "woodpile":
 			if Charcoal.wants(item, fe):
 				return Charcoal.use(a, pid, int(target["id"]), fe, addr)
-			return Woodpiles.add(a, pid, int(target["id"]), fe, addr)
+			return Woodpiles.add(a, pid, int(target["id"]), fe, addr, bool(target.get("lay", false)))   # Shift: as much as fits (question 2316)
+		if Liming.wants_paste(item, fe):
+			return Liming.paste(a, pid, int(target["id"]), fe, addr)   # lime paste rolled into a scraped hide (question 2033)
 		if fe.get("type", "") == "vessel":
+			if Liming.wants_stir(item, fe):
+				return Liming.stir(a, pid, int(target["id"]), fe, addr)   # lime putty into water: limewater
+			if Liming.wants_soak(item, fe):
+				return Liming.soak(a, pid, int(target["id"]), fe, addr)   # a scraped hide soaked to dehair it
 			if BeeNests.wants_crush(item, fe):
 				return BeeNests.crush(a, pid, int(target["id"]), fe, addr)   # honey drained from the comb (Q1043)
 			if Dairy.wants(item, fe):
@@ -106,6 +120,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		if fe.get("type", "") == "storage":
 			if Pickling.wants_pour(st, fe):
 				return Pickling.pour(a, pid, int(target["id"]), fe, addr)   # vinegar for pickling (question 612)
+			if BrineJars.wants_pour(st, fe):
+				return BrineJars.pour(a, pid, int(target["id"]), fe, addr)   # brine for salting (question 2012)
 			return Storage.put(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "mortar":
 			return Mortars.add(a, pid, int(target["id"]), fe, addr)
@@ -167,14 +183,14 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return a.request_eat(pid, addr)
 	if Workpieces.wants(item, target):
 		return Workpieces.place(a, pid, addr, target)
+	if DryStone.wants(item, target):
+		return DryStone.place(a, pid, addr, item, target)   # rubble fitted as dry stone (Block, 2026-12-20), bricks laid in mortar (question 2031)
 	if Shapes.is_shape_item(item):
 		return Shapes.place(a, pid, addr, item, target)
 	if target.get("kind", "") != "voxel":
 		return a._fail(pid, "Aim at the ground or a block face.")
 	if ItemDefs.places_block(item) >= 0:
 		return Digging.place_block(a, pid, addr, item, target)
-	if DryStone.wants(item, target):
-		return DryStone.place(a, pid, addr, item, target)   # rubble fitted as dry stone (Block, 2026-12-20)
 	if ItemDefs.places_cell(item) >= 0:
 		return Digging.place_cell(a, pid, addr, item, target)
 	return a._fail(pid, "%s can't be placed." % ItemDefs.item_name(item))

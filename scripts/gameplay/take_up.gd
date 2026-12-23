@@ -48,6 +48,10 @@ static func label(e: Dictionary) -> String:
 		"item":
 			return "Pick up the whole pile (%d, as much as you can carry)" % int(e.get("count", 1))
 		"fire":
+			if Kiln.built(e):
+				return "Take the kiln down (the bricks come back)"
+			if Oven.built(e):
+				return "Knock the clay oven down"
 			return "Take back all the wood and tinder"
 		"woodpile":
 			return "Take the whole pile (as much as you can carry)"
@@ -73,6 +77,10 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 		"workpiece":
 			return _workpiece(a, pid, id, e)
 		"fire":
+			if Kiln.built(e):
+				return Kiln.take_down(a, pid, id, e)
+			if Oven.built(e):
+				return Oven.take_down(a, pid, id, e)
 			return _repeat(a, pid, id, func() -> Dictionary: return Fires.interact(a, pid, id, e), ["take_back"])
 		"woodpile":
 			return take_all(a, pid, id, e)
@@ -81,7 +89,7 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 		"rack":
 			return _repeat(a, pid, id, func() -> Dictionary: return DryingRacks.interact(a, pid, id, e), [])
 		"vessel":
-			return _repeat(a, pid, id, func() -> Dictionary: return HotStones.interact(a, pid, id, e), [])
+			return _repeat(a, pid, id, func() -> Dictionary: return _vessel_step(a, pid, id, e), [])
 		"mortar":
 			return _repeat(a, pid, id, func() -> Dictionary: return Mortars.interact(a, pid, id, e), [])
 		"trap":
@@ -186,3 +194,12 @@ static func take_all(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	a.feedback.emit(pid, "You take %d piece%s of wood%s." % [got, "" if got == 1 else "s",
 		"" if gone else ": no room for the rest"])
 	return {"ok": true, "action": "take_up", "count": got, "partial": not gone}
+
+
+## One hold-E step on a set-down tub: hides soaking in limewater come out
+## first (Liming), so the tub is never lifted with them inside.
+static func _vessel_step(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var hide := Liming.take_out(a, pid, id, e)
+	if not hide.is_empty():
+		return hide
+	return HotStones.interact(a, pid, id, e)

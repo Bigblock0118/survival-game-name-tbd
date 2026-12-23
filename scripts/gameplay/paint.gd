@@ -75,6 +75,8 @@ static func use_daub(a: GameAuthority, pid: int, item_id: String) -> bool:
 # --- water paint (Block, question 155) --------------------------------------
 
 ## The water paint block of a pigment powder ({"makes", "count", "water_l"}), or {}.
+## Also anything else stirred into water by the same rule, with its own
+## feedback line in "says" (quicklime slaking, lime putty into limewash).
 static func water_cfg(item_id: String) -> Dictionary:
 	return GameData.item(item_id).get("water_paint", {})
 
@@ -99,11 +101,29 @@ static func wants_mix(a: GameAuthority, pid: int, item_id: String, target: Dicti
 	return k == "" and not water_carried(a, pid, float(wc.get("water_l", 0.1))).is_empty()
 
 
+## What a water mix still lacks (its "uses", counting the item stirred in
+## when it uses more of the same, and a bowl when "bowl" is set), or "".
+static func missing(a: GameAuthority, pid: int, item_id: String) -> String:
+	var wc := water_cfg(item_id)
+	if bool(wc.get("bowl", false)) and not Bowls.carried(a, pid):
+		return "You need a bowl to mix it in (a wooden or folded bark bowl)."
+	var uses: Dictionary = wc.get("uses", {})
+	for u in uses:
+		var need := int(uses[u]) + (1 if str(u) == item_id else 0)
+		if a.count_item(pid, str(u)) < need:
+			return "You need %d %s as well." % [int(uses[u]), ItemDefs.item_name(str(u)).to_lower()]
+	return ""
+
+
 static func mix(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
 	var st = Inventory.get_slot(a.inventory(pid), addr)
 	if st == null:
 		return a._fail(pid, "")
 	var wc := water_cfg(str(st["item"]))
+	var uses: Dictionary = wc.get("uses", {})   # what else it takes (a second flour for bread dough, questions 2213, 2251)
+	var short := missing(a, pid, str(st["item"]))
+	if short != "":
+		return a._fail(pid, short)
 	var how := "a splash of water from the stream"
 	if str(target.get("kind", "")) != "water":
 		var w := water_carried(a, pid, float(wc["water_l"]))
@@ -116,10 +136,16 @@ static func mix(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 	elif not a._in_reach(pid, target.get("position", a.players[pid]["pos"])):
 		return a._fail(pid, "Too far away.")
 	Inventory.remove(a.inventory(pid), addr, 1)
+	for u in uses:
+		Inventory.take_item(a.inventory(pid), str(u), int(uses[u]))
 	var made := Quality.make_stack(str(wc["makes"]), int(wc.get("count", 4)))
 	if a.give_stack(pid, made) <= 0:
 		a._spawn_item(made, a.players[pid]["pos"])
 	a.inventory_changed.emit(pid)
+	var says := str(wc.get("says", ""))   # lime (Kiln, 2026-12-22): slaking quicklime, thinning putty to limewash
+	if says != "":
+		a.feedback.emit(pid, says % [how, int(wc.get("count", 1))] if says.count("%") >= 2 else says % how)
+		return {"ok": true, "action": "mix_water", "made": str(wc["makes"])}
 	a.feedback.emit(pid, "You stir the powder into %s: %d daubs of %s. Water paint is quick to make, but it fades and the rain washes it off." % [
 		how, int(wc.get("count", 4)), ItemDefs.item_name(str(wc["makes"])).to_lower()])
 	return {"ok": true, "action": "mix_paint", "made": str(wc["makes"])}

@@ -68,7 +68,11 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Chopping, digging, the fire drill and throwing move the legs too; eating and knapping leave the legs to the co-op stance (crouched while knapping).
   The other 12 motions stay hand-made.
   Preview: `previews/animations/pack_v03/` in the project files.
-  Open: questions 470 to 473.
+  Questions 470 to 473 are answered (Block, 2026-12-18; see `docs/questions/q470-block-motion-pack-v03.md`); the FOV setting and future authored clips are separate work.
+- **Player visual polish (asked for by Block, 2026-12-22; first draft on main, pull request 511, carried on from Codex's PR 500):** keep the existing chunky voxel character proportions, clothing and rig, and improve the natural skin, hair, fibre, hide and fur textures at the existing 64×64 resolution.
+  Ease visual locomotion stance changes, add restrained walk/run weight shift and torso counter-turn, and smooth the approved eat-clip forearm correction (question 473).
+  Block approved the six raw 64×64 texture tiles (skin, hair, fibre, hide, fur and cord) on 2026-12-22; the exact previewed tiles now replace the runtime assets on this branch ([before/after](../previews/player/player-textures-before-after.png)).
+  Block merged it on 2026-12-23; next: tune it after his next co-op playtest if the motion or the textures look off in the game.
 - **Wildlife (first draft):** `AnimalModels` builds the hare, grouse, brown trout and wolf from boxes in real metres (chunky shapes in the spirit of Vintage Story's animals, asked for by Block), textured with fur, feather and skin layers (`surface.fur_hare`, `fur_wolf`, `feathers_grouse`, `skin_trout`).
   An `AnimalRig` swings the legs (bounding hare, trotting wolf, stepping grouse), bobs the head, flicks the ears and beats the fish's tail from how fast the animal moves, and looks about when idle; render clock only, no game state.
   Carcasses lie on their side, show bare flesh (`surface.flesh`) once skinned or plucked, shrink once gutted and turn dull green-grey as they spoil.
@@ -260,7 +264,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   **Decided (Block, 2026-12-22):** flint is black glass with its facets kept (chosen from four looks in `/mnt/project-files/previews/flint/`), which agrees with Kyle's black flint (PR 436, the same day).
   Tools knapped from flint go along a dark-to-light ramp (`look.ramp` in `data/materials.json`, `StoneLooks.tone`); the nodule and core icons and ground models were redrawn near-black with ripple rings on the broken face; the knapping piece, guide picture and guide text match.
   Block approved the built look in the game and the field guide picture ("that art is good", 2026-12-22).
-  Open: questions 1940 and 1941 (`docs/questions/q1940-flint-look.md`).
+  Decided by Block (2026-12-22, on cards; not built yet): every knappable stone that breaks conchoidally (chert, flint, obsidian, quartzite) shows ripple rings on its broken face (question 1940), and pale stones' blue cast in midday light is left to a lighting pass over ground item shading and the sky fill together (question 1941).
+- **Chert and flint told apart (Block, 2026-12-22: "chert stone and flint need different models"; built, branch `claude/project-thread-nlgilh`):** both stones had been the same knobbly nodule in the same cream rind, so on the ground only the small broken end told them apart.
+  The chert stone is now a flat block broken out of its bed, tan-skinned, warm grey-brown and banded where it is broken, and the chert core takes the same warm banded tones; flint keeps the nodule Block approved; flakes and tools already differed (warm chert, black flint).
+  Previews: `/mnt/project-files/previews/chert-flint/`; Block approved the look (2026-12-22).
 - **Wild plants (built):** ramps, cattail and dandelion sprites join nettle, and each species has a `height_m` in `data/plants.json`.
 - Open questions: see 18–20 under "Open questions".
 

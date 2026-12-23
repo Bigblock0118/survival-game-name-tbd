@@ -50,6 +50,14 @@ static func run(t) -> void:
 	smooth_ok = worst < 60.0
 	t.check(rest_ok, "every baked motion starts and ends at the game's rest pose")
 	t.check(smooth_ok, "baked motions turn smoothly, without flips between keys (worst step %.1f degrees)" % worst)
+	# Q473: the eating forearm must not flip abruptly at either source jump.
+	var eat_worst := 0.0
+	var eat_last := Quaternion.IDENTITY
+	for i in 401:
+		var q: Quaternion = ActionMotions.tp_sample("eat", float(i) / 400.0).get("elbow_r", Quaternion.IDENTITY)
+		eat_worst = maxf(eat_worst, rad_to_deg(q.angle_to(eat_last)))
+		eat_last = q
+	t.check(eat_worst < 18.0, "eating turns the forearm smoothly (worst step %.1f degrees; question 473)" % eat_worst)
 	# Third person: the chop raises the axe overhead; the drill kneels; eating
 	# leaves the legs to the stance.
 	var model := PlayerModel.build({})
@@ -99,7 +107,95 @@ static func run(t) -> void:
 	fb._process(2.0)
 	t.check(arm_l.transform.origin.distance_to(rest_arm.origin) < 0.0001 and hl.position.distance_to(rest_hl) < 0.0001,
 		"when the motion ends the first-person arms are back at rest")
+	# The axe held the wrong way (Kyle, 2026-12-22): at rest a held axe's head
+	# faces forward, not off to the left until the first swing; mid-chop it
+	# sits as the pack swings it, and the chop still starts and ends at rest.
+	for id in ["hafted_stone_axe", "hafted_ground_axe", "copper_axe", "wooden_mallet"]:
+		fb.set_tool(id)
+		var reach := _head_reach(fb)
+		t.check(reach[1].z > -reach[0].z - 0.005 and reach[1].z - reach[0].z > 1.3 * (reach[1].x - reach[0].x),
+			"a held %s faces its head (its blade, or both faces) forward at rest, before any swing (head %s to %s)" % [id, str(reach[0]), str(reach[1])])
+	fb.set_tool("hafted_stone_axe")
+	var turned_at_rest := _head_offset(fb)
+	var up := Vector3(0, cos(deg_to_rad(HeldModels.HOLD_TILT)), sin(deg_to_rad(HeldModels.HOLD_TILT)))
+	var head := Vector3.RIGHT * turned_at_rest.x + up * turned_at_rest.y + up.cross(Vector3.RIGHT) * turned_at_rest.z
+	var mo: Dictionary = GameData.motions()
+	var turns: Dictionary = mo["fp_turn"]
+	var u := ActionMotions.impact("chop")
+	var now_rot := Quaternion.from_euler((ActionMotions.fp_sample("chop", u)[1] as Vector3) * (PI / 180.0))
+	mo["fp_turn"] = {}
+	var pack_rot := Quaternion.from_euler((ActionMotions.fp_sample("chop", u)[1] as Vector3) * (PI / 180.0))
+	mo["fp_turn"] = turns
+	var tilt := Quaternion(Vector3.RIGHT, deg_to_rad(HeldModels.HOLD_TILT))
+	var unturned := tilt * Quaternion(Vector3.UP, deg_to_rad(90.0)) * tilt.inverse() * head
+	var a := now_rot * head
+	var b := pack_rot * unturned
+	t.check(rad_to_deg(a.angle_to(b)) < 2.0 and pack_rot.angle_to(now_rot) > 0.5,
+		"mid-chop the axe head sits where the motion pack swings it (%.1f degrees off)" % rad_to_deg(a.angle_to(b)))
+	fb.play_motion("chop", 1.6)
+	fb._process(0.8)
+	fb._process(2.0)
+	t.check(_head_offset(fb).distance_to(turned_at_rest) < 0.001, "after a chop the axe is back facing forward, as before it")
 	cam.queue_free()
+
+
+## Where the held tool's head sits off its shaft: the middle of _head_points
+## (z above 0 is in front of the shaft).
+static func _head_offset(fb: ActionFeedback) -> Vector3:
+	var pts := _head_points(fb)
+	var sum := Vector3.ZERO
+	for p in pts:
+		sum += p
+	return sum / maxf(1.0, float(pts.size()))
+
+
+## How far the held tool's head reaches across (x) and forward and back (z)
+## of its shaft: [lowest, highest] of _head_points. The longer side of an
+## axe's head is its blade.
+static func _head_reach(fb: ActionFeedback) -> Array:
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for p in _head_points(fb):
+		lo = lo.min(p)
+		hi = hi.max(p)
+	return [lo, hi]
+
+
+## The held tool's top quarter, each point as (x: across to your right, y:
+## up the shaft, z: forward, away from you), about the tool's pivot.
+static func _head_points(fb: ActionFeedback) -> Array[Vector3]:
+	var pts: Array[Vector3] = []
+	var top := -INF
+	var low := INF
+	for c in fb._tool_pivot.get_children():
+		if str(c.name).contains("FpHands") or c.is_queued_for_deletion():
+			continue
+		for mi in (c as Node).find_children("*", "MeshInstance3D", true, false):
+			var x := fb._tool_pivot.transform * _rel(mi as Node3D, fb._tool_pivot)
+			var mesh: Mesh = (mi as MeshInstance3D).mesh
+			for s in mesh.get_surface_count():
+				for v in mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+					pts.append(x * (v as Vector3))
+	var axis := fb._tool_pivot.transform.basis * Vector3(0, cos(deg_to_rad(HeldModels.HOLD_TILT)), sin(deg_to_rad(HeldModels.HOLD_TILT)))
+	for p in pts:
+		top = maxf(top, p.dot(axis))
+		low = minf(low, p.dot(axis))
+	var fwd := axis.cross(Vector3.RIGHT)   # across the shaft, away from you
+	var out: Array[Vector3] = []
+	for p in pts:
+		if p.dot(axis) > low + (top - low) * 0.75:
+			var q := p - fb._tool_pivot.transform.origin
+			out.append(Vector3(q.x, q.dot(axis), q.dot(fwd)))
+	return out
+
+
+static func _rel(n: Node3D, up_to: Node) -> Transform3D:
+	var tr := n.transform
+	var p := n.get_parent()
+	while p is Node3D and p != up_to:
+		tr = (p as Node3D).transform * tr
+		p = p.get_parent()
+	return tr
 
 
 static func _global(n: Node3D) -> Transform3D:

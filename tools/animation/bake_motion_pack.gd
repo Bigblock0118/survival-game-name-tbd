@@ -81,6 +81,9 @@ func _init() -> void:
 	_write(out)
 	tp.free()
 	fp.free()
+	# The game-rest probe loads these textures; free them before the renderer.
+	Engine.remove_meta("player_model_textures")
+	Engine.remove_meta(BlockTextures.META)
 	quit()
 
 
@@ -184,11 +187,32 @@ func _bake_tp(root: Node, clip: String, length: float, game: Dictionary) -> Arra
 		var hp: Vector3 = turn * (((g["Hips"] as Transform3D).origin - hips_rest) * scale)
 		key["hips_pos"] = hp * _blend(t / length)
 		frames.append([t / length, key])
+	if clip == "eat":
+		# Q473 (Block): smooth the source's two rapid lower-arm flips.
+		# The held item's world orientation is preserved as the elbow eases.
+		_smooth_eat(frames, Quaternion(game["local"]["held"]))
 	if not clip in KEEP_LEGS:
 		for f in frames:
 			for j in LEGS + ["hips", "hips_pos"]:
 				(f[1] as Dictionary).erase(j)
 	return _thin(frames)
+
+
+## Smooth the retargeted forearm across the two source discontinuities.
+## Recalculate the local tool holder so its authored world turn stays intact.
+func _smooth_eat(frames: Array, held_rest: Quaternion) -> void:
+	for span in [Vector2(0.33, 0.53), Vector2(1.63, 1.85)]:
+		var first := int(ceil(span.x * FPS)) - 1
+		var last := mini(frames.size() - 1, int(floor(span.y * FPS)) - 1)
+		var start: Quaternion = frames[first][1]["elbow_r"]
+		var end: Quaternion = frames[last][1]["elbow_r"]
+		for i in range(first + 1, last):
+			var key: Dictionary = frames[i][1]
+			var old: Quaternion = key["elbow_r"]
+			var w := float(i - first) / float(last - first)
+			var eased := start.slerp(end, smoothstep(0.0, 1.0, w))
+			key["held"] = (held_rest.inverse() * eased.inverse() * old * held_rest * (key["held"] as Quaternion)).normalized()
+			key["elbow_r"] = eased
 
 
 func _bake_fp(root: Node, clip: String, length: float) -> Array:

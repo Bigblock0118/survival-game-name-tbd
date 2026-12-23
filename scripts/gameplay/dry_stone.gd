@@ -9,6 +9,11 @@ extends RefCounted
 ## item's "dry_stone" names the block it fits as. Taking a dry stone cell
 ## down is like collecting rubble (hold E, or a spade): it gives the rubble
 ## back. Called through the authority (PlaceUses).
+##
+## Bricks laid in mortar go the same way (Block, 2026-12-22, question 2031):
+## an item with "fit_with" (a fireclay brick, "lime_mortar") is laid only
+## with one of that item carried, which it uses up, as a cell of brick wall
+## that has to be broken like stone; broken, the bricks come back loose.
 
 const FIT_S := 0.6
 
@@ -20,6 +25,19 @@ static func state_for(item: String) -> int:
 
 static func fits(item: String) -> bool:
 	return state_for(item) >= 0
+
+
+## The item laid with each cell (lime mortar for bricks), or "".
+static func mortar_of(item: String) -> String:
+	return str(GameData.item(item).get("fit_with", ""))
+
+
+## The C toggle's line for `item`, fitted or not.
+static func mode_text(item: String, fitted: bool) -> String:
+	if mortar_of(item) != "":
+		return "Bricks: laid in %s as a brick wall (one a cell)." % ItemDefs.item_name(mortar_of(item)).to_lower() if fitted \
+			else "Bricks: laid flat as a hearth."
+	return "Stones: fitted by hand as dry stone (stays where it's set)." if fitted else "Stones: tipped loose (slumps like any rubble)."
 
 
 static func wants(item: String, target: Dictionary) -> bool:
@@ -35,22 +53,27 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 		return a._fail(pid, "Out of bounds.")
 	var cur := world.get_micro(c.x, c.y, c.z)
 	if cur == VoxelDefs.WATER:
-		return a._fail(pid, "Stones can't be fitted under water.")
+		return a._fail(pid, "Stones can't be fitted under water." if mortar_of(item) == "" else "Bricks can't be laid under water.")
 	if cur != VoxelDefs.AIR:
 		return a._fail(pid, "That space is taken.")
 	while c.y > 0 and world.get_micro(c.x, c.y - 1, c.z) == VoxelDefs.AIR:
 		c.y -= 1
 	if not VoxelDefs.solid(world.get_micro(c.x, c.y - 1, c.z)):
-		return a._fail(pid, "Fitted stones need solid ground or stone under them.")
+		return a._fail(pid, "Fitted stones need solid ground or stone under them." if mortar_of(item) == "" else "Bricks need solid ground or a course under them.")
 	var center := GameAuthority.micro_center(c)
 	if not a._in_reach(pid, center) and not a._in_reach(pid, GameAuthority.micro_center(target["micro"])):
 		return a._fail(pid, "Too far away.")
 	var why := Digging.blocked_by_bodies(a, AABB(Vector3(c) * 0.5, Vector3.ONE * 0.5))
 	if why != "":
 		return a._fail(pid, why)
+	var mortar := mortar_of(item)
+	if mortar != "" and Inventory.count_item(a.inventory(pid), mortar) < 1:
+		return a._fail(pid, "Each brick is laid in %s: carry some." % ItemDefs.item_name(mortar).to_lower())
 	if not a._rate_ok(pid, FIT_S):
 		return {"ok": false, "reason": "rate"}
 	Inventory.remove(a.inventory(pid), addr, 1)
+	if mortar != "":
+		Inventory.take_item(a.inventory(pid), mortar, 1)
 	a.inventory_changed.emit(pid)
 	world.set_micro(c.x, c.y, c.z, state_for(item))
 	a.disturb(c)

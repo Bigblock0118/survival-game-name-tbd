@@ -108,6 +108,7 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 			live[pid].append(lat)
 			live[pid].append(Weather.exposed(a.world, (p["pos"] as Vector3) + Vector3(0, 1.0, 0)))
 			live[pid].append(Weather.rain_shed(Inventory.worn_stacks(a.inventory(pid))))
+			live[pid].append([Jimbo.colder_c(a, pid), Jimbo.hunger_mult(a, pid)])   # the F6 Jimbo debuff (Block, 2026-12-23)
 	var t0 := Time.get_ticks_usec()
 	var done := 0
 	for i in steps:
@@ -129,7 +130,7 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 			var where := Weather.place(a.world, p["pos"])   # local weather (question 203)
 			if live[pid][5]:
 				rain = Weather.wet_per_hour(Weather.report(t, live[pid][4], where), live[pid][6])
-			var ctx := {"air_c": Survival.air_c(t, live[pid][4]), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
+			var ctx := {"air_c": Survival.air_c(t, live[pid][4]), "warmth_c": warmth_c(a, pid) - float(live[pid][7][0]), "burn_mult": live[pid][7][1], "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
 				"worn": Inventory.worn_stacks(a.inventory(pid)), "rain_wet_per_hour": rain,
 				"dry_mult": Wind.dry_mult(t, where) if live[pid][5] else 1.0}
 			for ev in Survival.step(v, step, ctx):
@@ -189,7 +190,8 @@ static func update_time_scale(a: GameAuthority) -> void:
 	a.clock.time_scale = float(Survival.cfg("fatigue")["sleep_time_scale"]) if all_asleep else 1.0
 
 
-## Death: everything carried stays where the player fell; they start again
+## Death: everything carried stays where the player fell (but worn clothes
+## and the map slot, which stay with you); they start again
 ## on their camp's bed (HomeCamp) or at their spawn point, with fresh meters.
 static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	if OneLife.is_out(a, pid):
@@ -202,6 +204,10 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	# starting clothes go back on if their slot is free.
 	var kept: Array = (inv.get("worn", []) as Array).duplicate()
 	Maps.on_death(a, pid)   # maps that don't age are damaged (Block, Q73)
+	# The map slot stays with you (Block, 2026-12-22), and its map marks
+	# where you fell, so you can find your things again.
+	var kept_map = Inventory.get_slot(inv, Inventory.MAP_SLOT)
+	var fell_marked := Maps.mark_auto(a, pid, "fell", at)
 	# Tools hanging on the belt are carried things: they drop; the belt stays.
 	var belt_addrs: Array[String] = []
 	for i in Belt.hangs(inv).size():
@@ -225,6 +231,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	var fresh := Inventory.create()
 	if not kept.is_empty():
 		fresh["worn"] = kept
+	fresh["map"][0] = kept_map
 	p["inv"] = fresh
 	p["vitals"] = Survival.respawn_vitals()
 	# Wake on your camp's bed while it is still a camp (HomeCamp; Block,
@@ -241,7 +248,10 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 		p["last_life_h"] = a.clock.hours - start if start >= 0.0 else -1.0
 		p["life_start_h"] = a.clock.hours
 	p["deaths"] = int(p.get("deaths", 0)) + 1
-	a.feedback.emit(pid, "You died of %s. Your clothes stay on you; everything you carried lies where you fell (%d, %d)." % [cause_text(cause), roundi(at.x), roundi(at.z)])
+	var map_line := ""
+	if kept_map != null:
+		map_line = " Your %s stays with you%s." % [ItemDefs.item_name(str(kept_map["item"])).to_lower(), ", marked where you fell" if fell_marked else ""]
+	a.feedback.emit(pid, "You died of %s. Your clothes stay on you; everything you carried lies where you fell (%d, %d).%s" % [cause_text(cause), roundi(at.x), roundi(at.z), map_line])
 	if str(wake["lost"]) != "":
 		a.feedback.emit(pid, str(wake["lost"]) + " You wake where you first started.")
 	a.inventory_changed.emit(pid)
@@ -277,6 +287,8 @@ static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	var iced := Ice.fill_refuse(a, pid, mc)
 	if iced != "":
 		return a._fail(pid, iced)
+	if Salt.is_brine_water(a.world, mc.x >> 1, mc.z >> 1):
+		return a._fail(pid, Salt.refuse_drink())   # a salt spring (question 2010)
 	var hy := Survival.cfg("hydration")
 	var now: int = a.now_ms.call()
 	if now - int(a.players[pid]["last_sip"]) < int(float(hy["sip_seconds"]) * 1000.0 * 0.9):
@@ -304,17 +316,19 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, "Select some food to eat it.")
 	var item: String = st["item"]
 	var v := a.vitals(pid)
-	var why := Survival.refuse_eat(v, item)
-	if why == "":
+	var meal := Stews.food_of_stack(st)   # a stew's own values, else the item's
+	var why := Survival.refuse_eat(v, item, meal)
+	if why == "" and not Stews.in_bowl(st):   # a portion ladled into a bowl is eaten from it
 		why = Bowls.eat_refusal(a, pid, item)
 	if why != "":
 		return a._fail(pid, why)
 	var worth := Spoilage.worth(st)
 	var bad := Spoilage.spoiled(st)
-	var name := Spoilage.display_name(st, Mushrooms.name_for(a, pid, item) if Mushrooms.is_mushroom(item) else ItemDefs.item_name(item)).to_lower()
+	var name := Spoilage.display_name(st, Mushrooms.name_for(a, pid, item) if Mushrooms.is_mushroom(item) else ItemDefs.stack_name(st)).to_lower()
 	Inventory.remove(a.inventory(pid), addr, 1)
-	Survival.eat(v, item, worth)
-	var kcal := float(Survival.food_of(item)["kcal"]) * worth
+	Stews.return_bowl(a, pid, addr, st)   # the empty bowl stays in your hand (question 2004)
+	Survival.eat(v, item, worth, meal)
+	var kcal := float(meal["kcal"]) * worth
 	if bad > 0.0:
 		# Partly spoiled and not boiled: it makes you ill (decided by Block),
 		# some hours later (food poisoning, Block, question 2024).
@@ -325,6 +339,7 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		msg += "  It tastes off."
 	msg += WildFoods.after_eating(a, pid, v, item)
 	msg += Mushrooms.after_eating(a, pid, v, item)
+	Stews.after_eating(v, st)   # a poisonous mushroom in the pot poisons the stew
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "eat", "item": item, "spoiled": bad}
 

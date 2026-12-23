@@ -62,11 +62,13 @@ static func run(t, site: Vector3i) -> void:
 	a.give(1, "wood_ash", 1)
 	t._select("wood_ash")
 	res = a.request_place(1, "", t._top_target(b))
-	t.check(res.get("ok", false) and Farming.fertility(a, b) > f0 + 0.1, "wood ash worked in raises fertility (%.2f -> %.2f)" % [f0, Farming.fertility(a, b)])
+	# Wood ash is mostly potassium (question 2211): it raises the plot's mean fertility a little.
+	t.check(res.get("ok", false) and Farming.fertility(a, b) > f0 + 0.05, "wood ash worked in raises fertility (%.2f -> %.2f)" % [f0, Farming.fertility(a, b)])
 	# Growth: a well-suited plot grows faster than a poor, dry one.
 	var good := Farming.suits(a, b, "wild_einkorn")
 	var p2 := Farming.plot(a, b2)
-	p2["nut"] = 0.05
+	for nk in SoilNutrients.keys():
+		p2[nk] = 0.05
 	w.set_block_data(b2, Farming.KEY, p2, a.clock.hours)
 	t.check(good > Farming.suits(a, b2, "wild_einkorn"), "a crop suits a rich, watered plot better than a poor one (%.2f vs %.2f)" % [good, Farming.suits(a, b2, "wild_einkorn")])
 	res = a.request_interact(1, {"kind": "entity", "id": cid})
@@ -76,12 +78,12 @@ static func run(t, site: Vector3i) -> void:
 		a.cure_now()
 	crop = a.entities.get_entity(cid)
 	t.check(float(crop.get("g", 0.0)) >= 1.0 and PlantGrowth.stage(crop, a.clock.hours) == "ripe", "over game days the einkorn wheat ripens (grown %.2f)" % float(crop.get("g", 0.0)))
-	var nut0 := float(Farming.plot(a, b)["nut"])
+	var nut0 := float(Farming.plot(a, b)["n"])
 	t._hold(ToolDefs.HAND)
 	res = a.request_interact(1, {"kind": "entity", "id": cid})
 	t.check(res.get("ok", false) and a.count_item(1, "einkorn_ears") >= 2 and a.entities.get_entity(cid).is_empty(),
 		"E harvests the whole stand into %d einkorn wheat ears" % a.count_item(1, "einkorn_ears"))
-	t.check(float(Farming.plot(a, b)["nut"]) < nut0, "each harvest draws down the plot's nutrients")
+	t.check(float(Farming.plot(a, b)["n"]) < nut0, "each harvest draws down the nitrogen einkorn feeds on")
 	t.check(str(Pounding.how("einkorn_ears", "threshes_into").get("item", "")) == "einkorn_threshed" and GameData.item("einkorn_grain")["grinds_into"] == "grain_flour"
 		and GameData.item("grain_flour")["cooks_into"] == "grain_flatbread", "ears are threshed on a threshing floor (Q1480); the mortar grinds grain into flour for flatbread")
 	# Ramps replant from the bulb instead of being eaten.

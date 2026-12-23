@@ -59,6 +59,13 @@ var _fast := 0.0
 var _pending := []              # client: [method, args] waiting for an answer, in order
 var _joined := false            # client: the host's world has arrived
 var _address := ""
+var net_port := DEFAULT_PORT   # the port hosted on or joined
+## Host: this computer's addresses on its own network (JoinHelp), read once
+## when hosting starts, for the Co-op panel.
+var lan_addresses := PackedStringArray()
+## Host: the port forward asked of the home router (UPnP; Block, question
+## 2080), when hosting with the switch on.
+var router := RouterPort.new()
 ## Why a link dropped (playtest reports, 2026-12-20): when each side last heard
 ## from the other, the longest frames here, and ENet's round trip and loss,
 ## printed with the drop. Real time on purpose: this is about the connection,
@@ -106,7 +113,9 @@ func roster() -> Array:
 # Starting and stopping
 # --------------------------------------------------------------------------
 
-func host(port := DEFAULT_PORT, host_name := "Host") -> Error:
+## `open_port`: ask the home router to forward the port (RouterPort, on a
+## thread); its answer comes as a status message and in the Co-op panel.
+func host(port := DEFAULT_PORT, host_name := "Host", open_port := false) -> Error:
 	if online():
 		return ERR_ALREADY_IN_USE
 	var peer := ENetMultiplayerPeer.new()
@@ -122,23 +131,41 @@ func host(port := DEFAULT_PORT, host_name := "Host") -> Error:
 	authority.players[1]["name"] = host_name
 	NetSync.park_absent(authority, [1])
 	sync.start()
-	_say("Hosting on port %d. Others join with your IP address." % port)
+	net_port = port
+	lan_addresses = JoinHelp.lan_addresses()
+	_say(JoinHelp.hosting(port, lan_addresses))
+	if open_port:
+		router.start(port)
+		_say(router.text())
 	return OK
 
 
+## An address typed with its port (`203.0.113.5:7777`) joins on that port
+## (Block, question 2082); an empty one asks for the host's address.
 func join(address: String, port := DEFAULT_PORT, p_name := "Player") -> Error:
 	if online():
 		return ERR_ALREADY_IN_USE
+	var split := JoinHelp.split_address(address, port)
+	address = str(split[0])
+	port = int(split[1])
+	if address == "":
+		var ask := JoinHelp.failed("", port)
+		_say(ask)
+		left.emit(ask)
+		return ERR_INVALID_PARAMETER
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(address, port)
 	if err != OK:
-		_say("Could not reach %s:%d (error %d)." % [address, port, err])
+		var why: String = JoinHelp.failed(address, port) if err == ERR_CANT_RESOLVE else "Could not reach %s:%d (error %d)." % [address, port, err]
+		_say(why)
+		left.emit(why)   # back to the start screen with it, not a loading screen waiting for nothing
 		return err
 	multiplayer.multiplayer_peer = peer
 	_connect_once(multiplayer.connected_to_server, _on_connected)
 	_connect_once(multiplayer.connection_failed, _on_connection_failed)
 	_connect_once(multiplayer.server_disconnected, _on_server_disconnected)
-	_address = "%s:%d" % [address, port]
+	_address = address
+	net_port = port
 	mode = "client"
 	player_name = p_name
 	(authority as ReplicaAuthority).forward = _forward
@@ -158,7 +185,7 @@ static func _connect_once(sig: Signal, c: Callable) -> void:
 
 
 func _on_connection_failed() -> void:
-	_drop("Could not connect to %s." % _address)
+	_drop(JoinHelp.failed(_address, net_port))
 
 
 func _on_server_disconnected() -> void:
@@ -189,6 +216,7 @@ func _clear_pause() -> void:
 
 
 func stop() -> void:
+	router.close()
 	if mode == "host":
 		for pid in _peer_pid.values():
 			NetSync.leave_player(authority, pid)
@@ -223,7 +251,13 @@ func _drop(reason: String) -> void:
 # --------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	if router.poll() and mode == "host":
+		_say(router.text())
 	poll(delta)
+
+
+func _exit_tree() -> void:
+	router.finish()   # take the router's forward away before the game closes
 
 
 ## Send what is due. Called every frame (tests call it directly).
@@ -240,10 +274,12 @@ func poll(delta: float) -> void:
 		if _fast >= FAST_S:
 			_fast = 0.0
 			if not _peer_pid.is_empty():
+				var tf := Time.get_ticks_usec()
 				sync.note_animals()
 				for peer in _peer_pid:
 					for f in sync.fast(int(_peer_pid[peer])):
 						_h_fast.rpc_id(peer, f)
+				FrameTimes.add(CoopBench.FT_FAST, tf)
 	elif mode == "client" and _joined and _fast >= FAST_S:
 		_fast = 0.0
 		var ra := authority as ReplicaAuthority
@@ -255,9 +291,10 @@ func poll(delta: float) -> void:
 ## for it that it has come near (NetInterest, question 1604). Clients that
 ## get the same share one packed message.
 func flush(sweep := true) -> void:
-	var d := sync.collect(Time.get_ticks_msec(), sweep)
+	var d := sync.collect(Time.get_ticks_msec(), sweep)   # marks its own parts (CoopBench, question 2090)
 	if _peer_pid.is_empty():
 		return
+	var t0 := Time.get_ticks_usec()
 	var shared := []
 	for peer in _peer_pid:
 		var pid: int = _peer_pid[peer]
@@ -273,6 +310,7 @@ func flush(sweep := true) -> void:
 		else:
 			pk = NetSync.pack(mine)
 		_h_delta.rpc_id(peer, pk[0], pk[1])
+	FrameTimes.add(CoopBench.FT_SEND, t0)
 
 
 # --------------------------------------------------------------------------
@@ -342,6 +380,7 @@ func _c_hello(p_name: String, protocol: int, save_version: int) -> void:
 	authority.players[pid]["rate_slack"] = CLIENT_RATE_SLACK
 	var snap := SaveSystem.snapshot(world, entities, authority, clock)
 	snap["weather"] = Climate.weather_override()   # F6 debug weather (not saved)
+	snap["jimbo"] = Jimbo.is_on(authority)   # the F6 Jimbo debuff (not saved)
 	var pk := NetSync.pack(snap)
 	sync.resend_whole()   # the newcomer has trails, grass and dams only from the snapshot
 	_h_welcome.rpc_id(peer, pid, pk[0], pk[1])
@@ -377,7 +416,9 @@ func _c_request(method: String, args: Array) -> void:
 	if OneLife.request_refusal(authority, pid) != "":   # out of a one-life world: watching only
 		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "out"})
 		return
+	var t0 := Time.get_ticks_usec()
 	var res = authority.callv(method, [pid] + args)
+	FrameTimes.add(CoopBench.FT_REQUESTS, t0)
 	flush(false)
 	var rd: Dictionary = res if typeof(res) == TYPE_DICTIONARY else {"ok": true}
 	_h_result.rpc_id(peer, method, args, rd)
@@ -412,8 +453,10 @@ func _c_move(pos: Vector3, yaw: float) -> void:
 		return
 	if not pos.is_finite() or world_paused:
 		return
+	var t0 := Time.get_ticks_usec()
 	authority.update_player_position(pid, pos)
 	authority.update_player_facing(pid, yaw)
+	FrameTimes.add(CoopBench.FT_REQUESTS, t0)
 
 
 ## Host: authority signals that a client needs to hear (main connects these).
@@ -481,6 +524,7 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 		return
 	local_pid = pid
 	Climate.set_weather_override(str((snap as Dictionary).get("weather", "")))
+	Jimbo.set_on(authority, bool((snap as Dictionary).get("jimbo", false)))
 	var hv := int((snap as Dictionary).get("version", 0))
 	if hv != SaveSystem.VERSION:
 		_drop("The host runs a different build of the game (save version %d, yours %d): both need the same build to play together." % [hv, SaveSystem.VERSION])
@@ -502,15 +546,19 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _h_delta(size: int, data: PackedByteArray) -> void:
 	_heard_ms[1] = Time.get_ticks_msec()
+	var t0 := Time.get_ticks_usec()
 	var d = NetSync.unpack(size, data)
 	if typeof(d) == TYPE_DICTIONARY:
 		NetSync.apply(d, world, entities, authority, local_pid)
+	FrameTimes.add(CoopBench.FT_APPLIED, t0)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _h_fast(d: Dictionary) -> void:
 	_heard_ms[1] = Time.get_ticks_msec()
+	var t0 := Time.get_ticks_usec()
 	NetSync.apply_fast(d, entities, authority, clock, local_pid)
+	FrameTimes.add(CoopBench.FT_APPLIED, t0)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -619,7 +667,9 @@ func link_report(peer: int) -> String:
 static func launch() -> Dictionary:
 	if Engine.has_meta("net_launch"):
 		return Engine.get_meta("net_launch")
-	var out := {"mode": "", "address": "127.0.0.1", "port": DEFAULT_PORT, "name": "Player"}
+	# The address starts as the last one joined, not 127.0.0.1, which is
+	# this computer (Block, question 2081).
+	var out := {"mode": "", "address": CoopPrefs.last_address(), "port": DEFAULT_PORT, "name": "Player", "upnp": CoopPrefs.upnp()}
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--host":
 			out["mode"] = "host"

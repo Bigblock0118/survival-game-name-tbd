@@ -79,6 +79,10 @@ static func _fire_rest(ev: EntityViews, e: Dictionary, root: Node3D, _sm: Materi
 		radii.append(0.012 if iid in ["kindling", "stick", "wood_scraps"] else 0.024)
 	if stage in ["kindling", "fuel"] and radii.size() < 3:
 		radii.append_array([0.014, 0.014, 0.014])
+	var loaded := Fires.fuel_band(e) == 2   # well loaded: a teepee of charred wood on it (question 2302)
+	if loaded:
+		while radii.size() < 6:
+			radii.append(0.024)
 	radii.sort()   # alternate thin and thick round the circle so the teepee stays even
 	var mixed: Array[float] = []
 	while not radii.is_empty():
@@ -86,7 +90,7 @@ static func _fire_rest(ev: EntityViews, e: Dictionary, root: Node3D, _sm: Materi
 		if not radii.is_empty():
 			mixed.append(radii.pop_back())
 	radii = mixed
-	var n := mini(radii.size(), 9) if bool(look["sticks"]) or not packed else 0
+	var n := mini(radii.size(), 9) if bool(look["sticks"]) or not packed or loaded else 0
 	if n > 0:
 		var charred := stage in ["kindling", "fuel", "embers"]
 		var lay_key := "fire.lay.%s.%s" % [stage if stage == "embers" else ("char" if charred else "wood"), str(radii.slice(0, n))]
@@ -157,6 +161,15 @@ static func _stone_mesh(hot: bool) -> Mesh:
 	return g.mesh()
 
 
+## A lump of limestone in a kiln's chamber, or the quicklime it burns into.
+static func _lime_mesh(burned: bool) -> Mesh:
+	var g := VoxelShapes.new(0.02)
+	var tones := [Color8(236, 234, 226), Color8(226, 224, 214), Color8(244, 242, 236)] if burned \
+		else [Color8(190, 184, 164), Color8(176, 170, 150), Color8(200, 194, 176)]
+	g.ball(Vector3(0, 0.05, 0), 0.07, tones, Vector3(1.0, 0.7, 0.85))
+	return g.mesh()
+
+
 ## A heap of glowing coals: a low dome on y = 0.
 static func _coal_mesh(embers: bool) -> Mesh:
 	var g := VoxelShapes.new(0.02)
@@ -183,6 +196,10 @@ static func _fire_rest_pots(ev: EntityViews, e: Dictionary, root: Node3D) -> voi
 		cp.material_override = ev._surf("detail.soft", pc, pc * 1.2, 4.0)
 		cp.position.y = 0.03
 		root.add_child(cp)
+		var inside := PotContents.node(e["pot"], Boiling.boiling(e))   # water, broth or stew in its neck
+		if inside != null:
+			inside.position.y = 0.03
+			root.add_child(inside)
 	elif Boiling.has_pot(e):
 		var pm := MeshInstance3D.new()
 		var box := BoxMesh.new()
@@ -218,6 +235,30 @@ static func _fire_rest_pots(ev: EntityViews, e: Dictionary, root: Node3D) -> voi
 		stm.scale = Vector3.ONE * 0.7
 		stm.position = Vector3(-0.12 + 0.08 * (i % 4), 0.05, -0.06 + 0.12 * (i / 4))
 		root.add_child(stm)
+	OvenModels.add_to(root, e)   # a clay oven over the pit, and the bread on its floor (question 2213)
+	var km := KilnModels.node(e)
+	if km != null:   # an updraft kiln built round the pit, and what is in its chamber
+		root.add_child(km)
+		var ch := Kiln.chamber(e)
+		for i in ch.size():
+			var cs: Dictionary = ch[i]["stack"]
+			var cf := str(ch[i].get("fired", ""))
+			if bool(ch[i].get("lime", false)):
+				var lm := VoxelShapes.cached_node("kiln.lime" if cf == "lime" else "kiln.limestone", _lime_mesh.bind(cf == "lime"))
+				lm.position = KilnModels.slot(i)
+				root.add_child(lm)
+				continue
+			var kp := MeshInstance3D.new()
+			kp.mesh = PotModels.mesh(EntityViews.shape_of(cs["item"]) if PotModels.has_shape(EntityViews.shape_of(cs["item"])) else "pot")
+			var kc := EntityViews.item_color(cs)
+			if cf == "fired":
+				kc = EntityViews.item_color({"item": Pottery.gdef(cs["item"]).get("fires_into", cs["item"])})
+			elif cf == "cracked":
+				kc = Color(0.45, 0.34, 0.28)
+			kp.material_override = ev._surf("detail.soft", kc, kc * 1.2, 4.0)
+			kp.position = KilnModels.slot(i)
+			kp.scale = Vector3.ONE * 0.7
+			root.add_child(kp)
 	if Furnace.lined(e):   # a bowl furnace: the fireclay lining set into the pit (M9)
 		var fl := CopperModels.build("furnace_lining")
 		fl.scale = Vector3.ONE * 1.6
@@ -249,7 +290,12 @@ static func _fire_rest_pots(ev: EntityViews, e: Dictionary, root: Node3D) -> voi
 static func _fire_rest_burning(ev: EntityViews, e: Dictionary, root: Node3D, stage: String, packed: bool) -> void:
 	if not stage in Fires.BURNING and stage != "embers":
 		return
+	if Fires.banked(e):   # banked under ash: no glow or smoke, a glimmer of light (question 2301)
+		_fire_light(ev, e, root, stage)
+		return
 	var big := {"tinder": 0.35, "kindling": 0.6, "fuel": 1.0, "embers": 0.0}.get(stage, 0.0) as float
+	if Fires.fuel_band(e) == 0:   # nearly burned out: lower flames (question 2302)
+		big *= float(Fires.cfg()["fuel_look"]["low_flame"])
 	var seed := float(int(e["id"]) % 97)
 	var fx := packed and FireModels.has_fx()
 	# Glowing coals under the flames (the whole fire once it is down to embers);
@@ -371,7 +417,7 @@ static func _fire_light(ev: EntityViews, e: Dictionary, root: Node3D, stage: Str
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.62, 0.3)
 	light.omni_range = Fires.light_m(e)
-	light.light_energy = 0.6 if stage == "embers" else 1.6
+	light.light_energy = 0.25 if Fires.banked(e) else (0.6 if stage == "embers" else (1.0 if Fires.fuel_band(e) == 0 else 1.6))
 	light.shadow_enabled = ev.light_shadows
 	light.shadow_blur = 2.0
 	light.add_to_group(EntityViews.FIRELIGHT_GROUP)

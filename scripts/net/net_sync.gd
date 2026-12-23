@@ -14,7 +14,7 @@ extends RefCounted
 
 const SWEEP_PER_COLLECT := 700
 ## Shared authority state: key -> milliseconds between checks.
-const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000, "one_life": 1000}
+const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000, "one_life": 1000, "stocks": 4000, "debug": 1000}
 ## Shared state keys sent as changes (`StateDelta`) once every client has
 ## them whole: they grow with the land walked (question 1604).
 const DELTA_KEYS := ["trails", "grass", "dams"]
@@ -37,6 +37,8 @@ var _player_sent := {}   # pid -> the player as last sent, without PLAYER_SKIP (
 var _state_hash := {}    # key -> hash last sent
 var _state_sent := {}    # DELTA_KEYS key -> its saved form as last sent (a copy), so the next send is a delta
 var _animal_hash := {}   # animal id -> hash of all but its pos and yaw, last seen by note_animals()
+var _trails_whole := true   # send the trails state whole at its next change (no client has a copy to change yet)
+var _trails_top := {}       # the trails state's single values ("fade_h", "seeded") as last sent
 const FAST_ANIMALS := 40      # animals a fast packet (24 bytes each), under the MTU
 const FAST_ANIMAL_M := 256.0  # animals sent to a player only within this
 var _state_next := {}    # key -> msec of the next check
@@ -65,6 +67,7 @@ func start() -> void:
 	entities.entities_reloaded.connect(rebase)
 	entities.generated_added.connect(_on_generated)
 	entities.generated_unloaded.connect(_on_unloaded)
+	Trails.track_changes(authority.trails)
 	rebase()
 
 
@@ -73,6 +76,7 @@ func stop() -> void:
 		return
 	running = false
 	world.net_track = false
+	Trails.stop_tracking(authority.trails)
 	entities.entity_added.disconnect(_on_added)
 	entities.entity_changed.disconnect(_on_changed)
 	entities.entity_removed.disconnect(_on_removed)
@@ -100,9 +104,11 @@ func rebase() -> void:
 		_player_hash[pid] = player_hash(authority.players[pid])
 	_state_hash.clear()
 	_state_sent.clear()
-	var st := shared_state()
-	for k in st:
-		_state_hash[k] = (st[k] as Dictionary).hash()
+	_trails_whole = true
+	_note_trails_top()
+	for k in STATE_EVERY_MS:
+		if k != "trails":   # trails go by the columns Trails notes (question 2091), not a hash of the whole
+			_state_hash[k] = shared_part(k).hash()
 
 
 ## Hash every entity, so the sweep can find changes made without a signal.
@@ -127,6 +133,7 @@ func _hash_all() -> void:
 func resend_whole() -> void:
 	_state_sent.clear()
 	_player_sent.clear()
+	_trails_whole = true
 
 
 func _on_added(id: int, _animate: bool) -> void:
@@ -201,6 +208,10 @@ func shared_part(k: String) -> Dictionary:
 			return Dams.to_save(authority.dams)
 		"one_life":
 			return authority.one_life
+		"stocks":
+			return authority.stocks   # game and fish stocks, for clients' remarks (question 2210)
+		"debug":
+			return {"jimbo": Jimbo.is_on(authority)}   # the F6 Jimbo debuff, the host's switch (Block, 2026-12-23)
 	return {}
 
 
@@ -208,6 +219,7 @@ func shared_part(k: String) -> Dictionary:
 ## slice of entities for changes made without a signal. Empty when nothing changed
 ## except the clock.
 func collect(now_ms: int, sweep := true) -> Dictionary:
+	var t0 := Time.get_ticks_usec()   # the F10 report's co-op parts (CoopBench, question 2090)
 	var out := {}
 	if sweep:
 		_sweep_slice()
@@ -261,6 +273,7 @@ func collect(now_ms: int, sweep := true) -> Dictionary:
 			gone.append(pid)
 	if not gone.is_empty():
 		out["gone"] = gone
+	t0 = FrameTimes.lap(CoopBench.FT_GATHER, t0)
 	var due := []
 	for k in STATE_EVERY_MS:
 		if now_ms >= int(_state_next.get(k, 0)):
@@ -270,6 +283,9 @@ func collect(now_ms: int, sweep := true) -> Dictionary:
 		var sv := {}
 		var sd := {}
 		for k in due:
+			if k == "trails":
+				_trails_check(sv, sd)
+				continue
 			var part := shared_part(k)
 			var h: int = part.hash()
 			if int(_state_hash.get(k, 0)) != h:
@@ -288,7 +304,73 @@ func collect(now_ms: int, sweep := true) -> Dictionary:
 			out["state"] = sv
 		if not sd.is_empty():
 			out["state_d"] = sd
+	FrameTimes.add(CoopBench.FT_STATE, t0)
 	return out
+
+
+## The trails state's check (question 2091, Block chose (a), 2026-12-22):
+## a change made of the columns `Trails` noted since the last check, in
+## `StateDelta` form so clients and `NetInterest` read it as before. The old
+## check copied, hashed and compared the whole state every 4 s, which grew
+## with the land covered (about 43 ms on Block's long-played co-op world).
+## The state goes whole when no client has a copy to change (just after
+## hosting starts or a player joins) or a load replaced it (not tracked).
+func _trails_check(sv: Dictionary, sd: Dictionary) -> void:
+	var t: Dictionary = authority.trails
+	var notes = Trails.take_changes(t)
+	var changed := notes == null
+	var n := {}
+	if notes != null:
+		for part in notes:
+			var cols: Dictionary = notes[part]
+			if cols.is_empty():
+				continue
+			var cur: Dictionary = t.get(part, {})
+			var s := {}
+			var d := []
+			for k in cols:
+				if cur.has(k):
+					var v = cur[k]
+					s[k] = v.duplicate() if typeof(v) == TYPE_ARRAY else v
+				else:
+					d.append(k)
+			var pn := {}
+			if not s.is_empty():
+				pn["s"] = s
+			if not d.is_empty():
+				pn["d"] = d
+			n[part] = pn
+			changed = true
+	var top := {}
+	for key in ["fade_h", "seeded"]:
+		if t.has(key):
+			var v = t[key]
+			var o = _trails_top.get(key)
+			if typeof(o) != typeof(v) or o != v:
+				top[key] = v
+	if not changed and top.is_empty():
+		return
+	if notes == null:
+		Trails.track_changes(t)   # replaced whole (a load): note its changes from now on
+	if _trails_whole or notes == null:
+		sv["trails"] = Trails.to_save(t)
+		_trails_whole = false
+	else:
+		var out := {}
+		if not top.is_empty():
+			out["s"] = top
+		if not n.is_empty():
+			out["n"] = n
+		sd["trails"] = out
+	_note_trails_top()
+
+
+## Remember the trails state's single values as sent (or as clients have them).
+func _note_trails_top() -> void:
+	_trails_top.clear()
+	for key in ["fade_h", "seeded"]:
+		if authority.trails.has(key):
+			_trails_top[key] = authority.trails[key]
 
 
 func _sweep_slice() -> void:
@@ -404,8 +486,12 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 		Dams.mirror(authority, st["dams"])   # pools behind dams and their spills
 	if st.has("one_life"):
 		OneLife.mirror(authority, st["one_life"])   # the world ending for everyone (Block, question 1062)
+	if st.has("stocks"):
+		WildStocks.mirror(authority, st["stocks"])
 	if st.has("climate"):
 		Climate.set_weather_override(str((st["climate"] as Dictionary).get("weather", "")))
+	if st.has("debug"):
+		Jimbo.set_on(authority, bool((st["debug"] as Dictionary).get("jimbo", false)))
 	for pid in pl:
 		authority.inventory_changed.emit(pid)
 

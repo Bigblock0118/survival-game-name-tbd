@@ -30,11 +30,14 @@ static func parts(e: Dictionary) -> Dictionary:
 	match stage:
 		"embers":
 			file = "campfire_embers"
-			show.append_array(["Ember bed", "Charred logs"])
+			if not Fires.banked(e):   # banked: the coals are under the ash (question 2301)
+				show.append_array(["Ember bed", "Charred logs"])
 			sticks = false
 		"fuel":
 			file = "campfire_burning"
-			show.append_array(["Ember bed", "Charred logs"])
+			show.append("Ember bed")
+			if Fires.fuel_band(e) != 0:   # nearly burned out: the logs are gone (question 2302)
+				show.append("Charred logs")
 			sticks = false
 		"kindling":
 			file = "campfire_burning"

@@ -23,12 +23,21 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 			c.authority.players.get(c.pid, {}).get("camp"))
 		b.acts.append(["Hold E", camp_hint[0], camp_hint[1]])
 	if Farming.is_tilled(bm):
-		b.info = Farming.reading(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
+		var pb := Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1)
+		b.info = Farming.reading(c.authority, pb)
+		var weed := Weeds.at(c.authority, pb)
+		if Weeds.shows(weed):
+			b.acts.append(["E", "Pull the weeds by hand (%d%%)" % roundi(weed * 100.0), true])
 	var grass_g := TallGrass.at_block(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
 	if grass_g >= 0.0:
 		b.title = "Tall grass on %s" % VoxelDefs.material_name(bm).to_lower()
-		var n_grass := TallGrass.yield_at(grass_g)
-		if n_grass > 0:
+		var cutting := TallGrass.cuts_with(c.tool)
+		var n_grass := TallGrass.yield_at(grass_g, cutting)
+		if n_grass > 0 and Reaping.reaps_with(c.tool):
+			b.acts.append(["E", "Reap the grass with the sickle, and the stands beside it (%d cut grass a stand)" % n_grass, true])
+		elif n_grass > 0 and cutting:
+			b.acts.append(["E", "Cut the grass at the base (%d cut grass)" % n_grass, true])
+		elif n_grass > 0:
 			b.acts.append(["E", "Pull the grass by hand (%d cut grass)" % n_grass, true])
 		else:
 			b.acts.append(["E", "Pull the grass: still growing back (%d%%)" % roundi(grass_g * 100.0), false])
@@ -69,8 +78,14 @@ static func step_text(c: HintCtx, tool: String, m: int) -> String:
 
 ## Right-click a stone at the ground: fit it as dry stone or tip it loose.
 static func rmb_dry_stone(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
-	if DryStone.fits(item) and t.get("kind", "") == "voxel" and not Input.is_key_pressed(KEY_SHIFT):
-		return ["RMB", ("Fit the %s as dry stone (C: tip it loose instead)" if c.fitted else "Tip the %s loose (C: fit it as dry stone)") % name, true]
+	if DryStone.fits(item) and t.get("kind", "") == "voxel" and not Input.is_key_pressed(KEY_SHIFT) and not (c.marker and TrailMarkers.is_stone(item)):
+		var mortar := DryStone.mortar_of(item)
+		if mortar != "":
+			if not c.fitted:
+				return null   # laid flat as a hearth: the shape's own hint
+			return ["RMB", "Lay the %s in %s (C: lay it flat instead)" % [name, ItemDefs.item_name(mortar).to_lower()],
+				Inventory.count_item(c.authority.inventory(c.pid), mortar) > 0]
+		return ["RMB", ("Fit the %s as dry stone (C: stack a trail cairn instead)" if c.fitted else "Tip the %s loose (C: fit it as dry stone)") % name, true]
 	return null
 
 

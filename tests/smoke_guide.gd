@@ -106,6 +106,6 @@ static func run(t) -> void:
 	# (Block, 2026-12-22); a basket still says it goes on the back.
 	for pid in ["grass_pouch", "bark_pouch", "leather_pouch", "cloth_pouch"]:
 		var ptxt: String = GuideBook._item_text(pid)
-		t.check(ptxt.contains("belt") and not ptxt.contains("back slot"), "%s's page says belt, not the back slot" % pid)
-		t.check(GuideBook.purpose(pid).contains("belt"), "%s's hotbar line says belt" % pid)
+		t.check(ptxt.contains("needs a belt") and not ptxt.contains("back slot"), "%s's page says it needs a belt, not the back slot" % pid)
+		t.check(GuideBook.purpose(pid).contains("Needs a belt"), "%s's hotbar line says it needs a belt" % pid)
 	t.check(GuideBook._item_text("grass_basket").contains("back slot") and GuideBook.purpose("grass_basket").contains("back"), "a grass basket still says back slot")

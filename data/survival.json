@@ -75,6 +75,7 @@
 			"broth": {"name": "broth", "drink": true, "taste": "savoury and warming", "_about": "Water that meat, fish or bones were boiled in (FoodLiquids, Block, question 254). Each boiled item's broth_kcal (data/items.json) goes into the stack's broth_kcal, shared out by litres as it is sipped or poured, so boiling it down makes it richer."},
 			"linseed_oil": {"name": "linseed oil", "drink": false, "fuel_l": 0.1, "finish": {"l": 0.02, "share": 0.5, "wear_mult": 0.7, "seconds": 1.5, "items": ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe", "stone_maul", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "wooden_mallet", "copper_axe", "copper_hoe", "copper_pick", "copper_adze", "copper_tongs", "panning_dish", "tongs", "fire_drill", "bow_drill", "drop_spindle", "leister", "club", "flail", "throwing_stick", "wooden_spear", "stone_tipped_spear", "bow", "spear_thrower", "harpoon"], "_about": "A wood finish (Block, question 1757 (c); WoodFinish): l litres rubbed into a wooden or hafted tool in items make it wear wear_mult as much for share of its full durability. Wooden tools only (Block, question 1880 (b)): nothing rots yet."}, "taste": "bitter and nutty", "_about": "Flax seed pressed in the screw press (JuicePress; Block, question 1501). Poured onto a lamp set down it fuels it like rendered fat (FoodLiquids, fuel_l per lamp fuel_h). Not for drinking."},
 			"rendered_fat": {"name": "rendered fat", "drink": false, "melt_l": 0.1, "melts": ["tallow", "animal_fat"], "fuel_l": 0.1, "_about": "Tallow or animal fat melted at a burning fire into a container (FoodLiquids, Block, question 254): melt_l per piece. Poured onto a fat lamp it fuels it (fuel_l per lamp fuel_h). Too rich to drink."},
+			"brine": {"name": "brine", "drink": false, "taste": "bitter with salt", "salt_g_per_l": 80.0, "_about": "Water from a salt spring (SaltSprings), salt_g_per_l grams of salt in each litre (salt_g on the stack). Too salty to drink. Boiled down in a fired clay pot on a fire it leaves salt (Salt.boil_down)."},
 			"vinegar": {"name": "vinegar", "drink": true, "kcal_per_l": 15.0, "taste": "sharp and sour", "_about": "Mead or birch wine that stood open to the air too long (Souring): sour_h on a liquid counts hours in a container with an open mouth (no lid, not stoppered), then it turns into sours_into."},
 			"honey": {"name": "honey", "drink": true, "kcal_per_l": 1870.0, "use_l": 0.15, "taste": "thick and sweet", "_about": "Drained from crushed honeycomb (BeeNests; Kyle's question 1043, answered by Block 2026-12-21): honey_l per comb, so a litre holds about the energy of the combs it came from. Poured into a full container of water it starts mead by measure (Bees.pour_honey, Block, question 1332), and use_l of it (a comb's honey_l) stands in for one honeycomb in a recipe stage's alt uses (LiquidUses, the honeyed food recipes)."},
 			"comb_honey": {"name": "crushed comb, still draining", "drink": false, "_about": "Honeycomb just crushed into a container: it drains into honey after drain_h game hours (BeeNests.drain_all)."},
@@ -87,7 +88,8 @@
 			"soured_milk": {"name": "soured milk", "drink": true, "kcal_per_l": 620.0, "taste": "thick and tangy", "dairy": {"turns_h": 240.0, "turns_into": "spoiled_milk", "curdles_into": "curds_whey"}, "_about": "Milk that stood until its own souring thickened it (Dairy, question 420). Brought to the boil in a pot or with hot stones it splits into curdles_into; left too long it goes off."},
 			"curds_whey": {"name": "curds and whey", "drink": true, "kcal_per_l": 600.0, "taste": "lumpy and sour", "dairy": {"turns_h": 240.0, "turns_into": "spoiled_milk", "strains": {"item": "fresh_curds", "per_l": 2.0, "whey": "whey", "whey_share": 0.85}}, "_about": "Soured milk split by heat (Dairy, question 2050). A cloth or grass basket right-clicked onto the vessel or pot strains it: strains.per_l fresh curds a litre (times the strainer's share in juicing strainers), leaving whey_share of the litres as whey."},
 			"whey": {"name": "whey", "drink": true, "kcal_per_l": 250.0, "taste": "thin and sour", "dairy": {"turns_h": 336.0, "turns_into": "spoiled_milk"}, "_about": "What is left when curds are strained out (Dairy): a thin sour drink."},
-			"spoiled_milk": {"name": "milk gone off", "drink": false, "_about": "Milk, soured milk or whey left far too long (Dairy). Not fit to drink: pour it out."}
+			"spoiled_milk": {"name": "milk gone off", "drink": false, "_about": "Milk, soured milk or whey left far too long (Dairy). Not fit to drink: pour it out."},
+			"limewater": {"name": "limewater (not to drink)", "drink": false, "_about": "Water with lime putty stirred in (Liming; Block, 2026-12-22): caustic, for soaking the hair off hides."}
 		}
 	},
 
@@ -271,6 +273,7 @@
 		"hearth_boost": 1.3,
 		"paving_bonus": 0.1,
 		"roof_layers": {"_about": "Thicker roofs (Block, question 105; first-draft numbers): a covered roof piece takes up to max_layers extra layers of the same covering (per_block items each), each adding layer_bonus to its insulation (a share of it), capped at 1.", "layer_bonus": 0.12, "max_layers": 3},
+		"limewash": {"_about": "Limewash (Block, 2026-12-22; LimeWash; first-draft numbers): the share of a closed room's walls and roof that are limewashed (limewashed_* blocks) makes it clean, from none at min_share to fully at full_share. Food stored in a clean room spoils spoil_cut less, and raiders get in raid_mult as often, as in old dairies and cellars.", "min_share": 0.25, "full_share": 0.7, "spoil_cut": 0.15, "raid_mult": 0.4},
 		"cellar": {
 			"_about": "Cellars (M5 PR 5; Block's criteria, question 51): a closed room whose floor is at least depth_m below the average ground level within radius_m, with no open gaps, no windows (shutters) and at most doors_max doors. Food in storage inside keeps cooler: its temperature moves from the air's toward the deep ground's temperature, which follows the seasons (data/climate.json ground, Climate.ground_c: about 6 in early spring, when the ground a few metres down is near its coldest; earth_c is that value, used by a fixed climate in tests) by a share from share_min to share_max, by how well the cellar keeps heat out (its insulation).",
 			"depth_m": 5,
@@ -304,6 +307,16 @@
 			{"below": 15.0, "name": "Gravely ill", "speed": 0.75, "craft": 0.8, "sprint": false}
 		],
 		"normal_name": "Healthy"
+	},
+
+	"jimbo": {
+		"_about": "The Jimbo debuff (Block, 2026-12-23, a joke for playtests; Jimbo): with the F6 debug menu's switch on (off by default, not saved; in co-op the host's switch counts), every player whose name contains name_has, any capitals, walks at walk_mult of their speed, takes work_time_mult as long over every swing of work, hurts animals at strike_mult, burns food energy hunger_mult as fast and feels colder_c degrees colder. Never zero: they can always move, work and hit.",
+		"name_has": "jimbo",
+		"walk_mult": 0.6,
+		"work_time_mult": 1.5,
+		"strike_mult": 0.5,
+		"hunger_mult": 1.5,
+		"colder_c": 5.0
 	},
 
 	"hurt_look": {
@@ -380,6 +393,11 @@
 		"pickling": {"_about": "Pickling in vinegar (Block, question 612). Right-click a container of vinegar onto a placed jar_items jar to pour up to brine_l litres in. While the jar has its lid on and holds at least l_per_portion litres for each food portion in it, food in it spoils at jar_mult (instead of the jar's own rate) and soaks: after soak_h game hours a stack is pickled and drinks up soak_l per portion. Pickled food spoils at pickled_mult wherever it is afterwards. never: items that don't pickle.",
 			"jar_items": ["storage_jar"], "brine_l": 3.0, "l_per_portion": 0.15, "jar_mult": 0.12, "soak_h": 24.0, "soak_l": 0.03, "pickled_mult": 0.35,
 			"never": ["honeycomb", "birch_syrup", "rotten_food"]},
+		"salting": {"_about": "Salting (Block chose salt, 2026-12-22; question 2012). Salt in hand, right-clicked at nothing, rubs into the first stack that takes it (the off-hand first, then every other slot): food in food_items at food_g_per_kg grams of salt for each kilogram of the stack, a fresh hide (anything that rots into one of hides_rot_into) at hide_g_per_kg. The whole stack is salted at once, using whole salt portions (salt from_brine.g each, rounded up). Salted food spoils at food_mult and a salted hide at hide_mult wherever they are, and the stack keeps 'salted' when it dries or smokes.",
+			"food_items": ["meat_raw", "fish_raw"], "hides_rot_into": ["rotten_hide"], "food_g_per_kg": 60.0, "hide_g_per_kg": 60.0,
+			"food_mult": 0.15, "hide_mult": 0.05, "seconds": 2.0,
+			"jar": {"_about": "Brine jars (Block, question 2012 (b)): right-click a container of spring brine onto a placed pickling jar (pickling.jar_items) to pour up to brine_l litres in; a jar holds brine or vinegar, never both. While its lid is on and it holds at least l_per_portion litres for each portion of food_items in it, the jar's food spoils at jar_mult and its meat and fish soak: after soak_h game hours a stack is salted (as if rubbed with salt) and the brine drops by soak_l a portion.",
+				"brine_l": 3.0, "l_per_portion": 0.15, "jar_mult": 0.12, "soak_h": 48.0, "soak_l": 0.03}},
 		"store": {"_about": "Placed storage (Storage; decided by Block: set down; bowls are carried). A lined storage pit is a pit_grid [columns, rows] slot grid, and the ground keeps food pit_cool_c cooler than the air. Container rates are on the container item (container.spoil_mult, sealed_mult), lining rates on the lining item (pit_lining).", "pit_grid": [4, 3], "pit_cool_c": 6.0},
 		"sun_from_hour": 6.5,
 		"sun_to_hour": 19.0,
@@ -390,6 +408,7 @@
 		"rotten_item": "rotten_food"
 	},
 
+	"liming": {"_about": "Dehairing hides with lime (Block, 2026-12-22, question 2033: both ways; Liming; first-draft numbers). Lime putty stirred into a tub or trough of water makes limewater (putty_per_l lime putty a litre, at least 1). A scraped hide soaks in it (l_per_hide of limewater each) for soak_h game hours, then E lifts it out dehaired, its quality times q_mult, taking l_taken litres with it. Or lime putty smeared on a scraped hide lying on the ground rolls it up, and after paste_h game hours it lies dehaired.", "putty_per_l": 0.1, "l_per_hide": 5.0, "soak_h": 48.0, "l_taken": 1.0, "paste_h": 24.0, "q_mult": 1.08},
 	"pounding": {
 		"_about": "Threshing floors and crushing stones (Pounding; asked for by Block, 2026-12-21; questions 1480 and 1485). A place holds a heap; each step's key names the item entry (threshes_into, winnows_into, crushes_into: {item, count, takes, work, also}) that says what a portion becomes. Each swing with one of a step's tools adds that tool's number of work (times the tool's quality speed for real tools, times the wind for a step with wind). max_load: portions still to be worked that fit. A threshing floor is laid by right-clicking something to thresh or toss onto bare ground in 'ground' (or rock), or onto a hide (an item whose id ends in a base_suffixes entry) or one of 'bases' lying on the ground; the crushing stone is its own item, set down like the mortar.",
 		"threshing_floor": {"name": "Threshing floor", "bases": ["woven_mat"], "base_suffixes": ["_rawhide"],
@@ -448,6 +467,24 @@
 			"haul_mps": 0.5, "pull_s": 0.4, "hook_stacks": 4, "log_reach_m": 2.0,
 			"tripod": {"_about": "A pole tripod a pulley hangs from anywhere (Block, question 1746): poles poles and a cordage lashing, its legs spread_m out from the middle (each on ground within rise_m of the ground aimed at), lashed apex_m above them.",
 				"poles": 3, "spread_m": 1.1, "apex_m": 2.6, "rise_m": 1.5}
+		}
+	},
+
+	"trail_markers": {
+		"_about": "Trail markers for finding the way back and along a route (Block, 2026-12-22: simple, easy ways to mark trails; TrailMarkers). Cheap, first-day things: a cairn of stones, a stick pushed into the ground with a tie, a blaze cut through a tree's bark. A cairn's top stone and a stick's lean point the way the player faced.",
+		"cairn": {
+			"_about": "A cairn: stones (rubble of any rock, which has dry_stone, or an item in 'stones') set one on another, up to max_stones; one more is laid on top as a long pointer stone. radius_m is the ground it takes (PlacedThings).",
+			"max_stones": 5, "radius_m": 0.3, "stones": ["chert_nodule"]
+		},
+		"stick": {
+			"_about": "A marker stick: a stick (item 'item') pushed into the ground leaning the way the player faces, with one tie at its top from 'ties' (item: look): cut grass twisted round it, a strip of birch bark, or a rag of cloth (a dyed cloth keeps its colour). radius_m is the ground it takes.",
+			"item": "stick", "radius_m": 0.15,
+			"ties": {"cut_grass": "grass", "birch_bark": "bark", "cloth": "cloth"}
+		},
+		"blaze": {
+			"_about": "A blaze: a patch of bark cut away to the pale wood, right-clicked onto a standing tree with an item whose tool data has one of 'tools'. It faces the player, at height_m up the trunk; a tree keeps at most max (front and back for a two-way trail), and a cut within same_deg of one already there freshens it. It stays pale for fresh_days, weathers grey by grey_days and has grown over by heal_days (game days). Views draw blazes within view_m.",
+			"tools": ["carve", "chop"], "height_m": 1.5, "max": 2, "same_deg": 50.0,
+			"fresh_days": 28.0, "grey_days": 56.0, "heal_days": 224.0, "view_m": 64.0
 		}
 	}
 }
