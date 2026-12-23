@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bafwrbxurqe2"
+path="res://.godot/imported/endgrain_alder.png-aff604c824f00e5e4082a3d3b63c091b.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/endgrain_alder.png"
+dest_files=["res://.godot/imported/endgrain_alder.png-aff604c824f00e5e4082a3d3b63c091b.image"]
+
+[params]
+
