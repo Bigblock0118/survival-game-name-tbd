@@ -220,6 +220,7 @@ Systems, one file each:
 - [Bug reports](docs/design/bug-reports.md): F8, Esc → Report a bug... and the start screen's button, the report saved in the user folder with a screenshot, private details scrubbed out, nothing sent by itself, Block's "If Agent showed up" line (`BugReport`, `BugReportPanel`).
 - [Building on half-height steps](docs/design/half-steps.md): pieces reaching down to or lying on a half step, door thresholds, whole blocks set into a step (`HalfSteps`).
 - [Camps as respawn points](docs/design/camp-respawn.md): what makes a camp (bed, fire pit, roof), hold E on the bed to make camp, waking there after death (`HomeCamp`).
+- [Capture tool for trailer shots](docs/design/capture-tool.md): a developer tool in `tests/capture/` that boots the game, hides the HUD and hands, and flies scripted camera shots from `shots.json` for Godot's Movie Maker (`capture_shots.gd`, `capture_path.gd`).
 - [Cave camps and cave paintings](docs/design/cave-camps.md): rare old camps under rock shelters and deep in karst chambers, their hearth, leaf bed and things left, paintings on the rock copied into the journal (`CaveCamps`).
 - [Caves, fissures and rock shelters](docs/design/caves.md): karst systems, fissures, rock shelters, formations, finds, darkness underground, cave air.
 - [Character customization](docs/design/character-look.md): skin tone, hair colour and style, beard, eyes, height and build beside the body (`PlayerLook`, `PlayerHair`, `PlayerFace`), chosen once per world on the character creator, then locked (`CharacterCreator`, `LookPicker`).
