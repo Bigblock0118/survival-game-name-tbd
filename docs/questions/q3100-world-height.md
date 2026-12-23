@@ -13,9 +13,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Along some basins' ridges, never in the start basin or the eight round it, about one basin in four.
       (b) One long chain every few kilometres, crossing several basins.
       (c) Anywhere the hills noise is highest, near the start too (chosen).
-3102. **What grows on a mountain, and is there lying snow on the peaks?**
-      Options:
-      (a) Conifers thinning out to a tree line about 60 m below the peaks, alpine meadow above it, bare rock and lying snow on the highest tops through most of the year (recommended).
+3102. **What grows on a mountain, and is there lying snow on the peaks?** (answered by Block, 2026-12-23, on a card: (a))
+      (a) Conifers thinning out to a tree line about 60 m below the peaks, alpine meadow above it, bare rock and lying snow on the highest tops through most of the year (chosen).
       (b) Trees all the way up, snow only in winter as now.
       (c) Bare rock above the tree line, no lying snow.
 3103. **How steep should the mountains be?**
