@@ -19,6 +19,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3402. **Is the ruined kiln only scenery, or the start of a kiln?**
       Built as the firebox's first courses (four bricks, kiln stage one) standing on a cold pit, so a player with fireclay bricks can build it on, with a few bricks and failed pots lying about.
       Options: (a) **as built** (recommended: it shows the first step and rewards finding it); (b) scenery only: bricks lying in a ring, no pit that can be built on; (c) a whole kiln, only needing its joints sealed.
+      **Answered by Block (2026-12-23): (a), the start of a kiln.** Built as the first draft already is (PR 578).
+
 3403. **The slag heap has no slag item.**
       Block decided there is no slag item (question 658), so the heap is a mound of dark basalt rubble beside an old hearth with potsherds of broken crucibles, charcoal, and sometimes a leftover bit of picked ore or a copper bead.
       Options: (a) **as built** (recommended); (b) a real slag block and item later, with the secondary outputs plan (`docs/roadmap/feature-expansion.md`); (c) no copper left lying, sherds and charcoal only.
