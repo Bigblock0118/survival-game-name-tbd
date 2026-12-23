@@ -28,3 +28,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2245. **What happens to a plot left unsown for a long time?** Weeds grow only on a sown plot, and a fallow plot stays tilled soil for ever.
       Options: (a) **a fallow plot slowly weeds over too, and after a season untended turns back to grass** (recommended: real fields go back to meadow, and it makes resting a plot a choice with a cost); (b) leave fallow plots as they are.
       **Answered by Block (2026-12-23): (a), a fallow plot weeds over, and after a season turns back to grass.** Not built yet: a fallow plot stays tilled soil for now.
+      Block added (2026-12-23, in the thread): a fallow plot should regain nutrients too. Not built yet; how fast it regains them is not yet decided.
