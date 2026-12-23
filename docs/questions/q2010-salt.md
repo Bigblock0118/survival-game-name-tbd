@@ -21,7 +21,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2013. **Should drinking brine do something worse than be refused?**
       Now brine can't be drunk at all ("far too salty to drink").
       Options: (a) keep refusing it (recommended: simple and clear); (b) let the player drink it, and each sip takes water away instead of giving it.
-      Claude's suggestion, not decided.
+      **Answered by Block (2026-12-23, on a card): (a), keep refusing it, as built.**
 
 2014. **Should the salt crust round a spring give a little salt by hand?**
       Options: (a) no, salt only comes from boiling brine (recommended for now: it keeps pottery as the step that unlocks salt); (b) scraping the crust with a flake or knife gives a small amount of dirty salt now and then, so a first taste of salting comes before pots.
