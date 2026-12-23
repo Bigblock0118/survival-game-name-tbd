@@ -176,17 +176,26 @@ static func plant_lean(world: VoxelWorld, e: Dictionary, height_m: float) -> flo
 		return 0.0
 	if not tide_plant(e):
 		return 0.0
+	# From the column data, never the blocks: drawing reaches land no one
+	# has filled, and a block read there fills it on the spot.
 	var d := depth_generated(world, e["pos"])
 	var h := minf(height_m, d.x)   # what the high water holds up
 	if h <= 0.01:
 		return 0.0
-	return clampf((h - d.y) / h, 0.0, 1.0)
+	# Weed is soft: once the water over it is under half its height it has
+	# fallen over (Kyle, 2026-12-23: "these plants need to lay down more flat").
+	return clampf((h - d.y) / (h * 0.5), 0.0, 1.0)
 
 
 ## The basis of a plant drawn leaning over by `lean` (plant_lean), about
-## its foot: it tips over along `yaw` and lies a little flatter.
+## its foot: its height is laid along the ground in the way `yaw` faces
+## while its width stays flat on the bed (a shear, not a turn: a turn would
+## stand a wide frond's breadth up on edge like a fan; Kyle, 2026-12-23:
+## "these plants need to lay down more flat"). At 1 it lies flat.
 static func lean_basis(b: Basis, yaw: float, lean: float) -> Basis:
 	if lean <= 0.0:
 		return b
-	var axis := Vector3(cos(yaw), 0.0, -sin(yaw))
-	return Basis(axis, lean * 1.35) * Basis().scaled(Vector3(1.0, lerpf(1.0, 0.6, lean), 1.0)) * b
+	var a := lean * 1.5
+	var along := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var up := along * sin(a) + Vector3.UP * cos(a)
+	return Basis(Vector3.RIGHT, up, Vector3.BACK) * b
