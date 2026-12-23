@@ -17,8 +17,13 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
     The link is a JSON file (`GameUpdate.read_feed`: `commit`, `save_version`, `zip`, `date`, `title`) at an unlisted address; builds go out only when Block chooses, not on every merge (Kyle, 2026-12-22).
     The repository is public, so the link is never committed: only the publishing run writes it into the build. Where builds are kept and who publishes them is question 2150, so no build has a link yet.
     Restart and install writes `user://update/apply_update.bat` (`GameUpdate.apply_script`), which waits for the game's process to close, unpacks the zip over the game's folder and starts it again.
-  - "clone": a git clone (a developer's copy, `BuildInfo.commit`): the page says whether main has moved and to `git pull`; it never downloads.
-  - "none": anything else (an export without a link, project files without the launcher); the page says it can't update itself.
+  - "clone": a git clone, a developer's copy (`BuildInfo.commit`); the button is for the developers' own use (Block, 2026-12-23).
+    On `main` the page offers **Pull update**: `git pull --ff-only --quiet origin main` on a thread of its own (`GameUpdate.pull_clone`), so local commits or edits that clash are left alone and the page shows what git said.
+    Git is looked for on the PATH, then in Git for Windows' usual folders, then in GitHub Desktop's own copy (`GameUpdate.git_candidates`).
+    Then **Restart and install** writes `user://update/restart_clone.bat` (`GameUpdate.restart_script`; a shell line elsewhere), which waits for the game to close, imports the new files (`--headless --import`, since a new `class_name` needs it) and starts the game again with the driver and window choices it had (`GameUpdate.restart_args`, never the editor's debugger ones).
+    Started from the editor (F5, `EngineDebugger.is_active()`), it pulls but doesn't restart: the page says to run it again from the editor, which imports the new files itself.
+    On any other branch, or a detached HEAD, it never moves the clone: the page says main has moved and to switch to main or merge it (question 2440).
+  - "none": anything else (an export without a link, project files without the launcher); the main menu leaves the Update button out (`StartMenu.shows_update`; Block, 2026-12-23: developer use only).
 - Which commit this copy is (`GameUpdate.local_commit`): `scripts/update/build_commit.txt` holds `$Format:%H$` in the repository and is marked `export-subst` in `.gitattributes`, so `git archive` and GitHub's zip downloads write the commit into it; the Windows export writes it before exporting; a clone reads its own `.git` (`BuildInfo`).
 - `UpdateCheck` is the node that does the requests (one at a time, an `HTTPRequest` on its own thread, 20 s timeout for checks and none for the download); the start screen checks once by itself when it opens for a copy that can install updates (question 2151), never in a headless run.
 - **How to push an update (for Block; asked for by Kyle, 2026-12-23).**
