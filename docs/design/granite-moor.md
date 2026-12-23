@@ -10,6 +10,7 @@ When a branch changes this system, it updates this file in the same pull request
 - **Rock (question 2510 (a)):** inside a dome the granite stands up through the beds (`Geology.rock`, `DOME_LIFT`): `Geology.column` gives the dome's strength as a negative third number (a volcanic field's is positive; a region has one or the other).
 - **Ground:** `WorldGenerator._column_data` raises a rolling upland about 10 m above the land round it (`MOOR_RISE`, `MOOR_ROLL`).
   Its top is the `heath` block on two blocks of soil over the granite (one block showed the rock at every half step), and hills under a dome are worn down to a broad swell (`MOOR_HILL`); `heath` digs like grass (loose dirt) and shows dirt on its sides.
+  The heath is turf one block deep, like grass: the soil under it is dirt (`fill_column` and `gen_block` in `WorldGenerator`), since with heath under heath every block down a step showed its green edge again (reported by Kyle from his PC, 2026-12-23; save version 67).
   The edge is a ragged band where heath and grass mix (question 2508 (a); `MOOR_EDGE`, `MOOR_EDGE_BAND`).
 - **Biome (decided by Kyle, question 3333 (a), 2026-12-23):** the heath and peat of a dome are the biome "moor" (`WorldGenerator.on_moor`, `biome_at`, `Wind.biome_at`), shown as "Granite moor" on the Surroundings panel.
   It is open hill ground: the wind takes it as open, like the plains (`Wind.OPEN_BIOMES`), and animals of the `hills` habitat (wild goats and sheep) live on it (`Animals.on_hills`).
@@ -42,5 +43,6 @@ When a branch changes this system, it updates this file in the same pull request
 - **Cost:** the dome is read once per column on the generator's workers; playing costs nothing new.
   Save version 63 (main is at 62; the open sea life, wildwood and floodplain branches hold 59 to 61): four new block states sit among the generator's first 64 (`BlockRegistry.IDENTITY_MAX`), shifting the later states, and ground and plants beyond the first map change; the first map's generation fingerprint is unchanged.
 - **Getting there for testing:** the F6 panel's Player page has "To the nearest granite moor (flying)", which sets you above the middle of the nearest dome with flying on (`main.gd` "to_moor").
+  The jump makes and draws the land there behind the loading screen, as a load does (`main.gd` `_jump_far`, used by the sea shore jump too): without it the first frames after the jump made it all at once and the game froze (reported by Kyle, 2026-12-23).
 - **Checks:** `tests/smoke_moor.gd` (generation) and `tests/smoke_moor_gives.gd` (items, fuel, beds, peat cutting and the peat stack).
 - **Not built** (next steps in `docs/roadmap/biomes.md`): heather thatch, dyes, peat smoke, a field guide picture, birch and rowan in the gullies (question 3332 (a): later, with a rowan model); Kyle's answers to questions 3330 to 3335 are in `docs/questions/q3330-granite-moor-build.md`.
