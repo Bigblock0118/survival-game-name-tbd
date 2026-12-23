@@ -45,6 +45,11 @@ static func traits(world: VoxelWorld, x: int, z: int) -> Dictionary:
 	t["drainage"] += float(c.get("hill_drainage", 0.0)) * hill
 	if depth <= 1:
 		t["nutrients"] -= float(c.get("thin_nutrients", 0.0))
+	# A floodplain's deep alluvial silt (WorldGenerator.FLOOD_SOIL): the
+	# richest ground, laid down by the river's floods.
+	if depth >= WorldGenerator.FLOOD_SOIL:
+		t["nutrients"] += float(c.get("silt_nutrients", 0.0))
+		t["moisture"] += float(c.get("silt_moisture", 0.0))
 	# Leaf mould under tree crowns.
 	var shade := TallGrass.canopy_at(world, x, z)
 	if shade > 0:

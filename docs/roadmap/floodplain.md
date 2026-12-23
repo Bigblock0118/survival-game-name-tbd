@@ -1,0 +1,23 @@
+# River floodplains (Block's biome list, number 6)
+
+Started by Kyle on 2026-12-23 (he chose it as the next biome after the moor, wildwood and bog).
+Block's outline is in `docs/roadmap/biomes.md` (section 6); Block had no branch or pull request for it.
+How it works: `docs/design/floodplain.md`.
+
+## Status
+
+- First draft on main (pull request 582).
+- Built there: the flat plain along basin rivers, oxbow ponds, deep silt that farms better, clay banks, alder carr (a new tree with far views), flood meadows with meadowsweet (a new plant, its tops and tea), the field guide page, a smoke step.
+- Save version 66 (main is at 64; 65 is held by another open pull request).
+- Kyle saw the previews (map, meadowsweet stages, plain, oxbow bank, alder carr) and approved the look on 2026-12-23 ("yes").
+- Kyle tried it in the game on his graphics card (2026-12-23) before it went out of draft.
+
+## Not built (each waits on a question)
+
+- A silt ground look (question 3431).
+- Spring floods (question 3432; Block's question 166 says water levels don't change with the seasons).
+- Alder lasting under water (question 3434), reed beds round the oxbows (3435), meadowsweet in mead (3436), mosquitoes (3437), eels and pike in the oxbows (3438).
+
+## Decisions so far
+
+- Kyle approved the look from the previews (2026-12-23); nothing else decided beyond starting it; the builder's choices are listed as questions 3430 to 3438 with what was built.

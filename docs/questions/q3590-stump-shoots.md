@@ -5,9 +5,10 @@ Each stays open until Block or Kyle answers it; the build uses the suggestion me
 Answered questions stay, marked answered, so their numbers are never reused.
 
 3590. **Which trees' stumps send up shoots?**
-      In real woods broadleaves (oak, birch, elm) and yew sprout again from a cut stump, and pine and spruce never do.
+      In real woods broadleaves (oak, birch, elm, alder) and yew sprout again from a cut stump, and pine and spruce never do.
+      Alder came with the floodplain's carr (pull request 582) after this was built, so it doesn't sprout yet; adding it is one line in the data and its shoot models.
       Options: (a) oak, birch, elm and yew, as real trees do; (b) every tree, pine and spruce too, so every stump comes back; (c) only the broadleaves (oak, birch, elm), not yew.
-      Claude's suggestion, not decided: (a), as built (`coppices` on each tree in `data/plants.json` "stump_shoots").
+      Claude's suggestion, not decided: (a), as built (the trees named in `data/plants.json` "stump_shoots"), with alder added the same way if wanted.
 3591. **How long after felling do the shoots come up?**
       Block's answer says "after a few game seasons"; a season is 28 game days.
       Options: (a) two seasons (56 game days); (b) one season, so a tree felled in winter sprouts in spring; (c) four seasons, a whole year.
