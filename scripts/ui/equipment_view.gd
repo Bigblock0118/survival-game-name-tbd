@@ -13,8 +13,6 @@ const LEFT := ["hat", "face", "shirt", "jacket"]
 const RIGHT := ["belt", "pants", "gloves", "shoes"]
 
 var _viewport: SubViewport
-var _look_pick: LookPicker
-var _look_button: Button
 var _totals: Label
 var _body := "male"
 var _belt_row: HBoxContainer
@@ -26,9 +24,9 @@ var _drag := false
 
 
 ## new_slot: the inventory panel's slot factory (addr, hint) -> ItemSlot.
-## on_body: called with "male" or "female" when the player picks a body;
-## on_look: with the look (PlayerLook) when they change skin, hair, beard or eyes.
-func build(new_slot: Callable, on_body: Callable = Callable(), on_look: Callable = Callable()) -> void:
+## The body and its look are chosen once per world on the character creator
+## (PlayerLook, CharacterCreator; question 3101), so there is no picker here.
+func build(new_slot: Callable) -> void:
 	add_theme_constant_override("separation", 8)
 	add_child(_slot_column(LEFT, new_slot))
 	var mid := VBoxContainer.new()
@@ -41,19 +39,6 @@ func build(new_slot: Callable, on_body: Callable = Callable(), on_look: Callable
 	view.tooltip_text = "Drag to turn"
 	view.gui_input.connect(_on_view_input)
 	mid.add_child(view)
-	# How you look (PlayerLook): folded away under a button, so the column
-	# stays short.
-	_look_button = Button.new()
-	_look_button.text = "Change look"
-	_look_button.toggle_mode = true
-	_look_button.tooltip_text = "Body, skin, hair, beard and eyes"
-	_look_button.focus_mode = Control.FOCUS_NONE
-	mid.add_child(_look_button)
-	_look_pick = LookPicker.new().setup(on_body, on_look)
-	_look_pick.visible = false
-	_look_pick.custom_minimum_size = Vector2(190, 0)
-	_look_button.toggled.connect(func(on: bool) -> void: _look_pick.visible = on)
-	mid.add_child(_look_pick)
 	# The worn belt's hang points (Belt): one tool each; X draws them.
 	_belt_row = HBoxContainer.new()
 	_belt_row.add_theme_constant_override("separation", 4)
@@ -123,7 +108,6 @@ func refresh(inv: Dictionary, body := "male", totals := "", look: Dictionary = {
 	for i in _belt_slots.size():
 		(_belt_slots[i] as Control).visible = i < n
 	var pl := PlayerLook.of({"body": body, "look": look})
-	_look_pick.show_look(pl)
 	var worn := Inventory.worn_ids(inv)
 	worn["hangs"] = Belt.hung_ids(inv)
 	worn["mats"] = Clothing.worn_materials(inv)
@@ -163,15 +147,6 @@ func belt_slots_shown() -> int:
 			if (bs as Control).visible:
 				n += 1
 	return n
-
-
-## The body's drop-down (in the look pickers).
-func body_pick() -> OptionButton:
-	return _look_pick.pick("body")
-
-
-func look_pick() -> LookPicker:
-	return _look_pick
 
 
 func totals() -> String:

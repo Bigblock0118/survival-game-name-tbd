@@ -1,11 +1,12 @@
 extends RefCounted
 ## Smoke checks for character customization (asked for by Block, 2026-12-23;
-## PlayerLook, PlayerHair, LookPicker, CharacterPage): a clean look from any
-## input, the old look by default, hair styles, beards and tints on the body,
-## the authority gateway and co-op forwarding, the look saved with the
-## player, the start screen's look given to a player who never chose one, and
-## the pickers. Own file so parallel branches don't collide in smoke_test.gd;
-## run from there with `t` = the smoke test.
+## PlayerLook, PlayerHair, PlayerFace, LookPicker, CharacterCreator): a clean
+## look from any input, the old look by default, height and build, hair
+## styles, beards, eyes and tints on the body, the authority gateway with the
+## look chosen once per world (question 3101), co-op forwarding, the look
+## saved with the player, the last look remembered for the next creator, and
+## the creator itself. Own file so parallel branches don't collide in
+## smoke_test.gd; run from there with `t` = the smoke test.
 
 
 static func run(t) -> void:
@@ -19,8 +20,8 @@ static func run(t) -> void:
 	_clean(t)
 	_model(t)
 	_authority(t, a)
-	_profile(t, a)
-	_views(t)
+	_profile(t)
+	_views(t, a)
 	PlayerLook.reset_cache()
 	if had_body:
 		p["body"] = old_body
@@ -33,9 +34,11 @@ static func run(t) -> void:
 
 
 static func _clean(t) -> void:
-	var c := PlayerLook.sanitize({"skin": 99, "hair": -3, "eyes": "2", "style": "mohawk", "beard": "goatee", "wings": true})
+	var c := PlayerLook.sanitize({"skin": 99, "hair": -3, "eyes": "2", "style": "mohawk", "beard": "goatee", "wings": true,
+		"height": 40, "build": "huge"})
 	t.check(c["skin"] == PlayerLook.SKIN_TONES.size() - 1 and c["hair"] == 0 and c["eyes"] == 2 and c["style"] == ""
-		and c["beard"] == "none" and not c.has("wings"), "look: numbers are kept in range, unknown styles and keys dropped (%s)" % str(c))
+		and c["beard"] == "none" and c["height"] == PlayerLook.HEIGHTS.size() - 1 and c["build"] == "average" and not c.has("wings"),
+		"look: numbers are kept in range, unknown styles, builds and keys dropped (%s)" % str(c))
 	t.check(PlayerLook.of({})["style"] == "short" and PlayerLook.of({"body": "female"})["style"] == "long"
 		and PlayerLook.of({"body": "female", "look": {"style": "tied"}})["style"] == "tied" and PlayerLook.of({"body": "elf"})["body"] == "male",
 		"look: the hair style is the body's own until one is chosen")
@@ -46,8 +49,11 @@ static func _clean(t) -> void:
 	var dark := PlayerLook.skin_look({"skin": 5})
 	var fair := PlayerLook.skin_look({"skin": 0})
 	t.check((dark[2] as Color).r < 0.6 and (fair[2] as Color).r > 1.0, "look: a dark skin tone tints the skin darker, a fair one lighter")
-	t.check(PlayerLook.key(PlayerLook.of({})) != PlayerLook.key(PlayerLook.of({"look": {"beard": "short"}})),
+	t.check(PlayerLook.key(PlayerLook.of({})) != PlayerLook.key(PlayerLook.of({"look": {"beard": "short"}}))
+		and PlayerLook.key(PlayerLook.of({})) != PlayerLook.key(PlayerLook.of({"look": {"build": "slim"}})),
 		"look: its key changes when anything drawn changes, so remote players redraw")
+	t.check(is_equal_approx(PlayerLook.height_scale(PlayerLook.DEFAULT), 1.0) and is_equal_approx(PlayerLook.width(PlayerLook.DEFAULT), 1.0),
+		"look: the default height and build are the old body")
 
 
 static func _skin_tint(m: Node3D) -> Color:
@@ -56,23 +62,54 @@ static func _skin_tint(m: Node3D) -> Color:
 	return mat.get_shader_parameter("tint") if mat != null else Color(-1, -1, -1)
 
 
+## The tallest point of a model, in its parent's space.
+static func _top(t, m: Node3D) -> float:
+	var hi := -INF
+	for mi in t._meshes(m):
+		hi = maxf(hi, (m.transform * t._model_xform(mi) * mi.get_aabb()).end.y)
+	return hi
+
+
+static func _has_flat(m: Node3D, c: Color) -> bool:
+	for n in m.get_node("hips/torso/neck").get_children():
+		if n is MeshInstance3D and (n as MeshInstance3D).material_override is StandardMaterial3D:
+			if ((n as MeshInstance3D).material_override as StandardMaterial3D).albedo_color.is_equal_approx(c):
+				return true
+	return false
+
+
 static func _model(t) -> void:
 	var plain := PlayerModel.build({})
 	var neck := plain.get_node("hips/torso/neck")
 	t.check(neck.has_node("hair") and not neck.has_node("beard") and not neck.has_node("long_hair") and not neck.has_node("tail"),
 		"model: with no look, the old short hair and no beard")
-	t.check(_skin_tint(plain).is_equal_approx(Color(1, 1, 1)), "model: with no look, the old skin colour")
+	t.check(_skin_tint(plain).is_equal_approx(Color(1, 1, 1)) and is_equal_approx(plain.scale.y, 1.0), "model: with no look, the old skin colour and height")
+	t.check(_has_flat(plain, PlayerFace.WHITE[1]) and _has_flat(plain, PlayerFace.PUPIL[1]) and _has_flat(plain, PlayerLook.EYE_COLOURS[0][1]),
+		"model: eyes have a white, a coloured iris and a pupil")
+	var base_top := _top(t, plain)
 	plain.free()
-	var bearded := PlayerModel.build({}, Callable(), "male", {"beard": "full", "style": "tied", "skin": 5, "hair": 4})
+	var bearded := PlayerModel.build({}, Callable(), "male", {"beard": "full", "style": "tied", "skin": 5, "hair": 4, "eyes": 2})
 	var bn := bearded.get_node("hips/torso/neck")
 	t.check(bn.has_node("beard") and bn.has_node("tail") and not bn.has_node("long_hair"), "model: a full beard and hair tied back are drawn")
 	t.check(_skin_tint(bearded).is_equal_approx(PlayerLook.skin_look({"skin": 5})[2]), "model: the skin takes the chosen tone")
+	t.check(_has_flat(bearded, PlayerLook.EYE_COLOURS[2][1]), "model: the iris takes the chosen eye colour")
 	var hair_mat := (bn.get_node("hair") as MeshInstance3D).material_override as ShaderMaterial
 	t.check(hair_mat != null and (hair_mat.get_shader_parameter("tint") as Color).is_equal_approx(PlayerLook.hair_look({"hair": 4})[2]),
 		"model: the hair takes the chosen colour")
-	t.check(str(bearded.get_meta("look", "")) == PlayerLook.key(PlayerLook.of({"look": {"beard": "full", "style": "tied", "skin": 5, "hair": 4}})),
+	t.check(str(bearded.get_meta("look", "")) == PlayerLook.key(PlayerLook.of({"look": {"beard": "full", "style": "tied", "skin": 5, "hair": 4, "eyes": 2}})),
 		"model: it carries its look's key")
 	bearded.free()
+	var tall := PlayerModel.build({"shirt": "rough_fibre_tunic"}, Callable(), "male", {"height": 4})
+	var tall_top := _top(t, tall)
+	t.check(tall_top > base_top * 1.04 and is_equal_approx(tall.scale.y, PlayerLook.HEIGHTS[4][1]),
+		"model: a tall body stands taller (%s against %s)" % [Units.length(tall_top), Units.length(base_top)])
+	tall.free()
+	var stocky := PlayerModel.build({"shirt": "rough_fibre_tunic", "jacket": "fur_cloak"}, Callable(), "male", {"build": "stocky"})
+	var hips := stocky.get_node("hips") as Node3D
+	var sneck := stocky.get_node("hips/torso/neck") as Node3D
+	t.check(hips.scale.x > 1.05 and is_equal_approx(hips.scale.y, 1.0) and is_equal_approx(hips.scale.x * sneck.scale.x, 1.0),
+		"model: a stocky build is broader, its clothes with it, and the head keeps its size")
+	stocky.free()
 	var hatted := PlayerModel.build({"hat": "fur_hat"}, Callable(), "male", {"style": "tied"})
 	var cropped := PlayerModel.build({}, Callable(), "female", {"style": "cropped"})
 	t.check(hatted.get_node("hips/torso/neck").has_node("tail") and not cropped.get_node("hips/torso/neck").has_node("long_hair")
@@ -85,61 +122,68 @@ static func _model(t) -> void:
 
 
 static func _authority(t, a: GameAuthority) -> void:
-	var r := a.request_set_look(1, {"skin": 4, "hair": 1, "style": "cropped", "beard": "short", "eyes": 9})
+	var p: Dictionary = a.players[1]
+	p.erase("look")
+	p.erase("body")
+	t.check(PlayerLook.needs_choice(a, 1) and not PlayerLook.needs_choice(a, 999), "authority: a player with no look in this world still has to choose one")
+	var r := a.request_set_look(1, {"body": "female", "skin": 4, "hair": 1, "style": "cropped", "beard": "short", "eyes": 9, "height": 1, "build": "slim"})
 	var l := a.look_of(1)
-	t.check(bool(r.get("ok", false)) and l["skin"] == 4 and l["style"] == "cropped" and l["beard"] == "short"
-		and l["eyes"] == PlayerLook.EYE_COLOURS.size() - 1, "authority: a look is set and cleaned (%s)" % str(l))
+	t.check(bool(r.get("ok", false)) and a.body_of(1) == "female" and l["skin"] == 4 and l["style"] == "cropped" and l["beard"] == "short"
+		and l["eyes"] == PlayerLook.EYE_COLOURS.size() - 1 and l["height"] == 1 and l["build"] == "slim",
+		"authority: a look and body are chosen and cleaned (%s)" % str(l))
+	var again := a.request_set_look(1, {"skin": 0})
+	t.check(not bool(again.get("ok", true)) and a.look_of(1)["skin"] == 4 and not PlayerLook.needs_choice(a, 1),
+		"authority: once chosen, the look is locked for this world")
+	t.check(not bool(a.request_set_body(1, "male").get("ok", true)) and a.body_of(1) == "female", "authority: the body is locked with it")
 	t.check(not bool(a.request_set_look(999, {}).get("ok", true)), "authority: an unknown player's look is refused")
 	var saved: Dictionary = a.to_save()
 	t.check((saved["players"][1]["look"] as Dictionary)["beard"] == "short", "save: the look is kept with the player")
 	t.check(ReplicaAuthority.FORWARDED.get("request_set_look", []) == [TYPE_DICTIONARY] and ReplicaAuthority.new().has_method("request_set_look"),
 		"co-op: a client's look goes to the host")
-	var lite := NetSync.player_lite(a.players[1])
-	t.check(lite.has("look"), "co-op: the look is in what clients mirror of a player")
+	t.check(NetSync.player_lite(a.players[1]).has("look"), "co-op: the look is in what clients mirror of a player")
 
 
-static func _profile(t, a: GameAuthority) -> void:
-	PlayerLook.set_profile("female", {"skin": 1, "hair": 3, "style": "tied", "beard": "none", "eyes": 2}, false)
-	t.check(PlayerLook.profile_body() == "female" and PlayerLook.profile_look()["hair"] == 3, "profile: the start screen's look is kept")
-	var p: Dictionary = a.players[1]
-	p.erase("look")
-	p.erase("body")
-	t.check(PlayerLook.apply_profile(a, 1) and a.body_of(1) == "female" and a.look_of(1)["style"] == "tied" and a.look_of(1)["eyes"] == 2,
-		"profile: a player who never chose a look takes the start screen's")
-	a.request_set_look(1, {"skin": 0})
-	t.check(not PlayerLook.apply_profile(a, 1) and a.look_of(1)["skin"] == 0, "profile: a look chosen in the world is kept")
-	p.erase("look")
-	p["body"] = "male"
-	PlayerLook.apply_profile(a, 1)
-	t.check(a.body_of(1) == "male" and a.look_of(1)["hair"] == 3, "profile: a body already chosen in an older save is kept")
+static func _profile(t) -> void:
+	PlayerLook.set_profile("female", {"skin": 1, "hair": 3, "style": "tied", "beard": "none", "eyes": 2, "build": "stocky"}, false)
+	t.check(PlayerLook.profile_body() == "female" and PlayerLook.profile_look()["hair"] == 3 and PlayerLook.profile_look()["build"] == "stocky",
+		"profile: the last look chosen is kept for the next world")
 	PlayerLook.set_profile("bear", {}, false)
 	t.check(PlayerLook.profile_body() == "male", "profile: an unknown body falls back to male")
 
 
-static func _views(t) -> void:
+static func _views(t, a: GameAuthority) -> void:
 	var ev := EquipmentView.new()
-	var got := []
-	ev.build(func(addr: String, hint: String) -> ItemSlot: return ItemSlot.new().setup(addr, true, hint),
-		Callable(), func(lk: Dictionary) -> void: got.append(lk))
+	ev.build(func(addr: String, hint: String) -> ItemSlot: return ItemSlot.new().setup(addr, true, hint))
 	ev.refresh(Inventory.create(), "male", "", {"beard": "full", "hair": 5})
-	t.check(ev.model() != null and ev.model().get_node("hips/torso/neck").has_node("beard")
-		and ev.look_pick().pick("beard").selected == 2 and ev.look_pick().pick("hair").selected == 5,
-		"You column: the body shows the look and the pickers show it too")
-	var skin := ev.look_pick().pick("skin")
-	skin.select(3)
-	skin.item_selected.emit(3)
-	t.check(got.size() == 1 and int((got[0] as Dictionary)["skin"]) == 3 and str((got[0] as Dictionary)["beard"]) == "full",
-		"You column: picking a skin tone asks for the whole look")
+	t.check(ev.model() != null and ev.model().get_node("hips/torso/neck").has_node("beard") and ev.find_children("*", "LookPicker", true, false).is_empty(),
+		"You column: the body shows the look, with no pickers (the look is chosen once)")
 	ev.free()
-	PlayerLook.set_profile("male", PlayerLook.DEFAULT, false)
-	var page := CharacterPage.new().setup(false)
-	t.check(page.model() != null and page.picker().body() == "male", "Character page: shows the body in the starting clothes")
-	var beard := page.picker().pick("beard")
-	beard.select(1)
-	beard.item_selected.emit(1)
-	t.check(PlayerLook.profile_look()["beard"] == "short", "Character page: a pick is kept for the next world")
-	var body := page.picker().pick("body")
+	var p: Dictionary = a.players[1]
+	p.erase("look")
+	p.erase("body")
+	PlayerLook.set_profile("male", {"skin": 3, "beard": "short"}, false)
+	var cc := CharacterCreator.new().setup(a, 1, false)
+	t.check(cc.model() != null and cc.picker().body() == "male" and cc.picker().look()["skin"] == 3 and cc.picker().look()["beard"] == "short",
+		"creator: starts from the last look chosen")
+	var skin := cc.picker().pick("skin")
+	skin.select(5)
+	skin.item_selected.emit(5)
+	var height := cc.picker().pick("height")
+	height.select(4)
+	height.item_selected.emit(4)
+	var body := cc.picker().pick("body")
 	body.select(1)
 	body.item_selected.emit(1)
-	t.check(PlayerLook.profile_body() == "female", "Character page: the body pick is kept too")
-	page.free()
+	t.check(str(cc.model().get_meta("body", "")) == "female" and is_equal_approx(cc.model().scale.y, PlayerLook.HEIGHTS[4][1]),
+		"creator: the preview follows the picks")
+	cc.choose()
+	t.check(PlayerLook.locked(p) and a.body_of(1) == "female" and a.look_of(1)["skin"] == 5 and a.look_of(1)["height"] == 4
+		and PlayerLook.profile_body() == "female" and PlayerLook.profile_look()["skin"] == 5,
+		"creator: Start chooses the look for this world and keeps it for the next")
+	cc.free()
+	p.erase("look")
+	p["body"] = "female"
+	PlayerLook.set_profile("male", {}, false)
+	var old := CharacterCreator.new().setup(a, 1, false)
+	t.check(old.picker().body() == "female", "creator: a body chosen in an older save is where it starts")
+	old.free()

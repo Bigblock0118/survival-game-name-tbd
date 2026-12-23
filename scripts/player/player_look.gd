@@ -1,17 +1,23 @@
 class_name PlayerLook
 extends RefCounted
 ## Character customization, first draft (asked for by Block, 2026-12-23):
-## how a player's body looks, beside the male or female body (Block, Q62).
-## Skin tone, hair colour, hair style, beard and eye colour, kept per player
-## in players[pid]["look"] (saved with the player, sent to co-op clients with
-## the rest of the player dict) and changed only through
-## GameAuthority.request_set_look. PlayerModel.build draws it; PlayerHair
-## builds the hair and beard boxes; FpHands tints the first-person hands.
+## how a player's body looks: the male or female body (Block, Q62), height,
+## build, skin tone, hair colour, hair style, beard and eye colour (Block,
+## question 3100 b). Kept per player in players[pid]["look"] and ["body"]
+## (saved with the player, sent to co-op clients with the rest of the player
+## dict) and set only through GameAuthority.request_set_look. PlayerModel.build
+## draws it; PlayerHair builds the hair and beard; FpHands tints the
+## first-person hands.
 ##
-## The look you start a new world or join someone's with is kept in the
-## settings file (user://settings.cfg, section "character"), never in a save,
-## like CoopPrefs; its values sit in Engine metadata (CLAUDE.md on static vars).
-## Tests pass persist = false so they never touch the player's file.
+## Chosen once per world, then locked (Block, question 3101 b): a player with
+## no "look" in a world (a new world, a first join, a save from before looks)
+## chooses one on CharacterCreator, and the authority refuses any later change.
+##
+## The last look chosen is kept in the settings file (user://settings.cfg,
+## section "character"), never in a save, like CoopPrefs, so the next
+## world's creator starts from it; its values sit in Engine metadata
+## (CLAUDE.md on static vars). Tests pass persist = false so they never touch
+## the player's file.
 ##
 ## Colours are tints on the surface.player_skin and surface.player_hair
 ## layers: target colour / the layer's mean colour, per channel (the shader
@@ -39,20 +45,30 @@ const HAIR_COLOURS := [
 	["Blond", Color(0.6, 0.48, 0.29)],
 	["Grey", Color(0.46, 0.44, 0.41)],
 ]
+## Iris colours (PlayerFace draws the white and the pupil round them).
 const EYE_COLOURS := [
-	["Dark brown", Color(0.08, 0.07, 0.06)],
-	["Brown", Color(0.26, 0.16, 0.08)],
-	["Blue", Color(0.22, 0.37, 0.56)],
-	["Green", Color(0.26, 0.4, 0.22)],
+	["Dark brown", Color(0.2, 0.12, 0.07)],
+	["Brown", Color(0.38, 0.24, 0.11)],
+	["Blue", Color(0.27, 0.46, 0.68)],
+	["Green", Color(0.32, 0.48, 0.26)],
 ]
 ## Hair styles (PlayerHair): short and long are the old male and female hair.
 const STYLES := ["short", "long", "tied", "cropped"]
 const STYLE_NAMES := {"short": "Short", "long": "Long", "tied": "Tied back", "cropped": "Cropped"}
 const BEARDS := ["none", "short", "full"]
 const BEARD_NAMES := {"none": "No beard", "short": "Short beard", "full": "Full beard"}
+## Height: [name, scale of the whole body]; index 2 is the old height (about
+## 1.75 m, 1.65 m for the female body). Looks only: eye height, reach and
+## speed stay the same (question 3103).
+const HEIGHTS := [["Short", 0.94], ["A little short", 0.97], ["Average", 1.0], ["A little tall", 1.03], ["Tall", 1.06]]
+## Build: how broad the body and limbs are (the head keeps its size), so every
+## garment fits by being scaled with the body.
+const BUILDS := ["slim", "average", "stocky"]
+const BUILD_NAMES := {"slim": "Slim", "average": "Average", "stocky": "Stocky"}
+const BUILD_WIDTH := {"slim": 0.9, "average": 1.0, "stocky": 1.12}
 
 ## What a player looks like before choosing: the old look.
-const DEFAULT := {"skin": 2, "hair": 2, "style": "", "beard": "none", "eyes": 0}
+const DEFAULT := {"skin": 2, "hair": 2, "style": "", "beard": "none", "eyes": 0, "height": 2, "build": "average"}
 
 const META := "player_look_profile"
 const SECTION := "character"
@@ -70,7 +86,20 @@ static func sanitize(d: Dictionary) -> Dictionary:
 	out["style"] = st if st in STYLES else ""
 	var bd := str(d.get("beard", "none"))
 	out["beard"] = bd if bd in BEARDS else "none"
+	out["height"] = clampi(int(d.get("height", out["height"])), 0, HEIGHTS.size() - 1)
+	var bu := str(d.get("build", "average"))
+	out["build"] = bu if bu in BUILDS else "average"
 	return out
+
+
+## The whole body's scale for a look (HEIGHTS).
+static func height_scale(look: Dictionary) -> float:
+	return float(HEIGHTS[clampi(int(look.get("height", 2)), 0, HEIGHTS.size() - 1)][1])
+
+
+## How broad the body is for a look (BUILD_WIDTH).
+static func width(look: Dictionary) -> float:
+	return float(BUILD_WIDTH.get(str(look.get("build", "average")), 1.0))
 
 
 ## The look of player dict p, with its body ("body") folded in and the hair
@@ -108,16 +137,31 @@ static func eye_look(look: Dictionary) -> Array:
 
 ## A key that changes when anything drawn changes (remote players, the You view).
 static func key(look: Dictionary) -> String:
-	return "%s|%d|%d|%s|%s|%d" % [look.get("body", ""), int(look.get("skin", 0)), int(look.get("hair", 0)),
-		look.get("style", ""), look.get("beard", ""), int(look.get("eyes", 0))]
+	return "%s|%d|%d|%s|%s|%d|%d|%s" % [look.get("body", ""), int(look.get("skin", 0)), int(look.get("hair", 0)),
+		look.get("style", ""), look.get("beard", ""), int(look.get("eyes", 0)), int(look.get("height", 2)), look.get("build", "")]
 
 
-## Set player pid's look (GameAuthority.request_set_look). The body is
-## its own request (request_set_body); a "body" key here is ignored.
+## Whether player dict p has chosen its look in this world (then it's locked).
+static func locked(p: Dictionary) -> bool:
+	return p.has("look")
+
+
+## Whether player pid still has to choose a look (CharacterCreator).
+static func needs_choice(a: GameAuthority, pid: int) -> bool:
+	return a.players.has(pid) and not locked(a.players[pid])
+
+
+## Choose player pid's look (GameAuthority.request_set_look), once per world:
+## look holds the body ("male" or "female") too. Refused once chosen.
 static func request(a: GameAuthority, pid: int, look: Dictionary) -> Dictionary:
 	if not a.players.has(pid):
 		return {"ok": false, "reason": "Unknown player."}
-	a.players[pid]["look"] = sanitize(look)
+	var p: Dictionary = a.players[pid]
+	if locked(p):
+		return {"ok": false, "reason": "Your look was chosen when you came into this world."}
+	var body := str(look.get("body", p.get("body", "male")))
+	p["body"] = body if body in PlayerModel.BODIES else "male"
+	p["look"] = sanitize(look)
 	a.inventory_changed.emit(pid)
 	return {"ok": true, "action": "look"}
 
@@ -138,12 +182,12 @@ static func _values() -> Dictionary:
 	return Engine.get_meta(META)
 
 
-## The body ("male" or "female") a new character starts with.
+## The body ("male" or "female") the next character creator starts with.
 static func profile_body() -> String:
 	return str(_values()["body"])
 
 
-## The look (sanitized, without the body) a new character starts with.
+## The look (sanitized, without the body) the next character creator starts with.
 static func profile_look() -> Dictionary:
 	return (_values()["look"] as Dictionary).duplicate()
 
@@ -165,16 +209,3 @@ static func reset_cache() -> void:
 	if Engine.has_meta(META):
 		Engine.remove_meta(META)
 
-
-## A world was entered: a player who has never chosen a look in it (no
-## "look" key: a new world, a first join, or a save from before looks) takes
-## the start screen's look, and its body unless one was already chosen there.
-## Goes through the authority, so a co-op client's request reaches the host.
-## Returns true when it asked.
-static func apply_profile(a: GameAuthority, pid: int) -> bool:
-	if not a.players.has(pid) or (a.players[pid] as Dictionary).has("look"):
-		return false
-	if not (a.players[pid] as Dictionary).has("body"):
-		a.request_set_body(pid, profile_body())
-	a.request_set_look(pid, profile_look())
-	return true

@@ -144,7 +144,7 @@ func _start_world() -> void:
 	_start_net(launch)
 	var loaded := _open_launched_world(launch)
 	if launch["mode"] != "join":
-		PlayerLook.apply_profile(authority, local_pid)   # the start screen's look, for a player who never chose one here
+		CharacterCreator.open_if_needed(self)   # the look is chosen once per world (question 3101)
 	_resume_one_life(launch)
 	apply_graphics()
 	if not loaded:
@@ -309,7 +309,7 @@ func _on_net_joined(pid: int) -> void:
 	player.position = authority.players[pid]["pos"]
 	player.velocity = Vector3.ZERO
 	player.input_enabled = true
-	PlayerLook.apply_profile(authority, pid)   # the start screen's look, the first time in this world
+	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3101)
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
 	# The first frames make the land around where the host has us, which can
 	# take seconds: they still belong to the loading screen.
@@ -570,7 +570,7 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
-	if hud.death.visible:   # only the death screen's buttons while it is up
+	if hud.death.visible or CharacterCreator.is_open(self):   # only the death screen's or the character creator's buttons while up
 		return
 	if event.keycode == KEY_TAB and not _menu_open:
 		if get_viewport().gui_get_focus_owner() is LineEdit:
@@ -582,7 +582,7 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
-	if hud.death.visible:
+	if hud.death.visible or CharacterCreator.is_open(self):
 		return
 	match event.keycode:
 		KEY_ESCAPE:

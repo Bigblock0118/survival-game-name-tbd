@@ -78,8 +78,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var you_col := VBoxContainer.new()
 	you_col.add_child(_caption("Worn (drag clothing onto a slot)"))
 	_you = EquipmentView.new()
-	_you.build(_new_slot, func(b: String) -> void: authority.request_set_body(pid, b),
-		func(lk: Dictionary) -> void: authority.request_set_look(pid, lk))
+	_you.build(_new_slot)
 	you_col.add_child(_you)
 	# Surroundings and goals run across the whole panel under the columns
 	# (Block, after the M6 playtest: the narrow column was hard to read).

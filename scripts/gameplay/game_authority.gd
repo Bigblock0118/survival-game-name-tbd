@@ -204,6 +204,8 @@ func request_emote(pid: int, emote: String) -> Dictionary:
 func request_set_body(pid: int, body: String) -> Dictionary:
 	if not players.has(pid) or not body in PlayerModel.BODIES:
 		return _fail(pid, "Unknown body.")
+	if PlayerLook.locked(players[pid]):   # chosen once per world with the look (question 3101)
+		return _fail(pid, "Your look was chosen when you came into this world.")
 	players[pid]["body"] = body
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "body"}
@@ -215,10 +217,12 @@ func look_of(pid: int) -> Dictionary:
 	return PlayerLook.of(players.get(pid, {}))
 
 
-## Choose skin tone, hair, beard and eyes (PlayerLook), seen on the
-## equipment screen, in your first-person hands and by others in co-op.
+## Choose body, height, build, skin tone, hair, beard and eyes (PlayerLook),
+## once per world (question 3101): seen on the equipment screen, in your
+## first-person hands and by others in co-op.
 func request_set_look(pid: int, look: Dictionary) -> Dictionary:
-	return PlayerLook.request(self, pid, look)
+	var r := PlayerLook.request(self, pid, look)
+	return r if bool(r["ok"]) else _fail(pid, str(r["reason"]))
 
 
 func can_sprint_load(pid: int) -> bool:

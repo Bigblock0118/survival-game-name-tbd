@@ -37,7 +37,10 @@ extends RefCounted
 ## look (optional, PlayerLook.of; character customization, Block 2026-12-23):
 ## skin tone, hair colour and style, beard and eye colour. The SKIN, HAIR and
 ## EYES looks are swapped for the player's own wherever a part asks for them;
-## PlayerHair builds the hair and beard. Without it the body keeps the old look.
+## PlayerHair builds the hair and beard. Height scales the whole body from the
+## feet; build widens or narrows the body and limbs (the hips pivot, so every
+## garment follows) and not the head (the neck pivot is scaled back). Without
+## a look the body keeps the old look.
 
 const HEIGHT := 1.75
 const BODIES := ["male", "female"]
@@ -133,6 +136,12 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male", 
 		hips.scale = Vector3.ONE * FEMALE_SCALE
 	var torso := _pivot(hips, "torso", Vector3.ZERO)
 	_body(root, hips, torso, mat, female, pl, str(worn.get("hat", "")) != "")
+	var wide := PlayerLook.width(pl)
+	if not is_equal_approx(wide, 1.0):
+		hips.scale *= Vector3(wide, 1.0, wide)
+		var neck := torso.get_node("neck") as Node3D
+		neck.scale = Vector3(1.0 / wide, 1.0, 1.0 / wide)
+	root.scale = Vector3.ONE * PlayerLook.height_scale(pl)
 	_loincloth(hips, mat, female)
 	if female:
 		_bra(torso, mat, str(worn.get("shirt", "")) == "")
@@ -408,9 +417,9 @@ static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable, fema
 	var hf := HEAD.z * 0.5 + 0.01   # the face's z
 	_box(neck, Vector3(0, hy, 0.01), HEAD, skin)
 	_box(neck, Vector3(0, hy - 0.025, hf + 0.02), Vector3(0.045, 0.065, 0.04), skin)   # nose
-	var eye: Material = mat.call(EYES)
+	# Eyes (white, iris, pupil) and brows: PlayerFace.
+	PlayerFace.build(neck, mat, mat.call(EYES), mat.call(HAIR), hy, hf)
 	for sx: float in [-1.0, 1.0]:
-		_box(neck, Vector3(sx * 0.06, hy + 0.025, hf + 0.002), Vector3(0.032, 0.032, 0.006), eye)
 		_box(neck, Vector3(sx * (HEAD.x * 0.5 + 0.012), hy - 0.005, 0.0), Vector3(0.024, 0.065, 0.045), skin)   # ears
 	# Hair and beard by the player's look (PlayerHair).
 	PlayerHair.build(neck, mat.call(HAIR), mat.call(CORD), str(look.get("style", "long" if female else "short")),

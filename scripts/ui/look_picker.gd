@@ -1,11 +1,10 @@
 class_name LookPicker
 extends GridContainer
 ## The pickers for a character's look (PlayerLook; asked for by Block,
-## 2026-12-23): body, skin tone, hair colour, hair style, beard and eye
-## colour, one drop-down each with a label beside it. Used under the body in
-## the inventory's You column (EquipmentView) and on the start screen's
-## Character page (StartMenu). It changes nothing itself: picking calls
-## on_body with "male" or "female", or on_look with the whole look
+## 2026-12-23): body, height, build, skin tone, hair colour, hair style, beard
+## and eye colour, one drop-down each with a label beside it. Used on the
+## character creator (CharacterCreator). It changes nothing itself: picking
+## calls on_body with "male" or "female", or on_look with the whole look
 ## (PlayerLook.sanitize form, without the body).
 
 var _on_body: Callable
@@ -21,6 +20,11 @@ func setup(on_body: Callable = Callable(), on_look: Callable = Callable()) -> Lo
 	add_theme_constant_override("h_separation", 6)
 	add_theme_constant_override("v_separation", 2)
 	_add("body", "Body", ["Male", "Female"])
+	_add("height", "Height", _names(PlayerLook.HEIGHTS))
+	var builds: Array = []
+	for bu in PlayerLook.BUILDS:
+		builds.append(PlayerLook.BUILD_NAMES[bu])
+	_add("build", "Build", builds)
 	_add("skin", "Skin", _names(PlayerLook.SKIN_TONES))
 	_add("hair", "Hair", _names(PlayerLook.HAIR_COLOURS))
 	var styles: Array = []
@@ -68,6 +72,8 @@ func show_look(look: Dictionary) -> void:
 	_select("style", maxi(0, PlayerLook.STYLES.find(str(look.get("style", "short")))))
 	_select("beard", maxi(0, PlayerLook.BEARDS.find(str(look.get("beard", "none")))))
 	_select("eyes", int(look.get("eyes", 0)))
+	_select("height", int(look.get("height", 2)))
+	_select("build", maxi(0, PlayerLook.BUILDS.find(str(look.get("build", "average")))))
 	_quiet = false
 
 
@@ -85,6 +91,8 @@ func look() -> Dictionary:
 		"style": PlayerLook.STYLES[maxi(0, (_picks["style"] as OptionButton).selected)],
 		"beard": PlayerLook.BEARDS[maxi(0, (_picks["beard"] as OptionButton).selected)],
 		"eyes": (_picks["eyes"] as OptionButton).selected,
+		"height": (_picks["height"] as OptionButton).selected,
+		"build": PlayerLook.BUILDS[maxi(0, (_picks["build"] as OptionButton).selected)],
 	})
 
 

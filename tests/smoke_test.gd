@@ -3858,7 +3858,7 @@ func _test_wear_slots() -> void:
 	check(ev.belt_slots_shown() == 0, "with no belt on, no belt loops show")
 	check(ev.totals().contains("Mobility") and ev.totals().contains("warmth"), "the equipment view shows the clothing totals (%s)" % ev.totals().replace("\n", " / "))
 	ev.refresh(Inventory.create(), "female")
-	check(ev.model() != null and str(ev.model().get_meta("body", "")) == "female" and ev.body_pick().selected == 1, "picking the female body redraws it")
+	check(ev.model() != null and str(ev.model().get_meta("body", "")) == "female", "the female body is drawn when it is the player's (chosen on the character creator)")
 	ev.free()
 	# The female body (Block, Q62): loincloth, bra and long hair, a little shorter.
 	var fem := PlayerModel.build({}, Callable(), "female")
