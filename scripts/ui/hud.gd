@@ -18,7 +18,9 @@ const HELP := """## Moving and your kit
 Move        WASD, Space jump, Shift sprint, Ctrl sneak, V fly
 Hotbar      1-6 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
-Place       right mouse: places the selected block or material
+Use / place Right mouse: uses the held item on what you aim at.
+            On clear ground, it places equipment or lays craft stock.
+            Read the crosshair action; Q only drops loose items.
 Scoop       hold E on loose material (by hand, whatever you hold)
 Pick up     E on a pile on the ground takes one, Shift+E a stack's
             worth; hold E takes the whole pile. E on nettles or tall
@@ -86,6 +88,7 @@ Firewood    drop raw timber (Q) and hold left mouse on it with an axe
             to split it; an axe or sharp flake on firewood or a stick
             makes kindling (and scraps: dry scraps are tinder)
 Woodpile    right mouse with firewood starts one; stack any wood on it.
+            Shift+right mouse stacks as much of what you hold as fits.
             Wood dries only in a woodpile; E takes a piece, or with
             several kinds on it opens a list to pick which wood to take
 Rack        right mouse with a drying rack sets it up; hang birch bark
@@ -107,7 +110,8 @@ Torches     right mouse a torch onto a burning fire to light it; hold it
             it goes out. A lit one lights laid tinder
 Lamps       set a fat lamp down, right mouse tallow, fat or beeswax onto
             it, then light it from a fire or a torch: small, steady light
-Shift+RMB   lays clay or rubble down to craft with (a chimney, a lamp)
+Shift+RMB   lays dual-use building stock such as clay or rubble down
+            to craft with instead of placing it as a block or cell.
 
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
 ## Fire, water and food
@@ -145,7 +149,9 @@ Traps       right mouse a snare, deadfall or pit cover onto the ground,
             a fish trap, net or gorge line onto water; E takes the catch
 Bees        right mouse a smouldering ember onto a bee tree or hive to
             calm the bees, then E for a honeycomb
-Storage     right mouse a box, storage basket or cache onto the ground;
+Storage     aim at clear ground and press Tab → Set it down on your
+            worn basket; or hold a box/basket and right-click the ground.
+            Pull or cut tall grass first. Q drops it as an item, not storage.
             E opens it, right mouse puts the held stack in
 Weave       woven where it lies: left mouse passes the weft over the
             aimed crossing, right mouse under (gold bar: over, blue: under)

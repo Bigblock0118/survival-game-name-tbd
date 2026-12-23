@@ -6,9 +6,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 - **Maps** (moved from the status table in `ROADMAP.md`, 2026-12-18): Four tiers (crude stone, birch bark, wooden slab, bound wooden map), marking with R, live slab minimap in the off-hand, hand-turned pages: first draft on main (PR 74). Block's answers to questions 50, 70, 71, 73 and 74 (sight scaling, wear and touch-ups, death damage, carving one-handed, bow two-handed) on main (PR 81); question 72 (worn trails on the better maps) answered and built (PR 97)
 
-- **Map look, bark in the off hand, named signs** (asked for by Block, 2026-12-20): partly built on branch `claude/project-thread-vmqmav`.
+- **Map look, bark in the off hand, named signs** (asked for by Block, 2026-12-20): first draft on main (pull request 328, branch `claude/project-thread-vmqmav`).
   Built: the new page drawing in both looks (carved and chunky pixel), the bark map as a live off-hand minimap, and named signs marked from the map screen (13 signs, co-op forwarded, saved on the map item, fading on bark).
-  Block picked the carved look (question 1240, 2026-12-20); ready for review.
+  Block picked the carved look (question 1240, 2026-12-20).
   Open questions 1241 to 1244 (`docs/questions/q1240-map-look-and-signs.md`).
 
 - **Map slot** (asked for by Block, 2026-12-22): built on branch `claude/project-thread-2lswng`: the `map:0` slot for bark and slab maps, kept on death (a slab still loses quality, question 2140), F and pick-ups putting minimap maps there, "Where I fell" and "My camp" marked on it, an old bark map at abandoned camps (new generated entities: save version 47) and a first-map hint.

@@ -19,6 +19,7 @@
 						"[b]6. A real axe.[/b] Knap a {recipe:axe_head|stone axe head}, then bind head, haft and cordage into a {recipe:hafted_stone_axe|hafted stone axe}. Fold a {recipe:bark_basket|bark basket} to carry more.",
 						"[b]7. Food.[/b] Pick greens and dig roots (see {entry:wild_plants|wild plants}), gather shellfish and eggs ({entry:wild_foods|wild foods}), and set a {recipe:snare|snare} for hares ({entry:traps|traps}). Cook on a {entry:fire|fire}.",
 						"[b]8. Fire and a roof.[/b] Carve two dry fallen sticks into a {recipe:fire_drill_sticks|fire drill} (no axe needed), light a fire before the first night, and keep it fed with dry wood from dead fallen logs: nights are close to freezing. Then lean a roof over yourself (see {entry:building|building}) and gather {item:leaf_litter|leaf litter} to sleep on.",
+						"[b]Camp storage.[/b] Make a {recipe:bark_box|lidded bark box} from 3 birch bark and 2 root lashings ({recipe:root_lashing}); it holds 6 slots. Aim at bare ground and right-click it from the hotbar. Open with E and right-click materials into it. You can also aim at clear ground, open Tab and choose Set it down on your worn basket. See {entry:storage|storage}.",
 						"Stuck? Every item has a page saying where it comes from and what it makes: search this guide for its name (Ctrl+F)."
 					]
 				},
@@ -389,7 +390,8 @@
 						"{item:stick|Sticks}, {item:firewood}, {item:kindling} and {item:wood_scraps|wood scraps} of any tree bundle together, one stack each for green, dry and rotten wood. The bundle remembers each stick: inspect it to see them. Laying one down to carve takes the best stick for the job, and a fire or a woodpile takes the worst one first, so the good wood is kept for tools.",
 						"{auto:carry}",
 						"[b]Setting things down.[/b] Q sets one of what you hold down where you look, Ctrl+Q all of it you carry, from every slot: on the ground, up on a block, or onto a pile. Ctrl+Q at a pile adds everything you carry like it, whatever you hold. Each block top has four spots. Like things set on the same spot make one pile, which grows as you add to it; something different takes another spot. Long things such as spears and planks take two spots, and big hides the whole block. E takes one thing off a pile, Shift+E as many as one inventory stack holds, and hold E takes the whole pile, as much as you can carry.",
-						"Containers that you set down (boxes, storage baskets, caches) hold much more: see {entry:storage|storage}."
+						"Q drops loose items, useful for piling materials, splitting timber and retting nettles. Right-click on a suitable work surface lays craft stock as a workpiece; E chooses a recipe. Use Shift+right-click with dual-use building stock (such as clay or rubble) to craft instead of placing it. Always check the action under the crosshair.",
+						"Place a box, basket or cache with right-click on clear ground (not Q), or use Set it down next to your back slot in Tab. See {entry:storage|storage}."
 					]
 				},
 				{
@@ -430,10 +432,11 @@
 					"id": "reaping",
 					"title": "Reaping with a sickle",
 					"text": [
+						"{img:sickle}",
 						"A {recipe:sickle} is three sharp flakes set in a row along a stick: carve the stick into a straight haft, cut a groove along one edge, fill it with warm pitch or birch tar, and press the flakes in one after another. The pitch is what holds them, so it can't be left out. It is named for its flakes' stone: a flint sickle, a chert sickle.",
-						"[b]Faster:[/b] with the sickle in hand, E on tall grass cuts that stand and the ones on either side of it, across the way you face, for as much as a flake cuts. On wild einkorn or barley, or a sown plot of them, one stroke takes that stand and the ripe stands of the same grain within about {m:1} of it.",
+						"[b]Faster:[/b] with the sickle in hand, E on tall grass cuts that stand and the ones on either side of it, across the way you face, for as much as a flake cuts. On wild einkorn or barley, or a sown plot of them, one stroke takes that stand and the ripe stands of the same grain within about {m:1} of it. It sweeps {item:reeds} and {item:rushes} round the marshes the same way; flax is still pulled by hand, to keep its long fibre.",
 						"[b]Less seed lost:[/b] ripe wild grain shatters. Pulled by hand or sawn with a flake, a quarter of the ears break up and the grain falls; the sickle cuts the stalks cleanly and keeps every ear. Take the ears to a {entry:threshing|threshing floor}.",
-						"The sickle wears once a stroke, however many stands it takes. Swap in fresh flakes by making a new one: the haft often survives a broken sickle."
+						"The sickle wears once a stroke, however many stands it takes. When the blades go dull, lay it on a stone and retouch them in their groove with a {item:pressure_flaker} or a {item:hammerstone}: it comes back sharp, a little poorer each time. A broken sickle often leaves its haft."
 					]
 				},
 				{
@@ -687,7 +690,9 @@
 						"[b]Fuel:[/b] how long each piece burns, by wood (seasoned): {auto:fuel}",
 						"[b]Heat:[/b] {auto:fire_heat} Being near a fire also dries wet clothes faster, because drying follows the warmth you feel.",
 						"[b]Don't stand in it.[/b] A lit fire burns you if you stand in it, glowing embers too, and a burning patch of grass or a burning tree: you lose health fast and are told the moment it starts. Step out at once: a few minutes in the flames of a fire on fuel will kill you. You don't heal while you burn, but the burns mend like any other harm once you are out. Stepping over a fire pit is safe, and a fire that is only laid, or gone out, doesn't burn.",
-						"[b]Embers:[/b] when the wood runs out the fire glows for an hour. Dry kindling or fuel put on the embers brings it back without drilling again. After that it's a cold fire pit: lay new tinder in it.",
+						"[b]How much is left:[/b] a well-loaded fire shows a stack of charred wood on its logs; as it burns down the wood goes, and when it is nearly burned out the logs are gone, the flames sink and the light dims. Anyone nearby is told when it is burning low. Look at it to read how much wood is left, its weight and the time it has at the wind blowing now: wind fans a fire in the open and it burns faster. Hold Shift as you right-click to put the whole stack in your hand on at once.",
+						"[b]Embers:[/b] when the wood runs out the fire glows for about three hours (longer on a hearth of paving or bricks). Dry kindling or fuel put on the embers brings it back without drilling again. After that it's a cold fire pit: lay new tinder in it.",
+						"[b]Banking a fire:[/b] to keep it overnight, or while you are away, hold the left mouse button on the embers with a {item:wooden_spade} once there is some ash in the pit: you rake the ash over the coals. Banked, they keep for about eight hours with only a little warmth and hardly any light; put dry wood on and the fire comes back.",
 						"[b]Ash:[/b] every piece that burns leaves ash in the pit. {auto:ash}",
 						"[b]Cooking:[/b] right-click raw food onto a burning or glowing fire (up to four portions). Fish and meat hang on a spit over the flames; roots, dough, shellfish, grubs and eggs sit on the hot stones round it. Food browns as it cooks and is done in a few minutes; press E on the fire to take it off. Don't leave it: cooked food left on a burning fire chars black after a while and is worth far less. E on an unlit fire takes back the last piece you put on it.",
 						"Rain or snow puts out a fire in the open (a big fire on fuel lasts a while longer than tinder or embers); a roof over it keeps it going. A fire in its pit never spreads; a torch can set grass, wood and thatch alight: see {entry:fire_spread|Fire spreading}."
@@ -714,7 +719,7 @@
 						"[b]1. Set it on.[/b] Let the fire burn down to embers, then right-click the filled container onto it. It won't go on a fire that's still burning.",
 						"[b]2. Add food.[/b] Right-click raw food onto the fire: with a pot on it, food goes into the pot instead of roasting. {auto:boiling}",
 						"[b]3. Take it out.[/b] E on the fire takes out the boiled food, then the pot itself with whatever water is left.",
-						"[b]Careful:[/b] if you put wood on the embers and the fire flares up, the bark catches and the pot burns, with anything in it. If it boils dry, it burns through. Embers only last about an hour, so don't wait too long.",
+						"[b]Careful:[/b] if you put wood on the embers and the fire flares up, the bark catches and the pot burns, with anything in it. If it boils dry, it burns through. Embers only last a few hours, so don't wait too long.",
 						"Boiled food is about as filling as roasted, keeps more water, and greens lose a little. For more at once, boil with hot stones in a {item:bark_tub} (see {entry:hot_stones|hot-stone boiling}).",
 						"[b]Broth.[/b] Meat, fish, bones or fat boiled in the water leave some of their goodness in it: the water turns to broth. Drink it from the pot, or pour it into another container; boiling it down makes it richer."
 					]
@@ -728,7 +733,8 @@
 						"[b]2. Let it all cook.[/b] The stew comes together once everything in the pot is done. Until then E won't take the parts out one by one.",
 						"[b]3. Ladle it out.[/b] E on the fire ladles out one portion of stew for each food that went in. Each portion shares out everything in the pot, so a stew of fish and wild leek gives protein and greens in every bowl, and cooking them together gives more food than boiling them apart: a tenth more energy for each different food past the first, up to three tenths more for four or more.",
 						"[b]Thicken it.[/b] Stir in meal or flour ({item:grain_flour}, {item:cattail_flour} or {item:acorn_meal}) and the stew takes up some of the pot's water, and the broth's goodness with it, into its portions. A thin stew leaves its broth in the pot to drink.",
-						"Stew doesn't keep: eat it within a day, from a {item:wooden_bowl}, {item:bark_bowl} or {item:clay_bowl}. A bark pot or tub still boils each food on its own."
+						"[b]Bring bowls.[/b] Each portion is ladled into a {item:wooden_bowl}, {item:bark_bowl} or {item:clay_bowl} you carry, one portion to a bowl: with no bowl the stew stays in the pot. Eat it from the bowl and the empty bowl is left in your hand.",
+						"[b]Keep it hot.[/b] Stew in a bowl or an open pot keeps only a day. Put a {item:pot_lid} on the pot and keep the fire going, on flames or embers, and the stew stays hot and good for about four days. A bark pot or tub still boils each food on its own."
 					]
 				},
 				{
@@ -761,7 +767,7 @@
 					"text": [
 						"[b]Splitting:[/b] drop {item:billet|raw timber} on the ground (Q) and hold the left mouse button on it with an axe. {auto:splitting}",
 						"[b]Kindling:[/b] hold the left mouse button with an axe or a {item:chert_flake} on {item:firewood} or a {item:stick} lying on the ground: it becomes {item:kindling} and {item:wood_scraps}.",
-						"[b]Drying:[/b] wood dries only stacked in a woodpile. Right-click {item:firewood} onto the ground to start one, then right-click any wood onto it: raw timber, firewood, kindling, scraps or sticks. {auto:woodpile} Wood in your pack, and logs lying out, don't dry.",
+						"[b]Drying:[/b] wood dries only stacked in a woodpile. Right-click {item:firewood} onto the ground to start one, then right-click any wood onto it: raw timber, firewood, kindling, scraps or sticks. Shift with right-click stacks as much of what you hold as the pile takes. {auto:woodpile} Wood in your pack, and logs lying out, don't dry.",
 						"E on a woodpile with one kind of wood takes back a piece. With several kinds on it, E opens a list of its wood, driest first, showing how far along each kind is: take one piece or all of a kind. Hold E to take the whole pile, as much as you can carry.",
 						"Rain stops a woodpile drying while it falls on it, so a pile in the open dries more slowly in a wet spell; a roof over it keeps it drying."
 					]
@@ -965,8 +971,8 @@
 					"id": "storage",
 					"title": "Storage",
 					"text": [
-						"Every container is a grid of slots. Containers you wear go on your back; others are set down: right-click one onto the ground and it keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty). Quicker: hold E on it. A big one empties into your hotbar and basket and comes up with it; a small one comes up with everything still inside.",
-						"[b]Placed storage:[/b] a {item:storage_basket}, a {item:plank_box} (planks split from raw timber with wooden wedges and a mallet), a {item:bark_box} (keeps food longer, more so sealed with pitch) and a {recipe:raised_cache} on a pole tripod that no animal can reach.",
+						"Every container is a grid of slots. Wearable baskets can also be placed as storage: aim at clear ground before opening Tab and press Set it down beside the Back slot, or move the basket to the hotbar and right-click the ground. Pull or cut tall grass first. Q only drops a loose item, not an openable store. The placed container keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty). Quicker: hold E on it. A big one empties into your hotbar and basket and comes up with it; a small one comes up with everything still inside.",
+						"[b]First camp store:[/b] the {recipe:bark_box|lidded bark box} (6 slots, 3 bark and 2 root lashings; optional pitch makes food keep longer). Later upgrade to a {item:storage_basket} (16 slots), a {item:plank_box} (20 slots; split planks from raw timber with wedges and a mallet) or a {recipe:raised_cache} on a pole tripod that no animal can reach.",
 						"[b]Racks:[/b] a {recipe:clothes_rack} (two stakes with a pole lashed across) holds clothing, belt pouches and empty baskets: garments and baskets hang over the bar and small pieces and pouches on the stakes' pegs, and wet fur and leather dry there, faster with a fire beside it. A {recipe:tool_rack} holds only tools, weapons and arrows, leaning against its high bar with their feet in the pegged low bar. Each faces you when you set it up and shows what is on it.",
 						"[b]Storage pits:[/b] dig a hole at least half a block deep, walled in on every side, and right-click birch bark or cut grass onto its floor to line it. The cool ground keeps food longer. Food keeps longest in a {entry:cellars|cellar}.",
 						"Animals raid food left alone: see {entry:raiders|raiders}.",
@@ -1033,6 +1039,7 @@
 					"text": [
 						"Right-click a trap onto the ground (land traps) or onto water (fish traps). Each game hour a set trap may catch an animal that lives there and is active, and an animal you can see near a trap may walk straight into it. Press E on it to take the catch as a carcass, or to take the trap back up.",
 						"{auto:traps}",
+						"A trap set in the same place day after day catches less as the game or fish there thin out: see {entry:game_stocks|game and fish stocks}.",
 						"A snare's cord can snap on a catch: sinew and rawhide hold best, grass worst. A {item:fishing_net} can catch several fish at once.",
 						"[b]Deadfalls.[/b] A {recipe:deadfall|deadfall trigger} needs a heavy stone carried with it: rubble of any rock, or a {item:sandstone_slab} (taken first if you carry one). Only a slab is heavy enough to kill a fox; rubble takes hares and grouse. Right-click food onto the set deadfall to bait it: greens, roots, acorns or grain draw hares and grouse, meat, fish, fat, eggs or grubs draw foxes and grouse. Unbaited, or once the bait goes stale after a couple of days, it catches less often.",
 						"When it catches, the stone falls and stays down: E takes the catch, E again props the stone back on the trigger (bait it again), and E once more takes it up with its stone.",
@@ -1044,6 +1051,16 @@
 						"[b]Fences and weirs.[/b] A {item:pen_hurdle} (willow rods woven on stakes) is driven in with a {item:wooden_mallet} carried; no land animal crosses one. Driven into a stream or river bed, hurdles make weir arms: a fish trap or net at the mouth of one catches more often where the water runs, and more at a V of two arms.",
 						"[b]Weir upkeep.[/b] The current wears hurdles standing in running water: in about a season, sooner where it runs hard, one washes out of the bed and floats off. Right-click fresh {item:withies} onto a worn hurdle (or the water over it) to weave it sound again. Hurdles in still water don't wear.",
 						"{img:pit_trap}"
+					]
+				},
+				{
+					"id": "game_stocks",
+					"title": "Game and fish stocks",
+					"text": [
+						"The land only holds so much. Every deer, hare or fish you take leaves fewer where it came from: hunt one valley every day, or empty the same weir and net hour after hour, and less and less turns up there. Fewer animals come near you, and traps catch less, until it is fished or hunted out.",
+						"It comes back by itself. Leave a place alone for a week or two and its game and fish grow back, small game and fish fastest, deer, boar and wild goats and sheep slower, foxes, badgers and beavers slowest. Every stretch of land and water keeps its own count, so moving on to fresh ground a good way off finds it full.",
+						"Your own eyes tell you how it stands. Press I at the water, a trap, an animal or the ground and you notice when a place is getting thin (\u201cfew deer tracks here lately\u201d), and taking a catch from a trap on worked-out ground says so.",
+						"Wolves and bears are not counted. Kept animals don't count either: slaughtering your own takes nothing from the wild, but every wild young one you grab, and every animal you haul alive from a pit or box trap, does."
 					]
 				},
 				{
@@ -1062,10 +1079,20 @@
 					]
 				},
 				{
+					"id": "farming",
+					"title": "Fields and crops",
+					"text": [
+						"[b]A plot.[/b] Right-click grass or dirt with a {item:digging_stick_basic|digging stick} or a {item:wooden_hoe}, stroke after stroke, until it is tilled soil. Right-click seed or grain onto it to sow it; E on the grown stand harvests it. Pour water on a dry plot. Look at a plot to read its moisture, its three nutrients and its weeds.",
+						"[b]Three nutrients.[/b] Soil holds nitrogen, phosphorus and potassium. Every crop feeds mostly on one of them: einkorn wheat, barley and nettles on nitrogen, flax and dandelions on potassium, ramps on phosphorus. Each harvest takes most from that one and a little from the others, so the same crop sown again and again grows worse and worse.",
+						"[b]Rest and rotation.[/b] What a harvest takes comes back slowly by itself, fastest while nothing grows in the plot: a plot left fallow for a few weeks is nearly as good as new. Or follow a crop with one that feeds on another nutrient: flax after grain, then grain again. Fertilizers bring a nutrient back at once for a while: {item:wood_ash} is mostly potassium, {item:manure} mostly nitrogen, {item:bone_meal} phosphorus, and {item:compost} a little of each (see {entry:composting|compost and manure}).",
+						"[b]Weeds.[/b] A sown plot grows weeds over the days, seeded from the wild grass round it: a plot in the middle of a meadow fills fastest, one among other plots and bare ground slowest. Weeds slow the crop. Press E on a weedy plot to pull some by hand, or right-click it with a hoe to clear them; a wooden hoe clears them in a stroke. Weeds left at the harvest are still there when you sow again."
+					]
+				},
+				{
 					"id": "composting",
 					"title": "Compost and manure",
 					"text": [
-						"A tilled plot's fertility runs down with every harvest. {item:wood_ash} brings it back a little for a while; {item:manure} and {item:compost} bring back more, and for much longer. Right-click either onto a tilled plot to work it in.",
+						"A tilled plot's nutrients run down with every harvest (see {entry:farming|fields and crops}). {item:wood_ash} brings potassium back a little for a while; {item:manure} and {item:compost} bring back more, and for much longer. Right-click either onto a tilled plot to work it in.",
 						"[b]The compost bin.[/b] Drive {item:stake|stakes} into a ring and weave {item:withies} round them: a {recipe:compost_bin}. Right-click it onto the ground, then right-click green waste onto it: cut grass, leaf litter, nettle tops, rotten food, hide scraps, manure or ash.",
 						"[b]Waiting.[/b] It rots down over about two weeks of game days, much slower in the cold. Press E on the bin to read how far along it is, and to dig out the compost once it's ready. An empty bin is picked back up with E."
 					]
@@ -1239,7 +1266,7 @@
 						"[b]Others' things.[/b] You can finish or take apart another player's half-made piece, empty their traps, take from their baskets and pits, and kill their kept animals. Whatever comes of it is yours, every part of a piece you take apart included. They are told who did it, straight away, or when they next join if they are away.",
 						"A player who leaves is kept as they were, and comes back as they left when they rejoin with the same name. Your own Esc doesn't pause the world online, but the host's Esc menu can pause it for everyone.",
 						"You can also join from the start screen (Join a co-op game). Leaving, or losing the host, takes you back to the start screen.",
-						"[b]Getting connected.[/b] In the same house, join with the host's home network address, which the host's Co-op panel shows. Over the internet, join with the host's public IP: the host forwards UDP port 7777 (not TCP) on their router to their computer and lets the game through their firewall. If a join finds no host, the message says what to check.",
+						"[b]Getting connected.[/b] In the same house, join with the host's home network address, which the host's Co-op panel shows. Over the internet, join with the host's public IP. When hosting with \"Open the port on my router\" on, the game asks the host's router to open UDP port 7777 itself, and the Co-op panel says whether it agreed and which address to give the others; if it didn't, the host forwards UDP port 7777 (not TCP) on their router to their computer. The host also lets the game through their firewall. Type a port after the address (81.2.69.160:7800) to join on another port. The address box remembers the last host you joined. If a join finds no host, the message says what to check.",
 						"[b]Teaching.[/b] Practise a craft beside another player who is far more skilled at it and you learn faster: the bigger their lead, the more. They gain a little from teaching you too."
 					]
 				},
@@ -1366,7 +1393,7 @@
 		"tongs": "Split a green {item:stick} partway with a sharp flake and bend the arms back: they grip a hot stone.",
 		"spruce_resin": "Scrape it off a standing spruce by holding the left mouse button with a sharp flake: about three lumps a tree, and a scraped tree weeps one more every two game days. Warm it with {item:wood_ash} beside a fire into {item:spruce_pitch}.",
 		"spruce_pitch": "Lay {item:spruce_resin} down as a workpiece beside a burning fire or embers and choose the pitch recipe: warm two lumps until they run, then stir in a scoop of {item:wood_ash} so it sets hard instead of brittle. Makes two. Hafting uses one as an optional glue step: a glued head gives a better tool.",
-		"wood_ash": "Scoop it out of a cold fire pit with a {item:wooden_spade} (hold the left mouse button on the pit). It toughens {item:spruce_pitch}, and fertilizes a tilled plot.",
+		"wood_ash": "Scoop it out of a cold fire pit with a {item:wooden_spade} (hold the left mouse button on the pit). It toughens {item:spruce_pitch}, and fertilizes a tilled plot: mostly potassium, for flax and dandelions.",
 		"firewood": "Split from {item:billet|raw timber}: drop it on the ground (Q) and hold the left mouse button on it with an axe. A hafted axe gives more firewood than a hand axe, which leaves more offcuts. Firewood keeps the timber's wood and dryness, and seasons twice as fast in a {entry:woodpile|woodpile}.",
 		"kindling": "Offcuts from splitting {item:billet|raw timber}, or made from {item:firewood} or a {item:stick} lying on the ground: hold the left mouse button on it with an axe (split it) or a {item:chert_flake} (shave it). Split kindling gets fuel going twice as fast as whole sticks.",
 		"wood_scraps": "Shavings and splinters left over whenever you split wood or make kindling. Dry scraps are tinder: right-click them onto the ground to start a fire. Green scraps won't take a spark until they've seasoned in a {entry:woodpile|woodpile}. On a fire that already has tinder, they count as kindling.",
@@ -1507,7 +1534,7 @@
 		"raw_wool": "Pluck it by hand from a kept wild sheep while it moults in spring and summer (E), or pull it from a sheepskin as you scrape it. It stuffs mitts, foot wraps and moccasins, warmer than grass, and keeps most of its warmth when wet.",
 		"kid": "Wild goats lead their kids about the hills: press E on one to grab it, then let it out in a pen within a few hours, before it struggles free.",
 		"lamb": "Wild sheep lead their lambs about the hills: press E on one to grab it, then let it out in a pen within a few hours, before it struggles free.",
-		"manure": "Kept animals drop it in their pen. Right-click it onto a tilled plot: it feeds the soil more than wood ash and for longer. It rots down on the compost too.",
+		"manure": "Kept animals drop it in their pen. Right-click it onto a tilled plot: it feeds the soil more than wood ash and for longer, mostly nitrogen, for grain. It rots down on the compost too.",
 		"compost": "Dig it out of a {item:compost_bin} once the green waste in it has rotted. Right-click it onto a tilled plot: it feeds the soil for a long time.",
 		"compost_bin": "Right-click it onto the ground, then right-click cut grass, leaf litter, rotten food or manure onto it. E takes out the compost once it has rotted.",
 		"goat_rawhide": "Hang a scraped or dehaired goat hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",

@@ -24,3 +24,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       GDScript names every `class_name` everywhere, so there is no import list to read: a dependency check would be a guess from the text.
       In the two days to 2026-12-22 `game_authority.gd` grew from 1,045 to 1,109 lines; `main.gd` went from 1,607 to 1,201, because the crosshair box was split out of it.
       Options: (a) the lint job prints a warning, without failing, when a pull request leaves `main.gd`, `game_authority.gd` or `entity_views.gd` longer than a line count kept in `tools/lint/`; (b) the same, but failing unless the pull request says why; (c) **leave it to the rules in `CLAUDE.md` and the reviews** (recommended: a warning in a green check is rarely read, and a failing one would block ordinary small edits).
+      **Answered by Block (2026-12-22, on a card): (c), leave it to the rules in `CLAUDE.md` and the reviews; no size check in CI.**

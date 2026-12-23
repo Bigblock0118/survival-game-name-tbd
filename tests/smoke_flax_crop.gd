@@ -39,7 +39,8 @@ static func run(t, site: Vector3i) -> void:
 	# Sow on a tilled plot, grow, harvest.
 	w.set_block(b.x, b.y, b.z, Farming.tilled_id())
 	var p := Farming.plot(a, b)
-	p["nut"] = 0.9
+	for nk in SoilNutrients.keys():
+		p[nk] = 0.9
 	p["wet"] = 0.9
 	w.set_block_data(b, Farming.KEY, p, a.clock.hours)
 	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z - 1.5))

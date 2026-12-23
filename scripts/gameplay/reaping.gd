@@ -14,6 +14,9 @@ extends RefCounted
 ##   stand is pulled by hand or sawn with a flake, so a `shatter` share of
 ##   the ears is lost; the sickle cuts the stalks cleanly and keeps them all.
 ##   Wild patches and sown plots alike.
+## - Reeds and rushes (question 2044): the sickle sweeps their stands the
+##   same way as grain ("sweeps" in the data), but their stalks don't
+##   shatter, so by hand they give just as much. Flax stays pulled by hand.
 ## Host only, called through GameAuthority.request_interact (Interactions).
 
 
@@ -26,15 +29,21 @@ static func reaps_with(tool_id: String) -> bool:
 	return tool_id != ToolDefs.HAND and ToolDefs.tool_data(tool_id).has("reap")
 
 
-## True when the species is a cereal the sickle reaps (and whose ears shatter).
+## True when the sickle sweeps this species: a cereal (whose ears shatter)
+## or one of the "sweeps" list (reeds and rushes, question 2044).
 static func reaps_species(species: String) -> bool:
+	return shatters(species) or (cfg().get("sweeps", []) as Array).has(species)
+
+
+## True when the species is a cereal whose ripe ears shatter without a sickle.
+static func shatters(species: String) -> bool:
 	return (cfg().get("species", {}) as Dictionary).has(species)
 
 
 ## The share of a species' gives kept when gathered with tool_id: 1 with a
 ## sickle or for a species that doesn't shatter, else 1 - shatter.
 static func keep(species: String, tool_id: String) -> float:
-	if reaps_with(tool_id) or not reaps_species(species):
+	if reaps_with(tool_id) or not shatters(species):
 		return 1.0
 	var sp: Dictionary = (cfg()["species"] as Dictionary)[species]
 	return clampf(1.0 - float(sp.get("shatter", 0.0)), 0.0, 1.0)
@@ -63,7 +72,7 @@ static func lost_note(lost: int) -> String:
 
 
 ## True when a stroke with the held tool sweeps this plant: a sickle on a
-## cereal stand.
+## cereal, reed or rush stand.
 static func sweeps_plant(a: GameAuthority, pid: int, e: Dictionary) -> bool:
 	return reaps_with(str(a.held_tool(pid)[0])) and reaps_species(str(e.get("species", "")))
 
@@ -80,13 +89,13 @@ static func ripe(a: GameAuthority, e: Dictionary) -> bool:
 	return not (Gathering.plant_dug(e) and not e.has("left"))
 
 
-## E with a sickle on a cereal stand: reap it and the ripe stands of its
-## kind around it.
+## E with a sickle on a cereal, reed or rush stand: reap it and the ripe
+## stands of its kind around it.
 static func reap_plants(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	var tool := str(a.held_tool(pid)[0])
 	var res := Gathering.gather_plant(a, pid, id, e)
-	if not res.get("ok", false):
-		return res
+	if not res.get("ok", false) or res.get("action", "") == "weed":
+		return res   # E on a weedy growing crop pulls weeds (question 2211)
 	var c := cfg()
 	var species := str(e["species"])
 	var crop := bool(e.get("crop", false))

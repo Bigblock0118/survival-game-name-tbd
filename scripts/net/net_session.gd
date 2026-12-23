@@ -63,6 +63,9 @@ var net_port := DEFAULT_PORT   # the port hosted on or joined
 ## Host: this computer's addresses on its own network (JoinHelp), read once
 ## when hosting starts, for the Co-op panel.
 var lan_addresses := PackedStringArray()
+## Host: the port forward asked of the home router (UPnP; Block, question
+## 2080), when hosting with the switch on.
+var router := RouterPort.new()
 ## Why a link dropped (playtest reports, 2026-12-20): when each side last heard
 ## from the other, the longest frames here, and ENet's round trip and loss,
 ## printed with the drop. Real time on purpose: this is about the connection,
@@ -110,7 +113,9 @@ func roster() -> Array:
 # Starting and stopping
 # --------------------------------------------------------------------------
 
-func host(port := DEFAULT_PORT, host_name := "Host") -> Error:
+## `open_port`: ask the home router to forward the port (RouterPort, on a
+## thread); its answer comes as a status message and in the Co-op panel.
+func host(port := DEFAULT_PORT, host_name := "Host", open_port := false) -> Error:
 	if online():
 		return ERR_ALREADY_IN_USE
 	var peer := ENetMultiplayerPeer.new()
@@ -129,12 +134,25 @@ func host(port := DEFAULT_PORT, host_name := "Host") -> Error:
 	net_port = port
 	lan_addresses = JoinHelp.lan_addresses()
 	_say(JoinHelp.hosting(port, lan_addresses))
+	if open_port:
+		router.start(port)
+		_say(router.text())
 	return OK
 
 
+## An address typed with its port (`81.2.69.160:7777`) joins on that port
+## (Block, question 2082); an empty one asks for the host's address.
 func join(address: String, port := DEFAULT_PORT, p_name := "Player") -> Error:
 	if online():
 		return ERR_ALREADY_IN_USE
+	var split := JoinHelp.split_address(address, port)
+	address = str(split[0])
+	port = int(split[1])
+	if address == "":
+		var ask := JoinHelp.failed("", port)
+		_say(ask)
+		left.emit(ask)
+		return ERR_INVALID_PARAMETER
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(address, port)
 	if err != OK:
@@ -198,6 +216,7 @@ func _clear_pause() -> void:
 
 
 func stop() -> void:
+	router.close()
 	if mode == "host":
 		for pid in _peer_pid.values():
 			NetSync.leave_player(authority, pid)
@@ -232,7 +251,13 @@ func _drop(reason: String) -> void:
 # --------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	if router.poll() and mode == "host":
+		_say(router.text())
 	poll(delta)
+
+
+func _exit_tree() -> void:
+	router.finish()   # take the router's forward away before the game closes
 
 
 ## Send what is due. Called every frame (tests call it directly).
@@ -640,7 +665,9 @@ func link_report(peer: int) -> String:
 static func launch() -> Dictionary:
 	if Engine.has_meta("net_launch"):
 		return Engine.get_meta("net_launch")
-	var out := {"mode": "", "address": "127.0.0.1", "port": DEFAULT_PORT, "name": "Player"}
+	# The address starts as the last one joined, not 127.0.0.1, which is
+	# this computer (Block, question 2081).
+	var out := {"mode": "", "address": CoopPrefs.last_address(), "port": DEFAULT_PORT, "name": "Player", "upnp": CoopPrefs.upnp()}
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--host":
 			out["mode"] = "host"

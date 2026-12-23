@@ -1029,6 +1029,22 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("%s: unknown carcass '%s'" % [w, d.get("carcass", "")])
 		if (d.get("active", []) as Array).size() != 2 or (d.get("size", []) as Array).size() != 3:
 			errors.append("%s: needs active [from, to] and size [l, h, w]" % w)
+	# Game and fish stocks (WildStocks, question 2210): each species in one group at most.
+	var stocks: Dictionary = an.get("stocks", {})
+	if float(stocks.get("cell_m", 0.0)) <= 0.0:
+		errors.append("animals.json stocks: cell_m must be above 0")
+	var grouped := {}
+	for g in stocks.get("groups", {}):
+		var gd: Dictionary = stocks["groups"][g]
+		var w := "animals.json stocks %s" % g
+		if float(gd.get("take", 0.0)) <= 0.0 or float(gd.get("recover_days", 0.0)) <= 0.0:
+			errors.append("%s: take and recover_days must be above 0" % w)
+		for sp in gd.get("species", []):
+			if not an.get("species", {}).has(sp):
+				errors.append("%s: unknown species '%s'" % [w, sp])
+			elif grouped.has(sp):
+				errors.append("%s: '%s' is already in group %s" % [w, sp, grouped[sp]])
+			grouped[sp] = g
 	for c in carc:
 		var w := "animals.json carcass %s" % c
 		if not items.has(carc[c].get("spoils_as", "")):
@@ -1111,6 +1127,17 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for it in ((db.get("soil", {}) as Dictionary).get("farming", {}) as Dictionary).get("fertilizers", {}):
 		if not items.has(it):
 			errors.append("soil.json farming fertilizers: unknown item '%s'" % it)
+	# Three soil nutrients (Block, question 2211): every crop feeds on one of them.
+	var nkeys: Array = ((db.get("soil", {}) as Dictionary).get("nutrients", {}) as Dictionary).get("keys", [])
+	if nkeys.size() != 3:
+		errors.append("soil.json nutrients: keys must name three nutrients")
+	for sp in (db.get("plants", {}) as Dictionary).get("species", {}):
+		var crop: Dictionary = db["plants"]["species"][sp].get("crop", {})
+		if not crop.is_empty() and not nkeys.has(str(crop.get("feeds", ""))):
+			errors.append("plants.json %s crop: feeds must be one of %s" % [sp, str(nkeys)])
+		for nk in crop.get("fixes", {}):
+			if not nkeys.has(str(nk)):
+				errors.append("plants.json %s crop: fixes names an unknown nutrient '%s'" % [sp, nk])
 	for tk in an.get("traps", {}):
 		for sp in an["traps"][tk].get("live_young", []):
 			if not hb.get("young", {}).has(sp):

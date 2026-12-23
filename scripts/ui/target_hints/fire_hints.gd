@@ -6,13 +6,17 @@ extends RefCounted
 
 static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var tool := c.tool
-	var fl := Fires.describe(e)
+	var fan := Fires.fan_mult(c.authority, e) if str(e.get("stage", "")) in ["kindling", "fuel"] else 1.0
+	var fl := Fires.describe(e, fan)
 	b.title = "Fire: " + fl[0].trim_suffix(".")
 	var smg := Smudge.describe(e, c.clock.hours)
 	if smg != "":
 		fl.append(smg)
 	b.info = "  ".join(fl.slice(1))
-	if Fires.can_clear(tool):
+	if Fires.can_clear(tool) and str(e.get("stage", "")) == "embers":
+		var br := Fires.bank_refusal(e)   # question 2301: rake the ash over the embers
+		b.acts.append(["Hold LMB", "Bank the embers under the ash (keep about %s)" % Fires.game_time(float(Fires.cfg()["bank"]["hours"])) if br == "" else br.trim_suffix("."), br == ""])
+	elif Fires.can_clear(tool):
 		var cr := Fires.clear_refusal(e)
 		if cr != "":
 			b.acts.append(["Hold LMB", "Clear the ash: " + cr.trim_suffix("."), false])
@@ -49,6 +53,9 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		var hx: Dictionary = FireHardening.list(e)[FireHardening.list(e).size() - 1]
 		b.acts.append(["E", {"hardened": "Take the hardened stick off", "charred": "Take the charring stick off"}.get(
 			FireHardening.state_of(float(hx["h"])), "Take the stick off (not done yet)"), true])
+	elif Boiling.boiled_count(e) > 0 and Stews.is_stew(e["pot"]["food"][0]):
+		var bw := Stews.bowl_refusal(c.authority, c.pid, e["pot"]["food"])   # question 2004
+		b.acts.append(["E", "Ladle the stew into your bowls" if bw == "" else "Ladle the stew: carry a bowl for each portion", bw == ""])
 	elif Boiling.boiled_count(e) > 0:
 		b.acts.append(["E", "Take the boiled food out of the pot", true])
 	elif Boiling.has_pot(e) and (e["pot"]["food"] as Array).is_empty():
@@ -94,11 +101,12 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 		return ["RMB", "Put the %s on to cook" % name, true]
 	if Fires.is_tinder(item):
 		return ["RMB", "Lay the tinder", true]
+	var more := " (Shift: the whole stack)" if int(st.get("count", 1)) > 1 else ""   # question 2303
 	match Fires.piece_kind(item):
 		"kindling":
-			return ["RMB", "Add the %s as kindling" % name, true]
+			return ["RMB", "Add the %s as kindling%s" % [name, more], true]
 		"fuel":
-			return ["RMB", "Add the %s as fuel" % name, true]
+			return ["RMB", "Add the %s as fuel%s" % [name, more], true]
 	return ["RMB", "The %s won't help the fire" % name, false]
 
 

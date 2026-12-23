@@ -46,6 +46,12 @@ const float TURN_CODE = 3906250.0;
 // instead: its tops read the diagonal drawings, `worn_diag_shift` layers on from
 // each wear's layer, mirrored for north-east (question 1404).
 uniform vec4 worn_diag_shift = vec4(0.0);
+// Half the width (m) of the band a path runs on in across a corner where two
+// of its tops meet only at that corner (question 2060).
+const float BRIDGE_HW = 0.42;
+// How far (m, from the corner along its diagonal) a path cuts across the
+// inside corner of a bend or a staircase (question 2061).
+const float BEND_CUT = 0.55;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -100,25 +106,94 @@ vec3 layer_sample(int k, vec2 uv, vec2 gx, vec2 gy, vec3 turn) {
 	return textureGrad(blocks, vec3(u, lay), dx, dy).rgb;
 }
 
+// The next base-5 digit of an edge code (a wear 0..4), taken off `c`.
+float code_digit(inout float c) {
+	float q = floor(c / 5.0 + 0.01);
+	float d = c - q * 5.0;
+	c = q;
+	return floor(d + 0.5);
+}
+
+// 1.0 in the slot of wear w (1 grass, 2 trodden, 3 trail, 4 packed), else 0.
+vec4 wear_pick(float w) {
+	return vec4(abs(w - 1.0) < 0.5 ? 1.0 : 0.0, abs(w - 2.0) < 0.5 ? 1.0 : 0.0,
+		abs(w - 3.0) < 0.5 ? 1.0 : 0.0, abs(w - 4.0) < 0.5 ? 1.0 : 0.0);
+}
+
+// A corner joint (question 2060): where two tops of a path meet only at a
+// corner, the path runs on across it in a band BRIDGE_HW either side of the
+// line between them, so a path one block wide along a diagonal reads as one
+// band, not patches touching at points; and where a path bends round a
+// corner (the inside corner of an L-bend or a staircase, the top across the
+// corner the path too), it cuts across that corner by BEND_CUT (question
+// 2061). At corner `cn` (0 or 1 in x and z) of a top of wear `o`, with its
+// two sides there worn `a` and `b` and the top across the corner `cv`:
+// - a less worn top whose two sides are the path lets the band or the cut in
+//   over its corner (`own_d` its distance into it, `band` the path's);
+// - a path top beside such a corner keeps the less worn ground out of the
+//   band or the cut: across the corner (`dc`) or on a side (`d1`, `d2`).
+// Both sides of an edge work out the same. Selects only, as in fragment()
+// (question 2070).
+void corner_joint(vec2 f, vec2 cn, float o, float a, float b, float cv,
+		inout float d1, inout float d2, inout float dc, inout float own_d, inout vec4 band) {
+	vec2 d = (cn * 2.0 - 1.0) * 0.70710678;
+	bool path_sides = abs(a - b) < 0.5 && a > 1.5 && a > o + 0.5;
+	bool bridge = path_sides && abs(cv - o) < 0.5;
+	bool notch = path_sides && abs(cv - a) < 0.5;
+	bool worn = o > 1.5;
+	bool keep_out = worn && abs(cv - o) < 0.5 && abs(a - b) < 0.5 && a > 0.5 && a < o - 0.5;
+	bool cut_a = worn && abs(cv - o) < 0.5 && abs(b - o) < 0.5 && a > 0.5 && a < o - 0.5;
+	bool cut_b = worn && abs(cv - o) < 0.5 && abs(a - o) < 0.5 && b > 0.5 && b < o - 0.5;
+	bool cut_c = worn && abs(a - o) < 0.5 && abs(b - o) < 0.5 && cv > 0.5 && cv < o - 0.5;
+	float perp = dot(cn - f, d);
+	float inner = (bridge ? BRIDGE_HW : BEND_CUT) - perp;
+	bool lets_in = bridge || notch;
+	own_d = lets_in ? max(own_d, inner) : own_d;
+	band = lets_in ? min(band, mix(vec4(9.0), vec4(max(0.0, -inner)), wear_pick(a))) : band;
+	dc = bridge ? max(dc, perp + BRIDGE_HW) : (cut_c ? max(dc, perp + BEND_CUT) : dc);
+	float pa = dot(f - cn, vec2(d.x, -d.y));
+	float pb = dot(f - cn, vec2(-d.x, d.y));
+	d1 = keep_out ? max(d1, BRIDGE_HW - pa) : (cut_a ? max(d1, BEND_CUT - pa) : d1);
+	d2 = keep_out ? max(d2, BRIDGE_HW - pb) : (cut_b ? max(d2, BEND_CUT - pb) : d2);
+}
+
 vec3 path_edge(vec3 own, vec2 uv, vec2 gx, vec2 gy, float code, vec3 turn) {
 	float c = code - 1.0;
-	float q = floor(c / 5.0 + 0.01);
-	float own_lv = c - q * 5.0;
-	c = q;
+	float own_lv = code_digit(c);
+	// The eight neighbours: +x, -x, +z, -z, +x+z, -x+z, +x-z, -x-z.
+	float l0 = code_digit(c);
+	float l1 = code_digit(c);
+	float l2 = code_digit(c);
+	float l3 = code_digit(c);
+	float l4 = code_digit(c);
+	float l5 = code_digit(c);
+	float l6 = code_digit(c);
+	float l7 = code_digit(c);
 	vec2 f = fract(world_pos.xz);
 	vec2 g = 1.0 - f;
-	float dist[8] = float[8](g.x, f.x, g.y, f.y, length(g), length(vec2(f.x, g.y)), length(vec2(g.x, f.y)), length(f));
-	vec4 dl = vec4(9.0);
-	dl[int(own_lv + 0.5) - 1] = 0.0;
-	for (int i = 0; i < 8; i++) {
-		q = floor(c / 5.0 + 0.01);
-		float lv = c - q * 5.0;
-		c = q;
-		if (lv > 0.5) {
-			int k = int(lv + 0.5) - 1;
-			dl[k] = min(dl[k], dist[i]);
-		}
-	}
+	float d0 = g.x;
+	float d1 = f.x;
+	float d2 = g.y;
+	float d3 = f.y;
+	float d4 = length(g);
+	float d5 = length(vec2(f.x, g.y));
+	float d6 = length(vec2(g.x, f.y));
+	float d7 = length(f);
+	float own_d = 0.0;
+	vec4 band = vec4(9.0);
+	corner_joint(f, vec2(1.0, 1.0), own_lv, l0, l2, l4, d0, d2, d4, own_d, band);
+	corner_joint(f, vec2(0.0, 1.0), own_lv, l1, l2, l5, d1, d2, d5, own_d, band);
+	corner_joint(f, vec2(1.0, 0.0), own_lv, l0, l3, l6, d0, d3, d6, own_d, band);
+	corner_joint(f, vec2(0.0, 0.0), own_lv, l1, l3, l7, d1, d3, d7, own_d, band);
+	vec4 dl = min(band, mix(vec4(9.0), vec4(own_d), wear_pick(own_lv)));
+	dl = min(dl, mix(vec4(9.0), vec4(d0), wear_pick(l0)));
+	dl = min(dl, mix(vec4(9.0), vec4(d1), wear_pick(l1)));
+	dl = min(dl, mix(vec4(9.0), vec4(d2), wear_pick(l2)));
+	dl = min(dl, mix(vec4(9.0), vec4(d3), wear_pick(l3)));
+	dl = min(dl, mix(vec4(9.0), vec4(d4), wear_pick(l4)));
+	dl = min(dl, mix(vec4(9.0), vec4(d5), wear_pick(l5)));
+	dl = min(dl, mix(vec4(9.0), vec4(d6), wear_pick(l6)));
+	dl = min(dl, mix(vec4(9.0), vec4(d7), wear_pick(l7)));
 	float nz = edge_noise(world_pos.xz) * 2.0 - 1.0;
 	vec4 score = dl - EDGE_FRAY * nz * vec4(1.0, 2.0, 3.0, 4.0);
 	int best = 0;
@@ -159,17 +234,19 @@ void fragment() {
 	bool turned = top && voff >= TURN_CODE && !diag;
 	float edge_code = mirror ? voff - TURN_CODE * 3.0 : (diag ? voff - TURN_CODE * 2.0 : (turned ? voff - TURN_CODE : voff));
 	vec3 turn = vec3(turned ? 1.0 : 0.0, diag ? 1.0 : 0.0, mirror ? 1.0 : 0.0);
-	vec2 flip = vec2(1.0, mirror ? -1.0 : 1.0);
+	// The own wear (the code's last base-5 digit, 1 grass .. 4 packed). Grass
+	// carries a diagonal only for a band of path across its corner (question
+	// 2060) and keeps its own texture as drawn.
+	float own_c = edge_code - 1.0;
+	float own_wear = own_c - floor(own_c / 5.0 + 0.01) * 5.0;
+	vec2 flip = vec2(1.0, (mirror && own_wear > 1.5) ? -1.0 : 1.0);
 	vec2 tuv = turned ? vec2(uv.y, -uv.x) : uv * flip;
 	// Gradients taken outside the branch: a 2x2 pixel block can straddle faces.
 	vec2 uv_dx = dFdx(uv);
 	vec2 uv_dy = dFdy(uv);
 	vec2 tuv_dx = turned ? vec2(uv_dx.y, -uv_dx.x) : uv_dx * flip;
 	vec2 tuv_dy = turned ? vec2(uv_dy.y, -uv_dy.x) : uv_dy * flip;
-	// The own wear's diagonal layer: the shift of the wear this top is (the
-	// code's last base-5 digit, 2 trodden, 3 trail, 4 packed).
-	float own_c = edge_code - 1.0;
-	float own_wear = own_c - floor(own_c / 5.0 + 0.01) * 5.0;
+	// The own wear's diagonal layer: the shift of the wear this top is.
 	float own_shift = own_wear > 3.5 ? worn_diag_shift.w : (own_wear > 2.5 ? worn_diag_shift.z : (own_wear > 1.5 ? worn_diag_shift.y : 0.0));
 	vec3 tex = textureGrad(blocks, vec3(tuv, layer + (diag ? own_shift : 0.0)), tuv_dx, tuv_dy).rgb;
 	if (n.y > 0.5 && voff >= 1.0) {

@@ -79,6 +79,10 @@ static func _fire_rest(ev: EntityViews, e: Dictionary, root: Node3D, _sm: Materi
 		radii.append(0.012 if iid in ["kindling", "stick", "wood_scraps"] else 0.024)
 	if stage in ["kindling", "fuel"] and radii.size() < 3:
 		radii.append_array([0.014, 0.014, 0.014])
+	var loaded := Fires.fuel_band(e) == 2   # well loaded: a teepee of charred wood on it (question 2302)
+	if loaded:
+		while radii.size() < 6:
+			radii.append(0.024)
 	radii.sort()   # alternate thin and thick round the circle so the teepee stays even
 	var mixed: Array[float] = []
 	while not radii.is_empty():
@@ -86,7 +90,7 @@ static func _fire_rest(ev: EntityViews, e: Dictionary, root: Node3D, _sm: Materi
 		if not radii.is_empty():
 			mixed.append(radii.pop_back())
 	radii = mixed
-	var n := mini(radii.size(), 9) if bool(look["sticks"]) or not packed else 0
+	var n := mini(radii.size(), 9) if bool(look["sticks"]) or not packed or loaded else 0
 	if n > 0:
 		var charred := stage in ["kindling", "fuel", "embers"]
 		var lay_key := "fire.lay.%s.%s" % [stage if stage == "embers" else ("char" if charred else "wood"), str(radii.slice(0, n))]
@@ -285,7 +289,12 @@ static func _fire_rest_pots(ev: EntityViews, e: Dictionary, root: Node3D) -> voi
 static func _fire_rest_burning(ev: EntityViews, e: Dictionary, root: Node3D, stage: String, packed: bool) -> void:
 	if not stage in Fires.BURNING and stage != "embers":
 		return
+	if Fires.banked(e):   # banked under ash: no glow or smoke, a glimmer of light (question 2301)
+		_fire_light(ev, e, root, stage)
+		return
 	var big := {"tinder": 0.35, "kindling": 0.6, "fuel": 1.0, "embers": 0.0}.get(stage, 0.0) as float
+	if Fires.fuel_band(e) == 0:   # nearly burned out: lower flames (question 2302)
+		big *= float(Fires.cfg()["fuel_look"]["low_flame"])
 	var seed := float(int(e["id"]) % 97)
 	var fx := packed and FireModels.has_fx()
 	# Glowing coals under the flames (the whole fire once it is down to embers);
@@ -407,7 +416,7 @@ static func _fire_light(ev: EntityViews, e: Dictionary, root: Node3D, stage: Str
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.62, 0.3)
 	light.omni_range = Fires.light_m(e)
-	light.light_energy = 0.6 if stage == "embers" else 1.6
+	light.light_energy = 0.25 if Fires.banked(e) else (0.6 if stage == "embers" else (1.0 if Fires.fuel_band(e) == 0 else 1.6))
 	light.shadow_enabled = ev.light_shadows
 	light.shadow_blur = 2.0
 	light.add_to_group(EntityViews.FIRELIGHT_GROUP)

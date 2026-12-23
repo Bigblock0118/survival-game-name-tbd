@@ -111,6 +111,11 @@ static func _layer(tex: PackedInt32Array, m: int, d: int, h: int) -> float:
 ## reads the diagonal layers (`worn_diag_shift`), mirrored for north-east.
 const TURN_CODE := 3906250.0   # 2 * 5^9: above every base-5 code of nine digits (the shader's TURN_CODE)
 const TURN_MIN_WEAR := 2
+const POW5 := [1, 5, 25, 125, 625, 3125, 15625, 78125, 390625, 1953125]
+## The four chunks beside a chunk's vertical edges (x, z): the snapshot carries
+## the one column of each that touches it (`VoxelWorld.snapshot_for_mesh`,
+## "nedge"), so a top at a chunk's corner sees its diagonal neighbour.
+const DIAG_XZ := [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
 
 
 static func _edge_code(pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array, halfp: PackedByteArray,
@@ -153,9 +158,33 @@ static func _edge_code(pad: PackedInt32Array, coff: PackedInt32Array, cells: Pac
 			mode = 3.0
 		elif along_z > along_x:
 			mode = 1.0
+	if mode == 0.0 and differs:
+		mode = _band_mode(code, wm)
 	if not differs and mode == 0.0:
 		return 0.0
 	return 1.0 + float(code) + TURN_CODE * mode
+
+
+## The diagonal a path's band runs along across this top's corner, or 0: when
+## its two sides at a corner are worn alike and more than it, and the top
+## across the corner is its own ground, the shader lays the path on across
+## that corner (Block, question 2060), and the band reads the diagonal drawing
+## that runs along it (2 south-east, 3 north-east; grass keeps its own texture
+## as drawn). `code` holds the own wear and the eight neighbours' as base-5
+## digits (`_edge_code`).
+static func _band_mode(code: int, wm: int) -> float:
+	for ci in 4:
+		var s1 := 0 if ci == 0 or ci == 2 else 1
+		var s2 := 2 if ci < 2 else 3
+		var k := _digit(code, s1)
+		if k > wm and k >= TURN_MIN_WEAR and _digit(code, s2) == k and _digit(code, 4 + ci) == wm:
+			return 3.0 if ci == 0 or ci == 3 else 2.0
+	return 0.0
+
+
+## Neighbour i's wear in an edge code (0 where it isn't ground with a wear).
+static func _digit(code: int, i: int) -> int:
+	return (code / POW5[i + 1]) % 5
 
 
 ## The ground material whose top is beside a top at column q's height, or -1:
@@ -934,6 +963,31 @@ static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array
 					if m == SUBDIV:
 						coff[ix.y] = cells.size()
 						_add_cells(cells, micro[ix.x], nlut)
+	# The diagonal chunks' columns at this chunk's vertical edges (block states).
+	var ne: Array = snap.get("nedge", [])
+	for e in ne.size():
+		if ne[e] == null:
+			continue
+		var st: PackedInt32Array = ne[e][0]
+		var ec: Dictionary = ne[e][1]
+		var dg: Vector2i = DIAG_XZ[e]
+		var col := (17 if dg.x > 0 else 0) + (17 if dg.y > 0 else 0) * P
+		for ly in 16:
+			var dst := col + (ly + 1) * P2
+			var m: int = st[ly]
+			if m == SUBDIV:
+				if ec.has(ly):
+					pad[dst] = SUBDIV
+					coff[dst] = cells.size()
+					cells.append_array(ec[ly])
+				continue
+			if has_half and hb[m] != 0:
+				pad[dst] = SUBDIV
+				coff[dst] = cells.size()
+				halfp[dst] = 1
+				_add_half(cells, hb[m], ht[m])
+				continue
+			pad[dst] = m
 
 
 static func build(snap: Dictionary) -> Dictionary:
