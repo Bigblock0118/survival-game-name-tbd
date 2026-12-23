@@ -5,6 +5,7 @@ extends RefCounted
 ## keep it; first draft, questions 2050 to 2059). Static helpers, called from
 ## the authority's curing pass, the boiling loops and request_place.
 ##
+## Broth uses the same temperature-dependent keeping pass (Block, Q450).
 ## A liquid with a "dairy" block in data/survival.json hydration "liquids"
 ## ages in the stack's "dairy_h": game hours counted at the spoilage
 ## reference temperature (Spoilage.temp_mult, so warmth speeds it and cold
@@ -32,7 +33,7 @@ static func def_of(kind: String) -> Dictionary:
 	return (Liquids.defs().get(kind, {}) as Dictionary).get("dairy", {})
 
 
-## Does this container hold a liquid that ages (milk and what it becomes)?
+## Does this container hold a liquid that ages (milk, whey or broth)?
 static func ages(st: Dictionary) -> bool:
 	var k := Liquids.kind(st)
 	return k != "" and float(def_of(k).get("turns_h", 0.0)) > 0.0
@@ -72,17 +73,25 @@ static func _turn(st: Dictionary, into: String) -> void:
 
 
 ## Step `stacks` by `hours` ending at `now_h`, feeling `air_c.call(t)` °C.
-## Returns true when any turned.
+## Returns true when any liquid turned or its visible keeping tag changed.
 static func _step(stacks: Array, hours: float, now_h: float, air_c: Callable) -> bool:
 	var slices := maxi(1, ceili(hours / Spoilage.STEP_H))
 	var dt := hours / slices
 	var turned := false
+	var tags := []
+	for st in stacks:
+		tags.append(tag(st))
 	for i in slices:
 		var m := Spoilage.temp_mult(float(air_c.call(now_h - hours + (i + 0.5) * dt)))
 		for st in stacks:
 			if advance(st, dt, m):
 				turned = true
-	return turned
+	if turned:
+		return true
+	for i in stacks.size():
+		if tag(stacks[i]) != tags[i]:
+			return true
+	return false
 
 
 ## Milk, soured milk and whey in carried containers, set-down vessels, pots
@@ -104,12 +113,18 @@ static func step_all(a: GameAuthority, hours: float) -> void:
 		var kinds := _kinds(held)
 		if _step(held, hours, now, func(t: float) -> float: return Survival.air_c(t, lat, cool) + warm):
 			a.inventory_changed.emit(pid)
-			a.feedback.emit(pid, _turned_text(kinds, held))
+			var line := _turned_text(kinds, held)
+			if line != "":
+				a.feedback.emit(pid, line)
 	for v in a.entities.typed("vessel"):
-		if ages(v["stack"]) and _step_at(a, [v["stack"]], v["pos"], hours, now):
+		if Liquids.kind(v["stack"]) == FoodLiquids.BROTH and HotStones.boiling(v):
+			continue   # already boiling; do not age the broth
+		if ages(v["stack"]) and step_at(a, [v["stack"]], v["pos"], hours, now):
 			a.entities.changed(int(v["id"]))
 	for f in a.entities.typed("fire"):
-		if f.has("pot") and ages(f["pot"]["stack"]) and _step_at(a, [f["pot"]["stack"]], f["pos"], hours, now):
+		if f.has("pot") and Liquids.kind(f["pot"]["stack"]) == FoodLiquids.BROTH and Boiling.boiling(f) and str(f["stage"]) in Fires.WORKING:
+			continue   # still at the boil
+		if f.has("pot") and ages(f["pot"]["stack"]) and step_at(a, [f["pot"]["stack"]], f["pos"], hours, now):
 			a.entities.changed(int(f["id"]))
 	for e in a.entities.typed("storage"):
 		var inside := []
@@ -124,7 +139,7 @@ static func step_all(a: GameAuthority, hours: float) -> void:
 
 
 ## A set-down container at `pos`: the air there plus any fire's warmth.
-static func _step_at(a: GameAuthority, stacks: Array, pos: Vector3, hours: float, now: float) -> bool:
+static func step_at(a: GameAuthority, stacks: Array, pos: Vector3, hours: float, now: float) -> bool:
 	var lat := Climate.latitude_at(a.world, pos)
 	var cool := Climate.cool_at(a.world, pos)
 	var warm := Fires.warmth_near(a.entities, pos)
@@ -149,13 +164,15 @@ static func _turned_text(before: Array, stacks: Array) -> String:
 	return ""
 
 
-## A short note for a container's line: how the milk is keeping.
+## A short note for a container's line: how its contents are keeping.
 static func tag(st: Dictionary) -> String:
 	if not ages(st):
 		return ""
 	var s := share(st)
 	if Liquids.kind(st) == "milk":
 		return " (fresh)" if s < 0.5 else " (turning sour)"
+	if Liquids.kind(st) == FoodLiquids.BROTH:
+		return " (fresh)" if s < 0.75 else " (turning sour: boil again soon)"
 	if s >= 0.75:
 		return " (going off)"
 	return ""

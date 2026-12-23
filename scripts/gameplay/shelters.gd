@@ -134,7 +134,7 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 	var too_big := false
 	var ins_sum := 0.0
 	var ins_n := 0
-	var washed := 0   # limewashed walls and roof (LimeWash)
+	var washed := 0.0   # limewashed wall and roof surface (LimeWash)
 	var pieces := {"doors": {}, "shutters": {}, "chimneys": {}}
 	var qi := 0
 	while qi < queue.size():
@@ -152,8 +152,7 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 				if d != Vector3i.DOWN:   # the floor doesn't count as wall or roof
 					ins_sum += wall_insulation(world, n, d, thick)
 					ins_n += 1
-					if LimeWash.is_washed(world.get_block(n.x, n.y, n.z)):
-						washed += 1
+					washed += LimeWash.face_share(world, n, d)
 				_note_piece(world, n, pieces)
 				continue
 			if not _roofed(world, n, ceil_m):

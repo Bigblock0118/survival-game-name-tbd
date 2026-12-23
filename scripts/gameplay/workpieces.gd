@@ -39,20 +39,11 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	var st = Inventory.get_slot(inv, addr)
 	if st == null:
 		return a._fail(pid, "Nothing selected.")
-	var why := Crafting.refuse_lay(st)
+	var spot := surface_at(a, target)
+	var why := lay_refusal(a, pid, st, spot)
 	if why != "":
 		return a._fail(pid, why)
-	var spot := surface_at(a, target)
-	if spot.has("error"):
-		return a._fail(pid, spot["error"])
-	if Looms.loom_only(str(st["item"])) and str(spot["surface"]) != Looms.SURFACE:
-		return a._fail(pid, "Spun thread is woven on a loom: right-click it onto a warp-weighted loom.")
 	var pos: Vector3 = spot["pos"]
-	if not a._in_reach(pid, pos):
-		return a._fail(pid, "Too far away.")
-	for e in a.entities.of_type("workpiece"):
-		if (e["pos"] as Vector3).distance_to(pos) < MIN_GAP:
-			return a._fail(pid, "There's already a workpiece there.")
 	# From a bundle of sticks, the one best for carving is laid (Bundles).
 	var best := Bundles.best_for_crafting(st)
 	if best != "":
@@ -83,6 +74,24 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 		choose(a, pid, id, choices[0])
 	a.feedback.emit(pid, next_step_text(piece["item"], spot.get("where", "down"), choices))
 	return {"ok": true, "action": "workpiece", "id": id, "position": pos, "surface": spot["surface"]}
+
+
+## The same read-only refusal used by the action and the crosshair hint.
+static func lay_refusal(a: GameAuthority, pid: int, st: Dictionary, spot: Dictionary) -> String:
+	var why := Crafting.refuse_lay(st)
+	if why != "":
+		return why
+	if spot.has("error"):
+		return str(spot["error"])
+	if Looms.loom_only(str(st["item"])) and str(spot["surface"]) != Looms.SURFACE:
+		return "Spun thread is woven on a loom: right-click it onto a warp-weighted loom."
+	var pos: Vector3 = spot["pos"]
+	if not a._in_reach(pid, pos):
+		return "Too far away."
+	for e in a.entities.within_xz(pos, MIN_GAP, ["workpiece"]):
+		if (e["pos"] as Vector3).distance_to(pos) < MIN_GAP:
+			return "There's already a workpiece there."
+	return ""
 
 
 ## The message after laying stock down: what it is on ("on the stump") and

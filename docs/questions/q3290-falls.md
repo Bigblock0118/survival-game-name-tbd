@@ -23,3 +23,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Driving game over a cliff was a real Stone Age hunt, and would sit beside the drive fences (`docs/design/herding.md`).
       Options: (a) yes, with the same table by height, and herds can be driven over an edge; (b) yes, but only an animal knocked off an edge; (c) no (as built).
       Recommended: (a) as its own step after the first draft has been played.
+      **Answered by Block (2026-12-23, on a card): (a), animals take fall damage by the same table, and herds can be driven over an edge, as its own step after the first draft has been played.** Not built yet.
