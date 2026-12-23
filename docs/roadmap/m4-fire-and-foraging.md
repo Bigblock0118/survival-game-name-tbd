@@ -375,6 +375,7 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
     Past 128 m the distant tufts keep the quarter share they thin to there; the reach also stays 16 m inside the view distance, so 256 m needs a view of 272 m or more (High's 300 m).
     Measured headless at three spots on High: 256 m sends 26% more grass triangles and 47% more grass draw calls than 92 m (about 90 more), and the grass step walking took 2.0 ms a frame instead of 1.3 on a 4-core CI machine.
     Open: questions 1633 and 1634 (thinning past 128 m, and an F10 run at 256 m on a fast card).
+    Grass distance is a slider (asked for by Kyle, 2026-12-23): Off, then 24 to 256 m in 2 m steps, applied when the player presses Apply or leaves the menu, so dragging it doesn't lag the game.
   - **By light and water (answered by Block, 2026-12-17, question 24):** grass grows thinner under tree crowns (the share x0.3 within 3.5 m of a generated tree, fading out) and thicker on open damp ground (up to +0.2 near water).
     **First draft built** on `claude/answers-grass` (`TallGrass.site_density`, `canopy`; `shade` and `damp` in `data/plants.json`).
     Shade follows the trees the world was generated with, so felling doesn't change it yet.

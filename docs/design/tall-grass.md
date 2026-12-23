@@ -65,6 +65,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Open: the numbers and whether High should use 128 m (questions 1630 to 1632).
 - Grass distance out to 256 m for fast cards (asked for by Kyle, 2026-12-22: "for higher end cards we should make the grass spawn out farther").
   The Grass distance option gained 160, 192 and 256 m (`MAX_DRAW_M` is 256 m); 92 m stays the default and the High preset's value, and no preset uses the new choices.
+  It is a slider since (Kyle, 2026-12-23: "lets add a slider to the settings for the grass ... make it apply at the end so it does not lag the whole time"): Off, then 24 to 256 m in 2 m steps (`GameSettings` `grass_m`, a "range"; under `GRASS_MIN_M`, 24 m, a value snaps to Off or 24 m in `_fit`), and like every graphics option it takes effect only on Apply or on leaving the menu, so dragging it doesn't make the grass find and drop columns at every step.
   Past `THIN_M.y` (128 m) the distant tufts keep the `THIN_KEEP` share, so each step out adds a ring of tufts at a quarter of the stands.
   The reach still stays `VIEW_MARGIN_M` inside the view distance (`reach_for`), so 192 m needs a 208 m view and 256 m a 272 m view; on Medium's 160 m view every choice past 128 m gives 144 m.
   Measured headless at three spots on High (distant and detail-level MultiMeshes shown, their sent tufts times triangles, all round the player):
