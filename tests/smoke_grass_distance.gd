@@ -2,7 +2,8 @@ extends RefCounted
 ## Smoke checks for the Grass distance option (Block, question 1274: "make
 ## grass distance a Graphics option (46, 70, 92 m), so a weaker card can pull
 ## it in; 92 m stays the High default"; Kyle added 128 m, 2026-12-21, with
-## the far tufts thinned out by distance): the option and its presets, the
+## the far tufts thinned out by distance, and 160, 192 and 256 m for fast
+## cards, 2026-12-22): the option and its presets, the
 ## reach it gives with a view distance, and a drawn meadow following it. Own
 ## file so parallel branches don't collide in smoke_test.gd; run from there
 ## with `t` = the smoke test.
@@ -23,8 +24,9 @@ static func run(t) -> void:
 
 static func _option(t) -> void:
 	var o := GameSettings.option("graphics", "grass_m")
-	t.check(not o.is_empty() and int(GameSettings.get_value("graphics", "grass_m")) == int(TallGrassView.DRAW_M) and (o[4] as Array) == [0, 24, 46, 70, 92, 128],
-		"Graphics has a Grass distance option: Off, 24, 46, 70, 92 or 128 m, 92 unless changed")
+	t.check(not o.is_empty() and int(GameSettings.get_value("graphics", "grass_m")) == int(TallGrassView.DRAW_M) and String(o[3]) == "range" and (o[4] as Array) == [0, 256, 2]
+		and GameSettings.GRASS_MIN_M == TallGrassView.MIN_REACH_M and float((o[4] as Array)[1]) == TallGrassView.MAX_DRAW_M,
+		"Graphics has a Grass distance slider from Off to 256 m in 2 m steps, 92 unless changed (Kyle, 2026-12-23)")
 	GameSettings.use_preset(2, false)
 	var high := int(GameSettings.get_value("graphics", "grass_m"))
 	GameSettings.use_preset(0, false)
@@ -33,8 +35,17 @@ static func _option(t) -> void:
 	GameSettings.use_preset(2, false)
 	GameSettings.set_value("graphics", "grass_m", 70, false)
 	t.check(int(GameSettings.get_value("graphics", "grass_m")) == 70 and GameSettings.preset_name() == "Custom", "changing the grass distance by hand makes the preset Custom")
-	GameSettings.set_value("graphics", "grass_m", 60, false)
-	t.check(int(GameSettings.get_value("graphics", "grass_m")) == 92, "a distance that isn't offered falls back to 92 m")
+	var fits := []
+	for x in [61, 999, 20, 10, 140]:
+		GameSettings.set_value("graphics", "grass_m", x, false)
+		fits.append(int(GameSettings.get_value("graphics", "grass_m")))
+	t.check(fits == [62, 256, 24, 0, 140], "the slider keeps to 2 m steps up to 256 m, and below 24 m it is Off or 24 m (%s)" % str(fits))
+	GameSettings.reset(false)
+	GameSettings.stage("graphics", "grass_m", 200)
+	var staged := int(GameSettings.shown_value("graphics", "grass_m")) == 200 and int(GameSettings.get_value("graphics", "grass_m")) == 92
+	GameSettings.apply_staged(false)
+	t.check(staged and int(GameSettings.get_value("graphics", "grass_m")) == 200, "moving the slider waits for Apply or leaving the menu before the grass changes (Kyle, 2026-12-23)")
+	GameSettings.reset(false)
 	Units.set_imperial(false, false)
 	GameSettings.set_value("graphics", "grass_m", 46, false)
 	t.check(GameSettings.value_text("graphics", "grass_m") == Units.length(46.0, 0) and OptionsPanel._choice_text(o, 70) == Units.length(70.0, 0),
@@ -47,25 +58,28 @@ static func _option(t) -> void:
 
 static func _reach(t) -> void:
 	var v := TallGrassView
-	t.check(v.reach_for(300.0, 92.0) == 92.0 and v.reach_for(300.0, 70.0) == 70.0 and v.reach_for(300.0, 46.0) == 46.0 and v.reach_for(300.0, 128.0) == 128.0 and v.reach_for(300.0) == v.DRAW_M,
+	t.check(v.reach_for(300.0, 92.0) == 92.0 and v.reach_for(300.0, 70.0) == 70.0 and v.reach_for(300.0, 46.0) == 46.0 and v.reach_for(300.0, 128.0) == 128.0 and v.reach_for(300.0) == v.DRAW_M
+		and v.reach_for(300.0, 192.0) == 192.0 and v.reach_for(300.0, 256.0) == 256.0 and v.MAX_DRAW_M == 256.0,
 		"on a long view the grass reaches the chosen distance")
 	t.check(v.reach_for(96.0, 92.0) == 96.0 - v.VIEW_MARGIN_M and v.reach_for(96.0, 70.0) == 70.0 and v.reach_for(64.0, 70.0) == 64.0 - v.VIEW_MARGIN_M
 		and v.reach_for(30.0, 92.0) == v.MIN_REACH_M and v.reach_for(300.0, 10.0) == v.MIN_REACH_M and v.reach_for(300.0, 500.0) == v.MAX_DRAW_M
-		and v.reach_for(96.0, 128.0) == 96.0 - v.VIEW_MARGIN_M and v.reach_for(160.0, 128.0) == 128.0,
+		and v.reach_for(96.0, 128.0) == 96.0 - v.VIEW_MARGIN_M and v.reach_for(160.0, 128.0) == 128.0
+		and v.reach_for(160.0, 256.0) == 160.0 - v.VIEW_MARGIN_M and v.reach_for(250.0, 256.0) == 250.0 - v.VIEW_MARGIN_M,
 		"a short view distance still holds the grass inside it, and it is never under %d m or over %d m" % [int(v.MIN_REACH_M), int(v.MAX_DRAW_M)])
 	t.check(v.reach_for(96.0, 24.0) == 24.0 and v.reach_for(300.0, 0.0) == 0.0 and v.reach_for(96.0, 0.0) == 0.0,
 		"Low's 24 m is a reach of its own, and Off draws none (question 1611)")
 	t.check(v.fade_band(92.0) == v.FADE_BAND_M and v.fade_band(46.0) == v.FADE_BAND_M and v.fade_band(24.0) < v.FADE_BAND_M and v.fade_band(24.0) > 0.0,
 		"the fade band keeps its width from 46 m up and narrows on 24 m, so the near grass isn't thinned")
 	# Only the distant tufts thin out with distance (Kyle, 2026-12-21), from
-	# THIN_M.x on, down to THIN_KEEP of the stands, the kept ones wider.
+	# THIN_M.x on, down to THIN_KEEP of the stands, the kept ones wider; past
+	# THIN_M.y (128 m) a longer reach keeps that share (Kyle, 2026-12-22).
 	var dist_mat := v._material(true, v.LOD_CUBES.size())
 	var near_mat := v._material(true, 0)
 	var thin: Vector3 = dist_mat.get_shader_parameter("grass_thin")
 	var off = near_mat.get_shader_parameter("grass_thin")
-	t.check(thin == Vector3(v.THIN_M.x, v.THIN_M.y, v.THIN_KEEP) and off == null and v.THIN_M.x > v.LOD_DISTANT_M.y and v.THIN_M.y >= v.MAX_DRAW_M
+	t.check(thin == Vector3(v.THIN_M.x, v.THIN_M.y, v.THIN_KEEP) and off == null and v.THIN_M.x > v.LOD_DISTANT_M.y and v.THIN_M.y <= v.MAX_DRAW_M
 		and v.THIN_KEEP > 0.0 and v.THIN_KEEP < 1.0 and float(dist_mat.get_shader_parameter("grass_widen")) > 0.0,
-		"the distant tufts alone thin out past %d m, to %d%% of the stands at %d m, the kept ones wider" % [int(v.THIN_M.x), int(v.THIN_KEEP * 100.0), int(v.THIN_M.y)])
+		"the distant tufts alone thin out past %d m, to %d%% of the stands at %d m and beyond, the kept ones wider" % [int(v.THIN_M.x), int(v.THIN_KEEP * 100.0), int(v.THIN_M.y)])
 	GameSettings.set_value("graphics", "view_m", 160, false)
 	GameSettings.set_value("graphics", "grass_m", 70, false)
 	t.check(v.wanted_reach() == 70.0, "the view asks for the reach the options give")

@@ -37,6 +37,18 @@ static func is_hauler_item(item_id: String) -> bool:
 	return not haul_cfg(item_id).is_empty()
 
 
+## The log and traces live on the placed entity, not its inventory stack.
+## Both ways of picking a hauler up must leave those in the world.
+static func take_up_refusal(e: Dictionary) -> String:
+	if not is_hauler(e):
+		return ""
+	if int(e.get("hitched", -1)) >= 0:
+		return "Unhitch the hauler before picking it up."
+	if e.has("log"):
+		return "Cut the lashed log loose before picking up the hauler."
+	return ""
+
+
 ## The hauler `pid` is pulling, or {}.
 static func hitched_to(a: GameAuthority, pid: int) -> Dictionary:
 	var id := int(a.players.get(pid, {}).get("hauling", -1))

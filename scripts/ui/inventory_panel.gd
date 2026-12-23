@@ -369,7 +369,7 @@ func refresh() -> void:
 	for addr in _slots:
 		(_slots[addr] as ItemSlot).show_stack(Inventory.get_slot(inv, addr), addr == sel)
 	var w := authority.carry_kg(pid)
-	_load.text = "Load %s   speed x%.2f%s" % [Units.mass(w), authority.speed_factor(pid),
+	_load.text = "Load %s   speed %s%s" % [Units.mass(w), Percent.of(authority.speed_factor(pid)),
 		"" if authority.can_sprint(pid) else "   (too heavy to sprint)"]
 	_show_details()
 	size = get_combined_minimum_size()
@@ -443,9 +443,11 @@ func _on_hover(addr: String) -> void:
 	_show_details()
 
 
-## The details text with nothing hovered. The cell size goes through Units.
+## The details text with nothing hovered: kept short, since it shows every
+## time the inventory opens; stack sizes and wear are in the field guide's
+## carrying page (Block, question 2710).
 static func empty_help() -> String:
-	return "Hover over an item to see its details.\n\nQuality tiers: Poor <25, Crude 25-45, Fair 45-65, Good 65-85, Fine 85+.\n\nFull blocks stack to 16, loose material (%s cells) to 64, tools don't stack. Tools wear with every use; the bar under the slot shows what's left." % Units.length(VoxelDefs.MICRO_SIZE, 1)
+	return "Hover over an item to see its details.\n\nQuality tiers: Poor <25, Crude 25-45, Fair 45-65, Good 65-85, Fine 85+."
 
 
 func _show_details() -> void:
@@ -463,6 +465,7 @@ func _show_details() -> void:
 	var cl := Cords.describe(st)   # how much a cord, twine or rope holds (question 1491)
 	if cl != "":
 		lines.append(cl)
+	lines.append_array(MaterialAdvice.describe(st))   # how its materials rank, what it is good for
 	if Maps.is_map(str(st["item"])):
 		lines.append(Maps.describe(st))
 	elif Hands.two_handed(str(st["item"])):

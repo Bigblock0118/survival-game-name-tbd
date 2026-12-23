@@ -155,8 +155,8 @@ func request_take_up(_pid: int, target: Dictionary) -> Dictionary:
 	return _send("request_take_up", [target])
 
 
-func request_woodpile_take(_pid: int, id: int, index: int, item: String, count: int) -> Dictionary:
-	return _send("request_woodpile_take", [id, index, item, count])
+func request_woodpile_take(_pid: int, id: int, index: int, selection: String, count: int) -> Dictionary:
+	return _send("request_woodpile_take", [id, index, selection, count])
 
 
 func request_place(_pid: int, addr: String, target: Dictionary) -> Dictionary:

@@ -8,6 +8,8 @@ extends RefCounted
 ## level in one click (Beams.plan_level); rafters have their own two-click
 ## run preview (Beams.plan_to). Read only: the player draws
 ## `boxes` and the right-click line shows `text` (ItemHints.rmb_place).
+## `boxes` is one box round the whole space the piece takes, not one per
+## post, rail or panel in it (docs/design/aim-outlines.md).
 
 const OK_COLOR := Color(0.4, 1.0, 0.45, 1.0)
 const NO_COLOR := Color(1.0, 0.3, 0.25, 1.0)
@@ -45,6 +47,7 @@ static func plan(a: GameAuthority, pid: int, st: Variant, target: Dictionary) ->
 		var pb: Vector3i = pt[0]
 		for sb in a.world.piece_boxes(pb.x, pb.y, pb.z, int(pt[1])):
 			boxes.append(AABB(Vector3(pb) + sb.position, sb.size))
+	boxes = merged(boxes)
 	var text := str(p["why"])
 	if p["ok"]:
 		text = "Place the %s%s" % [ItemDefs.item_name(item).to_lower(), _shape_detail(int(p["state"]))]
@@ -61,10 +64,10 @@ static func _roof(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 	if s >= 0 and not bool(p.get("layer", false)):
 		# A slope's boxes are thin steps, hard to see as lines: outline the
 		# space the piece takes instead.
-		var whole := AABB()
+		var parts: Array = []
 		for sb in VoxelDefs.shape_boxes(s):
-			whole = AABB(sb.position, sb.size) if whole.size == Vector3.ZERO else whole.merge(sb)
-		boxes.append(AABB(Vector3(at) + whole.position, whole.size))
+			parts.append(AABB(Vector3(at) + sb.position, sb.size))
+		boxes = merged(parts)
 	elif p.has("block"):
 		boxes.append(AABB(Vector3(at), Vector3.ONE))
 	var nm := ItemDefs.item_name(item).to_lower()
@@ -93,12 +96,24 @@ static func _level_beam(a: GameAuthority, pid: int, item: String, target: Dictio
 	for i in blocks.size():
 		for sb in VoxelDefs.shape_boxes(int(states[i])):
 			boxes.append(AABB(Vector3(blocks[i] as Vector3i) + sb.position, sb.size))
+	boxes = merged(boxes)   # one box along the whole beam
 	var text := str(p["why"])
 	if p["ok"]:
 		text = "Lay a level beam %s long (%d × %s)" % [Units.length(float(blocks.size()), 0), int(p["need"]), ItemDefs.item_name(item).to_lower()]
 	p["block"] = p.get("start", "")
 	p["state"] = blocks.size()
 	return _done("beam", p, boxes, text)
+
+
+## One box round all of `boxes` ([] when there are none): a piece is
+## outlined once, round the space it takes.
+static func merged(boxes: Array) -> Array:
+	if boxes.is_empty():
+		return []
+	var whole: AABB = boxes[0]
+	for b in boxes:
+		whole = whole.merge(b as AABB)
+	return [whole]
 
 
 static func _done(kind: String, p: Dictionary, boxes: Array, text: String) -> Dictionary:

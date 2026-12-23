@@ -357,6 +357,11 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
   - **Darker tall grass (asked for by Block, 2026-12-21):** "tall grass needs to be darker so the color matches the grass block better".
     **Built** on `claude/project-thread-wobyem`: one multiplier on the grass's colour (`tone` in `data/plants.json`, 0.6), near and far.
     **Decided by Block (2026-12-21, question 1385):** 0.6 of the art's brightness, which leaves the grass a touch lighter than the ground (he picked it from previews of 0.75, 0.6 and 0.5, in the project files under `grass-tone/`).
+  - **Every tuft its own shape and green (asked for by Kyle, 2026-12-23):** "the grass on top of the grass blocks need more models, they look all the same".
+    A chunk column drew each of the four clump shapes as one tuft mesh, so every tuft of a shape within 16 m was the same blades turned and sized.
+    **Decided by Kyle (2026-12-23, from previews in the project files under `grass-tufts/`):** look B, each tuft curled, fanned, squashed and bowed its own way in the shader, with its own warmer or cooler green and some paler tips; no new meshes or draw calls.
+    First draft on main (pull request 540); not tried on a real graphics card yet.
+    Drawing two or three different tuft meshes per column as well was offered and not picked, because it costs draw calls.
   - **Grass distance option (decided by Block, 2026-12-21, question 1274):** a Graphics option, 46, 70 or 92 m, so a weaker card can pull the grass in; 92 m stays the High default.
     **Built** on `claude/project-thread-wobyem` (`GameSettings` `grass_m`, `TallGrassView.reach_for`); Low uses 24 m and Medium 92 m since the Low preset trims (Block, question 1611, 2026-12-21; the option gained an Off step).
   - **Grass gives way round low plants (decided by Block, 2026-12-21, question 1150):** grass on the eight blocks around a low plant is drawn shorter and sparser; looks only, it can still be cut.
@@ -370,6 +375,12 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
     Grass distance gained a 128 m choice; 92 m stays the default and what High uses (Block's answer to question 1274 stands).
     Measured headless at six spots: 128 m sends 2% fewer draw calls and 4% more triangles than 92 m did before, and 92 m itself got 8% fewer draw calls.
     Design in `docs/design/tall-grass.md`; open: questions 1630 to 1632 (how strongly to thin, whether High should use 128 m, and Kyle's F10 run on his card).
+  - **Grass distance out to 256 m for fast cards (asked for by Kyle, 2026-12-22: "for higher end cards we should make the grass spawn out farther"; first draft, branch `claude/project-thread-veh9p1`):** the Grass distance option gains 160, 192 and 256 m, as choices a player with a fast card picks; 92 m stays the default and what High uses (Block's answers to questions 1274 and 1631 stand).
+    It followed a friend's F10 runs on an RTX 4070 (Medium and maxed settings, `docs/benchmarks/coodyyy-pc/`), where the grass distance rows were within 2 FPS of each other.
+    Past 128 m the distant tufts keep the quarter share they thin to there; the reach also stays 16 m inside the view distance, so 256 m needs a view of 272 m or more (High's 300 m).
+    Measured headless at three spots on High: 256 m sends 26% more grass triangles and 47% more grass draw calls than 92 m (about 90 more), and the grass step walking took 2.0 ms a frame instead of 1.3 on a 4-core CI machine.
+    Open: questions 1633 and 1634 (thinning past 128 m, and an F10 run at 256 m on a fast card).
+    Grass distance is a slider (asked for by Kyle, 2026-12-23): Off, then 24 to 256 m in 2 m steps, applied when the player presses Apply or leaves the menu, so dragging it doesn't lag the game.
   - **By light and water (answered by Block, 2026-12-17, question 24):** grass grows thinner under tree crowns (the share x0.3 within 3.5 m of a generated tree, fading out) and thicker on open damp ground (up to +0.2 near water).
     **First draft built** on `claude/answers-grass` (`TallGrass.site_density`, `canopy`; `shade` and `damp` in `data/plants.json`).
     Shade follows the trees the world was generated with, so felling doesn't change it yet.
@@ -478,6 +489,8 @@ Block asked for ground that packs down into trails where the player or animals p
   Textures from `tools/ground/trail_textures.py`, previews in `trail-look/` in the project files; open questions 1221 to 1223.
   Block answered on 2026-12-21: edges also fray across half-metre steps (question 1221, built on branch `claude/project-thread-ei7t0d`) and trail tops turn along the path (question 1223, accepting seams at bends).
   The turning is built in the mesher and block shader (`ChunkMesher.TURN_CODE`); the directional art (prints, streaks and blades along east-west, drawn by `tools/ground/trail_textures.py`) was approved by Block on 2026-12-21 from `previews/trail-direction/` and is in.
+  Path sides (asked for by Kyle, 2026-12-22: the side of a path block at a step was plain dark dirt with a hard edge, unlike grass with its fringe; Kyle picked the worn fringe from three options, in-game previews in `path-edges/` in the project files): trail earth's sides show a band of the path's paler earth along the top, a few roots and a sparse strip of dry, flattened grass over the lip, and packed earth's sides a thin pale crust with pebbles pressed in, no grass.
+  Side textures only (`trail_earth_side_*`, `packed_earth_side_*`, drawn by `tools/ground/trail_side_textures.py`), no shader change; trodden grass keeps the grass side.
   Corner joints (decided by Block, 2026-12-22, question 2060, from the diagonal path check): a path one block wide whose tops meet only at a corner (every diagonal stretch of a game trail) drew as patches touching at points, so the path now runs on across such a corner in a band about 0.84 m wide, worked out in the block shader (`BRIDGE_HW`); built on branch `claude/project-thread-ga6uoq`, previews in `diagonal-paths/` in the project files.
   Inside corners of bends and staircases are cut too (decided by Block, 2026-12-22, question 2061 (b); `BEND_CUT` 0.55 m), and the band stays 0.42 m either side (question 2062 (a)).
   The same branch lets a top at a chunk's corner see its diagonal neighbour (the mesh snapshot carries the diagonal chunks' edge columns), which the path edges and the diagonal drawing missed there before.

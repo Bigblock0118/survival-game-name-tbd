@@ -8,6 +8,7 @@ extends RefCounted
 ## [url=PAGE_ID]...[/url].
 
 const RECIPES_CHAPTER := "Recipes"
+const CONTROLS_CHAPTER := "Controls"
 const UNIT_KINDS := ["c", "dc", "m", "cm"]
 ## Pictures that show a mechanic: {img:NAME} in an entry's text draws
 ## res://assets/guide/NAME.png across the page.
@@ -22,44 +23,134 @@ const TOOL_VERBS := {"loosen": "loosens soil", "break": "breaks rock", "scoop": 
 	"cut": "cuts out whole blocks", "chop": "fells trees and cuts logs", "knap": "knaps stone",
 	"carve": "carves wood", "strip": "peels bark", "ignite": "lights fires", "tongs": "lifts a hot crucible to pour it"}
 ## How to use each tool action, for the HUD's held-item line.
-const HUD_HOW := {"loosen": "hold LMB on soil to loosen it", "break": "hold LMB on rock to break it",
-	"scoop": "hold LMB on loose ground to scoop it up", "cut": "hold LMB to cut out a whole block",
-	"chop": "hold LMB on a tree or log", "knap": "knaps stone on the craft grid",
-	"carve": "carves wood on the craft grid", "strip": "hold LMB on a birch to peel its bark",
-	"ignite": "hold LMB on laid tinder to drill an ember"}
+const HUD_HOW := {"loosen": "hold left click on soil to loosen it", "break": "hold left click on rock to break it",
+	"scoop": "hold left click on loose ground to scoop it up", "cut": "hold left click to cut out a whole block",
+	"chop": "hold left click on a tree or log", "knap": "knaps stone on the craft grid",
+	"carve": "carves wood on the craft grid", "strip": "hold left click on a birch to peel its bark",
+	"ignite": "hold left click on laid tinder to drill an ember"}
 const KIND_NAMES := {"knap": "Knapping (hammerstone)", "carve": "Carving (flake or hand axe)", "": "Hand work and assembly"}
 
 
-## [{"title", "pages": [page ids]}] in reading order.
+## [{"title", "pages": [page ids]}] in reading order; the generated chapters
+## also carry "folders": [{"title", "pages"}]. Built once per loaded game data
+## and kept in Engine metadata (sorting 900 pages on every call would be slow).
 static func chapters() -> Array:
+	return _layout()["chapters"]
+
+
+static func _layout() -> Dictionary:
+	var meta := "guide_layout"
+	var db := GameData._db()
+	if Engine.has_meta(meta):
+		var cached: Dictionary = Engine.get_meta(meta)
+		if is_same(cached["db"], db):
+			return cached
+	var chs := _build_chapters()
+	var where := {}
+	var order: Array[String] = []
+	for ch in chs:
+		for p in ch["pages"]:
+			where[p] = ch["title"]
+			order.append(p)
+	var lay := {"db": db, "chapters": chs, "where": where, "order": order}
+	Engine.set_meta(meta, lay)
+	return lay
+
+
+static func _build_chapters() -> Array:
 	var out := []
 	for ch in GameData.guide_chapters():
 		var pages: Array[String] = []
 		for en in ch.get("entries", []):
 			pages.append("entry:" + str(en["id"]))
 		out.append({"title": ch["title"], "pages": pages})
-	var rp: Array[String] = []
+	# The controls (question 3006, Block 2026-12-23): F1's help pages, so search
+	# finds keys too; F1 itself stays.
+	var cp: Array[String] = []
+	for i in HUD.help_pages().size():
+		cp.append("controls:%d" % i)
+	out.append({"title": CONTROLS_CHAPTER, "pages": cp})
+	# The generated chapters come in folders (question 3005, Block 2026-12-23):
+	# recipes by how they're made, items by category, each folder A to Z.
+	var rfolders := {}
 	for rid in GameData.recipes():
-		rp.append("recipe:" + rid)
-	out.append({"title": RECIPES_CHAPTER, "pages": rp})
-	var ip: Array[String] = []
+		var f := recipe_folder(rid)
+		(rfolders.get_or_add(f, []) as Array).append("recipe:" + rid)
+	var rnames: Array = rfolders.keys()
+	rnames.sort_custom(func(a, b): return _folder_rank(a) < _folder_rank(b) or (_folder_rank(a) == _folder_rank(b) and a < b))
+	out.append(_foldered(RECIPES_CHAPTER, rnames, rfolders))
+	var ifolders := {}
+	var inames := []
 	for cat in CATEGORY_ORDER:
+		var pages := []
 		for iid in GameData.items():
 			if GameData.item(iid).get("category", "") == cat:
-				ip.append("item:" + iid)
-	out.append({"title": ITEMS_CHAPTER, "pages": ip})
+				pages.append("item:" + iid)
+		if not pages.is_empty():
+			var name := str(CATEGORY_FOLDERS.get(cat, cat))
+			ifolders[name] = pages
+			inames.append(name)
+	out.append(_foldered(ITEMS_CHAPTER, inames, ifolders))
 	return out
+
+
+## Folder names for the item categories, in CATEGORY_ORDER.
+const CATEGORY_FOLDERS := {"material": "Raw materials", "part": "Parts", "tool": "Tools", "ammo": "Ammunition", "container": "Containers",
+	"clothing": "Clothing", "food": "Food", "waste": "Waste", "bulk": "Loose materials", "block": "Blocks"}
+## Recipe folders by how they're made: these first, in this order, then
+## "Hand work: ..." by what is made, then repairs.
+const METHOD_FOLDERS := ["Knapping", "Carving", "Weaving", "Spinning", "Pottery", "Metalworking"]
+const REPAIR_FOLDER := "Repairs"
+
+
+## The folder a recipe is listed in: its kind of work (Skills), with the big
+## assembly kind split by what it makes ("Hand work: tools").
+static func recipe_folder(rid: String) -> String:
+	var r := GameData.recipe(rid)
+	if r.get("kind", "") == "repair":
+		return REPAIR_FOLDER
+	var kind := Skills.kind_of(r)
+	var name := Skills.kind_name(kind)
+	if METHOD_FOLDERS.has(name):
+		return name
+	var cat := str(GameData.item(str(r.get("output", ""))).get("category", ""))
+	return "Hand work: " + str(CATEGORY_FOLDERS.get(cat, "other")).to_lower()
+
+
+static func _folder_rank(name: String) -> int:
+	var i := METHOD_FOLDERS.find(name)
+	if i >= 0:
+		return i
+	return 100 if name == REPAIR_FOLDER else 50
+
+
+## A generated chapter: its folders (pages A to Z by title) and every page in
+## that order.
+static func _foldered(chapter: String, names: Array, folders: Dictionary) -> Dictionary:
+	var all: Array[String] = []
+	var fl := []
+	for n in names:
+		var pages: Array = folders[n]
+		var keyed := []
+		for p in pages:
+			keyed.append([title(p).to_lower(), p])
+		keyed.sort()
+		var sorted: Array[String] = []
+		for k in keyed:
+			sorted.append(k[1])
+		fl.append({"title": n, "pages": sorted})
+		all.append_array(sorted)
+	return {"title": chapter, "pages": all, "folders": fl}
 
 
 static func all_pages() -> Array[String]:
 	var out: Array[String] = []
-	for ch in chapters():
-		out.append_array(ch["pages"])
+	out.assign(_layout()["order"])
 	return out
 
 
 static func exists(page: String) -> bool:
-	return all_pages().has(page)
+	return (_layout()["where"] as Dictionary).has(page)
 
 
 static func _entry(id: String) -> Dictionary:
@@ -80,6 +171,9 @@ static func title(page: String) -> String:
 			return str(GameData.recipe(id).get("name", id))
 		"item":
 			return ItemDefs.item_name(id)
+		"controls":
+			var hp := HUD.help_pages()
+			return str(hp[int(id)][0]) if int(id) < hp.size() else page
 	return page
 
 
@@ -95,8 +189,9 @@ static func link(page: String, text := "") -> String:
 	return "[color=%s][url=%s]%s[/url][/color]" % [LINK_COLOUR, page, title(page) if text == "" else text]
 
 
-## Page text as BBCode.
-static func text(page: String) -> String:
+## Page text as BBCode. `full`: every long list in full (false: the first
+## LIST_SHOWN entries and an "and N more" link, MORE, as the guide shows them).
+static func text(page: String, full := true) -> String:
 	var kind := page.get_slice(":", 0)
 	var id := page.get_slice(":", 1)
 	match kind:
@@ -110,9 +205,11 @@ static func text(page: String) -> String:
 				lines.append(expand(str(line)))
 			return "\n\n".join(lines)
 		"recipe":
-			return _recipe_text(id)
+			return _recipe_text(id, full)
 		"item":
-			return _item_text(id)
+			return _item_text(id, full)
+		"controls":
+			return _controls_text(int(id))
 	return ""
 
 
@@ -122,7 +219,9 @@ static func plain(page: String) -> String:
 	img.compile("\\[img[^\\]]*\\][^\\[]*\\[/img\\]")
 	var re := RegEx.new()
 	re.compile("\\[[^\\]]*\\]")
-	return re.sub(img.sub(text(page), "", true), "", true)
+	# A table cell's end becomes a space, so the words of neighbouring cells
+	# don't run together for search.
+	return re.sub(img.sub(text(page).replace("[/cell]", " [/cell]"), "", true), "", true)
 
 
 static func image_path(name: String) -> String:
@@ -143,9 +242,99 @@ static func images(page: String) -> Array[String]:
 	return out
 
 
-## Plain lower-case text of every page, built once per units setting (pages
-## are generated, so building them all on every key press would stutter).
-## Kept in Engine metadata like GameData's tables.
+## --- Search (question 3000, Block 2026-12-23: find what players type) -------
+## A page matches a typed word when one of its words starts with the typed
+## word, both cut down to a stem first (plurals and -ing/-ed endings come off,
+## so "axes" finds axe and "knives" knife, and "bed" no longer finds barbed).
+## Filler words ("how", "to", "make") are skipped when other words are left;
+## data/guide.json "search_words" gives other words to try ("firestarter"
+## also tries "fire drill"); when nothing matches, a word one letter away from
+## a word the guide uses is tried instead ("fier" -> "fire"). Results come in
+## groups: the pages titled what was typed, then written guide pages, items
+## and recipes, each best first.
+
+const WORD := "[\\p{L}\\p{N}°]+"
+const STOP_WORDS := ["a", "an", "and", "are", "can", "do", "does", "for", "get", "getting", "how", "i", "in", "is", "it", "make",
+	"making", "my", "of", "on", "or", "the", "to", "use", "using", "what", "when", "where", "which", "with", "you"]
+const BEST_GROUP := "Best match"
+const BEST_MAX := 6        # pages shown under Best match at most; the rest stay in their groups
+const PREFIX_MIN := 3      # a typed stem this long or more also finds longer words it starts
+const FEW_HITS := 3        # fewer results than this: try a one-letter fix too, and show it if it finds far more
+const ENTRY_GROUP := "Guide pages"
+
+
+## A word cut down to the stem search compares: lower case, a plural or an
+## -ing/-ed ending off, a final e off, a doubled last letter single, and a final
+## f read as v (so knife and knives, hive and hives, leaf and leaves meet). It
+## needn't be a real word: both sides are cut the same way.
+static func stem(word: String) -> String:
+	var s := word.to_lower()
+	if s.ends_with("'s"):
+		s = s.left(-2)
+	if s.length() <= 3:
+		return s
+	if s.ends_with("ies") and s.length() > 4:
+		s = s.left(-3) + "y"
+	elif s.ends_with("ing") and s.length() > 5 and _has_vowel(s.left(-3)):
+		s = s.left(-3)
+	elif s.ends_with("ed") and s.length() > 4 and _has_vowel(s.left(-2)):
+		s = s.left(-2)
+	elif s.ends_with("ses") or s.ends_with("zes") or s.ends_with("ches") or s.ends_with("shes"):
+		s = s.left(-2)
+	elif s.ends_with("s") and not (s.ends_with("ss") or s.ends_with("us") or s.ends_with("is")):
+		s = s.left(-1)
+	if s.length() > 3 and s.ends_with("e"):
+		s = s.left(-1)
+	var n := s.length()
+	if n > 3 and s[n - 1] == s[n - 2] and not "aeiouyls".contains(s[n - 1]):
+		s = s.left(-1)
+	if s.length() > 2 and s.ends_with("f"):
+		s = s.left(-1) + "v"
+	return s
+
+
+static func _has_vowel(s: String) -> bool:
+	for c in s:
+		if "aeiouy".contains(c):
+			return true
+	return false
+
+
+## The words of `text`, lower case, in order (`re`: WORD compiled, to reuse).
+static func words(text: String, re: RegEx = null) -> PackedStringArray:
+	if re == null:
+		re = RegEx.new()
+		re.compile(WORD)
+	var out := PackedStringArray()
+	for m in re.search_all(text.to_lower()):
+		out.append(m.get_string())
+	return out
+
+
+static func _stems(ws: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for w in ws:
+		out.append(stem(w))
+	return out
+
+
+## The words of a search, lower case, filler words left out (unless that
+## would leave none).
+static func terms(query: String) -> PackedStringArray:
+	var ws := words(query)
+	var kept := PackedStringArray()
+	for w in ws:
+		if not STOP_WORDS.has(w):
+			kept.append(w)
+	return ws if kept.is_empty() else kept
+
+
+## Every page's words, built once per units setting (pages are generated, so
+## building them on every key press would stutter), kept in Engine metadata
+## like GameData's tables: "pages" {page: {"title", "text", "tstems"}},
+## "order", "vocab" {stem: {page index: times}}, "tvocab" {stem: {page index:
+## true}}, "keys" (every stem, sorted, to find the ones a typed word starts),
+## "shown" {stem: a word on the pages with that stem}.
 static func _index() -> Dictionary:
 	var key := "imperial" if Units.imperial() else "metric"
 	var meta := "guide_search_index"
@@ -154,12 +343,38 @@ static func _index() -> Dictionary:
 		if cached.get("key", "") == key:
 			return cached
 	var pages := {}
+	var vocab := {}
+	var tvocab := {}
+	var shown := {}
 	var order := all_pages()
+	var re := RegEx.new()
+	re.compile(WORD)
+	var cut := {}   # word -> stem, so each word is cut once
 	for i in order.size():
 		var p: String = order[i]
 		LoadProgress.at(float(i) / order.size())
-		pages[p] = {"title": title(p).to_lower(), "text": plain(p).to_lower()}
-	var idx := {"key": key, "pages": pages, "order": order}
+		var t := title(p)
+		var body := plain(p)
+		var tw := words(t, re)
+		var ts := _stems(tw)
+		for j in ts.size():
+			var tper: Dictionary = tvocab.get_or_add(ts[j], {})
+			tper[i] = true
+			if not shown.has(ts[j]):
+				shown[ts[j]] = tw[j]
+		for w in words(body, re):
+			var s: String = cut.get(w, "")
+			if s == "":
+				s = stem(w)
+				cut[w] = s
+			var per: Dictionary = vocab.get_or_add(s, {})
+			per[i] = int(per.get(i, 0)) + 1
+			if not shown.has(s):
+				shown[s] = w
+		pages[p] = {"title": t.to_lower(), "text": body.to_lower(), "tstems": ts}
+	var keys := PackedStringArray(shown.keys())
+	keys.sort()
+	var idx := {"key": key, "pages": pages, "order": order, "vocab": vocab, "tvocab": tvocab, "keys": keys, "shown": shown}
 	Engine.set_meta(meta, idx)
 	return idx
 
@@ -170,76 +385,317 @@ static func reset_index() -> void:
 		Engine.remove_meta("guide_search_index")
 
 
-## The words of a search, lower case.
-static func terms(query: String) -> PackedStringArray:
-	return query.strip_edges().to_lower().split(" ", false)
-
-
-## Pages that contain every word of `query` in their title or text (case
-## ignored), best first: whole-title matches, then titles starting with or
-## containing the words, then written entries, then the rest by how often
-## the words appear. An empty query gives every page in reading order.
-static func search(query: String) -> Array[String]:
-	var ws := terms(query)
-	var idx := _index()
-	var out: Array[String] = []
-	if ws.is_empty():
-		out.assign(idx["order"])
+## The stems in the index that start with `s` (only `s` itself when it is
+## shorter than PREFIX_MIN, so "co" and "op" don't find every cord and opening).
+static func _stems_starting(idx: Dictionary, s: String) -> PackedStringArray:
+	var keys: PackedStringArray = idx["keys"]
+	var out := PackedStringArray()
+	if s.length() < PREFIX_MIN:
+		if (idx["shown"] as Dictionary).has(s):
+			out.append(s)
 		return out
-	var q := " ".join(ws)
-	var scored := []
-	var order: Array = idx["order"]
-	for i in order.size():
-		var p: String = order[i]
-		var pg: Dictionary = idx["pages"][p]
-		var t: String = pg["title"]
-		var body: String = pg["text"]
-		var score := 0.0
-		var ok := true
-		for w in ws:
-			if not (t.contains(w) or body.contains(w)):
-				ok = false
-				break
-			if t.contains(w):
-				score += 40.0
-			score += minf(float(body.count(w)), 10.0)
-		if not ok:
+	var at := keys.bsearch(s)
+	while at < keys.size() and keys[at].begins_with(s):
+		out.append(keys[at])
+		at += 1
+	return out
+
+
+## The ways a typed word can be met: itself, then its other words from
+## data/guide.json, each as a list of stems (all needed).
+static func _alternatives(w: String) -> Array:
+	var out := [PackedStringArray([stem(w)])]
+	var others: Dictionary = GameData.guide_search_words()
+	var sw := stem(w)
+	for k in others:
+		if stem(str(k)) == sw:
+			for alt in others[k]:
+				out.append(_stems(words(str(alt))))
+	return out
+
+
+## {page index: [score, in title]} for one stem: pages with a word starting
+## with it.
+static func _stem_hits(idx: Dictionary, s: String) -> Dictionary:
+	var out := {}
+	var vocab: Dictionary = idx["vocab"]
+	var tvocab: Dictionary = idx["tvocab"]
+	for k in _stems_starting(idx, s):
+		for i in vocab.get(k, {}):
+			var cur: Array = out.get_or_add(i, [0.0, false])
+			cur[0] = minf(float(cur[0]) + float(vocab[k][i]), 10.0)
+		for i in tvocab.get(k, {}):
+			var cur: Array = out.get_or_add(i, [0.0, false])
+			cur[1] = true
+	return out
+
+
+## {page index: score} for the pages one typed word matches, through any of
+## its alternatives (the best one counts).
+static func _word_hits(idx: Dictionary, w: String) -> Dictionary:
+	var out := {}
+	for alt in _alternatives(w):
+		var got := {}
+		var first := true
+		for s in alt:
+			var hits := _stem_hits(idx, s)
+			if first:
+				for i in hits:
+					got[i] = (40.0 if hits[i][1] else 0.0) + float(hits[i][0])
+				first = false
+			else:
+				for i in got.keys():
+					if hits.has(i):
+						got[i] += (40.0 if hits[i][1] else 0.0) + float(hits[i][0])
+					else:
+						got.erase(i)
+		for i in got:
+			out[i] = maxf(float(out.get(i, 0.0)), float(got[i]))
+	return out
+
+
+## Edit distance at most 1 (one letter added, dropped, changed or two swapped).
+static func _one_off(a: String, b: String) -> bool:
+	if a == b or absi(a.length() - b.length()) > 1:
+		return a == b
+	if a.length() == b.length():
+		var diff := []
+		for i in a.length():
+			if a[i] != b[i]:
+				diff.append(i)
+		return diff.size() == 1 or (diff.size() == 2 and diff[1] == diff[0] + 1 and a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]])
+	var lo := a if a.length() < b.length() else b
+	var hi := b if a.length() < b.length() else a
+	var i := 0
+	while i < lo.length() and lo[i] == hi[i]:
+		i += 1
+	return lo.substr(i) == hi.substr(i + 1)
+
+
+## The word the guide uses that is one letter away from `w`, found on the most
+## pages ("" if none, or `w` is too short to guess at).
+static func _nearest(idx: Dictionary, w: String) -> String:
+	if w.length() < 4:
+		return ""
+	var best := ""
+	var best_n := 0
+	var sw := stem(w)
+	var vocab: Dictionary = idx["vocab"]
+	for k in idx["keys"]:
+		var word: String = idx["shown"][k]
+		if not (_one_off(word, w) or _one_off(k, sw)):
 			continue
-		if t == q:
+		var n: int = (vocab.get(k, {}) as Dictionary).size()
+		if n > best_n:
+			best = word
+			best_n = n
+	return best
+
+
+## The search's groups: {"groups": [[title, [pages]]], "query": the words
+## searched for (the typed ones, or the one-letter fixes when nothing matched
+## as typed), "fixed": true when those are fixes}. An empty search gives one
+## group of every page in reading order.
+static func find(query: String) -> Dictionary:
+	var idx := _index()
+	var ws := terms(query)
+	if ws.is_empty():
+		var all: Array[String] = []
+		all.assign(idx["order"])
+		return {"groups": [["", all]], "query": "", "fixed": false}
+	var got := _find(idx, ws)
+	var n := _count(got)
+	if n >= FEW_HITS:
+		return {"groups": got, "query": " ".join(ws), "fixed": false}
+	# Nothing or nearly nothing: try each word one letter away from a word
+	# the guide uses on more pages ("fier" -> "fire"), and show that when it
+	# finds far more.
+	var fixed := PackedStringArray()
+	var changed := false
+	for w in ws:
+		# Only a word the guide never uses as it stands, and that has no other
+		# words listed, gets a fix.
+		if (idx["shown"] as Dictionary).has(stem(w)) or _alternatives(w).size() > 1:
+			fixed.append(w)
+			continue
+		var near := _nearest(idx, w)
+		var mine := 0
+		for alt in _alternatives(w):
+			for k in _stems_starting(idx, alt[0]):
+				mine += (idx["vocab"].get(k, {}) as Dictionary).size()
+		if near != "" and stem(near) != stem(w) and (idx["vocab"].get(stem(near), {}) as Dictionary).size() > mine:
+			fixed.append(near)
+			changed = true
+		else:
+			fixed.append(w)
+	if changed:
+		var alt_got := _find(idx, fixed)
+		if _count(alt_got) > maxi(n * 3, 0) and _count(alt_got) > 0:
+			return {"groups": alt_got, "query": " ".join(fixed), "fixed": true}
+	return {"groups": got, "query": " ".join(ws), "fixed": false}
+
+
+## Which result group a page goes in: "entry" for written pages and the
+## controls pages, else "item" or "recipe".
+static func _group_kind(page: String) -> String:
+	var kind := page.get_slice(":", 0)
+	return "entry" if kind == "controls" else kind
+
+
+static func _count(groups: Array) -> int:
+	var n := 0
+	for g in groups:
+		n += (g[1] as Array).size()
+	return n
+
+
+static func _find(idx: Dictionary, ws: PackedStringArray) -> Array:
+	var scores := {}
+	var first := true
+	for w in ws:
+		var hits := _word_hits(idx, w)
+		if first:
+			scores = hits
+			first = false
+		else:
+			for i in scores.keys():
+				if hits.has(i):
+					scores[i] += hits[i]
+				else:
+					scores.erase(i)
+		if scores.is_empty():
+			return []
+	var q := _stems(ws)
+	var order: Array = idx["order"]
+	var best := []
+	var groups := {"entry": [], "item": [], "recipe": []}
+	var any_equal := false
+	var any_lead := false
+	for i in scores:
+		var p: String = order[i]
+		var ts: PackedStringArray = idx["pages"][p]["tstems"]
+		var score := float(scores[i])
+		var named := ts == q
+		if not named and p.begins_with("entry:"):
+			# A written page named for the words typed is their main page, even
+			# when its title says more ("fire" -> Lighting a fire).
+			named = _stems(p.substr(6).split("_")) == q
+		var lead := ts.slice(0, q.size()) == q
+		var inside := (" " + " ".join(ts) + " ").contains(" " + " ".join(q) + " ")
+		if named:
 			score += 200.0
-		elif t.begins_with(q):
+			any_equal = true
+		elif lead:
 			score += 80.0
-		elif t.contains(q):
+			any_lead = true
+		elif inside:
 			score += 30.0
 		if p.begins_with("entry:"):
 			score += 15.0
-		scored.append([score, i, p])
-	scored.sort_custom(func(a, b): return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1]))
-	for s in scored:
-		out.append(s[2])
+		var row := [score, i, p, named, lead, inside]
+		groups[_group_kind(p)].append(row)
+	# Best match: the pages titled (or, for written pages, named) exactly what
+	# was typed, else those whose titles start with it, else those whose
+	# titles hold it.
+	var col := 3 if any_equal else (4 if any_lead else 5)
+	for kind in groups:
+		var keep := []
+		for row in groups[kind]:
+			if row[col]:
+				best.append(row)
+			else:
+				keep.append(row)
+		groups[kind] = keep
+	var by := func(a, b): return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1])
+	var kind_rank := {"entry": 0, "item": 1, "recipe": 2}
+	best.sort_custom(func(a, b):
+		var ka: int = kind_rank[_group_kind(str(a[2]))]
+		var kb: int = kind_rank[_group_kind(str(b[2]))]
+		return ka < kb or (ka == kb and by.call(a, b)))
+	if best.size() > BEST_MAX:
+		var spill := best.slice(BEST_MAX)
+		best = best.slice(0, BEST_MAX)
+		for row in spill:
+			groups[_group_kind(str(row[2]))].append(row)
+	var out := []
+	for g in [[BEST_GROUP, best], [ENTRY_GROUP, groups["entry"]], [ITEMS_CHAPTER, groups["item"]], [RECIPES_CHAPTER, groups["recipe"]]]:
+		var rows: Array = g[1]
+		if rows.is_empty():
+			continue
+		if g[0] != BEST_GROUP:
+			rows.sort_custom(by)
+		var pages: Array[String] = []
+		for row in rows:
+			pages.append(row[2])
+		out.append([g[0], pages])
+	return out
+
+
+## The matching pages, best first, in the order the groups show them (every
+## page in reading order for an empty search).
+static func search(query: String) -> Array[String]:
+	var out: Array[String] = []
+	for g in find(query)["groups"]:
+		out.append_array(g[1])
 	return out
 
 
 ## The chapter title a page is in.
 static func chapter_of(page: String) -> String:
-	for ch in chapters():
-		if (ch["pages"] as Array).has(page):
-			return ch["title"]
+	return str((_layout()["where"] as Dictionary).get(page, ""))
+
+
+## The folder a generated page is in ("" for a written page).
+static func folder_of(page: String) -> String:
+	if page.begins_with("recipe:"):
+		return recipe_folder(page.get_slice(":", 1))
+	if page.begins_with("item:"):
+		return str(CATEGORY_FOLDERS.get(str(GameData.item(page.get_slice(":", 1)).get("category", "")), ""))
 	return ""
 
 
-## A short piece of a page's text around the first word of `query` found in
-## it, for search results ("" when only the title matches).
+## The page before and after `page` in reading order ("" at either end).
+static func neighbours(page: String) -> Array[String]:
+	var order: Array = _layout()["order"]
+	var i := order.find(page)
+	var out: Array[String] = ["", ""]
+	if i < 0:
+		return out
+	out[0] = order[i - 1] if i > 0 else ""
+	out[1] = order[i + 1] if i + 1 < order.size() else ""
+	return out
+
+
+## The stems a search highlights: every typed word's and its other words'.
+static func _mark_stems(query: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for w in terms(query):
+		for alt in _alternatives(w):
+			out.append_array(alt)
+	return out
+
+
+static func _marks(word: String, ms: PackedStringArray) -> bool:
+	var s := stem(word)
+	for m in ms:
+		if s.begins_with(m):
+			return true
+	return false
+
+
+## A short piece of a page's text around the first word the search matches,
+## for search results ("" when only the title matches).
 static func snippet(page: String, query: String, width := 90) -> String:
-	var ws := terms(query)
-	if ws.is_empty():
+	var ms := _mark_stems(query)
+	if ms.is_empty():
 		return ""
 	var body := plain(page).replace("\n", " ")
-	var low := body.to_lower()
-	for w in ws:
-		var at := low.find(w)
-		if at < 0:
+	var re := RegEx.new()
+	re.compile(WORD)
+	for m in re.search_all(body):
+		if not _marks(m.get_string(), ms):
 			continue
+		var at := m.get_start()
 		var start := maxi(0, at - width / 3)
 		var end := mini(body.length(), start + width)
 		var s := body.substr(start, end - start).strip_edges()
@@ -247,32 +703,32 @@ static func snippet(page: String, query: String, width := 90) -> String:
 	return ""
 
 
-## BBCode page text with every word of `query` highlighted, outside tags.
+## BBCode page text with every word the search matches highlighted, outside tags.
 static func highlight(bbcode: String, query: String) -> String:
-	var ws := terms(query)
-	if ws.is_empty():
+	var ms := _mark_stems(query)
+	if ms.is_empty():
 		return bbcode
-	var pat := PackedStringArray()
-	for w in ws:
-		pat.append(_re_escape(w))
-	var re := RegEx.new()
-	re.compile("(?i)(" + "|".join(pat) + ")")
 	var tag := RegEx.new()
 	tag.compile("\\[img[^\\]]*\\][^\\[]*\\[/img\\]|\\[[^\\]]*\\]")
 	var out := ""
 	var at := 0
 	for m in tag.search_all(bbcode):
-		out += re.sub(bbcode.substr(at, m.get_start() - at), "[bgcolor=%s]$1[/bgcolor]" % UiStyle.INK_MARK, true)
+		out += _mark_words(bbcode.substr(at, m.get_start() - at), ms)
 		out += m.get_string()
 		at = m.get_end()
-	return out + re.sub(bbcode.substr(at), "[bgcolor=%s]$1[/bgcolor]" % UiStyle.INK_MARK, true)
+	return out + _mark_words(bbcode.substr(at), ms)
 
 
-static func _re_escape(s: String) -> String:
+static func _mark_words(s: String, ms: PackedStringArray) -> String:
+	var re := RegEx.new()
+	re.compile(WORD)
 	var out := ""
-	for c in s:
-		out += ("\\" + c) if "\\^$.|?*+()[]{}".contains(c) else c
-	return out
+	var at := 0
+	for m in re.search_all(s):
+		if _marks(m.get_string(), ms):
+			out += s.substr(at, m.get_start() - at) + "[bgcolor=%s]%s[/bgcolor]" % [UiStyle.INK_MARK, m.get_string()]
+			at = m.get_end()
+	return out + s.substr(at)
 
 
 ## {item:ID}, {recipe:ID}, {entry:ID} -> links, named after the page or
@@ -342,7 +798,7 @@ static func auto(name: String) -> String:
 		"quality":
 			var qc := GameData.quality_cfg()
 			lines.append("  •  An item with several parts scores the weighted mean of its parts, but never more than its weakest part + %d." % int(qc["cap_above_weakest"]))
-			lines.append("  •  How it was made multiplies that: the surface, mistakes and your tool's quality. Together they stay between x%.1f and x%.1f." % [float(qc["modifier_min"]), float(qc["modifier_max"])])
+			lines.append("  •  How it was made multiplies that: the surface, mistakes and your tool's quality. Together they stay between %s and %s." % [Percent.of(float(qc["modifier_min"])), Percent.of(float(qc["modifier_max"]))])
 			lines.append("  •  Finally the tool's stage caps it (see %s)." % link("entry:progression"))
 		"curing":
 			for cat in ["wood", "fibre"]:
@@ -387,23 +843,23 @@ static func auto(name: String) -> String:
 				if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil":
 					lo = mini(lo, int(r.get("max_mistakes", 3)))
 					hi = maxi(hi, int(r.get("max_mistakes", 3)))
-			lines.append("Each one multiplies the result by x%.2f (less as your skill grows). A recipe allows %s; one more ruins the piece. Ruined stone leaves some %s." % [
-				1.0 - float(GameData.craft_cfg()["mistake_penalty"]), ("%d" % lo) if lo == hi else "%d to %d" % [lo, hi], link("entry:salvage", "salvage")])
+			lines.append("Each one leaves %s of the quality (less is lost as your skill grows). A recipe allows %s; one more ruins the piece. Ruined stone leaves some %s." % [
+				Percent.of(1.0 - float(GameData.craft_cfg()["mistake_penalty"])), ("%d" % lo) if lo == hi else "%d to %d" % [lo, hi], link("entry:salvage", "salvage")])
 		"fracture":
 			for cond in ["sound", "weathered", "flawed", "heat_treated"]:
 				var wp := {"src": Gathering.stack_of("chert_nodule", "chert", cond)}
 				lines.append("  •  %s chert: about %.0f%% per strike with an average hammerstone, %.0f%% with a fine one" % [
 					cond.capitalize(), 100.0 * Crafting.fracture_chance(wp, 50.0), 100.0 * Crafting.fracture_chance(wp, 90.0)])
 			lines.append("  •  each flaw on or next to the struck cell: +%.0f%%" % (100.0 * float(GameData.craft_cfg()["flaw_fracture"])))
-			lines.append("  •  knapping skill: down to x%.2f at 100" % Skills.fracture_mult(100.0))
+			lines.append("  •  knapping skill: down to %s as often at 100" % Percent.of(Skills.fracture_mult(100.0)))
 			lines.append("When a fracture happens, the extra cell breaks off along a flaw if one is next to it.")
 		"flaws":
 			var fl := PackedStringArray()
 			for cond in ["sound", "weathered", "flawed", "heat_treated"]:
 				var fr := GameData.flaw_range("stone", cond)
 				fl.append("%s %s" % [cond, ("%d" % int(fr[0])) if int(fr[0]) == int(fr[1]) else "%d-%d" % [int(fr[0]), int(fr[1])]])
-			lines.append("Flaws per stone: %s. A strike on or next to a flaw is %.0f%% more likely to fracture, per flaw. Each flaw left inside the finished outline costs x%.2f quality." % [
-				", ".join(fl), 100.0 * float(GameData.craft_cfg()["flaw_fracture"]), 1.0 - float(GameData.craft_cfg()["flaw_penalty"])])
+			lines.append("Flaws per stone: %s. A strike on or next to a flaw is %.0f%% more likely to fracture, per flaw. Each flaw left inside the finished outline leaves %s of the quality." % [
+				", ".join(fl), 100.0 * float(GameData.craft_cfg()["flaw_fracture"]), Percent.of(1.0 - float(GameData.craft_cfg()["flaw_penalty"]))])
 		"salvage":
 			for iid in GameData.items():
 				var sv := GameData.salvage(iid)
@@ -420,14 +876,14 @@ static func auto(name: String) -> String:
 				if r["kind"] != "repair":
 					continue
 				var sg: Dictionary = Crafting.stages(r)[0]
-				lines.append("  •  %s: %d swings %s, quality x%.2f each time" % [link("recipe:" + rid), int(sg["hits"]),
-					"by hand" if sg.get("tool", "") == "" else "with " + Crafting.tool_word(sg), 1.0 - float(r["quality_loss"])])
+				lines.append("  •  %s: %d swings %s, keeping %s of the quality each time" % [link("recipe:" + rid), int(sg["hits"]),
+					"by hand" if sg.get("tool", "") == "" else "with " + Crafting.tool_word(sg), Percent.of(1.0 - float(r["quality_loss"]))])
 		"skill":
 			var sk := Skills.cfg()
 			lines.append("Each strike or swing gives %s experience and each finished piece %s (half that for a ruined one). Level = 100 x experience / (experience + %d): level 50 at %d experience, 75 at %d." % [
 				String.num(float(sk["xp_per_action"])), String.num(float(sk["xp_per_finish"])), int(sk["half_xp"]), int(sk["half_xp"]), 3 * int(sk["half_xp"])])
-			lines.append("At level 100: knapping fractures x%.2f, each mistake costs x%.2f as much, and finished pieces get x%.2f quality (never above the stage's limit)." % [
-				Skills.fracture_mult(100.0), Skills.mistake_mult(100.0), Skills.quality_mod(100.0)])
+			lines.append("At level 100: knapping fractures %s as often, each mistake costs %s as much, and finished pieces get %s quality (never above the stage's limit)." % [
+				Percent.of(Skills.fracture_mult(100.0)), Percent.of(Skills.mistake_mult(100.0)), Percent.of(Skills.quality_mod(100.0))])
 		"climate":
 			var c := Survival.cfg("climate")
 			lines.append("On the first day it is coldest at about [b]%s[/b] around %s and warmest at about [b]%s[/b] around %s. Evenings cool slowly; mornings warm up faster." % [
@@ -575,8 +1031,8 @@ static func auto(name: String) -> String:
 				Units.temp_diff(Fires.felt_warmth(float(fc3["peak_c"])), 0), Units.length(float(fc3["full_radius_m"]), 1), Units.length(float(fc3["radius_m"]), 0)])
 		"carry":
 			var cc := GameData.carry_cfg()
-			lines.append("Weight only slows you down: full speed up to %s, then slower, down to x%.1f speed at %s. No sprinting above %s." % [
-				Units.mass(float(cc["comfortable_kg"]), 0), float(cc["slowest_speed"]), Units.mass(float(cc["heavy_kg"]), 0), Units.mass(float(cc["no_sprint_above_kg"]), 0)])
+			lines.append("Weight only slows you down: full speed up to %s, then slower, down to %s speed at %s. No sprinting above %s." % [
+				Units.mass(float(cc["comfortable_kg"]), 0), Percent.of(float(cc["slowest_speed"])), Units.mass(float(cc["heavy_kg"]), 0), Units.mass(float(cc["no_sprint_above_kg"]), 0)])
 		"wild_plants":
 			var sps: Array = GameData.plants_cfg("species").keys()
 			sps.sort()
@@ -634,6 +1090,8 @@ static func auto(name: String) -> String:
 						Fires.game_time(float(lt["fuel_h"])), Fires.game_time(float(lt["fuel_max_h"]))])
 				else:
 					lines.append("  •  %s: burns %s, lights about %s around you" % [link("item:" + iid), Fires.game_time(float(lt["burn_h"])), Units.length(float(lt["range_m"]), 0)])
+		"materials":
+			lines.append(MaterialAdvice.guide_table())
 		"map_tiers":
 			var tiers: Dictionary = GameData.maps_cfg("tiers")
 			for iid in tiers:
@@ -708,13 +1166,13 @@ static func _surface_line(r: Dictionary) -> String:
 	var keys := surfs.keys()
 	keys.sort_custom(func(a, b): return float(surfs[a]) > float(surfs[b]))
 	for s in keys:
-		parts.append("%s x%.2f" % [str(GameData.surfaces().get(s, s)).get_slice(" ", 0), float(surfs[s])])
+		parts.append("%s %s" % [str(GameData.surfaces().get(s, s)).get_slice(" ", 0), Percent.of(float(surfs[s]))])
 	return "  ·  ".join(parts)
 
 
 # --- recipe and item pages ------------------------------------------------------
 
-static func _recipe_text(rid: String) -> String:
+static func _recipe_text(rid: String, full := true) -> String:
 	var r := GameData.recipe(rid)
 	if r.is_empty():
 		return ""
@@ -735,7 +1193,7 @@ static func _recipe_text(rid: String) -> String:
 			link("item:" + input), link("entry:workpieces", "how")])
 	else:
 		lines.append("[b]Makes:[/b] " + made)
-		lines.append("[b]Start with:[/b] 1 %s, laid on a surface (%s). %s" % [link("item:" + input), link("entry:workpieces", "how"), _how_to_get(input)])
+		lines.append("[b]Start with:[/b] 1 %s, laid on a surface (%s). %s" % [link("item:" + input), link("entry:workpieces", "how"), _how_to_get(input, full)])
 	var ex := Crafting.all_uses(r)
 	if not ex.is_empty():
 		var parts := PackedStringArray()
@@ -770,11 +1228,11 @@ static func _recipe_text(rid: String) -> String:
 			if bool(sg.get("fire", false)):
 				sl[sl.size() - 1] += " Needs a burning fire or embers beside the workpiece."
 			if bool(sg.get("optional", false)):
-				sl[sl.size() - 1] += " Optional: skipped if you have none%s." % (", and it raises the quality (x%.2f)" % float(sg["glue"]) if sg.has("glue") else "")
+				sl[sl.size() - 1] += " Optional: skipped if you have none%s." % (", and it raises the quality (to %s)" % Percent.of(float(sg["glue"])) if sg.has("glue") else "")
 		lines.append("[b]Method:[/b] hold the left mouse button on the workpiece, %s. See %s.\n%s" % [
 			"one step after another" if ss.size() > 1 else "in one step", link("entry:timed_jobs"), "\n".join(sl)])
 	lines.append("[b]Surfaces:[/b] " + _surface_line(r))
-	var q_from := "the stock's own quality, the surface, your tool's quality"
+	var q_from := "the material's own quality, the surface, your tool's quality"
 	if r["kind"] == "repair":
 		q_from = "the tool's quality before, less %d%%" % roundi(100.0 * float(r["quality_loss"]))
 	elif r["kind"] == "pattern":
@@ -788,7 +1246,7 @@ static func _recipe_text(rid: String) -> String:
 			q_from += ", the quality of the parts you add (they're averaged, capped at the weakest + 20)"
 		q_from += " and your %s (see %s)" % [link("entry:skill", Skills.kind_name(Skills.kind_of(r)).to_lower() + " skill"), link("entry:quality", "quality")]
 	lines.append("[b]Quality comes from:[/b] %s." % q_from)
-	var uses := _used_in(out_id)
+	var uses := _used_in(out_id, full)
 	if uses != "":
 		lines.append("[b]Leads to:[/b] " + uses)
 	var does := tool_uses(out_id)
@@ -797,24 +1255,125 @@ static func _recipe_text(rid: String) -> String:
 	return "\n\n".join(lines)
 
 
-static func _how_to_get(iid: String) -> String:
+static func _how_to_get(iid: String, full := true) -> String:
 	var by := GameData.recipes_making(iid)
 	if not by.is_empty():
-		var ls := PackedStringArray()
-		for rid in by:
-			ls.append(link("recipe:" + rid))
-		return "Made by: %s." % ", ".join(ls)
+		return "Made by: %s." % link_list(by, full)
 	return expand(GameData.source(iid))
 
 
 ## Links to the recipes that take this item as stock or as an extra part.
-static func _used_in(iid: String) -> String:
-	var ls := PackedStringArray()
+static func _used_in(iid: String, full := true) -> String:
+	var ls := []
 	for rid in GameData.recipes():
 		var r := GameData.recipe(rid)
 		if r.get("kind", "") != "repair" and (r.get("input", "") == iid or Crafting.all_uses(r).has(iid)):
-			ls.append(link("recipe:" + rid))
-	return ", ".join(ls)
+			ls.append(rid)
+	return link_list(ls, full)
+
+
+## One of F1's help pages as a guide page: each "Name   keys" line a row of
+## a table (lines indented under it join it), other lines as they are.
+static func _controls_text(i: int) -> String:
+	var hp := HUD.help_pages()
+	if i < 0 or i >= hp.size():
+		return ""
+	var rows := []
+	var loose := PackedStringArray()
+	for raw in str(hp[i][1]).split("\n"):
+		var ln := raw.replace("[", "[lb]")
+		if ln.strip_edges() == "":
+			continue
+		if ln.begins_with(" ") and not rows.is_empty():
+			rows[-1][1] += " " + ln.strip_edges()
+		elif ln.length() > 12 and ln[0] != " " and ln[11] == " " and ln[10] != ".":
+			rows.append([ln.substr(0, 12).strip_edges(), ln.substr(12).strip_edges()])
+		else:
+			loose.append(ln.strip_edges())
+	var out := "F1 shows these keys over the game too (press it again for the next page).\n\n"
+	if not rows.is_empty():
+		out += "[table=2]"
+		for r in rows:
+			out += "[cell][b]%s[/b]   [/cell][cell]%s[/cell]" % [r[0], r[1]]
+		out += "[/table]"
+	if not loose.is_empty():
+		out += "\n\n" + "\n\n".join(loose)
+	return out
+
+
+## Long recipe lists on generated pages (question 3002, Block 2026-12-23):
+## recipes sharing a name before its brackets are joined into one entry
+## ("Rawhide strip (11 ways: beaver, fox...)", each way a link named by what
+## sets it apart), and past LIST_SHOWN entries the rest wait behind an "and N
+## more" link (MORE) unless `full`.
+const LIST_SHOWN := 8
+const MORE := "more:lists"
+
+
+static func link_list(rids: Array, full := true) -> String:
+	var groups := []
+	var at := {}
+	for rid in rids:
+		var base := title("recipe:" + str(rid)).get_slice(" (", 0)
+		if not at.has(base):
+			at[base] = groups.size()
+			groups.append([base, []])
+		(groups[at[base]][1] as Array).append(str(rid))
+	var parts := PackedStringArray()
+	for g in groups:
+		var ids: Array = g[1]
+		if ids.size() == 1:
+			parts.append(link("recipe:" + str(ids[0])))
+			continue
+		var tails := []
+		for rid in ids:
+			var nm := title("recipe:" + str(rid))
+			var open := nm.find(" (")
+			tails.append(nm.substr(open + 2).trim_suffix(")") if open >= 0 else "")
+		var short := _trim_common(tails)
+		var ls := PackedStringArray()
+		var shown := ids.size() if full or ids.size() <= LIST_SHOWN else LIST_SHOWN
+		for i in shown:
+			ls.append(link("recipe:" + str(ids[i]), short[i] if short[i] != "" else "way %d" % (i + 1)))
+		if shown < ids.size():
+			# One name made many ways (Cordage) is cut short like a long list.
+			ls.append(link(MORE, "and %d more" % (ids.size() - shown)))
+		parts.append("%s (%d ways: %s)" % [g[0], ids.size(), ", ".join(ls)])
+	if full or parts.size() <= LIST_SHOWN:
+		return ", ".join(parts)
+	return ", ".join(parts.slice(0, LIST_SHOWN)) + ", " + link(MORE, "and %d more" % (parts.size() - LIST_SHOWN))
+
+
+## The words that set each text apart: words every one starts or ends with
+## are dropped ("cut from beaver rawhide", "cut from fox rawhide" -> "beaver",
+## "fox"). A text left empty keeps all its words.
+static func _trim_common(texts: Array) -> Array:
+	var ws := []
+	var shortest := 1 << 20
+	for tx in texts:
+		var w := str(tx).split(" ", false)
+		ws.append(w)
+		shortest = mini(shortest, w.size())
+	var lead := 0
+	while lead < shortest and _all_same(ws, func(w: PackedStringArray) -> String: return w[lead]):
+		lead += 1
+	var tail := 0
+	while tail < shortest - lead and _all_same(ws, func(w: PackedStringArray) -> String: return w[w.size() - 1 - tail]):
+		tail += 1
+	var out := []
+	for i in ws.size():
+		var w: PackedStringArray = ws[i]
+		var mid := " ".join(w.slice(lead, w.size() - tail)).strip_edges().trim_suffix(",").trim_suffix(";").strip_edges()
+		out.append(mid if mid != "" else str(texts[i]))
+	return out
+
+
+static func _all_same(ws: Array, pick: Callable) -> bool:
+	var first := str(pick.call(ws[0]))
+	for w in ws:
+		if str(pick.call(w)) != first:
+			return false
+	return true
 
 
 ## What a tool action leads to in the world, for the craft panel's "Leads to"
@@ -934,7 +1493,7 @@ static func tool_uses(iid: String) -> String:
 	return s.substr(0, 1).to_upper() + s.substr(1)
 
 
-static func _item_text(iid: String) -> String:
+static func _item_text(iid: String, full := true) -> String:
 	var d := GameData.item(iid)
 	if d.is_empty():
 		return ""
@@ -975,127 +1534,55 @@ static func _item_text(iid: String) -> String:
 		lines.append("[b]One portion:[/b] %s. Select it on the hotbar and right-click to eat. See %s." % [_portion(iid), link("entry:food")])
 		var cooks: String = d.get("cooks_into", "")
 		if cooks != "":
-			lines.append("[b]Cooked:[/b] becomes %s, %d kcal. Right-click it onto a burning %s to cook it." % [link("item:" + cooks), int(Survival.food_of(cooks).get("kcal", 0)), link("entry:fire", "fire")])
+			lines.append("[b]Cooked:[/b] becomes %s, %d kcal. Right-click it onto a burning %s to cook it." % [link("item:" + cooks), int(Survival.food_of(cooks).get("kcal", 0)), link("entry:fire_keeping", "fire")])
 		for other in GameData.items():
 			if GameData.item(other).get("cooks_into", "") == iid:
-				lines.append("[b]Made by cooking:[/b] %s over a %s." % [link("item:" + other), link("entry:fire", "fire")])
+				lines.append("[b]Made by cooking:[/b] %s over a %s." % [link("item:" + other), link("entry:fire_keeping", "fire")])
 		var boils: String = d.get("boils_into", "")
 		if boils != "":
 			lines.append("[b]Boiled:[/b] becomes %s, %d kcal. Put it in a bark pot of water on the embers (see %s)." % [link("item:" + boils), int(Survival.food_of(boils).get("kcal", 0)), link("entry:boiling", "boiling")])
 		for other in GameData.items():
 			if GameData.item(other).get("boils_into", "") == iid:
 				lines.append("[b]Made by boiling:[/b] %s in a bark pot (see %s)." % [link("item:" + other), link("entry:boiling", "boiling")])
-	var how := _how_to_get(iid)
+	var how := _how_to_get(iid, full)
 	if how != "":
 		lines.append("[b]How to get it:[/b] " + how)
-	var stock := PackedStringArray()
-	var fixes := PackedStringArray()
+	var stock := []
+	var fixes := []
 	for rid in GameData.recipes_for_input(iid):
 		if GameData.recipe(rid)["kind"] == "repair":
-			fixes.append(link("recipe:" + rid))
+			fixes.append(rid)
 		else:
-			stock.append(link("recipe:" + rid))
+			stock.append(rid)
 	if not stock.is_empty():
-		lines.append("[b]Craft stock for:[/b] %s. Right-click it onto a rock, stump, log or the ground, then press E on it." % ", ".join(stock))
+		lines.append("[b]Material for:[/b] %s. Right-click it onto a rock, stump, log or the ground, then press E on it." % link_list(stock, full))
 	if not fixes.is_empty():
 		lines.append("[b]When it wears:[/b] %s. Right-click the worn tool onto a surface, then hold the left mouse button on it. See %s." % [
-			", ".join(fixes), link("entry:repair")])
-	var extra := PackedStringArray()
+			link_list(fixes, full), link("entry:repair")])
+	var extra := []
 	for rid in GameData.recipes():
 		if Crafting.all_uses(GameData.recipe(rid)).has(iid):
-			extra.append(link("recipe:" + rid))
+			extra.append(rid)
 	if not extra.is_empty():
-		lines.append("[b]Also needed for:[/b] %s." % ", ".join(extra))
-	var tool_for := PackedStringArray()
+		lines.append("[b]Also needed for:[/b] %s." % link_list(extra, full))
+	var tool_for := []
 	var t: Dictionary = ToolDefs.tool_data(iid)
 	for rid in GameData.recipes():
 		var need: String = GameData.recipe(rid).get("tool", "")
 		if need != "" and t.has(need):
-			tool_for.append(link("recipe:" + rid))
+			tool_for.append(rid)
 	if not tool_for.is_empty():
-		lines.append("[b]The tool for:[/b] %s." % ", ".join(tool_for))
+		lines.append("[b]The tool for:[/b] %s." % link_list(tool_for, full))
 	var world := WorldUses.sentence(iid)
 	if world != "":
 		lines.append("[b]Leads to:[/b] " + world)
-	var best := _best_materials(iid)
+	var best := MaterialAdvice.guide_lines(iid)   # every part, ranked (Block, 2026-12-23)
 	if best != "":
 		lines.append("[b]Best materials:[/b] " + best)
 	var more := ItemUses.guide_line(iid)
 	if more != "":
 		lines.append(more)
 	return "\n\n".join(lines)
-
-
-## A material scoring below this for the part is no real choice (soil for a clay body).
-const BEST_MIN_Q := 10.0
-
-
-## The materials item `iid` can be made of, traced back through how it is
-## made (its "material", a part's "materials" list, the greenware it is fired
-## from, the recipe stock it is made from), or null when any material fit
-## for its part can be.
-static func _possible_materials(iid: String, depth: int):
-	var d := GameData.item(iid)
-	if d.has("material"):
-		return [str(d["material"])]
-	var parts: Array = d.get("parts", [])
-	if parts.size() == 1 and (parts[0] as Dictionary).has("materials"):
-		return (parts[0] as Dictionary)["materials"]
-	if depth > 4:
-		return null
-	var out := []
-	var traced := false
-	for other in GameData.items():
-		if str(GameData.item(other).get("greenware", {}).get("fires_into", "")) == iid:
-			var m = _possible_materials(other, depth + 1)
-			if m == null:
-				return null
-			out.append_array(m)
-			traced = true
-	for rid in GameData.recipes_making(iid):
-		var r := GameData.recipe(rid)
-		var from_input := str(r.get("input", "")) != ""
-		for pt in r.get("parts", []):
-			if str((pt as Dictionary).get("from", "")) != "input":
-				from_input = false
-		if not from_input:
-			return null
-		var m = _possible_materials(str(r["input"]), depth + 1)
-		if m == null:
-			return null
-		out.append_array(m)
-		traced = true
-	return out if traced else null
-
-
-## For single-part items: each possible material's quality in the default
-## condition, best first. Shows which wood or stone to look for.
-static func _best_materials(iid: String) -> String:
-	var parts: Array = GameData.item(iid).get("parts", [])
-	if parts.size() != 1:
-		return ""
-	var p: Dictionary = parts[0]
-	var cond: String = p.get("default_condition", "")
-	var can = _possible_materials(iid, 0)
-	var scored := []
-	for mid in GameData.materials_for_role(p["role"]):
-		# Only materials the item can really be made of (copper path check, 2026-12-18):
-		# ones this condition applies to, fit for the role, and that its sources can give.
-		var cat := str(GameData.material(mid).get("category", ""))
-		if not GameData.condition(cat, cond).is_empty() and (can == null or (can as Array).has(mid)):
-			var st := Quality.make_stack(iid, 1, [{"material": mid, "condition": cond}])
-			if float(st.get("q", 0.0)) >= BEST_MIN_Q:
-				scored.append([float(st.get("q", 0.0)), str(GameData.material(mid).get("name", mid))])
-	if scored.size() < 2:
-		return ""
-	scored.sort_custom(func(a, b): return a[0] > b[0])
-	if roundf(scored[0][0]) == roundf(scored[scored.size() - 1][0]):
-		return ""   # all the same (usually the stage ceiling caps them)
-	var ls := PackedStringArray()
-	for s in scored:
-		ls.append("%s %d" % [s[1], int(roundf(s[0]))])
-	var cat: String = GameData.role(p["role"]).get("category", "")
-	return "%s  (%s condition)." % ["  ·  ".join(ls), str(GameData.condition(cat, cond).get("name", cond)).to_lower()]
 
 
 ## Pattern preview for a pattern recipe page: {"blank": rows, "pattern": rows}.
@@ -1125,7 +1612,7 @@ static func purpose(iid: String) -> String:
 		var s := "  ·  ".join(how)
 		return s.substr(0, 1).to_upper() + s.substr(1)
 	if not GameData.recipes_for_input(iid).is_empty() and not Crafting.repair_only(iid):
-		return "Craft stock: right-click it onto a surface, then E on it (G: what it makes)"
+		return "Material to craft: right-click it onto a surface, then E on it (G: what it makes)"
 	if d.get("category", "") == "container" and Belt.is_pouch(iid):
 		return "Needs a belt (a cord belt is braided from cordage): wear one, then hang the pouch from a loop (Tab)"
 	if d.get("category", "") == "container" and str(d.get("wear", "")) == "back":

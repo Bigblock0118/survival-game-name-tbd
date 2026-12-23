@@ -69,12 +69,12 @@ static func quality_mod(lv: float) -> float:
 	return 1.0 + float(cfg()["quality_bonus"]) * clampf(lv, 0.0, 100.0) / 100.0
 
 
-## "Knapping 23: fractures x0.89, mistakes cost x0.91, quality x1.01".
+## "Knapping 23: fractures 89%, mistakes cost 91%, quality 101%".
 static func summary(kind: String, lv: float) -> String:
 	var bits := PackedStringArray()
 	if kind == "knap":
-		bits.append("fractures x%.2f" % fracture_mult(lv))
+		bits.append("fractures %s" % Percent.of(fracture_mult(lv)))
 	if kind != "":
-		bits.append("mistakes cost x%.2f" % mistake_mult(lv))
-	bits.append("quality x%.2f" % quality_mod(lv))
+		bits.append("mistakes cost %s" % Percent.of(mistake_mult(lv)))
+	bits.append("quality %s" % Percent.of(quality_mod(lv)))
 	return "%s %d: %s" % [kind_name(kind), roundi(lv), ", ".join(bits)]

@@ -4,9 +4,15 @@ extends Node3D
 ## 2026-12-21), in voxel cubes like every placed piece:
 ## - a wild bee tree's entrance: a narrow dark crack in the bark rimmed with
 ##   dark propolis, set into the trunk's surface at BeeNests.nest_pos, with
-##   bees about it while a colony lives there (question 1040);
+##   bees about it while a colony lives there (question 1040); made easier to
+##   see from outside (Kyle, 2026-12-23): a longer crack with a lumpy
+##   propolis lip standing out of the bark, a glimpse of comb inside, a
+##   stain running down the bark, and bees flying in and out of it;
 ## - once cut open (question 1041), the hollow with its fresh-cut rim and one
-##   comb slab per comb left, capped honey above and brood below;
+##   comb slab per comb left, capped honey above and brood below, set in the
+##   nest itself (Kyle, 2026-12-23): propolis lining the hollow, old dark wax
+##   at the roof where the combs hang, and a lumpy skin of old comb and
+##   propolis across the front, broken open wider with each comb taken;
 ## - a kept hive with its cap lifted: its combs standing in the open top and
 ##   the bark cap leant against it (question 1044);
 ## - a felled bee tree's broken hollow on the log, combs spilling out, angry
@@ -15,6 +21,7 @@ extends Node3D
 ## the entities, so it works the same on co-op clients. Visual only.
 
 const RANGE_M := 40.0
+const NEST_STAGES := 5   # how far the nest's front skin is broken open
 const SCAN_EVERY_S := 0.5
 const CELL := 0.02
 const DARK := Color(0.06, 0.045, 0.035)
@@ -23,6 +30,7 @@ const CUT_WOOD := [Color8(198, 164, 112), Color8(182, 148, 98), Color8(210, 178,
 const WAX := [Color8(226, 190, 96), Color8(214, 176, 82), Color8(232, 200, 110)]
 const HONEY := [Color8(206, 128, 26), Color8(190, 112, 20)]
 const BROOD := [Color8(176, 132, 78), Color8(196, 156, 100), Color8(222, 204, 160)]
+const OLD_WAX := [Color8(150, 112, 52), Color8(142, 104, 46), Color8(160, 120, 58)]
 const BEE := Color(0.2, 0.15, 0.06)
 const BARK_CAP := [Color8(214, 204, 180), Color8(190, 178, 152)]
 
@@ -41,11 +49,44 @@ func setup(a: GameAuthority, focus: Node3D) -> void:
 
 
 func _process(delta: float) -> void:
+	_fly_bees()
 	_timer -= delta
 	if _timer > 0.0 or entities == null or focus_node == null:
 		return
 	_timer = SCAN_EVERY_S
 	scan(focus_node.global_position)
+
+
+## Moves the drawn bees along their flights (looks only; a few dozen nodes).
+func _fly_bees() -> void:
+	var t := float(Time.get_ticks_msec()) * 0.001
+	for id in _nodes:
+		var n: Node3D = _nodes[id]
+		var swarm := n.find_child("Bees", true, false) as Node3D
+		if swarm == null:
+			continue
+		var spread := float(swarm.get_meta("spread"))
+		for b: Node3D in swarm.get_children():
+			var i := int(b.get_meta("i"))
+			var p := _bee_at(i, spread, t)
+			var ahead := _bee_at(i, spread, t + 0.05) - p
+			b.position = p
+			if ahead.length_squared() > 1e-8:
+				b.rotation.y = atan2(ahead.x, ahead.z)   # head the way it flies
+
+
+## Where bee i is at time t: most fly out from the entrance and back on a
+## loop of their own, a few hover and wander just outside it.
+static func _bee_at(i: int, spread: float, t: float) -> Vector3:
+	var f := fmod(float(i) * 0.618, 1.0)
+	var ang := float(i) * 2.399
+	var ph := t * (0.35 + 0.25 * f) + f * 7.0
+	if i % 4 == 0:
+		# hovering at the entrance
+		return Vector3(sin(ph * 2.3 + ang) * 0.06, 0.05 * sin(ph * 3.1), 0.05 + 0.03 * absf(cos(ph * 1.7)))
+	var out := absf(sin(ph))   # 0 at the entrance, 1 at the far end of the loop
+	var rr := spread * (0.35 + 0.65 * f) * out
+	return Vector3(sin(ang + ph * 0.4) * rr, 0.12 * sin(ph * 1.9 + ang) * out + 0.02 * sin(ph * 9.0), 0.03 + absf(cos(ang)) * rr * 0.8 + 0.25 * spread * out)
 
 
 ## Rebuild the nests around p (also used by the smoke test).
@@ -107,11 +148,16 @@ static func build(a: GameAuthority, e: Dictionary) -> Node3D:
 			top.add_child(root)
 			if BeeNests.is_open(e):
 				root.add_child(VoxelShapes.cached_node("bees.hollow", _hollow_mesh))
-				_add_combs(root, Bees.combs(a, e), Vector3(0.0, 0.0, -0.06), false)
+				var left := Bees.combs(a, e)
+				var stage := clampi(Bees.max_combs(e) - left, 0, NEST_STAGES - 1)
+				if left == 0:
+					stage = NEST_STAGES - 1
+				root.add_child(VoxelShapes.cached_node("bees.nest%d" % stage, _nest_mesh.bind(stage)))
+				_add_combs(root, left, Vector3(0.0, 0.0, -0.06), false)
 			else:
 				root.add_child(VoxelShapes.cached_node("bees.crack", _crack_mesh))
 			if Bees.bees_in(a, e):
-				_add_bees(root, 8, 0.22)
+				_add_bees(root, 28 if not BeeNests.is_open(e) else 12, 0.5 if not BeeNests.is_open(e) else 0.3)
 		"beehive":
 			var h := VoxelItems.box_bounds(str(e["stack"]["item"]))
 			var hgt := 0.45 if h.size == Vector3.ZERO else h.end.y
@@ -154,26 +200,42 @@ static func _add_combs(root: Node3D, n: int, at: Vector3, upright_in_hive: bool)
 
 
 static func _add_bees(root: Node3D, n: int, spread: float) -> void:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = BEE
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.012, 0.009, 0.018)
+	var swarm := Node3D.new()
+	swarm.name = "Bees"
+	swarm.set_meta("spread", spread)
+	root.add_child(swarm)
 	for i in n:
-		var b := MeshInstance3D.new()
-		b.mesh = bm
-		b.material_override = mat
-		var ang := float(i) * 2.399
-		var rr := spread * (0.35 + 0.65 * fmod(float(i) * 0.618, 1.0))
-		b.position = Vector3(sin(ang) * rr, 0.08 * sin(float(i) * 1.7) + 0.02 * float(i % 3), 0.06 + absf(cos(ang)) * rr * 0.6)
-		b.rotation.y = ang * 2.0
-		root.add_child(b)
+		var b := VoxelShapes.cached_node("bees.bee", _bee_mesh)
+		b.set_meta("i", i)
+		b.position = _bee_at(i, spread, 0.0)
+		b.rotation.y = float(i) * 4.8
+		swarm.add_child(b)
 
 
-## The narrow entrance: a dark crack rimmed with propolis, flush with the bark.
+## One bee in voxels, a little over life size so it reads at a few metres:
+## a striped amber body and pale wings. Shared by every bee.
+static func _bee_mesh() -> Mesh:
+	var g := VoxelShapes.new(0.005)
+	# body 2 cm long
+	g.box(Vector3(-0.0075, 0.0, -0.01), Vector3(0.0075, 0.01, 0.01), Color8(196, 140, 40))
+	g.box(Vector3(-0.0075, 0.0, -0.0025), Vector3(0.0075, 0.01, 0.0025), BEE)
+	g.box(Vector3(-0.0075, 0.0, 0.0075), Vector3(0.0075, 0.01, 0.0125), BEE)
+	g.box(Vector3(-0.015, 0.01, -0.005), Vector3(-0.0025, 0.015, 0.005), Color8(214, 218, 222))
+	g.box(Vector3(0.0025, 0.01, -0.005), Vector3(0.015, 0.015, 0.005), Color8(214, 218, 222))
+	return g.mesh()
+
+
+## The entrance: a long dark crack with a lumpy propolis lip standing out of
+## the bark, a glimpse of comb inside near its top, and a darker stain of
+## propolis and wax running down the bark below it.
 static func _crack_mesh() -> Mesh:
 	var g := VoxelShapes.new(CELL * 0.5)
-	g.box(Vector3(-0.025, -0.09, -0.03), Vector3(0.025, 0.09, 0.012), PROPOLIS)
-	g.box(Vector3(-0.012, -0.075, -0.03), Vector3(0.012, 0.075, 0.016), [DARK])
+	g.box(Vector3(-0.045, -0.4, -0.03), Vector3(0.045, -0.14, 0.012), PROPOLIS)
+	g.ball(Vector3(0.0, 0.0, 0.0), 0.075, PROPOLIS, Vector3(1.0, 2.8, 0.6))
+	g.clear_box(Vector3(-0.025, -0.17, -0.005), Vector3(0.025, 0.17, 0.08))
+	g.box(Vector3(-0.025, -0.17, -0.06), Vector3(0.025, 0.17, -0.01), [DARK])
+	g.box(Vector3(-0.022, 0.05, -0.03), Vector3(0.022, 0.16, -0.005), WAX)
+	g.box(Vector3(-0.03, -0.18, 0.0), Vector3(0.03, -0.16, 0.05), WAX)
 	return g.mesh()
 
 
@@ -183,6 +245,37 @@ static func _hollow_mesh() -> Mesh:
 	g.ball(Vector3(0.0, 0.0, -0.02), 0.13, CUT_WOOD, Vector3(0.95, 1.55, 0.3))
 	g.clear_box(Vector3(-0.1, -0.17, -0.2), Vector3(0.1, 0.17, 0.2))
 	g.box(Vector3(-0.1, -0.17, -0.14), Vector3(0.1, 0.17, -0.1), [DARK])
+	return g.mesh()
+
+
+## The nest in an opened hollow (Kyle, 2026-12-23): propolis lining the
+## hollow's back and sides, old darkened wax at the roof where the combs
+## hang, and across the front a lumpy skin of old comb edges and propolis
+## with a ragged hole broken through it, wider at each `stage` (combs taken).
+static func _nest_mesh(stage: int) -> Mesh:
+	var g := VoxelShapes.new(CELL * 0.5)
+	g.box(Vector3(-0.095, -0.16, -0.135), Vector3(0.095, 0.16, -0.115), PROPOLIS)
+	g.box(Vector3(-0.1, -0.16, -0.135), Vector3(-0.085, 0.16, 0.0), PROPOLIS)
+	g.box(Vector3(0.085, -0.16, -0.135), Vector3(0.1, 0.16, 0.0), PROPOLIS)
+	g.ball(Vector3(0.0, 0.135, -0.06), 0.05, OLD_WAX, Vector3(1.8, 0.55, 1.4))
+	var r := 0.055 + 0.009 * float(stage)
+	var k0 := g.at(Vector3(-0.09, -0.155, 0.008))
+	var k1 := g.at(Vector3(0.09, 0.155, 0.028))
+	for x in range(k0.x, k1.x + 1):
+		for y in range(k0.y, k1.y + 1):
+			for z in range(k0.z, k1.z + 1):
+				var k := Vector3i(x, y, z)
+				var c := g.centre(k)
+				var h := absi((x * 73856093) ^ (y * 19349663) ^ (stage * 83492791))
+				# Patches of two cells, so the skin reads as lumps, not speckle.
+				var hp := absi(((x >> 1) * 73856093) ^ ((y >> 1) * 19349663))
+				# A ragged hole broken through the middle, wider as combs go.
+				var q := pow(c.x / r, 2.0) + pow((c.y + 0.01) / (r * 1.7), 2.0)
+				if q < 1.0 + 0.5 * (float(h % 7) / 6.0 - 0.5):
+					continue
+				if z == k1.z and (hp % 3 == 0 or q < 1.6):
+					continue
+				g.put(k, OLD_WAX if hp % 5 < 3 else PROPOLIS)
 	return g.mesh()
 
 

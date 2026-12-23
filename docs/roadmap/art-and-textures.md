@@ -273,9 +273,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Item names
 
-- **Name check (asked for by Block, 2026-12-21; branch `claude/project-thread-nkodaw`, docs only):** uncommon, regional or ambiguous names are listed with plain suggestions in `docs/report/2026-12-21-item-name-check.md`, grouped as questions 1780 to 1793 (`docs/questions/q1780-item-names.md`).
-  Nothing is renamed until Block answers.
-  The renames will be display names only (item, block and plant IDs stay, so saves keep loading), with the guide, recipes, design pages and name checks in the tests updated in the same pull request.
+- **Name check (asked for by Block, 2026-12-21; pull request 390):** uncommon, regional or ambiguous names are listed with plain suggestions in `docs/report/2026-12-21-item-name-check.md`, grouped as questions 1780 to 1793 (`docs/questions/q1780-item-names.md`), all answered.
+  The renames are built on main (pull request 408, `docs/report/2026-12-21-item-renames.md`): display names only (item, block and plant IDs stay, so saves keep loading), with the guide, recipes, design pages and name checks in the tests updated.
   Earlier renames of this kind: the knapping stone and the charcoal mound.
   **Decided (Block, 2026-12-21, question 1780):** only "Leister (fish spear)" is renamed, to "Fish spear"; the other handle and tool words stay.
   **Decided (Block, 2026-12-21, question 1781):** Withies becomes "Willow rods" and Pole travois becomes "Pole drag sled"; Block's own building words (wattle, daub, cob, boughs, pole upright, tamping rammer) stay.
@@ -290,3 +289,17 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   **Decided (Block, 2026-12-21, question 1789):** British spellings stay; names put the plain word first with the old word in brackets.
   **Decided (Block, 2026-12-21, question 1792):** "winnowing" goes: Grain-tossing basket, toss, Tossed.
   **Decided (Block, 2026-12-21, question 1793):** Roughed-out adze head becomes "Rough adze head".
+- **Wording review (asked for by Block, 2026-12-23; on main, pull request 524):** every name and line the player reads (recipes, hints, HUD, menus, options, field guide) checked for jargon, one thing with two names, spelling, units written as words and over-long text, in `docs/report/2026-12-23-wording-review.md`.
+  The changes are grouped as questions 2700 to 2710 (`docs/questions/q2700-wording-review.md`), all answered by Block on 2026-12-23.
+  Each group Block approves is applied as its own commit, display text only (IDs stay).
+  **Decided (Block, 2026-12-23, question 2700):** the missed 2026-12-21 renames are finished (chip for peck, crushed pottery for grog alone, ingots for cakes, Rope-making frame, rafter, bog moss, wild leek, rough and fitted digging sticks), but "ret" and "retted" stay in running text.
+  **Decided (Block, 2026-12-23, question 2701):** one name for one thing, with the bark container item renamed "Bark pot".
+  **Decided (Block, 2026-12-23, question 2702):** crafting jargon becomes plain words (material for stock, strands for plies, load for charge, pours for lots, Dead and dry for "Dead, sound", piece for a half-block cell outside the crafting grid, and the rest in the report), while knap, weft and warp stay with a short note the first time each appears.
+  **Decided (Block, 2026-12-23, question 2703):** the machine and building words (breastshot, helve, battens, "flush" and the rest) stay as they are.
+  **Decided (Block, 2026-12-23, question 2704):** keys spelled out ("Hold left click", "Right click"), percentages instead of multipliers, pitch named low, even or steep.
+  **Decided (Block, 2026-12-23, question 2705):** guide distances use the unit tags so the US setting applies, and lines with litres or horsepower are reworded without a number.
+  **Decided (Block, 2026-12-23, question 2706):** guide lines that describe the game as it was ("later in M4.1", flour later, sent back to the start, the one limestone hill) are brought up to date.
+  **Decided (Block, 2026-12-23, question 2707):** the co-op network words stay but come after plain words ("Let my router open the way in for players (UPnP)"), with one guide line on public IP and port forwarding.
+  **Decided (Block, 2026-12-23, question 2708):** every graphics option has a one-line tooltip, the hard option labels are reworded, and "MSAA" and "F6 debug" are no longer shown (F6 still opens the debug menu, listed in F1).
+  **Decided (Block, 2026-12-23, question 2709):** the small spelling and style slips are fixed (draught, feeds, potsherds, three odd sentences).
+  **Decided (Block, 2026-12-23, question 2710):** the two longest guide pages are split (Lighting a fire and Keeping a fire; Shafts, gears and belts and Machines), the inventory and Join help keep only their first lines, and recipe names keep their parts in brackets.

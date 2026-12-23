@@ -54,7 +54,7 @@ static func _prefs(t) -> void:
 	CoopPrefs.reset_cache()
 	var cf := ConfigFile.new()
 	var no_file := cf.load(Units.SETTINGS_PATH) != OK or not cf.has_section_key(CoopPrefs.SECTION, "upnp")
-	t.check(not no_file or CoopPrefs.upnp(), "joining: Open the port on my router is on by default (question 2080)")
+	t.check(not no_file or CoopPrefs.upnp(), "joining: the router switch (UPnP) is on by default (question 2080)")
 	CoopPrefs.remember_join(before, 7777, false)
 	CoopPrefs.set_upnp(was_upnp, false)
 	if saved_launch != null:
