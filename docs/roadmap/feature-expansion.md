@@ -133,7 +133,7 @@ Extend the existing M6 progression aids and world-generation plans.
 ## Small immersion improvements — opportunistic, not standalone priorities
 
 - Footprints and tracks in mud, sand and snow, extending existing tracking work.
-  **Decided by Block (2026-12-22, question 2214 (a)):** snow footprints for players and animals, and animal tracks in snow, mud and sand that fade over hours and read as "deer tracks, a few hours old"; not built yet (`docs/roadmap/hunting-trapping-fishing-butchering.md`).
+  **Decided by Block (2026-12-22, question 2214 (a)):** snow footprints for players and animals, and animal tracks in snow, mud and sand that fade over hours and read as "deer tracks, a few hours old"; first draft on branch `claude/project-thread-ia4f72` (`docs/roadmap/hunting-trapping-fishing-butchering.md`).
 - Falls, sprains and other physical injuries, following the existing health and healing direction.
   **Decided by Block (2026-12-22, question 2400 (a)):** falls and sprains stay first among the Stone Age suggestions, as question 330 decided (`docs/roadmap/m6-stone-age-playtest.md`), not an opportunistic extra; first draft on main (pull request 564; `docs/design/falls.md`, questions 3290 to 3299).
 - More useful clothing layers and weather protection, extending the existing clothing and equipment plans.
