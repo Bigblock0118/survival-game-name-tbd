@@ -11,6 +11,7 @@ extends GameAuthority
 ## player id. The host refuses anything else (NetSession._c_request).
 const FORWARDED := {
 	"request_set_body": [TYPE_STRING],
+	"request_set_look": [TYPE_DICTIONARY],
 	"request_sneak": [TYPE_BOOL],
 	"request_climb": [TYPE_BOOL],
 	"request_emote": [TYPE_STRING],
@@ -136,6 +137,10 @@ func request_chat(_pid: int, text: String) -> Dictionary:
 
 func request_set_body(_pid: int, body: String) -> Dictionary:
 	return _send("request_set_body", [body])
+
+
+func request_set_look(_pid: int, look: Dictionary) -> Dictionary:
+	return _send("request_set_look", [look])
 
 
 func request_swing(_pid: int, target: Dictionary) -> Dictionary:
