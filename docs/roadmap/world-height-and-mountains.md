@@ -44,4 +44,7 @@ Record decisions, status and partly built work for this part of the plan here.
   Partly built on branch `claude/project-thread-402h17` (draft pull request; see its description): ranges break into ridges and valleys instead of one dome, cliff ledges follow tilted rock beds with scree at their foot instead of ringing a peak, and above the tree line the slope decides between bare rock, scree and meadow (`docs/design/world.md`).
   Block's decisions stand: peaks near 200 m (on the test seed now about 213 m), the tree line, mostly walkable slopes (61% of mountain ground in half-metre steps, 89% by at most a block a metre, 2.2% cliff faces) and the snow on the tops, which already comes and goes with season and weather (step 3).
   Save version 70.
-  Next step: Kyle's look at before and after pictures, then the pull request.
+  Kyle saw the before and after pictures and said to send it as it is (2026-12-23).
+  Next step: Block's review of the pull request, and a look on a real graphics card.
+- **Weathered limestone (asked for by Kyle, 2026-12-23: "add plans for new limestone"):** limestone is drawn nearly white, so lying snow and bare rock look alike on the mountains.
+  Planned, not built: a darker, grey weathered limestone on bare mountain rock so the snow stands out; how it looks, behaves and where it shows are open (questions 3820 to 3823, `docs/questions/q3820-weathered-limestone.md`).

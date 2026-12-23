@@ -71,6 +71,28 @@ const SPAN_REGIONS := 16
 ## changing LAT_DEG_PER_KM per km north (-z), held beyond LATITUDE_M.
 const LATITUDE_M := 5000.0
 const LAT_DEG_PER_KM := 5.0
+# Floodplains along the big rivers (Block's biome list, number 6; first
+# draft). Beside a basin river, where the land round it lies low, the valley
+# floor is a wide flat plain FLOOD_SOIL blocks of alluvial silt deep, just
+# above the river (FLOOD_RISE more toward its edge), FLOOD_W metres out from
+# the river's line (FLOOD_WANDER either way with a noise), fading over
+# FLOOD_EDGE metres and over FLOOD_LOW to FLOOD_HIGH metres of land above the
+# river, so it ends against the valley sides like a terrace. Only on stretches
+# where its noise is above FLOOD_PATCH. Old cut-off river loops lie on it as
+# oxbow ponds at the river's level: ribbons of a noise OXBOW_HALF metres
+# either side, OXBOW_DEEP deep in the middle. None in the first map (Block,
+# question 2502: it keeps its biomes).
+const FLOOD_W := 72.0
+const FLOOD_WANDER := 22.0
+const FLOOD_EDGE := 20.0
+const FLOOD_LOW := 6.0
+const FLOOD_HIGH := 13.0
+const FLOOD_RISE := 1.0
+const FLOOD_PATCH := -0.3
+const FLOOD_SOIL := 6           # soil depth on the plain (elsewhere at most 4): Soil and placement read it
+const FLOOD_REACH := FLOOD_W + FLOOD_WANDER + 2.0
+const OXBOW_HALF := 4.5
+const OXBOW_DEEP := 1.5
 const STREAM_RISE := 22         # a stream may rise a block every this many blocks upstream
 const POND_CELL := 128
 const SPRING_RADIUS := 2.5      # the pool a stream rises from
@@ -223,6 +245,8 @@ func _noises() -> Dictionary:
 		"plains": mk.call(0.005, 107, 2),
 		"river": mk.call(0.008, 109, 2),
 		"mount": Mountains.noise(seed),   # mountain ranges (Block, question 3220)
+		"flood": mk.call(0.0025, 113, 2),   # floodplain stretches and their width
+		"oxbow": mk.call(0.011, 127, 1),    # oxbow ponds on a floodplain
 	}
 
 
@@ -373,6 +397,13 @@ func biome_at(x: float, z: float) -> String:
 	if plains_mask(x, z, n["plains"]) > 0.5:
 		return "open_plains"
 	return "lowland_forest"
+
+
+## Is column (x, z) on a river floodplain (FLOOD_W)? Read from the soil the
+## generator recorded (only the floodplain's silt is FLOOD_SOIL deep), so it
+## costs one lookup; false where the column isn't loaded.
+static func on_floodplain(w: VoxelWorld, x: int, z: int) -> bool:
+	return w != null and w.soil_at(x, z).y >= FLOOD_SOIL
 
 
 func run(threaded: bool, all_regions := true) -> void:
@@ -1259,6 +1290,8 @@ func _column_data(i: int) -> void:
 	var ridgen: FastNoiseLite = n["ridge"]
 	var rivern: FastNoiseLite = n["river"]
 	var mountn: FastNoiseLite = n["mount"]
+	var floodn: FastNoiseLite = n["flood"]
+	var oxn: FastNoiseLite = n["oxbow"]
 	var sd := seed
 	# Thread-local packed copies of the water network (see ChunkMesher's rule).
 	# A chunk column never straddles a region edge, so one river serves it.
@@ -1345,8 +1378,29 @@ func _column_data(i: int) -> void:
 	var g_b := PackedVector2Array()
 	var g_v := PackedFloat32Array()
 	var g_r := PackedFloat32Array()
+	# River segments near enough for a floodplain (FLOOD_REACH), with their
+	# levels and half widths: a separate list, so the valleys stay as they were.
+	var f_a := PackedVector2Array()
+	var f_b := PackedVector2Array()
+	var f_la := PackedInt32Array()
+	var f_lb := PackedInt32Array()
+	var f_hw := PackedFloat32Array()
 	if not strip:
 		for ch in _net_chan.get(reg, []):
+			if int(ch["kind"]) == Basins.RIVER and (ch["rect"] as Rect2).grow(FLOOD_REACH).intersects(crect):
+				var fr := crect.grow(FLOOD_REACH)
+				var fpts: PackedVector2Array = ch["pts"]
+				var flev: PackedInt32Array = ch["lev"]
+				for pi in fpts.size() - 1:
+					var a := fpts[pi]
+					var b := fpts[pi + 1]
+					if minf(a.x, b.x) > fr.end.x or maxf(a.x, b.x) < fr.position.x or minf(a.y, b.y) > fr.end.y or maxf(a.y, b.y) < fr.position.y:
+						continue
+					f_a.append(a)
+					f_b.append(b)
+					f_la.append(flev[pi])
+					f_lb.append(flev[pi + 1])
+					f_hw.append(float(ch["hw"]))
 			var vw0 := float(ch["valley"])
 			var gap_r := Mountains.RIVER_GAP if int(ch["kind"]) == Basins.RIVER else Mountains.STREAM_GAP
 			var cr := crect.grow(vw0 + 1.0 + maxf(BANK_REACH, Mountains.RIVER_GAP if mtn_col else 0.0))
@@ -1483,6 +1537,8 @@ func _column_data(i: int) -> void:
 							if th > 0.0:
 								soil = 0
 								fh += th
+			var fh_nat := fh   # the land before the waters shape it (floodplains)
+			var wet_floor := -INF   # the highest floor a water's valley keeps the ground at here
 			# Valleys: each river reach, stream and pond pulls the ground down
 			# to just above its own water level and keeps it from dipping below.
 			var wd := 1e9
@@ -1497,7 +1553,9 @@ func _column_data(i: int) -> void:
 			if dr < RIVER_VALLEY + BANK_REACH:
 				var t := smoothstep(RIVER_HALF_WIDTH, RIVER_VALLEY, dr)
 				var fl := rl + 1.0 - BANK_DIP * (1.0 - smoothstep(RIVER_HALF_WIDTH, RIVER_HALF_WIDTH + BANK_TAPER, dr))
-				fh = maxf(lerpf(fl, fh, t), WorldGenerator.bank_floor(fl, dr - RIVER_HALF_WIDTH))
+				var low := WorldGenerator.bank_floor(fl, dr - RIVER_HALF_WIDTH)
+				fh = maxf(lerpf(fl, fh, t), low)
+				wet_floor = maxf(wet_floor, low)
 			wd = dr - RIVER_HALF_WIDTH + STREAM_HALF_WIDTH
 			if dr < RIVER_HALF_WIDTH:
 				ch_kind = 1
@@ -1525,7 +1583,9 @@ func _column_data(i: int) -> void:
 				if ds < VALLEY_HALF_WIDTH + BANK_REACH:
 					var t := smoothstep(STREAM_HALF_WIDTH, VALLEY_HALF_WIDTH, ds)
 					var fl := sl + 1.0 - BANK_DIP * (1.0 - smoothstep(STREAM_HALF_WIDTH, STREAM_HALF_WIDTH + BANK_TAPER, ds))
-					fh = maxf(lerpf(fl, fh, t), WorldGenerator.bank_floor(fl, ds - STREAM_HALF_WIDTH))
+					var low := WorldGenerator.bank_floor(fl, ds - STREAM_HALF_WIDTH)
+					fh = maxf(lerpf(fl, fh, t), low)
+					wet_floor = maxf(wet_floor, low)
 				wd = minf(wd, ds)
 				if ds < STREAM_HALF_WIDTH and ch_kind == 0:
 					ch_kind = 2
@@ -1583,6 +1643,7 @@ func _column_data(i: int) -> void:
 					var low := WorldGenerator.bank_floor(fl, best - hw)
 					fh = maxf(lerpf(fl, fh, t), low)
 					keep = maxf(keep, low)
+					wet_floor = maxf(wet_floor, low)
 				wd = minf(wd, best - hw + STREAM_HALF_WIDTH)
 				var ford_here := false
 				if c_kind[ci] == 1:
@@ -1629,12 +1690,65 @@ func _column_data(i: int) -> void:
 				var low := WorldGenerator.bank_floor(fl, (dp - 1.0) * pr)
 				fh = maxf(lerpf(fl, fh, t), low)
 				keep = maxf(keep, low)
+				wet_floor = maxf(wet_floor, low)
 				if dp < 1.0 and ch_kind == 0:
 					ch_kind = 3
 					ch_level = pl
 					ch_depth = lerpf(3.0, 1.0, smoothstep(0.3, 0.8, dp))
 					if (1.0 - dp) * pr <= SHALLOW_RING:
 						ch_depth = SHALLOW_DEPTH
+			# A floodplain beside a big river (FLOOD_W): the floor flattened
+			# toward just above the river, deep silt, oxbow ponds.
+			var flood := 0.0
+			if not f_a.is_empty():
+				var fb := INF
+				var fbl := 0
+				var fhw := 0.0
+				var fflat := false
+				for fi in f_a.size():
+					var a := f_a[fi]
+					var ab := f_b[fi] - a
+					var t := clampf((pc - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+					var dd := pc.distance_to(a + ab * t)
+					if dd < fb:
+						fb = dd
+						fbl = f_la[fi] if t < 0.5 else f_lb[fi]
+						fhw = f_hw[fi]
+						fflat = f_la[fi] == f_lb[fi]
+				var fw := FLOOD_W + floodn.get_noise_2d(x * 1.7 + 900.0, z * 1.7) * FLOOD_WANDER
+				var patch := smoothstep(FLOOD_PATCH, FLOOD_PATCH + 0.2, floodn.get_noise_2d(x, z))
+				if fb < fw and patch > 0.0:
+					flood = (1.0 - smoothstep(fw - FLOOD_EDGE, fw, fb)) * patch \
+						* (1.0 - smoothstep(FLOOD_LOW, FLOOD_HIGH, fh_nat - fbl)) \
+						* smoothstep(fhw + BANK_TAPER, fhw + BANK_TAPER + 4.0, fb)
+				if flood > 0.0:
+					# Low swells of old levees and bars, half a block at most.
+					var fl := fbl + 1.0 + FLOOD_RISE * smoothstep(fhw, fw, fb) + maxf(0.0, detail.get_noise_2d(x * 1.3, z * 1.3)) * 0.6
+					fh = maxf(lerpf(fh, fl, flood), wet_floor)
+					if flood > 0.5:
+						fh = maxf(fh, fbl + 1.0)
+					hm *= 1.0 - flood
+					gap *= 1.0 - flood
+					# An oxbow: a ribbon of the oxbow noise in a gated patch,
+					# away from the river and from other water, where the
+					# river's level doesn't step.
+					if ch_kind == 0 and flood > 0.95 and fflat and fb > fhw + 16.0 and fb < fw - 12.0 and wd > 9.0 \
+							and wet_floor <= fbl + 1.0 and oxn.get_noise_2d(x * 0.45 + 7000.0, z * 0.45) > 0.0:
+						var on := oxn.get_noise_2d(x, z)
+						var og := Vector2(oxn.get_noise_2d(x + 1.0, z) - oxn.get_noise_2d(x - 1.0, z),
+							oxn.get_noise_2d(x, z + 1.0) - oxn.get_noise_2d(x, z - 1.0)).length() * 0.5
+						var od := absf(on) / maxf(og, 0.0005)   # metres from the ribbon's middle line
+						wd = minf(wd, od - OXBOW_HALF + STREAM_HALF_WIDTH)
+						# Its banks taper into the water as a pond's do.
+						if od < OXBOW_HALF + BANK_TAPER:
+							fh = minf(fh, fbl + 1.0 - BANK_DIP * (1.0 - smoothstep(OXBOW_HALF, OXBOW_HALF + BANK_TAPER, od)))
+							keep = maxf(keep, fh)   # the coast doesn't pull them below the oxbow's water
+						if od < OXBOW_HALF:
+							ch_kind = 3
+							ch_level = fbl
+							ch_depth = lerpf(OXBOW_DEEP, 1.0, smoothstep(0.3, 0.8, od / OXBOW_HALF))
+							if OXBOW_HALF - od <= SHALLOW_RING:
+								ch_depth = SHALLOW_DEPTH
 			# The mountains on top (questions 3220 to 3224): thinning soil
 			# toward the tree line, alpine meadow above it, bare rock tops.
 			if mtn_col and gap > 0.0:
@@ -1732,6 +1846,9 @@ func _column_data(i: int) -> void:
 				surface = VoxelDefs.CLAY
 				sub = VoxelDefs.CLAY
 				soil = 3
+			# The floodplain's deep alluvial silt (clay banks by its waters).
+			if flood > 0.6 and ch_kind == 0 and not bar and soil > 0:
+				soil = FLOOD_SOIL
 			# White salt crust round a salt spring's pool (SaltSprings).
 			if ch_kind == 0 and not bar and soil > 0 and not salts.is_empty() \
 					and SaltSprings.crusted(SaltSprings.edge_dist(salts, x, z), clayn.get_noise_2d(x * 3.0, z * 3.0)):

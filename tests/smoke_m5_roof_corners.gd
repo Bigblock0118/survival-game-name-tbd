@@ -47,17 +47,25 @@ static func run(t, site: Vector3i) -> void:
 	var roof_n := BlockRegistry.state_of("thatch_roof", {"facing": "north", "pitch": "1_1", "part": "low", "frame": "rafter"})
 	var roof_w := BlockRegistry.state_of("thatch_roof", {"facing": "west", "pitch": "1_1", "part": "low", "frame": "rafter"})
 
-	# Straight by default (Block, question 210): C asks for a corner.
+	# Corners come by themselves where two rows meet (Block and Kyle, question 2102).
 	var c0 := Vector3i(site.x + 2, f0, site.z + 2)
 	w.set_block(c0.x - 1, c0.y, c0.z, roof_n)
 	w.set_block(c0.x, c0.y, c0.z - 1, roof_w)
 	t._stand(Vector3(c0.x + 0.5, f0, c0.z + 3.5))
-	a.give(1, "thatch_bundle", 2)
+	a.give(1, "thatch_bundle", 6)
 	var r0 := a.request_place(1, t._addr_of("thatch_bundle"), t._side_target(c0 + Vector3i(-1, 0, 0), Vector3i(1, 0, 0)))
 	var s0 := w.get_block(c0.x, c0.y, c0.z)
-	t.check(r0.get("ok", false) and BlockRegistry.type_name(s0) == "thatch_roof" and not Roofs.is_corner(s0),
-		"without C a covering laid where two rows meet stays straight (question 210)")
+	t.check(r0.get("ok", false) and BlockRegistry.property(s0, "corner") == "outer",
+		"without C a covering laid where two rows meet becomes a hip by itself (question 2102)")
 	w.set_block(c0.x, c0.y, c0.z, VoxelDefs.AIR)
+	# One row beside the spot (a gable's overhang): it stays straight.
+	w.set_block(c0.x, c0.y, c0.z - 1, VoxelDefs.AIR)
+	r0 = a.request_place(1, t._addr_of("thatch_bundle"), t._side_target(c0 + Vector3i(-1, 0, 0), Vector3i(1, 0, 0)))
+	s0 = w.get_block(c0.x, c0.y, c0.z)
+	t.check(r0.get("ok", false) and BlockRegistry.type_name(s0) == "thatch_roof" and not Roofs.is_corner(s0),
+		"with only one row beside it a covering stays straight (%s, %s)" % [str(r0.get("reason", "")), BlockRegistry.state_name(s0) if s0 > 0 else "air"])
+	w.set_block(c0.x, c0.y, c0.z, VoxelDefs.AIR)
+	w.set_block(c0.x - 1, c0.y, c0.z, VoxelDefs.AIR)
 
 	# Outer corner (a hip): the north-rising row to the west, the west-rising row to the north.
 	var c := Vector3i(site.x + 2, f0, site.z + 2)
@@ -67,16 +75,16 @@ static func run(t, site: Vector3i) -> void:
 	w.set_block(q.x, q.y, q.z, roof_w)
 	t._stand(Vector3(c.x + 0.5, f0, c.z + 3.5))
 	a.give(1, "thatch_bundle", 14)
-	var r := a.request_place(1, t._addr_of("thatch_bundle"), _corner_target(t, p, Vector3i(1, 0, 0)))
+	var r := a.request_place(1, t._addr_of("thatch_bundle"), t._side_target(p, Vector3i(1, 0, 0)))
 	var s := w.get_block(c.x, c.y, c.z)
 	t.check(r.get("ok", false) and s == hip_n, "thatch laid where two roof rows meet round a corner makes a hip piece (%s, %s)"
 		% [str(r.get("reason", "")), BlockRegistry.state_name(s) if s > 0 else "air"])
 	t.check(Roofs.held(w, c, s, Vector3i(-1, -1, -1)), "the hip piece is held by the rows it joins")
 	# Laid from the other row's side instead, the same piece comes out.
 	w.set_block(c.x, c.y, c.z, VoxelDefs.AIR)
-	r = a.request_place(1, t._addr_of("thatch_bundle"), _corner_target(t, q, Vector3i(0, 0, 1)))
+	r = a.request_place(1, t._addr_of("thatch_bundle"), t._side_target(q, Vector3i(0, 0, 1)))
 	t.check(r.get("ok", false) and w.get_block(c.x, c.y, c.z) == hip_n, "laid from the other row it is the same hip piece")
-	r = a.request_place(1, t._addr_of("thatch_bundle"), _corner_target(t, c, Vector3i(1, 0, 0)))
+	r = a.request_place(1, t._addr_of("thatch_bundle"), t._side_target(c, Vector3i(1, 0, 0)))
 	t.check(not r.get("ok", false), "nothing is laid on from a corner piece's side")
 
 	# Inner corner (a valley): the north-rising row to the east, the west-rising row to the south.
@@ -86,7 +94,7 @@ static func run(t, site: Vector3i) -> void:
 	w.set_block(pe.x, pe.y, pe.z, roof_n)
 	w.set_block(qs.x, qs.y, qs.z, raf_w)
 	t._stand(Vector3(v.x + 0.5, f0, v.z + 3.5))
-	r = a.request_place(1, t._addr_of("thatch_bundle"), _corner_target(t, pe, Vector3i(-1, 0, 0)))
+	r = a.request_place(1, t._addr_of("thatch_bundle"), t._side_target(pe, Vector3i(-1, 0, 0)))
 	var vs := w.get_block(v.x, v.y, v.z)
 	t.check(r.get("ok", false) and BlockRegistry.property(vs, "corner") == "inner" and BlockRegistry.property(vs, "facing") == "north",
 		"thatch laid in the inside corner of two rows makes a valley piece (%s)" % str(r.get("reason", "")))
@@ -98,27 +106,59 @@ static func run(t, site: Vector3i) -> void:
 	w.set_block(gp.x, gp.y, gp.z, roof_n)
 	w.set_block(gq.x, gq.y, gq.z, raf_e)
 	t._stand(Vector3(g.x + 0.5, f0, g.z + 3.5))
-	r = a.request_place(1, t._addr_of("thatch_bundle"), _corner_target(t, gp, Vector3i(1, 0, 0)))
+	r = a.request_place(1, t._addr_of("thatch_bundle"), t._side_target(gp, Vector3i(1, 0, 0)))
 	var gs := w.get_block(g.x, g.y, g.z)
 	t.check(r.get("ok", false) and BlockRegistry.type_name(gs) == "thatch_roof" and not Roofs.is_corner(gs),
 		"beside a row rising the other way it stays a straight piece")
 
 	# The end of a hip's ridge: two corners meet; the first is picked from the
-	# opposite row running on beside it, the second from the first.
+	# opposite row running on beside it, when the hip's end slope runs down
+	# from it (Block, question 3540); the second from the first.
 	var roof_s := BlockRegistry.state_of("thatch_roof", {"facing": "south", "pitch": "1_1", "part": "low", "frame": "rafter"})
-	var e0 := Vector3i(site.x + 5, f0, site.z + 6)
+	var roof_e := BlockRegistry.state_of("thatch_roof", {"facing": "east", "pitch": "1_1", "part": "low", "frame": "rafter"})
+	var e0 := Vector3i(site.x + 5, f0 + 1, site.z + 6)
 	var e1 := e0 + Vector3i(0, 0, -1)
-	w.set_block(e0.x + 1, f0, e0.z, roof_n)
-	w.set_block(e1.x + 1, f0, e1.z, roof_s)
+	w.set_block(e0.x + 1, e0.y, e0.z, roof_n)
+	w.set_block(e1.x + 1, e1.y, e1.z, roof_s)
 	t._stand(Vector3(e0.x + 0.5, f0, e0.z + 2.5))
-	r = a.request_place(1, t._addr_of("thatch_bundle"), _corner_target(t, e0 + Vector3i(1, 0, 0), Vector3i(-1, 0, 0)))
+	# No end slope below it, as at a gable's overhang: the piece stays straight.
+	r = a.request_place(1, t._addr_of("thatch_bundle"), t._side_target(e0 + Vector3i(1, 0, 0), Vector3i(-1, 0, 0)))
+	var es_plain := w.get_block(e0.x, e0.y, e0.z)
+	t.check(r.get("ok", false) and not Roofs.is_corner(es_plain),
+		"with no end slope running down from it a piece at a ridge end stays straight")
+	w.set_block(e0.x, e0.y, e0.z, VoxelDefs.AIR)
+	# With the end slope's row one level down, the first corner comes by itself.
+	w.set_block(e0.x - 1, e0.y - 1, e0.z, roof_e)
+	r = a.request_place(1, t._addr_of("thatch_bundle"), t._side_target(e0 + Vector3i(1, 0, 0), Vector3i(-1, 0, 0)))
 	var es := w.get_block(e0.x, e0.y, e0.z)
 	t.check(r.get("ok", false) and BlockRegistry.property(es, "corner") == "outer" and BlockRegistry.property(es, "facing") == "east",
 		"at a hip's ridge end the first corner rises toward the ridge and along it (%s)" % str(r.get("reason", "")))
-	r = a.request_place(1, t._addr_of("thatch_bundle"), _corner_target(t, e1 + Vector3i(1, 0, 0), Vector3i(-1, 0, 0)))
+	w.set_block(e1.x - 1, e1.y - 1, e1.z, roof_e)
+	r = a.request_place(1, t._addr_of("thatch_bundle"), t._side_target(e1 + Vector3i(1, 0, 0), Vector3i(-1, 0, 0)))
 	var es1 := w.get_block(e1.x, e1.y, e1.z)
 	t.check(r.get("ok", false) and BlockRegistry.property(es1, "corner") == "outer" and BlockRegistry.property(es1, "facing") == "south",
 		"the second corner meets it, closing the hip end (%s)" % str(r.get("reason", "")))
+
+	# The end slope's row sits one slope step down, so a low pitch (1:2) and a
+	# steep one (2:1) close a hip's ridge end the same way.
+	for pitch in ["1_2", "2_1"]:
+		var h0 := Vector3i(site.x + 5, f0 + 3, site.z + 6)
+		var rn := BlockRegistry.state_of("thatch_roof", {"facing": "north", "pitch": pitch, "part": "low", "frame": "rafter"})
+		var rs := BlockRegistry.state_of("thatch_roof", {"facing": "south", "pitch": pitch, "part": "low", "frame": "rafter"})
+		w.set_block(h0.x + 1, h0.y, h0.z, rn)
+		w.set_block(h0.x + 1, h0.y, h0.z - 1, rs)
+		var step := Roofs.slope_step(h0, Vector3i(1, 0, 0), pitch, "low", -1)
+		var below: Vector3i = step[0]
+		w.set_block(below.x, below.y, below.z, BlockRegistry.state_of("thatch_roof", {"facing": "east", "pitch": pitch, "part": str(step[1]), "frame": "rafter"}))
+		a.give(1, "thatch_bundle", 2)
+		r = a.request_place(1, t._addr_of("thatch_bundle"), t._side_target(h0 + Vector3i(1, 0, 0), Vector3i(-1, 0, 0)))
+		var hs := w.get_block(h0.x, h0.y, h0.z)
+		t.check(r.get("ok", false) and BlockRegistry.property(hs, "corner") == "outer",
+			"at a %s hip's ridge end the first corner follows the pitch's step (%s)" % [pitch, str(r.get("reason", ""))])
+		for dz in [0, -1]:
+			w.set_block(h0.x, h0.y, h0.z + dz, VoxelDefs.AIR)
+			w.set_block(h0.x + 1, h0.y, h0.z + dz, VoxelDefs.AIR)
+		w.set_block(below.x, below.y, below.z, VoxelDefs.AIR)
 
 	# Gravity: with one row gone the hip piece stays; with both gone it falls as thatch.
 	a.settle_all()
@@ -158,10 +198,3 @@ static func _high_corner(tb: Dictionary, s: int) -> Vector2:
 		if best < 0 or qd[i + c * 3 + 2] > qd[i + best * 3 + 2]:
 			best = c
 	return Vector2(roundf(qd[i + best * 3]), roundf(qd[i + best * 3 + 1]))
-
-
-## A side target asking for a corner piece (C pressed with a covering held).
-static func _corner_target(t, b: Vector3i, n: Vector3i) -> Dictionary:
-	var tg: Dictionary = t._side_target(b, n)
-	tg["roof_corner"] = true
-	return tg
