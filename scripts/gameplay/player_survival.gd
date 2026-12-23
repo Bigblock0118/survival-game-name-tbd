@@ -42,13 +42,25 @@ static func water_depth(a: GameAuthority, pid: int) -> float:
 	var top := y
 	while top - y < 8 and a.world.get_micro(x, top + 1, z) == VoxelDefs.WATER:
 		top += 1
-	return maxf(0.0, (top + 1) * 0.5 - p.y)
+	return maxf(0.0, (top + 1) * 0.5 + Sea.surface_shift(a.world, p.x, p.z) - p.y)   # (the tide)
 
 
 ## True when the player's eyes are under water (they can't breathe).
 static func head_under(a: GameAuthority, pid: int) -> bool:
 	var p: Vector3 = a.players[pid]["pos"]
-	return a.world.get_micro(floori(p.x * 2.0), floori((p.y + Player.EYE) * 2.0), floori(p.z * 2.0)) == VoxelDefs.WATER
+	var ey := floori((p.y + Player.EYE) * 2.0)
+	var ex := floori(p.x * 2.0)
+	var ez := floori(p.z * 2.0)
+	if a.world.get_micro(ex, ey, ez) != VoxelDefs.WATER:
+		return false
+	# Only the sea's top metre can stand empty, when the tide is out.
+	var shift := Sea.surface_shift(a.world, p.x, p.z)
+	if shift == 0.0:
+		return true
+	var top := ey
+	while top - ey < 3 and a.world.get_micro(ex, top + 1, ez) == VoxelDefs.WATER:
+		top += 1
+	return p.y + Player.EYE < (top + 1) * 0.5 + shift
 
 
 ## Movement exertion over the last `real_s` real seconds, from distance moved.
@@ -108,7 +120,7 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 			live[pid].append(lat)
 			live[pid].append(Weather.exposed(a.world, (p["pos"] as Vector3) + Vector3(0, 1.0, 0)))
 			live[pid].append(Weather.rain_shed(Inventory.worn_stacks(a.inventory(pid))))
-			live[pid].append([Jimbo.colder_c(a, pid), Jimbo.hunger_mult(a, pid)])   # the F6 Jimbo debuff (Block, 2026-12-23)
+			live[pid].append([Jimbo.colder_c(a, pid), Jimbo.hunger_mult(a, pid) * Classes.mult(a, pid, "hunger") * BodyBuild.hunger_mult(a, pid), Classes.mult(a, pid, "thirst")])   # the F6 Jimbo debuff (Block, 2026-12-23) and the class (Classes)
 	var t0 := Time.get_ticks_usec()
 	var done := 0
 	for i in steps:
@@ -130,7 +142,7 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 			var where := Weather.place(a.world, p["pos"])   # local weather (question 203)
 			if live[pid][5]:
 				rain = Weather.wet_per_hour(Weather.report(t, live[pid][4], where), live[pid][6])
-			var ctx := {"air_c": Survival.air_c(t, live[pid][4], float(where["cool"])), "warmth_c": warmth_c(a, pid) - float(live[pid][7][0]), "burn_mult": live[pid][7][1], "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
+			var ctx := {"air_c": Survival.air_c(t, live[pid][4], float(where["cool"])), "warmth_c": warmth_c(a, pid) - float(live[pid][7][0]), "burn_mult": live[pid][7][1], "drain_mult": live[pid][7][2], "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
 				"worn": Inventory.worn_stacks(a.inventory(pid)), "rain_wet_per_hour": rain,
 				"dry_mult": Wind.dry_mult(t, where) if live[pid][5] else 1.0}
 			for ev in Survival.step(v, step, ctx):
@@ -301,6 +313,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	fresh["map"][0] = kept_map
 	p["inv"] = fresh
 	p["vitals"] = Survival.respawn_vitals()
+	Classes.refit(a, pid)   # the class's own tunic again, and its traits on the vitals
 	# Wake on your camp's bed while it is still a camp (HomeCamp; Block,
 	# 2026-12-20), else at the spawn point.
 	var wake := HomeCamp.respawn_at(a, pid)
@@ -355,7 +368,8 @@ static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	if iced != "":
 		return a._fail(pid, iced)
 	if Salt.is_brine_water(a.world, mc.x >> 1, mc.z >> 1):
-		return a._fail(pid, Salt.refuse_drink())   # a salt spring (question 2010)
+		# A salt spring (question 2010) or the sea (question 2452).
+		return a._fail(pid, Salt.refuse_drink(not SaltSprings.brine_at(a.world, mc.x >> 1, mc.z >> 1)))
 	var hy := Survival.cfg("hydration")
 	var now: int = a.now_ms.call()
 	if now - int(a.players[pid]["last_sip"]) < int(float(hy["sip_seconds"]) * 1000.0 * 0.9):

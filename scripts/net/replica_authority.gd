@@ -16,6 +16,7 @@ const FORWARDED := {
 	"request_climb": [TYPE_BOOL],
 	"request_land": [TYPE_FLOAT, TYPE_VECTOR3],
 	"request_emote": [TYPE_STRING],
+	"request_chat": [TYPE_STRING],
 	"request_swing": [TYPE_DICTIONARY],
 	"request_throw": [TYPE_VECTOR3],
 	"request_thrust": [TYPE_VECTOR3],
@@ -131,6 +132,12 @@ func request_land(_pid: int, drop_m: float, at: Vector3) -> Dictionary:
 
 func request_emote(_pid: int, emote: String) -> Dictionary:
 	return _send("request_emote", [emote], {"action": "emote", "emote": emote})
+
+
+## The line is shown when the host sends it back to everyone (Chat), so
+## every player sees the lines in the same order.
+func request_chat(_pid: int, text: String) -> Dictionary:
+	return _send("request_chat", [text])
 
 
 func request_set_body(_pid: int, body: String) -> Dictionary:

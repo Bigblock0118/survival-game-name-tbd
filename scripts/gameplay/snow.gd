@@ -88,7 +88,10 @@ static func _fresh(start: int, water_c: float) -> Dictionary:
 	var wa := PackedFloat32Array()
 	wa.resize(LEVELS)
 	wa.fill(water_c)
-	return {"start": start, "snow": sn, "ice": sn.duplicate(), "water": wa}
+	# The sea's ice and water (question 2455) are one value an hour: the sea
+	# lies at sea level, with no cooling for height.
+	return {"start": start, "snow": sn, "ice": sn.duplicate(), "water": wa,
+		"sea_ice": PackedFloat32Array([0.0]), "sea": PackedFloat32Array([water_c])}
 
 
 ## How many hours a series has worked out.
@@ -135,13 +138,23 @@ static func _run(s: Dictionary, start: int, from: int, to: int, lat: float) -> v
 	var sn: PackedFloat32Array = s["snow"]
 	var ic: PackedFloat32Array = s["ice"]
 	var wa: PackedFloat32Array = s["water"]
+	# Sea water (Kyle, question 2455): salt water freezes at sea_freeze_c,
+	# not 0, so its ice starts later, grows slowly just under that and
+	# faster the colder the air gets.
+	var sfz := float(c.get("sea_freeze_c", -1.9))
+	var si: PackedFloat32Array = s["sea_ice"]
+	var sw: PackedFloat32Array = s["sea"]
 	sn.resize(to * LEVELS)
 	ic.resize(to * LEVELS)
 	wa.resize(to * LEVELS)
+	si.resize(to)
+	sw.resize(to)
+	var sea_ice := si[from - 1]
+	var sea := sw[from - 1]
 	for i in range(from, to):
 		var t := float(start + i - 1) + 0.5
 		var w := Weather.at(t, where)
-		var air0 := Climate.air_c(t, lat)
+		var air0 := Climate.air_c(t, lat)   # the lowland's, and the sea's
 		var p := float(w["precip"])
 		for k in LEVELS:
 			var air := air0 - LEVEL_C * k
@@ -170,9 +183,24 @@ static func _run(s: Dictionary, start: int, from: int, to: int, lat: float) -> v
 			sn[i * LEVELS + k] = snow
 			ic[i * LEVELS + k] = ice
 			wa[i * LEVELS + k] = water
+		if sea_ice <= 0.0:
+			sea = maxf(sfz, sea + (air0 - sea) * cool)
+			if sea < sfz + 0.5 and air0 < sfz:
+				sea_ice = fk * (sfz - air0)
+		elif air0 < sfz:
+			sea_ice += fk * (sfz - air0) / maxf(sea_ice, 1.0)
+		else:
+			sea_ice -= thaw * (air0 - sfz)
+			if sea_ice <= 0.0:
+				sea_ice = 0.0
+				sea = sfz
+		si[i] = sea_ice
+		sw[i] = sea
 	s["snow"] = sn
 	s["ice"] = ic
 	s["water"] = wa
+	s["sea_ice"] = si
+	s["sea"] = sw
 
 
 ## A series value at a game time, between its hours; `cool`: degrees colder
@@ -183,11 +211,14 @@ static func value(hours: float, lat: float, key: String, cool := 0.0) -> float:
 	var lat_b := roundi(lat)
 	var s := series(hours, lat_b)
 	var arr: PackedFloat32Array = s[key]
-	var n := int(arr.size() / float(LEVELS))
+	var sea := key == "sea_ice" or key == "sea"   # one value an hour, at sea level
+	var n := arr.size() if sea else int(arr.size() / float(LEVELS))
 	var x := hours - float(int(s["start"]))
 	var i := clampi(floori(x), 0, n - 1)
 	var j := mini(i + 1, n - 1)
 	var fx := clampf(x - float(i), 0.0, 1.0)
+	if sea:
+		return lerpf(arr[i], arr[j], fx)
 	var lv := clampf(cool / LEVEL_C, 0.0, float(LEVELS - 1))
 	var k := mini(floori(lv), LEVELS - 2)
 	var fk := lv - float(k)

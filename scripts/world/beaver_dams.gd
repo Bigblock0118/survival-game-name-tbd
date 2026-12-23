@@ -226,6 +226,12 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 	if not w.has_meta(META):
 		return
 	var id := BlockRegistry.id("beaver_dam")
+	# Generator output, not a player's edit: no water flow or dam checks
+	# (the pond comes from `dam_seeds`). Logged as edits, a dam laid at the
+	# edge of new land had water flow fill the chunk columns beside it on
+	# this thread, a frame at a time (the spike pass, 2026-12-23).
+	var quiet := w.quiet_edits
+	w.quiet_edits = true
 	for s in sites_of(w):
 		if s.has("none"):
 			continue
@@ -254,6 +260,7 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 			laid = true
 		if laid:
 			w.dam_seeds.append(s["seed"])
+	w.quiet_edits = quiet
 
 
 ## The nearest lodge within `m` metres of `pos` (for spawning beavers), or null.
