@@ -162,8 +162,9 @@ static func seas_for(rect: Rect2, s: int, reach := SEA_COAST) -> PackedVector4Ar
 
 ## Metres from (x, z) to the sea's shore, below 0 out at sea, from the
 ## sheets `seas_for` gave (INF with none). The shore winds in bays and
-## headlands (a wobble from the place and the seed alone). Static.
-static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int) -> float:
+## headlands (a wobble from the place and the seed alone); islands rise out
+## of it unless with_isles is false (the mainland's shore alone). Static.
+static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int, with_isles := true) -> float:
 	if seas.is_empty():
 		return INF
 	var best := INF
@@ -184,7 +185,7 @@ static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int) -> fl
 	var wob := 0.5 * sin(x * 0.0073 + 2.0 * sin(z * 0.0031 + p1)) + 0.36 * sin(z * 0.0091 + 2.0 * sin(x * 0.0043 + p2)) \
 		+ 0.14 * sin((x + z) * 0.027 + p1 + p2)
 	best += wob * SEA_WOBBLE
-	if not isles:
+	if not isles or not with_isles:
 		return best
 	# Islands: land rising out of the sea, joined to it by a smooth maximum.
 	for c in seas:
@@ -252,8 +253,8 @@ static func isle_rise(seas: PackedVector4Array, x: float, z: float) -> float:
 
 
 ## `sea_dist` for one place (main thread, layouts and tests).
-static func sea_dist_at(x: float, z: float, s: int) -> float:
-	return sea_dist(seas_for(Rect2(x, z, 0.0, 0.0), s), x, z, s)
+static func sea_dist_at(x: float, z: float, s: int, with_isles := true) -> float:
+	return sea_dist(seas_for(Rect2(x, z, 0.0, 0.0), s), x, z, s, with_isles)
 
 
 ## The lake of basin b: Vector4(x, z, radius, cone height at its centre).

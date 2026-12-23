@@ -94,4 +94,10 @@ static func run(t) -> void:
 	t.check(sea > land and sea_wrong == 0, "the sea stands all round it (%d columns, %d wrong)" % [sea, sea_wrong])
 	t.check(Sea.at(w, floori(closest.x), floori(closest.y)) == false and Sea.at(w, floori(closest.x + closest.z * 1.4 + 40.0), floori(closest.y)),
 		"the island is not sea, and the water round it is")
+	var jump := Sea.nearest_island(w, Vector2(closest.x + 900.0, closest.y))
+	t.check(jump.x != INF and Basins.sea_dist_at(jump.x, jump.y, seed) > 0.0 and Basins.sea_dist_at(jump.x, jump.y, seed, false) < 0.0,
+		"the F6 jump to the nearest island lands on an island's dry land")
+	var to_shore := Sea.nearest_shore(w, Vector2(closest.x, closest.y))
+	t.check(to_shore.x != INF and Basins.sea_dist_at(to_shore.x, to_shore.y, seed, false) > 0.0,
+		"the jump to the nearest sea shore lands on the mainland, never an island")
 	w.free()

@@ -267,8 +267,4 @@ static func run(t) -> void:
 ## `Basins.sea_dist_at` leaving out the islands: the distance to the
 ## mainland's shore (an island may stand on a sea basin's low point).
 static func mainland_dist(x: float, z: float, seed: int) -> float:
-	var sheets := PackedVector4Array()
-	for c in Basins.seas_for(Rect2(x, z, 0.0, 0.0), seed):
-		if c.w <= 0.0:
-			sheets.append(c)
-	return Basins.sea_dist(sheets, x, z, seed)
+	return Basins.sea_dist_at(x, z, seed, false)
