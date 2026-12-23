@@ -155,6 +155,9 @@ static func row_detail(e: Dictionary, row: Dictionary) -> PackedStringArray:
 		var dl := Crafting.describe(e)
 		for i in range(2, dl.size()):
 			out.append(dl[i])   # every step, the one you're on marked
+	var pick := MaterialAdvice.pick_line(str(row["id"]), e["src"])   # how good this stone or wood is for it
+	if pick != "":
+		out.append(pick)
 	var lt := GuideBook.leads_to(str(row["id"]))
 	if lt != "":
 		out.append(lt)
@@ -195,8 +198,8 @@ static func quality_line(a: GameAuthority, pid: int, e: Dictionary) -> String:
 	for l in pv.get("lines", []):
 		var f := float(l[1])
 		if absf(f - 1.0) >= 0.005:
-			bits.append("%s x%.2f" % [str(l[0]).to_lower(), f])
-	var s := "If finished now: quality %d (stock %d" % [roundi(float(pv["final"])), roundi(float(pv["base"]))]
+			bits.append("%s %s" % [str(l[0]).to_lower(), Percent.of(f)])
+	var s := "If finished now: quality %d (material %d" % [roundi(float(pv["final"])), roundi(float(pv["base"]))]
 	if not bits.is_empty():
 		s += "; " + ", ".join(bits)
 	if bool(pv["limited"]):

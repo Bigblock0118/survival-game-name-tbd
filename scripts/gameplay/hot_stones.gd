@@ -352,14 +352,21 @@ static func add_food(a: GameAuthority, pid: int, id: int, v: Dictionary, addr: S
 static func interact(a: GameAuthority, pid: int, id: int, v: Dictionary) -> Dictionary:
 	var food: Array = v["food"]
 	var got := 0
+	var left_item := ""
 	for i in range(food.size() - 1, -1, -1):
-		if bool(food[i].get("boiled", false)) and a.give_stack(pid, Spoilage.entry_stack(food[i])) > 0:
+		if not bool(food[i].get("boiled", false)):
+			continue
+		if a.give_stack(pid, Spoilage.entry_stack(food[i])) > 0:
 			food.remove_at(i)
 			got += 1
+		else:
+			left_item = str(food[i]["item"])
 	if got > 0:
 		a.entities.changed(id)
-		a.feedback.emit(pid, "You take %d boiled portion%s out of the tub." % [got, "" if got == 1 else "s"])
+		a.feedback.emit(pid, "You take %d boiled portion%s out of the tub.%s" % [got, "" if got == 1 else "s", "" if left_item == "" else " No room for the rest: it stays in the tub."])
 		return {"ok": true, "action": "take_boiled", "count": got}
+	if left_item != "":
+		return a._fail(pid, a._room_for(pid, left_item) + " It stays in the tub.")
 	if not food.is_empty():
 		a.feedback.emit(pid, describe(v))
 		return {"ok": true, "action": "inspect"}
@@ -382,7 +389,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var before := boiling(v)
 		var texts := []
 		if Liming.step(v, dt):
-			texts.append("The hair has slipped on a hide in the limewater: press E on the tub to lift it out.")
+			texts.append("The hair has loosened on a hide in the limewater: press E on the tub to lift it out.")
 		if in_stream(v):
 			texts.append_array(_leach(v, dt))
 		if boiling(v):

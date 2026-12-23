@@ -76,14 +76,15 @@ func refresh() -> void:
 		return
 	var lines := Woodpiles.describe(e)
 	_title.text = lines[0].trim_suffix(".")
+	var stacks: Array = e["stacks"]
 	var order := Woodpiles.by_dryness(e)
-	var key := JSON.stringify(order)
+	# Rows store indices into the actual pile, not the sorted display.
+	var key := JSON.stringify(stacks, "", true, true)
 	if key == _shown:
 		return
 	_shown = key
 	for c in _rows.get_children():
 		c.free()
-	var stacks: Array = e["stacks"]
 	for st in order:
 		var i := stacks.find(st)
 		var row := HBoxContainer.new()
@@ -99,13 +100,13 @@ func refresh() -> void:
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 14)
 		row.add_child(l)
-		var item := str(st["item"])
+		var selection := Woodpiles.selection_key(st)
 		for n in [1, -1]:
 			var b := Button.new()
 			b.text = "Take 1" if n == 1 else "Take all"
 			b.focus_mode = Control.FOCUS_NONE
 			b.pressed.connect(func() -> void:
-				authority.request_woodpile_take(pid, pile_id, i, item, n)
+				authority.request_woodpile_take(pid, pile_id, i, selection, n)
 				refresh())
 			row.add_child(b)
 	size = get_combined_minimum_size()

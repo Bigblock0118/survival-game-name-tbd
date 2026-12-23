@@ -143,7 +143,7 @@ static func words(st: String, p: int, res: Dictionary) -> String:
 			var ext := str(res.get("external", ""))
 			var k := JoinHelp.kind(ext)
 			if k == "lan" or k == "shared":
-				return "Your router opened UDP port %d, but its own internet address (%s) is not a public one: your provider shares it, or there is a second router in front. Players over the internet still can't reach you: use Tailscale, or ask your provider for a public IP." % [p, ext]
+				return "Your router opened UDP port %d, but its own internet address (%s) is not a public one: your provider shares it, or there is a second router in front. Players over the internet still can't reach you: use a free private network app such as Tailscale, or ask your provider for a public IP." % [p, ext]
 			if ext == "" or k != "internet":
 				return "Your router opened UDP port %d. Players over the internet join with your public IP." % p
 			return "Your router opened UDP port %d. Players over the internet join with %s:%d." % [p, ext, p]

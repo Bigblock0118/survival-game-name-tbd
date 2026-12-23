@@ -19,7 +19,7 @@ const RECIPES_PATH := "res://data/recipes.json"
 const GUIDE_PATH := "res://data/guide.json"
 ## Generated sections the field guide text may insert with {auto:NAME}.
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
-	"flaws", "salvage", "repair", "skill",
+	"flaws", "salvage", "repair", "skill", "materials",
 	"climate", "seasons", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
 	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening",
 	"wild_plants", "animals", "traps", "shelter_classes", "lights", "map_tiers"]
@@ -99,7 +99,7 @@ static func reload_data() -> bool:
 		"recipes": rc.get("recipes", {}), "blanks": rc.get("blanks", {}), "surfaces": rc.get("surfaces", {}),
 		"craft": rc.get("settings", {}), "flaws": rc.get("flaws", {}), "salvage": rc.get("salvage", {}),
 		"skill": rc.get("skill", {}), "choices": rc.get("choices", {}),
-		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}),
+		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}), "search_words": gd.get("search_words", {}),
 		"survival": sv,
 		"fire": fr,
 		"plants": pl,
@@ -344,6 +344,12 @@ static func guide_chapters() -> Array:
 	return _db()["guide"]
 
 
+## Other words the field guide's search also tries for a word players type
+## ("firestarter" -> ["fire drill"]; question 3000), from data/guide.json.
+static func guide_search_words() -> Dictionary:
+	return _db()["search_words"]
+
+
 ## How to get an item that no recipe makes ("" = none written).
 static func source(item_id: String) -> String:
 	return _db()["sources"].get(item_id, "")
@@ -432,6 +438,15 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 				wsum += float(rd["weights_for"][wc][t])
 			if absf(wsum - 1.0) > 0.001:
 				_err.call("role " + rid, "weights_for %s add up to %.3f, not 1" % [wc, wsum])
+		# Optional "wear": the traits a tool's edge of this role wears by, against wear_ref (ToolDefs.edge_mult).
+		if rd.has("wear"):
+			var wear_sum := 0.0
+			for t in rd["wear"]:
+				if not traits.has(t):
+					_err.call("role " + rid, "unknown wear trait '%s'" % t)
+				wear_sum += float(rd["wear"][t])
+			if absf(wear_sum - 1.0) > 0.001 or float(rd.get("wear_ref", 0.0)) <= 0.0:
+				_err.call("role " + rid, "wear must add up to 1 and wear_ref be above 0")
 	for k in ["tiers", "cap_above_weakest", "modifier_min", "modifier_max", "min", "max", "tool_speed_at_0", "tool_speed_at_100"]:
 		if not quality.has(k):
 			_err.call("quality", "missing '%s'" % k)
@@ -589,6 +604,10 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 	var recipes: Dictionary = db["recipes"]
 	var entries := {}
 	var texts: Array[String] = []
+	for w in db["search_words"]:
+		var alts = db["search_words"][w]
+		if not (alts is Array) or (alts as Array).is_empty():
+			errors.append("guide search_words: '%s' needs a list of other words" % w)
 	for ch in db["guide"]:
 		if not (ch is Dictionary) or not ch.has("id") or not ch.has("title"):
 			errors.append("guide: every chapter needs an id and a title")
@@ -1910,6 +1929,16 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 	var rd = pieces.get("roof")
 	if typeof(rd) == TYPE_DICTIONARY and not (items.get(str(rd.get("item", "")), {}) as Dictionary).has("roof_cover"):
 		errors.append("discovery.json: camps lean_to_pieces 'roof' must be a roof covering")
+	var cave: Dictionary = dc.get("cave_camps", {})
+	for part in ["loot", "loot_deep"]:
+		for d in cave.get(part, []):
+			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+				errors.append("discovery.json: cave_camps %s names an unknown item" % part)
+	if not cave.is_empty() and not items.has(str(cave.get("bed", ""))):
+		errors.append("discovery.json: cave_camps bed must be a known item")
+	for m in cave.get("motifs", []):
+		if typeof(m) != TYPE_DICTIONARY or str(m.get("id", "")) == "" or not str(m.get("page", "")).begins_with("entry:"):
+			errors.append("discovery.json: a cave_camps motif needs an id and an entry: page")
 	var ids := {}
 	for th in dc.get("thoughts", []):
 		if typeof(th) != TYPE_DICTIONARY or not th.has("id") or str(th.get("text", "")) == "" or not th.has("on"):

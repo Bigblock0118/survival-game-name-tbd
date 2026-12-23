@@ -68,7 +68,7 @@ static func is_machine(e: Dictionary) -> bool:
 
 
 static func kind_name(kind: String) -> String:
-	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope walk", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer"}.get(kind, "Machine")
+	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope-making frame", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer"}.get(kind, "Machine")
 
 
 static func loaded(e: Dictionary) -> int:
@@ -515,7 +515,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		var walk := _walk_length(a, c, walk_dir(e))
 		var need := float(cfg("rope_walk").get("walk_min_m", 4.0))
 		if walk < need:
-			return a._fail(pid, "A rope walk needs %s of clear, level ground in front of the frame." % Units.length(need, 0))
+			return a._fail(pid, "A rope-making frame needs %s of clear, level ground in front of it." % Units.length(need, 0))
 		e["walk"] = walk
 	e["stack"] = Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)

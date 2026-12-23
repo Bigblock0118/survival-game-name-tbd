@@ -12,6 +12,7 @@ static func run(t, site: Vector3i) -> void:
 	print("-- easier first day: dry day 1, stick fire drill, digestion")
 	_dry_start(t)
 	_digestion(t)
+	_recovery_feedback(t)
 	_mullein(t)
 	_damp_wood(t)
 	_sticks_as_fuel(t)
@@ -66,6 +67,14 @@ static func _digestion(t) -> void:
 	var burn := float(n["burn_per_hour"]) + float(n["exertion_burn_per_hour"])
 	t.check(per_hour > burn, "eating only raw cattail roots can cover a working hour (%.0f kcal/h in, %.0f out)" % [per_hour, burn])
 	# Mild hunger doesn't stop healing; very hungry does.
+	var cold := Survival.new_vitals()
+	cold["asleep"] = true
+	cold["awake"] = 10.0
+	cold["core"] = float(Survival.cfg("fatigue")["wake_below_core_c"]) - 0.2
+	var wake := Survival.step(cold, 1.0 / 60.0, {"air_c": 0.0})
+	t.check(not cold["asleep"] and wake.any(func(e: Dictionary) -> bool:
+		return e.get("kind", "") == "wake" and e["text"].contains("fire") and not e["text"].contains("F6")),
+		"waking in the cold gives practical fire and shelter advice, not a debug shortcut")
 	var hv := Survival.new_vitals()
 	hv["health"] = 50.0
 	hv["kcal"] = 1000.0
@@ -202,3 +211,54 @@ static func _stick_drill(t, site: Vector3i) -> void:
 	t._clear_inv()
 	a.survival_frozen = false
 	t._stand(saved_pos)
+
+
+## Actionable text is driven by the actual stages, including what stops
+## natural health recovery. The first warning is a host-side feedback event.
+static func _recovery_feedback(t) -> void:
+	var a: GameAuthority = t.authority
+	var pid := 7204
+	a.add_player(pid, a.players[1]["pos"])
+	var v := a.vitals(pid)
+	var before := Survival.status_key(v)
+	t.check(PlayerSurvival.next_recovery(v).is_empty(), "well players get no recovery reminder")
+	var messages: Array[String] = []
+	var hear := func(who: int, msg: String) -> void:
+		if who == pid:
+			messages.append(msg)
+	a.feedback.connect(hear)
+	v["water"] = 10.0
+	PlayerSurvival.announce_status(a, pid, before, Survival.status_key(v))
+	t.check(messages.size() == 1 and messages[0].contains("Hold E at fresh water"), "dehydration's stage change tells the affected player how to drink")
+	t.check(HudStatus.badges(v, 20.0, {}).any(func(b): return b[0] == "Drink fresh water"), "dehydration has a persistent action on the HUD")
+	v["core"] = 29.0
+	t.check(PlayerSurvival.next_recovery(v)[0] == "Warm up", "dangerous cold is prioritised when also thirsty")
+	v["water"] = 100.0
+	v["core"] = 37.0
+	v["health"] = 10.0
+	v["water"] = 50.0
+	t.check(PlayerSurvival.next_recovery(v)[0] == "Drink fresh water", "low health directs the player to satisfy a healing blocker first")
+	v["water"] = 100.0
+	v["health"] = 30.0
+	v["kcal"] = 1000.0
+	t.check(not PlayerSurvival.recovery_tip(v, "Health")[1].contains("blocked"), "mild hunger does not falsely claim to block natural healing")
+	v["kcal"] = 300.0
+	v["awake"] = 25.0
+	var advice := str(PlayerSurvival.recovery_tip(v, "Health")[1])
+	t.check(advice.contains("very low food") and advice.contains("exhaustion"), "low health names both active recovery blockers")
+	v["stomach"] = float(Survival.cfg("nutrition")["stomach_size"])
+	t.check(PlayerSurvival.recovery_tip(v, "Food")[0] == "Wait for digestion", "low energy and full stomach explain why you cannot keep eating")
+	t.check(PlayerSurvival.recovery_tip(v, "Exhaustion")[1].contains("press Z"), "exhaustion tells the player how to sleep")
+	v["asleep"] = true
+	t.check(PlayerSurvival.recovery_tip(v, "Exhaustion").is_empty(), "sleeping players are not told to start sleeping again")
+	v["awake"] = 0.0
+	v["asleep"] = false
+	v["kcal"] = 3000.0
+	t.check(a.body_summary(pid).contains("sick"), "the crafting quality explanation names the actual sickness penalty")
+	v["eased_h"] = 2.0
+	t.check(not a.body_summary(pid).contains("sick"), "the crafting quality explanation omits sickness while willow bark eases it")
+	v["health"] = 100.0
+	v["wet"] = 65.0
+	t.check(PlayerSurvival.next_recovery(v)[0] == "Dry off", "wetness tells the player how to get dry")
+	a.feedback.disconnect(hear)
+	a.players.erase(pid)

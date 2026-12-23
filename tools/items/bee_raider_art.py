@@ -7,9 +7,11 @@
   the fox's, which is the same size of animal skin) and the bear's (from the
   wolf's), recoloured the same way; rawhide stays rawhide-coloured.
 - Box models for those pelts lying on the ground, recoloured from the fox's
-  and wolf's, and new voxel models for the honeycomb (a cut slab of comb, its
-  hexagon cells capped pale gold, honey at the broken edges) and the brood
-  comb (paler wax, tan capped brood and a few open cells with white grubs).
+  and wolf's, and voxel models for the honeycomb (a cut piece of comb, its
+  hexagon cells sunk between raised wax walls, most capped, some open on
+  honey, honey running from the broken edge; redrawn for Kyle, 2026-12-23)
+  and the brood comb (paler wax, tan capped brood, white grubs in open cells
+  and a few cells of pollen).
   Written to assets/models/voxel_items_more.json, one entry a line, which
   VoxelItems merges over voxel_items.json.
 - Icons for the honeycomb and brood comb rendered from those models with
@@ -21,6 +23,7 @@ import colorsys
 import json
 import math
 import os
+import random
 import sys
 
 from PIL import Image
@@ -91,64 +94,130 @@ def recolour_boxes(boxes, pal):
 
 
 # --- comb models -------------------------------------------------------------
+# Redrawn at Kyle's ask (2026-12-23): true hexagon cells with raised pale wax
+# walls round sunk capped cells, some cells open on glossy honey, the cut sides
+# showing the honey-filled tubes and the midrib, an uneven broken edge and
+# honey running from it. The brood comb has capped brood, grubs in open cells
+# and cells of pollen.
 
-WAX_CAP = (226, 190, 96)       # capped honey: pale gold wax
-WAX_RIM = (196, 150, 58)       # the cell walls between caps
-HONEY = (206, 128, 26)         # honey showing at the broken edges
-HONEY_DARK = (170, 96, 18)
-BROOD_WAX = (222, 204, 160)
-BROOD_CAP = (176, 132, 78)     # capped brood: tan
-GRUB = (246, 242, 226)
+WALL = (242, 216, 134)      # fresh wax cell walls, light
+CAP = (206, 150, 46)        # capped honey, sunk between walls
+CAP2 = (196, 140, 40)
+OPEN = (196, 110, 18)       # open cell, honey showing
+OPEN_HI = (232, 156, 44)    # its glint
+HONEY = (188, 104, 16)      # honey in the cut tubes
+HONEY_DARK = (150, 76, 10)
+MIDRIB = (238, 214, 140)
+BROOD_WALL = (228, 210, 162)
+BROOD_CAP = (184, 138, 76)
+BROOD_CAP2 = (166, 120, 62)
+CAP_HI = (222, 170, 62)
+BROOD_CAP_HI = (198, 154, 92)
+GRUB = (248, 244, 230)
+POLLEN = [(232, 168, 40), (214, 120, 34), (196, 172, 60), (170, 92, 40)]
 
 
-def _hex_role(x, z, cell=3):
-    """Which part of a hexagon grid of `cell`-voxel cells a top voxel shows:
-    0 = a cell's middle, 1 = its wall."""
-    row = z // cell
-    xo = x + (cell // 2 if row % 2 else 0)
-    in_row = z % cell
-    in_col = xo % cell
-    if in_row == 0 or in_col == 0:
-        return 1
-    return 0
+WALL_T = 0.8
 
 
-def comb_boxes(kind, v=0.008, nx=17, nz=12, ny=3, seed=3):
-    """A cut piece of comb lying flat: nx x nz voxels across, ny deep, its
-    top face a grid of hexagon cells; one edge broken away unevenly."""
-    import random
+def hex_cell(x, z, s):
+    """Nearest centre on a hex lattice of spacing s (rows s*0.866 apart,
+    every other row shifted s/2); returns (id, d1, d2)."""
+    rh = s * math.sqrt(3) / 2
+    best = []
+    r0 = int(z // rh)
+    for r in range(r0 - 1, r0 + 3):
+        off = s / 2 if r % 2 else 0
+        c0 = int((x - off) // s)
+        for c in range(c0 - 1, c0 + 3):
+            cx = c * s + off
+            cz = r * rh
+            best.append(((cx - x) ** 2 + (cz - z) ** 2, (c, r)))
+    best.sort()
+    return best[0][1], math.sqrt(best[0][0]), math.sqrt(best[1][0])
+
+
+def comb_boxes(kind, v=0.0042, nx=33, nz=24, ny=6, s=6.2, seed=3):
     rnd = random.Random(seed)
+    # outline: a cut left side and near side straight, the far right broken away
+    broken = {}
+    for z in range(nz):
+        broken[z] = nx - 1 - int(abs(math.sin(z * 0.9 + seed)) * 3 + rnd.random() * 2.2)
+    far = {}
+    for x in range(nx):
+        far[x] = nz - 1 - (1 if rnd.random() < 0.25 else 0) - (1 if x > nx * 0.7 and rnd.random() < 0.5 else 0)
     cells = {}
+    open_cells = set()
+    kinds = {}
     for x in range(nx):
         for z in range(nz):
-            # The broken edge: the far end crumbles away unevenly.
-            if x > nx - 4 and rnd.random() < (x - (nx - 4)) * 0.3:
+            if x > broken[z] or z > far[x]:
                 continue
-            for y in range(ny):
-                top = y == ny - 1
-                edge = x == 0 or z == 0 or z == nz - 1 or x >= nx - 3
+            cid, d1, d2 = hex_cell(x + 0.5, z + 0.5, s)
+            wall = (d2 - d1) < WALL_T
+            if cid not in kinds:
+                k = rnd.random()
+                kinds[cid] = k
+            k = kinds[cid]
+            edge = x >= broken[z] - 1 or z >= far[x]
+            for y in range(ny + 1):
+                top = y == ny
+                if top and not wall:
+                    continue  # cells are sunk: walls stand one voxel proud
+                side = x == 0 or z == 0 or x == broken[z] or z == far[x]
                 if kind == "honeycomb":
                     if top:
-                        col = WAX_RIM if _hex_role(x, z) else WAX_CAP
-                        if edge and rnd.random() < 0.35:
-                            col = HONEY
+                        col = WALL
+                    elif y == ny - 1 and not wall:
+                        if k < 0.16 or (edge and k < 0.5):
+                            col = OPEN_HI if d1 < 0.8 else OPEN
+                        else:
+                            col = CAP_HI if d1 < 1.3 else (CAP if (x * 7 + z * 3) % 5 else CAP2)
+                    elif side:
+                        if y == ny // 2 - 1:
+                            col = MIDRIB
+                        elif wall:
+                            col = WALL
+                        else:
+                            col = HONEY if (y + x + z) % 4 else HONEY_DARK
                     else:
-                        col = HONEY if (x + z + y) % 3 else HONEY_DARK
+                        col = HONEY
                 else:
                     if top:
-                        if _hex_role(x, z):
-                            col = BROOD_WAX
+                        col = BROOD_WALL
+                    elif y == ny - 1 and not wall:
+                        if k < 0.12:
+                            col = GRUB if d1 < 1.5 else (196, 170, 120)
+                        elif k < 0.24:
+                            col = POLLEN[int(k * 100) % 4]
                         else:
-                            k = (x // 3 * 7 + z // 3 * 13) % 5
-                            col = GRUB if k == 0 else BROOD_CAP
+                            col = BROOD_CAP_HI if d1 < 1.3 else (BROOD_CAP if (x * 7 + z * 3) % 5 else BROOD_CAP2)
+                    elif side:
+                        col = MIDRIB if y == ny // 2 - 1 else (BROOD_WALL if wall else (210, 186, 140))
                     else:
-                        col = BROOD_WAX
+                        col = BROOD_WALL
                 cells[(x, y, z)] = col
-    # one box per voxel (small model), centred, base at 0
+    if kind == "honeycomb":
+        # honey running down the broken edge and pooling on the ground
+        for z in (nz // 2 - 2, nz // 2 - 1, nz // 2 + 3):
+            x = broken[z] + 1
+            for y in range(0, ny - (0 if z != nz // 2 + 3 else 2)):
+                cells[(x, y, z)] = OPEN if y else HONEY_DARK
+        for z in range(nz // 2 - 3, nz // 2 + 1):
+            cells[(broken[z] + 2, 0, z)] = OPEN
+        cells[(broken[nz // 2 - 2] + 3, 0, nz // 2 - 2)] = OPEN_HI
+    # drop voxels hidden on every side, to keep the box count down
+    keep = {}
+    for p, c in cells.items():
+        x, y, z = p
+        if all((x + dx, y + dy, z + dz) in cells for dx, dy, dz in
+               ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, -1))):
+            continue  # nobody sees it (the bottom lies on the ground)
+        keep[p] = c
     out = []
     ox = -nx * v / 2
     oz = -nz * v / 2
-    for (x, y, z), c in sorted(cells.items()):
+    for (x, y, z), c in sorted(keep.items()):
         out.append([round(ox + x * v, 4), round(y * v, 4), round(oz + z * v, 4),
                     round(ox + (x + 1) * v, 4), round((y + 1) * v, 4), round(oz + (z + 1) * v, 4)] + list(c))
     return out

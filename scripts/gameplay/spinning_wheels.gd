@@ -96,7 +96,7 @@ static func turn(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	if src.has("why"):
 		return a._fail(pid, str(src["why"]))
 	if src.is_empty():
-		return a._fail(pid, "Put fibre on the wheel's distaff (right-click it onto the wheel) or carry some: retted nettle, flax or milkweed stalks, willow rods or raw wool. Two spun threads ply into twine.")
+		return a._fail(pid, "Put fibre on the wheel (right-click it onto the wheel) or carry some: retted nettle, flax or milkweed stalks, willow rods or raw wool. Two spun threads twist together into twine.")
 	var p: Dictionary = a.players[pid]
 	var now: int = a.now_ms.call()
 	var gap := int(float(c.get("stroke_s", 0.45)) * 1000.0 * float(p.get("rate_slack", 0.9)))
@@ -151,7 +151,7 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, src: Dic
 	Workpieces._practice(a, pid, KIND, float(Skills.cfg()["xp_per_finish"]))
 	Workpieces._give_or_drop(a, pid, out, a.players[pid]["pos"])
 	var fibre_name := str(GameData.material(Cords.fibre(out)).get("name", Cords.fibre(out))).to_lower()
-	a.feedback.emit(pid, "The wheel %s a %s %s of %s." % ["plies" if bool(src["ply"]) else "spins", Quality.tier(float(out["q"])).to_lower(),
+	a.feedback.emit(pid, "The wheel %s a %s %s of %s." % ["twists" if bool(src["ply"]) else "spins", Quality.tier(float(out["q"])).to_lower(),
 		"twine" if bool(src["ply"]) else "thread", fibre_name])
 	Journal.made(a, pid, str(out["item"]))
 	a.inventory_changed.emit(pid)

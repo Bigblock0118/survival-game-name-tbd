@@ -29,5 +29,5 @@ static func run(t) -> void:
 				all = false
 	t.check(all and count >= 4, "every grass material, near tufts and distant tufts, carries the tone (%d materials)" % count)
 	var sway := FileAccess.get_file_as_string("res://scripts/world/grass_sway.gdshaderinc")
-	t.check(sway.contains("uniform vec3 grass_tone") and sway.contains("season_dry(season_spring_grass(COLOR.rgb * grass_tone))"),
+	t.check(sway.contains("uniform vec3 grass_tone") and sway.contains("season_dry(season_spring_grass(COLOR.rgb * grass_tint * grass_tone))"),
 		"the grass shader multiplies the cell colour by the tone before the season's colours")

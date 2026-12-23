@@ -394,7 +394,7 @@ static func add(inv: Dictionary, st: Dictionary) -> int:
 		if n > 0:
 			_merge(cur, rest, n)
 			if bundle:
-				Bundles.drop_front(rest, n)
+				Bundles.drop_front(rest, n, true)
 			left -= n
 			added += n
 	for addr in _auto_order(inv, st["item"]):
@@ -409,7 +409,7 @@ static func add(inv: Dictionary, st: Dictionary) -> int:
 		left -= int(piece["count"])
 		added += int(piece["count"])
 		if bundle:
-			Bundles.drop_front(rest, int(piece["count"]))
+			Bundles.drop_front(rest, int(piece["count"]), true)
 	return added
 
 

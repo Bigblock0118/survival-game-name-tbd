@@ -4,7 +4,11 @@ extends Node
 ## through GameAuthority, which validates and then calls set_micro/set_block.
 ## Coordinates: block (1 m) and cell ("micro", 0.5 m = block * 2 + local cell).
 
-const SIZE_CHUNKS := Vector3i(64, 8, 64)   # 1024 x 128 x 1024 blocks (world generation phase 2; Block, Q32)
+## 1024 x 320 x 1024 blocks: the map's first 1024 m (world generation phase 2;
+## Block, Q32) and 320 blocks tall (Block, 2026-12-23: "height 0-320"; it was
+## 128). Most of a column is sky: `levels` says how many of its chunks can
+## hold anything, so loops over a column stop there.
+const SIZE_CHUNKS := Vector3i(64, 20, 64)
 
 var size_chunks := SIZE_CHUNKS
 var size_blocks := SIZE_CHUNKS * VoxelDefs.CHUNK
@@ -64,6 +68,11 @@ var _carve_wait: Array = []                  # the same, waiting for a region ar
 ## Filled chunk columns (Vector2i -> true). Untouched ones further than
 ## `keep_m` from every player are dropped again (`unload_far`).
 var filled := {}
+var _levels := {}   # filled column (Vector2i) -> chunks of it that can hold anything (`levels`)
+var _gen_levels := {}   # column not filled yet -> chunks its generator data can fill (`levels_ahead`)
+## Generated pieces stand at most this many blocks over a column's highest
+## ground or water (a camp's lean-to, a beaver dam): `levels_ahead` allows for them.
+const GEN_STAMP_UP := 8
 ## Columns being filled on worker threads without waiting (`prefill_start`):
 ## column -> its job ({"gid", "todo"}). Anything that touches one first
 ## finishes its job (`_end_async`), so no column is ever filled twice.
@@ -159,6 +168,8 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	spills.clear()
 	erratics.clear()
 	filled.clear()
+	_levels.clear()
+	_gen_levels.clear()
 	net_late.clear()
 	_air = PackedByteArray()
 	_air.resize(VoxelDefs.CHUNK_VOLUME)   # all VoxelDefs.AIR (0)
@@ -208,8 +219,17 @@ func regenerate_columns(cols: Array) -> void:
 
 ## Chunk column cc back to "not generated yet" (shared air, no data).
 func _reset_column(cc: Vector2i) -> void:
+	var top := levels(cc.x, cc.y)
+	var ident: PackedInt32Array = BlockRegistry.tables()["identity"]
 	for cy in size_chunks.y:
 		var c := _chunk_raw(Vector3i(cc.x, cy, cc.y))
+		if cy >= top and not c.pending:
+			# Sky above the column's top chunk is the shared air array already,
+			# with nothing in it (`levels`): a dropped row of columns reset
+			# all 20 chunks each in one frame (30 ms when the world grew to 320).
+			c.version += 1
+			c.pending = true
+			continue
 		c.blocks = _air
 		c.blocks_shared = true
 		c.micro = {}
@@ -217,10 +237,11 @@ func _reset_column(cc: Vector2i) -> void:
 		c.non_air = 0
 		c.opaque_full = 0
 		c.modified = false
-		c.reset_palette(BlockRegistry.tables()["identity"])
+		c.reset_palette(ident)
 		c.version += 1
 		c.pending = true
 	filled.erase(cc)
+	_levels.erase(cc)
 
 
 ## Co-op client: the host's copy of chunk `cd` (ChunkData.to_save). Written
@@ -264,8 +285,18 @@ func _finish_fill(cc: Vector2i) -> void:
 	var track := net_track
 	net_track = false
 	Camps.stamp(self, [cc])
+	CaveCamps.stamp(self, [cc])
 	BeaverDams.stamp(self, [cc])
 	Caves.stamp(self, cc)
+	var lv := _levels_in(cc)
+	_levels[cc] = lv
+	var guess = _gen_levels.get(cc)
+	_gen_levels.erase(cc)
+	if guess != null and lv > int(guess):
+		# More than the generator data promised (`levels_ahead`): whatever
+		# queued the column by the guess sees these chunks as edited.
+		for cy in range(int(guess), lv):
+			_dirty[Vector3i(cc.x, cy, cc.y)] = true
 	if on_filled.is_valid():
 		on_filled.call(cc)
 	net_track = track
@@ -463,7 +494,7 @@ func unload_far(points: Array) -> int:
 		if near:
 			continue
 		var touched := false
-		for cy in size_chunks.y:
+		for cy in levels(cc.x, cc.y):
 			var cd := Vector3i(cc.x, cy, cc.y)
 			var c := _chunk_raw(cd)
 			if c.modified or net_dirty.has(cd):
@@ -532,6 +563,7 @@ func set_column(cc: Vector2i, heights: PackedInt32Array, wdists: PackedFloat32Ar
 	elif was is PackedByteArray:
 		packed_columns -= 1
 	columns[cc] = [heights, wdists, flows, grounds, tops, halves]
+	_gen_levels.erase(cc)
 
 
 ## Pools behind dams (Dams; Block chose real pools): set column (x, z)'s
@@ -579,6 +611,7 @@ func _put_water(cc: Vector2i, i: int, top: int, flow: Vector2) -> void:
 	flows[i] = flow
 	c[4] = tops
 	c[2] = flows
+	_gen_levels.erase(cc)
 
 
 ## The generator's own water surface at (x, z), under any dam pool (as
@@ -638,6 +671,7 @@ func drop_column(cc: Vector2i) -> void:
 	if columns.get(cc) is PackedByteArray:
 		packed_columns -= 1
 	columns.erase(cc)
+	_gen_levels.erase(cc)
 
 
 ## The generator data of chunk column cc (see `columns`), or null where none
@@ -1018,7 +1052,7 @@ func _after_region(r: Vector2i, list: Array, sliced := false) -> void:
 	for cc in filled.keys():
 		if cc.x >= r.x * per and cc.x < (r.x + 1) * per and cc.y >= r.y * per and cc.y < (r.y + 1) * per:
 			var touched := false
-			for cy in size_chunks.y:
+			for cy in levels(cc.x, cc.y):
 				if _chunk_raw(Vector3i(cc.x, cy, cc.y)).modified:
 					touched = true
 			if not touched:
@@ -1118,6 +1152,61 @@ func _place_carvings(r: Vector2i) -> void:
 		if Carvings.wants(self, r, i):
 			_carve_todo.append({"r": r, "i": i, "oc": ocs[i]})
 	_flush_carvings()
+
+
+## How many chunks of column (cx, cz), from the bottom, can hold anything:
+## one more than its highest chunk that isn't all air, has been edited or
+## holds block data. The world is 320 blocks tall (20 chunks) and most of a
+## column is sky, so loops over a column's chunks (meshing, unloading, the
+## ground under a point) stop here. A column not filled yet answers the
+## whole height, so a caller never misses a chunk. Edits only raise it.
+func levels(cx: int, cz: int) -> int:
+	return int(_levels.get(Vector2i(cx, cz), size_chunks.y))
+
+
+## `levels` for a column the renderer queues before it is filled: from its
+## generator data (highest ground or water, and room for generated pieces
+## over it), without filling it. The whole height where there is no data
+## yet. A fill that comes out higher marks the chunks over the guess dirty.
+func levels_ahead(cx: int, cz: int) -> int:
+	var k := Vector2i(cx, cz)
+	var lv = _levels.get(k)
+	if lv != null:
+		return int(lv)
+	lv = _gen_levels.get(k)
+	if lv != null:
+		return int(lv)
+	var c = columns.get(k)
+	if not (c is Array):
+		return size_chunks.y   # no generator data yet, or packed (not unpacked just for this)
+	var top := 0
+	for h in (c as Array)[0] as PackedInt32Array:
+		top = maxi(top, h)
+	for t in (c as Array)[4] as PackedInt32Array:
+		top = maxi(top, t)
+	var n := mini(size_chunks.y, ((top + GEN_STAMP_UP) >> 4) + 1)
+	_gen_levels[k] = n
+	return n
+
+
+## The block height (exclusive) under which column (bx, bz) of blocks can hold
+## anything (`levels`); the world's height where it isn't filled yet.
+func top_block_y(bx: int, bz: int) -> int:
+	return levels(bx >> 4, bz >> 4) * VoxelDefs.CHUNK
+
+
+func _levels_in(cc: Vector2i) -> int:
+	for cy in range(size_chunks.y - 1, -1, -1):
+		var c := _chunk_raw(Vector3i(cc.x, cy, cc.y))
+		if c.non_air > 0 or c.modified or not c.data.is_empty():
+			return cy + 1
+	return 0
+
+
+func _raise_levels(cd: Vector3i) -> void:
+	var k := Vector2i(cd.x, cd.z)
+	if _levels.has(k) and cd.y >= int(_levels[k]):
+		_levels[k] = cd.y + 1
 
 
 ## Make every chunk of column cc (the generator's workers write into them).
@@ -1470,6 +1559,7 @@ func set_block_data(b: Vector3i, name: String, value, hours: float, cell := -1) 
 	if t.is_empty():
 		return false
 	(t[0] as ChunkData).set_data(t[1], name, value, hours)
+	_raise_levels((t[0] as ChunkData).coord)
 	if net_track:
 		net_dirty[(t[0] as ChunkData).coord] = true
 	return true
@@ -1484,6 +1574,7 @@ func get_block_data(b: Vector3i, name: String, cell := -1) -> Array:
 
 
 func _mark_edit(c: ChunkData, bx: int, by: int, bz: int) -> void:
+	_raise_levels(c.coord)
 	if log_edits and not quiet_edits:
 		edit_log.append(Vector3i(bx, by, bz))
 		growth_log.append(Vector3i(bx, by, bz))
@@ -1548,6 +1639,8 @@ func ground_height_at(x: float, z: float, from_y: float) -> float:
 	var mx := floori(x * 2.0)
 	var mz := floori(z * 2.0)
 	var my := floori(from_y * 2.0)
+	if filled.has(Vector2i(mx >> 5, mz >> 5)):
+		my = mini(my, levels(mx >> 5, mz >> 5) * 32 - 1)   # nothing above the column's top chunk
 	while my >= 0:
 		# A filled chunk of nothing but air is passed whole (animal spawns
 		# start at the top of the world: 250 cells of sky, cell by cell).
@@ -1569,7 +1662,9 @@ func surface_block_y(bx: int, bz: int) -> int:
 	if not in_bounds_block(bx, 0, bz):
 		return 0
 	var base := (bx & 15) + (bz & 15) * 16
-	for cy in range(size_chunks.y - 1, -1, -1):
+	if not filled.has(Vector2i(bx >> 4, bz >> 4)):
+		chunk_at(Vector3i(bx >> 4, 0, bz >> 4))   # filled first, so `levels` knows its top
+	for cy in range(levels(bx >> 4, bz >> 4) - 1, -1, -1):
 		var c := chunk_at(Vector3i(bx >> 4, cy, bz >> 4))
 		if c == null or c.is_all_air():
 			continue
@@ -1592,8 +1687,10 @@ func surface_row(cc: Vector2i, lz: int) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	out.resize(48)
 	var col: Array = []
+	chunk_at(Vector3i(cc.x, 0, cc.y))   # filled first, so `levels` knows its top
+	var top := levels(cc.x, cc.y)
 	for cy in size_chunks.y:
-		col.append(chunk_at(Vector3i(cc.x, cy, cc.y)))
+		col.append(chunk_at(Vector3i(cc.x, cy, cc.y)) if cy < top else null)
 	var x0 := cc.x * VoxelDefs.CHUNK
 	var z := cc.y * VoxelDefs.CHUNK + lz
 	for lx in VoxelDefs.CHUNK:
@@ -1605,7 +1702,7 @@ func surface_row(cc: Vector2i, lz: int) -> PackedInt32Array:
 		var base := lx + lz * 16
 		var y := 0
 		var found := false
-		for cy in range(size_chunks.y - 1, -1, -1):
+		for cy in range(top - 1, -1, -1):
 			var c: ChunkData = col[cy]
 			if c == null or c.is_all_air():
 				continue
