@@ -38,6 +38,7 @@ Open questions: `docs/questions/q3200-character-look.md`.
 - `CharacterCreator` opens over the HUD the first time a player is in a world: a new world, a first co-op join, or a save from before looks (`PlayerLook.needs_choice`; `main.gd` after opening a world and after joining).
   It doesn't open for a one-life world that is over or a player who is out.
 - While it is open the player can't move and main ignores the game's keys; a game on your own waits (the tree is paused), a co-op world goes on.
+- While it is open the mouse is free for its buttons: start-up asks `main.mouse_for_play()`, which is visible while the creator is up, and the creator keeps the mouse visible each frame (Kyle, 2026-12-23: start-up's last line captured the mouse after the creator opened, so nothing on it could be clicked).
 - Layout (in the leather panel of the inventory, `HUD.panel_style`, with the heading font): the heading "Your character", one line saying the look stays for the rest of the world, the body in its starting clothes on the left (drag to turn), and the choices on the right (`LookPicker`):
   - **Figure**: Body (Male, Female), Height (arrows, with the name and the height through `Units.length`), Build (Slim, Average, Stocky);
   - **Face and hair**: Skin, Hair and Eyes as colour swatches with the chosen colour's name, Style and Beard as buttons.
