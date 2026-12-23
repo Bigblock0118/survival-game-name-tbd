@@ -13,18 +13,19 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (c) Shores along Kyle's coast: dunes, salt marsh, flint cliffs, rocky shore (waits on Kyle's sea).
       (d) Northern forests by latitude: mixed forest, then taiga (the cheapest, mostly data, and fixes oak forest in a very cold north).
       (e) Another from the list.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (a) granite moor and heath with tin in the streams.**
+      Its design pass is in `docs/roadmap/biomes.md` ("Granite moor: design draft"), with questions 2510 to 2519.
 2501. **How should biomes be laid out?**
       Options:
       (a) Climate biomes by latitude and wetness (taiga and tundra north, broadleaf, scrub and steppe south), with local biomes inside any climate chosen by the ground and water (fen on basin floors, moor on high granite, shores on the coast) (recommended: walking north or south changes the land the way the climate numbers already say it should).
       (b) Keep a noise patchwork at every latitude, as now, and add the new biomes as more patches.
       (c) Latitude only: one band of biome per latitude band.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (a) climate biomes by latitude and wetness, local biomes by ground and water.**
 2502. **Should the first 1024 m map keep the biomes it has?**
       Options:
       (a) Yes: the start map stays lowland forest, plains and conifer hills, and new biomes appear only beyond it (recommended: the start stays as tuned and tested, and new land rewards travel).
       (b) Let local biomes (small fens, a patch of moor) appear inside it too.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (a) yes: the first 1024 m map keeps its biomes, and new biomes appear only beyond it.**
 2503. **What should heat do in the warm south?**
       The body heat meter only runs cold today, so a hot biome would feel no different from a mild one.
       Options:

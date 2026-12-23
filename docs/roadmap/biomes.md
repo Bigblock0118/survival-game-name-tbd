@@ -2,9 +2,15 @@
 
 Part of the plan in `ROADMAP.md`.
 Block asked to brainstorm more biomes while Kyle works on rivers running to the sea (2026-12-23).
-Nothing here is decided or built.
-Every biome below is a proposal to choose from, and the choices are open questions 2500 to 2509 (`docs/questions/q2500-biomes.md`).
+Nothing here is built.
+Every biome below is a proposal; the choices are questions 2500 to 2509 (`docs/questions/q2500-biomes.md`) and 2510 to 2519 for the moor (`docs/questions/q2510-granite-moor.md`).
 Build only what Block or Kyle selects, after the questions it needs are answered.
+
+## Decided
+
+- **The granite moor with tin in the streams is designed first** (decided by Block, 2026-12-23, question 2500 (a)); its design draft is below.
+- **Layout: climate biomes by latitude and wetness, local biomes by ground and water** (decided by Block, 2026-12-23, question 2501 (a)), as described under "How biomes could be laid out".
+- **The first 1024 m map keeps the biomes it has** (lowland forest, open plains, conifer hills); new biomes appear only beyond it (decided by Block, 2026-12-23, question 2502 (a)).
 
 ## What the world has now (main, 2026-12-23)
 
@@ -28,9 +34,9 @@ So the coastal ideas below are written as hooks on whatever his sea becomes, not
 What a shore biome would need from his work: a sea level, a distance to the sea per column (like `VoxelWorld.wdist`), whether sea water is a liquid kind of its own (salty, like brine), and whether there are tides.
 Shore biomes should be planned with Kyle once his branch is up, and built after it merges.
 
-## How biomes could be laid out (question 2501)
+## How biomes are laid out (decided by Block, question 2501 (a))
 
-A suggestion, not decided: two kinds of biome, chosen by different things.
+Two kinds of biome, chosen by different things.
 
 - **Climate biomes** follow the latitude's temperature and how wet the place is (the same numbers the weather already uses), so walking north goes from today's forest into mixed forest, taiga and tundra, and walking south into broadleaf wildwood, then scrub or steppe where it is dry.
 - **Local biomes** follow the ground and water inside any climate: fens and bogs on basin floors and lake margins, moor on high granite, floodplain along big rivers, shore types along Kyle's coast.
@@ -158,7 +164,26 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 - Sinkholes on limestone ground that open into the caves below.
 - Shell middens on shores and old trackways in bogs as finds, placed like the decayed camps.
 
+## Granite moor: design draft (not built)
+
+A first sketch for Block to shape through questions 2510 to 2519; nothing here is decided beyond question 2500.
+
+- **The ground (question 2510):** a granite dome is a region feature like a volcanic field: `Geology` pushes granite up through the beds in a broad, ragged round area a few hundred metres across, and `WorldGenerator._column_data` raises the land over it into a rolling upland some 10 to 15 m above the land round it.
+  Soil there is thin and sandy (one block, low nutrients, well drained), tors of bare granite blocks stand on the highest points, and boulders lie scattered on the slopes.
+  None in the first map (question 2502); how many beyond it is question 2506.
+- **Water:** the dome's slopes are high ground, so the drainage basins' streams start on it and run off it; the streams' beds there are gravel and coarse sand.
+- **Tin (question 2511):** tin stone (cassiterite) lies in thin veins in the dome's granite near its edges; the streams wear it out and carry the heavy black grains down into their gravel.
+  `Panning.richness` already follows a stream upstream and counts copper ore under the ground; it would count tin veins the same way, so a pan shows "heavy black grains" below a tin-bearing dome.
+  The sluice washes more gravel at once, as for copper.
+  What tin is for before bronze is question 2512.
+- **Plants (question 2513):** heather (bedding, thatch, a yellow dye), bilberry (a summer fruit and a blue dye), gorse (a hot, fast fuel), bracken (bedding) and cotton grass in the wet hollows, with few trees: wind-bent birch and rowan in the gullies only.
+  Tall grass gives way to heather, so the moor reads differently from the plains at a distance.
+- **Animals:** the hill game already living on hill ground (wild goats and sheep, grouse); nothing new needed for a first draft.
+- **What makes it hard:** open to the wind (the local wind already rises on high ground), cold and wet, mist, and little wood, so fuel is gorse, heather or what you carry up.
+- **Art and data:** a heath ground look, heather, gorse, bilberry, bracken and cotton grass plant models and icons, tin stone grains and their item, tor boulders from the existing granite, a field guide page; previews go to Block before they go in.
+- **Cost:** generation reads the dome once per column on the workers (like `Geology.vent_of`), so playing costs nothing new; it changes generation, so it bumps `SaveSystem.VERSION` and rewrites the generation golden file.
+
 ## Next step
 
-Block answers questions 2500 to 2502 (on cards, 2026-12-23).
-The biome chosen first gets its own design pass and smaller questions before anything is built, and the shore types wait for Kyle's sea.
+Block answers the moor's questions (2506, 2510 and 2511 on cards, 2026-12-23).
+Then the moor gets its art previews and a build branch; the shore types wait for Kyle's sea.
