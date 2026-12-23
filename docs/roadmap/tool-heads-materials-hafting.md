@@ -76,4 +76,6 @@ History supports it: Ötzi's copper axe (about 3300 BC) was a copper blade in a 
 
 **A "made from" line on tools (decided by Block, question 2217, 2026-12-22: a short line on tools only):** inspecting a tool shows a short line naming what it was made from, such as "copper from malachite, ash haft".
 Other items keep only what changes how they work, as now; no full production history is kept on items.
-Not built yet (from the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`).
+First draft on branch `codex/tool-material-descriptions`: inspect reads the saved material of each tool part, e.g. "copper head, oak haft".
+The crucible does not yet retain ore provenance, so the line reports the metal without inventing a source; recording ore origin would need a separate decision and implementation.
+Next: review its readability and verify in the playtest.
