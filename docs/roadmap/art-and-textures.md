@@ -69,10 +69,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   The other 12 motions stay hand-made.
   Preview: `previews/animations/pack_v03/` in the project files.
   Questions 470 to 473 are answered (Block, 2026-12-18; see `docs/questions/q470-block-motion-pack-v03.md`); the FOV setting and future authored clips are separate work.
-- **Player visual polish (asked for by Block, 2026-12-22; first draft on branch `claude/player-visual-polish-1797979659`, pull request 511, carried on from Codex's PR 500):** keep the existing chunky voxel character proportions, clothing and rig, and improve the natural skin, hair, fibre, hide and fur textures at the existing 64×64 resolution.
+- **Player visual polish (asked for by Block, 2026-12-22; first draft on main, pull request 511, carried on from Codex's PR 500):** keep the existing chunky voxel character proportions, clothing and rig, and improve the natural skin, hair, fibre, hide and fur textures at the existing 64×64 resolution.
   Ease visual locomotion stance changes, add restrained walk/run weight shift and torso counter-turn, and smooth the approved eat-clip forearm correction (question 473).
   Block approved the six raw 64×64 texture tiles (skin, hair, fibre, hide, fur and cord) on 2026-12-22; the exact previewed tiles now replace the runtime assets on this branch ([before/after](../previews/player/player-textures-before-after.png)).
-  Next: check in-game animation/lighting on Block's machine, then merge only after the checks and review pass.
+  Block merged it on 2026-12-23; next: tune it after his next co-op playtest if the motion or the textures look off in the game.
 - **Wildlife (first draft):** `AnimalModels` builds the hare, grouse, brown trout and wolf from boxes in real metres (chunky shapes in the spirit of Vintage Story's animals, asked for by Block), textured with fur, feather and skin layers (`surface.fur_hare`, `fur_wolf`, `feathers_grouse`, `skin_trout`).
   An `AnimalRig` swings the legs (bounding hare, trotting wolf, stepping grouse), bobs the head, flicks the ears and beats the fish's tail from how fast the animal moves, and looks about when idle; render clock only, no game state.
   Carcasses lie on their side, show bare flesh (`surface.flesh`) once skinned or plucked, shrink once gutted and turn dull green-grey as they spoil.
