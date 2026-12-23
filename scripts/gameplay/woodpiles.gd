@@ -109,6 +109,10 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 ## much of the stack in hand as fits under the pile's weight (Block, question
 ## 2316, matching question 2303's fires); what doesn't fit stays in the hand.
 static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String, whole := false) -> Dictionary:
+	# Ground placement near an existing pile also enters here, bypassing
+	# Charcoal.use. Refuse covered or burning clamps before touching the wood.
+	if Charcoal.is_clamp(e):
+		return a._fail(pid, "Earth is going on this pile for charcoal: no more wood goes on. Take the earth off with E first.")
 	var inv := a.inventory(pid)
 	var st = Inventory.get_slot(inv, addr)
 	if st == null:
@@ -199,25 +203,27 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	return {"ok": true, "action": "take", "item": item}
 
 
-## The woodpile list: take `count` pieces (-1: as many as fit) of the stack
-## at `index`. `item` must match what is there, so a list that was drawn
-## before the pile changed can't take the wrong wood: when the index has
-## moved, the first stack of that item is used.
-static func take_chosen(a: GameAuthority, pid: int, id: int, index: int, item: String, count: int) -> Dictionary:
+## The woodpile list sends a snapshot key for the row the player saw.
+## Normal progress towards seasoning is not a change of kind; all other
+## stack data (including count, front kind and bundle tally) must still match.
+static func selection_key(st: Dictionary) -> String:
+	var row := st.duplicate()
+	row.erase("cure")
+	return JSON.stringify(row, "", true, true).sha256_text()
+
+
+## Take `count` pieces (-1: as many as fit) from the exact row that was shown.
+## Refuse an outdated selection rather than substituting another stack.
+static func take_chosen(a: GameAuthority, pid: int, id: int, index: int, selection: String, count: int) -> Dictionary:
 	var e := a.entities.get_entity(id)
 	if e.get("type", "") != "woodpile" or Charcoal.is_clamp(e):
 		return a._fail(pid, "The woodpile is gone.")
 	if not a._in_reach(pid, a._closest_on(pid, EntityManager.aabb_of(e))):
 		return a._fail(pid, "Too far away.")
 	var stacks: Array = e["stacks"]
-	if index < 0 or index >= stacks.size() or str(stacks[index]["item"]) != item:
-		index = -1
-		for i in stacks.size():
-			if str(stacks[i]["item"]) == item:
-				index = i
-				break
-	if index < 0:
-		return a._fail(pid, "There's no %s left on the pile." % ItemDefs.item_name(item).to_lower())
+	if index < 0 or index >= stacks.size() or selection_key(stacks[index]) != selection:
+		return a._fail(pid, "The woodpile has changed. Choose the wood again.")
+	var item := str(stacks[index]["item"])
 	var n := take(a, pid, id, e, index, count)
 	if n == 0:
 		return a._fail(pid, a._room_for(pid, item))
@@ -230,12 +236,13 @@ static func take_chosen(a: GameAuthority, pid: int, id: int, index: int, item: S
 static func take(a: GameAuthority, pid: int, id: int, e: Dictionary, i: int, count: int) -> int:
 	var st: Dictionary = e["stacks"][i]
 	var want := int(st["count"]) if count < 0 else mini(count, int(st["count"]))
-	var some := st.duplicate(true)
-	some["count"] = want
+	if want <= 0:
+		return 0
+	var some := Inventory.piece_of(st, want)
 	var n := a.give_stack(pid, some)
 	if n <= 0:
 		return 0
-	st["count"] = int(st["count"]) - n
+	Inventory.drop_front(st, n)
 	if int(st["count"]) <= 0:
 		(e["stacks"] as Array).remove_at(i)
 	if (e["stacks"] as Array).is_empty():

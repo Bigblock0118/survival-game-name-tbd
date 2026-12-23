@@ -328,6 +328,7 @@ func run(threaded: bool, all_regions := true) -> void:
 	world.generated_entities = []
 	world.generated_cols = {}
 	world.set_meta(Camps.META, [])
+	world.set_meta(CaveCamps.META, [])
 	_reset_network()
 	_place_noises = _noises()
 	_stats = {"terrain_ms": 0.0, "features_ms": (Time.get_ticks_usec() - t0) / 1000.0}
@@ -441,7 +442,7 @@ func is_building(r: Vector2i) -> bool:
 ## 2026-12-19: the caves and the hand-over ran in one frame, ~110 ms):
 ## the column workers; their data handed to the world; the caves laid out;
 ## carved a few columns a frame; cave water and boulders; the entities a few
-## columns a frame; camps and ids.
+## columns a frame; cave camps; camps and ids.
 func step_job(budget_ms: float) -> Variant:
 	if not _job.has("r"):
 		return null
@@ -479,6 +480,12 @@ func step_job(budget_ms: float) -> Variant:
 			return null
 	if not _place_some(budget_ms):
 		return null
+	if not _job.has("cave_camps"):
+		# Cave camps (rare) search their rooms in a frame of their own (a few ms).
+		var rooms: Array = _job.get("cave_rooms", [])
+		_job["cave_camps"] = CaveCamps.place_region(self, _job["r"], rooms)
+		if not now and not rooms.is_empty():
+			return null
 	return _finish_job()
 
 
@@ -539,6 +546,7 @@ func _caves_done(st: Dictionary) -> void:
 	world.prefill_poll(true)
 	var segs := Caves.carve_end(self, _job["r"], st)
 	cave_passages[_job["r"]] = segs
+	_job["cave_rooms"] = st.get("rooms", [])   # where a cave camp could go (CaveCamps)
 	_stats["cave_passages"] = int(_stats.get("cave_passages", 0)) + segs.size() / Caves.STRIDE
 	_place_erratics(_job["r"])
 
@@ -587,6 +595,13 @@ func _finish_job() -> Array:
 	# Abandoned camps (Block's progression aids): found per region, each
 	# camp's entities going to its column, last.
 	for e in Camps.place_region(self, r, _job["trees"]):
+		var p: Vector3 = e["pos"]
+		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
+		if by_col.has(cc):
+			(by_col[cc] as Array).append(e)
+	# Cave camps (Kyle, 2026-12-23), rare, after the camps.
+	var cave_camps: Array = _job["cave_camps"] if _job.has("cave_camps") else CaveCamps.place_region(self, r, _job.get("cave_rooms", []))
+	for e in cave_camps:
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):

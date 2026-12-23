@@ -35,7 +35,7 @@ static func mortar_of(item: String) -> String:
 ## The C toggle's line for `item`, fitted or not.
 static func mode_text(item: String, fitted: bool) -> String:
 	if mortar_of(item) != "":
-		return "Bricks: laid in %s as a brick wall (one a cell)." % ItemDefs.item_name(mortar_of(item)).to_lower() if fitted \
+		return "Bricks: laid in %s as a brick wall (one brick per piece of wall)." % ItemDefs.item_name(mortar_of(item)).to_lower() if fitted \
 			else "Bricks: laid flat as a hearth."
 	return "Stones: fitted by hand as dry stone (stays where it's set)." if fitted else "Stones: tipped loose (slumps like any rubble)."
 

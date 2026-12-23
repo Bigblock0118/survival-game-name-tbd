@@ -66,6 +66,26 @@ static func run(t) -> void:
 		Dams.note(a, w.take_edits())
 		Dams.step(a)
 	t.check(not a.dams.has(pool) and w.get_block(seed.x, top, seed.y) != VoxelDefs.WATER, "a breached beaver dam drains its pond")
+	# The stream runs through the gap again (Block, 2026-12-23: the water stood
+	# as a wall either side of it): the blocks the dam stood in that were the
+	# stream's water fill from the water beside them, the one above stays open.
+	# Filled here block by block (WaterFlow.step would also fill other tests' holes).
+	var gap: Array[Vector3i] = []
+	for v in saved:
+		if (v as Vector3i).y <= level:
+			gap.append(v)
+	var fed := not gap.is_empty()
+	for v in gap:
+		fed = fed and WaterFlow.feeds(w, v)
+	t.check(fed and not WaterFlow.feeds(w, Vector3i(x, top, z)),
+		"the stream's water flows back into a breached beaver dam's gap, up to the stream's level only")
+	for i in gap.size():
+		for v in gap:
+			WaterFlow.fill(w, v)
+	var wet := not gap.is_empty()
+	for v in gap:
+		wet = wet and w.get_block(v.x, v.y, v.z) == VoxelDefs.WATER
+	t.check(wet and w.get_block(x, top, z) == VoxelDefs.AIR, "and stands there at the stream's level")
 	for v in saved:
 		w.set_block(v.x, v.y, v.z, int(saved[v]))
 	w.take_edits()

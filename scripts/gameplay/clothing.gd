@@ -211,9 +211,9 @@ static func describe(st: Dictionary, wet: float) -> PackedStringArray:
 	out.append("Worn in the %s slot: warmth %s now" % [slot_of(str(st["item"])), Units.temp_diff(warmth(st, wet), 1, true)])
 	var mob := mobility([st])
 	if mob < 0.999:
-		out.append("Mobility x%.2f (slows you a little)" % mob)
+		out.append("Mobility %s (slows you a little)" % Percent.of(mob))
 	if Durability.fraction(st) >= 0.0 and Durability.fraction(st) < 0.999:
-		out.append("Worn thin: keeps x%.2f of its warmth" % condition_mult(st))
+		out.append("Worn thin: keeps %s of its warmth" % Percent.of(condition_mult(st)))
 	if float(st.get("wet", 0.0)) > 0.0:
 		out.append("Wet (%d%%): hang it on a drying rack by a fire to dry it fastest" % int(round(float(st["wet"]))))
 	return out

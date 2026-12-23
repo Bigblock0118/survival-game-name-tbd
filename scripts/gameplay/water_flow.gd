@@ -6,9 +6,10 @@ extends RefCounted
 ## floods along its length and a pit beside a pond fills up. Water never
 ## rises: it spreads sideways at its own level and falls into gaps below.
 ## Only ground the player opened up can fill (at or below the generator's
-## surface), so water never climbs over a natural bank or spills down the
-## small falls between river reaches. Every rivers and ponds still has an
-## endless supply: nothing drains.
+## surface), or a block the river or pond's own water stood in (at or below
+## its water surface: a dam pulled out of the stream), so water never climbs
+## over a natural bank or spills down the small falls between river reaches.
+## Every river and pond still has an endless supply: nothing drains.
 ## Water flows cell by cell too (asked for by Block, 2026-12-19): the open
 ## cells of a partly dug block, or the open upper half of a half block,
 ## fill where water stands beside them at the same height or above them, so
@@ -35,7 +36,13 @@ static func wet_cells(world: VoxelWorld, b: Vector3i) -> int:
 	# so filling) their chunk column.
 	if not world.in_map_xz(b.x, b.z):
 		return 0
-	if not world.has_column_data() or b.y > world.gen_height(b.x, b.z):
+	if not world.has_column_data():
+		return 0
+	# Ground the player opened up, or where the stream or pond's own water
+	# stood (its surface, a dam pool's over it): a beaver dam pulled apart
+	# lets the stream back through its gap (Block, 2026-12-23: it stood as a
+	# wall of water either side).
+	if b.y > world.gen_height(b.x, b.z) and b.y > world.water_surface(b.x, b.z):
 		return 0
 	var m := world.get_block(b.x, b.y, b.z)
 	if m != VoxelDefs.AIR and m != VoxelDefs.SUBDIV:
@@ -111,7 +118,9 @@ static func _consider(a: GameAuthority, b: Vector3i, due: float) -> void:
 ## already answers (outside the map, above the generated ground).
 static func unfilled_near(world: VoxelWorld, b: Vector3i) -> Array:
 	var out: Array = []
-	if not world.in_map_xz(b.x, b.z) or not world.has_column_data() or b.y > world.gen_height(b.x, b.z):
+	if not world.in_map_xz(b.x, b.z) or not world.has_column_data():
+		return out
+	if b.y > world.gen_height(b.x, b.z) and b.y > world.water_surface(b.x, b.z):
 		return out
 	for d: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var cc := Vector2i((b.x + d.x) >> 4, (b.z + d.y) >> 4)

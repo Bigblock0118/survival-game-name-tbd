@@ -89,7 +89,7 @@ static func run(t, site: Vector3i) -> void:
 	var head_names := heads.map(func(x): return str(x["heading"]))
 	t.check(heads.size() >= 3 and head_names[-1] == CraftChoices.MISSING_GROUP, "a long list gets headings, with \"%s\" last (%s)" % [CraftChoices.MISSING_GROUP, str(head_names)])
 	var dig := (CraftChoices.visible_entries(all, "chert_flake", "dig st")["rows"] as Array).filter(func(x): return not x.has("heading"))
-	t.check(dig.size() == 3 and dig.all(func(x): return str(x["name"]).begins_with("Digging stick") or str(x["name"]).begins_with("Improvised digging")),
+	t.check(dig.size() == 3 and dig.all(func(x): return str(x["name"]).begins_with("Digging stick")),
 		"typing \"dig st\" finds the three digging sticks (%d)" % dig.size())
 	t.check(CraftChoices.wants_filter(all) and not CraftChoices.wants_filter(all.slice(0, 3)), "a stick's long list offers a filter box, a short one doesn't")
 	t.check(CraftChoices.matches({"name": "Spear-thrower (carve a board with a hook)", "group": "Hunting and traps"}, "spear thr"),
