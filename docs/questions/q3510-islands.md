@@ -31,4 +31,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 3516. **Which other animals keep off small islands?** Kyle decided (2026-12-23) that deer and boar live only on the larger islands (first draft: 120 m round or more); wolves, bears, foxes, badgers, hares and grouse still turn up on any island.
       Options: (a) **wolves and bears also only on the larger islands; small game anywhere** (recommended: a pack or a bear can't live on a skerry); (b) keep it as it is; (c) only birds on small islands.
-      Answered 2026-12-23: (a), the recommended answer, chosen on Kyle's behalf when he was asked (easy to change); wolves and bears added to `big_island_only`.
+      Answered 2026-12-23: (a), decided by Kyle ("keep them off"); wolves and bears added to `big_island_only`.
