@@ -53,6 +53,8 @@ Hints       a note at the top right says what the next early step
             could be; H hides it, Esc → Options → Gameplay turns them off
 Goals       Tab: "Current goals" under Surroundings (click to fold)
 Units       Esc → Options... → Accessibility: metric (Celsius, kilograms, metres) or US
+Bug report  F8 or Esc → Report a bug...: saved on this computer
+            only, to share if you like
 Options     Esc → Options...: graphics, sound, HUD size, text size;
             for wide screens the HUD width (keeps the corner panels
             nearer the middle) and whether the HUD grows on big screens
@@ -233,6 +235,7 @@ var _sleep_label: Label
 var _paused := false
 var _captions: Label   # sound captions (GameSettings accessibility)
 var options: OptionsPanel
+var bug_report: BugReportPanel
 var death: DeathScreen   # shown when the local player dies (main._on_died)
 
 
@@ -606,11 +609,20 @@ func _build_pause() -> void:
 			ob.text = "Options..."
 			ob.pressed.connect(open_options)
 			box.add_child(ob)
+			# Esc → Report a bug... (F8 too; Block, 2026-12-23): saved on
+			# this PC only (BugReport).
+			var bb := Button.new()
+			bb.text = "Report a bug..."
+			bb.pressed.connect(open_bug_report)
+			box.add_child(bb)
 	_pause.visible = false
 	_root.add_child(_pause)
 	options = OptionsPanel.new()
 	options.closed.connect(func(): _pause.visible = _paused)
 	_root.add_child(options)
+	bug_report = BugReportPanel.new()
+	bug_report.closed.connect(func(): _pause.visible = _paused)
+	_root.add_child(bug_report)
 
 
 # --- per frame ---------------------------------------------------------------
@@ -761,6 +773,7 @@ func set_paused(p: bool) -> void:
 	_center_pause()
 	if not p:
 		options.visible = false
+		bug_report.visible = false
 
 
 ## Keep the pause menu centred as its buttons come and go (the host's
@@ -781,6 +794,23 @@ func open_options() -> void:
 
 func options_open() -> bool:
 	return options.visible
+
+
+## Esc → Report a bug... (or F8): the report panel takes the pause menu's
+## place, after a screenshot of the game without the menu over it.
+func open_bug_report() -> void:
+	_pause.visible = false
+	var img: Image = null
+	if DisplayServer.get_name() != "headless" and is_inside_tree():
+		await RenderingServer.frame_post_draw
+		if not _paused:   # Esc was pressed again while the picture was taken
+			return
+		img = get_viewport().get_texture().get_image()
+	bug_report.open(img)
+
+
+func bug_report_open() -> bool:
+	return bug_report.visible
 
 
 ## Sound captions (accessibility): what can be heard ("" hides them).

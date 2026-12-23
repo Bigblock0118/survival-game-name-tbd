@@ -25,6 +25,8 @@ On a tool's edge part (its form's `edge_role`) each material also carries its ed
 - **Knapping and carving list:** the row detail for the picked piece says how good the stone or wood in front of you is for it ("This basalt: 60 for it, 6th of 6 stones (flint is best: 93)").
 
 Rankings are cached in `Engine` metadata (`material_advice_cache`); the game data doesn't change while playing.
+`MaterialAdvice.warm()` builds every ranking and every wood's crosshair line while the world loads (`WorldStart`, the guide stage), and the crosshair lines are cached per wood and per stone and material.
+Before that, the first look at a tree or a stick built them all in one frame (60 to 120 ms here, 340 ms on the Low walk check's slow runner).
 
 ## Blades and chopping heads
 

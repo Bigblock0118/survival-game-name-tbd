@@ -119,6 +119,15 @@
 						"[b]Signs in the world.[/b] A felled stump shows the notch and back cut that brought it down, and a log's end shows where it will split. Chert lying by the water glints when wet.",
 						"Old camps and rock drawings are described under {entry:finding|where to find things}; a drawing you stand in front of is copied into the journal."
 					]
+				},
+				{
+					"id": "bug_reports",
+					"title": "Reporting a bug",
+					"text": [
+						"Something went wrong? Press [b]F8[/b], or [b]Esc[/b] → [b]Report a bug...[/b] (the start screen has a Report a bug button too). Say what happened and what you were doing just before, then press [b]Save report[/b].",
+						"The report is saved on this computer, in the bug_reports folder of the game's user folder, with a screenshot of the game if you keep that box ticked. It holds what you wrote, the game's version and settings, where you were in the world and the game's last log lines. It never holds your name, your computer's name, network addresses or folders: those are taken out, even from what you typed.",
+						"Nothing is sent anywhere by itself. [b]Open folder[/b] shows the file to send however you like; [b]Copy GitHub issue link[/b] copies a link that opens a GitHub issue with the report filled in, for you to check and submit."
+					]
 				}
 			]
 		},
@@ -712,7 +721,7 @@
 						"Warmth speeds spoiling up and cold slows it: at {c:20} food spoils about twice as fast as at {c:10}, at {c:0} it almost stops. A fire nearby counts as warmth, and food left lying in the open spoils faster in daylight. Raw fish and greens keep a day or two, roots about a week, leached acorn meal about a month.",
 						"Food of about the same freshness stacks on its own. Very different stacks stay apart, but you can still drag one onto the other: they average.",
 						"[b]Eating spoiling food unboiled[/b] gives less food, and some hours later it makes you ill: cramps and sickness that cost health, water and food, the further gone the worse (see {entry:food_poisoning|food poisoning}). [b]Boiling[/b] it ({entry:fire|fire}) makes it safe again, at lower quality: it gives only part of its food value. Roasting doesn't save it.",
-						"[b]Health[/b] (top left) runs from 100 down to 0, and at 0 you die. It recovers slowly while you are fed (just Hungry is fine), watered, warm and rested. Spoiled or raw risky food, bad water, smoke, bee stings and animal attacks hurt it. {entry:remedies|Remedies} bring it back faster. When something hurts you quickly the edges of your view flash red and you flinch; below a quarter of your health they stay dark red and you hear your heartbeat, faster the closer you are to death. A bite, a goring or a burn also throws you a little away from what hurt you, and a red mark shows on the edge of the screen toward the animal or fire for a moment, so you know which way to turn.",
+						"[b]Health[/b] (top left) runs from 100 down to 0, and at 0 you die. It recovers slowly while you are fed (just Hungry is fine), watered, warm and rested. Spoiled or raw risky food, bad water, smoke, bee stings, animal attacks and {entry:falls|falls} hurt it. {entry:remedies|Remedies} bring it back faster. When something hurts you quickly the edges of your view flash red and you flinch; below a quarter of your health they stay dark red and you hear your heartbeat, faster the closer you are to death. A bite, a goring or a burn also throws you a little away from what hurt you, and a red mark shows on the edge of the screen toward the animal or fire for a moment, so you know which way to turn.",
 						"Food keeps far longer dried, smoked or in good {entry:storage|storage}, and much longer in a {entry:cellars|cellar}."
 					]
 				},
@@ -724,6 +733,16 @@
 						"{item:charcoal_powder|Charcoal powder} right-clicked settles an upset stomach soon. Swallowed [b]before[/b] the sickness starts, while the meal is still in your gut, it takes up part of the poison and the illness is milder. Once the sickness has started it can't take the poison back out.",
 						"[b]Death cap poisoning[/b] is the worst: nothing for many hours, then a day of violent sickness, then you feel almost well again for a while... and then a deep weakness and a yellow tinge as the poison destroys you from inside, over days. One death cap is enough to kill. Only charcoal taken before the first sickness gives you a chance.",
 						"The {entry:remedies|remedies} that heal help you hold on, and willow bark eases the aches, but nothing else stops a poisoning that has begun."
+					]
+				},
+				{
+					"id": "falls",
+					"title": "Falls and sprains",
+					"text": [
+						"A drop of up to about {m:3} does you no harm: stepping down, jumping off a block or two, walking off a low ledge. Fall further and it costs health, more the higher you fall: about a tenth of your health from {m:4}, a quarter from {m:6}, about half from {m:8}, and a fall of about {m:13} or more onto the ground kills you. The height counts from the top of a jump, so jumping off an edge adds to it.",
+						"[b]A load makes it worse:[/b] the more you carry, the harder you land. [b]Water breaks a fall:[/b] landing in deep water from a cliff of {m:10} costs nothing, shallow water takes only some of the fall, and even a deep lake can't save you from a very high one.",
+						"From about {m:4} up you also [b]sprain your ankle[/b]: you limp, slower than usual, and can't sprint (the HUD shows [b]Sprained ankle[/b] with the hours left). The higher the fall, the longer it lasts: a few game hours from a short drop, a day and a half from {m:10}. The limp eases as it heals, and only time heals it; {entry:remedies|remedies} give back the health a fall costs, but not the ankle.",
+						"Climb down rather than drop: dig steps, or hang a rope ladder over a cliff."
 					]
 				},
 				{
