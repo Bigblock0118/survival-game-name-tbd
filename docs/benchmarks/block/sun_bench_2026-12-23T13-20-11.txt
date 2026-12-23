@@ -1,0 +1,37 @@
+Stone and Embers - sun height and snow bench (question 3322)
+Date: 2026-12-23T13:14:51
+GPU: NVIDIA GeForce RTX 4070   Renderer: forward_plus   Window: (2548.148, 1066.667)   Quality preset: High
+Build: commit 408205e023 (detached)
+Shadow distance 100 m, 10 s sweeps after 3 s to settle, the game clock held.
+
+Spot spawn at (108, 33, 128), 48 trees within 48 m:
+  Waited 44.5 s for loading to finish (new land, chunk meshes, tree tiles idle for 3 s) before measuring
+                             sun° splits    FPS  GPU ms  calls  Mtris shCalls shMtri  1%low
+  noon                       47.1      2  102.1    4.94   1319   6.38     355   2.18   70.5
+  sun 20°                    20.2      2   99.7    5.02   1662   7.57     519   2.51   63.9
+  sun 10°                    10.0      2   96.7    4.96   1738   7.67     528   2.52   61.0
+  sun 4°                      4.0      1   99.2    4.22   1605   6.62     437   1.79   62.4
+  sun 4°, two splits          4.0      2  101.2    5.02   1732   7.68     519   2.49   71.3
+  night 21:30 clear         -27.4      2   97.1    4.87   1304   6.40     365   2.19   24.9
+  night 21:30 snowing       -27.4      2   97.6    4.85   1304   6.40     362   2.18   68.7
+  noon snowing               47.1      2   97.7    4.85   1302   6.39     364   2.18   71.7
+  noon, shadows off          47.1      -  104.7    3.62    913   3.86       0   0.00   70.8
+  sun 4°, shadows off         4.2      -  107.6    3.62    914   3.86       0   0.00   64.2
+
+Spot forest at (-111, 32, 176), 112 trees within 48 m:
+  Waited 13.1 s for loading to finish (new land, chunk meshes, tree tiles idle for 3 s) before measuring
+                             sun° splits    FPS  GPU ms  calls  Mtris shCalls shMtri  1%low
+  noon                       47.1      2   97.6    6.52   1472  15.49     428   8.05   66.2
+  sun 20°                    20.2      2   94.5    6.50   1769  15.89     698   8.29   68.5
+  sun 10°                    10.0      2   95.0    6.74   1804  16.15     730   8.18   61.9
+  sun 4°                      4.0      1   96.5    5.00   1624  12.35     580   4.62   63.0
+  sun 4°, two splits          4.0      2   94.5    6.74   1859  16.30     745   8.11   65.2
+  night 21:30 clear         -27.4      2   97.3    6.50   1380  15.49     407   8.05   59.9
+  night 21:30 snowing       -27.4      2   94.4    6.44   1382  15.50     408   8.03   65.9
+  noon snowing               47.1      2   93.1    6.43   1387  15.50     422   8.04   67.1
+  noon, shadows off          47.1      -   99.7    4.10    966   6.82       0   0.00   70.6
+  sun 4°, shadows off         4.2      -  103.5    4.13    981   6.81       0   0.00   61.6
+
+(sun° = the light's height at the row's end; splits = the shadow map's splits, - for none;
+ GPU ms = the graphics card's time a frame; calls and Mtris = every pass's draws and triangles;
+ shCalls and shMtri = the sun's shadow pass alone, already in calls and Mtris.)

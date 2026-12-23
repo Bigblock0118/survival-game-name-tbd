@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cs5wuqma5gbuo"
+path="res://.godot/imported/plant_sea_lettuce_dormant_2.png-a61b250e8e4498c8a0303f5f01fbf09a.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_sea_lettuce_dormant_2.png"
+dest_files=["res://.godot/imported/plant_sea_lettuce_dormant_2.png-a61b250e8e4498c8a0303f5f01fbf09a.image"]
+
+[params]
+

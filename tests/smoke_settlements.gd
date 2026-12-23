@@ -190,6 +190,7 @@ static func _trade(t, a: GameAuthority, s: Dictionary) -> void:
 	var stick_at := _addr_of(inv, "stick")
 	var res := a.request_interact(1, {"kind": "entity", "id": id})
 	t.check(res.get("action", "") == "open_trade" and int(res["id"]) == id, "E on one of the band opens the trade window (%s)" % str(res))
+	_window(t, a, id)
 	res = a.request_trade(1, id, [[stick_at, 1]], [])
 	t.check(not res.get("ok", false), "they won't take what is no use to them")
 	res = a.request_trade(1, id, [[meat_at, 1]], [[1, 6]])
@@ -443,6 +444,23 @@ static func _save_and_coop(t, a: GameAuthority) -> void:
 
 
 ## A person is drawn as the player body by the people's view helper.
+## The window opens the size of what it holds, its rows in view (Kyle,
+## 2026-12-23: it opened thousands of pixels tall, all of it off screen).
+static func _window(t, a: GameAuthority, id: int) -> void:
+	var hud := Control.new()
+	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	t.get_root().add_child(hud)
+	var panel := TradePanel.new()
+	hud.add_child(panel)
+	panel.setup(a)
+	panel.open_on(id)
+	t.check(panel.visible and panel.size.y < 900.0,
+		"the trade window opens no taller than its rows, so they show on screen (%s)" % str(panel.size))
+	t.check(panel._mine.get_child_count() > 0 and panel._theirs.get_child_count() > 0, "and lists both sides")
+	panel.close()
+	hud.free()
+
+
 static func _views(t) -> void:
 	var ents := EntityManager.new()
 	var views := EntityViews.new(ents)
