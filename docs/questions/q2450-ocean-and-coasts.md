@@ -7,7 +7,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2450. **Where does the ocean lie?** There is no sea yet, and the map stops about 8 km from the start on every side.
       Latitude runs north to south, so a coast to the east or west keeps every climate, and one to the north or south takes the place of the coldest or warmest land.
       Options: (a) **one coast, a sea along one side of the land about 3 km from the start** (recommended: a river can be followed to it in one trip, and it changes the least); (b) sea all round, so the land is an island with its shore near today's map edge; (c) seas and bays placed by the seed.
-      Put to Kyle on a card (2026-12-23); not answered yet.
+      **Answered by Kyle (2026-12-23, on a card): (c), seas and bays placed by the seed,** so each world has its own coastline.
 
 2451. **Do closed lakes stay once rivers reach the sea?** Block answered question 640 (2026-12-18) with "keep closed lakes": about a third of lakes have no way out.
       Its option (b) was "every lake drains somewhere, ending at a sea or the map's edge later".
