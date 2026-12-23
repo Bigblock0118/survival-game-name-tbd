@@ -467,6 +467,23 @@ func regions_ready(cols: Array) -> bool:
 	return true
 
 
+## True when every region of these chunk columns (Vector2i) that isn't made
+## yet is being made in the background or queued for it, so it will be ready
+## without anyone making it at once. The chunk mesher waits for those rather
+## than make the region in one frame (Kyle, 2026-12-23: flying still froze
+## for seconds each time the land ahead was late).
+func regions_coming(cols: Array) -> bool:
+	if gen == null:
+		return false
+	for cc in cols:
+		if region_ready(cc):
+			continue
+		var r := WorldGenerator.region_of_column(cc)
+		if not gen.is_building(r) and not _region_queue.has(r):
+			return false
+	return true
+
+
 ## Chunk columns within r metres of p (Vector3), for `prefill`.
 func columns_near(p: Vector3, r: float) -> Array:
 	var out: Array = []

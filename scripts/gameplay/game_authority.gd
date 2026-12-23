@@ -53,7 +53,8 @@ var _region_ahead := {}          # pid -> where they will be REGION_LOOK_S on at
 const UNLOAD_INTERVAL := 5.0   # seconds between drops of far untouched terrain
 const CURE_CELLS_PER_FRAME := 3   # active-area cells the spread curing pass steps a frame
 const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid on a frame
-const ENSURE_AHEAD_M := 128.0    # regions within keep_m + this are made at once (VoxelWorld.ensure_regions_near)
+const ENSURE_AHEAD_M := 128.0    # regions within keep_m + this are made behind the loading screen when a world starts (WorldStart)
+const ENSURE_NOW_M := 96.0       # while playing, only a region within this of a player is made at once (VoxelWorld.ensure_regions_near); further out a late one is waited for
 const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
 const SURVIVE_BUDGET_US := 2000   # frame time the tick spends catching the meters up after a time skip (PlayerSurvival.step_all)
 const REGION_BUDGET_MS := 6.0    # frame time each frame may spend making them (VoxelWorld.step_regions), from the shared FrameBudget
@@ -675,7 +676,7 @@ func tick(delta: float) -> void:
 		world.unload_far(pts)
 		# Regions on demand (world generation phase 2): make the regions
 		# players are heading into before they get there.
-		world.ensure_regions_near(pts, world.keep_m + ENSURE_AHEAD_M)
+		world.ensure_regions_near(pts, ENSURE_NOW_M)
 		if far_entities:
 			FarEntities.check(world, entities, pts)
 	# Faster region building (Block): further out, regions are made a
@@ -689,7 +690,7 @@ func tick(delta: float) -> void:
 			rpts.append(players[pid]["pos"])
 			rahead.append(region_ahead(pid, _region_accum))
 		_region_accum = 0.0
-		world.queue_regions_near(rpts, world.keep_m + REGION_AHEAD_M, rahead, world.keep_m + ENSURE_AHEAD_M)
+		world.queue_regions_near(rpts, world.keep_m + REGION_AHEAD_M, rahead, world.keep_m)
 	t = FrameTimes.lap("tick: unloading, region checks", t)
 	# New land shares the frame's background budget (FrameBudget); land a
 	# player is about to reach gets more, so it is done before they get there.
