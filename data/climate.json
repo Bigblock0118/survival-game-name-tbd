@@ -17,7 +17,7 @@
 	},
 
 	"temperature": {
-		"_about": "Air temperature (degrees C). The day's mean follows a sine over the year: mean_c, plus or minus amplitude_c, warmest at warmest_day (day of the year; the coldest half a year later). The day's range (coldest hour to warmest hour, at the hours in survival.json climate) is range_c, plus range_season_c times how long the day is compared with the equinox (summer days swing more), cut by up to cloud_range_cut when the sky is overcast. Weather adds a slow anomaly of up to anomaly_c either way, changing over about anomaly_period_h. Going north (latitude, degrees north of the start band, Climate.latitude_at) costs c_per_lat_deg on the mean and adds amp_per_lat_deg to the yearly swing. The start numbers give about 1.5 to 12 degrees on the first day, as before seasons.",
+		"_about": "Air temperature (degrees C). The day's mean follows a sine over the year: mean_c, plus or minus amplitude_c, warmest at warmest_day (day of the year; the coldest half a year later). The day's range (coldest hour to warmest hour, at the hours in survival.json climate) is range_c, plus range_season_c times how long the day is compared with the equinox (summer days swing more), cut by up to cloud_range_cut when the sky is overcast. Weather adds a slow anomaly of up to anomaly_c either way, changing over about anomaly_period_h. Going north (latitude, degrees north of the start band, Climate.latitude_at) costs c_per_lat_deg on the mean and adds amp_per_lat_deg to the yearly swing. Going up (Block, question 3225: colder for everything) costs c_per_m_up for each metre of height above cool_from_m, up to cool_max_c, on the air, the day's mean and the deep ground alike, far more than real air cools over that height since the mountain tops stand for much higher mountains (about 12 degrees at peaks near 210 m; Climate.cool_c). The start numbers give about 1.5 to 12 degrees on the first day, as before seasons.",
 		"mean_c": 10.0,
 		"amplitude_c": 10.0,
 		"warmest_day": 42.0,
@@ -27,7 +27,10 @@
 		"anomaly_c": 4.0,
 		"anomaly_period_h": 60.0,
 		"c_per_lat_deg": 0.6,
-		"amp_per_lat_deg": 0.25
+		"amp_per_lat_deg": 0.25,
+		"cool_from_m": 50.0,
+		"c_per_m_up": 0.075,
+		"cool_max_c": 14.0
 	},
 
 	"ground": {

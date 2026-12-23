@@ -101,7 +101,7 @@ static func flow_l_per_hour(e: Dictionary) -> float:
 ## How strongly sap runs at game hour `hours` (0-1): only around the thaw in
 ## early spring (tap "season"), and weaker when the air is cold (tap "cold").
 ## A fixed climate (tests) always runs at full flow.
-static func season_mult(hours: float, lat := 0.0) -> float:
+static func season_mult(hours: float, lat := 0.0, cool := 0.0) -> float:
 	if Climate.is_fixed():
 		return 1.0
 	var sc: Dictionary = cfg().get("season", {})
@@ -116,7 +116,7 @@ static func season_mult(hours: float, lat := 0.0) -> float:
 	var m := clampf(minf(day - from, to - day) / ramp, 0.0, 1.0)
 	var cc: Dictionary = cfg().get("cold", {})
 	if not cc.is_empty():
-		var air := Climate.air_c(hours, lat)
+		var air := Climate.air_c(hours, lat, cool)
 		var t := clampf((air - float(cc["stop_c"])) / maxf(0.01, float(cc["full_c"]) - float(cc["stop_c"])), 0.0, 1.0)
 		m *= lerpf(float(cc["cold_mult"]), 1.0, t)
 	return m
@@ -146,12 +146,13 @@ static func gain_l(e: Dictionary, now: float) -> float:
 		return 0.0
 	var room := maxf(0.0, WaterContainers.capacity(v["item"]) - WaterContainers.water_l(v))
 	var lat := float(e["tap"].get("lat", 0.0))
+	var cool := float(e["tap"].get("cool", 0.0))   # colder up high (question 3225)
 	var flow := flow_l_per_hour(e)
 	var total := 0.0
 	var t := from
 	while t < to and total < room:
 		var nxt := minf(to, floorf(t) + 1.0)
-		total += flow * season_mult((t + nxt) * 0.5, lat) * (nxt - t)
+		total += flow * season_mult((t + nxt) * 0.5, lat, cool) * (nxt - t)
 		t = nxt
 	return clampf(total, 0.0, room)
 
@@ -246,7 +247,7 @@ static func _tap(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	var piece := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	e["tap"] = {"h": a.clock.hours, "spout": piece, "lat": Climate.latitude_at(a.world, e["pos"]),
-		"ang": next_angle(e)}
+		"cool": Climate.cool_at(a.world, e["pos"]), "ang": next_angle(e)}
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You bore into the birch with the %s and drive the spout in. Sap beads at its lip: hang a container under it." % ItemDefs.item_name(tool).to_lower())
 	return {"ok": true, "action": "tap", "id": id, "position": _spout_pos(e)}
