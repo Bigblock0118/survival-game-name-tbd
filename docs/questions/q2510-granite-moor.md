@@ -31,7 +31,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) No: peat comes with the fen and bog biome, so the two don't overlap (recommended).
       (b) Blanket peat in the moor's wettest hollows as well.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (b) yes: blanket peat in the moor's wettest hollows as well, built with the moor.**
 2515. **How should tin stone be smelted?**
       Options:
       (a) Like copper: washed tin grains charged into a crucible on a charcoal fire or in the bowl or shaft furnace, with the bellows needed to get hot enough; tin comes out in 0.5 kg lots and is cast into a tin ingot in a mould (recommended: reuses `Smelting` and the furnaces, and reducing tin stone needs the strong charcoal heat the bellows give).
@@ -41,4 +41,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Nothing but bronze: tin ingots are kept for alloying, since tin alone is too soft for tools (recommended).
       (b) Small soft things too, such as beads and a plate, cast from tin.
+      Not answered yet.
+2517. **How should cut peat be dried?**
+      Options:
+      (a) Cut turves stacked on the ground in a small peat stack that dries over a few game days and slower in rain, like a woodpile (recommended: reuses the woodpile's drying and rain rules).
+      (b) Laid on a drying rack.
+      (c) Both.
       Not answered yet.

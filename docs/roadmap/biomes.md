@@ -3,7 +3,7 @@
 Part of the plan in `ROADMAP.md`.
 Block asked to brainstorm more biomes while Kyle works on rivers running to the sea (2026-12-23).
 Nothing here is built.
-Every biome below is a proposal; the choices are questions 2500 to 2509 (`docs/questions/q2500-biomes.md`) and 2510 to 2519 for the moor and tin smelting (`docs/questions/q2510-granite-moor.md`).
+Every biome below is a proposal; the choices are questions 2500 to 2509 (`docs/questions/q2500-biomes.md`) and 2510 to 2519 for the moor, its peat and tin smelting (`docs/questions/q2510-granite-moor.md`).
 Build only what Block or Kyle selects, after the questions it needs are answered.
 
 ## Decided
@@ -15,6 +15,7 @@ Build only what Block or Kyle selects, after the questions it needs are answered
 - **Tin moors are rare: one or two within the 8 km each way, none in the first map** (decided by Block, 2026-12-23, question 2506 (a)).
 - **Tin smelting is built with the moor, so bronze can start right after** (decided by Block, 2026-12-23, question 2512 (b)); its draft is below.
 - **All five moor plants come in the first draft:** heather, bilberry, gorse, bracken and cotton grass (decided by Block, 2026-12-23, question 2513 (a)).
+- **The moor has blanket peat in its wettest hollows, built with the moor** (decided by Block, 2026-12-23, question 2514 (b)); the fen and bog biome would have peat too.
 - **The first 1024 m map keeps the biomes it has** (lowland forest, open plains, conifer hills); new biomes appear only beyond it (decided by Block, 2026-12-23, question 2502 (a)).
 
 ## What the world has now (main, 2026-12-23)
@@ -184,8 +185,11 @@ A first sketch for Block to shape through questions 2510 to 2519; nothing here i
   Tin stone is smelted to tin metal from the first draft (question 2512 (b)); see "Tin smelting: design draft".
 - **Plants (decided by Block, question 2513 (a): all five):** heather (bedding, thatch, a yellow dye), bilberry (a summer fruit and a blue dye), gorse (a hot, fast fuel), bracken (bedding) and cotton grass in the wet hollows, with few trees: wind-bent birch and rowan in the gullies only.
   Tall grass gives way to heather, so the moor reads differently from the plains at a distance.
+- **Peat (decided by Block, question 2514 (b)):** blanket peat a block or two deep lies in the moor's wettest hollows, under cotton grass and sphagnum.
+  It is cut with the spade into turves of wet peat, dried (question 2517) and burnt as a slow, low, smoky fuel that suits a hearth and the smokehouse more than a smelting fire.
+  It needs peat and peat half blocks, wet and dry peat items, and a fuel entry in `data/fire.json`.
 - **Animals:** the hill game already living on hill ground (wild goats and sheep, grouse); nothing new needed for a first draft.
-- **What makes it hard:** open to the wind (the local wind already rises on high ground), cold and wet, mist, and little wood, so fuel is gorse, heather or what you carry up.
+- **What makes it hard:** open to the wind (the local wind already rises on high ground), cold and wet, mist, and little wood, so fuel is gorse, heather, dried peat or what you carry up.
 - **Art and data:** a heath ground look, heather, gorse, bilberry, bracken and cotton grass plant models and icons, tin stone grains and their item, tor boulders from the existing granite, a field guide page; previews go to Block before they go in.
 - **Cost:** generation reads the dome once per column on the workers (like `Geology.vent_of`), so playing costs nothing new; it changes generation, so it bumps `SaveSystem.VERSION` and rewrites the generation golden file.
 
@@ -204,5 +208,5 @@ Block chose to build tin smelting with the moor (question 2512 (b)), so the bron
 
 ## Next step
 
-Block answers questions 2514 to 2516 (on cards, 2026-12-23); the rest of the moor's questions are answered.
+Block answers questions 2515 to 2517 (on cards, 2026-12-23); the rest of the moor's questions are answered.
 Then the moor gets its art previews and a build branch; the shore types wait for Kyle's sea.
