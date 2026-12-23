@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cxciw1tpfasqf"
+path="res://.godot/imported/bark_alder.png-29f9c9c49d52e9a76e56a5641d091114.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/bark_alder.png"
+dest_files=["res://.godot/imported/bark_alder.png-29f9c9c49d52e9a76e56a5641d091114.image"]
+
+[params]
+

@@ -1,6 +1,6 @@
 class_name LiquidHints
 extends RefCounted
-## Right-click lines for mending a weir, oiling a tool, salting (question 2012), water paint, scraping and tinting with
+## Right-click lines for mending a weir, oiling a tool, whetting a bronze edge (question 3466), salting (question 2012), water paint, scraping and tinting with
 ## paint, melting fat and filling a lamp with it (Block, 2026-12-18).
 
 
@@ -14,6 +14,11 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 		return ["RMB", "Rub linseed oil into your %s: it wears slower" % ItemDefs.item_name(WoodFinish.first_unoiled(c.authority.inventory(c.pid))["item"]).to_lower(), true]
 	if t.get("kind", "") == "entity" and Liming.wants_paste(item, c.entities.get_entity(t["id"])):
 		return ["RMB", "Smear the lime putty on the hide and roll it up (it dehairs in about %s)" % Fires.game_time(float(Liming.cfg()["paste_h"])), true]
+	if Whetting.wants(c.authority, c.pid, st, t):
+		if not Whetting.whettable(st):
+			return ["RMB", "Copper is too soft to whet: re-edge it with a hammer", false]
+		var worn := Whetting.worn(st)
+		return ["RMB", "Whet the %s on the whetstone (%d%% keen)" % [ItemDefs.stack_name(st).to_lower(), roundi(maxf(0.0, Durability.fraction(st)) * 100.0)], worn]
 	if Salting.wants_rub(c.authority.inventory(c.pid), st, t):
 		var sf := Salting.first_unsalted(c.authority.inventory(c.pid))
 		var need := Salting.portions_for(sf)
