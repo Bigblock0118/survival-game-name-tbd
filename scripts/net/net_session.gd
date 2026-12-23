@@ -28,7 +28,7 @@ signal world_pause_changed(paused: bool, by: String)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 3          # 2-4 players with the host
-const PROTOCOL := 2             # bump when the messages change (2: shared state sent as changes, question 1604)
+const PROTOCOL := 3             # 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
 const TICK_S := 0.1             # reliable deltas, 10 per second
 const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
