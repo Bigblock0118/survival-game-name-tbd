@@ -37,6 +37,13 @@
 		"nugget": 0.03
 	},
 
+	"_tin_about": "Stream tin (Block, question 2511 (a): tin stone found by panning and the sluice below a granite dome; Panning.tin_richness, first draft numbers). Thin veins of tin stone lie in a band just inside a dome's edge: vein_band is the dome strength (0 at the edge, 1 in the middle) where the band fades in (first two) and out (last two), in streaks. From a bed the current is followed upstream in step_m steps for up to steps steps and the veins passed are summed, each counting exp(-distance / decay_m); richness = 1 - exp(-sum / scale), less in still water (placer still_mult), and worked out with the bed like copper. A panful leaves about sand x richness handfuls of black tin sand (item), a sluice load catch_share of that. Carrying wash_takes or more, the next panful in any water washes that many down to one washed tin stone (washed). Readings are added to the copper reading, from the top; the last is empty so a bed with no tin says nothing.",
+	"tin": {"item": "tin_sand", "washed": "tin_stone", "wash_takes": 2, "sand": 2.0, "step_m": 8.0, "steps": 40, "decay_m": 120.0, "scale": 2.5, "vein_band": [0.03, 0.12, 0.35, 0.55],
+		"readings": [{"min": 0.45, "text": "Heavy black grains lie thick in the bottom of the pan. Tin stone: the granite close upstream is shedding it."},
+			{"min": 0.15, "text": "A dark line of heavy black grains stays behind the sand. Tin stone, from granite upstream."},
+			{"min": 0.03, "text": "A few heavy black grains among the sand."},
+			{"min": 0.0, "text": ""}]},
+
 	"_sluice_about": "A plank sluice (Sluices) set in running water at least min_flow m/s, the bed within max_depth_m. Right-click gravel, sand or crushed ore into it (up to max_loads); it washes loads_per_hour x clamp(current / ref_flow, flow_min_mult, flow_max_mult) loads each game hour. A gravel or sand load gives about grains x richness malachite grains, catch_share of what a pan would keep, and a nugget with chance nugget x richness; a crushed ore load gives catch_share of a crushed panful. E takes the catch, then the sluice itself once it's empty. Held until mining and crushing (Block, question 280).",
 	"sluice": {
 		"min_flow": 0.1,
@@ -81,7 +88,8 @@
 	"_cold_work_about": "Cold-hammering native copper (Block, question 289, and his rule that over-hammering makes copper brittle until it is annealed; ColdWork). Every hammer blow on a stage with work: true adds 1; annealing in a fire sets it back to 0. When the piece is finished, the blows since the last anneal give the copper's condition (materials.json metal): fewer than hardened_from leaves it soft (annealed, or native if never heated), up to brittle_over work-hardens it, more makes it brittle. A tool keeps its count, so re-edging without annealing adds up; re-edging a brittle edge also costs brittle_loss of its quality.",
 	"shaft_furnace": {
 		"_about": "The shaft furnace (ShaftFurnace; Block, question 690: both furnaces, the bowl furnace first). A fireclay shaft on a bowl furnace with a tuyere: ore goes straight in with the charcoal and the copper runs into cakes, one per 0.5 kg lot (question 631). draft_c is added to the heat the fire drives it toward (the packed shaft chokes the draft, so only the bellows through the tuyere bring it to smelting heat); smelt_mult scales smelting.smelt_h; wear is the durability one firing takes from the shaft.",
-		"draft_c": -200, "smelt_mult": 1.0, "wear": 1
+		"draft_c": -200, "smelt_mult": 1.0, "wear": 1,
+		"tin": {"_about": "Tin smelting (Block, questions 2515 (b) and 2516 (a)): washed tin stone goes into the shaft furnace alone, smelts down like copper ore (it needs the reducing charcoal and the bellows' smelting heat) and comes out as tin cakes (cake), one per 0.5 kg lot, kept for bronze. A shaft holds one metal at a time. charge is the tin each item gives, kg: washed tin stone (cassiterite) is about 78% tin; a 0.2 kg stone gives 0.1 kg after what is lost in the slag, so 5 stones (10 handfuls of black tin sand) make a cake. First draft numbers.", "charge": {"tin_stone": 0.1}, "cake": "tin_cake"}
 	},
 	"furnace": {
 		"_about": "The bowl furnace (Furnace; Block, question 690: both furnaces, the bowl furnace first): a fired fireclay lining set into a fire pit holds the heat round the crucible. lining_c is added to the heat a burning fire drives the crucible toward, tau_mult shortens the time it takes to get there, burn_mult slows the fuel (the lining holds the heat in), tuyere_blast multiplies the bellows' blast_c when a tuyere is set in, wear is the durability one firing up to melting heat takes from the lining, and mend_dur the firings a lump of fireclay right-clicked onto a cold furnace gives back to the more worn of the lining and the shaft (Block, question 692: mend them rather than remake them).",
@@ -100,7 +108,14 @@
 		"pour_tongs": {"needs": true, "wear": {"tongs": 8, "copper_tongs": 1}},
 		"charge": {"malachite_grains": 0.01, "picked_ore": 0.075, "native_copper": 0.03, "copper_cake": 0.5, "copper_bar": 0.5, "copper_sheet": 0.5},
 		"lot_kg": 0.5,
+		"_alloy_about": "Bronze (Block asked for the Bronze Age, 2026-12-23; questions 3460 and 3461): tin (charge: kg of tin each: a whole tin ingot, or a piece of one cut into 5; Block, question 3460: \"Tin is best 1:9 either cut or whole ingots, with the ability to make larger crucibles\") right-clicked into a crucible melt into the copper as soon as it is hot (tin_melt_c) and the bath becomes bronze once tin is at least min_tin of it. Bronze melts below copper: melt_c less melt_drop_c times the tin share. The share sets the cast's quality multiplier along q_by_tin ([share, mult] points, straight lines between): best near one part tin to nine of copper, softer with less, harder but brittle with more. Over max_tin it won't pour (speculum: it would shatter). q_mult: bronze casts that much better than copper from the same melt and mould (it takes a keener, harder edge). The smelting.refuse list doesn't stop the alloy items in a crucible (a tin ingot is refused by the shaft only). First draft numbers.",
+		"alloy": {"charge": {"tin_piece": 0.1, "tin_cake": 0.5}, "q_mult": 1.1, "tin_melt_c": 250.0, "metal": "bronze", "min_tin": 0.03, "max_tin": 0.3, "melt_drop_c": 900.0,
+			"q_by_tin": [[0.03, 0.75], [0.06, 0.92], [0.08, 1.0], [0.12, 1.0], [0.15, 0.9], [0.2, 0.72], [0.3, 0.5]],
+			"mix": [{"max": 0.06, "text": "a little tin: a soft, low-tin bronze"}, {"max": 0.08, "text": "a low-tin bronze, a little soft"}, {"max": 0.125, "text": "a good bronze"}, {"max": 0.15, "text": "a hard bronze, on the brittle side"}, {"max": 1.0, "text": "too much tin: hard but brittle"}]},
 		"refuse": {
+			"tin_stone": "Tin stone needs the shaft furnace's heat: stack a fireclay shaft on a bowl furnace with a tuyere and smelt it there with the bellows.",
+			"tin_cake": "Tin ingots go into a crucible with copper to make bronze, about one part tin to nine of copper: they don't smelt again in the shaft.",
+			"tin_sand": "Wash the black sand down to clean tin stone in a pan first.",
 			"crushed_ore": "Crushed ore is mostly rock: wash it into malachite grains in a pan or a sluice first.",
 			"copper_ore": "Crush it on a stone and pick out the green ore first."
 		},

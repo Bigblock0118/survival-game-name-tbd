@@ -17,7 +17,8 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 	if Salting.wants_rub(c.authority.inventory(c.pid), st, t):
 		var sf := Salting.first_unsalted(c.authority.inventory(c.pid))
 		var need := Salting.portions_for(sf)
-		return ["RMB", "Rub %d salt into your %s: it keeps far longer" % [need, ItemDefs.item_name(sf["item"]).to_lower()], Salting.salt_carried(c.authority.inventory(c.pid)) >= need]
+		var result := "it can harden on a rack" if Salting.is_cheese(str(sf["item"])) else "it keeps far longer"
+		return ["RMB", "Rub %d salt into your %s: %s" % [need, ItemDefs.item_name(sf["item"]).to_lower(), result], Salting.salt_carried(c.authority.inventory(c.pid)) >= need]
 	if Paint.wants_mix(c.authority, c.pid, item, t):
 		var makes := str(Paint.water_cfg(item).get("makes", ""))
 		if not Paint.paint_cfg(makes).is_empty():

@@ -155,6 +155,7 @@ static func run(t, site: Vector3i) -> void:
 	if not wp.is_empty():
 		t.entities.remove(int(r["id"]))
 	_worst_first(t, site)
+	_shave_mixed(t, site)
 	t._clear_inv()
 	a.players[1]["pos"] = saved_pos
 	a.survival_frozen = false
@@ -210,3 +211,22 @@ static func _worst_first(t, site: Vector3i) -> void:
 	Bundles.worst_to_front(held)
 	t.check(Bundles.front_key(held) == "pine/deadwood" and Bundles.best_for_crafting(held) == "yew/deadwood",
 		"with the worst at the front, carving still finds the best stick")
+
+## Shaving kindling works the front stick, leaving the exact unworked tally.
+static func _shave_mixed(t, site: Vector3i) -> void:
+	t._clear_inv()
+	var a: GameAuthority = t.authority
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	t._stand(at + Vector3(0, 0, -1.2))
+	var mixed := Gathering.stack_of("stick", "pine", "seasoned", 2)
+	Bundles.merge(mixed, Gathering.stack_of("stick", "oak", "seasoned", 2), 2)
+	var mix_id := a._spawn_item(mixed, at)
+	var first := Bundles.front_key(mixed)
+	var remaining := Bundles.kinds(mixed)
+	remaining[first] = int(remaining[first]) - 1
+	var r := {}
+	for i in Firewood.swings_needed("chert_flake", "kindle"):
+		r = t._swing("chert_flake", t._fire_at(mix_id))
+	t.check(r.get("completed", false) and Bundles.kinds(a.entities.get_entity(mix_id)) == remaining,
+		"shaving one stick from a mixed pile removes exactly that species and condition")
+	a.entities.remove(mix_id)

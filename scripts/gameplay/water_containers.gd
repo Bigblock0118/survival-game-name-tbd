@@ -30,7 +30,7 @@ static func level_text(st: Dictionary) -> String:
 	var w := water_l(st)
 	if w <= 0.0001:
 		return "empty"
-	return "%s of %s" % [Units.volume(w), Liquids.name_of(st)]
+	return "%s of %s%s" % [Units.volume(w), Liquids.name_of(st), Dairy.tag(st) if Liquids.kind(st) == FoodLiquids.BROTH else ""]
 
 
 ## Right-click water with a container selected: fill it.

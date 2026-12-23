@@ -19,6 +19,16 @@ When a branch changes this system, it updates this file in the same pull request
 - A salt spring is not one of `VoxelWorld.springs` (fresh springs that make nearby water safe to drink).
 - Nothing runs while playing: `SaltSprings.at` / `brine_at` look up the region's cached spring and measure the distance.
 
+## Scraping the crust
+
+- Before making a fired clay pot, hold left mouse at the crust with a sharp flake or knife (Block, question 2014).
+- One successful scrape gives one existing 50 g portion of salt, costing ordinary tool wear; the first draft treats dirty scraped salt as the same usable salt item, without a separate purity system.
+- The spring replenishes after 24 game hours (the first-draft `crust_regrow_h` and `crust_scrape_s` in hydration liquids brine, the latter 2 seconds at quality 50).
+- `Salt.scrape` goes through `GameAuthority.request_swing` and checks the aimed crust, reach, room and swing rate; neither a refused swing nor a second player's scrape during replenishment uses the salt or wears a tool.
+- The spring's region is the key in the existing saved and co-op-synced authority work map, so changing the aimed cell or leaving and coming back does not make a new supply.
+- The crust stays visible; the target box tells whether it can be scraped and how long before more salt can be gathered.
+- Boiling brine is the productive way to get more salt.
+
 ## Brine
 
 - Water drawn at a salt spring's pool is the liquid `brine` (`data/survival.json` hydration liquids, `salt_g_per_l` 80): `WaterContainers.fill` calls `Salt.fill`, and the stack carries `salt_g`, the grams of salt in it.
@@ -38,6 +48,7 @@ When a branch changes this system, it updates this file in the same pull request
 
 - `Salting` (`scripts/gameplay/salting.gd`; numbers in `data/survival.json` spoilage "salting"): salt in hand, right-clicked at nothing, rubs into the first stack that takes it, the off-hand first and then every other slot (the same pattern as `WoodFinish`).
 - Raw meat and fish (`food_items`) take `food_g_per_kg` grams of salt for each kilogram of the stack; a fresh hide or pelt (anything whose `spoil.rots_into` is in `hides_rot_into`) takes `hide_g_per_kg`.
+  Young cheese also takes salt by the existing food rate (Block, Q2052), as a prerequisite for hardening but without extending its approved keeping times or changing the brine jar recipe.
   The whole stack is salted at once, using whole portions of salt rounded up; with too little salt carried nothing happens and the player is told how much it takes.
 - A salted stack carries `salted`: it spoils at `food_mult` (food) or `hide_mult` (hides) wherever it is (`Spoilage.advance`), stays apart from unsalted stacks (`Inventory.same_kind`) and says "(salted)".
 - Drying or smoking on a rack keeps the mark (`ItemDefs.retype` keeps the stack's keys), so salted then dried meat keeps longest of all; cooking makes a new stack without it.

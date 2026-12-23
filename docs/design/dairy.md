@@ -11,13 +11,16 @@ Milk itself comes from kept goats and sheep (`docs/design/husbandry.md`).
 - Souring is the milk's own, so a lid doesn't stop it (unlike mead, `Souring`); the cool of where it is kept does (Block's rule for food: temperature and storage spot).
   `Dairy.step_all`, from the authority's curing pass after `Souring.step_all`, steps carried containers (the air where the carrier stands plus their warmth), set-down vessels and pots on fires (the air plus a fire's warmth, `Fires.warmth_near`) and containers in placed storage (`Storage.keep_place` and `keep_air_c`: a pit's cooler ground, a cellar or cave's share of the deep ground, shared with `Storage.step`).
   A carried container that turns says so.
+  The same pass handles broth (Q450), including dropped filled containers via the existing active-area curing pass.
 - `dairy_h` mixes by litres when milk is poured (`Liquids.transfer`, with the souring air hours) and when fresh milk is milked into old milk (`Dairy.on_milked`, from `Husbandry.milk`); `Liquids.empty` clears it.
 - Heat (`Dairy.on_heated`, called from `UnsafeWater.on_boil`, so from the pot on a fire, a fired pot and hot stones in a tub): fresh milk brought to the boil starts its age again (`heat_resets`); soured milk splits into curds and whey (`curdles_into`).
   A pot set on the fire now says which liquid it holds.
 - Straining (`Dairy.wants`/`strain`, from `PlaceUses` before the juicing line for vessels and before the fire's own lines for a pot on a fire): a cloth or grass basket (the juicing strainers and their shares) right-clicked onto a set-down vessel or a fire's pot of curds and whey, off the boil, gives `per_l` `fresh_curds` a litre times the strainer's share (whole handfuls, given or dropped at the feet), and leaves `whey_share` of the litres as `whey`.
   It refuses a lidded jar, a pot or tub still boiling, and too little to make a handful.
 - Cheese: the recipe `young_cheese` (steps; four fresh curds, the last stage pressed under a hammerstone) is worked in the hands, curds in one hand and more in the other, hold R (`HandAssembly`), and gives three `young_cheese`.
-  Young cheese `dries_into` `hard_cheese` on a drying rack (240 hours) and `smokes_into` `smoked_cheese` beside a fire or in a smokehouse (72 hours), through the rack and smoking code unchanged.
+  Young cheese needs salt (Block, Q2052): rub salt into young cheese using the existing salt action before it can `dries_into` `hard_cheese` on a drying rack (240 hours).
+  Unsalted young cheese can still hang for smoking into `smoked_cheese` beside a fire or in a smokehouse (72 hours); the rack explains why unsalted cheese cannot harden.
+  Salt is a prerequisite for hardening rather than another multiplier on cheese keeping times (Q2053 keeps those numbers until playtest).
   Keeping (`spoil` keeps_h): fresh curds 3 days, young cheese 2 weeks, hard cheese 120 days, smoked cheese 150 days.
 - Looks: icons and ground models from `tools/items/cheese_art.py` (curds heaped on a cloth scrap, a pale young cheese, hard and smoked cheeses with a wedge cut out; approved by Block, 2026-12-22); the liquids have no look of their own.
 - Hints: `DairyHints.rmb_strain` (the right-click line on a vessel or a fire's pot); the container's line says "(fresh)", "(turning sour)" or "(going off)" (`Dairy.tag` in `Inventory.label`).

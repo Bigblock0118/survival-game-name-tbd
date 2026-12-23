@@ -138,7 +138,7 @@ Each F10 run is done after standing still for a minute, so new land has finished
   Exported builds for friends update from an unlisted link that only the game knows, and a build goes out only when Block chooses, not on every merge (decided by Kyle, 2026-12-22); the link is never in the public repository.
   Tried on Kyle's PC (2026-12-22): a source copy updated itself to main and restarted in about a minute.
   The button is for the developers' own use, Block's and Kyle's (Block, 2026-12-23): a git clone on `main` pulls the newest main itself and restarts, importing first, and a copy that can't update itself leaves the button out (first draft on main, pull request 517); on any other branch it never moves the clone (decided by Block, 2026-12-23, question 2440).
-  The game's side is built; where the builds are kept and who publishes them waits on Block (question 2150), and until then exported builds say they can't update themselves.
+  The game's side is built; Block chose (question 2150, 2026-12-23) a "Publish build" workflow that only he starts by hand, uploading to a storage bucket under a long random path, with the keys and link in repository secrets; not built yet, so until it is, exported builds say they can't update themselves.
   The start screen checks for an update by itself, in every copy that can update (decided by Block, 2026-12-23, questions 2151 and 2441).
   The playtest launcher (`tools/playtest/play_game.bat`) stays in the repository, and testers who run from source are pointed at it (decided by Block, 2026-12-23, question 2152).
   Launcher copies follow `main`, so every merge reaches them (decided by Block, 2026-12-23, question 2153).

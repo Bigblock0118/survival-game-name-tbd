@@ -17,10 +17,12 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Keep it (recommended: enough to find and repeat most bugs).
       (b) Leave out the log lines.
       (c) Leave out the world seed and position.
+      **Answered by Block (2026-12-23, on a card): (a), keep it all, as built.**
 3242. **Is F8 the right key, and should the start screen have the button?**
       Answered in part by Block (2026-12-23): "start screen, and esc menu should have the option"; both have it.
-      Still open: whether F8 stays as a shortcut as well (the first draft keeps it).
+      Whether F8 stays as a shortcut as well (the first draft keeps it).
       F8 was free (F1, F2, F3, F5, F6, F9 and F10 are taken).
       Options:
       (a) F8, the Esc menu and the start screen (recommended, built in the first draft).
       (b) The Esc menu and the start screen only, no key.
+      **Answered by Block (2026-12-23, on a card): (a), F8 stays beside the Esc menu and the start screen, as built.**
