@@ -97,12 +97,13 @@ static func _data(t) -> void:
 	t.check(not GameData.item("linden_bast").is_empty() and float(GameData.material("linden_bast")["traits"]["tensile"]) > float(GameData.material("elm_bast")["traits"]["tensile"]),
 		"linden inner bark is a stronger fibre than elm's")
 	for rid in ["linden_bast_cord", "linden_bast_rope"]:
-		t.check(not GameData.recipe(rid).is_empty() and Twisting.is_twist(rid), "%s is twisted by hand" % rid)
+		t.check(not GameData.recipe(rid).is_empty() and Twisting.is_twist(GameData.recipe(rid)), "%s is twisted by hand" % rid)
 
 
 ## A region far enough south to be wildwood, made on a world of its own.
 static func _generated(t) -> void:
 	var w := VoxelWorld.new()
+	w.set_span(0, 0, 2, 6)
 	w.generate((t.world as VoxelWorld).world_seed, true, [Vector3(100, 0, 100)])
 	var before := 0
 	for e in w.generated_entities:
