@@ -914,7 +914,8 @@ func _update_target() -> void:
 	var et := entities.raycast(origin, dir, reach)
 	if not et.is_empty() and Mushrooms.hidden(entities.get_entity(et["id"]), authority.clock.hours):
 		et = {}   # a mushroom stand out of season: nothing there to aim at
-	var wt := VoxelRaycast.cast(world, origin, dir, reach, true)
+	# (the sea's top cells that the tide has left are no water to aim at)
+	var wt := VoxelRaycast.cast(world, origin, dir, reach, true, true)
 	var t := {}
 	# Fish under the surface stay targetable (M4.1 spearing).
 	var et_animal: bool = not et.is_empty() and entities.get_entity(et["id"]).get("type", "") in ["animal", "carcass"]

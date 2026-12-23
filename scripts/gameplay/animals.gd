@@ -127,7 +127,11 @@ static func _rand(e: Dictionary, a: GameAuthority, salt: int) -> float:
 # --- where an animal can be ----------------------------------------------
 
 static func _water_at(a: GameAuthority, p: Vector3) -> bool:
-	return a.world.get_micro(floori(p.x * 2.0), floori(p.y * 2.0), floori(p.z * 2.0)) == VoxelDefs.WATER
+	var mx := floori(p.x * 2.0)
+	var my := floori(p.y * 2.0)
+	var mz := floori(p.z * 2.0)
+	# The sea's top cells that the tide has left are dry (Sea.water_left).
+	return a.world.get_micro(mx, my, mz) == VoxelDefs.WATER and Sea.water_left(a.world, mx, my, mz)
 
 
 static func _in_world(a: GameAuthority, p: Vector3) -> bool:
@@ -506,6 +510,8 @@ static func flee_distance(a: GameAuthority, e: Dictionary) -> float:
 static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	if Wounds.step(a, e):
 		return   # bled out: a carcass now
+	if TideStrand.step(a, e, dt):
+		return   # left by the tide: back to the water (TideStrand)
 	var lay_s := spec(e["species"])
 	if lay_s.has("lays") and Husbandry.can_lay(e):
 		lay(a, e, lay_s["lays"])

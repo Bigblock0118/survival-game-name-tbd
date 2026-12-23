@@ -36,9 +36,19 @@ When a branch changes this system, it updates this file in the same pull request
 - Not food (Kyle, 2026-12-23: "lets add unedible plants as well"): eelgrass makes bedding (`eelgrass_bedding`, giving straw bedding) and thatch bundles (`thatch_bundle_eelgrass`) like straw and lines storage pits; bladderwrack and kelp are fertilisers for tilled plots (`data/soil.json`, potassium-rich) and go on the compost.
 - Near models (voxel, `assets/models/voxel_plants.json`) and far sprites come from `tools/items/sea_life_art.py` and `tools/plants/far_sprites.py`; item ground models are in `assets/models/voxel_items_sea.json`.
 
+## At low water
+
+Asked for by Kyle, 2026-12-23, after trying the tide: "when the tide goes out the animals stay on the beach", and "when the tide goes out can we make the plants lay down that are not in the water anymore, like real life".
+
+- Sea animals never spawn or step into the sea cells the tide has left (`Animals._water_at` asks `Sea.water_left`).
+- One the tide leaves behind (`TideStrand.step`, before everything else in `Animals.step`) makes for the nearest spot within 16 m where it could spawn (`Animals.habitat_spot`): crabs and the lobster (`tide_walks` in `data/animals.json`) walk there over the flats at their walking pace, fish are moved there at once (they went out with the water) and the view eases them over.
+- Kelp, dulse, sea lettuce, eelgrass and bladderwrack (`low_tide_lies` in `data/plants.json`) bend over as the water over them falls below their height and lie flat on the bed once it has left them (`Sea.plant_lean`, `Sea.lean_basis`, drawn by `EntityViews`, near model and far sprite alike); at high water they stand as they grow.
+  The plants are drawn again whenever the tide has moved 0.1 m.
+- Checks in `tests/smoke_sea_life.gd` (`_low_tide`).
+
 ## Not built
 
-- Mackerel; tides and low-tide gathering (questions 2505 and 2456); a crab creel of its own (the basket fish trap does the job); seals, mussels, oysters, limpets and cockles, which Block's shore biomes plan keeps for the rocky shore and salt marsh (`docs/roadmap/biomes.md`); underwater looks of their own.
+- Mackerel; low-tide gathering (shellfish on the bared flats); a crab creel of its own (the basket fish trap does the job); seals, mussels, oysters, limpets and cockles, which Block's shore biomes plan keeps for the rocky shore and salt marsh (`docs/roadmap/biomes.md`); underwater looks of their own.
 - Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`.
 
 Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59.

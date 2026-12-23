@@ -30,6 +30,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - **Deeps (asked for by Kyle, 2026-12-23):** the sea is deeper in some spots, up to 12 m (the most the world's floor allows with the sea at level 14).
 - **Tides (decided by Kyle, 2026-12-23, question 2505):** the sea is one surface that rises and falls on the game clock, tied to the moon's cycle as in real life.
   Range (decided by Kyle, 2026-12-23): about 1 m at full and new moon, half that at half moon, twice a day; Block agreed to tides as passed on by Kyle. First draft on main (pull request 519): the surface drawn and what swimming, wading and breath read follow the tide; the rest still reads the sea at high water (question 2457).
+  Kyle (2026-12-23, after trying it): sea animals must not stay on the bared flats, and seaweed the tide leaves lies down, like real life; first draft on branch `claude/project-thread-s8p6ip` (pull request 547), with aiming following the tide and no water drawn on the dry flats (`docs/design/sea-life.md`, "At low water").
   Block's recommendation there was no tides and he had not answered; how and when it is built is open question 2456.
 
 ## Stages

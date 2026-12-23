@@ -29,6 +29,7 @@ static func run(t) -> void:
 	w.ensure_regions_near([Vector3(shore.x, 0, shore.y)], 200.0)
 	_plants(t, w)
 	_animals(t, w, shore, toward)
+	_low_tide(t, w, shore, toward)
 	w.free()
 
 
@@ -133,4 +134,67 @@ static func _animals(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:
 			var nxt = Animals._step_spot(a, e, fl, Vector3(0.5, 0, 0))
 			t.check(nxt == null or absf((nxt as Vector3).y - w.ground_height_at((nxt as Vector3).x, (nxt as Vector3).z, (nxt as Vector3).y + 1.0) - 0.04) < 0.1,
 				"a bottom fish's step keeps it on the bed")
+	a.world = was
+
+
+## The sea at low water (Kyle, 2026-12-23): the top metre the tide has left
+## is no water to aim at or live in, crabs walk back to the water, fish go
+## with it, and seaweed lies over on the bed.
+static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:
+	var a: GameAuthority = t.authority
+	var was: VoxelWorld = a.world
+	a.world = w
+	var flat := Vector3.INF   # sea a metre deep or less, a few metres out
+	for i in range(2, 80):
+		var p := shore - toward * (i * 1.0)
+		if Basins.sea_dist_at(p.x + 0.5, p.y + 0.5, w.world_seed) > -2.0:
+			continue
+		var bed := w.ground_height_at(p.x, p.y, float(w.size_blocks.y) - 1.0)
+		var d := Sea.depth_over(w, Vector3(p.x, bed, p.y))
+		if d.x > 0.2 and d.x <= 1.0:
+			flat = Vector3(p.x, bed, p.y)
+			break
+	t.check(flat != Vector3.INF, "found sea flats a metre deep or less")
+	if flat == Vector3.INF:
+		a.world = was
+		return
+	var mc := Vector3i(floori(flat.x * 2.0), floori(flat.y * 2.0 + 0.1), floori(flat.z * 2.0))
+	w.tide_m = 0.0
+	var high_ok := Sea.water_left(w, mc.x, mc.y, mc.z)
+	var hit_hi := VoxelRaycast.cast(w, flat + Vector3(0, 3.0, 0), Vector3.DOWN, 6.0, true, true)
+	w.tide_m = -1.0
+	var low_ok := Sea.water_left(w, mc.x, mc.y, mc.z)
+	var hit_lo := VoxelRaycast.cast(w, flat + Vector3(0, 3.0, 0), Vector3.DOWN, 6.0, true, true)
+	t.check(high_ok and not low_ok, "at low water the flats' sea cells are left dry, at high water they are sea")
+	t.check(hit_hi.get("material", -1) == VoxelDefs.WATER and hit_lo.get("hit", false) and hit_lo["material"] != VoxelDefs.WATER,
+		"aiming down at the flats finds the sea at high water and the bed at low water")
+	t.check(not Animals._water_at(a, flat + Vector3(0, 0.05, 0)) and Animals.habitat_spot(a, "edible_crab", flat.x, flat.z) == null,
+		"no crab lives on the dry flats at low water")
+	# A crab left on the flats walks back to the water; a cod is taken there.
+	var crab := Animals.make("edible_crab", flat + Vector3(0, 0.05, 0))
+	var steps := 0
+	while TideStrand.stranded(a, crab["pos"]) and steps < 4000:
+		if not TideStrand.step(a, crab, 0.25):
+			break
+		steps += 1
+	var walked := (crab["pos"] as Vector3).distance_to(flat)
+	t.check(not TideStrand.stranded(a, crab["pos"]) and steps > 1 and walked < TideStrand.SEARCH_M + 1.0,
+		"a crab the tide leaves walks back into the water (%d steps, %.1f m)" % [steps, walked])
+	var cod := Animals.make("cod", flat + Vector3(0, 0.3, 0))
+	var cod_moved := TideStrand.step(a, cod, 0.1)
+	t.check(cod_moved and not TideStrand.stranded(a, cod["pos"]), "a cod the tide leaves goes out with the water (%s, %s)" % [cod_moved, cod["pos"]])
+	var trout := Animals.make("trout", flat + Vector3(0, 0.3, 0))
+	t.check(not TideStrand.step(a, trout, 0.1), "fresh water fish are left to their own water")
+	# Seaweed lies over as the water leaves it, and stands at high water.
+	var kelp := {"type": "plant", "species": "kelp", "pos": flat, "id": 1}
+	var lean_lo := Sea.plant_lean(w, kelp, 1.0)
+	w.tide_m = 0.0
+	var lean_hi := Sea.plant_lean(w, kelp, 1.0)
+	var crabs := {"type": "plant", "species": "shore_crabs", "pos": flat, "id": 2}
+	w.tide_m = -1.0
+	t.check(lean_lo > 0.95 and lean_hi == 0.0 and Sea.plant_lean(w, crabs, 1.0) == 0.0,
+		"seaweed the tide leaves lies flat (%.2f) and stands at high water (%.2f); shore crabs don't" % [lean_lo, lean_hi])
+	var b := Sea.lean_basis(Basis(), 0.0, 1.0)
+	t.check((b * Vector3.UP).y < 0.3, "a plant lying over is drawn near flat on the bed")
+	w.tide_m = 0.0
 	a.world = was
