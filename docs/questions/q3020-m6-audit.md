@@ -23,6 +23,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       This follows Block's request in the storage roadmap and the decisions in questions 2310–2317.
       Recommended: audit sticks, raw timber, kindling, bark, fibre, clay, baskets and firewood; show both loose-drop work and targeted workpiece or storage use where they apply, and show whether placement is possible.
       Coordinate with open PRs 530 and 524 and preserve the established Q, RMB, Shift+RMB, E and hold-E meanings.
+      **Answered by Block (2026-12-23): (a), add contextual examples without remapping inputs.** Not built yet.
+
 3024. **Should the next fresh co-op playtest be a measured night-1 through night-3 progression run?**
       Recommended: two players, fresh seed, no F6 or developer coaching, recording time/actions/refusals and questions for fire, storage, a hafted tool, food/water and an enclosed hut; verify save/load and rejoin, then try 3–4 players over the internet.
       Keep the existing M6 finish criteria rather than inventing new numeric balance targets.
