@@ -32,13 +32,13 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Let body heat run hot too: heavy clothes, sun and work in the heat overheat you and you get thirsty faster; shade and water cool you (recommended: no new meter, and it gives the south a reason to dress and travel differently).
       (b) No heat effects: the warm south changes only what grows and lives there.
       (c) Leave the warm south biomes (scrub, steppe, semi-desert) for later.
-      Not answered yet.
+      **Answered by Block (2026-12-23, on a card): (a), body heat runs hot too; no new meter.**
 2504. **What should soft bog ground do?**
       Options:
       (a) Slow and tire you, refuse buildings on it, and let you lay a trackway of hurdles or planks across it; no sinking (recommended).
       (b) Also let you sink and get stuck in the deepest spots, so you can drown if you don't get out.
       (c) Look only.
-      Not answered yet.
+      **Answered by Block (2026-12-23, on a card): (a), bog slows and tires you, refuses buildings, and takes a trackway of hurdles or planks; no sinking.**
 2505. **Should the coast have tides?** (with Kyle, whose sea it is)
       Options:
       (a) No tides: the sea stands at one level (recommended: cheap, and water that rises and falls would touch every water system).
@@ -56,9 +56,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Each biome brings only the animals it needs, built with it (recommended).
       (b) Build the already-decided lynx, elk and aurochs first, in an animal pass, before any new biome.
-      Not answered yet.
+      **Answered by Block (2026-12-23, on a card): (a), each biome brings only the animals it needs, built with it.**
 2508. **How sharp should biome edges be?**
       Options:
       (a) Blended over tens of metres with noise, trees and plants mixing across the edge (recommended).
       (b) Sharp edges, so each biome reads clearly on the map.
-      Not answered yet.
+      **Answered by Block (2026-12-23, on a card): (a), edges blended over tens of metres with noise.**

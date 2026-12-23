@@ -101,8 +101,10 @@ static func version_error(version: int) -> String:
 ## `mirror` (a co-op client): edited chunks in columns not filled here are
 ## kept for when they are (`VoxelWorld.net_take_chunk`) instead of building
 ## every region the host has changed something in while the join waits.
+## `near`: where to make the land when the world is made again from the
+## snapshot's seed (a client's own player); empty makes it round the start.
 static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
-		authority: GameAuthority, clock: GameClock, mirror := false) -> Dictionary:
+		authority: GameAuthority, clock: GameClock, mirror := false, near: Array = []) -> Dictionary:
 	if typeof(data) != TYPE_DICTIONARY:
 		return {"ok": false, "error": "The save file is damaged."}
 	if int(data.get("version", 0)) != VERSION:
@@ -126,7 +128,7 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 	authority.trails = Trails.from_save((data["authority"] as Dictionary).get("trails"))
 	var remade := int(data["seed"]) != world.world_seed or span_changed
 	if remade:
-		world.generate(int(data["seed"]))
+		world.generate(int(data["seed"]), true, near)
 	else:
 		# Rebuild only columns that are edited now or in the save.
 		var cols := {}

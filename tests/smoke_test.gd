@@ -315,6 +315,7 @@ func _steps() -> Array:
 		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
 		["smoke_map_signs", func() -> void: load("res://tests/smoke_map_signs.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_map_slot", func() -> void: load("res://tests/smoke_map_slot.gd").run(self, _find_flat_site(340, 300))],
+		["smoke_map_coverage", func() -> void: load("res://tests/smoke_map_coverage.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
 		["smoke_lag_pass", func() -> void: load("res://tests/smoke_lag_pass.gd").run(self, _find_flat_site(420, 300))],
@@ -388,6 +389,7 @@ func _steps() -> Array:
 		["smoke_pack_items", func() -> void: load("res://tests/smoke_pack_items.gd").run(self)],
 		["smoke_piece_models", func() -> void: load("res://tests/smoke_piece_models.gd").run(self)],
 		["smoke_building_joins", func() -> void: load("res://tests/smoke_building_joins.gd").run(self)],
+		["smoke_water_curtain", func() -> void: load("res://tests/smoke_water_curtain.gd").run(self)],
 		["smoke_craft_look", func() -> void: load("res://tests/smoke_craft_look.gd").run(self)],
 		["smoke_craft_world", func() -> void: load("res://tests/smoke_craft_world.gd").run(self)],
 		["smoke_hand_work", func() -> void: load("res://tests/smoke_hand_work.gd").run(self, _find_flat_site(170, 80))],
@@ -6412,16 +6414,31 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 	var arrows: Array = v.get("arrows", [])
 	check(arrows.size() == 1 and _approx(float(arrows[0]["yaw"]), 0.7) and arrows[0]["color"] == Maps.player_color(1) and not bool(arrows[0]["now"]),
 		"your arrow is recorded where you stood, facing your way, in your colour")
-	check(int(v.get("known", 0)) == int(r.get("cells", -1)) and (v["grid"] as PackedByteArray).size() == 16 * 16, "the view shows every marked cell on a 16 x 16 page")
-	# Moving more than a step restarts the action; off the page it fails.
+	var bark_n := int(Maps.tier_cfg("map_bark")["cells"])
+	check(int(v.get("known", 0)) == int(r.get("cells", -1)) and (v["grid"] as PackedByteArray).size() == bark_n * bark_n,
+		"the view shows every marked cell on a %d x %d page" % [bark_n, bark_n])
+	# Moving more than a step restarts the action; off the page a bark map
+	# lays its next page by itself (Block, question 2802); a stone map fails.
 	r = authority.request_map_stroke(1)
 	_stand(me + Vector3(400, 0, 0))
 	tick(1000)
 	r = authority.request_map_stroke(1)
 	check(r.get("action", "") == "map_stroke" and _approx(Maps.work_progress(authority, 1), 1.0 / float(Maps.tier_cfg("map_bark")["strokes"])), "walking off mid-way starts the marking again")
+	var bark_side := float(Maps.current_page(Inventory.held(inv))["side"])
+	_stand(me + Vector3(bark_side * 0.5 + 40.0, 0, 0))
+	tick(1000)
 	r = _mark_map()
-	check(not r.get("ok", true) and str(r.get("reason", "")).contains("edge"), "far away you're off the page's edge (%s)" % r.get("reason", ""))
+	var bst: Dictionary = Inventory.held(inv)
+	var pg2 := Maps.current_page(bst)
+	check(r.get("action", "") == "map_update" and Maps.page_count(bst) == 2 and int(Maps.data(bst)["page"]) == 1
+		and _approx(float(pg2["c"][0]), float(Maps.page(bst, 0)["c"][0]) + bark_side) and _approx(float(pg2["c"][1]), float(Maps.page(bst, 0)["c"][1])),
+		"off the edge the bark map lays its next page beside the first and turns to it (%s)" % r.get("reason", ""))
+	var stone := Quality.make_stack("map_stone")
+	Maps.record(authority, 1, stone, me, 0.0)
+	check(Maps.record(authority, 1, stone, me + Vector3(2000, 0, 0), 0.0) == -1, "a stone map's one page ends at its edge")
 	_stand(me)
+	r = _mark_map()
+	check(int(Maps.data(Inventory.held(inv))["page"]) == 0, "back where you started, marking turns it back to the first page")
 	# Bark fades; stone doesn't.
 	var hours0 := clock.hours
 	clock.hours += 21.0 * 24.0
@@ -8811,6 +8828,39 @@ func _coop_entity_mismatches(a: EntityManager, b: EntityManager) -> int:
 	return bad
 
 
+## A world made again from another seed (a client joining a host with its own
+## world open) leaves none of the first world's ground drawn (Kyle,
+## 2026-12-22: slabs of the old ground hung in the host's world).
+func _coop_remade_meshes() -> void:
+	var w := VoxelWorld.new()
+	root.add_child(w)
+	w.generate(SEED, true)
+	var r := ChunkRenderer.new(w)
+	root.add_child(r)
+	r.set_process(false)
+	r.set_view_distance(40.0)
+	var f := Node3D.new()
+	root.add_child(f)
+	f.position = Vector3(300.0, 40.0, 300.0)
+	r.focus_node = f
+	r.build_all_now()
+	var before := {}
+	for cc in r._instances:
+		before[cc] = (r._instances[cc] as MeshInstance3D).mesh
+	w.generate(SEED + 7, true)
+	r.build_all_now()
+	var left := 0
+	for cc in r._instances:
+		if before.has(cc) and before[cc] == (r._instances[cc] as MeshInstance3D).mesh:
+			left += 1
+	check(not before.is_empty() and not r._instances.is_empty() and left == 0,
+		"co-op: a world made again from another seed keeps none of the first world's ground drawn (%d of %d left)" % [left, before.size()])
+	r.focus_node = null
+	r.free()
+	f.free()
+	w.free()
+
+
 ## Fill the columns whose host edits a co-op client is still keeping, so its
 ## world can be compared with the host's.
 func _coop_fill_late(w: VoxelWorld) -> void:
@@ -8825,6 +8875,7 @@ func _test_coop(site: Vector3i) -> void:
 	var start_src := FileAccess.get_file_as_string("res://scripts/core/world_start.gd")   # what main._start_world built (WorldStart, question 2202)
 	check(not start_src.is_empty() and not start_src.contains("authority.players[1]"), "WorldStart reads main's own player (local_pid), never a literal player 1")
 	print("-- co-op (M6 playtest)")
+	_coop_remade_meshes()
 	check(ReplicaAuthority.args_ok("request_swing", [{}]), "co-op: the host accepts a forwarded swing")
 	var unforwarded := []
 	for m in (authority.get_script() as Script).get_script_method_list():
@@ -8925,8 +8976,11 @@ func _test_coop(site: Vector3i) -> void:
 			"co-op: the kept chunk is written when the client fills that land")
 	# ENet has no getter for a peer's timeouts, so this checks that both sides set them.
 	var net_src := FileAccess.get_file_as_string("res://scripts/net/net_session.gd")
-	check(NetSession.LINK_WAIT_MS >= 30000 and net_src.count("_patient(") >= 3 and net_src.contains("set_timeout(0, LINK_WAIT_MS, LINK_WAIT_MS)"),
+	check(NetSession.LINK_WAIT_MS >= 30000 and net_src.count("_patient(") >= 3 and net_src.contains("pp.set_timeout(0, ms, ms)") and NetSession.link_wait_ms(false) == NetSession.LINK_WAIT_MS,
 		"co-op: host and client wait %d s for a silent link (a join loads for seconds; ENet's own 5 s dropped it)" % (NetSession.LINK_WAIT_MS / 1000))
+	check(NetSession.link_wait_ms(true) == NetSession.JOIN_WAIT_MS and NetSession.JOIN_WAIT_MS >= 3 * NetSession.LINK_WAIT_MS
+		and net_src.contains("_patient(peer, true)") and net_src.contains("_patient(1, true)") and net_src.contains("if _joining.has(peer):"),
+		"co-op: a link waits %d s while the client makes the host's world, and the usual time again once it plays" % (NetSession.JOIN_WAIT_MS / 1000))
 	# Drop reports (playtest, 2026-12-20): each side knows when it last heard from the other.
 	var hrep := hnet.link_report(hnet._peer_of(pid))
 	var crep := cnet.link_report(1)

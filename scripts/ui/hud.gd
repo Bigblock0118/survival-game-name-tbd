@@ -541,6 +541,7 @@ func _build_minimap() -> void:
 	_minimap_canvas.custom_minimum_size = Vector2(210, 210)
 	_minimap_canvas.names = false
 	_minimap_canvas.pixel = MapCanvas.look_pixel(true)
+	_minimap_canvas.follow_m = float(Maps.settings().get("minimap_m", 256.0))   # about 256 m round you (Block, question 2801)
 	box.add_child(_minimap_canvas)
 	_minimap_label = _label(box, 11, false)
 	_minimap_label.modulate = Color(1, 1, 1, 0.7)
