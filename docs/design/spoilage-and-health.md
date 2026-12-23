@@ -6,6 +6,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Warmth speeds it, cold slows it, sunlight speeds food left out.
   The warmth is the air at the food's latitude (`Climate.latitude_at`; carried food at the carrier's), and the sunlight follows that latitude's sunrise and sunset and the cloud there.
   Food auto-stacks only with close freshness; by hand it always merges, averaging.
+  An item with `spoil.ripens_into` instead turns into that item, fresh, when its `keeps_h` is up (`Spoilage.ripen`; its line says "ready in"): flour and water sour into a sourdough starter and dough rises, by warmth like spoiling (see [Clay oven and sourdough bread](clay-oven-and-bread.md), question 2213).
   Eating spoiling food unboiled gives less food and, some hours later, food poisoning (`FoodPoisoning`, see [mushrooms-and-poisoning.md](mushrooms-and-poisoning.md); Block, question 2024); boiling makes it safe at lower quality.
   Health (0–100) recovers while fed, watered, warm and rested; 0 is death.
   A carried bowl is needed to bake flour or meal into flatbread and to eat porridge (`Bowls`).

@@ -235,6 +235,7 @@ static func _fire_rest_pots(ev: EntityViews, e: Dictionary, root: Node3D) -> voi
 		stm.scale = Vector3.ONE * 0.7
 		stm.position = Vector3(-0.12 + 0.08 * (i % 4), 0.05, -0.06 + 0.12 * (i / 4))
 		root.add_child(stm)
+	OvenModels.add_to(root, e)   # a clay oven over the pit, and the bread on its floor (question 2213)
 	var km := KilnModels.node(e)
 	if km != null:   # an updraft kiln built round the pit, and what is in its chamber
 		root.add_child(km)

@@ -1778,7 +1778,10 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		_err.call(w, "smokes_into must name an item, with smoke_h > 0, on an item that hangs on the rack (dries_into or spoil)")
 	if d.has("spoil"):
 		var sp: Dictionary = d["spoil"]
-		if float(sp.get("keeps_h", 0.0)) <= 0.0 or float(sp.get("rots_h", 0.0)) <= 0.0:
+		if sp.has("ripens_into"):   # it becomes the next thing when its time is up (Spoilage.ripen; question 2213)
+			if float(sp.get("keeps_h", 0.0)) <= 0.0 or not (db["items"] as Dictionary).has(sp["ripens_into"]):
+				_err.call(w, "spoil.ripens_into needs keeps_h > 0 and to name an item")
+		elif float(sp.get("keeps_h", 0.0)) <= 0.0 or float(sp.get("rots_h", 0.0)) <= 0.0:
 			_err.call(w, "spoil needs keeps_h > 0 and rots_h > 0 (game hours)")
 		if sp.has("rots_into") and not (db["items"] as Dictionary).has(sp["rots_into"]):
 			_err.call(w, "spoil.rots_into '%s' is not an item" % sp["rots_into"])

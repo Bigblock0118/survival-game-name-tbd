@@ -97,6 +97,9 @@ static func advance(st: Dictionary, hours: float, mult: float) -> bool:
 		else:
 			left -= need
 			f = 1.0
+	if f >= 1.0 and d.has("ripens_into"):
+		ripen(st)   # flour and water sour into a starter, dough rises (Oven, question 2213)
+		return rotted
 	if left > 0.0:
 		f += left / float(d["rots_h"])
 	st["spoil"] = f
@@ -115,6 +118,19 @@ static func rot(st: Dictionary) -> void:
 	st["q"] = Quality.NONE
 	st["state"] = {}
 	st.erase("spoil")
+
+
+## A stack whose time is up and that ripens (spoil.ripens_into) rather than
+## spoils: it becomes the next thing, fresh, keeping its quality. Flour and
+## water sour into a sourdough starter, and dough rises (Oven, question 2213).
+static func ripen(st: Dictionary) -> void:
+	st["item"] = str(def_of(st["item"])["ripens_into"])
+	st.erase("spoil")
+
+
+## Does this item ripen into something (rather than spoil)?
+static func ripens(item_id: String) -> bool:
+	return def_of(item_id).has("ripens_into")
 
 
 ## Step carried food by `hours` of game time ending at `now_h`. It feels
@@ -293,6 +309,8 @@ static func tag(st: Dictionary) -> String:
 		return ""
 	if is_spoiling(st):
 		return ", %d%%" % roundi(100.0 * spoiled(st))
+	if d.has("ripens_into"):
+		return " (ready in %s)" % hours_text((1.0 - frac(st)) * float(d["keeps_h"]))
 	return " (fresh, %s)" % hours_text((1.0 - frac(st)) * float(d["keeps_h"]))
 
 
@@ -301,6 +319,9 @@ static func describe_line(st: Dictionary) -> String:
 	var d := def_of(st.get("item", ""))
 	if d.is_empty():
 		return ""
+	if d.has("ripens_into"):
+		return "Becomes %s in about %s at %s (sooner when warm, later in the cold)" % [
+			ItemDefs.item_name(str(d["ripens_into"])).to_lower(), hours_text((1.0 - frac(st)) * float(d["keeps_h"])), Units.temp(float(cfg()["ref_c"]), 0)]
 	if is_spoiling(st):
 		return "Spoiling: %d%% (completely spoiled in about %s at %s). Eaten unboiled it makes you ill; boiling makes it safe at lower quality" % [
 			roundi(100.0 * spoiled(st)), hours_text((2.0 - frac(st)) * float(d["rots_h"])), Units.temp(float(cfg()["ref_c"]), 0)]
