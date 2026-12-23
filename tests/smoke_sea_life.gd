@@ -1,0 +1,225 @@
+extends RefCounted
+## Smoke checks for the sea life (asked for by Kyle, 2026-12-23): cod,
+## herring in schools and flounder at sea and only there, crabs and the
+## lobster on the sea bed and in basket traps set in the sea, and the sea
+## plants (kelp, dulse, sea lettuce, eelgrass, bladderwrack) and shore crabs
+## growing on the right ground under the sea. Own file so parallel branches
+## don't collide in smoke_test.gd; run from there with `t` = the smoke test.
+## Makes its own world at the shore of the sea nearest the start.
+
+const SEA_FISH := ["cod", "herring", "flounder", "edible_crab", "lobster"]
+const SEA_PLANTS := ["bladderwrack", "dulse", "eelgrass", "kelp", "sea_lettuce", "shore_crabs"]
+
+
+static func run(t) -> void:
+	print("-- sea life: sea fish, schools, crabs and lobster, seaweed")
+	_data(t)
+	var seed: int = t.world.world_seed
+	var sb := Basins._near_sea(seed)
+	var lk := Basins.lake(sb, seed)
+	var toward := (Vector2(512.0, 512.0) - Vector2(lk.x, lk.y)).normalized()
+	var shore := Vector2(lk.x, lk.y)
+	for i in 400:
+		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
+		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
+			break
+	var w := VoxelWorld.new()
+	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
+	w.generate(seed, true, [Vector3(shore.x, 0, shore.y)])
+	w.ensure_regions_near([Vector3(shore.x, 0, shore.y)], 200.0)
+	_plants(t, w)
+	_animals(t, w, shore, toward)
+	_low_tide(t, w, shore, toward)
+	w.free()
+
+
+static func _data(t) -> void:
+	var sp: Dictionary = Animals.cfg("species")
+	var ok := true
+	for s in SEA_FISH:
+		var d: Dictionary = sp.get(s, {})
+		if d.is_empty() or str(d.get("waters", "")) != "sea" or str(d.get("habitat", "")) != "water":
+			ok = false
+	t.check(ok, "the cod, herring, flounder, edible crab and lobster are sea animals")
+	t.check(str(sp["eel"].get("waters", "")) == "both" and str(sp["trout"].get("waters", "fresh")) == "fresh",
+		"the eel lives in both waters, the trout only in fresh water")
+	var fish: Array = Animals.cfg("stocks")["groups"]["fish"]["species"]
+	var in_stock := true
+	for s in SEA_FISH:
+		in_stock = in_stock and fish.has(s)
+	t.check(in_stock, "sea fish and shellfish are thinned and grow back with the fish stock")
+	t.check(AnimalGroups.herd_num("herring", "herd_m", 7.0) < 3.0 and AnimalGroups.herd_num("red_deer", "herd_m", 7.0) >= 7.0
+		and int(AnimalGroups.group_range("herring")[0]) >= 10, "herring come in tight schools of ten or more; deer keep their looser herds")
+	var traps: Dictionary = Animals.cfg("traps")
+	t.check(traps["fish_trap"]["catch"].has("lobster") and traps["fish_trap"]["catch"].has("edible_crab")
+		and traps["fishing_net"]["catch"].has("herring") and traps["bone_hook_line"]["catch"].has("cod"),
+		"a basket trap catches crabs and lobster, a net herring, a hook and line cod")
+	for it in ["crab_raw", "lobster_raw"]:
+		t.check(GameData.item(it).has("raw_risk") and GameData.item(it).has("cooks_into"), "%s makes you ill raw and roasts" % it)
+	t.check(GameData.item("dulse").has("dries_into") and GameData.item("kelp").has("dries_into") and GameData.item("sea_lettuce").has("food"),
+		"dulse and kelp dry on the rack; sea lettuce is eaten as it is")
+	t.check(Farming.is_fertilizer("kelp") and Farming.is_fertilizer("bladderwrack") and not GameData.item("bladderwrack").has("food"),
+		"kelp and bladderwrack feed a tilled plot; bladderwrack is no food")
+	t.check(GameData.recipe("eelgrass_bedding").get("output", "") == "straw_bedding" and GameData.recipe("thatch_bundle_eelgrass").get("output", "") == "thatch_bundle"
+		and not GameData.item("eelgrass").has("food"), "eelgrass is no food but makes bedding and thatch")
+	var models := true
+	for s in SEA_FISH:
+		models = models and AnimalModels.SPECIES.has(s)
+	t.check(models, "each sea animal has its own model")
+
+
+static func _plants(t, w: VoxelWorld) -> void:
+	var seed := w.world_seed
+	var counts := {}
+	var wrong := []
+	for e in w.generated_entities:
+		var d: Dictionary = e
+		if str(d.get("type", "")) != "plant" or not SEA_PLANTS.has(str(d.get("species", ""))):
+			continue
+		var sp: String = d["species"]
+		counts[sp] = int(counts.get(sp, 0)) + 1
+		var p: Vector3 = d["pos"]
+		var x := floori(p.x)
+		var z := floori(p.z)
+		var out_m := -Basins.sea_dist_at(p.x, p.z, seed)
+		var under := w.water_surface(x, z) >= floori(p.y)
+		var bed := w.gen.gen_ground(x, w.gen_height(x, z), z)
+		var where := str(GameData.plant(sp)["where"])
+		var good := under and out_m >= 0.0
+		if where == "sea_sand" and bed != VoxelDefs.SAND:
+			good = false
+		if where == "sea_gravel" and bed != VoxelDefs.GRAVEL:
+			good = false
+		if where == "sea_edge" and out_m > 5.5:
+			good = false
+		if not good and wrong.size() < 4:
+			wrong.append("%s at %s (%.0f m out)" % [sp, p, out_m])
+	for sp in SEA_PLANTS:
+		t.check(int(counts.get(sp, 0)) > 0, "%s grows along the coast (%d stands)" % [sp, int(counts.get(sp, 0))])
+	t.check(wrong.is_empty(), "every sea plant stands under the sea on its own ground (%s)" % [wrong])
+
+
+static func _animals(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:
+	var a: GameAuthority = t.authority
+	var was: VoxelWorld = a.world
+	a.world = w
+	# A column out at sea, 3 m deep or more, and a dry one inland.
+	var sea_at := Vector2.INF
+	for i in range(4, 60):
+		var p := shore - toward * (i * 2.0)
+		var x := floori(p.x)
+		var z := floori(p.y)
+		if Sea.at(w, x, z) and w.water_surface(x, z) - w.gen_height(x, z) >= 3:
+			sea_at = Vector2(x + 0.5, z + 0.5)
+			break
+	var land := shore + toward * 60.0
+	t.check(sea_at != Vector2.INF, "found sea 3 m deep near the shore")
+	if sea_at != Vector2.INF:
+		t.check(Animals.in_waters(a, "cod", sea_at.x, sea_at.y) and not Animals.in_waters(a, "trout", sea_at.x, sea_at.y)
+			and Animals.in_waters(a, "eel", sea_at.x, sea_at.y), "cod and eels live out at sea, trout don't")
+		t.check(not Animals.in_waters(a, "cod", land.x, land.y) and Animals.in_waters(a, "trout", land.x, land.y),
+			"inland water is the trout's, not the cod's")
+		t.check(Animals.habitat_spot(a, "trout", sea_at.x, sea_at.y) == null, "no trout spawns in the sea")
+		var fl = Animals.habitat_spot(a, "flounder", sea_at.x, sea_at.y)
+		var bed := w.ground_height_at(sea_at.x, sea_at.y, float(w.size_blocks.y) - 1.0)
+		t.check(fl != null and absf((fl as Vector3).y - bed) < 0.2, "a flounder rests on the sea bed, a hand above it")
+		var co = Animals.habitat_spot(a, "herring", sea_at.x, sea_at.y)
+		t.check(co == null or (co as Vector3).y > bed + 0.2, "a herring swims in mid-water")
+		var pos := Vector3(sea_at.x, bed + 0.5, sea_at.y)
+		t.check(Traps.lives_here(a, "lobster", pos) and not Traps.lives_here(a, "trout", pos)
+			and not Traps.lives_here(a, "lobster", Vector3(land.x, 20.0, land.y)), "a trap at sea catches lobster, not trout; one inland no lobster")
+		if fl != null:
+			# Walking along the bed it follows the bed.
+			var e := Animals.make("flounder", fl)
+			var nxt = Animals._step_spot(a, e, fl, Vector3(0.5, 0, 0))
+			t.check(nxt == null or absf((nxt as Vector3).y - w.ground_height_at((nxt as Vector3).x, (nxt as Vector3).z, (nxt as Vector3).y + 1.0) - 0.04) < 0.1,
+				"a bottom fish's step keeps it on the bed")
+	a.world = was
+
+
+## The sea at low water (Kyle, 2026-12-23): the top metre the tide has left
+## is no water to aim at or live in, crabs walk back to the water, fish go
+## with it, and seaweed lies over on the bed.
+static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:
+	var a: GameAuthority = t.authority
+	var was: VoxelWorld = a.world
+	a.world = w
+	var flat := Vector3.INF   # sea a metre deep or less, a few metres out
+	for i in range(2, 80):
+		var p := shore - toward * (i * 1.0)
+		if Basins.sea_dist_at(p.x + 0.5, p.y + 0.5, w.world_seed) > -2.0:
+			continue
+		var bed := w.ground_height_at(p.x, p.y, float(w.size_blocks.y) - 1.0)
+		var d := Sea.depth_over(w, Vector3(p.x, bed, p.y))
+		if d.x > 0.2 and d.x <= 1.0:
+			flat = Vector3(p.x, bed, p.y)
+			break
+	t.check(flat != Vector3.INF, "found sea flats a metre deep or less")
+	if flat == Vector3.INF:
+		a.world = was
+		return
+	var mc := Vector3i(floori(flat.x * 2.0), floori(flat.y * 2.0 + 0.1), floori(flat.z * 2.0))
+	w.tide_m = 0.0
+	var high_ok := Sea.water_left(w, mc.x, mc.y, mc.z)
+	var hit_hi := VoxelRaycast.cast(w, flat + Vector3(0, 3.0, 0), Vector3.DOWN, 6.0, true, true)
+	w.tide_m = -1.0
+	var low_ok := Sea.water_left(w, mc.x, mc.y, mc.z)
+	var hit_lo := VoxelRaycast.cast(w, flat + Vector3(0, 3.0, 0), Vector3.DOWN, 6.0, true, true)
+	t.check(high_ok and not low_ok, "at low water the flats' sea cells are left dry, at high water they are sea")
+	t.check(hit_hi.get("material", -1) == VoxelDefs.WATER and hit_lo.get("hit", false) and hit_lo["material"] != VoxelDefs.WATER,
+		"aiming down at the flats finds the sea at high water and the bed at low water")
+	t.check(not Animals._water_at(a, flat + Vector3(0, 0.05, 0)) and Animals.habitat_spot(a, "edible_crab", flat.x, flat.z) == null,
+		"no crab lives on the dry flats at low water")
+	# A crab left on the flats walks back to the water; a cod is taken there.
+	var crab := Animals.make("edible_crab", flat + Vector3(0, 0.05, 0))
+	var steps := 0
+	while TideStrand.stranded(a, crab["pos"]) and steps < 4000:
+		if not TideStrand.step(a, crab, 0.25):
+			break
+		steps += 1
+	var walked := (crab["pos"] as Vector3).distance_to(flat)
+	t.check(not TideStrand.stranded(a, crab["pos"]) and steps > 1 and walked < TideStrand.SEARCH_M + 1.0,
+		"a crab the tide leaves walks back into the water (%d steps, %.1f m)" % [steps, walked])
+	var cod := Animals.make("cod", flat + Vector3(0, 0.3, 0))
+	var cod_moved := TideStrand.step(a, cod, 0.1)
+	t.check(cod_moved and not TideStrand.stranded(a, cod["pos"]), "a cod the tide leaves goes out with the water (%s, %s)" % [cod_moved, cod["pos"]])
+	var trout := Animals.make("trout", flat + Vector3(0, 0.3, 0))
+	t.check(not TideStrand.step(a, trout, 0.1), "fresh water fish are left to their own water")
+	# Seaweed lies over as the water leaves it, and stands at high water.
+	var kelp := {"type": "plant", "species": "kelp", "pos": flat, "id": 1}
+	var lean_lo := Sea.plant_lean(w, kelp, 1.0)
+	w.tide_m = 0.0
+	var lean_hi := Sea.plant_lean(w, kelp, 1.0)
+	var crabs := {"type": "plant", "species": "shore_crabs", "pos": flat, "id": 2}
+	w.tide_m = -1.0
+	# The lean is drawn from the generator's column data, with no block read
+	# (land not filled yet; the coast stutter, Kyle, 2026-12-23): it gives
+	# the same depths as the blocks do.
+	var by_blocks := Sea.depth_over(w, flat)
+	var by_data := Sea.depth_generated(w, flat)
+	t.check(by_blocks.x > 0.0 and by_data.is_equal_approx(by_blocks), "the water over seaweed read from column data matches the blocks (%s, %s)" % [by_data, by_blocks])
+	var out := shore - toward * 160.0   # out at sea, where no test has been
+	var far := Vector3(out.x, Basins.SEA_LEVEL + 0.5, out.y)
+	var fills := w.chunks.size()
+	var far_lean := Sea.plant_lean(w, {"type": "plant", "species": "kelp", "pos": far, "id": 3}, 1.0)
+	t.check(w.chunks.size() == fills and far_lean > 0.95, "seaweed's lean out at sea is worked out without filling chunks (lean %.2f)" % far_lean)
+	t.check(lean_lo > 0.95 and lean_hi == 0.0 and Sea.plant_lean(w, crabs, 1.0) == 0.0,
+		"seaweed the tide leaves lies flat (%.2f) and stands at high water (%.2f); shore crabs don't" % [lean_lo, lean_hi])
+	var b := Sea.lean_basis(Basis(), 0.0, 1.0)
+	t.check((b * Vector3.UP).y < 0.3 and absf((b * Vector3.RIGHT).y) < 0.001, "a far seaweed sprite lying over is drawn near flat on the bed, its breadth flat")
+	# Near, its model droops: fronds fall outward from the holdfast (Kyle).
+	var tip := SeaweedDroop.bend(Vector3(0.1, 0.5, 0.0), 0.5, 1.0)
+	var foot := SeaweedDroop.bend(Vector3(0.1, 0.0, 0.0), 0.5, 1.0)
+	var other := SeaweedDroop.bend(Vector3(-0.1, 0.5, 0.0), 0.5, 1.0)
+	t.check(tip.y < 0.06 and tip.x > 0.5 and other.x < -0.5 and foot == Vector3(0.1, 0.0, 0.0),
+		"a drooping seaweed's fronds slump outward each its own way, its holdfast stays put (tip %s)" % [tip])
+	var am := ArrayMesh.new()
+	var bx := BoxMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, bx.get_mesh_arrays())
+	var dm := SeaweedDroop.droop(am, 1.0)
+	t.check(dm != null and dm.get_surface_count() == 1 and dm.get_aabb().size.y < am.get_aabb().size.y * 0.8
+		and SeaweedDroop.split(SeaweedDroop.path("voxel:plant.kelp_mature_1", 0.6)) == ["voxel:plant.kelp_mature_1", 3]
+		and SeaweedDroop.path("voxel:plant.kelp_mature_1", 0.0) == "voxel:plant.kelp_mature_1",
+		"a drooped model is built from the plant's own mesh, lower, one for each step of the lean")
+	w.tide_m = 0.0
+	a.world = was
