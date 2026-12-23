@@ -118,8 +118,23 @@ static func run(t, site: Vector3i) -> void:
 			"thunder comes distance / the speed of sound after the flash, quieter indoors")
 		var close := Ambience.thunder_for({"dist_m": 400.0, "power": 1.0}, "none", false)
 		var far := Ambience.thunder_for({"dist_m": 5000.0, "power": 1.0}, "none", false)
-		t.check(str(close["file"]) == "thunder_near" and str(far["file"]) == "thunder_far" and float(close["gain"]) > float(far["gain"]),
+		var tc: Dictionary = GameData.sound()["thunder"]
+		t.check((tc["near_files"] as Array).has(close["file"]) and (tc["far_files"] as Array).has(far["file"]) and float(close["gain"]) > float(far["gain"]),
 			"a near strike cracks, a far one rumbles, and it is louder close by")
+		# Thunder you can hear (Block, 2026-12-23): the sounds load, every one
+		# of them is picked by some strike, the same strike always gets the same
+		# one, and a strike at the far edge of a storm is still heard.
+		var picked := {}
+		var all_load := true
+		for i in 40:
+			var st := {"t": storm_h + float(i) * 0.0137, "dist_m": 300.0 if i % 2 == 0 else 4000.0, "power": 0.5}
+			var tf := Ambience.thunder_for(st, "none", false)
+			picked[tf["file"]] = true
+			all_load = all_load and Ambience.load_sound(str(tf["file"]), false) != null and tf == Ambience.thunder_for(st, "none", false)
+		var edge := Ambience.thunder_for({"t": storm_h, "dist_m": float(Weather.cfg("storms")["far_m"]), "power": 0.5}, "none", false)
+		t.check(all_load and picked.size() == (tc["near_files"] as Array).size() + (tc["far_files"] as Array).size()
+			and float(edge["gain"]) >= float(tc["min_gain"]) - 0.001 and float(tc["min_gain"]) >= 0.25,
+			"thunder sounds load, each is used, the same strike always sounds the same, and the farthest strike is still heard (%d of them picked)" % picked.size())
 	else:
 		t.check(false, "found a thunderstorm in two years")
 	var clear_h := _find_hour(30.0, func(h: float) -> bool: return float(Weather.at(h)["precip"]) == 0.0 and Weather.ground_wet(h) == 0.0, 1.0)
