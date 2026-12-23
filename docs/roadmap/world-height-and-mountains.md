@@ -12,12 +12,12 @@ Record decisions, status and partly built work for this part of the plan here.
   Today's valleys, rivers, the start map and the sea stay as they are, with headroom left above the peaks for trees and building.
 - **Mountain rock (decided by Block, 2026-12-23, question 3104):** the geology already under them (folded strata, granite cores, faults) carries on upward, so ore and stone follow the same rules on a mountain as below.
 - Two steps, each its own pull request:
-  1. The 320-block ceiling, with the sky above the land costing nothing (this branch).
+  1. The 320-block ceiling, with the sky above the land costing nothing (pull request 546).
   2. Mountain ranges with peaks near 200 m (next), asking Block about questions 3101 to 3103 first.
 
 ## Status
 
-- **Step 1, the 320-block ceiling:** first draft on branch `claude/project-thread-n5emuq`.
+- **Step 1, the 320-block ceiling:** first draft on main (pull request 546).
   `VoxelWorld.SIZE_CHUNKS` is 20 chunks tall.
   Every column keeps how many of its chunks can hold anything (`VoxelWorld.levels`, guessed from the generator data before it is filled by `levels_ahead`), and the loops over a column's chunks stop there: meshing, unloading, the ground under a point, rain cover, tall grass, paint, weirs and caves.
   Measured with the walk test on a 4-core machine with no graphics card: High walking averages 15.1 ms a frame, the same as the 128-block world, with no frame over 100 ms; Low on 2 threads passes too.
