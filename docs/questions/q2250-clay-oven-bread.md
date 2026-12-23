@@ -18,6 +18,7 @@ The design is in `docs/design/clay-oven-and-bread.md`.
 2253. **Rain on the oven's fire:** as built, rain puts out a fire inside the oven as it does an open fire.
       Options: (a) keep as built; (b) the dome keeps the rain off its fire, so an oven can be fired in the rain.
       Recommended: (b).
+      **Answered by Block (2026-12-23): (b), the dome keeps the rain off its fire.** Not built yet: as built, rain still puts out the oven's fire.
 2254. **Too hot an oven:** as built, bread set in at full heat (320 °C) bakes like bread set in at 200 °C.
       Options: (a) keep as built; (b) bread set in over about 280 °C scorches (lower quality), so the baker lets the oven settle first; (c) as (b), and bread bakes faster the hotter the oven is.
       Recommended: (b), the real reason bakers wait after raking out the fire.
