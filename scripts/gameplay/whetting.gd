@@ -28,11 +28,16 @@ static func stone_held(inv: Dictionary) -> bool:
 	return off != null and str(off["item"]) == STONE
 
 
-## The metal of a stack's metal part ("" when it has none).
+## The metal of a stack's edge ("" when it has no metal edge: a hammer has
+## no edge to whet).
 static func metal_of(st: Variant) -> String:
 	if st == null or not (st is Dictionary):
 		return ""
-	return str(ColdWork.metal_part(st).get("material", ""))
+	for p in (st as Dictionary).get("state", {}).get("parts", []):
+		var m := str(p.get("material", ""))
+		if ToolDefs.is_edge_role(str(p.get("role", ""))) and str(GameData.material(m).get("category", "")) == "metal":
+			return m
+	return ""
 
 
 ## Can this stack take a whetted edge (a tool with wear, edged in bronze)?

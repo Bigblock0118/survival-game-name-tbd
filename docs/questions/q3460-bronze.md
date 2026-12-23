@@ -34,3 +34,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       The plan says bronze and iron are whetted with little quality loss, copper cold-hammered and ground (`docs/roadmap/tool-heads-materials-hafting.md`).
       Options: (a) **a sandstone whetstone held in the off hand restores a bronze tool's edge with a small quality loss; copper keeps its anneal-and-hammer re-edge** (recommended); (b) the whetstone sharpens copper and bronze, copper losing more each time; (c) tools are whetted on a sandstone slab set down in the world, with water.
       **Answered (a): a hand whetstone, bronze only; copper keeps its anneal-and-hammer re-edge (decided by Block, 2026-12-23).**
+3467. **How does bronze become stock for forging (bars, sheet and wire)?**
+      Hot forging (question 3465) draws copper ingots from the shaft furnace into bars, sheet and wire, but bronze is only ever poured into tool moulds, so there are no bronze ingots to forge.
+      Bronze stock would also need a crucible to remelt it with its tin kept (a bronze ingot melted again as plain copper would lose its tin).
+      Options: (a) **an open ingot mould (stone or clay) that the crucible pours copper or bronze into, with bronze ingots, bars, sheet and wire named and drawn in bronze, and a bronze piece remelting with its tin** (recommended, built with the bronze sickle and saw in step 3); (b) bronze is for cast tools only, and copper stays the metal for bars, sheet and wire; (c) build (a) now, in this step.
+      Not answered yet.

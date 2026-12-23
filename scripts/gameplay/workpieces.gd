@@ -403,8 +403,9 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		return a._fail(pid, "You need %s to %s." % [miss, str(sg["verb"]).to_lower()])
 	if not a._rate_ok(pid, Crafting.strike_seconds(sg, ht[0], ht[1], ht[2])):
 		return {"ok": false, "reason": "rate"}
-	e["hits"] = int(e["hits"]) + 1
-	ColdWork.hit(e, sg)
+	var step := mini(MetalHammer.per_blow(sg, ht[0]), int(sg["hits"]) - int(e["hits"]))   # a metal hammer takes fewer blows (question 3464)
+	e["hits"] = int(e["hits"]) + maxi(1, step)
+	ColdWork.hit(e, sg, maxi(1, step))
 	var out := {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0))}
 	if sg.get("tool", "") != "":
 		a._wear_held(pid, ht[0], -1, out)
@@ -438,6 +439,7 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		fl.append(str(sg["flag"]))   # carried onto the finished stack (stuffed with grass)
 		e["flags"] = fl
 	_note_tool_form(r, sg, ht[0], e)
+	MetalHammer.note_stage(sg, ht[0], e)
 	var ss := Crafting.stages(r)
 	if int(e.get("stage", 0)) + 1 >= ss.size():
 		return _finish(a, pid, id, e, ht, out)

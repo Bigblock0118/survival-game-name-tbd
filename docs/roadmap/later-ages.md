@@ -18,7 +18,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        A metal hammer, its head cast in a new mould and hafted, is better than the hammerstone at every hammering step (fewer blows, better hardened edges) and is needed for forging and fine work (Block, question 3464).
        The first forging is hot hammering on a stone anvil: metal heated glowing in a fire and hammered with the metal hammer draws ingots into bars, sheet and wire by hand without going brittle (Block, question 3465).
        A sandstone whetstone held in the off hand whets a bronze tool's edge back with a small quality loss; copper keeps its anneal-and-hammer re-edge (Block, question 3466).
-       Next: build the whetstone, then the hammer, then hot hammering.
+       Built on that branch: the whetstone (`Whetting`), the cast hammer (`MetalHammer`; head mould, cast head, hafted hammer) and hot forging of copper ingots into bars, sheet and wire (`forge_copper_*` recipes), so bars and sheet no longer need a trip hammer (`docs/design/copper-working.md`).
+       Bronze stock to forge (ingots, bars, sheet) is open (question 3467).
+       Next: Block's look at the art preview, then mark the pull request ready.
     3. The bronze sickle and saw (specialised harvesting and finer cutting tools).
     4. Socketed axes cast in two-piece moulds (bronze adds socketed hafting).
     5. The hand-cranked wooden blower for furnaces.
