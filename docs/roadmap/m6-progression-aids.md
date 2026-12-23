@@ -68,3 +68,12 @@ Numbers live in `data/discovery.json`.
      The learner is told once when someone starts teaching them a skill ("Working beside Kyle, you pick up something of their knapping.").
      The teacher gains a little skill too: a fifth of the learner's practice (`teacher_share`; Block, question 171).
      It runs on the host's authority, so it needs no new forwarded call.
+
+**Old work sites that teach a technique (decided by Block, question 2212, 2026-12-22: all four kinds):** world generation places a few sites left by earlier people, like the decayed camps, each showing a later step.
+- A fallen-in charcoal mound (charcoal).
+- An old fire-set adit with a broken antler pick (mining).
+- A slag heap with crucible sherds (smelting).
+- A ring of kiln bricks (the updraft kiln).
+
+Finding one writes its step in the journal and unlocks its hint.
+Not built yet: it needs its own branch (from the Vintage Story comparison check, `docs/report/2026-12-22-vintage-story-ideas-check.md`).

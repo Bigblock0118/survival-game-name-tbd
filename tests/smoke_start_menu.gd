@@ -155,7 +155,8 @@ static func _menu(t) -> void:
 	t.check(sw != null and not (m._box.find_child("HostDetails", true, false) as Control).visible, "New game has a Host for co-op switch, off")
 	sw.button_pressed = true
 	(m._box.find_child("HostName", true, false) as LineEdit).text_changed.emit("Kyle")
-	t.check((m._box.find_child("HostDetails", true, false) as Control).visible, "turning it on shows your name and the port")
+	t.check((m._box.find_child("HostDetails", true, false) as Control).visible and (m._box.find_child("Upnp", true, false) as Control).visible,
+		"turning it on shows your name, the port and Open the port on my router")
 	m.show_page("main")
 	m.show_page("load")
 	t.check((m._box.find_child("Host", true, false) as CheckButton).button_pressed, "Load game has the same switch, still on")
@@ -163,6 +164,7 @@ static func _menu(t) -> void:
 	var hl := NetSession.launch()
 	t.check(hl["mode"] == "host" and hl["name"] == "Kyle" and int(hl["port"]) == NetSession.DEFAULT_PORT,
 		"with the switch on the world starts hosted for co-op (Block, question 754)")
+	t.check(bool(hl.get("upnp", false)) == CoopPrefs.upnp(), "and asks the router to open the port as its switch says (question 2080)")
 	m.host_on = false
 	m._start({"world": made["id"], "load": "", "seed": made["seed"]})
 	t.check(NetSession.launch()["mode"] == "", "and with it off again, not hosted")
@@ -201,11 +203,22 @@ static func _menu(t) -> void:
 	rows = m._box.find_child("Worlds", true, false)
 	(rows.find_child(made["id"], false, false).find_child("ConfirmDelete", true, false) as Button).pressed.emit()
 	t.check(not DirAccess.dir_exists_absolute(SaveSlots.dir_of(made["id"])), "the second press deletes the world")
+	var nl_before := NetSession.launch()
+	if Engine.has_meta("net_launch"):   # as at the start of a run: an earlier step may have joined 127.0.0.1
+		Engine.remove_meta("net_launch")
 	m.show_page("join")
+	var jaddr := m._box.find_child("Address", true, false) as LineEdit
+	t.check(jaddr != null and jaddr.text == CoopPrefs.last_address(),
+		"the Join page's Host address starts with the last address joined, not this computer's 127.0.0.1 (question 2081)")
+	jaddr.text = ""
 	(m._box.find_child("Join", true, false) as Button).pressed.emit()
-	t.check(NetSession.launch()["mode"] == "join" and SaveSlots.launch().is_empty(),
+	t.check(NetSession.launch()["mode"] != "join" and (m._box.find_child("JoinAsk", true, false) as Label).text.contains("Type the host's address"),
+		"Join with no address asks for the host's address instead of joining")
+	jaddr.text = "192.168.1.20:7800"
+	(m._box.find_child("Join", true, false) as Button).pressed.emit()
+	t.check(NetSession.launch()["mode"] == "join" and SaveSlots.launch().is_empty() and NetSession.launch()["address"] == "192.168.1.20:7800",
 		"Join a co-op game starts the game as a client, with no world of its own")
-	NetSession.set_launch(NetSession.launch().merged({"mode": ""}, true))
+	NetSession.set_launch(nl_before.merged({"mode": ""}, true))
 	m.show_page("options")
 	t.check(m.options.visible and not m._panel.visible, "Options opens the options panel in the menu's place")
 	m.options.close()

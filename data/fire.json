@@ -4,7 +4,9 @@
 	"_stages_about": "A fire goes laid (tinder and whatever you put on it, not lit) -> tinder (lit) -> kindling -> fuel -> embers -> out. Tinder burns for tinder_minutes: dry kindling on it catches straight away; without kindling the tinder burns out. Kindling must burn for catch_minutes before fuel (raw timber, item ID billet) catches. Once the fire is on fuel, everything put on it catches, green wood included. When the fuel is gone it falls to embers for embers_hours: dry kindling or fuel put on the embers brings it back without drilling again. After that it is out: a fire pit you can lay a new fire in (see _ash_about).",
 	"tinder_minutes": 4.0,
 	"catch_minutes": 6.0,
-	"embers_hours": 1.0,
+	"_embers_about": "Embers last embers_hours game hours before the fire is out (Block, 2026-12-22, question 2301: 3 hours, was 1, so a fire left a while costs warmth rather than the whole lighting); a hearth multiplies it (hearth_embers_mult, brick_hearth.embers_mult). Banked embers (bank) last longer.",
+	"embers_hours": 3.0,
+	"bank": {"_about": "Banking a fire (Block, 2026-12-22, question 2301): hold left mouse with a wooden spade (its tool ash entry) on a fire down to embers with at least min_ash_kg of ash in the pit, and nothing cooking, boiling or hardening on it: the ash is raked over the coals. Banked embers keep for hours game hours from then, give stage_heat x the embers warmth and light_m of light, and dry wood put on brings the fire back with no drilling, as on any embers.", "min_ash_kg": 0.05, "hours": 8.0, "heat": 0.1, "light_m": 0.6},
 	"max_pieces": 16,
 
 	"_dry_about": "Wood counts as dry when its condition's moisture (data/materials.json conditions) is at most max_moisture: seasoned (15) and deadwood (20) are dry; green (60) and rotting (45) are not. Only dry wood catches from tinder or kindling, makes kindling, or makes a fire drill.",
@@ -30,7 +32,7 @@
 	"_wood_tinder_about": "Wood scraps (shavings and splinters from splitting) are tinder by their wood. Green scraps won't take a spark at all (0): season them in a woodpile first. Resinous pine catches best.",
 	"max_drill_factor": 4.0,
 
-	"_pieces_about": "What each item does on a fire. kindling: catches from tinder (if dry). fuel: catches once the kindling is going. Burn time = item weight (kg) x hours_per_kg x (ref_burn_rate / the wood's burn_rate trait), so dense slow woods (oak) last longest.",
+	"_pieces_about": "What each item does on a fire. kindling: catches from tinder (if dry). fuel: catches once the kindling is going. Burn time = item weight (kg) x hours_per_kg x (ref_burn_rate / the wood's burn_rate trait), so dense slow woods (oak) last longest. hours_per_kg is 1.0 since Block's answer to question 2300 (2026-12-22: all wood burns twice as long; it was 0.5): a birch stick or piece of firewood about 24 game minutes, raw timber 3 game hours.",
 	"_fuel_split_about": "Firewood is split from raw timber (Firewood helper): it keeps the timber's species and condition and seasons faster. Raw timber still burns as fuel. Kindling (split or shaved) and wood scraps are processed kindling; a whole stick still works as kindling, but less well (decided by Block).",
 	"pieces": {
 		"stick": "kindling",
@@ -51,7 +53,7 @@
 	"pot_wear": {"_about": "Clay cooking pots crack after flame_life_h game hours over open flames (items.json; Block, question 633: the fireclay pot lasts longer). A hard-fired pot lasts hard_mult as long, a soft-fired one soft_mult. From warn_from of its life it says it will crack soon (FirePots; first-draft numbers).", "hard_mult": 1.25, "soft_mult": 0.6, "warn_from": 0.85},
 	"_kindling_about": "How well each kindling piece gets the fuel going: the kindling has to burn catch_minutes / efficiency (mean of the kindling that caught) before fuel catches. Missing = 1.",
 	"kindling_efficiency": {"stick": 0.5, "kindling": 1.0, "wood_scraps": 1.0},
-	"hours_per_kg": 0.5,
+	"hours_per_kg": 1.0,
 	"ref_burn_rate": 50.0,
 
 	"_heat_about": "Warmth added to the air a player feels: peak_c within full_radius_m of the fire, falling to 0 at radius_m. It is scaled by the stage (stage_heat) and by the mean heat value of the wood burning (the heat_value trait after condition, so green wood gives half) over ref_heat_value, clamped to heat_min..heat_max. The nearest, hottest fire counts; fires don't add up.",
@@ -68,6 +70,8 @@
 	"_burns_about": "Standing in a fire burns you (asked for by Kyle, 2026-12-20; FireBurns; first-draft numbers, question 1050). A lit fire costs a player whose feet are within radius_m of it across the ground (and from below_m under its base to above_m over it, so stepping over a fire pit doesn't count) per_hour health a game hour by its stage, times how hot its wood burns (heat_v over ref_heat_value, clamped to heat_min..heat_max, like the warmth). A wild fire (spread) burns within spread.hurt_m at the fuel rate. Health is 0-100 and a game minute is 2 real seconds: in a fire on fuel you are dead in about 20 real seconds. Health lost this way kills as burns, and you heal from it as from any other harm.",
 	"burns": {"radius_m": 0.55, "below_m": 0.4, "above_m": 1.0, "per_hour": {"tinder": 120.0, "kindling": 420.0, "fuel": 600.0, "embers": 240.0}},
 
+	"_fuel_look_about": "How a burning fire shows the wood it has left (Block, 2026-12-22, question 2302; FireMeshes, Fires.fuel_band): with at least full_h game hours of wood burning it is drawn well loaded (a teepee of charred wood on the logs), below low_h it is nearly gone (no logs, flames low_flame as tall, light low_light as far), in between half burned. At low_h left, players within 12 m are told it is burning low.",
+	"fuel_look": {"low_h": 0.25, "full_h": 2.0, "low_flame": 0.5, "low_light": 0.6},
 	"_light_about": "Light radius in metres by stage (visual only).",
 	"light_m": {"tinder": 3.0, "kindling": 6.0, "fuel": 10.0, "embers": 2.5},
 
@@ -140,7 +144,7 @@
 	"_flame_heat_about": "A fired clay pot (item fireproof) also heats over open flame, flame_heat_mult times as fast as on embers, and boils off that much faster too (Boiling._step_fired).",
 	"flame_heat_mult": 1.5,
 	"_stew_about": "One-pot stews (Vintage Story and TerraFirmaCraft comparison, question 330; Block's choices questions 2000-2002, first draft). Two or more different foods (min_kinds, counted by what they boil into) boiled together in a fired clay or fireclay pot (fireproof; any_pot false keeps bark pots and tubs boiling each food on its own) become one stew once all of them are done: one portion of stew (item) for each portion that went in, sharing the boiled foods' values added up, plus kcal_bonus_per_kind more energy for each kind past the first, up to kcal_bonus_max (Block, question 2001: two kinds +10%, three +20%, four or more +30%). Meal or flour (thickeners) thickens it: the stew takes up to thicken_l_per_portion litres of the pot's liquid into each portion, with that share of any broth's energy (broth_kcal) and water_per_l hydration a litre; a thin stew leaves its broth in the pot to sip (Stews).",
-	"stew": {"item": "stew", "min_kinds": 2, "any_pot": false, "kcal_bonus_per_kind": 0.1, "kcal_bonus_max": 0.3, "thickeners": ["cattail_flour", "grain_flour", "acorn_meal"], "thicken_l_per_portion": 0.2, "water_per_l": 40.0},
+	"stew": {"item": "stew", "min_kinds": 2, "any_pot": false, "kcal_bonus_per_kind": 0.1, "kcal_bonus_max": 0.3, "thickeners": ["cattail_flour", "grain_flour", "acorn_meal"], "thicken_l_per_portion": 0.2, "water_per_l": 40.0, "kept_hot_mult": 0.25},
 
 	"_stones_about": "Hot-stone boiling (decided by Block). Right-click a stone (stone_items: stream hammerstones of granite or limestone, chert nodules) onto a burning or glowing fire: it is hot after stone_heat_minutes. Every heating can crack it: chance = (base + per_use x earlier heatings) x the condition's factor, from crack (granite best, limestone fair, chert worst; ranked from published heating studies at Block's request). A cracked stone falls apart and is lost. Hot stones are moved with tongs (hold LMB with tongs on the fire to take one, on a bark tub to drop it in); a held stone cools after stone_hot_minutes. A set-down tub of water comes to the boil after stones_per_l hot stones per litre; each further stone keeps it boiling for keep_minutes_l / litres minutes; between stones it cools by cool_per_hour (share of the way to boiling). Food boils in the pot's boil_minutes of boiling time. Spent stones stay in the tub: take them out with tongs to reheat them.",
 	"stone_items": ["hammerstone", "chert_nodule"],

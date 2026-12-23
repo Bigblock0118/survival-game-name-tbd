@@ -215,6 +215,9 @@ func _start_world() -> void:
 	var sap_views := SapViews.new()   # spouts and hung containers on tapped birches
 	sap_views.setup(authority, player)
 	_pausable(sap_views)
+	var blaze_views := BlazeViews.new()   # blazes cut into trees to mark a trail (TrailMarkers)
+	blaze_views.setup(authority, player)
+	_pausable(blaze_views)
 	var bee_nests := BeeNestViews.new()   # bee nests, opened hollows and combs (Kyle's honeycomb plan)
 	bee_nests.setup(authority, player)
 	_pausable(bee_nests)
@@ -386,11 +389,11 @@ func _start_net(launch: Dictionary) -> void:
 	coop_panel = CoopPanel.new()
 	hud.add_child(coop_panel)
 	coop_panel.setup(net, launch)
-	coop_panel.host_requested.connect(func(port, nm):
+	coop_panel.host_requested.connect(func(port, nm, open_port):
 		if OneLife.is_over(authority):   # an ended one-life world is only looked around (question 1391)
 			hud.message("This one-life world has ended: it can't be hosted.")
 		else:
-			net.host(port, nm))
+			net.host(port, nm, open_port))
 	coop_panel.join_requested.connect(func(addr, port, nm):
 		NetSession.set_launch({"mode": "join", "address": addr, "port": port, "name": nm})
 		get_tree().paused = false
@@ -413,7 +416,7 @@ func _start_net(launch: Dictionary) -> void:
 		hud.message(str(launch["notice"]), 12.0)
 	match launch["mode"]:
 		"host":
-			net.host(int(launch["port"]), str(launch["name"]))
+			net.host(int(launch["port"]), str(launch["name"]), bool(launch.get("upnp", CoopPrefs.upnp())))
 		"join":
 			player.input_enabled = false
 			loading.title = "Joining %s" % launch["address"]
@@ -423,6 +426,7 @@ func _start_net(launch: Dictionary) -> void:
 				if is_instance_valid(loading) and loading.can_cancel:
 					loading.note = t.trim_suffix("...").trim_suffix("."))
 			net.connected.connect(func():
+				CoopPrefs.remember_join(str(launch["address"]), int(launch["port"]))   # the box starts with it next time (question 2081)
 				if is_instance_valid(loading):
 					loading.follow(["host"])
 					LoadProgress.stage("host"))
@@ -1174,7 +1178,7 @@ func _target_info() -> Array:
 	if _hint_ctx == null:
 		_hint_ctx = HintCtx.new()
 	_hint_ctx.bind(authority, entities, world, clock, local_pid)
-	_hint_ctx.look(player.target, player.position, player.fitted(), player.place_ghost(), player.c_settings())
+	_hint_ctx.look(player.target, player.position, player.fitted(), player.place_ghost(), player.c_settings(), player.marking())
 	return TargetHints.info(_hint_ctx)
 
 

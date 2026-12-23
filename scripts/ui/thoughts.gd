@@ -88,7 +88,14 @@ static func pick(subs: Array, have: Dictionary) -> Dictionary:
 ## The remark for `target` for player `pid`, as shown text ("" when none).
 static func remark(authority: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 	var have := ProgressHints.carried(authority.inventory(pid))
-	return pick(subjects(authority, pid, target), have)
+	var th := pick(subjects(authority, pid, target), have)
+	# A place hunted or fished hard shows in what the character notices
+	# (WildStocks, Block, question 2210).
+	var thin := WildStocks.remark(authority, pid, target)
+	if thin != "":
+		th = th.duplicate()
+		th["text"] = thin if not th.has("text") else "%s  %s" % [str(th["text"]), thin]
+	return th
 
 
 ## The remark for an item id (an inventory slot being looked at).

@@ -97,8 +97,8 @@ Performance target (decided by Block, 2026-12-21; now the Optimum tier): a card 
 | Water carriers | Buckets and other liquid storage in Stone Age forms (asked for by Block, 2026-12-17; see "Water carriers and liquids") | First draft on main | [water-carriers-and-liquids](docs/roadmap/water-carriers-and-liquids.md) |
 | M8 | Copper bridge | In progress | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
 | M9 | Copper smelting (split from M8 by Block, 2026-12-18; question 284) | First draft on main | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
-| Mills | Simple waterwheel mills and post windmills grinding grain (asked for by Block, 2026-12-21; to main only after his playtest of the current fixes) | First draft on a branch | [mills](docs/roadmap/mills.md) |
-| Mechanical power | Shafts, gears and rope belts from the mills to a stamp mill, threshing drum and rope walk (asked for by Block, 2026-12-21) | First draft on a branch | [mechanical-power](docs/roadmap/mechanical-power.md) |
+| Mills | Simple waterwheel mills and post windmills grinding grain (asked for by Block, 2026-12-21) | First draft on main | [mills](docs/roadmap/mills.md) |
+| Mechanical power | Shafts, gears and rope belts from the mills to a stamp mill, threshing drum and rope walk (asked for by Block, 2026-12-21) | First draft on main | [mechanical-power](docs/roadmap/mechanical-power.md) |
 | Rope works | Rope ladders, rope bridges and hoist pulleys (Block, question 1560, 2026-12-21) | First drafts on main, every question (1740 to 1747) answered and built | [rope-works](docs/roadmap/rope-works.md) |
 | Later | Bronze, iron, kinetics, industry | Not started | [later-ages](docs/roadmap/later-ages.md) |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Ongoing: every current item textured | [art-and-textures](docs/roadmap/art-and-textures.md) |
@@ -166,8 +166,10 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Easing the early game: hunger, first fire, dry first day, first-night hints (Block's playtest, 2026-12-19)](docs/roadmap/m6-early-game-easing.md)
 - [Start screen and main menu (asked for by Block, 2026-12-19)](docs/roadmap/m6-start-menu.md)
 - [Camps as respawn points (asked for by Block, 2026-12-20)](docs/roadmap/m6-camp-respawn.md)
+- [Trail markers: cairns, marker sticks, blazes, night torches and the minimap home arrow (asked for by Block, 2026-12-22)](docs/roadmap/trail-markers.md)
 - [M8: Copper bridge](docs/roadmap/m8-copper-bridge.md)
 - [Later ages](docs/roadmap/later-ages.md)
+- [Settlements, NPC people and trade (planning; Block, question 2216, 2026-12-22; first step after M8, question 2268)](docs/roadmap/settlements-and-trade.md)
 - [Co-op (moved to the end of the plan; decided by Block)](docs/roadmap/coop-full.md)
 
 ### Not yet in a milestone

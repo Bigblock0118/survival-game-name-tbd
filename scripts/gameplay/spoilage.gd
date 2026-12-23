@@ -112,6 +112,8 @@ static func advance(st: Dictionary, hours: float, mult: float) -> bool:
 ## Completely spoiled: the stack becomes rotten food (decided by Block), or
 ## the item's own spoil.rots_into (a hide rots into a rotten hide).
 static func rot(st: Dictionary) -> void:
+	if Stews.tip_out(st):
+		return   # stew rotted in its bowl: tipped out, the empty bowl stays (question 2004)
 	st["item"] = str(def_of(st["item"]).get("rots_into", cfg()["rotten_item"]))
 	st["q"] = Quality.NONE
 	st["state"] = {}
@@ -264,8 +266,9 @@ static func step_entries(a: GameAuthority, entries: Array, pos: Vector3, hours: 
 			continue
 		var st := {"item": en["item"], "spoil": float(en.get("spoil", 0.0))}
 		var rotted := false
+		var hot := Stews.keep_mult(own_fire, en)   # stew kept hot under a lid keeps longer (question 2003)
 		for i in slices:
-			if advance(st, dt, temp_mult(Survival.air_c(now_h - hours + (i + 0.5) * dt, lat) + warm)):
+			if advance(st, dt, hot if hot >= 0.0 else temp_mult(Survival.air_c(now_h - hours + (i + 0.5) * dt, lat) + warm)):
 				rotted = true
 				break
 		if rotted:

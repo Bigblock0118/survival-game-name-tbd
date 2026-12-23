@@ -38,7 +38,8 @@ static func rmb_mound(c: HintCtx, t: Dictionary, st: Dictionary, item: String, n
 static func rmb_pile(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if c.entity_type(t) == "woodpile":
 		if Woodpiles.stackable(item):
-			return ["RMB", "Stack the %s on the woodpile to dry" % name, true]
+			var more := " (Shift: as much of the stack as fits)" if int(st.get("count", 1)) > 1 else ""   # question 2316
+			return ["RMB", "Stack the %s on the woodpile to dry%s" % [name, more], true]
 		return ["RMB", "Only wood goes on a woodpile", false]
 	return null
 

@@ -611,6 +611,8 @@ func draw_top(ci: CanvasItem, sz: Vector2) -> void:
 			ci.draw_line(pp - d, pp + d, OCHRE, maxf(2.0, ps))
 	var r := MapSurface.inner(sz)
 	var cs := r.size.x / int(view["n"])
+	if view.has("home"):
+		_draw_home(ci, sz, ps, ink, halo, font)
 	for ar in view.get("arrows", []):
 		var p := to_local_pt(sz, float(ar["x"]), float(ar["z"]))
 		var yaw := float(ar["yaw"])
@@ -627,6 +629,61 @@ func draw_top(ci: CanvasItem, sz: Vector2) -> void:
 		ci.draw_line(p + fwd * ln * 0.5, p - fwd * ln * 0.15, c.lightened(0.3), 1.5)
 		pts.append(pts[0])
 		ci.draw_polyline(pts, ink, 1.6, true)
+
+
+## Your camp on a live map (Block, question 2114): its sign where it is on
+## the page, or an arrow at the page's edge pointing toward it, with how far.
+func _draw_home(ci: CanvasItem, sz: Vector2, ps: float, ink: Color, halo: Color, font: Font) -> void:
+	var h: Dictionary = view["home"]
+	var r := MapSurface.inner(sz)
+	var camp := to_local_pt(sz, float(h["x"]), float(h["z"]))
+	if r.has_point(camp):
+		for s in view.get("signs", []):
+			if str(s.get("auto", "")) == "camp" or (str(s["icon"]) == "camp" and Vector2(float(s["x"]) - float(h["x"]), float(s["z"]) - float(h["z"])).length() < 4.0):
+				return   # the map's own "My camp" sign shows it already
+		MapSigns.draw(ci, "camp", camp, ps, ink, OCHRE, Color(halo, 0.9))
+		return
+	var from := r.get_center()
+	for ar in view.get("arrows", []):
+		if bool(ar["now"]):
+			from = to_local_pt(sz, float(ar["x"]), float(ar["z"]))
+	var inset := r.grow(-maxf(16.0, ps * 10.0))
+	var at := home_edge(inset, from, camp)
+	var dir := (camp - at).normalized()
+	var sd := Vector2(-dir.y, dir.x)
+	var ln := maxf(16.0, ps * 9.0)
+	ci.draw_circle(at, ln * 0.62, Color(halo, 0.9))
+	var pts := PackedVector2Array([at + dir * ln * 0.9, at - dir * ln * 0.4 + sd * ln * 0.48, at - dir * ln * 0.1, at - dir * ln * 0.4 - sd * ln * 0.48])
+	ci.draw_colored_polygon(pts, OCHRE)
+	pts.append(pts[0])
+	ci.draw_polyline(pts, ink, 1.6, true)
+	var fs := clampi(roundi(ps * 6.0), 11, 15)
+	var txt := "Camp %s" % Units.length(float(h["d"]), 0)
+	var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var tp := at - dir * ln * 1.5 - Vector2(tw * 0.5, -fs * 0.35)
+	tp = Vector2(clampf(tp.x, r.position.x + 2.0, r.end.x - tw - 2.0), clampf(tp.y, r.position.y + fs, r.end.y - 2.0)).round()
+	ci.draw_string_outline(font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(halo, 0.95))
+	ci.draw_string(font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+
+
+## Where the line from `from` toward `to` leaves rect `r` (`from` is kept
+## inside it first).
+static func home_edge(r: Rect2, from: Vector2, to: Vector2) -> Vector2:
+	var s := from.clamp(r.position, r.end)
+	var d := to - s
+	if d.length() < 0.001:
+		return s
+	d = d.normalized()
+	var t := INF
+	if d.x > 0.0001:
+		t = minf(t, (r.end.x - s.x) / d.x)
+	elif d.x < -0.0001:
+		t = minf(t, (r.position.x - s.x) / d.x)
+	if d.y > 0.0001:
+		t = minf(t, (r.end.y - s.y) / d.y)
+	elif d.y < -0.0001:
+		t = minf(t, (r.position.y - s.y) / d.y)
+	return s + d * t
 
 
 func _gui_input(event: InputEvent) -> void:

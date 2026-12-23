@@ -3,7 +3,7 @@
 Part of "Current design" in `CLAUDE.md`. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
 - The start screen and main menu (asked for by Block, 2026-12-19; first draft): `scenes/start_menu.tscn` (`StartMenu`) is the game's first scene (`run/main_scene` in `project.godot`).
-  Its main page has Continue (the last world played that this build can load, named on the button), New game, Load game, Join a co-op game, Options and Quit.
+  Its main page has Continue (the last world played that this build can load, named on the button), New game, Load game, Join a co-op game, Options, Update (Kyle, 2026-12-22; `docs/design/updates.md`) and Quit.
   New game has a "One life only" switch (off to start with; `StartMenu.one_life_on`, asked for by Block, 2026-12-21, question 1062): a world made with it is a one-life world (`OneLife`, see `docs/design/survival.md`).
   New game asks for a world's name (the next free "World N" offered) and starts it, from a random seed (`SaveSlots.random_seed`; Block, question 750).
   Region (0, 0) keeps its fixed layout (outcrops, streams, the river) whatever the seed, so the spawn search still finds grass by the stream; checked on 6 random seeds.

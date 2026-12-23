@@ -607,7 +607,16 @@ static func view(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		var pos: Vector3 = p["pos"]
 		arrows.append({"x": pos.x, "z": pos.z, "yaw": float(p.get("yaw", 0.0)), "color": player_color(pid), "pid": pid, "age_h": 0.0, "now": true})
 	out["arrows"] = arrows
+	if live and camp_of(a, pid) is Dictionary:
+		var camp: Vector3 = (camp_of(a, pid) as Dictionary)["pos"]
+		var here: Vector3 = a.players[pid]["pos"]
+		out["home"] = {"x": camp.x, "z": camp.z, "d": Vector2(camp.x - here.x, camp.z - here.z).length()}   # the minimap points home (Block, question 2114)
 	return out
+
+
+## Player pid's camp (HomeCamp: {"bed", "pos"}), or null.
+static func camp_of(a: GameAuthority, pid: int) -> Variant:
+	return a.players.get(pid, {}).get("camp")
 
 
 ## The minimap: the live map in the map slot, or {} when there is none.

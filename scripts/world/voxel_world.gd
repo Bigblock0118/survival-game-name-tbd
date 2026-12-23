@@ -1495,6 +1495,12 @@ func _mark_edit(c: ChunkData, bx: int, by: int, bz: int) -> void:
 	if ly == 15: _dirty_neighbor(c.coord + Vector3i(0, 1, 0))
 	if lz == 0: _dirty_neighbor(c.coord + Vector3i(0, 0, -1))
 	if lz == 15: _dirty_neighbor(c.coord + Vector3i(0, 0, 1))
+	# A column at the chunk's corner is a diagonal neighbour of the chunk
+	# across that corner (path edges and corner joints read it).
+	if (lx == 0 or lx == 15) and (lz == 0 or lz == 15):
+		var dc := c.coord + Vector3i(1 if lx == 15 else -1, 0, 1 if lz == 15 else -1)
+		if chunks.has(dc):
+			_dirty_neighbor(dc)
 
 
 ## Redraw the chunks holding the blocks one up and one to the side of b, where
@@ -1626,6 +1632,37 @@ func surface_row(cc: Vector2i, lz: int) -> PackedInt32Array:
 	return out
 
 
+## The column of blocks each diagonal chunk (ChunkMesher.DIAG_XZ) has at the
+## vertical edge it shares with chunk cc, as block states, with the cells
+## (states) of a subdivided one by its y: [states, {ly: cells}], or null. A
+## top at a chunk's corner sees its diagonal neighbour through it (path edges
+## and corner joints, question 2060). A chunk not filled yet isn't filled here
+## (that would hold the frame) and reads as air, as before.
+func _diagonal_edges(cc: Vector3i) -> Array:
+	var out := []
+	for dg in ChunkMesher.DIAG_XZ:
+		var n = chunks.get(cc + Vector3i(dg.x, 0, dg.y))
+		if n == null or (n as ChunkData).pending:
+			out.append(null)
+			continue
+		var nc: ChunkData = n
+		var base := (0 if dg.x > 0 else 15) + (0 if dg.y > 0 else 15) * 16
+		var st := PackedInt32Array()
+		st.resize(16)
+		var cells := {}
+		for ly in 16:
+			var bi := base + ly * 256
+			var s: int = nc.state(nc.blocks[bi])
+			st[ly] = s
+			if s == VoxelDefs.SUBDIV and nc.micro.has(bi):
+				var cs := PackedInt32Array()
+				for raw in (nc.micro[bi] as PackedByteArray):
+					cs.append(nc.state(raw))
+				cells[ly] = cs
+		out.append([st, cells])
+	return out
+
+
 ## Snapshot used by the mesher thread. Block arrays are shared, not copied
 ## (GDScript packed arrays are references): an edit during meshing bumps the
 ## chunk version and the stale result is dropped. Palettes are copied, since
@@ -1654,6 +1691,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["nblocks"] = nb
 	snap["nmicro"] = nm
 	snap["npalette"] = np
+	snap["nedge"] = _diagonal_edges(cc)
 	var t := BlockRegistry.tables()
 	snap["solid"] = t["solid"]
 	snap["colors"] = t["colors"]

@@ -10,6 +10,9 @@ extends RefCounted
 ##   tinder    {"material", "condition"} of the unlit tinder, or {}
 ##   lay       unlit pieces put on it: [{"item", "material", "condition"}]
 ##   burn_h    game hours of wood left burning (kindling and fuel that caught)
+##   burn_kg   kg of that wood left (shown in the target box; question 2302)
+##   banked    embers raked over with ash (question 2301): they last bank.hours
+##   low_told  the "burning low" warning has been given for this load
 ##   heat_v    mean heat value of that burning wood (heat_value trait)
 ##   stage_h   game hours spent in the current stage
 ##   drill     drill strokes done toward an ember
@@ -240,6 +243,8 @@ static func can_ignite(tool_id: String) -> bool:
 ## Hold LMB on a laid fire with a drill: one stroke.
 static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
 	if can_clear(tool_id):
+		if str(e["stage"]) == "embers":
+			return bank(a, pid, id, e, tool_id, q)   # question 2301
 		return clear_ash(a, pid, id, e, tool_id, q)
 	if HotStones.can_tong(tool_id):
 		return HotStones.tongs_fire(a, pid, id, e, tool_id, q)
@@ -337,7 +342,9 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 
 
 ## Right-click the held item onto a fire: tinder, kindling, fuel or food.
-static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+## `whole` (Shift held): wood goes on as the whole stack in hand instead of
+## one piece (Block, question 2303).
+static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String, whole := false) -> Dictionary:
 	var inv := a.inventory(pid)
 	var st = Inventory.get_slot(inv, addr)
 	if st == null:
@@ -421,35 +428,58 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var pc := {"item": item, "material": part["material"], "condition": part["condition"]}
 	if kind == "fuel" and e["stage"] == "tinder":
 		return a._fail(pid, "%s would smother the tinder: get kindling going first." % ItemDefs.item_name(item))
-	# Charcoal goes on by the handful (question 287); wood one piece at a time.
-	var n := 1
-	if not fuel_part(item).is_empty():
-		n = clampi(mini(int(c.get("charcoal_handful", 1)), int(st["count"])), 1, int(c["max_pieces"]) - (e["lay"] as Array).size())
-	Inventory.remove(inv, addr, n)
-	a.inventory_changed.emit(pid)
-	for i in n:
-		(e["lay"] as Array).append(pc.duplicate())
 	var was: String = e["stage"]
-	var ev := _catch(e)
+	var ev := {}
+	var n := 0              # pieces put on
+	var caught_h := 0.0     # burning time the pieces that caught added
+	var waiting := false    # the last piece is lying on it, not yet caught
+	# One piece (charcoal by the handful, question 287) per right-click; with
+	# Shift, the whole stack in hand (Block, question 2303), up to what the
+	# fire holds unlit.
+	while true:
+		var take := 1
+		if not fuel_part(item).is_empty():
+			take = clampi(mini(int(c.get("charcoal_handful", 1)), int(st["count"])), 1, int(c["max_pieces"]) - (e["lay"] as Array).size())
+		Inventory.remove(inv, addr, take)
+		for i in take:
+			(e["lay"] as Array).append(pc.duplicate())
+		var h0 := float(e["burn_h"])
+		ev.merge(_catch(e), true)
+		caught_h += float(e["burn_h"]) - h0
+		n += take
+		waiting = pc in (e["lay"] as Array)
+		if not whole:
+			break
+		st = Inventory.get_slot(inv, addr)
+		if st == null or str(st["item"]) != item or (e["lay"] as Array).size() >= int(c["max_pieces"]) or choked(e):
+			break
+		Bundles.worst_to_front(st)
+		part = _part(st)
+		if part.is_empty():
+			part = fuel_part(item)
+		pc = {"item": item, "material": part["material"], "condition": part["condition"]}
+	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
 	var nm := ItemDefs.item_name(item).to_lower()
+	if n > 1:
+		nm = "%s (x%d)" % [nm, n]
 	var text := ""
 	if choked(e) and (was in BURNING or was == "embers"):
 		text = "The %s won't catch: the fire is choked with ash. Let it go out and clear the ash with a wooden spade." % nm
 	elif ev.has("relit"):
 		text = "The %s catches on the embers: the fire comes back." % nm
 	elif was in BURNING or was == "embers":
-		if pc in (e["lay"] as Array):
+		if waiting:
 			if not piece_dry(pc):
 				text = "The %s is %s: it will hiss and smoke, and catch once the kindling has burned about %d minutes." % [nm, GameData.condition("wood", pc["condition"]).get("name", "damp").to_lower(), roundi(damp_catch_minutes(e))]
 			else:
 				text = "The %s will catch once the kindling has burned a few minutes." % nm
 		else:
-			text = "The %s catches (%s more burning time)." % [nm, game_time(piece_hours(pc) * n)]
+			text = "The %s catches (%s more burning time)." % [nm, game_time(caught_h)]
 	else:
 		text = "Laid the %s on the fire%s." % [nm, "" if piece_dry(pc) or kind == "fuel" else " (it's green: it won't catch from tinder)"]
 	a.feedback.emit(pid, text)
-	return {"ok": true, "action": "feed", "id": id, "position": e["pos"]}
+	return {"ok": true, "action": "feed", "id": id, "position": e["pos"], "pieces": n}
 
 
 ## E on a fire: take cooked food off it, otherwise take back the last unlit
@@ -524,6 +554,10 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 static func _set_stage(e: Dictionary, s: String) -> void:
 	e["stage"] = s
 	e["stage_h"] = 0.0
+	e.erase("banked")   # any change of stage uncovers banked embers (question 2301)
+	e.erase("low_told")
+	if not s in BURNING:
+		e.erase("burn_kg")
 	if s in ["tinder", "embers", "out"]:
 		e.erase("kindle_eff")   # the kindling that gets fuel going is counted afresh
 		e.erase("kindle_n")
@@ -538,6 +572,9 @@ static func _burn(e: Dictionary, pc: Dictionary) -> void:
 	var coal := 1.0 if not fuel_part(str(pc["item"])).is_empty() else 0.0
 	e["coal"] = (float(e.get("coal", 0.0)) * float(e["burn_h"]) + coal * h) / maxf(total, 0.0001)
 	e["burn_h"] = total
+	e["burn_kg"] = float(e.get("burn_kg", 0.0)) + float(GameData.item(pc["item"]).get("weight", 0.0))
+	if total >= low_h():
+		e.erase("low_told")   # loaded again: warn again when this load runs low
 	if str(pc.get("material", "")) != "" and coal <= 0.0:
 		e["wood"] = pc["material"]   # what the fire smokes with (Smoking); charcoal hardly smokes
 
@@ -624,20 +661,26 @@ static func step(e: Dictionary, dt: float, fan := 1.0) -> Array:
 				_set_stage(e, "out")
 				out.append("The tinder burned out before anything caught. Lay dry kindling (sticks) on the tinder before you light it.")
 		"kindling", "fuel":
-			e["burn_h"] = float(e["burn_h"]) - dt * fan
+			var h0 := float(e["burn_h"])
+			e["burn_h"] = h0 - dt * fan
+			if h0 > 0.0:
+				e["burn_kg"] = maxf(0.0, float(e.get("burn_kg", 0.0)) * maxf(0.0, float(e["burn_h"])) / h0)
 			if float(e["burn_h"]) <= 0.0:
 				e["burn_h"] = 0.0
 				_set_stage(e, "embers")
-				out.append("The fire has burned down to embers. Put dry wood on it soon to keep it.")
+				out.append("The fire has burned down to embers. Put dry wood on it within %s to keep it, or bank it under its ash with a wooden spade." % game_time(embers_hours(e)))
+			elif float(e["burn_h"]) < low_h() and not bool(e.get("low_told", false)):
+				e["low_told"] = true   # Block, question 2302: a warning before it falls to embers
+				out.append("The fire is burning low (%s of wood left): put more wood on it." % game_time(float(e["burn_h"])))
 		"embers":
-			var eh := float(c["embers_hours"]) * BrickHearths.embers_mult(e)
+			var eh := embers_hours(e)
 			if float(e["stage_h"]) >= eh:
 				_set_stage(e, "out")
 				e["heat_v"] = 0.0
 				e.erase("coal")
 				out.append("The fire has gone out.")
 	out.append_array(Boiling.step(e, dt))
-	if e["stage"] in ["kindling", "fuel", "embers"]:
+	if e["stage"] in ["kindling", "fuel", "embers"] and not banked(e):
 		for ck in e["cook"]:
 			if bool(ck.get("cooked", false)):
 				out.append_array(_char_step(ck, dt))
@@ -689,11 +732,83 @@ static func warmth_at(e: Dictionary, pos: Vector3) -> float:
 	var fall := 1.0 if d <= full else 1.0 - (d - full) / (r - full)
 	var hv := float(e["heat_v"]) if e["stage"] != "tinder" else float(c["ref_heat_value"])
 	var hm := clampf(hv / float(c["ref_heat_value"]), float(c["heat_min"]), float(c["heat_max"]))
-	return float(c["peak_c"]) * float(sh[e["stage"]]) * hm * fall
+	var stage_k := float(c["bank"]["heat"]) if banked(e) else float(sh[e["stage"]])
+	return float(c["peak_c"]) * stage_k * hm * fall
 
 
+## Light radius in metres: by stage, lower while the wood is nearly gone
+## (question 2302) and a glimmer from banked embers (question 2301).
 static func light_m(e: Dictionary) -> float:
-	return float(cfg()["light_m"].get(e["stage"], 0.0))
+	var c := cfg()
+	if banked(e):
+		return float(c["bank"]["light_m"])
+	var m := float(c["light_m"].get(e["stage"], 0.0))
+	if fuel_band(e) == 0:
+		m *= float(c["fuel_look"]["low_light"])
+	return m
+
+
+# --- fuel left and banking (Block, questions 2301 and 2302) ----------------------
+
+## Game hours of wood left below which a fire burns low (fuel_look.low_h).
+static func low_h() -> float:
+	return float(cfg()["fuel_look"]["low_h"])
+
+
+## How loaded a burning fire is: 2 well loaded (at least full_h of wood
+## burning), 1 half burned, 0 nearly gone (under low_h); -1 when it isn't
+## burning kindling or fuel. The fire's look follows it (FireMeshes).
+static func fuel_band(e: Dictionary) -> int:
+	if not str(e.get("stage", "")) in ["kindling", "fuel"] or FireSpread.is_wild(e):
+		return -1
+	var h := float(e.get("burn_h", 0.0))
+	if h < low_h():
+		return 0
+	return 2 if h >= float(cfg()["fuel_look"]["full_h"]) else 1
+
+
+## Embers raked over with ash: they keep longer and give little heat or light.
+static func banked(e: Dictionary) -> bool:
+	return str(e.get("stage", "")) == "embers" and bool(e.get("banked", false))
+
+
+## Game hours these embers last in all (a hearth holds them longer; banked
+## ones bank.hours from when they were banked).
+static func embers_hours(e: Dictionary) -> float:
+	if banked(e):
+		return float(cfg()["bank"]["hours"])
+	return float(cfg()["embers_hours"]) * BrickHearths.embers_mult(e)
+
+
+## Why these embers can't be banked now, or "".
+static func bank_refusal(e: Dictionary) -> String:
+	if str(e.get("stage", "")) != "embers":
+		return "Only embers can be banked."
+	if banked(e):
+		return "It's already banked under its ash."
+	if ash_kg(e) < float(cfg()["bank"]["min_ash_kg"]):
+		return "There's not enough ash in the pit to cover the embers."
+	if not (e["cook"] as Array).is_empty() or Boiling.has_pot(e) or not FireHardening.list(e).is_empty():
+		return "Take what's on it off first (E)."
+	return ""
+
+
+## Hold LMB with a wooden spade on embers: rake the ash over them so they keep
+## for bank.hours with a little warmth (Block, question 2301). Dry wood put on
+## brings the fire back, as on any embers.
+static func bank(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
+	var why := bank_refusal(e)
+	if why != "":
+		return a._fail(pid, why)
+	if not a._rate_ok(pid, clear_seconds(tool_id, q)):
+		return {"ok": false, "reason": "rate"}
+	e["banked"] = true
+	e["stage_h"] = 0.0
+	a.entities.changed(id)
+	var res := {"ok": true, "action": "bank", "completed": true, "id": id, "position": e["pos"]}
+	a.feedback.emit(pid, "You rake the ash over the embers. Banked, they keep for about %s: put dry wood on to bring the fire back." % game_time(embers_hours(e)))
+	a._wear_held(pid, tool_id, -1, res)
+	return res
 
 
 # --- fires near a spot (the one place every system asks) ---------------------------
@@ -771,7 +886,8 @@ static func stage_name(e: Dictionary) -> String:
 
 
 ## Player-facing lines: stage, time left, heat, what is on it, tinder dryness.
-static func describe(e: Dictionary) -> PackedStringArray:
+## `fan`: how much faster the wind burns it now (fan_mult), for the time left.
+static func describe(e: Dictionary, fan := 1.0) -> PackedStringArray:
 	var out := PackedStringArray()
 	var c := cfg()
 	if FireSpread.is_wild(e):
@@ -782,10 +898,17 @@ static func describe(e: Dictionary) -> PackedStringArray:
 		"tinder":
 			line += " (%s left: add kindling)" % game_time(maxf(0.0, float(c["tinder_minutes"]) / 60.0 - float(e["stage_h"])))
 		"kindling", "fuel":
-			line += " (%s of wood left)" % game_time(float(e["burn_h"]))
+			# Block, question 2302: how much is left at a glance, the time at
+			# this wind, the weight burning and the wood still waiting.
+			var h := float(e["burn_h"]) / maxf(1.0, fan)
+			var band: String = ["nearly burned out", "half burned", "well loaded"][maxi(0, fuel_band(e))]
+			line += " (%s: %s of wood left%s)" % [band, game_time(h), ", the wind fans it" if fan > 1.05 else ""]
 		"embers":
-			line += " (dying in %s)" % game_time(maxf(0.0, float(c["embers_hours"]) - float(e["stage_h"])))
+			line = "Banked embers" if banked(e) else line
+			line += " (dying in %s)" % game_time(maxf(0.0, embers_hours(e) - float(e["stage_h"])))
 	out.append(line + ".")
+	if str(e["stage"]) in ["kindling", "fuel"] and float(e.get("burn_kg", 0.0)) > 0.0001:
+		out.append("Burning: %s of wood." % Units.mass(float(e["burn_kg"])))
 	var w := warmth_at(e, e["pos"])
 	if w > 0.05:
 		out.append("Heat: %s beside it, none past %s." % [Units.temp_diff(w, 0), Units.length(float(c["radius_m"]), 0)])
@@ -802,7 +925,12 @@ static func describe(e: Dictionary) -> PackedStringArray:
 		var parts := PackedStringArray()
 		for k in counts:
 			parts.append("%d %s" % [counts[k], k])
-		out.append("Not yet burning: %s." % ", ".join(parts))
+		var wait_kg := 0.0
+		var wait_h := 0.0
+		for pc in e["lay"]:
+			wait_kg += float(GameData.item(str(pc["item"])).get("weight", 0.0))
+			wait_h += piece_hours(pc)
+		out.append("Not yet burning: %s (%s, about %s more)." % [", ".join(parts), Units.mass(wait_kg), game_time(wait_h)])
 	var pl := Boiling.describe(e)
 	if pl != "":
 		out.append(pl)
@@ -891,6 +1019,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var cooked := cook_looks(e) + Boiling.boiled_count(e)
 		var lay_n := (e["lay"] as Array).size()
 		var had_pot := Boiling.has_pot(e)
+		var band := fuel_band(e)   # the look follows how much wood is left (question 2302)
 		var stones := [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]
 		var fan := fan_mult(a, e) if str(e["stage"]) in ["kindling", "fuel"] else 1.0
 		fan *= Smelting.burn_mult(a, e)   # bellows burn the fuel faster (M9)
@@ -913,7 +1042,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		texts.append_array(Smelting.step(a, e, dt))   # a crucible in the fire heats, smelts and melts (M9)   # fire-setting cracks the rock beside it (Q602)
 		if FireSpread.is_wild(e):
 			texts.clear()   # a patch of burning grass doesn't report like a campfire
-		if before != e["stage"] or cooked != cook_looks(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
+		if before != e["stage"] or band != fuel_band(e) or cooked != cook_looks(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
 				or had_pot != Boiling.has_pot(e) or fired_n != _fired_count(e) or stones != [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]:
 			a.entities.changed(int(e["id"]))
 		for t in texts:

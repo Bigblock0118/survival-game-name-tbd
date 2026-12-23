@@ -96,6 +96,8 @@ static func _hit(a: GameAuthority, pid: int, id: int, e: Dictionary, dmg: float,
 		res["killed"] = true
 		Journal.note(a, pid, "kill:" + str(e["species"]))
 		a.feedback.emit(pid, "You killed the %s. Butcher it with a sharp edge (left click)." % nm)
+		if not Husbandry.is_kept(e):
+			WildStocks.take(a, str(e["species"]), e["pos"], 1, Husbandry.is_young(e), pid)   # question 2210
 		if bool(e.get("kept", false)):
 			Ownership.tell_owner(a, e, pid, "killed your %s." % nm)
 	else:

@@ -106,6 +106,9 @@ static func _rig(t) -> void:
 		r = PlayerRig.step(st, Vector3(0, 0, i * 0.07), 1.0 / 20.0, false, false)
 	t.check(st["stance"] == "move" and absf(float(st["speed"]) - 1.4) < 0.3 and (r["pose"] as Dictionary).has("hip_l"),
 		"a player walking at 1.4 m/s is in the walk cycle (%.2f m/s)" % float(st["speed"]))
+	var walking_pose: Dictionary = r["pose"]
+	t.check((walking_pose["hips"] as Vector3).y * (walking_pose["torso"] as Vector3).y <= 0.0,
+		"walking twists the pelvis and torso in opposite directions")
 	var walk_hip: float = absf((r["pose"]["hip_l"] as Vector3).x)
 	st = PlayerRig.new_state()
 	var big := 0.0
@@ -117,12 +120,28 @@ static func _rig(t) -> void:
 	for i in 80:
 		r = PlayerRig.step(st, Vector3.ZERO, 1.0 / 20.0, true, false)
 	t.check(st["stance"] == "sit" and float((r["pose"]["hips_pos"] as Vector3).y) < -0.5, "standing still by a burning fire, a player sits down")
+	r = PlayerRig.step(st, Vector3.ZERO, 0.05, false, false)
+	var rising: Vector3 = r["pose"]["hips_pos"]
+	t.check(st["stance"] == "stand" and rising.y > -0.72 and rising.y < -0.5, "rising from the fire blends from sitting")
+	r = PlayerRig.step(st, Vector3.ZERO, 0.01, false, false, true)
+	var crouching: Vector3 = r["pose"]["hips_pos"]
+	t.check(absf(crouching.y - rising.y) < 0.02, "an interrupted stance blend starts from its currently displayed pose")
 	st = PlayerRig.new_state()
 	for i in 80:
 		r = PlayerRig.step(st, Vector3.ZERO, 1.0 / 20.0, false, false)
 	t.check(st["stance"] == "stand" and not (r["pose"] as Dictionary).has("hips_pos"), "standing still away from fire, a player stays standing and breathes")
 	r = PlayerRig.step(st, Vector3.ZERO, 1.0 / 20.0, false, true)
-	t.check(st["stance"] == "swim" and float(r["tilt"]) > 0.8, "in deep water a player swims, lying face-down")
+	t.check(st["stance"] == "swim" and float(r["tilt"]) > 0.0 and float(r["tilt"]) < 0.4, "entering deep water eases into the swim instead of snapping")
+	for i in 6:
+		r = PlayerRig.step(st, Vector3.ZERO, 1.0 / 20.0, false, true)
+	t.check(float(r["tilt"]) > 0.8, "in deep water a player completes the face-down swim transition")
+	r = PlayerRig.step(st, Vector3.ZERO, 1.0 / 20.0, false, false)
+	t.check(float(r["tilt"]) > 0.8, "leaving deep water also eases back toward standing")
+	for i in 6:
+		r = PlayerRig.step(st, Vector3.ZERO, 1.0 / 20.0, false, false)
+	t.check(is_zero_approx(float(r["tilt"])), "on dry land the swim tilt settles to zero")
+	r = PlayerRig.step(st, Vector3(20, 0, 0), 1.0 / 20.0, false, false)
+	t.check(st["stance"] == "stand" and is_zero_approx(float(st["speed"])), "a large network correction does not trigger a running animation")
 	st = PlayerRig.new_state()
 	st["worked_s"] = 0.0
 	r = PlayerRig.step(st, Vector3.ZERO, 1.0 / 20.0, false, false)
@@ -135,6 +154,13 @@ static func _rig(t) -> void:
 	t.check(rad_to_deg(knee.rotation.x - float((knee.get_meta("rest_rot") as Vector3).x)) > 80.0
 		and rad_to_deg(sh.quaternion.angle_to(Quaternion.from_euler(sh.get_meta("rest_rot")))) > 20.0,
 		"a crouched player knapping keeps the legs bent while the arm strikes")
+	# A running pose is still present at both action endpoints.
+	var running := {"shoulder_r": Vector3(-23, 0, 0), "hips_pos": Vector3(0.02, -0.03, 0)}
+	ActionMotions.pose(model, "", 0.0, running)
+	var running_arm := sh.quaternion
+	for endpoint in [0.0, 1.0]:
+		ActionMotions.pose(model, "chop", endpoint, running)
+		t.check(sh.quaternion.angle_to(running_arm) < 0.001, "the chop returns to its running stance at endpoint %.1f" % endpoint)
 	model.free()
 	# A co-op player who knaps at a workpiece crouches on the other screen.
 	var view := RemotePlayers.new()

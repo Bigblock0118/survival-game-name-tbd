@@ -307,6 +307,7 @@ static func stack_weight(st: Variant) -> float:
 		w += stack_weight(c)
 	for c in st.get("hangs", []):
 		w += stack_weight(c)
+	w += Stews.bowl_weight(st)   # a portion of stew carries its bowl (question 2004)
 	return w
 
 
@@ -620,7 +621,7 @@ static func label(st: Variant) -> String:
 	if st.has("lid"):
 		s += " (lidded)"
 	s += FirePots.tag(st)
-	s += Souring.tag(st) + Pickling.tag(st) + Salting.tag(st) + BrineJars.tag(st) + Dairy.tag(st)
+	s += Souring.tag(st) + Pickling.tag(st) + Salting.tag(st) + BrineJars.tag(st) + Dairy.tag(st) + Stews.tag(st)
 	return s
 
 

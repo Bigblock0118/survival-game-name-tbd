@@ -115,6 +115,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `WaterContainers`
 - `Weather`
 - `Weaving`
+- `WildStocks` (game and fish stocks by land square: kills, catches and live takes thin them, they grow back over game weeks; question 2210)
 - `Wind`
 - `Woodpiles`
 - `Workpieces`
