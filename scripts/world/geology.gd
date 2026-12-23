@@ -160,6 +160,8 @@ static func domes(world_seed: int) -> PackedFloat32Array:
 
 ## The granite dome of region (rx, rz): [x, z, radius], or empty.
 static func dome_of(rx: int, rz: int, world_seed: int) -> PackedFloat32Array:
+	if rx >= 0 and rz >= 0 and rx * REGION < Basins.FIRST and rz * REGION < Basins.FIRST:
+		return PackedFloat32Array()   # never in the first map (and the common case: no work)
 	var d := domes(world_seed)
 	for i in range(0, d.size(), 3):
 		if floori(d[i] / REGION) == rx and floori(d[i + 1] / REGION) == rz:

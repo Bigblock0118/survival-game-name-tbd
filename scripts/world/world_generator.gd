@@ -21,8 +21,9 @@ const VALLEY_HALF_WIDTH := 14.0
 const VOLCANO_RISE := 7.0   # metres a volcanic field's vent stands above the land round it
 ## The granite moor (Block's biome plan, 2026-12-23, question 2510): a granite
 ## dome's ground is a rolling upland this far above the land round it, under
-## heath on one block of thin soil, with tors, boulders and peat hollows.
+## heath on two blocks of thin soil, with tors, boulders and peat hollows.
 const MOOR_RISE := 10.0
+const MOOR_HILL := 8.0       # what is left of a hill's height (of 20 to 32 m) over the dome
 const MOOR_FULL := 0.4       # dome strength from which the upland is at its full height
 const MOOR_ROLL := 2.5       # how far the upland rolls up and down, metres
 const MOOR_EDGE := 0.07      # dome strength at which heath takes over from grass...
@@ -1317,23 +1318,29 @@ func _column_data(i: int) -> void:
 						soil = 0
 					elif vt > Geology.THIN_FROM:
 						soil = mini(soil, 1)
-			# Granite moor: a rolling upland over the dome, heath on one block
+			# Granite moor: a rolling upland over the dome, heath on two blocks
 			# of soil, tors and boulders of bare granite, peat in its hollows.
 			if not dome.is_empty():
 				var mt := Geology.moor_in(dome, x, z, dstrata)
 				if mt > 0.0:
 					var up := smoothstep(0.0, MOOR_FULL, mt)
+					# The dome wears the hills over it down to a broad swell: no
+					# ridges, and only part of a hill's height.
+					var hm2 := hill_mask(x, z, hillsn)
+					if hm2 > 0.0:
+						var rg := 1.0 - absf(ridgen.get_noise_2d(x, z)) * 2.0
+						fh -= up * hm2 * (20.0 + rg * 12.0 - MOOR_HILL)
 					fh += up * (MOOR_RISE + dstrata.get_noise_2d(x * 0.8 + 5200.0, z * 0.8) * MOOR_ROLL)
 					if mt + dstrata.get_noise_2d(x * 3.0 - 4100.0, z * 3.0) * MOOR_EDGE_BAND > MOOR_EDGE:
 						surface = heath
-						soil = 1
+						soil = 2
 						var wet := dstrata.get_noise_2d(x * 1.1 + 7300.0, z * 1.1)
 						if mt > MOOR_PEAT_FROM and wet > 0.42:
 							var dip := smoothstep(0.42, 0.62, wet)
 							fh -= dip * MOOR_PEAT_DIP
 							if dip > 0.35:
 								surface = peat
-								soil = 2
+								soil = 3
 						elif hash3(x, 93, z, sd) < MOOR_BOULDERS * up:
 							soil = 0
 							fh += 0.5 + floorf(hash3(x, 94, z, sd) * 2.5) * 0.5

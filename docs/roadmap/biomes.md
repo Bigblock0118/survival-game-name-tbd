@@ -179,9 +179,11 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 ## Granite moor: design draft (not built)
 
 A first sketch for Block to shape through questions 2510 to 2519; nothing here is decided beyond question 2500.
-Partly built: a first art draft is on branch `claude/project-thread-s7iess` (pull request 535, Kyle, 2026-12-23): voxel models and far sprites of the five plants in every season, heath and peat blocks with their textures (`tools/plants/plants_voxel.py`, `tools/ground/moor_textures.py`), previews in `docs/previews/moor/`.
-Kyle approved the look on 2026-12-23 ("looks right"), with rounder tor slabs and a darker heath ground to come; the previews wait for Block's view.
-Nothing is generated in the world yet; its next step is the granite dome in world generation.
+Partly built, first draft on branch `claude/project-thread-s7iess` (pull request 535, Kyle, 2026-12-23); its design is in `docs/design/granite-moor.md`.
+Built there: the granite dome in world generation (one or two a world, none in the first map), the rolling upland of heath on thin soil, tors and boulders, peat hollows, the five plants with models for every season, and the ragged edge (question 2508).
+Kyle approved the look from previews on 2026-12-23 ("looks right"); the previews in `docs/previews/moor/` wait for Block's view.
+Not built yet, in order: what the plants give, peat cutting, the peat stack and peat fuel, the field guide page; then stream tin by pan and sluice; then tin smelting on its own branch.
+Open questions from building it: 3030 to 3034 (`docs/questions/q3030-granite-moor-build.md`).
 
 - **The ground (decided by Block, question 2510 (a)):** a granite dome is a region feature like a volcanic field: `Geology` pushes granite up through the beds in a broad, ragged round area a few hundred metres across, and `WorldGenerator._column_data` raises the land over it into a rolling upland some 10 to 15 m above the land round it.
   Soil there is thin and sandy (one block, low nutrients, well drained), tors of bare granite blocks stand on the highest points, and boulders lie scattered on the slopes.
