@@ -24,7 +24,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Mostly walkable in half-metre steps, with cliffs only on some faces (recommended: climbing stays possible before rope ladders, and cliffs give places to use them).
       (b) Gentle slopes only, walkable everywhere.
       (c) Steep and craggy, often needing a way round.
-3104. **What rock are the mountains made of?**
-      Options:
-      (a) The geology already under them (folded strata, granite cores, faults), so ore and stone follow the same rules higher up (recommended).
+3104. **What rock are the mountains made of?** (answered by Block, 2026-12-23, on a card: (a))
+      (a) The geology already under them (folded strata, granite cores, faults), so ore and stone follow the same rules higher up (chosen).
       (b) Mostly granite, a new hard-rock mountain look.
