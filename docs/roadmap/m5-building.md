@@ -17,7 +17,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Wall pieces continuing their line is built as a first draft (pull request 474, `Shapes.line_from_neighbours`).
   A green or red outline of the piece where a right-click would put it, with the reason in the crosshair box before the click, is built as a first draft for wall pieces, doors, other placed shapes and roof coverings (pull request 474, `PlaceGhost`).
   A hewn beam with the pitch on automatic is laid level in one click to the next thing it can rest on; a pitch fixed by C makes it a two-click rafter (decided by Block, 2026-12-22, question 2107; pull request 482, `Beams.plan_level`).
-  Roof pieces placed straight onto walls go on at any pitch, C picking it (decided by Block, 2026-12-22, question 2106), with corners by themselves where two rows meet (question 2102, Block and Kyle; first draft on branch `claude/project-thread-lrl53y`) and Shift+C for the first corner at a hip's ridge end (question 2108, 3530); first draft on main (pull request 483; `Roofs.is_wall_top`, `Roofs.held`).
+  Roof pieces placed straight onto walls go on at any pitch, C picking it (decided by Block, 2026-12-22, question 2106), with corners by themselves where two rows meet (question 2102, Block and Kyle; first draft on branch `claude/project-thread-lrl53y`) and Shift+C for the first corner at a hip's ridge end (question 2108, 3540); first draft on main (pull request 483; `Roofs.is_wall_top`, `Roofs.held`).
   Full-block wall materials (log, wattle-and-daub and mud-brick blocks, and sun-dried mud bricks) are a first draft on main (pull request 484), built as their own branch after the placement aids (decided by Block, question 2105, 2026-12-23).
 
 ## Plan
