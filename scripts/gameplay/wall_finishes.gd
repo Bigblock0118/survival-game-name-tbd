@@ -70,28 +70,29 @@ static func apply(a: GameAuthority, pid: int, addr: String, item: String, target
 	a.inventory_changed.emit(pid)
 	Roofs._swap(a, at, ns)   # keeps the placed piece's item
 	var name := VoxelDefs.material_name(ns).to_lower()
-	a.feedback.emit(pid, "%s: %s now." % ["Daubed" if str(f["makes"]) == "daubed_wall" else "Packed", name])
+	a.feedback.emit(pid, "%s: %s now." % ["Whitewashed" if item == "limewash" else ("Daubed" if str(f["makes"]) == "daubed_wall" else "Packed"), name])
 	return {"ok": true, "action": "finish", "block": at, "position": Vector3(at) + Vector3(0.5, 0.5, 0.5), "made": str(f["makes"])}
 
 
-## Press moss or daub into the joints of the dry stone cell at mc.
+## Pack or limewash the cell at mc, consuming material only if the change succeeds.
 static func _pack_cell(a: GameAuthority, pid: int, addr: String, item: String, f: Dictionary, mc: Vector3i) -> Dictionary:
 	var world := a.world
 	var per := int(f.get("per_block", 1))
 	var st = Inventory.get_slot(a.inventory(pid), addr)
 	if st == null or int(st["count"]) < per:
-		return a._fail(pid, "One piece of dry stone takes %d × %s." % [per, ItemDefs.item_name(item).to_lower()])
+		return a._fail(pid, "One wall cell takes %d × %s." % [per, ItemDefs.item_name(item).to_lower()])
 	var center := GameAuthority.micro_center(mc)
 	if not a._in_reach(pid, center):
 		return a._fail(pid, "Too far away.")
 	var ns := BlockRegistry.state_of(str(f["makes"]))
 	if ns < 0:
 		return a._fail(pid, "")
+	if not world.set_micro(mc.x, mc.y, mc.z, ns):
+		return a._fail(pid, "That cell could not be finished; the material is still in your hand.")
 	Inventory.remove(a.inventory(pid), addr, per)
 	a.inventory_changed.emit(pid)
-	world.set_micro(mc.x, mc.y, mc.z, ns)
 	a.disturb(mc)
-	a.feedback.emit(pid, "Packed: %s now." % VoxelDefs.material_name(ns).to_lower())
+	a.feedback.emit(pid, "%s: %s now." % ["Whitewashed" if item == "limewash" else "Packed", VoxelDefs.material_name(ns).to_lower()])
 	return {"ok": true, "action": "finish", "cell": mc, "position": center, "made": str(f["makes"])}
 
 
@@ -101,7 +102,9 @@ static func hint(a: GameAuthority, item: String, target: Dictionary) -> Array:
 	if f.is_empty():
 		return []
 	var verb := "Daub the wattle"
-	if bool(f.get("cell", false)):
+	if item == "limewash":
+		verb = "Brush limewash onto the wall"
+	elif bool(f.get("cell", false)):
 		verb = "Pack the dry stone joints"
 	elif str(f["makes"]) != "daubed_wall":
 		verb = "Pack the gaps in the log wall"
