@@ -31,7 +31,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Eleven guide lines write metres, litres or kilometres as words, one writes "0.15 L" and one "about four horsepower", so the US setting doesn't apply to them (the `Units` rule in `CLAUDE.md`).
       Options: (a) **use the existing `{m:}` and `{cm:}` tags, and reword the litre and horsepower lines without a number** (recommended: no code change); (b) the same, but add `{l:}` and `{w:}` tags to `GuideBook` (a small change in `guide_book.gd`) to keep those numbers; (c) leave them.
 
-2706. **Fix text that is out of date?**
+2706. **Fix text that is out of date?** Answered (Block, 2026-12-23): (a), fix them all; applied in pull request 524 (the compost line was already fixed on main).
       Two lines still say "later in M4.1", the dried cattail root says "Later it can be ground into flour", rotten food "will go into compost later", "Starving to death sends you back to the start" (camps exist now), and pyrite and ochre lie at "the limestone hill" (there are many outcrops).
       Options: (a) **fix them all as the report lists** (recommended: they describe the game as it was); (b) leave them.
 

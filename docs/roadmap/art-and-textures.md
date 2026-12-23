@@ -296,3 +296,4 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   **Decided (Block, 2026-12-23, question 2701):** one name for one thing, with the bark container item renamed "Bark pot".
   **Decided (Block, 2026-12-23, question 2703):** the machine and building words (breastshot, helve, battens, "flush" and the rest) stay as they are.
   **Decided (Block, 2026-12-23, question 2704):** keys spelled out ("Hold left click", "Right click"), percentages instead of multipliers, pitch named low, even or steep.
+  **Decided (Block, 2026-12-23, question 2706):** guide lines that describe the game as it was ("later in M4.1", flour later, sent back to the start, the one limestone hill) are brought up to date.
