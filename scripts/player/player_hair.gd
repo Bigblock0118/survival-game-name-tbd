@@ -24,16 +24,18 @@ static func build(neck: Node3D, hair: Material, cord: Material, style: String, b
 		hb.append([Vector3(0, hy + 0.05, -head.z * 0.5), Vector3(head.x + 0.012, head.y * 0.5, 0.016)])
 		for sx: float in [-1.0, 1.0]:
 			hb.append([Vector3(sx * (head.x * 0.5 + 0.004), hy + 0.08, -0.04), Vector3(0.014, head.y * 0.35, 0.16)])
-		hb.append([Vector3(0, top - 0.012, hf - 0.008), Vector3(head.x + 0.012, 0.02, 0.022)])
+		hb.append([Vector3(0, top - 0.012, hf - 0.008), Vector3(head.x + 0.008, 0.02, 0.022)])
 	else:
-		hb.append([Vector3(0, top + 0.012, 0.0), Vector3(head.x + 0.02, 0.05, head.z + 0.02)])
-		hb.append([Vector3(0, hy + 0.01, -head.z * 0.5), Vector3(head.x + 0.02, head.y * 0.82, 0.04)])
-		hb.append([Vector3(0, top - 0.025, hf - 0.005), Vector3(head.x + 0.02, 0.035, 0.03)])
+		# Every face clear of the head's and each other's planes, or they
+		# flicker (the hair flicker fix, pull request 542).
+		hb.append([Vector3(0, top + 0.012, 0.005), Vector3(head.x + 0.02, 0.05, head.z + 0.02)])
+		hb.append([Vector3(0, hy + 0.013, -head.z * 0.5 + 0.002), Vector3(head.x + 0.016, head.y * 0.82, 0.04)])
+		hb.append([Vector3(0, top - 0.025, hf - 0.007), Vector3(head.x + 0.016, 0.035, 0.03)])
 		for sx: float in [-1.0, 1.0]:
 			hb.append([Vector3(sx * (head.x * 0.5 + 0.006), hy + 0.05, -0.05), Vector3(0.022, head.y * 0.6, 0.18)])
 			if style != "tied":
 				hb.append([Vector3(sx * (head.x * 0.5 + 0.006), hy + 0.035, 0.065), Vector3(0.022, 0.13, 0.04)])   # lock before the ear
-			hb.append([Vector3(sx * 0.1, top - 0.05, hf - 0.005), Vector3(0.06, 0.03, 0.03)])   # uneven fringe
+			hb.append([Vector3(sx * 0.1, top - 0.05, hf - 0.004), Vector3(0.06, 0.03, 0.03)])   # uneven fringe
 	PlayerModel.merged(neck, "hair", hb, hair)
 	if style == "long":
 		# Falls behind the neck to between the shoulder blades.
@@ -57,7 +59,7 @@ static func build(neck: Node3D, hair: Material, cord: Material, style: String, b
 		bb.append([Vector3(0, hy - 0.07, hf + 0.012), Vector3(0.13, 0.022, 0.02)])   # moustache
 		bb.append([Vector3(0, hy - 0.11, hf + 0.006), Vector3(head.x * 0.78, 0.065, 0.024)])   # chin
 		for sx: float in [-1.0, 1.0]:
-			bb.append([Vector3(sx * (head.x * 0.5 + 0.006), hy - 0.075, 0.05), Vector3(0.02, 0.13, 0.13)])   # along the jaw
+			bb.append([Vector3(sx * (head.x * 0.5 + 0.004), hy - 0.072, 0.05), Vector3(0.014, 0.13, 0.13)])   # along the jaw, clear of the side hair
 		if full:
 			bb.append([Vector3(0, hy - 0.17, hf - 0.004), Vector3(head.x * 0.82, 0.08, 0.05)])
 			bb.append([Vector3(0, hy - 0.22, hf - 0.03), Vector3(head.x * 0.62, 0.07, 0.07)])
