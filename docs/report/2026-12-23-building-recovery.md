@@ -1,6 +1,6 @@
 # M6: building material recovery when a world write fails (2026-12-23)
 
-First draft on branch `codex/building-recovery` (pull request PENDING), asked for by Block.
+First draft on branch `codex/building-recovery` (pull request 619), asked for by Block.
 A chunk can refuse a new block state when its palette is full even after compaction; several building actions used materials regardless of the result.
 Single cell and intact block placement and wall finishes now check the world change before removing their stock.
 Multi-block shapes and beam runs check that all requested states fit in their chunks before taking any materials, including live micro-cell states.
