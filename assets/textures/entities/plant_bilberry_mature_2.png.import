@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b178k38s60532"
+path="res://.godot/imported/plant_bilberry_mature_2.png-c71f1fc446292c33d73d96e1530e35b7.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_bilberry_mature_2.png"
+dest_files=["res://.godot/imported/plant_bilberry_mature_2.png-c71f1fc446292c33d73d96e1530e35b7.image"]
+
+[params]
+

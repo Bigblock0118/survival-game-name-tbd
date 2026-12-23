@@ -69,6 +69,7 @@ Block's answer to question 1740 (2026-12-21): a hoist with a hook; a second pull
   More than it lifts stays down; hanging on more than it lifts is refused.
   Any load climbs a ladder, but a heavy one crawls (question 1741): hoisting is the quick way up.
 - Settings: `data/survival.json` "rope_works" "hoist", checked at startup by `Hoists.validate`.
+- Unhooking goods or dismantling the hoist returns what fits and drops the exact remainder at the player’s feet; mixed bundles preserve their species and condition tally.
 - Look: `HoistVoxels`: the pulley block on its strop, the rope's fall to the hook (two falls and a lower block for a tackle) and its free end to the ground, the hook, and a sack for goods or the slung log.
   The pulley, hook, load and a 1 m length of rope are shared meshes; hauling only moves the hook node and stretches the rope nodes (`restyle`), and a new load redraws it (`redraw`).
   The pulley block's icon and ground model come from `tools/items/rope_works_art.py`.

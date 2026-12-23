@@ -682,6 +682,10 @@ static func _habitat(gen: WorldGenerator, where: String, x: int, z: int) -> floa
 		"floodplain":
 			# The flood meadows (WorldGenerator.FLOOD_W), off the water's edge.
 			return 1.0 if dist >= 4.0 and WorldGenerator.on_floodplain(gen.world, x, z) else 0.0
+		"moor", "moor_wet":
+			# The granite moor (Block's biome plan): its heath, and the peat
+			# of its wet hollows (_plant_site checks the ground itself).
+			return 0.0 if Geology.dome_of(floori(x / float(Geology.REGION)), floori(z / float(Geology.REGION)), gen.seed).is_empty() else 1.0
 	return 0.0
 
 
@@ -694,7 +698,12 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 	if where == "stream_edge":
 		return _shallow_bed(gen, x, z)
 	var g := gen._ground(x, z)
-	if g == Vector3.INF or gen.gen_ground(x, gen._surface(x, z), z) != VoxelDefs.GRASS:
+	var on := VoxelDefs.GRASS
+	if where == "moor":
+		on = gen._heath
+	elif where == "moor_wet":
+		on = gen._peat
+	if g == Vector3.INF or gen.gen_ground(x, gen._surface(x, z), z) != on:
 		return Vector3.INF
 	if where == "forest" and _trees_around(gen, g, 4.0, false) == 0:
 		return Vector3.INF

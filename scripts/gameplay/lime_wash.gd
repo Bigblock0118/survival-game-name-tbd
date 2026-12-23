@@ -21,6 +21,29 @@ static func is_washed(s: int) -> bool:
 	return s > 0 and BlockRegistry.type_name(s).begins_with(PREFIX)
 
 
+## Share of the room-facing surface of a sealing block that is washed.
+## A full block or shape is all or nothing; a subdivided wall has four
+## visible half-metre squares. Count the first solid cell in each ray from
+## the room, so a washed back hidden by bare stone earns no clean-room bonus.
+static func face_share(world: VoxelWorld, b: Vector3i, d: Vector3i) -> float:
+	var m := world.get_block(b.x, b.y, b.z)
+	if m != VoxelDefs.SUBDIV:
+		return 1.0 if is_washed(m) else 0.0
+	var cells := world.get_cells(b.x, b.y, b.z)
+	var mask := 1 if d.x != 0 else (4 if d.y != 0 else 2)
+	var near := 0 if d.x + d.y + d.z > 0 else mask
+	var washed := 0
+	for i in 8:
+		if (i & mask) != near:
+			continue
+		var s := cells[i]
+		if not VoxelDefs.solid(s):
+			s = cells[i ^ mask]
+		if is_washed(s):
+			washed += 1
+	return float(washed) / 4.0
+
+
 ## 0 to 1: how clean a closed room is, from the share of its walls limewashed.
 static func clean_of(room: Dictionary) -> float:
 	if not bool(room.get("closed", false)):

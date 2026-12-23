@@ -26,7 +26,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2014. **Should the salt crust round a spring give a little salt by hand?**
       Options: (a) no, salt only comes from boiling brine (recommended for now: it keeps pottery as the step that unlocks salt); (b) scraping the crust with a flake or knife gives a small amount of dirty salt now and then, so a first taste of salting comes before pots.
       Claude's suggestion, not decided.
-
+      **Answered by Block (2026-12-23): (b), scraping the crust with a flake or knife gives a small amount of dirty salt now and then, so a first taste of salting comes before pots.** First draft on main (pull request 604).
 2015. **Should animals come to salt springs to lick the salt?**
       Deer, goats and sheep seek out salt licks, so springs could be good hunting spots.
       Options: (a) not now (recommended: it touches the animal AI, a branch of its own); (b) grazing animals drift toward a salt spring within a few hundred metres now and then.

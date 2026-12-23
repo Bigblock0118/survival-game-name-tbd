@@ -7,6 +7,18 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   - Farming: larger plots and faster clearing.
   - More controlled smelting, and the first forging.
   - **Wooden blowers:** hand-cranked, then belt-driven.
+  - **Started (asked for by Block, 2026-12-23: "Begin aging bronze to the world and associated recipes tools machines, and mechanics").**
+    Tin comes from Kyle's work: stream tin on the granite moor (pull request 535) and tin smelting in the shaft furnace (pull request 574; `docs/roadmap/biomes.md`); bronze builds on them and merges after them.
+    The plan, one system per pull request (questions 3460 to 3469):
+    1. **Alloying and bronze tools: first draft on main (pull request 599).** Tin melts into copper in the crucible, as whole tin ingots or as pieces cut from one, and the bath is bronze, best at one part tin to nine of copper (Block, questions 3460 and 3461); a large fireclay crucible takes a whole charge of nine copper ingots and one tin ingot (question 3460); every copper mould casts bronze, and the tools are the copper tools named and drawn in bronze, as the hafting plan has it (`docs/design/copper-working.md`).
+       A bronze pick breaks sound granite slowly (Block, question 3462), and the bronze numbers stay as they are until the playtest (Block, question 3463).
+       Block OK'd the bronze art for now (2026-12-23: "Those images will work for now we'll update them soon with discussion with Kyle"; `previews/bronze/bronze_icons_v1.png` and `axe_adze_v3.png` in the project files), so the bronze, flat axe and adze looks may change after Block and Kyle talk them over.
+       Next: step 2.
+    2. Metal hammers and the first forging, and bronze edges whetted with little loss (`docs/roadmap/tool-heads-materials-hafting.md`).
+    3. The bronze sickle and saw (specialised harvesting and finer cutting tools).
+    4. Socketed axes cast in two-piece moulds (bronze adds socketed hafting).
+    5. The hand-cranked wooden blower for furnaces.
+    Carts and wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.
 - **Iron (Stage 5):** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster.
   Too little air never reaches the heat; too much wastes charcoal.
   - Tools: iron and steel tools that hold an edge far longer; specialised tools for mining, forestry, farming and building.

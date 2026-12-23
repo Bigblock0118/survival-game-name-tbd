@@ -333,6 +333,8 @@ static func add_food(a: GameAuthority, pid: int, id: int, v: Dictionary, addr: S
 	var st = Inventory.get_slot(inv, addr)
 	if st == null or not Boiling.boils(st["item"]):
 		return a._fail(pid, "Only raw food that can be boiled goes in the tub.")
+	if Liquids.kind(v["stack"]) == "spoiled_broth":
+		return a._fail(pid, "The broth has gone off: empty the tub before adding food.")
 	if in_stream(v) and not leaches(st["item"]):
 		return a._fail(pid, "A tub in the stream is for leaching acorns. Set it on dry ground to boil food.")
 	var cap := maxi(1, floori(float(cfg()["portions_per_l"]) * WaterContainers.capacity(v["stack"]["item"]) + 0.0001))

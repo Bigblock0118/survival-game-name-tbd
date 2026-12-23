@@ -16,11 +16,12 @@
 	"damp_catch_mult": 2.0,
 
 	"_fuel_once_going_about": "Thick dry sticks as fuel (decided by Block, 2026-12-19, question 761): an item listed here is kindling on tinder, but once the fire is going (its kindling has burned catch_minutes, or it is already on fuel) a dry one put on it burns as fuel, so a fire fed only sticks reaches the fuel stage and full heat. Each still burns only as long as its weight gives.",
-	"fuel_once_going": ["stick"],
+	"fuel_once_going": ["stick", "gorse"],
 
 	"_tinder_about": "Tinder dryness 0-100 by material and condition. Mullein down (from mullein leaves; Block, 2026-12-19) is the driest tinder on day 1. Lighting always works; damp tinder just needs more drilling: the strokes needed are divided by dryness/100 (never more than max_drill_factor times as many).",
 	"tinder": {
 		"birch_bark": {"fresh": 75, "retted": 95, "rotten": 30},
+		"cotton_grass": {"fresh": 85, "retted": 95, "rotten": 30},
 		"pine": {"green": 0, "seasoned": 95, "deadwood": 90, "punky": 40},
 		"spruce": {"green": 0, "seasoned": 90, "deadwood": 85, "punky": 40},
 		"birch": {"green": 0, "seasoned": 90, "deadwood": 85, "punky": 40},
@@ -39,6 +40,9 @@
 		"stick": "kindling",
 		"kindling": "kindling",
 		"wood_scraps": "kindling",
+		"heather": "kindling",
+		"gorse": "kindling",
+		"peat_turf": "fuel",
 		"billet": "fuel",
 		"firewood": "fuel",
 		"charcoal": "fuel"
@@ -53,7 +57,7 @@
 	"kiln": {"_about": "The updraft kiln (asked for by Block, 2026-12-22; Kiln; first-draft numbers). Built brick by brick on a cold fire pit: bricks fired fireclay bricks (stages: firebox, floor, chamber, dome), then seal lumps of fireclay daubed into the joints. The pit is its firebox; the chamber above holds up to chamber_max pieces of greenware or limestone. Pots fired in it get level_add on the firing heat level (brick hearth's is not added again), crack_mult times the crack chance and need fire_hours of heat (embers count embers_mult) and cool_hours to cool. Limestone needs lime_level heat level or more (seasoned hardwood, charcoal, or spruce in the kiln) for lime_hours of heat to burn into quicklime (lime_per_rubble each); below it the lime doesn't burn. Fuel burns burn_mult as fast in the kiln (its draught).", "bricks": 12, "stages": [4, 6, 10, 12], "seal": 2, "seal_item": "fireclay", "brick_item": "fireclay_brick", "chamber_max": 10, "level_add": 0.35, "crack_mult": 0.35, "fire_hours": 3.0, "embers_mult": 0.5, "cool_hours": 3.0, "lime_item": "limestone_rubble", "lime_makes": "quicklime", "lime_per_rubble": 1, "lime_level": 1.0, "lime_hours": 6.0, "burn_mult": 1.25, "clear_m": 0.6, "clear_h": 1.6},
 	"pot_wear": {"_about": "Clay cooking pots crack after flame_life_h game hours over open flames (items.json; Block, question 633: the fireclay pot lasts longer). A hard-fired pot lasts hard_mult as long, a soft-fired one soft_mult. From warn_from of its life it says it will crack soon (FirePots; first-draft numbers).", "hard_mult": 1.25, "soft_mult": 0.6, "warn_from": 0.85},
 	"_kindling_about": "How well each kindling piece gets the fuel going: the kindling has to burn catch_minutes / efficiency (mean of the kindling that caught) before fuel catches. Missing = 1.",
-	"kindling_efficiency": {"stick": 0.5, "kindling": 1.0, "wood_scraps": 1.0},
+	"kindling_efficiency": {"stick": 0.5, "kindling": 1.0, "wood_scraps": 1.0, "heather": 0.8, "gorse": 0.8},
 	"hours_per_kg": 1.0,
 	"ref_burn_rate": 50.0,
 
@@ -128,7 +132,7 @@
 			"punky": {"yield": 0.5, "q": 0.6, "time": 0.9}
 		}
 	},
-	"woodpile_items": ["billet", "firewood", "kindling", "wood_scraps", "stick", "plank"],
+	"woodpile_items": ["billet", "firewood", "kindling", "wood_scraps", "stick", "plank", "heather", "gorse", "peat_turf"],
 
 	"_ash_about": "Fire pit and ash (decided by Block). A burned-out fire leaves its pit (cold ashes), so it's easy to relight. Every piece that burns leaves ash_per_kg kg of ash per kg of wood. At ash_max_kg the fire is choked: nothing new catches and it can't be lit until the ash is cleared. Swing a wooden spade (its tool 'ash' entry) at a cold pit: each swing takes up to ash_per_scoop kg, given as one wood ash (fertilizer later). A swing at a pit with no ash left fills it in (the pit is removed).",
 	"ash_per_kg": 0.05,

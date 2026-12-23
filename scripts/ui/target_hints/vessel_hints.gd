@@ -63,6 +63,8 @@ static func rmb_tub(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 				return ["RMB", dwhy, false]
 			return ["RMB", "Dip the %s in the %s to dye it" % [name, Liquids.name_of(ve["stack"])], true]
 		if Boiling.boils(item):
+			if Liquids.kind(ve["stack"]) == "spoiled_broth":
+				return ["RMB", "Broth gone off: empty it before adding food", false]
 			return ["RMB", "Put the %s in the tub to boil" % name, true]
 		return []
 	return null

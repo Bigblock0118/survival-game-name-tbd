@@ -81,8 +81,12 @@ static func stack_dry(st: Dictionary) -> bool:
 	return true
 
 
+## Peat (its own material category, wet or dry) counts by its own moisture.
 static func piece_dry(pc: Dictionary) -> bool:
-	return wood_dry(pc["condition"])
+	var cat := str(GameData.material(str(pc.get("material", ""))).get("category", "wood"))
+	if cat == "wood" or GameData.conditions_of(cat).is_empty():
+		return wood_dry(pc["condition"])
+	return moisture(cat, pc["condition"]) <= float(cfg()["max_moisture"])
 
 
 ## Tinder dryness 0-100 from fire.json.
@@ -995,7 +999,7 @@ static func felt_warmth(air_warmth: float) -> float:
 
 ## Keys a fire pit can hold and still have nothing to step (Fires.make_fire
 ## plus the ashes and charcoal left in it).
-const IDLE_KEYS := ["type", "pos", "stage", "tinder", "lay", "burn_h", "heat_v", "stage_h", "drill", "cook", "id", "ash", "char"]
+const IDLE_KEYS := ["type", "pos", "stage", "tinder", "lay", "burn_h", "heat_v", "stage_h", "drill", "cook", "id", "ash", "char", "band", "band_lit_h"]   # band: a band camp's pit (Settlements)
 
 
 ## A cold, empty fire pit (the generated camps' pits, burned-out fires with

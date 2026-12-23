@@ -261,15 +261,43 @@ static func copper_known(a: GameAuthority) -> bool:
 
 
 ## Bring band `rec` up to now (host): a new season since it was last looked
-## at brings that season's goods; what players brought it has been used or
-## traded on by then. True when it changed.
+## at brings that season's goods. Of what players brought it, food and fuel
+## have been used up and it keeps half of the rest (Block, question 3421).
+## True when it changed.
 static func catch_up(a: GameAuthority, rec: Dictionary) -> bool:
 	var sn := season_no(a.clock.hours)
 	if int(rec.get("season", -1)) == sn:
 		return false
+	var kept := kept_at_turn(rec)
 	rec["season"] = sn
 	rec["stores"] = season_goods(a.world.world_seed, str(rec["sid"]), sn, Calendar.season(a.clock.hours), copper_known(a))
+	var brought := {}
+	for st in kept:
+		_store_add(rec["stores"], st)
+		brought[str(st["item"])] = int(brought.get(str(st["item"]), 0)) + int(st["count"])
+	rec["brought"] = brought   # still the players' goods: half again at the next turn
 	return true
+
+
+## What band `rec` keeps of the goods players brought it when the season
+## turns: keep_share (rounded up) of each that isn't used_kinds, taken from
+## its stores up to the count players brought (`rec["brought"]` by item).
+static func kept_at_turn(rec: Dictionary) -> Array:
+	var c := cfg("camp")
+	var used: Array = c.get("used_kinds", ["food", "fuel"])
+	var share := float(c.get("keep_share", 0.5))
+	var left: Dictionary = (rec.get("brought", {}) as Dictionary).duplicate()
+	var out: Array = []
+	for st in rec.get("stores", []):
+		var item := str(st["item"])
+		var n := mini(int(left.get(item, 0)), int(st["count"]))
+		if n <= 0 or kind_of(item) in used:
+			continue
+		left[item] = int(left[item]) - n
+		var keep := ceili(n * share)
+		if keep > 0:
+			out.append(Inventory.piece_of(st, keep))
+	return out
 
 
 ## The goods a band holds at the start of season `sn` (from the seed).
@@ -382,8 +410,11 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 			return a._fail(pid, "You have no room to carry that.")
 	for g in give:
 		Inventory.remove(inv, str(g[0]), int(g[1]))
+	if not rec.has("brought"):
+		rec["brought"] = {}
 	for st in give_st:
 		_store_add(stores, st)
+		rec["brought"][str(st["item"])] = int(rec["brought"].get(str(st["item"]), 0)) + int(st["count"])
 	# Take from the highest index down, so the lower indices stay put.
 	var order: Array = take.duplicate()
 	order.sort_custom(func(x, y): return int(x[0]) > int(y[0]))
@@ -442,6 +473,8 @@ static func step(a: GameAuthority, delta: float) -> void:
 			for e in out[sid]:
 				a.entities.remove(int(e["id"]))
 			out.erase(sid)
+			if not s.is_empty():
+				put_out(a, s)   # they've gone in: their fire goes cold
 	var drawn := 0
 	for sid in out:
 		drawn += (out[sid] as Array).size()
@@ -457,6 +490,7 @@ static func step(a: GameAuthority, delta: float) -> void:
 		if rec.is_empty():
 			continue
 		catch_up(a, rec)
+		mend(a, s, rec)
 		out[sid] = _come_out(a, s, rec, int(pc.get("max_near", 6)) - drawn)
 		drawn += (out[sid] as Array).size()
 		_greet(a, rec, near)
@@ -464,6 +498,8 @@ static func step(a: GameAuthority, delta: float) -> void:
 		var s := SettlementSites.site(a.world, sid)
 		for e in out[sid]:
 			_walk_on(a, s, e)
+		if not (out[sid] as Array).is_empty():
+			keep_fire(a, s)
 	FrameTimes.add(FT_STEP, t0)
 
 
@@ -607,6 +643,128 @@ static func aabb_of(e: Dictionary) -> AABB:
 	if to.distance_to(p) > 0.05:
 		box = box.merge(AABB(to - half, size))
 	return box
+
+
+# --- the camp: its fire, theft and mending ---------------------------------------
+
+## Band camp s's fire pit (the generated fire entity marked with its band), or {}.
+static func band_fire(a: GameAuthority, s: Dictionary) -> Dictionary:
+	for e in a.entities.within_xz(s["pos"], 1.5, ["fire"]):
+		if str(e.get("type", "")) == "fire" and str(e.get("band", "")) == str(s["id"]):
+			return e
+	return {}
+
+
+## While its people are out the band keeps its fire burning, fed by them so
+## it uses no one's fuel (Block, question 3423): lit, topped up when it burns
+## low, lit again (at most every relight_h) after rain or water put it out.
+static func keep_fire(a: GameAuthority, s: Dictionary) -> void:
+	var e := band_fire(a, s)
+	if e.is_empty():
+		return
+	var c := cfg("camp")
+	var keep := float(c.get("keep_h", 3.0))
+	var h := a.clock.hours
+	if str(e["stage"]) in ["kindling", "fuel"]:
+		if float(e["burn_h"]) >= float(c.get("top_up_h", 1.0)):
+			return
+	elif h - float(e.get("band_lit_h", -INF)) < float(c.get("relight_h", 1.0)):
+		return
+	else:
+		e["stage"] = "fuel"
+		e["stage_h"] = 0.0
+		e["band_lit_h"] = h
+		var w: Dictionary = c.get("wood", {"material": "birch", "condition": "seasoned"})
+		e["heat_v"] = Quality.trait_value(str(w["material"]), str(w["condition"]), "heat_value")
+		e["wood"] = str(w["material"])
+	e["burn_h"] = keep
+	e.erase("low_told")
+	a.entities.changed(int(e["id"]))
+
+
+## The band has gone in: its fire is left cold, as an old camp's, and is lit
+## again as soon as they come out.
+static func put_out(a: GameAuthority, s: Dictionary) -> void:
+	var e := band_fire(a, s)
+	if e.is_empty() or str(e["stage"]) in ["out", "laid"]:
+		return
+	e["stage"] = "out"
+	e["stage_h"] = 0.0
+	e["burn_h"] = 0.0
+	e["heat_v"] = 0.0
+	for k in ["low_told", "banked", "band_lit_h", "wood", "burn_kg"]:
+		e.erase(k)   # cold and empty again, as world generation left it
+	a.entities.changed(int(e["id"]))
+
+
+## Player pid took down a piece at block b (Shapes.take_down; `res` its
+## result): when it was part of a band camp's lean-tos it is theft (Block,
+## question 3422), and their standing with that band falls by what it was
+## worth. Returns the band's record, or {} when it wasn't theirs.
+static func took_piece(a: GameAuthority, pid: int, b: Vector3i, res: Dictionary) -> Dictionary:
+	if a is ReplicaAuthority or a.world == null:
+		return {}
+	var s := SettlementSites.nearest(a.world, Vector3(b) + Vector3(0.5, 0, 0.5), 12.0)
+	if s.is_empty():
+		return {}
+	var at := [b, res.get("block", b)]
+	var theirs := false
+	for pb in SettlementSites.piece_blocks(s):
+		if pb in at:
+			theirs = true
+			break
+	if not theirs:
+		return {}
+	var rec := record(a, str(s["id"]))
+	if rec.is_empty():
+		return {}
+	var item := str(res.get("item", ""))
+	var n := maxi(1, int(res.get("count", 1)))
+	var worth := 0.0
+	if GameData.has_item(item):
+		worth = unit_worth(Quality.make_stack(item, 1)) * n
+	worth = maxf(worth, float(cfg("camp").get("theft_min_h", 1.0)))
+	_goodwill_change(a, rec, pid, -worth)
+	a.feedback.emit(pid, "That was part of %s's camp: they will hold it against you. %s" % [str(rec["name"]).trim_suffix("'s band"), standing_words(rec, pid)])
+	return rec
+
+
+## When a band's people come out they put their camp right (Block, question
+## 3422): every piece of their lean-tos that is missing, where nothing else
+## stands, is put back, at most mend_per_season times a season (so a camp
+## can't be farmed for thatch and posts). Only in chunk columns already made.
+## Returns how many pieces it put back.
+static func mend(a: GameAuthority, s: Dictionary, rec: Dictionary) -> int:
+	var sn := season_no(a.clock.hours)
+	var per := int(cfg("camp").get("mend_per_season", 1))
+	if int(rec.get("mend_season", -1)) == sn and int(rec.get("mends", 0)) >= per:
+		return 0
+	var w := a.world
+	var kinds: Dictionary = Camps.cfg().get("lean_to_pieces", {})
+	var n := 0
+	for lean in SettlementSites.lean_tos(s):
+		for piece in Camps.whole_blocks(lean):
+			var b: Vector3i = piece[0]
+			if not w.filled.has(Vector2i(b.x >> 4, b.z >> 4)) or not w.in_bounds_block(b.x, b.y, b.z):
+				continue
+			if w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR or int(piece[2]) < 0:
+				continue
+			w.set_block(b.x, b.y, b.z, int(piece[2]))
+			var d: Dictionary = kinds.get(str(piece[1]), {})
+			if not d.is_empty():
+				w.set_block_data(b, Shapes.DATA_KEY, Camps._loot(d), 0.0)
+			n += 1
+		var bed_b := Camps.bed_block(lean)
+		if w.filled.has(Vector2i(bed_b.x >> 4, bed_b.z >> 4)) and w.get_block(bed_b.x, bed_b.y, bed_b.z) == VoxelDefs.AIR:
+			var bed := str((kinds.get("bed", {}) as Dictionary).get("item", "leaf_litter"))
+			if not Shapes.stamp_generated(w, bed_b, bed, Vector3(lean["fwd"]), []).is_empty():
+				n += 1
+	if n > 0:
+		if int(rec.get("mend_season", -1)) != sn:
+			rec["mend_season"] = sn
+			rec["mends"] = 0
+		rec["mends"] = int(rec["mends"]) + 1
+	return n
 
 
 # --- save and co-op ------------------------------------------------------------

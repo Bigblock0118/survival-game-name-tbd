@@ -19,6 +19,7 @@ static func run(t, site: Vector3i) -> void:
 	_long_things(t, site, made)
 	_aim(t, site)
 	_looks(t, made)
+	_interaction_hints(t, site)
 	for id in made:
 		t.entities.remove(id)
 	t._clear_inv()
@@ -214,6 +215,43 @@ static func _aim(t, site: Vector3i) -> void:
 	t.check(r.get("ok", false) and is_equal_approx((e["pos"] as Vector3).y, b.y + 1.0), "set down on top of a raised block, it rests on it")
 	t.entities.remove(int(r.get("id", -1)))
 	t.world.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	t._clear_inv()
+
+
+## Live Q/RMB/E hints match authority actions; the old per-system golden
+## fixture remains independent of this presentation layer.
+static func _interaction_hints(t, site: Vector3i) -> void:
+	t._clear_inv()
+	var mc := site * 2 + Vector3i(1, 1, 1)
+	var at := Vector3(mc.x * 0.5 + 0.25, (mc.y + 1) * 0.5, mc.z * 0.5 + 0.25)
+	t._put_player(at + Vector3(0, 0, 1.2))
+	var target := {"kind": "voxel", "micro": mc, "material": t.world.get_micro(mc.x, mc.y, mc.z), "normal": Vector3i.UP, "position": at}
+	var c := HintCtx.new()
+	c.bind(t.authority, t.entities, t.world, t.clock, 1)
+	c.look(target, t.authority.players[1]["pos"], false)
+	t._hold("storage_basket")
+	var box := InteractionHints.with_context(c, TargetHints.info(c), Vector3.FORWARD)
+	t.check(str(box[2]).contains("not openable storage") and str(box[2]).contains("as storage"), "basket hints distinguish loose Q from place-as-storage RMB")
+	var r: Dictionary = t.authority.request_drop(1, Inventory.selected_addr(t.authority.inventory(1)), 1, at)
+	var id := int(r.get("id", -1))
+	t.check(r.get("ok", false) and t.entities.get_entity(id).get("type", "") == "item", "Q creates a loose basket, not storage")
+	var aimed := {"kind": "entity", "id": id, "ground_item": true, "position": at}
+	c.look(aimed, t.authority.players[1]["pos"], false)
+	box = InteractionHints.with_context(c, TargetHints.info(c), Vector3.FORWARD)
+	t.check(str(box[2]).contains("Pick up") and not str(box[2]).contains("Open it"), "E picks up the loose basket instead of opening it")
+	t.authority.request_interact(1, aimed)
+	t.entities.remove(id)
+	t._clear_inv()
+	t._hold("birch_bark")
+	c.look(target, t.authority.players[1]["pos"], false)
+	box = InteractionHints.with_context(c, TargetHints.info(c), Vector3.FORWARD)
+	t.check(str(box[2]).contains("not a workpiece"), "craftable bark shows that Q does not create a workpiece")
+	var st: Dictionary = c.held()
+	var spot := Workpieces.surface_at(t.authority, target)
+	var wp_id: int = t.entities.add(Crafting.make_workpiece(st, spot["pos"], spot["surface"]), true)
+	box = InteractionHints.with_context(c, ["Ground", "", [["RMB", "Lay the bark here to craft with it", true]]], Vector3.FORWARD)
+	t.check(box[2][0][2] == false and str(box[2][0][1]).contains("already a workpiece"), "live RMB reports the same crowded workpiece refusal as authority")
+	t.entities.remove(wp_id)
 	t._clear_inv()
 
 

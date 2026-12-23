@@ -1,7 +1,7 @@
 # Updraft kiln and lime
 
 Asked for by Block (2026-12-22), picked from the Vintage Story and TerraFirmaCraft comparison (ROADMAP M8 "Updraft kiln" and "Lime", question 331).
-Block's answers: questions 2030 to 2033; open questions 2034 to 2037 (`docs/questions/q2030-kiln-and-lime.md`).
+Block's answers: questions 2030 to 2037 (`docs/questions/q2030-kiln-and-lime.md`).
 Built from public knowledge of early kilns and lime burning only.
 
 ## The kiln (`Kiln`, `KilnModels`)
@@ -37,7 +37,11 @@ Built from public knowledge of early kilns and lime burning only.
 - Plaster seals, limewash cleans (Block, question 2032).
 - Lime plaster goes onto daubed wattle (2 a panel, `plastered_wall`) or a clay-packed log wall (1, `plastered_log_wall`); both keep a little more heat in.
 - Limewash goes onto those plastered walls (`limewashed_wall`, `limewashed_log_wall`) and onto a cell of brick wall (`limewashed_brick_wall`), one brushful each.
+  Block, question 2036: cob and all six clay-packed dry stone types also take one brushful per 0.5 m cell; they keep their original strength, insulation, support and material recovery.
+  The new named states reuse the existing approved limewash texture, with no new images or generation changes.
+  `WallFinishes` checks reach and material, then consumes the brushful only if the cell actually changes.
 - `Shelters.room_at` counts the share of a room's walls and roof that are limewashed (`washed`, by the block name beginning `limewashed_`).
+  For a wall made of mixed cells, `LimeWash.face_share` counts the four visible half-metre squares from the room side; a washed square hidden behind an unwashed one does not count.
   A closed room is clean from a quarter (`min_share`) and fully at 70% (`full_share`).
 - In a clean room, food in storage spoils up to 15% slower (`Storage` spoil step, `LimeWash.spoil_mult`) and raiders come 0.4 times as often (`Raiders.hour_chance`, `LimeWash.raid_mult`).
   The Surroundings panel names it.

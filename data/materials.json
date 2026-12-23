@@ -38,6 +38,10 @@
 			"traits": {"hardness": 35, "toughness": 48, "flexibility": 55, "workability": 75, "decay_resistance": 50, "heat_value": 60, "burn_rate": 70, "density": 520}},
 		"spruce": {"name": "Spruce", "category": "wood", "group": "softwood",
 			"traits": {"hardness": 32, "toughness": 42, "flexibility": 58, "workability": 78, "decay_resistance": 35, "heat_value": 55, "burn_rate": 75, "density": 450}},
+		"heather": {"name": "Heather", "category": "brush", "_about": "The moor's heather as fuel (first draft numbers): thin woody stems that flare up and are gone. Kindling only.",
+			"traits": {"hardness": 30, "toughness": 35, "flexibility": 60, "workability": 50, "decay_resistance": 40, "heat_value": 70, "burn_rate": 110, "density": 400}},
+		"gorse": {"name": "Gorse", "category": "brush", "_about": "Gorse as fuel (Block, question 2513: a hot, fast fuel; first draft numbers): hotter than any tree here and burnt out in half the time of birch.",
+			"traits": {"hardness": 45, "toughness": 40, "flexibility": 35, "workability": 40, "decay_resistance": 45, "heat_value": 100, "burn_rate": 100, "density": 600}},
 
 		"chert": {"name": "Chert", "category": "stone",
 			"traits": {"hardness": 88, "toughness": 35, "fracture": 90, "workability": 30, "edge_retention": 70, "density": 2600},
@@ -73,6 +77,11 @@
 			"traits": {"hardness": 30, "toughness": 30, "fracture": 30, "workability": 45, "density": 3200}},
 		"copper": {"name": "Copper", "category": "metal",
 			"traits": {"hardness": 30, "toughness": 85, "workability": 85, "edge_retention": 45, "density": 8900}},
+		"tin": {"name": "Tin", "category": "metal", "_about": "Smelted from tin stone in the shaft furnace and kept for bronze (Block, question 2516 (a)): too soft for an edge on its own.",
+			"traits": {"hardness": 10, "toughness": 50, "workability": 90, "edge_retention": 5, "density": 7300}},
+		"bronze": {"name": "Bronze", "category": "metal", "_about": "Tin bronze, copper with about a tenth of tin melted into it in the crucible (Smelting, metal.json smelting alloy; Block asked for the Bronze Age, 2026-12-23). Harder than copper and holds an edge longer, a little less tough (so an axe still wears slower: its wear counts both); it work-hardens under the hammer like copper (conditions). look: the colour tools cast in it are drawn in, recoloured from their copper models (StoneLooks).",
+			"traits": {"hardness": 50, "toughness": 70, "workability": 60, "edge_retention": 70, "density": 8800},
+			"look": {"color": [184, 146, 74], "ramp": [[118, 86, 40], [184, 146, 74], [236, 208, 140]]}},
 
 		"nettle": {"name": "Nettle fibre", "category": "fibre",
 			"traits": {"tensile": 72, "flexibility": 85, "decay_resistance": 40, "workability": 60}},
@@ -116,7 +125,9 @@
 		"sand": {"name": "Sand", "category": "bulk", "traits": {}},
 		"gravel": {"name": "Gravel", "category": "bulk", "traits": {}},
 		"clay": {"name": "Clay", "category": "bulk", "traits": {"workability": 70, "toughness": 50}},
-		"charcoal": {"name": "Charcoal", "category": "bulk", "traits": {"heat_value": 115, "burn_rate": 22, "density": 250}}
+		"charcoal": {"name": "Charcoal", "category": "bulk", "traits": {"heat_value": 115, "burn_rate": 22, "density": 250}},
+		"cotton_grass": {"name": "Cotton grass down", "category": "fibre", "_about": "The white down of cotton grass heads, rubbed into a tinder nest (first draft, question 3335). Tinder only.", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 20, "workability": 90}},
+		"peat": {"name": "Peat", "category": "peat", "_about": "Cut peat as fuel (Block, questions 2514 and 2517; first draft numbers): a slow, low heat, about two thirds of birch, each turf lasting a game hour.", "traits": {"heat_value": 50, "burn_rate": 30, "density": 400}}
 	},
 
 	"_conditions_about": "Condition multiplies traits. Metal conditions are copper's working state (cold-hammering, decided by Block: hammering hardens copper, over-hammering makes it brittle until it is annealed in a fire); ColdWork sets them from the hammer blows a piece took since it was last annealed (data/metal.json cold_work). 'moisture' is the typical moisture % shown to the player for wood.",
@@ -151,6 +162,15 @@
 		"bulk": {
 			"normal": {"name": "Normal", "mult": {}}
 		},
+		"brush": {
+			"green": {"name": "Green", "moisture": 60, "mult": {"heat_value": 0.5}},
+			"seasoned": {"name": "Dried", "moisture": 15, "mult": {}},
+			"deadwood": {"name": "Dead, dry", "moisture": 20, "mult": {}}
+		},
+		"peat": {
+			"wet": {"name": "Wet", "moisture": 85, "mult": {"heat_value": 0.3}},
+			"dry": {"name": "Dry", "moisture": 20, "mult": {}}
+		},
 		"metal": {
 			"native": {"name": "Native (soft)", "mult": {}},
 			"cast": {"name": "As cast (soft)", "mult": {"hardness": 0.95, "toughness": 0.9}},
@@ -163,7 +183,9 @@
 	"_curing_about": "Raw stock changes condition over game time (48 real minutes = 1 game day). where: any (in the inventory or lying out), ground (only while lying on the ground, e.g. retting needs dew) or woodpile (only while stacked in a woodpile: wood dries only there, decided by Block; carried wood and logs lying out don't season). An item's cure_speed (data/items.json, default 1) divides the hours: split firewood seasons faster than whole raw timber. Crafted items keep the quality they were made with.",
 	"curing": {
 		"wood": {"from": "green", "to": "seasoned", "hours": 48, "where": "woodpile", "verb": "Seasoning"},
-		"fibre": {"from": "fresh", "to": "retted", "hours": 24, "where": "ground", "verb": "Retting"}
+		"fibre": {"from": "fresh", "to": "retted", "hours": 24, "where": "ground", "verb": "Retting"},
+		"brush": {"from": "green", "to": "seasoned", "hours": 48, "where": "woodpile", "verb": "Drying"},
+		"peat": {"from": "wet", "to": "dry", "hours": 72, "where": "woodpile", "verb": "Drying"}
 	},
 
 	"_roles_about": "A part role scores a material 0-100 as the weighted sum of its traits (after condition). The weights of a role add up to 1.",
@@ -193,6 +215,8 @@
 		"weave": {"name": "Woven body", "category": "fibre", "weights": {"flexibility": 0.4, "tensile": 0.2, "decay_resistance": 0.4}},
 		"vessel_wall": {"name": "Vessel wall", "category": "wood", "weights": {"toughness": 0.5, "decay_resistance": 0.5}},
 		"fuel": {"name": "Fuel", "category": "wood", "weights": {"heat_value": 1.0}},
+		"turf": {"name": "Peat turf", "category": "peat", "weights": {"heat_value": 1.0}},
+		"brush_fuel": {"name": "Brushwood", "category": "brush", "weights": {"heat_value": 1.0}},
 		"friction": {"name": "Fire drill wood", "category": "wood", "weights": {"workability": 0.7, "toughness": 0.3}},
 		"hide": {"name": "Hide", "category": "hide", "weights": {"toughness": 0.4, "flexibility": 0.35, "decay_resistance": 0.25}},
 		"fur": {"name": "Fur", "category": "hide", "weights": {"warmth": 0.6, "flexibility": 0.25, "decay_resistance": 0.15}},
