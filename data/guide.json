@@ -536,6 +536,17 @@
 					]
 				},
 				{
+					"id": "wildwood",
+					"title": "The wildwood",
+					"text": [
+						"Far to the south, about {m:1300} past where you start, the birch and oak woods give way to an older, darker forest of [b]beech[/b] and [b]linden[/b]. The change comes over a few dozen paces, with the odd oak still among them. Pines and spruces keep to the hills, elms to the water.",
+						"[b]Beeches[/b] are tall, with a smooth grey trunk bare of branches well above your head. They turn copper late in autumn and hold their leaves longer than any other tree. [b]Lindens[/b] fork low, with shoots round the foot; they turn yellow early and are the first to stand bare.",
+						"[b]The floor[/b] is brown leaf litter, not grass: little grows in the shade of the closed crowns, and you can see a long way between the trunks. Dug, it comes up as loose dirt.",
+						"[b]Beech nuts[/b] lie under the beeches: press E to gather {item:beech_nuts}. They are good raw and keep for months.",
+						"[b]Linden inner bark[/b] makes the best cord of any bark. Peel a linden with a sharp flake for {item:linden_bast}, as you would an elm (see {entry:cordage|cordage})."
+					]
+				},
+				{
 					"id": "mountains",
 					"title": "Mountains",
 					"text": [
