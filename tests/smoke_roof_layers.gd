@@ -56,6 +56,26 @@ static func run(t, site: Vector3i) -> void:
 	var drops := Roofs.coverings_at(w, b)
 	t.check(drops.size() == cap, "a piece that falls drops its covering and every layer (%d stacks)" % drops.size())
 
+	# A 2-bundle layer with only one matching inventory space: one bundle
+	# returns to that stack, the other must appear on the ground.
+	var stored: Dictionary = Roofs.layers_at(w, b).back()
+	var inv := a.inventory(1)
+	for addr in Inventory.addresses(inv):
+		if Inventory.area_of(addr) in GroundSpots.PULL_AREAS:
+			Inventory._put(inv, addr, Quality.make_stack("bone", Inventory.stack_limit("bone")))
+	var nearly_full := stored.duplicate(true)
+	nearly_full["count"] = Inventory.stack_limit("thatch_bundle") - 1
+	inv["hotbar"][0] = nearly_full
+	t.tick(5000)
+	r = Roofs.take_down(a, 1, Vector3i(b.x * 2, b.y * 2 + 1, b.z * 2))
+	var overflow := a.entities.get_entity(int(r.get("item_entity", -1)))
+	t.check(r.get("ok", false) and Roofs.layers_at(w, b).size() == cap - 2 and int(inv["hotbar"][0]["count"]) == Inventory.stack_limit("thatch_bundle")
+		and overflow.get("item", "") == "thatch_bundle" and int(overflow.get("count", 0)) == 1,
+		"taking off a two-bundle roof layer with room for one drops the second without losing it")
+	if not overflow.is_empty():
+		a.entities.remove(int(overflow["id"]))
+	t._clear_inv()
+
 	# Question 106: grass thatch keeps less heat in than reed.
 	w.set_block_data(b, Roofs.LAYERS_KEY, null, a.clock.hours)
 	w.set_block_data(b, Shapes.DATA_KEY, reed, a.clock.hours)

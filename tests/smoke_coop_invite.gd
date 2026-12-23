@@ -17,6 +17,7 @@ static func run(t) -> void:
 	_lookup(t)
 	_maker(t)
 	_panel(t)
+	_build_id(t)
 
 
 static func _build(t) -> void:
@@ -25,7 +26,8 @@ static func _build(t) -> void:
 	var none := PackedStringArray()
 	var pub := CoopInvite.build(7777, "open", {"external": "203.0.113.5"}, lan, tail)
 	t.check(pub["kind"] == "internet" and pub["address"] == "203.0.113.5" and str(pub["text"]).contains("Address: 203.0.113.5\n")
-		and str(pub["text"]).contains("press Join") and str(pub["text"]).contains("save version %d" % SaveSystem.VERSION),
+		and str(pub["text"]).contains("press Join") and str(pub["text"]).contains("save version %d" % SaveSystem.VERSION)
+		and str(pub["text"]).contains("build %s" % CoopBuild.label()),
 		"invite: the router's public address first, without the default port (%s)" % str(pub["text"]).replace("\n", " | "))
 	var other := CoopInvite.build(7800, "open", {"external": "203.0.113.5"}, lan, none)
 	t.check(other["address"] == "203.0.113.5:7800", "invite: another port goes after the address (%s)" % other["address"])
@@ -143,3 +145,49 @@ static func _panel(t) -> void:
 	p.free()
 	net.authority.free()
 	net.free()
+
+
+## Question 3025: the build shown in the invite and checked by the host
+## before it sends its world (`CoopBuild`).
+static func _build_id(t) -> void:
+	var own := CoopBuild.info()
+	var p := str(own["data"])
+	t.check(p.length() == 8 and p.is_valid_hex_number() and CoopBuild.data_print() == p
+		and CoopBuild.data_print_of(CoopBuild.DATA_DIR) == p,
+		"build: the game data fingerprint is 8 hex characters and the same each time (%s)" % p)
+	var dir := "user://smoke_coop_build"
+	DirAccess.make_dir_recursive_absolute(dir)
+	_write(dir + "/a.json", "{\n  \"stick\": 1\n}\n")
+	_write(dir + "/b.json", "[1, 2]\n")
+	_write(dir + "/notes.txt", "not hashed")
+	var lf := CoopBuild.data_print_of(dir)
+	_write(dir + "/a.json", "{\r\n  \"stick\": 1\r\n}\r\n")
+	var crlf := CoopBuild.data_print_of(dir)
+	_write(dir + "/notes.txt", "changed, still not hashed")
+	var txt := CoopBuild.data_print_of(dir)
+	_write(dir + "/b.json", "[1, 2, 3]\n")
+	var changed := CoopBuild.data_print_of(dir)
+	t.check(lf == crlf and lf == txt and changed != lf,
+		"build: Windows line ends and other files don't change the fingerprint; a changed data file does (%s %s %s %s)" % [lf, crlf, txt, changed])
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir + "/" + f)
+	DirAccess.remove_absolute(dir)
+	var host := {"commit": "abc1234", "data": "1a2b3c4d"}
+	t.check(CoopBuild.refusal(NetSession.PROTOCOL, SaveSystem.VERSION, {"commit": "9f9f9f9", "data": "1a2b3c4d"}, host) == "",
+		"build: the same game data joins even from another commit (exact commits aren't required)")
+	var data_why := CoopBuild.refusal(NetSession.PROTOCOL, SaveSystem.VERSION, {"commit": "", "data": "deadbeef"}, host)
+	t.check(data_why.contains("game data is different") and data_why.contains("abc1234, game data 1a2b3c4d")
+		and data_why.contains("unknown commit, game data deadbeef"),
+		"build: different game data is refused, naming both builds (%s)" % data_why)
+	var old_why := CoopBuild.refusal(NetSession.PROTOCOL - 1, SaveSystem.VERSION, {}, host)
+	var save_why := CoopBuild.refusal(NetSession.PROTOCOL, SaveSystem.VERSION - 1, host, host)
+	t.check(old_why.contains("different version") and save_why.contains("save version %d, yours %d" % [SaveSystem.VERSION, SaveSystem.VERSION - 1])
+		and save_why.contains("abc1234"),
+		"build: an older protocol or another save version is refused with the host's build (%s)" % save_why)
+	t.check(CoopBuild.refusal(NetSession.PROTOCOL, SaveSystem.VERSION, own) == "", "build: this copy joins itself")
+
+
+static func _write(path: String, text: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()

@@ -223,7 +223,7 @@ static func tp_sample(motion: String, t: float) -> Dictionary:
 ## the motion's joints replace the stance's, the rest keep the stance, so a
 ## crouched player knaps with the legs still bent. Rest rotations are kept on
 ## each joint the first time it is touched.
-static func pose(model: Node3D, motion: String, t: float, base: Dictionary = {}) -> void:
+static func pose(model: Node3D, motion: String, t: float, base: Dictionary = {}, from_pose: Dictionary = {}, blend := 1.0) -> void:
 	var offs := base.duplicate()
 	if motion != "" and t > 0.0 and t < 1.0:
 		var m := tp_sample(motion, t)
@@ -250,9 +250,36 @@ static func pose(model: Node3D, motion: String, t: float, base: Dictionary = {})
 			n.quaternion = Quaternion.from_euler(rest_r) * (off as Quaternion)
 		else:
 			n.rotation = rest_r + (off as Vector3) * (PI / 180.0)
+		if blend < 1.0 and from_pose.has(j):
+			var from_q := Quaternion.from_euler(rest_r) * (from_pose[j] as Quaternion)
+			n.quaternion = from_q.slerp(n.quaternion, blend)
 		if j == "hips":
 			var rest_p: Vector3 = n.get_meta("rest_pos")
 			n.position = rest_p + (offs.get("hips_pos", Vector3.ZERO) as Vector3)
+			if blend < 1.0 and from_pose.has("hips_pos"):
+				n.position = (rest_p + (from_pose["hips_pos"] as Vector3)).lerp(n.position, blend)
+
+
+## Capture the displayed joint offsets (relative to rest, including hips)
+## so a new action or a rebuilt body can continue without a jump.
+static func capture_pose(model: Node3D) -> Dictionary:
+	var out := {}
+	if model == null:
+		return out
+	for j in JOINTS:
+		var n := _joint(model, j)
+		if n == null or not n.has_meta("rest_rot"):
+			continue
+		var rest_q := Quaternion.from_euler(n.get_meta("rest_rot"))
+		out[j] = rest_q.inverse() * n.quaternion
+		if j == "hips":
+			out["hips_pos"] = n.position - (n.get_meta("rest_pos") as Vector3)
+	return out
+
+
+## Short render-only transition; never changes action length or impact time.
+static func transition_weight(elapsed: float, length: float) -> float:
+	return smoothstep(0.0, maxf(0.001, minf(0.12, length * 0.2)), elapsed)
 
 
 static func _joint(model: Node3D, j: String) -> Node3D:

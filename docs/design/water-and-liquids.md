@@ -4,6 +4,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 
 - Water containers (M4): birch bark stitched with spruce-root lashing (roots are dug near spruces).
   Right-click water to fill one (1 l); right-click elsewhere to drink a sip from it (`WaterContainers`).
+  A leak spills the liquid and its proportional dissolved contents; a container that leaks empty clears the liquid and its age keys.
   Leaking depends on how a container is made (`leak_l_per_hour` per item): stitched bark leaks until sealed with spruce pitch, at any time (right-click with pitch, or an optional last crafting step; `Sealing`).
   Set a filled one on a fire's embers as a pot to boil raw food into its boiled version; open flame or boiling dry burns it (`Boiling`).
   Two or more different foods boiled together in a fired clay pot become a stew instead (`Stews`, see [One-pot stews](stews.md)); a clay pot on a fire shows its water, broth or stew in its neck (`PotContents`).
@@ -23,5 +24,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The hollowed log pail (10 l, adze work; Block, question 253) is a heavier, tighter bucket.
   `Hollowing` (Block, question 252): a felled log thick and short enough, right-clicked with an adze where it lies, or charred with a smouldering ember or lit torch and scraped out with a scraper, flake or knife, becomes a set-down `dugout_trough` vessel (150 l) lying along it; progress on the log (`hollow`, `char_h`, `char_left`), numbers on the item's `hollow` block.
   Broth and rendered fat (Block, question 254; `FoodLiquids`): food with `broth_kcal` boiled in a pot or tub (`FoodLiquids.on_boiled`, from the three boiling loops) turns its water into `broth`, sipped for its `broth_kcal`; tallow or animal fat right-clicked onto a burning fire melts into a carried container that doesn't leak as `rendered_fat` (not drinkable), which right-clicked onto a fat lamp fuels it.
+  Broth (Block, Q450) ages through the temperature-dependent `Dairy` keeping pass, in carried, dropped, placed and stored containers.
+  At 48 reference-temperature game hours it becomes non-drinkable `spoiled_broth`; reboiling before it goes off resets its age, and the age is shared by litres on a pour.
+  The rendered fat melting action refuses closed vessels or ones without enough room for a whole piece.
   A full tub right-clicked onto stream water is set in the shallows, where acorns (gathered under oaks) leach into acorn meal over 36 game hours; boiling leaches them in an hour.
   A stone mortar set on the ground grinds acorns (ground acorns leach faster) and dried cattail roots (flour) when pounded with a hammerstone (`Mortars`); flour and meal bake into flatbread or boil into porridge.

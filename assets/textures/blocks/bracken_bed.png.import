@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://byun4vn3yoihl"
+path="res://.godot/imported/bracken_bed.png-334cec758e7d17cce30056ec90df1dff.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/bracken_bed.png"
+dest_files=["res://.godot/imported/bracken_bed.png-334cec758e7d17cce30056ec90df1dff.image"]
+
+[params]
+
