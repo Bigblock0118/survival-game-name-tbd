@@ -4,8 +4,8 @@ Raised with Kyle's answer to question 1040 (asked for by Kyle, 2026-12-23; the p
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
-3010. **When do the bees move?** Options: (a) when a colony swarms in late spring the swarm takes a new hollow in another bee oak nearby, and that choice already reflects the winter ahead (closest to real swarming; recommended); (b) every colony moves once in late summer, a few weeks before the first snow; (c) colonies stay put and only build their entrance higher or lower in their own hollow.
-3011. **How far does the nest height range?** Block's answer to question 1040 keeps nests within reach from the ground.
+3010. **When do the bees move?** **Answered by Kyle, 2026-12-23: (a), the recommended option.** Options: (a) when a colony swarms in late spring the swarm takes a new hollow in another bee oak nearby, and that choice already reflects the winter ahead (closest to real swarming; recommended); (b) every colony moves once in late summer, a few weeks before the first snow; (c) colonies stay put and only build their entrance higher or lower in their own hollow.
+3011. **How far does the nest height range?** **Answered by Kyle, 2026-12-23: (a), the recommended option.** Block's answer to question 1040 keeps nests within reach from the ground.
      Options: (a) stay within reach, about 0.8 m for a light winter up to 2 m for a deep one, so it doesn't change Block's answer (recommended); (b) real heights, up to several metres for a deep winter, which needs Block's agreement since it changes his answer to 1040.
 3012. **How sure is the sign?** Options: (a) usually right: the height follows the real coming snowfall with some scatter, so one nest can mislead but several agree (recommended); (b) always right; (c) only a rough hint.
 3013. **Do kept hives show it too?** A kept hive can't move its height.
