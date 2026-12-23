@@ -26,6 +26,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3024. **Should the next fresh co-op playtest be a measured night-1 through night-3 progression run?**
       Recommended: two players, fresh seed, no F6 or developer coaching, recording time/actions/refusals and questions for fire, storage, a hafted tool, food/water and an enclosed hut; verify save/load and rejoin, then try 3–4 players over the internet.
       Keep the existing M6 finish criteria rather than inventing new numeric balance targets.
+      **Answered by Block (2026-12-23): (a), yes: a measured night-one to night-three co-op run.** Not run yet: two players, a fresh seed, no F6 or coaching.
 3025. **Should co-op expose a build identifier in addition to protocol and save versions?**
       Recommended: identify whether same-version but incompatible builds can currently connect, then display a build identifier in the invite and, if needed, reject incompatible builds before applying the snapshot.
       Do not require exact commits for compatible development builds without agreement.
