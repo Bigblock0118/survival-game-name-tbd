@@ -59,8 +59,10 @@ His order: connection and player ids, the request bridge, remote player models, 
     Next step: a real join over the internet through a router that allows UPnP; open questions 2430 and 2431.
   - Copy invite button (asked for by Block, 2026-12-23): first draft on main (pull request 522); next step a real paste to a friend.
     While hosting, the Co-op panel's Copy invite puts a short invite on the clipboard: the address and port to type, where to type it, and the save version both need (`CoopInvite`).
-    It uses the router's public address when UPnP opened the port, else this PC's Tailscale address, else its home network address with a note on swapping in the public IP; the game never asks an outside service for it.
-    Open questions 2600 and 2601.
+    It uses the router's public address when UPnP opened the port, else this PC's Tailscale address, else its home network address with a note on swapping in the public IP.
+  - Invite follow-ups (decided by Block, 2026-12-23, questions 2600 and 2601): first draft on main (pull request 523).
+    When the router gives no public address and there is no Tailscale address, the game looks the public IP up online (api.ipify.org) and invites with it (question 2600).
+    Hosting copies the invite once by itself when the router's answer is in, and a message says so (question 2601).
   - Other players' walk, run, swim and idle motions are built (`PlayerRig`); their off-hand item isn't drawn yet (only the light from a lit torch or lamp in it).
   - Animals on clients ease toward each update (the entity views already smooth them), with up to a tenth of a second of lag.
   - The whole 512 m world is sent as edits only, so a big save makes a big join snapshot; chunk streaming (world generation phase 2) changes this.
