@@ -20,14 +20,15 @@ static func _v(a, dflt: Vector3) -> Vector3:
 
 
 ## The look the hands are drawn in for inventory inv: worn fur mitts in their
-## fur (PlayerModel.fur_look by the mitts' material), else bare skin.
-static func look_of(inv: Dictionary) -> Array:
+## fur (PlayerModel.fur_look by the mitts' material), else bare skin (skin:
+## the player's own, PlayerLook.skin_look).
+static func look_of(inv: Dictionary, skin: Array = PlayerModel.SKIN) -> Array:
 	var worn: Array = inv.get("worn", [])
 	var i := Inventory.WORN_SLOTS.find("gloves")
 	if i >= 0 and i < worn.size() and worn[i] is Dictionary and str(worn[i].get("item", "")) == "fur_mitts":
 		var mats := Clothing.worn_materials(inv)
 		return PlayerModel.fur_look(str(mats.get("gloves", "")), PlayerModel.FUR_HARE)
-	return PlayerModel.SKIN
+	return skin
 
 
 ## Which hands show for item_id: "right" always; "left" for two-handed tools
