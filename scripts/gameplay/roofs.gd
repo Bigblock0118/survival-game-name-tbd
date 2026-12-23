@@ -35,10 +35,11 @@ extends RefCounted
 ## the empty block where the second goes. Corners come by themselves where two
 ## rows really meet (Block and Kyle, question 2102): a covering beside a row,
 ## with a row rising the other way already beside that spot, is a hip or
-## valley. A gable's overhang has only one row beside it, so it stays straight,
-## and so does the first piece at a hip's ridge end unless the target asks for
-## it (`roof_corner`: Shift+C toggles it while a covering is held, questions
-## 210 and 2108).
+## valley. A gable's overhang has only one row beside it, so it stays straight.
+## The first piece at a hip's ridge end has only one row beside it too, but
+## the hip's end slope runs down from it: the piece one slope step down along
+## the end slope (`slope_step`, so any pitch) is a row rising toward it, and
+## that is what a gable's overhang lacks (Block, 2026-12-23, question 3540).
 ##
 ## Thicker roofs (Block, question 105): one block still takes `per_block`
 ## coverings, and the same covering right-clicked onto the top of a covered
@@ -257,10 +258,10 @@ static func plan_lay(a: GameAuthority, pid: int, item: String, target: Dictionar
 			out["why"] = "That space isn't clear."
 			return out
 		ns = BlockRegistry.state_of(roof + "_roof", _geometry(s, "none"))
-		# A corner comes by itself where two rows really meet (question 2102);
-		# the first piece at a hip's ridge end, with only one row beside it,
-		# needs Shift+C so a gable's overhang stays straight.
-		var corner := pick_corner(world, at, s, bool(target.get("roof_corner", false)))
+		# A corner comes by itself where two rows really meet, or at a hip's
+		# ridge end where its end slope runs down from the piece (questions
+		# 2102 and 3540); a gable's overhang stays straight.
+		var corner := pick_corner(world, at, s)
 		if not corner.is_empty():
 			corner["frame"] = "none"
 			ns = BlockRegistry.state_of(roof + "_roof", corner)
@@ -599,10 +600,10 @@ static func is_corner(s: int) -> bool:
 ## block b beside straight roof piece s, or {} when no roof row of the other
 ## direction meets it there. Outer (a hip): the other row's piece is on the
 ## side s rises toward, rising toward s's side of b. Inner (a valley): it is
-## on the side s falls away from, rising away from s's side. With `ridge_end`
-## false only a corner whose two rows are both there is picked; true also
-## picks the first corner at a hip's ridge end.
-static func pick_corner(world: VoxelWorld, b: Vector3i, s: int, ridge_end: bool = false) -> Dictionary:
+## on the side s falls away from, rising away from s's side. The first corner
+## at a hip's ridge end is picked too, when the hip's end slope runs down from
+## it (`_hip_end_below`).
+static func pick_corner(world: VoxelWorld, b: Vector3i, s: int) -> Dictionary:
 	var f1 := BlockRegistry.property(s, "facing")
 	if not DIRS.has(f1):
 		return {}
@@ -619,14 +620,35 @@ static func pick_corner(world: VoxelWorld, b: Vector3i, s: int, ridge_end: bool 
 			var found := _slope_at(world, q_at, f2, s) or _corner_with(world, q_at, f2, s)
 			# The end of a hip's ridge: the two corners there meet each other,
 			# so the first one goes in where the opposite row runs on beside it.
-			if not found and ridge_end and kind == "outer" and world.in_bounds_block(q_at.x, q_at.y, q_at.z) \
+			if not found and kind == "outer" and world.in_bounds_block(q_at.x, q_at.y, q_at.z) \
 					and world.get_block(q_at.x, q_at.y, q_at.z) == VoxelDefs.AIR:
-				found = _slope_at(world, q_at + s_side, OPPOSITE[f1], s) and not _slope_at(world, b - s_side, f1, s)
+				found = _slope_at(world, q_at + s_side, OPPOSITE[f1], s) and not _slope_at(world, b - s_side, f1, s) \
+						and _hip_end_below(world, b, f2, s)
 			if found:
 				var facing: String = f1 if LEFT[f1] == f2 else f2
 				return {"facing": facing, "pitch": BlockRegistry.property(s, "pitch"),
 					"part": BlockRegistry.property(s, "part"), "corner": kind}
 	return {}
+
+
+## Does the hip's end slope run down from block b? The end slope rises toward
+## `facing` (the way s lies from b); its row one slope step down from b, at the
+## pitch of `like`, rises toward `facing` too. A gable's overhang has no such
+## row, which is how the two are told apart (Block, 2026-12-23, question 3540).
+static func _hip_end_below(world: VoxelWorld, b: Vector3i, facing: String, like: int) -> bool:
+	var down := slope_step(b, DIRS[facing], BlockRegistry.property(like, "pitch"), BlockRegistry.property(like, "part"), -1)
+	var at: Vector3i = down[0]
+	if not world.in_bounds_block(at.x, at.y, at.z):
+		return false
+	var n := world.get_block(at.x, at.y, at.z)
+	var tn := BlockRegistry.type_name(n)
+	if not (tn == "rafter" or tn.ends_with("_roof")):
+		return false
+	var f := BlockRegistry.property(n, "facing")
+	if is_corner(n):
+		return f == facing or LEFT.get(f, "") == facing
+	return f == facing and BlockRegistry.property(n, "pitch") == BlockRegistry.property(like, "pitch") \
+			and BlockRegistry.property(n, "part") == str(down[1])
 
 
 ## The two straight pieces a corner piece at b joins: [block, facing] each.

@@ -4,8 +4,8 @@ Raised while building automatic roof corners (Block and Kyle, question 2102, 202
 See "Open questions" in `ROADMAP.md` for the rules.
 The design is in `docs/design/beams-and-roofs.md`.
 
-3540. **The first piece at a hip's ridge end:** as built, a covering laid where two roof rows really meet becomes a hip or valley by itself, and a gable's overhang stays straight because only one row is beside it.
-      The first corner at the end of a hip's ridge has only one row beside it (the other row runs on past the empty block where the second corner goes), so it cannot be told from a gable's overhang by the pieces alone.
-      Options: (a) **Shift+C stays for that one piece**: it asks for a corner at a hip's ridge end, and nothing else needs a key (recommended: nothing is guessed, and a gable's overhang is never turned into a corner by surprise); (b) the first piece at a ridge end is always a corner when the opposite row runs on beside the empty block, and Shift+C goes (simpler, but an overhang laid there turns into a corner the player did not want); (c) lay the second corner first, and the first one comes from it, so no key is needed (a rule to learn, and it breaks building in the other order).
-      Recommended: (a).
-      **Open.**
+3540. **The first piece at a hip's ridge end:** a covering laid where two roof rows really meet becomes a hip or valley by itself, and a gable's overhang stays straight because only one row is beside it.
+      The first corner at the end of a hip's ridge also has only one row beside it, so it looks like a gable's overhang to the pieces beside it.
+      Options: (a) Shift+C stays for that one piece; (b) the corner comes by itself when the hip's end slope runs down from the piece, which a gable's overhang lacks; (c) lay the second corner first and the first comes from it.
+      **Answered by Block (2026-12-23, on a card in another thread): (b), "Corner when the hip end is below".** At the top of a roof a corner forms by itself if the hip end's row sits one level down; a gable's overhang has no such row, so it stays straight.
+      Built in pull request 642: the row below is found one slope step down along the end slope (`Roofs.slope_step`, `Roofs._hip_end_below`), so 1:2 and 2:1 roofs close the same way; Shift+C for corners is gone.
