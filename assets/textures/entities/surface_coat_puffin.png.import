@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dw68ydu2yphga"
+path="res://.godot/imported/surface_coat_puffin.png-26f71a0480b30348f93bbe132b4bc414.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_puffin.png"
+dest_files=["res://.godot/imported/surface_coat_puffin.png-26f71a0480b30348f93bbe132b4bc414.image"]
+
+[params]
+

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ceaaw20o1reyi"
+path="res://.godot/imported/surface_coat_eider.png-4cf524c41861973919a1139a39b77e26.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_eider.png"
+dest_files=["res://.godot/imported/surface_coat_eider.png-4cf524c41861973919a1139a39b77e26.image"]
+
+[params]
+
