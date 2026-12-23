@@ -145,6 +145,26 @@ static func depth_over(world: VoxelWorld, pos: Vector3) -> Vector2:
 	return Vector2(high, maxf(0.0, high + surface_shift(world, pos.x, pos.z)))
 
 
+## depth_over from the generator's column data, with no block read: for
+## drawing, which reaches land no one has filled yet (reading a block there
+## fills its chunk column on the calling thread; flying along a coast at
+## low water held frames 30 to 390 ms a tile of seaweed, Kyle, 2026-12-23).
+## It doesn't see water a player has dammed or let in.
+static func depth_generated(world: VoxelWorld, pos: Vector3) -> Vector2:
+	if world == null:
+		return Vector2.ZERO
+	var top := world.water_surface(floori(pos.x), floori(pos.z))
+	var high := float(top + 1) - pos.y
+	if top < 0 or high <= 0.0:
+		return Vector2.ZERO
+	return Vector2(high, maxf(0.0, high + surface_shift(world, pos.x, pos.z)))
+
+
+## Does this plant lie over when the tide leaves it ("low_tide_lies")?
+static func tide_plant(e: Dictionary) -> bool:
+	return bool(GameData.plant(str(e.get("species", ""))).get("low_tide_lies", false))
+
+
 ## How far a sea plant with "low_tide_lies" (data/plants.json) lies over
 ## when the tide has left it (0 standing, 1 flat on the bed; asked for by
 ## Kyle, 2026-12-23: "make the plants lay down that are not in the water
@@ -154,12 +174,11 @@ static func depth_over(world: VoxelWorld, pos: Vector3) -> Vector2:
 static func plant_lean(world: VoxelWorld, e: Dictionary, height_m: float) -> float:
 	if world == null or world.tide_m >= -0.001 or height_m <= 0.01:
 		return 0.0
-	if not bool(GameData.plant(str(e.get("species", ""))).get("low_tide_lies", false)):
+	if not tide_plant(e):
 		return 0.0
-	var pos: Vector3 = e["pos"]
-	if not world.filled.has(Vector2i(floori(pos.x) >> 4, floori(pos.z) >> 4)):
-		return 0.0   # never fill land just to draw a plant (it would stall the frame)
-	var d := depth_over(world, pos)
+	# From the column data, never the blocks: drawing reaches land no one
+	# has filled, and a block read there fills it on the spot.
+	var d := depth_generated(world, e["pos"])
 	var h := minf(height_m, d.x)   # what the high water holds up
 	if h <= 0.01:
 		return 0.0

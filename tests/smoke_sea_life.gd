@@ -192,6 +192,17 @@ static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void
 	var lean_hi := Sea.plant_lean(w, kelp, 1.0)
 	var crabs := {"type": "plant", "species": "shore_crabs", "pos": flat, "id": 2}
 	w.tide_m = -1.0
+	# The lean is drawn from the generator's column data, with no block read
+	# (land not filled yet; the coast stutter, Kyle, 2026-12-23): it gives
+	# the same depths as the blocks do.
+	var by_blocks := Sea.depth_over(w, flat)
+	var by_data := Sea.depth_generated(w, flat)
+	t.check(by_blocks.x > 0.0 and by_data.is_equal_approx(by_blocks), "the water over seaweed read from column data matches the blocks (%s, %s)" % [by_data, by_blocks])
+	var out := shore - toward * 160.0   # out at sea, where no test has been
+	var far := Vector3(out.x, Basins.SEA_LEVEL + 0.5, out.y)
+	var fills := w.chunks.size()
+	var far_lean := Sea.plant_lean(w, {"type": "plant", "species": "kelp", "pos": far, "id": 3}, 1.0)
+	t.check(w.chunks.size() == fills and far_lean > 0.95, "seaweed's lean out at sea is worked out without filling chunks (lean %.2f)" % far_lean)
 	t.check(lean_lo > 0.95 and lean_hi == 0.0 and Sea.plant_lean(w, crabs, 1.0) == 0.0,
 		"seaweed the tide leaves lies flat (%.2f) and stands at high water (%.2f); shore crabs don't" % [lean_lo, lean_hi])
 	var b := Sea.lean_basis(Basis(), 0.0, 1.0)

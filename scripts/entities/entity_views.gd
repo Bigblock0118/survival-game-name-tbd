@@ -134,6 +134,8 @@ var _plant_hour := -1
 ## leaves it). Set by WorldStart; null in tests that draw no tide.
 var world: VoxelWorld
 var _tide_drawn := 0.0           # the tide the sea plants were last drawn at
+var _tide_tiles := {}            # tile key -> true: built tiles holding seaweed the tide moves
+var _tide_seen := false          # the tile being built holds such seaweed (_tide_leaned)
 const SCATTER_TYPES := ["item", "plant"]
 const ENTITY_SHADER := "res://scripts/entities/entity_textured.gdshader"
 const LOG_SHADER := "res://scripts/entities/log_textured.gdshader"
@@ -298,6 +300,7 @@ func _free_tile(k: Vector2i) -> void:
 	if _tiles.has(k):
 		_batches.drop_tile(k)
 	_tiles.erase(k)
+	_tide_tiles.erase(k)
 
 
 ## Free tiles left far behind and mark the ones that came into range.
@@ -505,7 +508,12 @@ func _build_tile(k: Vector2i) -> void:
 	for key in TREE_PARTS:
 		_set_part(k, key, bufs[key])
 	_set_impostors(k, imps)
+	_tide_seen = false
 	var lists := _scatter_lists(scatter)
+	if _tide_seen:
+		_tide_tiles[k] = true
+	else:
+		_tide_tiles.erase(k)
 	for shape in SCATTER_SHAPES:
 		for key in [shape, FADE_PREFIX + shape]:
 			var list: Array = lists.get(key, [])
@@ -599,11 +607,15 @@ func _process_step(delta: float) -> void:
 		FrameBudget.spend(tf)
 	_process_system_views(delta)
 	# The tide moves seaweed (Sea.plant_lean): redrawn each tenth of a metre.
-	var tide_moved := world != null and absf(world.tide_m - _tide_drawn) >= 0.1
-	if tide_moved:
+	# Only the tiles that hold such seaweed: every built tile, inland too,
+	# was drawn again each time (the coast stutter, Kyle, 2026-12-23).
+	if world != null and absf(world.tide_m - _tide_drawn) >= 0.1:
 		_tide_drawn = world.tide_m
-		_models_dirty = true
-	if clock != null and (floori(clock.hours) != _plant_hour or tide_moved):
+		if not _tide_tiles.is_empty():
+			_models_dirty = true
+		for k in _tide_tiles:
+			_dirty_tiles[k] = true
+	if clock != null and floori(clock.hours) != _plant_hour:
 		_plant_hour = floori(clock.hours)
 		_blood.refresh(_bloods, entities, clock.hours)   # drops dry darker as they age
 		# Plants move through their growth stages: redraw the built tiles.
@@ -758,6 +770,9 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 ## A plant's transform with its foot at p and its middle `half` above it,
 ## leaning over as far as the tide has left it (Sea.plant_lean).
 func _tide_leaned(e: Dictionary, b: Basis, p: Vector3, half: float, yaw: float, height_m: float) -> Transform3D:
+	if not Sea.tide_plant(e):
+		return Transform3D(b, p + Vector3(0, half, 0))
+	_tide_seen = true
 	var lean := Sea.plant_lean(world, e, height_m)
 	if lean <= 0.0:
 		return Transform3D(b, p + Vector3(0, half, 0))
