@@ -143,6 +143,8 @@ func _start_world() -> void:
 	WorldStart.panels(self)
 	_start_net(launch)
 	var loaded := _open_launched_world(launch)
+	if launch["mode"] != "join":
+		CharacterCreator.open_if_needed(self)   # the look is chosen once per world (question 3201)
 	_resume_one_life(launch)
 	apply_graphics()
 	if not loaded:
@@ -313,6 +315,7 @@ func _on_net_joined(pid: int) -> void:
 	renderer.build_all_now()
 	views.build_near_now()
 	player.input_enabled = true
+	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3201)
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
 	# The first frames make the land around where the host has us, which can
 	# take seconds: they still belong to the loading screen.
@@ -573,7 +576,7 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
-	if hud.death.visible:   # only the death screen's buttons while it is up
+	if hud.death.visible or CharacterCreator.is_open(self):   # only the death screen's or the character creator's buttons while up
 		return
 	if event.keycode == KEY_TAB and not _menu_open:
 		if get_viewport().gui_get_focus_owner() is LineEdit:
@@ -585,7 +588,7 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
-	if hud.death.visible:
+	if hud.death.visible or CharacterCreator.is_open(self):
 		return
 	match event.keycode:
 		KEY_ESCAPE:
@@ -602,11 +605,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				pass
 			elif guide_panel.visible:
 				_close_guide()
-			elif _aimed_workpiece() >= 0:
-				# G at a piece being worked in the world: its recipe's page.
-				_open_guide(CraftInWorld.guide_page(entities.get_entity(_aimed_workpiece())))
 			else:
-				_open_guide("")
+				# G opens the page for what the crosshair is on (a workpiece:
+				# its recipe), or the guide where it was (question 3001).
+				_open_guide(GuideTarget.page(player.target, entities, _target_info()[0]))
 		KEY_F6:
 			if not _menu_open:
 				_toggle_panel(debug_menu)
