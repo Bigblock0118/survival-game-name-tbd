@@ -37,6 +37,22 @@ func _run() -> void:
 	print("booted: ", main._ready_done, " after ", guard, " frames")
 	await _frames(30)
 	var player: Player = main.player
+	# A new world opens the character creator first (question 3201): the world
+	# waits and the keys do nothing until Start.
+	var cc: CharacterCreator = main.hud.get_node_or_null(CharacterCreator.NODE)
+	_expect(cc != null and not player.input_enabled and main.get_tree().paused, "a new world opens the character creator, the world waiting")
+	if cc != null:
+		root.push_input(_key(KEY_TAB))
+		await _frames(2)
+		_expect(not main.inv_panel.visible, "Tab does nothing while the character creator is open")
+		cc.persist = false
+		var start := _button(cc, "Start")
+		_expect(start != null, "the character creator has a Start button")
+		if start != null:
+			start.pressed.emit()
+		await _frames(2)
+	_expect(not CharacterCreator.is_open(main) and player.input_enabled and not main.get_tree().paused
+		and PlayerLook.locked(main.authority.players[1]), "Start chooses the look, closes the creator and play begins")
 	print("spawn: ", player.position, " on_floor=", player.on_floor)
 	for q in [0, 1, 2, 1]:
 		main.apply_quality(q, false)

@@ -38,7 +38,7 @@ static func recolours(item_id: String, stone: String) -> bool:
 	var parts: Array = GameData.item(item_id).get("parts", [])
 	if parts.is_empty():
 		return false
-	return str((parts[0] as Dictionary).get("role", "")) == "cutting_edge"
+	return ToolDefs.is_edge_role(str((parts[0] as Dictionary).get("role", "")))
 
 
 ## [item id, stone] of a key ("" stone when it has none).
