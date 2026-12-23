@@ -174,6 +174,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 
 ### Not yet in a milestone
 
+- [More biomes: brainstorm, nothing decided (asked for by Block, 2026-12-23)](docs/roadmap/biomes.md)
 - [Feature expansion direction and proposed priorities (Block, 2026-12-22)](docs/roadmap/feature-expansion.md)
 - [Stone Age slice features not yet placed in a milestone](docs/roadmap/unplaced-stone-age-features.md)
 - [Deferred features (wanted, no milestone yet)](docs/roadmap/deferred-features.md)
