@@ -47,5 +47,7 @@ static func rmb_pile(c: HintCtx, t: Dictionary, st: Dictionary, item: String, na
 ## Right-click wood onto the ground to start a pile.
 static func rmb_start(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if Woodpiles.starts_pile(item):
+		if item != "firewood":
+			return ["RMB", "Start a peat stack here (cut peat dries only stacked)", t.get("kind", "") == "voxel"]
 		return ["RMB", "Start a woodpile here (wood dries only in a woodpile)", t.get("kind", "") == "voxel"]
 	return null

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://hxfivstgtkel"
+path="res://.godot/imported/plant_bilberry_flowering_2.png-b6a1470806c7a6b946c4e2b5e4fcebcd.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_bilberry_flowering_2.png"
+dest_files=["res://.godot/imported/plant_bilberry_flowering_2.png-b6a1470806c7a6b946c4e2b5e4fcebcd.image"]
+
+[params]
+

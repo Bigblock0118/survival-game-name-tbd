@@ -81,8 +81,12 @@ static func stack_dry(st: Dictionary) -> bool:
 	return true
 
 
+## Peat (its own material category, wet or dry) counts by its own moisture.
 static func piece_dry(pc: Dictionary) -> bool:
-	return wood_dry(pc["condition"])
+	var cat := str(GameData.material(str(pc.get("material", ""))).get("category", "wood"))
+	if cat == "wood" or GameData.conditions_of(cat).is_empty():
+		return wood_dry(pc["condition"])
+	return moisture(cat, pc["condition"]) <= float(cfg()["max_moisture"])
 
 
 ## Tinder dryness 0-100 from fire.json.

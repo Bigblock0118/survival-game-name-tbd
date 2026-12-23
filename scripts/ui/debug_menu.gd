@@ -168,6 +168,7 @@ func _player_page() -> VBoxContainer:
 	var r1 := _row(p, "Move")
 	_button(r1, "Fly on / off (V)", func(): action.emit("fly"))
 	_button(r1, "Back to the spawn point", func(): action.emit("to_spawn"))
+	_button(r1, "To the nearest granite moor (flying)", func(): action.emit("to_moor"))
 	_button(r1, "To the nearest sea shore", func(): action.emit("to_sea"))
 	_jimbo_row(p)
 	return p

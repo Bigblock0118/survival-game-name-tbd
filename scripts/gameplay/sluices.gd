@@ -130,6 +130,9 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 		var r := Panning.pay_left(a, x, z)
 		var got := Panning.roll(r * float(c.get("catch_share", 0.8)), float(c.get("grains", 2.5)), float(c.get("nugget", 0.05)) / maxf(0.01, float(c.get("catch_share", 0.8))),
 			Panning.rng_for(a, x, z, id))
+		var tin := Panning.tin_roll(Panning.tin_left(a, x, z) * float(c.get("catch_share", 0.8)), Panning.rng_for(a, x, z, id * 7 + 3))
+		if tin > 0:
+			e["tin"] = int(e.get("tin", 0)) + tin   # black tin sand, below a granite dome
 		Panning.work_bed(a, x, z)
 		e["grains"] = int(e["grains"]) + got.x
 		e["nuggets"] = int(e["nuggets"]) + got.y
@@ -144,15 +147,20 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	var g := int(e.get("grains", 0))
 	var n := int(e.get("nuggets", 0))
-	if g > 0 or n > 0:
+	var tin := int(e.get("tin", 0))
+	if g > 0 or n > 0 or tin > 0:
 		Panning.give_or_drop(a, pid, "malachite_grains", g, e["pos"])
 		Panning.give_or_drop(a, pid, "native_copper", n, e["pos"])
+		Panning.give_or_drop(a, pid, str(Panning.tcfg().get("item", "tin_sand")), tin, e["pos"])
 		e["grains"] = 0
 		e["nuggets"] = 0
+		e.erase("tin")
 		a.entities.changed(id)
 		var what := "%d malachite grain%s" % [g, "" if g == 1 else "s"]
 		if n > 0:
 			what += " and %d native copper nugget%s" % [n, "" if n == 1 else "s"]
+		if tin > 0:
+			what += " and %d handful%s of black tin sand" % [tin, "" if tin == 1 else "s"]
 		a.feedback.emit(pid, "You scrape the riffles out: %s." % what)
 		return {"ok": true, "action": "take_catch", "grains": g, "nuggets": n}
 	if waiting(e) > 0:
@@ -173,6 +181,8 @@ static func describe(e: Dictionary) -> PackedStringArray:
 		out.append("empty: right-click gravel, sand or crushed ore into it")
 	if int(e.get("grains", 0)) > 0 or int(e.get("nuggets", 0)) > 0:
 		out.append("%d grains%s behind the riffles" % [int(e["grains"]), (" and %d nuggets" % int(e["nuggets"])) if int(e["nuggets"]) > 0 else ""])
+	if int(e.get("tin", 0)) > 0:
+		out.append("%d handfuls of black tin sand behind the riffles" % int(e["tin"]))
 	return out
 
 

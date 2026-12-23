@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dh6y8u88tpqd3"
+path="res://.godot/imported/plant_bilberry_dormant_1.png-560875dc545cc9ebc43b7c5183d62d0c.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_bilberry_dormant_1.png"
+dest_files=["res://.godot/imported/plant_bilberry_dormant_1.png-560875dc545cc9ebc43b7c5183d62d0c.image"]
+
+[params]
+

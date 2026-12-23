@@ -22,6 +22,11 @@ one key colour that still reads at 20-30 m:
   elderberry     tall grey-barked shrub, big compound leaves; flat cream flower plates; drooping purple-black clusters
   wild_flax      a sheaf of wiry blue-green stems with tiny narrow leaves; sky-blue flowers; round tan seed bolls; straw-gold when dead
   milkweed       stout upright stems, big broad grey-green leaves in pairs; dusky pink flower balls; warty pods; split pods and white silk when dead
+  heather        low dark cushion of wiry shoots; mauve-purple all over in late summer; bronze in winter
+  bilberry       knee-high bright green angled twigs, small fresh leaves; pink bells; blue-black berries
+  gorse          head-high dense mound of dark green spines, brown inside; bright yellow flowers
+  bracken        curled spring shoots; stalks bending over into one broad triangular frond; rust-orange when dead
+  cotton_grass   tussock of narrow dark leaves with red-brown tips; white cotton tufts on stalks
 
 Writes assets/models/voxel_plants.json in the voxelized.json format
 (key -> {"v": cell size m, "o": origin m, "c": [[x, y, z, r, g, b], ...]}),
@@ -795,6 +800,240 @@ def milkweed(stage, var):
     return g
 
 
+# --- granite moor (Block's biome plan, question 2513: all five plants) ---------
+
+HEATH_WOOD = [(96, 74, 58), (84, 64, 50), (108, 84, 66)]
+HEATH_LEAF = [(64, 88, 54), (74, 100, 60), (56, 78, 48), (82, 104, 62)]
+HEATH_FLOWER = [(156, 98, 150), (140, 84, 138), (174, 118, 164), (162, 104, 140)]
+HEATH_BUD = [(128, 96, 122), (112, 92, 96)]
+HEATH_WINTER = [(86, 72, 52), (74, 64, 48), (66, 72, 50), (96, 80, 58)]
+HEATH_SPENT = [(132, 116, 102), (116, 102, 90), (146, 130, 114)]
+
+
+def _twig(g, base, d, length, bend, wood, leaf, tips, tip_from, bare=0.28, fill=2):
+    """A wiry shoot: woody at the foot, then clothed in tiny leaves (cells set
+    beside it), its end in `tips` from tip_from (0-1) on."""
+    n = max(2, int(length / (g.v * 0.7)))
+    for s in range(n + 1):
+        t = s / n
+        p = _on_cane(base, d, length, bend, t)
+        if t < bare:
+            g.put(p[0], p[1], p[2], g.pick(wood), keep=True)
+            continue
+        cols = tips if (tips is not None and t >= tip_from and g.r.random() < 0.8) else leaf
+        g.put(p[0], p[1], p[2], g.pick(cols))
+        for _ in range(fill):
+            g.put(p[0] + g.r.choice((-1, 0, 1)) * g.v, p[1] + g.r.choice((0, 0, 1)) * g.v, p[2] + g.r.choice((-1, 0, 1)) * g.v,
+                  g.pick(cols), keep=True)
+    return _on_cane(base, d, length, bend, 1.0)
+
+
+def heather(stage, var):
+    """Ling: a low dark cushion of wiry upright shoots, mauve-purple all over in
+    late summer, bronze with grey spent flowers through winter."""
+    g = Grid(0.03, 2000 + var)
+    grow = {"young": 0.4, "mature": 1.0, "flowering": 1.0, "dormant": 1.0}[stage]
+    n = 7 if stage == "young" else 19
+    h = 0.46 * grow
+    leaf = HEATH_WINTER if stage == "dormant" else HEATH_LEAF
+    tips = {"flowering": HEATH_FLOWER, "dormant": HEATH_SPENT, "mature": HEATH_BUD}.get(stage)
+    tip_from = {"flowering": 0.42, "dormant": 0.72, "mature": 0.9}.get(stage, 1.0)
+    for k, a in enumerate(ring(g, n)):
+        inner = k % 3 == 0
+        r0 = g.r.uniform(0.0, 0.05)
+        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+        pitch = math.radians(g.r.uniform(74, 88) if inner else g.r.uniform(38, 66))
+        ln = h * g.r.uniform(0.8, 1.05) * (1.0 if inner else 1.12)
+        d = dirv(a, pitch)
+        _twig(g, base, d, ln, ln * 0.12, HEATH_WOOD, leaf, tips, tip_from)
+        if stage == "young":
+            continue
+        for t in (0.4, 0.62):
+            p = _on_cane(base, d, ln, ln * 0.12, t)
+            ya = a + g.r.choice((-1, 1)) * g.r.uniform(0.6, 1.3)
+            _twig(g, p, dirv(ya, math.radians(g.r.uniform(50, 75))), ln * 0.45, 0.0, HEATH_WOOD, leaf, tips, tip_from * 0.8, bare=0.0)
+    return g
+
+
+BIL_STEM = [(104, 156, 62), (92, 142, 54), (116, 166, 70)]
+BIL_LEAF = [(108, 172, 68), (122, 184, 78), (96, 158, 60)]
+BIL_AUTUMN = [(186, 66, 48), (204, 92, 52), (168, 52, 44)]
+BIL_FLOWER = [(232, 156, 166), (218, 136, 152)]
+BIL_BERRY = [(50, 56, 104), (40, 44, 88), (92, 100, 150)]
+
+
+def bilberry(stage, var):
+    """Bilberry: a knee-high thicket of bright green angled twigs (green all
+    winter), small fresh leaves, pink bells, then blue-black berries with a
+    pale bloom; a few red leaves hang on after the rest fall."""
+    g = Grid(0.025, 2100 + var)
+    grow = {"young": 0.45, "mature": 1.0, "flowering": 1.0, "fruiting": 1.0, "dormant": 1.0}[stage]
+    n = 5 if stage == "young" else 12
+    for a in ring(g, n):
+        r0 = g.r.uniform(0.0, 0.07)
+        p = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+        ya = a
+        segs = 2 if stage == "young" else 4
+        seg = 0.32 * grow / segs * g.r.uniform(0.85, 1.15) * 1.25
+        pitch = math.radians(g.r.uniform(58, 80))
+        for s in range(segs):
+            d = dirv(ya, pitch)
+            q = (p[0] + d[0] * seg, p[1] + d[1] * seg, p[2] + d[2] * seg)
+            g.line(p, q, BIL_STEM)
+            for leafn in range(2):
+                t = 0.4 + 0.5 * leafn
+                m = (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t)
+                la = ya + (1 if (s + leafn) % 2 else -1) * g.r.uniform(1.1, 1.9)
+                if stage == "dormant":
+                    if g.r.random() < 0.18:
+                        g.blade(m, dirv(la, -0.3), 0.05, 0.04, 0.01, BIL_AUTUMN, shape="oval", flat=True)
+                    continue
+                g.blade(m, dirv(la, 0.15), 0.065, 0.05, 0.005, BIL_LEAF, shape="oval", flat=True)
+                if stage == "flowering" and (s + leafn) % 2 == 0:
+                    g.put(m[0] + math.cos(la) * 0.03, m[1] - 0.025, m[2] + math.sin(la) * 0.03, g.pick(BIL_FLOWER))
+                if stage == "fruiting" and (s + leafn + var) % 3 != 0:
+                    g.put(m[0] + math.cos(la) * 0.03, m[1] - 0.025, m[2] + math.sin(la) * 0.03, g.pick(BIL_BERRY))
+            p = q
+            ya += g.r.choice((-1, 1)) * g.r.uniform(0.5, 1.0)
+            pitch = math.radians(g.r.uniform(48, 78))
+    return g
+
+
+GORSE_WOOD = [(112, 92, 68), (98, 80, 58), (124, 102, 76)]
+GORSE_DEAD = [(128, 106, 72), (114, 94, 62), (140, 118, 82)]
+GORSE_SPINE = [(60, 98, 52), (70, 110, 58), (52, 86, 46), (78, 118, 62)]
+GORSE_TIP = [(104, 138, 76), (116, 148, 84)]
+GORSE_FLOWER = [(248, 206, 36), (240, 190, 24), (252, 220, 70)]
+
+
+def gorse(stage, var):
+    """Gorse (furze): a dense head-high evergreen mound of dark green spines,
+    brown and dead inside and at its foot, studded with bright yellow flowers
+    (a few in any month, the whole bush in spring)."""
+    g = Grid(0.05, 2200 + var)
+    grow = {"young": 0.35, "mature": 1.0, "flowering": 1.0}[stage]
+    n = 4 if stage == "young" else 10
+    h = 1.5 * grow
+    flower = {"young": 0.0, "mature": 0.07, "flowering": 0.55}[stage]
+    for k, a in enumerate(ring(g, n)):
+        inner = k % 3 == 0
+        r0 = g.r.uniform(0.0, 0.12 * grow)
+        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+        d = dirv(a, math.radians(g.r.uniform(76, 88) if inner else g.r.uniform(50, 68)))
+        ln = h * g.r.uniform(0.8, 1.0) * (1.0 if inner else 0.95)
+        bend = ln * 0.1
+        g.curve(base, d, ln, bend, GORSE_WOOD, w=0.0 if stage == "young" else 0.06)
+        shoots = max(4, int(ln / 0.075))
+        for s in range(shoots):
+            t = 0.2 + 0.8 * (s + g.r.random()) / shoots
+            p = _on_cane(base, d, ln, bend, t)
+            ya = a + g.r.uniform(-2.2, 2.2)
+            sl = g.r.uniform(0.18, 0.34) * (0.6 if stage == "young" else 1.0)
+            sd = dirv(ya, math.radians(g.r.uniform(10, 70)))
+            dead = t < 0.42 and stage != "young" and g.r.random() < 0.75
+            steps = max(2, int(sl / (g.v * 0.8)))
+            for q in range(steps + 1):
+                u = q / steps
+                x, y, z = p[0] + sd[0] * sl * u, p[1] + sd[1] * sl * u, p[2] + sd[2] * sl * u
+                col = g.pick(GORSE_DEAD) if dead else g.pick(GORSE_TIP if u > 0.85 else GORSE_SPINE)
+                g.put(x, y, z, col, keep=u < 0.3)
+                if not dead and u > 0.3:
+                    # spines bristling off the shoot
+                    g.put(x + g.r.choice((-1, 0, 1)) * g.v, y + g.r.choice((-1, 0, 1)) * g.v, z + g.r.choice((-1, 0, 1)) * g.v,
+                          g.pick(GORSE_SPINE), keep=True)
+                    if u > 0.45 and g.r.random() < flower:
+                        g.put(x + g.r.choice((-1, 0, 1)) * g.v, y + g.v, z + g.r.choice((-1, 0, 1)) * g.v, g.pick(GORSE_FLOWER))
+    return g
+
+
+BRACKEN_STALK = [(150, 158, 84), (138, 146, 76)]
+BRACKEN_LEAF = [(86, 142, 58), (98, 154, 66), (76, 128, 52)]
+BRACKEN_CROZIER = [(150, 150, 92), (164, 142, 98), (136, 138, 80)]
+BRACKEN_DEAD = [(172, 100, 46), (152, 84, 40), (188, 116, 58), (138, 78, 40)]
+
+
+def _frond(g, top, a, length, pitch, droop, cols, stalk, gaps=0.0):
+    """A bracken frond's blade from the head of its stalk: a triangle of paired
+    side fronds, longest at the foot, each one toothed."""
+    d = dirv(a, pitch)
+    g.curve(top, d, length, droop, stalk)
+    pairs = max(4, int(length / 0.085))
+    for s in range(pairs):
+        t = 0.06 + 0.9 * s / pairs
+        p = _on_cane(top, d, length, droop, t)
+        pl = length * 0.62 * (1.0 - t) ** 0.85 + 0.05
+        for side in (-1, 1):
+            if gaps and g.r.random() < gaps:
+                continue
+            g.blade(p, dirv(a + side * 1.32, -0.12), pl, max(0.09, pl * 0.34), pl * 0.2, cols, shape="lance", tooth=1, flat=True)
+
+
+def bracken(stage, var):
+    """Bracken: curled croziers in spring; in summer waist-to-chest-high stalks
+    that each bend over into one broad triangular frond; rust-orange and
+    slumping from autumn through winter."""
+    g = Grid(0.04, 2300 + var)
+    n = {"young": 5, "mature": 5, "dormant": 4}[stage]
+    for a in ring(g, n):
+        r0 = g.r.uniform(0.05, 0.3)
+        base = (math.cos(a + 2.0) * r0, 0.0, math.sin(a + 2.0) * r0)
+        if stage == "young":
+            h = g.r.uniform(0.22, 0.42)
+            top = (base[0] + math.cos(a) * 0.04, h, base[2] + math.sin(a) * 0.04)
+            g.line(base, top, BRACKEN_CROZIER)
+            # the crozier: a tight curl nodding over
+            for u in range(5):
+                ang = u * 1.1
+                g.put(top[0] + math.cos(a) * 0.04 * (1 - math.cos(ang)), top[1] + 0.04 * math.sin(ang), top[2] + math.sin(a) * 0.04 * (1 - math.cos(ang)),
+                      g.pick(BRACKEN_CROZIER))
+            continue
+        dead = stage == "dormant"
+        h = g.r.uniform(0.65, 1.1) * (0.6 if dead else 1.0)
+        lean = dirv(a, math.radians(g.r.uniform(72, 84)))
+        top = (base[0] + lean[0] * h, lean[1] * h, base[2] + lean[2] * h)
+        g.line(base, top, BRACKEN_DEAD if dead else BRACKEN_STALK)
+        if dead:
+            _frond(g, top, a, g.r.uniform(0.6, 0.8), math.radians(-8), 0.22, BRACKEN_DEAD, BRACKEN_DEAD, gaps=0.25)
+        else:
+            _frond(g, top, a, g.r.uniform(0.7, 0.95), math.radians(g.r.uniform(18, 34)), 0.26, BRACKEN_LEAF, BRACKEN_STALK)
+    return g
+
+
+COTTON_LEAF = [(72, 112, 64), (82, 124, 70), (64, 102, 58)]
+COTTON_TIP = [(156, 94, 62), (140, 82, 56)]
+COTTON_STALK = [(128, 142, 84), (116, 130, 76)]
+COTTON_TUFT = [(248, 248, 242), (236, 236, 230), (252, 252, 250)]
+COTTON_DEAD = [(172, 132, 86), (152, 106, 72), (190, 152, 102)]
+
+
+def cotton_grass(stage, var):
+    """Cotton grass: a tussock of narrow dark leaves with red-brown tips, and
+    in early summer white cotton tufts nodding on stalks above it; a straw and
+    rust tussock in winter."""
+    g = Grid(0.02, 2400 + var)
+    grow = {"young": 0.5, "mature": 1.0, "seeding": 1.0, "dormant": 0.85}[stage]
+    n = 14 if stage == "young" else 34
+    dead = stage == "dormant"
+    for a in ring(g, n):
+        r0 = g.r.uniform(0.0, 0.07)
+        base = (math.cos(a + 1.0) * r0, 0.0, math.sin(a + 1.0) * r0)
+        ln = g.r.uniform(0.24, 0.42) * grow
+        cols = (lambda t: g.pick(COTTON_DEAD)) if dead else (lambda t: g.pick(COTTON_TIP if t > 0.8 else COTTON_LEAF))
+        g.curve(base, dirv(a, math.radians(g.r.uniform(52, 86))), ln, ln * g.r.uniform(0.15, 0.4), cols)
+    if stage == "seeding":
+        for a in ring(g, 6 + var):
+            r0 = g.r.uniform(0.01, 0.06)
+            base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+            h = g.r.uniform(0.38, 0.52)
+            top = (base[0] + math.cos(a) * 0.06, h, base[2] + math.sin(a) * 0.06)
+            g.line(base, top, COTTON_STALK)
+            g.ball((top[0], top[1] + 0.01, top[2]), 0.032, COTTON_TUFT, squash=0.8)
+            # the tuft nods to one side
+            g.put(top[0] + math.cos(a) * 0.03, top[1] - 0.02, top[2] + math.sin(a) * 0.03, g.pick(COTTON_TUFT))
+            g.put(top[0] + math.cos(a) * 0.04, top[1] - 0.04, top[2] + math.sin(a) * 0.04, g.pick(COTTON_TUFT))
+    return g
+
+
 # --- mushrooms (Block, 2026-12-22: mushrooms with dangerous look-alikes) ----------
 # A stand is a little group of fruiting bodies on the ground, shown only in
 # its season ("fruiting"); out of season nothing shows. Look-alikes share a
@@ -1031,6 +1270,11 @@ SPECIES = {
     "elderberry": (elderberry, ["young", "mature", "flowering", "fruiting", "dormant"]),
     "wild_flax": (wild_flax, ["young", "mature", "flowering", "seeding", "dormant"]),
     "milkweed": (milkweed, ["young", "mature", "flowering", "seeding", "dormant"]),
+    "heather": (heather, ["young", "mature", "flowering", "dormant"]),
+    "bilberry": (bilberry, ["young", "mature", "flowering", "fruiting", "dormant"]),
+    "gorse": (gorse, ["young", "mature", "flowering"]),
+    "bracken": (bracken, ["young", "mature", "dormant"]),
+    "cotton_grass": (cotton_grass, ["young", "mature", "seeding", "dormant"]),
     "field_mushroom": (field_mushroom, ["fruiting"]),
     "death_cap": (death_cap, ["fruiting"]),
     "chanterelle": (chanterelle, ["fruiting"]),
@@ -1044,7 +1288,12 @@ SPECIES = {
 
 def build(only=None):
     out = {"_about": "Voxel models of the wild plants, one per growth stage and look (plant.<species>_<stage>_<n>). Made by tools/plants/plants_voxel.py; do not edit by hand."}
-    for sp, (fn, stages) in SPECIES.items():
+    # The granite moor's five plants come from Codex's photo-informed
+    # models, approved by Kyle (pull request 576): tools/plants/moor_models.py.
+    import moor_models
+    species = dict(SPECIES)
+    species.update(moor_models.SPECIES)
+    for sp, (fn, stages) in species.items():
         if only and sp not in only:
             continue
         for st in stages:
