@@ -1352,12 +1352,16 @@ func _rebuild_near_trees() -> void:
 	# finding every model and tree around the camera again, which this used
 	# to ask for each frame while any were left (about 10 ms a frame, for as
 	# long as a few thousand took; question 1614).
+	# The nearest one is always built, as `_step_warm_trees` does, so each
+	# call moves on however long finding the trees took.
 	_warm_left.clear()
+	var warmed := 0
 	for w in warm:
-		if streaming and (not _warm_left.is_empty() or Time.get_ticks_usec() - t0 >= budget):
+		if streaming and (not _warm_left.is_empty() or (warmed > 0 and Time.get_ticks_usec() - t0 >= budget)):
 			_warm_left.append(int((w[1] as Dictionary)["id"]))
 			continue
 		_tree_packed(w[1])
+		warmed += 1
 	FrameBudget.spend(t0)
 	if pending:
 		_models_dirty = true
