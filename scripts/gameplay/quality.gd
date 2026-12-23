@@ -165,20 +165,20 @@ static func describe(st: Dictionary) -> PackedStringArray:
 			lines.append("Weighted mean %.1f; weakest part %d + %d = cap %d%s" % [r["mean"], roundi(r["weakest"]),
 				int(GameData.quality_cfg()["cap_above_weakest"]), roundi(r["cap"]), "  (capped)" if r["capped"] else ""])
 		if not state.get("mods", []).is_empty():
-			lines.append("Process modifiers x%.2f%s" % [r["mod"], "  (clamped from x%.2f)" % r["mod_raw"] if absf(r["mod"] - r["mod_raw"]) > 0.001 else ""])
+			lines.append("How it was made: %s%s" % [Percent.of(r["mod"]), ("  (held %s from %s)" % ["up" if r["mod"] > r["mod_raw"] else "down", Percent.of(r["mod_raw"])]) if absf(r["mod"] - r["mod_raw"]) > 0.001 else ""])
 		if r["limited_by_stage"]:
 			lines.append("Limited by the %s stage ceiling (%d)" % [GameData.stage_name(state["stage"]).to_lower(), int(r["ceiling"])])
 		if int(st.get("count", 1)) > 1 and absf(r["final"] - q) > 0.5:
 			lines.append("Stack average %d (%s averaged)" % [roundi(q), "the bundle's sticks" if bundle != "" else "items of the same tier"])
 	if d.has("tool") and q >= 0.0:
-		lines.append("Work speed x%.2f from quality" % tool_speed(q))
+		lines.append("Work speed %s from quality" % Percent.of(tool_speed(q)))
 	if st.has("dur") and d.has("wear"):
 		# Worn things count game hours of wear (GearWear), not uses.
-		lines.append("Condition %d%%: about %d game hours of wear left (x%.2f from quality)" % [roundi(Durability.fraction(st) * 100.0),
-			int(st["dur"]), float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"]))])
+		lines.append("Condition %d%%: about %d game hours of wear left (%s from quality)" % [roundi(Durability.fraction(st) * 100.0),
+			int(st["dur"]), Percent.of(float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"])))])
 	elif st.has("dur"):
-		lines.append("Durability %d / %d uses (x%.2f from quality)" % [int(st["dur"]), Durability.max_of(st),
-			float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"]))])
+		lines.append("Durability %d / %d uses (%s from quality)" % [int(st["dur"]), Durability.max_of(st),
+			Percent.of(float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"])))])
 	if d.has("container"):
 		var g := Storage.grid(st.get("item", ""))
 		var ways: Array[String] = []

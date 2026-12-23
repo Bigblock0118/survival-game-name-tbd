@@ -736,8 +736,8 @@ func request_take_up(pid: int, target: Dictionary) -> Dictionary:
 
 ## The woodpile list: take `count` pieces (-1: all that fit) of the chosen
 ## wood off pile `id` (Woodpiles).
-func request_woodpile_take(pid: int, id: int, index: int, item: String, count: int) -> Dictionary:
-	return Woodpiles.take_chosen(self, pid, id, index, item, count)
+func request_woodpile_take(pid: int, id: int, index: int, selection: String, count: int) -> Dictionary:
+	return Woodpiles.take_chosen(self, pid, id, index, selection, count)
 
 
 ## Place one unit from inventory slot `addr` ("" = the selected hotbar slot)

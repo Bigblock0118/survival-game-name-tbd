@@ -747,11 +747,11 @@ func _on_pick_chosen(id: int, rid: String) -> void:
 		return
 	var r := GameData.recipe(rid)
 	if Weaving.is_weave(r):
-		hud.tip("Weave it where it lies, row by row: left click passes the weft over a crossing, right click under it. On the row marked out, a gold bar shows over and a blue mark under.", 10.0)
+		hud.tip("Weave it where it lies, row by row: left click passes the weft (the strand you weave in) over a crossing, right click under it. On the row marked out, a gold bar shows over and a blue mark under.", 10.0)
 	elif Coiling.is_coil(r):
 		hud.tip("Build the pot where it stands, from the base up: aim beside it at the next coil's height, as far out as the gold outline, and left click to lay the coil; right click smooths it into the one below.", 10.0)
 	elif r["kind"] == "pattern":
-		hud.tip("Strike off the stock outside the gold outline, cell by cell from the rim (left click). Before the first strike, R turns the outline and right click moves it.", 10.0)
+		hud.tip("Strike off the material outside the gold outline, cell by cell from the rim (left click). Before the first strike, R turns the outline and right click moves it.", 10.0)
 
 
 ## The workpiece under the crosshair, or -1.
@@ -991,7 +991,7 @@ func _update_hud(slow := true) -> void:
 		hud.set_vitals(v, authority.air_c(local_pid), felt, warmth, worn)
 		one_life_hud.set_state(OneLife.is_on(authority), OneLife.is_over(authority), spectator.status_text())
 		hud.set_status(HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
-	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs x%.0f.  %.0f h of exhaustion left.  Z to get up." % [
+	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs %.0f times as fast.  %.0f h of exhaustion left.  Z to get up." % [
 		clock.label(), clock.time_scale, float(v["awake"])])
 	hud.set_inventory(inv)
 	hud.set_load(authority.carry_kg(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), authority.heavy_kg())
