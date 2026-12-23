@@ -1051,7 +1051,7 @@ func _after_region(r: Vector2i, list: Array, sliced := false) -> void:
 	for cc in filled.keys():
 		if cc.x >= r.x * per and cc.x < (r.x + 1) * per and cc.y >= r.y * per and cc.y < (r.y + 1) * per:
 			var touched := false
-			for cy in size_chunks.y:
+			for cy in levels(cc.x, cc.y):
 				if _chunk_raw(Vector3i(cc.x, cy, cc.y)).modified:
 					touched = true
 			if not touched:

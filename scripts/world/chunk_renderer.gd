@@ -322,6 +322,7 @@ func _check_world() -> void:
 	for cc in _pieces.keys():
 		_set_pieces(cc, PackedInt32Array())
 	_meshed.clear()
+	_col_done.clear()
 	_pending.clear()
 	_dirty_time.clear()
 	_old_flight = _in_flight.duplicate()
