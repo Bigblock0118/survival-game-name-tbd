@@ -276,6 +276,7 @@ Systems, one file each:
 - [The sea](docs/design/sea.md): sea basins placed by the seed (`Basins.is_sea`, `sea_dist`), the coast and beaches, rivers and lake outflows widening into it, salt water drawn as weak brine (`Sea`).
 - [Seasons, climate and local weather](docs/design/seasons-and-weather.md): calendar, climate by latitude, local weather and wind, rain effects, fixed climate in tests.
 - [Season look: autumn colour and winter](docs/design/season-look.md): the `season_look` shader global, leaf colour and fall, straw grass, dormant winter plant stages.
+- [Settlements and trade](docs/design/settlements.md): Stone Age band camps placed by world generation (`SettlementSites`), the bands' records, seasonal goods and goodwill (`Settlements`), people drawn near players walking by the clock (`PeopleViews`), the trade window with its balance bar (`TradePanel`, `request_trade`), copper goods once copper is smelted.
 - [Shapes, posts and support](docs/design/shapes.md): non-cube block shapes, posts, two-block beds and bedding, generated pieces (`Shapes.stamp_generated`), support and falling.
 - [Shelters, rooms, cellars and smokehouses](docs/design/shelters-cellars-smokehouses.md): room evaluation, shelter classes, insulation, cellars, smokehouses, indoor smoke.
 - [Spinning and weaving cloth](docs/design/spinning-and-weaving.md): drop spindle, thread, the warp-weighted loom, cloth clothing and bags.
