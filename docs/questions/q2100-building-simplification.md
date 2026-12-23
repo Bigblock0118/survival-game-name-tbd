@@ -16,6 +16,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Today C switches a covering between straight pieces and corners, straight by default (Block, question 210; Kyle, question 400, Block agreeing).
       Options: (a) **a covering beside two rows rising different ways becomes a hip or valley by itself, and a gable's overhang stays straight because only one row is beside it** (recommended: Minecraft stairs corner by themselves); (b) keep C.
       Changing it reverses Kyle's answer to question 400, so it needs both Block and Kyle.
+      **Answered by Block (2026-12-23): (a), a covering beside two rows rising different ways becomes a hip or valley by itself, and a gable's overhang stays straight.** Reverses Kyle's answer to question 400, so Kyle has to agree too; until he does, Kyle's answer stands and the code keeps C. Not built yet.
 2103. **Should a wattle panel stay a 48-click weave?**
       Each panel is 12 rods, 3 poles and a 6 by 8 weave; the review's hut takes about 1,050 weaving clicks before a wall goes up (Vintage Story: 5 sticks make 5 wattle blocks in one craft).
       Options: (a) **one weave makes a stack of 4 panels from 4 times the rods and poles** (recommended: the same materials a panel and the same skill, a quarter of the clicks); (b) a shorter weave (2 rows) for each panel; (c) panels made by holding the left mouse button like steps recipes, weaving kept for mats, baskets and cloth; (d) keep it.
