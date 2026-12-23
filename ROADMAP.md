@@ -180,6 +180,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 
 - [Fen and bog: design draft, soft ground rules partly built on branch `claude/project-thread-0al905` (pull request 556; started by Kyle, 2026-12-23; questions 3100 to 3109)](docs/roadmap/fen-and-bog.md)
 - [More biomes: brainstorm, granite moor with tin designed first (asked for by Block, 2026-12-23; question 2500)](docs/roadmap/biomes.md)
+- [Kyle's work in flight: sea, biomes, water, co-op fixes, with their pull requests (asked for by Kyle, 2026-12-23)](docs/roadmap/kyle-work-in-flight.md)
 - [Feature expansion direction and proposed priorities (Block, 2026-12-22)](docs/roadmap/feature-expansion.md)
 - [Stone Age slice features not yet placed in a milestone](docs/roadmap/unplaced-stone-age-features.md)
 - [Deferred features (wanted, no milestone yet)](docs/roadmap/deferred-features.md)

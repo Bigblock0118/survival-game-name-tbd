@@ -102,7 +102,8 @@
 		"_about": "Thunderstorms (first draft): rain of at least min_precip with the air at least min_air_c is a thunderstorm. Lightning is worked out per game minute from the clock and seed (so co-op players see the same flashes): at full storm a minute has strike_chance of a strike, at a distance between near_m and far_m. These far flashes are look and sound only; strikes near players come from \"ground\" (Lightning).",
 		"min_precip": 0.65,
 		"min_air_c": 11.0,
-		"strike_chance": 0.55,
+		"_strike_about": "Block, question 3280 (2026-12-23): a game minute is 2 real seconds, so strike_chance 0.2 gives about one far flash every 10 real seconds at full storm (was 0.55, about every 4 s, a near-constant roar once the thunder could be heard).",
+		"strike_chance": 0.2,
 		"near_m": 250.0,
 		"far_m": 6000.0,
 		"ground": {

@@ -14,6 +14,7 @@ var entities: EntityManager
 var focus_node: Node3D
 
 var _decals: Array[MeshInstance3D] = []
+var _drawn: Array = []   # the site each decal was made for, in order
 var _edits := -1
 var _glints: Array[Sprite3D] = []
 var _spots: Array = []   # [[pos, id], ...] chert glints near the focus
@@ -53,6 +54,7 @@ func _build_carvings() -> void:
 		mi.transform = decal_transform(s)
 		add_child(mi)
 		_decals.append(mi)
+		_drawn.append(s)
 
 
 ## The decal's place: on the face, a hair out from the rock, facing the
@@ -65,6 +67,11 @@ static func decal_transform(s: Dictionary) -> Transform3D:
 
 
 func _update_carvings() -> void:
+	# A world made again (joining a co-op game, a new world) starts a new list
+	# of sites: the decals made for the old one would hang where its rock was,
+	# in the new world's sky (Kyle, 2026-12-23, joined to Block's world).
+	if not _drawn_match():
+		clear_carvings()
 	# Regions built on demand add carvings as players come near.
 	if Carvings.sites_of(world).size() > _decals.size():
 		_build_carvings()
@@ -78,6 +85,26 @@ func _update_carvings() -> void:
 		# their blocks would fill that ground on this thread (110-220 ms a
 		# time, the frame hitches pass, 2026-12-19).
 		_decals[i].visible = Carvings.untouched(world, sites[i]) or Carvings.intact(world, sites[i])
+
+
+## True while the decals were made for the world's current sites: as many
+## sites or more, and the first and last decal's sites still in their place
+## (sites are only ever added at the end).
+func _drawn_match() -> bool:
+	var sites := Carvings.sites_of(world)
+	var n := _drawn.size()
+	if n == 0:
+		return true
+	return sites.size() >= n and sites[0] == _drawn[0] and sites[n - 1] == _drawn[n - 1]
+
+
+## Drop every decal (made again for the current sites on the next update).
+func clear_carvings() -> void:
+	for d in _decals:
+		d.queue_free()
+	_decals.clear()
+	_drawn.clear()
+	_edits = -1
 
 
 # --- chert glints --------------------------------------------------------------

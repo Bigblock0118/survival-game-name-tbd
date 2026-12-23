@@ -2,16 +2,18 @@
 
     python3 tools/audio/cut_recording.py SRC OUT.wav --len SECONDS [--start S]
         [--rank N] [--loop] [--hp HZ] [--lp HZ] [--denoise D] [--peak P] [--rms DB]
+        [--fade S]
 
 Needs numpy and ffmpeg (to decode the source). Band-limits the recording
 (--hp / --lp), finds the --len seconds window with the most sound above the
 recording's quiet floor (or takes --start; --rank 1, 2 take the next-best
 windows), takes out steady background hiss with a spectral gate whose noise
 profile is the quietest 0.4 s of the file (--denoise scales it, 0 = off),
-trims quiet ends, fades, and writes 22 050 Hz mono 16-bit WAV at --peak.
+trims quiet ends, fades (--fade seconds out, for long tails such as
+thunder), and writes 22 050 Hz mono 16-bit WAV at --peak.
 --loop keeps the whole window and cross-fades its tail into its head, for
 seamless footstep loops. The sources and settings used for each file are
-listed in assets/sounds/animals/SOURCES.md."""
+listed in assets/sounds/animals/SOURCES.md (thunder: assets/sounds/ambient/SOURCES.md)."""
 import sys, subprocess, wave, argparse, numpy as np
 R=22050
 ap=argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("out")
@@ -21,6 +23,7 @@ ap.add_argument("--lp",type=float,default=10000); ap.add_argument("--denoise",ty
 ap.add_argument("--rank",type=int,default=0); ap.add_argument("--peak",type=float,default=0.8)
 ap.add_argument("--trim",type=float,default=-40)
 ap.add_argument("--rms",type=float,default=None)  # level by loudness (dBFS) instead of by peak (footstep swim strokes, 2026-12-21)
+ap.add_argument("--fade",type=float,default=0.06)  # fade-out seconds (thunder's rolling tail, 2026-12-23)
 a=ap.parse_args()
 raw=subprocess.run(["ffmpeg","-v","quiet","-i",a.src,"-ac","1","-ar",str(R),"-f","f32le","-"],capture_output=True).stdout
 x=np.frombuffer(raw,dtype=np.float32).astype(np.float64)
@@ -60,7 +63,7 @@ if not a.loop:
     e=np.sqrt(np.convolve(seg**2,np.ones(hop)/hop,"same"))
     thr=e.max()*10**(a.trim/20); idx=np.where(e>thr)[0]
     if len(idx): seg=seg[max(0,idx[0]-int(0.03*R)):min(len(seg),idx[-1]+int(0.12*R))]
-    m=int(0.01*R); seg[:m]*=np.linspace(0,1,m); m=int(0.06*R); seg[-m:]*=np.linspace(1,0,m)
+    m=int(0.01*R); seg[:m]*=np.linspace(0,1,m); m=min(int(a.fade*R),len(seg)); seg[-m:]*=np.linspace(1,0,m)**2 if a.fade>0.06 else np.linspace(1,0,m)
 else:
     # seamless: crossfade the tail into the head
     m=int(0.3*R); head=seg[:m].copy(); tail=seg[-m:].copy()
