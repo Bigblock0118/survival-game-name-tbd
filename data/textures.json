@@ -1706,6 +1706,70 @@
 		"plant.bog_pine_snag_mature": [
 			"plant_bog_pine_snag_mature_1",
 			"plant_bog_pine_snag_mature_2"
+		],
+		"plant.oak_shoots": "plant_oak_shoots_mature_1",
+		"plant.oak_shoots_sprouts": [
+			"plant_oak_shoots_sprouts_1",
+			"plant_oak_shoots_sprouts_2"
+		],
+		"plant.oak_shoots_young": [
+			"plant_oak_shoots_young_1",
+			"plant_oak_shoots_young_2"
+		],
+		"plant.oak_shoots_mature": [
+			"plant_oak_shoots_mature_1",
+			"plant_oak_shoots_mature_2"
+		],
+		"plant.oak_shoots_dormant": [
+			"plant_oak_shoots_dormant_1",
+			"plant_oak_shoots_dormant_2"
+		],
+		"plant.birch_shoots": "plant_birch_shoots_mature_1",
+		"plant.birch_shoots_sprouts": [
+			"plant_birch_shoots_sprouts_1",
+			"plant_birch_shoots_sprouts_2"
+		],
+		"plant.birch_shoots_young": [
+			"plant_birch_shoots_young_1",
+			"plant_birch_shoots_young_2"
+		],
+		"plant.birch_shoots_mature": [
+			"plant_birch_shoots_mature_1",
+			"plant_birch_shoots_mature_2"
+		],
+		"plant.birch_shoots_dormant": [
+			"plant_birch_shoots_dormant_1",
+			"plant_birch_shoots_dormant_2"
+		],
+		"plant.elm_shoots": "plant_elm_shoots_mature_1",
+		"plant.elm_shoots_sprouts": [
+			"plant_elm_shoots_sprouts_1",
+			"plant_elm_shoots_sprouts_2"
+		],
+		"plant.elm_shoots_young": [
+			"plant_elm_shoots_young_1",
+			"plant_elm_shoots_young_2"
+		],
+		"plant.elm_shoots_mature": [
+			"plant_elm_shoots_mature_1",
+			"plant_elm_shoots_mature_2"
+		],
+		"plant.elm_shoots_dormant": [
+			"plant_elm_shoots_dormant_1",
+			"plant_elm_shoots_dormant_2"
+		],
+		"plant.yew_shoots": "plant_yew_shoots_mature_1",
+		"plant.yew_shoots_sprouts": [
+			"plant_yew_shoots_sprouts_1",
+			"plant_yew_shoots_sprouts_2"
+		],
+		"plant.yew_shoots_young": [
+			"plant_yew_shoots_young_1",
+			"plant_yew_shoots_young_2"
+		],
+		"plant.yew_shoots_mature": [
+			"plant_yew_shoots_mature_1",
+			"plant_yew_shoots_mature_2"
 		]
 	},
 	"model_dir": "res://assets/models/",
@@ -2690,6 +2754,96 @@
 			"near": [
 				"voxel:plant.bog_pine_snag_mature_1",
 				"voxel:plant.bog_pine_snag_mature_2"
+			]
+		},
+		"plant.oak_shoots_sprouts": {
+			"near": [
+				"voxel:plant.oak_shoots_sprouts_1",
+				"voxel:plant.oak_shoots_sprouts_2"
+			]
+		},
+		"plant.oak_shoots_young": {
+			"near": [
+				"voxel:plant.oak_shoots_young_1",
+				"voxel:plant.oak_shoots_young_2"
+			]
+		},
+		"plant.oak_shoots_mature": {
+			"near": [
+				"voxel:plant.oak_shoots_mature_1",
+				"voxel:plant.oak_shoots_mature_2"
+			]
+		},
+		"plant.oak_shoots_dormant": {
+			"near": [
+				"voxel:plant.oak_shoots_dormant_1",
+				"voxel:plant.oak_shoots_dormant_2"
+			]
+		},
+		"plant.birch_shoots_sprouts": {
+			"near": [
+				"voxel:plant.birch_shoots_sprouts_1",
+				"voxel:plant.birch_shoots_sprouts_2"
+			]
+		},
+		"plant.birch_shoots_young": {
+			"near": [
+				"voxel:plant.birch_shoots_young_1",
+				"voxel:plant.birch_shoots_young_2"
+			]
+		},
+		"plant.birch_shoots_mature": {
+			"near": [
+				"voxel:plant.birch_shoots_mature_1",
+				"voxel:plant.birch_shoots_mature_2"
+			]
+		},
+		"plant.birch_shoots_dormant": {
+			"near": [
+				"voxel:plant.birch_shoots_dormant_1",
+				"voxel:plant.birch_shoots_dormant_2"
+			]
+		},
+		"plant.elm_shoots_sprouts": {
+			"near": [
+				"voxel:plant.elm_shoots_sprouts_1",
+				"voxel:plant.elm_shoots_sprouts_2"
+			]
+		},
+		"plant.elm_shoots_young": {
+			"near": [
+				"voxel:plant.elm_shoots_young_1",
+				"voxel:plant.elm_shoots_young_2"
+			]
+		},
+		"plant.elm_shoots_mature": {
+			"near": [
+				"voxel:plant.elm_shoots_mature_1",
+				"voxel:plant.elm_shoots_mature_2"
+			]
+		},
+		"plant.elm_shoots_dormant": {
+			"near": [
+				"voxel:plant.elm_shoots_dormant_1",
+				"voxel:plant.elm_shoots_dormant_2"
+			]
+		},
+		"plant.yew_shoots_sprouts": {
+			"near": [
+				"voxel:plant.yew_shoots_sprouts_1",
+				"voxel:plant.yew_shoots_sprouts_2"
+			]
+		},
+		"plant.yew_shoots_young": {
+			"near": [
+				"voxel:plant.yew_shoots_young_1",
+				"voxel:plant.yew_shoots_young_2"
+			]
+		},
+		"plant.yew_shoots_mature": {
+			"near": [
+				"voxel:plant.yew_shoots_mature_1",
+				"voxel:plant.yew_shoots_mature_2"
 			]
 		}
 	},

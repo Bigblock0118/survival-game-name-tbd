@@ -330,22 +330,22 @@ log oak dead | meat_raw	550342513
 log oak dead | bark_torch	3791381068
 log oak dead | tongs	3791381068
 log oak dead | ochre_powder	250630922
-stump oak | 	2661144784
-stump oak | wooden_spade	2661144784
-stump oak | hammerstone	1090265859
-stump oak | stone_hand_axe	2661144784
-stump oak | stone_knife	2661144784
-stump oak | chert_flake	4266706049
-stump oak | fire_drill	2661144784
-stump oak | pyrite	2661144784
-stump oak | tinder_bundle	2529473885
-stump oak | stick	3596507658
-stump oak | billet	2018018061
-stump oak | bark_bucket:water	1612113025
-stump oak | meat_raw	78161801
-stump oak | bark_torch	2661144784
-stump oak | tongs	2661144784
-stump oak | ochre_powder	2053675810
+stump oak | 	329491434
+stump oak | wooden_spade	329491434
+stump oak | hammerstone	3214492701
+stump oak | stone_hand_axe	329491434
+stump oak | stone_knife	329491434
+stump oak | chert_flake	2095965595
+stump oak | fire_drill	329491434
+stump oak | pyrite	329491434
+stump oak | tinder_bundle	1030241847
+stump oak | stick	2811764132
+stump oak | billet	1691936999
+stump oak | bark_bucket:water	1009975963
+stump oak | meat_raw	2159048675
+stump oak | bark_torch	329491434
+stump oak | tongs	329491434
+stump oak | ochre_powder	3433684860
 plant nettle | 	3843392759
 plant nettle | wooden_spade	3843392759
 plant nettle | hammerstone	3843392759

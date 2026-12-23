@@ -70,6 +70,9 @@ static func fallen_log(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 static func stump(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	b.title = "%s stump" % TreeLogic.SPECIES[e["species"]]["name"]
 	b.info = "A good work surface, best for carving: right-click a crafting material onto it"
+	var shoots := StumpShoots.hint(c.authority, e)
+	if shoots != "":
+		b.info += ". " + shoots
 
 
 static func strip_action(e: Dictionary, tool: String) -> Array:

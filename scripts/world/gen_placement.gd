@@ -659,6 +659,8 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 	var near_ponds := gen._ponds_near(reg)
 	for sp in species:
 		var pd := GameData.plant(sp)
+		if str(pd["where"]) == "stump":
+			continue   # shoots come up only on a felled stump (StumpShoots), never generated, and take no salt
 		# A species added later names its own place_salt, so the species
 		# before it keep their salts (and their stands where they were).
 		if not pd.has("place_salt"):
