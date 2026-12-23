@@ -27,4 +27,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 3425. **How often should a band put its camp right?** Built now (from Block's answer to question 3422): a band whose lean-tos were taken down puts the missing pieces back when its people next come out, at most once a season, so a player could take a camp's thatch, posts and walls once a season at the cost of goodwill.
       Options: (a) **once a season, as built** (recommended: the camp is whole again on the next visit and the cost in goodwill outweighs the pieces); (b) every time its people come out (the camp is always whole, but it becomes a free supply of building pieces for anyone who doesn't mind the goodwill); (c) only pieces the band can make again from its own goods, so taking from a band leaves it poorer until the next season.
-      Not answered yet.
+      **Answered by Block (2026-12-23): (a)** once a season, as built (`camp.mend_per_season`).

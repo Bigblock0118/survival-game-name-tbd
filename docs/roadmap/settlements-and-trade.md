@@ -117,7 +117,7 @@ That gives players' trade a lasting mark on the world without simulating anyone 
 ## Test version (Block, 2026-12-23)
 
 Status: first draft on main (pull request 580).
-Its design is in `docs/design/settlements.md`; its questions are 3420 to 3425 (`docs/questions/q3420-settlements-test.md`).
+Its design is in `docs/design/settlements.md`; its questions are 3420 to 3425, all answered (`docs/questions/q3420-settlements-test.md`).
 
 Built in the slice:
 - **Band camps:** world generation puts at most one Stone Age band camp in each 512 m region (most regions have one), beside water on open flat ground: a fire pit with two whole camp lean-tos facing each other across it (`SettlementSites`).
@@ -135,7 +135,7 @@ Built in the slice:
 Block's answers to the test version's questions (2026-12-23), first draft on main (pull request 592):
 - **Finding a band (decided by Block, question 3420 (a)):** smoke rises from each band's fire and is seen from far off (`BandSmoke`, about 640 m), and the old bark map at the first abandoned camp marks the nearest band's fire; the first band now camps 120 to 230 m from that old camp, so it is always on the map's page.
 - **The band's fire (decided by Block, question 3423 (a)):** it burns with its smoke and light while the band's people are out, kept fed by them so it uses no one's fuel, and goes cold when they go in.
-- **Theft (decided by Block, question 3422 (a)):** taking down a piece of a band's lean-tos lowers your standing with that band by what it was worth, and the band puts its camp right when its people next come out (once a season for now: question 3425).
+- **Theft (decided by Block, question 3422 (a)):** taking down a piece of a band's lean-tos lowers your standing with that band by what it was worth, and the band puts its camp right when its people next come out at most once a season (decided by Block, question 3425 (a)), so a camp can't be stripped for building pieces again and again.
 - **Goods at the season's turn (decided by Block, question 3421 (a)):** food and fuel players brought are used up, and the band keeps half of everything else (tools, pots, hides, stone) beside the new season's goods.
 - **Copper before traders (decided by Block, question 3424 (a)):** bands keep their copper goods until walking traders are built (step 4), then copper comes only with the traders.
 

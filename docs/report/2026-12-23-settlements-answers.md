@@ -10,7 +10,7 @@ Plan: `docs/roadmap/settlements-and-trade.md`; design: `docs/design/settlements.
   The first band now camps 120 to 230 m from the first old camp (it was 130 to 320 m from the spawn search centre), so it is always on the map's page (a bark page is at least 512 m across).
 - **The band's fire (question 3423):** the band's fire pit is marked as theirs; while its people are out they keep it burning (`Settlements.keep_fire`: 3 hours of seasoned birch, topped up, no one's fuel used, lit again an hour after rain puts it out), and it goes cold when they go in (`Settlements.put_out`).
 - **Theft (question 3422):** taking down a piece of a band's lean-tos lowers the player's goodwill with that band by the piece's worth, at least an hour of work (`Settlements.took_piece`, called after `Shapes.take_down` in `request_swing`).
-  When the band's people next come out they put the missing pieces and beds back (`Settlements.mend`), at most once a season; question 3425 asks whether that is right.
+  When the band's people next come out they put the missing pieces and beds back (`Settlements.mend`), at most once a season (Block chose that on question 3425 the same day).
 - **Goods at the season's turn (question 3421):** the band's record counts what players brought it (`brought`); at the turn food and fuel are used up and half (rounded up) of the rest is kept beside the new season's goods (`Settlements.kept_at_turn`).
 - **Copper before traders (question 3424):** as built; recorded.
 

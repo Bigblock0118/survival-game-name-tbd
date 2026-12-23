@@ -3,7 +3,7 @@
 Part of "Current design" in `CLAUDE.md`.
 This is how the game works right now: an early draft that may change.
 When a branch changes this system, it updates this file in the same pull request.
-The plan, the decisions and what is left are in `docs/roadmap/settlements-and-trade.md`; its questions 3420 to 3425 are in `docs/questions/q3420-settlements-test.md` (3420 to 3424 answered by Block, 2026-12-23).
+The plan, the decisions and what is left are in `docs/roadmap/settlements-and-trade.md`; its questions 3420 to 3425 are in `docs/questions/q3420-settlements-test.md` (all answered by Block, 2026-12-23).
 
 First built as a simple test version (Block, 2026-12-23: "a simple test version of settlements for the Stone Age into copper, add more and refine as the next ages come in"; he chose the slice on a card the same day).
 Numbers are in `data/trade.json`, read and checked by `Settlements` (`Settlements.validate`, called by `GameData`).
@@ -71,7 +71,7 @@ Numbers are in `data/trade.json`, read and checked by `Settlements` (`Settlement
   One shared puff mesh and material for all columns (the fire smoke's puff sheet).
 - **The old bark map (question 3420):** when the old bark map found at an old camp is first carried (`Maps.fill_found`), the nearest band camp's fire is marked on its page as a fire sign named `sites.map_sign` ("Band camp"), when it lies on the page.
 - **Theft (question 3422):** taking down a piece of a band's lean-tos (`GameAuthority.request_swing` → `Shapes.take_down`, then `Settlements.took_piece`) is theft when the block is one of the band's (`SettlementSites.piece_blocks`: its lean-tos' pieces and beds): the player's goodwill with that band falls by the piece's worth (its `items` hours, at least `camp.theft_min_h`), shared with other players as any change is, and they are told.
-- **Mending (question 3422):** when a band's people come out, before they appear, the band puts back every missing piece of its lean-tos where nothing else stands, and the leaf beds, in columns already made (`Settlements.mend`), at most `camp.mend_per_season` times a season (`mend_season`, `mends` in the record), so a camp can't be stripped for thatch and posts again and again (question 3425 asks whether that is right).
+- **Mending (question 3422):** when a band's people come out, before they appear, the band puts back every missing piece of its lean-tos where nothing else stands, and the leaf beds, in columns already made (`Settlements.mend`), at most `camp.mend_per_season` times a season (`mend_season`, `mends` in the record), so a camp can't be stripped for thatch and posts again and again (Block, question 3425).
   Mended pieces are player-edit blocks (kept in saves), not generator output.
 
 ## Registry

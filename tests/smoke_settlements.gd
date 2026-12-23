@@ -286,6 +286,7 @@ static func _theft(t, a: GameAuthority, s: Dictionary) -> void:
 	t.check(b in SettlementSites.piece_blocks(s), "and it counts as one of the band's pieces")
 	t._clear_inv()
 	t._stand(Vector3(b) + Vector3(0.5, 0, 0.5) - Vector3((lean["fwd"] as Vector3i)) * 1.6)
+	a.players[1]["last_swing"] = -100000   # no swing left over from an earlier step in the shard
 	var r := a.request_swing(1, {"kind": "voxel", "micro": b * 2, "normal": Vector3i(0, 1, 0)})
 	t.check(r.get("ok", false) and a.world.get_block(b.x, b.y, b.z) == VoxelDefs.AIR, "a player can take the wall down (%s)" % str(r))
 	var lost := Settlements.goodwill(rec, 1)
