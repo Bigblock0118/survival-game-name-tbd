@@ -380,6 +380,7 @@ func _c_hello(p_name: String, protocol: int, save_version: int) -> void:
 	authority.players[pid]["rate_slack"] = CLIENT_RATE_SLACK
 	var snap := SaveSystem.snapshot(world, entities, authority, clock)
 	snap["weather"] = Climate.weather_override()   # F6 debug weather (not saved)
+	snap["jimbo"] = Jimbo.is_on(authority)   # the F6 Jimbo debuff (not saved)
 	var pk := NetSync.pack(snap)
 	sync.resend_whole()   # the newcomer has trails, grass and dams only from the snapshot
 	_h_welcome.rpc_id(peer, pid, pk[0], pk[1])
@@ -523,6 +524,7 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 		return
 	local_pid = pid
 	Climate.set_weather_override(str((snap as Dictionary).get("weather", "")))
+	Jimbo.set_on(authority, bool((snap as Dictionary).get("jimbo", false)))
 	var hv := int((snap as Dictionary).get("version", 0))
 	if hv != SaveSystem.VERSION:
 		_drop("The host runs a different build of the game (save version %d, yours %d): both need the same build to play together." % [hv, SaveSystem.VERSION])

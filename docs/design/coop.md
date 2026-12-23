@@ -36,6 +36,12 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     With it on, `NetSession.host` has `RouterPort` ask the home router to forward the UDP port to this computer, with no lease, on a thread of its own (finding the router takes up to about 8 s when none answers); the answer comes back as a message and stays in the Co-op panel: opened, with the address players type (the router's internet address and the port); opened but the router's own internet address is a shared or home one (a provider's shared address or a second router), so players over the internet still can't reach it; refused, and why; or no router answered (UPnP turned off), so forward the port by hand.
     Stopping hosting takes the forward away again on a thread, and leaving the game waits for that (`NetSession._exit_tree`); a game that crashes leaves it on the router until the router restarts (question 2430).
   - The Co-op panel's Port box is used for hosting and joining (it was ignored before: the panel passed the port last used).
+  Copy invite (asked for by Block, 2026-12-23; first draft): while hosting, the Co-op panel has a Copy invite button that puts a few lines on the clipboard for the host to paste to friends (`CoopInvite.build`, `DisplayServer.clipboard_set`).
+  - The invite says "Join my Stone and Embers game!", the address to type (with `:port` after it unless the port is 7777, an IPv6 address in brackets), that it goes in Host address on the start screen's Join a co-op game page or Esc → Co-op..., and the save version both need.
+  - The address is the best one the host knows, built at runtime on the host's PC: the router's internet address when UPnP opened the port and it is a public one; else this PC's Tailscale address (100.64/10, `CoopInvite.tailnet_addresses`); else its first home network address, with a line in the invite that it works only on the host's network; else `YOUR-IP`.
+  - The game never asks an outside service for its public IP; without one the panel's line says the invite has a home address and how to put the public IP in its place and forward the UDP port.
+  - The panel shows which address the invite used; with no clipboard (a headless run) it shows the invite itself instead.
+    The button shows only while hosting, never for a player who joined.
   Esc → Main menu or Quit game while hosting stops hosting first (the others are kept in `away`), then saves.
   When a link drops, each side logs why it may have (`NetSession.link_report`, asked for by Kyle, 2026-12-20): when it last heard from the other side, its longest frame in the last 30 s, and ENet's round trip and packet loss (sampled each second); a frame over a second while online is logged as it happens.
   The long-frame time is real time between polls (the engine caps the frame delta it reports).
@@ -64,6 +70,7 @@ Everything below runs on the host and reaches clients only through `NetSync`:
 - Wild goats and sheep shut in a closed pen become the nearest player's kept animals from the host's animal step (`Herding.pen_wild`); a pit's live catch is hauled out through the ordinary E on a trap (`Herding.haul_out`), so clients need nothing new.
 - Every cure pass (`GameAuthority._cure_pass`, every `CURE_INTERVAL`): plant growth and spread (`PlantSpread`), curing, souring and fermenting, sap, weirs, embers burning out, carried animals' needs, trail fading, mills grinding (`Mills.step`), powered machines working (`Machines.step`, their power shared by `DriveTrain`).
 - The clock, the weather and the climate (`Climate`, `Weather`, `Wind`) are read from the host's state (`NetSync.shared_state()`: `climate`, `weather`), so every player sees the same rain and season.
+- The F6 Jimbo debuff (Block, 2026-12-23; `docs/design/jimbo-debuff.md`) is the host's switch alone: `ReplicaAuthority.debug_set_jimbo` refuses it on a client and it isn't in `FORWARDED`; the host's switch reaches clients through the shared state key `debug` and the welcome snapshot's `jimbo`.
 
 ## Checklist for a new system (co-op)
 

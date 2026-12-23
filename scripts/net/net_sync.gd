@@ -14,7 +14,7 @@ extends RefCounted
 
 const SWEEP_PER_COLLECT := 700
 ## Shared authority state: key -> milliseconds between checks.
-const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000, "one_life": 1000, "stocks": 4000}
+const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000, "one_life": 1000, "stocks": 4000, "debug": 1000}
 ## Shared state keys sent as changes (`StateDelta`) once every client has
 ## them whole: they grow with the land walked (question 1604).
 const DELTA_KEYS := ["trails", "grass", "dams"]
@@ -210,6 +210,8 @@ func shared_part(k: String) -> Dictionary:
 			return authority.one_life
 		"stocks":
 			return authority.stocks   # game and fish stocks, for clients' remarks (question 2210)
+		"debug":
+			return {"jimbo": Jimbo.is_on(authority)}   # the F6 Jimbo debuff, the host's switch (Block, 2026-12-23)
 	return {}
 
 
@@ -488,6 +490,8 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 		WildStocks.mirror(authority, st["stocks"])
 	if st.has("climate"):
 		Climate.set_weather_override(str((st["climate"] as Dictionary).get("weather", "")))
+	if st.has("debug"):
+		Jimbo.set_on(authority, bool((st["debug"] as Dictionary).get("jimbo", false)))
 	for pid in pl:
 		authority.inventory_changed.emit(pid)
 

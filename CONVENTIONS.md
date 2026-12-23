@@ -191,6 +191,9 @@ when this file and they disagree, they win. Keep this file in step with them
   Any SCRIPT ERROR in a run fails the smoke test.
 - New behaviour gets new checks in `tests/smoke_test.gd`. Never weaken or
   delete a check to make it pass.
+- No free items: taking back, breaking or letting fall anything placed never
+  gives back more than went in. A new way of giving things back gets a round
+  in `tests/smoke_no_free_items.gd`.
 - New items need an icon in `data/textures.json` and a look in the world
   (`docs/texture_style.md`).
 - Pictures that show colour are rendered with the game's renderer

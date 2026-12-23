@@ -309,6 +309,16 @@
 		"normal_name": "Healthy"
 	},
 
+	"jimbo": {
+		"_about": "The Jimbo debuff (Block, 2026-12-23, a joke for playtests; Jimbo): with the F6 debug menu's switch on (off by default, not saved; in co-op the host's switch counts), every player whose name contains name_has, any capitals, walks at walk_mult of their speed, takes work_time_mult as long over every swing of work, hurts animals at strike_mult, burns food energy hunger_mult as fast and feels colder_c degrees colder. Never zero: they can always move, work and hit.",
+		"name_has": "jimbo",
+		"walk_mult": 0.6,
+		"work_time_mult": 1.5,
+		"strike_mult": 0.5,
+		"hunger_mult": 1.5,
+		"colder_c": 5.0
+	},
+
 	"hurt_look": {
 		"_about": "Getting hurt (asked for by Kyle, 2026-12-20; HurtEffects, first-draft tuning). Health lost faster than leak_per_s builds up; once it reaches min_drop the screen rim flashes red (flash_min plus flash_per_health per health lost, up to 1, fading over fade_s), the view flinches (kick_deg_per_health degrees, at most kick_max_deg, settling over kick_s) and a thud plays. Below low_health the rim stays dark red and beats with a heartbeat, beat_slow_s apart at low_health down to beat_fast_s near 0, up to low_max strong. Slow harm (hunger, cold, bad water) is under leak_per_s and never flashes; nothing flashes while asleep.",
 		"min_drop": 2.0,
