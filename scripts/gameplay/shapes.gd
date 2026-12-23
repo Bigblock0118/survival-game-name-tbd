@@ -40,6 +40,50 @@ static func is_shape_item(item: String) -> bool:
 	return ItemDefs.places_shape(item) >= 0
 
 
+## Check a whole set of block changes before spending anything. Each chunk
+## has a bounded palette; even after compaction it must hold all live states
+## plus the states of the new pieces. Use the same conservative check for
+## a door/bed or beam spanning several blocks or chunks.
+static func can_write(world: VoxelWorld, parts: Array) -> bool:
+	var by_chunk := {}
+	for pt in parts:
+		var b: Vector3i = pt[0]
+		var state := int(pt[1])
+		if not world.in_bounds_block(b.x, b.y, b.z) or state < 0 or state == VoxelDefs.SUBDIV:
+			return false
+		if world.get_block_raw(b.x, b.y, b.z) == state:
+			return false
+		var cc := Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)
+		var wanted: Dictionary = by_chunk.get(cc, {})
+		wanted[state] = true
+		by_chunk[cc] = wanted
+	for cc in by_chunk:
+		var ch := world.chunk_at(cc)
+		var wanted: Dictionary = by_chunk[cc]
+		# Fast path: all requested states fit without compacting.
+		var new_states := 0
+		for state in wanted:
+			if not ch.palette.has(int(state)):
+				new_states += 1
+		if ch.palette.size() + new_states <= ChunkData.SUBDIV:
+			continue
+		var needed := wanted.duplicate()
+		for i in ch.identity:
+			needed[ch.palette[i]] = true
+		for idx in ch.blocks:
+			if idx != ChunkData.SUBDIV:
+				needed[ch.palette[idx]] = true
+		for cells in ch.micro.values():
+			for idx in cells:
+				needed[ch.palette[idx]] = true
+		if needed.size() > ChunkData.SUBDIV:
+			return false
+	return true
+
+
+const WRITE_REFUSAL := "That block could not be changed; your materials are unchanged."
+
+
 ## Place the selected shape item into the block in front of the aimed face.
 static func place(a: GameAuthority, pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
 	if Beams.is_run_state(ItemDefs.places_shape(item)):
@@ -53,11 +97,13 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	var st = Inventory.get_slot(a.inventory(pid), addr)
 	var one: Dictionary = (st as Dictionary).duplicate(true)
 	one["count"] = 1   # the piece keeps one of the stack, not the whole stack's count
-	Inventory.remove(a.inventory(pid), addr, 1)
-	a.inventory_changed.emit(pid)
+	if not can_write(world, pl["parts"]):
+		return a._fail(pid, WRITE_REFUSAL)
 	for pt in pl["parts"]:
 		var pb: Vector3i = pt[0]
 		world.set_block(pb.x, pb.y, pb.z, int(pt[1]))
+	Inventory.remove(a.inventory(pid), addr, 1)
+	a.inventory_changed.emit(pid)
 	world.set_block_data(b, DATA_KEY, one, a.clock.hours)
 	Doors.pair_up(world, b)   # beside a lone shut door or shutter: double doors
 	if bool(pl["driven"]) and target.get("kind", "") == "water":

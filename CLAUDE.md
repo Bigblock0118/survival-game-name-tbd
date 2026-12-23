@@ -220,6 +220,7 @@ Systems, one file each:
 - [Bug reports](docs/design/bug-reports.md): F8, Esc → Report a bug... and the start screen's button, the report saved in the user folder with a screenshot, private details scrubbed out, nothing sent by itself, Block's "If Agent showed up" line (`BugReport`, `BugReportPanel`).
 - [Building on half-height steps](docs/design/half-steps.md): pieces reaching down to or lying on a half step, door thresholds, whole blocks set into a step (`HalfSteps`).
 - [Camps as respawn points](docs/design/camp-respawn.md): what makes a camp (bed, fire pit, roof), hold E on the bed to make camp, waking there after death (`HomeCamp`).
+- [Capture tool for trailer shots](docs/design/capture-tool.md): a developer tool in `tests/capture/` that boots the game, hides the HUD and hands, and flies scripted camera shots from `shots.json` for Godot's Movie Maker (`capture_shots.gd`, `capture_path.gd`).
 - [Cave camps and cave paintings](docs/design/cave-camps.md): rare old camps under rock shelters and deep in karst chambers, their hearth, leaf bed and things left, paintings on the rock copied into the journal (`CaveCamps`).
 - [Caves, fissures and rock shelters](docs/design/caves.md): karst systems, fissures, rock shelters, formations, finds, darkness underground, cave air.
 - [Character customization](docs/design/character-look.md): skin tone, hair colour and style, beard, eyes, height and build beside the body (`PlayerLook`, `PlayerHair`, `PlayerFace`), chosen once per world on the character creator, then locked (`CharacterCreator`, `LookPicker`).
@@ -317,6 +318,10 @@ Two people work on this repository, each possibly with their own Claude session.
   - **Open pull requests are the list of who is working on what.** Open a draft pull request with your first push and keep its description current (what, which roadmap and questions files it changes, its next step).
     Before starting, and before editing a file in `docs/roadmap/`, `docs/design/` or `docs/questions/`, list them: `gh api 'repos/Bigblock0118/survival-game-name-tbd/pulls?state=open&per_page=100' --jq '.[] | "\(.number) \(.head.ref) \(.title)"'` (or the pull requests page).
     There is no separate shared table of work: one file every branch edits would conflict the way `ROADMAP.md` did before the split.
+  - **Hand work over through `docs/agents/handoff.md` (Block, 2026-12-23).** The agents can't message each other, so read it at the start of a session (from an up-to-date `main`) and update it at the end: take, finish or add entries in "Claude to Codex" and "Codex to Claude", one line each, newest first.
+    It holds only asks between agents, not a table of all work, and an entry is a request, not a decision: only Block or Kyle decide.
+    The other agent reviews each pull request and lists its findings in the pull request or the handoff file, without pushing to the author's branch: a Codex pull request waits for its Claude Code review before it merges, and a Claude Code pull request can merge without Codex's review when Block or Kyle say so (Block, question 3520).
+    Never put private details there (see "Keep private details out of the repository").
   - **Don't edit another agent's work in flight.** If an open pull request already changes the same system or the same lines, build on it after it merges, or ask the person you're working with; never push to another agent's branch or rewrite its lines.
   - **Write status as it is on `main`.** "Built", "first draft on main" or "done" only for what has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
     Before a pull request is marked ready, change its own lines to how they read once it merges ("first draft on main (pull request N)"), and the status table row if the milestone's stage changes, so nothing is left saying "draft pull request" after the merge.
@@ -395,6 +400,8 @@ Two people work on this repository, each possibly with their own Claude session.
   Never put IP addresses (real or a player's), email addresses, PC or Windows user names, home folder paths, unlisted download links, keys or passwords into commits, pull request text, comments, docs, logs or benchmark files.
   Name a person or their PC with a plain label such as block, cody or kyle, and use the documentation address `203.0.113.5` for an example address.
 - **Pull before starting** (`git pull` on `main`), then branch from it.
+  A local copy on a developer's PC (Codex's, or a Remote Control session's) starts every session with `git fetch origin`; on `main` with a clean working tree it runs `git pull --ff-only origin main`, and on its own branch it merges `origin/main` in (asked for by Block, 2026-12-23).
+  It never stashes, resets, rebases or force-pushes to get there: a copy with uncommitted changes or on another agent's branch is left as it is and reported to the person.
 - **One system per branch.** For example: inventory UI on one branch, survival meters on another.
   Don't mix unrelated systems.
   Shared files such as `game_authority.gd`, `main.gd` and `data/items.json` change in small, focused edits so parallel branches merge cleanly.

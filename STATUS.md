@@ -33,7 +33,7 @@ A line's progress lives in its pull request and its roadmap file, not here.
    Owner: Block (option C, question 2100, 2026-12-22).
    Driven by: Claude Code.
    State: all five planned steps are first drafts on main (pull requests 474, 482, 483 and 484): placement previews with reasons, walls continuing their line, roofs placed straight onto walls, level beams in one click, and full-block log, wattle-and-daub and mud-brick walls.
-   Open: question 2102 (automatic roof corners) waits for Kyle.
+   Open: automatic roof corners are decided (question 2102, Block and Kyle, 2026-12-23) and not built yet.
    Next: check it in the playtest ([building simplification](docs/roadmap/building-simplification.md)); the partial roof-layer refund fix is on main (pull request 597).
 5. **A field guide and inspect that show the next step without digging.**
    Owner: Block (field guide, questions 3000 to 3007; wording, questions 2700 to 2710; 2026-12-23).

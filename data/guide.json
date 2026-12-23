@@ -90,7 +90,7 @@
 					"title": "Hands, belt and pouch",
 					"text": [
 						"[b]Off-hand.[/b] F swaps what you hold with your off-hand. It holds anything that isn't two-handed: a torch to see by, a spare tool. Maps don't go there: a {item:map_bark|birch bark} or {item:map_slab|wooden slab map} has its own map slot. While the off-hand is full, two-handed work is refused: swinging a two-handed tool, knapping, hewing, splitting and felling, weaving, shooting a bow, marking a map. One-handed work, such as carving with a flake, still works.",
-						"[b]Belt.[/b] Wear a {item:cord_belt} or a {item:leather_belt} (Tab, drag it to the belt slot). Each loop holds one tool: drag tools onto the loops. X swaps what you hold with the next tool on the belt. Hung tools show at your hips, wear out with use as usual, and spill if the belt wears through.",
+						"[b]Belt.[/b] Wear a {item:cord_belt} or a {item:leather_belt} (Tab, drag it to the belt slot). Each loop holds one tool: drag tools onto the loops. X swaps what you hold with the next tool on the belt. Hung tools show at your hips, wear out with use as usual, and spill if the belt wears through. To take the belt off, drag it to the hotbar or basket; its tools and pouches come with it.",
 						"[b]Pouch.[/b] A {item:bark_pouch}, {item:grass_pouch} or {item:leather_pouch} needs a belt to be worn (a {recipe:cord_belt|cord belt} is braided from cordage): it hangs on a belt loop and holds small things (flakes, tinder, seeds, a fungus), so they don't fill your basket. X skips it.",
 						"[b]Your back.[/b] The worn back slot holds a container: a {item:bark_basket}, a {item:grass_basket}, a {item:withy_pack_basket} or a {item:pack_frame}. Its size is your main carrying limit. Worn containers wear by the hour, and a worn-out one spills what it holds.",
 						"[b]Clothes[/b] go in the eight wear slots around your body in the Tab panel. See {entry:clothing|clothing}."
@@ -197,6 +197,7 @@
 						"{img:weaving}",
 						"The row you are working is framed in gold, and each crossing still to weave in it shows the pattern: a gold bar across the stake means the weft passes [b]over[/b] it (left click), a blue mark along the stake means [b]under[/b] (right click). The crossing you aim at is boxed in the colour it wants. One click weaves one crossing, and each takes a moment.",
 						"A wrong crossing is a mistake and lowers the quality. Too many and the weave falls apart: you unpick it and get your materials back. Abandoning a weave also gives back everything it used.",
+						"If you spend some of the remaining materials after starting, gather them again and resume from the same crossing.",
 						"Woven things: {recipe:fish_trap}, {recipe:fishing_net}, {recipe:woven_mat}, {recipe:withy_pack_basket}, {recipe:grass_basket}, {recipe:storage_basket}."
 					]
 				},
@@ -1178,6 +1179,7 @@
 					"id": "storage",
 					"title": "Storage",
 					"text": [
+						"If a co-op player changes a chosen slot while you move something in or out, the move is refused; choose the item again from the refreshed store.",
 						"Every container is a grid of slots. Wearable baskets can also be placed as storage: aim at clear ground before opening Tab and press Set it down beside the Back slot, or move the basket to the hotbar and right-click the ground. Pull or cut tall grass first. Q only drops a loose item, not an openable store. The placed container keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty). Quicker: hold E on it. A big one empties into your hotbar and basket and comes up with it; a small one comes up with everything still inside.",
 						"[b]First camp store:[/b] the {recipe:bark_box|lidded bark box} (6 slots, 3 bark and 2 root lashings; optional pitch makes food keep longer). Later upgrade to a {item:storage_basket} (16 slots), a {item:plank_box} (20 slots; split planks from raw timber with wedges and a mallet) or a {recipe:raised_cache} on a pole tripod that no animal can reach.",
 						"[b]Racks:[/b] a {recipe:clothes_rack} (two stakes with a pole lashed across) holds clothing, belt pouches and empty baskets: garments and baskets hang over the bar and small pieces and pouches on the stakes' pegs, and wet fur and leather dry there, faster with a fire beside it. A {recipe:tool_rack} holds only tools, weapons and arrows, leaning against its high bar with their feet in the pegged low bar. Each faces you when you set it up and shows what is on it.",
@@ -1367,6 +1369,7 @@
 					"text": [
 						"Right-click a covering onto the top of a wall or a post and it starts a roof there, rising away from you at an even pitch (1:1); press C to pick steep (2:1) or low (1:2) first. Right-click the top of the highest piece of a row for the next piece up the slope. A piece holds while it is no more than {m:1} along the ground from a wall, post or beam it rests on, or from a rafter, so a narrow hut needs no rafters and a wide one does. A covering also goes onto a rafter, onto the piece beside one across the slope, or onto a beam for a ridge cap. The roof runs on by itself to a bare beam beside its top row, and two slopes that meet over the beam close the ridge without a cap. Coverings: a {recipe:thatch_bundle} (reeds tied with rushes) or {recipe:thatch_bundle_grass|grass thatch} (cut grass tied with cordage), {recipe:bark_shingles} (flattened birch bark), and cut sod laid over bark.",
 						"Sod goes over bark. Right-click the same covering onto the top of a covered piece with a piece above it, or with no room above it for another, to lay it thicker: each extra layer keeps more heat in, up to three more. A swing takes off the top layer. A covered roof keeps rain off and keeps air and heat in.",
+						"If a placement or taking down a covering is refused because a block could not be changed, your materials stay where they were.",
 						"Thatch tied from grass keeps less heat in than reed thatch, and it will rot sooner once roofs weather.",
 						"{img:roof_corners}",
 						"[b]Corners.[/b] A covering is laid as a straight piece unless you press Shift+C while holding it, which switches to corners (press again for straight). Where two rows rising different ways meet, a corner piece round the outside becomes a hip, in an inside angle a valley. Either row it joins holds it up. Keep it on straight for a gable's overhang.",

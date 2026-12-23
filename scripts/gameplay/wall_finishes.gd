@@ -66,9 +66,10 @@ static func apply(a: GameAuthority, pid: int, addr: String, item: String, target
 	var ns := BlockRegistry.state_of(str(f["makes"]), vals)
 	if ns < 0:
 		return a._fail(pid, "")
+	if not Roofs._swap(a, at, ns):   # keeps the placed piece's item
+		return a._fail(pid, Shapes.WRITE_REFUSAL)
 	Inventory.remove(a.inventory(pid), addr, per)
 	a.inventory_changed.emit(pid)
-	Roofs._swap(a, at, ns)   # keeps the placed piece's item
 	var name := VoxelDefs.material_name(ns).to_lower()
 	a.feedback.emit(pid, "%s: %s now." % ["Whitewashed" if item == "limewash" else ("Daubed" if str(f["makes"]) == "daubed_wall" else "Packed"), name])
 	return {"ok": true, "action": "finish", "block": at, "position": Vector3(at) + Vector3(0.5, 0.5, 0.5), "made": str(f["makes"])}

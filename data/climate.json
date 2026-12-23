@@ -46,7 +46,7 @@
 		"spell_period_h": 9.0,
 		"front_share": 0.65,
 		"wind_period_h": 14.0,
-		"wet": {"spring": 0.3, "summer": 0.22, "autumn": 0.34, "winter": 0.3},
+		"wet": {"spring": 0.2, "summer": 0.14, "autumn": 0.23, "winter": 0.2},
 		"cloud_lead": 0.3,
 		"intensity_span": 0.18,
 		"snow_below_c": 0.5,

@@ -135,7 +135,64 @@ static func run(t, site: Vector3i) -> void:
 	heard.clear()
 	a.request_move(2, "hotbar:0", "store:0")
 	t.check(heard.filter(func(h): return int(h[0]) == 1).is_empty(), "putting things into someone's basket tells them nothing")
+
+	# A client can act on an older row while another player changes it.
+	_clear(a, 1)
+	_clear(a, 2)
+	Storage.open(a, 1, sid, a.entities.get_entity(sid))
+	var stale_drag := Storage.move_selection(a, 2, "store:0", "hotbar:0")
+	var stale_quick := Storage.move_selection(a, 2, "store:0")
+	a.request_move(1, "store:0", "hotbar:0")
+	a.inventory(1)["hotbar"][1] = Quality.make_stack("chert_flake")
+	a.request_move(1, "hotbar:1", "store:0")
+	heard.clear()
+	var rejected := a.request_move(2, "store:0", "hotbar:0", -1, stale_drag)
+	t.check(not rejected.get("ok", true) and a.inventory(2)["hotbar"][0] == null
+		and slots[0]["item"] == "chert_flake", "a delayed drag refuses a replacement item without touching either stack")
+	t.check(not a.request_quick_move(2, "store:0", stale_quick).get("ok", true)
+		and slots[0]["item"] == "chert_flake", "a delayed shift-click refuses the replacement too")
+	t.check(heard.filter(func(h): return int(h[0]) == 1).is_empty(), "a refused transfer does not notify the owner of a withdrawal")
+	# An occupied destination could otherwise swap an unexpected item back.
+	a.inventory(2)["hotbar"][0] = Quality.make_stack("stick", 2)
+	var stale_target := Storage.move_selection(a, 2, "hotbar:0", "store:1")
+	a.inventory(1)["hotbar"][1] = Quality.make_stack("acorns", 2)
+	a.request_move(1, "hotbar:1", "store:1")
+	t.check(not a.request_move(2, "hotbar:0", "store:1", -1, stale_target).get("ok", true)
+		and a.count_item(2, "stick") == 2 and slots[1]["item"] == "acorns", "a newly occupied destination cannot cause an unexpected swap")
+	# Freshness progresses while in flight, but crossing a spoilage stage
+	# invalidates an old choice.
+	var fresh := Storage.move_selection(a, 2, "store:1", "hotbar:1")
+	slots[1]["spoil"] = 0.2
+	t.check(a.request_move(2, "store:1", "hotbar:1", 1, fresh).get("ok", false),
+		"ordinary freshness progress does not block a selected food transfer")
+	var spoiling := Storage.move_selection(a, 2, "store:1", "hotbar:2")
+	slots[1]["spoil"] = 1.2
+	t.check(not a.request_move(2, "store:1", "hotbar:2", -1, spoiling).get("ok", true) and slots[1]["spoil"] == 1.2,
+		"a food that started spoiling is not taken by an earlier selection")
+	# Opening a different basket with the same row still cannot redirect it.
+	var other := a.entities.add({"type": "storage", "pos": stand, "item": basket.duplicate(true), "by": 1})
+	var old_store := Storage.move_selection(a, 2, "store:0", "hotbar:2")
+	var old_deposit := Storage.move_selection(a, 2, "hotbar:0")
+	Storage.open(a, 2, other, a.entities.get_entity(other))
+	t.check(not a.request_move(2, "store:0", "hotbar:2", -1, old_store).get("ok", true)
+		and a.inventory(2)["hotbar"][2] == null, "an old drag cannot act on an identically stocked different container")
+	t.check(not a.request_quick_move(2, "hotbar:0", old_deposit).get("ok", true)
+		and a.count_item(2, "stick") == 2, "a shift-click cannot deposit into a different container")
 	Storage.close(a, 2)
+	t.check(not a.request_quick_move(2, "hotbar:0", old_deposit).get("ok", true)
+		and a.count_item(2, "stick") == 2, "closing a store cannot redirect a delayed deposit into carried inventory")
+	t.check(not ReplicaAuthority.args_ok("request_move", ["store:0", "hotbar:0", -1, {}])
+		and not ReplicaAuthority.args_ok("request_quick_move", ["store:0", {}]),
+		"network RPCs cannot omit their storage selection")
+	Storage.open(a, 2, sid, a.entities.get_entity(sid))
+	var now := Storage.move_selection(a, 2, "store:0", "hotbar:2")
+	t.check(ReplicaAuthority.args_ok("request_move", ["store:0", "hotbar:2", -1, now])
+		and a.request_move(2, "store:0", "hotbar:2", -1, now).get("ok", false)
+		and a.inventory(2)["hotbar"][2]["item"] == "chert_flake" and slots[0] == null,
+		"selecting the new item and retrying succeeds without duplication")
+	Storage.close(a, 1)
+	Storage.close(a, 2)
+	a.entities.remove(other)
 	a.entities.remove(sid)
 
 	# 7. Player 2 kills player 1's kept goat: player 1 is told.
