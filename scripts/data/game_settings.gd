@@ -38,7 +38,7 @@ const OPTIONS := [
 	["graphics", "msaa", 2, "choice", [0, 2, 4, 8], "Anti-aliasing"],
 	["graphics", "render_scale", 100, "range", [50, 100, 5], "Render scale"],
 	["graphics", "ssao", false, "bool", [], "Ambient occlusion"],
-	["graphics", "bloom", true, "bool", [], "Bloom (glow round fire and sun)"],
+	["graphics", "bloom", true, "bool", [], "Bloom and heat shimmer (glow round fire and sun)"],   # the shimmer over a hot fire follows it (question 3590; FireHeat)
 	["graphics", "light_shadows", false, "bool", [], "Firelight shadows"],
 	["graphics", "night_brightness", 50, "range", [0, 100, 10], "Night brightness"],
 	["graphics", "eye_adaptation", true, "bool", [], "Eye adaptation"],
@@ -81,7 +81,7 @@ const TIPS := {
 	"graphics/msaa": "Smooths jagged edges (higher costs speed)",
 	"graphics/render_scale": "Draws fewer pixels and stretches them to fit the screen (lower is faster but blurrier)",
 	"graphics/ssao": "Darker corners and creases where things meet (costs speed)",
-	"graphics/bloom": "A soft glow round bright things such as fire and the sun",
+	"graphics/bloom": "A soft glow round bright things such as fire and the sun, and the air shimmering over a hot fire",
 	"graphics/light_shadows": "Torches and fires cast shadows too (costs speed)",
 	"graphics/night_brightness": "How dark nights are (lower is darker and more real)",
 	"graphics/eye_adaptation": "Your eyes slowly get used to the dark and to bright light",

@@ -19,7 +19,8 @@ static func _light_mesh(ev: EntityViews, e: Dictionary, root: Node3D) -> void:
 
 
 ## Material for fire_flame.gdshader: kind 0 flame, 1 smoke, 2 glowing coals.
-static func _flame_material(ev: EntityViews, kind: int, seed: float, strength: float) -> ShaderMaterial:
+## `heat`: FireHeat.look of the fire's heat (0.5, a wood fire, as drawn before).
+static func _flame_material(ev: EntityViews, kind: int, seed: float, strength: float, heat := 0.5) -> ShaderMaterial:
 	if ev._flame_shader == null:
 		ev._flame_shader = load(EntityViews.FLAME_SHADER)
 	var m := ShaderMaterial.new()
@@ -27,6 +28,7 @@ static func _flame_material(ev: EntityViews, kind: int, seed: float, strength: f
 	m.set_shader_parameter("kind", kind)
 	m.set_shader_parameter("seed", seed)
 	m.set_shader_parameter("strength", strength)
+	m.set_shader_parameter("heat", heat)
 	if kind < 2:
 		m.render_priority = 1
 	return m
@@ -298,14 +300,17 @@ static func _fire_rest_burning(ev: EntityViews, e: Dictionary, root: Node3D, sta
 		big *= float(Fires.cfg()["fuel_look"]["low_flame"])
 	var seed := float(int(e["id"]) % 97)
 	var fx := packed and FireModels.has_fx()
+	var heat_c := FireHeat.shown_c(e)   # its heat as colour and shimmer (question 3535)
+	var hk := FireHeat.look(heat_c)
 	# Glowing coals under the flames (the whole fire once it is down to embers);
 	# the pack's models bring their own ember bed from kindling on.
 	if not packed or stage == "tinder":
-		_fire_coals(ev, root, stage, seed)
+		_fire_coals(ev, root, stage, seed, hk)
 	if big > 0.0 and fx:
-		_pack_flames(ev, root, big, seed)
+		_pack_flames(ev, root, big, seed, hk)
 	elif big > 0.0:
-		_drawn_flames(ev, root, big, seed)
+		_drawn_flames(ev, root, big, seed, hk)
+	_shimmer(ev, root, heat_c, big)
 	if fx:   # smoke puffs rising, and sparks off a fire on its fuel
 		var sp := FireModels.smoke(1.0 - big * 0.6 if stage != "embers" else 0.3, seed)
 		sp.position.y = 0.3 + 0.3 * big
@@ -354,10 +359,10 @@ static func _wild_fire_mesh(ev: EntityViews, e: Dictionary, root: Node3D) -> voi
 		_fire_light(ev, e, root, stage)
 
 
-static func _fire_coals(ev: EntityViews, root: Node3D, stage: String, seed: float) -> void:
+static func _fire_coals(ev: EntityViews, root: Node3D, stage: String, seed: float, hk := 0.5) -> void:
 	var embers := stage == "embers"
 	var coals := VoxelShapes.cached_node("fire.coals.embers" if embers else "fire.coals", _coal_mesh.bind(embers))
-	coals.material_override = _flame_material(ev, 2, seed, 1.0 if stage == "embers" else 0.7)
+	coals.material_override = _flame_material(ev, 2, seed, 1.0 if stage == "embers" else 0.7, hk)
 	coals.position.y = 0.02
 	coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(coals)
@@ -365,7 +370,7 @@ static func _fire_coals(ev: EntityViews, root: Node3D, stage: String, seed: floa
 
 ## Flame tongues from the pack's flipbook: a few camera-facing quads of
 ## different heights round the middle, each at its own frame.
-static func _pack_flames(ev: EntityViews, root: Node3D, big: float, seed: float) -> void:
+static func _pack_flames(ev: EntityViews, root: Node3D, big: float, seed: float, hk := 0.5) -> void:
 	var tongues := 1 + roundi(big * 2.0)
 	for k in tongues:
 		var fl := MeshInstance3D.new()
@@ -373,7 +378,7 @@ static func _pack_flames(ev: EntityViews, root: Node3D, big: float, seed: float)
 		var hgt := (0.8 - 0.22 * float(k % 3)) * (0.35 + 0.65 * big)
 		q.size = Vector2(hgt * 0.8, hgt)
 		fl.mesh = q
-		var m := _flame_material(ev, 3, seed + k * 7.3, big)
+		var m := _flame_material(ev, 3, seed + k * 7.3, big, hk)
 		m.set_shader_parameter("flipbook", FireModels.flame_texture())
 		m.set_shader_parameter("fps", 16.0 + 4.0 * float(k % 2))
 		fl.material_override = m
@@ -385,7 +390,7 @@ static func _pack_flames(ev: EntityViews, root: Node3D, big: float, seed: float)
 
 
 ## Flame tongues drawn by the shader alone (when the fire pack is missing).
-static func _drawn_flames(ev: EntityViews, root: Node3D, big: float, seed: float) -> void:
+static func _drawn_flames(ev: EntityViews, root: Node3D, big: float, seed: float, hk := 0.5) -> void:
 	var tongues := 2 + roundi(big * 3.0)
 	for k in tongues:
 		var fl := MeshInstance3D.new()
@@ -393,7 +398,7 @@ static func _drawn_flames(ev: EntityViews, root: Node3D, big: float, seed: float
 		var hgt := (0.75 - 0.25 * float(k % 3)) * big
 		q.size = Vector2(0.32 * (0.6 + 0.4 * big), maxf(0.15, hgt))
 		fl.mesh = q
-		fl.material_override = _flame_material(ev, 0, seed + k * 7.3, big)
+		fl.material_override = _flame_material(ev, 0, seed + k * 7.3, big, hk)
 		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var ang := k * 2.4
 		var off := 0.0 if k == 0 else 0.06
@@ -413,9 +418,39 @@ static func _drawn_smoke(ev: EntityViews, root: Node3D, big: float, seed: float)
 	root.add_child(smoke)
 
 
+## Heat haze over a fire hot enough (FireHeat.shimmer; question 3535): one
+## shared quad mesh and material, how strong in an instance uniform, drawn
+## only within shimmer.draw_m of the camera and while Bloom is on (question
+## 3590). It sits from just over the ring to above the flames.
+static func _shimmer(ev: EntityViews, root: Node3D, heat_c: float, big: float) -> void:
+	var amount := FireHeat.shimmer(heat_c)
+	if amount <= 0.0:
+		return
+	if ev._shimmer_mat == null:
+		ev._shimmer_mat = ShaderMaterial.new()
+		ev._shimmer_mat.shader = load(EntityViews.SHIMMER_SHADER)
+		ev._shimmer_mat.render_priority = 0   # under the flames (theirs is 1), so they stay on top
+	var mi := MeshInstance3D.new()
+	mi.mesh = VoxelShapes.cached("fire.shimmer", _shimmer_quad)
+	mi.material_override = ev._shimmer_mat
+	mi.set_instance_shader_parameter("amount", amount)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = float(FireHeat.cfg()["shimmer"]["draw_m"])
+	mi.position.y = 0.25 + 0.35 * big + 0.8   # the quad's middle: its foot just over the ring
+	mi.visible = ev.heat_shimmer
+	mi.add_to_group(EntityViews.SHIMMER_GROUP)
+	root.add_child(mi)
+
+
+static func _shimmer_quad() -> Mesh:
+	var q := QuadMesh.new()
+	q.size = Vector2(0.8, 1.6)
+	return q
+
+
 static func _fire_light(ev: EntityViews, e: Dictionary, root: Node3D, stage: String) -> void:
 	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.62, 0.3)
+	light.light_color = Color(1.0, 0.62, 0.3) if FireSpread.is_wild(e) else FireHeat.light_colour(FireHeat.shown_c(e))   # redder from embers, whiter from a hot fire (question 3535)
 	light.omni_range = Fires.light_m(e)
 	light.light_energy = 0.25 if Fires.banked(e) else (0.6 if stage == "embers" else (1.0 if Fires.fuel_band(e) == 0 else 1.6))
 	light.shadow_enabled = ev.light_shadows

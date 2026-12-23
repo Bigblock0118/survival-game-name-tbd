@@ -550,6 +550,7 @@ func apply_graphics() -> void:
 		bool(GameSettings.get_value("graphics", "eye_adaptation")))
 	env.ssao_enabled = bool(GameSettings.get_value("graphics", "ssao"))
 	views.set_light_shadows(bool(GameSettings.get_value("graphics", "light_shadows")))
+	views.set_heat_shimmer(bool(GameSettings.get_value("graphics", "bloom")))   # heat haze over hot fires follows Bloom (question 3590)
 	renderer.set_shadows(shadows)
 	views.set_shadows(shadows)
 	player.camera.far = view + 20.0
