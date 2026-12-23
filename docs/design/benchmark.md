@@ -11,6 +11,10 @@ Raw reports from the developers' machines are in `docs/benchmarks/`; the reviews
   The report says how long it waited, or that land was still loading when it gave up and what was still loading (`Benchmark.loading_now`).
   The ASUS and M8 High runs of 2026-12-22 started right after a preset change and measured the loading of the longer view instead of High.
 - Then meshing thread scaling, the single-chunk remesh time, a 20 s camera sweep (one full turn) and a short sweep for each setting changed on its own; every setting is put back afterwards.
+- **A run takes about 3 to 5 minutes, and says which step it is on (Block, 2026-12-23).**
+  Up to 120 s waiting for loading, the 20 s sweep, then up to 16 settings rows of 11 s each (3 s to settle and an 8 s sweep).
+  The start message and the F6 button say "about 3 to 5 minutes" (they said about 25 s), and each step shows as a HUD message for about as long as it takes (`Benchmark._show_step`): waiting for loading, timing chunk meshing, the camera sweep, and "settings row N of M" with the row's name.
+- The settings rows include the animal distance at Low's 96 m (`animal_m`, 2026-12-23), so a run shows what drawing animals further costs.
 
 ## What the report says
 

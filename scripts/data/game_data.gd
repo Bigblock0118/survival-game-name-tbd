@@ -126,6 +126,7 @@ static func reload_data() -> bool:
 	MusicPlayer.validate(db["sound"], errors)
 	Footsteps.validate(db["sound"], errors)
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
+	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
 	errors.append_array(FallDamage.validate((db["survival"] as Dictionary).get("falls", {})))   # falls and sprains (question 3290)
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
@@ -1990,6 +1991,7 @@ const CLIMATE_KEYS := {
 	"storms": ["min_precip", "min_air_c", "strike_chance", "near_m", "far_m", "ground"],
 	"debug_weather": ["order", "presets"],
 	"season_look": ["lat_days_per_deg", "leaf_out", "dry", "deciduous", "evergreen", "spring"],
+	"tides": ["spring_range_m", "neap_range_m"],
 	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
 }
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]

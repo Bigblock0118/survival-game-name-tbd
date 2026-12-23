@@ -26,6 +26,7 @@
 		"lantern": ["lamp"],
 		"lighter": ["fire drill"],
 		"medicine": ["remedy"],
+		"message": ["chat"],
 		"multiplayer": ["co op"],
 		"pickaxe": ["pick"],
 		"respawn": ["camp"],
@@ -33,6 +34,7 @@
 		"shovel": ["spade"],
 		"sleep": ["exhaustion"],
 		"string": ["cord"],
+		"talk": ["chat"],
 		"thirsty": ["water"],
 		"tired": ["exhaustion"]
 	},
@@ -396,6 +398,24 @@
 						"You get better at what you do often. Knapping, carving and assembly each have their own skill, from 0 to 100. Every strike or swing counts, and finishing a piece counts more. Skill is kept when you die.",
 						"{auto:skill}",
 						"The box under the crosshair shows what your skill does to the work in front of you."
+					]
+				},
+				{
+					"id": "class",
+					"title": "Your trade (class)",
+					"text": [
+						"The character creator asks for a [b]class[/b], your trade, beside your look. It is chosen once for the world, with the look. No trade locks anything: every one can make every tool and live on its own.",
+						"A trade starts two kinds of work about a third of the way up their {entry:skill|skill}, makes a thing or two a little easier and one thing a little harder, and dresses you in its own rough tunic and face paint. The tunic is no warmer than the rough fibre tunic, and you keep it when you die.",
+						"[b]Wanderer:[/b] no head start, no strengths and no weaknesses.",
+						"[b]Hunter:[/b] hide work and carving. Throws and shots hit more often and animals notice you later; you get hungry faster.",
+						"[b]Forager:[/b] weaving and spinning. Picking plants gives more and food poisoning takes you less often; throws and shots hit less often.",
+						"[b]Toolmaker:[/b] knapping and carving. Tools wear more slowly; a load slows you sooner.",
+						"[b]Firekeeper:[/b] hewing and splitting. A fire drill needs fewer strokes and a fire warms you more; you get thirsty faster.",
+						"[b]Herder:[/b] spinning and hide work. Goats, sheep and other herd animals take fright later; a fire drill needs more strokes.",
+						"[b]Potter:[/b] pottery and assembly. Fewer pots crack in the firing; melee hits do less damage.",
+						"[b]Smith:[/b] metalworking and mining. Castings come out better; you get hungry faster.",
+						"[b]Miller:[/b] weaving and assembly. Work on the threshing floor, the crushing stone and the quern goes quicker; melee hits do less damage.",
+						"[b]Carpenter:[/b] hewing and carving. You carry more before a load slows you; you get thirsty faster."
 					]
 				},
 				{
@@ -1093,6 +1113,16 @@
 					]
 				},
 				{
+					"id": "sea",
+					"title": "The sea",
+					"text": [
+						"Follow a river downstream far enough and it may bring you to the sea. Rivers run into a lake at the low point of their valley; many lakes spill on through an outflow river into the next valley, and where a valley borders the sea its lake's outflow, and the rivers of the coast itself, run down to the shore and widen into the salt water. Not every lake drains: some valleys far inland end in a lake with no way out.",
+						"There is no sea near where you first wake. Where it lies is different in every world, though there is always one within a long day's walk, a few kilometres off in one direction or another. You know the coast by the land falling away to a strip of sand and open water to the horizon, in bays and headlands.",
+						"[b]Salt water.[/b] Sea water is too salty to drink and only makes you thirstier, so carry fresh water to the coast or find a river mouth and walk upstream until it runs fresh. A container filled from the sea holds weak brine. Boiled down in a fired clay pot it leaves {item:salt} like a salt spring's brine does (see {entry:salt|salt springs and salting}), though less of it from each pot, so the coast is a sure place to make salt where no spring is near.",
+						"[b]The shore.[/b] The beach is loose sand, and the sea floor shelves away from wading depth at the edge to well over your head a stone's throw out. The same rules hold as in any deep water: swimming tires you and soaks you, and cold water chills fast."
+					]
+				},
+				{
 					"id": "painting",
 					"title": "Pigments and painting",
 					"text": [
@@ -1422,6 +1452,17 @@
 						"The others see your body make the gesture, and what you do written under your name while it lasts. In your own view only what you hold moves. Nodding and shaking your head show mostly to the others.",
 						"Emotes say what words can't across a valley: wave to be seen, point at game or a good stone, call someone over, warn them to stop."
 					]
+				},
+				{
+					"id": "text_chat",
+					"title": "Text chat",
+					"text": [
+						"In a co-op game, press T to open the chat line at the bottom left. Type, then Enter sends it to everyone in the world, wherever they are; Esc closes it without sending. You stand still while you type, and the keys you type don't work your tools.",
+						"Lines show beside the hotbar with who said them, and fade after a few seconds. While the chat line is open, the last hundred lines show on a plate: Page Up and Page Down or the mouse wheel scroll back through them. Players joining and leaving show there too.",
+						"[b]Limits.[/b] A line holds up to 200 letters. Send a few lines in a row too fast, or the same line again straight away, and it isn't sent: the chat says why.",
+						"[b]Muting.[/b] Type /mute and a player's name to hide their lines on your own screen until you leave the game; /unmute and the name shows them again. /help says how the chat works. Nothing anyone says is saved with the world.",
+						"Playing alone, T says it opens the chat in a co-op game. Shift+T skips an hour on the debug keys."
+					]
 				}
 			]
 		}
@@ -1499,6 +1540,15 @@
 		"gosling": "Grey geese lead their goslings along the shore: press E on one to grab it.",
 		"beeswax": "Eat a honeycomb and the wax is left over. Stir it into warm resin for pitch instead of wood ash.",
 		"rough_fibre_tunic": "You start in it. Coarse plant fibre that can't be made: anything you make to wear is better. Tab shows what you wear.",
+		"hunter_vest": "A Hunter starts in it: a rough hide tunic with a fur collar. It can't be made, and it is no warmer than the rough fibre tunic.",
+		"forager_tunic": "A Forager starts in it: a bast tunic under a grass cape. It can't be made, and it is no warmer than the rough fibre tunic.",
+		"toolmaker_tunic": "A Toolmaker starts in it: a fibre tunic with a leather apron. It can't be made, and it is no warmer than the rough fibre tunic.",
+		"firekeeper_tunic": "A Firekeeper starts in it: a soot-dark tunic with a hide mantle. It can't be made, and it is no warmer than the rough fibre tunic.",
+		"herder_vest": "A Herder starts in it: a fibre tunic with an open fleece vest. It can't be made, and it is no warmer than the rough fibre tunic.",
+		"potter_tunic": "A Potter starts in it: a clay-stained tunic and apron. It can't be made, and it is no warmer than the rough fibre tunic.",
+		"smith_tunic": "A Smith starts in it: a soot-dark tunic under a heavy leather apron. It can't be made, and it is no warmer than the rough fibre tunic.",
+		"miller_tunic": "A Miller starts in it: a pale, flour-dusted tunic and apron. It can't be made, and it is no warmer than the rough fibre tunic.",
+		"carpenter_tunic": "A Carpenter starts in it: a fibre tunic with a leather tool belt over one shoulder. It can't be made, and it is no warmer than the rough fibre tunic.",
 		"rough_fibre_leggings": "You start in them. Coarse plant fibre that can't be made: anything you make to wear is better. Tab shows what you wear.",
 		"rough_fibre_wraps": "You start in them. Coarse plant fibre that can't be made: anything you make to wear is better. Tab shows what you wear.",
 		"leaf_litter": "Dry leaves on the ground under oaks and birches (within {m:4} of the trunk). Press E on the ground to gather an armful; that spot builds up again over about 3 game days. Right-click to lay it as a bed {m:2} long, away from you: sleeping on it needs no extra warmth.",

@@ -730,7 +730,7 @@
 		"stone_hand_axe": "stone_hand_axe",
 		"hafted_stone_axe": "hafted_stone_axe",
 		"bark_basket": "bark_basket", "grass_basket": "grass_basket", "storage_basket": "storage_basket", "wooden_wedge": "wooden_wedge", "wooden_mallet": "wooden_mallet", "plank": "plank", "plank_box": "plank_box", "pack_frame": "pack_frame",
-		"rough_fibre_tunic": "rough_fibre_tunic", "rough_fibre_leggings": "rough_fibre_leggings", "rough_fibre_wraps": "rough_fibre_wraps",
+		"rough_fibre_tunic": "rough_fibre_tunic", "hunter_vest": "hunter_vest", "forager_tunic": "forager_tunic", "toolmaker_tunic": "toolmaker_tunic", "firekeeper_tunic": "firekeeper_tunic", "herder_vest": "herder_vest", "potter_tunic": "potter_tunic", "smith_tunic": "smith_tunic", "miller_tunic": "miller_tunic", "carpenter_tunic": "carpenter_tunic", "rough_fibre_leggings": "rough_fibre_leggings", "rough_fibre_wraps": "rough_fibre_wraps",
 		"stick": "stick",
 		"billet": "billet",
 		"spruce_resin": "spruce_resin",

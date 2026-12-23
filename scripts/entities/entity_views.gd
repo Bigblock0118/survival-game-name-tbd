@@ -87,6 +87,7 @@ var _built_far := false          # a camera is known: built trees take the near 
 var _tree_near_mat: ShaderMaterial   # the parts of built trees near the camera, fading out toward BUILT_NEAR_M
 var _near_trees := {}            # part key -> MultiMeshInstance3D of the built trees within _built_near_m of the camera
 var _built_near_m := BUILT_NEAR_M   # where built trees hand over to their far view now (set_tree_distance)
+var _animal_draw_m := 160.0   # animals further than this from the camera aren't drawn (set_animal_distance)
 var _impostors := {}             # pack species -> {"mesh", "material"} of its far view
 var _model_mmis := {}            # model path -> MultiMeshInstance3D (art-pack crops and items)
 var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built around
@@ -426,6 +427,20 @@ static func built_fade(near_m: float) -> float:
 ## built trees (pine, spruce, elm, yew) hand over from their parts to their
 ## baked far view. Low draws 30 m, Medium and High 60 m. Pack trees already
 ## hand over at TREE_MODEL_M (25 m) and keep doing so.
+## How far from the camera animals are drawn (the Graphics option "Animal
+## distance": Low 96 m, Medium 128 m, High 160 m; asked for by Block,
+## 2026-12-23, to save cost). Further off an animal's node is hidden and its
+## body isn't animated or eased; the authority still steps it, so hunting,
+## herds and co-op are as before. Visual only.
+func set_animal_distance(m: float) -> void:
+	_animal_draw_m = maxf(m, AnimalFar.FAR_M)
+
+
+## Is the animal at `at` drawn (within the animal distance of the camera)?
+func animal_drawn(at: Vector3, cam: Vector3) -> bool:
+	return not is_finite(cam.x) or at.distance_squared_to(cam) <= _animal_draw_m * _animal_draw_m
+
+
 func set_tree_distance(m: float) -> void:
 	m = clampf(m, BUILT_NEAR_M * 0.4, BUILT_NEAR_M)
 	if is_equal_approx(m, _built_near_m):
@@ -542,6 +557,18 @@ func _process_step(delta: float) -> void:
 		var n: Node3D = _nodes[id]
 		var to: Vector3 = e["pos"]
 		var yaw := float(e.get("yaw", 0.0))
+		# Past the animal distance: hidden, its body not animated or eased.
+		var shown := animal_drawn(to, cam_at)
+		if shown != n.visible:
+			n.visible = shown
+			for ch in n.get_children():
+				if ch is AnimalRig:
+					ch.set_process(shown)
+			if shown:
+				n.position = to   # where it is now, not eased from where it was hidden
+				n.rotation.y = yaw
+		if not shown:
+			continue
 		# One still for good: nothing to move (the trim pass, 2026-12-20).
 		if not n.position.is_equal_approx(to) or not is_equal_approx(n.rotation.y, yaw):
 			n.position = n.position.lerp(to, minf(1.0, delta * 12.0))

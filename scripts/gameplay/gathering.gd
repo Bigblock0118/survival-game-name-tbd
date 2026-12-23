@@ -189,6 +189,12 @@ static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet :=
 	# Ripe wild cereal ears shatter by hand or flake; a sickle saves them
 	# (Block, question 2041). Not for what was left on the plant before.
 	var lost := 0 if e.has("left") else Reaping.shatter(str(e["species"]), str(a.held_tool(pid)[0]), gives)
+	var fm := Classes.mult(a, pid, "forage")
+	if fm != 1.0 and not e.has("left"):
+		# A forager finds more on the plant (Classes); what was left there before stays as it was.
+		for gi in gives.size():
+			var roll := WorldGenerator.hash3(int(e.get("id", 0)), int(a.clock.hours * 60.0), pid, 7717 + gi)
+			gives[gi]["count"] = Classes.scaled_count(int(gives[gi]["count"]), fm, roll)
 	for g in gives:
 		var st := _give_stack(g)
 		var n := a.give_stack(pid, st)
