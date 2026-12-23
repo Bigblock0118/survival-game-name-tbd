@@ -53,7 +53,8 @@ static func carve_region(gen: WorldGenerator, r: Vector2i) -> PackedFloat32Array
 ## `carve_some` and `carve_end` work from.
 static func carve_begin(gen: WorldGenerator, r: Vector2i) -> Dictionary:
 	var mouths: Array = []
-	var segs := layout(gen, r, mouths)
+	var rooms: Array = []
+	var segs := layout(gen, r, mouths, rooms)
 	var bins := {}
 	for i in range(0, segs.size(), STRIDE):
 		var rw := segs[i + 6]
@@ -72,7 +73,7 @@ static func carve_begin(gen: WorldGenerator, r: Vector2i) -> Dictionary:
 	var wob := FastNoiseLite.new()
 	wob.seed = gen.seed + SALT
 	wob.frequency = 0.15
-	return {"segs": segs, "mouths": mouths, "bins": bins, "keys": bins.keys(), "k": 0, "wob": wob}
+	return {"segs": segs, "mouths": mouths, "rooms": rooms, "bins": bins, "keys": bins.keys(), "k": 0, "wob": wob}
 
 
 ## Carve the next chunk columns for about `budget_ms` (all of them when
@@ -135,7 +136,10 @@ static func water_some(gen: WorldGenerator, r: Vector2i, st: Dictionary, budget_
 ## column data. Each system starts at a mouth on a limestone hillside, heads
 ## uphill into the hill and winds on along the beds, staying under a roof of
 ## at least `roof_min` blocks and above the bottom of the limestone.
-static func layout(gen: WorldGenerator, r: Vector2i, mouths: Array = []) -> PackedFloat32Array:
+## `rooms` gets the places a cave camp could be made (CaveCamps): the rock
+## shelter cut taller for one, and the chambers deep in the karst
+## ({"kind": "shelter" or "deep", "pos", "dir": Vector2 into the rock, ...}).
+static func layout(gen: WorldGenerator, r: Vector2i, mouths: Array = [], rooms: Array = []) -> PackedFloat32Array:
 	var c := cfg()
 	var out := PackedFloat32Array()
 	var w := gen.world
@@ -164,12 +168,12 @@ static func layout(gen: WorldGenerator, r: Vector2i, mouths: Array = []) -> Pack
 			var rh := float(c.get("half_height", 1.2))
 			var start := Vector3(x + 0.5, h + 1.0 - rh * 0.6, z + 0.5)
 			var n0 := out.size()
-			_walk(gen, geo, rng, out, start, atan2(gz, gx), length, 1.0, true, lo, hi)
+			_walk(gen, geo, rng, out, start, atan2(gz, gx), length, 1.0, true, lo, hi, rooms)
 			if out.size() > n0:
 				mouths.append(start)
 			break
 	_fissures(gen, rng, out, r, lo, hi)
-	_shelters(gen, rng, out, lo, hi)
+	_shelters(gen, rng, out, lo, hi, rooms)
 	return out
 
 
@@ -178,7 +182,12 @@ static func layout(gen: WorldGenerator, r: Vector2i, mouths: Array = []) -> Pack
 ## (the beds seldom bring sandstone and granite up to the ground; Block,
 ## question 665: prefer them, else any rock).
 static func _hard_rock(gen: WorldGenerator, x: int, y: int, z: int, any_rock := false) -> bool:
-	var b := gen.gen_block(x, y, z)
+	return is_rock(gen, gen.gen_block(x, y, z), any_rock)
+
+
+## True when block `b` (as generated) is sandstone or granite, or with
+## any_rock, any natural rock a cave can be cut in.
+static func is_rock(gen: WorldGenerator, b: int, any_rock := true) -> bool:
 	if b == VoxelDefs.GRANITE or b == gen._geo_ids[0]:
 		return true
 	return any_rock and (b == VoxelDefs.LIMESTONE or b == VoxelDefs.CHERT or b == gen._geo_ids[1] or b == gen._geo_ids[2])
@@ -226,15 +235,22 @@ static func _fissures(gen: WorldGenerator, rng: RandomNumberGenerator, out: Pack
 
 
 ## Rock shelters: shallow overhangs cut into sandstone or granite hillsides.
-static func _shelters(gen: WorldGenerator, rng: RandomNumberGenerator, out: PackedFloat32Array, lo: Vector2i, hi: Vector2i) -> void:
+## A region whose roll comes under CaveCamps' "shelter_chance" has its first
+## shelter cut taller, wider and deeper, for the people who camped in it
+## (Kyle, 2026-12-23: rare camps in the caves, with paintings), and listed in
+## `rooms`.
+static func _shelters(gen: WorldGenerator, rng: RandomNumberGenerator, out: PackedFloat32Array, lo: Vector2i, hi: Vector2i, rooms: Array = []) -> void:
 	var sc: Dictionary = cfg().get("shelters", {})
 	var w := gen.world
 	var water := float(cfg().get("water_clear_m", 8.0))
 	var count := rng.randi_range(int(sc.get("count_min", 2)), int(sc.get("count_max", 5)))
-	var rw := float(sc.get("half_width", 3.0))
-	var rh := float(sc.get("half_height", 1.1))
-	var deep := float(sc.get("depth_m", 6.0))
+	var camp := CaveCamps.wants_shelter(gen, lo)
 	for k in count:
+		var big := camp
+		var grow: Array = CaveCamps.cfg().get("shelter_grow", [1.0, 1.0, 1.0]) if big else [1.0, 1.0, 1.0]
+		var rw := float(sc.get("half_width", 3.0)) * float(grow[0])
+		var rh := float(sc.get("half_height", 1.1)) * float(grow[1])
+		var deep := float(sc.get("depth_m", 6.0)) * float(grow[2])
 		var tries := int(sc.get("tries", 30))
 		for attempt in tries:
 			var any_rock := attempt >= tries / 2
@@ -255,6 +271,9 @@ static func _shelters(gen: WorldGenerator, rng: RandomNumberGenerator, out: Pack
 			var mid := Vector2(x + 0.5, z + 0.5) + d * deep * 0.5
 			out.append_array(PackedFloat32Array([x + 0.5, y, z + 0.5, mid.x, y - 0.3, mid.y, rw, rh]))
 			out.append_array(PackedFloat32Array([mid.x, y - 0.3, mid.y, inner.x, y - 0.6, inner.y, rw * 0.75, rh * 0.85]))
+			if big:
+				rooms.append({"kind": "shelter", "pos": Vector3(x + 0.5, y, z + 0.5), "dir": d, "depth": deep})
+				camp = false
 			break
 
 
@@ -266,7 +285,7 @@ static func _lime_bottom(x: int, z: int, world_seed: int, geo: Array) -> int:
 
 ## One passage, step by step, with side passages (scale < 1, no mouth).
 static func _walk(gen: WorldGenerator, geo: Array, rng: RandomNumberGenerator, out: PackedFloat32Array,
-		start: Vector3, yaw: float, length: float, scale: float, mouth: bool, lo: Vector2i, hi: Vector2i) -> void:
+		start: Vector3, yaw: float, length: float, scale: float, mouth: bool, lo: Vector2i, hi: Vector2i, rooms: Array = []) -> void:
 	var c := cfg()
 	var w := gen.world
 	var step := float(c.get("step_m", 3.0))
@@ -296,7 +315,8 @@ static func _walk(gen: WorldGenerator, geo: Array, rng: RandomNumberGenerator, o
 			return
 		var rw := base_w * rng.randf_range(0.8, 1.25)
 		var rh := base_h * rng.randf_range(0.85, 1.2)
-		if rng.randf() < float(c.get("chamber_chance", 0.05)) * scale:
+		var chamber := rng.randf() < float(c.get("chamber_chance", 0.05)) * scale
+		if chamber:
 			rw *= float(c.get("chamber_w", 2.2))
 			rh *= float(c.get("chamber_h", 1.6))
 		var lime := _lime_bottom(nx, nz, gen.seed, geo)
@@ -313,6 +333,9 @@ static func _walk(gen: WorldGenerator, geo: Array, rng: RandomNumberGenerator, o
 		if nxt.y - rh < 3.0:
 			return
 		out.append_array(PackedFloat32Array([pos.x, pos.y, pos.z, nxt.x, nxt.y, nxt.z, rw, rh]))
+		# A chamber far enough in on a main passage could hold a cave camp.
+		if chamber and scale >= 1.0 and i >= int(CaveCamps.cfg().get("deep_steps", 8)):
+			rooms.append({"kind": "deep", "pos": (pos + nxt) * 0.5, "dir": Vector2(cos(yaw), sin(yaw)), "rw": rw, "rh": rh})
 		if scale >= 1.0 and i > 2 and rng.randf() < float(c.get("branch_chance", 0.08)):
 			var side := yaw + (PI * 0.5 if rng.randf() < 0.5 else -PI * 0.5) + rng.randf_range(-0.4, 0.4)
 			_walk(gen, geo, rng, out, nxt, side, rng.randf_range(15.0, 60.0), float(c.get("branch_scale", 0.7)), false, lo, hi)

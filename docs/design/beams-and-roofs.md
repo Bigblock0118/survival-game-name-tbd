@@ -8,6 +8,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The place preview shows it green or red before the click (`PlaceGhost._level_beam`); with a pitch fixed by C a hewn beam is a two-click rafter, and rafter poles are always two clicks.
   A two-click run whose end is level with its start is a level beam whatever pitch C fixed (Block, question 2104, 2026-12-22); the pitch counts only when the end is higher.
   A hewn beam ended level is a run of `beam` blocks (`axis`, `level` low/middle/high); a hewn beam or rafter pole ended higher up is a run of `rafter` blocks (`facing`, `pitch` 1_2/1_1/2_1, `part`), its pitch automatic or fixed with C.
+  The player reads the pitches as low (1:2), even (1:1) and steep (2:1) (`Beams.pitch_words`; Block, question 2704, 2026-12-23).
   `shape_by` in `data/blocks.json` picks a shape by property values.
   A run is one piece: one saved record in the authority's `beams` (by beam id, also sent to co-op clients) and the id in each block's per-block data; it pulls one timber per `beam_length_m` from the whole inventory, comes down whole on a swing, and falls whole when it no longer bears (`Beams.why_not`; spans up to 8 m in `data/materials.json` "beams", the "beam" role).
   Roofs (M5 PR 4, first draft): a shape's `slopes` (a slab rising along its facing) are drawn by the mesher instead of its boxes, which stay for collision.

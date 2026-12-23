@@ -156,7 +156,7 @@ static func _menu(t) -> void:
 	sw.button_pressed = true
 	(m._box.find_child("HostName", true, false) as LineEdit).text_changed.emit("Kyle")
 	t.check((m._box.find_child("HostDetails", true, false) as Control).visible and (m._box.find_child("Upnp", true, false) as Control).visible,
-		"turning it on shows your name, the port and Open the port on my router")
+		"turning it on shows your name, the port and the router switch (UPnP)")
 	m.show_page("main")
 	m.show_page("load")
 	t.check((m._box.find_child("Host", true, false) as CheckButton).button_pressed, "Load game has the same switch, still on")

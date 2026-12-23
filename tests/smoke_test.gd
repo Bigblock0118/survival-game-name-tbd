@@ -280,6 +280,7 @@ func _steps() -> Array:
 		["smoke_journal", func() -> void: load("res://tests/smoke_journal.gd").run(self)],
 		["smoke_teaching", func() -> void: load("res://tests/smoke_teaching.gd").run(self)],
 		["smoke_carvings_clues", func() -> void: load("res://tests/smoke_carvings_clues.gd").run(self)],
+		["smoke_cave_camps", func() -> void: load("res://tests/smoke_cave_camps.gd").run(self)],
 		["test_m41_hides", func() -> void: _test_m41_hides(_find_flat_site(330, 240))],
 		["test_m41_tool_forms", func() -> void: _test_m41_tool_forms(_find_flat_site(334, 232))],
 		["test_m41_bone_working", func() -> void: _test_m41_bone_working(_find_flat_site(346, 244))],
@@ -485,6 +486,7 @@ func _steps() -> Array:
 		["smoke_grass_far", func() -> void: load("res://tests/smoke_grass_far.gd").run(self)],
 		["smoke_grass_cells", func() -> void: load("res://tests/smoke_grass_cells.gd").run(self)],
 		["smoke_grass_tone", func() -> void: load("res://tests/smoke_grass_tone.gd").run(self)],
+		["smoke_grass_vary", func() -> void: load("res://tests/smoke_grass_vary.gd").run(self)],
 		["smoke_grass_distance", func() -> void: load("res://tests/smoke_grass_distance.gd").run(self)],
 		["smoke_low_trims", func() -> void: load("res://tests/smoke_low_trims.gd").run(self)],
 		["smoke_grass_detail", func() -> void: load("res://tests/smoke_grass_detail.gd").run(self)],
@@ -566,7 +568,7 @@ func _test_generation() -> void:
 	report["block_counts"] = counts
 	for name in ["Granite", "Limestone", "Chert", "Dirt", "Grass", "Sand", "Gravel", "Clay", "Water"]:
 		check(counts[name] > 0, "world contains %s" % name)
-	check(counts["Loose dirt"] + counts["Cut sod"] == 0, "no harvested materials in a fresh world")
+	check(counts["Loose dirt"] + counts["Sod block"] == 0, "no harvested materials in a fresh world")
 	var species := {}
 	var kinds := {}
 	for e in world.generated_entities:
@@ -5867,7 +5869,7 @@ func _test_review_fixes() -> void:
 	var us_help := InventoryPanel.empty_help()
 	Units.set_imperial(was_us, false)
 	check(m_warm.ends_with("+5 °C") and us_warm.ends_with("+9 °F"), "the F6 warmth stand-in follows the units setting (%s / %s)" % [m_warm, us_warm])
-	check(m_help.contains("(0.5 m cells)") and us_help.contains("(1.6 ft cells)"), "the inventory help gives the cell size in the chosen units")
+	check(m_help == us_help and not m_help.contains(" m ") and not m_help.contains(" ft "), "the inventory help carries no units of its own (sizes are in the field guide; question 2710)")
 
 	var help_text: String = (load("res://scripts/ui/hud.gd") as GDScript).get_script_constant_map().get("HELP", "")
 	check(help_text.contains("tinder bundle") and help_text.contains("fire drill") and help_text.contains("Cook"),

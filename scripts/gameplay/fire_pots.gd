@@ -45,7 +45,7 @@ static func wear(st: Dictionary, dt: float) -> bool:
 static func tag(st: Dictionary) -> String:
 	var w := worn(st)
 	if w >= float(cfg()["warn_from"]):
-		return " (crazed by the fire: it will crack soon)"
+		return " (fine cracks from the fire: it will break soon)"
 	if w >= 0.25:
 		return " (fire-worn %d%%)" % roundi(w * 100.0)
 	return ""

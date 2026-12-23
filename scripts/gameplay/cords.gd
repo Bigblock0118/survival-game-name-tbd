@@ -57,7 +57,7 @@ static func describe(st: Dictionary) -> String:
 	if not is_cord(str(st.get("item", ""))):
 		return ""
 	var n := plies(st)
-	return "Holds about %s (%d %s)." % [Units.mass(holds_kg(st), 0), n, "ply" if n == 1 else "plies"]
+	return "Holds about %s (%d %s)." % [Units.mass(holds_kg(st), 0), n, "strand" if n == 1 else "strands"]
 
 
 ## A snare's chance to snap scales by this: half for each ply past one.

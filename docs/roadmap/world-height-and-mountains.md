@@ -24,6 +24,6 @@ Record decisions, status and partly built work for this part of the plan here.
   `VoxelWorld.SIZE_CHUNKS` is 20 chunks tall.
   Every column keeps how many of its chunks can hold anything (`VoxelWorld.levels`, guessed from the generator data before it is filled by `levels_ahead`), and the loops over a column's chunks stop there: meshing, unloading, the ground under a point, rain cover, tall grass, paint, weirs and caves.
   Measured with the walk test on a 4-core machine with no graphics card: High walking averages 15.1 ms a frame, the same as the 128-block world, with no frame over 100 ms; Low on 2 threads passes too.
-  Generated land and entities are unchanged, but the world has 20 chunks a column, so the generation fingerprint changed and the save version is 49 (older saves are refused).
+  Generated land and entities are unchanged, but the world has 20 chunks a column, so the generation fingerprint changed and the save version is 50 (older saves are refused).
   Next step: mountain ranges (step 2).
 - **Step 2, mountain ranges:** not started; builds on step 1 (pull request 546).

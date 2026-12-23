@@ -222,10 +222,10 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var id := a.entities.add(ent, true)
 	if cdef(st["item"]).has("rack"):
 		if rack_of(a.entities.get_entity(id)) == "wheel":
-			a.feedback.emit(pid, "You set the spinning wheel up. Right-click fibre onto it to dress the distaff, then hold right click at it with an empty hand to spin.")
+			a.feedback.emit(pid, "You set the spinning wheel up. Right-click fibre onto it to load its distaff (the fibre holder), then hold right click at it with an empty hand to spin.")
 			return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
 		if rack_of(a.entities.get_entity(id)) == "loom":
-			a.feedback.emit(pid, "You set the loom up. Right-click spun thread onto it to warp it and weave cloth.")
+			a.feedback.emit(pid, "You set the loom up. Right-click spun thread onto it to hang the warp (the threads that hang down) and weave cloth.")
 			return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
 		a.feedback.emit(pid, "You set the %s up. Right-click %s onto it to hang them there; E opens it." % [
 			ItemDefs.item_name(st["item"]).to_lower(), "clothing" if rack_of(a.entities.get_entity(id)) == "clothes" else "tools, weapons or arrows"])
