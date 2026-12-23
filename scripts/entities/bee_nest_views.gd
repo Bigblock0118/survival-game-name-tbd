@@ -6,7 +6,10 @@ extends Node3D
 ##   dark propolis, set into the trunk's surface at BeeNests.nest_pos, with
 ##   bees about it while a colony lives there (question 1040);
 ## - once cut open (question 1041), the hollow with its fresh-cut rim and one
-##   comb slab per comb left, capped honey above and brood below;
+##   comb slab per comb left, capped honey above and brood below, set in the
+##   nest itself (Kyle, 2026-12-23): propolis lining the hollow, old dark wax
+##   at the roof where the combs hang, and a lumpy skin of old comb and
+##   propolis across the front, broken open wider with each comb taken;
 ## - a kept hive with its cap lifted: its combs standing in the open top and
 ##   the bark cap leant against it (question 1044);
 ## - a felled bee tree's broken hollow on the log, combs spilling out, angry
@@ -15,6 +18,7 @@ extends Node3D
 ## the entities, so it works the same on co-op clients. Visual only.
 
 const RANGE_M := 40.0
+const NEST_STAGES := 5   # how far the nest's front skin is broken open
 const SCAN_EVERY_S := 0.5
 const CELL := 0.02
 const DARK := Color(0.06, 0.045, 0.035)
@@ -23,6 +27,7 @@ const CUT_WOOD := [Color8(198, 164, 112), Color8(182, 148, 98), Color8(210, 178,
 const WAX := [Color8(226, 190, 96), Color8(214, 176, 82), Color8(232, 200, 110)]
 const HONEY := [Color8(206, 128, 26), Color8(190, 112, 20)]
 const BROOD := [Color8(176, 132, 78), Color8(196, 156, 100), Color8(222, 204, 160)]
+const OLD_WAX := [Color8(150, 112, 52), Color8(142, 104, 46), Color8(160, 120, 58)]
 const BEE := Color(0.2, 0.15, 0.06)
 const BARK_CAP := [Color8(214, 204, 180), Color8(190, 178, 152)]
 
@@ -107,7 +112,12 @@ static func build(a: GameAuthority, e: Dictionary) -> Node3D:
 			top.add_child(root)
 			if BeeNests.is_open(e):
 				root.add_child(VoxelShapes.cached_node("bees.hollow", _hollow_mesh))
-				_add_combs(root, Bees.combs(a, e), Vector3(0.0, 0.0, -0.06), false)
+				var left := Bees.combs(a, e)
+				var stage := clampi(Bees.max_combs(e) - left, 0, NEST_STAGES - 1)
+				if left == 0:
+					stage = NEST_STAGES - 1
+				root.add_child(VoxelShapes.cached_node("bees.nest%d" % stage, _nest_mesh.bind(stage)))
+				_add_combs(root, left, Vector3(0.0, 0.0, -0.06), false)
 			else:
 				root.add_child(VoxelShapes.cached_node("bees.crack", _crack_mesh))
 			if Bees.bees_in(a, e):
@@ -183,6 +193,37 @@ static func _hollow_mesh() -> Mesh:
 	g.ball(Vector3(0.0, 0.0, -0.02), 0.13, CUT_WOOD, Vector3(0.95, 1.55, 0.3))
 	g.clear_box(Vector3(-0.1, -0.17, -0.2), Vector3(0.1, 0.17, 0.2))
 	g.box(Vector3(-0.1, -0.17, -0.14), Vector3(0.1, 0.17, -0.1), [DARK])
+	return g.mesh()
+
+
+## The nest in an opened hollow (Kyle, 2026-12-23): propolis lining the
+## hollow's back and sides, old darkened wax at the roof where the combs
+## hang, and across the front a lumpy skin of old comb edges and propolis
+## with a ragged hole broken through it, wider at each `stage` (combs taken).
+static func _nest_mesh(stage: int) -> Mesh:
+	var g := VoxelShapes.new(CELL * 0.5)
+	g.box(Vector3(-0.095, -0.16, -0.135), Vector3(0.095, 0.16, -0.115), PROPOLIS)
+	g.box(Vector3(-0.1, -0.16, -0.135), Vector3(-0.085, 0.16, 0.0), PROPOLIS)
+	g.box(Vector3(0.085, -0.16, -0.135), Vector3(0.1, 0.16, 0.0), PROPOLIS)
+	g.ball(Vector3(0.0, 0.135, -0.06), 0.05, OLD_WAX, Vector3(1.8, 0.55, 1.4))
+	var r := 0.055 + 0.009 * float(stage)
+	var k0 := g.at(Vector3(-0.09, -0.155, 0.008))
+	var k1 := g.at(Vector3(0.09, 0.155, 0.028))
+	for x in range(k0.x, k1.x + 1):
+		for y in range(k0.y, k1.y + 1):
+			for z in range(k0.z, k1.z + 1):
+				var k := Vector3i(x, y, z)
+				var c := g.centre(k)
+				var h := absi((x * 73856093) ^ (y * 19349663) ^ (stage * 83492791))
+				# Patches of two cells, so the skin reads as lumps, not speckle.
+				var hp := absi(((x >> 1) * 73856093) ^ ((y >> 1) * 19349663))
+				# A ragged hole broken through the middle, wider as combs go.
+				var q := pow(c.x / r, 2.0) + pow((c.y + 0.01) / (r * 1.7), 2.0)
+				if q < 1.0 + 0.5 * (float(h % 7) / 6.0 - 0.5):
+					continue
+				if z == k1.z and (hp % 3 == 0 or q < 1.6):
+					continue
+				g.put(k, OLD_WAX if hp % 5 < 3 else PROPOLIS)
 	return g.mesh()
 
 

@@ -290,3 +290,16 @@ static func _views(t, a: GameAuthority) -> void:
 		t.check(n.get_child_count() > 0 and BeeNestViews._sig(a, e) != "", "%s's nest is drawn" % e["type"])
 		n.free()
 	t.check(BeeNestViews._sig(a, tree) == "", "an oak without bees draws no nest")
+	# The nest inside an opened hollow (Kyle, 2026-12-23): its front skin is
+	# broken open wider at each stage, so it has fewer cells as combs go.
+	var counts: Array[int] = []
+	for st in BeeNestViews.NEST_STAGES:
+		var m := BeeNestViews._nest_mesh(st)
+		var nv := 0
+		for si in m.get_surface_count():
+			nv += (m.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		counts.append(nv)
+	var shrinks := true
+	for i in range(1, counts.size()):
+		shrinks = shrinks and counts[i] < counts[i - 1]
+	t.check(counts[0] > 0 and shrinks, "an opened nest's skin is broken open wider as combs are taken (%s)" % str(counts))
