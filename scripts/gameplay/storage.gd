@@ -396,14 +396,27 @@ static func take_up(a: GameAuthority, pid: int) -> Dictionary:
 	var e := open_entity(a, pid)
 	if e.is_empty():
 		return a._fail(pid, "Nothing open to pick up.")
+	return take_entity(a, pid, e)
+
+
+## The panel and hold E have each checked reach before calling this.
+## Never temporarily open a store: a failed world pickup must not give
+## the player a hidden store view or replace an unrelated open panel.
+static func take_entity(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary:
+	var why := Haulers.take_up_refusal(e)
+	if not why.is_empty():
+		return a._fail(pid, why)
+	var id := int(e["id"])
 	if is_pit(e):
 		if used(e) > 0:
 			return a._fail(pid, "Empty the pit before you take up its lining.")
 		# The lining comes back as one piece; the rest has packed down.
-		a.give_stack(pid, Quality.make_stack(e["pit"], 1))
+		if a.give_stack(pid, Quality.make_stack(e["pit"], 1)) == 0:
+			return a._fail(pid, a._room_for(pid, e["pit"]))
 		Ownership.tell_owner(a, e, pid, "took up the lining of your storage pit.")
-		close(a, pid)
-		a.entities.remove(int(e["id"]))
+		if int(a.players[pid].get("open_store", -1)) == id:
+			close(a, pid)
+		a.entities.remove(id)
 		return {"ok": true, "action": "take_up_storage"}
 	var st: Dictionary = e["item"]
 	var name := ItemDefs.item_name(st["item"]).to_lower()
@@ -412,8 +425,9 @@ static func take_up(a: GameAuthority, pid: int) -> Dictionary:
 	if a.give_stack(pid, st.duplicate(true)) == 0:
 		return a._fail(pid, a._room_for(pid, st["item"]))
 	Ownership.tell_owner(a, e, pid, "picked up your %s%s." % [name, " with what was in it" if used(e) > 0 else ""])
-	close(a, pid)
-	a.entities.remove(int(e["id"]))
+	if int(a.players[pid].get("open_store", -1)) == id:
+		close(a, pid)
+	a.entities.remove(id)
 	return {"ok": true, "action": "take_up_storage"}
 
 

@@ -7,8 +7,7 @@ extends Node3D
 ##  - chert glints: chert nodules lying near water catch the light, a small
 ##    twinkle that tells them from plain cobbles.
 ## The stump's notch and the log's split lines are drawn with those entities
-## in EntityViews; the place outline is drawn by the Player. Numbers in
-## data/discovery.json "clues".
+## in EntityViews. Numbers in data/discovery.json "clues".
 
 var world: VoxelWorld
 var entities: EntityManager

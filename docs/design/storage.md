@@ -7,6 +7,10 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Worn baskets can be set down directly: aim at clear ground, open Tab, and press “Set it down” at Back. This sends the existing placement request for `back:0`, and never deposits the basket into an aimed entity. `Storage.placement_refusal` checks the same ground, reach, tall grass, headroom, water and occupancy rules for the player-facing hint and the authority; refusal preserves the container and its contents.
   Q remains an ordinary item drop, not an openable store; the feedback explains how to place the container instead. The first worn-container tip and field guide explain both paths.
   Hold E on it (`TakeUp`, see `inventory.md`) empties a big one into your inventory and picks it up in one go, or picks up a small one with its contents.
+  Partial pickup of mixed stacks leaves exactly the materials that did not fit, including the order of sticks in a bundle.
+  A lined pit returns one piece of its lining once empty; neither panel pickup nor hold E removes the pit if there is no room for that piece.
+  World pickup does not open a hidden storage grid or replace a different open grid.
+  Haulers have an additional pickup guard: see [haulers](haulers.md).
   Which right-clicks the player sends to `request_place` is decided by `RightClick` (`sends`, `eats`): a new kind of right-click use needs a line there, or the player never sends it.
   Placed storage keeps its spot (no tinder, trap, block or cell on or in it; it drops when dug out from under, `Storage.settle` from `Settling.items`).
   Moves into open storage use the `store:N` slot addresses of `Storage.view`, never saved.

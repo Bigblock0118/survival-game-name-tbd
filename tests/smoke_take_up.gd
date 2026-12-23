@@ -52,13 +52,20 @@ static func run(t, site: Vector3i) -> void:
 	r = a.request_interact(1, {"kind": "entity", "id": pid_})
 	t.check(r.get("action", "") == "open_woodpile" and int(r.get("id", -1)) == pid_, "E on a pile of two kinds opens the list")
 	t.check(a.count_item(1, "billet") == 0 and a.count_item(1, "firewood") == 0, "opening the list takes nothing")
-	# Take the raw timber, though it isn't the driest. A stale index still finds it by item.
-	r = a.request_woodpile_take(1, pid_, 0, "billet", 1)
+	# Take the raw timber, though it isn't the driest. Never substitute a
+	# different stack if the row no longer matches.
+	var billet_key := Woodpiles.selection_key(pile["stacks"][1])
+	r = a.request_woodpile_take(1, pid_, 0, billet_key, 1)
+	t.check(not r.get("ok", true) and Woodpiles.piece_count(pile) == 5, "a stale index takes nothing")
+	r = a.request_woodpile_take(1, pid_, 1, billet_key, 1)
 	t.check(r.get("ok", false) and a.count_item(1, "billet") == 1 and Woodpiles.piece_count(pile) == 4,
 		"the list takes one green raw timber, not the driest piece (%s)" % r.get("reason", ""))
-	r = a.request_woodpile_take(1, pid_, 5, "firewood", -1)
+	var firewood_key := Woodpiles.selection_key(pile["stacks"][0])
+	r = a.request_woodpile_take(1, pid_, 5, firewood_key, -1)
+	t.check(not r.get("ok", true) and Woodpiles.piece_count(pile) == 4, "an out-of-range row takes nothing")
+	r = a.request_woodpile_take(1, pid_, 0, firewood_key, -1)
 	t.check(r.get("ok", false) and a.count_item(1, "firewood") == 3 and int(r.get("count", 0)) == 3, "Take all takes every firewood")
-	r = a.request_woodpile_take(1, pid_, 0, "kindling", 1)
+	r = a.request_woodpile_take(1, pid_, 0, firewood_key, 1)
 	t.check(not r.get("ok", true), "asking for wood that isn't on the pile is refused (%s)" % r.get("reason", ""))
 	# One kind left: E takes a piece straight away.
 	r = a.request_interact(1, {"kind": "entity", "id": pid_})
