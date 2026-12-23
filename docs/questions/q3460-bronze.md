@@ -38,4 +38,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Hot forging (question 3465) draws copper ingots from the shaft furnace into bars, sheet and wire, but bronze is only ever poured into tool moulds, so there are no bronze ingots to forge.
       Bronze stock would also need a crucible to remelt it with its tin kept (a bronze ingot melted again as plain copper would lose its tin).
       Options: (a) **an open ingot mould (stone or clay) that the crucible pours copper or bronze into, with bronze ingots, bars, sheet and wire named and drawn in bronze, and a bronze piece remelting with its tin** (recommended, built with the bronze sickle and saw in step 3); (b) bronze is for cast tools only, and copper stays the metal for bars, sheet and wire; (c) build (a) now, in this step.
-      Not answered yet.
+      **Answered (a): an ingot mould, with the sickle and saw in step 3 (decided by Block, 2026-12-23).**
