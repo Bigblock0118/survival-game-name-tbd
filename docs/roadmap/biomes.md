@@ -217,4 +217,4 @@ Block chose to build tin smelting with the moor (question 2512 (b)), so the bron
 Every question the moor and tin smelting need is answered (2500 to 2502, 2506, 2510 to 2517).
 Kyle builds them (Block, 2026-12-23), alongside his rivers to the sea.
 Suggested order for whoever builds: art previews of the moor plants, heath ground, peat and tin stone for Block (field guide pictures and new art are shown to Block first, `CLAUDE.md`), then a world generation branch for the granite moor (dome, tors, soil, plants, peat, stream tin), then a metal branch for tin smelting in the shaft furnace.
-Block answered questions 2503 (body heat runs hot too), 2504 (bog slows you, no sinking), 2507 (each biome brings its animals) and 2508 (blended edges) on 2026-12-23; question 2505 (tides) and the shore types are Kyle's to plan with his sea.
+Still open for later biomes: questions 2503 to 2505, 2507 and 2508; the shore types are Kyle's to plan with his sea.
