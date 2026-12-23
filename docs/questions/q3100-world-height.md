@@ -17,9 +17,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Conifers thinning out to a tree line about 60 m below the peaks, alpine meadow above it, bare rock and lying snow on the highest tops through most of the year (chosen).
       (b) Trees all the way up, snow only in winter as now.
       (c) Bare rock above the tree line, no lying snow.
-3103. **How steep should the mountains be?**
-      Options:
-      (a) Mostly walkable in half-metre steps, with cliffs only on some faces (recommended: climbing stays possible before rope ladders, and cliffs give places to use them).
+3103. **How steep should the mountains be?** (answered by Block, 2026-12-23, on a card: (a))
+      (a) Mostly walkable in half-metre steps, with cliffs only on some faces (chosen).
       (b) Gentle slopes only, walkable everywhere.
       (c) Steep and craggy, often needing a way round.
 3104. **What rock are the mountains made of?** (answered by Block, 2026-12-23, on a card: (a))

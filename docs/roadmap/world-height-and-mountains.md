@@ -12,10 +12,11 @@ Record decisions, status and partly built work for this part of the plan here.
   Today's valleys, rivers, the start map and the sea stay as they are, with headroom left above the peaks for trees and building.
 - **Where the mountains go (decided by Block, 2026-12-23, question 3101):** anywhere the hills are highest, near the start too, so the first map's land changes where a range rises in it.
 - **What grows up there (decided by Block, 2026-12-23, question 3102):** conifers thin out to a tree line about 60 m below the peaks, alpine meadow above it, and bare rock and lying snow on the highest tops through most of the year.
+- **How steep (decided by Block, 2026-12-23, question 3103):** mostly walkable in half-metre steps, with cliffs only on some faces.
 - **Mountain rock (decided by Block, 2026-12-23, question 3104):** the geology already under them (folded strata, granite cores, faults) carries on upward, so ore and stone follow the same rules on a mountain as below.
 - Two steps, each its own pull request:
   1. The 320-block ceiling, with the sky above the land costing nothing (pull request 546).
-  2. Mountain ranges with peaks near 200 m (next), asking Block about question 3103 first.
+  2. Mountain ranges with peaks near 200 m (next; questions 3101 to 3104 all answered).
 
 ## Status
 
@@ -25,4 +26,4 @@ Record decisions, status and partly built work for this part of the plan here.
   Measured with the walk test on a 4-core machine with no graphics card: High walking averages 15.1 ms a frame, the same as the 128-block world, with no frame over 100 ms; Low on 2 threads passes too.
   Generated land and entities are unchanged, but the world has 20 chunks a column, so the generation fingerprint changed and the save version is 49 (older saves are refused).
   Next step: mountain ranges (step 2).
-- **Step 2, mountain ranges:** not started; waits on step 1 and on question 3103.
+- **Step 2, mountain ranges:** not started; builds on step 1 (pull request 546).
