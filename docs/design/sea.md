@@ -38,7 +38,7 @@ When a branch changes this system, it updates this file in the same pull request
   The generated sea level is the highest tide; the surface stands up to 1 m below it at low water at full and new moon, and moves only 0.5 m about the middle at the half moons.
   The water's blocks don't change: `Sea.refresh` (with `Ice.refresh`) sets `VoxelWorld.tide_m`, the water shader lowers the sea's surface by it (the flow map's alpha marks the sea), and `Sea.surface_shift` lowers the surface that swimming, wading, wetness and breath read (`Swimming.surface_at`, `PlayerSurvival.water_depth`, `head_under`).
   So the shallow edge and the first metres of sea bed fall dry at low water.
-  Still read from the blocks, as at high water: filling containers and drinking, traps and weirs, items floating, animals, footstep sounds, the map (question 2457).
+  Still read from the blocks, as at high water: filling containers and drinking, traps and weirs, items floating, animals, footstep sounds, the map; Block chose that filling, drinking, traps and floating items follow the tide next (question 2457, not built yet).
   Off in a fixed climate (tests).
 - **Not built:** sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52.

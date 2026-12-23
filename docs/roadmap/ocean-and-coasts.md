@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`.
 Record decisions, status and partly built work for this part of the plan here.
 
 Kyle asked (2026-12-23): "can we work on a big project to make the lakes lead to the ocean", then "rivers lead to the ocean I mean".
-Stage 1 and the tides are first drafts on main (pull request 519); questions 2451 and 2457 in `docs/questions/q2450-ocean-and-coasts.md` are open.
+Stage 1 and the tides are first drafts on main (pull request 519); question 2451 in `docs/questions/q2450-ocean-and-coasts.md` is open.
 Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 ## Where the game stands (main, 2026-12-23)
@@ -53,4 +53,5 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - Stage 1 and the tides are first drafts on main (pull request 519): the smoke test passes, and Kyle saw the sea and the tide on his graphics card (2026-12-23: the sea is water, "the tide looked good").
   Next step: a look at the coast in the game on Kyle's PC, then Block's review.
 - Where a mountain range meets the sea it comes down to the shore as sea cliffs, as merged (decided by Block, question 2458, 2026-12-23).
-- Open: questions 2451 (needs Block) and 2457.
+- Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
+- Open: question 2451 (needs Block).

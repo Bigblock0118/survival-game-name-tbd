@@ -45,6 +45,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2457. **What else should follow the tide?** The first draft moves the sea's drawn surface and what swimming, wading, wetness and breath read; the water's blocks stay at high water.
       So at low water you can still fill a pot or set a fish trap on the bared sand, and items there float.
       Options: (a) **filling, drinking, traps and floating items follow the tide next, shellfish beds on the bared flats with the shore biomes** (recommended); (b) leave it as it is; (c) move the water's blocks themselves with the tide (much heavier: every coastal chunk is rebuilt several times a day).
+      **Answered by Block (2026-12-23, on a card): (a), filling, drinking, traps and floating items follow the tide next, with shellfish beds on the bared flats when the shore biomes come.** Not built yet.
 2458. **How should mountains meet the sea?** Block's mountains (questions 3220 to 3224) say the sea stays as it is, and as merged the sea is laid over them: a range beside a sea comes down to the shore over the coast's 160 m, which can be steep.
   Options: keep that (sea cliffs where a range meets the water); or keep the mountains back from the shore the way they keep back from a river (`Mountains.gap`), so every coast stays gentle (suggested if steep coasts look wrong in play).
   **Answered by Block (2026-12-23, on a card): keep it as merged, with sea cliffs where a range meets the water.**
