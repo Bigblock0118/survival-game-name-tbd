@@ -19,6 +19,9 @@ signal player_died(player_id: int, cause: String, at: Vector3)
 signal player_respawned(player_id: int, pos: Vector3)
 ## Getting hurt throws the player a little away from what hurt them (Knockback; Kyle).
 signal player_pushed(player_id: int, push: Vector3)
+## A chat line said (Chat; co-op text chat): pid 0 with no name is a system
+## line (a join, a leave). The host's NetSession passes it to every client.
+signal chat_said(player_id: int, player_name: String, text: String)
 
 const EYE_HEIGHT := 1.62
 
@@ -204,6 +207,12 @@ func request_sneak(pid: int, on: bool) -> Dictionary:
 ## wave, come here, yes, no... Changes nothing in the world.
 func request_emote(pid: int, emote: String) -> Dictionary:
 	return Emotes.request(self, pid, emote)
+
+
+## A line of text chat everyone sees (Chat; asked for by Block, 2026-12-23).
+## Changes nothing in the world and nothing is saved.
+func request_chat(pid: int, text: String) -> Dictionary:
+	return Chat.request(self, pid, text)
 
 
 ## Choose the body shown on the equipment screen (and to others in co-op).
