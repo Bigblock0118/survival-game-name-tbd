@@ -224,8 +224,8 @@ void fragment() {
 		// White caps on the high crests of a rough sea, streaked downwind.
 		float caps = 0.0;
 		if (wave_caps > 0.0 && wave.x > 0.0) {
-			float broken = gnoise(wp * vec2(0.35, 0.9) - vec2(TIME * 0.8, 0.0)).x * 0.5 + 0.5;
-			caps = wave_caps * smoothstep(0.3, 0.75, wave.x / wave_total + (broken - 0.5) * 0.5) * mix(0.6, 1.0, aa);
+			float broken = gnoise(wp * vec2(0.5, 1.7) - vec2(TIME * 0.8, 0.0)).x * 0.6 + gnoise(wp * vec2(1.6, 4.1) - vec2(TIME * 1.3, 0.0)).x * 0.4;
+			caps = wave_caps * 0.85 * smoothstep(0.5, 0.8, wave.x / wave_total + broken * 0.55) * mix(0.6, 1.0, aa);
 		}
 		float foam = clamp(max(max(shore * 0.9 * aa, fast), caps), 0.0, 1.0);
 		ALBEDO = mix(col, foam_colour, foam);
