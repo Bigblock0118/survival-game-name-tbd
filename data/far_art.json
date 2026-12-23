@@ -1,5 +1,81 @@
 {
 	"far_trees": {
+		"beech": [
+			{
+				"albedo": "trees/impostors/built/beech_29_albedo.png",
+				"cols": 4,
+				"frames": 16,
+				"h": 18.0,
+				"half_w": 7.274,
+				"normal": "trees/impostors/built/beech_29_normal.png",
+				"scissor": 0.4,
+				"shade": 0.93,
+				"y0": 0.024,
+				"y1": 18.461
+			},
+			{
+				"albedo": "trees/impostors/built/beech_2_albedo.png",
+				"cols": 4,
+				"frames": 16,
+				"h": 18.0,
+				"half_w": 7.101,
+				"normal": "trees/impostors/built/beech_2_normal.png",
+				"scissor": 0.4,
+				"shade": 0.93,
+				"y0": 0.024,
+				"y1": 18.385
+			},
+			{
+				"albedo": "trees/impostors/built/beech_31_albedo.png",
+				"cols": 4,
+				"frames": 16,
+				"h": 18.0,
+				"half_w": 7.867,
+				"normal": "trees/impostors/built/beech_31_normal.png",
+				"scissor": 0.4,
+				"shade": 0.93,
+				"y0": 0.026,
+				"y1": 18.848
+			}
+		],
+		"linden": [
+			{
+				"albedo": "trees/impostors/built/linden_29_albedo.png",
+				"cols": 4,
+				"frames": 16,
+				"h": 17.0,
+				"half_w": 6.208,
+				"normal": "trees/impostors/built/linden_29_normal.png",
+				"scissor": 0.4,
+				"shade": 0.93,
+				"y0": 0.018,
+				"y1": 17.293
+			},
+			{
+				"albedo": "trees/impostors/built/linden_2_albedo.png",
+				"cols": 4,
+				"frames": 16,
+				"h": 17.0,
+				"half_w": 6.505,
+				"normal": "trees/impostors/built/linden_2_normal.png",
+				"scissor": 0.4,
+				"shade": 0.93,
+				"y0": 0.022,
+				"y1": 18.526
+			},
+			{
+				"albedo": "trees/impostors/built/linden_31_albedo.png",
+				"cols": 4,
+				"frames": 16,
+				"h": 17.0,
+				"half_w": 7.397,
+				"normal": "trees/impostors/built/linden_31_normal.png",
+				"scissor": 0.4,
+				"shade": 0.93,
+				"y0": 0.02,
+				"y1": 17.886
+			}
+		],
 		"elm": [
 			{
 				"albedo": "trees/impostors/built/elm_29_albedo.png",

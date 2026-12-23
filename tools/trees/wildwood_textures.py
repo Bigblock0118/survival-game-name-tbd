@@ -36,7 +36,7 @@ def save(arr, name):
 def bark_beech():
     """Smooth silver-grey bark: faint horizontal wrinkles, pale lichen blotches."""
     rng = np.random.default_rng(11)
-    base = np.array([100.0, 102.0, 96.0])
+    base = np.array([82.0, 84.0, 78.0])
     n = tile_noise(rng, 6, 2.5)
     fine = rng.random((S, S)).astype(np.float32)
     img = np.zeros((S, S, 3), np.float32) + base
@@ -54,9 +54,9 @@ def bark_beech():
     # Lichen: a few soft greenish and pale patches.
     patch = tile_noise(rng, 4, 4.0)
     green = np.clip((patch - 0.58) * 5.0, 0, 1)[..., None]
-    img = img * (1 - green * 0.35) + np.array([118.0, 132.0, 104.0]) * green * 0.35
+    img = img * (1 - green * 0.35) + np.array([92.0, 104.0, 80.0]) * green * 0.35
     pale = np.clip((tile_noise(rng, 5, 3.0) - 0.62) * 5.0, 0, 1)[..., None]
-    img = img * (1 - pale * 0.3) + np.array([128.0, 130.0, 122.0]) * pale * 0.3
+    img = img * (1 - pale * 0.3) + np.array([108.0, 110.0, 102.0]) * pale * 0.3
     save(img, "bark_beech")
 
 
