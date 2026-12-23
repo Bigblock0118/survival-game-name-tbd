@@ -293,7 +293,7 @@ Systems, one file each:
 - [Wild foods and bees](docs/design/wild-foods-and-bees.md): shellfish, grubs, nests, wild bees, kept hives, mead, the wild nest and brood comb (`BeeNests`), honey, stings (`Stings`), hive raiders (`HiveRaiders`).
 - [Wind, storms and weather effects](docs/design/wind-and-weather-effects.md): the `Wind` system, storms, lightning, rain and snow visuals, shader globals, wet look.
 - [World details](docs/design/world-details.md): springs, fords, marsh plants, cold water, unsafe pond water, generated entities.
-- [World layout and generation](docs/design/world.md): map size, regions, rivers, streams, outcrops, the endless map, latitude.
+- [World layout and generation](docs/design/world.md): map size, regions, rivers, streams, outcrops, mountain ranges and their tree line (`Mountains`), the endless map, latitude.
 - [World lighting](docs/design/world-lighting.md): sky, sun and moon, eye adaptation, held-light shadows.
 - [Authority helpers](docs/design/authority-helpers.md): the list of focused helpers `game_authority.gd` forwards to.
 
