@@ -28,3 +28,5 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Block asked for fall damage on 2026-12-23 and decided on cards: sprains, worse for higher falls, with broken bones and a splint a later step (question 3290), and only time heals a sprain, not willow bark (question 3291).
   Snow, bedding, boughs and thatch soften a fall a little (Block, question 3292, 2026-12-23): first draft on branch `codex/soft-landings`; next: review and playtest cushion strength.
   Decided, not built yet: animals take fall damage by the same table, so herds can be driven over an edge, as its own step after falls have been played (Block, question 3293, 2026-12-23).
+  Decided, not built yet: snow, bedding, boughs and thatch soften a fall a little (Block, question 3292, 2026-12-23).
+  Animals take fall damage by the same table, so herds can be driven over an edge (Block, question 3293, 2026-12-23; asked to be built the same day): first draft on branch `claude/project-thread-zz0v0n` (`AnimalFalls`); next: Block plays a cliff drive, open questions 3680 to 3689.
