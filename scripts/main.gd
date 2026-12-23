@@ -294,7 +294,7 @@ func _start_net(launch: Dictionary) -> void:
 			net.connected.connect(func():
 				CoopPrefs.remember_join(str(launch["address"]), int(launch["port"]))   # the box starts with it next time (question 2081)
 				if is_instance_valid(loading):
-					loading.follow(["host"])
+					loading.follow(["host", "ground", "views"])
 					LoadProgress.stage("host"))
 			net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]))
 
@@ -312,8 +312,13 @@ func _on_net_joined(pid: int) -> void:
 	# The host's world is in, made over the one this game started with: make
 	# its land and draw it as a load does, behind the loading screen (Kyle,
 	# 2026-12-22: the first world's ground stayed on screen after joining).
-	_ready_regions(player.position)
-	renderer.build_all_now()
+	# The snapshot made the regions within the land kept round this player
+	# (`apply_snapshot`'s `near`); a client makes any other region when it
+	# first needs it, so the ring a host makes ahead isn't made here.
+	renderer.set_process(true)
+	LoadProgress.stage("ground")
+	startup_mesh_stats = renderer.build_all_now()
+	LoadProgress.stage("views")
 	views.build_near_now()
 	player.input_enabled = true
 	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3201)
