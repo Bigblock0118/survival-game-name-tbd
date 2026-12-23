@@ -1,6 +1,6 @@
 extends RefCounted
 ## Smoke checks for falls and sprains (FallDamage; Block, questions 330, 2400,
-## 3240 and 3241): no harm for steps, jumps and short drops; harm growing
+## 3290 and 3291): no harm for steps, jumps and short drops; harm growing
 ## with the height; a load makes it worse and water softens it; the landing
 ## as the mover sees it (FallDamage.track); the authority's landing with its
 ## message, sprain and limp; the sprain healing with time; a lethal fall
@@ -45,7 +45,7 @@ static func _heights(t) -> void:
 	var s5 := FallDamage.sprain_for(5.0)
 	var s10 := FallDamage.sprain_for(10.0)
 	t.check(s5 >= 3.0 and s5 < 8.0 and s10 > 24.0 and FallDamage.sprain_for(30.0) <= float(FallDamage.cfg()["sprain_max_h"]),
-		"the sprain lasts longer the higher the fall (5 m %.0f h, 10 m %.0f h), up to its cap (question 3240)" % [s5, s10])
+		"the sprain lasts longer the higher the fall (5 m %.0f h, 10 m %.0f h), up to its cap (question 3290)" % [s5, s10])
 	t.check(FallDamage.table_at([[0.0, 0.0], [1.0, 10.0]], 0.5) == 5.0 and FallDamage.table_at([[0.0, 0.0], [1.0, 10.0]], 3.0) == 30.0,
 		"the tables read between rows and on past the last one")
 
@@ -153,7 +153,7 @@ static func _sprain(t) -> void:
 	v[FallDamage.SPRAIN] = 2.0
 	var mild := Survival.speed_mult(v)
 	t.check(bad < mild and mild < 1.0, "the limp eases as the sprain heals (%.2f with 30 h left, %.2f with 2 h)" % [bad, mild])
-	v["eased_h"] = 4.0   # willow bark (Block, question 3241: it does nothing for a sprain)
+	v["eased_h"] = 4.0   # willow bark (Block, question 3291: it does nothing for a sprain)
 	t.check(Survival.speed_mult(v) == mild, "willow bark doesn't ease the limp")
 	v.erase("eased_h")
 	var texts: Array = []

@@ -181,7 +181,7 @@ func request_climb(pid: int, on: bool) -> Dictionary:
 
 
 ## The player landed at `at` after a drop of `drop_m` metres: the fall's harm
-## and any sprain (FallDamage; Block, questions 330 and 3240).
+## and any sprain (FallDamage; Block, questions 330 and 3290).
 func request_land(pid: int, drop_m: float, at: Vector3) -> Dictionary:
 	return FallDamage.land(self, pid, drop_m, at)
 

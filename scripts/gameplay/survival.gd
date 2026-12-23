@@ -294,7 +294,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 		events.append({"kind": "breath", "text": "You're running out of breath. Get to the surface!"})
 	events.append_array(FoodPoisoning.step(v, dt))   # spoiled food, raw shellfish, pond water, mushrooms
 	events.append_array(Remedies.step(v, dt))   # yarrow, moss, salve, willow bark
-	events.append_array(FallDamage.step(v, dt))   # a sprained ankle heals with time (question 3241)
+	events.append_array(FallDamage.step(v, dt))   # a sprained ankle heals with time (question 3291)
 	# Health recovers slowly while fed, watered, warm and rested.
 	# Mild hunger (a food stage with "heals") doesn't stop healing (Block, 2026-12-19).
 	# Burned this minute (FireBurns): no healing while you stand in the fire.

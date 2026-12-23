@@ -1,16 +1,16 @@
 class_name FallDamage
 extends RefCounted
 ## Falls and sprains (Block put them first among the Stone Age suggestions,
-## questions 330 and 2400; built 2026-12-23, questions 3240 to 3249).
+## questions 330 and 2400; built 2026-12-23, questions 3290 to 3299).
 ##
 ## A fall is measured from the highest point of the time in the air to where
 ## you land: on the ground, or into water. Its height, made worse by what you
 ## carry and softened by the water you land in, gives the health lost
 ## (`harm_m`, a table of [height, health] read between its rows) and, from
 ## `sprain_from_m`, a sprained ankle whose limp lasts longer the higher the
-## fall (`sprain_h`; Block, question 3240: sprains, worse for higher falls,
+## fall (`sprain_h`; Block, question 3290: sprains, worse for higher falls,
 ## no broken bones yet). The limp slows you and stops sprinting, less as it
-## heals; nothing but time heals it (Block, question 3241: willow bark does
+## heals; nothing but time heals it (Block, question 3291: willow bark does
 ## nothing for it). Health lost in the fall comes back as any other harm
 ## does, and the dressings and salves speed that.
 ##
