@@ -1634,38 +1634,38 @@ vessel food | withies	3905610543
 vessel food | birch_bark	3905610543
 vessel food | chert_nodule	3905610543
 vessel food | bark_bowl	3905610543
-light torch | 	362845490
-light torch | wooden_spade	362845490
-light torch | hammerstone	362845490
-light torch | stone_hand_axe	362845490
-light torch | stone_knife	362845490
-light torch | chert_flake	362845490
-light torch | fire_drill	362845490
-light torch | pyrite	362845490
-light torch | tinder_bundle	2748545323
-light torch | stick	362845490
-light torch | billet	362845490
-light torch | bark_bucket:water	1240584207
-light torch | meat_raw	3668160983
-light torch | bark_torch	3370843118
-light torch | tongs	362845490
-light torch | ochre_powder	362845490
-light lamp | 	1320740216
-light lamp | wooden_spade	1320740216
-light lamp | hammerstone	1320740216
-light lamp | stone_hand_axe	1320740216
-light lamp | stone_knife	1320740216
-light lamp | chert_flake	1320740216
-light lamp | fire_drill	1320740216
-light lamp | pyrite	1320740216
-light lamp | tinder_bundle	2373705841
-light lamp | stick	1320740216
-light lamp | billet	1320740216
-light lamp | bark_bucket:water	3957442069
-light lamp | meat_raw	3130468765
-light lamp | bark_torch	2996003636
-light lamp | tongs	1320740216
-light lamp | ochre_powder	1320740216
+light torch | 	2223296549
+light torch | wooden_spade	2223296549
+light torch | hammerstone	2223296549
+light torch | stone_hand_axe	2223296549
+light torch | stone_knife	2223296549
+light torch | chert_flake	2223296549
+light torch | fire_drill	1556880932
+light torch | pyrite	1556880932
+light torch | tinder_bundle	1415546782
+light torch | stick	2223296549
+light torch | billet	2223296549
+light torch | bark_bucket:water	3165442018
+light torch | meat_raw	3392046218
+light torch | bark_torch	2037844577
+light torch | tongs	2223296549
+light torch | ochre_powder	2223296549
+light lamp | 	2979284459
+light lamp | wooden_spade	2979284459
+light lamp | hammerstone	2979284459
+light lamp | stone_hand_axe	2979284459
+light lamp | stone_knife	2979284459
+light lamp | chert_flake	2979284459
+light lamp | fire_drill	3210632284
+light lamp | pyrite	3210632284
+light lamp | tinder_bundle	3899053156
+light lamp | stick	2979284459
+light lamp | billet	2979284459
+light lamp | bark_bucket:water	198564712
+light lamp | meat_raw	370934224
+light lamp | bark_torch	226383655
+light lamp | tongs	2979284459
+light lamp | ochre_powder	2979284459
 animal red deer | 	196248690
 animal red deer | wooden_spade	196248690
 animal red deer | hammerstone	196248690

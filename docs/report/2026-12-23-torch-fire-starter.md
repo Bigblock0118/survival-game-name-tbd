@@ -7,4 +7,4 @@ Asked for by Block: "should be able to light it with a firestarter".
 - The crosshair box on a torch or lamp set down shows the hold-LMB line with strokes and seconds, or why not; the hold ring fills as you drill.
 - The snuff messages and the field guide's "Torches and lamps" page say how.
 - Test: `tests/smoke_torch_lighting.gd` (step `smoke_torch_lighting`).
-- Open: question 3160 (where the torch must be).
+- Question 3160 answered by Block: the torch is set in the ground first (as built).

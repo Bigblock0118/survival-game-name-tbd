@@ -178,7 +178,7 @@ It is modelled on Vintage Story–style building and includes shelter, because s
   6. **Lighting:** fat lamps; torches (question 15, answered by Block 2026-12-17).
      **On main (PR 114)** (see "Lighting" below).
      The mullein torch is on main (PR 150).
-     A torch or lamp set in the ground can be lit straight from a fire starter and carried tinder, with no fire going (asked for by Block, 2026-12-23: "should be able to light it with a firestarter"); first draft on branch `claude/project-thread-1xzobn`, its pull request's number goes here when it opens; open question 3160.
+     A torch or lamp set in the ground can be lit straight from a fire starter and carried tinder, with no fire going (asked for by Block, 2026-12-23: "should be able to light it with a firestarter"); first draft on main (pull request 560); the torch is set in the ground first (decided by Block, question 3160).
   - After these: farming and pens, stakes, the wattle fish weir, the sledge, pigments and ground stone axes.
     **Order chosen for them (Block asked for "the best order", 2026-12-17):** stakes and pen hurdles first (the weir and pens need them), then the wattle fish weir, Stone Age farming, husbandry (needs pens and feed), the sledge, pigments, ground stone axes and adzes, then the mullein torch and roof corners.
     Stakes are on main (PR 117); the fish weir is on main (PR 121); farming is on main (PR 125); husbandry is on main (PR 133); the haulers are on main (PR 130); pigments are on main (PR 140); ground stone axes and adzes are on main (PR 147); the mullein torch is on main (PR 150); roof corners and hips are built on `claude/m5-roof-corners` (Isabelle asked for both, 2026-12-17).
