@@ -15,10 +15,11 @@ A game that joins made everything twice: at its start a whole default world (reg
 ## Measured here (4 cores, host and joiner on the same machine, headless)
 
 - Client start to in the game: about 97 s before, 53 s now.
-- The join frame (the one that can drop the link): 42 to 47 s before, 27.5 s now.
+- The join frame (the one that can drop the link): 42 to 47 s before, 27.5 to 32 s now (32 s after main's 320-block-tall world was merged in).
 
 ## Not done yet
 
 - Not run on Kyle's PC or over a real two-PC join.
-- The join frame is still one frame: making the host's world over frames with the loading bar moving (`LoadProgress.at`) is the next step.
+- The join is still one long frame for the game's own code (the loading screen draws from inside it, `LoadProgress`, so the bar moves; the join now follows the stages "host", "ground" and "views").
+  Most of what is left is `VoxelWorld.generate` making the regions kept round the player.
 - A client that walks to a region it has not made still makes it in one frame, as before.
