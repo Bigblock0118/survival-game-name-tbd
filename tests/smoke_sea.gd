@@ -239,6 +239,71 @@ static func run(t) -> void:
 	t.check(absf(Swimming.surface_at(w, sea_pos) - full_top) < 0.001, "at high water it stands at the sea's level")
 	Sea.refresh(w, 100.0)
 	t.check(w.tide_m == 0.0 or not Climate.is_fixed(), "a fixed climate has no tide")
+	# The tide runs up a river's last reach (Kyle, 2026-12-23: at low water
+	# the river stood a step above the sea and ended in a wall).
+	t.check(Sea.tide_share(-5.0) == 1.0 and Sea.tide_share(0.0) == 1.0 and Sea.tide_share(Sea.TIDE_REACH) == 0.0
+		and Sea.tide_share(30.0) > Sea.tide_share(60.0) and Sea.tide_alpha(0.0) == 192 and Sea.tide_alpha(Sea.TIDE_REACH) == 255,
+		"the tide's share is whole at the shore line and fades to none up the river")
+	var mouth_pts := PackedVector2Array()
+	var s2n := Basins._near_sea(seed)
+	for d in Basins.SIDES4:
+		var nb2: Vector2i = s2n + d
+		if Basins.is_sea(nb2, seed) or nb2 == Vector2i.ZERO or Basins.spills_to(gen, nb2) != s2n:
+			continue
+		for ch in Basins.layout(gen, nb2)["chans"]:
+			if (ch as Dictionary).has("mouth"):
+				mouth_pts = ch["pts"]
+	t.check(not mouth_pts.is_empty(), "a river runs into the sea near the start")
+	if not mouth_pts.is_empty():
+		var msi := Basins._shore_index(mouth_pts, seed)
+		var at_shore := mouth_pts[msi]
+		var w3 := VoxelWorld.new()
+		w3.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
+		w3.generate(seed, true, [Vector3(at_shore.x, 0, at_shore.y)])
+		w3.ensure_regions_near([Vector3(at_shore.x, 0, at_shore.y)], 200.0)
+		# Along the river from the shore line upstream: its water at the
+		# sea's level falls with the sea, less the farther up, with no step.
+		w3.tide_m = -1.0
+		var tidal_cells := 0
+		var worst_step := 0.0
+		var prev_shift := -1.0
+		var up_shift := -1.0
+		var bytes_ok := true
+		for i in range(msi, -1, -1):
+			var q := mouth_pts[i]
+			var qd := Basins.sea_dist_at(q.x, q.y, seed)
+			if qd > Sea.TIDE_REACH + 20.0:
+				break
+			if w3.water_surface(floori(q.x), floori(q.y)) != Basins.SEA_LEVEL:
+				continue
+			var sh := Sea.surface_shift(w3, q.x, q.y)
+			tidal_cells += 1
+			worst_step = maxf(worst_step, absf(sh - prev_shift))
+			prev_shift = sh
+			up_shift = sh
+			if qd > 0.0 and absf(sh + Sea.tide_share(qd)) > 0.001:
+				bytes_ok = false
+		t.check(tidal_cells >= 3 and worst_step < 0.35 and bytes_ok and up_shift > -1.0,
+			"at low water a river's last reach falls with the sea, fading upstream with no step (%d spots, biggest change %.2f m, farthest up %.2f m)" % [tidal_cells, worst_step, up_shift])
+		# The flow map marks it for the water shader the same way.
+		var cr := ChunkRenderer.new(w3)
+		var up := mouth_pts[maxi(msi - 1, 0)]
+		var ucx := floori(up.x) >> 4
+		var ucz := floori(up.y) >> 4
+		var W := ChunkRenderer.FLOW_WIN
+		cr._fj_bytes.resize(W * W * 4)
+		cr._fj_tops.resize(W * W)
+		cr._fj_wet = PackedInt32Array()
+		cr._flow_column(ucx * 16, ucz * 16, 0, 0)
+		var lx := floori(up.x) & 15
+		var lz := floori(up.y) & 15
+		var al: int = cr._fj_bytes[(lx + lz * W) * 4 + 3]
+		var upd := Basins.sea_dist_at(floori(up.x) + 0.5, floori(up.y) + 0.5, seed)
+		t.check(w3.water_surface(floori(up.x), floori(up.y)) != Basins.SEA_LEVEL or upd < 0.0 or al == Sea.tide_alpha(upd),
+			"the flow map carries the tide's share for the river just above the shore line (alpha %d at %.0f m)" % [al, upd])
+		cr.free()
+		w3.tide_m = 0.0
+		w3.free()
 	# Deeps far out from the shore (Kyle, 2026-12-23).
 	var far := Vector2(out_x + 0.5, out_z + 0.5)
 	var dirv := (far - shore).normalized()
