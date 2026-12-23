@@ -19,14 +19,14 @@ Move        WASD, Space jump, Shift sprint, Ctrl sneak, V fly
 Hotbar      1-6 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
 Use / place Right mouse: uses the held item on what you aim at.
-            On clear ground, it places equipment or lays craft stock.
+            On clear ground, it places equipment or lays crafting material.
             Read the crosshair action; Q only drops loose items.
 Scoop       hold E on loose material (by hand, whatever you hold)
 Pick up     E on a pile on the ground takes one, Shift+E a stack's
             worth; hold E takes the whole pile. E on nettles or tall
             grass gathers them.
             Hold E on anything you set down (a basket, rack, tub,
-            trap, laid stock, woodpile...) picks it up whole, with
+            trap, laid material, woodpile...) picks it up whole, with
             what's in it, as far as you have room
 Inspect     I at anything, or at nothing for what you hold: your own
             thoughts on it, given what you carry. Hover an item in
@@ -66,7 +66,7 @@ Debug       F6 debug menu (items, test kit, time, saves)
 Digging is two steps: loosen or break the ground, then scoop it up.
 Tools wear out with use; better quality lasts longer.
 ## Crafting
-Craft       right mouse with stock (stick, knapping stone, raw timber, stalks,
+Craft       right mouse with material (stick, knapping stone, raw timber, stalks,
             bark, axe head) lays it on a rock, stump, log or the ground;
             E on it: pick what to make from the list by the crosshair;
             knap/carve it where it lies: R turns the outline, right
@@ -110,7 +110,7 @@ Torches     right mouse a torch onto a burning fire to light it; hold it
             it goes out. A lit one lights laid tinder
 Lamps       set a fat lamp down, right mouse tallow, fat or beeswax onto
             it, then light it from a fire or a torch: small, steady light
-Laying      Shift+right mouse lays dual-use building stock such as clay
+Laying      Shift+right mouse lays dual-use building material such as clay
             or rubble down to craft with instead of placing it as a block or cell.
 
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.

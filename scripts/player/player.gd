@@ -1248,7 +1248,7 @@ func _place() -> void:
 			_last_hl_key = ""
 		return
 	if st == null or not RightClick.sends(authority, player_id, st["item"], _with_marker(st, target)):
-		authority.feedback.emit(player_id, "Select a block, material, crafting stock or food on the hotbar (1-6) to use it.")
+		authority.feedback.emit(player_id, "Select a block, crafting material or food on the hotbar (1-6) to use it.")
 		return
 	if Beams.is_run_item(st["item"]):
 		_place_run(st["item"])

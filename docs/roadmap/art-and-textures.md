@@ -289,11 +289,12 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   **Decided (Block, 2026-12-21, question 1789):** British spellings stay; names put the plain word first with the old word in brackets.
   **Decided (Block, 2026-12-21, question 1792):** "winnowing" goes: Grain-tossing basket, toss, Tossed.
   **Decided (Block, 2026-12-21, question 1793):** Roughed-out adze head becomes "Rough adze head".
-- **Wording review (asked for by Block, 2026-12-23; branch `claude/project-thread-ifexj1`, docs only for now):** every name and line the player reads (recipes, hints, HUD, menus, options, field guide) checked for jargon, one thing with two names, spelling, units written as words and over-long text, in `docs/report/2026-12-23-wording-review.md`.
-  The changes are grouped as questions 2700 to 2710 (`docs/questions/q2700-wording-review.md`), and nothing changes in the game until Block answers.
+- **Wording review (asked for by Block, 2026-12-23; on main, pull request 524):** every name and line the player reads (recipes, hints, HUD, menus, options, field guide) checked for jargon, one thing with two names, spelling, units written as words and over-long text, in `docs/report/2026-12-23-wording-review.md`.
+  The changes are grouped as questions 2700 to 2710 (`docs/questions/q2700-wording-review.md`), all answered by Block on 2026-12-23.
   Each group Block approves is applied as its own commit, display text only (IDs stay).
   **Decided (Block, 2026-12-23, question 2700):** the missed 2026-12-21 renames are finished (chip for peck, crushed pottery for grog alone, ingots for cakes, Rope-making frame, rafter, bog moss, wild leek, rough and fitted digging sticks), but "ret" and "retted" stay in running text.
   **Decided (Block, 2026-12-23, question 2701):** one name for one thing, with the bark container item renamed "Bark pot".
+  **Decided (Block, 2026-12-23, question 2702):** crafting jargon becomes plain words (material for stock, strands for plies, load for charge, pours for lots, Dead and dry for "Dead, sound", piece for a half-block cell outside the crafting grid, and the rest in the report), while knap, weft and warp stay with a short note the first time each appears.
   **Decided (Block, 2026-12-23, question 2703):** the machine and building words (breastshot, helve, battens, "flush" and the rest) stay as they are.
   **Decided (Block, 2026-12-23, question 2704):** keys spelled out ("Hold left click", "Right click"), percentages instead of multipliers, pitch named low, even or steep.
   **Decided (Block, 2026-12-23, question 2705):** guide distances use the unit tags so the US setting applies, and lines with litres or horsepower are reworded without a number.

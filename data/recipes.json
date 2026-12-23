@@ -1839,7 +1839,7 @@
 				{"verb": "Grind the point and barbs sharp on the stone", "tool": "", "hits": 3, "seconds": 1.0}],
 			"surfaces": {"stone": 1.0}, "parts": [{"from": "input"}]},
 		"burin": {"name": "Burin (struck from a flake)", "input": "chert_flake", "output": "burin", "count": 1, "kind": "steps", "tool": "",
-			"stages": [{"verb": "Strike a burin spall off the end of the flake to leave a steep chisel corner", "tool": "knap", "hits": 4, "seconds": 0.9},
+			"stages": [{"verb": "Strike a small chip off the end of the flake to leave a steep chisel corner", "tool": "knap", "hits": 4, "seconds": 0.9},
 				{"verb": "Pressure-flake the corner square and sharp", "tool": "flake", "hits": 3, "seconds": 0.8, "optional": true, "bonus": ["Pressure-flaked corner", 1.08]}],
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85}, "parts": [{"from": "input"}]},
 		"antler_blanks": {"name": "Antler blanks and a tine (groove and splinter an antler)", "input": "antler", "output": "antler_blank", "count": 3, "also": {"antler_tine": 1}, "kind": "steps", "tool": "",

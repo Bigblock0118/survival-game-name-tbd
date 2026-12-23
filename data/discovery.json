@@ -131,7 +131,7 @@
     {"id": "flake", "on": ["item:chert_flake"], "with": [], "text": "This edge cuts wood and grass well enough on its own."},
     {"id": "flake_knife", "on": ["item:chert_flake"], "with": [["stick"]], "text": "Seated in a slot at the end of a stick, this flake would make a knife I could really grip."},
     {"id": "flake_point", "on": ["item:chert_flake"], "with": [["pole"], ["hammerstone", "antler_hammer"]], "text": "Thinned into a leaf shape, this flake could tip a spear."},
-    {"id": "flake_burin", "on": ["item:chert_flake"], "with": [["hammerstone", "antler_hammer"], ["antler", "bone", "bone_splinter"]], "text": "A spall struck off the end would leave a steep chisel corner. That would cut a groove in bone or antler."},
+    {"id": "flake_burin", "on": ["item:chert_flake"], "with": [["hammerstone", "antler_hammer"], ["antler", "bone", "bone_splinter"]], "text": "A small chip struck off the end would leave a steep chisel corner. That would cut a groove in bone or antler."},
     {"id": "antler_burin", "on": ["item:antler"], "with": [["burin"]], "text": "Two grooves along the beam and the splinter between them would lever out whole: a straight blank for a hook or a point."},
     {"id": "bone_burin", "on": ["item:bone_splinter"], "with": [["burin"]], "text": "A groove for the inner curve, a little whittling, and this would be a fishhook."},
     {"id": "axe_head", "on": ["item:stone_axe_head"], "with": [], "text": "This edge would bite into a haft if it were bound tight. It needs a handle."},

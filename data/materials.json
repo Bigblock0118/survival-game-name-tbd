@@ -121,11 +121,11 @@
 		"wood": {
 			"green": {"name": "Green", "moisture": 60, "mult": {"hardness": 0.85, "toughness": 0.9, "flexibility": 1.15, "workability": 1.25, "heat_value": 0.5}},
 			"seasoned": {"name": "Seasoned (dry)", "moisture": 15, "mult": {}},
-			"deadwood": {"name": "Dead, sound", "moisture": 20, "mult": {"toughness": 0.85, "flexibility": 0.8}},
+			"deadwood": {"name": "Dead and dry", "moisture": 20, "mult": {"toughness": 0.85, "flexibility": 0.8}},
 			"punky": {"name": "Rotting", "moisture": 45, "mult": {"hardness": 0.4, "toughness": 0.35, "flexibility": 0.5, "heat_value": 0.4}}
 		},
 		"stone": {
-			"sound": {"name": "Sound", "mult": {}},
+			"sound": {"name": "Sound (no cracks)", "mult": {}},
 			"weathered": {"name": "Weathered", "mult": {"hardness": 0.9, "toughness": 0.8, "fracture": 0.75}},
 			"flawed": {"name": "Flawed (cracked)", "mult": {"toughness": 0.55, "fracture": 0.5}},
 			"heat_treated": {"name": "Heat-treated", "mult": {"fracture": 1.1, "toughness": 0.9}}
@@ -143,7 +143,7 @@
 			"rotten": {"name": "Rotten", "mult": {"toughness": 0.3, "tensile": 0.3, "warmth": 0.4}}
 		},
 		"bone": {
-			"sound": {"name": "Sound", "mult": {}}
+			"sound": {"name": "Sound (no cracks)", "mult": {}}
 		},
 		"bulk": {
 			"normal": {"name": "Normal", "mult": {}}

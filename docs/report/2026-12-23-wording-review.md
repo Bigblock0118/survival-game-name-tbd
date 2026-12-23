@@ -1,9 +1,9 @@
 # Wording review: names and words a new player can follow (2026-12-23)
 
 Asked for by Block (2026-12-23): "go over names and words to ensure everything is easily understood".
-Branch `claude/project-thread-ifexj1`, docs only: nothing in the game changes yet.
-The choices are questions 2700 to 2710 (`docs/questions/q2700-wording-review.md`), one per group below, so a whole group can be approved at once.
-After Block answers, small data-and-text pull requests make the changes, one or two groups at a time.
+Pull request 524 (branch `claude/project-thread-ifexj1`).
+The choices are questions 2700 to 2710 (`docs/questions/q2700-wording-review.md`), one per group below, so a whole group could be approved at once.
+Block answered all eleven on 2026-12-23: 2703 left the machine words alone, and every other group was applied in the same pull request as display text only (no item, recipe or block IDs changed, and the save version is unchanged).
 
 ## How the check was done
 
@@ -72,6 +72,9 @@ Places where the same thing is called two different names, or two things share o
 | Copper shaft recipe step | "Hammer the rod true and its journals round" | "Hammer the rod true and its ends round" | "Journal" is the player's journal everywhere else. |
 
 ## Group 2702: crafting words a new player may not know
+
+Answered (Block, 2026-12-23): (a), applied as listed.
+A half-block cell outside the crafting grid is called a "piece" rather than a "half block", since "half block" already names the half-height step; the digging page says once that a block breaks into eight pieces.
 
 Words in the crafting pages, hints and recipe names that are hard to follow even in context.
 Block kept most tool names, so this group is only about words that describe how things work.

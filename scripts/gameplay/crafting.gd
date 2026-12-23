@@ -336,7 +336,7 @@ static func orient(wp: Dictionary, op: String) -> String:
 		_:
 			return "Unknown move."
 	if not _fits(wp, r, ox, oy, rot, fx, fy):
-		return "The outline doesn't fit on the stock that way."
+		return "The outline doesn't fit on the material that way."
 	wp["ox"] = ox
 	wp["oy"] = oy
 	wp["rot"] = rot
@@ -363,7 +363,7 @@ static func _orient_fit(wp: Dictionary, r: Dictionary, op: String) -> String:
 		mid = Vector2(int(xy[0]), int(xy[1]))
 	var at = _nearest_fit(wp, r, mid, rot, fx, fy)
 	if at == null:
-		return "The outline doesn't fit on the stock that way."
+		return "The outline doesn't fit on the material that way."
 	var o: Vector2i = at
 	if o == Vector2i(int(wp.get("ox", 0)), int(wp.get("oy", 0))) and rot == int(wp.get("rot", 0)) and fx == bool(wp.get("fx", false)):
 		return "The outline can't go any nearer there."
@@ -842,7 +842,7 @@ static func describe(wp: Dictionary) -> PackedStringArray:
 			int(wp["mistakes"]), int(r.get("max_mistakes", 3))])
 		var fl := flaws_present(wp).size()
 		if fl > 0:
-			lines.append("Flaws: %d in the stock, %d inside the outline." % [fl, flaws_in_outline(wp)])
+			lines.append("Flaws: %d in the material, %d inside the outline." % [fl, flaws_in_outline(wp)])
 		lines.append("Needs %s.  Surface %s." % [tool_word(r), Percent.of(float(r["surfaces"].get(wp["surface"], 1.0)))])
 		return lines
 	var ss := stages(r)

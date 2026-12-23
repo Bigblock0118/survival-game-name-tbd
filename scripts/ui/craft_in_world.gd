@@ -196,7 +196,7 @@ static func quality_line(a: GameAuthority, pid: int, e: Dictionary) -> String:
 		var f := float(l[1])
 		if absf(f - 1.0) >= 0.005:
 			bits.append("%s %s" % [str(l[0]).to_lower(), Percent.of(f)])
-	var s := "If finished now: quality %d (stock %d" % [roundi(float(pv["final"])), roundi(float(pv["base"]))]
+	var s := "If finished now: quality %d (material %d" % [roundi(float(pv["final"])), roundi(float(pv["base"]))]
 	if not bits.is_empty():
 		s += "; " + ", ".join(bits)
 	if bool(pv["limited"]):

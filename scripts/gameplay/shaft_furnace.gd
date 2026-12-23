@@ -153,7 +153,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 		sh["pool"] = maxf(0.0, float(sh["pool"]) - lot)
 		made += 1
 	if made > 0 and charge.is_empty():
-		out.append("The charge in the shaft has all smelted down: %d copper ingot%s lie in the bottom. Let it cool, then break it open (E)." % [int(sh["cakes"]), "" if int(sh["cakes"]) == 1 else "s"])
+		out.append("The load in the shaft has all smelted down: %d copper ingot%s lie in the bottom. Let it cool, then break it open (E)." % [int(sh["cakes"]), "" if int(sh["cakes"]) == 1 else "s"])
 	return out
 
 
@@ -210,7 +210,7 @@ static func _contents(sh: Dictionary) -> String:
 	var parts := PackedStringArray()
 	var n := (sh["charge"] as Array).size()
 	if n > 0:
-		parts.append("%d piece%s of charge" % [n, "" if n == 1 else "s"])
+		parts.append("%d piece%s loaded" % [n, "" if n == 1 else "s"])
 	if int(sh.get("cakes", 0)) > 0:
 		parts.append("%d copper ingot%s" % [int(sh["cakes"]), "" if int(sh["cakes"]) == 1 else "s"])
 	if float(sh.get("pool", 0.0)) > 0.0001:

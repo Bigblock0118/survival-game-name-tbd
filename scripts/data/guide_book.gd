@@ -773,7 +773,7 @@ static func _recipe_text(rid: String) -> String:
 		lines.append("[b]Method:[/b] hold the left mouse button on the workpiece, %s. See %s.\n%s" % [
 			"one step after another" if ss.size() > 1 else "in one step", link("entry:timed_jobs"), "\n".join(sl)])
 	lines.append("[b]Surfaces:[/b] " + _surface_line(r))
-	var q_from := "the stock's own quality, the surface, your tool's quality"
+	var q_from := "the material's own quality, the surface, your tool's quality"
 	if r["kind"] == "repair":
 		q_from = "the tool's quality before, less %d%%" % roundi(100.0 * float(r["quality_loss"]))
 	elif r["kind"] == "pattern":
@@ -995,7 +995,7 @@ static func _item_text(iid: String) -> String:
 		else:
 			stock.append(link("recipe:" + rid))
 	if not stock.is_empty():
-		lines.append("[b]Craft stock for:[/b] %s. Right-click it onto a rock, stump, log or the ground, then press E on it." % ", ".join(stock))
+		lines.append("[b]Material for:[/b] %s. Right-click it onto a rock, stump, log or the ground, then press E on it." % ", ".join(stock))
 	if not fixes.is_empty():
 		lines.append("[b]When it wears:[/b] %s. Right-click the worn tool onto a surface, then hold the left mouse button on it. See %s." % [
 			", ".join(fixes), link("entry:repair")])
@@ -1124,7 +1124,7 @@ static func purpose(iid: String) -> String:
 		var s := "  ·  ".join(how)
 		return s.substr(0, 1).to_upper() + s.substr(1)
 	if not GameData.recipes_for_input(iid).is_empty() and not Crafting.repair_only(iid):
-		return "Craft stock: right-click it onto a surface, then E on it (G: what it makes)"
+		return "Material to craft: right-click it onto a surface, then E on it (G: what it makes)"
 	if d.get("category", "") == "container" and Belt.is_pouch(iid):
 		return "Needs a belt (a cord belt is braided from cordage): wear one, then hang the pouch from a loop (Tab)"
 	if d.get("category", "") == "container" and str(d.get("wear", "")) == "back":
