@@ -78,7 +78,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var you_col := VBoxContainer.new()
 	you_col.add_child(_caption("Worn (drag clothing onto a slot)"))
 	_you = EquipmentView.new()
-	_you.build(_new_slot, func(b: String) -> void: authority.request_set_body(pid, b))
+	_you.build(_new_slot)
 	you_col.add_child(_you)
 	# Surroundings and goals run across the whole panel under the columns
 	# (Block, after the M6 playtest: the narrow column was hard to read).
@@ -362,7 +362,7 @@ func refresh() -> void:
 	_pouch_title.text = "Belt pouches (%d slots, small items)" % pn
 	_pouch_title.visible = pn > 0
 	_pouch_grid.visible = pn > 0
-	_you.refresh(inv, authority.body_of(pid), EquipmentView.totals_text(authority.vitals(pid), Inventory.worn_stacks(inv)))
+	_you.refresh(inv, authority.body_of(pid), EquipmentView.totals_text(authority.vitals(pid), Inventory.worn_stacks(inv)), authority.look_of(pid))
 	_you.set_wet(WetLook.share(authority.vitals(pid)))
 	refresh_surroundings()
 	var sel := Inventory.selected_addr(inv)
@@ -465,6 +465,7 @@ func _show_details() -> void:
 	var cl := Cords.describe(st)   # how much a cord, twine or rope holds (question 1491)
 	if cl != "":
 		lines.append(cl)
+	lines.append_array(MaterialAdvice.describe(st))   # how its materials rank, what it is good for
 	if Maps.is_map(str(st["item"])):
 		lines.append(Maps.describe(st))
 	elif Hands.two_handed(str(st["item"])):

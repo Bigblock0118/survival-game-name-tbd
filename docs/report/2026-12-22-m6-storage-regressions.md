@@ -22,7 +22,7 @@ The branch rebased onto 28c6b0d, including those fixes without altering their wo
 - Added a real loopback ENet regression to the existing co-op test, covering the guest's stale row and successful refreshed withdrawal on both peers.
 - The rebased targeted run passed 356 checks, 0 failed, exit 0, including the real ENet guest stale-row regression.
 - GitHub CI on code commit `cb978b9` passed all four smoke shards, both walk tests, GDScript lint and Windows export.
-- Claude reviewed the changes against main and the open PRs and reported clean merges; PR 537 is still unmerged.
+- Claude reviewed the changes against main and the open PRs and reported clean merges; Block merged PR 537 on 2026-12-23.
 - Real internet playtesting and a fresh camp's M6 progression remain to be done.
 
 See the storage roadmap and current inventory design for the updated, unchanged storage rules.

@@ -14,5 +14,5 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
 - The first draft's choices, open until Block answers them (questions 3240 to 3242, `docs/questions/q3240-bug-reports.md`):
   - A report is a text file and screenshot in the game's user folder, with Open folder and Copy GitHub issue link buttons (question 3240).
   - It holds what the player wrote, the build, settings, where they are and the last 60 log lines (question 3241).
-  - It opens with F8, from Esc → Report a bug... and from the start screen (question 3242).
+  - It opens from Esc → Report a bug... and from the start screen (decided by Block, 2026-12-23: "start screen, and esc menu should have the option"), and with F8 too, which is still open (question 3242).
 - Design: `docs/design/bug-reports.md`.

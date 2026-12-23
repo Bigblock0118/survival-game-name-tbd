@@ -46,12 +46,13 @@ Maps        hold R with a map in hand to mark what's around you;
             Shift+R touches up a worn stone or bark map
 Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
-Guide       G: field guide (recipes, materials, how things work);
+Guide       G: field guide (recipes, materials, how things work),
+            opened on the page for what you're looking at;
             Ctrl+F or / searches it
 Hints       a note at the top right says what the next early step
             could be; H hides it, Esc → Options → Gameplay turns them off
 Goals       Tab: "Current goals" under Surroundings (click to fold)
-Units       Esc → Options... → Accessibility: metric (°C, kg, m) or US
+Units       Esc → Options... → Accessibility: metric (Celsius, kilograms, metres) or US
 Bug report  F8 or Esc → Report a bug...: saved on this computer
             only, to share if you like
 Options     Esc → Options...: graphics, sound, HUD size, text size;

@@ -45,6 +45,11 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   - Female body (Block, Q62): the body picker under the model chooses a male or female body (`players[pid].body`, `GameAuthority.request_set_body`, `PlayerModel.build(worn, mat, body)`).
     The female body is about 1.65 m with narrower shoulders, wider hips, a chest, long hair and a fibre bra worn under everything as well as the loincloth.
     Preview: /mnt/project-files/previews/player_female_v1.png.
+  - Character customization (asked for by Block, 2026-12-23): first draft on main (pull request 536), design in `docs/design/character-look.md`.
+    Built: 6 skin tones, 6 hair colours, 8 hair styles, 7 beards (the long shaggy beard too, asked for by Block), 4 eye colours, 5 heights and 3 builds beside the body, shown to others in co-op and in your first-person hands.
+    Chosen once per world on a character creator, then locked (decided by Block, questions 3200 b and 3201 b); the creator is laid out as labelled buttons and colour swatches in the leather style (asked for by Block).
+    Next step: classes on the creator (asked for by Block, 2026-12-23; seven classes proposed to Block, built in a pull request of their own).
+    Open: questions 3202 (ideas for later) and 3203 (whether height and build change play; looks only for now).
   - Art: body and clothing surfaces come from `body.py`, the starting-clothes icons from `icons_clothes.py` (Python generators kept outside the repo, like the other art).
     New worn items need a `PlayerModel` builder for their slot (`MODELS`; the smoke test checks every back-wear item has one).
   - Belts (Block, Q41-42, first draft, `Belt`): a cord belt (2 loops, 1.5 kg) and a leather belt (3 loops, 2 kg) go in the belt wear slot; each loop holds one tool (`belt:N` inventory addresses, shown under the body on the Tab screen).

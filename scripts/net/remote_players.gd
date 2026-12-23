@@ -40,7 +40,8 @@ func _process(delta: float) -> void:
 			continue   # out of a one-life world: only watching, no body (OneLife)
 		var inv: Dictionary = p["inv"]
 		var body := str(p.get("body", "male"))
-		var key := body + str(Inventory.worn_ids(inv)) + str(Clothing.worn_materials(inv)) + PlayerModel.hip_map_id(inv)
+		var look := PlayerLook.of(p)
+		var key := PlayerLook.key(look) + str(Inventory.worn_ids(inv)) + str(Clothing.worn_materials(inv)) + PlayerModel.hip_map_id(inv)
 		var s: Dictionary = _shown.get(pid, {})
 		if s.is_empty() or s["key"] != key:
 			var at: Vector3 = p["pos"]
@@ -48,7 +49,7 @@ func _process(delta: float) -> void:
 				at = (s["node"] as Node3D).position
 				(s["node"] as Node3D).queue_free()
 			var slot: int = s["slot"] if s.has("slot") else _free_slot()
-			s = {"node": _build(pid, p, inv, body), "key": key, "pid": pid, "slot": slot}
+			s = {"node": _build(pid, p, inv, body, look), "key": key, "pid": pid, "slot": slot}
 			(s["node"] as Node3D).position = at
 			_shown[pid] = s
 			LightViews.mark_holder(s["node"], _layer(s))
@@ -247,13 +248,13 @@ func _deep(at: Vector3) -> bool:
 	return surface != -INF and surface - at.y > float(Swimming.cfg()["chest_m"])
 
 
-func _build(pid: int, p: Dictionary, inv: Dictionary, body: String) -> Node3D:
+func _build(pid: int, p: Dictionary, inv: Dictionary, body: String, look: Dictionary = {}) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Player%d" % pid
 	var worn := Inventory.worn_ids(inv)
 	worn["mats"] = Clothing.worn_materials(inv)
 	worn["map"] = PlayerModel.hip_map_id(inv)   # the map slot's map at the hip (question 2145)
-	var model := PlayerModel.build(worn, Callable(), body)
+	var model := PlayerModel.build(worn, Callable(), body, look)
 	root.add_child(model)
 	var el: Node3D = model.get_node_or_null("hips/torso/shoulder_r/elbow_r")
 	if el != null:
