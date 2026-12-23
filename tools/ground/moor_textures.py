@@ -68,7 +68,7 @@ def heath_colour(lum, seed):
     base = mix(base, (98, 76, 54), np.clip(band(seed, 1, 3) * 0.5 + 0.35, 0, 1) * 0.75)      # bronze
     base = mix(base, (74, 92, 50), np.clip(band(seed + 1, 1, 4) * 0.5 + 0.1, 0, 1) * 0.6)     # moss green
     base = mix(base, (70, 60, 48), np.clip(band(seed + 2, 3, 8) * 0.5 - 0.1, 0, 1) * 0.55)    # dark stems
-    return base * (0.74 + 0.52 * lum[..., None])
+    return base * (0.74 + 0.52 * lum[..., None]) * np.asarray((0.84, 0.86, 0.86), np.float32)
 
 
 def heath_top(v):
