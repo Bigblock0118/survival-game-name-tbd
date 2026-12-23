@@ -1,6 +1,41 @@
 {
 	"_about": "The field guide (G in game). Chapters of written entries, plus pages built from the game data: one per recipe and one per item. Text is BBCode for a RichTextLabel. Tokens: {item:ID}, {recipe:ID} and {entry:ID} become links named after their target ({item:ID|own text} sets the link text); {auto:NAME} inserts a table built from the data files (crafting: stages, tools_by_stage, tiers, quality, curing, surfaces, mistakes, fracture, carry; survival: climate, comfort, body_stages, wetness, water, energy, diet, foods, rest, respawn; world: wild_plants, animals, traps, shelter_classes, lights, map_tiers). {img:NAME} draws the picture res://assets/guide/NAME.png across the page, to show a mechanic, so numbers stay current. GameData checks every token and every item at startup. An entry can carry \"status\": \"planned\" (not started) or \"building\" (being built now) and \"milestone\": \"M3\" for a system that isn't in the game yet: the page says so. When the milestone lands, rewrite the page and drop the status.",
 	"_sources_about": "How to get each item that no recipe makes. Every item needs either a recipe that outputs it or a line here.",
+	"_search_words_about": "Other words the field guide's search also tries (question 3000, Block 2026-12-23): a word a player might type, and the words the guide uses for it. Each entry is a list; an entry with two words needs both on the page. Keys and words are matched by their stems, so plurals need no entry of their own.",
+	"search_words": {
+		"backpack": ["basket", "pouch"],
+		"bag": ["basket", "pouch"],
+		"bandage": ["remedy"],
+		"bonfire": ["fire"],
+		"campfire": ["fire"],
+		"chest": ["box"],
+		"coop": ["co op"],
+		"cook": ["fire"],
+		"die": ["death"],
+		"drink": ["water"],
+		"eat": ["food"],
+		"firestarter": ["fire drill"],
+		"friend": ["co op"],
+		"hammer": ["hammerstone", "maul"],
+		"heal": ["remedy"],
+		"health": ["remedy"],
+		"home": ["shelter"],
+		"house": ["shelter"],
+		"hungry": ["food"],
+		"hut": ["shelter"],
+		"lantern": ["lamp"],
+		"lighter": ["fire drill"],
+		"medicine": ["remedy"],
+		"multiplayer": ["co op"],
+		"pickaxe": ["pick"],
+		"respawn": ["camp"],
+		"rock": ["stone"],
+		"shovel": ["spade"],
+		"sleep": ["exhaustion"],
+		"string": ["cord"],
+		"thirsty": ["water"],
+		"tired": ["exhaustion"]
+	},
 	"chapters": [
 		{
 			"id": "start",
@@ -39,7 +74,7 @@
 					"id": "reading_hud",
 					"title": "Reading the screen",
 					"text": [
-						"[b]Under the crosshair:[/b] what you're looking at. Below that are the keys that work on it right now, each with a key badge, such as [b]Hold left click[/b], [b]E[/b] or [b]Right-click[/b]. A grey line is an action you can't do yet, and it says why (for example \"needs a hammerstone\").",
+						"[b]Under the crosshair:[/b] what you're looking at. Below that are the keys that work on it right now, each with a key badge, such as [b]Hold left click[/b], [b]E[/b] or [b]Right-click[/b]. A grey line is an action you can't do yet, and it says why (for example \"needs a hammerstone\"). Press G to open the field guide on the page for what you're looking at.",
 						"[b]Above the hotbar:[/b] what you're holding and what it's for. 1-6 or the mouse wheel changes it. Beside the hotbar are your off-hand, your back container and any tools hanging from your belt (see {entry:hands_belt|hands, belt and pouch}).",
 						"[b]Right of the hotbar:[/b] your load, as the exact weight against the heaviest load you can move. Weight only slows you down; it never stops you picking things up.",
 						"[b]Top left:[/b] the day and time, the air temperature and the temperature you need, the kind of shelter you stand in (see {entry:shelter|rooms and shelter}), then your meters with their exact numbers: [b]Body[/b] (core temperature), [b]Water[/b], [b]Food[/b] (energy), [b]Exhaustion[/b] (hours awake), [b]Clothes[/b] (wetness) and [b]Health[/b], and a [b]Diet[/b] line with your four nutrient groups. A meter that's fine fades back; one that has reached a stage lights up, and a message appears whenever one changes stage.",
@@ -64,6 +99,7 @@
 					"title": "Where to find things",
 					"text": [
 						"Around where you start, lowland forest of oak, birch and elm lies along the river, open grassy plains lie further out, and conifer hills of pine and spruce rise in the north, with thin soil over rock. Two rivers run down from north to south with streams joining them, and ponds sit in the hollows. Further out the land falls toward lakes: each lake lies at the low point of its own valley, a long walk across, with rivers running down into it from springs below the ridges, so following water downhill always leads to a lake. Many lakes spill over the lowest gap in their ridge into the next valley, so a river leaving a lake leads on down to another, lower lake; some lakes have no way out. Where a river comes down off the hills it sometimes drops over a waterfall: listen for its roar, which carries a long way, and follow it. Mist hangs over its foot, where the falling water has scoured a deep pool: too deep to stand in, so swim or go round.",
+						"{img:finding}",
 						"[b]Along the water:[/b] {item:hammerstone|hammerstones} and gravel on the banks, knee-deep fords with gravel bars, cattails in the shallows, crayfish and mussels at the stream edge, willow shoots and elder shrubs on the banks, reeds, rushes and bog moss around the ponds, and every stream starts at a spring pool in the hills.",
 						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert stones} lie on the ground there (some also wash down onto the banks and gravel bars), and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
 						"[b]In the forest:[/b] {item:stick|sticks} under the trees, dead fallen logs (dry wood from day one, and beetle grubs), {item:horse_hoof_fungus|hoof fungus} on birches, resin on spruces, hollow oaks with wild bees, acorns under oaks, hazel thicket, raspberry canes where the grass meets the trees, and yew growing under the taller trees.",
@@ -186,6 +222,7 @@
 					"title": "The updraft kiln and lime",
 					"text": [
 						"A fire pit fires pots, but the heat comes and goes and some pots crack. An [b]updraft kiln[/b] holds the heat round them: the fire burns in a firebox below, and the heat rises through a pierced floor into a closed chamber above.",
+						"{img:kiln}",
 						"[b]1. Build it.[/b] Let a fire pit go out and cool, with open ground round it and headroom above. Right-click {item:fireclay_brick|fireclay bricks} onto the pit: 12 in all raise the firebox walls with a stoke hole at the front, the pierced floor, the chamber walls with a loading hole, and a stepped dome with a flue. Then right-click 2 lumps of {item:fireclay} onto it to daub the joints shut.",
 						"[b]2. Load it cold.[/b] Right-click dry unfired pots or lumps of {item:limestone_rubble} onto the kiln to set them in the chamber, up to 10 pieces. Then lay tinder and wood in the firebox, light it and keep it fed: the draught eats wood faster than an open fire.",
 						"[b]3. Fire it.[/b] Pots need about 3 hours of fire. The kiln fires hotter than a pit, so even ordinary seasoned wood fires them hard, and far fewer crack. Limestone needs a strong heat for about 6 hours: seasoned hardwood or {item:charcoal}. In a cool fire it doesn't burn at all, and inspecting the kiln says so.",
@@ -893,6 +930,7 @@
 					"title": "Bees and honey",
 					"text": [
 						"[b]Wild bees[/b] live in some hollow oaks: look for bees coming and going from a narrow, dark crack low on the trunk. Light {item:amadou} at a fire so it smoulders, then right-click it onto the tree to smoke the bees calm. A fire smothered in green grass (a smudge) close by calms them too.",
+						"{img:bees}",
 						"[b]Getting at the comb.[/b] Right-click an axe or adze onto the bee tree to cut the entrance wider: the hollow opens and you can see its combs, one slab for each comb left. Then press E for a {item:honeycomb}. Taking the last honey comb drives the colony out; leave one to keep the bees. After the honey, E cuts out the {item:brood_comb}: rich food that spoils within a day or two, and taking it always drives the colony out.",
 						"[b]Stings.[/b] Bees that aren't calm sting when you cut their hollow or take their comb. Hide and fur clothing keeps much of it off: a {item:fur_hat}, {item:fur_mitts} and leather over arms and legs most of all, but your face stays bare, so smoke them anyway. Fell a bee tree and its hollow breaks open on the log: you can take the combs that didn't smash, but the bees are furious for a few hours and the colony is lost.",
 						"Eating a comb leaves its {item:beeswax}, and each comb comes with {item:propolis}, which helps you heal or seals a container like pitch.",
@@ -917,6 +955,7 @@
 					"title": "Berry juice and berry wine",
 					"text": [
 						"Ripe berries give more than a handful to eat: pounded and squeezed, they give juice that keeps a few days and then turns into a light wine.",
+						"{img:juicing}",
 						"[b]Mash.[/b] Put {item:raspberries}, {item:blackberries} or {item:elderberries} in a {item:mortar_stone} and pound them with a hammerstone (hold the left mouse button). Four handfuls make one {item:berry_mash|berry mash} or {item:elderberry_mash|elderberry mash}.",
 						"[b]Straining.[/b] Set a container down (a bark tub, bucket, trough or pot), carry a {item:cloth} or a {item:grass_basket} to strain through, and right-click the mash onto the container. The juice runs in and the {item:berry_pulp|pulp} stays in your hands. A cloth wrings out the most juice; a grass basket leaves more in the pulp. Draw the juice off into a waterskin or a cup to drink it.",
 						"[b]The juice press.[/b] Once you have a copper knife or chisel to cut its wooden screw, a {item:juice_press} wrings out more juice than any cloth. Set it down, right-click mash into its slatted basket (up to six), and hold the left mouse button on it to turn the crank: every few turns the board squeezes one mash down and its juice runs into the trough. Right-click a container on the press to draw the juice off; E takes out the pulp, then any mash left, then the press itself once its trough is empty.",
@@ -1164,6 +1203,7 @@
 					"title": "First shelters",
 					"text": [
 						"The first night needs no felled tree and no spade. Everything here is gathered and put up with a sharp flake and your hands.",
+						"{img:first_shelters}",
 						"[b]Boughs.[/b] Press E on a standing tree, or on a felled log, with a flake, a knife or an axe in hand to lop a {item:boughs|bough}. A tree has a few within reach and grows them back over a couple of weeks. Right-click boughs onto a rafter like any other covering: a bough roof keeps rain off and goes up fast, but keeps less heat in than thatch. Boughs piled between stakes make a {recipe:brush_wall}, a windbreak that closes a gap but holds little heat.",
 						"[b]Pole uprights.[/b] A {recipe:pole_upright} is a pole trimmed and pointed. It stands like a post but is slight: it carries walls and light roofs (boughs, thatch, bark), not a hewn beam or a sod roof, so a lean-to needs no raw timber but a heavy roof still wants real posts.",
 						"[b]Tamping.[/b] Loose dirt and loose clay slump. Hold a pole, raw timber, a post or a wall log and hold the left mouse button on a loose piece to ram it down into packed earth, which stands where it is. Raw timber packs faster than a pole, and a {recipe:tamping_rammer} (raw timber hewn flat at the foot, with two stick handles lashed across a neck) packs fastest: one swing packs loose dirt, two pack clay or gravel, and each swing rams a patch of four pieces, two by two, at once (the outline shows which). Tamp {item:gravel} the same way into a gravel path: it stands, and it is as quick to walk on as a well-worn trail.",
@@ -1212,6 +1252,7 @@
 					"title": "Rope ladders, bridges and hoists",
 					"text": [
 						"A {recipe:rope_ladder} is two {item:rope|ropes} with stick rungs knotted between them, rolled up to carry. It reaches {m:4}.",
+						"{img:rope_works}",
 						"[b]Hanging it.[/b] Stand on top near an edge and right-click the ladder onto the ground in front of you, toward the drop: you peg it there and let it down over the edge, and it hangs against the face until it meets the ground or runs out. The peg needs firm ground; it won't hold in a loose heap.",
 						"[b]Climbing.[/b] Walk into the ladder to take hold (or fall past it and you grab it). W climbs, S climbs down, A and D shift across the rungs, and Space lets go. Climbing up past the top steps you over the edge.",
 						"Both hands are on the rungs, so a load slows a climb far more than a walk: you can carry anything up, but a heavy pack crawls, and climbing tires you like running. Unhitch a hauler before you climb.",
