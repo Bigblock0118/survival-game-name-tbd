@@ -22,3 +22,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) A separate thread measures the low-sun shadow casters and a clean snow run on one game copy before any change to the look (recommended).
       (b) Leave it until the next round of F10 runs.
+      **Answered by Block (2026-12-23, on a card): (a), a separate thread measures the low-sun shadow casters and a clean snow run on one game copy before any change to the look.**
