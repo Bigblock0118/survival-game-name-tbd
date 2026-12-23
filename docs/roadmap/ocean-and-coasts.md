@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`.
 Record decisions, status and partly built work for this part of the plan here.
 
 Kyle asked (2026-12-23): "can we work on a big project to make the lakes lead to the ocean", then "rivers lead to the ocean I mean".
-Stage 1 and the tides are first drafts on main (pull request 519); questions 2451, 2453, 2454 and 2457 in `docs/questions/q2450-ocean-and-coasts.md` are open.
+Stage 1 and the tides are first drafts on main (pull request 519); questions 2451, 2454 and 2457 in `docs/questions/q2450-ocean-and-coasts.md` are open.
 Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 ## Where the game stands (main, 2026-12-23)
@@ -37,7 +37,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 1. **A sea and a coast, river mouths and salt water: first draft on main (pull request 519).**
    Sea basins placed by the seed, the land coming down to a beach, lakes beside the sea spilling into it, rivers widening into it, sea water too salty to drink and boiling down to salt.
    How it works is in `docs/design/sea.md`; what was built and measured is in `docs/report/2026-12-23-the-sea.md`.
-   Its numbers are drafts with open questions: how common and how near (2453), how salty (2454).
+   Its numbers are drafts: how common and how near is kept until a playtest (Block, question 2453, 2026-12-23); how salty is open (2454).
 2. **More lakes drain (needs question 2451).** The drainage potential falls toward the coast, so most chains end in the sea.
 3. **Tides (Kyle, question 2505; question 2456).**
 4. **Later:** sea fish and shore food, waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
@@ -52,4 +52,5 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 - Stage 1 and the tides are first drafts on main (pull request 519): the smoke test passes, and Kyle saw the sea and the tide on his graphics card (2026-12-23: the sea is water, "the tide looked good").
   Next step: a look at the coast in the game on Kyle's PC, then Block's review.
-- Open: questions 2451 (needs Block), 2453, 2454 and 2456.
+- Where a mountain range meets the sea it comes down to the shore as sea cliffs, as merged (decided by Block, question 2458, 2026-12-23).
+- Open: questions 2451 (needs Block), 2454 and 2457.
