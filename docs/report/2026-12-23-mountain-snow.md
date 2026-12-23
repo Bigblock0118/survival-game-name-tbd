@@ -10,7 +10,7 @@ Step 3 of the 320-block world (`docs/roadmap/world-height-and-mountains.md`), bu
 - Snow and ice series hold eight height levels, 2 °C apart, worked out in the same pass: 100 days of a latitude's series take 86 ms against 81 ms for one level on the 4-core test machine.
   `Snow.value`, `depth_cm` and `Ice.still_cm` take `cool`; `Snow.lying_cm`, `Ice.ground_frozen` and `Ice.thick_cm` read it by height.
 - `SnowView` hands the shaders every level (`snow_levels`, `ice_levels`) and the cooling numbers; the block and water shaders pick a face's level by its height.
-  Beyond the cover map round the camera every top face counts as open, so far mountain tops show their snow (before, no snow was drawn beyond about 40 m of the map).
+  Beyond the cover map round the camera every top face counts as open, so far mountain tops show their snow (before, snow was drawn only inside the cover map, about 40 m round the camera).
 - On the test seed at the start's latitude, the peaks have snow on about 78 days of a 112-day year, a 130 m slope about 52, the lowland about 10.
 - Field guide: a "Cold up high" paragraph on the "Mountains" page, and a line about climbing on the temperature page.
 - Smoke step `smoke_mountain_snow`: the cooling, the air, day mean and ground, the snow levels against the depth, days of snow by height, a spot at 210 m against the valley floor, a climber's air, rain turning to snow up high, ice by height, and the shader parameters.
