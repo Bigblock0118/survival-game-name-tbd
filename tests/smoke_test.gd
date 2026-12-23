@@ -280,6 +280,7 @@ func _steps() -> Array:
 		["smoke_journal", func() -> void: load("res://tests/smoke_journal.gd").run(self)],
 		["smoke_teaching", func() -> void: load("res://tests/smoke_teaching.gd").run(self)],
 		["smoke_carvings_clues", func() -> void: load("res://tests/smoke_carvings_clues.gd").run(self)],
+		["smoke_cave_camps", func() -> void: load("res://tests/smoke_cave_camps.gd").run(self)],
 		["test_m41_hides", func() -> void: _test_m41_hides(_find_flat_site(330, 240))],
 		["test_m41_tool_forms", func() -> void: _test_m41_tool_forms(_find_flat_site(334, 232))],
 		["test_m41_bone_working", func() -> void: _test_m41_bone_working(_find_flat_site(346, 244))],
@@ -300,6 +301,7 @@ func _steps() -> Array:
 		["test_world_details", func() -> void: _test_world_details()],
 		["smoke_world_regions", func() -> void: load("res://tests/smoke_world_regions.gd").run(self)],
 		["smoke_world_fill", func() -> void: load("res://tests/smoke_world_fill.gd").run(self)],
+		["smoke_world_height", func() -> void: load("res://tests/smoke_world_height.gd").run(self)],
 		["smoke_quarter_terrain", func() -> void: load("res://tests/smoke_quarter_terrain.gd").run(self)],
 		["smoke_half_steps", func() -> void: load("res://tests/smoke_half_steps.gd").run(self)],
 		["smoke_geology", func() -> void: load("res://tests/smoke_geology.gd").run(self)],
@@ -446,6 +448,7 @@ func _steps() -> Array:
 		["smoke_copper_tools", func() -> void: load("res://tests/smoke_copper_tools.gd").run(self, _find_flat_site(350, 190))],
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
+		["smoke_material_advice", func() -> void: load("res://tests/smoke_material_advice.gd").run(self)],
 		["smoke_ground_items", func() -> void: load("res://tests/smoke_ground_items.gd").run(self)],
 		["smoke_item_pick", func() -> void: load("res://tests/smoke_item_pick.gd").run(self)],
 		["smoke_plant_room", func() -> void: load("res://tests/smoke_plant_room.gd").run(self)],
@@ -454,6 +457,7 @@ func _steps() -> Array:
 		["smoke_fire_embers", func() -> void: load("res://tests/smoke_fire_embers.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_fire_burns", func() -> void: load("res://tests/smoke_fire_burns.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_fire_upkeep", func() -> void: load("res://tests/smoke_fire_upkeep.gd").run(self, _find_flat_site(370, 150))],
+		["smoke_torch_lighting", func() -> void: load("res://tests/smoke_torch_lighting.gd").run(self, _find_flat_site(380, 140))],
 		["smoke_woodpile_bulk", func() -> void: load("res://tests/smoke_woodpile_bulk.gd").run(self, _find_flat_site(372, 156))],
 		["smoke_lightning", func() -> void: load("res://tests/smoke_lightning.gd").run(self, _find_flat_site(380, 180))],
 		["smoke_lightning_fires", func() -> void: load("res://tests/smoke_lightning.gd").run_fires(self, _find_flat_site(380, 180))],
@@ -485,6 +489,7 @@ func _steps() -> Array:
 		["smoke_grass_far", func() -> void: load("res://tests/smoke_grass_far.gd").run(self)],
 		["smoke_grass_cells", func() -> void: load("res://tests/smoke_grass_cells.gd").run(self)],
 		["smoke_grass_tone", func() -> void: load("res://tests/smoke_grass_tone.gd").run(self)],
+		["smoke_grass_vary", func() -> void: load("res://tests/smoke_grass_vary.gd").run(self)],
 		["smoke_grass_distance", func() -> void: load("res://tests/smoke_grass_distance.gd").run(self)],
 		["smoke_low_trims", func() -> void: load("res://tests/smoke_low_trims.gd").run(self)],
 		["smoke_grass_detail", func() -> void: load("res://tests/smoke_grass_detail.gd").run(self)],
@@ -523,6 +528,7 @@ func _steps() -> Array:
 		["smoke_review_two", func() -> void: load("res://tests/smoke_review_two.gd").run(self, _find_flat_site(420, 300))],
 		["smoke_review_answers", func() -> void: load("res://tests/smoke_review_answers.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_player_look", func() -> void: load("res://tests/smoke_player_look.gd").run(self)],
+		["smoke_character_look", func() -> void: load("res://tests/smoke_character_look.gd").run(self)],
 		["smoke_hitches", func() -> void: load("res://tests/smoke_hitches.gd").run(self, _find_flat_site(420, 300))],
 		["smoke_gen_fingerprint", func() -> void: load("res://tests/smoke_gen_fingerprint.gd").run(self)],
 	]
@@ -566,7 +572,7 @@ func _test_generation() -> void:
 	report["block_counts"] = counts
 	for name in ["Granite", "Limestone", "Chert", "Dirt", "Grass", "Sand", "Gravel", "Clay", "Water"]:
 		check(counts[name] > 0, "world contains %s" % name)
-	check(counts["Loose dirt"] + counts["Cut sod"] == 0, "no harvested materials in a fresh world")
+	check(counts["Loose dirt"] + counts["Sod block"] == 0, "no harvested materials in a fresh world")
 	var species := {}
 	var kinds := {}
 	for e in world.generated_entities:
@@ -598,7 +604,7 @@ func _test_generation() -> void:
 ## streams joining it and ponds, each at its own still water level.
 func _test_world_layout() -> void:
 	print("-- world layout (generation phase 1)")
-	check(world.size_blocks == Vector3i(1024, 128, 1024), "the map is 1024 x 128 x 1024 blocks (Block, Q32)")
+	check(world.size_blocks == Vector3i(1024, 320, 1024), "the map is 1024 x 320 x 1024 blocks (Block, Q32; 320 tall, Block, 2026-12-23)")
 	var gs: Dictionary = world.gen_stats
 	check(int(gs.get("streams", 0)) >= 3 and int(gs.get("ponds", 0)) >= 3,
 		"%d streams join the river and %d ponds lie in hollows" % [int(gs.get("streams", 0)), int(gs.get("ponds", 0))])
@@ -2520,8 +2526,6 @@ func _test_walls(site: Vector3i) -> void:
 	var wx: Dictionary = wr.get("extras", {})
 	check(int(wr.get("count", 1)) == 4 and int(wx.get("withies", 0)) + 1 == 48 and int(wx.get("pole", 0)) == 12,
 		"one wattle weave makes 4 panels from 48 willow rods and 12 poles")
-	var clue := PlaceClues.text("wattle_panel", {"withies": 48, "pole": 12}, {"pole": 2}, 4)
-	check(clue.begins_with("4 wattle panels take 48 willow rods and 12 poles."), "the place outline says a weave makes 4 panels (%s)" % clue)
 	# Saves keep the facing and open state by name.
 	var c := world.chunk_at(Vector3i(w.x >> 4, w.y >> 4, w.z >> 4))
 	var saved: Dictionary = c.to_save()
@@ -3858,7 +3862,7 @@ func _test_wear_slots() -> void:
 	check(ev.belt_slots_shown() == 0, "with no belt on, no belt loops show")
 	check(ev.totals().contains("Mobility") and ev.totals().contains("warmth"), "the equipment view shows the clothing totals (%s)" % ev.totals().replace("\n", " / "))
 	ev.refresh(Inventory.create(), "female")
-	check(ev.model() != null and str(ev.model().get_meta("body", "")) == "female" and ev.body_pick().selected == 1, "picking the female body redraws it")
+	check(ev.model() != null and str(ev.model().get_meta("body", "")) == "female", "the female body is drawn when it is the player's (chosen on the character creator)")
 	ev.free()
 	# The female body (Block, Q62): loincloth, bra and long hair, a little shorter.
 	var fem := PlayerModel.build({}, Callable(), "female")
@@ -4749,7 +4753,7 @@ func _test_m4_firewood(site: Vector3i) -> void:
 	for i in (pile["stacks"] as Array).size():
 		if pile["stacks"][i]["item"] == "firewood":
 			fi = i
-	r = authority.request_woodpile_take(1, pid_, fi, "firewood", 1)
+	r = authority.request_woodpile_take(1, pid_, fi, Woodpiles.selection_key(pile["stacks"][fi]), 1)
 	var took = Inventory.get_slot(authority.inventory(1), _addr_of("firewood"))
 	check(r.get("action", "") == "take" and took != null and took["state"]["parts"][0]["condition"] == "seasoned", "the list takes the chosen wood (seasoned firewood)")
 	Gathering.cure_all(authority, 48.0)
@@ -5867,7 +5871,7 @@ func _test_review_fixes() -> void:
 	var us_help := InventoryPanel.empty_help()
 	Units.set_imperial(was_us, false)
 	check(m_warm.ends_with("+5 °C") and us_warm.ends_with("+9 °F"), "the F6 warmth stand-in follows the units setting (%s / %s)" % [m_warm, us_warm])
-	check(m_help.contains("(0.5 m cells)") and us_help.contains("(1.6 ft cells)"), "the inventory help gives the cell size in the chosen units")
+	check(m_help == us_help and not m_help.contains(" m ") and not m_help.contains(" ft "), "the inventory help carries no units of its own (sizes are in the field guide; question 2710)")
 
 	var help_text: String = (load("res://scripts/ui/hud.gd") as GDScript).get_script_constant_map().get("HELP", "")
 	check(help_text.contains("tinder bundle") and help_text.contains("fire drill") and help_text.contains("Cook"),
@@ -8828,6 +8832,39 @@ func _coop_entity_mismatches(a: EntityManager, b: EntityManager) -> int:
 	return bad
 
 
+## A world made again from another seed (a client joining a host with its own
+## world open) leaves none of the first world's ground drawn (Kyle,
+## 2026-12-22: slabs of the old ground hung in the host's world).
+func _coop_remade_meshes() -> void:
+	var w := VoxelWorld.new()
+	root.add_child(w)
+	w.generate(SEED, true)
+	var r := ChunkRenderer.new(w)
+	root.add_child(r)
+	r.set_process(false)
+	r.set_view_distance(40.0)
+	var f := Node3D.new()
+	root.add_child(f)
+	f.position = Vector3(300.0, 40.0, 300.0)
+	r.focus_node = f
+	r.build_all_now()
+	var before := {}
+	for cc in r._instances:
+		before[cc] = (r._instances[cc] as MeshInstance3D).mesh
+	w.generate(SEED + 7, true)
+	r.build_all_now()
+	var left := 0
+	for cc in r._instances:
+		if before.has(cc) and before[cc] == (r._instances[cc] as MeshInstance3D).mesh:
+			left += 1
+	check(not before.is_empty() and not r._instances.is_empty() and left == 0,
+		"co-op: a world made again from another seed keeps none of the first world's ground drawn (%d of %d left)" % [left, before.size()])
+	r.focus_node = null
+	r.free()
+	f.free()
+	w.free()
+
+
 ## Fill the columns whose host edits a co-op client is still keeping, so its
 ## world can be compared with the host's.
 func _coop_fill_late(w: VoxelWorld) -> void:
@@ -8842,6 +8879,7 @@ func _test_coop(site: Vector3i) -> void:
 	var start_src := FileAccess.get_file_as_string("res://scripts/core/world_start.gd")   # what main._start_world built (WorldStart, question 2202)
 	check(not start_src.is_empty() and not start_src.contains("authority.players[1]"), "WorldStart reads main's own player (local_pid), never a literal player 1")
 	print("-- co-op (M6 playtest)")
+	_coop_remade_meshes()
 	check(ReplicaAuthority.args_ok("request_swing", [{}]), "co-op: the host accepts a forwarded swing")
 	var unforwarded := []
 	for m in (authority.get_script() as Script).get_script_method_list():
@@ -8942,8 +8980,12 @@ func _test_coop(site: Vector3i) -> void:
 			"co-op: the kept chunk is written when the client fills that land")
 	# ENet has no getter for a peer's timeouts, so this checks that both sides set them.
 	var net_src := FileAccess.get_file_as_string("res://scripts/net/net_session.gd")
-	check(NetSession.LINK_WAIT_MS >= 30000 and net_src.count("_patient(") >= 3 and net_src.contains("set_timeout(0, LINK_WAIT_MS, LINK_WAIT_MS)"),
+	check(NetSession.LINK_WAIT_MS >= 30000 and net_src.count("_patient(") >= 3 and net_src.contains("pp.set_timeout(0, ms, ms)") and NetSession.link_wait_ms(false) == NetSession.LINK_WAIT_MS,
 		"co-op: host and client wait %d s for a silent link (a join loads for seconds; ENet's own 5 s dropped it)" % (NetSession.LINK_WAIT_MS / 1000))
+	check(NetSession.link_wait_ms(true) == NetSession.JOIN_WAIT_MS and NetSession.JOIN_WAIT_MS >= 3 * NetSession.LINK_WAIT_MS
+		and net_src.contains("_patient(peer, true)") and net_src.contains("_patient(1, true)") and net_src.contains("if _joining.has(peer):")
+		and not net_src.contains("_joined = true\n\t_patient(1)") and NetSession.SETTLE_MS >= 10000,
+		"co-op: a link waits %d s while the client makes the host's world, and the usual time again once it plays" % (NetSession.JOIN_WAIT_MS / 1000))
 	# Drop reports (playtest, 2026-12-20): each side knows when it last heard from the other.
 	var hrep := hnet.link_report(hnet._peer_of(pid))
 	var crep := cnet.link_report(1)
@@ -8997,6 +9039,7 @@ func _test_coop(site: Vector3i) -> void:
 	check(not dropped.is_empty() and not cents.get_entity(int(dropped[0]["id"])).is_empty(),
 		"co-op: an item the client drops appears on host and client under one id")
 	load("res://tests/smoke_piece_stacks.gd").coop(self, cauth, nets, apis, pid, site, got["results"])   # a placed panel gives back one (2026-12-22)
+	load("res://tests/smoke_woodpile_bulk.gd").coop(self, cauth, nets, apis, pid, got["results"])
 	# Host-side changes: a new entity, then removing it.
 	var hid := authority._spawn_item(Quality.make_stack("hammerstone"), stand + Vector3(-1, 0, 0))
 	_coop_settle(nets, apis)

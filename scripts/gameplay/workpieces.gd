@@ -94,7 +94,7 @@ static func next_step_text(item: String, where: String, choices: Array) -> Strin
 	var r := GameData.recipe(choices[0])
 	var made: String = r["name"]
 	if r["kind"] == "pattern":
-		return head + " Strike off the stock outside the gold outline on it (left click, from the rim in) to make: %s. R turns the outline, right click moves it." % made
+		return head + " Strike off the material outside the gold outline on it (left click, from the rim in) to make: %s. R turns the outline, right click moves it." % made
 	if Twisting.is_twist(r):
 		return head + " Twist it into %s where it lies: left click twists each turn, right click wraps it over the next strand." % made
 	if r["kind"] == "weave":
@@ -651,7 +651,7 @@ static func _give_or_drop(a: GameAuthority, pid: int, st: Dictionary, pos: Vecto
 	var n := a.give_stack(pid, st)
 	if n < int(st["count"]):
 		var rest := st.duplicate(true)
-		rest["count"] = int(st["count"]) - n
+		Inventory.drop_front(rest, n)
 		return a._spawn_item(rest, pos)
 	return -1
 

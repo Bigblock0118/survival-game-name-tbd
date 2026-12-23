@@ -72,6 +72,8 @@ Performance target (decided by Block, 2026-12-21; now the Optimum tier): a card 
 
 ## Status
 
+The top priorities for the next playtest, with who owns and drives each, are on one short page: [`STATUS.md`](STATUS.md).
+
 | Milestone | What | Status | Details |
 |---|---|---|---|
 | M0 – M0.2.1 | Voxel technical spike | First draft built | [built-so-far](docs/roadmap/built-so-far.md) |
@@ -142,6 +144,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [World generation, phase 1 (decided by Block, 2026-12-16)](docs/roadmap/world-gen-phase-1.md)
 - [World generation, phase 2 (Block, questions 32, 34, 36, 52; started 2026-12-17)](docs/roadmap/world-gen-phase-2.md)
 - [World generation, phase 3: caves (asked for by Block, 2026-12-18)](docs/roadmap/world-gen-phase-3.md)
+- [World height 320 and mountains (asked for by Block, 2026-12-23; question 3220)](docs/roadmap/world-height-and-mountains.md)
 - [Seasons and weather, built (first draft, `claude/project-thread-obp08i`; Block, question 52)](docs/roadmap/seasons-and-weather.md)
 - [Wind and better weather effects (asked for by Block, 2026-12-18)](docs/roadmap/wind-and-weather-effects.md)
 - [Waterwheels and windmills (asked for by Block, 2026-12-21)](docs/roadmap/mills.md)

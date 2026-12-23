@@ -28,3 +28,15 @@ Contextual hints and "Leads to" lines in the craft panel are a separate item (2)
   A click opens the field guide on that page, and closing the guide goes back to the inventory.
   The guide's own item page ends with a "Read more" line linking the same written pages.
   Checks in `tests/smoke_item_uses.gd`.
+
+- **Usability review (asked for by Block, 2026-12-23: "can we make the handbook more user friendly"):** findings in `docs/report/2026-12-23-field-guide-usability.md`, choices in questions 3000 to 3007 (`docs/questions/q3000-field-guide-usability.md`).
+  - **Decided (Block, 2026-12-23, question 3000 a):** search matches whole words and their starts, takes plurals and common endings, skips filler words, knows a short list of other words (`data/guide.json` "search_words"), tries one-letter typos when nothing matches, and shows results grouped (best match, guide pages, items, recipes) with the matching line under each.
+  - **Decided (Block, 2026-12-23, question 3001 a):** G opens the page for whatever the crosshair box names, and the guide where it was when nothing is aimed at.
+  - **Decided (Block, 2026-12-23, question 3003 a):** the guide fills most of the screen, with the page text kept to a comfortable reading width.
+  - **Decided (Block, 2026-12-23, question 3002 a):** recipes sharing a name are joined into one entry named by what sets each apart, and a long list shows its first 8 entries with "and N more" that opens the rest.
+  - **Decided (Block, 2026-12-23, question 3004 a):** the chapter above the page title, Previous and Next pages in reading order, "On this page" links to a long page's sections, Forward beside Back, the mouse's back and forward buttons and Alt+Left and Alt+Right, Up and Down through the list and search results, and the search cleared when the guide closes.
+  - **Decided (Block, 2026-12-23, question 3005 a):** Materials and tools in folders by category, Recipes in folders by how they're made (the large hand work and assembly group split by what it makes), each folder A to Z.
+  - **Decided (Block, 2026-12-23, question 3006 a):** a Controls chapter in the guide made from F1's pages, so search finds keys; F1 stays as it is.
+  - **Decided (Block, 2026-12-23, question 3007 a):** a batch of preview pictures for the most-used pages without one, shown to Block before any goes in.
+  - Block approved the six previews (2026-12-23): where to find things, first shelters, the kiln and lime, rope works, bees, and berry juice (`tools/guide/guide_art12.py`).
+  - First draft of all eight on main (pull request 530; `GuideBook.find`, `link_list`, `chapters` folders and the Controls chapter, `GuideTarget`, `GuidePanel.fit_screen` and its navigation, the six pictures, checks in `tests/smoke_guide.gd`).

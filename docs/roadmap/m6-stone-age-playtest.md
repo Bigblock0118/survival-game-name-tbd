@@ -16,6 +16,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Keep the building follow-up in [building simplification](building-simplification.md) and use co-op to verify the survival fixes.
   Proposed playtest checkpoint: by the first night the players can organize their gathered stock and maintain a fire while making meaningful progress, without excessive repetitive clicks.
   The existing night-3 milestone success criteria remain unchanged.
+  The priorities that follow from this assessment, with who owns and drives each, are listed in [`STATUS.md`](../../STATUS.md).
 - **Settled in the playtest (decided by Block):** curing times (1 game day to ret, 2 to season), mistake tolerance (each mistake ×0.92, 2–3 allowed per recipe) and the crafting-depth numbers (a flaw next to a strike adds 40% fracture chance and one left inside costs ×0.90; re-edging costs ×0.90 quality; skill reaches 50 after about 200 strikes).
 
+- **Stabilization priorities (asked for by Block, 2026-12-23):** high priority: explain suffering and how to recover, audit crafting material and tool consumption, and check building placement, dismantling and recovery; medium priority: audit drying racks, vessels and remaining storage for item loss.
+  First draft on main (Codex's pull request 551, merged through pull request 559): actionable survival warnings and a single current recovery reminder, exact mixed-part crafting refunds, recovery of surviving parts from broken carried tools, partial beam returns, and clear full-inventory collection refusals for cooking vessels.
+  Next: review tests, confirm the reminders in an uncoached co-op playtest, then continue the unresolved consumption and building audit.
 - **Falls and injuries (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; decided: Block put falls and sprains first, question 330; not built yet, no branch).** Fall damage by height and load, and a sprain that slows you for a few game hours, so health and the early healing remedies have injuries to deal with (health planned falls "later"; both games hurt you on a fall).

@@ -63,9 +63,36 @@ static func run(t) -> void:
 	var both := GuideBook.search("chimney smoke")
 	var all_both := true
 	for p in both:
-		var low := (GuideBook.title(p) + " " + GuideBook.plain(p)).to_lower()
-		all_both = all_both and low.contains("chimney") and low.contains("smoke")
-	t.check(not both.is_empty() and all_both, "every result of a two-word search contains both words")
+		var ws := GuideBook.words(GuideBook.title(p) + " " + GuideBook.plain(p))
+		var has_c := false
+		var has_s := false
+		for w in ws:
+			has_c = has_c or GuideBook.stem(w).begins_with(GuideBook.stem("chimney"))
+			has_s = has_s or GuideBook.stem(w).begins_with(GuideBook.stem("smoke"))
+		all_both = all_both and has_c and has_s
+	t.check(not both.is_empty() and all_both, "every result of a two-word search has a word starting with each")
+
+	# Search finds what players type (question 3000, Block 2026-12-23).
+	t.check(GuideBook.stem("axes") == GuideBook.stem("axe") and GuideBook.stem("knives") == GuideBook.stem("knife")
+		and GuideBook.stem("berries") == GuideBook.stem("berry") and GuideBook.stem("tanning") == GuideBook.stem("tan")
+		and GuideBook.stem("hives") == GuideBook.stem("hive") and GuideBook.stem("string") == "string",
+		"plurals and -ing endings meet their words; 'string' isn't cut to 'str'")
+	t.check(GuideBook.search("axes").has("recipe:axe_head") and GuideBook.search("knives").has("recipe:stone_knife"),
+		"a plural finds the pages for the thing (axes, knives)")
+	t.check(not GuideBook.search("bed").has("item:barbed_point"), "a word only matches from the start of words ('bed' doesn't find barbed)")
+	t.check(GuideBook.search("how to make fire")[0] == "entry:fire", "filler words are skipped: 'how to make fire' opens the Fire page first")
+	t.check(GuideBook.search("firestarter").has("item:fire_drill") and GuideBook.search("house").has("entry:shelter")
+		and GuideBook.search("coop")[0] == "entry:coop", "the other words in guide.json are tried (firestarter, house, coop)")
+	var fx := GuideBook.find("fier")
+	t.check(bool(fx["fixed"]) and fx["query"] == "fire" and GuideBook.search("fier")[0] == "entry:fire",
+		"a typo one letter off is fixed when it finds far more ('fier' -> fire)")
+	var groups := []
+	for g in GuideBook.find("stone axe")["groups"]:
+		groups.append(g[0])
+	t.check(groups == [GuideBook.BEST_GROUP, GuideBook.ENTRY_GROUP, GuideBook.ITEMS_CHAPTER, GuideBook.RECIPES_CHAPTER]
+		and (GuideBook.find("stone axe")["groups"][0][1] as Array).has("item:stone_axe_head"),
+		"results come grouped: best match (titles starting with the words), guide pages, items, recipes %s" % str(groups))
+	t.check((GuideBook.find("copper")["groups"][0][1] as Array).size() <= GuideBook.BEST_MAX, "best match keeps to a few pages")
 	t.check(GuideBook.search("zzqxj").is_empty() and GuideBook.search("  ").size() == GuideBook.all_pages().size(),
 		"a search for nonsense finds nothing; an empty one lists every page")
 	t.check(GuideBook.search("SNARE").has("recipe:snare"), "search ignores case")
@@ -90,9 +117,120 @@ static func run(t) -> void:
 	gp.open_first_result()
 	t.check(gp.current_page() == gp.results()[0] and gp.shown_text().contains("[bgcolor="),
 		"Enter opens the best match with the search words highlighted")
+	gp.search_for("stone axe")
+	var heads := []
+	var lines := 0
+	var top := gp._tree.get_root().get_first_child()
+	while top != null:
+		heads.append(top.get_text(0))
+		var kid := top.get_first_child()
+		while kid != null:
+			lines += 1 if kid.get_metadata(0) == null and kid.get_text(0).strip_edges() != "" else 0
+			kid = kid.get_next()
+		top = top.get_next()
+	t.check(heads.size() == 4 and str(heads[0]).begins_with(GuideBook.BEST_GROUP) and lines > 0,
+		"the guide lists results under group headings with the matching line under each %s" % str(heads))
+	gp.search_for("fier")
+	t.check(gp._found.text.contains("Showing results for \"fire\""), "the guide says when it searched a fixed word")
 	gp.search_for("")
 	t.check(not gp.shown_text().contains("[bgcolor="), "clearing the search clears the highlights")
 	gp.free()
+
+	# G opens the page for what the crosshair is on (question 3001).
+	t.check(GuideTarget.for_entity({"type": "tree"}, "Birch") == "entry:felling"
+		and GuideTarget.for_entity({"type": "carcass"}, "") == "entry:butchery"
+		and GuideTarget.for_entity({"type": "plant", "species": "raspberry"}, "") == "entry:wild_plants"
+		and GuideTarget.for_entity({"type": "fire"}, "") == "entry:fire",
+		"G on a tree, carcass, plant or fire opens its system's page")
+	var fungus := ""
+	for sp in GameData.plants_cfg("species"):
+		if bool(GameData.plant(sp).get("fungus", false)):
+			fungus = sp
+			break
+	t.check(fungus != "" and GuideTarget.for_entity({"type": "plant", "species": fungus}, "") == "entry:mushrooms",
+		"G on a mushroom opens the mushrooms page, not one that names it")
+	t.check(GuideTarget.for_entity({"type": "item", "item": "fire_drill"}, "Fire drill") == "item:fire_drill"
+		and GuideTarget.for_entity({"type": "trap", "kind": "snare", "stack": {"item": "snare"}}, "") == "item:snare",
+		"G on an item on the ground or a placed trap opens that item's page")
+	t.check(GuideTarget.page({"kind": "water"}, null, "Water") == "entry:water" and GuideTarget.page({}, null, "") == ""
+		and GuideTarget.named("Smokehouses", "") == "entry:smokehouses",
+		"G on water opens the water page; with nothing aimed at it opens the guide where it was; other things go by their name")
+
+	# The guide fills most of the screen with the page at a readable width (question 3003).
+	var svp := SubViewport.new()
+	svp.size = Vector2i(1920, 1080)
+	t.root.add_child(svp)
+	var big := GuidePanel.new()
+	svp.add_child(big)
+	big.setup()
+	big.open_on("entry:fire")
+	t.check(big.size.x >= 1920 * 0.8 and big.size.y >= 1080 * 0.8 and big.size.x <= 1920 and big.size.y <= 1080
+		and big._right.custom_minimum_size.x <= GuidePanel.READ_WIDTH * TextSize.factor() + 0.5,
+		"the guide fills most of a 1920 x 1080 screen and keeps the page to a reading width %s" % str(big.size))
+	svp.size = Vector2i(1280, 720)
+	big.fit_screen()
+	t.check(big.size.x <= 1280 and big.position.x >= 0, "the guide fits a 1280 x 720 screen too %s" % str(big.size))
+	svp.queue_free()
+
+	# Long lists on generated pages are joined and cut short (question 3002).
+	t.check(GuideBook._trim_common(["cut from beaver rawhide", "cut from fox rawhide"]) == ["beaver", "fox"],
+		"joined recipes are named by what sets them apart")
+	var short_cord := GuideBook.text("item:cordage", false)
+	var full_cord := GuideBook.text("item:cordage")
+	t.check(short_cord.contains(" ways: ") and short_cord.contains("[url=%s]" % GuideBook.MORE)
+		and not full_cord.contains("[url=%s]" % GuideBook.MORE) and short_cord.length() < full_cord.length() / 2,
+		"cordage's page joins the ways to make it into one entry and shows the rest of a long list behind 'and N more'")
+
+	# The generated chapters come in folders (question 3005).
+	var in_folders := 0
+	var folder_names := []
+	for ch in GuideBook.chapters():
+		if ch.has("folders"):
+			for f in ch["folders"]:
+				in_folders += (f["pages"] as Array).size()
+				folder_names.append(f["title"])
+	t.check(in_folders == GameData.recipes().size() + GameData.items().size() and folder_names.has("Knapping") and folder_names.has("Tools")
+		and folder_names.has(GuideBook.REPAIR_FOLDER), "every recipe and item page is in one folder (by method and by category)")
+	t.check(GuideBook.folder_of("recipe:sharp_flakes") == "Knapping" and GuideBook.chapter_of("recipe:sharp_flakes") == GuideBook.RECIPES_CHAPTER,
+		"a recipe knows its folder and chapter")
+
+	# The controls are in the guide too (question 3006), made from F1's pages.
+	var ctl := []
+	for ch in GuideBook.chapters():
+		if ch["title"] == GuideBook.CONTROLS_CHAPTER:
+			ctl = ch["pages"]
+	t.check(ctl.size() == HUD.help_pages().size() and GuideBook.title(ctl[0]) == str(HUD.help_pages()[0][0])
+		and GuideBook.text(ctl[0]).contains("[table=2]") and GuideBook.search("emote").has(ctl[0]),
+		"the guide has a Controls chapter of F1's pages, and search finds keys there")
+
+	# Moving around the guide (question 3004).
+	var nb := GuideBook.neighbours("entry:first_day")
+	t.check(nb[0] == "" and nb[1] == GuideBook.all_pages()[1], "the first page has no previous page and the second as its next")
+	var nav := GuidePanel.new()
+	nav.setup()
+	nav.open_page("entry:fire")
+	t.check(nav._crumb.text.begins_with(GuideBook.chapter_of("entry:fire")) and nav._next_btn.text.ends_with(">") and not nav._prev_btn.disabled,
+		"a page shows its chapter and its Previous and Next pages")
+	t.check(nav.shown_text().begins_with("[i]On this page:[/i]") and nav._sections.size() >= 3, "a long page starts with links to its sections")
+	nav.open_page("entry:water")
+	nav.go_back()
+	t.check(nav.current_page() == "entry:fire" and not nav._fwd.disabled, "Back goes back and Forward is ready")
+	nav.go_forward()
+	t.check(nav.current_page() == "entry:water", "Forward goes forward again")
+	nav.go_back()
+	nav.open_page("entry:food")
+	t.check(nav._fwd.disabled, "opening another page clears Forward")
+	var next_page := GuideBook.neighbours("entry:food")[1]
+	nav.step_page(1)
+	t.check(nav.current_page() == next_page, "Next opens the next page in reading order")
+	nav.open_page("item:cordage")
+	t.check(nav.shown_text().contains("[url=%s]" % GuideBook.MORE), "the guide shows a long list cut short")
+	nav.follow(GuideBook.MORE)
+	t.check(not nav.shown_text().contains("[url=%s]" % GuideBook.MORE), "'and N more' opens the rest of the page's lists")
+	nav.search_for("axe")
+	nav.close()
+	t.check(not nav.searching(), "closing the guide clears its search")
+	nav.free()
 
 	# Pictures: every {img:} a page uses exists (GameData also refuses a missing one).
 	var bad := []

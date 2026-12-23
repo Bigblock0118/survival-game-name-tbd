@@ -1,7 +1,7 @@
 {
 	"_about": "Materials, traits, conditions and part roles. Traits are 0-100 unless noted. Edit freely: the game validates this file at startup and lists problems on screen.",
 
-	"_knap_stones_about": "Knappable stones besides chert (asked for by Block, 2026-12-20; card: those three plus volcanic rock). All are the same knapping stone item (chert_nodule) with the stone in its part, so whatever is knapped from one takes its traits: the cutting-edge role weighs fracture and hardness, edge_retention scales how long an edge lasts. Ranked from published knapping and use-wear work: flint knaps a little more cleanly than chert; quartzite is tough and grainy, a duller but lasting edge; vein quartz is hard but shatters unpredictably; fine basalt is tough and dull, better for choppers and axe heads than blades; obsidian breaks the most predictably of all and is the sharpest, but is soft and brittle, so its edge chips away fast. Its glassy edge also cuts faster (cut_speed 1.25: butchery, hide scraping and carving, cutting cord included; Block, question 1040, 2026-12-21). look.color is the stone's middle colour: tools knapped from it are drawn in it (StoneLooks).",
+	"_knap_stones_about": "Knappable stones besides chert (asked for by Block, 2026-12-20; card: those three plus volcanic rock). All are the same knapping stone item (chert_nodule) with the stone in its part, so whatever is knapped from one takes its traits: the cutting-edge role weighs fracture and hardness, edge_retention scales how long an edge lasts. Ranked from published knapping and use-wear work: flint knaps a little more cleanly than chert; quartzite is tough and grainy, a duller but lasting edge; vein quartz is hard but shatters unpredictably; fine basalt is tough and dull, better for choppers and axe heads than blades (axe, adze and hand axe heads score by the chopping_edge role, which counts toughness, so quartzite and basalt rank best there: Block, question 3130); obsidian breaks the most predictably of all and is the sharpest, but is soft and brittle, so its edge chips away fast. Its glassy edge also cuts faster (cut_speed 1.25: butchery, hide scraping and carving, cutting cord included; Block, question 1040, 2026-12-21). look.color is the stone's middle colour: tools knapped from it are drawn in it (StoneLooks).",
 
 	"traits": {
 		"hardness": "Resists denting and wear; holds a point or edge.",
@@ -72,7 +72,7 @@
 			"traits": {"hardness": 45, "toughness": 40, "fracture": 30, "workability": 40, "density": 2300}},
 		"shale": {"name": "Shale", "category": "stone",
 			"traits": {"hardness": 25, "toughness": 20, "fracture": 30, "workability": 60, "density": 2400}},
-		"malachite": {"name": "Malachite (copper ore)", "category": "stone",
+		"malachite": {"name": "Copper ore (malachite)", "category": "stone",
 			"traits": {"hardness": 30, "toughness": 30, "fracture": 30, "workability": 45, "density": 3200}},
 		"copper": {"name": "Copper", "category": "metal",
 			"traits": {"hardness": 30, "toughness": 85, "workability": 85, "edge_retention": 45, "density": 8900}},
@@ -90,7 +90,7 @@
 			"traits": {"tensile": 62, "flexibility": 70, "decay_resistance": 60, "workability": 50}},
 		"birch_bark": {"name": "Birch bark strip", "category": "fibre",
 			"traits": {"tensile": 35, "flexibility": 45, "decay_resistance": 85, "workability": 70}},
-		"mullein": {"name": "Mullein down", "category": "fibre", "_about": "The woolly hairs of mullein leaves, rubbed into a tinder nest (Block, 2026-12-19: easing the first fire). Tinder only.", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 20, "workability": 90}},
+		"mullein": {"name": "Mullein fluff", "category": "fibre", "_about": "The woolly hairs of mullein leaves, rubbed into a tinder nest (Block, 2026-12-19: easing the first fire). Tinder only.", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 20, "workability": 90}},
 		"grass": {"name": "Grass", "category": "fibre",
 			"traits": {"tensile": 30, "flexibility": 75, "decay_resistance": 15, "workability": 85}},
 		"mussel_shell": {"name": "Mussel shell", "category": "stone",
@@ -100,12 +100,12 @@
 		"rawhide": {"name": "Rawhide strip", "category": "fibre", "traits": {"tensile": 85, "flexibility": 45, "decay_resistance": 50, "workability": 50}},
 		"sphagnum": {"name": "Bog moss (sphagnum)", "category": "fibre", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 80, "workability": 90}},
 
-		"hare_hide": {"name": "Hare skin", "category": "hide", "traits": {"toughness": 25, "flexibility": 85, "tensile": 30, "decay_resistance": 30, "warmth": 70}},
-		"wolf_hide": {"name": "Wolf hide", "category": "hide", "traits": {"toughness": 70, "flexibility": 70, "tensile": 70, "decay_resistance": 40, "warmth": 85}},
+		"hare_hide": {"name": "Hare pelt", "category": "hide", "traits": {"toughness": 25, "flexibility": 85, "tensile": 30, "decay_resistance": 30, "warmth": 70}},
+		"wolf_hide": {"name": "Wolf pelt", "category": "hide", "traits": {"toughness": 70, "flexibility": 70, "tensile": 70, "decay_resistance": 40, "warmth": 85}},
 		"beaver_hide": {"name": "Beaver pelt", "category": "hide", "traits": {"toughness": 60, "flexibility": 75, "tensile": 55, "decay_resistance": 50, "warmth": 95}},
 		"fox_hide": {"name": "Fox pelt", "category": "hide", "traits": {"toughness": 40, "flexibility": 85, "tensile": 45, "decay_resistance": 35, "warmth": 85}},
 		"badger_hide": {"name": "Badger pelt", "category": "hide", "traits": {"toughness": 60, "flexibility": 70, "tensile": 55, "decay_resistance": 45, "warmth": 75}},
-		"bear_hide": {"name": "Bear hide", "category": "hide", "traits": {"toughness": 80, "flexibility": 65, "tensile": 75, "decay_resistance": 45, "warmth": 100}},
+		"bear_hide": {"name": "Bear pelt", "category": "hide", "traits": {"toughness": 80, "flexibility": 65, "tensile": 75, "decay_resistance": 45, "warmth": 100}},
 		"goat_hide": {"name": "Goat hide", "category": "hide", "traits": {"toughness": 65, "flexibility": 75, "tensile": 70, "decay_resistance": 40, "warmth": 55}},
 		"sheep_hide": {"name": "Sheepskin", "category": "hide", "traits": {"toughness": 40, "flexibility": 80, "tensile": 45, "decay_resistance": 35, "warmth": 92}},
 		"deer_hide": {"name": "Deer hide", "category": "hide", "traits": {"toughness": 70, "flexibility": 80, "tensile": 75, "decay_resistance": 40, "warmth": 60}},
@@ -128,11 +128,11 @@
 		"wood": {
 			"green": {"name": "Green", "moisture": 60, "mult": {"hardness": 0.85, "toughness": 0.9, "flexibility": 1.15, "workability": 1.25, "heat_value": 0.5}},
 			"seasoned": {"name": "Seasoned (dry)", "moisture": 15, "mult": {}},
-			"deadwood": {"name": "Dead, sound", "moisture": 20, "mult": {"toughness": 0.85, "flexibility": 0.8}},
+			"deadwood": {"name": "Dead and dry", "moisture": 20, "mult": {"toughness": 0.85, "flexibility": 0.8}},
 			"punky": {"name": "Rotting", "moisture": 45, "mult": {"hardness": 0.4, "toughness": 0.35, "flexibility": 0.5, "heat_value": 0.4}}
 		},
 		"stone": {
-			"sound": {"name": "Sound", "mult": {}},
+			"sound": {"name": "Sound (no cracks)", "mult": {}},
 			"weathered": {"name": "Weathered", "mult": {"hardness": 0.9, "toughness": 0.8, "fracture": 0.75}},
 			"flawed": {"name": "Flawed (cracked)", "mult": {"toughness": 0.55, "fracture": 0.5}},
 			"heat_treated": {"name": "Heat-treated", "mult": {"fracture": 1.1, "toughness": 0.9}}
@@ -150,7 +150,7 @@
 			"rotten": {"name": "Rotten", "mult": {"toughness": 0.3, "tensile": 0.3, "warmth": 0.4}}
 		},
 		"bone": {
-			"sound": {"name": "Sound", "mult": {}}
+			"sound": {"name": "Sound (no cracks)", "mult": {}}
 		},
 		"bulk": {
 			"normal": {"name": "Normal", "mult": {}}
@@ -182,6 +182,10 @@
 		"cutting_edge": {"name": "Cutting edge", "category": "stone", "also": ["bone", "metal"], "weights": {"fracture": 0.55, "hardness": 0.45},
 			"_weights_for_about": "A material of another category is scored by its own weights here: copper takes an edge by being hammered hard, not by fracturing (Quality.suitability).",
 			"weights_for": {"metal": {"hardness": 0.6, "toughness": 0.4}}},
+		"chopping_edge": {"name": "Chopping edge", "category": "stone", "also": ["metal"], "weights": {"toughness": 0.45, "hardness": 0.3, "fracture": 0.25},
+			"_about": "Axe, adze and hand axe heads (Block, question 3130, 2026-12-23: chopping heads count toughness). A chopping edge takes hard blows, so a tough stone that knaps less cleanly (quartzite, basalt) beats a glassy one (flint, obsidian) here, while flint stays best for blades (cutting_edge). wear: the traits its wear goes by, against chert's (wear_ref), so a tough head lasts longer (ToolDefs.edge_mult).",
+			"weights_for": {"metal": {"hardness": 0.6, "toughness": 0.4}},
+			"wear": {"edge_retention": 0.5, "toughness": 0.5}, "wear_ref": 52.5},
 		"bone_tool": {"name": "Bone tool", "category": "bone", "also": ["metal"], "weights": {"hardness": 0.5, "toughness": 0.5}},
 		"mould_body": {"name": "Mould", "category": "stone", "also": ["bulk"], "weights": {"hardness": 0.3, "toughness": 0.3, "workability": 0.4},
 			"weights_for": {"bulk": {"toughness": 0.5, "workability": 0.5}}},

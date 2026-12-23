@@ -80,7 +80,7 @@ static func _pack_cell(a: GameAuthority, pid: int, addr: String, item: String, f
 	var per := int(f.get("per_block", 1))
 	var st = Inventory.get_slot(a.inventory(pid), addr)
 	if st == null or int(st["count"]) < per:
-		return a._fail(pid, "One cell of dry stone takes %d × %s." % [per, ItemDefs.item_name(item).to_lower()])
+		return a._fail(pid, "One piece of dry stone takes %d × %s." % [per, ItemDefs.item_name(item).to_lower()])
 	var center := GameAuthority.micro_center(mc)
 	if not a._in_reach(pid, center):
 		return a._fail(pid, "Too far away.")
