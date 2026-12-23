@@ -49,3 +49,10 @@ Everything else the thread does by itself.
 9. **Close the game** (stop the process the thread started) and copy the settings backup back.
 10. **Share the results:** copy the new reports into this folder and add a row to the report's table, on a docs branch.
     Full-size screenshots are about 10 MB each, so they are sent to Block in the thread, not committed.
+
+## Scripted runs that need no keys (2026-12-23)
+
+`tools/bench/sun_bench.gd` measures set sun heights and snow with the game clock held, at the spawn and in thick forest, with no keys pressed and nothing saved, so a thread needs no computer-use access to the game window (question 3322).
+From the clean clone, after the import step: `"B:\gmae dev engine\engine\Godot_v4.8-stable_win64_console.exe" --path . -s res://tools/bench/sun_bench.gd`, with no other copy of the game open; wait for the line "SUN BENCH DONE" (about 6 to 10 minutes).
+It writes `sun_bench_<date>.txt` in the same folder as F10's reports.
+The first run is `sun_bench_2026-12-23T13-20-11.txt`; see `docs/report/2026-12-23-low-sun-snow-measure.md`.

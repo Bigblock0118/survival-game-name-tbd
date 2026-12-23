@@ -71,10 +71,11 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 		return a._fail(pid, "Each brick is laid in %s: carry some." % ItemDefs.item_name(mortar).to_lower())
 	if not a._rate_ok(pid, FIT_S):
 		return {"ok": false, "reason": "rate"}
+	if not world.set_micro(c.x, c.y, c.z, state_for(item)):
+		return a._fail(pid, Shapes.WRITE_REFUSAL)
 	Inventory.remove(a.inventory(pid), addr, 1)
 	if mortar != "":
 		Inventory.take_item(a.inventory(pid), mortar, 1)
 	a.inventory_changed.emit(pid)
-	world.set_micro(c.x, c.y, c.z, state_for(item))
 	a.disturb(c)
 	return {"ok": true, "action": "place", "cell": c, "position": center}

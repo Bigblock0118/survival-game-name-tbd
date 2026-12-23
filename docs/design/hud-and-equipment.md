@@ -46,6 +46,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The map in the map slot hangs at the right hip of the player model, face out, on a short cord (`PlayerModel._hip_map`; Block, question 2145).
   A worn belt (cord or leather) has 2–3 loops (`belt:N`, `Belt`), each holding one tool; X swaps the held item with the next hung tool; hung tools show at the hips, drop on death and spill when the belt wears out.
   A pouch (bark, woven grass or leather, item `pouch`; Block, question 45) hangs on a loop too: its slots are `pouch:N` (`Belt.pouch_slots`), in `Inventory.addresses`, for small items only; it wears while hung (`GearWear`) and X skips it.
+  A worn belt cannot be moved or swapped into its own loop or pouch, and malformed slot addresses and zero-count moves are refused before any stack changes (`Inventory.move`, `Inventory.valid_address`).
+  Taking the belt off into an ordinary slot still carries its attached tools and filled pouches intact.
   Item icons are cached by `BlockTextures.icon` (a texture only loaded inside `_draw()` is freed straight after).
   The F6 item list is grouped and searchable (`ItemCategories`) and gives a building kit (`test_kit.building`).
   Esc → Options... → Accessibility's HUD size scales the whole interface (`UiScale`, `user://settings.cfg`).

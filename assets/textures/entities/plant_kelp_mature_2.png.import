@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bcpittxuqdpat"
+path="res://.godot/imported/plant_kelp_mature_2.png-a52cede64606b966c842f0c5d5f9926f.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_kelp_mature_2.png"
+dest_files=["res://.godot/imported/plant_kelp_mature_2.png-a52cede64606b966c842f0c5d5f9926f.image"]
+
+[params]
+

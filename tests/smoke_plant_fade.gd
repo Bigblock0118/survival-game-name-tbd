@@ -164,15 +164,15 @@ static func run(t) -> void:
 		if mi == null:
 			continue
 		# (The bands themselves can't be read back without a renderer.)
+		# The model's own MultiMesh holds its mesh; what is drawn is one
+		# MultiMesh per 16 m square (ModelNodes, question 3500).
 		banded = banded and mi.multimesh.use_custom_data and mi.multimesh.use_colors
+		for cm in views._model_nodes.nodes_of(mp):
+			banded = banded and (cm as MultiMeshInstance3D).multimesh.use_custom_data and (cm as MultiMeshInstance3D).multimesh.use_colors \
+				and (cm as MultiMeshInstance3D).multimesh.mesh == mi.multimesh.mesh
 		for s in mi.multimesh.mesh.get_surface_count():
 			crisp = crisp and ModelFade.fades(mi.multimesh.mesh.surface_get_material(s))
-	var seen := {}
-	for mp in views._model_mmis:
-		var mi: MultiMeshInstance3D = views._model_mmis[mp]
-		if mi != null and not seen.has(mi):
-			seen[mi] = true
-			shown += mi.multimesh.instance_count
+	shown = views._model_nodes.total()
 	t.check(shown == 3 and banded and crisp,
 		"the models near the camera, and the one in the hand-over's reach, are drawn, set up to carry their bands (%d drawn)" % shown)
 	t.check(views._model_path(ents.get_entity(barley), Vector3(2, 0, 2)) == pair[0] and views._model_path(ents.get_entity(edge_id), Vector3(2, 0, 2 + EntityViews.MODEL_FAR_M + 3.0)) == "",

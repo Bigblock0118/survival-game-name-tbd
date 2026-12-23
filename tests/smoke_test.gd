@@ -305,6 +305,7 @@ func _steps() -> Array:
 		["smoke_world_fill", func() -> void: load("res://tests/smoke_world_fill.gd").run(self)],
 		["smoke_world_height", func() -> void: load("res://tests/smoke_world_height.gd").run(self)],
 		["smoke_mountains", func() -> void: load("res://tests/smoke_mountains.gd").run(self)],
+		["smoke_floodplain", func() -> void: load("res://tests/smoke_floodplain.gd").run(self)],
 		["smoke_quarter_terrain", func() -> void: load("res://tests/smoke_quarter_terrain.gd").run(self)],
 		["smoke_half_steps", func() -> void: load("res://tests/smoke_half_steps.gd").run(self)],
 		["smoke_geology", func() -> void: load("res://tests/smoke_geology.gd").run(self)],
@@ -322,6 +323,7 @@ func _steps() -> Array:
 		["smoke_map_coverage", func() -> void: load("res://tests/smoke_map_coverage.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
 		["smoke_sea", func() -> void: load("res://tests/smoke_sea.gd").run(self)],
+		["smoke_sea_life", func() -> void: load("res://tests/smoke_sea_life.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
 		["smoke_lag_pass", func() -> void: load("res://tests/smoke_lag_pass.gd").run(self, _find_flat_site(420, 300))],
 		["smoke_frame_budget", func() -> void: load("res://tests/smoke_frame_budget.gd").run(self)],
@@ -456,6 +458,7 @@ func _steps() -> Array:
 		["smoke_copper_tools", func() -> void: load("res://tests/smoke_copper_tools.gd").run(self, _find_flat_site(350, 190))],
 		["smoke_tin_smelting", func() -> void: load("res://tests/smoke_tin_smelting.gd").run(self, _find_flat_site(350, 190))],
 		["smoke_bronze", func() -> void: load("res://tests/smoke_bronze.gd").run(self, _find_flat_site(360, 210))],
+		["smoke_bronze_working", func() -> void: load("res://tests/smoke_bronze_working.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
 		["smoke_material_advice", func() -> void: load("res://tests/smoke_material_advice.gd").run(self)],
@@ -596,7 +599,8 @@ func _test_generation() -> void:
 			species[e["species"]] = true
 	report["scatter"] = kinds
 	check(int(kinds.get("tree", 0)) > 300, "forest has trees (%d)" % int(kinds.get("tree", 0)))
-	check(species.size() == TreeLogic.SPECIES.size(), "every tree species is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
+	# Alders grow only in the floodplains' carr, none of which is in the first map (smoke_floodplain).
+	check(species.size() == TreeLogic.SPECIES.size() - 1 and not species.has("alder"), "every tree species is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
 	check(int(kinds.get("stick", 0)) > 100, "fallen sticks lie under the trees (%d)" % int(kinds.get("stick", 0)))
 	check(int(kinds.get("hammerstone", 0)) > 20, "cobbles (hammerstones) along the stream (%d)" % int(kinds.get("hammerstone", 0)))
 	check(int(kinds.get("chert_nodule", 0)) > 10, "chert nodules on the limestone hill (%d)" % int(kinds.get("chert_nodule", 0)))
@@ -999,6 +1003,72 @@ func _test_inventory() -> void:
 	check(not Inventory.same_kind(s0, other), "different materials don't stack even in the same tier")
 	hd["stack"] = old_stack
 	check(not Inventory.same_kind(Quality.make_stack("digging_stick_basic"), Quality.make_stack("digging_stick_basic")), "tools with durability never stack")
+
+	_test_nested_inventory_moves()
+
+
+## A move must not remove the container that defines its other address.
+## Exercise the same authority entry point used by a co-op client's move.
+func _test_nested_inventory_moves() -> void:
+	var saved_inv: Dictionary = authority.inventory(1)
+	for belt_id in ["cord_belt", "leather_belt"]:
+		var inv := Inventory.create()
+		authority.players[1]["inv"] = inv
+		var belt_addr := Inventory.worn_addr(belt_id)
+		inv["hotbar"][0] = Quality.make_stack(belt_id)
+		check(authority.request_move(1, "hotbar:0", belt_addr).get("ok", false), "wear the %s" % belt_id)
+		var pouch_id := "bark_pouch" if belt_id == "cord_belt" else "leather_pouch"
+		inv["hotbar"][0] = Quality.make_stack(pouch_id)
+		check(authority.request_move(1, "hotbar:0", "belt:1").get("ok", false), "hang a %s" % pouch_id)
+		inv["hotbar"][0] = Quality.make_stack("chert_flake")
+		inv["hotbar"][0]["dur"] = 3
+		check(authority.request_move(1, "hotbar:0", "pouch:0").get("ok", false), "store a worn flake in the pouch")
+		inv["hotbar"][0] = Quality.make_stack("stone_knife")
+		check(authority.request_move(1, "hotbar:0", "belt:0").get("ok", false), "hang a knife beside the pouch")
+		var before := inv.duplicate(true)
+		for child in ["belt:0", "belt:1", "pouch:0", "pouch:1"]:
+			check(not authority.request_move(1, belt_addr, child).get("ok", true) and inv == before,
+				"refusing %s into its own %s preserves the belt, pouch and tools" % [belt_id, child])
+			check(not authority.request_move(1, child, belt_addr).get("ok", true) and inv == before,
+				"refusing the reverse %s move also preserves the inventory" % child)
+		var alias := "worn:0%d" % Inventory.index_of(belt_addr)
+		check(not authority.request_move(1, alias, "pouch:1").get("ok", true) and inv == before,
+			"a noncanonical source cannot bypass the belt guard")
+		# A legitimate unequip and re-equip must retain the exact nested stacks.
+		check(authority.request_move(1, belt_addr, "hotbar:0").get("ok", false)
+			and Inventory.get_slot(inv, belt_addr) == null and inv["hotbar"][0] == before["worn"][Inventory.index_of(belt_addr)],
+			"taking the belt off keeps its knife, pouch and worn flake")
+		check(authority.request_move(1, "hotbar:0", belt_addr).get("ok", false) and inv == before,
+			"wearing the belt again restores every nested slot unchanged")
+	var inv := Inventory.create()
+	authority.players[1]["inv"] = inv
+	inv["hotbar"][0] = Quality.make_stack("stick", 5)
+	inv["hotbar"][1] = Quality.make_stack("stick", 2)
+	var before := inv.duplicate(true)
+	for count in [0, -2]:
+		for to in ["hotbar:1", "hotbar:2"]:
+			check(not authority.request_move(1, "hotbar:0", to, count).get("ok", true) and inv == before,
+				"a nonpositive move of %d leaves the bundle and destination unchanged" % count)
+	for bad in ["hotbar", "hotbar:00", "hotbar:garbage", "hotbar:0:1", "hotbar:-1", "hotbar:99"]:
+		check(not authority.request_move(1, bad, "hotbar:2").get("ok", true) and inv == before,
+			"invalid source %s never aliases a real slot" % bad)
+		check(not authority.request_move(1, "hotbar:0", bad).get("ok", true) and inv == before,
+			"invalid destination %s never aliases a real slot" % bad)
+	check(authority.request_move(1, "hotbar:0", "hotbar:2", 2).get("ok", false)
+		and int(inv["hotbar"][2]["count"]) == 2 and int(inv["hotbar"][0]["count"]) == 3,
+		"a positive split still moves the exact requested two sticks")
+	var merged := authority.request_move(1, "hotbar:2", "hotbar:0")
+	var after := inv.duplicate(true)
+	# Bundle quality is an average; allow only floating-point rounding, not
+	# a count, material, condition or other metadata change.
+	var q_ok := false
+	if after["hotbar"][0] != null:
+		q_ok = is_equal_approx(float(after["hotbar"][0]["q"]), float(before["hotbar"][0]["q"]))
+		after["hotbar"][0]["q"] = before["hotbar"][0]["q"]
+	check(merged.get("ok", false) and q_ok and after == before,
+		"a whole-stack merge back restores the counts and metadata")
+	authority.players[1]["inv"] = saved_inv
+	authority.inventory_changed.emit(1)
 
 
 func _test_durability_rules() -> void:
@@ -5598,6 +5668,10 @@ func _test_m4_foraging_plants() -> void:
 		if PlantGrowth.ready(pe, clock.hours):
 			by[pe["species"]] = (by.get(pe["species"], []) as Array) + [pe]
 	for sp in GameData.plants_cfg("species"):
+		if str(GameData.plant(sp)["where"]) == "floodplain":
+			continue   # the flood meadows lie outside the first map (smoke_floodplain counts these)
+		if str(GameData.plant(sp)["where"]).begins_with("sea_"):
+			continue   # sea plants grow only on a sea coast, never in the test world: smoke_sea_life checks them
 		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet"]:
 			continue   # grow only on a granite dome, beyond the test world's first map: tests/smoke_moor.gd counts them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
