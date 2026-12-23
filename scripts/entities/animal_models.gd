@@ -25,7 +25,7 @@ const PIX_MEAN := 0.87
 ## shows a surface about this much brighter, so tints are scaled by it.
 const SEEN := 0.66
 const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "duck", "goose", "beaver",
-	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep", "badger", "bear"]
+	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep", "badger", "bear", "eider", "gull", "puffin"]
 
 ## Per species: the size of one coat pixel in metres (bigger animals have
 ## bigger pixels, like the reference models), the flat colour shown when the
@@ -51,6 +51,17 @@ const LOOK := {
 		"head": Color(0.1, 0.4, 0.2), "white": Color(0.94, 0.94, 0.92), "speculum": Color(0.18, 0.24, 0.6)},
 	"goose": {"px": 0.02, "flat": Color(0.5, 0.47, 0.42),
 		"pale": Color(0.84, 0.81, 0.76), "dark": Color(0.33, 0.3, 0.27), "white": Color(0.93, 0.92, 0.9)},
+	# Seabirds of the islands (Kyle, question 3510, 2026-12-23): the common
+	# eider (the hen's coat is her barred brown; the drake white and black
+	# with a green nape), the herring gull (white with a grey back and black
+	# wingtips) and the puffin (black back, white face and front).
+	"eider": {"px": 0.015, "flat": Color(0.5, 0.36, 0.22),
+		"pale": Color(0.62, 0.48, 0.32), "dark": Color(0.1, 0.1, 0.1), "white": Color(0.95, 0.94, 0.9),
+		"nape": Color(0.62, 0.78, 0.52), "chest": Color(0.93, 0.86, 0.72)},
+	"gull": {"px": 0.015, "flat": Color(0.95, 0.95, 0.94),
+		"pale": Color(0.96, 0.96, 0.95), "dark": Color(0.08, 0.08, 0.09), "grey": Color(0.66, 0.7, 0.74)},
+	"puffin": {"px": 0.01, "flat": Color(0.1, 0.1, 0.11),
+		"pale": Color(0.95, 0.95, 0.93), "dark": Color(0.08, 0.08, 0.09), "face": Color(0.86, 0.86, 0.84)},
 	"beaver": {"px": 0.026, "flat": Color(0.5, 0.27, 0.14),
 		"pale": Color(0.78, 0.62, 0.46), "dark": Color(0.2, 0.16, 0.14), "white": Color(0.95, 0.93, 0.84)},
 	"red_deer": {"px": 0.05, "flat": Color(0.6, 0.3, 0.15),
@@ -147,6 +158,12 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 				_chick(body, ctx, rig, true)
 			else:
 				_goose(body, ctx, rig)
+		"eider":
+			_eider(body, ctx, rig, int(e.get("id", 0)) % 2 == 1)
+		"gull":
+			_gull(body, ctx, rig)
+		"puffin":
+			_puffin(body, ctx, rig)
 		"beaver":
 			_beaver(body, ctx, rig)
 		"red_deer", "roe_deer":
@@ -175,7 +192,8 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"duck": Vector3(0.25, 0.35, 0.5), "goose": Vector3(0.35, 0.65, 0.8), "beaver": Vector3(0.35, 0.35, 0.9),
 		"red_deer": Vector3(0.5, 1.3, 1.9), "roe_deer": Vector3(0.3, 0.8, 1.1), "boar": Vector3(0.5, 0.9, 1.4),
 		"fox": Vector3(0.2, 0.4, 0.7), "goat": Vector3(0.3, 0.8, 1.0), "sheep": Vector3(0.36, 0.8, 1.0),
-		"badger": Vector3(0.3, 0.32, 0.75), "bear": Vector3(0.8, 1.1, 1.8)}[sp]
+		"badger": Vector3(0.3, 0.32, 0.75), "bear": Vector3(0.8, 1.1, 1.8),
+		"eider": Vector3(0.28, 0.35, 0.6), "gull": Vector3(0.25, 0.4, 0.6), "puffin": Vector3(0.15, 0.3, 0.3)}[sp]
 	if bool(ctx["young"]) and sp in ["duck", "goose"]:
 		var k := 1.4 if sp == "goose" else 1.0   # the duckling or gosling (_chick)
 		size = Vector3(0.16, 0.3, 0.2) * k
@@ -237,7 +255,7 @@ static func _part(ctx: Dictionary, c: Color) -> Material:
 
 static func _bare(ctx: Dictionary, darker: bool) -> Material:
 	var sp: String = ctx["sp"]
-	if sp in ["grouse", "duck", "goose"]:
+	if sp in ["grouse", "duck", "goose", "eider", "gull", "puffin"]:
 		return _part(ctx, PLUCKED * (0.85 if darker else 1.0))
 	var tint := Color(0.6, 0.53, 0.5) if not darker else Color(0.48, 0.42, 0.4)
 	return _tex("surface.flesh", Color(0.55, 0.3, 0.28), tint * ctx["mul"], 6.0)
@@ -685,6 +703,116 @@ static func _duck(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 		box(leg, Vector3(0, -0.094, 0.025), Vector3(0.055, 0.012, 0.065), _part(ctx, LEGS_ORANGE))
 		legs.append(leg)
 	_legs(rig, legs, [0.0, PI], 0.12, "bird")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+
+
+## Common eider (Kyle, question 3510): a big, heavy sea duck with a long
+## wedge of a bill running up the forehead. The drake is white above and
+## black below, with a black cap, a pale green nape and a creamy breast; the
+## hen is barred brown all over (her coat), with a darker bill.
+static func _eider(b: Node3D, ctx: Dictionary, rig: AnimalRig, hen: bool) -> void:
+	var body := _coat(ctx)
+	var dark := _m(ctx, "dark")
+	var white := _m(ctx, "white")
+	var back := body if hen else white
+	var belly := _coat(ctx, Color(0.8, 0.78, 0.76)) if hen else dark
+	box(b, Vector3(0, 0.17, -0.03), Vector3(0.21, 0.15, 0.34), back)
+	box(b, Vector3(0, 0.12, -0.03), Vector3(0.215, 0.07, 0.33), belly)
+	box(b, Vector3(0, 0.175, 0.14), Vector3(0.19, 0.13, 0.06), body if hen else _m(ctx, "chest"))
+	box(b, Vector3(0, 0.17, -0.2), Vector3(0.16, 0.09, 0.04), belly)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.108 * s, 0.19, -0.05), Vector3(0.02, 0.07, 0.22), body if hen else dark)
+		if not hen:
+			box(b, Vector3(0.118 * s, 0.205, -0.02), Vector3(0.004, 0.03, 0.12), white)
+	box(b, Vector3(0, 0.26, 0.14), Vector3(0.075, 0.08, 0.07), body if hen else white)
+	var head := _pivot(b, Vector3(0, 0.3, 0.15), "Head")
+	box(head, Vector3(0, 0.02, 0.01), Vector3(0.085, 0.08, 0.09), body if hen else white)
+	if not hen:
+		box(head, Vector3(0, 0.063, 0.015), Vector3(0.088, 0.014, 0.085), dark)
+		box(head, Vector3(0, 0.03, -0.035), Vector3(0.089, 0.035, 0.02), _m(ctx, "nape"))
+	var bill := _part(ctx, Color(0.36, 0.38, 0.3) if hen else Color(0.62, 0.66, 0.46))
+	box(head, Vector3(0, 0.008, 0.08), Vector3(0.042, 0.03, 0.075), bill)
+	box(head, Vector3(0, 0.035, 0.06), Vector3(0.03, 0.02, 0.04), bill)
+	_box_eyes(head, 0.044, 0.035, 0.02, 0.012)
+	var tail := _pivot(b, Vector3(0, 0.2, -0.21), "Tail")
+	box(tail, Vector3(0, 0.0, -0.03), Vector3(0.1, 0.03, 0.07), dark if not hen else body, Vector3(-0.2, 0, 0))
+	var legs: Array[Node3D] = []
+	for s: float in [-1.0, 1.0]:
+		var leg := _pivot(b, Vector3(0.05 * s, 0.1, 0.0), "Leg")
+		box(leg, Vector3(0, -0.045, 0), Vector3(0.022, 0.09, 0.022), _part(ctx, Color(0.48, 0.5, 0.36)))
+		box(leg, Vector3(0, -0.094, 0.025), Vector3(0.06, 0.012, 0.07), _part(ctx, Color(0.48, 0.5, 0.36)))
+		legs.append(leg)
+	_legs(rig, legs, [0.0, PI], 0.12, "bird")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+
+
+## Herring gull (Kyle, question 3510): white head and body, a pale grey back
+## and wings with black tips spotted white, a stout yellow bill with a red
+## spot, pink legs; it stands taller than a duck.
+static func _gull(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var body := _coat(ctx)
+	var grey := _m(ctx, "grey")
+	var dark := _m(ctx, "dark")
+	var white := _m(ctx, "pale")
+	box(b, Vector3(0, 0.22, -0.01), Vector3(0.16, 0.14, 0.3), body)
+	box(b, Vector3(0, 0.29, -0.04), Vector3(0.17, 0.02, 0.26), grey)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.088 * s, 0.25, -0.06), Vector3(0.02, 0.08, 0.3), grey)
+		box(b, Vector3(0.07 * s, 0.25, -0.24), Vector3(0.02, 0.05, 0.1), dark)
+		box(b, Vector3(0.081 * s, 0.255, -0.27), Vector3(0.004, 0.015, 0.02), white)
+	box(b, Vector3(0, 0.31, 0.12), Vector3(0.07, 0.09, 0.06), body)
+	var head := _pivot(b, Vector3(0, 0.36, 0.14), "Head")
+	box(head, Vector3(0, 0.02, 0.01), Vector3(0.075, 0.075, 0.09), body)
+	box(head, Vector3(0, 0.008, 0.08), Vector3(0.028, 0.026, 0.065), _part(ctx, Color(0.96, 0.82, 0.18)))
+	box(head, Vector3(0, -0.005, 0.098), Vector3(0.029, 0.01, 0.014), _part(ctx, Color(0.86, 0.18, 0.1)))
+	_box_eyes(head, 0.039, 0.035, 0.02, 0.011)
+	var tail := _pivot(b, Vector3(0, 0.23, -0.16), "Tail")
+	box(tail, Vector3(0, 0.0, -0.04), Vector3(0.1, 0.025, 0.08), body, Vector3(-0.15, 0, 0))
+	var legs: Array[Node3D] = []
+	for s: float in [-1.0, 1.0]:
+		var leg := _pivot(b, Vector3(0.045 * s, 0.155, 0.0), "Leg")
+		box(leg, Vector3(0, -0.07, 0), Vector3(0.018, 0.14, 0.018), _part(ctx, Color(0.9, 0.66, 0.62)))
+		box(leg, Vector3(0, -0.147, 0.025), Vector3(0.055, 0.012, 0.065), _part(ctx, Color(0.9, 0.66, 0.62)))
+		legs.append(leg)
+	_legs(rig, legs, [0.0, PI], 0.15, "bird")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+
+
+## Puffin (Kyle, question 3510): small and upright, black back, collar and
+## crown, a pale grey-white face, white front, the tall striped bill (red,
+## yellow and blue-grey in the nesting season) and orange feet.
+static func _puffin(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var body := _coat(ctx)
+	var white := _m(ctx, "pale")
+	box(b, Vector3(0, 0.13, -0.02), Vector3(0.12, 0.16, 0.15), body, Vector3(-0.35, 0, 0))
+	box(b, Vector3(0, 0.125, 0.038), Vector3(0.1, 0.14, 0.04), white, Vector3(-0.35, 0, 0))
+	box(b, Vector3(0, 0.085, 0.0), Vector3(0.124, 0.07, 0.12), white, Vector3(-0.35, 0, 0))
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.064 * s, 0.14, -0.03), Vector3(0.014, 0.1, 0.12), body, Vector3(-0.35, 0, 0))
+	box(b, Vector3(0, 0.225, 0.03), Vector3(0.07, 0.04, 0.06), body)
+	var head := _pivot(b, Vector3(0, 0.255, 0.04), "Head")
+	box(head, Vector3(0, 0.02, 0.0), Vector3(0.07, 0.065, 0.07), body)
+	for s: float in [-1.0, 1.0]:
+		box(head, Vector3(0.0355 * s, 0.015, 0.01), Vector3(0.002, 0.04, 0.045), _m(ctx, "face"))
+	box(head, Vector3(0, 0.01, 0.048), Vector3(0.022, 0.045, 0.03), _part(ctx, Color(0.9, 0.34, 0.14)))
+	box(head, Vector3(0, 0.012, 0.035), Vector3(0.023, 0.04, 0.008), _part(ctx, Color(0.95, 0.78, 0.2)))
+	box(head, Vector3(0, 0.012, 0.03), Vector3(0.024, 0.042, 0.006), _part(ctx, Color(0.5, 0.56, 0.62)))
+	_box_eyes(head, 0.036, 0.03, 0.02, 0.009)
+	var tail := _pivot(b, Vector3(0, 0.07, -0.09), "Tail")
+	box(tail, Vector3(0, 0.0, -0.02), Vector3(0.06, 0.02, 0.04), body, Vector3(0.2, 0, 0))
+	var legs: Array[Node3D] = []
+	for s: float in [-1.0, 1.0]:
+		var leg := _pivot(b, Vector3(0.03 * s, 0.05, 0.0), "Leg")
+		box(leg, Vector3(0, -0.022, 0), Vector3(0.014, 0.045, 0.014), _part(ctx, LEGS_ORANGE))
+		box(leg, Vector3(0, -0.046, 0.018), Vector3(0.04, 0.008, 0.05), _part(ctx, LEGS_ORANGE))
+		legs.append(leg)
+	_legs(rig, legs, [0.0, PI], 0.06, "bird")
 	if rig != null:
 		rig.head = head
 		rig.tail = tail

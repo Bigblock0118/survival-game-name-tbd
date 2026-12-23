@@ -207,6 +207,8 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	var trees := a.entities.near(p, 6.0, "tree").size()
 	if hab == "shore":
 		return p if water_m(a, x, z) <= float(cfg("spawn").get("shore_m", 4.0)) else null
+	if hab == "island":
+		return p if on_island(a, x, z) else null
 	if hab == "hills":
 		return p if on_hills(a, x, z) else null
 	if hab == "open" and trees > 0:
@@ -214,6 +216,23 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	if hab == "forest" and trees < 2:
 		return null
 	return p
+
+
+## Dry land on an island out at sea (seabirds, Kyle, question 3510): land
+## by the sea's distance, sea by the mainland's alone (Basins).
+static func on_island(a: GameAuthority, x: float, z: float) -> bool:
+	var s := a.world.world_seed
+	return Basins.sea_dist_at(x, z, s) > 0.0 and Basins.sea_dist_at(x, z, s, false) < 0.0
+
+
+## Is month m (0 early spring to 11 late winter) within [first, last], which
+## may run over the year's end? True with no months given.
+static func in_months(months: Variant, m: int) -> bool:
+	if not (months is Array) or (months as Array).size() < 2:
+		return true
+	var lo := int(months[0])
+	var hi := int(months[1])
+	return (m >= lo and m <= hi) if lo <= hi else (m >= lo or m <= hi)
 
 
 ## Hill ground (the conifer hills biome, wild goats and sheep: Q333): the
@@ -302,6 +321,8 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 	var max_n := WildStocks.max_near(max_near_now(a, sp), WildStocks.level_for(a, sp, pp))
 	if n >= max_n:
 		return
+	if not in_months(spec(sp).get("months"), Calendar.month(a.clock.hours)):
+		return   # away for the season (the puffin, Kyle, question 3510)
 	for t in int(sc["tries"]):
 		var r1 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN)
 		var r2 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 1)
@@ -860,6 +881,8 @@ static func lay(a: GameAuthority, e: Dictionary, cfg_lay: Dictionary) -> int:
 		return -1
 	if a.clock.hours < float(e["lay_h"]) or e["state"] == "flee":
 		return -1
+	if not in_months(cfg_lay.get("months"), Calendar.month(a.clock.hours)):
+		return -1   # lays only in its nesting season (seabirds)
 	e["lay_h"] = a.clock.hours + every * (0.75 + 0.5 * _rand(e, a, SALT_LAY + 1))
 	var item := str(cfg_lay.get("item", "bird_egg"))
 	var pos: Vector3 = e["pos"]
@@ -869,6 +892,9 @@ static func lay(a: GameAuthority, e: Dictionary, cfg_lay: Dictionary) -> int:
 			lying += 1
 	if lying >= 3:
 		return -1
+	# More left in the nest beside the egg: an eider lines it with down.
+	for w in cfg_lay.get("with", []):
+		a._spawn_item(Quality.make_stack(str(w[0]), int(w[1])), pos + Vector3(0.12, 0.0, 0.08))
 	return a._spawn_item(Quality.make_stack(item, 1), pos)
 
 
