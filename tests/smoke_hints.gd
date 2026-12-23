@@ -32,8 +32,8 @@ static func _ladder(t) -> void:
 		"with nothing carried, the hint is about fallen sticks")
 	var stick := {"stick": 2}
 	t.check(_next(_f(stick)) == "digging_stick", "with a stick, the next step is a digging stick")
-	t.check(ProgressHints.text_for("digging_stick", _f(stick, {"held": "stick", "aim": "voxel"})).contains("RMB")
-		and not ProgressHints.text_for("digging_stick", _f(stick)).contains("RMB"),
+	t.check(ProgressHints.text_for("digging_stick", _f(stick, {"held": "stick", "aim": "voxel"})).contains("right-click")
+		and not ProgressHints.text_for("digging_stick", _f(stick)).contains("right-click"),
 		"holding a stick and looking at the ground, the hint names right-click")
 	t.check(_next(_f({"digging_stick_improvised": 1})) == "hammerstone"
 		and ProgressHints.text_for("hammerstone", _f({})).contains("stream"), "a digging stick: hammerstones along the streams")
@@ -186,8 +186,8 @@ static func _building(t) -> void:
 	h.dismiss("shelter_poles")
 	t.check(h.hint(_f({"withies": 1, "pole": 1}, fire))["id"] == "shelter_wattle", "hiding one shelter hint leaves the next ones")
 	var clay := h.hint(_f({}, {"held": "clay", "aim": "voxel"}))
-	t.check(clay["id"] == "lay_clay" and clay["text"].contains("Shift+RMB") and clay["text"].contains("chimney"),
-		"holding clay at the ground: Shift+RMB lays it to craft a chimney")
+	t.check(clay["id"] == "lay_clay" and clay["text"].contains("Shift+right-click") and clay["text"].contains("chimney"),
+		"holding clay at the ground: Shift+right-click lays it to craft a chimney")
 	t.check(h.hint(_f({}, {"held": "limestone_rubble", "aim": "voxel"}))["text"].contains("fat lamp"), "limestone rubble: a fat lamp")
 	t.check(GuideBook.leads_to("wattle_panel").contains("shelter walls") and GuideBook.leads_to("rafter").contains("roof frame")
 		and GuideBook.leads_to("hewn_beam").contains("roof frame") and GuideBook.leads_to("thatch_bundle_grass").contains("a roof")

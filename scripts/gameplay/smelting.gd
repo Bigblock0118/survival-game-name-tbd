@@ -105,7 +105,7 @@ static func set_in(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Str
 	a.inventory_changed.emit(pid)
 	e["crucible"] = {"st": st, "charge": [], "cu_kg": cu, "cu_q": cq, "pool": pool, "pool_q": pq, "t": float(cfg()["ambient_c"]), "set_h": a.clock.hours}
 	a.entities.changed(id)
-	a.feedback.emit(pid, "You bed the crucible down in the fire. Right-click malachite grains, picked ore or native copper onto the fire to charge it, and keep the fire fed with charcoal: only a charcoal fire gets hot enough to melt copper.")
+	a.feedback.emit(pid, "You bed the crucible down in the fire. Right-click malachite grains, picked ore or native copper onto the fire to load it, and keep the fire fed with charcoal: only a charcoal fire gets hot enough to melt copper.")
 	return {"ok": true, "action": "set_crucible", "id": id}
 
 
@@ -367,7 +367,7 @@ static func glow(t: float) -> String:
 static func _contents(cr: Dictionary) -> String:
 	var parts := PackedStringArray()
 	if (cr["charge"] as Array).size() > 0:
-		parts.append("%d piece%s of charge" % [(cr["charge"] as Array).size(), "" if (cr["charge"] as Array).size() == 1 else "s"])
+		parts.append("%d piece%s loaded" % [(cr["charge"] as Array).size(), "" if (cr["charge"] as Array).size() == 1 else "s"])
 	if float(cr.get("cu_kg", 0.0)) > 0.0:
 		parts.append("%s of copper, %s" % [Units.mass(float(cr["cu_kg"])), "molten" if molten(cr) else "set"])
 	if float(cr.get("pool", 0.0)) > 0.0001:
