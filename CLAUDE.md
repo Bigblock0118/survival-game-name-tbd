@@ -35,6 +35,7 @@ Base every decision about what to build, and how a feature should work, on it.
 Don't work from a general idea of what a survival game needs.
 
 - **Choose work from the roadmap.** Take the next milestone in its status table, or an item the person you're working with names.
+  `STATUS.md` lists the top priorities for the next playtest on one short page.
   Anything the roadmap doesn't list is new scope: propose it before building it.
   - Some planned systems carry detailed expectations from Block (2026-12-16): maps, freeform building and room evaluation (M5), seasons and latitude climates (world generation phase 2), food cleanliness, soil traits, husbandry and equipment depth.
     Build to those sections, and ask about their open questions (49–57) before choosing.
@@ -141,6 +142,7 @@ The things to leave alone:
   Reading a chunk column no one has filled yet fills it from the generator on the calling thread (about 5 to 20 ms here): skip columns the generator's data already answers (`VoxelWorld.filled`, `water_surface`, `gen_height`) or fill a known area first on all threads with `VoxelWorld.prefill(columns_near(...))`, or while playing start it without waiting (`prefill_start`, finished by `prefill_poll`; a waiting fill can sit behind a background region's workers for half a second).
   Ground changes that aren't a player's edit go through `Trails.lay_generated` (`VoxelWorld.quiet_edits`), so they don't wake water, dams or regrowth or clear caches keyed on `edit_count`.
   Look things up through an index (`EntityManager.item_ids_in_square`, `typed`, `within_xz`), never every entity near a player.
+  The world is 320 blocks (20 chunks) tall and most of a column is sky: a loop over a column's chunks goes up to `VoxelWorld.levels(cx, cz)` (or `levels_ahead` for one not filled yet), not `size_chunks.y`, and a scan up or down a column starts or stops at `top_block_y` (Block, 2026-12-23; `docs/design/world.md`).
   Ask "what is near" (entities, a fire, its warmth or light, reach) through the shared helpers in `docs/design/near-checks.md`, so every system means the same by it.
   Load art the world will draw behind the loading screen (`EntityViews.prewarm_models`), and call `LoadProgress.at` in any loading loop over about a quarter of a second, so the screen keeps moving (`docs/design/loading-screen.md`).
   A long job that can't be made short keeps its place and goes on next frame: it takes a state dictionary and a budget and says whether it finished (`Caves.carve_some` and `water_some`, `Carvings.place_some`, `GeneratedEntities.join_some`, `Animals.spawn_queued`; the stutter pass, asked for by Block, 2026-12-19), and its all-at-once form (budget below 0) stays for tests, saves and regions made at once, with a smoke check that both give the same result.
@@ -206,15 +208,19 @@ Only the few rules every session needs stay in this file.
 Systems, one file each:
 
 - [Action animations](docs/design/action-animations.md): action motions, stances, first-person hands, the baked motion pack.
+- [Aim outlines](docs/design/aim-outlines.md): the boxes round what you aim at, one per thing: yellow to orange for what a left click works on, green or red for where a right click places a piece (`PlaceGhost.merged`).
 - [Animals, animal AI, hunting, butchery and traps](docs/design/animals-hunting-traps.md): species, animal AI, senses, herds, wounds, predators, hunting, butchery, traps.
 - [Beams, rafters and roofs](docs/design/beams-and-roofs.md): beams and rafters placed in runs, roof coverings, corners, layers.
 - [Berry bushes](docs/design/berry-bushes.md): raspberry, blackberry and elder bushes, fruit only in season (`gives_stage`, `picked_keeps`), dried and boiled berries.
 - [Berry juice and berry wine](docs/design/juicing.md): berries mashed in the mortar and strained through cloth or a grass basket into juice, fermenting into berry wine, raw elderberry juice (`Juicing`), the press and linseed oil, its wood finish for wooden tools (`WoodFinish`).
+- [Best materials for each tool part](docs/design/material-advice.md): which materials a tool part can really be and how they rank, shown on guide item pages, the "Choosing materials" page, inventory details and the knapping list (`MaterialAdvice`).
 - [Birch sap and syrup](docs/design/sap-and-syrup.md): tapping birches, sap, syrup, birch wine, tap scars.
 - [Block states, palettes and per-block data](docs/design/block-states.md): 16-bit block states from `data/blocks.json`, chunk palettes, per-block data.
 - [Building on half-height steps](docs/design/half-steps.md): pieces reaching down to or lying on a half step, door thresholds, whole blocks set into a step (`HalfSteps`).
 - [Camps as respawn points](docs/design/camp-respawn.md): what makes a camp (bed, fire pit, roof), hold E on the bed to make camp, waking there after death (`HomeCamp`).
+- [Cave camps and cave paintings](docs/design/cave-camps.md): rare old camps under rock shelters and deep in karst chambers, their hearth, leaf bed and things left, paintings on the rock copied into the journal (`CaveCamps`).
 - [Caves, fissures and rock shelters](docs/design/caves.md): karst systems, fissures, rock shelters, formations, finds, darkness underground, cave air.
+- [Character customization](docs/design/character-look.md): skin tone, hair colour and style, beard, eyes, height and build beside the body (`PlayerLook`, `PlayerHair`, `PlayerFace`), chosen once per world on the character creator, then locked (`CharacterCreator`, `LookPicker`).
 - [Chunk streaming and active areas](docs/design/chunk-streaming.md): meshing near players, entity tiles, active areas, cure catch-up, quiet edits.
 - [Clay oven and sourdough bread](docs/design/clay-oven-and-bread.md): the clay oven built in cob over a fire pit, heated by a fire inside and baking on its hot floor (`Oven`, `OvenModels`), dough from any flour rising on its own, stacks that ripen into the next thing (`Spoilage` `ripens_into`).
 - [Co-op and emotes](docs/design/coop.md): listen server, replica authority, sync, remote players, joining (the router's port opened by UPnP, `RouterPort`; the last address joined, `CoopPrefs`), emotes.
@@ -271,11 +277,11 @@ Systems, one file each:
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
 - [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, one life only worlds (`OneLife`), out players watching and looking round ended worlds (`Spectator`, `OneLifeHud`), energy burn, exhaustion and sleep.
 - [System registry](docs/design/system-registry.md): how a placed system plugs into the shared dispatchers through `Systems` (its `system_hooks()`), every hook, which systems are registered.
-- [Tall grass](docs/design/tall-grass.md): swaths and clumps, stands drawn as scattered tufts (`GrassTufts`), pulling and cutting, regrowth, detail levels sent cell by cell, distant tufts out to 92 m, the grass distance option, its tone, giving way round low plants.
+- [Tall grass](docs/design/tall-grass.md): swaths and clumps, stands drawn as scattered tufts (`GrassTufts`), pulling and cutting, regrowth, detail levels sent cell by cell, distant tufts out to 92 m (up to 256 m as a choice), the grass distance option, its tone, giving way round low plants.
 - [Target box and right-click hints](docs/design/target-hints.md): the crosshair box and its right-click line, one small helper per system in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), where to add a hint.
 - [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models, ground item models and size (`GroundLook`), voxel placed pieces (`VoxelShapes`).
 - [The Update button](docs/design/updates.md): the start screen's Update button, which copies can update themselves (from GitHub's main, from an unlisted link for exported builds, or a developer's clone on main pulling it with git), the playtest launcher (`GameUpdate`, `UpdateCheck`).
-- [Torches and lamps](docs/design/lights.md): torches and fat lamps, held light, snuffing, relighting.
+- [Torches and lamps](docs/design/lights.md): torches and fat lamps, held light, snuffing, relighting, lighting one set in the ground from a fire starter (`TorchLighting`).
 - [Trail markers](docs/design/trail-markers.md): cairns of stacked stones, marker sticks with a tie, blazes cut into bark, each pointing the way, a torch set in one for night, the live minimap pointing home (`TrailMarkers`, `MarkerVoxels`, `BlazeViews`).
 - [Trees, tree shapes and felling](docs/design/trees-and-felling.md): species, tree models and far views, notch-and-back-cut felling, logs and raw timber.
 - [Updraft kiln and lime](docs/design/kiln-and-lime.md): the kiln built brick by brick round a fire pit, firing pots and burning limestone (`Kiln`, `KilnModels`), quicklime, putty, mortar, plaster and limewash, limewashed rooms (`LimeWash`), brick walls in lime mortar, dehairing hides with lime (`Liming`).
@@ -297,6 +303,8 @@ Two people work on this repository, each possibly with their own Claude session.
 - **Several AI agents work here: Claude Code and Codex (Block, 2026-12-22).** Block asked that every agent reports accurately what is being done, so the plan never says something is built, decided or in progress when it isn't.
   Codex reads `AGENTS.md`, which sends it to this file: every rule here binds every agent, and "a Claude session" means any agent's session.
   - **Mark your work.** Branches start with `claude/` for Claude Code and `codex/` for Codex, and every pull request body has a line `Agent: Claude Code` or `Agent: Codex`, so each knows whose work it is reading.
+    Below it goes a line `Owner: Block` or `Owner: Kyle`, naming the developer who asked for the work and decides how it goes, so it is clear who is driving a system and whom to ask (suggested by an outside review Block shared, 2026-12-23).
+    `.github/pull_request_template.md` starts with both lines and has headings for what and why, the plan files changed, how it was tested, and the next step and handoff; a pull request opened through the API fills in the same headings.
   - **Open pull requests are the list of who is working on what.** Open a draft pull request with your first push and keep its description current (what, which roadmap and questions files it changes, its next step).
     Before starting, and before editing a file in `docs/roadmap/`, `docs/design/` or `docs/questions/`, list them: `gh api 'repos/Bigblock0118/survival-game-name-tbd/pulls?state=open&per_page=100' --jq '.[] | "\(.number) \(.head.ref) \(.title)"'` (or the pull requests page).
     There is no separate shared table of work: one file every branch edits would conflict the way `ROADMAP.md` did before the split.
@@ -359,6 +367,10 @@ Two people work on this repository, each possibly with their own Claude session.
   New behaviour gets new smoke-test checks in the same branch.
 - **New items come with their art (decided by Block).** A branch that adds an item, placed piece or world object also adds its textures: an inventory icon in `data/textures.json` (the smoke test checks every item has one) and its look in the world, following `docs/texture_style.md`.
   Block has the Python generator scripts that made the current art.
+- **Keep `STATUS.md` current (suggested by an outside review Block shared, 2026-12-23).** It lists the top three to five priorities for the next playtest, each with its owner (the developer who asked for it), who is driving it, its state and its next step, linking into `docs/roadmap/`.
+  Only Block or Kyle choose, reorder, add or drop a priority; record their choice there with who made it.
+  A pull request that finishes a priority, starts one, changes who drives it or merges its pull request updates that priority's lines in the same branch.
+  Per-branch progress stays in the pull request and the roadmap file: `STATUS.md` is not a table of all work, which would conflict the way `ROADMAP.md` did before the split.
 - **Keep `ROADMAP.md` and this file current in every pull request (asked for by Block)**, so Kyle (or any session) can pick up where work stopped, including half-finished systems.
   Since 2026-12-18 that means the small files they link to (see "Docs layout" at the top):
   - The part's file in `docs/roadmap/` gets what's built, what's partly built (with its branch and next step) and what's waiting on what.

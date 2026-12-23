@@ -241,6 +241,8 @@ import guide_art10  # noqa: E402  (antler working: groove and splinter)
 MORE.update(guide_art10.pictures(sys.modules[__name__]))
 import guide_art11  # noqa: E402  (the sickle: made, and a sweep of stands)
 MORE.update(guide_art11.pictures(sys.modules[__name__]))
+import guide_art12  # noqa: E402  (finding, first shelters, kiln, rope works, bees, juicing)
+MORE.update(guide_art12.pictures(sys.modules[__name__]))
 
 ALL = {"felling": felling, "smokehouse": smokehouse, "shelter_classes": shelters, "hide_work": hides}
 ALL.update(MORE)

@@ -1,6 +1,6 @@
 extends RefCounted
 ## Smoke checks for rock carvings and world clues (Block's progression aids
-## 3 and 5, 2026-12-17; Carvings, WorldClues, PlaceClues). Run from
+## 3 and 5, 2026-12-17; Carvings, WorldClues). Run from
 ## smoke_test.gd with `t` = the smoke test.
 
 
@@ -30,8 +30,22 @@ static func run(t) -> void:
 		if not ResourceLoader.exists(Carvings.sketch_path(str(m["id"]))) or not GuideBook.exists(str(m["page"])):
 			sketches = false
 	t.check(sketches, "every drawing has its guide sketch and a guide page it points to")
-	if not sites.is_empty():
-		var s: Dictionary = sites[0]
+	# A carving with no other drawing (a cave camp's painting) or cave camp
+	# near it, so the journal steps below copy only this one.
+	var lone := -1
+	for i in sites.size():
+		var alone := true
+		for j in sites.size():
+			if j != i and Carvings.centre(sites[j]).distance_to(Carvings.centre(sites[i])) < 16.0:
+				alone = false
+		for cs in CaveCamps.sites_of(w):
+			if (cs["pos"] as Vector3).distance_to(Carvings.centre(sites[i])) < 16.0:
+				alone = false
+		if alone:
+			lone = i
+			break
+	if lone >= 0:
+		var s: Dictionary = sites[lone]
 		var tr := WorldClues.decal_transform(s)
 		t.check(tr.basis.z.is_equal_approx(Vector3(s["dir"])) and tr.origin.distance_to(Carvings.centre(s)) < 0.05,
 			"the drawing is laid on the rock face, facing out")
@@ -117,20 +131,6 @@ static func run(t) -> void:
 		if e.has("fall") and not (e["fall"] is Vector3):
 			fell_ok = false
 	t.check(fell_ok, "stumps keep the direction they were felled in")
-	# --- the place outline before you can afford a piece ---
-	t._clear_inv()
-	t.check(PlaceClues.pieces_for("withies").has("wattle_panel"), "willow rods go into a wattle panel")
-	t.check(PlaceClues.pieces_for("wattle_panel").is_empty(), "a piece itself shows no outline (it is placed as it is)")
-	var inv := a.inventory(1)
-	Inventory.add(inv, Quality.make_stack("withies", 4))
-	var pl := PlaceClues.plan(inv, "withies")
-	var need := PlaceClues.needs(str(pl.get("rid", "wattle_panel")))
-	t.check(not pl.is_empty() and int(pl["missing"].get("withies", 0)) == int(need["withies"]) - 4,
-		"holding some willow rods, the outline shows the nearest piece and how many more it needs (%s)" % str(pl.get("text", "")))
-	t.check(str(pl.get("text", "")).contains("Still to find"), "the outline says what is still missing")
-	for k in need:
-		Inventory.add(inv, Quality.make_stack(k, int(need[k])))
-	t.check(PlaceClues.plan(inv, "withies").is_empty(), "with everything a piece takes carried there is no outline: make it")
 	t._clear_inv()
 	if saved_j == null:
 		p.erase("journal")

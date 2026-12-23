@@ -44,12 +44,15 @@ const STREAM_MARGIN := 32.0      # metres meshed beyond the view distance
 const UNLOAD_MARGIN := 48.0      # and kept a little further, so turning back doesn't remesh
 var _focus_col := Vector2i(-99999, -99999)   # chunk column of the last scan
 var _meshed := {}                # Vector3i -> true: meshed (with or without a mesh) and current
+var _col_done := {}              # Vector2i -> true: a filled column with every chunk up to its top in `_meshed`
 var _instances := {}             # Vector3i -> MeshInstance3D
 var _tris := {}                  # Vector3i -> int
 var _pieces := {}                # Vector3i -> Node3D of building pieces drawn from models (PieceModels)
 var _in_flight := {}             # Vector3i -> true
 var _pending: Array = []         # coords waiting for a worker
 var _results: Array = []
+var _made := 0                   # the world's `made` these meshes were built from
+var _old_flight := {}            # Vector3i -> true: being meshed from a world since made again
 var _mutex := Mutex.new()
 var _tasks: Array[int] = []      # worker tasks not yet waited for (freed with them on exit)
 
@@ -307,7 +310,27 @@ func _process(delta: float) -> void:
 	FrameTimes.add("chunk meshes (ChunkRenderer)", t0)   # F10 report: where frame time goes
 
 
+## The world was made again from a seed (a client joining a host): nothing
+## drawn belongs to it. Every mesh goes, and what is in range is queued again;
+## a chunk still with the mesh workers is meshed again when it comes back.
+func _check_world() -> void:
+	if world.times_made == _made:
+		return
+	_made = world.times_made
+	for cc in _instances.keys():
+		_set_mesh(cc, null)
+	for cc in _pieces.keys():
+		_set_pieces(cc, PackedInt32Array())
+	_meshed.clear()
+	_col_done.clear()
+	_pending.clear()
+	_dirty_time.clear()
+	_old_flight = _in_flight.duplicate()
+	_focus_col = Vector2i(-99999, -99999)
+
+
 func _process_step(_delta: float) -> void:
+	_check_world()
 	var fp := Vector3(512.0, 0.0, 512.0)   # no focus (tests): the first 1024 m map
 	if focus_node != null and is_instance_valid(focus_node):
 		fp = focus_node.global_position
@@ -365,6 +388,7 @@ func stream_around(p: Vector3) -> void:
 	for cc in _meshed.keys():
 		if _col_dist(cc, p) > keep:
 			_meshed.erase(cc)
+			_col_done.erase(Vector2i(cc.x, cc.z))
 			_set_mesh(cc, null)
 	# Queue what came into range and drop what fell out of it, nearest first.
 	# With thousands queued while walking, a script comparator in the sort
@@ -391,13 +415,25 @@ func stream_around(p: Vector3) -> void:
 			var d := _col_dist(Vector3i(cx, 0, cz), p)
 			if d > reach:
 				continue
-			for cy in world.size_chunks.y:
+			# A column meshed to its top already is passed whole, and the
+			# others only up to their top chunk: the sky above it (most of the
+			# 320 blocks) has nothing to draw (`VoxelWorld.levels_ahead`).
+			var c2 := Vector2i(cx, cz)
+			if _col_done.has(c2):
+				continue
+			var done := world.filled.has(c2)
+			for cy in world.levels_ahead(cx, cz):
 				var cc := Vector3i(cx, cy, cz)
-				if _meshed.has(cc) or _in_flight.has(cc) or queued.has(cc):
+				if _meshed.has(cc):
+					continue
+				done = false
+				if _in_flight.has(cc) or queued.has(cc):
 					continue
 				kept.append(cc)
 				dist.append(d)
 				queued[cc] = true
+			if done:
+				_col_done[c2] = true
 	_pending = nearest_first(kept, dist)
 
 
@@ -426,6 +462,7 @@ func _collect_dirty() -> void:
 	var now := Time.get_ticks_usec()
 	for cc in world.pop_dirty():
 		_meshed.erase(cc)
+		_col_done.erase(Vector2i(cc.x, cc.z))
 		if not _wanted(cc, UNLOAD_MARGIN):
 			# Out of range: drop its old mesh; it is meshed again on approach.
 			_set_mesh(cc, null)
@@ -547,7 +584,8 @@ func _upload(budget: int) -> void:
 		var cc: Vector3i = res["coord"]
 		_in_flight.erase(cc)
 		var c := world.chunk_at(cc)
-		if res["version"] != c.version:
+		var old := _old_flight.erase(cc)   # meshed from the world before it was made again
+		if old or res["version"] != c.version:
 			if not _pending.has(cc):
 				_pending.append(cc)
 			continue
@@ -950,6 +988,7 @@ func chunk_mesh_count() -> int:
 ## benchmark): with a focus node, the chunks in range of it; without one,
 ## every chunk. Uses all worker threads and blocks until done.
 func build_all_now() -> Dictionary:
+	_check_world()
 	if focus_node != null and is_instance_valid(focus_node):
 		_focus_col = Vector2i(-99999, -99999)
 		stream_around(focus_node.global_position)
@@ -991,6 +1030,7 @@ func build_all_now() -> Dictionary:
 
 ## Block until everything queued is uploaded (used after load).
 func flush() -> void:
+	_check_world()
 	while pending_count() > 0:
 		_collect_dirty()
 		_dispatch(true)

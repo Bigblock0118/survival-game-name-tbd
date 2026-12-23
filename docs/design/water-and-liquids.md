@@ -8,6 +8,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Set a filled one on a fire's embers as a pot to boil raw food into its boiled version; open flame or boiling dry burns it (`Boiling`).
   Two or more different foods boiled together in a fired clay pot become a stew instead (`Stews`, see [One-pot stews](stews.md)); a clay pot on a fire shows its water, broth or stew in its neck (`PotContents`).
   Hot-stone boiling (`HotStones`): heat hammerstones or chert in a fire (each heating may crack one), set a 3 l bark tub of water down, and move hot stones into it with wooden tongs until it boils.
+  Taking boiled food from a pot or tub reports when nothing fits or when some cooked portions stay behind; a full inventory is a refusal, not a different interaction.
   Water carriers and liquids (asked for by Block, first draft; Block chose carriers, a trough and pouring): the birch-bark bucket (8 l, a vessel with a withy handle), the deerskin waterskin (12 l, carried) and the hollowed log trough (30 l vessel hewn from raw timber; item `lift_full: false`: it can't be dipped full in the hand or lifted while it holds anything).
   The bucket, trough and waterskin are built in Block's voxel style (`VesselModels`: boxes in `surface.pix_*` pixel textures; a set-down pail or trough shows its water at the level held, the same models lie on the ground and are held in the hand).
   Other set-down vessels with an `item.<id>` pack model (the stomach and rawhide boiling bags) use it through `EntityViews._pack_vessel`.
