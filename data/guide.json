@@ -1260,6 +1260,7 @@
 					"title": "Torches and lamps",
 					"text": [
 						"Light a torch by right-clicking it onto a burning fire, or from another lit torch. Hold it, or put it in your off-hand (F) to keep both hands free. C snuffs it and keeps what's left; it burns by game time only while lit. Right-click the ground to push it in. Under water it goes out. A lit torch lights laid tinder.",
+						"[b]No fire going?[/b] Push the torch into the ground, hold your {item:fire_drill}, {item:bow_drill} or {item:pyrite} and hold left click on the torch while you carry a {item:tinder_bundle}. The ember (or spark) is caught in your driest tinder, blown into flame and held to the torch; it takes as many strokes as that tinder would on a fire, and the tinder is used up. Pyrite still needs a flint or chert edge and very dry tinder or fungus tinder. Not in the open in rain or snow: set the torch under a roof first. A lamp set down and filled lights the same way.",
 						"{auto:lights}",
 						"The {item:fat_lamp} is set down and filled by right-clicking {item:tallow}, {item:animal_fat} or {item:beeswax} onto it, then lit from a fire or torch: a small, steady light that needs no tending.",
 						"[b]Rendered fat.[/b] Right-click {item:tallow} or {item:animal_fat} onto a burning fire while you carry a container that doesn't leak (seal it with pitch first): it melts into the container as rendered fat. You can't drink it, but right-clicking the container onto a lamp pours fuel into it.",
