@@ -11,6 +11,7 @@ static func run(t) -> void:
 	print("-- water edges: tapered banks, no gaps, water into partial blocks")
 	var w: VoxelWorld = t.world
 	_banks(t, w)
+	_bank_slopes(t, w)
 	_mesh(t, w)
 	_flow(t, w)
 
@@ -38,6 +39,36 @@ static func _banks(t, w: VoxelWorld) -> void:
 					high += 1
 	t.check(edges > 50 and halves * 2 > edges,
 		"river and stream banks end on a half block just over the water (%d of %d edge columns; %d whole)" % [halves, edges, high])
+
+
+## Where the land beside a pond lies lower than its water, the bank falls
+## away to meet the slope instead of standing level and ending in a sheer
+## wall (asked for by Kyle, 2026-12-23).
+static func _bank_slopes(t, w: VoxelWorld) -> void:
+	t.check(is_equal_approx(WorldGenerator.bank_floor(10.0, 2.0), 10.0)
+		and is_equal_approx(WorldGenerator.bank_floor(10.0, WorldGenerator.BANK_FLAT + 6.0), 10.0 - 6.0 * WorldGenerator.BANK_FALL),
+		"a bank is level beside the water, then falls away at a steady slope")
+	var ponds := 0
+	var shelf := 0
+	var walls := 0
+	for r in w.gen.built_regions():
+		for p: Vector4 in w.gen._ponds_of(r):
+			ponds += 1
+			var lev := int(p.w)
+			var reach := int(p.z * 2.6) + 3
+			for z in range(int(p.y) - reach, int(p.y) + reach):
+				for x in range(int(p.x) - reach, int(p.x) + reach):
+					if w.gen_height(x, z) != lev + 1 or w.water_surface(x, z) >= 0:
+						continue
+					shelf += 1
+					for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+						var h2 := w.gen_height(x + d.x, z + d.y)
+						# A drop of two blocks or more onto dry ground (a
+						# few are cave fissures opening beside a pond).
+						if h2 >= 0 and h2 <= lev - 1 and w.water_surface(x + d.x, z + d.y) < 0:
+							walls += 1
+	t.check(ponds > 10 and shelf > 1000 and walls * 100 < shelf,
+		"the level ground beside ponds doesn't end in sheer walls (%d drops of 2 blocks or more off %d bank columns of %d ponds)" % [walls, shelf, ponds])
 
 
 ## The mesher closes the gaps: water faces where it meets a half block's open
