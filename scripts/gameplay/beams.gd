@@ -334,6 +334,11 @@ static func place(a: GameAuthority, pid: int, _addr: String, item: String, targe
 			var why := Digging.blocked_by_bodies(a, AABB(Vector3(blocks[i]) + sb.position, sb.size))
 			if why != "":
 				return a._fail(pid, why)
+	var parts_to_write := []
+	for i in blocks.size():
+		parts_to_write.append([blocks[i], states[i]])
+	if not Shapes.can_write(a.world, parts_to_write):
+		return a._fail(pid, Shapes.WRITE_REFUSAL)
 	var stacks: Array = []
 	for u in plan["uses"]:
 		stacks.append(Inventory.remove(a.inventory(pid), str(u[0]), int(u[1])))

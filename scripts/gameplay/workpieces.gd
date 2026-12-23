@@ -257,11 +257,13 @@ static func weave(a: GameAuthority, pid: int, id: int, cell: int, over: bool) ->
 	var busy := Hands.busy_reason(a, pid, ht[0], str(Twisting.words(r)["work"]))
 	if busy != "":
 		return a._fail(pid, busy)
+	# Check the remaining stock before changing a crossing, not after the
+	# final crossing is committed: materials may have been spent since starting.
+	var miss := missing(a, pid, r.get("extras", {}))
+	if miss != "":
+		return a._fail(pid, "You need %s to %s this." % [miss, "twist" if Twisting.is_twist(r) else "weave"])
 	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1], ht[2])):
 		return {"ok": false, "reason": "rate"}
-	var miss := missing(a, pid, r.get("extras", {}))
-	if miss != "" and Weaving.woven_count(e) == 0:
-		return a._fail(pid, "You need %s to %s this." % [miss, "twist" if Twisting.is_twist(r) else "weave"])
 	var res := Weaving.cross(e, cell, over)
 	var out := {"ok": true, "action": "twist" if Twisting.is_twist(r) else "weave", "mistake": res["mistake"], "progress": Weaving.progress(e)}
 	var kind := Skills.kind_of(r)

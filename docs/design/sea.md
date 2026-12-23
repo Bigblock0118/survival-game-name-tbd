@@ -6,7 +6,7 @@ When a branch changes this system, it updates this file in the same pull request
 
 - **Sea basins.** Some of the 2 km drainage basins are sea (`Basins.is_sea`, from the seed alone, static so workers call it).
   Never the start basin or the eight round it (`SEA_FREE`); one basin two out from the start is always sea (`_near_sea`, its direction from the seed); the rest by a chance shared by groups of 3 by 3 basins (`SEA_GROUP`, `SEA_CUT`), so seas are several basins wide.
-  About a sixth of the basins are sea (question 2453).
+  About a sixth of the basins are sea (kept until a playtest, Block, question 2453, 2026-12-23).
 - **Its shape.** A sea basin has no lake: `Basins.lake` gives its sheet of sea (centre at the basin's low point, 700 to 860 m radius).
   Two sea basins side by side are joined by a strait (a sheet of `SEA_LINK_R` between their centres).
   `Basins.seas_for(rect, seed)` lists the sheets near a chunk column and `Basins.sea_dist(sheets, x, z, seed)` gives the metres to the shore, below 0 out at sea: a smooth minimum over the sheets plus a wobble from the place and the seed (`SEA_WOBBLE`, up to 140 m) that makes bays and headlands.
@@ -21,7 +21,7 @@ When a branch changes this system, it updates this file in the same pull request
   Its outflow, and the sea basin's own rivers, are cut off 80 m out from the shore (`_end_at_sea`, `SEA_IN`), come down to sea level before the shore (`_shore_index`), and carry `"mouth"`: the channel widens to 2.5 times its width over its last 120 m (`MOUTH_M`, `MOUTH_WIDE`; a half width per segment in the column generator).
   Where the sea is deeper than the river's bed the column is sea, so the channel fades out under the water.
   No ford is laid where a river widens.
-  Other lakes are as before: chains that don't reach a sea end in closed lakes (Block, question 640; Kyle's wish that most drain is open question 2451).
+  Other lakes are as before: chains that don't reach a sea end in closed lakes (Block, question 640); Block and Kyle have since agreed that most lakes should drain to the sea, with a few inland lakes staying closed (question 2451), not built yet.
 - **Salt water** (`Sea`, `scripts/world/sea.gd`; `Salt`).
   `Sea.at(world, x, z)` says a column is out at sea and `Sea.shore_dist` gives the distance to the shore, both from the seed alone, so clients agree.
   Sea water can't be drunk (`Salt.refuse_drink(true)`); a container filled from it holds brine at `sea_salt_g_per_l` (35 g a litre, `data/survival.json` hydration liquids "brine"; a spring's is 80), which boils down to salt in a fired clay pot like any brine (question 2454).
@@ -38,7 +38,7 @@ When a branch changes this system, it updates this file in the same pull request
   The generated sea level is the highest tide; the surface stands up to 1 m below it at low water at full and new moon, and moves only 0.5 m about the middle at the half moons.
   The water's blocks don't change: `Sea.refresh` (with `Ice.refresh`) sets `VoxelWorld.tide_m`, the water shader lowers the sea's surface by it (the flow map's alpha marks the sea), and `Sea.surface_shift` lowers the surface that swimming, wading, wetness and breath read (`Swimming.surface_at`, `PlayerSurvival.water_depth`, `head_under`).
   So the shallow edge and the first metres of sea bed fall dry at low water.
-  Still read from the blocks, as at high water: filling containers and drinking, traps and weirs, items floating, animals, footstep sounds, the map (question 2457).
+  Still read from the blocks, as at high water: filling containers and drinking, traps and weirs, items floating, animals, footstep sounds, the map; Block chose that filling, drinking, traps and floating items follow the tide next (question 2457, not built yet).
   Off in a fixed climate (tests).
 - **Not built:** sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52.

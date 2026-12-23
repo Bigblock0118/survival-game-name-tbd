@@ -102,6 +102,11 @@ func setup(a: GameAuthority) -> void:
 	var hint := Label.new()
 	hint.text = "Things are worth the work in them, by quality and how much they need that kind now. Giving more than you take earns their goodwill, which counts in later trades.  ·  E / Esc closes"
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# A wrapping label measures its height at the width it has now, which is
+	# none before its first layout: one word a line, thousands of pixels tall,
+	# and the window opened that tall with everything off screen (Kyle,
+	# 2026-12-23: "trade window is empty"). Give it the box's width up front.
+	hint.custom_minimum_size = Vector2(box.custom_minimum_size.x, 0)
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	box.add_child(hint)
@@ -149,6 +154,15 @@ func open_on(id: int) -> void:
 	refresh()
 	if not visible:
 		return
+	_fit()
+	_fit.call_deferred()   # again once laid out, in case anything else wraps
+
+
+## Shrink to what it holds and sit in the middle of the window.
+func _fit() -> void:
+	if not visible:
+		return
+	size = Vector2.ZERO
 	size = get_combined_minimum_size()
 	position = ((get_viewport_rect().size - size) * 0.5).round()
 
