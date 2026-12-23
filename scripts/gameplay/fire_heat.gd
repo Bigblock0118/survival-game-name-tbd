@@ -52,8 +52,8 @@ static func shown_c(e: Dictionary) -> float:
 	return float(e["heat_c"]) if e.has("heat_c") else rounded(temp_c(null, e))
 
 
-## Keeps `heat_c` on the fire up to date; true when it changed (so the fire
-## is redrawn and sent). A fire that isn't lit drops it.
+## Keeps `heat_c` on the fire up to date; true when what it shows changed
+## (so the fire is redrawn and sent). A fire that isn't lit drops it.
 static func note(a: GameAuthority, e: Dictionary) -> bool:
 	if not hot(e):
 		if e.has("heat_c"):
@@ -61,10 +61,11 @@ static func note(a: GameAuthority, e: Dictionary) -> bool:
 			return true
 		return false
 	var t := rounded(temp_c(a, e))
-	if e.has("heat_c") and is_equal_approx(float(e["heat_c"]), t):
-		return false
+	# What the views showed before: heat_c, or the stage's heat for a fire
+	# that has none yet (shown_c); a first note that matches it changes nothing.
+	var same := is_equal_approx(shown_c(e), t)
 	e["heat_c"] = t
-	return true
+	return not same
 
 
 ## The colour words for a heat, as the crucible's (metal.json glow).

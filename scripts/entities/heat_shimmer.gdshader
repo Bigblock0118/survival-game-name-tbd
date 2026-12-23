@@ -40,7 +40,7 @@ void fragment() {
 		vnoise(vec2(UV.x * 5.0 + 7.3, UV.y * 7.0 + t * 2.7)) - 0.5);
 	// Screen-space offset, smaller with distance so far fires shimmer as little.
 	float near_k = clamp(3.0 / max(0.5, -VERTEX.z), 0.15, 1.0);
-	vec2 off = n * 0.014 * amount * edge * near_k;
+	vec2 off = n * 0.01 * amount * edge * near_k;
 	ALBEDO = textureLod(screen_tex, SCREEN_UV + off, 0.0).rgb;
 	ALPHA = edge * clamp(amount * 2.0, 0.0, 1.0);
 }

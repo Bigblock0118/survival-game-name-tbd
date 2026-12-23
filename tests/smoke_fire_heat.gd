@@ -47,7 +47,8 @@ static func run(t, site: Vector3i) -> void:
 	# Kept on the fire, rounded, so the view and co-op read it.
 	e["stage"] = "fuel"
 	e.erase("heat_c")
-	t.check(FireHeat.note(a, e) and is_equal_approx(float(e.get("heat_c", -1.0)), float(sc["wood_c"])), "the host keeps the heat on the fire (heat_c)")
+	t.check(not FireHeat.note(a, e) and is_equal_approx(float(e.get("heat_c", -1.0)), float(sc["wood_c"])),
+		"the host keeps the heat on the fire (heat_c); the first note of a heat the fire already showed redraws nothing")
 	t.check(not FireHeat.note(a, e), "and it changes (and the fire is redrawn) only when the heat does")
 	e["coal"] = 0.5
 	t.check(FireHeat.note(a, e) and is_equal_approx(fmod(float(e["heat_c"]), float(hc["round_c"])), 0.0),
@@ -82,6 +83,8 @@ static func run(t, site: Vector3i) -> void:
 	box = "\n".join(Fires.describe(e))
 	t.check(box.contains("A crucible sits in it, about 1090 °C, glowing yellow-white."), "a crucible in it gives its own heat as a number:\n%s" % box)
 	e.erase("crucible")
+	t.check(GuideBook.auto("fire_temps").contains(Units.temp(float(sc["wood_c"]), 0)) and GuideBook.plain("entry:fire_keeping").contains("How hot it is"),
+		"the field guide's fire page gives the heats from the data")
 	Units.set_imperial(was, false)
 
 	# The look: flame colour, light colour and shimmer by heat.
