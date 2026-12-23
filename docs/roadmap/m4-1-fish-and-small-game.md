@@ -282,6 +282,11 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
       A **felled bee tree** carries its broken hollow onto the log with its combs less one smashed: E takes them, angry bees sting for 3 game hours unless smoked, and the colony is lost.
       **Honey:** right-click a comb onto a set-down container that doesn't leak: it is crushed in, the wax comes back, and after 6 game hours it has drained into liquid honey (0.15 l a comb, sipped for the comb's energy).
       New voxel models and icons for the honeycomb (capped hexagon cells, honey at the broken edge) and the brood comb (`tools/items/bee_raider_art.py`), pending Block's look (question 1336).
+    - **Bee nests foretell the winter's snow (asked for by Kyle, 2026-12-23; planned, not built):** wild colonies move to a new spot each year, and the spot they pick tells how much snow the coming winter will bring: nests set higher up the trunk mean a snowy winter, nests set low mean a light one.
+      Kyle gave this as his answer to question 1040; Block's answer to it (nests stay within reach from the ground) stands alongside it, so the height range is question 3011.
+      In real life this is weather lore (the same is told of hornets' and wasps' nests) rather than a proven effect; in the game it is a deliberate rule so a careful player can read the coming winter from the bees.
+      The game can know the winter ahead because the weather is noise from the world seed (`Weather.at`), so the coming winter's snowfall at the nest's latitude can be summed ahead at a coarse step when the bees pick their spot.
+      Open: questions 3010 to 3014 (`docs/questions/q3010-bee-snow-forecast.md`).
 - **Birch sap and syrup (asked for by Block, 2026-12-17: "sap and birch syrup"; first draft built, `SapTaps`, `SapViews`).** Birch sap tapping is a recorded northern European practice (the Sami, Finns and Balts drank it every spring), and birch bark containers and spouts need nothing past Stone Age tools.
   **Built:** a **sap spout** is carved from a stick (cut, split, hollow a channel, taper the end).
   Right-click it onto a standing birch with an awl, sharp flake or knife carried: it bores the bark and drives the spout in (the tree keeps `tap`, saved with it).
