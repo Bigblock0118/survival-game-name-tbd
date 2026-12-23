@@ -74,6 +74,8 @@
 			"traits": {"hardness": 30, "toughness": 30, "fracture": 30, "workability": 45, "density": 3200}},
 		"copper": {"name": "Copper", "category": "metal",
 			"traits": {"hardness": 30, "toughness": 85, "workability": 85, "edge_retention": 45, "density": 8900}},
+		"tin": {"name": "Tin", "category": "metal", "_about": "Smelted from tin stone in the shaft furnace and kept for bronze (Block, question 2516 (a)): too soft for an edge on its own.",
+			"traits": {"hardness": 10, "toughness": 50, "workability": 90, "edge_retention": 5, "density": 7300}},
 
 		"nettle": {"name": "Nettle fibre", "category": "fibre",
 			"traits": {"tensile": 72, "flexibility": 85, "decay_resistance": 40, "workability": 60}},

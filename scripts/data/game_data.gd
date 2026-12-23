@@ -299,6 +299,15 @@ static func _validate_metal(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("metal.json sluice feed %s: not an item" % f)
 	if not items.has(str(mt.get("crushed", {}).get("item", ""))):
 		errors.append("metal.json crushed item: not an item")
+	var tin: Dictionary = mt.get("shaft_furnace", {}).get("tin", {})
+	for f in tin.get("charge", {}):
+		if not items.has(f) or float(tin["charge"][f]) <= 0.0:
+			errors.append("metal.json shaft_furnace tin charge %s: not an item, or no tin" % f)
+	if not tin.is_empty() and not items.has(str(tin.get("cake", ""))):
+		errors.append("metal.json shaft_furnace tin cake: not an item")
+	for f in mt.get("smelting", {}).get("refuse", {}):
+		if not items.has(f):
+			errors.append("metal.json smelting refuse %s: not an item" % f)
 	for rock in mt.get("cave_in", {}).get("span_m", {}):
 		if BlockRegistry.id(str(rock)) < 0:
 			errors.append("metal.json cave_in span_m %s: not a block" % rock)
