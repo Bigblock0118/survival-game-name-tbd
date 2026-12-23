@@ -729,25 +729,28 @@ static func _char_step(ck: Dictionary, dt: float) -> Array[String]:
 
 # --- heat ----------------------------------------------------------------------
 
-## Degrees C this fire adds to the air at `pos`.
+## Degrees C this fire adds to the air at `pos`. A hot clay oven's walls
+## count too (Block, question 2256): whichever is warmer, the flames'
+## warmth or the walls' while they cool, is what the air feels.
 static func warmth_at(e: Dictionary, pos: Vector3) -> float:
+	var oven_w := Oven.warmth_at(e, pos)
 	var c := cfg()
 	var sh: Dictionary = c["stage_heat"]
 	if not sh.has(e["stage"]):
-		return 0.0
+		return oven_w
 	var p: Vector3 = e["pos"]
 	var d := Vector2(pos.x - p.x, pos.z - p.z).length()
 	if absf(pos.y - p.y) > 3.0:
-		return 0.0
+		return oven_w
 	var full := float(c["full_radius_m"])
 	var r := float(c["radius_m"])
 	if d >= r:
-		return 0.0
+		return oven_w
 	var fall := 1.0 if d <= full else 1.0 - (d - full) / (r - full)
 	var hv := float(e["heat_v"]) if e["stage"] != "tinder" else float(c["ref_heat_value"])
 	var hm := clampf(hv / float(c["ref_heat_value"]), float(c["heat_min"]), float(c["heat_max"]))
 	var stage_k := float(c["bank"]["heat"]) if banked(e) else float(sh[e["stage"]])
-	return float(c["peak_c"]) * stage_k * hm * fall
+	return maxf(float(c["peak_c"]) * stage_k * hm * fall, oven_w)
 
 
 ## Light radius in metres: by stage, lower while the wood is nearly gone

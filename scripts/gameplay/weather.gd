@@ -346,8 +346,13 @@ static func wind_chill_for(a: GameAuthority, pid: int) -> float:
 
 ## Rain on a burning fire in the open: it soaks and goes out (Block). Called
 ## for each fire from Fires.step_all. Returns a message when it goes out.
+## The dome of a complete clay oven keeps the rain off its fire inside, so
+## an oven can be fired in the rain (Block, question 2253).
 static func rain_on_fire(a: GameAuthority, e: Dictionary, dt: float) -> String:
 	if a.clock == null or Climate.is_fixed():
+		return ""
+	if Oven.complete(e):
+		e.erase("rain_h")
 		return ""
 	var stage := str(e.get("stage", ""))
 	if not stage in ["tinder", "kindling", "fuel", "embers"]:
