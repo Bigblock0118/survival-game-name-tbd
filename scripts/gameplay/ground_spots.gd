@@ -12,7 +12,7 @@ extends RefCounted
 ## block. Long or wide things take 2 spots in a line, or the whole block top,
 ## lying along the way you face (`footprint`, from data/ground_spots.json,
 ## which tools/ground/write_ground_spots.gd measures from the ground models).
-## E on a pile takes as much of it as fits (GameAuthority._pickup).
+## E on a pile takes one; Hold E takes as much of it as fits (GameAuthority._pickup).
 ##
 ## A pile is an ordinary item entity (so pickup, settling, spoilage and
 ## curing work as before) with two more keys: "spot" (true) and "yaw" (the
@@ -304,16 +304,13 @@ static func _put(a: GameAuthority, pid: int, addr: String, count: int, at: Vecto
 	for c in _tries(at):
 		if left <= 0:
 			break
-		var cells := cells_for(c, fp, yaw)
-		var y := _level_y(a, cells, from_y)
-		if is_nan(y):
+		var fit := _fit(a, c, fp, yaw, from_y, st, cap_n)
+		if fit.is_empty():
 			continue
-		var on := occupant(a, c, y)
+		var on := int(fit["on"])
 		if on >= 0:
 			var pe := a.entities.get_entity(on)
-			var room := cap_n - int(pe.get("count", 1))
-			if room <= 0 or not Inventory.same_kind(GameAuthority.entity_stack(pe), st) or not Spoilage.close(GameAuthority.entity_stack(pe), st):
-				continue
+			var room := int(fit["room"])
 			var n := mini(room, left)
 			var piece := Inventory.remove(a.inventory(pid), addr, n)
 			Inventory.merge_stack(pe, piece, n)
@@ -323,17 +320,10 @@ static func _put(a: GameAuthority, pid: int, addr: String, count: int, at: Vecto
 			if first < 0:
 				first = on
 			continue
-		var free := true
-		for oc in cells:
-			if oc != c and occupant(a, oc, y) >= 0:
-				free = false
-				break
-		if not free:
-			continue
 		var k := mini(cap_n, left)
 		var piece := Inventory.remove(a.inventory(pid), addr, k)
-		var mid := _centre(cells)
-		var id := a._spawn_item(piece, Vector3(mid.x, y, mid.y))
+		var mid := _centre(fit["cells"])
+		var id := a._spawn_item(piece, Vector3(mid.x, float(fit["y"]), mid.y))
 		var ne := a.entities.get_entity(id)
 		ne["spot"] = true
 		ne["yaw"] = yaw
@@ -343,3 +333,34 @@ static func _put(a: GameAuthority, pid: int, addr: String, count: int, at: Vecto
 		if first < 0:
 			first = id
 	return [placed, left, first]
+
+
+## Read-only check shared by Q's target hint and the actual drop.
+static func refusal(a: GameAuthority, pid: int, st: Dictionary, at: Vector3) -> String:
+	if (a.players[pid]["pos"] as Vector3).distance_to(at) > BodyBuild.reach_m(a, pid) + 0.5:
+		return "Too far away."
+	var item := str(st["item"])
+	var yaw := facing_yaw(a.players[pid]["pos"], at)
+	for c in _tries(at):
+		if not _fit(a, c, footprint(item), yaw, at.y + 0.3, st, cap(item)).is_empty():
+			return ""
+	return "No room to set it down there."
+
+
+static func _fit(a: GameAuthority, c: Vector2i, fp: Vector2i, yaw: float, from_y: float, st: Dictionary, cap_n: int) -> Dictionary:
+	var cells := cells_for(c, fp, yaw)
+	var y := _level_y(a, cells, from_y)
+	if is_nan(y):
+		return {}
+	var on := occupant(a, c, y)
+	if on >= 0:
+		var pe := a.entities.get_entity(on)
+		var room := cap_n - int(pe.get("count", 1))
+		var stack := GameAuthority.entity_stack(pe)
+		if room <= 0 or not Inventory.same_kind(stack, st) or not Spoilage.close(stack, st):
+			return {}
+		return {"on": on, "room": room}
+	for oc in cells:
+		if oc != c and occupant(a, oc, y) >= 0:
+			return {}
+	return {"on": -1, "cells": cells, "y": y}

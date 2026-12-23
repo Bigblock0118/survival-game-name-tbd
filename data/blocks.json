@@ -251,6 +251,13 @@
 		{"name": "brick_wall", "label": "Brick wall (lime mortar)", "solid": true, "harvest": "stone", "breaks_to": "loose_bricks", "toughness": 3.0, "insulation": 0.55, "color": [0.8, 0.66, 0.5]},
 		{"name": "loose_bricks", "label": "Loose bricks", "solid": true, "harvest": "loose", "toughness": 1.0, "yields": "fireclay_brick", "falls": true, "repose": 1, "insulation": 0.35, "color": [0.78, 0.64, 0.5]},
 		{"name": "limewashed_brick_wall", "label": "Limewashed brick wall", "solid": true, "harvest": "stone", "breaks_to": "loose_bricks", "toughness": 3.0, "insulation": 0.55, "color": [0.93, 0.92, 0.88]},
+		{"name": "limewashed_cob", "label": "Limewashed cob", "solid": true, "harvest": "soil", "breaks_to": "loose_clay", "toughness": 1.8, "insulation": 0.6, "color": [0.94, 0.94, 0.91]},
+		{"name": "limewashed_dry_stone_granite", "label": "Limewashed dry stone (granite)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "granite_rubble", "insulation": 0.65, "color": [0.94, 0.94, 0.91]},
+		{"name": "limewashed_dry_stone_limestone", "label": "Limewashed dry stone (limestone)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "limestone_rubble", "insulation": 0.65, "color": [0.94, 0.94, 0.91]},
+		{"name": "limewashed_dry_stone_sandstone", "label": "Limewashed dry stone (sandstone)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "sandstone_rubble", "insulation": 0.65, "color": [0.94, 0.94, 0.91]},
+		{"name": "limewashed_dry_stone_shale", "label": "Limewashed dry stone (shale)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "shale_rubble", "insulation": 0.65, "color": [0.94, 0.94, 0.91]},
+		{"name": "limewashed_dry_stone_basalt", "label": "Limewashed dry stone (basalt)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "basalt_rubble", "insulation": 0.65, "color": [0.94, 0.94, 0.91]},
+		{"name": "limewashed_dry_stone_obsidian", "label": "Limewashed dry stone (obsidian)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "obsidian_rubble", "insulation": 0.6, "color": [0.94, 0.94, 0.91]},
 		{"name": "wattle_daub_block", "label": "Wattle-and-daub block", "shape": "full_block", "drops": "wattle_daub_block", "carries": true, "seals": true, "covers": true, "insulation": 0.65, "color": [0.6, 0.51, 0.41]},
 		{"name": "log_block", "label": "Log block", "shape": "full_block", "drops": "log_block", "carries": true, "seals": true, "covers": true, "insulation": 0.55, "color": [0.42, 0.33, 0.24]},
 		{"name": "mud_brick_block", "label": "Mud-brick block", "shape": "full_block", "drops": "mud_brick_block", "carries": true, "seals": true, "covers": true, "insulation": 0.6, "color": [0.55, 0.43, 0.31]}

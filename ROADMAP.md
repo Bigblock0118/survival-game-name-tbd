@@ -184,6 +184,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [More biomes: brainstorm, granite moor with tin designed first (asked for by Block, 2026-12-23; question 2500)](docs/roadmap/biomes.md)
 - [Kyle's work in flight: sea, biomes, water, co-op fixes, with their pull requests (asked for by Kyle, 2026-12-23)](docs/roadmap/kyle-work-in-flight.md)
 - [Feature expansion direction and proposed priorities (Block, 2026-12-22)](docs/roadmap/feature-expansion.md)
+- [Pre-launch promotion, trailers, devlogs and Steam release research (asked for by Block, 2026-12-23)](docs/roadmap/prelaunch-promotion.md)
 - [Stone Age slice features not yet placed in a milestone](docs/roadmap/unplaced-stone-age-features.md)
 - [Deferred features (wanted, no milestone yet)](docs/roadmap/deferred-features.md)
 
