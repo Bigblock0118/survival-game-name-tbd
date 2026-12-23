@@ -20,12 +20,12 @@ Repository baseline (main, 2026-12-22; not a new playtest):
 - Tool and clothes pole racks already exist as category-filtered Storage, along with a drying rack for bark and food.
   Do not add competing rack types for the same purpose.
 
-Work to do, starting with storage (implementation to be scoped separately):
+Storage follow-up and playtest (the first improvements merged in PR 510):
 1. Reproduce Block's basket experience in a fresh co-op camp as host and guest; establish whether the obstacle is crafting, equipping, setting down, accessing contents or discoverability.
    Make a practical placed container available during early progression, with clear placement and access feedback, without making players rely on dropping everything on the ground.
 2. Make organized bulk material storage practical alongside containers.
    Review existing piles and woodpiles first, measuring clicks, capacity, footprint, visual clutter and how easily a player can retrieve needed materials.
-   Woodpile one-piece deposits are a concrete bottleneck to address; keep the established pickup and wood-seasoning rules.
+   Shift+right-click bulk deposits addressed the one-piece woodpile bottleneck in PR 510; keep the established pickup and wood-seasoning rules.
 3. Check which early materials still lack convenient bulk storage after the above (stones, sticks, poles, clay and similar resources are candidates), then decide whether existing piles suffice or dedicated stockpiles/racks are warranted.
    Keep small varied items in containers and tools on the existing tool rack; preserve the current category filters and food risks.
 4. Playtest a new camp with two players: collect materials, unload, locate and retrieve crafting stock, refill the fire, then save/reload and rejoin.
@@ -35,7 +35,7 @@ Work to do, starting with storage (implementation to be scoped separately):
 Claude Code's repository handover (PR 499, `docs/handover/storage-for-codex.md`) identifies the back-slot/hotbar transfer, Q drop, tall-grass refusal with a misleading hint, and incomplete help text as concrete causes to investigate.
 **Decided by Block (2026-12-22, [questions 2310 to 2317](../questions/q2310-m6-storage.md)):** promote the existing 6-slot bark box; add Set it down to the back slot; keep Q for item drops with placement feedback; fix target hints, first-equip tip and help/guide.
 Improve existing piles and woodpiles before adding stockpiles; keep four stacks per pile and 36 kg per woodpile; use Shift+right-click for bulk woodpile deposits.
-Codex started this pass (PRs 497 and 502); Block asked Claude Code to take over what Codex left unfinished (2026-12-22), so both are carried on in one branch with the woodpile step added.
+Codex started this pass (PRs 497 and 502); Block asked Claude Code to take over what Codex left unfinished (2026-12-22), and the combined pass with bulk woodpile deposits merged in PR 510.
 Block also asked to make the differences between Q drops, right-click placement and crafting less confusing; audit current interactions and improve explanations before proposing broader control remapping.
 See [M6 playtest](m6-stone-age-playtest.md) and [early-game easing](m6-early-game-easing.md) for the related survival work.
 
@@ -75,6 +75,8 @@ Design: [proposal](https://claude.ai/artifact/YTaR1eESKiYwuouYjUdsjq).
   A "Set it down" button at the back slot, truthful refusal hints (including tall grass), a first-wear tip and Q-drop feedback make existing storage discoverable.
   Shift with right-click stacks as much of the held wood on a woodpile as fits under its 36 kg, and the rest stays in the hand (question 2316, `Woodpiles.add`).
   No recipe, capacity, load or key binding changes: four stacks per pile, four spots per block and 36 kg per woodpile stay; check pile usability in co-op before changing them.
+  Repository review follow-up (Block asked Codex to begin fixing bugs, 2026-12-22): preserve exact mixed-bundle tallies on partial woodpile withdrawal, reject stale co-op list selections instead of taking a different kind, and prevent nearby ground placement from adding wood to a charcoal clamp.
+  First draft on branch `codex/m6-storage-regressions`; regression tests and review are the next step.
   Next: Block's co-op playtest (host and guest, save and rejoin with full stores).
 - **Stone Age woodworking for storage, built (first draft; brought forward from M5 because Block asked for the containers and the systems to craft them, 2026-12-16):** wooden wedges (4 carved from raw timber) and a wooden mallet (carved from raw timber; a new "drive" crafting tool with its own Splitting skill).
   Split planks: lay raw timber down, tap a wedge into the end grain and drive it down with the mallet (the wedge is used up), then hew the faces: 2 planks, which keep the timber's species and condition and season in a woodpile.

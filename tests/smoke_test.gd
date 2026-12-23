@@ -4748,7 +4748,7 @@ func _test_m4_firewood(site: Vector3i) -> void:
 	for i in (pile["stacks"] as Array).size():
 		if pile["stacks"][i]["item"] == "firewood":
 			fi = i
-	r = authority.request_woodpile_take(1, pid_, fi, "firewood", 1)
+	r = authority.request_woodpile_take(1, pid_, fi, Woodpiles.selection_key(pile["stacks"][fi]), 1)
 	var took = Inventory.get_slot(authority.inventory(1), _addr_of("firewood"))
 	check(r.get("action", "") == "take" and took != null and took["state"]["parts"][0]["condition"] == "seasoned", "the list takes the chosen wood (seasoned firewood)")
 	Gathering.cure_all(authority, 48.0)
@@ -9033,6 +9033,7 @@ func _test_coop(site: Vector3i) -> void:
 	check(not dropped.is_empty() and not cents.get_entity(int(dropped[0]["id"])).is_empty(),
 		"co-op: an item the client drops appears on host and client under one id")
 	load("res://tests/smoke_piece_stacks.gd").coop(self, cauth, nets, apis, pid, site, got["results"])   # a placed panel gives back one (2026-12-22)
+	load("res://tests/smoke_woodpile_bulk.gd").coop(self, cauth, nets, apis, pid, got["results"])
 	# Host-side changes: a new entity, then removing it.
 	var hid := authority._spawn_item(Quality.make_stack("hammerstone"), stand + Vector3(-1, 0, 0))
 	_coop_settle(nets, apis)

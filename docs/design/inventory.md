@@ -47,6 +47,10 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     Pieces leave in a fixed order (the front kind, then the most common), and laying a stick down to carve brings the best one for carving to the front (`Bundles.best_for_crafting`).
     A fire or a woodpile first brings the worst one for carving to the front (`Bundles.worst_to_front`, the lowest `craft_values`; decided by Kyle, question 822), so the good wood is kept for crafting.
     A bundle seasoning in a woodpile turns every piece in it seasoned.
+    Woodpile withdrawals use the inventory's exact bundle split and subtract only the accepted prefix, preserving the tree and condition tally even with room in several partially filled slots.
+    A woodpile list withdrawal sends the selected row's key to the authority; a changed row is refused, never replaced with another stack of the same item.
+    Ordinary seasoning progress does not invalidate a row until the wood changes condition.
+    Both direct stacking and nearby bare-ground stacking refuse a covered or lit charcoal clamp.
   - Container size is the main carrying limit.
     Weight only slows you down.
     The HUD's load bar shows the exact weight against the heaviest load (`HUD.load_text`; Block, Q2).
