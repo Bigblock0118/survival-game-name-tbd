@@ -82,7 +82,9 @@ func _process(delta: float) -> void:
 		var tilt := _step_motion(s, delta, n.position, asleep)
 		_step_says(s, delta)
 		model.rotation.x = -PI * 0.5 if asleep else tilt
-		model.position.y = 0.15 if asleep else (0.55 if tilt > 0.0 else 0.0)
+		var swim: Dictionary = PlayerRig.cfg().get("swim", {})
+		var swim_tilt := deg_to_rad(maxf(1.0, float(swim.get("tilt", 70.0))))
+		model.position.y = 0.15 if asleep else 0.55 * clampf(tilt / swim_tilt, 0.0, 1.0)
 	FrameTimes.add(CoopBench.FT_BODIES, t0)
 
 
