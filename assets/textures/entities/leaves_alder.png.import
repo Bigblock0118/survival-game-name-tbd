@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ccyvom1dgve1"
+path="res://.godot/imported/leaves_alder.png-8ed99ab0d8b00329ece34f4821fda218.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/leaves_alder.png"
+dest_files=["res://.godot/imported/leaves_alder.png-8ed99ab0d8b00329ece34f4821fda218.image"]
+
+[params]
+
