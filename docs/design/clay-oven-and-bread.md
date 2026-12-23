@@ -3,7 +3,7 @@
 Decided by Block (question 2213, 2026-12-22, from the Vintage Story comparison): a domed clay oven, heated by burning wood inside it, then baking on its hot floor, and sourdough bread that keeps longer than flatbread; the oven and bread first.
 Butter, vegetables soured in brine and sausages wait until later.
 Block answered questions 2250 to 2252 on 2026-12-23 (cob on a fire pit; dough rises on its own, with no starter; every flour makes bread) and put pies off until after a bread playtest (question 2258).
-He also answered questions 2253 (the dome keeps rain off its fire), 2254 (bread at full heat bakes as built), 2255 (roasts and flatbread too) and 2256 (hot walls warm the air while they cool) on 2026-12-23; the first, third and fourth are built on branch `grok/oven-followups`, and question 2257 keeps the first-draft numbers until a playtest (`docs/questions/q2250-clay-oven-bread.md`).
+He also answered questions 2253 (the dome keeps rain off its fire), 2254 (bread at full heat bakes as built), 2255 (roasts and flatbread too) and 2256 (hot walls warm the air while they cool) on 2026-12-23; the first, third and fourth are first draft on main (pull request 653), and question 2257 keeps the first-draft numbers until a playtest (`docs/questions/q2250-clay-oven-bread.md`).
 Built from public knowledge of Neolithic and later clay bread ovens and sourdough only.
 
 ## The oven (`Oven`, `OvenModels`)

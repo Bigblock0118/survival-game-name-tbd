@@ -1,6 +1,6 @@
 # Clay oven follow-ups: rain dome, roasts and flatbread, wall warmth (2026-12-23)
 
-Branch `grok/oven-followups`, built from Block's answers to questions 2253, 2255 and 2256 (`docs/questions/q2250-clay-oven-bread.md`).
+Pull request 653 (started by Grok Build, reviewed and finished by Claude Code), built from Block's answers to questions 2253, 2255 and 2256 (`docs/questions/q2250-clay-oven-bread.md`).
 
 - **Rain (question 2253):** a complete clay oven's dome keeps rain off the fire inside, so the oven can be fired in the rain; a partial oven (rim or walls only) still takes the rain as an open fire does.
 - **Roasts and flatbread (question 2255):** raw meat and fish (`roast_items` in `data/fire.json`) roast on the oven's floor in `roast_hours`, and flour or meal (a `cooks_into` ending in flatbread; bowl still needed, as on a fire) makes flatbread there in `flatbread_hours`.
