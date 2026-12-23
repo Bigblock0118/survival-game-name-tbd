@@ -488,7 +488,7 @@ static func tool_roles() -> Dictionary:
 	return cache["roles"]
 
 
-## The crosshair box's one line for a material (Block, question 3031): what
+## The crosshair box's one line for a material (Block, question 3131): what
 ## it is the best of its kind for, or where it ranks for its best use.
 ## by_role: {role: [[tool, part], ...]} the material could go into.
 static func short_line(mid: String, by_role: Dictionary) -> String:

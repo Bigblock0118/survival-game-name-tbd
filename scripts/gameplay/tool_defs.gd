@@ -51,7 +51,7 @@ static func form_of(item_id: String) -> String:
 ## Durability multiplier from the material of the form's edge part:
 ## edge_retention / edge_ref (chert = 1.0). 1.0 without an edge part. A
 ## role with "wear" weighs those traits instead, against its "wear_ref"
-## (a chopping edge counts toughness too; Block, question 3030).
+## (a chopping edge counts toughness too; Block, question 3130).
 static func edge_mult(st: Dictionary) -> float:
 	var mat := edge_material(st)
 	if mat == "":
@@ -79,7 +79,7 @@ static func is_edge_role(role: String) -> bool:
 
 ## The material of the form's edge part ("" without one): the stone of a
 ## flake or knife, the bone of an awl. A tool saved before its head's role
-## changed (axes were cutting edges until question 3030) still finds its edge.
+## changed (axes were cutting edges until question 3130) still finds its edge.
 static func edge_material(st: Dictionary) -> String:
 	var fm := GameData.form(form_of(st.get("item", "")))
 	var role := str(fm.get("edge_role", ""))

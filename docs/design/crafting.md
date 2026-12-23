@@ -65,7 +65,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - Spinning thread and weaving cloth on a loom: see [spinning and weaving](spinning-and-weaving.md).
   - Tool forms (M4.1 batch 4, Block's framework): each tool or head names a `form` in `data/tool_forms.json`.
     The form's actions are shared and the item's own `tool` block overrides them (`ToolDefs.tool_data`), and the edge material's `edge_retention` scales durability (`ToolDefs.edge_mult`).
-    Axe, adze and hand axe heads are `chopping_edge` parts, which score and wear by toughness too (Block, question 3030; `docs/design/material-advice.md`).
+    Axe, adze and hand axe heads are `chopping_edge` parts, which score and wear by toughness too (Block, question 3130; `docs/design/material-advice.md`).
     A head such as the spear point is one item whatever its material.
     Hafting glue steps try birch tar first, then ochre pitch, then spruce pitch.
     A stage can name a tool `form` as well as its action (the plank's optional adze dressing), and a recipe's `tool_bonus` ({form, action, name, mult}) adds a named quality bonus when every stage with that action used that form (posts and beams hewn with the adze; Block, question 187).

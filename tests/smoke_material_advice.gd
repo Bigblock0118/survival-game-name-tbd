@@ -29,7 +29,7 @@ static func run(t) -> void:
 	var want: Array = (GameData.item("chert_nodule")["by_material"] as Dictionary).keys()
 	want.sort()
 	t.check(stones == want, "a stone axe head ranks exactly the knapping stones (got %s)" % [stones])
-	# Chopping heads count toughness (Block, question 3030): quartzite and
+	# Chopping heads count toughness (Block, question 3130): quartzite and
 	# basalt beat flint and chert for an axe, flint stays best for a blade.
 	t.check(str(head[0]["mat"]) == "quartzite" and str(head[1]["mat"]) == "basalt", "quartzite then basalt rank best for a stone axe head (got %s)" % [_mats(head)])
 	t.check(MaterialAdvice.rank_of(head, "flint") > 2 and MaterialAdvice.rank_of(head, "obsidian") == head.size(), "flint ranks below them for an axe, obsidian last")
@@ -93,7 +93,7 @@ static func run(t) -> void:
 	var line := MaterialAdvice.pick_line("hand_axe", Quality.make_stack("chert_nodule", 1, [{"material": "flint", "condition": "sound"}]))
 	t.check(line.begins_with("This flint:") and line.contains("quartzite is best"), "the knapping list says a flint hand axe isn't the best (got %s)" % line)
 	t.check(MaterialAdvice.pick_line("hand_axe", Quality.make_stack("chert_nodule", 1, [{"material": "quartzite", "condition": "sound"}])).contains("the best of"), "the knapping list says quartzite is the best stone for a hand axe")
-	# The crosshair box's one line (Block, question 3031).
+	# The crosshair box's one line (Block, question 3131).
 	t.check(MaterialAdvice.tree_line("yew").begins_with("Yew: the best wood for"), "looking at a yew says it is the best wood (got %s)" % MaterialAdvice.tree_line("yew"))
 	t.check(MaterialAdvice.tree_line("birch").contains("yew is best"), "looking at a birch names the better wood (got %s)" % MaterialAdvice.tree_line("birch"))
 	var q_line := MaterialAdvice.stock_line(Quality.make_stack("chert_nodule", 1, [{"material": "quartzite", "condition": "sound"}]))

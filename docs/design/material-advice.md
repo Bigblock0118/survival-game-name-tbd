@@ -20,7 +20,7 @@ On a tool's edge part (its form's `edge_role`) each material also carries its ed
 - **Field guide item pages:** "Best materials" lists every part of the item with a real choice (two or more materials that differ), for multi-part tools too (head, haft, binding), then the edge life, and for a one-part item below the refined stage the ceiling note: anything scoring the stage ceiling or more makes it equally good.
 - **"Choosing materials" page** (Crafting chapter, `{auto:materials}`, `MaterialAdvice.guide_table`): every role a tool or ammunition part has, its materials best first, a few tools that use it, and edge life.
 - **Inventory details:** a tool or ammunition says how each of its parts' materials ranks ("Haft: birch, 6th of 8 woods (yew is best: 84 against 62)"); stock that feeds tools (a knapping stone, a stick, a fibre, cordage, bone) says where its material ranks for each kind of tool part it can become, with its edge life, and its score now when its condition is worse (green wood, fresh fibre).
-- **Crosshair box** (Block, question 3031): looking at a tree (`TreeHints`) or at stock on the ground (`ItemHints`; a knapping stone, a hammerstone, a stick, a fibre, not a finished tool) adds one line: what its material is the best of its kind for (up to `SHORT_USES` uses, the ones most tools share first, named by `ROLE_USES`), or where it ranks for its best use ("Birch: 4th of 8 woods for digging sticks (yew is best)").
+- **Crosshair box** (Block, question 3131): looking at a tree (`TreeHints`) or at stock on the ground (`ItemHints`; a knapping stone, a hammerstone, a stick, a fibre, not a finished tool) adds one line: what its material is the best of its kind for (up to `SHORT_USES` uses, the ones most tools share first, named by `ROLE_USES`), or where it ranks for its best use ("Birch: 4th of 8 woods for digging sticks (yew is best)").
   Stock ranks only among materials of its own category (a knapping stone among stones).
 - **Knapping and carving list:** the row detail for the picked piece says how good the stone or wood in front of you is for it ("This basalt: 60 for it, 6th of 6 stones (flint is best: 93)").
 
@@ -28,7 +28,7 @@ Rankings are cached in `Engine` metadata (`material_advice_cache`); the game dat
 
 ## Blades and chopping heads
 
-Axe, adze and hand axe heads have their own role, `chopping_edge` (toughness 0.45, hardness 0.3, fracture 0.25; copper by hardness and toughness as for blades), so tough quartzite (72) and basalt (70) beat flint (67) and chert (65) there, while `cutting_edge` keeps flint (93) and chert (89) best for knives, flakes, scrapers, points and sickles (Block, question 3030).
+Axe, adze and hand axe heads have their own role, `chopping_edge` (toughness 0.45, hardness 0.3, fracture 0.25; copper by hardness and toughness as for blades), so tough quartzite (72) and basalt (70) beat flint (67) and chert (65) there, while `cutting_edge` keeps flint (93) and chert (89) best for knives, flakes, scrapers, points and sickles (Block, question 3130).
 A role's optional `wear` weighs the traits its edge wears by, against `wear_ref` (`ToolDefs.edge_mult`): a chopping head wears by edge retention and toughness evenly, measured so chert stays 100% (quartzite 126%, basalt 124%, flint 102%, obsidian 38%, copper 124%).
 `ToolDefs.is_edge_role` says whether a role is either kind of edge (metal-edge recipes, stone looks), and `ToolDefs.edge_material` finds the head of an axe saved while its head was still a `cutting_edge` part.
 Stacks made before keep the quality they were made with.
