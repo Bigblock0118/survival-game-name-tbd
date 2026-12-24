@@ -9,4 +9,5 @@ No save or network protocol change.
 Godot 4.8 focused smoke (smoke_fall_damage): 81 passed, 0 failed.
 An isolated Godot check also tested snow depth and overhead cover: 31 passed, 0 failed.
 JSON keys and question-number checks passed.
-Next: full CI and a real playtest to tune the strength.
+First draft on main (pull request 635), reviewed by Claude Code (question 3520) and merged with pull requests 655, 646 and 639 in one branch on Block's word (2026-12-24); full CI passed, and with main merged in `smoke_fall_damage`, `smoke_winter` and `smoke_animal_falls` pass.
+Next: a real playtest to tune the strength.

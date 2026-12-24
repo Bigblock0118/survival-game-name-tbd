@@ -9,4 +9,5 @@ No new item metadata, art, save version or protocol is needed.
 Godot 4.8 quality and material-advice focused smoke: 101 passed, 0 failed.
 An isolated check across all material-bearing tools: 61 passed, 0 failed.
 JSON and question-number checks passed; the real-scene boot test checks the hovered tool's actual line.
-Next: Claude review, full CI and playtest readability.
+First draft on main (pull request 639), reviewed by Claude Code (question 3520) and merged with pull requests 655, 646 and 635 in one branch on Block's word (2026-12-24); full CI passed.
+Next: check its readability in the playtest.

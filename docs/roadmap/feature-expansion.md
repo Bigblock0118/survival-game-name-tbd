@@ -33,7 +33,7 @@ Build on the existing material-condition-quality and processing frameworks.
 - Give processing chains useful secondary outputs where they naturally exist: bones, fat, sinew and hides from butchering; bark, chips and sawdust from woodworking; chaff and bran from grain processing; slag and tailings from ore processing.
 - Reuse byproducts in existing or planned systems (compost, fuel, binding, tools, construction and further processing) rather than creating inventory clutter with no purpose.
 - Consider an inspectable production history for important crafted goods, showing source materials and major processing stages. Keep this optional detail out of the normal inventory view unless useful.
-  **Decided by Block (2026-12-22, question 2217 (b)):** a short "made from" line on tools only, not a full history on every item; first draft on branch `codex/tool-material-descriptions` (actual saved part materials, not unrecorded ore origin; `docs/roadmap/tool-heads-materials-hafting.md`).
+  **Decided by Block (2026-12-22, question 2217 (b)):** a short "made from" line on tools only, not a full history on every item; first draft on main (pull request 639; actual saved part materials, not unrecorded ore origin; `docs/roadmap/tool-heads-materials-hafting.md`).
 - Preserve the current quality inheritance rules; provenance must explain quality, not replace or complicate it.
 
 ### Agriculture depth

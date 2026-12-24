@@ -1,6 +1,6 @@
 # Save menu backup recovery (2026-12-23, Block)
 
-**Status:** First draft on branch `codex/save-menu-backup-recovery` (pull request 646), awaiting Claude Code review and CI.
+**Status:** First draft on main (pull request 646), reviewed by Claude Code (question 3520) and merged with pull requests 655, 639 and 635 in one branch on Block's word (2026-12-24).
 
 ## Why
 
@@ -26,4 +26,5 @@ If the game stops between the two renames, `SaveSystem.load_game` can read the b
 - Targeted Godot smoke test (`test_save_load,smoke_start_menu,smoke_review_fixes`): 132 passed, 0 failed, exit 0.
 - The boot test flagged a HUD timing check (meters refreshed 13 of 30 frames, expected 1 to 10) during the concurrent local run.
   No HUD timing code changed here; the cause is not established and the boot test needs a clean rerun before merge.
-- GDScript lint passed on the initial PR commit; full smoke shards and the final PR checks remain the CI gate.
+- GDScript lint, full smoke shards and walk checks passed in CI.
+- Not changed here: `SaveSlots.rotate_autosaves` moves only an autosave that exists as its own file, so one left only as its backup isn't moved down at the next autosave, and `SaveSystem.save_game` removes that leftover backup after its swap (found in review; the newest progress is never at risk).
