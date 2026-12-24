@@ -30,7 +30,7 @@
 			"records": ["water", "rock", "hills"], "live": false, "fade_days": 0, "needs": ["knap", "carve"],
 			"wear": {"q_per_day": 0.5, "floor": 10}, "touch": {"strokes": 4, "needs": ["knap", "carve"]}, "signs": 4, "death_q_loss": 0},
 		"map_bark": {"tier": 2, "side_m": [512, 896], "cells": 64, "pages": 1, "auto_pages": 4, "sight_m": 32, "strokes": 6,
-			"records": ["water", "rock", "hills", "forest"], "live": true, "fade_days": 20, "needs": ["carve"],
+			"records": ["water", "rock", "hills", "forest"], "live": true, "fade_days": 20, "paint_lifetime": 2, "needs": ["carve"],
 			"wear": {"q_per_day": 1.5, "floor": 10}, "touch": {"strokes": 3, "needs": ["carve"]}, "signs": 8, "death_q_loss": 0},
 		"map_slab": {"tier": 3, "side_m": [768, 1280], "cells": 96, "pages": 1, "auto_pages": 9, "sight_m": 48, "strokes": 5,
 			"records": ["water", "rock", "hills", "forest", "marks", "trails"], "live": true, "fade_days": 0, "needs": ["carve"],
