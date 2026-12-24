@@ -329,6 +329,6 @@ It is modelled on Vintage Story–style building and includes shelter, because s
 - **Trees coming back:** broadleaf stumps resprout into poles over a season (coppicing), and planted acorns or hazelnuts grow slow saplings.
   Today felled forest never returns (both games grow trees from saplings).
 - **Dugout canoe:** first draft on main (pull request 658), paddled in deep water (Block, question 3531; see "Deferred features").
-  A rider leaving a co-op game frees the seat (found by Codex's review of pull request 658): fixed on branch `claude/project-thread-9q1ziw`.
+  A rider leaving a co-op game frees the seat (found by Codex's review of pull request 658): fixed on main (pull request 681).
 
 Chiseling is a later goal, not part of M5 (see "Deferred features").
