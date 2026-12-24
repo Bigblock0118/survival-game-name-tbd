@@ -351,11 +351,24 @@ static func aabb_of(e: Dictionary) -> AABB:
 ## small item's (0.3 m) and the 0.8 by 0.7 m box every plant had before. The
 ## second Stone Age playtest (2026-12-24) found a yarrow's box far bigger than
 ## the yarrow, hiding a pot set down beside it and the fire pit next to it.
+## The look line is tested against every plant near the player each frame, so
+## the size is worked out once per species (from its height_m, the middle of a
+## [min, max]) and kept in `_plant_box` (only a cache: losing it costs nothing).
+static var _plant_box := {}
+
+
 static func plant_aabb(e: Dictionary) -> AABB:
 	var p: Vector3 = e["pos"]
-	var h := PlantGrowth.full_height(e)
-	var r := clampf(h * 0.5, PLANT_MIN_R, PLANT_MAX_R)
-	return AABB(p - Vector3(r, 0, r), Vector3(2.0 * r, clampf(h, PLANT_MIN_H, PLANT_MAX_H), 2.0 * r))
+	var sp := str(e.get("species", ""))
+	var sz = _plant_box.get(sp)
+	if sz == null:
+		var hm = GameData.plant(sp).get("height_m", 0.6)
+		var h := (float(hm[0]) + float(hm[1])) * 0.5 if hm is Array else float(hm)
+		var r := clampf(h * 0.5, PLANT_MIN_R, PLANT_MAX_R)
+		sz = Vector3(2.0 * r, clampf(h, PLANT_MIN_H, PLANT_MAX_H), 2.0 * r)
+		_plant_box[sp] = sz
+	var v: Vector3 = sz
+	return AABB(p - Vector3(v.x * 0.5, 0, v.z * 0.5), v)
 
 
 ## Solid colliders (trunks, stumps, and registered systems' solid parts)
