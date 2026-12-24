@@ -24,9 +24,9 @@ const RISK_RED := 0.20     # ... and red
 ## held tool's narrowing come from CraftChoices (Block, 2026-12-19), with a
 ## "Show N more" row (MORE) unless `show_all`; without one, recipes that
 ## can't be chosen here come after the rest, greyed with the reason.
-static func rows(e: Dictionary, a: GameAuthority = null, pid := 1, show_all := false) -> Array:
+static func rows(e: Dictionary, a: GameAuthority = null, pid := 0, show_all := false) -> Array:
 	if a != null:
-		return _choice_rows(e, a, pid, show_all)
+		return _choice_rows(e, a, a.ui_pid if pid == 0 else pid, show_all)
 	var ok_rows := []
 	var no_rows := []
 	var started := Crafting.started(e)
