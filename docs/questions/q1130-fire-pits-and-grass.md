@@ -26,6 +26,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) keep these until a playtest (recommended); (b) fewer or shorter throws if windy days burn too much; (c) more, if fires still feel tame.
       **Answered by Block (2026-12-21, on a card): (a), keep these numbers until a playtest.**
 1133. **Other fire dangers Block passed on for now (2026-12-20):** offered with the embers and not chosen, kept here so they aren't lost.
+
+**Answered by Block (2026-12-24): leave both out for now (smouldering remains and torches in grass).** Not built; they stay in this note for later.
       (a) Smouldering remains: a burned stump or woodpile keeps glowing for a few game hours, and a dry wind can relight the grass round it until it is doused.
       (b) Torches set in the ground: a lit torch pushed into tall grass, or right under a low thatch roof or against a wall panel, can slowly set it alight.
       Not built; open if anyone wants them later.
