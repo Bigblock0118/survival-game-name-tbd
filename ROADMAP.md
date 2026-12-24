@@ -66,7 +66,9 @@ Rules for tools, across every stage (see "Tool stages" below):
 - Wooden tools stay useful in niches after metal arrives.
 - Each stage eases survival enough to try the next scale of project, but never removes the underlying needs.
 
-Platform: Godot 4.8 stable, pure GDScript.
+Platform: Godot 4.8 stable, with the game's own code in GDScript.
+**Decided (Block, 2026-12-24):** plugins are allowed when necessary, especially when they can improve the game or are needed for core functionality; before that the rule was pure GDScript with no plugins or GDExtensions.
+Each plugin is proposed to Block or Kyle before it is added (`CLAUDE.md`, "Engine and code"); none has been chosen yet, and the first candidates are open questions 81701 to 81703.
 Hardware targets (decided by Block, 2026-12-21): the game should reach the people who play Minecraft mods and Vintage Story, so it aims at Vintage Story's three published tiers: Minimum (about 25 FPS on Low: 2nd generation Core i3, 8 GB, a GTX 600 or Radeon HD 7000 class card from 2012 on, or 2016 integrated graphics; the GT 440 is dropped because it has no Vulkan, Block, 2026-12-21), Recommended (about 30 FPS on Medium: GT 1030 or RX 560, 16 GB) and Optimum (60 FPS on High: GTX 1070, 16 GB); the full table, how far the game is from each, and the test machines are in [hardware-targets](docs/roadmap/hardware-targets.md).
 Performance target (decided by Block, 2026-12-21; now the Optimum tier): a card in the RTX 2060 class should run the game on Medium to High; Kyle's PC (Ryzen 7 5800X3D, Radeon RX 5600 XT 6 GB, 2560 x 1440) is the closest to that target, so his F10 runs are the measure for it.
 
