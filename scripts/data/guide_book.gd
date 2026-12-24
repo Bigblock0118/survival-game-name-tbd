@@ -1131,7 +1131,8 @@ const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and
 	"floodplain": "on the flood meadows of big rivers",
 	"sea_edge": "at the sea's edge", "sea_sand": "on sandy sea shallows", "sea_gravel": "on gravel out in the sea",
 	"sea_meadow": "in seagrass meadows on sheltered sand", "sea_oyster": "on reefs and sheltered gravel shallows", "sea_reef": "in kelp forests on rocky reefs", "sea_rocks": "on rocks and gravel at low water",
-	"stump": "on the stump of a felled tree, a few seasons after felling"}
+	"stump": "on the stump of a felled tree, a few seasons after felling",
+	"farmed": "only where you set it out yourself, in the shallow sea"}
 const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",
 	"hills": "the hills", "any": "anywhere"}
 

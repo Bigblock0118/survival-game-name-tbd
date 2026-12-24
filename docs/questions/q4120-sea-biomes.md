@@ -14,6 +14,8 @@ Claimed by the sea biomes branch (Claude Code, 2026-12-24).
 - **4124. Kelp in deeper water with the deep sea (open, Kyle).** Kelp grows to 24 m deep; real kelp in the murky North Atlantic stops at about 20 to 30 m, so with the deep sea (pull request 663) the far reefs are bare.
   Options: a) keep 24 m; b) reefs past 24 m grow sea fans and sponges instead (later).
   Recommendation: a).
-- **4125. Shellfish farming (open, Kyle).** Kyle asked: "maybe add the ability to farm some type of shellfish like muscle farms".
+- **4125. Shellfish farming (answered for Kyle, 2026-12-24: a).** Kyle asked: "maybe add the ability to farm some type of shellfish like muscle farms".
   Options: a) mussel poles: stakes driven into the low-water sand that wild mussel spat settles on, ready to pick after a season or two, and oyster beds you clear and lay shells on for spat; b) mussel poles only; c) later.
-  Recommendation: a), in its own pull request after the sea biomes.
+  Mussel poles and oyster beds were chosen in the project chat while Kyle was away, on the recommendation; Kyle can still change it.
+  First draft on branch `claude/shellfish-farms-1798105946` (built on the sea biomes pull request 772): see `docs/design/sea-life.md`.
+  Grow times (two weeks of growing weather for a pole, three for a bed), yields (8 mussels, 5 oysters) and the depths are first guesses for playtest.

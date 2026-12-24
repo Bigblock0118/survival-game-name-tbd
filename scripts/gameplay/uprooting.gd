@@ -110,6 +110,11 @@ static func _take_all(a: GameAuthority, pid: int, e: Dictionary) -> Array:
 				gives.append(seeds)
 		else:
 			gives = GameData.plant(e["species"]).get("young_gives", [])
+	# What went into a stand a player set out comes back with it (the
+	# stake of a mussel pole, the shells of an oyster bed; ShellfishFarms).
+	var back: Array = spec(e).get("gives", [])
+	if not back.is_empty():
+		gives = gives + back
 	var total := 0
 	var names := PackedStringArray()
 	var pos: Vector3 = e["pos"]
