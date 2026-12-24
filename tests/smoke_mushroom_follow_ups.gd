@@ -87,6 +87,12 @@ static func _drying(t, a: GameAuthority) -> void:
 	Mushrooms.learn(a, 1, "death_cap")
 	r2 = DryingRacks.add(a, 1, id, e, df)
 	t.check(not r2.get("ok", false) and (e["stacks"] as Array).is_empty(), "a known kind that doesn't dry is refused")
+	# A known poisonous kind is refused without any advice to eat it (Codex review of pull request 674).
+	for pk in ["death_cap", "fly_agaric"]:
+		Mushrooms.learn(a, 1, pk)
+		var why := Mushrooms.rack_refusal(a, 1, pk)
+		t.check(why != "" and not (" " + why.to_lower()).contains(" eat") and why.contains(Mushrooms.RACK_ONLY_THREE), "a known %s is refused on a rack with no word about eating it (%s)" % [pk, why])
+	t.check(not (" " + Mushrooms.RACK_ONLY_THREE.to_lower()).contains(" eat"), "the rack's hint for a kind that doesn't dry says nothing about eating it")
 	Mushrooms.learn(a, 1, "cep")
 	r = DryingRacks.add(a, 1, id, e, addr)
 	t.check(r.get("ok", false) and DryingRacks.piece_count(e) == 1, "a known cep hangs on the rack (%s)" % str(r))

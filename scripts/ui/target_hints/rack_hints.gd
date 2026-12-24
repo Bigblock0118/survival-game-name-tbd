@@ -18,7 +18,7 @@ static func rmb_hang(c: HintCtx, t: Dictionary, st: Dictionary, item: String, na
 			if not Mushrooms.known_here(Mushrooms.kind_of(item)):
 				return ["RMB", "Study it first (I): you don't know yet whether it dries", false]
 			if not DryingRacks.dries(item):
-				return ["RMB", "These don't keep dried: eat them fresh", false]
+				return ["RMB", Mushrooms.RACK_ONLY_THREE, false]
 		if DryingRacks.hangs(item):
 			var rk := c.entities.get_entity(t["id"])
 			var smoky := not Smoking.fire_at(c.authority, rk["pos"]).is_empty() or not Smokehouses.smoke_at(c.authority, rk["pos"], bool(rk.get("hung", false))).is_empty()

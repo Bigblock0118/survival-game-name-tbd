@@ -189,7 +189,11 @@ static func _names(a: GameAuthority, pids: Array) -> String:
 ## Why a fresh mushroom can't go on a drying rack ("" when it can): only
 ## ceps, chanterelles and morels dry and keep (Block, question 2025). A kind
 ## the player doesn't know yet must be studied first, so the rack never
-## tells one look-alike from the other.
+## tells one look-alike from the other. The refusal for a known kind that
+## doesn't dry says nothing about eating it, since many such kinds are
+## poisonous (Codex review of pull request 674).
+const RACK_ONLY_THREE := "Only ceps, chanterelles and morels dry and keep"
+
 static func rack_refusal(a: GameAuthority, pid: int, item_id: String) -> String:
 	if not is_raw(item_id):
 		return ""
@@ -197,7 +201,7 @@ static func rack_refusal(a: GameAuthority, pid: int, item_id: String) -> String:
 	if not knows(a, pid, kind):
 		return "You don't know what this mushroom is yet: study it first (I) before you hang it to dry."
 	if not GameData.item(item_id).has("dries_into"):
-		return "%s don't keep dried: eat them fresh. Ceps, chanterelles and morels dry on the rack." % str(GameData.plant(kind).get("name", kind))
+		return "%s don't dry on a rack. %s." % [str(GameData.plant(kind).get("name", kind)), RACK_ONLY_THREE]
 	return ""
 
 
