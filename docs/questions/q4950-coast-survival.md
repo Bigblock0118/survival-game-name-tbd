@@ -32,7 +32,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Not built yet; seabird nests and eggs are in pull request 659.
 4957. **What are tide pools and sea caves?** Answered by Kyle, 2026-12-24 ("all recommended", with the rocky shores group).
       Tide pools on rock shelves with small shore life, and sea caves in sea cliffs whose mouths the high tide floods.
-      Not built yet; how they look and what lives in them comes with their own pictures.
+      Tide pools: first draft on branch `claude/tide-pools-1798114536` (pull request 810), about 30% of the low coast bare rock with pools that keep their sea water at low tide, holding bladderwrack, shore crabs and sea lettuce.
+      Sea caves: not built yet.
 4958. **Should shell beads be worn?** Open: built to the recommendation (a) for now, not yet confirmed by Kyle.
       There is no neck slot, so the string of beads is a trade good only for now.
       Options:

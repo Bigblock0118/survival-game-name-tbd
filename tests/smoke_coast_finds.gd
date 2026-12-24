@@ -18,7 +18,7 @@ static func run(t) -> void:
 	var shore := Vector2(lk.x, lk.y)
 	for i in 400:
 		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
+		if mainland_dist(shore.x, shore.y, seed) >= 0.0:
 			break
 	var at := Vector3(shore.x, 0.0, shore.y)
 	var w := VoxelWorld.new()
@@ -123,3 +123,15 @@ static func _sun_pan(t, a: GameAuthority, at: Vector3) -> void:
 	t.check(Liquids.amount(e) <= 0.0001 and not Salt.holds_brine(e), "the dried pan is empty")
 	t.check(a.entities.item_ids_in_square(Vector2(at.x - 2.0, at.z - 2.0), 4.0).size() == before + 1, "the salt lies beside the pan")
 	t.check(SaltPans.sun_litres(a.world, e["pos"], 5.0, 5.0) == 0.0, "no time, no drying")
+
+
+## The distance from the mainland's shore, islands left out. With islands
+## (pull request 627) the first land out from a sea's middle can be an
+## island, and sea_dist_at takes a flag to leave them out; main's has none
+## yet, so this asks for the flag only where the function takes it.
+static func mainland_dist(x: float, z: float, s: int) -> float:
+	var sc: Script = Basins
+	for m in sc.get_script_method_list():
+		if str(m["name"]) == "sea_dist_at" and (m["args"] as Array).size() >= 4:
+			return float(sc.callv("sea_dist_at", [x, z, s, false]))
+	return Basins.sea_dist_at(x, z, s)
