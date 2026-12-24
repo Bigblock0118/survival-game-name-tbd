@@ -9,7 +9,7 @@ Block asked that both agents report accurately what is being done.
 GitHub Copilot also works here for Block (2026-12-24): the same rules bind it, its branches start with `copilot/`, its pull request bodies have the line `Agent: Copilot`, and each waits for a Claude Code review before it merges.
 The rules for that are under "Several AI agents work here" in the Workflow section of `CLAUDE.md`; in short:
 
-- Branches you make start with `codex/`, and every pull request body has the line `Agent: Codex`, then `Owner: Block` or `Owner: Kyle` for the developer who asked for the work (`.github/pull_request_template.md`).
+- Branches you make start with `codex/`, and every pull request body has the line `Agent: Codex`, then `Owner: Block` or `Owner: Kyle` for the developer who asked for the work (`.github/pull_request_template.md`), and a `Model:` line naming the model that did the work when you can tell.
 - Start every session by bringing your copy up to date: `git fetch origin`, then `git pull --ff-only origin main` if you are on `main` with a clean working tree, or merge `origin/main` into your own branch (Block, 2026-12-23).
   Never stash, reset, rebase or force anything to get there: if the copy has uncommitted changes or is on someone else's branch, leave it and tell Block.
 - Start every new branch from `origin/main` (`git switch -c <branch> origin/main`), never from another open pull request's branch or from a test copy with other branches merged in, and check open work on the same files first with `python3 .github/scripts/pr_overlap.py --paths <files>` (Block, 2026-12-24; "Start of every session" and "Test what will merge" in `CLAUDE.md`).
