@@ -16,13 +16,19 @@ extends RefCounted
 
 const TYPE := "rope_ladder"
 const ITEM := "rope_ladder"
+
+
 static func cfg() -> Dictionary:
 	return (GameData.survival_cfg("rope_works").get("ladder", {}) as Dictionary)
 
-static func GRAB_OUT_M() -> float:
+
+## How far a body's centre can be out from the face and still hold on.
+static func grab_out_m() -> float:
 	return float(cfg().get("grab_out_m", 0.75))
 
-static func GRAB_SIDE_M() -> float:
+
+## Half the width a body can hold on across (the ladder is about 0.45 m wide).
+static func grab_side_m() -> float:
 	return float(cfg().get("grab_side_m", 0.4))
 
 
@@ -65,7 +71,7 @@ static func holds(e: Dictionary, feet: Vector3) -> bool:
 	var rel := feet - p
 	var out := rel.dot(d)
 	var across := absf(rel.dot(Vector3(d.z, 0.0, -d.x)))
-	if out <= 0.0 or out > GRAB_OUT_M() or across > GRAB_SIDE_M():
+	if out <= 0.0 or out > grab_out_m() or across > grab_side_m():
 		return false
 	return rel.y <= 0.05 and rel.y >= -float(e.get("len", 0.0)) - 0.3
 
@@ -172,7 +178,7 @@ static func describe(e: Dictionary) -> String:
 ## Startup check of data/survival.json "rope_works" "ladder" (GameData).
 static func validate(db: Dictionary, errors: Array[String]) -> void:
 	var c: Dictionary = (db["survival"] as Dictionary).get("rope_works", {}).get("ladder", {})
-	for k in ["length_m", "min_drop_m", "rung_m", "climb_mps", "side_mps", "let_go_push_mps", "climb_easy_kg", "climb_heavy_kg", "climb_slowest", "climb_moving_mps"]:
+	for k in ["length_m", "min_drop_m", "rung_m", "climb_mps", "side_mps", "let_go_push_mps", "climb_easy_kg", "climb_heavy_kg", "climb_slowest", "climb_moving_mps", "grab_out_m", "grab_side_m"]:
 		if not c.has(k):
 			errors.append("survival rope_works ladder: missing '%s'" % k)
 		elif float(c[k]) <= 0.0:

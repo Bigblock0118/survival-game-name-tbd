@@ -35,12 +35,6 @@ const TYPE := "person"
 const FILE := "res://data/trade.json"
 const META := "settlements_trade_data"
 const SALT := 9242
-## Hours of day the people keep to the fire (night), in data/trade.json.
-static func NIGHT_FROM() -> float:
-	return float(cfg("night").get("from", 21.0))
-
-static func NIGHT_TO() -> float:
-	return float(cfg("night").get("to", 6.0))
 const FT_STEP := "tick: settlements: people near players"
 ## Inventory areas a player can trade from (not what they wear, the basket on
 ## their back itself, the map slot or an open store).
@@ -60,6 +54,15 @@ static func data() -> Dictionary:
 
 static func cfg(section: String) -> Dictionary:
 	return data().get(section, {})
+
+
+## Hours of day the people keep to the fire (night): "night" in data/trade.json.
+static func night_from() -> float:
+	return float(cfg("night").get("from", 21.0))
+
+
+static func night_to() -> float:
+	return float(cfg("night").get("to", 6.0))
 
 
 ## Checked at startup by GameData: every item named exists, every kind is known.
@@ -624,7 +627,7 @@ static func _walk_on(a: GameAuthority, s: Dictionary, e: Dictionary) -> void:
 		return
 	var spots := SettlementSites.work_spots(s)
 	var hod := fposmod(h, 24.0)
-	var night := hod >= NIGHT_FROM() or hod < NIGHT_TO()
+	var night := hod >= night_from() or hod < night_to()
 	var n := 2 if night else spots.size()   # at night they keep to the fire
 	var pick := int(WorldGenerator.hash3(int(e["id"]), int(h * 60.0), 5, SALT) * n) % n
 	var sp: Vector3 = spots[pick]

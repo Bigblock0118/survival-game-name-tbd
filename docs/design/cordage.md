@@ -14,7 +14,7 @@ The spindle, thread and loom are in [spinning and weaving](spinning-and-weaving.
 
 ## Strength (question 1491)
 
-- An item's `cord` block in `data/items.json` gives its `plies` and `holds_kg`, while `cordage.ref_tensile` in `data/survival.json` gives the reference tensile (`Cords.REF_TENSILE()`); `fine` marks twine, `lash_log_mult` rope.
+- An item's `cord` block in `data/items.json` gives its `plies` and `holds_kg`, while `cordage.ref_tensile` in `data/survival.json` gives the reference tensile (`Cords.ref_tensile()`); `fine` marks twine, `lash_log_mult` rope.
 - `Cords.holds_kg(stack)` = `holds_kg` × fibre tensile / `cordage.ref_tensile` × (0.5 + quality / 100), shown on the item's details (`Cords.describe`, through `Units.mass`).
 - `cordage` (2 plies, 30 kg) stays the general binding every recipe takes.
 - `twine` (twine, 2 threads, 40 kg) makes snares, fishing nets, gorge lines and bowstrings (`snare_twine`, `fishing_net_twine`, `gorge_line_twine`, `bowstring_twine`).

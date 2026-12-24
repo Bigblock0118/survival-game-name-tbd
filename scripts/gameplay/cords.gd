@@ -3,8 +3,8 @@ extends RefCounted
 ## How strong a cord is (Block, 2026-12-21, question 1491: twine and rope as
 ## their own items, plain cordage for the rest). An item's "cord" block in
 ## data/items.json says how many plies it has and what a cord of it holds at
-## the reference: "holds_kg" for a binding of tensile REF_TENSILE() at quality
-## 50. A stack holds that times its fibre's tensile over REF_TENSILE() times
+## the reference: "holds_kg" for a binding of tensile ref_tensile() at quality
+## 50. A stack holds that times its fibre's tensile over ref_tensile() times
 ## (0.5 + quality / 100), so grass twine is weak and sinew, milkweed or flax
 ## strong, and a well-made cord beats a sloppy one (a twisting mistake costs
 ## quality). Shown on the item's details (in Units), and it decides:
@@ -15,7 +15,8 @@ extends RefCounted
 ## - how long a log a hauler can carry lashed on (rope: "lash_log_mult",
 ##   Haulers).
 
-static func REF_TENSILE() -> float:
+## The reference tensile "holds_kg" is given at (data/survival.json "cordage").
+static func ref_tensile() -> float:
 	return float(GameData.survival_cfg("cordage").get("ref_tensile", 70.0))
 
 
@@ -46,12 +47,12 @@ static func holds_kg(st: Dictionary) -> float:
 	var c := cfg(str(st.get("item", "")))
 	if c.is_empty():
 		return 0.0
-	var ref_tensile := REF_TENSILE()
-	var tens := float(GameData.material(fibre(st)).get("traits", {}).get("tensile", ref_tensile))
+	var ref := ref_tensile()
+	var tens := float(GameData.material(fibre(st)).get("traits", {}).get("tensile", ref))
 	var q := float(st.get("q", 50.0))
 	if q < 0.0:
 		q = 50.0
-	return float(c.get("holds_kg", 30.0)) * tens / ref_tensile * (0.5 + q / 100.0)
+	return float(c.get("holds_kg", 30.0)) * tens / ref * (0.5 + q / 100.0)
 
 
 ## The details line ("Holds about 35 kg, 2 plies"), or "".
