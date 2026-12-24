@@ -6,8 +6,9 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
 
 ## Status
 
-- Partly built on branch `claude/project-thread-0al905` (draft pull request 556).
-- First draft of generation on the branch (`Fens`, `docs/design/fen-and-bog.md`): some basin lakes beyond the first map lie in a fen, a ring of flat wet grass with bare peat in its hollows, and the wider fens hold a raised bog of bog moss over deep peat on one side.
+- First draft on main (pull request 556), partly built: what is left is listed below.
+  Kyle said to send it to Block on 2026-12-24; the newest art had not been seen on his graphics card then.
+- First draft of generation (`Fens`, `docs/design/fen-and-bog.md`): some basin lakes beyond the first map lie in a fen, a ring of flat wet grass with bare peat in its hollows, and the wider fens hold a raised bog of bog moss over deep peat on one side.
   Trees stay off the moss and the peat, and the fen keeps only a few small birches.
   How wide and how common they are is a first draft (30 to 110 m out from the shore; about 4 lakes in 10 north of the start and 1 in 4 south), not decided: question 3102.
   Tussock sedge and bog myrtle grow on the fen's grass, cranberry on the bog's moss and bogbean at the fen lake's edge; the dead bog pine is not placed (question 3107).

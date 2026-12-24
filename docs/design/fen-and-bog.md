@@ -1,6 +1,6 @@
 # Fens and raised bogs
 
-How it works now (first draft on branch `claude/project-thread-0al905`, pull request 556; an early draft like every mechanic).
+How it works now (first draft on main, pull request 556; an early draft like every mechanic).
 Number 2 on Block's biome list (`docs/roadmap/biomes.md`); the plan and its open questions are in `docs/roadmap/fen-and-bog.md`.
 Where they form was decided by Kyle (question 3101 (a)), the flat moss block too (question 3109 (a)); the numbers below are a first draft (question 3102 is open).
 

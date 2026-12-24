@@ -1,6 +1,6 @@
 # Soft bog ground
 
-How it works now (first draft on branch `claude/project-thread-0al905`, pull request 556; an early draft like every mechanic).
+How it works now (first draft on main, pull request 556; an early draft like every mechanic).
 Decided by Block, 2026-12-23, question 2504 (a): bog ground slows and tires you, refuses buildings and takes a trackway of hurdles or planks; no sinking.
 
 - `SoftGround` (`scripts/gameplay/soft_ground.gd`) reads `data/survival.json` "soft_ground": the block types that are soft (`blocks`, today `bog_moss`), `walk_mult`, `move_above_mps` and `activity`.
