@@ -24,7 +24,9 @@ const ROW_PX := 26.0          # mouse travel per row
 const WIDTH := 360.0
 
 var authority: GameAuthority
-var pid := 1
+var pid: int:
+	get:
+		return authority.ui_pid if authority != null else 0
 var wp_id := -1
 var _rows: Array = []
 var _sel := 0

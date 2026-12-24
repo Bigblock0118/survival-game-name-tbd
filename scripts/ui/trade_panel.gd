@@ -14,7 +14,9 @@ signal finished
 const ROW_FONT := 14
 
 var authority: GameAuthority
-var pid := 1
+var pid: int:
+	get:
+		return authority.ui_pid if authority != null else 0
 var person_id := -1
 var _give := {}   # inventory address -> [count offered, row snapshot]
 var _take := {}   # their store index -> [count asked, row snapshot]

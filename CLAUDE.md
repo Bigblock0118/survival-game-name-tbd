@@ -289,6 +289,7 @@ Systems, one file each:
 - [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes.
 - [Start screen, main menu and worlds](docs/design/start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
+- [Summer heat](docs/design/summer-heat.md): body heat running hot in hot weather from sun, clothes and work, cooled by shade and water (`SummerHeat.heat_load_c`, Hot, Overheating, Heatstroke); the sun warming food lying out in it more in summer (`SummerHeat.sun_c`); warm air and sun drying woodpiles, racks, greenware, ovens and wet players faster (`SummerHeat.dry_mult`).
 - [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, one life only worlds (`OneLife`), out players watching and looking round ended worlds (`Spectator`, `OneLifeHud`), energy burn, exhaustion and sleep.
 - [System registry](docs/design/system-registry.md): how a placed system plugs into the shared dispatchers through `Systems` (its `system_hooks()`), every hook, which systems are registered.
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, stands drawn as scattered tufts (`GrassTufts`), pulling and cutting, regrowth, detail levels sent cell by cell, distant tufts out to 92 m (up to 256 m as a choice), the grass distance option, its tone, giving way round low plants.
@@ -302,7 +303,7 @@ Systems, one file each:
 - [Walls, doors and openings](docs/design/walls-and-openings.md): facing, two-block pieces, doors, double doors and paired shutters (`hinge`), panels, seals and covers, piece models.
 - [Water containers, carriers, liquids and boiling](docs/design/water-and-liquids.md): bark containers, boiling, hot stones, buckets, troughs, pouring, liquid kinds, broth, acorns, mortars.
 - [Water power, dams and beaver dams](docs/design/water-power-and-dams.md): `WaterPower`, player dams and pools, beaver dams.
-- [Wild game and fish stocks](docs/design/wild-stocks.md): stocks per 256 m square that kills, catches and live takes thin and that grow back over game weeks, followed by spawning and trap catches, remarked on by I (`WildStocks`).
+- [Wild game and fish stocks](docs/design/wild-stocks.md): stocks per 256 m square that kills, catches and live takes thin and that grow back over game weeks, wolves and bears in one predator stock, followed by spawning and trap catches, remarked on by I (`WildStocks`).
 - [Wild foods and bees](docs/design/wild-foods-and-bees.md): shellfish, grubs, nests, wild bees, kept hives, mead, the wild nest and brood comb (`BeeNests`), honey, stings (`Stings`), hive raiders (`HiveRaiders`).
 - [Wind, storms and weather effects](docs/design/wind-and-weather-effects.md): the `Wind` system, storms, lightning, rain and snow visuals, shader globals, wet look.
 - [World details](docs/design/world-details.md): springs, fords, marsh plants, cold water, unsafe pond water, generated entities.

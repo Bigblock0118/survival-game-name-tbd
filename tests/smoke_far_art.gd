@@ -31,6 +31,16 @@ static func _sprites(t) -> void:
 		if not ResourceLoader.exists("res://assets/textures/entities/%s.png" % file):
 			bad.append("%s missing" % file)
 	t.check(bad.is_empty(), "frame sizes are sane and each sprite exists (%s)" % ", ".join(bad.slice(0, 6)))
+	# Every voxel plant model with a far sprite has its frame size: a merge
+	# that rewrote this file once dropped the sea plants' and meadowsweet's.
+	var no_frame: Array[String] = []
+	var vp = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/voxel_plants.json"))
+	if vp is Dictionary:
+		for k in vp:
+			var file := String(k).replace("plant.", "plant_")
+			if String(k).begins_with("plant.") and not frames.has(file) and ResourceLoader.exists("res://assets/textures/entities/%s.png" % file):
+				no_frame.append(file)
+	t.check(no_frame.is_empty(), "every voxel plant's far sprite has a frame size (missing: %s)" % ", ".join(no_frame.slice(0, 6)))
 	# A modelled plant is drawn at its model's frame, as large as its near model.
 	var ents := EntityManager.new()
 	var views := EntityViews.new(ents)

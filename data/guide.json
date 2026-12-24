@@ -61,6 +61,33 @@
 					]
 				},
 				{
+					"id": "worlds",
+					"title": "The start screen and your worlds",
+					"text": [
+						"[b]Continue[/b] opens the last world you played that this version can load. Choose [b]New game[/b] to name a world and {entry:your_look|choose your look}.",
+						"[b]Load game[/b] lists your worlds with the most recent first. Load opens the newest save. Choose Rename to edit the name. Press Delete twice to remove a world and its saves.",
+						"Press F5 to save. Each world also keeps three autosaves. Use Older saves to go back to an earlier save unless you chose One life only. Change the autosave interval in {entry:settings|Options}."
+					]
+				},
+				{
+					"id": "settings",
+					"title": "Options and sound",
+					"text": [
+						"Open Options from the start screen or press Esc while playing. Press F1 for controls.",
+						"[b]Sound[/b] lets you adjust footsteps, animals, ambient sounds and music separately. Turn on sound captions in [b]Accessibility[/b], where you can also change units, text size and mouse sensitivity.",
+						"For a smoother view, try a lower [b]Graphics[/b] preset. Press Apply or leave Options to see the change. Under [b]Gameplay[/b] you can change how often the game saves and turn first-day tips on or off."
+					]
+				},
+				{
+					"id": "your_look",
+					"title": "Choosing your look",
+					"text": [
+						"The character creator opens when you first enter a world, even when joining friends. It starts with your last look.",
+						"Choose a class, a body, height and build. Read what the class is good and bad at before you decide. Pick a skin tone, eyes, hair and beard.",
+						"Press [b]Start[/b] when you are happy with your choices. Your look is locked for this world. You can choose again in a different {entry:worlds|world}."
+					]
+				},
+				{
 					"id": "progression",
 					"title": "Tool stages and progression",
 					"text": [
@@ -768,6 +795,7 @@
 						"[b]Snow lies[/b] where nothing covers overhead once it falls below freezing, and melts in a thaw or in rain. Deep snow slows your walking, but a {item:plank_sledge|sledge} slides far more easily over snow, ice and frozen ground. Tab's Surroundings panel tells you how deep it lies.",
 						"[b]Ponds freeze[/b] in a cold spell, mostly in winter: one frosty night isn't enough, since the water has to cool first, then the ice thickens night by night. Shallow ponds and the edges of a lake freeze first; a deep lake's middle stays open about a week longer. The spring sun soon takes the ice. Ice from {cm:5} holds you, so you can walk across a frozen pond. Running water freezes thinner, and the middle of a stream or the river stays open. To drink or fill a container through the ice, carry a tool to break a hole. A fish trap left in frozen water catches nothing and comes out worn when you take it up. Never swim under ice: you can't come up through it, only back out through open water or a hole.",
 						"[b]Plants follow the year:[/b] nothing grows in winter, wild plants flower and seed in their own months, and wild grain ripens in late summer. The deep ground is coldest in early spring and warmest in early autumn, so a {entry:cellars|cellar} keeps food coolest in spring.",
+						"[b]Summer heat[/b] works on you and on what you leave out. Out in the hot summer sun, in heavy clothes or at hard work, your body heats up above its normal {c:37}: Hot makes you thirsty, Overheating slows you, and Heatstroke costs health and can kill. Shade, lighter clothes, rest, a drink and getting wet or wading into water cool you down. Food lying in the open spoils faster in the sun, and the summer sun at midday warms it far more than the winter sun does, so keep food under a roof, in a store or in a {entry:cellars|cellar}. Warm days above about {c:15} dry things faster: a woodpile, a peat stack, cut grass, fish on a {item:drying_rack}, greenware and mud bricks, wet clothes on a rack, a new clay oven's walls, and you, wet out in the sun. Cool days dry them as before.",
 						"The top-left panel shows the air temperature and the temperature you [b]need[/b] to stay comfortable. When the air you feel is colder than that, your {entry:temperature|body temperature} starts to fall.",
 						"{auto:comfort}",
 						"A new game starts at 08:00, when it is still only a few degrees. Keep moving and keep dry. Nights are the dangerous part until there is {entry:fire|fire} and {entry:shelter|shelter}.",
@@ -1184,7 +1212,7 @@
 					"id": "smoking",
 					"title": "Drying and smoking",
 					"text": [
-						"Set up a {item:drying_rack} and right-click food onto it. Raw fish, meat, cattail roots and nettle tops dry into food that keeps far longer; faster in sun and beside a fire.",
+						"Set up a {item:drying_rack} and right-click food onto it. Raw fish, meat, cattail roots and nettle tops dry into food that keeps far longer; faster in sun, in warm summer weather and beside a fire.",
 						"Right beside a burning or glowing fire, fish and meat smoke instead: quicker, and they keep longer still. Hardwood smoke (oak, birch) is better than resinous pine or spruce. Green grass laid on a burning fire makes a smudge that smokes faster.",
 						"A {entry:smokehouses|smokehouse} smokes food on racks and hanging cords faster still. Racks also dry birch bark, hides and wet clothes."
 					]
@@ -1349,7 +1377,8 @@
 						"The land only holds so much. Every deer, hare or fish you take leaves fewer where it came from: hunt one valley every day, or empty the same weir and net hour after hour, and less and less turns up there. Fewer animals come near you, and traps catch less, until it is fished or hunted out.",
 						"It comes back by itself. Leave a place alone for a week or two and its game and fish grow back, small game and fish fastest, deer, boar and wild goats and sheep slower, foxes, badgers and beavers slowest. Every stretch of land and water keeps its own count, so moving on to fresh ground a good way off finds it full.",
 						"Your own eyes tell you how it stands. Press I at the water, a trap, an animal or the ground and you notice when a place is getting thin (“few deer tracks here lately”), and taking a catch from a trap on worked-out ground says so.",
-						"Wolves and bears are not counted. Kept animals don't count either: slaughtering your own takes nothing from the wild, but every wild young one you grab, and every animal you haul alive from a pit or box trap, does."
+						"Wolves and bears are counted together. Kill them in one place and fewer wolves come there at night, in smaller packs, and bears turn up less often, but they come back slowest of all, over a month or so.",
+						"Kept animals don't count: slaughtering your own takes nothing from the wild, but every wild young one you grab, and every animal you haul alive from a pit or box trap, does."
 					]
 				},
 				{
