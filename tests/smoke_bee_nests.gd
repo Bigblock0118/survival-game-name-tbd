@@ -296,6 +296,27 @@ static func _views(t, a: GameAuthority) -> void:
 		t.check(n.get_child_count() > 0 and BeeNestViews._sig(a, e) != "", "%s's nest is drawn" % e["type"])
 		n.free()
 	t.check(BeeNestViews._sig(a, tree) == "", "an oak without bees draws no nest")
+	# The nest sits on the trunk as drawn, thin or big (Kyle, 2026-12-24:
+	# it hung in the air beside a big oak).
+	var on_bark := 0
+	var off_bare := 0.0
+	var tried := 0
+	for id in range(1, 400):
+		for sz in [[0.25, 8.0], [0.9, 10.0], [1.3, 16.0]]:
+			var oak := {"type": "tree", "species": "oak", "id": id, "pos": Vector3(0, 10, 0), "radius": sz[0], "height": sz[1]}
+			if not Bees.has_hive(oak):
+				continue
+			var sf := TreeBark.surface_at(oak, BeeNests.nest_height(oak))
+			if sf.is_empty():
+				continue
+			tried += 1
+			var p := BeeNestViews.drawn_nest_pos(oak)
+			var ax: Vector3 = sf["axis"]
+			if absf(Vector2(p.x - ax.x, p.z - ax.z).length() - float(sf["r"])) < 0.01:
+				on_bark += 1
+			var bare := BeeNests.nest_pos(oak)
+			off_bare = maxf(off_bare, Vector2(p.x - bare.x, p.z - bare.z).length())
+	t.check(tried > 20 and on_bark == tried, "a wild nest sits on the drawn trunk of oaks big and small (%d of %d; up to %.2f m from where the bare radius put it)" % [on_bark, tried, off_bare])
 	# The nest inside an opened hollow (Kyle, 2026-12-23): its front skin is
 	# broken open wider at each stage, so it has fewer cells as combs go.
 	var counts: Array[int] = []
