@@ -432,7 +432,7 @@ func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 					return Uprooting.pull_seconds(e, tool_id, ht[1])
 				return Gathering.dig_plant_seconds(tool_id, ht[1], e) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id, e) else 0.0
 			"mortar":
-				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
+				return Mortars.swing_s() if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
 			Lights.PLACED:
 				return Fires.stroke_seconds(tool_id, ht[1]) if Fires.can_ignite(tool_id) else 0.0
 			"animal":
@@ -610,12 +610,16 @@ func _cure_pass(spread: bool) -> void:
 	Embers.burn_out_carried(self)
 	Lights.burn_out(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
-	Souring.step_all(self, clock.hours - cured_until)
-	Dairy.step_all(self, clock.hours - cured_until)   # milk sours, whey goes off (question 420)
+	var started := Time.get_ticks_usec()
+	var hours := clock.hours - cured_until
+	Souring.step_all(self, hours, false)
+	Dairy.step_all(self, hours, false)
 	Husbandry.step_carried(self)
-	SapTaps.ferment_all(self)
-	Juicing.ferment_all(self)
-	BeeNests.drain_all(self)
+	SapTaps.ferment_all(self, false)
+	Juicing.ferment_all(self, false)
+	BeeNests.drain_all(self, false)
+	Liquids.step_placed(self, hours)
+	FrameTimes.lap("tick: curing, fire spread, trails: container liquids", started)   # under the tick part it is part of
 	Weirs.step(self)
 	PlantSpread.step(self)
 	Trails.fade(self, Trails.FADE_SEED_CELLS if spread else -1)
