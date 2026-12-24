@@ -138,6 +138,18 @@ func _run() -> void:
 		player.target = keep_target
 	main.inv_panel._on_hover("back:0")
 	print("details: ", main.inv_panel._details.text.split("\n")[0])
+	_expect(not main.inv_panel._details.text.contains("Made from:"), "the basket has no tool materials summary")
+	var hover_tool := ""
+	for addr in Inventory.addresses(inv):
+		var st = Inventory.get_slot(inv, addr)
+		if st != null and not Quality.made_from(st).is_empty():
+			hover_tool = addr
+			break
+	_expect(not hover_tool.is_empty(), "the test kit still has a material-bearing tool")
+	if not hover_tool.is_empty():
+		main.inv_panel._on_hover(hover_tool)
+		_expect(main.inv_panel._details.text.contains(Quality.made_from(Inventory.get_slot(inv, hover_tool))), "hovering a tool displays the made-from summary")
+
 	root.push_input(_key(KEY_TAB))
 	await _frames(2)
 	_expect(not main.inv_panel.visible and player.input_enabled, "Tab closes the inventory")
