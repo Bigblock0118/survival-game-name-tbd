@@ -38,7 +38,7 @@ static func holds(e: Dictionary) -> bool:
 		"beehive":
 			return not bool(e.get("bees", false))
 		"storage":
-			return Haulers.take_up_refusal(e).is_empty()
+			return Canoes.is_canoe(e) or Haulers.take_up_refusal(e).is_empty()
 	return true
 
 
@@ -146,6 +146,9 @@ static func _workpiece(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Di
 ## A pit gives up its lining once empty. A big container comes up once it
 ## is empty; a small one keeps what didn't fit inside it.
 static func _storage(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if Canoes.is_canoe(e):
+		Storage.open(a, pid, id, e)
+		return a.request_board(pid, true)
 	var big := Storage.is_pit(e) or not Storage.carry_full(str(e["item"]["item"]))
 	var moved := 0
 	if big:

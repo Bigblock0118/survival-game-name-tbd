@@ -93,6 +93,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Roofs`
 - `BrineJars` (spring brine in a lidded storage jar salting the meat and fish in it)
 - `Salt` (brine drawn at salt springs, boiled down into salt in clay pots)
+- `SaltLicks` (deer, goats and sheep walking to salt springs to lick the crust, and spawning there; question 2015)
 - `Salting` (salt rubbed into meat, fish and hides)
 - `SaltPans` (the sun drying brine in a salt pan set down in the open; from the curing pass)
 - `SapTaps`
