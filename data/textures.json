@@ -758,6 +758,8 @@
 		"log_trough": "log_trough",
 		"log_pail": "log_pail",
 		"dugout_trough": "dugout_trough",
+		"dugout_canoe": "dugout_canoe",
+		"paddle": "paddle",
 		"beaver_incisor": "beaver_incisor",
 		"incisor_chisel": "incisor_chisel",
 		"down_bedroll": "down_bedroll",

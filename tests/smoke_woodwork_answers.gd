@@ -100,14 +100,14 @@ static func _log(ents: EntityManager, at: Vector3, length: float, radius: float)
 static func _dugout(t, a: GameAuthority, ents: EntityManager, site: Vector3i, ground: Vector3) -> void:
 	t._clear_inv()
 	var thin := _log(ents, ground + Vector3(-1, 0, 1), 2.0, 0.12)
-	var long := _log(ents, ground + Vector3(-2, 0, 2), 4.5, 0.3)
+	var long := _log(ents, ground + Vector3(-2, 0, 2), 6.0, 0.3)   # past a canoe's length too (Canoes, question 3531)
 	a.give_stack(1, Quality.make_stack("hafted_stone_adze"))
 	t._select("hafted_stone_adze")
 	var r := a.request_place(1, "", {"kind": "entity", "id": thin})
 	t.check(RightClick.sends(a, 1, "hafted_stone_adze", {"kind": "entity", "id": thin}) and not r.get("ok", true),
 		"a thin log can't be hollowed into a trough")
 	r = a.request_place(1, "", {"kind": "entity", "id": long})
-	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("Cut"), "a log longer than a trough must be cut down first")
+	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("Cut"), "a log longer than a trough or a canoe must be cut down first")
 	ents.remove(thin)
 	ents.remove(long)
 

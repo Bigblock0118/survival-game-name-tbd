@@ -583,6 +583,8 @@ func _process_step(delta: float) -> void:
 				n.rotation.y = yaw
 		if not shown:
 			continue
+		if e.has("rider") and to.distance_to(cam_at) < 2.5:
+			n.position = to   # the canoe you sit in stays under you, not eased behind (Canoes)
 		# One still for good: nothing to move (the trim pass, 2026-12-20).
 		if not n.position.is_equal_approx(to) or not is_equal_approx(n.rotation.y, yaw):
 			n.position = n.position.lerp(to, minf(1.0, delta * 12.0))

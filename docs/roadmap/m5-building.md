@@ -328,6 +328,6 @@ It is modelled on Vintage Story–style building and includes shelter, because s
   Built with the threshing follow-ups (`Pounding`, Block, question 1488, 2026-12-21; see [threshing floors and crushing stones](../design/pounding.md)).
 - **Trees coming back:** broadleaf stumps resprout into poles over a season (coppicing), and planted acorns or hazelnuts grow slow saplings.
   Today felled forest never returns (both games grow trees from saplings).
-- **Dugout canoe:** its blocker, larger water, is gone now the river exists (see "Deferred features").
+- **Dugout canoe:** first draft on main (pull request 658), paddled in deep water (Block, question 3531; see "Deferred features").
 
 Chiseling is a later goal, not part of M5 (see "Deferred features").

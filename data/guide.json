@@ -525,6 +525,16 @@
 					]
 				},
 				{
+					"id": "canoes",
+					"title": "Dugout canoes",
+					"text": [
+						"A {item:dugout_canoe} is a whole log hollowed out, for crossing deep water and reaching fish out from the bank. Fell a straight tree and cut a section longer than {m:3} and no longer than {m:5}, at least {cm:50} across. Right-click it where it lies with an adze, stroke by stroke, or lay a smouldering ember or a lit torch on it to char the wood and scrape the charred layer out with a scraper, flake or knife, charring it again as you go. A shorter section makes a {item:dugout_trough} instead.",
+						"A canoe is far too heavy to pick up. Open it with E and press \"Hitch up\" to drag it like a sledge down to the water; it floats once the water under it is about {cm:30} deep, and the traces drop when you wade in deep.",
+						"Open it on the water and press \"Get in\". Sitting in it, W paddles forward, S back, A and D turn it, and you look round freely; Space gets you out onto the nearest bank, or over the side into the water if there is none. Hold a {recipe:paddle|paddle}, carved from raw timber, for full speed: with bare hands it is slow going. A current carries you along, and the bow stops where the water gets too shallow or meets a bank.",
+						"It carries one person and a small load in its six slots, no more than a heavy pack; load it on the bank before you get in. You stay dry in it."
+					]
+				},
+				{
 					"id": "wild_plants",
 					"title": "Wild plants",
 					"text": [
@@ -1671,6 +1681,7 @@
 		"bark_bucket": "Fold four {item:birch_bark} sheets into a tall bucket, stitch the seam with {item:root_lashing} and lash a handle of {item:withies} through the rim; seal the seam with {item:spruce_pitch} or it leaks. It carries water from the stream to camp, sets down like a tub and boils with hot stones.",
 		"waterskin": "Cut two pieces of {item:leather} into a skin, lace the belly seam with {item:cordage} and tie the neck round a stopper; tallow rubbed into the seam stops it seeping. The biggest carrier, but heavy when full, and it can't be set down to boil.",
 		"dugout_trough": "Hollowed from a whole felled log where it lies, with an adze or by charring and scraping: right-click the log. It holds a great deal of water and is far too heavy to carry full.",
+		"dugout_canoe": "Hollowed from a felled log longer than {m:3} and up to {m:5} long, where it lies, with an adze or by charring and scraping: right-click the log. Never carried: drag it to the water (Hitch up) and paddle it. See {entry:canoes|dugout canoes}.",
 		"log_trough": "Hew one side of {item:billet|raw timber} flat and hollow it out with an adze or axe. It is the camp's water store: set it down and fill it from a bucket or skin, since it is far too heavy to carry full. Kept animals drink from it in a pen.",
 		"tongs": "Split a green {item:stick} partway with a sharp flake and bend the arms back: they grip a hot stone.",
 		"spruce_resin": "Scrape it off a standing spruce by holding the left mouse button with a sharp flake: about three lumps a tree, and a scraped tree weeps one more every two game days. Warm it with {item:wood_ash} beside a fire into {item:spruce_pitch}.",
