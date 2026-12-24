@@ -48,19 +48,31 @@ const WORN_NAMES := {"hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "
 static func create() -> Dictionary:
 	GameData.ensure_loaded()
 	var bar := []
-	bar.resize(int(GameData.inventory_cfg().get("hotbar", 6)))
+	bar.resize(hotbar_slots())
 	return {"hotbar": bar, "back": [null], "worn": starting_clothes(), "offhand": [null], "map": [null], "sel": 0}
 
 
 const MAP_SLOT := "map:0"
 
 
-## Fill in areas an inventory from an older save lacks (the map slot), and
+## How many hotbar slots a player has (`inventory.hotbar` in data/items.json;
+## 8 since Block asked for it, 2026-12-24, 6 before).
+static func hotbar_slots() -> int:
+	return int(GameData.inventory_cfg().get("hotbar", 8))
+
+
+## Fill in areas an inventory from an older save lacks (the map slot, and the
+## hotbar slots added since: 6 became 8 on 2026-12-24, new ones empty), and
 ## move a minimap map held in the off-hand into the map slot (before the map
 ## slot, the off-hand was where a minimap map was held). Returns whether it
 ## changed anything.
 static func ensure_areas(inv: Dictionary) -> bool:
 	var changed := false
+	var bar: Array = inv.get("hotbar", [])
+	if bar.size() < hotbar_slots():
+		bar.resize(hotbar_slots())
+		inv["hotbar"] = bar
+		changed = true
 	if not inv.has("map"):
 		inv["map"] = [null]
 		changed = true
