@@ -86,6 +86,8 @@ static func biome_at(world, x: float, z: float) -> String:
 		return "conifer_hills"
 	if WorldGenerator.plains_mask(x, z, _biome_noises["plains"]) > 0.5:
 		return "open_plains"
+	if WorldGenerator.wildwood(x, z, _biome_noises["forest"]) > 0.5:
+		return "wildwood"
 	return "lowland_forest"
 
 
