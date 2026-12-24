@@ -1099,7 +1099,15 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 		# Seabirds (Kyle, question 3510): months a species is about or lays in,
 		# and what it leaves in the nest beside each egg.
 		var lay: Dictionary = d.get("lays", {})
-		for mo in [d.get("months", null), lay.get("months", null)]:
+		# A water species gives its months per water instead (FishWaters:
+		# {"fresh": [first, last], "sea": [first, last]}).
+		var spans: Array = [lay.get("months", null)]
+		var own: Variant = d.get("months", null)
+		if own is Dictionary:
+			spans.append_array((own as Dictionary).values())
+		else:
+			spans.append(own)
+		for mo in spans:
 			if mo != null and (not (mo is Array) or (mo as Array).size() != 2):
 				errors.append("%s: months must be [first, last]" % w)
 		for wi in lay.get("with", []):
