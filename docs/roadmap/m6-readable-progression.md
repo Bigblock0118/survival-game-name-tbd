@@ -13,7 +13,7 @@ His priority: (1) contextual next-step hints, (2) a "Leads to" line on recipes, 
     The chert hint points to the nearest limestone hill by compass direction.
     The facts behind the hints were checked against world generation (hammerstones lie by the streams and river, chert nodules on the four limestone hills and, since the playtest fixes, among the bank cobbles too; the smoke test checks both).
   - **Shelter in parts** (asked for by the M5 work, because building was hard to find): poles and withies from hazel and willow, then a wattle panel, then a rafter or hewn beam for the roof, then thatch from reeds, rushes or cut grass with cordage.
-    Holding clay or limestone rubble at the ground says Shift+RMB lays it to craft (a chimney block, a fat lamp).
+    Holding clay or limestone rubble at the ground says Shift+RMB lays it to craft (clay coils into a pot, later a chimney block; limestone rubble a fat lamp).
   - A lit fire and a shelter are remembered for the session once reached.
     H hides the shown hint; Esc → Options → Gameplay → "Next-step hints" turns them all off and on (on again shows the hidden ones).
     Both are player settings in `user://settings.cfg`, not in the save.
@@ -28,3 +28,4 @@ His priority: (1) contextual next-step hints, (2) a "Leads to" line on recipes, 
   The header folds it away (kept in `user://settings.cfg`).
   Goals reached stay done for the session; like hidden hints they aren't saved (question 136).
   Read-only, from the same facts as the hints, so each co-op player sees their own.
+- **New-player gaps (asked for by Block, 2026-12-24):** hint and field guide fixes for the gaps Grok's path walks found (fish, shelter, held clay, wild grain), first draft on branch `claude/project-thread-gfrzih`; report `docs/report/2026-12-24-new-player-gaps.md`; questions 85701 to 85704 answered by Block the same day (`docs/questions/q85701-new-player-gaps.md`): a thought on a swimming fish, a "Build a Solid shelter" goal after the first closed room (decided by Block), wild grain giving ears all year with the guide saying so, and the "likely" craft kept as built.
