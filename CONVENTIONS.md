@@ -174,6 +174,10 @@ when this file and they disagree, they win. Keep this file in step with them
   the open pull requests: they are the list of who is working on what. Don't
   touch another agent's open branch or its lines. Call something built only
   once it is on `main`; a branch is "partly built" with its next step.
+- One project thread ("Combine PRs that belong together") joins pull requests that
+  belong together (stacked, same lines, duplicates, tiny docs-only) for Block,
+  Claude Code, Codex and Copilot, in one `claude/` branch; for Kyle's it only
+  posts a proposal to Block.
 - Start each session with `git fetch origin`; on a clean `main` run
   `git pull --ff-only origin main`, on your own branch merge `origin/main`.
   Never stash, reset or rebase to get there; tell the person instead.
