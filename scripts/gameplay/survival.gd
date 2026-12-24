@@ -325,7 +325,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	var cause := ""
 	if health(v) <= 0.0:
 		# Heatstroke when the hot stage that harms (Heatstroke) took the last of it, so the label and the stage agree.
-		cause = "burns" if burned else ("heatstroke" if heat_hurt else "illness")
+		cause = "heatstroke" if heat_hurt else ("burns" if burned else "illness")
 	elif float(v["core"]) <= float(b["fatal_below"]):
 		cause = "hypothermia"
 	elif float(v["zero_water_h"]) >= float(hy["fatal_hours_at_zero"]):

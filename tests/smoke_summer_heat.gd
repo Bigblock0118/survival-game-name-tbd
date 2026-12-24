@@ -220,4 +220,24 @@ static func _body_heat(t, sun: float) -> void:
 		if ev["kind"] == "death":
 			other_cause = str(ev["cause"])
 	t.check(other_cause != "" and other_cause != "heatstroke", "harm taken before the heat this step keeps its own cause (%s)" % other_cause)
+	# Burned this minute (FireBurns.MARK) in both orders (Codex's review of PR 652): a burn that took
+	# the last health is burns; a burn that left a sliver the heat then took is heatstroke.
+	var burnt := Survival.new_vitals()
+	burnt["core"] = stroke_c + 0.5
+	burnt["health"] = 0.0
+	burnt[FireBurns.MARK] = true
+	var burnt_cause := ""
+	for ev in Survival.step(burnt, 0.01, hot):
+		if ev["kind"] == "death":
+			burnt_cause = str(ev["cause"])
+	t.check(burnt_cause == "burns", "a burn that took the last health is burns (%s)" % burnt_cause)
+	var sliver := Survival.new_vitals()
+	sliver["core"] = stroke_c + 0.5
+	sliver["health"] = 0.01
+	sliver[FireBurns.MARK] = true
+	var sliver_cause := ""
+	for ev in Survival.step(sliver, 0.5, hot):
+		if ev["kind"] == "death":
+			sliver_cause = str(ev["cause"])
+	t.check(sliver_cause == "heatstroke", "a burn's sliver of health taken by the heat is heatstroke (%s)" % sliver_cause)
 	t.check(float(vh["core"]) <= float(h["max_c"]), "the body never heats past its cap")
