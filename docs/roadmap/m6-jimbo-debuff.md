@@ -25,7 +25,7 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
 - **Asked for by Kyle (2026-12-24):** a second playtest joke beside Jimbo's switch in the F6 debug menu: anyone with "block" in their name is hit by lightning and gets fires at their feet; off by default, not saved.
 - Decided by Kyle: only names containing "block" (any capitals); no typed list of names.
 - Decided by Kyle (2026-12-24): any player in a co-op game can flip the switch, not only the host, so the host can't hold it off for joiners; the last change wins, the host's too.
-- First draft on branch `claude/project-thread-6bboj1`; my choices, open until Kyle says otherwise: a strike about every 30 s that never takes health below 10, a fire at the feet about every 45 s, the real `Lightning.strike` at the player plus a bolt and flash drawn on the host or solo screen, sent to every co-op client too.
+- First draft on main (pull request 726); my choices, open until Kyle says otherwise: a strike about every 30 s that never takes health below 10, a fire at the feet about every 45 s, the real `Lightning.strike` at the player plus a bolt and flash drawn on the host or solo screen, sent to every co-op client too.
 - Design: `docs/design/block-prank.md`.
 
 ### Remove before release (asked for by Kyle, 2026-12-24)
