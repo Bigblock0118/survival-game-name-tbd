@@ -140,7 +140,78 @@ static func run(t) -> void:
 		"a swimmer's water surface rises on a crest and drops in a trough (%.2f m between them)" % (at_crest - at_trough))
 	t.check(absf(over_blocks - crest_top) < 0.001 and over_crest == -INF,
 		"inside a crest you are still in the water, and above it you aren't")
+	_canoe(t, w, deep_at, shallow_at)
 	Climate.set_weather_override(was_override)
 	Climate.set_fixed(was_fixed)
 	Sea.refresh(w, 100.0)
 	w.free()
+
+
+## A canoe rides the waves, and big ones from the side roll it (Kyle,
+## 2026-12-23): measured over deep water through each kind of weather, for
+## a canoe lying each way round the compass.
+static func _canoe(t, w: VoxelWorld, deep_at: Vector2, shallow_at: Vector2) -> void:
+	var draft := float(Canoes.cfg().get("draft_m", 0.15))
+	var worst := {}
+	var tips := {}
+	var lifted := 0.0
+	var ridden := 0.0
+	var leaned := 0.0
+	for kind in ["clear", "storm", "gale"]:
+		Climate.set_weather_override(kind)
+		var by_way := PackedFloat32Array()
+		by_way.resize(16)
+		var tipped := PackedInt32Array()
+		tipped.resize(16)
+		for i in 1200:
+			var hours := 200.0 + i * 0.004
+			Sea.refresh(w, hours)
+			var y := Basins.SEA_LEVEL + 1.0 + Sea.surface_shift(w, deep_at.x, deep_at.y) - draft
+			var h := SeaWaves.height(w, deep_at.x, deep_at.y)
+			for d in 16:
+				var e := {"pos": Vector3(deep_at.x, y, deep_at.y), "yaw": TAU * d / 16.0}
+				var r := Canoes.ride(w, e)
+				by_way[d] = maxf(by_way[d], absf(float(r["beam"])))
+				if Canoes.roll_state(w, e) == "tip":
+					tipped[d] += 1
+				if kind == "gale" and d == 0:
+					lifted = maxf(lifted, absf(float(r["lift"]) - h))
+					leaned = maxf(leaned, maxf(absf(float(r["pitch"])), absf(float(r["roll"]))))
+					# Paddled, its place already rides the wave: no lift on top.
+					var e2 := {"pos": Vector3(deep_at.x, y + h, deep_at.y), "yaw": 0.0, "rider": 1}
+					ridden = maxf(ridden, absf(float(Canoes.ride(w, e2)["lift"])))
+					var s := Canoes.surface(w, deep_at.x, deep_at.y, y + h, true)
+					lifted = maxf(lifted, absf(s - (y + draft + h)))
+		worst[kind] = by_way
+		tips[kind] = tipped
+	var hi := 0
+	var lo := 0
+	var gale_w: PackedFloat32Array = worst["gale"]
+	for d in 16:
+		if gale_w[d] > gale_w[hi]:
+			hi = d
+		if gale_w[d] < gale_w[lo]:
+			lo = d
+	var gale_t: PackedInt32Array = tips["gale"]
+	var storm_t: PackedInt32Array = tips["storm"]
+	var clear_t: PackedInt32Array = tips["clear"]
+	var calm_any := 0
+	for d in 16:
+		calm_any += clear_t[d]
+	t.check(lifted < 0.001 and ridden == 0.0 and leaned > 0.1,
+		"a canoe on the deep sea rises and falls with the waves and leans with their slope (up to %.0f degrees in a gale)" % rad_to_deg(leaned))
+	t.check(gale_t[hi] > 0 and storm_t[hi] > 0 and gale_t[hi] > storm_t[hi],
+		"a gale's waves from the side roll a canoe over, a thunderstorm's less often (%d and %d moments of 1200)" % [gale_t[hi], storm_t[hi]])
+	t.check(gale_t[lo] == 0 and storm_t[lo] == 0,
+		"bow on to the same waves it is never rolled over (slope across it %.2f against %.2f from the side)" % [gale_w[lo], gale_w[hi]])
+	t.check(calm_any == 0, "a calm sea never rolls a canoe over")
+	Climate.set_weather_override("gale")
+	Sea.refresh(w, 200.0)
+	var sy := Basins.SEA_LEVEL + 1.0 + Sea.surface_shift(w, shallow_at.x, shallow_at.y) - draft
+	var still := true
+	for d in 16:
+		var e3 := {"pos": Vector3(shallow_at.x, sy, shallow_at.y), "yaw": TAU * d / 16.0}
+		var r3 := Canoes.ride(w, e3)
+		still = still and float(r3["lift"]) == 0.0 and float(r3["beam"]) == 0.0 and Canoes.roll_state(w, e3) == ""
+	var hitched := {"pos": Vector3(deep_at.x, Basins.SEA_LEVEL + 1.0 - draft, deep_at.y), "yaw": 0.0, "hitched": 1}
+	t.check(still and float(Canoes.ride(w, hitched)["lift"]) == 0.0, "in the shallows by the shore, and hitched up, a canoe lies still in a gale")

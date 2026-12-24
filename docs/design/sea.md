@@ -56,5 +56,6 @@ When a branch changes this system, it updates this file in the same pull request
   Swimming and breath follow it (`Swimming.surface_at`, `PlayerSurvival.water_depth`, `head_under`): a swimmer rides the waves and a crest over the eyes is under water.
   Floating items, sea ice and animals stay at the still surface (question 3804); nothing else of swimming changes (3801); the heights are drafts (3800).
   Off in a fixed climate (tests); tests in `tests/smoke_sea_waves.gd`.
-- **Not built:** surf on the beach, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
+  Dugout canoes ride them and can be rolled by a wave from the side (`Canoes.ride`, `roll_check`; `docs/design/canoes.md`).
+- **Not built:** surf on the beach, bigger boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52.

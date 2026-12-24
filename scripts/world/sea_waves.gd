@@ -197,6 +197,29 @@ static func height(world: VoxelWorld, x: float, z: float) -> float:
 	return share * open_height(state(world, x, z, world.wave_hours), x, z, world.wave_hours)
 
 
+## The slope of the waves at (x, z) now: how much the surface rises per
+## metre east (x) and south (z). Zero where `height` is 0. What tilts a
+## boat, and what rolls one lying across the waves (Canoes).
+static func slope(world: VoxelWorld, x: float, z: float) -> Vector2:
+	if world == null or world.wave_hours < 0.0:
+		return Vector2.ZERO
+	var share := deep_share(sea_depth(world, x, z))
+	if share <= 0.0:
+		return Vector2.ZERO
+	var st := state(world, x, z, world.wave_hours)
+	var kx: PackedFloat32Array = st["kx"]
+	var kz: PackedFloat32Array = st["kz"]
+	var om: PackedFloat32Array = st["omega"]
+	var a: PackedFloat32Array = st["amp"]
+	var t := world.wave_hours * SECONDS_PER_HOUR
+	var out := Vector2.ZERO
+	for i in N:
+		if a[i] > 0.0:
+			var c := a[i] * cos(kx[i] * x + kz[i] * z - fposmod(om[i] * t, TAU))
+			out += Vector2(kx[i], kz[i]) * c
+	return out * share
+
+
 ## How high the biggest crests can stand at (x, z) now (metres; 0 where
 ## `height` is 0): for anything that must know how rough the sea is there.
 static func roughness(world: VoxelWorld, x: float, z: float) -> float:

@@ -23,6 +23,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) A small boat takes on water in a rough sea and must be bailed or brought to shore; a big one rides it out (recommended).
       (b) A small boat can capsize outright past a wave height.
       (c) Waves only rock a boat, with no danger.
+      **Answered for the dugout canoe by Kyle (2026-12-23):** "make them rise with the waves" and "if the waves are too big and they are sideways to them they can flip off the canoe": a canoe rides the waves, and a big wave from the side throws the paddler out (`docs/design/canoes.md`).
+      Still open for bigger boats, which don't exist yet.
 3803. **Surf on the shore, and waves on big lakes?**
       Built: no waves in water under 2 m deep, so the sea lies flat along the beach, and none on fresh water.
       Options:
@@ -40,3 +42,12 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Keep it (recommended).
       (b) Follow the wind at once.
       (c) A long swell that lasts a game day after a storm.
+3806. **How easily should a wave throw you out of a canoe?** (Kyle decided that it can, 2026-12-23; the numbers are a first guess)
+      Built: the paddler is thrown out when the water's slope across the canoe passes 0.15 (about 9 degrees), with a warning from 0.7 of that.
+      With that a gale or a thunderstorm from the side does it within a short while, bow or stern on to the waves never, a calm sea never.
+      The canoe stays upright and afloat with its load, and you can swim back and get in.
+      Options:
+      (a) As built.
+      (b) Harder to tip: only a gale's waves from the side do it.
+      (c) The canoe turns over too and must be righted before you can get back in.
+      Claude's suggestion, not decided: (a) until it has been played.

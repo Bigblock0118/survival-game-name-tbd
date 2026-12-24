@@ -51,7 +51,8 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 5. **Waves on the deep sea (asked for by Kyle, 2026-12-23): first draft on branch `claude/project-thread-800tnq` (pull request 643).**
    Low swell in calm weather growing into a storm sea with the wind, only over deep water; swimmers ride it.
    Made so boats can ride it later: game code can ask the water's height at any spot (`SeaWaves.height`).
-   Open: how high (question 3800), rough seas and swimming (3801), boats in a storm (3802), surf and lakes (3803), floating things (3804), how fast the sea rises (3805).
+   Dugout canoes rise, fall and lean with the waves (asked for by Kyle, 2026-12-23: "make them rise with the waves"), and a big wave from the side throws the paddler out (decided by Kyle, 2026-12-23: "if the waves are too big and they are sideways to them they can flip off the canoe"); on the same branch.
+   Open: how high (question 3800), rough seas and swimming (3801), bigger boats in a storm (3802), surf and lakes (3803), floating things (3804), how fast the sea rises (3805), the canoe's tipping numbers and what happens to its load (3806, 3564).
 6. **Later:** boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
