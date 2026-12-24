@@ -80,6 +80,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Starfish, cockles, razor clams and shells on the beach (asked for by Kyle, 2026-12-24: "we need to add star fish ad clams", "also shells around maybe one can be made into a knife for carving"): Kyle chose starfish, cockles and razor clams on a card, and that a razor shell is a small carving knife; first draft on branch `claude/starfish-clams-1798072735` (draft pull request 682), waiting on Kyle's look in the game.
    This adds cockles to every coast now, where Block's shore biomes plan (`docs/roadmap/biomes.md`) put them in the salt marsh; oysters, limpets, sea mussels and seals still wait for those biomes (questions 3043 and 3840).
    Fish habits (asked for by Kyle, 2026-12-24: "move the cod deeper", "check the rest of the sea fish", "the fish is swimming where there is barely any water", "we should have all the fish behave like their real life counterparts"): each fish keeps its own depth with the tide, bed and height in the water, adult cod in deep water; first draft on branch `claude/fish-habits-1798074955` (draft pull request 687), waiting on Kyle's look in the game; open questions 3850 to 3853.
+   Kyle (2026-12-24): "the plants should stay at the top of the water not past it": seaweed stands no higher than the water at any tide, the rest lying along the surface; first draft on main (pull request 665); Kyle saw it on his graphics card ("looks good", 2026-12-24).
 5. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
