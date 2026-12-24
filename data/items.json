@@ -2242,6 +2242,8 @@
 		"fish_skin": {"name": "Fish skin", "category": "material", "stage": "raw", "weight": 0.03, "stack": 16, "boils_into": "hide_glue", "boil_minutes": 120,
 			"spoil": {"keeps_h": 24, "rots_h": 24},
 			"look": {"shape": "flake", "color": [0.62, 0.64, 0.58]}},
+		"aurochs_horn": {"name": "Aurochs horn", "category": "material", "stage": "raw", "weight": 1.5, "stack": 2,
+			"look": {"shape": "rock", "color": [0.42, 0.36, 0.26]}},
 		"hooves": {"name": "Hooves", "category": "material", "stage": "raw", "weight": 0.1, "stack": 8, "boils_into": "hide_glue", "boil_minutes": 240,
 			"look": {"shape": "rock", "color": [0.3, 0.26, 0.22]}},
 		"hide_scraps": {"name": "Hide scraps", "category": "material", "stage": "raw", "weight": 0.1, "stack": 16, "boils_into": "hide_glue", "boil_minutes": 180,

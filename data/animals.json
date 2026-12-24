@@ -233,7 +233,7 @@
 		"aurochs": {"spoils_as": "meat_raw", "steps": [
 			{"verb": "Skin", "swings": 24, "gives": [["aurochs_hide", 1], ["hide_scraps", 4]]},
 			{"verb": "Gut", "swings": 10, "gives": [["animal_fat", 3], ["bladder", 1], ["stomach", 1]]},
-			{"verb": "Joint", "swings": 30, "gives": [["meat_raw", 36], ["bone", 16], ["sinew", 8], ["animal_fat", 3], ["brains", 1], ["hooves", 4]]}]},
+			{"verb": "Joint", "swings": 30, "gives": [["meat_raw", 36], ["bone", 16], ["sinew", 8], ["animal_fat", 3], ["brains", 1], ["hooves", 4], ["aurochs_horn", 2]]}]},
 		"red_deer": {"spoils_as": "meat_raw", "steps": [
 			{"verb": "Skin", "swings": 14, "gives": [["red_deer_hide", 1], ["hide_scraps", 2]]},
 			{"verb": "Gut", "swings": 6, "gives": [["animal_fat", 1], ["bladder", 1], ["stomach", 1]]},
