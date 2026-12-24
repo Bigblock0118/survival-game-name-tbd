@@ -30,7 +30,7 @@ static func run(t) -> void:
 	var road := Journal.ladder_suggestion(a, 1)
 	var side := Journal.history_suggestion(a, 1)
 	page = Journal.page_text(a, 1)
-	t.check(road != "" and side != "" and page.find(road) >= 0 and page.find(side) > page.find(road),
+	t.check(road != "" and side != "" and page.begins_with("[i]%s[/i] %s\n" % [str(Journal.cfg().get("next", "")), road]) and page.find(side) > page.find(road),
 		"the journal leads with the road's next step and puts the newest find's use after it")
 	# Picking something up for the first time writes it down (the authority hook).
 	t._clear_inv()

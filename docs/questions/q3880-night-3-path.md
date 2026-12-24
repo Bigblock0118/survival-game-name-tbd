@@ -7,6 +7,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 3880. **Where does the hafted tool come on the next-step ladder?**
       Built: after raw timber and before the shelter (sticks → ... → fire → raw timber → hafted tool → shelter), in four parts: cordage first (nettle stalks ret for a day while the rest is made), then a stone axe head, an axe haft, and binding them; any tool with a haft and a binding counts, and it stays done for the session.
+      A shelter or a fired pot made first doesn't skip it: until copper is found, a player with no hafted tool is still shown it.
       Before, the ladder had no hafted step at all, though the Current goals list asks for one by night 3.
       Options: (a) **after raw timber, before the shelter** (recommended: the axe is needed for posts and beams, and a hurdle door needs cordage too); (b) after the shelter, so the shelter is asked for on day 2; (c) its own line beside the ladder, shown from day 2 until made.
 

@@ -63,8 +63,10 @@ static func _ladder(t) -> void:
 	_hafted(t)
 	t.check(_next(_f({"billet": 1, "hafted_stone_axe": 1}, {"fire": true})) == "shelter"
 		and _next(_f({"billet": 1, "stone_tipped_spear": 1}, {"fire": true})) == "shelter", "a fire, raw timber and any hafted tool: shelter next")
-	t.check(_next(_f({}, {"sheltered": true})) == "pottery", "standing in a shelter: the copper road starts with pottery (Block, 2026-12-18)")
-	t.check(_next(_f({"clay_pot": 1}, {"sheltered": true})) == "copper" and ProgressHints.text_for("copper", _f({})).contains("dish")
+	t.check(_next(_f({}, {"sheltered": true})) == "hafted" and _next(_f({"clay_pot": 1}, {"sheltered": true})) == "hafted",
+		"a shelter built first never skips the hafted tool night 3 asks for")
+	t.check(_next(_f({"stone_tipped_spear": 1}, {"sheltered": true})) == "pottery", "standing in a shelter: the copper road starts with pottery (Block, 2026-12-18)")
+	t.check(_next(_f({"clay_pot": 1, "hafted_stone_axe": 1}, {"sheltered": true})) == "copper" and ProgressHints.text_for("copper", _f({})).contains("dish")
 		and ProgressHints.text_for("copper", _f({"panning_dish": 1})).contains("upstream"), "a fired pot: find copper next, with a panning dish")
 	t.check(_next(_f({"malachite_grains": 3})) == "charcoal", "copper found: charcoal next")
 	t.check(_next(_f({"charcoal": 6})) == "crucible" and ProgressHints.text_for("crucible", _f({})).contains("sherds")
