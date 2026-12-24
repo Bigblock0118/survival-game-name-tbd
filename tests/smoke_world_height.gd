@@ -62,3 +62,19 @@ static func run(t) -> void:
 	w.chunk_at(Vector3i(col.x, 0, col.y))
 	t.check(w.levels(col.x, col.y) == lv and w.surface_block_y(x, z) == sy, "the column made again has its levels (%d) and surface back" % w.levels(col.x, col.y))
 	t.check(Weather.exposed(w, Vector3(x + 0.5, w.size_blocks.y - 2.0, z + 0.5)), "the top of the world is open sky")
+	# Columns made again together are each finished once, also when finishing
+	# the first reads the second (a camp piece across the border did, loading
+	# a world: the second was finished twice and its palettes reset under the
+	# pieces just stamped, "Out of bounds get index", 2026-12-24).
+	var col2 := col + Vector2i(1, 0)
+	w.chunk_at(Vector3i(col2.x, 0, col2.y))
+	var finished := {}
+	var was_cb: Callable = w.on_filled
+	w.on_filled = func(cc: Vector2i) -> void:
+		finished[cc] = int(finished.get(cc, 0)) + 1
+		if cc == col:
+			w.get_block(col2.x * 16 + 1, sy, col2.y * 16 + 1)   # reads the neighbour not finished yet
+	w.regenerate_columns([col, col2])
+	w.on_filled = was_cb
+	t.check(int(finished.get(col, 0)) == 1 and int(finished.get(col2, 0)) == 1,
+		"columns made again together are each finished once, also when one reads the other first (%s)" % [finished.values()])

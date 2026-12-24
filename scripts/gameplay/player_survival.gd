@@ -121,6 +121,7 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 			live[pid].append(Weather.exposed(a.world, (p["pos"] as Vector3) + Vector3(0, 1.0, 0)))
 			live[pid].append(Weather.rain_shed(Inventory.worn_stacks(a.inventory(pid))))
 			live[pid].append([Jimbo.colder_c(a, pid), Jimbo.hunger_mult(a, pid) * Classes.mult(a, pid, "hunger") * BodyBuild.hunger_mult(a, pid), Classes.mult(a, pid, "thirst")])   # the F6 Jimbo debuff (Block, 2026-12-23) and the class (Classes)
+	GodMode.keep_all(a)
 	var t0 := Time.get_ticks_usec()
 	var done := 0
 	for i in steps:
@@ -322,6 +323,11 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	# Wake on your camp's bed while it is still a camp (HomeCamp; Block,
 	# 2026-12-20), else at the spawn point.
 	var wake := HomeCamp.respawn_at(a, pid)
+	# A hauler's traces drop and a canoe is left where you fell: moving the
+	# player to where they wake would otherwise drag the hauler and its load
+	# there with them (Haulers.follow), and keep the canoe's seat taken.
+	Haulers.unhitch(a, pid)
+	Canoes.get_out(a, pid)
 	p["pos"] = wake["pos"]
 	p["woke_at_camp"] = bool(wake["camp"])
 	p["move_m"] = 0.0
@@ -402,7 +408,7 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, "Select some food to eat it.")
 	var item: String = st["item"]
 	var v := a.vitals(pid)
-	var meal := Stews.food_of_stack(st)   # a stew's own values, else the item's
+	var meal := Salting.meal(st, Stews.food_of_stack(st))   # a stew's own values, else the item's; salted fills more (question 2016)
 	var why := Survival.refuse_eat(v, item, meal)
 	if why == "" and not Stews.in_bowl(st):   # a portion ladled into a bowl is eaten from it
 		why = Bowls.eat_refusal(a, pid, item)
@@ -414,13 +420,16 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	Inventory.remove(a.inventory(pid), addr, 1)
 	Stews.return_bowl(a, pid, addr, st)   # the empty bowl stays in your hand (question 2004)
 	Survival.eat(v, item, worth, meal)
+	var salt_heal := Salting.eat_heal(st) * worth   # salted food heals a little (question 4021)
+	if salt_heal > 0.0:
+		Survival.hurt(v, -salt_heal)
 	var kcal := float(meal["kcal"]) * worth
 	if bad > 0.0:
 		# Partly spoiled and not boiled: it makes you ill (decided by Block),
 		# some hours later (food poisoning, Block, question 2024).
 		FoodPoisoning.start(v, "spoiled", bad, item)
 	a.inventory_changed.emit(pid)
-	var msg := "You eat the %s (%+d kcal)." % [name, roundi(kcal)]
+	var msg := "You eat the %s (%+d kcal%s)." % [name, roundi(kcal), ", salted: more filling and a little healing" if Salting.eat_bonus(st) > 0.0 or salt_heal > 0.0 else ""]
 	if bad > 0.0:
 		msg += "  It tastes off."
 	msg += WildFoods.after_eating(a, pid, v, item)
