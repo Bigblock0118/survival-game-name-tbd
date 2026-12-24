@@ -355,6 +355,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 		a.feedback.emit(pid, str(wake["lost"]) + " You wake where you first started.")
 	a.inventory_changed.emit(pid)
 	OneLife.on_death(a, pid, cause, at)   # one life: this player is out, and the world ends with the last (Block, questions 1062 and 1390)
+	PlaytestLog.death(pid, cause, at, a.clock.hours if a.clock != null else -1.0, int(p["deaths"]))
 	a.player_died.emit(pid, cause, at)
 	if a.far_entities:
 		FarEntities.arrive(a.world, a.entities, p["pos"])   # waking far away: the trees there are back at once

@@ -67,11 +67,13 @@ const OPTIONS := [
 	["gameplay", "autosave_min", 5, "choice", [0, 2, 5, 10, 15], "Autosave"],
 	["gameplay", "start_tips", true, "bool", [], "Tips at the start"],
 	["gameplay", "hints", true, "bool", [], "Next-step hints"],
+	["gameplay", "playtest_log", true, "bool", [], "Playtest log"],
 ]
 
 ## One line on what a graphics option does, shown as its tooltip in the
 ## options menu (Block, question 2708, 2026-12-23).
 const TIPS := {
+	"gameplay/playtest_log": "Writes deaths, hints, stuck spots and slow frames to a text file in the game's folder. Nothing is sent anywhere",
 	"accessibility/outline_colours": "The colours of the lines round what you aim at and where a piece goes: the other sets use blue and orange or cyan and magenta, and draw a place that won't work twice, for colour-blind players",
 	"graphics/preset": "Sets every graphics option at once: Low for older computers, High for strong graphics cards",
 	"graphics/view_m": "How far the land is drawn (further costs speed)",

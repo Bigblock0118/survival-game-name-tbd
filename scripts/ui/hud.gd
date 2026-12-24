@@ -1030,6 +1030,7 @@ func tip(text: String, seconds := 12.0) -> void:
 		if t[2] == text:
 			t[1] = maxf(float(t[1]), seconds)
 			return
+	PlaytestLog.event("tip", {"text": text})   # a new tip, not one kept longer (above)
 	var l := _label(_tips_list, 13, false)
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
