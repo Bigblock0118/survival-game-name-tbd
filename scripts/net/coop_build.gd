@@ -74,9 +74,9 @@ static func refusal(protocol: int, save_version: int, build: Dictionary, host: D
 	if host.is_empty():
 		host = info()
 	if protocol != NetSession.PROTOCOL or save_version != SaveSystem.VERSION:
-		return "The host runs a different version of the game (save version %d, yours %d; host build %s): both need the same build to play together." % [
+		return "The host runs a different version of the game (save version %d, yours %d; host build %s): both need the same build to play together. Press Update on the start screen, or get the host's copy of the game." % [
 			SaveSystem.VERSION, save_version, label(host)]
 	if str(build.get("data", "")) != str(host.get("data", "")):
-		return "The host's game data is different from yours (host build %s, yours %s): both need the same build to play together." % [
+		return "The host's game data is different from yours (host build %s, yours %s): both need the same build to play together. Press Update on the start screen, or get the host's copy of the game." % [
 			label(host), label(build)]
 	return ""
