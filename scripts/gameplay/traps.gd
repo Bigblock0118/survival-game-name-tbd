@@ -157,7 +157,7 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		how = "  You lift the end of the %s log (%s) and prop it on the trigger.%s" % [
 			log_name(te["log"]).to_lower(), Units.mass(Haulers.log_kg(te["log"])), how]
 	if not (kc.get("baits", {}) as Dictionary).is_empty():
-		how += "  Right-click food onto it to bait it."
+		how += "  " + str(kc.get("bait_hint", "Right-click food onto it to bait it."))
 	a.feedback.emit(pid, "You set the %s.%s" % [nm, how])
 	return {"ok": true, "action": "set_trap", "id": id, "position": pos}
 
@@ -210,13 +210,16 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		catch = driven_catch(catch, drive_arms(a, e["pos"]))
 	elif a.clock.hours - float(e["rolled_h"]) >= 1.0:
 		catch = weir_catch(e["kind"], catch, weir_arms(a, e["pos"]))
+	var tidal := 0
+	if in_water(e["kind"]) and a.clock.hours - float(e["rolled_h"]) >= 1.0:
+		tidal = TidalWeirs.arms(a, str(e["kind"]), e["pos"])   # a stone tidal weir on the sea flats
 	while a.clock.hours - float(e["rolled_h"]) >= 1.0:
 		e["rolled_h"] = float(e["rolled_h"]) + 1.0
 		var hour := int(floor(float(e["rolled_h"])))
 		if in_water(e["kind"]) and Ice.trap_frozen(a, e, float(e["rolled_h"])):
 			continue   # frozen in: no catch this hour (question 126)
 		var k := 0
-		var odds := WildStocks.scaled_odds(a, odds_now(e, catch), e["pos"])   # fished or trapped out (question 2210)
+		var odds := WildStocks.scaled_odds(a, odds_now(e, TidalWeirs.catch_at(catch, tidal, float(e["rolled_h"]))), e["pos"])   # fished or trapped out (question 2210)
 		for sp in odds:
 			k += 1
 			if not Animals.active(sp, fmod(float(hour), 24.0)) or not lives_here(a, sp, e["pos"]):
@@ -225,6 +228,12 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 				caught(e, sp, float(e["rolled_h"]))
 				changed = true
 				break
+		if not changed and in_water(e["kind"]):
+			var kept_sp := FishPonds.trap_roll(a, id, e, hour)   # one of the fish kept in this pond
+			if kept_sp != "":
+				caught(e, kept_sp, float(e["rolled_h"]))
+				e["pond"] = true
+				changed = true
 		if not changed and springs(str(e["kind"])) \
 				and WorldGenerator.hash3(id, hour, 101, SALT) < float(kind_cfg(e["kind"]).get("false_spring_h", 0.0)) * trigger_mult(e):
 			# It fell with nothing under it (wind, a mouse, a thief at the bait;
@@ -264,6 +273,13 @@ static func arms_of(a: GameAuthority, pos: Vector3, type_name: String, dc: Dicti
 				if VoxelDefs.is_shape(s) and BlockRegistry.type_name(s) == type_name:
 					angs.append(rad_to_deg(atan2(off.y, off.x)))
 					break
+	return arms_from(angs, dc)
+
+
+## Arms from the directions (degrees) of the pieces round a trap: groups of
+## at least per_arm within arm_spread_deg of each other; 2 when two arms
+## meet in a V (30 to 150 degrees apart). Shared with TidalWeirs.
+static func arms_from(angs: Array[float], dc: Dictionary) -> int:
 	if angs.is_empty():
 		return 0
 	angs.sort()
@@ -501,6 +517,15 @@ static func bait_group(kind: String, item_id: String) -> String:
 	return ""
 
 
+## The species a bait group draws: its "draws", or with "draws_all" every
+## species the trap catches (chum draws every fish to a basket trap or net).
+static func bait_draws(kind: String, group: String) -> Array:
+	var g: Dictionary = kind_cfg(kind).get("baits", {}).get(group, {})
+	if bool(g.get("draws_all", false)):
+		return (kind_cfg(kind).get("catch", {}) as Dictionary).keys()
+	return g.get("draws", [])
+
+
 static func takes_bait(kind: String, item_id: String) -> bool:
 	return bait_group(kind, item_id) != ""
 
@@ -515,8 +540,8 @@ static func wants_bait(a: GameAuthority, item: String, target: Dictionary) -> bo
 
 
 ## A trap with 'baits': species the bait draws are caught at the full
-## chance, others (and all of them unbaited or with stale bait) at
-## unbaited_mult.
+## chance times bait_mult (1 unless set: chum in a basket fish trap or net),
+## others (and all of them unbaited or with stale bait) at unbaited_mult.
 static func baited_catch(e: Dictionary, catch: Dictionary) -> Dictionary:
 	var kc := kind_cfg(str(e["kind"]))
 	var bgs: Dictionary = kc.get("baits", {})
@@ -525,12 +550,12 @@ static func baited_catch(e: Dictionary, catch: Dictionary) -> Dictionary:
 	var draws: Array = []
 	var bait := str(e.get("bait", ""))
 	if bait != "" and float(e["rolled_h"]) <= float(e.get("bait_until_h", -1.0)):
-		draws = bgs.get(bait_group(str(e["kind"]), bait), {}).get("draws", [])
+		draws = bait_draws(str(e["kind"]), bait_group(str(e["kind"]), bait))
 	var m := float(kc.get("unbaited_mult", 1.0))
+	var bm := float(kc.get("bait_mult", 1.0))   # chum in a basket trap or net: drawn fish come more often
 	var out := catch.duplicate()
 	for sp in out:
-		if not draws.has(sp):
-			out[sp] = float(out[sp]) * m
+		out[sp] = float(out[sp]) * (bm if draws.has(sp) else m)
 	return out
 
 
@@ -556,13 +581,16 @@ static func bait(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	e["bait"] = item
 	e["bait_until_h"] = a.clock.hours + float(kc.get("bait_hours", 48.0))
 	a.entities.changed(id)
-	var draws: Array = kc.get("baits", {}).get(bait_group(str(e["kind"]), item), {}).get("draws", [])
+	var draws: Array = bait_draws(str(e["kind"]), bait_group(str(e["kind"]), item))
 	var who := PackedStringArray()
 	for sp in draws:
 		if weighted_catch(e, {sp: 1.0}).has(sp):
 			who.append(Animals.name_of({"species": sp}).to_lower() + "s")
-	var msg := "You %s the %s's bait stick with %s" % ["re-bait" if fresh else "bait", nm, ItemDefs.item_name(item).to_lower()]
-	msg += (": it draws %s for about %d game days." % [" and ".join(who), int(round(float(kc.get("bait_hours", 48.0)) / 24.0))]) if not who.is_empty() else "."
+	var into := str(kc.get("bait_into", "%s's bait stick"))   # where the bait goes ("%s" = the trap's name)
+	var msg := "You %s the %s with %s" % ["re-bait" if fresh else "bait", into % nm, ItemDefs.item_name(item).to_lower()]
+	var bh := float(kc.get("bait_hours", 48.0))
+	var for_how := ("about %d game days" % int(round(bh / 24.0))) if bh >= 36.0 else ("about %d game hours" % int(round(bh)))
+	msg += (": it draws %s for %s." % [" and ".join(who), for_how]) if not who.is_empty() else "."
 	if (kc.get("heavy_species", []) as Array).size() > 0 and weight_kg(e) < float(kc.get("heavy_kg", 0.0)):
 		msg += "  Its stone is too light to kill a fox: a heavier one (a %s) would." % ItemDefs.item_name("sandstone_slab").to_lower()
 	a.feedback.emit(pid, msg)
@@ -656,6 +684,10 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		return {"ok": true, "action": "take_live", "species": lsp, "item": got["item"]}
 	if str(e["catch"]) != "" and Herding.pit_live(str(e["catch"])):
 		return Herding.haul_out(a, pid, id, e)   # a driven goat or sheep, alive
+	if str(e["catch"]) != "":
+		var alive := FishPonds.take_alive(a, pid, id, e)   # carrying water: the fish comes out alive (fish ponds)
+		if not alive.is_empty():
+			return alive
 	if str(e["catch"]) != "":
 		var sp: String = e["catch"]
 		var cpos: Vector3 = e["pos"]
