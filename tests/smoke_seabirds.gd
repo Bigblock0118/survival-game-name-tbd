@@ -107,6 +107,7 @@ static func run(t) -> void:
 	t.check(nests.size() >= 2 and wet == 0, "seabird nests lie on the islands' dry land, never the mainland or the water (%s, %d wrong)" % [nests, wet])
 	t.check(str((GameData.plant("eider_nest")["gives"] as Array)[0]["item"]) == "eider_egg" and GameData.item("puffin_egg").has("cooks_into"),
 		"a seabird nest holds its own eggs, which cook like any egg")
+	_nest_season(t, a)
 	t.check(Animals.in_months(sp["puffin"].get("months"), int((lays["months"] as Array)[0])) and not Animals.in_months(sp["puffin"].get("months"), 8),
 		"puffins come to the islands in spring and are away by autumn")
 	a.clock.hours = was_h
@@ -184,3 +185,33 @@ static func _hour_in_month(m: int) -> float:
 		if Calendar.month(h) == m:
 			return h + Calendar.month_days() * 6.0
 	return 0.0
+
+
+## Seabird nests hold eggs only in the nesting months and stand empty the rest
+## of the year (Kyle, question 3813, 2026-12-24).
+static func _nest_season(t, a: GameAuthority) -> void:
+	var was_fixed := Climate.is_fixed()
+	var was_h := a.clock.hours
+	Climate.set_fixed(false)
+	t._clear_inv()
+	var id := a.entities.add(Gathering.make_plant("gull_nest", Vector3(0.5, 30.0, 0.5)))
+	var e: Dictionary = a.entities.get_entity(id)
+	a.clock.hours = _month_h(8)
+	var r := Gathering.gather_plant(a, 1, id, e)
+	t.check(PlantGrowth.stage(e, a.clock.hours) == "empty" and not r.get("ok", false) and t._have("gull_egg") == 0
+		and str(r.get("reason", "")).contains("lay in"), "a gull nest stands empty in late autumn and says when the birds lay (%s)" % str(r.get("reason", "")))
+	a.clock.hours = _month_h(2)
+	r = Gathering.gather_plant(a, 1, id, e)
+	t.check(r.get("ok", false) and t._have("gull_egg") == 3 and PlantGrowth.stage(e, a.clock.hours) == "empty",
+		"in late spring it gives its 3 eggs and then shows the empty nest (%s)" % str(r))
+	t.check(not BlockTextures.model("plant.gull_nest_empty").is_empty() and not BlockTextures.model("plant.gull_nest_eggs").is_empty(),
+		"the nest has a look with eggs and an empty one")
+	a.entities.remove(id)
+	t._clear_inv()
+	a.clock.hours = was_h
+	Climate.set_fixed(was_fixed)
+
+
+static func _month_h(m: int) -> float:
+	var day := (float(m) + 0.5) * Calendar.month_days()
+	return (day - float(Calendar.cfg()["start_day"]) + Calendar.year_days() * 3.0) * 24.0

@@ -17,4 +17,5 @@ Design: `docs/design/sea.md`; plan: `docs/roadmap/ocean-and-coasts.md`.
 
 3813. **How many seabird nests, and only in season?** First draft (Kyle asked for the art of pull request 679 to go in, 2026-12-24): nests stand all year at the densities in `data/plants.json` (eider and gull 0.06, puffin 0.04) and regrow their eggs in two to three weeks; the birds lay only in their nesting months.
       Options: (a) **nests hold eggs only in the nesting months, empty nests the rest of the year (the art's empty nests)** (recommended); (b) keep the draft; (c) fewer nests.
-      Open.
+      Answered (a), decided for Kyle on the recommendation, 2026-12-24; it may change after a playtest.
+      Built: eider and gull nests hold eggs from mid spring to mid summer and puffin burrows from late spring to mid summer (`months`, `gives_stage` "eggs", as berry bushes), and show the art's empty nests the rest of the year and once picked; densities unchanged.

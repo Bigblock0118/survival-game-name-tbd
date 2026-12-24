@@ -57,6 +57,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"): first draft on the same branch, a wade-deep sandbank from the mainland's beach out to one to three small sandy islets; how common is question 3517.
 6. **Sea terrain (asked for by Kyle, 2026-12-23: "can we add diff sea terrain like the shoals").**
    Skerries and sea stacks first (Kyle chose them on a card): first draft on branch `claude/sea-skerries-1798065850`, bare rock islets in clusters on a reef a metre under the sea, a hazard for boats later, and tall rock pillars close to the shore; questions 3810 to 3812 (`docs/questions/q3810-sea-terrain.md`).
+   Seabird nests on the islands, skerries and stacks (the art of pull request 679, Kyle, 2026-12-24): eggs only in the nesting season, empty nests the rest of the year (question 3813, decided on the recommendation; may change after a playtest).
    Planned, not built (Kyle: "keep the rest for plans"): rock shelves with tide pools left at low tide, holding crabs, shellfish and seaweed; sea cliffs with caves at their foot and flint in the face; salt marsh and mudflats where rivers meet the sea.
    The last two overlap the shore biomes in `docs/roadmap/biomes.md` (Block's list); build them with that plan.
 7. **Later:** waves, boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
