@@ -450,6 +450,7 @@
 					"title": "How quality works",
 					"text": [
 						"Quality runs from 1 to 100. Every part of an item has a material and a condition. The part's [b]role[/b] (an edge, a haft, a binding) decides which material traits matter. Hard, even stone makes a good edge; tough, springy wood makes a good haft.",
+						"Hover over a tool in the inventory to see its Made from line, followed by the detailed quality calculation.",
 						"{auto:quality}",
 						"{auto:tiers}",
 						"Better tools work faster and last longer. Quality changes speed from 80% to 120% and scales durability."
