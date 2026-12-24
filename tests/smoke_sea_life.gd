@@ -188,7 +188,7 @@ static func _habits(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:
 	w.tide_m = 0.0
 	var wrong := []
 	var found := {}
-	for i in range(2, 200):
+	for i in range(2, 400):   # out to 800 m: the deep sea's cod water starts 220 m or more out
 		var p := shore - toward * (i * 2.0)
 		for sp in ["cod", "herring", "flounder", "edible_crab", "lobster"]:
 			var s = Animals.habitat_spot(a, sp, p.x, p.y)
