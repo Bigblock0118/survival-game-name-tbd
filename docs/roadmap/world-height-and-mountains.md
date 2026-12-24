@@ -41,3 +41,12 @@ Record decisions, status and partly built work for this part of the plan here.
   The snow and ice series hold eight height levels, 2 °C apart, worked out in the same pass (about 6% more time than one level), and `SnowView` hands them to the block and water shaders, which pick a face's level by its height; beyond the cover map round the camera every top face counts as open, so far peaks show their snow.
   On the test seed at the start's latitude the peaks have snow about 78 days of a 112-day year, the lowland about 10.
   Next step: Block's look at it in a playtest; no save or generation change.
+- **A more natural look (asked for by Kyle, 2026-12-23):** "the mountains need more work maybe snow on the top sometimes", "make the look more realistic", from a screenshot of a peak drawn as stacked rings in one plain colour.
+  First draft on main (pull request 661): ranges break into ridges and valleys instead of one dome, cliff ledges follow tilted rock beds with scree at their foot instead of ringing a peak, and above the tree line the slope decides between bare rock, scree and meadow (`docs/design/world.md`).
+  Block's decisions stand: peaks near 200 m (on the test seed now about 213 m), the tree line, mostly walkable slopes (61% of mountain ground in half-metre steps, 89% by at most a block a metre, 2.2% cliff faces) and the snow on the tops, which already comes and goes with season and weather (step 3).
+  Save version 81.
+  Kyle saw the before and after pictures and said to send it as it is (2026-12-23).
+  Kyle said to send it for review and looked at it on his graphics card in his test copy of all open pull requests: "looks good" (2026-12-24).
+  Next step: Block's review.
+- **Weathered limestone (asked for by Kyle, 2026-12-23: "add plans for new limestone"):** limestone is drawn nearly white, so lying snow and bare rock look alike on the mountains.
+  Planned, not built: a darker, grey weathered limestone on bare mountain rock so the snow stands out; how it looks, behaves and where it shows are open (questions 3820 to 3823, `docs/questions/q3820-weathered-limestone.md`).

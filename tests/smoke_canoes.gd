@@ -43,6 +43,11 @@ static func run(t, site: Vector3i) -> void:
 static func _data(t) -> void:
 	t.check(GameData.has_item(Canoes.ITEM) and Canoes.is_canoe_item(Canoes.ITEM) and not Storage.is_placeable(Canoes.ITEM),
 		"the dugout canoe is a container item that is never set down from the hand")
+	t.check(Canoes.load_slots_for_length(3.0) == 6 and Canoes.load_slots_for_length(5.0) == 10
+		and Canoes.load_kg_for_length(3.0) == 40.0 and Canoes.load_kg_for_length(5.0) == 60.0,
+		"a 3 m canoe carries six slots and 40 kg; a 5 m canoe carries ten slots and 60 kg")
+	t.check(Canoes.load_slots_for_length(4.0) == 8 and Canoes.load_kg_for_length(4.0) == 50.0,
+		"a 4 m canoe scales to eight slots and 50 kg")
 	t.check(Canoes.is_paddle("paddle") and Canoes.paddle_mult("paddle") > Canoes.paddle_mult("") * 2.0,
 		"a paddle paddles more than twice as fast as bare hands")
 	var r: Dictionary = GameData.recipes().get("paddle", {})
@@ -84,7 +89,7 @@ static func _hollow(t, a: GameAuthority, ents: EntityManager, ground: Vector3) -
 			break
 	var c := ents.get_entity(int(r.get("id", -1)))
 	t.check(r.get("completed", false) and ents.get_entity(lid).is_empty() and Canoes.is_canoe(c)
-		and absf(float(c.get("length", 0.0)) - 4.0) < 0.001 and Storage.contents(c).size() == int(Storage.cdef(Canoes.ITEM)["slots"]),
+		and absf(float(c.get("length", 0.0)) - 4.0) < 0.001 and Storage.contents(c).size() == Canoes.load_slots(c),
 		"%d adze strokes hollow the log where it lies into a dugout canoe with an empty load grid (%s)" % [strokes, str(r.get("reason", ""))])
 	if c.is_empty():
 		return -1
@@ -126,14 +131,23 @@ static func _float_and_paddle(t, a: GameAuthority, ents: EntityManager, id: int,
 	var draft := float(Canoes.cfg()["draft_m"])
 	t.check(Canoes.afloat(w, e) and absf((e["pos"] as Vector3).y - (surf - draft)) < 0.01,
 		"in water 2 m deep the canoe floats, its hull %s under the surface" % Units.length(draft, 2))
+	t._stand(e["pos"])
+	var hold: Dictionary = a.request_take_up(1, {"kind": "entity", "id": id})
+	t.check(hold.get("ok", false) and Canoes.riding(a, 1) == e,
+		"hold E on the canoe goes through the board request and seats the rider (%s)" % str(hold.get("reason", "")))
+	var left: Dictionary = a.request_board(1, false)
+	t.check(left.get("ok", false) and Canoes.riding(a, 1).is_empty(),
+		"Space/board get-out leaves the canoe and clears the rider")
 	# Too heavy a load, then empty.
 	var slots: Array = Storage.contents(e)
 	slots[0] = Quality.make_stack("dugout_trough")
+	slots[1] = Quality.make_stack("dugout_trough")
 	t._stand(e["pos"])
 	Storage.open(a, 1, id, e)
 	var r := a.request_board(1, true)
 	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("low"), "overloaded (%s in it), it won't take you" % Units.mass(Canoes.load_kg(e)))
 	slots[0] = null
+	slots[1] = null
 	r = a.request_board(1, true)
 	t.check(r.get("ok", false) and Canoes.riding(a, 1) == e and int(e.get("rider", -1)) == 1 and int(a.players[1].get("open_store", -1)) < 0,
 		"\"Get in\" seats you in it and closes its panel")

@@ -1529,6 +1529,7 @@ func _column_data(i: int) -> void:
 			var surface := VoxelDefs.GRASS
 			var sub := VoxelDefs.DIRT
 			var soil := 3 + int(detail.get_noise_2d(x + 500, z) * 1.5)
+			var scree := false   # loose stone on the mountains (Mountains.cover)
 			if hm > 0.5:
 				# Thin, stony soil on the hills; bare rock on the high ridges.
 				soil = maxi(1, soil - 1)
@@ -1799,10 +1800,28 @@ func _column_data(i: int) -> void:
 				if mt > 0.0:
 					hm = maxf(hm, Mountains.hill_share(mt))
 					var wob := Mountains.wobble(detail, x, z)
-					if Mountains.bare_rock(fh, wob) or rf.y > 0.0:
+					var bare := soil == 0
+					if rf.y > 0.0:
 						soil = 0
+					elif rf.z > 0.0:
+						scree = true
 					elif Mountains.above_tree_line(fh, wob):
-						soil = mini(soil, 1)
+						# Above the tree line the slope decides: bare rock where
+						# it is steep, scree round it, thin meadow where gentler.
+						var r1 := Mountains.rise(x + 2.0, z, mountn, large, ridgen, hillsn) * gap
+						var r2 := Mountains.rise(x, z + 2.0, mountn, large, ridgen, hillsn) * gap
+						var cv := Mountains.cover(fh, Vector2(r1 - mt, r2 - mt).length() * 0.5, wob, detail.get_noise_2d(x * 2.0 - 517.0, z * 2.0 + 331.0) * 2.0)
+						if cv == Mountains.ROCK:
+							soil = 0
+						elif cv == Mountains.SCREE:
+							scree = true
+						else:
+							soil = mini(soil, 1)
+					# Bare rock laid earlier (an outcrop, basalt, a tor) stays rock.
+					if scree and not bare:
+						surface = VoxelDefs.GRAVEL
+						sub = VoxelDefs.GRAVEL
+						soil = 2
 			# The sea (Kyle, questions 2450 and 2452): the land comes down to
 			# its shore, a beach along it, salt water out from it, deepening.
 			var beach := false
