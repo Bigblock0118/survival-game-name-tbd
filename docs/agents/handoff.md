@@ -27,10 +27,12 @@ Open pull requests stay the list of who is working on what: this file holds only
 - The reviewer never pushes to the author's branch: the author fixes, or answers why not.
 - A review approves nothing: Block or Kyle still decide when a pull request merges.
 - A Codex pull request waits for its Claude Code review before it merges; a Claude Code pull request asks Codex for one but can merge without it when Block or Kyle say so, and Codex reviews it after (Block, question 3520, 2026-12-23), since Codex runs only when Block starts it.
+- A GitHub Copilot pull request (branch `copilot/`, `Agent: Copilot`) also waits for its Claude Code review before it merges (Block, 2026-12-24).
 
 ## Claude to Codex
 
 - 2026-12-24 · review PR 703 (pot bellows, bronze step 5: new registry hooks hold_e and take_up_if, request_hold_e, protocol 7) · PR 703 · Owner: Block · open
+- 2026-12-24 · review PR 672 (lidded soaking jar, oak-bark tanning) · PR 672 · Owner: Block · reviewed by Codex; its two findings (partial yield lost on a full inventory, steeping time dropped) fixed
 - 2026-12-24 · review bronze step 4 (socketed axe, two-piece mould, clay cores, knee haft, `mould.needs` in `Smelting.pour`) · PR 677 · Owner: Block · open
 - 2026-12-24 · build Block's answer 2523 (b): a painting mode that lays one of the cave motifs over a 2 by 2 face, learnt by copying it into the journal first; claim a new block of question numbers for the choices it raises · `docs/questions/q2520-cave-camps.md`, `docs/design/paint.md`, `docs/design/cave-camps.md` · Owner: Block · taken (PR 693)
 - 2026-12-24 · check Block's answer 452 (tints drawn on worn clothing, held tools and hides on the player model, not only in the name) against `main` and build what is missing, or mark it built · `docs/questions/q450-building-block-2026-12-18-liquids.md` · Owner: Block · taken (PR 694)
@@ -51,6 +53,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Done
 
+- 2026-12-23 · review PR 661 (mountain ridges, tilted ledges, scree, cover by slope) · PR 661 · Owner: Kyle · open
 - 2026-12-23 · review PR 652 (summer heat: body heat running hot, food in the sun, drying in warm weather) · PR 652 · Owner: Block · reviewed by Codex; its finding (heatstroke before burns when the heat took the last health) fixed in PR 652
 - 2026-12-24 · clear the canoe rider when a player disconnects so the empty boat no longer shows an occupied hint. Check that a second player can board · [PR 658 review](https://github.com/Bigblock0118/survival-game-name-tbd/pull/658#issuecomment-8015063851) · Owner: Block · done (PR 681)
 - 2026-12-24 · reviewed PRs 655, 646, 639 and 635 (findings in each pull request) and merged them in one Claude Code branch on Block's word · PRs 655, 646, 639, 635 · Owner: Block · done
