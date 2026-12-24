@@ -39,6 +39,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `FireHardening`
 - `FirePots`
 - `Fires`
+- `Footprints` (prints of players and land animals in snow, mud and sand, and reading them; from `Trails.step`)
 - `Furnace`
 - `FireSpread`
 - `Firewood`

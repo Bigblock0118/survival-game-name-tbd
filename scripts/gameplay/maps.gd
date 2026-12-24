@@ -178,7 +178,8 @@ static func cell_of(pg: Dictionary, x: float, z: float) -> Vector2i:
 ## `pos` is off the page (-2: off the last page a self-paging map has room
 ## for). A self-paging map turns to the page you are on first, laying a new
 ## one there when it has none (Block, question 2802).
-static func record(a: GameAuthority, pid: int, st: Dictionary, pos: Vector3, yaw: float) -> int:
+static func record(a: GameAuthority, pid: int, st: Dictionary, pos: Vector3, yaw: float, painted := false) -> int:
+	var stamp := mark_time(a.clock.hours, tier_cfg(str(st["item"])), painted)
 	var item := str(st["item"])
 	var cfg := tier_cfg(item)
 	var cfgs := settings()
@@ -233,7 +234,7 @@ static func record(a: GameAuthority, pid: int, st: Dictionary, pos: Vector3, yaw
 				k = FOREST
 			g[i] = k
 			h[i] = clampi(a.world.surface_block_y(floori(wx), floori(wz)), 0, 255)
-			t[i] = a.clock.hours
+			t[i] = maxf(t[i], stamp)
 			marked += 1
 	pg["grid"] = g
 	pg["h"] = h
@@ -397,7 +398,7 @@ static func stroke(a: GameAuthority, pid: int) -> Dictionary:
 		return {"ok": true, "action": "map_stroke", "progress": float(w["n"]) / need}
 	p.erase("map_work")
 	settle(a, st)
-	var k := record(a, pid, st, pos, float(p.get("yaw", 0.0)))
+	var k := record(a, pid, st, pos, float(p.get("yaw", 0.0)), Paint.is_paint(mtool))
 	a.inventory_changed.emit(pid)
 	if k == -2:
 		return a._fail(pid, "This map is full: all %d of its pages are laid out elsewhere. Start a new map for this area." % auto_cap(item))
@@ -492,7 +493,7 @@ static func add_sign(a: GameAuthority, pid: int, addr: String, idx: int, x: floa
 		return a._fail(pid, "To mark a sign on the %s you need %s, or paint." % [ItemDefs.item_name(item).to_lower(), needs_text(item)])
 	if Paint.is_paint(mtool):
 		Paint.use_daub(a, pid, mtool)
-	var sg := {"x": x, "z": z, "icon": icon, "name": label.strip_edges().left(24), "by": pid, "t": a.clock.hours}
+	var sg := {"x": x, "z": z, "icon": icon, "name": label.strip_edges().left(24), "by": pid, "t": mark_time(a.clock.hours, tier_cfg(item), Paint.is_paint(mtool))}
 	if idx >= 0:
 		signs[idx] = sg
 	else:
@@ -802,6 +803,8 @@ static func describe(st: Dictionary) -> String:
 	txt += ". " + ("Put it in your map slot (F, or Tab) as a live minimap that stays with you when you die." if is_live(item) else "Hold R to mark it; it doesn't work as a minimap.")
 	if float(cfg.get("fade_days", 0)) > 0.0:
 		txt += " Scratched marks fade after about %d days." % int(cfg["fade_days"])
+		if cfg.has("paint_lifetime"):
+			txt += " Paint lasts twice as long."
 	if cfg.has("wear"):
 		txt += " It blurs and cracks with age: hold Shift+R to touch it up."
 		if float(st.get("q", 0.0)) < made_q(st) - 0.5:
@@ -908,6 +911,7 @@ static func touch_stroke(a: GameAuthority, pid: int) -> Dictionary:
 	p.erase("map_work")
 	if Paint.is_paint(ttool):
 		Paint.use_daub(a, pid, ttool)
+	var stamp := mark_time(a.clock.hours, cfg, Paint.is_paint(ttool))
 	st["q"] = made_q(st)
 	st["worn_h"] = a.clock.hours
 	var fade_h := float(cfg.get("fade_days", 0)) * 24.0
@@ -922,14 +926,14 @@ static func touch_stroke(a: GameAuthority, pid: int) -> Dictionary:
 			if fade_h > 0.0 and a.clock.hours - t[i] > fade_h:
 				g[i] = UNKNOWN   # already gone: touching up can't bring it back
 			else:
-				t[i] = a.clock.hours
+				t[i] = maxf(t[i], stamp)
 		pg["grid"] = g
 		pg["t"] = t
 		var kept := []
 		for sg in pg.get("signs", []):
 			if fade_h > 0.0 and a.clock.hours - float(sg.get("t", 0.0)) > fade_h:
 				continue   # already gone
-			sg["t"] = a.clock.hours
+			sg["t"] = maxf(float(sg.get("t", 0.0)), stamp)
 			kept.append(sg)
 		pg["signs"] = kept
 	a.inventory_changed.emit(pid)
@@ -987,3 +991,11 @@ static func on_death(a: GameAuthority, pid: int) -> void:
 		var mq := maxf(1.0, made_q(st) - loss)
 		st["q_made"] = mq
 		st["q"] = minf(float(st.get("q", mq)), mq)
+
+
+## Effective timestamp for the existing fade checks (Q454). A later live
+## survey must never shorten the remaining life of an earlier painted cell.
+static func mark_time(now: float, cfg: Dictionary, painted: bool) -> float:
+	if not painted:
+		return now
+	return now + float(cfg.get("fade_days", 0)) * 24.0 * (float(cfg.get("paint_lifetime", 1)) - 1.0)

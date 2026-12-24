@@ -8,7 +8,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **haulers only for now** (recommended); (b) hauling beams up and pulleys for building; (c) rope ladders and bridges.
       **Answered by Block (2026-12-21, in the thread): haulers, bridges, pulleys and ladders.** Rope keeps lashing logs onto haulers, and also gets pulleys (for hauling and building) and rope bridges.
       Rope ladders are in the answer too (Block, 2026-12-21, a second message), so rope gets haulers, pulleys, bridges and ladders.
-      Not built yet: needs code and art, sent to the coordinator.
+      Built on main. See `Hoists`, `RopeBridges` and `RopeLadders`.
 1561. **Should lime (linden) trees come, for the best bast?** Not built: elm bast takes its place.
       Options: (a) **later, in a tree pass** (recommended); (b) now.
       **Answered by Block (2026-12-21, on a card): (a), later, in a tree pass.**

@@ -13,6 +13,9 @@ When a branch changes this system, it updates this file in the same pull request
   The landing place sent is used only when it is within 4 m of where the host last heard the player was.
 - **How high it counts:** each kilogram carried over `load_free_kg` (10 kg) adds `load_per_kg` (0.6%) to the height (the plan's "by height and load"), and the water you land in takes `water_m_per_m` (6 m) of fall off for each metre of depth, at most `water_max_m` (18 m): two metres of water take a 10 m fall entirely, a very high fall into a lake still hurts.
   The water is the whole column under the landing, its top down to its bed (`FallDamage.water_below`).
+- **Soft landings (Block, question 3292):** the host reads lying snow at the landing (1 m of effective fall per 30 cm, capped at 1 m), or bedding, bough or thatch roof/cap collision surfaces under the feet (0.5 m).
+  These are initial tuning values in `data/survival.json`; the strongest cushion counts once, not added to water or other soft surfaces.
+  Both damage and sprain duration use the reduced height, and the landing message names the cushion.
 - **Harm:** `harm_m`, a table of [height it counts as, health lost] read between its rows and on past the last: nothing up to 3 m (walking off three blocks, jumping off one and a half), about 8 at 4 m, 27 at 6 m, 48 at 8 m, 70 at 10 m and 100 (death from full health) at about 13 m.
   A fall that takes the last of your health kills at once, cause "fall" ("You died of a fall", with its own tip on the death screen).
   Otherwise the player is told "Hurt by a fall of 6.0 m (health 73)." (lengths through `Units`), and the hurt look (red flash, flinch, thud; `HurtEffects`) plays as for any quick harm.
@@ -33,10 +36,10 @@ When a branch changes this system, it updates this file in the same pull request
   - The fleeing animal's flight goal (`Animals.flee_goal`) takes a way over such an edge as a clear run, so a herd runs straight away from a hunter close behind it, over an edge that lies that way; drive fences still turn the kinds they turn, so fence arms keep a herd from turning aside.
     `Animals._flee` asks `AnimalFalls.try_over` before each step: a straight step that is an edge it goes over starts the fall.
   - The fall: state "fall", carrying its running speed and dropping under `gravity` (stopped straight down by a face), stepped by `AnimalFalls.step` at the top of `Animals.step`; something that scares it in the air only lengthens its scare.
-    Its drop counts as a player's would with no load (`FallDamage.effective_m`; water under it softens it the same way), and the players' table gives its harm as a share of 100 health: `FallDamage.harm_for` x the species' hp / 100 x `harm_mult`, so 6 m takes about a quarter of any animal's health and about 13 m or more kills any.
+    Its drop counts as a player's would with no load (`FallDamage.effective_m`; water under it softens it the same way, but snow, bedding and soft roofs don't: those cushions are the players' only, question 3292), and the players' table gives its harm as a share of 100 health: `FallDamage.harm_for` x the species' hp / 100 x `harm_mult`, so 6 m takes about a quarter of any animal's health and about 13 m or more kills any.
   - One that dies becomes a carcass where it landed ("killed in a fall"), a kill in the journal and the wild stocks for the player who drove it (the nearest player within twice `press_m` when it, or the first of its herd, went over: "driven_by").
     One that lives is hurt (its hurt cry plays, and it runs slower hurt, as `Wounds.speed_mult` does for any hurt animal) and runs on while still scared.
     One that lands in water swims at `swim_mult` of its walking speed to the nearest dry ground it can climb onto within `swim_m` ("swim_to"), or drowns when there is none.
   - Kept on the animal as optional keys ("fall_top", "fall_v", "driven_by", "swim_to", "over_h", "last_fall_m"), so the save version didn't change.
   - Checks in `tests/smoke_animal_falls.gd` (a pit dug beside a flat site).
-- Not built yet: snow, bedding or boughs softening a fall (question 3292; Codex's pull request 635), broken bones.
+- Not built yet: broken bones.
