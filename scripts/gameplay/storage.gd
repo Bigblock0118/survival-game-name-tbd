@@ -100,9 +100,8 @@ static func grid_of(e: Dictionary) -> Vector2i:
 		var g: Array = pit_cfg().get("pit_grid", [4, 3])
 		return Vector2i(int(g[0]), int(g[1]))
 	if Canoes.is_canoe(e):
-		var n := Canoes.load_slots(e)
-		var cols := 5 if n >= 10 else (4 if n >= 8 else 3)
-		return Vector2i(cols, ceili(float(n) / float(cols)))
+		var n := Canoes.load_slots(e)   # two rows, as long as the log allows
+		return Vector2i(ceili(float(n) / 2.0), mini(n, 2))
 	return grid(e["item"]["item"])
 
 

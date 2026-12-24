@@ -36,17 +36,20 @@ static func cfg() -> Dictionary:
 	return Storage.cdef(ITEM).get("boat", {})
 
 
-## A new canoe scales capacity by length. A saved canoe that has no marker
-## keeps the old 6-slot / 40 kg load so old saves do not change shape.
-static func scaled_kg(e: Dictionary) -> float:
-	if not e.has("load_kg"):
+## The most a canoe carries besides its paddler (Block, question 3566 (b): it
+## scales with the log). A new canoe keeps its own ("max_load_kg", set when it
+## is hollowed); one saved before that carries the item's load_kg, as before.
+static func max_load_kg(e: Dictionary) -> float:
+	if not e.has("max_load_kg"):
 		return float(cfg().get("load_kg", 40.0))
-	return float(e["load_kg"])
+	return float(e["max_load_kg"])
 
 
+## How many slots its load grid has: its own "load_slots", or the item's for a
+## canoe saved before loads scaled with the log.
 static func load_slots(e: Dictionary) -> int:
 	if not e.has("load_slots"):
-		return 6
+		return int(Storage.cdef(ITEM).get("slots", 6))
 	return maxi(1, int(e["load_slots"]))
 
 
@@ -104,7 +107,7 @@ static func load_kg(e: Dictionary) -> float:
 ## The speed left with this load: full empty, down to loaded_mult at load_kg.
 static func load_mult(e: Dictionary) -> float:
 	var c := cfg()
-	var share := clampf(load_kg(e) / maxf(1.0, scaled_kg(e)), 0.0, 1.0)
+	var share := clampf(load_kg(e) / maxf(1.0, max_load_kg(e)), 0.0, 1.0)
 	return lerpf(1.0, float(c.get("loaded_mult", 0.8)), share)
 
 
@@ -221,8 +224,8 @@ static func board_refusal(a: GameAuthority, pid: int, e: Dictionary) -> String:
 		return "Too far away."
 	if not afloat(a.world, e):
 		return "Drag it into the water first: it floats where the water is at least %s deep (Hitch up in its panel)." % Units.length(float(cfg().get("float_m", 0.3)))
-	if load_kg(e) > scaled_kg(e) + 0.001:
-		return "It sits too low with all that in it: it carries one person and %s. Take some out first." % Units.mass(scaled_kg(e))
+	if load_kg(e) > max_load_kg(e) + 0.001:
+		return "It sits too low with all that in it: it carries one person and %s. Take some out first." % Units.mass(max_load_kg(e))
 	return ""
 
 
@@ -390,7 +393,7 @@ static func hitch_refusal(a: GameAuthority, e: Dictionary, pid: int) -> String:
 
 ## The target box's line for a canoe.
 static func describe(a: GameAuthority, e: Dictionary) -> String:
-	var t := "%s long, load %s of %s" % [Units.length(float(e.get("length", 4.0)), 1), Units.mass(load_kg(e)), Units.mass(scaled_kg(e))]
+	var t := "%s long, load %s of %s" % [Units.length(float(e.get("length", 4.0)), 1), Units.mass(load_kg(e)), Units.mass(max_load_kg(e))]
 	if e.has("rider"):
 		t += ", someone sits in it"
 	elif e.has("hitched"):

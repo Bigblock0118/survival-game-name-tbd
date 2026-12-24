@@ -184,7 +184,7 @@ static func _finish_canoe(a: GameAuthority, pid: int, id: int, e: Dictionary, re
 	var flat := Vector3(dir.x, 0.0, dir.z).normalized()
 	var cid := a.entities.add({"type": "storage", "pos": mid, "item": st, "by": pid, "yaw": atan2(flat.x, flat.z),
 		"length": length, "radius": float(e["radius"]), "load_slots": Canoes.load_slots_for_length(length),
-		"load_kg": Canoes.load_kg_for_length(length)}, true)
+		"max_load_kg": Canoes.load_kg_for_length(length)}, true)
 	var ce := a.entities.get_entity(cid)
 	ce["pos"] = Vector3(mid.x, Canoes.rest_y(a.world, mid), mid.z)
 	a.feedback.emit(pid, "The log is hollowed into a dugout canoe. Open it (E) to load it, Hitch up to drag it to deep water, then Get in to paddle.")
