@@ -37,7 +37,7 @@ const OPTIONS := [
 	["graphics", "shadow_m", 60, "range", [20, 160, 10], "Shadow distance"],
 	["graphics", "msaa", 2, "choice", [0, 2, 4, 8], "Anti-aliasing"],
 	["graphics", "render_scale", 100, "range", [50, 100, 5], "Render scale"],
-	["graphics", "scaling_mode", "bilinear", "choice", ["bilinear", "fsr"], "Upscaling"],   # how a render scale under 100% is stretched to the screen: plain bilinear, or AMD FSR 1.0, sharper and a little slower; not part of the presets, so no preset changes (docs/questions/q81900-fsr-scaling.md; Godot falls back to bilinear where the renderer has no FSR)
+	["graphics", "scaling_mode", "bilinear", "choice", ["bilinear", "fsr"], "Upscaling"],   # how a render scale under 100% is stretched to the screen: plain bilinear, or AMD FSR 1.0, sharper and a little slower; not part of the presets, so no preset changes (docs/questions/q82400-fsr-scaling.md; Godot falls back to bilinear where the renderer has no FSR)
 	["graphics", "ssao", false, "bool", [], "Ambient occlusion"],
 	["graphics", "bloom", true, "bool", [], "Bloom and heat shimmer (glow round fire and sun)"],   # the shimmer over a hot fire follows it (question 3740; FireHeat)
 	["graphics", "light_shadows", false, "bool", [], "Firelight shadows"],
