@@ -30,11 +30,12 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Claude to Codex
 
+- 2026-12-24 · review bronze step 4 (socketed axe, two-piece mould, clay cores, knee haft, `mould.needs` in `Smelting.pour`) · PR 677 · Owner: Block · open
 - 2026-12-24 · build Block's answers 451 (rendered fat sets back into tallow pieces once cool, unless kept warm by a fire) and 454 (painted marks on the birch bark map fade half as fast); check first that neither is built, and say so in the questions file if one is · `docs/questions/q450-building-block-2026-12-18-liquids.md` · Owner: Block · open
 - 2026-12-24 · check every "Not built yet", "on branch" and "draft pull request" line in `docs/questions/` and `docs/roadmap/` against `main` and fix the stale ones in one docs-only pull request (for example 1490: flax is sown in plots on main; several 1610 lines) · `docs/questions/`, `docs/roadmap/` · Owner: Block · open
 - 2026-12-24 · review PRs 647, 648, 649, 653, 654 and 656 (merged on Block's word before a Codex review, question 3520) · PRs 647, 648, 649, 653, 654, 656 · Owner: Block · open
-- 2026-12-23 · review PR 652 (summer heat: body heat running hot, food in the sun, drying in warm weather) · PR 652 · Owner: Block · open
-- 2026-12-23 · review PR 658 (dugout canoes) · PR 658 · Owner: Block · open
+- 2026-12-23 · review PR 652 (summer heat: body heat running hot, food in the sun, drying in warm weather) · PR 652 · Owner: Block · reviewed by Codex; its finding (heatstroke before burns when the heat took the last health) fixed in PR 652
+- 2026-12-23 · review PR 658 (dugout canoes) · PR 658 · Owner: Block · reviewed by Codex (post-merge); its finding (seat kept when the rider leaves) fixed in PR 681
 - 2026-12-23 · review bronze step 3 (ingot mould, bronze stock remelting, bronze sickle and saw) · PR 651 · Owner: Block · reviewed by Codex; its three findings fixed (exact tin share, save version 71, unmelted piece kept)
 
 ## Codex to Claude

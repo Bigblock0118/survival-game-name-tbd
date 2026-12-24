@@ -31,6 +31,8 @@ static func run(t, site: Vector3i) -> void:
 	a.stocks = {}
 	_spawning(t, a, at)
 	a.stocks = {}
+	_predators(t, a, at)
+	a.stocks = {}
 	_remarks_and_save(t, a, at)
 	a.stocks = {}
 	for typ in ["animal", "carcass", "trap"]:
@@ -43,12 +45,12 @@ static func run(t, site: Vector3i) -> void:
 	a.survival_frozen = false
 
 
-## Every species in at most one group; wolves and bears in none.
+## Every species in at most one group; wolves and bears share the predators'.
 static func _data(t) -> void:
 	t.check(WildStocks.group_of("red_deer") == "deer" and WildStocks.group_of("roe_deer") == "deer", "red and roe deer share the deer stock")
 	t.check(WildStocks.group_of("trout") == "fish" and WildStocks.group_of("eel") == "fish", "fish share one stock per stretch of water")
 	t.check(WildStocks.group_of("hare") == "small_game" and WildStocks.group_of("boar") == "boar", "hares count as small game, boar on their own")
-	t.check(WildStocks.group_of("wolf") == "" and WildStocks.group_of("bear") == "", "wolves and bears keep no stock")
+	t.check(WildStocks.group_of("wolf") == "predators" and WildStocks.group_of("bear") == "predators", "wolves and bears share the predator stock (question 2233)")
 	t.check(WildStocks.max_near(4, 1.0) == 4 and WildStocks.max_near(4, 0.5) == 2 and WildStocks.max_near(4, 0.01) == 0,
 		"how many may be kept near a player follows the stock, none when it is nearly gone")
 
@@ -72,7 +74,7 @@ static func _levels(t, a: GameAuthority, at: Vector3) -> void:
 	var yl := WildStocks.take(a, "hare", at, 1, true)
 	t.check(t._approx(yl, 1.0 - float(WildStocks.group_cfg("small_game")["take"]) * float(WildStocks.cfg()["young_mult"]), 0.0001),
 		"a young one taken counts young_mult of a grown one")
-	t.check(t._approx(WildStocks.take(a, "wolf", at, 5), 1.0, 0.0001) and a.stocks.size() == 1, "a wolf taken changes no stock")
+	t.check(t._approx(WildStocks.take(a, "", at, 5), 1.0, 0.0001) and a.stocks.size() == 1, "a kind in no group changes no stock")
 
 
 ## A player's kill and a bleed-out take from the stock; a kept animal's doesn't.
@@ -155,6 +157,60 @@ static func _spawning(t, a: GameAuthority, at: Vector3) -> void:
 		if e["species"] == "hare" and (e["pos"] as Vector3).distance_to(at) <= float(Animals.cfg("spawn")["despawn_m"]):
 			hares += 1
 	t.check(hares == 0, "no hares come near a player where they are hunted out (%d)" % hares)
+
+
+## Wolves and bears share one predator stock (Block, question 2233,
+## 2026-12-24): killing either thins it, fewer wolves may come near and a
+## night's wolves stay away where they have been hunted out.
+static func _predators(t, a: GameAuthority, at: Vector3) -> void:
+	var e := Animals.make("wolf", at + Vector3(2, 0, 0))
+	var id := a.entities.add(e)
+	var res := {}
+	Hunting._hit(a, 1, id, a.entities.get_entity(id), 1000.0, res)
+	t.check(bool(res.get("killed", false)), "the test wolf is killed")
+	var take := float(WildStocks.group_cfg("predators")["take"])
+	var lv := WildStocks.level_for(a, "wolf", at)
+	t.check(t._approx(lv, 1.0 - take, 0.0001), "killing a wild wolf thins the predator stock by its take (%.2f)" % lv)
+	t.check(t._approx(WildStocks.level_for(a, "bear", at), lv, 0.0001), "a bear reads the same predator stock")
+	t.check(t._approx(WildStocks.level_for(a, "red_deer", at), 1.0, 0.0001), "killing a wolf leaves the deer alone")
+	WildStocks.take(a, "bear", at, 2)
+	var wmax := int(Animals.spec("wolf")["max_near"])
+	var after := WildStocks.level_for(a, "wolf", at)
+	t.check(WildStocks.max_near(wmax, after) < wmax, "fewer wolves may come near once a wolf and two bears are killed (%d of %d)" % [WildStocks.max_near(wmax, after), wmax])
+	for c in a.entities.within_xz(at, 8.0, ["carcass"]):
+		a.entities.remove(int(c["id"]))
+	# On a night wolves are out, none come where they are hunted out.
+	a.stocks = {}
+	var cell := float(WildStocks.cfg()["cell_m"])
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			WildStocks.take(a, "wolf", at + Vector3(dx * cell, 0, dz * cell), 100)
+	var start := a.clock.hours
+	var night := -1.0
+	for d in 60:
+		var h: float = floor(start / 24.0) * 24.0 + 24.0 * float(d) + 23.0
+		a.clock.hours = h
+		if Animals.night_on(a, "wolf"):
+			night = h
+			break
+	t.check(night >= 0.0, "found a night the wolves are out")
+	if night < 0.0:
+		a.clock.hours = start
+		return
+	var far := float(Animals.cfg("spawn")["despawn_m"])
+	for w in a.entities.typed("animal"):
+		if w["species"] == "wolf" and (w["pos"] as Vector3).distance_to(at) <= far:
+			a.entities.remove(int(w["id"]))
+	for i in 20:
+		a.clock.hours = night + 0.05 * float(i)
+		Animals._spawn_species(a, 1, "wolf")
+	var wolves := 0
+	for w in a.entities.typed("animal"):
+		if w["species"] == "wolf" and (w["pos"] as Vector3).distance_to(at) <= far:
+			wolves += 1
+			a.entities.remove(int(w["id"]))
+	t.check(wolves == 0, "no wolves come near a player where they are hunted out, even on a wolf night (%d)" % wolves)
+	a.clock.hours = start
 
 
 ## Remarks (I), the message on a thin catch, the save and co-op's copy.
