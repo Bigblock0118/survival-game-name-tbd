@@ -213,6 +213,8 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 		if bool(s.get("wide_water", false)) and not wide_water(a, x, z):
 			return null
 		var w = water_spot(a, x, z, float(cfg("spawn")["min_water_depth_m"]))
+		if w != null:
+			w = FishHabits.place(a, species, w)   # its depth, bed and height in the water (Kyle, 2026-12-24)
 		if w != null and bool(s.get("bottom", false)):
 			return bed_spot(a, species, w)
 		return w
@@ -246,12 +248,15 @@ static func on_beach(a: GameAuthority, x: float, z: float) -> bool:
 
 ## Does a water species live in the water at (x, z)? Its "waters": fresh
 ## (the default: lakes, rivers and streams), sea (out at sea) or both
-## (sea life, asked for by Kyle, 2026-12-23).
+## (sea life, asked for by Kyle, 2026-12-23); and does that water suit it
+## now: its current and the months it is found there (FishWaters: river
+## and lake fish, Kyle, 2026-12-24).
 static func in_waters(a: GameAuthority, species: String, x: float, z: float) -> bool:
 	var ws := str(spec(species).get("waters", "fresh"))
-	if ws == "both":
-		return true
-	return Sea.at(a.world, floori(x), floori(z)) == (ws == "sea")
+	var at_sea := Sea.at(a.world, floori(x), floori(z))
+	if ws != "both" and at_sea != (ws == "sea"):
+		return false
+	return FishWaters.suits(a, species, x, z, at_sea)
 
 
 ## Where a bottom species (flounder, crabs, lobster) rests in the water over
@@ -355,6 +360,12 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 		var d := lerpf(float(sc["radius_min_m"]), float(sc["radius_max_m"]), r2)
 		var cx := pp.x + cos(ang) * d
 		var cz := pp.z + sin(ang) * d
+		# Deer, goats and sheep near a salt spring often come for its salt
+		# (SaltLicks): at the spring already, or on its side of the player.
+		var lick = SaltLicks.spawn_spot(a, sp, pp, ang, d, t)
+		if lick != null:
+			cx = (lick as Vector3).x
+			cz = (lick as Vector3).z
 		if bool(spec(sp).get("near_lodge", false)):
 			# Beavers keep to the ponds behind their dams (BeaverDams).
 			var lodge = BeaverDams.lodge_near(a.world, pp, far)
@@ -365,6 +376,8 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 		if not a.world.region_ready(Vector2i(floori(cx / VoxelDefs.CHUNK), floori(cz / VoxelDefs.CHUNK))):
 			continue   # land still being made: looking at it would make its region in this frame (seconds)
 		var p = habitat_spot(a, sp, cx, cz)
+		if p == null and lick != null:
+			p = land_spot(a, cx, cz, a.world.ground_height_at(cx, cz, float(a.world.size_blocks.y) - 1.0))   # hill herds come down to the flat spring
 		if p != null and WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 4) >= float(spec(sp).get("spawn_chance", 1.0)):
 			break   # a rare kind (the lobster) shows up only now and then
 		if p != null and WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 3) >= WildStocks.level_for(a, sp, p):
@@ -383,6 +396,8 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 					break
 			var e := make(sp, p)
 			e["until_h"] = hour
+			if lick != null:
+				SaltLicks.spawned(a, e, lick)
 			var eid := a.entities.add(e)
 			Husbandry.spawn_young(a, eid, e)
 			AnimalGroups.spawn_members(a, eid, e, size)
@@ -616,7 +631,9 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 				var walk_in = WalkIns.pick(a, e) if back == null else null
 				if walk_in != null:
 					back = walk_in   # a trap or a food store draws it in (WalkIns)
-				if back == null and leads and _rand(e, a, SALT_WANDER + 3) < float(cfg("routes").get("chance", 0.0)):
+				if back == null and leads:
+					route = SaltLicks.goal(a, e)   # off to lick salt at a spring (Block, question 2015 (b))
+				if route == null and back == null and leads and _rand(e, a, SALT_WANDER + 3) < float(cfg("routes").get("chance", 0.0)):
 					route = route_goal(a, e)
 				if back != null:
 					e["goal"] = back
@@ -910,6 +927,8 @@ static func _step_spot(a: GameAuthority, e: Dictionary, pos: Vector3, v: Vector3
 		var w := Vector3(pos.x + v.x, pos.y, pos.z + v.z)
 		if not _in_world(a, w):
 			return null
+		if not FishHabits.step_ok(a, e["species"], pos, w):
+			return null   # too shallow, too deep or off its bed (FishHabits)
 		if bool(spec(e["species"]).get("bottom", false)):
 			return bed_spot(a, e["species"], w)   # it follows the bed up and down
 		return w if _water_at(a, w) else null

@@ -35,7 +35,7 @@ static func rmb_eat(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 		return ["RMB", "Use the %s" % name if rwhy == "" else rwhy, rwhy == ""]
 	if Survival.is_food(item):
 		var why := Survival.refuse_eat(c.authority.vitals(c.pid), item)
-		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Survival.food_of(item).get("kcal", 0))] if why == "" else why, why == ""]
+		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Salting.meal(st, Survival.food_of(item)).get("kcal", 0))] if why == "" else why, why == ""]
 	return null
 
 

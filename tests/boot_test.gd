@@ -66,6 +66,14 @@ func _run() -> void:
 		and PlayerLook.locked(main.authority.players[1]), "Start chooses the look, closes the creator and play begins")
 	_expect(main.mouse_for_play() == Input.MOUSE_MODE_CAPTURED, "after Start the mouse is captured for play")
 	print("spawn: ", player.position, " on_floor=", player.on_floor)
+	# Closing the window while a load runs waits for the load (the old code
+	# re-deferred itself and hung the game for good: the frames below never came).
+	LoadProgress.begin([["test", 1.0]], func(_id: String, _f: float) -> void: pass)
+	main._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await _frames(3)
+	_expect(main.close_waiting and not main._close_asked, "closing during a load waits for it, without hanging or saving half a world")
+	main.close_waiting = false   # this test goes on playing instead of quitting
+	LoadProgress.end()
 	for q in [0, 1, 2, 1]:
 		main.apply_quality(q, false)
 		await _frames(5)
@@ -416,6 +424,13 @@ func _run() -> void:
 		and GameSettings.get_value("graphics", "preset") == bench_set["preset"], "the benchmark puts every graphics option back after trying each")
 	var errs: Array = script_errors.take()
 	_expect(errs.is_empty(), "no script errors while playing (%d: %s)" % [errs.size(), errs.slice(0, 5)])
+	# A co-op client's answer from the host to a place: most ways of placing
+	# answer without a "position", which was a script error on the client
+	# (the bug hunt, 2026-12-24).
+	main._on_net_result("request_place", ["", {"position": player.position}], {"ok": true})
+	main._on_net_result("request_place", ["", {}], {"ok": true})
+	main._on_net_result("request_place", ["", {}], {"ok": true, "position": player.position})
+	_expect(script_errors.take().is_empty(), "a host's answer to a place without a position is no script error on the client")
 	print("BOOT CHECKS: %d failed" % failures)
 	print("BOOT TEST DONE")
 	# Let go of cached meshes and materials while the renderer is still there

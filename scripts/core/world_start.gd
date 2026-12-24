@@ -153,6 +153,9 @@ static func surroundings(m: Node) -> void:
 	var grass_view := TallGrassView.new()
 	grass_view.setup(w, authority, player)
 	pausable(m, grass_view)
+	var dizzy := DizzyView.new()   # fly agaric sways and blurs the view (question 2027)
+	dizzy.setup(authority, player, m.local_pid)
+	pausable(m, dizzy)
 	var benchmark := Benchmark.new()
 	m.benchmark = benchmark
 	m.add_child(benchmark)
@@ -200,7 +203,7 @@ static func panels(m: Node) -> void:
 	hud.add_child(guide_panel)
 	guide_panel.setup()
 	MaterialAdvice.warm()   # the crosshair's best-material lines, built now and not on the first look (the Low walk check's 340 ms frame)
-	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid)
+	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid, m.hints.reached)
 	# E on a workpiece: the short list by the crosshair (Block, question 780).
 	var craft_picker := CraftPicker.new()
 	m.craft_picker = craft_picker

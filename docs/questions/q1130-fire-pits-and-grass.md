@@ -15,6 +15,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
         As a first number, uncleared dry summer grass all round a pit would catch in about 45 game minutes on average, about twice as long in spring, rarely in winter.
       - Fair warning: when a pit first reaches flames with dry grass in reach, players within 12 m are told to pull or cut the grass in a ring round it, and nothing catches for its first 5 game minutes of flames; when a spark does catch, they are told at once.
       - A cleared ring stops it: the pit's own stand is already flattened when the fire is laid (`FireSpread.clear_under`), and pulled or cut grass within reach leaves nothing to catch.
+**Answered by Block (2026-12-24): (a), keep Kyle's rule: a fire pit never spreads to tall grass; only a lit torch or lightning starts a grass fire.** Not built, as before. Kyle's decision (question 521) stands. Question 1131 only matters if this changes.
+
 1131. **If pits do spread (1130 b), should a stone or brick hearth stop it?**
       Recommended: yes, a fire on paving or fireclay bricks (`Fires.on_hearth`) never sparks into grass, which also answers the stone ring idea from question 521.
 1132. **Wind-blown embers: are the numbers right?**
@@ -24,6 +26,11 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) keep these until a playtest (recommended); (b) fewer or shorter throws if windy days burn too much; (c) more, if fires still feel tame.
       **Answered by Block (2026-12-21, on a card): (a), keep these numbers until a playtest.**
 1133. **Other fire dangers Block passed on for now (2026-12-20):** offered with the embers and not chosen, kept here so they aren't lost.
+
+**Answered by Block (2026-12-24): leave both out for now (smouldering remains and torches in grass).** Not built; they stay in this note for later.
       (a) Smouldering remains: a burned stump or woodpile keeps glowing for a few game hours, and a dry wind can relight the grass round it until it is doused.
       (b) Torches set in the ground: a lit torch pushed into tall grass, or right under a low thatch roof or against a wall panel, can slowly set it alight.
       Not built; open if anyone wants them later.
+
+
+**Answered by Block (2026-12-24): (a), yes, a stone or brick hearth stops sparks, if pits ever spread.** Not built. Moot while 1130 stays with Kyle's rule.

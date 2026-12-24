@@ -16,6 +16,7 @@ static func run(t, site: Vector3i) -> void:
 	_lightning(t, a, w, site)
 	_water_flow(t, a, w, site)
 	_floating(t, a, w)
+	_floating_no_items(t, a)
 	_beaver_dams(t, w)
 	_coop(t, a, w, site)
 	_animals(t)
@@ -141,6 +142,37 @@ static func _floating(t, a: GameAuthority, w: VoxelWorld) -> void:
 	FloatingItems._scan(a, paced, 100000)
 	t.check(int(paced["i"]) >= 30 and int(paced["i"]) <= 60, "a tenth of a second looks at about a tenth of the items (%d of 400)" % int(paced["i"]))
 	a.remove_meta(FloatingItems.SCAN_META)
+
+
+## With no item anywhere in the active area (far out at sea) the look ends:
+## it went round the empty cells for ever, and the game hung (the bug hunt,
+## 2026-12-24). Before the fix this check never came back.
+static func _floating_no_items(t, a: GameAuthority) -> void:
+	var was: Vector3 = a.players[1]["pos"]
+	a.players[1]["pos"] = Vector3(60000.5, 20.0, 60000.5)   # no land made there, so no items
+	var n := 0
+	for cell in ActiveArea.cells(a):
+		n += a.entities.item_ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL).size()
+	var sc := FloatingItems._new_scan()
+	var t0 := Time.get_ticks_usec()
+	FloatingItems._scan(a, sc, 1000)
+	FloatingItems._scan(a, sc, 0)
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	t.check(n == 0 and (sc["wet"] as Dictionary).is_empty() and ms < 100.0,
+		"with no item in the active area the floating look ends (%d items, %.1f ms)" % [n, ms])
+	# A few items left over from the place before, then an area with none
+	# (Kyle's freeze on a beach, 2026-12-24): counting those first must not
+	# let the walk over the empty cells go on for ever.
+	var left := FloatingItems._new_scan()
+	left["ids"] = [1000000, 1000001, 1000002]
+	left["n"] = 400
+	left["t"] = Time.get_ticks_usec() - 250000
+	t0 = Time.get_ticks_usec()
+	FloatingItems._scan(a, left, 100000)
+	ms = (Time.get_ticks_usec() - t0) / 1000.0
+	t.check(int(left["i"]) == 0 and (left["ids"] as Array).is_empty() and ms < 100.0,
+		"a few items left from the last place, then an area with none: the look ends (%.1f ms)" % ms)
+	a.players[1]["pos"] = was
 
 
 static func _beaver_dams(t, w: VoxelWorld) -> void:

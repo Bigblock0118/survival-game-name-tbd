@@ -1,7 +1,7 @@
 # Salt springs, brine and salting (current design)
 
 Block chose salt on 2026-12-22 (the first copper-bridge suggestion of question 331, from the Vintage Story and TerraFirmaCraft comparison).
-This is how it works now, built to Block's answers to questions 2010 (b), 2011 (a) and 2012 (b) (`docs/questions/q2010-salt.md`).
+This is how it works now, built to Block's answers to questions 2010 (b), 2011 (a), 2012 (b), 2014 (b), 2015 (b) and 2016 (b) (`docs/questions/q2010-salt.md`).
 When a branch changes this system, it updates this file in the same pull request.
 
 ## Salt springs (world generation)
@@ -18,6 +18,17 @@ When a branch changes this system, it updates this file in the same pull request
 - The crust's block states sit among the ground blocks (51 and 52) because the generator keeps a column's top soil in a byte.
 - A salt spring is not one of `VoxelWorld.springs` (fresh springs that make nearby water safe to drink).
 - Nothing runs while playing: `SaltSprings.at` / `brine_at` look up the region's cached spring and measure the distance.
+
+## Animals at the springs (salt licks)
+
+- Grazing animals within a few hundred metres sometimes drift to a salt spring, making it a hunting spot (Block, question 2015 (b), 2026-12-23; `SaltLicks`, `scripts/gameplay/salt_licks.gd`; numbers in `data/animals.json` "salt_licks", first drafts from Grok's research note; questions 5030 to 5032).
+- Red deer (250 m), roe deer (150 m), wild goats and wild sheep (300 m) take salt; each has its draw distance `draw_m`, a chance a game day `per_day`, a stay `stay_h` and a share by season (red deer hardly in winter).
+- A herd's leader that is out (its active hours) and idle within its draw distance rolls once a game hour (`per_day` / 24 times the season's share) to set off; it walks there in route legs like its routes to water (`SaltLicks.leg`, worn trails pulling a little), its herd following the leader as always, wanders on the crust for `stay_h`, then goes back to its routes with no new trip for `rest_h` (a day); a trip not there after `give_up_h` is dropped.
+  The trip is kept on the entity as "lick" (`x`, `z`, `r`, `since_h`, `till_h`), with "lick_roll_h" and "lick_rest_h"; no save version change, since a save without them just has no trip.
+- Animals exist only near a player, so spawning helps (both ways, decided by Block, question 5030 (c), 2026-12-24) (`SaltLicks.spawn_spot`, from `Animals._spawn_species`): while a player is within a species' draw distance of a spring in season, a spawn goes to the spring with chance `lean` (0.5) times the season's share.
+  When the spring is close enough to be kept (inside the despawn distance), the herd is already on its crust; otherwise it spawns on the spring's side of the player (within a quarter turn), already set off for it.
+  Hill herds spawned for a spring take level ground there, though their own habitat is the hills.
+- Springs are read only from the generator's cache of regions laid out so far (`SaltSprings.cached_near`), so nothing is laid out while playing; the hourly roll is a dictionary read for other species.
 
 ## Scraping the crust
 
@@ -51,7 +62,12 @@ When a branch changes this system, it updates this file in the same pull request
   Young cheese also takes salt by the existing food rate (Block, Q2052), as a prerequisite for hardening but without extending its approved keeping times or changing the brine jar recipe.
   The whole stack is salted at once, using whole portions of salt rounded up; with too little salt carried nothing happens and the player is told how much it takes.
 - A salted stack carries `salted`: it spoils at `food_mult` (food) or `hide_mult` (hides) wherever it is (`Spoilage.advance`), stays apart from unsalted stacks (`Inventory.same_kind`) and says "(salted)".
-- Drying or smoking on a rack keeps the mark (`ItemDefs.retype` keeps the stack's keys), so salted then dried meat keeps longest of all; cooking makes a new stack without it.
+- Drying or smoking on a rack keeps the mark (`ItemDefs.retype` keeps the stack's keys), so salted then dried meat keeps longest of all; roasting and boiling keep it too (below).
+- Salted food is a little more filling and healing (Block, questions 2016 (b), 4020 (a) and 4021 (b); no salt need): a portion of a salted stack gives `eat_kcal_bonus` more kcal when eaten (0.1, 10% more) and gives back `eat_heal` health at once (2, Block, question 4023 (a)), both scaled down when the food has started to spoil.
+  `Salting.meal` raises the kcal of the food values `PlayerSurvival.eat` uses, so the eat message, the target box's right-click line (`ItemHints.rmb_eat`), the held item's line (`GuideBook.purpose` with the stack) and a line in the inventory details (`Salting.describe`) all show the salted kcal; the item's own values in `data/items.json` stay as they are.
+  Cheese is left out (salt is its hardening step).
+- A salted portion roasted on a fire, boiled in a pot or tub, or roasted in the clay oven stays salted (Block, question 4022 (b); `Salting.carry` in `Spoilage.cook_entry`, `Spoilage.entry_stack` and `Oven._bake`), so cooked salted meat keeps longer and fills more too; while it waits on the fire it spoils at the salted rate.
+  Portions boiled together into a stew give the stew no salt.
 - Brine jars (Block, question 2012 (b); `BrineJars`, numbers in spoilage "salting" "jar"): spring brine right-clicked onto a placed pickling jar (`pickling.jar_items`) pours in, up to `brine_l`, kept on the jar as `brine_l`.
   A jar holds brine or vinegar, never both: each pour refuses the other.
   While its lid is on and it holds at least `l_per_portion` litres for each portion of raw meat and fish in it, the jar's food spoils at `jar_mult` (`Storage.spoil_mult`) and its meat and fish soak (`brine_h`, "(salting)"); after `soak_h` (48) game hours a stack is `salted`, as if rubbed with salt, and the brine drops by `soak_l` a portion (`Storage.step` calls `BrineJars.soak`).
