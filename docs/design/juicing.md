@@ -45,6 +45,15 @@ Threshing and crushing are their own branch and design file (`docs/design/poundi
   Icons and ground models from `tools/items/jam_art.py`.
 - Berry mead (`BerryMead`, `scripts/gameplay/berry_mead.gd`): a container of honey right-clicked onto a set-down vessel of berry or elderberry juice (`Liquids.use_on_vessel`, before the old water mead) stirs in `honey_per_l` (0.1 l a litre, `data/survival.json` "juicing" "mead") and turns the juice into the liquid `berry_must` (a juice's `honey_into`), fermenting by `juice_h` into `berry_mead` after 120 hours in a container that doesn't leak (`Juicing.ferment`), which sours into vinegar when left open (`Souring`).
   The honey-in-water mead is unchanged (`docs/design/wild-foods-and-bees.md`).
+- Crab apples and wild cherries (decided by Block, question 3441 (b), 2026-12-24: drying on the rack, the press, juice then wine, and stewing), all data in `data/items.json` and hydration "liquids":
+  - Dried on the rack (`dries_into`, 48 hours) into `crab_apples_dried` (rings) and `cherries_dried`, which keep 2160 hours.
+  - Boiled in a pot (`boils_into`, fresh or dried) into `crab_apples_stewed` and `cherries_stewed`, so they go in one-pot stews too (`Stews.goes_in`).
+  - Ground four to a mash in the mortar (`crab_apple_mash`, `cherry_mash`), strained or pressed like berry mash into `crab_apple_juice` (0.18 l a mash, leaving `apple_pomace`, a little food) or `cherry_juice` (0.12 l, leaving `cherry_pulp`, skins and stones: not food, paints dark red like berry pulp, dyes red).
+  - The juices ferment by the same `Juicing.ferment` into `crab_apple_wine` (72 hours) and `cherry_wine` (48 hours), which sour into vinegar left open.
+    The message on carried juice fermenting names what it became (`juicing` "fermented", a format), so it no longer says berry wine for every juice.
+  - Honey stirred into either juice does nothing yet, and there is no crab apple or cherry jam (question 4061).
+  - Icons and ground models from `tools/items/fruit_uses_art.py`; the press draws their mash and juice in its own colours (`PressVoxels`).
+  - Tests: `tests/smoke_fruit_uses.gd` (step `smoke_fruit_uses`).
 - Straining through a cloth stains that cloth, and cloth can be dipped in juice to dye it (`Dyes`, `docs/design/dyes.md`).
 - Co-op: no new `request_*`; straining is a `request_place` on the vessel entity, and the press uses `request_place`, `request_swing` and `request_interact` on its entity, which syncs.
 - Tests: `tests/smoke_juicing.gd` (step `smoke_juicing`).
