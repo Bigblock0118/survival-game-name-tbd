@@ -16,7 +16,7 @@ extends Control
 const NODE := "CharacterCreator"
 
 var authority: GameAuthority
-var pid := 1
+var pid: int
 var persist := true   ## tests: false, so the settings file is never written
 var _picker: LookPicker
 var _turntable: Node3D
