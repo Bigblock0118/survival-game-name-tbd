@@ -3,9 +3,9 @@ extends RefCounted
 ## Bug reports written by players (asked for by Block, 2026-12-23): what the
 ## player typed, which build and settings the game ran with, where they were
 ## and the game's last log lines, saved as a text file (and a screenshot)
-## in the game's user folder, under bug_reports/. Nothing is sent anywhere:
-## the player opens the folder or copies a ready GitHub issue link and
-## shares it themselves.
+## in the game's user folder, under bug_reports/. Nothing is sent anywhere
+## by itself: the player opens a GitHub issue to paste it into, or sends the
+## files from the folder, themselves (BugReportPanel).
 ##
 ## Private details never go in a report (Kyle's rule, 2026-12-22, the
 ## repository is public): `scrub` takes out addresses (IPv4 and IPv6), email
@@ -231,11 +231,27 @@ static func save(report: String, shot: Image = null) -> Dictionary:
 	return {"ok": true, "txt": base + ".txt", "png": png, "error": ""}
 
 
+## What the browser opens with "Open GitHub issue": the title and where to
+## paste, never the report itself, so the link stays short enough for any
+## browser to be handed it (the report goes on the clipboard instead).
+const PASTE_HERE := "Paste the report from the game here (Ctrl+V): pressing Open GitHub issue copied it.\nThen drag the screenshot in (Open folder in the game shows it) and press Create (or Submit new issue).\n\n"
+const OPEN_MAX := 2000
+
+
+## The issue's title: "Bug: " and the first line the player wrote, scrubbed.
+static func issue_title(text: String) -> String:
+	var first := text.strip_edges().get_slice("\n", 0).left(60)
+	return "Bug: " + (scrub(first) if first != "" else "report from the game")
+
+
+## The short "new issue" link the panel opens in the browser (PASTE_HERE).
+static func open_url(text: String) -> String:
+	return "%s?title=%s&body=%s" % [ISSUES_URL, issue_title(text).uri_encode(), PASTE_HERE.uri_encode()]
+
+
 ## A GitHub "new issue" link with the report filled in, cut to fit.
 static func issue_url(text: String, report: String) -> String:
-	var first := text.strip_edges().get_slice("\n", 0).left(60)
-	var title := "Bug: " + (scrub(first) if first != "" else "report from the game")
-	var head := "%s?title=%s&body=" % [ISSUES_URL, title.uri_encode()]
+	var head := "%s?title=%s&body=" % [ISSUES_URL, issue_title(text).uri_encode()]
 	var note := "\n\n(The report was cut short to fit the link: the whole report, and a screenshot to drag in here, are in the game's bug_reports folder.)"
 	var body := report
 	if (head + body.uri_encode()).length() > URL_MAX:

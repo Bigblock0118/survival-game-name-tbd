@@ -13,7 +13,8 @@ Asked for by Block (2026-12-23): players can report a bug from the game, and aft
 
 - Leather panel like Options (`HUD.panel_style`, `UiStyle` colours), centred.
 - First page: a note saying what a report holds and that it stays on the PC, a text box, "Add a screenshot of the game" (ticked; hidden with no picture), Back and Save report.
-- After saving: Block's line in the heading font and accent colour, the saved file's name, Open folder, Copy GitHub issue link and Done.
+- After saving: Block's line in the heading font and accent colour, then "Not sent yet. Block and Kyle only see this report once you send it to them." in orange, the two ways to send it, the report's and screenshot's file names and the folder they are in (shown on the player's own screen only), and Open GitHub issue, Copy report, Open folder and Done (Block, 2026-12-24: "make it easier to send and clear to the tester that they need to send them").
+- Every wrapping label on the panel has a width of its own (540 pixels): one without wraps a letter a line, and the saved line once made the thanks page 2,500 pixels tall, centred with Block's line and the buttons off the screen (Kyle's first report, 2026-12-24).
 - The screenshot is taken one frame after the pause menu is hidden, so the picture shows the game, not the menu (`RenderingServer.frame_post_draw`); headless runs take none.
 - Esc or Back closes it and brings back the pause menu (or the start screen's main page).
 
@@ -26,7 +27,10 @@ Asked for by Block (2026-12-23): players can report a bug from the game, and aft
 - `BugReport.scrub` runs over the whole report, what the player typed and the log lines too, and marks what it takes out: IPv4 and IPv6 addresses (`<address>`), email addresses (`<email>`), the user folder, the game's folder and home folders (`<folder>`), the user's name inside any `C:\Users\...`, `/home/...` or `/Users/...` path, the PC's user and computer names from the environment and the players' names (`<name>`), and every link except GitHub's and Godot's (`<link>`, since an unlisted download link is private).
   A name shorter than three letters is left alone, so it can't wipe out common words.
 - Nothing leaves the PC by itself.
-  Copy GitHub issue link puts a link to the repository's new issue page on the clipboard, with the title and report filled in and cut to 7000 characters (with a note saying the whole report and the screenshot are in the folder); the player opens it, checks it and submits it themselves.
+  Open GitHub issue puts the whole report on the clipboard and opens the repository's new issue page in the browser with the scrubbed title and a body that says to paste the report there and drag the screenshot in (`BugReport.open_url`, kept short so any browser takes it, since the report itself would make a link of thousands of characters); the player pastes, checks and submits it themselves.
+  With no browser or clipboard the panel says to send the files from Open folder instead.
+  Copy report puts the whole report on the clipboard to paste into a message.
+  `BugReport.issue_url` (the report filled into the link, cut to 7000 characters) is still there for `copy_issue_link`, though no button uses it now.
 
 ## Co-op
 
@@ -35,4 +39,4 @@ Asked for by Block (2026-12-23): players can report a bug from the game, and aft
 
 ## Tests
 
-- `tests/smoke_bug_report.gd`: scrubbing (addresses, emails, paths, names, links kept or taken), the report's contents, saving with and without a screenshot, the issue link's length and scrubbed title, the panel's thanks line word for word, and the Esc menu button.
+- `tests/smoke_bug_report.gd`: scrubbing (addresses, emails, paths, names, links kept or taken), the report's contents, saving with and without a screenshot, the issue link's length and scrubbed title, the panel's thanks line word for word, the thanks page fitting a small screen, its "not sent yet" line, the short link Open GitHub issue opens, the files it names, and the Esc menu button.
