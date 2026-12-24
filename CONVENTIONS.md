@@ -97,6 +97,9 @@ when this file and they disagree, they win. Keep this file in step with them
 - A texture array stays within Direct3D 12's 4096 layers x mip levels
   (`BlockTextures.MAX_SUBRESOURCES`, at most 585 layers of 64 px art), or
   Windows crashes; the smoke test checks it. Split an array that nears it.
+  Entity textures come in pages of 512 layers: a shader reads them through
+  `entity_pages.gdshaderinc` (`ent_tex`, `ent_tex_grad`), and a material gets
+  them from `BlockTextures.bind_entity_pages`.
 - Game numbers live in `data/*.json`, validated at startup by `GameData`
   (`scripts/data/game_data.gd`). Renaming a key, item id or recipe id means
   updating every use and the validation in the same change.

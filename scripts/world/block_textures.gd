@@ -1,8 +1,9 @@
 class_name BlockTextures
 extends RefCounted
 ## Loads data/textures.json and the block images it names into a
-## Texture2DArray (one layer per image), the entity textures into a second
-## one (entity_texture_array), plus a per-material lookup table the
+## Texture2DArray (one layer per image), the entity textures into pages of
+## ENTITY_PAGE_LAYERS layers, one Texture2DArray each (entity_texture_pages),
+## plus a per-material lookup table the
 ## mesher reads on worker threads. Item icons are loaded on demand.
 ## Main thread only. Tables live in Engine metadata (see GameData for why).
 ##
@@ -21,12 +22,22 @@ const STRIDE := 6
 const KEYS := ["all", "top", "side", "bottom"]
 const ENTITY_KINDS := ["bark", "foliage", "card", "plant", "endgrain", "surface", "detail", "pathdiag"]
 ## Entity kinds the ground shader draws: their layers are in the block array
-## (texture_array), every other kind's in entity_texture_array.
+## (texture_array), every other kind's in the entity pages (entity_texture_pages).
 const BLOCK_ENTITY_KINDS := ["pathdiag"]
 ## Direct3D 12 (Godot's Windows default here) crashes on a texture with more
 ## layers x mip levels than this (BarrierRequest::MAX_SUBRESOURCES in Godot
 ## 4.8's D3D12 driver); Vulkan and the Linux CI never show it.
 const MAX_SUBRESOURCES := 4096
+## The entity textures come in pages of this many layers, one Texture2DArray
+## each, so every array stays within MAX_SUBRESOURCES: 512 layers x 7 mip
+## levels of 64 px art is 3,584 (and 128 px art's 8 levels would be 4,096).
+## Every open pull request merged at once would have put 643 layers (4,501)
+## in the one entity array (Kyle, 2026-12-24). A layer keeps the number it
+## had in one array; shaders find its page through entity_pages.gdshaderinc,
+## whose ENTITY_PAGE must match this.
+const ENTITY_PAGE_LAYERS := 512
+## The shader uniforms of the pages, one per page (entity_pages.gdshaderinc).
+const ENTITY_PAGE_PARAMS: Array[String] = ["textures", "textures_2", "textures_3"]
 
 
 static func _db() -> Dictionary:
@@ -93,11 +104,12 @@ static func reload_textures() -> bool:
 				table[st * STRIDE + fi * 2] = r.x
 				table[st * STRIDE + fi * 2 + 1] = r.y
 	# Entity textures (bark, foliage, plant sprites) have an array of their
-	# own (entity_texture_array), its layer 0 plain white too; only the
+	# own, cut into pages (entity_texture_pages), its layer 0 plain white too; only the
 	# ground's own kinds (BLOCK_ENTITY_KINDS, the diagonal path drawings)
 	# go in the block array, since the ground shader reads them there.
 	# One array for everything passed Direct3D 12's limit of 4096 layers
-	# times mip levels per texture and crashed Windows (MAX_SUBRESOURCES).
+	# times mip levels per texture and crashed Windows (MAX_SUBRESOURCES), and
+	# the entity array is cut into pages (ENTITY_PAGE_LAYERS) for the same reason.
 	var entity_images: Array[Image] = [white]
 	var entity_names: Array[String] = ["(white)"]
 	var entity_layers := {}
@@ -226,7 +238,12 @@ static func reload_textures() -> bool:
 				im.convert(Image.FORMAT_RGBA8)
 			if not im.has_mipmaps():
 				im.generate_mipmaps()
-	for list in [images, entity_images]:
+	if entity_images.size() > ENTITY_PAGE_LAYERS * ENTITY_PAGE_PARAMS.size():
+		errors.append("%d entity texture layers, over the %d that %d pages of %d hold (add a page: ENTITY_PAGE_PARAMS and entity_pages.gdshaderinc)"
+			% [entity_images.size(), ENTITY_PAGE_LAYERS * ENTITY_PAGE_PARAMS.size(), ENTITY_PAGE_PARAMS.size(), ENTITY_PAGE_LAYERS])
+	var lists: Array = [images]
+	lists.append_array(_pages(entity_images))
+	for list in lists:
 		var subres := _subresources(list)
 		if subres > MAX_SUBRESOURCES:
 			errors.append("a texture array has %d layers x mip levels, over Direct3D 12's %d (split it further)" % [subres, MAX_SUBRESOURCES])
@@ -339,22 +356,62 @@ static func texture_array() -> Texture2DArray:
 	return arr
 
 
-## A new GPU texture array of the entity textures (bark, foliage, plant
-## sprites, animal coats...): entity_layer gives a key's layer in it, except
-## for BLOCK_ENTITY_KINDS, which are in texture_array. Owned by the caller.
-static func entity_texture_array() -> Texture2DArray:
-	var arr := Texture2DArray.new()
+## New GPU texture arrays of the entity textures (bark, foliage, plant
+## sprites, animal coats...), one per page of ENTITY_PAGE_LAYERS layers (a
+## page with nothing on it holds the plain white layer, so every uniform is
+## set): entity_layer gives a key's layer across them, except for
+## BLOCK_ENTITY_KINDS, which are in texture_array. Owned by the caller; set
+## them on a material with bind_entity_pages.
+static func entity_texture_pages() -> Array[Texture2DArray]:
+	var out: Array[Texture2DArray] = []
 	var images: Array[Image] = _db()["entity_images"]
-	var err := arr.create_from_images(images)
-	if err != OK:
-		push_warning("BlockTextures: could not build the entity texture array (error %d)" % err)
-	return arr
+	var pages := _pages(images)
+	for i in ENTITY_PAGE_PARAMS.size():
+		var arr := Texture2DArray.new()
+		var page: Array[Image] = [images[0]]
+		if i < pages.size():
+			page = pages[i]
+		var err := arr.create_from_images(page)
+		if err != OK:
+			push_warning("BlockTextures: could not build entity texture page %d (error %d)" % [i, err])
+		out.append(arr)
+	return out
 
 
-## Layers x mip levels of the block array and the entity array, each of
-## which must stay within MAX_SUBRESOURCES.
+## Set the entity texture pages (entity_texture_pages, or a material's own,
+## copied with entity_pages_of) on a material whose shader includes
+## entity_pages.gdshaderinc.
+static func bind_entity_pages(m: ShaderMaterial, pages: Array) -> void:
+	for i in ENTITY_PAGE_PARAMS.size():
+		m.set_shader_parameter(ENTITY_PAGE_PARAMS[i], pages[i] if i < pages.size() else null)
+
+
+## The entity texture pages set on a material (bind_entity_pages).
+static func entity_pages_of(m: ShaderMaterial) -> Array:
+	var out: Array = []
+	for p in ENTITY_PAGE_PARAMS:
+		out.append(m.get_shader_parameter(p))
+	return out
+
+
+## The entity images cut into pages of ENTITY_PAGE_LAYERS.
+static func _pages(images: Array[Image]) -> Array:
+	var out: Array = []
+	var i := 0
+	while i < images.size():
+		var page: Array[Image] = images.slice(i, i + ENTITY_PAGE_LAYERS)
+		out.append(page)
+		i += ENTITY_PAGE_LAYERS
+	return out
+
+
+## Layers x mip levels of the block array and of each entity page (as many
+## as hold layers), every one of which must stay within MAX_SUBRESOURCES.
 static func subresource_counts() -> Array[int]:
-	return [_subresources(_db()["images"]), _subresources(_db()["entity_images"])]
+	var out: Array[int] = [_subresources(_db()["images"])]
+	for page in _pages(_db()["entity_images"]):
+		out.append(_subresources(page))
+	return out
 
 
 static func _subresources(images: Array) -> int:
@@ -386,7 +443,7 @@ static func is_textured(m: int, fi: int) -> bool:
 	return mesh_table()[m * STRIDE + fi * 2 + 1] > 0
 
 
-## Layer for an entity texture such as "bark.oak" in entity_texture_array
+## Layer for an entity texture such as "bark.oak" in the entity pages (entity_texture_pages)
 ## (in texture_array for BLOCK_ENTITY_KINDS), or -1 when it has none (the
 ## entity then keeps its flat colour).
 static func entity_layer(key: String) -> int:
