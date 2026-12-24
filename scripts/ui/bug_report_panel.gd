@@ -20,6 +20,7 @@ var context := Callable()
 var shot: Image = null
 var last: Dictionary = {}      # the last save's result (BugReport.save)
 var last_report := ""
+var _names: Array = []         # players' names from the last save's context, kept out of the issue title
 var _text: TextEdit
 var _with_shot: CheckBox
 var _write: VBoxContainer
@@ -181,6 +182,7 @@ func close() -> void:
 ## Save the report; on success the panel turns to the thanks page.
 func submit() -> Dictionary:
 	var ctx: Dictionary = context.call() if context.is_valid() else {}
+	_names = ctx.get("names", [])
 	last_report = BugReport.build(_text.text, ctx, BugReport.recent_log())
 	last = BugReport.save(last_report, shot if _with_shot.button_pressed else null)
 	if not last["ok"]:
@@ -216,14 +218,28 @@ func open_folder() -> void:
 		OS.shell_open(BugReport.folder())
 
 
-## The files to send, shown plainly: their names and the folder they're in
-## (on this PC's own screen only; the report never holds the folder).
+## The files to send, shown plainly: their names and the folder they're in,
+## written without the PC's account name (a tester may take a picture of
+## the page): %APPDATA% or ~ stands for the start of the path.
 static func files_text(saved: Dictionary) -> String:
 	var t := "Report: %s" % str(saved.get("txt", "")).get_file()
 	if str(saved.get("png", "")) != "":
 		t += "\nScreenshot: %s" % str(saved["png"]).get_file()
-	t += "\nFolder: %s" % ProjectSettings.globalize_path(str(saved.get("txt", "")).get_base_dir())
+	t += "\nFolder: %s" % short_path(ProjectSettings.globalize_path(str(saved.get("txt", "")).get_base_dir()))
 	return t
+
+
+## `path` with the user's own folder written as %APPDATA% or ~, so it shows
+## no account name; anything else it can't shorten becomes the game's user
+## folder by name.
+static func short_path(path: String, env: Dictionary = {}) -> String:
+	var p := path.replace("\\", "/")
+	for pair in [["APPDATA", "%APPDATA%"], ["HOME", "~"], ["USERPROFILE", "%USERPROFILE%"]]:
+		var root := str(env.get(pair[0], OS.get_environment(pair[0]))).replace("\\", "/").trim_suffix("/")
+		if root != "" and p.to_lower().begins_with(root.to_lower() + "/"):
+			var rest := p.substr(root.length())
+			return pair[1] + (rest.replace("/", "\\") if pair[1].begins_with("%") else rest)
+	return BugReport.scrub(path)
 
 
 ## Open GitHub issue: the report on the clipboard and the browser on a new
@@ -232,7 +248,7 @@ static func files_text(saved: Dictionary) -> String:
 func open_issue() -> String:
 	if last_report == "":
 		return ""
-	var url := BugReport.open_url(_text.text)
+	var url := BugReport.open_url(_text.text, _names)
 	var copied := CoopInvite.copy(last_report)
 	var opened := DisplayServer.get_name() != "headless" and OS.shell_open(url) == OK
 	if opened and copied:
@@ -263,7 +279,7 @@ func _say(t: String) -> void:
 func copy_issue_link() -> bool:
 	if last_report == "":
 		return false
-	var ok := CoopInvite.copy(BugReport.issue_url(_text.text, last_report))
+	var ok := CoopInvite.copy(BugReport.issue_url(_text.text, last_report, _names))
 	if ok:
 		_say("Copied. Paste it into your browser to open a GitHub issue with the report filled in, drag the screenshot in, and press Create.")
 	return ok

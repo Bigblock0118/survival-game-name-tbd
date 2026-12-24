@@ -238,20 +238,21 @@ const PASTE_HERE := "Paste the report from the game here (Ctrl+V): pressing Open
 const OPEN_MAX := 2000
 
 
-## The issue's title: "Bug: " and the first line the player wrote, scrubbed.
-static func issue_title(text: String) -> String:
+## The issue's title: "Bug: " and the first line the player wrote, scrubbed
+## like the report, players' names (`names`) too.
+static func issue_title(text: String, names: Array = []) -> String:
 	var first := text.strip_edges().get_slice("\n", 0).left(60)
-	return "Bug: " + (scrub(first) if first != "" else "report from the game")
+	return "Bug: " + (scrub(first, names) if first != "" else "report from the game")
 
 
 ## The short "new issue" link the panel opens in the browser (PASTE_HERE).
-static func open_url(text: String) -> String:
-	return "%s?title=%s&body=%s" % [ISSUES_URL, issue_title(text).uri_encode(), PASTE_HERE.uri_encode()]
+static func open_url(text: String, names: Array = []) -> String:
+	return "%s?title=%s&body=%s" % [ISSUES_URL, issue_title(text, names).uri_encode(), PASTE_HERE.uri_encode()]
 
 
 ## A GitHub "new issue" link with the report filled in, cut to fit.
-static func issue_url(text: String, report: String) -> String:
-	var head := "%s?title=%s&body=" % [ISSUES_URL, issue_title(text).uri_encode()]
+static func issue_url(text: String, report: String, names: Array = []) -> String:
+	var head := "%s?title=%s&body=" % [ISSUES_URL, issue_title(text, names).uri_encode()]
 	var note := "\n\n(The report was cut short to fit the link: the whole report, and a screenshot to drag in here, are in the game's bug_reports folder.)"
 	var body := report
 	if (head + body.uri_encode()).length() > URL_MAX:

@@ -94,6 +94,15 @@ static func _panel(t) -> void:
 	var files := BugReportPanel.files_text(r)
 	t.check(files.contains(str(r["txt"]).get_file()) and files.contains(str(r["png"]).get_file()) and files.contains("bug_reports"),
 		"it names the report, the screenshot and their folder")
+	t.check(BugReportPanel.short_path("C:\\Users\\Kyleson\\AppData\\Roaming\\Godot\\app_userdata\\Stone and Embers\\bug_reports",
+		{"APPDATA": "C:\\Users\\Kyleson\\AppData\\Roaming"}) == "%APPDATA%\\Godot\\app_userdata\\Stone and Embers\\bug_reports",
+		"the folder shown on the page has no account name in it (Windows)")
+	t.check(BugReportPanel.short_path("/home/kyleson/.local/share/godot/app_userdata/Stone and Embers/bug_reports",
+		{"APPDATA": "", "HOME": "/home/kyleson"}) == "~/.local/share/godot/app_userdata/Stone and Embers/bug_reports",
+		"nor on Linux")
+	t.check(not files.contains(OS.get_environment("HOME") + "/") or OS.get_environment("HOME") == "", "the page's own folder line is shortened")
+	t.check(not BugReport.issue_title("Kyleson's tree floated", ["Kyleson"]).contains("Kyleson"),
+		"the issue title takes out players' names too")
 	var url := p.open_issue()
 	t.check(url.begins_with(BugReport.ISSUES_URL + "?title=Bug%3A%20Trees") and url.length() <= BugReport.OPEN_MAX
 		and not url.contains("203.0.113.5") and url.contains("Paste%20the%20report"),
