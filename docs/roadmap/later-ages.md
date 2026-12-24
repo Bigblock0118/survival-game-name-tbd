@@ -29,8 +29,15 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        Built: all of it (`docs/design/copper-working.md`).
        Block OK'd the art (2026-12-23: "looks good"; `previews/bronze/sickle_saw_v1.png` in the project files).
        Next: step 4.
-    4. Socketed axes cast in two-piece moulds (bronze adds socketed hafting).
+    4. **First draft on main (pull request 677).** Socketed axes cast in two-piece moulds (bronze adds socketed hafting; Block, 2026-12-24: "yes").
+       The mould is two halves, carved in sandstone or fired in clay, and each pour takes a small baked clay core seated between them and a cord to bind them (Block, question 3960).
+       The head goes onto a knee haft carved from a branch, lashed through a small loop cast on its side (Block, question 3961).
+       The socketed axe takes a third less bronze than the flat axe, wears slower, chops a little faster, and is cast in bronze only (Block, question 3962).
+       Built: all of it (`docs/design/copper-working.md`).
+       Block OK'd the art (2026-12-24: "good"; `previews/bronze/socketed_axe_v1.png` in the project files).
+       Next: step 5.
     5. The hand-cranked wooden blower for furnaces.
+       Grok's research for Block (2026-12-24, in Block's vault) found no hand-cranked fan blower in the Bronze Age: smiths then blew furnaces with pot bellows and bag bellows, and cranked fans came much later (Han China, then late medieval Europe), so its form goes to Block as a question before it is built.
     Carts and wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.
 - **Iron (Stage 5):** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster.
   Too little air never reaches the heat; too much wastes charcoal.

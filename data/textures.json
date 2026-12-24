@@ -3494,6 +3494,13 @@
 		"parasol_cooked": "parasol_cooked",
 		"cep_dried": "cep_dried",
 		"chanterelle_dried": "chanterelle_dried",
-		"morel_dried": "morel_dried"
+		"morel_dried": "morel_dried",
+		"socket_axe_mould": "socket_axe_mould",
+		"unfired_socket_axe_mould": "unfired_socket_axe_mould",
+		"clay_core": "clay_core",
+		"unfired_clay_core": "unfired_clay_core",
+		"cast_socketed_axe_head": "cast_socketed_axe_head",
+		"knee_haft": "knee_haft",
+		"socketed_axe": "socketed_axe"
 	}
 }

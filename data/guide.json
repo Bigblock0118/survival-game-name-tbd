@@ -1144,6 +1144,17 @@
 						"[b]The bronze sickle.[/b] Cast a {item:cast_sickle_blade|sickle blade} in a {item:sickle_mould} ({recipe:sickle_mould}, or in clay, {recipe:unfired_sickle_mould}). The mould takes bronze only: copper is too soft to hold a reaping edge. Hammer the edge hard, grind it keen and bind the blade on a haft ({recipe:bronze_sickle}). Press E with it on grain, reeds or tall grass: one stroke sweeps more stands than the {item:sickle|stone sickle}, the blade lasts far longer, and a {item:whetstone} keeps it keen.",
 						"[b]The saw.[/b] Heat a bronze sheet glowing, beat it into a long narrow blade, cut and set its teeth with a copper knife or chisel and rivet it into a handle ({recipe:bronze_saw}): a copper sheet won't do. Lay {item:billet|raw timber} down and saw it into four planks with no wedge ({recipe:saw_planks}), where splitting gives two."
 					]
+				},
+				{
+					"id": "socketed_axes",
+					"title": "The socketed axe",
+					"text": [
+						"A socketed axe head is hollow: it slides onto its haft instead of being wedged into it, so it takes less bronze, never splits the haft and holds tighter the more it is used.",
+						"[b]The two-piece mould.[/b] Chip the two matching halves of a {item:socket_axe_mould} into two {item:sandstone_slab|sandstone slabs} and set pegs so they close true ({recipe:socket_axe_mould}), or press both halves in clay and fire them ({recipe:unfired_socket_axe_mould}). The mould takes bronze only: copper runs too thick to fill the socket's thin walls.",
+						"[b]The clay core.[/b] The socket is left hollow by a small plug of sandy clay seated between the halves. Roll three {item:unfired_clay_core|clay cores} from a lump of clay ({recipe:unfired_clay_core}) and fire them like any pot. Each pour needs one {item:clay_core|baked core} and a {item:cordage|cord} to bind the halves shut: carry them, hold the mould and right-click the fire. A head takes a third less bronze than a flat axe's, so a kilogram of molten bronze casts three.",
+						"[b]The knee haft.[/b] Carve a {item:knee_haft} from a {item:stick} ({recipe:knee_haft}): a haft with a short leg bent forward, which goes into the socket.",
+						"[b]The axe.[/b] Break the core out of the {item:cast_socketed_axe_head|cast head}, hammer its edge hard, grind it keen, drive it onto the haft's leg and lash the haft through the little loop on the head's side ({recipe:socketed_axe}). It chops a little faster than the {item:copper_axe|bronze flat axe}, lasts longer, and a {item:whetstone} keeps it keen."
+					]
 				}
 			]
 		},
@@ -1684,6 +1695,8 @@
 		"cast_hoe_blade": "Poured into a {item:hoe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_pick_head": "Poured into a {item:pick_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_sickle_blade": "Poured into a {item:sickle_mould} from a crucible of molten bronze: see {entry:bronze_stock_tools|ingots, the bronze sickle and the saw}.",
+		"clay_core": "Rolled from clay as an {item:unfired_clay_core}, dried, then fired in a pit: see {entry:socketed_axes|the socketed axe}.",
+		"cast_socketed_axe_head": "Poured into a {item:socket_axe_mould} round a {item:clay_core} from a crucible of molten bronze: see {entry:socketed_axes|the socketed axe}.",
 		"cast_hammer_head": "Poured into a {item:hammer_mould} from a crucible of molten copper or bronze: see {entry:bronze_working|metal hammers, forging and whetting}.",
 		"cast_adze_head": "Poured into a {item:adze_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_tong_jaws": "Poured into a {item:tong_jaws_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
