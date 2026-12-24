@@ -68,6 +68,8 @@ var _e_hold_id := -1     # the placed thing E is being held on (TakeUp), or -1
 var _e_shift := false     # Shift was down when E went down: a tap takes a stack off a pile (question 1160)
 var _e_hold_t := 0.0
 var _e_hold_bed := false  # E is held on bedding: make camp there (HomeCamp)
+var _e_pump_id := -1     # the placed thing holding E works again and again (Systems "hold_e": pot bellows), or -1
+var _e_pump_t := 0.0     # seconds to the next beat of it
 var _e_bed := Vector3i.ZERO
 var climbing := false   # holding on to a rope ladder (Climbing; Block, question 1560)
 var _let_go_t := 0.0     # just let go of a ladder: don't take hold again at once
@@ -174,6 +176,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				# Hold E picks it up whole (TakeUp): a tap acts when E comes up.
 				_e_hold_id = int(target["id"])
 				_e_hold_t = 0.0
+			elif target.get("kind", "") == "entity" and Systems.holds_e(entities.get_entity(int(target["id"]))):
+				# Hold E works it beat by beat while held (pot bellows; Block,
+				# question 3971): the first beat now, the rest in _step_e_pump.
+				_e_pump_id = int(target["id"])
+				_e_pump_t = 0.0
+				_step_e_pump(0.0)
 			elif _bed_target() != null:
 				# Tap E lies down on it, hold E makes camp there (HomeCamp;
 				# Block, 2026-12-20): the tap acts when E comes up.
@@ -356,6 +364,28 @@ func _step_e_hold(delta: float) -> void:
 				feedback.play_motion("gather", 0.4)
 			acted.emit("request_take_up", r, t)
 			_tool_changed()
+
+
+## Hold E on a thing holding works again and again (Systems "hold_e"): a
+## beat every PotBellows.stroke_s while E is held and the aim stays on it.
+func _step_e_pump(delta: float) -> void:
+	if _e_pump_id < 0:
+		return
+	var on_it: bool = target.get("kind", "") == "entity" and int(target.get("id", -1)) == _e_pump_id
+	if not input_enabled or not on_it or not Input.is_key_pressed(KEY_E) or authority.vitals(player_id).get("asleep", false):
+		_e_pump_id = -1
+		return
+	_e_pump_t -= delta
+	if _e_pump_t > 0.0:
+		return
+	var t := target
+	var r := authority.request_hold_e(player_id, t)
+	_e_pump_t = 0.05 if r.get("reason", "") == "rate" else PotBellows.stroke_s()
+	if r.get("ok", false):
+		feedback.play_motion(ActionMotions.pick("hands", "gather"), _e_pump_t)
+		acted.emit("request_hold_e", r, t)
+	elif r.get("reason", "") != "rate":
+		_e_pump_id = -1   # nothing burning, or too far: stop until E is pressed again
 
 
 ## The bedding block aimed at, or null.
@@ -826,6 +856,7 @@ func _process_step(delta: float) -> void:
 	feedback.set_wet(WetLook.share(authority.vitals(player_id)))
 	_update_target()
 	_step_e_hold(delta)
+	_step_e_pump(delta)
 	_cooldown = maxf(0.0, _cooldown - delta)
 	if not _queued_work.is_empty() and _cooldown <= 0.0:
 		if input_enabled and int(target.get("id", -1)) == int(_queued_work["id"]):

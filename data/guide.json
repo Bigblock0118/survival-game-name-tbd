@@ -1182,6 +1182,17 @@
 						"[b]The knee haft.[/b] Carve a {item:knee_haft} from a {item:stick} ({recipe:knee_haft}): a haft with a short leg bent forward, which goes into the socket.",
 						"[b]The axe.[/b] Break the core out of the {item:cast_socketed_axe_head|cast head}, hammer its edge hard, grind it keen, drive it onto the haft's leg and lash the haft through the little loop on the head's side ({recipe:socketed_axe}). It chops a little faster than the {item:copper_axe|bronze flat axe}, lasts longer, and a {item:whetstone} keeps it keen."
 					]
+				},
+				{
+					"id": "pot_bellows",
+					"title": "Pot bellows",
+					"text": [
+						"A hand bellows blasts a fire in puffs. Pot bellows keep the air coming: two pots under leather, one cover going down while the other comes up.",
+						"[b]Making them.[/b] Stand two {item:clay_pot|fired clay pots} side by side, cut a round {item:leather} cover for each, tie it down tight with {item:cordage}, tie a {item:stick} to the middle of each cover and lead a {item:fireclay} pipe from each pot's foot into one nozzle ({recipe:pot_bellows}).",
+						"[b]Pumping.[/b] Set the {item:pot_bellows} down on the ground beside a fire or furnace, pipes to it, and hold E: the blast keeps up the whole time you pump and dies a moment after you stop. Pumping is work, so it tires you like any other.",
+						"[b]The heat.[/b] Their blast runs {dc:100} hotter than a {item:leather_bellows|hand bellows'}, so a crucible melts sooner and a shaft furnace smelts its charge faster. The hand bellows still work, only weaker. Through a tuyere, both blow harder still.",
+						"[b]Taking them back.[/b] Once nothing burns in front of them, hold E to pick them up."
+					]
 				}
 			]
 		},
