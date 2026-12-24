@@ -22,7 +22,6 @@ extends RefCounted
 ## pit's lining sets its rate and the ground keeps it cooler. Numbers in
 ## data/items.json and data/survival.json spoilage.store.
 
-const REACH_M := 3.5
 
 
 static func cdef(item_id: String) -> Dictionary:
@@ -99,6 +98,9 @@ static func grid_of(e: Dictionary) -> Vector2i:
 	if is_pit(e):
 		var g: Array = pit_cfg().get("pit_grid", [4, 3])
 		return Vector2i(int(g[0]), int(g[1]))
+	if Canoes.is_canoe(e):
+		var n := Canoes.load_slots(e)   # two rows, as long as the log allows
+		return Vector2i(ceili(float(n) / 2.0), mini(n, 2))
 	return grid(e["item"]["item"])
 
 
@@ -304,7 +306,7 @@ static func open_entity(a: GameAuthority, pid: int) -> Dictionary:
 	if id < 0:
 		return {}
 	var e := a.entities.get_entity(id)
-	if e.get("type", "") != "storage" or (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) > REACH_M:
+	if e.get("type", "") != "storage" or (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) > ToolDefs.reach_m():
 		close(a, pid)
 		return {}
 	return e
@@ -493,7 +495,7 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 	if not is_pit(e) and bool(cdef(e["item"]["item"]).get("dries_garments", false)):
 		# Wet fur and leather hung on a clothes rack dry like on a drying rack.
 		var fire := Fires.warmth_near(a.entities, e["pos"]) > 0.0
-		if Clothing.dry_hung(stacks, hours, fire):
+		if Clothing.dry_hung(stacks, hours * SummerHeat.dry_over(a.world, e["pos"], now_h - hours, now_h), fire):   # summer heat (question 3533)
 			changed = true
 	var place := keep_place(a, e)
 	var slices := maxi(1, ceili(hours / Spoilage.STEP_H))

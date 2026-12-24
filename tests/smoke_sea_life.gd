@@ -8,12 +8,13 @@ extends RefCounted
 ## Makes its own world at the shore of the sea nearest the start.
 
 const SEA_FISH := ["cod", "herring", "flounder", "edible_crab", "lobster"]
-const SEA_PLANTS := ["bladderwrack", "dulse", "eelgrass", "kelp", "sea_lettuce", "shore_crabs"]
+const SEA_PLANTS := ["beach_shells", "bladderwrack", "cockle_bed", "dulse", "eelgrass", "kelp", "razor_bed", "sea_lettuce", "shore_crabs", "starfish"]
 
 
 static func run(t) -> void:
-	print("-- sea life: sea fish, schools, crabs and lobster, seaweed")
+	print("-- sea life: sea fish, schools, crabs and lobster, seaweed, starfish and clams")
 	_data(t)
+	_shellfish(t)
 	var seed: int = t.world.world_seed
 	var sb := Basins._near_sea(seed)
 	var lk := Basins.lake(sb, seed)
@@ -32,6 +33,41 @@ static func run(t) -> void:
 	_low_tide(t, w, shore, toward)
 	_habits(t, w, shore, toward)
 	w.free()
+
+
+## Starfish, cockles, razor clams and the shells on the beach (Kyle,
+## 2026-12-24): cockles picked by hand, razor clams dug, a razor shell that
+## carves, a starfish that feeds a plot.
+static func _shellfish(t) -> void:
+	var a: GameAuthority = t.authority
+	t._clear_inv()
+	var spot := Vector3(0.5, 30.0, 0.5)
+	var cid := a.entities.add(Gathering.make_plant("cockle_bed", spot))
+	var r := Gathering.gather_plant(a, 1, cid, a.entities.get_entity(cid))
+	t.check(r.get("ok", false) and t._have("cockles_raw") == 4 and t._have("cockle_shell") == 1,
+		"a cockle bed gives 4 cockles and a shell by hand (%s)" % str(r))
+	a.entities.remove(cid)
+	var rid := a.entities.add(Gathering.make_plant("razor_bed", spot))
+	var re: Dictionary = a.entities.get_entity(rid)
+	r = Gathering.gather_plant(a, 1, rid, re)
+	t.check(not r.get("ok", false) and t._have("razor_clams_raw") == 0 and str(r.get("reason", "")).contains("sand"),
+		"razor clams can't be picked by hand: the refusal says to dig (%s)" % str(r.get("reason", "")))
+	t.check(Gathering.plant_dug(re) and Gathering.can_dig_plant("digging_stick_improvised", re) and not Gathering.can_dig_plant("razor_shell", re),
+		"a digging stick digs a razor clam bed, a shell doesn't")
+	t.check(Gathering.dig_hint(re).begins_with("They draw down"), "the dig hint is the clams' own (%s)" % Gathering.dig_hint(re))
+	a.entities.remove(rid)
+	t.check(ToolDefs.tool_data("razor_shell").has("carve") and ToolDefs.form_of("razor_shell") == "flake"
+		and float(ToolDefs.tool_data("razor_shell")["carve"]["speed"]) < float(ToolDefs.tool_data("chert_flake")["carve"]["speed"]),
+		"a razor shell carves, slower than a stone flake")
+	t.check(int(GameData.item("razor_shell")["durability"]) < int(GameData.item("chert_flake")["durability"]), "a razor shell wears out sooner than a flake")
+	t.check(not ToolDefs.tool_data("cockle_shell").has("carve") and ToolDefs.tool_data("cockle_shell").has("ash"), "a cockle shell scoops ash but doesn't carve")
+	t.check(Farming.is_fertilizer("starfish") and not GameData.item("starfish").has("food"), "a starfish feeds a plot and isn't food")
+	for it in ["cockles_raw", "razor_clams_raw"]:
+		t.check(GameData.item(it).has("raw_risk") and GameData.item(it).has("cooks_into") and GameData.item(it).has("boils_into"),
+			"%s can make you ill raw, and roasts and boils" % it)
+	for it in ["cockle_shell", "razor_shell"]:
+		t.check(str(GameData.item(it).get("crushes_into", {}).get("item", "")) == "shell_grit", "%s crushes into shell grit" % it)
+	t._clear_inv()
 
 
 static func _data(t) -> void:
@@ -87,6 +123,10 @@ static func _plants(t, w: VoxelWorld) -> void:
 		var bed := w.gen.gen_ground(x, w.gen_height(x, z), z)
 		var where := str(GameData.plant(sp)["where"])
 		var good := under and out_m >= 0.0
+		if where == "sea_beach":
+			good = not under and out_m < 0.0 and out_m > -8.5 and bed == VoxelDefs.SAND   # dry sand on the tide line
+		if where == "sea_flats" and (bed != VoxelDefs.SAND or w.water_surface(x, z) - floori(p.y) > 1):
+			good = false   # sand no deeper than the tide bares
 		if where == "sea_sand" and bed != VoxelDefs.SAND:
 			good = false
 		if where == "sea_gravel" and bed != VoxelDefs.GRAVEL:
@@ -97,7 +137,7 @@ static func _plants(t, w: VoxelWorld) -> void:
 			wrong.append("%s at %s (%.0f m out)" % [sp, p, out_m])
 	for sp in SEA_PLANTS:
 		t.check(int(counts.get(sp, 0)) > 0, "%s grows along the coast (%d stands)" % [sp, int(counts.get(sp, 0))])
-	t.check(wrong.is_empty(), "every sea plant stands under the sea on its own ground (%s)" % [wrong])
+	t.check(wrong.is_empty(), "every sea plant and shore patch stands on its own ground (%s)" % [wrong])
 
 
 static func _animals(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:

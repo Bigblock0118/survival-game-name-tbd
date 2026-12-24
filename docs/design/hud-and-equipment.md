@@ -5,6 +5,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 - HUD (pass asked for by Block, first draft): exact numbers on every meter (Kyle, Q5); meters at their normal stage fade back.
   In a one-life world a small "One life" chip with an ember icon sits beside the clock and its day bar (`OneLifeHud`; Block, question 1392 (b)); while a player who is out watches, the meters and hotbar are hidden and a line at the bottom says whom they watch (see `docs/design/survival.md`).
   Status badges under the meters come from `HudStatus.badges` (losing heat, warmth sources, heavy load, low nutrients).
+  Each chip can be hovered for its tooltip whenever the mouse is free, and the Tab panel spells every badge out under Surroundings ("Acting on you now:", `HudStatus.explained` of `HudStatus.of(authority, pid)`), since the mouse is captured while playing (the night-3 path review, 2026-12-24; question 3882).
   Factors are shown as percentages, not multipliers ("slowed to 85% speed", "Work speed 110% from quality"; `Percent.of`; Block, question 2704, 2026-12-23).
   The meters and status badges are worked out five times a second (`main.HUD_SLOW_S`, 0.2 s), not every frame: their warmth sums and text cost about 2 ms a frame (the stutter pass, asked for by Block, 2026-12-19; question 901 asks whether that beat is right).
   The crosshair, the target lines, the held item and everything else on the HUD still follow every frame, and a direct `main._update_hud()` refreshes all of it.
@@ -39,6 +40,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A new player wears rough fibre starting clothes (items with `starting`; a very small warmth, never wear out).
   Worn clothes never drop on death.
   Worn clothing and the worn back container wear by game hours worn (`GearWear`, item `durability` in hours for anything with `wear`); clothing keeps less warmth as it wears thin (`Clothing.condition_mult`), slows you by `clothing.mobility` (`speed_factor`), and a broken container spills its contents.
+  Their shared numbers (the quality floor, treated fur, down and wool stuffing, the worn-out share and `GearWear`'s activity, wet and full multipliers) and the 3.5 m reach (`ToolDefs.reach_m`) are in `data/survival.json` "equipment", checked by `GameData` (pull request 745, Codex).
   `Survival.comfort_c(v, worn)` takes `null` as "in the starting clothes"; `body.comfort_c` is the naked comfort temperature.
   Tab shows the worn slots in `EquipmentView` around a turnable `PlayerModel` with a male or female body (`players[pid].body`, `request_set_body`) and the clothing totals.
   The body is drawn in the player's own look, chosen once per world on the character creator (`docs/design/character-look.md`).

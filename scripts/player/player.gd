@@ -38,6 +38,8 @@ var pitch := 0.0
 var _flinch := Vector2.ZERO    # (pitch, roll) in radians at full strength
 var _flinch_t := 0.0           # 1 at the hit, down to 0
 var _flinch_s := 0.35
+## Dizzy from fly agaric (DizzyView, question 2027): the view's sway, (pitch, roll) in radians.
+var sway := Vector2.ZERO
 var target := {}
 var input_enabled := true
 var _cooldown := 0.0
@@ -66,6 +68,8 @@ var _e_hold_id := -1     # the placed thing E is being held on (TakeUp), or -1
 var _e_shift := false     # Shift was down when E went down: a tap takes a stack off a pile (question 1160)
 var _e_hold_t := 0.0
 var _e_hold_bed := false  # E is held on bedding: make camp there (HomeCamp)
+var _e_pump_id := -1     # the placed thing holding E works again and again (Systems "hold_e": pot bellows), or -1
+var _e_pump_t := 0.0     # seconds to the next beat of it
 var _e_bed := Vector3i.ZERO
 var climbing := false   # holding on to a rope ladder (Climbing; Block, question 1560)
 var _let_go_t := 0.0     # just let go of a ladder: don't take hold again at once
@@ -172,6 +176,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				# Hold E picks it up whole (TakeUp): a tap acts when E comes up.
 				_e_hold_id = int(target["id"])
 				_e_hold_t = 0.0
+			elif target.get("kind", "") == "entity" and Systems.holds_e(entities.get_entity(int(target["id"]))):
+				# Hold E works it beat by beat while held (pot bellows; Block,
+				# question 3971): the first beat now, the rest in _step_e_pump.
+				_e_pump_id = int(target["id"])
+				_e_pump_t = 0.0
+				_step_e_pump(0.0)
 			elif _bed_target() != null:
 				# Tap E lies down on it, hold E makes camp there (HomeCamp;
 				# Block, 2026-12-20): the tap acts when E comes up.
@@ -356,6 +366,28 @@ func _step_e_hold(delta: float) -> void:
 			_tool_changed()
 
 
+## Hold E on a thing holding works again and again (Systems "hold_e"): a
+## beat every PotBellows.stroke_s while E is held and the aim stays on it.
+func _step_e_pump(delta: float) -> void:
+	if _e_pump_id < 0:
+		return
+	var on_it: bool = target.get("kind", "") == "entity" and int(target.get("id", -1)) == _e_pump_id
+	if not input_enabled or not on_it or not Input.is_key_pressed(KEY_E) or authority.vitals(player_id).get("asleep", false):
+		_e_pump_id = -1
+		return
+	_e_pump_t -= delta
+	if _e_pump_t > 0.0:
+		return
+	var t := target
+	var r := authority.request_hold_e(player_id, t)
+	_e_pump_t = 0.05 if r.get("reason", "") == "rate" else PotBellows.stroke_s()
+	if r.get("ok", false):
+		feedback.play_motion(ActionMotions.pick("hands", "gather"), _e_pump_t)
+		acted.emit("request_hold_e", r, t)
+	elif r.get("reason", "") != "rate":
+		_e_pump_id = -1   # nothing burning, or too far: stop until E is pressed again
+
+
 ## The bedding block aimed at, or null.
 func _bed_target():
 	if target.get("kind", "") != "voxel" or not target.has("micro"):
@@ -396,9 +428,17 @@ func _apply_look() -> void:
 		authority.update_player_facing(player_id, yaw)
 
 
+## Set the dizzy sway (DizzyView) and aim the camera with it.
+func set_sway(s: Vector2) -> void:
+	if s == sway:
+		return
+	sway = s
+	_aim_camera()
+
+
 func _aim_camera() -> void:
 	var k := _flinch_t * _flinch_t
-	camera.rotation = Vector3(pitch - _flinch.x * k, 0, _flinch.y * k)
+	camera.rotation = Vector3(pitch - _flinch.x * k + sway.x, 0, _flinch.y * k + sway.y)
 
 
 ## Thrown a little by a hit (Knockback): the push joins the body's velocity, and
@@ -586,7 +626,7 @@ func _place_run(item: String) -> void:
 	_last_hl_key = ""
 
 
-## Keys 1-6 / mouse wheel: hold another hotbar slot.
+## Keys 1-8 / mouse wheel: hold another hotbar slot.
 func select_slot(i: int) -> void:
 	authority.request_select(player_id, i)
 	_tool_changed()
@@ -681,8 +721,12 @@ func _physics_process_step(delta: float) -> void:
 		if r["hit_ceiling"] and velocity.y > 0.0:
 			velocity.y = 0.0
 	# Falls (FallDamage): the drop from the top of the time in the air to the
-	# ground or the water goes to the authority, which works out the harm.
-	var drop := FallDamage.track(_fall, position, not (flying or climbing or in_water or on_floor), flying or climbing, velocity.length(), delta)
+	# ground or the water, but no more than the most the player was above the
+	# ground under them (running down a slope), goes to the authority, which
+	# works out the harm.
+	var airborne := not (flying or climbing or in_water or on_floor)
+	var gap := FallDamage.ground_gap(world, position, mover.half_width, FallDamage.gap_look_m()) if airborne else INF
+	var drop := FallDamage.track(_fall, position, airborne, flying or climbing, velocity.length(), delta, gap)
 	if drop >= FallDamage.report_min_m():
 		camera.position.y -= FallDamage.dip_m(drop)   # the view dips on a hard landing and rises back
 		authority.request_land(player_id, drop, position)
@@ -812,6 +856,7 @@ func _process_step(delta: float) -> void:
 	feedback.set_wet(WetLook.share(authority.vitals(player_id)))
 	_update_target()
 	_step_e_hold(delta)
+	_step_e_pump(delta)
 	_cooldown = maxf(0.0, _cooldown - delta)
 	if not _queued_work.is_empty() and _cooldown <= 0.0:
 		if input_enabled and int(target.get("id", -1)) == int(_queued_work["id"]):
@@ -1319,7 +1364,7 @@ func _place() -> void:
 			_last_hl_key = ""
 		return
 	if st == null or not RightClick.sends(authority, player_id, st["item"], _with_marker(st, target)):
-		authority.feedback.emit(player_id, "Select a block, crafting material or food on the hotbar (1-6) to use it.")
+		authority.feedback.emit(player_id, "Select a block, crafting material or food on the hotbar (1-8) to use it.")
 		return
 	if Beams.is_run_item(st["item"]):
 		_place_run(st["item"])

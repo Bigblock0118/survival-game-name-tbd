@@ -25,6 +25,13 @@ static func is_mushroom(item_id: String) -> bool:
 	return kind_of(item_id) != ""
 
 
+## A fresh mushroom as picked (not cooked or dried): the kind that can be
+## studied and hung on a drying rack.
+static func is_raw(item_id: String) -> bool:
+	var f: Dictionary = GameData.item(item_id).get("mushroom", {}) if item_id != "" else {}
+	return not f.is_empty() and not bool(f.get("cooked", false)) and not bool(f.get("dried", false))
+
+
 # --- what the player knows ----------------------------------------------------------
 
 static func knows(a: GameAuthority, pid: int, kind: String) -> bool:
@@ -128,13 +135,74 @@ static func study(a: GameAuthority, pid: int) -> Dictionary:
 	var f: Dictionary = GameData.item(item)["mushroom"]
 	var kind := str(f["kind"])
 	if knows(a, pid, kind):
-		a.feedback.emit(pid, "You know this one: %s." % str(GameData.item(kind)["name"]).to_lower())
-		return {"ok": true, "action": "study", "kind": kind, "new": false}
+		var shown := teach_near(a, pid, kind)
+		a.feedback.emit(pid, "You know this one: %s.%s" % [str(GameData.item(kind)["name"]).to_lower(),
+			"  You show %s the marks that tell it." % _names(a, shown) if not shown.is_empty() else ""])
+		return {"ok": true, "action": "study", "kind": kind, "new": false, "taught": shown}
 	if bool(f.get("cooked", false)):
 		return a._fail(pid, "Cooked, it has shrunk and darkened: the gills, ring and foot that tell one mushroom from another are gone. Study them raw.")
+	if bool(f.get("dried", false)):
+		return a._fail(pid, "Dried, it has shrivelled and darkened: the marks that tell one mushroom from another are gone. Study them fresh.")
 	learn(a, pid, kind)
 	a.feedback.emit(pid, "You turn it over and look closely. %s" % str(f["study"]))
-	return {"ok": true, "action": "study", "kind": kind, "new": true}
+	var taught := teach_near(a, pid, kind)
+	return {"ok": true, "action": "study", "kind": kind, "new": true, "taught": taught}
+
+
+# --- teaching in co-op -------------------------------------------------------------
+
+## When a player who knows a kind studies one, they tell the players beside
+## them (Block, question 2026: "a player who knows a kind tells a nearby
+## player when either studies it"): every other player awake within the
+## teaching distance (data/discovery.json "teaching" near_m, as for skills)
+## who doesn't know it learns it too. Called after a study, by the player who
+## now knows the kind. Returns the pids taught.
+static func teach_near(a: GameAuthority, pid: int, kind: String) -> Array:
+	var out: Array = []
+	if not knows(a, pid, kind) or not a.players.has(pid):
+		return out
+	var pos: Vector3 = a.players[pid]["pos"]
+	var near := float(Teaching.cfg().get("near_m", 6.0))
+	var who := str(a.players[pid].get("name", "Player %d" % pid))
+	for other in a.players:
+		var o := int(other)
+		if o == pid or knows(a, o, kind):
+			continue
+		var p: Dictionary = a.players[o]
+		if bool(p.get("vitals", {}).get("asleep", false)) or (p["pos"] as Vector3).distance_to(pos) > near:
+			continue
+		learn(a, o, kind)
+		out.append(o)
+		a.feedback.emit(o, "%s shows you the mushroom and what to look for. %s" % [who, str((GameData.item(kind).get("mushroom", {}) as Dictionary).get("study", ""))])
+	return out
+
+
+static func _names(a: GameAuthority, pids: Array) -> String:
+	var names: Array = []
+	for p in pids:
+		names.append(str(a.players[p].get("name", "Player %d" % int(p))))
+	return " and ".join(names)
+
+
+# --- drying -------------------------------------------------------------------------
+
+## Why a fresh mushroom can't go on a drying rack ("" when it can): only
+## ceps, chanterelles and morels dry and keep (Block, question 2025). A kind
+## the player doesn't know yet must be studied first, so the rack never
+## tells one look-alike from the other. The refusal for a known kind that
+## doesn't dry says nothing about eating it, since many such kinds are
+## poisonous (Codex review of pull request 674).
+const RACK_ONLY_THREE := "Only ceps, chanterelles and morels dry and keep"
+
+static func rack_refusal(a: GameAuthority, pid: int, item_id: String) -> String:
+	if not is_raw(item_id):
+		return ""
+	var kind := kind_of(item_id)
+	if not knows(a, pid, kind):
+		return "You don't know what this mushroom is yet: study it first (I) before you hang it to dry."
+	if not GameData.item(item_id).has("dries_into"):
+		return "%s don't dry on a rack. %s." % [str(GameData.plant(kind).get("name", kind)), RACK_ONLY_THREE]
+	return ""
 
 
 # --- eating -------------------------------------------------------------------------

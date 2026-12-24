@@ -159,7 +159,7 @@ func _init(e: EntityManager) -> void:
 	# without a texture keeps its flat instance colour (see the shader).
 	_material = ShaderMaterial.new()
 	_material.shader = load(ENTITY_SHADER)
-	_material.set_shader_parameter("textures", BlockTextures.texture_array())
+	_material.set_shader_parameter("textures", BlockTextures.entity_texture_array())
 	_scatter_material = _material.duplicate()
 	_scatter_material.set_shader_parameter("fade_jitter", EDGE_JITTER_M)
 	_scatter_fade_material = _material.duplicate()
@@ -587,6 +587,13 @@ func _process_step(delta: float) -> void:
 				n.rotation.y = yaw
 		if not shown:
 			continue
+		var canoe := world != null and Canoes.is_canoe(e)
+		if canoe:
+			# At sea it rises, falls and leans with the waves (Kyle, 2026-12-23).
+			var ride := Canoes.ride(world, e)
+			to.y += float(ride["lift"])
+			n.rotation.x = lerp_angle(n.rotation.x, -float(ride["pitch"]), minf(1.0, delta * 8.0))
+			n.rotation.z = lerp_angle(n.rotation.z, float(ride["roll"]), minf(1.0, delta * 8.0))
 		if e.has("rider") and to.distance_to(cam_at) < 2.5:
 			n.position = to   # the canoe you sit in stays under you, not eased behind (Canoes)
 		# One still for good: nothing to move (the trim pass, 2026-12-20).
@@ -1978,13 +1985,32 @@ static func _crown_tint(tex: Color, bright: float) -> Color:
 	return t
 
 
+# Helpers fill this scratch material. Only cached materials reach the scene.
+var _scratch := StandardMaterial3D.new()
+
+
+func _flat(col: Color, tex: Texture2D = null, uv := Vector3.ONE, rough := 1.0) -> StandardMaterial3D:
+	var key := ["flat", col, tex, uv, rough]
+	if not _surfaces.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		m.albedo_texture = tex
+		m.uv1_scale = uv
+		m.roughness = rough
+		_surfaces[key] = m
+	return _surfaces[key]
+
+
 func _spawn_node(e: Dictionary, animate: bool) -> void:
 	if e["type"] == "log" and not animate and _batch_log(e):
 		return
 	var root := Node3D.new()
 	root.position = e["pos"]
 	var mi := MeshInstance3D.new()
-	var mat := StandardMaterial3D.new()
+	var mat := _scratch
+	mat.albedo_color = Color.WHITE
+	mat.albedo_texture = null
+	mat.uv1_scale = Vector3.ONE
 	mat.roughness = 1.0
 	var wood: Material = null   # textured bark and end grain for logs and stumps
 	match e["type"]:
@@ -2068,7 +2094,10 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = _blood_mesh(e, mi, mat)
 		_:
 			wood = Systems.mesh(self, e, root, mi, mat)   # a registered system's look (mills, shafts, machines, the press)
-	mi.material_override = wood if wood != null else mat
+	if wood != null:
+		mi.material_override = wood
+	elif mi.mesh != null:
+		mi.material_override = _flat(mat.albedo_color, mat.albedo_texture, mat.uv1_scale)
 	root.add_child(mi)
 	add_child(root)
 	_nodes[e["id"]] = root
@@ -2385,8 +2414,7 @@ func _pack_hive(e: Dictionary, root: Node3D, mi: MeshInstance3D) -> bool:
 		mi.mesh = null
 		root.add_child(inst)
 	if bool(e.get("bees", false)):
-		var bee_mat := StandardMaterial3D.new()
-		bee_mat.albedo_color = Color(0.2, 0.15, 0.06)
+		var bee_mat := _flat(Color(0.2, 0.15, 0.06))
 		var bee_mesh := BoxMesh.new()
 		bee_mesh.size = Vector3(0.009, 0.007, 0.014)
 		for i in 6:
@@ -2445,7 +2473,7 @@ func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 	hm.radius = size.z * 0.45
 	hm.height = size.z * 0.9
 	head.mesh = hm
-	head.material_override = mat
+	head.material_override = _flat(mat.albedo_color)
 	head.position = Vector3(0, size.y * 0.75, size.x * 0.5)
 	root.add_child(head)
 
