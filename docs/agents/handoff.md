@@ -40,7 +40,9 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
-(none open)
+- 2026-12-24 · review the full bronze chain test from shaft tin to whetted axe · PR 742 · Owner: Block · open
+- 2026-12-24 · review shared materials, meshless roots and crucible glow, leaving vessel water and flame uniforms for later · PR 741 · Owner: Block · open
+- 2026-12-24 · review the approved Q1940 knapping rings in the game and check the struck faces on a graphics card · PR 690 · Owner: Block · open
 
 ## Done
 
