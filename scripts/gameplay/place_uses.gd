@@ -9,6 +9,8 @@ class_name PlaceUses
 
 static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, target: Dictionary) -> Dictionary:
 	var item: String = st["item"]
+	if HandLines.wants(a, pid, item, target):
+		return HandLines.use(a, pid, addr, target)   # a hand line from a canoe (Block, question 3565; Kyle, question 4955)
 	if item == "honeycomb" and Bees.wants_mead(a, pid, target):
 		return Bees.start_mead(a, pid, addr)
 	if Clothing.wants_treat(a.inventory(pid), item, target):

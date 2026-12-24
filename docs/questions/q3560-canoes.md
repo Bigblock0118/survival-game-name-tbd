@@ -35,7 +35,8 @@ Answered questions stay, marked answered, so their numbers are never reused.
 
 **Answered by Block (2026-12-24, on a card): (b), a canoe's small load scales with the log: a 5 m canoe carries more than a 3 m one.** Not built yet.
 
-**Answered by Block (2026-12-24, on a card): (b), a hand line with a bone hook for deep water, used only from a canoe.** Not built yet.
+**Answered by Block (2026-12-24, on a card): (b), a hand line with a bone hook for deep water, used only from a canoe.** Kyle asked for the same (question 4955, "a hook and line from the canoe out in deep water, for cod and flounder").
+First draft on branch `claude/canoe-hand-line-1798108846` (`HandLines`, `docs/design/canoes.md`): the bone and copper hook lines both work as hand lines.
 
 **Answered by Block (2026-12-24, on a card): (b), a canoe can tip in storm waves or fast river water, throwing you and the load in.** Not built yet; waits for the sea waves on main.
 
