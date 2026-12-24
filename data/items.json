@@ -1835,6 +1835,8 @@
 			"look": {"shape": "rock", "color": [0.55, 0.45, 0.33]}},
 		"live_grouse": {"name": "Live grouse", "category": "part", "weight": 0.6, "stack": 1, "live": {"species": "grouse"},
 			"look": {"shape": "rock", "color": [0.42, 0.34, 0.26]}},
+		"aurochs_calf": {"name": "Aurochs calf", "category": "part", "weight": 12.0, "stack": 1, "live": {"species": "aurochs", "young": true},
+			"look": {"shape": "rock", "color": [0.3, 0.22, 0.17]}},
 		"piglet": {"name": "Boar piglet", "category": "part", "weight": 3.0, "stack": 1, "live": {"species": "boar", "young": true},
 			"look": {"shape": "rock", "color": [0.5, 0.4, 0.3]}},
 		"wolf_pup": {"name": "Wolf pup", "category": "part", "weight": 2.0, "stack": 1, "live": {"species": "wolf", "young": true},

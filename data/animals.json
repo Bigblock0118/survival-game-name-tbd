@@ -307,7 +307,8 @@
 			"duck": {"item": "duckling", "chance": 0.4, "count": [2, 5], "grow_days": 4, "size": 0.4},
 			"goose": {"item": "gosling", "chance": 0.4, "count": [2, 4], "grow_days": 5, "size": 0.4},
 			"goat": {"item": "kid", "chance": 0.4, "count": [1, 2], "grow_days": 8, "size": 0.45},
-			"sheep": {"item": "lamb", "chance": 0.45, "count": [1, 2], "grow_days": 8, "size": 0.45}
+			"sheep": {"item": "lamb", "chance": 0.45, "count": [1, 2], "grow_days": 8, "size": 0.45},
+			"aurochs": {"item": "aurochs_calf", "chance": 0.3, "count": [1, 1], "grow_days": 10, "size": 0.5}
 		},
 		"live_items": {"hare": "live_hare", "grouse": "live_grouse"},
 		"eats": {
