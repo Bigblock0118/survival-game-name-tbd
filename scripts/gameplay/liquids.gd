@@ -188,6 +188,8 @@ static func use_on_vessel(a: GameAuthority, pid: int, id: int, v: Dictionary, ad
 	var what := ItemDefs.item_name(str(vs["item"])).to_lower()
 	if amount(from) <= 0.0001:
 		return a._fail(pid, ("The %s is empty." % what) if draw else "Yours is empty: fill it at water first.")
+	if draw and not SoakingJars.tanning(v).is_empty():
+		return a._fail(pid, "There are hides in the %s: lift them out first." % what)
 	if draw and not (v.get("food", []) as Array).is_empty():
 		return a._fail(pid, "There's food in the %s: take it out first." % what)
 	if draw and not (v.get("stones", []) as Array).is_empty():
