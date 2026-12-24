@@ -39,6 +39,11 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
+- 2026-12-24 · review the marker pickup fix and conservation checks · PR 749 · Owner: Block · open
+- 2026-12-24 · review the combined placed liquid pass against the five scans · PR 748 · Owner: Block · open
+- 2026-12-24 · review the copper progression hints · PR 746 · Owner: Block · open
+- 2026-12-24 · review the clothing, wear and reach data migration · PR 745 · Owner: Block · open
+- 2026-12-24 · review the guide pages for actions and Update · PR 744 · Owner: Block · open
 - 2026-12-24 · check both rack refusals for known poisonous mushrooms and correct premature status claims (review in PR) · PR 674 · Owner: Block · open
 
 ## Done
