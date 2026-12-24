@@ -53,6 +53,14 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Open questions 3830 to 3833 in `docs/questions/q3830-deep-sea.md`; 3830 is for Block (the headroom over his peaks is about 36 m where it was about 100).
    Next step: Block's answer to 3830, then Kyle's look on his graphics card.
 6. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
+5. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on branch `claude/project-thread-x5sfsy`.**
+   Most sea basins hold one to three islands out in the open sea, each a level beach with a low top climbing behind it; how it works is in `docs/design/sea.md`.
+   The beach lies level like the mainland's (decided by Kyle, 2026-12-23, after zigzag bands of shadow on a sloping island beach at low sun: half-block steps each throwing one).
+   Next: Kyle's look at a picture and in the game, then Block's review.
+   What makes islands worth a boat (decided by Kyle, 2026-12-23, question 3510): both seabird colonies (nesting seabirds with eggs, feathers and down in spring, only on islands), built first, and untouched game and old sites (full game stocks, a likelier old camp or work site); not built yet.
+   How many, how far out and what grows are questions 3511 to 3513 (`docs/questions/q3510-islands.md`).
+   Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"): first draft on the same branch, a wade-deep sandbank from the mainland's beach out to one to three small sandy islets; how common is question 3517.
+6. **Later:** waves, boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 

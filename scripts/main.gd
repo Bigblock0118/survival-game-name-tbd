@@ -769,17 +769,20 @@ func _debug_action(what: String) -> void:
 			player.velocity = Vector3.ZERO
 			authority.update_player_position(local_pid, _spawn_point)
 			hud.message("Back at the spawn point.")
-		"to_sea":
-			# The beach nearest the player (testing the sea, question 2450).
-			var shore := Sea.nearest_shore(world, Vector2(player.position.x, player.position.z))
+		"to_sea", "to_island":
+			# The beach nearest the player (testing the sea, question 2450),
+			# or an island's (Kyle, 2026-12-23).
+			var isle := what == "to_island"
+			var from := Vector2(player.position.x, player.position.z)
+			var shore := Sea.nearest_island(world, from) if isle else Sea.nearest_shore(world, from)
 			if shore.x == INF:
-				hud.message("No sea within reach of here.")
+				hud.message("No island within reach of here." if isle else "No sea within reach of here.")
 			else:
 				var at := Vector3(shore.x, 0.0, shore.y)
 				world.ensure_regions_near([at], 96.0)
 				at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
 				_jump_far(at, "Crossing to the sea")
-				hud.message("On the nearest sea shore.")
+				hud.message("On the nearest island." if isle else "On the nearest sea shore.")
 		"coop":
 			_open_coop()
 

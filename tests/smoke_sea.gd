@@ -53,9 +53,9 @@ static func run(t) -> void:
 	var shore := Vector2(lk.x, lk.y)
 	for i in 400:
 		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
+		if mainland_dist(shore.x, shore.y, seed) >= 0.0:
 			break
-	t.check(Basins.sea_dist_at(lk.x, lk.y, seed) < -300.0 and shore.distance_to(Vector2(lk.x, lk.y)) > 400.0,
+	t.check(mainland_dist(lk.x, lk.y, seed) < -300.0 and shore.distance_to(Vector2(lk.x, lk.y)) > 400.0,
 		"the sea basin's low point lies well out at sea (shore %.0f m off)" % shore.distance_to(Vector2(lk.x, lk.y)))
 	var w := VoxelWorld.new()
 	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
@@ -417,3 +417,7 @@ static func _is_fall(ch: Dictionary, i: int) -> bool:
 		if absi(int(f[0]) - i) <= 1:
 			return true
 	return false
+## `Basins.sea_dist_at` leaving out the islands: the distance to the
+## mainland's shore (an island may stand on a sea basin's low point).
+static func mainland_dist(x: float, z: float, seed: int) -> float:
+	return Basins.sea_dist_at(x, z, seed, false)

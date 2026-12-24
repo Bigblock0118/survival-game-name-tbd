@@ -1784,6 +1784,7 @@ func _column_data(i: int) -> void:
 			# The sea (Kyle, questions 2450 and 2452): the land comes down to
 			# its shore, a beach along it, salt water out from it, deepening.
 			var beach := false
+			var shoal := 0.0
 			if not seas.is_empty():
 				var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, sd)
 				wd = minf(wd, sdist + STREAM_HALF_WIDTH)
@@ -1791,11 +1792,22 @@ func _column_data(i: int) -> void:
 					var st := smoothstep(0.0, Basins.SEA_COAST, sdist)
 					var sfl := Basins.SEA_LEVEL + 1.0 - BANK_DIP * (1.0 - smoothstep(0.0, BANK_TAPER, sdist))
 					fh = maxf(maxf(lerpf(sfl, fh, st * st), sfl), keep)
+				# An island's ground is its own, whatever the sea bed under
+				# it: it climbs from its beach to its top (Basins.isle_rise).
+				if sdist >= 0.0:
+					var rise := Basins.isle_rise(seas, x + 0.5, z + 0.5)
+					if rise >= 0.0:
+						fh = maxf(Basins.SEA_LEVEL + 1.0 - BANK_DIP * (1.0 - smoothstep(0.0, BANK_TAPER, sdist)), Basins.SEA_LEVEL + 1.0 + rise)
+				if sdist < Basins.SEA_COAST:
 					if sdist < 0.0:
 						var sdeep := lerpf(1.0, SEA_DEEP, smoothstep(0.0, SEA_SHELF, -sdist))
 						sdeep += SEA_DROP * smoothstep(SEA_DROP_FROM, SEA_DROP_FULL, -sdist)
 						if -sdist > SEA_HOLE_FROM:
 							sdeep += SEA_HOLE * smoothstep(0.05, 0.45, bedn.get_noise_2d(x * 0.04 + 300.0, z * 0.04)) * smoothstep(SEA_HOLE_FROM, SEA_HOLE_FULL, -sdist)
+						# A shoal's sandbank: a wade deep, bare at low tide (Kyle).
+						shoal = Basins.shoal_lift(seas, x + 0.5, z + 0.5)
+						if shoal > 0.0:
+							sdeep = lerpf(sdeep, SHALLOW_DEPTH, shoal)
 						if -sdist <= SHALLOW_RING:
 							sdeep = SHALLOW_DEPTH
 						if ch_kind == 0 or (ch_level <= Basins.SEA_LEVEL and sdeep > ch_depth):
@@ -1832,7 +1844,7 @@ func _column_data(i: int) -> void:
 				if ch_kind == 3:
 					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > -0.1 else VoxelDefs.SAND
 				elif ch_kind == 4:
-					surface = VoxelDefs.SAND if bedn.get_noise_2d(x * 0.5, z * 0.5) > -0.45 else VoxelDefs.GRAVEL
+					surface = VoxelDefs.SAND if shoal > 0.2 or bedn.get_noise_2d(x * 0.5, z * 0.5) > -0.45 else VoxelDefs.GRAVEL
 				elif ch_kind == 1 and (at_ford or bford or pool_extra >= 0.5):
 					surface = VoxelDefs.GRAVEL   # (a plunge pool's bed is scoured to gravel)
 				else:
