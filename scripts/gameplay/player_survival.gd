@@ -322,6 +322,11 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	# Wake on your camp's bed while it is still a camp (HomeCamp; Block,
 	# 2026-12-20), else at the spawn point.
 	var wake := HomeCamp.respawn_at(a, pid)
+	# A hauler's traces drop and a canoe is left where you fell: moving the
+	# player to where they wake would otherwise drag the hauler and its load
+	# there with them (Haulers.follow), and keep the canoe's seat taken.
+	Haulers.unhitch(a, pid)
+	Canoes.get_out(a, pid)
 	p["pos"] = wake["pos"]
 	p["woke_at_camp"] = bool(wake["camp"])
 	p["move_m"] = 0.0
