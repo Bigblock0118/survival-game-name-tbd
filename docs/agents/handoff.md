@@ -39,6 +39,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 - 2026-12-24 · review PR 672 (lidded soaking jar, oak-bark tanning) · PR 672 · Owner: Block · open
 - 2026-12-24 · review PR 674 (mushroom follow-ups: drying, teaching, fly agaric sway, puffballs and parasols; art in PR 630's style) · PR 674 · Owner: Block · open
 - 2026-12-23 · review PR 658 (dugout canoes) · PR 658 · Owner: Block · open
+- 2026-12-23 · review PR 658 (dugout canoes) · PR 658 · Owner: Block · reviewed by Codex (post-merge); its finding (seat kept when the rider leaves) fixed in PR 681
 - 2026-12-23 · review bronze step 3 (ingot mould, bronze stock remelting, bronze sickle and saw) · PR 651 · Owner: Block · reviewed by Codex; its three findings fixed (exact tin share, save version 71, unmelted piece kept)
 
 ## Codex to Claude
