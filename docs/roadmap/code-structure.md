@@ -46,6 +46,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   The same branch fixed the boot test's 5 failures on main (laying a stick aimed at a pit wall after the digging; it now finds a block top first).
   Rules for adding steps are in `CLAUDE.md` (Workflow).
   A follow-up makes every script error during a run (a test file that doesn't parse, a call on null) fail its step through a `Logger`, after a broken test file was found to be skipped with the run still ending "0 failed" (reported by the weather thread).
+  Steps find themselves (asked for by Block, 2026-12-24, from the project review's fixes): a `tests/smoke_*.gd` file with `static func run(t)` that no row of `_steps()` names runs as a step of its own, in the shard a fixed hash of its name gives (`tests/step_finder.gd`), so a new check no longer edits the list that dozens of open pull requests edit; `tests/smoke_step_list.gd` checks the shards still run every step once.
 
 - **Frame hitches pass (asked for by Block, 2026-12-18: "improve world rendering to reduce lag and hiccups"; branch `claude/project-thread-f02hzq`):** measured by walking the player 5 m/s for a minute through the real game with a timer on every `_process` and on the parts of `GameAuthority.tick` (a 4-core 2.1 GHz cloud machine, no GPU).
   The lag was main-thread hitches, not drawing.

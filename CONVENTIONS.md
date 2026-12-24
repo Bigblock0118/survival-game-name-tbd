@@ -196,7 +196,10 @@ when this file and they disagree, they win. Keep this file in step with them
   A data file the game reads with `FileAccess` must be `.json` or `.txt` (or be named in the preset's
   `include_filter`), or it is missing from the build.
 - The smoke test is a list of named steps (`_steps()` in
-  `tests/smoke_test.gd`); add a new check as a new row there. CI runs it in
+  `tests/smoke_test.gd`). Add a new check as a new file, not a new row:
+  `tests/smoke_NAME.gd` with `static func run(t)` (only `t`) runs by itself as
+  step `smoke_NAME` (`tests/step_finder.gd` finds it and picks its shard).
+  Don't edit `_steps()` or `SHARD_STARTS`. CI runs it in
   4 shards (`-- --shard=I/4`), so a step must not rely on an earlier step.
   `-- --only=NAME,NAME` runs just those steps, to check one system quickly.
   Run a new step alone with `--only` before pushing: it must pass that way.
