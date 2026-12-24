@@ -18,6 +18,11 @@ extends RefCounted
 ## late autumn and is at sea the rest of the year; the tench lies up in the
 ## mud from autumn to early spring. A water with no months entry is any time.
 ##
+## Its "cold_c" (the Arctic char) keeps it to cold water: only where the
+## warmest month's mean air, for the place's latitude and height, is at most
+## that many degrees (Climate's temperature curve), standing in for a lake
+## that stays cold all summer: the far north and high up.
+##
 ## Animals.in_waters asks it, so spawning and trap catches both follow it.
 
 
@@ -27,6 +32,10 @@ static func suits(a: GameAuthority, species: String, x: float, z: float, at_sea:
 	var key := "sea" if at_sea else "fresh"
 	if months.has(key) and not in_months(months[key], Calendar.month(a.clock.hours)):
 		return false
+	if not at_sea and s.has("cold_c"):
+		var y := float(maxi(a.world.water_surface(floori(x), floori(z)), a.world.gen_height(floori(x), floori(z))))
+		if warmest_c(Climate.latitude_at(a.world, Vector3(x, y, z)), Climate.cool_c(y)) > float(s["cold_c"]):
+			return false
 	if at_sea or not s.has("current"):
 		return true
 	return current_fits(str(s["current"]), a.world.flow_at(floori(x), floori(z)).length())
@@ -53,3 +62,11 @@ static func current_fits(kind: String, mps: float) -> bool:
 		"still":
 			return mps <= float(c.get("still_mps", 0.05))
 	return true
+
+
+## The warmest day's mean air temperature (no weather) at a latitude, cool
+## degrees colder for height: the top of Climate.seasonal_mean_c's curve.
+static func warmest_c(lat: float, cool: float) -> float:
+	var t := Climate.cfg("temperature")
+	return float(t["mean_c"]) - float(t["c_per_lat_deg"]) * lat - cool \
+		+ float(t["amplitude_c"]) + float(t["amp_per_lat_deg"]) * lat
