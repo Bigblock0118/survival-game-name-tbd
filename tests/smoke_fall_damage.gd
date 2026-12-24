@@ -17,6 +17,7 @@ static func run(t, site: Vector3i) -> void:
 	_load_and_water(t)
 	_track(t)
 	_water_column(t, site)
+	_soft_surfaces(t, site)
 	_landing(t, site)
 	_sprain(t)
 	_lethal(t, site)
@@ -108,6 +109,44 @@ static func _water_column(t, site: Vector3i) -> void:
 	t.check(FallDamage.water_below(w, feet + Vector3(2.0, 0, 0)) == 0.0, "dry air beside it has none")
 	for i in 4:
 		w.set_micro(x, y0 + i, z, VoxelDefs.AIR)
+
+
+## Test actual collision landings rather than assuming the block at the
+## player's feet is the block they hit.
+static func _soft_surfaces(t, site: Vector3i) -> void:
+	var a: GameAuthority = t.authority
+	var w: VoxelWorld = a.world
+	var b := site + Vector3i(0, 30, 0)
+	var p: Dictionary = a.players[1]
+	var saved := p.duplicate(true)
+	var frozen := a.survival_frozen
+	a.survival_frozen = false
+	p["inv"] = Inventory.create()
+	var mover := VoxelMover.new(w, null)
+	var start := Vector3(b) + Vector3(0.5, 2.0, 0.5)
+	var bare := FallDamage.effective_m(6.0, 0.0, 0.0)
+	var cfg := FallDamage.cfg()
+	for kind in ["leaf_bedding", "thatch_roof", "bough_roof", "bark_roof"]:
+		var state := BlockRegistry.state_of(kind)
+		w.set_block(b.x, b.y, b.z, state)
+		var move := mover.move(start, Vector3(0, -2.5, 0), false)
+		var feet: Vector3 = move["pos"]
+		p["pos"] = feet
+		p["vitals"]["health"] = 100.0
+		p["vitals"].erase(FallDamage.SPRAIN)
+		var r := a.request_land(1, 6.0, feet)
+		var expected := float(cfg["soft_piece_m"]) if kind != "bark_roof" else 0.0
+		t.check(bool(move["on_floor"]) and is_equal_approx(float(r["soft_m"]), expected)
+			and is_equal_approx(float(r["effective"]), bare - expected),
+			"%s softens only an actual landing by %.2f m" % [kind, expected])
+		t.check(FallDamage.soft_piece_at(w, feet + Vector3.UP * 0.8).is_empty(), "the piece below the feet does not soften a fall from above")
+		t.check(FallDamage.soft_piece_at(w, feet + Vector3.RIGHT).is_empty(), "a piece beside the feet does not soften a fall")
+	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	t.check(FallDamage.effective_m(40.0, 0.0, 2.0, 0.5) == FallDamage.effective_m(40.0, 0.0, 2.0), "water and soft surfaces do not stack")
+	t.check(FallDamage.sprain_for(FallDamage.effective_m(4.0, 0.0, 0.0, 0.5)) == 0.0, "softening can prevent a borderline sprain")
+	p.clear()
+	p.merge(saved)
+	a.survival_frozen = frozen
 
 
 static func _landing(t, site: Vector3i) -> void:
