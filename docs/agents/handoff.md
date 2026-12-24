@@ -59,4 +59,5 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Done
 
+- 2026-12-24 · reviewed the cranberry and bog myrtle leaf ground models (same size as the stand-ins, ground checks pass) and merged them into the fen and bog branch untouched · PR 702 into PR 556 · Owner: Kyle · done
 - 2026-12-24 · reviewed PRs 655, 646, 639 and 635 (findings in each pull request) and merged them in one Claude Code branch on Block's word · PRs 655, 646, 639, 635 · Owner: Block · done

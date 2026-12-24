@@ -244,6 +244,8 @@ Systems, one file each:
 - [Fire](docs/design/fire.md): laying, lighting, fuel, ash, embers, sparks, heat-treating, fire models, food drawn on the spit and stones (`CookViews`).
 - [Footprints and animal tracks](docs/design/footprints.md): prints of players and land animals in snow, mud and sand, how they fade, reading them with the crosshair (`Footprints`, `FootprintViews`).
 - [Fens and raised bogs](docs/design/fen-and-bog.md): fens round some basin lakes beyond the first map, bare peat in their hollows, a raised bog of bog moss on the wider ones (`Fens`), first draft on branch `claude/project-thread-0al905`.
+- [Farming](docs/design/farming.md): tilling, plots, three soil nutrients and crop rotation (`SoilNutrients`), weeds (`Weeds`), sowing, crop growth, frost, overwintering grains, reaping with the sickle and shattering ears (`Reaping`).
+- [Fens and raised bogs](docs/design/fen-and-bog.md): fens round some basin lakes beyond the first map, bare peat in their hollows, a raised bog of bog moss on the wider ones (`Fens`), first draft on main (pull request 556).
 - [Fire](docs/design/fire.md): laying, lighting, fuel, ash, embers, sparks, heat-treating, fire models, food drawn on the spit and stones (`CookViews`), a fire's heat shown as flame colour, shimmer and degrees in the target box (`FireHeat`).
 - [Floodplains along big rivers](docs/design/floodplain.md): flat valley floors of deep silt beside basin rivers, oxbow ponds, alder carr and meadowsweet, none in the first map (`WorldGenerator.FLOOD_W`, `on_floodplain`).
 - [Footsteps](docs/design/footsteps.md): player footsteps by surface and gait, landings, other players' steps in co-op (`Footsteps`).
@@ -295,6 +297,7 @@ Systems, one file each:
 - [Shelters, rooms, cellars and smokehouses](docs/design/shelters-cellars-smokehouses.md): room evaluation, shelter classes, insulation, cellars, smokehouses, indoor smoke.
 - [Soft bog ground](docs/design/soft-ground.md): bog ground that slows and tires you and refuses buildings (`SoftGround`), first draft on branch `claude/project-thread-0al905`.
 - [Soaking jars and oak-bark tanning](docs/design/soaking-jars.md): the big lidded clay soaking jar set down like a tub and closed with the pot lid, oak bark steeped in it into tan liquor, hides tanned under the lid into oak-tanned leather and fur with no brains or smoke, limewater in it (`SoakingJars`).
+- [Soft bog ground](docs/design/soft-ground.md): bog ground that slows and tires you and refuses buildings (`SoftGround`), first draft on main (pull request 556).
 - [Spinning and weaving cloth](docs/design/spinning-and-weaving.md): drop spindle, thread, the warp-weighted loom, cloth clothing and bags.
 - [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes.
 - [Start screen, main menu and worlds](docs/design/start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.

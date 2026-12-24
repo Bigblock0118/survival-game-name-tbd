@@ -43,7 +43,7 @@ const VOXEL_MOOR := "res://assets/models/voxel_items_moor.json"
 const VOXEL_CLASSES := "res://assets/models/voxel_items_classes.json"
 ## Box models (same format) for the sea life items: crabs, lobster, seaweeds. Made by tools/items/sea_life_art.py.
 const VOXEL_SEA := "res://assets/models/voxel_items_sea.json"
-## Fen and bog items (stand-in copies until their own art arrives; docs/roadmap/fen-and-bog.md).
+## Fen and bog items (ChatGPT's art, handed over by Kyle; docs/roadmap/fen-and-bog.md).
 const VOXEL_BOG := "res://assets/models/voxel_items_bog.json"
 ## Box models (same format) for the puffball, parasol and dried mushrooms (Block, questions 2025 and 2029). Made by tools/items/meadow_mushrooms_art.py.
 const VOXEL_FUNGI := "res://assets/models/voxel_items_fungi.json"
