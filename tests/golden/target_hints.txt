@@ -50,8 +50,8 @@ water | panning_dish	3495243554
 water | tongs	3495243554
 water | wooden_spear	3495243554
 water | club	3495243554
-water | dirt_block	3495243554
-water | limestone_rubble	3495243554
+water | dirt_block	1941152520
+water | limestone_rubble	1941152520
 water | daub	3495243554
 water | einkorn_grain	3495243554
 water | withies	3495243554
