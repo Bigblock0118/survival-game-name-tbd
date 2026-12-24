@@ -20,6 +20,11 @@ static func node(e: Dictionary) -> MeshInstance3D:
 
 
 static func build(logs: int, length: float, r: float, wood: Color) -> Mesh:
+	return shape(logs, length, r, wood).mesh()
+
+
+## Its cells (also dumped into the ground model by tools/items/boat_cells.gd).
+static func shape(logs: int, length: float, r: float, wood: Color) -> VoxelShapes:
 	var g := VoxelShapes.new(CELL)
 	var bark: Array = [wood.darkened(0.12), wood.darkened(0.22), wood.darkened(0.05), wood.darkened(0.3)]
 	var cut: Array = [wood.lightened(0.25), wood.lightened(0.18)]
@@ -44,4 +49,4 @@ static func build(logs: int, length: float, r: float, wood: Color) -> Mesh:
 			# A wrap of rope over the pole and round the log, both sides of it.
 			for s in [-0.08, 0.08]:
 				g.box(Vector3(x - r * 0.7, top - 0.05, z + s - 0.02), Vector3(x + r * 0.7, top + 0.06, z + s + 0.02), rope)
-	return g.mesh()
+	return g

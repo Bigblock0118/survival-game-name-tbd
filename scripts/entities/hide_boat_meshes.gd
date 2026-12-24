@@ -30,6 +30,11 @@ static func _section(t: float, length: float, beam: float) -> Vector3:
 
 
 static func build(length: float, beam: float, hide: Color) -> Mesh:
+	return shape(length, beam, hide).mesh()
+
+
+## Its cells (also dumped into the ground model by tools/items/boat_cells.gd).
+static func shape(length: float, beam: float, hide: Color) -> VoxelShapes:
 	var g := VoxelShapes.new(CELL)
 	var skin: Array = [hide, hide.darkened(0.06), hide.lightened(0.04)]
 	var seam: Array = [hide.darkened(0.4)]
@@ -81,4 +86,4 @@ static func build(length: float, beam: float, hide: Color) -> Mesh:
 		var y := sec.z - 0.18
 		var z := t - length * 0.5
 		g.box(Vector3(-sec.x + CELL, y, z - 0.1), Vector3(sec.x - CELL, y + CELL, z + 0.1), rail)
-	return g.mesh()
+	return g
