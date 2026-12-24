@@ -1211,7 +1211,7 @@
 						"Right-click the face of a whole block with paint in hand to daub a mark on it: a hand print, dots, lines, a zigzag, a deer or a sun ring. Press C to pick which. A mark stays until the block is dug out; painting over it replaces it.",
 						"[b]Water paint.[/b] Right-click {item:ochre_powder} or {item:charcoal_powder} at open water, or anywhere while you carry water, to stir it into four daubs of {item:red_water_paint} or {item:black_water_paint}. It's quicker than fat paint, but its marks fade over a few days and rain washes them off a face open to the sky.",
 						"[b]Scraping off.[/b] Right-click a painted face with a scraper or a sharp flake or knife to scrape the mark off without digging the block out.",
-						"[b]Tinting and maps.[/b] Right-click paint onto a tool, a garment or a hide lying on the ground to tint it. Paint also marks a map when you carry no edge to scratch it with, a daub each time."
+						"[b]Tinting and maps.[/b] Right-click paint onto a tool, a garment or a hide lying on the ground to tint it. Paint also marks a map when you carry no edge to scratch it with, a daub each time. On birch bark, painted land and signs last twice as long as scratches."
 					]
 				},
 				{
@@ -1473,7 +1473,7 @@
 						"[b]No fire going?[/b] Push the torch into the ground, hold your {item:fire_drill}, {item:bow_drill} or {item:pyrite} and hold left click on the torch while you carry a {item:tinder_bundle}. The ember (or spark) is caught in your driest tinder, blown into flame and held to the torch; it takes as many strokes as that tinder would on a fire, and the tinder is used up. Pyrite still needs a flint or chert edge and very dry tinder or fungus tinder. Not in the open in rain or snow: set the torch under a roof first. A lamp set down and filled lights the same way.",
 						"{auto:lights}",
 						"The {item:fat_lamp} is set down and filled by right-clicking {item:tallow}, {item:animal_fat} or {item:beeswax} onto it, then lit from a fire or torch: a small, steady light that needs no tending.",
-						"[b]Rendered fat.[/b] Right-click {item:tallow} or {item:animal_fat} onto a burning fire while you carry a container that doesn't leak (seal it with pitch first): it melts into the container as rendered fat. You can't drink it, but right-clicking the container onto a lamp pours fuel into it.",
+						"[b]Rendered fat.[/b] Right-click {item:tallow} or {item:animal_fat} onto a burning fire while you carry a container that doesn't leak (seal it with pitch first): it melts into the container as rendered fat. Stay near a lit fire to keep it liquid. As it cools, whole pieces of tallow return to your pack or fall beside the container. You can't drink it, but right-clicking the container onto a lamp pours fuel into it.",
 						"Burned-down torches are spent."
 					]
 				}
