@@ -356,6 +356,17 @@ func _fail(pid: int, text: String) -> Dictionary:
 	return {"ok": false, "reason": text}
 
 
+## A refusal that holding the key won't change (the fire is already burning,
+## nothing to do with that here, no room): the result says "stop", so a held
+## left click or E ends there and starts again only on a new press
+## (`HeldStop`; Block's playtest, vault task T-0137). A refusal that can
+## change while held (too far away, still working) stays a plain `_fail`.
+func _fail_stop(pid: int, text: String) -> Dictionary:
+	var r := _fail(pid, text)
+	r["stop"] = true
+	return r
+
+
 func _eye(pid: int) -> Vector3:
 	return (players[pid]["pos"] as Vector3) + Vector3(0, EYE_HEIGHT * BodyBuild.reach_mult(self, pid), 0)   # taller, higher (BodyBuild)
 

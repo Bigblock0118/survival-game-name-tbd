@@ -361,6 +361,7 @@ func _on_net_joined(pid: int) -> void:
 
 ## The host's answer to something this client asked for.
 func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
+	player.held_stopped(method, res)   # a held left click or E the host stopped (HeldStop)
 	match method:
 		"request_swing", "request_scoop":
 			player.feedback.effects(res, args[0])
