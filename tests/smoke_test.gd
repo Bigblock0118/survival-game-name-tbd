@@ -218,6 +218,7 @@ func _steps() -> Array:
 		["test_wear_slots", func() -> void: _test_wear_slots()],
 		["test_quality", func() -> void: _test_quality()],
 		["test_inventory", func() -> void: _test_inventory()],
+		["smoke_refusals", func() -> void: load("res://tests/smoke_refusals.gd").run(self)],
 		["test_durability_rules", func() -> void: _test_durability_rules()],
 		["test_wear_death", func() -> void: _test_wear_death()],
 		["test_death_screen", func() -> void: _test_death_screen()],
@@ -7942,7 +7943,9 @@ func _test_m41_traps(site: Vector3i) -> void:
 		clock.hours += 1.0
 		Traps.step(authority, fid, ft)
 		hours += 1
-	check(["trout", "perch", "eel"].has(str(ft["catch"])) and Animals.spec(str(ft["catch"]))["habitat"] == "water",
+	# Any river or lake fish that lives in its water and month (FishWaters) counts:
+	# grayling, roach and the rest joined trout, perch and eel on 2026-12-24.
+	check(str(ft["catch"]) != "" and str(Animals.spec(str(ft["catch"])).get("habitat", "")) == "water",
 		"the fish trap catches a fish (%s) within %d game hours" % [ft["catch"], hours])
 	entities.remove(fid)
 	# A gorge line needs bait.
