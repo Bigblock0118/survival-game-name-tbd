@@ -423,7 +423,7 @@ static func _hud(t) -> void:
 	t.check(said.contains("Losing heat: Find a fire") and said.contains("\n") and HudStatus.explained([]) == "", "each badge is spelled out on its own line")
 	var a: GameAuthority = t.authority
 	t.check(str(HudStatus.of(a, 1)) == str(HudStatus.badges(a.vitals(1), a.felt_c(1), a.warmth_breakdown(1), a.load_speed_factor(1), a.can_sprint_load(1),
-		Inventory.worn_stacks(a.inventory(1)), false)), "the badges read from the authority match the HUD's")
+		Inventory.worn_stacks(a.inventory(1)), false, PlayerSurvival.cold_causes(a, 1))), "the badges read from the authority match the HUD's")
 	hud.queue_free()
 
 
