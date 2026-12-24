@@ -12,11 +12,15 @@ Kyle had ChatGPT redraw the old tree art from the "old textures" list; this bran
   All are 64x64, the same colour mode as the files they replace (RGB, or RGBA for cut-out cards).
 - The imports are unchanged (`importer="image"`); the game builds mipmaps and compresses when it loads them, as for every other entity texture.
 
+## Far views
+- The baked far views of pine, spruce, elm and yew (`assets/models/trees/impostors/built/`, 3 trees each, albedo and normal) were re-baked with `tools/trees/bake_built_impostors.gd --only=pine,spruce,elm,yew` so the far trees match the new near art.
+- `data/far_art.json` got the new quad sizes from the bake (a few hundredths of a metre) and its numbers were rewritten as `4` for `4.0`.
+- Overlap: PR 664 (far bare trees) also edits `data/far_art.json` and the bake tool, and adds `_bare` atlases; expect a small conflict in `far_art.json` for whichever merges second (re-run the bake then).
+
 ## Not covered (left for follow-up)
 - Standing oak and birch are `.glb` models with their art embedded, so these PNGs don't change the standing trees themselves (they do change logs, stumps and end grain).
-- Far views of pine, spruce, elm and yew are baked impostors (`assets/models/trees/impostors/built/`) and still show the old art until `tools/trees/bake_built_impostors.gd` is run again.
 - Not tried on a real graphics card yet.
 
 ## Tested
-- Smoke test (see the pull request).
+- Texture, tree and far-art smoke steps: 0 failed.
 - Old against new pictures: `/mnt/project-files/tree-texture-refresh/old_vs_new.jpg` (project files).
