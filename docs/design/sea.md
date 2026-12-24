@@ -50,4 +50,4 @@ When a branch changes this system, it updates this file in the same pull request
   The tide runs up a river's last reach (Kyle's report, 2026-12-23: at low water the river stood a step above the sea and ended in a wall of bed blocks at the shore line): fresh water at the sea's level within `Sea.TIDE_REACH` (12 m) of the shore takes a share of the tide, all of it at the shore line and none at the reach's end, which lies below the river's first step up (`Sea.tide_share`), in the flow map's alpha (192 to 255, `Sea.tide_alpha`) for the shader and in `Sea.surface_shift`.
   With the tide out the water's colour and clearness go by the depth that is left over the bed, not the high-water depth (Kyle, 2026-12-23: a film of water on the flats was drawn in deep water's flat colour).
 - **Not built:** sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
-- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 65.
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 68.
