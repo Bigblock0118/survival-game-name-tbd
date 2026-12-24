@@ -18,6 +18,6 @@ All hide work is Stone Age and comes with small game. Scraping, rawhide and leat
     It dries fastest hung by a fire, slower worn by a fire, and slowest worn with no fire.
     Fur is treated to shed water with realistic methods such as wax or oils; getting those needs another mechanic, which is still open (see "Open questions").
 
-- **The way from a first pelt to clothes (the pelt-to-clothes review, 2026-12-24):** pelt hints in the tips box, butchery written in the journal and the guide's hide and clothing text made true to the recipes are first drafts on branch `claude/project-thread-qim9ks`; a hare-skin cloak from six hare furs (decided by Block, question 4530) and a hint pointing a player who is cold in starting clothes after a shelter at warm clothes (decided by Block, question 4531) too; the pelt hints stay as built (Block, question 4532).
+- **The way from a first pelt to clothes (the pelt-to-clothes review, 2026-12-24):** pelt hints in the tips box, butchery written in the journal and the guide's hide and clothing text made true to the recipes are a first draft on main (pull request 753); a hare-skin cloak from six hare furs (decided by Block, question 4530) and a hint pointing a player who is cold in starting clothes after a shelter at warm clothes (decided by Block, question 4531) too; the pelt hints stay as built (Block, question 4532).
 
 Where it goes, basic hide and fur clothing included: with fish and small game, in M4.1 (decided by Block). It needs animals, and smoking needs fire.
