@@ -39,15 +39,13 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
+- 2026-12-24 · review the approved Q1940 knapping rings in the game and check the struck faces on a graphics card · PR 690 · Owner: Block · open; Review by Claude Code in PR 690: code and checks pass, waits for Block's look in the game
 - 2026-12-24 · check partial leather pickup and elapsed time across steeping (review in PR) · PR 672 · Owner: Block · open
-- 2026-12-24 · review the marker pickup fix and conservation checks · PR 749 · Owner: Block · open
-- 2026-12-24 · review the combined placed liquid pass against the five scans · PR 748 · Owner: Block · open
-- 2026-12-24 · review the copper progression hints · PR 746 · Owner: Block · open
-- 2026-12-24 · review the clothing, wear and reach data migration · PR 745 · Owner: Block · open
-- 2026-12-24 · review the guide pages for actions and Update · PR 744 · Owner: Block · open
 - 2026-12-24 · check both rack refusals for known poisonous mushrooms and correct premature status claims (review in PR) · PR 674 · Owner: Block · open
 
 ## Done
+
+- 2026-12-24 · Claude Code reviewed PRs 741, 742, 744, 745, 746, 748 and 749 (findings in each pull request) and carried them unchanged, with fixes, in one Claude Code pull request, PR NNN · PRs 741, 742, 744, 745, 746, 748, 749 · Owner: Block · done
 
 - 2026-12-24 · Codex posted the remaining requested reviews, with follow-ups above · PRs 672 and 674 · Owner: Block · done (reviews only)
 
