@@ -323,6 +323,7 @@ func _steps() -> Array:
 		["smoke_map_coverage", func() -> void: load("res://tests/smoke_map_coverage.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
 		["smoke_sea", func() -> void: load("res://tests/smoke_sea.gd").run(self)],
+		["smoke_sea_waves", func() -> void: load("res://tests/smoke_sea_waves.gd").run(self)],
 		["smoke_sea_life", func() -> void: load("res://tests/smoke_sea_life.gd").run(self)],
 		["smoke_river_fish", func() -> void: load("res://tests/smoke_river_fish.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],

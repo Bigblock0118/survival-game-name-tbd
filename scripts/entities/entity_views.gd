@@ -587,6 +587,13 @@ func _process_step(delta: float) -> void:
 				n.rotation.y = yaw
 		if not shown:
 			continue
+		var canoe := world != null and Canoes.is_canoe(e)
+		if canoe:
+			# At sea it rises, falls and leans with the waves (Kyle, 2026-12-23).
+			var ride := Canoes.ride(world, e)
+			to.y += float(ride["lift"])
+			n.rotation.x = lerp_angle(n.rotation.x, -float(ride["pitch"]), minf(1.0, delta * 8.0))
+			n.rotation.z = lerp_angle(n.rotation.z, float(ride["roll"]), minf(1.0, delta * 8.0))
 		if e.has("rider") and to.distance_to(cam_at) < 2.5:
 			n.position = to   # the canoe you sit in stays under you, not eased behind (Canoes)
 		# One still for good: nothing to move (the trim pass, 2026-12-20).
