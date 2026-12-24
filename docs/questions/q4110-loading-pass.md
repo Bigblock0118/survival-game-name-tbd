@@ -5,7 +5,7 @@ Each stays open until Block or Kyle answers it.
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
-4110. **Should a load leave the far regions a save has changed for later?**
+4110. **Should a load leave the far regions a save has changed for later?** Answered by Kyle, 2026-12-24: yes, "load the land near your saved spot first, and the rest a bit at a time after": option (a), with those regions made in the background after the load (built in pull request 725).
       A save keeps every chunk a player or the world has changed, and loading it makes the whole 512 m region round each of them at once, about 2.7 s a region on the 4-core test machine, wherever the player is now.
       A world someone has travelled far in pays that for every region they dug, built or wore a trail in.
       Options: (a) **keep the far ones aside and write them when their land is made, as a co-op client already does (`VoxelWorld.net_take_chunk`), with saves carrying the ones still waiting, after a check of every system that reads blocks far from players (water flow, dams, fires, curing, farming)** (recommended, as its own pull request); (b) make them in the background after the load, accepting that a system reading one early makes its region in one frame; (c) leave it: every changed region is made behind the loading screen.

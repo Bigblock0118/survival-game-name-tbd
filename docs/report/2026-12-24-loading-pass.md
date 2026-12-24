@@ -55,16 +55,23 @@ Kyle, 2026-12-24: "my game is frozen again when i tp to the beach".
 - In his world's seed from the start, the whole jump took 32 s here, all of it behind the loading screen (six regions, then the ground's meshes).
 - His first freeze lasted over half an hour, which this does not explain; nothing here made it happen again.
 
+## Far changes left for later (added the same day)
+
+Kyle, 2026-12-24, picking question 4110: "load the land near your saved spot first, and the rest a bit at a time after".
+- A load made every 512 m region a save had a changed chunk in before play started, 2 to 3 s each on the 4-core test machine.
+- Now a change in a region not made yet is kept aside, as a co-op client keeps the host's (`VoxelWorld.net_late`), and written when its chunk column is filled; reading any block there fills it, so nothing reads that land without the change.
+- Those regions join the background queue after the land round the players (`VoxelWorld.load_regions`); a save made meanwhile keeps the changes still waiting (`SaveSystem.snapshot`).
+- A save with changes in six far places: the load took 38 s before and 23 s after (a new world takes 22 s); the six regions were made over the next 44 s of play, with one frame of 0.17 s while one far region was begun (it lays out the rivers round it in one frame, as it does when a player walks there).
+
 ## How it was tested
 
-- `tests/smoke_loading_speed.gd` (new step `smoke_loading_speed`): each species' clumps from the all-at-once cell are the ones the species gets on its own, over 576 cells; models built on threads equal the ones built one at a time (arrays and formats); a save's place, the hand-over to the load, a missing and a damaged save; the start's reach; a sea plant's patch weight never passes the most its roll is first held against.
+- `tests/smoke_loading_speed.gd` (new step `smoke_loading_speed`): each species' clumps from the all-at-once cell are the ones the species gets on its own, over 576 cells; models built on threads equal the ones built one at a time (arrays and formats); a save's place, the hand-over to the load, a missing and a damaged save; the start's reach; a sea plant's patch weight never passes the most its roll is first held against; a change left for land not made yet is saved, queued, and written in quietly when the land is made.
 - The generation fingerprint (`tests/golden/generation.txt`) and `smoke_regions` pass unchanged.
 - The full smoke test (4 shards), the boot test (its region check now reads `WorldStart.start_reach`) and the walk test on High and on Low with 2 threads pass.
 - Not done: a load timed on a real PC, and anything on a graphics card.
 
 ## What is left
 
-- Every region a save has a changed chunk in is made at once by the load (question 4110).
 - How much land to make behind the loading screen is Block's or Kyle's to settle (question 4111).
 - The models are built again at every start of the game (question 4112).
 - The first frame after a start is still about 0.3 s (the first tick), hidden by the loading screen's settle frames.

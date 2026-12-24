@@ -58,6 +58,11 @@ static func snapshot(world: VoxelWorld, entities: EntityManager, authority: Game
 	for c in world.chunks.values():
 		if c.modified:
 			chunks[c.coord] = c.to_save()
+	# Changed chunks a load kept aside for land not made yet (`apply_snapshot`):
+	# still the save's, as they were read.
+	for cd in world.net_late:
+		if not chunks.has(cd):
+			chunks[cd] = world.net_late[cd]
 	return {
 		"version": VERSION,
 		"seed": world.world_seed,
@@ -67,6 +72,16 @@ static func snapshot(world: VoxelWorld, entities: EntityManager, authority: Game
 		"entities": GeneratedEntities.to_save(world, entities, authority if quick else null),
 		"authority": authority.to_save(),
 	}
+
+
+## Is the save's chunk `cc` kept for later (`apply_snapshot`) rather than
+## written now: its column isn't filled, and on a co-op client or a host
+## whose region there isn't made yet.
+static func _late(world: VoxelWorld, cc: Vector3i, mirror: bool) -> bool:
+	var col := Vector2i(cc.x, cc.z)
+	if world.filled.has(col):
+		return false
+	return mirror or not world.region_ready(col)
 
 
 ## The file the loader can open for a save slot.
@@ -150,9 +165,15 @@ static func version_error(version: int) -> String:
 
 
 ## Load a snapshot (a save file's contents, or what a co-op host sent).
-## `mirror` (a co-op client): edited chunks in columns not filled here are
-## kept for when they are (`VoxelWorld.net_take_chunk`) instead of building
-## every region the host has changed something in while the join waits.
+## Edited chunks in a region not made yet are kept for when their column is
+## filled (`VoxelWorld.net_take_chunk`) instead of making every region the
+## save has changed something in before play starts: 2 to 3 s a region on
+## the 4-core test machine, behind the loading screen, wherever the player
+## is now (question 4110; asked for by Kyle, 2026-12-24, "faster save
+## loading"). Reading any block there fills the column, which makes the
+## region and writes them first, so nothing reads the land without them.
+## `mirror` (a co-op client): the same for every column not filled here,
+## made or not, since the host's world is not this one's.
 ## `near`: where to make the land when the world is made again from the
 ## snapshot's seed (a client's own player); empty makes it round the start.
 static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
@@ -188,14 +209,17 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 			if c.modified:
 				cols[Vector2i(c.coord.x, c.coord.z)] = true
 		for cc in saved:
-			if not mirror or world.filled.has(Vector2i(cc.x, cc.z)):
+			if not _late(world, cc, mirror):
 				cols[Vector2i(cc.x, cc.z)] = true
 		world.regenerate_columns(cols.keys())
 	world.net_late.clear()
+	world.load_regions.clear()
 	var unknown := PackedStringArray()
 	for cc in saved:
-		if mirror and not world.filled.has(Vector2i(cc.x, cc.z)):
+		if _late(world, cc, mirror):
 			world.net_take_chunk(cc, saved[cc])
+			if not mirror:   # a client doesn't make the host's far land (2026-12-20)
+				world.load_regions[WorldGenerator.region_of_column(Vector2i(cc.x, cc.z))] = true
 			continue
 		var c := world.chunk_at(cc)
 		for n in c.from_save(saved[cc]):

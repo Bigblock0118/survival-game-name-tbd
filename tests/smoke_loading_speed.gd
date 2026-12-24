@@ -10,6 +10,7 @@ static func run(t) -> void:
 	_plant_rolls(t)
 	_item_meshes(t)
 	_save_place(t)
+	_far_changes(t)
 	_start_reach(t)
 
 
@@ -144,6 +145,60 @@ static func _save_place(t) -> void:
 	t.check(SaveSystem.peek_player_pos(path) == null, "a damaged save has no place")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	t.world.take_edits()
+
+
+## A load keeps a save's changes in land not made yet for when that land is
+## made, saves them again meanwhile, writes them as a load does when the
+## land is made, and makes that land in the background after the land round
+## the players (Kyle, 2026-12-24, question 4110).
+static func _far_changes(t) -> void:
+	var full: VoxelWorld = t.world
+	# Saving: a change kept aside is saved as it was read (a chunk the
+	# test world hasn't changed stands in for one it hasn't filled).
+	var near_cd := Vector3i(100 >> 4, 2, 100 >> 4)
+	var saved: Dictionary = full.chunk_at(near_cd).to_save()
+	var spare := Vector3i(-999, 0, 0)
+	for fx in range(full.min_chunks.x, full.size_chunks.x):
+		var cd := Vector3i(fx, 3, full.size_chunks.z - 1)
+		if full.in_map_column(cd.x, cd.z) and not full.chunk_at(cd).modified:
+			spare = cd
+			break
+	t.check(spare.x != -999, "the test world has a chunk it hasn't changed (for the next check)")
+	if spare.x != -999:
+		full.net_late[spare] = saved
+		var snap := SaveSystem.snapshot(full, t.entities, t.authority, t.clock)
+		t.check((snap["chunks"] as Dictionary).get(spare) == saved, "a save keeps the changes a load left for land not made yet")
+		full.net_late.erase(spare)
+	# Loading: a change in a region not made yet waits; one in made land doesn't.
+	var w := VoxelWorld.new()
+	w.generate(full.world_seed, true, [Vector3(100, 0, 100)])
+	var far_r := Vector2i(1, 0)
+	var far_col := Vector2i(700 >> 4, 200 >> 4)
+	var far_cd := Vector3i(far_col.x, 2, far_col.y)
+	var near_col := Vector2i(near_cd.x, near_cd.z)
+	t.check(not w.gen.is_built(far_r) and not w.region_ready(far_col) and w.region_ready(near_col), "a world made round (100, 100) hasn't made the region to its east")
+	t.check(SaveSystem._late(w, far_cd, false) and not SaveSystem._late(w, near_cd, false) and SaveSystem._late(w, far_cd, true)
+		and SaveSystem._late(w, near_cd, true) == not w.filled.has(near_col),
+		"a load leaves a change for later only in a region not made yet; a co-op client in any land it hasn't filled")
+	var src := FileAccess.get_file_as_string("res://scripts/save/save_system.gd")
+	t.check(src.count("_late(world, cc, mirror)") == 2 and src.contains("world.load_regions[WorldGenerator.region_of_column("),
+		"the load writes and remakes only the chunks it doesn't leave for later, and notes their regions")
+	w.net_take_chunk(far_cd, saved)
+	w.load_regions[far_r] = true
+	w.load_regions[Vector2i(1, 1)] = true
+	w.queue_regions_near([Vector3(100, 0, 100)], 40.0)
+	t.check(not w.gen.is_built(far_r) and w.net_late.has(far_cd) and w._region_queue.has(far_r) and w._region_queue.has(Vector2i(1, 1)),
+		"the far regions a load left changes in are queued to be made in the background")
+	var logging := w.log_edits
+	w.log_edits = true
+	var edits := w.edit_log.size()
+	var c := w.chunk_at(far_cd)
+	t.check(w.gen.is_built(far_r) and not w.net_late.has(far_cd) and c.modified and c.blocks == saved["blocks"] and w.edit_log.size() == edits,
+		"reading the land makes it with the change written in, as a load writes it (nothing woken)")
+	w.log_edits = logging
+	w.queue_regions_near([Vector3(100, 0, 100)], 40.0)
+	t.check(not w.load_regions.has(far_r) and w.load_regions.has(Vector2i(1, 1)), "a far region once made leaves the load's list")
+	w.free()
 
 
 ## Behind the loading screen only the land the view draws is made.
