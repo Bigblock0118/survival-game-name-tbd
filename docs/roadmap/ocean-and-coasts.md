@@ -62,6 +62,8 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Made so boats can ride it later: game code can ask the water's height at any spot (`SeaWaves.height`).
    Open: how high (question 3550), rough seas and swimming (3551), boats in a storm (3552), surf and lakes (3553), floating things (3554), how fast the sea rises (3555).
 6. **Later:** boats, the shore biomes of `docs/roadmap/biomes.md`.
+   Kyle (2026-12-24): "the plants should stay at the top of the water not past it": seaweed stands no higher than the water at any tide, the rest lying along the surface; first draft on branch `claude/project-thread-s8p6ip` (draft pull request), waiting on a look on Kyle's graphics card.
+5. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 

@@ -134,8 +134,8 @@ var _clipped := {}               # "model path|cut" -> the tree model above the 
 ## a game hour so stands move through their stages. Set by main.
 var clock: GameClock
 var _plant_hour := -1
-## The world, for the tide (Sea.plant_lean: seaweed lies over when the tide
-## leaves it). Set by WorldStart; null in tests that draw no tide.
+## The world, for the water over seaweed (Sea.plant_reach: it stands no
+## higher than the water). Set by WorldStart; null in tests that draw none.
 var world: VoxelWorld
 var _tide_drawn := 0.0           # the tide the sea plants were last drawn at
 var _tide_tiles := {}            # tile key -> true: built tiles holding seaweed the tide moves
@@ -612,7 +612,7 @@ func _process_step(delta: float) -> void:
 		_far.spawn_some(entities, FrameBudget.take(FarNodes.SPAWN_BUDGET_US), _spawn_parked)
 		FrameBudget.spend(tf)
 	_process_system_views(delta)
-	# The tide moves seaweed (Sea.plant_lean): redrawn each tenth of a metre.
+	# The tide moves seaweed (Sea.plant_reach): redrawn each tenth of a metre.
 	# Only the tiles that hold such seaweed: every built tile, inland too,
 	# was drawn again each time (the coast stutter, Kyle, 2026-12-23).
 	if world != null and absf(world.tide_m - _tide_drawn) >= 0.1:
@@ -773,13 +773,25 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 	return [Transform3D(pb0, p + Vector3(0, hm0 * (0.175 if picked else 0.5), 0)), col, tex_data("plant." + sp, 1)]
 
 
+## How tall (metres) model `mp` stands drawn with transform xf: its mesh's
+## top times the drawn height scale (1 m until the mesh is loaded).
+func _model_top(mp: String, xf: Transform3D) -> float:
+	var m: Mesh = null
+	if mp.begins_with(VoxelItems.PATH):
+		m = VoxelItems.mesh(mp.trim_prefix(VoxelItems.PATH))
+	else:
+		m = ModelMeshes.mesh(mp)
+	var top := m.get_aabb().end.y if m != null else 1.0
+	return maxf(top * xf.basis.get_scale().y, 0.01)
+
+
 ## A plant's transform with its foot at p and its middle `half` above it,
-## leaning over as far as the tide has left it (Sea.plant_lean).
+## seaweed tipped over so its top stays under the water (Sea.plant_reach).
 func _tide_leaned(e: Dictionary, b: Basis, p: Vector3, half: float, yaw: float, height_m: float) -> Transform3D:
 	if not Sea.tide_plant(e):
 		return Transform3D(b, p + Vector3(0, half, 0))
 	_tide_seen = true
-	var lean := Sea.plant_lean(world, e, height_m)
+	var lean := Sea.plant_lean(Sea.plant_reach(world, e), height_m)
 	if lean <= 0.0:
 		return Transform3D(b, p + Vector3(0, half, 0))
 	return Transform3D(Sea.lean_basis(b, yaw, lean), p + Sea.lean_basis(Basis(), yaw, lean) * Vector3(0, half, 0))
@@ -878,12 +890,14 @@ func _rebuild_models() -> void:
 			var xfs: Array[Transform3D] = [_scatter_model_xf(e, pair)]
 			if e["type"] == "item":
 				xfs = _pile_xfs(e, pair)   # a pile is drawn growing
-			var lean := 0.0
+			var reach := INF
 			if e["type"] == "plant":
-				# Seaweed the tide has left droops onto the bed (SeaweedDroop).
-				lean = Sea.plant_lean(world, e, PlantGrowth.height(e, clock.hours if clock != null else GameClock.START_HOUR))
+				# Seaweed stands no higher than the water (SeaweedDroop).
+				reach = Sea.plant_reach(world, e)
 			for mp0 in shown:
-				var mp := SeaweedDroop.path(mp0, lean)
+				var mp := mp0
+				if reach < INF:
+					mp = SeaweedDroop.path(mp0, reach / _model_top(mp0, xfs[0]))
 				if not models.has(mp):
 					models[mp] = []
 				for xf in xfs:
@@ -1541,8 +1555,8 @@ func _model_mmi(path: String) -> MultiMeshInstance3D:
 	if mesh == null:
 		_model_mmis[path] = null
 		return null
-	if int(dp[1]) > 0:
-		mesh = SeaweedDroop.droop(mesh, float(dp[1]) / SeaweedDroop.LEVELS)
+	if int(dp[1]) >= 0:
+		mesh = SeaweedDroop.droop(mesh, SeaweedDroop.share_of(int(dp[1])))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	if not is_tree:

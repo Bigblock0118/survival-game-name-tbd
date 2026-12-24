@@ -185,14 +185,16 @@ static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void
 	t.check(cod_moved and not TideStrand.stranded(a, cod["pos"]), "a cod the tide leaves goes out with the water (%s, %s)" % [cod_moved, cod["pos"]])
 	var trout := Animals.make("trout", flat + Vector3(0, 0.3, 0))
 	t.check(not TideStrand.step(a, trout, 0.1), "fresh water fish are left to their own water")
-	# Seaweed lies over as the water leaves it, and stands at high water.
+	# Seaweed stands no higher than the water (Kyle, 2026-12-23 and 24): out
+	# of it at low water it lies on the bed, at high water a plant taller
+	# than the water lies along the surface and a short one stands.
 	var kelp := {"type": "plant", "species": "kelp", "pos": flat, "id": 1}
-	var lean_lo := Sea.plant_lean(w, kelp, 1.0)
+	var reach_lo := Sea.plant_reach(w, kelp)
 	w.tide_m = 0.0
-	var lean_hi := Sea.plant_lean(w, kelp, 1.0)
+	var reach_hi := Sea.plant_reach(w, kelp)
 	var crabs := {"type": "plant", "species": "shore_crabs", "pos": flat, "id": 2}
 	w.tide_m = -1.0
-	# The lean is drawn from the generator's column data, with no block read
+	# The reach is drawn from the generator's column data, with no block read
 	# (land not filled yet; the coast stutter, Kyle, 2026-12-23): it gives
 	# the same depths as the blocks do.
 	var by_blocks := Sea.depth_over(w, flat)
@@ -201,25 +203,30 @@ static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void
 	var out := shore - toward * 160.0   # out at sea, where no test has been
 	var far := Vector3(out.x, Basins.SEA_LEVEL + 0.5, out.y)
 	var fills := w.chunks.size()
-	var far_lean := Sea.plant_lean(w, {"type": "plant", "species": "kelp", "pos": far, "id": 3}, 1.0)
-	t.check(w.chunks.size() == fills and far_lean > 0.95, "seaweed's lean out at sea is worked out without filling chunks (lean %.2f)" % far_lean)
-	t.check(lean_lo > 0.95 and lean_hi == 0.0 and Sea.plant_lean(w, crabs, 1.0) == 0.0,
-		"seaweed the tide leaves lies flat (%.2f) and stands at high water (%.2f); shore crabs don't" % [lean_lo, lean_hi])
-	var b := Sea.lean_basis(Basis(), 0.0, 1.0)
-	t.check((b * Vector3.UP).y < 0.3 and absf((b * Vector3.RIGHT).y) < 0.001, "a far seaweed sprite lying over is drawn near flat on the bed, its breadth flat")
-	# Near, its model droops: fronds fall outward from the holdfast (Kyle).
-	var tip := SeaweedDroop.bend(Vector3(0.1, 0.5, 0.0), 0.5, 1.0)
-	var foot := SeaweedDroop.bend(Vector3(0.1, 0.0, 0.0), 0.5, 1.0)
-	var other := SeaweedDroop.bend(Vector3(-0.1, 0.5, 0.0), 0.5, 1.0)
-	t.check(tip.y < 0.06 and tip.x > 0.5 and other.x < -0.5 and foot == Vector3(0.1, 0.0, 0.0),
-		"a drooping seaweed's fronds slump outward each its own way, its holdfast stays put (tip %s)" % [tip])
+	var far_reach := Sea.plant_reach(w, {"type": "plant", "species": "kelp", "pos": far, "id": 3})
+	t.check(w.chunks.size() == fills and far_reach < 1.0, "the water over seaweed out at sea is worked out without filling chunks (%.2f m)" % far_reach)
+	t.check(reach_lo == 0.0 and absf(reach_hi - (by_data.x - Sea.PLANT_UNDER_M)) < 0.001 and Sea.plant_reach(w, crabs) == INF,
+		"seaweed the tide leaves stands no higher than the bed, at high water no higher than just under the surface (%.2f m); shore crabs aren't held (%.2f, %.2f)" % [reach_hi, reach_lo, Sea.plant_reach(w, crabs)])
+	t.check(Sea.plant_lean(reach_hi, reach_hi + 1.5) > 0.3 and Sea.plant_lean(reach_hi, reach_hi * 0.5) == 0.0 and Sea.plant_lean(0.0, 1.0) > 0.99,
+		"a far kelp taller than the water tips over, a short weed stands, one out of the water lies flat")
+	var lb := Sea.lean_basis(Basis(), 0.0, Sea.plant_lean(0.5, 2.0))
+	t.check(absf((lb * Vector3(0, 2.0, 0)).y - 0.5) < 0.01 and absf((lb * Vector3.RIGHT).y) < 0.001,
+		"a far seaweed sprite tipped over just meets the surface, its breadth flat")
+	# Near, its model is bent: below the surface it stands, above it lies
+	# along the surface outward from the holdfast, each frond its own way.
+	var tip := SeaweedDroop.bend(Vector3(0.1, 0.5, 0.0), 0.2)
+	var low := SeaweedDroop.bend(Vector3(0.1, 0.15, 0.0), 0.2)
+	var other := SeaweedDroop.bend(Vector3(-0.1, 0.5, 0.0), 0.2)
+	t.check(tip.y < 0.22 and tip.x > 0.35 and other.x < -0.35 and low == Vector3(0.1, 0.15, 0.0),
+		"seaweed above the water lies along its surface outward, below it stands (tip %s)" % [tip])
 	var am := ArrayMesh.new()
 	var bx := BoxMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, bx.get_mesh_arrays())
-	var dm := SeaweedDroop.droop(am, 1.0)
-	t.check(dm != null and dm.get_surface_count() == 1 and dm.get_aabb().size.y < am.get_aabb().size.y * 0.8
-		and SeaweedDroop.split(SeaweedDroop.path("voxel:plant.kelp_mature_1", 0.6)) == ["voxel:plant.kelp_mature_1", 3]
-		and SeaweedDroop.path("voxel:plant.kelp_mature_1", 0.0) == "voxel:plant.kelp_mature_1",
-		"a drooped model is built from the plant's own mesh, lower, one for each step of the lean")
+	var dm := SeaweedDroop.droop(am, 0.5)
+	t.check(dm != null and dm.get_surface_count() == 1 and dm.get_aabb().end.y < 0.3 and dm.get_aabb().end.y > 0.2
+		and SeaweedDroop.split(SeaweedDroop.path("voxel:plant.kelp_mature_1", 0.6)) == ["voxel:plant.kelp_mature_1", 4]
+		and SeaweedDroop.path("voxel:plant.kelp_mature_1", 1.2) == "voxel:plant.kelp_mature_1"
+		and SeaweedDroop.share_of(4) <= 0.6,
+		"a bent model is built from the plant's own mesh, reaching no higher than the water, one for each step")
 	w.tide_m = 0.0
 	a.world = was
