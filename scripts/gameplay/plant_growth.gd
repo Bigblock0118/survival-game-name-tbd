@@ -188,6 +188,8 @@ static func unripe_text(e: Dictionary) -> String:
 	var r = stage_months(d).get(want, null)
 	if r == null:
 		return "%s: nothing to take yet." % name
+	if d.has("unripe"):   # its own words: "no eggs now. The birds lay in %s." (seabird nests)
+		return "%s: %s" % [name, str(d["unripe"]) % month_range_text(r)]
 	return "%s: nothing ripe now. The fruit comes in %s." % [name, month_range_text(r)]
 
 

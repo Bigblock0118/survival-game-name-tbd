@@ -741,6 +741,12 @@
 		"plant_razor_bed_mature_1": 0.52,
 		"plant_razor_bed_mature_2": 0.52,
 		"plant_starfish_mature_1": 0.4,
-		"plant_starfish_mature_2": 0.36
+		"plant_starfish_mature_2": 0.36,
+		"plant_eider_nest_mature_1": 0.52,
+		"plant_eider_nest_mature_2": 0.48,
+		"plant_gull_nest_mature_1": 0.47,
+		"plant_gull_nest_mature_2": 0.47,
+		"plant_puffin_nest_mature_1": 0.28,
+		"plant_puffin_nest_mature_2": 0.28
 	}
 }

@@ -1806,6 +1806,29 @@
 		"plant.beach_shells_mature": [
 			"plant_beach_shells_mature_1",
 			"plant_beach_shells_mature_2"
+		],
+		"plant.eider_nest": "plant_eider_nest_mature_1",
+		"plant.gull_nest": "plant_gull_nest_mature_1",
+		"plant.puffin_nest": "plant_puffin_nest_mature_1",
+		"plant.eider_nest_eggs": [
+			"plant_eider_nest_mature_1",
+			"plant_eider_nest_mature_2"
+		],
+		"plant.eider_nest_empty": [
+			"plant_eider_nest_mature_1",
+			"plant_eider_nest_mature_2"
+		],
+		"plant.gull_nest_eggs": [
+			"plant_gull_nest_mature_1",
+			"plant_gull_nest_mature_2"
+		],
+		"plant.gull_nest_empty": [
+			"plant_gull_nest_mature_1",
+			"plant_gull_nest_mature_2"
+		],
+		"plant.puffin_nest_mature": [
+			"plant_puffin_nest_mature_1",
+			"plant_puffin_nest_mature_2"
 		]
 	},
 	"model_dir": "res://assets/models/",
@@ -2919,6 +2942,42 @@
 				"voxel:plant.beach_shells_mature_1",
 				"voxel:plant.beach_shells_mature_2"
 			]
+		},
+		"plant.eider_nest_eggs": {
+			"near": [
+				"voxel:plant.eider_nest_mature_1",
+				"voxel:plant.eider_nest_mature_2"
+			]
+		},
+		"plant.eider_nest_empty": {
+			"near": [
+				"voxel:plant.eider_nest_empty_1",
+				"voxel:plant.eider_nest_empty_2"
+			]
+		},
+		"plant.gull_nest_eggs": {
+			"near": [
+				"voxel:plant.gull_nest_mature_1",
+				"voxel:plant.gull_nest_mature_2"
+			]
+		},
+		"plant.gull_nest_empty": {
+			"near": [
+				"voxel:plant.gull_nest_empty_1",
+				"voxel:plant.gull_nest_empty_2"
+			]
+		},
+		"plant.puffin_nest_eggs": {
+			"near": [
+				"voxel:plant.puffin_nest_mature_1",
+				"voxel:plant.puffin_nest_mature_2"
+			]
+		},
+		"plant.puffin_nest_empty": {
+			"near": [
+				"voxel:plant.puffin_nest_empty_1",
+				"voxel:plant.puffin_nest_empty_2"
+			]
 		}
 	},
 	"items": {
@@ -3560,6 +3619,9 @@
 		"razor_clams_boiled": "razor_clams_boiled",
 		"cockle_shell": "cockle_shell",
 		"razor_shell": "razor_shell",
-		"starfish": "starfish"
+		"starfish": "starfish",
+		"eider_egg": "eider_egg",
+		"gull_egg": "gull_egg",
+		"puffin_egg": "puffin_egg"
 	}
 }
