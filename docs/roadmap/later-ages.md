@@ -44,7 +44,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        **First draft on main (pull request 703).** Built: all of it (`docs/design/copper-working.md`); Block OK'd the art (2026-12-24: "good"; `previews/bronze/pot_bellows_v1.png` in the project files).
        The mill bellows keep their heat, since no one has to pump them (Block, question 3973 (a)).
        Next: step 6.
-    6. **First draft on branch `claude/project-thread-871on7` (pull request 726).** Better hoes and faster clearing, the next unbuilt bronze lines above (Block, 2026-12-24: "begin all of those", when offered bronze step 6).
+    6. **First draft on branch `claude/project-thread-871on7` (pull request 730).** Better hoes and faster clearing, the next unbuilt bronze lines above (Block, 2026-12-24: "begin all of those", when offered bronze step 6).
        The bronze hoe, cast in bronze from the copper hoe's mould, tills one block a stroke about half again faster than the copper hoe and wears slower (Block, question 4260 (c)).
        It hoes weeds off a plot the same way: faster than copper, one plot a stroke, wearing less (Block, question 4261 (a)).
        Built: all of it (`HoeEdge`, `docs/design/copper-working.md`); no new item, so no new art.

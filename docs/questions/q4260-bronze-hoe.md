@@ -13,4 +13,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 4261. **What should "faster clearing" mean for bronze farming?**
       Options were: (a) **hoeing weeds with the bronze hoe works the same ground it tills** (recommended, small); (b) also grub out felled stumps with a hoe or adze so cleared woodland can be tilled (stumps can't be removed today); (c) nothing beyond the hoe.
       **Answered by Block (2026-12-24, on a card): (a).**
-      With question 4260's one block a stroke, the bronze hoe hoes weeds off one plot a stroke, faster than copper (its till power) and wearing less, as it tills; read that way in pull request 726 and told to Block, who can still ask for weeding over a wider strip.
+      With question 4260's one block a stroke, the bronze hoe hoes weeds off one plot a stroke, faster than copper (its till power) and wearing less, as it tills; read that way in pull request 730 and told to Block, who can still ask for weeding over a wider strip.
