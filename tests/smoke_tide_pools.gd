@@ -30,7 +30,7 @@ static func run(t) -> void:
 		var rr := 100.0 + (i % 200) * 12.0
 		var p := Vector2(lk.x, lk.y) + Vector2(cos(ang), sin(ang)) * rr
 		var d := mainland_dist(p.x, p.y, seed)
-		if absf(d) < 1.5 and TidePools.rocky(p.x, p.y, seed) > TidePools.ROCKY_FROM + 0.06:
+		if absf(d) < 1.5 and TidePools.rocky(p.x, p.y, seed) > TidePools.ROCKY_FROM + 0.06 and TidePools.cliff_h(p.x, p.y, seed) == 0.0:
 			at = p
 			break
 	t.check(TidePools.POOL_FROM_M >= ChunkRenderer.SEA_EDGE_M + 1.5, "pools lie clear of the shore cells the water shader treats as sea")
@@ -43,6 +43,10 @@ static func run(t) -> void:
 	w.ensure_regions_near([Vector3(at.x, 0, at.y)], 120.0)
 	_shelf(t, w, at)
 	w.free()
+	# The cliffs on a seed of their own: the test world's nearest cliffs lie
+	# where a lake's outflow and a river come down to the shore, which keep
+	# them low (TidePools.CLIFF_RIVER_M), so they hold no caves.
+	_cliffs(t, 12345)
 
 
 static func _shelf(t, w: VoxelWorld, at: Vector2) -> void:
@@ -59,7 +63,7 @@ static func _shelf(t, w: VoxelWorld, at: Vector2) -> void:
 			var x := floori(at.x) + dx
 			var z := floori(at.y) + dz
 			var sdist := Basins.sea_dist_at(x + 0.5, z + 0.5, seed)
-			if not TidePools.shelf(x + 0.5, z + 0.5, seed, sdist):
+			if not TidePools.shelf(x + 0.5, z + 0.5, seed, sdist) or TidePools.cliff_h(x + 0.5, z + 0.5, seed) > 0.0:
 				continue
 			if _near_river(w, x, z):
 				continue   # a river mouth keeps its own bed and banks
@@ -126,6 +130,105 @@ static func _shelf(t, w: VoxelWorld, at: Vector2) -> void:
 		if not GameData.plant(str(sp)).has("pools"):
 			only_sea = false
 	t.check(not in_pools.is_empty() and only_sea, "weed and shore crabs grow in the pools, and nothing else does (%s)" % [in_pools])
+
+
+## Low sea cliffs and their sea caves (question 4957): the share of the
+## rocky shore that is cliff, a cliff's foot, face and top, the sea at its
+## foot, no pools on it, and caves at high-water level holding sea water
+## that takes the whole tide.
+static func _cliffs(t, seed: int) -> void:
+	var rk := 0
+	var cl := 0
+	for i in 8000:
+		var x := WorldGenerator.hash3(i, 5, 1, seed) * 8000.0 - 4000.0
+		var z := WorldGenerator.hash3(i, 5, 2, seed) * 8000.0 - 4000.0
+		if TidePools.rocky(x, z, seed) > TidePools.ROCKY_FROM:
+			rk += 1
+			if TidePools.cliff_h(x, z, seed) >= TidePools.CLIFF_MIN:
+				cl += 1
+	t.check(rk > 0 and float(cl) / rk > 0.25 and float(cl) / rk < 0.6, "part of the rocky shore is cliff (%d of %d)" % [cl, rk])
+	var sb := Basins._near_sea(seed)
+	var lk := Basins.lake(sb, seed)
+	var at := Vector2.INF
+	for i in 40000:
+		var ang := i * 0.0007 * TAU
+		var rr := 100.0 + (i % 200) * 12.0
+		var p := Vector2(lk.x, lk.y) + Vector2(cos(ang), sin(ang)) * rr
+		if absf(mainland_dist(p.x, p.y, seed)) < 1.5 and TidePools.cliff_h(p.x, p.y, seed) > 8.0:
+			at = p
+			break
+	t.check(at != Vector2.INF, "found a stretch of sea cliff")
+	if at == Vector2.INF:
+		return
+	var w := VoxelWorld.new()
+	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
+	w.generate(seed, true, [Vector3(at.x, 0, at.y)])
+	w.ensure_regions_near([Vector3(at.x, 0, at.y)], 300.0)
+	var sl := Basins.SEA_LEVEL
+	var foot := 0
+	var foot_bad := []
+	var top := 0
+	var top_bad := []
+	var sea := 0
+	var sea_bad := []
+	var pools := 0
+	for dz in range(-40, 41):
+		for dx in range(-40, 41):
+			var x := floori(at.x) + dx
+			var z := floori(at.y) + dz
+			var ch := TidePools.cliff_h(x + 0.5, z + 0.5, seed)
+			if ch < 6.0 or _near_river(w, x, z):
+				continue
+			var sdist := Basins.sea_dist_at(x + 0.5, z + 0.5, seed)
+			var h := w.gen_height(x, z)
+			if sdist >= 0.0 and TidePools.pool_depth(x, z, seed, sdist) > 0.0:
+				pools += 1
+			if Caves.spans_at(w, x, z).size() > 0 or w.water_surface(x, z) >= 0 and sdist >= 0.0:
+				continue   # a sea cave or its mouth
+			if sdist >= 0.0 and sdist < TidePools.CLIFF_FOOT_M - 0.2:
+				foot += 1
+				if h != sl or w.gen.gen_ground(x, h, z) == VoxelDefs.SAND:
+					foot_bad.append("(%d, %d) h %d" % [x, z, h])
+			elif sdist >= 2.0 and sdist <= TidePools.CLIFF_TOP_M - 1.0:
+				top += 1
+				if h < sl + 4:
+					top_bad.append("(%d, %d) h %d" % [x, z, h])
+			elif sdist <= -1.5 and sdist > -TidePools.SHELF_OUT_M + 0.5:
+				sea += 1
+				if w.water_surface(x, z) - h != int(TidePools.CLIFF_FOOT_DEPTH):
+					sea_bad.append("(%d, %d) h %d top %d" % [x, z, h, w.water_surface(x, z)])
+	t.check(foot > 5 and foot_bad.size() * 10 < foot, "a cliff's foot is a rock ledge at high water (%d columns, %d not; %s)" % [foot, foot_bad.size(), foot_bad.slice(0, 3)])
+	t.check(top > 40 and top_bad.size() * 10 < top, "behind it the cliff stands well over the sea (%d columns, %d not; %s)" % [top, top_bad.size(), top_bad.slice(0, 3)])
+	t.check(sea > 10 and sea_bad.size() * 10 < sea, "the sea lies deeper at its foot (%d columns, %d not; %s)" % [sea, sea_bad.size(), sea_bad.slice(0, 3)])
+	t.check(pools == 0, "no tide pools on a cliff (%d)" % pools)
+	var cave := Vector2i(-1, -1)
+	var cave_cols := 0
+	var dry := 0
+	var mouths := 0
+	for dz in range(-250, 251):
+		for dx in range(-250, 251):
+			var x := floori(at.x) + dx
+			var z := floori(at.y) + dz
+			if TidePools.cliff_h(x + 0.5, z + 0.5, seed) < TidePools.CLIFF_MIN:
+				continue
+			var sp := Caves.spans_at(w, x, z)
+			if sp.size() > 0 and sp[0] == sl:
+				cave_cols += 1
+				if Caves.pool_at(w, x, z) != sl or w.get_block(x, sl, z) != VoxelDefs.WATER or w.get_block(x, sl + 1, z) != VoxelDefs.AIR or w.get_block(x, w.gen_height(x, z), z) == VoxelDefs.AIR:
+					dry += 1
+				elif cave.x < 0:
+					cave = Vector2i(x, z)
+			elif w.water_surface(x, z) == sl and Basins.sea_dist_at(x + 0.5, z + 0.5, seed) >= 0.0:
+				mouths += 1
+	t.check(cave_cols > 20 and dry * 10 < cave_cols, "sea caves run into the cliffs at high water, a block of sea water on their floor under a roof (%d columns, %d not)" % [cave_cols, dry])
+	t.check(mouths > 0, "their mouths open onto the sea (%d columns)" % mouths)
+	if cave.x < 0:
+		return
+	w.tide_m = -1.0
+	t.check(Sea.surface_shift(w, cave.x + 0.5, cave.y + 0.5) < -0.99, "at low water a sea cave's water falls with the sea")
+	w.tide_m = 0.0
+	t.check(TidePools.cave_sea(w, cave.x, cave.y) and Salt.is_brine_water(w, cave.x, cave.y), "a sea cave's water is sea water, salt")
+	w.free()
 
 
 ## A river or stream runs within 3 blocks of (x, z) (its water moves).

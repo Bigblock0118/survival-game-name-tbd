@@ -15,6 +15,16 @@ extends RefCounted
 ## sea (`Salt`), and hold weed and shore crabs (`GenPlacement`, a plant's
 ## "pools" density). Pure functions of the seed and position, safe on the
 ## generator's worker threads.
+##
+## Low sea cliffs (question 4957 and 4956; the coordinator's pick for Kyle,
+## 2026-12-24, so that sea caves and bird cliffs have cliffs near the start):
+## part of the rocky shore (cliff_h, CLIFF_FROM of a second noise) rises as
+## a cliff CLIFF_H high instead of the shelf's flat, from a foot ledge
+## CLIFF_FOOT_M wide at high water, falling back to the land behind it. No
+## pools on a cliff, and its foot lies CLIFF_FOOT_DEPTH under the sea. Sea
+## caves are cut into the cliffs at high-water level by `Caves` (`_sea_caves`):
+## their floors hold sea water that takes the whole tide, flooded at high
+## water and bared at low (`cave_sea`).
 
 const SHARE := 0.3           # of the low coast that is a rock shelf
 const ROCKY_FROM := 0.627    # rocky() above this on SHARE of the shore (the smoothed noise has few extremes)
@@ -29,23 +39,39 @@ const POOL_CHANCE := 0.55
 const POOL_R := Vector2(1.0, 2.2)   # its radius, m
 const POOL_DEPTH := 1.0     # its depth, m (a whole block: a half-block bed would need a rock half state)
 const SALT := 49570
+const CLIFF_CELL := 64.0          # cliffs come and go along the rocky shore over about this far
+const CLIFF_FROM := 0.5           # the second noise above this makes a rocky stretch a cliff
+const CLIFF_H := Vector2(5.0, 12.0)   # a cliff's height over high water, m
+const CLIFF_MIN := 2.0            # lower than this (at a cliff's ends) it is a plain shelf
+const CLIFF_FOOT_M := 1.0         # the ledge at its foot, at high water, this far in from the shore line
+const CLIFF_TOP_M := 14.0         # its top stays level this far in from the shore line
+const CLIFF_FALL := 0.25          # then falls this many metres a metre till it meets the land
+const CLIFF_BARE_M := 4.0         # its lip is bare rock this far in
+const CLIFF_FOOT_DEPTH := 2.0     # the sea lies this deep at its foot
+const CLIFF_RIVER_M := Vector2(8.0, 30.0)   # no cliff nearer a river, stream or pond than x, full height from y
+const CAVE_REACH_M := 30.0        # sea cave water lies within this far of the shore
 
 
 ## How rocky the shore is round (x, z), 0 to 1 (value noise over CELL_M
 ## cells, smoothed).
 static func rocky(x: float, z: float, sd: int) -> float:
-	var gx := x / CELL_M
-	var gz := z / CELL_M
+	return _vnoise(x, z, sd, CELL_M, SALT)
+
+
+## Smoothed value noise over cells of `cell` metres, 0 to 1.
+static func _vnoise(x: float, z: float, sd: int, cell: float, salt: int) -> float:
+	var gx := x / cell
+	var gz := z / cell
 	var ix := floori(gx)
 	var iz := floori(gz)
 	var fx := gx - ix
 	var fz := gz - iz
 	fx = fx * fx * (3.0 - 2.0 * fx)
 	fz = fz * fz * (3.0 - 2.0 * fz)
-	var a := WorldGenerator.hash3(ix, SALT, iz, sd)
-	var b := WorldGenerator.hash3(ix + 1, SALT, iz, sd)
-	var c := WorldGenerator.hash3(ix, SALT, iz + 1, sd)
-	var d := WorldGenerator.hash3(ix + 1, SALT, iz + 1, sd)
+	var a := WorldGenerator.hash3(ix, salt, iz, sd)
+	var b := WorldGenerator.hash3(ix + 1, salt, iz, sd)
+	var c := WorldGenerator.hash3(ix, salt, iz + 1, sd)
+	var d := WorldGenerator.hash3(ix + 1, salt, iz + 1, sd)
 	return lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fz)
 
 
@@ -62,6 +88,8 @@ static func shelf(x: float, z: float, sd: int, sdist: float) -> bool:
 static func pool_depth(x: int, z: int, sd: int, sdist: float) -> float:
 	if sdist < POOL_FROM_M or sdist > POOL_TO_M or not shelf(x + 0.5, z + 0.5, sd, sdist):
 		return 0.0
+	if cliff_h(x + 0.5, z + 0.5, sd) >= CLIFF_MIN:
+		return 0.0   # a cliff, not a shelf
 	var cx := floori(float(x) / POOL_CELL)
 	var cz := floori(float(z) / POOL_CELL)
 	for dz in range(-1, 2):
@@ -85,3 +113,37 @@ static func at(world: VoxelWorld, x: int, z: int) -> bool:
 		return false
 	var sdist := Basins.sea_dist_at(x + 0.5, z + 0.5, world.world_seed)
 	return pool_depth(x, z, world.world_seed, sdist) > 0.0
+
+
+## The height of the sea cliff at (x, z) over high water, m (0 where the
+## shore is no cliff; below CLIFF_MIN at a cliff's ends, where it is a
+## shelf), before the generator lowers it near rivers (CLIFF_RIVER_M).
+static func cliff_h(x: float, z: float, sd: int) -> float:
+	var r := rocky(x, z, sd)
+	if r <= ROCKY_FROM:
+		return 0.0
+	var c := _vnoise(x, z, sd, CLIFF_CELL, SALT + 20)
+	if c <= CLIFF_FROM:
+		return 0.0
+	var k := smoothstep(ROCKY_FROM, ROCKY_FROM + 0.03, r) * smoothstep(CLIFF_FROM, CLIFF_FROM + 0.06, c)
+	return lerpf(CLIFF_H.x, CLIFF_H.y, clampf((c - CLIFF_FROM) / (1.0 - CLIFF_FROM) * 1.6, 0.0, 1.0)) * k
+
+
+## The ground's height over high water across a cliff `ch` high, `sdist`
+## in from the shore line: the foot ledge, the face, the level top, then
+## falling back.
+static func cliff_ground(sdist: float, ch: float) -> float:
+	if sdist < CLIFF_FOOT_M:
+		return 0.0
+	return ch - maxf(0.0, sdist - CLIFF_TOP_M) * CLIFF_FALL
+
+
+## Is block column (x, z) a sea cave's water (or its mouth's) in `world`,
+## which takes the whole tide?
+static func cave_sea(world: VoxelWorld, x: int, z: int) -> bool:
+	if world == null or cliff_h(x + 0.5, z + 0.5, world.world_seed) < CLIFF_MIN:
+		return false
+	if Caves.pool_at(world, x, z) != Basins.SEA_LEVEL and world.water_surface(x, z) != Basins.SEA_LEVEL:
+		return false
+	var sdist := Basins.sea_dist_at(x + 0.5, z + 0.5, world.world_seed)
+	return sdist >= 0.0 and sdist < CAVE_REACH_M

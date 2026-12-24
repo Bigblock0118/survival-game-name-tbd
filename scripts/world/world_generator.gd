@@ -1806,6 +1806,7 @@ func _column_data(i: int) -> void:
 			var rock_shelf := false
 			if not seas.is_empty():
 				var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, sd)
+				var wd_inland := wd   # (the rivers', streams' and ponds' alone, for the cliffs)
 				wd = minf(wd, sdist + STREAM_HALF_WIDTH)
 				if sdist < Basins.SEA_COAST:
 					var st := smoothstep(0.0, Basins.SEA_COAST, sdist)
@@ -1844,6 +1845,28 @@ func _column_data(i: int) -> void:
 								flow = Vector2.ZERO
 								curtain = -1
 								pool_extra = 0.0
+					# A low sea cliff on part of the rocky shore (TidePools;
+					# question 4957): a foot ledge at high water, the face,
+					# its level top falling back to the land behind.
+					if ch_kind == 4 or (ch_kind == 0 and sdist > -TidePools.SHELF_OUT_M):
+						var cl := TidePools.cliff_h(x + 0.5, z + 0.5, sd)
+						if cl >= TidePools.CLIFF_MIN:
+							cl *= smoothstep(TidePools.CLIFF_RIVER_M.x, TidePools.CLIFF_RIVER_M.y, wd_inland)
+						if cl >= TidePools.CLIFF_MIN:
+							if ch_kind == 4:
+								# Deeper water at its foot, falling away as the sea's bed does.
+								rock_shelf = sdist > -TidePools.SHELF_OUT_M
+								ch_depth = maxf(ch_depth, TidePools.CLIFF_FOOT_DEPTH)
+							else:
+								var top := Basins.SEA_LEVEL + TidePools.cliff_ground(sdist, cl)
+								if sdist < TidePools.CLIFF_FOOT_M:
+									fh = float(Basins.SEA_LEVEL)
+									rock_shelf = true
+									beach = false
+								elif top > fh:
+									fh = top
+									beach = false
+									rock_shelf = sdist < TidePools.CLIFF_BARE_M
 			var h := int(round(fh))
 			var water_top := -1
 			var bed_half := false

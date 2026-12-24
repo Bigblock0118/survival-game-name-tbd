@@ -59,6 +59,13 @@ When a branch changes this system, it updates this file in the same pull request
   Pools 1 to 2.2 m round and a metre deep lie in the landward part, 4.5 to 8.5 m in from the shore line (`TidePools.pool_depth`): far enough in that the shore cells the flow map marks as sea (`ChunkRenderer.SEA_EDGE_M`), read smoothed by the shader, don't lower them.
   A pool keeps its water whatever the tide: the flow map marks it still (alpha 255) and `Sea.surface_shift` gives it no shift; its water is sea water (`Salt.is_brine_water`, `strength_at`, `TidePools.at`).
   Bladderwrack, shore crabs and sea lettuce grow in the pools too (a plant's `pools` density in `data/plants.json`, `GenPlacement._place_pools`).
-  Generation changes, so the save version is 83.
+  Generation changes, so the save version is 84.
+- **Low sea cliffs and sea caves** (asked for by Kyle, 2026-12-24, question 4957: "sea caves in sea cliffs whose mouths the high tide floods"; low cliffs on the rocky shore were the coordinator's pick for Kyle while he was away, recommended so that caves and bird cliffs (question 4956) have cliffs near the start, not yet seen by Kyle; first draft on branch `claude/tide-pools-1798114536` (pull request 810)): about 40% of the rocky shore (`TidePools.cliff_h`, a second noise over 64 m) is a cliff 5 to 12 m over high water instead of a shelf, lower at its ends, where it becomes a shelf again.
+  Across it: a foot ledge of bare rock at high water within 1 m of the shore line, then the face, its top level for 14 m, then falling 0.25 m a metre till it meets the land behind (`TidePools.cliff_ground`); its lip is bare rock for 4 m.
+  The sea at its foot is 2 m deep, over rock; no tide pools on a cliff; a cliff fades out near rivers, streams and ponds (8 to 30 m), so river mouths keep their banks.
+  Sea caves (`Caves._sea_caves`, numbers in `data/caves.json` `sea_caves`): up to three a region, 48 m apart, cut level into a cliff's foot from the sea, 8 to 18 m long (as far as the rock stands 5 blocks over high water) and 3 blocks high, narrowing inside.
+  Their floor lies at high water and holds a block of sea water (`Caves._sea_water`, the cave pool table); a mouth cut down through the foot ledge takes the sea's water.
+  The flow map marks a cliff's ground as the sea, so a cave's water takes the whole tide out to its walls: flooded at high water, bared at low (`Sea.surface_shift`, `TidePools.cave_sea`); it is salt.
+  The carving's rule of keeping clear of water (`water_clear_m`) gives way on a cliff, so the caves can open at the shore.
 - **Not built:** sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 76.

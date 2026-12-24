@@ -106,6 +106,7 @@ static func carve_end(gen: WorldGenerator, r: Vector2i, st: Dictionary) -> Packe
 	water_some(gen, r, st, -1.0)
 	gen.cave_springs[r] = st["springs"]
 	_pools(gen.world, st["keys"])
+	_sea_water(gen.world, st["keys"])
 	return segs
 
 
@@ -174,7 +175,113 @@ static func layout(gen: WorldGenerator, r: Vector2i, mouths: Array = [], rooms: 
 			break
 	_fissures(gen, rng, out, r, lo, hi)
 	_shelters(gen, rng, out, lo, hi, rooms)
+	_sea_caves(gen, rng, out, lo, hi)
 	return out
+
+
+## Sea caves (asked for by Kyle, 2026-12-24, question 4957: "sea caves in
+## sea cliffs whose mouths the high tide floods"): up to sea_caves.count
+## per region, cut level into the foot of a low sea cliff (TidePools) at
+## high-water level, sea_caves.length_m long under a roof of at least
+## roof_min. `_sea_water` fills their floors with sea water, which takes
+## the whole tide (TidePools.cave_sea).
+static func _sea_caves(gen: WorldGenerator, rng: RandomNumberGenerator, out: PackedFloat32Array, lo: Vector2i, hi: Vector2i) -> void:
+	var sc: Dictionary = cfg().get("sea_caves", {})
+	var seas := Basins.seas_for(Rect2(Vector2(lo), Vector2(hi - lo)), gen.seed)
+	if seas.is_empty():
+		return
+	var w := gen.world
+	var roof := int(cfg().get("roof_min", 2))
+	var flat := float(cfg().get("floor_flat", 0.5))
+	var need := Basins.SEA_LEVEL + int(sc.get("height", 3)) + roof
+	var len_r: Array = sc.get("length_m", [8.0, 18.0])
+	var rw := float(sc.get("half_width", 2.0))
+	var rh := float(sc.get("half_height", 2.0))
+	var spacing := float(sc.get("spacing_m", 48.0))
+	var made: Array[Vector2] = []
+	for attempt in int(sc.get("tries", 400)):
+		if made.size() >= int(sc.get("count", 3)):
+			break
+		# A point near the shore, stepped onto the cliff's foot ledge.
+		var p := Vector2(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y))
+		var d := Basins.sea_dist(seas, p.x, p.y, gen.seed)
+		if absf(d) > 80.0:
+			continue
+		var g := Vector2.ZERO
+		for step in 4:
+			g = Vector2(Basins.sea_dist(seas, p.x + 1.0, p.y, gen.seed) - Basins.sea_dist(seas, p.x - 1.0, p.y, gen.seed),
+					Basins.sea_dist(seas, p.x, p.y + 1.0, gen.seed) - Basins.sea_dist(seas, p.x, p.y - 1.0, gen.seed)) * 0.5
+			if g.length() < 0.3:
+				break
+			p -= g.normalized() * (d - TidePools.CLIFF_FOOT_M * 0.5) / g.length()
+			d = Basins.sea_dist(seas, p.x, p.y, gen.seed)
+		p = Vector2(floorf(p.x) + 0.5, floorf(p.y) + 0.5)
+		d = Basins.sea_dist(seas, p.x, p.y, gen.seed)
+		if g.length() < 0.3 or d < 0.0 or d >= TidePools.CLIFF_FOOT_M or p.x < lo.x or p.y < lo.y or p.x > hi.x or p.y > hi.y:
+			continue
+		if TidePools.cliff_h(p.x, p.y, gen.seed) < TidePools.CLIFF_MIN:
+			continue
+		var dir := g.normalized()   # inland
+		var far := false
+		for q in made:
+			if q.distance_to(p) < spacing:
+				far = true
+		if far:
+			continue
+		# As deep as the rock stands high enough over it for a roof.
+		var length := rng.randf_range(float(len_r[0]), float(len_r[1]))
+		var reach := 0.0
+		var t := 2.0
+		while t <= length:
+			var c := p + dir * t
+			if w.gen_height(floori(c.x), floori(c.y)) < need:
+				break
+			reach = t
+			t += 1.0
+		if reach < float(len_r[0]) * 0.75:
+			continue
+		var a := p - dir * 2.5
+		var m := p + dir * reach * 0.55
+		var b := p + dir * reach
+		var y1 := Basins.SEA_LEVEL + 0.5 + rh * flat - 0.05   # its floor at high water
+		var rh2 := rh * 0.8
+		var y2 := Basins.SEA_LEVEL + 0.5 + rh2 * flat - 0.05
+		out.append_array(PackedFloat32Array([a.x, y1, a.y, m.x, y1, m.y, rw, rh]))
+		out.append_array(PackedFloat32Array([m.x, y2, m.y, b.x, y2, b.y, rw * 0.7, rh2]))
+		made.append(p)
+
+
+## Sea water in the sea caves of chunk columns ccs (TidePools.cave_sea):
+## the lowest span of a cave on a cliff that lies at high-water level holds
+## the sea, and a mouth opened down to under it takes the sea's water.
+static func _sea_water(w: VoxelWorld, ccs: Array) -> void:
+	var sl := Basins.SEA_LEVEL
+	for cc in ccs:
+		var col = w.column(cc)
+		if col == null or (col as Array).size() < 7:
+			continue
+		var heights: PackedInt32Array = col[0]
+		var tops: PackedInt32Array = col[4]
+		var changed := false
+		for ci in 256:
+			var x: int = cc.x * 16 + (ci & 15)
+			var z: int = cc.y * 16 + (ci >> 4)
+			var sp = (col[6] as Dictionary).get(ci)
+			var cave := sp != null and (sp as PackedInt32Array)[0] == sl
+			var mouth := heights[ci] == sl - 1 and tops[ci] < heights[ci]
+			if not cave and not mouth:
+				continue
+			if TidePools.cliff_h(x + 0.5, z + 0.5, w.world_seed) < TidePools.CLIFF_MIN:
+				continue
+			if cave:
+				if (col as Array).size() < 8:
+					col.append({})
+				(col[7] as Dictionary)[ci] = sl
+			if mouth:
+				tops[ci] = sl
+				changed = true
+		if changed:
+			col[4] = tops
 
 
 ## True when the rock at (x, y, z) suits a fissure or a rock shelter (Block,
@@ -366,10 +473,10 @@ static func _carve_column(w: VoxelWorld, cc: Vector2i, segs: PackedFloat32Array,
 		for lx in 16:
 			var ci := lx + lz * 16
 			var h := heights[ci]
-			if wd[ci] < water or tops[ci] > h:
-				continue
 			var x := cc.x * 16 + lx
 			var z := cc.y * 16 + lz
+			if tops[ci] > h or (wd[ci] < water and TidePools.cliff_h(x + 0.5, z + 0.5, w.world_seed) < TidePools.CLIFF_MIN):
+				continue   # (a sea cave runs in from the water's edge, in a cliff)
 			var px := x + 0.5
 			var pz := z + 0.5
 			var open := {}

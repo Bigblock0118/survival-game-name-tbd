@@ -147,6 +147,8 @@ static func surface_shift(world: VoxelWorld, x: float, z: float) -> float:
 	var d := Basins.sea_dist_at(x, z, world.world_seed)
 	if d < 0.0:
 		return world.tide_m
+	if d < TidePools.CAVE_REACH_M and TidePools.cave_sea(world, floori(x), floori(z)):
+		return world.tide_m   # a sea cave takes the whole tide (TidePools)
 	if d >= TIDE_REACH or world.water_surface(floori(x), floori(z)) != Basins.SEA_LEVEL:
 		return 0.0
 	if TidePools.pool_depth(floori(x), floori(z), world.world_seed, d) > 0.0:

@@ -23,6 +23,17 @@ static func run(t) -> void:
 		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
 		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
 			break
+	# Along a sandy stretch: a rocky one is a shelf or a cliff (TidePools),
+	# with flats and depths of its own.
+	var toward0 := toward
+	for turn in range(1, 40):
+		if TidePools.rocky(shore.x, shore.y, seed) <= TidePools.ROCKY_FROM - 0.03:
+			break
+		toward = toward0.rotated(0.03 * (turn / 2 + 1) * (1.0 if turn % 2 == 0 else -1.0))
+		for i in 400:
+			shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
+			if mainland_dist(shore.x, shore.y, seed) >= 0.0:
+				break
 	var w := VoxelWorld.new()
 	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
 	w.generate(seed, true, [Vector3(shore.x, 0, shore.y)])
@@ -291,3 +302,15 @@ static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void
 		"a drooped model is built from the plant's own mesh, lower, one for each step of the lean")
 	w.tide_m = 0.0
 	a.world = was
+
+
+## The distance from the mainland's shore, islands left out. With islands
+## (pull request 627) the first land out from a sea's middle can be an
+## island, and sea_dist_at takes a flag to leave them out; main's has none
+## yet, so this asks for the flag only where the function takes it.
+static func mainland_dist(x: float, z: float, s: int) -> float:
+	var sc: Script = Basins
+	for m in sc.get_script_method_list():
+		if str(m["name"]) == "sea_dist_at" and (m["args"] as Array).size() >= 4:
+			return float(sc.callv("sea_dist_at", [x, z, s, false]))
+	return Basins.sea_dist_at(x, z, s)
