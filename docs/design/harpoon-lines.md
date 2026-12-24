@@ -2,7 +2,7 @@
 
 Asked for by Kyle (2026-12-24): "a bone harpoon on a line for seals and big fish".
 How a struck animal is landed, the bone point, the 15 m rope and misses pulled back were Kyle's pick on the card "Play it and haul it in" (2026-12-24), and the throw reaches as far as the line (Kyle, 2026-12-24: "keep the reach as long as the rope").
-First draft on branch `claude/project-thread-h4c5jz`; open questions 4850 to 4854 in `docs/questions/q4850-harpoon-line.md`.
+First draft on branch `claude/project-thread-h4c5jz` (pull request 788); open questions 4850 to 4854 in `docs/questions/q4850-harpoon-line.md`.
 
 ## The tool
 

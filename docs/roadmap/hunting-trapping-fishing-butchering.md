@@ -72,7 +72,7 @@ The details are first-draft ideas, and the open choices are under "Open question
 - **Barbed antler points and harpoons,** once antler exists (the groove-and-splinter technique).
   - **Harpoon on a line (asked for by Kyle, 2026-12-24: "a bone harpoon on a line for seals and big fish"):** a barbed harpoon with a 15 m rope tied at its binding; a struck animal that lives is held on the line, tires pulling at its end and is hauled in by holding right click, then finished with a strike; a fresh, strong one can snap the line; a miss is hauled back.
     **Decided (Kyle, 2026-12-24):** "play it and haul it in", a bone point as well as antler, a 15 m rope, misses pulled back, and the throw reaching exactly as far as the line ("keep the reach as long as the rope").
-    First draft on branch `claude/project-thread-h4c5jz`; design in `docs/design/harpoon-lines.md`, open questions 4850 to 4854 in `docs/questions/q4850-harpoon-line.md`.
+    First draft on branch `claude/project-thread-h4c5jz` (pull request 788); design in `docs/design/harpoon-lines.md`, open questions 4850 to 4854 in `docs/questions/q4850-harpoon-line.md`.
     Beached whales after storms, Kyle's other pick with it, are built by the sea animals work (pull request 776), not here.
 - **Birch tar ladder** (birch tar is already planned after spruce resin): the simplest method, condensing tar on a stone, needs about 40 times as much bark as a raised earth structure with a vessel, so a slow, bark-hungry method can come first and a better one later.
 
