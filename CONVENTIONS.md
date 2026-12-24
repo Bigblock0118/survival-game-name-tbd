@@ -33,9 +33,9 @@ when this file and they disagree, they win. Keep this file in step with them
 - Record any decision you're given in the `docs/roadmap/` file for that part
   of the game as "(decided by Block)" or "(decided by Kyle)".
 - New open questions go in a new file, `docs/questions/q<NNN>-<topic>.md`.
-  Each feature takes its own block of ten numbers: look at the file names in
-  `docs/questions/` on `main` and every open pull request, and start at the
-  next free ten above the highest (parallel branches have collided before).
+  Number them from your pull request's number times 100: open the draft pull
+  request first, and pull request 812's questions are 81201, 81202... in
+  `docs/questions/q81200-<topic>.md` (parallel branches collided before).
 
 ## Architecture (never break these)
 

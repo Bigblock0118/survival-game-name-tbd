@@ -19,7 +19,7 @@ The rules for that are under "Several AI agents work here" in the Workflow secti
 - Open pull requests are the list of who is working on what: list them before you start and before you edit `docs/roadmap/`, `docs/design/` or `docs/questions/`, and open a draft pull request with your first push.
 - Don't push to another agent's branch or rewrite the lines its open pull request changes.
 - Call something built, on main or done only once it has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
-- Only Block or Kyle make decisions; your own suggestions go in as open questions in `docs/questions/`, in a new block of ten numbers above every number on `main` and in the open pull requests.
+- Only Block or Kyle make decisions; your own suggestions go in as open questions in `docs/questions/`, numbered from your pull request's number times 100 (pull request 812: 81201, 81202... in `q81200-<topic>.md`).
 - Plan from `ROADMAP.md` and the files it links to, one sentence per line, new list lines in their sorted place.
 
 Everything else in `CLAUDE.md` applies as written, above all:

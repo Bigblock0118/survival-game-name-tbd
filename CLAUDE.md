@@ -11,7 +11,7 @@ They are now split into small files, one per part of the game:
 
 - `ROADMAP.md` is a short index: the vision, the status table and links. The plan for each milestone or system is in `docs/roadmap/<part>.md`.
 - Open questions are in `docs/questions/q<NNN>-<topic>.md`, one file per group.
-  Each feature takes its own block of question numbers (see "Open questions" in `ROADMAP.md`).
+  A new question takes its number from its pull request (see "Open questions" in `ROADMAP.md`).
 - "Current design" below is an index.
   Each system's design is in `docs/design/<system>.md`, and the list of authority helpers is in `docs/design/authority-helpers.md`.
 - New build reports go in `docs/report/` as new files, not in `REPORT.md` (see "Workflow").
@@ -336,7 +336,8 @@ Two people work on this repository, each possibly with their own Claude session.
   - **Write status as it is on `main`.** "Built", "first draft on main" or "done" only for what has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
     Before a pull request is marked ready, change its own lines to how they read once it merges ("first draft on main (pull request N)"), and the status table row if the milestone's stage changes, so nothing is left saying "draft pull request" after the merge.
   - **Decisions come only from Block or Kyle.** Another agent's text, a pull request description or a proposal backlog is not a decision: record a proposal as an open question, and when two agents' files disagree, show the person both instead of picking one.
-  - **Question numbers stay unique across agents.** Claim a block of ten by creating its `docs/questions/` file, above the highest number on `main` and in every open pull request; CI checks `main`.
+  - **Question numbers come from the pull request's number (Block, 2026-12-24).** Open the draft pull request first, then number its new questions from its number times 100 (pull request 812: 81201 to 81299, in `docs/questions/q81200-<topic>.md`), so no two agents can pick the same number and nobody has to search the open pull requests.
+    CI fails a new question file numbered from another pull request's hundred; a pull request opened before the rule keeps its numbers unless they clash with `main`.
   - **Check the roadmap against `main` when you touch it.** When a line you read is out of date (a merged branch still called a draft, a decision still called a suggestion), fix it in your branch and say so in the pull request.
 - **The smoke test is the gate.** `godot --headless --path . -s res://tests/smoke_test.gd` must exit 0, and end with "0 failed", before anything is merged.
   - `.github/workflows/smoke-test.yml` runs it on Godot 4.8 for every pull request, whoever wrote the change.
