@@ -16,6 +16,8 @@ var _next_particles := 0
 var _tool_root: Node3D
 var _tool_pivot: Node3D
 var _tool_id := ""
+var _pigment := ""
+var _off_pigment := ""
 var _hands_look: Array = []
 ## Draw your own hands round the held item (FpHands; Block, question 175).
 var show_hands := true
@@ -162,16 +164,20 @@ func burst(at: Vector3, normal: Vector3, color: Color, amount := 12) -> void:
 
 ## Rebuild the off-hand model when what it holds changes ("" = empty).
 ## Tools and maps have models; anything else isn't drawn yet.
-func set_offhand(item_id: String) -> void:
-	if item_id == _off_id or _off_root == null:
+func set_offhand(item_id: String, pigment := "") -> void:
+	if (item_id == _off_id and pigment == _off_pigment) or _off_root == null:
 		return
 	_off_id = item_id
+	_off_pigment = pigment
 	for c in _off_root.get_children():
 		c.queue_free()
 	if item_id == "":
 		return
 	var model := HeldModels.build(item_id, _material)
+	if model == null and pigment != "":
+		model = HeldModels.painted_fallback(item_id)
 	if model != null:
+		PlayerModel.paint_held(model, pigment)
 		_off_root.add_child(model)
 		LightViews.mark_holder(model, LightViews.HOLDER_LAYERS[0])
 
@@ -188,8 +194,8 @@ func set_lights(main_g: Dictionary, off_g: Dictionary) -> void:
 
 ## Rebuild the held-tool model (and the hands holding it, FpHands) when the
 ## selection or the hands' look (bare skin or worn mitts) changes.
-func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN) -> void:
-	if tool_id == _tool_id and hands_look == _hands_look:
+func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := "") -> void:
+	if tool_id == _tool_id and hands_look == _hands_look and pigment == _pigment:
 		return
 	var same_grip := tool_id == _tool_id
 	var arm_pose := _arm_points() if same_grip else {}
@@ -198,7 +204,12 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN) -> void:
 	for c in _tool_pivot.get_children():
 		_tool_pivot.remove_child(c)
 		c.queue_free()
-	_build_tool(tool_id)
+	if pigment != "" and not HeldModels.has_model(tool_id) and not ToolDefs.is_tool_item(tool_id):
+		_tool_pivot.add_child(HeldModels.painted_fallback(tool_id))
+	else:
+		_build_tool(tool_id)
+	_pigment = pigment
+	PlayerModel.paint_held(_tool_pivot, pigment)
 	if show_hands:
 		FpHands.build(_tool_pivot, StoneLooks.split(tool_id)[0], hands_look, PlayerModel.body_material)
 		if not arm_pose.is_empty():

@@ -270,12 +270,23 @@ const MEADOW_TREES := 0.15
 
 ## Trees standing in the block rectangle r (one chance per 5 m cell, the
 ## tree's cell kept in its position: floor(pos / 5)).
+## Share of the lowland wood's tree cells the wildwood keeps: its beeches and
+## lindens are bigger trees standing further apart, their crowns still closing.
+const WILDWOOD_KEEP := 0.55
+## Below this share of wildwood (its blending edge) and round its glades the
+## fruit trees stand, this share of the trees there (half crab apple, half wild cherry).
+const WILDWOOD_EDGE := 0.85
+const WILDWOOD_GLADE := 0.4   # the lowland wood's own canopy below this: a glade's rim
+const WILDWOOD_FRUIT := 0.3
+
+
 static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array:
 	var out: Array = []
 	var cell := 5
 	var forest: FastNoiseLite = n["forest"]
 	var species_n: FastNoiseLite = n["species"]
 	var plains: FastNoiseLite = n["plains"]
+	var hills: FastNoiseLite = n["hills"]
 	var tree_oc := gen._outcrops_at(float(r.get_center().x), float(r.get_center().y))
 	for gz in range(floori(r.position.y / float(cell)), floori((r.end.y - 1) / float(cell)) + 1):
 		for gx in range(floori(r.position.x / float(cell)), floori((r.end.x - 1) / float(cell)) + 1):
@@ -288,22 +299,31 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			if not gen.world.columns.has(Vector2i(x >> 4, z >> 4)):
 				continue
 			var y := gen._surface(x, z)
-			if gen.gen_ground(x, y, z) != VoxelDefs.GRASS or gen.gen_block(x, y + 1, z) != VoxelDefs.AIR:
+			var tree_ground := gen.gen_ground(x, y, z)
+			if (tree_ground != VoxelDefs.GRASS and tree_ground != gen._forest_floor) or gen.gen_block(x, y + 1, z) != VoxelDefs.AIR:
 				continue
 			if gen._wdist(x, z) < 7.0 or WorldGenerator.outcrop_r(x, z, n["outcrop"], tree_oc) < 1.05:
 				continue
 			# Open plains keep only a few lone trees.
-			var p := clampf(0.35 + forest.get_noise_2d(x, z) * 0.6, 0.0, 0.85) * (1.0 - 0.92 * WorldGenerator.plains_mask(x, z, plains))
+			var ww := 0.0
+			if z >= WorldGenerator.TILT_SOUTH:
+				ww = WorldGenerator.wildwood(x, z, forest)
 			# Fewer and smaller trees up toward the mountains' tree line, none
 			# above it (Block, question 3222).
 			var share := Mountains.tree_share(y, Mountains.wobble(n["detail"], x, z))
 			# A floodplain (WorldGenerator.FLOOD_W): alder carr along its
 			# waters, open flood meadow further out with the odd lone tree.
+			# It keeps its own trees where it runs through the wildwood.
 			var flood_wd := -1.0
 			if WorldGenerator.on_floodplain(gen.world, x, z):
 				flood_wd = gen._wdist(x, z)
+				ww = 0.0
+			var p := WorldGenerator.wild_canopy(x, z, forest, plains, ww)
+			if flood_wd >= 0.0:
 				p = maxf(p, CARR_CANOPY) if flood_wd < CARR_M else p * MEADOW_TREES
-			if WorldGenerator.hash3(gx, 12, gz, gen.seed) > p * share:
+			p *= share
+			var roll := WorldGenerator.hash3(gx, 12, gz, gen.seed)
+			if roll > p:
 				continue
 			var hs := WorldGenerator.hash3(gx, 13, gz, gen.seed)
 			var sp: String
@@ -329,6 +349,55 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			elif hb > 0.95:
 				sp = "yew"
 				height = 6.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 4.0
+			# The southern wildwood (Block's biome list, number 5): beech and
+			# linden take the lowland wood's place, taller and wider apart
+			# (WILDWOOD_KEEP of the cells), with the odd oak among them. Elms
+			# by the water and yews stay.
+			# Pines and spruces off the hills give way too (the hills keep
+			# theirs: question 3306).
+			var big := false
+			var small := false
+			if sp == "oak" or sp == "birch" or ((sp == "pine" or sp == "spruce") and ww > 0.0 and WorldGenerator.hill_mask(x, z, hills) <= 0.5):
+				var open_c := WorldGenerator.canopy(x, z, forest, plains)
+				var h01 := WorldGenerator.hash3(gx, 14, gz, gen.seed)
+				# Where the wildwood thins out (its blending edge, and the
+				# rims of its glades) the fruit trees stand, in the light
+				# (asked for by Kyle, 2026-12-23; the shares are open,
+				# question 3440).
+				if ww > 0.02 and (ww < WILDWOOD_EDGE or open_c < WILDWOOD_GLADE) and WorldGenerator.hash3(gx, 21, gz, gen.seed) < WILDWOOD_FRUIT:
+					if roll > open_c * share:
+						continue
+					sp = "crab_apple" if WorldGenerator.hash3(gx, 22, gz, gen.seed) < 0.5 else "wild_cherry"
+					height = 5.0 + h01 * 3.0 if sp == "crab_apple" else 10.0 + h01 * 5.0
+					small = true
+				elif ww > 0.0 and WorldGenerator.hash3(gx, 19, gz, gen.seed) < ww:
+					if roll > p * WILDWOOD_KEEP:
+						continue
+					var hw := WorldGenerator.hash3(gx, 20, gz, gen.seed)
+					if hw < 0.46:
+						sp = "beech"
+						height = 15.0 + h01 * 6.0
+						big = true
+					elif hw < 0.7:
+						sp = "linden"
+						height = 14.0 + h01 * 5.0
+						big = true
+					elif hw < 0.8:
+						sp = "hornbeam"   # the understorey tree, in the big trees' shade
+						height = 9.0 + h01 * 5.0
+					elif hw < 0.88:
+						sp = "ash"
+						height = 16.0 + h01 * 6.0
+						big = true
+					elif hw < 0.94:
+						sp = "maple"
+						height = 12.0 + h01 * 5.0
+					else:
+						sp = "oak"
+				elif ww > 0.0 and roll > open_c * share:
+					continue   # only the wildwood's own trees close its canopy
+			elif ww > 0.0 and roll > WorldGenerator.canopy(x, z, forest, plains) * share:
+				continue   # (hill conifers, elms and yews keep their own spacing)
 			# Black alder in the carr (and now and then out on the meadow).
 			if flood_wd >= 0.0 and (flood_wd < CARR_M or hb < 0.4) and WorldGenerator.hash3(gx, 21, gz, gen.seed) < CARR_ALDER:
 				sp = "alder"
@@ -336,6 +405,10 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			# Thicker trunks for real (suggested by Kyle, decided by Block, Q91):
 			# 0.2-0.45 m radius, so big trees take more chops and give more timber.
 			var radius := 0.2 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.25
+			if big:
+				radius = 0.3 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.15   # old trees, still within question 91's 0.45 m
+			elif small:
+				radius = 0.2 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.08   # fruit trees stay slight
 			if share < 1.0:
 				height *= lerpf(0.45, 1.0, share)   # stunted near the tree line
 				radius *= lerpf(0.7, 1.0, share)
@@ -579,6 +652,8 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 	var near_ponds := gen._ponds_near(reg)
 	for sp in species:
 		var pd := GameData.plant(sp)
+		if str(pd["where"]) == "stump":
+			continue   # shoots come up only on a felled stump (StumpShoots), never generated, and take no salt
 		# A species added later names its own place_salt, so the species
 		# before it keep their salts (and their stands where they were).
 		if not pd.has("place_salt"):
@@ -677,7 +752,7 @@ static func _habitat(gen: WorldGenerator, where: String, x: int, z: int) -> floa
 			return 1.0 if dist >= WorldGenerator.STREAM_HALF_WIDTH and dist < 6.0 else 0.0
 		"stream_edge":
 			return 1.0 if dist >= 1.3 and dist < WorldGenerator.STREAM_HALF_WIDTH - 0.2 else 0.0
-		"forest", "under_oak", "under_birch":
+		"forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry":
 			return 1.0
 		"outcrop_edge":
 			var orr := WorldGenerator.outcrop_r(x, z, gen._outcrop_noise, gen._hab_oc)
@@ -692,6 +767,10 @@ static func _habitat(gen: WorldGenerator, where: String, x: int, z: int) -> floa
 	return 0.0
 
 
+## The habitats whose plants grow on the wildwood's leaf litter.
+const FLOOR_WHERES := ["forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry"]
+
+
 ## Where a stand of this `where` goes at column (x, z), or Vector3.INF: the
 ## stream bed under shallow water for stream_edge, else a grass block top
 ## (near trees for forest, near an oak for under_oak).
@@ -701,16 +780,27 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 	if where == "stream_edge":
 		return _shallow_bed(gen, x, z)
 	var g := gen._ground(x, z)
+	if g == Vector3.INF:
+		return Vector3.INF
 	var on := VoxelDefs.GRASS
 	if where == "moor":
 		on = gen._heath
 	elif where == "moor_wet":
 		on = gen._peat
-	if g == Vector3.INF or gen.gen_ground(x, gen._surface(x, z), z) != on:
+	var top := gen.gen_ground(x, gen._surface(x, z), z)
+	# On the wildwood's leaf litter only woodland plants come up: under the
+	# closed canopy there is little undergrowth.
+	if top != on and not (top == gen._forest_floor and where in FLOOR_WHERES):
 		return Vector3.INF
 	if where == "forest" and _trees_around(gen, g, 4.0, false) == 0:
 		return Vector3.INF
 	if where == "under_oak" and _trees_around(gen, g, 3.0, true) == 0:
+		return Vector3.INF
+	if where == "under_beech" and _trees_around(gen, g, 4.0, false, "beech") == 0:
+		return Vector3.INF   # beech mast (the wildwood)
+	if where == "under_crab_apple" and _trees_around(gen, g, 3.0, false, "crab_apple") == 0:
+		return Vector3.INF   # fallen fruit (the wildwood's edges)
+	if where == "under_wild_cherry" and _trees_around(gen, g, 3.0, false, "wild_cherry") == 0:
 		return Vector3.INF
 	if where == "under_birch" and _trees_around(gen, g, 3.0, false, "birch") == 0:
 		return Vector3.INF   # ceps and fly agarics (Block, question 2020)

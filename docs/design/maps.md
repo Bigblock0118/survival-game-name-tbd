@@ -18,6 +18,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   M reads the map in hand, else the one in the slot; signs are marked on it from the map screen, and Shift+R with no map in hand touches it up.
   It stays with you when you die, and a wooden slab there still loses its `death_q_loss` (decided by Block, 2026-12-22, question 2140; `settings.slot_death_loss`).
   It marks two signs by itself (`Maps.mark_auto`, `settings.auto_signs`): "Where I fell" (the `fell` sign, `auto_only`, not offered on the map screen) when you die, and "My camp" when you make camp (`HomeCamp.make`); one of each per player, the new one replacing the last, only on the page already marked there, and not counted against the page's sign cap.
+  Maps you carry also mark an old work site you walk up to, on whichever marked page covers it, one sign per site and map (`Maps.mark_place`; Block, question 3401; `docs/design/old-work-sites.md`).
   An old bark map lies at the first abandoned camp (and others by chance) and is marked round the camp when first carried (`Maps.fill_found`, see `docs/design/progression-aids.md`); a next-step hint points to making a first bark map (`ProgressHints.map_hint`).
   Co-op: moves in and out of the slot use the forwarded `request_move` and `request_quick_move`, and the slot travels in the player dict like the rest of the inventory.
   The map in the slot hangs on a cord at the outside of the right hip, behind the belt's right loop, with or without a belt: on the Tab view body and on other players in co-op (`PlayerModel._hip_map`, `hip_map_id`; Block, question 2145).
@@ -49,3 +50,4 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Signs live on the page (`signs`: x, z, icon, name, by, t), so they are saved with the map item in the world's save and seen by anyone who reads that map; both requests are forwarded for co-op clients.
   Marking one needs the tool the map needs (or a daub of paint) and a marked page; a tier's `signs` caps a page (stone 4, bark 8, slab 16, bound 24; question 1242).
   Signs on bark fade with its other marks (`fade_days`), and a touch-up refreshes those still there.
+  Since pull request 670 (Codex, Q454), a daub doubles the lifetime of the cells or signs it marks. An offset in the existing fade timestamp preserves the ordinary expiry test. A live survey never shortens the remaining life of paint.

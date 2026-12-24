@@ -26,7 +26,7 @@ static func text(item: String, s: Dictionary) -> String:
 		return "fitted" if fit else "loose"
 	if Paint.is_paint(item):
 		var mark := str(s.get("mark", "hand"))
-		return str(Paint.MARK_NAMES.get(mark, mark))
+		return Paint.mark_name(mark)
 	if Beams.is_run_item(item):
 		var p := str(s.get("beam_pitch", ""))
 		if p != "":

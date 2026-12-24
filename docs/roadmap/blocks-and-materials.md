@@ -26,7 +26,7 @@ The notes in brackets say what is already built, or where a matching decision al
   - More rock for variety and later prospecting: sandstone, basalt or another volcanic rock, and a second knappable stone (flint or obsidian).
     [Built (branch `claude/project-thread-o48p7s`): Block chose (2026-12-20) flint, quartzite and vein quartz plus volcanic fields with basalt and obsidian, all knappable, and knapping stones made larger (about 20 cm); sandstone came with world generation phase 2.
     Open questions 1040 to 1044.
-    Block answered on 2026-12-21 and it is built on branch `claude/project-thread-ei7t0d`: obsidian edges also cut faster (question 1040), only flint, chert, quartzite and quartz strike pyrite sparks (1041), basalt and quartzite cobbles also serve as hammerstones (1042); volcanic field frequency and ground size stay as built (1043, 1044).
+    Block answered on 2026-12-21 and it is built on main: obsidian edges also cut faster (question 1040), only flint, chert, quartzite and quartz strike pyrite sparks (1041), basalt and quartzite cobbles also serve as hammerstones (1042); volcanic field frequency and ground size stay as built (1043, 1044).
     Numbers: questions 1400 and 1401.]
   - Ore-bearing rock later (copper-stained limestone or granite, native copper pockets), starting as visual variants of the existing rock (M8 prospecting).
   - Loose forms: loose dirt, sand, gravel and clay are built; topsoil piles are new.

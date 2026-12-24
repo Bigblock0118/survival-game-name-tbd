@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://chiqdsla1ebjr"
+path="res://.godot/imported/forest_floor_top_1.png-c50b0cf11d97b9ecbc0bea12387cc613.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/forest_floor_top_1.png"
+dest_files=["res://.godot/imported/forest_floor_top_1.png-c50b0cf11d97b9ecbc0bea12387cc613.image"]
+
+[params]
+

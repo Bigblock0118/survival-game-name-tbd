@@ -61,6 +61,33 @@
 					]
 				},
 				{
+					"id": "worlds",
+					"title": "The start screen and your worlds",
+					"text": [
+						"[b]Continue[/b] opens the last world you played that this version can load. Choose [b]New game[/b] to name a world and {entry:your_look|choose your look}.",
+						"[b]Load game[/b] lists your worlds with the most recent first. Load opens the newest save. Choose Rename to edit the name. Press Delete twice to remove a world and its saves.",
+						"Press F5 to save. Each world also keeps three autosaves. Use Older saves to go back to an earlier save unless you chose One life only. Change the autosave interval in {entry:settings|Options}."
+					]
+				},
+				{
+					"id": "settings",
+					"title": "Options and sound",
+					"text": [
+						"Open Options from the start screen or press Esc while playing. Press F1 for controls.",
+						"[b]Sound[/b] lets you adjust footsteps, animals, ambient sounds and music separately. Turn on sound captions in [b]Accessibility[/b], where you can also change units, text size and mouse sensitivity.",
+						"For a smoother view, try a lower [b]Graphics[/b] preset. Press Apply or leave Options to see the change. Under [b]Gameplay[/b] you can change how often the game saves and turn first-day tips on or off."
+					]
+				},
+				{
+					"id": "your_look",
+					"title": "Choosing your look",
+					"text": [
+						"The character creator opens when you first enter a world, even when joining friends. It starts with your last look.",
+						"Choose a class, a body, height and build. Read what the class is good and bad at before you decide. Pick a skin tone, eyes, hair and beard.",
+						"Press [b]Start[/b] when you are happy with your choices. Your look is locked for this world. You can choose again in a different {entry:worlds|world}."
+					]
+				},
+				{
 					"id": "progression",
 					"title": "Tool stages and progression",
 					"text": [
@@ -121,7 +148,7 @@
 						"[b]A fire-set tunnel[/b]: a low tunnel cut into a rocky hillside, blackened at its mouth, with a worn-out {item:antler_pick|antler pick} lying inside. The rock was heated with a fire against it, cracked and picked out. See {entry:mining|fire-setting and mining}.",
 						"[b]A smelting place[/b]: a heap of dark, glassy rubble beside a hearth, with the pieces of broken crucibles and some charcoal. Copper was melted here. See {entry:smelting|smelting copper}.",
 						"[b]The remains of a kiln[/b]: the first courses of a brick kiln still standing round a fire pit, with fallen bricks and cracked pots. See {entry:kiln|the updraft kiln}.",
-						"These places are rare, and what lies about is all that is left of them: take it, and learn from the way it was done. The rest of the kiln can be built on again, brick by brick. Old camps and rock drawings are described under {entry:finding|where to find things}."
+						"When you walk up to one, any map you carry that covers the place marks it with a crumbling wall sign and its name, so you can find your way back. These places are rare, and what lies about is all that is left of them: take it, and learn from the way it was done. The rest of the kiln can be built on again, brick by brick. Old camps and rock drawings are described under {entry:finding|where to find things}."
 					]
 				},
 				{
@@ -281,7 +308,7 @@
 						"[b]2. Let it rise.[/b] Dough left alone rises by itself: the wild yeasts in the flour work it, slowly, as sourdough. Somewhere warm it has risen in about a day into {item:risen_dough}; in the cold it takes far longer. Its line says when it will be ready. Don't forget it: risen dough left too long sours and slumps.",
 						"[b]3. Which flour.[/b] Grain flour makes the lightest loaf, which keeps two weeks. Acorn and cattail have nothing in them to hold the rise: their loaves come out low and dense, and keep about a week. Acorn bread is rich and dark, cattail bread pale and plain.",
 						"[b]4. Build the oven.[/b] Let a fire pit go out and cool, with open ground round it and headroom above. Right-click {item:cob} onto the pit: 12 in all raise a thick floor rim, the walls round a low door, and a dome over it. Fresh cob is damp: let the oven dry for about a day (a fire inside dries it four times faster) before it holds any heat.",
-						"[b]5. Fire it, then bake.[/b] Lay a fire inside on the oven's floor, light it and keep it fed for an hour or two: the walls soak up the heat. Then let the flames die. The walls hold the heat for hours, and the oven bakes from about {c:200}: inspect it to read how hot it is. Right-click risen dough onto the oven to set it on the hot floor, up to 6 loaves; they bake in under an hour, and E takes them out. Bread left in while flames burn chars black.",
+						"[b]5. Fire it, then bake.[/b] Lay a fire inside on the oven's floor, light it and keep it fed for an hour or two: the walls soak up the heat. Then let the flames die. The walls hold the heat for hours, and the oven bakes from about {c:200}: inspect it to read how hot it is. Right-click risen dough onto the oven to set it on the hot floor, up to 6 portions; they bake in under an hour, and E takes them out. Bread left in while flames burn chars black. The floor roasts {item:meat_raw} and {item:fish_raw} too, and flour patted flat there (bowl carried) makes flatbread in minutes. Once the dome is on, rain cannot reach the fire inside, so an oven can be fired in the rain; and a hot oven's walls keep warming the air beside it for hours after the flames die, while they cool.",
 						"Hold E on a cold, empty oven to knock it down. Cob not yet dried comes back; dried walls crumble."
 					]
 				},
@@ -450,6 +477,7 @@
 					"title": "How quality works",
 					"text": [
 						"Quality runs from 1 to 100. Every part of an item has a material and a condition. The part's [b]role[/b] (an edge, a haft, a binding) decides which material traits matter. Hard, even stone makes a good edge; tough, springy wood makes a good haft.",
+						"Hover over a tool in the inventory to see its Made from line, followed by the detailed quality calculation.",
 						"{auto:quality}",
 						"{auto:tiers}",
 						"Better tools work faster and last longer. Quality changes speed from 80% to 120% and scales durability."
@@ -499,7 +527,8 @@
 						"Trees need an axe: a {item:stone_hand_axe|stone hand axe} or a {item:hafted_stone_axe|hafted stone axe}.",
 						"{img:felling}",
 						"First cut a [b]notch[/b] on the side you want the tree to fall toward. Then make the [b]back cut[/b] from the opposite side. The box under the crosshair shows which side you're on and how far each cut is.",
-						"The tree comes down as a log. Its crown drops {item:stick|sticks}. Hold left click on the log with an axe to cut {item:billet|raw timber}, and peel bark off birch logs with a flake. The stump that's left is a good work surface."
+						"The tree comes down as a log. Its crown drops {item:stick|sticks}. Hold left click on the log with an axe to cut {item:billet|raw timber}, and peel bark off birch logs with a flake. The stump that's left is a good work surface.",
+						"[b]Stumps sprout again.[/b] A few seasons after felling, an oak, birch, elm or yew stump sends up a ring of shoots round its cut top. Once they are grown, cut them like a hazel thicket (hold left click with an axe or a sharp flake) for {item:pole|poles} and green {item:stick|sticks}, and the stump sprouts again. Pine and spruce stumps never sprout, and neither does a stump a fire left."
 					]
 				},
 				{
@@ -522,6 +551,16 @@
 						"Every river, stream, pond and lake is shallow at its very edge, about {cm:50} deep, so you can wade in, drink and fill a container there before the bed drops away. In deep water you swim: you float, Space rises, Ctrl sinks, and you pull yourself out at a bank. Under water you hold your breath; when it runs out you start to drown.",
 						"Cold water cools you faster the deeper you stand in it, and wading soaks your clothes. A torch goes out under water. Cross at the fords: knee-deep with gravel bars.",
 						"Still pond water can make you ill unless you boil it first. Running water is safe. See {entry:water|water}."
+					]
+				},
+				{
+					"id": "canoes",
+					"title": "Dugout canoes",
+					"text": [
+						"A {item:dugout_canoe} is a whole log hollowed out, for crossing deep water and reaching fish out from the bank. Fell a straight tree and cut a section longer than {m:3} and no longer than {m:5}, at least {cm:50} across. Right-click it where it lies with an adze, stroke by stroke, or lay a smouldering ember or a lit torch on it to char the wood and scrape the charred layer out with a scraper, flake or knife, charring it again as you go. A shorter section makes a {item:dugout_trough} instead.",
+						"A canoe is far too heavy to pick up. Open it with E and press \"Hitch up\" to drag it like a sledge down to the water; it floats once the water under it is about {cm:30} deep, and the traces drop when you wade in deep.",
+						"Open it on the water and press \"Get in\". Sitting in it, W paddles forward, S back, A and D turn it, and you look round freely; Space gets you out onto the nearest bank, or over the side into the water if there is none. Hold a {recipe:paddle|paddle}, carved from raw timber, for full speed: with bare hands it is slow going. A current carries you along, and the bow stops where the water gets too shallow or meets a bank.",
+						"It carries one person and a small load in its six slots, no more than a heavy pack; load it on the bank before you get in. You stay dry in it."
 					]
 				},
 				{
@@ -568,7 +607,7 @@
 						"The stages come quickly at first, then each takes far more walking: [b]trodden[/b] (the grass is pressed flat and the tall grass doesn't grow back), [b]bare[/b] (the grass is worn off to dusty trail earth, with tracks in it) and [b]packed[/b] (pale, hard packed earth that's slower to dig and grows nothing). A path's edge frays into the grass beside it, across half-block steps too, and on a path the tracks and blades lie along the way it runs.",
 						"{img:trail_stages}",
 						"Trails are quicker to walk than open ground, and tall grass slows you. The world starts with game trails between water and cover, which animals keep to: follow one to find game, or set a snare on it.",
-						"Sand takes tracks, clay packs hard, and walkers trample plant patches. The better {entry:maps|maps} draw the trails you've worn."
+						"Sand takes tracks (reading them: {entry:hunting|hunting}), clay packs hard, and walkers trample plant patches. The better {entry:maps|maps} draw the trails you've worn."
 					]
 				},
 				{
@@ -580,6 +619,20 @@
 						"[b]North is colder, south is warmer.[/b] The further north you go, the colder the air and the shorter the winter days; the south is milder. Tab's Surroundings names the region you are in by how far north or south it lies. See {entry:climate|seasons and weather}.",
 						"[b]Rock.[/b] Under the soil lie beds of sandstone, shale and limestone over granite, folded and in places broken along a fault. Green-stained {item:copper_ore|copper ore} shows near faults and where sandstone meets shale. Sandstone slabs on the fords grind stone {entry:tool_forms|axe and adze heads}.",
 						"[b]Volcanic country.[/b] Here and there an old volcano has left a low, broad rise of dark basalt over the beds, bare rock at its middle, with black obsidian round its old vent. Basalt cobbles and obsidian lumps lie on it for the taking (see {entry:knapping_stones|knapping stones})."
+					]
+				},
+				{
+					"id": "wildwood",
+					"title": "The wildwood",
+					"text": [
+						"Far to the south, about {m:1300} past where you start, the birch and oak woods give way to an older, darker forest of [b]beech[/b] and [b]linden[/b]. The change comes over a few dozen paces, with the odd oak still among them. Pines and spruces keep to the hills, elms to the water.",
+						"[b]Beeches[/b] are tall, with a smooth grey trunk bare of branches well above your head. They turn copper late in autumn and hold their leaves longer than any other tree. [b]Lindens[/b] fork low, with shoots round the foot; they turn yellow early and are the first to stand bare.",
+						"[b]The floor[/b] is bare earth under a thin layer of fallen leaves, not grass: little grows in the shade of the closed crowns, and you can see a long way between the trunks. Dug, it comes up as loose dirt.",
+						"[b]Beech nuts[/b] lie under the beeches: press E to gather {item:beech_nuts}. They are good raw and keep for months.",
+						"[b]Linden inner bark[/b] makes the best cord of any bark. Peel a linden with a sharp flake for {item:linden_bast}, as you would an elm (see {entry:cordage|cordage}).",
+						"[b]Other trees[/b] stand among them. [b]Ash[/b] is tall with a high, open crown, and the first to drop its leaves; its wood is tough and springy. [b]Maple[/b] is a broad round tree that turns orange. [b]Hornbeam[/b] is a smaller tree in the others' shade, with a grey fluted trunk: the hardest wood there is, and the hottest fire.",
+						"[b]Fruit trees[/b] grow where the wood thins out, at its edge and round its glades. [b]Wild cherries[/b], with red banded bark, drop {item:wild_cherries} in early and mid summer. Low, wide [b]crab apples[/b] drop {item:crab_apples} in autumn: sour, but they keep for weeks.",
+						"[b]Aurochs[/b], the great wild oxen, graze the wildwood by day in small herds, and nowhere else. One is taller at the shoulder than you are, and it turns on anyone who hurts it or comes too close. Its carcass gives far more meat than a deer and a huge hide."
 					]
 				},
 				{
@@ -812,8 +865,10 @@
 					"text": [
 						"A drop of up to about {m:3} does you no harm: stepping down, jumping off a block or two, walking off a low ledge. Fall further and it costs health, more the higher you fall: about a tenth of your health from {m:4}, a quarter from {m:6}, about half from {m:8}, and a fall of about {m:13} or more onto the ground kills you. The height counts from the top of a jump, so jumping off an edge adds to it.",
 						"[b]A load makes it worse:[/b] the more you carry, the harder you land. [b]Water breaks a fall:[/b] landing in deep water from a cliff of {m:10} costs nothing, shallow water takes only some of the fall, and even a deep lake can't save you from a very high one.",
+						"Lying snow, bedding, and bough or thatch roofs soften a landing a little, but will not save you from a high cliff.",
 						"From about {m:4} up you also [b]sprain your ankle[/b]: you limp, slower than usual, and can't sprint (the HUD shows [b]Sprained ankle[/b] with the hours left). The higher the fall, the longer it lasts: a few game hours from a short drop, a day and a half from {m:10}. The limp eases as it heals, and only time heals it; {entry:remedies|remedies} give back the health a fall costs, but not the ankle.",
-						"Climb down rather than drop: dig steps, or hang a rope ladder over a cliff."
+						"Climb down rather than drop: dig steps, or hang a rope ladder over a cliff.",
+						"[b]Animals fall too,[/b] by the same heights: a drop that would cost you a quarter of your health costs a deer a quarter of its own, and one that would kill you kills a bear. An animal at ease never walks off an edge, and one fleeing alone leaps down a low bank but turns from a cliff. A herd running in panic with you close behind it doesn't stop in time: it runs straight over, and the rest follow the first ones down. See {entry:hunting|driving a herd over an edge}."
 					]
 				},
 				{
@@ -882,6 +937,7 @@
 						"A lit fire needs feeding and minding: see {entry:fire|lighting a fire} to start one.",
 						"[b]Fuel:[/b] how long each piece burns, by wood (seasoned): {auto:fuel}",
 						"[b]Heat:[/b] {auto:fire_heat} Being near a fire also dries wet clothes faster, because drying follows the warmth you feel.",
+						"[b]How hot it is:[/b] the flames' colour shows a fire's heat: deep red from tinder and embers, orange from a wood fire, yellow-white from a fire on charcoal or blown with bellows, and the light it throws follows. Over a hot fire the air shimmers (with Bloom on in the graphics options). Look at it to read its heat in degrees. {auto:fire_temps} A crucible or shaft in the fire shows its own heat the same way, by colour and number, as it heats toward the fire's.",
 						"[b]Don't stand in it.[/b] A lit fire burns you if you stand in it, glowing embers too, and a burning patch of grass or a burning tree: you lose health fast and are told the moment it starts. Step out at once: a few minutes in the flames of a fire on fuel will kill you. You don't heal while you burn, but the burns mend like any other harm once you are out. Stepping over a fire pit is safe, and a fire that is only laid, or gone out, doesn't burn.",
 						"[b]How much is left:[/b] a well-loaded fire shows a stack of charred wood on its logs; as it burns down the wood goes, and when it is nearly burned out the logs are gone, the flames sink and the light dims. Anyone nearby is told when it is burning low. Look at it to read how much wood is left, its weight and the time it has at the wind blowing now: wind fans a fire in the open and it burns faster. Hold Shift as you right-click to put the whole stack in your hand on at once.",
 						"[b]Embers:[/b] when the wood runs out the fire glows for about three hours (longer on a hearth of paving or bricks). Dry kindling or fuel put on the embers brings it back without drilling again. After that it's a cold fire pit: lay new tinder in it.",
@@ -1018,6 +1074,28 @@
 						"[b]The metal hammer.[/b] Cast a {item:cast_hammer_head|hammer head} in a {item:hammer_mould} (carved from a {item:sandstone_slab}, {recipe:hammer_mould}, or shaped in clay, {recipe:unfired_hammer_mould}), hammer its face hard with a hammerstone, grind it true and bind it on a haft ({recipe:copper_hammer}). Cast in bronze it is a bronze hammer. At every hammering step it takes fewer blows than a hammerstone and works the metal just as hard, and an edge hammered hard with it comes out better.",
 						"[b]Hot forging.[/b] Lay a {item:copper_cake|copper ingot} on an anvil stone (worked on stone ground) with a fire burning right beside it. Heat it glowing, then draw it out hot with the metal hammer into a {item:copper_bar} ({recipe:forge_copper_bar}); a bar beats out into a {item:copper_sheet} ({recipe:forge_copper_sheet}) or draws into {item:copper_wire} ({recipe:forge_copper_wire}). Hot metal moves easily and never grows brittle: it comes out soft. A hammerstone can't do this work.",
 						"[b]Whetting bronze.[/b] Split a sandstone slab into four {item:whetstone|whetstones} ({recipe:whetstone}). Hold one in your off hand (F) and a worn bronze tool in your hand, and right-click at nothing: the edge comes back keen, at the cost of a little of the tool's quality each time, and the whetstone wears. Copper is too soft to hold a whetted edge: re-edge it with a hammer instead, annealing it first when it has grown brittle."
+					]
+				},
+				{
+					"id": "bronze_stock_tools",
+					"title": "Ingots, the bronze sickle and the saw",
+					"text": [
+						"Bronze becomes stock to keep and two tools copper can't make: a sickle that sweeps wide and a saw.",
+						"[b]Ingots.[/b] Carve an {item:ingot_mould} from a {item:sandstone_slab} ({recipe:ingot_mould}) or press one in clay ({recipe:unfired_ingot_mould}) and fire it. Pour copper or bronze into it and it sets as an ingot, ready to forge into a {item:copper_bar|bar}, a {item:copper_sheet|sheet} or {item:copper_wire|wire} on the anvil stone ({entry:bronze_working|hot forging}). Ingots, bars and sheet cast in bronze are named and coloured as bronze.",
+						"[b]Melting bronze again.[/b] Right-click a bronze ingot, bar or sheet into a crucible and it melts back down as bronze, tin and all, about one part tin to nine of copper, as soon as the crucible is as hot as molten copper. It needs no charcoal bed to reduce it: it is metal already.",
+						"[b]The bronze sickle.[/b] Cast a {item:cast_sickle_blade|sickle blade} in a {item:sickle_mould} ({recipe:sickle_mould}, or in clay, {recipe:unfired_sickle_mould}). The mould takes bronze only: copper is too soft to hold a reaping edge. Hammer the edge hard, grind it keen and bind the blade on a haft ({recipe:bronze_sickle}). Press E with it on grain, reeds or tall grass: one stroke sweeps more stands than the {item:sickle|stone sickle}, the blade lasts far longer, and a {item:whetstone} keeps it keen.",
+						"[b]The saw.[/b] Heat a bronze sheet glowing, beat it into a long narrow blade, cut and set its teeth with a copper knife or chisel and rivet it into a handle ({recipe:bronze_saw}): a copper sheet won't do. Lay {item:billet|raw timber} down and saw it into four planks with no wedge ({recipe:saw_planks}), where splitting gives two."
+					]
+				},
+				{
+					"id": "socketed_axes",
+					"title": "The socketed axe",
+					"text": [
+						"A socketed axe head is hollow: it slides onto its haft instead of being wedged into it, so it takes less bronze, never splits the haft and holds tighter the more it is used.",
+						"[b]The two-piece mould.[/b] Chip the two matching halves of a {item:socket_axe_mould} into two {item:sandstone_slab|sandstone slabs} and set pegs so they close true ({recipe:socket_axe_mould}), or press both halves in clay and fire them ({recipe:unfired_socket_axe_mould}). The mould takes bronze only: copper runs too thick to fill the socket's thin walls.",
+						"[b]The clay core.[/b] The socket is left hollow by a small plug of sandy clay seated between the halves. Roll three {item:unfired_clay_core|clay cores} from a lump of clay ({recipe:unfired_clay_core}) and fire them like any pot. Each pour needs one {item:clay_core|baked core} and a {item:cordage|cord} to bind the halves shut: carry them, hold the mould and right-click the fire. A head takes a third less bronze than a flat axe's, so a kilogram of molten bronze casts three.",
+						"[b]The knee haft.[/b] Carve a {item:knee_haft} from a {item:stick} ({recipe:knee_haft}): a haft with a short leg bent forward, which goes into the socket.",
+						"[b]The axe.[/b] Break the core out of the {item:cast_socketed_axe_head|cast head}, hammer its edge hard, grind it keen, drive it onto the haft's leg and lash the haft through the little loop on the head's side ({recipe:socketed_axe}). It chops a little faster than the {item:copper_axe|bronze flat axe}, lasts longer, and a {item:whetstone} keeps it keen."
 					]
 				}
 			]
@@ -1198,7 +1276,7 @@
 						"Right-click the face of a whole block with paint in hand to daub a mark on it: a hand print, dots, lines, a zigzag, a deer or a sun ring. Press C to pick which. A mark stays until the block is dug out; painting over it replaces it.",
 						"[b]Water paint.[/b] Right-click {item:ochre_powder} or {item:charcoal_powder} at open water, or anywhere while you carry water, to stir it into four daubs of {item:red_water_paint} or {item:black_water_paint}. It's quicker than fat paint, but its marks fade over a few days and rain washes them off a face open to the sky.",
 						"[b]Scraping off.[/b] Right-click a painted face with a scraper or a sharp flake or knife to scrape the mark off without digging the block out.",
-						"[b]Tinting and maps.[/b] Right-click paint onto a tool, a garment or a hide lying on the ground to tint it. Paint also marks a map when you carry no edge to scratch it with, a daub each time."
+						"[b]Tinting and maps.[/b] Right-click paint onto a tool, a garment or a hide lying on the ground to tint it. Paint also marks a map when you carry no edge to scratch it with, a daub each time. On birch bark, painted land and signs last twice as long as scratches."
 					]
 				},
 				{
@@ -1256,7 +1334,9 @@
 						"[b]Sneaking.[/b] Hold Ctrl to creep: you move at a third of a walk with your head low, and animals take you for nearly still. Others see you crouch.",
 						"[b]Footsteps.[/b] You hear your own steps, and other players' near you: they sound like the ground, soft on grass and leaf litter, dull on dirt, crunching on sand, gravel and snow, knocking on wood, ringing on stone and ice, splashing in water. A sprint is loud, a sneak is quiet, and a hard landing thuds. Turn them down with Effects in Options, Sound.",
 						"[b]Wounds.[/b] A hit that doesn't kill makes the animal bleed. It slows, more so while it still bleeds, and leaves drops of blood where it runs: follow them. Animals also tire as they run: keep a herd moving and the slow ones fall behind. A bad wound brings it down somewhere ahead; a light one clots and it gets away.",
+						"[b]Tracks.[/b] Animals leave prints in lying snow, in sand, and in mud: bare soil wet from rain or beside water. Look at one and it tells you whose it is, how old it is and which way it was heading. Follow fresh ones and the animal isn't far ahead. Prints fade over the hours, soonest in sand; new snow buries them and a thaw melts them. You leave footprints too, bare or in the outline of your shoes.",
 						"A kill leaves a carcass: see {entry:butchery|butchery}.",
+						"[b]Driving a herd over an edge.[/b] Deer, goats, sheep and other animals that run together can be driven over a cliff, as people did long before metal. Get them running in panic, keep close behind them, and come at them so the drop lies straight ahead: a herd running flat out doesn't see the edge in time, and once the first go over the rest follow. A drop of about {m:13} or more kills them where they land, a lower one only hurts them, and water at the foot breaks their fall. Drive fences along the way keep them from turning aside. A lone animal turns from a cliff, and leaps down only a low bank.",
 						"{img:blood_trail}"
 					]
 				},
@@ -1296,7 +1376,8 @@
 						"The land only holds so much. Every deer, hare or fish you take leaves fewer where it came from: hunt one valley every day, or empty the same weir and net hour after hour, and less and less turns up there. Fewer animals come near you, and traps catch less, until it is fished or hunted out.",
 						"It comes back by itself. Leave a place alone for a week or two and its game and fish grow back, small game and fish fastest, deer, boar and wild goats and sheep slower, foxes, badgers and beavers slowest. Every stretch of land and water keeps its own count, so moving on to fresh ground a good way off finds it full.",
 						"Your own eyes tell you how it stands. Press I at the water, a trap, an animal or the ground and you notice when a place is getting thin (“few deer tracks here lately”), and taking a catch from a trap on worked-out ground says so.",
-						"Wolves and bears are not counted. Kept animals don't count either: slaughtering your own takes nothing from the wild, but every wild young one you grab, and every animal you haul alive from a pit or box trap, does."
+						"Wolves and bears are counted together. Kill them in one place and fewer wolves come there at night, in smaller packs, and bears turn up less often, but they come back slowest of all, over a month or so.",
+						"Kept animals don't count: slaughtering your own takes nothing from the wild, but every wild young one you grab, and every animal you haul alive from a pit or box trap, does."
 					]
 				},
 				{
@@ -1459,7 +1540,7 @@
 						"[b]No fire going?[/b] Push the torch into the ground, hold your {item:fire_drill}, {item:bow_drill} or {item:pyrite} and hold left click on the torch while you carry a {item:tinder_bundle}. The ember (or spark) is caught in your driest tinder, blown into flame and held to the torch; it takes as many strokes as that tinder would on a fire, and the tinder is used up. Pyrite still needs a flint or chert edge and very dry tinder or fungus tinder. Not in the open in rain or snow: set the torch under a roof first. A lamp set down and filled lights the same way.",
 						"{auto:lights}",
 						"The {item:fat_lamp} is set down and filled by right-clicking {item:tallow}, {item:animal_fat} or {item:beeswax} onto it, then lit from a fire or torch: a small, steady light that needs no tending.",
-						"[b]Rendered fat.[/b] Right-click {item:tallow} or {item:animal_fat} onto a burning fire while you carry a container that doesn't leak (seal it with pitch first): it melts into the container as rendered fat. You can't drink it, but right-clicking the container onto a lamp pours fuel into it.",
+						"[b]Rendered fat.[/b] Right-click {item:tallow} or {item:animal_fat} onto a burning fire while you carry a container that doesn't leak (seal it with pitch first): it melts into the container as rendered fat. Stay near a lit fire to keep it liquid. As it cools, whole pieces of tallow return to your pack or fall beside the container. You can't drink it, but right-clicking the container onto a lamp pours fuel into it.",
 						"Burned-down torches are spent."
 					]
 				}
@@ -1544,6 +1625,9 @@
 		"cast_knife_blade": "Poured into a {item:knife_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_hoe_blade": "Poured into a {item:hoe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_pick_head": "Poured into a {item:pick_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
+		"cast_sickle_blade": "Poured into a {item:sickle_mould} from a crucible of molten bronze: see {entry:bronze_stock_tools|ingots, the bronze sickle and the saw}.",
+		"clay_core": "Rolled from clay as an {item:unfired_clay_core}, dried, then fired in a pit: see {entry:socketed_axes|the socketed axe}.",
+		"cast_socketed_axe_head": "Poured into a {item:socket_axe_mould} round a {item:clay_core} from a crucible of molten bronze: see {entry:socketed_axes|the socketed axe}.",
 		"cast_hammer_head": "Poured into a {item:hammer_mould} from a crucible of molten copper or bronze: see {entry:bronze_working|metal hammers, forging and whetting}.",
 		"cast_adze_head": "Poured into a {item:adze_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_tong_jaws": "Poured into a {item:tong_jaws_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
@@ -1656,6 +1740,7 @@
 		"flax_stalks": "Pulled with E from wild flax, slender blue-flowered stems in open meadows. Dead winter flax is retted already. Leave fresh stalks on the ground a day, then twist them into {recipe:flax_cord|cordage} or spin them into linen thread.",
 		"milkweed_stalks": "Gathered with E from milkweed, tall broad-leaved stems in open meadows with dusky pink flower balls and warty pods. Dead winter stalks are ready to twist; green ones ret a day on the ground first. The strongest plant cord.",
 		"elm_bast": "Hold left mouse on a standing elm or an elm log with a sharp flake: each strip of bark gives its inner bark. Ret it on the ground for a day, then twist it into {recipe:elm_bast_cord|cord} or lay nine into {recipe:elm_bast_rope|rope}.",
+		"linden_bast": "Lindens (lime trees) grow with the beeches in the wildwood far south of the start. Hold left mouse on a standing linden or a linden log with a sharp flake: each strip of bark gives its inner bark. Ret it on the ground for a day, then twist it into {recipe:linden_bast_cord|cord} or lay nine into {recipe:linden_bast_rope|rope}. It makes the strongest and most supple inner-bark cord.",
 		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks (and 2 {item:nettle_tops}). A picked patch grows back in about four game days.",
 		"nettle_tops": "Gathered with the stalks from a nettle patch (E). A young patch gives just a top, the most tender eating, but no stalks. Raw tops sting: boil them in a bark pot or tub first.",
 		"nettle_tops_boiled": "Boil {item:nettle_tops} in a bark pot or tub (see {entry:boiling|boiling}).",
@@ -1671,6 +1756,7 @@
 		"bark_bucket": "Fold four {item:birch_bark} sheets into a tall bucket, stitch the seam with {item:root_lashing} and lash a handle of {item:withies} through the rim; seal the seam with {item:spruce_pitch} or it leaks. It carries water from the stream to camp, sets down like a tub and boils with hot stones.",
 		"waterskin": "Cut two pieces of {item:leather} into a skin, lace the belly seam with {item:cordage} and tie the neck round a stopper; tallow rubbed into the seam stops it seeping. The biggest carrier, but heavy when full, and it can't be set down to boil.",
 		"dugout_trough": "Hollowed from a whole felled log where it lies, with an adze or by charring and scraping: right-click the log. It holds a great deal of water and is far too heavy to carry full.",
+		"dugout_canoe": "Hollowed from a felled log longer than {m:3} and up to {m:5} long, where it lies, with an adze or by charring and scraping: right-click the log. Never carried: drag it to the water (Hitch up) and paddle it. See {entry:canoes|dugout canoes}.",
 		"log_trough": "Hew one side of {item:billet|raw timber} flat and hollow it out with an adze or axe. It is the camp's water store: set it down and fill it from a bucket or skin, since it is far too heavy to carry full. Kept animals drink from it in a pen.",
 		"tongs": "Split a green {item:stick} partway with a sharp flake and bend the arms back: they grip a hot stone.",
 		"spruce_resin": "Scrape it off a standing spruce by holding the left mouse button with a sharp flake: about three lumps a tree, and a scraped tree weeps one more every two game days. Warm it with {item:wood_ash} beside a fire into {item:spruce_pitch}.",
@@ -1699,6 +1785,9 @@
 		"meat_dried": "Hang {item:meat_raw} on a {item:drying_rack}. It dries in about 36 game hours, faster in the sun or by a fire, and then keeps about a month.",
 		"cattail_root_dried": "Hang {item:cattail_root} on a {item:drying_rack}. It dries in about 48 game hours, faster in the sun or by a fire, and then keeps for months. Grind it in a mortar or quern into {item:cattail_flour}.",
 		"nettle_tops_dried": "Hang {item:nettle_tops} on a {item:drying_rack}. They dry in about 12 game hours and lose their sting, so dried nettle can be eaten as it is.",
+		"crab_apples": "They lie under crab apple trees in autumn, at the edges of the wildwood far south of the start: press E to gather 5. Small, hard and sour, but they keep for weeks.",
+		"wild_cherries": "They lie under wild cherry trees in early and mid summer, at the edges of the wildwood far south of the start: press E to gather 6. Sweet, and gone in a couple of days.",
+		"beech_nuts": "They lie on the ground under beeches, in the wildwood far south of the start: press E to gather 6, and more fall in about 10 game days. Small three-sided nuts, rich in oil, good to eat as they are, and they keep for months.",
 		"acorns": "They lie on the ground under oaks: press E to gather 6, and more fall in about 10 game days. Raw they're too bitter to eat. Leach them: put them in a full {item:bark_tub} set in the stream (right-click the water with the full tub) for about 36 game hours, or boil them for about an hour. Either way they become {item:acorn_meal}.",
 		"mortar_stone": "Lay a {item:hammerstone} down and chip a hollow into it with another hammerstone, then grind the hollow smooth. Right-click the mortar onto the ground to set it down, put {item:acorns} or {item:cattail_root_dried} in it, and hold the left mouse button with a hammerstone to pound them. E takes the ground food out, then the mortar.",
 		"acorn_grits": "Pound {item:acorns} in a {item:mortar_stone}. Ground acorns are still bitter, but leach much faster: about 12 game hours in a {item:bark_tub} set in the stream, or 30 minutes of boiling.",
@@ -1789,7 +1878,7 @@
 		"fish_raw": "Brown trout swim in the river, streams and ponds; pike and perch keep to the ponds and the river, and eels come out at night. Spear one in the water (a {item:wooden_spear}, left click), then gut the carcass with a sharp edge ({item:chert_flake}, {item:stone_knife}, {item:scraper} or {item:stone_hand_axe}, hold the left mouse button).",
 		"meat_raw": "Butcher a hunted animal: hold the left mouse button on the carcass with a sharp edge to skin, gut and joint it. Hares keep to open ground and run from you, so knock one over with a thrown {item:throwing_stick} (right click); grouse sit tight in the forest until you are close. Ducks, geese and beavers keep to the water's edge; deer run from far off, so try a pit trap; a wild boar turns on you when hurt or crowded, so keep your distance.",
 		"boughs": "Lopped from a standing tree or a felled log: press E on it with a sharp flake, a knife or an axe in hand. A tree has a few within reach and grows them back over a couple of weeks.",
-		"pole": "Cut from a hazel thicket in the forest (2 poles) or willow shoots on a stream bank (1): hold the left mouse button with an axe or a sharp flake. The stumps grow new shoots in a few weeks. Poles make spears.",
+		"pole": "Cut from a hazel thicket in the forest (2 poles) or willow shoots on a stream bank (1): hold the left mouse button with an axe or a sharp flake. The stumps grow new shoots in a few weeks. A felled oak, birch, elm or yew stump sends up shoots too, a few seasons after felling, that are cut for 2 poles. Poles make spears.",
 		"withies": "Cut with the poles from a hazel thicket or willow shoots (hold the left mouse button with an axe or a sharp flake). Green, bendy shoots for binding, traps and weaving.",
 		"hare_pelt": "Skin a hare carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
 		"hare_rawhide": "Hang a scraped hare pelt on a {item:drying_rack}: it dries stiff into rawhide in about 18 game hours. Cut it into rawhide strip (cordage).",
@@ -1809,6 +1898,8 @@
 		"bear_rawhide": "Hang a scraped bear pelt on a {item:drying_rack}: it dries into thick rawhide. Cut it into a great deal of rawhide strip.",
 		"bear_fur": "Hang a brain-tanned bear pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan. One makes a whole fur cloak.",
 		"fox_fur": "Hang a brain-tanned fox pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan (faster over a green-grass smudge).",
+		"aurochs_hide": "Skin an aurochs carcass (hold the left mouse button with a sharp edge). Aurochs live only in the wildwood far south of the start. The hide is huge and heavy: scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
+		"aurochs_rawhide": "Hang a scraped or dehaired aurochs hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage), far more than a deer's gives.",
 		"red_deer_hide": "Skin a red deer carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
 		"red_deer_rawhide": "Hang a scraped or dehaired red deer hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
 		"roe_deer_hide": "Skin a roe deer carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",

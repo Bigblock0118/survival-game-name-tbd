@@ -12,7 +12,9 @@ extends PanelContainer
 
 var authority: GameAuthority
 var player: Player
-var pid := 1
+var pid: int:
+	get:
+		return authority.ui_pid if authority != null else 0
 var hovered := ""
 var _slots := {}            # addr -> ItemSlot
 var _back: ItemSlot
@@ -34,6 +36,8 @@ var _details: Label
 var _uses: RichTextLabel
 var _uses_iid := "?"        # the item _uses was built for (rebuilt only on change)
 signal guide_requested(page: String)
+## Close every panel and go back to play (sitting down in a canoe).
+signal play_requested()
 var _store_box: VBoxContainer
 var _store_title: Label
 var _store_grid: GridContainer
@@ -43,6 +47,7 @@ var _store_refresh_pending := false
 var _take: Button
 var _hitch: Button
 var _cut: Button
+var _board: Button   # "Get in" a dugout canoe (Canoes; Block, question 3531)
 var _you: EquipmentView
 ## Weather, temperature, date, season, region and structure status
 ## (Surroundings; Block's shelter decisions, "Player feedback").
@@ -152,6 +157,12 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_cut.focus_mode = Control.FOCUS_NONE
 	_cut.pressed.connect(_on_cut_loose)
 	store_head.add_child(_cut)
+	_board = Button.new()
+	_board.text = "Get in"
+	_board.tooltip_text = "Sit in the canoe and paddle it: W and S paddle, A and D turn, Space gets out."
+	_board.focus_mode = Control.FOCUS_NONE
+	_board.pressed.connect(_on_board)
+	store_head.add_child(_board)
 	_store_grid = GridContainer.new()
 	_store_grid.add_theme_constant_override("h_separation", 4)
 	_store_grid.add_theme_constant_override("v_separation", 4)
@@ -338,6 +349,14 @@ func _on_hitch() -> void:
 	refresh()
 
 
+func _on_board() -> void:
+	var r := authority.request_board(pid, true)
+	if r.get("ok", false):
+		play_requested.emit()
+		return
+	refresh()
+
+
 func _on_cut_loose() -> void:
 	authority.request_cut_loose(pid)
 	refresh()
@@ -420,6 +439,8 @@ func _refresh_store(inv: Dictionary) -> void:
 		_hitch.visible = Haulers.is_hauler(e)
 		_hitch.text = "Unhitch" if int(e.get("hitched", -1)) == pid else "Hitch up"
 		_cut.visible = Haulers.is_hauler(e) and e.has("log")
+		_board.visible = Canoes.is_canoe(e)
+		_take.visible = not Canoes.is_canoe(e)
 
 
 func _on_dropped(from: String, to: String, count: int, selection: Dictionary) -> void:
