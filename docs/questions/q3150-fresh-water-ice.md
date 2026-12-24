@@ -14,3 +14,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-23): (a), yes, keep the freezing rule as built.** Ice starts only after two days' mean air below -1 degrees, the spring sun melts it, and deep water freezes about a week after ponds.
 3151. **Should thin ice break under you?** Not built, before or now: ice from 5 cm holds a person and thinner ice is open water.
      Options: (a) leave it (recommended for now); (b) 3 to 5 cm holds you crouching or slowly but cracks if you run, and you fall through.
+      **Answered by Block (2026-12-23): (a), leave it: ice from 5 cm holds a person, and thinner ice is open water.** Not built, as before.
