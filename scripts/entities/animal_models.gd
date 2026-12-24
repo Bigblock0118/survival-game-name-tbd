@@ -1524,7 +1524,7 @@ static func _bear(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 
 ## Aurochs, the wild ox: far bigger than a red deer, 1.75 m at the shoulder.
 ## A deep chest and high shoulders sloping to lighter hindquarters, long
-## legs, a long head carried level, and long horns that sweep out, forward
+## legs, a long head carried low on a thick neck, and long horns that sweep out, forward
 ## and up, pale with dark tips. Black-brown with a pale stripe down the
 ## spine and a pale ring round the muzzle.
 static func _aurochs(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:

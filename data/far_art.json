@@ -49,8 +49,8 @@
 				"h": 19.0,
 				"half_w": 5.921,
 				"normal": "trees/impostors/built/ash_29_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": 0.029,
 				"y1": 19.973
 			},
@@ -61,8 +61,8 @@
 				"h": 19.0,
 				"half_w": 6.655,
 				"normal": "trees/impostors/built/ash_2_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": 0.031,
 				"y1": 20.313
 			},
@@ -73,8 +73,8 @@
 				"h": 19.0,
 				"half_w": 6.405,
 				"normal": "trees/impostors/built/ash_31_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": 0.034,
 				"y1": 21.057
 			}
@@ -125,8 +125,8 @@
 				"h": 6.5,
 				"half_w": 5.689,
 				"normal": "trees/impostors/built/crab_apple_29_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": -0.007,
 				"y1": 7.104
 			},
@@ -137,8 +137,8 @@
 				"h": 6.5,
 				"half_w": 5.409,
 				"normal": "trees/impostors/built/crab_apple_2_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": -0.009,
 				"y1": 6.837
 			},
@@ -149,8 +149,8 @@
 				"h": 6.5,
 				"half_w": 6.243,
 				"normal": "trees/impostors/built/crab_apple_31_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": -0.003,
 				"y1": 7.021
 			}
@@ -204,8 +204,8 @@
 				"h": 12.0,
 				"half_w": 4.302,
 				"normal": "trees/impostors/built/hornbeam_29_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": 0.001,
 				"y1": 12.808
 			},
@@ -216,8 +216,8 @@
 				"h": 12.0,
 				"half_w": 4.554,
 				"normal": "trees/impostors/built/hornbeam_2_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": 0.001,
 				"y1": 12.812
 			},
@@ -228,8 +228,8 @@
 				"h": 12.0,
 				"half_w": 4.888,
 				"normal": "trees/impostors/built/hornbeam_31_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": 0.002,
 				"y1": 13.037
 			}
@@ -237,8 +237,8 @@
 		"linden": [
 			{
 				"albedo": "trees/impostors/built/linden_29_albedo.png",
-				"cols": 4,
-				"frames": 16,
+				"cols": 4.0,
+				"frames": 16.0,
 				"h": 17.0,
 				"half_w": 6.208,
 				"normal": "trees/impostors/built/linden_29_normal.png",
@@ -249,8 +249,8 @@
 			},
 			{
 				"albedo": "trees/impostors/built/linden_2_albedo.png",
-				"cols": 4,
-				"frames": 16,
+				"cols": 4.0,
+				"frames": 16.0,
 				"h": 17.0,
 				"half_w": 6.505,
 				"normal": "trees/impostors/built/linden_2_normal.png",
@@ -261,8 +261,8 @@
 			},
 			{
 				"albedo": "trees/impostors/built/linden_31_albedo.png",
-				"cols": 4,
-				"frames": 16,
+				"cols": 4.0,
+				"frames": 16.0,
 				"h": 17.0,
 				"half_w": 7.397,
 				"normal": "trees/impostors/built/linden_31_normal.png",
@@ -280,8 +280,8 @@
 				"h": 14.0,
 				"half_w": 7.591,
 				"normal": "trees/impostors/built/maple_29_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": 0.008,
 				"y1": 14.597
 			},
@@ -292,8 +292,8 @@
 				"h": 14.0,
 				"half_w": 7.373,
 				"normal": "trees/impostors/built/maple_2_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": 0.008,
 				"y1": 14.522
 			},
@@ -304,8 +304,8 @@
 				"h": 14.0,
 				"half_w": 8.293,
 				"normal": "trees/impostors/built/maple_31_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": 0.013,
 				"y1": 14.915
 			}
@@ -394,8 +394,8 @@
 				"h": 12.5,
 				"half_w": 5.123,
 				"normal": "trees/impostors/built/wild_cherry_29_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": 0.001,
 				"y1": 12.987
 			},
@@ -406,8 +406,8 @@
 				"h": 12.5,
 				"half_w": 4.88,
 				"normal": "trees/impostors/built/wild_cherry_2_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": 0.001,
 				"y1": 13.014
 			},
@@ -418,8 +418,8 @@
 				"h": 12.5,
 				"half_w": 5.546,
 				"normal": "trees/impostors/built/wild_cherry_31_normal.png",
-				"scissor": 0.5,
-				"shade": 1.0,
+				"scissor": 0.4,
+				"shade": 0.93,
 				"y0": 0.002,
 				"y1": 13.272
 			}
