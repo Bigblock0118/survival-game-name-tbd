@@ -12,7 +12,7 @@ The open choices of this first draft are questions 3560 to 3566 (`docs/questions
 
 - A felled log longer than the dugout trough's `max_len_m` (3 m) and up to the canoe's own `hollow.max_len_m` (5 m), at least `hollow.min_radius_m` thick (50 cm across), is hollowed into a canoe where it lies (`Hollowing.result_of`), the same way as the trough: right-click it with an adze, a stroke at a time, or char it with a smouldering ember or a lit torch and scrape the charred wood out with a scraper, flake or knife.
 - A shorter log still makes a trough; a longer one is refused until it is cut down, and a canoe-length log too thin for a canoe says so and points to the trough.
-- The last stroke leaves a `storage` entity holding the `dugout_canoe` stack (its wood from the log), lying along the log (`yaw`), with the log's `length` and `radius`, and its six-slot grid empty.
+- The last stroke leaves a `storage` entity holding the `dugout_canoe` stack (its wood from the log), lying along the log (`yaw`), with the log's `length` and `radius`, and a length-scaled empty grid: six slots and 40 kg at 3 m, ten slots and 60 kg at 5 m.
 
 ## On land
 
@@ -24,7 +24,7 @@ The open choices of this first draft are questions 3560 to 3566 (`docs/questions
 ## On the water
 
 - It floats where the water under it is at least `float_m` deep and nothing solid is where its hull rides (`Canoes.floats_at`), its hull bottom `draft_m` under the surface (`rest_y`).
-- "Get in" in its open panel (`request_board(pid, true)`, `Canoes.board`) seats the player: refused on dry land, while hitched, while someone else sits in it (it carries one), while the player pulls a hauler or holds a ladder, out of reach, or with more than `load_kg` in its grid.
+- "Get in" in its open panel or hold E on the canoe (`request_board(pid, true)`, `Canoes.board`) seats the player: refused on dry land, while hitched, while someone else sits in it (it carries one), while the player pulls a hauler or holds a ladder, out of reach, or with more than the length-scaled load limit in its grid.
   The player's "boat" and the canoe's "rider" mark the seat; the panel closes and play goes on.
 - Sitting, the player's own client steps the canoe (`Canoes.step`, from `Player._step_boat`), like walking, swimming and climbing: W paddles forward and S back (`back_mult`), A and D turn it `turn_dps`, the mouse looks round.
   A paddle in the selected hotbar slot paddles at `paddle_mps` (its `paddle.mult`), bare hands at `hands_mult`; a load slows it toward `loaded_mult`.
