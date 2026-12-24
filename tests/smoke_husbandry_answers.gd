@@ -61,11 +61,17 @@ static func _pen(w: VoxelWorld, site: Vector3i) -> Dictionary:
 static func _data(t) -> void:
 	var icons_ok := true
 	for it in ["kid", "lamb", "compost_bin", "manure", "compost", "goat_hide", "goat_hide_scraped", "goat_hide_bare", "goat_rawhide",
-			"sheepskin", "sheepskin_scraped", "sheepskin_brained", "sheepskin_fur", "sheep_rawhide", "raw_wool"]:
+			"sheepskin", "sheepskin_scraped", "sheepskin_brained", "sheepskin_fur", "sheep_rawhide", "raw_wool", "aurochs_horn", "aurochs_calf"]:
 		if BlockTextures.icon(it) == null:
 			icons_ok = false
 			print("   no icon: ", it)
 	t.check(icons_ok, "every new husbandry item has an icon")
+	var horns := 0
+	for st in Butchery.steps({"kind": "aurochs"}):
+		for g in st.get("gives", []):
+			if str(g[0]) == "aurochs_horn":
+				horns = int(g[1])
+	t.check(horns == 2, "joining an aurochs gives its two horns (Block, question 3443: horns as an item)")
 	var recipes_ok := true
 	for r in ["compost_bin", "scrape_goat", "dehair_goat", "brain_tan_bare_goat", "thong_goat", "scrape_sheep", "brain_tan_sheep", "thong_sheep",
 			"fur_cloak_sheep", "foot_wraps_sheep", "fur_mitts_sheep", "fur_hat_sheep"]:

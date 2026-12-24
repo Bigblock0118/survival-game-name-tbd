@@ -47,3 +47,4 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Set within `log_m` of a felled log no longer than `log_max_m`, or right-clicked onto the log (`PlaceUses`, `Traps.spot_by_log`), the deadfall takes the log entity in (`e["log"]`, `Traps.take_log`) instead of a stone; its weight is `Haulers.log_kg`, and taking the trap up or a spent trigger lays it back where it lay (`_put_log_back`, a new entity id, as with lashed logs).
   The log is drawn propped over the trigger with its far end on the ground, flat once fallen.
   The set deadfall shows its stone propped on the figure-4 (a broad slab or a lump of rubble) with the bait on its bar; fallen, the stone lies flat on the catch with the trigger sticks scattered.
+- Aurochs horns (Block, question 3443: horns as an item): joining an aurochs gives two `aurochs_horn`, a raw material with no use yet; its use (a drinking horn, an ember horn) is an open choice.
