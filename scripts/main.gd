@@ -119,6 +119,7 @@ func _frame_drawing() -> void:
 
 
 func _exit_tree() -> void:
+	PlaytestLog.end()
 	if RenderingServer.frame_pre_draw.is_connected(_frame_drawing):
 		RenderingServer.frame_pre_draw.disconnect(_frame_drawing)
 	FrameBudget.uninstall()
@@ -150,6 +151,7 @@ func _start_world() -> void:
 		CharacterCreator.open_if_needed(self)   # the look is chosen once per world (question 3201)
 	_resume_one_life(launch)
 	apply_graphics()
+	_begin_playtest_log(launch)
 	if not loaded:
 		hud.tip("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
 		if GameSettings.get_value("gameplay", "start_tips"):
@@ -157,6 +159,17 @@ func _start_world() -> void:
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	Input.set_mouse_mode(mouse_for_play())
+
+
+## Open the local playtest log for this play (PlaytestLog; Block, 2026-12-24).
+func _begin_playtest_log(launch: Dictionary) -> void:
+	var role := "alone"
+	if net.is_client():
+		role = "co-op, joined a host"
+	elif net.online():
+		role = "co-op, hosting"
+	PlaytestLog.begin({"role": role, "mode": str(launch.get("mode", "")), "seed": world.world_seed,
+		"one_life": OneLife.is_on(authority), "quality": quality_name()})
 
 
 ## The mouse mode play starts in: captured to look round, but free while the
@@ -1062,6 +1075,7 @@ func _on_inspected(target: Dictionary) -> void:
 
 
 var _hint_id := ""
+var _playtest := PlaytestWatch.new()   # slow frames, stuck points, first items, hints for the playtest log
 ## What the hint helpers read while they work out the crosshair box (it also
 ## keeps CraftChoices.likely's answers, which cost about a millisecond a stick).
 var _hint_ctx: HintCtx
@@ -1109,6 +1123,8 @@ func _process(delta: float) -> void:
 	_check_one_life_end()
 	_update_hud(_hud_slow_t <= 0.0)
 	t = FrameTimes.lap("HUD text (main._update_hud)", t)
+	if PlaytestLog.active():
+		_playtest_step(delta)
 	ambience.pid = local_pid
 	hud.set_captions(ambience.captions_text if GameSettings.get_value("accessibility", "captions") else "")
 	_structure_t -= delta
@@ -1117,6 +1133,16 @@ func _process(delta: float) -> void:
 		_structure = Shelters.evaluate(world, authority.players[local_pid]["pos"])
 		hud.set_structure(_structure)
 	FrameTimes.lap("shelter check and the rest of main", t)
+
+
+## Feed the playtest log: what the local player is doing this frame.
+func _playtest_step(delta: float) -> void:
+	var walking := not _menu_open and not get_tree().paused and player.input_enabled and not player.flying and not player.boating \
+		and not player.climbing and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED \
+		and not bool(authority.vitals(local_pid).get("asleep", false)) \
+		and (Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D))
+	var held = Inventory.held(authority.inventory(local_pid))
+	_playtest.step(delta, player.position, walking, str(held["item"]) if held != null else "", clock.hours)
 
 
 func _update_lighting(delta: float) -> void:
@@ -1176,6 +1202,7 @@ func _update_hud(slow := true) -> void:
 	var hint := hints.hint(hf)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
+	_playtest.hint(_hint_id, str(hint.get("text", "")))
 	hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
 		authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
 	hud.set_minimap(Maps.minimap_view(authority, local_pid))
