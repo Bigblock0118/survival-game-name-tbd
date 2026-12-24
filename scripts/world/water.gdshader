@@ -97,6 +97,7 @@ uniform float depth_falloff = 0.55;   // per block of depth
 uniform vec3 sea_shallow_colour : source_color = vec3(0.27, 0.36, 0.31);
 uniform vec3 sea_deep_colour : source_color = vec3(0.025, 0.075, 0.085);
 uniform float sea_depth_falloff = 0.95;
+uniform float sea_calm = 0.3;   // the wind the sea's surface moves as if it had, at least: a gentle swell on a windless hour (Kyle, 2026-12-24)
 uniform vec2 sea_alpha = vec2(0.74, 0.99);   // how solid the sea looks over no depth and over deep water
 
 varying vec3 world_pos;
@@ -203,7 +204,7 @@ void fragment() {
 		float ph0 = fract(t);
 		float ph1 = fract(t + 0.5);
 		float w = abs(ph0 - 0.5) * 2.0;
-		vec2 p = world_pos.xz * 1.4 + vec2(TIME * 0.04, TIME * 0.03);
+		vec2 p = world_pos.xz * 1.4 + vec2(TIME * 0.04, TIME * 0.03) * (1.0 + 3.0 * salt);
 		vec3 r0 = ripples(p - f * ph0 * 1.4);
 		vec3 r1 = ripples(p + vec2(3.7, 1.3) - f * ph1 * 1.4);
 		vec3 r = mix(r0, r1, w);
@@ -214,7 +215,7 @@ void fragment() {
 		vec2 wp = vec2(dot(world_pos.xz, wd), dot(world_pos.xz, vec2(-wd.y, wd.x)));
 		float k1 = wp.x * 2.4 - TIME * 3.0 + sin(wp.y * 0.7) * 0.8;
 		float k2 = wp.x * 4.1 + wp.y * 1.3 - TIME * 4.6;
-		float wa = wind_strength * 0.22;
+		float wa = max(wind_strength, sea_calm * salt) * 0.22;
 		slope += wd * (cos(k1) * 2.4 * wa + cos(k2) * 4.1 * wa * 0.4);
 		// Rain rings: a grid of cells, each with a drop at its own time.
 		if (rain_rate > 0.0) {
