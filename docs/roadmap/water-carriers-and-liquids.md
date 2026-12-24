@@ -34,4 +34,6 @@ The small containers already built (bark container, bark tub, clay pot, bladder 
   Tallow or animal fat right-clicked onto a burning fire while carrying a container that doesn't leak melts into it as `rendered_fat` (`melt_l` a piece; it can't be drunk); a container of it right-clicked onto a fat lamp fuels the lamp (`fuel_l` per lamp `fuel_h`).
   Milk waits for kept goats or sheep (question 333).
   Broth keeping (Block, question 450): first draft on main (pull request 600); ages at the same temperature-based rate as milk, boiling fresh broth resets its age, and spoiled broth is no longer drinkable.
-  Next: review and playtest the keeping time; rendered fat setting (question 451) still needs implementation.
+  Rendered fat sets on main (question 451, PR 670).
+  On `codex/fat-cure-pass` for review, a cold fraction alone no longer keeps a ground container in the curing pass.
+  Next: review and playtest the keeping time.
