@@ -65,6 +65,21 @@ static func run(t) -> void:
 	t.check(wp.contains(str(GameData.plant("cattail")["name"])) and wp.contains(ItemDefs.item_name("withies")),
 		"the wild plants page lists each species and what it gives")
 
+	# The search index built a few pages at a time (the guide panel does it
+	# in the background) is the one built in one go, and an empty search
+	# doesn't build it (the bug hunt, 2026-12-24).
+	GuideBook.reset_index()
+	t.check(GuideBook.find("")["groups"][0][1].size() == GuideBook.all_pages().size() and not GuideBook.index_ready(),
+		"an empty search lists every page without building the search index")
+	var whole: Dictionary = GuideBook._index().duplicate(true)
+	GuideBook.reset_index()
+	var calls := 0
+	while not GuideBook.index_some(0) and calls < 100000:
+		calls += 1
+	var sliced: Dictionary = GuideBook._index()
+	t.check(calls > 100 and GuideBook.index_ready() and sliced.hash() == whole.hash() and sliced == whole,
+		"the search index built a page a call is the one built in one go (%d calls)" % calls)
+
 	# Search: every word must match, best pages first.
 	t.check(GuideBook.search("smokehouse")[0] == "entry:smokehouses", "searching 'smokehouse' puts the smokehouse page first")
 	t.check(GuideBook.title(GuideBook.search("bark box")[0]).to_lower().contains("bark box"), "a two-word search puts a page with those words in its title first")

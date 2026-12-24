@@ -1122,7 +1122,7 @@ func _draw_highlight() -> void:
 	# What a left click works on: yellow, deepening to orange as work on it
 	# accumulates (not red: red means a piece can't go there; aim-outlines.md).
 	var prog := authority.work_progress(player_id, target)
-	var col := Color(1, 0.9, 0.4, 0.95).lerp(Color(1.0, 0.55, 0.1, 1.0), clampf(prog, 0.0, 1.0))
+	var col := OutlineColours.work(prog)
 	if target["kind"] == "water":
 		var wc: Vector3i = target["micro"]
 		_box(AABB(Vector3(wc) * 0.5, Vector3.ONE * 0.5).grow(0.008), Color(0.5, 0.8, 1.0, 0.8))
@@ -1171,9 +1171,9 @@ func _workpiece_cell(e: Dictionary, i: int) -> void:
 		var lv := authority.skill_level(player_id, Skills.kind_of(Crafting.recipe_of(e)))
 		var risk := float(Crafting.strike_risk(e, i, ht[1], lv, ht[0])["outline"])
 		if risk >= CraftInWorld.RISK_RED:
-			c = Color(1.0, 0.25, 0.15, 1.0)
+			c = OutlineColours.risk(true)
 		elif risk >= CraftInWorld.RISK_AMBER:
-			c = Color(1.0, 0.7, 0.2, 1.0)
+			c = OutlineColours.risk(false)
 		if Crafting.outline(e, x, y) == "#":
 			c = Color(1.0, 0.85, 0.35, 0.55)   # part of the outline: striking it is a mistake
 	_box(WorkpieceModels.cell_box(e, i).grow(0.004), c)
@@ -1217,9 +1217,9 @@ func _coil_marks(e: Dictionary) -> void:
 	var half := Coiling.half_at(e, i)
 	var c := Color(1, 1, 1, 0.95)
 	if half != Coiling.target_half(r, n):
-		c = Color(1.0, 0.7, 0.2, 1.0)
+		c = OutlineColours.risk(false)
 	if n > 0 and half > int(e["laid"][n - 1]) + 1:
-		c = Color(1.0, 0.25, 0.15, 1.0)
+		c = OutlineColours.risk(true)
 	_lines(HandWorkModels.coil_ring(e, n, half), c)
 
 
@@ -1244,17 +1244,18 @@ func _outline(e: Dictionary, rim := false) -> void:
 func _draw_run_preview() -> void:
 	var start: Vector3i = _beam_start["block"]
 	var plan := Beams.plan_to(authority, player_id, str(_beam_start["item"]), start, str(_beam_start["level"]), _beam_pitch, target)
-	var col: Color = PlaceGhost.OK_COLOR if plan["ok"] else PlaceGhost.NO_COLOR
+	var good: bool = plan["ok"]
+	var col: Color = OutlineColours.ok() if good else OutlineColours.no()
 	var blocks: Array = plan["blocks"]
 	var states: Array = plan["states"]
 	if blocks.is_empty():
-		_box(AABB(Vector3(start), Vector3.ONE).grow(-0.3), col)
+		_ghost_box(AABB(Vector3(start), Vector3.ONE).grow(-0.3), col, good)
 	for i in blocks.size():
 		var parts: Array = []
 		for sb in VoxelDefs.shape_boxes(int(states[i])):
 			parts.append(AABB(Vector3(blocks[i]) + sb.position, sb.size))
 		for bx in PlaceGhost.merged(parts):   # one box a block: a sloping run isn't one box
-			_box((bx as AABB).grow(0.01), col)
+			_ghost_box((bx as AABB).grow(0.01), col, good)
 	var why := str(plan.get("why", ""))
 	if why != _beam_why:
 		_beam_why = why
@@ -1268,9 +1269,20 @@ func _draw_run_preview() -> void:
 func _draw_ghost() -> void:
 	if _ghost.is_empty():
 		return
-	var col: Color = PlaceGhost.OK_COLOR if _ghost["ok"] else PlaceGhost.NO_COLOR
+	var good: bool = _ghost["ok"]
+	var col: Color = OutlineColours.ok() if good else OutlineColours.no()
 	for bx in _ghost["boxes"]:
-		_box((bx as AABB).grow(0.01), col)
+		_ghost_box((bx as AABB).grow(0.01), col, good)
+
+
+## One place outline: a "can't" box is drawn twice in the colour-blind sets
+## (a second box a little inside), so it differs in shape, not only colour.
+func _ghost_box(a: AABB, col: Color, good: bool) -> void:
+	if good:
+		_box(a, col)
+		return
+	for b in OutlineColours.no_boxes(a):
+		_box(b as AABB, col)
 
 
 func _box(a: AABB, c: Color) -> void:

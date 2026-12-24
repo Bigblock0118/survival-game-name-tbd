@@ -567,6 +567,7 @@ func _steps() -> Array:
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
 		["smoke_chat", func() -> void: load("res://tests/smoke_chat.gd").run(self)],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
+		["smoke_outline_colours", func() -> void: load("res://tests/smoke_outline_colours.gd").run(self)],
 		["smoke_widescreen", func() -> void: load("res://tests/smoke_widescreen.gd").run(self)],
 		["smoke_loading_screen", func() -> void: load("res://tests/smoke_loading_screen.gd").run(self)],
 		["smoke_start_menu", func() -> void: load("res://tests/smoke_start_menu.gd").run(self)],
@@ -751,17 +752,53 @@ func _test_textures() -> void:
 	var arr := BlockTextures.texture_array()
 	check(arr.get_layers() == n and arr.get_width() == BlockTextures.tile_size() and arr.get_height() == BlockTextures.tile_size(),
 		"texture array has %d layers of %dx%d" % [arr.get_layers(), arr.get_width(), arr.get_height()])
-	var earr := BlockTextures.entity_texture_array()
-	check(earr.get_layers() == BlockTextures.entity_layer_count() and BlockTextures.entity_layer_name(0) == "(white)"
-		and earr.get_width() == BlockTextures.tile_size(),
-		"the entity texture array has %d layers, layer 0 plain white" % earr.get_layers())
+	var pages := BlockTextures.entity_texture_pages()
+	var en := BlockTextures.entity_layer_count()
+	var page_n := BlockTextures.ENTITY_PAGE_LAYERS
+	var in_pages := 0
+	var pages_ok := pages.size() == BlockTextures.ENTITY_PAGE_PARAMS.size()
+	for i in pages.size():
+		var want := clampi(en - i * page_n, 0, page_n)
+		pages_ok = pages_ok and pages[i].get_width() == BlockTextures.tile_size() and pages[i].get_layers() == maxi(want, 1)
+		in_pages += want
+	check(pages_ok and in_pages == en and BlockTextures.entity_layer_name(0) == "(white)",
+		"the %d entity texture layers fill %d pages of %d in order, layer 0 plain white, an empty page one white layer"
+		% [en, ceili(float(en) / page_n), page_n])
 	# Direct3D 12 crashes on a texture of more than 4096 layers x mip levels
 	# (600 layers in one array crashed every Windows run, 2026-12-24); CI runs
-	# Vulkan on Linux and would never see it.
+	# Vulkan on Linux and would never see it. Every open pull request merged
+	# together would have put 643 layers in one entity array (Kyle,
+	# 2026-12-24), so the entity textures come in pages.
 	var subres := BlockTextures.subresource_counts()
-	check(subres.size() == 2 and arr.has_mipmaps() and subres[0] > arr.get_layers() and subres[1] > earr.get_layers()
-		and subres[0] <= BlockTextures.MAX_SUBRESOURCES and subres[1] <= BlockTextures.MAX_SUBRESOURCES,
-		"both texture arrays' layers x mip levels (%s) stay within Direct3D 12's %d" % [str(subres), BlockTextures.MAX_SUBRESOURCES])
+	var subres_ok := subres.size() >= 2 and arr.has_mipmaps() and subres[0] > arr.get_layers() and subres[1] > mini(en, page_n)
+	for c in subres:
+		subres_ok = subres_ok and c <= BlockTextures.MAX_SUBRESOURCES
+	check(subres_ok and page_n * ((BlockTextures._db()["entity_images"][0] as Image).get_mipmap_count() + 1) <= BlockTextures.MAX_SUBRESOURCES,
+		"every texture array's layers x mip levels (%s), and a full entity page's, stay within Direct3D 12's %d" % [str(subres), BlockTextures.MAX_SUBRESOURCES])
+	# The shaders find a layer's page by the same page size and page count.
+	var inc := FileAccess.get_file_as_string("res://scripts/entities/entity_pages.gdshaderinc")
+	var inc_ok := inc.contains("#define ENTITY_PAGE %d.0" % page_n)
+	for pname in BlockTextures.ENTITY_PAGE_PARAMS:
+		inc_ok = inc_ok and inc.contains("uniform sampler2DArray %s :" % pname)
+	inc_ok = inc_ok and not inc.contains("uniform sampler2DArray textures_%d " % (BlockTextures.ENTITY_PAGE_PARAMS.size() + 1))
+	check(inc_ok, "entity_pages.gdshaderinc pages by %d layers and has one uniform per page (%d)" % [page_n, BlockTextures.ENTITY_PAGE_PARAMS.size()])
+	# No shader reads the entity array but through the pages.
+	var lone: Array[String] = []
+	for dir in ["res://scripts/entities/", "res://scripts/player/", "res://scripts/world/", "res://scripts/ui/"]:
+		for fname in DirAccess.get_files_at(dir):
+			if fname.ends_with(".gdshader"):
+				var src := FileAccess.get_file_as_string(dir + fname)
+				if src.contains("uniform sampler2DArray textures ") or src.contains("texture(textures,") or src.contains("textureGrad(textures,"):
+					lone.append(fname)
+	check(lone.is_empty(), "every shader reads the entity textures through entity_pages.gdshaderinc %s" % str(lone))
+	# Cutting into pages keeps the order: 1,100 layers make pages of 512, 512 and 76.
+	var many: Array[Image] = []
+	for i in 1100:
+		many.append(BlockTextures._db()["entity_images"][i % en])
+	var cut := BlockTextures._pages(many)
+	check(cut.size() == 3 and (cut[0] as Array).size() == page_n and (cut[2] as Array).size() == 1100 - 2 * page_n
+		and (cut[1] as Array)[0] == many[page_n] and (cut[2] as Array)[0] == many[2 * page_n],
+		"entity layers are cut into pages in order (%s)" % str(cut.map(func(c: Array) -> int: return c.size())))
 	var diag := BlockTextures.entity_layer("pathdiag.trail_earth")
 	var bark := BlockTextures.entity_layer("bark.oak")
 	check(diag > 0 and diag < n and BlockTextures.layer_name(diag) == "trail_earth_1_diag"

@@ -36,6 +36,7 @@ var journal_text := Callable()
 const JOURNAL := "journal"
 ## A search result's line of matching text: how long, and its font size (base).
 const SNIPPET_CHARS := 70
+const INDEX_BUDGET_US := 1500   # time a frame gives the search index while it is built (`_process`)
 const SNIPPET_FONT := 13
 ## The guide fills most of the screen (question 3003, Block 2026-12-23): this
 ## share of it, with the page list taking LIST_SHARE of that (within
@@ -493,6 +494,19 @@ func open_on(page := "") -> void:
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_on_screen_resized)
+
+
+## The search index is built in the background from the start of a world, a
+## few pages a frame from the frame's shared budget (FrameBudget), so the
+## first search, or the first G on something aimed at, doesn't stop the game
+## for 3 to 4 seconds (the bug hunt, 2026-12-24). Again after the units change.
+func _process(_delta: float) -> void:
+	if GuideBook.index_ready():
+		return
+	var t0 := Time.get_ticks_usec()
+	GuideBook.index_some(FrameBudget.take(INDEX_BUDGET_US))
+	FrameBudget.spend(t0)
+	FrameTimes.add("field guide search index", t0)
 
 
 func _on_screen_resized() -> void:

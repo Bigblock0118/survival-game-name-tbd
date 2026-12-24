@@ -17,4 +17,9 @@ Rule: one outline per thing, and each colour means one thing.
 - **No outline for a piece you can't make yet.**
   The grey, red-edged outline that holding part of a building piece's makings drew on the ground (`PlaceClues`, Block's progression aid 5) is gone, with its "Still to find" message: carrying sticks, cord or thread outlined a fence or panel wherever you looked (decided by Block, 2026-12-23, question 3110 (c)).
   The field guide and the hints still say what a piece takes.
+- **Outline colours option, for colour-blind players** (`OutlineColours`; asked for by Block, 2026-12-24; Options → Accessibility → Outline colours, saved in the settings file as `accessibility/outline_colours`).
+  The standard set is the colours above.
+  The other sets (draft pull request 835, Block kept both, questions 83501 and 83502) use blue for "can go here" and an orange-red or a magenta for "can't", and draw a "can't" outline twice, a second box a little inside the first, so it differs in shape as well as colour.
+  The work ramp and the workpiece risk colours (amber and red) follow the set.
+  A new colour for an outline goes in `OutlineColours.SETS` for every set, not as a literal in `player.gd`.
 - Crafting marks on a workpiece (the gold outline to keep, the aimed cell by risk, weaving and coil marks) are unchanged: see `crafting.md`.
