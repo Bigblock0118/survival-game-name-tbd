@@ -13,6 +13,8 @@ What the player sees:
 - Foxes and wolves seldom get into a store room or a cellar (0.15 as often as into the same store outside).
 - Pointing at a store in one says "In a store room: food keeps at about X now (outside Y)", or that a fire inside stops it; the Tab Surroundings panel says whether the room is a store room or what it still needs.
 - Wild animals never spawn, appear with their herd or pick a bed inside a closed room (Kyle: "make sure the animals dont just spawn in the store room"); before, a herd member placed beside a leader could land on the floor of a hut.
+- Kyle's answers the same morning (questions 4300 and 4301 (a)): a fire in a closed room warms the food stored there, and stores are damp or dry: cellars, caves, deep stores and grass-lined pits are damp and rain gets into open storage, which moulds dried and smoked food, grain, flour, nuts and bread faster and keeps roots, cheese and raw meat a little better; lidded jars, sealed bark boxes, the raised cache and bark-lined pits keep dry (`DampStores`).
+  Block's cellar check now stores crab apples instead of acorns, since acorns in an open box in a damp cellar mould.
 - A new "Store rooms" page in the field guide's Building chapter, linked from the shelter, cellar and food pages.
 
 How it works: `StoreRooms` judges the room from `Shelters.room_at` and `Cellars.check`, caches the answer for every block of the room until a block changes, and checks for a lit fire inside each time.
@@ -22,4 +24,4 @@ No save change.
 
 Tested: `tests/smoke_store_rooms.gd` (19 checks: a shallow dug room is a store room and not a cellar, it keeps acorns longer than the open, raiders, the target box and Surroundings lines, a fire inside and a gap to the sky stop it, a deep room stays a cellar, the guide page, no pack member spawned inside), with the animal, raider and herding steps, the cellar, dairy and guide steps also passing.
 
-Left open (questions 4300 to 4305): whether a fire warms food stored beside it, damp and dry stores, mice and rats, snow and ice stores, a raised granary, and the numbers.
+Answered by Kyle: 4300 (a), 4301 (a), 4302 (b, no vermin now). Left open: 4303 snow and ice stores, 4304 a raised granary, 4305 the numbers.

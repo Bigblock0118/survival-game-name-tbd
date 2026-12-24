@@ -40,12 +40,12 @@ static func run(t, site: Vector3i) -> void:
 	t.check(StoreRooms.room_info(w, b + Vector3i(1, 0, 1)) == info, "one flood answers for the whole room")
 	# Food in a box in it keeps longer than the same box out in the open.
 	var down := {"type": "storage", "pos": Vector3(b) + Vector3(0.5, 0.0, 0.5), "item": Quality.make_stack("bark_box")}
-	down["item"]["contents"][0] = Quality.make_stack("acorns")
+	down["item"]["contents"][0] = Quality.make_stack("crab_apples")
 	var up := {"type": "storage", "pos": Vector3(site.x + 0.5, site.y + 1, site.z + 8.5), "item": Quality.make_stack("bark_box")}
-	up["item"]["contents"][0] = Quality.make_stack("acorns")
+	up["item"]["contents"][0] = Quality.make_stack("crab_apples")
 	Storage.step(a, down, 200.0, 212.0)
 	Storage.step(a, up, 200.0, 212.0)
-	t.check(Spoilage.frac(Storage.contents(down)[0]) < Spoilage.frac(Storage.contents(up)[0]), "acorns stored in the store room keep longer than out in the open")
+	t.check(Spoilage.frac(Storage.contents(down)[0]) < Spoilage.frac(Storage.contents(up)[0]), "crab apples stored in the store room keep longer than out in the open")
 	# Raiders seldom get in.
 	var basket := {"type": "storage", "pos": Vector3(b) + Vector3(0.5, 0.0, 0.5), "item": Quality.make_stack("bark_basket")}
 	basket["item"]["contents"][0] = Quality.make_stack("acorns")
@@ -76,8 +76,19 @@ static func run(t, site: Vector3i) -> void:
 	t.check(str(hot["kind"]) == "" and bool(hot.get("heated", false)) and StoreRooms.status_text(a, room, room["interior"], 22.0, a.clock.hours).contains("no fire"),
 		"a fire burning inside means it isn't a store room")
 	t.check(StoreRooms.storage_line(a, down).contains("fire"), "and the target box says why")
+	# The fire warms the food stored there (Kyle, question 4300 (a)).
+	t.check(float(hot.get("heat_c", 0.0)) > 0.0 and Storage.keep_air_c(Storage.keep_place(a, down), 212.0) > Storage.keep_air_c(Storage.keep_place(a, up), 212.0),
+		"a fire in the room warms the food stored in it (%s warmer)" % Units.temp_diff(float(hot.get("heat_c", 0.0))))
+	var warm := {"type": "storage", "pos": down["pos"], "item": Quality.make_stack("bark_box")}
+	warm["item"]["contents"][0] = Quality.make_stack("crab_apples")
+	Storage.step(a, warm, 48.0, 260.0)
 	a.entities.remove(fid)
+	var cool := {"type": "storage", "pos": down["pos"], "item": Quality.make_stack("bark_box")}
+	cool["item"]["contents"][0] = Quality.make_stack("crab_apples")
+	Storage.step(a, cool, 48.0, 260.0)
+	t.check(Spoilage.frac(Storage.contents(warm)[0]) > Spoilage.frac(Storage.contents(cool)[0]), "food beside the fire spoils sooner than in the cold store")
 	t.check(str(StoreRooms.at(a, down["pos"])["kind"]) == "store", "the fire gone, it is a store room again")
+	_damp(t, a, w, down, up)
 	# A hole to the sky is an open gap.
 	put.call(site.x + 3, site.y, site.z + 3, VoxelDefs.AIR)
 	var r2 := StoreRooms.judge(w, Shelters.room_at(w, b))
@@ -93,3 +104,42 @@ static func run(t, site: Vector3i) -> void:
 		var p: Vector3i = c[0]
 		w.set_block(p.x, p.y, p.z, int(c[1]))
 	a.survival_frozen = false
+
+
+## Damp and dry stores (Kyle, question 4301 (a)): the sunk store is damp,
+## dried food moulds there and roots keep; sealed or raised stores keep dry;
+## rain gets into open storage under the sky.
+static func _damp(t, a: GameAuthority, w: VoxelWorld, down: Dictionary, up: Dictionary) -> void:
+	var room := StoreRooms.at(a, down["pos"])
+	t.check(float(room["depth"]) >= float(DampStores.cfg()["damp_depth_m"]) and DampStores.damp_place(down, room, 0.0), "a store dug %s down is damp" % Units.length(float(room["depth"])))
+	t.check(not DampStores.damp_place(up, StoreRooms.at(a, up["pos"]), 0.0), "a box out on the ground is not damp in dry weather")
+	t.check(DampStores.mult("fish_dried", true) > 1.0 and DampStores.mult("acorn_meal", true) > 1.0 and DampStores.mult("cattail_root", true) < 1.0
+		and DampStores.mult("crab_apples", true) == 1.0 and DampStores.mult("fish_dried", false) == 1.0, "damp moulds dried food and meal, keeps roots, leaves the rest")
+	var sealed := {"type": "storage", "pos": down["pos"], "item": Quality.make_stack("bark_box")}
+	sealed["item"]["sealed"] = true
+	t.check(not DampStores.damp_place(sealed, room, 0.0) and not DampStores.damp_place({"type": "storage", "pos": down["pos"], "item": Quality.make_stack("storage_jar")}, room, 0.0),
+		"a sealed bark box or a lidded jar keeps its food dry in the damp")
+	t.check(DampStores.keeps_dry({"type": "storage", "pos": up["pos"], "item": Quality.make_stack("raised_cache")}), "the raised cache keeps dry")
+	t.check(DampStores.damp_place({"type": "storage", "pos": up["pos"], "pit": "cut_grass", "contents": []}, {}, 0.0)
+		and not DampStores.damp_place({"type": "storage", "pos": up["pos"], "pit": "birch_bark", "contents": []}, {}, 0.0), "a grass-lined pit is damp, a bark-lined one dry")
+	t.check(DampStores.damp_place(up, {"kind": "cellar"}, 0.0) and DampStores.damp_place(up, {}, 0.5), "cellars and caves are damp")
+	# Dried fish keeps worse in the damp store than in a sealed box beside it.
+	var open_box := {"type": "storage", "pos": down["pos"], "item": Quality.make_stack("bark_box")}
+	open_box["item"]["contents"][0] = Quality.make_stack("fish_dried")
+	sealed["item"]["contents"][0] = Quality.make_stack("fish_dried")
+	var plain_mult := Storage.spoil_mult(open_box) / Storage.spoil_mult(sealed)
+	Storage.step(a, open_box, 300.0, 600.0)
+	Storage.step(a, sealed, 300.0, 600.0)
+	t.check(Spoilage.frac(Storage.contents(open_box)[0]) > Spoilage.frac(Storage.contents(sealed)[0]) * plain_mult * 1.3,
+		"dried fish goes mouldy in the open box in the damp, not in the sealed one")
+	t.check(Storage.damp_line(a, open_box).begins_with("Damp"), "the target box says the store is damp")
+	# Rain gets into open storage under the sky.
+	Climate.set_fixed(false)
+	Climate.set_weather_override("rain")
+	var place := Storage.keep_place(a, up)
+	t.check(bool(place["open_sky"]) and DampStores.rained_on(true, place["where"], a.clock.hours), "rain falls on a box standing open to the sky")
+	up["item"]["contents"][0] = Quality.make_stack("fish_dried")
+	t.check(Storage.damp_line(a, up).begins_with("Rain"), "and the target box says rain is getting in")
+	t.check(not bool(Storage.keep_place(a, down)["open_sky"]), "but not on the store room's box under its roof")
+	Climate.set_weather_override("")
+	Climate.set_fixed(true)

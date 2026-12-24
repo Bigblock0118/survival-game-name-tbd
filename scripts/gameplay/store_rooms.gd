@@ -61,6 +61,8 @@ static func judge(world: VoxelWorld, room: Dictionary) -> Dictionary:
 	var cel := Cellars.check(world, room)
 	out["depth"] = float(cel["depth"])
 	var ins := clampf(float(room.get("insulation", 0.0)), 0.0, 1.0)
+	out["insulation"] = ins
+	out["area"] = int(room.get("area", 1))
 	if bool(cel["ok"]):
 		out["kind"] = "cellar"
 		out["earth"] = float(cel["share"])
@@ -109,14 +111,30 @@ static func heated(a: GameAuthority, info: Dictionary, pos: Vector3) -> bool:
 
 
 ## What the room does for food stored at `pos`, fires counted: as room_info,
-## a store room with a fire in it counting for nothing ("heated": true).
+## a store room with a fire in it counting for nothing ("heated": true), and
+## a fire in any closed room warming the food stored in it by the degrees it
+## adds to the room ("heat_c", Shelters.fire_c; Kyle, question 4300 (a)).
 static func at(a: GameAuthority, pos: Vector3) -> Dictionary:
 	if a == null or a.world == null:
-		return {"kind": "", "earth": 0.0, "even": 0.0, "raid": 1.0, "depth": 0.0, "why": []}
+		return {"kind": "", "earth": 0.0, "even": 0.0, "raid": 1.0, "depth": 0.0, "why": [], "heat_c": 0.0}
 	var info := room_info(a.world, Cellars.block_of(pos))
-	if str(info["kind"]) == "store" and heated(a, info, pos):
-		return {"kind": "", "earth": 0.0, "even": 0.0, "raid": 1.0, "depth": info["depth"], "why": ["no fire burning inside"], "heated": true}
-	return info
+	if not bool(info.get("closed", false)) or not heated(a, info, pos):
+		return info
+	var heat := fire_heat_c(a, info)
+	if str(info["kind"]) == "store":
+		return {"kind": "", "earth": 0.0, "even": 0.0, "raid": 1.0, "depth": info["depth"], "why": ["no fire burning inside"], "heated": true,
+			"heat_c": heat, "closed": true, "interior": info["interior"]}
+	var out := info.duplicate()
+	out["heated"] = true
+	out["heat_c"] = heat
+	return out
+
+
+## Degrees the fires in a closed room add to the food stored in it: what
+## they add to the room's air for a player (Shelters.fire_c), times heat_share.
+static func fire_heat_c(a: GameAuthority, info: Dictionary) -> float:
+	var st := {"interior": info.get("interior", {}), "room": {"area": int(info.get("area", 1))}}
+	return Shelters.fire_c(a, st, float(info.get("insulation", 0.0))) * float(cfg()["heat_share"])
 
 
 ## How often raiders get at food stored at `pos` (1 outside a store room or cellar).
@@ -143,7 +161,7 @@ static func storage_line(a: GameAuthority, e: Dictionary) -> String:
 	var r := at(a, e["pos"])
 	if str(r["kind"]) != "store":
 		if bool(r.get("heated", false)):
-			return "A fire burns in this room, so it doesn't keep food cool like a store room."
+			return "A fire burns in this room: food stored here keeps %s warmer and spoils sooner." % Units.temp_diff(float(r.get("heat_c", 0.0)), 0)
 		return ""
 	var lat := Climate.latitude_at(a.world, e["pos"])
 	var cool := Climate.cool_at(a.world, e["pos"])

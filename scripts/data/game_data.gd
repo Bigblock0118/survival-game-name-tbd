@@ -530,6 +530,11 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_choices(db, errors)
 	_validate_guide(db, errors)
 	_validate_survival(db["survival"], errors)
+	var damp: Dictionary = ((db["survival"] as Dictionary).get("spoilage", {}) as Dictionary).get("damp", {})   # DampStores (question 4301)
+	for k in ["moulds", "keeps"]:
+		for it in damp.get(k, []):
+			if not (db["items"] as Dictionary).has(str(it)) or not ((db["items"] as Dictionary)[str(it)] as Dictionary).has("spoil"):
+				errors.append("survival spoilage.damp.%s: '%s' is not a food that spoils" % [k, str(it)])
 	_validate_pounding(db, errors)
 	for k in ["span_min_m", "span_max_m", "quality_mult_min", "quality_mult_max", "search_m", "free_top"]:
 		if not (db["beams"] as Dictionary).has(k):
@@ -1537,7 +1542,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 				errors.append("survival %s: missing '%s'" % [sec, k])
 	var sub_need := {
 		"cellar": ["depth_m", "radius_m", "doors_max", "earth_c", "share_min", "share_max"],
-		"store_room": ["even_share", "sunk_share", "raid_mult"],
+		"store_room": ["even_share", "sunk_share", "raid_mult", "heat_share"],
 		"smokehouse": ["min_m", "max_m", "ceiling_max_m", "firebox_m", "speed_mult", "hang_mult", "per_block", "hang_max", "smoke_health_per_hour"],
 	}
 	var pk: Dictionary = (sv["spoilage"] as Dictionary).get("pickling", {})   # Pickling (question 612)
@@ -1552,6 +1557,10 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	for k in ["brine_l", "l_per_portion", "jar_mult", "soak_h", "soak_l"]:
 		if not bj.has(k):
 			errors.append("survival spoilage.salting.jar: missing '%s'" % k)
+	var dp: Dictionary = (sv["spoilage"] as Dictionary).get("damp", {})   # DampStores (question 4301)
+	for k in ["damp_depth_m", "rain_min", "moulds_mult", "keep_mult", "moulds", "keeps"]:
+		if not dp.has(k):
+			errors.append("survival spoilage.damp: missing '%s'" % k)
 	for sub in sub_need:
 		var sd: Dictionary = (sv["shelter"] as Dictionary).get(sub, {})
 		for k in sub_need[sub]:

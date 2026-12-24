@@ -10150,14 +10150,16 @@ func _test_cellars(site: Vector3i) -> void:
 		"a sealed room dug %s down is a cellar (%s)" % [Units.length(float(r["depth"])), str(r["why"])])
 	var inside := Cellars.temp_c(w, b, 22.0)
 	check(inside < 22.0 and inside >= float(Cellars.cfg()["earth_c"]), "food in the cellar keeps near the ground's temperature (%s on a %s day)" % [Units.temp(inside), Units.temp(22.0)])
-	# Food in a box in the cellar keeps better than the same box above ground.
+	# Food in a box in the cellar keeps better than the same box above ground
+	# (crab apples, which the cellar's damp leaves alone: acorns go mouldy in
+	# an open box there, Kyle, question 4301 (a)).
 	var down := {"type": "storage", "pos": Vector3(b) + Vector3(0.5, 0.0, 0.5), "item": Quality.make_stack("bark_box")}
-	down["item"]["contents"][0] = Quality.make_stack("acorns")
+	down["item"]["contents"][0] = Quality.make_stack("crab_apples")
 	var up := {"type": "storage", "pos": Vector3(site.x + 0.5, site.y + 1, site.z + 8.5), "item": Quality.make_stack("bark_box")}
-	up["item"]["contents"][0] = Quality.make_stack("acorns")
+	up["item"]["contents"][0] = Quality.make_stack("crab_apples")
 	Storage.step(authority, down, 200.0, 212.0)
 	Storage.step(authority, up, 200.0, 212.0)
-	check(Spoilage.frac(Storage.contents(down)[0]) < Spoilage.frac(Storage.contents(up)[0]), "acorns stored in the cellar keep longer than above ground")
+	check(Spoilage.frac(Storage.contents(down)[0]) < Spoilage.frac(Storage.contents(up)[0]), "crab apples stored in the cellar keep longer than above ground")
 	check(Cellars.status_text(w, room, 22.0).begins_with("Cellar: yes"), "the Surroundings panel says it's a cellar")
 	# A shutter (a window) or a shaft open to the sky spoils it.
 	put.call(site.x + 4, f + 1, site.z + 1, BlockRegistry.state_of("plank_shutter", {"facing": "east"}))

@@ -57,8 +57,11 @@ Simple spoilage comes in the Stone Age, with preservation right after it.
   - **First draft on main (pull request 739):** any closed room with no open gaps and no fire inside is a store room: it evens out the day by its insulation, leans toward the deep ground's cool the deeper its floor is sunk (a shallow cellar, like a pit house or a store dug into a hillside), and keeps foxes and wolves out (cellars too); the storage target box, the Surroundings panel and a new "Store rooms" field guide page say so (`StoreRooms`, `docs/design/shelters-cellars-smokehouses.md`).
   - **Decided by Kyle (2026-12-24): animals must not spawn in a store room.** Built in the same pull request: wild animals never spawn, appear with their herd or bed down inside any closed room (store rooms, cellars and shut huts).
   - Already built and kept as they are: lidded and sealed bark boxes, lined storage pits, pickling and brine jars, the raised cache, deep cellars, caves and limewashed rooms.
-  - Open, with recommendations (questions 4300 to 4305): whether a fire warms the food stored beside it, damp and dry stores, mice and rats, snow and ice stores, a raised granary, and the first-draft numbers.
-  - Next: Kyle's or Block's answers to 4300 to 4305, then a food playtest.
+  - **Decided by Kyle (2026-12-24, question 4300 (a)): a fire warms the food stored in its room.** Built in the same pull request: food in storage in a closed room with a fire or embers keeps at the room's added warmth, so a cold store apart from the hut is worth building.
+  - **Decided by Kyle (2026-12-24, question 4301 (a)): stores are damp or dry.** Built in the same pull request (`DampStores`): cellars, caves, deep-sunk store rooms and grass-lined pits are damp, and open storage is damp in the rain; lidded jars, sealed bark boxes, the raised cache and bark-lined pits keep dry; damp moulds dried and smoked food, grain, flour, nuts and bread faster, and keeps roots, cheese and raw meat a little better.
+  - **Decided by Kyle (2026-12-24, question 4302 (b)): no mice or rats for now.**
+  - Open, with recommendations (questions 4303 to 4305): snow and ice stores, a raised granary, and the first-draft numbers.
+  - Next: Block's review, then a food playtest.
 - **Later:** cellars come with M5 building (see "M5: Building"), built as rooms that meet a cellar's criteria; smokehouses are built the same way (decided by Block, 2026-12-16).
   Cleanliness is designed (see "Food cleanliness") but not yet placed.
 

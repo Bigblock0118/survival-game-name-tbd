@@ -505,8 +505,9 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 	for i in slices:
 		var t := now_h - hours + (i + 0.5) * dt
 		var m := Spoilage.temp_mult(keep_air_c(place, t)) * mult
+		var wet := bool(place["damp"]) or DampStores.rained_on(bool(place["open_sky"]), place["where"], t)
 		for st in stacks:
-			if Spoilage.advance(st, dt, m):
+			if Spoilage.advance(st, dt, m * DampStores.mult(str(st["item"]), wet)):   # damp moulds dried food (question 4301)
 				changed = true
 	if Pickling.soak(e, hours):
 		changed = true
@@ -521,9 +522,13 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 ## into the ground, pulls toward the deep ground like a shallow cellar.
 static func keep_place(a: GameAuthority, e: Dictionary) -> Dictionary:
 	var room := StoreRooms.at(a, e["pos"])   # a cellar's share, or a store room's
-	var cellar := maxf(float(room["earth"]), Caves.air_pull(a.world, e["pos"]))   # deep in a cave too (question 664)
+	var cave := Caves.air_pull(a.world, e["pos"])
+	var cellar := maxf(float(room["earth"]), cave)   # deep in a cave too (question 664)
+	# Damp or dry (Kyle, question 4301): rain only reaches what stands open to the sky.
+	var open_sky := not DampStores.keeps_dry(e) and not is_pit(e) and Weather.exposed(a.world, e["pos"])
 	return {"cool": float(pit_cfg().get("pit_cool_c", 0.0)) if is_pit(e) else 0.0, "cellar": cellar,
-		"even": float(room["even"]),
+		"even": float(room["even"]), "heat_c": float(room.get("heat_c", 0.0)),   # a fire in the room (question 4300)
+		"damp": DampStores.damp_place(e, room, cave), "open_sky": open_sky, "where": Weather.place(a.world, e["pos"]),
 		"lat": Climate.latitude_at(a.world, e["pos"]), "up_c": Climate.cool_at(a.world, e["pos"])}   # the air and ground where it stands
 
 
@@ -535,7 +540,16 @@ static func keep_air_c(place: Dictionary, t: float) -> float:
 	# A cellar holds food near the deep ground's temperature (Cellars); a store
 	# room evens out the day and, sunk in, leans toward the ground (StoreRooms).
 	air = StoreRooms.keep_c(air, t, float(place["cellar"]), float(place.get("even", 0.0)), lat, up)
-	return air - float(place["cool"])
+	return air - float(place["cool"]) + float(place.get("heat_c", 0.0))
+
+
+## The damp line for the target box (DampStores, question 4301), or "" when
+## the store is dry or holds no food.
+static func damp_line(a: GameAuthority, e: Dictionary) -> String:
+	if a == null or a.clock == null or Raiders.food_portions(e) == 0:
+		return ""
+	var place := keep_place(a, e)
+	return DampStores.line(bool(place["damp"]), DampStores.rained_on(bool(place["open_sky"]), place["where"], a.clock.hours))
 
 
 ## Player-facing lines for the HUD.
