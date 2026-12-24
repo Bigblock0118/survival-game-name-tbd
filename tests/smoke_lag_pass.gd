@@ -247,7 +247,7 @@ static func _small(t) -> void:
 	var lat := 51.4
 	var next := float(roundi(lat) + 1)
 	Snow.reset()
-	var plain := [Snow.value(hours, next, "snow"), Snow.value(hours, next, "water"), Snow.value(hours, next, "ice")]
+	var plain := [Snow.value(hours, next, "snow"), Snow.value(hours, next, "water"), Snow.value(hours, next, "ice"), Snow.value(hours, next, "deep_ice")]
 	Snow.reset()
 	var calls := 0
 	var bands: Dictionary = {}
@@ -257,7 +257,7 @@ static func _small(t) -> void:
 		bands = Snow._state()["b"]
 		if bands.has(roundi(lat) + 1) and Snow.hours_run(bands[roundi(lat) + 1]) >= floori(hours) - Snow.anchor_hour(hours) + 2:
 			break
-	var warmed := [Snow.value(hours, next, "snow"), Snow.value(hours, next, "water"), Snow.value(hours, next, "ice")]
+	var warmed := [Snow.value(hours, next, "snow"), Snow.value(hours, next, "water"), Snow.value(hours, next, "ice"), Snow.value(hours, next, "deep_ice")]
 	t.check(calls > 3 and calls < 2000 and bands.has(roundi(lat) - 1) and str(plain) == str(warmed),
 		"snow worked out ahead for the next latitude, a day's hours a frame, matches (%d frames, %s)" % [calls, str(warmed)])
 	Snow.reset()

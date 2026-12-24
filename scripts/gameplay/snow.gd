@@ -90,7 +90,12 @@ static func _fresh(start: int, water_c: float) -> Dictionary:
 	wa.fill(water_c)
 	# The sea's ice and water (question 2455) are one value an hour: the sea
 	# lies at sea level, with no cooling for height.
+	# "ice" and "water" are shallow water (a pond, a lake's edge), "deep_ice"
+	# and "deep" deep water (a lake's middle); "spell" is the lowland air's
+	# mean over the last day or so, one value an hour (Kyle, 2026-12-23: ice
+	# mostly in winter).
 	return {"start": start, "snow": sn, "ice": sn.duplicate(), "water": wa,
+		"deep_ice": sn.duplicate(), "deep": wa.duplicate(), "spell": PackedFloat32Array([water_c]),
 		"sea_ice": PackedFloat32Array([0.0]), "sea": PackedFloat32Array([water_c])}
 
 
@@ -133,74 +138,99 @@ static func _run(s: Dictionary, start: int, from: int, to: int, lat: float) -> v
 	var cap := float(c["max_cm"])
 	var cool := float(c["water_cool_per_h"])
 	var where := Weather.place_lat(lat)   # the band's weather (local weather, question 203)
-	var fk := float(c["freeze_k"])
-	var thaw := float(c["thaw_cm_per_deg_h"])
+	var deep_cool := float(c["deep_cool_per_h"])
+	var spell_k := 1.0 / maxf(1.0, float(c["freeze_spell_h"]))
 	var sn: PackedFloat32Array = s["snow"]
 	var ic: PackedFloat32Array = s["ice"]
 	var wa: PackedFloat32Array = s["water"]
+	var di: PackedFloat32Array = s["deep_ice"]
+	var dw: PackedFloat32Array = s["deep"]
+	var sp: PackedFloat32Array = s["spell"]
 	# Sea water (Kyle, question 2455): salt water freezes at sea_freeze_c,
-	# not 0, so its ice starts later, grows slowly just under that and
-	# faster the colder the air gets.
+	# not 0, so its ice starts later.
 	var sfz := float(c.get("sea_freeze_c", -1.9))
 	var si: PackedFloat32Array = s["sea_ice"]
 	var sw: PackedFloat32Array = s["sea"]
 	sn.resize(to * LEVELS)
 	ic.resize(to * LEVELS)
 	wa.resize(to * LEVELS)
+	di.resize(to * LEVELS)
+	dw.resize(to * LEVELS)
 	si.resize(to)
 	sw.resize(to)
+	sp.resize(to)
 	var sea_ice := si[from - 1]
 	var sea := sw[from - 1]
+	var spell := sp[from - 1]
 	for i in range(from, to):
 		var t := float(start + i - 1) + 0.5
 		var w := Weather.at(t, where)
 		var air0 := Climate.air_c(t, lat)   # the lowland's, and the sea's
+		spell += (air0 - spell) * spell_k
+		var sun := Calendar.daylight(t, lat) * clampf(0.5 + 0.5 * Calendar.light_phase(t), 0.0, 1.0)
 		var p := float(w["precip"])
 		for k in LEVELS:
 			var air := air0 - LEVEL_C * k
-			var snow := sn[(i - 1) * LEVELS + k]
-			var ice := ic[(i - 1) * LEVELS + k]
-			var water := wa[(i - 1) * LEVELS + k]
+			var at := i * LEVELS + k
+			var was := at - LEVELS
+			var snow := sn[was]
 			if p > 0.0 and air < snow_below:
 				snow += fall * p
 			elif p > 0.0 and snow > 0.0:
 				snow -= rain_melt * p
 			if air > 0.0:
 				snow -= melt * air
-			snow = clampf(snow, 0.0, cap)
-			# Still water: it cools to 0 before ice forms, and ice insulates.
-			if ice <= 0.0:
-				water = maxf(0.0, water + (air - water) * cool)
-				if water < 0.5 and air < 0.0:
-					ice = fk * -air
-			elif air < 0.0:
-				ice += fk * -air / maxf(ice, 1.0)
-			else:
-				ice -= thaw * air
-				if ice <= 0.0:
-					ice = 0.0
-					water = 0.0
-			sn[i * LEVELS + k] = snow
-			ic[i * LEVELS + k] = ice
-			wa[i * LEVELS + k] = water
-		if sea_ice <= 0.0:
-			sea = maxf(sfz, sea + (air0 - sea) * cool)
-			if sea < sfz + 0.5 and air0 < sfz:
-				sea_ice = fk * (sfz - air0)
-		elif air0 < sfz:
-			sea_ice += fk * (sfz - air0) / maxf(sea_ice, 1.0)
-		else:
-			sea_ice -= thaw * (air0 - sfz)
-			if sea_ice <= 0.0:
-				sea_ice = 0.0
-				sea = sfz
+			sn[at] = clampf(snow, 0.0, cap)
+			# Still water, shallow and deep: it cools to 0 before ice forms,
+			# and ice insulates (`_water_hour`); the spell is as much colder
+			# up high as the air.
+			var b := _water_hour(c, wa[was], ic[was], air, spell - LEVEL_C * k, sun, cool, p)
+			wa[at] = b.x
+			ic[at] = b.y
+			b = _water_hour(c, dw[was], di[was], air, spell - LEVEL_C * k, sun, deep_cool, p)
+			dw[at] = b.x
+			di[at] = b.y
+		# Sea water: the same rule as fresh water (a cold spell, the sun),
+		# counted from salt water's freezing point instead of 0.
+		var bs := _water_hour(c, sea - sfz, sea_ice, air0 - sfz, spell - sfz, sun, cool, p)
+		sea = bs.x + sfz
+		sea_ice = bs.y
 		si[i] = sea_ice
 		sw[i] = sea
+		sp[i] = spell
 	s["snow"] = sn
 	s["ice"] = ic
 	s["water"] = wa
+	s["deep_ice"] = di
+	s["deep"] = dw
+	s["spell"] = sp
 	s["sea_ice"] = si
 	s["sea"] = sw
+
+
+## One hour of a body of still water: Vector2(its temperature, its ice in
+## cm). It cools toward the air by `cool` of the gap (never below 0); ice
+## starts only once it is at 0 and the air has stayed below freezing for a
+## spell (`spell`, the air's mean over about freeze_spell_h), not on one
+## frosty night (Kyle, 2026-12-23: ice mostly in winter). Ice grows by
+## Stefan's law, melts by the degrees above freezing, by the sun (`sun`,
+## 0-1, weak in winter and strong from spring) and by rain on it.
+static func _water_hour(c: Dictionary, water: float, ice: float, air: float, spell: float,
+		sun: float, cool: float, rain: float) -> Vector2:
+	var fk := float(c["freeze_k"])
+	if ice <= 0.0:
+		water = maxf(0.0, water + (air - water) * cool)
+		if water < 0.5 and air < 0.0 and spell < float(c["freeze_spell_c"]):
+			ice = fk * -air
+		return Vector2(water, ice)
+	if air < 0.0:
+		ice += fk * -air / maxf(ice, 1.0)
+	else:
+		ice -= float(c["thaw_cm_per_deg_h"]) * air + float(c["ice_rain_melt_cm_per_h"]) * rain
+	ice -= float(c["sun_melt_cm_per_h"]) * sun
+	if ice <= 0.0:
+		return Vector2(0.0, 0.0)
+	return Vector2(water, ice)
 
 
 ## A series value at a game time, between its hours; `cool`: degrees colder
@@ -211,7 +241,7 @@ static func value(hours: float, lat: float, key: String, cool := 0.0) -> float:
 	var lat_b := roundi(lat)
 	var s := series(hours, lat_b)
 	var arr: PackedFloat32Array = s[key]
-	var sea := key == "sea_ice" or key == "sea"   # one value an hour, at sea level
+	var sea := key == "sea_ice" or key == "sea" or key == "spell"   # one value an hour, at sea level
 	var n := arr.size() if sea else int(arr.size() / float(LEVELS))
 	var x := hours - float(int(s["start"]))
 	var i := clampi(floori(x), 0, n - 1)
