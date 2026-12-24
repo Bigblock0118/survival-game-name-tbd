@@ -50,11 +50,14 @@ jobs:
         run: |
           code=true
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            page=1; : > files.txt
+            page=1; : > files.txt; : > added.txt
             while :; do
-              got=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100&page=$page" --jq '.[].filename')
+              got=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100&page=$page" --jq '.[] | "\(.status)\t\(.filename)"')
               [ -z "$got" ] && break
-              echo "$got" >> files.txt; page=$((page + 1))
+              echo "$got" | cut -f2- >> files.txt
+              # The files this pull request adds, for the question number check.
+              echo "$got" | grep '^added' | cut -f2- >> added.txt || true
+              page=$((page + 1))
             done
             echo "$(wc -l < files.txt) files changed"
             # Docs only: every file is under docs/ or a .md file at the top level.
@@ -80,11 +83,14 @@ jobs:
       - name: No JSON key used twice (every change; question 2200)
         run: python3 .github/scripts/data_keys.py
 
-      - name: Question numbers (docs-only changes and drafts; the smoke test checks the rest)
-        if: steps.files.outputs.code == 'false' || steps.files.outputs.draft == 'true'
+      # None used twice (the smoke test checks that too, but not for a docs-only
+      # change or a draft), and a new question file numbered from this pull
+      # request's own number (pull request 812: 81201 to 81299; Block, 2026-12-24).
+      - name: Question numbers (every pull request)
+        if: github.event_name == 'pull_request'
         run: |
           git fetch -q --depth=1 origin ${{ github.event.pull_request.base.sha }}
-          python3 .github/scripts/question_numbers.py FETCH_HEAD
+          python3 .github/scripts/question_numbers.py FETCH_HEAD ${{ github.event.pull_request.number }} added.txt
 
   shard:
     name: smoke shard ${{ matrix.shard }}
