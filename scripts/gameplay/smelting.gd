@@ -338,6 +338,8 @@ static func target_c(a: GameAuthority, e: Dictionary) -> float:
 			t = float(c["embers_c"])
 	if blasting(a, e) and t > float(c["ambient_c"]):
 		t += float(c["blast_c"]) * Furnace.blast_mult(e)
+		if PotBellows.hot(a, e):
+			t += PotBellows.hot_c()   # pot bellows blow hotter than a hand bellows (Block, question 3972)
 	return t
 
 
