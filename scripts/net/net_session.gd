@@ -404,7 +404,7 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 		player_name_clean = "Player"
 	for pid in _peer_pid.values():
 		if str(authority.players[pid].get("name", "")) == player_name_clean:
-			_h_refused.rpc_id(peer, "Someone called %s is already playing." % player_name_clean)
+			_h_refused.rpc_id(peer, "Someone called %s is already playing. Type another name in Your name and join again." % player_name_clean)
 			return
 	if player_name_clean == str(authority.players[1].get("name", "")):
 		player_name_clean += " 2"
@@ -597,6 +597,7 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 		_drop(str(r["error"]))
 		return
 	(authority as ReplicaAuthority).local_pos = authority.players[pid]["pos"]
+	(authority as ReplicaAuthority).land_ahead = true   # the host's world is in: make the land ahead in the background from here on
 	_joined = true   # the link keeps JOIN_WAIT_MS until this game has run a while (`_settle`)
 	print("[co-op] Joined as player %d (%d bytes of world)." % [pid, data.size()])
 	joined.emit(pid)

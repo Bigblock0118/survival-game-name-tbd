@@ -40,6 +40,16 @@ Block asked for these fixes the same day ("anything we can do to prioritize usag
 
 Not done: a merge queue, which GitHub offers only to repositories owned by an organization, not to a personal account's.
 
+## Done: CI survives GitHub's API limit (decided by Block, 2026-12-24)
+
+On 2026-12-24 from about 16:59 UTC the repository's Actions token ran out of its hourly GitHub API allowance, and every pull request's Smoke test failed at the `changes` job's draft check (`API rate limit exceeded for installation`), so the shards and the walk were skipped and `smoke` went red with nothing wrong in the code.
+Block chose to fix it in CI ("Yes, fix it" on a card).
+
+- **The `changes` job keeps going when the API refuses.** The draft state falls back to the one the run started with (`github.event.pull_request.draft`), and the list of changed files, the added files and the save version's diff come from git (the merge commit against its first parent, which the job now checks out two commits deep).
+- **The overlap report reads pull requests from git.** `pr-overlap.yml` runs `pr_overlap.py --git`: one trees-only fetch of every open pull request's head and the branches they merge into, then git for each one's files, commits and how far it is behind, so a run makes about four API calls instead of one or more per open pull request (about 85 a push with 80 open).
+  Its report is the same as before, except that "merged since the branch last took main in" now counts every merge, not only those in the first 250 commits the compare API lists.
+  Anything git can't answer falls back to the API, and the script still never fails a run.
+
 ## Done: a self-hosted runner on Block's PC (pull request 734)
 
 A GitHub Actions runner on Block's PC (Henrys_Rig: 20 threads, 32 GB) runs jobs beside GitHub's 20.
