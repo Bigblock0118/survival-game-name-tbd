@@ -159,7 +159,7 @@ func _init(e: EntityManager) -> void:
 	# without a texture keeps its flat instance colour (see the shader).
 	_material = ShaderMaterial.new()
 	_material.shader = load(ENTITY_SHADER)
-	_material.set_shader_parameter("textures", BlockTextures.texture_array())
+	_material.set_shader_parameter("textures", BlockTextures.entity_texture_array())
 	_scatter_material = _material.duplicate()
 	_scatter_material.set_shader_parameter("fade_jitter", EDGE_JITTER_M)
 	_scatter_fade_material = _material.duplicate()

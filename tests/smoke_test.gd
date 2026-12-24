@@ -724,6 +724,22 @@ func _test_textures() -> void:
 	var arr := BlockTextures.texture_array()
 	check(arr.get_layers() == n and arr.get_width() == BlockTextures.tile_size() and arr.get_height() == BlockTextures.tile_size(),
 		"texture array has %d layers of %dx%d" % [arr.get_layers(), arr.get_width(), arr.get_height()])
+	var earr := BlockTextures.entity_texture_array()
+	check(earr.get_layers() == BlockTextures.entity_layer_count() and BlockTextures.entity_layer_name(0) == "(white)"
+		and earr.get_width() == BlockTextures.tile_size(),
+		"the entity texture array has %d layers, layer 0 plain white" % earr.get_layers())
+	# Direct3D 12 crashes on a texture of more than 4096 layers x mip levels
+	# (600 layers in one array crashed every Windows run, 2026-12-24); CI runs
+	# Vulkan on Linux and would never see it.
+	var subres := BlockTextures.subresource_counts()
+	check(subres.size() == 2 and arr.has_mipmaps() and subres[0] > arr.get_layers() and subres[1] > earr.get_layers()
+		and subres[0] <= BlockTextures.MAX_SUBRESOURCES and subres[1] <= BlockTextures.MAX_SUBRESOURCES,
+		"both texture arrays' layers x mip levels (%s) stay within Direct3D 12's %d" % [str(subres), BlockTextures.MAX_SUBRESOURCES])
+	var diag := BlockTextures.entity_layer("pathdiag.trail_earth")
+	var bark := BlockTextures.entity_layer("bark.oak")
+	check(diag > 0 and diag < n and BlockTextures.layer_name(diag) == "trail_earth_1_diag"
+		and bark > 0 and BlockTextures.entity_layer_name(bark) == "bark_oak",
+		"the diagonal path drawings are in the block array the ground shader reads, bark in the entity array")
 	check(BlockTextures.is_textured(VoxelDefs.GRASS, 0) and BlockTextures.is_textured(VoxelDefs.GRASS, 1)
 		and BlockTextures.is_textured(VoxelDefs.DIRT, 1) and BlockTextures.is_textured(VoxelDefs.GRANITE, 0),
 		"grass, dirt and granite are textured")
