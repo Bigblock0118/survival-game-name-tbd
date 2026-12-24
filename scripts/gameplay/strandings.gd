@@ -69,10 +69,10 @@ static func stormy_day(a: GameAuthority, pos: Vector3, from_h: float) -> bool:
 
 ## Put a stranded whale on a beach near player pid. Returns its entity id, or
 ## -1 when no beach was found near them.
-static func strand_near(a: GameAuthority, pid: int, salt := 0) -> int:
+static func strand_near(a: GameAuthority, pid: int, salt := 0, near: Array = []) -> int:
 	var c := cfg()
 	var pp: Vector3 = a.players[pid]["pos"]
-	var p = beach_spot(a, pp, salt)
+	var p = beach_spot(a, pp, salt, near)
 	if p == null:
 		return -1
 	var spot: Vector3 = p
@@ -94,11 +94,26 @@ static func strand_near(a: GameAuthority, pid: int, salt := 0) -> int:
 	return id
 
 
+## Debug (F6, asked for by Kyle, 2026-12-24): wash a whale up on the
+## nearest beach now, a few tries closer in first, then farther out.
+## Returns the carcass id, or -1 with a message when no beach is near.
+static func debug_strand(a: GameAuthority, pid: int) -> int:
+	var base := int(a.clock.hours * 60.0)
+	for r in [[8.0, 40.0], [8.0, 90.0], [8.0, 150.0]]:
+		for k in 4:
+			var id := strand_near(a, pid, base * 16 + k, r)
+			if id >= 0:
+				return id
+	a.feedback.emit(pid, "No beach within %s. Go to the nearest sea shore first (F6, Player)." % Units.length(150.0, 0))
+	return -1
+
+
 ## A beach spot near_m from `from`: dry land a few metres up from the sea's
-## edge, in land already made, or null after `tries` tries.
-static func beach_spot(a: GameAuthority, from: Vector3, salt := 0) -> Variant:
+## edge, in land already made, or null after `tries` tries. `near` overrides
+## the distance range (the F6 button looks closer in).
+static func beach_spot(a: GameAuthority, from: Vector3, salt := 0, near: Array = []) -> Variant:
 	var c := cfg()
-	var nm: Array = c.get("near_m", [40.0, 150.0])
+	var nm: Array = near if near.size() == 2 else c.get("near_m", [40.0, 150.0])
 	var w := a.world
 	for t in int(c.get("tries", 32)):
 		var ang := WorldGenerator.hash3(salt, t, 0, SALT + 1) * TAU

@@ -56,6 +56,7 @@ static func _data(t) -> void:
 	var summer := Animals.night_on_day(a, "basking_shark", month_h * 4.5)
 	var winter := Animals.night_on_day(a, "basking_shark", month_h * 10.5)
 	t.check(summer and not winter, "basking sharks come in summer, not in winter")
+	t.check(Animals.night_on_day(a, "salmon", month_h * 10.5), "months kept by water (river fish) are left to FishWaters")
 	t.check(SeaSurfacing.in_months([10, 1], 0) and SeaSurfacing.in_months([10, 1], 11) and not SeaSurfacing.in_months([10, 1], 5),
 		"a month range can wrap past the year's end")
 	# Butchery gives what a whale is good for.
@@ -141,6 +142,17 @@ static func _strandings(t, a: GameAuthority, shore: Vector2, toward: Vector2) ->
 			"its description says what it is and what comes next")
 		t.check(Butchery.steps(e).size() >= 5, "a whale takes many butchery steps")
 		a.entities.remove(id)
+	# The F6 button washes one up close by, through the authority.
+	var n_before := a.entities.typed_shared("carcass").size()
+	a.debug_strand_whale(pid)
+	var made: Array = a.entities.typed_shared("carcass").duplicate()
+	t.check(made.size() == n_before + 1, "the F6 button washes a whale up on the nearest beach")
+	for ce: Dictionary in made:
+		if ce.get("stranded", false):
+			t.check(Vector2(ce["pos"].x, ce["pos"].z).distance_to(Vector2(pl["pos"].x, pl["pos"].z)) <= 151.0,
+				"the F6 whale lies within reach of the player")
+			a.entities.remove(int(ce["id"]))
+	t.check(ReplicaAuthority.args_ok("debug_strand_whale", []), "a co-op client's F6 button reaches the host")
 	var sc := Strandings.cfg()
 	t.check(float(sc["after_storm_chance"]) > float(sc["chance_per_day"]) * 4.0,
 		"whales wash up most often after a storm")

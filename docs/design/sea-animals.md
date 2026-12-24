@@ -31,6 +31,7 @@ When a branch changes this system, it updates this file in the same pull request
 
 - `Strandings` (`scripts/gameplay/strandings.gd`, host only, from `GameAuthority.tick`): once each game day, for each player within `sea_within_m` of the sea, a roll of `chance_per_day` (2%), or `after_storm_chance` (30%) when the day before had a thunderstorm (`Weather.storminess`) or a gale (`Wind` mean of `gale_ms` or more) at any two-hourly sample (asked for by Kyle, 2026-12-24: whales wash up after storms).
 - It puts a minke whale carcass on a beach 40 to 150 m from the player, 1 to 7 m up from the sea's edge on dry land no more than 3 m above the sea, in land already made, lying along the shore, already going off a little (`spoil_start`), marked `stranded`.
+- The F6 menu's Player page has "Wash a whale up on the nearest beach" (asked for by Kyle, 2026-12-24, for testing): `GameAuthority.debug_strand_whale` calls `Strandings.debug_strand`, which looks 8 to 40 m out first, then out to 90 and 150 m, and says so when no beach is that near; a co-op client's button is forwarded to the host (`ReplicaAuthority.FORWARDED`).
 - Players within `news_m` hear "Gulls are crowding and crying over the shore to the ...: something big has washed up."
 - The day last rolled isn't saved: a loaded game rolls again from the next day on, so a reload never brings a second whale the same day.
 

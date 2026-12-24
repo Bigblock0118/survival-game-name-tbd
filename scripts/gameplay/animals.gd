@@ -94,8 +94,11 @@ static func night_on_day(_a: GameAuthority, species: String, h: float) -> bool:
 	var s := spec(species)
 	if s.has("sleeps_in") and Calendar.season(h) in (s["sleeps_in"] as Array):
 		return false
-	if s.has("months") and not SeaSurfacing.in_months(s["months"], Calendar.month(h)):
-		return false   # only some months of the year (the basking shark in summer)
+	# Only some months of the year (the basking shark in summer). Months
+	# kept by water ({"fresh": [..], "sea": [..]}, river fish) are FishWaters'.
+	var ms = s.get("months")
+	if ms is Array and not SeaSurfacing.in_months(ms, Calendar.month(h)):
+		return false
 	if not s.has("day_chance"):
 		return true
 	var day := int(floor(h / 24.0))
