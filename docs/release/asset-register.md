@@ -84,12 +84,13 @@ That is the route for the generated textures, icons and voxel models in section 
 
 Some files in this section do not look like redrawn art, and the repository says nothing that settles them:
 the four birch and oak tree models and their JPEG textures (70,000 to 113,000 triangles each, exported from Blender), the 32 tool models, the mussel shell model, the motion clips and the UI pack's panels, which `import_ui_art.py` copies from the pack and rescales.
-Block or Kyle should say whether those were made by hand, by 3D software, or with an AI tool, since "drawn by Claude from a reference" does not describe them.
+Block says these all came from Kyle and that he believes they are all ChatGPT output, but that needs Kyle's confirmation (Block, 2026-12-24).
+Until Kyle confirms, count them as probably AI-generated (ChatGPT) and treat the maker and terms as unconfirmed.
 Meshy's terms were never checked, and need checking only if any Meshy output ships as it came.
 Kyle's own ChatGPT art (section 4) is described by his pull requests as the art itself, so Block's answer may not cover it.
 
 Questions for Block (and Kyle) to answer, one line each, so the register can say it:
-1. For the files listed above that do not look redrawn (tree models, tool models, motion clips, UI panels): who or what made them, and did any AI tool's output ship as it came?
+1. **Kyle:** for the files listed above that do not look redrawn (tree models, tool models, motion clips, UI panels): were they all made with ChatGPT, did any output ship as it came, and was anything made or finished by hand?
 2. If any output of Meshy, Grok or ChatGPT ships as it came: which plan or account made it, and do its terms allow commercial use?
 3. If anything was bought or downloaded, what is its licence and where is the receipt?
 
