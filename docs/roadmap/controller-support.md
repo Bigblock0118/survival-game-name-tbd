@@ -1,0 +1,35 @@
+# Controller support
+
+Asked for by Block, 2026-12-24: "Could we implement controller support, I know it would be feasible with steam input."
+
+## Where it starts
+
+Before this work the game read only the keyboard and mouse.
+`project.godot` has no input actions: about 130 places across 16 scripts read keys and mouse buttons directly (`Input.is_key_pressed(KEY_E)`, `event.keycode == KEY_TAB`, `MOUSE_BUTTON_LEFT`).
+Holding a key matters in many places (hold E to pick up, pump bellows or make camp; hold the left button to work; hold R to mark a map; hold B for the emote wheel), and Shift and Ctrl change what a key does.
+
+## Plan, in stages
+
+Each stage is its own pull request, so a pad can be tried after each one.
+
+1. **The pad drives the keys and mouse the game already reads** (first draft on branch `claude/project-thread-wk7ovd`).
+   `PadInput` (`scripts/core/pad_input.gd`) turns a gamepad into the same key and mouse button presses, held as long as the pad button is held, so every hold, Shift and Ctrl rule above works with a pad without touching the 16 scripts.
+   The left stick walks with analog speed and the right stick looks; in menus (cursor shown) the left stick moves the cursor, A clicks, the D-pad moves like the arrow keys and B backs out like Esc.
+   The layout, dead zones, look speed and cursor speed are in `data/controls.json`.
+   This is also how Steam Input will reach the game at first: Steam shows any controller to the game as an Xbox-style pad, so the same layout works through Steam with no Steam code.
+2. **Button prompts.**
+   Hints, the target box's right-click line and the field guide say "X" or "RT" instead of "E" or "left click" while the pad was the last thing used, switching back on the keyboard.
+3. **Hotbar and inventory by pad.**
+   A radial or list picker for the hotbar, and moving stacks in the inventory with the D-pad as well as the cursor.
+4. **Options: rebinding and pad settings.**
+   Look speed, invert Y for the pad, dead zones, hold or toggle for sprint and sneak, and rebinding the pad layout from Options.
+   Keyboard rebinding needs the game's key reads moved to named input actions first, a larger change across the 16 scripts done one system at a time.
+5. **Steam Input.**
+   A Steam Input action manifest (named game actions Steam can show and rebind in its own overlay) needs the Steamworks API, which means a plugin such as GodotSteam.
+   That is a proposal for Block or Kyle when the game is on Steam (plugins are allowed when necessary, Block, 2026-12-24), not part of these stages.
+
+Aim assist stays off.
+
+## Open questions
+
+The default layout, the button prompt style and hold or toggle for sprint and sneak are open: see the questions file for this pull request in `docs/questions/`.
