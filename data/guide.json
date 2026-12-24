@@ -433,7 +433,19 @@
 						"[b]2a. Rawhide.[/b] Hang the scraped pelt on a {item:drying_rack}: it dries hard into rawhide, cut into strips or made into a {recipe:rawhide_bag|boiling bag} and pit liners.",
 						"[b]2b. Fur.[/b] Work {item:brains} from the same kind of animal into the scraped pelt (brain-tanning), then hang it on a rack right beside a fire to smoke: it becomes soft tanned fur. [b]Leather[/b]: dehair a deer, boar or wolf hide first, then brain-tan and smoke it.",
 						"Green grass on a burning fire makes a {entry:smoking|smudge} that smokes hides faster.",
+						"[b]2c. Oak bark.[/b] With no brains to hand, tan a dehaired hide or a scraped pelt in oak-bark tan liquor in a lidded {item:soaking_jar}: slower, but it needs no smoking and comes out a little better (see {entry:soaking_jars|soaking jars}).",
 						"Fur and leather become {entry:clothing|clothing}, pouches and belts."
+					]
+				},
+				{
+					"id": "soaking_jars",
+					"title": "Soaking jars and oak-bark tanning",
+					"text": [
+						"A {item:soaking_jar} is a big wide-mouthed clay jar for soaking hides. Coil it from clay like a storage jar but larger ({recipe:unfired_soaking_jar|coiled soaking jar}), let it dry and fire it. Set it down on flat ground and fill it with water from a container. It holds far more than a tub, and full it is too heavy to lift: draw the water out first.",
+						"[b]Tan liquor.[/b] Peel {item:oak_bark} from an oak tree or a felled oak log with a sharp flake or knife, the way you peel birch bark. It comes away easily in spring and early summer, while the sap rises; the rest of the year it takes twice the work. Right-click the bark onto the jar of water: a full jar takes ten pieces. The bark steeps for about two days and the water turns brown and bitter.",
+						"[b]Tanning.[/b] Right-click a dehaired hide or a scraped pelt into the tan liquor, then put a clay {item:pot_lid} on the jar. Under the lid the hide tans in about four days: lift the lid (E), then press E again to take the hide out as leather or tanned fur. It needs no brains and no smoking, and the grain comes out a little better than brain-tanning. Taken out early, a hide keeps the time it has soaked and can go back in.",
+						"Each hide takes some of the liquor with it, and a full jar holds eight hides at once. While the lid is on, nothing goes in or out.",
+						"[b]Lime.[/b] The jar also takes lime putty stirred into its water, for {entry:kiln|limewater} that loosens a hide's hair, as a tub does. Brine for salting meat goes in a {item:storage_jar} instead (see {entry:salt|salting})."
 					]
 				},
 				{
@@ -1651,6 +1663,7 @@
 	],
 	"sources": {
 		"mud_brick": "Leave a {item:wet_mud_brick} out in the open to dry: see {entry:walls|walls and doors}.",
+		"oak_bark": "Peeled from an oak tree or a felled oak log with a sharp flake or knife: see {entry:soaking_jars|soaking jars}.",
 		"salt": "Scraped in small amounts from a salt spring’s crust with a flake or knife, or boiled down from brine in a fired clay pot on a fire: see {entry:salt|salt springs and salting}.",
 		"cast_axe_head": "Poured into a {item:axe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_chisel": "Poured into a {item:chisel_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
@@ -1681,6 +1694,7 @@
 		"bone_meal": "Crush a {item:bone} on a {item:crushing_stone} with a maul or hammerstone. Right-click it onto a tilled plot: it feeds the soil slowly for a long time, mostly root strength, for wild leek.",
 		"shell_grit": "Crush a {item:mussel_shell} on a {item:crushing_stone}: one shell gives two. Kneaded into clay as filler, like a whole shell.",
 		"clay_bowl": "Pit-fire an {item:unfired_bowl}: see {entry:pottery|pottery}.",
+		"soaking_jar": "Pit-fire or kiln-fire an {item:unfired_soaking_jar}: see {entry:soaking_jars|soaking jars}.",
 		"storage_jar": "Pit-fire an {item:unfired_jar}: see {entry:pottery|pottery}.",
 		"clay_lamp": "Pit-fire an {item:unfired_lamp}: see {entry:pottery|pottery}.",
 		"clay_tube_hive": "Pit-fire an {item:unfired_tube_hive}: see {entry:pottery|pottery}.",
