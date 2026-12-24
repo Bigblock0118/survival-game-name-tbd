@@ -70,6 +70,23 @@
 					]
 				},
 				{
+					"id": "updates",
+					"title": "Updating your game",
+					"text": [
+						"Choose [b]Update[/b] on the {entry:worlds|start screen}. Check whether your saved worlds will still open before installing. Incompatible saves stay on disk. Everyone joining a co-op game needs the same version.",
+						"If you started a playtest copy through its launcher, choose [b]Download update[/b], then [b]Restart and install[/b]. A Windows build needs an update link from its publisher to do this.",
+						"[b]Pull update[/b] is for developers running a Git copy on main."
+					]
+				},
+				{
+					"id": "action_motions",
+					"title": "Hand movements and stances",
+					"text": [
+						"Watch your hands as you work. A strike swings the tool you hold. When you weave a crossing or add a coil of clay, your hands reach in to shape the work.",
+						"In co-op you can see a friend crouch over a workpiece, sit by a burning fire or climb a rope ladder hand over hand. Watch the tool as well as the stance to see what they are doing."
+					]
+				},
+				{
 					"id": "settings",
 					"title": "Options and sound",
 					"text": [
@@ -417,7 +434,7 @@
 					"id": "archery",
 					"title": "Bows, arrows and spear-throwers",
 					"text": [
-						"[b]The bow.[/b] Split a {recipe:bow_stave|bow stave} from yew or elm raw timber by driving a {item:wooden_wedge} down the grain, and carve it into an {recipe:unstrung_bow|unstrung bow}. A stave has knots, like flaws in stone: keep them out of the limbs. String it with a {recipe:bowstring_sinew|sinew} or {recipe:bowstring_cord|cord bowstring}.",
+						"[b]The bow.[/b] Split a {recipe:bow_stave|bow stave} from ash, yew or elm raw timber by driving a {item:wooden_wedge} down the grain, and carve it into an {recipe:unstrung_bow|unstrung bow}. A stave has knots, like flaws in stone: keep them out of the limbs. String it with a {recipe:bowstring_sinew|sinew} or {recipe:bowstring_cord|cord bowstring}.",
 						"[b]Arrows[/b] are scraped from {item:withies}, tipped with an {recipe:arrowhead|arrowhead} (chert or bone) and {item:feathers}. They stack like other small things. The bow is two-handed: keep the off-hand empty.",
 						"[b]The spear-thrower[/b] throws {recipe:dart|darts} further and harder than a hand throw.",
 						"[b]Shooting.[/b] With the bow or spear-thrower selected and its ammunition carried, right-click to shoot where you aim. Damage depends on the ammunition, the launcher and their quality. Missed arrows land and can be picked up. See {entry:hunting|hunting}."
@@ -1294,7 +1311,12 @@
 						"[b]The salmon run.[/b] The [b]Atlantic salmon[/b] lives out at sea most of the year. From late summer to late autumn it comes up the rivers into the fast water to spawn: big fish, a meal for several from one, but only in their season. Watch the running water then.",
 						"[b]Slow and still water.[/b] Pike and perch keep to the ponds, lakes and the river. The [b]roach[/b], a small silver fish with red fins and a red eye, swims there in schools of half a dozen or more, high in the water by day; a {item:fishing_net} takes them many at a time. The deep-bodied bronze [b]bream[/b] feeds head-down along the bottom in shoals, mostly from late afternoon through the night.",
 						"[b]On the bottom.[/b] The olive-green [b]tench[/b] lies in still, muddy ponds and lakes, coming out at dusk; through autumn and winter it lies up in the mud and isn't seen. The [b]burbot[/b], a freshwater cod with a barbel under its chin, keeps to the bottom of lakes and slow water and comes out at night. It doesn't mind the cold, so it's a fish for winter nights.",
-						"Spear them, or take them in a {item:fish_trap|basket trap}, a net or on a baited line (see {entry:traps|traps and fishing}): each trap catches only the fish that live and are about where it is set. Gut a catch with a sharp edge for {item:fish_raw}; salmon and burbot also give fat.",
+						"[b]Stony streams.[/b] Shoals of tiny [b]minnows[/b] dart about the shallows of clear streams by day, and quick silver [b]dace[/b] keep near the surface of the fast runs. Turn over the stones at night and you may find the [b]bullhead[/b], a small, big-headed, mottled fish that hides under them by day and comes out after dark. The broad-headed [b]chub[/b] is at home in streams, the river and some lakes, cruising near the surface and taking almost anything.",
+						"[b]Gravel rivers.[/b] The long, bronze [b]barbel[/b] lies on the gravel of the river's fast water in small groups, nosing along the bottom with its four barbels from dusk through the night.",
+						"[b]Weedy ponds.[/b] The golden [b]rudd[/b], with blood-red fins and an upturned mouth, swims in shoals at the top of still, weedy ponds and lakes by day.",
+						"[b]Cold lakes.[/b] The [b]Arctic char[/b], dark above and red-bellied, lives only in lakes that stay cold all summer: far to the north, or high in the hills. It keeps deep in loose groups.",
+						"[b]The sturgeon.[/b] The [b]Atlantic sturgeon[/b], a huge, plated fish longer than a man, lives at sea and comes up the big rivers in late spring to spawn, keeping to the deep water over the bottom. One is a feast, but they are few.",
+						"Spear them, or take them in a {item:fish_trap|basket trap}, a net or on a baited line (see {entry:traps|traps and fishing}): each trap catches only the fish that live and are about where it is set. Gut a catch with a sharp edge for {item:fish_raw}; salmon, burbot and sturgeon also give fat.",
 						"Fish one water too hard and it thins out, then grows back if you leave it be (see {entry:game_stocks|game and fish stocks})."
 					]
 				},
@@ -1446,7 +1468,7 @@
 					"id": "farming",
 					"title": "Fields and crops",
 					"text": [
-						"[b]A plot.[/b] Right-click grass or dirt with a {item:digging_stick_basic|digging stick} or a {item:wooden_hoe}, stroke after stroke, until it is tilled soil. Right-click seed or grain onto it to sow it; E on the grown stand harvests it. Pour water on a dry plot. Look at a plot to read its moisture, its three strengths and its weeds.",
+						"[b]A plot.[/b] Right-click grass or dirt with a {item:digging_stick_basic|digging stick} or a {item:wooden_hoe}, stroke after stroke, until it is tilled soil. A {item:copper_hoe} breaks it up harder, and one cast in bronze faster still, wearing slower. Right-click seed or grain onto it to sow it; E on the grown stand harvests it. Pour water on a dry plot. Look at a plot to read its moisture, its three strengths and its weeds.",
 						"[b]Three strengths.[/b] Soil holds three strengths, and every crop feeds mostly on one of them. [b]Leaf strength[/b] grows leaves and stalks: einkorn wheat, barley and nettles feed on it. [b]Root strength[/b] grows roots and bulbs: wild leek feeds on it. [b]Ash strength[/b], what wood ash gives back, grows tough stems and fibre: flax and dandelions feed on it. Each harvest takes most from its crop's strength and a little from the others, so the same crop sown again and again grows worse and worse.",
 						"[b]Rest and rotation.[/b] What a harvest takes comes back slowly by itself, fastest while nothing grows in the plot: a plot left fallow for a few weeks is nearly as good as new. Or follow a crop with one that feeds on another strength: flax after grain, then grain again. Feeds bring a strength back at once for a while: {item:wood_ash} is mostly ash strength, {item:manure} mostly leaf strength, {item:bone_meal} root strength, and {item:compost} a little of each (see {entry:composting|compost and manure}).",
 						"[b]Weeds.[/b] A sown plot grows weeds over the days, seeded from the wild grass round it: a plot in the middle of a meadow fills fastest, one among other plots and bare ground slowest. Weeds slow the crop. Press E on a weedy plot to pull some by hand, or right-click it with a hoe to clear them; a wooden hoe clears them in a stroke. Either way you keep the {item:weeds}: green waste for the {item:compost_bin}, or fodder for kept goats and sheep. Weeds left at the harvest are still there when you sow again.",
@@ -1941,7 +1963,7 @@
 		"elderberry_jam": "Lay {item:elderberry_mash} on a surface beside a fire and work it with honey, a honeycomb or birch syrup. The cooking makes the elderberries safe to eat; it keeps for months.",
 		"juice_press": "Hew two {item:hewn_beam|hewn beams} into a frame and cut a wooden screw with a copper edge, then add a plank basket and trough, stakes and cord for the crank (see {entry:juicing|berry juice}).",
 		"dandelion_greens": "Dandelions grow scattered in the open meadows further from the stream. E gathers 3 greens; a picked patch grows back in about two game days. A young patch gives 1 tender green.",
-		"fish_raw": "Brown trout swim in the river, streams and ponds; pike and perch keep to the ponds and the river, and eels come out at night; grayling, salmon in their run, roach, bream, tench and burbot each keep to their own water (see {entry:river_fish|river and lake fish}). Spear one in the water (a {item:wooden_spear}, left click), then gut the carcass with a sharp edge ({item:chert_flake}, {item:stone_knife}, {item:scraper} or {item:stone_hand_axe}, hold the left mouse button).",
+		"fish_raw": "Brown trout swim in the river, streams and ponds; pike and perch keep to the ponds and the river, and eels come out at night; grayling, salmon in their run, roach, bream, tench, burbot, Arctic char, chub, dace, minnows, bullheads, barbel, rudd and the sturgeon in its run each keep to their own water (see {entry:river_fish|river and lake fish}). Spear one in the water (a {item:wooden_spear}, left click), then gut the carcass with a sharp edge ({item:chert_flake}, {item:stone_knife}, {item:scraper} or {item:stone_hand_axe}, hold the left mouse button).",
 		"meat_raw": "Butcher a hunted animal: hold the left mouse button on the carcass with a sharp edge to skin, gut and joint it. Hares keep to open ground and run from you, so knock one over with a thrown {item:throwing_stick} (right click); grouse sit tight in the forest until you are close. Ducks, geese and beavers keep to the water's edge; deer run from far off, so try a pit trap; a wild boar turns on you when hurt or crowded, so keep your distance.",
 		"boughs": "Lopped from a standing tree or a felled log: press E on it with a sharp flake, a knife or an axe in hand. A tree has a few within reach and grows them back over a couple of weeks.",
 		"pole": "Cut from a hazel thicket in the forest (2 poles) or willow shoots on a stream bank (1): hold the left mouse button with an axe or a sharp flake. The stumps grow new shoots in a few weeks. A felled oak, birch, elm or yew stump sends up shoots too, a few seasons after felling, that are cut for 2 poles. Poles make spears.",
