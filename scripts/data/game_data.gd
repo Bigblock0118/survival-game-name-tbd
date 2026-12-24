@@ -1076,6 +1076,16 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	var an: Dictionary = db["animals"]
 	var items: Dictionary = db["items"]
 	var carc: Dictionary = an.get("carcass", {})
+	var sl: Dictionary = an.get("salt_licks", {})
+	for sp in sl.get("species", {}):
+		var ld: Dictionary = sl["species"][sp]
+		if not (an.get("species", {}) as Dictionary).has(sp):
+			errors.append("animals.json salt_licks: unknown species '%s'" % sp)
+		for k in ["draw_m", "stay_h"]:
+			if float(ld.get(k, 0.0)) <= 0.0:
+				errors.append("animals.json salt_licks %s: '%s' must be above 0" % [sp, k])
+		if float(ld.get("per_day", -1.0)) < 0.0:
+			errors.append("animals.json salt_licks %s: 'per_day' must be 0 or more" % sp)
 	for sp in an.get("species", {}):
 		var d: Dictionary = an["species"][sp]
 		var w := "animals.json %s" % sp
