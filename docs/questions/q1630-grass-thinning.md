@@ -27,5 +27,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       The F10 settings sweep can't answer it: it only pulls the grass in (70, 46, 24 m), and its 3 second settle is too short for far grass to be found.
       Open.
 
+**Answered by Block (2026-12-24, on a card): (a), keep a quarter all the way out.** As built; the far meadow keeps its look. Not built as a change.
+
 
 **Answered by Block (2026-12-24, on a card): (b), keep 128 m as it is.** The F10 run on Kyle's card is still owed and stays recorded here; the grass costs the main thread little so far (0.8 to 0.9 ms a frame).
