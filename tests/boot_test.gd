@@ -45,6 +45,7 @@ func _run() -> void:
 	# start-up asks for instead (Kyle, 2026-12-23: the mouse was captured
 	# under the creator and its buttons couldn't be clicked).
 	_expect(cc == null or main.mouse_for_play() == Input.MOUSE_MODE_VISIBLE, "the mouse is free while the character creator is open")
+	_expect(FireModels.prewarmed(), "the campfire's models and flame pictures are made behind the loading screen")
 	if cc != null:
 		var before_h: float = main.clock.hours
 		var before_v: Dictionary = main.authority.vitals(main.local_pid).duplicate(true)
