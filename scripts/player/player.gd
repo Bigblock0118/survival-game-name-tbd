@@ -451,9 +451,9 @@ func _cycle_pitch() -> void:
 		authority.feedback.emit(player_id, DryStone.mode_text(str(st["item"]), _fitted))
 		return
 	if st != null and Paint.is_paint(str(st["item"])):
-		_mark = Paint.next_mark(_mark)
+		_mark = Paint.next_mark(_mark, authority, player_id)
 		_last_hl_key = ""
-		authority.feedback.emit(player_id, "Paint: %s." % Paint.MARK_NAMES[_mark])
+		authority.feedback.emit(player_id, "Paint: %s." % Paint.mark_name(_mark))
 		return
 	if st == null or not Beams.is_run_item(st["item"]):
 		return
