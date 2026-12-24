@@ -202,7 +202,8 @@ static func watch(a: GameAuthority, b: Vector3i) -> void:
 
 
 ## Turn bare candidates back into grass (a worn trail's earth too, once it is
-## left unused): laid cut sod roots in after
+## left unused), or under the wildwood's trees into leaf litter each autumn
+## (`litter_ground`, `litter_falls`): laid cut sod roots in after
 ## "sod_root_hours"; open dirt next to a grass block turns with chance
 ## "creep_per_day". A farm plot stays on the list until it goes back to
 ## grass, after a season untended (Farming.go_wild). Candidates that aren't
@@ -225,6 +226,14 @@ static func creep_grass(a: GameAuthority, hours: float) -> int:
 			continue
 		if Trails.holds(a, k):
 			continue   # a trail in use: walkers keep it bare
+		if b != VoxelDefs.CUT_SOD and litter_ground(a, k):
+			# Under the wildwood's beeches and lindens bare ground takes litter,
+			# not grass, and only as the leaves fall (Block, question 3307 (a)).
+			if litter_falls(a, k, hours):
+				Trails.lay_generated(w, k.x, y, k.y, Trails.litter())
+				bare.erase(k)
+				turned += 1
+			continue
 		var turn := false
 		if b == VoxelDefs.CUT_SOD:
 			turn = a.clock.hours - float(bare[k]) >= float(c["sod_root_hours"])
@@ -242,6 +251,33 @@ static func creep_grass(a: GameAuthority, hours: float) -> int:
 			a.grass["version"] = int(a.grass["version"]) + 1
 			turned += 1
 	return turned
+
+
+## Whether bare column k is leaf litter ground (Block, question 3307 (a)):
+## the generator laid the wildwood's litter floor there, or a beech or linden
+## stands within "litter" radius_m (data/plants.json "spread").
+static func litter_ground(a: GameAuthority, k: Vector2i) -> bool:
+	if a.world.has_column_data() and a.world.soil_at(k.x, k.y).x == Trails.litter():
+		return true
+	var lc: Dictionary = cfg().get("litter", {})
+	var sp: Array = lc.get("species", [])
+	if sp.is_empty():
+		return false
+	var at := Vector3(k.x + 0.5, a.world.surface_block_y(k.x, k.y) + 1.0, k.y + 0.5)
+	for t in a.entities.near(at, float(lc.get("radius_m", 6.0)), "tree"):
+		if sp.has(str((t as Dictionary).get("species", ""))):
+			return true
+	return false
+
+
+## Whether litter covers bare litter ground k over the last `hours`: only in
+## its "seasons" (autumn, as the leaves fall), with "per_day" chance a game day.
+static func litter_falls(a: GameAuthority, k: Vector2i, hours: float) -> bool:
+	var lc: Dictionary = cfg().get("litter", {})
+	if not (lc.get("seasons", ["autumn"]) as Array).has(Calendar.season(a.clock.hours)):
+		return false
+	var chance := float(lc.get("per_day", 0.5)) * hours / 24.0
+	return WorldGenerator.hash3(k.x, SALT + 7 + floori(a.clock.hours), k.y, 8191) < chance
 
 
 static func _grass_beside(w: VoxelWorld, k: Vector2i, y: int) -> bool:
