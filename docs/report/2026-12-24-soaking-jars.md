@@ -1,6 +1,6 @@
 # 2026-12-24: the lidded soaking jar (Block, question 3534 (b))
 
-Built on branch `claude/project-thread-n1bosn` (pull request 672); design in `docs/design/soaking-jars.md`, open questions 3860 to 3869.
+Built on branch `claude/project-thread-n1bosn` (pull request 672); design in `docs/design/soaking-jars.md`, open questions 3900 to 3909.
 
 - A big lidded clay soaking jar (40 litres), coiled from 12 clay and fired, set down like a tub and closed with the clay pot lid; with the lid on nothing goes in or out.
 - Oak trees and logs peel oak bark; bark broken into the jar's water steeps into tan liquor over 2 game days.

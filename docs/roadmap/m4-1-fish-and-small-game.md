@@ -192,7 +192,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     Built on branch `claude/project-thread-3k891c`: an item of food on the ground is raided each game hour like an open basket (`Raiders.step_ground`, `ground_mult` 1), a raid on a store takes unguarded food lying within 12 m of it instead, and a walking-in fox or wolf heads for ground food before storage.
 - Husbandry (capturing and penning small animals) moved to M5, after M4.1's animal AI, beside its pens (placed by Block, 2026-12-16).
 - **Tanning with oak (decided by Block):** oak galls and oak bark tannin, beside brain tanning (see "More wild plants" under M4).
-  Oak bark tanning in the lidded soaking jar is a first draft on branch `claude/project-thread-n1bosn` (pull request 672, question 3534 (b)); oak galls wait on question 3864.
+  Oak bark tanning in the lidded soaking jar is a first draft on branch `claude/project-thread-n1bosn` (pull request 672, question 3534 (b)); oak galls wait on question 3904.
 - **Uses of grass (decided by Block):** grass stuffed into clothing and footwear for insulation; a grass broom or brush for cleaning hides; green grass on a fire as a smudge, to smoke hides and fish and keep insects off (see "Tall grass" under M4).
 - **Wild animals (decided by Block, 2026-12-16):** the species M4.1 adds, chosen for the oak, birch, pine and spruce setting with its streams, river and ponds.
   Each one supplies something an M4.1 tool or process already needs.

@@ -1,7 +1,7 @@
 # Soaking jars and oak-bark tanning
 
 The lidded soaking jar (Block, 2026-12-23, question 3534 (b): the first soaking vessel is a lidded clay jar, the kind pickling uses).
-First draft; its open questions are 3860 to 3869 (`docs/questions/q3860-soaking-jars.md`).
+First draft; its open questions are 3900 to 3909 (`docs/questions/q3900-soaking-jars.md`).
 Helper: `SoakingJars` (`scripts/gameplay/soaking_jars.gd`); numbers in `data/survival.json` "soaking_jars".
 
 ## The jar
