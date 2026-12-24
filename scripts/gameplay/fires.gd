@@ -729,25 +729,28 @@ static func _char_step(ck: Dictionary, dt: float) -> Array[String]:
 
 # --- heat ----------------------------------------------------------------------
 
-## Degrees C this fire adds to the air at `pos`.
+## Degrees C this fire adds to the air at `pos`. A hot clay oven's walls
+## count too (Block, question 2256): whichever is warmer, the flames'
+## warmth or the walls' while they cool, is what the air feels.
 static func warmth_at(e: Dictionary, pos: Vector3) -> float:
+	var oven_w := Oven.warmth_at(e, pos)
 	var c := cfg()
 	var sh: Dictionary = c["stage_heat"]
 	if not sh.has(e["stage"]):
-		return 0.0
+		return oven_w
 	var p: Vector3 = e["pos"]
 	var d := Vector2(pos.x - p.x, pos.z - p.z).length()
 	if absf(pos.y - p.y) > 3.0:
-		return 0.0
+		return oven_w
 	var full := float(c["full_radius_m"])
 	var r := float(c["radius_m"])
 	if d >= r:
-		return 0.0
+		return oven_w
 	var fall := 1.0 if d <= full else 1.0 - (d - full) / (r - full)
 	var hv := float(e["heat_v"]) if e["stage"] != "tinder" else float(c["ref_heat_value"])
 	var hm := clampf(hv / float(c["ref_heat_value"]), float(c["heat_min"]), float(c["heat_max"]))
 	var stage_k := float(c["bank"]["heat"]) if banked(e) else float(sh[e["stage"]])
-	return float(c["peak_c"]) * stage_k * hm * fall
+	return maxf(float(c["peak_c"]) * stage_k * hm * fall, oven_w)
 
 
 ## Light radius in metres: by stage, lower while the wood is nearly gone
@@ -923,9 +926,12 @@ static func describe(e: Dictionary, fan := 1.0) -> PackedStringArray:
 	out.append(line + ".")
 	if str(e["stage"]) in ["kindling", "fuel"] and float(e.get("burn_kg", 0.0)) > 0.0001:
 		out.append("Burning: %s of wood." % Units.mass(float(e["burn_kg"])))
+	var fh := FireHeat.describe(e)   # the fire's own heat, number and colour (question 3535)
+	if fh != "":
+		out.append(fh)
 	var w := warmth_at(e, e["pos"])
 	if w > 0.05:
-		out.append("Heat: %s beside it, none past %s." % [Units.temp_diff(w, 0), Units.length(float(c["radius_m"]), 0)])
+		out.append("Warmth: %s beside it, none past %s." % [Units.temp_diff(w, 0), Units.length(float(c["radius_m"]), 0)])
 	if ash_kg(e) > 0.0001:
 		out.append("Ash: %s%s." % [Units.mass(ash_kg(e)), ", choked: clear it with a wooden spade" if choked(e) else
 			" (chokes the fire at %s)" % Units.mass(float(c["ash_max_kg"]))])
@@ -1056,7 +1062,8 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		texts.append_array(Smelting.step(a, e, dt))   # a crucible in the fire heats, smelts and melts (M9)   # fire-setting cracks the rock beside it (Q602)
 		if FireSpread.is_wild(e):
 			texts.clear()   # a patch of burning grass doesn't report like a campfire
-		if before != e["stage"] or band != fuel_band(e) or cooked != cook_looks(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
+		var heat_moved := FireHeat.note(a, e)   # its heat as colour and number (question 3535)
+		if heat_moved or before != e["stage"] or band != fuel_band(e) or cooked != cook_looks(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
 				or had_pot != Boiling.has_pot(e) or fired_n != _fired_count(e) or stones != [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]:
 			a.entities.changed(int(e["id"]))
 		for t in texts:

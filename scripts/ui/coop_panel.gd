@@ -64,7 +64,7 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	title.text = "Co-op (playtest)"
 	title.add_theme_font_size_override("font_size", 20)
 	box.add_child(title)
-	_name = _row(box, "Your name", str(launch.get("name", "Player")))
+	_name = _row(box, "Your name", str(launch.get("name", CoopPrefs.last_name())))
 	_name.max_length = 24
 	_address = _row(box, "Host address", str(launch.get("address", CoopPrefs.last_address())))
 	_address.placeholder_text = "the host's IP address"
