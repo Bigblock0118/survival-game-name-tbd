@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bsfana7gevbqj"
+path="res://.godot/imported/surface_coat_sturgeon.png-05adf1a8be4224d8293ecce037ed74d8.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_sturgeon.png"
+dest_files=["res://.godot/imported/surface_coat_sturgeon.png-05adf1a8be4224d8293ecce037ed74d8.image"]
+
+[params]
+

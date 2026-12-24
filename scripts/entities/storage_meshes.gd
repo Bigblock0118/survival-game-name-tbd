@@ -11,6 +11,8 @@ static func _vessel_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshI
 	if HotStones.is_pit_liner(str(e["stack"]["item"])):
 		return PieceMeshes.liner_mesh(ev, e, root, mi, mat)
 	var vid := str(e["stack"]["item"])
+	if SoakingJars.is_jar(e):
+		return _soaking_jar(ev, e, root, mi, mat)
 	if VesselModels.has_model(vid):
 		# Block's voxel pail, trough and waterskin, holding what it holds.
 		var fill := Liquids.amount(e["stack"]) / maxf(Liquids.capacity(e["stack"]), 0.001)
@@ -47,6 +49,32 @@ static func _vessel_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshI
 		w.position.y = 0.02 + 0.22 * fill
 		root.add_child(w)
 	return ev._surf("bark.birch", mat.albedo_color, Color(0.85, 0.85, 0.85), 4.0)
+
+
+## The soaking jar set down (question 3534 (b)): the box jar, what it holds
+## showing in its mouth (water, brown tan liquor, milky limewater), and the
+## clay lid on top when it is closed.
+static func _soaking_jar(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	var st: Dictionary = e["stack"]
+	mi.mesh = PotModels.mesh("soaking_jar")
+	mat.albedo_color = EntityViews.item_color(st)
+	if st.has("lid"):
+		var lid := MeshInstance3D.new()
+		lid.mesh = PotModels.mesh("lid")
+		lid.position.y = 0.46
+		var lc := EntityViews.item_color(st["lid"])
+		lid.material_override = ev._surf("detail.soft", lc, lc * 1.2, 4.0)
+		root.add_child(lid)
+	elif Liquids.amount(st) > 0.05:
+		var w := MeshInstance3D.new()
+		var wm := BoxMesh.new()
+		wm.size = Vector3(0.19, 0.01, 0.19)
+		w.mesh = wm
+		var c := SoakingJars.liquid_colour(st)
+		w.material_override = ev._surf("detail.soft", c, c, 4.0)
+		w.position.y = 0.395 + 0.04 * clampf(Liquids.amount(st) / maxf(Liquids.capacity(st), 0.001), 0.0, 1.0)
+		root.add_child(w)
+	return ev._surf("detail.soft", mat.albedo_color, mat.albedo_color * 1.2, 4.0)
 
 
 ## A set-down vessel from Block's container pack (`item.<id>` in
