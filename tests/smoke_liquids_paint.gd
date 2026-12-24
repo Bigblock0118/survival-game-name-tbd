@@ -436,15 +436,12 @@ static func _container_scans(t, game: GameAuthority, base: Vector3) -> void:
 	a.world = game.world
 	a.clock = game.clock
 	var samples := [Quality.make_stack("stick"), null]
-	for k in ["water", SapTaps.SAP, SapTaps.WINE, BeeNests.COMB_HONEY, FoodLiquids.BROTH, FoodLiquids.FAT]:
+	for k in ["water", "milk", SapTaps.SAP, SapTaps.WINE, BeeNests.COMB_HONEY, FoodLiquids.BROTH, FoodLiquids.FAT]:
 		var st := Quality.make_stack("clay_pot")
 		Liquids.add(st, k, 0.025)
 		st["sealed"] = true
 		samples.append(st)
-	for k in Liquids.defs():
-		if Liquids.defs()[k].has("ferments_into"):
-			samples.append({"item": "clay_pot", "liquid": k, "water_l": 0.25, "sealed": true, "juice_h": a.clock.hours - 500.0})
-			break
+	samples.append({"item": "clay_pot", "liquid": "berry_juice", "water_l": 0.25, "sealed": true, "juice_h": a.clock.hours - 500.0})
 	var results := []
 	for combined in [false, true]:
 		a.entities = EntityManager.new()
