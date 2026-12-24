@@ -127,7 +127,8 @@ void vertex() {
 	tide_left = drop < -0.001 ? UV.x / max(1.0 - UV.y, 0.25) + drop : 1.0;
 	// Waves: the sea's top faces over deep water rise and fall.
 	wave = vec3(0.0);
-	float deep_sea = sea * smoothstep(wave_deep.x, wave_deep.y, UV.x) * step(0.5, NORMAL.y);
+	// (the open sea only, not a river's tidal reach: alpha under 0.75)
+	float deep_sea = step(tide_a, 0.745) * smoothstep(wave_deep.x, wave_deep.y, UV.x) * step(0.5, NORMAL.y);
 	if (wave_total > 0.0 && deep_sea > 0.0) {
 		for (int i = 0; i < 8; i++) {
 			float a = wave_kx[i] * world_pos.x + wave_kz[i] * world_pos.z - wave_phase[i];
