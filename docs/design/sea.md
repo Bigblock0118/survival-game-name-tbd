@@ -56,4 +56,4 @@ When a branch changes this system, it updates this file in the same pull request
   The sea's surface always moves (decided by Kyle on a card, 2026-12-24, after a windless sea near the shore stood so still it looked stuck): its ripples drift four times as fast as fresh water's and its wind waves never fall below those of a light wind (`sea_calm` 0.3), growing with the wind as before.
   First draft on branch `claude/sea-murk-179807296932387`; the colours are open to tuning (question 2459).
 - **Not built:** sea fish and shore food, waves, boats, a sea look of its own on the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
-- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 72.
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 76.
