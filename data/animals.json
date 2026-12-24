@@ -62,7 +62,7 @@
 		"waterfowl": {"species": ["duck", "goose"], "take": 0.1, "recover_days": 8, "few_text": "Fewer ducks and geese on this water lately.", "scarce_text": "The ducks and geese have all but left this water."},
 		"predators": {"species": ["wolf", "bear"], "take": 0.25, "recover_days": 30, "few_text": "Fewer wolf and bear signs about here lately: they've been hunted hard.", "scarce_text": "Hardly a wolf or bear sign left round here: they've been hunted out for now."},
 		"furbearers": {"species": ["beaver", "fox", "badger"], "take": 0.3, "recover_days": 20, "few_text": "Fewer fox, badger and beaver signs here lately.", "scarce_text": "Hardly a sign of fox, badger or beaver left here."},
-		"fish": {"species": ["trout", "pike", "perch", "eel", "cod", "herring", "flounder", "edible_crab", "lobster", "salmon", "grayling", "roach", "bream", "tench", "burbot"], "take": 0.05, "recover_days": 8, "few_text": "Fewer fish rising in this water lately: it's been fished hard.", "scarce_text": "This water's nearly fished out: it needs a rest."}
+		"fish": {"species": ["trout", "pike", "perch", "eel", "cod", "herring", "flounder", "edible_crab", "lobster", "veined_squid", "curled_octopus", "salmon", "grayling", "roach", "bream", "tench", "burbot"], "take": 0.05, "recover_days": 8, "few_text": "Fewer fish rising in this water lately: it's been fished hard.", "scarce_text": "This water's nearly fished out: it needs a rest."}
 	}},
 	"spawn": {"radius_min_m": 24, "radius_max_m": 48, "despawn_m": 80, "check_s": 4.0, "tries": 8, "min_water_depth_m": 0.5, "shore_m": 4, "hill_share": 0.5},
 	"currents": {"_about": "River and lake fish (Kyle, 2026-12-24; FishWaters): a species's current says what moving water it lives in, read from the generator's current (VoxelWorld.flow_at, m/s; the river runs about 0.9 mid-channel and the streams 0.6, slower toward the banks; ponds and lakes are still). fast: at least fast_mps; slow: at most slow_mps; still: at most still_mps. Only fresh water is checked.", "fast_mps": 0.3, "slow_mps": 0.5, "still_mps": 0.05},
@@ -79,7 +79,8 @@
 		"perch": {"name": "Perch", "habitat": "water", "wide_water": true, "max_near": 3, "group": [2, 3], "hp": 3, "walk": 0.4, "run": 2.5, "flee_m": 3.0, "rest_flee_mult": 0.7,
 			"active": [5, 21], "size": [0.25, 0.09, 0.05], "color": [0.5, 0.52, 0.32], "carcass": "perch"},
 		"eel": {"name": "Eel", "habitat": "water", "max_near": 2, "hp": 6, "walk": 0.3, "run": 2.0, "flee_m": 2.0, "rest_flee_mult": 0.5,
-			"active": [20, 6], "swim_at": [0.1, 0.3], "size": [0.7, 0.05, 0.05], "color": [0.3, 0.3, 0.22], "carcass": "eel", "waters": "both"},
+			"active": [20, 6], "swim_at": [0.1, 0.3], "size": [0.7, 0.05, 0.05], "color": [0.3, 0.3, 0.22], "carcass": "eel", "waters": "both",
+			"fish_run": {"_about": "The silver eels' run down the rivers to the sea in autumn (Kyle, 2026-12-24; FishRuns): more eels about in the water and taken by traps, most on dark moonless nights.", "months": [6, 8], "dark_moon": 0.35, "bright_share": 0.4, "max_near_mult": 3.0, "trap_mult": 3.0}},
 		"cod": {"name": "Cod", "habitat": "water", "waters": "sea", "wide_water": true, "max_near": 3, "group": [2, 3], "hp": 9, "walk": 0.4, "run": 3.5, "flee_m": 2.5, "rest_flee_mult": 0.7,
 			"active": [0, 24], "depth_m": [20.0], "shallow_sea_m": 5.0, "swim_at": [0.15, 0.25], "size": [0.75, 0.16, 0.12], "color": [0.5, 0.46, 0.32], "carcass": "cod"},
 		"herring": {"name": "Herring", "habitat": "water", "waters": "sea", "wide_water": true, "max_near": 14, "group": [10, 14], "school": {"herd_m": 2.5, "spread_m": 1.2}, "hp": 2, "walk": 0.7, "run": 4.0, "flee_m": 3.5, "rest_flee_mult": 0.8,
@@ -102,6 +103,14 @@
 			"active": [18, 8], "depth_m": [0.6], "beds": ["mud"], "size": [0.42, 0.12, 0.07], "color": [0.36, 0.4, 0.2], "carcass": "tench"},
 		"burbot": {"name": "Burbot", "habitat": "water", "wide_water": true, "current": "slow", "bottom": true, "max_near": 1, "hp": 7, "walk": 0.3, "run": 2.5, "flee_m": 2.0, "rest_flee_mult": 0.5,
 			"active": [19, 7], "depth_m": [1.0], "size": [0.5, 0.09, 0.08], "color": [0.44, 0.38, 0.22], "carcass": "burbot"},
+		"veined_squid": {"name": "Veined squid", "habitat": "water", "waters": "sea", "wide_water": true, "months": {"sea": [2, 8]}, "spawn_chance": 0.5, "max_near": 6, "group": [4, 6], "school": {"herd_m": 2.5, "spread_m": 1.4},
+			"_about": "Squid and octopus (asked for by Kyle, 2026-12-24): the long-finned squid of the North Sea and Atlantic coasts, in small schools inshore from late spring to autumn, out hunting near the surface at night. It shoots away backwards when startled and leaves a cloud of ink; its carcass gives meat and a sac of ink (squid_ink), a brown-black paint.",
+			"hp": 4, "walk": 0.5, "run": 4.5, "flee_m": 3.5, "rest_flee_mult": 0.8, "active": [19, 6], "depth_m": [3.0], "swim_at": [0.3, 0.8], "inks": true,
+			"size": [0.55, 0.1, 0.1], "color": [0.78, 0.6, 0.52], "carcass": "veined_squid"},
+		"curled_octopus": {"name": "Curled octopus", "habitat": "water", "waters": "sea", "bottom": true, "spawn_chance": 0.4, "max_near": 1,
+			"_about": "Squid and octopus (Kyle, 2026-12-24): the octopus of the cold north-west European coasts, red-brown, its arms curled at the tips, hiding in dens among the rocks on the bed and out at night. It inks and jets off when startled.",
+			"hp": 6, "walk": 0.2, "run": 2.0, "flee_m": 1.8, "rest_flee_mult": 0.6, "active": [18, 7], "depth_m": [1.5], "beds": ["rock", "gravel"], "inks": true,
+			"size": [0.5, 0.12, 0.5], "color": [0.62, 0.36, 0.26], "carcass": "curled_octopus"},
 		"duck": {"name": "Mallard duck", "habitat": "shore", "max_near": 4, "group": [2, 4], "hp": 5, "walk": 0.5, "run": 5.0, "flee_m": 8.0, "rest_flee_mult": 0.6,
 			"active": [5, 21], "size": [0.5, 0.35, 0.25], "color": [0.45, 0.38, 0.3], "carcass": "duck", "lays": {"item": "bird_egg", "every_h": 36}},
 		"goose": {"name": "Grey goose", "habitat": "shore", "max_near": 5, "group": [2, 5], "hp": 12, "walk": 0.6, "run": 5.0, "flee_m": 12.0, "rest_flee_mult": 0.6,
@@ -161,6 +170,8 @@
 			{"verb": "Gut", "swings": 3, "gives": [["fish_raw", 3], ["animal_fat", 1], ["bone", 1], ["fish_skin", 2]]}]},
 		"herring": {"spoils_as": "fish_raw", "steps": [
 			{"verb": "Gut", "swings": 1, "gives": [["fish_raw", 1]]}]},
+		"veined_squid": {"spoils_as": "fish_raw", "steps": [{"verb": "Clean", "swings": 2, "gives": [["fish_raw", 1], ["squid_ink", 1]]}]},
+		"curled_octopus": {"spoils_as": "fish_raw", "steps": [{"verb": "Clean", "swings": 3, "gives": [["fish_raw", 2], ["squid_ink", 1]]}]},
 		"flounder": {"spoils_as": "fish_raw", "steps": [
 			{"verb": "Gut", "swings": 2, "gives": [["fish_raw", 1], ["fish_skin", 1]]}]},
 		"salmon": {"spoils_as": "fish_raw", "steps": [

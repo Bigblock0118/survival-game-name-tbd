@@ -221,7 +221,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 			k += 1
 			if not Animals.active(sp, fmod(float(hour), 24.0)) or not lives_here(a, sp, e["pos"]):
 				continue
-			if WorldGenerator.hash3(id, hour, k, SALT) < float(odds[sp]):
+			if WorldGenerator.hash3(id, hour, k, SALT) < float(odds[sp]) * FishRuns.mult(sp, float(e["rolled_h"]), "trap_mult"):   # the eels' autumn run
 				caught(e, sp, float(e["rolled_h"]))
 				changed = true
 				break

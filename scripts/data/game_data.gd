@@ -1098,6 +1098,8 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("%s: spawn_chance must be in (0, 1]" % w)
 		if (d.get("active", []) as Array).size() != 2 or (d.get("size", []) as Array).size() != 3:
 			errors.append("%s: needs active [from, to] and size [l, h, w]" % w)
+		if d.has("fish_run"):
+			errors.append_array(FishRuns.validate(sp, d["fish_run"]))   # the eels' run (FishRuns)
 	# Game and fish stocks (WildStocks, question 2210): each species in one group at most.
 	var stocks: Dictionary = an.get("stocks", {})
 	if float(stocks.get("cell_m", 0.0)) <= 0.0:
