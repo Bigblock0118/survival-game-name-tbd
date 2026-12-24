@@ -215,6 +215,8 @@ static func _choice_text(o: Array, c: Variant) -> String:
 			return "Off" if float(c) <= 0.0 else Units.length(float(c), 0)
 		"graphics/msaa":
 			return "Off" if int(c) == 0 else "%dx" % int(c)
+		"graphics/scaling_mode":
+			return {"bilinear": "Bilinear", "fsr": "FSR 1.0 (AMD)"}[c]
 		"graphics/window":
 			return {"windowed": "Windowed", "fullscreen": "Fullscreen", "borderless": "Borderless fullscreen"}[c]
 		"graphics/max_fps":

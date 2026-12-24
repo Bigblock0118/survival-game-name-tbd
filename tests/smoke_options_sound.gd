@@ -37,6 +37,22 @@ static func _settings(t) -> void:
 		"choosing the High preset sets every graphics value it holds")
 	GameSettings.set_value("graphics", "msaa", 3, false)
 	t.check(int(GameSettings.get_value("graphics", "msaa")) == 2, "an unknown choice falls back to the default (2x anti-aliasing)")
+	# Upscaling (FSR 1.0 beside Render scale): bilinear by default, in no preset, so choosing it never makes the preset Custom.
+	GameSettings.reset(false)
+	t.check(String(GameSettings.get_value("graphics", "scaling_mode")) == "bilinear"
+		and GameSettings.scaling_mode_for("bilinear") == Viewport.SCALING_3D_MODE_BILINEAR
+		and GameSettings.scaling_mode_for("fsr") == Viewport.SCALING_3D_MODE_FSR
+		and GameSettings.scaling_mode_for("junk") == Viewport.SCALING_3D_MODE_BILINEAR,
+		"upscaling defaults to bilinear and maps onto the viewport's scaling modes")
+	for pr in GameSettings.PRESETS:
+		t.check(not pr.has("scaling_mode"), "no graphics preset sets the upscaling mode (only a player's choice does)")
+	GameSettings.set_value("graphics", "scaling_mode", "fsr", false)
+	t.check(String(GameSettings.get_value("graphics", "scaling_mode")) == "fsr" and GameSettings.preset_name() == "Medium"
+		and GameSettings.value_text("graphics", "scaling_mode") == "FSR",
+		"choosing FSR keeps the preset and reads as FSR")
+	GameSettings.set_value("graphics", "scaling_mode", "fsr2", false)
+	t.check(String(GameSettings.get_value("graphics", "scaling_mode")) == "bilinear", "an unknown upscaling choice falls back to bilinear")
+	GameSettings.reset(false)
 	Units.set_imperial(false, false)
 	t.check(GameSettings.value_text("graphics", "view_m") == Units.length(300.0, 0) and GameSettings.value_text("sound", "master") == "80%"
 		and GameSettings.value_text("gameplay", "autosave_min") == "Every 5 min", "option values read in the player's units and words")

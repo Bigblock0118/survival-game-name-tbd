@@ -37,6 +37,7 @@ const OPTIONS := [
 	["graphics", "shadow_m", 60, "range", [20, 160, 10], "Shadow distance"],
 	["graphics", "msaa", 2, "choice", [0, 2, 4, 8], "Anti-aliasing"],
 	["graphics", "render_scale", 100, "range", [50, 100, 5], "Render scale"],
+	["graphics", "scaling_mode", "bilinear", "choice", ["bilinear", "fsr"], "Upscaling"],   # how a render scale under 100% is stretched to the screen: plain bilinear, or AMD FSR 1.0, sharper and a little slower; not part of the presets, so no preset changes (docs/questions/q81900-fsr-scaling.md; Godot falls back to bilinear where the renderer has no FSR)
 	["graphics", "ssao", false, "bool", [], "Ambient occlusion"],
 	["graphics", "bloom", true, "bool", [], "Bloom and heat shimmer (glow round fire and sun)"],   # the shimmer over a hot fire follows it (question 3740; FireHeat)
 	["graphics", "light_shadows", false, "bool", [], "Firelight shadows"],
@@ -81,6 +82,7 @@ const TIPS := {
 	"graphics/shadow_m": "How far sun shadows reach (further costs speed)",
 	"graphics/msaa": "Smooths jagged edges (higher costs speed)",
 	"graphics/render_scale": "Draws fewer pixels and stretches them to fit the screen (lower is faster but blurrier)",
+	"graphics/scaling_mode": "How the smaller picture is stretched when Render scale is under 100%: Bilinear is plain and cheap, FSR (AMD FidelityFX Super Resolution 1.0) is sharper and costs a little more (no effect at 100%)",
 	"graphics/ssao": "Darker corners and creases where things meet (costs speed)",
 	"graphics/bloom": "A soft glow round bright things such as fire and the sun, and the air shimmering over a hot fire",
 	"graphics/light_shadows": "Torches and fires cast shadows too (costs speed)",
@@ -339,6 +341,8 @@ static func value_text(section: String, key: String, shown := false) -> String:
 			return "%d° (%d° wide)" % [int(v), roundi(fov_wide(float(v), screen_aspect()))]
 		"graphics/window":
 			return String(v).capitalize()
+		"graphics/scaling_mode":
+			return "FSR" if String(v) == "fsr" else "Bilinear"
 		"graphics/max_fps":
 			return "Off" if int(v) == 0 else "%d fps" % int(v)
 		"graphics/frame_target":
@@ -394,6 +398,13 @@ static func apply_window(w: Window) -> void:
 			if w.mode == Window.MODE_FULLSCREEN or w.mode == Window.MODE_EXCLUSIVE_FULLSCREEN:
 				w.mode = Window.MODE_WINDOWED
 			UiScale.fit_window(w)
+
+
+## The viewport's 3D scaling mode for an Upscaling choice ("fsr" or "bilinear").
+## FSR 1.0 needs the Forward+ or Mobile renderer; Godot itself falls back to
+## bilinear where it isn't there (the Compatibility renderer, headless runs).
+static func scaling_mode_for(choice: String) -> Viewport.Scaling3DMode:
+	return Viewport.SCALING_3D_MODE_FSR if choice == "fsr" else Viewport.SCALING_3D_MODE_BILINEAR
 
 
 static func msaa_mode(x: int) -> Viewport.MSAA:
