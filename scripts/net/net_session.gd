@@ -28,7 +28,7 @@ signal world_pause_changed(paused: bool, by: String)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 3          # 2-4 players with the host
-const PROTOCOL := 4             # 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
+const PROTOCOL := 6             # 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
 const TICK_S := 0.1             # reliable deltas, 10 per second
 const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
@@ -739,8 +739,9 @@ static func launch() -> Dictionary:
 	if Engine.has_meta("net_launch"):
 		return Engine.get_meta("net_launch")
 	# The address starts as the last one joined, not 127.0.0.1, which is
-	# this computer (Block, question 2081).
-	var out := {"mode": "", "address": CoopPrefs.last_address(), "port": DEFAULT_PORT, "name": "Player", "upnp": CoopPrefs.upnp()}
+	# this computer (Block, question 2081), and the name as the last one used
+	# for joining or hosting, not "Player" (Block, question 2431).
+	var out := {"mode": "", "address": CoopPrefs.last_address(), "port": DEFAULT_PORT, "name": CoopPrefs.last_name(), "upnp": CoopPrefs.upnp()}
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--host":
 			out["mode"] = "host"
@@ -756,3 +757,12 @@ static func launch() -> Dictionary:
 
 static func set_launch(d: Dictionary) -> void:
 	Engine.set_meta("net_launch", d)
+
+
+## A join the host took or hosting that started under this name: remember it
+## for the next run (CoopPrefs, question 2431) and in this run's launch, which
+## the start screen reads when the game goes back to it.
+static func remember_name(n: String, persist := true) -> void:
+	CoopPrefs.remember_name(n, persist)
+	if CoopPrefs.clean_name(n) != "" and Engine.has_meta("net_launch"):
+		set_launch(launch().merged({"name": CoopPrefs.clean_name(n)}, true))

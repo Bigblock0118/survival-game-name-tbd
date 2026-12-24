@@ -19,6 +19,7 @@ A line's progress lives in its pull request and its roadmap file, not here.
    Stage-change explanations and one persistent next action use the existing survival stages, including the needs preventing natural healing; no meter or balance changes.
    Next: review and verify that new co-op players can act on the hints without coaching (Block's merges answered question 3022 with this pass).
    The out-of-date "fire and shelter come later; F6 has a stand-in" line on waking from cold is fixed on main (pull request 537).
+   The gaps a 2026-12-24 review found on the path to night 3 (the drink key, no hafted tool step, shelter lines asking for rafters and cordage a small hut doesn't need, the night lines, the journal's suggestion, badge tooltips that couldn't be read) are fixed in a first draft on main (pull request 673; Block answered questions 3880 to 3882 as built).
 2. **Camp storage that keeps gathered stock in order.**
    Owner: Block (questions 2310 to 2317, 2026-12-22).
    Driven by: Codex.
@@ -33,7 +34,7 @@ A line's progress lives in its pull request and its roadmap file, not here.
    Owner: Block (option C, question 2100, 2026-12-22).
    Driven by: Claude Code.
    State: all five planned steps are first drafts on main (pull requests 474, 482, 483 and 484): placement previews with reasons, walls continuing their line, roofs placed straight onto walls, level beams in one click, and full-block log, wattle-and-daub and mud-brick walls.
-   Open: question 2102 (automatic roof corners) waits for Kyle.
+   Automatic roof corners (question 2102, Block and Kyle, 2026-12-23; the hip's ridge end, Block, question 3540) are a first draft on main (pull request 642): hips and valleys come by themselves, a gable's overhang stays straight, and there is no corner key.
    Next: check it in the playtest ([building simplification](docs/roadmap/building-simplification.md)); the partial roof-layer refund fix is on main (pull request 597).
 5. **A field guide and inspect that show the next step without digging.**
    Owner: Block (field guide, questions 3000 to 3007; wording, questions 2700 to 2710; 2026-12-23).

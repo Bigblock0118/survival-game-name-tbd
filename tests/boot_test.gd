@@ -46,6 +46,13 @@ func _run() -> void:
 	# under the creator and its buttons couldn't be clicked).
 	_expect(cc == null or main.mouse_for_play() == Input.MOUSE_MODE_VISIBLE, "the mouse is free while the character creator is open")
 	if cc != null:
+		var before_h: float = main.clock.hours
+		var before_v: Dictionary = main.authority.vitals(main.local_pid).duplicate(true)
+		await _frames(3)
+		_expect(main.clock.hours == before_h and main.authority.vitals(main.local_pid) == before_v,
+			"choosing a look leaves the clock and survival meters alone")
+		_expect(main.world.gen.job_region() != null or main.world._region_queue.is_empty() or not main.world._carve_todo.is_empty(),
+			"the land builder is working or has drained the queue behind the creator")
 		root.push_input(_key(KEY_TAB))
 		await _frames(2)
 		_expect(not main.inv_panel.visible, "Tab does nothing while the character creator is open")
@@ -59,6 +66,14 @@ func _run() -> void:
 		and PlayerLook.locked(main.authority.players[1]), "Start chooses the look, closes the creator and play begins")
 	_expect(main.mouse_for_play() == Input.MOUSE_MODE_CAPTURED, "after Start the mouse is captured for play")
 	print("spawn: ", player.position, " on_floor=", player.on_floor)
+	# Closing the window while a load runs waits for the load (the old code
+	# re-deferred itself and hung the game for good: the frames below never came).
+	LoadProgress.begin([["test", 1.0]], func(_id: String, _f: float) -> void: pass)
+	main._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await _frames(3)
+	_expect(main.close_waiting and not main._close_asked, "closing during a load waits for it, without hanging or saving half a world")
+	main.close_waiting = false   # this test goes on playing instead of quitting
+	LoadProgress.end()
 	for q in [0, 1, 2, 1]:
 		main.apply_quality(q, false)
 		await _frames(5)
@@ -138,6 +153,18 @@ func _run() -> void:
 		player.target = keep_target
 	main.inv_panel._on_hover("back:0")
 	print("details: ", main.inv_panel._details.text.split("\n")[0])
+	_expect(not main.inv_panel._details.text.contains("Made from:"), "the basket has no tool materials summary")
+	var hover_tool := ""
+	for addr in Inventory.addresses(inv):
+		var st = Inventory.get_slot(inv, addr)
+		if st != null and not Quality.made_from(st).is_empty():
+			hover_tool = addr
+			break
+	_expect(not hover_tool.is_empty(), "the test kit still has a material-bearing tool")
+	if not hover_tool.is_empty():
+		main.inv_panel._on_hover(hover_tool)
+		_expect(main.inv_panel._details.text.contains(Quality.made_from(Inventory.get_slot(inv, hover_tool))), "hovering a tool displays the made-from summary")
+
 	root.push_input(_key(KEY_TAB))
 	await _frames(2)
 	_expect(not main.inv_panel.visible and player.input_enabled, "Tab closes the inventory")
@@ -180,6 +207,21 @@ func _run() -> void:
 			stick_addr = a2
 	print("stick to hotbar:4: ", main.authority.request_move(1, stick_addr, "hotbar:4").get("ok", false))
 	player.select_slot(4)
+	# The aim reaches through water to a plant in it (Kyle, 2026-12-23), but
+	# not past the bed, and not with a water container in hand.
+	var plants: Array = main.entities.typed("plant")
+	if not plants.is_empty():
+		var pid_e: int = plants[0]["id"]
+		var bed := {"hit": true, "distance": 3.0}
+		_expect(player._reach_under_water({"id": pid_e, "distance": 2.0}, bed),
+			"a plant in the water, nearer than the bed, is aimed at through the surface")
+		_expect(not player._reach_under_water({"id": pid_e, "distance": 4.0}, bed),
+			"a plant beyond the water's bed is not aimed at through it")
+		var keep_hb = inv["hotbar"][4]
+		inv["hotbar"][4] = {"item": "bark_container", "count": 1}
+		_expect(not player._reach_under_water({"id": pid_e, "distance": 2.0}, bed),
+			"holding a water container still aims at the water")
+		inv["hotbar"][4] = keep_hb
 	# Aim at the top of a block: the digging above (and the half-metre steps
 	# of quarter-block terrain) can leave a pit wall where a fixed pitch lands.
 	for look in [-1.2, -1.3, -1.4, -1.1, -1.5, -1.0]:

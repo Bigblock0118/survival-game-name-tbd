@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ddj76s20rw2sr"
+path="res://.godot/imported/surface_coat_lobster.png-2cc073d8240a67ca56c1290b0e52cd4e.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_lobster.png"
+dest_files=["res://.godot/imported/surface_coat_lobster.png-2cc073d8240a67ca56c1290b0e52cd4e.image"]
+
+[params]
+

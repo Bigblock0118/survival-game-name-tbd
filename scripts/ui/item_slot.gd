@@ -5,7 +5,7 @@ extends Control
 ## (display only) and the inventory screen (drag and drop, clicks, hover).
 
 signal slot_clicked(addr: String, button: int, shift: bool, ctrl: bool)
-signal slot_dropped(from_addr: String, to_addr: String, count: int)
+signal slot_dropped(from_addr: String, to_addr: String, count: int, selection: Dictionary)
 signal slot_hovered(addr: String)
 
 const SIZE := 64.0
@@ -14,6 +14,8 @@ const TIER_COLORS := {"Poor": Color(0.55, 0.45, 0.4), "Crude": Color(0.75, 0.58,
 
 var addr := ""
 var stack: Variant = null
+var store_id := -1         # which open storage these inventory slots show
+var shown_key := ""         # frozen at the last refresh, not a live stack reference
 var selected := false
 var key_hint := ""         # "1".."6" on hotbar slots
 var interactive := false  # inventory screen: drag, drop and click
@@ -45,6 +47,7 @@ var _drawn := false
 
 func show_stack(st: Variant, is_selected := false) -> void:
 	stack = st
+	shown_key = Storage.selection_key(st) if interactive and store_id >= 0 else ""
 	selected = is_selected
 	tooltip_text = ""
 	var k := hash([st, is_selected, dim, key_hint])
@@ -82,7 +85,7 @@ func _get_drag_data(_at: Vector2) -> Variant:
 	holder.add_child(preview)
 	preview.position = -Vector2(SIZE, SIZE) * 0.5
 	set_drag_preview(holder)
-	return {"slot_from": addr, "count": 1 if one else -1}
+	return {"slot_from": addr, "count": 1 if one else -1, "store": store_id, "from_key": shown_key}
 
 
 func _can_drop_data(_at: Vector2, data: Variant) -> bool:
@@ -90,7 +93,8 @@ func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 
 
 func _drop_data(_at: Vector2, data: Variant) -> void:
-	slot_dropped.emit(data["slot_from"], addr, int(data["count"]))
+	slot_dropped.emit(data["slot_from"], addr, int(data["count"]), {"store": int(data.get("store", -1)),
+		"target_store": store_id, "from": str(data.get("from_key", "")), "to": shown_key})
 
 
 var _hover := false

@@ -3,7 +3,7 @@
 Raised by lake outflows and waterfalls (2026-12-18, branch `claude/worldgen-outflows`); 640 to 642 answered, 643 and 644 answered by Kyle.
 See "Open questions" in `ROADMAP.md` for the rules.
 
-640. **Closed lakes (answered by Block, 2026-12-18: (a) keep closed lakes):** built so that about a third of the lakes have no way out (their basin lies lower than every side neighbour), like real lakes in dry or enclosed basins.
+640. **Closed lakes (answered by Block, 2026-12-18: (a) keep closed lakes; replaced by question 2451, 2026-12-23: Block and Kyle agreed that most lakes drain to the sea and a few inland lakes stay closed):** built so that about a third of the lakes have no way out (their basin lies lower than every side neighbour), like real lakes in dry or enclosed basins.
      Options: (a) keep closed lakes; (b) every lake drains somewhere, ending at a sea or the map's edge later; (c) more closed lakes.
      Recommended: (a).
 641. **How far an outflow falls (answered by Block, 2026-12-18: lakes step down a block per lake so outflows fall, option (b), built: level 16 at a closed lake, up to 4 higher):** every lake outside the start basin sits at the same level, so an outflow runs level from lake to lake and only its direction says which way it flows; where the lowest saddle is higher than the lake it cuts a gorge (at most 22 m deep, or the lake stays closed).

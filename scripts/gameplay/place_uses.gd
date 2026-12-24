@@ -17,6 +17,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return WoodFinish.use(a, pid, addr, target)   # linseed oil into a wooden tool or a weir hurdle (Block, question 1757)
 	if Salting.wants(a, pid, st, target):
 		return Salting.use(a, pid, addr, target)   # salt rubbed into meat, fish or a hide (question 2012)
+	if Whetting.wants(a, pid, st, target):
+		return Whetting.use(a, pid, addr, target)   # a bronze edge whetted on the stone in the off hand (question 3466)
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
 		return Sealing.seal(a, pid, addr, target)
 	if Roofs.wants(a, pid, item, target):
@@ -78,7 +80,7 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return ShaftFurnace.use(a, pid, int(target["id"]), fe, addr)   # shaft furnace: the shaft, ore straight in (M9)
 			if Furnace.wants(item, fe):
 				return Furnace.use(a, pid, int(target["id"]), fe, addr)   # bowl furnace lining and tuyere (M9)
-			if Smelting.wants(item, fe):
+			if Smelting.wants(item, fe, st):
 				return Smelting.use(a, pid, int(target["id"]), fe, addr)   # crucible, charge, mould or bellows (M9)
 			if ColdWork.wants_anneal(item, fe):
 				return ColdWork.anneal(a, pid, int(target["id"]), fe, addr)   # anneal copper in the fire (Q654)

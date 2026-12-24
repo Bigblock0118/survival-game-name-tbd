@@ -21,7 +21,7 @@ const GUIDE_PATH := "res://data/guide.json"
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill", "materials",
 	"climate", "seasons", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
-	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening",
+	"fuel", "tinder", "fire_heat", "fire_temps", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening",
 	"wild_plants", "animals", "traps", "shelter_classes", "lights", "map_tiers"]
 const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
@@ -46,8 +46,8 @@ const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "
 const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "reap", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "groove", "shoot", "till", "hew", "crush", "hammer"]
-const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "groove", "hew", "crush", "hammer"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "reap", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "groove", "shoot", "till", "hew", "crush", "hammer", "forge", "saw"]
+const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "groove", "hew", "crush", "hammer", "forge", "saw"]
 const RECIPE_KINDS := ["pattern", "steps", "repair", "weave", "coil"]
 
 const META := "survival_game_data"
@@ -129,6 +129,7 @@ static func reload_data() -> bool:
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
 	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
 	errors.append_array(FallDamage.validate((db["survival"] as Dictionary).get("falls", {})))   # falls and sprains (question 3290)
+	errors.append_array(AnimalFalls.validate((db["animals"] as Dictionary).get("falls", {}), (db["animals"] as Dictionary).get("species", {})))   # animals falling (question 3293)
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
@@ -543,6 +544,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	Hoists.validate(db, errors)
 	_validate_plant_species(db, errors)
 	_validate_plant_spread(db, errors)
+	Footprints.validate(db, errors)
 	_validate_plants(db, errors)
 	_validate_animals(db, errors)
 	_validate_forms(db, errors)
@@ -685,8 +687,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "outcrop_edge", "marsh", "moor", "moor_wet"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|outcrop_edge|marsh|moor|moor_wet" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop_edge", "marsh", "moor", "moor_wet", "sea_edge", "sea_sand", "sea_gravel", "floodplain", "stump"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop_edge|marsh|moor|moor_wet|sea_edge|sea_sand|sea_gravel|floodplain|stump" % w)
 		if d.has("hidden_stage"):
 			var hs := []
 			for stg3 in d.get("stages", []):
@@ -979,6 +981,19 @@ static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
 	for sp in ll.get("species", []):
 		if not TreeLogic.SPECIES.has(sp):
 			errors.append("plants.json leaf_litter: unknown tree species '%s'" % sp)
+	# Stump coppice shoots (Block, question 3532): each tree named sends up
+	# its own shoots species, one that only ever grows on a stump.
+	var ss: Dictionary = db["plants"].get("stump_shoots", {})
+	if float(ss.get("after_seasons", 0.0)) <= 0.0:
+		errors.append("plants.json stump_shoots: after_seasons must be above 0")
+	var shoot_trees: Dictionary = ss.get("trees", {})
+	for tr in shoot_trees:
+		var ssp := str(shoot_trees[tr])
+		if not TreeLogic.SPECIES.has(tr) or str(db["plants"]["species"].get(ssp, {}).get("where", "")) != "stump":
+			errors.append("plants.json stump_shoots: '%s' must be a tree whose shoots species grows where: stump" % tr)
+	for sp in db["plants"].get("species", {}):
+		if str(db["plants"]["species"][sp].get("where", "")) == "stump" and not shoot_trees.values().has(sp):
+			errors.append("plants.json %s: grows on a stump but no tree in stump_shoots names it" % sp)
 	var g: Dictionary = db["plants"].get("tall_grass", {})
 	for k in ["density", "yield", "regrow_hours", "min_growth", "height_m"]:
 		if not g.has(k) or float(g[k]) <= 0.0:
@@ -1069,6 +1084,10 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 					errors.append("%s: a charging species needs '%s'" % [w, k])
 		if not carc.has(d.get("carcass", "")):
 			errors.append("%s: unknown carcass '%s'" % [w, d.get("carcass", "")])
+		if not ["fresh", "sea", "both"].has(str(d.get("waters", "fresh"))) or (d.has("waters") and d.get("habitat", "") != "water"):
+			errors.append("%s: waters must be fresh, sea or both, on a water species" % w)
+		if float(d.get("spawn_chance", 1.0)) <= 0.0 or float(d.get("spawn_chance", 1.0)) > 1.0:
+			errors.append("%s: spawn_chance must be in (0, 1]" % w)
 		if (d.get("active", []) as Array).size() != 2 or (d.get("size", []) as Array).size() != 3:
 			errors.append("%s: needs active [from, to] and size [l, h, w]" % w)
 	# Game and fish stocks (WildStocks, question 2210): each species in one group at most.
@@ -1494,7 +1513,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	var need := {
 		"climate": ["night_min_c", "day_max_c", "coldest_hour", "warmest_hour"],
 		"body": ["normal_c", "comfort_c", "cool_per_c_hour", "warm_per_hour", "warm_per_c_hour", "warm_max_per_hour", "exertion_heat_per_hour", "shiver_below",
-			"shiver_heat_per_hour", "sleep_comfort_penalty_c", "fatal_below", "stages"],
+			"shiver_heat_per_hour", "sleep_comfort_penalty_c", "fatal_below", "stages", "hot"],
 		"wetness": ["soaked_depth_m", "soak_per_hour", "dry_base_per_hour", "dry_per_c_hour", "comfort_penalty_c", "stages"],
 		"hydration": ["start", "drain_per_hour", "exertion_drain_per_hour", "sleep_mult", "sip_amount", "sip_seconds",
 			"fatal_hours_at_zero", "stages"],
@@ -1525,7 +1544,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		if not pk.has(k):
 			errors.append("survival spoilage.pickling: missing '%s'" % k)
 	var sk: Dictionary = (sv["spoilage"] as Dictionary).get("salting", {})   # Salting (question 2012)
-	for k in ["food_items", "hides_rot_into", "food_g_per_kg", "hide_g_per_kg", "food_mult", "hide_mult", "seconds"]:
+	for k in ["food_items", "hides_rot_into", "food_g_per_kg", "hide_g_per_kg", "food_mult", "hide_mult", "seconds", "eat_kcal_bonus", "eat_heal"]:
 		if not sk.has(k):
 			errors.append("survival spoilage.salting: missing '%s'" % k)
 	var bj: Dictionary = sk.get("jar", {})   # BrineJars (question 2012 (b))
@@ -2028,6 +2047,7 @@ const CLIMATE_KEYS := {
 	"storms": ["min_precip", "min_air_c", "strike_chance", "near_m", "far_m", "ground"],
 	"debug_weather": ["order", "presets"],
 	"season_look": ["lat_days_per_deg", "leaf_out", "dry", "deciduous", "evergreen", "spring"],
+	"summer_heat": ["sun_winter_c", "sun_summer_c", "dry_from_c", "dry_per_c", "dry_max_add"],
 	"tides": ["spring_range_m", "neap_range_m"],
 	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
 }

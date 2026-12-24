@@ -163,6 +163,8 @@ static func settle(a: GameAuthority, near: Vector3) -> void:
 	for e in a.entities.near(near, 2.5, "storage"):
 		var p: Vector3 = e["pos"]
 		var y := a.world.ground_height_at(p.x, p.z, p.y + 0.1)
+		if Canoes.is_canoe(e):
+			y = Canoes.rest_y(a.world, p)   # a canoe on the water stays afloat
 		if absf(y - p.y) > 0.001:
 			e["pos"] = Vector3(p.x, y, p.z)
 			a.entities.changed(int(e["id"]))
@@ -326,6 +328,50 @@ static func view(a: GameAuthority, pid: int) -> Dictionary:
 		v["store_accepts"] = accepts_cfg(e["item"]["item"])
 	return v
 
+## A snapshot of the selected stack, not just its slot number.
+## Ordinary spoilage and curing progress may advance while a packet is in
+## flight; a change of item, spoilage stage, count, material or tool wear
+## must still invalidate the selection.
+static func selection_key(st: Variant) -> String:
+	if st == null:
+		return ""
+	var row: Dictionary = st.duplicate(true)
+	row.erase("cure")
+	if Spoilage.perishable(str(row["item"])):
+		row["spoil"] = Spoilage.is_spoiling(row)
+	return JSON.stringify(row, "", true, true).sha256_text()
+
+
+## Capture the container and any explicit source/destination from the view.
+## Shift-click has no chosen destination: the host finds space as usual.
+static func move_selection(a: GameAuthority, pid: int, from: String, to := "") -> Dictionary:
+	var store := open_id(a, pid)
+	var v := view(a, pid)
+	return {"store": store, "target_store": store, "from": selection_key(Inventory.get_slot(v, from)),
+		"to": selection_key(Inventory.get_slot(v, to)) if not to.is_empty() else ""}
+
+
+static func selection_valid(selection: Dictionary) -> bool:
+	return typeof(selection.get("store")) == TYPE_INT and typeof(selection.get("target_store")) == TYPE_INT \
+		and typeof(selection.get("from")) == TYPE_STRING and typeof(selection.get("to")) == TYPE_STRING
+
+
+## Run on the host before any stack mutation or notification. An empty
+## selection is for direct, synchronous authority callers (not network RPC).
+static func move_refusal(a: GameAuthority, pid: int, from: String, to: String, selection: Dictionary) -> String:
+	if selection.is_empty():
+		return ""
+	var current := open_id(a, pid)
+	if not selection_valid(selection) or int(selection["store"]) != current or int(selection["target_store"]) != current:
+		return "The open storage changed. Choose the items again."
+	if current < 0:
+		return ""
+	var v := view(a, pid)
+	if selection_key(Inventory.get_slot(v, from)) != str(selection["from"]) \
+			or (not to.is_empty() and selection_key(Inventory.get_slot(v, to)) != str(selection["to"])):
+		return "The storage selection changed. Choose the items again."
+	return ""
+
 
 ## A slot move changed the open storage: let the views redraw it. `took` is
 ## what peek_take saw before the move: the owner is told what was taken out
@@ -447,7 +493,7 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 	if not is_pit(e) and bool(cdef(e["item"]["item"]).get("dries_garments", false)):
 		# Wet fur and leather hung on a clothes rack dry like on a drying rack.
 		var fire := Fires.warmth_near(a.entities, e["pos"]) > 0.0
-		if Clothing.dry_hung(stacks, hours, fire):
+		if Clothing.dry_hung(stacks, hours * SummerHeat.dry_over(a.world, e["pos"], now_h - hours, now_h), fire):   # summer heat (question 3533)
 			changed = true
 	var place := keep_place(a, e)
 	var slices := maxi(1, ceili(hours / Spoilage.STEP_H))

@@ -21,7 +21,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2013. **Should drinking brine do something worse than be refused?**
       Now brine can't be drunk at all ("far too salty to drink").
       Options: (a) keep refusing it (recommended: simple and clear); (b) let the player drink it, and each sip takes water away instead of giving it.
-      Claude's suggestion, not decided.
+      **Answered by Block (2026-12-23, on a card): (a), keep refusing it, as built.**
 
 2014. **Should the salt crust round a spring give a little salt by hand?**
       Options: (a) no, salt only comes from boiling brine (recommended for now: it keeps pottery as the step that unlocks salt); (b) scraping the crust with a flake or knife gives a small amount of dirty salt now and then, so a first taste of salting comes before pots.
@@ -30,12 +30,13 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2015. **Should animals come to salt springs to lick the salt?**
       Deer, goats and sheep seek out salt licks, so springs could be good hunting spots.
       Options: (a) not now (recommended: it touches the animal AI, a branch of its own); (b) grazing animals drift toward a salt spring within a few hundred metres now and then.
-      Claude's suggestion, not decided.
+      **Answered by Block (2026-12-23, on a card): (b), grazing animals (deer, goats and sheep) within a few hundred metres sometimes drift to a salt spring, making it a hunting spot.** Not built yet (animal AI).
 
 2016. **Should salt be part of the diet?**
       Options: (a) no salt need (recommended: the meters already cover food, water and warmth); (b) salted food gives a small bonus to how filling or healing a meal is; (c) a salt need that drops with sweating and work.
-      Claude's suggestion, not decided.
+      **Answered by Block (2026-12-23, on a card): (b), salted food gives a small bonus to how filling or healing a meal is; no salt need.**
+      First draft on main (pull request 704): a salted portion gives 10% more kcal and a little health when eaten, and stays salted when cooked (Block's answers to questions 4020 to 4023).
 
 2017. **Should brine also dry into salt in the sun?**
       Options: (a) no, boiling only (recommended: inland Neolithic salt was boiled, and it keeps one path); (b) a shallow clay dish of brine left in the sun in warm dry weather slowly leaves salt, with no fire.
-      Claude's suggestion, not decided.
+      **Answered by Block (2026-12-23, on a card): (a), no, boiling only (and scraping the crust, question 2014).**

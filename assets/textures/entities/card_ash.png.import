@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ct6h8r3l2wqtn"
+path="res://.godot/imported/card_ash.png-4e3fcfe2078c8ebc90b8d42c4556571e.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/card_ash.png"
+dest_files=["res://.godot/imported/card_ash.png-4e3fcfe2078c8ebc90b8d42c4556571e.image"]
+
+[params]
+

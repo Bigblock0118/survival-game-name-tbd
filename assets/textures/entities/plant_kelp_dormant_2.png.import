@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://5in5ov17qdlj"
+path="res://.godot/imported/plant_kelp_dormant_2.png-b279b86e6d32ef14021a22518cae852b.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_kelp_dormant_2.png"
+dest_files=["res://.godot/imported/plant_kelp_dormant_2.png-b279b86e6d32ef14021a22518cae852b.image"]
+
+[params]
+

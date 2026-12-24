@@ -607,10 +607,13 @@ static func join_player(a: GameAuthority, player_name: String, spawn: Vector3) -
 
 
 ## A player left: they are kept aside (with what they carry) so nothing
-## steps them, until the same name joins again.
+## steps them, until the same name joins again. A canoe they sat in is left
+## empty where it floats; they come back where they sat.
 static func leave_player(a: GameAuthority, pid: int) -> void:
 	if pid == 1 or not a.players.has(pid):
 		return
+	Canoes.get_out(a, pid)   # free the seat, so the canoe is shown empty and others can get in (Codex review of pull request 658)
+	Haulers.unhitch(a, pid)   # drop the traces, so someone else can pull the hauler while they're away
 	var p: Dictionary = a.players[pid]
 	p.erase("open_store")
 	a.away[pid] = p

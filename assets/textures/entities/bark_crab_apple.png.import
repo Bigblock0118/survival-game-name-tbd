@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dbuv3ww1o52ku"
+path="res://.godot/imported/bark_crab_apple.png-422e786eb7cd6fa6b28c4ea8816ce24b.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/bark_crab_apple.png"
+dest_files=["res://.godot/imported/bark_crab_apple.png-422e786eb7cd6fa6b28c4ea8816ce24b.image"]
+
+[params]
+

@@ -1,0 +1,59 @@
+# Dugout canoes (current design)
+
+Part of "Current design" in `CLAUDE.md`.
+This is how the game works right now: an early draft that may change.
+When a branch changes this system, it updates this file in the same pull request.
+
+Block decided the dugout canoe for crossing water and fishing deeper (`docs/roadmap/deferred-features.md`), and answered question 3531: it is paddled in deep water, carrying one player and a small load.
+First draft built by `Canoes` (`scripts/gameplay/canoes.gd`); its numbers are the `container.boat` block of the `dugout_canoe` item in `data/items.json`.
+The open choices of this first draft are questions 3560 to 3566 (`docs/questions/q3560-canoes.md`).
+
+## Making one
+
+- A felled log longer than the dugout trough's `max_len_m` (3 m) and up to the canoe's own `hollow.max_len_m` (5 m), at least `hollow.min_radius_m` thick (50 cm across), is hollowed into a canoe where it lies (`Hollowing.result_of`), the same way as the trough: right-click it with an adze, a stroke at a time, or char it with a smouldering ember or a lit torch and scrape the charred wood out with a scraper, flake or knife.
+- A shorter log still makes a trough; a longer one is refused until it is cut down, and a canoe-length log too thin for a canoe says so and points to the trough.
+- The last stroke leaves a `storage` entity holding the `dugout_canoe` stack (its wood from the log), lying along the log (`yaw`), with the log's `length` and `radius`, and its six-slot grid empty.
+
+## On land
+
+- The canoe is placed storage with a small grid (the load) and a hauler (`container.haul`): "Hitch up" in its open panel drags it behind you on long traces (`Haulers.follow`), slow on rough ground.
+- It is never picked up (`Canoes.take_up_refusal`, through `Haulers.take_up_refusal`), carries no lashed log (`log_max_m` 0) and isn't set down from the hand (`placeable` false).
+- A dragged canoe floats as soon as the water under it is deep enough (`Canoes.rest_y` in `Haulers.follow`), and the traces drop when you wade in deep, as for every hauler.
+- `Storage.settle` keeps a canoe on the water afloat instead of dropping it to the bed.
+
+## On the water
+
+- It floats where the water under it is at least `float_m` deep and nothing solid is where its hull rides (`Canoes.floats_at`), its hull bottom `draft_m` under the surface (`rest_y`).
+- "Get in" in its open panel (`request_board(pid, true)`, `Canoes.board`) seats the player: refused on dry land, while hitched, while someone else sits in it (it carries one), while the player pulls a hauler or holds a ladder, out of reach, or with more than `load_kg` in its grid.
+  The player's "boat" and the canoe's "rider" mark the seat; the panel closes and play goes on.
+- Sitting, the player's own client steps the canoe (`Canoes.step`, from `Player._step_boat`), like walking, swimming and climbing: W paddles forward and S back (`back_mult`), A and D turn it `turn_dps`, the mouse looks round.
+  A paddle in the selected hotbar slot paddles at `paddle_mps` (its `paddle.mult`), bare hands at `hands_mult`; a load slows it toward `loaded_mult`.
+  Speed builds at `accel_mps2` and dies away at `glide_mps2`, so it glides on when you stop paddling.
+  A current carries it (`drift` of `Swimming.current_at`).
+  The bow leads: where it would leave water deep enough (a shallow, a bank, a bridge deck) the canoe stops, and can still turn and back off.
+- The seated player's feet are `seat_m` over the hull bottom, just above the surface, so they stay dry; their eye is `eye_m` over their feet; no falls, sneaking or trails while seated.
+- The authority moves the canoe with its rider (`Canoes.follow`, from `update_player_position`, sent to views and clients every metre) and turns it with them (`request_steer`, sent by the rider's client at most five times a second while turning).
+  A jump of 3 m or more (a respawn, a load) leaves it behind.
+- Space gets out (`Canoes.exit_spot`, then `request_board(pid, false)`): onto the first dry bank beside it that the player can stand on, tried in the look direction first, then round both sides; with no bank near, over the side into the water.
+  The canoe stays where it is, afloat.
+- The target box line says its length, load, and whether it is afloat, hitched or taken; E opens it ("Get in to paddle, Hitch up to drag it").
+
+## Drawing it
+
+- `CanoeMeshes` builds the hull in the blocky voxel style (`VoxelShapes`, 5 cm cells): the log's length and thickness, bow and stern drawn in to blunt points, the bottom rising toward both ends, solid end blocks, a hollow with charred patches on its floor, in its wood's colour; one shared mesh per length, thickness and colour.
+- It is eased along like a hauler (`EntityViews._animals`); the canoe you sit in is drawn right under you, not eased behind.
+- Its aim box runs along its heading (`Canoes.aabb`).
+- Other players see the rider in the sitting pose (`PlayerRig` "sit", from the player's "boat").
+- Icons: `assets/textures/items/dugout_canoe.png` and `paddle.png`; the paddle's voxel model is "paddle" in `assets/models/voxelized.json`; all three are made by `tools/items/canoe_art.py`.
+
+## The paddle
+
+- `paddle` (`data/items.json`, its `paddle` block) is carved from raw timber on the carving pattern (`recipes.json` "paddle"), a long shaft and a leaf blade like the Mesolithic paddles of Star Carr and Tybrind Vig.
+
+## Co-op
+
+- `request_board` and `request_steer` are forwarded to the host (`ReplicaAuthority.FORWARDED`).
+- A client's mirror moves its canoe under its own player between the host's updates (`ReplicaAuthority.update_player_position`), turns it at once on `request_steer`, and clears the seat at once on getting out, so the player isn't seated again before the host's state comes back.
+- A rider who leaves the game is got out first (`NetSync.leave_player` calls `Canoes.get_out`), so the canoe is left empty and afloat where it was, its target line no longer says someone sits in it, and another player can get in; the leaver comes back where they sat (Codex's review of pull request 658).
+- A rider who dies is got out where the canoe is (`PlayerSurvival.die` calls `Canoes.get_out`), so the seat is free even when no client steps them out of it (a player out of a one-life world; bug check, 2026-12-24).
+- A seat still held by a player who isn't in the game (an older save) is freed when someone tries to get in or hitch up (`Canoes.taken`), and clients are told at once.

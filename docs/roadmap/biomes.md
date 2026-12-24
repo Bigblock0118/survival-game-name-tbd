@@ -112,6 +112,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 
 ### 5. Southern broadleaf wildwood: beech and lime
 
+- **First draft on main (pull request 554; Kyle, 2026-12-23):** planned in `docs/roadmap/wildwood.md` with questions 3300 to 3309 and 3440 to 3449; it now has ash, maple, hornbeam, crab apple, wild cherry and the aurochs too (asked for by Kyle, 2026-12-23).
 - **Looks:** south of the start, tall shady beech and lime woods with ash, maple and hornbeam, little undergrowth under the closed canopy, mushrooms in autumn.
 - **Climate:** mild winters, warm summers.
 - **Plants:** beech mast (food for boar and pigs, and an oil), hazelnuts, wild garlic in spring, wild cherry and crab apple at the edges.
@@ -128,6 +129,8 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 - **Hazards:** wet ground, mosquitoes; spring floods only if water levels ever change with the seasons (today only the current does, Block, question 166).
 - **Ties into:** farming and soil nutrients, pottery clay, thatch, fishing, weirs, beaver dams, mills on a strong current.
 - **Art and data:** an alder tree, meadowsweet, a silt ground look; most of the rest exists.
+- **Status:** started by Kyle (2026-12-23); first draft on main (pull request 582), tried by Kyle on his graphics card: the plain, oxbow ponds, deep silt, alder carr and meadowsweet.
+  Plan and what is left: `docs/roadmap/floodplain.md`; questions 3430 to 3438 (`docs/questions/q3430-floodplain.md`).
 
 ### 7. Dry steppe with gallery forest
 
@@ -135,7 +138,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 - **Climate:** hot dry summers, cold winters, little rain.
 - **Plants:** feather grass, wild grains in natural stands (einkorn and barley, already in the game and decided to be domesticated, question 2215), wild onion, sage.
 - **Animals:** wild horse, aurochs or bison, great bustard, saiga.
-- **Hazards:** grass fires spreading in the wind (fire spread already burns grass), thirst far from rivers, summer heat (body heat runs hot too: decided by Block, 2026-12-23, question 2503 (a)).
+- **Hazards:** grass fires spreading in the wind (fire spread already burns grass), thirst far from rivers, summer heat (body heat runs hot too: decided by Block, 2026-12-23, question 2503 (a), and in any hot summer weather, question 3630 (c); first draft on main, pull request 652, `docs/design/summer-heat.md`).
 - **Ties into:** tall grass, fire spread, wind, farming and seed keeping, drive fences and herding, water containers.
 - **Art and data:** steppe grass looks, a horse and bison model, a few plants.
 

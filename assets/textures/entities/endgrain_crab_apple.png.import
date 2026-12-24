@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c422ekf3q8wh1"
+path="res://.godot/imported/endgrain_crab_apple.png-2a2a08378763194531ad5c85fb00b71f.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/endgrain_crab_apple.png"
+dest_files=["res://.godot/imported/endgrain_crab_apple.png-2a2a08378763194531ad5c85fb00b71f.image"]
+
+[params]
+

@@ -1004,8 +1004,8 @@ static func auto(name: String) -> String:
 				int(fs["pieces_per_billet"]), "; ".join(tl)])
 		"boiling":
 			var fb := GameData.fire_cfg()
-			lines.append("A litre of water takes about %d game minutes on the embers to boil; food then boils in %d minutes. A pot holds %d portions per litre, and about %s of water steams away per game hour." % [
-				roundi(float(fb["heat_minutes_per_l"])), roundi(float(fb["boil_minutes"])), roundi(float(fb["portions_per_l"])), Units.volume(float(fb["boil_off_l_per_hour"]))])
+			lines.append("%s of water takes about %d game minutes on the embers to boil; food then boils in %d minutes. That much water holds %d portions, and about %s of water steams away per game hour." % [
+				Units.volume(1.0, 2), roundi(float(fb["heat_minutes_per_l"])), roundi(float(fb["boil_minutes"])), roundi(float(fb["portions_per_l"])), Units.volume(float(fb["boil_off_l_per_hour"]))])
 		"hardening":
 			var fd := GameData.fire_cfg()
 			lines.append("It takes about %d game minutes on the embers; past %d it chars. A hardened point gets +%d quality (up to its stage's ceiling) and lasts %s times as long; a charred one loses %d%% of its quality. An open flame does it %s times as fast, so it chars quickly." % [
@@ -1016,8 +1016,8 @@ static func auto(name: String) -> String:
 			var cl := PackedStringArray()
 			for m in fh["crack"]:
 				cl.append("%s %d%%" % [GameData.material(m).get("name", m), roundi(100.0 * float(fh["crack"][m][0]))])
-			lines.append("A stone is hot after about %d game minutes in a burning or glowing fire, and stays hot in the tongs for about %d. A litre of water needs about %s hot stones to boil; after that each stone keeps a litre boiling for about %d minutes. A fire holds %d stones. Chance a sound stone cracks on its first heating: %s; it rises with every heating, and weathered or flawed stones crack sooner." % [
-				roundi(float(fh["stone_heat_minutes"])), roundi(float(fh["stone_hot_minutes"])), str(snappedf(float(fh["stones_per_l"]), 0.1)),
+			lines.append("A stone is hot after about %d game minutes in a burning or glowing fire, and stays hot in the tongs for about %d. %s of water needs about %s hot stones to boil; after that each stone keeps that much water boiling for about %d minutes. A fire holds %d stones. Chance a sound stone cracks on its first heating: %s; it rises with every heating, and weathered or flawed stones crack sooner." % [
+				roundi(float(fh["stone_heat_minutes"])), roundi(float(fh["stone_hot_minutes"])), Units.volume(1.0, 2), str(snappedf(float(fh["stones_per_l"]), 0.1)),
 				roundi(float(fh["keep_minutes_l"])), int(fh["max_stones"]), ", ".join(cl)])
 		"ash":
 			var fa := GameData.fire_cfg()
@@ -1029,6 +1029,12 @@ static func auto(name: String) -> String:
 			var fc3 := GameData.fire_cfg()
 			lines.append("A fire burning well adds up to %s to the air you feel within %s, fading to nothing at %s. Kindling gives half that, embers about a third. Oak and birch burn hotter than pine and spruce. The warmer you feel, the faster you warm back up after a cold spell." % [
 				Units.temp_diff(Fires.felt_warmth(float(fc3["peak_c"])), 0), Units.length(float(fc3["full_radius_m"]), 1), Units.length(float(fc3["radius_m"]), 0)])
+		"fire_temps":   # a fire's own heat in degrees (FireHeat; Block, question 3535)
+			var smc := Smelting.cfg()
+			var fhc := FireHeat.cfg()
+			lines.append("Tinder flames are about %s, a wood fire about %s, embers about %s and banked embers about %s. A fire mostly of charcoal reaches about %s, and bellows blast it hotter still. Copper melts at %s, so a wood fire never melts it." % [
+				Units.temp(float(fhc["tinder_c"]), 0), Units.temp(float(smc["wood_c"]), 0), Units.temp(float(smc["embers_c"]), 0),
+				Units.temp(float(fhc["banked_c"]), 0), Units.temp(float(smc["charcoal_c"]), 0), Units.temp(float(smc["melt_c"]), 0)])
 		"carry":
 			var cc := GameData.carry_cfg()
 			lines.append("Weight only slows you down: full speed up to %s, then slower, down to %s speed at %s. No sprinting above %s." % [
@@ -1053,7 +1059,12 @@ static func auto(name: String) -> String:
 					note = "; turns on you if hurt or crowded"
 				elif sp == "wolf":
 					note = "; some nights, hunts you"
-				lines.append("  •  [b]%s[/b]: %s, active %s%s" % [s.get("name", sp), HABITAT_NAMES.get(str(s.get("habitat", "")), str(s.get("habitat", ""))), when, note])
+				var hab_name: String = HABITAT_NAMES.get(str(s.get("habitat", "")), str(s.get("habitat", "")))
+				if str(s.get("waters", "fresh")) == "sea":
+					hab_name = "the sea" + (", on the bed" if bool(s.get("bottom", false)) else "")
+				elif str(s.get("waters", "fresh")) == "both":
+					hab_name += " and the sea"
+				lines.append("  •  [b]%s[/b]: %s, active %s%s" % [s.get("name", sp), hab_name, when, note])
 		"traps":
 			var tc: Dictionary = Animals.cfg("traps")
 			for kind in tc:
@@ -1114,9 +1125,12 @@ static func auto(name: String) -> String:
 	return "\n".join(lines)
 
 
-const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and river shallows", "under_oak": "under oaks", "under_birch": "under birches",
+const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and river shallows", "under_oak": "under oaks", "under_birch": "under birches", "under_beech": "under beeches", "under_crab_apple": "under crab apple trees", "under_wild_cherry": "under wild cherry trees",
 	"outcrop_edge": "around the foot of limestone outcrops", "meadow": "open meadows", "forest": "in the forest", "bank": "on river and stream banks",
-	"marsh": "around ponds", "moor": "on granite moors", "moor_wet": "in the wet hollows of granite moors"}
+	"marsh": "around ponds", "moor": "on granite moors", "moor_wet": "in the wet hollows of granite moors",
+	"floodplain": "on the flood meadows of big rivers",
+	"sea_edge": "at the sea's edge", "sea_sand": "on sandy sea shallows", "sea_gravel": "on gravel out in the sea",
+	"stump": "on the stump of a felled tree, a few seasons after felling"}
 const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",
 	"hills": "the hills", "any": "anywhere"}
 
@@ -1597,12 +1611,15 @@ static func pattern(page: String) -> Dictionary:
 # --- short texts the HUD uses ----------------------------------------------------
 
 ## One line on what the held item is for ("" if nothing useful to say).
-static func purpose(iid: String) -> String:
+## `st`, the held stack when known, gives food its own kcal (a stew's, or
+## salted food's, which fills more: question 2016).
+static func purpose(iid: String, st: Dictionary = {}) -> String:
 	if iid == "":
 		return "Hands: E picks up and gathers; hold E to scoop loose ground, drink at water or pick up something you set down"
 	var d := GameData.item(iid)
 	if Survival.is_food(iid):
-		return "Food: right-click to eat one (%d kcal)" % int(Survival.food_of(iid).get("kcal", 0))
+		var kcal := float(Survival.food_of(iid).get("kcal", 0)) if st.is_empty() else Salting.kcal_of(st)
+		return "Food: right-click to eat one (%d kcal)" % int(kcal)
 	var how := PackedStringArray()
 	for a in ToolDefs.tool_data(iid):
 		if HUD_HOW.has(a):

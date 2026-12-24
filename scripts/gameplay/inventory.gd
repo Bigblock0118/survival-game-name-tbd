@@ -152,6 +152,10 @@ static func has_pack(inv: Dictionary) -> bool:
 static func valid_address(inv: Dictionary, addr: String) -> bool:
 	var a := area_of(addr)
 	var i := index_of(addr)
+	# A slot has one address. Permissive integer conversion would make
+	# "hotbar:00" or "hotbar:bad" aliases for hotbar:0.
+	if addr != "%s:%d" % [a, i]:
+		return false
 	match a:
 		"hotbar", "back", "offhand", "map":
 			return inv.has(a) and i >= 0 and i < (inv[a] as Array).size()
@@ -284,6 +288,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # salted meat, fish and hides stay apart from fresh (Salting)
 	if str(a.get("hammered", "")) != str(b.get("hammered", "")):
 		return false   # cast pieces hammered under a trip hammer stay apart (Machines)
+	if absf(float(a.get("tin", -1.0)) - float(b.get("tin", -1.0))) > 0.000001:
+		return false   # bronze of different tin shares stays apart (Smelting.tin_in, question 3467)
 	return _materials_key(a) == _materials_key(b)
 
 
@@ -497,16 +503,25 @@ static func take_item(inv: Dictionary, item_id: String, n: int) -> Array:
 ## compatible stack, move into an empty slot, or swap two whole stacks.
 ## Returns "" on success or the reason it was refused.
 static func move(inv: Dictionary, from: String, to: String, count := -1) -> String:
+	if count == 0 or count < -1:
+		return "Choose a positive number of items to move."
+	if not valid_address(inv, from) or not valid_address(inv, to):
+		return "No such slot."
 	if from == to:
 		return ""
 	var src = get_slot(inv, from)
 	if src == null:
 		return "Nothing there."
-	if not valid_address(inv, to):
-		return "No such slot."
 	if (from == "back:0" and area_of(to) == "pack") or (to == "back:0" and area_of(from) == "pack"):
 		return "The basket can't go inside itself."
-	var n := int(src["count"]) if count < 0 else mini(count, int(src["count"]))
+	# Taking the worn belt away also removes the addresses of its loops
+	# and pouches. Refuse both directions before touching either stack.
+	var belt_addr := "worn:%d" % WORN_SLOTS.find("belt")
+	if (from == belt_addr and area_of(to) in ["belt", "pouch"]) or (to == belt_addr and area_of(from) in ["belt", "pouch"]):
+		return "The belt can't go inside itself."
+	var n := int(src["count"]) if count == -1 else mini(count, int(src["count"]))
+	if n <= 0:
+		return "Nothing there."
 	var dst = get_slot(inv, to)
 	if dst == null:
 		var piece := _piece(src, n)
