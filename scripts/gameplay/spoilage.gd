@@ -222,6 +222,7 @@ static func cook_entry(item_id: String, st: Dictionary) -> Dictionary:
 	var e := {"item": item_id, "done_h": 0.0}
 	if frac(st) > 0.0:
 		e["spoil"] = frac(st)
+	Salting.carry(st, e)   # salted stays salted when cooked (question 4022)
 	return e
 
 
@@ -246,6 +247,7 @@ static func entry_stack(entry: Dictionary) -> Dictionary:
 		st["spoil"] = float(entry["spoil"])
 	if entry.has("q"):
 		st["q"] = float(entry["q"])
+	Salting.carry(entry, st)   # question 4022
 	Stews.carry(entry, st)   # a stew portion keeps what it is made of
 	return st
 
@@ -268,6 +270,7 @@ static func step_entries(a: GameAuthority, entries: Array, pos: Vector3, hours: 
 		if not perishable(en["item"]):
 			continue
 		var st := {"item": en["item"], "spoil": float(en.get("spoil", 0.0))}
+		Salting.carry(en, st)   # a salted portion keeps longer on the fire too
 		var rotted := false
 		var hot := Stews.keep_mult(own_fire, en)   # stew kept hot under a lid keeps longer (question 2003)
 		for i in slices:

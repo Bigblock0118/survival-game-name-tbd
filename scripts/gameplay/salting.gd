@@ -148,13 +148,34 @@ static func stack_mult(st: Dictionary) -> float:
 	return float(cfg().get("hide_mult" if is_hide(str(st.get("item", ""))) else "food_mult", 1.0))
 
 
+## Does eating this stack get the salted bonus? Salted food, not cheese
+## (salt is its hardening step), as in stack_mult.
+static func _bonus_food(st: Variant) -> bool:
+	return is_salted(st) and not is_cheese(str((st as Dictionary).get("item", "")))
+
+
 ## How much more filling a portion of this stack is when eaten (Block,
-## question 2016 (b); no salt need): eat_kcal_bonus (0.1 = 10% more kcal)
-## for a salted stack, 0 otherwise. Cheese is left out, as in stack_mult.
+## questions 2016 (b) and 4020 (a); no salt need): eat_kcal_bonus (0.1 = 10%
+## more kcal) for a salted stack, 0 otherwise.
 static func eat_bonus(st: Variant) -> float:
-	if not is_salted(st) or is_cheese(str((st as Dictionary).get("item", ""))):
+	if not _bonus_food(st):
 		return 0.0
 	return maxf(0.0, float(cfg().get("eat_kcal_bonus", 0.0)))
+
+
+## Health a portion of this stack gives back at once when eaten (Block,
+## question 4021 (b): a little health too): eat_heal for a salted stack.
+static func eat_heal(st: Variant) -> float:
+	if not _bonus_food(st):
+		return 0.0
+	return maxf(0.0, float(cfg().get("eat_heal", 0.0)))
+
+
+## A portion put on a fire, in a pot or in an oven keeps its salt when it
+## cooks (Block, question 4022 (b)): copy the mark from `from` onto `to`.
+static func carry(from: Variant, to: Dictionary) -> void:
+	if is_salted(from):
+		to[KEY] = true
 
 
 ## The food values one portion of stack `st` gives: `food` (the item's or a
@@ -179,7 +200,9 @@ static func describe(st: Dictionary) -> String:
 	var b := eat_bonus(st)
 	if b <= 0.0 or not Survival.is_food(str(st.get("item", ""))):
 		return ""
-	return "Salted: keeps far longer, and is %s more filling (%d kcal a portion)" % [Percent.of(b), roundi(kcal_of(st))]
+	var heal := eat_heal(st)
+	return "Salted: keeps far longer, and is %s more filling (%d kcal a portion)%s" % [Percent.of(b), roundi(kcal_of(st)),
+		(" and gives back about %d health" % roundi(heal)) if heal > 0.0 else ""]
 
 
 ## " (salted)" for a salted stack's name, else "".
