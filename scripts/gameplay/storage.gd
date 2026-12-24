@@ -22,7 +22,6 @@ extends RefCounted
 ## pit's lining sets its rate and the ground keeps it cooler. Numbers in
 ## data/items.json and data/survival.json spoilage.store.
 
-const REACH_M := 3.5
 
 
 static func cdef(item_id: String) -> Dictionary:
@@ -304,7 +303,7 @@ static func open_entity(a: GameAuthority, pid: int) -> Dictionary:
 	if id < 0:
 		return {}
 	var e := a.entities.get_entity(id)
-	if e.get("type", "") != "storage" or (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) > REACH_M:
+	if e.get("type", "") != "storage" or (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) > ToolDefs.reach_m():
 		close(a, pid)
 		return {}
 	return e

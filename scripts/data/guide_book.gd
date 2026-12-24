@@ -1542,7 +1542,7 @@ static func _item_text(iid: String, full := true) -> String:
 		txt += ". Soaked, untreated fur keeps only %d%% of its warmth" % roundi(100.0 * float(cl.get("wet_keep", 1.0)))
 		lines.append("[b]What it does:[/b] %s. The wear slots come with the equipment screen." % txt)
 	if Clothing.is_treatment(iid):
-		lines.append("[b]Treating fur:[/b] select it and right-click into the open air (not at the ground or anything) to rub one into the first untreated fur garment you wear or carry: wet, it keeps %d%% of its warmth instead of less." % roundi(100.0 * Clothing.TREATED_KEEP))
+		lines.append("[b]Treating fur:[/b] select it and right-click into the open air (not at the ground or anything) to rub one into the first untreated fur garment you wear or carry: wet, it keeps %d%% of its warmth instead of less." % roundi(100.0 * Clothing.tuning("treated_keep")))
 	if Survival.is_food(iid):
 		lines.append("[b]One portion:[/b] %s. Select it on the hotbar and right-click to eat. See %s." % [_portion(iid), link("entry:food")])
 		var cooks: String = d.get("cooks_into", "")

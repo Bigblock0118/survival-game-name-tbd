@@ -45,7 +45,7 @@ const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
 const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
-const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
+const SURVIVAL_SECTIONS := ["equipment", "climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
 const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "reap", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "groove", "shoot", "till", "hew", "crush", "hammer", "forge", "saw"]
 const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "groove", "hew", "crush", "hammer", "forge", "saw"]
 const RECIPE_KINDS := ["pattern", "steps", "repair", "weave", "coil"]
@@ -1511,6 +1511,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 			errors.append("survival: missing section '%s'" % sec)
 			return
 	var need := {
+		"equipment": ["q_floor", "treated_keep", "down_mult", "down_wet_keep", "wool_mult", "wool_wet_keep", "worn_out_keep", "active_mult", "wet_mult", "full_mult", "reach_m"],
 		"climate": ["night_min_c", "day_max_c", "coldest_hour", "warmest_hour"],
 		"body": ["normal_c", "comfort_c", "cool_per_c_hour", "warm_per_hour", "warm_per_c_hour", "warm_max_per_hour", "exertion_heat_per_hour", "shiver_below",
 			"shiver_heat_per_hour", "sleep_comfort_penalty_c", "fatal_below", "stages", "hot"],
@@ -1535,6 +1536,10 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		for k in need[sec]:
 			if not (sv[sec] as Dictionary).has(k):
 				errors.append("survival %s: missing '%s'" % [sec, k])
+			elif sec == "equipment":
+				var value = sv[sec][k]
+				if not (value is float or value is int) or float(value) < 0.0 or (k == "reach_m" and float(value) <= 0.0) or ((k.ends_with("_keep") or k == "q_floor") and float(value) > 1.0):
+					errors.append("survival equipment: invalid '%s'" % k)
 	var sub_need := {
 		"cellar": ["depth_m", "radius_m", "doors_max", "earth_c", "share_min", "share_max"],
 		"smokehouse": ["min_m", "max_m", "ceiling_max_m", "firebox_m", "speed_mult", "hang_mult", "per_block", "hang_max", "smoke_health_per_hour"],
