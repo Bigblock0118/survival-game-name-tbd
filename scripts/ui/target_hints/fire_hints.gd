@@ -45,6 +45,14 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			b.acts.append(["Hold LMB", "Drill an ember: %d strokes (~%.0f s)" % [need, need * Fires.stroke_seconds(tool, c.tool_q)], true])
 		else:
 			b.acts.append(["Hold LMB", "Light it: needs a fire drill, bow drill or pyrite", false])
+		if need > 0 and Weather.falls_on_fire(c.authority, e):
+			b.info += "  Rain is falling on it: lit here, it goes out before the wood catches (light it under a roof, or in a sealed kiln)."   # question 4310
+	elif Fires.can_ignite(tool) and e["stage"] == "out":
+		# Nothing laid yet: say what lighting needs first (question 4310, a
+		# kiln Block couldn't light).
+		var where := " in the firebox" if Kiln.built(e) else ""
+		var then := ", then sticks" if (e["lay"] as Array).is_empty() else ""
+		b.acts.append(["Hold LMB", "Light it: lay tinder%s first (right-click a tinder bundle)%s" % [where, then], false])
 	if not Kiln.chamber(e).is_empty():
 		var last: Dictionary = Kiln.chamber(e)[Kiln.chamber(e).size() - 1]
 		var fired := str(last.get("fired", ""))
@@ -77,6 +85,8 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	var ov := OvenHints.rmb(c, fe, item, name)
 	if not ov.is_empty():
 		return ov   # the clay oven (question 2213)
+	if MeltControl.wants_skim(item, fe):
+		return ["RMB", "Skim the dross off the molten %s with the %s" % [Smelting.metal_word(Smelting.crucible_of(fe)), name], true]   # question 4411
 	var curds = DairyHints.rmb_strain(c, t, item, name)
 	if curds != null:
 		return curds

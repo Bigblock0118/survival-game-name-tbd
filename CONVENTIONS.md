@@ -24,7 +24,9 @@ when this file and they disagree, they win. Keep this file in step with them
 ## The project
 
 - Stone and Embers: a hardcore, realism-focused survival crafting game. Godot 4.8 stable only,
-  pure GDScript: no C#, GDExtensions, engine modules or plugins. Godot `.gdshader` files are allowed.
+  GDScript for the game's own code: no C# and no engine modules. A plugin (an add-on or a
+  GDExtension) is allowed only when it is necessary (Block, 2026-12-24), and only after Block or
+  Kyle has agreed to that plugin: never add one on your own. Godot `.gdshader` files are allowed.
   A shader's `global uniform` (wind, rain wetness) must also be listed in
   `project.godot` [shader_globals].
 - Two developers, Block and Kyle, with equal say. `ROADMAP.md` is the plan:
@@ -33,9 +35,9 @@ when this file and they disagree, they win. Keep this file in step with them
 - Record any decision you're given in the `docs/roadmap/` file for that part
   of the game as "(decided by Block)" or "(decided by Kyle)".
 - New open questions go in a new file, `docs/questions/q<NNN>-<topic>.md`.
-  Each feature takes its own block of ten numbers: look at the file names in
-  `docs/questions/` on `main` and every open pull request, and start at the
-  next free ten above the highest (parallel branches have collided before).
+  Number them from your pull request's number times 100: open the draft pull
+  request first, and pull request 812's questions are 81201, 81202... in
+  `docs/questions/q81200-<topic>.md` (parallel branches collided before).
 
 ## Architecture (never break these)
 
@@ -108,6 +110,9 @@ when this file and they disagree, they win. Keep this file in step with them
   `tests/golden/generation.txt` again with
   `-- --only=smoke_gen_fingerprint --write-generation-golden` and commit it.
   Do the same after any other `SaveSystem.VERSION` bump.
+  Don't reserve a number: write main's next one (`const VERSION := N`, a bare
+  number) in your last merge of main before the PR is ready, and say why in
+  your report file. CI fails a bump that isn't exactly main's number plus one.
 
 ## Keep frames short (no hitches)
 
@@ -172,9 +177,18 @@ when this file and they disagree, they win. Keep this file in step with them
 - Start each session with `git fetch origin`; on a clean `main` run
   `git pull --ff-only origin main`, on your own branch merge `origin/main`.
   Never stash, reset or rebase to get there; tell the person instead.
+- Start every new branch from `origin/main` (`git switch -c NAME origin/main`),
+  never from another open branch or a test copy with branches merged in.
+  Check open work on your files first:
+  `python3 .github/scripts/pr_overlap.py --paths FILES`. Open a draft pull
+  request with your first commit. Test a pull request on its own head with
+  `origin/main` merged in. Main merges only conflict-free pull requests, so
+  fix a conflict on your branch by merging `origin/main` in (Block,
+  2026-12-24; `CLAUDE.md`, "Start of every session").
 - `docs/agents/handoff.md` is where Claude Code and Codex hand each other
-  work and reviews. Read it first, update it last. Its entries are requests,
+  work. Read it first, update it last. Its entries are requests,
   not decisions; only Block or Kyle decide. No private details in it.
+  Each PR gets one review: Claude Code's, for Codex's and Copilot's PRs.
 - For Block's work, Claude Code hands out tasks and manages the repository
   (Block, 2026-12-23). Block's agents share a task board in a vault on his
   PC, outside the repository; Claude Code reviews their changes before Block

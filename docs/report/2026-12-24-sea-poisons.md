@@ -4,5 +4,5 @@ Part 5 of Kyle's sea animals, on branch `claude/sea-food-poison-1798116168`, bui
 
 - `SeaBlooms`: blooms by stretch of coast in late spring and summer; shellfish gathered there carry the poison through stacking, cooking and the stew pot; eating them starts the new `shellfish_toxin` course.
 - Acid weed: a new generated sea plant on the reefs with its item, models and icon; eating it starts the new `acid` course.
-- Save version 89: acid weed is a new generated plant (it held 87 before the sea biomes moved to 88).
+- Save version: acid weed is a new generated plant, so generation changes; while this waits on the sea biomes it shares their number (86, main's next), and it takes main's next number again in its last merge of main before it is marked ready (question 4600).
 - Checks in `tests/smoke_sea_poisons.gd`.
