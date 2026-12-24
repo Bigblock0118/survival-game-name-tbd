@@ -137,6 +137,12 @@ static func _slots(t) -> void:
 	SaveSlots.rotate_autosaves(a["id"])
 	t.check(FileAccess.file_exists(SaveSlots.autosave_n_path(a["id"], 2)) and not FileAccess.file_exists(SaveSlots.autosave_path(a["id"])),
 		"before an autosave the last one moves down to autosave_2")
+	var backup := SaveSlots.autosave_path(a["id"]) + ".bak"
+	_touch(backup)
+	SaveSlots.rotate_autosaves(a["id"])
+	t.check(not FileAccess.file_exists(backup) and FileAccess.file_exists(SaveSlots.autosave_n_path(a["id"], 2))
+		and FileAccess.file_exists(SaveSlots.autosave_n_path(a["id"], 3)),
+		"an interrupted autosave moves from its backup to slot two while the previous save moves to three")
 	for i in SaveSlots.AUTOSAVES + 1:
 		_touch(SaveSlots.autosave_path(a["id"]))
 		SaveSlots.rotate_autosaves(a["id"])

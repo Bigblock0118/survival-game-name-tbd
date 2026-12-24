@@ -14,7 +14,9 @@ const SKIP_TO := [["Next dawn (06:00)", 6.0], ["Next noon (12:00)", 12.0],
 
 var authority: GameAuthority
 var clock: GameClock
-var pid := 1
+var pid: int:
+	get:
+		return authority.ui_pid if authority != null else 0
 var spawn: SpawnPanel
 var _tabs: TabContainer
 var _status: Label
