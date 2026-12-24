@@ -36,7 +36,7 @@ Where the first draft had to pick something to be built at all, it took the reco
 
 **Answered by Block (2026-12-24, on a card): (a), reeds and rushes grow round oxbows too.** Not built yet.
 
-**Answered by Block (2026-12-24, on a card): (a), alder and oak stakes and weirs wear more slowly in water.** First draft on branch `claude/project-thread-nctu4t-weirs`: a weir hurdle on oak or alder stakes wears at half the rate (`Weirs.wood_mult`; questions 5100 and 5101 follow from it).
+**Answered by Block (2026-12-24, on a card): (a), alder and oak stakes and weirs wear more slowly in water.** First draft on main (pull request 795): a weir hurdle on oak or alder stakes wears at half the rate (`Weirs.wood_mult`; questions 5100 and 5101 follow from it).
 
 **Answered by Block (2026-12-24, on a card): (a), as built: late, dull brown turn, no shader change.** As built.
 
