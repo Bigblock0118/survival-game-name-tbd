@@ -28,6 +28,7 @@ The spindle, thread and loom are in [spinning and weaving](spinning-and-weaving.
 - Wild flax (meadows) and milkweed are generated plants (`data/plants.json`, `place_salt` 9900 and 10000) with voxel models for five stages (`tools/plants/plants_voxel.py`).
   They give `flax_stalks` and `milkweed_stalks` fresh; left on the ground they ret, and then they spin (2 a thread) or twist into cord; a dormant stand gives stalks already retted.
 - Stripping an elm (the bark strip, `Gathering`) gives fresh `elm_bast` strips, which ret and twist into cord and rope but don't spin.
+  A linden gives `linden_bast` the same way, a stronger fibre (tensile 86; `linden_bast_cord`, `linden_bast_rope`; `docs/design/wildwood.md`).
 
 ## The spinning wheel (question 1490)
 

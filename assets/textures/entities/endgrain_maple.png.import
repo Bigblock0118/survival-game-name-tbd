@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://daegastpqcbf8"
+path="res://.godot/imported/endgrain_maple.png-b62a281579a16ab9bd5327a95ae21d5c.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/endgrain_maple.png"
+dest_files=["res://.godot/imported/endgrain_maple.png-b62a281579a16ab9bd5327a95ae21d5c.image"]
+
+[params]
+

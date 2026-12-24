@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bwwjopaokhr1i"
+path="res://.godot/imported/endgrain_wild_cherry.png-b53cfb22d971158c8866d8f6690ec08e.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/endgrain_wild_cherry.png"
+dest_files=["res://.godot/imported/endgrain_wild_cherry.png-b53cfb22d971158c8866d8f6690ec08e.image"]
+
+[params]
+

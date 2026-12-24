@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://02mgwuh4n1ax"
+path="res://.godot/imported/plant_cherry_fall.png-6a1826cbfe2de04b3592cb767d9673f3.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_cherry_fall.png"
+dest_files=["res://.godot/imported/plant_cherry_fall.png-6a1826cbfe2de04b3592cb767d9673f3.image"]
+
+[params]
+
