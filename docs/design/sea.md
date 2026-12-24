@@ -103,3 +103,4 @@ When a branch changes this system, it updates this file in the same pull request
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52.
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52 (islands: 72).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52 (islands: 72, island life: 73, sea terrain: 74).
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 76.
