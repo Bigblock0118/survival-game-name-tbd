@@ -239,7 +239,6 @@ func _block_toggle(r: HBoxContainer) -> void:
 
 func _jimbo_refresh() -> void:
 	if _block != null:   # PRANK: remove before release (Kyle, 2026-12-24)
-		var cl := authority is ReplicaAuthority
 		_block.set_pressed_no_signal(BlockPrank.is_on(authority))
 		_block_who.text = BlockPrank.affected_text(authority)   # any player can flip it, the last change wins (Kyle, 2026-12-24)
 	if _jimbo == null:
