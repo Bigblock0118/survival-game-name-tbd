@@ -16,5 +16,7 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
 - The 3D view is off while loading (`disable_3d`), so the half-made world isn't drawn.
   At the end the world draws `SETTLE_FRAMES` under the screen, since the first frames are long, then the screen fades out over 0.7 s.
 - **Joining a host:** after its own world is made the client waits with the connection's own words and no percentage, and Esc goes back to the main menu; once connected the bar starts again for the host's world (`NetSession.connected`), and stays up over the first two frames, which make the land around where the host has you.
-- Closing the window in the middle of Load last save waits for the load, so a half-loaded world is never saved.
+- Closing the window during any load waits for the load, so a half-loaded world is never saved.
+  `main.close_waiting` remembers the close and `_process` acts on it once `LoadProgress` is over (a load that drops back to the start screen quits instead).
+  It used to call `_notification` again deferred, which Godot runs in the same flush, so a load that needed another frame never finished and the game hung for good (fixed 2026-12-24; checked in `tests/boot_test.gd`).
 - Checks in `tests/smoke_loading_screen.gd` (step `smoke_loading_screen`).

@@ -56,6 +56,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Hunting`
 - `Interactions`
 - `JarLids`
+- `GodMode` (the F6 god mode, nothing hurts and meters stay full; `debug_set_god`)
 - `Jimbo` (the F6 Jimbo debuff, a playtest joke; `debug_set_jimbo`)
 - `Knockback`
 - `LeafLitter`

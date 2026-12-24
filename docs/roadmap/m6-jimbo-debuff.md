@@ -19,3 +19,8 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
   - A game on your own has a name only if it was hosted, so the debuff does nothing there otherwise (question 2902).
   - It stays out of the field guide and the HUD: only the debug menu and a line of feedback when it's switched say anything about it.
 - Design: `docs/design/jimbo-debuff.md`.
+
+## God mode (asked for by Kyle, 2026-12-24)
+
+First draft on branch `claude/project-thread-y4nvn0`: an F6 Player page switch, per player, nothing hurts and every meter stays full.
+See `docs/design/jimbo-debuff.md`.
