@@ -266,7 +266,7 @@ static func find_spawn(w: VoxelWorld, ents: EntityManager) -> Vector3:
 						break
 				if clear:
 					return p
-	return Vector3(c.x + 0.5, 40, c.y + 0.5)
+	return Vector3(c.x + 0.5, 40 + Basins.LIFT, c.y + 0.5)
 
 
 ## Make the regions the authority would otherwise build at once in its first

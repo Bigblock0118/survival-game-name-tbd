@@ -56,7 +56,7 @@ const BANK_REACH := 24.0
 # tapers under the water too (Block, 2026-12-20, question 920).
 const SHALLOW_RING := 1.0
 const SHALLOW_DEPTH := 0.5
-const RIVER_TOP := 24           # river level at the north edge (z = 0)
+const RIVER_TOP := 24 + Basins.LIFT           # river level at the north edge (z = 0)
 const RIVER_STEP := 128         # the river drops a block every this many blocks (first region)
 const RIVER_STEP_FAR := 256     # and every this many beyond it, so far valleys stay shallow
 const RIVER_STEP_OUT := 640     # and every this many north of z 0 and south of TILT_SOUTH
@@ -110,9 +110,12 @@ const PLUNGE_R := 3.5
 const MARSH_M := 6.0
 const SEA_DEEP := 6.0             # the sea's depth away from the shore, metres
 const SEA_SHELF := 220.0          # and how far out it reaches that
-const SEA_HOLE := 6.0             # deeps: this much deeper again in places far out (Kyle, 2026-12-23; the bed stays 2 m over bedrock)
+const SEA_DROP := 44.0            # past the shelf the bed falls this much more, to the open sea's floor (Kyle, 2026-12-23: "make the open sea way deeper")
+const SEA_DROP_FROM := 220.0      # from the shelf's edge
+const SEA_DROP_FULL := 560.0      # to this far from the shore
+const SEA_HOLE := 24.0            # deeps: this much deeper again in places far out (Kyle, 2026-12-23; with the rest 74 m at most, the bed 4 m over the world's floor under Basins.LIFT)
 const SEA_HOLE_FROM := 140.0      # deeps start this far from the shore
-const SEA_HOLE_FULL := 320.0      # and can reach their full depth from here
+const SEA_HOLE_FULL := 560.0      # and can reach their full depth from here
 const BEACH_M := 11.0             # a sand beach this wide along the shore
 const BEACH_VARY := 6.0           # give or take this
 const BEACH_RISE := 3.0           # and only on ground this far above the sea or less
@@ -341,7 +344,7 @@ static func base_height(x: float, z: float, large: FastNoiseLite, detail: FastNo
 		hills: FastNoiseLite, ridge: FastNoiseLite, t: float) -> float:
 	var hm := hill_mask(x, z, hills)
 	var rg := 1.0 - absf(ridge.get_noise_2d(x, z)) * 2.0
-	return 30.0 + t + large.get_noise_2d(x, z) * 6.0 + detail.get_noise_2d(x, z) * 2.0 + hm * (20.0 + rg * 12.0)
+	return 30.0 + Basins.LIFT + t + large.get_noise_2d(x, z) * 6.0 + detail.get_noise_2d(x, z) * 2.0 + hm * (20.0 + rg * 12.0)
 
 
 ## Distance from (x, z) to the nearest outcrop centre, in outcrop radii (with noise).
@@ -1773,6 +1776,7 @@ func _column_data(i: int) -> void:
 					fh = maxf(maxf(lerpf(sfl, fh, st * st), sfl), keep)
 					if sdist < 0.0:
 						var sdeep := lerpf(1.0, SEA_DEEP, smoothstep(0.0, SEA_SHELF, -sdist))
+						sdeep += SEA_DROP * smoothstep(SEA_DROP_FROM, SEA_DROP_FULL, -sdist)
 						if -sdist > SEA_HOLE_FROM:
 							sdeep += SEA_HOLE * smoothstep(0.05, 0.45, bedn.get_noise_2d(x * 0.04 + 300.0, z * 0.04)) * smoothstep(SEA_HOLE_FROM, SEA_HOLE_FULL, -sdist)
 						if -sdist <= SHALLOW_RING:
@@ -1804,7 +1808,7 @@ func _column_data(i: int) -> void:
 				# Half-metre steps on the bed too (Block, question 192): a depth
 				# of k + 0.5 m ends on a half block with water in its upper half.
 				# A fall's plunge pool goes deeper than the usual 3 m at most.
-				var d2 := clampi(int(round(ch_depth * 2.0)), 1, int((SEA_DEEP + SEA_HOLE) * 2.0) if ch_kind == 4 else 6) + int(round(pool_extra * 2.0))
+				var d2 := clampi(int(round(ch_depth * 2.0)), 1, int((SEA_DEEP + SEA_DROP + SEA_HOLE) * 2.0) if ch_kind == 4 else 6) + int(round(pool_extra * 2.0))
 				h = ch_level - (d2 >> 1)
 				bed_half = (d2 & 1) == 1
 				water_top = maxi(ch_level, curtain)
@@ -1932,7 +1936,7 @@ func fill_column(cc: Vector2i) -> void:
 				if lim1 - lim0 >= 4:
 					var base := (x * 374761393 + z * 1442695041 + sd * 144665)
 					for y in range(lim0, lim1 + 1):
-						var hh := (base + y * 668265263) & 0xFFFFFFFF
+						var hh := (base + (y - Basins.LIFT) * 668265263) & 0xFFFFFFFF
 						hh = ((hh ^ (hh >> 13)) * 1274126177) & 0xFFFFFFFF
 						hh = hh ^ (hh >> 16)
 						bufs[y >> 4][ci + (y & 15) * 256] = VoxelDefs.CHERT if (hh & 0xFFFF) < CHERT_BELOW else VoxelDefs.LIMESTONE

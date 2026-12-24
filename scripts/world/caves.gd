@@ -405,7 +405,7 @@ static func _carve_column(w: VoxelWorld, cc: Vector2i, segs: PackedFloat32Array,
 					var ex := px - qx
 					var ey := (py - qy) * k
 					var ez := pz - qz
-					var rr := rw * (1.0 + rough * wob.get_noise_3d(px, py, pz))
+					var rr := rw * (1.0 + rough * wob.get_noise_3d(px, py - Basins.LIFT, pz))
 					if ex * ex + ey * ey + ez * ez <= rr * rr:
 						open[y] = true
 			if open.is_empty():
@@ -757,16 +757,16 @@ static func cave_block(x: int, y: int, z: int, world_seed: int, spans: PackedInt
 		var y0 := spans[s]
 		var y1 := spans[s + 1]
 		if y == y0 - 1:
-			if WorldGenerator.hash3(x >> 2, y, z >> 2, world_seed + SALT + 3) < ch[2]:
+			if WorldGenerator.hash3(x >> 2, y - Basins.LIFT, z >> 2, world_seed + SALT + 3) < ch[2]:
 				return ids[2]
 			return -1
 		if y < y0 or y > y1:
 			continue
 		if y1 - y0 >= 2 and h - y1 >= int(ch[3]):
-			var roll := WorldGenerator.hash3(x, y0, z, world_seed + SALT + 1)
+			var roll := WorldGenerator.hash3(x, y0 - Basins.LIFT, z, world_seed + SALT + 1)
 			if y == y0 and roll < ch[0]:
 				return ids[0]
-			if y == y1 and WorldGenerator.hash3(x, y1, z, world_seed + SALT + 2) < ch[1]:
+			if y == y1 and WorldGenerator.hash3(x, y1 - Basins.LIFT, z, world_seed + SALT + 2) < ch[1]:
 				return ids[1]
 		return VoxelDefs.AIR
 	return -1
