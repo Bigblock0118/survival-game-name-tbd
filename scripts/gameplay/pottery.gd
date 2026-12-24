@@ -167,12 +167,12 @@ static func temper_name(flag: String) -> String:
 
 ## Dry one greenware stack by `hours`. by_fire: within fire_dry_m of a
 ## burning fire (faster, but it stresses the clay). True if it changed.
-static func dry_stack(st: Dictionary, hours: float, by_fire := false) -> bool:
+static func dry_stack(st: Dictionary, hours: float, by_fire := false, heat := 1.0) -> bool:
 	var g := gdef(str(st.get("item", "")))
 	if g.is_empty() or hours <= 0.0 or dryness(st) >= 1.0:
 		return false
 	var c := cfg()
-	var rate := 1.0 / maxf(0.1, float(g.get("dry_h", 30.0)))
+	var rate := heat / maxf(0.1, float(g.get("dry_h", 30.0)))   # heat: summer heat's drying speed (SummerHeat.dry_mult)
 	if by_fire:
 		rate *= float(c["fire_dry_mult"])
 		st["stress"] = minf(float(c["max_stress"]), float(st.get("stress", 0.0)) + float(c["fire_stress_per_h"]) * hours)
@@ -226,7 +226,7 @@ static func dry_item(a: GameAuthority, e: Dictionary, hours: float) -> bool:
 		return false
 	var c := cfg()
 	# Rain soaks it (Q241); it dries off again slowly.
-	var rain := hours * (1.0 - Weather.dry_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours))
+	var rain := hours * Weather.wet_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours)
 	var soak := float(e.get("soak", 0.0))
 	var was := soak
 	soak = maxf(0.0, soak + rain - float(c.get("dry_soak_per_h", 0.5)) * (hours - rain))
@@ -239,7 +239,7 @@ static func dry_item(a: GameAuthority, e: Dictionary, hours: float) -> bool:
 	if dryness(e) >= 1.0:
 		return soak != was
 	var by_fire := not Fires.fire_near(a.entities, e["pos"], float(cfg()["fire_dry_m"]), Fires.FLAMING).is_empty()
-	return dry_stack(e, hours, by_fire)
+	return dry_stack(e, hours, by_fire, SummerHeat.dry_over(a.world, e["pos"], a.clock.hours - hours, a.clock.hours))   # summer heat dries it faster (question 3533)
 
 
 # --- rain and water (Q241) --------------------------------------------------------
