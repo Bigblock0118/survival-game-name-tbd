@@ -44,4 +44,4 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Done
 
-(none yet)
+- 2026-12-24 · reviewed PRs 655, 646, 639 and 635 (findings in each pull request) and merged them in one Claude Code branch on Block's word · PRs 655, 646, 639, 635 · Owner: Block · done

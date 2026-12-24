@@ -821,7 +821,7 @@ func request_woodpile_take(pid: int, id: int, index: int, selection: String, cou
 
 
 ## Trade with one of a band's people (the trade window; Settlements): give
-## [[inventory address, count], ...], take [[their store index, count], ...].
+## [[inventory address, count, snapshot key], ...], take [[their store index, count, snapshot key], ...].
 func request_trade(pid: int, id: int, give: Array, take: Array) -> Dictionary:
 	return Settlements.trade(self, pid, id, give, take)
 

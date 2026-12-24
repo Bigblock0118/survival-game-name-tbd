@@ -90,7 +90,8 @@ static func rotate_autosaves(id: String) -> void:
 		DirAccess.rename_absolute(newer, older)
 
 
-## Every save a world has, newest first: {"path", "auto" (bool), "time" (unix)}.
+## Every save a world has, newest first: {"path", "auto", "backup", "time" (unix)}.
+## Keep the canonical slot path even when the file on disk is its backup.
 static func saves(id: String) -> Array:
 	var out := []
 	var paths := [save_path(id)]
@@ -98,8 +99,10 @@ static func saves(id: String) -> Array:
 		paths.append(autosave_n_path(id, n))
 	for i in paths.size():
 		var p: String = paths[i]
-		if FileAccess.file_exists(p):
-			out.append({"path": p, "auto": p != save_path(id), "time": FileAccess.get_modified_time(p), "order": i})
+		var actual := SaveSystem.recoverable_path(p)
+		if actual != "":
+			out.append({"path": p, "auto": i != 0, "backup": actual != p,
+				"time": FileAccess.get_modified_time(actual), "order": i})
 	# Newest first; within the same second, in file order (autosave before autosave_2).
 	out.sort_custom(func(a, b): return int(a["time"]) > int(b["time"]) or (int(a["time"]) == int(b["time"]) and int(a["order"]) < int(b["order"])))
 	return out
@@ -107,7 +110,10 @@ static func saves(id: String) -> Array:
 
 ## "Autosave, 2026-12-19 01:58" for the menu's list of a world's saves.
 static func save_label(s: Dictionary) -> String:
-	return "%s, %s" % ["Autosave" if bool(s["auto"]) else "Save", time_text(int(s["time"]))]
+	var kind := "Autosave" if bool(s["auto"]) else "Save"
+	if bool(s.get("backup", false)):
+		kind += " backup"
+	return "%s, %s" % [kind, time_text(int(s["time"]))]
 
 
 static func time_text(unix: int) -> String:
@@ -134,7 +140,8 @@ static func newest_save(id: String) -> String:
 ## Every world, the most recently played first. Each entry: id, name, seed,
 ## created, played (unix seconds), play_s (seconds played), hours (game
 ## hours at the last save), version (save version, -1 if unknown), saved
-## (it has a save or autosave), autosave (it has an autosave), loadable.
+## (it has a save or autosave), autosave (it has the latest autosave),
+## backup (its newest save is a backup), loadable.
 static func list() -> Array:
 	var out := []
 	var d := DirAccess.open(root())
@@ -165,9 +172,11 @@ static func info(id: String) -> Dictionary:
 		"ended_who": str(cf.get_value("world", "ended_who", "")),
 		"ended_hours": float(cf.get_value("world", "ended_hours", -1.0)),
 	}
-	out["saved"] = newest_save(id) != ""
-	out["autosave"] = FileAccess.file_exists(autosave_path(id))
-	out["saves"] = saves(id).size()
+	var all := saves(id)
+	out["saved"] = not all.is_empty()
+	out["autosave"] = SaveSystem.recoverable_path(autosave_path(id)) != ""
+	out["saves"] = all.size()
+	out["backup"] = not all.is_empty() and bool(all[0]["backup"])
 	out["loadable"] = out["saved"] and int(out["version"]) == SaveSystem.VERSION and not out["ended"]   # a one-life world that ended can't be played again (question 1062)
 	out["lookable"] = out["saved"] and int(out["version"]) == SaveSystem.VERSION and out["ended"]   # but it can be looked around (question 1391)
 	return out
@@ -199,6 +208,8 @@ static func describe(w: Dictionary) -> String:
 		line += "\nNot saved yet."
 	elif int(w["version"]) != SaveSystem.VERSION:
 		line += "\n" + SaveSystem.version_error(int(w["version"]))
+	if bool(w.get("backup", false)):
+		line += "\nNewest save is a backup from an interrupted save."
 	return line
 
 
