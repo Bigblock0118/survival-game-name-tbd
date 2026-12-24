@@ -442,6 +442,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	if kind == "" and Pottery.fires(item) and not Kiln.built(e):
 		return a._fail(pid, pot_pit_refusal(e))   # 2026-12-24 playtest
 	if kind == "":
+		if Survival.is_food(item):   # playtest finding 19: say how to eat it instead
+			return a._fail(pid, "The %s won't help the fire: aim away from the fire to eat it." % ItemDefs.item_name(item).to_lower())
 		return a._fail(pid, "The %s won't help the fire." % ItemDefs.item_name(item).to_lower())
 	if part.is_empty():
 		part = fuel_part(item)

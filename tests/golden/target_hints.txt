@@ -464,14 +464,14 @@ fire out | mortar_stone	4270038971
 fire out | drying_rack	1112710123
 fire out | storage_basket	2674722140
 fire out | meat_raw	1195826345
-fire out | acorns	1874406659
+fire out | acorns	3762948421
 fire out | willow_tea	3871874133
 fire out | ochre_powder	2104672319
 fire out | red_paint	721322245
 fire out | red_water_paint	2328370632
 fire out | bark_torch	2388747828
 fire out | fat_lamp	3556705207
-fire out | tallow	2368002437
+fire out | tallow	3240527527
 fire out | smouldering_amadou	3107728286
 fire out | plank_sluice	1765119128
 fire out | panning_dish	541136464
@@ -508,14 +508,14 @@ fire laid | mortar_stone	2602920809
 fire laid | drying_rack	3404900825
 fire laid | storage_basket	4279709514
 fire laid | meat_raw	2542769879
-fire laid | acorns	3440332337
+fire laid | acorns	1260780531
 fire laid | willow_tea	3145298243
 fire laid | ochre_powder	437554157
 fire laid | red_paint	4289713651
 fire laid | red_water_paint	214756662
 fire laid | bark_torch	1662171938
 fire laid | fat_lamp	827663589
-fire laid | tallow	254388467
+fire laid | tallow	3700422549
 fire laid | smouldering_amadou	899439709
 fire laid | plank_sluice	98000966
 fire laid | panning_dish	3168985598
@@ -552,14 +552,14 @@ fire tinder | mortar_stone	3014106555
 fire tinder | drying_rack	3287210475
 fire tinder | storage_basket	2646950748
 fire tinder | meat_raw	4189412009
-fire tinder | acorns	2436279043
+fire tinder | acorns	1664943941
 fire tinder | willow_tea	944986709
 fire tinder | ochre_powder	848739903
 fire tinder | red_paint	2089402117
 fire tinder | red_water_paint	860478408
 fire tinder | bark_torch	4032698217
 fire tinder | fat_lamp	4118577591
-fire tinder | tallow	900110213
+fire tinder | tallow	2372781223
 fire tinder | smouldering_amadou	1874262705
 fire tinder | plank_sluice	509186712
 fire tinder | panning_dish	3580171344
@@ -596,14 +596,14 @@ fire kindling | mortar_stone	2371984027
 fire kindling | drying_rack	1575795403
 fire kindling | storage_basket	3056133180
 fire kindling | meat_raw	2986590089
-fire kindling | acorns	3790372835
+fire kindling | acorns	1365931045
 fire kindling | willow_tea	1846979381
 fire kindling | ochre_powder	206617375
 fire kindling | red_paint	2991394789
 fire kindling | red_water_paint	4248720552
 fire kindling | bark_torch	545967177
 fire kindling | fat_lamp	1177704087
-fire kindling | tallow	4288352357
+fire kindling | tallow	2121717127
 fire kindling | smouldering_amadou	2583714705
 fire kindling | plank_sluice	4162031480
 fire kindling | panning_dish	2938048816
@@ -640,14 +640,14 @@ fire fuel | mortar_stone	1684601569
 fire fuel | drying_rack	3116771921
 fire fuel | storage_basket	4211908546
 fire fuel | meat_raw	2560290895
-fire fuel | acorns	2929370025
+fire fuel | acorns	571770731
 fire fuel | willow_tea	4035472827
 fire fuel | ochre_powder	3814202213
 fire fuel | red_paint	884920939
 fire fuel | red_water_paint	3178587054
 fire fuel | bark_torch	3605747215
 fire fuel | fat_lamp	316701277
-fire fuel | tallow	3218218859
+fire fuel | tallow	3191399437
 fire fuel | smouldering_amadou	1258709783
 fire fuel | plank_sluice	3474649022
 fire fuel | panning_dish	2250666358
@@ -684,14 +684,14 @@ fire embers | mortar_stone	1320289856
 fire embers | drying_rack	2975581648
 fire embers | storage_basket	1116690753
 fire embers | meat_raw	2480498926
-fire embers | acorns	2677167048
+fire embers | acorns	3600951882
 fire embers | willow_tea	2825760954
 fire embers | ochre_powder	3449890500
 fire embers | red_paint	3970176362
 fire embers | red_water_paint	1040624109
 fire embers | bark_torch	2007282990
 fire embers | fat_lamp	64498300
-fire embers | tallow	1080255914
+fire embers | tallow	325731596
 fire embers | smouldering_amadou	4287106292
 fire embers | plank_sluice	3110337309
 fire embers | panning_dish	1886354645
@@ -735,7 +735,7 @@ fire embers pot | red_paint	429506020
 fire embers pot | red_water_paint	1977304551
 fire embers pot | bark_torch	468334184
 fire embers pot | fat_lamp	2650083766
-fire embers pot | tallow	2016936356
+fire embers pot | tallow	2189795718
 fire embers pot | smouldering_amadou	3923243118
 fire embers pot | plank_sluice	3053708759
 fire embers pot | panning_dish	1829726095

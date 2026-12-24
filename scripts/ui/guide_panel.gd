@@ -8,6 +8,8 @@ extends PanelContainer
 ## the recipes and items), so this panel only displays them.
 
 signal closed
+## Esc in the search box: the box keeps the key, so the guide asks main to close it (playtest finding 22).
+signal close_requested
 
 var _tree: Tree
 var _search: LineEdit
@@ -481,6 +483,9 @@ func _on_search_key(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and (event.keycode == KEY_UP or event.keycode == KEY_DOWN):
 		move_in_list(-1 if event.keycode == KEY_UP else 1)
 		_search.accept_event()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		_search.accept_event()
+		close_requested.emit()
 
 
 func current_page() -> String:
