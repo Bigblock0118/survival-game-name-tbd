@@ -76,9 +76,14 @@ Block and Kyle know.
 | Fireplace and smoke pack v01 (flame flipbook, smoke sprites) | `assets/textures/fx/flame_flipbook_4x4.png`, `smoke_puffs_2x2.png` | "the pack's 4x4 flipbook ... four smoke sprites" |
 | Farming, sled and tall grass packs, and the first 100 or so pack items | rebuilt as voxel art by our scripts; the original smooth `.glb` files were deleted (Block's choice, question 700) | `docs/roadmap/art-and-textures.md` |
 
+**Block's answer (2026-12-24, in the project thread): "Concept art has come from grok, meshy ai or chatgpt."**
+So the packs' source art, and probably some of the packs themselves, came from AI tools: Grok and ChatGPT make pictures, and Meshy makes 3D models from text or pictures.
+The register cannot yet say which pack came from which tool, or whether a pack is the concept art itself or something made from it.
+Meshy's terms (which plan, whether commercial use is allowed, who owns the output) have not been checked.
+
 Questions for Block (and Kyle) to answer, one line each, so the register can say it:
-1. Who or what made each pack above (drawn by hand, 3D software, a text-to-image or text-to-3D tool, a stock pack)?
-2. If a tool was used, which one, and do its terms allow commercial use?
+1. Which of Grok, Meshy and ChatGPT made each pack above, and which parts were made or finished by hand?
+2. For Meshy and the others: which plan or account was used, and do its terms allow commercial use of the output?
 3. If anything was bought or downloaded, what is its licence and where is the receipt?
 
 ## 4. Kyle's ChatGPT-made art
