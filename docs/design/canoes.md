@@ -52,7 +52,7 @@ The open choices of this first draft are questions 3560 to 3566 (`docs/questions
 
 ## Hand lines from the canoe
 
-- Block chose a hand line for deep water, used only from a canoe (question 3565 (b)); Kyle asked for a hook and line from the canoe for cod and flounder (question 4955). First draft on branch `claude/canoe-hand-line-1798108846` (`HandLines`).
+- Block chose a hand line for deep water, used only from a canoe (question 3565 (b)); Kyle asked for a hook and line from the canoe for cod and flounder (question 4955). First draft on branch `claude/canoe-hand-line-1798108846` (pull request 793) (`HandLines`).
 - A hook line whose trap row in `data/animals.json` has `hand_line` (the bone and copper hook lines, not the gorge) held while sitting in a canoe: right-click lets it down over the side (`PlaceUses.route` asks `HandLines.wants` first), whatever is aimed at.
   On foot the same right-click still sets it as a trap.
 - It takes one bait from what you carry (the trap row's bait), and refuses water under `min_depth_m` (2 m).
