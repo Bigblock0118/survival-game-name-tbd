@@ -97,12 +97,38 @@ static func pollinated(a: GameAuthority, e: Dictionary) -> bool:
 	return false
 
 
-## Is a colony living there now? A wild colony that left comes back after
+## Is a colony living there now? A wild hollow holds bees only in the bee
+## years whose swarms chose it (BeeForecast: the nests move each late spring,
+## Kyle's question 3010), and a wild colony that left comes back after
 ## abscond_hours; a kept hive stays empty until a swarm finds it.
 static func bees_in(a: GameAuthority, e: Dictionary) -> bool:
 	if e.get("type", "") == "beehive":
 		return bool(e.get("bees", false))
-	return has_hive(e) and a.clock.hours >= float(e.get("gone_until", -1.0e9))
+	if not has_hive(e) or not BeeForecast.occupied(e, bee_year(a), latitude(a, e)):
+		return false
+	return stale(a, e) or a.clock.hours >= float(e.get("gone_until", -1.0e9))
+
+
+## The bee year now (BeeForecast.bee_year).
+static func bee_year(a: GameAuthority) -> int:
+	return BeeForecast.bee_year(a.clock.hours)
+
+
+static func latitude(a: GameAuthority, e: Dictionary) -> float:
+	return Climate.latitude_at(a.world, e["pos"])
+
+
+## Was a wild hollow's comb and colony state written in an earlier bee year?
+## A new swarm lives there now (or none does): what was taken or left before
+## no longer counts. A hollow with no year on it (older saves) is this year's.
+static func stale(a: GameAuthority, e: Dictionary) -> bool:
+	return e.get("type", "") == "tree" and e.has("bee_year") and int(e["bee_year"]) != bee_year(a)
+
+
+## Note this bee year on a wild hollow whose state is being written.
+static func mark_year(a: GameAuthority, e: Dictionary) -> void:
+	if e.get("type", "") == "tree":
+		e["bee_year"] = bee_year(a)
 
 
 ## Combs now: one more per comb_hours since the count was last set.
@@ -110,7 +136,7 @@ static func combs(a: GameAuthority, e: Dictionary) -> int:
 	if not is_home(e) or not bees_in(a, e):
 		return 0
 	var per := max_combs(e)
-	if not e.has("combs"):
+	if not e.has("combs") or stale(a, e):
 		return per
 	if bool(e.get("tipped", false)):
 		return int(e["combs"])   # knocked over (HiveRaiders): no comb till it's set upright
@@ -158,6 +184,7 @@ static func gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictio
 			a._spawn_item(ps, a.players[pid]["pos"])
 	e["combs"] = n - 1
 	e["combs_h"] = a.clock.hours
+	mark_year(a, e)
 	var msg := "You break off a honeycomb and a lump of propolis (%d combs left)." % (n - 1)
 	var stung := false
 	if not Stings.calm(a, e, BeeNests._bees_at(e)):
@@ -182,6 +209,7 @@ static func _abscond(a: GameAuthority, e: Dictionary) -> void:
 	else:
 		e["gone_until"] = a.clock.hours + float(cfg()["abscond_hours"])
 		e["combs_h"] = e["gone_until"]
+		mark_year(a, e)
 
 
 # --- kept hives ----------------------------------------------------------------------
@@ -291,7 +319,9 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 	var flowers := "  ·  " + ("plenty of flowers nearby" if fm < 1.0 else ("no flowers nearby: slow" if fm > 1.0 else "some flowers nearby"))
 	var extra := HiveRaiders.describe(a, e)
 	if bool(e["bees"]):
-		return "%s: bees at work, %d of %d combs%s%s%s" % [name, combs(a, e), max_combs(e), " (smoked calm)" if Stings.calm(a, e, e["pos"]) else "", flowers, extra]
+		var sealed := BeeForecast.seal_text(BeeForecast.seal(a.clock.hours, e, latitude(a, e)))   # Kyle, question 3013
+		return "%s: bees at work, %d of %d combs%s%s%s%s" % [name, combs(a, e), max_combs(e), " (smoked calm)" if Stings.calm(a, e, e["pos"]) else "",
+			"" if sealed == "" else ", " + sealed, flowers, extra]
 	return "%s: empty%s%s%s" % [name, ", baited with beeswax" if bool(e["baited"]) else "", "" if wild_bees_near(a, e["pos"]) else ", no wild bees nearby", extra]
 
 

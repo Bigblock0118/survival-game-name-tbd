@@ -59,9 +59,14 @@ static func _ladder(t) -> void:
 		and ProgressHints.text_for("timber", _f({"chert_flake": 1})).contains("axe")
 		and ProgressHints.text_for("timber", _f({"stone_hand_axe": 1})).contains("your axe"),
 		"a fire burning near: dry raw timber to keep it going next; without an axe the hint says an axe cuts it")
-	t.check(_next(_f({"billet": 1}, {"fire": true})) == "shelter", "a fire and raw timber: shelter next")
-	t.check(_next(_f({}, {"sheltered": true})) == "pottery", "standing in a shelter: the copper road starts with pottery (Block, 2026-12-18)")
-	t.check(_next(_f({"clay_pot": 1}, {"sheltered": true})) == "copper" and ProgressHints.text_for("copper", _f({})).contains("dish")
+	t.check(_next(_f({"billet": 1}, {"fire": true})) == "hafted", "a fire and raw timber: a hafted tool next, the third thing night 3 asks for")
+	_hafted(t)
+	t.check(_next(_f({"billet": 1, "hafted_stone_axe": 1}, {"fire": true})) == "shelter"
+		and _next(_f({"billet": 1, "stone_tipped_spear": 1}, {"fire": true})) == "shelter", "a fire, raw timber and any hafted tool: shelter next")
+	t.check(_next(_f({}, {"sheltered": true})) == "hafted" and _next(_f({"clay_pot": 1}, {"sheltered": true})) == "hafted",
+		"a shelter built first never skips the hafted tool night 3 asks for")
+	t.check(_next(_f({"stone_tipped_spear": 1}, {"sheltered": true})) == "pottery", "standing in a shelter: the copper road starts with pottery (Block, 2026-12-18)")
+	t.check(_next(_f({"clay_pot": 1, "hafted_stone_axe": 1}, {"sheltered": true})) == "copper" and ProgressHints.text_for("copper", _f({})).contains("dish")
 		and ProgressHints.text_for("copper", _f({"panning_dish": 1})).contains("upstream"), "a fired pot: find copper next, with a panning dish")
 	t.check(_next(_f({"malachite_grains": 3})) == "charcoal", "copper found: charcoal next")
 	t.check(_next(_f({"charcoal": 6})) == "crucible" and ProgressHints.text_for("crucible", _f({})).contains("sherds")
@@ -71,6 +76,31 @@ static func _ladder(t) -> void:
 	for s in ProgressHints.STEPS:
 		var tx := ProgressHints.text_for(s, _f({}))
 		t.check(tx != "" and tx.length() <= 110 and not tx.contains("\n"), "the %s hint is one short line" % s)
+
+
+## The hafted tool step in parts (the night-3 path review, 2026-12-24).
+static func _hafted(t) -> void:
+	var fire := {"fire": true}
+	var base := {"billet": 1}
+	var have := base.duplicate()
+	t.check(ProgressHints.hafted_hint(have)[0] == "hafted_cordage" and ProgressHints.hafted_hint(have)[1].contains("a day"),
+		"a hafted tool starts with cordage, since nettles ret for a day")
+	have["nettle_stalks"] = 4
+	t.check(ProgressHints.hafted_hint(have)[1].contains("press E"), "carrying nettle stalks: ret them, then twist them")
+	have["cordage"] = 1
+	t.check(ProgressHints.hafted_hint(have)[0] == "hafted_head" and ProgressHints.hafted_hint(have)[1].contains("axe head"), "cordage: a stone axe head next")
+	have["stone_axe_head"] = 1
+	t.check(ProgressHints.hafted_hint(have)[0] == "hafted_haft" and ProgressHints.hafted_hint(have)[1].contains("haft"), "an axe head: a haft next")
+	have["haft"] = 1
+	t.check(ProgressHints.hafted_hint(have)[0] == "hafted_bind" and ProgressHints.hafted_hint(have)[1].contains("Hafted stone axe"),
+		"all three parts: bind them into a hafted stone axe")
+	var h := ProgressHints.new(false)
+	t.check(h.hint(_f(have, fire))["id"] == "hafted_bind", "the hint helper names the hafted part that is missing")
+	h.dismiss("hafted_cordage")
+	t.check(h.hint(_f(base, fire)).is_empty() and h.hint(_f(have, fire))["id"] == "hafted_bind", "hiding one hafted line leaves the next ones")
+	for txt in [ProgressHints.hafted_hint(base)[1], ProgressHints.hafted_hint({"cordage": 1})[1], ProgressHints.hafted_hint({"cordage": 1, "stone_axe_head": 1})[1],
+			ProgressHints.hafted_hint({"cordage": 1, "stone_axe_head": 1, "haft": 1})[1], ProgressHints.hafted_hint({"nettle_stalks": 1})[1]]:
+		t.check(str(txt).length() <= 110, "the hafted line is one short line (%s)" % txt)
 
 
 static func _instance(t) -> void:
@@ -86,8 +116,9 @@ static func _instance(t) -> void:
 	t.check(h.hint(_f({"stick": 1}))["id"] == "digging_stick", "turning hints on again shows hidden ones again")
 	t.check(str(h.hint(_f({}, {"fire": true}))["id"]) == "timber", "a fire nearby moves the hint to raw timber for it")
 	t.check(str(h.hint(_f({}))["id"]) == "timber", "lighting a fire is remembered after walking away from it")
-	t.check(str(h.hint(_f({"billet": 1}, {"fire": true}))["id"]).begins_with("shelter") and str(h.hint(_f({}))["id"]).begins_with("shelter"),
-		"a fire and raw timber move the hint to shelter, and that is remembered too")
+	t.check(str(h.hint(_f({"billet": 1}, {"fire": true}))["id"]).begins_with("hafted"), "a fire and raw timber move the hint to a hafted tool")
+	t.check(str(h.hint(_f({"hafted_stone_axe": 1}, {"fire": true}))["id"]).begins_with("shelter") and str(h.hint(_f({}))["id"]).begins_with("shelter"),
+		"a hafted tool moves it on to shelter, and that is remembered after the tool is gone")
 	_first_night(t)
 
 
@@ -104,9 +135,13 @@ static func _first_night(t) -> void:
 	h = ProgressHints.new(false)
 	t.check(h.hint(_f({"fire_drill": 1}, {"hour": 22.0})).get("id", "") == "fire", "no fire yet at night: the fire hint, not the night lines")
 	var by := h.hint(_f({}, {"hour": 22.0, "fire": true, "fire_h": 0.5}))
-	t.check(by["id"] == "night_load" and by["text"].contains("sleep"), "first night by a fire low on wood: load it before you sleep")
+	t.check(by["id"] == "night_load" and by["text"].contains("sleep") and by["text"].contains("Shift") and not by["text"].contains("spade"),
+		"first night by a fire low on wood: load it before you sleep, Shift for a whole stack")
+	var banked := h.hint(_f({"wooden_spade": 1}, {"hour": 22.0, "fire": true, "fire_h": 0.5}))
+	t.check(banked["id"] == "night_load" and banked["text"].contains("bank"), "with a spade, the night line also says to bank the embers")
 	var full := h.hint(_f({}, {"hour": 2.0, "fire": true, "fire_h": 6.0}))
-	t.check(full["id"] == "night_sleep" and full["text"].contains("(Z)"), "first night by a well-fed fire: sleep beside it (Z)")
+	t.check(full["id"] == "night_sleep" and full["text"].contains("(Z)") and full["text"].contains("leaf litter"),
+		"first night by a well-fed fire: sleep beside it, on leaf litter or the ground (Z)")
 	t.check(h.hint(_f({}, {"hour": 23.0}))["id"] == "night_back", "first night away from the fire: go back to it")
 	t.check(h.hint(_f({}, {"hour": 9.0}))["id"] == "timber", "morning: back to the ladder")
 	h.hint(_f({}, {"sheltered": true}))
@@ -173,16 +208,17 @@ static func _from_authority(t) -> void:
 static func _building(t) -> void:
 	var h := ProgressHints.new(false)
 	var fire := {"fire": true}
-	h.hint(_f({"billet": 1}, fire))   # a fire and raw timber: the shelter comes next
+	h.hint(_f({"billet": 1, "hafted_stone_axe": 1}, fire))   # a fire, raw timber and a hafted tool: the shelter comes next
 	t.check(h.hint(_f({}, fire))["id"] == "shelter_poles" and h.hint(_f({}, fire))["text"].contains("willow rods"),
 		"after a fire, the shelter hint starts with poles and willow rods from hazel and willow")
 	t.check(h.hint(_f({"withies": 12, "pole": 3}, fire))["id"] == "shelter_wattle", "poles and willow rods: a wattle panel next")
-	var wf := h.hint(_f({"wattle_panel": 2}, fire))
-	t.check(wf["id"] == "shelter_frame" and wf["text"].contains("rafter") and wf["text"].contains("beam"),
-		"walls: a rafter or hewn beam for the roof next")
-	var tc := h.hint(_f({"wattle_panel": 2, "rafter": 1}, fire))
-	t.check(tc["id"] == "shelter_cover" and tc["text"].contains("cordage") and tc["text"].contains("thatch"),
-		"walls and a frame: thatch from reeds, rushes or grass with cordage next")
+	var tc := h.hint(_f({"wattle_panel": 2}, fire))
+	t.check(tc["id"] == "shelter_cover" and tc["text"].contains("thatch") and tc["text"].contains("rushes") and tc["text"].contains("pole upright")
+		and tc["text"].contains("no rafters") and not tc["text"].contains("cordage"),
+		"walls: boughs or reed thatch straight onto a wall or upright next, no rafters or cordage asked for (guide, Roofs)")
+	t.check(h.hint(_f({"wattle_panel": 2, "rafter": 1}, fire))["id"] == "shelter_cover", "rafters alone don't skip the covering")
+	var close := h.hint(_f({"wattle_panel": 2, "thatch_bundle": 4}, fire))
+	t.check(close["id"] == "shelter" and close["text"].contains("door"), "walls and a covering: close the room with a door next")
 	h.dismiss("shelter_poles")
 	t.check(h.hint(_f({"withies": 1, "pole": 1}, fire))["id"] == "shelter_wattle", "hiding one shelter hint leaves the next ones")
 	var clay := h.hint(_f({}, {"held": "clay", "aim": "voxel"}))
@@ -272,6 +308,16 @@ static func _hud(t) -> void:
 	hud._process(60.0)
 	t.check(hud.tip_count() == 0 and not hud._tips_box.visible, "a tip fades out and the empty box hides")
 	t.check(HUD.HELP.contains("H hides") and not GameSettings.option("gameplay", "hints").is_empty(), "F1 help names the H key; Options has the hints switch")
+	# Badge tooltips: hoverable when the mouse is free, and spelled out in Tab
+	# (the night-3 path review, 2026-12-24: they could never be hovered).
+	hud.set_status([["Losing heat", HudStatus.COLD, "Find a fire or shelter."]])
+	var chip: Control = hud._status_box.get_child(hud._status_box.get_child_count() - 1)
+	t.check(chip.mouse_filter != Control.MOUSE_FILTER_IGNORE and chip.tooltip_text != "", "a status badge can be hovered for its tooltip")
+	var said := HudStatus.explained([["Losing heat", HudStatus.COLD, "Find a fire or shelter."], ["Heavy load", HudStatus.WARN, "Your load slows you."]])
+	t.check(said.contains("Losing heat: Find a fire") and said.contains("\n") and HudStatus.explained([]) == "", "each badge is spelled out on its own line")
+	var a: GameAuthority = t.authority
+	t.check(str(HudStatus.of(a, 1)) == str(HudStatus.badges(a.vitals(1), a.felt_c(1), a.warmth_breakdown(1), a.load_speed_factor(1), a.can_sprint_load(1),
+		Inventory.worn_stacks(a.inventory(1)), false)), "the badges read from the authority match the HUD's")
 	hud.queue_free()
 
 
