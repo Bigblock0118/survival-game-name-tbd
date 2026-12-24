@@ -37,6 +37,10 @@ static func water_depth(a: GameAuthority, pid: int) -> float:
 	var x := floori(p.x * 2.0)
 	var z := floori(p.z * 2.0)
 	var y := floori((p.y + 0.05) * 2.0)
+	if SeaWaves.height(a.world, p.x, p.z) != 0.0:
+		# Out on the sea's waves: the surface as swimming reads it.
+		var ws := Swimming.surface_at(a.world, p)
+		return maxf(0.0, ws - p.y) if ws != -INF else 0.0
 	if a.world.get_micro(x, y, z) != VoxelDefs.WATER:
 		return 0.0
 	var top := y
@@ -51,6 +55,10 @@ static func head_under(a: GameAuthority, pid: int) -> bool:
 	var ey := floori((p.y + Player.EYE) * 2.0)
 	var ex := floori(p.x * 2.0)
 	var ez := floori(p.z * 2.0)
+	if SeaWaves.height(a.world, p.x, p.z) != 0.0:
+		# Out on the sea's waves: under when the surface stands over the eyes.
+		var ws := Swimming.surface_at(a.world, p)
+		return ws != -INF and ws > p.y + Player.EYE
 	if a.world.get_micro(ex, ey, ez) != VoxelDefs.WATER:
 		return false
 	# Only the sea's top metre can stand empty, when the tide is out.

@@ -58,7 +58,7 @@ static func _use(t, a: GameAuthority, site: Vector3i) -> void:
 	var hand := Smelting.target_c(a, f)
 	var tgt := {"kind": "entity", "id": id}
 	f["blast_until"] = 0.0
-	a.players[1]["last_swing"] = 0
+	a.players[1]["last_swing"] = int(a.now_ms.call()) - 60000   # long enough ago, also when this step runs alone (fake clock near 0)
 	r = a.request_hold_e(1, tgt)
 	t.check(bool(r.get("ok", false)) and Smelting.blasting(a, f) and PotBellows.hot(a, f), "a pump sets the fire blasting (%s)" % r.get("reason", ""))
 	t.check(not bool(a.request_hold_e(1, tgt).get("ok", false)), "pumps are paced: one at once only")
@@ -69,7 +69,7 @@ static func _use(t, a: GameAuthority, site: Vector3i) -> void:
 		a.clock.hours += PotBellows.stroke_s() * 24.0 / GameClock.REAL_SECONDS_PER_DAY
 		if not Smelting.blasting(a, f):
 			lapsed = true
-		a.players[1]["last_swing"] = 0
+		a.players[1]["last_swing"] = int(a.now_ms.call()) - 60000   # long enough ago, also when this step runs alone (fake clock near 0)
 		a.request_hold_e(1, tgt)
 	t.check(not lapsed and PotBellows.hot(a, f), "a steady pump never lets the blast lapse (Q3971)")
 	a.clock.hours += float(PotBellows.cfg()["keep_h"]) + 0.001
@@ -79,7 +79,7 @@ static func _use(t, a: GameAuthority, site: Vector3i) -> void:
 	Durability.init(hb)
 	a.give_stack(1, hb)
 	t._select("leather_bellows")
-	a.players[1]["last_swing"] = 0
+	a.players[1]["last_swing"] = int(a.now_ms.call()) - 60000   # long enough ago, also when this step runs alone (fake clock near 0)
 	Smelting.pump(a, 1, fid, f)
 	var blown := Smelting.target_c(a, f)
 	t.check(Smelting.blasting(a, f) and not PotBellows.hot(a, f), "the hand bellows still blow the fire (Q3972)")
@@ -100,7 +100,7 @@ static func _use(t, a: GameAuthority, site: Vector3i) -> void:
 	var said := [""]
 	var listen := func(_p: int, m: String) -> void: said[0] = m
 	a.feedback.connect(listen)
-	a.players[1]["last_swing"] = 0
+	a.players[1]["last_swing"] = int(a.now_ms.call()) - 60000   # long enough ago, also when this step runs alone (fake clock near 0)
 	var ar := ColdWork.anneal(a, 1, fid, f, bz_addr)
 	a.feedback.disconnect(listen)
 	var bz_now = Inventory.get_slot(a.inventory(1), bz_addr)
@@ -112,7 +112,7 @@ static func _use(t, a: GameAuthority, site: Vector3i) -> void:
 	f["stage"] = "out"
 	PotBellows.step(a, id, e, 0.1)
 	t.check(not bool(e.get("lit", false)) and TakeUp.holds(e), "with the fire out, hold E picks the bellows up")
-	a.players[1]["last_swing"] = 0
+	a.players[1]["last_swing"] = int(a.now_ms.call()) - 60000   # long enough ago, also when this step runs alone (fake clock near 0)
 	t.check(not bool(a.request_hold_e(1, tgt).get("ok", false)) and not Smelting.blasting(a, f), "with nothing burning, pumping does nothing")
 	r = a.request_take_up(1, tgt)
 	t.check(bool(r.get("ok", false)) and a.entities.get_entity(id).is_empty() and a.count_item(1, "pot_bellows") == 1,
