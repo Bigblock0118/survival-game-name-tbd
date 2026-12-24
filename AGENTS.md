@@ -3,6 +3,7 @@
 This repository's rules are in `CLAUDE.md`.
 They were written for Claude Code sessions, but they bind every agent that works here, Codex included: where `CLAUDE.md` says "a Claude session", it means you too.
 Read `REPORT.md`, `ROADMAP.md` and `CLAUDE.md` before you change anything.
+Some of its rules have their detail in `.claude/rules/` (Block, 2026-12-24), and you are bound by them the same way: read `.claude/rules/frame-time.md` and `.claude/rules/rendering.md` before changing game code, shaders or art under `scripts/` and `assets/`, and `.claude/rules/ci.md` before changing tests, workflows or the lint.
 
 Claude Code and Codex both work on this repository (Block, 2026-12-22), for two developers with equal say, **Block** and **Kyle**.
 Block asked that both agents report accurately what is being done.
