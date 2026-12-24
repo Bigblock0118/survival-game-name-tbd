@@ -68,3 +68,21 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 		out.append(["Asleep", GOOD, "Time runs faster while you sleep. Z gets you up."])
 	return out
 
+
+## The badges for player pid, read from the authority (also a client's
+## replica), as the HUD shows them.
+static func of(a: GameAuthority, pid: int) -> Array:
+	var inv := a.inventory(pid)
+	return badges(a.vitals(pid), a.felt_c(pid), a.warmth_breakdown(pid), a.load_speed_factor(pid), a.can_sprint_load(pid),
+		Inventory.worn_stacks(inv), bool(a.players.get(pid, {}).get("smoky", false)))
+
+
+## The badges spelled out, one per line, for the Tab panel: while playing
+## the mouse is captured, so the chips' tooltips can't be hovered (the night-3
+## path review, 2026-12-24). "" with no badges.
+static func explained(badge_list: Array) -> String:
+	var lines := PackedStringArray()
+	for b in badge_list:
+		lines.append("• %s: %s" % [str(b[0]), str(b[2])])
+	return "\n".join(lines)
+
