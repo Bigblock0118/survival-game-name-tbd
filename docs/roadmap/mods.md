@@ -10,5 +10,5 @@ A script mod would need a loader such as Godot Mod Loader, a plugin, which is pr
 
 ## Status
 
-- First draft on branch `claude/project-thread-csmbnf` (pull request 826): the mods loader (`Mods`), recipes parts, mod pictures for item icons, the fingerprint, smoke checks, the design file `docs/design/mods.md` and a field guide page.
-- Open questions: where the folder is, what a broken mod does at startup, and whether a save notes the mods it was made with (questions 82601 to 82603, `docs/questions/q82600-mods.md`).
+- First draft on main (pull request 826, saves noting their mods in pull request 849): the mods loader (`Mods`), recipes parts, mod pictures for item icons, the fingerprint, saves noting their mods, smoke checks, the design file `docs/design/mods.md` and a field guide page.
+- **Decided (Block, 2026-12-24, "recomend for all"; questions 82601 to 82603, `docs/questions/q82600-mods.md`):** the mods folder is beside the saves in the user folder (`user://mods`); a broken mod is left out whole and the start screen says why, while the game and other mods still load; a save lists the mods it was made with, and loading it with others warns, naming them, and still opens the world.

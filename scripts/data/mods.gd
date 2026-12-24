@@ -245,6 +245,43 @@ static func status_line() -> String:
 	return "\n".join(PackedStringArray(lines))
 
 
+## The mods a save notes it was made with (Block, question 82603): the
+## folder names loaded, as a plain list.
+static func for_save() -> Array:
+	var out := []
+	out.append_array(loaded())
+	return out
+
+
+## What to tell the player when a save made with `saved` mods is loaded with
+## these ("" when they are the same): which are missing and which are new.
+## The world still opens; things from a missing mod stay under their ids,
+## shown by id, until they are used up or thrown away (question 82603 (a)).
+static func save_note(saved) -> String:
+	var was := PackedStringArray()
+	if typeof(saved) == TYPE_ARRAY:
+		for m in (saved as Array):
+			was.append(str(m))
+	var now := PackedStringArray(loaded())
+	var missing := PackedStringArray()
+	for m in was:
+		if not now.has(m):
+			missing.append(m)
+	var added := PackedStringArray()
+	for m in now:
+		if not was.has(m):
+			added.append(m)
+	if missing.is_empty() and added.is_empty():
+		return ""
+	var parts: Array[String] = []
+	if not missing.is_empty():
+		parts.append("it was made with %s, which %s not loaded now: things from %s may be missing or show only by their ids" % [
+			", ".join(missing), "is" if missing.size() == 1 else "are", "it" if missing.size() == 1 else "them"])
+	if not added.is_empty():
+		parts.append("%s %s loaded now but wasn't when it was saved" % [", ".join(added), "is" if added.size() == 1 else "are"])
+	return "This world's mods have changed: " + "; ".join(PackedStringArray(parts)) + "."
+
+
 ## The loaded mods' fingerprint for co-op: their folder names and every file
 ## in them, in name order ("" with none loaded). Line ends in .json files are
 ## dropped, as `CoopBuild` does for the game's own data.
