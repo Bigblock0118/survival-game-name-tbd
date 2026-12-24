@@ -379,7 +379,11 @@ Two people work on this repository, each possibly with their own Claude session.
     `-- --only=NAME,NAME` runs just those steps after the setup, for checking one system locally (never in CI).
     A run prints each step's time as `[step NAME: S s]`.
     CI runs it as 4 parallel shards (`-- --shard=I/4`, split at `SHARD_STARTS`), each must pass on its own, and the `smoke` job passes only when all shards do.
-    A new top-level check is a new row in `_steps()`; a step must not rely on state left by an earlier step that may be in another shard.
+    A new top-level check is a new file, not a new row (Block, 2026-12-24, to stop the open pull requests that each add a row conflicting in `_steps()`): a `tests/smoke_NAME.gd` with `static func run(t)` that `tests/smoke_test.gd` doesn't name is found and runs as the step `smoke_NAME` (`tests/step_finder.gd`).
+    A found step runs at the end of the shard a fixed hash of its name gives (`shard_of`), with the other found steps of that shard in name order; it finds its own test site (`t._find_flat_site(x, z)`), since it gets only `t`.
+    Leave `_steps()` and `SHARD_STARTS` as they are unless rebalancing; naming a found file in a row (when rebalancing) stops it being found, so it never runs twice.
+    `tests/smoke_step_list.gd` (itself a found step) checks that the shards together run exactly the full run's steps, each once, and fails on a `tests/smoke_*.gd` file no row names whose `run` takes more than `t` (it would never run).
+    A step must not rely on state left by an earlier step that may be in another shard.
     Run a new step alone with `--only` before pushing: it must pass that way, setting up what it needs itself (the test player starts every run standing on the main test site; six older steps passed only after their neighbours until the 2026-12-21 bug check).
     When the shards drift out of balance, move the `SHARD_STARTS` names by the printed step times; to change the shard count, change `SHARD_STARTS` and the workflow matrix together.
     Every script error during a run (a test file that doesn't parse, a call on null) is caught by the smoke test's `ScriptErrors` logger and fails the step it happened in, since a script error only stops the function it is in and would otherwise skip checks silently.
