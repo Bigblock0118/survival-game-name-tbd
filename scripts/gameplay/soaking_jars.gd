@@ -178,9 +178,13 @@ static func step(v: Dictionary, dt: float) -> bool:
 	if dt <= 0.0 or not is_jar(v):
 		return false
 	var vs: Dictionary = v["stack"]
-	if holds_liquor(v) and vs.has(KEY_STEEP) and float(vs[KEY_STEEP]) < float(cfg()["steep_h"]):
-		vs[KEY_STEEP] = minf(float(cfg()["steep_h"]), float(vs[KEY_STEEP]) + dt)
-		return false   # the hides wait for the liquor
+	var steep_h := float(cfg()["steep_h"])
+	if holds_liquor(v) and vs.has(KEY_STEEP) and float(vs[KEY_STEEP]) < steep_h:
+		var short := steep_h - float(vs[KEY_STEEP])
+		vs[KEY_STEEP] = minf(steep_h, float(vs[KEY_STEEP]) + dt)
+		dt -= short   # the hides wait for the liquor; what is left of the step tans them
+		if dt <= 0.0:
+			return false
 	var list := tanning(v)
 	if list.is_empty() or not lidded(v) or not steeped(v):
 		return false
@@ -235,8 +239,11 @@ static func take_out(a: GameAuthority, pid: int, id: int, v: Dictionary) -> Dict
 		out[KEY_DONE] = true
 	else:
 		st[KEY_H] = float(s["h"])
-	if a.give_stack(pid, out) == 0:
-		return a._fail(pid, a._room_for(pid, str(out["item"])))
+	# The whole yield must fit before any of it is given (a red deer hide is 3 leather).
+	var trial: Dictionary = a.inventory(pid).duplicate(true)
+	if Inventory.add(trial, out.duplicate(true)) < int(out["count"]):
+		return a._fail(pid, "No room for %s: hotbar and basket are full." % stack_name(out).to_lower())
+	a.give_stack(pid, out)
 	list.remove_at(list.size() - 1)
 	if list.is_empty():
 		v.erase("tanning")

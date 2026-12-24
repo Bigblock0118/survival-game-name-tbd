@@ -19,6 +19,8 @@ static func run(t, site: Vector3i) -> void:
 	t._stand(at + Vector3(0, 0, -1.0))
 	_items(t)
 	_tan(t, a, at)
+	_full_hands(t, a, at)
+	_steep_carry(t, a, at)
 	_lime(t, a, at)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
@@ -93,7 +95,7 @@ static func _tan(t, a: GameAuthority, at: Vector3) -> void:
 	t._select("oak_bark")
 	r = a.request_place(1, t._addr_of("oak_bark"), target)
 	t.check(not r.get("ok", false) and t._have("oak_bark") == 1, "with the lid on nothing goes in")
-	HotStones.step_all(a, float(c["steep_h"]))
+	HotStones.step_all(a, float(c["steep_h"]) - float(v["stack"].get(SoakingJars.KEY_STEEP, 0.0)))   # what is left of the steeping
 	t.check(SoakingJars.steeped(v) and float(SoakingJars.tanning(v)[0]["h"]) == 0.0, "the bark steeps first; the hides wait for it")
 	HotStones.step_all(a, float(c["tan_h"]) * 0.5)
 	t.check(float(SoakingJars.tanning(v)[0]["h"]) > 0.0, "under the lid, in steeped liquor, the hides tan")
@@ -127,6 +129,66 @@ static func _tan(t, a: GameAuthority, at: Vector3) -> void:
 	t.check(not Inventory.same_kind(leather, brain), "oak-tanned leather doesn't stack with brain-tanned")
 	a.entities.remove(vid)
 	t._clear_inv()
+
+
+## A jar of steeped tan liquor holding one red deer hide tanned through, open.
+static func _tanned_jar(a: GameAuthority, at: Vector3) -> int:
+	var vid := _jar(a, at, 40.0)
+	var v := a.entities.get_entity(vid)
+	v["stack"]["liquid"] = SoakingJars.LIQUOR
+	var hide := Quality.make_stack("red_deer_hide_bare")
+	hide["q"] = 50.0
+	v["tanning"] = [{"stack": hide, "h": float(SoakingJars.cfg()["tan_h"])}]
+	return vid
+
+
+## Codex's review of PR 672: a hide's whole yield (3 leather) must fit before any
+## of it is given, or the hide and its liquor stay as they were.
+static func _full_hands(t, a: GameAuthority, at: Vector3) -> void:
+	t._clear_inv()
+	var vid := _tanned_jar(a, at)
+	var v := a.entities.get_entity(vid)
+	var target := {"kind": "entity", "id": vid}
+	var r := a.request_interact(1, target)
+	var leather := _stack_of(t, "leather")
+	t.check(int(leather.get("count", 0)) == 3, "a tanned red deer hide lifts out as 3 leather")
+	v["tanning"] = [{"stack": Quality.make_stack("red_deer_hide_bare"), "h": float(SoakingJars.cfg()["tan_h"])}]
+	v["tanning"][0]["stack"]["q"] = 50.0
+	leather["count"] = Inventory.stack_limit("leather") - 1   # room for one more only
+	a.give_stack(1, Quality.make_stack("clay", 100000))   # every other slot full
+	var inv_before: Dictionary = a.inventory(1).duplicate(true)
+	var l_before := Liquids.amount(v["stack"])
+	r = a.request_interact(1, target)
+	t.check(not r.get("ok", false) and a.inventory(1) == inv_before and SoakingJars.tanning(v).size() == 1
+		and absf(Liquids.amount(v["stack"]) - l_before) < 0.0001,
+		"with room for only 1 of 3 leather, nothing is given and the hide and liquor stay (%s)" % str(r.get("reason", "")))
+	var had := a.count_item(1, "leather")
+	Inventory.take_item(a.inventory(1), "clay", Inventory.stack_limit("clay"))   # free a slot
+	r = a.request_interact(1, target)
+	t.check(bool(r.get("done", false)) and a.count_item(1, "leather") == had + 3 and SoakingJars.tanning(v).is_empty(),
+		"with room made, the whole yield of 3 comes back once (%d -> %d)" % [had, a.count_item(1, "leather")])
+	a.entities.remove(vid)
+	t._clear_inv()
+
+
+## Codex's review of PR 672: a step that finishes the steeping goes on tanning a
+## lidded hide with the rest of its time, so one long step equals two short ones.
+static func _steep_carry(t, a: GameAuthority, at: Vector3) -> void:
+	var steep_h := float(SoakingJars.cfg()["steep_h"])
+	var hs: Array[float] = []
+	for steps in [[steep_h + 10.0], [steep_h - 5.0, 15.0]]:
+		var vid := _jar(a, at, 40.0)
+		var v := a.entities.get_entity(vid)
+		v["stack"]["liquid"] = SoakingJars.LIQUOR
+		v["stack"][SoakingJars.KEY_STEEP] = 0.0
+		v["stack"]["lid"] = Quality.make_stack("pot_lid")
+		v["tanning"] = [{"stack": Quality.make_stack("red_deer_hide_bare"), "h": 0.0}]
+		for dt in steps:
+			SoakingJars.step(v, float(dt))
+		hs.append(float(SoakingJars.tanning(v)[0]["h"]))
+		a.entities.remove(vid)
+	t.check(absf(hs[0] - 10.0) < 0.001 and absf(hs[1] - 10.0) < 0.001,
+		"a step that ends the steeping tans with the time left: one long step and two short ones agree (%.2f, %.2f)" % [hs[0], hs[1]])
 
 
 static func _lime(t, a: GameAuthority, at: Vector3) -> void:

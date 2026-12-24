@@ -20,6 +20,8 @@ Helper: `SoakingJars` (`scripts/gameplay/soaking_jars.gd`); numbers in `data/sur
 - A hide whose `brain_tan_*` recipe makes a smoked result goes into the liquor (`l_per_hide`, 5 litres each): a dehaired hide tans into leather, a scraped pelt into its tanned fur, in the count its recipe makes (a red deer hide gives 3 leather), with no brains and no smoking (`tans_into`).
 - One liquor tans any hide put in it, at the same speed in any weather (Block, questions 3901 (a) and 3902 (b)), and each hide lifted out takes only its litre with it (question 3905 (a)).
 - Hides tan only while the lid is on and the liquor has steeped (`SoakingJars.step`, from `HotStones.step_all`); after `tan_h` game hours (96) E lifts one out tanned, its quality times `q_mult` (1.1), "oak_tanned" on the stack, taking `l_taken` (1 litre) of liquor with it.
+  The hide's whole yield must fit in the inventory before any of it is given; otherwise the hide and the liquor stay as they were (Codex's review of pull request 672).
+  A step that finishes the steeping tans a lidded hide with the time left over, so one long step and several short ones agree.
   Lifted out sooner it keeps its hours ("tan_h") and goes on from them when it goes back in.
 - Oak-tanned stacks are named "Leather (oak-tanned)" and "Oak-tanned wolf fur" (`ItemDefs.stack_name`) and never stack with brain-tanned ones (`Inventory.same_kind`); every recipe that takes leather or fur takes them (Block, question 3906 (a)).
 
@@ -36,5 +38,6 @@ Helper: `SoakingJars` (`scripts/gameplay/soaking_jars.gd`); numbers in `data/sur
 ## Tests
 
 - `tests/smoke_soaking_jars.gd` (step `smoke_soaking_jars`): bark into water, too little bark, steeping, hides in, the lid barring the way, tanning only under the lid, a hide lifted out early, leather and fur coming out oak-tanned, limewater in the jar.
-- `smoke_soaking_jars` also checks when oak bark is in season and the doubled swings out of it.
+- `smoke_soaking_jars` also checks a refused lift-out with room for only part of the yield, then the whole yield once room is made, and that the steeping's leftover time goes on to the hides.
+- It checks when oak bark is in season and the doubled swings out of it.
 - `test_m2_gathering` peels a slab of oak bark with a flake.
