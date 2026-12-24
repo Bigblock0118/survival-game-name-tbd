@@ -212,6 +212,7 @@ func _steps() -> Array:
 		["test_guide", func() -> void: _test_guide()],
 		["smoke_data_parts", func() -> void: load("res://tests/smoke_data_parts.gd").run(self)],
 		["smoke_question_numbers", func() -> void: load("res://tests/smoke_question_numbers.gd").run(self)],
+		["smoke_pad_input", func() -> void: load("res://tests/smoke_pad_input.gd").run(self)],
 		["smoke_capture_shots", func() -> void: load("res://tests/smoke_capture_shots.gd").run(self)],
 		["smoke_bench_report", func() -> void: load("res://tests/smoke_bench_report.gd").run(self)],
 		["smoke_bench_coop", func() -> void: load("res://tests/smoke_bench_coop.gd").run(self)],

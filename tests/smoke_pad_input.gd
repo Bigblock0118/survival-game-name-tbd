@@ -1,0 +1,164 @@
+extends RefCounted
+## Smoke check for gamepad support (PadInput; Block, 2026-12-24): pad buttons
+## send the keys and mouse buttons the game reads, held as long as the pad
+## button is, the layer button's tap and chords, triggers with their two
+## thresholds, the sticks' dead zone, look as mouse motion, and the menu cursor.
+## Own file so parallel branches don't collide in smoke_test.gd; run from
+## there with `t` = the smoke test.
+
+
+static func run(t) -> void:
+	print("-- gamepad (PadInput)")
+	var cfg := PadInput.load_config()
+	var errs := PadInput.check(cfg)
+	t.check(errs.is_empty(), "data/controls.json names only pad buttons, keys and mouse buttons %s" % str(errs))
+	var bad := cfg.duplicate(true)
+	(bad["play"] as Dictionary)["a"] = "NotAKey"
+	(bad["play"] as Dictionary)["zz"] = "E"
+	t.check(PadInput.check(bad).size() == 2, "a made-up key and a made-up button are both refused")
+	_shape(t)
+	_play(t)
+	_menu(t)
+	_real_input(t)
+
+
+static func _pad() -> Array:
+	var p := PadInput.new()
+	var got: Array = []
+	p.sink = func(e: InputEvent) -> void: got.append(e)
+	return [p, got]
+
+
+static func _st(buttons := {}, axes := {}) -> Dictionary:
+	return {"buttons": buttons, "axes": axes}
+
+
+static func _keys(got: Array) -> Array:
+	var out: Array = []
+	for e in got:
+		if e is InputEventKey:
+			out.append(("+" if e.pressed else "-") + OS.get_keycode_string(e.keycode))
+		elif e is InputEventMouseButton:
+			out.append(("+" if e.pressed else "-") + "mouse%d" % int(e.button_index))
+	return out
+
+
+static func _shape(t) -> void:
+	t.check(PadInput.shape(Vector2(0.15, 0.0), 0.2, 1.0) == Vector2.ZERO, "a stick inside the dead zone gives nothing")
+	t.check(is_equal_approx(PadInput.shape(Vector2(0.0, -1.0), 0.2, 2.0).length(), 1.0), "a stick at full tilt gives full length")
+	var half := PadInput.shape(Vector2(0.6, 0.0), 0.2, 1.0).x
+	t.check(is_equal_approx(half, 0.5), "halfway past the dead zone gives half (%.3f)" % half)
+	t.check(PadInput.shape(Vector2(0.6, 0.0), 0.2, 2.0).x < half, "the look curve is finer near the middle")
+	t.check(PadInput.with_stick(Vector2(1, 0)) == Vector2(1, 0), "walking keys win over the stick")
+
+
+static func _play(t) -> void:
+	var pg := _pad()
+	var p: PadInput = pg[0]
+	var got: Array = pg[1]
+	var dt := 1.0 / 60.0
+	# X is E, held as long as X is: hold E works (pick up, pump bellows, make camp).
+	p.step(_st({"x": true}), dt, true)
+	p.step(_st({"x": true}), dt, true)
+	t.check(_keys(got) == ["+E"], "X down sends E down once, however long it is held %s" % str(_keys(got)))
+	got.clear()
+	p.step(_st({"x": false}), dt, true)
+	t.check(_keys(got) == ["-E"], "X up sends E up %s" % str(_keys(got)))
+	got.clear()
+	# Right trigger is the left button, pressed past 0.5 and let go below 0.35.
+	p.step(_st({}, {"rt": 0.6}), dt, true)
+	p.step(_st({}, {"rt": 0.4}), dt, true)
+	t.check(_keys(got) == ["+mouse1"], "the right trigger holds the left button down between its thresholds %s" % str(_keys(got)))
+	got.clear()
+	p.step(_st({}, {"rt": 0.3}), dt, true)
+	t.check(_keys(got) == ["-mouse1"], "the right trigger lets go below its lower threshold %s" % str(_keys(got)))
+	got.clear()
+	# LB is a wheel notch: the previous hotbar slot.
+	p.step(_st({"lb": true}), dt, true)
+	p.step(_st({"lb": false}), dt, true)
+	t.check(_keys(got) == ["+mouse4", "-mouse4"], "LB is one wheel notch up %s" % str(_keys(got)))
+	got.clear()
+	# Back alone is G (the field guide) on its release; Back + A is Z (sleep), not G.
+	p.step(_st({"back": true}), dt, true)
+	t.check(got.is_empty(), "the layer button sends nothing while held")
+	p.step(_st({"back": false}), dt, true)
+	t.check(_keys(got) == ["+G", "-G"], "a tap of the layer button is G %s" % str(_keys(got)))
+	got.clear()
+	p.step(_st({"back": true}), dt, true)
+	p.step(_st({"back": true, "a": true}), dt, true)
+	p.step(_st({"back": false, "a": true}), dt, true)
+	p.step(_st({"a": false}), dt, true)
+	t.check(_keys(got) == ["+Z", "-Z"], "layer + A is Z, released as Z after the layer is let go, and no G %s" % str(_keys(got)))
+	got.clear()
+	p.step(_st({"a": true}), dt, true)
+	p.step(_st({"a": false}), dt, true)
+	t.check(_keys(got) == ["+Space", "-Space"], "A alone is Space again %s" % str(_keys(got)))
+	got.clear()
+	# The right stick looks: mouse motion that turns look_rad_s a second at full tilt.
+	p.step(_st({}, {"rx": 1.0}), dt, true)
+	var m: InputEventMouseMotion = got[0] if got.size() == 1 and got[0] is InputEventMouseMotion else null
+	var want := float(p.cfg["look_rad_s"]) * dt / (Player.MOUSE_SENS * GameSettings.mouse_scale())
+	t.check(m != null and is_equal_approx(m.relative.x, want) and m.relative.y == 0.0,
+		"the right stick at full tilt turns as far as %.1f px of mouse (%s)" % [want, str(m.relative) if m != null else "none"])
+	got.clear()
+	# Let go of all (a pad unplugged): held keys come up, no stray G.
+	p.step(_st({"l3": true, "back": true}), dt, true)
+	p.release_all()
+	t.check(_keys(got) == ["+Shift", "-Shift"], "unplugging lets Shift up and sends no G %s" % str(_keys(got)))
+	p.free()
+
+
+static func _menu(t) -> void:
+	var pg := _pad()
+	var p: PadInput = pg[0]
+	var got: Array = pg[1]
+	var dt := 1.0 / 60.0
+	p.test_cursor = Vector2(800, 450)
+	for i in 30:
+		p.step(_st({}, {"lx": 1.0}), dt, false)
+	t.check(p.test_cursor.x > 1000.0 and is_equal_approx(p.test_cursor.y, 450.0), "the left stick moves the menu cursor right (%s)" % str(p.test_cursor))
+	for i in 200:
+		p.step(_st({}, {"lx": 1.0}), dt, false)
+	t.check(p.test_cursor.x <= p.test_screen.x - 1.0, "the cursor stops at the screen's edge (%s)" % str(p.test_cursor))
+	t.check(got.is_empty(), "moving the cursor sends no clicks")
+	p.step(_st({"a": true}), dt, false)
+	p.step(_st({"a": false}), dt, false)
+	var click: InputEventMouseButton = got[0] if not got.is_empty() and got[0] is InputEventMouseButton else null
+	t.check(_keys(got) == ["+mouse1", "-mouse1"] and click != null and click.position == p.test_cursor,
+		"A clicks at the cursor %s" % str(_keys(got)))
+	got.clear()
+	p.step(_st({"dpad_down": true}), dt, false)
+	p.step(_st({"dpad_down": false}), dt, false)
+	p.step(_st({"a": true}), dt, false)
+	p.step(_st({"a": false}), dt, false)
+	t.check(_keys(got) == ["+Down", "-Down", "+Enter", "-Enter"], "the D-pad is the arrow keys, and A after it is Enter %s" % str(_keys(got)))
+	got.clear()
+	p.step(_st({}, {"lx": -1.0}), dt, false)
+	p.step(_st({"a": true}), dt, false)
+	p.step(_st({"a": false}), dt, false)
+	t.check(_keys(got) == ["+mouse1", "-mouse1"], "A clicks again once the stick moves the cursor %s" % str(_keys(got)))
+	got.clear()
+	p.step(_st({"b": true}), dt, false)
+	p.step(_st({"b": false}), dt, false)
+	t.check(_keys(got) == ["+Escape", "-Escape"], "B backs out of a menu as Esc %s" % str(_keys(got)))
+	got.clear()
+	for i in 30:
+		p.step(_st({}, {"ry": -1.0}), dt, false)
+	var ups := _keys(got).count("+mouse4")
+	t.check(ups >= 4 and _keys(got).count("+mouse5") == 0, "the right stick pushed up scrolls up in menus (%d notches in half a second)" % ups)
+	p.free()
+
+
+## Through Godot's own Input: the key really reads as held, then not. F13,
+## which the game doesn't use, so the test player does nothing with it.
+static func _real_input(t) -> void:
+	var p := PadInput.new()
+	(p.cfg["play"] as Dictionary)["x"] = "F13"
+	var dt := 1.0 / 60.0
+	p.step(_st({"x": true}), dt, true)
+	Input.flush_buffered_events()
+	var held := Input.is_key_pressed(KEY_F13)
+	p.step(_st({"x": false}), dt, true)
+	Input.flush_buffered_events()
+	t.check(held and not Input.is_key_pressed(KEY_F13), "a pad button held reads as its key held in Input.is_key_pressed, and not after")
+	p.free()

@@ -12,7 +12,7 @@ Holding a key matters in many places (hold E to pick up, pump bellows or make ca
 
 Each stage is its own pull request, so a pad can be tried after each one.
 
-1. **The pad drives the keys and mouse the game already reads** (first draft on branch `claude/project-thread-wk7ovd`).
+1. **The pad drives the keys and mouse the game already reads** (first draft on branch `claude/project-thread-wk7ovd`, pull request 834).
    `PadInput` (`scripts/core/pad_input.gd`) turns a gamepad into the same key and mouse button presses, held as long as the pad button is held, so every hold, Shift and Ctrl rule above works with a pad without touching the 16 scripts.
    The left stick walks with analog speed and the right stick looks; in menus (cursor shown) the left stick moves the cursor, A clicks, the D-pad moves like the arrow keys and B backs out like Esc.
    The layout, dead zones, look speed and cursor speed are in `data/controls.json`.
@@ -32,4 +32,4 @@ Aim assist stays off.
 
 ## Open questions
 
-The default layout, the button prompt style and hold or toggle for sprint and sneak are open: see the questions file for this pull request in `docs/questions/`.
+The default layout, the button prompt style and hold or toggle for sprint and sneak are open: questions 83400 to 83402 in `docs/questions/q83400-controller.md`.
