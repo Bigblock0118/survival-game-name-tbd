@@ -45,7 +45,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Done
 
-- 2026-12-24 · Claude Code reviewed PRs 741, 742, 744, 745, 746, 748 and 749 (findings in each pull request) and carried them unchanged, with fixes, in one Claude Code pull request, PR NNN · PRs 741, 742, 744, 745, 746, 748, 749 · Owner: Block · done
+- 2026-12-24 · Claude Code reviewed PRs 741, 742, 744, 745, 746, 748 and 749 (findings in each pull request) and carried them unchanged, with fixes, in one Claude Code pull request, PR 756 · PRs 741, 742, 744, 745, 746, 748, 749 · Owner: Block · done
 
 - 2026-12-24 · Codex posted the remaining requested reviews, with follow-ups above · PRs 672 and 674 · Owner: Block · done (reviews only)
 
