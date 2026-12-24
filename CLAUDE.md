@@ -240,6 +240,7 @@ Systems, one file each:
 - [Farming](docs/design/farming.md): tilling, plots, three soil nutrients and crop rotation (`SoilNutrients`), weeds (`Weeds`), sowing, crop growth, frost, overwintering grains, reaping with the sickle and shattering ears (`Reaping`).
 - [Fire](docs/design/fire.md): laying, lighting, fuel, ash, embers, sparks, heat-treating, fire models, food drawn on the spit and stones (`CookViews`), a fire's heat shown as flame colour, shimmer and degrees in the target box (`FireHeat`).
 - [Floodplains along big rivers](docs/design/floodplain.md): flat valley floors of deep silt beside basin rivers, oxbow ponds, alder carr and meadowsweet, none in the first map (`WorldGenerator.FLOOD_W`, `on_floodplain`).
+- [Footprints and animal tracks](docs/design/footprints.md): prints of players and land animals in snow, mud and sand, how they fade, reading them with the crosshair (`Footprints`, `FootprintViews`).
 - [Footsteps](docs/design/footsteps.md): player footsteps by surface and gait, landings, other players' steps in co-op (`Footsteps`).
 - [Granite moor](docs/design/granite-moor.md): granite domes beyond the first map (`Geology.domes`), the heath upland, tors, peat hollows, heather, bilberry, gorse, bracken and cotton grass.
 - [Ground stone axes and adzes](docs/design/ground-stone.md): sandstone slabs, ground axes and adzes, hewing.
@@ -401,7 +402,7 @@ Two people work on this repository, each possibly with their own Claude session.
   The full checklist for a new system, and the list of what runs only on the host, are in `docs/design/coop.md`.
   UI and player code read the local player's id (`main.local_pid`, a panel's `pid`), never a literal `1`.
   State that clients must see lives in entities, chunks, the player dict or `NetSync.shared_state()`; a new kind of shared authority state is added there.
-  Trail columns ("wear", "tracks", "was", "seeded_cells") change only through `Trails.put` and `Trails.drop` (or `Trails.note`): the host sends just the columns noted, so a direct write never reaches clients (question 2091).
+  Trail columns ("wear", "tracks", "was", "seeded_cells", "prints") change only through `Trails.put` and `Trails.drop` (or `Trails.note`): the host sends just the columns noted, so a direct write never reaches clients (question 2091).
 - **Keep private details out of the repository; it is public (Kyle, 2026-12-22).**
   Never put IP addresses (real or a player's), email addresses, PC or Windows user names, home folder paths, unlisted download links, keys or passwords into commits, pull request text, comments, docs, logs or benchmark files.
   Name a person or their PC with a plain label such as block, cody or kyle, and use the documentation address `203.0.113.5` for an example address.
