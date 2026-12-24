@@ -20,6 +20,7 @@ static func run(t) -> void:
 	_play(t)
 	_menu(t)
 	_real_input(t)
+	_prompts(t, cfg)
 
 
 static func _pad() -> Array:
@@ -184,3 +185,51 @@ static func _real_input(t) -> void:
 	Input.flush_buffered_events()
 	t.check(held and not Input.is_key_pressed(KEY_F13), "a pad button held reads as its key held in Input.is_key_pressed, and not after")
 	p.free()
+
+
+## Button prompts (PadPrompts; Block, question 83401): keys named and drawn
+## as the pad's buttons while the pad is in use, following the pad's style.
+static func _prompts(t, cfg: Dictionary) -> void:
+	var keys := PadPrompts.key_map(cfg)
+	t.check(keys.get("E") == ["", "x"] and keys.get("Z") == ["back", "a"] and keys.get("Shift") == ["", "l3"] and keys.get("mouse_right") == ["", "lt"],
+		"the prompts read which pad button sends each key from data/controls.json, chords and toggles too")
+	t.check(PadPrompts.parts("Hold LMB", keys) == [{"text": "Hold"}, {"button": "rt"}], "Hold LMB is Hold and the right trigger")
+	t.check(PadPrompts.parts("Shift+RMB", keys) == [{"button": "l3"}, {"text": "+"}, {"button": "lt"}], "Shift+RMB is the left stick click and the left trigger")
+	t.check(PadPrompts.parts("F1", keys).is_empty(), "a key no pad button sends stays a key")
+	var said := PadPrompts.words_for("Aim at water and press E. Right-click a stick down, then Tab opens the basket (Z).", keys, "xbox")
+	t.check(said == "Aim at water and press X. Press LT a stick down, then Y opens the basket (View + A).", "hint text names the Xbox buttons: %s" % said)
+	said = PadPrompts.words_for("Hold E to take it up. I think so.", keys, "ps")
+	t.check(said == "Hold Square to take it up. I think so.", "and the PlayStation ones, leaving other capital letters alone: %s" % said)
+	t.check(PadPrompts.style_of("PS5 Controller") == "ps" and PadPrompts.style_of("DualSense Wireless Controller") == "ps"
+		and PadPrompts.style_of("Xbox Series Controller") == "xbox" and PadPrompts.style_of("Steam Virtual Gamepad") == "xbox",
+		"PlayStation pads get PlayStation pictures, Xbox pads and Steam Input's pad Xbox ones")
+	var missing: Array[String] = []
+	for st in ["xbox", "ps"]:
+		for b in (PadPrompts.NAMES[st] as Dictionary).keys() + ["lstick", "rstick"]:
+			if PadPrompts.texture(str(b), st) == null:
+				missing.append("%s_%s" % [st, b])
+	t.check(missing.is_empty(), "every pad button has its picture in assets/ui/pad/ %s" % str(missing))
+	PadPrompts.publish(false, "xbox", cfg)
+	t.check(PadPrompts.words("press E") == "press E", "with the keyboard in use the text keeps its keys")
+	PadPrompts.publish(true, "xbox", cfg)
+	var b := PadPrompts.badge("Hold E", 12, true)
+	var pics := 0
+	if b != null:
+		for c in b.get_children():
+			pics += 1 if c is TextureRect else 0
+	t.check(b != null and pics == 1 and PadPrompts.words("press E") == "press X", "with the pad in use the target box gets the button picture, and text its name")
+	if b != null:
+		b.free()
+	# A real key press hands the prompts back to the keyboard; the pad's own don't.
+	var p := PadInput.new()
+	p._set_pad_last(true)
+	var k := InputEventKey.new()
+	k.keycode = KEY_E
+	k.device = PadInput.SYNTH_DEVICE
+	p._input(k)
+	var still := PadPrompts.active()
+	k.device = 0
+	p._input(k)
+	t.check(still and not PadPrompts.active(), "a key the pad sent keeps the pad's prompts, a key typed brings the keyboard's back")
+	p.free()
+	PadPrompts.publish(false, "xbox", cfg)

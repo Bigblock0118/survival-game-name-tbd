@@ -19,4 +19,12 @@ First draft (stage 1 of `docs/roadmap/controller-support.md`; asked for by Block
 - In menus the left stick moves the cursor (`cursor_px_s`, warping the mouse), the right stick scrolls (`scroll_per_s` notches), the D-pad sends the arrow keys, B and Start send Esc, and A clicks at the cursor, or presses Enter when the D-pad was used since the stick last moved.
 - Raw pad events are marked handled before the GUI sees them, so Godot's own pad focus moves don't double the arrow keys; the pad used last is the one read.
 - Unplugging the pad lets go of everything it held.
+- Button prompts follow the pad (stage 2; Block, question 83401): `PadPrompts` (`scripts/ui/pad_prompts.gd`).
+  PadInput marks the events it makes with its own device id (`SYNTH_DEVICE`), so a key, a click or a real mouse move by hand hands the prompts back to the keyboard, and a pad button or stick takes them for the pad (`PadPrompts.active`); a warped cursor's own motion event doesn't count.
+  The style is read from the pad's name: PlayStation pads (DualShock, DualSense, PS3 to PS5) get PlayStation pictures and names, anything else (Xbox pads, Steam Input's virtual pad) Xbox ones (`PadPrompts.style_of`).
+  Which button sends each key comes from `data/controls.json` (`PadPrompts.key_map`, chords on the layer button and toggles included), so a changed layout changes the prompts.
+  The target box's key badges draw the button pictures (`PadPrompts.badge`, from the key the hint helpers already write: "E", "Hold LMB", "Shift+RMB", "W / S"); a key no pad button sends keeps its key.
+  Hint, tip, message and field guide text names the buttons (`PadPrompts.words`): only words the text marks as keys change (a click word, a key after press, hold or tap, a key in brackets, Tab and Esc), so "I" or "A" in a sentence stay.
+  The hint helpers and guide text keep writing keys; the swap is where they are shown, so the target-hint golden check is unchanged.
+  The pictures are 16 px pixel art saved at 32 px in `assets/ui/pad/` (`xbox_*` and `ps_*`), drawn by `tools/ui/pad_glyphs.py` (Block approved the preview, 2026-12-24).
 - Steam Input presents any controller as an Xbox-style pad, so the same layout works through Steam with no Steam code; an action manifest would need a Steamworks plugin (stage 5 of the roadmap file).

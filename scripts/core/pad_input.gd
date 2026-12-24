@@ -24,6 +24,8 @@ extends Node
 const PATH := "res://data/controls.json"
 const META_DEVICE := "pad_device"   # Engine meta: the pad last used, for move_vector()
 const META_DEAD_ZONE := "pad_dead_zone"
+## The device id on events made here, so they aren't taken for the keyboard.
+const SYNTH_DEVICE := 7101
 
 const BUTTONS := {
 	"a": JOY_BUTTON_A, "b": JOY_BUTTON_B, "x": JOY_BUTTON_X, "y": JOY_BUTTON_Y,
@@ -62,6 +64,7 @@ var _cursor := Vector2(-1, -1)
 var _cursor_set := Vector2(-INF, -INF)
 var _scroll := 0.0
 var _toggled := {}     # key name held down by a toggle -> true for toggle_sprint
+var _pad_last := false # the pad, not the keyboard or mouse, was used last (PadPrompts)
 
 
 ## Adds the one PadInput under the root (kept across scene changes), unless
@@ -159,6 +162,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	release_all()
+	PadPrompts.publish(false, "xbox", {})
 	if Engine.has_meta(META_DEVICE):
 		Engine.remove_meta(META_DEVICE)
 
@@ -183,9 +187,34 @@ func _set_device(dev: int) -> void:
 ## through the keys and mouse it sends. The pad used last is the one read.
 func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
-		if event.device != device and (event is InputEventJoypadButton or absf((event as InputEventJoypadMotion).axis_value) > 0.5):
+		var used := event is InputEventJoypadButton or absf((event as InputEventJoypadMotion).axis_value) > 0.5
+		if event.device != device and used:
 			_set_device(event.device)
+		if used:
+			_set_pad_last(true)
 		get_viewport().set_input_as_handled()
+	elif event.device != SYNTH_DEVICE and _pad_last and _by_hand(event):
+		_set_pad_last(false)
+
+
+## A key or mouse event made by a hand on the keyboard or mouse, not by this
+## node: a key, a click, or the mouse moved a few pixels away from where the
+## pad's cursor put it (warping the cursor makes a motion event of its own).
+func _by_hand(event: InputEvent) -> bool:
+	if event is InputEventKey or event is InputEventMouseButton:
+		return true
+	if event is InputEventMouseMotion:
+		var m := event as InputEventMouseMotion
+		return m.relative.length() > 3.0 and m.position.distance_to(_cursor_set) > 3.0
+	return false
+
+
+## The pad or the keyboard was used last: the prompts follow (PadPrompts).
+func _set_pad_last(on: bool) -> void:
+	if on == _pad_last and Engine.has_meta(PadPrompts.META_ACTIVE):
+		return
+	_pad_last = on
+	PadPrompts.publish(on, PadPrompts.style_of(Input.get_joy_name(device)) if device >= 0 else "xbox", cfg)
 
 
 func _process(delta: float) -> void:
@@ -311,6 +340,7 @@ func _send(b: String, pressed: bool) -> void:
 		sink.call(_mouse_event(int(MOUSE[b]), pressed))
 		return
 	var k := InputEventKey.new()
+	k.device = SYNTH_DEVICE
 	k.keycode = OS.find_keycode_from_string(b)
 	k.physical_keycode = k.keycode
 	k.pressed = pressed
@@ -323,6 +353,7 @@ func _send(b: String, pressed: bool) -> void:
 
 func _mouse_event(button: int, pressed: bool) -> InputEventMouseButton:
 	var m := InputEventMouseButton.new()
+	m.device = SYNTH_DEVICE
 	m.button_index = button as MouseButton
 	m.pressed = pressed
 	m.position = _mouse_pos()
@@ -342,6 +373,7 @@ func _look(r: Vector2, delta: float) -> void:
 		return
 	var px_per_rad := 1.0 / (Player.MOUSE_SENS * maxf(0.05, GameSettings.mouse_scale()))
 	var m := InputEventMouseMotion.new()
+	m.device = SYNTH_DEVICE
 	m.relative = r * float(cfg.get("look_rad_s", 3.2)) * delta * px_per_rad
 	m.screen_relative = m.relative
 	m.position = _mouse_pos()
