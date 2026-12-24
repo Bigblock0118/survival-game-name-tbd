@@ -1112,7 +1112,8 @@ func debug_set_god(pid: int, on: bool) -> void:
 
 ## Debug (F6, asked for by Block, 2026-12-23, a playtest joke): switch the
 ## Jimbo debuff on or off for every player with "jimbo" in their name. Host
-## only; shared with co-op clients through NetSync's shared state; not saved.
+## only; shared with co-op clients through NetSync's shared state; saved with
+## the world (Block, question 2901).
 func debug_set_jimbo(pid: int, on: bool) -> void:
 	Jimbo.switch(self, pid, on)
 
@@ -1126,7 +1127,7 @@ func to_save() -> Dictionary:
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
-		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self)}
+		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self)}
 
 
 func from_save(d: Dictionary) -> void:
@@ -1147,6 +1148,7 @@ func from_save(d: Dictionary) -> void:
 	OneLife.from_save(self, d.get("one_life"))
 	WildStocks.from_save(self, d.get("stocks"))
 	Settlements.from_save(self, d.get("settlements"))
+	Jimbo.from_save(self, d.get("jimbo"))   # saves from before question 2901 load with it off (no save version bump)
 	world.take_edits()
 	_settle_next = {}
 	for p in players.values() + away.values():
