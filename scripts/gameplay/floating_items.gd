@@ -149,6 +149,7 @@ static func _scan(a: GameAuthority, sc: Dictionary, budget_us: int) -> void:
 	var seen: Dictionary = sc["seen"]
 	var done := 0
 	var walked := 0   # cells gone through this call
+	var opened := 0   # cells opened in this call
 	while done < quota:
 		Crumb.n = 54
 		var ids: Array = sc["ids"]
@@ -158,6 +159,14 @@ static func _scan(a: GameAuthority, sc: Dictionary, budget_us: int) -> void:
 				break
 			var cells: Array = sc["cells"]
 			var ci := int(sc["ci"])
+			# Cells with no items in them count for nothing in `done`: with
+			# no item anywhere in the active area (far out at sea) this went
+			# round its empty cells for ever and the game hung (the bug hunt,
+			# 2026-12-24). At most one round of cells a call, and the clock
+			# is checked between cells too.
+			if opened > cells.size() or (opened > 0 and Time.get_ticks_usec() - now >= budget_us):
+				break
+			opened += 1
 			if ci >= cells.size():
 				# No item anywhere in the active area (far out at sea): a
 				# round found nothing to count, so stop here rather than go
