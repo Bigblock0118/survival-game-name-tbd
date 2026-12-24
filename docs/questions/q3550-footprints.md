@@ -20,7 +20,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 **Answered by Block (2026-12-24, on a card): (c), the hunter class reads tracks more than others.** Not built yet.
 
-**Answered by Block (2026-12-24, on a card): (a), heavy rain cuts the time left of prints in the open.** Built on branch `copilot/t-0062-rain-footprints` (first draft; pull request pending).
+**Answered by Block (2026-12-24, on a card): (a), heavy rain cuts the time left of prints in the open.** Built on main (draft pull request 767).
 
 **Answered by Block (2026-12-24, on a card): (b), keep only the tracks an animal really walked.** As built.
 
