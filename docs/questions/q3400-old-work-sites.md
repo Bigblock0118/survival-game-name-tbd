@@ -27,9 +27,11 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-23): (a), as built, no slag item.** Built as the first draft already is (PR 578).
 
 3404. **How much is left lying?**
-      Built: the mound holds six charcoal and some ash (more charcoal and sticks sometimes), the adit a worn-out antler pick, four charcoal and now and then a stone maul, the heap four to six potsherds, charcoal and sometimes ore or a bead, the kiln ring two or three fireclay bricks and three potsherds.
+      Before this change: the mound holds six charcoal and some ash (more charcoal and sticks sometimes), the adit a worn-out antler pick, four charcoal and now and then a stone maul, the heap four to six potsherds, charcoal and sometimes ore or a bead, the kiln ring two or three fireclay bricks and three potsherds.
       Options: (a) **as built** (recommended: enough to show the step, too little to skip the work); (b) nothing but the signs, no loot; (c) more, so a site is a real find.
-      **Answered by Block (2026-12-23): (c), more, so a site is a real find.** Not built yet: the built amounts stay for now.
+      **Answered by Block (2026-12-23): (c), more, so a site is a real find.** First draft on branch `codex/site-supplies`.
+      For playtesting, the mound guarantees 10 charcoal and 4 wood ash, the adit 8 charcoal and the worn pick, the slag heap 7 potsherds and 6 charcoal, and the kiln ring 4 loose fireclay bricks and 5 potsherds.
+      The chances and quantities of extra finds stay the same.
 
 3405. **Should the sites have pictures in the guide?**
       The new guide page "Old work sites" is text only; a picture of each site needs a preview shown to Block first.

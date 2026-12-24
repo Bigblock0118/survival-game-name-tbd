@@ -175,11 +175,11 @@
         "loot": [
           {
             "item": "charcoal",
-            "count": 6
+            "count": 10
           },
           {
             "item": "wood_ash",
-            "count": 2
+            "count": 4
           },
           {
             "item": "charcoal",
@@ -213,7 +213,7 @@
           },
           {
             "item": "charcoal",
-            "count": 4,
+            "count": 8,
             "at": "end"
           },
           {
@@ -243,11 +243,11 @@
         "loot": [
           {
             "item": "potsherd",
-            "count": 4
+            "count": 7
           },
           {
             "item": "charcoal",
-            "count": 3
+            "count": 6
           },
           {
             "item": "potsherd",
@@ -285,11 +285,11 @@
         "loot": [
           {
             "item": "fireclay_brick",
-            "count": 1
+            "count": 2
           },
           {
             "item": "fireclay_brick",
-            "count": 1
+            "count": 2
           },
           {
             "item": "fireclay_brick",
@@ -298,7 +298,7 @@
           },
           {
             "item": "potsherd",
-            "count": 3
+            "count": 5
           },
           {
             "item": "charcoal",

@@ -78,7 +78,7 @@ Numbers live in `data/discovery.json`.
 Finding one writes its step in the journal and unlocks its hint.
 - **First draft on main (pull request 578):** `OldSites` (`docs/design/old-work-sites.md`).
   Each region rolls once per kind; a site is found by walking up to it, which writes a journal line with a link to the step's guide page ("Old work sites" page in the guide).
-  Block answered questions 3400 to 3406 (`docs/questions/q3400-old-work-sites.md`, 2026-12-23): as built for how common, the kiln ring and the slag heap; more loot (3404 c, not built yet); text now, pictures after previews; later sites wait for the next age.
+  Block answered questions 3400 to 3406 (`docs/questions/q3400-old-work-sites.md`, 2026-12-23): as built for how common, the kiln ring and the slag heap; larger supplies at all four sites (3404 c, first draft on branch `codex/site-supplies`); text now, pictures after previews; later sites wait for the next age.
   Question 3401 answered (c): the hints stay as they are, and a site is also marked on a map you carry.
 - **Old work sites on the map (Block, question 3401 c): first draft on main (pull request 650).**
   Walking up to a site marks it on every map you carry whose marked page covers it, once per map, with an "Old work site" sign named for the kind ("Old charcoal mound"), not counted against the page's sign cap (`Maps.mark_place`, `OldSites.step`).

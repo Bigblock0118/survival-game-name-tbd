@@ -17,6 +17,7 @@ Decided by Block (question 2212, 2026-12-22: all four kinds); first draft on mai
   An adit's cells are air cut out of rock; a mound's earth is `dirt` (a fresh world holds no loose material, which `smoke_test` checks).
 - What lies about is generated entities with the region's, after the camps' (no existing id moves; save version 51).
 - Sites are in the world's meta (`OldSites.sites_of`), not saved: the same seed finds them again.
+- For playtesting (Block, question 3404 c), larger guaranteed stacks in `data/discovery.json` leave more fuel, ash, sherds and loose bricks without changing tool wear, bonus rolls or the standing kiln.
 - Walking within `find_m` (7 m) of one (`OldSites.step`, from `Journal.step`) writes "old_site:KIND" in the journal once, which reads "Came upon an old charcoal mound, fallen in (charcoal mounds), day 3" with the link to the guide page, and says what was done there in one message.
   The next-step hints are unchanged (question 3401).
 - **On the map (Block, question 3401 c: "also mark the site on a map you carry"):** while you stand within `find_m` of a site, every map you carry (hand, hotbar, pack, off-hand or map slot; `Maps.carried`) whose marked page covers it gets the site's sign, once (`Maps.mark_place`, keyed by the site's place, `OldSites.site_key`), and one message says so ("You mark the old charcoal mound on your birch bark map.").

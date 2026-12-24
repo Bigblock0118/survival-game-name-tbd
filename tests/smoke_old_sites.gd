@@ -40,6 +40,13 @@ static func run(t) -> void:
 	t.check(laid, "each site's blocks are laid as generated (%s)" % why)
 	# What lies about stands on open floor, not inside rock or in the air.
 	var off := []
+	var minimum := {
+		"charcoal_mound": {"charcoal": 10, "wood_ash": 4},
+		"adit": {"antler_pick": 1, "charcoal": 8},
+		"slag_heap": {"potsherd": 7, "charcoal": 6},
+		"kiln_ring": {"fireclay_brick": 4, "potsherd": 5},
+	}
+	var totals := {}
 	var items_by_kind := {}
 	for e in w.generated_entities:
 		var p: Vector3 = e["pos"]
@@ -57,12 +64,20 @@ static func run(t) -> void:
 				left[str(d["item"])] = true
 			if not left.has(str(e["item"])):
 				continue   # the world's own scatter
+			var counts: Dictionary = totals.get_or_add(s["pos"], {})
+			counts[e["item"]] = int(counts.get(e["item"], 0)) + int(e["count"])
 			var b := Vector3i(floori(p.x), floori(p.y + 0.01), floori(p.z))
 			# On the ground: open air, over a solid block or a half-height one.
 			var half := w.is_half_block(b.x, b.y, b.z) and absf(p.y - (float(b.y) + 0.5)) < 0.02
 			if not half and (w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR or w.get_block(b.x, b.y - 1, b.z) == VoxelDefs.AIR):
 				off.append("%s %s at %s" % [kind, e["item"], p])
 	t.check(off.is_empty(), "what was left lies on open floor %s" % [off])
+	for s in sites:
+		var expected: Dictionary = minimum[s["kind"]]
+		var found: Dictionary = totals.get(s["pos"], {})
+		for item in expected:
+			t.check(int(found.get(item, 0)) >= int(expected[item]),
+				"%s at %s has at least %d %s" % [s["kind"], s["pos"], expected[item], item])
 	# The charcoal mound: a ring of earth, charcoal and ash in it.
 	var m: Array = by_kind.get("charcoal_mound", [])
 	if not m.is_empty():
