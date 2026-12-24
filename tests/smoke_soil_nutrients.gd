@@ -90,6 +90,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(r1.get("ok", false) and r2.get("ok", false) and float(e1.get("weed_p", 0.0)) > 0.5 and bool(Farming.plot(a, b1).get("sown", false)),
 		"sowing takes the weed pressure onto the crop and marks the plot sown (%.2f)" % float(e1.get("weed_p", 0.0)))
 	e2["weed_p"] = 0.0   # the clean plot never gets weeds
+	a.cure_now()   # the test site's cell joins the active area now, so run alone the next pass steps it the whole 48 hours
 	a.clock.hours += 48.0
 	a.cure_now()
 	e1 = a.entities.get_entity(c1)

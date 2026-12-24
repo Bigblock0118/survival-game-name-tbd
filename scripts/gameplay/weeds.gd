@@ -150,10 +150,11 @@ static func pull(a: GameAuthority, pid: int, b: Vector3i, tool_id: String) -> Di
 		p["weed"] = left
 		p["weed_h"] = a.clock.hours
 	Farming.tend(p, a.clock.hours)
+	var got := item_count(p, had - left)
 	a.world.set_block_data(b, Farming.KEY, p, a.clock.hours)
 	if hoe > 0.0:
 		a._wear_held(pid, tool_id, a.world.get_block(b.x, b.y, b.z), {"ok": true})
-	var got := give_item(a, pid, b, had - left)
+	give_item(a, pid, b, got)
 	var how := "hoe out" if hoe > 0.0 else "pull up"
 	var rest := " The plot is clear of weeds." if left <= 0.0 else " Weeds %d%% left." % roundi(left * 100.0)
 	var took := " (%d %s)" % [got, ItemDefs.item_name(item_id()).to_lower()] if got > 0 else ""
@@ -165,14 +166,24 @@ static func item_id() -> String:
 	return str(cfg().get("item", "weeds"))
 
 
-## Give the weeds item for `removed` (0-1) of a plot's weeds: items_full
-## for a whole plot, at least one; what won't fit falls beside the plot.
-## Returns how many.
-static func give_item(a: GameAuthority, pid: int, b: Vector3i, removed: float) -> int:
-	var id := item_id()
-	if removed <= 0.0 or not GameData.has_item(id):
+## How many weeds items pulling `removed` (0-1) of plot record p's weeds
+## gives: items_full for a whole plot, the part of an item left over kept
+## on the plot ("weed_part") for the next pull, so pulling little and often
+## gives no more than pulling once (Grok's review of pull request 706).
+static func item_count(p: Dictionary, removed: float) -> int:
+	if removed <= 0.0 or not GameData.has_item(item_id()):
 		return 0
-	var n := maxi(1, roundi(removed * float(cfg().get("items_full", 4))))
+	var due := removed * float(cfg().get("items_full", 4)) + float(p.get("weed_part", 0.0))
+	var n := floori(due + 0.0001)
+	p["weed_part"] = maxf(0.0, due - float(n))
+	return n
+
+
+## Give n weeds items; what won't fit falls beside the plot.
+static func give_item(a: GameAuthority, pid: int, b: Vector3i, n: int) -> int:
+	var id := item_id()
+	if n <= 0:
+		return 0
 	var stk := Gathering._give_stack({"item": id, "count": n})
 	var given := a.give_stack(pid, stk)
 	if given < n:

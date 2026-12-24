@@ -47,9 +47,22 @@ static func run(t, site: Vector3i) -> void:
 	t._hold("wooden_hoe")
 	res = a.request_place(1, "", t._top_target(b))
 	var n2 := n1 + int(res.get("items", 0))   # holding the hoe emptied the slot the pulled weeds were in
-	t.check(res.get("ok", false) and float(res.get("weed", 1.0)) == 0.0 and n2 > n1 and n2 <= int(Weeds.cfg()["items_full"]) + 1
+	t.check(res.get("ok", false) and float(res.get("weed", 1.0)) == 0.0 and n2 > n1 and n2 == int(Weeds.cfg()["items_full"])
 		and a.count_item(1, "weeds") == int(res.get("items", 0)),
-		"hoeing the rest gives more weeds, about %d for a whole plot (%d)" % [int(Weeds.cfg()["items_full"]), n2])
+		"hoeing the rest gives more weeds, %d for a whole plot (%d)" % [int(Weeds.cfg()["items_full"]), n2])
+	# Pulling little and often gives no more than pulling once (Grok's review):
+	# ten pulls of a few weeds each give what their sum is worth.
+	t._hold(ToolDefs.HAND)
+	var little := 0
+	for i in 10:
+		p = Farming.plot(a, b)
+		p["weed"] = 0.06
+		p["weed_h"] = a.clock.hours
+		w.set_block_data(b, Farming.KEY, p, a.clock.hours)
+		res = a.request_interact(1, t._top_target(b))
+		little += int(res.get("items", 0))
+	var worth := floori(10 * 0.06 * float(Weeds.cfg()["items_full"]) + 0.0001)
+	t.check(little == worth, "ten small pulls give the weeds the plot's weeds are worth (%d, worth %d)" % [little, worth])
 	t.check(Compost.units_of("weeds") > 0 and Husbandry.eats("goat").has("weeds") and Husbandry.eats("sheep").has("weeds"),
 		"weeds go on the compost and feed kept goats and sheep")
 	# A plot with nothing sown weeds over, about half as fast as a sown one.
