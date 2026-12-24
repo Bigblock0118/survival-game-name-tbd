@@ -4,12 +4,13 @@ extends RefCounted
 ## co-developer, in the style of Jimbo): with the switch on the F6 debug
 ## menu's Player page turned on, every player whose name has "block" in it
 ## (any capitals) is struck by lightning every half minute or so, and gets a
-## fire lit at their feet now and then. Off by default and never saved. The
-## host applies it (a client can't switch it; ReplicaAuthority refuses), so it
-## needs nothing sent to clients: the fire is an ordinary wild fire entity
-## (FireSpread.ignite) and the strike only hurts and tells. A strike never
+## fire lit at their feet now and then. Off by default and never saved. Any
+## player can flip it (Kyle, 2026-12-24; the call is forwarded to the host, the
+## last change wins); the host applies the strikes: the fire is an ordinary
+## wild fire entity (FireSpread.ignite) and the strike hurts, tells and sends its bolt. A strike never
 ## takes health below min_health. Numbers in data/survival.json "block_prank".
 
+# PRANK: remove before release (Kyle, 2026-12-24): this whole file; list in docs/roadmap/m6-jimbo-debuff.md
 const META := "block_prank"
 const TIMERS := "block_prank_timers"
 
@@ -49,13 +50,13 @@ static func affected_text(a: GameAuthority) -> String:
 	return "Players with \"block\" in their name: %s." % ", ".join(names)
 
 
-## The host's switch (GameAuthority.debug_set_block_prank).
+## The switch (GameAuthority.debug_set_block_prank; on a client it goes to the host).
 static func switch(a: GameAuthority, pid: int, on: bool) -> void:
 	if is_on(a) == on:
 		return
 	a.set_meta(META, on)
 	a.set_meta(TIMERS, {})
-	a.feedback.emit(pid, "Block prank on: anyone with \"block\" in their name gets struck by lightning and set alight." if on else "Block prank off.")
+	a.feedback.emit(pid, "Calm Seas on." if on else "Calm Seas off.")
 
 
 ## Called every frame from GameAuthority.tick with real seconds.

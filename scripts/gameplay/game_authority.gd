@@ -20,6 +20,7 @@ signal player_respawned(player_id: int, pos: Vector3)
 ## Getting hurt throws the player a little away from what hurt them (Knockback; Kyle).
 signal player_pushed(player_id: int, push: Vector3)
 ## The Block prank struck a player (BlockPrank): the host's and a solo game's weather view draws the bolt and flash there.
+# PRANK: remove before release (Kyle, 2026-12-24)
 signal prank_struck(player_id: int, at: Vector3)
 ## A chat line said (Chat; co-op text chat): pid 0 with no name is a system
 ## line (a join, a leave). The host's NetSession passes it to every client.
@@ -664,7 +665,7 @@ func tick(delta: float) -> void:
 		_cure_accum = 0.0
 		_cure_pass(true)
 	Gathering.cure_some(self, CURE_CELLS_PER_FRAME)
-	BlockPrank.step(self, delta)   # the F6 Block prank (Kyle, 2026-12-24)
+	BlockPrank.step(self, delta)   # PRANK: remove before release (Kyle, 2026-12-24)
 	FireSpread.work(self)   # a big grass fire's spread rolls, a few each frame (question 732)
 	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME, true)
 	t = FrameTimes.lap("tick: curing, fire spread, trails", t)
@@ -1104,6 +1105,7 @@ func debug_set_jimbo(pid: int, on: bool) -> void:
 
 ## Debug (F6, asked for by Kyle, 2026-12-24, a joke on Block): switch the
 ## Block prank on or off. Host only; not saved.
+# PRANK: remove before release (Kyle, 2026-12-24)
 func debug_set_block_prank(pid: int, on: bool) -> void:
 	BlockPrank.switch(self, pid, on)
 

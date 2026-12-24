@@ -202,7 +202,7 @@ func _jimbo_row(p: VBoxContainer) -> void:
 	_jimbo_who = Label.new()
 	p.add_child(_jimbo_who)
 	var bl := Label.new()
-	bl.text = "Block prank: when on, anyone with \"block\" in their player name (any capitals) is struck by lightning every half minute (never below a little health) and gets a fire lit at their feet now and then. Host only; not saved."
+	bl.text = "Calm Seas: when on, the sea gets rough for some players. Any player can switch it, the last change wins; not saved."
 	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bl.custom_minimum_size = Vector2(860, 0)
 	bl.modulate = Color(1, 1, 1, 0.75)
@@ -213,9 +213,10 @@ func _jimbo_row(p: VBoxContainer) -> void:
 
 ## The Block prank (Kyle, 2026-12-24, a friendly joke): off by default, the
 ## host's switch in co-op, not saved.
+# PRANK: remove before release (Kyle, 2026-12-24): this toggle, _block / _block_who, their refresh in _jimbo_refresh and the "Calm Seas" label
 func _block_toggle(r: HBoxContainer) -> void:
 	_block = CheckButton.new()
-	_block.text = "Block prank (a playtest joke, off by default)"
+	_block.text = "Calm Seas (a playtest joke, off by default)"   # PRANK: remove before release (Kyle, 2026-12-24); the Block lightning prank, named for the sea as a joke
 	_block.focus_mode = Control.FOCUS_NONE
 	_block.toggled.connect(func(on: bool):
 		authority.debug_set_block_prank(pid, on)
@@ -224,11 +225,10 @@ func _block_toggle(r: HBoxContainer) -> void:
 
 
 func _jimbo_refresh() -> void:
-	if _block != null:
+	if _block != null:   # PRANK: remove before release (Kyle, 2026-12-24)
 		var cl := authority is ReplicaAuthority
 		_block.set_pressed_no_signal(BlockPrank.is_on(authority))
-		_block.disabled = cl
-		_block_who.text = BlockPrank.affected_text(authority) + ("   (Only the host can switch it.)" if cl else "")
+		_block_who.text = BlockPrank.affected_text(authority)   # any player can flip it, the last change wins (Kyle, 2026-12-24)
 	if _jimbo == null:
 		return
 	var client := authority is ReplicaAuthority

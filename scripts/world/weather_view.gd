@@ -373,6 +373,7 @@ func _step_ground_strikes(hours: float, cam: Vector3, delta: float) -> void:
 
 
 ## A bolt the Block prank calls down at `at` (BlockPrank): flash, thunder and bolt like a ground strike.
+# PRANK: remove before release (Kyle, 2026-12-24)
 func show_prank_strike(at: Vector3) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var from := cam.global_position if cam != null else at

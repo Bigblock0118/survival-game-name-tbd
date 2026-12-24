@@ -33,6 +33,8 @@ static func run(t, site: Vector3i) -> void:
 	BlockPrank.step(a, 1000.0)
 	BlockPrank.step(a, 1000.0)
 	t.check(Survival.health(p["vitals"]) >= float(BlockPrank.cfg()["min_health"]) - 0.001, "the strike never takes health below the floor")
+	t.check(ReplicaAuthority.args_ok("debug_set_block_prank", [true]) and not ReplicaAuthority.args_ok("debug_set_block_prank", []),
+		"a joined player's call to flip the prank is one the host accepts")
 	a.debug_set_block_prank(1, false)
 	var h1 := Survival.health(p["vitals"])
 	BlockPrank.step(a, 1000.0)

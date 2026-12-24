@@ -283,7 +283,7 @@ func _start_net(launch: Dictionary) -> void:
 	authority.player_died.connect(net.host_died)
 	authority.player_died.connect(_note_one_life_end)
 	authority.player_pushed.connect(net.host_pushed)
-	authority.prank_struck.connect(net.host_prank_struck)   # the Block prank's bolt reaches every client (Kyle, 2026-12-24)
+	authority.prank_struck.connect(net.host_prank_struck)   # PRANK: remove before release (Kyle, 2026-12-24)
 	net.joined.connect(_on_net_joined)
 	net.left.connect(_back_to_menu)
 	net.result_arrived.connect(_on_net_result)

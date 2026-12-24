@@ -64,6 +64,7 @@ const FORWARDED := {
 	"debug_skip_hours": [TYPE_FLOAT],
 	"debug_refill": [],
 	"debug_set_weather": [TYPE_STRING],
+	"debug_set_block_prank": [TYPE_BOOL],   # PRANK: remove before release (Kyle, 2026-12-24); any player can flip it, the last change wins (Kyle, 2026-12-24)
 }
 
 ## Callable(method: String, args: Array): sends a call to the host.
@@ -360,11 +361,14 @@ func debug_set_weather(_pid: int, kind: String) -> void:
 	_send("debug_set_weather", [kind])
 
 
+## The Block prank can be flipped by any player (Kyle, 2026-12-24): the call
+## goes to the host, which applies it for everyone, and the last change wins.
+# PRANK: remove before release (Kyle, 2026-12-24)
+func debug_set_block_prank(_pid: int, on: bool) -> void:
+	_send("debug_set_block_prank", [on])
+
+
 ## The Jimbo debuff is the host's switch (Block, 2026-12-23): a client's
 ## debug menu can't change it, so it isn't in FORWARDED.
-func debug_set_block_prank(pid: int, _on: bool) -> void:
-	feedback.emit(pid, "Only the host can switch the Block prank.")
-
-
 func debug_set_jimbo(pid: int, _on: bool) -> void:
 	feedback.emit(pid, "Only the host can switch the Jimbo debuff.")

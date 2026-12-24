@@ -422,6 +422,7 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 	var snap := SaveSystem.snapshot(world, entities, authority, clock)
 	snap["weather"] = Climate.weather_override()   # F6 debug weather (not saved)
 	snap["jimbo"] = Jimbo.is_on(authority)   # the F6 Jimbo debuff (not saved)
+	snap["block_prank"] = BlockPrank.is_on(authority)   # PRANK: remove before release (Kyle, 2026-12-24)
 	var pk := NetSync.pack(snap)
 	sync.resend_whole()   # the newcomer has trails, grass and dams only from the snapshot
 	_h_welcome.rpc_id(peer, pid, pk[0], pk[1])
@@ -534,6 +535,7 @@ func host_pushed(pid: int, push: Vector3) -> void:
 
 
 ## Host: the Block prank's bolt goes to every client, so all see and hear it.
+# PRANK: remove before release (Kyle, 2026-12-24)
 func host_prank_struck(pid: int, at: Vector3) -> void:
 	if mode != "host":
 		return
@@ -586,6 +588,7 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 	local_pid = pid
 	Climate.set_weather_override(str((snap as Dictionary).get("weather", "")))
 	Jimbo.set_on(authority, bool((snap as Dictionary).get("jimbo", false)))
+	authority.set_meta(BlockPrank.META, bool((snap as Dictionary).get("block_prank", false)))   # PRANK: remove before release (Kyle, 2026-12-24)
 	var hv := int((snap as Dictionary).get("version", 0))
 	if hv != SaveSystem.VERSION:
 		_drop("The host runs a different build of the game (save version %d, yours %d): both need the same build to play together." % [hv, SaveSystem.VERSION])
@@ -675,6 +678,7 @@ func _h_pushed(push: Vector3) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
+# PRANK: remove before release (Kyle, 2026-12-24)
 func _h_prank_struck(pid: int, at: Vector3) -> void:
 	if at.is_finite():
 		authority.prank_struck.emit(pid, at)
