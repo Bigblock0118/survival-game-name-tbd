@@ -300,6 +300,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 		"vessel":
 			if str(GameData.item(str(e.get("stack", {}).get("item", ""))).get("vessel_look", "")) == "trough":
 				return AABB(p - Vector3(0.5, 0, 0.21), Vector3(1.0, 0.32, 0.42))
+			if SoakingJars.is_jar(e):
+				return AABB(p - Vector3(0.22, 0, 0.22), Vector3(0.44, 0.48, 0.44))   # the soaking jar (question 3534 (b))
 			return AABB(p - Vector3(0.22, 0, 0.22), Vector3(0.44, 0.3, 0.44))
 		"rack":
 			return AABB(p - Vector3(0.5, 0, 0.2), Vector3(1.0, 1.0, 0.4))
