@@ -23,7 +23,7 @@ Use this table as the source for every sentence on the page. If it isn't here, d
 | Co-op | Minimal listen-server co-op for 2 to 4 players over the internet (host forwards a port, UPnP tried automatically); emotes and text chat. | Dedicated servers, Steam friends/invites and matchmaking (Steam networking would need a plugin and is undecided). |
 | Platform | A Windows build exists and runs on Block's PC. | macOS and Linux builds wait for Block's go-ahead, so list **Windows only** until then. |
 | Hardware | Targets are Vintage Story's tiers: Minimum about 25 FPS on Low, Recommended about 30 FPS on Medium (`docs/roadmap/hardware-targets.md`). Measured on a few machines; the Minimum tier isn't measured. | Don't print a spec as "tested" until the numbers are in; see section 7. |
-| Languages and input | English text only, keyboard and mouse. **(verify)** no localization or controller support was found on main. | Controller support, other languages. |
+| Languages and input | English text only, keyboard and mouse. **(verify)** no localization or controller support was found on main. | Controller support: Block asked about it on 2026-12-24 and it is planned as its own piece of work, not built. Don't list the Controller tag or "controller support" on the page until it merges and has been played with a pad. Other languages. |
 | Updates | An Update button copies the newest build. | Cross-version save compatibility: saves from older versions are refused when the format changes (`SaveSystem.VERSION`). Say so before any paid release. |
 
 ## 2. Short description (Steam allows up to 300 characters)
@@ -113,7 +113,7 @@ Steam lets the developer choose up to 20 tags; the first ones matter most. Check
 
 - Genres: Indie, Simulation, Adventure. (Avoid Early Access as a genre until that decision is made; Valve sets it from the Early Access toggle.)
 - Tags, in order of fit: Survival, Crafting, Open World Survival Craft, Realistic, Sandbox, Building, Base Building, Exploration, Voxel, Singleplayer, Co-op, Online Co-Op, Atmospheric, Resource Management, Farming Sim, Hardcore, Difficult, Procedural Generation, Historical, Immersive Sim.
-- Tags the game should not take: Open World (it is endless but not authored), Multiplayer in the sense of large servers, Controller, Mod support (no mods built), Horror, Colourful.
+- Tags the game should not take: Open World (it is endless but not authored), Multiplayer in the sense of large servers, Controller (until support is built), Mod support (no mods built), Horror, Colourful.
 - Content descriptors: the questionnaire is answered by Block in Steamworks; animals can be hunted and butchered, so answer it truthfully and look at the "animal/blood" lines.
 
 ## 6. Capsule art and screenshot shot list
