@@ -35,6 +35,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Its own sounds with the next sound pass; calves and taming wait for the cattle work (recommended).
       (b) Calves now, as young animals that follow the herd.
+      Sounds built with the next sound pass (asked for by Kyle, 2026-12-24: real recordings for the animals in the game): the aurochs bellows with four CC0 recordings of cattle, pitched a little down (`aurochs_bellow`); calves and taming stay open.
 3445. **Should the new woods do anything the old ones don't?**
       As built ash, maple, hornbeam, crab apple and wild cherry are woods with their own numbers (ash tough and springy, hornbeam the hardest and the hottest fuel), so they rank for tool parts and burn accordingly, and nothing else.
       Options:

@@ -28,6 +28,9 @@ In his suggested order they come fifth, after the bugs, progression clarity, the
   Block (2026-12-19): the generated animal sounds go in now as placeholders but need to be improved, with free public-domain (CC0) recordings (question 790).
   Built (branch `claude/project-thread-npgq1i`, second pull request): 43 CC0 recordings from Freesound replace the generated animal sounds, with alternative cuts played at random; Block heard the previews and approved them all (2026-12-19).
   Five sounds have no CC0 recording yet and stay generated (fox yelp, goat snort, hare scream, beaver tail slap, hare bounding).
+  **Asked for by Kyle (2026-12-24): real animal audio clips, four different clips to each sound** so calls don't repeat.
+  First draft on branch `claude/project-thread-6dnh4i` (draft pull request; next: Block or Kyle listen and approve, question 4801): every recorded sound picks from four CC0 Freesound clips (140 clips for 35 sounds, Ogg Vorbis, `tools/audio/build_animals.py`), the fox's yelp is recorded now, the aurochs bellows with cattle recordings (question 3444), and seals, gulls, puffins and dolphins have their sounds ready for the sea and seabird pull requests.
+  Still generated or borrowed for want of a CC0 recording: goat snort, hare scream, beaver tail slap, hare bounding and the badger (whether to allow credited CC-BY recordings is question 4800).
   **Background music (asked for by Block, 2026-12-19):** built on the same branch with 12 CC0 pieces from OpenGameArt, all approved by Block from previews (2026-12-19).
   Decided by Block (2026-12-19): a quiet piece now and then with long quiet gaps between (about every 10 to 20 minutes, more likely at dawn and dusk), so the world's own sounds carry most of the time.
   Decided by Block (2026-12-19): Options gets a Music volume slider and a Music frequency slider (how often pieces play).
