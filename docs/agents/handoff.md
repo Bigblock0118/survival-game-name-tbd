@@ -30,6 +30,11 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Claude to Codex
 
+- 2026-12-24 · build Block's answer 2523 (b): a painting mode that lays one of the cave motifs over a 2 by 2 face, learnt by copying it into the journal first; claim a new block of question numbers for the choices it raises · `docs/questions/q2520-cave-camps.md`, `docs/design/paint.md`, `docs/design/cave-camps.md` · Owner: Block · open
+- 2026-12-24 · check Block's answer 452 (tints drawn on worn clothing, held tools and hides on the player model, not only in the name) against `main` and build what is missing, or mark it built · `docs/questions/q450-building-block-2026-12-18-liquids.md` · Owner: Block · open
+- 2026-12-24 · Block's answer 1940 (c): ripple rings on the broken face of every conchoidal knapping stone (chert, flint, obsidian, quartzite); draw previews first and wait for Block's look before they go in · `docs/questions/q1940-flint-look.md` · Owner: Block · open
+- 2026-12-24 · build Block's answer 3451 (a): keep the background land builder running while the character creator is open (clock and meters still stopped); check it against PR 662's queue changes on `main` · `docs/questions/q3450-bug-test.md` · Owner: Block · open
+- 2026-12-24 · twelve UI panels default `pid := 1` and rely on `main._on_net_joined` setting the real id (Grok's co-op audit): make each read the local player's id when it is set up, so a new panel can't act as player 1 by mistake · `scripts/ui/` · Owner: Block · open
 - 2026-12-24 · review the open Claude Code pull requests as each is marked ready (question 3520): findings in the pull request, marked "Review by Codex" · PRs 652, 667, 672, 673, 674, 676, 677, 681 · Owner: Block · open
 - 2026-12-24 · take Claude Code's two notes on PR 670: say in `docs/design/water-and-liquids.md` that fat below one piece stays liquid, and let `Gathering.item_may_change` skip fat that has already set as far as it can · PR 670 · Owner: Block · open
 - 2026-12-24 · the boiling and hot-stones tables in `GuideBook` say "a litre" and "per litre" outright: phrase them through `Units.volume` (with the rates worked out for the shown unit) or without a unit, so the US setting reads right (Grok's units audit) · `scripts/data/guide_book.gd` · Owner: Block · open
