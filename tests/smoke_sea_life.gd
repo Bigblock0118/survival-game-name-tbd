@@ -166,6 +166,15 @@ static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void
 	var low_ok := Sea.water_left(w, mc.x, mc.y, mc.z)
 	var hit_lo := VoxelRaycast.cast(w, flat + Vector3(0, 3.0, 0), Vector3.DOWN, 6.0, true, true)
 	t.check(high_ok and not low_ok, "at low water the flats' sea cells are left dry, at high water they are sea")
+	# A last film over the bed is not water: the drawing fades it out, and the
+	# aim box must not name a sea that isn't shown (Kyle, 2026-12-24).
+	var deep_hi := Sea.depth_over(w, flat).x
+	w.tide_m = -(deep_hi - Sea.FILM_M + 0.02)
+	var film_ok := not Sea.water_left(w, mc.x, mc.y, mc.z)
+	w.tide_m = -(deep_hi - Sea.FILM_M - 0.05)
+	film_ok = film_ok and Sea.water_left(w, mc.x, mc.y, mc.z)
+	w.tide_m = -1.0
+	t.check(film_ok, "a film of sea thinner than %.1f m over the bed counts as none, a little more as sea (flats %.1f m deep)" % [Sea.FILM_M, deep_hi])
 	t.check(hit_hi.get("material", -1) == VoxelDefs.WATER and hit_lo.get("hit", false) and hit_lo["material"] != VoxelDefs.WATER,
 		"aiming down at the flats finds the sea at high water and the bed at low water")
 	t.check(not Animals._water_at(a, flat + Vector3(0, 0.05, 0)) and Animals.habitat_spot(a, "edible_crab", flat.x, flat.z) == null,

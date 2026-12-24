@@ -110,6 +110,19 @@ static func refresh(world: VoxelWorld, hours: float) -> void:
 const TIDE_REACH := 12.0
 
 
+## The tide as a line for the F3 screen: how far the sea stands below high
+## water now, and whether it is rising or falling (Kyle, 2026-12-24: after a
+## time skip the sea looked as if it hadn't moved; high water comes round
+## about every 12 and a half hours, so half a day's skip lands on the same level).
+static func debug_line(world: VoxelWorld, hours: float) -> String:
+	if world == null or Climate.is_fixed():
+		return "Tide off"
+	var now := tide_m(hours)
+	var soon := tide_m(hours + 0.1)
+	var way := "rising" if soon > now + 0.0005 else ("falling" if soon < now - 0.0005 else "turning")
+	return "Tide %s below high water, %s" % [Units.length(-now, 2), way]
+
+
 ## The share of the tide that water at the sea's level takes at shore
 ## distance `d` (below 0 out at sea): all of it at sea, fading to none
 ## TIDE_REACH up a river. Water above the sea's level takes none.
@@ -139,6 +152,11 @@ static func surface_shift(world: VoxelWorld, x: float, z: float) -> float:
 	return world.tide_m * tide_share(d)
 
 
+## Sea water thinner than this over its bed with the tide out counts as none
+## (water_left): about what the water shader still draws at the shore's edge.
+const FILM_M := 0.3
+
+
 ## Is the water cell (micro mx, my, mz) still under the sea's surface at
 ## the tide now? Only the top metre of the sea can stand empty when the
 ## tide is out: above that its blocks are still water in the world, but
@@ -155,7 +173,17 @@ static func water_left(world: VoxelWorld, mx: int, my: int, mz: int) -> bool:
 	if top - my >= 2:
 		return true   # more than the tide's metre over it
 	var shift := surface_shift(world, (mx + 0.5) * 0.5, (mz + 0.5) * 0.5)
-	return (my + 0.5) * 0.5 < (top + 1) * 0.5 + shift
+	if (my + 0.5) * 0.5 >= (top + 1) * 0.5 + shift:
+		return false
+	# A last film over the bed isn't water either: the drawing fades the
+	# sea out where little is left (the shore's half-block ring first, whose
+	# corners count the bank beside them), and the aim box named "Sea" over
+	# sand that showed none (Kyle, 2026-12-24: "water still is not covering
+	# half blocks").
+	var bed := my
+	while my - bed < 2 and world.get_micro(mx, bed - 1, mz) == VoxelDefs.WATER:
+		bed -= 1
+	return my - bed >= 2 or (top + 1 - bed) * 0.5 + shift >= FILM_M
 
 
 ## The water over `pos` (metres): [at high water (its blocks), now (the
