@@ -260,12 +260,19 @@ static func bark_left(e: Dictionary) -> int:
 	return int(e.get("bark", BARK_ON_TREE if e["type"] == "tree" else BARK_ON_LOG))
 
 
+## Does this tree or log give bark worth peeling (birch sheets, elm bast, oak bark for tanning)?
+static func peels(e: Dictionary) -> bool:
+	return str(e.get("species", "")) in ["birch", "elm", "oak"]
+
+
 static func strip(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
-	if e["species"] != "birch" and e["species"] != "elm":
-		return a._fail(pid, "Only birch bark peels off in usable sheets, and only elm gives a good inner bark for cord.")
+	if not peels(e):
+		return a._fail(pid, "Only birch bark peels off in usable sheets, elm gives a good inner bark for cord, and oak bark is for tanning.")
 	if bark_left(e) <= 0:
 		return a._fail(pid, "No good bark left on it.")
 	var bark_item := "elm_bast" if e["species"] == "elm" else "birch_bark"   # elm's inner bark is a rope fibre (Block, question 1492)
+	if e["species"] == "oak":
+		bark_item = "oak_bark"   # for tan liquor in a soaking jar (SoakingJars, question 3534 (b))
 	var why := a._room_for(pid, bark_item)
 	if why != "":
 		return a._fail(pid, why)
@@ -277,10 +284,12 @@ static func strip(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	if int(e["bark_work"]) >= need:
 		e["bark_work"] = 0
 		e["bark"] = bark_left(e) - 1
-		a.give_stack(pid, stack_of(bark_item, bark_item, "fresh"))
+		a.give_stack(pid, Quality.make_stack(bark_item, 1, []) if bark_item == "oak_bark" else stack_of(bark_item, bark_item, "fresh"))
 		res["completed"] = true
 		if bark_item == "elm_bast":
 			a.feedback.emit(pid, "Peeled a strip of elm bark and pulled out its inner bark (%d left on it). Ret it on the ground for a day before twisting it." % int(e["bark"]))
+		elif bark_item == "oak_bark":
+			a.feedback.emit(pid, "Peeled a slab of oak bark (%d left on it). Broken into water in a soaking jar it steeps into tan liquor." % int(e["bark"]))
 		else:
 			a.feedback.emit(pid, "Peeled a sheet of birch bark (%d left on it)." % int(e["bark"]))
 	a.entities.changed(id)

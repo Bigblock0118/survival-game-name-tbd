@@ -288,6 +288,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # salted meat, fish and hides stay apart from fresh (Salting)
 	if str(a.get("hammered", "")) != str(b.get("hammered", "")):
 		return false   # cast pieces hammered under a trip hammer stay apart (Machines)
+	if SoakingJars.oak_tanned(a) != SoakingJars.oak_tanned(b):
+		return false   # oak-tanned leather and fur stay apart from brain-tanned (SoakingJars)
 	return _materials_key(a) == _materials_key(b)
 
 

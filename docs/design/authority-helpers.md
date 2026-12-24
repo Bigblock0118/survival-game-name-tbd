@@ -65,6 +65,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Kiln` (the updraft kiln built brick by brick round a cold fire pit: loading, firing pots and burning limestone, taking out, taking down)
 - `LimeWash` (how clean a closed room walled in limewash is: food keeps longer, fewer raiders)
 - `Liming` (dehairing hides: limewater in a set-down tub, or lime paste rolled up in a hide on the ground)
+- `SoakingJars` (the lidded soaking jar: oak bark steeped into tan liquor, hides tanned in it under the lid; question 3534 (b))
 - `Liquids`
 - `Looms`
 - `Machines` (machines driven by mill power: the stamp mill, threshing drum and rope walk)
