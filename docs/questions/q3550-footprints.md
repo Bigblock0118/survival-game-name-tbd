@@ -20,7 +20,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 **Answered by Block (2026-12-24, on a card): (c), the hunter class reads tracks more than others.** Not built yet.
 
-**Answered by Block (2026-12-24, on a card): (a), heavy rain cuts the time left of prints in the open.** First draft on branch `claude/project-thread-0sy8g5` (pull request PRNUM), carrying on from Copilot's draft pull request 767: each hour of heavy rain in the open takes `heavy_rain_age` hours (1) off a print's time left, and the cut stays when the rain stops.
+**Answered by Block (2026-12-24, on a card): (a), heavy rain cuts the time left of prints in the open.** First draft on main (pull request 799), carrying on from Copilot's draft pull request 767: each hour of heavy rain in the open takes `heavy_rain_age` hours (1) off a print's time left, and the cut stays when the rain stops.
 
 **Answered by Block (2026-12-24, on a card): (b), keep only the tracks an animal really walked.** As built.
 
