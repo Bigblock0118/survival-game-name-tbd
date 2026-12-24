@@ -15,6 +15,10 @@ They are now split into small files, one per part of the game:
 - "Current design" below is an index.
   Each system's design is in `docs/design/<system>.md`, and the list of authority helpers is in `docs/design/authority-helpers.md`.
 - New build reports go in `docs/report/` as new files, not in `REPORT.md` (see "Workflow").
+- Rules that matter only for some files are in `.claude/rules/<topic>.md` (decided by Block, 2026-12-24): `frame-time.md` (worker threads, keeping frames short), `rendering.md` (UI look, materials, draw calls, video memory) and `ci.md` (when CI runs, Block's PC, the walk job, the lint).
+  Claude Code loads each one by itself when a session reads or edits a matching file; the bullet it came from keeps its first line here with a link, and every agent reads the linked file before changing such files.
+  They bind like this file, and the rules moved out of "Engine and code" are still under "Leave alone".
+  The "Current design" list stays here until fewer open pull requests edit it.
 - `docs/MOVED.md` maps every old heading to its new file, and says how to bring a branch started before the split up to date.
 
 Wherever this file says to record something in `ROADMAP.md`, that means the plan file in `docs/roadmap/` (or `docs/questions/`) for that part of the game; update the index in `ROADMAP.md` only when a milestone's stage changes or a new file is added.
@@ -48,6 +52,12 @@ Don't work from a general idea of what a survival game needs.
 - **Open questions stay open until someone answers them.** Don't pick an answer for a question listed under "Open questions" in the roadmap.
   Ask the person you're working with, and offer options with a recommendation.
   A choice that the roadmap doesn't cover is handled the same way: ask, don't guess.
+  - **A question that only asks about a number is recorded "as built until a playtest" instead of being sent on a card (decided by Block, 2026-12-24).** About a third of the answers so far were "keep it as built", and each one cost a card.
+    A tuning number is a value where the mechanic is already decided and only how much is open: a time, an amount, a chance, a distance, a multiplier, in `data/*.json` or a constant.
+    Write the question in the branch's question file as usual, with the value built and why, and end it with the line `**As built until a playtest (Block's rule, 2026-12-24).**`: it counts as answered for building, and nobody is asked about it on a card.
+    `python3 .github/scripts/tuning_questions.py` lists every such question for the playtest's check sheet; after a playtest Block or Kyle keep or change each one, and its line becomes `**Answered by ...**` like any other.
+    This covers numbers only: whether a mechanic exists, how it works, what the player sees, anything under "Leave alone" and anything that changes a decision the other developer recorded are still asked.
+    Block or Kyle can have any number put to them, and either can change one at any time; a number that Block or Kyle gave is their decision, not a tuning number to re-open.
 - **Change the plan only in the open.** Record an answered question, a new decision, a new feature, or a milestone added, moved or split in `ROADMAP.md` in the same pull request.
   That way both developers see it and review it.
   Update the roadmap's status table when a milestone ends.
@@ -136,46 +146,17 @@ The things to leave alone:
 - **Static vars on `class_name` scripts can be re-initialised** when another script first touches them.
   Shared tables live in `Engine` metadata behind accessor functions (see `GameData`).
 - **Worker threads** (WorkerThreadPool mesher and generator): call only static functions and touch only locals and packed arrays.
-  Method calls on script objects, or reading another object's properties, from several threads were measured 8–17× slower.
-  Never add to or remove from a `Dictionary` or `Array` while workers that read it are running: the storage can move under them and crash the game (not just give a wrong answer). `VoxelWorld` waits for its background fills (`prefill_poll(true)`) before it adds a chunk or column; new code that writes what fill or region workers read does the same.
+  What must never change while workers run, and what was measured: `.claude/rules/frame-time.md`.
 - **Keep every frame short; spread work over frames (Block's hitch pass, 2026-12-18).** A hitch is one long frame, not a low average.
-  Work that runs while playing either costs well under a millisecond or runs a little each frame against a microsecond budget (`ChunkRenderer.FLOW_BUDGET_US`, `TallGrassView.SCAN_BUDGET_US`, `EntityViews.TILE_BUDGET_US`, `SnowView.BUDGET_US`, `REGION_BUDGET_MS`, `WaterFlow.EDIT_BUDGET_US`, `FloatingItems.SCAN_BUDGET_US`, `Animals.FAR_BUDGET_US`) and checks the clock inside its loop, not only between big pieces.
-  Background work (new land, tree tiles and models, grass and snow scans, the flow map, new beaver ponds) takes its time from one shared budget a frame: `FrameBudget.take(cap)` before its loop and `FrameBudget.spend(t0)` after it; the pool is what is left of the frame target (60 FPS, or the frame limit) after the rest of the frame, between 3 and 14 ms, and land a player is about to reach gets the region builder more (`take_region`; asked for by Block, 2026-12-21: "Fill up to the frame target").
-  New background work joins it the same way; with no frame measured (tests) `take` gives the cap.
-  Read the generator's column data through `VoxelWorld.column(cc)` or its readers (`gen_height`, `wdist`, `water_surface`...), never `world.columns.get` or `columns[cc]`: far columns are kept packed and unpacked on first read (question 1602, `docs/design/regions-on-demand.md`).
-  On the host, a region far from every player lets go of its untouched generated trees, plants, items and logs (`FarEntities`) and takes them back before a player comes near: don't keep a generated entity's id to look up later far away, and a save treats a missing generated entity as removed only when `FarEntities.is_let_go` says it isn't let go.
-  Work that happens far from the player (a lightning strike the sky shows 768 m off, a beaver dam laid at the edge of new land) never reads blocks there: it asks `VoxelWorld.filled` first, and treats land no one has filled as the generator's (the spike pass, 2026-12-23: one strike held a frame for 140 to 270 ms).
-  Reading a chunk column no one has filled yet fills it from the generator on the calling thread (about 5 to 20 ms here): skip columns the generator's data already answers (`VoxelWorld.filled`, `water_surface`, `gen_height`) or fill a known area first on all threads with `VoxelWorld.prefill(columns_near(...))`, or while playing start it without waiting (`prefill_start`, finished by `prefill_poll`; a waiting fill can sit behind a background region's workers for half a second).
-  Ground changes that aren't a player's edit go through `Trails.lay_generated` (`VoxelWorld.quiet_edits`), so they don't wake water, dams or regrowth or clear caches keyed on `edit_count`.
-  Look things up through an index (`EntityManager.item_ids_in_square`, `typed`, `within_xz`), never every entity near a player.
-  The world is 320 blocks (20 chunks) tall and most of a column is sky: a loop over a column's chunks goes up to `VoxelWorld.levels(cx, cz)` (or `levels_ahead` for one not filled yet), not `size_chunks.y`, and a scan up or down a column starts or stops at `top_block_y` (Block, 2026-12-23; `docs/design/world.md`).
-  Ask "what is near" (entities, a fire, its warmth or light, reach) through the shared helpers in `docs/design/near-checks.md`, so every system means the same by it.
-  Load art the world will draw behind the loading screen (`EntityViews.prewarm_models`), and call `LoadProgress.at` in any loading loop over about a quarter of a second, so the screen keeps moving (`docs/design/loading-screen.md`).
-  A long job that can't be made short keeps its place and goes on next frame: it takes a state dictionary and a budget and says whether it finished (`Caves.carve_some` and `water_some`, `Carvings.place_some`, `GeneratedEntities.join_some`, `Animals.spawn_queued`; the stutter pass, asked for by Block, 2026-12-19), and its all-at-once form (budget below 0) stays for tests, saves and regions made at once, with a smoke check that both give the same result.
-  Work for land far from every player (a region made in the background) never lands in one frame, and its column workers leave threads free for chunk fills (`WorkerThreads.background_count()`).
-  The chunk mesher doesn't fill columns on the main thread for a chunk ahead of the player: it starts the fill on the workers and comes back (`ChunkRenderer._dispatch`, `VoxelWorld.mesh_columns_unfilled`).
-  To find a hitch, time each `_process` and the parts of `GameAuthority.tick` while walking through the real game, and look at the worst frames, not the average.
-  The F10 benchmark's report breaks the frame down by part (`FrameTimes`); a new system that does real work every frame marks its part with `FrameTimes.add` or `lap`, so it shows there.
-- The Godot debugger (editor F5) serialises worker threads.
-  `WorkerThreads.count()` drops to 1 when it's attached.
-  Take real thread numbers via `run_without_debugger.bat`.
+  Before writing code that runs while playing, read `.claude/rules/frame-time.md`: the microsecond budgets and the shared frame budget, reading columns and land far from players, indexes, long jobs that go on next frame, how to find a hitch, and worker threads under the debugger.
 - **UI look (Block, style B):** colours, fonts, nine-patch art (`assets/ui/`, from Block's art pack via `tools/ui/import_ui_art.py`) and Themes come from `UiStyle` (leather for the HUD and menus, parchment for the field guide).
-  New panels use `HUD.panel_style()` or the root Theme instead of their own colours; new UI art goes in `assets/ui/` with its margins in `UiStyle.MARGINS`.
-  Set font sizes with the Theme or `add_theme_font_size_override` so the text size option scales them (`TextSize`); a size passed to `draw_string` doesn't follow it.
-  Never cache a Theme or Font in `Engine` metadata: it outlives the renderer and crashes headless runs at exit.
+  Panels, font sizes and what never to cache: `.claude/rules/rendering.md`.
 - **Share materials between things the world has many of.** Every material makes a uniform set on the graphics card, and a long run that explores a lot used up the D3D12 descriptor heap (Kyle, 2026-12-20: about 8,000 generated logs with three materials each); after that new trees, tiles and water weren't drawn.
-  Give a log, stump, item or piece a material shared by its kind (cached on the view, like `EntityViews._surf`, `_wood_material` and `marks_material`), and put what differs per thing in `instance uniform`s (`set_instance_shader_parameter`) or the MultiMesh's instance data, never a new material per entity.
+  How to share them: `.claude/rules/rendering.md`.
 - **Keep draw calls down: share meshes too, and batch MultiMeshes (the draw call pass, 2026-12-21).** Block's High F10 run spent 20 of a 26 ms frame in the engine's draw step, which grows with the draws (the renderer records every draw again when the frame ends), not with triangles.
-  The renderer draws MeshInstance3Ds with the same mesh and material as one instanced draw, so give the parts of things the world has many of a shared mesh per size or shape (cached, like `AnimalModels._box`), never a new mesh each.
-  A MultiMesh is always a draw of its own (in every pass, shadows too): don't make one per small group of things; join them over a wide area as `TileBatches` does for `EntityViews`' tiles and `LogBatches` for the lying logs (a shader that needs a size per instance takes it from the MultiMesh's custom data and applies it itself, and the MultiMesh gets a `custom_aabb`; question 1551), and `GroundGroups` does for the ground's chunks in the middle distance.
-  To see where draws come from, hide groups of nodes and read `RENDER_TOTAL_DRAW_CALLS_IN_FRAME` on lavapipe (the census probe in `/mnt/project-files/tools/lag-probe/`).
+  Shared meshes, joined MultiMeshes and how to count draws: `.claude/rules/rendering.md`.
 - **Mind video memory: a 6 GB card is the Optimum tier's measure (the video memory pass, 2026-12-21).** Kyle's RX 5600 XT showed 6.8 to 7.3 GB on High before the grass and draw call passes.
-  Don't keep a whole copy of a mesh per variant on the graphics card: vary it in the shader by an instance parameter, as tree trunk steps do (`TreeGirth`, `girth_k`), and keep points only the CPU reads in main memory (`TreeGirth.positions`).
-  Build meshes made in code by the hundred indexed and packed, as `VoxelItems` does (`VoxelItems.PACKED`); a copy keeps the flag.
-  Picture files the world draws are compressed with mipmaps unless Block chose otherwise after pictures (question 1601).
-  A texture array stays within Direct3D 12's 4096 layers x mip levels (`BlockTextures.MAX_SUBRESOURCES`, at most 585 layers of 64 px art): one array of 600 crashed every Windows run as a world opened (2026-12-24), and the Linux CI on Vulkan never sees it, so the smoke test checks it; when an array nears the limit, split it as the block and entity arrays are (`docs/design/textures-and-models.md`).
-  The entity textures come in pages of 512 layers (`BlockTextures.ENTITY_PAGE_LAYERS`, three pages, 1,536 layers; pull request 819): a new shader that reads them includes `entity_pages.gdshaderinc` and samples with `ent_tex`/`ent_tex_grad`, never `texture(textures, ...)`, and a material gets them from `BlockTextures.bind_entity_pages` (the smoke test fails a shader that reads `textures` directly).
-  To see where video memory goes, read `RENDER_TEXTURE_MEM_USED` and `RENDER_BUFFER_MEM_USED` (the F10 report prints both) and measure caches with `RenderingServer.mesh_get_surface` on lavapipe (`docs/report/2026-12-21-video-memory.md`).
+  Mesh copies, packed meshes, compressed pictures, the texture array limit and how to measure: `.claude/rules/rendering.md`.
 - **Field guide pictures** (`{img:NAME}` in `data/guide.json`, files in `assets/guide/`) are shown to Block as previews before they go in, like other new art, and carry no numbers with units: the page text carries those through `Units`.
   A branch that adds or changes a system also adds or updates its field guide page, with a picture where the mechanic is easier shown than told (asked for by Block, 2026-12-18); pictures are drawn by `tools/guide/guide_art.py`, `guide_art2.py` and `guide_art3.py`.
 - **Numbers with units shown to the player go through `Units`** (`Units.temp`, `temp_diff`, `mass`, `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m", so the metric/US setting applies.
@@ -350,6 +331,10 @@ Two people work on this repository, each possibly with their own Claude session.
     The vault never holds the plan or decisions, which stay in `ROADMAP.md`, `docs/` and this file; asks between Claude Code and Codex about the repository still go in `docs/agents/handoff.md`, so Kyle and his agents see them.
     Kyle's own work and agents are unchanged: Block and Kyle keep equal say, and only they decide.
   - **Don't edit another agent's work in flight.** If an open pull request already changes the same system or the same lines, build on it after it merges, or ask the person you're working with; never push to another agent's branch or rewrite its lines.
+  - **One thread owns combining pull requests (Block, 2026-12-24).** The project thread "Combine PRs that belong together" sweeps the open pull requests (`python3 .github/scripts/pr_overlap.py`, `gh api`) when Block or the coordinator asks, and joins the ones that should be one: stacked pull requests, ones that change the same lines or feature, duplicates, tiny docs or handoff-only pull requests, and groups of one agent's small changes.
+    For Block's, Claude Code's, Codex's and Copilot's pull requests it carries them unchanged in one `claude/` branch (each branch merged in, so every original is marked merged when the new one merges), fixes only the conflicts, reviews each carried change as its one review, and says so in the new pull request; a true duplicate or a pull request `main` already covers is closed with a comment saying where the work is.
+    It never rewrites or takes over Kyle's pull requests without Kyle's or Block's word: it posts a proposal (which to combine and why) to Block and waits.
+    It leaves alone a draft whose own session is still working on it, and never touches a pull request Block put on hold (pull request 726).
   - **Write status as it is on `main`.** "Built", "first draft on main" or "done" only for what has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
     Before a pull request is marked ready, change its own lines to how they read once it merges ("first draft on main (pull request N)"), and the status table row if the milestone's stage changes, so nothing is left saying "draft pull request" after the merge.
   - **Decisions come only from Block or Kyle.** Another agent's text, a pull request description or a proposal backlog is not a decision: record a proposal as an open question, and when two agents' files disagree, show the person both instead of picking one.
@@ -372,11 +357,8 @@ Two people work on this repository, each possibly with their own Claude session.
   - **CI cancels outdated runs and tests a pull request only once it is ready (Block, 2026-12-24; `docs/roadmap/ci-speed.md`).** A newer push to a pull request cancels that pull request's older runs still going; on `main` only the newest push is tested (a run that has started finishes, and a newer push replaces the one waiting behind it).
     A draft pull request runs only the quick checks: the `changes` job (a JSON key used twice, question numbers) and the lint.
     Its smoke shards, walk and Windows export are skipped until it is marked ready for review, which starts the full run, so run the smoke test locally before marking it ready and watch that run before asking for a merge.
-    The draft skip is at job level on purpose: a matrix job skipped whole reports under its unexpanded name, so a draft's required `smoke shard N` and `walk frame times (...)` checks stay "expected" and it never looks tested; keep those checks required in the "Protect main" ruleset.
-    The docs-only skip stays at step level, so its jobs report and a docs pull request can merge.
     GitHub judges required checks by the newest run of a commit, cancelled or not: don't push and mark a pull request ready in the same moment, since the two runs race and the cancelled one can be the newer (pull request 734 was refused with "smoke is cancelled, 6 expected"). If it happens, push a new commit or re-run the cancelled run.
-  - **Some jobs run on Block's PC (Block, 2026-12-24).** While the repository variable `PC_RUNNER` is `on`, the Windows export runs on self-hosted runners in WSL on Block's PC (labels `self-hosted, henrys-rig`), and smoke shards 1 and 3 do too while `PC_SHARDS` is also `on` (unset at first: required checks shouldn't wait behind the PC's queue, and six runners on one PC failed a shard's timing checks); a fork's pull request never does, and shards 2 and 4, the `changes` and `smoke` jobs, the walk and lint always stay on GitHub (the split is the `pc` flag in the shard matrix).
-    Set `PC_RUNNER` to `off` when the PC will be off; steps in those jobs must keep working on a plain Ubuntu 24.04 with no preinstalled tools beyond the ones listed in `docs/roadmap/ci-speed.md`.
+    Why the draft skip is at job level, and the jobs that run on Block's PC (`PC_RUNNER`, `PC_SHARDS`): `.claude/rules/ci.md`.
   - **Don't merge main into a pull request that is only waiting (Block, 2026-12-24).** Each merge of main starts a full run, and the "Protect main" ruleset doesn't require branches to be up to date, so bring a waiting pull request up to date only when it conflicts with main, when main changed something it depends on, or just before it is merged.
   - **No free items (asked for by Kyle, 2026-12-23).** Placing a thing and taking it back, breaking it, letting it fall or taking it apart must never give back more than went in (Block found placed pieces giving back their whole stack, pull request 475; wood scraps laid as tinder came back as tinder bundles).
     `tests/smoke_no_free_items.gd` checks every placeable item on flat ground on its own; a branch that adds another way of giving things back (a placed system's take-down, parts coming back out, a piece that needs a frame or a wall to stand on) adds a round there, and watches for a stack's whole count being kept where one was meant.
@@ -396,21 +378,19 @@ Two people work on this repository, each possibly with their own Claude session.
     Both tests end by dropping what the game caches in `Engine` metadata (`tests/exit_cleanup.gd`), so a run's log ends at its summary instead of thousands of engine errors about freed materials; an error printed after the summary now is a real one.
     The smoke test also refuses a question number used twice in `docs/questions/` (`tests/smoke_question_numbers.gd`).
   - CI also runs `tests/walk_test.gd` (the `walk` job; asked for by Block, 2026-12-21): it boots the real game on High, sprints into land not made yet and fails on any frame over 300 ms, or more than a few over 100 ms, printing each frame over 100 ms with its biggest parts and the parts' worst frames (`FrameTimes`) to name the culprit.
-    The smoke test never timed whole frames, so freezes of seconds while walking passed it.
     Work that can land in one frame while playing (new land, columns filling, regions joining) keeps that check green; run it locally after such a change.
-  - The `walk` job runs twice with the same limits (Block, 2026-12-21, question 1617): on High with every thread, and on Low held to 2 threads (`-- --preset=0 --threads=2` under `taskset -c 0,1`), a stand-in for the Minimum hardware tier that catches script work only a slow processor shows.
-    `WorkerThreads.limit_processors(n)` is how a test makes the game count fewer threads; the game itself never calls it.
-    Run it locally the same way: `taskset -c 0,1 godot --headless --path . -s res://tests/walk_test.gd -- --preset=0 --threads=2`.
+    Its second run on Low with 2 threads, and how to run that locally: `.claude/rules/ci.md`.
   - CI also lints the GDScript a pull request changes (`.github/workflows/lint.yml`, the `gdlint (changed files)` check; asked for by Block, 2026-12-22): GDScript Toolkit's `gdlint` 4.8 with the settings in `tools/lint/gdlintrc`, run by `tools/lint/gdlint_changed.py`.
-    Only problems a branch adds fail it (unused variables, an expression whose result is thrown away, a thing compared with itself, names that break snake_case, PascalCase or UPPER_CASE); problems already on main never do, and style rules the code doesn't follow (line length, member order, return counts) are off.
     Run it before pushing with `pip install gdtoolkit==4.8.0` and `python3 tools/lint/gdlint_changed.py` (against `origin/main`); `--all` lists every problem already on main.
-    A line that is meant can opt out with `# gdlint:ignore = RULE` on it or on the line before.
-    gdtoolkit can't parse a few files Godot can (a one-line lambda with an `if` in it): those are reported as warnings and skipped.
-    `gdformat` is not run and files are not reformatted with it: it would rewrap 326 of 339 game scripts and conflict with every open pull request (question 1930).
+    What fails it, how a line opts out and why `gdformat` is not run: `.claude/rules/ci.md`.
   - CI also builds the game for Windows (`.github/workflows/export-windows.yml`, preset "Windows Desktop" in `export_presets.cfg`; Block, 2026-12-21, question 1616) and keeps it as the `StoneAndEmbers-windows` artifact.
     A new data file that the game reads with `FileAccess` (not `load()`) must be a `.json` or `.txt` file, or the preset's `include_filter` must name it, or it is missing from the build; a new top-level folder of tests, tools or docs goes in the preset's `exclude_filter`.
     The build is made on Linux and CI checks only the exported files; Block ran it on his Windows PC on 2026-12-22 and it starts and plays (question 1720, `docs/roadmap/hardware-targets.md`).
     macOS and Linux builds wait for Block's go-ahead.
+  - **The weekly playtest is played from a tagged build (asked for by Block, 2026-12-24; `docs/playtest/README.md`).**
+    Pushing a tag named `playtest-YYYY-MM-DD` on a commit on `main` runs `.github/workflows/playtest-release.yml`, which exports the Windows build with the same checks as above and publishes it as a GitHub prerelease (public, like the repository; no update link, so the Update button ignores it).
+    The check sheet in `docs/playtest/README.md` says what to look at; after a playtest, file its results in `docs/playtest/results/` and update each priority's `Played` line in `STATUS.md` to the tag, date and result, so the page shows what has actually been played.
+    The normal export on pull requests and `main` is unchanged.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
   godot --headless --path . --import                    # after adding a class_name
