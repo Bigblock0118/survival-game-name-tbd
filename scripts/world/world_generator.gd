@@ -1758,6 +1758,7 @@ func _column_data(i: int) -> void:
 				if mt > 0.0:
 					hm = maxf(hm, Mountains.hill_share(mt))
 					var wob := Mountains.wobble(detail, x, z)
+					var bare := soil == 0
 					if rf.y > 0.0:
 						soil = 0
 					elif rf.z > 0.0:
@@ -1774,7 +1775,8 @@ func _column_data(i: int) -> void:
 							scree = true
 						else:
 							soil = mini(soil, 1)
-					if scree:
+					# Bare rock laid earlier (an outcrop, basalt, a tor) stays rock.
+					if scree and not bare:
 						surface = VoxelDefs.GRAVEL
 						sub = VoxelDefs.GRAVEL
 						soil = 2
