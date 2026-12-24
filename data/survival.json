@@ -370,6 +370,7 @@
 	"poisoning": {
 		"_about": "Food poisoning (Block, 2026-12-22, questions 2021-2024): one illness system for spoiled food, raw shellfish, snails and elderberries, pond water and mushrooms (FoodPoisoning). Each thing eaten or drunk that makes you ill starts a course of its kind with a dose: nothing shows for onset_h game hours, then its phases run in turn, each for h hours, costing health, water and kcal per hour times the dose (vomit: the stomach empties at the phase's start). A phase with quiet true has no symptoms (the death cap's false recovery). While a course is in a phase with symptoms, health does not recover. Charcoal powder swallowed before a course's sickness starts multiplies its dose by charcoal (only kinds that have it); settles: an upset stomach of this kind ends within the remedy's settles_h. A raw_risk item's health is the health its course costs in all (dose = health / the kind's health per dose). once: a kind that can't run twice at a time (pond water). max_courses: courses kept at once. First-draft numbers.",
 		"max_courses": 12,
+		"_sway_about": "A phase with sway (0 to 1) makes the view sway and blur that much at dose 1, coming on over sway_in_h and wearing off over sway_out_h (fly agaric; Block, question 2027; DizzyView, FoodPoisoning.sway).",
 		"kinds": {
 			"gut": {"name": "Upset stomach", "onset_h": 1.5, "settles": true, "charcoal": 0.5,
 				"phases": [{"h": 6.0, "health": 2.0, "water": 2.0, "kcal": 30.0, "vomit": true, "badge": "Upset stomach",
@@ -387,7 +388,7 @@
 					{"h": 48.0, "health": 2.5, "badge": "Failing",
 						"text": "A deep weakness sets in and your skin has a yellow tinge: the poison is at work inside you. Rest, eat and drink, and hope."}]},
 			"muscimol": {"name": "Fly agaric poisoning", "onset_h": 1.0, "charcoal": 0.5,
-				"phases": [{"h": 8.0, "health": 1.5, "water": 2.0, "kcal": 20.0, "vomit": true, "badge": "Dizzy and sick",
+				"phases": [{"h": 8.0, "health": 1.5, "water": 2.0, "kcal": 20.0, "vomit": true, "badge": "Dizzy and sick", "sway": 1.0, "sway_in_h": 0.5, "sway_out_h": 1.5,
 					"text": "The ground sways under you, your vision swims and you retch: that mushroom was poisonous."}]},
 			"gyromitrin": {"name": "False morel poisoning", "onset_h": 6.0, "charcoal": 0.5,
 				"phases": [{"h": 24.0, "health": 1.5, "water": 3.0, "kcal": 50.0, "vomit": true, "badge": "Poisoned",

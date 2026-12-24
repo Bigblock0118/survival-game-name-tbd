@@ -149,6 +149,9 @@ static func surroundings(m: Node) -> void:
 	var grass_view := TallGrassView.new()
 	grass_view.setup(w, authority, player)
 	pausable(m, grass_view)
+	var dizzy := DizzyView.new()   # fly agaric sways and blurs the view (question 2027)
+	dizzy.setup(authority, player, m.local_pid)
+	pausable(m, dizzy)
 	var benchmark := Benchmark.new()
 	m.benchmark = benchmark
 	m.add_child(benchmark)
