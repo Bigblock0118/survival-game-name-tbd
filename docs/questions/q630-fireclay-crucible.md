@@ -14,7 +14,7 @@ Raised by fireclay and the crucible (2026-12-18), all answered by Block (2026-12
      Recommended: (c).
      **Answered by Block (2026-12-18): a crucible holds at most 2.5 kg of melted copper.**
      General copper tools use about 0.5 kg each (a few larger items more where needed), and smelting yields come in 0.5 kg steps, so the player is never left with an odd, unusable amount of melted copper.
-     Not built yet (`holds_kg` is still 0.5; the smelting and casting numbers follow this with M9).
+     Built on main (pull request 239): `holds_kg` is 2.5; the smelting and casting numbers are in M9.
 632. **Soft-fired crucibles:** a crucible fired cool comes out soft-fired, like any pot, and nothing else happens yet.
      Options: (a) in M9 a soft-fired crucible cracks in the furnace more often; (b) a crucible must be hard-fired before it can be used at all; (c) firing heat doesn't matter for crucibles.
      Recommended: (a).
