@@ -31,8 +31,9 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   One thing alone comes up on the press of E, with no wait; on a pile of more, the tap acts when E comes up, as on other things hold E works on.
   A stick, firewood, kindling or scrap pile keeps its tally of trees right when one is taken (`Inventory.piece_of`, `drop_front`).
 - Inventory:
-  - A 6-slot hotbar, a container worn on the back, eight wear slots for clothing (see HUD below), and an off-hand slot (`offhand:0`, `Hands`; asked for by Block): F swaps the held item into it.
+  - An 8-slot hotbar (keys 1-8 or the mouse wheel; 6 slots until Block asked for 8, 2026-12-24: "give the player 8 hotbar slots"; `inventory.hotbar` in `data/items.json`, `Inventory.hotbar_slots`), a container worn on the back, eight wear slots for clothing (see HUD below), and an off-hand slot (`offhand:0`, `Hands`; asked for by Block): F swaps the held item into it.
     A map slot (`map:0`, `Inventory.MAP_SLOT`; asked for by Block, 2026-12-22) holds one map that works as a minimap (birch bark or wooden slab; `live` in `data/maps.json`), and only that: such a map no longer goes in the off-hand, F with one in hand puts it in the map slot, shift-click moves it in and out, and one picked up or made goes in the empty map slot first (`Inventory._auto_order`).
+    A save from before the 8-slot hotbar gets the two new slots, empty, when it loads (`Inventory.ensure_areas`; no save version bump).
     The map slot is kept out of `AREAS` (crafting and counting leave it alone), still weighs, and stays with you when you die (`PlayerSurvival.die`).
     Saves from before it get the slot on load (`Inventory.ensure_areas`, called by `GameAuthority.from_save` for players here and away), with a minimap map held in the off-hand moved into it.
     The save version is 47 all the same, because the old bark maps found at abandoned camps are new generated entities (the generation fingerprint, question 2201).

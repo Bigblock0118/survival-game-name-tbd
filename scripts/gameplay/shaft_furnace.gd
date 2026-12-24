@@ -179,7 +179,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 		if str(ch["item"]) != "native_copper" and not reducing:
 			continue
 		ch["h"] = float(ch["h"]) + dt
-		if float(ch["h"]) < float(sc["smelt_h"]) * float(cfg().get("smelt_mult", 1.0)):
+		if float(ch["h"]) < float(sc["smelt_h"]) * float(cfg().get("smelt_mult", 1.0)) * PotBellows.smelt_mult(a, e):   # faster under pot bellows (question 3972)
 			continue
 		var got := float(ch["cu"])
 		var had := float(sh.get("pool", 0.0))
