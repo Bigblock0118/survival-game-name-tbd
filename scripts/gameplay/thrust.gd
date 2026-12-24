@@ -38,7 +38,7 @@ static func can_strike_line(tool_id: String) -> bool:
 
 ## How far a thrust (or another strike along the line) reaches, metres from the eye.
 static func reach_m(tool_id: String) -> float:
-	return float(Hunting.strike_data(tool_id).get("reach_m", ToolDefs.REACH))
+	return float(Hunting.strike_data(tool_id).get("reach_m", ToolDefs.reach_m()))
 
 
 ## The animal a thrust from `eye` along `dir` meets first, or {} (and where

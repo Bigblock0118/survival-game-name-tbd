@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://d3jrdr1blxuj5"
+path="res://.godot/imported/surface_coat_minnow.png-fe1c287a5edf5a2d8c431689ab7c1141.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_minnow.png"
+dest_files=["res://.godot/imported/surface_coat_minnow.png-fe1c287a5edf5a2d8c431689ab7c1141.image"]
+
+[params]
+
