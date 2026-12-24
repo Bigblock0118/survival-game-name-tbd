@@ -46,6 +46,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    How it works is in `docs/design/sea-life.md`; open questions 3040 to 3043 in `docs/questions/q3040-sea-life.md` (how common, a creel of its own, mackerel, seals and shellfish beds left to Block's shore biomes).
    Kyle looked at the first pictures (2026-12-23): "sea life looks good", asked for more work on the crabs and for growth stages on the sea plants ("we should add dif stages to the sea plant life"); both built, and Kyle OK'd them ("that is way better for the crabs").
    Kyle tried it in the game on his graphics card (2026-12-23) and the low-tide fixes followed; next: questions 3040 to 3043.
+   Kyle (2026-12-24): "the plants should stay at the top of the water not past it": seaweed stands no higher than the water at any tide, the rest lying along the surface; first draft on branch `claude/project-thread-s8p6ip` (draft pull request), waiting on a look on Kyle's graphics card.
 5. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
