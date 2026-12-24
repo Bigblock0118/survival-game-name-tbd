@@ -222,26 +222,33 @@ static func tide_plant(e: Dictionary) -> bool:
 	return bool(GameData.plant(str(e.get("species", ""))).get("low_tide_lies", false))
 
 
-## How far a sea plant with "low_tide_lies" (data/plants.json) lies over
-## when the tide has left it (0 standing, 1 flat on the bed; asked for by
-## Kyle, 2026-12-23: "make the plants lay down that are not in the water
-## anymore, like real life"). Seaweed stands only while the water holds it
-## up: as the water over it falls below its height it bends over, and out
-## of the water it lies flat. At high water it stands as it grows.
-static func plant_lean(world: VoxelWorld, e: Dictionary, height_m: float) -> float:
-	if world == null or world.tide_m >= -0.001 or height_m <= 0.01:
-		return 0.0
-	if not tide_plant(e):
-		return 0.0
+## How high (metres over its foot) a sea plant with "low_tide_lies"
+## (data/plants.json) can stand now: the water over it, less a hand so it
+## stays under the ripples, 0 out of the water, INF for any other plant.
+## Seaweed is held up by the water and goes no higher than its surface: what
+## would reach above lies along the surface, and out of the water it lies
+## on the bed (Kyle, 2026-12-23: "make the plants lay down that are not in
+## the water anymore", and 2026-12-24: "the plants should stay at the top
+## of the water not past it"). The same at any tide.
+const PLANT_UNDER_M := 0.08
+
+
+static func plant_reach(world: VoxelWorld, e: Dictionary) -> float:
+	if world == null or not tide_plant(e):
+		return INF
 	# From the column data, never the blocks: drawing reaches land no one
 	# has filled, and a block read there fills it on the spot.
 	var d := depth_generated(world, e["pos"])
-	var h := minf(height_m, d.x)   # what the high water holds up
-	if h <= 0.01:
+	return maxf(0.0, d.y - PLANT_UNDER_M)
+
+
+## How far a plant `height_m` tall that may stand only `reach` metres high
+## (plant_reach) is laid over, 0 standing to 1 flat: for a far sprite
+## (lean_basis), which tips as a whole so its top meets the water.
+static func plant_lean(reach: float, height_m: float) -> float:
+	if height_m <= 0.01 or reach >= height_m:
 		return 0.0
-	# Weed is soft: once the water over it is under half its height it has
-	# fallen over (Kyle, 2026-12-23: "these plants need to lay down more flat").
-	return clampf((h - d.y) / (h * 0.5), 0.0, 1.0)
+	return clampf(acos(clampf(reach / height_m, 0.0, 1.0)) / 1.5, 0.0, 1.0)
 
 
 ## The basis of a plant drawn leaning over by `lean` (plant_lean), about
