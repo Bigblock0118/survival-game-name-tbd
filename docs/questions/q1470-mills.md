@@ -13,13 +13,13 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1472. **How fast should a mill grind?** Built: 200 kJ of work a kilogram (a hand quern's figure), so a 50 W wheel grinds about 30 portions of grain an hour (a mortar pounded by hand is about 25), at most 2.5 kW at the stones.
       A wheel in a plain stream gives about 15 to 70 W, one below a dam's spill a few kilowatts, and the windmill about 0.3 to 1 kW in a fresh breeze.
       Options: (a) **keep these** until a playtest says otherwise (recommended); (b) faster, so a wheel in a stream clearly beats the mortar; (c) slower.
-      **Answered by Block (2026-12-21, on a card): (b), faster, so a wheel in a plain stream clearly beats the mortar.** Not built yet: needs a tuning change (how much faster is not decided; the wheel in a stream now grinds about as fast as a mortar), sent to the coordinator.
-1473. **What should mill power drive after grinding?** Not built: the mills only grind.
+      **Answered by Block (2026-12-21, on a card): (b), faster, so a wheel in a plain stream clearly beats the mortar.** Built on main. See `docs/report/2026-12-21-mill-clutch.md` for the grinding rates.
+1473. **What should mill power drive after grinding?** The mill can drive machines when the stones are idle or disengaged.
       Options: (a) **grinding only for now** (recommended); (b) a water-powered saw for planks; (c) bellows for furnaces (the later ages plan powered blowers); (d) a trip hammer for crushing ore.
       **Answered by Block (2026-12-21, in the thread): all three: (b) a water-powered saw for planks, (c) bellows for furnaces and (d) a trip hammer for crushing ore.**
       Block added a rule: a mill has a rotational power output for shafts, gears or ropes, so it can power any other machinery.
       While it is milling it uses all of its power itself, so a clutch is needed to disconnect the grinding from the output.
-      Not built yet: needs code, sent to the coordinator; it builds on the mechanical power system (`docs/design/mechanical-power.md`), which today carries the mill's power to the stamp mill, thresher and rope walk, and has no clutch.
+      Built on main. The saw, bellows and trip hammer take shaft power. `drive_clutch` disengages the stones.
 1474. **Should overshot wheels come next?** Not built: an overshot wheel needs water led to its top along a dug race, and water let into a race has no current yet (`docs/design/water-power-and-dams.md`).
       Options: (a) **later, with races** (recommended); (b) now, fed only from a dam's spill.
       **Answered by Block (2026-12-21, on a card): (b), overshot wheels now, fed only from a dam's spill.** Not built yet: needs code and a wheel model (art preview first), sent to the coordinator; races with a current still wait.

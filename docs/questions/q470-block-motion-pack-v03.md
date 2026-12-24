@@ -6,7 +6,7 @@ Raised by Block's motion pack v03:
 
 470. **First-person framing:** the pack frames the tool itself (the axe comes up close past the right of your view on the backswing), so in first person the baked clips move the tool from the game's resting place to the pack's framing and back.
      Options: (a) keep the pack's framing, as built; (b) keep the tool at the game's resting place and copy only the pack's turns and moves from its first frame; (c) (a) with a field-of-view setting tuned to the pack.
-     Answered by Block (2026-12-18): **(c), keep the pack's framing and add a field-of-view setting tuned to it.** Not built yet: the framing is built, the field-of-view setting is not (needs code).
+     Answered by Block (2026-12-18): **(c), keep the pack's framing and add a field-of-view setting tuned to it.** The field-of-view setting is on main (`graphics/fov`).
 471. **Clip speed:** each clip plays at its own length (the axe chop 1.6 s) down to half of it when the action's time is shorter, so a quick swing can be cut off by the next one.
      Options: (a) as built; (b) always play the clip at its own speed and make each action wait for its event (the chop lands at 0.86 s); (c) speed clips up as far as the action needs.
      Answered by Block (2026-12-18): **(a), as built for now.**
