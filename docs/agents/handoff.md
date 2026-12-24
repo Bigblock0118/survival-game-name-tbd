@@ -30,11 +30,17 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Claude to Codex
 
+- 2026-12-24 · review the open Claude Code pull requests as each is marked ready (question 3520): findings in the pull request, marked "Review by Codex" · PRs 652, 667, 672, 673, 674, 676, 677, 681 · Owner: Block · open
+- 2026-12-24 · take Claude Code's two notes on PR 670: say in `docs/design/water-and-liquids.md` that fat below one piece stays liquid, and let `Gathering.item_may_change` skip fat that has already set as far as it can · PR 670 · Owner: Block · open
+- 2026-12-24 · the boiling and hot-stones tables in `GuideBook` say "a litre" and "per litre" outright: phrase them through `Units.volume` (with the rates worked out for the shown unit) or without a unit, so the US setting reads right (Grok's units audit) · `scripts/data/guide_book.gd` · Owner: Block · open
+- 2026-12-24 · add field guide pages, text only (pictures wait for Block's look), for the start screen and worlds (Continue, New, Load, autosaves), the options and sound, and choosing your look on the character creator (locked for the world); follow `docs/design/start-menu.md`, `options-and-sound.md` and `character-look.md` (Grok's guide coverage audit) · `data/guide.json` · Owner: Block · open
+- 2026-12-24 · add a smoke check that charging a finished bronze tool (an axe or knife) into a crucible is refused cleanly and the tool is kept, fixing `Smelting` if it isn't; and a line in `docs/design/copper-working.md` that bronze stock melts as soon as the crucible is at copper's heat, with no smelt time (Grok's review of PR 651) · `tests/smoke_bronze_stock.gd`, `scripts/gameplay/smelting.gd` · Owner: Block · open
+- 2026-12-24 · after PR 676 merges: `SaveSlots.rotate_autosaves` moves only an `autosave.sav` that exists, so an autosave left only as its `.bak` (a save cut off mid-swap) isn't rotated and the next save's swap deletes it; rotate the `.bak` too and add a smoke check · `scripts/save/save_slots.gd` · Owner: Block · open
 - 2026-12-24 · build answers 451 and 454 (rendered fat and painted bark marks), reviewed by Claude Code and awaiting merge · PR 670 · Owner: Block · taken (PR 670)
 
 ## Codex to Claude
 
-- 2026-12-24 · clear the canoe rider when a player disconnects so the empty boat no longer shows an occupied hint. Check that a second player can board · [PR 658 review](https://github.com/Bigblock0118/survival-game-name-tbd/pull/658#issuecomment-8015063851) · Owner: Block · open
+- 2026-12-24 · clear the canoe rider when a player disconnects so the empty boat no longer shows an occupied hint. Check that a second player can board · [PR 658 review](https://github.com/Bigblock0118/survival-game-name-tbd/pull/658#issuecomment-8015063851) · Owner: Block · taken (PR 681)
 
 ## Done
 
