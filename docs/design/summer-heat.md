@@ -26,7 +26,7 @@ When a branch changes this system, it updates this file in the same pull request
   Each average is kept (Engine metadata, up to 512) for the same span at nearly the same place (64 m, a hundredth of a degree of latitude, half a degree of height cooling, the world's weather seed and the F6 weather preset), so every woodpile, rack and pot in an active-area cell catching up together pays for one: 96 samples cost about 2 to 4.5 ms here, a kept one a few microseconds.
   `Weather.dry_share` takes the sun's cloud from the same weather sample as its rain.
 - **What it dries:**
-  - Everything that already used `Weather.dry_share` (woodpiles seasoning wood and brush, peat stacks, cut grass drying on the ground, birch bark on a drying rack): out in the open the heat joins the wind in dry weather, and under a roof the warm air alone speeds it.
+  - Everything that already used `Weather.dry_share` (woodpiles seasoning wood and brush, peat stacks, cut grass drying on the ground, birch bark on a drying rack): out in the open the heat speeds whatever drying the rain leaves (the wind only in dry weather), and under a roof the warm air alone speeds it.
   - Food drying on a drying rack (`DryingRacks.dry_food`, beside the sun and fire speed-ups), and wet fur and leather hung on a drying rack or a clothes rack (`Clothing.rack_dry`, `Clothing.dry_hung` with the hours scaled).
   - Greenware and wet mud bricks lying out (`Pottery.dry_item`, `dry_stack`'s `heat`), whose rain now comes from `Weather.wet_share` (the share of the hours rain falls on them) instead of one minus `dry_share`.
   - A finished clay oven's damp cob walls (`Oven.dry_heat`, passed to `Oven.step` by `Fires.step_all`).

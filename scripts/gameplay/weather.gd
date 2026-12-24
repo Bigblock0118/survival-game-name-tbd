@@ -420,8 +420,9 @@ static func dry_share(world: VoxelWorld, pos: Vector3, from_h: float, to_h: floa
 		var t := from_h + (float(i) + 0.5) * span / float(n)
 		var w := at(t, where)
 		var p := float(w["precip"])
-		# Rain stops it; in dry weather the wind and the heat speed it (the sun's cloud from the same weather).
-		sum += (1.0 - clampf(p / stop, 0.0, 1.0)) * (Wind.dry_mult(t, where) * SummerHeat.dry_mult(t, where, true, float(w["cloud"])) if p <= 0.0 else 1.0)
+		# Rain stops it; in dry weather the wind speeds it, and warm air speeds whatever drying light rain leaves
+		# (the sun's cloud from the same weather).
+		sum += (1.0 - clampf(p / stop, 0.0, 1.0)) * (Wind.dry_mult(t, where) if p <= 0.0 else 1.0) * SummerHeat.dry_mult(t, where, true, float(w["cloud"]))
 	return sum / float(n)
 
 
