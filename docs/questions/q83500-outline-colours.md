@@ -7,8 +7,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
 83501. **Which colour sets to keep:** the option is built with the standard set (green and red) and two candidates for colour-blind players.
      Options: (a) **blue and orange-red** (blue for "can", orange-red for "can't", a pale yellow to white ramp for work in progress); (b) **cyan and magenta** (a lighter, brighter pair, the work ramp stays yellow to orange); (c) keep both in the menu.
      Recommended: (c) while the game has no colour-blind players to ask, then drop the one nobody uses.
-     Open: waiting on Block's pick on the decision card with the preview pictures.
+     **Answered by Block (2026-12-24, card): (c), keep both.**
 
 83502. **Second box for "can't":** in the colour-blind sets a place that won't work is drawn twice (a second box a little inside the first), so it differs in shape as well as colour.
      Options: (a) **keep it** (recommended: colour alone is the problem being fixed); (b) colour only.
-     Open: waiting on Block.
+     **Answered by Block (2026-12-24, card, with 83501): (a), keep it.**
