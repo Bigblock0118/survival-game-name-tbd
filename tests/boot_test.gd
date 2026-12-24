@@ -66,6 +66,14 @@ func _run() -> void:
 		and PlayerLook.locked(main.authority.players[1]), "Start chooses the look, closes the creator and play begins")
 	_expect(main.mouse_for_play() == Input.MOUSE_MODE_CAPTURED, "after Start the mouse is captured for play")
 	print("spawn: ", player.position, " on_floor=", player.on_floor)
+	# Closing the window while a load runs waits for the load (the old code
+	# re-deferred itself and hung the game for good: the frames below never came).
+	LoadProgress.begin([["test", 1.0]], func(_id: String, _f: float) -> void: pass)
+	main._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await _frames(3)
+	_expect(main.close_waiting and not main._close_asked, "closing during a load waits for it, without hanging or saving half a world")
+	main.close_waiting = false   # this test goes on playing instead of quitting
+	LoadProgress.end()
 	for q in [0, 1, 2, 1]:
 		main.apply_quality(q, false)
 		await _frames(5)

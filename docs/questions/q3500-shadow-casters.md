@@ -18,3 +18,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Look at how `VoxelItems` builds its meshes and report what merging would save, before any change (recommended).
       (b) Leave it.
+
+
+**Answered by Block (2026-12-24, on a card): (a), look at how VoxelItems builds its meshes and report the saving, before any change.** No change yet.
