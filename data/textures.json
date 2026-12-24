@@ -835,6 +835,8 @@
 		"log_pail": "log_pail",
 		"dugout_trough": "dugout_trough",
 		"dugout_canoe": "dugout_canoe",
+		"log_raft": "log_raft",
+		"hide_boat": "hide_boat",
 		"paddle": "paddle",
 		"beaver_incisor": "beaver_incisor",
 		"incisor_chisel": "incisor_chisel",

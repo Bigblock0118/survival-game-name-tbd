@@ -100,7 +100,12 @@ static func _storage_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: Mesh
 		root.rotation.y = float(e.get("yaw", 0.0))
 		ev._animals[e["id"]] = true
 		ev._hauler_look[e["id"]] = HaulerMeshes._hauler_state(ev, e)
-		root.add_child(CanoeMeshes.node(e))
+		if Rafts.is_raft(e):
+			root.add_child(RaftMeshes.node(e))   # a log raft (Kyle, 2026-12-24)
+		elif HideBoats.is_hide_boat(e):
+			root.add_child(HideBoatMeshes.node(e))   # a hide boat
+		else:
+			root.add_child(CanoeMeshes.node(e))
 		mi.mesh = null
 		return null
 	if not Haulers.is_hauler(e) and _pack_storage(ev, e, root, mi):

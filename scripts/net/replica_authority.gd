@@ -48,6 +48,7 @@ const FORWARDED := {
 	"request_hitch": [],
 	"request_board": [TYPE_BOOL],
 	"request_steer": [TYPE_FLOAT],
+	"request_paddle": [TYPE_BOOL],
 	"request_cut_loose": [],
 	"request_craft_choose": [TYPE_INT, TYPE_STRING],
 	"request_craft_orient": [TYPE_INT, TYPE_STRING],
@@ -278,8 +279,14 @@ func request_board(pid: int, on: bool) -> Dictionary:
 		var e := Canoes.riding(self, pid)
 		players[pid].erase("boat")
 		if not e.is_empty():
-			e.erase("rider")
+			if int(e.get("rider", -1)) == pid:
+				e.erase("rider")
+			(e.get("crew", []) as Array).erase(pid)   # a hide boat's or raft's crew (Kyle, 2026-12-24)
 	return _send("request_board", [on])
+
+
+func request_paddle(_pid: int, on: bool) -> Dictionary:
+	return _send("request_paddle", [on])
 
 
 func request_steer(pid: int, yaw: float) -> Dictionary:

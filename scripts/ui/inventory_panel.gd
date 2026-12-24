@@ -440,7 +440,7 @@ func _refresh_store(inv: Dictionary) -> void:
 		_hitch.text = "Unhitch" if int(e.get("hitched", -1)) == pid else "Hitch up"
 		_cut.visible = Haulers.is_hauler(e) and e.has("log")
 		_board.visible = Canoes.is_canoe(e)
-		_take.visible = not Canoes.is_canoe(e)
+		_take.visible = not Canoes.is_canoe(e) or bool(Canoes.cfg(e).get("carry", false))   # a hide boat can be taken up
 
 
 func _on_dropped(from: String, to: String, count: int, selection: Dictionary) -> void:

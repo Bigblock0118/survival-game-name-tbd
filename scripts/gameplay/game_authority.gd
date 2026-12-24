@@ -1015,6 +1015,11 @@ func request_board(pid: int, on: bool) -> Dictionary:
 
 
 ## The seated player turned their canoe to `yaw` (Canoes.steer).
+## A crew member in a boat started or stopped paddling (Canoes.paddle; Kyle, 2026-12-24).
+func request_paddle(pid: int, on: bool) -> Dictionary:
+	return Canoes.paddle(self, pid, on)
+
+
 func request_steer(pid: int, yaw: float) -> Dictionary:
 	return Canoes.steer(self, pid, yaw)
 

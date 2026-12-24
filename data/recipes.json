@@ -1401,6 +1401,7 @@
 			"surfaces": {"ground": 1.0, "wood": 1.0, "stone": 1.0},
 			"parts": [{"from": "input"}]},
 
+		"hide_boat": {"name": "Hide boat (5 poles, 24 willow rods, 14 cordage, 3 big rawhides, 3 fat)", "input": "pole", "output": "hide_boat", "count": 1, "kind": "steps", "tool": "", "stages": [{"verb": "Bend willow rods into ribs and lash them between two long gunwale poles", "tool": "", "hits": 16, "seconds": 1.0, "uses": {"pole": 2, "withies": 24, "cordage": 8}}, {"verb": "Lash a keel pole and two stringers along the ribs", "tool": "", "hits": 10, "seconds": 1.0, "uses": {"pole": 2, "cordage": 6}}, {"verb": "Sew big rawhides together and stretch them over the frame", "tool": "", "hits": 14, "seconds": 1.0, "uses": {"red_deer_rawhide": 3}, "alt": [{"uses": {"aurochs_rawhide": 2}}, {"uses": {"bear_rawhide": 2}}, {"uses": {"boar_rawhide": 3}}]}, {"verb": "Rub fat into the seams and over the hide until it sheds water", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"animal_fat": 3}, "alt": [{"uses": {"tallow": 2}}]}], "surfaces": {"ground": 1.0, "wood": 1.0, "stone": 0.9}, "parts": [{"from": "input"}]},
 		"travois": {"name": "Pole drag sled (3 poles, 2 sticks, 10 willow rods, 5 cordage)", "input": "pole", "output": "travois", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [

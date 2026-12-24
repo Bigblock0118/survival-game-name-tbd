@@ -26,18 +26,97 @@ extends RefCounted
 ## heading, radians about +Y, the bow along (sin yaw, 0, cos yaw)),
 ## "length" and "radius" (from the log), "moved_m" and "sent_yaw" (what views
 ## and co-op clients were last sent). On the player: "boat" (the canoe's id).
+##
+## Bigger boats (Kyle, 2026-12-24: a log raft first, then a hide boat that
+## carries more and handles rougher water): every container item with a
+## `boat` block is a boat, its own numbers in that block (`cfg(e)`), and
+## everything here works the same for each. A boat with more than one seat
+## (`seats`) takes a crew: the first aboard sits at the stern and steers
+## ("rider"), the others ("crew", in seat order) sit where `seat_z` puts
+## them and add to the speed while they paddle (`crew_add`, "paddling",
+## request_paddle). The rafts are lashed together where their logs lie
+## (Rafts) and the hide boat is made like a sled and set down (HideBoats).
 
 const ITEM := "dugout_canoe"
 const SEND_EVERY_M := 1.0
+const SEND_CREW_M := 0.25   # sent more often with a crew aboard, whose seats follow it
 const YAW_SEND := 0.15
 
 
-static func cfg() -> Dictionary:
-	return Storage.cdef(ITEM).get("boat", {})
+## The boat numbers of `e`'s item (a dugout canoe's when `e` is empty), or of
+## the item `item` when given.
+static func cfg(e: Dictionary = {}, item := "") -> Dictionary:
+	if item == "":
+		item = item_of(e)
+	return Storage.cdef(item).get("boat", {})
+
+
+## The boat item of entity `e` ("" for none; a dugout canoe for an empty one).
+static func item_of(e: Dictionary) -> String:
+	if e.is_empty() or not e.has("item"):
+		return ITEM
+	return str((e["item"] as Dictionary).get("item", ITEM))
+
+
+## What to call boat `e` in a line ("canoe", "raft", "hide boat").
+static func noun(e: Dictionary) -> String:
+	return str(cfg(e).get("noun", "canoe"))
 
 
 static func is_canoe_item(item_id: String) -> bool:
 	return Storage.cdef(item_id).has("boat")
+
+
+## How many sit in boat `e`: the steerer and the crew.
+static func seats(e: Dictionary) -> int:
+	return maxi(1, int(cfg(e).get("seats", 1)))
+
+
+## Every player aboard boat `e`, the steerer first.
+static func aboard(e: Dictionary) -> Array:
+	var out: Array = []
+	if e.has("rider"):
+		out.append(int(e["rider"]))
+	for c in e.get("crew", []):
+		out.append(int(c))
+	return out
+
+
+## Where seat `i` of boat `e` is from its middle, turned with it (seat 0 the
+## steerer's at the stern), at the height of the seated player's feet.
+static func seat_offset(e: Dictionary, i: int) -> Vector3:
+	var zs: Array = cfg(e).get("seat_z", [0.0])
+	var z := float(zs[clampi(i, 0, zs.size() - 1)]) if not zs.is_empty() else 0.0
+	var yaw := float(e.get("yaw", 0.0))
+	return Vector3(sin(yaw) * z, seat_m(e), cos(yaw) * z)
+
+
+## The seat `pid` has in boat `e`: 0 steers, -1 when not aboard.
+static func seat_of(e: Dictionary, pid: int) -> int:
+	if int(e.get("rider", -1)) == pid:
+		return 0
+	var crew: Array = e.get("crew", [])
+	var i := crew.find(pid)
+	return -1 if i < 0 else i + 1
+
+
+## Where `pid` sits in boat `e` (their feet).
+static func seat_pos(e: Dictionary, pid: int) -> Vector3:
+	return (e["pos"] as Vector3) + seat_offset(e, maxi(0, seat_of(e, pid)))
+
+
+## True when `pid` steers boat `e` (a canoe's only paddler steers too).
+static func steers(e: Dictionary, pid: int) -> bool:
+	return int(e.get("rider", -1)) == pid
+
+
+## How much the crew who are paddling add to the steerer's speed.
+static func crew_mult(e: Dictionary) -> float:
+	var n := 0
+	for c in e.get("paddling", []):
+		if (e.get("crew", []) as Array).has(int(c)):
+			n += 1
+	return 1.0 + float(cfg(e).get("crew_add", 0.0)) * n
 
 
 static func is_canoe(e: Dictionary) -> bool:
@@ -46,10 +125,10 @@ static func is_canoe(e: Dictionary) -> bool:
 
 ## How fast `item` (the selected hotbar item) paddles, as a share of
 ## paddle_mps: a paddle's own `paddle.mult`, else bare hands.
-static func paddle_mult(item: String) -> float:
+static func paddle_mult(item: String, e: Dictionary = {}) -> float:
 	var p: Dictionary = GameData.item(item).get("paddle", {}) if item != "" else {}
 	if p.is_empty():
-		return float(cfg().get("hands_mult", 0.35))
+		return float(cfg(e).get("hands_mult", 0.35))
 	return float(p.get("mult", 1.0))
 
 
@@ -71,10 +150,22 @@ static func load_kg(e: Dictionary) -> float:
 	return kg
 
 
+## The most boat `e` carries besides its crew (a raft by its logs).
+static func max_load_kg(e: Dictionary) -> float:
+	if Rafts.is_raft(e):
+		return maxf(float(cfg(e).get("load_kg", 40.0)), Rafts.load_kg(e))
+	return float(cfg(e).get("load_kg", 40.0))
+
+
+## Its length: the log's for a canoe or raft, its own for a hide boat.
+static func length_of(e: Dictionary) -> float:
+	return float(e.get("length", cfg(e).get("length_m", 4.0)))
+
+
 ## The speed left with this load: full empty, down to loaded_mult at load_kg.
 static func load_mult(e: Dictionary) -> float:
-	var c := cfg()
-	var share := clampf(load_kg(e) / maxf(1.0, float(c.get("load_kg", 40.0))), 0.0, 1.0)
+	var c := cfg(e)
+	var share := clampf(load_kg(e) / maxf(1.0, max_load_kg(e)), 0.0, 1.0)
 	return lerpf(1.0, float(c.get("loaded_mult", 0.8)), share)
 
 
@@ -116,7 +207,7 @@ static func ride(world: VoxelWorld, e: Dictionary) -> Dictionary:
 	if SeaWaves.roughness(world, p.x, p.z) <= 0.0:
 		return out
 	var h := SeaWaves.height(world, p.x, p.z)
-	var draft := float(cfg().get("draft_m", 0.15))
+	var draft := float(cfg(e).get("draft_m", 0.15))
 	var still := float(Basins.SEA_LEVEL + 1) + Sea.surface_shift(world, p.x, p.z)
 	var off := p.y + draft - still - (h if e.has("rider") else 0.0)
 	if absf(off) > 1.5:
@@ -134,7 +225,7 @@ static func ride(world: VoxelWorld, e: Dictionary) -> Dictionary:
 ## How hard the waves roll canoe `e` right now: "" (riding easily), "warn"
 ## (past roll_warn of tip_slope across it) or "tip" (past tip_slope).
 static func roll_state(world: VoxelWorld, e: Dictionary) -> String:
-	var c := cfg()
+	var c := cfg(e)
 	var tip := float(c.get("tip_slope", 0.0))
 	if tip <= 0.0:
 		return ""
@@ -155,24 +246,26 @@ static func roll_check(a: GameAuthority, pid: int, e: Dictionary) -> bool:
 		return false
 	var hours: float = a.clock.hours if a.clock != null else 0.0
 	if how == "warn":
-		if hours - float(e.get("roll_warned", -1000.0)) >= float(cfg().get("warn_every_h", 0.05)):
+		if hours - float(e.get("roll_warned", -1000.0)) >= float(cfg(e).get("warn_every_h", 0.05)):
 			e["roll_warned"] = hours
-			a.feedback.emit(pid, "A wave rolls the canoe hard. Turn its bow or stern into the waves, or one from the side will throw you out.")
+			for p in aboard(e):
+				a.feedback.emit(p, "A wave rolls the %s hard. Turn its bow or stern into the waves, or one from the side will throw you out." % noun(e))
 		return false
-	get_out(a, pid)
+	for p in aboard(e):
+		get_out(a, p)
+		a.feedback.emit(p, "A wave takes the %s from the side and rolls you out into the sea." % noun(e))
 	e.erase("roll_warned")
-	a.feedback.emit(pid, "A wave takes the canoe from the side and rolls you out into the sea.")
 	return true
 
 
 ## True when a canoe floats at p: water at least float_m deep and nothing
 ## solid where its hull rides (a bridge deck, a dam, a bank).
-static func floats_at(world: VoxelWorld, p: Vector3, y_hint: float) -> bool:
+static func floats_at(world: VoxelWorld, p: Vector3, y_hint: float, e: Dictionary = {}) -> bool:
 	var s := surface(world, p.x, p.z, y_hint)
 	if s == -INF:
 		return false
 	var bed := world.ground_height_at(p.x, p.z, s)
-	if s - bed < float(cfg().get("float_m", 0.3)):
+	if s - bed < float(cfg(e).get("float_m", 0.3)):
 		return false
 	var hull := world.get_micro(floori(p.x * 2.0), floori((s + 0.1) * 2.0), floori(p.z * 2.0))
 	return not VoxelDefs.is_solid(hull)
@@ -180,24 +273,24 @@ static func floats_at(world: VoxelWorld, p: Vector3, y_hint: float) -> bool:
 
 ## Where a canoe at p rests: its hull bottom draft_m under the surface when
 ## the water is deep enough to float it, else on the ground.
-static func rest_y(world: VoxelWorld, p: Vector3) -> float:
+static func rest_y(world: VoxelWorld, p: Vector3, e: Dictionary = {}) -> float:
 	var g := world.ground_height_at(p.x, p.z, p.y + 2.5)
 	var s := surface(world, p.x, p.z, g + 0.25)
-	if s != -INF and s - g >= float(cfg().get("float_m", 0.3)):
-		return s - float(cfg().get("draft_m", 0.15))
+	if s != -INF and s - g >= float(cfg(e).get("float_m", 0.3)):
+		return s - float(cfg(e).get("draft_m", 0.15))
 	return g
 
 
 ## True when the canoe floats where it is.
 static func afloat(world: VoxelWorld, e: Dictionary) -> bool:
 	var p: Vector3 = e["pos"]
-	return floats_at(world, p, p.y + 0.3)
+	return floats_at(world, p, p.y + 0.3, e)
 
 
 ## Lift a canoe onto the water (or set it on the ground) where it is now.
 static func settle(a: GameAuthority, e: Dictionary) -> void:
 	var p: Vector3 = e["pos"]
-	var y := rest_y(a.world, p)
+	var y := rest_y(a.world, p, e)
 	if absf(y - p.y) > 0.001:
 		e["pos"] = Vector3(p.x, y, p.z)
 		a.entities.changed(int(e["id"]))
@@ -205,13 +298,13 @@ static func settle(a: GameAuthority, e: Dictionary) -> void:
 
 ## The rider's feet over the hull bottom (just above the surface, so the
 ## seated player stays dry).
-static func seat_m() -> float:
-	return float(cfg().get("seat_m", 0.17))
+static func seat_m(e: Dictionary = {}) -> float:
+	return float(cfg(e).get("seat_m", 0.17))
 
 
 ## The seated player's eye height over their feet.
-static func eye_m() -> float:
-	return float(cfg().get("eye_m", 0.9))
+static func eye_m(e: Dictionary = {}) -> float:
+	return float(cfg(e).get("eye_m", 0.9))
 
 
 ## The canoe `pid` sits in, or {} (a stale "boat" on the player is cleared).
@@ -222,32 +315,64 @@ static func riding(a: GameAuthority, pid: int) -> Dictionary:
 	if id < 0:
 		return {}
 	var e := a.entities.get_entity(id)
-	if e.is_empty() or int(e.get("rider", -1)) != pid:
+	if e.is_empty() or seat_of(e, pid) < 0:
 		a.players[pid].erase("boat")
 		return {}
 	return e
 
 
-## True when someone else sits in canoe `e` (a rider who has left the game
-## doesn't count).
-static func taken(a: GameAuthority, e: Dictionary, pid: int) -> bool:
-	if not e.has("rider") or int(e["rider"]) == pid:
-		return false
-	var other := int(e["rider"])
-	if riding(a, other).is_empty():
+## Free the seats of players who aren't in boat `e` any more (they left the
+## game, or an older save): the first of the crew takes the steering.
+static func _clear_stale(a: GameAuthority, e: Dictionary) -> void:
+	var changed := false
+	var crew: Array = e.get("crew", [])
+	for c in crew.duplicate():
+		if riding(a, int(c)).is_empty():
+			crew.erase(c)
+			changed = true
+	if e.has("rider") and riding(a, int(e["rider"])).is_empty():
 		e.erase("rider")
+		changed = true
+	if not e.has("rider") and not crew.is_empty():
+		e["rider"] = int(crew.pop_front())   # the next aboard steers
+		changed = true
+	if crew.is_empty():
+		e.erase("crew")
+		e.erase("paddling")
+	if not e.has("rider"):
 		e.erase("moved_m")
+	if changed:
 		a.entities.changed(int(e["id"]))   # tell clients the seat is free
+
+
+## True when someone else sits in canoe `e` and it has no seat left for
+## `pid` (a rider who has left the game doesn't count).
+static func taken(a: GameAuthority, e: Dictionary, pid: int) -> bool:
+	if seat_of(e, pid) >= 0:
 		return false
-	return true
+	if not e.has("rider") and not e.has("crew"):
+		return false
+	_clear_stale(a, e)
+	return aboard(e).size() >= seats(e)
+
+
+## True when anyone at all sits in boat `e` (stale seats freed first).
+static func manned(a: GameAuthority, e: Dictionary) -> bool:
+	if not e.has("rider") and not e.has("crew"):
+		return false
+	_clear_stale(a, e)
+	return not aboard(e).is_empty()
 
 
 ## Why `pid` can't sit in canoe `e` now ("" when they can).
 static func board_refusal(a: GameAuthority, pid: int, e: Dictionary) -> String:
 	if e.is_empty() or not is_canoe(e):
-		return "Open a dugout canoe first (E on it), then get in."
+		return "Open a boat first (E on it), then get in."
+	var unready := Rafts.unready(e)
+	if unready != "":
+		return unready
 	if taken(a, e, pid):
-		return "Someone is already sitting in it: it carries one."
+		return "Someone is already sitting in it: it carries one." if seats(e) == 1 else "Every seat is taken: it carries %d." % seats(e)
 	if e.has("hitched"):
 		return "Unhitch it first."
 	if a.players[pid].has("hauling"):
@@ -257,9 +382,9 @@ static func board_refusal(a: GameAuthority, pid: int, e: Dictionary) -> String:
 	if not a._in_reach(pid, e["pos"]):
 		return "Too far away."
 	if not afloat(a.world, e):
-		return "Drag it into the water first: it floats where the water is at least %s deep (Hitch up in its panel)." % Units.length(float(cfg().get("float_m", 0.3)))
-	if load_kg(e) > float(cfg().get("load_kg", 40.0)) + 0.001:
-		return "It sits too low with all that in it: it carries one person and %s. Take some out first." % Units.mass(float(cfg().get("load_kg", 40.0)))
+		return "Drag it into the water first: it floats where the water is at least %s deep (Hitch up in its panel)." % Units.length(float(cfg(e).get("float_m", 0.3)))
+	if load_kg(e) > max_load_kg(e) + 0.001:
+		return "It sits too low with all that in it: it carries %s and %s. Take some out first." % ["one person" if seats(e) == 1 else "%d people" % seats(e), Units.mass(max_load_kg(e))]
 	return ""
 
 
@@ -276,17 +401,25 @@ static func board(a: GameAuthority, pid: int, on: bool) -> Dictionary:
 	if why != "":
 		return a._fail(pid, why)
 	var id := int(e["id"])
-	e["rider"] = pid
-	e["moved_m"] = 0.0
+	var how := "W and S paddle, A and D turn, Space gets out."
+	if not e.has("rider"):
+		e["rider"] = pid
+		e["moved_m"] = 0.0
+		if seats(e) > 1:
+			how = "You sit at the stern and steer: W and S paddle, A and D turn, Space gets out. Others can sit in front and paddle with you."
+	else:
+		var crew: Array = e.get("crew", [])
+		crew.append(pid)
+		e["crew"] = crew
+		how = "W paddles to help whoever steers, Space gets out."
 	settle(a, e)
 	a.players[pid]["boat"] = id
 	Storage.close(a, pid)
 	a.entities.changed(id)
-	var how := "W and S paddle, A and D turn, Space gets out."
 	if not is_paddle(held_item(a, pid)):
 		how += " With bare hands it's slow going: carve a paddle from raw timber and hold it."
-	a.feedback.emit(pid, "You settle into the canoe. " + how)
-	return {"ok": true, "action": "board", "id": id, "position": (e["pos"] as Vector3) + Vector3(0, seat_m(), 0)}
+	a.feedback.emit(pid, "You settle into the %s. %s" % [noun(e), how])
+	return {"ok": true, "action": "board", "id": id, "position": seat_pos(e, pid)}
 
 
 ## Leave the canoe where it is (the player's own client has already moved
@@ -298,8 +431,20 @@ static func get_out(a: GameAuthority, pid: int) -> Dictionary:
 	a.players[pid].erase("boat")
 	if e.is_empty():
 		return {"ok": true, "action": "get_out"}
-	e.erase("rider")
-	e.erase("moved_m")
+	var crew: Array = e.get("crew", [])
+	crew.erase(pid)
+	(e.get("paddling", []) as Array).erase(pid)
+	if int(e.get("rider", -1)) == pid:
+		e.erase("rider")
+		if not crew.is_empty():
+			e["rider"] = int(crew.pop_front())   # the next aboard takes the steering
+			if a.players.has(int(e["rider"])):
+				a.feedback.emit(int(e["rider"]), "You take the steering of the %s: A and D turn it." % noun(e))
+	if crew.is_empty():
+		e.erase("crew")
+		e.erase("paddling")
+	if not e.has("rider"):
+		e.erase("moved_m")
 	settle(a, e)
 	a.entities.changed(int(e["id"]))
 	return {"ok": true, "action": "get_out", "id": int(e["id"])}
@@ -309,7 +454,7 @@ static func get_out(a: GameAuthority, pid: int) -> Dictionary:
 ## second at most while turning): its heading follows.
 static func steer(a: GameAuthority, pid: int, yaw: float) -> Dictionary:
 	var e := riding(a, pid)
-	if e.is_empty():
+	if e.is_empty() or not steers(e, pid):
 		return {"ok": false}
 	e["yaw"] = wrapf(yaw, -PI, PI)
 	if absf(angle_difference(float(e.get("sent_yaw", 0.0)), float(e["yaw"]))) >= YAW_SEND:
@@ -328,18 +473,42 @@ static func follow(a: GameAuthority, pid: int, from: Vector3, to: Vector3) -> bo
 	if from.distance_to(to) >= 3.0:
 		get_out(a, pid)
 		return false
+	if not steers(e, pid):
+		return true   # the crew sit where the boat puts them; it moves with its steerer
 	var p: Vector3 = e["pos"]
-	if Vector2(to.x - p.x, to.z - p.z).length() > 1.5:
+	var off := seat_offset(e, 0)
+	if Vector2(to.x - off.x - p.x, to.z - off.z - p.z).length() > 1.5:
 		return true   # already stepping out (the get-out is on its way): leave it
-	var np := Vector3(to.x, to.y - seat_m(), to.z)
+	var np := to - off
 	e["pos"] = np
 	e["moved_m"] = float(e.get("moved_m", 0.0)) + p.distance_to(np)
-	if float(e["moved_m"]) >= SEND_EVERY_M:
+	if float(e["moved_m"]) >= (SEND_CREW_M if e.has("crew") else SEND_EVERY_M):
 		e["moved_m"] = 0.0
 		a.entities.changed(int(e["id"]))
+	HideBoats.afloat_tick(a, e)
+	Rafts.wash(a, e)
 	if roll_check(a, pid, e):
 		return false
 	return true
+
+
+## A crew member started or stopped paddling (W held), so the boat goes
+## faster while they do (crew_add each).
+static func paddle(a: GameAuthority, pid: int, on: bool) -> Dictionary:
+	var e := riding(a, pid)
+	if e.is_empty() or steers(e, pid):
+		return {"ok": false}
+	var pads: Array = e.get("paddling", [])
+	if on and not pads.has(pid):
+		pads.append(pid)
+	elif not on:
+		pads.erase(pid)
+	if pads.is_empty():
+		e.erase("paddling")
+	else:
+		e["paddling"] = pads
+	a.entities.changed(int(e["id"]))
+	return {"ok": true, "action": "paddle"}
 
 
 ## One movement step of a seated player. `fwd` is +1 for W, -1 for S; `turn`
@@ -349,7 +518,7 @@ static func follow(a: GameAuthority, pid: int, from: Vector3, to: Vector3) -> bo
 ## current carries it. Returns {pos, heading, speed, grounded}.
 static func step(world: VoxelWorld, e: Dictionary, pos: Vector3, heading: float, speed: float,
 		fwd: float, turn: float, mult: float, delta: float) -> Dictionary:
-	var c := cfg()
+	var c := cfg(e)
 	heading = wrapf(heading + turn * deg_to_rad(float(c.get("turn_dps", 70.0))) * delta, -PI, PI)
 	var target := fwd * float(c.get("paddle_mps", 1.6)) * mult
 	if fwd < 0.0:
@@ -361,17 +530,20 @@ static func step(world: VoxelWorld, e: Dictionary, pos: Vector3, heading: float,
 	var move := dir * speed + Vector3(cur.x, 0.0, cur.y)
 	var np := pos + move * delta
 	var grounded := false
-	var hull_y := pos.y - seat_m() + float(c.get("draft_m", 0.15))
+	var hull_y := pos.y - seat_m(e) + float(c.get("draft_m", 0.15))
+	# The steerer sits at the stern: the hull's middle is ahead of them.
+	var z0 := float((c.get("seat_z", [0.0]) as Array)[0]) if not (c.get("seat_z", [0.0]) as Array).is_empty() else 0.0
+	var mid := np - dir * z0
 	if move.length() > 0.001:
-		var half := float(e.get("length", 4.0)) * 0.5
-		var lead := np + move.normalized() * half
-		if not floats_at(world, lead, hull_y) or not floats_at(world, np, hull_y):
+		var half := length_of(e) * 0.5
+		var lead := mid + move.normalized() * half
+		if not floats_at(world, lead, hull_y, e) or not floats_at(world, mid, hull_y, e):
 			np = pos
 			speed = 0.0
 			grounded = true
 	var s := surface(world, np.x, np.z, hull_y, true)   # riding the waves at sea
 	if s != -INF:
-		np.y = s - float(c.get("draft_m", 0.15)) + seat_m()
+		np.y = s - float(c.get("draft_m", 0.15)) + seat_m(e)
 	return {"pos": np, "heading": heading, "speed": speed, "grounded": grounded}
 
 
@@ -403,8 +575,10 @@ static func exit_spot(world: VoxelWorld, mover: VoxelMover, pos: Vector3, look: 
 ## The box round canoe `e` along its heading (aiming at it, its outline).
 static func aabb(e: Dictionary) -> AABB:
 	var p: Vector3 = e["pos"]
-	var r := float(e.get("radius", 0.3))
-	var half := float(e.get("length", 4.0)) * 0.5
+	var r := float(e.get("radius", cfg(e).get("half_beam_m", 0.3)))
+	if e.has("logs"):
+		r = float(e["radius"]) * float(e["logs"])   # a raft's logs side by side
+	var half := length_of(e) * 0.5
 	var yaw := float(e.get("yaw", 0.0))
 	var ex := absf(cos(yaw)) * r + absf(sin(yaw)) * half
 	var ez := absf(sin(yaw)) * r + absf(cos(yaw)) * half
@@ -415,22 +589,30 @@ static func aabb(e: Dictionary) -> AABB:
 static func take_up_refusal(e: Dictionary) -> String:
 	if not is_canoe(e):
 		return ""
-	return "A dugout canoe is far too big to carry: hitch it up to drag it, or paddle it."
+	if bool(cfg(e).get("carry", false)):
+		return "Someone is sitting in it." if e.has("rider") else ""   # a hide boat is light enough to take up
+	return "A %s is far too big to carry: hitch it up to drag it, or paddle it." % ("dugout canoe" if noun(e) == "canoe" else noun(e))
 
 
 ## Why the canoe can't be hitched up ("" when it can).
 static func hitch_refusal(a: GameAuthority, e: Dictionary, pid: int) -> String:
-	if is_canoe(e) and taken(a, e, pid):
-		return "Someone is sitting in it."
-	if is_canoe(e) and int(e.get("rider", -1)) == pid:
+	if is_canoe(e) and seat_of(e, pid) >= 0:
 		return "Get out of it first."
+	if is_canoe(e) and manned(a, e):
+		return "Someone is sitting in it."
 	return ""
 
 
 ## The target box's line for a canoe.
 static func describe(a: GameAuthority, e: Dictionary) -> String:
-	var t := "%s long, load %s of %s" % [Units.length(float(e.get("length", 4.0)), 1), Units.mass(load_kg(e)), Units.mass(float(cfg().get("load_kg", 40.0)))]
-	if e.has("rider"):
+	var unready := Rafts.describe_unready(e)
+	if unready != "":
+		return unready
+	var t := "%s long, load %s of %s" % [Units.length(length_of(e), 1), Units.mass(load_kg(e)), Units.mass(max_load_kg(e))]
+	if seats(e) > 1:
+		t += ", %d of %d aboard" % [aboard(e).size(), seats(e)]
+	t += HideBoats.describe_grease(a, e)
+	if e.has("rider") and seats(e) == 1:
 		t += ", someone sits in it"
 	elif e.has("hitched"):
 		t += ", hitched"
