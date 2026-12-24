@@ -123,10 +123,16 @@ static func history_suggestion(a: GameAuthority, pid: int) -> String:
 
 
 ## The next-step hint's line for the player's next step on the early road
-## (ProgressHints), "" when it is walked.
-static func ladder_suggestion(a: GameAuthority, pid: int) -> String:
+## (ProgressHints), "" when it is walked. `reached` is the HUD hints' steps
+## reached this session (`ProgressHints.reached`: the fire, a hafted tool,
+## the shelter), so the journal and the tips box agree after a tool is put
+## away or a fire left behind.
+static func ladder_suggestion(a: GameAuthority, pid: int, reached := {}) -> String:
 	var f := ProgressHints.facts(a, pid, {}, {})
-	var step_id := ProgressHints.next_step(ProgressHints.done_steps(f))
+	var done := ProgressHints.done_steps(f)
+	for s in reached:
+		done[s] = true
+	var step_id := ProgressHints.next_step(done)
 	return "" if step_id == "" else ProgressHints.text_for(step_id, f)
 
 
@@ -136,9 +142,9 @@ static func ladder_suggestion(a: GameAuthority, pid: int) -> String:
 ## find (a shell, a herb) never hides the way to tools, fire and shelter
 ## (the night-3 path review, 2026-12-24; it used to show only the history's
 ## suggestion whenever there was one).
-static func page_text(a: GameAuthority, pid: int) -> String:
+static func page_text(a: GameAuthority, pid: int, reached := {}) -> String:
 	var out := ""
-	var road := ladder_suggestion(a, pid)
+	var road := ladder_suggestion(a, pid, reached)
 	var from_history := history_suggestion(a, pid)
 	if road != "":
 		out += "[i]%s[/i] %s\n" % [str(cfg().get("next", "Next, perhaps:")), road]

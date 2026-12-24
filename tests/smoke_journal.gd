@@ -32,6 +32,25 @@ static func run(t) -> void:
 	page = Journal.page_text(a, 1)
 	t.check(road != "" and side != "" and page.begins_with("[i]%s[/i] %s\n" % [str(Journal.cfg().get("next", "")), road]) and page.find(side) > page.find(road),
 		"the journal leads with the road's next step and puts the newest find's use after it")
+	# The journal shares the HUD hints' steps reached this session: a hafted axe
+	# made and then stored doesn't put the hafted step back on top.
+	t._clear_inv()
+	a.give(1, "billet", 1)
+	var fire := Fires.make_fire(saved_pos + Vector3(2, 0, 0))
+	fire["stage"] = "fuel"
+	var fid: int = t.entities.add(fire, true)
+	var hints := ProgressHints.new(false)
+	a.debug_give_stack(1, Quality.make_stack("hafted_stone_axe"))
+	hints.hint(ProgressHints.facts(a, 1, {}, {}))
+	t._clear_inv()
+	a.give(1, "billet", 1)
+	var hud_id := str(hints.hint(ProgressHints.facts(a, 1, {}, {})).get("id", ""))
+	t.check(hud_id.begins_with("shelter") and not Journal.ladder_suggestion(a, 1, hints.reached).contains("haft")
+		and Journal.page_text(a, 1, hints.reached).contains(Journal.ladder_suggestion(a, 1, hints.reached))
+		and Journal.ladder_suggestion(a, 1).contains("ordage"),
+		"a hafted axe made then put away: the journal follows the HUD on to the shelter (%s)" % Journal.ladder_suggestion(a, 1, hints.reached))
+	t.entities.remove(fid)
+	t._clear_inv()
 	# Picking something up for the first time writes it down (the authority hook).
 	t._clear_inv()
 	var id := a.entities.add(WorldGenerator._item(Quality.make_stack("chert_nodule"), saved_pos + Vector3(0.6, 0, 0)), true)
