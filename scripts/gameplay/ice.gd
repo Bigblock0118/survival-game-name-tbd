@@ -3,8 +3,9 @@ extends RefCounted
 ## Ice on ponds and slow water (Block, question 200; first draft). Numbers in
 ## data/climate.json "winter"; the hourly ice series comes from `Snow`.
 ##
-## Still water cools toward the air over days and then freezes from the
-## top; running water freezes thinner, in proportion to its current, and
+## Still water cools toward the air over days and, once a cold spell sets
+## in, freezes from the top, shallow water first (Kyle, 2026-12-23: ice
+## mostly in winter); running water freezes thinner, in proportion to its current, and
 ## stays open from `open_mps` (the river's and streams' middles). Ice from
 ## `walk_cm` holds a person: the top water cell then blocks movement like a
 ## solid cell (`VoxelWorld.cell_blocks_box` asks `holds`, once
@@ -31,9 +32,36 @@ static func refresh(world: VoxelWorld, hours: float) -> void:
 	Sea.refresh(world, hours)   # and the tide
 
 
-## Ice on still water at a time, latitude and height cooling (cm).
-static func still_cm(hours: float, lat := 0.0, cool := 0.0) -> float:
-	return Snow.value(hours, lat, "ice", cool)
+## Ice on still water at a time, latitude and height cooling (cm), `depth_m`
+## deep: shallow water (a pond, a lake's edge, to data/climate.json winter
+## "shallow_m") freezes first and thaws first; deep water (from "deep_m", a
+## lake's middle) holds its summer warmth longer, so it freezes about a week
+## later (Kyle, 2026-12-23: ice mostly in winter, ponds before lakes).
+static func still_cm(hours: float, lat := 0.0, cool := 0.0, depth_m := 0.0) -> float:
+	var c := cfg()
+	var k := clampf((depth_m - float(c["shallow_m"])) / maxf(0.01, float(c["deep_m"]) - float(c["shallow_m"])), 0.0, 1.0)
+	var cm := Snow.value(hours, lat, "ice", cool)
+	if k <= 0.0:
+		return cm
+	return lerpf(cm, Snow.value(hours, lat, "deep_ice", cool), k)
+
+
+## Ice on still deep water (a lake's middle) at a time, latitude and height
+## cooling (cm).
+static func deep_cm(hours: float, lat := 0.0, cool := 0.0) -> float:
+	return Snow.value(hours, lat, "deep_ice", cool)
+
+
+## How deep the generated water in column (x, z) is (m; 0 where there is
+## none or it isn't loaded).
+static func depth_at(world: VoxelWorld, x: int, z: int) -> float:
+	if world == null:
+		return 0.0
+	var top := world.water_surface(x, z)
+	if top < 0:
+		return 0.0
+	var h := world.gen_height(x, z)
+	return float(top - h) if top > h else 0.5   # (the half-block ring by the shore)
 
 
 ## Ice on still sea water at a time and latitude (cm), where the sea can
@@ -57,7 +85,7 @@ static func thick_cm(world: VoxelWorld, x: int, z: int, hours: float, y := -1.0)
 	if y < 0.0:
 		y = float(world.gen_height(x, z)) if world != null else 0.0
 	var lat := Climate.latitude_at(world, Vector3(x, 0, z))
-	var cm := still_cm(hours, lat, Climate.cool_c(y))
+	var cm := still_cm(hours, lat, Climate.cool_c(y), depth_at(world, x, z))
 	if cm <= 0.0:
 		return 0.0   # (sea ice is never there without ice on fresh water)
 	# The sea (question 2455): open, but for a strip by the shore in the far

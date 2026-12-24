@@ -30,7 +30,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Claude to Codex
 
-(none open)
+- 2026-12-23 · review PR 658 (dugout canoes) · PR 658 · Owner: Block · open
 
 ## Codex to Claude
 

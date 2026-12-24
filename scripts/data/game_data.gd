@@ -21,7 +21,7 @@ const GUIDE_PATH := "res://data/guide.json"
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill", "materials",
 	"climate", "seasons", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
-	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening",
+	"fuel", "tinder", "fire_heat", "fire_temps", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening",
 	"wild_plants", "animals", "traps", "shelter_classes", "lights", "map_tiers"]
 const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
@@ -129,6 +129,7 @@ static func reload_data() -> bool:
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
 	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
 	errors.append_array(FallDamage.validate((db["survival"] as Dictionary).get("falls", {})))   # falls and sprains (question 3290)
+	errors.append_array(AnimalFalls.validate((db["animals"] as Dictionary).get("falls", {}), (db["animals"] as Dictionary).get("species", {})))   # animals falling (question 3293)
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
@@ -685,8 +686,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "outcrop_edge", "marsh", "moor", "moor_wet", "sea_edge", "sea_sand", "sea_gravel", "floodplain"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|outcrop_edge|marsh|moor|moor_wet|sea_edge|sea_sand|sea_gravel|floodplain" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "outcrop_edge", "marsh", "moor", "moor_wet", "sea_edge", "sea_sand", "sea_gravel", "floodplain", "stump"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|outcrop_edge|marsh|moor|moor_wet|sea_edge|sea_sand|sea_gravel|floodplain|stump" % w)
 		if d.has("hidden_stage"):
 			var hs := []
 			for stg3 in d.get("stages", []):
@@ -979,6 +980,19 @@ static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
 	for sp in ll.get("species", []):
 		if not TreeLogic.SPECIES.has(sp):
 			errors.append("plants.json leaf_litter: unknown tree species '%s'" % sp)
+	# Stump coppice shoots (Block, question 3532): each tree named sends up
+	# its own shoots species, one that only ever grows on a stump.
+	var ss: Dictionary = db["plants"].get("stump_shoots", {})
+	if float(ss.get("after_seasons", 0.0)) <= 0.0:
+		errors.append("plants.json stump_shoots: after_seasons must be above 0")
+	var shoot_trees: Dictionary = ss.get("trees", {})
+	for tr in shoot_trees:
+		var ssp := str(shoot_trees[tr])
+		if not TreeLogic.SPECIES.has(tr) or str(db["plants"]["species"].get(ssp, {}).get("where", "")) != "stump":
+			errors.append("plants.json stump_shoots: '%s' must be a tree whose shoots species grows where: stump" % tr)
+	for sp in db["plants"].get("species", {}):
+		if str(db["plants"]["species"][sp].get("where", "")) == "stump" and not shoot_trees.values().has(sp):
+			errors.append("plants.json %s: grows on a stump but no tree in stump_shoots names it" % sp)
 	var g: Dictionary = db["plants"].get("tall_grass", {})
 	for k in ["density", "yield", "regrow_hours", "min_growth", "height_m"]:
 		if not g.has(k) or float(g[k]) <= 0.0:

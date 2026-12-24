@@ -738,8 +738,9 @@ static func launch() -> Dictionary:
 	if Engine.has_meta("net_launch"):
 		return Engine.get_meta("net_launch")
 	# The address starts as the last one joined, not 127.0.0.1, which is
-	# this computer (Block, question 2081).
-	var out := {"mode": "", "address": CoopPrefs.last_address(), "port": DEFAULT_PORT, "name": "Player", "upnp": CoopPrefs.upnp()}
+	# this computer (Block, question 2081), and the name as the last one used
+	# for joining or hosting, not "Player" (Block, question 2431).
+	var out := {"mode": "", "address": CoopPrefs.last_address(), "port": DEFAULT_PORT, "name": CoopPrefs.last_name(), "upnp": CoopPrefs.upnp()}
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--host":
 			out["mode"] = "host"
@@ -755,3 +756,12 @@ static func launch() -> Dictionary:
 
 static func set_launch(d: Dictionary) -> void:
 	Engine.set_meta("net_launch", d)
+
+
+## A join the host took or hosting that started under this name: remember it
+## for the next run (CoopPrefs, question 2431) and in this run's launch, which
+## the start screen reads when the game goes back to it.
+static func remember_name(n: String, persist := true) -> void:
+	CoopPrefs.remember_name(n, persist)
+	if CoopPrefs.clean_name(n) != "" and Engine.has_meta("net_launch"):
+		set_launch(launch().merged({"name": CoopPrefs.clean_name(n)}, true))

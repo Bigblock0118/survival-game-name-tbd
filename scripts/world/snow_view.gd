@@ -69,6 +69,9 @@ func _init(w: VoxelWorld, blocks: ShaderMaterial, water: ShaderMaterial) -> void
 	block_mat.set_shader_parameter("cover_far", WIN * 0.5 - float(STEP))
 	water_mat.set_shader_parameter("ice_walk_cm", float(c["walk_cm"]))
 	water_mat.set_shader_parameter("ice_open_mps", float(c["open_mps"]))
+	water_mat.set_shader_parameter("ice_shallow_m", float(c["shallow_m"]))
+	water_mat.set_shader_parameter("deep_ice_levels", none)
+	water_mat.set_shader_parameter("ice_deep_m", float(c["deep_m"]))
 
 
 func _set_origin(o: Vector2i) -> void:
@@ -93,6 +96,7 @@ func update(hours: float, cam: Vector3) -> void:
 	block_mat.set_shader_parameter("cover_centre", Vector2(cam.x, cam.z))
 	water_mat.set_shader_parameter("snow_levels", sn)
 	water_mat.set_shader_parameter("ice_levels", ic)
+	water_mat.set_shader_parameter("deep_ice_levels", Snow.levels(hours, lat, "deep_ice"))
 	water_mat.set_shader_parameter("sea_ice_cm", Ice.sea_cm(hours, lat))
 	water_mat.set_shader_parameter("tide_m", world.tide_m if world != null else 0.0)
 	SeaWaves.to_shader(water_mat, world, cam, hours)
