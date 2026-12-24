@@ -353,6 +353,14 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 	return res
 
 
+## Why greenware can't be set in this fire pit: pots go in a bare pit, and
+## the playtest of 2026-12-24 found only "won't help the fire" said here.
+static func pot_pit_refusal(e: Dictionary) -> String:
+	if str(e.get("stage", "")) in ["laid", "out"]:
+		return "Take the tinder and wood back first (hold E): pots go in a bare pit."
+	return "Pots go in a bare pit: let this fire burn out first."
+
+
 ## Right-click the held item onto a fire: tinder, kindling, fuel or food.
 ## `whole` (Shift held): wood goes on as the whole stack in hand instead of
 ## one piece (Block, question 2303).
@@ -431,6 +439,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		a.feedback.emit(pid, "Tinder laid (%d%% dry). Add dry kindling (sticks), then hold left mouse with a fire drill to light it." % roundi(dry))
 		return {"ok": true, "action": "tinder", "id": id, "position": e["pos"]}
 	var kind := piece_kind(item)
+	if kind == "" and Pottery.fires(item) and not Kiln.built(e):
+		return a._fail(pid, pot_pit_refusal(e))   # 2026-12-24 playtest
 	if kind == "":
 		return a._fail(pid, "The %s won't help the fire." % ItemDefs.item_name(item).to_lower())
 	if part.is_empty():

@@ -21,6 +21,16 @@ signal generated_unloaded(ids: Array)
 
 const BUCKET := 8.0
 
+## A wild plant's box (plant_aabb): half its width and its height, at least
+## and at most.
+const PLANT_MIN_R := 0.15
+const PLANT_MAX_R := 0.4
+const PLANT_MIN_H := 0.25
+const PLANT_MAX_H := 0.7
+## How far behind where the look line enters a plant's box something else
+## still wins the aim over the plant (raycast).
+const PLANT_SOFT_M := 0.9
+
 var entities := {}       # id -> Dictionary (has "id" and "type")
 var next_id := 1
 var _buckets := {}       # Vector2i -> Array of ids
@@ -288,7 +298,7 @@ static func aabb_of(e: Dictionary) -> AABB:
 				return HandWorkModels.aabb(e)   # a woven mat or a coil pot growing (questions 781, 782)
 			return WorkpieceModels.aabb(e)   # the shaped piece, or its stock as it lies
 		"plant":
-			return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.7, 0.8))
+			return plant_aabb(e)
 		"fire":
 			if e.has("kiln"):
 				return Kiln.aabb(e)   # an updraft kiln built round the pit
@@ -337,6 +347,17 @@ static func aabb_of(e: Dictionary) -> AABB:
 	return AABB(p, Vector3.ONE * 0.1)
 
 
+## A wild plant's box: about its full height across and tall, between a
+## small item's (0.3 m) and the 0.8 by 0.7 m box every plant had before. The
+## second Stone Age playtest (2026-12-24) found a yarrow's box far bigger than
+## the yarrow, hiding a pot set down beside it and the fire pit next to it.
+static func plant_aabb(e: Dictionary) -> AABB:
+	var p: Vector3 = e["pos"]
+	var h := PlantGrowth.full_height(e)
+	var r := clampf(h * 0.5, PLANT_MIN_R, PLANT_MAX_R)
+	return AABB(p - Vector3(r, 0, r), Vector3(2.0 * r, clampf(h, PLANT_MIN_H, PLANT_MAX_H), 2.0 * r))
+
+
 ## Solid colliders (trunks, stumps, and registered systems' solid parts)
 ## near a position, for the mover.
 func colliders_near(pos: Vector3) -> Array:
@@ -356,10 +377,15 @@ func colliders_near(pos: Vector3) -> Array:
 	return out
 
 
-## Nearest entity hit by a ray, or {}.
+## Nearest entity hit by a ray, or {}. A wild plant is soft: something else
+## the ray meets within PLANT_SOFT_M behind where it enters the plant's box
+## (a pot set down in the yarrow, the fire pit beside it) is aimed at instead
+## (second Stone Age playtest, 2026-12-24).
 func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 	var best := {}
 	var best_d := max_dist
+	var plant := {}
+	var plant_d := max_dist
 	var seen := {}
 	var item_boxes := ItemPick.table()
 	var k := Vector2i(floori(origin.x / BUCKET), floori(origin.z / BUCKET))
@@ -383,9 +409,17 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 					hit = box.intersects_ray(origin, dir)
 				if hit != null:
 					var d: float = (hit as Vector3).distance_to(origin)
-					if d < best_d:
+					if entities[id]["type"] == "plant":
+						if d < plant_d:
+							plant_d = d
+							plant = {"id": id, "distance": d, "position": hit}
+					elif d < best_d:
 						best_d = d
 						best = {"id": id, "distance": d, "position": hit}
+	if plant.is_empty():
+		return best
+	if best.is_empty() or best_d > plant_d + PLANT_SOFT_M:
+		return plant
 	return best
 
 
