@@ -19,10 +19,10 @@ On the generated test world, 24 sprint lines of 25 s each (with and without jump
 ## What changed
 
 - A fall counts no more than the most the player was above the ground under it (`FallDamage.ground_gap`, `track`'s new "gap"); a cliff or ledge still counts its whole height.
-- Tuning built as the recommended answer to question 4050: harm from 3.5 m (was 3 m), sprains from 5 m (was 4 m) and only a chance at first, half the time at 5 m to every time from 8 m (`sprain_chance`, rolled by the host from the player, the place and the game minute).
-  Falls of 6 m and more hurt as before.
+- Block's answer to question 4050: harm from 4 m (was 3 m) and a sprain on every fall from 6 m (was 4 m).
+  Falls of 6 m and more cost the same health as before.
 - Field guide page "Falls and sprains" says so.
 
 ## Tests
 
-`tests/smoke_fall_damage.gd`: walking and sprinting down a 45 degree staircase are no fall, a jump while sprinting down it counts the hop not the hillside, falling past its edge still counts the whole drop, the ground under the feet is found, the sprain chance and its rolls.
+`tests/smoke_fall_damage.gd`: walking and sprinting down a 45 degree staircase are no fall, a jump while sprinting down it counts the hop not the hillside, falling past its edge still counts the whole drop, the ground under the feet is found, the new heights.

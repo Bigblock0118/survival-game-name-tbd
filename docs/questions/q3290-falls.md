@@ -7,7 +7,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3290. **How bad can a bad fall get: sprains only, or broken legs too?**
       Options: (a) sprains only, lasting longer the higher the fall, with broken bones and a splint as a later step (recommended: it matches the plan's sprain line and keeps the first draft small); (b) add a broken leg from about 7 m with a stick-and-cord splint now (a new item with art); (c) one fixed sprain of a few hours whatever the height.
       **Answered by Block (2026-12-23, on a card): (a), sprains that are worse for higher falls.**
-      Built: a 5 m drop limps you about 3 game hours, a 10 m one about 36 (`falls.sprain_h`, at most `sprain_max_h`); the first draft sprained from 4 m, raised to 5 m with a chance while Block answers question 4050.
+      Built: a 6 m drop limps you about 4 game hours, a 10 m one about 36 (`falls.sprain_h`, at most `sprain_max_h`); the first draft sprained from 4 m, raised to 6 m by Block's answer to question 4050.
       Broken bones and a splint are not built; they would come as their own step.
 3291. **What does willow bark do for a sprained ankle?**
       Options: (a) halves the limp while it acts; (b) takes the limp away while it acts (still no sprinting); (c) nothing, time heals it.

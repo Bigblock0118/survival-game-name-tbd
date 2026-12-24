@@ -19,13 +19,12 @@ When a branch changes this system, it updates this file in the same pull request
 - **Soft landings (Block, question 3292):** the host reads lying snow at the landing (1 m of effective fall per 30 cm, capped at 1 m), or bedding, bough or thatch roof/cap collision surfaces under the feet (0.5 m).
   These are initial tuning values in `data/survival.json`; the strongest cushion counts once, not added to water or other soft surfaces.
   Both damage and sprain duration use the reduced height, and the landing message names the cushion.
-- **Harm:** `harm_m`, a table of [height it counts as, health lost] read between its rows and on past the last: nothing up to 3.5 m (walking off three blocks, jumping off two), about 4 at 4 m, 14 at 5 m, 27 at 6 m, 48 at 8 m, 70 at 10 m and 100 (death from full health) at about 13 m.
+- **Harm:** `harm_m`, a table of [height it counts as, health lost] read between its rows and on past the last: nothing up to 4 m (walking off four blocks, jumping off two and a half), about 12 at 5 m, 27 at 6 m, 48 at 8 m, 70 at 10 m and 100 (death from full health) at about 13 m.
   A fall that takes the last of your health kills at once, cause "fall" ("You died of a fall", with its own tip on the death screen).
   Otherwise the player is told "Hurt by a fall of 6.0 m (health 73)." (lengths through `Units`), and the hurt look (red flash, flinch, thud; `HurtEffects`) plays as for any quick harm.
   Water that saved a fall that would have hurt says "The water broke your fall."
-- **Sprains:** from `sprain_from_m` (5 m) the ankle may sprain: `sprain_chance` by the same height (half the time at 5 m, rising to every time from 8 m), rolled by the host from the player, the landing place and the game minute (`FallDamage.sprain_roll`).
-  A sprain lasts `sprain_h` game hours by the same height (about 3 h at 5 m, 8 h at 6 m, 18 h at 8 m, 36 h at 10 m; at most `sprain_max_h`, 48 h), worse for higher falls (Block, question 3290); a second fall keeps the longer of the two.
-  Harm from 3.5 m, sprains from 5 m and the chance are the recommended answer to question 4050, built while Block chooses; the first draft hurt from 3 m and sprained every fall from 4 m.
+- **Sprains:** from `sprain_from_m` (6 m) the ankle sprains for `sprain_h` game hours by the same height (about 4 h at 6 m, 18 h at 8 m, 36 h at 10 m; at most `sprain_max_h`, 48 h), worse for higher falls (Block, question 3290); a second fall keeps the longer of the two.
+  Harm from 4 m and a sprain on every fall from 6 m are Block's answer to question 4050 (2026-12-24); the first draft hurt from 3 m and sprained every fall from 4 m.
   Broken bones are not built (question 3290: a later step, with a splint).
   The limp is a stage in `Survival._effects` (`FallDamage.effect`): no sprinting, and speed from `limp_mild_speed` (85%) with `limp_mild_h` (3 h) or fewer left down to `limp_bad_speed` (55%) with `limp_bad_h` (24 h) or more, so it eases as it heals.
   Only time heals it (Block, question 3291): `FallDamage.step`, from `Survival.step`, counts the hours down in game time and says "Your ankle has healed" at the end; willow bark and the other remedies leave it alone, though they give back the health a fall costs as for any harm.

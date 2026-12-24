@@ -5,8 +5,8 @@ extends RefCounted
 ## as the mover sees it (FallDamage.track); the authority's landing with its
 ## message, sprain and limp; the sprain healing with time; a lethal fall
 ## killing at once as "a fall"; the co-op forward; running and jumping down
-## a slope counting only the hop over the ground (Block, 2026-12-24) and a
-## low sprain being only a chance (question 4050). Own file so parallel
+## a slope counting only the hop over the ground (Block, 2026-12-24); harm
+## from 4 m and sprains from 6 m (Block, question 4050). Own file so parallel
 ## branches don't collide in smoke_test.gd; run from there with `t` = the
 ## smoke test.
 
@@ -38,32 +38,19 @@ static func _heights(t) -> void:
 		"stepping down a half block or a whole one does no harm")
 	t.check(FallDamage.harm_for(1.2) == 0.0 and FallDamage.harm_for(2.2) == 0.0,
 		"a jump on flat ground, or off a block (2.2 m from the top of the jump), does no harm")
-	t.check(FallDamage.harm_for(3.0) == 0.0 and FallDamage.harm_for(3.4) == 0.0,
-		"walking off three blocks, or jumping off two (3.2 m from the top of the jump), does no harm (question 4050)")
-	var h4 := FallDamage.harm_for(4.0)
+	t.check(FallDamage.harm_for(3.0) == 0.0 and FallDamage.harm_for(4.0) == 0.0,
+		"walking off four blocks, or jumping off two and a half, does no harm (question 4050)")
+	var h4 := FallDamage.harm_for(4.5)
 	var h6 := FallDamage.harm_for(6.0)
 	var h10 := FallDamage.harm_for(10.0)
-	t.check(h4 > 0.0 and h4 < 15.0 and h6 > h4 and h10 > h6, "harm grows with the height (4 m %.0f, 6 m %.0f, 10 m %.0f)" % [h4, h6, h10])
+	t.check(h4 > 0.0 and h4 < 15.0 and h6 > h4 and h10 > h6, "harm grows with the height (4.5 m %.0f, 6 m %.0f, 10 m %.0f)" % [h4, h6, h10])
 	t.check(h10 < 100.0 and FallDamage.harm_for(14.0) >= 100.0 and FallDamage.harm_for(40.0) > 200.0,
 		"a 10 m fall is survivable from full health; 14 m and more is not (and far beyond the table it keeps rising)")
-	t.check(FallDamage.sprain_for(4.5) == 0.0 and FallDamage.sprain_for(5.5) > 0.0, "a fall from 5 m on can sprain the ankle (question 4050)")
-	var c5 := FallDamage.sprain_chance(5.0)
-	var c65 := FallDamage.sprain_chance(6.5)
-	t.check(FallDamage.sprain_chance(4.9) == 0.0 and c5 > 0.0 and c5 < 1.0 and c65 > c5 and FallDamage.sprain_chance(9.0) == 1.0,
-		"a sprain is a chance that grows with the height (%.0f%% at 5 m, %.0f%% at 6.5 m), certain from 8 m" % [c5 * 100.0, c65 * 100.0])
-	var sprained := 0
-	for i in 400:
-		if FallDamage.sprain_roll(1, Vector3(i * 0.7, 0, i * 1.3), i * 0.37) < c5:
-			sprained += 1
-	t.check(sprained > 140 and sprained < 260, "the rolls land about as often as the chance says (%d of 400 at %.0f%%)" % [sprained, c5 * 100.0])
-	var roll_a := FallDamage.sprain_roll(2, Vector3(3, 4, 5), 7.5)
-	var roll_b := FallDamage.sprain_roll(2, Vector3(3.1, 4, 5.1), 7.5)
-	t.check(roll_a == roll_b and roll_a != FallDamage.sprain_roll(3, Vector3(3, 4, 5), 7.5),
-		"the same landing rolls the same (host and replay agree), another player's differs")
-	var s5 := FallDamage.sprain_for(5.0)
+	t.check(FallDamage.sprain_for(5.9) == 0.0 and FallDamage.sprain_for(6.0) > 0.0, "every fall from 6 m on sprains the ankle (question 4050)")
+	var s5 := FallDamage.sprain_for(6.5)
 	var s10 := FallDamage.sprain_for(10.0)
 	t.check(s5 >= 3.0 and s5 < 8.0 and s10 > 24.0 and FallDamage.sprain_for(30.0) <= float(FallDamage.cfg()["sprain_max_h"]),
-		"the sprain lasts longer the higher the fall (5 m %.0f h, 10 m %.0f h), up to its cap (question 3290)" % [s5, s10])
+		"the sprain lasts longer the higher the fall (6.5 m %.0f h, 10 m %.0f h), up to its cap (question 3290)" % [s5, s10])
 	t.check(FallDamage.table_at([[0.0, 0.0], [1.0, 10.0]], 0.5) == 5.0 and FallDamage.table_at([[0.0, 0.0], [1.0, 10.0]], 3.0) == 30.0,
 		"the tables read between rows and on past the last one")
 
@@ -235,7 +222,7 @@ static func _soft_surfaces(t, site: Vector3i) -> void:
 		t.check(FallDamage.soft_piece_at(w, feet + Vector3.RIGHT).is_empty(), "a piece beside the feet does not soften a fall")
 	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 	t.check(FallDamage.effective_m(40.0, 0.0, 2.0, 0.5) == FallDamage.effective_m(40.0, 0.0, 2.0), "water and soft surfaces do not stack")
-	t.check(FallDamage.sprain_for(FallDamage.effective_m(5.2, 0.0, 0.0, 0.5)) == 0.0, "softening can prevent a borderline sprain")
+	t.check(FallDamage.sprain_for(FallDamage.effective_m(6.2, 0.0, 0.0, 0.5)) == 0.0, "softening can prevent a borderline sprain")
 	p.clear()
 	p.merge(saved)
 	a.survival_frozen = frozen
@@ -268,7 +255,7 @@ static func _landing(t, site: Vector3i) -> void:
 	msgs.clear()
 	var high := a.request_land(1, 8.5, ground)
 	t.check(bool(high["ok"]) and float(high["sprain_h"]) > 0.0 and FallDamage.sprained(v) and msgs.any(func(m): return str(m).contains("sprained your ankle")),
-		"an 8.5 m fall always sprains the ankle, and says so")
+		"an 8.5 m fall sprains the ankle, and says so")
 	t.check(Survival.speed_mult(v) < 0.9 and not Survival.can_sprint(v), "a sprain slows you (%.2f) and stops sprinting" % Survival.speed_mult(v))
 	var badges := HudStatus.badges(v, 20.0, {})
 	t.check(badges.any(func(b): return str(b[0]) == "Sprained ankle"), "the HUD shows a Sprained ankle badge")

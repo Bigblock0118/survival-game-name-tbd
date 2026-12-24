@@ -7,8 +7,7 @@ extends RefCounted
 ## you land: on the ground, or into water. Its height, made worse by what you
 ## carry and softened by water or soft surfaces, gives the health lost
 ## (`harm_m`, a table of [height, health] read between its rows) and, from
-## `sprain_from_m`, maybe a sprained ankle (`sprain_chance`, likelier the
-## higher the fall; question 4050) whose limp lasts longer the higher the
+## `sprain_from_m`, a sprained ankle whose limp lasts longer the higher the
 ## fall (`sprain_h`; Block, question 3290: sprains, worse for higher falls,
 ## no broken bones yet). The limp slows you and stops sprinting, less as it
 ## heals; nothing but time heals it (Block, question 3291: willow bark does
@@ -25,7 +24,6 @@ extends RefCounted
 ## time from Survival.step. An optional key, so saves didn't change version.
 
 const SPRAIN := "sprain_h"
-const SALT := 3291
 
 
 static func cfg() -> Dictionary:
@@ -70,28 +68,11 @@ static func harm_for(eff_m: float) -> float:
 	return maxf(table_at(cfg()["harm_m"], eff_m), 0.0)
 
 
-## Game hours of limp from a fall that counts as `eff_m` high, if it
-## sprains the ankle (0: too low to sprain).
+## Game hours of limp from a fall that counts as `eff_m` high (0: no sprain).
 static func sprain_for(eff_m: float) -> float:
 	if eff_m < float(cfg()["sprain_from_m"]):
 		return 0.0
 	return minf(maxf(table_at(cfg()["sprain_h"], eff_m), 0.0), float(cfg()["sprain_max_h"]))
-
-
-## The chance (0 to 1) that a fall counting `eff_m` high sprains the ankle:
-## none below `sprain_from_m`, then `sprain_chance` read by the height, so a
-## fall just high enough to sprain often doesn't, and a high one always does
-## (question 4050).
-static func sprain_chance(eff_m: float) -> float:
-	if eff_m < float(cfg()["sprain_from_m"]):
-		return 0.0
-	return clampf(table_at(cfg()["sprain_chance"], eff_m), 0.0, 1.0)
-
-
-## The roll a landing's sprain is decided by (0 to 1): from the player, the
-## place and the game minute, so the host and a replay agree.
-static func sprain_roll(pid: int, at: Vector3, hours: float) -> float:
-	return WorldGenerator.hash3(pid * 131 + floori(at.x * 2.0), floori(at.z * 2.0), floori(hours * 60.0), SALT)
 
 
 ## How deep the water is that someone landing at `pos` comes down into
@@ -241,8 +222,6 @@ static func land(a: GameAuthority, pid: int, drop_m: float, at: Vector3) -> Dict
 	var eff := effective_m(drop, load_kg, water, cushion)
 	var harm := harm_for(eff)
 	var sprain := sprain_for(eff)
-	if sprain > 0.0 and sprain_roll(pid, pos, a.clock.hours) >= sprain_chance(eff):
-		sprain = 0.0   # landed well this time
 	var out := {"ok": true, "action": "land", "drop": drop, "effective": eff, "harm": harm, "sprain_h": sprain, "water": water, "soft_m": cushion, "soft_surface": soft["kind"]}
 	if harm <= 0.0 and sprain <= 0.0:
 		if water > 0.0 and harm_for(effective_m(drop, a.carry_kg(pid), 0.0)) > 0.0:
@@ -315,7 +294,7 @@ static func validate(c: Dictionary) -> Array[String]:
 	for k in ["snow_m_per_cm", "snow_max_m", "soft_piece_m"]:
 		if c.has(k) and (not is_finite(float(c[k])) or float(c[k]) < 0.0):
 			errors.append("survival.json falls: %s must be finite and non-negative" % k)
-	for k in ["harm_m", "sprain_h", "sprain_chance"]:
+	for k in ["harm_m", "sprain_h"]:
 		var rows: Array = c.get(k, [])
 		if rows.size() < 2:
 			errors.append("survival.json falls: %s needs at least two [height, value] rows" % k)
