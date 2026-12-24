@@ -33,3 +33,6 @@ Where the first draft had to pick something to be built at all, it took the reco
 3438. **Should eels and pike live in the oxbows?**
       Not checked: fish spawning may only use rivers and the listed ponds.
       Options: (a) yes, pike and eels in oxbows (recommended); (b) leave it.
+
+
+**Answered by Block (2026-12-24, on a card): (a), as built: about 70 m either side of a basin river, where the land is low.** As built.
