@@ -18,8 +18,9 @@ name: Smoke test
 # A newer push to the same pull request cancels its older run still going.
 # On main only the newest push is tested: a run that has started finishes, and a
 # newer push replaces the one still waiting behind it (Block, 2026-12-24).
-# Where jobs run: shards 1 and 3 (the short ones) on Block's PC while the
-# PC_RUNNER repository variable is "on", everything else on GitHub's runners.
+# Where jobs run: on GitHub's runners, except that shards 1 and 3 (the short
+# ones) run on Block's PC while the repository variables PC_RUNNER and
+# PC_SHARDS are both "on".
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -92,11 +93,14 @@ jobs:
     # its unexpanded name, so the required "smoke shard N" checks stay
     # "expected" until the pull request is ready and really tested.
     if: needs.changes.outputs.draft != 'true'
-    # Shards marked pc run on Block's PC while the PC_RUNNER repository variable
-    # is "on" and there is something for Godot to test, never for a fork's pull
-    # request; the others, and every shard otherwise, on GitHub's runners, so
-    # both sets of runners work at once (docs/roadmap/ci-speed.md).
-    runs-on: ${{ matrix.pc && needs.changes.outputs.code == 'true' && vars.PC_RUNNER == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","henrys-rig"]') || 'ubuntu-latest' }}
+    # Shards marked pc run on Block's PC while the repository variables
+    # PC_RUNNER and PC_SHARDS are both "on" and there is something for Godot to
+    # test, never for a fork's pull request; the others, and every shard
+    # otherwise, on GitHub's runners, so both sets of runners can work at once.
+    # PC_SHARDS starts unset: these checks are required, and a required check
+    # shouldn't wait behind the PC's queue or fail a timing check because six
+    # runners share one PC (docs/roadmap/ci-speed.md).
+    runs-on: ${{ matrix.pc && needs.changes.outputs.code == 'true' && vars.PC_RUNNER == 'on' && vars.PC_SHARDS == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","henrys-rig"]') || 'ubuntu-latest' }}
     timeout-minutes: 35
     strategy:
       fail-fast: false

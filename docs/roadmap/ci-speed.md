@@ -21,10 +21,13 @@ Measured on 2026-12-24 at 10:30 UTC, a few hours after pull request 734: 441 smo
 A shard did 4 to 13 minutes of work after waiting 20 to 35, and seven runs that had passed every test were waiting for the 6 second `smoke` summary job, one of them for an hour and a half.
 Block asked for these fixes the same day ("anything we can do to prioritize usage and clear bottlenecks"):
 
-- **Both sets of runners work at once.** Smoke shards 1 and 3 (the shorter ones, about 4 and 6 minutes on the PC) run on Block's PC while `PC_RUNNER` is `on`; shards 2 and 4 (about 9 and 10 minutes) and the two walk jobs run on GitHub's runners.
-  A workflow can't say "whichever runner is free", so the split is fixed in the shard matrix (`pc: true` or `false` in `smoke-test.yml`); move a shard across by changing its line there.
+- **GitHub's runners carry the required checks, and the PC can share them.** The four smoke shards and the two walk jobs run on GitHub's runners; the Windows export, which is not a required check, runs on Block's PC while `PC_RUNNER` is `on`.
+  Smoke shards 1 and 3 (the shorter ones, about 4 and 6 minutes on the PC) move to the PC as well while a second repository variable, `PC_SHARDS`, is `on`, so both sets of runners work at once.
+  `PC_SHARDS` starts unset, for two reasons measured the same morning: the PC still had about 200 jobs of older runs waiting, so anything sent there waited hours, and with six runners working at once on the one PC, shard 4's microsecond timing checks failed there on two pull requests (766 and 672) while passing on GitHub's runners.
+  Block sets it to `on` (repository Settings, Secrets and variables, Actions, Variables) once the old queue is gone, if the PC should share the load, and back to anything else if a shard starts failing only there.
+  A workflow can't say "whichever runner is free", so which shards can go to the PC is fixed in the shard matrix (`pc: true` or `false` in `smoke-test.yml`); move a shard across by changing its line there.
   The `changes` job and the `smoke` summary take seconds and always run on GitHub's runners, so they never wait behind a ten-minute shard; so does every job of a docs-only pull request.
-  Together that is room for about 40 runs an hour instead of 11 (an estimate from the job times above).
+  GitHub's 20 runners alone have room for about 25 runs an hour instead of the PC's 11, and more with shards 1 and 3 on the PC (estimates from the job times above).
 - **A draft pull request runs only the quick checks.** The `changes` job (a JSON key used twice, question numbers) and the lint run on every push; the smoke shards and the walk are skipped whole until the pull request is marked ready for review, which starts the full run.
   60 of the 89 open pull requests were drafts, each running all four shards on every push.
   The skip is at job level on purpose: a matrix job skipped whole reports under its unexpanded name, so a draft's required `smoke shard 1` to `4` and `walk frame times (...)` checks stay "expected" instead of green, and a pull request can't be merged on a draft's run in the minute after it is marked ready.
@@ -48,10 +51,10 @@ The repository is public, so a runner there could run code from a stranger's for
   Each copy has its own home folder (`/home/runner/home1` to `3`, set by a systemd drop-in `home.conf`) with its work folder inside it (`homeN/work`, `workFolder` in each runner's `.runner` file): jobs keep Godot in `~/godot`, and `actions/cache` restores `~` paths relative to the work folder, so the two must sit the way they do on GitHub's runners, and copies sharing one `~` would unpack Godot over each other.
   Installed in it beyond Ubuntu's own: `curl unzip zip git jq gh python3`, and the libraries Godot loads (`libfontconfig1 libgl1 libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2t64 libpulse0`). A job step that needs another tool installs it or stays on GitHub's runners.
   A Windows scheduled task, "Stone and Embers CI runner (WSL)", starts at Block's logon and keeps the WSL install running so the runners stay online; disabling it stops them.
-- **Only chosen jobs, behind a switch.** While the repository variable `PC_RUNNER` is `on`, smoke shards 1 and 3 and the Windows export run on the runners labelled `henrys-rig`; any other value sends them back to GitHub's runners.
-  Shards 2 and 4, the `changes` job, the `smoke` summary, the two walk jobs and lint stay on GitHub: the walk's frame limits were set on GitHub's runners and a much faster PC would loosen them, and the rest is there so both sets of runners work at once (pull request 792, below; pull request 734 first sent all four shards, `changes` and `smoke` to the PC).
+- **Only chosen jobs, behind two switches.** While the repository variable `PC_RUNNER` is `on`, the Windows export runs on the runners labelled `henrys-rig`, and smoke shards 1 and 3 do too while `PC_SHARDS` is also `on`; any other value sends them back to GitHub's runners.
+  Shards 2 and 4, the `changes` job, the `smoke` summary, the two walk jobs and lint always stay on GitHub: the walk's frame limits were set on GitHub's runners and a much faster PC would loosen them, and the rest is there so both sets of runners work at once (pull request 792, below; pull request 734 first sent all four shards, `changes` and `smoke` to the PC).
   First test, 2026-12-24 on pull request 734: all 4 smoke shards passed on the PC in 4 to 9 minutes each.
-  A code pull request then took 3 of GitHub's 20 slots instead of 10; since pull request 792 it takes 6 for seconds to minutes and 2 of the PC's 6.
+  A code pull request then took 3 of GitHub's 20 slots instead of 10; since pull request 792 it takes 8 (6 with `PC_SHARDS` on, and then 2 of the PC's 6).
 
 **When the PC will be off for a while, set `PC_RUNNER` to `off`** (repository Settings, Secrets and variables, Actions, Variables; or `gh variable set PC_RUNNER --body off`), or jobs routed to it wait until it is back.
 If the PC gets slow while working or playing, turn the extra three off from PowerShell (and back on with `enable --now` in place of `disable --now`); jobs then wait for the first three:
