@@ -1094,7 +1094,7 @@ func set_inventory(inv: Dictionary) -> void:
 		_held_key = key
 		_held_time = 3.5
 	_held.text = "Bare hands" if held == null else Inventory.label(held)
-	_held_use.text = GuideBook.purpose("" if held == null else str(held["item"]))
+	_held_use.text = GuideBook.purpose("" if held == null else str(held["item"]), {} if held == null else held)
 	_held_use.visible = _held_use.text != ""
 	var back = inv["back"][0]
 	_basket_slot.show_stack(back)
