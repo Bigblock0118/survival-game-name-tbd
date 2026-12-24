@@ -92,9 +92,30 @@ static func indoors(world: VoxelWorld, p: Vector3) -> bool:
 	if world == null:
 		return false
 	var b := Cellars.block_of(p)
+	if not _built_near(world, b):
+		return false   # nobody has built here: no room to be inside (cheap, no flood)
 	if not Shelters.roofed(world, b, int(Shelters.cfg()["ceiling_max_m"])):
 		return false
 	return bool(room_info(world, b).get("closed", false))
+
+
+## Has a player changed any chunk a room round block b could reach (room_max_m
+## across, ceiling_max_m up)? Rooms are built, so in land as the generator left
+## it a spot under a thick canopy never floods a room. Reads the chunk
+## dictionary only (no chunk is made or filled).
+static func _built_near(world: VoxelWorld, b: Vector3i) -> bool:
+	var sc := Shelters.cfg()
+	var n := VoxelDefs.CHUNK
+	var rx := ceili(float(sc["room_max_m"]) / float(n))
+	var ry := ceili(float(sc["ceiling_max_m"]) / float(n))
+	var c := Vector3i(floori(float(b.x) / n), floori(float(b.y) / n), floori(float(b.z) / n))
+	for dx in range(-rx, rx + 1):
+		for dz in range(-rx, rx + 1):
+			for dy in range(-ry, ry + 1):
+				var ch = world.chunks.get(c + Vector3i(dx, dy, dz))
+				if ch != null and (ch as ChunkData).modified:
+					return true
+	return false
 
 
 ## Is a fire lit (or glowing) inside this room? A heated room isn't a store.
