@@ -18,4 +18,4 @@ Checked against `main` `3f0e0f30` first: the night-3 gaps, greenware at a fire p
 
 ## Left as questions
 
-83600 to 83603: something that starts fishing, a winter house goal, wild grain out of season, the hammerstone and flake "likely" craft.
+85701 to 85704: something that starts fishing, a winter house goal, wild grain out of season, the hammerstone and flake "likely" craft.

@@ -28,4 +28,4 @@ His priority: (1) contextual next-step hints, (2) a "Leads to" line on recipes, 
   The header folds it away (kept in `user://settings.cfg`).
   Goals reached stay done for the session; like hidden hints they aren't saved (question 136).
   Read-only, from the same facts as the hints, so each co-op player sees their own.
-- **New-player gaps (asked for by Block, 2026-12-24):** hint and field guide fixes for the gaps Grok's path walks found (fish, shelter, held clay, wild grain), first draft on branch `claude/project-thread-gfrzih`; report `docs/report/2026-12-24-new-player-gaps.md`; open questions 83600 to 83603 (`docs/questions/q83600-new-player-gaps.md`).
+- **New-player gaps (asked for by Block, 2026-12-24):** hint and field guide fixes for the gaps Grok's path walks found (fish, shelter, held clay, wild grain), first draft on branch `claude/project-thread-gfrzih`; report `docs/report/2026-12-24-new-player-gaps.md`; open questions 85701 to 85704 (`docs/questions/q85701-new-player-gaps.md`).
