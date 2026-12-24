@@ -493,7 +493,7 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 	if not is_pit(e) and bool(cdef(e["item"]["item"]).get("dries_garments", false)):
 		# Wet fur and leather hung on a clothes rack dry like on a drying rack.
 		var fire := Fires.warmth_near(a.entities, e["pos"]) > 0.0
-		if Clothing.dry_hung(stacks, hours, fire):
+		if Clothing.dry_hung(stacks, hours * SummerHeat.dry_over(a.world, e["pos"], now_h - hours, now_h), fire):   # summer heat (question 3533)
 			changed = true
 	var place := keep_place(a, e)
 	var slices := maxi(1, ceili(hours / Spoilage.STEP_H))

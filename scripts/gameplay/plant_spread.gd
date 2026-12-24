@@ -192,10 +192,21 @@ static func note_edits(a: GameAuthority) -> void:
 				bare[k] = a.clock.hours
 
 
+## Keep farm plot b's column on the watch list, so an untended plot goes
+## back to grass (Block, question 2245; Farming.go_wild).
+static func watch(a: GameAuthority, b: Vector3i) -> void:
+	var k := Vector2i(b.x, b.z)
+	var bare: Dictionary = a.grass["bare"]
+	if not bare.has(k):
+		bare[k] = a.clock.hours
+
+
 ## Turn bare candidates back into grass (a worn trail's earth too, once it is
 ## left unused): laid cut sod roots in after
 ## "sod_root_hours"; open dirt next to a grass block turns with chance
-## "creep_per_day". Candidates that aren't bare dirt or sod are dropped.
+## "creep_per_day". A farm plot stays on the list until it goes back to
+## grass, after a season untended (Farming.go_wild). Candidates that aren't
+## bare dirt, sod or a plot are dropped.
 static func creep_grass(a: GameAuthority, hours: float) -> int:
 	var c := cfg()
 	var bare: Dictionary = a.grass["bare"]
@@ -204,6 +215,11 @@ static func creep_grass(a: GameAuthority, hours: float) -> int:
 	for k in bare.keys():
 		var y := w.surface_block_y(k.x, k.y)
 		var b := w.ground_block(k.x, y, k.y)
+		if Farming.is_tilled(b):
+			if Farming.go_wild(a, Vector3i(k.x, y, k.y)):
+				bare.erase(k)
+				turned += 1
+			continue
 		if not (b in BARE_BLOCKS or b == Trails.trail_earth()) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
 			bare.erase(k)
 			continue
