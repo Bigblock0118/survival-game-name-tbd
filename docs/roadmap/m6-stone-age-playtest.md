@@ -10,6 +10,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 - Success criteria: by night 3 a player can have a hafted tool, a fire that keeps going and an enclosed shelter. Night 1 is dangerous but fair.
 - A friction budget: find the steps that are tedious rather than interesting, and cut or speed them up.
+- **Weekly playtest from a tagged build (asked for by Block, 2026-12-24; first draft on branch `claude/playtest-kit`):** tag `playtest-YYYY-MM-DD` on `main` publishes the Windows export as a GitHub prerelease; a short check sheet and the routine are in [`docs/playtest/README.md`](../playtest/README.md), results go in `docs/playtest/results/`, and `STATUS.md` shows a `Played` line per priority.
+  Reason: about 390 pull requests merged between 2026-12-21 and 2026-12-24 while every priority still ended with "check it in the playtest".
+  Not decided: the weekday and time of the playtest, who tags it, and whether the playtest is the team's one required look before a priority counts as done; those stay with Block and Kyle.
 - **Current M6 assessment (Block, 2026-12-22):** survival rough (unclear what to do or why suffering, and repetitive gathering/maintenance), building rough, multiplayer working in co-op testing.
   The concrete survival priorities are early camp storage and fire maintenance: [combined early storage](storage-and-carrying.md) (started by Codex, taken over by Claude Code at Block's request, 2026-12-22) and [fire upkeep and feedback](m6-early-game-easing.md) (first draft on main, PR 495).
   Existing hints and goals are first drafts, not evidence that progression is understood; observe whether players can understand the next action and cause of suffering without developer coaching.

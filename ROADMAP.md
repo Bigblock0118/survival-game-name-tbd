@@ -176,6 +176,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Bug reports from the game (asked for by Block, 2026-12-23)](docs/roadmap/m6-bug-reports.md)
 - [Trail markers: cairns, marker sticks, blazes, night torches and the minimap home arrow (asked for by Block, 2026-12-22)](docs/roadmap/trail-markers.md)
 - [M8: Copper bridge](docs/roadmap/m8-copper-bridge.md)
+- [The intended path from spawn to bronze, with what the game tells the player at each step (asked for by Block, 2026-12-24)](docs/roadmap/spawn-to-bronze-path.md)
 - [Later ages](docs/roadmap/later-ages.md)
 - [Settlements, NPC people and trade (Block, question 2216, 2026-12-22; a simple test version for the Stone Age into copper built now, Block, 2026-12-23)](docs/roadmap/settlements-and-trade.md)
 - [Co-op (moved to the end of the plan; decided by Block)](docs/roadmap/coop-full.md)
@@ -205,6 +206,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 
 Open questions are in `docs/questions/`, one file per group, named after the first number in the group (`q560-co-op-emotes.md` holds 560 to 562).
 A question stays open until Block or Kyle answers it; don't pick an answer for one.
+**Decided (Block, 2026-12-24):** a question that only asks about a tuning number (how long, how much, how often, where the mechanic itself is decided) is not sent on a card: it is written here marked `**As built until a playtest (Block's rule, 2026-12-24).**`, the value built stands, and the numbers are reviewed together at playtests (`python3 .github/scripts/tuning_questions.py` lists them; `CLAUDE.md`, "Deciding what to do next").
 When it is answered, mark it answered in place, with who answered and the date, and record the decision in the plan file it belongs to.
 Never renumber or delete a question, so references to its number stay valid.
 The smoke test refuses a number used twice (`tests/smoke_question_numbers.gd`, asked for by Block, 2026-12-21); seven already were and stay as they are (580, 910 and 1040 to 1044), so cite those with their file.
@@ -214,3 +216,4 @@ The smoke test refuses a number used twice (`tests/smoke_question_numbers.gd`, a
   CI's `changes` job fails a pull request whose new question file uses another pull request's hundred.
   Questions numbered before this (below 10000, claimed in blocks of ten) keep their numbers, and so does a pull request opened before the rule, unless its numbers clash with ones already on `main`: then it renumbers its new questions from its own pull request number.
 - To list questions not yet answered: `grep -n "^[0-9]*\. " docs/questions/*.md | grep -vi answered`.
+- To list the tuning numbers waiting for a playtest: `python3 .github/scripts/tuning_questions.py`.
