@@ -25,6 +25,7 @@ Block asked for these fixes the same day ("anything we can do to prioritize usag
   Smoke shards 1 and 3 (the shorter ones, about 4 and 6 minutes on the PC) move to the PC as well while a second repository variable, `PC_SHARDS`, is `on`, so both sets of runners work at once.
   `PC_SHARDS` starts unset, for two reasons measured the same morning: the PC still had about 200 jobs of older runs waiting, so anything sent there waited hours, and with six runners working at once on the one PC, shard 4's microsecond timing checks failed there on two pull requests (766 and 672) while passing on GitHub's runners.
   Block sets it to `on` (repository Settings, Secrets and variables, Actions, Variables) once the old queue is gone, if the PC should share the load, and back to anything else if a shard starts failing only there.
+  Block had it turned `on` on 2026-12-24 at 15:24 UTC, once the queue was down to about a dozen runs.
   A workflow can't say "whichever runner is free", so which shards can go to the PC is fixed in the shard matrix (`pc: true` or `false` in `smoke-test.yml`); move a shard across by changing its line there.
   The `changes` job and the `smoke` summary take seconds and always run on GitHub's runners, so they never wait behind a ten-minute shard; so does every job of a docs-only pull request.
   GitHub's 20 runners alone have room for about 25 runs an hour instead of the PC's 11, and more with shards 1 and 3 on the PC (estimates from the job times above).
