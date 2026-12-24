@@ -1,5 +1,6 @@
 """Coats for the river and lake fish (asked for by Kyle, 2026-12-24): the
-Atlantic salmon, grayling, roach, bream, tench and burbot.
+Atlantic salmon, grayling, roach, bream, tench and burbot, and in a second round
+the Arctic char, chub, dace, minnow, bullhead, barbel, rudd and sturgeon.
 
 Each is the perch's 4-pixel-cell coat (assets/textures/entities/
 surface_coat_perch.png) with its shading kept and its colours moved to the
@@ -25,6 +26,15 @@ COATS = {
     "bream": ([(92, 74, 40), (156, 128, 74), (198, 172, 110)], None, 0.0),
     "tench": ([(48, 58, 26), (86, 98, 46), (124, 134, 66)], None, 0.0),
     "burbot": ([(64, 52, 30), (118, 102, 58), (166, 150, 90)], (52, 40, 22), 0.3),
+    # Second round (Kyle, 2026-12-24).
+    "arctic_char": ([(52, 60, 50), (100, 108, 86), (150, 150, 120)], (196, 186, 150), 0.08),
+    "chub": ([(104, 98, 70), (160, 154, 116), (206, 200, 166)], None, 0.0),
+    "dace": ([(124, 132, 136), (186, 190, 192), (230, 232, 232)], None, 0.0),
+    "minnow": ([(64, 70, 44), (120, 126, 86), (176, 176, 130)], (40, 44, 28), 0.12),
+    "bullhead": ([(60, 50, 32), (112, 96, 64), (160, 144, 104)], (40, 32, 20), 0.35),
+    "barbel": ([(84, 76, 44), (140, 128, 80), (192, 180, 130)], (70, 62, 36), 0.05),
+    "rudd": ([(120, 100, 46), (184, 158, 86), (226, 206, 140)], None, 0.0),
+    "sturgeon": ([(70, 74, 72), (118, 122, 118), (168, 170, 164)], None, 0.0),
 }
 
 
