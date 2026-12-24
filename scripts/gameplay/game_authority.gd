@@ -562,14 +562,15 @@ func request_scoop(pid: int, target: Dictionary) -> Dictionary:
 
 ## The tool in the selected slot loses durability for a swing that did work;
 ## at 0 it breaks and the slot empties.
-func _wear_held(pid: int, tool_id: String, m: int, res: Dictionary) -> void:
+## `mult` scales the stroke's wear (a bronze hoe's "wear", HoeEdge).
+func _wear_held(pid: int, tool_id: String, m: int, res: Dictionary, mult := 1.0) -> void:
 	if tool_id == ToolDefs.HAND or not res.get("ok", false):
 		return
 	var inv := inventory(pid)
 	var st = Inventory.held(inv)
 	if st == null or st["item"] != tool_id:
 		return
-	if Durability.wear(st, Durability.wear_cost(tool_id, m) * Classes.mult(self, pid, "tool_wear")):
+	if Durability.wear(st, Durability.wear_cost(tool_id, m) * Classes.mult(self, pid, "tool_wear") * mult):
 		var left := Salvage.broken_tool(self, st)
 		inv["hotbar"][Inventory.selected(inv)] = null if left.is_empty() else left
 		res["broke"] = tool_id
