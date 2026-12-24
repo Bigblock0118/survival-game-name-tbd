@@ -823,7 +823,8 @@
 						"A drop of up to about {m:3} does you no harm: stepping down, jumping off a block or two, walking off a low ledge. Fall further and it costs health, more the higher you fall: about a tenth of your health from {m:4}, a quarter from {m:6}, about half from {m:8}, and a fall of about {m:13} or more onto the ground kills you. The height counts from the top of a jump, so jumping off an edge adds to it.",
 						"[b]A load makes it worse:[/b] the more you carry, the harder you land. [b]Water breaks a fall:[/b] landing in deep water from a cliff of {m:10} costs nothing, shallow water takes only some of the fall, and even a deep lake can't save you from a very high one.",
 						"From about {m:4} up you also [b]sprain your ankle[/b]: you limp, slower than usual, and can't sprint (the HUD shows [b]Sprained ankle[/b] with the hours left). The higher the fall, the longer it lasts: a few game hours from a short drop, a day and a half from {m:10}. The limp eases as it heals, and only time heals it; {entry:remedies|remedies} give back the health a fall costs, but not the ankle.",
-						"Climb down rather than drop: dig steps, or hang a rope ladder over a cliff."
+						"Climb down rather than drop: dig steps, or hang a rope ladder over a cliff.",
+						"[b]Animals fall too,[/b] by the same heights: a drop that would cost you a quarter of your health costs a deer a quarter of its own, and one that would kill you kills a bear. An animal at ease never walks off an edge, and one fleeing alone leaps down a low bank but turns from a cliff. A herd running in panic with you close behind it doesn't stop in time: it runs straight over, and the rest follow the first ones down. See {entry:hunting|driving a herd over an edge}."
 					]
 				},
 				{
@@ -1267,6 +1268,7 @@
 						"[b]Footsteps.[/b] You hear your own steps, and other players' near you: they sound like the ground, soft on grass and leaf litter, dull on dirt, crunching on sand, gravel and snow, knocking on wood, ringing on stone and ice, splashing in water. A sprint is loud, a sneak is quiet, and a hard landing thuds. Turn them down with Effects in Options, Sound.",
 						"[b]Wounds.[/b] A hit that doesn't kill makes the animal bleed. It slows, more so while it still bleeds, and leaves drops of blood where it runs: follow them. Animals also tire as they run: keep a herd moving and the slow ones fall behind. A bad wound brings it down somewhere ahead; a light one clots and it gets away.",
 						"A kill leaves a carcass: see {entry:butchery|butchery}.",
+						"[b]Driving a herd over an edge.[/b] Deer, goats, sheep and other animals that run together can be driven over a cliff, as people did long before metal. Get them running in panic, keep close behind them, and come at them so the drop lies straight ahead: a herd running flat out doesn't see the edge in time, and once the first go over the rest follow. A drop of about {m:13} or more kills them where they land, a lower one only hurts them, and water at the foot breaks their fall. Drive fences along the way keep them from turning aside. A lone animal turns from a cliff, and leaps down only a low bank.",
 						"{img:blood_trail}"
 					]
 				},
