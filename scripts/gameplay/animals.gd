@@ -205,6 +205,8 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 		if bool(s.get("wide_water", false)) and not wide_water(a, x, z):
 			return null
 		var w = water_spot(a, x, z, float(cfg("spawn")["min_water_depth_m"]))
+		if w != null:
+			w = FishHabits.place(a, species, w)   # its depth, bed and height in the water (Kyle, 2026-12-24)
 		if w != null and bool(s.get("bottom", false)):
 			return bed_spot(a, species, w)
 		return w
@@ -894,6 +896,8 @@ static func _step_spot(a: GameAuthority, e: Dictionary, pos: Vector3, v: Vector3
 		var w := Vector3(pos.x + v.x, pos.y, pos.z + v.z)
 		if not _in_world(a, w):
 			return null
+		if not FishHabits.step_ok(a, e["species"], pos, w):
+			return null   # too shallow, too deep or off its bed (FishHabits)
 		if bool(spec(e["species"]).get("bottom", false)):
 			return bed_spot(a, e["species"], w)   # it follows the bed up and down
 		return w if _water_at(a, w) else null

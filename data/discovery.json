@@ -131,6 +131,7 @@
     "_doc": "The personal journal tab in the field guide (Block's aid 4; Journal). Entry texts by key; made, found and kill take the item or animal name.",
     "camp_m": 8.0,
     "next": "Next, perhaps:",
+    "also": "From what you've found:",
     "suggest": "%s could become %s.",
     "empty": "Nothing written yet. What you make, find and do is noted here.",
     "texts": {

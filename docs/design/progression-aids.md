@@ -25,7 +25,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Sites are kept in the world's meta (`Camps.sites_of`).
 
 - Journal (Block's progression aid 4, first draft): `Journal` (`scripts/gameplay/journal.gd`, texts in `data/discovery.json` "journal") keeps `players[pid]["journal"]` (`{"k", "h"}` once per key: `made:ID` from `Workpieces._finish`, `found:ID` from the authority's pickup, `fire` from `Fires` lighting, `kill:SPECIES` from `Hunting`, `shelter` and `camp` from `Journal.step` in the survival step).
-  The field guide shows it as "Your journal" (`GuidePanel.journal_text`, set by main to `Journal.page_text` for `local_pid`), newest first under a suggestion from the player's own history.
+  The field guide shows it as "Your journal" (`GuidePanel.journal_text`, set by main to `Journal.page_text` for `local_pid`), newest first under two suggestions: the next-step ladder's step first (`Journal.ladder_suggestion`), then what the newest thing made or found could become (`Journal.history_suggestion`; "From what you've found:"); the ladder there counts the steps the HUD hints reached this session (`ProgressHints.reached`), so the two agree, and a side find never hides the way to tools, fire and shelter (the night-3 path review, 2026-12-24; question 3881).
   A new kind of entry is a `Journal.note` call where the thing happens plus a text in the data.
 
 - Tech tree (asked for by Kyle, 2026-12-24; first draft on branch `claude/project-thread-3eac1v`): `TechTree` (`scripts/gameplay/tech_tree.gd`, texts in `data/discovery.json` "tech_tree") is the field guide's "Your tech tree" page, under "Your journal" (`GuidePanel.tech_text`, set by `WorldStart` to `TechTree.page_text` for `local_pid`).

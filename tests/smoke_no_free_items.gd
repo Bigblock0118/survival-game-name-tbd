@@ -38,6 +38,7 @@ static func run(t, site: Vector3i) -> void:
 	_workpiece(t, a, site)
 	_partial_recovery(t, a, site)
 	_kiln(t, a, site)
+	_greenware_slump(t, a, site)
 	_drop_and_pick_up(t, a, site)
 	_move_and_split(t, a)
 	_clear_site(t, a, site)
@@ -372,6 +373,57 @@ static func _kiln(t, a: GameAuthority, site: Vector3i) -> void:
 	a.entities.remove(fid)
 	t._clear_inv()
 
+
+## Unfired clay slumping back into clay never gives more than its recipe took
+## (Grok's review, 2026-12-24: one clay rolled 3 clay cores, and each core
+## slumped back into a whole clay; whorls, loom weights and mud bricks the same).
+## Every greenware item: a whole batch slumped one piece at a time, or as one
+## stack, or carried into deep water, gives back at most the lumps it took.
+static func _greenware_slump(t, a: GameAuthority, site: Vector3i) -> void:
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	var soak := float(Pottery.cfg()["slump_rain_h"]) + 0.1
+	var bad: Array = []
+	for item in GameData.items():
+		if not Pottery.is_greenware(str(item)):
+			continue
+		var made := 1
+		for rid in GameData.recipes():
+			var r: Dictionary = GameData.recipe(rid)
+			if str(r.get("output", "")) == str(item):
+				made = maxi(made, int(r.get("count", 1)))
+		var body := Pottery.body_of(str(item))
+		var took := Pottery.clay_of(str(item))
+		# One piece at a time on the ground.
+		_clear_site(t, a, site)
+		t._clear_inv()
+		for _i in made:
+			var id := a._spawn_item(Quality.make_stack(str(item)), at)
+			var e := a.entities.get_entity(id)
+			e["soak"] = soak
+			Pottery.slumps(a, id, e)
+		var one_by_one := int(ledger(a, at).get(body, 0))
+		# The whole batch as one stack.
+		_clear_site(t, a, site)
+		var id2 := a._spawn_item(Quality.make_stack(str(item), made), at)
+		var e2 := a.entities.get_entity(id2)
+		e2["soak"] = soak
+		Pottery.slumps(a, id2, e2)
+		var as_stack := int(ledger(a, at).get(body, 0))
+		# Carried into deep water.
+		_clear_site(t, a, site)
+		a.give(1, str(item), made)
+		var saved := float(Pottery.cfg()["carried_soak_m"])
+		Pottery.cfg()["carried_soak_m"] = -1.0   # any depth soaks it, for the check
+		Pottery.slump_carried(a, 1)
+		Pottery.cfg()["carried_soak_m"] = saved
+		var carried := int(ledger(a, at).get(body, 0))
+		t._clear_inv()
+		if one_by_one > took or as_stack > took or carried > took:
+			bad.append("%s x%d from %d %s: %d one by one, %d as a stack, %d carried" % [item, made, took, body, one_by_one, as_stack, carried])
+	_clear_site(t, a, site)
+	t.check(bad.is_empty(), "no unfired clay slumps back into more clay than its recipe took %s" % str(bad))
+	t.check(Pottery.clay_of("unfired_clay_core") == 1 and is_equal_approx(Pottery.slump_share("unfired_clay_core") * 3.0, 1.0),
+		"three clay cores share the one clay they were rolled from")
 
 ## Dropping one, part of a stack, a whole stack and everything carried, and
 ## picking it up again one at a time or as a pile: the count stays the same.
