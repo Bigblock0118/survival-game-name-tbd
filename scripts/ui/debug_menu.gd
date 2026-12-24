@@ -25,6 +25,8 @@ var _weather_now: Label
 var _weather_buttons := {}
 var _jimbo: CheckButton
 var _jimbo_who: Label
+var _block: CheckButton
+var _block_who: Label
 
 
 func setup(a: GameAuthority, c: GameClock) -> void:
@@ -189,6 +191,7 @@ func _jimbo_row(p: VBoxContainer) -> void:
 		authority.debug_set_jimbo(pid, on)
 		_jimbo_refresh())
 	r.add_child(_jimbo)
+	_block_toggle(r)   # the Block prank sits beside it (Kyle, 2026-12-24)
 	var l := Label.new()
 	l.text = "When it's on, anyone with \"jimbo\" in their player name (any capitals) %s. " % Jimbo.effects_text() \
 		+ "It never takes items or health away by itself. In co-op only the host can switch it, and it counts for everyone. " \
@@ -199,9 +202,34 @@ func _jimbo_row(p: VBoxContainer) -> void:
 	p.add_child(l)
 	_jimbo_who = Label.new()
 	p.add_child(_jimbo_who)
+	var bl := Label.new()
+	bl.text = "Block prank: when on, anyone with \"block\" in their player name (any capitals) is struck by lightning every half minute (never below a little health) and gets a fire lit at their feet now and then. Host only; not saved."
+	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bl.custom_minimum_size = Vector2(860, 0)
+	bl.modulate = Color(1, 1, 1, 0.75)
+	p.add_child(bl)
+	_block_who = Label.new()
+	p.add_child(_block_who)
+
+
+## The Block prank (Kyle, 2026-12-24, a friendly joke): off by default, the
+## host's switch in co-op, not saved.
+func _block_toggle(r: HBoxContainer) -> void:
+	_block = CheckButton.new()
+	_block.text = "Block prank (a playtest joke, off by default)"
+	_block.focus_mode = Control.FOCUS_NONE
+	_block.toggled.connect(func(on: bool):
+		authority.debug_set_block_prank(pid, on)
+		_jimbo_refresh())
+	r.add_child(_block)
 
 
 func _jimbo_refresh() -> void:
+	if _block != null:
+		var cl := authority is ReplicaAuthority
+		_block.set_pressed_no_signal(BlockPrank.is_on(authority))
+		_block.disabled = cl
+		_block_who.text = BlockPrank.affected_text(authority) + ("   (Only the host can switch it.)" if cl else "")
 	if _jimbo == null:
 		return
 	var client := authority is ReplicaAuthority

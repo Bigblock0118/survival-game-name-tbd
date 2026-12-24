@@ -19,3 +19,10 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
   - A game on your own has a name only if it was hosted, so the debuff does nothing there otherwise (question 2902).
   - It stays out of the field guide and the HUD: only the debug menu and a line of feedback when it's switched say anything about it.
 - Design: `docs/design/jimbo-debuff.md`.
+
+## Block prank
+
+- **Asked for by Kyle (2026-12-24):** a second playtest joke beside Jimbo's switch in the F6 debug menu: anyone with "block" in their name is hit by lightning and gets fires at their feet; off by default, host only, not saved.
+- Decided by Kyle: only names containing "block" (any capitals); no typed list of names.
+- First draft on branch `claude/project-thread-6bboj1`; my choices, open until Kyle says otherwise: a strike about every 30 s that never takes health below 10, a fire at the feet about every 45 s, the real `Lightning.strike` at the player plus a bolt and flash drawn on the host or solo screen (a co-op client sees only the message).
+- Design: `docs/design/block-prank.md`.

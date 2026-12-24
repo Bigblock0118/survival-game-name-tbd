@@ -396,5 +396,9 @@ func debug_set_weather(_pid: int, kind: String) -> void:
 
 ## The Jimbo debuff is the host's switch (Block, 2026-12-23): a client's
 ## debug menu can't change it, so it isn't in FORWARDED.
+func debug_set_block_prank(pid: int, _on: bool) -> void:
+	feedback.emit(pid, "Only the host can switch the Block prank.")
+
+
 func debug_set_jimbo(pid: int, _on: bool) -> void:
 	feedback.emit(pid, "Only the host can switch the Jimbo debuff.")
