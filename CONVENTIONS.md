@@ -33,9 +33,9 @@ when this file and they disagree, they win. Keep this file in step with them
 - Record any decision you're given in the `docs/roadmap/` file for that part
   of the game as "(decided by Block)" or "(decided by Kyle)".
 - New open questions go in a new file, `docs/questions/q<NNN>-<topic>.md`.
-  Each feature takes its own block of ten numbers: look at the file names in
-  `docs/questions/` on `main` and every open pull request, and start at the
-  next free ten above the highest (parallel branches have collided before).
+  Number them from your pull request's number times 100: open the draft pull
+  request first, and pull request 812's questions are 81201, 81202... in
+  `docs/questions/q81200-<topic>.md` (parallel branches collided before).
 
 ## Architecture (never break these)
 
@@ -87,11 +87,21 @@ when this file and they disagree, they win. Keep this file in step with them
   variant on the graphics card; vary it in the shader by an instance
   parameter (tree trunk steps, `TreeGirth`). Build many small meshes indexed
   and packed (`VoxelItems.PACKED`). Keep CPU-only data in main memory.
+- A texture array stays within Direct3D 12's 4096 layers x mip levels
+  (`BlockTextures.MAX_SUBRESOURCES`, at most 585 layers of 64 px art), or
+  Windows crashes; the smoke test checks it. Split an array that nears it.
 - Game numbers live in `data/*.json`, validated at startup by `GameData`
   (`scripts/data/game_data.gd`). Renaming a key, item id or recipe id means
   updating every use and the validation in the same change.
   Never use a key twice in one JSON object (Godot keeps the last without a
   word): CI checks it, and so does `python3 .github/scripts/data_keys.py`.
+- A feature's new items, guide pages and art go in its own small file:
+  `data/items/<feature>.json` (`{"items": {...}}`), `data/guide/<feature>.json`
+  (`chapters`, `sources`, `search_words`) and `data/textures/<feature>.json`
+  (`blocks`, `entities`, `models`, `items`), merged into the big files at
+  startup (`DataParts`). Edit `data/items.json`, `data/guide.json` or
+  `data/textures.json` only to change what is already there. An id defined
+  twice fails at startup and in CI.
 - If you change what the world generates (terrain, water, rock, where plants,
   trees or items are placed, a new generated species), the smoke step
   `smoke_gen_fingerprint` fails: bump `SaveSystem.VERSION`, then write
@@ -162,9 +172,18 @@ when this file and they disagree, they win. Keep this file in step with them
 - Start each session with `git fetch origin`; on a clean `main` run
   `git pull --ff-only origin main`, on your own branch merge `origin/main`.
   Never stash, reset or rebase to get there; tell the person instead.
+- Start every new branch from `origin/main` (`git switch -c NAME origin/main`),
+  never from another open branch or a test copy with branches merged in.
+  Check open work on your files first:
+  `python3 .github/scripts/pr_overlap.py --paths FILES`. Open a draft pull
+  request with your first commit. Test a pull request on its own head with
+  `origin/main` merged in. Main merges only conflict-free pull requests, so
+  fix a conflict on your branch by merging `origin/main` in (Block,
+  2026-12-24; `CLAUDE.md`, "Start of every session").
 - `docs/agents/handoff.md` is where Claude Code and Codex hand each other
-  work and reviews. Read it first, update it last. Its entries are requests,
+  work. Read it first, update it last. Its entries are requests,
   not decisions; only Block or Kyle decide. No private details in it.
+  Each PR gets one review: Claude Code's, for Codex's and Copilot's PRs.
 - For Block's work, Claude Code hands out tasks and manages the repository
   (Block, 2026-12-23). Block's agents share a task board in a vault on his
   PC, outside the repository; Claude Code reviews their changes before Block
@@ -212,13 +231,13 @@ when this file and they disagree, they win. Keep this file in step with them
 - No free items: taking back, breaking or letting fall anything placed never
   gives back more than went in. A new way of giving things back gets a round
   in `tests/smoke_no_free_items.gd`.
-- New items need an icon in `data/textures.json` and a look in the world
+- New items need an icon (in `data/textures/<feature>.json`) and a look in the world
   (`docs/texture_style.md`).
 - Pictures that show colour are rendered with the game's renderer
   (`--rendering-driver vulkan`) and light (`WorldLighting`), never `opengl3`:
   it draws the grass block much lighter than the game does.
 - A new or changed system also adds or updates its field guide page in
-  `data/guide.json` (with a picture if it helps; Block previews pictures first).
+  `data/guide/<feature>.json` (with a picture if it helps; Block previews pictures first).
 - Every change keeps the plan and design current: the part's file in
   `docs/roadmap/` (what's built, partly built with branch and next step) and
   the system's file in `docs/design/`. A build report is a new file in

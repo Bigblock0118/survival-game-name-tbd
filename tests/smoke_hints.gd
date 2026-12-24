@@ -12,6 +12,9 @@ static func run(t) -> void:
 	_world_facts(t)
 	_from_authority(t)
 	_building(t)
+	_pelts(t)
+	_hare_cloak(t)
+	_cold_clothes(t)
 	_goals(t)
 	_hud(t)
 	_leads_to(t)
@@ -230,6 +233,72 @@ static func _building(t) -> void:
 		and GuideBook.leads_to("chimney").contains("smokehouse"), "building parts say what they make of a shelter in Leads to")
 	t.check(GuideBook.leads_to("cordage").contains("thatch") or GuideBook.leads_to_names("cordage").has("thatch bundle"),
 		"cordage leads to thatch")
+
+
+## Pelts and hides point at their next step once a fire is lit (the
+## pelt-to-clothes review, 2026-12-24).
+static func _pelts(t) -> void:
+	var lit := {"fire": true}
+	t.check(ProgressHints.pelt_hint(_f({"hare_pelt": 1}), {}).is_empty(), "before the first fire, a pelt gives no hint")
+	var bare_hands := ProgressHints.pelt_hint(_f({"hare_pelt": 1}), lit)
+	var with_scraper := ProgressHints.pelt_hint(_f({"hare_pelt": 1, "scraper": 1}), lit)
+	t.check(str(bare_hands[0]) == "pelt_scrape" and str(bare_hands[1]).contains("knap a stone scraper")
+		and str(with_scraper[0]) == "pelt_scrape" and str(with_scraper[1]).contains("scrape the flesh"),
+		"a fresh pelt: scrape it, knapping a scraper first when none is carried")
+	t.check(str(ProgressHints.pelt_hint(_f({"hare_pelt_scraped": 1}), lit)[0]) == "pelt_tan"
+		and str(ProgressHints.pelt_hint(_f({"red_deer_hide_bare": 1}), lit)[0]) == "pelt_tan",
+		"a scraped pelt or dehaired hide: dry it into rawhide or brain-tan it")
+	t.check(str(ProgressHints.pelt_hint(_f({"hide_brained": 1}), lit)[0]) == "pelt_smoke"
+		and str(ProgressHints.pelt_hint(_f({"hare_pelt_brained": 1, "wolf_pelt": 1}), lit)[0]) == "pelt_scrape",
+		"a brain-tanned pelt: smoke it by a fire; a fresh pelt carried too comes first, since it rots")
+	t.check(ProgressHints.pelt_hint(_f({"hare_fur": 1, "hare_rawhide": 1, "fur_cloak": 1}), lit).is_empty(),
+		"finished fur, rawhide and clothes give no pelt hint")
+	var h := ProgressHints.new(false)
+	var f := _f({"hare_pelt": 1, "scraper": 1}, {"fire": true, "hour": 12.0})
+	t.check(str(h.hint(f).get("id", "")) == "pelt_scrape", "the tips box shows the pelt's hint over the road's next step")
+	h.dismiss("pelt_scrape")
+	t.check(str(h.hint(f).get("id", "")) != "pelt_scrape", "H hides the pelt hint")
+
+## Six hare furs lace into a hare-skin cloak, less warm than a wolf fur cloak
+## (Block, question 4530).
+static func _hare_cloak(t) -> void:
+	var r := GameData.recipe("fur_cloak_hare")
+	var furs := 1
+	for st in r.get("stages", []):
+		furs += int((st as Dictionary).get("uses", {}).get("hare_fur", 0))
+	t.check(str(r.get("input", "")) == "hare_fur" and str(r.get("output", "")) == "fur_cloak" and furs == 6,
+		"six tanned hare furs make a fur cloak (%d)" % furs)
+	var hare := Quality.make_stack("fur_cloak", 1, [{"material": "hare_hide"}, {}])
+	var wolf := Quality.make_stack("fur_cloak")
+	hare["q"] = 50.0
+	wolf["q"] = 50.0
+	t.check(ItemDefs.stack_name(hare) == "Hare-skin cloak" and ItemDefs.stack_name(wolf) == "Fur cloak"
+		and Clothing.warmth(hare, 0.0) > 0.0 and Clothing.warmth(hare, 0.0) < Clothing.warmth(wolf, 0.0),
+		"a hare-skin cloak is named so and keeps less warmth than a wolf fur cloak (%s vs %s)" % [Clothing.warmth(hare, 0.0), Clothing.warmth(wolf, 0.0)])
+
+
+## Feeling cold in starting clothes after a shelter points at warm clothes
+## (Block, question 4531).
+static func _cold_clothes(t) -> void:
+	var built := {"shelter": true}
+	t.check(ProgressHints.cold_hint(_f({}, {"cold": true}), {}).is_empty()
+		and ProgressHints.cold_hint(_f({}, {"cold": false}), built).is_empty()
+		and ProgressHints.cold_hint(_f({}, {"cold": true, "dressed": true}), built).is_empty(),
+		"no warm clothes hint before a shelter, while warm enough, or once dressed warmly")
+	var c := ProgressHints.cold_hint(_f({}, {"cold": true}), built)
+	t.check(str(c[0]) == "cold_clothes" and str(c[1]).contains("Clothing"), "cold in starting clothes after a shelter: hides make warm clothes")
+	var wolf := Quality.make_stack("fur_cloak")
+	t.check(not ProgressHints.dressed_warm({"worn": Inventory.starting_clothes()}) and ProgressHints.dressed_warm({"worn": [wolf]}),
+		"starting clothes don't count as dressed warmly; a fur cloak does")
+	var h := ProgressHints.new(false)
+	h.reached["shelter"] = true
+	var cold := _f({}, {"cold": true, "fire": true, "sheltered": true, "hour": 12.0})
+	var warm := _f({}, {"cold": false, "fire": true, "sheltered": true, "hour": 12.0})
+	t.check(str(h.hint(cold).get("id", "")) == "cold_clothes" and str(h.hint(warm).get("id", "")) == "cold_clothes",
+		"once shown, the warm clothes hint stays after warming up")
+	var dressed := _f({}, {"cold": true, "dressed": true, "fire": true, "sheltered": true, "hour": 12.0})
+	t.check(str(h.hint(dressed).get("id", "")) != "cold_clothes", "warm clothes worn: the hint goes")
+
 
 
 static func _goals(t) -> void:

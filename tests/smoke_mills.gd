@@ -187,7 +187,10 @@ static func _windmill(t, a: GameAuthority, site: Vector3i) -> void:
 	var lines := Mills.describe(e)
 	t.check(lines[0] == "Post windmill" and lines.size() >= 3, "the target box names the windmill and its hopper")
 	_mill_spoilage(t, a, id, e)
+	var recovery = load("res://tests/smoke_no_free_items.gd")
+	var prior: Dictionary = recovery.snapshot(a)
 	r = a.request_interact(1, {"kind": "entity", "id": id})
+	recovery.returned(t, a, prior, {Mills.WIND_ITEM: 1}, "mills")
 	t.check(str(r.get("action", "")) == "take_mill" and a.count_item(1, Mills.WIND_ITEM) == 1 and a.entities.get_entity(id).is_empty(),
 		"an empty windmill is taken back whole")
 
