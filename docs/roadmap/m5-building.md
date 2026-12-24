@@ -160,6 +160,7 @@ It is modelled on Vintage Story–style building and includes shelter, because s
     Open: questions 155 and 156.
     - **Block's 2026-12-18 answers (first draft built on `claude/project-thread-izmrp6`):** water paint (question 155): ochre or charcoal powder right-clicked at open water, or anywhere while carrying water, makes 4 daubs (`Paint.mix`, powder `water_paint`); its marks keep the hour painted (`[mark, colour, hours]`) and fade over `fade_days`, and rain on a face open to the sky washes them off (`Paint.strength`, worked out from the clock and weather; `PaintViews` draws them blended and drops them once gone).
       Paint uses (question 156, all three): paint marks any map as a marking tool, a daub per update or touch-up (`Maps.marking_tool`); paint right-clicked onto a tool, garment or hide lying on the ground tints it (stack `tint`, shown in its name, kept apart when stacking); a scraper or carving edge right-clicked on a painted face scrapes the mark off (`Paint.scrape`).
+      First draft on main (pull request 694, Codex): the model shows the tint on clothing, tools and hides (Q452).
       Open: questions 452 and 454.
 
 - **How M5 is built (proposed 2026-12-16 when Block asked to begin implementing M5; one small pull request each, to main, in this order because each later one needs the earlier ones):**
@@ -329,5 +330,6 @@ It is modelled on Vintage Story–style building and includes shelter, because s
 - **Trees coming back:** broadleaf stumps resprout into poles over a season (coppicing), and planted acorns or hazelnuts grow slow saplings.
   Today felled forest never returns (both games grow trees from saplings).
 - **Dugout canoe:** first draft on main (pull request 658), paddled in deep water (Block, question 3531; see "Deferred features").
+  A rider leaving a co-op game frees the seat (found by Codex's review of pull request 658): fixed on main (pull request 681).
 
 Chiseling is a later goal, not part of M5 (see "Deferred features").

@@ -67,6 +67,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - **Bronze stock:** `copper_cake`, `copper_bar`, `copper_sheet`, `copper_wire`, `copper_nails` and `copper_rivets` carry bronze names (`by_material`: "Bronze ingot", "Bronze bar"...) and are drawn in bronze (`StoneLooks`), and forging keeps the metal, so a bronze ingot forges into a bronze bar and sheet.
   - **Remelting with the tin:** every bronze casting carries the tin share it was poured at (`tin` on the stack), kept through forging (`Crafting.output_stack`) and the trip hammer (`Machines.drawn`), and stacks of different shares stay apart (`Inventory.same_kind`).
     An ingot, bar or sheet whose metal is bronze (`Smelting.remelt_metal`) goes into the crucible as copper and exactly that much tin (`Smelting.tin_in`; `remelt_tin`, 0.1 in `metal.json` smelting alloy, only for a piece with no share recorded), so remelting never makes or loses tin (Codex's review of pull request 651).
+    Bronze stock melts as soon as the crucible reaches copper melting heat, with no smelting time.
+    A finished bronze tool at a crucible is refused before the copper annealing action can soften it (pull request 697, Codex).
     A charge row then carries copper and tin together (`ch.metal`), which an older build would misread, so save version 71.
     It is metal already, so it needs no charcoal bed to reduce it: at copper's melting heat it runs straight into the bath (`Smelting._melt_bronze`), copper into `cu_kg` and tin into `sn_kg`.
     A bronze piece lifted out unmelted comes back exactly as it went in (`ch.stack`, `Smelting._unmelted`).
@@ -77,3 +79,14 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     The recipe takes bronze only (`metals`; `Crafting.metal_ok`), so a copper sheet never lists it (`Workpieces`, `CraftChoices`, `CraftInWorld`).
     Raw timber laid down saws into 4 planks with no wedge (`saw_planks`), as the saw mill does, where splitting gives 2.
   - Models: `CopperModels` boxes `ingot_mould`, `sickle_mould`, `cast_sickle_blade`, `bronze_sickle` and `bronze_saw` (both held), in new bronze colours (`bz`, `bz_d`, `bz_l`), since these items are bronze by default and aren't recoloured.
+- Bronze step 4 (Block, 2026-12-24: "yes"; questions 3960 to 3962; first draft on main, pull request 677):
+  - **The two-piece mould** (`socket_axe_mould`, two halves chipped from two sandstone slabs with pegs, recipe `socket_axe_mould`, or the pit-fired clay `unfired_socket_axe_mould` from 2 clay; question 3960 (a)): one item, the pair of halves, worn by every pour like any mould (durability 40; clay cracks with `clay_crack`).
+    Its `mould.needs` names what each pour uses up from the pourer's inventory, a baked `clay_core` and a `cordage` to bind the halves (`Smelting.pour`, refused with `needs_text` before any metal moves).
+    It takes bronze only (`mould.metals`, question 3962 (a)): copper runs too thick to fill the socket's thin walls.
+    It casts a `cast_socketed_axe_head` from a third of a kilogram (`kg` 0.3333), a third less than a flat axe's 0.5 kg, so a 1 kg melt (two 0.5 kg lots) casts three heads with nothing left; a pour from one lot leaves the rest in the crucible for the next.
+  - **Clay cores:** `unfired_clay_core` (3 from 1 clay, sand kneaded in; recipe `unfired_clay_core`) is greenware that dries and is pit-fired into a `clay_core` (stack 8).
+  - **The knee haft** (`knee_haft`, carved from a stick like the axe haft, recipe `knee_haft`; question 3961 (a)): a haft with a short leg bent forward.
+  - **The socketed axe** (`socketed_axe`, form `axe`; recipe `socketed_axe`): the core is broken out, the edge hammered hard (`work`) and ground, the haft's leg trimmed and driven into the socket, and the haft lashed through the head's side loop with cordage (or copper wire, a little better).
+    It wears slower than the flat axe (durability 1250 against 900, before bronze's edge), swings a little faster (chop 0.5 against 0.55; split and kindle likewise) and is lighter (0.95 against 1.1); it is whetted like any bronze edge (question 3962 (a)).
+    Broken, it may leave its knee haft or its cast head (`breaks_leave`).
+  - Models: `CopperModels` boxes `socket_axe_mould`, `clay_core` (the unfired core in raw clay grey), `cast_socketed_axe_head`, `knee_haft` and `socketed_axe` (held); Block OK'd the art (2026-12-24: "good"; `previews/bronze/socketed_axe_v1.png` in the project files).

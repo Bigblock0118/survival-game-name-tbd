@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b6v4xyvqgsov3"
+path="res://.godot/imported/bark_linden.png-4702d3734947f3f086ba05981d0a7191.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/bark_linden.png"
+dest_files=["res://.godot/imported/bark_linden.png-4702d3734947f3f086ba05981d0a7191.image"]
+
+[params]
+
