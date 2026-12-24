@@ -1064,6 +1064,11 @@ static func auto(name: String) -> String:
 					hab_name = "the sea" + (", on the bed" if bool(s.get("bottom", false)) else "")
 				elif str(s.get("waters", "fresh")) == "both":
 					hab_name += " and the sea"
+				if s.has("current"):   # river and lake fish (FishWaters)
+					hab_name += {"fast": ", in running water", "slow": ", in slow or still water", "still": ", in still water"}.get(str(s["current"]), "")
+				var fm: Array = (s.get("months", {}) as Dictionary).get("fresh", [])
+				if fm.size() == 2:
+					hab_name += ", inland only %s to %s" % [Calendar.month_label(int(fm[0])), Calendar.month_label(int(fm[1]))]
 				lines.append("  •  [b]%s[/b]: %s, active %s%s" % [s.get("name", sp), hab_name, when, note])
 		"traps":
 			var tc: Dictionary = Animals.cfg("traps")
@@ -1611,12 +1616,15 @@ static func pattern(page: String) -> Dictionary:
 # --- short texts the HUD uses ----------------------------------------------------
 
 ## One line on what the held item is for ("" if nothing useful to say).
-static func purpose(iid: String) -> String:
+## `st`, the held stack when known, gives food its own kcal (a stew's, or
+## salted food's, which fills more: question 2016).
+static func purpose(iid: String, st: Dictionary = {}) -> String:
 	if iid == "":
 		return "Hands: E picks up and gathers; hold E to scoop loose ground, drink at water or pick up something you set down"
 	var d := GameData.item(iid)
 	if Survival.is_food(iid):
-		return "Food: right-click to eat one (%d kcal)" % int(Survival.food_of(iid).get("kcal", 0))
+		var kcal := float(Survival.food_of(iid).get("kcal", 0)) if st.is_empty() else Salting.kcal_of(st)
+		return "Food: right-click to eat one (%d kcal)" % int(kcal)
 	var how := PackedStringArray()
 	for a in ToolDefs.tool_data(iid):
 		if HUD_HOW.has(a):
