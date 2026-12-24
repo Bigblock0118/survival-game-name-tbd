@@ -1358,6 +1358,10 @@ def build(only=None):
     species.update(moor_models.SPECIES)
     # The shoots a felled tree's stump sends up (Block, question 3532).
     species.update(stump_shoots_models.SPECIES)
+    # Puffballs and parasols on the meadow (Block, question 2029), in the
+    # style of the mushrooms approved in pull request 630.
+    import meadow_mushroom_models
+    species.update(meadow_mushroom_models.SPECIES)
     for sp, (fn, stages) in species.items():
         if only and sp not in only:
             continue
