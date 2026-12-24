@@ -172,6 +172,14 @@ when this file and they disagree, they win. Keep this file in step with them
 - Start each session with `git fetch origin`; on a clean `main` run
   `git pull --ff-only origin main`, on your own branch merge `origin/main`.
   Never stash, reset or rebase to get there; tell the person instead.
+- Start every new branch from `origin/main` (`git switch -c NAME origin/main`),
+  never from another open branch or a test copy with branches merged in.
+  Check open work on your files first:
+  `python3 .github/scripts/pr_overlap.py --paths FILES`. Open a draft pull
+  request with your first commit. Test a pull request on its own head with
+  `origin/main` merged in. Main merges only conflict-free pull requests, so
+  fix a conflict on your branch by merging `origin/main` in (Block,
+  2026-12-24; `CLAUDE.md`, "Start of every session").
 - `docs/agents/handoff.md` is where Claude Code and Codex hand each other
   work and reviews. Read it first, update it last. Its entries are requests,
   not decisions; only Block or Kyle decide. No private details in it.

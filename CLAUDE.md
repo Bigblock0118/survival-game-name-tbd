@@ -429,6 +429,23 @@ Two people work on this repository, each possibly with their own Claude session.
 - **Pull before starting** (`git pull` on `main`), then branch from it.
   A local copy on a developer's PC (Codex's, or a Remote Control session's) starts every session with `git fetch origin`; on `main` with a clean working tree it runs `git pull --ff-only origin main`, and on its own branch it merges `origin/main` in (asked for by Block, 2026-12-23).
   It never stashes, resets, rebases or force-pushes to get there: a copy with uncommitted changes or on another agent's branch is left as it is and reported to the person.
+- **Start of every session, and of every new task in a long session (Block, 2026-12-24).** Branches started on an old copy, or on top of other unmerged branches, caused most of the merge conflicts and some doubled work (`docs/report/2026-12-24-stale-clones.md`).
+  Do these five things before building anything:
+  1. `git fetch origin`, then start the new branch from it: `git switch -c <branch> origin/main`.
+     Never start one from another open pull request's branch, or from a test copy that has other branches merged in.
+     Stack on another open pull request only when the change can't work without it, and say so in the first line of the description ("Stacked on PR N because ...").
+  2. Check what is already open on the same files: `python3 .github/scripts/pr_overlap.py --paths <files or folders/>` (it lists open pull requests that change them, and those that also take a save version).
+     If another open pull request already does the work, build on it after it merges or ask the person; don't build it again.
+  3. For Block's work, also read the vault board's open tasks; for Kyle's work, ask Kyle what his other sessions are on.
+  4. Claim the work early: push the branch and open a draft pull request with your first commit (the plan file's line is enough), within the first half hour, not when the work is done.
+  5. Read `docs/agents/handoff.md` from the up-to-date `main`.
+- **Test what will merge (Block, 2026-12-24).** A developer's look or playtest of a pull request is on that pull request's own head with `origin/main` merged in, not on a copy with several open branches merged together and not on a copy with files patched in by hand.
+  A combined copy of open branches is fine for a playtest, but a bug found there is first checked on `main` (or on the one branch alone): fix it on the branch that caused it, and open a new pull request only for a bug that `main` has.
+  Before asking for a look or marking a pull request ready, merge `origin/main` into it, run its checks again and say in the description which commit was tested.
+- **Main merges only conflict-free pull requests (Block, 2026-12-24).** Before a merge, Block's sessions check that GitHub shows the pull request as conflict-free with every required check green, and they never resolve a conflict on `main` or merge one that has them.
+  So a conflict is fixed on the pull request's own branch, by merging `origin/main` in, and the fewer open branches a change carries, the fewer conflicts it gets.
+  Every pull request gets an "overlap report" comment (`.github/workflows/pr-overlap.yml`, not a required check): how many pull requests have merged to main since the branch last took it in, which open pull requests it is stacked on, which change the same files, and which also take a save version.
+  Read it after each push and act on it.
 - **One system per branch.** For example: inventory UI on one branch, survival meters on another.
   Don't mix unrelated systems.
   Shared files such as `game_authority.gd`, `main.gd` and `data/items.json` change in small, focused edits so parallel branches merge cleanly.
