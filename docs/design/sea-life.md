@@ -68,8 +68,15 @@ Asked for by Kyle, 2026-12-24: "can we add dif sea biomes lie kelp forests in de
 - Seagrass meadows (`SeaBiomes.in_meadow`): eelgrass grows only in its meadow patches on sand 0.4 to 4 m deep, from 3 to 140 m out (`where` "sea_meadow"), thick (density 0.2, patch cover 0.85); flounder keep to the sand round them.
 - Sea mussel beds (`sea_mussel_bed`, `where` "sea_rocks"): blue mussels on rock or gravel 0.4 to 2 m deep within 40 m of the shore, bared at low water; E gives 4 raw sea mussels (`sea_mussels_raw`) and a mussel shell.
   Raw sea mussels carry the raw shellfish risk and roast or boil into the same roasted and boiled mussels as freshwater ones.
-  For now they use the freshwater mussel bed's model and the mussel icon (question 4122).
-- Not built yet: more shellfish in clusters (oysters and others; question 4121), mussel and oyster farming (question 4125).
+  They have their own model: blue-black mussels packed in clumps over a low rock (Kyle OK'd the pictures, "build it").
+- More shellfish to eat, in clusters (asked for by Kyle, 2026-12-24: "lets add more shell fish you can eat", "clams", "clusters"; Kyle OK'd the pictures, "build it"), each risky raw and roasting or boiling:
+  - Oyster clusters (`oyster_bed`, `where` "sea_oyster": rock or gravel 0.4 to 6 m deep, 4 to 150 m out): native flat oysters grown together on old shells; 3 raw oysters and an oyster shell (a scraper and ash scoop, crushing into 2 shell grit).
+  - Periwinkles (`periwinkles`, on the low-water rocks with the mussels): 6 raw periwinkles.
+  - Whelks (`whelks`, on gravel out in the sea): 2 raw whelks.
+  - Queen scallops (`scallops`, in the seagrass meadows): 3 raw scallops and a scallop shell (a scraper and ash scoop).
+  - Soft-shell clams (`soft_clams`, on sandy shallows): dug with a digging stick (`dig`), 3 raw clams.
+- Models, items and icons from `tools/items/shellfish_beds_art.py` (pictures 10 and 11 shown to Kyle); far sprites from `tools/plants/far_sprites.py`.
+- Not built yet: mussel and oyster farming (question 4125).
 - Checks in `tests/smoke_sea_life.gd` (`_biomes`, and the beds in `_plants`).
 
 ## At low water

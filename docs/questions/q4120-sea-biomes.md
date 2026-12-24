@@ -6,12 +6,8 @@ Claimed by the sea biomes branch (Claude Code, 2026-12-24).
 - **4120. Which biomes come next (open, Kyle).** Built first: kelp forests on rocky reefs, seagrass meadows and mussel beds (chosen for Kyle from his ask for several sea biomes).
   Options: a) maerl and shell gravel beds with scallops; b) deep muddy sea floor with langoustines and whelks; c) salt marsh and estuary mudflats (Block's shore biomes plan, `docs/roadmap/biomes.md`); d) none for now.
   Recommendation: a) next, then c) with Block.
-- **4121. Which shellfish to add in clusters (open, Kyle).** Kyle asked for "more shell fish you can eat", "clams" and "clusters".
-  Options: a) oysters in clumps on reefs and in sheltered shallows, periwinkles on the low-water rocks, whelks on the sand, scallops in the seagrass; b) only oysters; c) oysters and periwinkles.
-  Recommendation: a).
-- **4122. Sea mussels' own look (open, Kyle).** They use the freshwater mussel bed's model now.
-  Options: a) their own model of blue-black mussel clumps on the rock; b) keep the shared model.
-  Recommendation: a), with the cluster shellfish.
+- **4121. Which shellfish to add in clusters (answered by Kyle, 2026-12-24).** Kyle asked for "more shell fish you can eat", "clams" and "clusters", and OK'd the pictures of oyster clusters, periwinkles, whelks, queen scallops and soft-shell clams ("build it"); built.
+- **4122. Sea mussels' own look (answered by Kyle, 2026-12-24).** Their own model of blue-black mussel clumps on a rock, in the same pictures ("build it"); built.
 - **4123. How many kelp stands (open, Kyle).** A coast now holds about seven times the kelp it did, all in the forests.
   Options: a) keep it, watch frame times on his graphics card; b) halve it.
   Recommendation: a).

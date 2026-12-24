@@ -922,6 +922,7 @@ const SEA_WHERE := {
 	"sea_meadow": {"out": [3.0, 140.0], "deep": [0.4, 4.1], "bed": VoxelDefs.SAND, "zone": "meadow"},
 	"sea_reef": {"out": [12.0, 600.0], "deep": [2.0, 24.0], "bed": ROCK_BED},
 	"sea_rocks": {"out": [0.0, 40.0], "deep": [0.4, 2.1], "bed": ROCK_OR_GRAVEL},
+	"sea_oyster": {"out": [4.0, 150.0], "deep": [0.4, 6.1], "bed": ROCK_OR_GRAVEL},
 }
 const ROCK_BED := -2
 const ROCK_OR_GRAVEL := -3

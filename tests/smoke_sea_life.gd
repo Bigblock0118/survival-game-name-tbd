@@ -8,7 +8,8 @@ extends RefCounted
 ## Makes its own world at the shore of the sea nearest the start.
 
 const SEA_FISH := ["cod", "herring", "flounder", "edible_crab", "lobster"]
-const SEA_PLANTS := ["bladderwrack", "dulse", "eelgrass", "kelp", "sea_lettuce", "sea_mussel_bed", "shore_crabs"]
+const SEA_PLANTS := ["bladderwrack", "dulse", "eelgrass", "kelp", "sea_lettuce", "sea_mussel_bed", "shore_crabs",
+	"oyster_bed", "periwinkles", "scallops", "soft_clams", "whelks"]
 
 
 static func run(t) -> void:
@@ -101,7 +102,7 @@ static func _plants(t, w: VoxelWorld) -> void:
 			good = false
 		if where == "sea_meadow" and (bed != VoxelDefs.SAND or not SeaBiomes.in_meadow(x + 0.5, z + 0.5, out_m, seed)):
 			good = false
-		if where == "sea_rocks" and not rock and bed != VoxelDefs.GRAVEL:
+		if (where == "sea_rocks" or where == "sea_oyster") and not rock and bed != VoxelDefs.GRAVEL:
 			good = false
 		if not good and wrong.size() < 4:
 			wrong.append("%s at %s (%.0f m out)" % [sp, p, out_m])
@@ -339,5 +340,16 @@ static func _biomes(t, w: VoxelWorld, shore: Vector2) -> void:
 			if SeaBiomes.zone(p.x, p.z, SeaBiomes.REEF_CELL, 9301, seed) > SeaBiomes.REEF_FROM - 0.1:
 				kelp_reef += 1
 	t.check(kelp > 40 and kelp_reef == kelp, "kelp grows thick in kelp forests on the reefs (%d stands)" % kelp)
+	# More shellfish to eat, in clusters (Kyle, 2026-12-24): each is risky raw
+	# and cooks and boils; the shells are scrapers; the clams are dug.
+	var eat := true
+	for sh in ["oysters", "winkles", "whelks", "scallops", "soft_clams"]:
+		var r := GameData.item(sh + "_raw")
+		eat = eat and r.has("raw_risk") and str(r.get("cooks_into", "")) == sh + "_cooked" and str(r.get("boils_into", "")) == sh + "_boiled" \
+			and GameData.item(sh + "_cooked").has("food") and GameData.item(sh + "_boiled").has("food")
+	t.check(eat, "oysters, periwinkles, whelks, scallops and soft-shell clams are risky raw and roast or boil")
+	t.check(GameData.item("oyster_shell").get("tool", {}).has("strip") and GameData.item("scallop_shell").get("tool", {}).has("ash")
+		and GameData.plant("soft_clams").has("dig") and not GameData.plant("oyster_bed").has("dig"),
+		"oyster and scallop shells scrape and scoop ash; soft-shell clams are dug, oysters picked")
 	t.check(SeaBiomes.name_at(0.0, 0.0, 0.0, 0.0, seed) == "" and GameData.item("sea_mussels_raw").get("cooks_into", "") == "mussels_cooked"
 		and GameData.item("sea_mussels_raw").has("raw_risk"), "sea mussels cook like freshwater ones and are risky raw")
