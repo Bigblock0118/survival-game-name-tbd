@@ -881,7 +881,7 @@ func request_move(pid: int, from: String, to: String, count := -1, selection := 
 	return {"ok": true, "action": "move"}
 
 
-## Keys 1-6 / mouse wheel: choose the hotbar slot you hold.
+## Keys 1-8 / mouse wheel: choose the hotbar slot you hold.
 func request_select(pid: int, index: int) -> Dictionary:
 	var inv := inventory(pid)
 	inv["sel"] = posmod(index, Inventory.hotbar_size(inv))
@@ -1096,6 +1096,12 @@ func debug_set_weather(pid: int, kind: String) -> void:
 		feedback.emit(pid, "Weather held at %s." % str(Climate.cfg("debug_weather")["presets"][o]["name"]))
 
 
+## Debug (F6, asked for by Kyle, 2026-12-24): god mode for one player: nothing
+## hurts them and their meters stay full. Not saved.
+func debug_set_god(pid: int, on: bool) -> void:
+	GodMode.switch(self, pid, on)
+
+
 ## Debug (F6, asked for by Block, 2026-12-23, a playtest joke): switch the
 ## Jimbo debuff on or off for every player with "jimbo" in their name. Host
 ## only; shared with co-op clients through NetSync's shared state; not saved.
@@ -1105,7 +1111,10 @@ func debug_set_jimbo(pid: int, on: bool) -> void:
 
 func to_save() -> Dictionary:
 	settle_all()
-	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,
+	var saved_players: Dictionary = players.duplicate(true)
+	for sp in saved_players.values():
+		(sp["vitals"] as Dictionary).erase(GodMode.KEY)   # god mode is never saved
+	return {"players": saved_players, "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
