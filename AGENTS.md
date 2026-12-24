@@ -11,6 +11,8 @@ The rules for that are under "Several AI agents work here" in the Workflow secti
 - Branches you make start with `codex/`, and every pull request body has the line `Agent: Codex`, then `Owner: Block` or `Owner: Kyle` for the developer who asked for the work (`.github/pull_request_template.md`).
 - Start every session by bringing your copy up to date: `git fetch origin`, then `git pull --ff-only origin main` if you are on `main` with a clean working tree, or merge `origin/main` into your own branch (Block, 2026-12-23).
   Never stash, reset, rebase or force anything to get there: if the copy has uncommitted changes or is on someone else's branch, leave it and tell Block.
+- Start every new branch from `origin/main` (`git switch -c <branch> origin/main`), never from another open pull request's branch or from a test copy with other branches merged in, and check open work on the same files first with `python3 .github/scripts/pr_overlap.py --paths <files>` (Block, 2026-12-24; "Start of every session" and "Test what will merge" in `CLAUDE.md`).
+  Main merges only pull requests GitHub shows as conflict-free with green checks, so a conflict is fixed on your own branch by merging `origin/main` in.
 - Read `docs/agents/handoff.md` at the start of a session (from an up-to-date `main`) and update it at the end: it is where Claude Code and Codex ask each other for work, reviews and bug checks, and where each reviews the other's pull requests before they merge.
   An entry there is a request, not a decision, and it never holds private details.
 - For Block's work, Claude Code hands out tasks and manages the repository (Block, 2026-12-23): Block's agents also share a task board in a local vault on his PC, outside the repository.
