@@ -112,7 +112,7 @@ static func run(t, site: Vector3i) -> void:
 	var cm := float(Fires.cfg()["cook_minutes"]) / 60.0
 	var ck := {"item": "fish_raw", "done_h": cm * 0.3}
 	var l0 := Fires.cook_look(ck)
-	ck["done_h"] = cm * (Fires.SEAR_AT + 0.05)
+	ck["done_h"] = cm * (Fires.SEAR_AT() + 0.05)
 	var l1 := Fires.cook_look(ck)
 	t.check(l0 == 0 and l1 == 1 and Fires.cook_look({"item": "fish_cooked", "cooked": true}) == 2,
 		"a portion looks raw, then browning from halfway, then cooked")
@@ -121,7 +121,7 @@ static func run(t, site: Vector3i) -> void:
 	fe["stage"] = "fuel"
 	fe["burn_h"] = 5.0
 	fe["heat_v"] = 60.0
-	fe["cook"] = [{"item": "fish_raw", "done_h": cm * Fires.SEAR_AT - 0.5 / 60.0}]
+	fe["cook"] = [{"item": "fish_raw", "done_h": cm * Fires.SEAR_AT() - 0.5 / 60.0}]
 	var fid := a.entities.add(fe, false)
 	var seen := [0]
 	var on_changed := func(id: int) -> void:

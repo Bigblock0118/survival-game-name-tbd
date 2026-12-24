@@ -779,7 +779,7 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	var materials: Dictionary = db["materials"]
 	for k in ["tinder_minutes", "catch_minutes", "embers_hours", "max_pieces", "max_moisture", "max_drill_factor",
 			"hours_per_kg", "ref_burn_rate", "peak_c", "felt_mult", "full_radius_m", "radius_m", "ref_heat_value", "heat_min", "heat_max",
-			"cook_minutes", "max_cooking", "char_food_minutes"]:
+			"cook_minutes", "sear_at", "max_cooking", "char_food_minutes"]:
 		if not fr.has(k) or float(fr[k]) <= 0.0:
 			errors.append("fire.json: '%s' is missing or not above 0" % k)
 	if float(fr.get("char_food_q_mult", 0.0)) <= 0.0 or float(fr.get("char_food_q_mult", 2.0)) >= 1.0:
