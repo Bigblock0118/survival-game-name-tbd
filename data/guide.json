@@ -1266,6 +1266,17 @@
 					]
 				},
 				{
+					"id": "sea_dangers",
+					"title": "Sea animals that hurt you",
+					"text": [
+						"The sea in summer is warm enough to swim, but some of what lives in it stings, and some bites. None of them hunts you; they hurt you when you blunder into them. A sting stays with you as pain that eases over some hours, and a second one while the first still hurts is worse.",
+						"[b]Jellyfish[/b] drift in near the shore in summer, sometimes in swarms. The [b]moon jellyfish[/b] is a clear bell with four pale rings; its sting is a faint prickle. The [b]lion's mane[/b] is a red-brown bell trailing a mane of long, fine tentacles, and swimming through them burns your skin. It won't kill you, but swim through a swarm and you will feel it for hours. Look ahead before you swim, and go round them; hides worn over the body keep some of a sting off.",
+						"[b]Weevers[/b] are small fish that bury themselves in the sand of the shallows in summer with only the poisonous spines on their backs sticking up. You never see them. Wade barefoot over sand and sooner or later you tread on one, and the pain in your foot is fierce: you limp for a while. Anything worn on your feet keeps them off.",
+						"[b]Stingrays[/b] lie half buried on sand and mud in the summer shallows, flat and the colour of the bed. Tread on one and it lashes its tail spine into your foot, a worse wound than a weever's. Shuffle your feet as you wade (hold sneak) and a ray feels you coming and glides away. Speared, its wings are good eating.",
+						"[b]Conger eels[/b] are big grey sea eels that live in holes among the rocks on the sea bed and come out to hunt at night. Swim right up to one's hole and it lunges out and bites. Its flesh is rich and fatty."
+					]
+				},
+				{
 					"id": "river_fish",
 					"title": "River and lake fish",
 					"text": [
@@ -1950,6 +1961,7 @@
 		"bone_hook_line": "Tie a {item:bone_fishhook} to cordage. Set it in water with bait; it catches more than a gorge and line.",
 		"antler_tine": "Cut from a red deer antler along with the antler hammer.",
 		"boar_tusk": "Joint a wild boar carcass: two tusks. Split and ground, one makes a scraper.",
+		"jellyfish": "Scoop up a jellyfish you have killed in the sea in summer (see {entry:sea_dangers|sea animals that hurt you}). It melts away within hours.",
 		"fish_skin": "Gut a trout, perch, pike or eel. Boil it into {item:hide_glue} (see {entry:boiling|boiling}); it rots in a day or two.",
 		"hooves": "Joint a deer or wild boar: four hooves. Boil them for four hours into {item:hide_glue}.",
 		"hide_scraps": "Skin a wolf, deer or boar: the trimmings from the edges. Boil them into {item:hide_glue}.",

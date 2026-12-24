@@ -524,6 +524,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		return   # falling off an edge, or swimming out after (question 3293)
 	if TideStrand.step(a, e, dt):
 		return   # left by the tide: back to the water (TideStrand)
+	SeaDangers.touch(a, e)   # jellyfish, stingrays and congers hurt who comes too close
 	var lay_s := spec(e["species"])
 	if lay_s.has("lays") and Husbandry.can_lay(e):
 		lay(a, e, lay_s["lays"])

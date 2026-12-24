@@ -318,6 +318,18 @@
 		}
 	},
 
+	"sea_stings": {
+		"_about": "Sea animals that hurt you (asked for by Kyle, 2026-12-24; SeaDangers, first-draft tuning). Each kind: name (shown while it hurts), says (the line on a sting; {who} is the animal), eased, hours of pain (a guard shortens it by half its share), speed while it hurts (below 1 limps and stops sprinting) and feet (the share worn shoes keep off; 0: clothes guard it as they do bee stings, Stings.guard). A sting while one still hurts costs again_mult more. The weever (never seen, buried in the sand of the shallows) stings a barefoot wader by chance per_m per metre walked over sand no deeper than max_depth_m, in its months (Calendar months, 0 = early spring). Lion's mane stings hurt but don't kill from full health (question 4708).",
+		"again_mult": 1.5,
+		"kinds": {
+			"bite": {"name": "Eel bite", "says": "A {who} lunges out of the rocks and bites you", "eased": "The eel bite has eased.", "hours": 2.0, "speed": 1.0, "feet": 0.0},
+			"jelly": {"name": "Jellyfish stings", "says": "A {who} drifts against you and its tentacles sting your skin", "eased": "The jellyfish stings have eased.", "hours": 3.0, "speed": 1.0, "feet": 0.0},
+			"stingray": {"name": "Stingray wound", "says": "You tread on a {who} and its tail spine lashes into your foot", "eased": "The stingray wound in your foot has eased.", "hours": 12.0, "speed": 0.6, "feet": 0.5},
+			"weever": {"name": "Weever sting", "says": "Something in the sand stabs your bare foot: a weever's spines. The pain is fierce", "eased": "The weever sting in your foot has eased.", "hours": 6.0, "speed": 0.7, "feet": 1.0}
+		},
+		"weever": {"months": [3, 5], "max_depth_m": 0.9, "per_m": 0.004, "damage": 6.0}
+	},
+
 	"falls": {
 		"_about": "Falls and sprains (Block put them first, questions 330 and 2400; FallDamage, first-draft tuning). A fall is measured from the highest point in the air to where you land, on the ground or in water, but never as more than the most you were above the ground under you (looked for down to gap_look_m), so running or jumping down a slope counts only the hop over it; drops under report_min_m aren't reported (a jump, a step down). Each kilogram carried over load_free_kg makes the fall count load_per_kg higher, and each metre of water you land in takes water_m_per_m off it, at most water_max_m. Snow takes snow_m_per_cm off per cm to snow_max_m; bedding and bough or thatch roof pieces take soft_piece_m off; cushions do not stack. harm_m is [height it counts as, health lost] read between rows (and on along the last slope past them): nothing up to 4 m, death from full health at about 13 m. From sprain_from_m the ankle sprains for sprain_h game hours by the same height (at most sprain_max_h; Block, question 3290: worse for higher falls). Harm from 4 m and sprains from 6 m: Block, question 4050 (the first draft hurt from 3 m and sprained from 4 m). The limp slows you to limp_mild_speed with limp_mild_h hours or fewer left, down to limp_bad_speed with limp_bad_h or more, and stops sprinting; only time heals it (Block, question 3291). On landing the view dips dip_per_m for each metre over half the report height, at most dip_max_m. max_drop_m caps a reported drop.",
 		"report_min_m": 2.0,

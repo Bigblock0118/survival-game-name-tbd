@@ -74,6 +74,15 @@ func _process_step(delta: float) -> void:
 				head.rotation.x = sin(_t * 0.6 + jitter) * 0.08
 			if tail != null:
 				tail.rotation.x = sin(_t * 0.4 + jitter) * 0.05
+		"jelly":
+			# Jellyfish (sea animals that hurt you): the bell pulses and the
+			# tentacles sway slowly under it.
+			if head != null:
+				var pulse := 1.0 + sin(_t * 1.6 + jitter) * 0.08
+				head.scale = Vector3(pulse, 1.0 / pulse, pulse)
+			if tail != null:
+				tail.rotation.x = sin(_t * 0.7 + jitter) * 0.12
+				tail.rotation.z = cos(_t * 0.5 + jitter) * 0.1
 		"fish":
 			# The tail always beats; faster and wider when swimming.
 			if tail != null:
