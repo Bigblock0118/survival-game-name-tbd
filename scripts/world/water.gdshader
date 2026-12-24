@@ -30,7 +30,8 @@ global uniform float rain_rate;
 // proportion to its current and stays open from ice_open_mps. From
 // ice_walk_cm it is solid ice; snow lies on it like on the ground.
 uniform float tide_m = 0.0;       // the sea's surface off its blocks' top (Sea.tide_m, 0 or less)
-uniform float river_keeps_m = 0.3;   // water a river's tidal reach keeps at low tide; thinner sea water fades out
+uniform float river_keeps_m = 0.3;   // water a river's tidal reach keeps at low tide
+uniform float thin_fade_m = 0.14;    // sea water thinner than this over the flats fades out (only the last film: at 0.3 the half-metre shallows went clear on a small ebb)
 uniform float sea_ice_cm = 0.0;   // ice on still sea water (Ice.sea_cm)
 uniform float ice_walk_cm = 6.0;
 uniform float ice_open_mps = 0.5;
@@ -240,7 +241,7 @@ void fragment() {
 		// towards where the bed comes dry (a river's last reach keeps enough to
 		// stay whole), instead of a pale sheet with square
 		// holes in it (Kyle, 2026-12-23: "broken sea"). 1 away from the tide.
-		float thin = smoothstep(0.04, river_keeps_m, tide_left);
+		float thin = smoothstep(0.04, thin_fade_m, tide_left);
 		ALPHA *= thin;
 		SPECULAR *= thin;
 	} else {
