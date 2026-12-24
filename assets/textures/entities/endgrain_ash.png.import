@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bff3xjuvgbu7r"
+path="res://.godot/imported/endgrain_ash.png-48d98d5ddd1d53b70b85e72fdbe540c5.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/endgrain_ash.png"
+dest_files=["res://.godot/imported/endgrain_ash.png-48d98d5ddd1d53b70b85e72fdbe540c5.image"]
+
+[params]
+
