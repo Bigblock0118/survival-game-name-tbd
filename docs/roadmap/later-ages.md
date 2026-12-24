@@ -18,6 +18,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        A metal hammer, its head cast in a new mould and hafted, is better than the hammerstone at every hammering step (fewer blows, better hardened edges) and is needed for forging and fine work (Block, question 3464).
        The first forging is hot hammering on a stone anvil: metal heated glowing in a fire and hammered with the metal hammer draws ingots into bars, sheet and wire by hand without going brittle (Block, question 3465).
        A sandstone whetstone held in the off hand whets a bronze tool's edge back with a small quality loss; copper keeps its anneal-and-hammer re-edge (Block, question 3466).
+       Open: question 4060 (whether a bronze tool right-clicked onto a plain fire is annealed like copper, as now, or refused).
        Built: the whetstone (`Whetting`), the cast hammer (`MetalHammer`; head mould, cast head, hafted hammer) and hot forging of copper ingots into bars, sheet and wire (`forge_copper_*` recipes), so bars and sheet no longer need a trip hammer (`docs/design/copper-working.md`).
        Bronze stock to forge comes with step 3 (Block, question 3467): an ingot mould the crucible pours copper or bronze into, bronze ingots, bars, sheet and wire, and bronze remelting with its tin kept.
        Block OK'd the art (2026-12-23: "the art looks good"; `previews/bronze/hammer_whetstone_v1.png` in the project files).
@@ -41,7 +42,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        They are set down beside a fire or furnace, and holding E pumps them: the blast keeps up the whole time E is held and for a moment after (Block, question 3971).
        Their blast runs about 100 °C hotter than the hand bellows' and a shaft furnace smelts faster under it; the hand leather bellows still work, only weaker (Block, question 3972).
        **First draft on main (pull request 703).** Built: all of it (`docs/design/copper-working.md`); Block OK'd the art (2026-12-24: "good"; `previews/bronze/pot_bellows_v1.png` in the project files).
-       Open: question 3973 (whether the mill bellows blow as hot).
+       The mill bellows keep their heat, since no one has to pump them (Block, question 3973 (a)).
        Next: the bronze steps in this plan are done; what comes next is for Block or Kyle to choose.
     Carts and wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.
 - **Iron (Stage 5):** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster.

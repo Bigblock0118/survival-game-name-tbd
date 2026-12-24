@@ -95,7 +95,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     Each pump keeps the fire's `blast_until` and `hot_until` `keep_h` (0.02 game hours) ahead, longer than a stroke, so a steady pump never lets the blast lapse and it dies a moment after E is let go.
     `request_hold_e` goes to the registry's new `hold_e` hook (`Systems.holds_e`, `Systems.hold_e`), forwarded for co-op clients (`NetSession.PROTOCOL` 7).
   - **The heat** (question 3972 (a)): while `hot_until` holds, `Smelting.target_c` adds `hot_c` (100 °C) on top of the bellows' `blast_c`, so crucibles, the shaft and the fire's own heat (`FireHeat`) all follow it, and a shaft furnace's charge smelts in `smelt_mult` (0.75) of its time (`PotBellows.smelt_mult`).
-    The hand leather bellows and the mill bellows are unchanged (question 3973 asks about the mill bellows).
+    The hand leather bellows and the mill bellows are unchanged (the mill bellows keep their heat: Block, question 3973 (a)).
   - **Taking back:** hold E picks them up whole only while nothing burns in front of them (`take_up_if`, a new registry hook read by `TakeUp.holds`); while a fire burns, hold E pumps.
     The curing pass keeps their `lit` flag current (`PotBellows.step`) for the target box and hold E.
   - Settings: `data/metal.json` `pot_bellows` (`keep_h`, `hot_c`, `smelt_mult`, `stroke_s`, `radius_m`).

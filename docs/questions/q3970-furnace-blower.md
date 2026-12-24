@@ -21,5 +21,5 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 3973. **Should the mill bellows blow as hot as the pot bellows?**
       The mill bellows (Block, question 1473) are two leather bag bellows worked by cams, and blow like the hand bellows; the pot bellows now blow 100 °C hotter (question 3972).
-      Options: (a) **leave them as they are: their gain is that no one has to pump** (recommended, nothing changes); (b) give them the pot bellows' heat too, so a mill-driven furnace is as hot as a pumped one; (c) rebuild them later with bigger bellows when iron comes.
-      Open.
+      Options were: (a) **leave them as they are: their gain is that no one has to pump** (recommended, nothing changes); (b) give them the pot bellows' heat too, so a mill-driven furnace is as hot as a pumped one; (c) rebuild them later with bigger bellows when iron comes.
+      **Answered by Block (2026-12-24, on a card): (a), leave them as they are.**
