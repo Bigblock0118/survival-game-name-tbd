@@ -55,3 +55,4 @@ Asked for by Kyle, 2026-12-23, after trying the tide: "when the tide goes out th
 - Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`.
 
 Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59.
+- Land animals keep off the sea (Kyle, 2026-12-24: "normal animals are spawning on the beaches", "runing under water"). They never spawn on a sand beach (`Animals.on_beach`), and they treat the sea's blocks as water at any tide (`Animals._wet_for_land`), so the flats the tide leaves are not theirs to walk on.
