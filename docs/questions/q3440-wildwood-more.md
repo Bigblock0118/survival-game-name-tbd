@@ -40,3 +40,16 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Numbers only (recommended, as built).
       (b) Give some a special use, such as ash for bows and spear shafts by rule.
+
+**Answered by Block (2026-12-24, on a card): (b), ash for bows and spear shafts by rule, as well as the numbers.** Not built yet.
+
+**Answered by Block (2026-12-24, on a card): (b), calves now: young aurochs that follow the herd.** Not built yet.
+
+**Answered by Block (2026-12-24, on a card): (a), add the horns as an item with a use, in a follow-up.** Not built yet.
+
+**Answered by Block (2026-12-24, on a card): (a), as built: it fights back.** As built.
+
+**Answered by Block (2026-12-24, on a card): (b), build those uses now: drying on the rack, the berry press and stewing in one branch.** Not built yet; Block asked for a separate thread.
+
+
+**Answered by Block (2026-12-24, on a card): (a), as built.** As built.
