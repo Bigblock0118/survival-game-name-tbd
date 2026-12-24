@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://durd77a6cn4vd"
+path="res://.godot/imported/bark_hornbeam.png-b397a06dbd6e384adf867e056c3c010c.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/bark_hornbeam.png"
+dest_files=["res://.godot/imported/bark_hornbeam.png-b397a06dbd6e384adf867e056c3c010c.image"]
+
+[params]
+

@@ -20,7 +20,8 @@ static func cfg() -> Dictionary:
 	return GameData.animals_cfg("stocks")
 
 
-## The group a species counts in ("" for none: wolves and bears).
+## The group a species counts in ("" for none). Wolves and bears share
+## "predators" (Block, question 2233).
 static func group_of(species: String) -> String:
 	var groups: Dictionary = cfg().get("groups", {})
 	for g in groups:
