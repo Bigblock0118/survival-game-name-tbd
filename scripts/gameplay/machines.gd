@@ -299,7 +299,10 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 static func drawn(st: Dictionary, item_id: String) -> Dictionary:
 	var mp := ColdWork.metal_part(st)
 	var mat := str(mp.get("material", "copper"))
-	return Quality.make_stack(item_id, 1, [{"material": "copper" if mat == "" else mat, "condition": "work_hardened", "q": clampf(float(st.get("q", 1.0)), 1.0, 100.0)}])
+	var out := Quality.make_stack(item_id, 1, [{"material": "copper" if mat == "" else mat, "condition": "work_hardened", "q": clampf(float(st.get("q", 1.0)), 1.0, 100.0)}])
+	if st.has("tin"):
+		out["tin"] = st["tin"]   # drawn bronze keeps its tin share (question 3467)
+	return out
 
 
 ## A copper tool re-edged under the trip hammer as by hand (recipe `rid`):

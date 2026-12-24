@@ -5,7 +5,8 @@ extends RefCounted
 ## picking it up, getting in on dry land or overloaded), floating, getting
 ## in, paddling with a paddle and with bare hands, turning, the bow grounding
 ## at the bank, the canoe following its rider and its heading, getting out
-## onto the bank, the seated pose, the model and co-op forwarding. Builds its
+## onto the bank, a rider leaving the game freeing the seat, the seated pose,
+## the model and co-op forwarding. Builds its
 ## own pond in the flat site and puts the ground back after. Own file; run
 ## from smoke_test.gd with `t` = the smoke test.
 
@@ -183,6 +184,35 @@ static func _float_and_paddle(t, a: GameAuthority, ents: EntityManager, id: int,
 	a.update_player_position(1, (e["pos"] as Vector3) + Vector3(40, 0, 0))
 	t.check(Canoes.riding(a, 1).is_empty() and not e.has("rider"), "a respawn far off leaves the canoe behind")
 	t.check(Canoes.describe(a, e).contains("afloat"), "its target line says it is afloat")
+	_rider_leaves(t, a, e, id)
+
+
+## Co-op: a rider who leaves the game frees the seat (Codex review of pull
+## request 658): the target line shows it empty and another player can get in.
+static func _rider_leaves(t, a: GameAuthority, e: Dictionary, id: int) -> void:
+	var at: Vector3 = e["pos"]
+	a.add_player(2, at)
+	a.players[2]["name"] = "CanoeTester"
+	Storage.open(a, 2, id, e)
+	t.check(a.request_board(2, true).get("ok", false) and int(e.get("rider", -1)) == 2, "a second player gets in")
+	t.check(Canoes.describe(a, e).contains("someone sits in it"), "its target line says someone sits in it")
+	NetSync.leave_player(a, 2)
+	t.check(not e.has("rider") and not (a.away.get(2, {}) as Dictionary).has("boat") and Canoes.afloat(a.world, e),
+		"when its rider leaves the game the canoe is left empty, afloat where it was")
+	t.check(not Canoes.describe(a, e).contains("someone sits"), "its target line no longer says someone sits in it (%s)" % Canoes.describe(a, e))
+	a.update_player_position(1, at)
+	Storage.open(a, 1, id, e)
+	t.check(a.request_board(1, true).get("ok", false) and Canoes.riding(a, 1) == e, "another player can get in after the rider has left")
+	var back := NetSync.join_player(a, "CanoeTester", at)
+	t.check(back == 2 and Canoes.riding(a, 2).is_empty() and int(e.get("rider", -1)) == 1, "the leaver comes back out of the canoe, and its new rider keeps it")
+	a.request_board(1, false)
+	# A seat still held by someone who isn't in the game (an older save) frees when another gets in.
+	e["rider"] = 99
+	Storage.open(a, 2, id, e)
+	t.check(a.request_board(2, true).get("ok", false) and int(e.get("rider", -1)) == 2, "a seat held by a player not in the game is free to take")
+	a.request_board(2, false)
+	a.players.erase(2)
+	a.away.erase(2)
 
 
 ## Paddle canoe `e` for `secs` at 60 steps a second from `from`.

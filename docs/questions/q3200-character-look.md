@@ -18,7 +18,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (b) Picked when a world starts or when you first join someone's world, then locked for that world.
       (c) Only in the inventory's You column, separately in each world; nothing on the start screen.
 3202. **What comes after the first version?**
-      Answered (b) by Block, 2026-12-23: more face shapes. Built on branch `claude/project-thread-hl2tg9` (pull request 568): four brows (straight, heavy, arched, thin), four noses (straight, small, broad, hooked) and four jaws (average, square, long chin, pointed chin), `PlayerFace`.
+      Answered (b) by Block, 2026-12-23: more face shapes. Built on main (pull request 568): four brows (straight, heavy, arched, thin), four noses (straight, small, broad, hooked) and four jaws (average, square, long chin, pointed chin), `PlayerFace`.
       The other ideas stay for later, none chosen: scars from wounds, hair that greys with game years, face paint made in the game (`docs/design/paint.md`).
       Options:
       (a) Leave the look as it is until a playtest shows what is missing.

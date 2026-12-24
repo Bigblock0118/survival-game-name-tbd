@@ -1,7 +1,7 @@
 # Questions 2040 to 2049: the flint sickle
 
 Raised while building the flint sickle, which Block chose on 2026-12-22 from the ranking of survival systems missing against Vintage Story ("cuts grass and grain faster and loses less seed than by hand").
-Built on branch `claude/project-thread-af2csy` on the recommended option of each question while the cards wait.
+The first draft on main (PR 450) used the recommended choices while the cards were open.
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 

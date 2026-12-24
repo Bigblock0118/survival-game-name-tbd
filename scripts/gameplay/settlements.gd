@@ -355,9 +355,10 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 
 
 ## Player pid trades with person `id`'s band (host): `give` is [[inventory
-## address, count], ...] of theirs, `take` [[store index, count], ...] of the
-## band's. Refused unless the band finds it fair (with goodwill), everything
-## named is there, and what comes back fits in the player's inventory.
+## address, count, snapshot key], ...], `take` [[store index, count, snapshot
+## key], ...]. Both sides must match the rows shown to the player.
+## Refused unless the band finds it fair, everything still matches, and
+## what comes back fits in the player's inventory.
 static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array) -> Dictionary:
 	if not a.players.has(pid):
 		return {"ok": false}
@@ -375,13 +376,15 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 	var give_st: Array = []
 	var seen := {}
 	for g in give:
-		if not g is Array or (g as Array).size() != 2:
-			return a._fail(pid, "")
+		if not g is Array or (g as Array).size() != 3 or typeof(g[0]) != TYPE_STRING or typeof(g[1]) != TYPE_INT or typeof(g[2]) != TYPE_STRING:
+			return a._fail(pid, "The trade goods changed. Choose your offer again.")
 		var addr := str(g[0])
 		var n := int(g[1])
 		var st = Inventory.get_slot(inv, addr)
 		if seen.has(addr) or st == null or n <= 0 or n > int(st["count"]) or not Inventory.area_of(addr) in TRADE_AREAS:
 			return a._fail(pid, "That is no longer in your hands.")
+		if Storage.selection_key(st) != g[2]:
+			return a._fail(pid, "The trade goods changed. Choose your offer again.")
 		seen[addr] = true
 		if unit_worth(st) <= 0.0:
 			return a._fail(pid, "They have no use for %s." % ItemDefs.stack_name(st).to_lower())
@@ -390,12 +393,14 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 	var take_st: Array = []
 	var taken := {}
 	for t in take:
-		if not t is Array or (t as Array).size() != 2:
-			return a._fail(pid, "")
+		if not t is Array or (t as Array).size() != 3 or typeof(t[0]) != TYPE_INT or typeof(t[1]) != TYPE_INT or typeof(t[2]) != TYPE_STRING:
+			return a._fail(pid, "The trade goods changed. Choose your offer again.")
 		var i := int(t[0])
 		var n := int(t[1])
 		if taken.has(i) or i < 0 or i >= stores.size() or n <= 0 or n > int(stores[i]["count"]):
 			return a._fail(pid, "They no longer have that.")
+		if Storage.selection_key(stores[i]) != t[2]:
+			return a._fail(pid, "The trade goods changed. Choose your offer again.")
 		taken[i] = true
 		take_st.append(Inventory.piece_of(stores[i], n))
 	var b := balance(rec, pid, give_st, take_st, a.clock.hours)
@@ -412,19 +417,22 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 		Inventory.remove(inv, str(g[0]), int(g[1]))
 	if not rec.has("brought"):
 		rec["brought"] = {}
-	for st in give_st:
-		_store_add(stores, st)
-		rec["brought"][str(st["item"])] = int(rec["brought"].get(str(st["item"]), 0)) + int(st["count"])
+	# Take the agreed goods before merging the player's gifts into the store;
+	# otherwise a same-kind gift can change the quality of the agreed goods.
 	# Take from the highest index down, so the lower indices stay put.
 	var order: Array = take.duplicate()
 	order.sort_custom(func(x, y): return int(x[0]) > int(y[0]))
 	for t in order:
 		var i := int(t[0])
-		var piece := Inventory.piece_of(stores[i], int(t[1]))
 		Inventory.drop_front(stores[i], int(t[1]))
 		if int(stores[i]["count"]) <= 0:
 			stores.remove_at(i)
-		Inventory.add(inv, piece)
+	# Insert the same pieces in the same order as the successful trial.
+	for st in take_st:
+		Inventory.add(inv, st.duplicate(true))
+	for st in give_st:
+		_store_add(stores, st)
+		rec["brought"][str(st["item"])] = int(rec["brought"].get(str(st["item"]), 0)) + int(st["count"])
 	_goodwill_change(a, rec, pid, float(b["offer"]) - float(b["ask"]))
 	a.inventory_changed.emit(pid)
 	var said := "A gift: they are pleased." if take_st.is_empty() else ("Traded. " + str(b["words"]) if float(b["ratio"]) >= 1.25 else "Traded.")

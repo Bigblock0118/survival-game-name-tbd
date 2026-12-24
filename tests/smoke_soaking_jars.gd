@@ -33,7 +33,7 @@ static func _items(t) -> void:
 	t.check(deer.get("item", "") == "leather" and int(deer.get("count", 0)) == 3 and wolf.get("item", "") == "wolf_fur"
 		and SoakingJars.tans_into("red_deer_hide_scraped").is_empty(),
 		"a dehaired hide tans into leather in its recipe's count, a scraped pelt into fur, a haired deer hide not at all")
-	t.check(Gathering.peels({"species": "oak"}) and not Gathering.peels({"species": "pine"}), "oak bark peels, pine bark doesn't")
+	t.check(Gathering.strips({"species": "oak"}) and not Gathering.strips({"species": "pine"}), "oak bark peels, pine bark doesn't")
 
 
 static func _jar(a: GameAuthority, at: Vector3, litres: float) -> int:

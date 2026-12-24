@@ -158,6 +158,9 @@ static func _fat(t, a: GameAuthority, base: Vector3) -> void:
 	t.check(r.get("action", "") == "melt_fat" and Liquids.kind(fl) == FoodLiquids.FAT and a.count_item(1, "tallow") == 1,
 		"the tallow melts into the flask as rendered fat (%s)" % r.get("reason", ""))
 	t.check(not Liquids.drinkable(fl), "rendered fat can't be drunk")
+	var wait := float(FoodLiquids.fat_cfg()["set_h"])
+	FoodLiquids.cool(a, fl, base, wait, 1)
+	t.check(Liquids.kind(fl) == FoodLiquids.FAT, "a lit fire keeps the fat liquid")
 	t.entities.remove(fid)
 	var lid: int = t.entities.add({"type": Lights.PLACED, "pos": base + Vector3(0.6, 0, 0), "stack": Quality.make_stack("fat_lamp")})
 	t._select("bladder_flask")
@@ -169,6 +172,13 @@ static func _fat(t, a: GameAuthority, base: Vector3) -> void:
 	t.check(r.get("action", "") == "fill_lamp" and Lights.hours_left(a, ps) > 0.0 and Liquids.amount(held) <= 0.0001,
 		"pouring the fat into the lamp gives it %s of light and empties the flask (%s)" % [Fires.game_time(Lights.hours_left(a, ps)), r.get("reason", "")])
 	t.entities.remove(lid)
+	var per := float(FoodLiquids.fat_cfg()["melt_l"])
+	Liquids.add(held, FoodLiquids.FAT, per * 1.5)
+	var before := a.count_item(1, "tallow")
+	FoodLiquids.cool(a, held, base, wait * 0.5, 1)
+	t.check(a.count_item(1, "tallow") == before, "fat takes time to set")
+	FoodLiquids.cool(a, held, base, wait * 0.5, 1)
+	t.check(a.count_item(1, "tallow") == before + 1 and is_equal_approx(Liquids.amount(held), per * 0.5), "only whole pieces set")
 	t._clear_inv()
 
 
@@ -334,11 +344,30 @@ static func _paint(t, a: GameAuthority, w: VoxelWorld, site: Vector3i, base: Vec
 	t.entities.remove(iid)
 
 	# Paint marks maps.
+	var bark := Maps.tier_cfg("map_bark")
+	var life := float(bark["fade_days"]) * 24.0
+	var start := a.clock.hours - life * 1.5
+	var page := {"grid": PackedByteArray([Maps.OPEN, Maps.OPEN]), "t": PackedFloat32Array([
+		Maps.mark_time(start, bark, false), Maps.mark_time(start, bark, true)])}
+	var visible: Array = Maps._shown(a, page, life)
+	t.check(visible[0][0] == Maps.UNKNOWN and visible[0][1] == Maps.OPEN, "paint outlasts scratches on the same bark page")
+	page["t"][1] -= life
+	t.check(Maps._shown(a, page, life)[1] == 0, "paint fades too")
 	t._clear_inv()
 	a.give(1, "map_bark", 1)
 	a.give(1, "red_paint", 1)
 	t.check(Maps.marking_tool(a, 1, "map_bark") == "red_paint", "paint is enough to mark a birch bark map")
-	t.check(Paint.use_daub(a, 1, "red_paint") and a.count_item(1, "red_paint") == 0, "marking uses a daub of paint")
+	t._select("map_bark")
+	var addr := Inventory.selected_addr(a.inventory(1))
+	var me: Vector3 = a.players[1]["pos"]
+	var stroke: Dictionary = t._mark_map()
+	t.check(stroke.get("action", "") == "map_update" and a.count_item(1, "red_paint") == 0, "marking uses a daub of paint")
+	a.give(1, "red_paint", 1)
+	var sign := a.request_map_sign(1, addr, -1, me.x, me.z, "camp", "Paint")
+	var marked := Maps.current_page(Inventory.get_slot(a.inventory(1), addr))
+	var expiry_base := a.clock.hours + life
+	t.check(sign.get("ok", false) and is_equal_approx(float(marked["signs"][0]["t"]), expiry_base)
+		and is_equal_approx(float(Array(marked["t"]).max()), expiry_base), "painting land and a sign adds one full fade interval")
 	t._clear_inv()
 
 

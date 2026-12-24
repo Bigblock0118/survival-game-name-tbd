@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://depawrv1mdhqt"
+path="res://.godot/imported/card_linden.png-2e890de053bf880cdd9050c99b049155.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/card_linden.png"
+dest_files=["res://.godot/imported/card_linden.png-2e890de053bf880cdd9050c99b049155.image"]
+
+[params]
+

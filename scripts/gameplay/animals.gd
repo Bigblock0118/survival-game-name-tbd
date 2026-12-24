@@ -213,6 +213,9 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	var p = land_spot(a, x, z, g)
 	if p == null:
 		return null
+	# A species kept to one biome (the aurochs in the wildwood: Block, question 2507).
+	if s.has("biome") and Wind.biome_at(a.world, x, z) != str(s["biome"]):
+		return null
 	var trees := a.entities.near(p, 6.0, "tree").size()
 	if hab == "shore":
 		return p if water_m(a, x, z) <= float(cfg("spawn").get("shore_m", 4.0)) else null
@@ -343,6 +346,8 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 				var lm := float(BeaverDams.cfg().get("lodge_m", 10.0)) * r2
 				cx = (lodge as Vector3).x + cos(ang) * lm
 				cz = (lodge as Vector3).z + sin(ang) * lm
+		if not a.world.region_ready(Vector2i(floori(cx / VoxelDefs.CHUNK), floori(cz / VoxelDefs.CHUNK))):
+			continue   # land still being made: looking at it would make its region in this frame (seconds)
 		var p = habitat_spot(a, sp, cx, cz)
 		if p != null and WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 4) >= float(spec(sp).get("spawn_chance", 1.0)):
 			break   # a rare kind (the lobster) shows up only now and then

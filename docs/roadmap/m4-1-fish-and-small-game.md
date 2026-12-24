@@ -18,12 +18,12 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
 - **Built, batch 1 (first draft, `Animals`, `Hunting`, `Butchery`, data in `data/animals.json`):** hares (open ground, active dusk to morning, run at 10 m), grouse (forest, sit tight until 4 m), brown trout (river, streams and ponds) and wolves (some nights from day 2; they close in and bite, keep out of firelight, and give up after two hits or half their health).
   Animals are kept near each player and leave the world when every player is far away.
   Left click strikes with a club, throwing stick or wooden spear; right click throws the throwing stick or spear, which lands on the ground (sure close in, chancier at range and at a running animal).
-  **Spear thrust (asked for by Block, 2026-12-19: "Spears need a melee attack"; first draft built on branch `claude/project-thread-f5jpv0`):** left click with a spear, leister or harpoon jabs along the look line, about a metre further than a club reaches, and a thrust just beside a moving animal still lands; a thrust at the air is still a swing.
+  **Spear thrust (asked for by Block, 2026-12-19: "Spears need a melee attack"; first draft built on main):** left click with a spear, leister or harpoon jabs along the look line, about a metre further than a club reaches, and a thrust just beside a moving animal still lands; a thrust at the air is still a swing.
   Its numbers and what could follow are questions 910 to 912.
   **Decided (Block, 2026-12-20, Q910):** a thrust reaches 4.5 m from the eye for spears and 4.3 m for the leister and harpoon, and catches an animal within 0.3 m of its line (as built).
-  **Decided (Block, 2026-12-20, Q911):** a thrust made while sprinting hits harder (about 1.3 times) but takes longer to recover from; built on branch `claude/project-thread-34lrra` (1.3 times the damage, 1.6 times the recovery; numbers open as question 1011).
-  **Decided (Block, 2026-12-20, Q912):** every strike (club, throwing stick, bare hands) gets the same small aim slack as the thrust and swings at the air when nothing is in reach; built on branch `claude/project-thread-34lrra` (whether the slack should spare kept animals is question 1010).
-  **Decided (Block, 2026-12-21, Q1010):** kept animals (penned goats, dogs, kept fowl) get no aim slack: a near miss never hits them, only the look line on the animal does; built on branch `claude/project-thread-3k891c` (`Thrust.find`).
+  **Decided (Block, 2026-12-20, Q911):** a thrust made while sprinting hits harder (about 1.3 times) but takes longer to recover from; built on main (1.3 times the damage, 1.6 times the recovery; numbers open as question 1011).
+  **Decided (Block, 2026-12-20, Q912):** every strike (club, throwing stick, bare hands) gets the same small aim slack as the thrust and swings at the air when nothing is in reach; built on main (whether the slack should spare kept animals is question 1010).
+  **Decided (Block, 2026-12-21, Q1010):** kept animals (penned goats, dogs, kept fowl) get no aim slack: a near miss never hits them, only the look line on the animal does; built on main (`Thrust.find`).
   Tool quality scales damage.
   A kill leaves a carcass, skinned, gutted and jointed with a butcher tool (sharp flake, stone knife, scraper, hand axe) into pelts, feathers, raw meat or fish, bone, sinew and fat; it spoils like raw meat.
   The spear can be fire-hardened like the digging sticks.
@@ -77,7 +77,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
       E on it (or on any bedding) lies you down on it and sleeps (asked for by Kyle, 2026-12-20); Z still sleeps anywhere.
       Better beds rest you faster (decided by Kyle, 2026-12-20): the reed mat is the first real bed other than the floor, so rest comes back 1.25 times as fast on it, 1.5 times on the down bedroll, and at the usual rate on the bare ground or leaf litter (`bed_rest`; numbers are question 1072).
       Open: questions 1070 and 1072 (reeds for the bigger mat, how much faster).
-      Every bed is two blocks long (decided by Block, 2026-12-20, answering question 1071): leaf litter, the cloth blanket and the down bedroll are laid like the mat; built on branch `claude/project-thread-9nv8je` (`docs/design/shapes.md`). Open: questions 1250 (litter per bed) and 1251 (growing old one-block beds).
+      Every bed is two blocks long (decided by Block, 2026-12-20, answering question 1071): leaf litter, the cloth blanket and the down bedroll are laid like the mat; built on main (`docs/design/shapes.md`). Open: questions 1250 (litter per bed) and 1251 (growing old one-block beds).
       **Withy pack basket** (20 withies, 3 cordage, woven): a worn back container with 8 slots.
     - **Wet fur and leather (Block's "Wet fur" rule):** each fur or leather garment keeps its own wetness.
       Worn, it soaks with you and dries at half your rate; carried, it dries slowly; hung on a drying rack it dries fast, three times as fast with a fire beside the rack (`Clothing.step_wet`, `Clothing.rack_dry`, numbers in `data/survival.json` "wetness").
@@ -167,7 +167,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
       **Fur treatment** (question 9, Block): right-click tallow or beeswax into the open air to rub one into the first untreated fur garment you wear or carry; soaked, it keeps 80% of its warmth (`Clothing.treat`).
       Fat lamps still to come (with M5 lighting).
   - **Bone and antler working (placed by Block, 2026-12-16):** a knapped burin cuts grooves to split out blanks (the groove-and-splinter technique), carved into awls, needles, hooks and harpoon points.
-    Built (first draft, 2026-12-21): the burin, antler blanks, fishhooks, the hook and line and blank barbed points; awls and needles also come from antler blanks, clearly better than the bone-splinter ones (question 1311, answered by Block 2026-12-21: option c; built on branch `claude/project-thread-smto5p`, PR open). The bone-splinter route stays.
+    Built (first draft, 2026-12-21): the burin, antler blanks, fishhooks, the hook and line and blank barbed points; awls and needles also come from antler blanks, clearly better than the bone-splinter ones (question 1311, answered by Block 2026-12-21: option c; built on main, PR 364). The bone-splinter route stays.
     Antler awl and eyed antler needle: separate names and about 25% faster stitching (questions 1450 and 1451, answered by Block 2026-12-21).
     A carving system for the bone that butchery gives (see "Hunting, trapping, fishing and butchering" under "Tool stages").
   - **Weaving and twining (placed by Block, 2026-12-16):** its own pattern system (over and under on a grid), for mats, baskets and fish traps from withies.
@@ -189,7 +189,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     The numbers, the fire's effect and the tripod form are first drafts (Block decided that raised caches protect food, not their exact form; the hide bag hung from a branch suggested under storage is still open).
     Raiders seen near camp now also walk to the storage as animals (`WalkIns`, the animal AI pass's F; Block, question 220).
     **Decided (Block, 2026-12-21, Q971):** raiders and scavengers take food left lying on the ground first.
-    Built on branch `claude/project-thread-3k891c`: an item of food on the ground is raided each game hour like an open basket (`Raiders.step_ground`, `ground_mult` 1), a raid on a store takes unguarded food lying within 12 m of it instead, and a walking-in fox or wolf heads for ground food before storage.
+    Built on main: an item of food on the ground is raided each game hour like an open basket (`Raiders.step_ground`, `ground_mult` 1), a raid on a store takes unguarded food lying within 12 m of it instead, and a walking-in fox or wolf heads for ground food before storage.
 - Husbandry (capturing and penning small animals) moved to M5, after M4.1's animal AI, beside its pens (placed by Block, 2026-12-16).
 - **Tanning with oak (decided by Block):** oak galls and oak bark tannin, beside brain tanning (see "More wild plants" under M4).
   Oak bark tanning in the lidded soaking jar is a first draft on branch `claude/project-thread-n1bosn` (pull request 672, question 3534 (b)); oak galls wait on question 3904.
