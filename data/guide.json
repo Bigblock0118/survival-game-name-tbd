@@ -70,6 +70,23 @@
 					]
 				},
 				{
+					"id": "updates",
+					"title": "Updating your game",
+					"text": [
+						"Choose [b]Update[/b] on the {entry:worlds|start screen}. Check whether your saved worlds will still open before installing. Incompatible saves stay on disk. Everyone joining a co-op game needs the same version.",
+						"If you started a playtest copy through its launcher, choose [b]Download update[/b], then [b]Restart and install[/b]. A Windows build needs an update link from its publisher to do this.",
+						"[b]Pull update[/b] is for developers running a Git copy on main."
+					]
+				},
+				{
+					"id": "action_motions",
+					"title": "Hand movements and stances",
+					"text": [
+						"Watch your hands as you work. A strike swings the tool you hold. When you weave a crossing or add a coil of clay, your hands reach in to shape the work.",
+						"In co-op you can see a friend crouch over a workpiece, sit by a burning fire or climb a rope ladder hand over hand. Watch the tool as well as the stance to see what they are doing."
+					]
+				},
+				{
 					"id": "settings",
 					"title": "Options and sound",
 					"text": [
