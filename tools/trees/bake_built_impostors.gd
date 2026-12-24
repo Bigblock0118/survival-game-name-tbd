@@ -94,9 +94,14 @@ func _initialize() -> void:
 	var only := PackedStringArray()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
-			only = arg.trim_prefix("--only=").split(",")
+			only.append_array(arg.trim_prefix("--only=").split(","))
 		elif not arg.begins_with("--"):
-			only = arg.split(",")   # `-- alder,elm` works too
+			only.append_array(arg.split(","))   # `-- alder,elm` works too
+	for want in only:
+		if not SPECIES.has(want):
+			push_error("bake_built_impostors: no built tree species '%s' (known: %s)" % [want, ", ".join(SPECIES)])
+			quit(1)
+			return
 	for sp in SPECIES:
 		if not only.is_empty() and not only.has(sp):
 			continue

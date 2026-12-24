@@ -32,6 +32,7 @@ def floor_top(src, seed):
     rng = np.random.default_rng(seed)
     a = load(src) * np.array([0.8, 0.78, 0.76])        # damp, shaded earth
     yy, xx = np.mgrid[0:64, 0:64].astype(np.float32)
+    leafy = np.zeros((64, 64), bool)                   # where a leaf lies (not its shadow)
     for _ in range(LEAVES):
         cx, cy = rng.uniform(0, 64, 2)
         ang = rng.uniform(0, np.pi)
@@ -51,16 +52,19 @@ def floor_top(src, seed):
         a[shadow] *= 0.72
         leaf, u, v = shape(0, 0)
         a[leaf] = tone
+        leafy[leaf] = True
         a[leaf & (np.abs(v) < 0.5)] = tone * 0.8         # midrib
         a[leaf & (v > 0.5)] = tone * 0.93                # one half a shade darker
-    return a
+    return a, leafy
 
 
 LEAVES = 78
 
 
 if __name__ == "__main__":
-    tops = [floor_top("dirt_1", 5), floor_top("dirt_2", 6)]
+    made = [floor_top("dirt_1", 5), floor_top("dirt_2", 6)]
+    tops = [made[0][0], made[1][0]]
+    edge_leaf = made[0][1][0]                           # the leaves on the first top's front edge
     save(tops[0], "forest_floor_top_1")
     save(tops[1], "forest_floor_top_2")
     # The side: dirt, with single leaves hanging over its top edge here and there.
@@ -68,7 +72,7 @@ if __name__ == "__main__":
     rng = np.random.default_rng(5)
     side[0] = tops[0][0]
     for x in range(64):
-        if (tops[0][0, x] != load("dirt_1")[0, x] * np.array([0.8, 0.78, 0.76])).any():
+        if edge_leaf[x]:
             d = int(rng.integers(1, 3))
             side[:d, x] = tops[0][0, x]
             side[d, x] = side[d, x] * 0.82             # a thin shadow under the leaf
