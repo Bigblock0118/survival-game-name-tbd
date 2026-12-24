@@ -96,12 +96,29 @@ static func run(t) -> void:
 	var here := Vector3(100, 0, 100)
 	f.queue_regions_near([here], 300.0)
 	var standing: Array = f._region_queue.duplicate()
-	f.queue_regions_near([here], 300.0, [Vector3(868, 0, 100)], 50.0)
+	f.queue_regions_near([here], 300.0, [Vector3(868, 0, 100)])
 	t.check(not standing.has(r) and f._region_queue[0] == r
 		and f._region_queue.size() > standing.size(),
 		"a player heading east has the region ahead queued first (%s), which standing there doesn't queue (%s)" % [str(f._region_queue), str(standing)])
-	f.queue_regions_near([here], 300.0, [here], 50.0)
+	f.queue_regions_near([here], 300.0, [here])
 	t.check(str(f._region_queue) == str(standing), "standing still again, the queue is the one round the player")
+	# Late land is waited for, not made in one frame (Kyle, 2026-12-23): the
+	# chunk mesher asks whether a column's region is on its way.
+	var per: int = WorldGenerator.REGION / VoxelDefs.CHUNK
+	var col_r := Vector2i(r.x * per + 3, r.y * per + 3)
+	var g := _world(seed)
+	t.check(not g.regions_coming([col_r]), "a region no one has queued isn't on its way (the mesher makes it)")
+	g.queue_regions_near([Vector3(700, 0, 100)], 10.0)
+	t.check(g.regions_coming([col_r]) and not g.region_ready(col_r), "a queued region is on its way")
+	g.step_regions(2.0)
+	t.check(g.gen.is_building(r) and g.regions_coming([col_r, Vector2i(3, 3)]), "and so is one being made, beside columns of a region that is ready")
+	var filled_before := g.filled.size()
+	var pv := PaintViews.new()
+	pv.setup(g)
+	pv.scan(Vector3(700, 40, 100))
+	t.check(g.gen.is_building(r) and g.filled.size() == filled_before, "the paint scan leaves land no one has filled alone (it finished the region in one frame)")
+	pv.free()
+	g.gen.wait_workers()
 	# The authority works out where a player is heading from how far they
 	# moved since its last look; a jump across the map isn't a heading.
 	var au: GameAuthority = t.authority
