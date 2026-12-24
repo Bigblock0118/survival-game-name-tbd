@@ -2,7 +2,7 @@
 
 Raised while building Block's answer to question 3534 (b): the first soaking vessel is a lidded clay jar, the kind pickling uses (`docs/design/soaking-jars.md`).
 Facts below come from Grok's research note for the vault task T-0006 (2026-12-24, read at main 5e34ffd4), checked against the game; they are research, not decisions.
-Block answered eight of them on 2026-12-24 (cards); 3907 and 3908 are still open, built as their recommended option until Block or Kyle answers them.
+Block answered all ten on 2026-12-24 (cards).
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
@@ -50,11 +50,13 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Built: limewater in the jar works as in a tub, lid on or off.
       Limewater left open to the air turns chalky and weak; a hide left in it too long, worst in warm weather, goes soft and its grain is spoiled.
       Options: (a) **as built** (recommended for now); (b) open limewater weakens day by day and a lid keeps it, so the jar is the better lime vessel; (c) (b), and a hide left more than about twice the soak goes soft (quality lost).
+      **Answered by Block (2026-12-24): (a), lid on or off, as built.**
 
 3908. **Stronger brine for long keeping?**
       Built (question 2012): spring brine poured into a lidded storage jar salts meat and fish in 48 game hours.
       Spring brine is about 8 % salt, a short cure; brine saturated with salt (about 26 %, boiled down from spring brine, or with salt stirred in) keeps meat and fish for months, with a stone to hold the pieces under.
       Options: (a) **as built** (recommended for now); (b) salt stirred into brine strengthens it, and salted food kept under strong brine in a lidded jar keeps far longer; (c) (b), and a piece not weighted under goes off.
+      **Answered by Block (2026-12-24): (a), as built.**
 
 3909. **One soaking system for every liquid?**
       Built: tanning is its own helper (`SoakingJars`) beside brining (`BrineJars`, storage jar) and lime (`Liming`, any tub or trough); Grok's note suggests one jar-soaking mechanic for all three.

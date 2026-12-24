@@ -1,7 +1,7 @@
 # Soaking jars and oak-bark tanning
 
 The lidded soaking jar (Block, 2026-12-23, question 3534 (b): the first soaking vessel is a lidded clay jar, the kind pickling uses).
-First draft; Block answered questions 3900 to 3906 and 3909 on 2026-12-24, and 3907 and 3908 are open (`docs/questions/q3900-soaking-jars.md`).
+First draft; Block answered its questions 3900 to 3909 on 2026-12-24 (`docs/questions/q3900-soaking-jars.md`).
 Helper: `SoakingJars` (`scripts/gameplay/soaking_jars.gd`); numbers in `data/survival.json` "soaking_jars".
 
 ## The jar
@@ -25,8 +25,8 @@ Helper: `SoakingJars` (`scripts/gameplay/soaking_jars.gd`); numbers in `data/sur
 
 ## Lime and brine
 
-- The jar is a vessel, so lime putty stirred into its water makes limewater and dehairs hides as in a tub (`Liming`; `docs/design/kiln-and-lime.md`).
-- Brining stays in the lidded storage jar (`BrineJars`, question 2012; `docs/design/salt.md`), whose food slots it uses; tanning, brine and lime stay separate helpers for now (Block, question 3909 (a)).
+- The jar is a vessel, so lime putty stirred into its water makes limewater and dehairs hides as in a tub, lid on or off (`Liming`; `docs/design/kiln-and-lime.md`; Block, question 3907 (a)).
+- Brining stays in the lidded storage jar (`BrineJars`, question 2012; `docs/design/salt.md`), whose food slots it uses, with spring brine as built (Block, question 3908 (a)); tanning, brine and lime stay separate helpers for now (Block, question 3909 (a)).
 - Oak galls are not built (Block, question 3904 (a): not now).
 
 ## Art
