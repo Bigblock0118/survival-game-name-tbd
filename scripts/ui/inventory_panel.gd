@@ -510,6 +510,9 @@ func _show_details() -> void:
 	if cl != "":
 		lines.append(cl)
 	lines.append_array(MaterialAdvice.describe(st))   # how its materials rank, what it is good for
+	var sl := Salting.describe(st)   # salted food fills more (question 2016)
+	if sl != "":
+		lines.append(sl)
 	if Maps.is_map(str(st["item"])):
 		lines.append(Maps.describe(st))
 	elif Hands.two_handed(str(st["item"])):

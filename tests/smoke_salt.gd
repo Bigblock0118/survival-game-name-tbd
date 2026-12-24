@@ -334,6 +334,41 @@ static func run_salting(t) -> void:
 	_brine_jar(t)
 
 
+## Salted food is a little more filling (Block, question 2016 (b); the size
+## eat_kcal_bonus is question 4020).
+static func run_salted_food(t) -> void:
+	print("-- Salted food fills more (question 2016)")
+	var a: GameAuthority = t.authority
+	var bonus := float(Salting.cfg()["eat_kcal_bonus"])
+	t.check(bonus > 0.0 and bonus <= 0.5, "salted food's bonus is small (%s)" % Percent.of(bonus))
+	var base := float(Survival.food_of("meat_dried")["kcal"])
+	var plain := Quality.make_stack("meat_dried", 2)
+	var salted := Quality.make_stack("meat_dried", 2)
+	salted[Salting.KEY] = true
+	t.check(Salting.eat_bonus(plain) == 0.0 and is_equal_approx(Salting.eat_bonus(salted), bonus), "only the salted stack has the bonus")
+	t.check(is_equal_approx(Salting.kcal_of(salted), base * (1.0 + bonus)) and is_equal_approx(Salting.kcal_of(plain), base),
+		"a salted portion gives %d kcal, a plain one %d" % [roundi(Salting.kcal_of(salted)), roundi(base)])
+	t.check(is_equal_approx(float(Survival.food_of("meat_dried")["kcal"]), base), "the item's own food values aren't changed")
+	t.check(Salting.describe(salted).find("more filling") >= 0 and Salting.describe(plain) == "", "the details say salted food fills more")
+	t.check(GuideBook.purpose("meat_dried", salted).find("%d kcal" % int(base * (1.0 + bonus))) >= 0, "the held line shows the salted kcal")
+	var cheese := Quality.make_stack("hard_cheese", 1)
+	cheese[Salting.KEY] = true
+	t.check(Salting.eat_bonus(cheese) == 0.0, "salted cheese keeps its own values")
+	# Eating one of each through the authority.
+	var gains: Array[float] = []
+	for st in [plain, salted]:
+		t._clear_inv()
+		a.give_stack(1, (st as Dictionary).duplicate(true))
+		var v := a.vitals(1)
+		v["stomach"] = 0.0
+		v["kcal"] = 500.0
+		var r := a.request_eat(1, _addr_of(a, "meat_dried"))
+		t.check(bool(r.get("ok", false)), "eating %s dried meat works" % ("salted" if Salting.is_salted(st) else "plain"))
+		gains.append(float(v["kcal"]) - 500.0)
+	t.check(is_equal_approx(gains[1], gains[0] * (1.0 + bonus)), "eaten, salted dried meat gives %s more kcal (%d vs %d)" % [Percent.of(bonus), roundi(gains[1]), roundi(gains[0])])
+	t._clear_inv()
+
+
 ## Brine poured into a lidded storage jar salts the meat and fish in it
 ## (Block, question 2012 (b)).
 static func _brine_jar(t) -> void:

@@ -276,7 +276,7 @@ Systems, one file each:
 - [Regions built on demand](docs/design/regions-on-demand.md): building regions near players and in the background, chunk dictionary.
 - [Rock and soil traits](docs/design/rock-and-soil.md): geology, faults, copper ore, soil traits.
 - [Rope ladders, bridges and hoists](docs/design/rope-works.md): rope ladders hung over an edge and climbing them (`RopeLadders`, `Climbing`, `LadderVoxels`), rope bridges strung between pairs of posts or trees (`RopeBridges`, `BridgeVoxels`), hoists with a hook and a block and tackle (`Hoists`, `HoistVoxels`).
-- [Salt springs, brine and salting](docs/design/salt.md): salt springs on region faults with their salt crust (`SaltSprings`), brine boiled down in clay pots into salt (`Salt`), salt rubbed into meat, fish and hides (`Salting`).
+- [Salt springs, brine and salting](docs/design/salt.md): salt springs on region faults with their salt crust (`SaltSprings`), brine boiled down in clay pots into salt (`Salt`), salt rubbed into meat, fish and hides (`Salting`), salted food a little more filling (`Salting.meal`).
 - [The sea](docs/design/sea.md): sea basins placed by the seed (`Basins.is_sea`, `sea_dist`), the coast and beaches, rivers and lake outflows widening into it, salt water drawn as weak brine (`Sea`).
 - [Sea life](docs/design/sea-life.md): cod, herring in schools and flounder at sea only (`waters`, `Animals.in_waters`), crabs and lobster on the bed (`bottom`), seaweed and shore crabs along the coast (`GenPlacement._place_sea`), eelgrass and bladderwrack.
 - [Seasons, climate and local weather](docs/design/seasons-and-weather.md): calendar, climate by latitude, local weather and wind, rain effects, fixed climate in tests.

@@ -1,7 +1,7 @@
 # Salt springs, brine and salting (current design)
 
 Block chose salt on 2026-12-22 (the first copper-bridge suggestion of question 331, from the Vintage Story and TerraFirmaCraft comparison).
-This is how it works now, built to Block's answers to questions 2010 (b), 2011 (a) and 2012 (b) (`docs/questions/q2010-salt.md`).
+This is how it works now, built to Block's answers to questions 2010 (b), 2011 (a), 2012 (b), 2014 (b) and 2016 (b) (`docs/questions/q2010-salt.md`).
 When a branch changes this system, it updates this file in the same pull request.
 
 ## Salt springs (world generation)
@@ -52,6 +52,9 @@ When a branch changes this system, it updates this file in the same pull request
   The whole stack is salted at once, using whole portions of salt rounded up; with too little salt carried nothing happens and the player is told how much it takes.
 - A salted stack carries `salted`: it spoils at `food_mult` (food) or `hide_mult` (hides) wherever it is (`Spoilage.advance`), stays apart from unsalted stacks (`Inventory.same_kind`) and says "(salted)".
 - Drying or smoking on a rack keeps the mark (`ItemDefs.retype` keeps the stack's keys), so salted then dried meat keeps longest of all; cooking makes a new stack without it.
+- Salted food is a little more filling (Block, question 2016 (b); no salt need): a portion of a salted stack gives `eat_kcal_bonus` more kcal when eaten (0.1, 10% more, a first draft: question 4020), and nothing else changes (filling only, question 4021).
+  `Salting.meal` raises the kcal of the food values `PlayerSurvival.eat` uses, so the eat message, the target box's right-click line (`ItemHints.rmb_eat`), the held item's line (`GuideBook.purpose` with the stack) and a line in the inventory details (`Salting.describe`) all show the salted kcal; the item's own values in `data/items.json` stay as they are.
+  Cheese is left out (salt is its hardening step), and roasting or boiling makes fresh food without the salt (question 4022), so the bonus counts for salted meat and fish eaten raw, dried or smoked.
 - Brine jars (Block, question 2012 (b); `BrineJars`, numbers in spoilage "salting" "jar"): spring brine right-clicked onto a placed pickling jar (`pickling.jar_items`) pours in, up to `brine_l`, kept on the jar as `brine_l`.
   A jar holds brine or vinegar, never both: each pour refuses the other.
   While its lid is on and it holds at least `l_per_portion` litres for each portion of raw meat and fish in it, the jar's food spoils at `jar_mult` (`Storage.spoil_mult`) and its meat and fish soak (`brine_h`, "(salting)"); after `soak_h` (48) game hours a stack is `salted`, as if rubbed with salt, and the brine drops by `soak_l` a portion (`Storage.step` calls `BrineJars.soak`).

@@ -148,6 +148,40 @@ static func stack_mult(st: Dictionary) -> float:
 	return float(cfg().get("hide_mult" if is_hide(str(st.get("item", ""))) else "food_mult", 1.0))
 
 
+## How much more filling a portion of this stack is when eaten (Block,
+## question 2016 (b); no salt need): eat_kcal_bonus (0.1 = 10% more kcal)
+## for a salted stack, 0 otherwise. Cheese is left out, as in stack_mult.
+static func eat_bonus(st: Variant) -> float:
+	if not is_salted(st) or is_cheese(str((st as Dictionary).get("item", ""))):
+		return 0.0
+	return maxf(0.0, float(cfg().get("eat_kcal_bonus", 0.0)))
+
+
+## The food values one portion of stack `st` gives: `food` (the item's or a
+## stew's, Stews.food_of_stack) with its kcal raised by eat_bonus when the
+## stack is salted. Returns `food` itself when there is no bonus.
+static func meal(st: Variant, food: Dictionary) -> Dictionary:
+	var b := eat_bonus(st)
+	if b <= 0.0 or food.is_empty():
+		return food
+	var out := food.duplicate()
+	out["kcal"] = float(food.get("kcal", 0.0)) * (1.0 + b)
+	return out
+
+
+## kcal one portion of stack `st` gives when eaten, salt included.
+static func kcal_of(st: Dictionary) -> float:
+	return float(meal(st, Stews.food_of_stack(st)).get("kcal", 0.0))
+
+
+## The details line for a salted food stack ("" when not salted food).
+static func describe(st: Dictionary) -> String:
+	var b := eat_bonus(st)
+	if b <= 0.0 or not Survival.is_food(str(st.get("item", ""))):
+		return ""
+	return "Salted: keeps far longer, and is %s more filling (%d kcal a portion)" % [Percent.of(b), roundi(kcal_of(st))]
+
+
 ## " (salted)" for a salted stack's name, else "".
 static func tag(st: Dictionary) -> String:
 	return " (salted)" if is_salted(st) else ""
