@@ -58,7 +58,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 **Answered by Block (2026-12-24, on a card): (a), keep 0.45 m as the most.** As built.
 
-**Answered by Block (2026-12-24, on a card): (a), yes, litter wears into trails and creeps back each autumn.** Not built yet.
+**Answered by Block (2026-12-24, on a card): (a), yes, litter wears into trails and creeps back each autumn.** First draft on branch `claude/litter-trails-1798103046` (its pull request): litter wears to trail earth like grass, and under beeches and lindens bare ground takes litter back each autumn (`docs/design/wildwood.md`).
 
 **Answered by Block (2026-12-24, on a card): (a), keep the pine and spruce hills as they are.** As built, until the northern forests are designed.
 
