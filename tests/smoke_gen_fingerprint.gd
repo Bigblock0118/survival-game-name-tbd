@@ -19,7 +19,7 @@ extends RefCounted
 ## seen.
 ##
 ## When it fails because generation changed on purpose: bump
-## `SaveSystem.VERSION` (with its line beside it), then write the file again
+## `SaveSystem.VERSION` (by one; say why in the branch's report), then write the file again
 ## and commit it with the change:
 ##   godot --headless --path . -s res://tests/smoke_test.gd -- --only=smoke_gen_fingerprint --write-generation-golden
 ## Any save version bump needs the file written again too.
