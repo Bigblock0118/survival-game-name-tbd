@@ -19,4 +19,5 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3962. **What should the socketed axe do better than the bronze flat axe?**
       A hollow socket is stiffer for its weight than a solid flat head, and it wraps round the haft instead of wedging it apart, so the head tightens with use instead of splitting the haft.
       Only bronze runs thin enough to fill the socket's walls.
-      Options: (a) **about a third less bronze in the head, slower wear (the haft never splits), a little faster chopping, bronze only** (recommended); (b) less bronze only, chopping and wear as the flat axe, bronze only; (c) slower wear, and copper allowed too.
+      Options were: (a) **about a third less bronze in the head, slower wear (the haft never splits), a little faster chopping, bronze only** (recommended); (b) less bronze only, chopping and wear as the flat axe, bronze only; (c) slower wear, and copper allowed too.
+      **Answered by Block (2026-12-24, on a card): (a), less bronze, lasts longer, a little faster, bronze only.**
