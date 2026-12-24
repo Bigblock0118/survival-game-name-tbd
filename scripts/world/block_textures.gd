@@ -58,6 +58,7 @@ static func reload_textures() -> bool:
 			data = json.data
 		f.close()
 	DataParts.merge_textures(data, errors)   # data/textures/*.json (Block, 2026-12-24)
+	Mods.merge_textures(data, errors)   # the loaded mods' item icons, as full paths (Block, 2026-12-24)
 	tile = int(data.get("tile_size", 64))
 	var white := Image.create(tile, tile, false, Image.FORMAT_RGBA8)
 	white.fill(Color.WHITE)
@@ -131,8 +132,10 @@ static func reload_textures() -> bool:
 		if not GameData.has_item(iid) and not looks.has(iid):
 			errors.append("textures.json: unknown item %s" % iid)
 			continue
-		var p := item_dir + String(items[iid]) + ".png"
-		if not ResourceLoader.exists(p):
+		var p := String(items[iid]) + ".png"
+		if not p.contains("://"):
+			p = item_dir + p
+		if not (FileAccess.file_exists(p) if p.begins_with("user://") else ResourceLoader.exists(p)):
 			errors.append("textures.json: missing icon %s" % p)
 			continue
 		icons[iid] = p
@@ -432,7 +435,14 @@ static func icon(item_id: String) -> Texture2D:
 		var rec := StoneLooks.icon(item_id, icon(sp[0]))
 		cache[item_id] = rec
 		return rec
-	var tex := load(p) as Texture2D
+	var tex: Texture2D = null
+	if p.begins_with("user://"):
+		# A mod's icon (`Mods`): a plain PNG in the mod's folder, not imported.
+		var img := Image.load_from_file(p)
+		if img != null:
+			tex = ImageTexture.create_from_image(img)
+	else:
+		tex = load(p) as Texture2D
 	cache[item_id] = tex
 	return tex
 

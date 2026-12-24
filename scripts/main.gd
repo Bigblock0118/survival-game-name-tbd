@@ -156,6 +156,8 @@ func _start_world() -> void:
 			_start_tips()
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
+	for e in Mods.problems():   # mods left out, with why (Block, 2026-12-24)
+		hud.message(e, 30.0)
 	Input.set_mouse_mode(mouse_for_play())
 
 

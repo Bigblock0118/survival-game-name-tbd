@@ -10,5 +10,5 @@ A script mod would need a loader such as Godot Mod Loader, a plugin, which is pr
 
 ## Status
 
-- First draft on branch `claude/project-thread-csmbnf` (pull request to follow): the mods loader (`Mods`), recipes parts, mod pictures for item icons, the fingerprint, smoke checks, the design file `docs/design/mods.md` and a field guide page.
-- Open questions: where the folder is, what a broken mod does at startup, and whether a save notes the mods it was made with (questions file to follow, numbered from the pull request).
+- First draft on branch `claude/project-thread-csmbnf` (pull request 826): the mods loader (`Mods`), recipes parts, mod pictures for item icons, the fingerprint, smoke checks, the design file `docs/design/mods.md` and a field guide page.
+- Open questions: where the folder is, what a broken mod does at startup, and whether a save notes the mods it was made with (questions 82601 to 82603, `docs/questions/q82600-mods.md`).

@@ -92,6 +92,7 @@ func tick(ms: int) -> void:
 
 func _run() -> void:
 	OS.add_logger(script_errors)
+	Mods.use_root("user://smoke_no_mods")   # a developer's own mods don't change a run (smoke_mods makes its own)
 	print("== Milestone 3 smoke test (Godot %s) ==" % Engine.get_version_info()["string"])
 	print("CPU: %s, %d threads" % [OS.get_processor_name(), OS.get_processor_count()])
 	var shard := _shard_arg()
@@ -211,6 +212,7 @@ func _steps() -> Array:
 		["test_data", func() -> void: _test_data()],
 		["test_guide", func() -> void: _test_guide()],
 		["smoke_data_parts", func() -> void: load("res://tests/smoke_data_parts.gd").run(self)],
+		["smoke_mods", func() -> void: load("res://tests/smoke_mods.gd").run(self)],
 		["smoke_question_numbers", func() -> void: load("res://tests/smoke_question_numbers.gd").run(self)],
 		["smoke_capture_shots", func() -> void: load("res://tests/smoke_capture_shots.gd").run(self)],
 		["smoke_bench_report", func() -> void: load("res://tests/smoke_bench_report.gd").run(self)],
