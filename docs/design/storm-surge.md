@@ -1,7 +1,7 @@
 # Storm surges (current design)
 
 Asked for by Kyle (2026-12-24): "storm surges that flood low shores and wreck camps built too close".
-First draft on branch `claude/storm-surges-1798106472`, built to the recommended answers of questions 4810 to 4812 (`docs/questions/q4810-storm-surges.md`), which stay open until Kyle answers them.
+First draft on branch `claude/storm-surges-1798106472` (pull request 790), built to the recommended answers of questions 4810 to 4812 (`docs/questions/q4810-storm-surges.md`), which stay open until Kyle answers them.
 When a branch changes this system, it updates this file in the same pull request.
 
 - **How high** (`StormSurge.surge_m`; `data/climate.json` "surge").
