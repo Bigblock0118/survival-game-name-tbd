@@ -15,7 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-21, on a card): (c), hold until seasons and the field guide need more fruit.**
 1463. **What else are berries for?** Built: eaten fresh, dried on a rack, and elderberries boiled.
      Options: (a) **jam and berry mead later** (recommended: the honey and mead systems are built; honey keeps a berry preserve); (b) berry juice as a pigment for paint and cloth dye (elderberry and blackberry stain); (c) both.
-      **Answered by Block (2026-12-21, on a card): (c), both: jam and berry mead later, and berry juice as a pigment for paint and cloth dye.** Not built yet: later work, sent to the coordinator.
+      **Answered by Block (2026-12-21, on a card): (c), both: jam and berry mead later, and berry juice as a pigment for paint and cloth dye.** Built on main. See `Dyes`, `BerryMead` and `smoke_berry_preserves.gd`.
 1464. **Should elderflowers be gathered?** Built: the flowering stage only looks different; E takes nothing from a flowering bush.
      Options: (a) **no, leave flowers alone** (recommended: picking them would cost the berries); (b) E on a flowering elder takes elderflower, which makes a cordial or ferments with honey, and the bush then gives no berries that year.
       **Answered by Block (2026-12-21, on a card): (a), no, leave the flowers alone.**
