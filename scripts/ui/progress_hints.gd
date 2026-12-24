@@ -213,7 +213,7 @@ static func text_for(step: String, f: Dictionary) -> String:
 				return "Pan stream gravel for a few green grains. Look upstream for ore to mine, crush and wash with the dish."
 			return "A shallow dish carved from dry raw timber would show what a stream's gravel carries."
 		"charcoal":
-			return "Cover a woodpile with loads of earth until sealed. Push a lit torch through the earth to start the charcoal mound."
+			return "Seal a woodpile with loads of earth. Push a lit torch through the earth to start the charcoal mound."
 		"crucible":
 			if not _has_any(have, ["potsherd", "grog", "fireclay"]):
 				return "Chip a hammerstone hollow to make a mortar. Break a fired pot and grind the potsherds into grog for fireclay."
@@ -221,7 +221,7 @@ static func text_for(step: String, f: Dictionary) -> String:
 		"mould":
 			return "A hollow chipped into a sandstone slab, or cut in clay and fired, would give molten copper a shape."
 		"casting":
-			return "Heat the crucible over charcoal. Bellows speed it up. Carry tongs and right-click the fire with a mould. Hammer, grind and haft the cast axe head."
+			return "Melt over charcoal. Carry tongs and right-click the fire with a mould. Hammer, grind and haft the axe head."
 	return ""
 
 
