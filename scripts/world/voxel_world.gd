@@ -121,6 +121,10 @@ var ice_hours := -1.0
 ## How far the sea's surface stands below its generated level now, as a
 ## height (0 or less, metres; the tide, Sea.refresh). 0 in a fixed climate.
 var tide_m := 0.0
+## Game hour the sea's waves are read at (Sea.refresh); -1 turns them off
+## (a fixed climate), and the sea state lately worked out (SeaWaves.state).
+var wave_hours := -1.0
+var wave_cache := {}
 ## Co-op host (NetSync): chunks whose blocks or per-block data changed since the
 ## host last sent them. Only kept while `net_track` is on.
 var net_track := false

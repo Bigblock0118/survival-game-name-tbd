@@ -59,7 +59,7 @@ When a branch changes this system, it updates this file in the same pull request
   Pools 1 to 2.2 m round and a metre deep lie in the landward part, 4.5 to 8.5 m in from the shore line (`TidePools.pool_depth`): far enough in that the shore cells the flow map marks as sea (`ChunkRenderer.SEA_EDGE_M`), read smoothed by the shader, don't lower them.
   A pool keeps its water whatever the tide: the flow map marks it still (alpha 255) and `Sea.surface_shift` gives it no shift; its water is sea water (`Salt.is_brine_water`, `strength_at`, `TidePools.at`).
   Bladderwrack, shore crabs and sea lettuce grow in the pools too (a plant's `pools` density in `data/plants.json`, `GenPlacement._place_pools`).
-  Generation changes, so the save version is 84.
+  Generation changes, so the save version is 87.
 - **Low sea cliffs and sea caves** (asked for by Kyle, 2026-12-24, question 4957: "sea caves in sea cliffs whose mouths the high tide floods"; low cliffs on the rocky shore were the coordinator's pick for Kyle while he was away, recommended so that caves and bird cliffs (question 4956) have cliffs near the start, not yet seen by Kyle; first draft on branch `claude/tide-pools-1798114536` (pull request 810)): about 40% of the rocky shore (`TidePools.cliff_h`, a second noise over 64 m) is a cliff 5 to 12 m over high water instead of a shelf, lower at its ends, where it becomes a shelf again.
   Across it: a foot ledge of bare rock at high water within 1 m of the shore line, then the face, its top level for 14 m, then falling 0.25 m a metre till it meets the land behind (`TidePools.cliff_ground`); its lip is bare rock for 4 m.
   The sea at its foot is 2 m deep, over rock; no tide pools on a cliff; a cliff fades out near rivers, streams and ponds (8 to 30 m), so river mouths keep their banks.
@@ -68,4 +68,22 @@ When a branch changes this system, it updates this file in the same pull request
   The flow map marks a cliff's ground as the sea, so a cave's water takes the whole tide out to its walls: flooded at high water, bared at low (`Sea.surface_shift`, `TidePools.cave_sea`); it is salt.
   The carving's rule of keeping clear of water (`water_clear_m`) gives way on a cliff, so the caves can open at the shore.
 - **Not built:** sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
+- **Murky water** (asked for by Kyle, 2026-12-24: the sea was "way too clean looking and easy to see through"; he liked the darkness of the pictures in `/mnt/project-files/sea-murk/`): the sea has a look of its own in `water.gdshader`, mixed in where the flow map marks sea (`salt`, flow alpha under 0.75), so lakes and rivers keep theirs.
+  It is grey-green over the shallows and dark over deep water (`sea_shallow_colour`, `sea_deep_colour`), darkens faster with depth (`sea_depth_falloff` 0.95 a block against fresh water's 0.55) and is more solid (`sea_alpha`: 0.74 over no depth to 0.99 over deep water, against 0.55 to 0.96), so the bed is gone within a few metres.
+  The sea's surface always moves (decided by Kyle on a card, 2026-12-24, after a windless sea near the shore stood so still it looked stuck): its ripples drift four times as fast as fresh water's and its wind waves never fall below those of a light wind (`sea_calm` 0.3), growing with the wind as before.
+  First draft on main (pull request 683); the colours are open to tuning (question 2459).
+- **Waves** (asked for by Kyle, 2026-12-23: "bigger waves in storms in the deep seas"; first draft on main (pull request 643); `SeaWaves`, `scripts/world/sea_waves.gd`; `data/climate.json` "waves").
+  The sea's surface is the sum of 8 wave trains, each a sine running one fixed way round the compass, 11 to 41 m from crest to crest, at the speed deep water gives its length (`trains`).
+  The trains running with the wind share the height, the longer ones taking more (`amps`); the ways are fixed so a veering wind moves height from one train to the next instead of turning a train, which would make the far sea jump.
+  The biggest crests stand 0.06 m over still water in calm weather and 1.2 m at Weather's full wind (a gale; about 0.85 m in a thunderstorm), following the mean of the wind now and over the last 3 game hours (`total_m`, `wind_for`), so the sea rises and lies down behind the weather.
+  Waves stand full height only over water 6 blocks deep or more and fade to none at 2 (`deep_share`), so the beach and the shallows stay flat; fresh water has none.
+  Stateless like the tide: from the game clock, the seed and the place (the sea state is kept per 512 m square for a moment on the world, `state`), so nothing is saved and co-op players see the same sea.
+  The water shader lifts the sea's top faces by the same sum in its vertex step and tilts the light by its slope, with white caps on high crests in a rough sea (`SeaWaves.to_shader` from `SnowView.update`; the depth is the mesh's own UV.x, the sea the flow map's alpha); one sum of 8 sines per corner, no new mesh, texture or draw.
+  Chunk nodes have a 2 m cull margin so a crest standing over its mesh isn't culled.
+  Game code reads the same surface (Kyle, 2026-12-23: "keep in mind we have to add boats later"): `SeaWaves.height(world, x, z)` is the metres the waves lift or drop the water there now and `roughness` the highest crest there can be; `sea_depth` reads the depth from the generator's column data the way the mesh carries it.
+  Swimming and breath follow it (`Swimming.surface_at`, `PlayerSurvival.water_depth`, `head_under`): a swimmer rides the waves and a crest over the eyes is under water.
+  Floating items, sea ice and animals stay at the still surface (question 3804); nothing else of swimming changes (3801); the heights are drafts (3800).
+  Off in a fixed climate (tests); tests in `tests/smoke_sea_waves.gd`.
+  Dugout canoes ride them and can be rolled by a wave from the side (`Canoes.ride`, `roll_check`; `docs/design/canoes.md`).
+- **Not built:** surf on the beach, bigger boats, a sea look of its own on the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 76.

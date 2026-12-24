@@ -915,7 +915,9 @@ static func _place_pond_shallows(gen: WorldGenerator, sp: String, dens: float, s
 ## (Basins.sea_dist below 0 at sea), [least, most] metres of water over the
 ## bed, and the bed it needs (-1: any).
 const SEA_WHERE := {
+	"sea_beach": {"out": [-8.0, -0.5], "deep": [0.0, 0.0], "bed": VoxelDefs.SAND},   # dry sand along the tide line
 	"sea_edge": {"out": [0.0, 5.0], "deep": [0.4, 1.1], "bed": -1},
+	"sea_flats": {"out": [0.0, 60.0], "deep": [0.4, 1.0], "bed": VoxelDefs.SAND},   # sand the low tide bares
 	"sea_sand": {"out": [2.0, 90.0], "deep": [0.4, 2.6], "bed": VoxelDefs.SAND},
 	"sea_gravel": {"out": [3.0, 200.0], "deep": [0.9, 6.1], "bed": VoxelDefs.GRAVEL},
 }

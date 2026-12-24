@@ -43,6 +43,11 @@ const BOXES := {
 	"jar": [[-10, 0, -10, 10, 2, 10], [-14, 2, -14, 14, 7, 14], [-16.5, 7, -16.5, 16.5, 27, 16.5],
 		[-13, 27, -13, 13, 32, 13], [-9, 32, -9, 9, 36, 9], [-7.5, 36, -7.5, 7.5, 42, -6], [-7.5, 36, 6, 7.5, 42, 7.5],
 		[-7.5, 36, -6, -6, 42, 6], [6, 36, -6, 7.5, 42, 6]],
+	# The soaking jar (Block, question 3534 (b)): squat and wide, about 46 cm
+	# tall, its wide mouth a pot lid closes; the floor inside the mouth at 39 cm.
+	"soaking_jar": [[-13, 0, -13, 13, 2, 13], [-18, 2, -18, 18, 8, 18], [-21.5, 8, -21.5, 21.5, 30, 21.5],
+		[-18, 30, -18, 18, 36, 18], [-14, 36, -14, 14, 39, 14],
+		[-12, 39, -12, 12, 46, -9.5], [-12, 39, 9.5, 12, 46, 12], [-12, 39, -9.5, -9.5, 46, 9.5], [9.5, 39, -9.5, 12, 46, 9.5]],
 	# A square dish on a low foot with a lug for the wick.
 	"lamp": [[-6, 0, -6, 6, 1, 6], [-9, 1, -9, 9, 2, 9], [-9, 2, -9, 9, 5, -7.5], [-9, 2, 7.5, 9, 5, 9],
 		[-9, 2, -7.5, -7.5, 5, 7.5], [7.5, 2, -7.5, 9, 5, 7.5], [9, 3, -1.5, 12, 5, 1.5]],
@@ -74,7 +79,7 @@ const BOXES := {
 }
 
 ## Scatter shapes drawn with these meshes (EntityViews).
-const SHAPES := ["pot", "bowl", "jar", "lamp", "lid", "water_jar", "tube", "whorl", "loom_weight", "crucible", "brick"]
+const SHAPES := ["pot", "bowl", "jar", "soaking_jar", "lamp", "lid", "water_jar", "tube", "whorl", "loom_weight", "crucible", "brick"]
 
 
 static func has_shape(shape: String) -> bool:
