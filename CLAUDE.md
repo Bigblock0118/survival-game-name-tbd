@@ -177,6 +177,11 @@ The things to leave alone:
   A shader that uses one declares it `global uniform`; a new global needs its entry in `project.godot` too, or every shader using it fails to compile.
 - **Game data lives in `data/*.json`** (blocks, materials, curing, items, quality, carrying, durability, test kit, recipes, survival, fire, animals, tool forms, maps, action motions and the field guide text) and is validated at startup by `GameData`.
   Tune numbers there, not in code.
+- **New items, guide pages and art go in their own small file (Block, 2026-12-24; `DataParts`).** `data/items.json`, `data/guide.json` and `data/textures.json` were edited by most open pull requests at once, so beside each the game also reads every `*.json` in `data/items/`, `data/guide/` and `data/textures/` (in name order) and merges it in.
+  A branch that adds a feature's items, guide pages, sources, search words, icons, entity looks or models puts them in a new file named for the feature (`data/items/salt.json`, `data/guide/salt.json`, `data/textures/salt.json`) instead of adding lines to the big file; it edits the big file only to change what is already there.
+  An items part holds `{"items": {...}}`; a textures part any of `blocks`, `entities`, `models` and `items`; a guide part `chapters` (a chapter id already there gets the pages at its end, a new one needs a `title`), `sources` and `search_words`.
+  An id or key defined twice (in the big file and a part, or in two parts) fails at startup and in CI (`.github/scripts/data_keys.py`), so the first one is never silently replaced; keys starting with `_` are notes.
+  The big files stay valid and nothing has been moved out of them yet.
 
 ## Architecture (co-op ready; solo first)
 
@@ -399,7 +404,7 @@ Two people work on this repository, each possibly with their own Claude session.
   godot --headless --path . -s res://tests/walk_test.gd   # "WALK TEST: 0 failed" (about 2 minutes)
   ```
   New behaviour gets new smoke-test checks in the same branch.
-- **New items come with their art (decided by Block).** A branch that adds an item, placed piece or world object also adds its textures: an inventory icon in `data/textures.json` (the smoke test checks every item has one) and its look in the world, following `docs/texture_style.md`.
+- **New items come with their art (decided by Block).** A branch that adds an item, placed piece or world object also adds its textures: an inventory icon in `data/textures.json` or the feature's own `data/textures/<feature>.json` (the smoke test checks every item has one) and its look in the world, following `docs/texture_style.md`.
   Block has the Python generator scripts that made the current art.
 - **Keep `STATUS.md` current (suggested by an outside review Block shared, 2026-12-23).** It lists the top three to five priorities for the next playtest, each with its owner (the developer who asked for it), who is driving it, its state and its next step, linking into `docs/roadmap/`.
   Only Block or Kyle choose, reorder, add or drop a priority; record their choice there with who made it.
