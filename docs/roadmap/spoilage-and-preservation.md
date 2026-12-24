@@ -48,7 +48,9 @@ Simple spoilage comes in the Stone Age, with preservation right after it.
 - **Clay oven and sourdough bread (decided by Block, question 2213, 2026-12-22: the oven and bread first):** a domed clay oven heated by a fire inside, baking on its hot floor, and sourdough bread that keeps longer than flatbread.
   - **Built (first draft, PR 496, merged 2026-12-23):** `Oven` on a cold fire pit from 12 cob, dough that rises by warmth, loaves that keep 14 days (`docs/design/clay-oven-and-bread.md`).
   - **Decided by Block (2026-12-23):** the oven is cob daubed on a fire pit (question 2250); dough rises on its own with no starter (question 2251); every flour makes bread, acorn and cattail loaves denser and keeping less long (question 2252).
-    2251 and 2252 are built on branch `claude/project-thread-10bees` (pull request 518); open questions 2253 to 2257 (`docs/questions/q2250-clay-oven-bread.md`).
+    2251 and 2252 are first draft on main (pull request 518).
+  - **Decided by Block (2026-12-23):** the dome keeps rain off the oven's fire (question 2253); bread set in at full heat bakes as built (question 2254); roasts and flatbread bake on its floor too (question 2255); a hot oven's walls warm the air while they cool (question 2256); the first-draft numbers stay until a bread playtest (question 2257).
+    2253, 2255 and 2256 are first draft on main (pull request 653; `docs/questions/q2250-clay-oven-bread.md`).
   - **Pies: later, after a bread playtest (decided by Block, question 2258, 2026-12-23).**
   - Butter churned from cream, vegetables soured in brine and sausages in gut casings were offered with it and wait until later (question 2213).
 - **Later:** cellars come with M5 building (see "M5: Building"), built as rooms that meet a cellar's criteria; smokehouses are built the same way (decided by Block, 2026-12-16).

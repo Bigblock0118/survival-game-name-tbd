@@ -127,7 +127,11 @@ static func _rand(e: Dictionary, a: GameAuthority, salt: int) -> float:
 # --- where an animal can be ----------------------------------------------
 
 static func _water_at(a: GameAuthority, p: Vector3) -> bool:
-	return a.world.get_micro(floori(p.x * 2.0), floori(p.y * 2.0), floori(p.z * 2.0)) == VoxelDefs.WATER
+	var mx := floori(p.x * 2.0)
+	var my := floori(p.y * 2.0)
+	var mz := floori(p.z * 2.0)
+	# The sea's top cells that the tide has left are dry (Sea.water_left).
+	return a.world.get_micro(mx, my, mz) == VoxelDefs.WATER and Sea.water_left(a.world, mx, my, mz)
 
 
 static func _in_world(a: GameAuthority, p: Vector3) -> bool:
@@ -196,13 +200,21 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	var s := spec(species)
 	var hab: String = s["habitat"]
 	if hab == "water":
+		if not in_waters(a, species, x, z):
+			return null   # sea fish at sea, lake and river fish inland (sea life)
 		if bool(s.get("wide_water", false)) and not wide_water(a, x, z):
 			return null
-		return water_spot(a, x, z, float(cfg("spawn")["min_water_depth_m"]))
+		var w = water_spot(a, x, z, float(cfg("spawn")["min_water_depth_m"]))
+		if w != null and bool(s.get("bottom", false)):
+			return bed_spot(a, species, w)
+		return w
 	var top := float(a.world.size_blocks.y) - 1.0
 	var g := a.world.ground_height_at(x, z, top)
 	var p = land_spot(a, x, z, g)
 	if p == null:
+		return null
+	# A species kept to one biome (the aurochs in the wildwood: Block, question 2507).
+	if s.has("biome") and Wind.biome_at(a.world, x, z) != str(s["biome"]):
 		return null
 	var trees := a.entities.near(p, 6.0, "tree").size()
 	if hab == "shore":
@@ -214,6 +226,24 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	if hab == "forest" and trees < 2:
 		return null
 	return p
+
+
+## Does a water species live in the water at (x, z)? Its "waters": fresh
+## (the default: lakes, rivers and streams), sea (out at sea) or both
+## (sea life, asked for by Kyle, 2026-12-23).
+static func in_waters(a: GameAuthority, species: String, x: float, z: float) -> bool:
+	var ws := str(spec(species).get("waters", "fresh"))
+	if ws == "both":
+		return true
+	return Sea.at(a.world, floori(x), floori(z)) == (ws == "sea")
+
+
+## Where a bottom species (flounder, crabs, lobster) rests in the water over
+## (w.x, w.z): a hand above the bed, still in the water, or null.
+static func bed_spot(a: GameAuthority, species: String, w: Vector3) -> Variant:
+	var bed := a.world.ground_height_at(w.x, w.z, w.y + 1.0)
+	var p := Vector3(w.x, bed + maxf(0.04, float(spec(species)["size"][1]) * 0.5), w.z)
+	return p if _water_at(a, p) else null
 
 
 ## Hill ground (the conifer hills biome, wild goats and sheep: Q333): the
@@ -316,7 +346,11 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 				var lm := float(BeaverDams.cfg().get("lodge_m", 10.0)) * r2
 				cx = (lodge as Vector3).x + cos(ang) * lm
 				cz = (lodge as Vector3).z + sin(ang) * lm
+		if not a.world.region_ready(Vector2i(floori(cx / VoxelDefs.CHUNK), floori(cz / VoxelDefs.CHUNK))):
+			continue   # land still being made: looking at it would make its region in this frame (seconds)
 		var p = habitat_spot(a, sp, cx, cz)
+		if p != null and WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 4) >= float(spec(sp).get("spawn_chance", 1.0)):
+			break   # a rare kind (the lobster) shows up only now and then
 		if p != null and WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 3) >= WildStocks.level_for(a, sp, p):
 			break   # a thinned stock spawns less often (WildStocks)
 		if p != null:
@@ -481,6 +515,10 @@ static func flee_distance(a: GameAuthority, e: Dictionary) -> float:
 static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	if Wounds.step(a, e):
 		return   # bled out: a carcass now
+	if AnimalFalls.step(a, e, dt):
+		return   # falling off an edge, or swimming out after (question 3293)
+	if TideStrand.step(a, e, dt):
+		return   # left by the tide: back to the water (TideStrand)
 	var lay_s := spec(e["species"])
 	if lay_s.has("lays") and Husbandry.can_lay(e):
 		lay(a, e, lay_s["lays"])
@@ -594,6 +632,9 @@ static func scare_hours(e: Dictionary) -> float:
 
 ## Set an animal fleeing from `threat` for `hours` game hours.
 static func scare(a: GameAuthority, e: Dictionary, threat: Vector3, hours: float) -> void:
+	if AnimalFalls.falling(e):
+		e["scared_h"] = maxf(float(e.get("scared_h", 0.0)), a.clock.hours + hours)
+		return   # in the air: it runs on once it lands
 	if AnimalBeds.bedded(e):
 		AnimalBeds.flush(a, e)   # bursts from its bed, scared for longer
 		hours *= AnimalBeds.scare_mult(true)
@@ -612,7 +653,10 @@ static func _flee(a: GameAuthority, e: Dictionary, s: Dictionary, dt: float) -> 
 	if a.clock.hours >= float(e.get("flee_pick_h", -1.0)) or Vector2(pos.x - g.x, pos.z - g.z).length() < 1.5:
 		e["goal"] = flee_goal(a, e, e.get("threat", pos))
 		e["flee_pick_h"] = a.clock.hours + 24.0 / GameClock.REAL_SECONDS_PER_DAY
-	if not _move(a, e, float(s["run"]) * AnimalBeds.burst(a, e), dt):
+	var speed := float(s["run"]) * AnimalBeds.burst(a, e)
+	if AnimalFalls.try_over(a, e, speed, dt):
+		return   # ran over an edge (question 3293)
+	if not _move(a, e, speed, dt):
 		e["flee_pick_h"] = -1.0   # blocked: pick another way next step
 
 
@@ -635,6 +679,9 @@ static func flee_goal(a: GameAuthority, e: Dictionary, threat: Vector3) -> Vecto
 		was = was.normalized() if was.length() > 0.5 else Vector3.ZERO
 	var best := pos + away * step_m
 	var best_score := -INF
+	# Panic (its threat close behind, or its herd going over) takes it over
+	# an edge it would otherwise turn from (AnimalFalls; question 3293).
+	var over_ok := AnimalFalls.may_go_over(a, e)
 	for ang in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, 2.7, -2.7, PI]:
 		if best_score > -INF and absf(float(ang)) > 2.3:
 			break   # cornered only: then even back past the threat
@@ -642,10 +689,15 @@ static func flee_goal(a: GameAuthority, e: Dictionary, threat: Vector3) -> Vecto
 		# Walk the way out in small steps (as _move will), so a cliff, a
 		# bank or a wall partway along isn't taken for open ground.
 		var end = path_end(a, e, pos, dir * step_m)
-		if end == null:
-			continue
-		var frac := Vector2((end as Vector3).x - pos.x, (end as Vector3).z - pos.z).length() / step_m
-		if frac < 0.4:
+		var frac := 0.0
+		if end != null:
+			frac = Vector2((end as Vector3).x - pos.x, (end as Vector3).z - pos.z).length() / step_m
+		if over_ok and frac < 0.99:
+			var edge_from: Vector3 = end if end != null else pos
+			if AnimalFalls.goes_over(a, e, AnimalFalls.edge_drop(a, e, edge_from, dir * 0.5)):
+				frac = 1.0   # it doesn't see the edge in time: runs straight on
+				end = Vector3(pos.x + dir.x * step_m, edge_from.y, pos.z + dir.z * step_m)
+		if end == null or frac < 0.4:
 			continue
 		# Prefer a clear run, and keep to the way it was already going rather
 		# than turning back and forth as the threat moves.
@@ -840,7 +892,11 @@ static func _step_spot(a: GameAuthority, e: Dictionary, pos: Vector3, v: Vector3
 		return null
 	if spec(e["species"])["habitat"] == "water":
 		var w := Vector3(pos.x + v.x, pos.y, pos.z + v.z)
-		return w if _in_world(a, w) and _water_at(a, w) else null
+		if not _in_world(a, w):
+			return null
+		if bool(spec(e["species"]).get("bottom", false)):
+			return bed_spot(a, e["species"], w)   # it follows the bed up and down
+		return w if _water_at(a, w) else null
 	var p = land_spot(a, pos.x + v.x, pos.z + v.z, pos.y)
 	if p != null and fenced_off(a, e["species"], p):
 		return null

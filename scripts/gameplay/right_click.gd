@@ -63,6 +63,8 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Salting.wants(a, pid, Inventory.get_slot(a.inventory(pid), Inventory.selected_addr(a.inventory(pid))), target):
 		return true
+	if Whetting.wants(a, pid, Inventory.get_slot(a.inventory(pid), Inventory.selected_addr(a.inventory(pid))), target):
+		return true   # a bronze edge on the whetstone in the off hand (question 3466)
 	if Hollowing.wants(a, item, target) or Haulers.wants_lash(a, pid, item, target) or BeeNests.wants_open(a, item, target):
 		return true
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):

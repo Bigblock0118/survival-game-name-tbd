@@ -17,10 +17,11 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **a covering beside two rows rising different ways becomes a hip or valley by itself, and a gable's overhang stays straight because only one row is beside it** (recommended: Minecraft stairs corner by themselves); (b) keep C.
       Changing it reverses Kyle's answer to question 400, so it needs both Block and Kyle.
       **Answered by Block (2026-12-23): (a), a covering beside two rows rising different ways becomes a hip or valley by itself, and a gable's overhang stays straight.** Block then said to keep the C key, since Kyle chose it in question 400: Kyle's answer stands, the code keeps C, and this is not built. Kyle's answer (question 400, C switches a covering between straight and corner pieces) is the one on record; Block's (a) is noted for when Kyle agrees to change it.
+      **Answered by Kyle (2026-12-23): yes, (a).** Block (2026-12-23) and Kyle now both choose (a), so a covering beside two rows rising different ways becomes a hip or valley by itself, and a gable's overhang stays straight; this changes Kyle's answer to question 400 with Kyle's own agreement. Built in pull request 642 (branch `claude/project-thread-lrl53y`); Shift+C is gone (question 2108, question 3540).
 2103. **Should a wattle panel stay a 48-click weave?**
       Each panel is 12 rods, 3 poles and a 6 by 8 weave; the review's hut takes about 1,050 weaving clicks before a wall goes up (Vintage Story: 5 sticks make 5 wattle blocks in one craft).
       Options: (a) **one weave makes a stack of 4 panels from 4 times the rods and poles** (recommended: the same materials a panel and the same skill, a quarter of the clicks); (b) a shorter weave (2 rows) for each panel; (c) panels made by holding the left mouse button like steps recipes, weaving kept for mats, baskets and cloth; (d) keep it.
-      **Answered by Block (2026-12-22, on a card): (a), one weave makes 4 panels from 48 willow rods and 12 poles.** Built on branch `claude/project-thread-1sjgjy` (`wattle_panel` in `data/recipes.json`, count 4; the place outline says "4 wattle panels take ..."). The hurdle door is unchanged.
+      **Answered by Block (2026-12-22, on a card): (a), one weave makes 4 panels from 48 willow rods and 12 poles.** Built on main (`wattle_panel` in `data/recipes.json`, count 4; the place outline says "4 wattle panels take ..."). The hurdle door is unchanged.
 2104. **What should C do?**
       It has six meanings by what is in hand (panel middle or flush, rafter pitch, roof corners, fitting stones, paint mark, snuffing a torch), and a fixed rafter pitch silently stops level beams until it is cycled back.
       Options: (a) **keep C, but show its current setting for the held item in the right-click line, and let a level end always make a beam whatever pitch is fixed** (recommended); (b) give building its own key for its settings; (c) keep it as it is.
@@ -31,6 +32,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **their own branch after the placement aids, starting with wattle-and-daub blocks and wall logs** (recommended); (b) with option (c) of question 2100 only; (c) later, after the copper age.
       Block's answer to question 2100 (c) puts full-block walls in this plan; when in the order they come is still open.
       After roofs on walls, Block said "keep going" (2026-12-22), and the blocks were built next, as their own pull request, in the plan's order (as (a) suggests).
+      **Answered by Block (2026-12-23, on a card): (a), their own branch after the placement aids, as built (pull request 484).**
 2106. **How should roof pieces placed straight onto walls work?** (step 3 of option C)
       Options: (a) 1:1 pieces only, rising away from the player like Vintage Story roofing; a piece beside or above a roof piece copies its slope; thatch, bark and boughs reach 2 m from the wall, post or beam that holds them, sod 1 m; 1:2 and 2:1 roofs still go on rafters; (b) any pitch, with C cycling 1:2, 1:1 and 2:1 for coverings, so corners would have to come by themselves (question 2102, needs Kyle); (c) the first piece 1:1, then every piece copies the pitch of the roof piece it joins, so a rafter row sets the pitch.
       **Answered by Block (2026-12-22, on a card): (b), any pitch, C picks it.**
@@ -40,7 +42,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-22, on a card): (a).**
 2108. **Until Kyle agrees to automatic corners (question 2102), how are roof corners picked?** C becomes the pitch key for coverings (question 2106).
       Options: (a) Shift+C switches straight pieces and corners, straight first as Kyle chose in question 400; (b) wait for Kyle before building roofs placed onto walls.
-      **Answered by Block (2026-12-22, on a card): (a), Shift+C.**
+      **Answered by Block (2026-12-22, on a card): (a), Shift+C.** Superseded by question 2102: corners come by themselves and the key is gone (pull request 642).
 2109. **How should the full-block walls be made?** (step 5 of option C)
       Options: (a) **from today's parts: a wattle-and-daub block from 2 wattle panels and 4 daub, a log block from 2 wall logs, a mud-brick block from 4 sun-dried mud bricks; turf is the sod block cut now; one click each, no facing** (recommended: the faces reuse the daub and log wall art, and one weave of 4 panels makes 2 blocks); (b) straight from raw materials: a wattle-and-daub block from 12 rods and 2 daub, a log block from 1 raw timber hewn, mud brick as in (a); (c) something else.
-      **Answered by Block (2026-12-22, on a card): (a), blocks from today's parts.** Built on branch `claude/project-thread-1sjgjy` (pull request 484; `docs/design/early-building.md`, "Whole wall blocks").
+      **Answered by Block (2026-12-22, on a card): (a), blocks from today's parts.** Built on main (pull request 484; `docs/design/early-building.md`, "Whole wall blocks").

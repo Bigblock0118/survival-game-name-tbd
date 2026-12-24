@@ -34,13 +34,18 @@ var _details: Label
 var _uses: RichTextLabel
 var _uses_iid := "?"        # the item _uses was built for (rebuilt only on change)
 signal guide_requested(page: String)
+## Close every panel and go back to play (sitting down in a canoe).
+signal play_requested()
 var _store_box: VBoxContainer
 var _store_title: Label
 var _store_grid: GridContainer
 var _store_item := ""
+var _shown_store := -1
+var _store_refresh_pending := false
 var _take: Button
 var _hitch: Button
 var _cut: Button
+var _board: Button   # "Get in" a dugout canoe (Canoes; Block, question 3531)
 var _you: EquipmentView
 ## Weather, temperature, date, season, region and structure status
 ## (Surroundings; Block's shelter decisions, "Player feedback").
@@ -57,6 +62,8 @@ func setup(a: GameAuthority, p: Player) -> void:
 	authority = a
 	player = p
 	authority.inventory_changed.connect(_on_inventory_changed)
+	authority.entities.entity_changed.connect(_on_store_changed)
+	authority.entities.entity_removed.connect(_on_store_changed)
 	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.92)))
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 10)
@@ -148,6 +155,12 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_cut.focus_mode = Control.FOCUS_NONE
 	_cut.pressed.connect(_on_cut_loose)
 	store_head.add_child(_cut)
+	_board = Button.new()
+	_board.text = "Get in"
+	_board.tooltip_text = "Sit in the canoe and paddle it: W and S paddle, A and D turn, Space gets out."
+	_board.focus_mode = Control.FOCUS_NONE
+	_board.pressed.connect(_on_board)
+	store_head.add_child(_board)
 	_store_grid = GridContainer.new()
 	_store_grid.add_theme_constant_override("h_separation", 4)
 	_store_grid.add_theme_constant_override("v_separation", 4)
@@ -274,6 +287,20 @@ func _on_inventory_changed(id: int) -> void:
 		refresh()
 
 
+## Storage changes can arrive without a player inventory delta (another
+## player put something in it, or took the container away).
+func _on_store_changed(id: int) -> void:
+	if visible and id == _shown_store and not _store_refresh_pending:
+		_store_refresh_pending = true
+		_refresh_changed_store.call_deferred()
+
+
+func _refresh_changed_store() -> void:
+	_store_refresh_pending = false
+	if visible and authority.players.has(pid):
+		refresh()
+
+
 func _basket_tip() -> void:
 	if _basket_tip_seen or not is_instance_valid(player) or not authority.players.has(pid):
 		return
@@ -317,6 +344,14 @@ func close() -> void:
 
 func _on_hitch() -> void:
 	authority.request_hitch(pid)
+	refresh()
+
+
+func _on_board() -> void:
+	var r := authority.request_board(pid, true)
+	if r.get("ok", false):
+		play_requested.emit()
+		return
 	refresh()
 
 
@@ -366,8 +401,11 @@ func refresh() -> void:
 	_you.set_wet(WetLook.share(authority.vitals(pid)))
 	refresh_surroundings()
 	var sel := Inventory.selected_addr(inv)
+	_shown_store = Storage.open_id(authority, pid)
 	for addr in _slots:
-		(_slots[addr] as ItemSlot).show_stack(Inventory.get_slot(inv, addr), addr == sel)
+		var slot: ItemSlot = _slots[addr]
+		slot.store_id = _shown_store
+		slot.show_stack(Inventory.get_slot(inv, addr), addr == sel)
 	var w := authority.carry_kg(pid)
 	_load.text = "Load %s   speed %s%s" % [Units.mass(w), Percent.of(authority.speed_factor(pid)),
 		"" if authority.can_sprint(pid) else "   (too heavy to sprint)"]
@@ -399,26 +437,32 @@ func _refresh_store(inv: Dictionary) -> void:
 		_hitch.visible = Haulers.is_hauler(e)
 		_hitch.text = "Unhitch" if int(e.get("hitched", -1)) == pid else "Hitch up"
 		_cut.visible = Haulers.is_hauler(e) and e.has("log")
+		_board.visible = Canoes.is_canoe(e)
+		_take.visible = not Canoes.is_canoe(e)
 
 
-func _on_dropped(from: String, to: String, count: int) -> void:
-	authority.request_move(pid, from, to, count)
+func _on_dropped(from: String, to: String, count: int, selection: Dictionary) -> void:
+	authority.request_move(pid, from, to, count, selection)
 	refresh()
 
 
 func _on_clicked(addr: String, button: int, shift: bool, _ctrl: bool) -> void:
 	var inv := authority.inventory_view(pid)
-	var st = Inventory.get_slot(inv, addr)
+	var slot: ItemSlot = _slots[addr]
+	var st = slot.stack
 	if st == null:
 		return
+	var chosen := {"store": slot.store_id, "target_store": slot.store_id, "from": slot.shown_key, "to": ""}
 	if shift:
-		authority.request_quick_move(pid, addr)
+		authority.request_quick_move(pid, addr, chosen)
 	elif button == MOUSE_BUTTON_RIGHT and int(st["count"]) > 1:
 		var free := _free_slot(inv, Inventory.area_of(addr))
 		if free == "":
 			authority.feedback.emit(pid, "No free slot to split into.")
 		else:
-			authority.request_move(pid, addr, free, int(st["count"]) / 2)
+			chosen["target_store"] = Storage.open_id(authority, pid)
+			chosen["to"] = Storage.selection_key(Inventory.get_slot(inv, free))
+			authority.request_move(pid, addr, free, int(st["count"]) / 2, chosen)
 	refresh()
 
 

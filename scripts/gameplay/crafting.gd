@@ -73,11 +73,25 @@ static func refuse_lay(st: Dictionary) -> String:
 	return ""
 
 
+## True unless the recipe takes only some metals ("metals") and the stock is
+## another: the saw is cut from bronze sheet, not copper (question 3469).
+static func metal_ok(r: Dictionary, st: Dictionary) -> bool:
+	var only: Array = r.get("metals", [])
+	if only.is_empty():
+		return true
+	for p in st.get("state", {}).get("parts", []):
+		if str(GameData.material(str(p.get("material", ""))).get("category", "")) == "metal":
+			return only.has(str(p["material"]))
+	return false
+
+
 ## Choose (or change, before any work) what to make. "" or the reason not.
 static func choose(wp: Dictionary, rid: String) -> String:
 	var r := GameData.recipe(rid)
 	if r.is_empty() or r["input"] != wp["src"]["item"]:
 		return "That can't be made from this."
+	if not metal_ok(r, wp["src"]):
+		return str(r.get("refuse", "That needs %s." % ", ".join(r["metals"])))   # the bronze saw (Block, question 3469)
 	if started(wp) and wp["recipe"] != rid:
 		return "Work has started on it; finish it or abandon it."
 	if not r["surfaces"].has(wp["surface"]):
@@ -193,7 +207,11 @@ static func tool_word(r: Dictionary) -> String:
 		"crush":
 			return "a stone maul or hammerstone"
 		"hammer":
-			return "a hammerstone"
+			return "a hammerstone or metal hammer"
+		"forge":
+			return "a metal hammer"
+		"saw":
+			return "a saw"
 	return "your hands"
 
 
@@ -725,6 +743,8 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 	var out := Quality.make_stack(r["output"], int(r.get("count", 1)), choices, mods_for(wp, tool_id, tool_q, skill) + body_mods)
 	if r.has("state"):
 		(out["state"] as Dictionary).merge(r["state"], true)   # a snare tied from twine keeps its plies (Cords)
+	if (wp["src"] as Dictionary).has("tin"):
+		out["tin"] = wp["src"]["tin"]   # forged bronze keeps its tin share (Smelting.tin_in, question 3467)
 	return out
 
 

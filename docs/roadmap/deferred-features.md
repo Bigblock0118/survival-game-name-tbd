@@ -5,6 +5,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Dugout canoe (decided by Block):** a log hollowed with fire and an adze, for crossing water and fishing deeper.
   Waits until world generation has larger bodies of water (decided by Block); world generation phase 1 adds a river and ponds (see "World generation, phase 1").
   The Pesse canoe from the Netherlands (about 8040–7510 BC) is a hollowed Scots pine log about 3 m long ([Wikipedia](https://en.wikipedia.org/wiki/Pesse_canoe)).
+  It is paddled in deep water, carrying one player and a small load (decided by Block, question 3531, 2026-12-23).
+  First draft on main (pull request 658): a log over 3 m and up to 5 m hollowed where it lies, hitched and dragged to the water, "Get in" from its panel, a carved paddle for full speed (`docs/design/canoes.md`).
+  Open: questions 3560 to 3566 (log sizes, paddle, getting in and out, moving on land, tipping over, fishing from it, load size).
 - **Maps:** now designed by Block (see "Maps" under "Tool stages"); still without a milestone (question 49).
 - **Food preparation and cleanliness:** now designed by Block (see "Food cleanliness" under "Tool stages"); placed in M5 by Block (2026-12-17; question 53).
 - **Storage and preservation:** dedicated smokehouses take smoking further; Block placed them in M5 as rooms with a firebox and chimney (see "Shelter classes" under M5).

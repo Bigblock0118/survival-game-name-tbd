@@ -20,6 +20,7 @@ static func run(t, site: Vector3i) -> void:
 	a.survival_frozen = true
 	t.check(not ResourceLoader.exists("res://scripts/ui/craft_panel.gd"), "the crafting window is gone (question 782)")
 	_weave(t, a, site)
+	_interrupted_weave(t, a, site)
 	_coil(t, a, site)
 	_loom(t, a, site)
 	t._clear_inv()
@@ -95,6 +96,47 @@ static func _weave(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(str(take["label"]) == "Take it apart", "a started weave is taken apart, not lost (%s)" % take["label"])
 	a.request_craft_take_back(1, wid)
 	t.check(a.entities.get_entity(wid).is_empty() and a.count_item(1, "reeds") == 16, "taking the mat apart gives every reed back")
+
+
+## A weave pays its extras at completion; spending any during an
+## interruption must not commit the last crossing without an output.
+static func _interrupted_weave(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.8))
+	a.give(1, "reeds", 16)
+	t._select("reeds")
+	var tgt: Dictionary = t._top_target(site)
+	tgt["lay"] = true
+	var wid := int(a.request_place(1, "", tgt).get("id", -1))
+	t.check(wid >= 0, "interrupted weaving: laid stock")
+	if wid < 0:
+		return
+	a.request_craft_choose(1, wid, "woven_mat")
+	var e := a.entities.get_entity(wid)
+	var r := Crafting.recipe_of(e)
+	var last := Weaving.total(r) - 1
+	var ok := true
+	for i in last:
+		t.tick(5000)
+		ok = a.request_craft_weave(1, wid, i, Weaving.target(r, e, i) == "X").get("ok", false) and ok
+	t.check(ok and Weaving.woven_count(e) == last, "interrupted weaving: only the last crossing remains")
+	var extras := Inventory.take_item(a.inventory(1), "reeds", 1)
+	var before := e.duplicate(true)
+	var skill := a.skill_level(1, Skills.kind_of(r))
+	t.tick(5000)
+	var over := Weaving.target(r, e, last) == "X"
+	var refused := a.request_craft_weave(1, wid, last, over)
+	t.check(not refused.get("ok", true) and str(refused.get("reason", "")).contains("reeds") and e == before,
+		"interrupted weaving: missing reed leaves the crossing and mistakes untouched")
+	t.check(a.skill_level(1, Skills.kind_of(r)) == skill and a.count_item(1, "reeds") == 14,
+		"interrupted weaving: refusal costs no extra stock or practice")
+	for st in extras:
+		a.give_stack(1, st)
+	var finished := a.request_craft_weave(1, wid, last, over)
+	t.check(finished.get("completed", false) and a.count_item(1, "woven_mat") == 1 and a.count_item(1, "reeds") == 0,
+		"interrupted weaving: resupply retries the crossing and pays exactly once")
+	t.check(a.entities.get_entity(wid).is_empty() and not a.request_craft_weave(1, wid, last, over).get("ok", true),
+		"interrupted weaving: cannot finish the same piece twice")
 
 
 static func _coil(t, a: GameAuthority, site: Vector3i) -> void:

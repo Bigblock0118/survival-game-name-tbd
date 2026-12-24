@@ -94,6 +94,15 @@ static func _storage_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: Mesh
 		root.add_child(RackModels.build(e))
 		mi.mesh = null
 		return null
+	if Canoes.is_canoe(e):
+		# A dugout canoe (Canoes): the hollowed log, eased along under its
+		# rider or behind whoever drags it, like a hauler.
+		root.rotation.y = float(e.get("yaw", 0.0))
+		ev._animals[e["id"]] = true
+		ev._hauler_look[e["id"]] = HaulerMeshes._hauler_state(ev, e)
+		root.add_child(CanoeMeshes.node(e))
+		mi.mesh = null
+		return null
 	if not Haulers.is_hauler(e) and _pack_storage(ev, e, root, mi):
 		return null
 	if item == "raised_cache":

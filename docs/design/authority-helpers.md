@@ -15,6 +15,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Boiling`
 - `Boughs` (E on a tree or felled log with a blade: lop a bough for roofs and brush walls)
 - `Bowls`
+- `Canoes` (dugout canoes: getting in and out, the canoe following its rider and heading, floating, refusals; question 3531)
 - `BrickHearths`
 - `Butchery`
 - `Cellars`
@@ -38,6 +39,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `FireHardening`
 - `FirePots`
 - `Fires`
+- `Footprints` (prints of players and land animals in snow, mud and sand, and reading them; from `Trails.step`)
 - `Furnace`
 - `FireSpread`
 - `Firewood`
@@ -48,7 +50,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Hands` (the off-hand)
 - `HeatTreating`
 - `HiveRaiders` (badgers and bears raiding hives: hourly rolls, live walk-ins, tipped hives)
-- `Hollowing`
+- `Hollowing` (a trough or, from a longer log, a dugout canoe)
 - `HomeCamp` (camps as respawn points)
 - `HotStones`
 - `Hunting`
@@ -68,6 +70,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Looms`
 - `Machines` (machines driven by mill power: the stamp mill, threshing drum and rope walk)
 - `Maps`
+- `MetalHammer` (the cast metal hammer's fewer blows and harder edge, from `Workpieces.swing`; question 3464)
 - `Mills` (waterwheel mills and post windmills: placing, grinding grain by water or wind power)
 - `Mining`
 - `Mortars`
@@ -122,6 +125,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Weather`
 - `Weaving`
 - `WildStocks` (game and fish stocks by land square: kills, catches and live takes thin them, they grow back over game weeks; question 2210)
+- `Whetting` (bronze edges whetted on a whetstone in the off hand; question 3466)
 - `Wind`
 - `Woodpiles`
 - `Workpieces`

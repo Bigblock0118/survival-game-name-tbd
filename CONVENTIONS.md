@@ -157,6 +157,16 @@ when this file and they disagree, they win. Keep this file in step with them
   the open pull requests: they are the list of who is working on what. Don't
   touch another agent's open branch or its lines. Call something built only
   once it is on `main`; a branch is "partly built" with its next step.
+- Start each session with `git fetch origin`; on a clean `main` run
+  `git pull --ff-only origin main`, on your own branch merge `origin/main`.
+  Never stash, reset or rebase to get there; tell the person instead.
+- `docs/agents/handoff.md` is where Claude Code and Codex hand each other
+  work and reviews. Read it first, update it last. Its entries are requests,
+  not decisions; only Block or Kyle decide. No private details in it.
+- For Block's work, Claude Code hands out tasks and manages the repository
+  (Block, 2026-12-23). Block's agents share a task board in a vault on his
+  PC, outside the repository; Claude Code reviews their changes before Block
+  merges them. Grok doesn't change the repository.
 - A pull request body starts with `Agent:` (who wrote it) and `Owner:` (Block
   or Kyle, who asked for it). `STATUS.md` lists the playtest priorities.
 - Before fixing a bug, confirm the cause: grep for the function you think is

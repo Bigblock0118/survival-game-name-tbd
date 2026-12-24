@@ -14,9 +14,9 @@ Agent for all of these: Claude Code. Owner: Kyle.
   Done: sea basins by seed, a winding coast and beaches, rivers and lake outflows running into the sea, salt water that boils down to brine and salt, tides of about 1 m tied to the moon, deeps to 12 m, sea ice only in the far north.
   Left: questions 2451 (do most lakes drain to the sea; needs Block), 2453 and 2454 (how common and how salty), then merge. Save version 50, take the next free number at merge.
   Plan: `docs/roadmap/ocean-and-coasts.md`.
-- **Sea life, pull request 547 (draft, sits on 519).**
-  Done: cod, herring schools, flounder, crab, lobster, seaweeds and shore plants with growth stages, their art, items and guide page.
-  Left: move onto `main` once 519 merges, run CI, questions 3040 to 3043.
+- **Sea life, pull request 547: first draft on main.**
+  Done: cod, herring schools, flounder, crab, lobster, seaweeds and shore plants with growth stages, their art, items and guide page; at low water crabs walk back to the water, fish go with it and seaweed droops on the sand (Kyle tried it on his graphics card, 2026-12-23).
+  Left: questions 3040 to 3043.
   Block's shore biomes (seals, shellfish beds) are left to him.
 
 ## Biomes (from Block's list in `docs/roadmap/biomes.md`)
@@ -26,9 +26,9 @@ Agent for all of these: Claude Code. Owner: Kyle.
   Tin smelting in the shaft furnace followed it onto main (pull request 574).
   Left: a look at the moor on Kyle's graphics card, which had not happened when Block merged 535 (2026-12-23), so anything it shows is a follow-up fix; heather thatch, dyes, peat smoke and a guide picture for later.
   Questions 3330 to 3335 were answered by Kyle on 2026-12-23 (`docs/questions/q3330-granite-moor-build.md`).
-- **Beech and lime wildwood, pull request 554 (unfinished draft, do not merge).**
-  Done: beech and linden trees in every season, leaf-litter ground, beech nuts, linden bast cord, generation from 4 degrees south.
-  Left: no tests run yet, save bump, previews for Kyle, then Block. Questions 3110 to 3118.
+- **Beech and lime wildwood, pull request 554: first draft on main.**
+  Done: beech, linden, ash, maple, hornbeam, crab apple and wild cherry in every season, leaf-litter ground, beech nuts, linden bast cord, fallen fruit, the aurochs, generation from 4 degrees south; Kyle saw the previews and played it.
+  Left: its open questions 3300 to 3309 and 3440 to 3445, and first-draft art for the fallen fruit and the aurochs.
 - **Fen and bog, pull request 556 (unfinished draft, do not merge).**
   Done: five plants and a bog moss ground as art, plan and questions 3100 to 3109.
   Left: moss texture, generation, items, the slowing ground (question 2504), guide, tests. Must be rebuilt on the moor after 535 merges and reuses its peat.
@@ -39,8 +39,6 @@ Agent for all of these: Claude Code. Owner: Kyle.
 
 - **Banks slope instead of ending in a dirt wall, pull request 553 (draft).**
   Done: ponds, lakes, rivers and streams lie on ground that falls away to meet the hillside; tests pass. Left: Kyle's look on his PC, merge after the sea (both edit the same generator lines).
-- **Fresh water freezes mostly in winter, pull request 552 (draft).**
-  Done: ice only after a cold spell, spring sun and rain melt it, deep water freezes later. Question 3150 is Block's view. No save change. Overlaps 519 in `snow.gd`, `ice.gd` and the water shader.
 
 ## Co-op and fixes
 
@@ -49,6 +47,7 @@ Agent for all of these: Claude Code. Owner: Kyle.
 
 ## Merged already (do not rebuild)
 
+- Fresh water freezes mostly in winter (cold spell needed, sun and rain melt, deep water later), pull request 552; question 3150 is Block's view.
 - Bee nest drawn round the combs in an opened hollow, pull request 541.
 - Grass distance slider out to 256 m, pull request 479.
 

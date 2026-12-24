@@ -50,7 +50,6 @@ var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
 var _inset := "middle"  # wall panels, doors, shutters: "middle" or "flush" (C toggles)
 var _fitted := false   # rubble: tipped loose, or fitted by hand as dry stone (C toggles; Block, 2026-12-20)
 var _marker := false   # a stone or stick: set as a trail marker (C; TrailMarkers, Block, 2026-12-22)
-var _roof_corner := false   # roof coverings: laid straight, or as a hip or valley corner where rows meet (Shift+C toggles; Block, questions 210 and 2108)
 var _roof_pitch := "1_1"   # roof coverings laid straight onto a wall rise at this pitch (C cycles; Block, question 2106)
 var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint.MARKS)
 var _beam_why := ""
@@ -72,6 +71,14 @@ var climbing := false   # holding on to a rope ladder (Climbing; Block, question
 var _let_go_t := 0.0     # just let go of a ladder: don't take hold again at once
 var _climb_sent := -1    # climbing as last told the authority (-1: not yet)
 var _climb_why_t := 0.0  # the last "can't climb" message, so it isn't repeated every frame
+var boating := false   # sitting in a dugout canoe (Canoes; Block, question 3531)
+var _boat_id := -1        # the canoe sat in, as last seen
+var _boat_heading := 0.0  # its bow's heading, stepped here and sent to the authority
+var _boat_speed := 0.0    # m/s along the heading (it glides on when you stop paddling)
+var _boat_left_t := 0.0   # just got out: don't sit down again before the authority hears
+var _boat_space := false  # Space was let go since sitting down (so the press that gets out is a new one)
+var _steer_sent := 0.0
+var _steer_t := 0.0
 var _fall := {}   # the fall going on now (FallDamage.track; Block, question 330)
 var sneaking := false   # Ctrl held on land (Block, question 216): slow, low, nearly still to animals
 var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
@@ -188,8 +195,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_C:
 			if _holds_light():
 				authority.request_snuff(player_id)
-			elif event.shift_pressed and _toggle_roof_corner():
-				pass   # Shift+C with a covering: straight or corner (Block, question 2108)
 			else:
 				_cycle_pitch()
 		elif event.keycode == KEY_R and _turn_outline(event.shift_pressed):
@@ -435,7 +440,7 @@ func _cycle_pitch() -> void:
 		var pitches := ["1_1", "2_1", "1_2"]
 		_roof_pitch = pitches[(pitches.find(_roof_pitch) + 1) % pitches.size()]
 		_last_hl_key = ""
-		authority.feedback.emit(player_id, "Roofing pitch %s: a roof laid on a wall rises at that (Shift+C: corners)." % Beams.pitch_words(_roof_pitch))
+		authority.feedback.emit(player_id, "Roofing pitch %s: a roof laid on a wall rises at that." % Beams.pitch_words(_roof_pitch))
 		return
 	if st != null and TrailMarkers.marks_with(str(st["item"])):
 		_cycle_marker(str(st["item"]))
@@ -462,19 +467,6 @@ func _cycle_pitch() -> void:
 		authority.feedback.emit(player_id, "Level beam: one right-click lays it to the next thing it can rest on.")
 	else:
 		authority.feedback.emit(player_id, "Pitch: automatic (from where you click).")
-
-
-## Shift+C with a roof covering in hand: laid straight, or as a hip or
-## valley corner where two roof rows meet (Block, questions 210 and 2108;
-## straight first, Kyle, question 400). False when no covering is held.
-func _toggle_roof_corner() -> bool:
-	var st = Inventory.held(authority.inventory(player_id))
-	if st == null or not Roofs.is_cover_item(str(st["item"])) or Roofs.cover_of(str(st["item"])).has("over"):
-		return false
-	_roof_corner = not _roof_corner
-	_last_hl_key = ""
-	authority.feedback.emit(player_id, "Roofing: a hip or valley corner where two roof rows meet." if _roof_corner else "Roofing: straight pieces (a gable's overhang stays straight).")
-	return true
 
 
 ## C with rubble: tipped loose, fitted as dry stone (DryStone), then stacked
@@ -522,10 +514,10 @@ func _with_marker(st: Dictionary, t: Dictionary) -> Dictionary:
 	return out
 
 
-## What C and Shift+C are set to, for the right-click line (CKeyHints;
+## What C is set to, for the right-click line (CKeyHints;
 ## Block, question 2104).
 func c_settings() -> Dictionary:
-	return {"inset": _inset, "roof_pitch": _roof_pitch, "roof_corner": _roof_corner,
+	return {"inset": _inset, "roof_pitch": _roof_pitch,
 		"fitted": _fitted, "marker": _marker, "mark": _mark, "beam_pitch": _beam_pitch}
 
 
@@ -622,12 +614,18 @@ func _physics_process_step(delta: float) -> void:
 	_sprinting = false
 	var on_land := false
 	var in_water := false
-	var ladder := {} if flying else _ladder_hold(wish, delta)
+	var boat := {} if flying else _boat_seat(delta)
+	boating = not boat.is_empty()
+	var ladder := {} if flying or boating else _ladder_hold(wish, delta)
 	climbing = not ladder.is_empty()
 	if flying:
 		var vert := float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_CTRL))
 		velocity = (wish + Vector3(0, vert, 0)) * FLY * (2.5 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
 		position += velocity * delta
+	elif boating:
+		# Dugout canoes (Block, question 3531): W and S paddle, A and D turn, Space gets out.
+		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
+		_step_boat(boat, input if keys else Vector2.ZERO, keys and Input.is_key_pressed(KEY_SPACE), delta)
 	elif climbing:
 		# Rope ladders (Block, question 1560): W up, S down, Space lets go.
 		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
@@ -693,10 +691,66 @@ func _physics_process_step(delta: float) -> void:
 	if int(climbing) != _climb_sent:
 		_climb_sent = int(climbing)   # the first frame also clears a "climbing" left in a save
 		authority.request_climb(player_id, climbing)   # meters and others' view (questions 1744, 1745)
-	# The eye drops while sneaking and rises again after.
-	var eye := (AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
+	# The eye drops while sneaking or sitting in a canoe and rises again after.
+	var eye := (Canoes.eye_m() if boating else AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
 	camera.position.y = move_toward(camera.position.y, eye, delta * 3.0)
 	authority.update_player_position(player_id, position)
+
+
+## The canoe the player sits in this frame, or {} (Canoes). Sitting down
+## puts them on its seat, facing along it.
+func _boat_seat(delta: float) -> Dictionary:
+	_boat_left_t = maxf(_boat_left_t - delta, 0.0)
+	if _boat_left_t > 0.0:
+		return {}
+	var e := Canoes.riding(authority, player_id)
+	if e.is_empty():
+		_boat_id = -1
+		return {}
+	var seat: Vector3 = (e["pos"] as Vector3) + Vector3(0, Canoes.seat_m(), 0)
+	if int(e["id"]) != _boat_id:
+		_boat_id = int(e["id"])
+		_boat_heading = float(e.get("yaw", 0.0))
+		_steer_sent = _boat_heading
+		_boat_speed = 0.0
+		_boat_space = false
+		position = seat
+		velocity = Vector3.ZERO
+	elif Vector2(position.x - seat.x, position.z - seat.z).length() > 3.0:
+		# Moved away some other way (a respawn): leave the canoe behind.
+		authority.request_board(player_id, false)
+		_boat_left_t = 1.0
+		_boat_id = -1
+		return {}
+	return e
+
+
+## One step sitting in canoe `e` (Canoes.step), or getting out with Space.
+func _step_boat(e: Dictionary, input: Vector2, space: bool, delta: float) -> void:
+	if not space:
+		_boat_space = true
+	elif _boat_space:
+		var out := Canoes.exit_spot(world, mover, position, look_dir())
+		authority.request_board(player_id, false)
+		position = out["pos"]
+		velocity = Vector3.ZERO
+		on_floor = bool(out["bank"])
+		boating = false
+		_boat_left_t = 1.0
+		_boat_id = -1
+		return
+	var mult := Canoes.paddle_mult(Canoes.held_item(authority, player_id)) * Canoes.load_mult(e)
+	var r := Canoes.step(world, e, position, _boat_heading, _boat_speed, -input.y, -input.x, mult, delta)
+	position = r["pos"]
+	_boat_heading = r["heading"]
+	_boat_speed = r["speed"]
+	velocity = Vector3(sin(_boat_heading), 0.0, cos(_boat_heading)) * _boat_speed
+	on_floor = true
+	_steer_t = maxf(_steer_t - delta, 0.0)
+	if _steer_t <= 0.0 and absf(angle_difference(_steer_sent, _boat_heading)) > 0.02:
+		_steer_t = 0.2
+		_steer_sent = _boat_heading
+		authority.request_steer(player_id, _boat_heading)
 
 
 ## The rope ladder the player holds on to this frame, or {} (Climbing).
@@ -914,13 +968,13 @@ func _update_target() -> void:
 	var et := entities.raycast(origin, dir, reach)
 	if not et.is_empty() and Mushrooms.hidden(entities.get_entity(et["id"]), authority.clock.hours):
 		et = {}   # a mushroom stand out of season: nothing there to aim at
-	var wt := VoxelRaycast.cast(world, origin, dir, reach, true)
+	# (the sea's top cells that the tide has left are no water to aim at)
+	var wt := VoxelRaycast.cast(world, origin, dir, reach, true, true)
 	var t := {}
-	# Fish under the surface stay targetable (M4.1 spearing).
-	var et_animal: bool = not et.is_empty() and entities.get_entity(et["id"]).get("type", "") in ["animal", "carcass"]
 	var water_first: bool = wt.get("hit", false) and wt["material"] == VoxelDefs.WATER \
 		and (not vt.get("hit", false) or wt["distance"] < vt["distance"]) \
-		and (et.is_empty() or (wt["distance"] < et["distance"] and not et_animal))
+		and (et.is_empty() or wt["distance"] < et["distance"]) \
+		and not _reach_under_water(et, vt)
 	if water_first:
 		t = {"kind": "water", "micro": wt["micro"], "normal": wt["normal"], "distance": wt["distance"],
 			"position": wt["position"]}
@@ -966,6 +1020,24 @@ func _update_target() -> void:
 		_draw_highlight()
 		if moved:
 			target_changed.emit(t)
+
+
+## True when the aim goes through the water's surface to a thing in the water
+## (a plant growing in it, an item lying on the bed, a fish) instead of
+## stopping at the water (asked for by Kyle, 2026-12-23): fish and carcasses
+## always, anything else unless the hand holds something that works the water
+## itself (a container to fill, a pan or a sluice). The thing must be nearer
+## than the bed, so nothing beyond the ground is reached.
+func _reach_under_water(et: Dictionary, vt: Dictionary) -> bool:
+	if et.is_empty() or (vt.get("hit", false) and float(et["distance"]) >= float(vt["distance"])):
+		return false
+	if entities.get_entity(et["id"]).get("type", "") in ["animal", "carcass"]:
+		return true   # fish under the surface stay targetable (M4.1 spearing)
+	var st = Inventory.held(authority.inventory(player_id))
+	if st == null:
+		return true
+	var item := str(st["item"])
+	return not (WaterContainers.holds_water(item) or Panning.is_pan(item) or Sluices.is_sluice_item(item))
 
 
 ## True when a coil pot is aimed at or previewed: its outline stands on a
@@ -1201,7 +1273,6 @@ func place_target(st: Dictionary) -> Dictionary:
 	if Paint.is_paint(str(st["item"])):
 		pt["mark"] = _mark
 	if Roofs.is_cover_item(str(st["item"])):
-		pt["roof_corner"] = _roof_corner
 		pt["roof_pitch"] = _roof_pitch
 	if _fitted and DryStone.fits(str(st["item"])) and not Input.is_key_pressed(KEY_SHIFT):
 		pt["fitted"] = true

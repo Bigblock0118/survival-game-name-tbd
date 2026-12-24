@@ -29,6 +29,7 @@ static func chop(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: St
 	var parts := TreeLogic.fell(e, dir)
 	parts[0]["fall"] = dir   # the stump keeps how it was cut (WorldClues.stump_marks)
 	parts[0]["cut"] = quality
+	parts[0]["felled_h"] = a.clock.hours if a.clock != null else 0.0   # its shoots come up after a few seasons (StumpShoots)
 	SapTaps.on_felled(a, e)
 	BeeNests.on_felled(a, e, parts[1])   # a bee tree's hollow breaks open on the log (Q1045)
 	a.entities.remove(id)

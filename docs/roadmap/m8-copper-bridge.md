@@ -4,9 +4,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Status
 
-- **M8** (moved from the status table in `ROADMAP.md`, 2026-12-18): Pottery and pit firing (asked for by Block, 2026-12-17): first draft built (PR 160, merged). Panning and the charcoal clamp (asked for by Block, 2026-12-18): first draft on main (PR 167). Mining and crushing (antler pick, stone maul, fire-setting, cave-ins and beam frames, crushing, the plank sluice back; Block's questions 600 to 604): first draft on main (PR 239); soil roofs and frames taken down (questions 603 and 604) on branch `claude/project-thread-rro2xr` (PR 233). Block answered questions 284 to 288 (2026-12-18): M8 keeps geology, pottery, fireclay and charcoal; smelting moved to M9. His pottery, charcoal and stone answers (questions 240 to 244, 285 to 287, 163, in a box-model look): first draft on branch `claude/project-thread-c6touw` (PR 191). The rest: planned
+- **M8** (moved from the status table in `ROADMAP.md`, 2026-12-18): Pottery and pit firing (asked for by Block, 2026-12-17): first draft built (PR 160, merged). Panning and the charcoal clamp (asked for by Block, 2026-12-18): first draft on main (PR 167). Mining and crushing (antler pick, stone maul, fire-setting, cave-ins and beam frames, crushing, the plank sluice back; Block's questions 600 to 604): first draft on main (PR 239); soil roofs and frames taken down (questions 603 and 604) on main (PR 233). Block answered questions 284 to 288 (2026-12-18): M8 keeps geology, pottery, fireclay and charcoal; smelting moved to M9. His pottery, charcoal and stone answers (questions 240 to 244, 285 to 287, 163, in a box-model look): first draft on main (PR 191). The rest: planned
 - **M9** (moved from the status table in `ROADMAP.md`, 2026-12-18): Bellows, furnaces, crucible smelting and casting (listed in the M8 section, marked (M9)).
-  First draft built on branch `claude/project-thread-al5pth` (asked for by Block, 2026-12-18): cold-hammered native copper, crucible smelting in a charcoal fire, bellows, stone and clay moulds, casting, and the first cast copper tools (flat axe, chisel, knife, hoe).
+  First draft built on main (asked for by Block, 2026-12-18): cold-hammered native copper, crucible smelting in a charcoal fire, bellows, stone and clay moulds, casting, and the first cast copper tools (flat axe, chisel, knife, hoe).
   Then (branch `claude/project-thread-al5pth`, after PR 239): the copper pick, adze and copper-jawed tongs (Block's tool order, step 3), pouring with tongs (question 657), the bowl furnace and the shaft furnace (question 690).
   Block answered questions 654 to 656, 658, 691 and 692 (2026-12-18): annealing is its own fire action, the pick head takes one lot, worn linings and shafts are mended with fireclay; built on the same branch.
   Next: the bead necklace (question 656, with equipment depth), bronze and later metals.
@@ -143,7 +143,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - **Built (first draft, branch `claude/project-thread-al5pth`; `Smelting`, numbers in `data/metal.json` "smelting"):** a fired crucible right-clicked onto a fire beds down in it, and charge items right-clicked onto the fire go into it (up to 2.5 kg of copper).
     The crucible's heat moves toward the fire's: wood tops out short of copper's melting point, a fire mostly of charcoal just past it (a few game hours), and bellows far past it (under an hour and a half).
     Ore gives up its copper only in a fire mostly of charcoal; native copper simply melts.
-    Inspecting the fire reads the crucible's glow by colour (the "readable heat" suggestion, without numbers).
+    Inspecting the fire reads the crucible's glow by colour, and since question 3535 its heat in degrees beside it (`FireHeat.words`).
     A mould held and right-clicked onto the fire pours its piece when enough copper is molten; what is left stays in the crucible, and goes with it when it is lifted out cold.
   - **Crucible size and lots (decided by Block, 2026-12-18; question 631):** general tools take about 0.5 kg of copper, with exceptions for larger pieces if needed; a crucible holds 2.5 kg of melted copper at most; smelting works in 0.5 kg lots so the player is never left with an odd, unusable amount.
     Built: the flat axe, chisel, knife and hoe moulds each take one 0.5 kg lot; a malachite grain gives 0.01 kg of copper, a piece of picked ore 0.075 kg and a native nugget 0.03 kg (about 50 grains, 7 or 8 picked ore or 17 nuggets a lot).
@@ -187,7 +187,8 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     Block approved the salt crust and salt icon previews (2026-12-22), and the pull request merged.
     Question 2014 answered (Block, 2026-12-23): the crust gives a little salt before pottery.
     First draft on main (pull request 604): scrape the crust with a flake or knife, with one portion per spring per game day; next step the playtest.
-    See the remaining questions in `docs/questions/q2010-salt.md`.
+    Decided by Block (2026-12-23), not built yet: grazing animals within a few hundred metres sometimes drift to a salt spring (question 2015), and salted food is a little more filling or healing, with no salt need (question 2016).
+    Also decided by Block (2026-12-23), as built: brine can't be drunk (question 2013), and brine doesn't dry into salt in the sun (question 2017); every salt question is answered (`docs/questions/q2010-salt.md`).
 - **Casting moulds:** casting comes first, but no mould is planned.
   Open moulds carved in sandstone, then clay moulds fired in the pit; the mould's quality feeds the cast head's quality (both games cast into fired clay moulds).
   Built with M9 smelting (carved sandstone and pit-fired clay moulds, Block, question 652; see [copper working](../design/copper-working.md)).
@@ -195,6 +196,9 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   This was the earliest real use of copper.
   Built (`ColdWork`, Block, questions 289 and 654; see [copper working](../design/copper-working.md)).
 - **Readable fire heat:** fires and hot metal show heat stages by colour on inspect, needed before smelting and annealing ("every hidden value can be read"; both games show heat by colour).
+  - **Both colour and a number (decided by Block, 2026-12-23, question 3535):** colour and shimmer in the world, and a number in degrees in the target box, through `Units`.
+  - **First draft on main (pull request 656; `FireHeat`, numbers in `data/fire.json` "fire_heat"):** a lit fire's heat in degrees (tinder, wood, charcoal, bellows, embers, banked embers; the same heat a crucible in it moves toward) is shown in the target box with its colour words, a crucible's and a shaft furnace's heat get their number beside their glow, the flames, coals and firelight are coloured by the heat, and the air shimmers over a hot fire while Bloom is on (question 3740).
+    Next step: Block's playtest look at the colours and shimmer; annealing and hot forging still read their glow from the recipe text, not a heat of the piece.
 - **Streak test:** rub a stone on an unglazed potsherd to tell ores apart (malachite streaks green, ochre red), in place of Vintage Story's prospecting pick readings.
 - **Updraft kiln:** clay and stone, for fewer cracks and the heat to fire crucibles. It can also burn limestone.
   - **Built (first draft, branch `claude/project-thread-1kuph0`; picked by Block, 2026-12-22):** built brick by brick round a cold fire pit, which stays its firebox (decided by Block, question 2030): 12 fireclay bricks and 2 fireclay to seal it.

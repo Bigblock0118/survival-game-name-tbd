@@ -21,9 +21,9 @@ Raw reports from the developers' machines are in `docs/benchmarks/`; the reviews
 - **The machine:** OS, processor, graphics card and whether it is integrated or a card of its own (`Benchmark.gpu_kind`, from `RenderingServer.get_video_adapter_type`), window, preset, and whether the Godot debugger is attached.
 - **Co-op (Block, question 2090, 2026-12-22):** a line saying the game was solo, a host (how many other players were connected) or a client, with each link's round trip and packet loss (`CoopBench.line`, from what `NetSession` samples once a second); his co-op host run showed a 43 ms frame every 4 s and nothing in the report said it was a co-op run.
   Under the sweep's frame rate, a co-op run also gives the kilobytes a second ENet sent and received during the sweep, over every link (`CoopBench.traffic`, ENet's own count).
-- **The build (question 1921):** the commit and branch the game was run from, read from the clone's `.git` files without running git (`BuildInfo.commit`, which follows packed refs and worktrees); an exported build says it has no commit.
+- **The build (questions 1921 and 2092):** the commit and branch the game was run from, read from the clone's `.git` files without running git (`BuildInfo.commit`, which follows packed refs and worktrees); when there is no clone, `BuildInfo.line` falls back to the commit stamped into `scripts/update/build_commit.txt` by the export workflow or `git archive` (`BuildInfo.stamped_commit`), and says no commit is known only when neither is present.
 - **The game time and the sun (question 1911):** the game day and hour and the sun's height at the start and end of the sweep and after the settings rows, and whether the sun or the moon casts the shadows (`Benchmark.sky_line`, from `WorldLighting.last`).
-  A low sun draws about 1.7 times the shadow triangles of a high one, so two runs are only comparable at a similar sun.
+  Since the light casts its shadows in one split below 5° (question 3310), the sun's height changes the shadow pass little; the place does (thick forest draws about four times the open spawn's), so two runs are only comparable in the same place (question 3322, `docs/report/2026-12-23-low-sun-snow-measure.md`).
 - **The sweep's frame rate:** average, 1% low and worst frame, draw calls and triangles, the renderer's CPU and GPU time.
 - **The shadow pass on its own (question 1911):** the sun's shadow pass's draw calls and triangles a frame, from the viewport's own count (`VIEWPORT_RENDER_INFO_TYPE_SHADOW`); they are part of the totals above.
   The settings table has them for every row (`shCalls`, `shMtri`), and the line under it gives the shadow cost as the "as set" row minus the "shadows off" row (frame, drawing, GPU, draws, triangles).
@@ -41,3 +41,9 @@ Raw reports from the developers' machines are in `docs/benchmarks/`; the reviews
 
 - A system that does real work every frame marks it with `FrameTimes.add(name, t0)` or `lap`, so it shows in the breakdown and in the slow frames; a part of a tick part is named `tick: <part>: <piece>`.
 - `FrameTimes` records only while F10 sweeps; otherwise a mark costs one `Engine` metadata lookup.
+
+## The sun height and snow bench
+
+`tools/bench/sun_bench.gd` (question 3322, 2026-12-23) boots a world from the test seed that is never saved, holds the game clock, and runs F10's camera sweep (`Benchmark._sweep`) at set sun heights (noon, 20°, 10°, 4°, 4° with two splits), at night clear and snowing, at noon snowing, and with shadows off, at the spawn and in the thickest forest within 256 m.
+It needs no keys, so a thread can run it on a developer's PC without computer use: `godot --path . -s res://tools/bench/sun_bench.gd [-- --preset=N --sweep=S --spots=spawn,forest]`, windowed, with no other copy of the game open.
+It writes `user://sun_bench_<date>.txt`.

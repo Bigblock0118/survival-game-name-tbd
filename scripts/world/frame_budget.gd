@@ -20,7 +20,10 @@ extends RefCounted
 ## Land a player is about to walk into is urgent (`set_urgent`): the region
 ## builder then gets URGENT_REGION_US whatever the pool says, so a sprinting
 ## player doesn't reach a region still being made (which then had to be made
-## in one frame: 7 s). The other parts keep to the pool.
+## in one frame: 7 s). When a player is almost at land still being made it
+## is pressing: the builder gets PRESSING_REGION_US, frames of about 30 ms
+## for a moment in place of a stop of seconds. The other parts keep to the
+## pool.
 ##
 ## With no frame begun (tests, the loading screen) `take` returns the cap,
 ## the parts' old fixed budgets. Kept in Engine metadata, like FrameTimes.
@@ -32,6 +35,7 @@ const MAX_US := 14000           # and never more than this
 const SAFETY_US := 1500         # left free for input, sound and the unexpected
 const CALL_MIN_US := 200        # each part gets at least this when it asks, so it moves on
 const URGENT_REGION_US := 8000  # the region builder's time while land ahead isn't ready
+const PRESSING_REGION_US := 20000  # and while a player is almost at land still being made: slower frames for a moment, not a stop of seconds (Kyle, 2026-12-23)
 const SMOOTH := 0.15            # how fast the measured rest of the frame follows a change
 
 
@@ -125,9 +129,10 @@ static func mark_end() -> void:
 
 
 ## Land a player is about to walk into isn't made yet (VoxelWorld).
-static func set_urgent(on: bool) -> void:
+static func set_urgent(on: bool, pressing: bool = false) -> void:
 	if Engine.has_meta(META):
 		Engine.get_meta(META)["urgent"] = on
+		Engine.get_meta(META)["pressing"] = pressing
 
 
 static func urgent() -> bool:
@@ -146,6 +151,8 @@ static func take(cap_us: int) -> int:
 ## The region builder's time: as `take`, but URGENT_REGION_US while land
 ## ahead isn't ready.
 static func take_region(cap_us: int) -> int:
+	if Engine.has_meta(META) and bool(Engine.get_meta(META).get("pressing", false)):
+		return maxi(PRESSING_REGION_US, take(cap_us))
 	if urgent():
 		return maxi(URGENT_REGION_US, take(cap_us))
 	return take(cap_us)

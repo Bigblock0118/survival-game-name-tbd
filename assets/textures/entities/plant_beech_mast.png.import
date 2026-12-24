@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bk82fcjho2b0"
+path="res://.godot/imported/plant_beech_mast.png-455234efe0ad295740b729883ddd4b26.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_beech_mast.png"
+dest_files=["res://.godot/imported/plant_beech_mast.png-455234efe0ad295740b729883ddd4b26.image"]
+
+[params]
+

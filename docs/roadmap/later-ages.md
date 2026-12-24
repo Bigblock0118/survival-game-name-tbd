@@ -6,7 +6,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   - Tools: alloy edges, specialised harvesting tools, better hoes, metal hammers (forging becomes practical), better tongs and bellows, finer cutting tools.
   - Farming: larger plots and faster clearing.
   - More controlled smelting, and the first forging.
-  - **Wooden blowers:** hand-cranked, then belt-driven.
+  - **Blowers:** paired pot bellows, pumped by hand or foot (Block, question 3970, 2026-12-24); the wooden fan, hand-cranked then belt-driven, waits for iron.
   - **Started (asked for by Block, 2026-12-23: "Begin aging bronze to the world and associated recipes tools machines, and mechanics").**
     Tin comes from Kyle's work: stream tin on the granite moor (pull request 535) and tin smelting in the shaft furnace (pull request 574; `docs/roadmap/biomes.md`); bronze builds on them and merges after them.
     The plan, one system per pull request (questions 3460 to 3469):
@@ -14,15 +14,37 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        A bronze pick breaks sound granite slowly (Block, question 3462), and the bronze numbers stay as they are until the playtest (Block, question 3463).
        Block OK'd the bronze art for now (2026-12-23: "Those images will work for now we'll update them soon with discussion with Kyle"; `previews/bronze/bronze_icons_v1.png` and `axe_adze_v3.png` in the project files), so the bronze, flat axe and adze looks may change after Block and Kyle talk them over.
        Next: step 2.
-    2. Metal hammers and the first forging, and bronze edges whetted with little loss (`docs/roadmap/tool-heads-materials-hafting.md`).
-    3. The bronze sickle and saw (specialised harvesting and finer cutting tools).
-    4. Socketed axes cast in two-piece moulds (bronze adds socketed hafting).
-    5. The hand-cranked wooden blower for furnaces.
+    2. **First draft on main (pull request 634).** Metal hammers and the first forging, and bronze edges whetted with little loss (`docs/roadmap/tool-heads-materials-hafting.md`).
+       A metal hammer, its head cast in a new mould and hafted, is better than the hammerstone at every hammering step (fewer blows, better hardened edges) and is needed for forging and fine work (Block, question 3464).
+       The first forging is hot hammering on a stone anvil: metal heated glowing in a fire and hammered with the metal hammer draws ingots into bars, sheet and wire by hand without going brittle (Block, question 3465).
+       A sandstone whetstone held in the off hand whets a bronze tool's edge back with a small quality loss; copper keeps its anneal-and-hammer re-edge (Block, question 3466).
+       Built: the whetstone (`Whetting`), the cast hammer (`MetalHammer`; head mould, cast head, hafted hammer) and hot forging of copper ingots into bars, sheet and wire (`forge_copper_*` recipes), so bars and sheet no longer need a trip hammer (`docs/design/copper-working.md`).
+       Bronze stock to forge comes with step 3 (Block, question 3467): an ingot mould the crucible pours copper or bronze into, bronze ingots, bars, sheet and wire, and bronze remelting with its tin kept.
+       Block OK'd the art (2026-12-23: "the art looks good"; `previews/bronze/hammer_whetstone_v1.png` in the project files).
+       Next: step 3.
+    3. **First draft on main (pull request 651).** The bronze sickle and saw (specialised harvesting and finer cutting tools), with the ingot mould and bronze stock (question 3467).
+       An ingot mould takes copper or bronze from the crucible; bronze ingots, bars, sheet and wire are named and drawn in bronze, and bronze stock melts back down with its tin (Block, question 3467).
+       The bronze sickle is a curved blade cast in its own mould (bronze only) and hafted: it reaps a wider sweep than the stone sickle, wears far slower and is whetted keen (Block, question 3468).
+       The bronze saw is cut and toothed from bronze sheet and saws raw timber into 4 planks by hand with no wedge (Block, question 3469).
+       Built: all of it (`docs/design/copper-working.md`).
+       Block OK'd the art (2026-12-23: "looks good"; `previews/bronze/sickle_saw_v1.png` in the project files).
+       Next: step 4.
+    4. **First draft on main (pull request 677).** Socketed axes cast in two-piece moulds (bronze adds socketed hafting; Block, 2026-12-24: "yes").
+       The mould is two halves, carved in sandstone or fired in clay, and each pour takes a small baked clay core seated between them and a cord to bind them (Block, question 3960).
+       The head goes onto a knee haft carved from a branch, lashed through a small loop cast on its side (Block, question 3961).
+       The socketed axe takes a third less bronze than the flat axe, wears slower, chops a little faster, and is cast in bronze only (Block, question 3962).
+       Built: all of it (`docs/design/copper-working.md`).
+       Block OK'd the art (2026-12-24: "good"; `previews/bronze/socketed_axe_v1.png` in the project files).
+       Next: step 5.
+    5. Paired pot bellows for furnaces: clay pots under leather, pumped by hand or foot for a steady blast (Block, question 3970, 2026-12-24).
+       Grok's research for Block (2026-12-24) found no hand-cranked fan blower in the Bronze Age, so the cranked wooden fan moves to the iron age (see below).
+       Not started.
     Carts and wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.
 - **Iron (Stage 5):** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster.
   Too little air never reaches the heat; too much wastes charcoal.
   - Tools: iron and steel tools that hold an edge far longer; specialised tools for mining, forestry, farming and building.
     Metal hammers are needed for proper forging.
+  - **The hand-cranked wooden fan blower** comes here, then belt-driven (Block, question 3970, 2026-12-24: moved from the Bronze Age, where pot bellows take its place).
   - Powered blowers (metal bearings, better power transfer).
   - Then larger furnaces, with tighter airflow and heat balance.
   - Farming: an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.

@@ -15,13 +15,13 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-21): (a), keep brush wall insulation at 0.25.**
 1143. **What a pole upright carries:** built to carry anything a wooden post carries.
       Options: (a) **only light roofs** (boughs, thatch, bark) and walls, not beams of hewn timber or sod roofs (recommended: realistic for a thin pole); (b) keep it like a post.
-     **Answered by Block (2026-12-21): (a), a pole upright carries only light roofs (boughs, thatch, bark) and walls, not hewn beams or sod roofs.** Built on branch `claude/project-thread-ei7t0d`: `light_only` on `pole_post` in `data/blocks.json`; a hewn beam won't rest on one and sod won't go on a roof run that does (question 1402).
+     **Answered by Block (2026-12-21): (a), a pole upright carries only light roofs (boughs, thatch, bark) and walls, not hewn beams or sod roofs.** Built on main: `light_only` on `pole_post` in `data/blocks.json`; a hewn beam won't rest on one and sod won't go on a roof run that does (question 1402).
 1144. **What tamps (answered by Block, 2026-12-21: keep what tamps now, and add a purpose-built rammer):** a pole (4 swings a cell of loose dirt), raw timber, a wooden post or a wall log; loose dirt and loose clay become packed earth, gravel a gravel path; sand doesn't tamp.
       The rammer is built (option b): see `docs/questions/q1360-tamping-rammer.md`.
       Option (c), damp sand tamping, is not chosen.
 1145. **Chinking dry stone:** a dry stone cell keeps insulation 0.4 and can't be chinked.
       Options: (a) **moss or clay pressed into it** raises it like a chinked log wall (recommended); (b) leave dry stone as it is.
-     **Answered by Block (2026-12-21): (a), moss or clay pressed into dry stone raises its insulation like a chinked log wall.** Built on branch `claude/project-thread-ei7t0d`: 1 sphagnum or 1 daub right-clicked onto a dry stone cell makes chinked dry stone (`chinked_dry_stone_<rock>`, insulation 0.65), with its own textures (question 1403).
+     **Answered by Block (2026-12-21): (a), moss or clay pressed into dry stone raises its insulation like a chinked log wall.** Built on main: 1 sphagnum or 1 daub right-clicked onto a dry stone cell makes chinked dry stone (`chinked_dry_stone_<rock>`, insulation 0.65), with its own textures (question 1403).
 1146. **Daub drying:** daub works at once, with no drying time, and rain doesn't wash it.
       Options: (a) **keep it simple for now** (recommended); (b) fresh daub dries over a day and is weaker until then; (c) rain on an unroofed daubed wall slowly wears it back to wattle.
      **Answered by Block (2026-12-21): (a), keep daub simple: works at once, rain doesn't wash it.**

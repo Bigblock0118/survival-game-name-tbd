@@ -112,6 +112,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 
 ### 5. Southern broadleaf wildwood: beech and lime
 
+- **First draft on main (pull request 554; Kyle, 2026-12-23):** planned in `docs/roadmap/wildwood.md` with questions 3300 to 3309 and 3440 to 3449; it now has ash, maple, hornbeam, crab apple, wild cherry and the aurochs too (asked for by Kyle, 2026-12-23).
 - **Looks:** south of the start, tall shady beech and lime woods with ash, maple and hornbeam, little undergrowth under the closed canopy, mushrooms in autumn.
 - **Climate:** mild winters, warm summers.
 - **Plants:** beech mast (food for boar and pigs, and an oil), hazelnuts, wild garlic in spring, wild cherry and crab apple at the edges.
@@ -128,6 +129,8 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 - **Hazards:** wet ground, mosquitoes; spring floods only if water levels ever change with the seasons (today only the current does, Block, question 166).
 - **Ties into:** farming and soil nutrients, pottery clay, thatch, fishing, weirs, beaver dams, mills on a strong current.
 - **Art and data:** an alder tree, meadowsweet, a silt ground look; most of the rest exists.
+- **Status:** started by Kyle (2026-12-23); first draft on main (pull request 582), tried by Kyle on his graphics card: the plain, oxbow ponds, deep silt, alder carr and meadowsweet.
+  Plan and what is left: `docs/roadmap/floodplain.md`; questions 3430 to 3438 (`docs/questions/q3430-floodplain.md`).
 
 ### 7. Dry steppe with gallery forest
 
