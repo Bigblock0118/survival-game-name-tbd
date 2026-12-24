@@ -48,7 +48,7 @@ static func carry_mult(a: GameAuthority, pid: int) -> float:
 
 
 static func reach_m(a: GameAuthority, pid: int) -> float:
-	return ToolDefs.REACH * reach_mult(a, pid)
+	return ToolDefs.reach_m() * reach_mult(a, pid)
 
 
 ## Lines for the creator: what the picked height and build do in play.

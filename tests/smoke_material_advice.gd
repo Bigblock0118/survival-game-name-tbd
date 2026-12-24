@@ -45,6 +45,14 @@ static func run(t) -> void:
 	var old_axe := Quality.make_stack("hafted_stone_axe", 1, [{"material": "obsidian", "condition": "sound"}])
 	old_axe["state"]["parts"][0]["role"] = "cutting_edge"
 	t.check(ToolDefs.edge_material(old_axe) == "obsidian", "an axe saved with a cutting-edge head still wears by its stone")
+	# Special uses by rule (Block, question 3445): ash ranks with yew for bow limbs and shafts.
+	var ash_limb := Quality.suitability("ash", "seasoned", "bow_limb")
+	var yew_limb := Quality.suitability("yew", "seasoned", "bow_limb")
+	var oak_limb := Quality.suitability("oak", "seasoned", "bow_limb")
+	var ash_shaft := Quality.suitability("ash", "seasoned", "shaft")
+	var yew_shaft := Quality.suitability("yew", "seasoned", "shaft")
+	t.check(ash_limb >= yew_limb and ash_shaft >= yew_shaft and ash_limb > oak_limb, "ash ranks with yew for a bow limb and a spear shaft (ash %.1f, yew %.1f, oak %.1f)" % [ash_limb, yew_limb, oak_limb])
+	t.check(GameData.role("haft").get("special", {}).is_empty() and GameData.role("bow_limb").get("special", {}).has("ash"), "ash's special use is listed only for bow limbs and shafts, not hafts")
 	t.check(Crafting.edge_category("copper_axe") == "metal" and StoneLooks.recolours("stone_hand_axe", "flint"), "chopping heads still count as edges for metal recipes and stone looks")
 	for i in head.size() - 1:
 		t.check(float(head[i]["q"]) >= float(head[i + 1]["q"]), "head ranking is best first (%s)" % head[i]["mat"])

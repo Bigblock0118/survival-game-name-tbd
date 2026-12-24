@@ -207,6 +207,8 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
       Gutting gives raw fish (pike 3 and a bone, eel 2 and fat).
     - **River and lake fish (asked for by Kyle, 2026-12-24; he picked all six proposed):** the Atlantic salmon, grayling, roach, bream, tench and burbot, each keeping to the water and months its real counterpart does (`FishWaters`: `current` fast, slow or still, and `months`; the salmon in fresh water only on its late summer to late autumn run, the tench lying up through autumn and winter).
       First draft on main (pull request 688), seen on Kyle's PC (2026-12-24); see `docs/design/river-fish.md`; open questions 3990 to 3993 (`docs/questions/q3990-river-fish.md`).
+    - **More river and lake fish (asked for by Kyle, 2026-12-24: "work on more fish with the same rules as the last", "make them follow habits of the real fish"; he picked all eight shown):** the Arctic char (cold lakes only, `cold_c`), chub, dace, minnow, bullhead, barbel, rudd and the Atlantic sturgeon (at sea, up the big rivers in late spring), each with its real water, depth, bed, hours and shoals.
+      First draft on main (pull request 762, after pull request 688), seen on Kyle's PC (2026-12-24); see `docs/design/river-fish.md`; open questions 4610 to 4613 (`docs/questions/q4610-more-river-fish.md`).
     - **Shore (`habitat: shore`, dry land within 4 m of water):** mallard and greylag goose (pluck for 10 or 20 feathers, then meat, bone and fat) and the beaver (out from dusk to dawn; pelt, fat, meat).
       Down and castoreum are built (M4.1 leftovers); eggs from the live birds and beaver dams are not.
     - **Large game (forest):** red deer and roe deer run from far off (35 m and 25 m) and fast.
