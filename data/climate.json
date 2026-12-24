@@ -182,6 +182,27 @@
 			"speck_cell": 2, "speck_share": 0.16, "speck_strength": 0.45
 		}
 	},
+	"surge": {
+		"_about": "Storm surges (asked for by Kyle, 2026-12-24; StormSurge; first draft built to the recommended answers of questions 4804 to 4806, open until Kyle answers). A storm piles the sea up against the coast: over the last build_h game hours (samples looks), the wind's strength above from_wind (0-1), scaled to 0-1 and squared, counts in full when it blows onshore and pressure_share of it whatever its direction; their mean times max_m is the surge, in metres over the generated sea level (high tide). A full onshore gale gives max_m; a thunderstorm's wind (0.8) about a third of it. The tide comes off it (Sea.tide_m), so a surge is worst on a spring high tide. Where surge plus tide stands over the sea's top, real water is laid in 0.5 m cells: on the shore out to land_reach_m inland, wherever the ground is lower, and over the sea itself, tapering to none sea_taper_m out; at most max_cells. It is laid round each player within coast_near_m of the shore, player_reach_m each way, looked at every update_h game hours and worked at most budget_us a frame; it drains the same way. Under the flood fires go out and loose things on the ground wash off: wash_keep of them come ashore at the first dry ground landward within wrack_search_m, the rest are lost to the sea. A player within warn_near_m of the shore is warned warn_ahead_h ahead when the sea will stand warn_m over high tide, at most once in warn_again_h.",
+		"max_m": 2.0,
+		"from_wind": 0.5,
+		"pressure_share": 0.25,
+		"build_h": 6.0,
+		"samples": 7,
+		"land_reach_m": 90.0,
+		"sea_taper_m": 120.0,
+		"max_cells": 5,
+		"player_reach_m": 72,
+		"coast_near_m": 260.0,
+		"update_h": 0.1,
+		"budget_us": 1500,
+		"wash_keep": 0.5,
+		"wrack_search_m": 40,
+		"warn_ahead_h": 1.0,
+		"warn_m": 0.4,
+		"warn_near_m": 300.0,
+		"warn_again_h": 24.0
+	},
 	"tides": {
 		"_about": "The sea's tide (decided by Kyle, 2026-12-23, questions 2505 and 2456; Sea.tide_m). The sea's surface falls and rises twice each time the moon goes round the sky (a little over a day), following the moon in the sky. The generated sea level is the highest tide; the water stands at most spring_range_m below it, at low water at full and new moon. At the half moons the tide moves only neap_range_m, about the middle of that. Off in a fixed climate (tests).",
 		"spring_range_m": 1.0,
