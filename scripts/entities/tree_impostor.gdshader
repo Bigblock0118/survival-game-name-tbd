@@ -6,13 +6,19 @@
 // It fades in over fade_in by the same ramp and dither as pack_tree.gdshader,
 // so the pack model and this view hand over without a swap.
 // Deciduous species follow the season (question 202): the green of the
-// baked leaves turns `autumn_col`, and as they fall some leaf pixels go and
-// the rest turn to the grey-brown haze of a bare crown's twigs.
+// baked leaves turns `autumn_col`, and as they fall the crown goes over, cell
+// by cell, to `bare_tex`: the same frames baked without the leaves, so a far
+// bare tree is its own limbs and twigs (Kyle, 2026-12-23; it used to keep one
+// crown pixel in five as "twigs", which read as a see-through speckle).
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/world/season.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+// The bare tree in the same frames (the bake tools' `_bare.png`); a species
+// without one keeps a thinned crown.
+uniform sampler2D bare_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform bool has_bare = false;
 uniform sampler2D normal_tex : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float frames = 16.0;
 uniform float cols = 4.0;
@@ -105,8 +111,21 @@ void fragment() {
 		vec2 cell = floor(UV * 110.0);
 		float n = season_hash(vec3(cell, tree_seed * 61.0));
 		float drop = season_leaf_drop(leaf_turn);
-		if (leaf > 0.15 && n < drop) {
-			// A bare crown keeps about one in five pixels as dark twigs.
+		// Leaf pixels go as the leaves fall; what isn't green in the leafy
+		// picture (limbs, shaded leaves) goes over at the end, so a bare
+		// tree is the bare picture alone.
+		if (has_bare && n < (leaf > 0.15 ? drop : smoothstep(0.7, 1.0, drop))) {
+			vec4 ba = texture(bare_tex, ua);
+			vec4 bb = texture(bare_tex, ub);
+			float bwa = ba.a * (1.0 - frame_t);
+			float bwb = bb.a * frame_t;
+			col = (ba.rgb * bwa + bb.rgb * bwb) / max(bwa + bwb, 0.0001);
+			// The nearer frame alone: the union of two frames' twigs would
+			// double every branch between them.
+			alpha = frame_t < 0.5 ? ba.a : bb.a;
+			depth = 1.0;
+		} else if (leaf > 0.15 && n < drop) {
+			// No bare picture: the crown keeps about one in five pixels as dark twigs.
 			if (fract(n * 13.7) > 0.2 * smoothstep(0.0, 0.3, depth + 0.1)) {
 				alpha = 0.0;
 			}

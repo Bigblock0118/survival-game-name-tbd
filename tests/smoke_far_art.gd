@@ -81,6 +81,16 @@ static func _far_trees(t) -> void:
 				and ResourceLoader.exists(String(l["albedo"])) and ResourceLoader.exists(String(l["normal"]))
 			t.check(ok, "%s far view has size, frames and atlases" % sp)
 	t.check(BlockTextures.far_trees("birch").is_empty(), "birch (a pack tree) has no built far views")
+	# Trees that drop their leaves have a bare atlas in the same frames
+	# (Kyle, 2026-12-23: far bare trees were a speckle of crown pixels).
+	for sp in ["elm", "alder"]:
+		var bare_ok := BlockTextures.far_trees(sp).size() == 3
+		for l in BlockTextures.far_trees(sp):
+			var bt: Texture2D = load(String(l["bare"])) if l.has("bare") else null
+			var at: Texture2D = load(String(l["albedo"]))
+			bare_ok = bare_ok and bt != null and bt.get_size() == at.get_size()
+		t.check(bare_ok, "%s's far views each have a bare atlas the size of the leafy one" % sp)
+	t.check(not (BlockTextures.far_trees("pine")[0] as Dictionary).has("bare"), "an evergreen's far view has no bare atlas")
 	# A built tree, once a camera is known, goes to its far view's key; a
 	# birch keeps its own.
 	var ents := EntityManager.new()
@@ -102,5 +112,10 @@ static func _far_trees(t) -> void:
 	t.check(absf(xf.basis.get_scale().y - 14.0 / 16.0) < 0.001, "a far tree quad is scaled to the tree's height")
 	var look := views._impostor_look("pine#1")
 	t.check(not look.is_empty() and look["material"] is ShaderMaterial, "a built tree's far look makes a material")
+	t.check((look["material"] as ShaderMaterial).get_shader_parameter("has_bare") != true, "a pine's far look shows no bare picture")
+	for key in ["elm#0", "alder#2", "oak", "birch"]:
+		var bm: ShaderMaterial = views._impostor_look(key)["material"]
+		t.check(bm.get_shader_parameter("has_bare") == true and bm.get_shader_parameter("bare_tex") is Texture2D,
+			"%s's far look goes over to its bare picture as the leaves fall" % key)
 	views.queue_free()
 	ents.queue_free()

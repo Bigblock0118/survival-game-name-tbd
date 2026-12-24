@@ -15,15 +15,23 @@ extends SceneTree
 ## "shade" and "scissor" already there for a species are kept: shade evens
 ## the far view's brightness with the built tree's, measured side by side in
 ## the same light (see docs/design/trees-and-felling.md).
+## A species that drops its leaves (SeasonLook.leaf_params) also gets a bare
+## albedo atlas, `<species>_<id>_bare.png`: the same frames with the season
+## set to full winter, so the game's own shaders drop the leaves and what is
+## left is the tree's limbs and twigs. The far view shows it as the leaves
+## fall (tree_impostor.gdshader `bare_tex`; Kyle, 2026-12-23: far bare trees
+## were a speckle of crown pixels). `-- elm,alder bare` bakes only the bare
+## atlases, in the frames far_art.json already has, and leaves the rest.
 ##
 ## Run (needs a display; the container uses xvfb):
-##   xvfb-run -a godot --path . --rendering-driver opengl3 -s res://tools/trees/bake_built_impostors.gd [-- --only=beech,linden]
+##   xvfb-run -a godot --path . --rendering-driver opengl3 -s res://tools/trees/bake_built_impostors.gd [-- species,...]
 ## then `godot --headless --path . --import`.
+## (`--rendering-driver vulkan` works as well and is what the bare atlases
+## were made with.)
 
-const SPECIES := ["pine", "spruce", "elm", "yew", "beech", "linden", "ash", "maple", "hornbeam", "crab_apple", "wild_cherry", "alder"]
+const SPECIES := ["pine", "spruce", "elm", "yew", "alder"]
 ## The height each is baked at (metres); a standing tree's quad is scaled to its own height.
-const HEIGHT := {"pine": 16.0, "spruce": 18.0, "elm": 17.0, "yew": 8.0, "beech": 18.0, "linden": 17.0,
-	"ash": 19.0, "maple": 14.0, "hornbeam": 12.0, "crab_apple": 6.5, "wild_cherry": 12.5, "alder": 16.0}
+const HEIGHT := {"pine": 16.0, "spruce": 18.0, "elm": 17.0, "yew": 8.0, "alder": 16.0}
 const IDS := [29, 2, 31]    # TreeModels spread 0.933, 1.001, 1.077
 const FRAMES := 16
 const COLS := 4
@@ -58,6 +66,7 @@ var _step := 0
 var _wait := 0
 var _mmis: Array = []
 var _done: Dictionary = {}   # species -> [look dictionaries]
+var _bare_only := false
 
 
 func _initialize() -> void:
@@ -89,16 +98,16 @@ func _initialize() -> void:
 	_root3d = Node3D.new()
 	_vp.add_child(_root3d)
 	root.add_child(_vp)
-	# `-- --only=beech,linden` bakes just those species and leaves the others'
-	# files and far_art.json entries as they are.
+	# `-- alder,elm` bakes only those species and keeps the others' far views.
 	var only := PackedStringArray()
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--only="):
-			only = arg.trim_prefix("--only=").split(",")
-		elif not arg.begins_with("--"):
-			only = arg.split(",")   # `-- alder,elm` works too
+	var args := OS.get_cmdline_user_args()
+	_bare_only = args.has("bare")
+	if args.size() > 0 and args[0] != "bare":
+		only = args[0].split(",")
 	for sp in SPECIES:
 		if not only.is_empty() and not only.has(sp):
+			continue
+		if _bare_only and SeasonLook.leaf_params(sp).is_empty():
 			continue
 		for id in IDS:
 			_jobs.append([sp, id])
@@ -161,7 +170,42 @@ func _start(job: Array) -> void:
 	var b := _bounds(lists)
 	_cur = {"sp": sp, "id": id, "h": h, "hw0": b[0], "pass": "probe"}
 	_mmis = _make_mmis(lists)
+	if _bare_only:
+		var look := _old_look(sp, id)
+		if look.is_empty():
+			push_error("no far view of %s %d in %s to bake a bare atlas for" % [sp, id, FAR_ART])
+			_cur = {}
+			return
+		_cur["look"] = look
+		_bare_pass(float(look["half_w"]), float(look["y0"]), float(look["y1"]))
+		return
 	_frame_setup(float(b[0]), 0.0, float(b[1]))
+
+
+## The bare atlas: the frames of the leafy one, in full winter.
+func _bare_pass(half_w: float, y0: float, y1: float) -> void:
+	_cur["pass"] = "bare"
+	RenderingServer.global_shader_parameter_set("season_look", Vector4(1, 1, 0, 0))
+	_frame_setup(half_w, y0, y1)
+
+
+func _far_art() -> Dictionary:
+	var f := FileAccess.open(FAR_ART, FileAccess.READ)
+	if f != null:
+		var parsed = JSON.parse_string(f.get_as_text())
+		f.close()
+		if typeof(parsed) == TYPE_DICTIONARY:
+			return parsed
+	return {}
+
+
+## The far view far_art.json already has for this species and tree id.
+func _old_look(sp: String, id: int) -> Dictionary:
+	var trees: Dictionary = _far_art().get("far_trees", {})
+	for look in trees.get(sp, []):
+		if String((look as Dictionary).get("albedo", "")).ends_with("%s_%d_albedo.png" % [sp, id]):
+			return look
+	return {}
 
 
 func _frame_setup(half_w: float, y0: float, y1: float) -> void:
@@ -231,7 +275,11 @@ func _process(_dt: float) -> bool:
 	var fh: int = _cur["fh"]
 	atlas.blit_rect(img, Rect2i(0, 0, fw, fh), Vector2i((f % COLS) * fw, (f / COLS) * fh))
 	_step += 1
-	if _step >= FRAMES * 2:
+	if _cur["pass"] == "bare":
+		if _step >= FRAMES:
+			_finish_bare()
+			return false
+	elif _step >= FRAMES * 2:
 		if _cur["pass"] == "probe":
 			_tighten()
 		else:
@@ -286,25 +334,39 @@ func _finish() -> void:
 	var look := {"albedo": "trees/impostors/built/%s_albedo.png" % tag, "normal": "trees/impostors/built/%s_normal.png" % tag,
 		"frames": FRAMES, "cols": COLS, "half_w": snappedf(float(_cur["half_w"]), 0.001),
 		"y0": snappedf(float(_cur["y0"]), 0.001), "y1": snappedf(float(_cur["y1"]), 0.001), "h": _cur["h"]}
+	print("baked ", tag, " ", look)
+	_cur["look"] = look
+	if SeasonLook.leaf_params(sp).is_empty():
+		_keep(look)
+	else:
+		_bare_pass(float(_cur["half_w"]), float(_cur["y0"]), float(_cur["y1"]))
+
+
+func _finish_bare() -> void:
+	RenderingServer.global_shader_parameter_set("season_look", Vector4(0, 0, 0, 0))
+	var tag := "%s_%d" % [String(_cur["sp"]), int(_cur["id"])]
+	var bare: Image = _cur["atlas"][0]
+	bare.save_png(OUT + tag + "_bare.png")
+	var look: Dictionary = (_cur["look"] as Dictionary).duplicate()
+	look["bare"] = "trees/impostors/built/%s_bare.png" % tag
+	print("baked ", tag, " bare ", bare.get_size())
+	_keep(look)
+
+
+func _keep(look: Dictionary) -> void:
+	var sp: String = _cur["sp"]
 	if not _done.has(sp):
 		_done[sp] = []
 	(_done[sp] as Array).append(look)
-	print("baked ", tag, " ", look)
 	_cur = {}
 
 
 ## data/far_art.json "far_trees": the baked views, keeping each species'
 ## shade and scissor from the file.
 func _write_far_art() -> void:
-	var art := {}
-	var f := FileAccess.open(FAR_ART, FileAccess.READ)
-	if f != null:
-		var parsed = JSON.parse_string(f.get_as_text())
-		f.close()
-		if typeof(parsed) == TYPE_DICTIONARY:
-			art = parsed
+	var art := _far_art()
 	var old: Dictionary = art.get("far_trees", {})
-	var trees := old.duplicate()   # species not baked this run keep their entries
+	var trees := old.duplicate()
 	for sp in _done:
 		var keep: Dictionary = {}
 		if old.has(sp) and (old[sp] as Array).size() > 0:
@@ -316,6 +378,11 @@ func _write_far_art() -> void:
 			l["scissor"] = keep.get("scissor", 0.5)
 			looks.append(l)
 		trees[sp] = looks
+	# Whole numbers stay whole in the file (a look read back from it is floats).
+	for sp in trees:
+		for look in trees[sp]:
+			for k in ["cols", "frames"]:
+				look[k] = int(look[k])
 	art["far_trees"] = trees
 	var w := FileAccess.open(FAR_ART, FileAccess.WRITE)
 	w.store_string(JSON.stringify(art, "\t") + "\n")

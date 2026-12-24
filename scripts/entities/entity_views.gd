@@ -1343,6 +1343,9 @@ func _impostor_look(sp: String) -> Dictionary:
 			mat.set_shader_parameter("autumn_col", leaves["autumn_col"])
 			mat.set_shader_parameter("leaf_turn", leaves["turn"])
 			mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
+			if imp.has("bare"):
+				mat.set_shader_parameter("bare_tex", load(String(imp["bare"])))
+				mat.set_shader_parameter("has_bare", true)
 		if built:
 			mat.set_shader_parameter("fade_in", Vector2(_built_near_m - built_fade(_built_near_m), _built_near_m))
 		else:
