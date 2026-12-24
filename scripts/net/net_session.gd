@@ -421,7 +421,7 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 	authority.players[pid]["rate_slack"] = CLIENT_RATE_SLACK
 	var snap := SaveSystem.snapshot(world, entities, authority, clock)
 	snap["weather"] = Climate.weather_override()   # F6 debug weather (not saved)
-	snap["jimbo"] = Jimbo.is_on(authority)   # the F6 Jimbo debuff (not saved)
+	snap["jimbo"] = Jimbo.is_on(authority)   # the F6 Jimbo debuff (also in the authority's save, question 2901)
 	var pk := NetSync.pack(snap)
 	sync.resend_whole()   # the newcomer has trails, grass and dams only from the snapshot
 	_h_welcome.rpc_id(peer, pid, pk[0], pk[1])
