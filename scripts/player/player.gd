@@ -38,6 +38,8 @@ var pitch := 0.0
 var _flinch := Vector2.ZERO    # (pitch, roll) in radians at full strength
 var _flinch_t := 0.0           # 1 at the hit, down to 0
 var _flinch_s := 0.35
+## Dizzy from fly agaric (DizzyView, question 2027): the view's sway, (pitch, roll) in radians.
+var sway := Vector2.ZERO
 var target := {}
 var input_enabled := true
 var _cooldown := 0.0
@@ -427,9 +429,17 @@ func _apply_look() -> void:
 		authority.update_player_facing(player_id, yaw)
 
 
+## Set the dizzy sway (DizzyView) and aim the camera with it.
+func set_sway(s: Vector2) -> void:
+	if s == sway:
+		return
+	sway = s
+	_aim_camera()
+
+
 func _aim_camera() -> void:
 	var k := _flinch_t * _flinch_t
-	camera.rotation = Vector3(pitch - _flinch.x * k, 0, _flinch.y * k)
+	camera.rotation = Vector3(pitch - _flinch.x * k + sway.x, 0, _flinch.y * k + sway.y)
 
 
 ## Thrown a little by a hit (Knockback): the push joins the body's velocity, and

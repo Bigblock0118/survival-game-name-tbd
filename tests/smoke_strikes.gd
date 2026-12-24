@@ -22,8 +22,8 @@ static func _line_strikes(t, site: Vector3i) -> void:
 	var ents: EntityManager = t.entities
 	t.check(Thrust.can_strike_line("club") and Thrust.can_strike_line("throwing_stick") and Thrust.can_strike_line(ToolDefs.HAND)
 		and Thrust.can_strike_line("wooden_spear"), "every strike goes along the look line: club, throwing stick, bare hands and spear")
-	t.check(t._approx(Thrust.reach_m("club"), ToolDefs.REACH) and t._approx(Thrust.reach_m(ToolDefs.HAND), ToolDefs.REACH),
-		"a club or bare hands still reach the usual %.1f m" % ToolDefs.REACH)
+	t.check(t._approx(Thrust.reach_m("club"), ToolDefs.reach_m()) and t._approx(Thrust.reach_m(ToolDefs.HAND), ToolDefs.reach_m()),
+		"a club or bare hands still reach the usual %.1f m" % ToolDefs.reach_m())
 
 	t._clear_inv()
 	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)

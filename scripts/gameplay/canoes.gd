@@ -63,6 +63,41 @@ static func noun(e: Dictionary) -> String:
 	return str(cfg(e).get("noun", "canoe"))
 
 
+## The most a boat carries besides its crew; a raft by its logs. A canoe (Block, question 3566 (b): it
+## scales with the log). A new canoe keeps its own ("max_load_kg", set when it
+## is hollowed); one saved before that carries the item's load_kg, as before.
+static func max_load_kg(e: Dictionary) -> float:
+	if Rafts.is_raft(e):
+		return maxf(float(cfg(e).get("load_kg", 40.0)), Rafts.load_kg(e))
+	if not e.has("max_load_kg"):
+		return float(cfg(e).get("load_kg", 40.0))
+	return float(e["max_load_kg"])
+
+
+## How many slots its load grid has: its own "load_slots", or the item's for a
+## canoe saved before loads scaled with the log.
+static func load_slots(e: Dictionary) -> int:
+	if not e.has("load_slots"):
+		return int(Storage.cdef(item_of(e)).get("slots", 6))
+	return maxi(1, int(e["load_slots"]))
+
+
+static func load_slots_for_length(length: float) -> int:
+	var lo := float(cfg().get("length_min_m", 3.0))
+	var hi := float(cfg().get("length_max_m", 5.0))
+	var share := clampf((length - lo) / maxf(0.001, hi - lo), 0.0, 1.0)
+	var min_slots := int(cfg().get("load_slots_min", 6))
+	var max_slots := int(cfg().get("load_slots_max", 10))
+	return roundi(lerpf(float(min_slots), float(max_slots), share))
+
+
+static func load_kg_for_length(length: float) -> float:
+	var lo := float(cfg().get("length_min_m", 3.0))
+	var hi := float(cfg().get("length_max_m", 5.0))
+	var share := clampf((length - lo) / maxf(0.001, hi - lo), 0.0, 1.0)
+	return lerpf(float(cfg().get("load_kg", 40.0)), float(cfg().get("length_load_kg", 60.0)), share)
+
+
 static func is_canoe_item(item_id: String) -> bool:
 	return Storage.cdef(item_id).has("boat")
 
@@ -148,13 +183,6 @@ static func load_kg(e: Dictionary) -> float:
 	for st in Storage.contents(e):
 		kg += Inventory.stack_weight(st)
 	return kg
-
-
-## The most boat `e` carries besides its crew (a raft by its logs).
-static func max_load_kg(e: Dictionary) -> float:
-	if Rafts.is_raft(e):
-		return maxf(float(cfg(e).get("load_kg", 40.0)), Rafts.load_kg(e))
-	return float(cfg(e).get("load_kg", 40.0))
 
 
 ## Its length: the log's for a canoe or raft, its own for a hide boat.

@@ -53,6 +53,10 @@ When a branch changes this system, it updates this file in the same pull request
   Off in a fixed climate (tests).
   The tide runs up a river's last reach (Kyle's report, 2026-12-23: at low water the river stood a step above the sea and ended in a wall of bed blocks at the shore line): fresh water at the sea's level within `Sea.TIDE_REACH` (12 m) of the shore takes a share of the tide, all of it at the shore line and none at the reach's end, which lies below the river's first step up (`Sea.tide_share`), in the flow map's alpha (192 to 255, `Sea.tide_alpha`) for the shader and in `Sea.surface_shift`.
   With the tide out the water's colour and clearness go by the depth that is left over the bed, not the high-water depth (Kyle, 2026-12-23: a film of water on the flats was drawn in deep water's flat colour).
+- **Murky water** (asked for by Kyle, 2026-12-24: the sea was "way too clean looking and easy to see through"; he liked the darkness of the pictures in `/mnt/project-files/sea-murk/`): the sea has a look of its own in `water.gdshader`, mixed in where the flow map marks sea (`salt`, flow alpha under 0.75), so lakes and rivers keep theirs.
+  It is grey-green over the shallows and dark over deep water (`sea_shallow_colour`, `sea_deep_colour`), darkens faster with depth (`sea_depth_falloff` 0.95 a block against fresh water's 0.55) and is more solid (`sea_alpha`: 0.74 over no depth to 0.99 over deep water, against 0.55 to 0.96), so the bed is gone within a few metres.
+  The sea's surface always moves (decided by Kyle on a card, 2026-12-24, after a windless sea near the shore stood so still it looked stuck): its ripples drift four times as fast as fresh water's and its wind waves never fall below those of a light wind (`sea_calm` 0.3), growing with the wind as before.
+  First draft on main (pull request 683); the colours are open to tuning (question 2459).
 - **Waves** (asked for by Kyle, 2026-12-23: "bigger waves in storms in the deep seas"; first draft on main (pull request 643); `SeaWaves`, `scripts/world/sea_waves.gd`; `data/climate.json` "waves").
   The sea's surface is the sum of 8 wave trains, each a sine running one fixed way round the compass, 11 to 41 m from crest to crest, at the speed deep water gives its length (`trains`).
   The trains running with the wind share the height, the longer ones taking more (`amps`); the ways are fixed so a veering wind moves height from one train to the next instead of turning a train, which would make the far sea jump.
@@ -66,5 +70,5 @@ When a branch changes this system, it updates this file in the same pull request
   Floating items, sea ice and animals stay at the still surface (question 3804); nothing else of swimming changes (3801); the heights are drafts (3800).
   Off in a fixed climate (tests); tests in `tests/smoke_sea_waves.gd`.
   Dugout canoes ride them and can be rolled by a wave from the side (`Canoes.ride`, `roll_check`; `docs/design/canoes.md`).
-- **Not built:** surf on the beach, bigger boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
+- **Not built:** surf on the beach, bigger boats, a sea look of its own on the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 76.
