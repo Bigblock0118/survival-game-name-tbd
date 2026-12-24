@@ -173,8 +173,9 @@
 	"keep_minutes_l": 10.0,
 	"cool_per_hour": 1.0,
 
-	"_cook_about": "Raw food with a cooks_into item cooks on a fire that is burning or glowing (kindling, fuel or embers) in cook_minutes; at most max_cooking portions at once. Cooking pauses while the fire is out.",
+	"_cook_about": "Raw food with a cooks_into item cooks on a fire that is burning or glowing (kindling, fuel or embers) in cook_minutes; at most max_cooking portions at once. Cooking pauses while the fire is out. sear_at is the share of cooking time when the portion starts to brown.",
 	"cook_minutes": 12.0,
+	"sear_at": 0.5,
 	"max_cooking": 4,
 	"_char_food_about": "Cooked food left on a burning fire chars (asked for by Block, 2026-12-21, question 1292; Fires._char_step): char_food_minutes game minutes after it is cooked, while the fire still burns, it turns black and its quality drops to char_food_q_mult of what it was (food value scales with quality). It only chars on a fire; taken off in time it keeps its quality. First-draft numbers.",
 	"char_food_minutes": 15.0,
