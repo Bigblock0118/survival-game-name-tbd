@@ -82,6 +82,17 @@ static func run(t) -> void:
 	t.check(gp.current_page() == GuidePanel.JOURNAL and gp.shown_text().contains("First fire"), "the field guide shows the journal page")
 	gp.free()
 	t.check(Journal.line({"k": "kill:hare", "h": 30.0}) == "Brought down a hare, day 2", "a kill reads with the animal's name")
+	# Butchery writes what it gives as found, so the journal points at the pelt's
+	# next step (the pelt-to-clothes review, 2026-12-24: it wrote nothing).
+	var carc := Butchery.make(Animals.make("hare", saved_pos + Vector3(1.2, 0, 0)))
+	var cid: int = t.entities.add(carc, true)
+	carc["work"] = Butchery.swings_needed(carc, "chert_flake") - 1
+	t.tick(5000)
+	var skinned := Butchery.swing(a, 1, cid, carc, "chert_flake", 50.0)
+	t.check(bool(skinned.get("ok", false)) and Journal.has(a, 1, "found:hare_pelt") and Journal.history_suggestion(a, 1).contains("scraped"),
+		"skinning a hare writes the pelt in the journal, and the journal says it could be scraped (%s)" % Journal.history_suggestion(a, 1))
+	t.entities.remove(cid)
+	t._clear_inv()
 	if saved_j == null:
 		p.erase("journal")
 	else:
