@@ -10,7 +10,7 @@ The picture has no branches under its leaves to show, so what was left was the c
 
 ## What changed
 
-- Each far view of a leaf-dropping tree has a second picture, the bare tree in the same frames: `oak_bare.png`, `birch_bare.png` and three each for elm and alder under `assets/models/trees/impostors/`.
+- Each far view of a leaf-dropping tree has a second picture, the bare tree in the same frames: `oak_bare.png`, `birch_bare.png` and three each for elm, alder and the wildwood's beech, lime, ash, maple, hornbeam, crab apple and wild cherry under `assets/models/trees/impostors/`.
   `tools/trees/bake_impostors.gd` draws the pack models without their leaf surfaces; `tools/trees/bake_built_impostors.gd` draws the built trees with the season set to full winter.
   `-- bare` on either bakes only these, so the leafy pictures in the repository are untouched.
 - `tree_impostor.gdshader` shows the bare picture in each cell whose leaves have fallen (`bare_tex`, `has_bare`), and all of it once the tree is bare.
@@ -20,15 +20,18 @@ The picture has no branches under its leaves to show, so what was left was the c
 
 ## Cost
 
-Eight more compressed atlases with mipmaps, about 33 MB of video memory, loaded with the far views.
+29 more compressed atlases with mipmaps, about 100 MB of video memory, loaded with the far views.
+The wildwood's own leafy and normal atlases (30 files from pull request 554) are imported uncompressed and without mipmaps, which is several times that; this branch leaves them alone and says so in the pull request.
 No more draws, and one or two more texture reads a pixel only where leaves have fallen.
 
 ## Checks
 
-`tests/smoke_far_art.gd` (elm and alder views each have a bare atlas the size of the leafy one, pine has none, the materials are set) and `tests/smoke_tree_pack.gd` (oak and birch).
-Pictures were rendered with lavapipe (Vulkan); a look on a real graphics card is still to come.
+`tests/smoke_far_art.gd` (every leaf-dropping built tree's views each have a bare atlas the size of the leafy one, pine has none, the materials are set) and `tests/smoke_tree_pack.gd` (oak and birch).
+Pictures were rendered with lavapipe (Vulkan), and Kyle looked at far winter trees on his graphics card (Radeon RX 5600 XT): "looks good".
 
-## Not done
+## Leaves part out or part fallen
 
-- Leaves part-fallen still go in square cells on the far view, as before.
-- The wildwood's trees (pull request 554) need their bare pictures baked once it is on main.
+Kyle saw dark spots on far trees while flying in early spring (2026-12-23, with this branch in his test copy).
+With the leaves part out, the far view dropped them in small square cells picked at random, a pixel or two wide from far off, so a leafy crown was dotted with holes and twig pixels.
+They now go in soft-edged clumps about a metre across, with smaller clumps inside that fade out where they would be under a few pixels, so a crown thins in patches with its branches showing between them.
+Seen on lavapipe only so far.
