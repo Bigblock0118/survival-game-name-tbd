@@ -83,9 +83,10 @@ static func melt(a: GameAuthority, pid: int, id: int, fire: Dictionary, addr: St
 		return a._fail(pid, "Carry an open container that doesn't leak, with room for the melted fat.")
 	var piece := Inventory.remove(a.inventory(pid), addr, 1)
 	var got := Liquids.add(st, FAT, float(fat_cfg().get("melt_l", 0.1)))
+	st.erase("fat_cool_h")   # reheated at the fire
 	a.inventory_changed.emit(pid)
-	a.feedback.emit(pid, "You melt the %s over the flames and pour it into the %s (%s of rendered fat in it)." % [
-		ItemDefs.item_name(str(piece["item"])).to_lower(), ItemDefs.item_name(str(st["item"])).to_lower(), Units.volume(Liquids.amount(st))])
+	a.feedback.emit(pid, "You melt the %s over the flames and pour it into the %s (%s of rendered fat in it). Stay within %s of a lit fire to keep it liquid." % [
+		ItemDefs.item_name(str(piece["item"])).to_lower(), ItemDefs.item_name(str(st["item"])).to_lower(), Units.volume(Liquids.amount(st)), Units.length(float(fat_cfg()["warm_m"]))])
 	return {"ok": true, "action": "melt_fat", "id": id, "added_l": got, "position": fire["pos"]}
 
 
@@ -124,3 +125,30 @@ static func fill_lamp(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: 
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You pour %s of %s into the lamp's bowl: %s of light." % [Units.volume(poured), fuel_name, Fires.game_time(float(ps["burn_h"]))])
 	return {"ok": true, "action": "fill_lamp", "id": id, "left_h": float(ps["burn_h"])}
+
+
+## Q451. Keep a fractional pour in the vessel until there is a whole
+## piece. Return only the volume removed, even if the pack is full.
+static func cool(a: GameAuthority, st: Dictionary, pos: Vector3, hours: float, pid := -1) -> bool:
+	if hours <= 0.0 or st.get("liquid", "") != FAT:
+		return false
+	var cfg := fat_cfg()
+	if not Fires.fire_near(a.entities, pos, float(cfg["warm_m"])).is_empty():
+		return st.erase("fat_cool_h")
+	var previous := float(st.get("fat_cool_h", 0.0))
+	var age := minf(float(cfg["set_h"]), previous + hours)
+	st["fat_cool_h"] = age
+	var per := float(cfg["melt_l"])
+	var n := floori(Liquids.amount(st) / per + 0.000001)
+	if age < float(cfg["set_h"]) or n < 1:
+		return age != previous
+	var left := Liquids.amount(st) - per * n
+	if left <= 0.000001:
+		Liquids.empty(st)
+	else:
+		st["water_l"] = left
+	if pid >= 0:
+		Panning.give_or_drop(a, pid, "tallow", n, pos)
+	else:
+		a._spawn_item(Quality.make_stack("tallow", n), pos)
+	return true

@@ -533,6 +533,15 @@ func _dispatch(now := false) -> void:
 				if waiting >= FILL_SCAN:
 					break   # the rest of the queue is further out still
 				continue
+			if world.regions_coming(cols):
+				# Its region is still being made in the background: the
+				# chunk waits for it (the land shows a little late) rather
+				# than have the region made in this frame, a stop of seconds.
+				i += 1
+				waiting += 1
+				if waiting >= FILL_SCAN:
+					break
+				continue
 		# Filling a column from the generator costs a few ms: at most
 		# FILL_BUDGET a frame (always at least one chunk's worth).
 		if need > 0 and fills > 0 and fills + need > FILL_BUDGET:
