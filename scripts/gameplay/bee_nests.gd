@@ -296,11 +296,12 @@ static func drain(st: Dictionary, now: float) -> bool:
 
 ## Drain the crushed comb in set-down vessels, placed storage and what
 ## players carry (from the authority's curing pass).
-static func drain_all(a: GameAuthority) -> void:
+static func drain_all(a: GameAuthority, placed := true) -> void:
 	var now := a.clock.hours
-	for v in a.entities.typed("vessel"):
-		if drain(v["stack"], now):
-			a.entities.changed(int(v["id"]))
+	if placed:
+		for v in a.entities.typed("vessel"):
+			if drain(v["stack"], now):
+				a.entities.changed(int(v["id"]))
 	for pid in a.players:
 		var turned := false
 		for pair in Inventory.stacks(a.inventory(pid)):
@@ -308,10 +309,11 @@ static func drain_all(a: GameAuthority) -> void:
 				turned = true
 		if turned:
 			a.inventory_changed.emit(pid)
-	for e in a.entities.typed("storage"):
-		for st in Storage.contents(e):
-			if st is Dictionary and drain(st, now):
-				a.entities.changed(int(e["id"]))
+	if placed:
+		for e in a.entities.typed("storage"):
+			for st in Storage.contents(e):
+				if st is Dictionary and drain(st, now):
+					a.entities.changed(int(e["id"]))
 
 
 # --- crosshair lines (main.gd's look-at panel) -------------------------------

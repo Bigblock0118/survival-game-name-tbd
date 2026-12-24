@@ -16,13 +16,20 @@ static func surface_at(world: VoxelWorld, pos: Vector3) -> float:
 	var x := floori(pos.x * 2.0)
 	var z := floori(pos.z * 2.0)
 	var y := floori((pos.y + 0.05) * 2.0)
+	# The sea's waves lift and drop its surface (SeaWaves; 0 anywhere else).
+	var wave := SeaWaves.height(world, pos.x, pos.z)
 	if world.get_micro(x, y, z) != VoxelDefs.WATER:
-		return -INF
+		# Above the sea's blocks, but perhaps inside a crest passing over them.
+		if wave <= 0.0:
+			return -INF
+		y = floori((pos.y + 0.05 - wave) * 2.0)
+		if world.get_micro(x, y, z) != VoxelDefs.WATER:
+			return -INF
 	var top := y
 	while top - y < 64 and world.get_micro(x, top + 1, z) == VoxelDefs.WATER:
 		top += 1
 	# The sea's surface stands below its blocks' top when the tide is out.
-	var s := (top + 1) * 0.5 + Sea.surface_shift(world, pos.x, pos.z)
+	var s := (top + 1) * 0.5 + Sea.surface_shift(world, pos.x, pos.z) + wave
 	return s if s > pos.y + 0.05 else -INF
 
 
