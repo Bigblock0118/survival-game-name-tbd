@@ -20,7 +20,7 @@ All of it is a first draft, and every number is a draft until a playtest.
 
 - Desmarestia, a bushy olive-brown weed of the rocky reefs (`acid_weed` in data/plants.json, `where` `sea_reef`, rare), cut with E like kelp.
 - Its item has a `poison` (`acid`): eaten, it burns the mouth and stomach for a few hours; a settling remedy ends it.
-  `SeaBlooms.after_eating` starts the course of any item's `poison` that isn't a mushroom's (mushrooms keep their own path in `Mushrooms`).
+  `WildFoods.after_eating` starts the course of any item's `poison` that isn't a mushroom's (mushrooms keep their own path in `Mushrooms`).
 - Art: `tools/items/acid_weed_art.py` (plant models merged into `assets/models/voxel_plants.json`, the cut weed into `assets/models/voxel_items_sea.json`, its icon); far sprites from `tools/plants/far_sprites.py acid_weed`.
 
 ## Not built yet

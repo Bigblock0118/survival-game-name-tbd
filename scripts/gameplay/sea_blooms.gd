@@ -19,9 +19,6 @@ extends RefCounted
 ## ticks): each square of square_m on the coast blooms in a spell of
 ## spell_days with chance `chance`, only in `months` (data/survival.json
 ## "sea_blooms").
-##
-## Also here: an item's "poison" that isn't a mushroom's (acid weed), eaten
-## straight, starts its course too.
 
 const KEY := "bloom"
 const SALT := 5131
@@ -93,18 +90,14 @@ static func stew_poison(f: Dictionary) -> Dictionary:
 	return {"shellfish_toxin": s * float(cfg()["dose"])}
 
 
-## After a portion of `st` (item `item_id`) is eaten: a bloom's poison, or
-## an item's own poison that isn't a mushroom's (acid weed), starts its
-## course. Returns the extra message ("" when nothing shows yet).
+## After a portion of `st` (item `item_id`) is eaten: a bloom's poison
+## starts its course. Returns the extra message ("" when nothing shows yet).
+## An item's own poison that isn't a mushroom's (acid weed) starts in
+## WildFoods.after_eating.
 static func after_eating(v: Dictionary, st: Dictionary, item_id: String) -> String:
 	var s := share_of(st)
 	if s > 0.0:
 		FoodPoisoning.start(v, "shellfish_toxin", s * float(cfg()["dose"]), item_id)
-	var d := GameData.item(item_id)
-	var p: Dictionary = d.get("poison", {})
-	if not p.is_empty() and not d.has("mushroom"):
-		FoodPoisoning.start(v, str(p["kind"]), float(p["dose"]), item_id)
-		return "  " + str(p.get("text", "")) if str(p.get("text", "")) != "" else ""
 	return ""
 
 

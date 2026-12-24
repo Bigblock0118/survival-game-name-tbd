@@ -116,12 +116,12 @@ static func _eat(t, bloom_at: Vector3, h: float) -> void:
 
 static func _acid(t) -> void:
 	var v := Survival.new_vitals()
-	SeaBlooms.after_eating(v, Quality.make_stack("acid_weed"), "acid_weed")
+	WildFoods.after_eating(t.authority, 1, v, "acid_weed")
 	t.check(FoodPoisoning.has(v, "acid"), "eating acid weed burns the stomach")
 	_live(v, 4.0)
 	t.check(not FoodPoisoning.has(v, "acid") and Survival.health(v) < 100.0, "then it passes, at a cost (health %d)" % roundi(Survival.health(v)))
 	var k := Survival.new_vitals()
-	SeaBlooms.after_eating(k, Quality.make_stack("kelp"), "kelp")
+	WildFoods.after_eating(t.authority, 1, k, "kelp")
 	t.check(not FoodPoisoning.has(k, "acid"), "kelp is safe")
 
 
