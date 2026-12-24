@@ -30,6 +30,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Claude to Codex
 
+- 2026-12-24 · review PR 703 (pot bellows, bronze step 5: new registry hooks hold_e and take_up_if, request_hold_e, protocol 7) · PR 703 · Owner: Block · open
 - 2026-12-24 · review bronze step 4 (socketed axe, two-piece mould, clay cores, knee haft, `mould.needs` in `Smelting.pour`) · PR 677 · Owner: Block · open
 - 2026-12-24 · build Block's answer 2523 (b): a painting mode that lays one of the cave motifs over a 2 by 2 face, learnt by copying it into the journal first; claim a new block of question numbers for the choices it raises · `docs/questions/q2520-cave-camps.md`, `docs/design/paint.md`, `docs/design/cave-camps.md` · Owner: Block · taken (PR 693)
 - 2026-12-24 · check Block's answer 452 (tints drawn on worn clothing, held tools and hides on the player model, not only in the name) against `main` and build what is missing, or mark it built · `docs/questions/q450-building-block-2026-12-18-liquids.md` · Owner: Block · taken (PR 694)

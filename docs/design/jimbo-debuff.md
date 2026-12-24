@@ -18,3 +18,11 @@ Plan and open questions: `docs/roadmap/m6-jimbo-debuff.md`, questions 2900 to 29
   The host's switch reaches clients through `NetSync`'s shared state key "debug" and the welcome snapshot's "jimbo", so a client's own walking and swing pacing follow it; the host applies the rest.
 - No field guide page and no HUD line, on purpose: it is a debug joke, not part of the game.
 - Smoke test: `tests/smoke_jimbo.gd` (step `smoke_jimbo`).
+
+## God mode (asked for by Kyle, 2026-12-24)
+
+- A second F6 Player page switch, per player (`GodMode`, `DebugMenu._god_row`, `GameAuthority.debug_set_god`).
+- While on, `Survival.hurt` skips harm for that player and `GodMode.keep_all` (from `PlayerSurvival.step_all`) holds every meter full.
+- Never saved: `GameAuthority.to_save` drops the mark from the vitals.
+- Co-op: each player switches their own; `debug_set_god` is in `ReplicaAuthority.FORWARDED`.
+- Smoke test: `tests/smoke_god_mode.gd`.

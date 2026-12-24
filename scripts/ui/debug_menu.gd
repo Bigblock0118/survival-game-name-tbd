@@ -23,6 +23,7 @@ var _status: Label
 var _clock_stop: CheckButton
 var _weather_now: Label
 var _weather_buttons := {}
+var _god: CheckButton
 var _jimbo: CheckButton
 var _jimbo_who: Label
 
@@ -173,8 +174,20 @@ func _player_page() -> VBoxContainer:
 	_button(r1, "To the nearest granite moor (flying)", func(): action.emit("to_moor"))
 	_button(r1, "To the nearest sea shore", func(): action.emit("to_sea"))
 	_button(r1, "To the nearest floodplain", func(): action.emit("to_floodplain"))
+	_god_row(p)
 	_jimbo_row(p)
 	return p
+
+
+## God mode (asked for by Kyle, 2026-12-24): nothing hurts you and every meter
+## stays full while it's on. Not saved; in co-op each player has their own.
+func _god_row(p: VBoxContainer) -> void:
+	var r := _row(p, "God mode")
+	_god = CheckButton.new()
+	_god.text = "God mode (nothing hurts you, meters stay full)"
+	_god.focus_mode = Control.FOCUS_NONE
+	_god.toggled.connect(func(on: bool): authority.debug_set_god(pid, on))
+	r.add_child(_god)
 
 
 ## The Jimbo debuff (Block, 2026-12-23, a playtest joke; Jimbo): off by
@@ -256,6 +269,8 @@ func open() -> void:
 	spawn.refresh()
 	_clock_stop.set_pressed_no_signal(clock.paused)
 	_jimbo_refresh()
+	if _god != null and not (authority is ReplicaAuthority):
+		_god.set_pressed_no_signal(GodMode.is_on(authority, pid))
 	_update_status()
 	visible = true
 	size = get_combined_minimum_size()
