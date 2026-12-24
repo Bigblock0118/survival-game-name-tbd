@@ -181,7 +181,7 @@
 					"text": [
 						"Something went wrong? Press [b]F8[/b], or [b]Esc[/b] → [b]Report a bug...[/b] (the start screen has a Report a bug button too). Say what happened and what you were doing just before, then press [b]Save report[/b].",
 						"The report is saved on this computer, in the bug_reports folder of the game's user folder, with a screenshot of the game if you keep that box ticked. It holds what you wrote, the game's version and settings, where you were in the world and the game's last log lines. It never holds your name, your computer's name, network addresses or folders: those are taken out, even from what you typed.",
-						"Nothing is sent anywhere by itself. [b]Open folder[/b] shows the file to send however you like; [b]Copy GitHub issue link[/b] copies a link that opens a GitHub issue with the report filled in, for you to check and submit."
+						"Nothing is sent by itself, and Block and Kyle only see a report once you send it. [b]Open GitHub issue[/b] copies the report and opens a new issue in your browser: paste it in, drag the screenshot in and press Create. With no GitHub account, [b]Open folder[/b] shows the report and screenshot to send them however you like, and [b]Copy report[/b] copies the report to paste into a message."
 					]
 				}
 			]
@@ -632,7 +632,7 @@
 						"[b]Beech nuts[/b] lie under the beeches: press E to gather {item:beech_nuts}. They are good raw and keep for months.",
 						"[b]Linden inner bark[/b] makes the best cord of any bark. Peel a linden with a sharp flake for {item:linden_bast}, as you would an elm (see {entry:cordage|cordage}).",
 						"[b]Other trees[/b] stand among them. [b]Ash[/b] is tall with a high, open crown, and the first to drop its leaves; its wood is tough and springy. [b]Maple[/b] is a broad round tree that turns orange. [b]Hornbeam[/b] is a smaller tree in the others' shade, with a grey fluted trunk: the hardest wood there is, and the hottest fire.",
-						"[b]Fruit trees[/b] grow where the wood thins out, at its edge and round its glades. [b]Wild cherries[/b], with red banded bark, drop {item:wild_cherries} in early and mid summer. Low, wide [b]crab apples[/b] drop {item:crab_apples} in autumn: sour, but they keep for weeks.",
+						"[b]Fruit trees[/b] grow where the wood thins out, at its edge and round its glades. [b]Wild cherries[/b], with red banded bark, drop {item:wild_cherries} in early and mid summer. Low, wide [b]crab apples[/b] drop {item:crab_apples} in autumn: sour, but they keep for weeks. Both dry on a rack, stew in a pot and press into juice that turns to wine (see {entry:juicing|juice and wine}).",
 						"[b]Aurochs[/b], the great wild oxen, graze the wildwood by day in small herds, and nowhere else. One is taller at the shoulder than you are, and it turns on anyone who hurts it or comes too close. Its carcass gives far more meat than a deer and a huge hide."
 					]
 				},
@@ -1099,6 +1099,17 @@
 						"[b]The knee haft.[/b] Carve a {item:knee_haft} from a {item:stick} ({recipe:knee_haft}): a haft with a short leg bent forward, which goes into the socket.",
 						"[b]The axe.[/b] Break the core out of the {item:cast_socketed_axe_head|cast head}, hammer its edge hard, grind it keen, drive it onto the haft's leg and lash the haft through the little loop on the head's side ({recipe:socketed_axe}). It chops a little faster than the {item:copper_axe|bronze flat axe}, lasts longer, and a {item:whetstone} keeps it keen."
 					]
+				},
+				{
+					"id": "pot_bellows",
+					"title": "Pot bellows",
+					"text": [
+						"A hand bellows blasts a fire in puffs. Pot bellows keep the air coming: two pots under leather, one cover going down while the other comes up.",
+						"[b]Making them.[/b] Stand two {item:clay_pot|fired clay pots} side by side, cut a round {item:leather} cover for each, tie it down tight with {item:cordage}, tie a {item:stick} to the middle of each cover and lead a {item:fireclay} pipe from each pot's foot into one nozzle ({recipe:pot_bellows}).",
+						"[b]Pumping.[/b] Set the {item:pot_bellows} down on the ground beside a fire or furnace, pipes to it, and hold E: the blast keeps up the whole time you pump and dies a moment after you stop. Pumping is work, so it tires you like any other.",
+						"[b]The heat.[/b] Their blast runs {dc:100} hotter than a {item:leather_bellows|hand bellows'}, so a crucible melts sooner and a shaft furnace smelts its charge faster. The hand bellows still work, only weaker. Through a tuyere, both blow harder still.",
+						"[b]Taking them back.[/b] Once nothing burns in front of them, hold E to pick them up."
+					]
 				}
 			]
 		},
@@ -1171,6 +1182,7 @@
 						"[b]Jam.[/b] Mash boiled down with honey keeps for months. Lay {item:berry_mash} or {item:elderberry_mash} on a surface beside a fire and work it with a {item:honeycomb}, honey or {item:birch_syrup}: two pots of {item:berry_jam} or {item:elderberry_jam}. The cooking makes elderberries safe to eat.",
 						"[b]Berry paint.[/b] Right-click {item:berry_pulp} (crimson) or {item:elderberry_pulp} (purple) onto a block face and it daubs a mark like water paint. Berry colours are soft: they fade within days and the rain washes them off.",
 						"[b]Berry mead.[/b] Stir liquid honey into a set-down container of berry or elderberry juice (right-click the honey onto it) and the juice turns to honeyed juice. Keep it from leaking and, after a few days, it ferments into berry mead, which sours into vinegar if left open to the air.",
+						"[b]Fruit from the wildwood.[/b] {item:crab_apples|Crab apples} and {item:wild_cherries|wild cherries} mash and press the same way: four handfuls make {item:crab_apple_mash|crab apple mash} or {item:cherry_mash|cherry mash}. Crab apples give a sharp juice that takes about three days to ferment into a dry crab apple wine, and leave {item:apple_pomace|pomace}; cherries give a dark juice that stains and dyes cloth red like berry juice and ferments in two days into cherry wine, and leave {item:cherry_pulp|skins and stones}.",
 						"[b]Elderberry juice[/b] is raw, and upsets the stomach like pond water: boil it in a pot first (see {entry:boiling|boiling}).",
 						"[b]Berry wine.[/b] Juice left about two days in a container that doesn't leak ferments into berry wine. Like mead and birch wine, berry wine left open to the air sours into vinegar in a few days: a lid or a stoppered skin keeps it.",
 						"Pulp still holds a little food, or goes in the compost."
@@ -1256,10 +1268,23 @@
 					]
 				},
 				{
+					"id": "river_fish",
+					"title": "River and lake fish",
+					"text": [
+						"Each fish keeps to the water that suits it, as it does in the wild. Know the water and you know what is in it.",
+						"[b]Fast water.[/b] Brown trout hold anywhere a stream runs. The [b]grayling[/b], silver-grey with a great sail of a fin, keeps to the fast, clear runs of the streams and the river's channel in small loose shoals, feeding by day.",
+						"[b]The salmon run.[/b] The [b]Atlantic salmon[/b] lives out at sea most of the year. From late summer to late autumn it comes up the rivers into the fast water to spawn: big fish, a meal for several from one, but only in their season. Watch the running water then.",
+						"[b]Slow and still water.[/b] Pike and perch keep to the ponds, lakes and the river. The [b]roach[/b], a small silver fish with red fins and a red eye, swims there in schools of half a dozen or more, high in the water by day; a {item:fishing_net} takes them many at a time. The deep-bodied bronze [b]bream[/b] feeds head-down along the bottom in shoals, mostly from late afternoon through the night.",
+						"[b]On the bottom.[/b] The olive-green [b]tench[/b] lies in still, muddy ponds and lakes, coming out at dusk; through autumn and winter it lies up in the mud and isn't seen. The [b]burbot[/b], a freshwater cod with a barbel under its chin, keeps to the bottom of lakes and slow water and comes out at night. It doesn't mind the cold, so it's a fish for winter nights.",
+						"Spear them, or take them in a {item:fish_trap|basket trap}, a net or on a baited line (see {entry:traps|traps and fishing}): each trap catches only the fish that live and are about where it is set. Gut a catch with a sharp edge for {item:fish_raw}; salmon and burbot also give fat.",
+						"Fish one water too hard and it thins out, then grows back if you leave it be (see {entry:game_stocks|game and fish stocks})."
+					]
+				},
+				{
 					"id": "sea_life",
 					"title": "Sea life",
 					"text": [
-						"The sea feeds those who know where to look. Its fish are not the lake's: cod, herring and flounder live only out in the salt water, and trout, pike and perch only inland; eels go between the two.",
+						"The sea feeds those who know where to look. Its fish are not the lake's: cod, herring and flounder live only out in the salt water, and the river and lake fish only inland (see {entry:river_fish|river and lake fish}); eels and salmon go between the two.",
 						"[b]Cod[/b] are big, heavy fish in the deeper water, a meal for several from one fish. Take them with a baited hook and line (see {entry:traps|traps and fishing}) or a {item:leister|fish spear}. Dried, a cod keeps through the winter.",
 						"[b]Herring[/b] swim in schools of a dozen or more, turning together and scattering together when one is struck. A {item:fishing_net} set at sea fills with them; each is small, but they come many at a time.",
 						"[b]Flounder[/b] lie flat on the sandy bed, mottled like the sand, both eyes on the upper side. Wade the shallows with a fish spear and look down.",
@@ -1790,8 +1815,16 @@
 		"meat_dried": "Hang {item:meat_raw} on a {item:drying_rack}. It dries in about 36 game hours, faster in the sun or by a fire, and then keeps about a month.",
 		"cattail_root_dried": "Hang {item:cattail_root} on a {item:drying_rack}. It dries in about 48 game hours, faster in the sun or by a fire, and then keeps for months. Grind it in a mortar or quern into {item:cattail_flour}.",
 		"nettle_tops_dried": "Hang {item:nettle_tops} on a {item:drying_rack}. They dry in about 12 game hours and lose their sting, so dried nettle can be eaten as it is.",
-		"crab_apples": "They lie under crab apple trees in autumn, at the edges of the wildwood far south of the start: press E to gather 5. Small, hard and sour, but they keep for weeks.",
-		"wild_cherries": "They lie under wild cherry trees in early and mid summer, at the edges of the wildwood far south of the start: press E to gather 6. Sweet, and gone in a couple of days.",
+		"crab_apples": "They lie under crab apple trees in autumn, at the edges of the wildwood far south of the start: press E to gather 5. Small, hard and sour, but they keep for weeks. Dry them on a rack into {item:crab_apples_dried}, stew them in a pot, or pound them into {item:crab_apple_mash} for juice and wine (see {entry:juicing|juice and wine}).",
+		"crab_apples_dried": "Dry {item:crab_apples} on a drying rack ({entry:curing|drying}). Light, and they keep for months; boil them to stew them soft again.",
+		"crab_apples_stewed": "Boil {item:crab_apples} or {item:crab_apples_dried} in a pot (see {entry:boiling|boiling}). Softer and less sour than raw, and they go in a {entry:stews|one-pot stew}.",
+		"crab_apple_mash": "Pound four handfuls of {item:crab_apples} in a {item:mortar_stone} (see {entry:juicing|juice and wine}). Squeezed, it gives crab apple juice, which ferments into crab apple wine.",
+		"apple_pomace": "Left over when {item:crab_apple_mash} is squeezed into juice (see {entry:juicing|juice and wine}). Still a little food, or compost.",
+		"wild_cherries": "They lie under wild cherry trees in early and mid summer, at the edges of the wildwood far south of the start: press E to gather 6. Sweet, and gone in a couple of days: dry them on a rack into {item:cherries_dried}, stew them in a pot, or pound them into {item:cherry_mash} for juice and wine (see {entry:juicing|juice and wine}).",
+		"cherries_dried": "Dry {item:wild_cherries} on a drying rack ({entry:curing|drying}). Small and chewy, and they keep for months; boil them to stew them soft again.",
+		"cherries_stewed": "Boil {item:wild_cherries} or {item:cherries_dried} in a pot (see {entry:boiling|boiling}). They go in a {entry:stews|one-pot stew}.",
+		"cherry_mash": "Pound four handfuls of {item:wild_cherries} in a {item:mortar_stone}, stones and all (see {entry:juicing|juice and wine}). Squeezed, it gives cherry juice, which ferments into cherry wine.",
+		"cherry_pulp": "Left over when {item:cherry_mash} is squeezed into juice (see {entry:juicing|juice and wine}). Not food, but compost. Smeared on a block face it paints a dark red mark that fades and washes off.",
 		"beech_nuts": "They lie on the ground under beeches, in the wildwood far south of the start: press E to gather 6, and more fall in about 10 game days. Small three-sided nuts, rich in oil, good to eat as they are, and they keep for months.",
 		"acorns": "They lie on the ground under oaks: press E to gather 6, and more fall in about 10 game days. Raw they're too bitter to eat. Leach them: put them in a full {item:bark_tub} set in the stream (right-click the water with the full tub) for about 36 game hours, or boil them for about an hour. Either way they become {item:acorn_meal}.",
 		"mortar_stone": "Lay a {item:hammerstone} down and chip a hollow into it with another hammerstone, then grind the hollow smooth. Right-click the mortar onto the ground to set it down, put {item:acorns} or {item:cattail_root_dried} in it, and hold the left mouse button with a hammerstone to pound them. E takes the ground food out, then the mortar.",
@@ -1881,7 +1914,7 @@
 		"elderberry_jam": "Lay {item:elderberry_mash} on a surface beside a fire and work it with honey, a honeycomb or birch syrup. The cooking makes the elderberries safe to eat; it keeps for months.",
 		"juice_press": "Hew two {item:hewn_beam|hewn beams} into a frame and cut a wooden screw with a copper edge, then add a plank basket and trough, stakes and cord for the crank (see {entry:juicing|berry juice}).",
 		"dandelion_greens": "Dandelions grow scattered in the open meadows further from the stream. E gathers 3 greens; a picked patch grows back in about two game days. A young patch gives 1 tender green.",
-		"fish_raw": "Brown trout swim in the river, streams and ponds; pike and perch keep to the ponds and the river, and eels come out at night. Spear one in the water (a {item:wooden_spear}, left click), then gut the carcass with a sharp edge ({item:chert_flake}, {item:stone_knife}, {item:scraper} or {item:stone_hand_axe}, hold the left mouse button).",
+		"fish_raw": "Brown trout swim in the river, streams and ponds; pike and perch keep to the ponds and the river, and eels come out at night; grayling, salmon in their run, roach, bream, tench and burbot each keep to their own water (see {entry:river_fish|river and lake fish}). Spear one in the water (a {item:wooden_spear}, left click), then gut the carcass with a sharp edge ({item:chert_flake}, {item:stone_knife}, {item:scraper} or {item:stone_hand_axe}, hold the left mouse button).",
 		"meat_raw": "Butcher a hunted animal: hold the left mouse button on the carcass with a sharp edge to skin, gut and joint it. Hares keep to open ground and run from you, so knock one over with a thrown {item:throwing_stick} (right click); grouse sit tight in the forest until you are close. Ducks, geese and beavers keep to the water's edge; deer run from far off, so try a pit trap; a wild boar turns on you when hurt or crowded, so keep your distance.",
 		"boughs": "Lopped from a standing tree or a felled log: press E on it with a sharp flake, a knife or an axe in hand. A tree has a few within reach and grows them back over a couple of weeks.",
 		"pole": "Cut from a hazel thicket in the forest (2 poles) or willow shoots on a stream bank (1): hold the left mouse button with an axe or a sharp flake. The stumps grow new shoots in a few weeks. A felled oak, birch, elm or yew stump sends up shoots too, a few seasons after felling, that are cut for 2 poles. Poles make spears.",

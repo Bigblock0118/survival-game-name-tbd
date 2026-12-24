@@ -542,6 +542,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	TrailMarkers.validate(db, errors)
 	RopeBridges.validate(db, errors)
 	Hoists.validate(db, errors)
+	PotBellows.validate(db, errors)   # bronze step 5 (Block, questions 3970 to 3972)
 	_validate_plant_species(db, errors)
 	_validate_plant_spread(db, errors)
 	Footprints.validate(db, errors)
