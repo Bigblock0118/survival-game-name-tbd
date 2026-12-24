@@ -35,7 +35,8 @@ static func run(t) -> void:
 		if SeaBlooms.blooming(Vector3(float(i) * float(c["square_m"]), 0.0, 37.0), winter):
 			any_winter = true
 	t.check(not any_winter, "nothing blooms outside its months")
-	t.check(SeaBlooms.blooming(bloom_at, summer) == SeaBlooms.blooming(bloom_at, summer), "a bloom is the same each time it's asked")
+	var first := SeaBlooms.blooming(bloom_at, summer)
+	t.check(first and SeaBlooms.blooming(bloom_at, summer + 0.5), "a bloom holds through its spell")
 	_gather(t, bloom_at, clear_at, summer)
 	_eat(t, bloom_at, summer)
 	_acid(t)
