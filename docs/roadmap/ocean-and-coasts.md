@@ -49,9 +49,8 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Fish habits (asked for by Kyle, 2026-12-24: "move the cod deeper", "check the rest of the sea fish", "the fish is swimming where there is barely any water", "we should have all the fish behave like their real life counterparts"): each fish keeps its own depth with the tide, bed and height in the water, adult cod in deep water; first draft on main (pull request 687); Kyle tried it in the game ("looks good", 2026-12-24); open questions 3850 to 3853.
 5. **Cold water shock (asked for by Kyle, 2026-12-24): first draft on branch `claude/project-thread-qxg6qq` (pull request 784).**
    The sea's and fresh water's temperature follows the season and latitude, cold shock cuts your breath in the first moments, a long cold swim numbs your arms so you can't climb a bank, and wet clothes keep a little warmth but drag.
-   Built to the recommended answers of questions 4800 to 4803 (`docs/questions/q4800-cold-water-and-surges.md`), open until Kyle answers; how it works is in `docs/design/cold-water.md`.
-6. **Storm surges (asked for by Kyle, 2026-12-24): planned, questions 4804 to 4806.**
-   Onshore gales raise the sea over low shores and wreck camps built too close.
+   Built to the recommended answers of questions 4800 to 4803 (`docs/questions/q4800-cold-water.md`), open until Kyle answers; how it works is in `docs/design/cold-water.md`.
+6. **Storm surges (asked for by Kyle, 2026-12-24): first draft on branch `claude/storm-surges-1798106472` (pull request 790).**
 7. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
