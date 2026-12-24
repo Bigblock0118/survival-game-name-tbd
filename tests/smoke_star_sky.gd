@@ -53,3 +53,42 @@ static func run(t) -> void:
 	t.check(SkyReading.line(sun, morning, 0.0, 0.0, 0.0).contains("east"), "I at the morning sun says it climbs out of the east")
 	var evening := 24.0 * 3.0 + 17.0
 	t.check(SkyReading.line(SkyLight.sun_dir(17.0), evening, 0.0, 0.0, 0.0).contains("west"), "I at the afternoon sun says it sinks toward the west")
+
+
+## From a boat a live map marks far coasts and islands (SeaSighting; Kyle,
+## 2026-12-24): squares out past the tier's sight, coarser far off, and only
+## while sitting in a boat.
+static func sea_sighting(t) -> void:
+	print("-- far coasts on the map from a boat (Kyle, 2026-12-24)")
+	var a: GameAuthority = t.authority
+	var me: Vector3 = a.players[1]["pos"]
+	var mp := Quality.make_stack("map_bark")
+	Maps.record(a, 1, mp, me, 0.0)
+	var pg := Maps.current_page(mp)
+	var cell := float(pg["side"]) / int(pg["n"])
+	var sight := float(Maps.tier_cfg("map_bark")["sight_m"])
+	var far := float(Maps.tier_cfg("map_bark")["sea_sight_m"])
+	t.check(far > sight * 4.0, "a bark map sees far further from a boat (%s) than on land (%s)" % [Units.length(far), Units.length(sight)])
+	var probe := Maps.cell_of(pg, me.x + sight * 3.0, me.z)
+	var g: PackedByteArray = pg["grid"]
+	var n := int(pg["n"])
+	var before := g[probe.y * n + probe.x] if probe.x >= 0 else 255
+	t.check(before == Maps.UNKNOWN, "on land the map doesn't reach %s off" % Units.length(sight * 3.0))
+	t.check(SeaSighting.step(a, 1, mp, me) == 0, "without a boat nothing far is marked")
+	var mp2 := mp.duplicate(true)
+	var k: int = SeaSighting.mark(a, mp, me)[0]
+	g = pg["grid"]
+	t.check(k > 50 and g[probe.y * n + probe.x] != Maps.UNKNOWN, "from a boat it marks %d squares out to %s" % [k, Units.length(far)])
+	var again: int = SeaSighting.mark(a, mp, me)[0]
+	t.check(again == 0, "squares just marked are left alone")
+	# Spread over frames: a little at a time gives the same page as all at once.
+	var row := 0
+	var calls := 0
+	var worst := 0
+	while row >= 0 and calls < 500:
+		var t0 := Time.get_ticks_usec()
+		row = int(SeaSighting.mark(a, mp2, me, row, SeaSighting.BUDGET_US)[1])
+		worst = maxi(worst, Time.get_ticks_usec() - t0)
+		calls += 1
+	t.check(row < 0 and (Maps.current_page(mp2)["grid"] as PackedByteArray) == (pg["grid"] as PackedByteArray),
+		"marked a little at a time (%d calls, worst %d us) it gives the same page as all at once" % [calls, worst])

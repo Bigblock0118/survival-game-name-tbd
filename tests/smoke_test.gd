@@ -452,6 +452,7 @@ func _steps() -> Array:
 		["smoke_canoes", func() -> void: load("res://tests/smoke_canoes.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_boats", func() -> void: load("res://tests/smoke_boats.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_star_sky", func() -> void: load("res://tests/smoke_star_sky.gd").run(self)],
+		["smoke_sea_sighting", func() -> void: load("res://tests/smoke_star_sky.gd").sea_sighting(self)],
 		["smoke_rope_bridges", func() -> void: load("res://tests/smoke_rope_bridges.gd").run(self, _find_flat_site(300, 330))],
 		["smoke_hoists", func() -> void: load("res://tests/smoke_hoists.gd").run(self, _find_flat_site(330, 300))],
 		["smoke_trail_markers", func() -> void: load("res://tests/smoke_trail_markers.gd").run(self, _find_flat_site(340, 310))],
