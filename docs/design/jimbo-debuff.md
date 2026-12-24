@@ -25,4 +25,5 @@ Plan and open questions: `docs/roadmap/m6-jimbo-debuff.md`, questions 2900 to 29
 - While on, `Survival.hurt` skips harm for that player and `GodMode.keep_all` (from `PlayerSurvival.step_all`) holds every meter full.
 - Never saved: `GameAuthority.to_save` drops the mark from the vitals.
 - Co-op: each player switches their own; `debug_set_god` is in `ReplicaAuthority.FORWARDED`.
+- Opening F6 sets the checkbox from `GodMode.shown_on`: the host's switch list, or on a client (which never gets the host's metadata) the player's own `god` mark, which reaches clients with the vitals.
 - Smoke test: `tests/smoke_god_mode.gd`.
