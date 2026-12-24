@@ -1826,7 +1826,11 @@
 			"plant_gull_nest_mature_1",
 			"plant_gull_nest_mature_2"
 		],
-		"plant.puffin_nest_mature": [
+		"plant.puffin_nest_eggs": [
+			"plant_puffin_nest_mature_1",
+			"plant_puffin_nest_mature_2"
+		],
+		"plant.puffin_nest_empty": [
 			"plant_puffin_nest_mature_1",
 			"plant_puffin_nest_mature_2"
 		]
