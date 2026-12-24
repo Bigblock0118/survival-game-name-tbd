@@ -6,6 +6,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Lay a tinder bundle on the ground, add sticks (kindling) and raw timber (fuel), and light it by holding LMB with a fire drill or bow drill.
   Stages: laid → tinder → kindling → fuel → embers → out.
   Lighting never fails by chance: damp tinder, a poor drill or cold, tired hands only add strokes.
+  Holding a fire starter at a cold pit with no tinder on it, the target box says to lay tinder first, then sticks (question 4310); when rain or snow falls on a laid fire in the open, it says the fire will go out before the wood catches (`Weather.falls_on_fire`).
   Only dry wood (seasoned or deadwood) catches from tinder, and green wood can't make a drill; dead fallen logs give dry wood from day 1.
   Green or punky wood laid on burning kindling catches once the kindling has burned `damp_catch_mult` (2) times `catch_minutes` (Block, 2026-12-19: fires failed on wood moisture; `Fires.damp_catch_minutes`), and burns cool; it never catches from tinder or embers alone.
   Thick dry sticks count as fuel once the fire is going (decided by Block, 2026-12-19, question 761): a stick is kindling on tinder or on new kindling, but a dry one put on kindling that has burned `catch_minutes`, or on a fire already on fuel, burns as fuel (`data/fire.json` `fuel_once_going`, `Fires.stick_fuel` and `Fires.going` in `_catch`), so a fire fed only sticks reaches the fuel stage and full heat; each still lasts only as long as its weight gives (minutes).

@@ -202,13 +202,15 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     Next step: Block's playtest look at the colours and shimmer; annealing and hot forging still read their glow from the recipe text, not a heat of the piece.
 - **Streak test:** rub a stone on an unglazed potsherd to tell ores apart (malachite streaks green, ochre red), in place of Vintage Story's prospecting pick readings.
 - **Updraft kiln:** clay and stone, for fewer cracks and the heat to fire crucibles. It can also burn limestone.
-  - **Built (first draft, branch `claude/project-thread-1kuph0`; picked by Block, 2026-12-22):** built brick by brick round a cold fire pit, which stays its firebox (decided by Block, question 2030): 12 fireclay bricks and 2 fireclay to seal it.
+  - **First draft on main (pull request 454; picked by Block, 2026-12-22):** built brick by brick round a cold fire pit, which stays its firebox (decided by Block, question 2030): 12 fireclay bricks and 2 fireclay to seal it.
     Its chamber holds 10 pots or lumps of limestone; pots fire hotter and crack about a third as often as in a pit, and limestone burns into quicklime in a hot fire.
     Design in `docs/design/kiln-and-lime.md`; questions 2034 to 2037 (`docs/questions/q2030-kiln-and-lime.md`) answered by Block (2026-12-22, on cards): quicklime stays as built, the first-draft numbers and 8 bricks a block stay until a playtest.
     Limewash is also to go onto clay-packed dry stone and cob cells (decided by Block, 2026-12-22, question 2036; first draft on main (pull request 606)).
-    Block OK'd the art previews (2026-12-22); next: review.
+    Block OK'd the art previews (2026-12-22).
+    Block couldn't light one (2026-12-24): rain put the firebox's fire out before its wood caught, though the dome covers it.
+    A sealed kiln keeps the rain off its fire like the clay oven (decided by Block, 2026-12-24, question 4310), and the target box says to lay tinder first and warns when rain falls on an open fire (first draft on main (pull request 750), `docs/questions/q4310-kiln-lighting.md`); question 4311 (the rain warning) is still open.
 - **Lime:** limestone burned in the kiln into quicklime, for lime plaster, limewash and dehairing hides (TerraFirmaCraft's limewater).
-  - **Built (first draft, same branch):** quicklime slakes in water into lime putty, which makes lime mortar, lime plaster and limewash.
+  - **First draft on main (pull request 454):** quicklime slakes in water into lime putty, which makes lime mortar, lime plaster and limewash.
     Plaster seals daubed wattle and packed log walls, and a closed room walled mostly in limewash keeps food a little longer and draws fewer raiders (decided by Block, question 2032).
     Hides dehair both ways: soaked in a tub or trough of limewater, or rolled up in lime paste (decided by Block, question 2033).
   - **Brick walls in lime mortar (decided by Block, question 2031, settling question 671), built on the same branch:** with C, a fired brick is laid with one lime mortar as a 0.5 m cell of brick wall that breaks like stone into loose bricks.
