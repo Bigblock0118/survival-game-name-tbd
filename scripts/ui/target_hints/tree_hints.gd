@@ -17,7 +17,7 @@ static func tree(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	else:
 		b.acts.append(["Hold LMB", "Felling needs an axe (stone hand axe or hafted stone axe)", false])
 	if Gathering.strips(e):
-		b.acts.append(TreeHints.strip_action(e, tool))
+		b.acts.append(TreeHints.strip_action(e, tool, c.authority.clock.hours))
 	if Resin.scrapes(e):
 		var rl := Resin.left(c.authority, e)
 		if not Gathering.can_strip(tool):
@@ -53,7 +53,7 @@ static func fallen_log(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	else:
 		b.acts.append(["Hold LMB", "Cutting raw timber needs an axe", false])
 	if Gathering.strips(e):
-		b.acts.append(TreeHints.strip_action(e, tool))
+		b.acts.append(TreeHints.strip_action(e, tool, c.authority.clock.hours))
 	b.info = "A work surface: right-click a crafting material onto it"
 	if not BeeNests.log_nest(e).is_empty():
 		var ln := BeeNests.actions(c.authority, e, tool)   # a felled bee tree (Q1045)
@@ -75,11 +75,14 @@ static func stump(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.info += ". " + shoots
 
 
-static func strip_action(e: Dictionary, tool: String) -> Array:
+static func strip_action(e: Dictionary, tool: String, hours: float) -> Array:
 	if Gathering.bark_left(e) <= 0:
 		return ["Hold LMB", "No bark left to peel", false]
 	if Gathering.can_strip(tool):
 		if Gathering.BAST.has(e["species"]):
 			return ["Hold LMB", "Peel bark for its inner bark, a cord fibre (%d left)" % Gathering.bark_left(e), true]
+		if e["species"] == "oak":
+			var slow := "" if SoakingJars.bark_in_season(hours) else ", slow out of season"
+			return ["Hold LMB", "Peel oak bark for tanning (%d left%s)" % [Gathering.bark_left(e), slow], true]
 		return ["Hold LMB", "Peel bark (%d left)" % Gathering.bark_left(e), true]
 	return ["Hold LMB", "Peeling bark needs a sharp flake", false]

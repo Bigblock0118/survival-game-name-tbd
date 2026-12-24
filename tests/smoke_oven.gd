@@ -259,7 +259,10 @@ static func _rain(t, a: GameAuthority, fid: int) -> void:
 static func _take_down(t, a: GameAuthority, fid: int) -> void:
 	var e := a.entities.get_entity(fid)
 	t.check(TakeUp.label(e).contains("oven"), "hold E on the oven offers to knock it down")
+	var recovery = load("res://tests/smoke_no_free_items.gd")
+	var prior: Dictionary = recovery.snapshot(a)
 	var r := TakeUp.route(a, 1, {"kind": "entity", "id": fid})
+	recovery.returned(t, a, prior, {}, "oven")
 	t.check(r.get("action", "") == "take_down_oven" and not Oven.built(e), "a cold, empty oven comes down (%s)" % str(r.get("reason", "")))
 
 
