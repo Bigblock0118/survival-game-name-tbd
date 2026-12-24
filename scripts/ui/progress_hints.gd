@@ -321,6 +321,41 @@ static func map_hint(f: Dictionary, done: Dictionary) -> Array:
 	return ["map_first", "Birch bark and a sharp edge make a map: lay the bark (Shift+right-click) and scratch it. In your map slot it maps the land as you walk."]
 
 
+## Pelts and hides (the pelt-to-clothes review, 2026-12-24: no hint ever
+## pointed at hide work): once the first fire is lit, a player carrying a
+## pelt or hide is told its next step, the freshest one carried first since a
+## fresh pelt rots in days: scrape it (`pelt_scrape`), dry or brain-tan it
+## (`pelt_tan`), smoke it (`pelt_smoke`). A hide item is one that rots into
+## rotten hide; its stage is read from the item (`smokes_into`: tanned,
+## `dries_into`: scraped or dehaired, neither: fresh). H hides each.
+static func pelt_hint(f: Dictionary, done: Dictionary) -> Array:
+	if not bool(done.get("fire", false)):
+		return []
+	var have: Dictionary = f.get("have", {})
+	var fresh := false
+	var scraped := false
+	var tanned := false
+	for id in have:
+		var it := GameData.item(str(id))
+		if str(it.get("spoil", {}).get("rots_into", "")) != "rotten_hide":
+			continue
+		if it.has("smokes_into"):
+			tanned = true
+		elif it.has("dries_into"):
+			scraped = true
+		else:
+			fresh = true
+	if fresh:
+		if not _has_action(have, "scrape"):
+			return ["pelt_scrape", "A fresh pelt rots in a few days: knap a stone scraper from chert, then lay the pelt down (right-click), press E and scrape it."]
+		return ["pelt_scrape", "A fresh pelt rots in a few days: right-click it onto the ground, press E and scrape the flesh off with your scraper."]
+	if scraped:
+		return ["pelt_tan", "On a drying rack a scraped pelt dries into rawhide. Laid down (E) and brain-tanned, it smokes into fur (dehair a hide first for leather)."]
+	if tanned:
+		return ["pelt_smoke", "Hang the brain-tanned pelt on a drying rack right beside a burning fire: the smoke sets the tan into soft fur or leather."]
+	return []
+
+
 # --- per frame -----------------------------------------------------------------
 
 ## Facts for player `pid` from the authority (also a client's replica).
@@ -358,6 +393,9 @@ func hint(f: Dictionary) -> Dictionary:
 	if not night.is_empty() and not dismissed.has(night[0]):
 		return {"id": night[0], "text": night[1]}
 	var step := next_step(done)
+	var pelt := pelt_hint(f, done)
+	if not pelt.is_empty() and not dismissed.has(pelt[0]) and not before_fire(step):
+		return {"id": pelt[0], "text": pelt[1]}
 	var first_map := map_hint(f, done)
 	if not first_map.is_empty() and not dismissed.has(first_map[0]) and not before_fire(step):
 		return {"id": first_map[0], "text": first_map[1]}

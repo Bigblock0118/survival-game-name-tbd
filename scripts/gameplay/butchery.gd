@@ -104,6 +104,10 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 			if Spoilage.frac(out) >= 2.0:
 				Spoilage.rot(out)
 		got.append("%d %s" % [int(out["count"]), ItemDefs.item_name(out["item"]).to_lower()])
+		# The journal notes a first pelt, brains or sinew like a first pickup, so
+		# its "could become" line points at scraping and tanning (the
+		# pelt-to-clothes review, 2026-12-24: butchery wrote nothing).
+		Journal.found(a, pid, str(out["item"]))
 		var n := a.give_stack(pid, out)
 		if n < int(out["count"]):
 			var rest := out.duplicate(true)

@@ -12,6 +12,7 @@ static func run(t) -> void:
 	_world_facts(t)
 	_from_authority(t)
 	_building(t)
+	_pelts(t)
 	_goals(t)
 	_hud(t)
 	_leads_to(t)
@@ -230,6 +231,31 @@ static func _building(t) -> void:
 		and GuideBook.leads_to("chimney").contains("smokehouse"), "building parts say what they make of a shelter in Leads to")
 	t.check(GuideBook.leads_to("cordage").contains("thatch") or GuideBook.leads_to_names("cordage").has("thatch bundle"),
 		"cordage leads to thatch")
+
+
+## Pelts and hides point at their next step once a fire is lit (the
+## pelt-to-clothes review, 2026-12-24).
+static func _pelts(t) -> void:
+	var lit := {"fire": true}
+	t.check(ProgressHints.pelt_hint(_f({"hare_pelt": 1}), {}).is_empty(), "before the first fire, a pelt gives no hint")
+	var bare_hands := ProgressHints.pelt_hint(_f({"hare_pelt": 1}), lit)
+	var with_scraper := ProgressHints.pelt_hint(_f({"hare_pelt": 1, "scraper": 1}), lit)
+	t.check(str(bare_hands[0]) == "pelt_scrape" and str(bare_hands[1]).contains("knap a stone scraper")
+		and str(with_scraper[0]) == "pelt_scrape" and str(with_scraper[1]).contains("scrape the flesh"),
+		"a fresh pelt: scrape it, knapping a scraper first when none is carried")
+	t.check(str(ProgressHints.pelt_hint(_f({"hare_pelt_scraped": 1}), lit)[0]) == "pelt_tan"
+		and str(ProgressHints.pelt_hint(_f({"red_deer_hide_bare": 1}), lit)[0]) == "pelt_tan",
+		"a scraped pelt or dehaired hide: dry it into rawhide or brain-tan it")
+	t.check(str(ProgressHints.pelt_hint(_f({"hide_brained": 1}), lit)[0]) == "pelt_smoke"
+		and str(ProgressHints.pelt_hint(_f({"hare_pelt_brained": 1, "wolf_pelt": 1}), lit)[0]) == "pelt_scrape",
+		"a brain-tanned pelt: smoke it by a fire; a fresh pelt carried too comes first, since it rots")
+	t.check(ProgressHints.pelt_hint(_f({"hare_fur": 1, "hare_rawhide": 1, "fur_cloak": 1}), lit).is_empty(),
+		"finished fur, rawhide and clothes give no pelt hint")
+	var h := ProgressHints.new(false)
+	var f := _f({"hare_pelt": 1, "scraper": 1}, {"fire": true, "hour": 12.0})
+	t.check(str(h.hint(f).get("id", "")) == "pelt_scrape", "the tips box shows the pelt's hint over the road's next step")
+	h.dismiss("pelt_scrape")
+	t.check(str(h.hint(f).get("id", "")) != "pelt_scrape", "H hides the pelt hint")
 
 
 static func _goals(t) -> void:
