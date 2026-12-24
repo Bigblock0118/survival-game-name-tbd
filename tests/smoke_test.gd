@@ -460,6 +460,7 @@ func _steps() -> Array:
 		["smoke_trail_markers", func() -> void: load("res://tests/smoke_trail_markers.gd").run(self, _find_flat_site(340, 310))],
 		["smoke_jimbo", func() -> void: load("res://tests/smoke_jimbo.gd").run(self, _find_flat_site(345, 320))],
 		["smoke_block_prank", func() -> void: load("res://tests/smoke_block_prank.gd").run(self, _find_flat_site(345, 320))],
+		["smoke_god_mode", func() -> void: load("res://tests/smoke_god_mode.gd").run(self, Vector3i(-1, -1, -1))],
 		["smoke_bug_report", func() -> void: load("res://tests/smoke_bug_report.gd").run(self)],
 		["smoke_long_beds", func() -> void: load("res://tests/smoke_long_beds.gd").run(self, _find_flat_site(250, 280))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],

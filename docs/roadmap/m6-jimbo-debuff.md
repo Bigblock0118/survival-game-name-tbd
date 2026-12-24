@@ -26,3 +26,7 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
 - Decided by Kyle: only names containing "block" (any capitals); no typed list of names.
 - First draft on branch `claude/project-thread-6bboj1`; my choices, open until Kyle says otherwise: a strike about every 30 s that never takes health below 10, a fire at the feet about every 45 s, the real `Lightning.strike` at the player plus a bolt and flash drawn on the host or solo screen, sent to every co-op client too.
 - Design: `docs/design/block-prank.md`.
+## God mode (asked for by Kyle, 2026-12-24)
+
+First draft on branch `claude/project-thread-y4nvn0`: an F6 Player page switch, per player, nothing hurts and every meter stays full.
+See `docs/design/jimbo-debuff.md`.
