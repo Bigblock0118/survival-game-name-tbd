@@ -8,6 +8,7 @@ Contextual hints and "Leads to" lines in the craft panel are a separate item (2)
 
 - **Built (branch `claude/project-thread-1penst`):**
   - **Content:** written pages for every built system.
+  - First draft on `codex/guide-worlds-units` for review: start screen, options and character pages, with boiling tables in the chosen units.
     New chapters: Food and storage (wild foods, bees, acorns and flour, drying and smoking, storage, raiders), Hunting and animals (animals, hunting, butchery, traps), Building (basics and support, walls and doors, beams, roofs, rooms and shelter, cellars, smokehouses, torches and lamps), Maps and Playing together (co-op).
     New pages in the old chapters: hands, belt and pouch; where to find things; weaving; heads, handles and glue; bone and antler; bows; hide work; swimming; wild plants; tall grass; trails; clothing.
     Your first day, the HUD, timed jobs, digging, carrying, food, spoilage, water and death were rewritten to match the game; shelter is no longer "planned".

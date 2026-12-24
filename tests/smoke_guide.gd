@@ -7,8 +7,16 @@ extends RefCounted
 
 static func run(t) -> void:
 	print("-- field guide: current content and search")
+	var was_us := Units.imperial()
+	for us in [false, true]:
+		Units.set_imperial(us, false)
+		for table in ["boiling", "hot_stones"]:
+			var boiling_text := GuideBook.auto(table)
+			t.check(boiling_text.contains(Units.volume(1.0, 2)) and not boiling_text.to_lower().contains("litre"),
+				"%s gives rates for the displayed volume (US: %s)" % [table, us])
+	Units.set_imperial(was_us, false)
 	# A written page for every system that's in the game.
-	var want := ["hands_belt", "finding", "weaving", "tool_forms", "bone_work", "archery", "hide_work",
+	var want := ["worlds", "settings", "your_look", "hands_belt", "finding", "weaving", "tool_forms", "bone_work", "archery", "hide_work",
 		"swimming", "wild_plants", "tall_grass", "trails", "clothing", "wild_foods", "bees", "acorns", "smoking",
 		"storage", "raiders", "animals", "hunting", "butchery", "traps", "building", "walls", "beams", "roofs",
 		"shelter", "cellars", "smokehouses", "lighting", "maps", "coop"]
