@@ -53,6 +53,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Done
 
+- 2026-12-23 · review PR 661 (mountain ridges, tilted ledges, scree, cover by slope) · PR 661 · Owner: Kyle · open
 - 2026-12-23 · review PR 652 (summer heat: body heat running hot, food in the sun, drying in warm weather) · PR 652 · Owner: Block · reviewed by Codex; its finding (heatstroke before burns when the heat took the last health) fixed in PR 652
 - 2026-12-24 · clear the canoe rider when a player disconnects so the empty boat no longer shows an occupied hint. Check that a second player can board · [PR 658 review](https://github.com/Bigblock0118/survival-game-name-tbd/pull/658#issuecomment-8015063851) · Owner: Block · done (PR 681)
 - 2026-12-24 · reviewed PRs 655, 646, 639 and 635 (findings in each pull request) and merged them in one Claude Code branch on Block's word · PRs 655, 646, 639, 635 · Owner: Block · done

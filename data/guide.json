@@ -665,9 +665,9 @@
 					"id": "mountains",
 					"title": "Mountains",
 					"text": [
-						"Here and there the land rises into a range of mountains, its highest tops about {m:200} up, where the hills reach their highest. Rivers, streams and ponds keep to broad valleys between them, so following water downhill always leads you out.",
-						"[b]Climbing.[/b] Most mountain slopes go up in half-metre steps you can walk, a little steeper toward the tops. Some faces are cut into ledges with a cliff of a few metres between them: walk along a ledge to find a way round, or hang a {entry:rope_works|rope ladder} over the edge.",
-						"[b]The tree line.[/b] Pine and spruce climb the lower slopes, growing fewer and more stunted as you go up, until about {m:60} below the peaks they stop. Above them lies thin alpine meadow, and the highest tops are bare rock.",
+						"Here and there the land rises into a range of mountains, its highest tops about {m:200} up, where the hills reach their highest. A range breaks into ridges and spurs with high valleys between them. Rivers, streams and ponds keep to broad valleys round it, so following water downhill always leads you out.",
+						"[b]Climbing.[/b] Most mountain slopes go up in half-metre steps you can walk, a little steeper toward the tops. Some faces are cut into ledges along tilted beds of rock, with a cliff of a few metres between them and loose scree banked at each cliff's foot: walk along a ledge to find a way round, or hang a {entry:rope_works|rope ladder} over the edge.",
+						"[b]The tree line.[/b] Pine and spruce climb the lower slopes, growing fewer and more stunted as you go up, until about {m:60} below the peaks they stop. Above them thin alpine meadow holds on the gentler ground, the steeper slopes are bare rock with scree round them, and the highest tops are bare rock and scree.",
 						"[b]Cold up high.[/b] The air grows colder the higher you climb, about {dc:12} colder on the highest tops than in the valleys. Rain in the valleys falls as snow up there, and snow lies on the peaks most of the year, long after the lowland has thawed. Take warm clothes for the heights. Food keeps longer up there, ponds freeze sooner and harder, and frost comes earlier for anything planted high.",
 						"[b]Mountain rock.[/b] A mountain is made of the same beds as the land under it, so most of one is limestone with chert, the stone for {entry:knapping_stones|knapping}. Caves may run through it (see {entry:caves|caves})."
 					]
