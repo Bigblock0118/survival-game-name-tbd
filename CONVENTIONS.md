@@ -153,7 +153,9 @@ when this file and they disagree, they win. Keep this file in step with them
   branch, merged by pull request after review. The git hooks in `.githooks`
   refuse these; never get round them (`--no-verify`, `git -c`, changing
   `core.hooksPath`) and never change `git config --global`.
-- Claude Code and Codex both work here (`AGENTS.md`). Before starting, list
+- Claude Code, Codex and Copilot work here (`AGENTS.md`; branches `claude/`,
+  `codex/`, `copilot/`; Copilot's pull requests wait for a Claude Code
+  review like Codex's). Before starting, list
   the open pull requests: they are the list of who is working on what. Don't
   touch another agent's open branch or its lines. Call something built only
   once it is on `main`; a branch is "partly built" with its next step.
