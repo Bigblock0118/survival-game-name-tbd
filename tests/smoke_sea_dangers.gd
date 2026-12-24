@@ -8,7 +8,7 @@ extends RefCounted
 ## there with `t` = the smoke test. Works in a column of water hung in the
 ## air high above the test site, put back after.
 
-const KINDS := ["lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel"]
+const KINDS := ["orca", "lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel"]
 
 
 static func run(t) -> void:
@@ -38,6 +38,7 @@ static func run(t) -> void:
 	_jelly(t, a, feet)
 	_stingray(t, a, feet)
 	_conger(t, a, feet)
+	_orca(t, a, feet)
 	_guards(t, a)
 	_eases(t, a)
 	for c in cells:
@@ -53,10 +54,10 @@ static func _data(t) -> void:
 	var ok := true
 	for k in KINDS:
 		var d: Dictionary = sp.get(k, {})
-		if d.is_empty() or str(d.get("waters", "")) != "sea" or not d.has("stings") \
+		if d.is_empty() or str(d.get("waters", "")) != "sea" or not (d.has("stings") or d.has("tips_canoes")) \
 				or not AnimalModels.has_model(k) or Butchery.carcass_cfg(str(d.get("carcass", ""))).is_empty():
 			ok = false
-	t.check(ok, "jellyfish, stingray and conger are sea animals that sting or bite, with models and carcasses")
+	t.check(ok, "the orca, jellyfish, stingray and conger are sea animals with models and carcasses")
 	t.check((sp["lions_mane_jellyfish"]["months"] as Dictionary).has("sea") and (sp["common_stingray"]["months"] as Dictionary).has("sea"),
 		"jellyfish and stingrays come inshore only in their summer months")
 	var lion := float(sp["lions_mane_jellyfish"]["stings"]["damage"])
@@ -139,6 +140,37 @@ static func _conger(t, a: GameAuthority, feet: Vector3) -> void:
 	t.check(Survival.health(v) == 100.0, "nothing stings or bites a player out of the water")
 	a.entities.remove(int(dry["id"]))
 	pl["pos"] = was
+
+
+static func _orca(t, a: GameAuthority, feet: Vector3) -> void:
+	var v := _fresh(a)
+	var o := _put(a, "orca", feet + Vector3(1.0, 0.0, 0.0))
+	SeaDangers.touch(a, o)
+	t.check(Survival.health(v) == 100.0 and not SeaDangers.hurting(v), "an orca swimming right by a swimmer leaves them alone (question 4707)")
+	var p := _put(a, "harbour_porpoise", feet + Vector3(12.0, 0.0, 0.0))
+	o.erase("hunt_h")
+	SeaDangers.touch(a, o)
+	t.check(str(p["state"]) == "flee", "porpoises flee from an orca pod")
+	a.entities.remove(int(p["id"]))
+	# A canoe beside it, with the player in it: a sure tip, then a pause.
+	var canoe := {"type": "canoe", "pos": feet + Vector3(0.5, 0.0, 0.0), "rider": 1, "yaw": 0.0}
+	var cid := a.entities.add(canoe)
+	a.players[1]["boat"] = cid
+	t.check(not Canoes.riding(a, 1).is_empty(), "the player sits in the test canoe")
+	var tc: Dictionary = Animals.spec("orca")["tips_canoes"]
+	var was := float(tc["chance"])
+	tc["chance"] = 1.0
+	o.erase("tip_h")
+	SeaDangers.touch(a, o)
+	t.check(Canoes.riding(a, 1).is_empty() and not a.players[1].has("boat"), "an orca passing under a canoe can tip its paddler out into the sea")
+	canoe["rider"] = 1
+	a.players[1]["boat"] = cid
+	SeaDangers.touch(a, o)
+	t.check(not Canoes.riding(a, 1).is_empty(), "and doesn't do it again straight away")
+	tc["chance"] = was
+	a.players[1].erase("boat")
+	a.entities.remove(cid)
+	a.entities.remove(int(o["id"]))
 
 
 static func _guards(t, a: GameAuthority) -> void:

@@ -1,6 +1,6 @@
 """Art for the sea animals that hurt you (asked for by Kyle, 2026-12-24).
 
-- Coats (assets/textures/entities/surface_coat_<species>.png) for the lion's
+- Coats (assets/textures/entities/surface_coat_<species>.png) for the orca, the lion's
   mane and moon jellyfish, the common stingray and the conger eel, from the
   perch's coat like the sea life coats (sea_life_art), recoloured; the
   stingray's with pale spots. The jellyfish bells themselves are drawn
@@ -35,6 +35,7 @@ OUT = "assets/models/voxel_items_sea_dangers.json"
 
 # dark, mid, light; spot colour and share (or None)
 COATS = {
+    "orca": ([(12, 12, 14), (22, 22, 24), (40, 40, 44)], None, 0.0),
     "lions_mane_jellyfish": ([(110, 44, 26), (160, 78, 40), (214, 140, 70)], None, 0.0),
     "moon_jellyfish": ([(176, 178, 190), (206, 208, 218), (232, 232, 240)], None, 0.0),
     "common_stingray": ([(70, 60, 46), (112, 98, 78), (146, 130, 106)], (176, 164, 140), 0.06),

@@ -12,6 +12,9 @@ extends RefCounted
 ##   swims off first.
 ## - The conger eel lurks in holes in rocky beds and bites a swimmer who comes
 ##   right up to it.
+## - Orcas hunt porpoises and dolphins (they flee when a pod comes near) and
+##   may surge up under a canoe and tip it over, but never attack a swimmer
+##   (question 4707).
 ## - The weever is never seen: it lies buried in the sand of the shallows in
 ##   summer, and a barefoot wader treads on one now and then (a chance per
 ##   metre walked there). Anything worn on the feet keeps it off.
@@ -40,6 +43,10 @@ static func kind(k: String) -> Dictionary:
 ## off from a player shuffling up to it. Never stops the animal's own step.
 static func touch(a: GameAuthority, e: Dictionary) -> void:
 	var s := Animals.spec(e["species"])
+	if s.has("hunts"):
+		_hunt(a, e, s["hunts"])
+	if s.has("tips_canoes"):
+		_tip(a, e, s["tips_canoes"])
 	if not s.has("stings"):
 		return
 	var st: Dictionary = s["stings"]
@@ -66,6 +73,48 @@ static func touch(a: GameAuthority, e: Dictionary) -> void:
 		if bool(st.get("then_flees", false)):
 			Animals.scare(a, e, pp, Animals.scare_hours(e))
 		return
+
+
+## An orca puts the porpoises and dolphins near it to flight, every few
+## seconds at most (its "hunts": species, m, every_s).
+static func _hunt(a: GameAuthority, e: Dictionary, h: Dictionary) -> void:
+	if a.clock.hours < float(e.get("hunt_h", -1.0)):
+		return
+	e["hunt_h"] = a.clock.hours + float(h.get("every_s", 3.0)) * 24.0 / GameClock.REAL_SECONDS_PER_DAY
+	var prey: Array = h.get("species", [])
+	var pos: Vector3 = e["pos"]
+	for o in a.entities.near(pos, float(h.get("m", 40.0)), "animal"):
+		var oe: Dictionary = o
+		if prey.has(str(oe.get("species", ""))) and str(oe.get("state", "")) != "flee":
+			Animals.scare(a, oe, pos, Animals.scare_hours(oe))
+
+
+## An orca passing close under a player's canoe may tip it over (its
+## "tips_canoes": m, chance, pause_s, says): the rider is put out into the
+## sea. Never more than once in pause_s for that orca.
+static func _tip(a: GameAuthority, e: Dictionary, tc: Dictionary) -> void:
+	if a.clock.hours < float(e.get("tip_h", -1.0)):
+		return
+	var pos: Vector3 = e["pos"]
+	for pid in a.players:
+		var boat := Canoes.riding(a, pid)
+		if boat.is_empty():
+			continue
+		var bp: Vector3 = boat["pos"]
+		if Vector2(bp.x - pos.x, bp.z - pos.z).length() > float(tc.get("m", 4.0)):
+			continue
+		e["tip_h"] = a.clock.hours + float(tc.get("pause_s", 40.0)) * 24.0 / GameClock.REAL_SECONDS_PER_DAY
+		if randf() >= float(tc.get("chance", 0.3)):
+			return   # it passes under and goes on
+		tip_over(a, pid)
+		a.feedback.emit(pid, str(tc.get("says", "Your canoe tips over!")))
+		return
+
+
+## Tip player `pid` out of their canoe into the water beside it (an orca's
+## bump). The canoe stays afloat, the right way up, with its load.
+static func tip_over(a: GameAuthority, pid: int) -> void:
+	Canoes.get_out(a, pid)
 
 
 ## Distance from the player's body to the animal: their feet to head, so a

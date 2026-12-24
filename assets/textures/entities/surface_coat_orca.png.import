@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://jfhjoif43a08"
+path="res://.godot/imported/surface_coat_orca.png-2a3a8518e522f3de18484b499935d1f3.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_orca.png"
+dest_files=["res://.godot/imported/surface_coat_orca.png-2a3a8518e522f3de18484b499935d1f3.image"]
+
+[params]
+

@@ -29,12 +29,12 @@ const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "du
 	"cod", "herring", "flounder", "edible_crab", "lobster",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale",
-	"lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel"]
+	"orca", "lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel"]
 ## Drawn centred on y 0 at their swimming depth (or a hand over the sea bed:
 ## bottom species), like the fish; the crabs, lobster and flounder lie flat
 ## as carcasses instead of on their side.
 const SWIMMERS := ["trout", "pike", "perch", "eel", "cod", "herring", "flounder", "edible_crab", "lobster",
-	"lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel",
+	"orca", "lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale"]
 ## The stranded whale lies belly down on the beach, as they wash up.
@@ -142,6 +142,10 @@ const LOOK := {
 	# jellyfish (a clear bell with four pale lilac rings), the common stingray
 	# (grey-brown above, white below, a dark whip tail) and the conger eel
 	# (grey above, pale below, dark-edged fins).
+	# The orca: black above, white below, a white patch behind each eye and
+	# a grey saddle behind the tall dorsal fin.
+	"orca": {"px": 0.09, "flat": Color(0.08, 0.08, 0.09),
+		"pale": Color(0.9, 0.9, 0.88), "dark": Color(0.05, 0.05, 0.06), "saddle": Color(0.5, 0.5, 0.52)},
 	"lions_mane_jellyfish": {"px": 0.02, "flat": Color(0.62, 0.3, 0.16),
 		"pale": Color(0.92, 0.66, 0.34), "dark": Color(0.42, 0.16, 0.1)},
 	"moon_jellyfish": {"px": 0.01, "flat": Color(0.82, 0.84, 0.88),
@@ -269,6 +273,8 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_cetacean(body, ctx, rig, 7.5, 0.0, 0.32)
 		"basking_shark":
 			_basking_shark(body, ctx, rig)
+		"orca":
+			_cetacean(body, ctx, rig, 7.0, 0.0, 1.4)
 		"lions_mane_jellyfish":
 			_jellyfish(body, ctx, rig, true)
 		"moon_jellyfish":
@@ -303,7 +309,7 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"bream": Vector3(0.05, 0.22, 0.38), "tench": Vector3(0.07, 0.12, 0.4), "burbot": Vector3(0.08, 0.09, 0.5),
 		"harbour_porpoise": Vector3(0.4, 0.36, 1.5), "white_beaked_dolphin": Vector3(0.6, 0.55, 2.6),
 		"basking_shark": Vector3(1.2, 1.3, 7.0), "minke_whale": Vector3(1.8, 1.6, 7.5),
-		"lions_mane_jellyfish": Vector3(0.5, 0.2, 0.5), "moon_jellyfish": Vector3(0.3, 0.08, 0.3),
+		"orca": Vector3(1.6, 1.6, 7.0), "lions_mane_jellyfish": Vector3(0.5, 0.2, 0.5), "moon_jellyfish": Vector3(0.3, 0.08, 0.3),
 		"common_stingray": Vector3(0.5, 0.05, 0.9), "conger_eel": Vector3(0.1, 0.1, 1.5)}[sp]
 	if bool(ctx["young"]) and sp in ["duck", "goose"]:
 		var k := 1.4 if sp == "goose" else 1.0   # the duckling or gosling (_chick)
@@ -839,6 +845,12 @@ static func _cetacean(b: Node3D, ctx: Dictionary, rig: AnimalRig, l: float, beak
 	if sp == "white_beaked_dolphin":
 		for sd: float in [-1.0, 1.0]:
 			box(b, Vector3(w * 0.5 * sd, h * 0.02, -0.08 * l), Vector3(0.01, h * 0.34, l * 0.26), _m(ctx, "saddle"))
+	if sp == "orca":
+		# The white eye patch, the white flank lobe and the grey saddle.
+		for sd: float in [-1.0, 1.0]:
+			box(b, Vector3(w * 0.43 * sd, h * 0.18, 0.3 * l), Vector3(0.02, h * 0.18, l * 0.07), pale)
+			box(b, Vector3(w * 0.49 * sd, -h * 0.12, -0.12 * l), Vector3(0.02, h * 0.26, l * 0.12), pale)
+		box(b, Vector3(0, h * 0.52, -0.1 * l), Vector3(w * 0.5, 0.02, l * 0.08), _m(ctx, "saddle"))
 	# The head: rounded for the porpoise, a tapering rostrum for the whale.
 	var head_l := l * (0.2 if sp == "minke_whale" else 0.13)
 	box(b, Vector3(0, -h * 0.04, l * 0.395 + head_l * 0.5 - l * 0.065), Vector3(w * 0.7, h * 0.7, head_l), fur)
@@ -855,8 +867,9 @@ static func _cetacean(b: Node3D, ctx: Dictionary, rig: AnimalRig, l: float, beak
 	# The dorsal fin: further back on the whale.
 	var fz := -0.12 * l if sp == "minke_whale" else -0.02 * l
 	var fb := l * 0.1
-	box(b, Vector3(0, h * 0.5 + fin_h * 0.3, fz), Vector3(w * 0.08, fin_h * 0.6, fb), fur, Vector3(0.25, 0, 0))
-	box(b, Vector3(0, h * 0.5 + fin_h * 0.75, fz - fb * 0.25), Vector3(w * 0.06, fin_h * 0.4, fb * 0.5), fur, Vector3(0.45, 0, 0))
+	var hook := 0.15 if sp == "orca" else 1.0   # the orca's tall fin stands nearly straight up
+	box(b, Vector3(0, h * 0.5 + fin_h * 0.3, fz), Vector3(w * 0.08, fin_h * 0.6, fb), fur, Vector3(0.25 * hook, 0, 0))
+	box(b, Vector3(0, h * 0.5 + fin_h * 0.75, fz - fb * 0.25 * hook), Vector3(w * 0.06, fin_h * 0.4, fb * 0.6), fur, Vector3(0.45 * hook, 0, 0))
 	# The tail stock and its flukes.
 	var tail := _pivot(b, Vector3(0, 0, -0.31 * l), "Tail")
 	box(tail, Vector3(0, 0.0, -0.06 * l), Vector3(w * 0.42, h * 0.46, 0.13 * l), fur)
@@ -941,7 +954,7 @@ static func _jellyfish(b: Node3D, ctx: Dictionary, rig: AnimalRig, lion: bool) -
 	var bell := _pivot(b, Vector3(0, 0.0, 0), "Head")
 	for i in 4:
 		var k := 1.0 - i * 0.22
-		box(bell, Vector3(0, i * w * 0.09, 0), Vector3(w * k, w * 0.1, w * k), bell_m)
+		box(bell, Vector3(0, i * w * (0.09 if lion else 0.12), 0), Vector3(w * k, w * (0.1 if lion else 0.13), w * k), bell_m)
 	if lion:
 		var lobe := _coat(ctx, Color(0.8, 0.7, 0.7))   # the rim's frilly lobes, the species' coat
 		for j in 8:
