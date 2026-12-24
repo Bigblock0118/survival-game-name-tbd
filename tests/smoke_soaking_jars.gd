@@ -33,7 +33,15 @@ static func _items(t) -> void:
 	t.check(deer.get("item", "") == "leather" and int(deer.get("count", 0)) == 3 and wolf.get("item", "") == "wolf_fur"
 		and SoakingJars.tans_into("red_deer_hide_scraped").is_empty(),
 		"a dehaired hide tans into leather in its recipe's count, a scraped pelt into fur, a haired deer hide not at all")
-	t.check(Gathering.peels({"species": "oak"}) and not Gathering.peels({"species": "pine"}), "oak bark peels, pine bark doesn't")
+	t.check(Gathering.strips({"species": "oak"}) and not Gathering.strips({"species": "pine"}), "oak bark peels, pine bark doesn't")
+	# Oak bark peels easily in spring and early summer, slowly otherwise (Block, question 3903 (b)).
+	var sd := Calendar.season_days() * 24.0
+	var spring0 := (Calendar.year_days() - float(Calendar.cfg()["start_day"])) * 24.0   # game hours at a first day of spring
+	t.check(SoakingJars.bark_in_season(spring0 + sd * 0.5) and SoakingJars.bark_in_season(spring0 + sd * 1.2)
+		and not SoakingJars.bark_in_season(spring0 + sd * 1.8) and not SoakingJars.bark_in_season(spring0 + sd * 3.5),
+		"oak bark peels freely in spring and early summer, not late summer or winter")
+	t.check(SoakingJars.bark_swings(3, spring0 + sd * 0.5) == 3 and SoakingJars.bark_swings(3, spring0 + sd * 2.5) == 6,
+		"out of season peeling a slab of oak bark takes twice the swings")
 
 
 static func _jar(a: GameAuthority, at: Vector3, litres: float) -> int:

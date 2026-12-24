@@ -266,22 +266,22 @@ tree birch | meat_raw	2389824456
 tree birch | bark_torch	2001920483
 tree birch | tongs	2001920483
 tree birch | ochre_powder	2001920483
-tree oak notched | 	376173980
-tree oak notched | wooden_spade	376173980
-tree oak notched | hammerstone	376173980
-tree oak notched | stone_hand_axe	4125838606
-tree oak notched | stone_knife	2773616302
-tree oak notched | chert_flake	2773616302
-tree oak notched | fire_drill	376173980
-tree oak notched | pyrite	376173980
-tree oak notched | tinder_bundle	4104764053
-tree oak notched | stick	376173980
-tree oak notched | billet	376173980
-tree oak notched | bark_bucket:water	1187072185
-tree oak notched | meat_raw	3979560641
-tree oak notched | bark_torch	376173980
-tree oak notched | tongs	376173980
-tree oak notched | ochre_powder	376173980
+tree oak notched | 	361626274
+tree oak notched | wooden_spade	361626274
+tree oak notched | hammerstone	361626274
+tree oak notched | stone_hand_axe	44150676
+tree oak notched | stone_knife	52428699
+tree oak notched | chert_flake	52428699
+tree oak notched | fire_drill	361626274
+tree oak notched | pyrite	361626274
+tree oak notched | tinder_bundle	1608300187
+tree oak notched | stick	361626274
+tree oak notched | billet	361626274
+tree oak notched | bark_bucket:water	3914279807
+tree oak notched | meat_raw	3536610119
+tree oak notched | bark_torch	361626274
+tree oak notched | tongs	361626274
+tree oak notched | ochre_powder	361626274
 tree spruce | 	4164908925
 tree spruce | wooden_spade	4164908925
 tree spruce | hammerstone	4164908925

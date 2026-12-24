@@ -3614,7 +3614,7 @@ func _test_m2_gathering() -> void:
 	for t in entities.of_type("tree"):
 		if birch.is_empty() and t["species"] == "birch":
 			birch = t
-		if other.is_empty() and not Gathering.peels(t) and not Resin.scrapes(t):
+		if other.is_empty() and not Gathering.strips(t) and not Resin.scrapes(t):
 			other = t
 		if oak.is_empty() and t["species"] == "oak":
 			oak = t
@@ -3624,10 +3624,11 @@ func _test_m2_gathering() -> void:
 	check(not authority.request_swing(1, {"kind": "entity", "id": other["id"]}).get("ok", true), "%s bark isn't usable" % str(other["species"]))
 	# Oak bark peels for tanning (question 3534 (b), SoakingJars).
 	_stand((oak["pos"] as Vector3) + Vector3(1.0, 0, 0))
-	for i in 3:
+	var oak_swings := SoakingJars.bark_swings(3, authority.clock.hours)   # twice out of season (question 3903 (b))
+	for i in oak_swings:
 		tick(5000)
 		r = authority.request_swing(1, {"kind": "entity", "id": oak["id"]})
-	check(r.get("completed", false) and authority.count_item(1, "oak_bark") == 1, "3 flake swings peel a slab of oak bark")
+	check(r.get("completed", false) and authority.count_item(1, "oak_bark") == 1, "%d flake swings peel a slab of oak bark" % oak_swings)
 	_stand((birch["pos"] as Vector3) + Vector3(1.0, 0, 0))
 	for i in 3:
 		tick(5000)
