@@ -29,7 +29,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Later ages lists soaking vessels for oak-bark tanning, brining and lime, with barrels coming with metal tools (`docs/roadmap/later-ages.md`).
       Options: (a) a lined pit dug in the ground, the Stone Age form; (b) a lidded clay jar, which pickling already uses; (c) a log trough, which the water carriers already have.
       Claude's suggestion, not decided: (b), since the jar's lid and the pickling process already exist.
-      **Answered by Block (2026-12-23): (b), a lidded clay jar, which pickling already uses.** Not built yet.
+      **Answered by Block (2026-12-23): (b), a lidded clay jar, which pickling already uses.** First draft on main (pull request 672): the big lidded soaking jar for oak-bark tanning and limewater, brining staying in the storage jar (`docs/design/soaking-jars.md`, questions 3900 to 3909).
 3535. **How should a fire's heat show to the player?**
       Readable heat for fires and hot metal is not built; only the crucible's glow colour is (`docs/roadmap/built-so-far.md`), and the pillars say every hidden value must be readable.
       Options: (a) the colour and shimmer of the fire and the metal show heat, with no number; (b) a number in degrees in the target box, shown through `Units`; (c) both: colour in the world and a number in the target box.

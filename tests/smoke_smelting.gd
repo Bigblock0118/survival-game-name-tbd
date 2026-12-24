@@ -159,6 +159,7 @@ static func _pour(t, a: GameAuthority, fid: int) -> void:
 	Durability.init(km)
 	var d0 := int(km["dur"])
 	a.give_stack(1, km)
+	var hq := MeltControl.heat_q(MeltControl.over_c(cr)) * MeltControl.dross_q(cr)   # the pour's heat and dross (question 4411)
 	r = _right_click(t, a, "knife_mould", fid)
 	var out: Dictionary = r.get("output", {})
 	t.check(r.get("action", "") == "pour" and str(out.get("item", "")) == "cast_knife_blade" and a.count_item(1, "cast_knife_blade") == 1,
@@ -168,7 +169,7 @@ static func _pour(t, a: GameAuthority, fid: int) -> void:
 		cond = str(p.get("condition", ""))
 	t.check(cond == "cast", "a casting comes out soft, as cast")
 	var cq := float(cr.get("cu_q", 50.0))
-	t.check(absf(float(out.get("q", 0.0)) - lerpf(cq, 80.0, float(Smelting.cfg()["mould_share"]))) < 1.0, "the mould's quality feeds the casting (Q652) (%.1f)" % float(out.get("q", 0.0)))
+	t.check(absf(float(out.get("q", 0.0)) - lerpf(cq, 80.0, float(Smelting.cfg()["mould_share"])) * hq) < 1.0, "the mould's quality feeds the casting (Q652) (%.1f)" % float(out.get("q", 0.0)))
 	t.check(absf(float(cr["cu_kg"])) < 0.0001, "the second pour takes the last lot: nothing odd is left over")
 	r = _right_click(t, a, "knife_mould", fid)
 	t.check(not r.get("ok", false), "with no whole lot molten, there's nothing to pour")
