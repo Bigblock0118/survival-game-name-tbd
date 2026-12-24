@@ -6,7 +6,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   - Tools: alloy edges, specialised harvesting tools, better hoes, metal hammers (forging becomes practical), better tongs and bellows, finer cutting tools.
   - Farming: larger plots and faster clearing.
   - More controlled smelting, and the first forging.
-  - **Wooden blowers:** hand-cranked, then belt-driven.
+  - **Blowers:** paired pot bellows, pumped by hand or foot (Block, question 3970, 2026-12-24); the wooden fan, hand-cranked then belt-driven, waits for iron.
   - **Started (asked for by Block, 2026-12-23: "Begin aging bronze to the world and associated recipes tools machines, and mechanics").**
     Tin comes from Kyle's work: stream tin on the granite moor (pull request 535) and tin smelting in the shaft furnace (pull request 574; `docs/roadmap/biomes.md`); bronze builds on them and merges after them.
     The plan, one system per pull request (questions 3460 to 3469):
@@ -29,13 +29,22 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        Built: all of it (`docs/design/copper-working.md`).
        Block OK'd the art (2026-12-23: "looks good"; `previews/bronze/sickle_saw_v1.png` in the project files).
        Next: step 4.
-    4. Socketed axes cast in two-piece moulds (bronze adds socketed hafting).
-    5. The hand-cranked wooden blower for furnaces.
+    4. **First draft on main (pull request 677).** Socketed axes cast in two-piece moulds (bronze adds socketed hafting; Block, 2026-12-24: "yes").
+       The mould is two halves, carved in sandstone or fired in clay, and each pour takes a small baked clay core seated between them and a cord to bind them (Block, question 3960).
+       The head goes onto a knee haft carved from a branch, lashed through a small loop cast on its side (Block, question 3961).
+       The socketed axe takes a third less bronze than the flat axe, wears slower, chops a little faster, and is cast in bronze only (Block, question 3962).
+       Built: all of it (`docs/design/copper-working.md`).
+       Block OK'd the art (2026-12-24: "good"; `previews/bronze/socketed_axe_v1.png` in the project files).
+       Next: step 5.
+    5. Paired pot bellows for furnaces: clay pots under leather, pumped by hand or foot for a steady blast (Block, question 3970, 2026-12-24).
+       Grok's research for Block (2026-12-24) found no hand-cranked fan blower in the Bronze Age, so the cranked wooden fan moves to the iron age (see below).
+       Not started.
     Carts and wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.
 - **Iron (Stage 5):** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster.
   Too little air never reaches the heat; too much wastes charcoal.
   - Tools: iron and steel tools that hold an edge far longer; specialised tools for mining, forestry, farming and building.
     Metal hammers are needed for proper forging.
+  - **The hand-cranked wooden fan blower** comes here, then belt-driven (Block, question 3970, 2026-12-24: moved from the Bronze Age, where pot bellows take its place).
   - Powered blowers (metal bearings, better power transfer).
   - Then larger furnaces, with tighter airflow and heat balance.
   - Farming: an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.

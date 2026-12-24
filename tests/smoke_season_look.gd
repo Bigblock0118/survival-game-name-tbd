@@ -37,7 +37,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(leafy.y == 0.0 and leafy.x == 0.0, "the leaves are out by leaf_out of the spring")
 	# Deciduous species, and the built-tree crown table in the shader kept in step.
 	var shader_text := FileAccess.get_file_as_string("res://scripts/entities/entity_textured.gdshader")
-	for sp in ["birch", "oak", "elm"]:
+	for sp in ["birch", "oak", "elm", "beech", "linden", "ash", "maple", "hornbeam", "crab_apple", "wild_cherry"]:
 		var lp := SeasonLook.leaf_params(sp)
 		t.check(not lp.is_empty() and int(lp["code"]) > 0, "%s drops its leaves" % sp)
 		if lp.is_empty():
@@ -58,11 +58,11 @@ static func run(t, site: Vector3i) -> void:
 	t.check(SeasonLook.state(_at(0, float(sc["fresh_until"]) + 0.3), 30.0).w > SeasonLook.state(_at(0, float(sc["fresh_until"]) + 0.3), 0.0).w,
 		"further north the spring growth comes later")
 	var codes := {}
-	for sp in ["birch", "oak", "elm", "pine", "spruce", "yew"]:
+	for sp in ["birch", "oak", "elm", "pine", "spruce", "yew", "beech", "linden", "ash", "maple", "hornbeam", "crab_apple", "wild_cherry"]:
 		codes[SeasonLook.crown_code(sp)] = sp
-	t.check(codes.size() == 6 and not codes.has(0), "every built species has its own crown code (%s)" % str(codes))
+	t.check(codes.size() == 13 and not codes.has(0), "every built species has its own crown code (%s)" % str(codes))
 	for sp in ["pine", "spruce", "yew"]:
-		t.check(SeasonLook.crown_code(sp) >= 4, "%s gets spring shoots, not autumn colour" % sp)
+		t.check(SeasonLook.crown_code(sp) >= 4 and SeasonLook.crown_code(sp) <= 6, "%s gets spring shoots, not autumn colour" % sp)
 	var inc := FileAccess.get_file_as_string("res://scripts/world/season.gdshaderinc")
 	var lc: Array = sc["lift_cards"]
 	var tc: Array = sc["tip_colour"]
