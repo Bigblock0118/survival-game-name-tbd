@@ -90,6 +90,9 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	var curds = DairyHints.rmb_strain(c, t, item, name)
 	if curds != null:
 		return curds
+	var wk := _work_rmb(c, fe, st, item, name)
+	if not wk.is_empty():
+		return wk   # what the right-click itself hands on before the fire (PlaceUses.route, Fires.add)
 	if FireHardening.hardenable(item):
 		if FireHardening.is_hardened(st):
 			return ["RMB", "Its point is already fire-hardened", false]
@@ -125,9 +128,76 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 			return ["RMB", "Add the %s as kindling%s" % [name, more], true]
 		"fuel":
 			return ["RMB", "Add the %s as fuel%s" % [name, more], true]
+	if Pottery.fires(item):
+		return ["RMB", Fires.pot_pit_refusal(fe).trim_suffix("."), false]   # 2026-12-24 playtest
 	if Survival.is_food(item):   # playtest finding 19: food aimed at a fire isn't eaten
 		return ["RMB", "Aim away from the fire to eat the %s" % name, false]
 	return ["RMB", "The %s won't help the fire" % name, false]
+
+
+## Right-click lines for the fire work that `PlaceUses.route` and `Fires.add`
+## hand on before the fire itself: putting out a wild fire, fungus tinder,
+## the furnaces, smelting, annealing, sap, rendering fat, pit-firing pots and
+## a smudge ([] if none). The playtest of 2026-12-24 found the box saying
+## "won't help the fire" for a pot, cut grass, copper, tin, bellows and a mould
+## that each did their job there.
+static func _work_rmb(c: HintCtx, fe: Dictionary, st: Dictionary, item: String, name: String) -> Array:
+	if FireSpread.wants_douse(fe, st):
+		return ["RMB", "Pour the water on the flames", true]
+	if Embers.is_amadou(item):
+		return ["RMB", "Catch an ember in the fungus tinder", str(fe.get("stage", "")) in Fires.BURNING or str(fe.get("stage", "")) == "embers"]
+	if Embers.is_ember(item):
+		var why := Embers.refuse_kindle(fe, "Fungus tinder keeps its ember for laid tinder.")
+		return ["RMB", "Light the tinder with the smouldering fungus" if why == "" else why.trim_suffix("."), why == ""]
+	if ShaftFurnace.wants(item, fe):
+		if ShaftFurnace.is_shaft(item):
+			return ["RMB", "Stack the %s on the bowl furnace" % name, Furnace.has_tuyere(fe) and ShaftFurnace.shaft_of(fe).is_empty() and Smelting.crucible_of(fe).is_empty()]
+		if (Smelting.cfg()["refuse"] as Dictionary).has(item):
+			return ["RMB", str(Smelting.cfg()["refuse"][item]).trim_suffix("."), false]
+		return ["RMB", "Into the shaft with the %s" % name, true]
+	if Furnace.wants(item, fe):
+		if item == "fireclay":
+			return ["RMB", "Daub fireclay into the lining's cracks", true]
+		if Furnace.is_tuyere(item):
+			return ["RMB", "Set the tuyere through the lining", Furnace.lined(fe) and not Furnace.has_tuyere(fe)]
+		return ["RMB", "Line the fire pit: a bowl furnace", not Furnace.lined(fe)]
+	if Smelting.wants(item, fe, st):
+		var cr := Smelting.crucible_of(fe)
+		if Smelting.is_bellows(item):
+			var lit := str(fe.get("stage", "")) in ["kindling", "fuel", "embers"]
+			return ["RMB", "Pump the bellows" if lit else "Pump the bellows once something is burning", lit]
+		if Smelting.is_mould(item):
+			if cr.is_empty():
+				return ["RMB", "Pour into the mould: no crucible in this fire", false]
+			if not Smelting.molten(cr):
+				return ["RMB", "Pour into the mould once the %s is molten" % Smelting.metal_word(cr), false]
+			return ["RMB", "Pour the molten %s into the mould" % Smelting.metal_word(cr), true]
+		if Smelting.is_crucible(item):
+			if not cr.is_empty():
+				return ["RMB", "There's already a crucible in this fire", false]
+			return ["RMB", "Bed the %s down in the fire" % name, ShaftFurnace.shaft_of(fe).is_empty()]
+		if (Smelting.cfg()["refuse"] as Dictionary).has(item):
+			return ["RMB", str(Smelting.cfg()["refuse"][item]).trim_suffix("."), false]
+		if ToolDefs.is_tool_item(item):
+			return ["RMB", "A finished bronze tool can't go in: use an ingot, bar or sheet", false]
+		return ["RMB", "Into the crucible with the %s" % name, true]
+	if ColdWork.wants_anneal(item, fe):
+		return ["RMB", "Anneal the %s in the fire" % name, str(fe.get("stage", "")) in Fires.BURNING or str(fe.get("stage", "")) == "embers"]
+	if SapTaps.wants_pour(fe, st):
+		return ["RMB", "Pour the sap into the pot to boil down", true]
+	if FoodLiquids.wants_melt(c.authority, c.pid, item, fe):
+		return ["RMB", "Melt the %s into your container" % name, true]
+	if Pottery.would_set(fe, item):
+		return ["RMB", "Set the %s in the pit to fire" % name, true]
+	if Pottery.would_pack(fe, item):
+		var need := int(Pottery.cfg()["pack_count"])
+		var have := Inventory.count_item(c.authority.inventory(c.pid), item)
+		return ["RMB", "Pack the %s round the pots" % name if have >= need else "Pack the pots: needs %d %s" % [need, name], have >= need]
+	if Pottery.wants_lid(fe, item):
+		return ["RMB", "Put the lid on the pot", true]
+	if Smudge.wants(fe, st):
+		return ["RMB", "Lay the green grass on as a smudge (thick smoke)", true]
+	return []
 
 
 ## Right-click tinder onto the ground: lay it to start a fire. Null when it isn't tinder.

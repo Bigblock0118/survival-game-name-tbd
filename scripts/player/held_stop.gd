@@ -26,6 +26,7 @@ const BUTTON_OF := {
 }
 
 var _stopped := {}   # button -> what was in hand when it stopped
+var _on := {}        # button -> the thing the hold has worked on since it was pressed (thing_of)
 
 
 ## The request's result: a "stop" ends the held `button` until it is pressed again.
@@ -39,11 +40,44 @@ func blocks(button: String) -> bool:
 	return _stopped.has(button)
 
 
+## True when the held `button` has moved off the thing it was working on to
+## another thing (second Stone Age playtest, 2026-12-24: holding the drill on
+## a fire went on to "You can't dig grass with fire drill" x43 once the aim
+## slid off, and pulling a yarrow went on to drilling the fire pit behind it
+## x8). The hold then stops as a refusal's "stop" does, and the next thing
+## needs a fresh press. Moving from ground to ground (digging along) or
+## between a workpiece's cells keeps going.
+func moved(button: String, target: Dictionary, in_hand: String) -> bool:
+	var th := thing_of(target)
+	if th == "":
+		return false
+	if not _on.has(button):
+		_on[button] = th
+		return false
+	if str(_on[button]) == th:
+		return false
+	_stopped[button] = in_hand
+	return true
+
+
 ## Every frame, for each button: letting it go, or taking another item in
 ## hand, lets it work again.
 func step(button: String, down: bool, in_hand: String) -> void:
+	if not down:
+		_on.erase(button)
 	if _stopped.has(button) and (not down or str(_stopped[button]) != in_hand):
 		_stopped.erase(button)
+		_on.erase(button)
+
+
+## The thing a target is, as `moved` compares them: an entity by its id, any
+## block or water as the ground, "" for nothing aimed at.
+static func thing_of(target: Dictionary) -> String:
+	if target.is_empty():
+		return ""
+	if str(target.get("kind", "")) == "entity":
+		return "e:%d" % int(target.get("id", -1))
+	return "ground"
 
 
 ## What is in hand, as `step` compares it: the hotbar slot and its item.

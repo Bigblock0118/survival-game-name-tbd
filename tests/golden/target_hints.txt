@@ -472,7 +472,7 @@ fire out | red_water_paint	2328370632
 fire out | bark_torch	2388747828
 fire out | fat_lamp	3556705207
 fire out | tallow	3240527527
-fire out | smouldering_amadou	287145092
+fire out | smouldering_amadou	3107728286
 fire out | plank_sluice	1765119128
 fire out | panning_dish	541136464
 fire out | tongs	2270526575
@@ -516,7 +516,7 @@ fire laid | red_water_paint	214756662
 fire laid | bark_torch	1662171938
 fire laid | fat_lamp	827663589
 fire laid | tallow	3700422549
-fire laid | smouldering_amadou	2662879986
+fire laid | smouldering_amadou	899439709
 fire laid | plank_sluice	98000966
 fire laid | panning_dish	3168985598
 fire laid | tongs	3948162663
@@ -560,7 +560,7 @@ fire tinder | red_water_paint	860478408
 fire tinder | bark_torch	4032698217
 fire tinder | fat_lamp	4118577591
 fire tinder | tallow	2372781223
-fire tinder | smouldering_amadou	2152610436
+fire tinder | smouldering_amadou	1874262705
 fire tinder | plank_sluice	509186712
 fire tinder | panning_dish	3580171344
 fire tinder | tongs	2317156399
@@ -604,7 +604,7 @@ fire kindling | red_water_paint	4248720552
 fire kindling | bark_torch	545967177
 fire kindling | fat_lamp	1177704087
 fire kindling | tallow	2121717127
-fire kindling | smouldering_amadou	2945721188
+fire kindling | smouldering_amadou	2583714705
 fire kindling | plank_sluice	4162031480
 fire kindling | panning_dish	2938048816
 fire kindling | tongs	667838735
@@ -648,7 +648,7 @@ fire fuel | red_water_paint	3178587054
 fire fuel | bark_torch	3605747215
 fire fuel | fat_lamp	316701277
 fire fuel | tallow	3191399437
-fire fuel | smouldering_amadou	3274130794
+fire fuel | smouldering_amadou	1258709783
 fire fuel | plank_sluice	3474649022
 fire fuel | panning_dish	2250666358
 fire fuel | tongs	2528650005
@@ -692,7 +692,7 @@ fire embers | red_water_paint	1040624109
 fire embers | bark_torch	2007282990
 fire embers | fat_lamp	64498300
 fire embers | tallow	325731596
-fire embers | smouldering_amadou	459248425
+fire embers | smouldering_amadou	4287106292
 fire embers | plank_sluice	3110337309
 fire embers | panning_dish	1886354645
 fire embers | tongs	1837083860
@@ -736,7 +736,7 @@ fire embers pot | red_water_paint	1977304551
 fire embers pot | bark_torch	468334184
 fire embers pot | fat_lamp	2650083766
 fire embers pot | tallow	2189795718
-fire embers pot | smouldering_amadou	599104547
+fire embers pot | smouldering_amadou	3923243118
 fire embers pot | plank_sluice	3053708759
 fire embers pot | panning_dish	1829726095
 fire embers pot | tongs	3955180526
