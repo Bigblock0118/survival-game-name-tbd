@@ -47,7 +47,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
-(none open)
+- 2026-12-24 · review PR 805 (take-up dispatch smoke coverage) · PR 805 · Owner: Block · open
 
 ## Done
 
