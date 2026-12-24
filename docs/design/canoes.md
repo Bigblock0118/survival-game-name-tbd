@@ -39,6 +39,18 @@ The open choices of this first draft are questions 3560 to 3566 (`docs/questions
   The canoe stays where it is, afloat.
 - The target box line says its length, load, and whether it is afloat, hitched or taken; E opens it ("Get in to paddle, Hitch up to drag it").
 
+## At sea, on the waves
+
+Asked for by Kyle, 2026-12-23 ("make them rise with the waves"); first draft on main (pull request 643), with the sea's waves (`docs/design/sea.md`).
+A paddled canoe rides the sea's surface as the waves stand right now: `Canoes.step` sets it on `Canoes.surface(..., true)`, the still surface plus `SeaWaves.height`, so the paddler rises on a crest and drops in a trough.
+A canoe left alone is kept at the still surface (`rest_y`, `settle`), and its view adds the wave (`Canoes.ride` gives `lift`).
+`Canoes.ride(world, e)` also gives the pitch and roll from the water's slope (`SeaWaves.slope`), and `EntityViews` leans the hull by them.
+Away from the deep sea (fresh water, the shallows, on land, hitched up) all of it is 0.
+A wave from the side can throw the paddler out (decided by Kyle, 2026-12-23: "if the waves are too big and they are sideways to them they can flip off the canoe"; it answers questions 3564 and 3802 in part).
+`Canoes.roll_check`, run by the authority when the canoe follows its rider, reads the slope across the hull: past `tip_slope` (0.15 rise per metre) the paddler is out of the canoe and in the sea, and the canoe stays afloat where it is with its load; from `roll_warn` (0.7) of that a message warns them to turn bow or stern into the waves.
+With the first numbers a gale's or a thunderstorm's waves from the side do it, bow on to the same waves never does, and a calm sea never does.
+Open: whether the load goes overboard too and whether fast river water tips it (3564), and the numbers (3806).
+
 ## Drawing it
 
 - `CanoeMeshes` builds the hull in the blocky voxel style (`VoxelShapes`, 5 cm cells): the log's length and thickness, bow and stern drawn in to blunt points, the bottom rising toward both ends, solid end blocks, a hollow with charred patches on its floor, in its wood's colour; one shared mesh per length, thickness and colour.

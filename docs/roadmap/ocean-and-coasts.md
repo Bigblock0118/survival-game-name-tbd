@@ -28,6 +28,8 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - **Sea ice (decided by Kyle, 2026-12-23, question 2455):** the sea stays open in the cold, and freezes only in the far north, by the shore.
   Where it freezes it does so at salt water's freezing point, slowly just under it and faster the colder it gets (asked for by Kyle, 2026-12-23).
 - **Deeps (asked for by Kyle, 2026-12-23):** the sea is deeper in some spots, up to 12 m (the most the world's floor allows with the sea at level 14).
+- **Bigger waves in storms in the deep sea (asked for by Kyle, 2026-12-23):** "can we add bigger waves in storms in the deep seas".
+  Boats come later and must be able to use them (Kyle, 2026-12-23: "keep in mind we have to add boats later"), so the waves are something game code can read at any spot, not only a look.
 - **Tides (decided by Kyle, 2026-12-23, question 2505):** the sea is one surface that rises and falls on the game clock, tied to the moon's cycle as in real life.
   Range (decided by Kyle, 2026-12-23): about 1 m at full and new moon, half that at half moon, twice a day; Block agreed to tides as passed on by Kyle. First draft on main (pull request 519): the surface drawn and what swimming, wading and breath read follow the tide; the rest still reads the sea at high water (question 2457).
   Kyle (2026-12-23, after trying it): sea animals must not stay on the bared flats, and seaweed the tide leaves lies down, like real life (Kyle then asked that it droop rather than tip over, and said of the droop "looks way better"); first draft on main (pull request 547), with aiming following the tide and no water drawn on the dry flats (`docs/design/sea-life.md`, "At low water").
@@ -46,8 +48,15 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    How it works is in `docs/design/sea-life.md`; open questions 3040 to 3043 in `docs/questions/q3040-sea-life.md` (how common, a creel of its own, mackerel, seals and shellfish beds left to Block's shore biomes).
    Kyle looked at the first pictures (2026-12-23): "sea life looks good", asked for more work on the crabs and for growth stages on the sea plants ("we should add dif stages to the sea plant life"); both built, and Kyle OK'd them ("that is way better for the crabs").
    Kyle tried it in the game on his graphics card (2026-12-23) and the low-tide fixes followed; next: questions 3040 to 3043.
+   Starfish, cockles, razor clams and shells on the beach (asked for by Kyle, 2026-12-24: "we need to add star fish ad clams", "also shells around maybe one can be made into a knife for carving"): Kyle chose starfish, cockles and razor clams on a card, and that a razor shell is a small carving knife; first draft on main (pull request 682); Kyle tried it in the game ("looks good", 2026-12-24).
+   This adds cockles to every coast now, where Block's shore biomes plan (`docs/roadmap/biomes.md`) put them in the salt marsh; oysters, limpets, sea mussels and seals still wait for those biomes (questions 3043 and 4110).
    Fish habits (asked for by Kyle, 2026-12-24: "move the cod deeper", "check the rest of the sea fish", "the fish is swimming where there is barely any water", "we should have all the fish behave like their real life counterparts"): each fish keeps its own depth with the tide, bed and height in the water, adult cod in deep water; first draft on main (pull request 687); Kyle tried it in the game ("looks good", 2026-12-24); open questions 3850 to 3853.
-5. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
+5. **Waves on the deep sea (asked for by Kyle, 2026-12-23): first draft on main (pull request 643).**
+   Low swell in calm weather growing into a storm sea with the wind, only over deep water; swimmers ride it.
+   Made so boats can ride it later: game code can ask the water's height at any spot (`SeaWaves.height`).
+   Dugout canoes rise, fall and lean with the waves (asked for by Kyle, 2026-12-23: "make them rise with the waves"), and a big wave from the side throws the paddler out (decided by Kyle, 2026-12-23: "if the waves are too big and they are sideways to them they can flip off the canoe"); on the same branch.
+   Open: how high (question 3800), rough seas and swimming (3801), bigger boats in a storm (3802), surf and lakes (3803), floating things (3804), how fast the sea rises (3805), the canoe's tipping numbers and what happens to its load (3806, 3564).
+6. **Later:** boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 
@@ -60,6 +69,9 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - Stage 1 and the tides are first drafts on main (pull request 519): the smoke test passes, and Kyle saw the sea and the tide on his graphics card (2026-12-23: the sea is water, "the tide looked good").
   Next step: a look at the coast in the game on Kyle's PC, then Block's review.
 - Rivers into the sea come down to its level before the shore, and the tide runs up that last reach, so river and sea meet level at any tide (asked for by Kyle, 2026-12-23, who found rivers standing two and three blocks above the sea behind walls, and a wall at the shore line at low tide): first draft on main (pull request 626), save version 76; Kyle saw it on his graphics card ("they looked better").
+- Murky sea water (asked for by Kyle, 2026-12-24: "the ocean is way too clean looking and easy to see through"; he chose the darkness shown in before and after pictures): grey-green shallows, the bed gone within a few metres, dark over deep water, lakes and rivers unchanged; first draft on main (pull request 683), with a gentle swell on a calm sea (decided by Kyle); Kyle saw it on his graphics card ("looks good", "trees look better and so does water").
 - Where a mountain range meets the sea it comes down to the shore as sea cliffs, as merged (decided by Block, question 2458, 2026-12-23).
 - Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
 - Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.
+- Waves on the deep sea (Kyle, 2026-12-23): first draft on main (pull request 643); its new smoke checks pass; not yet seen on a graphics card.
+  Next step: Kyle looks at the pictures and tries it on his PC, then answers questions 3800 to 3805 (`docs/questions/q3800-sea-waves.md`).

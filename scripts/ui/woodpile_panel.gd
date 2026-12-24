@@ -73,7 +73,7 @@ func close() -> void:
 func refresh() -> void:
 	var e := authority.entities.get_entity(pile_id)
 	if e.get("type", "") != "woodpile" or Charcoal.is_clamp(e) or (e["stacks"] as Array).is_empty() \
-			or (authority.players[pid]["pos"] as Vector3).distance_to(e["pos"]) > Storage.REACH_M:
+			or (authority.players[pid]["pos"] as Vector3).distance_to(e["pos"]) > ToolDefs.reach_m():
 		finished.emit()
 		return
 	var lines := Woodpiles.describe(e)
