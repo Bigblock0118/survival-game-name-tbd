@@ -78,6 +78,7 @@ static func run(t) -> void:
 	var steep := 0
 	var rock_ok := true
 	var rock_n := 0
+	var high := [0, 0, 0]   # above the tree line: bare rock, scree, meadow
 	var x0 := MOUNTAIN_REGION.x * WorldGenerator.REGION
 	var z0 := MOUNTAIN_REGION.y * WorldGenerator.REGION
 	var tall: Array[Vector2i] = []
@@ -95,16 +96,26 @@ static func run(t) -> void:
 					hmax = h
 				if h > 150 and tall.size() < 3 and not tall.has(Vector2i(cx, cz)):
 					tall.append(Vector2i(cx, cz))
+				if tops[ci] < 0 and h >= Mountains.TREE_LINE + Mountains.LINE_NOISE + 1:
+					high[0 if gr[ci * 3 + 1] == 0 else (1 if gr[ci * 3] == VoxelDefs.GRAVEL else 2)] += 1
 				if tops[ci] < 0 and h >= Mountains.ROCK_LINE + Mountains.LINE_NOISE + 1:
 					rock_n += 1
-					if gr[ci * 3 + 1] != 0:
-						rock_ok = false
+					if gr[ci * 3 + 1] != 0 and gr[ci * 3] != VoxelDefs.GRAVEL:
+						rock_ok = false   # (bare rock, or the loose stone of scree: no soil)
 				if (ci & 15) < 15 and (ci >> 4) < 15:
 					cells += 1
 					if absi(hs[ci + 1] - h) > 2 or absi(hs[ci + 16] - h) > 2:
 						steep += 1
 	t.check(hmax >= 160 and hmax <= 250, "the region's peaks are near 200 m (%d)" % hmax)
-	t.check(rock_n > 0 and rock_ok, "the highest tops are bare rock (%d spots above the rock line)" % rock_n)
+	t.check(rock_n > 0 and rock_ok, "the highest tops are bare rock or scree (%d spots above the rock line)" % rock_n)
+	# The high ground is a mix (Kyle, 2026-12-23): bare rock on the steep
+	# parts, scree round it and under the cliffs, thin meadow where gentler.
+	var hn := maxf(1.0, high[0] + high[1] + high[2])
+	t.check(high[0] / hn > 0.1 and high[1] / hn > 0.05 and high[2] / hn > 0.1,
+		"above the tree line: %.0f%% bare rock, %.0f%% scree, %.0f%% meadow" % [high[0] * 100.0 / hn, high[1] * 100.0 / hn, high[2] * 100.0 / hn])
+	t.check(Mountains.cover(160.0, 1.5, 0.0, 0.0) == Mountains.ROCK and Mountains.cover(160.0, 0.2, 0.0, 0.0) == Mountains.MEADOW \
+			and Mountains.cover(100.0, 1.5, 0.0, 0.0) == Mountains.LOWLAND and Mountains.cover(160.0, 0.8, 0.0, 0.3) == Mountains.SCREE,
+		"Mountains.cover: steep high ground is rock, gentler meadow, steepish scree, below the tree line left alone")
 	t.check(steep * 100.0 / maxf(1.0, cells) < 12.0, "few steps over 2 blocks in the range (%.1f%%)" % (steep * 100.0 / maxf(1.0, cells)))
 	# Trees thin out to the tree line and none stand above it.
 	var below := 0
