@@ -29,3 +29,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Smouldering remains: a burned stump or woodpile keeps glowing for a few game hours, and a dry wind can relight the grass round it until it is doused.
       (b) Torches set in the ground: a lit torch pushed into tall grass, or right under a low thatch roof or against a wall panel, can slowly set it alight.
       Not built; open if anyone wants them later.
+
+
+**Answered by Block (2026-12-24): (a), yes, a stone or brick hearth stops sparks, if pits ever spread.** Not built. Moot while 1130 stays with Kyle's rule.
