@@ -136,3 +136,78 @@ static func run(t) -> void:
 	else:
 		p1["journal"] = saved_j
 	p1["pos"] = saved_pos
+	_maps(t, by_kind)
+
+
+## Maps you carry mark an old work site you come upon (Block, question 3401):
+## one sign per site on each map whose marked page covers it, once, not
+## counted against the page's sign cap; a blank map marks nothing.
+static func _maps(t, by_kind: Dictionary) -> void:
+	var a: GameAuthority = t.authority
+	if not by_kind.has("charcoal_mound"):
+		return
+	var s: Dictionary = by_kind["charcoal_mound"][0]
+	var g: Vector3 = s["pos"]
+	var saved_p: Dictionary = a.players[1].duplicate(true)
+	t._clear_inv()
+	var inv := a.inventory(1)
+	a.players[1]["pos"] = g
+	a.players[1]["journal"] = []
+	var msgs := []
+	var cb := func(pid, text) -> void:
+		if pid == 1:
+			msgs.append(str(text))
+	a.feedback.connect(cb)
+	var site_signs := func(st: Dictionary) -> Array:
+		var out := []
+		for pg in Maps.data(st)["pages"]:
+			for sg in (pg as Dictionary).get("signs", []):
+				if str(sg.get("place", "")) == OldSites.site_key(s):
+					out.append(sg)
+		return out
+	a.give_stack(1, Quality.make_stack("map_bark"))
+	var bark = Inventory.get_slot(inv, Inventory.MAP_SLOT)
+	t.check(bark != null and str(bark["item"]) == "map_bark", "a bark map is carried in the map slot for the old site checks")
+	if bark == null:
+		a.feedback.disconnect(cb)
+		a.players[1] = saved_p
+		return
+	OldSites.step(a, 1)
+	t.check((site_signs.call(bark) as Array).is_empty(), "a blank map doesn't mark an old work site")
+	Maps.record(a, 1, bark, g, 0.0)
+	msgs.clear()
+	OldSites.step(a, 1)
+	var on: Array = site_signs.call(bark)
+	t.check(on.size() == 1 and str(on[0]["icon"]) == "old_site" and MapSigns.has("old_site") and MapSigns.auto_only("old_site")
+		and str(on[0]["name"]) == OldSites.map_name("charcoal_mound") and absf(float(on[0]["x"]) - g.x) < 0.01,
+		"a map you carry marks the old charcoal mound with its sign and name (%s)" % [on])
+	t.check(msgs.size() == 1 and msgs[0].contains(OldSites.map_name("charcoal_mound").to_lower()) and msgs[0].contains("birch bark map"),
+		"it says the site is marked on the map (%s)" % [msgs])
+	OldSites.step(a, 1)
+	t.check((site_signs.call(bark) as Array).size() == 1 and msgs.size() == 1, "walking about the site marks it once")
+	t.check(Maps._live_signs(a, bark, Maps.current_page(bark).get("signs", [])) == 0, "an old site's sign doesn't count against the page's sign cap")
+	# A second map carried there later marks it too; the first keeps its one sign.
+	a.give_stack(1, Quality.make_stack("map_stone"))
+	var stone: Dictionary = {}
+	for st in Maps.carried(inv):
+		if str(st["item"]) == "map_stone":
+			stone = st
+	Maps.record(a, 1, stone, g, 0.0)
+	OldSites.step(a, 1)
+	t.check((site_signs.call(stone) as Array).size() == 1 and (site_signs.call(bark) as Array).size() == 1,
+		"another map carried there later marks the site too")
+	# Another site is a sign of its own.
+	var other: Array = by_kind.get("kiln_ring", by_kind.get("slag_heap", []))
+	if not other.is_empty():
+		var g2: Vector3 = other[0]["pos"]
+		a.players[1]["pos"] = g2
+		Maps.record(a, 1, bark, g2, 0.0)
+		OldSites.step(a, 1)
+		var n := 0
+		for pg in Maps.data(bark)["pages"]:
+			for sg in (pg as Dictionary).get("signs", []):
+				if str(sg.get("icon", "")) == "old_site":
+					n += 1
+		t.check(n == 2 or Maps.page_at(bark, g2.x, g2.z) < 0, "each old site gets a sign of its own (%d)" % n)
+	a.feedback.disconnect(cb)
+	a.players[1] = saved_p

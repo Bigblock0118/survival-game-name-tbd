@@ -8,4 +8,4 @@ Raised by M5 rooms and shelter classes (the first draft uses the provisional ans
     When world generation phase 2 adds hot days, shelters change to evening out the inside air, so they also keep you cooler.
 90. **Material insulation:** answered by Block (2026-12-17): **keep the values, make wall thickness count, and let daub lift wattle.** The built values stay (cut sod 0.75, earth 0.65–0.7, sand 0.55, stone 0.45, rubble 0.35, planks 0.5, bark panel 0.4, wattle and hurdle 0.2; solid shelter needs 0.55).
     Walls two blocks thick insulate more, which is how a stone house gets warm, and daub raises wattle once daub is built (M5 mudbrick, cob and daub).
-    Not built yet: thickness isn't read, and how much it adds is open tuning.
+    Built on main. `Shelters.wall_insulation` adds `thick_share` of the second block, capped at 1.

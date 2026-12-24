@@ -41,3 +41,17 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A log that is felled now (added with animation) and a species without bark art stay nodes; stumps are still nodes (question 1670).
   Cutting the log gives **raw timber**, which replaced the billet (the item ID is still `billet`, so recipes and saves keep working).
   Raw timber is worked into tools and crafting items, or split into firewood (M4: drop it and swing an axe at it; split firewood seasons faster than whole timber).
+
+## Stump coppice shoots
+
+Asked for by Block (question 3532, 2026-12-23: "after a few game seasons the stump sends up shoots that can be cut again, as coppice"); first draft on main (pull request 647).
+
+- A felled stump keeps the game hour it was felled (`felled_h`, set by `Felling.chop`).
+- After `after_seasons` seasons (2, so 56 game days; `data/plants.json` "stump_shoots", question 3591), the stump sends up a stand of its tree's shoots species (`oak_shoots`, `birch_shoots`, `elm_shoots`, `yew_shoots`) on its cut top.
+  The stand is a wild plant like a hazel thicket: it grows by the season from the hour it was due (`sown_h`), shows sprouts, young, mature and (not yew, which is evergreen) a winter stage, is cut with an axe or a sharp flake once grown for 2 poles and 3 green sticks of the tree's wood (question 3592), and grows back in about a season (`regrow_days` 28).
+- `StumpShoots` does it from the curing pass that already visits the stumps near a player (`Gathering.cure_entity`), so nothing ticks far from players: a stump no one comes near sprouts when one does, already grown as far as the time since allows.
+  A stump with its stand on it is left out of the pass (`Gathering.may_step`); the two are linked both ways (`shoots` on the stump, `stump` on the stand).
+- Pine and spruce stumps never sprout (question 3590), nor does a stump a fire left (`burned`, question 3593); the box under the crosshair says so, or how long until the shoots come up (`StumpShoots.hint`).
+- A stump from a save made before shoots starts its wait when the pass first sees it; a stump whose stand was lost (a fire took it) starts the wait again.
+- The shoots species grow `where: stump`, which the world generator skips before it counts salts, so generation is unchanged and no save version bump was needed.
+- Their voxel models are `tools/plants/stump_shoots_models.py` (built through `plants_voxel.py`), their far sprites `tools/plants/far_sprites.py`.

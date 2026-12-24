@@ -3,6 +3,7 @@
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
 - Planks are split from raw timber with wooden wedges driven by a wooden mallet (the "drive" crafting tool).
+  A bronze saw (tool action `saw`) cuts raw timber into 4 planks with no wedge instead of 2 (`saw_planks`; Block, question 3469 (a); `docs/design/copper-working.md`).
   A wooden mallet swung at lying raw timber with a wedge carried splits it into firewood at the best yield (0.9; `split.needs` on the mallet).
   Stakes (M5 leftovers, first draft) are pointed from poles; a pen hurdle (willow rods woven on 3 stakes) is placed like a panel only with a mallet carried (`drive_in`), and no land animal crosses one (`Animals.fenced_off`).
   Pen hurdles also stand in water, driven into the bed (right-click the water's surface; `Shapes.bed_block`): a wattle fish weir.

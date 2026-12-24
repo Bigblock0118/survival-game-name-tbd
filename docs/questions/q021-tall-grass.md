@@ -5,7 +5,7 @@ Moved here from the "Open questions" section of `ROADMAP.md` on 2026-12-18 (aske
 Raised by tall grass (asked for by Block; the first draft uses the provisional answer in brackets):
 
 21. **Grass regrowth:** answered by Block (2026-12-17): **as built, but overuse thins it.** A pulled stand grows back in 3 game days and can be pulled again at half grown for fewer handfuls; a stand pulled again and again before it is fully grown regrows slower and can die back to bare ground.
-    Not built yet: stands always regrow, and how much use kills one is open tuning.
+    Built on main. `TallGrass` tracks strain from repeated early pulls and clears the stand at `die_after`.
     Trampling: asked for by Block (2026-12-16), built as a first draft: walked grass is trodden flat and kept short, and heavily walked ground packs into packed earth (see "Trails from packed ground" under M4; its numbers are question 75).
     Spreading to bare dirt and placed sod: answered by Block (2026-12-16): yes, built (see "Plant growth stages and natural spread" under M4).
 22. **Grass yield and tools:** answered by Block (2026-12-17): **a cutting tool gives more, faster.** By hand a stand gives 3 cut grass (as built); a sharp flake or knife gives about 5 and cuts quicker, and a sickle later does better still.
@@ -14,5 +14,5 @@ Raised by tall grass (asked for by Block; the first draft uses the provisional a
 23. **What grass crafts into:** answered by Block: every use from the brainstorm, each in its milestone (see "Tall grass" under M4).
     How each one works is decided when it is built.
 24. **Where tall grass grows:** patchier meadows answered by Block (2026-12-16): grass grows in swaths, thick in places and thin in others, in four clump shapes (see "Plant growth stages and natural spread" under M4).
-    Light and water answered by Block (2026-12-17): **grass thins out under tree crowns and grows thickest on open, damp valley ground near water** (not built yet).
+    Light and water answered by Block (2026-12-17): **grass thins out under tree crowns and grows thickest on open, damp valley ground near water** Built on main in `TallGrass`.
     Drying answered by Block (2026-12-17): **cut grass dries lying on the ground** (as built), **rain delays the drying** once weather exists, and it **can't be put on drying racks**.

@@ -64,7 +64,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
     Legumes (peas) give a nutrient back through a `fixes` hook when they come; no species uses it yet.
     Open: questions 2240 to 2245 (`docs/questions/q2240-soil-nutrients-weeds.md`: nutrient names, which crop feeds on which, a weeds item, drawn weeds, weeds taking nutrients, fallow plots going back to grass).
 - **Threshing and winnowing (decided by Block, question 1480, 2026-12-21: beat, then winnow):** ears are beaten on a threshing floor (packed earth, rock, or a hide or mat lying on the ground) with a stick, club or mallet into husked grain and straw, and the husked grain is tossed in a winnowing basket, best in a breeze, into clean grain and chaff; ears no longer grind in the mortar.
-  Built on branch `claude/project-thread-hzui8u` (`Pounding`; `docs/design/pounding.md`); open questions 1481 to 1484 and 1487 to 1489 (`docs/questions/q1480-threshing-and-crushing.md`).
+  Built on main (`Pounding`; `docs/design/pounding.md`); open questions 1481 to 1484 and 1487 to 1489 (`docs/questions/q1480-threshing-and-crushing.md`).
   Art (icons, ground models, the voxel floors and crushing stone) looked at and approved by Block (2026-12-21) for the next playtest.
   Next: juicing on its own branch (Block, question 1495: mash, then strain); the mechanical power thread's drum thresher works floors through `Pounding.work_step`.
   Follow-ups from Block's answers to questions 1483, 1484 and 1486 to 1488: `docs/roadmap/threshing-follow-ups.md`.
