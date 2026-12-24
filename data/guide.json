@@ -3,40 +3,111 @@
 	"_sources_about": "How to get each item that no recipe makes. Every item needs either a recipe that outputs it or a line here.",
 	"_search_words_about": "Other words the field guide's search also tries (question 3000, Block 2026-12-23): a word a player might type, and the words the guide uses for it. Each entry is a list; an entry with two words needs both on the page. Keys and words are matched by their stems, so plurals need no entry of their own.",
 	"search_words": {
-		"backpack": ["basket", "pouch"],
-		"bag": ["basket", "pouch"],
-		"bandage": ["remedy"],
-		"bonfire": ["fire"],
-		"campfire": ["fire"],
-		"chest": ["box"],
-		"coop": ["co op"],
-		"cook": ["fire"],
-		"die": ["death"],
-		"drink": ["water"],
-		"eat": ["food"],
-		"firestarter": ["fire drill"],
-		"friend": ["co op"],
-		"hammer": ["hammerstone", "maul"],
-		"heal": ["remedy"],
-		"health": ["remedy"],
-		"home": ["shelter"],
-		"house": ["shelter"],
-		"hungry": ["food"],
-		"hut": ["shelter"],
-		"lantern": ["lamp"],
-		"lighter": ["fire drill"],
-		"medicine": ["remedy"],
-		"message": ["chat"],
-		"multiplayer": ["co op"],
-		"pickaxe": ["pick"],
-		"respawn": ["camp"],
-		"rock": ["stone"],
-		"shovel": ["spade"],
-		"sleep": ["exhaustion"],
-		"string": ["cord"],
-		"talk": ["chat"],
-		"thirsty": ["water"],
-		"tired": ["exhaustion"]
+		"backpack": [
+			"basket",
+			"pouch"
+		],
+		"bag": [
+			"basket",
+			"pouch"
+		],
+		"bandage": [
+			"remedy"
+		],
+		"bonfire": [
+			"fire"
+		],
+		"campfire": [
+			"fire"
+		],
+		"chest": [
+			"box"
+		],
+		"coop": [
+			"co op"
+		],
+		"cook": [
+			"fire"
+		],
+		"die": [
+			"death"
+		],
+		"drink": [
+			"water"
+		],
+		"eat": [
+			"food"
+		],
+		"firestarter": [
+			"fire drill"
+		],
+		"friend": [
+			"co op"
+		],
+		"hammer": [
+			"hammerstone",
+			"maul"
+		],
+		"heal": [
+			"remedy"
+		],
+		"health": [
+			"remedy"
+		],
+		"home": [
+			"shelter"
+		],
+		"house": [
+			"shelter"
+		],
+		"hungry": [
+			"food"
+		],
+		"hut": [
+			"shelter"
+		],
+		"lantern": [
+			"lamp"
+		],
+		"lighter": [
+			"fire drill"
+		],
+		"medicine": [
+			"remedy"
+		],
+		"message": [
+			"chat"
+		],
+		"multiplayer": [
+			"co op"
+		],
+		"pickaxe": [
+			"pick"
+		],
+		"respawn": [
+			"camp"
+		],
+		"rock": [
+			"stone"
+		],
+		"shovel": [
+			"spade"
+		],
+		"sleep": [
+			"exhaustion"
+		],
+		"string": [
+			"cord"
+		],
+		"talk": [
+			"chat"
+		],
+		"thirsty": [
+			"water"
+		],
+		"tired": [
+			"exhaustion"
+		]
 	},
 	"chapters": [
 		{
@@ -144,8 +215,8 @@
 						"Things are worth the work in them and their quality. What a band gives for something depends on how much they need that kind now: food and fuel most before and through winter, furs as it turns cold, pots, cloth, salt and metal always. A band that already holds plenty of a thing wants less of it, and they ask a little more for their own goods than they give for yours.",
 						"Giving more than you take earns their [b]goodwill[/b], which can stand in for part of a later trade; taking on credit uses it up. In co-op the others share some of the goodwill your trades earn. The box under the crosshair says how a band feels about you.",
 						"Each season a band has new goods: {item:fish_dried|dried fish} and meat, furs and {item:leather}, flint and obsidian, {item:red_ochre}, {item:birch_tar}, {item:cordage}, needles and spear points. Once anyone has smelted copper, a {item:copper_awl|copper awl}, beads, fishhooks and now and then a knife reach them by trade. When the season turns they have eaten the food and burned the fuel you brought, and keep about half of the rest beside their new goods.",
-    "[b]Finding a band:[/b] look for a column of smoke over the trees; it rises from their fire and can be seen from far off. The old bark map lying at the first abandoned camp marks the nearest band's fire too. While their people are about, they keep that fire burning themselves, and it goes cold when they go in.",
-    "Their lean-tos are theirs. Take one apart and they will hold it against you by what it was worth; they put their camp right the next time they come out."
+						"[b]Finding a band:[/b] look for a column of smoke over the trees; it rises from their fire and can be seen from far off. The old bark map lying at the first abandoned camp marks the nearest band's fire too. While their people are about, they keep that fire burning themselves, and it goes cold when they go in.",
+						"Their lean-tos are theirs. Take one apart and they will hold it against you by what it was worth; they put their camp right the next time they come out."
 					]
 				},
 				{
@@ -1102,7 +1173,10 @@
 						"[b]Yellow funnel mushrooms.[/b] The {item:chanterelle|chanterelle}, egg-yolk yellow all through, has blunt forked folds running down into the stem instead of gills. The {item:false_chanterelle|false chanterelle} is a deeper orange, darker in the middle, with thin crowded true gills: it upsets the stomach, cooked or not. Both grow in the forest.",
 						"[b]Under birches.[/b] The {item:cep|cep} has a brown bun of a cap with a sponge of pores under it and a fat netted stem: one of the best to eat. The {item:fly_agaric|fly agaric}, red with white flecks, makes you dizzy and sick within the hour; boiling takes much of the poison out, not all.",
 						"[b]Spring cones.[/b] The {item:morel|morel} is a cone of honeycomb pits, hollow inside; it is good eating but only cooked, since raw it upsets the stomach. The {item:false_morel|false morel} has a dark cap of brain-like folds and cottony flesh inside: raw, a few can kill, and cooking takes out much of the poison but not all.",
-						"Mushrooms are light food, with a little protein. They spoil within a day or two; roast them on the fire or boil them in a pot."
+						"[b]On the meadow.[/b] The {item:puffball|puffball} is a white ball with no cap, gills or stem, studded with small warts; cut through, it is firm and white all the way, and good to eat. The {item:parasol|parasol} stands tall on a stem banded like a snake's skin, with a thick ring that slides on it and a broad flat cap of brown scales round a dark knob: good eating cooked, but raw it can upset the stomach. Both come up from mid summer into autumn, often hidden in the long grass until they show.",
+						"[b]Learning together.[/b] When you study a mushroom you know with others beside you, you show them what to look for, and they know that kind too. If someone beside you studies one you know, you tell them the same way.",
+						"[b]Drying.[/b] {item:cep_dried|Ceps}, {item:chanterelle_dried|chanterelles} and {item:morel_dried|morels} dry on a {item:drying_rack} and keep for months: hang them one by one, best in sun or by a fire. Boil a dried one to plump it back; a dried morel still needs cooking. Study a mushroom before you hang it: the other kinds don't keep dried.",
+						"Mushrooms are light food, with a little protein. Fresh, they spoil within a day or two; roast them on the fire or boil them in a pot. A fly agaric's sickness makes the ground sway and your sight blur until it wears off."
 					]
 				},
 				{
@@ -1936,6 +2010,13 @@
 		"fish_boiled": "Boil {item:fish_raw} in a bark pot (see {entry:boiling|boiling}).",
 		"meat_boiled": "Boil {item:meat_raw} in a bark pot (see {entry:boiling|boiling}).",
 		"meat_cooked": "Cook {item:meat_raw} on a {entry:fire|fire}.",
-		"chert_core": "Left over when knapping a stone goes wrong with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it."
+		"chert_core": "Left over when knapping a stone goes wrong with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it.",
+		"puffball": "Picked with E on open meadow from mid summer into autumn, often hidden in the long grass until they show. A white ball with no cap, gills or stem. Study it (I) before you eat it. See {entry:mushrooms|mushrooms}.",
+		"puffball_cooked": "Roast a raw one on the fire or boil it in a pot. See {entry:mushrooms|mushrooms}.",
+		"parasol": "Picked with E on open meadow from mid summer into autumn: a tall banded stem and a broad flat cap of brown scales. Cook it: raw it can upset the stomach. See {entry:mushrooms|mushrooms}.",
+		"parasol_cooked": "Roast a raw one on the fire or boil it in a pot. See {entry:mushrooms|mushrooms}.",
+		"cep_dried": "Hang a fresh cep you know on a {item:drying_rack} until it dries; it keeps for months. Boil it to plump it back. See {entry:mushrooms|mushrooms}.",
+		"chanterelle_dried": "Hang a fresh chanterelle you know on a {item:drying_rack} until it dries; it keeps for months. Boil it to plump it back. See {entry:mushrooms|mushrooms}.",
+		"morel_dried": "Hang a fresh morel you know on a {item:drying_rack} until it dries; it keeps for months, but boil it before you eat it. See {entry:mushrooms|mushrooms}."
 	}
 }

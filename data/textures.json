@@ -1770,6 +1770,16 @@
 		"plant.bog_pine_snag_mature": [
 			"plant_bog_pine_snag_mature_1",
 			"plant_bog_pine_snag_mature_2"
+		],
+		"plant.puffball": "plant_puffball_fruiting_1",
+		"plant.puffball_fruiting": [
+			"plant_puffball_fruiting_1",
+			"plant_puffball_fruiting_2"
+		],
+		"plant.parasol": "plant_parasol_fruiting_1",
+		"plant.parasol_fruiting": [
+			"plant_parasol_fruiting_1",
+			"plant_parasol_fruiting_2"
 		]
 	},
 	"model_dir": "res://assets/models/",
@@ -2847,6 +2857,18 @@
 				"voxel:plant.bog_pine_snag_mature_1",
 				"voxel:plant.bog_pine_snag_mature_2"
 			]
+		},
+		"plant.puffball_fruiting": {
+			"near": [
+				"voxel:plant.puffball_fruiting_1",
+				"voxel:plant.puffball_fruiting_2"
+			]
+		},
+		"plant.parasol_fruiting": {
+			"near": [
+				"voxel:plant.parasol_fruiting_1",
+				"voxel:plant.parasol_fruiting_2"
+			]
 		}
 	},
 	"items": {
@@ -3465,6 +3487,13 @@
 		"meat_boiled": "meat_boiled",
 		"acorn_meal": "acorn_meal",
 		"cranberries": "raspberries",
-		"bog_myrtle_leaves": "yarrow_leaves"
+		"bog_myrtle_leaves": "yarrow_leaves",
+		"puffball": "puffball",
+		"puffball_cooked": "puffball_cooked",
+		"parasol": "parasol",
+		"parasol_cooked": "parasol_cooked",
+		"cep_dried": "cep_dried",
+		"chanterelle_dried": "chanterelle_dried",
+		"morel_dried": "morel_dried"
 	}
 }

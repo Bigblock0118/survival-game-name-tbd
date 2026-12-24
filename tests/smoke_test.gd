@@ -531,6 +531,7 @@ func _steps() -> Array:
 		["smoke_stump_shoots", func() -> void: load("res://tests/smoke_stump_shoots.gd").run(self)],
 		["smoke_berries", func() -> void: load("res://tests/smoke_berries.gd").run(self)],
 		["smoke_mushrooms", func() -> void: load("res://tests/smoke_mushrooms.gd").run(self)],
+		["smoke_mushroom_follow_ups", func() -> void: load("res://tests/smoke_mushroom_follow_ups.gd").run(self)],
 		["smoke_far_art", func() -> void: load("res://tests/smoke_far_art.gd").run(self)],
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],

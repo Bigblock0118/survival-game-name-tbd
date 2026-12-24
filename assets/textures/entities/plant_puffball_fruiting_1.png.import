@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://drfre47ujeono"
+path="res://.godot/imported/plant_puffball_fruiting_1.png-b3818a7c6bca1b984c9dab4972bb33f9.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_puffball_fruiting_1.png"
+dest_files=["res://.godot/imported/plant_puffball_fruiting_1.png-b3818a7c6bca1b984c9dab4972bb33f9.image"]
+
+[params]
+
