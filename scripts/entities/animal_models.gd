@@ -94,7 +94,8 @@ const LOOK := {
 	"lynx": {"px": 0.024, "flat": Color(0.62, 0.53, 0.42),
 		"pale": Color(0.9, 0.86, 0.78), "dark": Color(0.1, 0.09, 0.08)},
 	"capercaillie": {"px": 0.018, "flat": Color(0.17, 0.17, 0.18),
-		"pale": Color(0.9, 0.9, 0.88), "dark": Color(0.08, 0.08, 0.09), "breast": Color(0.12, 0.3, 0.2)},
+		"pale": Color(0.34, 0.32, 0.3), "dark": Color(0.08, 0.08, 0.09), "breast": Color(0.12, 0.3, 0.2),
+		"white": Color(0.92, 0.92, 0.9)},
 	# Sea life (asked for by Kyle, 2026-12-23): cod (olive-brown, speckled,
 	# a pale lateral line and white belly), herring (blue-green back, silver
 	# sides), flounder (mottled brown on top), the edible crab (red-brown
@@ -1487,12 +1488,12 @@ static func _elk(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 		var am := _part(ctx, ANTLER)
 		for s: float in [-1.0, 1.0]:
 			var ant := _pivot(head, Vector3(0.08 * s, hl * 0.2, hl * 0.02), "Antler")
-			ant.rotation = Vector3(0.15, 0, -1.15 * s)
-			box(ant, Vector3(0, 0.1, 0), Vector3(0.05, 0.2, 0.05), am)   # the beam
-			box(ant, Vector3(0, 0.33, -0.02), Vector3(0.05, 0.3, 0.36), am)   # the palm
-			for i in 5:
-				box(ant, Vector3(0, 0.51, -0.17 + float(i) * 0.085), Vector3(0.03, 0.08, 0.025), am)   # its points
-			box(ant, Vector3(0, 0.2, 0.2), Vector3(0.03, 0.03, 0.12), am, Vector3(-0.5, 0, 0))   # the brow tine
+			ant.rotation = Vector3(0.15, 0, -0.95 * s)
+			box(ant, Vector3(0, 0.11, 0), Vector3(0.06, 0.22, 0.06), am)   # the beam
+			box(ant, Vector3(0, 0.42, -0.04), Vector3(0.05, 0.42, 0.52), am)   # the palm
+			for i in 6:
+				box(ant, Vector3(0, 0.67, -0.27 + float(i) * 0.092), Vector3(0.035, 0.1, 0.03), am)   # its points
+			box(ant, Vector3(0, 0.26, 0.26), Vector3(0.035, 0.035, 0.16), am, Vector3(-0.5, 0, 0))   # the brow tine
 	var legs: Array[Node3D] = []
 	for z: float in [L * 0.4, -L * 0.38]:
 		for s: float in [-1.0, 1.0]:
@@ -1572,7 +1573,7 @@ static func _capercaillie(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 	var k := 1.9
 	box(b, Vector3(0, 0.15, 0.142) * k, Vector3(0.12, 0.09, 0.012) * k, _m(ctx, "breast"))
 	for s: float in [-1.0, 1.0]:
-		box(b, Vector3(0.101 * s, 0.215, 0.05) * k, Vector3(0.006, 0.025, 0.025) * k, _m(ctx, "pale"))   # the wing spots
+		box(b, Vector3(0.101 * s, 0.215, 0.05) * k, Vector3(0.006, 0.025, 0.025) * k, _m(ctx, "white"))   # the wing spots
 	var head := big.get_node("Head") as Node3D
 	box(head, Vector3(0, 0.0, 0.07), Vector3(0.026, 0.022, 0.024), _part(ctx, Color(0.86, 0.84, 0.74)))   # the pale bill
 	box(b, Vector3(0, 0.255 - 0.028, 0.125 + 0.03) * k, Vector3(0.05, 0.02, 0.03) * k, _m(ctx, "dark"))   # the beard
