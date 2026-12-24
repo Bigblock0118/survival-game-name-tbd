@@ -205,7 +205,11 @@ var _job: Dictionary = {}   # the region being made (build_region, start_region)
 var _stats := {}
 var _ignore_erratics := false   # gen_block leaves erratics out (entity placement)
 var _place_noises := {}  # _noises() kept for _trees_around
-var _clump_cache := {}   # chunk column of a parent cell -> {Vector3i(gx, gz, salt): the parent's clump stands} (_clump_stands)
+var _clump_cache := {}   # chunk column of a parent cell -> {Vector2i(gx, gz): [[species' index in _plant_rows, the parent's clump stands], ...]} (GenPlacement._cell_clumps)
+var _plant_rows: Array = []   # the species placement goes through, in order (GenPlacement._plant_table)
+var _clump_rows := PackedInt32Array()     # of those, the ones that grow in clumps (index in _plant_rows)...
+var _clump_add := PackedInt64Array()      # ...each one's own part of its parent roll's hash...
+var _clump_most := PackedFloat64Array()   # ...and the most that roll can be and still pass (GenPlacement._cell_clumps)
 ## region -> {chunk column: true} holding entries in the two caches above, so
 ## a finished region drops the ones no region still to be made can read
 ## (GenPlacement.drop_settled; question 1602: they grew ~20 MB a region).
