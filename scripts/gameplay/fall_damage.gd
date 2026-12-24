@@ -7,7 +7,8 @@ extends RefCounted
 ## you land: on the ground, or into water. Its height, made worse by what you
 ## carry and softened by water or soft surfaces, gives the health lost
 ## (`harm_m`, a table of [height, health] read between its rows) and, from
-## `sprain_from_m`, a sprained ankle whose limp lasts longer the higher the
+## `sprain_from_m`, maybe a sprained ankle (`sprain_chance`, likelier the
+## higher the fall; question 4050) whose limp lasts longer the higher the
 ## fall (`sprain_h`; Block, question 3290: sprains, worse for higher falls,
 ## no broken bones yet). The limp slows you and stops sprinting, less as it
 ## heals; nothing but time heals it (Block, question 3291: willow bark does
@@ -24,6 +25,7 @@ extends RefCounted
 ## time from Survival.step. An optional key, so saves didn't change version.
 
 const SPRAIN := "sprain_h"
+const SALT := 3291
 
 
 static func cfg() -> Dictionary:
@@ -68,11 +70,28 @@ static func harm_for(eff_m: float) -> float:
 	return maxf(table_at(cfg()["harm_m"], eff_m), 0.0)
 
 
-## Game hours of limp from a fall that counts as `eff_m` high (0: no sprain).
+## Game hours of limp from a fall that counts as `eff_m` high, if it
+## sprains the ankle (0: too low to sprain).
 static func sprain_for(eff_m: float) -> float:
 	if eff_m < float(cfg()["sprain_from_m"]):
 		return 0.0
 	return minf(maxf(table_at(cfg()["sprain_h"], eff_m), 0.0), float(cfg()["sprain_max_h"]))
+
+
+## The chance (0 to 1) that a fall counting `eff_m` high sprains the ankle:
+## none below `sprain_from_m`, then `sprain_chance` read by the height, so a
+## fall just high enough to sprain often doesn't, and a high one always does
+## (question 4050).
+static func sprain_chance(eff_m: float) -> float:
+	if eff_m < float(cfg()["sprain_from_m"]):
+		return 0.0
+	return clampf(table_at(cfg()["sprain_chance"], eff_m), 0.0, 1.0)
+
+
+## The roll a landing's sprain is decided by (0 to 1): from the player, the
+## place and the game minute, so the host and a replay agree.
+static func sprain_roll(pid: int, at: Vector3, hours: float) -> float:
+	return WorldGenerator.hash3(pid * 131 + floori(at.x * 2.0), floori(at.z * 2.0), floori(hours * 60.0), SALT)
 
 
 ## How deep the water is that someone landing at `pos` comes down into
@@ -135,27 +154,64 @@ static func soft_landing(world: VoxelWorld, pos: Vector3, hours: float) -> Dicti
 	return {"kind": piece, "m": pad}
 
 
+## How far above the ground under them someone standing `half_w` wide at
+## `pos` is (metres): down to the highest thing under their feet that would
+## stop them (a cell, a piece, ice), looked for no further than `max_m`: INF
+## when nothing is that close, so a long fall is never cut short. Rows are taken whole, so a piece
+## lower than its row's top reads a little nearer, never further.
+static func ground_gap(world: VoxelWorld, pos: Vector3, half_w: float, max_m: float) -> float:
+	var x0 := floori((pos.x - half_w) * 2.0)
+	var x1 := floori((pos.x + half_w) * 2.0 - 0.0001)
+	var z0 := floori((pos.z - half_w) * 2.0)
+	var z1 := floori((pos.z + half_w) * 2.0 - 0.0001)
+	var lo := floori((pos.y - max_m) * 2.0)
+	for my in range(floori(pos.y * 2.0), lo - 1, -1):
+		var y0 := my * 0.5
+		var h := minf(0.5, pos.y - y0)
+		if h <= 0.0:
+			continue
+		var box := AABB(Vector3(pos.x - half_w, y0, pos.z - half_w), Vector3(half_w * 2.0, h, half_w * 2.0))
+		for mz in range(z0, z1 + 1):
+			for mx in range(x0, x1 + 1):
+				if world.cell_blocks_box(mx, my, mz, box):
+					return maxf(pos.y - minf(y0 + 0.5, pos.y), 0.0)
+	return INF
+
+
+## How far down `ground_gap` looks while the player is in the air (metres).
+static func gap_look_m() -> float:
+	return float(cfg()["gap_look_m"])
+
+
 ## The moving player's side: follow one fall. `st` keeps the highest point
-## of the time in the air ("top"; none while on the ground) and the last
-## place seen ("last"). Call every physics frame with where the player is,
-## whether they are in the air (not on the ground, not in water) and whether
-## they can't fall now (flying, on a ladder). Returns the drop when a fall
-## ends this frame (on the ground or in water), else -1. A jump of the
-## position far beyond the speed (a respawn, a load, back to spawn) forgets
-## the fall.
-static func track(st: Dictionary, pos: Vector3, airborne: bool, held: bool, speed_mps: float, delta: float) -> float:
+## of the time in the air ("top"; none while on the ground), the most they
+## were above the ground under them meanwhile ("gap") and the last place seen
+## ("last"). Call every physics frame with where the player is, whether they
+## are in the air (not on the ground, not in water), whether they can't fall
+## now (flying, on a ladder) and, in the air, how far the ground under them
+## is (`ground_gap`). Returns the drop when a fall ends this frame (on the
+## ground or in water), else -1: the height lost since the top, but never
+## more than they were above the ground under them, so running or jumping
+## down a slope counts the hop over the ground, not the whole hillside
+## passed over (Block, 2026-12-24: "spraining ankles and fall damage occurs
+## too often"). A jump of the position far beyond the speed (a respawn, a
+## load, back to spawn) forgets the fall.
+static func track(st: Dictionary, pos: Vector3, airborne: bool, held: bool, speed_mps: float, delta: float, gap := INF) -> float:
 	var last: Variant = st.get("last")
 	st["last"] = pos
 	if held or (last != null and (pos - (last as Vector3)).length() > 3.0 + speed_mps * delta * 2.0):
 		st.erase("top")
+		st.erase("gap")
 		return -1.0
 	if airborne:
 		st["top"] = maxf(float(st.get("top", pos.y)), pos.y)
+		st["gap"] = maxf(float(st.get("gap", 0.0)), gap)
 		return -1.0
 	if not st.has("top"):
 		return -1.0
-	var drop := float(st["top"]) - pos.y
+	var drop := minf(float(st["top"]) - pos.y, float(st.get("gap", INF)))
 	st.erase("top")
+	st.erase("gap")
 	return maxf(drop, 0.0)
 
 
@@ -185,6 +241,8 @@ static func land(a: GameAuthority, pid: int, drop_m: float, at: Vector3) -> Dict
 	var eff := effective_m(drop, load_kg, water, cushion)
 	var harm := harm_for(eff)
 	var sprain := sprain_for(eff)
+	if sprain > 0.0 and sprain_roll(pid, pos, a.clock.hours) >= sprain_chance(eff):
+		sprain = 0.0   # landed well this time
 	var out := {"ok": true, "action": "land", "drop": drop, "effective": eff, "harm": harm, "sprain_h": sprain, "water": water, "soft_m": cushion, "soft_surface": soft["kind"]}
 	if harm <= 0.0 and sprain <= 0.0:
 		if water > 0.0 and harm_for(effective_m(drop, a.carry_kg(pid), 0.0)) > 0.0:
@@ -251,13 +309,13 @@ static func step(v: Dictionary, dt: float) -> Array:
 static func validate(c: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	for k in ["report_min_m", "load_free_kg", "load_per_kg", "water_m_per_m", "water_max_m", "sprain_from_m", "sprain_max_h",
-			"snow_m_per_cm", "snow_max_m", "soft_piece_m", "limp_mild_h", "limp_bad_h", "limp_mild_speed", "limp_bad_speed", "dip_per_m", "dip_max_m", "max_drop_m"]:
+			"snow_m_per_cm", "snow_max_m", "soft_piece_m", "limp_mild_h", "limp_bad_h", "limp_mild_speed", "limp_bad_speed", "dip_per_m", "dip_max_m", "max_drop_m", "gap_look_m"]:
 		if not c.has(k):
 			errors.append("survival.json falls: missing %s" % k)
 	for k in ["snow_m_per_cm", "snow_max_m", "soft_piece_m"]:
 		if c.has(k) and (not is_finite(float(c[k])) or float(c[k]) < 0.0):
 			errors.append("survival.json falls: %s must be finite and non-negative" % k)
-	for k in ["harm_m", "sprain_h"]:
+	for k in ["harm_m", "sprain_h", "sprain_chance"]:
 		var rows: Array = c.get(k, [])
 		if rows.size() < 2:
 			errors.append("survival.json falls: %s needs at least two [height, value] rows" % k)

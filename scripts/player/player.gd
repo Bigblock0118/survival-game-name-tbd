@@ -681,8 +681,12 @@ func _physics_process_step(delta: float) -> void:
 		if r["hit_ceiling"] and velocity.y > 0.0:
 			velocity.y = 0.0
 	# Falls (FallDamage): the drop from the top of the time in the air to the
-	# ground or the water goes to the authority, which works out the harm.
-	var drop := FallDamage.track(_fall, position, not (flying or climbing or in_water or on_floor), flying or climbing, velocity.length(), delta)
+	# ground or the water, but no more than the most the player was above the
+	# ground under them (running down a slope), goes to the authority, which
+	# works out the harm.
+	var airborne := not (flying or climbing or in_water or on_floor)
+	var gap := FallDamage.ground_gap(world, position, mover.half_width, FallDamage.gap_look_m()) if airborne else INF
+	var drop := FallDamage.track(_fall, position, airborne, flying or climbing, velocity.length(), delta, gap)
 	if drop >= FallDamage.report_min_m():
 		camera.position.y -= FallDamage.dip_m(drop)   # the view dips on a hard landing and rises back
 		authority.request_land(player_id, drop, position)

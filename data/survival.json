@@ -299,7 +299,7 @@
 	},
 
 	"falls": {
-		"_about": "Falls and sprains (Block put them first, questions 330 and 2400; FallDamage, first-draft tuning). A fall is measured from the highest point in the air to where you land, on the ground or in water; drops under report_min_m aren't reported (a jump, a step down). Each kilogram carried over load_free_kg makes the fall count load_per_kg higher, and each metre of water you land in takes water_m_per_m off it, at most water_max_m. Snow takes snow_m_per_cm off per cm to snow_max_m; bedding and bough or thatch roof pieces take soft_piece_m off; cushions do not stack. harm_m is [height it counts as, health lost] read between rows (and on along the last slope past them): nothing up to 3 m, death from full health at about 13 m. From sprain_from_m the ankle sprains for sprain_h game hours by the same height (at most sprain_max_h; Block, question 3290: worse for higher falls). The limp slows you to limp_mild_speed with limp_mild_h hours or fewer left, down to limp_bad_speed with limp_bad_h or more, and stops sprinting; only time heals it (Block, question 3291). On landing the view dips dip_per_m for each metre over half the report height, at most dip_max_m. max_drop_m caps a reported drop.",
+		"_about": "Falls and sprains (Block put them first, questions 330 and 2400; FallDamage, first-draft tuning). A fall is measured from the highest point in the air to where you land, on the ground or in water, but never as more than the most you were above the ground under you (looked for down to gap_look_m), so running or jumping down a slope counts only the hop over it; drops under report_min_m aren't reported (a jump, a step down). Each kilogram carried over load_free_kg makes the fall count load_per_kg higher, and each metre of water you land in takes water_m_per_m off it, at most water_max_m. Snow takes snow_m_per_cm off per cm to snow_max_m; bedding and bough or thatch roof pieces take soft_piece_m off; cushions do not stack. harm_m is [height it counts as, health lost] read between rows (and on along the last slope past them): nothing up to 3.5 m, death from full health at about 13 m. From sprain_from_m the ankle may sprain, with the chance sprain_chance by the same height (read between rows; certain from the last row), for sprain_h game hours (at most sprain_max_h; Block, question 3290: worse for higher falls). Harm from 3.5 m, sprains from 5 m and the chance are the recommended answer to question 4050, built while Block chooses (first draft: harm from 3 m, every fall from 4 m sprained). The limp slows you to limp_mild_speed with limp_mild_h hours or fewer left, down to limp_bad_speed with limp_bad_h or more, and stops sprinting; only time heals it (Block, question 3291). On landing the view dips dip_per_m for each metre over half the report height, at most dip_max_m. max_drop_m caps a reported drop.",
 		"report_min_m": 2.0,
 		"load_free_kg": 10.0,
 		"load_per_kg": 0.006,
@@ -308,9 +308,10 @@
 		"snow_m_per_cm": 0.0333333333333333,
 		"snow_max_m": 1.0,
 		"soft_piece_m": 0.5,
-		"harm_m": [[3.0, 0.0], [4.0, 8.0], [5.0, 17.0], [6.0, 27.0], [8.0, 48.0], [10.0, 70.0], [12.0, 90.0], [14.0, 110.0]],
-		"sprain_from_m": 4.0,
-		"sprain_h": [[4.0, 3.0], [6.0, 8.0], [8.0, 18.0], [10.0, 36.0]],
+		"harm_m": [[3.5, 0.0], [4.0, 4.0], [5.0, 14.0], [6.0, 27.0], [8.0, 48.0], [10.0, 70.0], [12.0, 90.0], [14.0, 110.0]],
+		"sprain_from_m": 5.0,
+		"sprain_h": [[5.0, 3.0], [6.0, 8.0], [8.0, 18.0], [10.0, 36.0]],
+		"sprain_chance": [[5.0, 0.5], [8.0, 1.0]],
 		"sprain_max_h": 48.0,
 		"limp_mild_h": 3.0,
 		"limp_bad_h": 24.0,
@@ -318,7 +319,8 @@
 		"limp_bad_speed": 0.55,
 		"dip_per_m": 0.06,
 		"dip_max_m": 0.4,
-		"max_drop_m": 400.0
+		"max_drop_m": 400.0,
+		"gap_look_m": 24.0
 	},
 
 	"health": {

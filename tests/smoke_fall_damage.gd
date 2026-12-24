@@ -4,7 +4,9 @@ extends RefCounted
 ## with the height; a load makes it worse and water softens it; the landing
 ## as the mover sees it (FallDamage.track); the authority's landing with its
 ## message, sprain and limp; the sprain healing with time; a lethal fall
-## killing at once as "a fall"; the co-op forward. Own file so parallel
+## killing at once as "a fall"; the co-op forward; running and jumping down
+## a slope counting only the hop over the ground (Block, 2026-12-24) and a
+## low sprain being only a chance (question 4050). Own file so parallel
 ## branches don't collide in smoke_test.gd; run from there with `t` = the
 ## smoke test.
 
@@ -16,6 +18,7 @@ static func run(t, site: Vector3i) -> void:
 	_heights(t)
 	_load_and_water(t)
 	_track(t)
+	_slopes(t, site)
 	_water_column(t, site)
 	_soft_surfaces(t, site)
 	_landing(t, site)
@@ -35,14 +38,25 @@ static func _heights(t) -> void:
 		"stepping down a half block or a whole one does no harm")
 	t.check(FallDamage.harm_for(1.2) == 0.0 and FallDamage.harm_for(2.2) == 0.0,
 		"a jump on flat ground, or off a block (2.2 m from the top of the jump), does no harm")
-	t.check(FallDamage.harm_for(3.0) == 0.0, "walking off three blocks does no harm")
+	t.check(FallDamage.harm_for(3.0) == 0.0 and FallDamage.harm_for(3.4) == 0.0,
+		"walking off three blocks, or jumping off two (3.2 m from the top of the jump), does no harm (question 4050)")
 	var h4 := FallDamage.harm_for(4.0)
 	var h6 := FallDamage.harm_for(6.0)
 	var h10 := FallDamage.harm_for(10.0)
 	t.check(h4 > 0.0 and h4 < 15.0 and h6 > h4 and h10 > h6, "harm grows with the height (4 m %.0f, 6 m %.0f, 10 m %.0f)" % [h4, h6, h10])
 	t.check(h10 < 100.0 and FallDamage.harm_for(14.0) >= 100.0 and FallDamage.harm_for(40.0) > 200.0,
 		"a 10 m fall is survivable from full health; 14 m and more is not (and far beyond the table it keeps rising)")
-	t.check(FallDamage.sprain_for(3.5) == 0.0 and FallDamage.sprain_for(4.5) > 0.0, "a fall from 4 m on sprains the ankle")
+	t.check(FallDamage.sprain_for(4.5) == 0.0 and FallDamage.sprain_for(5.5) > 0.0, "a fall from 5 m on can sprain the ankle (question 4050)")
+	var c5 := FallDamage.sprain_chance(5.0)
+	var c65 := FallDamage.sprain_chance(6.5)
+	t.check(FallDamage.sprain_chance(4.9) == 0.0 and c5 > 0.0 and c5 < 1.0 and c65 > c5 and FallDamage.sprain_chance(9.0) == 1.0,
+		"a sprain is a chance that grows with the height (%.0f%% at 5 m, %.0f%% at 6.5 m), certain from 8 m" % [c5 * 100.0, c65 * 100.0])
+	var sprained := 0
+	for i in 400:
+		if FallDamage.sprain_roll(1, Vector3(i * 0.7, 0, i * 1.3), i * 0.37) < c5:
+			sprained += 1
+	t.check(sprained > 140 and sprained < 260, "the rolls land about as often as the chance says (%d of 400 at %.0f%%)" % [sprained, c5 * 100.0])
+	t.check(FallDamage.sprain_roll(2, Vector3(3, 4, 5), 7.5) == FallDamage.sprain_roll(2, Vector3(3, 4, 5), 7.5), "the same landing rolls the same (host and replay agree)")
 	var s5 := FallDamage.sprain_for(5.0)
 	var s10 := FallDamage.sprain_for(10.0)
 	t.check(s5 >= 3.0 and s5 < 8.0 and s10 > 24.0 and FallDamage.sprain_for(30.0) <= float(FallDamage.cfg()["sprain_max_h"]),
@@ -95,6 +109,81 @@ static func _track(t) -> void:
 	t.check(absf(landed - 300.0) < 0.01, "a 300 m fall, falling fast frame by frame, is still one fall (%.1f m)" % landed)
 
 
+## Running and jumping down a slope: a staircase of half-block steps in the
+## sky, the player's own movement (VoxelMover, walk and sprint speeds, the
+## jump) frame by frame. Before 2026-12-24 a fall counted everything lost
+## since the top, so sprinting down a 45 degree hill read as a 5 to 6 m fall
+## (a sprain every time) and walking down it as 2.5 m.
+static func _slopes(t, site: Vector3i) -> void:
+	var w: VoxelWorld = t.world
+	var mover := VoxelMover.new(w, null)
+	var base := Vector3i(site.x + 6, site.y + 50, site.z + 6)
+	var g := BlockRegistry.state_of("granite")
+	var top0 := base.y * 2 + 48
+	for i in 48:   # 24 m long, 0.5 m down every 0.5 m (45 degrees), 3 m wide
+		for zc in 6:
+			for y in range(base.y * 2, top0 + 1):
+				w.set_micro(base.x * 2 + i, y, base.z * 2 + zc, g if y < top0 - i else VoxelDefs.AIR)
+	var start := Vector3(base.x + 0.3, top0 * 0.5, base.z + 1.5)
+	t.check(FallDamage.ground_gap(w, start + Vector3(0, 1.5, 0), 0.3, 24.0) == 1.5 and FallDamage.ground_gap(w, start, 0.3, 24.0) == 0.0,
+		"the ground under the feet is found (1.5 m below, and standing on it)")
+	t.check(FallDamage.ground_gap(w, Vector3(base.x - 30, base.y + 60, base.z), 0.3, 10.0) == INF, "nothing within the look reads as no ground near, never cutting a long fall short")
+	var walk := _run_down(w, mover, start, 4.3, false)
+	var sprint := _run_down(w, mover, start, 6.8, false)
+	var hop := _run_down(w, mover, start, 6.8, true)
+	t.check(walk.x < 1.5 and sprint.x < FallDamage.report_min_m() and sprint.y > 4.0,
+		"walking (%.1f m) and sprinting (%.1f m, %.1f m lost in the air) down a 45 degree slope are no fall" % [walk.x, sprint.x, sprint.y])
+	t.check(hop.x < hop.y * 0.6, "jumping as you sprint down it counts the hop over the ground (%.1f m), not the hillside passed over (%.1f m)" % [hop.x, hop.y])
+	# Open air beside it: the whole height counts.
+	var cliff := Vector3(base.x - 0.6, top0 * 0.5 + 6.0, base.z + 1.5)
+	var st := {}
+	var p := cliff
+	var vy := 0.0
+	var landed := -1.0
+	var guard := 0
+	while landed < 0.0 and guard < 600:
+		guard += 1
+		vy -= 16.0 / 60.0
+		var r := mover.move(p, Vector3(0, vy / 60.0, 0), false)
+		p = r["pos"]
+		var air := not bool(r["on_floor"])
+		landed = FallDamage.track(st, p, air, false, absf(vy), 1.0 / 60.0, FallDamage.ground_gap(w, p, 0.3, 24.0) if air else INF)
+	t.check(landed > 15.0, "falling past its edge to the land far below counts the whole drop (%.1f m)" % landed)
+	for i in 48:
+		for zc in 6:
+			for y in range(base.y * 2, top0 + 1):
+				w.set_micro(base.x * 2 + i, y, base.z * 2 + zc, VoxelDefs.AIR)
+
+
+## Moves like the player on land (Player._physics_process_step) down the
+## slope along +x for 3 s; returns the biggest fall reported (x) and the
+## most height lost in one time in the air (y).
+static func _run_down(w: VoxelWorld, mover: VoxelMover, start: Vector3, speed: float, jump: bool) -> Vector2:
+	var dt := 1.0 / 60.0
+	var pos := start
+	var vel := Vector3.ZERO
+	var on_floor := true
+	var st := {}
+	var st_lost := {}
+	var worst := 0.0
+	var lost := 0.0
+	for f in 180:
+		var accel := 12.0 if on_floor else 3.0
+		vel.x = lerpf(vel.x, speed, clampf(accel * dt, 0.0, 1.0))
+		vel.y -= 16.0 * dt
+		if jump and on_floor and f % 40 == 20:
+			vel.y = 6.2
+		var r := mover.move(pos, vel * dt, on_floor)
+		pos = r["pos"]
+		on_floor = r["on_floor"]
+		if on_floor and vel.y < 0.0:
+			vel.y = 0.0
+		var gap := FallDamage.ground_gap(w, pos, mover.half_width, FallDamage.gap_look_m()) if not on_floor else INF
+		worst = maxf(worst, FallDamage.track(st, pos, not on_floor, false, vel.length(), dt, gap))
+		lost = maxf(lost, FallDamage.track(st_lost, pos, not on_floor, false, vel.length(), dt))
+	return Vector2(worst, lost)
+
+
 static func _water_column(t, site: Vector3i) -> void:
 	var w: VoxelWorld = t.world
 	var x := site.x * 2 + 1
@@ -143,7 +232,7 @@ static func _soft_surfaces(t, site: Vector3i) -> void:
 		t.check(FallDamage.soft_piece_at(w, feet + Vector3.RIGHT).is_empty(), "a piece beside the feet does not soften a fall")
 	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 	t.check(FallDamage.effective_m(40.0, 0.0, 2.0, 0.5) == FallDamage.effective_m(40.0, 0.0, 2.0), "water and soft surfaces do not stack")
-	t.check(FallDamage.sprain_for(FallDamage.effective_m(4.0, 0.0, 0.0, 0.5)) == 0.0, "softening can prevent a borderline sprain")
+	t.check(FallDamage.sprain_for(FallDamage.effective_m(5.2, 0.0, 0.0, 0.5)) == 0.0, "softening can prevent a borderline sprain")
 	p.clear()
 	p.merge(saved)
 	a.survival_frozen = frozen
@@ -172,7 +261,11 @@ static func _landing(t, site: Vector3i) -> void:
 	t.check(bool(r["ok"]) and lost > 15.0 and lost < 40.0 and absf(lost - float(r["harm"])) < 0.01, "a 6 m fall costs health (%.0f)" % lost)
 	t.check(msgs.any(func(m): return str(m).begins_with("Hurt by a fall") and str(m).contains(Units.length(6.0, 1))),
 		"the player is told: \"Hurt by a fall of %s\"" % Units.length(6.0, 1))
-	t.check(FallDamage.sprained(v) and msgs.any(func(m): return str(m).contains("sprained your ankle")), "and that the ankle is sprained")
+	v.erase(FallDamage.SPRAIN)
+	msgs.clear()
+	var high := a.request_land(1, 8.5, ground)
+	t.check(bool(high["ok"]) and float(high["sprain_h"]) > 0.0 and FallDamage.sprained(v) and msgs.any(func(m): return str(m).contains("sprained your ankle")),
+		"an 8.5 m fall always sprains the ankle, and says so")
 	t.check(Survival.speed_mult(v) < 0.9 and not Survival.can_sprint(v), "a sprain slows you (%.2f) and stops sprinting" % Survival.speed_mult(v))
 	var badges := HudStatus.badges(v, 20.0, {})
 	t.check(badges.any(func(b): return str(b[0]) == "Sprained ankle"), "the HUD shows a Sprained ankle badge")
