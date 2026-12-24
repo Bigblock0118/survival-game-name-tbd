@@ -83,14 +83,21 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 
 
 ## Rot the loads by `hours` game hours (with curing). True when it changed.
+static func rot_pace(e: Dictionary, air_c: float) -> float:
+	var c := cfg()
+	if air_c >= float(c["cold_c"]):
+		return 1.0
+	var fill := clampf(float(held_units(e)) / float(c["capacity"]), 0.0, 1.0)
+	return lerpf(float(c["cold_mult"]), float(c["full_cold_mult"]), fill)
+
+
 static func step(a: GameAuthority, e: Dictionary, hours: float) -> bool:
 	var loads: Array = e.get("loads", [])
 	if loads.is_empty() or hours <= 0.0:
 		return false
 	var c := cfg()
-	var pace := 1.0
-	if Survival.air_c(a.clock.hours, Climate.latitude_at(a.world, e["pos"]), Climate.cool_at(a.world, e["pos"])) < float(c.get("cold_c", 5.0)):
-		pace = float(c.get("cold_mult", 0.3))
+	var pace := rot_pace(e, Survival.air_c(a.clock.hours,
+		Climate.latitude_at(a.world, e["pos"]), Climate.cool_at(a.world, e["pos"])))
 	var need := float(c.get("rot_days", 12.0)) * 24.0
 	var keep: Array = []
 	for l in loads:

@@ -276,6 +276,7 @@
 		"near_player_m": 96.0,
 		"max_new_stands": 1500,
 		"creep_per_day": 0.25,
+		"dung_creep_mult": 2.0,
 		"sod_root_hours": 72.0,
 		"litter": {"species": ["beech", "linden"], "radius_m": 6.0, "seasons": ["autumn"], "per_day": 0.5}
 	},

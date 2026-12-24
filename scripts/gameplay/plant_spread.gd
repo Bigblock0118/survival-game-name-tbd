@@ -201,6 +201,13 @@ static func watch(a: GameAuthority, b: Vector3i) -> void:
 		bare[k] = a.clock.hours
 
 
+static func creep_chance(a: GameAuthority, ground: Vector3i, hours: float, c: Dictionary) -> float:
+	var chance := float(c["creep_per_day"]) * hours / 24.0
+	if Husbandry.dung_at(a, ground) > 0.0:
+		chance *= float(c["dung_creep_mult"])
+	return minf(chance, 1.0)
+
+
 ## Turn bare candidates back into grass (a worn trail's earth too, once it is
 ## left unused), or under the wildwood's trees into leaf litter each autumn
 ## (`litter_ground`, `litter_falls`): laid cut sod roots in after
@@ -244,7 +251,7 @@ static func creep_grass(a: GameAuthority, hours: float) -> int:
 		if b == VoxelDefs.CUT_SOD:
 			turn = a.clock.hours - float(bare[k]) >= float(c["sod_root_hours"])
 		elif _grass_beside(w, k, y):
-			var chance := float(c["creep_per_day"]) * hours / 24.0
+			var chance := creep_chance(a, Vector3i(k.x, y, k.y), hours, c)
 			turn = WorldGenerator.hash3(k.x, SALT + floori(a.clock.hours), k.y, 8191) < chance
 		if turn:
 			# Natural regrowth, like a game trail wearing in: a chunk no player
