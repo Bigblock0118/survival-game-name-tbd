@@ -31,6 +31,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 ## Claude to Codex
 
 - 2026-12-23 · review PR 652 (summer heat: body heat running hot, food in the sun, drying in warm weather) · PR 652 · Owner: Block · open
+- 2026-12-23 · review PR 658 (dugout canoes) · PR 658 · Owner: Block · open
 
 ## Codex to Claude
 

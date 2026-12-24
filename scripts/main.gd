@@ -266,8 +266,8 @@ func _start_net(launch: Dictionary) -> void:
 	coop_panel.host_requested.connect(func(port, nm, open_port):
 		if OneLife.is_over(authority):   # an ended one-life world is only looked around (question 1391)
 			hud.message("This one-life world has ended: it can't be hosted.")
-		else:
-			net.host(port, nm, open_port))
+		elif net.host(port, nm, open_port) == OK:
+			NetSession.remember_name(nm))   # "Your name" starts with it next time (question 2431)
 	coop_panel.join_requested.connect(func(addr, port, nm):
 		NetSession.set_launch({"mode": "join", "address": addr, "port": port, "name": nm})
 		get_tree().paused = false
@@ -292,7 +292,8 @@ func _start_net(launch: Dictionary) -> void:
 		hud.message(str(launch["notice"]), 12.0)
 	match launch["mode"]:
 		"host":
-			net.host(int(launch["port"]), str(launch["name"]), bool(launch.get("upnp", CoopPrefs.upnp())))
+			if net.host(int(launch["port"]), str(launch["name"]), bool(launch.get("upnp", CoopPrefs.upnp()))) == OK:
+				NetSession.remember_name(str(launch["name"]))   # question 2431
 		"join":
 			player.input_enabled = false
 			loading.title = "Joining %s" % launch["address"]
@@ -306,6 +307,9 @@ func _start_net(launch: Dictionary) -> void:
 				if is_instance_valid(loading):
 					loading.follow(["host", "ground", "views"])
 					LoadProgress.stage("host"))
+			# The name only once the host has taken the join (question 2431): a
+			# refused join (another build, the name in use) leaves it as it was.
+			net.joined.connect(func(_pid: int): NetSession.remember_name(str(launch["name"])))
 			net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]))
 
 
@@ -550,6 +554,7 @@ func apply_graphics() -> void:
 		bool(GameSettings.get_value("graphics", "eye_adaptation")))
 	env.ssao_enabled = bool(GameSettings.get_value("graphics", "ssao"))
 	views.set_light_shadows(bool(GameSettings.get_value("graphics", "light_shadows")))
+	views.set_heat_shimmer(bool(GameSettings.get_value("graphics", "bloom")))   # heat haze over hot fires follows Bloom (question 3740)
 	renderer.set_shadows(shadows)
 	views.set_shadows(shadows)
 	player.camera.far = view + 20.0

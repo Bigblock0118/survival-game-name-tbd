@@ -13,12 +13,12 @@ Answered questions stay, marked answered, so their numbers are never reused.
       The dugout canoe is decided (Block) for crossing water and fishing deeper, and it waits for larger bodies of water (`docs/roadmap/deferred-features.md`).
       Options: (a) paddled in deep water, carrying one player and a small load; (b) poled in shallow water only, never in deep water; (c) dragged along the bank like a sledge, and it never floats.
       Claude's suggestion, not decided: (a), since it is the decided purpose.
-      **Answered by Block (2026-12-23): (a), paddled in deep water, carrying one player and a small load.** Not built yet.
+      **Answered by Block (2026-12-23): (a), paddled in deep water, carrying one player and a small load.** First draft on main (pull request 658); follow-up questions 3560 to 3566.
 3532. **After a tree is felled, does its stump grow back?**
       The feature list asks for tree regeneration as regional state (`docs/roadmap/feature-expansion.md`), and hazel coppice already regrows as built.
       Options: (a) the stump sends up shoots after a few game seasons, and they can be cut again as coppice; (b) a sapling seeded by a nearby tree shows up after a while; (c) nothing: trees come back only through the world's seed, as built.
       Claude's suggestion, not decided: (a), since it reuses the coppice that is already built.
-      **Answered by Block (2026-12-23): (a), after a few game seasons the stump sends up shoots that can be cut again, as coppice.** Not built yet.
+      **Answered by Block (2026-12-23): (a), after a few game seasons the stump sends up shoots that can be cut again, as coppice.** First draft on main (pull request 647); its own questions are 3590 to 3593.
 3533. **Should summer heat do anything?**
       Summer heat is on the later list without a choice, and seasons are a first draft on main (`docs/roadmap/seasons-and-weather.md`).
       Options: (a) in midday summer, a player in the open without water or shade gains a heat level that shade and water lower; (b) summer only spoils food faster and dries wet things, using systems already built; (c) no summer heat, as built.
@@ -33,4 +33,4 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Readable heat for fires and hot metal is not built; only the crucible's glow colour is (`docs/roadmap/built-so-far.md`), and the pillars say every hidden value must be readable.
       Options: (a) the colour and shimmer of the fire and the metal show heat, with no number; (b) a number in degrees in the target box, shown through `Units`; (c) both: colour in the world and a number in the target box.
       Claude's suggestion, not decided: (c), so a player can see it at a glance and check it.
-      **Answered by Block (2026-12-23): (c), both: colour and shimmer in the world, and a number in degrees in the target box, through `Units`.** Not built yet.
+      **Answered by Block (2026-12-23): (c), both: colour and shimmer in the world, and a number in degrees in the target box, through `Units`.** First draft on main (pull request 656; `FireHeat`, `docs/design/fire.md`).

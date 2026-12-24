@@ -4,8 +4,11 @@ extends RefCounted
 ## (question 2251), from every flour (question 2252); an oven of cob goes
 ## up over a cold fire pit, dries, heats with a fire inside, and bakes risen
 ## dough on its floor once the flames are down; bread keeps longer than
-## flatbread, chars in flames, and the oven comes down again. Own file; run
-## from smoke_test.gd with `t` = the smoke test.
+## flatbread, chars in flames, and the oven comes down again. Meat and fish
+## roast on its floor and flour makes flatbread there (Block, question 2255);
+## its dome keeps rain off its fire (question 2253) and its hot walls warm
+## the air while they cool (question 2256). Own file; run from smoke_test.gd
+## with `t` = the smoke test.
 
 
 static func run(t, site: Vector3i) -> void:
@@ -22,6 +25,8 @@ static func run(t, site: Vector3i) -> void:
 	var fid: int = t.entities.add(Fires.make_fire(Vector3(site.x + 1.5, site.y + 1, site.z + 0.5)))
 	_build(t, a, fid)
 	_heat_and_bake(t, a, fid)
+	_roast_flatbread(t, a, fid)
+	_rain(t, a, fid)
 	_take_down(t, a, fid)
 	_look(t)
 	if not a.entities.get_entity(fid).is_empty():
@@ -171,6 +176,86 @@ static func _heat_and_bake(t, a: GameAuthority, fid: int) -> void:
 	a.request_interact(1, {"kind": "entity", "id": fid})
 
 
+## Meat and fish roast on the hot floor and flour makes flatbread there
+## (Block, question 2255); a hot oven's walls warm the air while they cool
+## with no fire burning (Block, question 2256).
+static func _roast_flatbread(t, a: GameAuthority, fid: int) -> void:
+	var c := Oven.cfg()
+	var e := a.entities.get_entity(fid)
+	t.check(Oven.wants("meat_raw", e) and Oven.wants("fish_raw", e) and Oven.wants("grain_flour", e)
+		and not Oven.wants("cattail_root", e) and not Oven.wants("meat_cooked", e),
+		"the oven takes meat, fish and flatbread flour, not every fire food (Block, question 2255)")
+	t.check(Oven.kind_of("meat_raw") == "roast" and Oven.kind_of("grain_flour") == "flatbread"
+		and Oven.oven_into("fish_raw") == "fish_cooked" and Oven.oven_into("acorn_meal") == "acorn_flatbread",
+		"roasts and flatbreads are oven kinds with their own done items")
+	t._clear_inv()
+	a.give(1, "grain_flour", 1)
+	var r := _click(t, a, "grain_flour", fid)
+	t.check(not r.get("ok", false) and a.count_item(1, "grain_flour") == 1, "flatbread flour needs a bowl in the oven as on a fire")
+	e["stage"] = "fuel"
+	e["heat_v"] = float(Fires.cfg()["ref_heat_value"])
+	Oven.step(e, float(c["heat_hours"]))
+	t.check(Oven.hot_enough(e), "the oven is hot again for roasting")
+	e["stage"] = "out"
+	t._clear_inv()
+	a.give(1, "wooden_bowl", 1)
+	a.give(1, "meat_raw", 1)
+	a.give(1, "fish_raw", 1)
+	a.give(1, "grain_flour", 1)
+	_click(t, a, "meat_raw", fid)
+	_click(t, a, "fish_raw", fid)
+	_click(t, a, "grain_flour", fid)
+	var list := Oven.loaves(e)
+	t.check(list.size() == 3 and str(list[0].get("kind", "")) == "roast" and str(list[1].get("kind", "")) == "roast"
+		and str(list[2].get("kind", "")) == "flatbread", "a roast, a fish and a flatbread go on the oven's floor (%s)" % str(list))
+	Oven.step(e, float(c["flatbread_hours"]) + 0.05)
+	t.check(bool(list[2].get("baked", false)) and str((list[2]["stack"] as Dictionary)["item"]) == "grain_flatbread"
+		and not bool(list[0].get("baked", false)), "the flatbread is done long before the roasts")
+	Oven.step(e, float(c["roast_hours"]))
+	t.check(bool(list[0].get("baked", false)) and bool(list[1].get("baked", false))
+		and str((list[0]["stack"] as Dictionary)["item"]) == "meat_cooked"
+		and str((list[1]["stack"] as Dictionary)["item"]) == "fish_cooked", "the meat and fish have roasted through")
+	# The fire is out but the walls are hot: they warm the air beside the oven.
+	var p: Vector3 = e["pos"]
+	var beside := Fires.warmth_at(e, p + Vector3(1.0, 0.0, 0.0))
+	t.check(beside > 3.0 and Oven.warmth_at(e, p + Vector3(10.0, 0.0, 0.0)) == 0.0,
+		"a hot oven's walls warm the air while they cool (Block, question 2256; %s beside it)" % Units.temp_diff(beside, 0))
+	t._clear_inv()
+	for i in 3:
+		a.request_interact(1, {"kind": "entity", "id": fid})
+	t.check(a.count_item(1, "meat_cooked") == 1 and a.count_item(1, "fish_cooked") == 1 and a.count_item(1, "grain_flatbread") == 1
+		and Oven.loaves(e).is_empty(), "E takes the roasts and the flatbread out")
+	Oven.step(e, float(c["cool_hours"]) + 1.0)
+	t.check(Oven.heat(e) == 0.0 and Fires.warmth_at(e, p + Vector3(1.0, 0.0, 0.0)) == 0.0, "a cold oven gives no warmth")
+
+
+## The dome keeps rain off a complete oven's fire, so it can be fired in the
+## rain; the same rain puts out an open fire (Block, question 2253).
+static func _rain(t, a: GameAuthority, fid: int) -> void:
+	var e := a.entities.get_entity(fid)
+	var saved_h: float = a.clock.hours
+	Climate.set_fixed(false)
+	Climate.set_weather_override("rain")
+	e["stage"] = "fuel"
+	e["burn_h"] = 6.0
+	e["heat_v"] = float(Fires.cfg()["ref_heat_value"])
+	for i in 4:
+		t.check(Weather.rain_on_fire(a, e, 1.0) == "", "rain does not soak a domed oven's fire (step %d)" % i)
+	t.check(str(e["stage"]) == "fuel" and not e.has("rain_h"), "the dome keeps the rain off (Block, question 2253)")
+	var open_f := Fires.make_fire((e["pos"] as Vector3) + Vector3(3.0, 0.0, 0.0))
+	open_f["stage"] = "fuel"
+	open_f["burn_h"] = 6.0
+	open_f["heat_v"] = float(Fires.cfg()["ref_heat_value"])
+	for i in 4:
+		Weather.rain_on_fire(a, open_f, 1.0)
+	t.check(str(open_f["stage"]) == "out", "the same rain puts out an open fire beside it")
+	Climate.set_weather_override("")
+	Climate.set_fixed(true)
+	a.clock.hours = saved_h
+	e["stage"] = "out"
+	e["burn_h"] = 0.0
+
+
 static func _take_down(t, a: GameAuthority, fid: int) -> void:
 	var e := a.entities.get_entity(fid)
 	t.check(TakeUp.label(e).contains("oven"), "hold E on the oven offers to knock it down")
@@ -185,5 +270,5 @@ static func _look(t) -> void:
 		t.check(mi != null and mi.mesh != null and mi.mesh.get_surface_count() > 0, "the oven's look builds at stage %d" % st)
 		if mi != null:
 			mi.free()
-	for look in ["dough", "baked", "burnt"]:
-		t.check(OvenModels.loaf(look) != null, "a %s loaf has a look" % look)
+	for look in ["dough", "baked", "burnt", "raw_meat", "roasted", "flat_raw", "flat_done"]:
+		t.check(OvenModels.loaf(look) != null, "a %s portion has a look" % look)
