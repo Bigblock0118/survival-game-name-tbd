@@ -439,7 +439,8 @@ func swing(duration: float) -> void:
 ## React to an authority result for a swing (or a scoop, kind "scoop") at
 ## `target`: the motion for the held tool and the result's action.
 func on_swing(res: Dictionary, target: Dictionary, duration: float, kind := "swing") -> void:
-	play_motion(ActionMotions.pick(_tool_id, kind, str(res.get("action", ""))), duration)
+	if not res.get("stop", false):   # a held action stopped (HeldStop): the hands stay at rest
+		play_motion(ActionMotions.pick(_tool_id, kind, str(res.get("action", ""))), duration)
 	if not res.get("pending", false):   # co-op client: effects come with the host's answer
 		effects(res, target)
 

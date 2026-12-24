@@ -260,16 +260,16 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	if HotStones.can_tong(tool_id):
 		return HotStones.tongs_fire(a, pid, id, e, tool_id, q)
 	if not can_ignite(tool_id):
-		return a._fail(pid, "Light a fire with a fire drill, bow drill or pyrite nodule on the hotbar.")
+		return a._fail_stop(pid, "Light a fire with a fire drill, bow drill or pyrite nodule on the hotbar.")
 	match str(e["stage"]):
 		"tinder", "kindling", "fuel":
-			return a._fail(pid, "It's already burning.")
+			return a._fail_stop(pid, "It's already burning.")
 		"embers":
-			return a._fail(pid, "It's still glowing: put dry kindling or fuel on it to bring it back.")
+			return a._fail_stop(pid, "It's still glowing: put dry kindling or fuel on it to bring it back.")
 	if (e.get("tinder", {}) as Dictionary).is_empty():
-		return a._fail(pid, "Put a tinder bundle on it first (right-click with tinder).")
+		return a._fail_stop(pid, "Put a tinder bundle on it first (right-click with tinder).")
 	if choked(e):
-		return a._fail(pid, "The pit is choked with ash: clear it with a wooden spade first.")
+		return a._fail_stop(pid, "The pit is choked with ash: clear it with a wooden spade first.")
 	var spark := Sparks.is_spark(tool_id)
 	if spark:
 		var why := Sparks.refusal(a, pid, e, tool_id)
