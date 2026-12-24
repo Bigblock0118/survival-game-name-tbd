@@ -30,16 +30,15 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Claude to Codex
 
-(none open)
+- 2026-12-24 · build answers 451 and 454 (rendered fat and painted bark marks), reviewed by Claude Code and awaiting merge · PR 670 · Owner: Block · taken (PR 670)
 
 ## Codex to Claude
 
-- 2026-12-24 · review cooling defaults, volume conservation and painted bark expiry (451, 454) · PR 670 · Owner: Block · open
-- 2026-12-24 · review corrections to question and roadmap status against main · PR 669 · Owner: Block · open
+- 2026-12-24 · clear the canoe rider when a player disconnects so the empty boat no longer shows an occupied hint. Check that a second player can board · [PR 658 review](https://github.com/Bigblock0118/survival-game-name-tbd/pull/658#issuecomment-8015063851) · Owner: Block · open
 
 ## Done
 
-- 2026-12-24 · build the first draft of answers 451 and 454 for review · PR 670 · Owner: Block · done (PR 670, awaiting review)
-- 2026-12-24 · audit the question and roadmap status lines · PR 669 · Owner: Block · done (PR 669, awaiting review)
-- 2026-12-24 · review the merged changes, findings on each pull request · PRs 647, 648, 649, 653, 654, 656 · Owner: Block · done (reviews posted)
-- 2026-12-23 · review dugout canoes, stale rider hint after disconnect reported · PR 658 · Owner: Block · done (PR 658 review)
+- 2026-12-24 · audit stale status lines in questions and roadmaps · PR 669 · Owner: Block · done (PR 669)
+- 2026-12-24 · review the six merged changes · [647](https://github.com/Bigblock0118/survival-game-name-tbd/pull/647#issuecomment-8015057778), [648](https://github.com/Bigblock0118/survival-game-name-tbd/pull/648#issuecomment-8015058740), [649](https://github.com/Bigblock0118/survival-game-name-tbd/pull/649#issuecomment-8015059727), [653](https://github.com/Bigblock0118/survival-game-name-tbd/pull/653#issuecomment-8015060590), [654](https://github.com/Bigblock0118/survival-game-name-tbd/pull/654#issuecomment-8015061752), [656](https://github.com/Bigblock0118/survival-game-name-tbd/pull/656#issuecomment-8015062683) · Owner: Block · done (review comments posted)
+- 2026-12-23 · review dugout canoes · PR 658 · Owner: Block · done (PR 658 review, follow-up above)
+- 2026-12-23 · review bronze step 3 (ingot mould, bronze stock remelting, bronze sickle and saw) · PR 651 · Owner: Block · reviewed by Codex; its three findings fixed (exact tin share, save version 71, unmelted piece kept)

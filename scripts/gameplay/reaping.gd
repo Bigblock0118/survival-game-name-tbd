@@ -17,11 +17,23 @@ extends RefCounted
 ## - Reeds and rushes (question 2044): the sickle sweeps their stands the
 ##   same way as grain ("sweeps" in the data), but their stalks don't
 ##   shatter, so by hand they give just as much. Flax stays pulled by hand.
+## - A wider sweep (Block, question 3468, 2026-12-23): a sickle's own "reap"
+##   numbers (`across`, `reach_m`, `most`) override these, so the cast bronze
+##   sickle takes more stands a stroke than the stone one.
 ## Host only, called through GameAuthority.request_interact (Interactions).
 
 
 static func cfg() -> Dictionary:
 	return GameData.plants_cfg("reaping")
+
+
+## How far a stroke of tool_id sweeps: its own "reap" number for key
+## ("across", "reach_m" or "most"), else the stone sickle's in plants.json.
+static func sweep(tool_id: String, key: String) -> float:
+	var own: Dictionary = ToolDefs.tool_data(tool_id).get("reap", {})
+	if own.has(key):
+		return float(own[key])
+	return float(cfg().get("grass_across" if key == "across" else key, {"across": 3, "reach_m": 1.1, "most": 5}[key]))
 
 
 ## True when tool_id reaps (has the "reap" action: the sickle).
@@ -96,13 +108,12 @@ static func reap_plants(a: GameAuthority, pid: int, id: int, e: Dictionary) -> D
 	var res := Gathering.gather_plant(a, pid, id, e)
 	if not res.get("ok", false) or res.get("action", "") == "weed":
 		return res   # E on a weedy growing crop pulls weeds (question 2211)
-	var c := cfg()
 	var species := str(e["species"])
 	var crop := bool(e.get("crop", false))
 	var stands := 1
 	var total := int(res.get("count", 0))
-	for o in a.entities.near(e["pos"], float(c.get("reach_m", 1.1)), "plant"):
-		if stands >= int(c.get("most", 5)):
+	for o in a.entities.near(e["pos"], sweep(tool, "reach_m"), "plant"):
+		if stands >= int(sweep(tool, "most")):
 			break
 		var oid := int(o["id"])
 		if oid == id or str(o.get("species", "")) != species or bool(o.get("crop", false)) != crop:
@@ -127,7 +138,7 @@ static func across(a: GameAuthority, pid: int, b: Vector3i) -> Array[Vector2i]:
 	var fwd := Vector2(-sin(yaw), -cos(yaw))
 	var side := Vector2i(0, 1) if absf(fwd.x) > absf(fwd.y) else Vector2i(1, 0)
 	var out: Array[Vector2i] = []
-	var n := int(cfg().get("grass_across", 3))
+	var n := int(sweep(str(a.held_tool(pid)[0]), "across"))
 	for i in range(1, n):
 		var step := int((i + 1) / 2.0)
 		var sgn := 1 if i % 2 == 1 else -1
