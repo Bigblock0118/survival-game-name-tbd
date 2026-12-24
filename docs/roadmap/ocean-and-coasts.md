@@ -49,7 +49,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 5. **A deep open sea (asked for by Kyle, 2026-12-23: "make the open sea way deeper"): first draft on branch `claude/deep-sea-17980671104686` (pull request 663).**
    The sea was 14 blocks over the world's floor, so it could be 12 m deep at most.
    Kyle chose "about 75 m deep (lift the world 64)" on a card: every height the world is made at stands 64 blocks higher (`Basins.LIFT`), the open sea falls to about 50 m past the shelf and its deeps reach 74 m.
-   Save version 67; new worlds only.
+   Save version 68; new worlds only.
    Open questions 3830 to 3833 in `docs/questions/q3830-deep-sea.md`; 3830 is for Block (the headroom over his peaks is about 36 m where it was about 100).
    Next step: Block's answer to 3830, then Kyle's look on his graphics card.
 6. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
