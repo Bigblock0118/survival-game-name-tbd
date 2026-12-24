@@ -1,6 +1,20 @@
 {
 	"_about": "M3 survival meters: climate, body temperature, wetness, hydration, nutrition and fatigue. All rates are per GAME hour (1 game hour = 2 real minutes). The authority steps every player's meters in fixed 1-game-minute steps, so the same inputs always give the same result (co-op host and save files agree). Validated at startup by GameData.",
 
+	"equipment": {
+		"q_floor": 0.6,
+		"treated_keep": 0.8,
+		"down_mult": 1.6,
+		"down_wet_keep": 0.2,
+		"wool_mult": 1.3,
+		"wool_wet_keep": 0.8,
+		"worn_out_keep": 0.5,
+		"active_mult": 1.0,
+		"wet_mult": 0.5,
+		"full_mult": 1.0,
+		"reach_m": 3.5
+	},
+
 	"climate": {
 		"_about": "The shape of the day: coldest at coldest_hour, warmest at warmest_hour, half-cosine in between (a slow evening fall, a quicker morning rise). Seasons and weather (data/climate.json, Climate) set the day's mean and range; night_min_c and day_max_c are the first day's early-spring numbers from before seasons, used only by a fixed climate (tests, Climate.set_fixed).",
 		"night_min_c": 1.5,
