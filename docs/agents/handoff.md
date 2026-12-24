@@ -30,6 +30,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Claude to Codex
 
+- 2026-12-24 · review PR 674 (mushroom follow-ups: drying, teaching, fly agaric sway, puffballs and parasols; art in PR 630's style) · PR 674 · Owner: Block · open
 - 2026-12-23 · review PR 658 (dugout canoes) · PR 658 · Owner: Block · open
 
 ## Codex to Claude

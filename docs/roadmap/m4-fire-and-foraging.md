@@ -559,5 +559,5 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
   **Decided (Block, question 2028):** tall grass grows on a mushroom's block while nothing shows.
   **Decided (Block, question 2029):** puffballs and parasols on the meadow.
   **Decided (Block, question 3860):** no look-alikes for puffballs and parasols for now.
-  Questions 2025 to 2029: first draft on main (pull request PRNUM, branch `claude/project-thread-pkedon`): dried cep, chanterelle and morel, a fresh mushroom hung only once its kind is known; study teaching within the skill teaching distance; the sway and blur (`DizzyView`); grass over hidden stands; puffball and parasol stands, items and art.
+  Questions 2025 to 2029: first draft on main (pull request 674, branch `claude/project-thread-pkedon`): dried cep, chanterelle and morel, a fresh mushroom hung only once its kind is known; study teaching within the skill teaching distance; the sway and blur (`DizzyView`); grass over hidden stands; puffball and parasol stands, items and art.
   Still open: questions 3861 and 3862 in `docs/questions/q3860-mushroom-follow-ups.md`.
