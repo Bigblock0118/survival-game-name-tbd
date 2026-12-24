@@ -33,11 +33,13 @@ static func held(name: String) -> Dictionary:
 ## question 1745), "swim", "sneak" (holding the sneak key, Block's question
 ## 216: crouched, walking or still), "sit", "crouch", "move" or "stand".
 ## near_fire: a burning fire within the stance's fire_m; deep: in water deeper
-## than chest height.
-static func stance_of(st: Dictionary, near_fire: bool, deep: bool, sneak := false, climb := false) -> String:
+## than chest height; seated: sitting in a dugout canoe (Canoes), always "sit".
+static func stance_of(st: Dictionary, near_fire: bool, deep: bool, sneak := false, climb := false, seated := false) -> String:
 	var c := cfg()
 	if climb:
 		return "climb"
+	if seated:
+		return "sit"
 	if deep:
 		return "swim"
 	if sneak:
@@ -54,7 +56,7 @@ static func stance_of(st: Dictionary, near_fire: bool, deep: bool, sneak := fals
 ## Advance a player's state to where they now stand and give the pose for this
 ## frame (joint -> degrees, "hips_pos" -> metres) and the body's face-down tilt
 ## in radians (swimming): {"pose", "tilt"}.
-static func step(st: Dictionary, pos: Vector3, delta: float, near_fire: bool, deep: bool, sneak := false, climb := false) -> Dictionary:
+static func step(st: Dictionary, pos: Vector3, delta: float, near_fire: bool, deep: bool, sneak := false, climb := false, seated := false) -> Dictionary:
 	var c := cfg()
 	st["t"] = float(st["t"]) + delta
 	if st["last"] != null and delta > 0.0:
@@ -74,7 +76,7 @@ static func step(st: Dictionary, pos: Vector3, delta: float, near_fire: bool, de
 	var speed: float = st["speed"]
 	st["still_s"] = 0.0 if speed > 0.4 else float(st["still_s"]) + delta
 	st["worked_s"] = float(st["worked_s"]) + delta
-	var stance := stance_of(st, near_fire, deep, sneak, climb)
+	var stance := stance_of(st, near_fire, deep, sneak, climb, seated)
 	var previous := str(st["stance"])
 	st["stance"] = stance
 	var g: Dictionary = c.get("gait", {})

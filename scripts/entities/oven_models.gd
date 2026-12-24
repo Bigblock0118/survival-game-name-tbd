@@ -25,6 +25,10 @@ const SOOT := [Color8(58, 50, 44), Color8(72, 62, 52), Color8(48, 42, 38)]
 const DOUGH := [Color8(226, 208, 170), Color8(218, 200, 162), Color8(232, 214, 178)]
 const CRUST := [Color8(168, 108, 56), Color8(156, 98, 50), Color8(178, 118, 62), Color8(196, 150, 96)]
 const BURNT := [Color8(52, 42, 36), Color8(64, 50, 40), Color8(44, 38, 34)]
+const RAW_MEAT := [Color8(176, 86, 76), Color8(186, 96, 84), Color8(166, 78, 70)]
+const ROASTED := [Color8(140, 86, 46), Color8(150, 94, 52), Color8(128, 76, 40)]
+const FLAT := [Color8(222, 206, 172), Color8(214, 198, 164), Color8(228, 212, 180)]
+const FLAT_DONE := [Color8(206, 160, 96), Color8(196, 150, 88), Color8(214, 168, 104)]
 
 
 ## The oven's look for this fire, or null when no cob is laid.
@@ -47,7 +51,7 @@ static func add_to(root: Node3D, e: Dictionary) -> void:
 	var list := Oven.loaves(e)
 	for i in list.size():
 		var l: Dictionary = list[i]
-		var look := "burnt" if bool(l.get("charred", false)) else ("baked" if bool(l.get("baked", false)) else "dough")
+		var look := _look_of(l)
 		var lm := VoxelShapes.cached_node("oven.loaf." + look, loaf.bind(look))
 		lm.position = slot(i)
 		lm.rotation.y = 0.7 * float(i)
@@ -104,11 +108,29 @@ static func build(st: int, damp: bool, soot: bool) -> Mesh:
 	return g.mesh()
 
 
-## A round loaf: pale dough, a brown crust, or burned black.
+## The floor look for a portion in the oven: a loaf (pale dough, brown crust
+## or burned black), a roast (raw meat, roasted brown) or a flatbread (a
+## pale pat, puffed and golden), by the portion's kind (Block, question 2255).
+static func _look_of(l: Dictionary) -> String:
+	if bool(l.get("charred", false)):
+		return "burnt"
+	var baked := bool(l.get("baked", false))
+	match str(l.get("kind", "loaf")):
+		"roast":
+			return "roasted" if baked else "raw_meat"
+		"flatbread":
+			return "flat_done" if baked else "flat_raw"
+	return "baked" if baked else "dough"
+
+
+## A round loaf: pale dough, a brown crust, or burned black. A roast is an
+## elongated joint, raw red or roasted brown; a flatbread a thin disc.
 static func loaf(look: String) -> Mesh:
 	var g := VoxelShapes.new(0.02)
 	var col: Array = DOUGH
 	var h := 0.055
+	var r := 0.08
+	var stretch := Vector3(1.0, h / 0.16, 1.0)
 	match look:
 		"baked":
 			col = CRUST
@@ -116,7 +138,24 @@ static func loaf(look: String) -> Mesh:
 		"burnt":
 			col = BURNT
 			h = 0.07
-	g.ball(Vector3(0, h * 0.5, 0), 0.08, col, Vector3(1.0, h / 0.16, 1.0))
+		"raw_meat":
+			col = RAW_MEAT
+			h = 0.06
+			stretch = Vector3(1.4, h / 0.16, 0.85)
+		"roasted":
+			col = ROASTED
+			h = 0.055
+			stretch = Vector3(1.4, h / 0.16, 0.85)
+		"flat_raw":
+			col = FLAT
+			h = 0.02
+			r = 0.11
+		"flat_done":
+			col = FLAT_DONE
+			h = 0.03
+			r = 0.11
+	stretch.y = h / 0.16
+	g.ball(Vector3(0, h * 0.5, 0), r, col, stretch)
 	if look == "baked":   # the score across the top
 		g.clear_box(Vector3(-0.05, h * 0.9, -0.01), Vector3(0.05, h + 0.05, 0.01))
 	return g.mesh()

@@ -21,7 +21,7 @@ Moved here from the "Open questions" section of `ROADMAP.md` on 2026-12-18 (aske
     It lands before chunk streaming and M5.
 14. **Thin pieces:** answered by Block (2026-12-16): **thin shapes on the grid,** not entities: bark sheets and bedding as `floor_cover`, wattle and bark walls as `panel`, stake and withy fences as `fence` (see "Block storage that can grow" under "Code structure").
 15. **Torches:** what they are made from: answered by Block (2026-12-17): **three kinds, weak to strong:** a rolled birch bark torch (quick to make, short), a stick wrapped in bark or fibre with spruce pitch (medium), and fibre soaked in tallow (longest).
-    Mullein stalks dipped in fat or resin are a fourth kind (decided by Block earlier; not built yet, it needs the mullein plant).
+    Great mullein and the dipped stalk torch are on main (`smoke_m5_mullein.gd`).
     How long a torch burns: answered by Block (2026-12-17): **generous, 1 to 3 game hours** by kind, so one or two torches last most of a night (exact numbers are tuning).
     What puts it out: answered by Block (2026-12-17): **going under water, rain once weather exists, and the player can snuff it** to save what is left and relight it at a fire.
     Built on `claude/m5-lighting` (M5 PR 6; see "Lighting" under M5), except the mullein torch and rain.
