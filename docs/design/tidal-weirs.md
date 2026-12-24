@@ -1,7 +1,7 @@
 # Stone tidal weirs
 
 Asked for by Kyle (2026-12-24: "fish traps", with chum bait and fish ponds).
-First draft on branch `claude/tidal-weir-1798130000` (built on pull request 771).
+First draft on branch `claude/tidal-weir-1798130000` (draft pull request 782, built on pull request 771).
 Code: `scripts/gameplay/tidal_weirs.gd` (`TidalWeirs`), with small hooks in `Traps.step` and `DryStone.place`.
 Numbers: `data/animals.json` `tidal_weirs`; open questions 4625 and 4626 (`docs/questions/q4620-fishing-chum-ponds-weirs.md`).
 
