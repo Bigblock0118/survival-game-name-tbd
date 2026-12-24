@@ -40,7 +40,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        Grok's research for Block (2026-12-24) found no hand-cranked fan blower in the Bronze Age, so the cranked wooden fan moves to the iron age (see below).
        They are set down beside a fire or furnace, and holding E pumps them: the blast keeps up the whole time E is held and for a moment after (Block, question 3971).
        Their blast runs about 100 °C hotter than the hand bellows' and a shaft furnace smelts faster under it; the hand leather bellows still work, only weaker (Block, question 3972).
-       **First draft on main (pull request N).** Built: all of it (`docs/design/copper-working.md`); the art preview (`previews/bronze/pot_bellows_v1.png` in the project files) waits for Block's look.
+       **First draft on main (pull request 703).** Built: all of it (`docs/design/copper-working.md`); the art preview (`previews/bronze/pot_bellows_v1.png` in the project files) waits for Block's look.
        Open: question 3973 (whether the mill bellows blow as hot).
        Next: the bronze steps in this plan are done; what comes next is for Block or Kyle to choose.
     Carts and wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.

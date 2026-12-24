@@ -88,7 +88,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     It wears slower than the flat axe (durability 1250 against 900, before bronze's edge), swings a little faster (chop 0.5 against 0.55; split and kindle likewise) and is lighter (0.95 against 1.1); it is whetted like any bronze edge (question 3962 (a)).
     Broken, it may leave its knee haft or its cast head (`breaks_leave`).
   - Models: `CopperModels` boxes `socket_axe_mould`, `clay_core` (the unfired core in raw clay grey), `cast_socketed_axe_head`, `knee_haft` and `socketed_axe` (held); Block OK'd the art (2026-12-24: "good"; `previews/bronze/socketed_axe_v1.png` in the project files).
-- Bronze step 5, pot bellows (Block, questions 3970 to 3972, 2026-12-24; first draft on main, pull request N):
+- Bronze step 5, pot bellows (Block, questions 3970 to 3972, 2026-12-24; first draft on main, pull request 703):
   - **The item** (`pot_bellows`, recipe `pot_bellows`: 2 fired clay pots, 2 leather covers tied on with 2 cordage, a stick on each cover, a fireclay pipe from each pot into one nozzle).
   - **Setting down** (`PotBellows.set_down`, registered in `Systems` as the `pot_bellows` type): on top of the ground beside a fire or furnace, pipes into the block in front (`Machines._face_fire`, `Machines.fire_in_front`, as the mill bellows), asking `PlacedThings.is_free` for its spot.
   - **Pumping** (question 3971 (a)): holding E on them sends `request_hold_e` every `stroke_s` (0.5 s; the player paces it, `Player._step_e_pump`, the authority by `_rate_ok`, which also counts it as work).
