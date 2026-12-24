@@ -23,6 +23,7 @@ extends Node3D
 const RANGE_M := 40.0
 const NEST_STAGES := 5   # how far the nest's front skin is broken open
 const SCAN_EVERY_S := 0.5
+const WARM_BUDGET_US := 1500   # BeeForecast.warm_some's most a frame
 const CELL := 0.02
 const DARK := Color(0.06, 0.045, 0.035)
 const PROPOLIS := [Color8(70, 44, 24), Color8(88, 56, 30), Color8(60, 38, 20)]
@@ -50,6 +51,11 @@ func setup(a: GameAuthority, focus: Node3D) -> void:
 
 func _process(delta: float) -> void:
 	_fly_bees()
+	if authority != null and focus_node != null:
+		# The winters the nests foretell, worked out ahead a little each frame (BeeForecast).
+		var t0 := Time.get_ticks_usec()
+		BeeForecast.warm_some(authority.clock.hours, Climate.latitude_at(authority.world, focus_node.global_position), FrameBudget.take(WARM_BUDGET_US))
+		FrameBudget.spend(t0)
 	_timer -= delta
 	if _timer > 0.0 or entities == null or focus_node == null:
 		return
@@ -92,7 +98,13 @@ static func _bee_at(i: int, spread: float, t: float) -> Vector3:
 ## Rebuild the nests around p (also used by the smoke test).
 func scan(p: Vector3) -> void:
 	var seen := {}
+	var warm := BeeForecast.warm(authority.clock.hours, Climate.latitude_at(authority.world, p))
 	for e in entities.within_xz(p, RANGE_M, ["tree", "beehive", "log"]):
+		if not warm and e.get("type", "") != "log" and _nodes.has(int(e["id"])):
+			seen[int(e["id"])] = true   # keep what is drawn until this year's winter is worked out
+			continue
+		if not warm and e.get("type", "") != "log":
+			continue
 		var sig := _sig(authority, e)
 		if sig == "":
 			continue
@@ -143,9 +155,10 @@ static func _sig(a: GameAuthority, e: Dictionary) -> String:
 				return ""
 			return "t%d:%d:%d" % [int(BeeNests.is_open(e)), Bees.combs(a, e), int(Bees.bees_in(a, e))]
 		"beehive":
+			var sealed := seal_stage(a, e)
 			if not BeeNests.cap_open(a, e):
-				return ""
-			return "h%d" % Bees.combs(a, e)
+				return "" if sealed == 0 else "s%d" % sealed
+			return "h%d:%d" % [Bees.combs(a, e), sealed]
 		"log":
 			var n := BeeNests.log_nest(e)
 			if n.is_empty():
@@ -176,6 +189,11 @@ static func build(a: GameAuthority, e: Dictionary) -> Node3D:
 			if Bees.bees_in(a, e):
 				_add_bees(root, 28 if not BeeNests.is_open(e) else 12, 0.5 if not BeeNests.is_open(e) else 0.3)
 		"beehive":
+			var sealed := seal_stage(a, e)
+			if sealed > 0:
+				top.add_child(_seal_node(str(e["stack"]["item"]), e["pos"], sealed))
+			if not BeeNests.cap_open(a, e):
+				return top
 			var h := VoxelItems.box_bounds(str(e["stack"]["item"]))
 			var hgt := 0.45 if h.size == Vector3.ZERO else h.end.y
 			var root := Node3D.new()
@@ -204,6 +222,68 @@ static func build(a: GameAuthority, e: Dictionary) -> Node3D:
 			if BeeNests.angry(a, e):
 				_add_bees(root, 14, 0.45)
 	return top
+
+
+## How far a kept colony has walled its entrance down with propolis before
+## the winter (BeeForecast.seal, Kyle's question 3013): 0 none, 1 a little,
+## 2 partly, 3 to a narrow slit.
+static func seal_stage(a: GameAuthority, e: Dictionary) -> int:
+	if not Bees.bees_in(a, e):
+		return 0
+	var s := BeeForecast.seal(a.clock.hours, e, Bees.latitude(a, e))
+	if s <= 0.0:
+		return 0
+	return clampi(1 + int(s * 3.0), 1, 3)
+
+
+## Where a kept hive's entrance is: the dark cells of its voxel model, or
+## (the clay tube, open at its front end) low in the middle of that end.
+## {pos, yaw (the way the entrance faces), w, h}.
+static func entrance(item: String) -> Dictionary:
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	for b in VoxelItems.boxes(item):
+		var bx: Array = b
+		if bx.size() < 9 or float(bx[6]) + float(bx[7]) + float(bx[8]) >= 130.0:
+			continue
+		lo = lo.min(Vector3(float(bx[0]), float(bx[1]), float(bx[2])))
+		hi = hi.max(Vector3(float(bx[3]), float(bx[4]), float(bx[5])))
+	var bb := VoxelItems.box_bounds(item)
+	if lo.x == INF or bb.size == Vector3.ZERO:
+		var front := 0.25 if bb.size == Vector3.ZERO else bb.end.z
+		var y0 := 0.0 if bb.size == Vector3.ZERO else bb.position.y
+		return {"pos": Vector3(0.0, y0 + 0.05, front), "yaw": 0.0, "w": 0.06, "h": 0.05}
+	var back := absf(lo.z - bb.position.z) < absf(hi.z - bb.end.z)
+	var c := (lo + hi) * 0.5
+	return {"pos": Vector3(c.x, c.y, lo.z if back else hi.z), "yaw": PI if back else 0.0,
+		"w": hi.x - lo.x, "h": hi.y - lo.y}
+
+
+static func _seal_node(item: String, at: Vector3, stage: int) -> Node3D:
+	var en := entrance(item)
+	var w := snappedf(float(en["w"]), 0.01)
+	var h := snappedf(float(en["h"]), 0.01)
+	var n := VoxelShapes.cached_node("bees.seal%d_%d_%d" % [stage, roundi(w * 100.0), roundi(h * 100.0)], _seal_mesh.bind(stage, w, h))
+	n.position = at + (en["pos"] as Vector3)
+	n.rotation.y = float(en["yaw"])
+	return n
+
+
+## Propolis walled across a kept hive's entrance, w by h, facing +z: lumps
+## from either side and a lip round it, leaving a gap that narrows with
+## `stage` to a slit.
+static func _seal_mesh(stage: int, w: float, h: float) -> Mesh:
+	var g := VoxelShapes.new(CELL * 0.5)
+	var hw := w * 0.5 + 0.012
+	var hh := h * 0.5 + 0.01
+	var gap := w * 0.5 * (1.0 - 0.3 * float(stage))
+	g.box(Vector3(-hw, -hh, -0.004), Vector3(-gap, hh, 0.012), PROPOLIS)
+	g.box(Vector3(gap, -hh, -0.004), Vector3(hw, hh, 0.012), PROPOLIS)
+	g.box(Vector3(-hw, hh - 0.012, -0.004), Vector3(hw, hh, 0.014), PROPOLIS)
+	if stage >= 2:
+		g.ball(Vector3(-gap - 0.006, 0.0, 0.012), 0.014, PROPOLIS, Vector3(0.8, 1.6, 0.6))
+		g.ball(Vector3(gap + 0.006, 0.0, 0.012), 0.014, PROPOLIS, Vector3(0.8, 1.6, 0.6))
+	return g.mesh()
 
 
 ## Comb slabs side by side, ~3.5 cm apart centre to centre (wild combs).
