@@ -287,6 +287,7 @@ func _steps() -> Array:
 		["smoke_stone_age_fixes", func() -> void: load("res://tests/smoke_stone_age_fixes.gd").run(self)],
 		["smoke_playtest_2_fixes", func() -> void: load("res://tests/smoke_playtest_2_fixes.gd").run(self)],
 		["smoke_playtest_bug_fixes", func() -> void: load("res://tests/smoke_playtest_bug_fixes.gd").run(self)],
+		["smoke_fire_clear", func() -> void: load("res://tests/smoke_fire_clear.gd").run(self)],
 		["smoke_camp_respawn", func() -> void: load("res://tests/smoke_camp_respawn.gd").run(self, _find_flat_site(330, 150))],
 		["smoke_discovery", func() -> void: load("res://tests/smoke_discovery.gd").run(self)],
 		["smoke_camps", func() -> void: load("res://tests/smoke_camps.gd").run(self)],
