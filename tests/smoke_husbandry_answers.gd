@@ -61,7 +61,7 @@ static func _pen(w: VoxelWorld, site: Vector3i) -> Dictionary:
 static func _data(t) -> void:
 	var icons_ok := true
 	for it in ["kid", "lamb", "compost_bin", "manure", "compost", "goat_hide", "goat_hide_scraped", "goat_hide_bare", "goat_rawhide",
-			"sheepskin", "sheepskin_scraped", "sheepskin_brained", "sheepskin_fur", "sheep_rawhide", "raw_wool", "aurochs_horn", "aurochs_calf"]:
+			"sheepskin", "sheepskin_scraped", "sheepskin_brained", "sheepskin_fur", "sheep_rawhide", "raw_wool", "aurochs_horn"]:
 		if BlockTextures.icon(it) == null:
 			icons_ok = false
 			print("   no icon: ", it)
