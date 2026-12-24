@@ -61,7 +61,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
   Next step: a look at the coast in the game on Kyle's PC, then Block's review.
 - Rivers into the sea come down to its level before the shore, and the tide runs up that last reach, so river and sea meet level at any tide (asked for by Kyle, 2026-12-23, who found rivers standing two and three blocks above the sea behind walls, and a wall at the shore line at low tide): first draft on main (pull request 626), save version 76; Kyle saw it on his graphics card ("they looked better").
 - Where a mountain range meets the sea it comes down to the shore as sea cliffs, as merged (decided by Block, question 2458, 2026-12-23).
-- Rock shelves with tide pools (asked for by Kyle, 2026-12-24, question 4957): about 30% of the low coast is bare rock with pools of sea water that keep their water at low tide, holding weed and shore crabs; first draft on branch `claude/tide-pools-1798114536` (`TidePools`, `docs/design/sea.md`).
+- Rock shelves with tide pools (asked for by Kyle, 2026-12-24, question 4957): about 30% of the low coast is bare rock with pools of sea water that keep their water at low tide, holding weed and shore crabs; first draft on branch `claude/tide-pools-1798114536` (pull request 810) (`TidePools`, `docs/design/sea.md`).
   Sea caves in the sea cliffs and nest ledges for bird cliffs (question 4956) come in their own pull requests.
 - Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
 - Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.
