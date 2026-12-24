@@ -24,3 +24,11 @@ See "Open questions" in `ROADMAP.md` for the rules.
 4624. **Do pond fish need feeding?**
       Built: no: a fish in a closed pond finds its own food, and a crowded pond (fewer than 6 blocks of water a fish) spawns no more.
       Options: (a) **as built** (recommended); (b) feeding (grubs, grain, manure in the water) makes them spawn more often; (c) an over-crowded pond loses fish.
+
+4625. **How does a stone tidal weir catch fish?**
+      Built: dry stone fitted on the sea flats (water at most 1.5 m deep at high tide) in arms leading to a basket trap or net; on the falling tide the trap catches 2 times as often with one arm, 4 times with a V, and flounder, herring and young cod come in.
+      Options: (a) **as built** (recommended); (b) fish are left lying in the pool behind the wall at each low tide, to be picked up by hand with no trap; (c) both.
+
+4626. **Can dry stone be fitted under water at all?**
+      Built: only on sea flats the tide has left (it is built at low water); anywhere else under water is refused as before.
+      Options: (a) **as built** (recommended); (b) also in shallow fresh water, for stone fish weirs in rivers.

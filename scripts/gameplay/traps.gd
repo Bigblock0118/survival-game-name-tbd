@@ -210,13 +210,16 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		catch = driven_catch(catch, drive_arms(a, e["pos"]))
 	elif a.clock.hours - float(e["rolled_h"]) >= 1.0:
 		catch = weir_catch(e["kind"], catch, weir_arms(a, e["pos"]))
+	var tidal := 0
+	if in_water(e["kind"]) and a.clock.hours - float(e["rolled_h"]) >= 1.0:
+		tidal = TidalWeirs.arms(a, str(e["kind"]), e["pos"])   # a stone tidal weir on the sea flats
 	while a.clock.hours - float(e["rolled_h"]) >= 1.0:
 		e["rolled_h"] = float(e["rolled_h"]) + 1.0
 		var hour := int(floor(float(e["rolled_h"])))
 		if in_water(e["kind"]) and Ice.trap_frozen(a, e, float(e["rolled_h"])):
 			continue   # frozen in: no catch this hour (question 126)
 		var k := 0
-		var odds := WildStocks.scaled_odds(a, odds_now(e, catch), e["pos"])   # fished or trapped out (question 2210)
+		var odds := WildStocks.scaled_odds(a, odds_now(e, TidalWeirs.catch_at(catch, tidal, float(e["rolled_h"]))), e["pos"])   # fished or trapped out (question 2210)
 		for sp in odds:
 			k += 1
 			if not Animals.active(sp, fmod(float(hour), 24.0)) or not lives_here(a, sp, e["pos"]):
@@ -270,6 +273,13 @@ static func arms_of(a: GameAuthority, pos: Vector3, type_name: String, dc: Dicti
 				if VoxelDefs.is_shape(s) and BlockRegistry.type_name(s) == type_name:
 					angs.append(rad_to_deg(atan2(off.y, off.x)))
 					break
+	return arms_from(angs, dc)
+
+
+## Arms from the directions (degrees) of the pieces round a trap: groups of
+## at least per_arm within arm_spread_deg of each other; 2 when two arms
+## meet in a V (30 to 150 degrees apart). Shared with TidalWeirs.
+static func arms_from(angs: Array[float], dc: Dictionary) -> int:
 	if angs.is_empty():
 		return 0
 	angs.sort()
