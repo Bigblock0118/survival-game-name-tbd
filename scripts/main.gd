@@ -158,6 +158,8 @@ func _start_world() -> void:
 			_start_tips()
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
+	for e in Mods.problems():   # mods left out, with why (Block, 2026-12-24)
+		hud.message(e, 30.0)
 	Input.set_mouse_mode(mouse_for_play())
 
 
@@ -1050,6 +1052,8 @@ func _load_save(path: String) -> String:
 	hud.message("Loaded %s (%.0f ms)." % ["the autosave" if path.get_file() == SaveSlots.AUTO_FILE or path == SaveSystem.AUTOSAVE else "the save", r["ms"]])
 	if not (r["unknown_blocks"] as PackedStringArray).is_empty():
 		hud.message("Unknown blocks in the save became placeholders: %s" % ", ".join(r["unknown_blocks"]))
+	if str(r.get("mods_note", "")) != "":
+		hud.message(str(r["mods_note"]), 20.0)
 	return ""
 
 
@@ -1186,7 +1190,8 @@ func _update_hud(slow := true) -> void:
 		_losing_heat = felt < Survival.comfort_c(v, worn) - 0.05
 		hud.set_vitals(v, authority.air_c(local_pid), felt, warmth, worn)
 		one_life_hud.set_state(OneLife.is_on(authority), OneLife.is_over(authority), spectator.status_text())
-		hud.set_status(HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
+		hud.set_status(HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false)),
+			PlayerSurvival.cold_causes(authority, local_pid)))
 	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs %.0f times as fast.  %.0f h of exhaustion left.  Z to get up." % [
 		clock.label(), clock.time_scale, float(v["awake"])])
 	hud.set_inventory(inv)
@@ -1196,6 +1201,8 @@ func _update_hud(slow := true) -> void:
 	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) in ["pattern", "weave", "coil"]
 	if craft_picker.visible:
 		info = ["", "", []]   # the pick list stands in for the crosshair box
+	elif bool(v.get("asleep", false)):
+		info = ["", "", []]   # asleep: the box would cover the sleeping text (Stone Age playtest, 2026-12-24)
 	hud.set_target(info[0], info[1], info[2])
 	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
 	hf["cold"] = _losing_heat
@@ -1233,7 +1240,7 @@ func _perf_text() -> String:
 	if not r.mesh_ms_samples.is_empty():
 		avg /= r.mesh_ms_samples.size()
 	var p := player.position
-	return "\n".join([
+	var lines := PackedStringArray([
 		"FPS %d   frame %.1f ms" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0],
 		"Draw calls %d   primitives %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)],
@@ -1245,5 +1252,8 @@ func _perf_text() -> String:
 		"Quality %s   view %s" % [quality_name(), Units.length(r.view_distance, 0)],
 		"Pos %.1f %.1f %.1f   %s" % [p.x, p.y, p.z, "flying" if player.flying else ("ground" if player.on_floor else "air")],
 		"GPU %s" % RenderingServer.get_video_adapter_name(),
-		Sea.debug_line(world, clock.hours),
 	])
+	var tide := Sea.debug_line(world, clock.hours, Vector2(p.x, p.z))   # "" away from the sea
+	if tide != "":
+		lines.append(tide)
+	return "\n".join(lines)

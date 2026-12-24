@@ -26,9 +26,10 @@ const PART_DIRS: Array[String] = ["items", "guide", "textures"]
 const META := "coop_build_data_print"
 
 
-## This copy's build: {"commit": "abc1234" or "", "data": 8 hex characters}.
+## This copy's build: {"commit": "abc1234" or "", "data": 8 hex characters,
+## "mods": [mod folder names loaded]}.
 static func info() -> Dictionary:
-	return {"commit": GameUpdate.local_commit().left(7), "data": data_print()}
+	return {"commit": GameUpdate.local_commit().left(7), "data": data_print(), "mods": Mods.loaded()}
 
 
 ## The build as shown to players: "abc1234, game data 1a2b3c4d", or
@@ -42,11 +43,16 @@ static func label(b: Dictionary = {}) -> String:
 
 ## The fingerprint of this copy's game data, worked out once a run (about
 ## 1.5 MB of text, a few milliseconds). Line ends are dropped before hashing,
-## so a Windows checkout made with CRLF gives the same answer.
+## so a Windows checkout made with CRLF gives the same answer. With mods
+## loaded (`Mods.fingerprint`; Block, 2026-12-24), theirs is joined in, so
+## both players need the same mods; with none it is the game's alone.
 static func data_print() -> String:
 	if Engine.has_meta(META):
 		return str(Engine.get_meta(META))
 	var p := data_print_of(DATA_DIR)
+	var mp := Mods.fingerprint()
+	if mp != "":
+		p = (p + ":" + mp).md5_text().left(8)
 	Engine.set_meta(META, p)
 	return p
 
@@ -93,6 +99,31 @@ static func refusal(protocol: int, save_version: int, build: Dictionary, host: D
 		return "The host runs a different version of the game (save version %d, yours %d; host build %s): both need the same build to play together." % [
 			SaveSystem.VERSION, save_version, label(host)]
 	if str(build.get("data", "")) != str(host.get("data", "")):
-		return "The host's game data is different from yours (host build %s, yours %s): both need the same build to play together." % [
+		var why := "The host's game data is different from yours (host build %s, yours %s): both need the same build to play together." % [
 			label(host), label(build)]
+		var theirs := _mods_of(build)
+		var ours := _mods_of(host)
+		if theirs != ours:
+			why += " Mods: the host has %s, you have %s; both need the same mods." % [_mods_text(ours), _mods_text(theirs)]
+		return why
 	return ""
+
+
+## A build's mod names (a copy from before mods sends none).
+static func _mods_of(b: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var l = b.get("mods", [])
+	if typeof(l) == TYPE_ARRAY:
+		for m in (l as Array):
+			out.append(str(m))
+	return out
+
+
+static func _mods_text(mods: PackedStringArray) -> String:
+	return "none" if mods.is_empty() else ", ".join(mods)
+
+
+## Work the fingerprint out again next time (after the mods change).
+static func forget() -> void:
+	if Engine.has_meta(META):
+		Engine.remove_meta(META)

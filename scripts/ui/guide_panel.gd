@@ -109,6 +109,10 @@ func setup() -> void:
 	_found.visible = false
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 14)
+	# The list and the page take the guide's whole height below the top row:
+	# without this the row kept its minimum height, a strip at the top of a
+	# big window that cut pictures off (Block's playtest, ultrawide, 2026-12-24).
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(cols)
 	_tree = Tree.new()
 	_tree.hide_root = true
