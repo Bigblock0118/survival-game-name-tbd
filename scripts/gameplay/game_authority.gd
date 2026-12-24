@@ -654,6 +654,7 @@ func tick(delta: float) -> void:
 		Animals.spawn_queued(self)   # one species for one player a frame
 		FrameTimes.add(Animals.FT_SPAWN, ta)   # the F10 animals line in parts (Block, question 1920)
 		Animals.step_all(self, delta)
+		Strandings.step(self)   # now and then a dead whale on a beach (sea animals)
 	t = FrameTimes.lap("tick: animals", t)
 	if people:
 		Settlements.step(self, delta)   # the bands' people near players (settlements, first test version)

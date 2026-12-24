@@ -94,6 +94,8 @@ static func night_on_day(_a: GameAuthority, species: String, h: float) -> bool:
 	var s := spec(species)
 	if s.has("sleeps_in") and Calendar.season(h) in (s["sleeps_in"] as Array):
 		return false
+	if s.has("months") and not SeaSurfacing.in_months(s["months"], Calendar.month(h)):
+		return false   # only some months of the year (the basking shark in summer)
 	if not s.has("day_chance"):
 		return true
 	var day := int(floor(h / 24.0))
@@ -323,6 +325,8 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 	var far := float(sc["despawn_m"])
 	var hour := a.clock.hour_of_day()
 	var pp: Vector3 = a.players[pid]["pos"]
+	if not bool(spec(sp).get("spawns", true)):
+		return   # never spawned as an animal (the minke whale: Strandings, WhaleSightings)
 	if not night_on(a, sp):
 		return
 	var n := 0
@@ -521,6 +525,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		return   # falling off an edge, or swimming out after (question 3293)
 	if TideStrand.step(a, e, dt):
 		return   # left by the tide: back to the water (TideStrand)
+	SeaSurfacing.step(a, e)   # porpoises and dolphins rise to breathe (sea animals)
 	var lay_s := spec(e["species"])
 	if lay_s.has("lays") and Husbandry.can_lay(e):
 		lay(a, e, lay_s["lays"])

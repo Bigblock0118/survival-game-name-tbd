@@ -26,12 +26,15 @@ const PIX_MEAN := 0.87
 const SEEN := 0.66
 const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "duck", "goose", "beaver",
 	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep", "badger", "bear", "aurochs",
-	"cod", "herring", "flounder", "edible_crab", "lobster"]
+	"cod", "herring", "flounder", "edible_crab", "lobster",
+	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale"]
 ## Drawn centred on y 0 at their swimming depth (or a hand over the sea bed:
 ## bottom species), like the fish; the crabs, lobster and flounder lie flat
 ## as carcasses instead of on their side.
-const SWIMMERS := ["trout", "pike", "perch", "eel", "cod", "herring", "flounder", "edible_crab", "lobster"]
-const LIE_FLAT := ["flounder", "edible_crab", "lobster"]
+const SWIMMERS := ["trout", "pike", "perch", "eel", "cod", "herring", "flounder", "edible_crab", "lobster",
+	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale"]
+## The stranded whale lies belly down on the beach, as they wash up.
+const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale"]
 
 ## Per species: the size of one coat pixel in metres (bigger animals have
 ## bigger pixels, like the reference models), the flat colour shown when the
@@ -99,6 +102,20 @@ const LOOK := {
 		"pale": Color(0.9, 0.78, 0.58), "dark": Color(0.08, 0.07, 0.06)},
 	"lobster": {"px": 0.008, "flat": Color(0.14, 0.18, 0.32),
 		"pale": Color(0.78, 0.7, 0.5), "dark": Color(0.06, 0.08, 0.14), "red": Color(0.62, 0.26, 0.12)},
+	# Sea animals (asked for by Kyle, 2026-12-24): the harbour porpoise (dark
+	# grey back, paler flanks, white belly, a small blunt head), the
+	# white-beaked dolphin (near-black with a pale grey saddle and flank
+	# patch, a short white beak), the basking shark (grey-brown, mottled, a
+	# huge pale-rimmed mouth) and the minke whale (dark grey with a white
+	# band on each flipper and a pale belly).
+	"harbour_porpoise": {"px": 0.03, "flat": Color(0.28, 0.29, 0.31),
+		"pale": Color(0.84, 0.84, 0.82), "dark": Color(0.14, 0.15, 0.17)},
+	"white_beaked_dolphin": {"px": 0.04, "flat": Color(0.16, 0.17, 0.19),
+		"pale": Color(0.86, 0.87, 0.86), "dark": Color(0.08, 0.08, 0.09), "saddle": Color(0.56, 0.58, 0.6)},
+	"basking_shark": {"px": 0.08, "flat": Color(0.36, 0.35, 0.32),
+		"pale": Color(0.7, 0.68, 0.62), "dark": Color(0.2, 0.2, 0.19), "mouth": Color(0.5, 0.36, 0.34)},
+	"minke_whale": {"px": 0.1, "flat": Color(0.22, 0.23, 0.25),
+		"pale": Color(0.84, 0.83, 0.8), "dark": Color(0.12, 0.12, 0.14)},
 }
 const EYE := Color(0.05, 0.04, 0.03)
 const NOSE := Color(0.1, 0.09, 0.08)
@@ -198,6 +215,14 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_crab(body, ctx, rig)
 		"lobster":
 			_lobster(body, ctx, rig)
+		"harbour_porpoise":
+			_cetacean(body, ctx, rig, 1.5, 0.0, 0.14)
+		"white_beaked_dolphin":
+			_cetacean(body, ctx, rig, 2.6, 0.1, 0.36)
+		"minke_whale":
+			_cetacean(body, ctx, rig, 7.5, 0.0, 0.32)
+		"basking_shark":
+			_basking_shark(body, ctx, rig)
 	if dead:
 		_lay_down(body, sp, ctx)
 		root.scale = Vector3.ONE * Husbandry.scale_of(e)   # as the live one was drawn
@@ -215,7 +240,9 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"badger": Vector3(0.3, 0.32, 0.75), "bear": Vector3(0.8, 1.1, 1.8),
 		"aurochs": Vector3(0.8, 1.75, 2.9),
 		"cod": Vector3(0.12, 0.16, 0.7), "herring": Vector3(0.035, 0.06, 0.28), "flounder": Vector3(0.22, 0.03, 0.34),
-		"edible_crab": Vector3(0.24, 0.08, 0.18), "lobster": Vector3(0.12, 0.08, 0.42)}[sp]
+		"edible_crab": Vector3(0.24, 0.08, 0.18), "lobster": Vector3(0.12, 0.08, 0.42),
+		"harbour_porpoise": Vector3(0.4, 0.36, 1.5), "white_beaked_dolphin": Vector3(0.6, 0.55, 2.6),
+		"basking_shark": Vector3(1.2, 1.3, 7.0), "minke_whale": Vector3(1.8, 1.6, 7.5)}[sp]
 	if bool(ctx["young"]) and sp in ["duck", "goose"]:
 		var k := 1.4 if sp == "goose" else 1.0   # the duckling or gosling (_chick)
 		size = Vector3(0.16, 0.3, 0.2) * k
@@ -722,6 +749,104 @@ static func _cod(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 	if rig != null:
 		rig.gait = "fish"
 		rig.tail = tail
+
+
+## Porpoise, dolphin and whale (sea animals, Kyle, 2026-12-24): one body
+## plan at length `l` metres, head toward +z. A smooth spindle of boxes,
+## dark above and pale below, flippers, a dorsal fin `fin_h` metres tall
+## (the porpoise's small triangle, the dolphin's tall hooked one, the
+## minke's small fin far back), and horizontal flukes on the tail stock that
+## beat up and down (the rig's "fluke" gait). `beak` is the dolphin's short
+## beak, as a share of the length. The minke's flippers carry its white band.
+static func _cetacean(b: Node3D, ctx: Dictionary, rig: AnimalRig, l: float, beak: float, fin_h: float) -> void:
+	var sp: String = ctx["sp"]
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var w := l * (0.24 if sp == "minke_whale" else 0.25)
+	var h := l * (0.21 if sp == "minke_whale" else 0.24)
+	# The body: thickest a little ahead of the middle, tapering both ways.
+	var segs := [[0.3, 0.86, 0.82], [0.12, 1.0, 1.0], [-0.06, 0.96, 0.95], [-0.22, 0.74, 0.76]]
+	for sg in segs:
+		# The dark upper two thirds over the pale belly, side by side, so
+		# the belly shows from the side.
+		var z := float(sg[0]) * l
+		var sh := h * float(sg[2])
+		box(b, Vector3(0, sh * 0.15, z), Vector3(w * float(sg[1]), sh * 0.7, l * 0.19), fur)
+		box(b, Vector3(0, -sh * 0.35, z), Vector3(w * float(sg[1]) * 0.94, sh * 0.3, l * 0.19), pale)
+	if sp == "white_beaked_dolphin":
+		for sd: float in [-1.0, 1.0]:
+			box(b, Vector3(w * 0.5 * sd, h * 0.02, -0.08 * l), Vector3(0.01, h * 0.34, l * 0.26), _m(ctx, "saddle"))
+	# The head: rounded for the porpoise, a tapering rostrum for the whale.
+	var head_l := l * (0.2 if sp == "minke_whale" else 0.13)
+	box(b, Vector3(0, -h * 0.04, l * 0.395 + head_l * 0.5 - l * 0.065), Vector3(w * 0.7, h * 0.7, head_l), fur)
+	box(b, Vector3(0, -h * 0.28, l * 0.395 + head_l * 0.5 - l * 0.065), Vector3(w * 0.66, h * 0.2, head_l * 0.98), pale)
+	var nose_z := l * 0.33 + head_l
+	if beak > 0.0:
+		box(b, Vector3(0, -h * 0.18, nose_z + beak * l * 0.5), Vector3(w * 0.28, h * 0.2, beak * l), pale)
+	_box_eyes(b, w * 0.34, -h * 0.08, nose_z - head_l * 0.55, maxf(0.02, l * 0.012))
+	# Flippers, swept back.
+	for sd: float in [-1.0, 1.0]:
+		var fl := box(b, Vector3(w * 0.62 * sd, -h * 0.3, l * 0.2), Vector3(w * 0.55, h * 0.05, l * 0.09), dark, Vector3(0, 0.5 * sd, -0.35 * sd))
+		if sp == "minke_whale":
+			box(fl, Vector3(0, h * 0.03, 0), Vector3(w * 0.3, h * 0.03, l * 0.092), pale)
+	# The dorsal fin: further back on the whale.
+	var fz := -0.12 * l if sp == "minke_whale" else -0.02 * l
+	var fb := l * 0.1
+	box(b, Vector3(0, h * 0.5 + fin_h * 0.3, fz), Vector3(w * 0.08, fin_h * 0.6, fb), fur, Vector3(0.25, 0, 0))
+	box(b, Vector3(0, h * 0.5 + fin_h * 0.75, fz - fb * 0.25), Vector3(w * 0.06, fin_h * 0.4, fb * 0.5), fur, Vector3(0.45, 0, 0))
+	# The tail stock and its flukes.
+	var tail := _pivot(b, Vector3(0, 0, -0.31 * l), "Tail")
+	box(tail, Vector3(0, 0.0, -0.06 * l), Vector3(w * 0.42, h * 0.46, 0.13 * l), fur)
+	box(tail, Vector3(0, 0.0, -0.15 * l), Vector3(w * 0.22, h * 0.3, 0.08 * l), fur)
+	box(tail, Vector3(0, 0.0, -0.2 * l), Vector3(w * 0.5, h * 0.05, 0.05 * l), dark)
+	for sd: float in [-1.0, 1.0]:
+		box(tail, Vector3(w * 0.45 * sd, 0.0, -0.215 * l), Vector3(w * 0.6, h * 0.05, 0.055 * l), dark, Vector3(0, -0.35 * sd, 0))
+	if rig != null:
+		rig.gait = "fluke"
+		rig.tail = tail
+		rig.stride_m = l
+
+
+## The basking shark (sea animals, Kyle, 2026-12-24): 7 m, grey-brown and
+## mottled, a pointed snout over a huge pale gaping mouth, long gill slits,
+## a tall triangular dorsal fin and the top lobe of its tail out of the
+## water as it cruises at the surface, a tall crescent tail.
+static func _basking_shark(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var l := 7.0
+	var w := 1.1
+	var h := 1.15
+	for sg in [[0.26, 0.92, 0.9], [0.08, 1.0, 1.0], [-0.1, 0.86, 0.86], [-0.26, 0.6, 0.62]]:
+		var z := float(sg[0]) * l
+		var sh := h * float(sg[2])
+		box(b, Vector3(0, sh * 0.11, z), Vector3(w * float(sg[1]), sh * 0.78, l * 0.19), fur)
+		box(b, Vector3(0, -sh * 0.39, z), Vector3(w * float(sg[1]) * 0.94, sh * 0.22, l * 0.19), pale)
+	# The head: a conical snout, the mouth wide open below it, gill slits.
+	box(b, Vector3(0, 0.12, 0.42 * l), Vector3(w * 0.78, h * 0.62, 0.1 * l), fur)
+	box(b, Vector3(0, 0.22, 0.49 * l), Vector3(w * 0.44, h * 0.32, 0.06 * l), fur)
+	box(b, Vector3(0, -0.26, 0.44 * l), Vector3(w * 0.84, h * 0.4, 0.1 * l), _m(ctx, "mouth"))
+	box(b, Vector3(0, -0.26, 0.445 * l), Vector3(w * 0.88, h * 0.06, 0.104 * l), pale)
+	_box_eyes(b, w * 0.36, 0.22, 0.45 * l, 0.06)
+	for i in 5:
+		for sd: float in [-1.0, 1.0]:
+			box(b, Vector3(w * 0.465 * sd, -0.02, (0.33 - i * 0.035) * l), Vector3(0.02, h * 0.86, 0.03), dark)
+	# Fins: the tall first dorsal, pectorals, a small second dorsal.
+	box(b, Vector3(0, h * 0.5 + 0.35, 0.02 * l), Vector3(0.1, 0.7, 0.9), fur, Vector3(0.3, 0, 0))
+	box(b, Vector3(0, h * 0.5 + 0.8, -0.05 * l), Vector3(0.08, 0.4, 0.4), fur, Vector3(0.5, 0, 0))
+	for sd: float in [-1.0, 1.0]:
+		box(b, Vector3(w * 0.75 * sd, -h * 0.38, 0.18 * l), Vector3(0.9, 0.06, 0.6), dark, Vector3(0, 0.4 * sd, -0.3 * sd))
+	box(b, Vector3(0, h * 0.3, -0.3 * l), Vector3(0.06, 0.24, 0.3), fur)
+	var tail := _pivot(b, Vector3(0, 0, -0.34 * l), "Tail")
+	box(tail, Vector3(0, 0.0, -0.06 * l), Vector3(w * 0.3, h * 0.32, 0.12 * l), fur)
+	box(tail, Vector3(0, 0.55, -0.15 * l), Vector3(0.08, 1.2, 0.35), fur, Vector3(0.6, 0, 0))
+	box(tail, Vector3(0, -0.4, -0.14 * l), Vector3(0.08, 0.8, 0.3), fur, Vector3(-0.6, 0, 0))
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+		rig.stride_m = l
 
 
 ## Herring: small and slim, a blue-green back over silver sides, one dorsal
