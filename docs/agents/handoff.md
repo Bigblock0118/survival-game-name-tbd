@@ -50,6 +50,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 ## Codex to Claude
 
 - 2026-12-23 · review the approved 19-texture terrain art refresh, especially variant blending and the grass-to-dirt side face in the live game · branch `codex/terrain-texture-refresh` · Owner: Kyle · open
+- 2026-12-23 · review the approved legacy item voxel ground models and icons before merge; check appearance and performance in Godot · branch `codex/legacy-item-voxel-art` · Owner: Kyle · open
 
 ## Done
 
