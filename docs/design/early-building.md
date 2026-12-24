@@ -41,6 +41,7 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
   A rubble item with a `dry_stone` key (granite, limestone, sandstone, shale, basalt, obsidian) fits as that rock's dry stone cell (`dry_stone_<rock>`): it drops to solid ground below like a tipped cell but doesn't slump, and stacks into walls.
 - Fitting takes `FIT_S` (0.6 s) a cell.
   Dry stone is collected like loose material (hold E, or a spade) and gives the rubble back.
+  It isn't fitted under water, except on sea flats the tide has left, where it builds a stone tidal weir (`docs/design/tidal-weirs.md`).
 - Packed dry stone (Block, 2026-12-21, questions 1145 and 1403; "chinked" was dropped as a name at Block's request, he chose "packed"): 1 sphagnum moss right-clicked onto a dry stone cell presses it into the joints and makes `moss_packed_dry_stone_<rock>`, 1 daub makes `clay_packed_dry_stone_<rock>` (insulation 0.65, obsidian 0.6, against 0.4 and 0.35 for plain dry stone), two blocks with their own textures (`dry_stone_moss_<rock>`, `dry_stone_clay_<rock>`; `dry_stone_packed_tex.py` in the art generator folder).
   It is an entry with `cell: true` in the item's `finish` list, so `WallFinishes` works on the aimed 0.5 m cell instead of the whole piece; packed cells are collected like dry stone and give the rubble back, the moss or daub is lost.
   Raw clay isn't packing: daub (clay worked with chopped grass) is, as for a log wall.

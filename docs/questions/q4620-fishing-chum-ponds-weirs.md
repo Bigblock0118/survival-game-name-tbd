@@ -12,3 +12,11 @@ See "Open questions" in `ROADMAP.md` for the rules.
 4621. **Should chum also bait hook lines, or draw pike and other hunters from further off?**
       Built: only basket traps and nets take chum; lines still take raw fish, meat or fat.
       Options: (a) **as built** (recommended: a hook needs a bait that stays on it); (b) chum thrown in by a line raises its catch too.
+
+4625. **How does a stone tidal weir catch fish?**
+      Built: dry stone fitted on the sea flats (water at most 1.5 m deep at high tide) in arms leading to a basket trap or net; on the falling tide the trap catches 2 times as often with one arm, 4 times with a V, and flounder, herring and young cod come in.
+      Options: (a) **as built** (recommended); (b) fish are left lying in the pool behind the wall at each low tide, to be picked up by hand with no trap; (c) both.
+
+4626. **Can dry stone be fitted under water at all?**
+      Built: only on sea flats the tide has left (it is built at low water); anywhere else under water is refused as before.
+      Options: (a) **as built** (recommended); (b) also in shallow fresh water, for stone fish weirs in rivers.

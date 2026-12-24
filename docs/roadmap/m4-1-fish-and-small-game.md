@@ -208,7 +208,8 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
       First draft on main (pull request 688), seen on Kyle's PC (2026-12-24); see `docs/design/river-fish.md`; open questions 3990 to 3993 (`docs/questions/q3990-river-fish.md`).
     - **Chum, fish ponds and stone tidal weirs (asked for by Kyle, 2026-12-24: "maybe fish farms as well", "fish traps", "with chum bait"; built in three pull requests, one per system):**
       Chum: raw fish or fish skins pounded in the mortar bait a basket fish trap or net, drawing every fish it catches 2.5 times as often for a day; first draft on branch `claude/fish-chum-1798110000` (draft pull request 771).
-      A stocked fish pond (fish caught alive and let into a closed pond, breeding there) and a stone tidal weir on the shore (sea fish trapped behind it as the tide goes out) are planned next, each on its own branch.
+      A stocked fish pond (fish caught alive and let into a closed pond, breeding there) is on its own branch (draft pull request 774).
+      Stone tidal weirs: dry stone fitted on the bared sea flats at low water, in arms leading to a basket trap or net, multiply its catch on the falling tide (2 times for one arm, 4 for a V) and bring in flounder, herring and young cod; first draft on branch `claude/tidal-weir-1798130000` (built on pull request 771); see `docs/design/tidal-weirs.md`.
       Open questions 4620 to 4629 (`docs/questions/q4620-fishing-chum-ponds-weirs.md`).
     - **Shore (`habitat: shore`, dry land within 4 m of water):** mallard and greylag goose (pluck for 10 or 20 feathers, then meat, bone and fat) and the beaver (out from dusk to dawn; pelt, fat, meat).
       Down and castoreum are built (M4.1 leftovers); eggs from the live birds and beaver dams are not.
