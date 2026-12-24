@@ -8,4 +8,4 @@ Block answered question 3441 (b): crab apples and wild cherries dry on the rack,
   The one code change is the fermenting message, which now names what the juice became.
 - Art from `tools/items/fruit_uses_art.py` (icons and ground models), shown to Block as `previews/fruit/fruit_uses_v1.png` before it merges.
 - Tests: new step `smoke_fruit_uses`.
-- Open: questions 4060 to 4062 (numbers, honey and jam, the leftovers).
+- Open: questions 4100 to 4102 (numbers, honey and jam, the leftovers).

@@ -51,7 +51,7 @@ Threshing and crushing are their own branch and design file (`docs/design/poundi
   - Ground four to a mash in the mortar (`crab_apple_mash`, `cherry_mash`), strained or pressed like berry mash into `crab_apple_juice` (0.18 l a mash, leaving `apple_pomace`, a little food) or `cherry_juice` (0.12 l, leaving `cherry_pulp`, skins and stones: not food, paints dark red like berry pulp, dyes red).
   - The juices ferment by the same `Juicing.ferment` into `crab_apple_wine` (72 hours) and `cherry_wine` (48 hours), which sour into vinegar left open.
     The message on carried juice fermenting names what it became (`juicing` "fermented", a format), so it no longer says berry wine for every juice.
-  - Honey stirred into either juice does nothing yet, and there is no crab apple or cherry jam (question 4061).
+  - Honey stirred into either juice does nothing yet, and there is no crab apple or cherry jam (question 4101).
   - Icons and ground models from `tools/items/fruit_uses_art.py`; the press draws their mash and juice in its own colours (`PressVoxels`).
   - Tests: `tests/smoke_fruit_uses.gd` (step `smoke_fruit_uses`).
 - Straining through a cloth stains that cloth, and cloth can be dipped in juice to dye it (`Dyes`, `docs/design/dyes.md`).

@@ -29,7 +29,7 @@ Kyle saw the previews, played it in the test copy on his PC and had the leaf lit
   Their shares are question 3440.
 - **Fruit trees (asked for by Kyle, 2026-12-23):** crab apple (5 to 8 m, low and wide) and wild cherry (10 to 15 m, red bark with pale bands, red in autumn) where the wildwood thins out at its edge and round its glades.
   Crab apples lie under their tree in autumn and keep for weeks; wild cherries in early and mid summer and are gone in a day or two.
-  Both dry on the rack, stew in a pot (and go in one-pot stews), and grind into mash that strains or presses into juice fermenting into crab apple wine or cherry wine (decided by Block, question 3441 (b), 2026-12-24; partly built on branch `claude/project-thread-xf4fr7`, waiting on Block's look at the item art; `docs/design/juicing.md`, questions 4060 to 4062).
+  Both dry on the rack, stew in a pot (and go in one-pot stews), and grind into mash that strains or presses into juice fermenting into crab apple wine or cherry wine (decided by Block, question 3441 (b), 2026-12-24; partly built on branch `claude/project-thread-xf4fr7`, waiting on Block's look at the item art; `docs/design/juicing.md`, questions 4100 to 4102).
   The fallen fruit's pictures are the acorns' recoloured, a first draft.
 - **Aurochs (asked for by Kyle, 2026-12-23):** the wild ox, only in the wildwood (`biome` in `data/animals.json`), in herds of 2 to 4 by day; it turns on anyone who hurts it or comes close (question 3442).
   Its carcass gives three times a red deer's meat and an aurochs hide with its own scraped, dehaired and rawhide forms; hunting thins its own stock (`wild_cattle`).
