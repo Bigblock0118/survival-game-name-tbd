@@ -204,6 +204,8 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     - **Fish:** pike and perch spawn only in wide water (`wide_water`: the ponds and the river, not the narrow streams); trout anywhere; eels anywhere, out at night.
       The fish trap now also catches perch and eels, the net perch and pike, the gorge line pike, perch and eels.
       Gutting gives raw fish (pike 3 and a bone, eel 2 and fat).
+    - **River and lake fish (asked for by Kyle, 2026-12-24; he picked all six proposed):** the Atlantic salmon, grayling, roach, bream, tench and burbot, each keeping to the water and months its real counterpart does (`FishWaters`: `current` fast, slow or still, and `months`; the salmon in fresh water only on its late summer to late autumn run, the tench lying up through autumn and winter).
+      First draft on branch `claude/project-thread-tg1r43` (draft pull request), see `docs/design/river-fish.md`; open questions 3990 to 3993 (`docs/questions/q3990-river-fish.md`).
     - **Shore (`habitat: shore`, dry land within 4 m of water):** mallard and greylag goose (pluck for 10 or 20 feathers, then meat, bone and fat) and the beaver (out from dusk to dawn; pelt, fat, meat).
       Down and castoreum are built (M4.1 leftovers); eggs from the live birds and beaver dams are not.
     - **Large game (forest):** red deer and roe deer run from far off (35 m and 25 m) and fast.
