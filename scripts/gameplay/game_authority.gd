@@ -127,7 +127,7 @@ func update_player_position(id: int, pos: Vector3) -> void:
 	if d < 3.0:   # larger jumps are teleports (respawn, load), not walking
 		players[id]["move_m"] = float(players[id].get("move_m", 0.0)) + d
 		if not boating:
-			Trails.step(self, "player", players[id]["pos"], pos)
+			Trails.step(self, "player", players[id]["pos"], pos, true, id)
 	Haulers.follow(self, id, players[id]["pos"], pos)
 	players[id]["pos"] = pos
 
@@ -821,7 +821,7 @@ func request_woodpile_take(pid: int, id: int, index: int, selection: String, cou
 
 
 ## Trade with one of a band's people (the trade window; Settlements): give
-## [[inventory address, count], ...], take [[their store index, count], ...].
+## [[inventory address, count, snapshot key], ...], take [[their store index, count, snapshot key], ...].
 func request_trade(pid: int, id: int, give: Array, take: Array) -> Dictionary:
 	return Settlements.trade(self, pid, id, give, take)
 

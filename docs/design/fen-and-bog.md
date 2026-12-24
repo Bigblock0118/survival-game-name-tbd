@@ -19,7 +19,7 @@ Where they form was decided by Kyle (question 3101 (a)), the flat moss block too
 - **Plants** (`data/plants.json`; what they give: Kyle, question 3104 (a)): tussock sedge (4 cut grass) and bog myrtle (3 bog myrtle leaves) on the fen's grass (`where` `fen`), cranberry on the bog's moss (`bog`; 4 cranberries when fruiting in autumn), bogbean on grass or clay within 7 m of the fen lake's shore (`bog_pool`).
   Bogbean is `look_only`: a plant that gives nothing, which `GameData` allows only with that key; E on it answers "nothing on it to gather".
   Cranberries eat, dry and mash like other berries and keep 240 h before they start to spoil.
-  The two new items' icons are ChatGPT's; their ground models are stand-in copies (`assets/models/voxel_items_bog.json`).
+  The two new items' icons are ChatGPT's; so are their ground models (`assets/models/voxel_items_bog.json`).
 - **Not built:** the dead bog pine (question 3107), uses for bog myrtle leaves, dark pool water (question 3103), pools on the bog, bog iron and bog oak (questions 3105, 3106), a biome name for wind and animals, the field guide page.
 - **Saves:** generation changes beyond the first map, so `SaveSystem.VERSION` is bumped; the generation golden file's fingerprint (the first 1024 m) is unchanged.
 - **Checks:** `tests/smoke_fen.gd` (which lakes, flat ground, peat, the bog's moss over peat, trees, the plants on their ground and what they give), `tests/smoke_soft_ground.gd`.

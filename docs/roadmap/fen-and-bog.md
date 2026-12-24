@@ -21,7 +21,7 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
 - The branch is built on the moor as merged to `main` (pull request 535, 2026-12-23): its peat, heath and moor plants are the moor's own, and the copies this branch carried before are gone.
 - What the plants give is on the branch (Kyle, question 3104 (a)): cranberries, bog myrtle leaves and, from sedge, cut grass; bogbean gives nothing yet (`look_only` in `data/plants.json`).
   The two new items' inventory icons are ChatGPT's (Codex's draft pull request 678 into this branch, handed over by Kyle, 2026-12-23; preview in `docs/previews/codex-bog-item-icons/`).
-  **Their ground models are still stand-ins**: copies of the raspberries and yarrow leaves models in `assets/models/voxel_items_bog.json`, until ChatGPT makes those too.
+  Their ground models are ChatGPT's too, from the same cells as the icons (`assets/models/voxel_items_bog.json`, pull request 702 merged into this branch; handed over by Kyle, 2026-12-24).
   The mead flavouring and the fly repellent are not built.
 - Not done: Kyle's yes on the look, the two items' ground models, the dead bog pine, dark pool water, the trackway, the field guide page, a look at a generated fen on a real graphics card.
 - Block had no branch or pull request for this biome (checked 2026-12-23, again after main at pull request 536).

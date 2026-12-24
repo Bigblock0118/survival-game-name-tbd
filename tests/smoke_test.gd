@@ -461,6 +461,7 @@ func _steps() -> Array:
 		["smoke_bronze", func() -> void: load("res://tests/smoke_bronze.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_bronze_working", func() -> void: load("res://tests/smoke_bronze_working.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_bronze_stock", func() -> void: load("res://tests/smoke_bronze_stock.gd").run(self, _find_flat_site(360, 210))],
+		["smoke_socketed_axe", func() -> void: load("res://tests/smoke_socketed_axe.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
 		["smoke_material_advice", func() -> void: load("res://tests/smoke_material_advice.gd").run(self)],
@@ -503,6 +504,7 @@ func _steps() -> Array:
 		["test_trails", func() -> void: _test_trails(_find_flat_site(360, 360))],
 		["smoke_fen", func() -> void: load("res://tests/smoke_fen.gd").run(self)],
 		["smoke_soft_ground", func() -> void: load("res://tests/smoke_soft_ground.gd").run(self)],
+		["smoke_footprints", func() -> void: load("res://tests/smoke_footprints.gd").run(self, _find_flat_site(160, 470))],
 		["smoke_trail_look", func() -> void: load("res://tests/smoke_trail_look.gd").run(self)],
 		["test_answered_grass", func() -> void: _test_answered_grass()],
 		["smoke_grass_scatter", func() -> void: load("res://tests/smoke_grass_scatter.gd").run(self)],
@@ -940,6 +942,14 @@ func _test_quality() -> void:
 		"rotting pine haft + bad work: %s %d vs default %s %d" % [Quality.tier(poor["q"]), roundi(poor["q"]), Quality.tier(good["q"]), roundi(good["q"])])
 	var lines := Quality.describe(poor)
 	check(lines.size() >= 5 and "\n".join(lines).to_lower().contains("rotting"), "inspect text explains parts, cap and modifiers (%d lines)" % lines.size())
+	var axe := Quality.make_stack("hafted_stone_axe", 1, [{"material": "flint", "condition": "sound"}, {"material": "oak", "condition": "seasoned"}, {"material": "sinew", "condition": "retted"}])
+	var made := Quality.made_from(axe)
+	check(made == "Made from: flint head, oak haft, sinew binding" and Quality.describe(axe).has(made), "inspect shows the actual stone, haft and binding, not the recipe defaults")
+	var bronze := Quality.make_stack("copper_axe", 1, [{"material": "bronze", "condition": "work_hardened"}])
+	check(Quality.made_from(bronze).begins_with("Made from: bronze head") and not Quality.made_from(bronze).contains("malachite"), "a bronze tool shows bronze without inventing its ore origin")
+	check(Quality.made_from(Quality.make_stack("hammerstone")) == "Made from: granite", "a single-part tool names the material alone")
+	check(Quality.made_from(Quality.make_stack("arrow")).is_empty() and Quality.made_from(Quality.make_stack("haft")).is_empty(), "stock, parts and ammo do not gain tool summary lines")
+	check(Quality.made_from({"item": "copper_axe", "state": {}}).is_empty(), "an item without recorded parts does not invent a material")
 	report["default_tool_quality"] = {}
 	for id in GameData.items():
 		if ToolDefs.is_tool_item(id):
