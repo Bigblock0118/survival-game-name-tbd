@@ -108,6 +108,20 @@ Block answered questions 1850, 1911, 1920 and 1921 on cards (2026-12-22); built 
 - Godot already leaves out casters that can't shadow what the shadow map covers; what it still draws is mostly toward the sun, and at a low sun those shadows are real.
 - Decided by Block (2026-12-22, question 1950): wait for the M8's F10 run on `main` (its new "Shadow cost" and sun height lines) before choosing the next shadow change; the cut stays unmerged.
 
+## Partly built: the loading pass (2026-12-24)
+
+Asked for by Kyle (2026-12-24: "big performance patch", "also work on the world loading faster"); first draft on branch `claude/project-thread-pn5rah` (pull request 725); report `docs/report/2026-12-24-loading-pass.md`.
+Measured first on `main` 3eb80bdb (4-core cloud machine, no graphics card): a sprint and flights at 14 and 35 m/s had no long stop left after pull requests 644 and 662, so the pass went to loading, where a new world took 42 s and a save 2 km from the start 86 s.
+
+- **A region's plants are placed about three times faster (2.2 s to 0.7 s a region), the same plants in the same places** (`GenPlacement._cell_clumps`; the generation fingerprint is unchanged, no save change).
+  It was two thirds of the main thread's part of making a region, so land ahead of a moving player is made sooner too.
+- **Only the land the first view draws is made behind the loading screen** (`WorldStart.start_reach`, the view distance + 48 m; question 4111): four regions at the first map's start where it was eight, the rest in the background.
+- **A world about to load a save makes the land where its player stands**, not round the start first (`SaveSystem.peek_player_pos`).
+- **The voxel item models are built on every worker thread** (`VoxelItems.prewarm`), the same meshes.
+- Next step: Kyle's PC (a load timed on his processor, and an F10 run for the graphics card's side: triangles, draws and video memory were not measured here).
+- Open: regions a save has changed are still all made at once by a load (question 4110); models kept on disk between runs (question 4112).
+- Not part of this pass: the wildwood's far tree pictures (uncompressed, no mipmaps; its own thread), far views of built trees, a node each for far logs, stumps, fires and traps (question 1122).
+
 ## Test machines
 
 The machines Block has, and the tier each one stands for:
