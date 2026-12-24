@@ -51,6 +51,8 @@ func scan(p: Vector3) -> void:
 	var seen := {}
 	for cz in range(cc.z - RANGE_CHUNKS, cc.z + RANGE_CHUNKS + 1):
 		for cx in range(cc.x - RANGE_CHUNKS, cc.x + RANGE_CHUNKS + 1):
+			if not world.filled.has(Vector2i(cx, cz)):
+				continue   # land no one has filled holds no paint, and looking at it would fill it (and make its region) in this frame
 			for cy in world.levels(cx, cz):
 				var c := world.chunk_at(Vector3i(cx, cy, cz))
 				if c == null or c.data.is_empty():

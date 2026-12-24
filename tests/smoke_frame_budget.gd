@@ -37,6 +37,10 @@ static func run(t) -> void:
 	t.check(FrameBudget.take_region(3000) == FrameBudget.CALL_MIN_US, "the region builder keeps to the pool when nothing is urgent")
 	FrameBudget.set_urgent(true)
 	t.check(FrameBudget.take_region(3000) == FrameBudget.URGENT_REGION_US, "land a player is about to reach gets the region builder its urgent time")
+	FrameBudget.set_urgent(true, true)
+	t.check(FrameBudget.take_region(3000) == FrameBudget.PRESSING_REGION_US, "land a player has almost reached gets it the pressing time")
+	FrameBudget.set_urgent(true)
+	t.check(FrameBudget.take_region(3000) == FrameBudget.URGENT_REGION_US, "and the urgent time again once it isn't pressing")
 	FrameBudget.uninstall()
 	Engine.max_fps = old_fps
 	if was != null:

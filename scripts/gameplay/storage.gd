@@ -163,6 +163,8 @@ static func settle(a: GameAuthority, near: Vector3) -> void:
 	for e in a.entities.near(near, 2.5, "storage"):
 		var p: Vector3 = e["pos"]
 		var y := a.world.ground_height_at(p.x, p.z, p.y + 0.1)
+		if Canoes.is_canoe(e):
+			y = Canoes.rest_y(a.world, p)   # a canoe on the water stays afloat
 		if absf(y - p.y) > 0.001:
 			e["pos"] = Vector3(p.x, y, p.z)
 			a.entities.changed(int(e["id"]))

@@ -16,6 +16,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1493. **How is cord made by hand?** Answered by Block (2026-12-21): **(a), click each twist, like weaving.**
       Left click twists, right click wraps over the next strand, a wrong turn is a mistake; rope is laid the same way from three cords.
       The other options were (b) hold to twist, and (c) keep the step recipes.
-1494. **Should flax be sown and grown in plots for linen?** Not built: flax is only gathered wild.
+1494. **Should flax be sown and grown in plots for linen?** Wild flax now supplies seed for cultivated plots.
       Options: (a) **later, with the next farming pass** (recommended: seed from the seeding stage, sown like the grains); (b) now.
-      **Answered by Block (2026-12-21, on a card): (b), now: flax is sown and grown in plots for linen.** Not built yet: needs code (seed from the seeding stage, sown like the grains), sent to the coordinator.
+      **Answered by Block (2026-12-21, on a card): (b), now: flax is sown and grown in plots for linen.** Built on main. Wild flax supplies `flax_seed` for plots (`tests/smoke_flax_crop.gd`).

@@ -15,6 +15,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Boiling`
 - `Boughs` (E on a tree or felled log with a blade: lop a bough for roofs and brush walls)
 - `Bowls`
+- `Canoes` (dugout canoes: getting in and out, the canoe following its rider and heading, floating, refusals; question 3531)
 - `BrickHearths`
 - `Butchery`
 - `Cellars`
@@ -38,6 +39,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `FireHardening`
 - `FirePots`
 - `Fires`
+- `Footprints` (prints of players and land animals in snow, mud and sand, and reading them; from `Trails.step`)
 - `Furnace`
 - `FireSpread`
 - `Firewood`
@@ -48,7 +50,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Hands` (the off-hand)
 - `HeatTreating`
 - `HiveRaiders` (badgers and bears raiding hives: hourly rolls, live walk-ins, tipped hives)
-- `Hollowing`
+- `Hollowing` (a trough or, from a longer log, a dugout canoe)
 - `HomeCamp` (camps as respawn points)
 - `HotStones`
 - `Hunting`

@@ -54,7 +54,7 @@ Extend the existing farming-and-husbandry plan; do not create a second farming s
 Extend the existing spoilage-and-preservation, farming-and-husbandry, and M5 cellar/smokehouse plans.
 
 - Connect threshing, winnowing, milling, flour, dough and baking into a coherent grain-to-food chain.
-  Threshing floors, the saddle quern and the mills are on main; **decided by Block (2026-12-22, question 2213 (a)):** a clay bread oven and sourdough bread come first (first draft on branch `claude/project-thread-10bees`, pull request 496).
+  Threshing floors, the saddle quern and the mills are on main; **decided by Block (2026-12-22, question 2213 (a)):** a clay bread oven and sourdough bread come first (first draft on main, pull request 496).
 - Continue planned dairy and cheese work and the existing smoking, drying, boiling and spoilage systems.
   Milk souring, curds and cheese are a first draft on main (pull request 446, `docs/design/dairy.md`); salting young cheese before it hardens is decided and not built (question 2052).
 - Make storage conditions matter through a small number of understandable container or room properties (coolness, dryness, exposure and cleanliness), not per-item environmental simulation.
@@ -76,8 +76,9 @@ Extend the existing M6 progression aids and world-generation plans.
 ### Regional ecology and renewable resources
 
 - Consider regional population pressure for hunted game and fish, with local depletion and gradual recovery or migration.
-  **Decided by Block (2026-12-22, question 2210 (a)):** a stock per region for game and fish, taken down by kills, catches and trap takes and growing back over game weeks (first draft on branch `claude/project-thread-cddz0g`, pull request 493).
+  **Decided by Block (2026-12-22, question 2210 (a)):** a stock per region for game and fish, taken down by kills, catches and trap takes and growing back over game weeks (first draft on main, pull request 493).
 - Consider tree and plant regeneration, grazing pressure and habitat changes as regional state.
+  - Felled stumps send up coppice shoots a few seasons later, cut again for poles (Block, question 3532): first draft on main (pull request 647), `docs/design/trees-and-felling.md`.
 - Make player actions produce visible, understandable consequences; avoid simulating individual distant animals continuously.
 - Use periodic or event-driven regional updates and coarse population/resource bands where possible.
 - Check existing trail, wildlife, tree-regrowth and beaver-dam plans before adding overlapping mechanics.
@@ -133,7 +134,7 @@ Extend the existing M6 progression aids and world-generation plans.
 ## Small immersion improvements — opportunistic, not standalone priorities
 
 - Footprints and tracks in mud, sand and snow, extending existing tracking work.
-  **Decided by Block (2026-12-22, question 2214 (a)):** snow footprints for players and animals, and animal tracks in snow, mud and sand that fade over hours and read as "deer tracks, a few hours old"; not built yet (`docs/roadmap/hunting-trapping-fishing-butchering.md`).
+  **Decided by Block (2026-12-22, question 2214 (a)):** snow footprints for players and animals, and animal tracks in snow, mud and sand that fade over hours and read as "deer tracks, a few hours old"; first draft on main (pull request 657) (`docs/roadmap/hunting-trapping-fishing-butchering.md`).
 - Falls, sprains and other physical injuries, following the existing health and healing direction.
   **Decided by Block (2026-12-22, question 2400 (a)):** falls and sprains stay first among the Stone Age suggestions, as question 330 decided (`docs/roadmap/m6-stone-age-playtest.md`), not an opportunistic extra; first draft on main (pull request 564; `docs/design/falls.md`, questions 3290 to 3299).
 - More useful clothing layers and weather protection, extending the existing clothing and equipment plans.

@@ -492,6 +492,8 @@ static func may_step(a: GameAuthority, e: Dictionary) -> bool:
 			return bool(e.get("crop", false)) or plant_picked(e)   # a wild plant only regrows
 		"item":
 			return item_may_change(a, e)
+		"stump":
+			return StumpShoots.may_step(a, e)   # only until its shoots stand on it
 	return true
 
 
@@ -536,7 +538,7 @@ const ITEM_STEP_META := "cure_item_may_change"
 ## 1600: about 1,000 generated items near a player, 16 ms a pass, none of
 ## them changed).
 static func item_may_change(a: GameAuthority, e: Dictionary) -> bool:
-	if e.has("water_l") and Dairy.ages(e):
+	if e.has("water_l") and (Dairy.ages(e) or Liquids.kind(e) == FoodLiquids.FAT):
 		return true   # filled containers age even if the empty item would not
 	var inside = e.get("contents")
 	if inside is Array and not (inside as Array).is_empty():
@@ -583,7 +585,7 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 				if bool(GameData.item(str(e.get("item", ""))).get("rain_delays", false)) else hours
 			var cured := Curing.advance(e, gh, Curing.GROUND) or Pottery.dry_item(a, e, hours) or Liming.step_paste(e, hours)
 			var spoiled := Spoilage.step_item(a, e, hours, a.clock.hours)
-			var liquid_spoiled := Dairy.ages(e) and Dairy.step_at(a, [e], e["pos"], hours, a.clock.hours)
+			var liquid_spoiled := FoodLiquids.cool(a, e, e["pos"], hours) or Dairy.ages(e) and Dairy.step_at(a, [e], e["pos"], hours, a.clock.hours)
 			if Sealing.leak(e, hours) or cured or spoiled or liquid_spoiled:
 				a.entities.changed(id)
 		"vessel":
@@ -607,6 +609,9 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 				Farming.step(a, id, e)
 			else:
 				regrow(a, id, e)
+		"stump":
+			if StumpShoots.step(a, id, e):   # a felled stump sends up its shoots (question 3532)
+				a.entities.changed(id)
 		"carcass":
 			if Butchery.spoil(a, e, hours):
 				a.entities.changed(id)

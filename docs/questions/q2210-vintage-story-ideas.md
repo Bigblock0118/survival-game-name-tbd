@@ -8,7 +8,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2210. **Game and fish that thin out where they are hunted?** `Animals` keeps each species at a set number near every player, so a valley hunted every day stays as full as one never visited, and a weir can be emptied every hour without the stream running low.
       Realism and Vintage Story's Primitive Survival mod both say a place gives less the more it is taken from, then recovers.
       Options: (a) **each region keeps a stock per kind (deer, boar, small game, fish per stretch of water), taken down by kills, catches and trap takes and growing back over game weeks; spawns and catch chances near a player follow the local stock, and the field guide and inspect thoughts hint at it ("few tracks here lately")** (recommended: on the host only, a few numbers per region in the save, no new art); (b) the same for fish only; (c) leave the numbers as they are.
-      **Answered by Block (2026-12-22, on a card): (a), game and fish both.** Recorded in `docs/roadmap/hunting-trapping-fishing-butchering.md`; not built yet.
+      **Answered by Block (2026-12-22, on a card): (a), game and fish both.** Recorded in `docs/roadmap/hunting-trapping-fishing-butchering.md`. Both stocks are on main (`WildStocks`, PR 493).
 
 2211. **How should crop rotation and weeds work?** Block decided that fallow and rotating crops are real choices, and weeds are listed as not built, but a plot has one nutrient number that every crop draws on.
       Vintage Story splits soil nutrients into three, each crop drawing mostly on one and fallow restoring all three.
@@ -18,7 +18,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2212. **Old work sites that teach a technique?** Decayed camps, carvings and clues already teach the first steps.
       The comparison suggests places left by earlier people that show a later technique: finding one writes it in the journal and unlocks its hint.
       Options: (a) **a few kinds placed by world generation like the decayed camps, each teaching the step it shows: a collapsed charcoal mound (charcoal), an old fire-set adit with a broken antler pick (mining), a slag heap with crucible sherds (smelting), a ring of kiln bricks (the updraft kiln)** (recommended: they make exploring pay and teach the copper path without a crafting window); (b) only the charcoal mound and the adit; (c) no.
-      **Answered by Block (2026-12-22, on a card): (a), all four kinds.** Recorded in `docs/roadmap/m6-progression-aids.md`; not built yet.
+      **Answered by Block (2026-12-22, on a card): (a), all four kinds.** Recorded in `docs/roadmap/m6-progression-aids.md`. All four sites are on main (`OldSites`, `tests/smoke_old_sites.gd`).
 
 2213. **More food processing?** Grain, dairy, salting, pickling, smoking and stews are built.
       What is missing from the comparison's food list: a clay oven and raised bread, butter churned from cream, vegetables soured in brine (sauerkraut-like), and sausages in gut casings.
@@ -28,7 +28,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2214. **Animal tracks to follow?** Sand and clay take player tracks, and Block decided snow footprints (question 78), not built yet.
       The comparison suggests tracks as a hunting aid.
       Options: (a) **build snow footprints for players and animals together, and let animals leave tracks in snow, mud and sand that fade over hours, readable by the crosshair as "deer tracks, a few hours old"** (recommended); (b) player snow footprints only, as decided; (c) no.
-      **Answered by Block (2026-12-22, on a card): (a), players and animals.** Recorded in `docs/roadmap/hunting-trapping-fishing-butchering.md`; not built yet.
+      **Answered by Block (2026-12-22, on a card): (a), players and animals.** Recorded in `docs/roadmap/hunting-trapping-fishing-butchering.md`; first draft on main (pull request 657).
 
 2215. **Wild crops domesticated over generations?** Wild einkorn and barley shatter (a quarter of the ears fall) and domestic crops such as emmer "come later" with no path decided.
       Options: (a) **seed kept from the best-grown plots carries a line value that rises a little each sowing; as it rises the ears shatter less and yield more, and past a threshold the seed becomes the domestic crop (einkorn to emmer, wild barley to barley)** (recommended: the real history, and it rewards keeping the same field); (b) domestic crops found or bought later instead; (c) later.

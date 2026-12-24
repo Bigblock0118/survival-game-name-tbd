@@ -7,7 +7,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **M5** (moved from the status table in `ROADMAP.md`, 2026-12-18): In progress: PRs 1 to 5 (walls and openings; rooms, shelter classes and warmth; beams and rafters; roofs; cellars, smokehouses and the chimney) and the walls follow-up (questions 81, 82, 90) are on main. PR 6, lighting (torches and fat lamps), and the leftovers (the mullein torch, farming, pens and stakes, the fish weir and its upkeep, haulers, pigments and water paint, ground stone axes and adzes, husbandry, and the compost bin, manure and carried animals' needs from PR 184) are on main as first drafts. Not built yet: food cleanliness (Block placed it in M5, question 53), round huts and pyramid tops (see "How M5 is built" under M5)
 - **Building pieces join their neighbours (asked for by Block, 2026-12-18; first draft, branch `claude/project-thread-ff28v5`):** wall, door and fence models fill their block, wall panels are stretched to posts and crossing walls and narrowed at outside corners so their frames line up, wall copies fill the eave and gable gaps under roofs (also under the eave piece at a gable's corner, and up to a ridge cap's slab), and ridge caps set below the roof edges get a saddle that closes the ridge, closed at its ends. Visual only. Block's answers to questions 580 to 582 are built: a wall strip between a door and a post beside it, fills under hip and valley corners, and stacked fills under steep roofs (fills also close post tops under the eaves)
 - **Roofs run on up to a bare ridge beam (asked for by Kyle, 2026-12-21; first draft):** the covering no longer stops a gap short of the beam, and two slopes that meet over it close the ridge without a cap (question 1810; `docs/design/beams-and-roofs.md`).
-  Next (decided by Block, 2026-12-21, question 1810 (c); not built yet): the bare ridge stays closed, and a ridge cap adds a little on top, such as a little more insulation or slower wear.
+  Next (decided by Block, 2026-12-21, question 1810 (c); partly built on main, with the cap bonus still open): the bare ridge stays closed, and a ridge cap adds a little on top, such as a little more insulation or slower wear.
 - **Simpler building (asked for by Block, 2026-12-22; Block chose option C on question 2100):** Block finds building "overly complicated compared to other voxel games": walls, roofs and beams "were very difficult to place well".
   He wants to "lean into Vintage Story inspiration while keeping our realism".
   The review is [building-simplification](building-simplification.md).
@@ -17,7 +17,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Wall pieces continuing their line is built as a first draft (pull request 474, `Shapes.line_from_neighbours`).
   A green or red outline of the piece where a right-click would put it, with the reason in the crosshair box before the click, is built as a first draft for wall pieces, doors, other placed shapes and roof coverings (pull request 474, `PlaceGhost`).
   A hewn beam with the pitch on automatic is laid level in one click to the next thing it can rest on; a pitch fixed by C makes it a two-click rafter (decided by Block, 2026-12-22, question 2107; pull request 482, `Beams.plan_level`).
-  Roof pieces placed straight onto walls go on at any pitch, C picking it (decided by Block, 2026-12-22, question 2106), with Shift+C for corners until Kyle answers question 2102 (decided by Block, question 2108); first draft on main (pull request 483; `Roofs.is_wall_top`, `Roofs.held`).
+  Roof pieces placed straight onto walls go on at any pitch, C picking it (decided by Block, 2026-12-22, question 2106), with corners by themselves where two rows meet (question 2102, Block and Kyle; first draft on main (pull request 642)) and the first corner at a hip's ridge end when the hip's end slope runs down from it (question 3540; the Shift+C key of question 2108 is gone); first draft on main (pull request 483; `Roofs.is_wall_top`, `Roofs.held`).
   Full-block wall materials (log, wattle-and-daub and mud-brick blocks, and sun-dried mud bricks) are a first draft on main (pull request 484), built as their own branch after the placement aids (decided by Block, question 2105, 2026-12-23).
 
 ## Plan
@@ -198,7 +198,7 @@ It is modelled on Vintage Story–style building and includes shelter, because s
     A door won't shut on someone standing in it.
   - **Double doors and paired shutters (asked for by Block, 2026-12-20; first draft, branch `claude/project-thread-b3g8sq`):** two doors or two shutters placed side by side in the same wall line, facing the same way, pair up, hinged on their outer sides (a `hinge` property; the right leaf mirrored), and open and shut together; a lone door works alone and taking one leaf down leaves the other alone.
     Open: questions 1280 to 1282.
-    Block answered question 1280 on 2026-12-21 (a double door is one doorway for the cellar's door limit); built on branch `claude/project-thread-ei7t0d`.
+    Block answered question 1280 on 2026-12-21 (a double door is one doorway for the cellar's door limit); built on main.
   - Every block state has two room-check flags: **seals** (stops air and heat at its block; full solid blocks always, shut doors and shutters and wall panels too, open ones never) and **covers** (keeps rain off; full solid blocks for now, roofs later).
   - New pieces, each with its icon and block faces: the **wattle panel** (woven from withies on three hazel poles), the **bark wall panel** (dried birch bark lapped and lashed on a pole frame), the **hurdle door** (a taller woven hurdle with cordage hinge loops), the **plank door** (six split planks lashed to two battens) and the **plank shutter** (two planks on a batten).
     Panels and doors carry what is placed on them, so a wall can be stacked.
@@ -298,18 +298,18 @@ It is modelled on Vintage Story–style building and includes shelter, because s
     Save version 25 (new generated plants shift generated entity ids).
   - Not built yet: rush lights, beeswax in lamps or candles beyond fuel, and torch smoke indoors. Rain putting lights out is built (`Weather.rain_on_lights`).
   - Held lights cast shadows (Block, 2026-12-18): see "World lighting".
-- **Early building materials (asked for by Block, 2026-12-20: "early game building materials that you can build simple structures with"; Block chose all six on a card, log walls included):** first draft built on branch `claude/project-thread-si9yuo` (design in `docs/design/early-building.md`, open questions 1140 to 1149).
+- **Early building materials (asked for by Block, 2026-12-20: "early game building materials that you can build simple structures with"; Block chose all six on a card, log walls included):** first draft built on main (design in `docs/design/early-building.md`, open questions 1140 to 1149).
   - Boughs: E on a tree or felled log with a flake, knife or axe lops one (`Boughs`); they cover rafters as a bough roof and make a brush wall with stakes and sticks.
   - Pole uprights: a trimmed pole stands like a post and carries a light roof.
   - Tamping: swinging a pole, raw timber, a post or a wall log at loose dirt or clay rams it into packed earth (`Tamping`); the tamping rammer does it fastest.
   - Dry stone: C with rubble in hand fits it as a dry stone cell that doesn't slump (`DryStone`).
   - Daub on wattle (question 90; Block, question 330: daub first): 2 daub right-clicked onto a wattle panel make daubed wattle (`WallFinishes`).
   - Log walls: a wall log hewn from raw timber stands like a panel; 2 sphagnum or 1 daub chinks it.
-    Decided by Block (2026-12-21, question 1772), previews approved and built on branch `claude/log-wall-seams`: a moss look and a daub look for the filled seams (`moss_packed_log_wall`, `clay_packed_log_wall`), as for packed dry stone; Block asked for the moss to look aged (it loses its green once placed), so the moss-packed dry stone was aged to match.
+    Decided by Block (2026-12-21, question 1772), previews approved and built on main: a moss look and a daub look for the filled seams (`moss_packed_log_wall`, `clay_packed_log_wall`), as for packed dry stone; Block asked for the moss to look aged (it loses its green once placed), so the moss-packed dry stone was aged to match.
   - Sand, gravel and obsidian (Block, 2026-12-20, "Yes add those" when told they had no building use): gravel tamps into a gravel path that walks like a packed trail; clay, sand and chopped grass make cob, placed as cells that stand; obsidian fragments fit as dry stone.
   - Tamping rammer (Block, 2026-12-21, answering question 1144): a purpose-built rammer (1 raw timber, 2 sticks, 2 cordage) packs loose dirt in 1 swing, clay and gravel in 2, and packs a 2 by 2 patch of loose cells a swing (decided by Block, 2026-12-21, questions 1360 to 1364: faster, keep 5 kg, no wear, keep the two lashed handles, 2 by 2 patch).
-    Built on branch `claude/project-thread-qritnm` (merged as pull request 348), then tuned on branch `claude/project-thread-7xq8n4`.
-  - Block answered on 2026-12-21 and it is built on branch `claude/project-thread-ei7t0d`: a pole upright carries only light roofs and walls, not hewn beams or sod (question 1143), and moss or daub pressed into a dry stone cell packs it (question 1145; one block each for moss and for daub since 2026-12-21, `moss_packed_dry_stone_<rock>` and `clay_packed_dry_stone_<rock>`, question 1403; Block dropped the word "chinked" from new names the same day and chose "packed"; numbers in questions 1402 and 1403).
+    Built on main (merged as pull request 348), then tuned in PR 353.
+  - Block answered on 2026-12-21 and it is built on main: a pole upright carries only light roofs and walls, not hewn beams or sod (question 1143), and moss or daub pressed into a dry stone cell packs it (question 1145; one block each for moss and for daub since 2026-12-21, `moss_packed_dry_stone_<rock>` and `clay_packed_dry_stone_<rock>`, question 1403; Block dropped the word "chinked" from new names the same day and chose "packed"; numbers in questions 1402 and 1403).
   - Next: Block's answers to questions 1140 to 1149, then a field guide picture for the first shelters page.
 
 **Suggested additions (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330):**
@@ -328,6 +328,6 @@ It is modelled on Vintage Story–style building and includes shelter, because s
   Built with the threshing follow-ups (`Pounding`, Block, question 1488, 2026-12-21; see [threshing floors and crushing stones](../design/pounding.md)).
 - **Trees coming back:** broadleaf stumps resprout into poles over a season (coppicing), and planted acorns or hazelnuts grow slow saplings.
   Today felled forest never returns (both games grow trees from saplings).
-- **Dugout canoe:** its blocker, larger water, is gone now the river exists (see "Deferred features").
+- **Dugout canoe:** first draft on main (pull request 658), paddled in deep water (Block, question 3531; see "Deferred features").
 
 Chiseling is a later goal, not part of M5 (see "Deferred features").

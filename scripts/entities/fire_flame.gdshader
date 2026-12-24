@@ -4,7 +4,9 @@
 // kind 1: a smoke column on such a quad; kind 2: glowing embers on the coal
 // heap (normal mesh, no billboard); kind 3: a flame from Block's fire pack
 // flipbook (4x4 frames, `flipbook`) on such a quad. Animation uses TIME: it is only a look,
-// game state never reads it.
+// game state never reads it. `heat` (FireHeat.look, question 3535) colours
+// flames and coals by the fire's heat: 0.5 is a wood fire as it was always
+// drawn, lower deep red, higher paler and yellow-white.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
@@ -13,6 +15,7 @@ uniform float seed = 0.0;
 uniform float strength = 1.0;   // 0..1: tinder, kindling, full fire
 uniform sampler2D flipbook : source_color, filter_linear_mipmap, repeat_disable;
 uniform float fps = 18.0;
+uniform float heat = 0.5;      // FireHeat.look: 0 cool red, 0.5 a wood fire, 1 yellow-white hot
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -47,6 +50,17 @@ void vertex() {
 	}
 }
 
+// A colour shifted by the fire's heat: as it is at 0.5, toward deep red
+// below and toward a pale yellow-white above.
+vec3 heat_colour(vec3 c, float k) {
+	if (k < 0.5) {
+		return c * mix(vec3(1.0, 0.45, 0.25), vec3(1.0), k * 2.0);
+	}
+	float u = (k - 0.5) * 2.0;
+	float l = max(c.r, max(c.g, c.b));
+	return mix(c, vec3(l) * vec3(1.0, 0.95, 0.82), u * 0.6) * (1.0 + 0.25 * u);
+}
+
 vec3 srgb_to_linear(vec3 c) {
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 }
@@ -67,7 +81,7 @@ void fragment() {
 		vec3 cool = vec3(0.75, 0.16, 0.03);
 		vec3 c = mix(cool, mid, smoothstep(0.1, 0.5, f));
 		c = mix(c, hot, smoothstep(0.6, 0.95, f) * (1.0 - h));
-		ALBEDO = srgb_to_linear(c) * 2.2;
+		ALBEDO = srgb_to_linear(heat_colour(c, heat)) * 2.2;
 		ALPHA = smoothstep(0.12, 0.65, f) * clamp(strength * 1.4, 0.35, 1.0);
 	} else if (kind == 1) {
 		float h = 1.0 - UV.y;
@@ -82,7 +96,7 @@ void fragment() {
 		float frame = mod(floor(t * fps + seed * 5.0), 16.0);
 		vec2 cell = vec2(mod(frame, 4.0), floor(frame / 4.0));
 		vec4 c = texture(flipbook, (cell + clamp(UV, vec2(0.002), vec2(0.998))) * 0.25);
-		ALBEDO = c.rgb * 1.6;
+		ALBEDO = heat_colour(c.rgb, heat) * 1.6;
 		ALPHA = c.a * clamp(strength * 1.3, 0.45, 1.0);
 	} else {
 		vec2 p = VERTEX.xz * 9.0 + seed;
@@ -91,7 +105,7 @@ void fragment() {
 		float pulse = 0.6 + 0.4 * vnoise(vec2(seed + t * 0.8, p.x * 0.3));
 		float glow = clamp(cracks * 0.9 + smoothstep(0.55, 0.8, n) * 0.6, 0.0, 1.0) * pulse;
 		vec3 coal = vec3(0.07, 0.05, 0.045);
-		vec3 hot = mix(vec3(0.75, 0.12, 0.02), vec3(1.0, 0.55, 0.15), glow);
+		vec3 hot = heat_colour(mix(vec3(0.75, 0.12, 0.02), vec3(1.0, 0.55, 0.15), glow), heat);
 		ALBEDO = mix(srgb_to_linear(coal), srgb_to_linear(hot) * 2.0, glow * strength);
 	}
 }
