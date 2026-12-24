@@ -53,6 +53,19 @@ When a branch changes this system, it updates this file in the same pull request
   Off in a fixed climate (tests).
   The tide runs up a river's last reach (Kyle's report, 2026-12-23: at low water the river stood a step above the sea and ended in a wall of bed blocks at the shore line): fresh water at the sea's level within `Sea.TIDE_REACH` (12 m) of the shore takes a share of the tide, all of it at the shore line and none at the reach's end, which lies below the river's first step up (`Sea.tide_share`), in the flow map's alpha (192 to 255, `Sea.tide_alpha`) for the shader and in `Sea.surface_shift`.
   With the tide out the water's colour and clearness go by the depth that is left over the bed, not the high-water depth (Kyle, 2026-12-23: a film of water on the flats was drawn in deep water's flat colour).
+- **Waves** (asked for by Kyle, 2026-12-23: "bigger waves in storms in the deep seas"; first draft on main (pull request 643); `SeaWaves`, `scripts/world/sea_waves.gd`; `data/climate.json` "waves").
+  The sea's surface is the sum of 8 wave trains, each a sine running one fixed way round the compass, 11 to 41 m from crest to crest, at the speed deep water gives its length (`trains`).
+  The trains running with the wind share the height, the longer ones taking more (`amps`); the ways are fixed so a veering wind moves height from one train to the next instead of turning a train, which would make the far sea jump.
+  The biggest crests stand 0.06 m over still water in calm weather and 1.2 m at Weather's full wind (a gale; about 0.85 m in a thunderstorm), following the mean of the wind now and over the last 3 game hours (`total_m`, `wind_for`), so the sea rises and lies down behind the weather.
+  Waves stand full height only over water 6 blocks deep or more and fade to none at 2 (`deep_share`), so the beach and the shallows stay flat; fresh water has none.
+  Stateless like the tide: from the game clock, the seed and the place (the sea state is kept per 512 m square for a moment on the world, `state`), so nothing is saved and co-op players see the same sea.
+  The water shader lifts the sea's top faces by the same sum in its vertex step and tilts the light by its slope, with white caps on high crests in a rough sea (`SeaWaves.to_shader` from `SnowView.update`; the depth is the mesh's own UV.x, the sea the flow map's alpha); one sum of 8 sines per corner, no new mesh, texture or draw.
+  Chunk nodes have a 2 m cull margin so a crest standing over its mesh isn't culled.
+  Game code reads the same surface (Kyle, 2026-12-23: "keep in mind we have to add boats later"): `SeaWaves.height(world, x, z)` is the metres the waves lift or drop the water there now and `roughness` the highest crest there can be; `sea_depth` reads the depth from the generator's column data the way the mesh carries it.
+  Swimming and breath follow it (`Swimming.surface_at`, `PlayerSurvival.water_depth`, `head_under`): a swimmer rides the waves and a crest over the eyes is under water.
+  Floating items, sea ice and animals stay at the still surface (question 3804); nothing else of swimming changes (3801); the heights are drafts (3800).
+  Off in a fixed climate (tests); tests in `tests/smoke_sea_waves.gd`.
+  Dugout canoes ride them and can be rolled by a wave from the side (`Canoes.ride`, `roll_check`; `docs/design/canoes.md`).
 - **Islands** (asked for by Kyle, 2026-12-23: "add islands", so boats have a reason later; first draft, questions 3510 to 3513 open).
   Most sea basins hold one to three islands (`Basins.islands_of`, from the seed alone): each 40 to 200 m round its middle (`ISLE_R_LO`, `ISLE_R_HI`), with bays and points (`isle_inside`, `ISLE_WOBBLE`), set well inside its basin's sheet so its shore keeps at least `ISLE_SHORE` (120 m) out from the mainland's.
   `seas_for` lists them beside the sheets as Vector4(x, z, radius, peak), the peak above 0 marking an island, and `sea_dist` joins them to the sea with a smooth maximum, so everything that asks where the sea is (the generator, `Sea.at`, ice, tides, the flow map) sees the island as land.
@@ -67,9 +80,9 @@ When a branch changes this system, it updates this file in the same pull request
   Goats, sheep and beavers never spawn on any island (`spawn.no_island`, Kyle, 2026-12-24: "goats still spawn on the islands", "beavers"): they keep to the mainland hills and fresh water.
   Seabirds and the extra game keep to the islands out at sea, not a shoal's islets a wade from the beach (`Animals.on_island`; `on_any_island` takes the islets too).
   Old sites: an island of `island_min_r` (60 m) or more holds a whole old camp, every part, by `island_chance` (0.75; `Camps._island_sites`, data/discovery.json "camps"); the camp may stand anywhere inland, however far from the shore.
-- **Not built:** sea fish and shore food, waves, boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - **Shoals** (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"; first draft, question 3517 open).
   Most sea basins have none to three shoals (`Basins.shoals_of`, from the seed alone, on stretches of shore no other sheet of sea comes near): a sandbank running out from the mainland's beach, winding a little and narrowing, to a small islet 45 to 110 m out, sometimes with one or two smaller islets further along it.
   The bank is a run of discs (`Vector4(x, z, radius, -1)` in `seas_for`, never a sheet of sea in `sea_dist`); `Basins.shoal_lift` gives how much it lifts the bed, and the generator brings the sea bed up to a wade deep (`SHALLOW_DEPTH`, 0.5 m) over sand there, so the bank lies bare at a low spring tide.
   The islets are small islands (`Vector4(x, z, radius, peak)`, 10 to 28 m round, 1 to 2.5 m high), joined into `sea_dist` like the far islands, so a sand beach runs round each and the mainland's own shore (`with_isles = false`) leaves them out.
-- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 76 (islands: 77).
+- **Not built:** surf on the beach, bigger boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 76 (islands: 82).
