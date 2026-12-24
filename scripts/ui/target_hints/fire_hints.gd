@@ -125,6 +125,8 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 			return ["RMB", "Add the %s as kindling%s" % [name, more], true]
 		"fuel":
 			return ["RMB", "Add the %s as fuel%s" % [name, more], true]
+	if Survival.is_food(item):   # playtest finding 19: food aimed at a fire isn't eaten
+		return ["RMB", "Aim away from the fire to eat the %s" % name, false]
 	return ["RMB", "The %s won't help the fire" % name, false]
 
 

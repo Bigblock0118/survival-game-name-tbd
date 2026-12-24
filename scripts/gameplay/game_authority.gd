@@ -1081,10 +1081,31 @@ func debug_give_stack(pid: int, st: Dictionary) -> int:
 	if n < int(st["count"]):
 		var rest := st.duplicate(true)
 		rest["count"] = int(st["count"]) - n
-		var p: Vector3 = players[pid]["pos"]
-		_spawn_item(rest, Vector3(p.x, world.ground_height_at(p.x, p.z, p.y + 1.0), p.z))
+		_spawn_item(rest, _debug_drop_spot(pid))
 	inventory_changed.emit(pid)
 	return n
+
+
+## Where debug items that don't fit are dropped: on the ground in front of the
+## player, beside any pile already lying there and away from fires, not all at
+## their feet (the F6 building kit stacked 137 pieces into a tower on a lit
+## fire and round the camera; Stone Age playtest finding 27, 2026-12-24).
+func _debug_drop_spot(pid: int) -> Vector3:
+	var p: Vector3 = players[pid]["pos"]
+	var yaw := float(players[pid].get("yaw", 0.0))
+	var ahead := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var side := Vector3(-ahead.z, 0.0, ahead.x)
+	var spot := p + ahead * 1.5
+	spot.y = world.ground_height_at(spot.x, spot.z, p.y + 1.0)
+	for k in 24:
+		var row := floori(k / 6.0)
+		var col := floori((k % 6 + 1) / 2.0) * (1 if k % 2 == 0 else -1)   # 0, -1, 1, -2, 2, -3
+		var at := p + ahead * (1.5 + 0.7 * row) + side * (0.7 * col)
+		at.y = world.ground_height_at(at.x, at.z, p.y + 1.0)
+		if entities.near(at, 0.45, "item").is_empty() and entities.near(at, 1.5, "fire").is_empty():
+			spot = at
+			break
+	return spot
 
 
 ## Debug: move the clock forward (never back), then cure everything for the
