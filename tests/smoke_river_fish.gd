@@ -65,6 +65,8 @@ static func _data(t) -> void:
 	t.check(str(sp["rudd"]["current"]) == "still" and float((sp["rudd"]["swim_at"] as Array)[0]) > 0.7, "rudd feed at the top of still water")
 	t.check(str(sp["sturgeon"]["waters"]) == "both" and bool(sp["sturgeon"].get("bottom", false))
 		and int(sp["sturgeon"]["months"]["fresh"][0]) == 1 and int(sp["sturgeon"]["months"]["fresh"][1]) == 3, "the sturgeon lives at sea and runs up the rivers in late spring")
+	t.check(FishWaters.months_by_water({"months": [4, 8]}).is_empty() and FishWaters.months_by_water(sp["sturgeon"]).has("fresh"),
+		"months kept as a plain [from, to] by another system are no months by water")
 	t.check(sp["arctic_char"].has("cold_c"), "the Arctic char keeps to cold water")
 	var guide := FileAccess.get_file_as_string("res://data/guide.json")
 	t.check(guide.contains("\"id\": \"river_fish\"") and guide.contains("[b]The salmon run.[/b]"), "the field guide has a river and lake fish page with the salmon run")
