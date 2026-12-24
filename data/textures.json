@@ -2978,6 +2978,24 @@
 				"voxel:plant.puffin_nest_empty_1",
 				"voxel:plant.puffin_nest_empty_2"
 			]
+		},
+		"plant.duck_nest_mature": {
+			"near": [
+				"voxel:plant.duck_nest_mature_1",
+				"voxel:plant.duck_nest_mature_2"
+			]
+		},
+		"plant.goose_nest_mature": {
+			"near": [
+				"voxel:plant.goose_nest_mature_1",
+				"voxel:plant.goose_nest_mature_2"
+			]
+		},
+		"plant.grouse_nest_mature": {
+			"near": [
+				"voxel:plant.grouse_nest_mature_1",
+				"voxel:plant.grouse_nest_mature_2"
+			]
 		}
 	},
 	"items": {
