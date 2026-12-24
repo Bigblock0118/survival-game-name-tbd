@@ -28,7 +28,7 @@ The rules for that are under "Several AI agents work here" in the Workflow secti
 
 Everything else in `CLAUDE.md` applies as written, above all:
 
-- Godot 4.8 stable and pure GDScript only; never commit, push or merge to `main` directly; merge only through a reviewed pull request.
+- Godot 4.8 stable and GDScript for the game's own code, with a plugin only when it is necessary and Block or Kyle has agreed to it (Block, 2026-12-24; "Engine and code" in `CLAUDE.md`); never commit, push or merge to `main` directly; merge only through a reviewed pull request.
 - The smoke test (`godot --headless --path . -s res://tests/smoke_test.gd`) must exit 0 with "0 failed" before anything merges.
 - Every world and inventory change goes through `GameAuthority.request_*`; bump `SaveSystem.VERSION` when the save format changes.
 - The "Leave alone" list needs Block's or Kyle's approval to change.
