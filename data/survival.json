@@ -201,6 +201,15 @@
 		"float_categories": ["wood", "fibre"],
 		"float_step_minutes": 0.25,
 		"water_c": 8.0,
+		"cold": {
+			"_about": "Cold water by season and cold shock (asked for by Kyle, 2026-12-24; ColdWater; first draft built to the recommended answers of questions 4800 to 4803, open until Kyle answers). water_c above is the water in a fixed climate (tests). Otherwise the sea's temperature is the seasonal mean air temperature (no weather, by latitude) sea.lag_share of a year earlier, its swing about the year's mean cut to sea.swing, between sea.min_c and sea.max_c: at the start latitude about 5 degrees in early spring and 15 in late summer, colder north. Rivers, streams and ponds (fresh) do the same with less lag and more swing. Cold shock: going in deeper than in_m in water under shock.below_c, for the first shock.minutes game minutes your breath lasts breath_cut less (all of it at full_c and colder, none at below_c), so a wave over your head can drown you (a game minute is 2 real seconds). Swim failure: swimming in water under tire.below_c tires your arms, from 0 to 100 over tire.minutes_cold game minutes at tire.full_c and colder, tire.minutes_warm just under below_c; out of the water they come back over tire.recover_minutes. From tire.slow_from swimming slows down to tire.slow_mult at 100, and at tire.no_climb you can't pull yourself out up a bank. Clothes: in the water, worn clothes still keep clothes.keep_per_c of the chill off for each degree of warmth they give wet, at most clothes.keep_max; each kilogram worn over clothes.free_kg slows swimming by clothes.slow_per_kg, at most clothes.slow_max.",
+			"in_m": 0.9,
+			"sea": {"lag_share": 0.17, "swing": 0.5, "min_c": 1.0, "max_c": 18.0},
+			"fresh": {"lag_share": 0.05, "swing": 0.8, "min_c": 0.5, "max_c": 22.0},
+			"shock": {"below_c": 15.0, "full_c": 5.0, "minutes": 15.0, "breath_cut": 0.75},
+			"tire": {"below_c": 20.0, "full_c": 5.0, "minutes_cold": 90.0, "minutes_warm": 300.0, "recover_minutes": 60.0, "slow_from": 50.0, "slow_mult": 0.35, "no_climb": 100.0},
+			"clothes": {"keep_per_c": 0.03, "keep_max": 0.35, "free_kg": 1.5, "slow_per_kg": 0.06, "slow_max": 0.3}
+		},
 		"skin_c": 33.0,
 		"cool_per_c_hour": 0.15,
 		"unsafe": {"_about": "Unsafe water (decided by Block): each sip of still pond water (no flowing water within safe_flow_within blocks, no spring within spring_within) has chance to upset your stomach some hours later (a pond_water course in poisoning, Block, question 2024, with its hours and costs). Springs, the river, streams and boiled water are safe.",

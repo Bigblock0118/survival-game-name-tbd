@@ -672,9 +672,12 @@ func _physics_process_step(delta: float) -> void:
 		# Ctrl dives, the current carries you, and Space at a bank pulls you out.
 		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
 		in_water = true
+		# Numb arms in cold water and heavy clothes slow swimming (ColdWater).
+		var vit := authority.vitals(player_id)
 		var sr := Swimming.step(mover, world, position, velocity, on_floor, wish,
 			keys and Input.is_key_pressed(KEY_SPACE), keys and Input.is_key_pressed(KEY_CTRL),
-			authority.speed_factor(player_id), delta)
+			authority.speed_factor(player_id) * ColdWater.swim_mult(vit, Inventory.worn_stacks(authority.inventory(player_id))),
+			delta, ColdWater.can_climb(vit))
 		position = sr["pos"]
 		velocity = sr["vel"]
 		on_floor = sr["on_floor"]
@@ -702,7 +705,7 @@ func _physics_process_step(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 		if on_floor and not asleep and Input.is_key_pressed(KEY_SPACE) and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 			# Wading at a high bank, Space pulls you out; elsewhere it's a jump.
-			velocity.y = maxf(JUMP, Swimming.climb_velocity(mover, world, position, wish))
+			velocity.y = maxf(JUMP, Swimming.climb_velocity(mover, world, position, wish, ColdWater.can_climb(authority.vitals(player_id))))
 		var r := mover.move(position, velocity * delta + Swimming.wading_drift(world, position, delta), on_floor)
 		position = r["pos"]
 		on_floor = r["on_floor"]

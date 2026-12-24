@@ -54,10 +54,11 @@ static func wading_drift(world: VoxelWorld, pos: Vector3, delta: float) -> Vecto
 ## Pull out at a bank: Space while pushing against it, with the chest at or
 ## above the surface (floating or wading). Returns the upward speed that
 ## lifts the feet climb_out_m above the surface, or 0 when there's no bank.
-static func climb_velocity(mover: VoxelMover, world: VoxelWorld, pos: Vector3, wish: Vector3) -> float:
+## can_climb false: arms too numb with cold to pull out (ColdWater.can_climb).
+static func climb_velocity(mover: VoxelMover, world: VoxelWorld, pos: Vector3, wish: Vector3, can_climb := true) -> float:
 	var c := cfg()
 	var surface := surface_at(world, pos)
-	if surface == -INF or wish.length() < 0.1:
+	if not can_climb or surface == -INF or wish.length() < 0.1:
 		return 0.0
 	if surface - (pos.y + float(c["chest_m"])) > float(c["climb_from_m"]):
 		return 0.0
@@ -70,7 +71,7 @@ static func climb_velocity(mover: VoxelMover, world: VoxelWorld, pos: Vector3, w
 ## One movement step while swimming. `wish` is the horizontal input (length
 ## up to 1); `up` is Space, `down` is Ctrl. Returns {pos, vel, on_floor, climbed}.
 static func step(mover: VoxelMover, world: VoxelWorld, pos: Vector3, vel: Vector3, on_floor: bool,
-		wish: Vector3, up: bool, down: bool, speed_factor: float, delta: float) -> Dictionary:
+		wish: Vector3, up: bool, down: bool, speed_factor: float, delta: float, can_climb := true) -> Dictionary:
 	var c := cfg()
 	var surface := surface_at(world, pos)
 	var swim_up := float(c["swim_up_mps"])
@@ -91,7 +92,7 @@ static func step(mover: VoxelMover, world: VoxelWorld, pos: Vector3, vel: Vector
 			vy = -swim_up
 		vel.y = lerpf(vel.y, vy, clampf(5.0 * delta, 0.0, 1.0))
 		if up:
-			var cv := climb_velocity(mover, world, pos, wish)
+			var cv := climb_velocity(mover, world, pos, wish, can_climb)
 			if cv > 0.0:
 				vel.y = cv
 				climbed = true
