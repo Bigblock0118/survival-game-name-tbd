@@ -121,9 +121,11 @@ func update_player_position(id: int, pos: Vector3) -> void:
 		players[id]["pos"] = pos   # one life: an out player's view, with no body to wear trails (OneLife)
 		return
 	var d := (players[id]["pos"] as Vector3).distance_to(pos)
+	var boating := Canoes.follow(self, id, players[id]["pos"], pos)   # a canoe comes along under its rider
 	if d < 3.0:   # larger jumps are teleports (respawn, load), not walking
 		players[id]["move_m"] = float(players[id].get("move_m", 0.0)) + d
-		Trails.step(self, "player", players[id]["pos"], pos)
+		if not boating:
+			Trails.step(self, "player", players[id]["pos"], pos)
 	Haulers.follow(self, id, players[id]["pos"], pos)
 	players[id]["pos"] = pos
 
@@ -1000,6 +1002,17 @@ func request_store_close(pid: int) -> Dictionary:
 ## (Haulers).
 func request_hitch(pid: int) -> Dictionary:
 	return Haulers.toggle(self, pid)
+
+
+## "Get in" the open dugout canoe (on = true), or get out of the one the
+## player sits in (Canoes; Block, question 3531).
+func request_board(pid: int, on: bool) -> Dictionary:
+	return Canoes.board(self, pid, on)
+
+
+## The seated player turned their canoe to `yaw` (Canoes.steer).
+func request_steer(pid: int, yaw: float) -> Dictionary:
+	return Canoes.steer(self, pid, yaw)
 
 
 ## Cut the log lashed onto the open travois or sledge loose beside it

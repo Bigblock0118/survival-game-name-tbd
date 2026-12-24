@@ -444,6 +444,7 @@ func _steps() -> Array:
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
 		["smoke_soil_nutrients", func() -> void: load("res://tests/smoke_soil_nutrients.gd").run(self, _find_flat_site(470, 400))],
 		["smoke_rope_ladders", func() -> void: load("res://tests/smoke_rope_ladders.gd").run(self, _find_flat_site(256, 290))],
+		["smoke_canoes", func() -> void: load("res://tests/smoke_canoes.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_rope_bridges", func() -> void: load("res://tests/smoke_rope_bridges.gd").run(self, _find_flat_site(300, 330))],
 		["smoke_hoists", func() -> void: load("res://tests/smoke_hoists.gd").run(self, _find_flat_site(330, 300))],
 		["smoke_trail_markers", func() -> void: load("res://tests/smoke_trail_markers.gd").run(self, _find_flat_site(340, 310))],
@@ -471,7 +472,9 @@ func _steps() -> Array:
 		["smoke_fire_embers", func() -> void: load("res://tests/smoke_fire_embers.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_fire_burns", func() -> void: load("res://tests/smoke_fire_burns.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_fall_damage", func() -> void: load("res://tests/smoke_fall_damage.gd").run(self, _find_flat_site(370, 150))],
+		["smoke_animal_falls", func() -> void: load("res://tests/smoke_animal_falls.gd").run(self, _find_flat_site(430, 300))],
 		["smoke_fire_upkeep", func() -> void: load("res://tests/smoke_fire_upkeep.gd").run(self, _find_flat_site(370, 150))],
+		["smoke_fire_heat", func() -> void: load("res://tests/smoke_fire_heat.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_torch_lighting", func() -> void: load("res://tests/smoke_torch_lighting.gd").run(self, _find_flat_site(380, 140))],
 		["smoke_woodpile_bulk", func() -> void: load("res://tests/smoke_woodpile_bulk.gd").run(self, _find_flat_site(372, 156))],
 		["smoke_lightning", func() -> void: load("res://tests/smoke_lightning.gd").run(self, _find_flat_site(380, 180))],
@@ -516,6 +519,7 @@ func _steps() -> Array:
 		["smoke_chunk_culling", func() -> void: load("res://tests/smoke_chunk_culling.gd").run(self)],
 		["smoke_far_nodes", func() -> void: load("res://tests/smoke_far_nodes.gd").run(self)],
 		["smoke_plant_looks", func() -> void: load("res://tests/smoke_plant_looks.gd").run(self)],
+		["smoke_stump_shoots", func() -> void: load("res://tests/smoke_stump_shoots.gd").run(self)],
 		["smoke_berries", func() -> void: load("res://tests/smoke_berries.gd").run(self)],
 		["smoke_mushrooms", func() -> void: load("res://tests/smoke_mushrooms.gd").run(self)],
 		["smoke_far_art", func() -> void: load("res://tests/smoke_far_art.gd").run(self)],
@@ -5681,6 +5685,8 @@ func _test_m4_foraging_plants() -> void:
 			continue   # sea plants grow only on a sea coast, never in the test world: smoke_sea_life checks them
 		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet"]:
 			continue   # grow only on a granite dome, beyond the test world's first map: tests/smoke_moor.gd counts them
+		if str(GameData.plant(sp).get("where", "")) == "stump":
+			continue   # shoots come up only on a felled stump, never generated: tests/smoke_stump_shoots.gd checks them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
 	if not by.has("ramps"):
 		return

@@ -74,6 +74,11 @@ static func ground_text(a: GameAuthority, pos: Vector3, lat: float, cool := 0.0)
 		parts.append("ponds frozen hard (%s of ice)" % Units.small(ice))
 	elif ice > 0.0:
 		parts.append("thin ice on the ponds")
+	var deep := Ice.deep_cm(a.clock.hours, lat, cool)
+	if deep >= float(Snow.cfg()["walk_cm"]):
+		parts.append("lakes frozen over")
+	elif ice > 0.0 and deep <= 0.0:
+		parts.append("lakes still open")
 	return ", ".join(parts)
 
 

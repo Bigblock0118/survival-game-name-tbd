@@ -503,6 +503,8 @@ static func may_step(a: GameAuthority, e: Dictionary) -> bool:
 			return bool(e.get("crop", false)) or plant_picked(e)   # a wild plant only regrows
 		"item":
 			return item_may_change(a, e)
+		"stump":
+			return StumpShoots.may_step(a, e)   # only until its shoots stand on it
 	return true
 
 
@@ -618,6 +620,9 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 				Farming.step(a, id, e)
 			else:
 				regrow(a, id, e)
+		"stump":
+			if StumpShoots.step(a, id, e):   # a felled stump sends up its shoots (question 3532)
+				a.entities.changed(id)
 		"carcass":
 			if Butchery.spoil(a, e, hours):
 				a.entities.changed(id)
