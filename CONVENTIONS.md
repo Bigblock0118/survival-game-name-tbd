@@ -108,6 +108,9 @@ when this file and they disagree, they win. Keep this file in step with them
   `tests/golden/generation.txt` again with
   `-- --only=smoke_gen_fingerprint --write-generation-golden` and commit it.
   Do the same after any other `SaveSystem.VERSION` bump.
+  Don't reserve a number: write main's next one (`const VERSION := N`, a bare
+  number) in your last merge of main before the PR is ready, and say why in
+  your report file. CI fails a bump that isn't exactly main's number plus one.
 
 ## Keep frames short (no hitches)
 

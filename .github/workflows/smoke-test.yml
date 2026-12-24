@@ -50,13 +50,15 @@ jobs:
         run: |
           code=true
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            page=1; : > files.txt; : > added.txt
+            page=1; : > files.txt; : > added.txt; : > save_patch.txt
             while :; do
-              got=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100&page=$page" --jq '.[] | "\(.status)\t\(.filename)"')
-              [ -z "$got" ] && break
-              echo "$got" | cut -f2- >> files.txt
-              # The files this pull request adds, for the question number check.
-              echo "$got" | grep '^added' | cut -f2- >> added.txt || true
+              gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100&page=$page" > page.json
+              [ "$(jq length page.json)" = "0" ] && break
+              jq -r '.[].filename' page.json >> files.txt
+              # The files this pull request adds, for the question number check,
+              # and its own diff of the save version's file, for that check.
+              jq -r '.[] | select(.status == "added") | .filename' page.json >> added.txt
+              jq -r '.[] | select(.filename == "scripts/save/save_system.gd") | .patch // ""' page.json >> save_patch.txt
               page=$((page + 1))
             done
             echo "$(wc -l < files.txt) files changed"
@@ -91,6 +93,15 @@ jobs:
         run: |
           git fetch -q --depth=1 origin ${{ github.event.pull_request.base.sha }}
           python3 .github/scripts/question_numbers.py FETCH_HEAD ${{ github.event.pull_request.number }} added.txt
+
+      # A pull request that raises SaveSystem.VERSION raises it to one above the
+      # base branch's: the line is a bare number, so two branches that write the
+      # same next number merge without a conflict (question 4600).
+      - name: Save version (every pull request)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch -q --depth=1 origin ${{ github.event.pull_request.base.sha }}
+          python3 .github/scripts/save_version.py FETCH_HEAD save_patch.txt
 
   shard:
     name: smoke shard ${{ matrix.shard }}
