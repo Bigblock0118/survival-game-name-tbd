@@ -22,4 +22,6 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
 - Closing the window during any load waits for the load, so a half-loaded world is never saved.
   `main.close_waiting` remembers the close and `_process` acts on it once `LoadProgress` is over (a load that drops back to the start screen quits instead).
   It used to call `_notification` again deferred, which Godot runs in the same flush, so a load that needed another frame never finished and the game hung for good (fixed 2026-12-24; checked in `tests/boot_test.gd`).
+- **A far jump** (the F6 jumps, `main._jump_far`) opens the screen before any land is made at the new place: a jump that needs the ground's height there passes `on_ground` and has it read once the land is made, never `ensure_regions_near` before the screen (the jump to the sea did, and the window stood still for a minute; Kyle, 2026-12-24).
+- Closing the window in the middle of Load last save waits for the load, so a half-loaded world is never saved.
 - Checks in `tests/smoke_loading_screen.gd` (step `smoke_loading_screen`).

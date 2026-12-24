@@ -46,9 +46,18 @@ Branch `claude/project-thread-pn5rah`. Agent: Claude Code. Owner: Kyle.
 
 A processor with more cores gains more from the item models and less from the region count's saving (its column workers were already fast); the plants' share is one thread on any machine.
 
+## The F6 jump to the sea (added the same day)
+
+Kyle, 2026-12-24: "my game is frozen again when i tp to the beach".
+- The F6 "nearest sea shore" jump made the land at the shore before `_jump_far` opened its loading screen, so the window stood still with nothing on it (25 s headless here, 77 s with his save on his PC), then went on behind the screen.
+- The jump now opens the loading screen first and finds the ground once the land is made (`_jump_far`'s `on_ground`).
+- A region at the coast took about 2.5 s to place against 1 s inland: each sea plant species worked out its patch field at every second block of sea. A point whose roll fails even at the most the field can be is now passed over first, and the seas are listed once a column, not once a species (`GenPlacement._place_sea`). Placing a coast region went from 2.4 to 1.3 s, with the same 13,103 generated things in the two regions at his shore.
+- In his world's seed from the start, the whole jump took 32 s here, all of it behind the loading screen (six regions, then the ground's meshes).
+- His first freeze lasted over half an hour, which this does not explain; nothing here made it happen again.
+
 ## How it was tested
 
-- `tests/smoke_loading_speed.gd` (new step `smoke_loading_speed`): each species' clumps from the all-at-once cell are the ones the species gets on its own, over 576 cells; models built on threads equal the ones built one at a time (arrays and formats); a save's place, the hand-over to the load, a missing and a damaged save; the start's reach.
+- `tests/smoke_loading_speed.gd` (new step `smoke_loading_speed`): each species' clumps from the all-at-once cell are the ones the species gets on its own, over 576 cells; models built on threads equal the ones built one at a time (arrays and formats); a save's place, the hand-over to the load, a missing and a damaged save; the start's reach; a sea plant's patch weight never passes the most its roll is first held against.
 - The generation fingerprint (`tests/golden/generation.txt`) and `smoke_regions` pass unchanged.
 - The full smoke test (4 shards), the boot test (its region check now reads `WorldStart.start_reach`) and the walk test on High and on Low with 2 threads pass.
 - Not done: a load timed on a real PC, and anything on a graphics card.
