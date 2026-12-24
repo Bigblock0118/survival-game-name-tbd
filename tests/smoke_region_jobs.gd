@@ -96,11 +96,11 @@ static func run(t) -> void:
 	var here := Vector3(100, 0, 100)
 	f.queue_regions_near([here], 300.0)
 	var standing: Array = f._region_queue.duplicate()
-	f.queue_regions_near([here], 300.0, [Vector3(868, 0, 100)], 50.0)
+	f.queue_regions_near([here], 300.0, [Vector3(868, 0, 100)])
 	t.check(not standing.has(r) and f._region_queue[0] == r
 		and f._region_queue.size() > standing.size(),
 		"a player heading east has the region ahead queued first (%s), which standing there doesn't queue (%s)" % [str(f._region_queue), str(standing)])
-	f.queue_regions_near([here], 300.0, [here], 50.0)
+	f.queue_regions_near([here], 300.0, [here])
 	t.check(str(f._region_queue) == str(standing), "standing still again, the queue is the one round the player")
 	# Late land is waited for, not made in one frame (Kyle, 2026-12-23): the
 	# chunk mesher asks whether a column's region is on its way.

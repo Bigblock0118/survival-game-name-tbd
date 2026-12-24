@@ -79,7 +79,7 @@ const GEN_STAMP_UP := 8
 var _async_fill := {}
 var _async_jobs: Array = []
 const CARVE_BUDGET_US := 2000   # time a frame spends looking for a carving's rock face (_carve_next)
-const REGION_LATER_M := 100000.0   # added to the order of a queued region no player's way comes within `need` of
+const REGION_OFF_WAY := 4.0   # in the background queue's order a metre off a moving player's way counts as this many along it
 const REGION_WAY_STEP_M := 64.0   # queue_regions_near looks along a moving player's way in steps of this
 const KEEP_M := 384.0
 var keep_m := KEEP_M
@@ -963,18 +963,21 @@ func ensure_regions_near(points: Array, reach: float, threaded := true) -> int:
 ## moving (GameAuthority.region_ahead): flying at 14 to 35 m/s reached land
 ## before its region was begun, and it was then made in one frame (Kyle,
 ## 2026-12-23).
-func queue_regions_near(points: Array, reach: float, ahead: Array = [], need: float = 0.0) -> int:
+func queue_regions_near(points: Array, reach: float, ahead: Array = []) -> int:
 	if gen == null:
 		return 0
 	var R := float(WorldGenerator.REGION)
-	var near: Dictionary = {}   # region -> metres a player goes before it is needed
+	var near: Dictionary = {}   # region -> its place in the order (metres along a player's way, plus REGION_OFF_WAY times its distance from the way)
 	for i in points.size():
 		var v: Vector3 = points[i]
 		# Along the way from the player to where they are heading (`ahead`,
 		# a point per player; the player's own place when standing), a
-		# region within reach of the way joins. First come the regions the
-		# player gets within `need` of, soonest first (those would be made
-		# at once), then the rest by how far they are.
+		# region within reach of the way joins. The order is how soon the
+		# player reaches each: the metres along the way to the spot nearest
+		# it, and its distance off the way counted REGION_OFF_WAY times, so
+		# land ahead comes before land beside or behind (it was the other
+		# way round, and a flight along the coast met land not made).
+		# Round a standing player that is nearest first.
 		var to := v
 		if i < ahead.size():
 			to = ahead[i]
@@ -993,7 +996,7 @@ func queue_regions_near(points: Array, reach: float, ahead: Array = [], need: fl
 					var d := sqrt(dx * dx + dz * dz)
 					if d > reach:
 						continue
-					var key := gone + d * 0.001 if d <= need else REGION_LATER_M + gone + d
+					var key := gone + d * REGION_OFF_WAY
 					if key < float(near.get(r, INF)):
 						near[r] = key
 	var found: Array = []
