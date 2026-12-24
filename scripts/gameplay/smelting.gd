@@ -453,6 +453,10 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	var only: Array = md.get("metals", [])
 	if not only.is_empty() and not only.has(melt_material(cr)):
 		return a._fail(pid, str(md.get("refuse", "Only %s will do for that mould." % ", ".join(only))))   # the bronze sickle (Block, question 3468)
+	var needs: Dictionary = md.get("needs", {})
+	for nid in needs:
+		if a.count_item(pid, str(nid)) < int(needs[nid]):
+			return a._fail(pid, str(md.get("needs_text", "That mould needs %s before you pour." % ItemDefs.item_name(str(nid)).to_lower())))   # a core and cord for each pour (Block, question 3960)
 	if bath_kg(cr) + 0.0001 < need:
 		return a._fail(pid, "Not enough %s for that mould: it takes %s and the crucible holds %s. Smelt more into it." % [metal_word(cr), Units.mass(need), Units.mass(bath_kg(cr))])
 	var mq := float(ms.get("q", 50.0))
@@ -472,6 +476,8 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 		cr["cu_kg"] = 0.0
 	if float(cr["sn_kg"]) < 0.001 or float(cr["cu_kg"]) <= 0.0:
 		cr.erase("sn_kg")   # no copper left for the last of the tin to stay in
+	for nid in needs:
+		Inventory.take_item(inv, str(nid), int(needs[nid]))   # the core breaks out and the cord comes off with the casting
 	var clay := _mould_material(ms) == "clay"
 	var cracked := clay and WorldGenerator.hash3(id, int(a.clock.hours * 60.0), roundi(float(cr["cu_kg"]) * 1000.0), 6511) < float(c["clay_crack"])
 	var res := {"ok": true, "action": "pour", "id": id, "output": cast}

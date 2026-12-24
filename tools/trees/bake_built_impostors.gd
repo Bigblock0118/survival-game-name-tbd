@@ -20,18 +20,19 @@ extends SceneTree
 ## set to full winter, so the game's own shaders drop the leaves and what is
 ## left is the tree's limbs and twigs. The far view shows it as the leaves
 ## fall (tree_impostor.gdshader `bare_tex`; Kyle, 2026-12-23: far bare trees
-## were a speckle of crown pixels). `-- elm,alder bare` bakes only the bare
+## were a speckle of crown pixels). `-- bare` (or `-- --only=elm,alder bare`) bakes only the bare
 ## atlases, in the frames far_art.json already has, and leaves the rest.
 ##
 ## Run (needs a display; the container uses xvfb):
-##   xvfb-run -a godot --path . --rendering-driver opengl3 -s res://tools/trees/bake_built_impostors.gd [-- species,...]
+##   xvfb-run -a godot --path . --rendering-driver opengl3 -s res://tools/trees/bake_built_impostors.gd [-- --only=beech,linden]
 ## then `godot --headless --path . --import`.
 ## (`--rendering-driver vulkan` works as well and is what the bare atlases
 ## were made with.)
 
-const SPECIES := ["pine", "spruce", "elm", "yew", "alder"]
+const SPECIES := ["pine", "spruce", "elm", "yew", "beech", "linden", "ash", "maple", "hornbeam", "crab_apple", "wild_cherry", "alder"]
 ## The height each is baked at (metres); a standing tree's quad is scaled to its own height.
-const HEIGHT := {"pine": 16.0, "spruce": 18.0, "elm": 17.0, "yew": 8.0, "alder": 16.0}
+const HEIGHT := {"pine": 16.0, "spruce": 18.0, "elm": 17.0, "yew": 8.0, "beech": 18.0, "linden": 17.0,
+	"ash": 19.0, "maple": 14.0, "hornbeam": 12.0, "crab_apple": 6.5, "wild_cherry": 12.5, "alder": 16.0}
 const IDS := [29, 2, 31]    # TreeModels spread 0.933, 1.001, 1.077
 const FRAMES := 16
 const COLS := 4
@@ -98,12 +99,23 @@ func _initialize() -> void:
 	_root3d = Node3D.new()
 	_vp.add_child(_root3d)
 	root.add_child(_vp)
-	# `-- alder,elm` bakes only those species and keeps the others' far views.
+	# `-- --only=beech,linden` bakes just those species and leaves the others'
+	# files and far_art.json entries as they are.
 	var only := PackedStringArray()
 	var args := OS.get_cmdline_user_args()
 	_bare_only = args.has("bare")
-	if args.size() > 0 and args[0] != "bare":
-		only = args[0].split(",")
+	for arg in args:
+		if arg == "bare":
+			continue
+		if arg.begins_with("--only="):
+			only.append_array(arg.trim_prefix("--only=").split(","))
+		elif not arg.begins_with("--"):
+			only.append_array(arg.split(","))   # `-- alder,elm` works too
+	for want in only:
+		if not SPECIES.has(want):
+			push_error("bake_built_impostors: no built tree species '%s' (known: %s)" % [want, ", ".join(SPECIES)])
+			quit(1)
+			return
 	for sp in SPECIES:
 		if not only.is_empty() and not only.has(sp):
 			continue
@@ -366,7 +378,7 @@ func _keep(look: Dictionary) -> void:
 func _write_far_art() -> void:
 	var art := _far_art()
 	var old: Dictionary = art.get("far_trees", {})
-	var trees := old.duplicate()
+	var trees := old.duplicate()   # species not baked this run keep their entries
 	for sp in _done:
 		var keep: Dictionary = {}
 		if old.has(sp) and (old[sp] as Array).size() > 0:

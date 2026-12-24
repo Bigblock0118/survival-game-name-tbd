@@ -595,6 +595,20 @@
 					]
 				},
 				{
+					"id": "wildwood",
+					"title": "The wildwood",
+					"text": [
+						"Far to the south, about {m:1300} past where you start, the birch and oak woods give way to an older, darker forest of [b]beech[/b] and [b]linden[/b]. The change comes over a few dozen paces, with the odd oak still among them. Pines and spruces keep to the hills, elms to the water.",
+						"[b]Beeches[/b] are tall, with a smooth grey trunk bare of branches well above your head. They turn copper late in autumn and hold their leaves longer than any other tree. [b]Lindens[/b] fork low, with shoots round the foot; they turn yellow early and are the first to stand bare.",
+						"[b]The floor[/b] is bare earth under a thin layer of fallen leaves, not grass: little grows in the shade of the closed crowns, and you can see a long way between the trunks. Dug, it comes up as loose dirt.",
+						"[b]Beech nuts[/b] lie under the beeches: press E to gather {item:beech_nuts}. They are good raw and keep for months.",
+						"[b]Linden inner bark[/b] makes the best cord of any bark. Peel a linden with a sharp flake for {item:linden_bast}, as you would an elm (see {entry:cordage|cordage}).",
+						"[b]Other trees[/b] stand among them. [b]Ash[/b] is tall with a high, open crown, and the first to drop its leaves; its wood is tough and springy. [b]Maple[/b] is a broad round tree that turns orange. [b]Hornbeam[/b] is a smaller tree in the others' shade, with a grey fluted trunk: the hardest wood there is, and the hottest fire.",
+						"[b]Fruit trees[/b] grow where the wood thins out, at its edge and round its glades. [b]Wild cherries[/b], with red banded bark, drop {item:wild_cherries} in early and mid summer. Low, wide [b]crab apples[/b] drop {item:crab_apples} in autumn: sour, but they keep for weeks.",
+						"[b]Aurochs[/b], the great wild oxen, graze the wildwood by day in small herds, and nowhere else. One is taller at the shoulder than you are, and it turns on anyone who hurts it or comes too close. Its carcass gives far more meat than a deer and a huge hide."
+					]
+				},
+				{
 					"id": "granite_moor",
 					"title": "The granite moor",
 					"text": [
@@ -1044,6 +1058,17 @@
 						"[b]Melting bronze again.[/b] Right-click a bronze ingot, bar or sheet into a crucible and it melts back down as bronze, tin and all, about one part tin to nine of copper, as soon as the crucible is as hot as molten copper. It needs no charcoal bed to reduce it: it is metal already.",
 						"[b]The bronze sickle.[/b] Cast a {item:cast_sickle_blade|sickle blade} in a {item:sickle_mould} ({recipe:sickle_mould}, or in clay, {recipe:unfired_sickle_mould}). The mould takes bronze only: copper is too soft to hold a reaping edge. Hammer the edge hard, grind it keen and bind the blade on a haft ({recipe:bronze_sickle}). Press E with it on grain, reeds or tall grass: one stroke sweeps more stands than the {item:sickle|stone sickle}, the blade lasts far longer, and a {item:whetstone} keeps it keen.",
 						"[b]The saw.[/b] Heat a bronze sheet glowing, beat it into a long narrow blade, cut and set its teeth with a copper knife or chisel and rivet it into a handle ({recipe:bronze_saw}): a copper sheet won't do. Lay {item:billet|raw timber} down and saw it into four planks with no wedge ({recipe:saw_planks}), where splitting gives two."
+					]
+				},
+				{
+					"id": "socketed_axes",
+					"title": "The socketed axe",
+					"text": [
+						"A socketed axe head is hollow: it slides onto its haft instead of being wedged into it, so it takes less bronze, never splits the haft and holds tighter the more it is used.",
+						"[b]The two-piece mould.[/b] Chip the two matching halves of a {item:socket_axe_mould} into two {item:sandstone_slab|sandstone slabs} and set pegs so they close true ({recipe:socket_axe_mould}), or press both halves in clay and fire them ({recipe:unfired_socket_axe_mould}). The mould takes bronze only: copper runs too thick to fill the socket's thin walls.",
+						"[b]The clay core.[/b] The socket is left hollow by a small plug of sandy clay seated between the halves. Roll three {item:unfired_clay_core|clay cores} from a lump of clay ({recipe:unfired_clay_core}) and fire them like any pot. Each pour needs one {item:clay_core|baked core} and a {item:cordage|cord} to bind the halves shut: carry them, hold the mould and right-click the fire. A head takes a third less bronze than a flat axe's, so a kilogram of molten bronze casts three.",
+						"[b]The knee haft.[/b] Carve a {item:knee_haft} from a {item:stick} ({recipe:knee_haft}): a haft with a short leg bent forward, which goes into the socket.",
+						"[b]The axe.[/b] Break the core out of the {item:cast_socketed_axe_head|cast head}, hammer its edge hard, grind it keen, drive it onto the haft's leg and lash the haft through the little loop on the head's side ({recipe:socketed_axe}). It chops a little faster than the {item:copper_axe|bronze flat axe}, lasts longer, and a {item:whetstone} keeps it keen."
 					]
 				}
 			]
@@ -1573,6 +1598,8 @@
 		"cast_hoe_blade": "Poured into a {item:hoe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_pick_head": "Poured into a {item:pick_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_sickle_blade": "Poured into a {item:sickle_mould} from a crucible of molten bronze: see {entry:bronze_stock_tools|ingots, the bronze sickle and the saw}.",
+		"clay_core": "Rolled from clay as an {item:unfired_clay_core}, dried, then fired in a pit: see {entry:socketed_axes|the socketed axe}.",
+		"cast_socketed_axe_head": "Poured into a {item:socket_axe_mould} round a {item:clay_core} from a crucible of molten bronze: see {entry:socketed_axes|the socketed axe}.",
 		"cast_hammer_head": "Poured into a {item:hammer_mould} from a crucible of molten copper or bronze: see {entry:bronze_working|metal hammers, forging and whetting}.",
 		"cast_adze_head": "Poured into a {item:adze_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_tong_jaws": "Poured into a {item:tong_jaws_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
@@ -1685,6 +1712,7 @@
 		"flax_stalks": "Pulled with E from wild flax, slender blue-flowered stems in open meadows. Dead winter flax is retted already. Leave fresh stalks on the ground a day, then twist them into {recipe:flax_cord|cordage} or spin them into linen thread.",
 		"milkweed_stalks": "Gathered with E from milkweed, tall broad-leaved stems in open meadows with dusky pink flower balls and warty pods. Dead winter stalks are ready to twist; green ones ret a day on the ground first. The strongest plant cord.",
 		"elm_bast": "Hold left mouse on a standing elm or an elm log with a sharp flake: each strip of bark gives its inner bark. Ret it on the ground for a day, then twist it into {recipe:elm_bast_cord|cord} or lay nine into {recipe:elm_bast_rope|rope}.",
+		"linden_bast": "Lindens (lime trees) grow with the beeches in the wildwood far south of the start. Hold left mouse on a standing linden or a linden log with a sharp flake: each strip of bark gives its inner bark. Ret it on the ground for a day, then twist it into {recipe:linden_bast_cord|cord} or lay nine into {recipe:linden_bast_rope|rope}. It makes the strongest and most supple inner-bark cord.",
 		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks (and 2 {item:nettle_tops}). A picked patch grows back in about four game days.",
 		"nettle_tops": "Gathered with the stalks from a nettle patch (E). A young patch gives just a top, the most tender eating, but no stalks. Raw tops sting: boil them in a bark pot or tub first.",
 		"nettle_tops_boiled": "Boil {item:nettle_tops} in a bark pot or tub (see {entry:boiling|boiling}).",
@@ -1729,6 +1757,9 @@
 		"meat_dried": "Hang {item:meat_raw} on a {item:drying_rack}. It dries in about 36 game hours, faster in the sun or by a fire, and then keeps about a month.",
 		"cattail_root_dried": "Hang {item:cattail_root} on a {item:drying_rack}. It dries in about 48 game hours, faster in the sun or by a fire, and then keeps for months. Grind it in a mortar or quern into {item:cattail_flour}.",
 		"nettle_tops_dried": "Hang {item:nettle_tops} on a {item:drying_rack}. They dry in about 12 game hours and lose their sting, so dried nettle can be eaten as it is.",
+		"crab_apples": "They lie under crab apple trees in autumn, at the edges of the wildwood far south of the start: press E to gather 5. Small, hard and sour, but they keep for weeks.",
+		"wild_cherries": "They lie under wild cherry trees in early and mid summer, at the edges of the wildwood far south of the start: press E to gather 6. Sweet, and gone in a couple of days.",
+		"beech_nuts": "They lie on the ground under beeches, in the wildwood far south of the start: press E to gather 6, and more fall in about 10 game days. Small three-sided nuts, rich in oil, good to eat as they are, and they keep for months.",
 		"acorns": "They lie on the ground under oaks: press E to gather 6, and more fall in about 10 game days. Raw they're too bitter to eat. Leach them: put them in a full {item:bark_tub} set in the stream (right-click the water with the full tub) for about 36 game hours, or boil them for about an hour. Either way they become {item:acorn_meal}.",
 		"mortar_stone": "Lay a {item:hammerstone} down and chip a hollow into it with another hammerstone, then grind the hollow smooth. Right-click the mortar onto the ground to set it down, put {item:acorns} or {item:cattail_root_dried} in it, and hold the left mouse button with a hammerstone to pound them. E takes the ground food out, then the mortar.",
 		"acorn_grits": "Pound {item:acorns} in a {item:mortar_stone}. Ground acorns are still bitter, but leach much faster: about 12 game hours in a {item:bark_tub} set in the stream, or 30 minutes of boiling.",
@@ -1839,6 +1870,8 @@
 		"bear_rawhide": "Hang a scraped bear pelt on a {item:drying_rack}: it dries into thick rawhide. Cut it into a great deal of rawhide strip.",
 		"bear_fur": "Hang a brain-tanned bear pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan. One makes a whole fur cloak.",
 		"fox_fur": "Hang a brain-tanned fox pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan (faster over a green-grass smudge).",
+		"aurochs_hide": "Skin an aurochs carcass (hold the left mouse button with a sharp edge). Aurochs live only in the wildwood far south of the start. The hide is huge and heavy: scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
+		"aurochs_rawhide": "Hang a scraped or dehaired aurochs hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage), far more than a deer's gives.",
 		"red_deer_hide": "Skin a red deer carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
 		"red_deer_rawhide": "Hang a scraped or dehaired red deer hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
 		"roe_deer_hide": "Skin a roe deer carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",

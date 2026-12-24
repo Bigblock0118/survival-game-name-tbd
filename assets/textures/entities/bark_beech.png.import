@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://krdmi33x36wt"
+path="res://.godot/imported/bark_beech.png-d95222985759e82e463c92fd8981b7ee.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/bark_beech.png"
+dest_files=["res://.godot/imported/bark_beech.png-d95222985759e82e463c92fd8981b7ee.image"]
+
+[params]
+
