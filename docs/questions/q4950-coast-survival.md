@@ -25,7 +25,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Not built yet.
 4955. **How do you fish from a canoe?** Answered by Kyle, 2026-12-24 (recommended).
       A hook and line from the canoe out in deep water, for cod and flounder; fish spears already strike through the water; nets can be set from the canoe.
-      Not built yet.
+      Block chose the same for the canoe (question 3565 (b)).
+      First draft on branch `claude/canoe-hand-line-1798108846` (pull request 793) (`HandLines`); the shell hook line joins it as a hand line once both are on main.
 4956. **What are bird cliffs?** Answered by Kyle, 2026-12-24 (recommended).
       Nest ledges on sea cliffs and sea stacks, reached by rope ladder, with the normal fall damage if you slip.
       Not built yet; seabird nests and eggs are in pull request 659.

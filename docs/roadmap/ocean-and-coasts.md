@@ -55,7 +55,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Built in four pull requests, each from main unless it says otherwise:
    - **Beachcombing and salt:** first draft on branch `claude/project-thread-e62qbz` (pull request 781): what a gale throws up along the tide line (`Flotsam`, `docs/design/beachcombing.md`), shell fishhooks and shell beads, and the salt pan (`SaltPans`, `docs/design/salt.md`); open questions 4958 (wearing beads) and 4959 (the numbers).
    - **Sea fog and the tide cutting you off** (questions 4953, 4954): not built yet; it needs a look on Kyle's graphics card before it is ready.
-   - **Fishing from the canoe** (question 4955): not built yet.
+   - **Fishing from the canoe** (question 4955): first draft on branch `claude/canoe-hand-line-1798108846` (pull request 793), a hand line let down from the canoe (`HandLines`).
    - **Rocky shores: tide pools, sea caves and bird cliffs** (questions 4956, 4957): not built yet; it builds on pull request 659, which adds the seabird nests.
 
 ## What it costs
