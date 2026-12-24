@@ -22,7 +22,7 @@ static func is_rack_item(item_id: String) -> bool:
 
 
 static func hangs(item_id: String) -> bool:
-	return (cfg().get("rack_items", []) as Array).has(item_id) or dries(item_id) or Smoking.smokes(item_id) or Clothing.holds_wet(item_id)
+	return (cfg().get("rack_items", []) as Array).has(item_id) or dries(item_id) or Smoking.smokes(item_id) or Clothing.holds_wet(item_id) or Mushrooms.is_raw(item_id)
 
 
 ## Hangs one by one and is stepped by dry_food (food, hides): each piece
@@ -90,7 +90,10 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return a._fail(pid, "Too far away.")
 	var item: String = st["item"]
 	if not hangs(item):
-		return a._fail(pid, "That doesn't go on a rack. Birch bark, scraped or brain-tanned hides, wet fur or leather clothing and raw fish, meat, cattail roots or nettle tops do.")
+		return a._fail(pid, "That doesn't go on a rack. Birch bark, scraped or brain-tanned hides, wet fur or leather clothing and raw fish, meat, cattail roots, nettle tops or some mushrooms do.")
+	var why := Mushrooms.rack_refusal(a, pid, item)   # only some mushrooms dry, once you know them (question 2025)
+	if why != "":
+		return a._fail(pid, why)
 	if piece_count(e) >= max_pieces(e):
 		return a._fail(pid, "%s is full (%d pieces)." % ["The cord" if bool(e.get("hung", false)) else "The rack", max_pieces(e)])
 	var piece := Inventory.remove(inv, addr, 1)

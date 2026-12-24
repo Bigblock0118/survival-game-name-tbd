@@ -92,6 +92,13 @@ when this file and they disagree, they win. Keep this file in step with them
   updating every use and the validation in the same change.
   Never use a key twice in one JSON object (Godot keeps the last without a
   word): CI checks it, and so does `python3 .github/scripts/data_keys.py`.
+- A feature's new items, guide pages and art go in its own small file:
+  `data/items/<feature>.json` (`{"items": {...}}`), `data/guide/<feature>.json`
+  (`chapters`, `sources`, `search_words`) and `data/textures/<feature>.json`
+  (`blocks`, `entities`, `models`, `items`), merged into the big files at
+  startup (`DataParts`). Edit `data/items.json`, `data/guide.json` or
+  `data/textures.json` only to change what is already there. An id defined
+  twice fails at startup and in CI.
 - If you change what the world generates (terrain, water, rock, where plants,
   trees or items are placed, a new generated species), the smoke step
   `smoke_gen_fingerprint` fails: bump `SaveSystem.VERSION`, then write
@@ -153,7 +160,9 @@ when this file and they disagree, they win. Keep this file in step with them
   branch, merged by pull request after review. The git hooks in `.githooks`
   refuse these; never get round them (`--no-verify`, `git -c`, changing
   `core.hooksPath`) and never change `git config --global`.
-- Claude Code and Codex both work here (`AGENTS.md`). Before starting, list
+- Claude Code, Codex and Copilot work here (`AGENTS.md`; branches `claude/`,
+  `codex/`, `copilot/`; Copilot's pull requests wait for a Claude Code
+  review like Codex's). Before starting, list
   the open pull requests: they are the list of who is working on what. Don't
   touch another agent's open branch or its lines. Call something built only
   once it is on `main`; a branch is "partly built" with its next step.
@@ -202,19 +211,21 @@ when this file and they disagree, they win. Keep this file in step with them
   Run a new step alone with `--only` before pushing: it must pass that way.
   The smoke test fails if a question number in `docs/questions/` is used twice.
   A PR that changes only `docs/` and top-level `.md` files skips the Godot jobs in CI.
+  A draft PR runs only CI's quick checks (JSON keys, question numbers, lint): the smoke
+  test and the walk run once it is marked ready, so run the smoke test yourself first.
   Any SCRIPT ERROR in a run fails the smoke test.
 - New behaviour gets new checks in `tests/smoke_test.gd`. Never weaken or
   delete a check to make it pass.
 - No free items: taking back, breaking or letting fall anything placed never
   gives back more than went in. A new way of giving things back gets a round
   in `tests/smoke_no_free_items.gd`.
-- New items need an icon in `data/textures.json` and a look in the world
+- New items need an icon (in `data/textures/<feature>.json`) and a look in the world
   (`docs/texture_style.md`).
 - Pictures that show colour are rendered with the game's renderer
   (`--rendering-driver vulkan`) and light (`WorldLighting`), never `opengl3`:
   it draws the grass block much lighter than the game does.
 - A new or changed system also adds or updates its field guide page in
-  `data/guide.json` (with a picture if it helps; Block previews pictures first).
+  `data/guide/<feature>.json` (with a picture if it helps; Block previews pictures first).
 - Every change keeps the plan and design current: the part's file in
   `docs/roadmap/` (what's built, partly built with branch and next step) and
   the system's file in `docs/design/`. A build report is a new file in
