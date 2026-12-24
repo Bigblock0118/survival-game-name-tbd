@@ -109,6 +109,6 @@ Everything below runs on the host and reaches clients only through `NetSync`:
 - Things players own record who set them (`by`) and tell the owner through `Ownership.tell_owner` when someone else takes or kills them (question 530).
 - Test it with a client: at least a smoke check that the call is forwarded, and, for anything a client sees change over time, a check through `NetSync` (see `_test_coop` in `tests/smoke_test.gd` and `tests/smoke_coop_workpieces.gd`).
 
-On `codex/panel-player-id` for review, the panels read the local id from their authority when needed.
+Since pull request 692 (Codex), the panels read the local id from their authority when needed.
 World setup and joining set `ui_pid` locally.
 It never travels in a save or request as proof of identity.

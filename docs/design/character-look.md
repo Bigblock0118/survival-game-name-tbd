@@ -58,5 +58,5 @@ Open questions: `docs/questions/q3200-character-look.md`.
 - `tests/smoke_character_look.gd` (looks, drawing, the lock, the profile and the creator), the face check in `tests/smoke_player_look.gd`, and the boot test (a new world opens the creator, Tab does nothing, Start closes it and play begins).
 - Previews in `/mnt/project-files/previews/player/customization/`: `character_looks_v2.png` (heights, builds, eyes), `hair_and_beards_v1.png` (every style and beard), `creator_v2.png` (the creator in the game); shot scripts beside them, rendered with Vulkan on lavapipe.
 
-On `codex/creator-land` (Q3451), the paused solo creator lets the queued land and its generated entities use the same frame budget as play.
+Since pull request 691 (Codex, Q3451), the paused solo creator lets the queued land and its generated entities use the same frame budget as play.
 The clock, survival tick and autosave timers stay paused.

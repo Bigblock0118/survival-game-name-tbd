@@ -1,7 +1,7 @@
 # Questions 4000 to 4009 about copied cave paintings
 
 Block chose the two-by-two painting mode after a journal copy in question 2523.
-These details of the first draft on `codex/copied-paintings` are open for Block.
+These details of the first draft on main (pull request 693, Codex) are open for Block.
 
 4000. **How much paint should a scene use?**
       Options are one daub for the whole scene as in the draft, or one per face.

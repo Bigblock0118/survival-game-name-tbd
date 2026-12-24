@@ -7,7 +7,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Berry pulp is a water paint too (crimson and purple; Block, questions 1463 and 1497; `docs/design/juicing.md`).
   Paint uses (question 156): `Maps.marking_tool` falls back to a carried paint (`Paint.carried`, a daub per update, `use_daub`); paint onto a tool, garment or hide on the ground sets the stack's `tint` (`Paint.tint`; `Inventory.label` and `same_kind` read it); a scraper or carving edge right-clicked on a painted face removes it (`Paint.scrape`; a bare face keeps `paint` as {}).
 
-## Copied paintings (Q2523, first draft on `codex/copied-paintings`)
+## Copied paintings (Q2523, first draft on main, pull request 693, Codex)
 
 C cycles through ordinary marks and then cave scenes recorded in this player's journal.
 Aim at the lower left of a two-by-two wall.

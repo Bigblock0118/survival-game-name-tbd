@@ -27,7 +27,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Broth (Block, Q450) ages through the temperature-dependent `Dairy` keeping pass, in carried, dropped, placed and stored containers.
   At 48 reference-temperature game hours it becomes non-drinkable `spoiled_broth`; reboiling before it goes off resets its age, and the age is shared by litres on a pour.
   The rendered fat melting action refuses closed vessels or ones without enough room for a whole piece.
-  Less than one piece (`melt_l`) stays liquid even after cooling, including any remainder after whole pieces set.
-  On `codex/fat-map-451-454` (Q451), fat sets after one game hour away from lit fires within 3 m (`set_h` and `warm_m` in survival.json). Whole pieces go into the carrier's pack or onto the ground, leaving fractional pours in the vessel. Cooling time travels with a pour, weighted by volume. Older containers start with zero cooling time.
+  Less than one piece (`melt_l`) stays liquid even after cooling, including any remainder after whole pieces set; once cooled, that fraction alone no longer keeps a container in the curing pass (pull request 695, Codex).
+  Since pull request 670 (Codex, Q451), fat sets after one game hour away from lit fires within 3 m (`set_h` and `warm_m` in survival.json). Whole pieces go into the carrier's pack or onto the ground, leaving fractional pours in the vessel. Cooling time travels with a pour, weighted by volume. Older containers start with zero cooling time.
   A full tub right-clicked onto stream water is set in the shallows, where acorns (gathered under oaks) leach into acorn meal over 36 game hours; boiling leaches them in an hour.
   A stone mortar set on the ground grinds acorns (ground acorns leach faster) and dried cattail roots (flour) when pounded with a hammerstone (`Mortars`); flour and meal bake into flatbread or boil into porridge.

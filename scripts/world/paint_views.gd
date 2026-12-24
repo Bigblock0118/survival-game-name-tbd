@@ -23,6 +23,7 @@ var _sigs := {}                  # chunk coord -> paint signature drawn
 var _timer := 0.0
 var _mat: StandardMaterial3D
 var _wet_mat: StandardMaterial3D
+var _scene_mats := {}   # _scene_material's cache
 
 
 func now_h() -> float:
@@ -125,6 +126,17 @@ func _wet_material() -> StandardMaterial3D:
 	return _wet_mat
 
 
+## One material per copied scene's motif (and wet or set paint), shared by
+## every quarter of it the view draws (see "Share materials" in CLAUDE.md).
+func _scene_material(motif: String, wet: bool) -> StandardMaterial3D:
+	var key := "%s|%s" % [motif, wet]
+	if not _scene_mats.has(key):
+		var m := (_wet_material() if wet else _material()).duplicate() as StandardMaterial3D
+		m.albedo_texture = load(Carvings.decal_path({"motif": motif, "style": "cave"}))
+		_scene_mats[key] = m
+	return _scene_mats[key]
+
+
 func _build(coord: Vector3i, entries: Array) -> void:
 	if _meshes.has(coord):
 		(_meshes[coord] as Node).queue_free()
@@ -132,18 +144,23 @@ func _build(coord: Vector3i, entries: Array) -> void:
 	var holder := Node3D.new()
 	var fat: Array = []
 	var wet: Array = []
+	var scenes := {}   # "motif|wet" -> the quarters of copied scenes drawn with that motif's shared material
 	for en in entries:
 		var id := str(en[2]).get_slice("/", 0)
 		if id.begins_with("cave_") and Paint.cave_mark(id):
-			var decal := (_wet_material() if float(en[4]) >= 0.0 else _material()).duplicate() as StandardMaterial3D
-			decal.albedo_texture = load(Carvings.decal_path({"motif": id, "style": "cave"}))
-			holder.add_child(_mesh_of([en], decal, true))
+			var skey := "%s|%s" % [id, float(en[4]) >= 0.0]
+			if not scenes.has(skey):
+				scenes[skey] = []
+			(scenes[skey] as Array).append(en)
 		else:
 			(wet if float(en[4]) >= 0.0 else fat).append(en)
 	if not fat.is_empty():
 		holder.add_child(_mesh_of(fat, _material()))
 	if not wet.is_empty():
 		holder.add_child(_mesh_of(wet, _wet_material()))
+	for skey in scenes:
+		var parts := str(skey).split("|")
+		holder.add_child(_mesh_of(scenes[skey], _scene_material(parts[0], parts[1] == "true"), true))
 	add_child(holder)
 	_meshes[coord] = holder
 

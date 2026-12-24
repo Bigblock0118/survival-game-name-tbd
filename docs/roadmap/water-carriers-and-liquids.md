@@ -35,5 +35,5 @@ The small containers already built (bark container, bark tub, clay pot, bladder 
   Milk waits for kept goats or sheep (question 333).
   Broth keeping (Block, question 450): first draft on main (pull request 600); ages at the same temperature-based rate as milk, boiling fresh broth resets its age, and spoiled broth is no longer drinkable.
   Rendered fat sets on main (question 451, PR 670).
-  On `codex/fat-cure-pass` for review, a cold fraction alone no longer keeps a ground container in the curing pass.
+  Since pull request 695 (Codex), a cold fraction alone no longer keeps a ground container in the curing pass.
   Next: review and playtest the keeping time.
