@@ -1,0 +1,121 @@
+# Asset register
+
+Written 2026-12-24 from `main` at `a62edbec` and the pull request list of that day.
+It lists what ships in the game build, then what does not ship, then what is still unknown.
+Counts are files in git (a texture or sound and its `.import` file count once).
+
+**How sure each row is.**
+"Recorded" means a file in the repository names the source and the licence (a `SOURCES.md`, `data/sound.json`, or a script header).
+"Stated" means a pull request or doc says it, with no file to check.
+"Unknown" means nothing in the repository says how it was made.
+Licences below were copied from those records.
+They were not looked up again on the source sites in this pass.
+
+## 1. Third-party material (licensed)
+
+All of it is CC0 (public domain) or an open font licence.
+CC0 needs no credit, and the authors are listed anyway.
+
+| Group | Files | Source | Licence | Recorded in |
+|---|---|---|---|---|
+| Background music | 12 `.ogg` in `assets/music/` | OpenGameArt: TinyWorlds, HaelDB, wipics, yd, cynicmusic (2), Écrivain, Trex0n, Yoiyami, Tsorthan Grove, pauliuw, Bobjt. Re-encoded and levelled by us. | CC0 | `assets/music/SOURCES.md`, `data/sound.json` "music" |
+| Animal calls, alarms and footsteps | 47 `.wav` in `assets/sounds/animals/` | Freesound recordings, cut by `tools/audio/cut_recording.py`; one author or recording per row | CC0 | `assets/sounds/animals/SOURCES.md` (every row names the recording, author and cut) |
+| Player footsteps and swimming | 27 `.wav` (9 surfaces x 3 variants) + 3 swim strokes in `assets/sounds/footsteps/` | Freesound: Fission9, Phil25, RNAn_SoundDesign, Nox_Sound, SpliceSound, ChristopherJngs, felix.blume, tbsounddesigns | CC0 | `assets/sounds/footsteps/SOURCES.md` |
+| Thunder | 4 `.wav` in `assets/sounds/ambient/` | Freesound: Dave Welsh, roboroo, saha213131, elmoustachio | CC0 | `assets/sounds/ambient/SOURCES.md` |
+| Font: Open Sans (regular, bold) | 2 `.ttf` | Google's Open Sans | Apache 2.0 (`assets/fonts/Apache-2.0.txt`, `OpenSans_NOTICE.txt`) | `assets/ui/SOURCES.md` |
+| Font: Merriweather (regular, bold) | 2 `.ttf` | Merriweather | SIL Open Font License (`assets/fonts/OFL.txt`) | `assets/ui/SOURCES.md` |
+
+Notes:
+- The Freesound licence of each recording was read from its own page by the agent that added it (pull requests 265, 359 and 563; the animal clips' pull request 785 says the same).
+  A spot check of a few pages before release is cheap and worth doing.
+- The fonts came inside Block's UI art pack.
+  The Apache 2.0 and OFL texts are in the repository.
+  Steam builds should ship those licence texts with the game (a `licences` or credits screen is the usual place; none exists yet).
+- Open pull request 785 (Kyle) replaces the 43 animal WAVs with 138 Ogg clips cut from 115 more Freesound recordings, all stated to be CC0, with its own table in `SOURCES.md`.
+  It also asks (question 4800) whether credited CC-BY recordings may fill the gaps.
+  Nothing CC-BY is on `main` today, and this register must be updated if that question is answered yes.
+
+## 2. Made by code in this repository (procedural)
+
+These are written by Python or GDScript generators and need no outside licence.
+The generators were written by AI coding assistants (Claude Code, Codex), and their output was approved by Block or Kyle from preview pictures.
+See `steam-ai-disclosure-draft.md` for why that matters for Steam.
+
+| Group | Files | How it is made | Recorded in |
+|---|---|---|---|
+| Ambient sounds (wind, streams, rain, fire, birds, owls, cave air, drips) | 22 `.wav` in `assets/sounds/ambient/` | `tools/audio/make_ambient.py`, numpy noise and sine waves, fixed seed | `assets/sounds/ambient/SOURCES.md` |
+| Five animal sounds with no recording (fox yelp, goat snort, hare scream, beaver slap, hare hop) | 5 `.wav` | `tools/audio/make_animals.py` | `assets/sounds/animals/SOURCES.md` |
+| Block textures | 126 PNG in `assets/textures/blocks/` | Python generators (numpy, PIL) at 256 px scaled to 64. The older generators are "kept outside the repo; ask Block". 13 terrain textures were replaced by Block's terrain albedo pack (see section 3). | `docs/roadmap/art-and-textures.md`, `docs/texture_style.md` |
+| Entity textures (animals, plants, tree and wood surfaces, effects) | 476 PNG in `assets/textures/entities/` | the same generators; `tools/trees/`, `tools/plants/`, `tools/fx/`, `tools/ground/` hold the ones in the repository | `docs/roadmap/art-and-textures.md` |
+| Item icons | 648 PNG in `assets/textures/items/` | `tools/items/*.py` and generators outside the repository; icons are drawn from voxel boxes | `docs/roadmap/art-and-textures.md` |
+| Other textures (effects, cave carvings, paint, storage) | 5 + 13 + 1 + 5 PNG | `tools/fx/`, `tools/caves/cave_paintings.py` and others | `docs/design/textures-and-models.md` |
+| Voxel ground and held models | 16 JSON files in `assets/models/` (`voxel_items*.json`, `voxel_plants.json`, `voxel_scenes.json`, `voxelized.json`, mill and power models) | generators in `tools/` and outside; boxes with colours, no meshes from other people | `docs/design/textures-and-models.md` |
+| Tree far views | 72 PNG in `assets/models/trees/impostors/built/` and 4 albedo and normal maps of the pack birch and oak | `tools/trees/bake_built_impostors.gd`, `bake_impostors.gd` (renders of our own built trees, and of the tree pack models in section 3) | `docs/roadmap/art-and-textures.md` |
+| Field guide pictures | 54 PNG in `assets/guide/` (4 are plates from Block's UI pack) | `tools/guide/guide_art*.py` | `docs/design/hud-and-equipment.md` |
+| Title logo | `assets/ui/title_logo.png` | `tools/ui/make_title_logo.py` (Merriweather Bold, after Block's mockup) | `assets/ui/SOURCES.md` |
+| Animals and the player body | built in GDScript from boxes (`AnimalModels`, `PlayerModel`) with small generated textures | game code; six 64 px player tiles were added by Codex's pull request 500 and approved by Block | `docs/roadmap/art-and-textures.md`, pull request 500 |
+| 30 construction and basket models | 30 `.glb` in `assets/models/items/` | exported with the generator name "Survival voxel art" (blocky models from Block's sheets 15 and 16) | `docs/roadmap/art-and-textures.md` |
+| Baked motions | `data/motion_pack.json`, `data/motions.json` | baked from Block's motion pack by `tools/animation/bake_motion_pack.gd` (pack: section 3) and hand-written motions | `docs/roadmap/art-and-textures.md` |
+
+## 3. Supplied by Block or Kyle: how they were made is NOT recorded
+
+The repository calls these "Block's art packs".
+It never says which tool or person made them, or under which licence.
+Block and Kyle know.
+**This is the main gap in the register.**
+
+| Pack | What ships | What the repository says |
+|---|---|---|
+| UI art pack `survival_ui_art_v01` (2026-12-17) | 44 files in `assets/ui/` + 14 icons, 4 guide plates | "original artwork made for this game" (`assets/ui/SOURCES.md`). Maker and tool not stated. |
+| Title screen campfire video (2026-12-19) | `assets/ui/title.ogv`, `title.png` | "Block's campfire video", 736 x 384, 6 s, looped by us with ffmpeg. How the video was made is not stated. |
+| Tree pack v03 and fix pack v04 | 4 `.glb` (silver birch and oak with a lighter version of each), their bark, leaf and twig JPEGs, and the baked far views | "Block's six-species tree pack"; the models are 70,000 to 113,000 triangles each. Files carry the Blender glTF exporter tag only. |
+| Primitive tool pack v01 | 32 tool `.glb` + 122 JPEG textures in `assets/models/tools/` | The tool models were replaced by our voxel versions; the old `.glb` files "stay for now, unused" (Block, question 960). `export_filter="all_resources"` means they still ship in the build. |
+| Foraged food pack v01 | mussel shell `.glb` + 2 JPEGs in `assets/models/foraged/` | Same: kept, unused except the shell. |
+| Terrain albedo pack (bedrock, limestone, chert, sands, gravel, clay) | 13 block textures | "replaces those 13 block textures at 64 px" (`docs/roadmap/art-and-textures.md`) |
+| Motion pack v03 (axe chop, digging stick, knapping, fire drill, spear throw, eat) | baked into `data/motion_pack.json`; source GLBs in `tools/animation/pack_v03/` (not shipped) | The pack's `README.txt` has a section headed "HANDOFF FOR CLAUDE", so it was written for an AI assistant. That hints at an AI-assisted workflow, but it does not say how the clips were made. |
+| Fireplace and smoke pack v01 (flame flipbook, smoke sprites) | `assets/textures/fx/flame_flipbook_4x4.png`, `smoke_puffs_2x2.png` | "the pack's 4x4 flipbook ... four smoke sprites" |
+| Farming, sled and tall grass packs, and the first 100 or so pack items | rebuilt as voxel art by our scripts; the original smooth `.glb` files were deleted (Block's choice, question 700) | `docs/roadmap/art-and-textures.md` |
+
+**Block's answer (2026-12-24, in the project thread): "Concept art has come from grok, meshy ai or chatgpt."**
+So the packs' source art, and probably some of the packs themselves, came from AI tools: Grok and ChatGPT make pictures, and Meshy makes 3D models from text or pictures.
+The register cannot yet say which pack came from which tool, or whether a pack is the concept art itself or something made from it.
+Meshy's terms (which plan, whether commercial use is allowed, who owns the output) have not been checked.
+
+Questions for Block (and Kyle) to answer, one line each, so the register can say it:
+1. Which of Grok, Meshy and ChatGPT made each pack above, and which parts were made or finished by hand?
+2. For Meshy and the others: which plan or account was used, and do its terms allow commercial use of the output?
+3. If anything was bought or downloaded, what is its licence and where is the receipt?
+
+## 4. Kyle's ChatGPT-made art
+
+Pull requests by or for Kyle say plainly that **ChatGPT** made some art:
+- Open pull request 722 (tree bark, leaves, needles, end grain): "Kyle's new ChatGPT art", 26 PNGs, not on `main` yet.
+- Open pull request 556 (fen and bog): "ChatGPT makes every visual asset of this biome", including plant models, far sprites and two icons.
+  Its art pull requests 577, 678 and 702 (Codex, Kyle-approved) merged into that branch only, so no bog art is on `main` today.
+- Open Codex pull requests 705 (35 icons and 30 ground models, Kyle), 707 (19 terrain textures, "the user-approved artwork pack", Kyle), 628 (sand, Block), 630 (mushrooms, Block): art "approved" by the owner and put in by Codex.
+  The pull requests do not say whether the pictures came from an image generator or from scripts Codex wrote.
+
+None of this is on `main` yet.
+When any of these merges, its files go in this register as AI-assisted, with the tool named.
+Decide before merging whether the game will carry AI-generated pictures at all.
+That decision decides the Steam form's answer (see the disclosure draft).
+
+## 5. Not shipped in the game (but public)
+
+| What | Where | Notes |
+|---|---|---|
+| Concept art | `docs/concepts/` (`.gdignore`d, excluded from export) | `map_tiers_stone_age.jpg`; origin not recorded |
+| Preview pictures and benchmark files | `docs/previews/`, `docs/benchmarks/` | our own renders, tests and screenshots |
+| Promo drafts | `docs/promotion/` (11 MP4s and notes) | made by Codex from our own title footage, item art and guide pictures, silent or with the game's own quiet ambience; marked "review copy only", not posted. Narration is to be recorded by Block or Kyle. Any music or voice added later goes in this register. |
+| Source for Block's packs | `tools/animation/pack_v03/` | excluded from export (`tools/*`) |
+
+Anything used on the Steam page (capsule, screenshots, trailer, description text) is also "content shipped to players" for the form, so it belongs here too once it exists.
+Nothing for the store page has been made yet.
+
+## 6. Checks before release
+
+1. Answer the questions in section 3, then fix that table.
+2. Ship the Apache 2.0 and OFL texts and a short credits screen (fonts; CC0 authors are optional but already collected).
+3. Decide the unused smooth `.glb` files: delete them or accept they ship.
+4. Re-run the sound counts: `git ls-files assets/sounds | grep -c wav` and compare with `SOURCES.md` after pull request 785 merges.
+5. Update this file whenever a pull request adds art.
