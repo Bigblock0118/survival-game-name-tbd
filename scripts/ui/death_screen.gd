@@ -24,6 +24,7 @@ const TIPS := {
 	"drowning": "Watch your breath under water, and come up before it runs out.",
 	"burns": "Lit fires burn. Step out of the flames at once.",
 	"fall": "Climb down rather than drop from high places. A heavy load makes a fall worse, and deep water breaks one.",
+	"heatstroke": "Summer sun, heavy clothes and hard work heat you up. Rest in the shade, drink, and cool off in water before you overheat.",
 }
 
 var _shade: ColorRect

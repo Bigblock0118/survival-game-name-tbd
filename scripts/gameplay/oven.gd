@@ -323,8 +323,18 @@ static func burn_mult(e: Dictionary) -> float:
 	return float(cfg()["burn_mult"]) if complete(e) else 1.0
 
 
-## Step one fire's oven by dt game hours. Returns event texts.
-static func step(e: Dictionary, dt: float) -> Array:
+## How much faster a finished oven's damp cob dries now: summer heat
+## (SummerHeat.dry_mult; Block, question 3533). 1 once it is dry.
+static func dry_heat(a: GameAuthority, e: Dictionary) -> float:
+	if a.clock == null or not built(e) or not complete(e) or is_dry(e):
+		return 1.0
+	var pos: Vector3 = e["pos"]
+	return SummerHeat.dry_mult(a.clock.hours, SummerHeat.place(a.world, pos), Weather.exposed(a.world, pos + Vector3(0, 1.0, 0)))
+
+
+## Step one fire's oven by dt game hours. Returns event texts. heat: summer
+## heat's drying speed for its damp walls (`dry_heat`).
+static func step(e: Dictionary, dt: float, heat := 1.0) -> Array:
 	var out := []
 	if not built(e) or dt <= 0.0:
 		return out
@@ -334,7 +344,7 @@ static func step(e: Dictionary, dt: float) -> Array:
 	var burning := str(e.get("stage", "out")) in Fires.BURNING
 	if complete(e) and not is_dry(e):
 		var was_dry := dryness(e)
-		o["dry"] = minf(1.0, was_dry + dt / float(c["dry_hours"]) * (float(c["fire_dry_mult"]) if burning else 1.0))
+		o["dry"] = minf(1.0, was_dry + dt * heat / float(c["dry_hours"]) * (float(c["fire_dry_mult"]) if burning else 1.0))
 		if is_dry(e):
 			out.append("The clay oven's walls have dried: fire it hot, then bake on its floor.")
 	var h := heat(e)

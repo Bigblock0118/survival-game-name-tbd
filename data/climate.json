@@ -1,13 +1,26 @@
 {
 	"_about": "Seasons and weather (world generation phase 2, question 52; first draft). Read by Calendar (scripts/core/calendar.gd), Climate and Weather (scripts/gameplay). All of it is worked out from the game clock and the world seed, so nothing here is saved and co-op clients get the same answer as the host. Validated at startup by GameData.",
-
 	"calendar": {
 		"_about": "A year is four seasons of season_days game days (Block, question 52: about 28), spring first. A season is about three months (Block, 2026-12-17), so each season has months_per_season months of season_days / months_per_season days (9 1/3), named early, mid and late. start_day is the day of the year at the game's start (00:00 on day 1), counted from the first day of spring: 8 puts the first game day in early spring, about a week before the spring equinox. Day length: mean_day_h at the equinoxes, longest_day_h at longest_day (day of the year; midsummer), shortest at the opposite point. solar_noon_h is the hour of the sun's highest point.",
 		"season_days": 28,
 		"months_per_season": 3,
-		"seasons": ["spring", "summer", "autumn", "winter"],
-		"season_names": {"spring": "Spring", "summer": "Summer", "autumn": "Autumn", "winter": "Winter"},
-		"month_parts": ["Early", "Mid", "Late"],
+		"seasons": [
+			"spring",
+			"summer",
+			"autumn",
+			"winter"
+		],
+		"season_names": {
+			"spring": "Spring",
+			"summer": "Summer",
+			"autumn": "Autumn",
+			"winter": "Winter"
+		},
+		"month_parts": [
+			"Early",
+			"Mid",
+			"Late"
+		],
 		"start_day": 8.0,
 		"solar_noon_h": 12.5,
 		"mean_day_h": 12.0,
@@ -15,7 +28,6 @@
 		"longest_day": 34.5,
 		"day_h_per_lat_deg": 0.12
 	},
-
 	"temperature": {
 		"_about": "Air temperature (degrees C). The day's mean follows a sine over the year: mean_c, plus or minus amplitude_c, warmest at warmest_day (day of the year; the coldest half a year later). The day's range (coldest hour to warmest hour, at the hours in survival.json climate) is range_c, plus range_season_c times how long the day is compared with the equinox (summer days swing more), cut by up to cloud_range_cut when the sky is overcast. Weather adds a slow anomaly of up to anomaly_c either way, changing over about anomaly_period_h. Going north (latitude, degrees north of the start band, Climate.latitude_at) costs c_per_lat_deg on the mean and adds amp_per_lat_deg to the yearly swing. Going up (Block, question 3225: colder for everything) costs c_per_m_up for each metre of height above cool_from_m, up to cool_max_c, on the air, the day's mean and the deep ground alike, far more than real air cools over that height since the mountain tops stand for much higher mountains (about 12 degrees at peaks near 210 m; Climate.cool_c). The start numbers give about 1.5 to 12 degrees on the first day, as before seasons.",
 		"mean_c": 10.0,
@@ -32,21 +44,24 @@
 		"c_per_m_up": 0.075,
 		"cool_max_c": 14.0
 	},
-
 	"ground": {
 		"_about": "The deep ground's temperature (cellars, Cellars and Storage): it follows the year's mean air temperature with a smaller swing (amplitude_c) and lags lag_days behind it, so a cellar is coldest in early spring (6 degrees at the start, the old fixed earth_c) and warmest in early autumn.",
 		"mean_c": 10.0,
 		"amplitude_c": 4.0,
 		"lag_days": 22.0
 	},
-
 	"weather": {
 		"_about": "Weather is drawn from smooth noise over game time, seeded by the world seed (at the start of the map; see _about_local for how it changes from place to place). front_period_h and spell_period_h are how fast the big weather systems and the short showers change; front_share is how much of the 'wetness' comes from the big systems. A season's wet value (0-1) is about the share of the time it rains or snows. Cloud builds up over cloud_lead below that point; precipitation intensity (0-1) rises over intensity_span above it. Below snow_below_c it snows instead of raining. Wind (0-1) comes from its own noise plus wind_from_precip times the intensity. Names: thresholds for the weather words.",
 		"front_period_h": 40.0,
 		"spell_period_h": 9.0,
 		"front_share": 0.65,
 		"wind_period_h": 14.0,
-		"wet": {"spring": 0.2, "summer": 0.14, "autumn": 0.23, "winter": 0.2},
+		"wet": {
+			"spring": 0.2,
+			"summer": 0.14,
+			"autumn": 0.23,
+			"winter": 0.2
+		},
 		"cloud_lead": 0.3,
 		"intensity_span": 0.18,
 		"snow_below_c": 0.5,
@@ -56,11 +71,43 @@
 		"band_m": 1500.0,
 		"band_shift_h": 6.0,
 		"hill_wet": 0.12,
-		"lat_wet": [[-25.0, -0.08], [-10.0, -0.03], [0.0, 0.0], [12.0, 0.03], [25.0, -0.04]],
-		"dry_start": {"_about": "A dry first day (asked for by Block, 2026-12-19, easing the early game): no rain or snow falls anywhere before dry_until_h game hours since day 1 00:00 (30 = 06:00 on day 2, so day 1 and the first night stay dry); over the next fade_h hours the weather comes back in. While it is held off, cloud is capped at cloud_cap (a few clouds, never overcast). A fixed climate and the F6 weather presets ignore it.", "dry_until_h": 30.0, "fade_h": 6.0, "cloud_cap": 0.5},
-		"names": {"fair_cloud": 0.25, "cloudy_cloud": 0.55, "overcast_cloud": 0.85, "light": 0.35, "heavy": 0.75, "windy": 0.65}
+		"lat_wet": [
+			[
+				-25.0,
+				-0.08
+			],
+			[
+				-10.0,
+				-0.03
+			],
+			[
+				0.0,
+				0.0
+			],
+			[
+				12.0,
+				0.03
+			],
+			[
+				25.0,
+				-0.04
+			]
+		],
+		"dry_start": {
+			"_about": "A dry first day (asked for by Block, 2026-12-19, easing the early game): no rain or snow falls anywhere before dry_until_h game hours since day 1 00:00 (30 = 06:00 on day 2, so day 1 and the first night stay dry); over the next fade_h hours the weather comes back in. While it is held off, cloud is capped at cloud_cap (a few clouds, never overcast). A fixed climate and the F6 weather presets ignore it.",
+			"dry_until_h": 30.0,
+			"fade_h": 6.0,
+			"cloud_cap": 0.5
+		},
+		"names": {
+			"fair_cloud": 0.25,
+			"cloudy_cloud": 0.55,
+			"overcast_cloud": 0.85,
+			"light": 0.35,
+			"heavy": 0.75,
+			"windy": 0.65
+		}
 	},
-
 	"wind": {
 		"_about": "Wind (asked for by Block, 2026-12-18, for future windmills; first draft; Wind in scripts/gameplay/wind.gd). Speed at ref_height_m over open ground: calm_ms plus (max_ms - calm_ms) times Weather's 0-1 wind to the power curve, plus gusts of up to gust_share (and storm_gust more at full rain) of it, changing over about gust_period_h (game hours; 0.012 is under a minute and a half). It blows from prevailing_from_deg (compass, 0 north, 90 east; 250 is west-southwest) and veers up to veer_deg either way over about veer_period_h. Speed grows with height by the log wind profile over ground of roughness_m (metres; forest slows the wind near the ground), capped at height_mult_max times. Windmills (planned): power_w = 0.5 * air_density * area * v^3 * power_coef, from cut_in_ms, held at rated_ms, sails furled from furl_ms. What it does: arrows and darts (shoot) and thrown spears and sticks (throw) drift downwind by drift_rad_per_ms radians per m/s of cross wind; things drying in the open dry dry_per_ms faster per m/s (up to dry_max_add more), an open fire burns its wood fire_per_ms faster per m/s (up to fire_max_add more); above walk.from_ms walking into the wind is slower by walk.per_ms per m/s over it (up to max_change), a little faster with it. names are Beaufort-style words from a speed (m/s) up.",
 		"calm_ms": 0.5,
@@ -73,32 +120,150 @@
 		"gust_share": 0.45,
 		"storm_gust": 0.35,
 		"ref_height_m": 10.0,
-		"roughness_m": {"open": 0.03, "forest": 0.8, "water": 0.0005},
+		"roughness_m": {
+			"open": 0.03,
+			"forest": 0.8,
+			"water": 0.0005
+		},
 		"height_mult_max": 1.6,
 		"_about_local": "Local wind (Block, question 354, first draft; Wind.local_mult): the generated ground ring_m out in 8 directions against the ground here. Standing above it (relief, metres) speeds the wind by rise_per_m per metre (up to max_rise); below it slows it by sink_per_m (up to max_sink); higher ground upwind (the lee) slows it by lee_per_m (up to max_lee); a valley whose sides stand higher than the ground along the wind funnels it by funnel_per_m (up to max_funnel). The result is held between min_mult and max_mult, then woods (forest and conifer biomes, away from water) multiply it by woods_mult near the ground; Wind.sample leaves woods to its forest roughness instead.",
-		"local": {"ring_m": 40.0, "rise_per_m": 0.03, "max_rise": 0.5, "sink_per_m": 0.03, "max_sink": 0.45, "lee_per_m": 0.03, "max_lee": 0.35, "funnel_per_m": 0.025, "max_funnel": 0.3, "min_mult": 0.35, "max_mult": 1.6, "woods_mult": 0.6},
+		"local": {
+			"ring_m": 40.0,
+			"rise_per_m": 0.03,
+			"max_rise": 0.5,
+			"sink_per_m": 0.03,
+			"max_sink": 0.45,
+			"lee_per_m": 0.03,
+			"max_lee": 0.35,
+			"funnel_per_m": 0.025,
+			"max_funnel": 0.3,
+			"min_mult": 0.35,
+			"max_mult": 1.6,
+			"woods_mult": 0.6
+		},
 		"air_density": 1.225,
-		"windmill": {"cut_in_ms": 3.0, "rated_ms": 11.0, "furl_ms": 20.0, "power_coef": 0.25},
-		"drift_rad_per_ms": {"shoot": 0.0025, "throw": 0.006},
+		"windmill": {
+			"cut_in_ms": 3.0,
+			"rated_ms": 11.0,
+			"furl_ms": 20.0,
+			"power_coef": 0.25
+		},
+		"drift_rad_per_ms": {
+			"shoot": 0.0025,
+			"throw": 0.006
+		},
 		"dry_per_ms": 0.05,
 		"dry_max_add": 0.6,
 		"fire_per_ms": 0.03,
 		"fire_max_add": 0.5,
-		"walk": {"from_ms": 9.0, "per_ms": 0.02, "max_change": 0.25},
-		"names": [[0.0, "Calm"], [1.0, "Light air"], [2.0, "Light breeze"], [3.5, "Gentle breeze"], [5.5, "Moderate breeze"], [8.0, "Fresh breeze"], [11.0, "Strong breeze"], [14.0, "Near gale"], [17.5, "Gale"], [21.0, "Strong gale"], [25.0, "Storm"]]
+		"walk": {
+			"from_ms": 9.0,
+			"per_ms": 0.02,
+			"max_change": 0.25
+		},
+		"names": [
+			[
+				0.0,
+				"Calm"
+			],
+			[
+				1.0,
+				"Light air"
+			],
+			[
+				2.0,
+				"Light breeze"
+			],
+			[
+				3.5,
+				"Gentle breeze"
+			],
+			[
+				5.5,
+				"Moderate breeze"
+			],
+			[
+				8.0,
+				"Fresh breeze"
+			],
+			[
+				11.0,
+				"Strong breeze"
+			],
+			[
+				14.0,
+				"Near gale"
+			],
+			[
+				17.5,
+				"Gale"
+			],
+			[
+				21.0,
+				"Strong gale"
+			],
+			[
+				25.0,
+				"Storm"
+			]
+		]
 	},
-
 	"debug_weather": {
 		"_about": "F6 debug menu weather presets (asked for by Block, 2026-12-18): picking one holds the weather at these values until Natural is picked again (Climate.set_weather_override; shared with co-op players, never saved). cloud, precip and wind are 0-1 like Weather.at; mean_c, when given, moves the day's mean air temperature there (at latitude 0) so snow is cold enough to fall and a thunderstorm warm enough to happen. order is the order of the buttons.",
-		"order": ["clear", "cloudy", "rain", "heavy_rain", "storm", "snow", "gale"],
+		"order": [
+			"clear",
+			"cloudy",
+			"rain",
+			"heavy_rain",
+			"storm",
+			"snow",
+			"gale"
+		],
 		"presets": {
-			"clear": {"name": "Clear", "cloud": 0.0, "precip": 0.0, "wind": 0.1},
-			"cloudy": {"name": "Overcast", "cloud": 0.9, "precip": 0.0, "wind": 0.3},
-			"rain": {"name": "Rain", "cloud": 0.95, "precip": 0.5, "wind": 0.35},
-			"heavy_rain": {"name": "Heavy rain", "cloud": 1.0, "precip": 0.9, "wind": 0.5},
-			"storm": {"name": "Thunderstorm", "cloud": 1.0, "precip": 1.0, "wind": 0.8, "mean_c": 20.0},
-			"snow": {"name": "Snow", "cloud": 0.95, "precip": 0.6, "wind": 0.4, "mean_c": -5.0},
-			"gale": {"name": "Gale", "cloud": 0.5, "precip": 0.0, "wind": 1.0}
+			"clear": {
+				"name": "Clear",
+				"cloud": 0.0,
+				"precip": 0.0,
+				"wind": 0.1
+			},
+			"cloudy": {
+				"name": "Overcast",
+				"cloud": 0.9,
+				"precip": 0.0,
+				"wind": 0.3
+			},
+			"rain": {
+				"name": "Rain",
+				"cloud": 0.95,
+				"precip": 0.5,
+				"wind": 0.35
+			},
+			"heavy_rain": {
+				"name": "Heavy rain",
+				"cloud": 1.0,
+				"precip": 0.9,
+				"wind": 0.5
+			},
+			"storm": {
+				"name": "Thunderstorm",
+				"cloud": 1.0,
+				"precip": 1.0,
+				"wind": 0.8,
+				"mean_c": 20.0
+			},
+			"snow": {
+				"name": "Snow",
+				"cloud": 0.95,
+				"precip": 0.6,
+				"wind": 0.4,
+				"mean_c": -5.0
+			},
+			"gale": {
+				"name": "Gale",
+				"cloud": 0.5,
+				"precip": 0.0,
+				"wind": 1.0
+			}
 		}
 	},
 	"storms": {
@@ -126,7 +291,6 @@
 			"tell_m": 150.0
 		}
 	},
-
 	"effects": {
 		"_about": "What weather does. Rain wets a player out in it (nothing that covers overhead) slowly (Kyle: rain soaks you over time, not all at once like water): rain_wet_per_hour at full intensity, up to rain_wet_cap; snow wets snow_wet_mult as much. Clothing with rain_shed (0-1, data/items.json clothing) or a fur treatment (treated_rain_shed) slows it. Wind takes wind_chill_c off the felt temperature at full wind in the open; a structure class keeps out the share in shelter_wind (covered 0.2 means a roof keeps out a fifth). Rain puts out fires in the open (Block): a fire takes rain_h (hours times intensity) and goes out at fire_out_h on fuel, or small_fire_out_h while it is tinder, kindling or embers; the soaking dries off at fire_dry_per_hour. A lit torch or lamp carried or set out in rain or snow of at least light_out_intensity goes out (Block, question 15). Drying in a woodpile or on a rack, and cut grass on the ground (Block, question 24), stops while rain falls on it: at intensity rain_dry_stop or more it stops entirely, lighter rain slows it.",
 		"rain_wet_per_hour": 30.0,
@@ -134,20 +298,38 @@
 		"snow_wet_mult": 0.25,
 		"treated_rain_shed": 0.3,
 		"wind_chill_c": 5.0,
-		"shelter_wind": {"none": 0.0, "covered": 0.2, "partial": 0.6, "shelter": 1.0, "solid_shelter": 1.0},
+		"shelter_wind": {
+			"none": 0.0,
+			"covered": 0.2,
+			"partial": 0.6,
+			"shelter": 1.0,
+			"solid_shelter": 1.0
+		},
 		"fire_out_h": 0.75,
 		"small_fire_out_h": 0.2,
 		"fire_dry_per_hour": 1.0,
 		"light_out_intensity": 0.2,
 		"rain_dry_stop": 0.5
 	},
-
 	"plants": {
 		"_about": "Plants and crops follow the seasons (question 66: seasons replace the flowering cycle). Growth runs at growth[season] times its normal pace, so nothing grows in winter. A grown wild patch shows its later stages by the month (0-11, from early spring): each stage name lists [first month, last month]; outside them it shows its last stage before flowering. A species can override these with its own 'months' in data/plants.json. Crops (Farming.season_mult) use the same growth numbers.",
-		"growth": {"spring": 1.0, "summer": 1.1, "autumn": 0.5, "winter": 0.0},
-		"months": {"flowering": [2, 4], "seeding": [5, 7]}
+		"growth": {
+			"spring": 1.0,
+			"summer": 1.1,
+			"autumn": 0.5,
+			"winter": 0.0
+		},
+		"months": {
+			"flowering": [
+				2,
+				4
+			],
+			"seeding": [
+				5,
+				7
+			]
+		}
 	},
-
 	"shelter": {
 		"_about": "Steadier inside temperature (Block, question 89: when seasons come, shelters even out the inside air, so they also keep you cooler). Inside a Shelter or Solid shelter the air moves toward the day's mean by even_share times the room's insulation, so hot afternoons are cooler and cold nights warmer. The shelter's flat warmth bonus (survival.json shelter) fades out as the outside air warms from bonus_full_below_c to bonus_none_above_c, so a shelter no longer adds heat on a hot day.",
 		"even_share": 0.8,
@@ -158,28 +340,210 @@
 		"_about": "The season's look (Block, question 202, first draft; SeasonLook, scripts/world/season.gdshaderinc). Leaves of the deciduous species turn their autumn colour (linear 0-1 RGB) from turn[0] to turn[1] of the autumn and fall from turn[2] to turn[3] (birch first, oak holding its brown leaves longest); bare through the winter, they come out again over the first leaf_out of the spring. Grass dries to straw: dry.late_summer at the end of summer, up to dry.winter in winter, green again by dry.green_by of the spring. The north is lat_days_per_deg days a degree earlier in autumn and later in spring. code numbers each species for built trees' crowns (entity_textured.gdshader).",
 		"lat_days_per_deg": 0.4,
 		"leaf_out": 0.25,
-		"dry": {"late_summer": 0.2, "winter": 0.85, "green_by": 0.3},
-		"deciduous": {
-			"birch": {"code": 1, "colour": [0.86, 0.66, 0.12], "turn": [0.05, 0.4, 0.3, 0.8]},
-			"oak": {"code": 2, "colour": [0.58, 0.34, 0.12], "turn": [0.2, 0.6, 0.55, 1.0]},
-			"elm": {"code": 3, "colour": [0.8, 0.62, 0.18], "turn": [0.12, 0.45, 0.4, 0.9]},
-			"beech": {"code": 7, "colour": [0.85, 0.38, 0.06], "turn": [0.18, 0.55, 0.6, 1.0]},
-			"linden": {"code": 8, "colour": [0.95, 0.75, 0.08], "turn": [0.08, 0.4, 0.35, 0.85]},
-			"ash": {"code": 9, "colour": [0.72, 0.7, 0.2], "turn": [0.05, 0.3, 0.25, 0.7]},
-			"maple": {"code": 10, "colour": [0.95, 0.6, 0.06], "turn": [0.12, 0.5, 0.45, 0.9]},
-			"hornbeam": {"code": 11, "colour": [0.88, 0.68, 0.14], "turn": [0.15, 0.55, 0.52, 0.95]},
-			"crab_apple": {"code": 12, "colour": [0.84, 0.7, 0.16], "turn": [0.1, 0.45, 0.42, 0.86]},
-			"wild_cherry": {"code": 13, "colour": [0.9, 0.3, 0.1], "turn": [0.08, 0.42, 0.38, 0.82]},
-			"alder": {"code": 2, "colour": [0.58, 0.34, 0.12], "turn": [0.2, 0.6, 0.55, 1.0]}
+		"dry": {
+			"late_summer": 0.2,
+			"winter": 0.85,
+			"green_by": 0.3
 		},
-		"evergreen": {"pine": {"code": 4}, "spruce": {"code": 5}, "yew": {"code": 6}},
+		"deciduous": {
+			"birch": {
+				"code": 1,
+				"colour": [
+					0.86,
+					0.66,
+					0.12
+				],
+				"turn": [
+					0.05,
+					0.4,
+					0.3,
+					0.8
+				]
+			},
+			"oak": {
+				"code": 2,
+				"colour": [
+					0.58,
+					0.34,
+					0.12
+				],
+				"turn": [
+					0.2,
+					0.6,
+					0.55,
+					1.0
+				]
+			},
+			"elm": {
+				"code": 3,
+				"colour": [
+					0.8,
+					0.62,
+					0.18
+				],
+				"turn": [
+					0.12,
+					0.45,
+					0.4,
+					0.9
+				]
+			},
+			"beech": {
+				"code": 7,
+				"colour": [
+					0.85,
+					0.38,
+					0.06
+				],
+				"turn": [
+					0.18,
+					0.55,
+					0.6,
+					1.0
+				]
+			},
+			"linden": {
+				"code": 8,
+				"colour": [
+					0.95,
+					0.75,
+					0.08
+				],
+				"turn": [
+					0.08,
+					0.4,
+					0.35,
+					0.85
+				]
+			},
+			"ash": {
+				"code": 9,
+				"colour": [
+					0.72,
+					0.7,
+					0.2
+				],
+				"turn": [
+					0.05,
+					0.3,
+					0.25,
+					0.7
+				]
+			},
+			"maple": {
+				"code": 10,
+				"colour": [
+					0.95,
+					0.6,
+					0.06
+				],
+				"turn": [
+					0.12,
+					0.5,
+					0.45,
+					0.9
+				]
+			},
+			"hornbeam": {
+				"code": 11,
+				"colour": [
+					0.88,
+					0.68,
+					0.14
+				],
+				"turn": [
+					0.15,
+					0.55,
+					0.52,
+					0.95
+				]
+			},
+			"crab_apple": {
+				"code": 12,
+				"colour": [
+					0.84,
+					0.7,
+					0.16
+				],
+				"turn": [
+					0.1,
+					0.45,
+					0.42,
+					0.86
+				]
+			},
+			"wild_cherry": {
+				"code": 13,
+				"colour": [
+					0.9,
+					0.3,
+					0.1
+				],
+				"turn": [
+					0.08,
+					0.42,
+					0.38,
+					0.82
+				]
+			},
+			"alder": {
+				"code": 2,
+				"colour": [
+					0.58,
+					0.34,
+					0.12
+				],
+				"turn": [
+					0.2,
+					0.6,
+					0.55,
+					1.0
+				]
+			}
+		},
+		"evergreen": {
+			"pine": {
+				"code": 4
+			},
+			"spruce": {
+				"code": 5
+			},
+			"yew": {
+				"code": 6
+			}
+		},
 		"spring": {
 			"_about": "Spring growth (asked for by Kyle, 2026-12-19, from his approved previews; first draft). Fresh leaves are brighter and yellower: from the start of spring to fresh_until of it the spring look is full, then it fades out by summer_by of the summer. Leaf greens (hue 0.12-0.45, saturation above 0.15, in sRGB) move toward hue and their brightness and saturation are multiplied, each lift being [hue pull, brightness, saturation]: lift_cards on built trees' leaf cards and crowns, lift_models on Block's pack oak and birch models and their far views, lift_grass on grass blocks and tall grass (Block, 2026-12-20, question 910). The evergreens (pine, spruce, yew; codes in evergreen) instead show lime new shoots: on their cut-out sprays the pixels within tip_px of the edge, in tip_share of tip_cell-px patches, blend toward tip_colour by tip_strength; their solid crowns get flecks in speck_share of speck_cell-px cells by speck_strength. The shader keeps a copy of these numbers (season.gdshaderinc; the smoke test checks they match).",
-			"fresh_until": 0.5, "summer_by": 0.35,
+			"fresh_until": 0.5,
+			"summer_by": 0.35,
 			"hue": 0.235,
-			"lift_cards": [0.6, 1.85, 1.2], "lift_models": [0.45, 1.22, 1.12], "lift_grass": [0.35, 1.12, 1.08],
-			"tip_colour": [150, 200, 70], "tip_strength": 0.55, "tip_px": 2, "tip_cell": 4, "tip_share": 0.55,
-			"speck_cell": 2, "speck_share": 0.16, "speck_strength": 0.45
+			"lift_cards": [
+				0.6,
+				1.85,
+				1.2
+			],
+			"lift_models": [
+				0.45,
+				1.22,
+				1.12
+			],
+			"lift_grass": [
+				0.35,
+				1.12,
+				1.08
+			],
+			"tip_colour": [
+				150,
+				200,
+				70
+			],
+			"tip_strength": 0.55,
+			"tip_px": 2,
+			"tip_cell": 4,
+			"tip_share": 0.55,
+			"speck_cell": 2,
+			"speck_share": 0.16,
+			"speck_strength": 0.45
 		}
 	},
 	"tides": {
@@ -194,7 +558,16 @@
 		"curve": 1.6,
 		"build_h": 3.0,
 		"spread": 2.0,
-		"lengths_m": [13.0, 31.0, 19.0, 41.0, 11.0, 27.0, 16.0, 36.0],
+		"lengths_m": [
+			13.0,
+			31.0,
+			19.0,
+			41.0,
+			11.0,
+			27.0,
+			16.0,
+			36.0
+		],
 		"deep_from_m": 2.0,
 		"deep_full_m": 6.0,
 		"caps_from_m": 0.45,
@@ -233,12 +606,38 @@
 	"regions": {
 		"_about": "Region names in Tab's Surroundings panel by latitude (degrees north of the start band, Climate.latitude_at; world generation runs about 5 degrees a km and holds at 25 past 5 km). A position takes the last band whose min_deg it reaches. The temperature itself comes from temperature.c_per_lat_deg and amp_per_lat_deg.",
 		"bands": [
-			{"min_deg": -1000, "name": "Warm south"},
-			{"min_deg": -15, "name": "Mild south"},
-			{"min_deg": -5, "name": "Temperate lowlands"},
-			{"min_deg": 5, "name": "Cool north"},
-			{"min_deg": 15, "name": "Cold north"},
-			{"min_deg": 22, "name": "Far north"}
+			{
+				"min_deg": -1000,
+				"name": "Warm south"
+			},
+			{
+				"min_deg": -15,
+				"name": "Mild south"
+			},
+			{
+				"min_deg": -5,
+				"name": "Temperate lowlands"
+			},
+			{
+				"min_deg": 5,
+				"name": "Cool north"
+			},
+			{
+				"min_deg": 15,
+				"name": "Cold north"
+			},
+			{
+				"min_deg": 22,
+				"name": "Far north"
+			}
 		]
+	},
+	"summer_heat": {
+		"_about": "Summer heat (Block, question 3533 (b), 2026-12-23: summer only spoils food faster and dries wet things, using systems already built; SummerHeat). No heat meter: the body is untouched. sun_c is how many degrees the sun adds to a thing lying out in it at solar noon under a clear sky, sun_winter_c at midwinter rising to sun_summer_c at midsummer, scaled by the height of the day's sun (Calendar.daylight) and cut by cloud (times 1 - cloud). Food lying out in the open spoils at the air plus that heat (Spoilage.temp_mult), in place of the old flat sun_mult. Things set out to dry (woodpiles, peat stacks, cut grass, drying racks, greenware and mud bricks, clothes racks, a clay oven's cob, a wet player in the open) dry faster in warm air: 1 + dry_per_c for each degree of the air (plus the sun, out in it) above dry_from_c, at most 1 + dry_max_add; cooler than dry_from_c changes nothing. A wet player in the open also counts the sun's heat as felt warmth for drying. Off in a fixed climate (tests). First-draft numbers.",
+		"sun_winter_c": 3.0,
+		"sun_summer_c": 12.0,
+		"dry_from_c": 15.0,
+		"dry_per_c": 0.06,
+		"dry_max_add": 1.0
 	}
 }

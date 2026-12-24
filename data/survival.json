@@ -29,7 +29,24 @@
 			{"below": 33.0, "name": "Moderate hypothermia", "speed": 0.75, "craft": 0.8, "sprint": false},
 			{"below": 30.0, "name": "Severe hypothermia", "speed": 0.5, "craft": 0.65, "sprint": false}
 		],
-		"normal_name": "Warm"
+		"normal_name": "Warm",
+		"hot": {
+			"_about": "Body heat running hot (Block, 2026-12-23: question 2503 (a), and question 3630 (c): in any hot summer weather, not only the warm south; SummerHeat.step_body; no new meter, the Body meter goes above normal_c). The heat load is the air, plus anything that cools the air you feel (wind, a shelter keeping a hot day out; a fire's warmth doesn't count), plus the sun's heat out in it (SummerHeat.sun_c), plus clothes_share of the worn clothes' warmth, plus work_c at full work, less wet_cool_c when soaked (by wetness). Above from_c the core warms heat_per_c_hour for each degree over, up to max_c; at or below it a core above normal_c cools back cool_per_hour plus cool_per_c_hour for each degree under from_c, and faster in water (water.cool_per_c_hour, as in the cold). Shade (no sun), fewer clothes, rest, rain, a swim or wet clothes cool you. Stages above normal_c (above) slow you like the cold stages, and thirst multiplies the water drain; health_per_hour is lost while in that stage, heals false stops healing, and dying while above heatstroke_c is heatstroke. First-draft numbers.",
+			"from_c": 30.0,
+			"clothes_share": 0.5,
+			"work_c": 6.0,
+			"wet_cool_c": 10.0,
+			"heat_per_c_hour": 0.08,
+			"cool_per_hour": 0.6,
+			"cool_per_c_hour": 0.05,
+			"max_c": 42.0,
+			"heatstroke_c": 40.0,
+			"stages": [
+				{"above": 37.5, "name": "Hot", "speed": 1.0, "craft": 1.0, "sprint": true, "thirst": 1.5},
+				{"above": 38.5, "name": "Overheating", "speed": 0.92, "craft": 0.93, "sprint": true, "thirst": 2.0, "fatigue": 1.3, "heals": false},
+				{"above": 40.0, "name": "Heatstroke", "speed": 0.75, "craft": 0.8, "sprint": false, "thirst": 2.5, "fatigue": 1.5, "heals": false, "health_per_hour": 6.0}
+			]
+		}
 	},
 
 	"wetness": {
