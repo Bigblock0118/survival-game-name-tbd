@@ -3,8 +3,8 @@ extends RefCounted
 ## list, number 4; asked for by Kyle, 2026-12-24; first draft): where they
 ## lie (none of it in the first map, question 2502), their edges blending
 ## (question 2508), the larch (shape, season look, wood), the taiga's ground
-## plants and what they give, and the trees and plants a far-north region
-## generates. Kept in its own file; run from smoke_test.gd with `t` = the
+## plants and what they give, the trees and plants a far-north region
+## generates, and its animals (elk, lynx, capercaillie). Kept in its own file; run from smoke_test.gd with `t` = the
 ## smoke test. Sets up what it needs itself, so it passes run alone (--only).
 
 
@@ -14,6 +14,7 @@ static func run(t) -> void:
 	_larch(t)
 	_data(t)
 	_generated(t)
+	_animals(t, t.authority)
 
 
 static func _where(t) -> void:
@@ -138,3 +139,46 @@ static func _region_counts(w: VoxelWorld, at: Vector3) -> Dictionary:
 		elif e["type"] == "plant":
 			plants[e["species"]] = int(plants.get(e["species"], 0)) + 1
 	return {"trees": trees, "plants": plants}
+
+
+## The taiga's animals (asked for by Kyle, 2026-12-24; Block, question 2507:
+## each biome brings only its own): elk, lynx and capercaillie, kept to the
+## northern mixed forest and the taiga.
+static func _animals(t, a: GameAuthority) -> void:
+	var north: Array = ["mixed_forest", "taiga"]
+	t.check(Animals.in_biome(north, "taiga") and Animals.in_biome(north, "mixed_forest") and not Animals.in_biome(north, "forest")
+		and Animals.in_biome("wildwood", "wildwood") and not Animals.in_biome("wildwood", "taiga"), "a species' biome can be one name or a list")
+	var site: Vector3 = a.players[1]["pos"]
+	for sp in ["elk", "lynx", "capercaillie"]:
+		var s: Dictionary = Animals.spec(sp)
+		t.check(not s.is_empty() and s.get("biome", "") is Array and (s["biome"] as Array) == north and str(s["habitat"]) == "forest", "the %s lives in the northern forests" % sp)
+		var none := true
+		for i in 30:
+			var ang := float(i) * 0.7
+			if Animals.habitat_spot(a, sp, site.x + cos(ang) * (10.0 + i), site.z + sin(ang) * (10.0 + i)) != null:
+				none = false
+		t.check(none, "no ground on the first map suits a %s" % sp)
+		var alive := AnimalModels.build({"type": "animal", "species": sp, "id": 3})
+		t.check(alive is AnimalRig and alive.find_children("*", "MeshInstance3D", true, false).size() > 10, "the %s has its model" % sp)
+		alive.free()
+		var dead := AnimalModels.build({"type": "carcass", "species": sp, "id": 4, "step": 0})
+		t.check(dead != null, "the %s leaves a carcass to draw" % sp)
+		dead.free()
+		t.check(not WildStocks.group_of(sp).is_empty(), "the %s has a stock that hunting thins" % sp)
+		t.check(Animals.cfg("footprints")["walkers"].has(sp), "the %s leaves tracks" % sp)
+	var elk: Dictionary = Animals.spec("elk")
+	var deer: Dictionary = Animals.spec("red_deer")
+	t.check(float(elk["hp"]) > 2.0 * float(deer["hp"]) and bool(elk.get("charge", false)) and float(elk["charge_m"]) == 0.0,
+		"the elk is far tougher than a red deer, and turns only on a hunter who wounds it")
+	var steps: Array = Animals.cfg("carcass")["elk"]["steps"]
+	var deer_steps: Array = Animals.cfg("carcass")["red_deer"]["steps"]
+	t.check(str(steps[0]["gives"][0][0]) == "elk_hide" and int(steps[2]["gives"][0][1]) >= 2 * int(deer_steps[2]["gives"][0][1]), "an elk gives its hide and twice a red deer's meat")
+	for id in ["elk_hide", "elk_hide_scraped", "elk_hide_bare", "elk_rawhide", "lynx_pelt", "lynx_pelt_scraped", "lynx_pelt_brained", "lynx_fur", "lynx_rawhide"]:
+		t.check(not GameData.item(id).is_empty(), "%s is an item" % id)
+	for rid in ["scrape_elk", "dehair_elk", "brain_tan_bare_elk", "thong_elk", "scrape_lynx", "brain_tan_lynx", "thong_lynx", "fur_cloak_lynx", "fur_hat_lynx"]:
+		t.check(not GameData.recipe(rid).is_empty(), "%s is a recipe" % rid)
+	t.check(str(Animals.cfg("carcass")["lynx"]["steps"][0]["gives"][0][0]) == "lynx_pelt" and GameData.item("lynx_pelt_brained")["smokes_into"] == "lynx_fur", "a lynx gives a pelt that tans into fur")
+	t.check(float(GameData.material("lynx_hide")["traits"]["warmth"]) > float(GameData.material("fox_hide")["traits"]["warmth"]), "lynx fur is warmer than fox")
+	var cap: Array = Animals.cfg("carcass")["capercaillie"]["steps"]
+	var grouse: Array = Animals.cfg("carcass")["grouse"]["steps"]
+	t.check(int(cap[2]["gives"][0][1]) == 2 * int(grouse[2]["gives"][0][1]) and Animals.spec("capercaillie").has("lays"), "a capercaillie gives twice a grouse's meat, and lays eggs")

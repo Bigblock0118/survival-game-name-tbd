@@ -644,7 +644,10 @@
 						"[b]Larch[/b] is the conifer that loses its needles: soft, light green tufts in summer, gold in autumn, bare all winter. Its red-brown heartwood is hard and full of resin, and lasts outdoors and in wet ground like oak. It burns hot and spits.",
 						"[b]The forest floor[/b] under the conifers is carpeted with dwarf shrubs. [b]Lingonberry[/b] has glossy dark evergreen leaves and red berries from late summer into the winter: press E for {item:lingonberries}, sour, but they keep for weeks. [b]Bilberry[/b] grows there too, with blue-black {item:bilberries} in mid summer.",
 						"[b]Reindeer lichen[/b] makes pale grey cushions on the drier ground. Two tufts of {item:reindeer_lichen} crumble into a tinder nest, but a patch picked bare takes a long time to grow back.",
-						"[b]Cloudberries[/b] grow on the wet ground round the taiga's ponds and streams: single stalks with round leaves, each with one amber berry in midsummer. {item:cloudberries} are sweet-sour and keep a few days."
+						"[b]Cloudberries[/b] grow on the wet ground round the taiga's ponds and streams: single stalks with round leaves, each with one amber berry in midsummer. {item:cloudberries} are sweet-sour and keep a few days.",
+						"[b]Elk[/b] browse the northern forests alone or in pairs, out mostly at dawn and dusk. A huge deer with a heavy muzzle and broad flat antlers, it runs from people like a red deer, but one that is wounded may turn and come at the hunter: strike it hard or get clear. An elk gives a big hide, {item:elk_hide}, and more meat than two red deer.",
+						"[b]Lynx[/b] are seldom seen: a sandy grey cat with black ear tufts and a stub tail that slips away long before you get near. Its thick pelt, {item:lynx_pelt}, makes the warmest fur.",
+						"[b]Capercaillie[/b] are grouse as big as a goose, the cock slate black with a green breast. Like the grouse it bursts up from right under your feet among the pines and spruces."
 					]
 				},
 				{
@@ -1907,6 +1910,9 @@
 		"beaver_pelt": "Skin a beaver carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
 		"beaver_rawhide": "Hang a scraped beaver pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
 		"beaver_fur": "Hang a brain-tanned beaver pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan (faster over a green-grass smudge).",
+		"lynx_pelt": "Skin a lynx carcass (hold the left mouse button with a sharp edge). Lynx live only in the northern mixed forest and the taiga, and keep out of sight. It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
+		"lynx_fur": "Hang a brain-tanned lynx pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan. One lynx fur goes as far as two fox furs, and it is warmer.",
+		"lynx_rawhide": "Hang a scraped lynx pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
 		"fox_pelt": "Skin a fox carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
 		"fox_rawhide": "Hang a scraped fox pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
 		"badger_pelt": "Skin a badger carcass. Badgers come out at night and dig at beehives: see {entry:hive_raiders|hive raiders}. Scrape the pelt with a {item:scraper} before it rots.",
@@ -1918,6 +1924,8 @@
 		"fox_fur": "Hang a brain-tanned fox pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan (faster over a green-grass smudge).",
 		"aurochs_hide": "Skin an aurochs carcass (hold the left mouse button with a sharp edge). Aurochs live only in the wildwood far south of the start. The hide is huge and heavy: scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
 		"aurochs_rawhide": "Hang a scraped or dehaired aurochs hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage), far more than a deer's gives.",
+		"elk_hide": "Skin an elk carcass (hold the left mouse button with a sharp edge). Elk live only in the northern mixed forest and the taiga. The hide is big and heavy: scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
+		"elk_rawhide": "Hang a scraped or dehaired elk hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage), nearly twice what a red deer's gives.",
 		"red_deer_hide": "Skin a red deer carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
 		"red_deer_rawhide": "Hang a scraped or dehaired red deer hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
 		"roe_deer_hide": "Skin a roe deer carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",

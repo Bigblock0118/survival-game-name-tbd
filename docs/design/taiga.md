@@ -27,4 +27,12 @@ The plan and what is still to come are in `docs/roadmap/taiga.md`; the open choi
   Icons and ground models from `tools/items/taiga_art.py` (`assets/models/voxel_items_taiga.json`, `VoxelItems.VOXEL_TAIGA`).
 - **No new block:** the taiga's floor is the grass block, thinned under the trees as everywhere (`TallGrass.canopy_at`), with the plants above (question 4402).
 - Beavers dam streams in the mixed forest and the taiga too (`BeaverDams`).
+- **Animals** (`data/animals.json`; Block, question 2507): a species' `biome` may be a list (`Animals.in_biome`, read by `Animals.habitat_spot`); the elk, lynx and capercaillie have `["mixed_forest", "taiga"]`.
+  - `elk`: 150 health, alone or in pairs (`group` 1 to 2), out from 16:00 to 10:00, flees from 30 m; a charger with `charge_m` 0, so it never charges only for coming near, but once wounded it turns on the hunter (26 a gore) until hit twice more or below 55% health (question 4405).
+    Its carcass gives `elk_hide` (twice a red deer's weight, material `elk_hide`), 26 meat, 12 bones and 2 antlers; the hide chain copies the red deer's (`scrape_elk`, `dehair_elk`, `brain_tan_bare_elk` to 5 leather, `thong_elk` to 22 cordage).
+    Model `AnimalModels._elk`: a shoulder hump and mane, long legs pale below, a long low head with a heavy muzzle and a dewlap, palmate antlers with points along the rim.
+  - `lynx`: 22 health, one at a time, out at night, flees from 20 m (question 4406); a pelt chain copied from the fox's (`lynx_pelt` to `lynx_fur`, material `lynx_hide`, warmth 92), the fox's fur garments (a fur cloak takes 2 lynx furs instead of 4 fox furs), the fur-bearers' stock, trade values about twice the fox's.
+    Model `AnimalModels._lynx`: a short body high on long legs, big paws, a stub tail with a black tip, a pale cheek ruff and black ear tufts.
+  - `capercaillie`: the grouse made twice as big (9 health, `lays` eggs, twice a grouse's meat and feathers), in the small game stock (question 4407); model `AnimalModels._capercaillie` is `_grouse` scaled 1.9 with a green breast, white wing spots, a pale bill and a dark beard.
+  - Coats, hide and pelt icons and ground models from `tools/items/taiga_animal_art.py` (recoloured from the red deer, fox and grouse); tracks, beds, stamina and trail wear as their models; sounds borrowed from the red deer, fox and grouse, pitched down.
 - Field guide: "The northern forests and the taiga" (`data/guide.json` id `taiga`).

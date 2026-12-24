@@ -36,20 +36,21 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (b) Also a famine food once boiled and leached (as lichens were eaten in hard winters in the north).
       (c) Also winter fodder for kept animals.
 4405. **How should the elk behave?**
-      As built (the second part, if built as planned): the elk lives in the mixed forest and the taiga, alone or two together, by dawn and dusk; it flees like a red deer, and turns on a hunter who has wounded it.
+      As built: the elk lives in the mixed forest and the taiga, alone or two together, out from late afternoon to mid morning; it flees like a red deer (from 30 m), and one that is wounded turns on the hunter, goring for 26 health, until it is hit twice more or down to about half its health (150 health, two and a half times a red deer's; `charge_m` 0, so it never charges only for coming near).
+      Its carcass gives a hide about twice a red deer's, 26 meat and two antlers; its first-draft sounds are the red deer's pitched down.
       Options:
-      (a) As planned (recommended: a moose is dangerous when hurt, not before).
+      (a) As built (recommended: a moose is dangerous when hurt, not before).
       (b) It never fights back.
       (c) It charges anyone who comes close in the rut (autumn), like a bull moose.
 4406. **How should the lynx behave?**
-      As planned: a shy cat of the taiga and the mixed forest that keeps away from people and flees; its pelt makes the warmest small fur.
+      As built: a shy cat of the taiga and the mixed forest, out at night, one at a time, that flees from 20 m; its pelt tans into lynx fur (warmth 92 against the fox's 85), and one lynx fur stands in for two fox furs in a fur cloak; it is in the fur-bearers' stock and trades for about twice a fox's fur.
       Options:
-      (a) As planned (recommended: real lynx avoid people; it is hunted for its fur).
+      (a) As built (recommended: real lynx avoid people; it is hunted for its fur).
       (b) A predator that takes hares and the odd lamb from a pen, like the wolf's raids.
 4407. **What should the capercaillie be?**
-      As planned: a big black grouse of the taiga and mixed forest (about twice a grouse's meat and feathers), laying eggs like the grouse, flushing late and close.
+      As built: a big black grouse of the taiga and mixed forest (twice a grouse's meat and feathers, the grouse's model 1.9 times as big with a green breast and pale bill), laying eggs like the grouse, flushing late and close, in the small game stock; its first-draft calls are the grouse's pitched down, at spring dawns.
       Options:
-      (a) As planned (recommended).
+      (a) As built (recommended).
       (b) Also the spring lek: cocks displaying and clicking at dawn, a sound that leads a hunter to them.
 4408. **Should the taiga change the rest of the wildlife and the trees' size?**
       As built: no; boar and roe deer still live there as in the south, and taiga trees are as tall as the start's.

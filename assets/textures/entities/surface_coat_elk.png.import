@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bi7myv8nowxtn"
+path="res://.godot/imported/surface_coat_elk.png-40dbf3e416a1dfbcc92d321cea797492.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_elk.png"
+dest_files=["res://.godot/imported/surface_coat_elk.png-40dbf3e416a1dfbcc92d321cea797492.image"]
+
+[params]
+
