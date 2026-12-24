@@ -270,33 +270,40 @@ static func bark_left(e: Dictionary) -> int:
 ## item it gives: elm (Block, question 1492) and linden, the lime tree, whose
 ## bast is the best (Block, question 1561). Birch gives its bark in sheets.
 const BAST := {"elm": "elm_bast", "linden": "linden_bast"}
+## Oak gives slabs of bark broken into water in a soaking jar for tan liquor
+## (SoakingJars, Block, question 3534 (b)).
+const TAN_BARK := {"oak": "oak_bark"}
 
 
 ## True when this tree's or log's bark is worth peeling.
 static func strips(e: Dictionary) -> bool:
-	return e["species"] == "birch" or BAST.has(e["species"])
+	return e["species"] == "birch" or BAST.has(e["species"]) or TAN_BARK.has(e["species"])
 
 
 static func strip(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
 	if not strips(e):
-		return a._fail(pid, "Only birch bark peels off in usable sheets, and only elm and linden give a good inner bark for cord.")
+		return a._fail(pid, "Only birch bark peels off in usable sheets, only elm and linden give a good inner bark for cord, and oak bark is for tanning.")
 	if bark_left(e) <= 0:
 		return a._fail(pid, "No good bark left on it.")
-	var bark_item: String = BAST.get(e["species"], "birch_bark")   # an inner bark is a rope fibre (Block, questions 1492 and 1561)
+	var bark_item: String = BAST.get(e["species"], TAN_BARK.get(e["species"], "birch_bark"))   # an inner bark is a rope fibre (Block, questions 1492 and 1561)
 	var why := a._room_for(pid, bark_item)
 	if why != "":
 		return a._fail(pid, why)
 	if not a._rate_ok(pid, strip_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var need := int(ToolDefs.tool_data(tool_id)["strip"].get("swings", 3))
+	if bark_item == "oak_bark":
+		need = SoakingJars.bark_swings(need, a.clock.hours)   # slow out of season (Block, question 3903 (b))
 	e["bark_work"] = int(e.get("bark_work", 0)) + 1
 	var res := {"ok": true, "action": "strip", "progress": float(e["bark_work"]) / need}
 	if int(e["bark_work"]) >= need:
 		e["bark_work"] = 0
 		e["bark"] = bark_left(e) - 1
-		a.give_stack(pid, stack_of(bark_item, bark_item, "fresh"))
+		a.give_stack(pid, Quality.make_stack(bark_item, 1, []) if bark_item == "oak_bark" else stack_of(bark_item, bark_item, "fresh"))
 		res["completed"] = true
-		if bark_item != "birch_bark":
+		if bark_item == "oak_bark":
+			a.feedback.emit(pid, "Peeled a slab of oak bark (%d left on it). Broken into water in a soaking jar it steeps into tan liquor." % int(e["bark"]))
+		elif bark_item != "birch_bark":
 			a.feedback.emit(pid, "Peeled a strip of %s bark and pulled out its inner bark (%d left on it). Ret it on the ground for a day before twisting it." % [str(e["species"]), int(e["bark"])])
 		else:
 			a.feedback.emit(pid, "Peeled a sheet of birch bark (%d left on it)." % int(e["bark"]))
