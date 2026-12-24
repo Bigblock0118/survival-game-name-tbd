@@ -529,6 +529,9 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 			res["tongs_burnt"] = true
 			msg += "  The %s are charred through." % tname
 	_give(a, pid, cast, e["pos"])
+	Journal.note(a, pid, "casting")   # the first casting poured (the spawn-to-bronze path page, 2026-12-24)
+	if share > 0.0:
+		Journal.note(a, pid, "bronze")
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
 	if bath_kg(cr) > 0.0:

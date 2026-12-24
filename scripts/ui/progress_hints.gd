@@ -24,12 +24,20 @@ extends RefCounted
 
 const SECTION := "hints"
 const STEPS := ["sticks", "digging_stick", "hammerstone", "chert", "edge", "tinder", "drill", "fire", "timber", "hafted", "shelter",
-	"pottery", "copper", "charcoal", "crucible", "mould", "casting"]
+	"pottery", "copper", "charcoal", "crucible", "mould", "casting", "tin", "furnace", "bronze", "bronze_tools"]
 ## The copper age steps after the shelter (asked for by Block, 2026-12-18):
 ## each is done by carrying anything it or a later step makes.
 const FIRED := ["clay_pot", "clay_bowl", "storage_jar", "water_jar", "pot_lid", "clay_lamp", "potsherd", "grog", "fireclay", "unfired_crucible", "fireclay_pot"]
 const COPPER_FINDS := ["malachite_grains", "copper_ore", "native_copper", "crushed_ore", "picked_ore"]
 const CAST := ["copper_axe", "copper_knife", "copper_chisel", "copper_hoe", "copper_pick", "copper_adze", "copper_tongs", "copper_cake"]
+## The bronze steps after the first casting (the spawn-to-bronze path page,
+## 2026-12-24): tin is carried (black sand, washed stone, an ingot or a piece),
+## smelted (an ingot or a piece of one), cast into bronze (a stack of bronze
+## metal, which `facts` reports) and worked into the smith's tools.
+const TIN_FINDS := ["tin_sand", "tin_stone", "tin_cake", "tin_piece"]
+const TIN_INGOTS := ["tin_cake", "tin_piece"]
+const FURNACE_PARTS := ["furnace_lining", "tuyere", "furnace_shaft"]
+const BRONZE_TOOLS := ["bronze_sickle", "bronze_saw", "socketed_axe", "smith_tongs"]
 const FIRE_NEAR_M := 8.0
 const CHERT_ITEMS := ["chert_nodule", "chert_flake", "chert_core", "stone_hand_axe", "stone_axe_head", "scraper", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
@@ -58,18 +66,27 @@ func _init(load_settings := true) -> void:
 
 # --- facts -------------------------------------------------------------------
 
+## Every stack the player carries (null slots left out): hotbar, back
+## container, pack, pouches, the off-hand, the map slot and the belt.
+static func carried_stacks(inv: Dictionary) -> Array:
+	var sts: Array = []
+	for pair in Inventory.stacks(inv):
+		if pair[1] != null:
+			sts.append(pair[1])
+	for st in inv.get("offhand", []) + inv.get("map", []):
+		if st != null:
+			sts.append(st)
+	for st in Belt.hangs(inv):
+		if st != null:
+			sts.append(st)
+	return sts
+
+
 ## Every item id the player carries, with counts: hotbar, back container, pack,
 ## pouches, the off-hand, the map slot and tools hung on the belt (worn clothes aside).
 static func carried(inv: Dictionary) -> Dictionary:
 	var out := {}
-	var sts: Array = []
-	for pair in Inventory.stacks(inv):
-		sts.append(pair[1])
-	for st in inv.get("offhand", []) + inv.get("map", []):
-		sts.append(st)
-	for st in Belt.hangs(inv):
-		sts.append(st)
-	for st in sts:
+	for st in carried_stacks(inv):
 		if st == null:
 			continue
 		var id := str(st["item"])
@@ -82,6 +99,13 @@ static func _has_any(have: Dictionary, ids: Array) -> bool:
 		if have.has(id):
 			return true
 	return false
+
+
+static func _has_all(have: Dictionary, ids: Array) -> bool:
+	for id in ids:
+		if not have.has(id):
+			return false
+	return true
 
 
 static func _has_action(have: Dictionary, action: String) -> bool:
@@ -128,6 +152,10 @@ static func done_steps(f: Dictionary) -> Dictionary:
 		cast = cast or str(id).begins_with("cast_")
 	d["mould"] = mould
 	d["casting"] = cast
+	d["tin"] = _has_any(have, TIN_FINDS)
+	d["furnace"] = _has_any(have, TIN_INGOTS)
+	d["bronze_tools"] = _has_any(have, BRONZE_TOOLS)
+	d["bronze"] = bool(f.get("bronze", false)) or bool(d["bronze_tools"])
 	return d
 
 
@@ -222,6 +250,18 @@ static func text_for(step: String, f: Dictionary) -> String:
 			return "A hollow chipped into a sandstone slab, or cut in clay and fired, would give molten copper a shape."
 		"casting":
 			return "Melt over charcoal. Carry tongs and right-click the fire with a mould. Hammer, grind and haft the axe head."
+		"tin":
+			if have.has("tin_sand"):
+				return "Carry two handfuls of black tin sand and swirl the panning dish in water: tin stone stays behind."
+			return "Copper alone stays soft. Tin lies on a granite moor, far away: pan its streams for heavy black sand."
+		"furnace":
+			if _has_all(have, FURNACE_PARTS):
+				return "Stack lining, tuyere and shaft on a fire pit, add tin stone and charcoal, and work the bellows."
+			return "Tin stone melts only in a shaft furnace: pit-fire a fireclay lining, tuyere and shaft (guide: Furnaces)."
+		"bronze":
+			return "Melt tin into copper in a crucible, about 1 part to 9, and cast it in your moulds: bronze is harder."
+		"bronze_tools":
+			return "Bronze means a metal hammer, anvil forging, a whetstone, sickle, saw and socketed axe (guide: Bronze working)."
 	return ""
 
 
@@ -382,6 +422,15 @@ static func dressed_warm(inv: Dictionary) -> bool:
 	return false
 
 
+## True when the player carries anything of bronze: a casting, a bar, a tool
+## whose metal part is bronze (the copper items cast from a bronze melt).
+static func bronze_carried(inv: Dictionary) -> bool:
+	for st in carried_stacks(inv):
+		if ItemDefs.stone_of(st) == "bronze":
+			return true
+	return false
+
+
 # --- per frame -----------------------------------------------------------------
 
 ## Facts for player `pid` from the authority (also a client's replica).
@@ -396,7 +445,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	for e in Fires.fires_near(authority.entities, pos, FIRE_NEAR_M, Fires.LIT):
 		fire_ids.append(int(e["id"]))
 		fire_h = maxf(fire_h, Fires.hours_left(e))
-	return {"have": carried(inv), "held": "" if held == null else str(held["item"]),
+	return {"have": carried(inv), "bronze": bronze_carried(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "dressed": dressed_warm(inv),
