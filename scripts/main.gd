@@ -1076,6 +1076,8 @@ func _process(delta: float) -> void:
 			SaveSlots.rotate_autosaves(world_id)   # keep the last few (Block, question 753)
 			_save(SaveSlots.autosave_path(world_id), "Autosaved", true)
 			t = FrameTimes.lap("autosave", t)
+	elif CharacterCreator.is_open(self) and not net.online():
+		authority.step_background_land()
 	_update_lighting(delta)
 	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)
 	t = FrameTimes.lap("sky and lighting", t)

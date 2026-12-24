@@ -48,6 +48,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   - Character customization (asked for by Block, 2026-12-23): first draft on main (pull request 536), design in `docs/design/character-look.md`.
     Built: 6 skin tones, 6 hair colours, 8 hair styles, 7 beards (the long shaggy beard too, asked for by Block), 4 eye colours, 5 heights and 3 builds beside the body, shown to others in co-op and in your first-person hands.
     Chosen once per world on a character creator, then locked (decided by Block, questions 3200 b and 3201 b); the creator is laid out as labelled buttons and colour swatches in the leather style (asked for by Block).
+    On `codex/creator-land` for review (Q3451), queued land advances behind the paused solo creator.
     Next step: classes on the creator, below.
   - Classes (asked for by Block, 2026-12-23): first draft on main (pull request 568), design in `docs/design/classes.md`; next step Block's look at it and questions 3211 to 3213.
     Ten classes chosen on the creator with the look and locked with it: Wanderer, Hunter, Forager, Toolmaker, Firekeeper, Herder and Potter (decided by Block, question 3210), and Smith, Miller and Carpenter, open from the start (decided by Block, question 3212).
