@@ -1085,8 +1085,9 @@ static func _fired_count(e: Dictionary) -> int:
 
 
 ## How far along a portion on a fire looks (CookViews draws it so): 0 raw,
-## 1 browning (from SEAR_AT of its cooking time), 2 cooked, 3 charred.
-const SEAR_AT := 0.5
+## 1 browning (from sear_at of its cooking time), 2 cooked, 3 charred.
+static func sear_at() -> float:
+	return float(cfg().get("sear_at", 0.5))
 
 
 static func cook_look(ck: Dictionary) -> int:
@@ -1094,7 +1095,7 @@ static func cook_look(ck: Dictionary) -> int:
 		return 3
 	if bool(ck.get("cooked", false)):
 		return 2
-	return 1 if float(ck.get("done_h", 0.0)) * 60.0 >= float(cfg()["cook_minutes"]) * SEAR_AT else 0
+	return 1 if float(ck.get("done_h", 0.0)) * 60.0 >= float(cfg()["cook_minutes"]) * sear_at() else 0
 
 
 ## The looks of every portion on a fire added up: it changes whenever one
