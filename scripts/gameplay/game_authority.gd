@@ -617,6 +617,7 @@ func _cure_pass(spread: bool) -> void:
 	Juicing.ferment_all(self)
 	BeeNests.drain_all(self)
 	Weirs.step(self)
+	TideWatch.step(self)   # the tide turning, told to players by the sea (question 4703)
 	PlantSpread.step(self)
 	Trails.fade(self, Trails.FADE_SEED_CELLS if spread else -1)
 	cured_until = clock.hours

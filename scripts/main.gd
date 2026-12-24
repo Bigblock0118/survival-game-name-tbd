@@ -1122,6 +1122,7 @@ func _update_lighting(delta: float) -> void:
 	if not Climate.is_fixed():
 		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
+		lighting.follow_sea_fog(world, player.position, clock.hours, delta)   # sea fog (question 4704)
 	# Underground (caves, question 661): the eye's daylight share.
 	_cave_t -= delta
 	if _cave_t <= 0.0:

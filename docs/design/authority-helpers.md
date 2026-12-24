@@ -116,6 +116,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `TakeUp` (hold E: pick a placed thing up whole)
 - `Tamping` (swing a pole or timber at loose earth or gravel: packed earth or a gravel path)
 - `Thrust` (left click with a spear, fish spear or harpoon: a jab along the look line)
+- `TideWatch` (a player by the sea told when the tide turns to come in; from the curing pass)
 - `TorchLighting` (hold LMB with a fire starter on a torch or lamp set in the ground: light it from carried tinder)
 - `Trails`
 - `Traps`
