@@ -30,7 +30,7 @@ static func cfg() -> Dictionary:
 ##  "depth": m below the ground around, "interior", "why": [String]}.
 ## Cached for every block of the room until a block changes.
 static func room_info(world: VoxelWorld, b: Vector3i) -> Dictionary:
-	var none := {"kind": "", "earth": 0.0, "even": 0.0, "raid": 1.0, "depth": 0.0, "interior": {}, "why": []}
+	var none := {"kind": "", "earth": 0.0, "even": 0.0, "raid": 1.0, "depth": 0.0, "interior": {}, "why": [], "closed": false}
 	if world == null:
 		return none
 	var key := [world.get_instance_id(), world.edit_count]
@@ -54,7 +54,7 @@ static func room_info(world: VoxelWorld, b: Vector3i) -> Dictionary:
 ## Judge a room from Shelters.room_at (the cellar first).
 static func judge(world: VoxelWorld, room: Dictionary) -> Dictionary:
 	var c := cfg()
-	var out := {"kind": "", "earth": 0.0, "even": 0.0, "raid": 1.0, "depth": 0.0, "why": []}
+	var out := {"kind": "", "earth": 0.0, "even": 0.0, "raid": 1.0, "depth": 0.0, "why": [], "closed": bool(room.get("closed", false))}
 	if not bool(room.get("closed", false)):
 		out["why"] = ["a closed room"]
 		return out
@@ -80,6 +80,19 @@ static func judge(world: VoxelWorld, room: Dictionary) -> Dictionary:
 	out["even"] = clampf(float(c["even_share"]) * ins, 0.0, 1.0)
 	out["raid"] = float(c["raid_mult"])
 	return out
+
+
+## Is the spot `p` inside a closed room (a store room, a cellar or a shut
+## hut)? Wild animals never spawn, gather or bed down there (Kyle,
+## 2026-12-24: "make sure the animals dont just spawn in the store room").
+## Open ground answers at once; under a roof the room is flooded (cached).
+static func indoors(world: VoxelWorld, p: Vector3) -> bool:
+	if world == null:
+		return false
+	var b := Cellars.block_of(p)
+	if not Shelters.roofed(world, b, int(Shelters.cfg()["ceiling_max_m"])):
+		return false
+	return bool(room_info(world, b).get("closed", false))
 
 
 ## Is a fire lit (or glowing) inside this room? A heated room isn't a store.

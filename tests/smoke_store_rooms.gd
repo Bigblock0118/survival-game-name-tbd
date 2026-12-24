@@ -57,6 +57,18 @@ static func run(t, site: Vector3i) -> void:
 	# It says so.
 	t.check(StoreRooms.storage_line(a, down).begins_with("In a store room"), "the target box says the store is in a store room")
 	t.check(StoreRooms.status_text(a, room, room["interior"], 22.0, a.clock.hours).begins_with("Store room: yes"), "the Surroundings panel says it's a store room")
+	# Wild animals never appear inside (Kyle, 2026-12-24: "make sure the animals dont just spawn in the store room").
+	t.check(StoreRooms.indoors(w, down["pos"]) and not StoreRooms.indoors(w, up["pos"]), "the store room counts as indoors, open ground doesn't")
+	var leader := Animals.make("wolf", Vector3(b) + Vector3(1.5, 0.0, 1.5))
+	var lid := a.entities.add(leader)
+	var members := AnimalGroups.spawn_members(a, lid, leader, 4)
+	var inside_n := 0
+	for mid in members:
+		if StoreRooms.indoors(w, a.entities.get_entity(mid)["pos"]):
+			inside_n += 1
+		a.entities.remove(mid)
+	a.entities.remove(lid)
+	t.check(inside_n == 0, "a pack spawning beside the room puts none of its members inside (%d of %d)" % [inside_n, members.size()])
 	# A fire inside makes it a heated room.
 	var fid := a.entities.add(Fires.make_fire(Vector3(b) + Vector3(2.5, 0.0, 1.5)), true)
 	a.entities.get_entity(fid)["stage"] = "fuel"

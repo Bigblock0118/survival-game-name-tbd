@@ -12,6 +12,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Store rooms (asked for by Kyle, 2026-12-24; first draft, `StoreRooms`): any closed room with no open gaps and no fire or embers inside that isn't a cellar.
   Food in placed storage inside keeps at the air pulled toward the day's mean by `even_share` times the room's insulation (nothing in a fixed climate, like `Shelters.even_c`), and with its floor sunk below the ground around (`Cellars.check`'s depth) toward the deep ground's temperature by `sunk_share` of a cellar's share, times the depth over the cellar's `depth_m` (`StoreRooms.keep_c`, from `Storage.keep_place` and `keep_air_c`, so milk in a store sours slower too).
   Raiders get into a store room or a cellar `raid_mult` as often (`StoreRooms.raid_mult` in `Raiders.hour_chance`).
+  Wild animals never spawn, appear with their herd or pick a bed inside any closed room, store room, cellar or shut hut alike (Kyle, 2026-12-24: "make sure the animals dont just spawn in the store room"; `StoreRooms.indoors` in `Animals.habitat_spot`, `AnimalGroups.spawn_members` and `AnimalBeds.pick_spot`); kept animals in pens are unchanged.
   One flood answers for every block of the room, cached until a block changes (`StoreRooms.room_info`); the fire check runs each time.
   The storage target box says how cool it keeps now (`StoreRooms.storage_line`) and the Surroundings panel says whether the room is a store room or what it needs (`StoreRooms.status_text`).
   Open questions 4300 to 4305 (`docs/questions/q4300-store-rooms.md`).
