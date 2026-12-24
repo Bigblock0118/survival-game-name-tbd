@@ -271,7 +271,7 @@ static func _flat(look: Array) -> Material:
 
 static func _textures() -> Texture2DArray:
 	if not Engine.has_meta("player_model_textures"):
-		Engine.set_meta("player_model_textures", BlockTextures.texture_array())
+		Engine.set_meta("player_model_textures", BlockTextures.entity_texture_array())
 	return Engine.get_meta("player_model_textures")
 
 
