@@ -335,6 +335,21 @@ static func taiga(x: float, z: float, forest: FastNoiseLite) -> float:
 
 ## How far north into the mixed forest a column lies, 0 at its southern
 ## edge to 1 at the taiga's: the mixed forest holds more conifers further north.
+## The nearest dry point of taiga north of `from` (x, z), or (INF, INF): the
+## F6 panel's "To the nearest taiga" (asked for by Kyle, 2026-12-24). Reads
+## only the generator's noise and column data, never blocks.
+static func nearest_taiga(w: VoxelWorld, from: Vector2) -> Vector2:
+	var z0 := minf(from.y, TILT_SOUTH * 0.5 - TAIGA_FROM_DEG / LAT_DEG_PER_KM * 1000.0 + 200.0)
+	for step in 60:
+		var z := z0 - float(step) * 40.0
+		for k in 15:
+			var dx := float((k + 1) >> 1) * 60.0 * (1.0 if k % 2 == 1 else -1.0)
+			var x := from.x + dx
+			if Wind.biome_at(w, x, z) == "taiga" and w.water_surface(floori(x), floori(z)) < 0:
+				return Vector2(x, z)
+	return Vector2(INF, INF)
+
+
 static func north_frac(z: float) -> float:
 	return clampf((latitude_deg(z) - MIXED_FROM_DEG) / (TAIGA_FROM_DEG - MIXED_FROM_DEG), 0.0, 1.0)
 
