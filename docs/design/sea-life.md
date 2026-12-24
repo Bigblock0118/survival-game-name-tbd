@@ -56,6 +56,7 @@ Kyle chose starfish, cockles and razor clams on a card and OK'd the model pictur
   - Both crush into shell grit (1 a shell) on the crushing stone.
 - Models (`plant.<species>_mature_1/2`, items in `assets/models/voxel_items_sea.json`, icons) from `tools/items/shellfish_art.py`; true to size (a cockle about 3 to 4 cm, a razor shell 13 cm).
 - Checks in `tests/smoke_sea_life.gd` (`_shellfish`, and the shore patches in `_plants`).
+
 ## Fish habits: depth, bed and height in the water
 
 Asked for by Kyle, 2026-12-24: "cod should be in deeper water to be more realistic", "move the cod deeper", "check the rest of the sea fish", "the fish is swimming where there is barely any water", and "we should have all the fish behave like their real life counterparts like we did with the cod".
@@ -104,5 +105,8 @@ Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 5
 Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59 (starfish, clams and shells: 72).
 - Cockle and razor shells as pottery filler, like a mussel shell (question 4111).
 - Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`, 4110 to 4112 in `docs/questions/q4110-shellfish.md`.
+- Cockle and razor shells as pottery filler, like a mussel shell (question 4111).
+- Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`, 4110 to 4112 in `docs/questions/q4110-shellfish.md`.
+- Open questions on fish habits: 3850 to 3853 in `docs/questions/q3850-fish-habits.md`.
 
 Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59 (starfish, clams and shells: 75).
