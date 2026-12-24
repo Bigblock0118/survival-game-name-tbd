@@ -146,6 +146,8 @@ static func wants(item_id: String, e: Dictionary, st: Dictionary) -> bool:
 		return true
 	if crucible_of(e).is_empty():
 		return false
+	if MeltControl.wants_skim(item_id, e):
+		return true   # a stick rakes the dross off the melt (question 4411)
 	# A finished bronze tool would otherwise fall through to copper annealing.
 	if ToolDefs.is_tool_item(item_id) and remelt_metal(st) != "":
 		return true
@@ -166,6 +168,8 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return pour(a, pid, id, e, addr)
 	if is_crucible(item):
 		return set_in(a, pid, id, e, addr)
+	if MeltControl.wants_skim(item, e):
+		return MeltControl.skim(a, pid, id, e, addr)
 	return add_charge(a, pid, id, e, addr)
 
 
@@ -182,13 +186,16 @@ static func set_in(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Str
 	var pool := float(st.get("pool", 0.0))
 	var pq := float(st.get("pool_q", 50.0))
 	var sn := float(st.get("sn_kg", 0.0))
-	for k in ["cu_kg", "cu_q", "pool", "pool_q", "sn_kg"]:
+	var dross := float(st.get("dross_kg", 0.0))
+	for k in ["cu_kg", "cu_q", "pool", "pool_q", "sn_kg", "dross_kg"]:
 		st.erase(k)
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	e["crucible"] = {"st": st, "charge": [], "cu_kg": cu, "cu_q": cq, "pool": pool, "pool_q": pq, "t": float(cfg()["ambient_c"]), "set_h": a.clock.hours}
 	if sn > 0.0:
 		e["crucible"]["sn_kg"] = sn
+	if dross > 0.0:
+		e["crucible"]["dross_kg"] = dross   # ore copper set in it unskimmed (question 4411)
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You bed the crucible down in the fire. Right-click malachite grains, picked ore or native copper onto the fire to load it, and keep the fire fed with charcoal: only a charcoal fire gets hot enough to melt copper.")
 	return {"ok": true, "action": "set_crucible", "id": id}
@@ -390,6 +397,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 			var had := float(cr.get("pool", 0.0))
 			cr["pool_q"] = (float(cr.get("pool_q", 50.0)) * had + float(ch["q"]) * got) / maxf(had + got, 0.0001)
 			cr["pool"] = had + got
+			MeltControl.add_dross(cr, str(ch["item"]), got)   # ore leaves dross on the melt (question 4411)
 			charge.remove_at(i)
 		# Whole lots of the pool run together into molten copper (question 631).
 		while float(cr.get("pool", 0.0)) + 0.0001 >= lot_kg():
@@ -415,6 +423,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 	if molten(cr) and not was_molten:
 		out.append("The %s in the crucible is molten (%s%s). Hold a mould and right-click the fire to pour it." % [metal_word(cr), Units.mass(bath_kg(cr)),
 			"" if tin_share(cr) <= 0.0 else ", " + mix_text(cr)])
+		if MeltControl.dross_share(cr) > 0.0:
+			out.append("Dross from the ore floats on the melt: right-click a stick onto the fire to skim it off before you pour.")
 	elif was_molten and not molten(cr):
 		out.append("The %s in the crucible has cooled and set." % metal_word(cr))
 	return out
@@ -451,8 +461,11 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	if share > float(alloy().get("max_tin", 1.0)) + 0.0001:
 		return a._fail(pid, "There's far too much tin in the crucible (%s): a casting would shatter like glass. Melt more copper into it." % mix_text(cr))
 	var inv := a.inventory(pid)
-	var tg := pour_tongs(inv)
+	var heavy := SmithTongs.heavy(cr)
+	var tg := pour_tongs(inv, heavy)
 	if bool(c.get("pour_tongs", {}).get("needs", false)) and tg == "":
+		if heavy and pour_tongs(inv) != "":
+			return a._fail(pid, "The large crucible is too heavy for wooden tongs: lift it with metal tongs, copper- or bronze-jawed or a smith's tongs.")   # question 4410
 		return a._fail(pid, "You need tongs to lift the hot crucible and pour: wooden tongs will do, though the heat chars them.")
 	var ms: Dictionary = Inventory.get_slot(inv, addr)
 	var md: Dictionary = GameData.item(str(ms["item"]))["mould"]
@@ -470,6 +483,10 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	var q := lerpf(float(cr.get("cu_q", 50.0)), mq, float(c["mould_share"])) * Classes.mult(a, pid, "cast_q")   # a smith's pour (Classes)
 	var metal := melt_material(cr)
 	q *= tin_q(share)   # bronze is best near one part tin to nine of copper
+	var over := MeltControl.over_c(cr)
+	var heat_mult := MeltControl.heat_q(over)
+	var dross_mult := MeltControl.dross_q(cr)
+	q *= heat_mult * dross_mult   # pouring heat and dross left on the melt (question 4411)
 	if metal != "copper":
 		q *= float(alloy().get("q_mult", 1.0))
 	var word := metal_word(cr)
@@ -477,6 +494,7 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	var cast := Quality.make_stack(str(md["casts"]), 1, [{"material": metal, "condition": "cast", "q": clampf(q, 1.0, 100.0)}])
 	if metal != "copper":
 		cast["tin"] = share   # its tin share, kept to melt it down again (question 3467)
+	MeltControl.pour_took(cr, need)
 	cr["cu_kg"] = maxf(0.0, float(cr["cu_kg"]) - need * (1.0 - share))
 	cr["sn_kg"] = maxf(0.0, float(cr.get("sn_kg", 0.0)) - need * share)
 	if float(cr["cu_kg"]) < 0.001:
@@ -491,6 +509,10 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	var msg := "You pour the %s into the mould. It sets into a %s." % [word, ItemDefs.stack_name(cast).to_lower()]
 	if share > 0.0:
 		msg += "  The melt is %s." % mix
+	if heat_mult < 0.999:
+		msg += "  It was poured %s." % MeltControl.heat_text(over)
+	if dross_mult < 0.999:
+		msg += "  Dross went in with it: skim the melt with a stick first next time."
 	if cracked:
 		Inventory.remove(inv, addr, 1)
 		res["mould_cracked"] = true
@@ -507,6 +529,9 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 			res["tongs_burnt"] = true
 			msg += "  The %s are charred through." % tname
 	_give(a, pid, cast, e["pos"])
+	Journal.note(a, pid, "casting")   # the first casting poured (the spawn-to-bronze path page, 2026-12-24)
+	if share > 0.0:
+		Journal.note(a, pid, "bronze")
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
 	if bath_kg(cr) > 0.0:
@@ -517,7 +542,7 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 
 ## The tongs used to lift the crucible to pour: the address of the carried
 ## tongs that the heat wears least ("" if none; question 657).
-static func pour_tongs(inv: Dictionary) -> String:
+static func pour_tongs(inv: Dictionary, heavy := false) -> String:
 	var wear: Dictionary = cfg().get("pour_tongs", {}).get("wear", {})
 	var best := ""
 	var bw := INF
@@ -525,6 +550,8 @@ static func pour_tongs(inv: Dictionary) -> String:
 		var st = Inventory.get_slot(inv, ad)
 		if st == null or not ToolDefs.tool_data(str(st["item"])).has("tongs"):
 			continue
+		if heavy and not SmithTongs.lifts_heavy(str(st["item"])):
+			continue   # the large crucible needs metal tongs (question 4410)
 		var w := float(wear.get(str(st["item"]), 1.0))
 		if w < bw:
 			bw = w
@@ -552,6 +579,8 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		st["cu_q"] = cr.get("cu_q", 50.0)
 	if float(cr.get("sn_kg", 0.0)) > 0.0:
 		st["sn_kg"] = cr["sn_kg"]   # tin melted into it: bronze set in the crucible
+	if float(cr.get("dross_kg", 0.0)) > 0.0:
+		st["dross_kg"] = cr["dross_kg"]   # unskimmed ore copper (question 4411)
 	if float(cr.get("pool", 0.0)) > 0.0001:
 		st["pool"] = cr["pool"]   # partly smelted charge, short of a whole lot
 		st["pool_q"] = cr.get("pool_q", 50.0)
@@ -594,7 +623,7 @@ static func describe(e: Dictionary) -> String:
 	var cr := crucible_of(e)
 	if cr.is_empty():
 		return ""
-	return "A crucible sits in it, %s.%s" % [FireHeat.words(float(cr["t"])), _contents(cr)]
+	return "A crucible sits in it, %s.%s%s" % [FireHeat.words(float(cr["t"])), _contents(cr), MeltControl.describe(cr)]
 
 
 static func _give(a: GameAuthority, pid: int, st: Dictionary, pos: Vector3) -> void:
