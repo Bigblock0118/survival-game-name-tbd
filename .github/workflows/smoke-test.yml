@@ -41,7 +41,12 @@ jobs:
       code: ${{ steps.files.outputs.code }}
       draft: ${{ steps.files.outputs.draft }}
     steps:
+      # Two commits deep: a pull request's run checks out its merge commit, and
+      # its first parent (the base) lets git list the changed files when the
+      # API can't.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Is this a docs-only change?
         id: files
@@ -50,11 +55,25 @@ jobs:
         run: |
           code=true
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            page=1; : > files.txt
+            page=1; : > files.txt; : > added.txt; : > save_patch.txt
             while :; do
-              got=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100&page=$page" --jq '.[].filename')
-              [ -z "$got" ] && break
-              echo "$got" >> files.txt; page=$((page + 1))
+              # When the API refuses (the repository's hourly allowance ran
+              # out on 2026-12-24 and failed every pull request's run), git
+              # lists the same files from the merge commit against the base.
+              if ! gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100&page=$page" > page.json; then
+                echo "::warning::Could not list the changed files through the API; listing them with git instead."
+                git diff --name-only --no-renames HEAD^1 HEAD > files.txt
+                git diff --name-only --no-renames --diff-filter=A HEAD^1 HEAD > added.txt
+                git diff HEAD^1 HEAD -- scripts/save/save_system.gd > save_patch.txt
+                break
+              fi
+              [ "$(jq length page.json)" = "0" ] && break
+              jq -r '.[].filename' page.json >> files.txt
+              # The files this pull request adds, for the question number check,
+              # and its own diff of the save version's file, for that check.
+              jq -r '.[] | select(.status == "added") | .filename' page.json >> added.txt
+              jq -r '.[] | select(.filename == "scripts/save/save_system.gd") | .patch // ""' page.json >> save_patch.txt
+              page=$((page + 1))
             done
             echo "$(wc -l < files.txt) files changed"
             # Docs only: every file is under docs/ or a .md file at the top level.
@@ -67,9 +86,13 @@ jobs:
           # The smoke shards and the walk wait until the pull request is ready
           # for review. Its draft state is read now, not from the event, so a
           # re-run of a run started while it was a draft tests once it is ready.
+          # If the API refuses, the draft state the run started with is used.
           draft=false
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            draft=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}" --jq '.draft')
+            if ! draft=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}" --jq '.draft'); then
+              draft="${{ github.event.pull_request.draft }}"
+              echo "::warning::Could not read the draft state through the API; using the one the run started with ($draft)."
+            fi
           fi
           echo "draft=$draft" >> "$GITHUB_OUTPUT"
           echo "Draft now: $draft"
@@ -80,11 +103,23 @@ jobs:
       - name: No JSON key used twice (every change; question 2200)
         run: python3 .github/scripts/data_keys.py
 
-      - name: Question numbers (docs-only changes and drafts; the smoke test checks the rest)
-        if: steps.files.outputs.code == 'false' || steps.files.outputs.draft == 'true'
+      # None used twice (the smoke test checks that too, but not for a docs-only
+      # change or a draft), and a new question file numbered from this pull
+      # request's own number (pull request 812: 81201 to 81299; Block, 2026-12-24).
+      - name: Question numbers (every pull request)
+        if: github.event_name == 'pull_request'
         run: |
           git fetch -q --depth=1 origin ${{ github.event.pull_request.base.sha }}
-          python3 .github/scripts/question_numbers.py FETCH_HEAD
+          python3 .github/scripts/question_numbers.py FETCH_HEAD ${{ github.event.pull_request.number }} added.txt
+
+      # A pull request that raises SaveSystem.VERSION raises it to one above the
+      # base branch's: the line is a bare number, so two branches that write the
+      # same next number merge without a conflict (question 4600).
+      - name: Save version (every pull request)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch -q --depth=1 origin ${{ github.event.pull_request.base.sha }}
+          python3 .github/scripts/save_version.py FETCH_HEAD save_patch.txt
 
   shard:
     name: smoke shard ${{ matrix.shard }}

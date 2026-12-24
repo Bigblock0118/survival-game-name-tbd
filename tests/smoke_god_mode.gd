@@ -27,3 +27,19 @@ static func run(t, _site: Vector3i) -> void:
 	Survival.hurt(v, 20.0)
 	t.check(not GodMode.is_on(a, 1) and Survival.health(v) < 100.0, "switching it off lets harm through again")
 	p["vitals"] = saved
+	_client_checkbox(t)
+
+
+## On a co-op client the F6 checkbox reads the player's own god mark, which
+## reaches clients with the vitals, since the host's switch list is host-only
+## metadata (task T-0102).
+static func _client_checkbox(t) -> void:
+	var client := ReplicaAuthority.new()
+	client.ui_pid = 7
+	client.players[7] = {"vitals": {GodMode.KEY: true}}
+	t.check(not GodMode.is_on(client, 7) and GodMode.shown_on(client, 7),
+		"a client's F6 checkbox shows god mode on from the player's own mark")
+	(client.players[7]["vitals"] as Dictionary).erase(GodMode.KEY)
+	t.check(not GodMode.shown_on(client, 7), "and off once the host clears the mark")
+	t.check(not GodMode.shown_on(client, 8), "a player the client hasn't heard of shows off")
+	client.free()

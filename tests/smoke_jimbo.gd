@@ -23,6 +23,7 @@ static func run(t, site: Vector3i) -> void:
 	_effects(t, a, site, gy)
 	_meters(t, a)
 	_coop(t, a, w)
+	_saved(t, a)
 	Jimbo.set_on(a, false)
 	if had_name:
 		p["name"] = old_name
@@ -144,3 +145,30 @@ static func _coop(t, a: GameAuthority, w: VoxelWorld) -> void:
 	ra.debug_set_jimbo(1, true)
 	t.check(not Jimbo.is_on(ra), "a client can't switch the Jimbo debuff itself")
 	ra.free()
+
+
+## The switch is saved with the world (Block, question 2901): on, saved and
+## loaded it is still on; off, it loads off; a save from before loads off.
+static func _saved(t, a: GameAuthority) -> void:
+	var keep_p: Dictionary = a.players   # from_save swaps in a copy; the run keeps a hold on player 1
+	Jimbo.set_on(a, true)
+	var snap := SaveSystem.snapshot(t.world, t.entities, a, t.clock)
+	var d: Dictionary = snap["authority"]
+	t.check(d.get("jimbo", null) == true, "a world saved with the Jimbo debuff on keeps it in the save")
+	Jimbo.set_on(a, false)
+	a.from_save(d)
+	t.check(Jimbo.is_on(a), "loading that save switches the Jimbo debuff back on")
+	Jimbo.set_on(a, false)
+	var off := a.to_save()
+	t.check(off.get("jimbo", null) == false, "a world saved with it off keeps it off in the save")
+	Jimbo.set_on(a, true)
+	a.from_save(off)
+	t.check(not Jimbo.is_on(a), "loading a save made with it off switches it off")
+	var old := off.duplicate()
+	old.erase("jimbo")
+	Jimbo.set_on(a, true)
+	a.from_save(old)
+	t.check(not Jimbo.is_on(a), "a save from before the switch was saved loads with it off")
+	Jimbo.set_on(a, false)
+	a.players = keep_p
+

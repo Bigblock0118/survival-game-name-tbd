@@ -36,6 +36,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Emotes`
 - `Felling`
 - `FireBurns`
+- `FireClear` (items never lie on a lit campfire: drops slide off past its edge, no tidy spot on one; finding 26)
 - `FireHardening`
 - `FirePots`
 - `Fires`
@@ -67,6 +68,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Kiln` (the updraft kiln built brick by brick round a cold fire pit: loading, firing pots and burning limestone, taking out, taking down)
 - `LimeWash` (how clean a closed room walled in limewash is: food keeps longer, fewer raiders)
 - `Liming` (dehairing hides: limewater in a set-down tub, or lime paste rolled up in a hide on the ground)
+- `SoakingJars` (the lidded soaking jar: oak bark steeped into tan liquor, hides tanned in it under the lid; question 3534 (b))
 - `Liquids`
 - `Looms`
 - `Machines` (machines driven by mill power: the stamp mill, threshing drum and rope walk)
@@ -92,6 +94,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Roofs`
 - `BrineJars` (spring brine in a lidded storage jar salting the meat and fish in it)
 - `Salt` (brine drawn at salt springs, boiled down into salt in clay pots)
+- `SaltLicks` (deer, goats and sheep walking to salt springs to lick the crust, and spawning there; question 2015)
 - `Salting` (salt rubbed into meat, fish and hides)
 - `SapTaps`
 - `Settlements` (the Stone Age bands' records, seasonal goods, goodwill and `request_trade`; their people near players)

@@ -93,6 +93,7 @@ func tick(ms: int) -> void:
 
 func _run() -> void:
 	OS.add_logger(script_errors)
+	Mods.use_root("user://smoke_no_mods")   # a developer's own mods don't change a run (smoke_mods makes its own)
 	print("== Milestone 3 smoke test (Godot %s) ==" % Engine.get_version_info()["string"])
 	print("CPU: %s, %d threads" % [OS.get_processor_name(), OS.get_processor_count()])
 	var shard := _shard_arg()
@@ -124,6 +125,11 @@ func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=").split(",")
+	# Reuse the placement fixtures for their recovery checks. Full runs
+	# and CI shards already run each fixture once.
+	if only.has("smoke_no_free_items"):
+		for step in ["hoists", "juicing", "mills", "oven", "rope_ladders", "rope_bridges", "trail_markers", "power"]:
+			only.append("smoke_" + step)
 	for step in steps:
 		if not only.is_empty() and not only.has(step[0]):
 			continue
@@ -199,6 +205,8 @@ func _steps() -> Array:
 		["mesh_thread_scaling", func() -> void: report["mesh_thread_scaling"] = Benchmark.thread_scaling(world, 96)],
 		["test_data", func() -> void: _test_data()],
 		["test_guide", func() -> void: _test_guide()],
+		["smoke_data_parts", func() -> void: load("res://tests/smoke_data_parts.gd").run(self)],
+		["smoke_mods", func() -> void: load("res://tests/smoke_mods.gd").run(self)],
 		["smoke_question_numbers", func() -> void: load("res://tests/smoke_question_numbers.gd").run(self)],
 		["smoke_capture_shots", func() -> void: load("res://tests/smoke_capture_shots.gd").run(self)],
 		["smoke_bench_report", func() -> void: load("res://tests/smoke_bench_report.gd").run(self)],
@@ -212,6 +220,8 @@ func _steps() -> Array:
 		["test_wear_slots", func() -> void: _test_wear_slots()],
 		["test_quality", func() -> void: _test_quality()],
 		["test_inventory", func() -> void: _test_inventory()],
+		["smoke_request_edges", func() -> void: load("res://tests/smoke_request_edges.gd").run(self)],
+		["smoke_refusals", func() -> void: load("res://tests/smoke_refusals.gd").run(self)],
 		["test_durability_rules", func() -> void: _test_durability_rules()],
 		["test_wear_death", func() -> void: _test_wear_death()],
 		["test_death_screen", func() -> void: _test_death_screen()],
@@ -268,6 +278,10 @@ func _steps() -> Array:
 		["smoke_hints", func() -> void: load("res://tests/smoke_hints.gd").run(self)],
 		["smoke_target_hints", func() -> void: load("res://tests/smoke_target_hints.gd").run(self, _find_flat_site(270, 110))],
 		["smoke_first_day", func() -> void: load("res://tests/smoke_first_day.gd").run(self, _find_flat_site(270, 110))],
+		["smoke_stone_age_fixes", func() -> void: load("res://tests/smoke_stone_age_fixes.gd").run(self)],
+		["smoke_playtest_2_fixes", func() -> void: load("res://tests/smoke_playtest_2_fixes.gd").run(self)],
+		["smoke_playtest_bug_fixes", func() -> void: load("res://tests/smoke_playtest_bug_fixes.gd").run(self)],
+		["smoke_fire_clear", func() -> void: load("res://tests/smoke_fire_clear.gd").run(self)],
 		["smoke_camp_respawn", func() -> void: load("res://tests/smoke_camp_respawn.gd").run(self, _find_flat_site(330, 150))],
 		["smoke_discovery", func() -> void: load("res://tests/smoke_discovery.gd").run(self)],
 		["smoke_camps", func() -> void: load("res://tests/smoke_camps.gd").run(self)],
@@ -317,8 +331,12 @@ func _steps() -> Array:
 		["smoke_map_coverage", func() -> void: load("res://tests/smoke_map_coverage.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
 		["smoke_sea", func() -> void: load("res://tests/smoke_sea.gd").run(self)],
+		["smoke_sea_waves", func() -> void: load("res://tests/smoke_sea_waves.gd").run(self)],
 		["smoke_sea_life", func() -> void: load("res://tests/smoke_sea_life.gd").run(self)],
 		["smoke_river_fish", func() -> void: load("res://tests/smoke_river_fish.gd").run(self)],
+		["smoke_chum", func() -> void: load("res://tests/smoke_chum.gd").run(self)],
+		["smoke_fish_ponds", func() -> void: load("res://tests/smoke_fish_ponds.gd").run(self)],
+		["smoke_tidal_weir", func() -> void: load("res://tests/smoke_tidal_weir.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
 		["smoke_lag_pass", func() -> void: load("res://tests/smoke_lag_pass.gd").run(self, _find_flat_site(420, 300))],
 		["smoke_frame_budget", func() -> void: load("res://tests/smoke_frame_budget.gd").run(self)],
@@ -341,6 +359,7 @@ func _steps() -> Array:
 		["smoke_double_doors", func() -> void: load("res://tests/smoke_double_doors.gd").run(self, _find_flat_site(190, 260))],
 		["smoke_m5_stakes", func() -> void: load("res://tests/smoke_m5_stakes.gd").run(self, _find_flat_site(170, 280))],
 		["smoke_m5_weir", func() -> void: load("res://tests/smoke_m5_weir.gd").run(self)],
+		["smoke_weir_wood", func() -> void: load("res://tests/smoke_weir_wood.gd").run(self)],
 		["smoke_m5_pigments", func() -> void: load("res://tests/smoke_m5_pigments.gd").run(self, _find_flat_site(350, 300))],
 		["smoke_m5_farming", func() -> void: load("res://tests/smoke_m5_farming.gd").run(self, _find_flat_site(230, 330))],
 		["smoke_sickle", func() -> void: load("res://tests/smoke_sickle.gd").run(self, _find_flat_site(250, 350))],
@@ -368,6 +387,7 @@ func _steps() -> Array:
 		["smoke_storage_place", func() -> void: load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))],
 		["smoke_racks", func() -> void: load("res://tests/smoke_racks.gd").run(self, _find_flat_site(460, 120))],
 		["smoke_take_up", func() -> void: load("res://tests/smoke_take_up.gd").run(self, _find_flat_site(470, 140))],
+		["smoke_dispatch_paths", func() -> void: load("res://tests/smoke_dispatch_paths.gd").run(self, _find_flat_site(490, 170))],
 		["smoke_player_hud_answers", func() -> void: load("res://tests/smoke_player_hud_answers.gd").run(self)],
 		["smoke_one_life_coop", func() -> void: load("res://tests/smoke_one_life_coop.gd").run(self, _find_flat_site(340, 160))],
 		["smoke_bundles", func() -> void: load("res://tests/smoke_bundles.gd").run(self, _find_flat_site(480, 160))],
@@ -384,6 +404,7 @@ func _steps() -> Array:
 		["smoke_wall_blocks", func() -> void: load("res://tests/smoke_wall_blocks.gd").run(self, _find_flat_site(440, 450))],
 		["smoke_building_answers", func() -> void: load("res://tests/smoke_building_answers.gd").run(self, _find_flat_site(430, 440))],
 		["smoke_farming_art", func() -> void: load("res://tests/smoke_farming_art.gd").run(self)],
+		["smoke_nest_art", func() -> void: load("res://tests/smoke_nest_art.gd").run(self)],
 		["smoke_fire_art", func() -> void: load("res://tests/smoke_fire_art.gd").run(self)],
 		["smoke_cook_views", func() -> void: load("res://tests/smoke_cook_views.gd").run(self, _find_flat_site(370, 170))],
 		["smoke_tree_pack", func() -> void: load("res://tests/smoke_tree_pack.gd").run(self)],
@@ -434,21 +455,27 @@ func _steps() -> Array:
 		["smoke_fireclay_pieces", func() -> void: load("res://tests/smoke_fireclay_pieces.gd").run(self, _find_flat_site(290, 220))],
 		["smoke_kiln", func() -> void: load("res://tests/smoke_kiln.gd").run(self, _find_flat_site(330, 260))],
 		["smoke_lime", func() -> void: load("res://tests/smoke_lime.gd").run(self, _find_flat_site(336, 268))],
+		["smoke_soaking_jars", func() -> void: load("res://tests/smoke_soaking_jars.gd").run(self, _find_flat_site(336, 268))],
 		["smoke_oven", func() -> void: load("res://tests/smoke_oven.gd").run(self, _find_flat_site(342, 276))],
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
 		["smoke_cordage", func() -> void: load("res://tests/smoke_cordage.gd").run(self, _find_flat_site(250, 270))],
 		["smoke_wildwood", func() -> void: load("res://tests/smoke_wildwood.gd").run(self, _find_flat_site(250, 270))],
+		["smoke_litter_trails", func() -> void: load("res://tests/smoke_litter_trails.gd").run(self, _find_flat_site(262, 282))],
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
 		["smoke_soil_nutrients", func() -> void: load("res://tests/smoke_soil_nutrients.gd").run(self, _find_flat_site(470, 400))],
 		["smoke_weeds_fallow", func() -> void: load("res://tests/smoke_weeds_fallow.gd").run(self, _find_flat_site(520, 430))],
+		["smoke_weed_tufts", func() -> void: load("res://tests/smoke_weed_tufts.gd").run(self, _find_flat_site(540, 450))],
 		["smoke_rope_ladders", func() -> void: load("res://tests/smoke_rope_ladders.gd").run(self, _find_flat_site(256, 290))],
 		["smoke_canoes", func() -> void: load("res://tests/smoke_canoes.gd").run(self, _find_flat_site(360, 300))],
+		["smoke_steer_refusals", func() -> void: load("res://tests/smoke_steer_refusals.gd").run(self)],
 		["smoke_rope_bridges", func() -> void: load("res://tests/smoke_rope_bridges.gd").run(self, _find_flat_site(300, 330))],
+		["smoke_forwarding_all", func() -> void: load("res://tests/smoke_forwarding_all.gd").run(self)],
 		["smoke_hoists", func() -> void: load("res://tests/smoke_hoists.gd").run(self, _find_flat_site(330, 300))],
 		["smoke_trail_markers", func() -> void: load("res://tests/smoke_trail_markers.gd").run(self, _find_flat_site(340, 310))],
 		["smoke_jimbo", func() -> void: load("res://tests/smoke_jimbo.gd").run(self, _find_flat_site(345, 320))],
 		["smoke_god_mode", func() -> void: load("res://tests/smoke_god_mode.gd").run(self, Vector3i(-1, -1, -1))],
 		["smoke_bug_report", func() -> void: load("res://tests/smoke_bug_report.gd").run(self)],
+		["smoke_playtest_log", func() -> void: load("res://tests/smoke_playtest_log.gd").run(self)],
 		["smoke_long_beds", func() -> void: load("res://tests/smoke_long_beds.gd").run(self, _find_flat_site(250, 280))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_mining", func() -> void: load("res://tests/smoke_mining.gd").run(self, _find_flat_site(320, 140))],
@@ -461,8 +488,11 @@ func _steps() -> Array:
 		["smoke_bronze", func() -> void: load("res://tests/smoke_bronze.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_bronze_working", func() -> void: load("res://tests/smoke_bronze_working.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_bronze_stock", func() -> void: load("res://tests/smoke_bronze_stock.gd").run(self, _find_flat_site(360, 210))],
+		["smoke_bronze_chain", func() -> void: load("res://tests/smoke_bronze_chain.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_socketed_axe", func() -> void: load("res://tests/smoke_socketed_axe.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_pot_bellows", func() -> void: load("res://tests/smoke_pot_bellows.gd").run(self, _find_flat_site(380, 210))],
+		["smoke_bronze_hoe", func() -> void: load("res://tests/smoke_bronze_hoe.gd").run(self, _find_flat_site(400, 210))],
+		["smoke_smith_tongs", func() -> void: load("res://tests/smoke_smith_tongs.gd").run(self, _find_flat_site(420, 210))],
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
 		["smoke_material_advice", func() -> void: load("res://tests/smoke_material_advice.gd").run(self)],
@@ -475,6 +505,7 @@ func _steps() -> Array:
 		["smoke_fire_burns", func() -> void: load("res://tests/smoke_fire_burns.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_fall_damage", func() -> void: load("res://tests/smoke_fall_damage.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_animal_falls", func() -> void: load("res://tests/smoke_animal_falls.gd").run(self, _find_flat_site(430, 300))],
+		["smoke_held_stop", func() -> void: load("res://tests/smoke_held_stop.gd").run(self, _find_flat_site(450, 320))],
 		["smoke_fire_upkeep", func() -> void: load("res://tests/smoke_fire_upkeep.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_fire_heat", func() -> void: load("res://tests/smoke_fire_heat.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_torch_lighting", func() -> void: load("res://tests/smoke_torch_lighting.gd").run(self, _find_flat_site(380, 140))],
@@ -482,6 +513,7 @@ func _steps() -> Array:
 		["smoke_lightning", func() -> void: load("res://tests/smoke_lightning.gd").run(self, _find_flat_site(380, 180))],
 		["smoke_lightning_fires", func() -> void: load("res://tests/smoke_lightning.gd").run_fires(self, _find_flat_site(380, 180))],
 		["smoke_spike_pass", func() -> void: load("res://tests/smoke_spike_pass.gd").run(self, main_site)],
+		["smoke_grass_creep_far", func() -> void: load("res://tests/smoke_grass_creep_far.gd").run(self)],
 		["smoke_water_carriers", func() -> void: load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))],
 		["smoke_sap", func() -> void: load("res://tests/smoke_sap.gd").run(self, _find_flat_site(150, 200))],
 		["smoke_liquids_paint", func() -> void: load("res://tests/smoke_liquids_paint.gd").run(self, _find_flat_site(180, 230))],
@@ -496,6 +528,7 @@ func _steps() -> Array:
 		["smoke_salt_brine", func() -> void: SMOKE_SALT.run_brine(self)],
 		["smoke_salting", func() -> void: SMOKE_SALT.run_salting(self)],
 		["smoke_salted_food", func() -> void: SMOKE_SALT.run_salted_food(self)],
+		["smoke_salt_licks", func() -> void: load("res://tests/smoke_salt_licks.gd").run(self, _find_flat_site(600, 200))],
 		["remesh_typical_chunk_ms", func() -> void: report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(main_site) + Vector3(40, 0, 40), 200)],
 		["test_heavy_digging", func() -> void: _test_heavy_digging(main_site)],
 		["test_async_remesh", func() -> void: _test_async_remesh(main_site)],
@@ -518,6 +551,7 @@ func _steps() -> Array:
 		["smoke_grass_detail", func() -> void: load("res://tests/smoke_grass_detail.gd").run(self)],
 		["smoke_grass_give_way", func() -> void: load("res://tests/smoke_grass_give_way.gd").run(self)],
 		["smoke_plant_fade", func() -> void: load("res://tests/smoke_plant_fade.gd").run(self)],
+		["smoke_entity_materials", func() -> void: load("res://tests/smoke_entity_materials.gd").run(self)],
 		["smoke_draw_calls", func() -> void: load("res://tests/smoke_draw_calls.gd").run(self)],
 		["smoke_ground_groups", func() -> void: load("res://tests/smoke_ground_groups.gd").run(self)],
 		["smoke_chunk_culling", func() -> void: load("res://tests/smoke_chunk_culling.gd").run(self)],
@@ -526,6 +560,7 @@ func _steps() -> Array:
 		["smoke_stump_shoots", func() -> void: load("res://tests/smoke_stump_shoots.gd").run(self)],
 		["smoke_berries", func() -> void: load("res://tests/smoke_berries.gd").run(self)],
 		["smoke_mushrooms", func() -> void: load("res://tests/smoke_mushrooms.gd").run(self)],
+		["smoke_mushroom_follow_ups", func() -> void: load("res://tests/smoke_mushroom_follow_ups.gd").run(self)],
 		["smoke_far_art", func() -> void: load("res://tests/smoke_far_art.gd").run(self)],
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
@@ -535,11 +570,13 @@ func _steps() -> Array:
 		["smoke_piece_stacks", func() -> void: load("res://tests/smoke_piece_stacks.gd").run(self, _find_flat_site(150, 390))],
 		["smoke_join_help", func() -> void: load("res://tests/smoke_join_help.gd").run(self)],
 		["smoke_coop_joining", func() -> void: load("res://tests/smoke_coop_joining.gd").run(self)],
+		["smoke_coop_land", func() -> void: load("res://tests/smoke_coop_land.gd").run(self)],
 		["smoke_coop_invite", func() -> void: load("res://tests/smoke_coop_invite.gd").run(self)],
 		["smoke_craft_choices", func() -> void: load("res://tests/smoke_craft_choices.gd").run(self, _find_flat_site(430, 160))],
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
 		["smoke_chat", func() -> void: load("res://tests/smoke_chat.gd").run(self)],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
+		["smoke_outline_colours", func() -> void: load("res://tests/smoke_outline_colours.gd").run(self)],
 		["smoke_widescreen", func() -> void: load("res://tests/smoke_widescreen.gd").run(self)],
 		["smoke_loading_screen", func() -> void: load("res://tests/smoke_loading_screen.gd").run(self)],
 		["smoke_start_menu", func() -> void: load("res://tests/smoke_start_menu.gd").run(self)],
@@ -724,6 +761,58 @@ func _test_textures() -> void:
 	var arr := BlockTextures.texture_array()
 	check(arr.get_layers() == n and arr.get_width() == BlockTextures.tile_size() and arr.get_height() == BlockTextures.tile_size(),
 		"texture array has %d layers of %dx%d" % [arr.get_layers(), arr.get_width(), arr.get_height()])
+	var pages := BlockTextures.entity_texture_pages()
+	var en := BlockTextures.entity_layer_count()
+	var page_n := BlockTextures.ENTITY_PAGE_LAYERS
+	var in_pages := 0
+	var pages_ok := pages.size() == BlockTextures.ENTITY_PAGE_PARAMS.size()
+	for i in pages.size():
+		var want := clampi(en - i * page_n, 0, page_n)
+		pages_ok = pages_ok and pages[i].get_width() == BlockTextures.tile_size() and pages[i].get_layers() == maxi(want, 1)
+		in_pages += want
+	check(pages_ok and in_pages == en and BlockTextures.entity_layer_name(0) == "(white)",
+		"the %d entity texture layers fill %d pages of %d in order, layer 0 plain white, an empty page one white layer"
+		% [en, ceili(float(en) / page_n), page_n])
+	# Direct3D 12 crashes on a texture of more than 4096 layers x mip levels
+	# (600 layers in one array crashed every Windows run, 2026-12-24); CI runs
+	# Vulkan on Linux and would never see it. Every open pull request merged
+	# together would have put 643 layers in one entity array (Kyle,
+	# 2026-12-24), so the entity textures come in pages.
+	var subres := BlockTextures.subresource_counts()
+	var subres_ok := subres.size() >= 2 and arr.has_mipmaps() and subres[0] > arr.get_layers() and subres[1] > mini(en, page_n)
+	for c in subres:
+		subres_ok = subres_ok and c <= BlockTextures.MAX_SUBRESOURCES
+	check(subres_ok and page_n * ((BlockTextures._db()["entity_images"][0] as Image).get_mipmap_count() + 1) <= BlockTextures.MAX_SUBRESOURCES,
+		"every texture array's layers x mip levels (%s), and a full entity page's, stay within Direct3D 12's %d" % [str(subres), BlockTextures.MAX_SUBRESOURCES])
+	# The shaders find a layer's page by the same page size and page count.
+	var inc := FileAccess.get_file_as_string("res://scripts/entities/entity_pages.gdshaderinc")
+	var inc_ok := inc.contains("#define ENTITY_PAGE %d.0" % page_n)
+	for pname in BlockTextures.ENTITY_PAGE_PARAMS:
+		inc_ok = inc_ok and inc.contains("uniform sampler2DArray %s :" % pname)
+	inc_ok = inc_ok and not inc.contains("uniform sampler2DArray textures_%d " % (BlockTextures.ENTITY_PAGE_PARAMS.size() + 1))
+	check(inc_ok, "entity_pages.gdshaderinc pages by %d layers and has one uniform per page (%d)" % [page_n, BlockTextures.ENTITY_PAGE_PARAMS.size()])
+	# No shader reads the entity array but through the pages.
+	var lone: Array[String] = []
+	for dir in ["res://scripts/entities/", "res://scripts/player/", "res://scripts/world/", "res://scripts/ui/"]:
+		for fname in DirAccess.get_files_at(dir):
+			if fname.ends_with(".gdshader"):
+				var src := FileAccess.get_file_as_string(dir + fname)
+				if src.contains("uniform sampler2DArray textures ") or src.contains("texture(textures,") or src.contains("textureGrad(textures,"):
+					lone.append(fname)
+	check(lone.is_empty(), "every shader reads the entity textures through entity_pages.gdshaderinc %s" % str(lone))
+	# Cutting into pages keeps the order: 1,100 layers make pages of 512, 512 and 76.
+	var many: Array[Image] = []
+	for i in 1100:
+		many.append(BlockTextures._db()["entity_images"][i % en])
+	var cut := BlockTextures._pages(many)
+	check(cut.size() == 3 and (cut[0] as Array).size() == page_n and (cut[2] as Array).size() == 1100 - 2 * page_n
+		and (cut[1] as Array)[0] == many[page_n] and (cut[2] as Array)[0] == many[2 * page_n],
+		"entity layers are cut into pages in order (%s)" % str(cut.map(func(c: Array) -> int: return c.size())))
+	var diag := BlockTextures.entity_layer("pathdiag.trail_earth")
+	var bark := BlockTextures.entity_layer("bark.oak")
+	check(diag > 0 and diag < n and BlockTextures.layer_name(diag) == "trail_earth_1_diag"
+		and bark > 0 and BlockTextures.entity_layer_name(bark) == "bark_oak",
+		"the diagonal path drawings are in the block array the ground shader reads, bark in the entity array")
 	check(BlockTextures.is_textured(VoxelDefs.GRASS, 0) and BlockTextures.is_textured(VoxelDefs.GRASS, 1)
 		and BlockTextures.is_textured(VoxelDefs.DIRT, 1) and BlockTextures.is_textured(VoxelDefs.GRANITE, 0),
 		"grass, dirt and granite are textured")
@@ -3594,15 +3683,25 @@ func _test_m2_gathering() -> void:
 	# Bark from a standing birch with a flake.
 	var birch: Dictionary = {}
 	var other: Dictionary = {}
+	var oak: Dictionary = {}
 	for t in entities.of_type("tree"):
 		if birch.is_empty() and t["species"] == "birch":
 			birch = t
-		if other.is_empty() and t["species"] == "oak":
+		if other.is_empty() and not Gathering.strips(t) and not Resin.scrapes(t):
 			other = t
+		if oak.is_empty() and t["species"] == "oak":
+			oak = t
 	_stand((other["pos"] as Vector3) + Vector3(1.0, 0, 0))
 	_hold_last("chert_flake")
 	tick(5000)
-	check(not authority.request_swing(1, {"kind": "entity", "id": other["id"]}).get("ok", true), "oak bark isn't usable")
+	check(not authority.request_swing(1, {"kind": "entity", "id": other["id"]}).get("ok", true), "%s bark isn't usable" % str(other["species"]))
+	# Oak bark peels for tanning (question 3534 (b), SoakingJars).
+	_stand((oak["pos"] as Vector3) + Vector3(1.0, 0, 0))
+	var oak_swings := SoakingJars.bark_swings(3, authority.clock.hours)   # twice out of season (question 3903 (b))
+	for i in oak_swings:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": oak["id"]})
+	check(r.get("completed", false) and authority.count_item(1, "oak_bark") == 1, "%d flake swings peel a slab of oak bark" % oak_swings)
 	_stand((birch["pos"] as Vector3) + Vector3(1.0, 0, 0))
 	for i in 3:
 		tick(5000)
@@ -7936,7 +8035,9 @@ func _test_m41_traps(site: Vector3i) -> void:
 		clock.hours += 1.0
 		Traps.step(authority, fid, ft)
 		hours += 1
-	check(["trout", "perch", "eel"].has(str(ft["catch"])) and Animals.spec(str(ft["catch"]))["habitat"] == "water",
+	# Any river or lake fish that lives in its water and month (FishWaters) counts:
+	# grayling, roach and the rest joined trout, perch and eel on 2026-12-24.
+	check(str(ft["catch"]) != "" and str(Animals.spec(str(ft["catch"])).get("habitat", "")) == "water",
 		"the fish trap catches a fish (%s) within %d game hours" % [ft["catch"], hours])
 	entities.remove(fid)
 	# A gorge line needs bait.

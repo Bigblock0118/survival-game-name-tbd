@@ -404,7 +404,7 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 		player_name_clean = "Player"
 	for pid in _peer_pid.values():
 		if str(authority.players[pid].get("name", "")) == player_name_clean:
-			_h_refused.rpc_id(peer, "Someone called %s is already playing." % player_name_clean)
+			_h_refused.rpc_id(peer, "Someone called %s is already playing. Type another name in Your name and join again." % player_name_clean)
 			return
 	if player_name_clean == str(authority.players[1].get("name", "")):
 		player_name_clean += " 2"
@@ -421,7 +421,7 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 	authority.players[pid]["rate_slack"] = CLIENT_RATE_SLACK
 	var snap := SaveSystem.snapshot(world, entities, authority, clock)
 	snap["weather"] = Climate.weather_override()   # F6 debug weather (not saved)
-	snap["jimbo"] = Jimbo.is_on(authority)   # the F6 Jimbo debuff (not saved)
+	snap["jimbo"] = Jimbo.is_on(authority)   # the F6 Jimbo debuff (also in the authority's save, question 2901)
 	var pk := NetSync.pack(snap)
 	sync.resend_whole()   # the newcomer has trails, grass and dams only from the snapshot
 	_h_welcome.rpc_id(peer, pid, pk[0], pk[1])
@@ -597,6 +597,7 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 		_drop(str(r["error"]))
 		return
 	(authority as ReplicaAuthority).local_pos = authority.players[pid]["pos"]
+	(authority as ReplicaAuthority).land_ahead = true   # the host's world is in: make the land ahead in the background from here on
 	_joined = true   # the link keeps JOIN_WAIT_MS until this game has run a while (`_settle`)
 	print("[co-op] Joined as player %d (%d bytes of world)." % [pid, data.size()])
 	joined.emit(pid)
@@ -733,7 +734,7 @@ func link_report(peer: int) -> String:
 
 ## {"mode": "host"|"join"|"", "address", "port", "name"}. The Co-op menu sets
 ## it and restarts the scene to join; command line: `-- --host` or
-## `-- --join=192.168.1.20 --name=Kyle [--port=7777]`.
+## `-- --join=203.0.113.5 --name=Kyle [--port=7777]`.
 static func launch() -> Dictionary:
 	if Engine.has_meta("net_launch"):
 		return Engine.get_meta("net_launch")

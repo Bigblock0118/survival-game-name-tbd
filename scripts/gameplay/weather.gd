@@ -347,11 +347,13 @@ static func wind_chill_for(a: GameAuthority, pid: int) -> float:
 ## Rain on a burning fire in the open: it soaks and goes out (Block). Called
 ## for each fire from Fires.step_all. Returns a message when it goes out.
 ## The dome of a complete clay oven keeps the rain off its fire inside, so
-## an oven can be fired in the rain (Block, question 2253).
+## an oven can be fired in the rain (Block, question 2253); so does a sealed
+## updraft kiln's dome over its firebox (question 4310: a kiln fire lit in
+## the rain went out before its wood caught).
 static func rain_on_fire(a: GameAuthority, e: Dictionary, dt: float) -> String:
 	if a.clock == null or Climate.is_fixed():
 		return ""
-	if Oven.complete(e):
+	if covers_fire(e):
 		e.erase("rain_h")
 		return ""
 	var stage := str(e.get("stage", ""))
@@ -378,6 +380,20 @@ static func rain_on_fire(a: GameAuthority, e: Dictionary, dt: float) -> String:
 	e.erase("kindle_eff")
 	e.erase("kindle_n")
 	return "The %s puts the fire out." % ("snow" if w["kind"] == "snow" else "rain")
+
+
+## Whether a dome keeps the rain off this fire: a complete clay oven or a
+## sealed kiln (questions 2253, 4310).
+static func covers_fire(e: Dictionary) -> bool:
+	return Oven.complete(e) or Kiln.complete(e)
+
+
+## Whether rain or snow is falling on this fire now, so a fire lit there
+## soaks and goes out (for the target box's warning).
+static func falls_on_fire(a: GameAuthority, e: Dictionary) -> bool:
+	if a.clock == null or Climate.is_fixed() or covers_fire(e):
+		return false
+	return precip(a.clock.hours, place(a.world, e["pos"])) > 0.0 and exposed(a.world, e["pos"])
 
 
 ## Does rain or snow falling now put out a light at pos?
