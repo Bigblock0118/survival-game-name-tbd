@@ -9,6 +9,9 @@ First draft (stage 1 of `docs/roadmap/controller-support.md`; asked for by Block
 - The layout is `data/controls.json`: a `play` table while the mouse is captured, a `menu` table while the cursor is shown, and a `play_layer` table used while the `layer_button` (View) is held; a tap of the layer button alone sends its own `play` binding.
   A button's release always sends what its press sent, even if the layer or the mode changed in between.
   `PadInput.check` names anything in the file that isn't a pad button, a key Godot knows by name or a mouse button; the smoke test runs it.
+- Sprint and sneak are toggles (Block, question 83402): L3 (`toggle_sprint:Shift`) holds Shift from one click until the next or until the left stick comes back to the middle, R3 (`toggle:Ctrl`) holds Ctrl from one click to the next; both let go when a menu opens, so Shift or Ctrl don't change clicks there.
+  While sprinting Shift is down, so X then acts as Shift+E (a stack's worth off a pile), as it does on the keyboard.
+- The layout is Block's choice (question 83400).
 - Triggers count as buttons, pressed at `trigger_press` and let go below `trigger_release`.
 - Sticks have a round dead zone (`dead_zone`), rescaled so movement starts from zero at its edge (`PadInput.shape`).
 - While playing, the left stick is read by the player as analog walking (`PadInput.with_stick`, also the spectator's flying): keys win when one is down.

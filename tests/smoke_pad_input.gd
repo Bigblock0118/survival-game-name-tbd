@@ -101,8 +101,30 @@ static func _play(t) -> void:
 	t.check(m != null and is_equal_approx(m.relative.x, want) and m.relative.y == 0.0,
 		"the right stick at full tilt turns as far as %.1f px of mouse (%s)" % [want, str(m.relative) if m != null else "none"])
 	got.clear()
+	# R3 toggles sneak (Block, question 83402): a click holds Ctrl, the next lets go.
+	p.step(_st({"r3": true}), dt, true)
+	p.step(_st({"r3": false}), dt, true)
+	p.step(_st({"r3": false}), dt, true)
+	t.check(_keys(got) == ["+Ctrl"], "a click of R3 holds Ctrl down after the stick is let go %s" % str(_keys(got)))
+	p.step(_st({"r3": true}), dt, true)
+	p.step(_st({"r3": false}), dt, true)
+	t.check(_keys(got) == ["+Ctrl", "-Ctrl"], "the next click of R3 lets Ctrl go %s" % str(_keys(got)))
+	got.clear()
+	# L3 toggles sprint until you stop: Shift goes up when the left stick comes back.
+	p.step(_st({"l3": true}, {"ly": -1.0}), dt, true)
+	p.step(_st({"l3": false}, {"ly": -1.0}), dt, true)
+	p.step(_st({}, {"ly": -0.8}), dt, true)
+	t.check(_keys(got) == ["+Shift"], "a click of L3 while walking holds Shift as long as you walk %s" % str(_keys(got)))
+	p.step(_st({}, {"ly": -0.1}), dt, true)
+	t.check(_keys(got) == ["+Shift", "-Shift"], "sprint lets go when the left stick comes back to the middle %s" % str(_keys(got)))
+	got.clear()
+	# A toggle lets go when a menu opens, so Shift or Ctrl don't change clicks there.
+	p.step(_st({"r3": true}), dt, true)
+	p.step(_st({"r3": false}), dt, false)
+	t.check(_keys(got) == ["+Ctrl", "-Ctrl"], "a held sneak toggle lets go when a menu opens %s" % str(_keys(got)))
+	got.clear()
 	# Let go of all (a pad unplugged): held keys come up, no stray G.
-	p.step(_st({"l3": true, "back": true}), dt, true)
+	p.step(_st({"l3": true, "back": true}, {"ly": -1.0}), dt, true)
 	p.release_all()
 	t.check(_keys(got) == ["+Shift", "-Shift"], "unplugging lets Shift up and sends no G %s" % str(_keys(got)))
 	p.free()

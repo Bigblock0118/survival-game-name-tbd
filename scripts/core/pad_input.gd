@@ -37,6 +37,11 @@ const TRIGGERS := {"lt": JOY_AXIS_TRIGGER_LEFT, "rt": JOY_AXIS_TRIGGER_RIGHT}
 const MOUSE := {"mouse_left": MOUSE_BUTTON_LEFT, "mouse_right": MOUSE_BUTTON_RIGHT, "mouse_middle": MOUSE_BUTTON_MIDDLE}
 const WHEEL := {"wheel_up": MOUSE_BUTTON_WHEEL_UP, "wheel_down": MOUSE_BUTTON_WHEEL_DOWN}
 const CLICK_OR_ENTER := "click_or_enter"
+## "toggle:KEY": a click holds the key down, the next click lets it go.
+## "toggle_sprint:KEY": the same, and it also lets go once the left stick is
+## back in the middle (sprint until you stop; Block, question 83402).
+const TOGGLE := "toggle:"
+const TOGGLE_SPRINT := "toggle_sprint:"
 const TABLES := ["play", "play_layer", "menu"]
 
 var cfg: Dictionary = {}
@@ -56,6 +61,7 @@ var _dpad_last := false   # the D-pad was used since the stick last moved the cu
 var _cursor := Vector2(-1, -1)
 var _cursor_set := Vector2(-INF, -INF)
 var _scroll := 0.0
+var _toggled := {}     # key name held down by a toggle -> true for toggle_sprint
 
 
 ## Adds the one PadInput under the root (kept across scene changes), unless
@@ -99,6 +105,10 @@ static func check(c: Dictionary) -> Array[String]:
 
 
 static func binding_ok(b: String) -> bool:
+	if b.begins_with(TOGGLE_SPRINT):
+		b = b.substr(TOGGLE_SPRINT.length())
+	elif b.begins_with(TOGGLE):
+		b = b.substr(TOGGLE.length())
 	return b == "" or b == CLICK_OR_ENTER or MOUSE.has(b) or WHEEL.has(b) or OS.find_keycode_from_string(b) != KEY_NONE
 
 
@@ -214,11 +224,18 @@ func step(state: Dictionary, delta: float, captured: bool) -> void:
 		else:
 			_release(n)
 	var dz := float(cfg.get("dead_zone", 0.2))
+	var left := Vector2(float(axes.get("lx", 0.0)), float(axes.get("ly", 0.0)))
+	for k in _toggled.keys():
+		# Toggles end in menus (Shift or Ctrl held there changes clicks), and a
+		# sprint toggle ends when the left stick comes back to the middle.
+		if not captured or (bool(_toggled[k]) and shape(left, dz, 1.0) == Vector2.ZERO):
+			_toggled.erase(k)
+			_send(k, false)
 	var right := Vector2(float(axes.get("rx", 0.0)), float(axes.get("ry", 0.0)))
 	if captured:
 		_look(shape(right, dz, float(cfg.get("look_curve", 2.0))), delta)
 	else:
-		_move_cursor(shape(Vector2(float(axes.get("lx", 0.0)), float(axes.get("ly", 0.0))), dz, float(cfg.get("cursor_curve", 2.0))), delta)
+		_move_cursor(shape(left, dz, float(cfg.get("cursor_curve", 2.0))), delta)
 		_scroll_by(shape(right, dz, 1.0).y, delta)
 
 
@@ -227,6 +244,9 @@ func release_all() -> void:
 	_layer_down = false   # no tap of the layer button's own binding on the way out
 	for n in _held.keys():
 		_release(n)
+	for k in _toggled.keys():
+		_send(k, false)
+	_toggled.clear()
 	_down.clear()
 	_trig = {"lt": false, "rt": false}
 
@@ -249,6 +269,17 @@ func _press(n: String, captured: bool) -> void:
 		_dpad_last = true
 	if b == CLICK_OR_ENTER:
 		b = "Enter" if _dpad_last else "mouse_left"
+	if b.begins_with(TOGGLE) or b.begins_with(TOGGLE_SPRINT):
+		var sprint := b.begins_with(TOGGLE_SPRINT)
+		var k := b.substr((TOGGLE_SPRINT if sprint else TOGGLE).length())
+		_held[n] = ""   # the button's release does nothing; the next click does
+		if _toggled.has(k):
+			_toggled.erase(k)
+			_send(k, false)
+		else:
+			_toggled[k] = sprint
+			_send(k, true)
+		return
 	_held[n] = b
 	_send(b, true)
 

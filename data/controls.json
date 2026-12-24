@@ -1,5 +1,5 @@
 {
-	"_note": "Gamepad layout (PadInput, docs/design/controller.md). Each pad button sends the key or mouse button the game already reads, held as long as the pad button is held. Button names: a b x y lb rb lt rt l3 r3 back start dpad_up dpad_down dpad_left dpad_right (Xbox names; on a PlayStation pad a=cross, b=circle, x=square, y=triangle). A key is named as Godot writes it (E, Tab, Shift, Ctrl, Space, Escape, Up). Mouse: mouse_left, mouse_right, mouse_middle, wheel_up, wheel_down. click_or_enter clicks at the cursor, or presses Enter after the D-pad was used.",
+	"_note": "Gamepad layout (PadInput, docs/design/controller.md). Each pad button sends the key or mouse button the game already reads, held as long as the pad button is held. Button names: a b x y lb rb lt rt l3 r3 back start dpad_up dpad_down dpad_left dpad_right (Xbox names; on a PlayStation pad a=cross, b=circle, x=square, y=triangle). A key is named as Godot writes it (E, Tab, Shift, Ctrl, Space, Escape, Up). Mouse: mouse_left, mouse_right, mouse_middle, wheel_up, wheel_down. click_or_enter clicks at the cursor, or presses Enter after the D-pad was used. toggle:KEY holds the key from one click to the next; toggle_sprint:KEY also lets go when the left stick comes back to the middle (Block, question 83402). Toggles let go in menus.",
 	"dead_zone": 0.2,
 	"trigger_press": 0.5,
 	"trigger_release": 0.35,
@@ -19,8 +19,8 @@
 		"rb": "wheel_down",
 		"lt": "mouse_right",
 		"rt": "mouse_left",
-		"l3": "Shift",
-		"r3": "Ctrl",
+		"l3": "toggle_sprint:Shift",
+		"r3": "toggle:Ctrl",
 		"start": "Escape",
 		"back": "G",
 		"dpad_up": "M",

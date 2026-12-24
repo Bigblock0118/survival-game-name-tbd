@@ -16,13 +16,15 @@ Each stage is its own pull request, so a pad can be tried after each one.
    `PadInput` (`scripts/core/pad_input.gd`) turns a gamepad into the same key and mouse button presses, held as long as the pad button is held, so every hold, Shift and Ctrl rule above works with a pad without touching the 16 scripts.
    The left stick walks with analog speed and the right stick looks; in menus (cursor shown) the left stick moves the cursor, A clicks, the D-pad moves like the arrow keys and B backs out like Esc.
    The layout, dead zones, look speed and cursor speed are in `data/controls.json`.
+   Block kept the proposed layout (question 83400) and chose toggles for sprint and sneak (question 83402), both 2026-12-24.
    This is also how Steam Input will reach the game at first: Steam shows any controller to the game as an Xbox-style pad, so the same layout works through Steam with no Steam code.
 2. **Button prompts.**
    Hints, the target box's right-click line and the field guide say "X" or "RT" instead of "E" or "left click" while the pad was the last thing used, switching back on the keyboard.
+   They follow the pad: Xbox letters for Xbox pads and Steam Input, PlayStation shapes for PlayStation pads (decided by Block, question 83401, 2026-12-24).
 3. **Hotbar and inventory by pad.**
    A radial or list picker for the hotbar, and moving stacks in the inventory with the D-pad as well as the cursor.
 4. **Options: rebinding and pad settings.**
-   Look speed, invert Y for the pad, dead zones, hold or toggle for sprint and sneak, and rebinding the pad layout from Options.
+   Look speed, invert Y for the pad, dead zones, and rebinding the pad layout from Options.
    Keyboard rebinding needs the game's key reads moved to named input actions first, a larger change across the 16 scripts done one system at a time.
 5. **Steam Input.**
    A Steam Input action manifest (named game actions Steam can show and rebind in its own overlay) needs the Steamworks API, which means a plugin such as GodotSteam.
@@ -30,6 +32,6 @@ Each stage is its own pull request, so a pad can be tried after each one.
 
 Aim assist stays off.
 
-## Open questions
+## Questions
 
-The default layout, the button prompt style and hold or toggle for sprint and sneak are open: questions 83400 to 83402 in `docs/questions/q83400-controller.md`.
+Questions 83400 to 83402 in `docs/questions/q83400-controller.md` are answered (Block, 2026-12-24).
