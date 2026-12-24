@@ -117,7 +117,11 @@ void vertex() {
 	// what is left, so a film over the flats is clear, not deep water's
 	// colour laid on the sand (Kyle, 2026-12-23: "weird water texture").
 	water = vec2(max(UV.x + drop, 0.0), UV.y);
-	tide_left = drop < -0.001 ? UV.x + drop : 1.0;
+	// What is left is counted over the wet columns at this corner only: UV.x
+	// is a mean that counts the bank beside it as no depth, which had the
+	// shore's half-block ring fade out with half its water still over it
+	// (Kyle, 2026-12-24: "water still is not covering half blocks").
+	tide_left = drop < -0.001 ? UV.x / max(1.0 - UV.y, 0.25) + drop : 1.0;
 }
 
 vec3 srgb_to_linear(vec3 c) {
