@@ -23,6 +23,9 @@ signal player_pushed(player_id: int, push: Vector3)
 ## line (a join, a leave). The host's NetSession passes it to every client.
 signal chat_said(player_id: int, player_name: String, text: String)
 
+## Local UI only. Never saved or used to authorize requests.
+var ui_pid := 1
+
 const EYE_HEIGHT := 1.62
 
 var world: VoxelWorld
