@@ -782,3 +782,20 @@ static func _pack_material(src: StandardMaterial3D) -> StandardMaterial3D:
 	cache[key] = m
 	Engine.set_meta("held_pack_mats", cache)
 	return m
+
+
+## Painted hides and other items without a grip model use their ground mesh.
+static func painted_fallback(item_id: String) -> Node3D:
+	var obj := Node3D.new()
+	var part := MeshInstance3D.new()
+	part.mesh = VoxelItems.mesh(item_id) if VoxelItems.has_model(item_id) else EntityViews._shape_mesh(EntityViews.shape_of(item_id))
+	if not VoxelItems.has_model(item_id):
+		var surface := StandardMaterial3D.new()
+		surface.albedo_color = ItemDefs.color(item_id)
+		part.material_override = surface
+	var bounds := part.mesh.get_aabb()
+	var fit := 0.24 / maxf(0.01, bounds.get_longest_axis_size())
+	part.scale = Vector3.ONE * fit
+	part.position = -bounds.get_center() * fit
+	obj.add_child(part)
+	return obj

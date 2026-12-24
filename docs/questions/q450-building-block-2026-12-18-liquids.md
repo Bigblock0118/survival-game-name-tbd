@@ -8,7 +8,7 @@ Raised by building Block's 2026-12-18 liquids, sap, paint and weir answers (bran
      First draft on main (pull request 600): broth age follows the existing temperature-based keeping pass; boiling again before it goes off resets the age.
 451. **Rendered fat setting:** answered by Block (2026-12-18): **(b), it sets back into tallow pieces once cool, unless kept warm by a fire.** First draft on branch `codex/fat-map-451-454`. See `FoodLiquids.cool`.
 452. **Seeing tints:** answered by Block (2026-12-18): **yes, draw tints** on worn clothing and held tools (and hides), on the restyled player model, not only in the name.
-     Not built yet (needs code).
+     First draft on `codex/player-paint-tints` for review.
 453. **Sap's window:** first draft runs sap from 12 days before spring to day 16 (about four weeks round the thaw).
      A new game starts on day 8 of spring, so the first year has only about a week of sap.
      Options: (a) keep; (b) the whole of spring's first month in the first year only; (c) shift the window later.
