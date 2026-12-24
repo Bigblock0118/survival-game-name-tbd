@@ -84,8 +84,29 @@ static func run(t) -> void:
 			down += 1
 	t.check(out_of_season < 0 and in_season >= 0 and down >= 1,
 		"an eider lays only in its nesting season, and leaves down beside the egg (%d)" % down)
+	var egg := ""
+	for it in a.entities.near(nest, 1.0, "item"):
+		if str(it.get("item", "")).ends_with("_egg"):
+			egg = str(it["item"])
+	t.check(egg == "eider_egg", "an eider lays an eider egg of its own (%s)" % egg)
 	for it in a.entities.near(nest, 1.0, "item"):
 		a.entities.remove(int(it["id"]))
+	# Their nests (Kyle, 2026-12-24: the nest and egg art of pull request 679):
+	# on the island's dry land, holding their own eggs.
+	var nests := {}
+	var wet := 0
+	for ge in w.generated_entities:
+		var gd: Dictionary = ge
+		var nsp := str(gd.get("species", ""))
+		if nsp in ["eider_nest", "gull_nest", "puffin_nest"]:
+			var np: Vector3 = gd["pos"]
+			nests[nsp] = int(nests.get(nsp, 0)) + 1
+			if w.water_surface(floori(np.x), floori(np.z)) >= 0 or Basins.sea_dist_at(np.x, np.z, seed) <= 0.0 \
+				or Basins.sea_dist_at(np.x, np.z, seed, false) >= 0.0:
+				wet += 1
+	t.check(nests.size() >= 2 and wet == 0, "seabird nests lie on the islands' dry land, never the mainland or the water (%s, %d wrong)" % [nests, wet])
+	t.check(str((GameData.plant("eider_nest")["gives"] as Array)[0]["item"]) == "eider_egg" and GameData.item("puffin_egg").has("cooks_into"),
+		"a seabird nest holds its own eggs, which cook like any egg")
 	t.check(Animals.in_months(sp["puffin"].get("months"), int((lays["months"] as Array)[0])) and not Animals.in_months(sp["puffin"].get("months"), 8),
 		"puffins come to the islands in spring and are away by autumn")
 	a.clock.hours = was_h

@@ -14,3 +14,7 @@ Design: `docs/design/sea.md`; plan: `docs/roadmap/ocean-and-coasts.md`.
 3812. **What rock are skerries and stacks?** First draft: whatever rock the generator lays under the sea there, bare.
       Options: (a) **keep the local rock** (recommended); (b) always a hard rock (granite or basalt), as real skerries are what the sea couldn't wear away.
       Open.
+
+3813. **How many seabird nests, and only in season?** First draft (Kyle asked for the art of pull request 679 to go in, 2026-12-24): nests stand all year at the densities in `data/plants.json` (eider and gull 0.06, puffin 0.04) and regrow their eggs in two to three weeks; the birds lay only in their nesting months.
+      Options: (a) **nests hold eggs only in the nesting months, empty nests the rest of the year (the art's empty nests)** (recommended); (b) keep the draft; (c) fewer nests.
+      Open.

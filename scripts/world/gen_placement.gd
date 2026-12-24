@@ -828,6 +828,9 @@ const SEA_WHERE := {
 	"sea_edge": {"out": [0.0, 5.0], "deep": [0.4, 1.1], "bed": -1},
 	"sea_sand": {"out": [2.0, 90.0], "deep": [0.4, 2.6], "bed": VoxelDefs.SAND},
 	"sea_gravel": {"out": [3.0, 200.0], "deep": [0.9, 6.1], "bed": VoxelDefs.GRAVEL},
+	# Seabird nests on the dry land of the islands out at sea, skerries and
+	# stacks too, never a shoal's islets (Kyle, 2026-12-24; Animals.on_island).
+	"sea_island": {"out": [-INF, 0.0], "deep": [0.0, 0.0], "bed": -1},
 }
 
 
@@ -852,6 +855,8 @@ static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: fl
 			var out_m := -Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed)
 			if out_m < float(band[0]) or out_m > float(band[1]):
 				continue
+			if pd["where"] == "sea_island" and not _seabird_isle(seas, gen.seed, x + 0.5, z + 0.5):
+				continue
 			var bed := _sea_bed(gen, x, z)
 			if bed.w < float(deep[0]) or bed.w > float(deep[1]):
 				continue
@@ -860,6 +865,15 @@ static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: fl
 			taken[Vector2i(x, z)] = true
 			out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, Vector3(bed.x, bed.y, bed.z)), x, z, salt, gen.seed))
 	return out
+
+
+## Is (x, z) on an island out at sea, or a skerry or stack, where seabirds
+## nest (as Animals.on_island has it, from the seas alone)? Static.
+static func _seabird_isle(seas: PackedVector4Array, s: int, x: float, z: float) -> bool:
+	if Basins.sea_dist(seas, x, z, s, false) >= 0.0:
+		return false
+	var isle := Basins.island_at(seas, x, z)
+	return isle.z >= Basins.ISLE_R_LO or isle.w >= Basins.SKERRY_W
 
 
 ## The top of the bed at column (x, z) and the depth of water over it
