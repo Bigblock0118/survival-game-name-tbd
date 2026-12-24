@@ -460,6 +460,7 @@ func _steps() -> Array:
 		["smoke_tin_smelting", func() -> void: load("res://tests/smoke_tin_smelting.gd").run(self, _find_flat_site(350, 190))],
 		["smoke_bronze", func() -> void: load("res://tests/smoke_bronze.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_bronze_working", func() -> void: load("res://tests/smoke_bronze_working.gd").run(self, _find_flat_site(360, 210))],
+		["smoke_bronze_stock", func() -> void: load("res://tests/smoke_bronze_stock.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
 		["smoke_material_advice", func() -> void: load("res://tests/smoke_material_advice.gd").run(self)],
@@ -500,6 +501,7 @@ func _steps() -> Array:
 		["test_answered_world", func() -> void: _test_answered_world()],
 		["test_review_fixes", func() -> void: _test_review_fixes()],
 		["test_trails", func() -> void: _test_trails(_find_flat_site(360, 360))],
+		["smoke_footprints", func() -> void: load("res://tests/smoke_footprints.gd").run(self, _find_flat_site(160, 470))],
 		["smoke_trail_look", func() -> void: load("res://tests/smoke_trail_look.gd").run(self)],
 		["test_answered_grass", func() -> void: _test_answered_grass()],
 		["smoke_grass_scatter", func() -> void: load("res://tests/smoke_grass_scatter.gd").run(self)],
@@ -2931,7 +2933,10 @@ func _test_heavy_digging(site: Vector3i) -> void:
 	report["stress_load_ms"] = SaveSystem.load_game("user://stress.sav", world, entities, authority, clock).get("ms", -1)
 	var e := Benchmark.edit_test(world, Vector3(site), 200)
 	report["remesh_worst_case_chunk_ms"] = e
-	check(e["samples"] == 200 and e["avg"] < 50.0, "worst-case (heavily dug) chunk remesh avg %.2f ms (one thread)" % e["avg"])
+	# Judged by the median, not the average: a few samples slowed by a busy
+	# machine (four shards on four cores) pushed the average over the limit
+	# while the chunk meshed as fast as ever (Block, question 3453).
+	check(e["samples"] == 200 and float(e["median"]) < 50.0, "worst-case (heavily dug) chunk remesh median %.2f ms (avg %.2f, one thread)" % [e["median"], e["avg"]])
 
 
 func _test_async_remesh(site: Vector3i) -> void:

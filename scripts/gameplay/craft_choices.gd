@@ -215,6 +215,8 @@ static func entries(a: GameAuthority, pid: int, e: Dictionary) -> Array:
 	var n := 0
 	for rid in GameData.recipes_for_input(item):
 		var r := GameData.recipe(rid)
+		if not Crafting.metal_ok(r, e["src"]):
+			continue   # copper sheet doesn't offer the bronze saw (question 3469)
 		var why := missing_text(a, pid, e, rid, have)
 		out.append({"rid": rid, "name": str(r["name"]), "group": group_of(rid), "kind": str(r["kind"]),
 			"ready": why == "", "why": why, "fits_held": fits_held(r, tool_id), "last": rid == last,

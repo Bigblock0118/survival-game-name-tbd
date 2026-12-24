@@ -76,4 +76,4 @@ Asked for by Kyle, 2026-12-23, after trying the tide: "when the tide goes out th
 - Cockle and razor shells as pottery filler, like a mussel shell (question 3841).
 - Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`, 3840 to 3842 in `docs/questions/q3840-shellfish.md`.
 
-Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59 (starfish, clams and shells: 68).
+Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59 (starfish, clams and shells: 72).

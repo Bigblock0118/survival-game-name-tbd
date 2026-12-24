@@ -6,4 +6,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 1880. **What should a linseed oil finish protect, since nothing in the game rots yet?**
       Options: (a) **wooden tools and weir hurdles** (recommended: it uses the two kinds of wood wear the game already has): oil rubbed into a wooden or hafted tool makes it wear 30% slower for half its life, and an oiled weir hurdle in a stream weathers half as fast until it is mended; (b) wooden tools only, and weirs and buildings wait for a rot system; (c) tools, weirs and a new rot system, where posts, walls and roofs left wet slowly weaken unless oiled (a much bigger job, its own branch).
-      **Answered by Block (2026-12-21, on a card): (b), wooden tools only; weirs and buildings wait for a rot system.** Built that way on branch `claude/project-thread-h6ca0a`.
+      **Answered by Block (2026-12-21, on a card): (b), wooden tools only; weirs and buildings wait for a rot system.** Built that way on main.
