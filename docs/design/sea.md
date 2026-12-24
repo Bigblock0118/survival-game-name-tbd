@@ -44,7 +44,7 @@ When a branch changes this system, it updates this file in the same pull request
   Sea animals the tide leaves go back to the water (`TideStrand`), and seaweed droops on the bed (`Sea.plant_lean`, `SeaweedDroop`; both in `docs/design/sea-life.md`).
   Still read from the blocks, as at high water: traps and weirs, items floating, footstep sounds, the map; Block chose that filling, drinking, traps and floating items follow the tide next (question 2457: filling and drinking follow it through aiming, traps and floating items are not built yet).
   Off in a fixed climate (tests).
-- **Waves** (asked for by Kyle, 2026-12-23: "bigger waves in storms in the deep seas"; first draft on branch `claude/project-thread-800tnq` (pull request 643); `SeaWaves`, `scripts/world/sea_waves.gd`; `data/climate.json` "waves").
+- **Waves** (asked for by Kyle, 2026-12-23: "bigger waves in storms in the deep seas"; first draft on main (pull request 643); `SeaWaves`, `scripts/world/sea_waves.gd`; `data/climate.json` "waves").
   The sea's surface is the sum of 8 wave trains, each a sine running one fixed way round the compass, 11 to 41 m from crest to crest, at the speed deep water gives its length (`trains`).
   The trains running with the wind share the height, the longer ones taking more (`amps`); the ways are fixed so a veering wind moves height from one train to the next instead of turning a train, which would make the far sea jump.
   The biggest crests stand 0.06 m over still water in calm weather and 1.2 m at Weather's full wind (a gale; about 0.85 m in a thunderstorm), following the mean of the wind now and over the last 3 game hours (`total_m`, `wind_for`), so the sea rises and lies down behind the weather.
