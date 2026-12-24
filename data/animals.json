@@ -25,7 +25,7 @@
 	"walk_ins": {"look_m": 12.0, "trap_mult": 0.5, "raid_chance": 0.05, "reach_m": 0.8, "give_up_s": 40.0},
 	"_footprints_about": "Footprints and animal tracks (Block, questions 78 and 2214, 2026-12-22; Footprints, FootprintViews; first draft, numbers open: question 3550). A walker stepping onto another block leaves its print there on lying snow, sand or mud: mud is a soil in mud_on within mud_water_m of water, or wet from rain (Weather.ground_wet at least mud_wet) in the open. life_h: game hours a print lasts by ground; bury_cm: new snow that hides a print in snow. max: prints kept, the oldest dropped first. view_m: how far they are drawn. walkers: the print drawn (FootprintViews.PRINTS), the drawn square's side in metres, and the name the crosshair gives them. shoes: the same for a player wearing them, instead of the bare foot (asked for by Kyle, 2026-12-23).",
 	"footprints": {
-		"max": 6000, "view_m": 32, "bury_cm": 3.0, "mud_water_m": 2.0, "mud_wet": 0.35,
+		"max": 6000, "view_m": 32, "bury_cm": 3.0, "mud_water_m": 2.0, "mud_wet": 0.35, "heavy_rain_mult": 0.5,
 		"life_h": {"snow": 36.0, "mud": 24.0, "sand": 10.0},
 		"mud_on": ["dirt", "cut_dirt", "loose_dirt", "clay", "loose_clay", "trail_earth", "packed_earth", "peat"],
 		"walkers": {

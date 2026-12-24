@@ -59,6 +59,12 @@ static func _sand(t, a: GameAuthority, w: VoxelWorld, b: Vector3i) -> void:
 	t.check(Footprints.reading(a, b).contains("a few hours old"), "five hours later they read as a few hours old")
 	var p: Array = Footprints.all(a)[k]
 	t.check(absf(Footprints.clearness(a, p) - 0.5) < 0.01, "and are half faded on sand")
+	var was_fixed := Climate.is_fixed()
+	Climate.set_fixed(false)
+	Climate.set_weather_override("heavy_rain")
+	t.check(Footprints.clearness(a, p) == 0.0, "heavy rain in the open fades the five-hour-old sand print sooner")
+	Climate.set_weather_override("")
+	Climate.set_fixed(was_fixed)
 	var bear := _step(a, "bear", b, 1)
 	t.check(Footprints.all(a)[bear][Footprints.WALKER] == "bear", "a bear, which wears no trail, leaves tracks too")
 	t.check(not Footprints.lay(a, "trout", Vector3(b.x, b.y + 1.0, b.z), Vector3(b.x + 1.5, b.y + 1.0, b.z)), "a fish leaves none")

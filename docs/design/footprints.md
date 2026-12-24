@@ -11,6 +11,7 @@ Kyle picked it to build on 2026-12-23.
 - Mud is bare soil (`mud_on`) within `mud_water_m` of water, or wet from rain in the open (`Weather.ground_wet` at least `mud_wet`).
 - Aiming at the ground under a print reads it: "Red deer tracks in the snow, a few hours old, heading north".
 - Prints fade over game hours (`life_h` by ground).
+  Heavy rain in the open halves the print's remaining lifetime (`heavy_rain_mult` in `data/animals.json`); roofs, caves and other covered ground keep the normal lifetime.
   In snow they also go when it thaws, and pale as new snow falls on them (`bury_cm`).
 - A print goes when its ground is dug away or built on.
 - A player in shoes leaves the outline of the shoe instead of a bare foot (asked for by Kyle, 2026-12-23): moccasins, fur foot wraps and rough fibre foot wraps each have their own, and the crosshair names them ("Moccasin footprints in the snow, fresh, heading east").

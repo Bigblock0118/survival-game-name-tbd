@@ -129,7 +129,10 @@ static func _rain_wet(a: GameAuthority, pos: Vector3) -> float:
 ## snowed over, melted, or its ground dug away or built on). `depths` keeps
 ## the snow depth by height for a caller that asks for many at once.
 static func clearness(a: GameAuthority, p: Array, depths := {}) -> float:
-	var left := 1.0 - age_h(a, p) / float(cfg()["life_h"][p[GROUND]])
+	var life := float(cfg()["life_h"][p[GROUND]])
+	if _heavy_rain_open(a, Vector3(p[X], p[Y], p[Z])):
+		life *= float(cfg().get("heavy_rain_mult", 0.5))
+	var left := 1.0 - age_h(a, p) / life
 	if left <= 0.0:
 		return 0.0
 	var w := a.world
@@ -154,6 +157,14 @@ static func clearness(a: GameAuthority, p: Array, depths := {}) -> float:
 
 static func age_h(a: GameAuthority, p: Array) -> float:
 	return maxf(0.0, a.clock.hours - float(p[HOUR]))
+
+
+static func _heavy_rain_open(a: GameAuthority, pos: Vector3) -> bool:
+	if a.clock == null:
+		return false
+	var w := Weather.report(a.clock.hours, 0.0, Weather.place(a.world, pos))
+	var heavy: float = float(Climate.cfg("weather").get("names", {}).get("heavy", 0.75))
+	return str(w.get("kind", "")) == "rain" and float(w["precip"]) >= heavy and Weather.exposed(a.world, pos)
 
 
 ## What the crosshair says about block `b`'s top: "" with no print on it.
@@ -225,6 +236,8 @@ static func validate(db: Dictionary, errors: Array[String]) -> void:
 	for n in ["max", "mud_water_m", "mud_wet", "bury_cm", "view_m"]:
 		if float(c.get(n, 0.0)) <= 0.0:
 			errors.append("animals.json footprints: %s must be above 0" % n)
+	if float(c.get("heavy_rain_mult", 0.0)) <= 0.0 or float(c.get("heavy_rain_mult", 2.0)) >= 1.0:
+		errors.append("animals.json footprints: heavy_rain_mult must be above 0 and below 1")
 	for g in ["snow", "mud", "sand"]:
 		if float((c.get("life_h", {}) as Dictionary).get(g, 0.0)) <= 0.0:
 			errors.append("animals.json footprints: life_h needs %s above 0" % g)
