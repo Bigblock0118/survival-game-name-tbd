@@ -16,4 +16,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) leave it (recommended until Block plays with both); (b) a moss and a daub look for the log wall too, as for dry stone.
       Recommended: (a).
       **Answered by Block (2026-12-21, on a card): (b), a moss and a daub look for the log wall seams too, as for dry stone (previews first).**
-      Built on branch `claude/log-wall-seams` after Block approved the preview with the moss aged ("those are good now"): `moss_packed_log_wall` and `clay_packed_log_wall`; the moss-packed dry stone is aged to match.
+      Built on main after Block approved the preview with the moss aged ("those are good now"): `moss_packed_log_wall` and `clay_packed_log_wall`; the moss-packed dry stone is aged to match.

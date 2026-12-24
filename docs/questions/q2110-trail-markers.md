@@ -7,7 +7,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2110. **Which trail markers should go in first?** Answered by Block (2026-12-22, on the card): (c) all five.
       Five were proposed with a preview (`/mnt/project-files/previews/trail-markers/trail_markers_v1.png`): a cairn of stacked stones, a marker stick with a tie, a blaze cut into bark, a lit torch set in a cairn or stick for night, and a minimap arrow toward your camp.
       Options: (a) **cairn, marker stick and blaze now, the night torch and home arrow left as questions 2113 and 2114** (recommended: all three cost almost nothing on day one and cover open ground, rock and forest); (b) cairn and marker stick only; (c) all five; (d) the blaze only.
-      Built while waiting: (a), on branch `claude/project-thread-1fyvbc`; the night torch and the home arrow were added there after Block's answer.
+      Built while waiting: (a), on main; the night torch and the home arrow were added there after Block's answer.
 2111. **Should a marker point the way?**
       Built so: a cairn's top stone and a marker stick's lean point the way the player faced when placing it, and a blaze faces the player who cut it.
       Options: (a) **keep it** (recommended: a pointer is how real cairns and trail sticks say which way to go); (b) markers face no way in particular; (c) a key (R) turns a placed marker.
