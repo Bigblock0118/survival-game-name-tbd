@@ -2056,7 +2056,7 @@ const CLIMATE_KEYS := {
 	"summer_heat": ["sun_winter_c", "sun_summer_c", "dry_from_c", "dry_per_c", "dry_max_add"],
 	"tides": ["spring_range_m", "neap_range_m"],
 	"surge": ["max_m", "from_wind", "pressure_share", "build_h", "samples", "land_reach_m", "sea_taper_m", "max_cells", "player_reach_m",
-		"coast_near_m", "update_h", "budget_us", "wash_keep", "wrack_search_m", "warn_ahead_h", "warn_m", "warn_near_m", "warn_again_h"],
+		"coast_near_m", "update_h", "budget_us", "wash_keep", "wrack_search_m", "flow_mps", "warn_ahead_h", "warn_m", "warn_near_m", "warn_again_h"],
 	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
 }
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]

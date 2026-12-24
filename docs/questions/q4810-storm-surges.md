@@ -10,7 +10,7 @@ Cold water shock, picked with it, has its own block (4800, pull request 784).
   Built to the recommendation: water cells laid round players near the coast, in 0.5 m steps.
 - **4812. What a surge wrecks, and its warning.** Recommended: fires go out, loose items wash off (some come back as wrack on the beach), light pieces (brush, boughs, racks, wattle) below the line are knocked down, stone and log walls hold; a status line warns about an hour before ("The sea is rising with the storm").
   Built in part: fires out, loose things washed off (half ashore further up, half lost) and the warning; light pieces are not knocked down yet, since taking a piece apart must go through its own take-down to give back no more than went in.
-- **4813. Flooding hollows behind higher ground (new).** The first draft floods every low column near the shore, even one behind a dune higher than the water. Should it fill only land the sea can reach (a flood fill from the sea; more work each storm), or is this close enough?
-  Recommended: fill only what the sea can reach, in a later pass.
+- **4813. Flooding hollows behind higher ground (new).** Should the flood fill only land the sea can reach, or every low column near the shore, even one behind a dune higher than the water?
+  Recommended: only what the sea can reach. Built that way (a fill out from the sea's columns), since the first pictures showed a meadow behind a dry beach under water.
 - **4814. Surge numbers (new).** Once played: is a 2 m gale surge too much or too little, is the 90 m reach inland right, and should the surge run up river mouths?
 - 4815 to 4819: kept for the surge's follow-ups.

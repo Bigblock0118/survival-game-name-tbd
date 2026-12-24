@@ -186,8 +186,15 @@ static func _step_player(a: GameAuthority, pid: int, t0: int, budget: int) -> vo
 		var centre := Vector2i(snappedi(floori(p.x), 8), snappedi(floori(p.z), 8))
 		if not near and st.has("centre"):
 			centre = st["centre"]   # drain where it was laid
-		var n_sea := maxi(0, floori(s * 2.0))
-		var n_land := maxi(0, floori((s + tide) * 2.0))
+		# The flood on land stands at surge plus tide; the sea's columns are
+		# drawn lowered by the tide (Sea.surface_shift), so they take the
+		# tide's cells more to meet it level.
+		# Whole blocks only: water filling just the lower half of a block is
+		# drawn as a bank all round, white with lapping foam (the first
+		# pictures; ChunkMesher._water_corner), so the level goes in 1 m
+		# steps, rounded.
+		var n_land := maxi(0, roundi(s + tide)) * 2
+		var n_sea := 0 if n_land == 0 else n_land + roundi(-tide) * 2
 		var changed: bool = st.is_empty() or n_sea != int(st["n_sea"]) or n_land != int(st["n_land"]) or centre != st["centre"]
 		st["at"] = hours
 		st["surge"] = s
@@ -202,56 +209,103 @@ static func _step_player(a: GameAuthority, pid: int, t0: int, budget: int) -> vo
 		a.surge[pid] = st
 	if int(st.get("i", -1)) < 0:
 		return
-	var r2 := int(st["r"])
-	var side := r2 * 2 + 1
-	var centre2: Vector2i = st["centre"]
-	var i := int(st["i"])
-	var wet := false
-	while i < side * side:
-		if Time.get_ticks_usec() - t0 >= budget:
-			break
-		var x := centre2.x - r2 + i % side
-		var z := centre2.y - r2 + i / side
-		i += 1
-		if _column(a.world, x, z, int(st["n_sea"]), int(st["n_land"])):
-			wet = true
-			var cc := Vector2i(x >> 4, z >> 4)
-			if not _laid(a).has(cc):
-				_laid(a)[cc] = [256, int(a.surge.get("ver", 0))]
-	if wet:
-		st["wet_seen"] = true
-	if i >= side * side:
+	if _walk_some(a, st, t0, budget):
 		st["i"] = -1
 		if bool(st.get("wet_seen", false)):
-			wreck(a, centre2, r2)
-		st.erase("wet_seen")
-	else:
-		st["i"] = i
+			wreck(a, st["centre"], int(st["r"]))
+		for k in ["wet_seen", "queue", "seen", "phase"]:
+			st.erase(k)
 
 
-## Lay or drain the surge's water in block column (x, z): n_sea cells over
-## the sea's generated top out at sea (fewer further out, down to none at
-## sea_taper_m), n_land over it on the shore out to land_reach_m. Only on
-## filled land, and never over a river or lake standing above the sea.
-## True when the column holds surge water afterwards.
-static func _column(world: VoxelWorld, x: int, z: int, n_sea: int, n_land: int) -> bool:
+## One frame of a walk round a player, in three parts so only land the sea
+## can reach floods (question 4813): the sea's columns in the square
+## (phase 0), then out from them over the land column by column while it
+## lies under the water (1), then the rest of the land, dried (2). True when
+## the walk is done.
+static func _walk_some(a: GameAuthority, st: Dictionary, t0: int, budget: int) -> bool:
+	var w := a.world
+	var r := int(st["r"])
+	var side := r * 2 + 1
+	var centre: Vector2i = st["centre"]
+	var n_land := int(st["n_land"])
+	var n_sea := int(st["n_sea"])
+	if not st.has("phase"):
+		st["phase"] = 0
+		st["queue"] = []
+		st["seen"] = {}
+	var queue: Array = st["queue"]
+	var seen: Dictionary = st["seen"]
+	var taper := float(cfg()["sea_taper_m"])
+	while true:
+		if Time.get_ticks_usec() - t0 >= budget:
+			return false
+		var phase := int(st["phase"])
+		if phase == 1:
+			if queue.is_empty():
+				st["phase"] = 2
+				st["i"] = 0
+				continue
+			var q: Vector2i = queue.pop_back()
+			if seen.has(q):
+				continue
+			seen[q] = true
+			if _kind(w, q.x, q.y) != 2 or not set_cells(w, q.x, q.y, n_land):
+				continue
+			_note_wet(a, st, q)
+			for nb in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var o: Vector2i = q + nb
+				if absi(o.x - centre.x) <= r and absi(o.y - centre.y) <= r and not seen.has(o):
+					queue.append(o)
+			continue
+		var i := int(st["i"])
+		if i >= side * side:
+			if phase == 2:
+				return true
+			st["phase"] = 1
+			continue
+		st["i"] = i + 1
+		var x := centre.x - r + i % side
+		var z := centre.y - r + i / side
+		if phase == 2:
+			if not seen.has(Vector2i(x, z)) and _kind(w, x, z) == 2:
+				set_cells(w, x, z, 0)
+			continue
+		if _kind(w, x, z) != 1:
+			continue
+		var d := Sea.shore_dist(w, x + 0.5, z + 0.5)
+		var n := ceili(n_sea * 0.5 * clampf(1.0 + d / taper, 0.0, 1.0)) * 2
+		if set_cells(w, x, z, n):
+			_note_wet(a, st, Vector2i(x, z))
+		if n_land > 0:
+			for nb in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var o: Vector2i = Vector2i(x, z) + nb
+				if absi(o.x - centre.x) <= r and absi(o.y - centre.y) <= r:
+					queue.append(o)
+	return false
+
+
+static func _note_wet(a: GameAuthority, st: Dictionary, col: Vector2i) -> void:
+	st["wet_seen"] = true
+	var cc := Vector2i(col.x >> 4, col.y >> 4)
+	if not _laid(a).has(cc):
+		_laid(a)[cc] = [256, int(a.surge.get("ver", 0))]
+
+
+## What block column (x, z) is to the surge: 1 the sea (within sea_taper_m
+## of the shore, at the sea's generated level), 2 the shore it can flood
+## (out to land_reach_m, no river or pond above the sea there), 0 neither or
+## not filled.
+static func _kind(world: VoxelWorld, x: int, z: int) -> int:
 	if not world.filled.has(Vector2i(x >> 4, z >> 4)):
-		return false
+		return 0
 	var c := cfg()
 	var d := Sea.shore_dist(world, x + 0.5, z + 0.5)
 	if not is_finite(d) or d > float(c["land_reach_m"]) or d < -float(c["sea_taper_m"]):
-		return false
+		return 0
 	var top := world.water_surface(x, z)
-	var n := 0
 	if d < 0.0:
-		if top != Basins.SEA_LEVEL:
-			return false
-		n = ceili(n_sea * clampf(1.0 + d / float(c["sea_taper_m"]), 0.0, 1.0))
-	else:
-		if top > Basins.SEA_LEVEL:
-			return false   # a river or pond above the sea's level
-		n = n_land
-	return set_cells(world, x, z, n)
+		return 1 if top == Basins.SEA_LEVEL else 0
+	return 0 if top > Basins.SEA_LEVEL else 2
 
 
 ## Water in the cells 1..n over the sea's generated top of block column

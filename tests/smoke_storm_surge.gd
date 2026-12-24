@@ -90,7 +90,7 @@ static func run(t) -> void:
 		if w.get_micro(land.x * 2, base + j, land.y * 2) == VoxelDefs.WATER:
 			land_cells += 1
 	t.check(sea_cells >= 2, "the sea stands higher by the shore in the surge (%d cells over its top)" % sea_cells)
-	t.check(land_cells >= 1 and w.get_micro(land.x * 2, base + 4, land.y * 2) != VoxelDefs.WATER,
+	t.check(land_cells >= 1 and w.get_micro(land.x * 2, base + 5, land.y * 2) != VoxelDefs.WATER,
 		"real water comes over the low beach, up to the surge's level (%d cells)" % land_cells)
 	t.check(ch.modified == was_mod, "the flood is a quiet edit: the chunk isn't marked changed by it")
 	t.check(str(em.get_entity(fid).get("stage", "")) == "out", "a fire on the flooded beach goes out")
