@@ -1832,7 +1832,7 @@ func _column_data(i: int) -> void:
 								ch_depth = SHALLOW_DEPTH
 			# Fens and raised bogs (Fens): bare wet peat in the fen's hollows,
 			# and the bog's moss over deep peat, a block above the fen.
-			if fen_k > 0.0 and ch_kind == 0 and soil > 0 and surface == VoxelDefs.GRASS:
+			if fen_k > 0.0 and ch_kind == 0 and flood <= 0.0 and soil > 0 and surface == VoxelDefs.GRASS:
 				if bog_k > 0.0:
 					fh += bog_k * Fens.BOG_RISE
 					if bog_k > 0.5:

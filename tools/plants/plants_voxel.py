@@ -27,6 +27,11 @@ one key colour that still reads at 20-30 m:
   gorse          head-high dense mound of dark green spines, brown inside; bright yellow flowers
   bracken        curled spring shoots; stalks bending over into one broad triangular frond; rust-orange when dead
   cotton_grass   tussock of narrow dark leaves with red-brown tips; white cotton tufts on stalks
+  cranberry      thread stems creeping flat on the moss, tiny dark leaves; pink flowers; big red berries kept into winter
+  bog_myrtle     waist-high bush of straight red-brown twigs, grey-green leaves; orange catkins on bare twigs in spring
+  bogbean        three broad leaflets on thick stalks out of the water; a spike of frilly white stars, pink in bud
+  sedge          fountain of sharp yellow-green leaves on a dark stool with a straw skirt; dark brown spikes
+  bog_pine_snag  thin leaning silver-grey dead pine, snapped top, a few broken branch stubs
   meadowsweet    red-tinged upright stems, dark pinnate leaves; frothy cream flower heads; twisted brown seed heads; dead brown stalks
 
 Writes assets/models/voxel_plants.json in the voxelized.json format
@@ -1035,6 +1040,22 @@ def cotton_grass(stage, var):
     return g
 
 
+# --- fen and bog (Block's biome plan, number 2; Kyle, 2026-12-23) ---------------
+# Cotton grass above and sphagnum (tools/items) are shared with the moor.
+
+# The five bog plants' models are ChatGPT's (Codex), approved by Kyle
+# (2026-12-23, pull request 577): they are made by tools/plants/bog_models.py,
+# which this file only calls. Don't redraw them here.
+
+def _bog(name):
+    def make(stage, var):
+        import bog_models
+        return getattr(bog_models, name)(stage, var)
+    return make
+
+
+
+
 # --- mushrooms (Block, 2026-12-22: mushrooms with dangerous look-alikes) ----------
 # A stand is a little group of fruiting bodies on the ground, shown only in
 # its season ("fruiting"); out of season nothing shows. Look-alikes share a
@@ -1336,6 +1357,11 @@ SPECIES = {
     "gorse": (gorse, ["young", "mature", "flowering"]),
     "bracken": (bracken, ["young", "mature", "dormant"]),
     "cotton_grass": (cotton_grass, ["young", "mature", "seeding", "dormant"]),
+    "cranberry": (_bog("cranberry"), ["young", "mature", "flowering", "fruiting", "dormant"]),
+    "bog_myrtle": (_bog("bog_myrtle"), ["young", "mature", "flowering", "dormant"]),
+    "bogbean": (_bog("bogbean"), ["young", "mature", "flowering", "dormant"]),
+    "sedge": (_bog("sedge"), ["young", "mature", "flowering", "dormant"]),
+    "bog_pine_snag": (_bog("bog_pine_snag"), ["mature"]),
     "meadowsweet": (meadowsweet, ["young", "mature", "flowering", "seeding", "dormant"]),
     "field_mushroom": (field_mushroom, ["fruiting"]),
     "death_cap": (death_cap, ["fruiting"]),
@@ -1358,10 +1384,6 @@ def build(only=None):
     species.update(moor_models.SPECIES)
     # The shoots a felled tree's stump sends up (Block, question 3532).
     species.update(stump_shoots_models.SPECIES)
-    # Puffballs and parasols on the meadow (Block, question 2029), in the
-    # style of the mushrooms approved in pull request 630.
-    import meadow_mushroom_models
-    species.update(meadow_mushroom_models.SPECIES)
     for sp, (fn, stages) in species.items():
         if only and sp not in only:
             continue

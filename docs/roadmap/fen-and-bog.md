@@ -11,7 +11,7 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
   Trees stay off the moss and the peat, and the fen keeps only a few small birches.
   How wide and how common they are is a first draft (30 to 110 m out from the shore; about 4 lakes in 10 north of the start and 1 in 4 south), not decided: question 3102.
   Tussock sedge and bog myrtle grow on the fen's grass, cranberry on the bog's moss and bogbean at the fen lake's edge; the dead bog pine is not placed (question 3107).
-  Save version 70 on the branch (64 to 69 are held by other open pull requests).
+  Save version 74 on the branch (main is at 71; 72 and 73 are held by other open pull requests).
 - **Who makes the art (decided by Kyle, 2026-12-23):** ChatGPT makes every visual asset of this biome (the cranberry, bog myrtle, bogbean, tussock sedge and dead bog pine voxel models, their growth stages and far sprites).
   Kyle approves ChatGPT's previews and hands over the finished assets before they go in; Claude sessions don't make, redesign, replace or overwrite them, and work only on game rules, generation and wiring that doesn't clash with the art.
   The five plants' models and far sprites on this branch are ChatGPT's (Codex's draft pull request 577 into this branch; Kyle said to fit them in, 2026-12-23): 36 models and 36 sprites, made by `tools/plants/bog_models.py`, which `tools/plants/plants_voxel.py` calls, with the approved files and preview sheets in `docs/previews/codex-fen-bog/`.
@@ -20,9 +20,10 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
 - First draft on the branch: the soft ground rules of question 2504 (`SoftGround`, `docs/design/soft-ground.md`): slowing, tiring and refusing buildings. The trackway is not built (question 3108).
 - The branch is built on the moor as merged to `main` (pull request 535, 2026-12-23): its peat, heath and moor plants are the moor's own, and the copies this branch carried before are gone.
 - What the plants give is on the branch (Kyle, question 3104 (a)): cranberries, bog myrtle leaves and, from sedge, cut grass; bogbean gives nothing yet (`look_only` in `data/plants.json`).
-  **The two new items show stand-in icons** (`cranberries` shows the raspberries icon, `bog_myrtle_leaves` the yarrow leaves icon, in `data/textures.json`, and their ground models are copies of those two items' models in `assets/models/voxel_items_bog.json`) until ChatGPT's icons arrive: icons are ChatGPT's to make, like the rest of this biome's art.
+  The two new items' inventory icons are ChatGPT's (Codex's draft pull request 678 into this branch, handed over by Kyle, 2026-12-23; preview in `docs/previews/codex-bog-item-icons/`).
+  **Their ground models are still stand-ins**: copies of the raspberries and yarrow leaves models in `assets/models/voxel_items_bog.json`, until ChatGPT makes those too.
   The mead flavouring and the fly repellent are not built.
-- Not done: Kyle's yes on the look, the two item icons, the dead bog pine, dark pool water, the trackway, the field guide page, a look at a generated fen on a real graphics card.
+- Not done: Kyle's yes on the look, the two items' ground models, the dead bog pine, dark pool water, the trackway, the field guide page, a look at a generated fen on a real graphics card.
 - Block had no branch or pull request for this biome (checked 2026-12-23, again after main at pull request 536).
 - Cloudberry for northern bogs is a proposal for later, with the northern forests.
 
