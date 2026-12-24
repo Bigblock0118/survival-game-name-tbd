@@ -20,4 +20,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2233. **Should wolves and bears have stocks of their own?** Built: they are in no group, so killing wolves never makes them rarer.
       Options: (a) **no, leave them as they are** (recommended: wolves come on set nights and bears on few days already); (b) yes, a predator stock that thins when wolves and bears are killed.
-      **Answered by Block (2026-12-23): (b), a predator stock that thins when wolves and bears are killed.** Not built yet: wolves and bears are still in no group.
+      **Answered by Block (2026-12-23): (b), a predator stock that thins when wolves and bears are killed.** Partly built on branch `claude/project-thread-se5eyx`: wolves and bears share one "predators" group; its own questions are 3840 to 3842.

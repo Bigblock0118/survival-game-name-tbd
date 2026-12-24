@@ -6,8 +6,10 @@ When a branch changes this system, it updates this file in the same pull request
 
 - `WildStocks` (`scripts/gameplay/wild_stocks.gd`) splits the land into squares `cell_m` (256 m) on a side.
   Each square keeps a stock level per group of species, 1 when full and 0 when hunted or fished out.
-- The groups are in `data/animals.json` "stocks": deer (red and roe), boar, hill game (wild goats and sheep), small game (hare, grouse), waterfowl (duck, goose), furbearers (beaver, fox, badger) and fish (trout, pike, perch, eel).
-  Wolves and bears are in no group and are never thinned.
+- The groups are in `data/animals.json` "stocks": deer (red and roe), boar, hill game (wild goats and sheep), small game (hare, grouse), waterfowl (duck, goose), furbearers (beaver, fox, badger), predators (wolf, bear) and fish (trout, pike, perch, eel and the sea's kinds).
+  Wolves and bears share the predators group (Block, question 2233): a wolf or bear killed takes 0.25 of it, and the gap closes by about two thirds in 30 days, the slowest of any group (numbers: question 3841).
+  A thinned predator stock scales the wolves' `max_near` like any other, so fewer come on a wolf night and a pack is smaller (a pack needs room for two under it), and a bear's spawn roll follows the level too.
+  Raids by animals nobody sees (`Raiders`, `HiveRaiders`) don't follow any stock yet (question 3842).
   `GameData` refuses a species in two groups or a group naming an unknown species.
 - Only squares something was taken from are kept, as `{"cx,cz": {group: [level, game hour]}}` in `GameAuthority.stocks`.
   Nothing ticks: the level now is worked out from those two when asked (`WildStocks.grown`), closing the gap to full by 1 - 1/e every `recover_days` (6 days for small game up to 20 for furbearers).
