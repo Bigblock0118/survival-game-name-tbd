@@ -65,7 +65,6 @@ static func sea_sighting(t) -> void:
 	var mp := Quality.make_stack("map_bark")
 	Maps.record(a, 1, mp, me, 0.0)
 	var pg := Maps.current_page(mp)
-	var cell := float(pg["side"]) / int(pg["n"])
 	var sight := float(Maps.tier_cfg("map_bark")["sight_m"])
 	var far := float(Maps.tier_cfg("map_bark")["sea_sight_m"])
 	t.check(far > sight * 4.0, "a bark map sees far further from a boat (%s) than on land (%s)" % [Units.length(far), Units.length(sight)])
