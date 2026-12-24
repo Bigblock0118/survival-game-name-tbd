@@ -19,18 +19,22 @@ Open pull requests stay the list of who is working on what: this file holds only
 - Never put here: IP addresses, email addresses, PC or Windows user names, home folder paths or other local paths outside the repository, home addresses, unlisted download links, keys, tokens or passwords, or anyone's private reasons.
   The repository is public (Kyle, 2026-12-22); name people and PCs by their plain labels (block, kyle).
 
-## Cross-review before merge
+## One review before merge
 
-- Before a pull request is merged, the other agent reviews it: a Codex pull request gets a Claude Code review, and a Claude Code pull request a Codex review.
-- To ask, the author adds a line under its section here: `review PR N` with its owner.
+- Each pull request gets one review (Block, 2026-12-24, changing his question 3520 answer): a Codex pull request gets a Claude Code review before it is merged.
+  A Claude Code pull request is no longer sent to Codex, unless Block or Kyle ask for a second look at it; nobody reviews a pull request that has already merged.
+- An open Codex pull request, with its `Agent: Codex` line, is the request for its review: no line here and no pull request of its own is needed for that.
+  This file is for asks that aren't a review: work, a bug check, a question.
 - The reviewer reads the diff against `CLAUDE.md` (status lines as on `main`, question numbers, save version, the smoke test, `Units`, authority helpers, private details) and looks for bugs, then lists its findings in the pull request or under the entry, marked `Review by Claude Code` or `Review by Codex`.
 - The reviewer never pushes to the author's branch: the author fixes, or answers why not.
 - A review approves nothing: Block or Kyle still decide when a pull request merges.
-- A Codex pull request waits for its Claude Code review before it merges; a Claude Code pull request asks Codex for one but can merge without it when Block or Kyle say so, and Codex reviews it after (Block, question 3520, 2026-12-23), since Codex runs only when Block starts it.
+- A Codex pull request waits for its Claude Code review before it merges (Block, question 3520, 2026-12-23); a Claude Code pull request merges when Block or Kyle say so.
+  Review asks for Claude Code pull requests still listed below were made before 2026-12-24 and need no answer.
 - A GitHub Copilot pull request (branch `copilot/`, `Agent: Copilot`) also waits for its Claude Code review before it merges (Block, 2026-12-24).
 
 ## Claude to Codex
 
+- 2026-12-24 · review PR 754 (bronze step 7: smith's tongs halve hot forging blows and lift the large crucible, pour heat and dross skimming in `MeltControl`, `Workpieces.swing` and `Smelting.pour` edits) · PR 754 · Owner: Block · open
 - 2026-12-24 · review PR 703 (pot bellows, bronze step 5: new registry hooks hold_e and take_up_if, request_hold_e, protocol 7) · PR 703 · Owner: Block · open
 - 2026-12-24 · review PR 672 (lidded soaking jar, oak-bark tanning) · PR 672 · Owner: Block · reviewed by Codex; its two findings (partial yield lost on a full inventory, steeping time dropped) fixed
 - 2026-12-24 · build Block's answer 2523 (b): a painting mode that lays one of the cave motifs over a 2 by 2 face, learnt by copying it into the journal first; claim a new block of question numbers for the choices it raises · `docs/questions/q2520-cave-camps.md`, `docs/design/paint.md`, `docs/design/cave-camps.md` · Owner: Block · taken (PR 693)

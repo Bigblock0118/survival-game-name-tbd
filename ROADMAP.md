@@ -66,7 +66,9 @@ Rules for tools, across every stage (see "Tool stages" below):
 - Wooden tools stay useful in niches after metal arrives.
 - Each stage eases survival enough to try the next scale of project, but never removes the underlying needs.
 
-Platform: Godot 4.8 stable, pure GDScript.
+Platform: Godot 4.8 stable, with the game's own code in GDScript.
+**Decided (Block, 2026-12-24):** plugins are allowed when necessary, especially when they can improve the game or are needed for core functionality; before that the rule was pure GDScript with no plugins or GDExtensions.
+Each plugin is proposed to Block or Kyle before it is added (`CLAUDE.md`, "Engine and code"); none has been chosen yet, and the first candidates are open questions 81801 to 81803.
 Hardware targets (decided by Block, 2026-12-21): the game should reach the people who play Minecraft mods and Vintage Story, so it aims at Vintage Story's three published tiers: Minimum (about 25 FPS on Low: 2nd generation Core i3, 8 GB, a GTX 600 or Radeon HD 7000 class card from 2012 on, or 2016 integrated graphics; the GT 440 is dropped because it has no Vulkan, Block, 2026-12-21), Recommended (about 30 FPS on Medium: GT 1030 or RX 560, 16 GB) and Optimum (60 FPS on High: GTX 1070, 16 GB); the full table, how far the game is from each, and the test machines are in [hardware-targets](docs/roadmap/hardware-targets.md).
 Performance target (decided by Block, 2026-12-21; now the Optimum tier): a card in the RTX 2060 class should run the game on Medium to High; Kyle's PC (Ryzen 7 5800X3D, Radeon RX 5600 XT 6 GB, 2560 x 1440) is the closest to that target, so his F10 runs are the measure for it.
 
@@ -207,7 +209,8 @@ When it is answered, mark it answered in place, with who answered and the date, 
 Never renumber or delete a question, so references to its number stay valid.
 The smoke test refuses a number used twice (`tests/smoke_question_numbers.gd`, asked for by Block, 2026-12-21); seven already were and stay as they are (580, 910 and 1040 to 1044), so cite those with their file.
 
-- **Each feature owns a range of question numbers.** Before adding questions, look at the file names in `docs/questions/` on `main` and on every open pull request, and take the next free block of ten above the highest number in use (for example, if 570 to 573 are taken, start at 580).
-  Create `docs/questions/q<first>-<topic>.md` for it, and add later questions from the same feature to that file while the block lasts.
-  The coordinator in the project chat may also hand a thread its block.
+- **A new question takes its number from its pull request (Block, 2026-12-24).** Open the draft pull request first, then number its questions from the pull request's number times 100: pull request 812's questions are 81201, 81202 and so on up to 81299, in `docs/questions/q81200-<topic>.md`.
+  No two pull requests share a number, so two branches can't pick the same question number and nobody has to look through the open pull requests first (on 2026-12-24 three groups of open pull requests had claimed the same block of ten).
+  CI's `changes` job fails a pull request whose new question file uses another pull request's hundred.
+  Questions numbered before this (below 10000, claimed in blocks of ten) keep their numbers, and so does a pull request opened before the rule, unless its numbers clash with ones already on `main`: then it renumbers its new questions from its own pull request number.
 - To list questions not yet answered: `grep -n "^[0-9]*\. " docs/questions/*.md | grep -vi answered`.
