@@ -19,6 +19,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Fireclay and the crucible (Block, questions 282 and 244, first draft): the steps recipe `fireclay` kneads 2 clay and 1 grog into 2 `fireclay`; the coil recipe `unfired_crucible` builds a small thick cup from 1 fireclay.
   A coil body listed in `Pottery.PRE_TEMPERED` (fireclay: `temper_grog`) is tempered already, so `knead_temper` adds its flag and takes nothing.
   Unfired clay slumps back into its coil recipe's input (`Pottery.body_of`: clay, or fireclay for the crucible), and `clay_of` counts that input.
+  A recipe that makes several pieces from its clay shares it out: each piece slumps back into `Pottery.slump_share` of a lump (the clay its recipe took, extras and step uses counted, over the recipe's `count`, times `slump_clay`), summed over a stack or what is carried and rounded down, so three clay cores rolled from one lump give back that one lump together and nothing alone (no free items; found by Grok's review, 2026-12-24).
+  Pieces made by step recipes (moulds, cores, mud bricks, fireclay linings and bricks) slump back into their recipe's input too, so fireclay pieces give fireclay.
   The fired `crucible` carries a `crucible` block (`holds_kg`) that nothing reads until M9 smelting; its box model is `crucible` in `PotModels.BOXES`.
   Grog is a measure of two potsherds (Block, question 630): `potsherd` has `grind_takes` 2 (`Mortars.takes`), grog weighs 0.6 kg, so 2 clay : 1 grog is about a third grog by weight and a fireclay lump weighs 0.9 kg.
   A sound fired pot or bowl laid on a stone (Shift + right-click, also with an empty pot) breaks up with a hammerstone into 3 or 2 potsherds (recipes `break_clay_pot`, `break_clay_bowl`; Block, question 680).

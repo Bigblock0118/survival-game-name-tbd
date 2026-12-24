@@ -315,7 +315,7 @@
 	},
 
 	"falls": {
-		"_about": "Falls and sprains (Block put them first, questions 330 and 2400; FallDamage, first-draft tuning). A fall is measured from the highest point in the air to where you land, on the ground or in water; drops under report_min_m aren't reported (a jump, a step down). Each kilogram carried over load_free_kg makes the fall count load_per_kg higher, and each metre of water you land in takes water_m_per_m off it, at most water_max_m. Snow takes snow_m_per_cm off per cm to snow_max_m; bedding and bough or thatch roof pieces take soft_piece_m off; cushions do not stack. harm_m is [height it counts as, health lost] read between rows (and on along the last slope past them): nothing up to 3 m, death from full health at about 13 m. From sprain_from_m the ankle sprains for sprain_h game hours by the same height (at most sprain_max_h; Block, question 3290: worse for higher falls). The limp slows you to limp_mild_speed with limp_mild_h hours or fewer left, down to limp_bad_speed with limp_bad_h or more, and stops sprinting; only time heals it (Block, question 3291). On landing the view dips dip_per_m for each metre over half the report height, at most dip_max_m. max_drop_m caps a reported drop.",
+		"_about": "Falls and sprains (Block put them first, questions 330 and 2400; FallDamage, first-draft tuning). A fall is measured from the highest point in the air to where you land, on the ground or in water, but never as more than the most you were above the ground under you (looked for down to gap_look_m), so running or jumping down a slope counts only the hop over it; drops under report_min_m aren't reported (a jump, a step down). Each kilogram carried over load_free_kg makes the fall count load_per_kg higher, and each metre of water you land in takes water_m_per_m off it, at most water_max_m. Snow takes snow_m_per_cm off per cm to snow_max_m; bedding and bough or thatch roof pieces take soft_piece_m off; cushions do not stack. harm_m is [height it counts as, health lost] read between rows (and on along the last slope past them): nothing up to 4 m, death from full health at about 13 m. From sprain_from_m the ankle sprains for sprain_h game hours by the same height (at most sprain_max_h; Block, question 3290: worse for higher falls). Harm from 4 m and sprains from 6 m: Block, question 4050 (the first draft hurt from 3 m and sprained from 4 m). The limp slows you to limp_mild_speed with limp_mild_h hours or fewer left, down to limp_bad_speed with limp_bad_h or more, and stops sprinting; only time heals it (Block, question 3291). On landing the view dips dip_per_m for each metre over half the report height, at most dip_max_m. max_drop_m caps a reported drop.",
 		"report_min_m": 2.0,
 		"load_free_kg": 10.0,
 		"load_per_kg": 0.006,
@@ -324,9 +324,9 @@
 		"snow_m_per_cm": 0.0333333333333333,
 		"snow_max_m": 1.0,
 		"soft_piece_m": 0.5,
-		"harm_m": [[3.0, 0.0], [4.0, 8.0], [5.0, 17.0], [6.0, 27.0], [8.0, 48.0], [10.0, 70.0], [12.0, 90.0], [14.0, 110.0]],
-		"sprain_from_m": 4.0,
-		"sprain_h": [[4.0, 3.0], [6.0, 8.0], [8.0, 18.0], [10.0, 36.0]],
+		"harm_m": [[4.0, 0.0], [5.0, 12.0], [6.0, 27.0], [8.0, 48.0], [10.0, 70.0], [12.0, 90.0], [14.0, 110.0]],
+		"sprain_from_m": 6.0,
+		"sprain_h": [[6.0, 4.0], [8.0, 18.0], [10.0, 36.0]],
 		"sprain_max_h": 48.0,
 		"limp_mild_h": 3.0,
 		"limp_bad_h": 24.0,
@@ -334,7 +334,8 @@
 		"limp_bad_speed": 0.55,
 		"dip_per_m": 0.06,
 		"dip_max_m": 0.4,
-		"max_drop_m": 400.0
+		"max_drop_m": 400.0,
+		"gap_look_m": 24.0
 	},
 
 	"health": {
@@ -436,6 +437,8 @@
 		"salting": {"_about": "Salting (Block chose salt, 2026-12-22; question 2012). Salt in hand, right-clicked at nothing, rubs into the first stack that takes it (the off-hand first, then every other slot): food in food_items at food_g_per_kg grams of salt for each kilogram of the stack, a fresh hide (anything that rots into one of hides_rot_into) at hide_g_per_kg. The whole stack is salted at once, using whole salt portions (salt from_brine.g each, rounded up). Salted food spoils at food_mult and a salted hide at hide_mult wherever they are, and the stack keeps 'salted' when it dries or smokes.",
 			"food_items": ["meat_raw", "fish_raw"], "cheese_items": ["young_cheese", "hard_cheese", "smoked_cheese"], "hides_rot_into": ["rotten_hide"], "food_g_per_kg": 60.0, "hide_g_per_kg": 60.0,
 			"food_mult": 0.15, "hide_mult": 0.05, "seconds": 2.0,
+			"_eat_about": "Salted food is a little more filling and healing (Block, questions 2016 (b), 4020 (a), 4021 (b) and 4023 (a); no salt need): a portion of a salted stack gives eat_kcal_bonus more kcal when eaten (0.1 = 10% more) and gives back eat_heal health at once (2, question 4023 (a)). Roasting or boiling a salted portion keeps the salt (question 4022). Cheese is left out: salt is its hardening step and its food values were approved as they are.",
+			"eat_kcal_bonus": 0.1, "eat_heal": 2.0,
 			"jar": {"_about": "Brine jars (Block, question 2012 (b)): right-click a container of spring brine onto a placed pickling jar (pickling.jar_items) to pour up to brine_l litres in; a jar holds brine or vinegar, never both. While its lid is on and it holds at least l_per_portion litres for each portion of food_items in it, the jar's food spoils at jar_mult and its meat and fish soak: after soak_h game hours a stack is salted (as if rubbed with salt) and the brine drops by soak_l a portion.",
 				"brine_l": 3.0, "l_per_portion": 0.15, "jar_mult": 0.12, "soak_h": 48.0, "soak_l": 0.03}},
 		"store": {"_about": "Placed storage (Storage; decided by Block: set down; bowls are carried). A lined storage pit is a pit_grid [columns, rows] slot grid, and the ground keeps food pit_cool_c cooler than the air. Container rates are on the container item (container.spoil_mult, sealed_mult), lining rates on the lining item (pit_lining).", "pit_grid": [4, 3], "pit_cool_c": 6.0},

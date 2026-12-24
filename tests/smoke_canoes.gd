@@ -205,6 +205,11 @@ static func _rider_leaves(t, a: GameAuthority, e: Dictionary, id: int) -> void:
 	t.check(a.request_board(1, true).get("ok", false) and Canoes.riding(a, 1) == e, "another player can get in after the rider has left")
 	var back := NetSync.join_player(a, "CanoeTester", at)
 	t.check(back == 2 and Canoes.riding(a, 2).is_empty() and int(e.get("rider", -1)) == 1, "the leaver comes back out of the canoe, and its new rider keeps it")
+	# Dying frees the seat even with no client to step the rider out (bug check, 2026-12-24).
+	PlayerSurvival.die(a, 1, "drowning")
+	t.check(not e.has("rider") and Canoes.riding(a, 1).is_empty() and Canoes.afloat(a.world, e),
+		"a rider who dies is out of the canoe, left afloat where it was")
+	a.update_player_position(1, at)
 	a.request_board(1, false)
 	# A seat still held by someone who isn't in the game (an older save) frees when another gets in.
 	e["rider"] = 99
