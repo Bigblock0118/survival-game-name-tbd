@@ -56,7 +56,10 @@ static func _heights(t) -> void:
 		if FallDamage.sprain_roll(1, Vector3(i * 0.7, 0, i * 1.3), i * 0.37) < c5:
 			sprained += 1
 	t.check(sprained > 140 and sprained < 260, "the rolls land about as often as the chance says (%d of 400 at %.0f%%)" % [sprained, c5 * 100.0])
-	t.check(FallDamage.sprain_roll(2, Vector3(3, 4, 5), 7.5) == FallDamage.sprain_roll(2, Vector3(3, 4, 5), 7.5), "the same landing rolls the same (host and replay agree)")
+	var roll_a := FallDamage.sprain_roll(2, Vector3(3, 4, 5), 7.5)
+	var roll_b := FallDamage.sprain_roll(2, Vector3(3.1, 4, 5.1), 7.5)
+	t.check(roll_a == roll_b and roll_a != FallDamage.sprain_roll(3, Vector3(3, 4, 5), 7.5),
+		"the same landing rolls the same (host and replay agree), another player's differs")
 	var s5 := FallDamage.sprain_for(5.0)
 	var s10 := FallDamage.sprain_for(10.0)
 	t.check(s5 >= 3.0 and s5 < 8.0 and s10 > 24.0 and FallDamage.sprain_for(30.0) <= float(FallDamage.cfg()["sprain_max_h"]),
