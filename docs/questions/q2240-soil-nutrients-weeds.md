@@ -20,7 +20,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 2243. **Should weeds show on the plot?** Weeds are read from the crosshair box and the plot reading now, but not drawn.
       Options: (a) **small weed tufts drawn on a weedy plot, more as the weeds grow, through the tall grass tufts' meshes** (recommended: the player sees a plot needs weeding without looking at it closely; art shown as a preview first); (b) only the reading.
-      **Answered by Block (2026-12-23): (a), draw weed tufts on a weedy plot.** First draft on branch `claude/weed-tufts-1798104950` (pull request 783): the tall grass tufts drawn on the plot, more and taller as the weeds grow; its look waits on Block's preview (`previews/weeds/weed_tufts_v1.png`).
+      **Answered by Block (2026-12-23): (a), draw weed tufts on a weedy plot.** First draft on branch `claude/weed-tufts-1798104950` (pull request 783): the tall grass tufts drawn on the plot, more and taller as the weeds grow; look approved by Block after a preview (`previews/weeds/weed_tufts_v1.png`, 2026-12-24).
 
 2244. **Should weeds take nutrients too?** Weeds now only slow the crop (its growth and so its yield).
       Options: (a) **no, slowing the crop is enough** (recommended: one clear effect, easy to read); (b) a weedy harvest also draws more from the plot.
