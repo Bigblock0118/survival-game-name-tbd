@@ -1,7 +1,7 @@
 # Store rooms that keep food longer (2026-12-24)
 
 Asked for by Kyle: "food spoiling add store rooms and stuff to keep food longer".
-Branch `claude/project-thread-loj2lg`.
+Branch `claude/project-thread-loj2lg` (pull request 739).
 
 What was there already: lidded and pitch-sealed bark boxes, bark- and grass-lined storage pits, vinegar and brine jars, the raised food cache that raiders can't reach, cellars (a sealed room 5 m down), caves, limewashed rooms, drying racks and smokehouses.
 What was missing was anything between a basket in the hut and a 5 m cellar.
