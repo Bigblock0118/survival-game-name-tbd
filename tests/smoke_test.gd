@@ -355,6 +355,7 @@ func _steps() -> Array:
 		["test_answered_trails", func() -> void: _test_answered_trails(_find_flat_site(420, 300))],
 		["test_roofs", func() -> void: _test_roofs(_find_flat_site(300, 380))],
 		["test_cellars", func() -> void: _test_cellars(_find_flat_site(340, 140))],
+		["smoke_store_rooms", func() -> void: load("res://tests/smoke_store_rooms.gd").run(self, _find_flat_site(340, 140))],
 		["test_smokehouses", func() -> void: _test_smokehouses(_find_flat_site(380, 200))],
 		["smoke_m5_husbandry", func() -> void: load("res://tests/smoke_m5_husbandry.gd").run(self, _find_flat_site(60, 380))],
 		["smoke_husbandry_answers", func() -> void: load("res://tests/smoke_husbandry_answers.gd").run(self, _find_flat_site(90, 410))],

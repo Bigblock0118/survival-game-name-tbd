@@ -53,6 +53,11 @@ Simple spoilage comes in the Stone Age, with preservation right after it.
     2253, 2255 and 2256 are first draft on main (pull request 653; `docs/questions/q2250-clay-oven-bread.md`).
   - **Pies: later, after a bread playtest (decided by Block, question 2258, 2026-12-23).**
   - Butter churned from cream, vegetables soured in brine and sausages in gut casings were offered with it and wait until later (question 2213).
+- **Store rooms (asked for by Kyle, 2026-12-24: "food spoiling add store rooms and stuff to keep food longer"):** an unheated closed room keeps stored food better than a hut, without the 5 m dig a cellar needs.
+  - **First draft on branch `claude/project-thread-loj2lg` (draft pull request, see its description):** any closed room with no open gaps and no fire inside is a store room: it evens out the day by its insulation, leans toward the deep ground's cool the deeper its floor is sunk (a shallow cellar, like a pit house or a store dug into a hillside), and keeps foxes and wolves out (cellars too); the storage target box, the Surroundings panel and a new "Store rooms" field guide page say so (`StoreRooms`, `docs/design/shelters-cellars-smokehouses.md`).
+  - Already built and kept as they are: lidded and sealed bark boxes, lined storage pits, pickling and brine jars, the raised cache, deep cellars, caves and limewashed rooms.
+  - Open, with recommendations (questions 4300 to 4305): whether a fire warms the food stored beside it, damp and dry stores, mice and rats, snow and ice stores, a raised granary, and the first-draft numbers.
+  - Next: Kyle's or Block's answers to 4300 to 4305, then a food playtest.
 - **Later:** cellars come with M5 building (see "M5: Building"), built as rooms that meet a cellar's criteria; smokehouses are built the same way (decided by Block, 2026-12-16).
   Cleanliness is designed (see "Food cleanliness") but not yet placed.
 

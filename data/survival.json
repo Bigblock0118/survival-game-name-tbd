@@ -300,6 +300,12 @@
 			"share_min": 0.5,
 			"share_max": 0.95
 		},
+		"store_room": {
+			"_about": "Store rooms (StoreRooms; asked for by Kyle, 2026-12-24; first-draft numbers): a closed room with no open gaps and no fire lit inside that isn't a cellar. Food in placed storage inside keeps at the air pulled toward the day's mean temperature by even_share times the room's insulation (an unheated store keeps the night's cool through the day), and, with its floor sunk below the ground around, toward the deep ground's temperature by sunk_share of a cellar's share, scaled by the depth over the cellar's depth_m. Raiders get into a store room or a cellar raid_mult as often.",
+			"even_share": 0.8,
+			"sunk_share": 0.8,
+			"raid_mult": 0.15
+		},
 		"smokehouse": {
 			"_about": "Smokehouses (M5 PR 5; Block's criteria, question 51): a closed room min_m to max_m across with a ceiling at most ceiling_max_m, a firebox (a space at most firebox_m [x, y, z] holding a fire) joined to it by a single 1-block opening, and a chimney block on the far side from the firebox. Food on racks or on cords hung from beams inside smokes from the firebox fire at speed_mult times the setup (the chimney's quality times how well the room keeps the smoke and heat in), and hung cords smoke hang_mult faster again. The room holds per_block pieces per floor block times the setup; more than that and each smokes more slowly. A hung cord holds hang_max pieces. A fire burning in a closed room with no chimney fills it with smoke (Block, question 107): anyone inside loses smoke_health_per_hour health.",
 			"min_m": 4,

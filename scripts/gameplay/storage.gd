@@ -517,10 +517,13 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 
 ## Where placed storage keeps what is in it, for `keep_air_c`: a pit's cooler
 ## ground, a cellar's or cave's share of the deep ground, the latitude.
+## A store room (StoreRooms; Kyle, 2026-12-24) evens out the day and, sunk
+## into the ground, pulls toward the deep ground like a shallow cellar.
 static func keep_place(a: GameAuthority, e: Dictionary) -> Dictionary:
-	var cellar := Cellars.share_at(a.world, Cellars.block_of(e["pos"])) if a.world != null else 0.0
-	cellar = maxf(cellar, Caves.air_pull(a.world, e["pos"]))   # deep in a cave too (question 664)
+	var room := StoreRooms.at(a, e["pos"])   # a cellar's share, or a store room's
+	var cellar := maxf(float(room["earth"]), Caves.air_pull(a.world, e["pos"]))   # deep in a cave too (question 664)
 	return {"cool": float(pit_cfg().get("pit_cool_c", 0.0)) if is_pit(e) else 0.0, "cellar": cellar,
+		"even": float(room["even"]),
 		"lat": Climate.latitude_at(a.world, e["pos"]), "up_c": Climate.cool_at(a.world, e["pos"])}   # the air and ground where it stands
 
 
@@ -529,9 +532,9 @@ static func keep_air_c(place: Dictionary, t: float) -> float:
 	var lat := float(place["lat"])
 	var up := float(place.get("up_c", 0.0))   # colder up high (question 3225)
 	var air := Survival.air_c(t, lat, up)
-	var cellar := float(place["cellar"])
-	if cellar > 0.0:   # a cellar holds food near the deep ground's temperature (Cellars)
-		air = lerpf(air, Cellars.earth_c(t, lat, up), cellar)
+	# A cellar holds food near the deep ground's temperature (Cellars); a store
+	# room evens out the day and, sunk in, leans toward the ground (StoreRooms).
+	air = StoreRooms.keep_c(air, t, float(place["cellar"]), float(place.get("even", 0.0)), lat, up)
 	return air - float(place["cool"])
 
 

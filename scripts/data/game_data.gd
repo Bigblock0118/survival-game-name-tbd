@@ -1537,6 +1537,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 				errors.append("survival %s: missing '%s'" % [sec, k])
 	var sub_need := {
 		"cellar": ["depth_m", "radius_m", "doors_max", "earth_c", "share_min", "share_max"],
+		"store_room": ["even_share", "sunk_share", "raid_mult"],
 		"smokehouse": ["min_m", "max_m", "ceiling_max_m", "firebox_m", "speed_mult", "hang_mult", "per_block", "hang_max", "smoke_health_per_hour"],
 	}
 	var pk: Dictionary = (sv["spoilage"] as Dictionary).get("pickling", {})   # Pickling (question 612)

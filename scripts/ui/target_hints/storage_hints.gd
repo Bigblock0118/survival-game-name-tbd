@@ -14,6 +14,10 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		return
 	if Haulers.is_hauler(e):
 		b.info = Haulers.describe(c.authority, e)
+	else:
+		var sr := StoreRooms.storage_line(c.authority, e)   # store rooms (Kyle, 2026-12-24)
+		if sr != "":
+			b.info += "\n" + sr
 	b.acts.append(["E", "Open it (Hitch up to drag it)" if Haulers.is_hauler(e) else "Open it", true])
 
 
