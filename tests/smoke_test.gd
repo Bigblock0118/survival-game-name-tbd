@@ -132,6 +132,11 @@ func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=").split(",")
+	# Reuse the placement fixtures for their recovery checks. Full runs
+	# and CI shards already run each fixture once.
+	if only.has("smoke_no_free_items"):
+		for step in ["hoists", "juicing", "mills", "oven", "rope_ladders", "rope_bridges", "trail_markers", "power"]:
+			only.append("smoke_" + step)
 	for i in range(lo, hi):
 		if not only.is_empty() and not only.has(steps[i][0]):
 			continue
