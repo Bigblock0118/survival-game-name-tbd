@@ -214,7 +214,33 @@ func _finish() -> void:
 	if not _bare_only:
 		albedo.save_png(OUT + "%s_albedo.png" % sp)
 		normal.save_png(OUT + "%s_normal.png" % sp)
-	(_cur["atlas"][2] as Image).save_png(OUT + "%s_bare.png" % sp)
+	var bare: Image = _cur["atlas"][2]
+	fill_clear(bare, int(_cur["fw"]), int(_cur["fh"]))
+	bare.save_png(OUT + "%s_bare.png" % sp)
 	print("impostor %s: {\"albedo\": \"trees/impostors/%s_albedo.png\", \"normal\": \"trees/impostors/%s_normal.png\", \"bare\": \"trees/impostors/%s_bare.png\", \"frames\": %d, \"cols\": %d, \"half_w\": %.3f, \"y0\": %.3f, \"y1\": %.3f}" % [
 		sp, sp, sp, sp, FRAMES, COLS, float(_cur["half_w"]), float(_cur["y0"]), float(_cur["y1"])])
 	_cur = {}
+
+
+## Gives the clear pixels of a bare atlas the mean colour of the frame's wood
+## (alpha stays 0). Left black, the filter and every mipmap mix black into
+## the thin twigs' edges; the importer's alpha-border fix only reaches a few
+## pixels.
+static func fill_clear(img: Image, fw: int, fh: int) -> void:
+	for oy in range(0, img.get_height(), fh):
+		for ox in range(0, img.get_width(), fw):
+			var sum := Vector3.ZERO
+			var n := 0
+			for y in fh:
+				for x in fw:
+					var c := img.get_pixel(ox + x, oy + y)
+					if c.a > 0.5:
+						sum += Vector3(c.r, c.g, c.b)
+						n += 1
+			if n == 0:
+				continue
+			var mean := Color(sum.x / n, sum.y / n, sum.z / n, 0.0)
+			for y in fh:
+				for x in fw:
+					if img.get_pixel(ox + x, oy + y).a <= 0.0:
+						img.set_pixel(ox + x, oy + y, mean)

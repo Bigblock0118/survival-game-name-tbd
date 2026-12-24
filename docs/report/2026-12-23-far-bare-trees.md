@@ -35,3 +35,11 @@ Kyle saw dark spots on far trees while flying in early spring (2026-12-23, with 
 With the leaves part out, the far view dropped them in small square cells picked at random, a pixel or two wide from far off, so a leafy crown was dotted with holes and twig pixels.
 They now go in soft-edged clumps about a metre across, with smaller clumps inside that fade out where they would be under a few pixels, so a crown thins in patches with its branches showing between them.
 Seen on lavapipe only so far.
+
+## Black specks on a real graphics card
+
+Kyle's screenshots (2026-12-24, Radeon RX 5600 XT, Direct3D 12) still showed near-black specks over far crowns with the leaves part down; lavapipe never drew them.
+The shader read the bare atlas inside the per-pixel "has this clump fallen" branch, and a texture read in a branch that differs between neighbouring pixels has no defined mip level, so a card may return anything along the clumps' edges.
+That this is the cause is an inference from the code and from where the specks sit, not something measured on his card.
+The two reads now happen before the branch, for every pixel of a leaf-dropping tree's far view.
+The bake tools also give the bare atlases' clear pixels the mean colour of the frame's wood (`fill_clear`), so filtering and mipmaps don't mix black into twig edges.
