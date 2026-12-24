@@ -266,7 +266,8 @@ static func _targets(t, site: Vector3i, made: Array[int]) -> Array:
 	# one with its nest, and a kept hive tipped over.
 	var bee_species: String = Bees.cfg()["species"]
 	for open in [false, true]:
-		while not Bees.has_hive({"type": "tree", "species": bee_species, "id": t.entities.next_id}):
+		# A hollow this year's swarms chose (BeeForecast: the nests move each spring).
+		while not Bees.bees_in(t.authority, {"type": "tree", "species": bee_species, "id": t.entities.next_id, "pos": Vector3.ZERO}):
 			t.entities.next_id += 1
 		var bt := TreeLogic.make_tree(bee_species, Vector3.ZERO, 9.0, 0.3)
 		bt["nest_open"] = open
