@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ckrhysi3gc82q"
+path="res://.godot/imported/bark_ash.png-1ed3a28b6833155452e238e6d30d35d1.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/bark_ash.png"
+dest_files=["res://.godot/imported/bark_ash.png-1ed3a28b6833155452e238e6d30d35d1.image"]
+
+[params]
+
