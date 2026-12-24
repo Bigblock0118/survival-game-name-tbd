@@ -69,8 +69,10 @@ static func reload_data() -> bool:
 	var errors: Array[String] = []
 	var m := _read(MATERIALS_PATH, errors)
 	var it := _read(ITEMS_PATH, errors)
+	DataParts.merge_items(it, errors)   # data/items/*.json (Block, 2026-12-24)
 	var rc := _read(RECIPES_PATH, errors)
 	var gd := _read(GUIDE_PATH, errors)
+	DataParts.merge_guide(gd, errors)   # data/guide/*.json
 	var sv := _read(SURVIVAL_PATH, errors)
 	var fr := _read(FIRE_PATH, errors)
 	var pl := _read(PLANTS_PATH, errors)

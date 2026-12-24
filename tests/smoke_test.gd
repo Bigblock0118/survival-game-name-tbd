@@ -205,6 +205,7 @@ func _steps() -> Array:
 		["mesh_thread_scaling", func() -> void: report["mesh_thread_scaling"] = Benchmark.thread_scaling(world, 96)],
 		["test_data", func() -> void: _test_data()],
 		["test_guide", func() -> void: _test_guide()],
+		["smoke_data_parts", func() -> void: load("res://tests/smoke_data_parts.gd").run(self)],
 		["smoke_question_numbers", func() -> void: load("res://tests/smoke_question_numbers.gd").run(self)],
 		["smoke_capture_shots", func() -> void: load("res://tests/smoke_capture_shots.gd").run(self)],
 		["smoke_bench_report", func() -> void: load("res://tests/smoke_bench_report.gd").run(self)],
