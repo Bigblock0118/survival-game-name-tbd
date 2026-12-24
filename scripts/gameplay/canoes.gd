@@ -169,6 +169,8 @@ static func taken(a: GameAuthority, e: Dictionary, pid: int) -> bool:
 	var other := int(e["rider"])
 	if riding(a, other).is_empty():
 		e.erase("rider")
+		e.erase("moved_m")
+		a.entities.changed(int(e["id"]))   # tell clients the seat is free
 		return false
 	return true
 
