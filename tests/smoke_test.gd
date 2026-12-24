@@ -441,6 +441,7 @@ func _steps() -> Array:
 		["smoke_fireclay_pieces", func() -> void: load("res://tests/smoke_fireclay_pieces.gd").run(self, _find_flat_site(290, 220))],
 		["smoke_kiln", func() -> void: load("res://tests/smoke_kiln.gd").run(self, _find_flat_site(330, 260))],
 		["smoke_lime", func() -> void: load("res://tests/smoke_lime.gd").run(self, _find_flat_site(336, 268))],
+		["smoke_soaking_jars", func() -> void: load("res://tests/smoke_soaking_jars.gd").run(self, _find_flat_site(336, 268))],
 		["smoke_oven", func() -> void: load("res://tests/smoke_oven.gd").run(self, _find_flat_site(342, 276))],
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
 		["smoke_cordage", func() -> void: load("res://tests/smoke_cordage.gd").run(self, _find_flat_site(250, 270))],
@@ -3590,15 +3591,24 @@ func _test_m2_gathering() -> void:
 	# Bark from a standing birch with a flake.
 	var birch: Dictionary = {}
 	var other: Dictionary = {}
+	var oak: Dictionary = {}
 	for t in entities.of_type("tree"):
 		if birch.is_empty() and t["species"] == "birch":
 			birch = t
-		if other.is_empty() and t["species"] == "oak":
+		if other.is_empty() and not Gathering.peels(t) and not Resin.scrapes(t):
 			other = t
+		if oak.is_empty() and t["species"] == "oak":
+			oak = t
 	_stand((other["pos"] as Vector3) + Vector3(1.0, 0, 0))
 	_hold_last("chert_flake")
 	tick(5000)
-	check(not authority.request_swing(1, {"kind": "entity", "id": other["id"]}).get("ok", true), "oak bark isn't usable")
+	check(not authority.request_swing(1, {"kind": "entity", "id": other["id"]}).get("ok", true), "%s bark isn't usable" % str(other["species"]))
+	# Oak bark peels for tanning (question 3534 (b), SoakingJars).
+	_stand((oak["pos"] as Vector3) + Vector3(1.0, 0, 0))
+	for i in 3:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": oak["id"]})
+	check(r.get("completed", false) and authority.count_item(1, "oak_bark") == 1, "3 flake swings peel a slab of oak bark")
 	_stand((birch["pos"] as Vector3) + Vector3(1.0, 0, 0))
 	for i in 3:
 		tick(5000)

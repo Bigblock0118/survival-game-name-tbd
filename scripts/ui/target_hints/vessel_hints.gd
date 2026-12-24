@@ -16,6 +16,15 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			b.acts.append(["Hold LMB", "Lift out a spent stone", true])
 	else:
 		b.acts.append(["Hold LMB", "Move hot stones into it with tongs", false])
+	var sj := SoakingJars.describe(e)
+	if sj != "":
+		b.info += "  " + sj
+	if SoakingJars.lidded(e):
+		b.acts.append(["E", "Lift the lid off", true])
+		return
+	if not SoakingJars.tanning(e).is_empty():
+		b.acts.append(["E", "Lift a hide out of the tan liquor", true])
+		return
 	var lm := Liming.describe(e)
 	if lm != "":
 		b.info += "  " + lm
@@ -34,6 +43,16 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 ## Right-click onto a tub. Null when the target isn't a tub.
 static func rmb_tub(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if c.entity_type(t) == "vessel":
+		var jar: Dictionary = c.entities.get_entity(t["id"])
+		if SoakingJars.lidded(jar):
+			return ["RMB", SoakingJars.refuse_lidded(jar), false]
+		if SoakingJars.is_jar(jar) and Pottery.closes(item, str(jar["stack"]["item"])):
+			return ["RMB", "Put the lid on the soaking jar", true]
+		if SoakingJars.wants_bark(item, jar):
+			var bneed := SoakingJars.bark_needed(jar)
+			return ["RMB", "Break %d %s into the water: tan liquor for hides" % [bneed, name], Inventory.count_item(c.authority.inventory(c.pid), item) >= bneed]
+		if SoakingJars.wants_soak(item, jar):
+			return ["RMB", "Soak the %s in the tan liquor to tan it" % name, SoakingJars.room(jar) > 0]
 		if WaterContainers.holds_water(item):
 			var vs: Dictionary = c.entities.get_entity(t["id"])["stack"]
 			var vn := ItemDefs.item_name(vs["item"]).to_lower()

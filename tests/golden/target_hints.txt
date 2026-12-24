@@ -314,22 +314,22 @@ log birch green | meat_raw	2931055713
 log birch green | bark_torch	1821967164
 log birch green | tongs	1821967164
 log birch green | ochre_powder	4113760250
-log oak dead | 	3791381068
-log oak dead | wooden_spade	3791381068
-log oak dead | hammerstone	905477611
-log oak dead | stone_hand_axe	2039796006
-log oak dead | stone_knife	3791381068
-log oak dead | chert_flake	4081917801
-log oak dead | fire_drill	3791381068
-log oak dead | pyrite	3791381068
-log oak dead | tinder_bundle	3011157829
-log oak dead | stick	2151276274
-log oak dead | billet	1882267893
-log oak dead | bark_bucket:water	3759567721
-log oak dead | meat_raw	550342513
-log oak dead | bark_torch	3791381068
-log oak dead | tongs	3791381068
-log oak dead | ochre_powder	250630922
+log oak dead | 	7343598
+log oak dead | wooden_spade	7343598
+log oak dead | hammerstone	948399053
+log oak dead | stone_hand_axe	1316207944
+log oak dead | stone_knife	7343598
+log oak dead | chert_flake	4124839243
+log oak dead | fire_drill	7343598
+log oak dead | pyrite	7343598
+log oak dead | tinder_bundle	2655180775
+log oak dead | stick	197153108
+log oak dead | billet	2143869591
+log oak dead | bark_bucket:water	1246593611
+log oak dead | meat_raw	3418240403
+log oak dead | bark_torch	7343598
+log oak dead | tongs	7343598
+log oak dead | ochre_powder	1667038508
 stump oak | 	329491434
 stump oak | wooden_spade	329491434
 stump oak | hammerstone	3214492701

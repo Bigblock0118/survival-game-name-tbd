@@ -270,15 +270,22 @@ const BAST := {"elm": "elm_bast", "linden": "linden_bast"}
 
 ## True when this tree's or log's bark is worth peeling.
 static func strips(e: Dictionary) -> bool:
-	return e["species"] == "birch" or BAST.has(e["species"])
+	return e["species"] == "birch" or e["species"] == "oak" or BAST.has(e["species"])
+
+
+## The same, under the name the soaking jar work uses.
+static func peels(e: Dictionary) -> bool:
+	return strips(e)
 
 
 static func strip(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
 	if not strips(e):
-		return a._fail(pid, "Only birch bark peels off in usable sheets, and only elm and linden give a good inner bark for cord.")
+		return a._fail(pid, "Only birch bark peels off in usable sheets, elm and linden give a good inner bark for cord, and oak bark is for tanning.")
 	if bark_left(e) <= 0:
 		return a._fail(pid, "No good bark left on it.")
 	var bark_item: String = BAST.get(e["species"], "birch_bark")   # an inner bark is a rope fibre (Block, questions 1492 and 1561)
+	if e["species"] == "oak":
+		bark_item = "oak_bark"   # for tan liquor in a soaking jar (SoakingJars, question 3534 (b))
 	var why := a._room_for(pid, bark_item)
 	if why != "":
 		return a._fail(pid, why)
@@ -290,9 +297,11 @@ static func strip(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	if int(e["bark_work"]) >= need:
 		e["bark_work"] = 0
 		e["bark"] = bark_left(e) - 1
-		a.give_stack(pid, stack_of(bark_item, bark_item, "fresh"))
+		a.give_stack(pid, Quality.make_stack(bark_item, 1, []) if bark_item == "oak_bark" else stack_of(bark_item, bark_item, "fresh"))
 		res["completed"] = true
-		if bark_item != "birch_bark":
+		if bark_item == "oak_bark":
+			a.feedback.emit(pid, "Peeled a slab of oak bark (%d left on it). Broken into water in a soaking jar it steeps into tan liquor." % int(e["bark"]))
+		elif bark_item != "birch_bark":
 			a.feedback.emit(pid, "Peeled a strip of %s bark and pulled out its inner bark (%d left on it). Ret it on the ground for a day before twisting it." % [str(e["species"]), int(e["bark"])])
 		else:
 			a.feedback.emit(pid, "Peeled a sheet of birch bark (%d left on it)." % int(e["bark"]))

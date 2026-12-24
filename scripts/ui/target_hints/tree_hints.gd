@@ -81,5 +81,7 @@ static func strip_action(e: Dictionary, tool: String) -> Array:
 	if Gathering.can_strip(tool):
 		if Gathering.BAST.has(e["species"]):
 			return ["Hold LMB", "Peel bark for its inner bark, a cord fibre (%d left)" % Gathering.bark_left(e), true]
+		if e["species"] == "oak":
+			return ["Hold LMB", "Peel oak bark for tanning (%d left)" % Gathering.bark_left(e), true]
 		return ["Hold LMB", "Peel bark (%d left)" % Gathering.bark_left(e), true]
 	return ["Hold LMB", "Peeling bark needs a sharp flake", false]

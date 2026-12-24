@@ -319,6 +319,8 @@ static func jar_for_lid(a: GameAuthority, pid: int, item_id: String, target: Dic
 		if e.get("type", "") == "storage" and e.has("item") and closes(item_id, str(e["item"].get("item", ""))) \
 				and not e["item"].has("lid"):
 			return {"entity": e}
+		if SoakingJars.is_jar(e) and closes(item_id, str(e["stack"].get("item", ""))) and not e["stack"].has("lid"):
+			return {"entity": e, "vessel": true}   # a set-down soaking jar (question 3534 (b))
 		return {}
 	if kind != "":
 		return {}
@@ -345,7 +347,7 @@ static func close_jar(a: GameAuthority, pid: int, addr: String, target: Dictiona
 		var e: Dictionary = got["entity"]
 		if not a._in_reach(pid, e["pos"]):
 			return a._fail(pid, "Too far away.")
-		st = e["item"]
+		st = e["stack"] if got.has("vessel") else e["item"]
 	else:
 		st = got["stack"]
 	JarLids.on_close(st)
@@ -354,7 +356,10 @@ static func close_jar(a: GameAuthority, pid: int, addr: String, target: Dictiona
 	a.inventory_changed.emit(pid)
 	if got.has("entity"):
 		a.entities.changed(int(target["id"]))
-	a.feedback.emit(pid, "You press the lid onto the %s and seal it round: it keeps what's inside far longer." % ItemDefs.item_name(st["item"]).to_lower())
+	if got.has("vessel"):
+		a.feedback.emit(pid, "You set the lid on the %s. Under it, hides in steeped tan liquor tan; E lifts the lid off again." % ItemDefs.item_name(st["item"]).to_lower())
+	else:
+		a.feedback.emit(pid, "You press the lid onto the %s and seal it round: it keeps what's inside far longer." % ItemDefs.item_name(st["item"]).to_lower())
 	return {"ok": true, "action": "lid"}
 
 
