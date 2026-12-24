@@ -26,6 +26,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 - A wild plant's block grows no tall grass (asked for by Kyle, 2026-12-20: plants came up inside the grass clumps, which grow on about 70% of grass blocks), nor does the block of a thing set up on the ground (`TallGrass.CLEARS`: a lit or laid fire but not a wild one, storage, racks, traps, woodpiles, mortars, compost bins, hives, hot-stone pits, workpieces).
   `TallGrass.cleared_at` says one stands on the block, so `at_block` finds no stand there to pull, and `TallGrassView` leaves the stand out; the column's item hash also covers these, so a plant that spreads in, or a thing set up or taken away, redraws the column.
   The grass comes back when it is gone.
+  A mushroom stand showing nothing (out of season or picked) is the exception: grass grows over its block, hiding where they come up, and clears when they show (Block, question 2028; `TallGrass.clears(e, hours)`).
 - Placing on tall grass is refused until it is pulled or cut (decided by Kyle, 2026-12-20): `PlaceUses.route` asks `TallGrass.placing_blocked`, which refuses a fire's tinder, a trap, a placeable store, a rack, a woodpile, a mortar, a compost bin, a hive, a hot-stone pit liner or a building piece (`Shapes`) where the ground under it carries a stand grown past `min_growth`.
   Items set down still press it flat (below); placed blocks and cells cover the grass block, which ends its stand.
   Fire spread and lightning still read the grass from the block alone (`stand_y`).

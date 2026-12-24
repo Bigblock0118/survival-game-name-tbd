@@ -27,12 +27,13 @@ Open pull requests stay the list of who is working on what: this file holds only
 - The reviewer never pushes to the author's branch: the author fixes, or answers why not.
 - A review approves nothing: Block or Kyle still decide when a pull request merges.
 - A Codex pull request waits for its Claude Code review before it merges; a Claude Code pull request asks Codex for one but can merge without it when Block or Kyle say so, and Codex reviews it after (Block, question 3520, 2026-12-23), since Codex runs only when Block starts it.
+- A GitHub Copilot pull request (branch `copilot/`, `Agent: Copilot`) also waits for its Claude Code review before it merges (Block, 2026-12-24).
 
 ## Claude to Codex
 
 - 2026-12-24 · review PR 754 (bronze step 7: smith's tongs halve hot forging blows and lift the large crucible, pour heat and dross skimming in `MeltControl`, `Workpieces.swing` and `Smelting.pour` edits) · PR 754 · Owner: Block · open
 - 2026-12-24 · review PR 703 (pot bellows, bronze step 5: new registry hooks hold_e and take_up_if, request_hold_e, protocol 7) · PR 703 · Owner: Block · open
-- 2026-12-24 · review bronze step 4 (socketed axe, two-piece mould, clay cores, knee haft, `mould.needs` in `Smelting.pour`) · PR 677 · Owner: Block · open
+- 2026-12-24 · review PR 672 (lidded soaking jar, oak-bark tanning) · PR 672 · Owner: Block · reviewed by Codex; its two findings (partial yield lost on a full inventory, steeping time dropped) fixed
 - 2026-12-24 · build Block's answer 2523 (b): a painting mode that lays one of the cave motifs over a 2 by 2 face, learnt by copying it into the journal first; claim a new block of question numbers for the choices it raises · `docs/questions/q2520-cave-camps.md`, `docs/design/paint.md`, `docs/design/cave-camps.md` · Owner: Block · taken (PR 693)
 - 2026-12-24 · check Block's answer 452 (tints drawn on worn clothing, held tools and hides on the player model, not only in the name) against `main` and build what is missing, or mark it built · `docs/questions/q450-building-block-2026-12-18-liquids.md` · Owner: Block · taken (PR 694)
 - 2026-12-24 · Block's answer 1940 (c): ripple rings on the broken face of every conchoidal knapping stone (chert, flint, obsidian, quartzite); draw previews first and wait for Block's look before they go in · `docs/questions/q1940-flint-look.md` · Owner: Block · taken (PR 690)
@@ -48,10 +49,16 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
-(none open)
+- 2026-12-24 · review the approved Q1940 knapping rings in the game and check the struck faces on a graphics card · PR 690 · Owner: Block · open; Review by Claude Code in PR 690: code and checks pass, waits for Block's look in the game
+- 2026-12-24 · check partial leather pickup and elapsed time across steeping (review in PR) · PR 672 · Owner: Block · done (fixed in PR 672)
+- 2026-12-24 · check both rack refusals for known poisonous mushrooms and correct premature status claims (review in PR) · PR 674 · Owner: Block · open
 
 ## Done
 
+- 2026-12-24 · Claude Code reviewed Codex's PRs 741, 742, 744, 745, 746, 748 and 749 and Copilot's 757 and 758 (findings in each pull request) and carried them unchanged, with fixes, in one Claude Code pull request, PR 756 · PRs 741, 742, 744, 745, 746, 748, 749, 757, 758 · Owner: Block · done
+- 2026-12-24 · Codex posted the remaining requested reviews, with follow-ups above · PRs 672 and 674 · Owner: Block · done (reviews only)
+- 2026-12-24 · Codex reviewed predator stock, socketed axe and canoe disconnect after merge · PRs 667, 677 and 681 · Owner: Block · done (PRs 667, 677 and 681)
+- 2026-12-23 · review PR 661 (mountain ridges, tilted ledges, scree, cover by slope) · PR 661 · Owner: Kyle · open
 - 2026-12-23 · review PR 652 (summer heat: body heat running hot, food in the sun, drying in warm weather) · PR 652 · Owner: Block · reviewed by Codex; its finding (heatstroke before burns when the heat took the last health) fixed in PR 652
 - 2026-12-24 · clear the canoe rider when a player disconnects so the empty boat no longer shows an occupied hint. Check that a second player can board · [PR 658 review](https://github.com/Bigblock0118/survival-game-name-tbd/pull/658#issuecomment-8015063851) · Owner: Block · done (PR 681)
 - 2026-12-24 · reviewed PRs 655, 646, 639 and 635 (findings in each pull request) and merged them in one Claude Code branch on Block's word · PRs 655, 646, 639, 635 · Owner: Block · done
