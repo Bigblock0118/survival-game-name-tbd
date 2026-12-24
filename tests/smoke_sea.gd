@@ -371,6 +371,21 @@ static func run(t) -> void:
 		cr.free()
 		w3.tide_m = 0.0
 		w3.free()
+	# The sea is murkier than fresh water (Kyle, 2026-12-24).
+	# (read from the shader's text: without a graphics card its defaults read as nothing)
+	var wsrc: String = FileAccess.get_file_as_string("res://scripts/world/water.gdshader")
+	var rx := RegEx.new()
+	rx.compile("uniform float (sea_)?depth_falloff = ([0-9.]+)")
+	var falls := {}
+	for m in rx.search_all(wsrc):
+		falls[m.get_string(1)] = m.get_string(2).to_float()
+	rx.compile("uniform vec2 sea_alpha = vec2\\(([0-9.]+), ([0-9.]+)\\)")
+	var am := rx.search(wsrc)
+	var sea_a := Vector2.ZERO
+	if am != null:
+		sea_a = Vector2(am.get_string(1).to_float(), am.get_string(2).to_float())
+	t.check(float(falls.get("sea_", 0.0)) > float(falls.get("", 9.0)) and sea_a.x > 0.55 and sea_a.y > 0.96 and wsrc.contains("sea_alpha.x, salt"),
+		"sea water darkens faster with depth and is more solid than fresh water (falloff %s against %s, alpha %s)" % [falls.get("sea_"), falls.get(""), sea_a])
 	# Deeps far out from the shore (Kyle, 2026-12-23).
 	var far := Vector2(out_x + 0.5, out_z + 0.5)
 	var dirv := (far - shore).normalized()

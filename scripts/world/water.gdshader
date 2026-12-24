@@ -79,10 +79,18 @@ uniform vec3 shallow_colour : source_color = vec3(0.36, 0.42, 0.30);
 uniform vec3 deep_colour : source_color = vec3(0.04, 0.13, 0.16);
 uniform vec3 foam_colour : source_color = vec3(0.86, 0.89, 0.88);
 uniform float depth_falloff = 0.55;   // per block of depth
+// The sea is murkier than fresh water (Kyle, 2026-12-24: "way too clean
+// looking and easy to see through"): grey-green over the shallows, the bed
+// gone within a few metres, dark over deep water.
+uniform vec3 sea_shallow_colour : source_color = vec3(0.27, 0.36, 0.31);
+uniform vec3 sea_deep_colour : source_color = vec3(0.025, 0.075, 0.085);
+uniform float sea_depth_falloff = 0.95;
+uniform vec2 sea_alpha = vec2(0.74, 0.99);   // how solid the sea looks over no depth and over deep water
 
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying vec2 water;   // depth, bank share
+varying float salt;   // 1 on the sea, 0 on fresh water
 varying float tide_left;   // the sea's water left over the bed with the tide out (1 elsewhere)
 
 void vertex() {
@@ -93,6 +101,7 @@ void vertex() {
 	float tide_a = textureLod(flow, (world_pos.xz - flow_origin) / world_size, 0.0).a;
 	float sea = clamp((1.0 - tide_a) / 0.247, 0.0, 1.0);
 	float drop = tide_m * sea;
+	salt = 1.0 - smoothstep(0.5, 0.75, tide_a);
 	// A river keeps running down its channel with the tide out: its last
 	// reach (fresh water, alpha from 0.75) is never drawn down past
 	// river_keeps_m of water, or a narrow stream ended in a cut above a dry
@@ -199,9 +208,9 @@ void fragment() {
 		vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 		// Depth colour: clear and bed-tinted in the shallows, deep further out.
-		float deep = 1.0 - exp(-water.x * depth_falloff);
-		vec3 col = mix(shallow_colour, deep_colour, deep);
-		float alpha = mix(0.55, 0.96, deep);
+		float deep = 1.0 - exp(-water.x * mix(depth_falloff, sea_depth_falloff, salt));
+		vec3 col = mix(mix(shallow_colour, sea_shallow_colour, salt), mix(deep_colour, sea_deep_colour, salt), deep);
+		float alpha = mix(mix(0.55, sea_alpha.x, salt), mix(0.96, sea_alpha.y, salt), deep);
 		// Fresnel: more sky and less bed at a low angle.
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 		alpha = mix(alpha, 1.0, fres * 0.5);
