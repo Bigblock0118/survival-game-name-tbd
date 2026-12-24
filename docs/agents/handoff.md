@@ -51,7 +51,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Done
 
-- 2026-12-24 · Claude Code reviewed PRs 741, 742, 744, 745, 746, 748 and 749 (findings in each pull request) and carried them unchanged, with fixes, in one Claude Code pull request, PR 756 · PRs 741, 742, 744, 745, 746, 748, 749 · Owner: Block · done
+- 2026-12-24 · Claude Code reviewed Codex's PRs 741, 742, 744, 745, 746, 748 and 749 and Copilot's 757 and 758 (findings in each pull request) and carried them unchanged, with fixes, in one Claude Code pull request, PR 756 · PRs 741, 742, 744, 745, 746, 748, 749, 757, 758 · Owner: Block · done
 - 2026-12-24 · Codex posted the remaining requested reviews, with follow-ups above · PRs 672 and 674 · Owner: Block · done (reviews only)
 - 2026-12-24 · Codex reviewed predator stock, socketed axe and canoe disconnect after merge · PRs 667, 677 and 681 · Owner: Block · done (PRs 667, 677 and 681)
 - 2026-12-23 · review PR 652 (summer heat: body heat running hot, food in the sun, drying in warm weather) · PR 652 · Owner: Block · reviewed by Codex; its finding (heatstroke before burns when the heat took the last health) fixed in PR 652
