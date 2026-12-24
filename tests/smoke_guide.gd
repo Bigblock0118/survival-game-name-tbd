@@ -178,6 +178,19 @@ static func run(t) -> void:
 	svp.size = Vector2i(1280, 720)
 	big.fit_screen()
 	t.check(big.size.x <= 1280 and big.position.x >= 0, "the guide fits a 1280 x 720 screen too %s" % str(big.size))
+	# The list and the page fill the guide's height on every screen shape, so a
+	# picture isn't cut off in a strip at the top (Block's ultrawide playtest,
+	# 2026-12-24: 3440 x 1440 shows the interface at 133%, about 2580 x 1080).
+	big.open_on("entry:first_shelters")
+	for screen in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1080), Vector2i(2580, 1080), Vector2i(1280, 1024)]:
+		svp.size = screen
+		big.fit_screen()
+		_lay_out(big)
+		var inner := big.size.y - 150.0   # less the binding, the top row and the page's Back/Next row
+		t.check(big._text.size.y >= inner - 120.0 and big._tree.size.y >= inner - 40.0
+			and big._text.get_global_rect().end.y <= big.get_global_rect().end.y + 0.5,
+			"the guide's page and list fill its height on a %s screen (page %d, list %d, guide %d high)"
+			% [str(screen), int(big._text.size.y), int(big._tree.size.y), int(big.size.y)])
 	svp.queue_free()
 
 	# Long lists on generated pages are joined and cut short (question 3002).
@@ -255,3 +268,15 @@ static func run(t) -> void:
 		t.check(ptxt.contains("needs a belt") and not ptxt.contains("back slot"), "%s's page says it needs a belt, not the back slot" % pid)
 		t.check(GuideBook.purpose(pid).contains("Needs a belt"), "%s's hotbar line says it needs a belt" % pid)
 	t.check(GuideBook._item_text("grass_basket").contains("back slot") and GuideBook.purpose("grass_basket").contains("back"), "a grass basket still says back slot")
+
+
+## Lay a panel out now, as the next frame would: each container places its
+## children, from the top down (a container sorts only when its frame comes).
+static func _lay_out(c: Control) -> void:
+	for _pass in 2:
+		var todo: Array[Node] = [c]
+		while not todo.is_empty():
+			var n: Node = todo.pop_front()
+			if n is Container:
+				n.notification(Container.NOTIFICATION_SORT_CHILDREN)
+			todo.append_array(n.get_children())
