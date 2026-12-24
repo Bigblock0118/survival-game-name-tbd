@@ -58,6 +58,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - A client's hello carries its build (`NetSession._c_hello`'s fourth argument, `CoopBuild.info`), and the host refuses it before sending its world when the protocol, the save version or the game data differ, with a message naming both builds (`CoopBuild.refusal`); before, two copies with the same save version but different items or recipes joined and then disagreed about what things were.
     `NetSession.PROTOCOL` is 4 since this; the argument has a default, so an older client's hello still arrives and is refused with the message instead of an error.
   - Only the data, the save version and the protocol must match; the commit is shown, not checked (decided by Block, question 3480, 2026-12-23).
+  - Each refusal says what to do next (Kyle, 2026-12-24, after a friend of Block's couldn't join): a different build points to the start screen's Update button or the host's copy, and a name already playing asks for another name in Your name.
   Esc → Main menu or Quit game while hosting stops hosting first (the others are kept in `away`), then saves.
   When a link drops, each side logs why it may have (`NetSession.link_report`, asked for by Kyle, 2026-12-20): when it last heard from the other side, its longest frame in the last 30 s, and ENet's round trip and packet loss (sampled each second); a frame over a second while online is logged as it happens.
   The long-frame time is real time between polls (the engine caps the frame delta it reports).

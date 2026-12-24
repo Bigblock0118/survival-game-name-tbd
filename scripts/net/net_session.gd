@@ -404,7 +404,7 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 		player_name_clean = "Player"
 	for pid in _peer_pid.values():
 		if str(authority.players[pid].get("name", "")) == player_name_clean:
-			_h_refused.rpc_id(peer, "Someone called %s is already playing." % player_name_clean)
+			_h_refused.rpc_id(peer, "Someone called %s is already playing. Type another name in Your name and join again." % player_name_clean)
 			return
 	if player_name_clean == str(authority.players[1].get("name", "")):
 		player_name_clean += " 2"
