@@ -435,7 +435,7 @@ func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 					return Uprooting.pull_seconds(e, tool_id, ht[1])
 				return Gathering.dig_plant_seconds(tool_id, ht[1], e) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id, e) else 0.0
 			"mortar":
-				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
+				return Mortars.swing_s() if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
 			Lights.PLACED:
 				return Fires.stroke_seconds(tool_id, ht[1]) if Fires.can_ignite(tool_id) else 0.0
 			"animal":
@@ -564,14 +564,15 @@ func request_scoop(pid: int, target: Dictionary) -> Dictionary:
 
 ## The tool in the selected slot loses durability for a swing that did work;
 ## at 0 it breaks and the slot empties.
-func _wear_held(pid: int, tool_id: String, m: int, res: Dictionary) -> void:
+## `mult` scales the stroke's wear (a bronze hoe's "wear", HoeEdge).
+func _wear_held(pid: int, tool_id: String, m: int, res: Dictionary, mult := 1.0) -> void:
 	if tool_id == ToolDefs.HAND or not res.get("ok", false):
 		return
 	var inv := inventory(pid)
 	var st = Inventory.held(inv)
 	if st == null or st["item"] != tool_id:
 		return
-	if Durability.wear(st, Durability.wear_cost(tool_id, m) * Classes.mult(self, pid, "tool_wear")):
+	if Durability.wear(st, Durability.wear_cost(tool_id, m) * Classes.mult(self, pid, "tool_wear") * mult):
 		var left := Salvage.broken_tool(self, st)
 		inv["hotbar"][Inventory.selected(inv)] = null if left.is_empty() else left
 		res["broke"] = tool_id
@@ -613,12 +614,16 @@ func _cure_pass(spread: bool) -> void:
 	Embers.burn_out_carried(self)
 	Lights.burn_out(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
-	Souring.step_all(self, clock.hours - cured_until)
-	Dairy.step_all(self, clock.hours - cured_until)   # milk sours, whey goes off (question 420)
+	var started := Time.get_ticks_usec()
+	var hours := clock.hours - cured_until
+	Souring.step_all(self, hours, false)
+	Dairy.step_all(self, hours, false)
 	Husbandry.step_carried(self)
-	SapTaps.ferment_all(self)
-	Juicing.ferment_all(self)
-	BeeNests.drain_all(self)
+	SapTaps.ferment_all(self, false)
+	Juicing.ferment_all(self, false)
+	BeeNests.drain_all(self, false)
+	Liquids.step_placed(self, hours)
+	FrameTimes.lap("tick: curing, fire spread, trails: container liquids", started)   # under the tick part it is part of
 	Weirs.step(self)
 	PlantSpread.step(self)
 	Trails.fade(self, Trails.FADE_SEED_CELLS if spread else -1)
@@ -1116,7 +1121,8 @@ func debug_set_god(pid: int, on: bool) -> void:
 
 ## Debug (F6, asked for by Block, 2026-12-23, a playtest joke): switch the
 ## Jimbo debuff on or off for every player with "jimbo" in their name. Host
-## only; shared with co-op clients through NetSync's shared state; not saved.
+## only; shared with co-op clients through NetSync's shared state; saved with
+## the world (Block, question 2901).
 func debug_set_jimbo(pid: int, on: bool) -> void:
 	Jimbo.switch(self, pid, on)
 
@@ -1137,7 +1143,7 @@ func to_save() -> Dictionary:
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
-		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self)}
+		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self)}
 
 
 func from_save(d: Dictionary) -> void:
@@ -1158,6 +1164,7 @@ func from_save(d: Dictionary) -> void:
 	OneLife.from_save(self, d.get("one_life"))
 	WildStocks.from_save(self, d.get("stocks"))
 	Settlements.from_save(self, d.get("settlements"))
+	Jimbo.from_save(self, d.get("jimbo"))   # saves from before question 2901 load with it off (no save version bump)
 	world.take_edits()
 	_settle_next = {}
 	for p in players.values() + away.values():

@@ -421,7 +421,7 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 	authority.players[pid]["rate_slack"] = CLIENT_RATE_SLACK
 	var snap := SaveSystem.snapshot(world, entities, authority, clock)
 	snap["weather"] = Climate.weather_override()   # F6 debug weather (not saved)
-	snap["jimbo"] = Jimbo.is_on(authority)   # the F6 Jimbo debuff (not saved)
+	snap["jimbo"] = Jimbo.is_on(authority)   # the F6 Jimbo debuff (also in the authority's save, question 2901)
 	snap["block_prank"] = BlockPrank.is_on(authority)   # PRANK: remove before release (Kyle, 2026-12-24)
 	var pk := NetSync.pack(snap)
 	sync.resend_whole()   # the newcomer has trails, grass and dams only from the snapshot
@@ -751,7 +751,7 @@ func link_report(peer: int) -> String:
 
 ## {"mode": "host"|"join"|"", "address", "port", "name"}. The Co-op menu sets
 ## it and restarts the scene to join; command line: `-- --host` or
-## `-- --join=192.168.1.20 --name=Kyle [--port=7777]`.
+## `-- --join=203.0.113.5 --name=Kyle [--port=7777]`.
 static func launch() -> Dictionary:
 	if Engine.has_meta("net_launch"):
 		return Engine.get_meta("net_launch")
