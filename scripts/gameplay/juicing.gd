@@ -154,13 +154,14 @@ static func ferment(st: Dictionary, now: float) -> bool:
 static func ferment_all(a: GameAuthority) -> void:
 	var now := a.clock.hours
 	for pid in a.players:
-		var turned := false
+		var turned := ""
 		for pair in Inventory.stacks(a.inventory(pid)):
 			if ferment(pair[1], now):
-				turned = true
-		if turned:
+				turned = str((Liquids.defs().get(Liquids.kind(pair[1]), {}) as Dictionary).get("name", "wine"))
+		if turned != "":
 			a.inventory_changed.emit(pid)
-			a.feedback.emit(pid, str(cfg().get("fermented", "The berry juice you carry has fermented into a light berry wine.")))
+			# Names what it became, so crab apple juice doesn't say berry wine (question 3441).
+			a.feedback.emit(pid, str(cfg().get("fermented", "The juice you carry has fermented into %s.")) % turned)
 	for v in a.entities.typed("vessel"):
 		if ferment(v["stack"], now):
 			a.entities.changed(int(v["id"]))
