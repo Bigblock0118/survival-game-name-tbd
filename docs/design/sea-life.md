@@ -56,6 +56,25 @@ Kyle chose starfish, cockles and razor clams on a card and OK'd the model pictur
   - Both crush into shell grit (1 a shell) on the crushing stone.
 - Models (`plant.<species>_mature_1/2`, items in `assets/models/voxel_items_sea.json`, icons) from `tools/items/shellfish_art.py`; true to size (a cockle about 3 to 4 cm, a razor shell 13 cm).
 - Checks in `tests/smoke_sea_life.gd` (`_shellfish`, and the shore patches in `_plants`).
+## Fish habits: depth, bed and height in the water
+
+Asked for by Kyle, 2026-12-24: "cod should be in deeper water to be more realistic", "move the cod deeper", "check the rest of the sea fish", "the fish is swimming where there is barely any water", and "we should have all the fish behave like their real life counterparts like we did with the cod".
+
+- `FishHabits` (`scripts/gameplay/fish_habits.gd`) reads three optional keys on each water species in `data/animals.json`:
+  - `depth_m` [min, max]: the water over the bed now, with the tide (`FishHabits.water_here`: the sea's from the generator's column data, fresh water from its cells), for spawning (`Animals.habitat_spot` asks `FishHabits.place`) and for every swimming step (`Animals._step_spot` asks `step_ok`: a fish won't swim into water too shallow or too deep for it, but may swim out of it toward its depth).
+  - `swim_at` [day, night]: how high it keeps in the water, a share of the depth from the bed (day 06:00 to 20:00); set when it spawns.
+  - `beds`: the beds a bottom species keeps to (`sand`, `gravel`, `rock`, `mud`, from the block under it, `bed_kind`).
+- A fish in water the falling tide has made too shallow for it goes to the nearest water of its own depth within 32 m (`TideStrand._too_shallow`; the views ease it over); with none, it swims on and looks again a quarter hour later.
+  One left on dry flats goes to its own water if any is near, otherwise to any water still standing (`TideStrand.refuge`).
+- The sea species, like their real counterparts:
+  - Cod: adults near the bottom in deep water, `depth_m` 20 m and more as real adults live; in a world whose sea is less than 1.5 times that deep at its deepest (main's sea, 13 m) they keep to 5 m and more instead (`shallow_sea_m`, `FishHabits.DEEP_ROOM`), so with the deep sea of pull request 663 they are at 20 m; keeping low (`swim_at` 0.15 by day, 0.25 at night).
+  - Herring: open water at least 3 m deep, low by day and near the surface at night, as schools rise after dark (`swim_at` 0.3, 0.8).
+  - Flounder: on sand or mud, 0.5 to 20 m, feeding at night and lying still by day (`active` 17:00 to 09:00).
+  - Edible crab: on rock or gravel, at least 1 m, out foraging at night (18:00 to 07:00).
+  - Lobster: on rock or gravel, at least 2 m, out at night (19:00 to 06:00), hidden by day.
+  Outside its active hours an animal rests: it flees later, and traps don't catch it then.
+- Not built: young cod in the kelp shallows (question 3851); fish moving up or down after they spawn as day turns to night (question 3852); seasonal moves inshore and offshore (question 3853).
+- Checks in `tests/smoke_sea_life.gd` (`_habits`).
 
 ## At low water
 
@@ -75,5 +94,8 @@ Asked for by Kyle, 2026-12-23, after trying the tide: "when the tide goes out th
 - Mackerel; a crab creel of its own (the basket fish trap does the job); seals, sea mussels, oysters and limpets, which Block's shore biomes plan keeps for the rocky shore and salt marsh (`docs/roadmap/biomes.md`); underwater looks of their own.
 - Cockle and razor shells as pottery filler, like a mussel shell (question 3841).
 - Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`, 3840 to 3842 in `docs/questions/q3840-shellfish.md`.
+- Mackerel; low-tide gathering (shellfish on the bared flats); a crab creel of its own (the basket fish trap does the job); seals, mussels, oysters, limpets and cockles, which Block's shore biomes plan keeps for the rocky shore and salt marsh (`docs/roadmap/biomes.md`); underwater looks of their own.
+- Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`.
+- Open questions on fish habits: 3850 to 3853 in `docs/questions/q3850-fish-habits.md`.
 
 Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59 (starfish, clams and shells: 68).
