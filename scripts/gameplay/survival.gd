@@ -107,6 +107,8 @@ static func health_stage(v: Dictionary) -> Dictionary:
 
 
 static func hurt(v: Dictionary, amount: float) -> void:
+	if amount > 0.0 and v.has(GodMode.KEY):
+		return   # god mode (F6): nothing hurts
 	v["health"] = clampf(health(v) - amount, 0.0, 100.0)
 
 

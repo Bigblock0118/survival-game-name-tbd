@@ -9,5 +9,5 @@ Built Block's answers to questions 2025 to 2029 (asked for by Block; thread "Add
 - Tall grass (question 2028): grass grows over a mushroom stand's block while nothing shows.
 - Puffballs and parasols (question 2029) on the meadow, with no look-alikes for now (question 3860).
 - Art in the style of Codex's redrawn mushrooms (pull request 630): stands, far sprites, raw, cooked and dried items; preview `previews/mushrooms/meadow_and_dried_v1.png` in the project files.
-- Save version 75 (new generated plants, after main's 74); the generation golden file was written again.
+- Save version 77 (new generated plants, after main's 76); the generation golden file was written again.
 - New smoke step `smoke_mushroom_follow_ups`.
