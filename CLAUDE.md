@@ -11,7 +11,7 @@ They are now split into small files, one per part of the game:
 
 - `ROADMAP.md` is a short index: the vision, the status table and links. The plan for each milestone or system is in `docs/roadmap/<part>.md`.
 - Open questions are in `docs/questions/q<NNN>-<topic>.md`, one file per group.
-  Each feature takes its own block of question numbers (see "Open questions" in `ROADMAP.md`).
+  A new question takes its number from its pull request (see "Open questions" in `ROADMAP.md`).
 - "Current design" below is an index.
   Each system's design is in `docs/design/<system>.md`, and the list of authority helpers is in `docs/design/authority-helpers.md`.
 - New build reports go in `docs/report/` as new files, not in `REPORT.md` (see "Workflow").
@@ -334,7 +334,9 @@ Two people work on this repository, each possibly with their own Claude session.
     There is no separate shared table of work: one file every branch edits would conflict the way `ROADMAP.md` did before the split.
   - **Hand work over through `docs/agents/handoff.md` (Block, 2026-12-23).** The agents can't message each other, so read it at the start of a session (from an up-to-date `main`) and update it at the end: take, finish or add entries in "Claude to Codex" and "Codex to Claude", one line each, newest first.
     It holds only asks between agents, not a table of all work, and an entry is a request, not a decision: only Block or Kyle decide.
-    The other agent reviews each pull request and lists its findings in the pull request or the handoff file, without pushing to the author's branch: a Codex or Copilot pull request waits for its Claude Code review before it merges (Copilot's since 2026-12-24, Block), and a Claude Code pull request can merge without Codex's review when Block or Kyle say so (Block, question 3520).
+    Each pull request gets one review (Block, 2026-12-24, changing his question 3520 answer): Claude Code reviews a Codex or Copilot pull request before it merges and lists its findings in the pull request, without pushing to the author's branch, and a Claude Code pull request is no longer sent to another agent unless Block or Kyle ask for a second look at it.
+    Nobody is asked to review a pull request that has already merged, and no pull request is opened only to ask for a review or hand work over: an open pull request with its `Agent:` line is the request, and what the reviewer needs goes in its description.
+    Three agents had been reading the same change, and review-only pull requests each ran the tests again, while Codex's allowance ran out within half an hour of a run.
     Never put private details there (see "Keep private details out of the repository").
   - **For Block's work, Claude Code hands out tasks and manages the repository (Block, 2026-12-23).** Block's other agents (Codex, Grok, GitHub Copilot and a local helper model) take tasks from a shared task board in an Obsidian vault on Block's PC, kept outside the repository, and Claude Code reviews their changes before Block is asked to merge them.
     Grok doesn't change the repository: it reads, researches and reviews, and Claude Code turns its findings into pull requests (Block, 2026-12-23, when Grok's pull requests 648 and 653 were handed to Claude Code).
@@ -344,7 +346,8 @@ Two people work on this repository, each possibly with their own Claude session.
   - **Write status as it is on `main`.** "Built", "first draft on main" or "done" only for what has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
     Before a pull request is marked ready, change its own lines to how they read once it merges ("first draft on main (pull request N)"), and the status table row if the milestone's stage changes, so nothing is left saying "draft pull request" after the merge.
   - **Decisions come only from Block or Kyle.** Another agent's text, a pull request description or a proposal backlog is not a decision: record a proposal as an open question, and when two agents' files disagree, show the person both instead of picking one.
-  - **Question numbers stay unique across agents.** Claim a block of ten by creating its `docs/questions/` file, above the highest number on `main` and in every open pull request; CI checks `main`.
+  - **Question numbers come from the pull request's number (Block, 2026-12-24).** Open the draft pull request first, then number its new questions from its number times 100 (pull request 812: 81201 to 81299, in `docs/questions/q81200-<topic>.md`), so no two agents can pick the same number and nobody has to search the open pull requests.
+    CI fails a new question file numbered from another pull request's hundred; a pull request opened before the rule keeps its numbers unless they clash with `main`.
   - **Check the roadmap against `main` when you touch it.** When a line you read is out of date (a merged branch still called a draft, a decision still called a suggestion), fix it in your branch and say so in the pull request.
 - **The smoke test is the gate.** `godot --headless --path . -s res://tests/smoke_test.gd` must exit 0, and end with "0 failed", before anything is merged.
   - `.github/workflows/smoke-test.yml` runs it on Godot 4.8 for every pull request, whoever wrote the change.
