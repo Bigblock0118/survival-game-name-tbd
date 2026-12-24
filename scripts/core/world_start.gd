@@ -81,6 +81,7 @@ static func world(m: Node, launch: Dictionary) -> void:
 	var authority: GameAuthority = pausable(m, ReplicaAuthority.new() if launch["mode"] == "join" else GameAuthority.new())
 	m.authority = authority
 	authority.setup(w, ents, m.clock)
+	authority.ui_pid = m.local_pid
 	authority.far_entities = launch["mode"] != "join"   # a client keeps its own copy of everything (FarEntities)
 	authority.feedback.connect(func(pid, text):
 		if pid == m.local_pid:

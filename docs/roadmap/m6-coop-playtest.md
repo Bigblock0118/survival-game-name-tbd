@@ -85,3 +85,5 @@ His order: connection and player ids, the request bridge, remote player models, 
   None of them changes the co-op work: the host runs the map rules for everyone, so all players see the same result whatever the numbers.
   Shelter (51): Block answered it (shelter classes, see M5).
   The first-draft structure status (`Shelters.evaluate`) reads only the world and the position it is given, so each player, host or client, sees the class where they stand; Block asked that the real room evaluation (M5) also works with several players inside the same structure (see M5).
+
+- First draft on main (pull request 692, Codex): panels follow the local player on joining without a list of panels to rebind.
