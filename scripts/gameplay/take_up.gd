@@ -26,7 +26,7 @@ const TYPES := ["item", "workpiece", "fire", "woodpile", "storage", "rack", "ves
 ## these, so a tap acts on release). Read on the client too.
 static func holds(e: Dictionary) -> bool:
 	var t := str(e.get("type", ""))
-	if not t in TYPES and not Systems.flag(t, "take_up"):
+	if not t in TYPES and not Systems.take_up_ok(e):
 		return false
 	match t:
 		"item":
